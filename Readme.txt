@@ -1,4 +1,4 @@
-🌙 Snow Moon工房ポータル Ver.20261127.2.4
+🌙 Snow Moon工房ポータル Ver.20261128.2.5
 Snow Moon工房のホームページだよ。
 
 ■ 概要
@@ -33,6 +33,9 @@ https://xsnowmoon.github.io/
 　並び替え等すべて変更。ホームページとして公開開始
 2026-11-27　Ver.20261127.2.4　Google Analytics
 　（G-TJVFJBNNQF）を設置
+2026-11-28　Ver.20261128.2.5　言語職人のリンク先を
+　tools/program-checker/program-checker.html に変更
+　（ファイル名の変更に合わせた）
 
 ■ 製作者名
 Snow Moon
