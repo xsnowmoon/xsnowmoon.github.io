@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【ブロックさくら 3Dビューア】 block-sakura-viewer.html ── ソース解説
+====================================================================
+■ このツールについて
+  桜井さくらをボクセル（立方体ブロック）で組み立て、WebGLで
+  3D表示するビューア。モデルは外部ファイルではなく、コード内
+  の buildModel() が箱（box）の組み合わせで生成する。
+  状態：終了（保管のみ）。単体HTML・外部ファイルなし。
+
+■ ファイルの地図
+  1) <head> の CSS …… 画面と操作UIの見た目。
+  2) <body> ………… WebGL Canvas と回転などの操作。
+  3) <script> ……… ボクセルの保管（vox、キーは "x,y,z"）→
+     モデル生成（buildModel、部位ごとの色関数つき）→
+     ジオメトリ化（buildGeometry）→ 行列計算（mMul など）→
+     WebGL初期化と描画ループ。
+
+■ 変更ポイント
+  ・モデルの形と色 …… buildModel() の box() 呼び出しと
+    色の定数（HAIR / NAVY など）。ここが設計図そのもの。
+  ・色のばらつき …… vary()（面ごとに少し明るさを変える）。
+  ・カメラ …………… mPersp() の視野角と描画側の回転量。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ブロックさくら 3Dビューア Ver.20261127.1.1</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:linear-gradient(#a8d8ff,#e8f7ff 60%,#fdf3f7);
+    color:#223; padding:8px 6px 0;
+  }
+  #wrap { margin:0 auto; width:min(97vw, calc((100dvh - 218px) * 1.0)); min-width:300px; }
+  h1 { font-size:20px; text-align:center; color:#7a2d4d; letter-spacing:.03em; }
+  .sub { text-align:center; font-size:12px; color:#567; margin-top:2px; }
+  #info { text-align:center; font-size:12px; color:#456; margin:4px 0 6px; }
+  #stage {
+    position:relative; width:100%; aspect-ratio:1/1; border-radius:14px; overflow:hidden;
+    background:linear-gradient(#8ec9f5,#cfeaff 55%,#ffeef6);
+    box-shadow:0 4px 18px rgba(60,90,140,.25), inset 0 0 0 2px rgba(255,255,255,.6);
+  }
+  #gl { width:100%; height:100%; display:block; touch-action:none; }
+  #nogl { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:14px; color:#a33; }
+  .hint { text-align:center; font-size:11.5px; color:#678; margin:6px 0 8px; line-height:1.5; }
+  /* ===== ファミコン式コントローラー（全ゲーム共通） ===== */
+  #pad {
+    position:sticky; bottom:8px; z-index:10;
+    background:#2b2b30; border-radius:16px; padding:10px 12px;
+    display:flex; justify-content:space-between; align-items:center; gap:6px;
+    box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.15);
+    user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  .dpad { display:grid; grid-template-columns:repeat(3,42px); grid-template-rows:repeat(3,42px); gap:2px; }
+  .dpad button { background:#151517; color:#eee; border:1px solid #000; border-radius:8px; font-size:16px; cursor:pointer; }
+  .dpad button:active { background:#3a3a40; }
+  .dpad .empty { background:transparent; border:none; cursor:default; }
+  .mid { display:flex; flex-direction:column; gap:9px; align-items:center; }
+  .pill { background:#8a8a92; color:#151517; border:none; border-radius:999px; padding:8px 13px; font-weight:700; font-size:12.5px; letter-spacing:.06em; cursor:pointer; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
+  .pill:active { background:#a5a5ad; }
+  .ab { display:flex; gap:12px; align-items:flex-end; }
+  .ab .bbtn { margin-bottom:14px; }
+  .ab button { width:54px; height:54px; border-radius:50%; background:#e0344f; color:#fff; font-weight:800; font-size:18px; border:2px solid #8e1f33; cursor:pointer; box-shadow:0 4px 0 #8e1f33; }
+  .ab button:active { transform:translateY(3px); box-shadow:0 1px 0 #8e1f33; }
+  .ab .lbl { text-align:center; color:#bbb; font-size:10.5px; margin-top:3px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>🌸 ブロックさくら 3Dビューア</h1>
+  <div class="sub">桜色メモリアル 桜井さくら マスコット（約3.5頭身）／ Snow Moon　Ver.20261127.1.1</div>
+  <div id="info">読み込み中…</div>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <div id="nogl">この端末・ブラウザでは3D表示（WebGL）が使えませんでした。</div>
+  </div>
+  <div class="hint">ドラッグ：回転／ホイール・ピンチ：拡大・縮小<br>
+  十字キー：回転　A：近づく　B：離れる　START：自動回転 入/切　RESET：更新（キャッシュ消去）</div>
+
+  <div id="pad">
+    <div class="dpad">
+      <span class="empty"></span><button type="button" id="btnUp">▲</button><span class="empty"></span>
+      <button type="button" id="btnLeft">◀</button><span class="empty"></span><button type="button" id="btnRight">▶</button>
+      <span class="empty"></span><button type="button" id="btnDown">▼</button><span class="empty"></span>
+    </div>
+    <div class="mid">
+      <button type="button" class="pill" id="btnStart">START</button>
+      <button type="button" class="pill" id="btnReset">RESET</button>
+    </div>
+    <div class="ab">
+      <div><button type="button" class="bbtn" id="btnB">B</button><div class="lbl">離れる</div></div>
+      <div><button type="button" id="btnA">A</button><div class="lbl">近づく</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   ブロックさくら 3Dビューア
+   マインクラフト風ボクセルで作った桜井さくら（マスコット）を
+   360°回して・近づいて見るだけのビューア。
+   モデルは「部品データ」で定義するので、他のヒロインも
+   buildModel() の中身を差し替えれば増やせる作り。
+   ============================================================ */
+
+// ---------- ボクセル置き場 ----------
+var vox = new Map();
+function vkey(x,y,z){ return x+','+y+','+z; }
+function vary(x,y,z){ var h = Math.sin(x*127.1 + y*311.7 + z*74.7)*43758.5453; return 0.94 + (h - Math.floor(h))*0.12; }
+function put(x,y,z,c){ vox.set(vkey(x,y,z), c); }
+function box(x,y,z,w,h,d,c){
+  for(var i=0;i<w;i++) for(var j=0;j<h;j++) for(var k=0;k<d;k++){
+    var col = (typeof c === 'function') ? c(x+i, y+j, z+k) : c;
+    if(col) put(x+i, y+j, z+k, col);
+  }
+}
+// 色に場所ごとの微妙なバラつきを付ける
+function C(base){
+  return function(x,y,z){
+    var v = vary(x,y,z);
+    return [Math.min(255, base[0]*v)|0, Math.min(255, base[1]*v)|0, Math.min(255, base[2]*v)|0];
+  };
+}
+
+// ---------- 色 ----------
+var SKIN  = [255,217,192];
+var HAIR  = [138, 86, 50];
+var HAIRD = [106, 62, 34];
+var EYE   = [ 74, 42, 30];
+var LASH  = [ 38, 24, 18];
+var BLUSH = [255,158,148];
+var MOUTH = [198,102,102];
+var WHITEH= [255,255,255];
+var NAVY  = [ 35, 44, 78];
+var NAVYD = [ 27, 34, 62];
+var WHITE = [246,246,250];
+var RED   = [216, 44, 84];
+var REDD  = [178, 30, 66];
+var PINK  = [255,127,165];
+var PINKD = [230, 92,136];
+var SOCK  = [240,240,246];
+var SHOE  = [100, 60, 38];
+var GRASS = [ 94,170, 82];
+var GRASSD= [ 78,148, 68];
+var DIRT  = [122, 84, 54];
+var DIRTD = [ 98, 64, 38];
+var TRUNK = [ 96, 64, 40];
+var PETAL = [255,178,208];
+var PETALL= [255,208,228];
+
+// ---------- モデル：桜井さくら（マスコット）＋台座 ----------
+/* ===== モデル生成：box() の組み合わせで さくら を組み立てる（設計図） ===== */
+function buildModel(){
+  vox.clear();
+
+  /* ===== 台座（ジオラマの土台） ===== */
+  box(-22,-5,-22, 44,5,44, function(x,y,z){
+    if(y === -1){ return C(((x+z) % 7 === 0) ? GRASSD : GRASS)(x,y,z); }
+    return C(y <= -4 ? DIRTD : DIRT)(x,y,z);
+  });
+  // 芝生の上の花びら
+  var petals = [[-16,8],[14,12],[18,-6],[-19,-14],[8,16],[-8,18],[16,4],[-14,-18],[20,14]];
+  for(var p=0; p<petals.length; p++){
+    put(petals[p][0], 0, petals[p][1], (p % 2) ? PETAL : PETALL);
+  }
+  // 小さな桜の木（台座の隅）
+  box(-19,0,-18, 2,7,2, C(TRUNK));
+  box(-21,7,-20, 6,3,6, C(PETAL));
+  box(-20,10,-19, 4,2,4, C(PETALL));
+  box(-22,9,-18, 3,2,3, C(PETAL));
+  box(-17,8,-21, 3,2,3, C(PETALL));
+
+  /* ===== 脚 ===== */
+  // 靴（ローファー）つま先は +z
+  box(-6,0,-3, 4,3,6, C(SHOE));  box(3,0,-3, 4,3,6, C(SHOE));
+  box(-6,3,-2, 4,1,4, C(SHOE));  box(3,3,-2, 4,1,4, C(SHOE));
+  // 靴下
+  box(-6,4,-2, 4,4,4, C(SOCK));  box(3,4,-2, 4,4,4, C(SOCK));
+  // 素足
+  box(-6,8,-2, 4,11,4, C(SKIN)); box(3,8,-2, 4,11,4, C(SKIN));
+
+  /* ===== スカート（プリーツ） ===== */
+  function skirtFn(x,y,z){ return C((x % 2 === 0) ? NAVY : NAVYD)(x,y,z); }
+  box(-11,19,-8, 22,2,16, skirtFn);
+  box(-10,21,-7, 20,2,14, skirtFn);
+  box( -9,23,-6, 18,2,12, skirtFn);
+  box(-10,18,-7, 20,1,14, C(NAVYD)); // 裾の影
+
+  /* ===== 腕 ===== */
+  box(-11,24,-4, 3,11,8, C(NAVY)); box(8,24,-4, 3,11,8, C(NAVY)); // 袖
+  box(-11,22,-3, 3, 2,6, C(SKIN)); box(8,22,-3, 3, 2,6, C(SKIN)); // 手
+
+  /* ===== 胴（ブレザー） ===== */
+  box(-8,25,-5, 16,11,11, C(NAVY));
+  box(-2,26, 5,  4, 8, 1, C(WHITE)); // シャツの前
+  box(-3,34, 5,  6, 2, 1, C(WHITE)); // 襟元
+  // リボン（胸元・z=6 に少し出す）
+  box(-3,32,6, 2,2,1, C(RED)); box(2,32,6, 2,2,1, C(RED));
+  box(-1,32,6, 2,2,1, C(REDD));
+
+  /* ===== 首 ===== */
+  box(-3,34,-2, 6,2,4, C(SKIN));
+
+  /* ===== 頭（肌）顔は前面 z=9 に描く ===== */
+  box(-11,36,-10, 22,16,20, function(x,y,z){
+    if(z === 9){
+      // 目（y42..45、上段はまつ毛、光の点つき）
+      if(((x >= -7 && x <= -5) || (x >= 3 && x <= 5)) && y >= 42 && y <= 45){
+        if(y === 45) return LASH;
+        if(y === 44 && (x === -6 || x === 4)) return WHITEH;
+        return EYE;
+      }
+      // ほっぺ
+      if(y >= 40 && y <= 41 && ((x >= -10 && x <= -8) || (x >= 7 && x <= 9))) return BLUSH;
+      // 口
+      if(y === 39 && x >= -1 && x <= 0) return MOUTH;
+    }
+    return C(SKIN)(x,y,z);
+  });
+
+  /* ===== 髪（ボブ） ===== */
+  function hairFn(x,y,z){ return C(y <= 39 ? HAIRD : HAIR)(x,y,z); }
+  box(-12,38,-11, 24,16, 1, hairFn); // 後ろ
+  box(-12,38,-11,  1,16,22, hairFn); // 左側
+  box( 11,38,-11,  1,16,22, hairFn); // 右側
+  box(-12,52,-11, 24, 2,22, C(HAIR)); // 上
+  box(-11,50,  9, 22, 2, 1, C(HAIR)); // 前髪の内側
+  // 前髪（下端をギザギザに）
+  for(var bx=-12; bx<=11; bx++){
+    var bb = 47 + ((Math.abs(bx*3) % 5 === 0) ? 0 : 1);
+    box(bx, bb, 10, 1, 52-bb, 1, C(HAIR));
+  }
+  // 横のリボン（ピンク）左側 x=-13..-14
+  box(-14,49,3, 2,2,3, C(PINK));
+  box(-14,46,3, 2,2,3, C(PINK));
+  box(-14,47,4, 2,2,1, C(PINKD));
+}
+
+// ---------- 見えている面だけを集めて描画データにする ----------
+var FACES = [
+  { d:[ 1,0,0], s:0.72, c:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]] },
+  { d:[-1,0,0], s:0.72, c:[[0,0,1],[0,1,1],[0,1,0],[0,0,0]] },
+  { d:[0, 1,0], s:1.00, c:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]] },
+  { d:[0,-1,0], s:0.50, c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+  { d:[0,0, 1], s:0.88, c:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+  { d:[0,0,-1], s:0.62, c:[[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }
+];
+function buildGeometry(){
+  // 中心を割り出す（モデルの真ん中で回すため）
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,minZ=1e9,maxZ=-1e9;
+  vox.forEach(function(c,k){
+    var p = k.split(','), x=+p[0], y=+p[1], z=+p[2];
+    if(x<minX)minX=x; if(x>maxX)maxX=x;
+    if(y<minY)minY=y; if(y>maxY)maxY=y;
+    if(z<minZ)minZ=z; if(z>maxZ)maxZ=z;
+  });
+  var cx=(minX+maxX+1)/2, cy=(minY+maxY+1)/2, cz=(minZ+maxZ+1)/2;
+  var pos = [], col = [], faces = 0;
+  vox.forEach(function(c,k){
+    var p = k.split(','), x=+p[0], y=+p[1], z=+p[2];
+    for(var f=0; f<6; f++){
+      var F = FACES[f];
+      if(vox.has(vkey(x+F.d[0], y+F.d[1], z+F.d[2]))) continue; // 隠れた面は出さない
+      faces++;
+      var r=Math.min(1, c[0]/255*F.s), g=Math.min(1, c[1]/255*F.s), b=Math.min(1, c[2]/255*F.s);
+      var idx = [0,1,2, 0,2,3];
+      for(var t=0; t<6; t++){
+        var v = F.c[idx[t]];
+        pos.push(x+v[0]-cx, y+v[1]-cy, z+v[2]-cz);
+        col.push(r,g,b);
+      }
+    }
+  });
+  return { pos:new Float32Array(pos), col:new Float32Array(col), faces:faces };
+}
+
+// ---------- 行列（最小限） ----------
+function mMul(a,b){
+  var o = new Array(16);
+  for(var r=0;r<4;r++) for(var c=0;c<4;c++){
+    o[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+  }
+  return o;
+}
+function mPersp(fovy, asp, n, f){
+  var t = 1/Math.tan(fovy/2), o = new Array(16).fill(0);
+  o[0]=t/asp; o[5]=t; o[10]=(f+n)/(n-f); o[11]=-1; o[14]=2*f*n/(n-f);
+  return o;
+}
+function mTrans(x,y,z){ var o=[1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]; return o; }
+function mRotX(a){ var c=Math.cos(a), s=Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; }
+function mRotY(a){ var c=Math.cos(a), s=Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; }
+
+// ---------- WebGL ----------
+var canvas = document.getElementById('gl');
+var gl = null, prog = null, uMVP = null, bufPos = null, bufCol = null, vertCount = 0;
+function initGL(geo){
+  gl = canvas.getContext('webgl', { antialias:true, alpha:false });
+  if(!gl){ document.getElementById('nogl').style.display = 'flex'; return false; }
+  function sh(type, src){
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+  }
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER,
+    'attribute vec3 aPos; attribute vec3 aCol; varying vec3 vCol; uniform mat4 uMVP;' +
+    'void main(){ vCol = aCol; gl_Position = uMVP * vec4(aPos,1.0); }'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER,
+    'precision mediump float; varying vec3 vCol;' +
+    'void main(){ gl_FragColor = vec4(vCol,1.0); }'));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  uMVP = gl.getUniformLocation(prog, 'uMVP');
+  var aPos = gl.getAttribLocation(prog, 'aPos');
+  var aCol = gl.getAttribLocation(prog, 'aCol');
+  bufPos = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+  gl.bufferData(gl.ARRAY_BUFFER, geo.pos, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+  bufCol = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);
+  gl.bufferData(gl.ARRAY_BUFFER, geo.col, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(aCol); gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 0, 0);
+  vertCount = geo.pos.length / 3;
+  gl.enable(gl.DEPTH_TEST);
+  return true;
+}
+function fitCanvas(){
+  var r = canvas.getBoundingClientRect();
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = Math.max(2, Math.round(r.width*dpr)), h = Math.max(2, Math.round(r.height*dpr));
+  if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+}
+
+// ---------- カメラと操作 ----------
+var yaw = -0.55, pitch = 0.22, dist = 118;
+var autoRot = true;
+var hold = { left:false, right:false, up:false, down:false, a:false, b:false };
+var infoEl = document.getElementById('info');
+function showState(extra){
+  infoEl.textContent = extra + '　自動回転：' + (autoRot ? 'ON' : 'OFF');
+}
+var baseInfo = '';
+
+var pointers = new Map();
+var pinchD = 0;
+canvas.addEventListener('pointerdown', function(e){
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if(pointers.size === 2){
+    var p = Array.from(pointers.values());
+    pinchD = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y);
+  }
+});
+canvas.addEventListener('pointermove', function(e){
+  if(!pointers.has(e.pointerId)) return;
+  var prev = pointers.get(e.pointerId);
+  var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if(pointers.size === 1){
+    yaw   += dx * 0.008;
+    pitch += dy * 0.008;
+    if(pitch >  1.35) pitch =  1.35;
+    if(pitch < -1.25) pitch = -1.25;
+  } else if(pointers.size === 2){
+    var p = Array.from(pointers.values());
+    var nd = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y);
+    if(pinchD > 0 && nd > 0){
+      dist *= pinchD / nd;
+      if(dist < 42) dist = 42; if(dist > 230) dist = 230;
+    }
+    pinchD = nd;
+  }
+});
+function ptrEnd(e){ pointers.delete(e.pointerId); pinchD = 0; }
+canvas.addEventListener('pointerup', ptrEnd);
+canvas.addEventListener('pointercancel', ptrEnd);
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  dist *= (1 + Math.sign(e.deltaY) * 0.09);
+  if(dist < 42) dist = 42; if(dist > 230) dist = 230;
+}, { passive:false });
+canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+// コントローラー（長押し対応）
+function bindHold(id, name){
+  var el = document.getElementById(id);
+  function on(e){ e.preventDefault(); hold[name] = true; }
+  function off(e){ if(e) e.preventDefault(); hold[name] = false; }
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+bindHold('btnLeft','left'); bindHold('btnRight','right');
+bindHold('btnUp','up');     bindHold('btnDown','down');
+bindHold('btnA','a');       bindHold('btnB','b');
+document.getElementById('btnStart').addEventListener('click', function(){
+  autoRot = !autoRot; showState(baseInfo);
+});
+// RESET＝キャッシュを消して読み直す（共通仕様）
+document.getElementById('btnReset').addEventListener('click', async function(){
+  try{
+    if('caches' in window){
+      var ks = await caches.keys();
+      await Promise.all(ks.map(function(k){ return caches.delete(k); }));
+    }
+    await fetch(location.pathname, { cache:'no-store' });
+  }catch(e){}
+  location.replace(location.pathname + '?r=' + Date.now());
+});
+
+// ---------- 描画ループ ----------
+var lastT = 0;
+function frame(t){
+  requestAnimationFrame(frame);
+  var dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  if(autoRot) yaw += dt * 0.28;
+  var rs = 1.9 * dt, ps = 1.4 * dt, zs = 95 * dt;
+  if(hold.left)  yaw   -= rs;
+  if(hold.right) yaw   += rs;
+  if(hold.up)    pitch -= ps;
+  if(hold.down)  pitch += ps;
+  if(pitch >  1.35) pitch =  1.35;
+  if(pitch < -1.25) pitch = -1.25;
+  if(hold.a) dist -= zs;
+  if(hold.b) dist += zs;
+  if(dist < 42) dist = 42; if(dist > 230) dist = 230;
+  if(!gl) return;
+  fitCanvas();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.62, 0.83, 0.98, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  var asp = canvas.width / canvas.height;
+  var mvp = mPersp(0.72, asp, 0.5, 600);
+  mvp = mMul(mvp, mTrans(0, 1.5, -dist));
+  mvp = mMul(mvp, mRotX(pitch));
+  mvp = mMul(mvp, mRotY(yaw));
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+}
+
+// ---------- 起動 ----------
+buildModel();
+var geo = buildGeometry();
+baseInfo = 'ボクセル ' + vox.size.toLocaleString() + ' 個／描画面 ' + geo.faces.toLocaleString() + ' 枚';
+showState(baseInfo);
+window.__VOX = { voxels: vox.size, faces: geo.faces };
+initGL(geo);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

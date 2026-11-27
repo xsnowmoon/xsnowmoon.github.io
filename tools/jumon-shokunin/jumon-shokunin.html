@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【呪文職人】 jumon-shokunin.html ── ソース解説
+====================================================================
+■ このツールについて
+  画像生成・動画生成のための「呪文（プロンプト）」を作る道具。
+  日本語でざっくり書くと、整えた日本語プロンプトと英語版を
+  出してくれる。静止画モードと動画（ショート動画）モードがあり、
+  動画モードでは秒数からタイムライン（場面割り）も組む。
+  英語化はオンライン翻訳→失敗時は内蔵の語彙で組み立てる二段構え。
+  日英切替つき（I18N）。単体HTML・外部ファイルなし（オフライン可）。
+
+■ ファイルの地図
+  1) <head> の CSS …… 入力欄、モード切替、出力欄の見た目。
+  2) <body> ………… モード選択、入力、生成ボタン、出力（日・英）、
+     コピーとTXT保存、更新ボタン。
+  3) <script> ……… 言語（T / applyLang）→ モード（setMode）→
+     プロンプト生成（buildJp / buildEnFallback / translateEn）→
+     動画タイムライン（buildTimeline）→ コピーと保存。
+
+■ 変更ポイント
+  ・言い回しの型 …… buildJp() の組み立てと、語彙データ。
+    表現を増やすならここ。
+  ・動画の場面割り … buildTimeline(total, raw) の秒数の分け方。
+  ・英語の語彙 ……… buildEnFallback() の対応表。
+  ・文言（日英） …… I18N の辞書。表示テキストは全部ここ経由。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>呪文職人 🧙 — Snow Moon工房</title>
+<style>
+:root{ --bg:#fdf6ec; --card:#fffdf8; --ink:#3a2e2a; --line:#e8d9c8; --acc:#7a5c3e; --acc2:#b98a4a; --btn:#7a5c3e;}
+*{ box-sizing:border-box;}
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; font-size:17px; line-height:1.6;}
+header{ padding:14px 16px 8px;}
+h1{ font-size:24px; margin:0 0 2px;}
+.sub{ color:#8a7364; font-size:14px;}
+.topbtns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+button{ font-size:16px; min-height:48px; padding:10px 16px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer;}
+button:active{ transform:scale(.97);}
+.primary{ background:var(--btn); color:#fff; border-color:var(--btn); font-weight:bold;}
+.modebtn{ flex:1; font-size:18px; font-weight:bold;}
+.modebtn.on{ background:var(--acc2); color:#fff; border-color:var(--acc2);}
+main{ padding:0 16px 40px; max-width:860px; margin:0 auto;}
+section.card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:14px;}
+h2{ font-size:19px; margin:0 0 10px;}
+label{ display:block; font-weight:bold; margin:12px 0 4px;}
+.hint{ font-size:14px; color:#8a7364; font-weight:normal;}
+input[type=text],input[type=number],textarea,select{ width:100%; font-size:17px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+textarea{ min-height:110px; resize:vertical;}
+.row{ display:flex; gap:10px; flex-wrap:wrap;}
+.row > div{ flex:1; min-width:140px;}
+.seg{ display:flex; gap:8px;}
+.seg button{ flex:1;}
+.seg button.on{ background:var(--acc2); color:#fff; border-color:var(--acc2);}
+pre{ white-space:pre-wrap; word-break:break-word; background:#faf3e7; border:1px solid var(--line); border-radius:10px; padding:12px; font-size:15px; min-height:60px; margin:8px 0;}
+.outbtns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+.outbtns button{ flex:1; min-width:120px;}
+.status{ font-size:15px; color:#8a7364; min-height:22px; margin-top:6px;}
+footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
+.hidden{ display:none;}
+</style>
+</head>
+<body>
+<header>
+<h1>🧙 呪文職人</h1>
+<div class="sub" data-i18n="sub">ラフな指示を、生成AIに通じるプロンプトに変える道具 — Snow Moon工房</div>
+<div class="topbtns">
+<button id="langBtn" type="button">🌐 English</button>
+<button id="refreshBtn" type="button">🔄 <span data-i18n="update">更新（キャッシュを消して読み直す）</span></button>
+</div>
+<div class="sub">Ver.20261127.1.1</div>
+</header>
+
+<main>
+<section class="card">
+<div class="row">
+<button class="modebtn on" id="modeImg" type="button" data-i18n="modeImg">🖼 静止画</button>
+<button class="modebtn" id="modeVid" type="button" data-i18n="modeVid">🎬 ショート動画</button>
+</div>
+
+<label for="title" data-i18n="title">タイトル <span class="hint">（TXTのファイル名に入ります）</span></label>
+<input type="text" id="title" value="" placeholder="例：桜の下のさくら">
+
+<label for="instruction" data-i18n="instruction">元の指示 <span class="hint">（ざっくりでOK）</span></label>
+<textarea id="instruction" placeholder="例：桜の木の下で笑う女の子、夕方、やさしい雰囲気で"></textarea>
+
+<div class="row">
+<div>
+<label for="orient" data-i18n="orient">向き</label>
+<div class="seg" id="orientSeg">
+<button type="button" data-v="横長" class="on" data-i18n="land">横長</button>
+<button type="button" data-v="縦長" data-i18n="port">縦長</button>
+<button type="button" data-v="正方形" data-i18n="sq">正方形</button>
+</div>
+</div>
+<div>
+<label for="size" data-i18n="size">サイズ（比率）</label>
+<select id="size">
+<option value="16:9">16:9（横長・動画向き）</option>
+<option value="9:16">9:16（縦長・ショート向き）</option>
+<option value="1:1">1:1（正方形）</option>
+<option value="4:3">4:3</option>
+<option value="3:2">3:2</option>
+<option value="2:3">2:3</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div>
+<label for="style" data-i18n="style">画風</label>
+<select id="style">
+<option value="アニメ風">アニメ風</option>
+<option value="水彩画風">水彩画風</option>
+<option value="油絵風">油絵風</option>
+<option value="写真風（リアル）">写真風（リアル）</option>
+<option value="ドット絵風">ドット絵風</option>
+<option value="水墨画風">水墨画風</option>
+<option value="ポップ・イラスト風">ポップ・イラスト風</option>
+<option value="レトロ風">レトロ風</option>
+<option value="自由入力">自由入力（下の欄に書く）</option>
+</select>
+</div>
+<div>
+<label for="styleFree" data-i18n="styleFree">画風（自由入力）</label>
+<input type="text" id="styleFree" placeholder="例：ジブリ風、浮世絵風…">
+</div>
+</div>
+
+<label for="mood" data-i18n="mood">雰囲気・光 <span class="hint">（空欄でもOK）</span></label>
+<input type="text" id="mood" placeholder="例：夕暮れのやさしい光、幻想的、にぎやか">
+
+<div id="videoFields" class="hidden">
+<label for="seconds" data-i18n="seconds">合計の秒数</label>
+<input type="number" id="seconds" value="10" min="1" max="60">
+<label for="timeline" data-i18n="timeline">秒ごとのシーン指示 <span class="hint">（1行＝1シーン。「0-3秒：」のように秒を書くか、書かなければ均等に分けます）</span></label>
+<textarea id="timeline" placeholder="例：&#10;0-3秒：桜の木の下で女の子が微笑む&#10;3-7秒：花びらが舞い、カメラがゆっくり寄る&#10;7-10秒：夕日に向かって歩き出す"></textarea>
+</div>
+
+<div style="margin-top:16px;">
+<button class="primary" id="makeBtn" type="button" style="width:100%; font-size:19px;" data-i18n="make">✨ プロンプトを作る</button>
+</div>
+<div class="status" id="status"></div>
+</section>
+
+<section class="card">
+<h2 data-i18n="outJp">📝 プロンプト（日本語）</h2>
+<pre id="outJp"></pre>
+<div class="outbtns"><button id="copyJp" type="button" data-i18n="copy">📋 コピー</button></div>
+
+<h2 style="margin-top:18px;" data-i18n="outEn">🌐 プロンプト（英語・AI向け）</h2>
+<pre id="outEn"></pre>
+<div class="outbtns"><button id="copyEn" type="button" data-i18n="copy">📋 コピー</button></div>
+<div class="status" id="enNote"></div>
+
+<div style="margin-top:18px;">
+<button class="primary" id="dlBtn" type="button" style="width:100%;" data-i18n="dl">💾 TXTで保存する</button>
+</div>
+<div class="status" id="dlNote"></div>
+</section>
+
+<section class="card">
+<h2 data-i18n="how">💡 使い方</h2>
+<div data-i18n="howBody">1．上の欄にざっくりした指示を書く。2．向き・サイズ・画風を選ぶ（動画なら秒数と秒ごとの指示も）。3．「プロンプトを作る」を押す。4．日本語と英語のプロンプトをコピーするか、TXTで保存して生成AIに貼る。英語はネット経由で翻訳します。オフラインの時は、決まった言い回しの英訳で代用します。</div>
+</section>
+</main>
+
+<footer>Snow Moon工房 — 呪文職人 Ver.20261127.1.1</footer>
+
+<script>
+"use strict";
+var VERSION = "Ver.20261127.1.1";
+
+/* ===== 言語切替（初回は日本語・選択を記憶） ===== */
+var I18N = {
+"sub": { ja:"ラフな指示を、生成AIに通じるプロンプトに変える道具 — Snow Moon工房", en:"Turn rough instructions into prompts generative AI understands — Snow Moon Kobo"},
+"update": { ja:"更新（キャッシュを消して読み直す）", en:"Reload (clear cache)"},
+"modeImg": { ja:"🖼 静止画", en:"🖼 Still image"},
+"modeVid": { ja:"🎬 ショート動画", en:"🎬 Short video"},
+"title": { ja:"タイトル ", en:"Title "},
+"instruction": { ja:"元の指示 ", en:"Your instruction "},
+"orient": { ja:"向き", en:"Orientation"},
+"land": { ja:"横長", en:"Landscape"},
+"port": { ja:"縦長", en:"Portrait"},
+"sq": { ja:"正方形", en:"Square"},
+"size": { ja:"サイズ（比率）", en:"Size (aspect ratio)"},
+"style": { ja:"画風", en:"Art style"},
+"styleFree": { ja:"画風（自由入力）", en:"Art style (free text)"},
+"mood": { ja:"雰囲気・光 ", en:"Mood / light "},
+"seconds": { ja:"合計の秒数", en:"Total seconds"},
+"timeline": { ja:"秒ごとのシーン指示 ", en:"Scene directions per second "},
+"make": { ja:"✨ プロンプトを作る", en:"✨ Make the prompt"},
+"outJp": { ja:"📝 プロンプト（日本語）", en:"📝 Prompt (Japanese)"},
+"outEn": { ja:"🌐 プロンプト（英語・AI向け）", en:"🌐 Prompt (English, for AI)"},
+"copy": { ja:"📋 コピー", en:"📋 Copy"},
+"dl": { ja:"💾 TXTで保存する", en:"💾 Save as TXT"},
+"how": { ja:"💡 使い方", en:"💡 How to use"},
+"howBody": { ja:"1．上の欄にざっくりした指示を書く。2．向き・サイズ・画風を選ぶ（動画なら秒数と秒ごとの指示も）。3．「プロンプトを作る」を押す。4．日本語と英語のプロンプトをコピーするか、TXTで保存して生成AIに貼る。英語はネット経由で翻訳します。オフラインの時は、決まった言い回しの英訳で代用します。", en:"1. Write a rough instruction above. 2. Pick orientation, size and style (for video, also seconds and per-second scenes). 3. Tap 'Make the prompt'. 4. Copy the Japanese and English prompts, or save as TXT and paste into your generative AI. English is translated online; offline, a fixed-phrase translation is used instead."}
+};
+var LANG = "ja";
+try { var _l = localStorage.getItem("jumon-lang"); if (_l === "en" || _l === "ja") LANG = _l;} catch (e) {}
+function T(key){ var d = I18N[key]; return d? (d[LANG] || d.ja): key;}
+function applyLang(){
+document.querySelectorAll("[data-i18n]").forEach(function(el){
+var k = el.getAttribute("data-i18n");
+if (I18N[k]) {
+// ラベル内のヒント span は残すため、最初のテキストだけ差し替える
+var hint = el.querySelector(".hint");
+el.childNodes[0].nodeValue = T(k);
+if (hint) { /* hint は日本語のまま */}
+}
+});
+document.getElementById("langBtn").textContent = (LANG === "ja")? "🌐 English": "🌐 日本語";
+document.documentElement.lang = LANG;
+}
+document.getElementById("langBtn").addEventListener("click", function(){
+LANG = (LANG === "ja")? "en": "ja";
+try { localStorage.setItem("jumon-lang", LANG);} catch (e) {}
+applyLang();
+});
+
+/* ===== 更新ボタン（共通機能：取り直し→キャッシュ削除→時刻付き再読み込み） ===== */
+document.getElementById("refreshBtn").addEventListener("click", function(){
+var url = location.pathname + "?r=" + Date.now();
+function go(){ location.replace(url);}
+try {
+fetch(location.href, { cache:"no-store"}).catch(function(){}).finally(function(){
+if (window.caches && caches.keys) {
+caches.keys().then(function(keys){ return Promise.all(keys.map(function(k){ return caches.delete(k);}));}).then(go, go);
+} else { go();}
+});
+} catch (e) { go();}
+});
+
+/* ===== モード切替 ===== */
+var MODE = "img";
+function setMode(m){
+MODE = m;
+document.getElementById("modeImg").classList.toggle("on", m === "img");
+document.getElementById("modeVid").classList.toggle("on", m === "vid");
+document.getElementById("videoFields").classList.toggle("hidden", m!== "vid");
+}
+document.getElementById("modeImg").addEventListener("click", function(){ setMode("img");});
+document.getElementById("modeVid").addEventListener("click", function(){ setMode("vid");});
+
+/* 向きセグメント */
+var orient = "横長";
+document.querySelectorAll("#orientSeg button").forEach(function(b){
+b.addEventListener("click", function(){
+orient = b.getAttribute("data-v");
+document.querySelectorAll("#orientSeg button").forEach(function(x){ x.classList.toggle("on", x === b);});
+});
+});
+
+function $(id){ return document.getElementById(id);}
+function styleValue(){
+var s = $("style").value;
+if (s === "自由入力") { var f = $("styleFree").value.trim(); return f || "指定なし";}
+return s;
+}
+function pad2(n){ return (n < 10? "0": "") + n;}
+function stamp(){
+var d = new Date();
+return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()) + " "
++ pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function fileStamp(){
+var d = new Date();
+return "" + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate())
++ "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+}
+
+/* 秒ごとの指示をタイムラインに整える */
+function buildTimeline(total, raw){
+var lines = raw.split("\n").map(function(s){ return s.trim();}).filter(function(s){ return s;});
+if (!lines.length) return "";
+var hasTime = lines.some(function(l){ return /^\d+\s*[-~～]\s*\d+\s*秒/.test(l) || /^\d+\s*秒/.test(l);});
+if (hasTime) return lines.map(function(l){ return "・" + l;}).join("\n");
+var per = total / lines.length;
+return lines.map(function(l, i){
+var a = Math.round(i * per), b = Math.round((i + 1) * per);
+if (i === lines.length - 1) b = total;
+return "・" + a + "-" + b + "秒：" + l;
+}).join("\n");
+}
+
+/* 日本語プロンプトを組み立てる */
+/* ===== 日本語プロンプトの生成：入力を整え、型に沿って組み立てる ===== */
+function buildJp(){
+var inst = $("instruction").value.trim();
+var size = $("size").value;
+var style = styleValue();
+var mood = $("mood").value.trim();
+var parts = [];
+parts.push("" + (inst || "（指示が空欄です）"));
+parts.push("" + orient + "　" + size);
+parts.push("" + style);
+if (mood) parts.push("" + mood);
+if (MODE === "vid") {
+var total = parseInt($("seconds").value, 10) || 10;
+parts.push("合計" + total + "秒のショート動画");
+var tl = buildTimeline(total, $("timeline").value);
+if (tl) parts.push("\n" + tl);
+}
+parts.push("高画質、細部まで丁寧に、自然な仕上がり");
+return parts.join("\n");
+}
+
+/* 英語の決まり文句（オフライン時の代用・オンライン翻訳の土台） */
+var EN_STYLE = {
+"アニメ風":"anime style", "水彩画風":"watercolor style", "油絵風":"oil painting style",
+"写真風（リアル）":"photorealistic", "ドット絵風":"pixel art style", "水墨画風":"ink painting style",
+"ポップ・イラスト風":"pop illustration style", "レトロ風":"retro style"
+};
+var EN_ORIENT = { "横長":"landscape orientation", "縦長":"portrait orientation", "正方形":"square format"};
+function buildEnFallback(){
+var inst = $("instruction").value.trim();
+var size = $("size").value;
+var style = styleValue();
+var styleEn = EN_STYLE[style] || style;
+var out = [];
+out.push("A " + styleEn + " " + (MODE === "vid"? "short video": "still image") + " of " + (inst || "(no instruction)") + ",");
+out.push(EN_ORIENT[orient] + ", aspect ratio " + size + ",");
+var mood = $("mood").value.trim();
+if (mood) out.push(mood + ",");
+if (MODE === "vid") {
+var total = parseInt($("seconds").value, 10) || 10;
+out.push("total " + total + " seconds.");
+var tl = buildTimeline(total, $("timeline").value);
+if (tl) out.push("Scenes:\n" + tl);
+}
+out.push("high quality, detailed, natural finish.");
+return out.join("\n");
+}
+
+/* Google翻訳（gtx）で日本語プロンプトを英訳。ダメなら決まり文句版に倒す */
+function translateEn(text){
+return new Promise(function(resolve){
+var done = false;
+function finish(v, online){ if (!done) { done = true; resolve({ text:v, online:online});}}
+try {
+var ctrl = ("AbortController" in window)? new AbortController(): null;
+var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); finish(buildEnFallback(), false);}, 15000);
+var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=en&dt=t&q=" + encodeURIComponent(text);
+var opts = ctrl? { signal: ctrl.signal}: {};
+fetch(url, opts).then(function(r){ return r.json();}).then(function(j){
+clearTimeout(timer);
+if (!j ||!j[0]) throw new Error("empty");
+var out = j[0].map(function(p){ return p[0];}).join("");
+finish(out || buildEnFallback(),!!out);
+}).catch(function(){ clearTimeout(timer); finish(buildEnFallback(), false);});
+} catch (e) { finish(buildEnFallback(), false);}
+});
+}
+
+var lastJp = "", lastEn = "", lastEnOnline = false;
+$("makeBtn").addEventListener("click", function(){
+var inst = $("instruction").value.trim();
+if (!inst) { $("status").textContent = (LANG === "ja")? "「元の指示」が空欄です。ざっくりでいいので何か書いてください。": "Please write your instruction first."; return;}
+$("status").textContent = "";
+lastJp = buildJp();
+$("outJp").textContent = lastJp;
+$("outEn").textContent = (LANG === "ja")? "英語に翻訳中…": "Translating to English…";
+$("enNote").textContent = "";
+translateEn(lastJp).then(function(r){
+lastEn = r.text; lastEnOnline = r.online;
+$("outEn").textContent = lastEn;
+$("enNote").textContent = r.online
+? ((LANG === "ja")? "※ 英語はオンライン翻訳です。気になる言い回しがあれば直して使ってください。": "Translated online. Please adjust any phrasing you like.")
+: ((LANG === "ja")? "※ オフラインのため、決まった言い回しの英訳で代用しています。ネットにつながれば全文翻訳になります。": "Offline: fixed-phrase English used instead. Connect online for a full translation.");
+});
+});
+
+function copyText(id, noteEl){
+var t = $(id).textContent;
+if (!t) return;
+function ok(){ $(noteEl).textContent = (LANG === "ja")? "コピーしました。": "Copied.";}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(t).then(ok, function(){ fallbackCopy(t); ok();});
+} else { fallbackCopy(t); ok();}
+}
+function fallbackCopy(t){
+var ta = document.createElement("textarea");
+ta.value = t; document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy");} catch (e) {}
+document.body.removeChild(ta);
+}
+$("copyJp").addEventListener("click", function(){ copyText("outJp", "status");});
+$("copyEn").addEventListener("click", function(){ copyText("outEn", "enNote");});
+
+/* TXT保存：タイトル＋秒までの日時をファイル名に */
+$("dlBtn").addEventListener("click", function(){
+if (!lastJp) { $("dlNote").textContent = (LANG === "ja")? "まず「プロンプトを作る」を押してください。": "Please tap 'Make the prompt' first."; return;}
+var title = $("title").value.trim() || "無題の呪文";
+var safe = title.replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, "_") || "mutitle";
+var body = [
+"" + title,
+"作成日時：" + stamp(),
+"バージョン：" + VERSION,
+"モード：" + (MODE === "vid"? "ショート動画": "静止画"),
+"向き：" + orient + "　サイズ：" + $("size").value + "　画風：" + styleValue(),
+"",
+"■元の指示",
+$("instruction").value.trim(),
+"",
+"■プロンプト（日本語）",
+lastJp,
+"",
+"■プロンプト（英語・AI向け）" + (lastEnOnline? "": "（オフライン代用訳）"),
+lastEn,
+""
+].join("\n");
+var blob = new Blob([body], { type:"text/plain;charset=utf-8"});
+var a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "jumon-" + safe + "-" + fileStamp() + ".txt";
+document.body.appendChild(a); a.click();
+setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove();}, 1000);
+$("dlNote").textContent = (LANG === "ja")? "TXTを保存しました。": "TXT saved.";
+});
+
+applyLang();
+setMode("img");
+</script>
+</body>
+</html>

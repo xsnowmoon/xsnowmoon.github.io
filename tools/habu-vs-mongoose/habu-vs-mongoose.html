@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【ハブ vs マングース】 habu-vs-mongoose.html ── ソース解説
+====================================================================
+■ このゲームについて
+  ハブとマングースが戦う対戦格闘（ゴミゲーNo.1）。体力バーと
+  時間つきのラウンド制で、キャラは Canvas にコードで描く。
+  音は WebAudio のビープ効果音＋簡易BGMループ。
+  単体HTML・外部ファイルなし。状態：終了（保管）。
+
+■ ファイルの地図
+  1) <head> の CSS …… 画面とバー、ボタンの見た目。
+  2) <body> ………… Canvas と操作ボタン、結果表示。
+  3) <script> ……… 描画の道具（R: 四角を塗る）→ ファイター
+     生成とラウンド設定 → 音（sfx / bgmStart）→ 背景とキャラ
+     描画（drawHabu / drawMongoose）→ 入力と更新 → 判定。
+
+■ 変更ポイント
+  ・キャラの速さ・体力 … makeFighter() の初期値と resetFighter()。
+  ・技や当たり判定 …… 更新処理の中の数値。
+  ・BGM ………………… bgmStart() の音の並び。
+  ・ラウンド数や時間 … setupMatch / setupRound まわり。
+
+■ 版について
+  Ver.20261127.1.4（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ハブ vs マングース Ver.20261127.1.4</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; background:#20242c; color:#f2ead8;
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  #wrap { max-width:min(760px, max(300px, calc((100vh - 500px) * 1.778))); width:96vw; margin:0 auto; padding:8px; }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 2px 8px; }
+  header .title { font-size:19px; font-weight:bold; }
+  header .ver { font-size:11px; color:#a8b2c0; }
+  header .sp { margin-left:auto; display:flex; gap:6px; }
+  #stage { position:relative; width:100%; }
+  canvas { width:100%; display:block; background:#7ec8e8; border:3px solid #4a3b28; border-radius:6px;
+    image-rendering:pixelated; touch-action:none; }
+  #caption { min-height:52px; margin-top:8px; padding:8px 10px; background:#2c313a; border-radius:8px;
+    font-size:15px; line-height:1.5; white-space:pre-line; }
+  .bar { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  button { min-height:48px; min-width:48px; padding:8px 14px; font-size:16px; border-radius:10px;
+    border:2px solid #6b5836; background:#f0dfae; color:#33270f; font-weight:bold; cursor:pointer; }
+  button:active { transform:translateY(2px); }
+  button:disabled { opacity:.45; }
+  button.small { min-height:38px; font-size:13px; padding:4px 10px; }
+  .hidden { display:none !important; }
+  .hint { font-size:12px; color:#a8b2c0; margin-top:6px; }
+  /* ===== 共通コントローラー（全ゴミゲー共通・固定） ===== */
+  #pad { display:flex; justify-content:space-between; align-items:center; gap:8px;
+    background:#3a3f47; border:3px solid #20242c; border-radius:14px; padding:10px 12px; margin-top:10px;
+    position:sticky; bottom:8px; z-index:5; box-shadow:0 -4px 14px rgba(0,0,0,.35); }
+  #pad button { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .pad-dpad { display:grid; grid-template-columns:repeat(3,42px); grid-template-rows:repeat(3,42px); gap:2px; }
+  .pad-dpad button { min-width:0; min-height:0; padding:0; font-size:15px; border-radius:8px;
+    border:2px solid #10131a; background:#23272e; color:#cfd8e3; }
+  .pad-mid-btns { display:flex; gap:8px; }
+  .pad-pill { min-width:0; min-height:34px; padding:4px 12px; font-size:12px; border-radius:999px;
+    border:2px solid #10131a; background:#6a7280; color:#fff; letter-spacing:1px; }
+  .pad-ab { display:flex; gap:10px; align-items:center; }
+  .pad-round { width:58px; height:58px; min-width:0; min-height:0; padding:0; border-radius:50%;
+    border:3px solid #7d1f14; background:#d23c2a; color:#fff; font-size:20px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <span class="title">🐍 ハブ vs マングース 🦡</span>
+    <span class="ver">Ver.20261127.1.4 / Snow Moon</span>
+    <span class="sp">
+      <button class="small" id="muteBtn">🔊 音ON</button>
+    </span>
+  </header>
+  <div id="stage"><canvas id="cv" width="256" height="144"></canvas></div>
+  <div id="caption"></div>
+
+  <div class="bar" id="selectBar">
+    <button id="pickHabu">🐍 ハブで戦う</button>
+    <button id="pickMongoose">🦡 マングースで戦う</button>
+  </div>
+
+  <div class="bar" id="endBar">
+    <button id="againBtn">🔁 もう一度対戦</button>
+    <button id="titleBtn">🏠 タイトルに戻る</button>
+  </div>
+
+  <div id="pad">
+    <div class="pad-dpad">
+      <span></span><button data-k="up">▲</button><span></span>
+      <button data-k="left">◀</button><span></span><button data-k="right">▶</button>
+      <span></span><button data-k="down">▼</button><span></span>
+    </div>
+    <div class="pad-mid-btns">
+      <button class="pad-pill" data-k="reset">RESET</button>
+      <button class="pad-pill" data-k="start">START</button>
+    </div>
+    <div class="pad-ab">
+      <button class="pad-round" data-k="b">B</button>
+      <button class="pad-round" data-k="a">A</button>
+    </div>
+  </div>
+
+  <div class="hint">3回戦方式（2ラウンド先取で勝ち）<br>
+  操作（共通コントローラー）：十字キー左右＝移動／上＝ジャンプ／ A＝攻撃 ／ B＝ガード ／ A+B同時＝必殺技（ゲージ満タン時）／ START＝開始・ポーズ ／ RESET＝更新<br>
+  キーボード：←→↑・Z（A）・X（B）・Enter（START）でも操作できます<br>
+  必殺技：ハブ＝毒つば（当たると毒でジワジワ減る）／ マングース＝臭い息（当たるとフラフラで動けない）</div>
+</div>
+
+<script>
+"use strict";
+/* ===== ハブ vs マングース =====
+   ドット絵・単一ファイル・ビープ音BGM・3回戦方式
+   描画は仮想解像度 256x144 を拡大表示（ファミコン風）、キャラは2倍サイズ */
+var VW = 256, VH = 144, GROUND = 118, CS = 2;   // CS=キャラ倍率
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+function R(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+/* ===== 状態 ===== */
+var state = "title";           // title | intro | battle | ko | ending
+var stateT = 0;
+var playerKind = "habu";
+var round = 1;
+var shake = 0;
+
+function makeFighter(kind, x, isPlayer){
+  return {
+    kind: kind, x: x, isPlayer: isPlayer, wins: 0,
+    hp: 100, gauge: 0, dir: 1,
+    yOff: 0, vy: 0,
+    atkT: -1, atkHitDone: false, cool: 0,
+    guard: false, stun: 0, poison: 0, poisonT: 0,
+    hurtT: 0, dead: false,
+    aiT: 0, aiMove: 0, aiGuard: false
+  };
+}
+var F1, F2;
+var projectiles = [];
+var clouds = [];
+
+function resetFighter(f, x){
+  f.x = x; f.hp = 100; f.gauge = 0;
+  f.yOff = 0; f.vy = 0;
+  f.atkT = -1; f.cool = 0; f.guard = false;
+  f.stun = 0; f.poison = 0; f.poisonT = 0;
+  f.hurtT = 0; f.dead = false; f.aiT = 0; f.aiMove = 0; f.aiGuard = false;
+}
+function setupRound(){
+  resetFighter(F1, 56); F1.dir = 1;
+  resetFighter(F2, VW - 56); F2.dir = -1;
+  projectiles = []; clouds = [];
+  state = "intro"; stateT = 0;
+  setCaption("第" + round + "ラウンド" + (round === 3 ? "（最終戦）" : "") + " ― 先に2ラウンド取った方の勝ち");
+}
+/* ===== 試合の組み立て：両ファイターを用意して第1ラウンドへ ===== */
+function setupMatch(){
+  var pk = playerKind;
+  var ck = (pk === "habu") ? "mongoose" : "habu";
+  F1 = makeFighter(pk, 56, true);
+  F2 = makeFighter(ck, VW - 56, false);
+  round = 1;
+  setupRound();
+}
+
+/* ===== 音（ビープ） ===== */
+var AC = null, muted = false, bgmTimer = null, bgmStep = 0;
+function audioInit(){
+  if(AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; }
+}
+function beep(freq, dur, type, vol, when){
+  if(!AC || muted) return;
+  var t = AC.currentTime + (when || 0);
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol || 0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sfx(name){
+  if(!AC || muted) return;
+  if(name === "atk"){ beep(300, 0.06, "square", 0.04); beep(520, 0.05, "square", 0.03, 0.03); }
+  if(name === "hit"){ beep(140, 0.12, "sawtooth", 0.07); beep(90, 0.15, "sawtooth", 0.06, 0.02); }
+  if(name === "guard"){ beep(700, 0.05, "square", 0.04); }
+  if(name === "jump"){ beep(400, 0.08, "square", 0.03); beep(660, 0.09, "square", 0.03, 0.05); }
+  if(name === "spit"){ beep(900, 0.08, "sine", 0.06); beep(600, 0.1, "sine", 0.05, 0.05); }
+  if(name === "breath"){ beep(180, 0.25, "sawtooth", 0.05); beep(150, 0.25, "sawtooth", 0.04, 0.06); }
+  if(name === "ko"){ [392,330,262,196].forEach(function(f,i){ beep(f, 0.22, "square", 0.06, i*0.16); }); }
+  if(name === "win"){ [523,659,784,1047].forEach(function(f,i){ beep(f, 0.2, "square", 0.06, i*0.13); }); }
+  if(name === "poison"){ beep(1200, 0.06, "sine", 0.04); }
+}
+var MELODY = [659,784,880,1047,880,784,659,587, 659,784,880,784,659,587,494,587];
+var BASS   = [131,0,196,0, 110,0,165,0, 131,0,196,0, 147,0,110,0];
+function bgmStart(){
+  if(bgmTimer || !AC) return;
+  bgmStep = 0;
+  bgmTimer = setInterval(function(){
+    var i = bgmStep % 16;
+    if(!muted){
+      var m = MELODY[i]; if(m) beep(m, 0.16, "square", 0.028);
+      var b = BASS[i]; if(b) beep(b, 0.2, "triangle", 0.05);
+    }
+    bgmStep++;
+  }, 170);
+}
+
+/* ===== 描画：背景 ===== */
+function drawBG(){
+  R(0, 0, VW, 60, "#7ec8e8");
+  R(0, 60, VW, 30, "#a8dcf0");
+  R(0, 90, VW, GROUND - 90, "#f2e3b3");
+  R(0, GROUND, VW, VH - GROUND, "#d9b96a");
+  R(0, GROUND, VW, 2, "#b8933f");
+  R(18, 12, 22, 7, "#ffffff"); R(24, 8, 12, 5, "#ffffff");
+  R(200, 18, 26, 7, "#ffffff"); R(207, 14, 12, 5, "#ffffff");
+  R(228, 6, 12, 12, "#ffd94d"); R(229, 7, 10, 10, "#ffe98a");
+  for(var i = 0; i < 14; i++) R((i * 41) % VW, GROUND + 6 + (i * 13) % 16, 3, 1, "#c2a355");
+}
+
+/* ===== 描画：ハブ（右向き基準） ===== */
+function drawHabu(f, t){
+  var x = f.x, y = GROUND - (f.yOff || 0), d = f.dir;
+  var dead = f.dead;
+  var strike = (f.atkT >= 0 && f.atkT < 0.22) ? 6 : 0;
+  var bob = dead ? 0 : Math.round(Math.sin(t * 3 + f.x) * 0.6);
+  function L(lx, ly, w, h, c){
+    lx *= CS; ly *= CS; w *= CS; h *= CS;
+    R(x + d * lx - (d < 0 ? w : 0), y + ly, w, h, c);
+  }
+  ctx.save();
+  if(f.hurtT > 0 && Math.floor(t * 20) % 2 === 0) ctx.globalAlpha = 0.45;
+  /* 影 */
+  R(x - 34, GROUND + 3, 68, 4, "rgba(90,70,30,0.35)");
+  var squash = dead ? 3 : 0;
+  L(-19, -7 + squash, 38, 7 - squash, "#5d6e32");
+  L(-16, -12 + squash, 33, 6, "#6a7d3a");
+  L(-12, -16 + squash, 26, 5, "#77893f");
+  L(-14, -10 + squash, 5, 2, "#4c5c28"); L(-2, -14 + squash, 5, 2, "#4c5c28"); L(8, -9 + squash, 5, 2, "#4c5c28");
+  L(-17, -3, 34, 2, "#d8cf9e");
+  if(!dead){
+    L(7, -24 + bob, 6, 10, "#6a7d3a");
+    L(9, -27 + bob, 6, 4, "#77893f");
+    var hx = 10 + strike;
+    L(hx, -31 + bob, 15, 7, "#77893f");
+    L(hx + 12, -30 + bob, 5, 5, "#6a7d3a");
+    L(hx + 2, -25 + bob, 12, 2, "#5d6e32");
+    if(f.stun > 0){ L(hx + 9, -29 + bob, 4, 1, "#20242c"); L(hx + 10, -30 + bob, 1, 3, "#20242c"); }
+    else { L(hx + 9, -30 + bob, 4, 4, "#f5f0dc"); L(hx + 11, -30 + bob, 2, 4, "#c0392b"); }
+    if(Math.floor(t * 2.4) % 2 === 0){
+      L(hx + 17, -28 + bob, 5, 1, "#e05575");
+      L(hx + 22, -29 + bob, 2, 1, "#e05575"); L(hx + 22, -27 + bob, 2, 1, "#e05575");
+    }
+  } else {
+    L(8, -10, 16, 6, "#77893f");
+    L(20, -9, 6, 4, "#6a7d3a");
+    L(12, -8, 1, 3, "#20242c"); L(11, -7, 3, 1, "#20242c");
+    L(26, -7, 6, 1, "#e05575");
+  }
+  ctx.restore();
+  if(f.stun > 0 && !dead) drawStars(x, y - 78, t);
+  if(f.poison > 0 && !dead) R(x - 3 + Math.sin(t * 6) * 7, y - 74 + Math.sin(t * 4) * 3, 6, 6, "#7ed957");
+}
+
+/* ===== 描画：マングース（右向き基準） ===== */
+function drawMongoose(f, t){
+  var x = f.x, y = GROUND - (f.yOff || 0), d = f.dir;
+  var dead = f.dead;
+  var pounce = (f.atkT >= 0 && f.atkT < 0.22) ? 6 : 0;
+  var bob = dead ? 0 : Math.round(Math.abs(Math.sin(t * 5 + f.x)) * -1);
+  function L(lx, ly, w, h, c){
+    lx *= CS; ly *= CS; w *= CS; h *= CS;
+    R(x + d * lx - (d < 0 ? w : 0), y + ly, w, h, c);
+  }
+  ctx.save();
+  if(f.hurtT > 0 && Math.floor(t * 20) % 2 === 0) ctx.globalAlpha = 0.45;
+  R(x - 34, GROUND + 3, 68, 4, "rgba(90,70,30,0.35)");
+  if(dead){
+    L(-16, -6, 32, 6, "#9a6a44");
+    L(-14, -3, 28, 3, "#e8dcc4");
+    L(-18, -10, 4, 4, "#7d5433"); L(12, -10, 4, 4, "#7d5433");
+    L(14, -8, 10, 6, "#9a6a44");
+    L(20, -6, 1, 3, "#20242c"); L(19, -5, 3, 1, "#20242c");
+    L(-24, -4, 8, 3, "#7d5433");
+    ctx.restore();
+    return;
+  }
+  L(-24, -16 + bob, 5, 10, "#7d5433");
+  L(-22, -19 + bob, 5, 5, "#7d5433");
+  L(-13, -5, 4, 5, "#7d5433"); L(-5, -5, 4, 5, "#7d5433");
+  L(4, -5, 4, 5, "#7d5433"); L(11, -5, 4, 5, "#7d5433");
+  var bx = pounce;
+  L(-17 + bx, -15 + bob, 30, 10, "#9a6a44");
+  L(-15 + bx, -7 + bob, 26, 3, "#e8dcc4");
+  L(-10 + bx, -15 + bob, 8, 2, "#7d5433");
+  L(11 + bx, -18 + bob, 11, 9, "#a9744a");
+  L(20 + bx, -15 + bob, 5, 5, "#c49a68");
+  L(24 + bx, -14 + bob, 2, 2, "#20242c");
+  L(12 + bx, -21 + bob, 4, 4, "#7d5433");
+  if(f.stun > 0){ L(16 + bx, -15 + bob, 4, 1, "#20242c"); L(17 + bx, -16 + bob, 1, 3, "#20242c"); }
+  else { L(17 + bx, -16 + bob, 3, 3, "#20242c"); L(18 + bx, -16 + bob, 1, 1, "#ffffff"); }
+  if(f.atkT >= 0 && f.atkT < 0.22) L(21 + bx, -11 + bob, 4, 2, "#7d2e2e");
+  ctx.restore();
+  if(f.stun > 0) drawStars(x, y - 58, t);
+  if(f.poison > 0) R(x - 3 + Math.sin(t * 6) * 7, y - 56 + Math.sin(t * 4) * 3, 6, 6, "#7ed957");
+}
+
+function drawStars(x, y, t){
+  for(var i = 0; i < 3; i++){
+    var a = t * 4 + i * 2.1;
+    R(x + Math.cos(a) * 16 - 1, y + Math.sin(a) * 5, 3, 3, "#ffd94d");
+  }
+}
+
+/* ===== 描画：バー類（ラウンド獲得表示つき） ===== */
+function drawBars(){
+  function bar(f, x0, label, rightSide){
+    R(x0 - 2, 4, 104, 12, "#20242c");
+    R(x0, 6, 100, 5, "#5a2020");
+    R(x0, 6, Math.max(0, f.hp), 5, f.hp > 30 ? "#7ed957" : "#e84c3d");
+    R(x0, 12, 100, 3, "#3a3f47");
+    R(x0, 12, f.gauge, 3, "#ffd94d");
+    ctx.fillStyle = "#ffffff"; ctx.font = "7px monospace";
+    ctx.fillText(label, x0, 24);
+    for(var i = 0; i < 2; i++){
+      var px = rightSide ? (x0 + 100 - 6 - i * 9) : (x0 + i * 9);
+      R(px, 27, 6, 6, i < f.wins ? "#ffd94d" : "#3a3f47");
+    }
+  }
+  bar(F1, 6, F1.kind === "habu" ? "HABU" : "MANGU-SU", false);
+  bar(F2, VW - 106, F2.kind === "habu" ? "HABU" : "MANGU-SU", true);
+  ctx.fillStyle = "#20242c"; ctx.font = "bold 8px monospace";
+  ctx.fillText("VS", VW / 2 - 6, 13);
+}
+
+/* ===== 描画：タイトル ===== */
+function drawTitle(t){
+  drawBG();
+  var hf = { x: 54, dir: 1, atkT: -1, hurtT: 0, stun: 0, poison: 0, dead: false, yOff: 0 };
+  var mf = { x: VW - 54, dir: -1, atkT: -1, hurtT: 0, stun: 0, poison: 0, dead: false, yOff: 0 };
+  drawHabu(hf, t); drawMongoose(mf, t);
+  if(Math.floor(t * 2) % 2 === 0){
+    R(100, 46, 9, 3, "#e84c3d"); R(103, 43, 3, 9, "#e84c3d");
+    R(147, 46, 9, 3, "#e84c3d"); R(150, 43, 3, 9, "#e84c3d");
+  }
+  ctx.fillStyle = "#20242c"; ctx.font = "bold 16px 'Hiragino Kaku Gothic ProN',sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ハブ vs マングース", VW / 2, 24);
+  ctx.font = "9px sans-serif";
+  ctx.fillText("〜 沖縄の因縁対決・3回戦 〜", VW / 2, 37);
+  ctx.textAlign = "left";
+}
+
+/* ===== 描画：エンディング ===== */
+function drawEnding(t){
+  drawBG();
+  var loser = (F1.wins >= 2) ? F2 : F1;
+  var winnerKind = (loser === F1) ? F2.kind : F1.kind;
+  if(winnerKind === "mongoose"){
+    var mf = { x: 84, dir: 1, atkT: -1, hurtT: 0, stun: 0, poison: 0, dead: false, yOff: 0 };
+    drawMongoose(mf, t);
+    /* ハブ酒の瓶 */
+    R(140, GROUND - 30, 12, 30, "#6e4a1f");
+    R(144, GROUND - 38, 5, 9, "#6e4a1f");
+    R(140, GROUND - 22, 12, 11, "#f5f0dc");
+    R(144, GROUND - 20, 5, 6, "#77893f");
+    /* お猪口 */
+    R(130, GROUND - 7, 10, 5, "#ffffff");
+    /* ほろ酔い */
+    R(108, GROUND - 28, 10, 5, "#f2a0a0");
+    /* 音符 */
+    if(Math.floor(t * 1.5) % 2 === 0){ R(162, GROUND - 64, 3, 12, "#20242c"); R(159, GROUND - 55, 9, 5, "#20242c"); }
+    else { R(172, GROUND - 54, 3, 12, "#20242c"); R(169, GROUND - 45, 9, 5, "#20242c"); }
+  } else {
+    var hf = { x: 84, dir: 1, atkT: -1, hurtT: 0, stun: 0, poison: 0, dead: false, yOff: 0 };
+    drawHabu(hf, t);
+    /* 三味線（胴はマングース色…） */
+    R(128, GROUND - 28, 28, 24, "#c49a68");
+    R(128, GROUND - 28, 28, 3, "#7d5433"); R(128, GROUND - 7, 28, 3, "#7d5433");
+    R(140, GROUND - 25, 2, 18, "#5a4632"); R(144, GROUND - 25, 2, 18, "#5a4632");
+    for(var i = 0; i < 9; i++) R(152 + i * 3, GROUND - 34 - i * 3, 5, 3, "#5a4632");
+    R(178, GROUND - 64, 9, 7, "#20242c");
+    if(Math.floor(t * 1.5) % 2 === 0){ R(198, GROUND - 70, 3, 12, "#20242c"); R(195, GROUND - 61, 9, 5, "#20242c"); }
+    else { R(208, GROUND - 58, 3, 12, "#20242c"); R(205, GROUND - 49, 9, 5, "#20242c"); }
+  }
+  ctx.fillStyle = "#20242c"; ctx.font = "bold 13px 'Hiragino Kaku Gothic ProN',sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(winnerKind === "mongoose" ? "マングースの勝ち！" : "ハブの勝ち！", VW / 2, 24);
+  ctx.textAlign = "left";
+}
+
+/* ===== 戦闘ロジック ===== */
+function fighterUpdate(f, foe, dt, input){
+  if(f.cool > 0) f.cool -= dt;
+  if(f.hurtT > 0) f.hurtT -= dt;
+  if(f.stun > 0) f.stun -= dt;
+  if(f.poison > 0 && !f.dead && state === "battle"){
+    f.poisonT += dt;
+    if(f.poisonT >= 0.7){
+      f.poisonT = 0; f.poison -= 1;
+      f.hp -= 2; f.hurtT = 0.2; sfx("poison");
+      if(f.hp <= 0) return ko(f);
+    }
+  }
+  if(f.dead || state !== "battle") return;
+  f.dir = (foe.x >= f.x) ? 1 : -1;
+  var canAct = f.stun <= 0;
+  /* ジャンプ物理 */
+  if(canAct && input.jump && f.yOff <= 0 && !input.guard){ f.vy = 310; f.yOff = 0.01; sfx("jump"); }
+  if(f.yOff > 0 || f.vy > 0){
+    f.vy -= 800 * dt;
+    f.yOff += f.vy * dt;
+    if(f.yOff <= 0){ f.yOff = 0; f.vy = 0; }
+  }
+  /* 移動 */
+  var mv = 0;
+  if(canAct && input.move) mv = input.move;
+  f.guard = !!(input.guard && canAct && f.yOff <= 0);
+  if(mv !== 0 && !f.guard){
+    f.x += mv * (f.isPlayer ? 66 : 54) * dt;
+    f.x = Math.max(42, Math.min(VW - 42, f.x));
+    if(Math.abs(f.x - foe.x) < 66 && f.yOff <= 0 && foe.yOff <= 0)
+      f.x = foe.x - Math.sign(f.x - foe.x || 1) * 66;
+  }
+  /* 攻撃 */
+  if(f.atkT >= 0){
+    f.atkT += dt;
+    if(!f.atkHitDone && f.atkT >= 0.12){
+      f.atkHitDone = true;
+      tryHit(f, foe);
+    }
+    if(f.atkT >= 0.34) f.atkT = -1;
+  }
+  if(canAct && input.attack && f.atkT < 0 && f.cool <= 0 && !f.guard){
+    f.atkT = 0; f.atkHitDone = false; f.cool = f.isPlayer ? 0.42 : 0.62;
+    sfx("atk");
+  }
+  /* 必殺 */
+  if(canAct && input.special && f.gauge >= 100 && !f.guard){
+    f.gauge = 0;
+    if(f.kind === "habu"){
+      projectiles.push({ x: f.x + f.dir * 48, y: GROUND - 54 - f.yOff, vx: f.dir * 150, from: f });
+      sfx("spit");
+    } else {
+      clouds.push({ x: f.x + f.dir * 54, y: GROUND - 24 - f.yOff, r: 6, life: 0.55, from: f, hitDone: false });
+      sfx("breath");
+    }
+  }
+}
+function tryHit(att, def){
+  if(def.dead) return;
+  if(Math.abs(att.yOff - def.yOff) >= 26) return;      // 高さが合わないと当たらない
+  var dist = Math.abs(att.x - def.x);
+  var range = (att.kind === "habu") ? 90 : 86;
+  if(dist > range) return;
+  var dmg = 8 * (att.isPlayer ? 1.0 : 0.8);
+  applyHit(att, def, dmg, false);
+}
+function applyHit(att, def, dmg, isSpecial){
+  if(def.guard && def.stun <= 0){
+    def.hp -= Math.ceil(dmg * 0.25);
+    def.gauge = Math.min(100, def.gauge + 6);
+    sfx("guard");
+  } else {
+    def.hp -= dmg;
+    def.hurtT = 0.3;
+    def.x += (def.x >= att.x ? 1 : -1) * (isSpecial ? 3 : 5);
+    def.x = Math.max(42, Math.min(VW - 42, def.x));
+    sfx("hit");
+    shake = 0.12;
+  }
+  att.gauge = Math.min(100, att.gauge + 12);
+  def.gauge = Math.min(100, def.gauge + 8);
+  if(def.hp <= 0) ko(def);
+}
+function ko(loser){
+  if(loser.dead) return;
+  loser.hp = 0; loser.dead = true; loser.yOff = 0; loser.vy = 0;
+  var winner = (loser === F1) ? F2 : F1;
+  winner.wins += 1;
+  state = "ko"; stateT = 0;
+  sfx("ko");
+}
+
+/* CPUの入力 */
+function aiInput(f, foe){
+  var inp = { move: 0, attack: false, guard: false, special: false, jump: false };
+  if(state !== "battle" || f.dead || f.stun > 0){ f.aiMove = 0; return inp; }
+  f.aiT -= 1;
+  var dist = Math.abs(foe.x - f.x);
+  if(f.aiT <= 0){
+    f.aiT = 20 + Math.floor(Math.random() * 14);
+    var r = Math.random();
+    f.aiGuard = false;
+    if(f.gauge >= 100 && dist < 110){ inp.special = true; f.aiMove = 0; }
+    else if(dist > 88 && r < 0.18){ inp.jump = true; f.aiMove = Math.sign(foe.x - f.x); }
+    else if(dist > 88){ f.aiMove = Math.sign(foe.x - f.x); }
+    else if(r < 0.10){ inp.jump = true; f.aiMove = 0; }
+    else if(r < 0.58){ inp.attack = true; f.aiMove = 0; }
+    else if(r < 0.78){ f.aiGuard = true; f.aiMove = 0; }
+    else { f.aiMove = -Math.sign(foe.x - f.x); }
+    inp.move = f.aiMove;
+    inp.guard = f.aiGuard;
+    return inp;
+  }
+  inp.move = f.aiMove || 0;
+  inp.guard = f.aiGuard;
+  return inp;
+}
+
+/* プレイヤー入力（共通コントローラー＋キーボード） */
+var keys = {};
+function playerInput(){
+  var move = 0;
+  if(keys["ArrowLeft"] || PAD.left) move = -1;
+  if(keys["ArrowRight"] || PAD.right) move = 1;
+  var a = !!(keys["KeyZ"] || PAD.a);
+  var b = !!(keys["KeyX"] || PAD.b);
+  return {
+    move: move,
+    attack: a,
+    guard: b,
+    special: !!((a && b) || (PAD.down && a) || keys["KeyC"]),
+    jump: !!(keys["ArrowUp"] || keys["Space"] || PAD.up)
+  };
+}
+
+/* 投射物・雲の更新 */
+function effectsUpdate(dt){
+  projectiles = projectiles.filter(function(p){
+    p.x += p.vx * dt;
+    if(p.x < 4 || p.x > VW - 4) return false;
+    var foe = (p.from === F1) ? F2 : F1;
+    var foeCY = GROUND - 36 - foe.yOff;
+    if(!foe.dead && Math.abs(p.x - foe.x) < 17 && Math.abs(p.y - foeCY) < 32){
+      if(foe.guard && foe.stun <= 0){ foe.hp -= 2; foe.gauge = Math.min(100, foe.gauge + 6); sfx("guard"); }
+      else { foe.hp -= 6; foe.poison = 3; foe.poisonT = 0; foe.hurtT = 0.3; sfx("hit"); }
+      if(foe.hp <= 0) ko(foe);
+      return false;
+    }
+    return true;
+  });
+  clouds = clouds.filter(function(c){
+    c.life -= dt; c.r = Math.min(30, c.r + dt * 55);
+    var foe = (c.from === F1) ? F2 : F1;
+    if(!c.hitDone && !foe.dead && Math.abs(c.x - foe.x) < c.r + 24 && foe.yOff < 26){
+      c.hitDone = true;
+      if(foe.guard && foe.stun <= 0){ foe.hp -= 2; sfx("guard"); }
+      else { foe.hp -= 7; foe.stun = 1.2; foe.hurtT = 0.3; sfx("hit"); }
+      if(foe.hp <= 0) ko(foe);
+    }
+    return c.life > 0;
+  });
+}
+function drawEffects(t){
+  projectiles.forEach(function(p){
+    R(p.x - 4, p.y - 4, 9, 9, "#7ed957");
+    R(p.x - 2, p.y - 6, 4, 4, "#b8ff9e");
+  });
+  clouds.forEach(function(c){
+    ctx.globalAlpha = 0.55;
+    R(c.x - c.r, c.y - c.r * 0.6, c.r * 2, c.r * 1.2, "#a8c256");
+    R(c.x - c.r * 0.6, c.y - c.r * 0.9, c.r * 1.2, c.r * 0.7, "#c4d67a");
+    ctx.globalAlpha = 1;
+  });
+}
+
+/* ===== メインループ ===== */
+var lastT = 0;
+function frame(ts){
+  var t = ts / 1000;
+  var dt = Math.min(0.05, t - (lastT || t));
+  if(paused) dt = 0;
+  lastT = t;
+  stateT += dt;
+  if(shake > 0) shake -= dt;
+
+  ctx.save();
+  if(shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * 3), Math.round((Math.random() - 0.5) * 3));
+
+  if(state === "title"){
+    drawTitle(t);
+  } else if(state === "ending"){
+    drawEnding(t);
+  } else {
+    drawBG();
+    drawFighterByKind(F2, t);
+    drawFighterByKind(F1, t);
+    drawEffects(t);
+    drawBars();
+    if(state === "intro"){
+      ctx.fillStyle = "#20242c"; ctx.font = "bold 15px 'Hiragino Kaku Gothic ProN',sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(stateT < 0.95 ? "ラウンド " + round : "たたかえ！", VW / 2, 58);
+      ctx.textAlign = "left";
+      if(stateT >= 1.4){ state = "battle"; stateT = 0; }
+    }
+    if(state === "ko"){
+      ctx.fillStyle = "#c0392b"; ctx.font = "bold 20px 'Hiragino Kaku Gothic ProN',sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("K.O.!", VW / 2, 58);
+      ctx.textAlign = "left";
+      if(stateT >= 1.7){
+        if(F1.wins >= 2 || F2.wins >= 2){ state = "ending"; stateT = 0; showEnding(); }
+        else { round += 1; setupRound(); }
+      }
+    }
+    if(state === "battle" || state === "ko"){
+      var pin = playerInput();
+      var ain = aiInput(F2, F1);
+      fighterUpdate(F1, F2, dt, pin);
+      fighterUpdate(F2, F1, dt, ain);
+      effectsUpdate(dt);
+    }
+    if(paused){
+      ctx.fillStyle = "rgba(32,36,44,0.55)";
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px 'Hiragino Kaku Gothic ProN',sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⏸ ポーズ中（STARTで再開）", VW / 2, 74);
+      ctx.textAlign = "left";
+    }
+  }
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+function drawFighterByKind(f, t){
+  if(!f) return;
+  if(f.kind === "habu") drawHabu(f, t); else drawMongoose(f, t);
+}
+
+/* ===== UI ===== */
+var caption = document.getElementById("caption");
+function setCaption(s){ caption.textContent = s; }
+function showEnding(){
+  var loser = (F1.wins >= 2) ? F2 : F1;
+  sfx("win");
+  if(loser.kind === "habu"){
+    setCaption("ハブは負けて、ハブ酒になりました。\nマングースは今夜、ハブ酒で一杯やっています。🍶");
+  } else {
+    setCaption("マングースは負けて、三味線の革になりました。\nハブは今夜、その三味線を尻尾で弾いています。♪");
+  }
+}
+function toTitle(){
+  state = "title"; stateT = 0;
+  setCaption("沖縄の因縁対決！ ハブとマングース、どっちで戦う？（3回戦方式）\n負けたら… ハブはハブ酒に、マングースは三味線の革になります。");
+}
+
+document.getElementById("pickHabu").addEventListener("click", function(){
+  audioInit(); bgmStart(); playerKind = "habu"; setupMatch();
+});
+document.getElementById("pickMongoose").addEventListener("click", function(){
+  audioInit(); bgmStart(); playerKind = "mongoose"; setupMatch();
+});
+document.getElementById("againBtn").addEventListener("click", function(){ setupMatch(); });
+document.getElementById("titleBtn").addEventListener("click", function(){ toTitle(); });
+var muteBtn = document.getElementById("muteBtn");
+muteBtn.addEventListener("click", function(){
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇 音OFF" : "🔊 音ON";
+});
+
+/* ===== 共通コントローラー（全ゴミゲー共通） ===== */
+var PAD = { up:false, down:false, left:false, right:false, a:false, b:false };
+var paused = false;
+var padHandlers = {
+  start: function(){
+    audioInit(); bgmStart();
+    if(state === "title" || state === "ending"){ paused = false; setupMatch(); }
+    else paused = !paused;
+  },
+  reset: function(){ location.href = location.pathname + "?r=" + Date.now(); }
+};
+Array.prototype.forEach.call(document.querySelectorAll("#pad [data-k]"), function(el){
+  var k = el.getAttribute("data-k");
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  if(k === "start" || k === "reset"){
+    el.addEventListener("click", function(){ if(padHandlers[k]) padHandlers[k](); });
+    return;
+  }
+  el.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch(err){}
+    PAD[k] = true;
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(ev){
+    el.addEventListener(ev, function(){ PAD[k] = false; });
+  });
+});
+
+window.addEventListener("keydown", function(e){
+  keys[e.code] = true;
+  if(["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].indexOf(e.code) >= 0) e.preventDefault();
+  if(e.code === "Enter" && !e.repeat) padHandlers.start();
+  audioInit(); bgmStart();
+});
+window.addEventListener("keyup", function(e){ keys[e.code] = false; });
+
+toTitle();
+requestAnimationFrame(frame);
+
+window.__game = { get state(){ return state; }, get round(){ return round; }, fighters: function(){ return [F1, F2]; } };
+</script>
+</body>
+</html>

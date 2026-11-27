@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【切貼職人】 image-grid-splitter.html ── ソース解説
+====================================================================
+■ このツールについて
+  画像の切り分け・切り抜き・つなぎ合わせをする道具。
+  ・グリッド分割：画像を升目で切り分け、名前を付けて一括保存
+    （ZIPは外部ライブラリなしで自作している）
+  ・枠取り：画像のフチの帯を自動検出して中身だけを切り出す
+  ・透過：指定色を「外側から」フラッドフィルで透明化しPNG化
+  ・アニメ：複数画像からアニメWebP／GIF／APNG を書き出す
+  日英切替つき（I18N_EN の辞書＋テキスト走査）。単体HTML。
+
+■ ファイルの地図
+  1) <head> の CSS …… パネル、プレビュー、設定欄の見た目。
+  2) <body> ………… モード切替、画像読み込み、各モードの設定と
+     プレビュー、保存ボタン、更新ボタン。
+  3) <script> ……… ZIP自作（crc32 / makeZip）→ 設定と保存
+     （settings / saveBlob）→ 透過キー（applyKey）→ 画像読込
+     （loadFile）→ 言語（tt / walkText / applyLang）→
+     グリッド計算とプレビュー（drawPreview / renderNames）→
+     帯の自動検出（detectBands 系）→ 切り分け（sliceAll）→
+     枠取り（drawCrop）とアニメ書き出し。
+
+■ 変更ポイント
+  ・保存ファイル名の型 … fmtName()（{n} などの置換）。
+  ・透過の近さ判定 …… applyKey() 内の fmatch（色の許容差）。
+  ・帯検出の敏感さ …… detectEdgeBands / detectBandsFromPixels
+    のしきい値。
+  ・書き出し形式 …… extOf() と各書き出し処理（WebP/GIF/APNG）。
+
+■ 版について
+  Ver.20261127.4.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>切貼職人 Ver.20261127.4.1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f1ea; color: #222; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: #666; font-size: 12px; margin-bottom: 10px; }
+  .card { background: #fff; border: 1px solid #ddd6c9; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font-size: 15px; padding: 10px 14px; border: 0; border-radius: 8px; background: #2b6cb0; color: #fff; cursor: pointer; min-height: 44px; }
+  button.sub2 { background: #718096; }
+  button.warn { background: #b7791f; }
+  button.on { background: #c53030; }
+  button:disabled { opacity: .45; }
+  input[type="number"], input[type="text"], select { font-size: 15px; padding: 8px; border: 1px solid #bbb; border-radius: 6px; width: 100%; }
+  input[type="range"] { width: 100%; }
+  input[type="color"] { width: 56px; height: 40px; border: 1px solid #bbb; border-radius: 6px; padding: 2px; background: #fff; }
+  label { font-size: 13px; color: #444; display: block; margin-bottom: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fld { min-width: 0; }
+  .stage { position: relative; line-height: 0; background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 0/16px 16px; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }
+  .stage img { width: 100%; height: auto; display: block; }
+  .stage canvas.over { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #cropCv { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
+  .msg { font-size: 13px; color: #2c5282; min-height: 18px; margin-top: 6px; line-height: 1.4; }
+  .names { font-size: 12px; color: #555; margin-top: 4px; word-break: break-all; line-height: 1.5; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; background: #a0aec0; }
+  .seg button.sel { background: #2b6cb0; }
+  .tray { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .titem { width: 104px; }
+  .titem img { width: 104px; height: 84px; object-fit: contain; background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 0/12px 12px; border: 1px solid #ccc; border-radius: 6px; display: block; }
+  .titem .tn { font-size: 11px; word-break: break-all; line-height: 1.3; }
+  .titem .tx { font-size: 12px; color: #c53030; cursor: pointer; line-height: 1.4; }
+  .hint { font-size: 12px; color: #777; line-height: 1.5; }
+  .sw { display: inline-block; width: 34px; height: 24px; border: 1px solid #999; border-radius: 4px; vertical-align: middle; }
+  #playView { max-width: 100%; max-height: 320px; display: block; margin: 0 auto; background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 0/16px 16px; border: 1px solid #ccc; border-radius: 6px; }
+  .dropz { border: 2px dashed #a0aec0; border-radius: 8px; padding: 10px; text-align: center; color: #4a5568; font-size: 13px; margin-top: 8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✂ 切貼職人</h1>
+  <div class="sub">切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261127.4.1</div>
+  <div style="text-align:right;margin-top:6px"><button id="langBtn" class="sub2" type="button">🌐 English</button></div>
+
+  <div class="card">
+    <h2>① 画像を読み込む</h2>
+    <input type="file" id="file" accept="image/*">
+    <div class="dropz">ここに画像をドラッグ＆ドロップしても読み込めます（PCでは Ctrl+V の貼り付けも可）</div>
+    <div class="hint" style="margin-top:6px">読み込める画像：PNG／JPG／WebP／GIF／BMP／AVIF／SVG（ブラウザが表示できる画像全般）。GIFは最初の1コマだけ使います。HEIC（iPhone写真）はAndroidのブラウザでは開けないことが多いです。</div>
+    <div class="msg" id="loadMsg">まだ画像が読み込まれていません。</div>
+  </div>
+
+  <div class="card" id="commonCard" style="display:none">
+    <h2>② 共通設定（ファイル名と形式）</h2>
+    <div class="grid2">
+      <div class="fld"><label>頭文字（ファイル名の先頭）</label><input type="text" id="prefix" value="img"></div>
+      <div class="fld"><label>形式</label>
+        <select id="format">
+          <option value="image/webp" selected>WebP</option>
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPG</option>
+          <option value="image/avif">AVIF</option>
+        </select>
+      </div>
+      <div class="fld"><label>連番の桁数（ゼロ埋め）</label><input type="number" id="digits" value="2" min="1" max="6"></div>
+      <div class="fld"><label>開始番号</label><input type="number" id="start" value="1" min="0" max="9999"></div>
+      <div class="fld" style="grid-column:1/3"><label>画質（WebP／JPG） <span id="qVal">80%</span></label><input type="range" id="quality" min="10" max="100" value="80"></div>
+      <div class="fld" style="grid-column:1/3"><label>名前パターン　{name}＝頭文字　{n}＝位置の連番　{i}＝書き出し順　{r}＝行　{c}＝列</label><input type="text" id="pattern" value="{name}{n}"></div>
+    </div>
+    <div class="hint" style="margin-top:6px">出力できる形式：WebP／PNG／JPG／AVIF。AVIFは対応ブラウザのみで、未対応の環境では自動でPNG保存になります（拡張子もPNGに直ります）。</div>
+  </div>
+
+  <div class="card" id="keyCard" style="display:none">
+    <h2>🎨 背景透過（単色の背景を透明にする）</h2>
+    <div class="row">
+      <button id="keyOnBtn" class="sub2">透過：OFF</button>
+      <span>抜く色 <span class="sw" id="keySw"></span></span>
+      <input type="color" id="keyColor" value="#ffffff">
+      <span class="hint">抜く色を直接選ぶこともできます</span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="pickBtn" class="sub2">🖊 スポイトで色を拾う</button>
+      <span class="hint">ONにして画像をタップすると、その場所の色が「抜く色」になります（格子プレビュー／枠キャンバスの両方OK）。拾うと自動で透過ONになります。</span>
+    </div>
+    <div class="msg" id="keyMsg"></div>
+    <label style="margin-top:8px">許容範囲（大きいほど広い色を抜く） <span id="keyTolVal">30</span></label>
+    <input type="range" id="keyTol" min="0" max="100" value="30">
+    <label style="margin-top:8px">透過の方式</label>
+    <select id="keyMode">
+      <option value="flood" selected>外側から消す（線で囲まれた内側は残る・顔が消えない）</option>
+      <option value="global">全体（同じ色を全部消す）</option>
+    </select>
+    <div class="hint" style="margin-top:4px">保存時に適用されます。JPG形式の時は透過できないのでPNGで保存されます。</div>
+  </div>
+
+  <div class="card" id="modeCard" style="display:none">
+    <h2>③ モード切替</h2>
+    <div class="seg">
+      <button id="modeGrid" class="sel">🧩 格子分割</button>
+      <button id="modeCrop">✂ 枠で切り出し</button>
+    </div>
+  </div>
+
+  <div id="gridUI" style="display:none">
+    <div class="card">
+      <h2>格子分割の設定</h2>
+      <div class="grid2">
+        <div class="fld"><label>横の分割数（列）</label><input type="number" id="cols" value="3" min="1" max="20"></div>
+        <div class="fld"><label>縦の分割数（行）</label><input type="number" id="rows" value="2" min="1" max="20"></div>
+        <div class="fld"><label>枠の幅（各マスの内側を切り取る量 px）</label><input type="number" id="inset" value="0" min="0" max="400"></div>
+        <div class="fld"><label>オフセット（外周の余白 px）</label><input type="number" id="off" value="0" min="0" max="2000"></div>
+        <div class="fld"><label>マス間隔（マス同士のすき間 px）</label><input type="number" id="gap" value="0" min="0" max="1000"></div>
+        <div class="fld"><label>　</label><button id="autoGrid" class="warn" style="width:100%">列・行を自動推定</button></div>
+        <div class="fld"><label>　</label><button id="detectBtn" class="warn" style="width:100%">🪄 枠線を自動認識</button></div>
+        <div class="fld" style="grid-column:1/3"><span class="hint">枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は0に戻ります）。</span></div>
+      </div>
+      <div class="hint" style="margin-top:6px">プレビューのマスをタップすると、そのマスを書き出しから外せます（もう一度タップで戻る）。失敗したマスだけ外す時にどうぞ。</div>
+      <div class="row" style="margin-top:6px">
+        <button id="clearExcl" class="sub2">除外をすべて戻す</button>
+        <span class="names" id="exclInfo"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>プレビュー（赤＝区切り、黄＝実際に残る範囲、✕＝除外）</h2>
+      <div class="stage">
+        <img id="prev" alt="">
+        <canvas class="over" id="over"></canvas>
+      </div>
+      <div class="names" id="names"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button id="zipBtn">分割してZIPで保存</button>
+        <button id="eachBtn" class="sub2">1枚ずつ保存</button>
+      </div>
+      <div class="msg" id="gridMsg"></div>
+    </div>
+  </div>
+
+  <div id="cropUI" style="display:none">
+    <div class="card">
+      <h2>枠の大きさ（＝保存サイズ）</h2>
+      <div class="grid2">
+        <div class="fld"><label>枠の幅 px</label><input type="number" id="fw" value="800" min="16" max="6000"></div>
+        <div class="fld"><label>枠の高さ px</label><input type="number" id="fh" value="640" min="16" max="6000"></div>
+      </div>
+      <div class="hint" style="margin-top:6px">枠は固定で、中の画像を動かします。ドラッグで移動、ホイール／ピンチで拡大縮小できます。</div>
+    </div>
+    <div class="card">
+      <h2>位置と変形</h2>
+      <div class="stage" style="background:repeating-conic-gradient(#dcdcdc 0% 25%, #f7f7f7 0% 50%) 0 0/16px 16px">
+        <canvas id="cropCv" width="800" height="640"></canvas>
+      </div>
+      <label style="margin-top:8px">拡大・縮小 <span id="zoomVal">100%</span></label>
+      <input type="range" id="zoom" min="10" max="500" value="100">
+      <label style="margin-top:6px">回転 <span id="rotVal">0°</span></label>
+      <input type="range" id="rot" min="-180" max="180" value="0">
+      <div class="row" style="margin-top:8px">
+        <button id="rotL" class="sub2">⟲ 90°</button>
+        <button id="rotR" class="sub2">⟳ 90°</button>
+        <button id="flipH" class="sub2">⇋ 左右反転</button>
+        <button id="flipV" class="sub2">⇅ 上下反転</button>
+        <button id="resetT" class="warn">位置リセット</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="cropBtn">✂ この枠で切り出す（連番で置き場へ）</button>
+        <button id="lockBtn" class="sub2">📌 画像を固定する</button>
+      </div>
+      <div class="hint" style="margin-top:4px">固定中は、画面をスクロールしても画像が動きません。位置合わせが済んだら固定がおすすめです。</div>
+      <div class="msg" id="cropMsg"></div>
+    </div>
+    <div class="card">
+      <h2>切り出し置き場 <span id="trayCount"></span></h2>
+      <div class="tray" id="tray"><span id="trayEmpty">まだありません</span></div>
+      <div class="row" style="margin-top:10px">
+        <button id="trayZip">置き場をZIPで保存</button>
+        <button id="trayEach" class="sub2">1枚ずつ保存</button>
+        <button id="trayClear" class="warn">置き場を空にする</button>
+      </div>
+      <div class="msg" id="trayMsg"></div>
+    </div>
+  </div>
+
+  <div class="card" id="playCard">
+    <h2>🎞 連番プレビュー再生（切り出した順に再生して確認）</h2>
+    <img id="playView" alt="">
+    <div class="row" style="margin-top:8px">
+      <button id="playBtn">▶ 再生</button>
+      <span class="names" id="playInfo">0枚</span>
+    </div>
+    <label style="margin-top:6px">再生速度（1秒あたりの枚数） <span id="fpsVal">8</span></label>
+    <input type="range" id="fps" min="1" max="30" value="8">
+    <div class="grid2" style="margin-top:10px">
+      <div class="fld"><label>アニメ：1枚の表示時間 ms</label><input type="number" id="animMs" value="120" min="20" max="5000"></div>
+      <div class="fld"><label>アニメ：繰り返し</label>
+        <select id="animLoop">
+          <option value="0" selected>無限ループ</option>
+          <option value="1">1回だけ</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="animBtn">🎬 アニメWebPを作る</button>
+      <button id="animGifBtn" class="sub2">🎞 アニメGIFも作る</button>
+      <button id="animPngBtn" class="sub2">🎞 アニメPNG (APNG) も作る</button>
+    </div>
+    <div class="hint">GIFは色数が256色に減りますが、ほぼ全てのアプリで開けます。WebPが開けない時の確認用にもどうぞ。APNGは色も透過もそのままで、LINEのアニメーションスタンプと同じ形式です。</div>
+    <div class="msg" id="animMsg"></div>
+    <div class="hint">プレビューに出ている連番（分割結果か置き場の画像）をつないで、パタパタアニメのWebPファイルを作ります。背景透過をONで切り出した素材なら、背景が透明なアニメになります。</div>
+    <div class="hint" style="margin-top:10px">アニメ素材（この並び順でアニメになります。分割・置き場を取り込むと置き換わります）</div>
+    <div class="tray" id="animThumbs"><span class="hint">まだありません</span></div>
+    <div class="row" style="margin-top:8px">
+      <input type="file" id="animFiles" accept="image/*" multiple style="flex:1;min-width:180px">
+      <button id="animClear" class="warn">素材を全部消す</button>
+    </div>
+    <div class="hint">ファイルから後から足すこともできます（複数選択可）。✕で1枚ずつ消せます。</div>
+    <div class="hint" style="margin-top:10px">コマ合わせ（サムネイルをタップで選択、ドラッグで1コマずつ位置を直せます。赤枠が出力サイズで、はみ出た部分は切り落とされます）</div>
+    <div class="grid2" style="margin-top:6px">
+      <div class="fld"><label>出力の幅 px</label><input type="number" id="animW" value="0" min="1" max="4000"></div>
+      <div class="fld"><label>出力の高さ px</label><input type="number" id="animH" value="0" min="1" max="4000"></div>
+      <div class="fld"><label>選択中のコマ：横ずれ px</label><input type="number" id="animDX" value="0"></div>
+      <div class="fld"><label>選択中のコマ：縦ずれ px</label><input type="number" id="animDY" value="0"></div>
+    </div>
+    <div class="stage" style="margin-top:8px;background:repeating-conic-gradient(#dcdcdc 0% 25%, #f7f7f7 0% 50%) 0 0/16px 16px">
+      <canvas id="animCv" width="320" height="240" style="width:100%;height:auto;display:block;touch-action:none"></canvas>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="animPrev" class="sub2">← 前コマ</button>
+      <button id="animNext" class="sub2">次コマ →</button>
+      <button id="animCenter" class="sub2">中央に置く</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#444"><input type="checkbox" id="animOnion" style="width:20px;height:20px"> 前コマを半透明で重ねる</label>
+      <span class="names" id="animSelInfo"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="reloadBtn" class="warn">🔄 更新（キャッシュを消して読み直す）</button>
+    </div>
+    <div class="hint" style="margin-top:6px">新しい版に入れ替えたのに画面が古い時はこれを押してください。</div>
+  </div>
+</div>
+
+<script>
+// ---------- ZIP生成（無圧縮STORE形式・外部ライブラリなし） ----------
+var CRC_TABLE = (function(){
+  var t = [];
+  for(var n=0; n<256; n++){
+    var c = n;
+    for(var k=0; k<8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8){
+  var c = 0xFFFFFFFF;
+  for(var i=0; i<u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/* ===== ZIP自作：外部ライブラリなしでZIPを組む（crc32でチェックサム計算） ===== */
+function makeZip(files){
+  var enc = new TextEncoder();
+  var chunks = [], central = [], offset = 0;
+  files.forEach(function(f){
+    var nameBytes = enc.encode(f.name);
+    var crc = crc32(f.data), size = f.data.length;
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true);
+    lh.setUint32(22, size, true);
+    lh.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(lh.buffer), nameBytes, f.data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true);
+    ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true);
+    ch.setUint32(24, size, true);
+    ch.setUint16(28, nameBytes.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameBytes);
+    offset += 30 + nameBytes.length + size;
+  });
+  var centralSize = central.reduce(function(a, c){ return a + c.length; }, 0);
+  var end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  chunks = chunks.concat(central, [new Uint8Array(end.buffer)]);
+  return new Blob(chunks, { type: 'application/zip' });
+}
+
+// ---------- 共通 ----------
+function $(id){ return document.getElementById(id); }
+var imgEl = new Image();
+var imgLoaded = false;
+var currentMode = 'grid';
+
+function settings(){
+  var digits = Math.max(1, Math.min(6, parseInt($('digits').value, 10) || 2));
+  var start = Math.max(0, parseInt($('start').value, 10) || 0);
+  var fmt = $('format').value;
+  var q = (parseInt($('quality').value, 10) || 80) / 100;
+  var keyOn = keyState.on;
+  if(keyOn && fmt === 'image/jpeg') fmt = 'image/png';
+  return {
+    prefix: ($('prefix').value || 'img').trim(),
+    digits: digits, start: start, format: fmt, quality: q,
+    pattern: ($('pattern').value || '{name}{n}').trim()
+  };
+}
+function extOf(fmt){
+  if(fmt === 'image/png') return 'png';
+  if(fmt === 'image/jpeg') return 'jpg';
+  if(fmt === 'image/avif') return 'avif';
+  return 'webp';
+}
+function fixExt(name, blobType){
+  // ブラウザが指定形式で書き出せなかった時（例：AVIF未対応→PNG）拡張子を実物に合わせる
+  if(!blobType || blobType.indexOf('image/') !== 0) return name;
+  var real = extOf(blobType);
+  return name.replace(/\.[a-z0-9]+$/i, '.' + real);
+}
+function pad(n, d){
+  var s = String(n);
+  while(s.length < d) s = '0' + s;
+  return s;
+}
+function fmtName(s, v){
+  var p = s.pattern;
+  p = p.split('{name}').join(s.prefix);
+  p = p.split('{n}').join(pad(v.n, s.digits));
+  p = p.split('{i}').join(pad(v.i, s.digits));
+  p = p.split('{r}').join(v.r != null ? String(v.r) : '');
+  p = p.split('{c}').join(v.c != null ? String(v.c) : '');
+  return p + '.' + extOf(s.format);
+}
+function saveBlob(blob, name){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+// ---------- 背景透過 ----------
+var keyState = { on:false, r:255, g:255, b:255 };
+function keySync(){
+  var hx = $('keyColor').value;
+  keyState.r = parseInt(hx.slice(1, 3), 16);
+  keyState.g = parseInt(hx.slice(3, 5), 16);
+  keyState.b = parseInt(hx.slice(5, 7), 16);
+  $('keySw').style.background = hx;
+}
+$('keyColor').addEventListener('input', keySync);
+$('keyTol').addEventListener('input', function(){ $('keyTolVal').textContent = $('keyTol').value; });
+function setKeyOn(on){
+  keyState.on = on;
+  $('keyOnBtn').textContent = on ? '透過：ON' : '透過：OFF';
+  $('keyOnBtn').classList.toggle('on', on);
+}
+$('keyOnBtn').addEventListener('click', function(){ setKeyOn(!keyState.on); });
+var pickerActive = false;
+$('pickBtn').addEventListener('click', function(){
+  pickerActive = !pickerActive;
+  $('pickBtn').textContent = pickerActive ? '🖊 スポイトON：画像をタップ' : '🖊 スポイトで色を拾う';
+  $('pickBtn').classList.toggle('on', pickerActive);
+});
+function finishPick(hx){
+  pickerActive = false;
+  $('pickBtn').textContent = '🖊 スポイトで色を拾う';
+  $('pickBtn').classList.remove('on');
+  if(!keyState.on) setKeyOn(true);
+  $('keyMsg').textContent = '色を拾いました：' + hx + '（この色を透過します）';
+}
+/* ===== 透過処理：指定色を外側からフラッドフィルでたどり、透明にする ===== */
+function applyKey(cv){
+  if(!keyState.on) return;
+  var ctx = cv.getContext('2d');
+  var w = cv.width, h = cv.height;
+  if(!w || !h) return;
+  var img = ctx.getImageData(0, 0, w, h), d = img.data;
+  var tol = (parseInt($('keyTol').value, 10) || 30) / 100 * 441;
+  var mode = $('keyMode') ? $('keyMode').value : 'global';
+  if(mode === 'flood'){
+    // 外側から：ふちに接している同色だけを消す。線で囲まれた内側（顔など）は残る
+    var totalPx = w * h;
+    var seen = new Uint8Array(totalPx);
+    var stack = new Int32Array(totalPx);
+    var sp = 0;
+    var tol2 = tol * tol;
+    function fmatch(i4){
+      var dr = d[i4] - keyState.r, dg = d[i4 + 1] - keyState.g, db = d[i4 + 2] - keyState.b;
+      return (dr * dr + dg * dg + db * db) <= tol2;
+    }
+    function fseed(p){
+      if(!seen[p] && fmatch(p * 4)){ seen[p] = 1; stack[sp++] = p; }
+    }
+    for(var fx=0; fx<w; fx++){ fseed(fx); fseed((h - 1) * w + fx); }
+    for(var fy=0; fy<h; fy++){ fseed(fy * w); fseed(fy * w + (w - 1)); }
+    while(sp > 0){
+      var p = stack[--sp];
+      d[p * 4 + 3] = 0;
+      var px = p % w, py = (p / w) | 0;
+      if(px > 0) fseed(p - 1);
+      if(px < w - 1) fseed(p + 1);
+      if(py > 0) fseed(p - w);
+      if(py < h - 1) fseed(p + w);
+    }
+    ctx.putImageData(img, 0, 0);
+    return;
+  }
+  var feather = tol * 0.6 + 1;
+  for(var i=0; i<d.length; i += 4){
+    var dr = d[i] - keyState.r, dg = d[i+1] - keyState.g, db = d[i+2] - keyState.b;
+    var dist = Math.sqrt(dr*dr + dg*dg + db*db);
+    if(dist <= tol) d[i+3] = 0;
+    else if(dist < tol + feather) d[i+3] = Math.min(d[i+3], Math.round(255 * (dist - tol) / feather));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------- 画像読み込み ----------
+function loadFile(file){
+  if(!file) return;
+  var url = URL.createObjectURL(file);
+  var tmp = new Image();
+  tmp.onload = function(){
+    imgEl = tmp;
+    imgLoaded = true;
+    $('prev').src = url;
+    $('loadMsg').textContent = '読み込みました：' + file.name + '（' + tmp.naturalWidth + '×' + tmp.naturalHeight + 'px）';
+    $('commonCard').style.display = 'block';
+    $('keyCard').style.display = 'block';
+    $('modeCard').style.display = 'block';
+    showMode(currentMode);
+    requestAnimationFrame(function(){ drawPreview(); drawCrop(); });
+  };
+  tmp.onerror = function(){ $('loadMsg').textContent = 'このファイルは画像として読み込めませんでした。'; };
+  tmp.src = url;
+}
+$('file').addEventListener('change', function(e){ loadFile(e.target.files[0]); });
+window.addEventListener('dragover', function(e){ e.preventDefault(); });
+window.addEventListener('drop', function(e){
+  e.preventDefault();
+  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+document.addEventListener('paste', function(e){
+  var items = (e.clipboardData || {}).items || [];
+  for(var i=0; i<items.length; i++){
+    if(items[i].type.indexOf('image') === 0){ loadFile(items[i].getAsFile()); break; }
+  }
+});
+// プレビューをタップして透過色を拾う
+$('over').addEventListener('click', function(e){
+  if(!imgLoaded || !pickerActive) return;
+  var r = $('over').getBoundingClientRect();
+  var nx = Math.floor((e.clientX - r.left) / r.width * imgEl.naturalWidth);
+  var ny = Math.floor((e.clientY - r.top) / r.height * imgEl.naturalHeight);
+  var sc = document.createElement('canvas');
+  sc.width = imgEl.naturalWidth; sc.height = imgEl.naturalHeight;
+  var sctx = sc.getContext('2d');
+  sctx.drawImage(imgEl, 0, 0);
+  var px = sctx.getImageData(Math.max(0, Math.min(nx, sc.width - 1)), Math.max(0, Math.min(ny, sc.height - 1)), 1, 1).data;
+  var hx = '#' + [px[0], px[1], px[2]].map(function(v){ var s = v.toString(16); return s.length < 2 ? '0' + s : s; }).join('');
+  $('keyColor').value = hx;
+  keySync();
+  finishPick(hx);
+});
+
+// ---------- モード切替 ----------
+function showMode(m){
+  currentMode = m;
+  $('modeGrid').classList.toggle('sel', m === 'grid');
+  $('modeCrop').classList.toggle('sel', m === 'crop');
+  $('gridUI').style.display = (m === 'grid') ? 'block' : 'none';
+  $('cropUI').style.display = (m === 'crop') ? 'block' : 'none';
+  if(m === 'grid') requestAnimationFrame(drawPreview);
+  if(m === 'crop') drawCrop();
+}
+$('modeGrid').addEventListener('click', function(){ showMode('grid'); });
+$('modeCrop').addEventListener('click', function(){ showMode('crop'); });
+</script>
+<script>
+// ---------- 言語切替 (EN/JP) ----------
+var I18N_EN = {"✂ 切貼職人": "✂ Seppaku Shokunin", "切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261127.4.1": "Seppaku Shokunin — grid-splitting sheets & fixed-frame cropping / Snow Moon Ver.20261127.4.1", "① 画像を読み込む": "1. Load an image", "ここに画像をドラッグ＆ドロップしても読み込めます（PCでは Ctrl+V の貼り付けも可）": "You can also drag & drop an image here (on PC, Ctrl+V paste works too).", "読み込める画像：PNG／JPG／WebP／GIF／BMP／AVIF／SVG（ブラウザが表示できる画像全般）。GIFは最初の1コマだけ使います。HEIC（iPhone写真）はAndroidのブラウザでは開けないことが多いです。": "Supported: PNG / JPG / WebP / GIF / BMP / AVIF / SVG (any image your browser can display). GIFs use only the first frame. HEIC (iPhone photos) often cannot be opened in Android browsers.", "まだ画像が読み込まれていません。": "No image loaded yet.", "② 共通設定（ファイル名と形式）": "2. Common settings (file name & format)", "頭文字（ファイル名の先頭）": "Prefix (start of file name)", "形式": "Format", "連番の桁数（ゼロ埋め）": "Number digits (zero-padded)", "開始番号": "Start number", "画質（WebP／JPG）": "Quality (WebP / JPG)", "出力できる形式：WebP／PNG／JPG／AVIF。AVIFは対応ブラウザのみで、未対応の環境では自動でPNG保存になります（拡張子もPNGに直ります）。": "Output formats: WebP / PNG / JPG / AVIF. AVIF works only in supported browsers; elsewhere files are saved as PNG automatically (extension corrected).", "🎨 背景透過（単色の背景を透明にする）": "🎨 Background removal (make a solid background transparent)", "透過：OFF": "Transparency: OFF", "透過：ON": "Transparency: ON", "抜く色": "Color to remove", "抜く色を直接選ぶこともできます": "You can also pick the color directly.", "🖊 スポイトで色を拾う": "🖊 Pick a color (eyedropper)", "ONにして画像をタップすると、その場所の色が「抜く色」になります（格子プレビュー／枠キャンバスの両方OK）。拾うと自動で透過ONになります。": "Turn it ON and tap the image to use that spot's color as the color to remove (works on the grid preview and the crop canvas). Picking a color turns removal ON automatically.", "許容範囲（大きいほど広い色を抜く）": "Tolerance (higher removes a wider range)", "透過の方式": "Removal mode", "外側から消す（線で囲まれた内側は残る・顔が消えない）": "From the outside (areas enclosed by lines stay — faces are safe)", "全体（同じ色を全部消す）": "Everywhere (remove all of that color)", "保存時に適用されます。JPG形式の時は透過できないのでPNGで保存されます。": "Applied when saving. JPG cannot store transparency, so files are saved as PNG.", "③ モード切替": "3. Mode", "🧩 格子分割": "🧩 Grid split", "✂ 枠で切り出し": "✂ Frame crop", "格子分割の設定": "Grid split settings", "横の分割数（列）": "Columns", "縦の分割数（行）": "Rows", "枠の幅（各マスの内側を切り取る量 px）": "Inset (px trimmed inside each cell)", "オフセット（外周の余白 px）": "Offset (outer margin, px)", "マス間隔（マス同士のすき間 px）": "Cell gap (space between cells, px)", "列・行を自動推定": "Auto-estimate columns/rows", "🪄 枠線を自動認識": "🪄 Auto-detect divider lines", "枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は0に戻ります）。": "Auto-detect: finds the gray divider lines and sets columns, rows, offset and gap automatically (inset resets to 0).", "プレビューのマスをタップすると、そのマスを書き出しから外せます（もう一度タップで戻る）。失敗したマスだけ外す時にどうぞ。": "Tap a cell in the preview to exclude it from export (tap again to restore). Handy for dropping only the failed cells.", "除外をすべて戻す": "Restore all excluded cells", "プレビュー（赤＝区切り、黄＝実際に残る範囲、✕＝除外）": "Preview (red = dividers, yellow = kept area, ✕ = excluded)", "分割してZIPで保存": "Split & save as ZIP", "1枚ずつ保存": "Save one by one", "枠の大きさ（＝保存サイズ）": "Frame size (= saved size)", "枠の幅 px": "Frame width (px)", "枠の高さ px": "Frame height (px)", "枠は固定で、中の画像を動かします。ドラッグで移動、ホイール／ピンチで拡大縮小できます。": "The frame stays fixed; you move the image inside it. Drag to move, wheel / pinch to zoom.", "位置と変形": "Position & transform", "拡大・縮小": "Zoom", "回転": "Rotation", "⇋ 左右反転": "⇋ Flip horizontal", "⇅ 上下反転": "⇅ Flip vertical", "位置リセット": "Reset position", "✂ この枠で切り出す（連番で置き場へ）": "✂ Crop with this frame (numbered, to the tray)", "📌 画像を固定する": "📌 Lock the image", "📌 固定中（タップで解除）": "📌 Locked (tap to unlock)", "固定中は、画面をスクロールしても画像が動きません。位置合わせが済んだら固定がおすすめです。": "While locked, the page scrolls without moving the image. Recommended once alignment is done.", "切り出し置き場": "Crop tray", "まだありません": "Nothing yet", "置き場をZIPで保存": "Save tray as ZIP", "置き場を空にする": "Clear the tray", "🎞 連番プレビュー再生（切り出した順に再生して確認）": "🎞 Sequence preview (plays frames in order)", "▶ 再生": "▶ Play", "⏸ 停止": "⏸ Stop", "0枚": "0 frames", "再生速度（1秒あたりの枚数）": "Playback speed (frames per second)", "アニメ：1枚の表示時間 ms": "Animation: time per frame (ms)", "アニメ：繰り返し": "Animation: looping", "無限ループ": "Loop forever", "1回だけ": "Play once", "🎬 アニメWebPを作る": "🎬 Make animated WebP", "🎞 アニメGIFも作る": "🎞 Also make animated GIF", "🎞 アニメPNG (APNG) も作る": "🎞 Also make animated PNG (APNG)", "GIFは色数が256色に減りますが、ほぼ全てのアプリで開けます。WebPが開けない時の確認用にもどうぞ。APNGは色も透過もそのままで、LINEのアニメーションスタンプと同じ形式です。": "GIF drops to 256 colors but opens in almost every app — handy for checking when WebP won't open. APNG keeps full color and transparency, and is the format LINE animated stamps use.", "プレビューに出ている連番（分割結果か置き場の画像）をつないで、パタパタアニメのWebPファイルを作ります。背景透過をONで切り出した素材なら、背景が透明なアニメになります。": "Connects the numbered frames in the preview (split results or tray images) into a flip-book animated WebP. Frames cut with background removal ON give a transparent-background animation.", "アニメ素材（この並び順でアニメになります。分割・置き場を取り込むと置き換わります）": "Animation frames (they animate in this order; importing a split/tray replaces the list)", "素材を全部消す": "Clear all frames", "ファイルから後から足すこともできます（複数選択可）。✕で1枚ずつ消せます。": "You can also add files later (multiple selection OK). Use ✕ to remove one frame.", "コマ合わせ（サムネイルをタップで選択、ドラッグで1コマずつ位置を直せます。赤枠が出力サイズで、はみ出た部分は切り落とされます）": "Frame alignment (tap a thumbnail to select it, drag to adjust each frame; the red frame is the output size and overflow is clipped)", "出力の幅 px": "Output width (px)", "出力の高さ px": "Output height (px)", "選択中のコマ：横ずれ px": "Selected frame: X offset (px)", "選択中のコマ：縦ずれ px": "Selected frame: Y offset (px)", "← 前コマ": "← Prev frame", "次コマ →": "Next frame →", "中央に置く": "Center it", "前コマを半透明で重ねる": "Overlay previous frame (onion skin)", "🔄 更新（キャッシュを消して読み直す）": "🔄 Update (clear cache & reload)", "新しい版に入れ替えたのに画面が古い時はこれを押してください。": "If the screen stays old after replacing the file with a new version, press this.", "保存ファイル名：": "File name: ", " … 全": " … of ", "枚": " items", "（全": " (of ", "枚）": ")", "除外中：": "Excluded: ", "マス": " cells", "推定しました：": "Estimated: ", "列 × ": " cols × ", "行（マスがなるべく正方形になる組み合わせ）。違う時は数字を直してください。": " rows (the combination making cells closest to square). Edit the numbers if it differs.", "枠線を検出できませんでした。線が細すぎる／色がグレーでない／間隔が不揃い、の可能性があります。手動設定をお使いください。": "Could not detect divider lines. The lines may be too thin, not gray, or unevenly spaced. Please use manual settings.", "列": " cols", "行": " rows", "自動認識しました：": "Auto-detected: ", "、オフセット ": ", offset ", "px、マス間隔 ": " px, gap ", "px（枠の幅は0に戻しました）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。": " px (inset was reset to 0). The yellow lines in the preview show the kept area. Fine-tune the numbers if it is off.", "分割しています…": "Splitting…", "書き出すマスがありません（全部除外？　枠の幅が大きすぎ？）。": "No cells to export (all excluded? inset too large?).", "変換に失敗しました": "Conversion failed", "完了：": "Done: ", "枚をZIPにまとめました。": " files packed into a ZIP.", "うまくいきませんでした：": "Something went wrong: ", "枚を保存しました（ブラウザの許可が必要な場合があります）。": " files saved (your browser may ask for permission).", "切り出しに失敗しました。": "Crop failed.", "切り出しました：": "Cropped: ", "（置き場 ": " (tray: ", "✕ 消す": "✕ Remove", "置き場が空です。": "The tray is empty.", "ZIPを作っています…": "Building ZIP…", "置き場を空にしました。": "Tray cleared.", "枚目": "", " 枚目": "", "枚（": " frames (", "枚（1/": " frames (1/", "出力の幅・高さが決まっていません": "Output width/height is not set", "まず分割・切り出しをするか、ファイルから素材を追加してください。": "First split or crop something, or add frame files.", "アニメWebPを作っています…（": "Building animated WebP… (", "WebPへの変換に失敗しました": "WebP conversion failed", "このブラウザではWebP書き出しに未対応のようです": "This browser does not seem to support WebP export", "枚のアニメWebP（": "-frame animated WebP (", "、1枚 ": ", ", "ms）を保存しました。": " ms per frame) saved.", "アニメGIFを作っています…（": "Building animated GIF… (", "枚、少し時間がかかります）": " frames; this takes a moment)", "枚のアニメGIF（": "-frame animated GIF (", "アニメPNGを作っています…（": "Building animated PNG… (", "枚のアニメPNG（": "-frame animated PNG (", "PNGへの変換に失敗しました": "PNG conversion failed", "このファイルは画像として読み込めませんでした。": "This file could not be read as an image.", "読み込みました：": "Loaded: ", "色を拾いました：": "Picked color: "};
+var LANG = 'ja';
+try{ LANG = localStorage.getItem('seppaku-lang') || 'ja'; }catch(e){}
+if(LANG !== 'en') LANG = 'ja';
+function tt(s){ return (LANG === 'en' && I18N_EN[s]) ? I18N_EN[s] : s; }
+var _origText = new WeakMap();
+var _walking = false;
+function walkText(root){
+  if(_walking || !root) return;
+  _walking = true;
+  try{
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function(n){
+      if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      var p = n.parentNode;
+      if(!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+    var nodes = [], n;
+    while((n = tw.nextNode())) nodes.push(n);
+    nodes.forEach(function(node){
+      if(LANG === 'en'){
+        if(!_origText.has(node)) _origText.set(node, node.nodeValue);
+        var key = node.nodeValue.trim();
+        if(I18N_EN[key]){
+          var lead = node.nodeValue.match(/^\s*/)[0], tailm = node.nodeValue.match(/\s*$/)[0];
+          node.nodeValue = lead + I18N_EN[key] + tailm;
+        }
+      } else if(_origText.has(node)){
+        node.nodeValue = _origText.get(node);
+      }
+    });
+  }catch(e){}
+  _walking = false;
+}
+function applyLang(){
+  var btn = document.getElementById('langBtn');
+  if(btn) btn.textContent = (LANG === 'ja') ? '🌐 English' : '🌐 日本語';
+  walkText(document.body);
+}
+var _langMo = null;
+try{
+  _langMo = new MutationObserver(function(){ if(LANG === 'en') walkText(document.body); });
+}catch(e){}
+
+
+// ---------- 格子分割モード ----------
+var excluded = {};
+function gridSettings(){
+  var cols = Math.max(1, Math.min(20, parseInt($('cols').value, 10) || 1));
+  var rows = Math.max(1, Math.min(20, parseInt($('rows').value, 10) || 1));
+  var inset = Math.max(0, Math.min(400, parseInt($('inset').value, 10) || 0));
+  var off = Math.max(0, Math.min(2000, parseInt($('off').value, 10) || 0));
+  var gap = Math.max(0, Math.min(1000, parseInt($('gap').value, 10) || 0));
+  return { cols:cols, rows:rows, inset:inset, off:off, gap:gap };
+}
+function cellRect(g, W, H, c, r){
+  var cw = (W - 2 * g.off - g.gap * (g.cols - 1)) / g.cols;
+  var ch = (H - 2 * g.off - g.gap * (g.rows - 1)) / g.rows;
+  return { x: g.off + c * (cw + g.gap), y: g.off + r * (ch + g.gap), w: cw, h: ch };
+}
+function drawPreview(){
+  if(!imgLoaded || currentMode !== 'grid') return;
+  var prev = $('prev'), over = $('over');
+  var w = prev.clientWidth, h = prev.clientHeight;
+  if(!w || !h) return;
+  over.width = w; over.height = h;
+  var ctx = over.getContext('2d');
+  var g = gridSettings(), s = settings();
+  var W = imgEl.naturalWidth, H = imgEl.naturalHeight;
+  var kx = w / W, ky = h / H;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = 'bold 13px sans-serif';
+  for(var r=0; r<g.rows; r++) for(var c=0; c<g.cols; c++){
+    var idx = r * g.cols + c;
+    var rc = cellRect(g, W, H, c, r);
+    var dx = rc.x * kx, dy = rc.y * ky, dw = rc.w * kx, dh = rc.h * ky;
+    ctx.strokeStyle = 'rgba(255,60,90,0.9)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(dx, dy, dw, dh);
+    if(excluded[idx]){
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(dx, dy, dw, dh);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dx + 6, dy + 6); ctx.lineTo(dx + dw - 6, dy + dh - 6);
+      ctx.moveTo(dx + dw - 6, dy + 6); ctx.lineTo(dx + 6, dy + dh - 6);
+      ctx.stroke();
+    } else {
+      if(g.inset > 0){
+        ctx.strokeStyle = 'rgba(255,170,0,0.95)'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(dx + g.inset * kx, dy + g.inset * ky, dw - 2 * g.inset * kx, dh - 2 * g.inset * ky);
+      }
+      var label = fmtName(s, { n: s.start + idx, i: s.start + idx, r: r + 1, c: c + 1 });
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(dx + 2, dy + 2, ctx.measureText(label).width + 6, 17);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, dx + 5, dy + 15);
+    }
+  }
+  renderNames();
+}
+function renderNames(){
+  if(!imgLoaded) return;
+  var g = gridSettings(), s = settings();
+  var total = g.cols * g.rows, ex = 0, list = [];
+  for(var i=0; i<total; i++){
+    if(excluded[i]){ ex++; continue; }
+    if(list.length < 8) list.push(fmtName(s, { n: s.start + i, i: s.start + i, r: Math.floor(i / g.cols) + 1, c: (i % g.cols) + 1 }));
+  }
+  $('names').textContent = tt('保存ファイル名：') + list.join('、') + (total - ex > 8 ? tt(' … 全') + (total - ex) + tt('枚') : tt('（全') + (total - ex) + tt('枚）'));
+  $('exclInfo').textContent = ex ? tt('除外中：') + ex + tt('マス') : '';
+}
+$('over').addEventListener('click', function(e){
+  if(!imgLoaded || pickerActive) return;
+  var rect = $('over').getBoundingClientRect();
+  var nx = (e.clientX - rect.left) / rect.width * imgEl.naturalWidth;
+  var ny = (e.clientY - rect.top) / rect.height * imgEl.naturalHeight;
+  var g = gridSettings();
+  for(var r=0; r<g.rows; r++) for(var c=0; c<g.cols; c++){
+    var rc = cellRect(g, imgEl.naturalWidth, imgEl.naturalHeight, c, r);
+    if(nx >= rc.x && nx < rc.x + rc.w && ny >= rc.y && ny < rc.y + rc.h){
+      var idx = r * g.cols + c;
+      if(excluded[idx]) delete excluded[idx]; else excluded[idx] = true;
+      drawPreview();
+      return;
+    }
+  }
+});
+$('clearExcl').addEventListener('click', function(){ excluded = {}; drawPreview(); });
+$('autoGrid').addEventListener('click', function(){
+  if(!imgLoaded) return;
+  var W = imgEl.naturalWidth, H = imgEl.naturalHeight;
+  var best = null;
+  for(var cols=1; cols<=10; cols++) for(var rows=1; rows<=10; rows++){
+    var cw = W / cols, ch = H / rows;
+    if(cw < 60 || ch < 60) continue;
+    var score = Math.abs(cw - ch) / Math.max(cw, ch) + ((W % cols) + (H % rows)) / 2000 + (cols * rows) * 0.0015;
+    if(!best || score < best.score) best = { score:score, cols:cols, rows:rows };
+  }
+  if(best){
+    $('cols').value = best.cols;
+    $('rows').value = best.rows;
+    drawPreview();
+    $('gridMsg').textContent = tt('推定しました：') + best.cols + tt('列 × ') + best.rows + tt('行（マスがなるべく正方形になる組み合わせ）。違う時は数字を直してください。');
+  }
+});
+// ---------- 枠線の自動認識 ----------
+function detectEdgeBands(data, sw, sh, vertical){
+  // 線の「両側の境目」を使う方式：無地の背景でも線だけを拾える
+  var axisLen = vertical ? sw : sh;
+  var crossLen = vertical ? sh : sw;
+  var E = new Float32Array(axisLen - 1);
+  var P = new Float32Array(axisLen - 1);
+  for(var x=0; x<axisLen - 1; x++){
+    var sum = 0, pres = 0, n = 0;
+    for(var y=0; y<crossLen; y+=2){
+      var i1, i2;
+      if(vertical){ i1 = ((y * sw) + x) * 4; i2 = i1 + 4; }
+      else { i1 = ((x * sw) + y) * 4; i2 = (((x + 1) * sw) + y) * 4; }
+      var dd = (Math.abs(data[i1] - data[i2]) + Math.abs(data[i1+1] - data[i2+1]) + Math.abs(data[i1+2] - data[i2+2])) / 3;
+      sum += dd;
+      if(dd > 8) pres++;
+      n++;
+    }
+    E[x] = sum / n;
+    P[x] = pres / n;
+  }
+  var peaks = [];
+  for(var x2=0; x2<axisLen - 1; x2++){
+    if(P[x2] < 0.9 || E[x2] <= 4) continue;
+    var isMax = true;
+    for(var k=-2; k<=2; k++){
+      var xx = x2 + k;
+      if(xx >= 0 && xx < axisLen - 1 && E[xx] > E[x2]){ isMax = false; break; }
+    }
+    if(isMax) peaks.push(x2);
+  }
+  var clusters = [], cur = null;
+  peaks.forEach(function(p){
+    if(cur && p - cur[cur.length - 1] <= 14) cur.push(p);
+    else { cur = [p]; clusters.push(cur); }
+  });
+  var bands = [];
+  clusters.forEach(function(cl){
+    var first = cl[0], last = cl[cl.length - 1];
+    if(cl.length === 1){
+      if(first <= axisLen * 0.04) bands.push({ start: 0, end: first + 1 });
+      else if(first >= axisLen * 0.96) bands.push({ start: first, end: axisLen });
+      else bands.push({ start: first, end: first + 2 });
+    } else {
+      bands.push({ start: first, end: last + 1 });
+    }
+  });
+  return bands;
+}
+function detectBandsFromPixels(data, sw, sh, vertical){
+  var axisLen = vertical ? sw : sh;
+  var crossLen = vertical ? sh : sw;
+  var cand = [];
+  for(var a=0; a<axisLen; a++){
+    var sr = 0, sg = 0, sb = 0, n = 0, b, idx;
+    for(b=0; b<crossLen; b+=2){
+      idx = vertical ? ((b * sw) + a) * 4 : ((a * sw) + b) * 4;
+      sr += data[idx]; sg += data[idx+1]; sb += data[idx+2]; n++;
+    }
+    var ar = sr / n, ag = sg / n, ab = sb / n;
+    var grayish = Math.abs(ar - ag) <= 26 && Math.abs(ag - ab) <= 26;
+    var ok = 0;
+    for(b=0; b<crossLen; b+=2){
+      idx = vertical ? ((b * sw) + a) * 4 : ((a * sw) + b) * 4;
+      if(Math.abs(data[idx] - ar) <= 26 && Math.abs(data[idx+1] - ag) <= 26 && Math.abs(data[idx+2] - ab) <= 26) ok++;
+    }
+    cand.push(grayish && n > 0 && (ok / n) >= 0.97);
+  }
+  var bands = [], start = -1;
+  for(var i=0; i<=axisLen; i++){
+    if(i < axisLen && cand[i]){ if(start < 0) start = i; }
+    else if(start >= 0){ bands.push({ start:start, end:i }); start = -1; }
+  }
+  return bands;
+}
+function deriveAxis(bands, axisLen){
+  var maxT = Math.max(24, axisLen * 0.03);
+  bands = bands.filter(function(b){ return (b.end - b.start) <= maxT; });
+  if(bands.length < 2) return null;
+  // 等間隔チェック（線の中心同士の距離がそろっているか）
+  var centers = bands.map(function(b){ return (b.start + b.end) / 2; });
+  var mn = Infinity, mx = 0;
+  for(var i=1; i<centers.length; i++){
+    var p = centers[i] - centers[i-1];
+    if(p < mn) mn = p;
+    if(p > mx) mx = p;
+  }
+  if(mn <= 0 || mx / mn > 1.25) return null;
+  var edgeL = bands[0].start <= 3 ? bands[0] : null;
+  var edgeR = bands[bands.length - 1].end >= axisLen - 3 ? bands[bands.length - 1] : null;
+  var inner = bands.filter(function(b){ return b !== edgeL && b !== edgeR; });
+  var off = 0, gap = 0, ths = [];
+  if(edgeL) ths.push(Math.min(edgeL.end - edgeL.start, 16));
+  if(edgeR) ths.push(Math.min(edgeR.end - edgeR.start, 16));
+  if(ths.length) off = Math.round(ths.reduce(function(a, b){ return a + b; }, 0) / ths.length) + 1;
+  if(inner.length) gap = Math.round(inner.reduce(function(a, b){ return a + Math.min(b.end - b.start, 16); }, 0) / inner.length) + 2;
+  return { cells: inner.length + 1, off: off, gap: gap };
+}
+$('detectBtn').addEventListener('click', function(){
+  if(!imgLoaded) return;
+  var W = imgEl.naturalWidth, H = imgEl.naturalHeight;
+  var s = Math.min(1, 1200 / W, 1200 / H);
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(W * s));
+  cv.height = Math.max(1, Math.round(H * s));
+  var ctx = cv.getContext('2d');
+  ctx.drawImage(imgEl, 0, 0, cv.width, cv.height);
+  var data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  function toNat(b){ return { start: b.start / s, end: b.end / s }; }
+  var v = deriveAxis(detectEdgeBands(data, cv.width, cv.height, true).map(toNat), W);
+  var h = deriveAxis(detectEdgeBands(data, cv.width, cv.height, false).map(toNat), H);
+  if(!v || !h){
+    if(!v) v = deriveAxis(detectBandsFromPixels(data, cv.width, cv.height, true).map(toNat), W);
+    if(!h) h = deriveAxis(detectBandsFromPixels(data, cv.width, cv.height, false).map(toNat), H);
+  }
+  if(!v && !h){
+    $('gridMsg').textContent = tt('枠線を検出できませんでした。線が細すぎる／色がグレーでない／間隔が不揃い、の可能性があります。手動設定をお使いください。');
+    return;
+  }
+  var parts = [];
+  if(v){ $('cols').value = v.cells; parts.push(v.cells + tt('列')); }
+  if(h){ $('rows').value = h.cells; parts.push(h.cells + tt('行')); }
+  var offs = [], gaps = [];
+  if(v){ offs.push(v.off); gaps.push(v.gap); }
+  if(h){ offs.push(h.off); gaps.push(h.gap); }
+  var offV = Math.round(offs.reduce(function(a, b){ return a + b; }, 0) / offs.length);
+  var gapV = Math.round(gaps.reduce(function(a, b){ return a + b; }, 0) / gaps.length);
+  $('off').value = offV;
+  $('gap').value = gapV;
+  $('inset').value = 0;
+  drawPreview();
+  $('gridMsg').textContent = tt('自動認識しました：') + parts.join(' × ') + tt('、オフセット ') + offV + tt('px、マス間隔 ') + gapV + tt('px（枠の幅は0に戻しました）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。');
+});
+['cols','rows','inset','off','gap'].forEach(function(id){
+  $(id).addEventListener('input', drawPreview);
+});
+['digits','start','prefix','format','pattern'].forEach(function(id){
+  $(id).addEventListener('input', function(){ drawPreview(); });
+});
+$('quality').addEventListener('input', function(){ $('qVal').textContent = $('quality').value + '%'; });
+window.addEventListener('resize', drawPreview);
+
+/* ===== 切り分け本番：グリッド設定で全セルを切り出し、名前を付けて保存 ===== */
+function sliceAll(){
+  var g = gridSettings(), s = settings();
+  var W = imgEl.naturalWidth, H = imgEl.naturalHeight;
+  var jobs = [], expIdx = 0;
+  for(var r=0; r<g.rows; r++) for(var c=0; c<g.cols; c++){
+    (function(r, c){
+      var idx = r * g.cols + c;
+      if(excluded[idx]) return;
+      var rc = cellRect(g, W, H, c, r);
+      var sx = Math.round(rc.x) + g.inset, sx2 = Math.round(rc.x + rc.w) - g.inset;
+      var sy = Math.round(rc.y) + g.inset, sy2 = Math.round(rc.y + rc.h) - g.inset;
+      if(sx2 - sx < 1 || sy2 - sy < 1) return;
+      var cv = document.createElement('canvas');
+      cv.width = sx2 - sx; cv.height = sy2 - sy;
+      cv.getContext('2d').drawImage(imgEl, sx, sy, sx2 - sx, sy2 - sy, 0, 0, sx2 - sx, sy2 - sy);
+      applyKey(cv);
+      var nm = fmtName(s, { n: s.start + idx, i: s.start + expIdx, r: r + 1, c: c + 1 });
+      expIdx++;
+      jobs.push(new Promise(function(res){
+        cv.toBlob(function(b){ res({ name: b ? fixExt(nm, b.type) : nm, blob: b }); }, s.format, s.quality);
+      }));
+    })(r, c);
+  }
+  return Promise.all(jobs);
+}
+function partsToPlayer(parts){
+  var urls = [];
+  parts.forEach(function(p){ if(p.blob) urls.push(URL.createObjectURL(p.blob)); });
+  if(urls.length) setPlayFrames(urls);
+}
+$('zipBtn').addEventListener('click', async function(){
+  if(!imgLoaded) return;
+  $('gridMsg').textContent = tt('分割しています…');
+  try{
+    var parts = await sliceAll();
+    if(!parts.length){ $('gridMsg').textContent = tt('書き出すマスがありません（全部除外？　枠の幅が大きすぎ？）。'); return; }
+    var files = [];
+    for(var i=0; i<parts.length; i++){
+      if(!parts[i].blob) throw new Error(tt('変換に失敗しました'));
+      files.push({ name: parts[i].name, data: new Uint8Array(await parts[i].blob.arrayBuffer()) });
+    }
+    var s = settings();
+    saveBlob(makeZip(files), (s.prefix || 'split') + '-split-' + files.length + '.zip');
+    partsToPlayer(parts);
+    $('gridMsg').textContent = tt('完了：') + files.length + tt('枚をZIPにまとめました。');
+  }catch(e){
+    $('gridMsg').textContent = tt('うまくいきませんでした：') + e.message;
+  }
+});
+$('eachBtn').addEventListener('click', async function(){
+  if(!imgLoaded) return;
+  $('gridMsg').textContent = tt('分割しています…');
+  var parts = await sliceAll();
+  var ok = 0;
+  for(var i=0; i<parts.length; i++){
+    if(parts[i].blob){ saveBlob(parts[i].blob, parts[i].name); ok++; await new Promise(function(r){ setTimeout(r, 350); }); }
+  }
+  partsToPlayer(parts);
+  $('gridMsg').textContent = tt('完了：') + ok + tt('枚を保存しました（ブラウザの許可が必要な場合があります）。');
+});
+
+// ---------- 枠切り出しモード ----------
+var crop = { x:0, y:0, zoom:1, rot:0, flipH:false, flipV:false };
+var cropSeq = 0;
+var tray = [];
+var imgLock = false;
+$('lockBtn').addEventListener('click', function(){
+  imgLock = !imgLock;
+  $('lockBtn').textContent = imgLock ? tt('📌 固定中（タップで解除）') : tt('📌 画像を固定する');
+  $('lockBtn').classList.toggle('on', imgLock);
+  $('cropCv').style.touchAction = imgLock ? 'auto' : 'none';
+  $('cropCv').style.cursor = imgLock ? 'default' : 'grab';
+});
+
+function frameSize(){
+  var fw = Math.max(16, Math.min(6000, parseInt($('fw').value, 10) || 800));
+  var fh = Math.max(16, Math.min(6000, parseInt($('fh').value, 10) || 640));
+  return { w:fw, h:fh };
+}
+function resetTransform(){
+  crop.x = 0; crop.y = 0; crop.zoom = 1; crop.rot = 0; crop.flipH = false; crop.flipV = false;
+  $('zoom').value = 100; $('rot').value = 0;
+  $('zoomVal').textContent = '100%'; $('rotVal').textContent = '0°';
+  $('flipH').classList.remove('on'); $('flipV').classList.remove('on');
+}
+function drawCrop(){
+  var cv = $('cropCv');
+  var f = frameSize();
+  if(cv.width !== f.w || cv.height !== f.h){ cv.width = f.w; cv.height = f.h; }
+  var ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, f.w, f.h);
+  var s = settings();
+  if(s.format === 'image/jpeg'){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, f.w, f.h); }
+  if(!imgLoaded) return;
+  var iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+  var base = Math.max(f.w / iw, f.h / ih);
+  ctx.save();
+  ctx.translate(f.w / 2 + crop.x, f.h / 2 + crop.y);
+  ctx.rotate(crop.rot * Math.PI / 180);
+  ctx.scale(base * crop.zoom * (crop.flipH ? -1 : 1), base * crop.zoom * (crop.flipV ? -1 : 1));
+  ctx.drawImage(imgEl, -iw / 2, -ih / 2);
+  ctx.restore();
+}
+(function(){
+  var cv = $('cropCv');
+  var ptrs = new Map();
+  var pinchD = 0;
+  function toCanvasDelta(dxCss){
+    var r = cv.getBoundingClientRect();
+    return dxCss * (cv.width / r.width);
+  }
+  cv.addEventListener('pointerdown', function(e){
+    if(pickerActive){
+      var r0 = cv.getBoundingClientRect();
+      var px = Math.floor((e.clientX - r0.left) / r0.width * cv.width);
+      var py = Math.floor((e.clientY - r0.top) / r0.height * cv.height);
+      try{
+        var d0 = cv.getContext('2d').getImageData(Math.max(0, Math.min(px, cv.width - 1)), Math.max(0, Math.min(py, cv.height - 1)), 1, 1).data;
+        if(d0[3] > 0){
+          var hx0 = '#' + [d0[0], d0[1], d0[2]].map(function(v){ var t = v.toString(16); return t.length < 2 ? '0' + t : t; }).join('');
+          $('keyColor').value = hx0;
+          keySync();
+          finishPick(hx0);
+        }
+      }catch(err){}
+      return;
+    }
+    if(imgLock) return;
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(ptrs.size === 2){
+      var p = Array.from(ptrs.values());
+      pinchD = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    }
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!ptrs.has(e.pointerId)) return;
+    var prev = ptrs.get(e.pointerId);
+    ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(ptrs.size === 1){
+      crop.x += toCanvasDelta(e.clientX - prev.x);
+      crop.y += toCanvasDelta(e.clientY - prev.y);
+      drawCrop();
+    } else if(ptrs.size === 2){
+      var p = Array.from(ptrs.values());
+      var nd = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if(pinchD > 0 && nd > 0) setZoom(crop.zoom * nd / pinchD);
+      pinchD = nd;
+    }
+  });
+  function end(e){ ptrs.delete(e.pointerId); pinchD = 0; }
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', function(e){
+    if(imgLock) return;
+    e.preventDefault();
+    setZoom(crop.zoom * (e.deltaY < 0 ? 1.08 : 0.92));
+  }, { passive:false });
+  cv.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+})();
+function setZoom(z){
+  crop.zoom = Math.max(0.1, Math.min(5, z));
+  $('zoom').value = Math.round(crop.zoom * 100);
+  $('zoomVal').textContent = Math.round(crop.zoom * 100) + '%';
+  drawCrop();
+}
+$('zoom').addEventListener('input', function(){
+  crop.zoom = (parseInt($('zoom').value, 10) || 100) / 100;
+  $('zoomVal').textContent = $('zoom').value + '%';
+  drawCrop();
+});
+$('rot').addEventListener('input', function(){
+  crop.rot = parseInt($('rot').value, 10) || 0;
+  $('rotVal').textContent = crop.rot + '°';
+  drawCrop();
+});
+function addRot(d){
+  crop.rot = ((crop.rot + d + 180) % 360 + 360) % 360 - 180;
+  $('rot').value = crop.rot;
+  $('rotVal').textContent = crop.rot + '°';
+  drawCrop();
+}
+$('rotL').addEventListener('click', function(){ addRot(-90); });
+$('rotR').addEventListener('click', function(){ addRot(90); });
+$('flipH').addEventListener('click', function(){
+  crop.flipH = !crop.flipH;
+  $('flipH').classList.toggle('on', crop.flipH);
+  drawCrop();
+});
+$('flipV').addEventListener('click', function(){
+  crop.flipV = !crop.flipV;
+  $('flipV').classList.toggle('on', crop.flipV);
+  drawCrop();
+});
+$('resetT').addEventListener('click', function(){ resetTransform(); drawCrop(); });
+['fw','fh'].forEach(function(id){ $(id).addEventListener('input', drawCrop); });
+
+$('cropBtn').addEventListener('click', function(){
+  if(!imgLoaded) return;
+  var s = settings();
+  drawCrop();
+  var tc = document.createElement('canvas');
+  tc.width = $('cropCv').width; tc.height = $('cropCv').height;
+  tc.getContext('2d').drawImage($('cropCv'), 0, 0);
+  applyKey(tc);
+  tc.toBlob(function(b){
+    if(!b){ $('cropMsg').textContent = tt('切り出しに失敗しました。'); return; }
+    var name = fixExt(fmtName(s, { n: s.start + cropSeq, i: s.start + cropSeq }), b.type);
+    cropSeq++;
+    tray.push({ name:name, blob:b, url:URL.createObjectURL(b) });
+    renderTray();
+    $('cropMsg').textContent = tt('切り出しました：') + name + tt('（置き場 ') + tray.length + tt('枚）');
+  }, s.format, s.quality);
+});
+function renderTray(){
+  var box = $('tray');
+  box.innerHTML = '';
+  if(!tray.length){
+    box.innerHTML = '<span id="trayEmpty">まだありません</span>';
+  } else {
+    tray.forEach(function(t, i){
+      var d = document.createElement('div');
+      d.className = 'titem';
+      var im = document.createElement('img');
+      im.src = t.url; im.alt = t.name;
+      var nm = document.createElement('div');
+      nm.className = 'tn'; nm.textContent = t.name;
+      var del = document.createElement('div');
+      del.className = 'tx'; del.textContent = tt('✕ 消す');
+      del.addEventListener('click', function(){
+        URL.revokeObjectURL(tray[i].url);
+        tray.splice(i, 1);
+        renderTray();
+      });
+      d.appendChild(im); d.appendChild(nm); d.appendChild(del);
+      box.appendChild(d);
+    });
+    setPlayFrames(tray.map(function(t){ return t.url; }));
+  }
+  $('trayCount').textContent = tray.length ? '（' + tray.length + tt('枚）') : '';
+}
+$('trayZip').addEventListener('click', async function(){
+  if(!tray.length){ $('trayMsg').textContent = tt('置き場が空です。'); return; }
+  $('trayMsg').textContent = tt('ZIPを作っています…');
+  try{
+    var files = [];
+    for(var i=0; i<tray.length; i++){
+      files.push({ name: tray[i].name, data: new Uint8Array(await tray[i].blob.arrayBuffer()) });
+    }
+    var s = settings();
+    saveBlob(makeZip(files), (s.prefix || 'crop') + '-crop-' + files.length + '.zip');
+    $('trayMsg').textContent = tt('完了：') + files.length + tt('枚をZIPにまとめました。');
+  }catch(e){
+    $('trayMsg').textContent = tt('うまくいきませんでした：') + e.message;
+  }
+});
+$('trayEach').addEventListener('click', async function(){
+  if(!tray.length){ $('trayMsg').textContent = tt('置き場が空です。'); return; }
+  var ok = 0;
+  for(var i=0; i<tray.length; i++){
+    saveBlob(tray[i].blob, tray[i].name); ok++;
+    await new Promise(function(r){ setTimeout(r, 350); });
+  }
+  $('trayMsg').textContent = tt('完了：') + ok + tt('枚を保存しました（ブラウザの許可が必要な場合があります）。');
+});
+$('trayClear').addEventListener('click', function(){
+  tray.forEach(function(t){ URL.revokeObjectURL(t.url); });
+  tray = [];
+  renderTray();
+  $('trayMsg').textContent = tt('置き場を空にしました。');
+});
+
+// ---------- 連番プレビュー再生 ----------
+var playFrames = [], playIdx = 0, playTimer = null;
+var animList = [];
+function setPlayFrames(urls){
+  animList = urls.map(function(u){ return { url: u, dx: 0, dy: 0 }; });
+  animImgs = [];
+  animSel = 0;
+  renderAnimList();
+}
+function renderAnimList(){
+  playFrames = animList.map(function(a){ return a.url; });
+  playIdx = 0;
+  stopPlay();
+  var box = $('animThumbs');
+  box.innerHTML = '';
+  if(!animList.length){
+    box.innerHTML = '<span class="hint">まだありません</span>';
+    $('playInfo').textContent = tt('0枚');
+    $('playView').removeAttribute('src');
+    return;
+  }
+  animList.forEach(function(a, i){
+    var d = document.createElement('div');
+    d.className = 'titem';
+    if(i === animSel) d.style.outline = '3px solid #2b6cb0';
+    var im = document.createElement('img');
+    im.src = a.url; im.alt = 'frame ' + (i + 1);
+    im.addEventListener('click', function(){
+      animSel = i;
+      markAnimSel();
+      drawAnimEditor();
+    });
+    var nm = document.createElement('div');
+    nm.className = 'tn'; nm.textContent = (i + 1) + tt('枚目');
+    var del = document.createElement('div');
+    del.className = 'tx'; del.textContent = tt('✕ 消す');
+    del.addEventListener('click', function(){
+      animList.splice(i, 1);
+      animImgs.splice(i, 1);
+      if(animSel >= animList.length) animSel = Math.max(0, animList.length - 1);
+      renderAnimList();
+    });
+    d.appendChild(im); d.appendChild(nm); d.appendChild(del);
+    box.appendChild(d);
+  });
+  $('playView').src = animList[0].url;
+  $('playInfo').textContent = animList.length + tt('枚（1/') + animList.length + '）';
+  if(!(parseInt($('animW').value, 10) > 0)){
+    ensureAnimImg(0).then(function(im){
+      if(!(parseInt($('animW').value, 10) > 0)){
+        $('animW').value = im.naturalWidth;
+        $('animH').value = im.naturalHeight;
+      }
+      drawAnimEditor();
+    });
+  } else {
+    drawAnimEditor();
+  }
+}
+function markAnimSel(){
+  var box = $('animThumbs');
+  for(var i=0; i<box.children.length; i++){
+    box.children[i].style.outline = (i === animSel) ? '3px solid #2b6cb0' : 'none';
+  }
+}
+$('animFiles').addEventListener('change', function(e){
+  var files = e.target.files || [];
+  for(var i=0; i<files.length; i++){
+    animList.push({ url: URL.createObjectURL(files[i]), dx: 0, dy: 0 });
+  }
+  e.target.value = '';
+  renderAnimList();
+});
+$('animClear').addEventListener('click', function(){
+  animList = [];
+  animImgs = [];
+  animSel = 0;
+  renderAnimList();
+});
+// ---------- コマ合わせエディタ ----------
+var animSel = 0;
+var animImgs = [];
+function ensureAnimImg(i){
+  if(animImgs[i]) return Promise.resolve(animImgs[i]);
+  return loadImgFromUrl(animList[i].url).then(function(im){ animImgs[i] = im; return im; });
+}
+async function drawAnimEditor(){
+  var cv = $('animCv');
+  if(!animList.length) return;
+  var W = parseInt($('animW').value, 10) || 0, H = parseInt($('animH').value, 10) || 0;
+  if(!W || !H) return;
+  if(animSel >= animList.length) animSel = animList.length - 1;
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  var ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  if($('animOnion').checked && animSel > 0){
+    var pim = await ensureAnimImg(animSel - 1);
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(pim, animList[animSel - 1].dx || 0, animList[animSel - 1].dy || 0);
+    ctx.globalAlpha = 1;
+  }
+  var im = await ensureAnimImg(animSel);
+  ctx.drawImage(im, animList[animSel].dx || 0, animList[animSel].dy || 0);
+  ctx.strokeStyle = 'rgba(229,62,62,0.9)';
+  ctx.lineWidth = Math.max(2, W / 200);
+  ctx.strokeRect(0, 0, W, H);
+  $('animDX').value = animList[animSel].dx || 0;
+  $('animDY').value = animList[animSel].dy || 0;
+  $('animSelInfo').textContent = (animSel + 1) + ' / ' + animList.length + tt(' 枚目');
+}
+(function(){
+  var cv = $('animCv');
+  var drag = null;
+  cv.addEventListener('pointerdown', function(e){
+    if(!animList.length) return;
+    cv.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!drag || !animList.length) return;
+    var r = cv.getBoundingClientRect();
+    var it = animList[animSel];
+    it.dx = Math.round((it.dx || 0) + (e.clientX - drag.x) * (cv.width / r.width));
+    it.dy = Math.round((it.dy || 0) + (e.clientY - drag.y) * (cv.height / r.height));
+    drag = { x: e.clientX, y: e.clientY };
+    drawAnimEditor();
+  });
+  function end(){ drag = null; }
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+})();
+$('animDX').addEventListener('input', function(){
+  if(animList[animSel]){ animList[animSel].dx = parseInt($('animDX').value, 10) || 0; drawAnimEditor(); }
+});
+$('animDY').addEventListener('input', function(){
+  if(animList[animSel]){ animList[animSel].dy = parseInt($('animDY').value, 10) || 0; drawAnimEditor(); }
+});
+['animW','animH'].forEach(function(id){ $(id).addEventListener('input', drawAnimEditor); });
+$('animOnion').addEventListener('change', drawAnimEditor);
+$('animPrev').addEventListener('click', function(){
+  if(animSel > 0){ animSel--; markAnimSel(); drawAnimEditor(); }
+});
+$('animNext').addEventListener('click', function(){
+  if(animSel < animList.length - 1){ animSel++; markAnimSel(); drawAnimEditor(); }
+});
+$('animCenter').addEventListener('click', async function(){
+  if(!animList.length) return;
+  var im = await ensureAnimImg(animSel);
+  var W = parseInt($('animW').value, 10) || im.naturalWidth;
+  var H = parseInt($('animH').value, 10) || im.naturalHeight;
+  animList[animSel].dx = Math.round((W - im.naturalWidth) / 2);
+  animList[animSel].dy = Math.round((H - im.naturalHeight) / 2);
+  drawAnimEditor();
+});
+function stopPlay(){
+  if(playTimer){ clearInterval(playTimer); playTimer = null; }
+  $('playBtn').textContent = tt('▶ 再生');
+}
+$('playBtn').addEventListener('click', function(){
+  if(playTimer){ stopPlay(); return; }
+  if(!playFrames.length) return;
+  $('playBtn').textContent = tt('⏸ 停止');
+  playTimer = setInterval(function(){
+    playIdx = (playIdx + 1) % playFrames.length;
+    $('playView').src = playFrames[playIdx];
+    $('playInfo').textContent = playFrames.length + tt('枚（') + (playIdx + 1) + '/' + playFrames.length + '）';
+  }, 1000 / (parseInt($('fps').value, 10) || 8));
+});
+$('fps').addEventListener('input', function(){
+  $('fpsVal').textContent = $('fps').value;
+  if(playTimer){ stopPlay(); $('playBtn').click(); }
+});
+
+// ---------- アニメWebP作成 ----------
+function u8ascii(u8, off, len){ var s = ''; for(var i=0; i<len; i++) s += String.fromCharCode(u8[off + i]); return s; }
+function le24arr(n){ return [n & 255, (n >> 8) & 255, (n >> 16) & 255]; }
+function chunkBytes(fourcc, data){
+  var out = new Uint8Array(8 + data.length + (data.length % 2));
+  for(var i=0; i<4; i++) out[i] = fourcc.charCodeAt(i);
+  out[4] = data.length & 255; out[5] = (data.length >> 8) & 255;
+  out[6] = (data.length >> 16) & 255; out[7] = (data.length >> 24) & 255;
+  out.set(data, 8);
+  return out;
+}
+function parseFramePayload(u8){
+  if(u8.length < 20 || u8ascii(u8, 0, 4) !== 'RIFF' || u8ascii(u8, 8, 4) !== 'WEBP') return null;
+  var parts = [], hasAlpha = false, off = 12;
+  while(off + 8 <= u8.length){
+    var fc = u8ascii(u8, off, 4);
+    var sz = (u8[off+4] | (u8[off+5] << 8) | (u8[off+6] << 16) | (u8[off+7] << 24)) >>> 0;
+    var total = 8 + sz + (sz % 2);
+    if(fc === 'ALPH' || fc === 'VP8L') hasAlpha = true;
+    if(fc !== 'VP8X' && fc !== 'ANIM' && fc !== 'ANMF') parts.push(u8.subarray(off, Math.min(off + total, u8.length)));
+    off += total;
+  }
+  if(!parts.length) return null;
+  var len = 0;
+  parts.forEach(function(p){ len += p.length; });
+  var payload = new Uint8Array(len), pos = 0;
+  parts.forEach(function(p){ payload.set(p, pos); pos += p.length; });
+  return { payload: payload, hasAlpha: hasAlpha };
+}
+function buildAnimWebP(frames, W, H, durMs, loop){
+  var anyAlpha = false;
+  frames.forEach(function(f){ if(f.hasAlpha) anyAlpha = true; });
+  var vp8x = new Uint8Array(10);
+  vp8x[0] = (anyAlpha ? 0x10 : 0) | 0x02;
+  vp8x.set(le24arr(W - 1), 4);
+  vp8x.set(le24arr(H - 1), 7);
+  var anim = new Uint8Array(6);
+  anim[4] = loop & 255; anim[5] = (loop >> 8) & 255;
+  var parts = [chunkBytes('VP8X', vp8x), chunkBytes('ANIM', anim)];
+  frames.forEach(function(f){
+    var data = new Uint8Array(16 + f.payload.length);
+    data.set(le24arr(0), 0);
+    data.set(le24arr(0), 3);
+    data.set(le24arr(W - 1), 6);
+    data.set(le24arr(H - 1), 9);
+    data.set(le24arr(durMs), 12);
+    data[15] = 0x02; // 前フレームと混ぜず、そのまま置き換える（透過がにじまない）
+    data.set(f.payload, 16);
+    parts.push(chunkBytes('ANMF', data));
+  });
+  var total = 12;
+  parts.forEach(function(p){ total += p.length; });
+  var head = new Uint8Array(12);
+  head.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
+  var sz = total - 8;
+  head[4] = sz & 255; head[5] = (sz >> 8) & 255; head[6] = (sz >> 16) & 255; head[7] = (sz >> 24) & 255;
+  head.set([0x57, 0x45, 0x42, 0x50], 8); // WEBP
+  return new Blob([head].concat(parts), { type: 'image/webp' });
+}
+function loadImgFromUrl(url){
+  return new Promise(function(res, rej){
+    var im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = rej;
+    im.src = url;
+  });
+}
+async function composeAnimCanvases(){
+  var W = parseInt($('animW').value, 10) || 0;
+  var H = parseInt($('animH').value, 10) || 0;
+  if(!W || !H) throw new Error(tt('出力の幅・高さが決まっていません'));
+  var list = [];
+  for(var i=0; i<animList.length; i++){
+    var im = await loadImgFromUrl(animList[i].url);
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    cv.getContext('2d').drawImage(im, animList[i].dx || 0, animList[i].dy || 0);
+    if(keyState.on) applyKey(cv);
+    list.push(cv);
+  }
+  return { canvases: list, W: W, H: H };
+}
+$('animBtn').addEventListener('click', async function(){
+  if(!animList.length){ $('animMsg').textContent = tt('まず分割・切り出しをするか、ファイルから素材を追加してください。'); return; }
+  var btn = $('animBtn');
+  btn.disabled = true;
+  $('animMsg').textContent = tt('アニメWebPを作っています…（') + animList.length + tt('枚）');
+  try{
+    var s = settings();
+    var dur = Math.max(20, Math.min(5000, parseInt($('animMs').value, 10) || 120));
+    var loop = parseInt($('animLoop').value, 10) || 0;
+    var comp = await composeAnimCanvases();
+    var frames = [];
+    for(var i=0; i<comp.canvases.length; i++){
+      var cv = comp.canvases[i];
+      var blob = await new Promise(function(res){ cv.toBlob(res, 'image/webp', s.quality); });
+      if(!blob) throw new Error(tt('WebPへの変換に失敗しました'));
+      var parsed = parseFramePayload(new Uint8Array(await blob.arrayBuffer()));
+      if(!parsed) throw new Error(tt('このブラウザではWebP書き出しに未対応のようです'));
+      frames.push(parsed);
+    }
+    var out = buildAnimWebP(frames, comp.W, comp.H, dur, loop);
+    saveBlob(out, (s.prefix || 'anim') + '-anim.webp');
+    $('animMsg').textContent = tt('完了：') + frames.length + tt('枚のアニメWebP（') + comp.W + '×' + comp.H + tt('、1枚 ') + dur + tt('ms）を保存しました。');
+  }catch(e){
+    $('animMsg').textContent = tt('うまくいきませんでした：') + e.message;
+  }
+  btn.disabled = false;
+});
+
+// ---------- アニメPNG (APNG) 作成 ----------
+function parsePNGFrame(u8){
+  var pos = 8, ihdr = null, idats = [];
+  while(pos + 8 <= u8.length){
+    var len = ((u8[pos]<<24)|(u8[pos+1]<<16)|(u8[pos+2]<<8)|u8[pos+3]) >>> 0;
+    var type = String.fromCharCode(u8[pos+4], u8[pos+5], u8[pos+6], u8[pos+7]);
+    if(type === 'IHDR') ihdr = u8.slice(pos + 8, pos + 8 + len);
+    else if(type === 'IDAT') idats.push(u8.slice(pos + 8, pos + 8 + len));
+    pos += 12 + len;
+    if(type === 'IEND') break;
+  }
+  if(!ihdr || !idats.length) return null;
+  var total = idats.reduce(function(a, c){ return a + c.length; }, 0);
+  var idat = new Uint8Array(total), o = 0;
+  idats.forEach(function(c){ idat.set(c, o); o += c.length; });
+  return { ihdr: ihdr, idat: idat };
+}
+function buildAnimPNG(frameDatas, W, H, durMs, loop){
+  var out = [];
+  function pushBytes(arr){ for(var i=0;i<arr.length;i++) out.push(arr[i]); }
+  function u32b(n){ return new Uint8Array([ (n>>>24)&255, (n>>>16)&255, (n>>>8)&255, n&255 ]); }
+  function u16b(n){ return new Uint8Array([ (n>>8)&255, n&255 ]); }
+  function chunk(type, data){
+    var len = data.length;
+    var head = new Uint8Array(4);
+    head[0] = (len>>>24)&255; head[1] = (len>>>16)&255; head[2] = (len>>>8)&255; head[3] = len&255;
+    var cd = new Uint8Array(4 + len);
+    cd[0]=type.charCodeAt(0); cd[1]=type.charCodeAt(1); cd[2]=type.charCodeAt(2); cd[3]=type.charCodeAt(3);
+    cd.set(data, 4);
+    var crc = crc32(cd);
+    pushBytes(head); pushBytes(cd);
+    pushBytes([ (crc>>>24)&255, (crc>>>16)&255, (crc>>>8)&255, crc&255 ]);
+  }
+  pushBytes([137, 80, 78, 71, 13, 10, 26, 10]);
+  chunk('IHDR', frameDatas[0].ihdr);
+  var actl = new Uint8Array(8);
+  actl.set(u32b(frameDatas.length), 0); actl.set(u32b(loop), 4);
+  chunk('acTL', actl);
+  var seq = 0;
+  frameDatas.forEach(function(f, i){
+    var fctl = new Uint8Array(26);
+    fctl.set(u32b(seq++), 0);
+    fctl.set(u32b(W), 4); fctl.set(u32b(H), 8);
+    fctl.set(u32b(0), 12); fctl.set(u32b(0), 16);
+    fctl.set(u16b(Math.min(65535, durMs)), 20); fctl.set(u16b(1000), 22);
+    fctl[24] = 1; // 表示後は背景（透明）に戻す
+    fctl[25] = 0; // そのまま置き換える
+    chunk('fcTL', fctl);
+    if(i === 0){ chunk('IDAT', f.idat); }
+    else {
+      var fd = new Uint8Array(4 + f.idat.length);
+      fd.set(u32b(seq++), 0); fd.set(f.idat, 4);
+      chunk('fdAT', fd);
+    }
+  });
+  chunk('IEND', new Uint8Array(0));
+  return new Blob([new Uint8Array(out)], { type: 'image/png' });
+}
+
+// ---------- アニメGIF作成 ----------
+function gifPalette(canvases){
+  var samples = [];
+  canvases.forEach(function(cv){
+    var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    var step = Math.max(1, Math.floor(cv.width * cv.height / 20000)) * 4;
+    for(var i=0; i<d.length; i += step){
+      if(d[i+3] >= 128) samples.push([d[i], d[i+1], d[i+2]]);
+    }
+  });
+  if(!samples.length) samples.push([0, 0, 0]);
+  var boxes = [samples];
+  while(boxes.length < 255){
+    var bi = -1, bRange = -1, bChan = 0;
+    boxes.forEach(function(box, i){
+      if(box.length < 2) return;
+      var mn = [255, 255, 255], mx = [0, 0, 0];
+      box.forEach(function(p){
+        for(var c=0; c<3; c++){
+          if(p[c] < mn[c]) mn[c] = p[c];
+          if(p[c] > mx[c]) mx[c] = p[c];
+        }
+      });
+      for(var c=0; c<3; c++){
+        var r = mx[c] - mn[c];
+        if(r > bRange){ bRange = r; bi = i; bChan = c; }
+      }
+    });
+    if(bi < 0) break;
+    var box = boxes.splice(bi, 1)[0];
+    box.sort(function(a, b){ return a[bChan] - b[bChan]; });
+    var mid = box.length >> 1;
+    boxes.push(box.slice(0, mid), box.slice(mid));
+  }
+  var pal = [[0, 0, 0]];
+  boxes.forEach(function(box){
+    var sr = 0, sg = 0, sb = 0;
+    box.forEach(function(p){ sr += p[0]; sg += p[1]; sb += p[2]; });
+    pal.push([Math.round(sr / box.length), Math.round(sg / box.length), Math.round(sb / box.length)]);
+  });
+  while(pal.length < 256) pal.push([0, 0, 0]);
+  return pal;
+}
+function gifNearest(pal, r, g, b){
+  var best = 1, bd = Infinity;
+  for(var i=1; i<256; i++){
+    var dr = r - pal[i][0], dg = g - pal[i][1], db = b - pal[i][2];
+    var dd = dr * dr + dg * dg + db * db;
+    if(dd < bd){ bd = dd; best = i; }
+  }
+  return best;
+}
+function gifLZW(indices, minCodeSize){
+  var out = [];
+  var clear = 1 << minCodeSize, eoi = clear + 1;
+  var codeSize = minCodeSize + 1;
+  var maxcode = (1 << codeSize) - 1;
+  var dict = new Map();
+  var next = eoi + 1;
+  var buf = 0, bits = 0;
+  function emit(code){
+    buf |= code << bits;
+    bits += codeSize;
+    while(bits >= 8){ out.push(buf & 255); buf >>= 8; bits -= 8; }
+  }
+  emit(clear);
+  var prefix = indices[0];
+  for(var i=1; i<indices.length; i++){
+    var k = indices[i];
+    var key = prefix * 256 + k;
+    if(dict.has(key)){
+      prefix = dict.get(key);
+    } else {
+      emit(prefix);
+      if(next < 4096){
+        dict.set(key, next);
+        next++;
+        if(next - 1 > maxcode && codeSize < 12){ codeSize++; maxcode = (1 << codeSize) - 1; }
+      } else {
+        emit(clear);
+        dict = new Map();
+        next = eoi + 1;
+        codeSize = minCodeSize + 1;
+        maxcode = (1 << codeSize) - 1;
+      }
+      prefix = k;
+    }
+  }
+  emit(prefix);
+  emit(eoi);
+  if(bits > 0) out.push(buf & 255);
+  return out;
+}
+function buildAnimGIF(canvases, durMs, loop){
+  var W = canvases[0].width, H = canvases[0].height;
+  var pal = gifPalette(canvases);
+  var bytes = [];
+  function pushStr(t){ for(var i=0; i<t.length; i++) bytes.push(t.charCodeAt(i)); }
+  function pushU16(n){ bytes.push(n & 255, (n >> 8) & 255); }
+  pushStr('GIF89a');
+  pushU16(W); pushU16(H);
+  bytes.push(0xF7, 0, 0);
+  pal.forEach(function(c){ bytes.push(c[0], c[1], c[2]); });
+  bytes.push(0x21, 0xFF, 11);
+  pushStr('NETSCAPE2.0');
+  bytes.push(3, 1);
+  pushU16(loop);
+  bytes.push(0);
+  var delay = Math.max(2, Math.round(durMs / 10));
+  canvases.forEach(function(cv){
+    var d = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    var indices = new Uint8Array(W * H);
+    var cache = {};
+    for(var i=0, j=0; i<d.length; i += 4, j++){
+      if(d[i+3] < 128){ indices[j] = 0; continue; }
+      var key = ((d[i] >> 3) << 10) | ((d[i+1] >> 3) << 5) | (d[i+2] >> 3);
+      var v = cache[key];
+      if(v === undefined){ v = gifNearest(pal, d[i], d[i+1], d[i+2]); cache[key] = v; }
+      indices[j] = v;
+    }
+    bytes.push(0x21, 0xF9, 4, 0x09, delay & 255, (delay >> 8) & 255, 0, 0);
+    bytes.push(0x2C);
+    pushU16(0); pushU16(0); pushU16(W); pushU16(H);
+    bytes.push(0);
+    bytes.push(8);
+    var lzw = gifLZW(indices, 8);
+    for(var o=0; o<lzw.length; o += 255){
+      var chunk = lzw.slice(o, o + 255);
+      bytes.push(chunk.length);
+      for(var q=0; q<chunk.length; q++) bytes.push(chunk[q]);
+    }
+    bytes.push(0);
+  });
+  bytes.push(0x3B);
+  return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
+}
+$('animGifBtn').addEventListener('click', async function(){
+  if(!animList.length){ $('animMsg').textContent = tt('まず分割・切り出しをするか、ファイルから素材を追加してください。'); return; }
+  var btn = $('animGifBtn');
+  btn.disabled = true;
+  $('animMsg').textContent = tt('アニメGIFを作っています…（') + animList.length + tt('枚、少し時間がかかります）');
+  try{
+    var s = settings();
+    var dur = Math.max(20, Math.min(5000, parseInt($('animMs').value, 10) || 120));
+    var loop = parseInt($('animLoop').value, 10) || 0;
+    var comp = await composeAnimCanvases();
+    var out = buildAnimGIF(comp.canvases, dur, loop);
+    saveBlob(out, (s.prefix || 'anim') + '-anim.gif');
+    $('animMsg').textContent = tt('完了：') + comp.canvases.length + tt('枚のアニメGIF（') + comp.W + '×' + comp.H + tt('、1枚 ') + dur + tt('ms）を保存しました。');
+  }catch(e){
+    $('animMsg').textContent = tt('うまくいきませんでした：') + e.message;
+  }
+  btn.disabled = false;
+});
+
+
+$('animPngBtn').addEventListener('click', async function(){
+  if(!animList.length){ $('animMsg').textContent = tt('まず分割・切り出しをするか、ファイルから素材を追加してください。'); return; }
+  var btn = $('animPngBtn');
+  btn.disabled = true;
+  $('animMsg').textContent = tt('アニメPNGを作っています…（') + animList.length + tt('枚、少し時間がかかります）');
+  try{
+    var s = settings();
+    var dur = Math.max(20, Math.min(5000, parseInt($('animMs').value, 10) || 120));
+    var loop = parseInt($('animLoop').value, 10) || 0;
+    var comp = await composeAnimCanvases();
+    var datas = [];
+    for(var i=0; i<comp.canvases.length; i++){
+      var blob = await new Promise(function(res){ comp.canvases[i].toBlob(res, 'image/png'); });
+      if(!blob) throw new Error(tt('PNGへの変換に失敗しました'));
+      var parsed = parsePNGFrame(new Uint8Array(await blob.arrayBuffer()));
+      if(!parsed) throw new Error(tt('PNGへの変換に失敗しました'));
+      datas.push(parsed);
+    }
+    var out = buildAnimPNG(datas, comp.W, comp.H, dur, loop);
+    saveBlob(out, (s.prefix || 'anim') + '-anim.png');
+    $('animMsg').textContent = tt('完了：') + datas.length + tt('枚のアニメPNG（') + comp.W + '×' + comp.H + tt('、1枚 ') + dur + tt('ms）を保存しました。');
+  }catch(e){
+    $('animMsg').textContent = tt('うまくいきませんでした：') + e.message;
+  }
+  btn.disabled = false;
+});
+
+// ---------- 更新ボタン（共通仕様） ----------
+$('reloadBtn').addEventListener('click', async function(){
+  try{
+    if('caches' in window){
+      var ks = await caches.keys();
+      await Promise.all(ks.map(function(k){ return caches.delete(k); }));
+    }
+    await fetch(location.pathname, { cache:'no-store' });
+  }catch(e){}
+  location.replace(location.pathname + '?r=' + Date.now());
+});
+keySync();
+
+// ---------- 言語切替 初期化 ----------
+(function(){
+  var btn = document.getElementById('langBtn');
+  if(btn) btn.addEventListener('click', function(){
+    LANG = (LANG === 'ja') ? 'en' : 'ja';
+    try{ localStorage.setItem('seppaku-lang', LANG); }catch(e){}
+    applyLang();
+  });
+  applyLang();
+  if(_langMo){ try{ _langMo.observe(document.body, { childList: true, subtree: true, characterData: true }); }catch(e){} }
+})();
+
+</script>
+</body>
+</html>

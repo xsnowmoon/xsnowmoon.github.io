@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【鼻糞占い】 hanakuso-uranai.html ── ソース解説
+====================================================================
+■ このツールについて
+  鼻くそキャラのカードを引くギャグ占い。全108枚のカードには
+  レアリティとポイントがあり、引いたカードはコレクションに
+  残る。カードデータはこのファイル内の DECK に埋め込み済み
+  （生成元は同フォルダの hanakuso_deck_generator.py）。
+  カード絵は images/card_*.png を参照し、無い場合は絵文字で表示。
+
+■ ファイルの地図
+  1) <head> の CSS …… カード、レアリティの色、画面の見た目。
+  2) <body> ………… 占い画面、カード表示、コレクション画面。
+  3) <script> ……… DECK（全108枚のデータ）→ 画面遷移（go）→
+     抽選（pickRandom）→ カード表示（cardFaceHTML）→
+     シャッフル演出（startShuffle）→ 公開（reveal）→
+     バトルとコレクション表示。
+
+■ 変更ポイント
+  ・カードを増やす・直す … DECK の各要素（name / fortune /
+    lucky / rarity / points など）。形式を崩さないこと。
+    本来は生成スクリプトで作り直すのが正道。
+  ・レアリティの見た目 … rarityClass() と CSS の .r-○○。
+  ・演出の速さ ………… startShuffle() のタイマー。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鼻糞占い 👃</title>
+<style>
+  body { font-family: sans-serif; text-align: center; background: #fff8e1;
+         margin: 0; padding: 16px; color: #333; }
+  h1 { font-size: 42px; margin: 12px 0 4px; }
+  .sub { font-size: 18px; color: #888; margin-bottom: 24px; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  button { display: block; width: 92%; max-width: 420px; margin: 12px auto;
+           padding: 18px; font-size: 24px; border-radius: 16px; border: 3px solid #333;
+           background: #fff; cursor: pointer; }
+  button:active { background: #ffe082; }
+  button.small { font-size: 18px; padding: 12px; width: 70%; }
+  .q { font-size: 30px; font-weight: bold; margin: 24px 0 8px; }
+  .card { width: 92%; max-width: 420px; margin: 16px auto; padding: 20px 12px;
+          border: 4px solid #333; border-radius: 20px; background: #fff; }
+  .card .face { font-size: 96px; line-height: 1.1; }
+  .card img.face-img { width: 180px; height: 180px; object-fit: cover; border-radius: 16px; }
+  .card .cname { font-size: 32px; font-weight: bold; margin: 8px 0; }
+  .rarity { display: inline-block; font-size: 20px; font-weight: bold; color: #fff;
+            padding: 4px 16px; border-radius: 20px; margin: 4px; }
+  .r-ノーマル { background: #9e9e9e; }
+  .r-レア { background: #1e88e5; }
+  .r-スーパーレア { background: #8e24aa; }
+  .r-伝説 { background: linear-gradient(90deg,#f9a825,#ff7043,#ab47bc); }
+  .pts { font-size: 28px; font-weight: bold; margin: 8px 0; }
+  .row { font-size: 20px; margin: 10px 0; line-height: 1.5; }
+  .row b { font-size: 22px; }
+  #shuffleFace { font-size: 110px; min-height: 130px; }
+  #shuffleName { font-size: 26px; font-weight: bold; min-height: 36px; }
+  .note { font-size: 14px; color: #999; margin-top: 28px; line-height: 1.6; }
+  .coll-item { font-size: 20px; margin: 6px 0; }
+  .battle-result { font-size: 34px; font-weight: bold; margin: 12px 0; }
+</style>
+</head>
+<body>
+<h1>👃 鼻糞占い</h1>
+<div class="sub">ほじって、引いて、笑うだけ</div>
+
+<!-- スタート -->
+<div class="screen on" id="s-start">
+  <button onclick="go('s-q1')">鼻糞占いスタート</button>
+  <div class="note">108枚の鼻くそキャラから1枚をランダムで引くよ。<br>レアカードを集めて、友だちと鼻糞ポイントでバトル！</div>
+</div>
+
+<!-- Q1 -->
+<div class="screen" id="s-q1">
+  <div class="q">鼻糞をほじって下さい</div>
+  <button onclick="go('s-q2')">ほじった！</button>
+</div>
+
+<!-- Q2 -->
+<div class="screen" id="s-q2">
+  <div class="q">右の鼻でしたか？<br>左の鼻でしたか？</div>
+  <button onclick="go('s-q3')">右の鼻</button>
+  <button onclick="go('s-q3')">左の鼻</button>
+</div>
+
+<!-- Q3 -->
+<div class="screen" id="s-q3">
+  <div class="q">何指でしたか？</div>
+  <button onclick="go('s-q4')">親指</button>
+  <button onclick="go('s-q4')">人差し指</button>
+  <button onclick="go('s-q4')">中指</button>
+  <button onclick="go('s-q4')">薬指</button>
+  <button onclick="go('s-q4')">小指</button>
+</div>
+
+<!-- Q4 -->
+<div class="screen" id="s-q4">
+  <div class="q">その鼻糞はどうしましたか？</div>
+  <button onclick="startShuffle()">舐める</button>
+  <button onclick="startShuffle()">丸めて飛ばす</button>
+  <button onclick="startShuffle()">何処かに付ける</button>
+  <button onclick="startShuffle()">ティッシュにくるむ</button>
+  <button onclick="startShuffle()">その他</button>
+</div>
+
+<!-- シャッフル -->
+<div class="screen" id="s-shuffle">
+  <div class="q">シャッフル中…</div>
+  <div id="shuffleFace">👃</div>
+  <div id="shuffleName"></div>
+</div>
+
+<!-- 結果 -->
+<div class="screen" id="s-result">
+  <div class="card" id="resultCard"></div>
+  <button onclick="battle()">ライバルとバトル！</button>
+  <div id="battleArea"></div>
+  <button class="small" onclick="go('s-q1')">もう一度引く</button>
+  <button class="small" onclick="showCollection()">引いたカード一覧を見る</button>
+  <button class="small" onclick="go('s-start')">タイトルにもどる</button>
+</div>
+
+<!-- コレクション -->
+<div class="screen" id="s-collection">
+  <div class="q" id="collTitle">コレクション</div>
+  <div id="collList"></div>
+  <button class="small" onclick="go('s-result')">結果にもどる</button>
+  <button class="small" onclick="go('s-start')">タイトルにもどる</button>
+</div>
+
+<div class="note">※質問の答えは結果に関係ありません（ダミーです）。<br>カードは乱数で決まります。そこがギャグです。<br>Ver.20261127.1.1　Snow Moon</div>
+
+<script>
+const DECK = [{"id": 1, "no": "001", "name": "カピカピ大王", "adj": "カピカピ", "role": "大王", "emoji": "👑", "color": "#c98f2d", "lucky": "のど飴", "fortune": "風が強い日。帽子はしっかりかぶること", "img": "images/card_001.png", "rarity": "ノーマル", "points": 80}, {"id": 2, "no": "002", "name": "カピカピ団長", "adj": "カピカピ", "role": "団長", "emoji": "🎖️", "color": "#c98f2d", "lucky": "石けん", "fortune": "今日はカレーの日。おかわりは1回まで", "img": "images/card_002.png", "rarity": "ノーマル", "points": 60}, {"id": 3, "no": "003", "name": "カピカピ博士", "adj": "カピカピ", "role": "博士", "emoji": "🧪", "color": "#c98f2d", "lucky": "消しゴム", "fortune": "今日は新しい友だちができるかも。話しかけるが吉", "img": "images/card_003.png", "rarity": "ノーマル", "points": 40}, {"id": 4, "no": "004", "name": "カピカピ忍者", "adj": "カピカピ", "role": "忍者", "emoji": "🥷", "color": "#c98f2d", "lucky": "絆創膏", "fortune": "今日の宿題は、やる前に遊ぶと吉", "img": "images/card_004.png", "rarity": "レア", "points": 200}, {"id": 5, "no": "005", "name": "カピカピ勇者", "adj": "カピカピ", "role": "勇者", "emoji": "⚔️", "color": "#c98f2d", "lucky": "加湿器", "fortune": "今日の体育は、走る前に靴ひもを結ぶこと", "img": "images/card_005.png", "rarity": "ノーマル", "points": 90}, {"id": 6, "no": "006", "name": "カピカピアイドル", "adj": "カピカピ", "role": "アイドル", "emoji": "🎤", "color": "#c98f2d", "lucky": "虫めがね", "fortune": "給食の牛乳を残さず飲むと吉", "img": "images/card_006.png", "rarity": "スーパーレア", "points": 550}, {"id": 7, "no": "007", "name": "カピカピ先生", "adj": "カピカピ", "role": "先生", "emoji": "📏", "color": "#c98f2d", "lucky": "タオル", "fortune": "今日は早く寝ると、明日が楽しい", "img": "images/card_007.png", "rarity": "ノーマル", "points": 50}, {"id": 8, "no": "008", "name": "カピカピ探偵", "adj": "カピカピ", "role": "探偵", "emoji": "🔍", "color": "#c98f2d", "lucky": "定規", "fortune": "今日は星が見えるかも。夜空を見るが吉", "img": "images/card_008.png", "rarity": "ノーマル", "points": 30}, {"id": 9, "no": "009", "name": "カピカピ魔王", "adj": "カピカピ", "role": "魔王", "emoji": "😈", "color": "#c98f2d", "lucky": "ティッシュ", "fortune": "今日の給食、好きなものが出る予感", "img": "images/card_009.png", "rarity": "ノーマル", "points": 10}, {"id": 10, "no": "010", "name": "ネバネバ大王", "adj": "ネバネバ", "role": "大王", "emoji": "👑", "color": "#7fb069", "lucky": "鼻毛カッター", "fortune": "今日の夕ごはんは、好きなものが出る。たぶん", "img": "images/card_010.png", "rarity": "レア", "points": 140}, {"id": 11, "no": "011", "name": "ネバネバ団長", "adj": "ネバネバ", "role": "団長", "emoji": "🎖️", "color": "#7fb069", "lucky": "ほうき", "fortune": "テストは山を張ると当たる。たぶん", "img": "images/card_011.png", "rarity": "ノーマル", "points": 60}, {"id": 12, "no": "012", "name": "ネバネバ博士", "adj": "ネバネバ", "role": "博士", "emoji": "🧪", "color": "#7fb069", "lucky": "水筒", "fortune": "今日は笑うと、いいことが2回ある", "img": "images/card_012.png", "rarity": "ノーマル", "points": 40}, {"id": 13, "no": "013", "name": "ネバネバ忍者", "adj": "ネバネバ", "role": "忍者", "emoji": "🥷", "color": "#7fb069", "lucky": "くつ下", "fortune": "雨が降っても、傘を忘れても、走ればだいたい大丈夫", "img": "images/card_013.png", "rarity": "ノーマル", "points": 20}, {"id": 14, "no": "014", "name": "ネバネバ勇者", "adj": "ネバネバ", "role": "勇者", "emoji": "⚔️", "color": "#7fb069", "lucky": "綿棒", "fortune": "宿題を忘れたら、正直に言った方がダメージ小", "img": "images/card_014.png", "rarity": "ノーマル", "points": 90}, {"id": 15, "no": "015", "name": "ネバネバアイドル", "adj": "ネバネバ", "role": "アイドル", "emoji": "🎤", "color": "#7fb069", "lucky": "ハンカチ", "fortune": "鼻をほじりすぎると、となりの席の子に見つかるぞ", "img": "images/card_015.png", "rarity": "ノーマル", "points": 70}, {"id": 16, "no": "016", "name": "ネバネバ先生", "adj": "ネバネバ", "role": "先生", "emoji": "📏", "color": "#7fb069", "lucky": "ちりとり", "fortune": "おやつは3時。2時59分はまだ早い", "img": "images/card_016.png", "rarity": "ノーマル", "points": 50}, {"id": 17, "no": "017", "name": "ネバネバ探偵", "adj": "ネバネバ", "role": "探偵", "emoji": "🔍", "color": "#7fb069", "lucky": "おにぎり", "fortune": "廊下を走ると先生に見つかる日。歩くが吉", "img": "images/card_017.png", "rarity": "ノーマル", "points": 30}, {"id": 18, "no": "018", "name": "ネバネバ魔王", "adj": "ネバネバ", "role": "魔王", "emoji": "😈", "color": "#7fb069", "lucky": "耳かき", "fortune": "鼻毛が1本だけ出ているかも。鏡を見るが吉", "img": "images/card_018.png", "rarity": "レア", "points": 130}, {"id": 19, "no": "019", "name": "カラカラ大王", "adj": "カラカラ", "role": "大王", "emoji": "👑", "color": "#e0a458", "lucky": "マスク", "fortune": "今日は野糞を踏まないように注意しましょう", "img": "images/card_019.png", "rarity": "スーパーレア", "points": 800}, {"id": 20, "no": "020", "name": "カラカラ団長", "adj": "カラカラ", "role": "団長", "emoji": "🎖️", "color": "#e0a458", "lucky": "うがい薬", "fortune": "くつ下は左右そろえてはくと吉", "img": "images/card_020.png", "rarity": "スーパーレア", "points": 750}, {"id": 21, "no": "021", "name": "カラカラ博士", "adj": "カラカラ", "role": "博士", "emoji": "🧪", "color": "#e0a458", "lucky": "ゴミ箱", "fortune": "鼻くそを飛ばすときは、まわりに人がいないか確認", "img": "images/card_021.png", "rarity": "レア", "points": 100}, {"id": 22, "no": "022", "name": "カラカラ忍者", "adj": "カラカラ", "role": "忍者", "emoji": "🥷", "color": "#e0a458", "lucky": "バナナ", "fortune": "友だちとケンカしたら、先に謝った方が勝ち", "img": "images/card_022.png", "rarity": "ノーマル", "points": 20}, {"id": 23, "no": "023", "name": "カラカラ勇者", "adj": "カラカラ", "role": "勇者", "emoji": "⚔️", "color": "#e0a458", "lucky": "爪切り", "fortune": "算数のドリルは、1ページだけなら余裕", "img": "images/card_023.png", "rarity": "ノーマル", "points": 90}, {"id": 24, "no": "024", "name": "カラカラアイドル", "adj": "カラカラ", "role": "アイドル", "emoji": "🎤", "color": "#e0a458", "lucky": "鼻うがい", "fortune": "今日のラッキーカラーは鼻くその色", "img": "images/card_024.png", "rarity": "ノーマル", "points": 70}, {"id": 25, "no": "025", "name": "カラカラ先生", "adj": "カラカラ", "role": "先生", "emoji": "📏", "color": "#e0a458", "lucky": "のど飴", "fortune": "風が強い日。帽子はしっかりかぶること", "img": "images/card_025.png", "rarity": "ノーマル", "points": 50}, {"id": 26, "no": "026", "name": "カラカラ探偵", "adj": "カラカラ", "role": "探偵", "emoji": "🔍", "color": "#e0a458", "lucky": "石けん", "fortune": "今日はカレーの日。おかわりは1回まで", "img": "images/card_026.png", "rarity": "ノーマル", "points": 30}, {"id": 27, "no": "027", "name": "カラカラ魔王", "adj": "カラカラ", "role": "魔王", "emoji": "😈", "color": "#e0a458", "lucky": "消しゴム", "fortune": "今日は新しい友だちができるかも。話しかけるが吉", "img": "images/card_027.png", "rarity": "レア", "points": 250}, {"id": 28, "no": "028", "name": "プルプル大王", "adj": "プルプル", "role": "大王", "emoji": "👑", "color": "#f4a7b9", "lucky": "絆創膏", "fortune": "今日の宿題は、やる前に遊ぶと吉", "img": "images/card_028.png", "rarity": "ノーマル", "points": 80}, {"id": 29, "no": "029", "name": "プルプル団長", "adj": "プルプル", "role": "団長", "emoji": "🎖️", "color": "#f4a7b9", "lucky": "加湿器", "fortune": "今日の体育は、走る前に靴ひもを結ぶこと", "img": "images/card_029.png", "rarity": "ノーマル", "points": 60}, {"id": 30, "no": "030", "name": "プルプル博士", "adj": "プルプル", "role": "博士", "emoji": "🧪", "color": "#f4a7b9", "lucky": "虫めがね", "fortune": "給食の牛乳を残さず飲むと吉", "img": "images/card_030.png", "rarity": "スーパーレア", "points": 700}, {"id": 31, "no": "031", "name": "プルプル忍者", "adj": "プルプル", "role": "忍者", "emoji": "🥷", "color": "#f4a7b9", "lucky": "タオル", "fortune": "今日は早く寝ると、明日が楽しい", "img": "images/card_031.png", "rarity": "ノーマル", "points": 20}, {"id": 32, "no": "032", "name": "プルプル勇者", "adj": "プルプル", "role": "勇者", "emoji": "⚔️", "color": "#f4a7b9", "lucky": "定規", "fortune": "今日は星が見えるかも。夜空を見るが吉", "img": "images/card_032.png", "rarity": "ノーマル", "points": 90}, {"id": 33, "no": "033", "name": "プルプルアイドル", "adj": "プルプル", "role": "アイドル", "emoji": "🎤", "color": "#f4a7b9", "lucky": "ティッシュ", "fortune": "今日の給食、好きなものが出る予感", "img": "images/card_033.png", "rarity": "レア", "points": 190}, {"id": 34, "no": "034", "name": "プルプル先生", "adj": "プルプル", "role": "先生", "emoji": "📏", "color": "#f4a7b9", "lucky": "鼻毛カッター", "fortune": "今日の夕ごはんは、好きなものが出る。たぶん", "img": "images/card_034.png", "rarity": "ノーマル", "points": 50}, {"id": 35, "no": "035", "name": "プルプル探偵", "adj": "プルプル", "role": "探偵", "emoji": "🔍", "color": "#f4a7b9", "lucky": "ほうき", "fortune": "テストは山を張ると当たる。たぶん", "img": "images/card_035.png", "rarity": "伝説", "points": 2000}, {"id": 36, "no": "036", "name": "プルプル魔王", "adj": "プルプル", "role": "魔王", "emoji": "😈", "color": "#f4a7b9", "lucky": "水筒", "fortune": "今日は笑うと、いいことが2回ある", "img": "images/card_036.png", "rarity": "ノーマル", "points": 10}, {"id": 37, "no": "037", "name": "ツルツル大王", "adj": "ツルツル", "role": "大王", "emoji": "👑", "color": "#8ecae6", "lucky": "くつ下", "fortune": "雨が降っても、傘を忘れても、走ればだいたい大丈夫", "img": "images/card_037.png", "rarity": "伝説", "points": 1500}, {"id": 38, "no": "038", "name": "ツルツル団長", "adj": "ツルツル", "role": "団長", "emoji": "🎖️", "color": "#8ecae6", "lucky": "綿棒", "fortune": "宿題を忘れたら、正直に言った方がダメージ小", "img": "images/card_038.png", "rarity": "ノーマル", "points": 60}, {"id": 39, "no": "039", "name": "ツルツル博士", "adj": "ツルツル", "role": "博士", "emoji": "🧪", "color": "#8ecae6", "lucky": "ハンカチ", "fortune": "鼻をほじりすぎると、となりの席の子に見つかるぞ", "img": "images/card_039.png", "rarity": "ノーマル", "points": 40}, {"id": 40, "no": "040", "name": "ツルツル忍者", "adj": "ツルツル", "role": "忍者", "emoji": "🥷", "color": "#8ecae6", "lucky": "ちりとり", "fortune": "おやつは3時。2時59分はまだ早い", "img": "images/card_040.png", "rarity": "スーパーレア", "points": 650}, {"id": 41, "no": "041", "name": "ツルツル勇者", "adj": "ツルツル", "role": "勇者", "emoji": "⚔️", "color": "#8ecae6", "lucky": "おにぎり", "fortune": "廊下を走ると先生に見つかる日。歩くが吉", "img": "images/card_041.png", "rarity": "ノーマル", "points": 90}, {"id": 42, "no": "042", "name": "ツルツルアイドル", "adj": "ツルツル", "role": "アイドル", "emoji": "🎤", "color": "#8ecae6", "lucky": "耳かき", "fortune": "鼻毛が1本だけ出ているかも。鏡を見るが吉", "img": "images/card_042.png", "rarity": "ノーマル", "points": 70}, {"id": 43, "no": "043", "name": "ツルツル先生", "adj": "ツルツル", "role": "先生", "emoji": "📏", "color": "#8ecae6", "lucky": "マスク", "fortune": "今日は野糞を踏まないように注意しましょう", "img": "images/card_043.png", "rarity": "ノーマル", "points": 50}, {"id": 44, "no": "044", "name": "ツルツル探偵", "adj": "ツルツル", "role": "探偵", "emoji": "🔍", "color": "#8ecae6", "lucky": "うがい薬", "fortune": "くつ下は左右そろえてはくと吉", "img": "images/card_044.png", "rarity": "レア", "points": 150}, {"id": 45, "no": "045", "name": "ツルツル魔王", "adj": "ツルツル", "role": "魔王", "emoji": "😈", "color": "#8ecae6", "lucky": "ゴミ箱", "fortune": "鼻くそを飛ばすときは、まわりに人がいないか確認", "img": "images/card_045.png", "rarity": "ノーマル", "points": 10}, {"id": 46, "no": "046", "name": "ベトベト大王", "adj": "ベトベト", "role": "大王", "emoji": "👑", "color": "#b08968", "lucky": "バナナ", "fortune": "友だちとケンカしたら、先に謝った方が勝ち", "img": "images/card_046.png", "rarity": "伝説", "points": 1000}, {"id": 47, "no": "047", "name": "ベトベト団長", "adj": "ベトベト", "role": "団長", "emoji": "🎖️", "color": "#b08968", "lucky": "爪切り", "fortune": "算数のドリルは、1ページだけなら余裕", "img": "images/card_047.png", "rarity": "ノーマル", "points": 60}, {"id": 48, "no": "048", "name": "ベトベト博士", "adj": "ベトベト", "role": "博士", "emoji": "🧪", "color": "#b08968", "lucky": "鼻うがい", "fortune": "今日のラッキーカラーは鼻くその色", "img": "images/card_048.png", "rarity": "レア", "points": 250}, {"id": 49, "no": "049", "name": "ベトベト忍者", "adj": "ベトベト", "role": "忍者", "emoji": "🥷", "color": "#b08968", "lucky": "のど飴", "fortune": "風が強い日。帽子はしっかりかぶること", "img": "images/card_049.png", "rarity": "ノーマル", "points": 20}, {"id": 50, "no": "050", "name": "ベトベト勇者", "adj": "ベトベト", "role": "勇者", "emoji": "⚔️", "color": "#b08968", "lucky": "石けん", "fortune": "今日はカレーの日。おかわりは1回まで", "img": "images/card_050.png", "rarity": "ノーマル", "points": 90}, {"id": 51, "no": "051", "name": "ベトベトアイドル", "adj": "ベトベト", "role": "アイドル", "emoji": "🎤", "color": "#b08968", "lucky": "消しゴム", "fortune": "今日は新しい友だちができるかも。話しかけるが吉", "img": "images/card_051.png", "rarity": "ノーマル", "points": 70}, {"id": 52, "no": "052", "name": "ベトベト先生", "adj": "ベトベト", "role": "先生", "emoji": "📏", "color": "#b08968", "lucky": "絆創膏", "fortune": "今日の宿題は、やる前に遊ぶと吉", "img": "images/card_052.png", "rarity": "ノーマル", "points": 50}, {"id": 53, "no": "053", "name": "ベトベト探偵", "adj": "ベトベト", "role": "探偵", "emoji": "🔍", "color": "#b08968", "lucky": "加湿器", "fortune": "今日の体育は、走る前に靴ひもを結ぶこと", "img": "images/card_053.png", "rarity": "ノーマル", "points": 30}, {"id": 54, "no": "054", "name": "ベトベト魔王", "adj": "ベトベト", "role": "魔王", "emoji": "😈", "color": "#b08968", "lucky": "虫めがね", "fortune": "給食の牛乳を残さず飲むと吉", "img": "images/card_054.png", "rarity": "レア", "points": 190}, {"id": 55, "no": "055", "name": "カチカチ大王", "adj": "カチカチ", "role": "大王", "emoji": "👑", "color": "#adb5bd", "lucky": "タオル", "fortune": "今日は早く寝ると、明日が楽しい", "img": "images/card_055.png", "rarity": "ノーマル", "points": 80}, {"id": 56, "no": "056", "name": "カチカチ団長", "adj": "カチカチ", "role": "団長", "emoji": "🎖️", "color": "#adb5bd", "lucky": "定規", "fortune": "今日は星が見えるかも。夜空を見るが吉", "img": "images/card_056.png", "rarity": "レア", "points": 240}, {"id": 57, "no": "057", "name": "カチカチ博士", "adj": "カチカチ", "role": "博士", "emoji": "🧪", "color": "#adb5bd", "lucky": "ティッシュ", "fortune": "今日の給食、好きなものが出る予感", "img": "images/card_057.png", "rarity": "レア", "points": 160}, {"id": 58, "no": "058", "name": "カチカチ忍者", "adj": "カチカチ", "role": "忍者", "emoji": "🥷", "color": "#adb5bd", "lucky": "鼻毛カッター", "fortune": "今日の夕ごはんは、好きなものが出る。たぶん", "img": "images/card_058.png", "rarity": "ノーマル", "points": 20}, {"id": 59, "no": "059", "name": "カチカチ勇者", "adj": "カチカチ", "role": "勇者", "emoji": "⚔️", "color": "#adb5bd", "lucky": "ほうき", "fortune": "テストは山を張ると当たる。たぶん", "img": "images/card_059.png", "rarity": "レア", "points": 210}, {"id": 60, "no": "060", "name": "カチカチアイドル", "adj": "カチカチ", "role": "アイドル", "emoji": "🎤", "color": "#adb5bd", "lucky": "水筒", "fortune": "今日は笑うと、いいことが2回ある", "img": "images/card_060.png", "rarity": "レア", "points": 130}, {"id": 61, "no": "061", "name": "カチカチ先生", "adj": "カチカチ", "role": "先生", "emoji": "📏", "color": "#adb5bd", "lucky": "くつ下", "fortune": "雨が降っても、傘を忘れても、走ればだいたい大丈夫", "img": "images/card_061.png", "rarity": "ノーマル", "points": 50}, {"id": 62, "no": "062", "name": "カチカチ探偵", "adj": "カチカチ", "role": "探偵", "emoji": "🔍", "color": "#adb5bd", "lucky": "綿棒", "fortune": "宿題を忘れたら、正直に言った方がダメージ小", "img": "images/card_062.png", "rarity": "ノーマル", "points": 30}, {"id": 63, "no": "063", "name": "カチカチ魔王", "adj": "カチカチ", "role": "魔王", "emoji": "😈", "color": "#adb5bd", "lucky": "ハンカチ", "fortune": "鼻をほじりすぎると、となりの席の子に見つかるぞ", "img": "images/card_063.png", "rarity": "ノーマル", "points": 10}, {"id": 64, "no": "064", "name": "フワフワ大王", "adj": "フワフワ", "role": "大王", "emoji": "👑", "color": "#ffc8dd", "lucky": "ちりとり", "fortune": "おやつは3時。2時59分はまだ早い", "img": "images/card_064.png", "rarity": "ノーマル", "points": 80}, {"id": 65, "no": "065", "name": "フワフワ団長", "adj": "フワフワ", "role": "団長", "emoji": "🎖️", "color": "#ffc8dd", "lucky": "おにぎり", "fortune": "廊下を走ると先生に見つかる日。歩くが吉", "img": "images/card_065.png", "rarity": "ノーマル", "points": 60}, {"id": 66, "no": "066", "name": "フワフワ博士", "adj": "フワフワ", "role": "博士", "emoji": "🧪", "color": "#ffc8dd", "lucky": "耳かき", "fortune": "鼻毛が1本だけ出ているかも。鏡を見るが吉", "img": "images/card_066.png", "rarity": "ノーマル", "points": 40}, {"id": 67, "no": "067", "name": "フワフワ忍者", "adj": "フワフワ", "role": "忍者", "emoji": "🥷", "color": "#ffc8dd", "lucky": "マスク", "fortune": "今日は野糞を踏まないように注意しましょう", "img": "images/card_067.png", "rarity": "レア", "points": 200}, {"id": 68, "no": "068", "name": "フワフワ勇者", "adj": "フワフワ", "role": "勇者", "emoji": "⚔️", "color": "#ffc8dd", "lucky": "うがい薬", "fortune": "くつ下は左右そろえてはくと吉", "img": "images/card_068.png", "rarity": "レア", "points": 120}, {"id": 69, "no": "069", "name": "フワフワアイドル", "adj": "フワフワ", "role": "アイドル", "emoji": "🎤", "color": "#ffc8dd", "lucky": "ゴミ箱", "fortune": "鼻くそを飛ばすときは、まわりに人がいないか確認", "img": "images/card_069.png", "rarity": "ノーマル", "points": 70}, {"id": 70, "no": "070", "name": "フワフワ先生", "adj": "フワフワ", "role": "先生", "emoji": "📏", "color": "#ffc8dd", "lucky": "バナナ", "fortune": "友だちとケンカしたら、先に謝った方が勝ち", "img": "images/card_070.png", "rarity": "ノーマル", "points": 50}, {"id": 71, "no": "071", "name": "フワフワ探偵", "adj": "フワフワ", "role": "探偵", "emoji": "🔍", "color": "#ffc8dd", "lucky": "爪切り", "fortune": "算数のドリルは、1ページだけなら余裕", "img": "images/card_071.png", "rarity": "レア", "points": 300}, {"id": 72, "no": "072", "name": "フワフワ魔王", "adj": "フワフワ", "role": "魔王", "emoji": "😈", "color": "#ffc8dd", "lucky": "鼻うがい", "fortune": "今日のラッキーカラーは鼻くその色", "img": "images/card_072.png", "rarity": "ノーマル", "points": 10}, {"id": 73, "no": "073", "name": "ドロドロ大王", "adj": "ドロドロ", "role": "大王", "emoji": "👑", "color": "#6c584c", "lucky": "のど飴", "fortune": "風が強い日。帽子はしっかりかぶること", "img": "images/card_073.png", "rarity": "ノーマル", "points": 80}, {"id": 74, "no": "074", "name": "ドロドロ団長", "adj": "ドロドロ", "role": "団長", "emoji": "🎖️", "color": "#6c584c", "lucky": "石けん", "fortune": "今日はカレーの日。おかわりは1回まで", "img": "images/card_074.png", "rarity": "レア", "points": 270}, {"id": 75, "no": "075", "name": "ドロドロ博士", "adj": "ドロドロ", "role": "博士", "emoji": "🧪", "color": "#6c584c", "lucky": "消しゴム", "fortune": "今日は新しい友だちができるかも。話しかけるが吉", "img": "images/card_075.png", "rarity": "ノーマル", "points": 40}, {"id": 76, "no": "076", "name": "ドロドロ忍者", "adj": "ドロドロ", "role": "忍者", "emoji": "🥷", "color": "#6c584c", "lucky": "絆創膏", "fortune": "今日の宿題は、やる前に遊ぶと吉", "img": "images/card_076.png", "rarity": "レア", "points": 110}, {"id": 77, "no": "077", "name": "ドロドロ勇者", "adj": "ドロドロ", "role": "勇者", "emoji": "⚔️", "color": "#6c584c", "lucky": "加湿器", "fortune": "今日の体育は、走る前に靴ひもを結ぶこと", "img": "images/card_077.png", "rarity": "レア", "points": 240}, {"id": 78, "no": "078", "name": "ドロドロアイドル", "adj": "ドロドロ", "role": "アイドル", "emoji": "🎤", "color": "#6c584c", "lucky": "虫めがね", "fortune": "給食の牛乳を残さず飲むと吉", "img": "images/card_078.png", "rarity": "ノーマル", "points": 70}, {"id": 79, "no": "079", "name": "ドロドロ先生", "adj": "ドロドロ", "role": "先生", "emoji": "📏", "color": "#6c584c", "lucky": "タオル", "fortune": "今日は早く寝ると、明日が楽しい", "img": "images/card_079.png", "rarity": "ノーマル", "points": 50}, {"id": 80, "no": "080", "name": "ドロドロ探偵", "adj": "ドロドロ", "role": "探偵", "emoji": "🔍", "color": "#6c584c", "lucky": "定規", "fortune": "今日は星が見えるかも。夜空を見るが吉", "img": "images/card_080.png", "rarity": "スーパーレア", "points": 450}, {"id": 81, "no": "081", "name": "ドロドロ魔王", "adj": "ドロドロ", "role": "魔王", "emoji": "😈", "color": "#6c584c", "lucky": "ティッシュ", "fortune": "今日の給食、好きなものが出る予感", "img": "images/card_081.png", "rarity": "ノーマル", "points": 10}, {"id": 82, "no": "082", "name": "キラキラ大王", "adj": "キラキラ", "role": "大王", "emoji": "👑", "color": "#ffd60a", "lucky": "鼻毛カッター", "fortune": "今日の夕ごはんは、好きなものが出る。たぶん", "img": "images/card_082.png", "rarity": "ノーマル", "points": 80}, {"id": 83, "no": "083", "name": "キラキラ団長", "adj": "キラキラ", "role": "団長", "emoji": "🎖️", "color": "#ffd60a", "lucky": "ほうき", "fortune": "テストは山を張ると当たる。たぶん", "img": "images/card_083.png", "rarity": "レア", "points": 180}, {"id": 84, "no": "084", "name": "キラキラ博士", "adj": "キラキラ", "role": "博士", "emoji": "🧪", "color": "#ffd60a", "lucky": "水筒", "fortune": "今日は笑うと、いいことが2回ある", "img": "images/card_084.png", "rarity": "スーパーレア", "points": 700}, {"id": 85, "no": "085", "name": "キラキラ忍者", "adj": "キラキラ", "role": "忍者", "emoji": "🥷", "color": "#ffd60a", "lucky": "くつ下", "fortune": "雨が降っても、傘を忘れても、走ればだいたい大丈夫", "img": "images/card_085.png", "rarity": "ノーマル", "points": 20}, {"id": 86, "no": "086", "name": "キラキラ勇者", "adj": "キラキラ", "role": "勇者", "emoji": "⚔️", "color": "#ffd60a", "lucky": "綿棒", "fortune": "宿題を忘れたら、正直に言った方がダメージ小", "img": "images/card_086.png", "rarity": "レア", "points": 150}, {"id": 87, "no": "087", "name": "キラキラアイドル", "adj": "キラキラ", "role": "アイドル", "emoji": "🎤", "color": "#ffd60a", "lucky": "ハンカチ", "fortune": "鼻をほじりすぎると、となりの席の子に見つかるぞ", "img": "images/card_087.png", "rarity": "レア", "points": 280}, {"id": 88, "no": "088", "name": "キラキラ先生", "adj": "キラキラ", "role": "先生", "emoji": "📏", "color": "#ffd60a", "lucky": "ちりとり", "fortune": "おやつは3時。2時59分はまだ早い", "img": "images/card_088.png", "rarity": "レア", "points": 200}, {"id": 89, "no": "089", "name": "キラキラ探偵", "adj": "キラキラ", "role": "探偵", "emoji": "🔍", "color": "#ffd60a", "lucky": "おにぎり", "fortune": "廊下を走ると先生に見つかる日。歩くが吉", "img": "images/card_089.png", "rarity": "レア", "points": 120}, {"id": 90, "no": "090", "name": "キラキラ魔王", "adj": "キラキラ", "role": "魔王", "emoji": "😈", "color": "#ffd60a", "lucky": "耳かき", "fortune": "鼻毛が1本だけ出ているかも。鏡を見るが吉", "img": "images/card_090.png", "rarity": "ノーマル", "points": 10}, {"id": 91, "no": "091", "name": "モチモチ大王", "adj": "モチモチ", "role": "大王", "emoji": "👑", "color": "#ffb703", "lucky": "マスク", "fortune": "今日は野糞を踏まないように注意しましょう", "img": "images/card_091.png", "rarity": "ノーマル", "points": 80}, {"id": 92, "no": "092", "name": "モチモチ団長", "adj": "モチモチ", "role": "団長", "emoji": "🎖️", "color": "#ffb703", "lucky": "うがい薬", "fortune": "くつ下は左右そろえてはくと吉", "img": "images/card_092.png", "rarity": "ノーマル", "points": 60}, {"id": 93, "no": "093", "name": "モチモチ博士", "adj": "モチモチ", "role": "博士", "emoji": "🧪", "color": "#ffb703", "lucky": "ゴミ箱", "fortune": "鼻くそを飛ばすときは、まわりに人がいないか確認", "img": "images/card_093.png", "rarity": "ノーマル", "points": 40}, {"id": 94, "no": "094", "name": "モチモチ忍者", "adj": "モチモチ", "role": "忍者", "emoji": "🥷", "color": "#ffb703", "lucky": "バナナ", "fortune": "友だちとケンカしたら、先に謝った方が勝ち", "img": "images/card_094.png", "rarity": "ノーマル", "points": 20}, {"id": 95, "no": "095", "name": "モチモチ勇者", "adj": "モチモチ", "role": "勇者", "emoji": "⚔️", "color": "#ffb703", "lucky": "爪切り", "fortune": "算数のドリルは、1ページだけなら余裕", "img": "images/card_095.png", "rarity": "ノーマル", "points": 90}, {"id": 96, "no": "096", "name": "モチモチアイドル", "adj": "モチモチ", "role": "アイドル", "emoji": "🎤", "color": "#ffb703", "lucky": "鼻うがい", "fortune": "今日のラッキーカラーは鼻くその色", "img": "images/card_096.png", "rarity": "ノーマル", "points": 70}, {"id": 97, "no": "097", "name": "モチモチ先生", "adj": "モチモチ", "role": "先生", "emoji": "📏", "color": "#ffb703", "lucky": "のど飴", "fortune": "風が強い日。帽子はしっかりかぶること", "img": "images/card_097.png", "rarity": "ノーマル", "points": 50}, {"id": 98, "no": "098", "name": "モチモチ探偵", "adj": "モチモチ", "role": "探偵", "emoji": "🔍", "color": "#ffb703", "lucky": "石けん", "fortune": "今日はカレーの日。おかわりは1回まで", "img": "images/card_098.png", "rarity": "ノーマル", "points": 30}, {"id": 99, "no": "099", "name": "モチモチ魔王", "adj": "モチモチ", "role": "魔王", "emoji": "😈", "color": "#ffb703", "lucky": "消しゴム", "fortune": "今日は新しい友だちができるかも。話しかけるが吉", "img": "images/card_099.png", "rarity": "ノーマル", "points": 10}, {"id": 100, "no": "100", "name": "ザラザラ大王", "adj": "ザラザラ", "role": "大王", "emoji": "👑", "color": "#bc6c25", "lucky": "絆創膏", "fortune": "今日の宿題は、やる前に遊ぶと吉", "img": "images/card_100.png", "rarity": "ノーマル", "points": 80}, {"id": 101, "no": "101", "name": "ザラザラ団長", "adj": "ザラザラ", "role": "団長", "emoji": "🎖️", "color": "#bc6c25", "lucky": "加湿器", "fortune": "今日の体育は、走る前に靴ひもを結ぶこと", "img": "images/card_101.png", "rarity": "ノーマル", "points": 60}, {"id": 102, "no": "102", "name": "ザラザラ博士", "adj": "ザラザラ", "role": "博士", "emoji": "🧪", "color": "#bc6c25", "lucky": "虫めがね", "fortune": "給食の牛乳を残さず飲むと吉", "img": "images/card_102.png", "rarity": "ノーマル", "points": 40}, {"id": 103, "no": "103", "name": "ザラザラ忍者", "adj": "ザラザラ", "role": "忍者", "emoji": "🥷", "color": "#bc6c25", "lucky": "タオル", "fortune": "今日は早く寝ると、明日が楽しい", "img": "images/card_103.png", "rarity": "ノーマル", "points": 20}, {"id": 104, "no": "104", "name": "ザラザラ勇者", "adj": "ザラザラ", "role": "勇者", "emoji": "⚔️", "color": "#bc6c25", "lucky": "定規", "fortune": "今日は星が見えるかも。夜空を見るが吉", "img": "images/card_104.png", "rarity": "スーパーレア", "points": 600}, {"id": 105, "no": "105", "name": "ザラザラアイドル", "adj": "ザラザラ", "role": "アイドル", "emoji": "🎤", "color": "#bc6c25", "lucky": "ティッシュ", "fortune": "今日の給食、好きなものが出る予感", "img": "images/card_105.png", "rarity": "ノーマル", "points": 70}, {"id": 106, "no": "106", "name": "ザラザラ先生", "adj": "ザラザラ", "role": "先生", "emoji": "📏", "color": "#bc6c25", "lucky": "鼻毛カッター", "fortune": "今日の夕ごはんは、好きなものが出る。たぶん", "img": "images/card_106.png", "rarity": "ノーマル", "points": 50}, {"id": 107, "no": "107", "name": "ザラザラ探偵", "adj": "ザラザラ", "role": "探偵", "emoji": "🔍", "color": "#bc6c25", "lucky": "ほうき", "fortune": "テストは山を張ると当たる。たぶん", "img": "images/card_107.png", "rarity": "ノーマル", "points": 30}, {"id": 108, "no": "108", "name": "ザラザラ魔王", "adj": "ザラザラ", "role": "魔王", "emoji": "😈", "color": "#bc6c25", "lucky": "水筒", "fortune": "今日は笑うと、いいことが2回ある", "img": "images/card_108.png", "rarity": "スーパーレア", "points": 400}];
+let collection = {};   // id -> 引いた回数
+let lastCard = null;
+
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo(0, 0);
+}
+function pickRandom() { return DECK[Math.floor(Math.random() * DECK.length)]; }
+
+function cardFaceHTML(card, big) {
+  // 画像が置いてあれば画像、無ければ絵文字（images/card_001.png 形式で後から差し替え可）
+  return '<div><img class="face-img" src="' + card.img + '" alt="" '
+    + 'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">'
+    + '<div class="face" style="display:none">' + card.emoji + '</div></div>';
+}
+function rarityClass(r) { return 'rarity r-' + r; }
+
+/* ===== シャッフル演出：カードが切り替わるアニメーションの後に reveal へ ===== */
+function startShuffle() {
+  go('s-shuffle');
+  let count = 0;
+  const total = 22;  // 約1.6秒パラパラする
+  const timer = setInterval(() => {
+    const c = pickRandom();
+    document.getElementById('shuffleFace').textContent = c.emoji;
+    document.getElementById('shuffleName').textContent = c.name;
+    count++;
+    if (count >= total) {
+      clearInterval(timer);
+      reveal(pickRandom());
+    }
+  }, 70);
+}
+function reveal(card) {
+  lastCard = card;
+  collection[card.id] = (collection[card.id] || 0) + 1;
+  document.getElementById('battleArea').innerHTML = '';
+  document.getElementById('resultCard').innerHTML =
+    '<div style="font-size:18px;color:#888">No.' + card.no + ' / 108</div>'
+    + cardFaceHTML(card)
+    + '<div class="cname">' + card.name + '</div>'
+    + '<span class="' + rarityClass(card.rarity) + '">' + card.rarity + '</span>'
+    + '<div class="pts">鼻糞ポイント ' + card.points + '点</div>'
+    + '<div class="row">🍀 ラッキーアイテム<br><b>' + card.lucky + '</b></div>'
+    + '<div class="row">🔮 今日の占い<br><b>' + card.fortune + '</b></div>';
+  go('s-result');
+}
+function battle() {
+  if (!lastCard) return;
+  const rival = pickRandom();
+  let msg;
+  if (lastCard.points > rival.points) msg = '🎉 勝ち！';
+  else if (lastCard.points < rival.points) msg = '💦 負け…';
+  else msg = '🤝 引き分け！';
+  document.getElementById('battleArea').innerHTML =
+    '<div class="battle-result">' + msg + '</div>'
+    + '<div class="row">あなた: ' + lastCard.name + '（' + lastCard.points + '点）<br>'
+    + 'ライバル: ' + rival.name + '（' + rival.points + '点）</div>';
+}
+function showCollection() {
+  const got = Object.keys(collection).length;
+  document.getElementById('collTitle').textContent =
+    'コレクション ' + got + ' / 108枚';
+  const list = document.getElementById('collList');
+  if (got === 0) { list.innerHTML = '<div class="row">まだ1枚もないよ</div>'; }
+  else {
+    list.innerHTML = Object.keys(collection).sort((a, b) => a - b).map(id => {
+      const c = DECK[id - 1];
+      return '<div class="coll-item">' + c.emoji + ' ' + c.name
+        + '（' + c.rarity + '・' + c.points + '点）×' + collection[id] + '</div>';
+    }).join('');
+  }
+  go('s-collection');
+}
+</script>
+</body>
+</html>
