@@ -1,4 +1,57 @@
 <!DOCTYPE html>
+<!--
+====================================================================
+index.html ── ソース解説
+====================================================================
+■ このページについて
+Snow Moon工房の玄関（リンク集）。方針は「飾り付けなし・
+広告バナーなし・シンプル」で、iモードや Windows 3.1 時代の
+ブラウザでも読める軽さを目標にした簡素版が土台。
+色はロゴマークの円盤から取った青い黒（#060b41）。
+構成は、技術職人の道具箱／玩具職人のお部屋／作品一覧／
+その他の4部屋。
+
+■ この版（Ver.20261127.2.1）の変更点
+・「📋 作品一覧」を追加。38タイトルの管理一覧をもとに、
+開発中／冬眠中／夢の島の3つに分けてある。
+・一覧は <details> のアコーディオン（タップで開く）。
+古いブラウザでは details が効かず全部開いたまま出る
+だけなので、読めなくなる心配はない。
+
+■ この版（Ver.20261127.2.2）の変更点
+・2026-11-27 本人のサーバーファイルリストに基づき全リンク設定（34件すべて実在確認済み）
+
+■ この版（Ver.20261127.2.3）の変更点
+・2026-11-27 並び替え等すべて変更
+
+
+
+■ 仕分けについて（★今夜にゃん吉さんが決める所）
+この版の振り分けは「管理一覧の状態」からの仮置き。
+・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
+・冬眠中 … 状態「保留」の解読職人2件は確定。ほかは仮置き。
+・開発中 … 公開中・現行のうち、今も手を入れているもの。
+にゃん吉さんの1枚シートが来たら、その判断どおりに
+行を3つの部屋のあいだで移すだけで直せる。
+移動の仕方： <a class="item">〜</a> または
+<span class="soon">〜</span> の塊1つを、移す先の
+<details> の中へコピーして、元の場所から消す。
+件数は <summary> の（ ）の中も一緒に直す。
+
+■ 一覧に入れていない2件
+・No.34 桜色メモリアル管理用HTML … 管理者用のため非公開。
+・No.36 ポータル自身 … 自分自身なので一覧には入れない。
+合計： 開発中20件 ＋ 冬眠中9件 ＋ 夢の島7件 ＝ 36件。
+
+■ 直し方
+・作品を足す …… 該当の部屋に <a class="item"> の塊を1つ
+コピーして、リンク先と名前、説明（.d）を書き換える。
+・準備中にする …… <a> の代わりに <span class="soon"> を使う。
+・色 ……………… <style> の body 背景と a.item の枠色。
+・更新ボタン …… 一番下の小さな script が、時刻つきURLで
+読み直す（キャッシュ回避）。古いブラウザでは出ないだけ。
+====================================================================
+-->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -6,89 +59,199 @@
 <title>Snow Moon工房</title>
 <link rel="icon" href="snow-moon-logo-s.webp">
 <style>
-  body { background: #060b41; color: #dfe6f5; font-family: sans-serif;
-         font-size: 17px; line-height: 1.7; margin: 0; padding: 16px 12px 32px; }
-  .wrap { max-width: 640px; margin: 0 auto; }
-  .head { text-align: center; padding: 12px 0 4px; }
-  .head img { width: 140px; height: 140px; }
-  h1 { font-family: serif; font-size: 30px; color: #ffffff; margin: 8px 0 2px; letter-spacing: 2px; }
-  .catch { color: #a8c4ff; font-size: 15px; margin: 2px 0 6px; }
-  .intro { font-size: 14px; color: #b9c4de; }
-  hr { border: 0; border-top: 1px solid #2a3570; margin: 18px 0; }
-  h2 { font-size: 20px; color: #ffffff; border-left: 6px solid #7d94d8;
-       padding-left: 8px; margin: 20px 0 6px; }
-  .room-note { font-size: 13px; color: #93a3c8; margin: 0 0 8px; }
-  a.item { display: block; color: #a8c4ff; text-decoration: none;
-           padding: 11px 10px; border: 1px solid #2a3570; background: #0a1147;
-           margin: 0 0 8px; }
-  a.item b { font-size: 19px; color: #eaf0ff; }
-  a.item .d { display: block; font-size: 13px; color: #93a3c8; }
-  .soon { display: block; padding: 11px 10px; border: 1px dashed #2a3570;
-          color: #6d7ca3; margin: 0 0 8px; }
-  .soon b { font-size: 19px; }
-  .soon .d { display: block; font-size: 13px; }
-  .foot { text-align: center; font-size: 13px; color: #6d7ca3; margin-top: 24px; }
-  .foot a { color: #a8c4ff; }
+body { background: #060b41; color: #dfe6f5; font-family: sans-serif;
+font-size: 17px; line-height: 1.7; margin: 0; padding: 16px 12px 32px;}
+.wrap { max-width: 640px; margin: 0 auto;}
+.head { text-align: center; padding: 12px 0 4px;}
+.head img { width: 140px; height: 140px;}
+h1 { font-family: serif; font-size: 30px; color: #ffffff; margin: 8px 0 2px; letter-spacing: 2px;}
+.catch { color: #a8c4ff; font-size: 15px; margin: 2px 0 6px;}
+.intro { font-size: 14px; color: #b9c4de;}
+hr { border: 0; border-top: 1px solid #2a3570; margin: 18px 0;}
+h2 { font-size: 20px; color: #ffffff; border-left: 6px solid #7d94d8;
+padding-left: 8px; margin: 20px 0 6px;}
+.room-note { font-size: 13px; color: #93a3c8; margin: 0 0 8px;}
+a.item { display: block; color: #a8c4ff; text-decoration: none;
+padding: 11px 10px; border: 1px solid #2a3570; background: #0a1147;
+margin: 0 0 8px;}
+a.item b { font-size: 19px; color: #eaf0ff;}
+a.item.d { display: block; font-size: 13px; color: #93a3c8;}
+.soon { display: block; padding: 11px 10px; border: 1px dashed #2a3570;
+color: #6d7ca3; margin: 0 0 8px;}
+.soon b { font-size: 19px;}
+.soon.d { display: block; font-size: 13px;}
+details { border: 1px solid #2a3570; background: #0a1147;
+margin: 0 0 8px; padding: 0 10px 4px;}
+summary { cursor: pointer; padding: 11px 0 7px; font-size: 19px;
+color: #eaf0ff;}
+summary.n { font-size: 13px; color: #93a3c8;}
+details.room-note { margin: 0 0 8px;}
+.foot { text-align: center; font-size: 13px; color: #6d7ca3; margin-top: 24px;}
+.foot a { color: #a8c4ff;}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="head">
-    <img src="snow-moon-logo-s.webp" alt="Snow Moon">
-    <h1>Snow Moon工房</h1>
-    <p class="catch">職人とは、マニアの言い換えである。</p>
-    <p class="intro">手作りのゲームと道具を置く、小さな工房です。<br>
-    どれも無料、ブラウザですぐ動きます。</p>
-  </div>
+<div class="head">
+<img src="snow-moon-logo-s.webp" alt="Snow Moon">
+<h1>Snow Moon工房</h1>
+<p class="catch">職人とは、マニアの言い換えである。</p>
+<p class="intro">手作りのゲームと道具を置く、小さな工房です。<br>
+どれも無料、ブラウザですぐ動きます。<br>
+</p>
+</div>
 
-  <hr>
+<hr>
 
-  <h2>🔧 技術職人の道具箱</h2>
-  <p class="room-note">日常の「あったらいいな」を作った道具たち。</p>
+<h2>🎮 玩具職人</h2>
+<p class="room-note">　　遊びものはこちら。ミニゲームは桜色の世界に合わせて模様替え中です。</p>
 
-  <a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/minigames/snow-moon-audio-player.html"><b>音響職人</b> Snow Moon Audio Player<span class="d">75曲のBGMと31バンドEQの、高音質プレイヤー</span></a>
+<a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/"><b>🌸桜色メモリアル 〜ときめき学園物語〜</b>
+<br><span class="d">栃木県・黒羽が舞台の恋愛アドベンチャー。町めぐり要素つき</span></a>
+<hr>
 
-  <a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/minigames/voice-to-text.html"><b>言霊職人</b><span class="d">録音・文字起こし・翻訳・読み上げの音声道具</span></a>
 
-  <a class="item" href="https://xsnowmoon.github.io/image-crop-splitter/"><b>切貼職人</b><span class="d">画像の切り分け・切り抜き・つなぎ合わせ</span></a>
 
-  <a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/"><b>グラウンドゴルフ記録表</b><span class="d">大会スコアの記録と集計</span></a>
+<h2>🔧 技術職人の道具箱</h2>
+<p class="room-note">　　日常の「あったらいいな」を作った道具たち。</p>
 
-  <span class="soon"><b>解読職人</b><span class="d">外国のページを読む道具（準備中）</span></span>
+<a class="item" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html"><b>🎛️音響職人</b>
+<br>　　Snow Moon Audio Player<span class="d">31バンドEQの、高音質プレイヤー
+<br>　　対応形式：MP3／FLAC／WAV／OGG／Opus／WebM／M4A／AAC</span></a>
 
-  <span class="soon"><b>呪文職人</b><span class="d">画像生成の呪文（プロンプト）を作る道具（準備中）</span></span>
+<a class="item" href="https://xsnowmoon.github.io/tools/voice-to-text/voice-to-text.html"><b>🎙️言霊職人</b>
+<br><span class="d">　　録音・文字起こし・翻訳・読み上げの音声道具</span></a>
 
-  <span class="soon"><b>言語職人</b><span class="d">Pythonのチェックと実行（準備中）</span></span>
+<a class="item" href="https://xsnowmoon.github.io/tools/image-grid-splitter/image-grid-splitter.html"><b>🎬切貼職人</b>
+<br><span class="d">　　画像の切り分け・切り抜き・つなぎ合わせ・背景透明動画作成</span></a>
 
-  <hr>
+<a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/"><b>⛳グラウンド・ゴルフ スコアカード記録</b>
+<br><span class="d">　　スコアの簡単記録　大きな文字で見やすい</span></a>
+<a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-manager.xlsx"><b>💻グラウンド・ゴルフ スコアカード集計Excel</b>
+<br><span class="d">　　大会スコアの記録を簡単集計　ランキング自動計算</span></a>
 
-  <h2>🎮 玩具職人のお部屋</h2>
-  <p class="room-note">遊びものはこちら。ミニゲームは桜色の世界に合わせて模様替え中です。</p>
 
-  <a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/"><b>桜色メモリアル 〜ときめき学園物語〜</b><span class="d">栃木県・黒羽が舞台の恋愛アドベンチャー。町めぐり要素つき</span></a>
+<a class="item" href="https://xsnowmoon.github.io/tools/jumon-shokunin/jumon-shokunin.html"><b>💻呪文職人</b>
+<br><span class="d">　　画像生成の呪文（生成AI用プロンプト自動生成）を作る道具</span></a>
 
-  <hr>
+<a class="item" href="https://xsnowmoon.github.io/tools/python-checker/python-checker.html"><b>💻言語職人</b>
+<br><span class="d">　　Pythonのチェックと実行</span></a>
 
-  <h2>🔗 その他</h2>
 
-  <a class="item" href="https://xsnowmoon.blogspot.com/"><b>ブログ「らぶあげ」</b><span class="d">制作の記録とお知らせ</span></a>
+<hr>
 
-  <a class="item" href="https://www.youtube.com/@snow.moon2025"><b>YouTube</b><span class="d">ゲームと道具の紹介動画</span></a>
+<h2>🗃️材料置場</h2>
+<p class="room-note">　　未整理の道具箱</p>
 
-  <a class="item" href="https://www.youtube.com/@SnowMoon-Music"><b>YouTube 音楽</b> SnowMoon-Music<span class="d">自作曲のチャンネル</span></a>
+<details>
+<summary>🌱 開発中 <span class="n"> </span></summary>
+<p class="room-note">　　今も作っている・直しているもの。</p>
 
-  <a class="item" href="https://www.tiktok.com/@snow.moon2025"><b>TikTok</b><span class="d">音楽専用</span></a>
+<a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/"><b>🌸桜色メモリアル 〜ときめき学園物語〜</b>
+<br><span class="d">　　現在更新中</span></a>
 
-  <a class="item" href="https://github.com/xsnowmoon"><b>GitHub</b> xsnowmoon<span class="d">公開ファイルの置き場</span></a>
+<a class="item" href="https://xsnowmoon.github.io/tools/python-checker/python-checker.html"><b>💻言語職人</b>
+<br><span class="d">　　Python言語開発用　現在更新中</span></a>
 
-  <div class="foot">
-    <script>
-      document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
-    </script>
-    <p>(C) Snow Moon<br>
-    Ver.20261127.2.0（簡素版・試作）</p>
-  </div>
+
+</details>
+
+<details>
+<summary>💤 冬眠中 <span class="n"> </span></summary>
+<p class="room-note">　　ひとまずお休み中のもの。また目を覚ますかもしれません。</p>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/viewport-sim/viewport-sim.html"><b>画面幅シミュレータ</b><span class="d">　画面サイズの確認・変更シミュレーション用</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/itsumo-tonari/index.html"><b>いつも隣にいた君</b><span class="d">　BL長編ノベル（需要次第）</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/zoukei-shokunin/zoukei-shokunin.html"><b>造形職人</b><span class="d">　2D/3D CAD　2D⇔3Dリアルタイム反映CAD</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/karuta/karuta.html"><b>かるた読上ゲーム</b><span class="d">　小倉百人一首・読み上げつき</span></a>
+
+
+</span>
+</details>
+
+
+<details>
+<summary>🏝️ 夢の島 <span class="n"> </span></summary>
+<p class="room-note">　　役目を終えて道具達。</p>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/platformer/platformer.html"><b>ミニ・プラットフォーマー</b><span class="d">　マリオ風横スクロール。全3ステージ</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/dot-battle/dot-battle.html"><b>ドットモンスターバトル</b><span class="d">　ドット絵のモンスターバトル</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/block/block.html"><b>ドットブロック崩し</b><span class="d">　ドット絵のブロック崩し</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/invader/invader.html"><b>ドットインベーダー</b><span class="d">　ドット絵のインベーダー</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/barrel/barrel.html"><b>ドットバレルクライム</b><span class="d">　ドット絵の樽よけ登り</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/pachislot/pachislot.html"><b>ドットパチスロ</b><span class="d">　ドット絵のパチスロ</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kiri-no-yakata/kiri-no-yakata.html"><b>霧の館</b><span class="d">　ドット絵サウンドノベル（結末3通り）</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/yusha/yusha.html"><b>ドットゆうしゃの冒険</b><span class="d">　小さなRPG・セーブつき</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/quiz/quiz.html"><b>期末テストクイズ</b><span class="d">　学園もの・黒羽ご当地問題つき</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/memory/memory.html"><b>図書室の神経衰弱</b><span class="d">　学園もの・月島ゆき対戦モード</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/takoyaki/takoyaki.html"><b>文化祭たこ焼き屋</b><span class="d">　学園もの</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/recipe/recipe.html"><b>調理実習・手順おぼえ</b><span class="d">　学園もの・記憶ゲーム</span></a>
+
+
+
+<a class="item" href="https://xsnowmoon.github.io/tools/fighter/fighter.html"><b>ミニ格闘ゲーム</b><span class="d">　 </span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/habu-vs-mongoose/habu-vs-mongoose.html"><b>ハブ vs マングース</b><span class="d">　</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/syringe-darts/syringe-darts.html"><b>注射器ダーツ</b><span class="d">　</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kinkon-touge/kinkon-touge.html"><b>キンコン峠ドリフト</b><span class="d">　</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/bosozoku-touge/bosozoku-touge.html"><b>暴走族撃沈！夜の峠</b><span class="d">　</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/aori-touge/aori-touge.html"><b>煽り運転撃沈！夜の峠</b><span class="d">　</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kaidoku-shokunin/kaidoku-shokunin.html"><b>解読職人</b><span class="d">　外国のページを読む道具</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kaidoku-bookmarklet/kaidoku-bookmarklet.html"><b>解読職人 ブックマークレット版</b><span class="d">　解読職人のブックマークレット版</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kaidoku-shokunin/kaidoku-shokunin.html"><b>解読職人</b><span class="d">　外国のページを読む道具</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/hanakuso-uranai/hanakuso-uranai.html"><b>鼻糞占い</b><span class="d">　ギャグ占い・カード108枚コレクション</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/block-hakoniwa/block-hakoniwa.html"><b>3Dブロック箱庭サンプル</b><span class="d">　箱庭サンプル</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/kurobane-hakoniwa/kurobane-hakoniwa.html"><b>3D黒羽の箱庭</b><span class="d">　黒羽を題材にした箱庭の試作版</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/block-sakura-viewer/block-sakura-viewer.html"><b>ブロックさくら 3Dビューア</b><span class="d">　桜の3Dビューア</span></a>
+</details>
+
+<hr>
+
+<h2>🔗 その他</h2>
+
+<a class="item" href="https://xsnowmoon.blogspot.com/"><b>・ブログ「らぶあげ」</b><span class="d">　　制作の記録とお知らせ</span></a>
+
+<a class="item" href="https://www.youtube.com/@snow.moon2025"><b>・YouTube</b><span class="d">　　ノンジャンル動画</span></a>
+
+<a class="item" href="https://www.youtube.com/@SnowMoon-Music"><b>・YouTube Music</b><span class="d">　オリジナルソング</span></a>
+
+<a class="item" href="https://www.tiktok.com/@snow.moon2025"><b>・TikTok</b><span class="d">　　オリジナルソング</span></a>
+
+<a class="item" href="https://github.com/xsnowmoon"><b>GitHub</b>　　xsnowmoon<span class="d">　公開ファイル置場</span></a>
+
+<div class="foot">
+<script>
+document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
+</script>
+<p>(C) Snow Moon<br>
+Ver.20261127.2.3</p>
+</div>
 
 </div>
 </body>
