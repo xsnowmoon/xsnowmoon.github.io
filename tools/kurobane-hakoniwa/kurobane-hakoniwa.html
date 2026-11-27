@@ -1,0 +1,400 @@
+<!doctype html>
+<!--
+====================================================================
+【黒羽の箱庭（ためし版）】 kurobane-hakoniwa.html ── ソース解説
+====================================================================
+■ このツールについて
+  黒羽の町を題材にした箱庭の試作版。マス目に種類と高さを
+  持たせ、菱形タイル＋立方体で等角投影表示する。アンドゥ
+  （元に戻す）と localStorage セーブつき。単体HTML・外部ファイルなし。
+
+■ ファイルの地図
+  1) <head> の CSS …… 画面、パレット、HUDの見た目。
+  2) <body> ………… 描画Canvas、種類パレット、情報表示。
+  3) <script> ……… グリッド管理（emptyGrid / cloneGrid /
+     pushUndo）→ 描画（drawDiamond / drawCube / draw）→
+     数とHUD → セーブ/ロード → クリック判定（hitCell）と編集。
+
+■ 変更ポイント
+  ・マスの種類と色 …… drawCube() の type ごとの色と形。
+  ・アンドゥの深さ …… pushUndo() の 30（履歴の最大数）。
+  ・セーブ ……………… SAVE_KEY と save / load。
+  ・マップの広さ …… グリッド生成まわりの行列サイズ。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黒羽の箱庭（ためし版） Ver.20261127.1.1</title>
+<style>
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0; background:#fdf6ec; color:#3a2f28;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    padding:12px 12px 24px;
+  }
+  .wrap{ width:100%; max-width:600px; display:flex; flex-direction:column; gap:10px; }
+  h1{ font-size:24px; margin:4px 0 0; text-align:center; }
+  .sub{ font-size:16px; margin:0; text-align:center; color:#7a6a5c; }
+  .hud{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
+  }
+  .hud .cell{
+    background:#fff; border:2px solid #e8d9c0; border-radius:12px;
+    padding:6px 4px; text-align:center;
+  }
+  .hud .label{ font-size:13px; color:#7a6a5c; font-weight:700; }
+  .hud .value{ font-size:24px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
+  canvas{
+    width:100%; height:auto; background:#eaf6e3; border:3px solid #d8c9a8;
+    border-radius:14px; touch-action:manipulation; display:block;
+  }
+  .palette{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .palette button, .row button{
+    min-height:52px; font-size:18px; font-weight:700; border-radius:12px;
+    border:2px solid #d8c9a8; background:#fff; color:#3a2f28; cursor:pointer;
+  }
+  .palette button.sel{ background:#ffe9f2; border-color:#e58aa8; outline:3px solid #f7a8c4; }
+  .row{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .row button.erase-on{ background:#ffe1e1; border-color:#e58a8a; }
+  .quests{ background:#fff; border:2px solid #e8d9c0; border-radius:12px; padding:10px 14px; font-size:17px; line-height:1.9; }
+  .quests .done{ color:#2e7d32; }
+  .note{ font-size:15px; color:#7a6a5c; line-height:1.7; margin:0; }
+  .ver{ font-size:13px; color:#a89a8a; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌸 黒羽の箱庭（ためし版）</h1>
+  <p class="sub">タップで積むだけ・時間制限なし・急がなくてOK</p>
+
+  <div class="hud">
+    <div class="cell"><div class="label">ブロック</div><div class="value" id="c-all">0</div></div>
+    <div class="cell"><div class="label">🌸 桜</div><div class="value" id="c-sakura">0</div></div>
+    <div class="cell"><div class="label">🏠 家</div><div class="value" id="c-house">0</div></div>
+    <div class="cell"><div class="label">💧 川</div><div class="value" id="c-water">0</div></div>
+  </div>
+
+  <canvas id="cv" width="560" height="470"></canvas>
+
+  <div class="palette" id="palette"></div>
+
+  <div class="row">
+    <button id="btn-erase">🧽 けす</button>
+    <button id="btn-undo">↩️ もとにもどす</button>
+    <button id="btn-sample">🌳 おためし見本</button>
+  </div>
+  <div class="row">
+    <button id="btn-clear">🗑️ ぜんぶけす</button>
+    <button id="btn-help">❓ あそびかた</button>
+    <button id="btn-save-note">💾 保存について</button>
+  </div>
+
+  <div class="quests" id="quests"></div>
+
+  <p class="note" id="help" style="display:none">
+    ① 下のボタンから積みたいものを選ぶ → ② 庭のマスをタップすると置けるよ。
+    同じものをもう一度タップすると、3段まで積み上がるよ（川・桜・家は1段だけ）。
+    「🧽 けす」を押してからタップすると、1段ずつ消えるよ。
+    保存は自動で、この端末の中だけに残るよ（サーバーには送らないよ）。
+  </p>
+  <p class="note">お題を3つともクリアしたら、スクショを撮ってSNSに貼るのもアリだよ 📸</p>
+  <p class="ver">黒羽の箱庭（ためし版） Ver.20261127.1.1 ／ Snow Moon Games</p>
+</div>
+
+<script>
+"use strict";
+/* 黒羽の箱庭（ためし版）: 2.5Dアイソメトリック・タップ専用・時間制限なし */
+var W = 12, H = 12;              // マス数 12x12
+var TW = 44, TH = 22, BH = 16;   // タイル幅・高さ・1段の高さ
+var OX = 280, OY = 104;          // 原点（いちばん奥のマス）
+var MAXH = 3;
+var SAVE_KEY = "kurobane-hakoniwa-v1";
+
+var TYPES = {
+  grass:  { name:"草原", emoji:"🌱", top:"#7ec850", left:"#5da83c", right:"#6cbf47", stack:true  },
+  soil:   { name:"土",   emoji:"🟫", top:"#b08954", left:"#8a6a3e", right:"#9c7a4a", stack:true  },
+  wood:   { name:"木材", emoji:"🪵", top:"#c89b62", left:"#9a7442", right:"#b3854e", stack:true  },
+  stone:  { name:"石",   emoji:"🪨", top:"#b9bec9", left:"#878da0", right:"#9ea4b5", stack:true  },
+  water:  { name:"川",   emoji:"💧", top:"#5db9e8", left:"#3f97c9", right:"#4aa8dc", stack:false, flat:true },
+  sakura: { name:"桜の木", emoji:"🌸", top:"#f7a8c4", left:"#e58aa8", right:"#f09bb8", stack:false, tall:true },
+  house:  { name:"家",   emoji:"🏠", top:"#e8b04b", left:"#b98a35", right:"#d19e3e", stack:false, tall:true }
+};
+var ORDER = ["grass","soil","wood","stone","water","sakura","house"];
+var QUESTS = [
+  { id:"sakura", label:"桜の木を3本植える", need:3 },
+  { id:"house",  label:"家を2つ建てる",     need:2 },
+  { id:"water",  label:"川を5マスつなげる", need:5 }
+];
+
+var grid = [];   // grid[y][x] = null | {t, h}
+var selected = "grass";
+var eraseMode = false;
+var undoStack = [];
+
+function emptyGrid(){
+  var g = [];
+  for (var y = 0; y < H; y++){ g.push(new Array(W).fill(null)); }
+  return g;
+}
+grid = emptyGrid();
+
+function cloneGrid(g){ return g.map(function(row){ return row.map(function(c){ return c ? { t:c.t, h:c.h } : null; }); }); }
+function pushUndo(){ undoStack.push(cloneGrid(grid)); if (undoStack.length > 30) undoStack.shift(); }
+
+function topCenter(gx, gy, h){
+  return { x: OX + (gx - gy) * TW / 2, y: OY + (gx + gy) * TH / 2 - h * BH };
+}
+function cellHeight(c){
+  if (!c) return 0;
+  if (TYPES[c.t].flat) return 0;
+  return c.h;
+}
+
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+
+function drawDiamond(cx, cy, fill){
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - TH / 2);
+  ctx.lineTo(cx + TW / 2, cy);
+  ctx.lineTo(cx, cy + TH / 2);
+  ctx.lineTo(cx - TW / 2, cy);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+function drawCube(cx, cy, type){
+  var t = TYPES[type];
+  // 左面
+  ctx.beginPath();
+  ctx.moveTo(cx - TW / 2, cy);
+  ctx.lineTo(cx, cy + TH / 2);
+  ctx.lineTo(cx, cy + TH / 2 + BH);
+  ctx.lineTo(cx - TW / 2, cy + BH);
+  ctx.closePath();
+  ctx.fillStyle = t.left; ctx.fill();
+  // 右面
+  ctx.beginPath();
+  ctx.moveTo(cx + TW / 2, cy);
+  ctx.lineTo(cx, cy + TH / 2);
+  ctx.lineTo(cx, cy + TH / 2 + BH);
+  ctx.lineTo(cx + TW / 2, cy + BH);
+  ctx.closePath();
+  ctx.fillStyle = t.right; ctx.fill();
+  // 上面
+  drawDiamond(cx, cy, t.top);
+}
+/* ===== 描画：グリッド全体を奥から手前へ、菱形＋立方体で描く ===== */
+function draw(){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // 地面のガイド（空きマス）
+  for (var s = 0; s <= (W - 1) + (H - 1); s++){
+    for (var gy = 0; gy < H; gy++){
+      var gx = s - gy;
+      if (gx < 0 || gx >= W) continue;
+      var c = grid[gy][gx];
+      var base = topCenter(gx, gy, 0);
+      if (!c){
+        drawDiamond(base.x, base.y, (gx + gy) % 2 ? "#dceccb" : "#d2e6bd");
+      } else {
+        var h = cellHeight(c);
+        if (TYPES[c.t].flat){
+          drawDiamond(base.x, base.y, TYPES[c.t].top);
+        } else {
+          for (var lv = 1; lv <= h; lv++){
+            var p = topCenter(gx, gy, lv);
+            drawCube(p.x, p.y, c.t);
+          }
+          if (TYPES[c.t].tall){
+            var top = topCenter(gx, gy, h);
+            ctx.font = "26px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(TYPES[c.t].emoji, top.x, top.y - 20);
+          }
+        }
+      }
+    }
+  }
+  updateHud();
+}
+
+function countType(t){
+  var n = 0;
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++){
+    if (grid[y][x] && grid[y][x].t === t) n++;
+  }
+  return n;
+}
+function updateHud(){
+  var all = 0;
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (grid[y][x]) all++;
+  document.getElementById("c-all").textContent = all;
+  document.getElementById("c-sakura").textContent = countType("sakura");
+  document.getElementById("c-house").textContent = countType("house");
+  document.getElementById("c-water").textContent = countType("water");
+  var q = document.getElementById("quests");
+  q.innerHTML = "🎯 お題<br>" + QUESTS.map(function(quest){
+    var n = countType(quest.id);
+    var ok = n >= quest.need;
+    return '<span class="' + (ok ? "done" : "") + '">' + (ok ? "✅ " : "⬜ ") +
+      quest.label + "（" + Math.min(n, quest.need) + "／" + quest.need + "）</span>";
+  }).join("<br>");
+}
+
+function save(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(grid)); } catch (e) {}
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    var g = JSON.parse(raw);
+    if (g && g.length === H) { grid = g; return true; }
+  } catch (e) {}
+  return false;
+}
+
+function hitCell(mx, my){
+  // 手前から奥へ：いちばん手前の当たったマスを返す
+  for (var s = (W - 1) + (H - 1); s >= 0; s--){
+    for (var gy = H - 1; gy >= 0; gy--){
+      var gx = s - gy;
+      if (gx < 0 || gx >= W) continue;
+      var c = grid[gy][gx];
+      var h = cellHeight(c);
+      var p = topCenter(gx, gy, h);
+      var dx = Math.abs(mx - p.x);
+      var dy = my - p.y;
+      var tall = c && TYPES[c.t].tall;
+      if (dy >= - (tall ? 34 : 0) && dy <= TH / 2 && dx <= TW / 2 * (dy < 0 ? 0.9 : (1 - dy / (TH / 2) * 0.0)) ) {
+        if (dy < 0 || dx / (TW / 2) + dy / (TH / 2) <= 1) return { x: gx, y: gy };
+      }
+      if (!c && dy >= 0 && dx / (TW / 2) + dy / (TH / 2) <= 1) return { x: gx, y: gy };
+    }
+  }
+  return null;
+}
+
+function tapCell(gx, gy){
+  var c = grid[gy][gx];
+  pushUndo();
+  if (eraseMode){
+    if (!c){ undoStack.pop(); return; }
+    if (TYPES[c.t].stack && c.h > 1){ c.h--; }
+    else { grid[gy][gx] = null; }
+  } else {
+    var t = TYPES[selected];
+    if (!c){
+      grid[gy][gx] = { t: selected, h: t.flat ? 0 : 1 };
+    } else if (c.t === selected && t.stack && c.h < MAXH){
+      c.h++;
+    } else if (c.t === selected){
+      undoStack.pop(); // 変わらないので履歴を戻す
+      return;
+    } else {
+      grid[gy][gx] = { t: selected, h: t.flat ? 0 : 1 };
+    }
+  }
+  save();
+  draw();
+}
+
+cv.addEventListener("click", function(ev){
+  var r = cv.getBoundingClientRect();
+  var mx = (ev.clientX - r.left) * (cv.width / r.width);
+  var my = (ev.clientY - r.top) * (cv.height / r.height);
+  var hit = hitCell(mx, my);
+  if (hit) tapCell(hit.x, hit.y);
+});
+
+/* パレット */
+var pal = document.getElementById("palette");
+ORDER.forEach(function(key){
+  var b = document.createElement("button");
+  b.textContent = TYPES[key].emoji + " " + TYPES[key].name;
+  b.dataset.key = key;
+  b.addEventListener("click", function(){
+    selected = key;
+    eraseMode = false;
+    document.getElementById("btn-erase").classList.remove("erase-on");
+    document.getElementById("btn-erase").textContent = "🧽 けす";
+    refreshPalette();
+  });
+  pal.appendChild(b);
+});
+function refreshPalette(){
+  Array.prototype.forEach.call(pal.children, function(b){
+    b.classList.toggle("sel", b.dataset.key === selected && !eraseMode);
+  });
+}
+
+document.getElementById("btn-erase").addEventListener("click", function(){
+  eraseMode = !eraseMode;
+  this.classList.toggle("erase-on", eraseMode);
+  this.textContent = eraseMode ? "🧽 けす中…" : "🧽 けす";
+  refreshPalette();
+});
+document.getElementById("btn-undo").addEventListener("click", function(){
+  var prev = undoStack.pop();
+  if (prev){ grid = prev; save(); draw(); }
+});
+document.getElementById("btn-clear").addEventListener("click", function(){
+  if (!confirm("庭をぜんぶ消すよ。いいかな？")) return;
+  pushUndo();
+  grid = emptyGrid();
+  save();
+  draw();
+});
+document.getElementById("btn-help").addEventListener("click", function(){
+  var el = document.getElementById("help");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+});
+document.getElementById("btn-save-note").addEventListener("click", function(){
+  alert("保存は自動だよ。置く・消すたびに、この端末の中（ブラウザ）に残るよ。\nサーバーには何も送らないから、ほかの端末では見られないよ。\nほかの人と見せ合う時は、スクショを送るのがいちばん簡単だよ 📸");
+});
+document.getElementById("btn-sample").addEventListener("click", function(){
+  if (!confirm("おためし見本を置くよ。今の庭は「もとにもどす」で戻せるよ。")) return;
+  pushUndo();
+  grid = emptyGrid();
+  // 那珂川（いちばん手前の列と、曲がり角）
+  for (var x = 0; x < W; x++) grid[11][x] = { t:"water", h:0 };
+  for (var y = 8; y <= 10; y++) grid[y][11] = { t:"water", h:0 };
+  // 黒羽城址公園（草原の広場）
+  [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3],[2,4],[3,4],[4,4],[5,3],[5,4]].forEach(function(p){
+    grid[p[1]][p[0]] = { t:"grass", h:1 };
+  });
+  // 桜の木
+  grid[3][3] = { t:"sakura", h:1 };
+  grid[4][5] = { t:"sakura", h:1 };
+  grid[2][4] = { t:"sakura", h:1 };
+  // 家
+  grid[3][7] = { t:"house", h:1 };
+  grid[5][8] = { t:"house", h:1 };
+  // 石の小道
+  grid[6][6] = { t:"stone", h:1 };
+  grid[7][6] = { t:"stone", h:1 };
+  grid[8][6] = { t:"stone", h:1 };
+  // 土の畑っぽく
+  grid[7][9] = { t:"soil", h:1 };
+  grid[8][9] = { t:"soil", h:1 };
+  grid[8][10] = { t:"soil", h:1 };
+  save();
+  draw();
+});
+
+load();
+refreshPalette();
+draw();
+</script>
+</body>
+</html>

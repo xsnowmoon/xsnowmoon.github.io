@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【言語職人（雛形）】 python-checker.html ── ソース解説
+====================================================================
+■ このツールについて
+  Pythonプログラムの「チェック＆実行」ツール（雛形）。
+  ブラウザの中で Python を実行する Pyodide を使い、実行前に
+  静的チェック（括弧・インデント・全角文字など）で直し方を
+  教え、実行時エラーにも日本語のヒントを出す。お天気プログラム
+  などのサンプル生成機能も入っている。別AIが作成し、
+  Snow Moon工房の「言語職人」として育てる前提の雛形。
+  ※このファイルには元々バージョン表記がない。解説追加版を
+    Ver.20261127.1.0 とし、このコメント内にだけ記録する。
+
+■ ファイルの地図
+  1) <head> の CSS …… エディタ、結果欄、ヒント欄の見た目。
+  2) <body> ………… コード入力、実行ボタン、Pyodide の状態
+     表示（#pyStatus）、出力とヒントの表示欄。
+  3) <script> ……… 静的チェック（codeMask で文字列や
+     コメントを隠してから staticChecks が検査）→ 自動修正
+     （convertZenkaku / fixSmartQuotes / autoFix）→
+     エラーのヒント化（syntaxHint / runtimeHint）→
+     Pyodide での実行 → サンプル生成（genWeather など）。
+
+■ 変更ポイント
+  ・チェック項目 …… staticChecks() の各検査と文言。
+  ・ヒント文 ………… syntaxHint / runtimeHint の対応表。
+  ・自動修正 ………… autoFix() が呼ぶ変換の組み合わせ。
+  ・サンプル生成 …… genWeather など gen○○ の生成器と、
+    extractTopic などの題材抽出。
+
+■ 版について
+  Ver.20261127.1.0（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pythonプログラム チェック＆実行ツール</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; margin: 0; background: #f2f5f9; color: #263238; }
+  header { background: #1565c0; color: #fff; padding: 12px 18px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; font-size: 12.5px; opacity: .9; }
+  main { max-width: 1080px; margin: 0 auto; padding: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row label { font-size: 13px; font-weight: 700; }
+  #titleInput { font-size: 14px; padding: 7px 10px; border: 1px solid #b0bec5; border-radius: 6px; width: 260px; }
+  button { font-size: 14px; font-weight: 700; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; color: #fff; }
+  button:active { transform: translateY(2px) scale(.98); filter: brightness(.92); box-shadow: inset 0 2px 5px rgba(0,0,0,.3); }
+  button:disabled { opacity: .45; cursor: wait; transform: none; }
+  #btnCheck { background: #ef6c00; }
+  #btnFix { background: #c62828; }
+  #btnSave { background: #2e7d32; }
+  #btnRun { background: #1565c0; }
+  #btnSample { background: #78909c; }
+  #btnApiSample { background: #00897b; }
+  .genbox { display: flex; gap: 8px; margin-top: 10px; }
+  #genText { flex: 1; padding: 9px 10px; border: 1.5px solid #b0bec5; border-radius: 6px; font-size: 14px; font-family: inherit; min-width: 0; }
+  #btnGenerate { background: #6a1b9a; }
+  #btnUndo, #btnRedo { background: #546e7a; }
+  #btnReset { background: #6a1b9a; }
+  #checkStatus { font-size: 12.5px; color: #37474f; }
+  #pyStatus { font-size: 12.5px; color: #546e7a; }
+  .editor-wrap { display: flex; border: 1px solid #90a4ae; border-radius: 8px; overflow: hidden; background: #fff; }
+  #gutter { flex: 0 0 52px; background: #eceff1; color: #78909c; text-align: right; padding: 12px 8px 12px 0; font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", monospace; white-space: pre; overflow: hidden; user-select: none; }
+  #gutter .gerr { color: #c62828; font-weight: 700; }
+  #gutter .gwarn { color: #ef6c00; font-weight: 700; }
+  .code-area { position: relative; flex: 1; min-width: 0; }
+  #backdrop, #editor { font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", monospace; padding: 12px; margin: 0; white-space: pre; overflow: auto; tab-size: 4; }
+  #backdrop { position: absolute; inset: 0; pointer-events: none; color: transparent; }
+  #backdrop .line { display: block; min-height: 1.6em; }
+  #backdrop .line.err { background: #ffd9d9; }
+  #backdrop .line.warn { background: #fff2cc; }
+  #editor { position: relative; width: 100%; height: 340px; border: none; outline: none; resize: vertical; background: transparent; color: #263238; caret-color: #1565c0; }
+  h2.sec { font-size: 15px; margin: 16px 0 8px; color: #1565c0; }
+  #issues { display: flex; flex-direction: column; gap: 8px; }
+  .issue { border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.6; }
+  .issue.err { background: #fdecea; border: 1px solid #f3b8b8; }
+  .issue.warn { background: #fff8e1; border: 1px solid #ffe1a8; }
+  .issue.ok { background: #e8f5e9; border: 1px solid #bfe3c0; }
+  .issue .where { font-weight: 700; }
+  .issue.err .where { color: #c62828; }
+  .issue.warn .where { color: #ef6c00; }
+  .issue .hint { color: #455a64; }
+  .issue code, #console code { font-family: Consolas, "Courier New", monospace; background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 3px; }
+  #fixLog { font-size: 13px; background: #eef4fb; border: 1px solid #b3d9f2; border-radius: 8px; padding: 9px 12px; display: none; line-height: 1.7; }
+  #console { background: #263238; color: #eceff1; border-radius: 8px; padding: 12px 14px; font: 13.5px/1.65 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all; min-height: 90px; max-height: 300px; overflow: auto; }
+  #console .cerr { color: #ff8a80; }
+  #console .csys { color: #90caf9; }
+  .note { font-size: 12px; color: #78909c; margin-top: 6px; }
+  #apiCatalogPanel { margin-top:18px; background:#fff; border:1px solid #c7d3dc; border-radius:10px; padding:14px; }
+  #apiCatalogPanel h2 { margin:0 0 8px; color:#1565c0; font-size:17px; }
+  .api-tools { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .api-tools input,.api-tools select { min-width:150px; flex:1; padding:9px; border:1px solid #b0bec5; border-radius:6px; font:inherit; }
+  #apiCount { font-size:12px; color:#546e7a; margin:5px 0 10px; }
+  #apiList { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:9px; }
+  .api-card { border:1px solid #d6e0e6; border-radius:8px; padding:10px; min-width:0; }
+  .api-card h3 { font-size:14px; margin:0 0 5px; color:#263238; }
+  .api-card p { font-size:12px; line-height:1.5; margin:4px 0; color:#546e7a; }
+  .api-meta { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  .api-tag { background:#edf3f8; color:#345; border-radius:12px; padding:2px 7px; font-size:11px; }
+  .api-badge { color:#fff; border-radius:12px; padding:2px 8px; font-size:11px; font-weight:bold; }
+  .api-card .api-url { font:11px/1.4 Consolas,monospace; overflow-wrap:anywhere; color:#455a64; max-height:55px; overflow:auto; }
+  .api-card button { font-size:12px; padding:6px 9px; margin:5px 5px 0 0; }
+  .api-card button:disabled { background:#b0bec5 !important; cursor:not-allowed; }
+  #apiTestResult { background:#263238; color:#eceff1; padding:10px; border-radius:7px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; font:12px/1.5 Consolas,monospace; margin-top:10px; }
+  #apiTestResult .ok { color:#a5d6a7; } #apiTestResult .err { color:#ffab91; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐍 Pythonプログラム チェック＆実行ツール</h1>
+  <p>プログラムを貼り付けると、不具合の場所を赤くして、直し方のヒントを出します。名前のつづり間違い（print → prin など）も見つけます。自動訂正・txt保存・ブラウザ上での実行もできます。</p>
+  <div class="genbox">
+    <input type="text" id="genText" placeholder="例：宇都宮の3日間の天気予報を集計して、HTMLファイルに出力して">
+    <button id="btnGenerate">🤖 プログラム自動作成</button>
+  </div>
+  <p class="note">概要を書いて「プログラム自動作成」を押すと、プログラムを自動で作ります。対応：天気・郵便番号・為替（現在/履歴）・暗号資産・証券（株価チャート）・祝日・地震・本・調べ物・時刻・ISS・猫・犬。出力は「HTML」「PDF」「CSV」「Excel」と書くとファイル保存もできます。</p>
+</header>
+<main>
+  <div class="row">
+    <label for="titleInput">タイトル：</label>
+    <input id="titleInput" type="text" value="python_program" placeholder="ファイル名のもとになります">
+    <span class="note">txt保存のファイル名は「タイトル_年月日_時分秒.txt」になります</span>
+  </div>
+  <div class="row">
+    <button id="btnCheck">🔍 チェックする</button>
+    <button id="btnFix">🪄 自動訂正</button>
+    <button id="btnSave">💾 訂正した内容をtxt出力</button>
+    <button id="btnRun">▶ 実行する</button>
+    <button id="btnSample">サンプルを入れる</button>
+    <button id="btnApiSample">APIサンプル</button>
+    <button id="btnCatalog" style="background:#5e35b1">🌐 APIカタログ</button>
+    <button id="btnOpen" style="background:#2e7d32">📂 ファイルを開く</button>
+    <button id="btnUndo">⏪ 戻る</button>
+    <button id="btnRedo">⏩ 進む</button>
+    <button id="btnReset">🗑 リセット</button>
+    <span id="pyStatus">Python（Pyodide）を読み込み中…</span>
+    <span id="checkStatus"></span>
+  </div>
+
+  <div class="editor-wrap">
+    <div id="gutter">1</div>
+    <div class="code-area">
+      <pre id="backdrop" aria-hidden="true"></pre>
+      <textarea id="editor" spellcheck="false" placeholder="ここにPythonのプログラムを貼り付けるか、書き込んでください"></textarea>
+    </div>
+  </div>
+  <p class="note">赤い行＝エラー（動かない原因）、黄色い行＝注意（直したほうがよい所）です。チェックは入力するたびに自動でも行われます。</p>
+
+  <h2 class="sec">💡 チェック結果・ヒント</h2>
+  <div id="fixLog"></div>
+  <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
+
+  <h2 class="sec">🖥 実行結果</h2>
+  <div id="console"><span class="csys">「実行する」を押すと、ここに結果が表示されます。</span></div>
+  <p class="note">実行はブラウザの中で行われます（Pyodide使用）。実行のたびに、変数や関数はまっさらな状態から始まります（前回の実行結果は残りません）。input() を使うと、入力用の小さい窓が出ます。APIを使うときは <code>data = await api_get("アドレス")</code> のほか、<code>urllib.request.urlopen(アドレス)</code> や <code>requests.get(アドレス)</code> も使えます（API側がブラウザからのアクセスを許可していない場合はエラーになります）。長い時間終わらないプログラム（無限ループなど）はブラウザが固まるので注意してください。</p>
+</main>
+
+<script id="logic">
+"use strict";
+/* ============ コード領域（文字列・コメントの外）の判定 ============ */
+// 文字列の中とコメントの中は「コードではない」として、文字チェックの対象から外す
+function codeMask(code) {
+  const mask = new Array(code.length).fill(true);
+  let i = 0, state = null; // null | "'" | '"' | "'''" | '"""' | 'comment'
+  while (i < code.length) {
+    const c = code[i], three = code.substr(i, 3);
+    if (state === 'comment') {
+      mask[i] = false;
+      if (c === '\n') state = null;
+      i++;
+    } else if (state === "'''" || state === '"""') {
+      mask[i] = false;
+      if (c === '\\') { if (i + 1 < code.length) mask[i + 1] = false; i += 2; }
+      else if (three === state) { mask[i + 1] = false; mask[i + 2] = false; i += 3; state = null; }
+      else i++;
+    } else if (state === "'" || state === '"') {
+      mask[i] = false;
+      if (c === '\\') { if (i + 1 < code.length) mask[i + 1] = false; i += 2; }
+      else if (c === state) { i++; state = null; }
+      else if (c === '\n') { state = null; i++; }
+      else i++;
+    } else {
+      if (c === '#') { state = 'comment'; mask[i] = false; i++; }
+      else if (three === "'''" || three === '"""') { state = three; mask[i] = mask[i + 1] = mask[i + 2] = false; i += 3; }
+      else if (c === "'" || c === '"') { state = c; mask[i] = false; i++; }
+      else i++;
+    }
+  }
+  return mask;
+}
+function lineStartOffsets(code) {
+  const offs = [0];
+  for (let i = 0; i < code.length; i++) if (code[i] === '\n') offs.push(i + 1);
+  return offs;
+}
+// 行ごとに「コード部分だけの文字列」を作る（文字列・コメントは空白に置換、長さは同じ）
+function codeOnlyLines(code) {
+  const mask = codeMask(code);
+  const chars = code.split('');
+  for (let i = 0; i < chars.length; i++) if (!mask[i] && chars[i] !== '\n') chars[i] = ' ';
+  return chars.join('').split('\n');
+}
+
+/* ============ 静的チェック（ブラウザだけで即チェック） ============ */
+/* ===== 静的チェック：実行前に直せる問題（括弧・全角・インデント等）を洗い出す ===== */
+function staticChecks(code) {
+  const issues = [];
+  const lines = code.split('\n');
+  const clines = codeOnlyLines(code);
+  const push = (line, level, kind, title, hint) => issues.push({ line, level, kind, title, hint });
+
+  lines.forEach((raw, idx) => {
+    const no = idx + 1, cl = clines[idx] || '';
+    // 1) 全角文字（コード部分）
+    if (/[\u3000\uff01-\uff5e]/.test(cl)) {
+      push(no, 'err', 'zenkaku', '全角文字が入っています',
+        '全角の記号（：や（）など）や全角スペースはPythonでは使えません。半角に直しましょう。「自動訂正」でまとめて直せます。');
+    }
+    // 2) スマートクォート（ワードなどから貼ると入る曲がった引用符）
+    if (/[\u2018\u2019\u201c\u201d]/.test(cl)) {
+      push(no, 'err', 'smartquote', '曲がった引用符（スマートクォート）が入っています',
+        '文字列の囲みは半角の \' または " を使います。「自動訂正」で直せます。');
+    }
+    // 3) タブとスペースの混在インデント
+    const lead = (raw.match(/^[ \t]*/) || [''])[0];
+    if (lead.includes('\t')) {
+      push(no, 'warn', 'tab', 'インデント（字下げ）にタブが使われています',
+        'タブとスペースが混ざると「インデントがそろっていない」エラーになります。スペース4つにそろえるのがおすすめです。「自動訂正」で直せます。');
+    }
+    // 4) 行末コロン忘れ（if / for / def など）
+    const kw = cl.match(/^\s*(if|elif|else|for|while|def|class|try|except|finally|with)\b/);
+    if (kw && !cl.includes(':') && !cl.trimEnd().endsWith('\\')) {
+      push(no, 'warn', 'colon', '行末のコロン「:」が足りないかもしれません',
+        kw[1] + ' の行は、最後にコロン「:」を付けます。例：<code>' + kw[1] + ' ○○:</code>。「自動訂正」で付けられます。');
+    }
+    // 5) if / while の条件で = を使っている（== の間違い）
+    if (/^\s*(if|elif|while)\b/.test(cl) && /(^|[^=!<>+\-*\/%&|])=([^=]|$)/.test(cl)) {
+      push(no, 'warn', 'assign', '条件の中で「=」を使っているかもしれません',
+        '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。条件の中では <code>==</code> を使いましょう。「自動訂正」で直せます。');
+    }
+    // 6) print のカッコなし（Python2の書き方）※文字列マスク前の raw で判定（引数の文字列が消えてしまうため）
+    if (/^\s*print\s+[^(\s=]/.test(raw)) {
+      push(no, 'warn', 'print2', 'print にカッコ ( ) がありません',
+        '今のPythonでは <code>print(表示したいもの)</code> のようにカッコが必要です。「自動訂正」で付けられます。');
+    }
+  });
+
+  // 7) カッコの対応チェック（コード全体）
+  const mask = codeMask(code);
+  const offs = lineStartOffsets(code);
+  const stack = [];
+  const pair = { ')': '(', ']': '[', '}': '{' };
+  let badLine = 0;
+  for (let i = 0; i < code.length; i++) {
+    if (!mask[i]) continue;
+    const c = code[i];
+    if ('([{'.includes(c)) stack.push({ c, i });
+    else if (')]}'.includes(c)) {
+      if (!stack.length || stack[stack.length - 1].c !== pair[c]) {
+        badLine = offs.filter(o => o <= i).length;
+        break;
+      }
+      stack.pop();
+    }
+  }
+  if (badLine) {
+    push(badLine, 'err', 'bracket', 'カッコの対応が合っていません',
+      '開きカッコ ( [ { と、閉じカッコ ) ] } の数が合っていません。この行の前後を確認しましょう。');
+  } else if (stack.length) {
+    const first = stack[0];
+    const ln = offs.filter(o => o <= first.i).length;
+    push(ln, 'err', 'bracket', 'カッコ「' + first.c + '」の閉じ忘れかもしれません',
+      '開いたカッコは必ず閉じましょう。行の終わりに足りない分の閉じカッコを付けます。');
+  }
+  return issues;
+}
+
+/* ============ Pythonのエラーメッセージ → 日本語ヒント ============ */
+function syntaxHint(msg) {
+  const table = [
+    [/forgot a comma/, 'カンマ「,」の入れ忘れかもしれません。値と値の間（リストや引数）にはカンマが必要です。'],
+    [/'return' outside function/, 'return は関数（def の中）でしか使えません。関数の外に書いていないか確認しましょう。'],
+    [/'break' outside loop|'continue' not properly in loop/, 'break・continue は for・while の繰り返しの中でしか使えません。'],
+    [/unmatched/, 'カッコや記号の閉じすぎです。余分な「)」や「]」がないか確認しましょう。'],
+    [/cannot assign to/, '「=」の左側に値を入れることができません。左側は変数の名前にしましょう。「==」との間違いも確認してください。'],
+    [/expression cannot contain assignment|Maybe you meant '=='/, '条件の中では「等しい」は <code>==</code> と書きます。「=」は値を入れる記号です。'],
+    [/expected ':'/, '行末のコロン「:」が足りません。if・for・def などの行の最後に「:」を付けます。'],
+    [/expected an indented block/, '次の行はインデント（字下げ）して書く必要があります。先頭にスペース4つを入れましょう。'],
+    [/unexpected indent/, 'インデント（字下げ）が多すぎます。前の行と字下げの数をそろえましょう。'],
+    [/unindent does not match/, 'インデントの幅がそろっていません。スペースの数を同じにしましょう。'],
+    [/unterminated string|EOL while scanning string/, '文字列の囲み（\' または "）の閉じ忘れです。'],
+    [/was never closed/, 'カッコの閉じ忘れです。'],
+    [/unexpected EOF|EOF in multi-line/, '書きかけで終わっています。カッコや文字列の閉じ忘れがないか、最後まで書けているか確認しましょう。'],
+    [/invalid character/, '使えない文字が入っています。全角文字でないか確認しましょう。'],
+    [/Missing parentheses in call to 'print'/, 'print は print( ... ) のようにカッコが必要です。'],
+    [/leading zeros in decimal/, '数字の先頭に 0 は付けません（例：007 → 7 と書きます）。'],
+    [/duplicate argument/, '関数の引数の名前が重なっています。同じ名前は1回だけにしましょう。'],
+    [/positional argument follows keyword/, '引数の順番が間違っています。キーワード引数（名前=値）の後に、普通の引数は置けません。'],
+    [/f-string/, 'f文字列の書き方に問題があります。{ } の中身と、囲みの " を確認しましょう。'],
+    [/invalid syntax/, '文法の間違いがあります。その行の書き方（記号や単語の順番）を見直しましょう。'],
+    [/invalid decimal literal/, '数字の書き方が間違っています。数字の直後に文字がくっついていないか確認しましょう。'],
+  ];
+  for (const [re, hint] of table) if (re.test(msg)) return hint;
+  return 'エラーメッセージ：' + msg;
+}
+function runtimeHint(lastLine) {
+  const table = [
+    [/NameError/, '名前のエラーです。変数や関数の名前のつづり間違いか、まだ作っていない名前を使っています。'],
+    [/ZeroDivisionError/, '0で割り算をしています。割る数が0になっていないか確認しましょう。'],
+    [/IndexError/, 'リストなどの範囲の外を見ています。番号（インデックス）が大きすぎないか確認しましょう。'],
+    [/TypeError/, '型（種類）の違うものを混ぜて使っています。数字と文字列を足す、などがないか確認しましょう。'],
+    [/ValueError/, '値が合っていません。int() で変換できない文字列、などが原因になります。'],
+    [/IndentationError/, 'インデント（字下げ）のエラーです。'],
+    [/SyntaxError/, '文法のエラーです。'],
+    [/ModuleNotFoundError/, 'その名前のモジュール（道具箱）が見つかりません。名前のつづりを確認しましょう。'],
+  ];
+  for (const [re, hint] of table) if (re.test(lastLine)) return hint;
+  return '';
+}
+
+/* ============ 自動訂正 ============ */
+function convertZenkaku(code) {
+  const mask = codeMask(code);
+  const chars = code.split('');
+  let count = 0;
+  for (let i = 0; i < chars.length; i++) {
+    if (!mask[i]) continue;
+    const c = chars[i], cp = c.codePointAt(0);
+    if (c === '\u3000') { chars[i] = ' '; count++; }
+    else if (cp >= 0xff01 && cp <= 0xff5e) { chars[i] = String.fromCharCode(cp - 0xfee0); count++; }
+  }
+  return { code: chars.join(''), count };
+}
+function fixSmartQuotes(code) {
+  const mask = codeMask(code);
+  const chars = code.split('');
+  let count = 0;
+  for (let i = 0; i < chars.length; i++) {
+    if (!mask[i]) continue;
+    if (chars[i] === '\u2018' || chars[i] === '\u2019') { chars[i] = "'"; count++; }
+    if (chars[i] === '\u201c' || chars[i] === '\u201d') { chars[i] = '"'; count++; }
+  }
+  return { code: chars.join(''), count };
+}
+/* ===== 自動修正：全角→半角、スマートクォート→通常の引用符などをまとめて直す ===== */
+function autoFix(code) {
+  const log = [];
+  let cur = code;
+  // 全角 → 半角（文字列・コメントの中は触らない）
+  let r = convertZenkaku(cur);
+  if (r.count) { log.push('全角文字を半角に直しました（' + r.count + '文字）'); cur = r.code; }
+  // スマートクォート
+  r = fixSmartQuotes(cur);
+  if (r.count) { log.push('曲がった引用符を半角に直しました（' + r.count + '文字）'); cur = r.code; }
+  // インデントのタブ → スペース4つ
+  {
+    const lines = cur.split('\n');
+    let n = 0;
+    const fixed = lines.map(ln => {
+      const m = ln.match(/^[ \t]*/);
+      if (m && m[0].includes('\t')) { n++; return m[0].replace(/\t/g, '    ') + ln.slice(m[0].length); }
+      return ln;
+    });
+    if (n) { log.push('インデントのタブをスペース4つに直しました（' + n + '行）'); cur = fixed.join('\n'); }
+  }
+  // 静的チェックに基づく行単位の訂正
+  {
+    const issues = staticChecks(cur);
+    const lines = cur.split('\n');
+    const done = new Set();
+    for (const iss of issues) {
+      const key = iss.kind + '@' + iss.line;
+      if (done.has(key)) continue;
+      const i = iss.line - 1;
+      if (i < 0 || i >= lines.length) continue;
+      if (iss.kind === 'colon') {
+        lines[i] = lines[i].trimEnd() + ':';
+        log.push(iss.line + '行目：行末にコロン「:」を付けました');
+        done.add(key);
+      } else if (iss.kind === 'assign') {
+        const before = lines[i];
+        const after = before.replace(/(^|[^=!<>+\-*\/%&|])=([^=]|$)/, '$1==$2');
+        if (after !== before) { lines[i] = after; log.push(iss.line + '行目：条件の「=」を「==」に直しました'); done.add(key); }
+      } else if (iss.kind === 'print2') {
+        const m = lines[i].match(/^(\s*)print\s+(.+?)\s*$/);
+        if (m) { lines[i] = m[1] + 'print(' + m[2] + ')'; log.push(iss.line + '行目：print にカッコを付けました'); done.add(key); }
+      }
+    }
+    cur = lines.join('\n');
+  }
+  return { code: cur, log };
+}
+
+/* ---------- プログラム自動作成（天気予報） ---------- */
+const GEN_CITIES = ['札幌', '仙台', '東京', '横浜', '千葉', 'さいたま', '名古屋', '京都', '大阪', '神戸', '広島', '福岡', '北九州', '那覇', '静岡', '岡山', '新潟', '金沢', '長野', '岐阜', '松山', '高松', '鹿児島', '熊本', '長崎', '大分', '宮崎', '秋田', '山形', '福島', '水戸', '宇都宮', '前橋', '富山', '福井', '甲府', '松本', '大津', '奈良', '和歌山', '鳥取', '松江', '山口', '徳島', '高知', '佐賀', '栃木', '小山', '足利', '佐野', '鹿沼', '日光', '真岡', '大田原', '那須塩原', '下野'];
+function parseDays(text) {
+  const m = String(text).match(/([0-9０-９]+|[一二三四五六七八九十]+)\s*っ?\s*日間/);
+  if (!m) return 3;
+  const s = m[1].replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  let n;
+  if (/^\d+$/.test(s)) n = parseInt(s, 10);
+  else {
+    const kanji = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+    if (s === '十') n = 10;
+    else if (s.includes('十')) { const parts = s.split('十'); n = (parts[0] ? kanji[parts[0]] : 1) * 10 + (parts[1] ? kanji[parts[1]] : 0); }
+    else n = kanji[s] || 3;
+  }
+  return Math.min(16, Math.max(1, n));
+}
+function findCity(text) {
+  for (const c of GEN_CITIES) if (text.includes(c)) return { city: c, found: true };
+  const m = String(text).match(/^\s*([^\s、。の]+?)(?:の|、|。|\s|$)/);
+  if (m && m[1] && m[1].length <= 6 && !/を|は|が/.test(m[1])) return { city: m[1].replace(/(市|県|町|村)$/, ''), found: true };
+  return { city: '宇都宮', found: false };
+}
+function genWeather(text) {
+  text = String(text || '');
+  const fc = findCity(text);
+  const city = fc.city;
+  const days = parseDays(text);
+  const aggregate = /集計|まとめ|平均|最高|最低|合計/.test(text);
+  const htmlOut = /html|ファイルに出力|ファイルへ/i.test(text);
+  const pdfOut = /pdf/i.test(text);
+  const csvOut = /csv/i.test(text);
+  const excelOut = /excel|エクセル/i.test(text);
+  const chartOut = /グラフ|チャート/.test(text);
+  const L = [];
+  L.push('# 自動作成されたプログラム');
+  L.push('# 概要：' + (text || '（未入力）'));
+  L.push('import requests');
+  L.push('from datetime import datetime');
+  L.push('');
+  L.push('city_name = "' + city + '"');
+  L.push('days = ' + days);
+  L.push('');
+  L.push('weather_dict = {0: "快晴", 1: "晴れ", 2: "晴れ時々曇り", 3: "曇り", 45: "霧", 48: "霧", 51: "霧雨", 53: "霧雨", 55: "強い霧雨", 61: "弱い雨", 63: "雨", 65: "大雨", 71: "弱い雪", 73: "雪", 75: "大雪", 80: "にわか雨", 81: "雨", 82: "強い雨", 95: "雷雨"}');
+  L.push('');
+  L.push('# 1) 都市名から緯度・経度を調べる');
+  L.push('geo = requests.get("https://geocoding-api.open-meteo.com/v1/search?name=" + city_name + "&count=1&language=ja&format=json").json()');
+  L.push('place = geo["results"][0]');
+  L.push('lat = place["latitude"]');
+  L.push('lon = place["longitude"]');
+  L.push('print(place["name"] + "の天気予報を取得します")');
+  L.push('');
+  L.push('# 2) 天気予報を取る');
+  L.push('url = "https://api.open-meteo.com/v1/forecast?latitude=" + str(lat) + "&longitude=" + str(lon) + "&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code&timezone=Asia%2FTokyo&forecast_days=" + str(days)');
+  L.push('data = requests.get(url).json()');
+  L.push('hourly = data["hourly"]');
+  L.push('times = hourly["time"]');
+  L.push('temps = hourly["temperature_2m"]');
+  L.push('humidity = hourly["relative_humidity_2m"]');
+  L.push('rain = hourly["precipitation"]');
+  L.push('codes = hourly["weather_code"]');
+  L.push('');
+  if (aggregate) {
+    L.push('# 3) 日ごとに集計する');
+    L.push('daily = {}');
+    L.push('for i in range(len(times)):');
+    L.push('    date = times[i][:10]');
+    L.push('    if date not in daily:');
+    L.push('        daily[date] = {"temps": [], "humidity": [], "rain": 0.0, "codes": []}');
+    L.push('    daily[date]["temps"].append(temps[i])');
+    L.push('    daily[date]["humidity"].append(humidity[i])');
+    L.push('    daily[date]["rain"] += rain[i]');
+    L.push('    daily[date]["codes"].append(codes[i])');
+    L.push('');
+    L.push('title = city_name + " " + str(days) + "日間の天気予報（集計）"');
+    L.push('rows = []');
+    L.push('header = ["日付", "天気", "最高気温", "最低気温", "平均湿度", "降水量合計"]');
+    L.push('table = []');
+    L.push('for date, d in daily.items():');
+    L.push('    main_code = max(set(d["codes"]), key=d["codes"].count)');
+    L.push('    weather = weather_dict.get(main_code, "その他")');
+    L.push('    avg_h = sum(d["humidity"]) / len(d["humidity"])');
+    L.push('    rows.append(date + "  " + weather + "  最高 " + str(max(d["temps"])) + "℃  最低 " + str(min(d["temps"])) + "℃  平均湿度 " + str(round(avg_h)) + "%  降水量合計 " + str(round(d["rain"], 1)) + "mm")');
+    L.push('    table.append([date, weather, max(d["temps"]), min(d["temps"]), round(avg_h), round(d["rain"], 1)])');
+    L.push('print("=" * 60)');
+    L.push('print(title)');
+    L.push('print("=" * 60)');
+    L.push('for row in rows:');
+    L.push('    print(row)');
+    L.push('');
+  } else {
+    L.push('# 3) 1時間ごとに表示する');
+    L.push('title = city_name + " " + str(days) + "日間の天気予報"');
+    L.push('rows = []');
+    L.push('header = ["日時", "天気", "気温", "湿度", "降水量"]');
+    L.push('table = []');
+    L.push('for i in range(len(times)):');
+    L.push('    dt = datetime.fromisoformat(times[i])');
+    L.push('    weather = weather_dict.get(codes[i], "その他")');
+    L.push('    rows.append(dt.strftime("%m月%d日 %H:%M") + "  " + weather + "  気温 " + str(temps[i]) + "℃  湿度 " + str(humidity[i]) + "%  降水量 " + str(rain[i]) + "mm")');
+    L.push('    table.append([dt.strftime("%m月%d日 %H:%M"), weather, temps[i], humidity[i], rain[i]])');
+    L.push('print("=" * 60)');
+    L.push('print(title)');
+    L.push('print("=" * 60)');
+    L.push('for row in rows:');
+    L.push('    print(row)');
+    L.push('');
+  }
+  if (chartOut) {
+    L.push('# グラフ（気温の線グラフ）を作る');
+    L.push('def make_temp_chart():');
+    L.push('    w = 720');
+    L.push('    h = 260');
+    L.push('    by_day = {}');
+    L.push('    for i in range(len(times)):');
+    L.push('        by_day.setdefault(times[i][:10], []).append(temps[i])');
+    L.push('    dates = sorted(by_day.keys())');
+    L.push('    multi = len(dates) >= 2');
+    L.push('    if multi:');
+    L.push('        series = [([max(by_day[d]) for d in dates], "#e53935", "最高気温"), ([min(by_day[d]) for d in dates], "#1565c0", "最低気温")]');
+    L.push('        all_values = [v for d in dates for v in (max(by_day[d]), min(by_day[d]))]');
+    L.push('    else:');
+    L.push('        series = [(list(temps), "#e53935", "気温")]');
+    L.push('        all_values = list(temps)');
+    L.push('    lo = min(all_values)');
+    L.push('    hi = max(all_values)');
+    L.push('    if hi == lo:');
+    L.push('        hi = lo + 1');
+    L.push('    parts = []');
+    L.push('    parts.append(\'<svg width="\' + str(w) + \'" height="\' + str(h) + \'" xmlns="http://www.w3.org/2000/svg" style="background:#fafafa;border:1px solid #ccc;">\')');
+    L.push('    parts.append(\'<text x="2" y="16" font-size="11">\' + format(hi, ".1f") + \'℃</text>\')');
+    L.push('    parts.append(\'<text x="2" y="\' + str(h - 26) + \'" font-size="11">\' + format(lo, ".1f") + \'℃</text>\')');
+    L.push('    for values, color, label in series:');
+    L.push('        pts = []');
+    L.push('        n = len(values)');
+    L.push('        for i, v in enumerate(values):');
+    L.push('            x = 50 + i * (w - 70) / max(1, n - 1)');
+    L.push('            y = 15 + (hi - v) * (h - 60) / (hi - lo)');
+    L.push('            pts.append(str(round(x, 1)) + "," + str(round(y, 1)))');
+    L.push('        parts.append(\'<polyline fill="none" stroke="\' + color + \'" stroke-width="2" points="\' + " ".join(pts) + \'"/>\')');
+    L.push('    if multi:');
+    L.push('        parts.append(\'<text x="50" y="\' + str(h - 6) + \'" font-size="11">\' + dates[0][5:] + " 〜 " + dates[-1][5:] + \'</text>\')');
+    L.push('    parts.append("</svg>")');
+    L.push('    legend = "／".join(\'<span style="color:\' + c + \'">■\' + lb + \'</span>\' for _, c, lb in series)');
+    L.push('    return "<p>" + legend + "</p>" + "".join(parts)');
+    L.push('');
+  }
+  if (htmlOut) {
+    L.push('# 4) HTMLファイルに出力する');
+    L.push('lines = []');
+    L.push('lines.append("<!DOCTYPE html>")');
+    L.push("lines.append('<html lang=\"ja\">')");
+    L.push("lines.append('<head><meta charset=\"utf-8\"><title>' + city_name + 'の天気予報</title></head>')");
+    L.push('lines.append("<body>")');
+    L.push('lines.append("<h1>" + city_name + " " + str(days) + "日間の天気予報' + (aggregate ? '（集計）' : '') + '</h1>")');
+    L.push("lines.append('<table border=\"1\" cellspacing=\"0\" cellpadding=\"6\">')");
+    if (aggregate) {
+      L.push('lines.append("<tr><th>日付</th><th>天気</th><th>最高気温</th><th>最低気温</th><th>平均湿度</th><th>降水量合計</th></tr>")');
+      L.push('for date, d in daily.items():');
+      L.push('    main_code = max(set(d["codes"]), key=d["codes"].count)');
+      L.push('    weather = weather_dict.get(main_code, "その他")');
+      L.push('    avg_h = sum(d["humidity"]) / len(d["humidity"])');
+      L.push('    row = "<tr><td>" + date + "</td><td>" + weather + "</td><td>" + str(max(d["temps"])) + "℃</td><td>" + str(min(d["temps"])) + "℃</td><td>" + str(round(avg_h)) + "%</td><td>" + str(round(d["rain"], 1)) + "mm</td></tr>"');
+      L.push('    lines.append(row)');
+    } else {
+      L.push('lines.append("<tr><th>日時</th><th>天気</th><th>気温</th><th>湿度</th><th>降水量</th></tr>")');
+      L.push('for i in range(len(times)):');
+      L.push('    dt = datetime.fromisoformat(times[i])');
+      L.push('    weather = weather_dict.get(codes[i], "その他")');
+      L.push('    row = "<tr><td>" + dt.strftime("%m月%d日 %H:%M") + "</td><td>" + weather + "</td><td>" + str(temps[i]) + "℃</td><td>" + str(humidity[i]) + "%</td><td>" + str(rain[i]) + "mm</td></tr>"');
+      L.push('    lines.append(row)');
+    }
+    L.push('lines.append("</table>")');
+    if (chartOut) L.push('lines.append(make_temp_chart())');
+    L.push('lines.append("</body>")');
+    L.push('lines.append("</html>")');
+    L.push('html = "\\n".join(lines)');
+    L.push('save_file("weather.html", html)');
+    L.push('print("HTMLファイル（weather.html）を保存しました")');
+    L.push('');
+  }
+  if (pdfOut) {
+    L.push('# PDFファイルに出力する');
+    if (chartOut) {
+      L.push('pdf_html = "<h1>" + title + "</h1>" + make_temp_chart()');
+      L.push('for row in rows:');
+      L.push('    pdf_html += "<p>" + row + "</p>"');
+      L.push('save_pdf_html("weather.pdf", pdf_html)');
+    } else {
+      L.push('save_pdf("weather.pdf", title, rows)');
+    }
+    L.push('print("PDFファイル（weather.pdf）の保存を開始しました")');
+    L.push('');
+  }
+  if (csvOut) {
+    L.push('# CSVファイルに出力する');
+    L.push('save_csv("weather.csv", header, table)');
+    L.push('print("CSVファイル（weather.csv）を保存しました")');
+    L.push('');
+  }
+  if (excelOut) {
+    L.push('# Excelファイルに出力する');
+    L.push('save_excel("weather.xlsx", [header] + table)');
+    L.push('print("Excelファイル（weather.xlsx）を保存しました")');
+    L.push('');
+  }
+  if (chartOut && !htmlOut && !pdfOut) {
+    L.push('# グラフをHTMLファイルに出力する');
+    L.push('save_file("weather_chart.html", "<h1>" + title + "</h1>" + make_temp_chart())');
+    L.push('print("グラフのHTMLファイル（weather_chart.html）を保存しました")');
+    L.push('');
+  }
+  const outs = [];
+  if (htmlOut) outs.push('HTML');
+  if (pdfOut) outs.push('PDF');
+  if (csvOut) outs.push('CSV');
+  if (excelOut) outs.push('Excel');
+  const summary = '天気予報：' + city + '／' + days + '日間／' + (aggregate ? '日ごとの集計あり' : '1時間ごと表示') + (chartOut ? '／グラフ付き' : '') + '／' + (outs.length ? outs.join('・') + 'ファイルに出力' : (chartOut ? 'グラフHTMLに出力' : '画面に表示')) + (fc.found ? '' : '（都市名が読み取れなかったので宇都宮にしました）');
+  return { code: L.join('\n'), summary };
+}
+
+/* ---------- 自動作成：共通部品 ---------- */
+function outFlags(text) { return { html: /html/i.test(text), pdf: /pdf/i.test(text), csv: /csv/i.test(text), excel: /excel|エクセル/i.test(text) }; }
+function outsSummary(flags) {
+  const o = [];
+  if (flags.html) o.push('HTML');
+  if (flags.pdf) o.push('PDF');
+  if (flags.csv) o.push('CSV');
+  if (flags.excel) o.push('Excel');
+  return o.length ? o.join('・') + 'ファイルに出力' : '画面に表示';
+}
+function genHead(L, text, imports) {
+  L.push('# 自動作成されたプログラム');
+  L.push('# 概要：' + (text || '（未入力）'));
+  for (const imp of imports) L.push(imp);
+  L.push('');
+}
+function pushPrintBlock(L) {
+  L.push('print("=" * 60)');
+  L.push('print(title)');
+  L.push('print("=" * 60)');
+  L.push('for row in rows:');
+  L.push('    print(row)');
+  L.push('');
+}
+function pushOutputs(L, fname, flags) {
+  if (flags.html) {
+    L.push('# HTMLファイルに出力する');
+    L.push('html_lines = []');
+    L.push('html_lines.append("<!DOCTYPE html>")');
+    L.push("html_lines.append('<html lang=\"ja\">')");
+    L.push("html_lines.append('<head><meta charset=\"utf-8\"><title>' + title + '</title></head>')");
+    L.push('html_lines.append("<body>")');
+    L.push('html_lines.append("<h1>" + title + "</h1>")');
+    L.push('for row in rows:');
+    L.push('    html_lines.append("<p>" + row + "</p>")');
+    L.push('html_lines.append("</body>")');
+    L.push('html_lines.append("</html>")');
+    L.push('save_file("' + fname + '.html", "\\n".join(html_lines))');
+    L.push('print("HTMLファイル（' + fname + '.html）を保存しました")');
+    L.push('');
+  }
+  if (flags.pdf) {
+    L.push('# PDFファイルに出力する');
+    L.push('save_pdf("' + fname + '.pdf", title, rows)');
+    L.push('print("PDFファイル（' + fname + '.pdf）の保存を開始しました")');
+    L.push('');
+  }
+  if (flags.csv) {
+    L.push('# CSVファイルに出力する');
+    L.push('save_csv("' + fname + '.csv", header, table)');
+    L.push('print("CSVファイル（' + fname + '.csv）を保存しました")');
+    L.push('');
+  }
+  if (flags.excel) {
+    L.push('# Excelファイルに出力する');
+    L.push('save_excel("' + fname + '.xlsx", [header] + table)');
+    L.push('print("Excelファイル（' + fname + '.xlsx）を保存しました")');
+    L.push('');
+  }
+}
+function extractTopic(text) {
+  const q = text.match(/「(.+?)」/);
+  if (q) return q[1];
+  const m = text.match(/([^\s、。の]+?)(?:とは|について|を調べ|の意味|の本|を検索|の書籍)/);
+  if (m) return m[1];
+  const t = text.match(/^\s*([^\s、。の]+)/);
+  return t ? t[1].replace(/(市|県|町|村)$/, '') : '';
+}
+const CURR_WORDS = [['ドル', 'USD'], ['ユーロ', 'EUR'], ['ポンド', 'GBP'], ['ウォン', 'KRW'], ['元', 'CNY'], ['円', 'JPY']];
+function findCurrencies(text) {
+  const found = [];
+  for (const [name, code] of CURR_WORDS) {
+    const idx = text.indexOf(name);
+    if (idx >= 0) found.push({ idx, name, code });
+  }
+  found.sort((a, b) => a.idx - b.idx);
+  const uniq = [];
+  for (const f of found) if (!uniq.some(u => u.code === f.code)) uniq.push(f);
+  const from = uniq[0] || { name: 'ドル', code: 'USD' };
+  const to = uniq.find(f => f.code !== from.code) || (from.code === 'JPY' ? { name: 'ドル', code: 'USD' } : { name: '円', code: 'JPY' });
+  return { from, to };
+}
+function findAmount(text, currName) {
+  const m = text.match(new RegExp('([0-9０-９][0-9０-９,，]*)\\s*' + currName));
+  if (!m) return null;
+  const s = m[1].replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '');
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function parsePeriodDays(text) {
+  const m = text.match(/([0-9０-９]+|[一二三四五六七八九十]+)\s*(日間|日|週間|か月|ヶ月|年)/);
+  if (!m) return { days: 30, label: '30日間' };
+  const s = m[1].replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  let n;
+  if (/^\d+$/.test(s)) n = parseInt(s, 10);
+  else { const kj = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 }; n = kj[s] || 1; }
+  const unit = m[2];
+  const mult = unit === '週間' ? 7 : (unit === 'か月' || unit === 'ヶ月') ? 30 : unit === '年' ? 365 : 1;
+  return { days: n * mult, label: n + unit };
+}
+
+/* ---------- 自動作成：郵便番号 ---------- */
+function genZip(text) {
+  const flags = outFlags(text);
+  const zm = text.match(/(\d{3})-?(\d{4})/);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  if (zm) L.push('zipcode = "' + zm[1] + zm[2] + '"');
+  else L.push('zipcode = input("郵便番号（7桁、ハイフンなし）を入力してください: ")');
+  L.push('data = requests.get("https://zipcloud.ibsnet.co.jp/api/search?zipcode=" + zipcode).json()');
+  L.push('title = "郵便番号 " + zipcode + " の住所"');
+  L.push('rows = []');
+  L.push('header = ["郵便番号", "住所"]');
+  L.push('table = []');
+  L.push('if data["results"]:');
+  L.push('    for r in data["results"]:');
+  L.push('        address = r["address1"] + r["address2"] + r["address3"]');
+  L.push('        rows.append("住所：" + address)');
+  L.push('        table.append([zipcode, address])');
+  L.push('else:');
+  L.push('    rows.append("見つかりませんでした")');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'yuubin', flags);
+  return { code: L.join('\n'), summary: '郵便番号検索：' + (zm ? zm[1] + zm[2] : '実行時に入力') + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：為替換算 ---------- */
+function genFx(text) {
+  const flags = outFlags(text);
+  const { from, to } = findCurrencies(text);
+  const amount = findAmount(text, from.name);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('from_name = "' + from.name + '"');
+  L.push('to_name = "' + to.name + '"');
+  if (amount !== null) L.push('amount = ' + amount);
+  else L.push('amount = float(input("金額（" + from_name + "）を入力してください: "))');
+  L.push('data = requests.get("https://api.frankfurter.dev/v1/latest?from=' + from.code + '&to=' + to.code + '").json()');
+  L.push('rate = data["rates"]["' + to.code + '"]');
+  L.push('result = round(amount * rate, 2)');
+  L.push('title = "為替レート（" + from_name + " → " + to_name + "）"');
+  L.push('rows = []');
+  L.push('rows.append("1" + from_name + " = " + str(rate) + to_name + "（" + data["date"] + "時点）")');
+  L.push('rows.append(str(amount) + from_name + " = " + str(result) + to_name)');
+  L.push('header = ["通貨ペア", "レート", "金額", "換算結果"]');
+  L.push('table = [["' + from.code + '→' + to.code + '", rate, amount, result]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'kawase', flags);
+  return { code: L.join('\n'), summary: '為替換算：' + from.name + '→' + to.name + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：為替履歴 ---------- */
+function genFxHist(text) {
+  const flags = outFlags(text);
+  if (!flags.csv && !flags.excel) flags.csv = true;
+  const { from, to } = findCurrencies(text);
+  const period = parsePeriodDays(text);
+  const L = [];
+  genHead(L, text, ['import requests', 'from datetime import datetime, timedelta']);
+  L.push('from_name = "' + from.name + '"');
+  L.push('to_name = "' + to.name + '"');
+  L.push('end = datetime.now()');
+  L.push('start = end - timedelta(days=' + period.days + ')');
+  L.push('url = "https://api.frankfurter.dev/v1/" + start.strftime("%Y-%m-%d") + ".." + end.strftime("%Y-%m-%d") + "?from=' + from.code + '&to=' + to.code + '"');
+  L.push('data = requests.get(url).json()');
+  L.push('rates = data["rates"]');
+  L.push('title = from_name + to_name + "の為替履歴（' + period.label + '）"');
+  L.push('rows = []');
+  L.push('header = ["日付", "レート"]');
+  L.push('table = []');
+  L.push('for date in sorted(rates):');
+  L.push('    rate = rates[date]["' + to.code + '"]');
+  L.push('    rows.append(date + "  1" + from_name + " = " + str(rate) + to_name)');
+  L.push('    table.append([date, rate])');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'kawase_rireki', flags);
+  return { code: L.join('\n'), summary: '為替履歴：' + from.name + to.name + '／' + period.label + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：暗号資産 ---------- */
+function genCrypto(text) {
+  const flags = outFlags(text);
+  const ids = [];
+  if (/ビットコイン|BTC/i.test(text)) ids.push('bitcoin');
+  if (/イーサリアム|ETH/i.test(text)) ids.push('ethereum');
+  if (!ids.length) ids.push('bitcoin');
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('data = requests.get("https://api.coingecko.com/api/v3/simple/price?ids=' + ids.join(',') + '&vs_currencies=jpy,usd").json()');
+  L.push('names = {"bitcoin": "ビットコイン", "ethereum": "イーサリアム"}');
+  L.push('title = "暗号資産の価格"');
+  L.push('rows = []');
+  L.push('header = ["通貨", "価格（円）", "価格（ドル）"]');
+  L.push('table = []');
+  L.push('for coin, prices in data.items():');
+  L.push('    rows.append(names.get(coin, coin) + "： " + str(prices["jpy"]) + "円 / " + str(prices["usd"]) + "ドル")');
+  L.push('    table.append([names.get(coin, coin), prices["jpy"], prices["usd"]])');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'crypto', flags);
+  return { code: L.join('\n'), summary: '暗号資産：' + ids.join('・') + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：祝日 ---------- */
+function genHoliday(text) {
+  const flags = outFlags(text);
+  const ym = text.match(/(\d{4})年/);
+  const L = [];
+  genHead(L, text, ['import requests', 'from datetime import datetime']);
+  if (ym) L.push('year = ' + ym[1]);
+  else L.push('year = datetime.now().year');
+  L.push('data = requests.get("https://holidays-jp.github.io/api/v1/date.json").json()');
+  L.push('title = str(year) + "年の祝日"');
+  L.push('rows = []');
+  L.push('header = ["日付", "祝日名"]');
+  L.push('table = []');
+  L.push('for date, name in sorted(data.items()):');
+  L.push('    if date.startswith(str(year)):');
+  L.push('        rows.append(date + "  " + name)');
+  L.push('        table.append([date, name])');
+  L.push('rows.append("合計 " + str(len(table)) + "件")');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'shukujitsu', flags);
+  return { code: L.join('\n'), summary: '祝日：' + (ym ? ym[1] + '年' : '今年') + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：地震情報 ---------- */
+function genQuake(text) {
+  const flags = outFlags(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('scale_dict = {10: "1", 20: "2", 30: "3", 40: "4", 45: "5弱", 50: "5強", 55: "6弱", 60: "6強", 70: "7"}');
+  L.push('data = requests.get("https://api.p2pquake.net/v2/history?codes=551&limit=5").json()');
+  L.push('title = "最近の地震情報"');
+  L.push('rows = []');
+  L.push('header = ["日時", "震源", "最大震度", "マグニチュード"]');
+  L.push('table = []');
+  L.push('for q in data:');
+  L.push('    eq = q["earthquake"]');
+  L.push('    hypo = eq["hypocenter"]');
+  L.push('    scale = scale_dict.get(eq["maxScale"], "不明")');
+  L.push('    rows.append(eq["time"] + "  震源：" + hypo["name"] + "  最大震度：" + scale + "  M" + str(hypo["magnitude"]))');
+  L.push('    table.append([eq["time"], hypo["name"], scale, hypo["magnitude"]])');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'jishin', flags);
+  return { code: L.join('\n'), summary: '地震情報：最新5件／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：調べ物（Wikipedia） ---------- */
+function genWiki(text) {
+  const flags = outFlags(text);
+  const topic = extractTopic(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  if (topic) L.push('word = "' + topic + '"');
+  else L.push('word = input("調べたい言葉を入力してください: ")');
+  L.push('data = requests.get("https://ja.wikipedia.org/api/rest_v1/page/summary/" + word).json()');
+  L.push('title = "調べ物：" + data.get("title", word)');
+  L.push('rows = [data.get("extract", "説明が見つかりませんでした")]');
+  L.push('header = ["タイトル", "説明"]');
+  L.push('table = [[data.get("title", word), data.get("extract", "")]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'shirabemono', flags);
+  return { code: L.join('\n'), summary: '調べ物：' + (topic || '実行時に入力') + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：時刻 ---------- */
+function genTime(text) {
+  const flags = outFlags(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('data = requests.get("https://timeapi.io/api/Time/current/zone?timeZone=Asia/Tokyo").json()');
+  L.push('title = "今の日時（東京）"');
+  L.push('rows = []');
+  L.push('rows.append(str(data["year"]) + "年" + str(data["month"]) + "月" + str(data["day"]) + "日（" + data["dayOfWeek"] + "）")');
+  L.push('rows.append("時刻：" + data["time"])');
+  L.push('header = ["日付", "時刻"]');
+  L.push('table = [[str(data["year"]) + "-" + str(data["month"]) + "-" + str(data["day"]), data["time"]]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'jikoku', flags);
+  return { code: L.join('\n'), summary: '現在時刻：東京／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：ISS ---------- */
+function genIss(text) {
+  const flags = outFlags(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('data = requests.get("https://api.wheretheiss.at/v1/satellites/25544").json()');
+  L.push('title = "国際宇宙ステーション（ISS）の今の位置"');
+  L.push('rows = []');
+  L.push('rows.append("緯度：" + str(round(data["latitude"], 2)))');
+  L.push('rows.append("経度：" + str(round(data["longitude"], 2)))');
+  L.push('rows.append("高度：" + str(round(data["altitude"])) + " km")');
+  L.push('rows.append("速度：" + str(round(data["velocity"])) + " km/h")');
+  L.push('header = ["緯度", "経度", "高度(km)", "速度(km/h)"]');
+  L.push('table = [[round(data["latitude"], 2), round(data["longitude"], 2), round(data["altitude"]), round(data["velocity"])]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'iss', flags);
+  return { code: L.join('\n'), summary: 'ISSの現在位置／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：本の検索 ---------- */
+function genBook(text) {
+  const flags = outFlags(text);
+  const topic = extractTopic(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  if (topic) L.push('keyword = "' + topic + '"');
+  else L.push('keyword = input("検索したい言葉（著者名など）を入力してください: ")');
+  L.push('data = requests.get("https://openlibrary.org/search.json?q=" + keyword + "&limit=5").json()');
+  L.push('title = "本の検索：「" + keyword + "」（" + str(data["numFound"]) + "件）"');
+  L.push('rows = []');
+  L.push('header = ["タイトル", "著者", "出版年"]');
+  L.push('table = []');
+  L.push('for book in data["docs"]:');
+  L.push('    t = book.get("title", "（タイトル不明）")');
+  L.push('    a = ", ".join(book.get("author_name", ["（著者不明）"]))');
+  L.push('    y = book.get("first_publish_year", "不明")');
+  L.push('    rows.append("・" + t + " / " + a + " / " + str(y) + "年")');
+  L.push('    table.append([t, a, y])');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'hon', flags);
+  return { code: L.join('\n'), summary: '本の検索：' + (topic || '実行時に入力') + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：猫の豆知識 ---------- */
+function genCat(text) {
+  const flags = outFlags(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('data = requests.get("https://catfact.ninja/fact").json()');
+  L.push('title = "猫の豆知識（英語）"');
+  L.push('rows = [data["fact"]]');
+  L.push('header = ["豆知識"]');
+  L.push('table = [[data["fact"]]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'neko', flags);
+  return { code: L.join('\n'), summary: '猫の豆知識／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：犬の画像 ---------- */
+function genDog(text) {
+  const flags = outFlags(text);
+  const L = [];
+  genHead(L, text, ['import requests']);
+  L.push('data = requests.get("https://dog.ceo/api/breeds/image/random").json()');
+  L.push('title = "犬の画像"');
+  L.push('rows = []');
+  L.push('rows.append("画像のアドレス：" + data["message"])');
+  L.push('rows.append("（アドレスをブラウザで開くと写真が見られます）")');
+  L.push('header = ["画像アドレス"]');
+  L.push('table = [[data["message"]]]');
+  L.push('');
+  pushPrintBlock(L);
+  pushOutputs(L, 'inu', flags);
+  return { code: L.join('\n'), summary: '犬の画像／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：証券（株価チャート） ---------- */
+const STOCK_NAMES = [['エヌビディア', 'NVDA', 'エヌビディア'], ['NVIDIA', 'NVDA', 'エヌビディア'], ['アップル', 'AAPL', 'アップル'], ['マイクロソフト', 'MSFT', 'マイクロソフト'], ['テスラ', 'TSLA', 'テスラ'], ['アマゾン', 'AMZN', 'アマゾン'], ['グーグル', 'GOOGL', 'グーグル'], ['アルファベット', 'GOOGL', 'グーグル'], ['メタ', 'META', 'メタ'], ['トヨタ', '7203.T', 'トヨタ自動車'], ['任天堂', '7974.T', '任天堂'], ['ソニー', '6758.T', 'ソニーグループ'], ['ソフトバンク', '9984.T', 'ソフトバンクグループ'], ['日経平均', '^N225', '日経平均株価'], ['ダウ', '^DJI', 'ダウ平均'], ['ナスダック', '^IXIC', 'ナスダック総合'], ['S&P', '^GSPC', 'S&P500']];
+function findStock(text) {
+  for (const [word, symbol, name] of STOCK_NAMES) if (text.includes(word)) return { symbol, name };
+  const t = text.match(/\b([A-Z]{2,5})\b/);
+  if (t && !['PDF', 'CSV', 'HTML', 'ISS', 'BTC', 'ETH', 'USD', 'JPY'].includes(t[1])) return { symbol: t[1], name: t[1] };
+  const j = text.match(/(\d{4})/);
+  if (j) return { symbol: j[1] + '.T', name: '銘柄コード' + j[1] };
+  return null;
+}
+function findRange(text) {
+  const m = text.match(/([0-9０-９]+)\s*(か月|ヶ月|年)/);
+  if (m) {
+    const n = parseInt(m[1].replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)), 10);
+    if (m[2] === '年') return { range: n >= 2 ? '2y' : '1y', label: n + '年' };
+    return { range: n <= 1 ? '1mo' : n <= 3 ? '3mo' : n <= 6 ? '6mo' : '1y', label: n + 'か月' };
+  }
+  if (/1週間|5日/.test(text)) return { range: '5d', label: '5日' };
+  return { range: '3mo', label: '3か月' };
+}
+function genStock(text) {
+  const flags = outFlags(text);
+  const st = findStock(text);
+  const rg = findRange(text);
+  const L = [];
+  genHead(L, text, ['from datetime import datetime']);
+  if (st) {
+    L.push('symbol = "' + st.symbol + '"');
+    L.push('stock_name = "' + st.name + '"');
+  } else {
+    L.push('symbol = input("銘柄コードを入力してください（例：NVDA、7203.T）: ")');
+    L.push('stock_name = symbol');
+  }
+  L.push('yahoo = "https://query1.finance.yahoo.com/v8/finance/chart/" + symbol + "?range=' + rg.range + '&interval=1d"');
+  L.push('# Yahoo FinanceはCORS制限があるため、CORS対応中継サーバーを経由します');
+  L.push('# 中継サーバー：proxy.cors.dev（公開サービスのため、停止・制限される場合があります）');
+  L.push('url = "https://proxy.cors.dev/" + yahoo');
+  L.push('try:');
+  L.push('    data = await api_get(url)');
+  L.push('except Exception as e:');
+  L.push('    raise RuntimeError("Yahoo Financeの株価データを取得できませんでした。通信制限または中継サーバーの問題の可能性があります。詳細：" + str(e))');
+  L.push('if not isinstance(data, dict) or "chart" not in data:');
+  L.push('    raise RuntimeError("株価データの形式が正しくありません。中継サーバーの応答を確認してください。")');
+  L.push('chart = data["chart"]');
+  L.push('if chart.get("error") is not None:');
+  L.push('    raise RuntimeError("Yahoo Financeからエラーが返されました：" + str(chart["error"]))');
+  L.push('if not chart.get("result"):');
+  L.push('    raise RuntimeError("株価データがありません。銘柄コードを確認してください。")');
+  L.push('result = chart["result"][0]');
+  L.push('meta = result["meta"]');
+  L.push('quote = result["indicators"]["quote"][0]');
+  L.push('stamps = result.get("timestamp", [])');
+  L.push('');
+  L.push('# 日付と価格の組を作る（休場日などの空データは除く）');
+  L.push('days = []');
+  L.push('for i in range(len(stamps)):');
+  L.push('    if quote["close"][i] is not None:');
+  L.push('        date = datetime.fromtimestamp(stamps[i]).strftime("%Y-%m-%d")');
+  L.push('        days.append([date, quote["open"][i], quote["high"][i], quote["low"][i], quote["close"][i], quote["volume"][i]])');
+  L.push('');
+  L.push('if not days:');
+  L.push('    raise RuntimeError("有効な株価データがありません。休場日または銘柄コードを確認してください。")');
+  L.push('closes = [d[4] for d in days]');
+  L.push('last = days[-1]');
+  L.push('if len(days) >= 2:');
+  L.push('    prev = days[-2]');
+  L.push('    diff = round(last[4] - prev[4], 2)');
+  L.push('else:');
+  L.push('    diff = 0');
+  L.push('title = stock_name + "（" + symbol + "）株価情報"');
+  L.push('rows = []');
+  L.push('rows.append("現在値：" + str(last[4]) + " " + meta["currency"] + "（" + last[0] + "）")');
+  L.push('rows.append("前日比：" + str(diff) + "（比較データがない場合は0）")');
+  L.push('rows.append("期間（' + rg.label + '）の最高値：" + str(max(closes)) + "／最安値：" + str(min(closes)))');
+  L.push('rows.append("")');
+  L.push('rows.append("最近10日間：")');
+  L.push('for d in days[-10:]:');
+  L.push('    rows.append(d[0] + "  終値 " + str(round(d[4], 2)) + "  高値 " + str(round(d[2], 2)) + "  安値 " + str(round(d[3], 2)) + "  出来高 " + str(d[5]))');
+  L.push('header = ["日付", "始値", "高値", "安値", "終値", "出来高"]');
+  L.push('table = days');
+  L.push('');
+  pushPrintBlock(L);
+  if (flags.html || flags.pdf) {
+    L.push('# チャート（線グラフ）を作る');
+    L.push('def make_chart(days):');
+    L.push('    w = 720');
+    L.push('    h = 240');
+    L.push('    values = [d[4] for d in days]');
+    L.push('    lo = min(values)');
+    L.push('    hi = max(values)');
+    L.push('    if hi == lo:');
+    L.push('        hi = lo + 1');
+    L.push('    pts = []');
+    L.push('    for i, v in enumerate(values):');
+    L.push('        x = 50 + i * (w - 70) / max(1, len(values) - 1)');
+    L.push('        y = 15 + (hi - v) * (h - 60) / (hi - lo)');
+    L.push('        pts.append(str(round(x, 1)) + "," + str(round(y, 1)))');
+    L.push('    line = \'<polyline fill="none" stroke="#1565c0" stroke-width="2" points="\' + " ".join(pts) + \'"/>\'');
+    L.push('    label_hi = \'<text x="2" y="20" font-size="11">\' + str(round(hi, 2)) + \'</text>\'');
+    L.push('    label_lo = \'<text x="2" y="\' + str(h - 32) + \'" font-size="11">\' + str(round(lo, 2)) + \'</text>\'');
+    L.push('    return \'<svg width="\' + str(w) + \'" height="\' + str(h) + \'" xmlns="http://www.w3.org/2000/svg" style="background:#fafafa;border:1px solid #ccc;">\' + label_hi + label_lo + line + \'</svg>\'');
+    L.push('');
+    L.push('chart_html = "<h1>" + title + "</h1>" + make_chart(days)');
+    L.push('for row in rows:');
+    L.push('    if row:');
+    L.push('        chart_html += "<p>" + row + "</p>"');
+    if (flags.html) {
+      L.push('save_file("stock.html", chart_html)');
+      L.push('print("HTMLファイル（stock.html）を保存しました")');
+    }
+    if (flags.pdf) {
+      L.push('save_pdf_html("stock.pdf", chart_html)');
+      L.push('print("PDFファイル（stock.pdf）の保存を開始しました")');
+    }
+    L.push('');
+  }
+  if (flags.csv) {
+    L.push('# CSVファイルに出力する');
+    L.push('save_csv("stock.csv", header, table)');
+    L.push('print("CSVファイル（stock.csv）を保存しました")');
+    L.push('');
+  }
+  if (flags.excel) {
+    L.push('# Excelファイルに出力する');
+    L.push('save_excel("stock.xlsx", [header] + table)');
+    L.push('print("Excelファイル（stock.xlsx）を保存しました")');
+    L.push('');
+  }
+  return { code: L.join('\n'), summary: '証券情報：' + (st ? st.name + '（' + st.symbol + '）' : '実行時に銘柄入力') + '／' + rg.label + '／' + outsSummary(flags) };
+}
+
+/* ---------- 自動作成：振り分け ---------- */
+function generateProgram(text) {
+  text = String(text || '');
+  if (/郵便番号|住所|〒/.test(text) || /\d{3}-?\d{4}/.test(text)) return genZip(text);
+  if (/ビットコイン|イーサリアム|暗号|仮想通貨|BTC|ETH/i.test(text)) return genCrypto(text);
+  if (/証券|株価|株式|チャート|銘柄/.test(text) || STOCK_NAMES.some(([w]) => text.includes(w))) return genStock(text);
+  if (/為替|ドル円|レート|換算|ドル|ユーロ|ポンド|ウォン/.test(text) && /履歴|推移|過去/.test(text)) return genFxHist(text);
+  if (/為替|レート|換算|両替|ドル|ユーロ|ポンド|ウォン/.test(text)) return genFx(text);
+  if (/祝日|休日|祭日/.test(text)) return genHoliday(text);
+  if (/地震|震度/.test(text)) return genQuake(text);
+  if (/ISS|宇宙ステーション|国際宇宙/.test(text)) return genIss(text);
+  if (/猫|ねこ|ネコ/.test(text)) return genCat(text);
+  if (/犬|いぬ|イヌ/.test(text)) return genDog(text);
+  if (/書籍|小説|著者|の本|本を検索/.test(text)) return genBook(text);
+  if (/時刻|何時|時計/.test(text)) return genTime(text);
+  if (/天気|予報/.test(text)) return genWeather(text);
+  if (/とは|調べ|ウィキ|wikipedia|意味/i.test(text)) return genWiki(text);
+  return genWeather(text);
+}
+
+/* 名前のつづり間違いを、候補の名前に置き換える（文字列・コメントの中は触らない） */
+function applyNameFixes(code, fixes) {
+  const log = [];
+  let cur = code;
+  for (const f of fixes || []) {
+    if (!f.suggestion || f.name === f.suggestion) continue;
+    const mask = codeMask(cur);
+    const re = new RegExp('\\b' + f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+    let count = 0, out = '', last = 0, m;
+    while ((m = re.exec(cur)) !== null) {
+      if (!mask[m.index]) continue;
+      out += cur.slice(last, m.index) + f.suggestion;
+      last = m.index + f.name.length;
+      count++;
+    }
+    if (count) {
+      cur = out + cur.slice(last);
+      log.push('「' + f.name + '」を「' + f.suggestion + '」に直しました（' + count + 'か所）');
+    }
+  }
+  return { code: cur, log };
+}
+</script>
+
+<script type="text/plain" id="pyhelpers">
+import builtins
+builtins.input = lambda prompt='': __js_input(prompt)
+
+import ast, difflib, json
+
+def __check_all(src):
+    errors = []
+    lines = src.split('\n')
+    seen = set()
+    opener_line = -1
+    for _ in range(6):
+        cur = '\n'.join(lines)
+        try:
+            compile(cur, '<input>', 'exec', ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+            break
+        except SyntaxError as e:
+            ln = e.lineno or 1
+            msg = e.msg or ''
+            if ln < 1 or ln > len(lines):
+                errors.append({'line': ln, 'offset': e.offset or 0, 'msg': msg})
+                break
+            if ln in seen:
+                break
+            raw = lines[ln - 1]
+            indent = raw[:len(raw) - len(raw.lstrip())]
+            stripped = raw.strip()
+            is_indent_err = 'indent' in msg
+            if is_indent_err and ln == opener_line + 1:
+                lines[ln - 1] = 'pass'
+                opener_line = -1
+                continue
+            seen.add(ln)
+            errors.append({'line': ln, 'offset': e.offset or 0, 'msg': msg})
+            kw = stripped.split(' ')[0].split('(')[0].rstrip(':')
+            if kw in ('if', 'elif'):
+                lines[ln - 1] = indent + 'if True:'
+                opener_line = ln
+            elif kw == 'for':
+                lines[ln - 1] = indent + 'for _ in []:'
+                opener_line = ln
+            elif kw == 'while':
+                lines[ln - 1] = indent + 'while False:'
+                opener_line = ln
+            elif kw == 'def':
+                lines[ln - 1] = indent + 'def __dummy():'
+                opener_line = ln
+            elif kw == 'class':
+                lines[ln - 1] = indent + 'class __Dummy:'
+                opener_line = ln
+            elif is_indent_err:
+                lines[ln - 1] = 'pass'
+                opener_line = -1
+            else:
+                lines[ln - 1] = indent + 'pass'
+                opener_line = ln if stripped.endswith(':') else -1
+    return json.dumps(errors)
+
+def __namecheck(src):
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return '[]'
+    defined = set(dir(builtins)) | {'__name__', '__file__', '__doc__', 'api_get', 'save_file', 'save_pdf', 'save_pdf_html', 'save_text', 'save_csv', 'save_excel'}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            defined.add(node.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            defined.add(node.name)
+        elif isinstance(node, ast.Import):
+            for a in node.names:
+                defined.add((a.asname or a.name).split('.')[0])
+        elif isinstance(node, ast.ImportFrom):
+            for a in node.names:
+                if a.name != '*':
+                    defined.add(a.asname or a.name)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            defined.add(node.name)
+        elif isinstance(node, ast.arg):
+            defined.add(node.arg)
+    found = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id not in defined:
+            if node.id not in found:
+                close = difflib.get_close_matches(node.id, sorted(defined), n=1, cutoff=0.6)
+                found[node.id] = {'name': node.id, 'line': node.lineno, 'suggestion': close[0] if close else ''}
+    return json.dumps(sorted(found.values(), key=lambda d: d['line']))
+</script>
+<script type="text/plain" id="pyrunprelude">
+try:
+    from pyodide.http import pyfetch as __pyfetch
+    async def api_get(url):
+        __r = await __pyfetch(url)
+        return await __r.json()
+except Exception:
+    pass
+
+try:
+    from js import document as __doc
+    from js import URL as __js_URL
+    from js import Blob as __js_Blob
+    from pyodide.ffi import toJs as __toJs
+    import io as __io
+    import csv as __csvmod
+    def __download(filename, text, mime):
+        blob = __js_Blob.new(__toJs([str(text)]), __toJs({'type': mime}))
+        url = __js_URL.createObjectURL(blob)
+        a = __doc.createElement('a')
+        a.href = url
+        a.download = str(filename)
+        __doc.body.appendChild(a)
+        a.click()
+        a.remove()
+    def save_file(filename, text):
+        __download(filename, text, 'text/html;charset=utf-8')
+    def save_text(filename, text):
+        __download(filename, text, 'text/plain;charset=utf-8')
+    def save_csv(filename, header, rows):
+        buf = __io.StringIO()
+        w = __csvmod.writer(buf)
+        if header:
+            w.writerow(header)
+        for r in rows:
+            w.writerow(r)
+        __download(filename, '\ufeff' + buf.getvalue(), 'text/csv;charset=utf-8')
+except Exception:
+    def save_file(filename, text):
+        print(text)
+    def save_text(filename, text):
+        print(text)
+    def save_csv(filename, header, rows):
+        if header:
+            print(','.join(str(c) for c in header))
+        for r in rows:
+            print(','.join(str(c) for c in r))
+
+try:
+    from js import __makeExcel as __mkxl
+    from pyodide.ffi import toJs as __toJs2
+    def save_excel(filename, table):
+        __mkxl(__toJs2(table), str(filename))
+except Exception:
+    def save_excel(filename, table):
+        for row in table:
+            print(row)
+
+try:
+    from js import __makePdf as __mkpdf
+    import html as __htmllib
+    def save_pdf(filename, title, lines):
+        body = '<br>'.join(__htmllib.escape(str(x)) for x in lines)
+        html_text = '<h1 style="font-size:20px;">' + __htmllib.escape(str(title)) + '</h1><div style="font-size:13px;line-height:1.8;">' + body + '</div>'
+        __mkpdf(html_text, str(filename))
+except Exception:
+    def save_pdf(filename, title, lines):
+        print(title)
+        for x in lines:
+            print(x)
+
+try:
+    from js import __makePdf as __mkpdf2
+    def save_pdf_html(filename, html_text):
+        __mkpdf2(str(html_text), str(filename))
+except Exception:
+    def save_pdf_html(filename, html_text):
+        print(html_text)
+
+try:
+    import sys as __sys
+    import types as __types
+    import json as _json
+    from js import XMLHttpRequest as __XHR
+
+    def __fetch_sync(url, method='GET', body=None):
+        xhr = __XHR.new()
+        xhr.open(method, url, False)
+        if body is None:
+            xhr.send()
+        else:
+            xhr.send(body)
+        status = int(xhr.status or 0)
+        if status == 0:
+            raise OSError('APIに接続できませんでした（ネットワークエラー、またはAPI側がブラウザからのアクセスを許可していない可能性があります）')
+        return str(xhr.responseText), status
+
+    class __UrlopenResponse:
+        def __init__(self, text, status, url):
+            self._text = text
+            self.status = status
+            self._url = url
+        def read(self, *a):
+            return self._text.encode('utf-8')
+        def geturl(self):
+            return self._url
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    def __urlopen(url, data=None, timeout=None, **kw):
+        u = url.full_url if hasattr(url, 'full_url') else str(url)
+        text, status = __fetch_sync(u, 'POST' if data is not None else 'GET', data)
+        if status < 200 or status >= 300:
+            raise OSError('HTTP Error ' + str(status))
+        return __UrlopenResponse(text, status, u)
+
+    __ur = __types.ModuleType('urllib.request')
+    __ur.urlopen = __urlopen
+    __sys.modules['urllib.request'] = __ur
+    import urllib as __upkg
+    __upkg.request = __ur
+
+    class __ReqResponse:
+        def __init__(self, text, status):
+            self.text = text
+            self.status_code = status
+            self.content = text.encode('utf-8')
+        def json(self):
+            return _json.loads(self.text)
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise Exception('HTTPエラー: ' + str(self.status_code))
+
+    def __req_get(url, **kw):
+        text, status = __fetch_sync(str(url), 'GET')
+        return __ReqResponse(text, status)
+
+    def __req_post(url, data=None, json=None, **kw):
+        body = None
+        if json is not None:
+            body = _json.dumps(json)
+        elif data is not None:
+            body = data if isinstance(data, str) else str(data)
+        text, status = __fetch_sync(str(url), 'POST', body)
+        return __ReqResponse(text, status)
+
+    __rq = __types.ModuleType('requests')
+    __rq.get = __req_get
+    __rq.post = __req_post
+    __sys.modules['requests'] = __rq
+except Exception:
+    pass
+
+# concurrent.futures の簡易版（ブラウザではスレッドが使えないため、順番に実行します）
+try:
+    from concurrent.futures import ThreadPoolExecutor as __RealTPE
+    with __RealTPE(max_workers=1) as __ex:
+        __ex.submit(lambda: 1).result()
+except Exception:
+    try:
+        import sys as __sys2
+        import types as __types2
+
+        class _SyncFuture:
+            def __init__(self, fn, args, kwargs):
+                self._done = True
+                try:
+                    self._result = fn(*args, **kwargs)
+                    self._exc = None
+                except Exception as e:
+                    self._result = None
+                    self._exc = e
+            def result(self, timeout=None):
+                if self._exc is not None:
+                    raise self._exc
+                return self._result
+            def exception(self, timeout=None):
+                return self._exc
+            def done(self):
+                return True
+            def cancelled(self):
+                return False
+            def add_done_callback(self, fn):
+                fn(self)
+
+        class _SyncExecutor:
+            def __init__(self, max_workers=None, *a, **k):
+                pass
+            def submit(self, fn, *args, **kwargs):
+                return _SyncFuture(fn, args, kwargs)
+            def map(self, fn, *iterables, **kwargs):
+                return iter([fn(*args) for args in zip(*iterables)])
+            def shutdown(self, wait=True, **k):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        def __as_completed(fs, timeout=None):
+            return list(fs)
+
+        def __wait(fs, timeout=None, return_when=None):
+            return (set(fs), set())
+
+        __cf = __types2.ModuleType('concurrent.futures')
+        __cf.Future = _SyncFuture
+        __cf.ThreadPoolExecutor = _SyncExecutor
+        __cf.ProcessPoolExecutor = _SyncExecutor
+        __cf.as_completed = __as_completed
+        __cf.wait = __wait
+        __cf.FIRST_COMPLETED = 'FIRST_COMPLETED'
+        __cf.ALL_COMPLETED = 'ALL_COMPLETED'
+        __sys2.modules['concurrent.futures'] = __cf
+        __pkg = __types2.ModuleType('concurrent')
+        __pkg.futures = __cf
+        __sys2.modules['concurrent'] = __pkg
+    except Exception:
+        pass
+</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+"use strict";
+const editor = document.getElementById('editor');
+const backdrop = document.getElementById('backdrop');
+const gutter = document.getElementById('gutter');
+const issuesBox = document.getElementById('issues');
+const fixLogBox = document.getElementById('fixLog');
+const consoleBox = document.getElementById('console');
+const pyStatus = document.getElementById('pyStatus');
+const titleInput = document.getElementById('titleInput');
+editor.setAttribute('wrap', 'off');
+
+let pyodide = null, pyReady = false, currentIssues = [];
+
+/* ---------- 履歴（戻る／進む） ---------- */
+let historyStack = [''], hIndex = 0;
+const btnUndo = document.getElementById('btnUndo');
+const btnRedo = document.getElementById('btnRedo');
+const checkStatus = document.getElementById('checkStatus');
+function updateUndoButtons() {
+  btnUndo.disabled = hIndex <= 0;
+  btnRedo.disabled = hIndex >= historyStack.length - 1;
+}
+function pushHistory(code) {
+  if (historyStack[hIndex] === code) return;
+  historyStack = historyStack.slice(0, hIndex + 1);
+  historyStack.push(code);
+  if (historyStack.length > 100) historyStack.shift();
+  hIndex = historyStack.length - 1;
+  updateUndoButtons();
+}
+async function applyHistory() {
+  editor.value = historyStack[hIndex];
+  updateUndoButtons();
+  fixLogBox.style.display = 'none';
+  await runFullCheck();
+  editor.focus();
+}
+btnUndo.addEventListener('click', () => { if (hIndex > 0) { hIndex--; applyHistory(); } });
+btnRedo.addEventListener('click', () => { if (hIndex < historyStack.length - 1) { hIndex++; applyHistory(); } });
+
+/* ---------- リセット ---------- */
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!editor.value) return;
+  pushHistory(editor.value);
+  pushHistory('');
+  editor.value = '';
+  currentIssues = [];
+  issuesBox.innerHTML = '<div class="issue ok">リセットしました。新しいプログラムを貼り付けるか、書き込んでください。（⏪ 戻る で元に戻せます）</div>';
+  fixLogBox.style.display = 'none';
+  consoleBox.innerHTML = '<span class="csys">「実行する」を押すと、ここに結果が表示されます。</span>';
+  checkStatus.textContent = '';
+  updateUndoButtons();
+  renderEditor();
+  editor.focus();
+});
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+/* ---------- ハイライト・行番号の描画 ---------- */
+function renderEditor() {
+  const code = editor.value;
+  const lines = code.split('\n');
+  const levelByLine = {};
+  for (const iss of currentIssues) {
+    if (iss.level === 'err') levelByLine[iss.line] = 'err';
+    else if (levelByLine[iss.line] !== 'err') levelByLine[iss.line] = 'warn';
+  }
+  backdrop.innerHTML = lines.map((ln, i) => {
+    const cls = levelByLine[i + 1] || '';
+    return '<span class="line ' + cls + '">' + (esc(ln) || ' ') + '</span>';
+  }).join('');
+  gutter.innerHTML = lines.map((_, i) => {
+    const cls = levelByLine[i + 1] === 'err' ? 'gerr' : (levelByLine[i + 1] === 'warn' ? 'gwarn' : '');
+    return '<span class="' + cls + '">' + (i + 1) + '</span>';
+  }).join('\n');
+  syncScroll();
+}
+function syncScroll() {
+  backdrop.scrollTop = editor.scrollTop;
+  backdrop.scrollLeft = editor.scrollLeft;
+  gutter.scrollTop = editor.scrollTop;
+}
+editor.addEventListener('scroll', syncScroll);
+
+/* ---------- 結果表示 ---------- */
+function caretLine(srcline, offset) {
+  if (!srcline || !offset) return '';
+  let width = 0;
+  const upto = srcline.slice(0, offset - 1);
+  for (const ch of upto) {
+    if (ch === '\t') width += 4;
+    else if (ch.charCodeAt(0) > 0xff) width += 2;
+    else width += 1;
+  }
+  return ' '.repeat(width) + '^ ここ';
+}
+function renderIssues(issues) {
+  currentIssues = issues;
+  if (!issues.length) {
+    issuesBox.innerHTML = editor.value.trim() === ''
+      ? '<div class="issue ok">まだチェックしていません。プログラムを入力すると自動でチェックします。</div>'
+      : '<div class="issue ok">✅ 問題は見つかりませんでした。このまま実行できそうです。</div>';
+  } else {
+    let html = issues.map(iss => {
+      let extra = '';
+      if (iss.srcline) {
+        extra = '<br><code style="white-space:pre">' + esc(iss.srcline) + '</code>';
+        const caret = caretLine(iss.srcline, iss.offset);
+        if (caret) extra += '<br><code style="white-space:pre">' + esc(caret) + '</code>';
+      }
+      return '<div class="issue ' + (iss.level === 'err' ? 'err' : 'warn') + '">' +
+        '<span class="where">' + (iss.level === 'err' ? '🔴' : '🟡') + ' ' + iss.line + '行目：' + esc(iss.title) + '</span>' + extra + '<br>' +
+        '<span class="hint">💡 ' + iss.hint + '</span></div>';
+    }).join('');
+    if (issues.filter(i => i.kind === 'syntax').length >= 2) {
+      html += '<div class="issue warn">📌 文法エラーが複数あります。2つ目以降は、最初のエラーの影響で出ていることもあります。<b>まず最初のエラーを直す</b>のがおすすめです。</div>';
+    }
+    issuesBox.innerHTML = html;
+  }
+  renderEditor();
+}
+
+/* ---------- Python（Pyodide）読み込み ---------- */
+async function initPyodide() {
+  try {
+    pyodide = await loadPyodide();
+    pyodide.globals.set('__js_input', (p) => {
+      const v = window.prompt(p ? String(p) : '入力してください');
+      return v === null ? '' : v;
+    });
+    await pyodide.runPythonAsync(document.getElementById('pyhelpers').textContent);
+    pyReady = true;
+    pyStatus.textContent = '✅ Python準備OK（文法チェック・実行が使えます）';
+  } catch (e) {
+    pyStatus.textContent = '⚠ Pythonの読み込みに失敗しました（ネット接続が必要）。基本チェックだけ使えます。';
+  }
+}
+initPyodide();
+
+async function pythonSyntaxIssues(code) {
+  if (!pyReady) return [];
+  try {
+    const res = pyodide.globals.get('__check_all')(code);
+    const list = JSON.parse(res || '[]');
+    const lines = code.split('\n');
+    return list.map(d => ({
+      line: d.line, level: 'err', kind: 'syntax',
+      title: '文法エラーです',
+      hint: syntaxHint(d.msg),
+      srcline: lines[d.line - 1] || '',
+      offset: d.offset || 0
+    }));
+  } catch (e) { return []; }
+}
+
+/* ---------- 名前チェック（未定義の名前・つづり間違い） ---------- */
+let lastNameFixes = [];
+async function pythonNameIssues(code) {
+  if (!pyReady) { lastNameFixes = []; return []; }
+  try {
+    const res = pyodide.globals.get('__namecheck')(code);
+    const list = JSON.parse(res || '[]');
+    lastNameFixes = list.filter(d => d.suggestion).map(d => ({ name: d.name, suggestion: d.suggestion, line: d.line }));
+    return list.map(d => ({
+      line: d.line, level: 'err', kind: 'name',
+      title: '「' + d.name + '」という名前は定義されていません',
+      hint: d.suggestion
+        ? '名前のつづり間違いかもしれません。もしかして「' + d.suggestion + '」ですか？「自動訂正」で直せます。'
+        : 'その名前の変数や関数は、プログラムの中に作られていません。つづりを確認するか、先に作ってから使いましょう。'
+    }));
+  } catch (e) { return []; }
+}
+
+/* ---------- チェック実行 ---------- */
+async function runFullCheck() {
+  const code = editor.value;
+  const issues = staticChecks(code);
+  const synList = await pythonSyntaxIssues(code);
+  for (const syn of synList) if (!issues.some(i => i.line === syn.line && i.level === 'err')) issues.push(syn);
+  const nameIssues = await pythonNameIssues(code);
+  for (const ni of nameIssues) if (!issues.some(i => i.line === ni.line && i.kind === 'name')) issues.push(ni);
+  issues.sort((a, b) => a.line - b.line);
+  renderIssues(issues);
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  checkStatus.textContent = '（最終チェック ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) +
+    '：' + (issues.length ? issues.length + '件の問題' : '問題なし') + '）';
+  return issues;
+}
+let debounce = null;
+editor.addEventListener('input', () => {
+  clearTimeout(debounce);
+  debounce = setTimeout(async () => {
+    pushHistory(editor.value);
+    await runFullCheck();
+  }, 500);
+});
+document.getElementById('btnCheck').addEventListener('click', runFullCheck);
+
+/* ---------- 自動訂正 ---------- */
+document.getElementById('btnFix').addEventListener('click', async () => {
+  const before = editor.value;
+  if (pyReady) { await pythonNameIssues(before); }
+  const r1 = autoFix(before);
+  const r2 = applyNameFixes(r1.code, lastNameFixes);
+  const code = r2.code;
+  const log = r1.log.concat(r2.log);
+  if (code !== before) {
+    pushHistory(before);
+    editor.value = code;
+    pushHistory(code);
+    fixLogBox.style.display = 'block';
+    fixLogBox.innerHTML = '<b>🪄 訂正した内容</b><br>' + log.map(esc).join('<br>');
+  } else if (log.length) {
+    fixLogBox.style.display = 'block';
+    fixLogBox.innerHTML = '<b>🪄 訂正した内容</b><br>' + log.map(esc).join('<br>');
+  } else {
+    fixLogBox.style.display = 'block';
+    fixLogBox.innerHTML = '自動で直せる所は見つかりませんでした。ヒントを見て手で直してみましょう。';
+  }
+  await runFullCheck();
+});
+
+/* ---------- txt出力 ---------- */
+document.getElementById('btnSave').addEventListener('click', () => {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' +
+    pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+  let title = (titleInput.value || 'python_program').trim().replace(/[\\\/:*?"<>|]/g, '_');
+  if (!title) title = 'python_program';
+  const blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = title + '_' + stamp + '.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ---------- 実行 ---------- */
+// API呼び出し用の道具（ユーザーコードの前に、同じ実行環境へ読み込む）
+const PY_RUN_PRELUDE = document.getElementById('pyrunprelude').textContent;
+function outAppend(text, cls) {
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text;
+  consoleBox.appendChild(span);
+  consoleBox.scrollTop = consoleBox.scrollHeight;
+}
+document.getElementById('btnRun').addEventListener('click', async () => {
+  if (!pyReady) { alert('Pythonの読み込みがまだ終わっていません。少し待ってから押してください。'); return; }
+  consoleBox.innerHTML = '';
+  outAppend('▶ 実行中…\n', 'csys');
+  pyodide.setStdout({ batched: s => outAppend(s + '\n') });
+  pyodide.setStderr({ batched: s => outAppend(s + '\n', 'cerr') });
+  // zoneinfo（タイムゾーン）を使うプログラムのために tzdata を読み込む
+  if (/zoneinfo/.test(editor.value) && !window.__tzLoaded) {
+    try { await pyodide.loadPackage('tzdata'); window.__tzLoaded = true; outAppend('（タイムゾーンデータを読み込みました）\n', 'csys'); } catch (e) {}
+  }
+  try {
+    // 前回の実行で作った変数・関数が残らないよう、毎回まっさらな実行環境で実行する
+    const freshGlobals = pyodide.toPy({ __name__: '__main__' });
+    try {
+      try { await pyodide.runPythonAsync(PY_RUN_PRELUDE, { globals: freshGlobals }); } catch (e) {}
+      await pyodide.runPythonAsync(editor.value, { globals: freshGlobals });
+    } finally {
+      freshGlobals.destroy();
+    }
+    outAppend('\n✅ 実行が終わりました', 'csys');
+  } catch (e) {
+    const msg = String(e.message || e);
+    outAppend('\n' + msg + '\n', 'cerr');
+    const lines = msg.split('\n').filter(l => l.trim());
+    const last = lines.length ? lines[lines.length - 1] : '';
+    const hint = runtimeHint(last);
+    if (hint) outAppend('💡 ' + hint, 'csys');
+  }
+});
+
+/* ---------- サンプル ---------- */
+document.getElementById('btnSample').addEventListener('click', async () => {
+  pushHistory(editor.value);
+  editor.value = [
+    '# サンプルのプログラム（わざと間違いが入っています）',
+    'name = "たろう"',
+    'score = 80',
+    '',
+    'if score = 100：',
+    '    print "すごい！満点です"',
+    'elif score >= 60',
+    '    print(name + "さん、合格です")',
+    'else:',
+    '    print(name + "さん、次はがんばろう")',
+    ''
+  ].join('\n');
+  pushHistory(editor.value);
+  fixLogBox.style.display = 'none';
+  await runFullCheck();
+});
+
+/* ---------- APIサンプル ---------- */
+document.getElementById('btnApiSample').addEventListener('click', async () => {
+  pushHistory(editor.value);
+  editor.value = [
+    '# APIサンプル：ネットからデータを取ってくる',
+    '# api_get(アドレス) で、APIの答え（JSON）を辞書で受け取れます',
+    '',
+    'data = await api_get("https://jsonplaceholder.typicode.com/todos/1")',
+    '',
+    'print("取れたデータ:")',
+    'print(data)',
+    'print()',
+    'print("タイトル:", data["title"])',
+    'print("完了した？:", data["completed"])',
+    ''
+  ].join('\n');
+  pushHistory(editor.value);
+  fixLogBox.style.display = 'none';
+  await runFullCheck();
+});
+
+/* ---------- PDF生成（Python側の save_pdf から呼ばれる） ---------- */
+window.__makePdf = async function (htmlText, filename) {
+  try {
+    if (!window.html2canvas || !window.jspdf) throw new Error('pdf libs not loaded');
+    const div = document.createElement('div');
+    div.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;padding:24px;background:#ffffff;color:#212121;font-family:sans-serif;';
+    div.innerHTML = htmlText;
+    document.body.appendChild(div);
+    const canvas = await window.html2canvas(div, { scale: 2 });
+    div.remove();
+    const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+    const img = canvas.toDataURL('image/png');
+    const imgWidth = 210;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+    let heightLeft = imgHeight, position = 0;
+    pdf.addImage(img, 'PNG', 0, position, imgWidth, imgHeight);
+    heightLeft -= 297;
+    while (heightLeft > 0) {
+      position -= 297;
+      pdf.addPage();
+      pdf.addImage(img, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= 297;
+    }
+    pdf.save(filename);
+    return true;
+  } catch (e) {
+    // PDF化できないときは、代わりにHTMLファイルとして保存する
+    try {
+      const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = String(filename).replace(/\.pdf$/i, '.html');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e2) {}
+    return false;
+  }
+};
+
+/* ---------- Excel生成（Python側の save_excel から呼ばれる） ---------- */
+window.__makeExcel = function (table, filename) {
+  try {
+    if (!window.XLSX) throw new Error('xlsx lib not loaded');
+    const ws = window.XLSX.utils.aoa_to_sheet(table);
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    window.XLSX.writeFile(wb, filename);
+    return true;
+  } catch (e) {
+    // Excel化できないときは、代わりにCSVファイルとして保存する
+    try {
+      const csv = table.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = String(filename).replace(/\.xlsx$/i, '.csv');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e2) {}
+    return false;
+  }
+};
+
+/* ---------- プログラム自動作成 ---------- */
+document.getElementById('btnGenerate').addEventListener('click', async () => {
+  const input = document.getElementById('genText').value.trim();
+  const spec = input || '宇都宮の3日間の天気予報を集計して、HTMLファイルに出力して';
+  const { code, summary } = generateProgram(spec);
+  pushHistory(editor.value);
+  editor.value = code;
+  pushHistory(editor.value);
+  fixLogBox.style.display = 'block';
+  fixLogBox.innerHTML = '🤖 自動作成しました：' + esc(summary) + '<br>そのまま「▶ 実行」できます。直したいところがあれば、手で直すか、概要を変えて作り直してください。';
+  await runFullCheck();
+});
+
+updateUndoButtons();
+renderEditor();
+</script>
+  <section id="apiCatalogPanel" style="display:none">
+    <h2>🌐 外部APIカタログ・接続テスト</h2>
+    <p class="note">APIを検索して、Python用サンプルコードをエディタへ挿入できます。接続テストはブラウザのfetchで実際に接続し、結果を正直に表示します（応答がない場合は「応答なし」と表示し、成功扱いにはしません）。「検証OK」は2026-11-25に実測で接続とCORSを確認したものです。APIキーが必要なものは、キー未設定でも他の機能に影響しません。</p>
+    <div class="api-tools">
+      <input id="apiSearch" type="search" placeholder="API名・用途・キーワードで検索">
+      <select id="apiCategory"><option value="">すべてのカテゴリ</option></select>
+      <select id="apiAuth"><option value="">認証条件すべて</option><option>不要</option><option>条件付き</option><option>必要</option><option>要確認</option><option>提供終了</option></select>
+      <select id="apiStatusFilter"><option value="">状態すべて</option><option value="ok">検証OK</option><option value="unverified">未確認</option><option value="cors">ブラウザ制限</option><option value="limited">利用制限あり</option><option value="key">キー必要</option><option value="ended">提供終了</option><option value="na">ポータル型</option></select>
+    </div>
+    <div id="apiCount"></div>
+    <div id="apiList"></div>
+    <h2 style="margin-top:16px">接続テスト結果</h2>
+    <div id="apiTestResult">APIカードの「接続テスト」を押すと結果を表示します。</div>
+  </section>
+
+<script id="apiCatalogData">
+const API_CATALOG = [
+  {"id":"open-meteo","name":"Open-Meteo","category":"天気・気象","description":"世界の現在天気・予報","url":"https://api.open-meteo.com/v1/forecast?latitude=35.68&longitude=139.69&current=temperature_2m,wind_speed_10m","auth":"不要","res":"JSON","status":"ok","notes":"座標を変更可能。非商用利用条件・出典表示を確認","builtin":true},
+  {"id":"met-no","name":"MET Norway","category":"天気・気象","description":"世界の天気予報","url":"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=35.68&lon=139.69","auth":"不要","res":"JSON","status":"ok","notes":"User-Agent等の利用条件を確認"},
+  {"id":"weather-gov","name":"National Weather Service","category":"天気・気象","description":"米国の予報・警報","url":"https://api.weather.gov/points/39.7456,-97.0892","auth":"不要","res":"JSON","status":"ok","notes":"米国向け。地点情報から予報URLを取得"},
+  {"id":"wttr","name":"wttr.in","category":"天気・気象","description":"都市名による天気情報","url":"https://wttr.in/Tokyo?format=j1","auth":"不要","res":"JSON","status":"ok","notes":"応答が大きい場合あり。利用条件確認"},
+  {"id":"sunrise","name":"Sunrise-Sunset","category":"天気・気象","description":"日の出・日の入り","url":"https://api.sunrise-sunset.org/json?lat=35.68&lng=139.69&formatted=0","auth":"不要","res":"JSON","status":"ok","notes":"緯度経度を変更可能"},
+  {"id":"7timer","name":"7Timer","category":"天気・気象","description":"天気予報・気象モデル","url":"https://www.7timer.info/bin/api.pl?lon=139.69&lat=35.68&product=civil&output=json","auth":"不要","res":"JSON","status":"cors","notes":"CORSで直接接続できない場合あり"},
+  {"id":"openaq","name":"OpenAQ","category":"天気・気象","description":"大気汚染・PM2.5等","url":"https://api.openaq.org/v3/locations","auth":"必要","res":"JSON","status":"key","notes":"現行APIキー・仕様を確認"},
+  {"id":"carbon","name":"UK Carbon Intensity","category":"天気・気象","description":"英国の電力CO2排出強度","url":"https://api.carbonintensity.org.uk/intensity","auth":"不要","res":"JSON","status":"ok","notes":"英国向け"},
+  {"id":"noaa-tides","name":"NOAA Tides and Currents","category":"天気・気象","description":"潮位・海水温・海洋観測","url":"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=8518750&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json","auth":"不要","res":"JSON","status":"ok","notes":"観測所・製品コードを指定"},
+  {"id":"open-meteo-air","name":"Open-Meteo Air Quality","category":"天気・気象","description":"PM10・PM2.5・花粉等","url":"https://air-quality-api.open-meteo.com/v1/air-quality?latitude=35.68&longitude=139.69&current=pm10,pm2_5","auth":"不要","res":"JSON","status":"ok","notes":"座標を変更可能"},
+  {"id":"nominatim","name":"OpenStreetMap Nominatim","category":"地図・位置情報","description":"住所・地名から座標を検索","url":"https://nominatim.openstreetmap.org/search?q=Tsukuba&format=jsonv2&limit=3","auth":"不要","res":"JSON","status":"ok","notes":"最大1 req/sec等の利用ポリシー厳守"},
+  {"id":"photon","name":"Photon Geocoder","category":"地図・位置情報","description":"地名・住所検索","url":"https://photon.komoot.io/api/?q=Tsukuba","auth":"不要","res":"JSON","status":"ok","notes":"公開サーバーの利用制限確認"},
+  {"id":"osrm","name":"OSRM Routing","category":"地図・位置情報","description":"経路距離・所要時間","url":"https://router.project-osrm.org/route/v1/driving/139.69,35.68;139.70,35.69?overview=false","auth":"不要","res":"JSON","status":"ok","notes":"デモサーバーは大量・商用利用向けでない"},
+  {"id":"opentopo","name":"OpenTopoData","category":"地図・位置情報","description":"地点の標高","url":"https://api.opentopodata.org/v1/srtm30m?locations=35.68,139.69","auth":"不要","res":"JSON","status":"cors","notes":"緯度,経度の順"},
+  {"id":"ipify","name":"ipify","category":"地図・位置情報","description":"アクセス元のグローバルIP","url":"https://api.ipify.org?format=json","auth":"不要","res":"JSON","status":"ok","notes":"個人情報に配慮"},
+  {"id":"geojs","name":"GeoJS","category":"地図・位置情報","description":"IPベースの国・地域推定","url":"https://get.geojs.io/v1/ip/geo.json","auth":"不要","res":"JSON","status":"ok","notes":"IPからの概略推定で住所ではない"},
+  {"id":"postcodes","name":"Postcodes.io","category":"地図・位置情報","description":"英国郵便番号検索","url":"https://api.postcodes.io/postcodes/SW1A1AA","auth":"不要","res":"JSON","status":"ok","notes":"英国向け"},
+  {"id":"gsi-elevation","name":"国土地理院 標高API","category":"地図・位置情報","description":"日本国内の標高","url":"https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=139.69&lat=35.68&outtype=JSON","auth":"不要","res":"JSON","status":"ok","notes":"データ利用条件・出典表示を確認"},
+  {"id":"rest-countries","name":"REST Countries","category":"地図・位置情報","description":"国名・首都・通貨・言語","url":"https://restcountries.com/v3.1/name/japan","auth":"要確認","res":"JSON","status":"unverified","notes":"現行版・認証要否を公式仕様で確認"},
+  {"id":"bigdatacloud","name":"BigDataCloud Reverse Geocoding","category":"地図・位置情報","description":"緯度経度から地域名を取得","url":"https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=35.68&longitude=139.69&localityLanguage=ja","auth":"不要","res":"JSON","status":"unverified","notes":"ブラウザ利用条件確認"},
+  {"id":"estat","name":"e-Stat 政府統計API","category":"日本の行政・統計","description":"人口・物価・労働・産業統計","url":"https://api.e-stat.go.jp/rest/3.0/app/json/getStatsList?appId=YOUR_APP_ID&limit=10","auth":"必要","res":"JSON","status":"key","notes":"アプリケーションID取得"},
+  {"id":"reinfolib","name":"不動産情報ライブラリ","category":"日本の行政・統計","description":"不動産取引価格・地価等","url":"https://www.reinfolib.mlit.go.jp/","auth":"要確認","res":"JSON","status":"na","notes":"API利用登録・キー・現行仕様確認"},
+  {"id":"mlit-data","name":"国土交通データプラットフォーム","category":"日本の行政・統計","description":"交通・インフラ・国土データ","url":"https://www.mlit-data.jp/","auth":"要確認","res":"JSON","status":"na","notes":"API仕様書と利用登録を確認"},
+  {"id":"j-shis","name":"J-SHIS","category":"日本の行政・統計","description":"地震ハザード・地盤情報","url":"https://www.j-shis.bosai.go.jp/map/api-builder/","auth":"要確認","res":"JSON","status":"na","notes":"APIごとのURL・パラメータ確認"},
+  {"id":"jma","name":"気象庁 防災情報","category":"日本の行政・統計","description":"地震・津波・警報・台風","url":"https://www.jma.go.jp/bosai/","auth":"要確認","res":"JSON","status":"na","notes":"画面用データをAPIと決めつけず提供仕様を確認"},
+  {"id":"p2pquake","name":"P2P地震情報","category":"日本の行政・統計","description":"地震・震度・津波履歴","url":"https://api.p2pquake.net/v2/history?codes=551&limit=5","auth":"不要","res":"JSON","status":"ok","notes":"既存機能との重複確認","builtin":true},
+  {"id":"holidays-jp","name":"日本の祝日API","category":"日本の行政・統計","description":"日本の祝日一覧","url":"https://holidays-jp.github.io/api/v1/date.json","auth":"不要","res":"JSON","status":"ok","notes":"既存機能との重複確認","builtin":true},
+  {"id":"nager-date","name":"Nager.Date","category":"日本の行政・統計","description":"各国の祝日","url":"https://date.nager.at/api/v3/PublicHolidays/2026/JP","auth":"不要","res":"JSON","status":"ok","notes":"年と国コードを変更可能"},
+  {"id":"egov-laws","name":"e-Gov 法令API","category":"日本の行政・統計","description":"日本の法令検索","url":"https://laws.e-gov.go.jp/api/1/","auth":"不要","res":"XML","status":"unverified","notes":"APIバージョンと仕様確認"},
+  {"id":"ndl","name":"国立国会図書館サーチ","category":"日本の行政・統計","description":"書籍・雑誌・資料検索","url":"https://ndlsearch.ndl.go.jp/","auth":"要確認","res":"JSON","status":"na","notes":"APIの提供形式・利用条件確認"},
+  {"id":"resas","name":"RESAS API","category":"日本の行政・統計","description":"地域経済・人口・観光","url":"https://opendata.resas-portal.go.jp/","auth":"提供終了","res":"JSON","status":"ended","notes":"2025-03-24提供終了。新規実装しない"},
+  {"id":"usgs","name":"USGS Earthquake API","category":"防災・地震","description":"世界の地震情報","url":"https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson","auth":"不要","res":"JSON","status":"ok","notes":"GeoJSON形式"},
+  {"id":"nasa-eonet","name":"NASA EONET","category":"防災・地震","description":"山火事・火山・暴風雨","url":"https://eonet.gsfc.nasa.gov/api/v3/events","auth":"不要","res":"JSON","status":"unverified","notes":"自然災害イベント"},
+  {"id":"nasa-images","name":"NASA Image and Video Library","category":"宇宙・科学","description":"NASAの画像・動画検索","url":"https://images-api.nasa.gov/search?q=earth","auth":"不要","res":"JSON","status":"ok","notes":"画像URLは別途取得"},
+  {"id":"nasa-apod","name":"NASA APOD","category":"宇宙・科学","description":"今日の天文写真","url":"https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY","auth":"必要","res":"JSON","status":"key","notes":"DEMO_KEYは試用枠・利用制限あり"},
+  {"id":"nasa-donki","name":"NASA DONKI","category":"宇宙・科学","description":"太陽フレア・宇宙天気","url":"https://api.nasa.gov/DONKI/FLR?api_key=DEMO_KEY","auth":"必要","res":"JSON","status":"key","notes":"本番ではAPIキーをサーバー側に保管"},
+  {"id":"celestrak","name":"CelesTrak","category":"宇宙・科学","description":"人工衛星の軌道要素","url":"https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json","auth":"不要","res":"JSON","status":"ok","notes":"データ形式・利用条件確認"},
+  {"id":"iss","name":"Where the ISS at?","category":"宇宙・科学","description":"ISSの現在位置","url":"https://api.wheretheiss.at/v1/satellites/25544","auth":"不要","res":"JSON","status":"ok","notes":"既存機能との重複確認","builtin":true},
+  {"id":"openalex","name":"OpenAlex","category":"科学・研究","description":"学術論文・著者・研究機関","url":"https://api.openalex.org/works?search=robotics&per-page=5","auth":"不要","res":"JSON","status":"limited","notes":"大量アクセス時は利用条件確認"},
+  {"id":"crossref","name":"Crossref","category":"科学・研究","description":"DOI・論文出版情報","url":"https://api.crossref.org/works?query=robotics&rows=5","auth":"不要","res":"JSON","status":"ok","notes":"大量アクセスを避ける"},
+  {"id":"arxiv","name":"arXiv","category":"科学・研究","description":"AI・物理・数学等の論文","url":"https://export.arxiv.org/api/query?search_query=all:robotics&max_results=5","auth":"不要","res":"XML","status":"cors","notes":"Atom/XML形式。JSONではない"},
+  {"id":"pubchem","name":"PubChem PUG REST","category":"科学・研究","description":"化学物質・分子式・分子量","url":"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/caffeine/property/MolecularFormula,MolecularWeight/JSON","auth":"不要","res":"JSON","status":"ok","notes":"利用頻度・応答形式確認"},
+  {"id":"gbif","name":"GBIF","category":"科学・研究","description":"生物種・分布・観察記録","url":"https://api.gbif.org/v1/occurrence/search?limit=5&country=JP","auth":"不要","res":"JSON","status":"ok","notes":"データライセンス確認"},
+  {"id":"ncbi","name":"NCBI E-utilities","category":"科学・研究","description":"PubMed・遺伝子・生物医学文献","url":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=robotics&retmode=json","auth":"条件付き","res":"JSON","status":"ok","notes":"アクセス頻度制限。APIキーで上限変更"},
+  {"id":"uniprot","name":"UniProt","category":"科学・研究","description":"タンパク質・配列情報","url":"https://rest.uniprot.org/uniprotkb/search?query=insulin&format=json","auth":"不要","res":"JSON","status":"ok","notes":"検索結果サイズに注意"},
+  {"id":"rcsb","name":"RCSB Protein Data Bank","category":"科学・研究","description":"タンパク質立体構造","url":"https://data.rcsb.org/rest/v1/core/entry/1CBS","auth":"不要","res":"JSON","status":"ok","notes":"構造データは別形式の場合あり"},
+  {"id":"worldbank","name":"World Bank","category":"金融・為替","description":"世界人口・GDP・教育統計","url":"https://api.worldbank.org/v2/country/JPN/indicator/SP.POP.TOTL?format=json","auth":"不要","res":"JSON","status":"ok","notes":"JSON形式指定"},
+  {"id":"eurostat","name":"Eurostat","category":"金融・為替","description":"欧州の人口・雇用・物価","url":"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?geo=DE","auth":"不要","res":"JSON","status":"ok","notes":"統計コードとパラメータ確認"},
+  {"id":"nobel","name":"Nobel Prize API","category":"書籍・辞書","description":"ノーベル賞受賞者","url":"https://api.nobelprize.org/2.1/laureates?limit=10","auth":"不要","res":"JSON","status":"ok","notes":"ページング可能"},
+  {"id":"frankfurter","name":"Frankfurter","category":"金融・為替","description":"為替レート・過去レート","url":"https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY,EUR","auth":"不要","res":"JSON","status":"ok","notes":"既存為替機能と重複確認","builtin":true},
+  {"id":"kraken","name":"Kraken","category":"金融・為替","description":"暗号資産の市場価格","url":"https://api.kraken.com/0/public/Ticker?pair=XBTUSD","auth":"不要","res":"JSON","status":"ok","notes":"公開市場データ。取引APIは別認証"},
+  {"id":"coingecko","name":"CoinGecko","category":"金融・為替","description":"暗号資産価格・時価総額","url":"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd,jpy","auth":"条件付き","res":"JSON","status":"ok","notes":"プラン・APIキー・回数制限確認","builtin":true},
+  {"id":"fred","name":"FRED","category":"金融・為替","description":"米国のGDP・金利・物価","url":"https://api.stlouisfed.org/fred/series/observations?series_id=GDP&api_key=YOUR_API_KEY&file_type=json","auth":"必要","res":"JSON","status":"key","notes":"APIキー取得"},
+  {"id":"alpha-vantage","name":"Alpha Vantage","category":"金融・為替","description":"株価・為替・テクニカル指標","url":"https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=IBM&apikey=YOUR_API_KEY","auth":"必要","res":"JSON","status":"key","notes":"無料枠・回数制限確認"},
+  {"id":"sec","name":"SEC EDGAR","category":"金融・為替","description":"米国企業の提出書類","url":"https://data.sec.gov/submissions/CIK0000320193.json","auth":"不要","res":"JSON","status":"unverified","notes":"User-Agent・アクセス条件を確認"},
+  {"id":"treasury","name":"US Treasury Fiscal Data","category":"金融・為替","description":"米国政府財政・債務","url":"https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates","auth":"不要","res":"JSON","status":"ok","notes":"ページング・データ量に注意"},
+  {"id":"gutendex","name":"Gutendex","category":"書籍・辞書","description":"公開書籍検索","url":"https://gutendex.com/books/?search=robotics","auth":"不要","res":"JSON","status":"unverified","notes":"接続環境によって403の場合あり"},
+  {"id":"openlibrary","name":"Open Library","category":"書籍・辞書","description":"書籍・著者・ISBN検索","url":"https://openlibrary.org/search.json?q=python&limit=5","auth":"不要","res":"JSON","status":"ok","notes":"既存機能との重複確認"},
+  {"id":"google-books","name":"Google Books","category":"書籍・辞書","description":"書籍・ISBN・出版社検索","url":"https://www.googleapis.com/books/v1/volumes?q=python&maxResults=5","auth":"条件付き","res":"JSON","status":"limited","notes":"APIキー・割当量を確認"},
+  {"id":"met-museum","name":"The Met Museum","category":"書籍・辞書","description":"美術品・作者・作品画像","url":"https://collectionapi.metmuseum.org/public/collection/v1/departments","auth":"不要","res":"JSON","status":"ok","notes":"部門一覧で接続確認済み。作品検索は search エンドポイントを使う"},
+  {"id":"cleveland-art","name":"Cleveland Museum of Art","category":"書籍・辞書","description":"美術品・画像・解説","url":"https://openaccess-api.clevelandart.org/api/artworks/?q=monet","auth":"不要","res":"JSON","status":"cors","notes":"オープンアクセス条件確認"},
+  {"id":"artic","name":"Art Institute of Chicago","category":"書籍・辞書","description":"美術作品・作者情報","url":"https://api.artic.edu/api/v1/artworks/search?q=monet","auth":"不要","res":"JSON","status":"unverified","notes":"画像URLは別フィールド"},
+  {"id":"archive","name":"Internet Archive","category":"書籍・辞書","description":"書籍・映像・音声検索","url":"https://archive.org/advancedsearch.php?q=subject:robotics&output=json","auth":"不要","res":"JSON","status":"ok","notes":"著作権・利用条件確認"},
+  {"id":"wikidata","name":"Wikidata","category":"書籍・辞書","description":"人物・場所・歴史データ","url":"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Tokyo&language=ja&format=json&origin=*","auth":"不要","res":"JSON","status":"ok","notes":"SPARQLは別エンドポイント"},
+  {"id":"dictionary","name":"Free Dictionary API","category":"書籍・辞書","description":"英単語の意味・発音","url":"https://api.dictionaryapi.dev/api/v2/entries/en/hello","auth":"不要","res":"JSON","status":"ok","notes":"接続可否・利用条件を実機確認"},
+  {"id":"mymemory","name":"MyMemory","category":"書籍・辞書","description":"文章翻訳","url":"https://api.mymemory.translated.net/get?q=Hello&langpair=en%7Cja","auth":"条件付き","res":"JSON","status":"limited","notes":"無料枠・利用上限確認"},
+  {"id":"github","name":"GitHub REST API","category":"プログラミング","description":"リポジトリ・ユーザー・Issue","url":"https://api.github.com/repos/python/cpython","auth":"条件付き","res":"JSON","status":"ok","notes":"匿名利用は低いレート制限。トークンはサーバー側"},
+  {"id":"gitlab","name":"GitLab API","category":"プログラミング","description":"プロジェクト・Issue・コミット","url":"https://gitlab.com/api/v4/projects?search=python","auth":"条件付き","res":"JSON","status":"ok","notes":"公開情報でもレート制限あり"},
+  {"id":"npm","name":"npm Registry","category":"プログラミング","description":"JavaScriptパッケージ情報","url":"https://registry.npmjs.org/express","auth":"不要","res":"JSON","status":"ok","notes":"パッケージ名を変更可能"},
+  {"id":"pypi","name":"PyPI JSON API","category":"プログラミング","description":"Pythonライブラリ情報","url":"https://pypi.org/pypi/requests/json","auth":"不要","res":"JSON","status":"ok","notes":"パッケージ名を変更可能"},
+  {"id":"crates","name":"crates.io","category":"プログラミング","description":"Rustパッケージ情報","url":"https://crates.io/api/v1/crates/serde","auth":"不要","res":"JSON","status":"unverified","notes":"User-Agent等の条件を確認"},
+  {"id":"stackoverflow","name":"Stack Exchange API","category":"プログラミング","description":"プログラミング質問・回答","url":"https://api.stackexchange.com/2.3/questions?site=stackoverflow&pagesize=5&order=desc&sort=activity","auth":"条件付き","res":"JSON","status":"unverified","notes":"キー・割当量・backoff確認"},
+  {"id":"hackernews","name":"Hacker News Firebase","category":"プログラミング","description":"技術ニュース・投稿ID","url":"https://hacker-news.firebaseio.com/v0/topstories.json","auth":"不要","res":"JSON","status":"ok","notes":"記事詳細はIDごとに取得"},
+  {"id":"osv","name":"OSV.dev","category":"プログラミング","description":"ソフトウェア脆弱性情報","url":"https://api.osv.dev/v1/vulns/CVE-2023-4863","auth":"不要","res":"JSON","status":"unverified","notes":"検索POSTとは別に単一ID取得例"},
+  {"id":"dummyjson","name":"DummyJSON","category":"プログラミング","description":"テスト用商品・ユーザー・投稿","url":"https://dummyjson.com/products/1","auth":"不要","res":"JSON","status":"ok","notes":"テストデータ用"},
+  {"id":"jsonplaceholder","name":"JSONPlaceholder","category":"プログラミング","description":"テスト用投稿・ユーザー・TODO","url":"https://jsonplaceholder.typicode.com/todos/1","auth":"不要","res":"JSON","status":"ok","notes":"既存APIサンプルとの重複確認"},
+  {"id":"randomuser","name":"Random User","category":"プログラミング","description":"架空ユーザー生成","url":"https://randomuser.me/api/?results=3","auth":"不要","res":"JSON","status":"ok","notes":"テスト用の架空データ"},
+  {"id":"postman-echo","name":"Postman Echo","category":"プログラミング","description":"HTTPリクエスト確認","url":"https://postman-echo.com/get?hello=world","auth":"不要","res":"JSON","status":"cors","notes":"HTTPデバッグ用"},
+  {"id":"openfoodfacts","name":"Open Food Facts","category":"食品・栄養","description":"バーコード・原材料・栄養成分","url":"https://world.openfoodfacts.org/api/v2/product/3017620422003.json","auth":"不要","res":"JSON","status":"ok","notes":"データライセンス・アクセス条件確認"},
+  {"id":"themealdb","name":"TheMealDB","category":"食品・栄養","description":"料理レシピ・材料","url":"https://www.themealdb.com/api/json/v1/1/search.php?s=chicken","auth":"条件付き","res":"JSON","status":"ok","notes":"利用プランを確認"},
+  {"id":"fruityvice","name":"Fruityvice","category":"食品・栄養","description":"果物の栄養情報","url":"https://www.fruityvice.com/api/fruit/all","auth":"不要","res":"JSON","status":"cors","notes":"サービス稼働状況を確認"},
+  {"id":"usda","name":"USDA FoodData Central","category":"食品・栄養","description":"食品のカロリー・栄養成分","url":"https://api.nal.usda.gov/fdc/v1/foods/search?query=apple&api_key=YOUR_API_KEY","auth":"必要","res":"JSON","status":"key","notes":"APIキー取得"},
+  {"id":"mbta","name":"MBTA","category":"交通","description":"ボストンの鉄道・バス情報","url":"https://api-v3.mbta.com/routes","auth":"不要","res":"JSON","status":"unverified","notes":"米国ボストン向け"},
+  {"id":"tfl","name":"Transport for London","category":"交通","description":"ロンドン交通・運行状況","url":"https://api.tfl.gov.uk/Line/Mode/tube/Status","auth":"条件付き","res":"JSON","status":"ok","notes":"利用条件・キー要否確認"},
+  {"id":"opensky","name":"OpenSky Network","category":"交通","description":"航空機の位置・飛行情報","url":"https://opensky-network.org/api/states/all","auth":"要確認","res":"JSON","status":"ok","notes":"認証・CORS・利用枠を確認"},
+  {"id":"nhtsa","name":"NHTSA vPIC","category":"交通","description":"自動車メーカー・車種情報","url":"https://vpic.nhtsa.dot.gov/api/vehicles/GetAllMakes?format=json","auth":"不要","res":"JSON","status":"ok","notes":"米国向け車両データ"},
+  {"id":"openchargemap","name":"Open Charge Map","category":"交通","description":"EV充電設備の場所","url":"https://api.openchargemap.io/v3/poi/?output=json&countrycode=JP&maxresults=5","auth":"必要","res":"JSON","status":"key","notes":"APIキー取得・利用条件確認"},
+  {"id":"pokeapi","name":"PokéAPI","category":"動物・ゲーム","description":"ポケモン・技・タイプ・能力","url":"https://pokeapi.co/api/v2/pokemon/pikachu","auth":"不要","res":"JSON","status":"ok","notes":"応答が大きい場合あり"},
+  {"id":"rickmorty","name":"Rick and Morty API","category":"動物・ゲーム","description":"キャラクター・場所・エピソード","url":"https://rickandmortyapi.com/api/character/1","auth":"不要","res":"JSON","status":"ok","notes":"作品データ"},
+  {"id":"opentdb","name":"Open Trivia DB","category":"動物・ゲーム","description":"クイズ問題・選択肢","url":"https://opentdb.com/api.php?amount=5&type=multiple","auth":"不要","res":"JSON","status":"ok","notes":"HTMLエンティティのデコードが必要な場合あり"},
+  {"id":"deckcards","name":"Deck of Cards","category":"動物・ゲーム","description":"トランプの山札・カード","url":"https://deckofcardsapi.com/api/deck/new/shuffle/?deck_count=1","auth":"不要","res":"JSON","status":"ok","notes":"カードを引くAPIはdeck_idを使用"},
+  {"id":"tvmaze","name":"TVmaze","category":"動物・ゲーム","description":"テレビ番組・出演者検索","url":"https://api.tvmaze.com/search/shows?q=doctor","auth":"不要","res":"JSON","status":"ok","notes":"検索語を変更可能"},
+  {"id":"itunes","name":"iTunes Search","category":"動物・ゲーム","description":"音楽・アプリ検索","url":"https://itunes.apple.com/search?term=beatles&entity=song&limit=5","auth":"不要","res":"JSON","status":"ok","notes":"検索結果の利用条件確認"},
+  {"id":"radiobrowser","name":"Radio Browser","category":"動物・ゲーム","description":"インターネットラジオ局","url":"https://de1.api.radio-browser.info/json/stations/search?name=jazz","auth":"不要","res":"JSON","status":"ok","notes":"サーバー稼働状況確認"},
+  {"id":"jokeapi","name":"JokeAPI","category":"動物・ゲーム","description":"ジョーク・雑学","url":"https://v2.jokeapi.dev/joke/Any?format=json","auth":"不要","res":"JSON","status":"ok","notes":"言語・カテゴリ指定可能"},
+  {"id":"catfact","name":"Cat Facts","category":"動物・ゲーム","description":"猫の豆知識","url":"https://catfact.ninja/fact","auth":"不要","res":"JSON","status":"ok","notes":"既存APIとの重複確認","builtin":true},
+  {"id":"dogceo","name":"Dog CEO","category":"動物・ゲーム","description":"犬種・犬画像URL","url":"https://dog.ceo/api/breeds/image/random","auth":"不要","res":"JSON","status":"ok","notes":"画像表示はHTML側で処理","builtin":true},
+  {"id":"dicebear","name":"DiceBear","category":"画像・便利機能","description":"アバター画像生成","url":"https://api.dicebear.com/9.x/avataaars/svg?seed=python","auth":"不要","res":"画像","status":"ok","notes":"SVG画像。JSONではない"},
+  {"id":"qrserver","name":"QR Server","category":"画像・便利機能","description":"QRコード画像生成","url":"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=Hello","auth":"不要","res":"画像","status":"ok","notes":"画像レスポンス"},
+  {"id":"quickchart","name":"QuickChart","category":"画像・便利機能","description":"グラフ画像生成","url":"https://quickchart.io/chart?width=300&height=180&c=%7Btype%3A%27bar%27%2Cdata%3A%7Blabels%3A%5B%27A%27%2C%27B%27%5D%2Cdatasets%3A%5B%7Blabel%3A%27Test%27%2Cdata%3A%5B10%2C20%5D%7D%5D%7D%7D","auth":"不要","res":"画像","status":"unverified","notes":"画像レスポンス"},
+  {"id":"color","name":"The Color API","category":"画像・便利機能","description":"色名・HEX・RGB変換","url":"https://www.thecolorapi.com/id?hex=ff0000","auth":"不要","res":"JSON","status":"ok","notes":"JSON応答"},
+  {"id":"dicebear-meta","name":"DiceBear Metadata","category":"画像・便利機能","description":"シード文字列から画像パラメータ","url":"https://api.dicebear.com/9.x/avataaars?seed=python&format=json","auth":"不要","res":"JSON","status":"unverified","notes":"API仕様・応答形式確認"},
+  {"id":"zippopotam","name":"Zippopotam.us","category":"地図・位置情報","description":"米国等の郵便番号情報","url":"https://api.zippopotam.us/us/90210","auth":"不要","res":"JSON","status":"unverified","notes":"国別対応状況確認"},
+  {"id":"nager-country","name":"Nager.Date Country Info","category":"日本の行政・統計","description":"国コード・祝日対応国一覧","url":"https://date.nager.at/api/v3/AvailableCountries","auth":"不要","res":"JSON","status":"ok","notes":"国際祝日データ"},
+  {"id":"duckduckgo","name":"DuckDuckGo Instant Answer","category":"書籍・辞書","description":"検索語の概要情報","url":"https://api.duckduckgo.com/?q=Tokyo&format=json&no_html=1","auth":"不要","res":"JSON","status":"unverified","notes":"通常の検索結果一覧とは異なる"},
+  {"id":"spaceflight","name":"Spaceflight News API","category":"宇宙・科学","description":"宇宙開発ニュース","url":"https://api.spaceflightnewsapi.net/v4/articles/?limit=5","auth":"不要","res":"JSON","status":"ok","notes":"ニュースAPI。利用条件確認"},
+  {"id":"swapi","name":"SWAPI","category":"動物・ゲーム","description":"スター・ウォーズ人物・惑星","url":"https://swapi.dev/api/people/1/","auth":"不要","res":"JSON","status":"ok","notes":"サービス稼働状況確認"},
+  {"id":"xkcd","name":"xkcd","category":"動物・ゲーム","description":"コミック情報","url":"https://xkcd.com/info.0.json","auth":"要確認","res":"JSON","status":"cors","notes":"CORS・応答仕様を実機確認"},
+  {"id":"jolpica","name":"Jolpica F1","category":"交通","description":"F1レース・結果","url":"https://api.jolpi.ca/ergast/f1/current/last/results.json","auth":"不要","res":"JSON","status":"ok","notes":"旧Ergast互換API。仕様確認"},
+  {"id":"chesscom","name":"Chess.com PubAPI","category":"動物・ゲーム","description":"チェス利用者情報","url":"https://api.chess.com/pub/player/hikaru","auth":"不要","res":"JSON","status":"unverified","notes":"User-Agent・利用条件確認"},
+  {"id":"scryfall","name":"Scryfall","category":"動物・ゲーム","description":"トレーディングカード情報","url":"https://api.scryfall.com/cards/named?fuzzy=black+lotus","auth":"不要","res":"JSON","status":"ok","notes":"レート制限・画像利用条件確認"},
+  {"id":"worldtime","name":"WorldTimeAPI","category":"時刻・日時","description":"世界のタイムゾーン時刻","url":"https://worldtimeapi.org/api/timezone/Asia/Tokyo","auth":"要確認","res":"JSON","status":"unverified","notes":"稼働状況・CORSを接続テスト"},
+  {"id":"timeapi","name":"TimeAPI.io","category":"時刻・日時","description":"指定タイムゾーンの現在時刻","url":"https://timeapi.io/api/Time/current/zone?timeZone=Asia/Tokyo","auth":"不要","res":"JSON","status":"ok","notes":"既存機能との重複確認","builtin":true},
+  {"id":"frankfurter-alt","name":"Frankfurter Historical","category":"金融・為替","description":"為替の期間別履歴","url":"https://api.frankfurter.dev/v1/2025-01-01..2025-01-10?from=USD&to=JPY","auth":"不要","res":"JSON","status":"ok","notes":"日付範囲を変更可能","builtin":true},
+  {"id":"wikimedia","name":"Wikimedia REST Summary","category":"書籍・辞書","description":"Wikipedia記事の要約","url":"https://ja.wikipedia.org/api/rest_v1/page/summary/東京","auth":"不要","res":"JSON","status":"ok","notes":"日本語記事の要約。既存機能と重複","builtin":true},
+  {"id":"openlibrary-search","name":"Open Library Search","category":"書籍・辞書","description":"書籍検索・著者・出版年","url":"https://openlibrary.org/search.json?q=robotics&limit=5","auth":"不要","res":"JSON","status":"ok","notes":"既存機能と重複","builtin":true},
+  {"id":"nasa-techport","name":"NASA TechPort","category":"宇宙・科学","description":"NASA技術プロジェクト","url":"https://api.nasa.gov/techport/api/projects?api_key=DEMO_KEY","auth":"必要","res":"JSON","status":"key","notes":"NASA APIキー・利用枠確認"},
+  {"id":"usgs-water","name":"USGS Water Services","category":"天気・気象","description":"河川・水位観測","url":"https://waterservices.usgs.gov/nwis/iv/?format=json&sites=01646500&parameterCd=00060","auth":"不要","res":"JSON","status":"unverified","notes":"米国観測所向け"},
+  {"id":"open-meteo-historical","name":"Open-Meteo Archive","category":"天気・気象","description":"過去の気象データ","url":"https://archive-api.open-meteo.com/v1/archive?latitude=35.68&longitude=139.69&start_date=2025-01-01&end_date=2025-01-03&daily=temperature_2m_max","auth":"不要","res":"JSON","status":"ok","notes":"日付・利用条件確認"},
+  {"id":"zipcloud","name":"zipcloud 郵便番号検索","category":"地図・位置情報","description":"日本の郵便番号から住所を検索","url":"https://zipcloud.ibsnet.co.jp/api/search?zipcode=3200851","auth":"不要","res":"JSON","status":"ok","builtin":true,"notes":"自動作成（郵便番号）で使用"},
+  {"id":"yahoo-stock","name":"Yahoo Finance 株価","category":"金融・為替","description":"株価チャートデータ（直接はCORS不可のため自動作成では中継経由）","url":"https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=3mo&interval=1d","auth":"不要","res":"JSON","status":"cors","builtin":true,"notes":"自動作成（証券）で使用。中継サーバー（proxy.cors.dev）経由のため、停止・制限される場合あり"},
+  {"id":"bank-canada","name":"Bank of Canada Valet","category":"金融・為替","description":"カナダ銀行の為替レート・金利","url":"https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?recent=1","auth":"不要","res":"JSON","status":"ok","notes":""},
+  {"id":"countriesnow","name":"CountriesNow","category":"地図・位置情報","description":"国・州・都市の一覧データ","url":"https://countriesnow.space/api/v0.1/countries","auth":"不要","res":"JSON","status":"ok","notes":""},
+  {"id":"geolonia","name":"Geolonia 日本の住所データ","category":"地図・位置情報","description":"都道府県・市区町村の住所階層データ","url":"https://geolonia.github.io/japanese-addresses/api/ja.json","auth":"不要","res":"JSON","status":"ok","notes":"データが大きいため取得に時間がかかる場合あり"},
+  {"id":"dockerhub","name":"Docker Hub","category":"プログラミング","description":"Dockerイメージ・タグ情報","url":"https://hub.docker.com/v2/repositories/library/python/tags?page_size=5","auth":"不要","res":"JSON","status":"cors","notes":"測定ではCORSヘッダーがなくブラウザから直接取得できない"},
+  {"id":"robohash","name":"RoboHash","category":"画像・便利機能","description":"文字列からロボット・モンスター画像を生成","url":"https://robohash.org/python.png","auth":"不要","res":"画像","status":"cors","notes":"測定では接続制限あり"},
+  {"id":"ip-api","name":"ip-api.com","category":"地図・位置情報","description":"IPアドレスの国・地域・都市推定","url":"https://ip-api.com/json/","auth":"条件付き","res":"JSON","status":"unverified","notes":"無料版はHTTPのみ。HTTPSは有料プラン（測定で403）"}
+];
+</script>
+<script>
+/* ===== APIカタログ（検索・接続テスト・サンプル挿入） =====
+   APIの追加・削除は上の API_CATALOG 配列の行を編集するだけです。
+   status: ok=検証OK / unverified=未確認 / cors=ブラウザ制限(CORS) /
+           limited=利用制限あり / key=キー必要 / ended=提供終了 / na=ポータル型 */
+const API_STATUS_LABEL = { ok: '検証OK', unverified: '未確認', cors: 'ブラウザ制限', limited: '利用制限あり', key: 'キー必要', ended: '提供終了', na: 'ポータル型' };
+const API_STATUS_COLOR = { ok: '#2e7d32', unverified: '#757575', cors: '#e65100', limited: '#ad7d00', key: '#6a1b9a', ended: '#c62828', na: '#757575' };
+const apiSearchEl = document.getElementById('apiSearch');
+const apiCategoryEl = document.getElementById('apiCategory');
+const apiAuthEl = document.getElementById('apiAuth');
+const apiStatusEl = document.getElementById('apiStatusFilter');
+const apiCountEl = document.getElementById('apiCount');
+const apiListEl = document.getElementById('apiList');
+const apiTestEl = document.getElementById('apiTestResult');
+function apiEsc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+(function initApiCategory() {
+  const seen = [];
+  API_CATALOG.forEach(x => { if (!seen.includes(x.category)) seen.push(x.category); });
+  seen.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; apiCategoryEl.appendChild(o); });
+})();
+function renderApiCatalog() {
+  const q = apiSearchEl.value.trim().toLowerCase(), cat = apiCategoryEl.value, auth = apiAuthEl.value, st = apiStatusEl.value;
+  const found = API_CATALOG.filter(x => (!cat || x.category === cat) && (!auth || x.auth === auth) && (!st || x.status === st) && (!q || [x.name, x.category, x.description, x.notes, x.url].join(' ').toLowerCase().includes(q)));
+  apiCountEl.textContent = '登録API：' + API_CATALOG.length + '件 ／ 表示：' + found.length + '件（状態は2026-11-25時点の実測ベース。最終確認は接続テストで）';
+  apiListEl.innerHTML = found.map(x => {
+    const noSample = (x.status === 'ended' || x.status === 'na');
+    const testBtn = x.status === 'key'
+      ? '<button type="button" data-api-action="keyinfo" data-api-id="' + apiEsc(x.id) + '" style="background:#6a1b9a">キーについて</button>'
+      : (x.status === 'ended' || x.status === 'na' ? '' : '<button type="button" data-api-action="test" data-api-id="' + apiEsc(x.id) + '" style="background:#1565c0">接続テスト</button>');
+    return '<article class="api-card"><h3>' + apiEsc(x.name) + '</h3><p>' + apiEsc(x.description) + '</p>' +
+      '<div class="api-meta"><span class="api-badge" data-badge-for="' + apiEsc(x.id) + '" style="background:' + API_STATUS_COLOR[x.status] + '">' + API_STATUS_LABEL[x.status] + '</span>' +
+      '<span class="api-tag">' + apiEsc(x.category) + '</span><span class="api-tag">認証：' + apiEsc(x.auth) + '</span><span class="api-tag">' + apiEsc(x.res) + '</span>' +
+      (x.builtin ? '<span class="api-tag" style="background:#e8f5e9">自動作成で使用</span>' : '') + '</div>' +
+      '<div class="api-url">' + apiEsc(x.url) + '</div>' +
+      (x.notes ? '<p>' + apiEsc(x.notes) + '</p>' : '') +
+      '<button type="button" data-api-action="sample" data-api-id="' + apiEsc(x.id) + '" style="background:#00897b"' + (noSample ? ' disabled title="このAPIはサンプルを利用できません"' : '') + '>サンプルをエディタへ</button>' + testBtn + '</article>';
+  }).join('') || '<div class="issue warn">該当するAPIがありません。</div>';
+}
+function apiSampleCode(api) {
+  const head = '# ' + api.name + '：' + api.description;
+  if (api.res === '画像') {
+    return [head, '# 画像を返すAPIです（JSONではありません）。HTMLに埋め込んで保存します。',
+      'url = ' + JSON.stringify(api.url), '',
+      'html = "<img src=\'" + url + "\' alt=\'api image\'>"',
+      'save_file("api_image.html", html)',
+      'print("api_image.html に保存しました。ブラウザで開くと画像が見られます")'].join('\n');
+  }
+  if (api.res === 'XML') {
+    return [head, '# XML形式のAPIです。api_get()ではなく requests でテキストとして取得します。',
+      'import requests', '',
+      'url = ' + JSON.stringify(api.url),
+      'res = requests.get(url)',
+      'print(res.text[:1000])'].join('\n');
+  }
+  const lines = [head];
+  if (api.status === 'key') lines.push('# ※このAPIはAPIキーが必要です。URLの中の YOUR_API_KEY などを自分のキーに置き換えてください。');
+  lines.push('url = ' + JSON.stringify(api.url), '',
+    'try:', '    data = await api_get(url)', '    print("取得成功")', '    print(data)',
+    'except Exception as e:', '    print("API接続エラー:", e)');
+  return lines.join('\n');
+}
+apiSearchEl.addEventListener('input', renderApiCatalog);
+apiCategoryEl.addEventListener('change', renderApiCatalog);
+apiAuthEl.addEventListener('change', renderApiCatalog);
+apiStatusEl.addEventListener('change', renderApiCatalog);
+apiListEl.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-api-action]');
+  if (!b || b.disabled) return;
+  const api = API_CATALOG.find(x => x.id === b.dataset.apiId);
+  if (!api) return;
+  if (b.dataset.apiAction === 'keyinfo') {
+    apiTestEl.innerHTML = '<span class="err">APIキーが必要です</span>\nAPI：' + apiEsc(api.name) + '\nこのAPIは利用登録とAPIキーが必要なため、キー未設定では接続テストを行いません。\nキーを取得したら、サンプルコードのURLに含まれる YOUR_API_KEY などを自分のキーに置き換えて実行してください。\n（キーをこのHTMLファイルに直接書き込むと、ファイルを渡した相手にも見えてしまうので注意してください）';
+    if (apiTestEl.scrollIntoView) apiTestEl.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (b.dataset.apiAction === 'sample') {
+    pushHistory(editor.value);
+    editor.value = apiSampleCode(api);
+    pushHistory(editor.value);
+    await runFullCheck();
+    editor.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (b.dataset.apiAction === 'test') {
+    apiTestEl.textContent = api.name + ' に接続中...';
+    if (apiTestEl.scrollIntoView) apiTestEl.scrollIntoView({ block: "nearest" });
+    const started = performance.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let verdict, cls, extra = '';
+    try {
+      const response = await fetch(api.url, { method: 'GET', headers: { 'Accept': 'application/json' }, signal: controller.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      const elapsed = Math.round(performance.now() - started);
+      const ct = response.headers.get('content-type') || '不明';
+      if (!response.ok) {
+        verdict = 'API側エラー（サーバーは応答しましたが、エラーが返りました）'; cls = 'err';
+      } else if (api.res === '画像') {
+        verdict = '接続成功（画像データを取得できます）'; cls = 'ok';
+      } else if (api.res === 'XML') {
+        verdict = '接続成功（XMLデータ）'; cls = 'ok';
+      } else {
+        const textBody = await response.text();
+        try {
+          const parsed = JSON.parse(textBody);
+          verdict = '接続成功（JSONを取得できました）'; cls = 'ok';
+          extra = '\n\n' + JSON.stringify(parsed, null, 2).slice(0, 500) + (textBody.length > 500 ? '\n…（以下省略）' : '');
+        } catch (_) {
+          verdict = '応答はありましたが、JSONとして解析できませんでした（形式違い）'; cls = 'err';
+          extra = '\n\n' + textBody.slice(0, 300);
+        }
+      }
+      apiTestEl.innerHTML = '<span class="' + cls + '">' + verdict + '</span>\nAPI：' + apiEsc(api.name) + '\nHTTPステータス：' + response.status + '\n応答時間：約' + elapsed + ' ms\nContent-Type：' + apiEsc(ct) + extra;
+      const badge = apiListEl.querySelector('[data-badge-for="' + api.id + '"]');
+      if (badge) { badge.textContent = cls === 'ok' ? 'テスト成功' : 'テスト失敗'; badge.style.background = cls === 'ok' ? '#2e7d32' : '#c62828'; }
+    } catch (e) {
+      clearTimeout(timer);
+      const elapsed = Math.round(performance.now() - started);
+      if (e.name === 'AbortError') {
+        apiTestEl.innerHTML = '<span class="err">タイムアウト（12秒以内に応答がありませんでした）</span>\nAPI：' + apiEsc(api.name) + '\nサーバーが混雑しているか、応答が非常に遅い可能性があります。時間をおいて再試行してください。';
+      } else {
+        apiTestEl.innerHTML = '<span class="err">応答なし（接続できませんでした）</span>\nAPI：' + apiEsc(api.name) + '（約' + elapsed + ' ms）\n考えられる原因：CORS制限（ブラウザからの直接アクセス禁止）／ネットワーク不通／API提供終了・URL変更\n※応答そのものが返らない場合、ブラウザではHTTPステータスを確認できません。「API側エラー」とは区別して表示しています。';
+      }
+      const badge = apiListEl.querySelector('[data-badge-for="' + api.id + '"]');
+      if (badge) { badge.textContent = 'テスト失敗'; badge.style.background = '#c62828'; }
+    }
+  }
+});
+document.getElementById('btnCatalog').addEventListener('click', () => {
+  const panel = document.getElementById('apiCatalogPanel');
+  const show = panel.style.display === 'none';
+  panel.style.display = show ? '' : 'none';
+  if (show) { renderApiCatalog(); if (panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth" }); }
+});
+
+/* ===== プログラムファイルを開く（過去に保存したプログラムの読み込み） =====
+   文字コードは UTF-8 → Shift_JIS の順に自動判定します。ドラッグ＆ドロップでも開けます。 */
+const fileOpenEl = document.createElement('input');
+fileOpenEl.type = 'file';
+fileOpenEl.accept = '.txt,.py,text/plain';
+fileOpenEl.style.display = 'none';
+document.body.appendChild(fileOpenEl);
+async function loadProgramFile(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  let text, enc = 'UTF-8';
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch (e) { text = new TextDecoder('shift_jis').decode(buf); enc = 'Shift_JIS'; }
+  text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  pushHistory(editor.value);
+  editor.value = text;
+  pushHistory(editor.value);
+  titleInput.value = file.name.replace(/\.[^.]+$/, '');
+  await runFullCheck();
+  fixLogBox.style.display = 'block';
+  fixLogBox.innerHTML = '📂 ファイル「' + apiEsc(file.name) + '」を読み込みました（文字コード：' + enc + '）。そのまま「▶ 実行する」で動かせます。';
+  editor.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.getElementById('btnOpen').addEventListener('click', () => fileOpenEl.click());
+fileOpenEl.addEventListener('change', () => { loadProgramFile(fileOpenEl.files[0]); fileOpenEl.value = ''; });
+document.addEventListener('dragover', (e) => { e.preventDefault(); });
+document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files[0]) loadProgramFile(e.dataTransfer.files[0]); });
+
+</script>
+</body>
+</html>

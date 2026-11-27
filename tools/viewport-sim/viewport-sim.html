@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【画面幅シミュレータ】 viewport-sim.html ── ソース解説
+====================================================================
+■ このツールについて
+  Webページの表示確認用ツール。幅・高さ・拡大率・文字の倍率を
+  変えた枠（iframe）でページを開き、スマホやタブレットでの
+  見え方をPCのまま確かめる。桜色メモリアルの6段階ブレーク
+  ポイント確認のために作られた。単体HTML・外部ファイルなし。
+
+■ ファイルの地図
+  1) <head> の CSS …… 操作パネルとプレビュー枠の見た目。
+  2) <body> ………… サイズ入力・スライダー・プリセット、
+     URL入力、プレビュー表示。
+  3) <script> ……… スライダー同期（syncSliders）→ サイズ適用
+     （applySize）→ 入れ替え（swap）→ 拡大（applyZoom）→
+     URLを開く（openUrl）→ 文字倍率（applyFontScale）→
+     強制再読み込み（hardReload）。
+
+■ 変更ポイント
+  ・プリセットの機種 … サイズボタンの定義（幅・高さの数値）。
+  ・拡大率の段階 …… applyZoom() の倍率リスト。
+  ・初期サイズ ……… HTML側の入力初期値と applySize()。
+
+■ 版について
+  Ver.20261127.1.4（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画面幅シミュレータ Ver.20261127.1.4 - Snow Moon</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:sans-serif;background:#1f2430;color:#eef;padding:12px}
+  h1{font-size:17px;margin:0 0 4px}
+  .sub{font-size:12px;color:#9fb;margin-bottom:10px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  input[type=text]{flex:1;min-width:200px;padding:9px;border-radius:8px;border:1px solid #556;background:#12151d;color:#fff;font-size:14px}
+  input[type=number]{width:84px;padding:9px;border-radius:8px;border:1px solid #556;background:#12151d;color:#fff;font-size:14px}
+  button{padding:9px 14px;border-radius:8px;border:1px solid #778;background:#2c3446;color:#fff;font-size:14px;cursor:pointer}
+  button:active{background:#3d4a66}
+  button.preset{background:#243028;border-color:#4a6}
+  select{padding:9px;border-radius:8px;border:1px solid #556;background:#12151d;color:#fff;font-size:14px}
+  #stage{margin-top:10px;background:#444;padding:10px;border-radius:10px;overflow:auto}
+  #frameWrap{margin:0;background:#fff;box-shadow:0 0 0 2px #000}
+  iframe{display:block;border:0;background:#fff}
+  #info{font-size:13px;color:#cfe;margin-top:8px}
+  .note{font-size:12px;color:#aab;margin-top:10px;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>📐 画面幅シミュレータ <span style="font-size:12px;color:#9fb">Ver.20261127.1.4 / Snow Moon</span></h1>
+<div class="sub">指定したCSSピクセル幅でページを表示します。いろいろな機種の幅を、PCやタブレットの上で再現してデバッグできます。</div>
+<div style="text-align:right;margin-bottom:8px"><button onclick="hardReload()">🔄 最新版に更新（キャッシュを消して読み直す）</button></div>
+
+<div class="row">
+  <input type="text" id="url" placeholder="https://example.com/ または ページのURL">
+  <button onclick="openUrl()">URLを開く</button>
+  <label style="font-size:14px">ファイル：<input type="file" id="file" accept=".html,.htm"></label>
+</div>
+<div class="row">
+  <span>幅</span><input type="number" id="w" value="390" min="200" max="4000" step="1"><span>px</span>
+  <span>高さ</span><input type="number" id="h" value="844" min="200" max="4000" step="1"><span>px</span>
+  <button onclick="applySize()">このサイズにする</button>
+</div>
+<div class="row">
+  <span style="min-width:3em">幅 ↔</span><input type="range" id="wRange" min="240" max="2000" step="1" value="390" style="flex:1;min-width:160px">
+</div>
+<div class="row">
+  <span style="min-width:3em">高さ ↕</span><input type="range" id="hRange" min="240" max="2000" step="1" value="844" style="flex:1;min-width:160px">
+  <button onclick="swap()">↔ 縦横入れ替え</button>
+  <span>表示倍率</span>
+  <select id="zoom" onchange="applyZoom()">
+    <option value="fit">画面に合わせる</option>
+    <option value="1">100%</option>
+    <option value="0.75">75%</option>
+    <option value="0.5">50%</option>
+  </select>
+</div>
+<div class="row">
+  <span style="min-width:3em">文字拡大</span><input type="range" id="fsRange" min="100" max="200" step="5" value="100" style="flex:1;min-width:160px">
+  <span id="fsInfo">100%（ファイルで開いた時だけ効きます・近似）</span>
+</div>
+<div class="row" id="presets"></div>
+<div id="info">現在の表示：390 × 844 px</div>
+<div id="stage"><div id="frameWrap" style="width:390px;height:844px"><iframe id="fr" style="width:390px;height:844px" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe></div></div>
+<div class="note">
+※これは「CSSピクセルの幅・高さ」の再現です。スマホ本体の「文字を大きくする」設定そのものは再現できません（OS側の設定のため）。<br>
+※サイトによっては、他ページへの埋め込みを禁止していて表示できない場合があります。その時はファイルを選んで開いてください。
+</div>
+<script>
+var fr=document.getElementById('fr'),wrap=document.getElementById('frameWrap');
+var PRESETS=[
+ ['スマホ小 360×640',360,640],['スマホ 390×844',390,844],['スマホ大 412×915',412,915],
+ ['タブレット縦 768×1024',768,1024],['低解像度タブレット 800×1280',800,1280],
+ ['タブレット横 1024×768',1024,768],['ノートPC 1280×800',1280,800],['PC 1920×1080',1920,1080]
+];
+var pr=document.getElementById('presets');
+PRESETS.forEach(function(p){
+  var b=document.createElement('button');b.className='preset';b.textContent=p[0];
+  b.onclick=function(){document.getElementById('w').value=p[1];document.getElementById('h').value=p[2];applySize()};
+  pr.appendChild(b);
+});
+function syncSliders(){
+  var w=+document.getElementById('w').value||390;
+  var h=+document.getElementById('h').value||844;
+  var wr=document.getElementById('wRange'),hr=document.getElementById('hRange');
+  if(w>=+wr.min&&w<=+wr.max)wr.value=w;
+  if(h>=+hr.min&&h<=+hr.max)hr.value=h;
+}
+document.getElementById('wRange').addEventListener('input',function(){
+  document.getElementById('w').value=this.value;applySize();
+});
+document.getElementById('hRange').addEventListener('input',function(){
+  document.getElementById('h').value=this.value;applySize();
+});
+document.getElementById('w').addEventListener('input',applySize);
+document.getElementById('h').addEventListener('input',applySize);
+/* ===== サイズ適用：入力された幅・高さをプレビュー枠に反映する ===== */
+function applySize(){
+  var w=Math.max(200,+document.getElementById('w').value||390);
+  var h=Math.max(200,+document.getElementById('h').value||844);
+  syncSliders();
+  wrap.style.width=w+'px';wrap.style.height=h+'px';
+  fr.style.width=w+'px';fr.style.height=h+'px';
+  document.getElementById('info').textContent='現在の表示：'+w+' × '+h+' px';
+  applyZoom();
+}
+function swap(){
+  var w=document.getElementById('w'),h=document.getElementById('h');
+  var t=w.value;w.value=h.value;h.value=t;applySize();
+}
+function applyZoom(){
+  var z=document.getElementById('zoom').value;
+  var w=+document.getElementById('w').value||390;
+  var stage=document.getElementById('stage');
+  var s=1;
+  if(z==='fit'){var avail=stage.clientWidth-20;if(w>avail)s=avail/w;}
+  else s=parseFloat(z);
+  wrap.style.transformOrigin='top left';
+  wrap.style.transform='scale('+s+')';
+  wrap.style.marginBottom=((+document.getElementById('h').value||844)*(s-1))+'px';
+  wrap.style.marginRight='0px';
+}
+function openUrl(){
+  var u=document.getElementById('url').value.trim();
+  if(!u)return;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  fr.src=u;
+}
+document.getElementById('file').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  fr.src=URL.createObjectURL(f);
+});
+function applyFontScale(){
+  var v=+document.getElementById('fsRange').value;
+  var info=document.getElementById('fsInfo');
+  var ok=false;
+  try{
+    var d=fr.contentDocument;
+    if(d&&d.documentElement){d.documentElement.style.zoom=String(v/100);ok=true;}
+  }catch(e){ok=false;}
+  info.textContent=v+'%'+(ok?'（適用中・近似）':'（この開き方では効きません。ファイルで開いた時だけ）');
+}
+document.getElementById('fsRange').addEventListener('input',applyFontScale);
+fr.addEventListener('load',function(){setTimeout(applyFontScale,50)});
+function hardReload(){location.href=location.href.split('?')[0]+'?b='+Date.now()}
+window.addEventListener('resize',function(){if(document.getElementById('zoom').value==='fit')applyZoom()});
+applySize();
+</script>
+</body>
+</html>

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【注射器ダーツ】 syringe-darts.html ── ソース解説
+====================================================================
+■ このゲームについて
+  注射器をダーツのように投げる対戦ゲーム（ゴミゲーNo.2）。
+  薬（drug）を選ぶと効き目とブレが変わり、的の得点で勝負する。
+  狙いのブレは正規分布（gauss）で再現。相手は cpuThrow() のCPU。
+  音は WebAudio のビープ＋簡易BGM。単体HTML・外部ファイルなし。
+  状態：終了（保管）。
+
+■ ファイルの地図
+  1) <head> の CSS …… 的とデータ表示、ボタンの見た目。
+  2) <body> ………… ダーツボード（Canvas）、薬の選択、結果表示。
+  3) <script> ……… 音 → 得点計算（scoreAt）→ 薬ごとの落下量
+     （dropFor）→ 試合進行（newMatch / throwSyringe / nextStep /
+     finishMatch）→ CPU → 描画（drawBoard / drawSyringe）。
+
+■ 変更ポイント
+  ・薬の種類と効き目 … dropFor() と薬データの定義。
+  ・ブレの大きさ ……… gauss() の広がりと throwSyringe の計算。
+  ・的の得点 …………… scoreAt(x, y) の輪の範囲と点数。
+  ・CPUの腕前 ………… cpuThrow() の狙いの散らばり。
+
+■ 版について
+  Ver.20261127.1.5（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>注射器ダーツ Ver.20261127.1.5</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; background:#20242c; color:#f2ead8;
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  #wrap { max-width:min(760px, max(300px, calc((100vh - 600px) * 1.422))); width:96vw; margin:0 auto; padding:8px; }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 2px 8px; }
+  header .title { font-size:19px; font-weight:bold; }
+  header .ver { font-size:11px; color:#a8b2c0; }
+  header .sp { margin-left:auto; display:flex; gap:6px; }
+  canvas { width:100%; display:block; background:#3a4a3a; border:3px solid #4a3b28; border-radius:6px; touch-action:none; }
+  #info { margin-top:8px; padding:6px 10px; background:#2c313a; border-radius:8px; font-size:14px; }
+  #caption { min-height:46px; margin-top:6px; padding:8px 10px; background:#2c313a; border-radius:8px;
+    font-size:15px; line-height:1.5; white-space:pre-line; }
+  .bar { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .bar .lbl { font-size:12px; color:#a8b2c0; }
+  button { min-height:48px; min-width:48px; padding:8px 12px; font-size:15px; border-radius:10px;
+    border:2px solid #6b5836; background:#f0dfae; color:#33270f; font-weight:bold; cursor:pointer;
+    touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  button:active { transform:translateY(2px); }
+  button:disabled { opacity:.45; }
+  button.on { background:#ffb84d; }
+  button.small { min-height:38px; font-size:13px; padding:4px 10px; }
+  button.throw { background:#ff9d5c; font-size:18px; flex:1; }
+  #powerWrap { flex:1; height:22px; background:#14181e; border-radius:6px; overflow:hidden; border:1px solid #4a6076; }
+  #powerBar { height:100%; width:0%; background:linear-gradient(90deg,#7ed957,#ffd94d,#e84c3d); }
+  .hidden { display:none !important; }
+  .hint { font-size:12px; color:#a8b2c0; margin-top:6px; }
+  /* ===== 共通コントローラー（全ゴミゲー共通・固定） ===== */
+  #pad { display:flex; justify-content:space-between; align-items:center; gap:8px;
+    background:#3a3f47; border:3px solid #20242c; border-radius:14px; padding:10px 12px; margin-top:10px;
+    position:sticky; bottom:8px; z-index:5; box-shadow:0 -4px 14px rgba(0,0,0,.35); }
+  #pad button { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .pad-dpad { display:grid; grid-template-columns:repeat(3,42px); grid-template-rows:repeat(3,42px); gap:2px; }
+  .pad-dpad button { min-width:0; min-height:0; padding:0; font-size:15px; border-radius:8px;
+    border:2px solid #10131a; background:#23272e; color:#cfd8e3; }
+  .pad-mid-btns { display:flex; gap:8px; }
+  .pad-pill { min-width:0; min-height:34px; padding:4px 12px; font-size:12px; border-radius:999px;
+    border:2px solid #10131a; background:#6a7280; color:#fff; letter-spacing:1px; }
+  .pad-ab { display:flex; gap:10px; align-items:center; }
+  .pad-round { width:58px; height:58px; min-width:0; min-height:0; padding:0; border-radius:50%;
+    border:3px solid #7d1f14; background:#d23c2a; color:#fff; font-size:20px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <span class="title">💉 注射器ダーツ 👁</span>
+    <span class="ver">Ver.20261127.1.5 / Snow Moon</span>
+    <span class="sp">
+      <button class="small" id="muteBtn">🔊 音ON</button>
+    </span>
+  </header>
+  <canvas id="cv" width="384" height="270"></canvas>
+  <div id="info">―</div>
+  <div id="caption"></div>
+
+  <div class="bar" id="powerRow">
+    <span class="lbl">パワー</span>
+    <div id="powerWrap"><div id="powerBar"></div></div>
+  </div>
+
+  <div class="bar" id="drugBar">
+    <span class="lbl">注射器</span>
+    <span id="drugBtns"></span>
+  </div>
+
+  <div class="bar" id="endBar">
+    <button id="titleBtn">🏠 タイトルに戻る</button>
+  </div>
+
+  <div id="pad">
+    <div class="pad-dpad">
+      <span></span><button data-k="up">▲</button><span></span>
+      <button data-k="left">◀</button><span></span><button data-k="right">▶</button>
+      <span></span><button data-k="down">▼</button><span></span>
+    </div>
+    <div class="pad-mid-btns">
+      <button class="pad-pill" data-k="reset">RESET</button>
+      <button class="pad-pill" data-k="start">START</button>
+    </div>
+    <div class="pad-ab">
+      <button class="pad-round" data-k="b">B</button>
+      <button class="pad-round" data-k="a">A</button>
+    </div>
+  </div>
+
+  <div class="hint">遊び方：的をドラッグするか十字キーで狙いを定め（落下する分、上を狙うのがコツ）、Aボタンを押すとパワーがたまり始め、もう一度Aで発射。Bボタンで注射器の切り替え。START＝対戦開始・ポーズ、RESET＝更新。<br>
+  薬が重いほど遅く飛んで、飛んでいる間に下がります。得点ルールは普通のダーツ（シングル／ダブル／トリプル／ブル）。3投×3ラウンドの合計点でCPUと勝負。</div>
+</div>
+
+<script>
+"use strict";
+/* ===== 注射器ダーツ =====
+   的は視力検査のランドルト環（C）だらけのダーツボード。
+   注射器は薬の重さで飛ぶ速さが変わり、飛ぶ間に落下する。 */
+var VW = 384, VH = 270;
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+
+var CX = 192, CY = 132, BR = 118;                       // ボード中心と半径
+var ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+
+var DRUGS = [
+  { name:"ワクチン",   ml:"0.5mL", speed:1.25, wobble:3, col:"#7ec8e8", desc:"速い・落下小" },
+  { name:"ビタミン剤", ml:"2mL",   speed:1.00, wobble:5, col:"#ffd94d", desc:"ふつう" },
+  { name:"抗生物質",   ml:"5mL",   speed:0.85, wobble:4, col:"#b8ff9e", desc:"やや遅い・落下中" },
+  { name:"点滴もどき", ml:"20mL",  speed:0.62, wobble:2, col:"#f2a0a0", desc:"遅い・落下大・安定" },
+  { name:"謎の薬",     ml:"？mL",  speed:0,    wobble:9, col:"#d0a8ff", desc:"毎回ランダム" }
+];
+
+/* ===== 状態 ===== */
+var state = "title";       // title | aim | cpu | fly | stick | result
+var stateT = 0;
+var drugIdx = 1;
+var aim = { x: CX, y: CY };
+var charging = false, power = 0, powerDir = 1;
+var fly = null;            // {x0,y0,cx,cy,x1,y1,t,drug,thrower}
+var stuck = [];            // 刺さった注射器 {x,y,drug}
+var roundNum = 1, dartNum = 0;   // dartNum 0..2
+var turn = 0;              // 0=プレイヤー 1=CPU
+var P = [
+  { name:"あなた", total:0, roundDarts:[] },
+  { name:"CPU先生", total:0, roundDarts:[] }
+];
+var lastResult = null;
+var boardC = [];           // Cの向き（セグメントごと）
+
+/* ===== 音 ===== */
+var AC = null, muted = false, bgmTimer = null, bgmStep = 0;
+function audioInit(){ if(AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } }
+function beep(freq, dur, type, vol, when){
+  if(!AC || muted) return;
+  var t = AC.currentTime + (when || 0);
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol || 0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sfx(name){
+  if(!AC || muted) return;
+  if(name === "throw"){ beep(800, 0.18, "sine", 0.05); beep(500, 0.22, "sine", 0.04, 0.05); }
+  if(name === "stick"){ beep(220, 0.07, "square", 0.07); beep(160, 0.09, "square", 0.05, 0.03); }
+  if(name === "good"){ [523,659,784].forEach(function(f,i){ beep(f, 0.14, "square", 0.05, i*0.09); }); }
+  if(name === "bull"){ [523,659,784,1047,1319].forEach(function(f,i){ beep(f, 0.16, "square", 0.05, i*0.09); }); }
+  if(name === "bad"){ beep(196, 0.25, "sawtooth", 0.05); beep(147, 0.3, "sawtooth", 0.05, 0.12); }
+  if(name === "win"){ [523,659,784,1047,784,1047].forEach(function(f,i){ beep(f, 0.18, "square", 0.05, i*0.12); }); }
+  if(name === "lose"){ [392,370,349,330].forEach(function(f,i){ beep(f, 0.2, "square", 0.05, i*0.13); }); }
+}
+var MELODY = [523,587,659,784,659,587,523,587, 659,784,880,784,659,587,523,0];
+var BASS   = [262,0,330,0, 294,0,392,0, 262,0,330,0, 294,0,262,0];
+function bgmStart(){
+  if(bgmTimer || !AC) return;
+  bgmStep = 0;
+  bgmTimer = setInterval(function(){
+    var i = bgmStep % 16;
+    if(!muted){
+      var m = MELODY[i]; if(m) beep(m, 0.15, "triangle", 0.04);
+      var b = BASS[i]; if(b) beep(b, 0.18, "sine", 0.05);
+    }
+    bgmStep++;
+  }, 180);
+}
+
+/* ===== スコア判定（普通のダーツ） ===== */
+function scoreAt(x, y){
+  var dx = x - CX, dy = y - CY;
+  var r = Math.hypot(dx, dy);
+  if(r > BR) return { score:0, label:"的はずれ", zone:"out" };
+  if(r <= BR * 0.09) return { score:50, label:"ブル（50）", zone:"bull50" };
+  if(r <= BR * 0.17) return { score:25, label:"ブル（25）", zone:"bull25" };
+  var deg = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 9 + 360) % 360;
+  var num = ORDER[Math.floor(deg / 18)];
+  if(r >= BR * 0.91) return { score:num * 2, label:"ダブル" + num, zone:"double", num:num };
+  if(r >= BR * 0.53 && r <= BR * 0.61) return { score:num * 3, label:"トリプル" + num, zone:"triple", num:num };
+  return { score:num, label:"" + num, zone:"single", num:num };
+}
+function dropFor(drug, pw){
+  var v = drug.speed * (0.55 + 0.75 * pw / 100);
+  return 22 / (v * v);
+}
+function gauss(){
+  return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+}
+
+/* ===== 対戦進行 ===== */
+function newMatch(){
+  P[0].total = 0; P[1].total = 0;
+  roundNum = 1; dartNum = 0; turn = 0;
+  stuck = [];
+  boardC = [];
+  for(var i = 0; i < 40; i++) boardC.push(Math.floor(Math.random() * 4));
+  state = "aim"; stateT = 0;
+  aim.x = CX; aim.y = CY - 40;
+  setCaption("あなたの番です。狙いを定めて、1投目をどうぞ。");
+  refreshUI();
+}
+/* ===== 投げの実行：狙い点にブレと薬の落下を加えて着弾点を決める ===== */
+function throwSyringe(thrower, drug, pw, aimPt){
+  var v = drug.speed * (0.55 + 0.75 * pw / 100);
+  var drop = 22 / (v * v);
+  var wob = drug.wobble * (1.15 - pw / 200);
+  var hx = aimPt.x + gauss() * wob * 2;
+  var hy = aimPt.y + drop + gauss() * wob * 1.2;
+  fly = {
+    x0: CX, y0: VH + 16, cx: (CX + hx) / 2, cy: Math.min(VH + 16, hy) - 34,
+    x1: hx, y1: hy, t: 0, drug: drug, thrower: thrower, power: pw
+  };
+  state = "fly"; stateT = 0;
+  sfx("throw");
+  refreshUI();
+}
+function landSyringe(){
+  var res = scoreAt(fly.x1, fly.y1);
+  var pl = P[fly.thrower];
+  pl.total += res.score;
+  pl.roundDarts.push(res);
+  lastResult = { res: res, thrower: fly.thrower, x: fly.x1, y: fly.y1 };
+  if(res.zone !== "out") stuck.push({ x: fly.x1, y: fly.y1, drug: fly.drug });
+  /* 一言 */
+  var msg;
+  if(fly.y1 > CY + BR + 14) msg = "床に落とした！ 看護師さんに怒られます… 0点";
+  else if(res.zone === "bull50") msg = "インナーブル！ 視力バッチリ、両目1.5！ 50点";
+  else if(res.zone === "bull25") msg = "ブル！ 25点";
+  else if(res.zone === "triple") msg = "トリプル" + res.num + "！ 視力回復！ " + res.score + "点";
+  else if(res.zone === "double") msg = "ダブル" + res.num + "！ " + res.score + "点";
+  else if(res.zone === "out") msg = "的はずれ… 目が悪い？ 0点";
+  else msg = res.label + "！ " + res.score + "点";
+  setCaption((fly.thrower === 0 ? "あなた" : "CPU先生") + "の" + (dartNum + 1) + "投目：" + msg);
+  if(res.zone === "bull50" || res.zone === "bull25") sfx("bull");
+  else if(res.score >= 40) sfx("good");
+  else if(res.score === 0) sfx("bad");
+  else sfx("stick");
+  state = "stick"; stateT = 0;
+  refreshUI();
+}
+function nextStep(){
+  dartNum += 1;
+  if(dartNum >= 3){
+    dartNum = 0;
+    P[0].roundDarts = []; P[1].roundDarts = [];
+    if(turn === 0){ turn = 1; }
+    else {
+      turn = 0; roundNum += 1;
+      if(roundNum > 3){ return finishMatch(); }
+    }
+  }
+  if(turn === 1){
+    state = "cpu"; stateT = 0;
+    setCaption("CPU先生の番です…");
+  } else {
+    state = "aim"; stateT = 0;
+    setCaption("あなたの番です。" + (dartNum + 1) + "投目をどうぞ。");
+  }
+  refreshUI();
+}
+function finishMatch(){
+  state = "result"; stateT = 0;
+  var win = P[0].total > P[1].total, draw = P[0].total === P[1].total;
+  setCaption(
+    "対戦終了！ あなた " + P[0].total + "点 ― CPU先生 " + P[1].total + "点\n" +
+    (draw ? "引き分け！ 両者そろって視力検査のやり直しです。" :
+     win ? "あなたの勝ち！ 目も腕もバッチリです。🏆" :
+           "CPU先生の勝ち… 負けたあなたは視力検査のやり直しです。👓")
+  );
+  sfx(win ? "win" : "lose");
+  refreshUI();
+}
+/* CPUの投げ */
+function cpuThrow(){
+  var di = Math.floor(Math.random() * 4);               // 謎の薬は使わない
+  var drug = DRUGS[di];
+  var pw = 65 + Math.random() * 30;
+  var drop = dropFor(drug, pw);
+  /* トリプル20狙い。落下補正は7割だけ（たまに外す） */
+  var tx = CX + gauss() * 20, ty = (CY - BR * 0.57) + gauss() * 20;
+  var aimPt = { x: tx, y: ty - drop * (0.55 + Math.random() * 0.35) };
+  throwSyringe(1, drug, pw, aimPt);
+}
+
+/* ===== 描画 ===== */
+function drawC(x, y, r, gapDir, col){
+  var gap = 0.9;                                        // 切れ目の幅（rad）
+  var base = gapDir * Math.PI / 2 + Math.PI / 4;
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, r * 0.42);
+  ctx.beginPath();
+  ctx.arc(x, y, r, base + gap / 2, base + Math.PI * 2 - gap / 2);
+  ctx.stroke();
+}
+function drawBoard(){
+  /* 外枠 */
+  ctx.fillStyle = "#20242c";
+  ctx.beginPath(); ctx.arc(CX, CY, BR + 10, 0, Math.PI * 2); ctx.fill();
+  /* セグメント */
+  for(var i = 0; i < 20; i++){
+    var a0 = (i * 18 - 9 - 90) * Math.PI / 180, a1 = ((i + 1) * 18 - 9 - 90) * Math.PI / 180;
+    var dark = (i % 2 === 0);
+    function wedge(r0, r1, col){
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(CX, CY, r1, a0, a1);
+      ctx.arc(CX, CY, r0, a1, a0, true);
+      ctx.closePath(); ctx.fill();
+    }
+    wedge(BR * 0.61, BR * 0.91, dark ? "#20242c" : "#f2e3b3");
+    wedge(BR * 0.17, BR * 0.53, dark ? "#20242c" : "#f2e3b3");
+    wedge(BR * 0.91, BR, dark ? "#c0392b" : "#2e7d4f");
+    wedge(BR * 0.53, BR * 0.61, dark ? "#c0392b" : "#2e7d4f");
+    /* Cマーク（視力検査） */
+    var mid = (a0 + a1) / 2;
+    var c1x = CX + Math.cos(mid) * BR * 0.35, c1y = CY + Math.sin(mid) * BR * 0.35;
+    var c2x = CX + Math.cos(mid) * BR * 0.76, c2y = CY + Math.sin(mid) * BR * 0.76;
+    drawC(c1x, c1y, 6.5, boardC[i * 2] || 0, dark ? "#f2e3b3" : "#20242c");
+    drawC(c2x, c2y, 8, boardC[i * 2 + 1] || 0, dark ? "#f2e3b3" : "#20242c");
+    /* 数字 */
+    var nx = CX + Math.cos(mid) * (BR + 22), ny = CY + Math.sin(mid) * (BR + 22);
+    ctx.fillStyle = "#f2ead8"; ctx.font = "bold 11px monospace"; ctx.textAlign = "center";
+    ctx.fillText("" + ORDER[i], nx, ny + 4);
+  }
+  ctx.textAlign = "left";
+  /* ブル */
+  ctx.fillStyle = "#2e7d4f";
+  ctx.beginPath(); ctx.arc(CX, CY, BR * 0.17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#c0392b";
+  ctx.beginPath(); ctx.arc(CX, CY, BR * 0.09, 0, Math.PI * 2); ctx.fill();
+}
+function drawSyringe(x, y, scale, drug, angle){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+  /* 針 */
+  ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(20, 0); ctx.stroke();
+  /* 本体 */
+  ctx.fillStyle = "rgba(240,248,255,0.92)";
+  ctx.fillRect(-10, -3.5, 20, 7);
+  ctx.fillStyle = drug.col;
+  ctx.fillRect(-8, -2.5, 13, 5);
+  ctx.strokeStyle = "#5a6672"; ctx.lineWidth = 1;
+  ctx.strokeRect(-10, -3.5, 20, 7);
+  /* 押し子 */
+  ctx.fillStyle = "#8a97a5";
+  ctx.fillRect(-14, -1.2, 4, 2.4);
+  ctx.fillRect(-16, -3.5, 2.4, 7);
+  ctx.restore();
+}
+function drawAim(){
+  if(state !== "aim") return;
+  ctx.strokeStyle = "#e84c3d"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(aim.x, aim.y, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(aim.x - 15, aim.y); ctx.lineTo(aim.x - 5, aim.y);
+  ctx.moveTo(aim.x + 5, aim.y); ctx.lineTo(aim.x + 15, aim.y);
+  ctx.moveTo(aim.x, aim.y - 15); ctx.lineTo(aim.x, aim.y - 5);
+  ctx.moveTo(aim.x, aim.y + 5); ctx.lineTo(aim.x, aim.y + 15);
+  ctx.stroke();
+  ctx.fillStyle = "#e84c3d";
+  ctx.fillRect(aim.x - 1, aim.y - 1, 2, 2);
+}
+function draw(){
+  /* 背景：病院の壁っぽく */
+  ctx.fillStyle = "#dfe8dd"; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = "#cfe0cc"; ctx.fillRect(0, VH - 26, VW, 26);
+  ctx.fillStyle = "#8aa887"; ctx.fillRect(0, VH - 26, VW, 2);
+  drawBoard();
+  /* 刺さった注射器 */
+  stuck.forEach(function(s){ drawSyringe(s.x, s.y, 0.85, s.drug, -0.5); });
+  drawAim();
+  /* 飛んでいる注射器 */
+  if(state === "fly" && fly){
+    var t = Math.min(1, fly.t);
+    var ix = (1 - t) * (1 - t) * fly.x0 + 2 * (1 - t) * t * fly.cx + t * t * fly.x1;
+    var iy = (1 - t) * (1 - t) * fly.y0 + 2 * (1 - t) * t * fly.cy + t * t * fly.y1;
+    drawSyringe(ix, iy, 2.1 - t * 1.25, fly.drug, -0.35);
+  }
+  if(state === "title"){
+    ctx.fillStyle = "rgba(32,36,44,0.72)";
+    ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+    ctx.font = "bold 30px 'Hiragino Kaku Gothic ProN',sans-serif";
+    ctx.fillText("注射器ダーツ", CX, 96);
+    ctx.font = "14px sans-serif";
+    ctx.fillText("的は視力検査の「C」だらけ。", CX, 128);
+    ctx.fillText("薬が重いほど、飛ぶ間に下がります。", CX, 150);
+    ctx.fillText("得点ルールは普通のダーツです。", CX, 172);
+    ctx.textAlign = "left";
+    drawSyringe(CX - 60, 205, 2.2, DRUGS[0], -0.4);
+    drawSyringe(CX + 60, 205, 2.2, DRUGS[3], -0.4);
+  }
+  if(paused){
+    ctx.fillStyle = "rgba(32,36,44,0.55)";
+    ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("⏸ ポーズ中（STARTで再開）", CX, 140);
+    ctx.textAlign = "left";
+  }
+}
+
+/* ===== メインループ ===== */
+var lastT = 0;
+function frame(ts){
+  var t = ts / 1000;
+  var dt = Math.min(0.05, t - (lastT || t));
+  if(paused) dt = 0;
+  lastT = t;
+  stateT += dt;
+
+  /* コントローラーのボタン（押した瞬間を検出） */
+  var aNow = !!PAD.a || padTap.a, bNow = !!PAD.b || padTap.b;
+  padTap.a = false; padTap.b = false;
+  if(aNow && !prevA) onAPress();
+  if(bNow && !prevB) onBPress();
+  prevA = aNow; prevB = bNow;
+  /* 十字キーで狙いを動かす */
+  if(state === "aim" && dt > 0){
+    var sp = 130 * dt;
+    if(PAD.left) aim.x -= sp;
+    if(PAD.right) aim.x += sp;
+    if(PAD.up) aim.y -= sp;
+    if(PAD.down) aim.y += sp;
+    aim.x = Math.max(8, Math.min(VW - 8, aim.x));
+    aim.y = Math.max(8, Math.min(VH - 8, aim.y));
+  }
+
+  if(charging && state !== "aim") resetCharge();
+  if(charging){
+    power += powerDir * dt * 130;
+    if(power >= 100){ power = 100; powerDir = -1; }
+    if(power <= 0){ power = 0; powerDir = 1; }
+    document.getElementById("powerBar").style.width = power + "%";
+  }
+  if(state === "fly" && fly){
+    fly.t += dt / 0.55;
+    if(fly.t >= 1){ landSyringe(); }
+  }
+  if(state === "stick" && stateT > 1.15){ nextStep(); }
+  if(state === "cpu" && stateT > 0.85){ cpuThrow(); }
+
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ===== UI ===== */
+var caption = document.getElementById("caption");
+var info = document.getElementById("info");
+function setCaption(s){ caption.textContent = s; }
+function refreshUI(){
+  /* バーとボタンは常時表示・常時有効。状態でUIを変えることはしない。
+     押しても意味のない場面では、ゲーム側が何もしないだけ。 */
+  var turnTxt = state === "result" ? "対戦終了" :
+    state === "title" ? "タイトル" :
+    (turn === 0 ? "あなたの番" : "CPU先生の番");
+  info.textContent = "ラウンド " + Math.min(3, roundNum) + " ／ " + turnTxt +
+    " ／ " + (dartNum + 1) + "投目 ― あなた " + P[0].total + "点 vs CPU先生 " + P[1].total + "点";
+  /* 薬ボタンの選択表示だけ更新 */
+  Array.prototype.forEach.call(document.getElementById("drugBtns").children, function(b, i){
+    b.classList.toggle("on", i === drugIdx);
+  });
+}
+/* 薬ボタン生成 */
+var drugBtns = document.getElementById("drugBtns");
+DRUGS.forEach(function(d, i){
+  var b = document.createElement("button");
+  b.textContent = "💉 " + d.name + " " + d.ml;
+  b.title = d.desc;
+  b.addEventListener("click", function(){
+    drugIdx = i;
+    setCaption(d.name + "（" + d.ml + "）：" + d.desc + "。狙いを定めて投げてください。");
+    refreshUI();
+  });
+  drugBtns.appendChild(b);
+});
+
+document.getElementById("titleBtn").addEventListener("click", function(){
+  state = "title"; stateT = 0; paused = false;
+  setCaption("的は視力検査のC、投げるのは注射器。薬が重いほど下がります。");
+  refreshUI();
+});
+var muteBtn = document.getElementById("muteBtn");
+muteBtn.addEventListener("click", function(){
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇 音OFF" : "🔊 音ON";
+});
+
+/* 狙い：キャンバスのドラッグ／タップ */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height };
+}
+var aiming = false;
+cv.addEventListener("pointerdown", function(e){
+  if(state !== "aim") return;
+  aiming = true;
+  aim = canvasPos(e);
+});
+cv.addEventListener("pointermove", function(e){
+  if(!aiming || state !== "aim") return;
+  aim = canvasPos(e);
+});
+["pointerup", "pointercancel"].forEach(function(ev){
+  cv.addEventListener(ev, function(){ aiming = false; });
+});
+
+/* ===== 共通コントローラー（全ゴミゲー共通） ===== */
+var PAD = { up:false, down:false, left:false, right:false, a:false, b:false };
+var padTap = { a:false, b:false };
+var paused = false;
+var prevA = false, prevB = false;
+var padHandlers = {
+  start: function(){
+    audioInit(); bgmStart();
+    if(state === "title" || state === "result"){ paused = false; newMatch(); }
+    else paused = !paused;
+  },
+  reset: function(){ location.href = location.pathname + "?r=" + Date.now(); }
+};
+Array.prototype.forEach.call(document.querySelectorAll("#pad [data-k]"), function(el){
+  var k = el.getAttribute("data-k");
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  if(k === "start" || k === "reset"){
+    el.addEventListener("click", function(){ if(padHandlers[k]) padHandlers[k](); });
+    return;
+  }
+  el.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch(err){}
+    PAD[k] = true;
+    if(k === "a" || k === "b") padTap[k] = true; /* 短いタップでも取りこぼさない */
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(ev){
+    el.addEventListener(ev, function(){ PAD[k] = false; });
+  });
+});
+/* キーボード：スペース＝Aボタン、Enter＝START */
+window.addEventListener("keydown", function(e){
+  if(e.code === "Space"){ e.preventDefault(); PAD.a = true; audioInit(); bgmStart(); }
+  if(e.code === "Enter" && !e.repeat) padHandlers.start();
+});
+window.addEventListener("keyup", function(e){
+  if(e.code === "Space") PAD.a = false;
+});
+
+/* Aボタン：ため開始／発射（トグル式。長押し誤発射の対策） */
+function onAPress(){
+  if(state !== "aim" || paused) return;
+  audioInit(); bgmStart();
+  if(!charging){
+    charging = true; power = 0; powerDir = 1;
+    setCaption("ためています… もう一度Aを押すと発射！");
+  } else {
+    doThrow();
+  }
+}
+/* Bボタン：注射器の切り替え */
+function onBPress(){
+  if(state === "title" || state === "result") return;
+  drugIdx = (drugIdx + 1) % DRUGS.length;
+  var d = DRUGS[drugIdx];
+  setCaption(d.name + "（" + d.ml + "）：" + d.desc + "。");
+  refreshUI();
+}
+function resetCharge(){
+  charging = false; power = 0;
+  document.getElementById("powerBar").style.width = "0%";
+}
+function doThrow(){
+  if(state !== "aim"){ resetCharge(); return; }
+  var pw = Math.max(5, power);
+  resetCharge();
+  var drug = DRUGS[drugIdx];
+  if(drug.speed === 0){
+    drug = Object.assign({}, drug, { speed: 0.55 + Math.random() * 0.8 });
+  }
+  throwSyringe(0, drug, pw, { x: aim.x, y: aim.y });
+}
+
+setCaption("的は視力検査のC、投げるのは注射器。薬が重いほど下がります。");
+refreshUI();
+requestAnimationFrame(frame);
+
+window.__game = {
+  get state(){ return state; },
+  scoreAt: scoreAt, dropFor: dropFor, DRUGS: DRUGS,
+  players: function(){ return P; },
+  newMatch: newMatch
+};
+</script>
+</body>
+</html>

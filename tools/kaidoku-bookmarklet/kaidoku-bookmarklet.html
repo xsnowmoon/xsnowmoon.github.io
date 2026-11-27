@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【解読職人 ブックマークレット版・登録ページ】
+  kaidoku-bookmarklet.html ── ソース解説
+====================================================================
+■ このページについて
+  解読職人をブックマークレットとして登録するための案内ページ。
+  本体は隣の kaidoku-bookmarklet.js で、このページは
+  (1)ブックマークレットのコードを表示してコピーさせる、
+  (2)リンクをブックマークバーへドラッグできるようにする、
+  (3)デモボタンでその場で本体JSを読み込んで試せる、
+  という役割。日英切替つき。状態：保留。
+
+■ ファイルの地図
+  1) <head> の CSS …… 案内とコード欄、ボタンの見た目。
+  2) <body> ………… 手順の説明、コード表示、登録リンク、デモ。
+  3) <script> ……… コピー処理（copyBtn）、登録リンクの無効化
+     （直接開いても動かないように）、デモ読み込み（demoBtn）、
+     言語切替（I18N の逆引き REV でテキストを置換）。
+
+■ 変更ポイント
+  ・案内文 …………… HTML本文と I18N 辞書（日英ペア）。
+  ・本体JSの場所 …… demoBtn が読み込む script の src。
+    本体を差し替えたら、登録し直しが必要になる点に注意。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>解読職人 ブックマークレット版｜登録ページ</title>
+<style>
+  :root{
+    --bg:#f6f1ea; --card:#fffdf9; --ink:#2b2620; --ink-soft:#6f6455;
+    --line:#e3d9c8; --accent:#d95763; --accent-ink:#fff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;}
+  header{padding:18px 16px 6px;text-align:center;}
+  header h1{font-size:24px;margin:0;}
+  header p{color:var(--ink-soft);font-size:13px;margin:6px auto 0;max-width:640px;line-height:1.7;}
+  main{max-width:680px;margin:0 auto;padding:10px 14px 40px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;}
+  .card h2{font-size:17px;margin:0 0 10px;}
+  .card h2 .num{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:14px;margin-right:8px;}
+  .btn{display:inline-block;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;text-decoration:none;}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:bold;}
+  .btn:active{transform:translateY(1px);}
+  .bm-link{display:inline-block;background:var(--accent);color:#fff;font-weight:bold;border-radius:12px;padding:14px 22px;font-size:17px;text-decoration:none;cursor:grab;}
+  ol.steps{margin:8px 0;padding-left:22px;line-height:1.9;font-size:14px;}
+  textarea{width:100%;height:86px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;background:#fff;color:var(--ink);}
+  .sub{font-size:12px;color:var(--ink-soft);line-height:1.7;}
+  ul.notice{margin:6px 0;padding-left:20px;font-size:13px;line-height:1.9;}
+  .topbar{display:flex;gap:8px;justify-content:center;padding-top:12px;flex-wrap:wrap;}
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;padding:0 0 24px;}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <button class="btn" id="updateBtn" type="button">🔄 更新（キャッシュを消して読み直す）</button>
+    <button class="btn" id="langBtn" type="button">EN / 日本語</button>
+  </div>
+  <header>
+    <h1>解読職人 ブックマークレット版</h1>
+    <p>ブラウザで開いているページを、その場で訳します。表示はブラウザ自身が行うので、プロキシ不要・崩れなし・高速です。まず下の手順でブックマークに登録してください。</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2><span class="num">1</span>登録する（Android・タブレット）</h2>
+      <ol class="steps">
+        <li>下の「コードをコピー」を押します。</li>
+        <li>どのページでもいいので、ブラウザのメニューからブックマーク（お気に入り）に追加します。</li>
+        <li>ブックマークの一覧で今のを編集し、名前を「解読職人」、URLをいまコピーしたコードに貼り替えて保存します。</li>
+        <li>登録はこれで終わりです。</li>
+      </ol>
+      <textarea id="bmCode" readonly>javascript:(function(){document.documentElement.appendChild(Object.assign(document.createElement('script'),{src:'https://xsnowmoon.github.io/sakurairo-memorial-kurobane/minigames/kaidoku-bookmarklet.js?b=2026112610'}))})()</textarea>
+      <p><button class="btn primary" id="copyBtn" type="button">コードをコピー</button></p>
+      <p class="sub">PCの場合は、このリンクをブックマークバーへドラッグするだけで登録できます。</p>
+      <p><a class="bm-link" id="bmLink" href="javascript:(function(){document.documentElement.appendChild(Object.assign(document.createElement('script'),{src:'https://xsnowmoon.github.io/sakurairo-memorial-kurobane/minigames/kaidoku-bookmarklet.js?b=2026112610'}))})()">解読職人（ドラッグ用）</a></p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>使い方</h2>
+      <ol class="steps">
+        <li>読みたいページを、ふつうにブラウザで開きます。</li>
+        <li>アドレスバーに「解読職人」と入力し、出てきたブックマークをタップします（PCはブックマークバーの「解読職人」をクリック）。</li>
+        <li>画面の右上にパネルが出ます。モード（普通／ルビ／ローマ字）と翻訳先の言語を選んで「🌐 このページを訳す」を押します。</li>
+        <li>「元に戻す」で、訳す前のページに戻せます。パネルは × で閉じます。</li>
+      </ol>
+      <p><button class="btn" id="demoBtn" type="button">このページで試す</button></p>
+      <p class="sub">「このページで試す」は、この登録ページ自身にパネルを出します（kaidoku-bookmarklet.js が同じ場所にある時だけ動きます）。</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>仕組みと注意</h2>
+      <ul class="notice">
+        <li>ブックマークレットは小さな呼び出し係で、本体（kaidoku-bookmarklet.js）はサーバーから読み込みます。kaidoku-bookmarklet.js を解読職人と同じ場所（minigamesフォルダ）へアップロードしてください。</li>
+        <li>銀行や一部の大手サイトなど、外部スクリプトを禁止しているページ（CSP）ではパネルが出ません。その時は通常版の解読職人を使ってください。</li>
+        <li>翻訳は無料の翻訳API（Google翻訳、予備でMyMemory）を使います。ネット接続が必要です。長いページは先頭から約12,000文字までを訳します。</li>
+        <li>ルビとローマ字は、形態素解析の辞書（kuromoji）をネットから読み込んで作ります。固有名詞の読みが違うことがあります。</li>
+        <li>本体のJSを差し替えたら、コードの中の ?b= の数字も上げてください（古いキャッシュを読まなくなります）。</li>
+      </ul>
+    </section>
+  </main>
+  <footer>Snow Moon　Ver.20261127.1.1</footer>
+  <div id="toast" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2b2620;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;"></div>
+
+<script>
+(function () {
+  "use strict";
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.opacity = "1";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.style.opacity = "0"; }, 2400);
+  }
+  document.getElementById("updateBtn").addEventListener("click", function () {
+    location.href = location.pathname + "?r=" + Date.now();
+  });
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var ta = document.getElementById("bmCode");
+    ta.select();
+    function ok() { showToast(T("コピーしました", "Copied")); }
+    function ng() { showToast(T("コピーできませんでした。長押しで選んでください", "Copy failed — long-press to select the code")); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, ng);
+    else { try { document.execCommand("copy"); ok(); } catch (e) { ng(); } }
+  });
+  document.getElementById("bmLink").addEventListener("click", function (ev) {
+    ev.preventDefault();
+    showToast(T("ブックマークバーへドラッグしてください（タブレットは手順1の方法で）", "Drag this to your bookmarks bar (on a tablet, use the steps in section 1)"));
+  });
+  document.getElementById("demoBtn").addEventListener("click", function () {
+    var s = document.createElement("script");
+    s.src = "kaidoku-bookmarklet.js?b=" + Date.now();
+    s.onerror = function () { showToast(T("本体JSが見つかりません。同じ場所に置いてください", "The main JS file was not found — put it next to this page")); };
+    document.documentElement.appendChild(s);
+  });
+
+  /* ===== 言語切替（EN/JP） 初回は日本語、選択は記憶 ===== */
+  var LANG = "ja";
+  try { var _l = localStorage.getItem("kaidoku-bm-lang"); if (_l === "en" || _l === "ja") LANG = _l; } catch (e) {}
+  function T(ja, en) { return LANG === "en" ? en : ja; }
+  var I18N = {
+"🔄 更新（キャッシュを消して読み直す）":"🔄 Reload (clear cache)",
+"解読職人 ブックマークレット版":"Kaidoku Shokunin — Bookmarklet Edition",
+"ブラウザで開いているページを、その場で訳します。表示はブラウザ自身が行うので、プロキシ不要・崩れなし・高速です。まず下の手順でブックマークに登録してください。":"Translates the page you are viewing, right where it is. The browser itself displays the page, so there is no proxy, no broken layout, and it is fast. First, register the bookmark by following the steps below.",
+"登録する（Android・タブレット）":"Register (Android / tablet)",
+"下の「コードをコピー」を押します。":"Press “Copy the code” below.",
+"どのページでもいいので、ブラウザのメニューからブックマーク（お気に入り）に追加します。":"On any page, add a bookmark from the browser menu.",
+"ブックマークの一覧で今のを編集し、名前を「解読職人」、URLをいまコピーしたコードに貼り替えて保存します。":"In the bookmark list, edit that bookmark: set the name to “解読職人” and replace the URL with the code you copied, then save.",
+"登録はこれで終わりです。":"That is all for registration.",
+"コードをコピー":"Copy the code",
+"PCの場合は、このリンクをブックマークバーへドラッグするだけで登録できます。":"On a PC, just drag this link to your bookmarks bar to register it.",
+"解読職人（ドラッグ用）":"Kaidoku Shokunin (drag me)",
+"使い方":"How to Use",
+"読みたいページを、ふつうにブラウザで開きます。":"Open the page you want to read, as usual.",
+"アドレスバーに「解読職人」と入力し、出てきたブックマークをタップします（PCはブックマークバーの「解読職人」をクリック）。":"Type “解読職人” in the address bar and tap the bookmark that appears (on a PC, click “解読職人” in the bookmarks bar).",
+"画面の右上にパネルが出ます。モード（普通／ルビ／ローマ字）と翻訳先の言語を選んで「🌐 このページを訳す」を押します。":"A panel appears at the top right. Choose a mode (plain / ruby / romaji) and a target language, then press “🌐 Translate This Page”.",
+"「元に戻す」で、訳す前のページに戻せます。パネルは × で閉じます。":"“Undo” restores the page to how it was before translation. Close the panel with ×.",
+"このページで試す":"Try it on this page",
+"「このページで試す」は、この登録ページ自身にパネルを出します（kaidoku-bookmarklet.js が同じ場所にある時だけ動きます）。":"“Try it on this page” opens the panel on this registration page itself (works only when kaidoku-bookmarklet.js sits in the same place).",
+"仕組みと注意":"How It Works & Notes",
+"ブックマークレットは小さな呼び出し係で、本体（kaidoku-bookmarklet.js）はサーバーから読み込みます。kaidoku-bookmarklet.js を解読職人と同じ場所（minigamesフォルダ）へアップロードしてください。":"The bookmarklet is a tiny loader; the main program (kaidoku-bookmarklet.js) is loaded from the server. Upload kaidoku-bookmarklet.js to the same place as Kaidoku Shokunin (the minigames folder).",
+"銀行や一部の大手サイトなど、外部スクリプトを禁止しているページ（CSP）ではパネルが出ません。その時は通常版の解読職人を使ってください。":"On pages that forbid external scripts (CSP) — banks and some big sites — the panel will not appear. Use the regular Kaidoku Shokunin for those.",
+"翻訳は無料の翻訳API（Google翻訳、予備でMyMemory）を使います。ネット接続が必要です。長いページは先頭から約12,000文字までを訳します。":"Translation uses free APIs (Google Translate, with MyMemory as backup) and needs the internet. Long pages are translated up to roughly the first 12,000 characters.",
+"ルビとローマ字は、形態素解析の辞書（kuromoji）をネットから読み込んで作ります。固有名詞の読みが違うことがあります。":"Ruby and romaji are made with a morphological dictionary (kuromoji) loaded from the internet. Readings of names may sometimes be off.",
+"本体のJSを差し替えたら、コードの中の ?b= の数字も上げてください（古いキャッシュを読まなくなります）。":"When you replace the main JS file, also raise the ?b= number in the code (so old caches are not used)."
+  };
+  var REV = {};
+  Object.keys(I18N).forEach(function (k) { REV[I18N[k]] = k; });
+  function applyI18n() {
+    document.title = T("解読職人 ブックマークレット版｜登録ページ", "Kaidoku Shokunin Bookmarklet | Registration");
+    document.documentElement.lang = LANG === "en" ? "en" : "ja";
+    var map = LANG === "en" ? I18N : REV;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var el = n.parentElement;
+        if (!el || el.closest("script,style,textarea")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var t = n.nodeValue.trim();
+      if (map[t]) n.nodeValue = n.nodeValue.replace(t, map[t]);
+    });
+  }
+  document.getElementById("langBtn").addEventListener("click", function () {
+    LANG = LANG === "en" ? "ja" : "en";
+    try { localStorage.setItem("kaidoku-bm-lang", LANG); } catch (e) {}
+    applyI18n();
+  });
+  applyI18n();
+})();
+</script>
+</body>
+</html>

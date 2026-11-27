@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<!--
+====================================================================
+【ブロック箱庭サンプル】 block-hakoniwa.html ── ソース解説
+====================================================================
+■ このツールについて
+  ブロックを積んで小さな箱庭を作る単体サンプル。等角投影
+  （アイソメトリック）で描き、クリックで置く・消すができる。
+  3D表示の基礎実験として作られたもの。単体HTML・外部ファイルなし。
+
+■ ファイルの地図
+  1) <head> の CSS …… 画面とパレット、ボタンの見た目。
+  2) <body> ………… Canvas、ブロック種のパレット、情報表示。
+  3) <script> ……… ブロックの保管（Map、キーは "x,y,z"）→
+     回転と投影（rotPoint / project）→ 描画（render）→
+     クリック判定（pick / tapAt）→ ポインタ操作。
+
+■ 変更ポイント
+  ・広さと高さの上限 … W / D / MAXZ（setBlock の範囲チェック）。
+  ・ブロックの色 …… 種類ごとの色定義と shade() の陰影。
+  ・回転の初期角度 …… rotPoint まわりの角度変数。
+  ・描く順番 ………… render()（奥から手前へ描くのが肝）。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ブロック箱庭サンプル Ver.20261127.1.1</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#1c2733;
+    font-family: "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; color:#eef3f7; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  header { padding:6px 10px; background:#243447; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  header .title { font-size:16px; font-weight:bold; }
+  header .ver { font-size:11px; color:#9fb6c9; }
+  header .info { font-size:11px; color:#cfe0ee; margin-left:auto; }
+  #stage { flex:1; position:relative; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  .bar { background:#243447; padding:6px 8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .bar .lbl { font-size:12px; color:#9fb6c9; margin:0 2px; }
+  button { min-height:44px; min-width:44px; padding:6px 10px; font-size:14px; border-radius:8px;
+    border:1px solid #4a6076; background:#31465c; color:#eef3f7; cursor:pointer; }
+  button.on { background:#2e7d4f; border-color:#57b87f; }
+  button.warn { background:#7d3a2e; border-color:#b86457; }
+  button.rec { background:#a02323; border-color:#e05555; }
+  .pal { display:flex; gap:6px; flex-wrap:wrap; }
+  .pal button { display:flex; align-items:center; gap:6px; }
+  .chip { width:18px; height:18px; border-radius:4px; border:1px solid rgba(0,0,0,.4); display:inline-block; }
+  #dataPanel { background:#1a2531; padding:8px; display:none; }
+  #dataPanel.open { display:block; }
+  #dataText { width:100%; height:90px; font-size:11px; font-family:monospace; border-radius:6px;
+    border:1px solid #4a6076; background:#0f1720; color:#cfe0ee; padding:6px; }
+  .hint { font-size:11px; color:#9fb6c9; padding:4px 10px; background:#1a2531; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="title">🧱 ブロック箱庭サンプル</span>
+    <span class="ver">Ver.20261127.1.1 / Snow Moon</span>
+    <span class="info" id="info">ブロック数 0 ・ 座標データ 0バイト</span>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div class="hint">ドラッグ＝回転（トラックボール式）／ ホイール・ピンチ＝ズーム ／ タップ＝置く・消す（上面・側面・地面に置けます）／ 右ドラッグ＝画面移動</div>
+  <div class="bar">
+    <span class="lbl">ブロック</span>
+    <div class="pal" id="palette"></div>
+  </div>
+  <div class="bar">
+    <button id="modeBtn" class="on">🧱 置くモード</button>
+    <button id="rotReset">🧭 回転リセット</button>
+    <button id="autoRot">🔄 自動回転</button>
+    <button id="zoomOut">➖</button>
+    <button id="zoomIn">➕</button>
+    <button id="photoBtn">📷 写真</button>
+    <button id="recBtn">🎥 録画</button>
+    <button id="dataBtn">💾 データ</button>
+    <button id="sampleBtn">🏠 サンプル</button>
+    <button id="clearBtn" class="warn">🗑 全消し</button>
+  </div>
+  <div id="dataPanel">
+    <textarea id="dataText" placeholder="座標データ（JSON）がここに出ます"></textarea>
+    <div class="bar" style="background:transparent;padding:6px 0 0;">
+      <button id="exportBtn">⬆ 出力する</button>
+      <button id="importBtn">⬇ 読み込む</button>
+      <button id="dlBtn">📄 ファイル保存</button>
+      <label style="display:inline-block;">
+        <span style="display:inline-block;min-height:44px;line-height:44px;padding:0 10px;border-radius:8px;border:1px solid #4a6076;background:#31465c;cursor:pointer;">📂 ファイル読込</span>
+        <input type="file" id="fileInput" accept=".json,.txt" style="display:none;">
+      </label>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===== ブロック箱庭サンプル =====
+   ・描画はCanvas 2Dの自前3D（外部ライブラリ無し、単一ファイル）
+   ・データは [x,y,z,種類] の座標リストで保存（容量を小さく） */
+
+var W = 16, D = 16, MAXZ = 12;               // 盤面と高さ上限
+var TYPES = [
+  { name:"草",     color:"#58a83c" },
+  { name:"土",     color:"#8a5a33" },
+  { name:"石",     color:"#8d8d94" },
+  { name:"木材",   color:"#c89b62" },
+  { name:"レンガ", color:"#b5503c" },
+  { name:"ガラス", color:"#bfe6ef", alpha:0.5 },
+  { name:"砂",     color:"#e3cf8f" },
+  { name:"ランプ", color:"#ffd94d" }
+];
+
+var blocks = new Map();       // key "x,y,z" -> 種類番号
+function key(x,y,z){ return x+","+y+","+z; }
+function setBlock(x,y,z,t){ if(x<0||y<0||x>=W||y>=D||z<0||z>=MAXZ) return; blocks.set(key(x,y,z), t); }
+function delBlock(x,y,z){ blocks.delete(key(x,y,z)); }
+function hasBlock(x,y,z){ return blocks.has(key(x,y,z)); }
+
+/* ===== カメラ ===== */
+var cam = { az:-0.65, el:0.85, zoom:1.0, panX:0, panY:0 };
+var autoRotate = false;
+var mode = "put";             // "put" | "del"
+var curType = 0;
+
+/* ===== Canvas ===== */
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+var CW=0, CH=0, DPR=1;
+function resize(){
+  DPR = window.devicePixelRatio || 1;
+  CW = cv.clientWidth; CH = cv.clientHeight;
+  cv.width = Math.round(CW*DPR); cv.height = Math.round(CH*DPR);
+  dirty = true;
+}
+window.addEventListener("resize", resize);
+
+/* ===== 3D変換 ===== */
+function rotPoint(x,y,z){
+  var ca=Math.cos(cam.az), sa=Math.sin(cam.az);
+  var x1 = x*ca - y*sa, y1 = x*sa + y*ca;
+  var ce=Math.cos(cam.el), se=Math.sin(cam.el);
+  var y2 = y1*ce - z*se, z2 = y1*se + z*ce;
+  return [x1, y2, z2];        // [横, 奥行(大きいほど遠い), 高さ]
+}
+function project(p){
+  var base = Math.min(CW, CH) / (W*1.25);
+  var s = base * cam.zoom;
+  return [ CW/2 + cam.panX + p[0]*s, CH/2 + cam.panY - p[2]*s, s ];
+}
+function hexRgb(hex){
+  return [ parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16) ];
+}
+function shade(hex, f, alpha){
+  var c = hexRgb(hex);
+  var r = Math.min(255, Math.round(c[0]*f)), g = Math.min(255, Math.round(c[1]*f)), b = Math.min(255, Math.round(c[2]*f));
+  return "rgba("+r+","+g+","+b+","+(alpha==null?1:alpha)+")";
+}
+
+/* 面の定義: [角のオフセット4つ, 法線, 世界方向(側面の配置用)] */
+var FACES = [
+  { off:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]], n:[0,0,1],  top:true },
+  { off:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], n:[0,-1,0], dir:[0,-1] },
+  { off:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]], n:[1,0,0],  dir:[1,0] },
+  { off:[[1,1,0],[0,1,0],[0,1,1],[1,1,1]], n:[0,1,0],  dir:[0,1] },
+  { off:[[0,1,0],[0,0,0],[0,0,1],[0,1,1]], n:[-1,0,0], dir:[-1,0] }
+];
+
+var drawFaces = [];           // 描画順の面リスト（ピッキング用）
+var dirty = true;
+
+/* ===== 描画：ブロックを奥から手前の順に投影して描く ===== */
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var grad = ctx.createLinearGradient(0,0,0,CH);
+  grad.addColorStop(0,"#a8d4f0"); grad.addColorStop(1,"#e8f4e0");
+  ctx.fillStyle = grad; ctx.fillRect(0,0,CW,CH);
+  drawFaces = [];
+
+  /* 地面 */
+  for(var gy=0; gy<D; gy++) for(var gx=0; gx<W; gx++){
+    var pts = [[gx,gy,0],[gx+1,gy,0],[gx+1,gy+1,0],[gx,gy+1,0]].map(function(o){
+      return rotPoint(o[0]-W/2, o[1]-D/2, o[2]);
+    });
+    var depth = (pts[0][1]+pts[1][1]+pts[2][1]+pts[3][1])/4;
+    drawFaces.push({ pts:pts, depth:depth, color:((gx+gy)%2===0)?"#4c8a3f":"#549647",
+      alpha:1, ground:true, gx:gx, gy:gy });
+  }
+  /* ブロックの面 */
+  blocks.forEach(function(t, k){
+    var p = k.split(",").map(Number), bx=p[0], by=p[1], bz=p[2];
+    var tp = TYPES[t];
+    FACES.forEach(function(f){
+      var rn = rotPoint(f.n[0], f.n[1], f.n[2]);
+      if(rn[1] >= -0.0001) return;                 // 裏向きは描かない
+      var pts = f.off.map(function(o){
+        return rotPoint(bx+o[0]-W/2, by+o[1]-D/2, bz+o[2]);
+      });
+      var depth = (pts[0][1]+pts[1][1]+pts[2][1]+pts[3][1])/4;
+      var bright = f.top ? 1.18 : (rn[0] < 0 ? 0.95 : 0.68);
+      drawFaces.push({ pts:pts, depth:depth, colorHex:tp.color, bright:bright,
+        alpha:(tp.alpha==null?1:tp.alpha), block:{x:bx,y:by,z:bz}, face:f });
+    });
+  });
+  /* 遠い順に描く */
+  drawFaces.sort(function(a,b){ return b.depth - a.depth; });
+  drawFaces.forEach(function(f){
+    var sp = f.pts.map(function(p){ var q = project(p); return [q[0], q[1]]; });
+    f.screen = sp;
+    ctx.beginPath();
+    ctx.moveTo(sp[0][0], sp[0][1]);
+    for(var i=1;i<4;i++) ctx.lineTo(sp[i][0], sp[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = f.colorHex ? shade(f.colorHex, f.bright, f.alpha) : shade(f.color, 1, f.alpha);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(30,40,30,0.25)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+  updateInfo();
+  dirty = false;
+}
+
+function updateInfo(){
+  var json = exportJSON();
+  var bytes = new Blob([json]).size;
+  document.getElementById("info").textContent = "ブロック数 " + blocks.size + " ・ 座標データ " + bytes + "バイト";
+}
+
+/* ===== ピッキング ===== */
+function pointInPoly(x, y, poly){
+  var inside = false;
+  for(var i=0, j=poly.length-1; i<poly.length; j=i++){
+    var xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside = !inside;
+  }
+  return inside;
+}
+function pick(x, y){
+  for(var i=drawFaces.length-1; i>=0; i--){
+    var f = drawFaces[i];
+    if(f.screen && pointInPoly(x, y, f.screen)) return f;
+  }
+  return null;
+}
+function tapAt(x, y){
+  var f = pick(x, y);
+  if(!f) return;
+  if(mode === "del"){
+    if(f.block) { delBlock(f.block.x, f.block.y, f.block.z); afterChange(); }
+    return;
+  }
+  if(f.ground){ setBlock(f.gx, f.gy, 0, curType); afterChange(); return; }
+  if(f.block){
+    var b = f.block;
+    if(f.face.top){ setBlock(b.x, b.y, b.z+1, curType); }
+    else if(f.face.dir){ setBlock(b.x + f.face.dir[0], b.y + f.face.dir[1], b.z, curType); }
+    afterChange();
+  }
+}
+
+/* ===== 入力（マウス／タッチ共通） ===== */
+var pointers = new Map();
+var dragMoved = 0, lastPinch = 0, panning = false;
+
+cv.addEventListener("pointerdown", function(e){
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  dragMoved = 0;
+  panning = (e.button === 2 || e.button === 1);
+  if(pointers.size === 2){
+    var ps = Array.from(pointers.values());
+    lastPinch = Math.hypot(ps[0].x-ps[1].x, ps[0].y-ps[1].y);
+  }
+});
+cv.addEventListener("pointermove", function(e){
+  if(!pointers.has(e.pointerId)) return;
+  var prev = pointers.get(e.pointerId);
+  var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pointers.size === 2){
+    var ps = Array.from(pointers.values());
+    var d = Math.hypot(ps[0].x-ps[1].x, ps[0].y-ps[1].y);
+    if(lastPinch > 0) setZoom(cam.zoom * (d/lastPinch));
+    lastPinch = d;
+    dragMoved += Math.abs(dx)+Math.abs(dy);
+    return;
+  }
+  dragMoved += Math.abs(dx)+Math.abs(dy);
+  if(dragMoved > 6){
+    if(panning){ cam.panX += dx; cam.panY += dy; }
+    else {
+      cam.az += dx * 0.01;                                  // トラックボール式: 横=回転
+      cam.el += dy * 0.008;                                 // 縦=傾け
+      cam.el = Math.max(0.15, Math.min(1.35, cam.el));
+    }
+    dirty = true;
+  }
+});
+function endPointer(e){
+  var wasTap = (dragMoved <= 6 && pointers.size === 1 && !panning);
+  var rect = cv.getBoundingClientRect();
+  var x = e.clientX - rect.left, y = e.clientY - rect.top;
+  pointers.delete(e.pointerId);
+  if(wasTap) tapAt(x, y);
+  panning = false;
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", function(e){ pointers.delete(e.pointerId); });
+cv.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+cv.addEventListener("wheel", function(e){
+  e.preventDefault();
+  setZoom(cam.zoom * Math.exp(-e.deltaY * 0.0012));         // ホイール式ズーム
+}, { passive:false });
+
+function setZoom(z){ cam.zoom = Math.max(0.35, Math.min(3.0, z)); dirty = true; }
+
+/* ===== データ入出力（座標リスト） ===== */
+function exportJSON(){
+  var arr = [];
+  blocks.forEach(function(t, k){
+    var p = k.split(",").map(Number);
+    arr.push([p[0], p[1], p[2], t]);
+  });
+  arr.sort(function(a,b){ return a[2]-b[2] || a[1]-b[1] || a[0]-b[0]; });
+  return JSON.stringify({ app:"block-hakoniwa", v:1, blocks:arr });
+}
+function importJSON(text){
+  var data = JSON.parse(text);
+  if(!data || !Array.isArray(data.blocks)) throw new Error("形式が違います");
+  blocks.clear();
+  data.blocks.forEach(function(b){ setBlock(b[0], b[1], b[2], b[3]|0); });
+  afterChange();
+}
+function saveLocal(){ try { localStorage.setItem("blockHakoniwaV1", exportJSON()); } catch(e){} }
+function loadLocal(){
+  try {
+    var t = localStorage.getItem("blockHakoniwaV1");
+    if(t){ importJSON(t); return true; }
+  } catch(e){}
+  return false;
+}
+function afterChange(){ saveLocal(); dirty = true; }
+
+/* ===== サンプル構造 ===== */
+function buildSample(){
+  blocks.clear();
+  var i, x, y;
+  /* 小さな家（木の壁・レンガ屋根） */
+  for(x=3;x<=6;x++) for(y=3;y<=5;y++){
+    if(x===3||x===6||y===3||y===5){
+      if(!(x===4&&y===5)) setBlock(x,y,0,3);                 // 玄関の空き
+      if(!(x===4&&y===5)) setBlock(x,y,1,3);
+      if(x===5&&y===3) setBlock(x,y,1,5);                    // 窓はガラス
+    }
+  }
+  for(x=2;x<=7;x++) for(y=2;y<=6;y++) setBlock(x,y,2,4);      // 屋根
+  setBlock(4,4,3,7);                                          // 屋根のランプ
+  /* 石の塔 */
+  for(i=0;i<5;i++) setBlock(12,3,i,2);
+  setBlock(12,3,5,7);
+  setBlock(11,3,4,2); setBlock(13,3,4,2); setBlock(12,2,4,2); setBlock(12,4,4,2);
+  /* 木（土・草） */
+  setBlock(4,11,0,3); setBlock(4,11,1,3); setBlock(4,11,2,3);
+  setBlock(4,11,3,0); setBlock(3,11,3,0); setBlock(5,11,3,0); setBlock(4,10,3,0); setBlock(4,12,3,0);
+  setBlock(4,11,4,0);
+  /* 砂のピラミッド */
+  for(x=10;x<=13;x++) for(y=10;y<=13;y++) setBlock(x,y,0,6);
+  for(x=11;x<=12;x++) for(y=11;y<=12;y++) setBlock(x,y,1,6);
+  setBlock(11,11,2,7);
+  afterChange();
+}
+
+/* ===== UI ===== */
+var palette = document.getElementById("palette");
+TYPES.forEach(function(t, i){
+  var b = document.createElement("button");
+  b.innerHTML = '<span class="chip" style="background:' + t.color + '"></span>' + t.name;
+  if(i === 0) b.classList.add("on");
+  b.addEventListener("click", function(){
+    curType = i;
+    Array.prototype.forEach.call(palette.children, function(c){ c.classList.remove("on"); });
+    b.classList.add("on");
+  });
+  palette.appendChild(b);
+});
+
+var modeBtn = document.getElementById("modeBtn");
+modeBtn.addEventListener("click", function(){
+  if(mode === "put"){ mode = "del"; modeBtn.textContent = "🧹 消すモード"; modeBtn.classList.remove("on"); }
+  else { mode = "put"; modeBtn.textContent = "🧱 置くモード"; modeBtn.classList.add("on"); }
+});
+document.getElementById("rotReset").addEventListener("click", function(){
+  cam.az = -0.65; cam.el = 0.85; cam.zoom = 1.0; cam.panX = 0; cam.panY = 0; dirty = true;
+});
+var autoBtn = document.getElementById("autoRot");
+autoBtn.addEventListener("click", function(){
+  autoRotate = !autoRotate;
+  autoBtn.classList.toggle("on", autoRotate);
+});
+document.getElementById("zoomIn").addEventListener("click", function(){ setZoom(cam.zoom*1.25); });
+document.getElementById("zoomOut").addEventListener("click", function(){ setZoom(cam.zoom/1.25); });
+document.getElementById("sampleBtn").addEventListener("click", function(){
+  if(confirm("サンプルの家や塔を置きますか？（今のブロックは消えます）")) buildSample();
+});
+document.getElementById("clearBtn").addEventListener("click", function(){
+  if(confirm("全部消しますか？")){ blocks.clear(); afterChange(); }
+});
+
+/* 写真（PNG保存） */
+document.getElementById("photoBtn").addEventListener("click", function(){
+  render();
+  var a = document.createElement("a");
+  a.href = cv.toDataURL("image/png");
+  a.download = "block-photo.png";
+  a.click();
+});
+
+/* 録画（WebM保存） */
+var recorder = null, recChunks = [];
+var recBtn = document.getElementById("recBtn");
+recBtn.addEventListener("click", function(){
+  if(recorder && recorder.state === "recording"){ recorder.stop(); return; }
+  if(!cv.captureStream || typeof MediaRecorder === "undefined"){
+    alert("このブラウザは録画に対応していません"); return;
+  }
+  try {
+    recChunks = [];
+    recorder = new MediaRecorder(cv.captureStream(30), { mimeType:"video/webm" });
+    recorder.ondataavailable = function(e){ if(e.data.size) recChunks.push(e.data); };
+    recorder.onstop = function(){
+      var blob = new Blob(recChunks, { type:"video/webm" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "block-video.webm";
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+      recBtn.textContent = "🎥 録画"; recBtn.classList.remove("rec");
+    };
+    recorder.start();
+    recBtn.textContent = "⏹ 録画停止"; recBtn.classList.add("rec");
+  } catch(e){ alert("録画を開始できませんでした"); }
+});
+
+/* データパネル */
+var dataPanel = document.getElementById("dataPanel");
+var dataText = document.getElementById("dataText");
+document.getElementById("dataBtn").addEventListener("click", function(){
+  dataPanel.classList.toggle("open");
+  if(dataPanel.classList.contains("open")) dataText.value = exportJSON();
+});
+document.getElementById("exportBtn").addEventListener("click", function(){ dataText.value = exportJSON(); dataText.select(); });
+document.getElementById("importBtn").addEventListener("click", function(){
+  try { importJSON(dataText.value); alert("読み込みました"); }
+  catch(e){ alert("読み込めませんでした：" + e.message); }
+});
+document.getElementById("dlBtn").addEventListener("click", function(){
+  var blob = new Blob([exportJSON()], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "block-data.json";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+});
+document.getElementById("fileInput").addEventListener("change", function(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try { importJSON(String(reader.result)); dataText.value = exportJSON(); alert("読み込みました"); }
+    catch(err){ alert("読み込めませんでした"); }
+  };
+  reader.readAsText(file);
+});
+
+/* ===== メインループ ===== */
+function loop(){
+  if(autoRotate && pointers.size === 0){ cam.az += 0.006; dirty = true; }
+  if(dirty) render();
+  requestAnimationFrame(loop);
+}
+resize();
+if(!loadLocal()) buildSample();
+dirty = true;
+loop();
+</script>
+</body>
+</html>
