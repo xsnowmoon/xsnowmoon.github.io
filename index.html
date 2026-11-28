@@ -126,6 +126,55 @@ canvas の無い古いブラウザでは、今までどおり
 の絵に変換する道具）を載せた。リンク先は
 tools/rittai-shokunin/rittai-shokunin.html。
 
+■ この版（Ver.20261128.2.17）の変更点
+・2026-11-28 星空だけモードに「星空の早送り」
+を追加（本人の希望）。星空だけモードでロゴを
+もう一度押すと、星・天の川・星座の全部が
+天の極を中心に60秒で360°回る（24時間分の
+空を1分で見る早送り）。回転中は流れ星も
+時々流れる。回転中にもう一度押すと止まって
+星空だけモードに戻り、さらにもう一度押すと
+通常のページ表示に戻る。
+
+■ この版（Ver.20261128.2.18）の変更点
+・2026-11-28 ロゴを押した時の順番を変更
+（本人の希望「ロゴ押したら一回目で回転
+して」）。今までは星空だけモードに入って
+から、もう一度押すと早送りが始まっていた
+のを、星空だけに入るのと同時に早送りが
+始まるようにした。押すたびに：通常→
+星空だけ＋早送り→星空だけ（止める）→
+通常、と進む。早送りの仕組み自体（60秒で
+360°・流れ星・滑らかな停止）は 2.17 のまま。
+・2026-11-28 星空をもっと「引き」で表示
+（本人の指摘「一度に表示できる星座が
+少ない」）。星座の星の位置を画面中心まわりに
+0.65倍へ縮めて描くようにし、一度に見える
+星座を増やした（背景の星と天の川は今まで
+どおり）。引き具合は星空の script の
+CONS_ZOOM の数字で調整できる。
+・2026-11-28 一番上の枠「✨ 新作」を
+「✨ 新作・更新」に変更し、枠の案内文は
+消した（本人の指示）。あわせて言語職人の
+項目をこの枠にも追加した（道具箱と材料
+置場の項目は今までどおり残してある）。
+
+■ この版（Ver.20261128.2.19）の変更点
+・2026-11-28 検索ロボットに拾われるための
+手当を追加（本人の指示「検索ロボットに
+引っかかるように追加」「検索項目、色々
+入れ込んで」）。head に meta description、
+robots メタ、canonical、OGP と Twitter
+カード、構造化データ（JSON-LD）を設置。
+探してほしい言葉は、説明文・JSON-LD の
+keywords・ロゴ画像の alt・主なリンクの
+title 属性など、正当な場所へ自然な文章で
+織り込んだ（隠しテキストや言葉の羅列は
+していない）。あわせて、リポジトリの
+ルートに置く robots.txt と sitemap.xml
+（このページの実リンク37件）を新規作成。
+見た目と本文は今までどおり。
+
 
 
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
@@ -165,8 +214,18 @@ TREE_GAP／TREE3_GAP。
 ロゴ（#logoimg）のクリックで切り替える。隠し方は
 CSS の body.skyonly の分。消す時はその script と
 CSS の skyonly／skyfade の分、ロゴの id を外す。
+・星空の早送り …… 星空の script の __skyFastToggle
+が仕組みを持つ（60秒で360°）。速さはそこの
+dur の 60000、止める時の戻りは 800 の数字。
+・星座の引き具合 … 星空の script の CONS_ZOOM
+（0.65）。小さくすると、さらに引いて一度に
+見える星座が増える。
 ・更新ボタン …… 一番下の小さな script が、時刻つきURLで
 読み直す（キャッシュ回避）。古いブラウザでは出ないだけ。
+・検索まわり …… head の meta description／OGP／
+JSON-LD（構造化データ）と、リポジトリのルートに
+置く robots.txt・sitemap.xml。sitemap の URL は
+このページの実リンクから拾う（無いURLは作らない）。
 ====================================================================
 -->
 <html lang="ja">
@@ -174,6 +233,34 @@ CSS の skyonly／skyfade の分、ロゴの id を外す。
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snow Moon工房</title>
+<meta name="description" content="Snow Moon工房は、手作りのフリーゲームと道具を置く小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル」、プログラム学習の言語職人、31バンドEQの音響職人、立体視の立体職人など職人シリーズが全部無料。ブラウザですぐ動きます。">
+<meta name="keywords" content="Snow Moon工房,桜色メモリアル,黒羽,大田原市,栃木県,恋愛アドベンチャー,フリーゲーム,町めぐり,言語職人,プログラム学習,C言語,Python,組込み,H8マイコン,ラズベリーパイ,問題集,音響職人,音楽プレイヤー,31バンドEQ,言霊職人,文字起こし,翻訳,切貼職人,画像加工,呪文職人,プロンプト,立体職人,立体視,マジックアイ,ステレオグラム,グラウンドゴルフ,スコアカード,無料,ブラウザで動く">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://xsnowmoon.github.io/">
+<!-- OGP（SNSや検索で共有された時の表示） -->
+<meta property="og:title" content="Snow Moon工房">
+<meta property="og:description" content="Snow Moon工房は、手作りのフリーゲームと道具を置く小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル」、プログラム学習の言語職人、31バンドEQの音響職人、立体視の立体職人など職人シリーズが全部無料。ブラウザですぐ動きます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xsnowmoon.github.io/">
+<meta property="og:image" content="https://xsnowmoon.github.io/snow-moon-logo-s.webp">
+<meta property="og:site_name" content="Snow Moon工房">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Snow Moon工房">
+<meta name="twitter:description" content="Snow Moon工房は、手作りのフリーゲームと道具を置く小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル」、プログラム学習の言語職人、31バンドEQの音響職人、立体視の立体職人など職人シリーズが全部無料。ブラウザですぐ動きます。">
+<meta name="twitter:image" content="https://xsnowmoon.github.io/snow-moon-logo-s.webp">
+<!-- 構造化データ（検索ロボット向けの工房紹介） -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Snow Moon工房",
+  "url": "https://xsnowmoon.github.io/",
+  "inLanguage": "ja",
+  "description": "Snow Moon工房は、手作りのフリーゲームと道具を公開する小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル 〜ときめき学園物語〜」（町めぐり要素つき）、C言語やPythonのプログラム学習と問題集を備えた言語職人（組込み・H8マイコン・ラズベリーパイ対応）、31バンドEQの高音質音楽プレイヤー音響職人、文字起こしと翻訳の言霊職人、画像加工の切貼職人、プロンプト作りの呪文職人、立体視（マジックアイ／ステレオグラム）を作る立体職人、グラウンド・ゴルフのスコアカードなど。全部無料で、ブラウザですぐ動きます。",
+  "keywords": "桜色メモリアル, 黒羽, 大田原市, 栃木県, 恋愛アドベンチャー, フリーゲーム, 町めぐり, 言語職人, プログラム学習, C言語, Python, 組込み, H8マイコン, ラズベリーパイ, 問題集, 音響職人, 音楽プレイヤー, 31バンドEQ, 言霊職人, 文字起こし, 翻訳, 切貼職人, 画像加工, 呪文職人, プロンプト, 立体職人, 立体視, マジックアイ, ステレオグラム, グラウンドゴルフ, スコアカード"
+}
+</script>
 <link rel="icon" href="snow-moon-logo-s.webp?b=20261128">
 <!-- Google Analytics（アクセスカウンター） -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TJVFJBNNQF"></script>
@@ -263,7 +350,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
 <div class="wrap">
 
 <div class="head">
-<img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false">
+<img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false">
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">手作りのゲームと道具を置く、小さな工房です。<br>
@@ -273,18 +360,20 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
 
 <hr>
 
-<h2>✨ 新作</h2>
-<p class="room-note">　　できたての新作はこちら。</p>
+<h2>✨ 新作・更新</h2>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html"><b>👁️立体職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html" title="立体職人：文字や絵を立体視（マジックアイ／ステレオグラム）の絵に変換する道具"><b>👁️立体職人</b>
 <br><span class="d">　　文字や絵を、浮き出して見える立体視（マジックアイ）の絵に変換する道具</span></a>
+
+<a class="item" href="https://xsnowmoon.github.io/tools/program-checker/program-checker.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b>
+<br><span class="d">　　プログラム作成のチェックと実行<br>　　対応言語: C/組込みC/Python/HTML/CSS/JavaScript/Kotlin</span></a>
 
 <hr>
 
 <h2>🎮 玩具職人</h2>
 <p class="room-note">　　遊びものはこちら。ミニゲームは桜色の世界に合わせて模様替え中です。</p>
 
-<a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/"><b>🌸桜色メモリアル 〜ときめき学園物語〜</b>
+<a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/" title="桜色メモリアル 〜ときめき学園物語〜：栃木県大田原市・黒羽が舞台の恋愛アドベンチャー（フリーゲーム、町めぐり要素つき）"><b>🌸桜色メモリアル 〜ときめき学園物語〜</b>
 <br><span class="d">　　栃木県・黒羽が舞台の恋愛アドベンチャー。町めぐり要素つき</span></a>
 <hr>
 
@@ -293,26 +382,26 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
 <h2>🔧 技術職人の道具箱</h2>
 <p class="room-note">　　日常の「あったらいいな」を作った道具たち。</p>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html"><b>🎛️音響職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html" title="音響職人：31バンドEQの高音質音楽プレイヤー"><b>🎛️音響職人</b>
 <br>　　Snow Moon Audio Player<span class="d">31バンドEQの、高音質プレイヤー
 <br>　　対応形式：MP3／FLAC／WAV／OGG／Opus／WebM／M4A／AAC</span></a>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/voice-to-text/voice-to-text.html"><b>🎙️言霊職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/voice-to-text/voice-to-text.html" title="言霊職人：録音・文字起こし・翻訳・読み上げの音声道具"><b>🎙️言霊職人</b>
 <br><span class="d">　　録音・文字起こし・翻訳・読み上げの音声道具</span></a>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/image-grid-splitter/image-grid-splitter.html"><b>🎬切貼職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/image-grid-splitter/image-grid-splitter.html" title="切貼職人：画像加工の道具（切り分け・切り抜き・つなぎ合わせ・背景透明動画作成）"><b>🎬切貼職人</b>
 <br><span class="d">　　画像の切り分け・切り抜き・つなぎ合わせ・背景透明動画作成</span></a>
 
-<a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/"><b>⛳グラウンド・ゴルフ スコアカード記録</b>
+<a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/" title="グラウンド・ゴルフ スコアカード記録：スコアを簡単に記録する道具"><b>⛳グラウンド・ゴルフ スコアカード記録</b>
 <br><span class="d">　　スコアの簡単記録　大きな文字で見やすい</span></a>
 <a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-manager.xlsx"><b>📊グラウンド・ゴルフ スコアカード集計Excel</b>
 <br><span class="d">　　大会スコアの記録を簡単集計　ランキング自動計算</span></a>
 
 
-<a class="item" href="https://xsnowmoon.github.io/tools/jumon-shokunin/jumon-shokunin.html"><b>🪄呪文職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/jumon-shokunin/jumon-shokunin.html" title="呪文職人：画像生成AI用プロンプト（呪文）を作る道具"><b>🪄呪文職人</b>
 <br><span class="d">　　画像生成の呪文（生成AI用プロンプト自動生成）を作る道具</span></a>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/program-checker/program-checker.html"><b>⌨️言語職人</b>
+<a class="item" href="https://xsnowmoon.github.io/tools/program-checker/program-checker.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b>
 <br><span class="d">　　プログラム作成のチェックと実行<br>　　対応言語: C/組込みC/Python/HTML/CSS/JavaScript/Kotlin</span></a>
 
 
@@ -427,7 +516,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
 <p>(C) Snow Moon<br>
-Ver.20261128.2.16</p>
+Ver.20261128.2.19</p>
 </div>
 
 </div>
@@ -496,6 +585,12 @@ Ver.20261128.2.16</p>
     var W = 0, H = 0;
     var shoot = null; // 流れ星の状態（2.14 で追加。フクロウを
                       // クリックした時だけ、窓口 __shootStar から流れる）
+    var ff = null;      // 星空の早送り（2.17 で追加）の状態。
+                        // null＝止まっている。{ kind:'run' }＝
+                        // 早送り中（60秒で360°）、{ kind:'back' }＝
+                        // 止める時の戻り途中。詳しくは下の
+                        // __skyFastToggle の所を見てください
+    var ffShootAt = 0;  // 早送り中に、次に流れ星を流す時刻（ms）
 
     // 裏画面（オフスクリーン）。星の大部分と地形は、ここに
     // 一度だけ描いて焼き付けておき、画面へは転写するだけ
@@ -536,6 +631,13 @@ Ver.20261128.2.16</p>
     var MILKY_N = 24000; // 天の川の微光星の数
     var MILKY_W = 0.16;  // 帯の幅（中心から縁までの目安。
                          // 北極からの最大距離 R に対する割合）
+    var CONS_ZOOM = 0.65; // 星座の「引き」具合（2.18 で追加）。
+                         // 星座の星の位置を、画面中心まわりに
+                         // この割合で縮めて描く（背景の星と
+                         // 天の川は今までどおり）。1で従来の
+                         // 大きさ。【直し方】小さくすると、
+                         // さらに引いて一度に見える星座が
+                         // 増える（星座自体も小さくなる）
 
     /* 星座の形。cx・cy は画面に対する場所（割合）、
        sc は大きさ、pts は星座の中の相対位置（y は下向き）、
@@ -909,9 +1011,32 @@ Ver.20261128.2.16</p>
       }
     }
 
+    // 早送りの「追加の回転角」（ラジアン）を出す。副作用なし。
+    // 通常の回転（時刻から出す分）へ、これを足して使う
+    function ffVal(ms) {
+      if (!ff) return 0;
+      var p = (ms - ff.t0) / ff.dur;
+      if (p <= 0) return ff.from;
+      if (p >= 1) return ff.to;
+      // run は一定速度（タイムラプスらしく）、back は
+      // 最後に緩やかに収まるイージング
+      var e = ff.kind === 'run' ? p : 1 - Math.pow(1 - p, 3);
+      return ff.from + (ff.to - ff.from) * e;
+    }
+
     // 星空を描く
     function draw(now) {
-      var rot = skyAngle(now);        // 時刻から回転角
+      // 早送り中なら、時刻ぶんの回転へ「追加の回転」を足す。
+      // 追加分が満了していたら早送りの状態を片付ける
+      // （run は 360° 回り切って通常の空と一致し、back は
+      // 通常の位置へ戻り切った所なので、どちらも追加分 0
+      // として扱ってよい）
+      var extra = 0;
+      if (ff) {
+        if ((now.getTime() - ff.t0) / ff.dur >= 1) ff = null;
+        else extra = ffVal(now.getTime());
+      }
+      var rot = skyAngle(now) + extra; // 時刻から回転角＋早送り分
       var t = now.getTime() / 1000;   // 瞬き用
       var i, x, y, a, st, al, pos = [];
       ctx.clearRect(0, 0, W, H);
@@ -924,11 +1049,16 @@ Ver.20261128.2.16</p>
       ctx.rotate(rot);
       ctx.drawImage(skyCv, -R, -R, R * 2, R * 2);
       ctx.restore();
-      // 星座の星の現在位置
+      // 星座の星の現在位置（2.18 で「引き」の表示に変更：
+      // 位置を画面中心まわりに CONS_ZOOM 倍へ縮めて、
+      // 一度に見える星座の数を増やしている。背景の星と
+      // 天の川は今までどおりの大きさで回る）
       for (i = 0; i < cstars.length; i++) {
         a = cstars[i].a + rot;
-        pos.push([pole.x + cstars[i].r * Math.cos(a),
-                  pole.y + cstars[i].r * Math.sin(a)]);
+        x = pole.x + cstars[i].r * Math.cos(a);
+        y = pole.y + cstars[i].r * Math.sin(a);
+        pos.push([W / 2 + (x - W / 2) * CONS_ZOOM,
+                  H / 2 + (y - H / 2) * CONS_ZOOM]);
       }
       // 星座の線（ごく薄く）
       ctx.strokeStyle = 'rgba(150,180,255,0.13)';
@@ -1026,6 +1156,72 @@ Ver.20261128.2.16</p>
       shoot = { t0: new Date().getTime(),
                 x: rnd(W * 0.30, W * 0.95), y: rnd(H * 0.04, H * 0.28),
                 dir: Math.random() < 0.5 ? -1 : 1 };
+    };
+
+    /* ---- 星空の早送り（Ver.20261128.2.17 で追加） ----
+       ロゴの操作（skyonly の script）から使う窓口。
+       ・__skyFastToggle() … 早送りの開始／停止を切り替える
+       ・__skyFastState() … 'idle'（停止）／'run'（早送り中）
+         ／'back'（止める時の戻り途中）を返す
+       仕組み：通常の空は「時刻→回転角」で回っているので、
+       早送りは「追加の回転角」を別に持って、draw() で
+       足し合わせるだけ。追加分は 60 秒で 2π（360°）まで
+       一定速度で増える＝24時間分の空を1分で見ることに
+       なる。満了すると追加分はちょうど1周ぶんで通常の
+       空と一致するので、そのまま静かに終わる。
+       途中で止める時は、追加分を一番近い「通常の位置」
+       （1周の倍数）まで 0.8 秒で滑らかに戻してから
+       終わる（空が跳んで見えないように）。
+       回転中は requestAnimationFrame で描き直し続ける
+       ので滑らか（通常時の 100ms 間隔の描画も、そのまま
+       併走する）。流れ星も時々流れる。
+       「動きを減らす」設定の端末では、早送りは動かない
+       （瞬き・流れ星と同じ扱い）。
+       【直し方】速さ … 下の dur の 60000（ミリ秒で
+       360°）。止める時の戻りの速さ … 800 の数字 */
+    var ffRaf = 0; // 早送り中の描き直しループの予約番号
+    function ffLoop() {
+      ffRaf = 0;
+      draw(new Date());
+      // 早送り中は流れ星を時々流す（3.5〜8.5秒に1本ほど）
+      if (ff && ff.kind === 'run' && !shoot) {
+        var ms2 = new Date().getTime();
+        if (ms2 >= ffShootAt) {
+          window.__shootStar();
+          ffShootAt = ms2 + 3500 + Math.random() * 5000;
+        }
+      }
+      if (ff && !ffRaf) ffRaf = requestAnimationFrame(ffLoop);
+    }
+    function ffKick() { // 描き直しループが止まっていたら回す
+      if (ff && !ffRaf && window.requestAnimationFrame) {
+        ffRaf = requestAnimationFrame(ffLoop);
+      }
+    }
+    window.__skyFastState = function () {
+      return ff ? ff.kind : 'idle';
+    };
+    window.__skyFastToggle = function () {
+      if (reduce || !window.requestAnimationFrame) {
+        return window.__skyFastState(); // 動かない環境では何もしない
+      }
+      var ms = new Date().getTime();
+      if (ff && ff.kind === 'run') {
+        // 止める：今の追加分から、一番近い「通常の位置」
+        // （1周の倍数）まで滑らかに戻す
+        var e = ffVal(ms) % (Math.PI * 2);
+        if (e < 0) e += Math.PI * 2;
+        ff = { kind: 'back', t0: ms, dur: 800,
+               from: e, to: e <= Math.PI ? 0 : Math.PI * 2 };
+      } else {
+        // 始める：追加分 0 から 360° まで、60秒で一定速度。
+        // 戻り途中だった場合は、戻りを打ち切って最初から
+        ff = { kind: 'run', t0: ms, dur: 60000,
+               from: 0, to: Math.PI * 2 };
+        ffShootAt = ms + 1200 + Math.random() * 2000;
+      }
+      ffKick();
+      return window.__skyFastState();
     };
     // 一番手前の地形（4層目）の稜線の、横位置 fx（0〜1）での
     // 高さを、画面の上からの px で返す。フクロウの止まり
@@ -1294,12 +1490,24 @@ Ver.20261128.2.16</p>
    ・キーボードでも切り替えられるよう、ロゴにフォーカス
      して Enter／Space でも反応させる（ロゴ側に
      tabindex="0" を付けてある）。
+   ・Ver.20261128.2.17 で「星空の早送り」を追加。
+     Ver.20261128.2.18 で押し順を変更し、星空だけ
+     モードへ入るのと同時に早送りが始まるように
+     した（本人の希望「一回目で回転して」）。
+     押すたびに：通常→星空だけ＋早送り→星空だけ
+     （回転中にもう一度押すと止まる）→通常、と
+     進む。早送りそのものの仕組みは星空 script 側
+     （__skyFastToggle）が持ち、ここでは呼び分け
+     だけを行う。
    ================================================================ */
 (function () {
   var img = document.getElementById('logoimg');
   if (!img || !document.body || !document.body.classList) return;
   var on = false; // 星空だけモードかどうか
   var seq = 0;    // 連打対策：古いタイマを無効にする通し番号
+  var ffPhase = 'fresh'; // 早送りを「まだ見せていない（fresh）」
+                         // か「見せた（shown）」か。星空だけへ
+                         // 入り直すたびに fresh に戻る
 
   // 最終状態（表示／非表示）を CSS の skyonly で決める
   function apply() {
@@ -1310,6 +1518,7 @@ Ver.20261128.2.16</p>
 
   function toggle() {
     on = !on;
+    if (on) ffPhase = 'fresh'; // 入り直したら早送りは未体験から
     var my = ++seq;
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1334,11 +1543,42 @@ Ver.20261128.2.16</p>
     }
   }
 
-  img.addEventListener('click', toggle);
+  // ロゴを押した時の振り分け（2.17 で早送りを追加、
+  // 2.18 で押し順を変更：星空だけへ入るのと同時に
+  // 早送りが始まる）。押すたびに：通常→星空だけ＋
+  // 早送り→星空だけ（止める）→通常、と進む。
+  // 早送りの窓口が使えない環境では、従来のトグル
+  // （星空だけ⇔通常）だけになる
+  function press() {
+    if (on && window.__skyFastToggle && window.__skyFastState) {
+      if (window.__skyFastState() === 'run') {
+        window.__skyFastToggle(); // 回転中に押す→止める（星空だけのまま）
+        ffPhase = 'shown';
+        return;
+      }
+      if (ffPhase === 'shown') {
+        toggle(); // 早送りを見せた後→星空だけモードを抜ける
+        return;
+      }
+      // 早送りが使えるのに未体験のまま星空だけにいる
+      // 場合は（通常は入る時に開始するので来ない）、
+      // 安全のため下のトグルに任せる
+    }
+    var entering = !on;
+    toggle();
+    if (entering && window.__skyFastToggle && window.__skyFastState) {
+      // 星空だけへ入るのと同時に、早送りを開始する
+      // （「動きを減らす」環境では窓口側が何もしない）
+      if (window.__skyFastState() !== 'run') window.__skyFastToggle();
+      ffPhase = 'shown';
+    }
+  }
+
+  img.addEventListener('click', press);
   img.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      toggle();
+      press();
     }
   });
 })();
