@@ -38,6 +38,10 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261128.1.67（2026-11-28）… フォルダ取込に「下位フォルダも
+  含める」チェックを追加。チェック時のみ下位フォルダの曲も読み込み、
+  その曲の行にはフォルダの相対パスを表示する（同名曲の見分け用）。
+  チェックの状態は localStorage の sakuraBgmSub に記憶する。
   Ver.20261127.1.66（2026-11-27）… 解説コメント追加（動作の変更なし）。
   それ以前の変更履歴は sakumemo-bgm-player-changelog.txt を参照。
 ====================================================================
@@ -46,7 +50,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261127.1.66</title>
+<title>Snow Moon Audio Player Ver.20261128.1.67</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -193,6 +197,8 @@
   .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; justify-content: center; }
   .srcrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .srcrow .st { font-size: 12px; color: var(--muted); }
+  .srcrow .subchk { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; min-height: 32px; }
+  .srcrow .subchk input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
   #url-in { flex: 1; min-width: 170px; background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
   .tabs button {
@@ -264,7 +270,7 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261127.1.66 / Snow Moon</span>
+    <span class="ver">Ver.20261128.1.67 / Snow Moon</span>
     <button id="btn-lang" type="button">🌐 English</button>
     <button id="btn-update" type="button">🔄 更新</button>
   </header>
@@ -389,6 +395,7 @@
     <div class="srcrow">
       <button id="btn-base" type="button">🌐 音源：サーバー</button>
       <button id="btn-folder" type="button">📁 フォルダを選ぶ</button>
+      <label class="subchk"><input type="checkbox" id="chk-sub"> 下位フォルダも含める</label>
       <span class="st" id="src-status">音源： ゲームサーバーから再生します（ネット接続時）</span>
       <input type="file" id="filepick" webkitdirectory multiple accept="audio/*,.flac,.wav,.ogg,.m4a,.mp3">
     </div>
@@ -462,7 +469,7 @@
 
   <div class="hint">
     使い方：曲をタップすると再生。「連続再生」ONで曲が終わると次の曲へ、「ランダム」ONでシャッフル再生します。<br>
-    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。<br>
+    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。<br>
     VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。<br>
     再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。<br>
     『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。
@@ -632,6 +639,7 @@ var I18N = {
 "ローカル":"Local",
 "🌐 音源：サーバー":"🌐 Source: Server",
 "📁 フォルダを選ぶ":"📁 Choose Folder",
+"下位フォルダも含める":"Include subfolders",
 "音源： ゲームサーバーから再生します（ネット接続時）":"Source: plays from the game server (online)",
 "https://…/音声ファイルのURL":"https://…/audio file URL",
 "🔗 URLを追加":"🔗 Add URL",
@@ -644,7 +652,7 @@ var I18N = {
 "🌸 桜色":"🌸 Sakura",
 "🪶 ブラック":"🪶 Black",
 "使い方：曲をタップすると再生。「連続再生」ONで曲が終わると次の曲へ、「ランダム」ONでシャッフル再生します。":"How to use: tap a track to play. With Continuous ON it moves to the next track; with Shuffle ON it plays in random order.",
-"標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。":"By default, tracks stream from the game server (online). Load a folder with “📁 Choose Folder” and its audio files (MP3 / FLAC / WAV…) appear in the Local tab.",
+"標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。":"By default, tracks stream from the game server (online). Load a folder with “📁 Choose Folder” and its audio files (MP3 / FLAC / WAV…) appear in the Local tab. Tick “Include subfolders” to also load tracks in subfolders.",
 "VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。":"The VU meters and equalizer move only during playback. Mono tracks (64kbps mono) move both needles together.",
 "再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。":"If you hear no sound, press “Pure Direct” (switches to direct playback that bypasses all audio processing).",
 "『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。":"The dedicated player for the recommended BGM of “Sakurairo Memorial” (Snow Moon Games). Track data loads from the game server.",
@@ -1808,6 +1816,17 @@ $("btn-base").addEventListener("click", function(){
 
 /* ===== フォルダ選択 ===== */
 $("btn-folder").addEventListener("click", function(){ $("filepick").click(); });
+/* 「下位フォルダも含める」チェック（Ver.1.67で追加。本人の案）。
+   状態は他の設定と同じ流儀で localStorage（sakuraBgmSub）に記憶する。
+   チェックなし＝選んだフォルダ直下の曲だけ（今までどおり）。
+   チェックあり＝下位フォルダの曲も全部プレイリストに入れる。 */
+var includeSub = false;
+try { includeSub = localStorage.getItem("sakuraBgmSub") === "1"; } catch(e){}
+$("chk-sub").checked = includeSub;
+$("chk-sub").addEventListener("change", function(){
+  includeSub = this.checked;
+  try { localStorage.setItem("sakuraBgmSub", includeSub ? "1" : "0"); } catch(e){}
+});
 function addUrl(){
   var v = $("url-in").value.trim();
   if(!/^https?:\/\//i.test(v)){ elStatus.textContent = T("URLは http:// か https:// で始まる形で入れてください", "Enter a URL starting with http:// or https://"); return; }
@@ -1836,22 +1855,38 @@ $("btn-urladd").addEventListener("click", addUrl);
 $("url-in").addEventListener("keydown", function(ev){ if(ev.key === "Enter") addUrl(); });
 $("filepick").addEventListener("change", function(){
   var files = this.files || [];
-  var picked = [];
+  var audioFiles = [];
   for(var i = 0; i < files.length; i++){
-    if(/\.(mp3|flac|wav|ogg|oga|opus|webm|m4a|aac)$/i.test(files[i].name)) picked.push(files[i]);
+    if(/\.(mp3|flac|wav|ogg|oga|opus|webm|m4a|aac)$/i.test(files[i].name)) audioFiles.push(files[i]);
   }
+  /* 下位フォルダの曲を入れるかどうかは、相対パス（webkitRelativePath）の
+     段数で判定する。選んだフォルダ直下の曲は「ルート/曲名」の2段、
+     下位フォルダの曲は3段以上になる。チェックなしの時は2段だけ残す */
+  var picked = audioFiles.filter(function(file){
+    if(includeSub) return true;
+    var rel = file.webkitRelativePath || file.name;
+    return rel.split("/").length <= 2;
+  });
   picked.sort(function(a, b){
     var pa = a.webkitRelativePath || a.name, pb = b.webkitRelativePath || b.name;
     return pa < pb ? -1 : pa > pb ? 1 : 0;
   });
   if(picked.length === 0){
-    elStatus.textContent = "音源： 音声ファイルが見つかりませんでした";
+    elStatus.textContent = audioFiles.length > 0
+      ? "音源： 選んだフォルダ直下に音声ファイルがありません（下位フォルダの曲は「下位フォルダも含める」にチェックを入れてください）"
+      : "音源： 音声ファイルが見つかりませんでした";
     return;
   }
   folderList = []; localSrc = {}; localName = {}; localSize = {}; localFile = {};
+  var subCount = 0;
   picked.forEach(function(file){
     var key = file.webkitRelativePath || file.name;
-    folderList.push([key, file.name.replace(/\.[^.]+$/, ""), "ローカルファイル"]);
+    /* 行のメモ欄：下位フォルダの曲は、選んだフォルダからの相対パスを
+       出す（同じ曲名がぶつかっても見分けがつくように）。直下の曲は従来どおり */
+    var segs = key.split("/");
+    var dir = segs.length > 2 ? segs.slice(1, segs.length - 1).join("/") : "";
+    if(dir) subCount++;
+    folderList.push([key, file.name.replace(/\.[^.]+$/, ""), dir ? "📁 " + dir : "ローカルファイル"]);
     localSrc[key] = URL.createObjectURL(file);
     localName[key] = file.name;
     localSize[key] = file.size || 0;
@@ -1866,7 +1901,7 @@ $("filepick").addEventListener("change", function(){
     x.classList.toggle("on", on);
     if(on) x.textContent = "ローカル（" + picked.length + "曲）";
   });
-  elStatus.textContent = "音源： 選んだフォルダ（" + picked.length + "曲）";
+  elStatus.textContent = "音源： 選んだフォルダ（" + picked.length + "曲" + (subCount > 0 ? "・下位フォルダ " + subCount + "曲含む" : "") + "）";
   renderList();
   refreshNow();
 });
@@ -2177,7 +2212,9 @@ window.__player = {
   get petalCount(){ return petals.length; },
   get petalCtxOk(){ return !!petalCtx; },
   get theme(){ return document.body.getAttribute("data-theme"); },
-  get src(){ return audio.src; }
+  get src(){ return audio.src; },
+  get includeSub(){ return includeSub; },
+  get localCount(){ return folderList ? folderList.length : 0; }
 };
 applyI18n();
 if(LANG === "en") refreshLangTexts();
