@@ -1,4 +1,4 @@
-🌙 Snow Moon工房ポータル Ver.20261128.2.5
+🌙 Snow Moon工房ポータル Ver.20261128.2.6
 Snow Moon工房のホームページだよ。
 
 ■ 概要
@@ -21,6 +21,8 @@ https://xsnowmoon.github.io/
 ・下部の「🔄 更新」で最新を読み直せる
 ※アクセスカウンター（Google Analytics）設置済み
 　測定ID：G-TJVFJBNNQF
+※見え方チェック（Microsoft Clarity）設置済み
+　プロジェクトID：zkh17rff6d
 
 ■ 開発履歴
 2026-11-24　ポータル Ver.20261124.1.0（カード型デザイン）を作成
@@ -36,6 +38,8 @@ https://xsnowmoon.github.io/
 2026-11-28　Ver.20261128.2.5　言語職人のリンク先を
 　tools/program-checker/program-checker.html に変更
 　（ファイル名の変更に合わせた）
+2026-11-28　Ver.20261128.2.6　Microsoft Clarity
+　（zkh17rff6d）を設置
 
 ■ 製作者名
 Snow Moon
