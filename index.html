@@ -114,7 +114,7 @@ canvas の無い古いブラウザでは、今までどおり
 ■ この版（Ver.20261128.2.15）の変更点
 ・2026-11-28 ロゴをクリックすると「星空だけ
 モード」になる（本人の希望）。ロゴ以外の本文が
-全部消えて、星空とフクロウとロゴだけが残る。
+全部消えて、星空と黒猫とロゴだけが残る。
 もう一度ロゴを押すと元に戻る。切り替えは
 フワッとフェードで、「動きを減らす」設定の
 環境では即時に切り替わる。
@@ -188,7 +188,7 @@ title 属性など、正当な場所へ自然な文章で
 上がるお椀型で、層ごとに曲がり方の
 強さと中心を少しずつ変えて自然にした。
 木は稜線のデータから高さを取るので
-曲線に沿って立ち、フクロウの止まり位置
+曲線に沿って立ち、黒猫の座り位置
 （__owlPerchY）も新しい稜線に合う。
 4層の色分けと、木の色を層の色から自動で
 決める仕組みは今までどおり。
@@ -219,7 +219,7 @@ curve を約2.3〜2.8倍に上げて、差を約5%に
 した（パッと見て曲がっていると分かる強さ）。
 その分 h を少し下げ、帯の薄さは維持した
 （一番高い所でも、従来の最大値の半分
-0.0915 を超えない）。木とフクロウの止まり
+0.0915 を超えない）。木と黒猫の止まり
 位置は稜線のデータから高さを取る仕組み
 なので、強い曲線にも自動で沿う。
 
@@ -346,6 +346,30 @@ J2000）で、天の北極を中心とする星図
 仕掛けパネルの地平線の説明にも、流れて
 いることを1句足した。速さは LAND_FLOW。
 
+■ この版（Ver.20261128.2.28）の変更点
+・2026-11-28 隠しキャラをフクロウから
+黒猫に交代した（本人の決定「フクロウから
+キャラ黒猫にできる？」→「黒猫に変える」。
+魔法使いの相棒として世界観を統一する
+ため）。絵は、稜線に座る黒猫のシルエット
+（三角の耳・地面に沿うしっぽ・金色の目に
+縦の瞳）。瞬きは今までどおりで、しっぽの
+先がたまに小さく揺れる動きを足した。
+止まり位置の仕組み（稜線への追従・地平線
+の流れへの追随・吹き出し）は今までどおり
+（要素IDと窓口の名前は owl のまま）。
+セリフは、フクロウ専用の言い回しだけ
+猫化した：「ほー、〜」→「にゃん、〜」、
+レアの「ほーっ！」→「にゃーん！」、
+「ほーほーほー♪」→「にゃんにゃん
+にゃん♪」、正時の「時報がわりに、
+ほー。」→「時報がわりに、にゃん。」、
+「カッコーじゃなくて、フクロウだよ。」→
+「カッコーじゃなくて、黒猫だよ。」。
+時刻帯の区切り（2.26）や他のセリフは
+そのまま。仕掛けパネルの文と検索
+キーワードにも「黒猫」を入れた。
+
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
 ・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
@@ -376,11 +400,13 @@ J2000）で、天の北極を中心とする星図
 LAND_FLOW（層ごとに違う速さで横へ流れる）。
 ・天の川 ………… 同じ script の MILKY_N（微光星の数）
 と MILKY_W（帯の幅）。星の点だけで描いている。
-・フクロウ ………… 星空の script の後ろにある script
-（owl）が描く隠しキャラ。セリフはそこの POOLS、
-瞬きの間隔もそこの数字。消す時は #owlcv と
+・黒猫 ………… 星空の script の後ろにある script
+（owl）が描く隠しキャラ（2.28 でフクロウから
+交代。要素IDと窓口の名前は owl のまま）。
+セリフはそこの POOLS、瞬きとしっぽの間隔も
+そこの数字。消す時は #owlcv と
 #owlmsg の要素と、owl の script を外す。
-・魔法使い ……… フクロウの後ろにある script
+・魔法使い ……… 黒猫の後ろにある script
 （witch）が描く隠し演出。1分放置でロゴの
 前を飛ぶ。放置の秒数はそこの WITCH_IDLE_MS、
 速さと大きさもそこの数字。消す時は #witchcv
@@ -414,7 +440,7 @@ script、クレジットの id（creditlink）を外す。
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snow Moon工房</title>
 <meta name="description" content="Snow Moon工房は、手作りのフリーゲームと道具を置く小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル」、プログラム学習の言語職人、31バンドEQの音響職人、立体視の立体職人など職人シリーズが全部無料。ブラウザですぐ動きます。">
-<meta name="keywords" content="Snow Moon工房,桜色メモリアル,黒羽,大田原市,栃木県,恋愛アドベンチャー,フリーゲーム,町めぐり,言語職人,プログラム学習,C言語,Python,組込み,H8マイコン,ラズベリーパイ,問題集,音響職人,音楽プレイヤー,31バンドEQ,言霊職人,文字起こし,翻訳,切貼職人,画像加工,呪文職人,プロンプト,立体職人,立体視,マジックアイ,ステレオグラム,グラウンドゴルフ,スコアカード,無料,ブラウザで動く">
+<meta name="keywords" content="Snow Moon工房,桜色メモリアル,黒羽,大田原市,栃木県,恋愛アドベンチャー,フリーゲーム,町めぐり,言語職人,プログラム学習,C言語,Python,組込み,H8マイコン,ラズベリーパイ,問題集,音響職人,音楽プレイヤー,31バンドEQ,言霊職人,文字起こし,翻訳,切貼職人,画像加工,呪文職人,プロンプト,立体職人,立体視,マジックアイ,ステレオグラム,グラウンドゴルフ,スコアカード,無料,ブラウザで動く,黒猫">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://xsnowmoon.github.io/">
 <!-- OGP（SNSや検索で共有された時の表示） -->
@@ -438,7 +464,7 @@ script、クレジットの id（creditlink）を外す。
   "url": "https://xsnowmoon.github.io/",
   "inLanguage": "ja",
   "description": "Snow Moon工房は、手作りのフリーゲームと道具を公開する小さな工房です。栃木県大田原市・黒羽が舞台の恋愛アドベンチャー「桜色メモリアル 〜ときめき学園物語〜」（町めぐり要素つき）、C言語やPythonのプログラム学習と問題集を備えた言語職人（組込み・H8マイコン・ラズベリーパイ対応）、31バンドEQの高音質音楽プレイヤー音響職人、文字起こしと翻訳の言霊職人、画像加工の切貼職人、プロンプト作りの呪文職人、立体視（マジックアイ／ステレオグラム）を作る立体職人、グラウンド・ゴルフのスコアカードなど。全部無料で、ブラウザですぐ動きます。",
-  "keywords": "桜色メモリアル, 黒羽, 大田原市, 栃木県, 恋愛アドベンチャー, フリーゲーム, 町めぐり, 言語職人, プログラム学習, C言語, Python, 組込み, H8マイコン, ラズベリーパイ, 問題集, 音響職人, 音楽プレイヤー, 31バンドEQ, 言霊職人, 文字起こし, 翻訳, 切貼職人, 画像加工, 呪文職人, プロンプト, 立体職人, 立体視, マジックアイ, ステレオグラム, グラウンドゴルフ, スコアカード"
+  "keywords": "桜色メモリアル, 黒羽, 大田原市, 栃木県, 恋愛アドベンチャー, フリーゲーム, 町めぐり, 言語職人, プログラム学習, C言語, Python, 組込み, H8マイコン, ラズベリーパイ, 問題集, 音響職人, 音楽プレイヤー, 31バンドEQ, 言霊職人, 文字起こし, 翻訳, 切貼職人, 画像加工, 呪文職人, プロンプト, 立体職人, 立体視, マジックアイ, ステレオグラム, グラウンドゴルフ, スコアカード, 黒猫"
 }
 </script>
 <link rel="icon" href="snow-moon-logo-s.webp?b=20261128">
@@ -491,9 +517,10 @@ details.room-note { margin: 0 0 8px;}
 /* 背景の星空（canvas）。本文の背面に敷き、クリックは邪魔しない */
 #starsky { position: fixed; left: 0; top: 0; width: 100%; height: 100%;
 z-index: -1; pointer-events: none; }
-/* 隠しキャラのフクロウ（Ver.20261128.2.14 で追加）。
-   右下の地形の上に小さく止まっている。位置は owl の
-   script が決める。吹き出し（#owlmsg）もここで用意する */
+/* 隠しキャラの黒猫（Ver.20261128.2.14 でフクロウとして
+   追加し、2.28 で黒猫に交代）。右下の地形の上に小さく
+   座っている。位置は owl の script が決める。吹き出し
+   （#owlmsg）もここで用意する。要素IDは owl のまま */
 #owlcv { position: fixed; z-index: 3; transition: transform 0.16s; }
 #owlcv:hover { cursor: pointer; }
 #owlmsg { position: fixed; z-index: 4; max-width: 230px;
@@ -507,14 +534,14 @@ opacity: 0; transition: opacity 0.25s; }
    1分放置するとロゴ（月）の前を横切る、画面全体の
    canvas。描くのは witch の script で、飛んでいない
    間は display:none で消えている。ロゴより手前に
-   出るよう z-index は 2（フクロウの 3 よりは奥）。
+   出るよう z-index は 2（黒猫の 3 よりは奥）。
    クリックは一切邪魔しない */
 #witchcv { position: fixed; left: 0; top: 0; z-index: 2;
 pointer-events: none; display: none; }
 /* 「このページの仕掛け」パネル（Ver.20261128.2.23 で
    追加）。一番下のクレジット (C) Snow Moon を押すと
    開く説明パネル。普段は消えているので、ページの
-   素朴な見た目は今までどおり。色はフクロウの
+   素朴な見た目は今までどおり。色は黒猫の
    吹き出し（#owlmsg）と揃えてある */
 #trickpanel { position: fixed; left: 0; top: 0; width: 100%;
 height: 100%; z-index: 10; display: none;
@@ -540,7 +567,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
 #trickclose:hover { background: #111c5c; }
 /* 星空だけモード（Ver.20261128.2.15 で追加）。
    ロゴ（#logoimg）を押すと本文が全部消えて、星空と
-   フクロウとロゴだけが残る。切り替え自体は一番下の
+   黒猫とロゴだけが残る。切り替え自体は一番下の
    script（skyonly）が body に付けるクラスで制御し、
    ここでは「隠し方」とフェードの効き方だけを決める。
    ・skyfade … 切り替えの途中経過。本文を透明にする
@@ -593,7 +620,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <li>ロゴは「月」の役です。周りが、月明かりのように淡く光っています。</li>
 <li>ロゴを押すと星空だけの表示になって回転が速くなり、もう一度押すと止まり、もう一度押すと元に戻ります。</li>
 <li>下の地平線は、天の川の写真のように両端が上がって湾曲しています。森は4層の重なりで、奥ほど淡くなっています。その4層は、それぞれ違う速さで横へゆっくり流れています。</li>
-<li>どこかにフクロウが隠れています。見つけて押すと、今の時刻と挨拶をしてくれて、流れ星も1本流れます。</li>
+<li>どこかに黒猫が隠れています。見つけて押すと、今の時刻と挨拶をしてくれて、流れ星も1本流れます。</li>
 <li>1分間なにもしないでいると、魔法使いが箒に乗って、ロゴ（月）の前を飛んでいきます。</li>
 <li>検索ロボット向けに、robots.txt と sitemap.xml も置いてあります。</li>
 </ul>
@@ -768,7 +795,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <script>
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.27</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.28</p>
 </div>
 
 </div>
@@ -793,7 +820,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      （層と木が1つのシルエットに見えるように）。
      地形は回らない（星空とは連動しない）が、2.27
      から、層ごとに違う速さで横へゆっくり流れる
-     （奥ほど遅い）。フクロウの止まり位置も、
+     （奥ほど遅い）。黒猫の座り位置も、
      流れに合わせて追いかける
    ・天の川（Ver.20261128.2.10 で追加、2.11 で描き直し、
      2.24 で銀河面に合わせ、2.25 で描き方を整えた）：
@@ -873,7 +900,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     var pole = { x: 0, y: 0 }; // 天の北極（回転の中心）
     var R = 0; // 北極から一番遠い角までの距離（星空の円盤の半径）
     var W = 0, H = 0;
-    var shoot = null; // 流れ星の状態（2.14 で追加。フクロウを
+    var shoot = null; // 流れ星の状態（2.14 で追加。黒猫を
                       // クリックした時だけ、窓口 __shootStar から流れる）
     var ff = null;      // 星空の早送り（2.17 で追加）の状態。
                         // null＝止まっている。{ kind:'run' }＝
@@ -1118,7 +1145,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     // 違う形になる（同じ波形の使い回しにしないため）
     // 2.20 で湾曲を追加：中心 cx からの距離の2乗に
     // curve を掛けた分を足し、両端が上がるお椀型に
-    // する。木もフクロウの止まり位置も、この稜線の
+    // する。木も黒猫の座り位置も、この稜線の
     // データ（landPts）から高さを取るので、曲線に
     // 沿って自動で合う
     // （2.22 で LAND の curve を大きくし、湾曲を
@@ -1675,7 +1702,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
         ctx.arc(pos[i][0], pos[i][1], 1.7, 0, Math.PI * 2);
         ctx.fill();
       }
-      // 流れ星（2.14 で追加。普段は流れず、フクロウを
+      // 流れ星（2.14 で追加。普段は流れず、黒猫を
       // クリックした時だけ1本、スッと横切って消える）
       if (shoot) {
         var sp = (now.getTime() - shoot.t0) / 900; // 進み具合 0〜1
@@ -1722,7 +1749,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
         ctx.drawImage(lfCv, lfOff, 0, W, landBandH,
                       0, H - landBandH, W, landBandH);
       }
-      // フクロウの止まり位置を、今の稜線に合わせ直す
+      // 黒猫の座り位置を、今の稜線に合わせ直す
       // （地平線が流れるので、座り直し続ける）
       if (window.__owlFollow) {
         try { window.__owlFollow(); } catch (e) {}
@@ -1752,7 +1779,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       }, false);
     }
 
-    // 隠しキャラのフクロウ（2.14）から使う小さな窓口。
+    // 隠しキャラの黒猫（2.14）から使う小さな窓口。
     // 流れ星を1本流す（「動きを減らす」設定の端末では流さない）
     window.__shootStar = function () {
       if (reduce) return;
@@ -1827,7 +1854,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       return window.__skyFastState();
     };
     // 一番手前の地形（4層目）の稜線の、横位置 fx（0〜1）での
-    // 高さを、画面の上からの px で返す。フクロウの止まり
+    // 高さを、画面の上からの px で返す。黒猫の座り
     // 位置を決めるために使う（地形がまだ無い時は null）。
     // 2.27 で、地平線の流れぶん（4層目の今のずれ）を
     // 横位置に足してから稜線を引くようにした：画面に
@@ -1845,12 +1872,16 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
 </script>
 <script>
 /* ================================================================
-   隠しキャラのフクロウ（Ver.20261128.2.14 で追加）
+   隠しキャラの黒猫（Ver.20261128.2.14 でフクロウとして
+   追加し、2.28 で黒猫に交代。本人の決定で、魔法使いの
+   相棒として世界観を統一した。要素IDと窓口の名前は
+   owl のままにしてある）
    ・画面の右下、一番手前の地形（4層目）の稜線に、小さく
-     シルエットで止まっている（説明やラベルは付けない。
+     シルエットで座っている（説明やラベルは付けない。
      見つけた人だけのお楽しみ）
    ・数秒に1回、両目が瞬きする（間隔は 2.5〜6秒の
-     ランダム。「動きを減らす」設定の端末では瞬きしない）
+     ランダム）。しっぽの先も、たまに小さく揺れる。
+     「動きを減らす」設定の端末では、どちらも動かない
    ・クリック／タップすると、近くの吹き出しに「今の
      時刻（HH:MM）」と、その下に短い挨拶が出る（約4秒で
      消える）。同時に、星空に流れ星が1本流れる（星空
@@ -1860,7 +1891,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      10分ごとに表情が変わる体感になる。正時（○時
      ちょうど）には専用のひと言、たまに（約12回に1回）
      レアなひと言も混ざる
-   ・止まり位置は、星空 script の窓口 __owlPerchY で
+   ・座り位置は、星空 script の窓口 __owlPerchY で
      4層目の稜線の高さを聞いて合わせる。地形は画面
      サイズで作り直されるので、リサイズ時にも追従する。
      2.27 からは、地平線の流れに合わせて、星空の
@@ -1872,6 +1903,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      ONHOUR（正時）。文案は夜・月・工房に寄せた短い物
    ・大きさ ………… OWL_W／OWL_H（canvas の大きさ）
    ・瞬きの間隔 …… blinkLoop() の 2500 と 3500 の数字
+   ・しっぽの間隔 … tailLoop() の 3500 と 4000 の数字
    ================================================================ */
 (function () {
   var cv = document.getElementById('owlcv');
@@ -1887,7 +1919,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     return;
   }
 
-  var OWL_W = 76, OWL_H = 76; // フクロウの描画エリア（px）
+  var OWL_W = 76, OWL_H = 76; // 黒猫の描画エリア（px）
 
   /* ---- 挨拶のプール（時刻帯ごと・各6つ）。
      10分スロット（分の10の位 0〜5）と時刻で順送りに
@@ -1895,33 +1927,33 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
   var POOLS = [
     { h: [0, 1, 2, 3, 4], lines: [ // 深夜：眠そうに
       'ふわぁ…ねむい…', '夜更かしさんだね', '月がまぶしい…',
-      '静かな工房だ…', 'ほー…ほー…（ねむい）', '夜中の月守り中…'] },
+      '静かな工房だ…', 'にゃ…にゃ…（ねむい）', '夜中の月守り中…'] },
     { h: [5, 6, 7], lines: [ // 朝
       'おはよう、早起きだね', '朝の月はお見送り', '工房、そろそろ開店',
-      'いい朝だね', 'ほー、おはよう', '朝ごはん、食べた？'] },
+      'いい朝だね', 'にゃん、おはよう', '朝ごはん、食べた？'] },
     { h: [8, 9, 10, 11], lines: [ // 午前
       'いらっしゃい', '今日も作ろう', 'お仕事、がんばって',
-      '日なたは眠い…', 'ほー、よく来たね', 'いい天気だといいね'] },
+      '日なたは眠い…', 'にゃん、よく来たね', 'いい天気だといいね'] },
     { h: [12, 13], lines: [ // 昼（2.26 で 14時を午後へ移した）
       'お昼だよ', 'ひとやすみ、ひとやすみ', 'お昼寝の時間…',
-      'ごはん、食べた？', 'ほー、こんにちは', '午後も、ぼちぼち'] },
+      'ごはん、食べた？', 'にゃん、こんにちは', '午後も、ぼちぼち'] },
     { h: [14, 15, 16, 17], lines: [ // 午後
       'おつかれさま', '日が傾いてきたね', 'もうひとふんばり',
-      'おやつの時間？', 'ほー、おつかれ', '西日はまぶしい…'] },
+      'おやつの時間？', 'にゃん、おつかれ', '西日はまぶしい…'] },
     { h: [18, 19, 20], lines: [ // 夕方
       'おかえり', '月が出てきたよ', '夕ごはんの時間だね',
-      '今日もおつかれさま', 'ほー、こんばんは', '空が茜色だったね'] },
+      '今日もおつかれさま', 'にゃん、こんばんは', '空が茜色だったね'] },
     { h: [21, 22, 23], lines: [ // 夜
       'こんばんは', '星がきれいだね', '工房の夜だよ',
-      '月明かりがいいね', 'ほー、こんばんは', '夜はこれから'] }
+      '月明かりがいいね', 'にゃん、こんばんは', '夜はこれから'] }
   ];
   var RARE = [ // たまに出るレアなひと言
-    'ほーっ！（鳴いてみた）', '君のこと、見てたよ',
+    'にゃーん！（鳴いてみた）', '君のこと、見てたよ',
     '月明かり、独り占め', '実は眠くない（うそ）',
-    '工房の守り神だよ', 'ほーほーほー♪'];
+    '工房の守り神だよ', 'にゃんにゃんにゃん♪'];
   var ONHOUR = [ // 正時（○時ちょうど）専用の続き
-    '時報がわりに、ほー。', '新しい1時間のはじまりだね。',
-    'カッコーじゃなくて、フクロウだよ。'];
+    '時報がわりに、にゃん。', '新しい1時間のはじまりだね。',
+    'カッコーじゃなくて、黒猫だよ。'];
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -1941,78 +1973,98 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
         return lines[(Math.floor(m / 10) + h) % lines.length];
       }
     }
-    return 'ほー';
+    return 'にゃん';
   }
 
-  /* ---- フクロウを描く（blink=true で目を閉じる） ---- */
-  function drawOwl(blink) {
+  /* ---- 黒猫を描く ----
+     状態は2つの変数で持つ： blinkNow（今、目を閉じて
+     いるか）と tailTip（しっぽの先の横ずれ px、普段は
+     0）。瞬きとしっぽの揺れが別々に起きても、描き直す
+     たびに両方が反映されるよう、描く関数はこの2つを
+     見て描く形にしてある */
+  var blinkNow = false;
+  var tailTip = 0;
+  function drawCat() {
     var i, ex;
     ctx.clearRect(0, 0, OWL_W, OWL_H);
-    // 止まり木（細い枝）
-    ctx.strokeStyle = '#01030f';
+    // しっぽ（体の後ろから出て、地面に沿って右へ回り、
+    // 先だけ少し持ち上がる。根元は体に隠れる。先の
+    // 位置は tailTip で横にずれる＝たまに揺れる。
+    // 地面の色と近いので、先に薄い月明かり色で少し
+    // 太く描いて縁取りしてから、本体色で描く）
     ctx.lineCap = 'round';
-    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(6, 65);
-    ctx.quadraticCurveTo(38, 60, 70, 63);
+    ctx.moveTo(47, 61);
+    ctx.quadraticCurveTo(62, 66, 66 + tailTip, 59);
+    ctx.strokeStyle = 'rgba(170,195,255,0.20)';
+    ctx.lineWidth = 7;
     ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(52, 62);
-    ctx.quadraticCurveTo(58, 57, 64, 56);
+    ctx.strokeStyle = '#050a24';
+    ctx.lineWidth = 5;
     ctx.stroke();
-    // 体（耳羽根つきの丸いシルエット）
+    // 体（座り姿のシルエット。三角の耳、お尻が広く、
+    // 底の線に前足の小さな山が2つ）
     ctx.fillStyle = '#050a24';
     ctx.beginPath();
-    ctx.moveTo(24, 27);
-    ctx.lineTo(26, 15);                     // 左の耳羽根
-    ctx.quadraticCurveTo(31, 21, 38, 20.5); // 頭のてっぺん
-    ctx.quadraticCurveTo(45, 21, 50, 15);   // 右の耳羽根
-    ctx.lineTo(52, 27);
-    ctx.quadraticCurveTo(56, 44, 49, 56);   // 右脇からお腹へ
-    ctx.quadraticCurveTo(38, 63, 27, 56);   // お腹の下
-    ctx.quadraticCurveTo(20, 44, 24, 27);   // 左脇
+    ctx.moveTo(28, 4.5);                        // 左耳の先
+    ctx.lineTo(35.5, 11.5);                     // 左耳の内側
+    ctx.quadraticCurveTo(38, 13, 40.5, 11.5);   // 頭のてっぺん
+    ctx.lineTo(48, 4.5);                        // 右耳の先
+    ctx.lineTo(49.5, 15.5);                     // 右耳の外側
+    ctx.quadraticCurveTo(50.5, 22, 48, 29);     // 右の頬から首へ
+    ctx.quadraticCurveTo(52, 36, 53.5, 46);     // 右脇
+    ctx.quadraticCurveTo(55, 56, 56.5, 64);     // 右のお尻から地面へ
+    ctx.lineTo(46, 64);                         // 底（右の前足の右）
+    ctx.quadraticCurveTo(44, 61.5, 42, 64);     // 右の前足の山
+    ctx.lineTo(34, 64);                         // 底（前足の間）
+    ctx.quadraticCurveTo(32, 61.5, 30, 64);     // 左の前足の山
+    ctx.lineTo(19.5, 64);                       // 底（左端）
+    ctx.quadraticCurveTo(21, 56, 22.5, 46);     // 左のお尻から脇へ
+    ctx.quadraticCurveTo(24, 36, 28, 29);       // 左の首
+    ctx.quadraticCurveTo(25.5, 22, 26.5, 15.5); // 左の頬
     ctx.closePath();
     ctx.fill();
     // 月明かりの輪郭（ごく薄く縁取る）
     ctx.strokeStyle = 'rgba(170,195,255,0.28)';
     ctx.lineWidth = 1;
     ctx.stroke();
-    // 足（枝をつかむ小さな線）
-    ctx.strokeStyle = '#050a24';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(33, 58); ctx.lineTo(33, 62);
-    ctx.moveTo(43, 58); ctx.lineTo(43, 62);
-    ctx.stroke();
-    // 目（淡い月の色。瞬きの時は細い線になる）
-    var ey = 36, exs = [31.5, 44.5];
-    if (blink) {
-      ctx.strokeStyle = 'rgba(255,233,168,0.85)';
+    // 目（黒い体に映える金色。瞬きの時は下向きの弧）
+    var ey = 21, exs = [33, 43];
+    if (blinkNow) {
+      ctx.strokeStyle = 'rgba(255,215,106,0.9)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       for (i = 0; i < 2; i++) {
-        ctx.moveTo(exs[i] - 3.4, ey);
-        ctx.lineTo(exs[i] + 3.4, ey);
+        ctx.moveTo(exs[i] - 3.2, ey - 0.5);
+        ctx.quadraticCurveTo(exs[i], ey + 2.2, exs[i] + 3.2, ey - 0.5);
       }
       ctx.stroke();
     } else {
       for (i = 0; i < 2; i++) {
         ex = exs[i];
-        ctx.fillStyle = 'rgba(255,233,168,0.18)'; // 薄い暈し
-        ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffe9a8';                // 目
-        ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2a1f05';                // 瞳
-        ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,215,106,0.14)'; // 薄い暈し
+        ctx.beginPath(); ctx.arc(ex, ey, 5.5, 0, Math.PI * 2); ctx.fill();
+        // 目（アーモンド形）
+        ctx.fillStyle = '#ffd76a';
+        ctx.beginPath();
+        ctx.moveTo(ex - 3.4, ey);
+        ctx.quadraticCurveTo(ex, ey - 3.6, ex + 3.4, ey);
+        ctx.quadraticCurveTo(ex, ey + 3.2, ex - 3.4, ey);
+        ctx.closePath();
+        ctx.fill();
+        // 瞳（猫らしく縦に細い）
+        ctx.fillStyle = '#1a1206';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 0.85, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
-    // くちばし（小さな三角）
-    ctx.fillStyle = 'rgba(217,164,65,0.85)';
+    // 鼻（ごく小さな三角）
+    ctx.fillStyle = 'rgba(232,150,160,0.5)';
     ctx.beginPath();
-    ctx.moveTo(35.8, 40.5);
-    ctx.lineTo(40.2, 40.5);
-    ctx.lineTo(38, 43.8);
+    ctx.moveTo(36.6, 25.6);
+    ctx.lineTo(39.4, 25.6);
+    ctx.lineTo(38, 27.4);
     ctx.closePath();
     ctx.fill();
   }
@@ -2037,7 +2089,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      星空 script の draw() から、描画のたびに呼ばれる
      窓口。今の稜線の高さに合わせて座り直す。
      吹き出しが出ている間は動かない（吹き出しは出し直し
-     の位置で固定されているので、フクロウだけ流れると
+     の位置で固定されているので、黒猫だけ流れると
      吹き出しと離れてしまうため） */
   window.__owlFollow = function () {
     if (msgTimer) return;
@@ -2050,7 +2102,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     var d = new Date();
     timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     helloEl.textContent = greeting(d);
-    // 吹き出しはフクロウの左上に（右端はフクロウに合わせる）
+    // 吹き出しは黒猫の左上に（右端は黒猫に合わせる）
     var r = cv.getBoundingClientRect();
     var W = window.innerWidth || document.documentElement.clientWidth;
     msg.style.left = 'auto';
@@ -2072,20 +2124,34 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
   }
   if (cv.addEventListener) cv.addEventListener('click', onTap, false);
 
-  /* ---- 瞬き（「動きを減らす」設定では瞬きしない） ---- */
+  /* ---- 瞬き・しっぽ（「動きを減らす」設定では動かない） ---- */
   var reduce = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function blinkLoop() {
     if (reduce) return;
     setTimeout(function () {
-      drawOwl(true);
-      setTimeout(function () { drawOwl(false); blinkLoop(); }, 130);
+      blinkNow = true; drawCat();
+      setTimeout(function () { blinkNow = false; drawCat(); blinkLoop(); }, 130);
     }, 2500 + Math.random() * 3500); // 2.5〜6秒に1回
   }
+  /* ---- しっぽの揺れ（たまに、先だけ小さく左右へ。
+     揺れ幅の並びを 110ms ごとに1つずつ進める） ---- */
+  function tailLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      var steps = [1.4, 2.4, 1.4, 0, -1.2, 0], i = 0;
+      var iv = setInterval(function () {
+        tailTip = steps[i]; drawCat();
+        i++;
+        if (i >= steps.length) { clearInterval(iv); tailTip = 0; tailLoop(); }
+      }, 110);
+    }, 3500 + Math.random() * 4000); // 3.5〜7.5秒に1回
+  }
 
-  drawOwl(false);
+  drawCat();
   place();
   blinkLoop();
+  tailLoop();
   // リサイズ時は、地形の作り直し（星空側で約200ms後）に
   // 合わせて止まり位置も決め直す
   if (window.addEventListener) {
@@ -2118,7 +2184,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
    ・飛んでいない間はタイマ1つだけで負荷はほぼ
      ゼロ。描画（requestAnimationFrame）は飛行中だけ
    ・星空だけモードでも飛ぶ（空の演出の一部）。
-     フクロウは右下で、場所が違うので喧嘩しない
+     黒猫は右下で、場所が違うので喧嘩しない
    ・canvas が使えない環境では何も出ない
    【直し方】
    ・放置の秒数 …… WITCH_IDLE_MS（ミリ秒。60000＝1分）
@@ -2428,7 +2494,7 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
 /* ================================================================
    星空だけモード（Ver.20261128.2.15 で追加）
    ・ページ上部のロゴ（#logoimg）をクリック／タップすると、
-     本文を全部隠して「星空とフクロウとロゴだけ」の表示に
+     本文を全部隠して「星空と黒猫とロゴだけ」の表示に
      なる。もう一度ロゴを押すと元に戻る（トグル）。
    ・隠し方そのものは CSS 側で決めてある（body.skyonly の
      時に、.wrap の中身のうち .head 以外と、.head の中身の
