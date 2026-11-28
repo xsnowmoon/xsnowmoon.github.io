@@ -1,39 +1,9 @@
 <!DOCTYPE html>
-<!--
-====================================================================
-【造形職人】 zoukei-shokunin.html ── ソース解説
-====================================================================
-■ このツールについて
-  ブラウザで動く 2D/3D CAD。3Dで部品を組み立て、2Dの三面図
-  （正面・側面・平面）へ投影し、DXF形式で書き出せる。
-  印刷機能つき。タブレットでは重く、メニューも多かったため
-  2026-11-25 に終了し、保管のみ（各版は history/ にある）。
-  単体HTML・外部ファイルなし。
-
-■ ファイルの地図
-  1) <head> の CSS …… 3D画面、2D画面、道具パネルの見た目。
-  2) <body> ………… <!-- 3D --> の節（立体の編集画面）と
-     <!-- 2D --> の節（図面の画面）、各種ダイアログ。
-  3) <script> ……… 部品から立体を作る（objFromParts）→
-     DXF書き出し（dxfFromEntities）→ 三面図への投影
-     （projectViews）→ 図形の認識補助（findRects）→
-     履歴（makeHistory）→ 3D/2D それぞれの編集と描画。
-
-■ 変更ポイント
-  ・DXFの形式 ……… dxfFromEntities() と dxfNum()（小数3桁）。
-  ・三面図の割付 …… projectViews() の rect / tri / circ / seg。
-  ・等角投影の角度 … projectViews 内の uv()（C30 / S30）。
-  ・履歴の上限 …… makeHistory(limit, byteLimit)。
-
-■ 版について
-  Ver.20261127.2.17（2026-11-27）… 解説コメント追加（動作の変更なし）。
-====================================================================
--->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>造形職人 Ver.20261127.2.17</title>
+<title>造形職人 Ver.20261125.3.0</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -88,7 +58,7 @@
 <body>
 <header>
   <h1>🗿 造形職人</h1>
-  <span class="sub">2D＋3D 統合CAD（簡単版）／ Snow Moon　Ver.20261127.2.17</span>
+  <span class="sub">2D＋3D 統合CAD（簡単版）／ Snow Moon　Ver.20261125.3.0</span>
   <div class="modetabs">
     <button id="mode2dBtn" type="button">📐 2D CAD</button>
     <button id="mode3dBtn" type="button" class="on">🗿 3D</button>
@@ -112,15 +82,14 @@
   <button id="addSph" type="button">🔮 球</button>
   <button id="addCone" type="button">🔺 円錐</button>
   <button id="addPlate" type="button">🧱 板</button>
-  <button id="faceBtn" type="button">🟦 面を生成</button>
   <span style="flex:1"></span>
-  <button id="saveBtn" type="button" style="display:none">💾 保存</button>
-  <button id="loadBtn" type="button" style="display:none">📂 開く</button>
+  <button id="saveBtn" type="button">💾 保存</button>
+  <button id="loadBtn" type="button">📂 開く</button>
   <input type="file" id="loadFile" accept=".json,application/json" style="display:none">
-  <button id="objBtn" type="button" style="display:none">🎨 OBJ書き出し</button>
+  <button id="objBtn" type="button">🎨 OBJ書き出し</button>
   <button id="updBtn" type="button">🔄 更新</button>
 </div>
-<div class="toolbar" id="toolbar3d2" style="display:none">
+<div class="toolbar" id="toolbar3d2">
   <button id="tool3Sel" type="button" class="on">👆 選択・移動</button>
   <button id="tool3Push" type="button">⬆ プッシュプル</button>
   <button id="tool3Erase" type="button">⌫ 消しゴム</button>
@@ -163,12 +132,12 @@
     <label><input type="checkbox" id="snapChk"> 磁石スナップ（0.25）</label>
     <button id="rotLBtn" type="button">⟲ 15°</button>
     <button id="rotRBtn" type="button">⟳ 15°</button>
-    <label id="uniScaleLbl" style="display:none"><input type="checkbox" id="uniScaleChk"> 尺度を均等に</label>
-    <label id="off3Lbl" style="display:none">オフセット <input class="numin" type="number" id="off3Dist" step="0.1" value="0.2"></label>
-    <button id="off3Btn" type="button" style="display:none">オフセット実行</button>
-    <button id="paintRepBtn" type="button" style="display:none">🎨 同じ色を全部塗り替え</button>
+    <label><input type="checkbox" id="uniScaleChk"> 尺度を均等に</label>
+    <label>オフセット <input class="numin" type="number" id="off3Dist" step="0.1" value="0.2"></label>
+    <button id="off3Btn" type="button">オフセット実行</button>
+    <button id="paintRepBtn" type="button">🎨 同じ色を全部塗り替え</button>
   </div>
-  <div class="rowline slimhide" id="rowCam3" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">表示・カメラ</span>
     <button id="viewLeftBtn" type="button">左側面</button>
     <button id="viewBackBtn" type="button">背面</button>
@@ -183,7 +152,7 @@
     <label><input type="checkbox" id="walkChk"> ウォーク（WASD）</label>
     <label>目の高さ <input class="numin" type="number" id="eyeH" step="0.1" value="1.6"></label>
   </div>
-  <div class="rowline slimhide" id="rowStyle3" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">スタイル・断面</span>
     <label>スタイル <select id="styleSel"><option value="shaded">シェーディング</option><option value="wire">ワイヤフレーム</option><option value="xray">X線</option><option value="edges">エッジ表示（隠線）</option><option value="texture">テクスチャ付き</option><option value="mono">モノクロ</option></select></label>
     <button id="styleBtn" type="button">スタイル適用</button>
@@ -195,7 +164,7 @@
     <button id="setDelBtn" type="button">選択一括削除</button>
     <label>タグで絞る <select id="tagFilter"><option value="">全部</option></select></label>
   </div>
-  <div class="rowline slimhide" id="rowComp3" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">部品・タグ・メモ</span>
     <label>部品名 <input class="numin" type="text" id="compName" style="width:90px"></label>
     <button id="compRegBtn" type="button">🧩 部品として登録</button>
@@ -207,7 +176,7 @@
     <label>テキスト <input class="numin" type="text" id="labelText" style="width:110px" value="見出し"></label>
     <button id="text3Btn" type="button">3Dテキストを作る</button>
   </div>
-  <div class="rowline slimhide" id="rowCsg3" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">立体演算・地形</span>
     <button id="csgUnionBtn" type="button">結合</button>
     <button id="csgSubBtn" type="button">減算</button>
@@ -255,9 +224,6 @@
   <button id="toolDivide" type="button">⁚ 分割</button>
   <button id="toolPstretch" type="button">⇶ 範囲伸縮</button>
   <button id="toolMeasure" type="button">📐 測定</button>
-  <button id="toolGetAttr" type="button">🎯 属性取得</button>
-  <button id="toolDistPt" type="button">📍 距離指定点</button>
-  <button id="toolGridOrg" type="button">✛ 目盛基準点</button>
   <span style="flex:1"></span>
   <label style="font-size:13px">色 <input type="color" id="colPick2" value="#24425c"></label>
   <label style="font-size:13px">線種 <select id="ltSel"><option value="solid">実線</option><option value="dash">破線</option><option value="dot">点線</option><option value="center">一点鎖線</option><option value="center2">二点鎖線</option></select></label>
@@ -288,7 +254,7 @@
     <label>縮尺 1/<input class="numin" type="number" id="paperScale" step="10" value="50"></label>
     <button id="printBtn" type="button">🖨 印刷</button>
   </div>
-  <div class="rowline slimhide" id="rowReg2" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">図形登録・座標</span>
     <label>名前 <input class="numin" type="text" id="regName" style="width:90px"></label>
     <button id="regBtn" type="button">📌 選択を登録</button>
@@ -329,7 +295,7 @@
     <label>面取の種類 <select id="chamMode"><option value="chamfer">面取（斜め）</option><option value="fillet">丸面取（R）</option></select></label>
     <label>分割数 <input class="numin" type="number" id="divN" step="1" value="4" min="2" max="64"></label>
   </div>
-  <div class="rowline slimhide" id="rowMisc2" style="display:none">
+  <div class="rowline">
     <span style="font-weight:bold">編集いろいろ</span>
     <button id="cleanBtn" type="button">🧹 データ整理</button>
     <button id="houkatsuBtn" type="button">✂ 包絡処理</button>
@@ -337,33 +303,6 @@
     <button id="ungroupBtn" type="button">グループ解除</button>
     <button id="copy2Btn" type="button">📋 コピー</button>
     <button id="paste2Btn" type="button">📥 貼付</button>
-    <button id="layOnlyBtn" type="button">👁 選択のレイヤーだけ表示</button>
-    <button id="layAllBtn" type="button">全レイヤー表示</button>
-    <label>距離指定点の距離 <input class="numin" type="number" id="distPtVal" step="0.5" value="3"></label>
-    <button id="gridOrgResetBtn" type="button">目盛基準点を原点に戻す</button>
-  </div>
-  <div class="rowline slimhide" id="rowCalc2" style="display:none">
-    <span style="font-weight:bold">計算・変換</span>
-    <label>式 <input class="numin" type="text" id="calcExpr" style="width:170px" value="(3+4)*2"></label>
-    <button id="calcBtn" type="button">🧮 式計算</button>
-    <span id="calcResult" style="font-weight:bold"></span>
-    <label>表：行 <input class="numin" type="number" id="tblRows" step="1" value="4" min="1" max="50"></label>
-    <label>列 <input class="numin" type="number" id="tblCols" step="1" value="5" min="1" max="50"></label>
-    <label>セル幅 <input class="numin" type="number" id="tblW" step="0.5" value="3"></label>
-    <label>セル高 <input class="numin" type="number" id="tblH" step="0.5" value="1.5"></label>
-    <button id="tblBtn" type="button">▦ 表を作る</button>
-    <button id="dimToLinesBtn" type="button">寸法を図形化</button>
-    <button id="waveBtn" type="button">〜 線を波線に</button>
-    <button id="zigBtn" type="button">⚡ 線をギザギザに</button>
-  </div>
-  <div class="rowline slimhide" id="rowShadow2" style="display:none">
-    <span style="font-weight:bold">簡易日影</span>
-    <label>緯度 <input class="numin" type="number" id="shadowLat" step="0.01" value="36.86"></label>
-    <label>月 <input class="numin" type="number" id="shadowMon" step="1" value="6" min="1" max="12"></label>
-    <label>日 <input class="numin" type="number" id="shadowDay" step="1" value="21" min="1" max="31"></label>
-    <label>時刻 <input class="numin" type="number" id="shadowHour" step="0.5" value="10" min="0" max="24"></label>
-    <label>物の高さ <input class="numin" type="number" id="shadowH" step="0.5" value="3"></label>
-    <button id="shadowBtn" type="button">🌞 影を描く（選択した線・なければ全部の線）</button>
     <button id="imgBtn" type="button">🖼 画像を読む</button>
     <input type="file" id="imgFile" accept="image/*" style="display:none">
     <button id="imgScaleBtn" type="button">画像の拡縮</button>
@@ -391,7 +330,7 @@ function say2(t){ $('msg2d').textContent = t; }
 
 // ---------- 純粋関数：OBJ / DXF ----------
 function objFromParts(parts){
-  var obj = '# Zoukei Shokunin Ver.20261127.2.17\nmtllib zoukei.mtl\n';
+  var obj = '# Zoukei Shokunin Ver.20261125.3.0\nmtllib zoukei.mtl\n';
   var mtl = '# Zoukei Shokunin materials\n';
   var off = 1;
   parts.forEach(function(p, i){
@@ -407,7 +346,6 @@ function objFromParts(parts){
   return { obj: obj, mtl: mtl };
 }
 function dxfNum(n){ return (Math.round(n * 1000) / 1000).toString(); }
-/* ===== DXF書き出し：図形リストをCADの標準形式DXFの文字列に変換する ===== */
 function dxfFromEntities(ents){
   var s = '0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n';
   ents.forEach(function(e){
@@ -433,7 +371,6 @@ function dxfFromEntities(ents){
   return s;
 }
 // ---------- 三面図展開（第三角法）・矩形検出（純粋関数） ----------
-/* ===== 三面図投影：3Dの部品群を正面・側面・平面の2D図形に落とす ===== */
 function projectViews(items){
   var COL = '#7a9cc4';
   var ents = [], labels = [];
@@ -650,7 +587,6 @@ function collect3d(){
   return meshes.map(function(m){
     var o = { t: m.userData.type, p: [m.position.x, m.position.y, m.position.z], s: [m.scale.x, m.scale.y, m.scale.z], r: m.rotation.y, c: m.material.color ? '#' + m.material.color.getHexString() : '#e2604d' };
     if(m.userData.extra) o.x = m.userData.extra;
-    if(m.userData.hostMesh) o.hm = m.userData.hostMesh.userData.name;
     if(m.userData.tag) o.g = m.userData.tag;
     if(m.userData.memo) o.m = m.userData.memo;
     if(m.userData.comp) o.cp = m.userData.comp;
@@ -662,13 +598,7 @@ var curLay = 0;
 var layVis = [true, true, true, true, true, true, true, true];
 function collectData(){
   E2.forEach(function(e){ if(e.lay === undefined) e.lay = curLay; });
-  return { ver: 2, items3d: collect3d(), items2d: E2, edges3d: edges3.map(function(e){
-    return {
-      p: e.pts.map(function(w){ return [w.x, w.y, w.z]; }),
-      p2: e.pts2, c: e.closed ? 1 : 0, col: e.col,
-      x: e.ctx ? { o: [e.ctx.o.x, e.ctx.o.y, e.ctx.o.z], u: [e.ctx.u.x, e.ctx.u.y, e.ctx.u.z], n: [e.ctx.n.x, e.ctx.n.y, e.ctx.n.z], h: e.ctx.host ? meshes.indexOf(e.ctx.host) : -1 } : null
-    };
-  }) };
+  return { ver: 2, items3d: collect3d(), items2d: E2 };
 }
 function autosave(){
   try{ localStorage.setItem('zoukei-shokunin-v1', JSON.stringify(collectData())); }catch(e){}
@@ -679,30 +609,6 @@ function applyData(d){
   counters = { box: 0, cyl: 0, sph: 0, cone: 0 };
   var items3 = d.items3d || d.items || [];
   items3.forEach(function(it){ addMesh(it.t, { color: it.c, pos: it.p, scl: it.s, rot: it.r, extra: it.x, tag: it.g, memo: it.m, comp: it.cp, hidden: !!it.h }); });
-  items3.forEach(function(it, i){
-    if(it.hm && meshes[i]){
-      var host = null;
-      meshes.forEach(function(m){ if(m.userData.name === it.hm) host = m; });
-      if(host) meshes[i].userData.hostMesh = host;
-    }
-  });
-  clearEdges3();
-  clearPreview3();
-  if(scene){
-    (d.edges3d || []).forEach(function(e){
-      var ctx = null;
-      if(e.x){
-        ctx = {
-          o: new THREE.Vector3(e.x.o[0], e.x.o[1], e.x.o[2]),
-          u: new THREE.Vector3(e.x.u[0], e.x.u[1], e.x.u[2]),
-          n: new THREE.Vector3(e.x.n[0], e.x.n[1], e.x.n[2]),
-          host: (e.x.h >= 0 && meshes[e.x.h]) ? meshes[e.x.h] : null
-        };
-        ctx.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(ctx.n, ctx.o);
-      }
-      addEdge(e.p.map(function(a){ return new THREE.Vector3(a[0], a[1], a[2]); }), e.p2, !!e.c, ctx, e.col);
-    });
-  }
   select(null);
   E2 = (d.items2d || []).slice();
   selSet = [];
@@ -841,7 +747,7 @@ var selected = null;
 var helper = null;
 var counters = { box: 0, cyl: 0, sph: 0, cone: 0 };
 var GEO = {};
-var LABEL = { box: '箱', cyl: '円柱', sph: '球', cone: '円錐', poly: '多角形板', sector: '扇形', arc3: '円弧', csg: '立体演算', lathe: '回転体', label: 'テキスト', text3: '3Dテキスト', flat: '面' };
+var LABEL = { box: '箱', cyl: '円柱', sph: '球', cone: '円錐', poly: '多角形板', sector: '扇形', arc3: '円弧', csg: '立体演算', lathe: '回転体', label: 'テキスト', text3: '3Dテキスト' };
 var tool3 = 'sel';
 function deepClone(o){
   if(o === undefined || o === null) return o;
@@ -862,12 +768,6 @@ var font3 = null;
 var font3Loading = false;
 
 function buildGeo(type, x){
-  if(type === 'flat'){
-    var sh = new THREE.Shape();
-    (x.pts || []).forEach(function(p, i){ if(i === 0) sh.moveTo(p[0], p[1]); else sh.lineTo(p[0], p[1]); });
-    sh.closePath();
-    return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false });
-  }
   if(type === 'poly'){
     var g = new THREE.CylinderGeometry(0.5, 0.5, 1, Math.max(3, x.n || 6));
     g.translate(0, 0.5, 0);
@@ -956,14 +856,6 @@ function addMesh(type, opts){
   if(opts.pos) m.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
   if(opts.scl) m.scale.set(opts.scl[0], opts.scl[1], opts.scl[2]);
   if(opts.rot) m.rotation.y = opts.rot;
-  if(type === 'flat' && opts.extra && opts.extra.n && opts.extra.u){
-    var nv = new THREE.Vector3(opts.extra.n[0], opts.extra.n[1], opts.extra.n[2]).normalize();
-    var uv0 = new THREE.Vector3(opts.extra.u[0], opts.extra.u[1], opts.extra.u[2]).normalize();
-    var vv = new THREE.Vector3().crossVectors(nv, uv0).normalize();
-    var uv = new THREE.Vector3().crossVectors(vv, nv).normalize();
-    var bm = new THREE.Matrix4().makeBasis(uv, vv, nv);
-    m.quaternion.setFromRotationMatrix(bm);
-  }
   scene.add(m);
   meshes.push(m);
   return m;
@@ -1077,17 +969,6 @@ function init3d(){
   Z3 = { ray: ray, groundPlane: groundPlane, setPtr: setPtr, setRay: function(e){ setPtr(e); ray.setFromCamera(ptr, camera); } };
   renderer.domElement.addEventListener('pointerdown', function(e){
     downAt = Date.now();
-    if(pendingPlace){
-      setPtr(e);
-      ray.setFromCamera(ptr, camera);
-      if(ray.ray.intersectPlane(groundPlane, hitPoint)){
-        placeAt(Math.max(-14, Math.min(14, hitPoint.x)), Math.max(-14, Math.min(14, hitPoint.z)));
-      } else {
-        pendingPlace = null;
-        say3('置くのをやめました。');
-      }
-      return;
-    }
     if(tool3 !== 'sel' || csgArm){
       if(handleTool3Down(e)) return;
     }
@@ -1109,10 +990,6 @@ function init3d(){
   });
   renderer.domElement.addEventListener('pointermove', function(e){
     if(tool3Drag){ handleTool3Move(e); return; }
-    if(!dragging && tool3Pts.length && ['line','rect','rrect','circle','poly','arc','sector'].indexOf(tool3) >= 0){
-      updatePreview3(e, false);
-      return;
-    }
     if(!dragging) return;
     setPtr(e);
     ray.setFromCamera(ptr, camera);
@@ -1209,45 +1086,25 @@ $('delBtn').addEventListener('click', function(){
   say3('削除しました：' + n);
 });
 $('clearBtn').addEventListener('click', function(){
-  if(!meshes.length && !edges3.length) return;
+  if(!meshes.length) return;
   if(!window.confirm('3Dの物を全部消しますか？')) return;
   meshes.slice().forEach(removeMesh);
-  clearEdges3();
-  clearPreview3();
   autosave();
   say3('全部消しました。');
 });
-var pendingPlace = null;
-function armPlace(spec, label){
+function placeNew(type, color, scl){
   if(!scene){ say3('3Dが読み込めていません。ネット接続を確認してください。'); return; }
-  pendingPlace = spec;
-  setTool3('sel');
-  say3(label + 'を置きます：置きたい場所を画面（地面）でタップしてください。やめるときは別のツールを選んでください。');
-}
-function placeAt(x, z){
-  if(!pendingPlace) return null;
-  var pp = pendingPlace;
-  pendingPlace = null;
-  var m;
-  if(pp.comp){
-    m = addMesh(pp.p.t, { color: pp.p.c, scl: pp.p.s, rot: pp.p.r, extra: pp.p.x, comp: pp.comp, pos: [x, 0, z] });
-    select(m);
-    autosave();
-    say3('部品「' + pp.comp + '」を置きました。');
-  } else {
-    m = addMesh(pp.type, { color: pp.color, scl: pp.scl, pos: [x, 0, z] });
-    select(m);
-    autosave();
-    say3('置きました：' + m.userData.name + '（ドラッグで移動できます）');
-  }
+  var m = addMesh(type, { color: color, scl: scl || [1,1,1], pos: [Math.random()*1.2 - 0.6, 0, Math.random()*1.2 - 0.6] });
+  select(m);
+  autosave();
+  say3('置きました：' + m.userData.name + '（ドラッグで移動できます）');
   return m;
 }
-window.ZOUKEI_API = { placeAt: placeAt, armPlace: armPlace, addMesh: addMesh, makeFlat: makeFlat, addEdge: addEdge, convertEdgesToFaces: convertEdgesToFaces, edgesCount: function(){ return edges3.length; } };
-$('addBox').addEventListener('click', function(){ armPlace({ type: 'box', color: '#e2604d', scl: [1,1,1] }, '箱'); });
-$('addCyl').addEventListener('click', function(){ armPlace({ type: 'cyl', color: '#4d7de2', scl: [1,1,1] }, '円柱'); });
-$('addSph').addEventListener('click', function(){ armPlace({ type: 'sph', color: '#58b368', scl: [1,1,1] }, '球'); });
-$('addCone').addEventListener('click', function(){ armPlace({ type: 'cone', color: '#f2a541', scl: [1,1,1] }, '円錐'); });
-$('addPlate').addEventListener('click', function(){ armPlace({ type: 'box', color: '#b08968', scl: [2, 0.15, 2] }, '板'); });
+$('addBox').addEventListener('click', function(){ placeNew('box', '#e2604d'); });
+$('addCyl').addEventListener('click', function(){ placeNew('cyl', '#4d7de2'); });
+$('addSph').addEventListener('click', function(){ placeNew('sph', '#58b368'); });
+$('addCone').addEventListener('click', function(){ placeNew('cone', '#f2a541'); });
+$('addPlate').addEventListener('click', function(){ placeNew('box', '#b08968', [2, 0.15, 2]); });
 $('saveBtn').addEventListener('click', function(){
   saveBlob(new Blob([JSON.stringify(collectData(), null, 2)], { type: 'application/json' }), 'zoukei-data.json');
   say3('保存しました（zoukei-data.json、2Dと3Dの両方入り）。');
@@ -1306,13 +1163,10 @@ function setTool3(t){
   tool3 = t;
   tool3Pts = [];
   csgArm = null;
-  drawCtx = null;
-  clearPreview3();
-  if(t !== 'sel') pendingPlace = null;
   TOOL3_BTNS.forEach(function(p){ var b = $(p[0]); if(b) b.classList.toggle('on', p[1] === t); });
   var msgs = {
     sel: '選択・移動：物をタップで選択、ドラッグで移動。Ctrl+ドラッグでコピー移動。',
-    pushpull: 'プッシュプル：物をタップして上下にドラッグ。面を下へ押し込むと面が赤くなり、離すと穴が開きます（数値はマイナス表示になりません。赤くなれば押し込み中です）。',
+    pushpull: 'プッシュプル：物をタップして、そのまま上下にドラッグすると高さが変わります。',
     erase: '消しゴム：物をタップすると隠します（消すときは削除ボタン）。全部表示で戻ります。',
     lasso: '投げなわ：ドラッグで囲むと、中の物をまとめて選べます（一括削除・色変更用）。',
     measure: 'メジャー：2点をタップすると、その間の距離を測ります。',
@@ -1321,8 +1175,8 @@ function setTool3(t){
     label: 'テキスト：「テキスト」欄の文字を、タップした場所に看板として置きます。',
     pivot: 'ピボット：タップした点が視点回転の中心になります。',
     camplace: 'カメラを配置：1点目＝カメラの場所、2点目＝見る場所。目の高さはパネルの数値です。',
-    line: '線：2点をタップすると線を描きます（大きさが表示されます）。物の面の上（上面・側面）にも描けます。',
-    rect: '長方形：対角の2点をタップすると、線で長方形を描きます。閉じた線は「面を生成」ボタンで面になります。物の面の上にも描けます。',
+    line: '線：地面の2点をタップすると、その間に細い線（棒）を置きます。',
+    rect: '長方形：対角の2点をタップすると、板を置きます。',
     rrect: '回転長方形：角→辺の向き→幅の順に3点をタップします。',
     circle: '円：中心→半径の点で円盤を置きます。',
     poly: 'ポリゴン：中心→頂点で多角形の板を置きます（辺の数はパネル）。',
@@ -1345,39 +1199,7 @@ function pick3(e){
   var hits = Z3.ray.intersectObjects(vis);
   var hp = new THREE.Vector3();
   var g = Z3.ray.ray.intersectPlane(Z3.groundPlane, hp) ? hp.clone() : null;
-  var fn = null;
-  if(hits.length && hits[0].face && hits[0].face.normal){
-    fn = hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld);
-  }
-  return { mesh: hits.length ? hits[0].object : null, point: hits.length ? hits[0].point.clone() : null, ground: g, fn: fn };
-}
-function isSolidHost(m){
-  return m && ['box','cyl','sph','cone','poly','sector','csg','lathe','flat','text3'].indexOf(m.userData.type) >= 0;
-}
-function basisU3(n){
-  var a = Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
-  return new THREE.Vector3().crossVectors(a, n).normalize();
-}
-function makeDrawCtx(pk){
-  var n = pk.fn.clone().normalize();
-  var o = pk.point.clone();
-  return {
-    plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, o),
-    o: o, n: n, u: basisU3(n), host: pk.mesh
-  };
-}
-var drawCtx = null;
-function makeFlat(pts2, ctx, col){
-  if(!pts2 || pts2.length < 3) return null;
-  var extra = {
-    pts: pts2,
-    o: [ctx.o.x, ctx.o.y, ctx.o.z],
-    u: [ctx.u.x, ctx.u.y, ctx.u.z],
-    n: [ctx.n.x, ctx.n.y, ctx.n.z]
-  };
-  var m = addMesh('flat', { color: col, pos: [ctx.o.x, ctx.o.y, ctx.o.z], scl: [1, 1, 0.12], extra: extra });
-  m.userData.hostMesh = ctx.host;
-  return m;
+  return { mesh: hits.length ? hits[0].object : null, point: hits.length ? hits[0].point.clone() : null, ground: g };
 }
 function circumC(a, b, c){
   var d = 2 * (a.x * (b.z - c.z) + b.x * (c.z - a.z) + c.x * (a.z - b.z));
@@ -1389,228 +1211,57 @@ function circumC(a, b, c){
   };
 }
 function normCCW(a){ a = a % (Math.PI * 2); return a < 0 ? a + Math.PI * 2 : a; }
-function groundCtx3(p0){
-  var n = new THREE.Vector3(0, 1, 0);
-  return { plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), o: p0.clone(), n: n, u: basisU3(n), host: null };
-}
-function ctxV(ctx){ return new THREE.Vector3().crossVectors(ctx.n, ctx.u); }
-function to2Of(ctx, w){
-  var r = w.clone().sub(ctx.o);
-  return [r.dot(ctx.u), r.dot(ctxV(ctx))];
-}
-function to3Of(ctx, p){
-  var v = ctxV(ctx);
-  return ctx.o.clone().add(ctx.u.clone().multiplyScalar(p[0])).add(v.multiplyScalar(p[1]));
-}
-function skeletonFor(tool, P, ctx){
-  function to2(w){ return to2Of(ctx, w); }
-  var pts = null, closed = false;
-  if(tool === 'line' && P.length >= 2){
-    var A = to2(P[0]), B = to2(P[1]);
-    if(Math.hypot(B[0] - A[0], B[1] - A[1]) > 0.02) pts = [A, B];
-  } else if(tool === 'rect' && P.length >= 2){
-    var A2 = to2(P[0]), B2 = to2(P[1]);
-    if(Math.abs(B2[0] - A2[0]) > 0.02 && Math.abs(B2[1] - A2[1]) > 0.02){
-      pts = [[A2[0], A2[1]], [B2[0], A2[1]], [B2[0], B2[1]], [A2[0], B2[1]]];
-      closed = true;
-    }
-  } else if(tool === 'rrect' && P.length >= 3){
-    var O = to2(P[0]), Q1 = to2(P[1]), Q2 = to2(P[2]);
-    var ax = Q1[0] - O[0], ay = Q1[1] - O[1];
-    var alen2 = ax * ax + ay * ay;
-    if(alen2 > 0.0004){
-      var bx = Q2[0] - Q1[0], by = Q2[1] - Q1[1];
-      var dot = (bx * ax + by * ay) / alen2;
-      bx -= ax * dot; by -= ay * dot;
-      if(Math.hypot(bx, by) > 0.02){
-        pts = [O, [O[0] + ax, O[1] + ay], [O[0] + ax + bx, O[1] + ay + by], [O[0] + bx, O[1] + by]];
-        closed = true;
-      }
-    }
-  } else if(tool === 'circle' && P.length >= 2){
-    var C = to2(P[0]), E = to2(P[1]);
-    var r = Math.hypot(E[0] - C[0], E[1] - C[1]);
-    if(r > 0.02){
-      pts = [];
-      for(var i = 0; i < 28; i++){
-        var a = i / 28 * Math.PI * 2;
-        pts.push([C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]);
-      }
-      closed = true;
-    }
-  } else if(tool === 'poly' && P.length >= 2){
-    var C2 = to2(P[0]), E2 = to2(P[1]);
-    var r2 = Math.hypot(E2[0] - C2[0], E2[1] - C2[1]);
-    var nn = Math.max(3, Math.min(24, parseInt($('polyN3').value, 10) || 6));
-    if(r2 > 0.02){
-      var a0 = Math.atan2(E2[1] - C2[1], E2[0] - C2[0]);
-      pts = [];
-      for(var j = 0; j < nn; j++){
-        var a2 = a0 + j / nn * Math.PI * 2;
-        pts.push([C2[0] + Math.cos(a2) * r2, C2[1] + Math.sin(a2) * r2]);
-      }
-      closed = true;
-    }
-  } else if(tool === 'sector' && P.length >= 3){
-    var C3 = to2(P[0]), S1 = to2(P[1]), S2 = to2(P[2]);
-    var r3 = Math.hypot(S1[0] - C3[0], S1[1] - C3[1]);
-    if(r3 > 0.02){
-      var f1 = Math.atan2(S1[1] - C3[1], S1[0] - C3[0]);
-      var f2 = Math.atan2(S2[1] - C3[1], S2[0] - C3[0]);
-      var dd = normCCW(f2 - f1);
-      if(dd > 0.01){
-        pts = [C3];
-        var steps = Math.max(3, Math.ceil(dd / 0.15));
-        for(var k = 0; k <= steps; k++){
-          var a3 = f1 + dd * k / steps;
-          pts.push([C3[0] + Math.cos(a3) * r3, C3[1] + Math.sin(a3) * r3]);
-        }
-        closed = true;
-      }
-    }
-  } else if(tool === 'arc' && P.length >= 3){
-    var q0 = to2(P[0]), q1 = to2(P[1]), q2 = to2(P[2]);
-    var cc = circumC({ x: q0[0], z: q0[1] }, { x: q1[0], z: q1[1] }, { x: q2[0], z: q2[1] });
-    if(cc){
-      var R = Math.hypot(q0[0] - cc.x, q0[1] - cc.z);
-      if(R > 0.05){
-        var a1 = Math.atan2(q0[1] - cc.z, q0[0] - cc.x);
-        var a2 = Math.atan2(q1[1] - cc.z, q1[0] - cc.x);
-        var a3 = Math.atan2(q2[1] - cc.z, q2[0] - cc.x);
-        var d2 = normCCW(a2 - a1), d3 = normCCW(a3 - a1);
-        var ccw = d2 < d3;
-        var sweep = ccw ? d3 : Math.PI * 2 - d3;
-        if(sweep > 0.02){
-          var sgn = ccw ? 1 : -1;
-          var st = Math.max(3, Math.ceil(sweep / 0.12));
-          pts = [];
-          for(var s1 = 0; s1 <= st; s1++){
-            var aa = a1 + sgn * sweep * s1 / st;
-            pts.push([cc.x + Math.cos(aa) * R, cc.z + Math.sin(aa) * R]);
-          }
-        }
-      }
-    }
-  }
-  if(!pts) return null;
-  return { pts: pts, closed: closed };
-}
-var edges3 = [];
-function addEdge(ptsWorld, pts2, closed, ctx, col){
-  var geo = new THREE.BufferGeometry().setFromPoints(ptsWorld);
-  var mat = new THREE.LineBasicMaterial({ color: col || '#33506b' });
-  var obj = closed ? new THREE.LineLoop(geo, mat) : new THREE.Line(geo, mat);
-  if(scene) scene.add(obj);
-  var rec = { obj: obj, pts: ptsWorld, pts2: pts2, closed: closed, ctx: ctx, col: col || '#33506b' };
-  edges3.push(rec);
-  return rec;
-}
-function removeEdge(rec){
-  if(scene) scene.remove(rec.obj);
-  rec.obj.geometry.dispose();
-  rec.obj.material.dispose();
-  edges3 = edges3.filter(function(x){ return x !== rec; });
-}
-function clearEdges3(){
-  edges3.slice().forEach(removeEdge);
-}
-function edgeSizeText(pts2){
-  var xs = pts2.map(function(p){ return p[0]; }), ys = pts2.map(function(p){ return p[1]; });
-  var w = Math.max.apply(null, xs) - Math.min.apply(null, xs);
-  var d = Math.max.apply(null, ys) - Math.min.apply(null, ys);
-  return '幅 ' + w.toFixed(1) + ' × 奥行 ' + d.toFixed(1);
-}
-function finishDrawEdge(){
-  var ctx = drawCtx || groundCtx3(tool3Pts[0]);
-  drawCtx = null;
+function finishDraw3(){
   var P = tool3Pts;
+  var col = $('colPick').value;
+  var m = null;
+  if(tool3 === 'line' && P.length >= 2){
+    var dx = P[1].x - P[0].x, dz = P[1].z - P[0].z;
+    var len = Math.hypot(dx, dz);
+    if(len > 0.02) m = addMesh('box', { color: col, pos: [(P[0].x + P[1].x) / 2, 0, (P[0].z + P[1].z) / 2], scl: [len, 0.07, 0.07], rot: Math.atan2(-dz, dx) });
+  } else if(tool3 === 'rect' && P.length >= 2){
+    var sx = Math.abs(P[1].x - P[0].x), sz = Math.abs(P[1].z - P[0].z);
+    if(sx > 0.02 && sz > 0.02) m = addMesh('box', { color: col, pos: [(P[0].x + P[1].x) / 2, 0, (P[0].z + P[1].z) / 2], scl: [sx, 0.12, sz] });
+  } else if(tool3 === 'rrect' && P.length >= 3){
+    var Ax = P[1].x - P[0].x, Az = P[1].z - P[0].z;
+    var alen = Math.hypot(Ax, Az);
+    if(alen > 0.02){
+      var Bx = P[2].x - P[1].x, Bz = P[2].z - P[1].z;
+      var dot = (Bx * Ax + Bz * Az) / (alen * alen);
+      Bx -= Ax * dot; Bz -= Az * dot;
+      var blen = Math.hypot(Bx, Bz);
+      if(blen > 0.02) m = addMesh('box', { color: col, pos: [P[0].x + Ax / 2 + Bx / 2, 0, P[0].z + Az / 2 + Bz / 2], scl: [alen, 0.12, blen], rot: Math.atan2(-Az, Ax) });
+    }
+  } else if(tool3 === 'circle' && P.length >= 2){
+    var r = Math.hypot(P[1].x - P[0].x, P[1].z - P[0].z);
+    if(r > 0.02) m = addMesh('cyl', { color: col, pos: [P[0].x, 0, P[0].z], scl: [r * 2, 0.18, r * 2] });
+  } else if(tool3 === 'poly' && P.length >= 2){
+    var r2 = Math.hypot(P[1].x - P[0].x, P[1].z - P[0].z);
+    var n = Math.max(3, Math.min(24, parseInt($('polyN3').value, 10) || 6));
+    if(r2 > 0.02) m = addMesh('poly', { color: col, pos: [P[0].x, 0, P[0].z], scl: [r2 * 2, 0.18, r2 * 2], rot: Math.atan2(-(P[1].z - P[0].z), P[1].x - P[0].x), extra: { n: n } });
+  } else if(tool3 === 'sector' && P.length >= 3){
+    var rs = Math.hypot(P[1].x - P[0].x, P[1].z - P[0].z);
+    if(rs > 0.02){
+      var f1 = Math.atan2(P[1].z - P[0].z, P[1].x - P[0].x);
+      var f2 = Math.atan2(P[2].z - P[0].z, P[2].x - P[0].x);
+      var dd = normCCW(f2 - f1);
+      if(dd > 0.01) m = addMesh('sector', { color: col, pos: [P[0].x, 0, P[0].z], scl: [rs * 2, 0.18, rs * 2], extra: { a0: Math.PI / 2 - f1 - dd, len: dd } });
+    }
+  } else if(tool3 === 'arc' && P.length >= 3){
+    var cc = circumC(P[0], P[1], P[2]);
+    if(cc){
+      var R = Math.hypot(P[0].x - cc.x, P[0].z - cc.z);
+      var a1 = Math.atan2(P[0].z - cc.z, P[0].x - cc.x);
+      var a2 = Math.atan2(P[1].z - cc.z, P[1].x - cc.x);
+      var a3 = Math.atan2(P[2].z - cc.z, P[2].x - cc.x);
+      var d2 = normCCW(a2 - a1), d3 = normCCW(a3 - a1);
+      var ccw = d2 < d3;
+      var sweep = ccw ? d3 : Math.PI * 2 - d3;
+      if(R > 0.05 && sweep > 0.02) m = addMesh('arc3', { color: col, pos: [cc.x, 0.05, cc.z], rot: -a1, extra: { R: R, tube: 0.05, arc: sweep, dir: ccw ? 1 : -1 } });
+    }
+  }
   tool3Pts = [];
-  clearPreview3();
-  var sk = skeletonFor(tool3, P, ctx);
-  if(!sk){ say3('小さすぎて線にできませんでした。'); return; }
-  var world = sk.pts.map(function(p){ return to3Of(ctx, p); });
-  addEdge(world, sk.pts, sk.closed, ctx, $('colPick').value);
-  autosave();
-  say3('線を描きました（' + edgeSizeText(sk.pts) + '）。' + (sk.closed ? '「面を生成」ボタンで面にできます。' : ''));
-}
-function convertEdgesToFaces(){
-  if(!scene){ say3('3Dが読み込めていません。'); return 0; }
-  var targets = edges3.filter(function(e){ return e.closed; });
-  if(!targets.length){ say3('閉じた線がありません。長方形・円などを描いてから押してください。'); return 0; }
-  var made = 0, last = null;
-  targets.forEach(function(e){
-    var ctx = e.ctx;
-    if(ctx && ctx.host && meshes.indexOf(ctx.host) < 0){
-      ctx = { plane: ctx.plane, o: ctx.o, n: ctx.n, u: ctx.u, host: null };
-    }
-    var m = makeFlat(e.pts2, ctx, e.col);
-    if(m){ made++; last = m; removeEdge(e); }
-  });
-  if(last) select(last);
-  autosave();
-  say3(made + ' 枚の面を生成しました。プッシュプルで引っ張る／押し込むができます。');
-  return made;
-}
-$('faceBtn').addEventListener('click', function(){ convertEdgesToFaces(); });
-var previewLine = null;
-function clearPreview3(){ if(previewLine) previewLine.visible = false; }
-function updatePreview3(e, silent){
-  if(!scene || tool3Pts.length < 1) return;
-  var pk = pick3(e);
-  if(!pk) return;
-  var ctx = drawCtx || groundCtx3(tool3Pts[0]);
-  var cur = null;
-  if(drawCtx){
-    var hp = new THREE.Vector3();
-    cur = Z3.ray.ray.intersectPlane(drawCtx.plane, hp) ? hp.clone() : null;
-  } else {
-    cur = pk.ground;
-  }
-  if(!cur) return;
-  var P = tool3Pts.concat([cur]);
-  var sk = skeletonFor(tool3, P, ctx);
-  if(!sk){
-    var base = tool3Pts.concat([cur]);
-    sk = { pts: base.map(function(w){ return to2Of(ctx, w); }), closed: false };
-  }
-  var world = sk.pts.map(function(p){ return to3Of(ctx, p); });
-  if(sk.closed && world.length > 2) world.push(world[0].clone());
-  if(!previewLine){
-    previewLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd6336c }));
-    scene.add(previewLine);
-  }
-  previewLine.geometry.dispose();
-  previewLine.geometry = new THREE.BufferGeometry().setFromPoints(world);
-  previewLine.visible = true;
-  if(!silent) say3('描いています：' + edgeSizeText(sk.pts));
-}
-function doHoleFlat(flat, host, depth){
-  say3('押し込んで穴を開けています…');
-  loadCSG(function(CSG){
-    if(!CSG){ flat.scale.z = 0.12; say3('立体演算の準備に失敗しました（' + CSG_ERR + '）。'); return; }
-    try{
-      var x = flat.userData.extra;
-      var px = { pts: x.pts.map(function(p){ return [p[0], -p[1]]; }) };
-      var prism = new THREE.Mesh(buildGeo('flat', px), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      var n = new THREE.Vector3(x.n[0], x.n[1], x.n[2]).normalize();
-      prism.quaternion.copy(flat.quaternion);
-      prism.rotateX(Math.PI);
-      prism.position.copy(flat.position).add(n.clone().multiplyScalar(0.1));
-      prism.scale.set(1, 1, depth + 0.1);
-      prism.updateMatrix();
-      host.updateMatrix();
-      var colH = host.material.color ? '#' + host.material.color.getHexString() : '#e2604d';
-      var made = csgToItem(CSG.subtract(host, prism), colH);
-      removeMesh(host);
-      removeMesh(flat);
-      select(made);
-      autosave();
-      say3('押し込んで穴を開けました（深さ約 ' + depth.toFixed(1) + '）。');
-    }catch(err){
-      flat.scale.z = 0.12;
-      say3('穴開けに失敗しました：' + (err && err.message ? err.message : err));
-    }
-  });
+  if(m){ select(m); autosave(); say3('置きました：' + m.userData.name); }
 }
 var lassoCv = null, lassoCtx = null, lassoPts = [];
 function lassoDraw(){
@@ -1641,11 +1292,7 @@ function handleTool3Down(e){
   if(tool3 === 'pushpull'){
     if(pk && pk.mesh){
       select(pk.mesh);
-      if(pk.mesh.userData.type === 'flat'){
-        tool3Drag = { kind: 'pushflat', m: pk.mesh, y0: e.clientY, t0: pk.mesh.scale.z, cut: 0 };
-      } else {
-        tool3Drag = { kind: 'push', m: pk.mesh, y0: e.clientY, h0: pk.mesh.scale.y };
-      }
+      tool3Drag = { kind: 'push', m: pk.mesh, y0: e.clientY, h0: pk.mesh.scale.y };
       controls.enabled = false;
       renderer.domElement.setPointerCapture(e.pointerId);
       return true;
@@ -1690,12 +1337,6 @@ function handleTool3Down(e){
     return false;
   }
   if(tool3 === 'freehand'){
-    if(pk && pk.mesh && pk.point && pk.fn && isSolidHost(pk.mesh)){
-      tool3Drag = { kind: 'freeface', pts: [pk.point.clone()], ctx: makeDrawCtx(pk) };
-      controls.enabled = false;
-      renderer.domElement.setPointerCapture(e.pointerId);
-      return true;
-    }
     if(pk && pk.ground){
       tool3Drag = { kind: 'free', pts: [pk.ground] };
       controls.enabled = false;
@@ -1756,31 +1397,11 @@ function handleTool3Down(e){
     return true;
   }
   if(['line','rect','rrect','circle','poly','arc','sector'].indexOf(tool3) >= 0){
-    var dpt = null;
-    if(tool3Pts.length === 0){
-      drawCtx = null;
-      if(pk.mesh && pk.point && pk.fn && isSolidHost(pk.mesh)){
-        drawCtx = makeDrawCtx(pk);
-        dpt = pk.point.clone();
-      } else if(pk.ground){
-        dpt = pk.ground;
-      }
-    } else if(drawCtx){
-      var hp2 = new THREE.Vector3();
-      dpt = Z3.ray.ray.intersectPlane(drawCtx.plane, hp2) ? hp2.clone() : null;
-    } else {
-      dpt = pk.ground;
-    }
-    if(!dpt) return false;
-    tool3Pts.push(dpt);
+    if(!pk.ground) return false;
+    tool3Pts.push(pk.ground);
     var need = { line: 2, rect: 2, rrect: 3, circle: 2, poly: 2, arc: 3, sector: 3 }[tool3];
-    if(tool3Pts.length >= need){
-      finishDrawEdge();
-    }
-    else {
-      updatePreview3(e, true);
-      say3('点 ' + tool3Pts.length + ' 個目。あと ' + (need - tool3Pts.length) + ' 点タップしてください。' + (drawCtx ? '（面の上に描いています）' : ''));
-    }
+    if(tool3Pts.length >= need) finishDraw3();
+    else say3('点 ' + tool3Pts.length + ' 個目。あと ' + (need - tool3Pts.length) + ' 点タップしてください。');
     return true;
   }
   return false;
@@ -1792,31 +1413,6 @@ function handleTool3Move(e){
     tool3Drag.m.scale.y = Math.max(0.05, Math.min(12, tool3Drag.h0 + dy));
     syncPanel();
     refreshHelper();
-  } else if(tool3Drag.kind === 'pushflat'){
-    var t = tool3Drag.t0 + (tool3Drag.y0 - e.clientY) * 0.02;
-    tool3Drag.tLast = t;
-    if(t >= 0.02){
-      tool3Drag.m.scale.z = Math.min(12, t);
-      tool3Drag.cut = 0;
-      if(tool3Drag.m.material.emissive) tool3Drag.m.material.emissive.setHex(0x333333);
-      say3('面の厚さ：' + tool3Drag.m.scale.z.toFixed(2));
-    } else {
-      tool3Drag.m.scale.z = 0.02;
-      tool3Drag.cut = Math.min(6, 0.02 - t);
-      if(tool3Drag.m.material.emissive) tool3Drag.m.material.emissive.setHex(0x7a1f1f);
-      say3('押し込み中：深さ ' + tool3Drag.cut.toFixed(2) + '（離すと穴が開きます）');
-    }
-    syncPanel();
-    refreshHelper();
-  } else if(tool3Drag.kind === 'freeface'){
-    var pkF = pick3(e);
-    if(pkF){
-      var hpF = new THREE.Vector3();
-      if(Z3.ray.ray.intersectPlane(tool3Drag.ctx.plane, hpF)){
-        var lastF = tool3Drag.pts[tool3Drag.pts.length - 1];
-        if(lastF.distanceTo(hpF) > 0.3 && tool3Drag.pts.length < 160) tool3Drag.pts.push(hpF.clone());
-      }
-    }
   } else if(tool3Drag.kind === 'free'){
     var pk = pick3(e);
     if(pk && pk.ground){
@@ -1843,47 +1439,18 @@ function handleTool3Up(e){
   if(dr.kind === 'push'){
     autosave();
     say3('高さを ' + dr.m.scale.y.toFixed(2) + ' にしました（プッシュプル）。');
-  } else if(dr.kind === 'pushflat'){
-    if(dr.m.material.emissive) dr.m.material.emissive.setHex(0x333333);
-    if(dr.cut > 0.03){
-      var host = dr.m.userData.hostMesh;
-      if(host && meshes.indexOf(host) >= 0 && isSolidHost(host) && host.userData.type !== 'flat'){
-        doHoleFlat(dr.m, host, dr.cut);
-      } else {
-        dr.m.scale.z = 0.12;
-        autosave();
-        say3('押し込めるのは、物の面の上に描いた面だけです。この面は地面（または面の上）に描かれたため、台の物がありません。');
-      }
-    } else if(dr.tLast !== undefined && dr.tLast < dr.t0 - 0.01){
-      autosave();
-      say3('押し込みが浅すぎました。面が赤くなるまで、もっと下へドラッグしてください（赤くなったら押し込み中です）。');
-    } else {
-      autosave();
-      say3('面を引っ張りました：厚さ ' + dr.m.scale.z.toFixed(2) + '（プッシュプル）。');
-    }
-  } else if(dr.kind === 'freeface'){
-    var ctxU = dr.ctx;
-    var ptsW = dr.pts.slice();
-    var closedU = ptsW.length > 3 && ptsW[0].distanceTo(ptsW[ptsW.length - 1]) < 0.35;
-    if(closedU) ptsW.pop();
-    if(ptsW.length >= 3){
-      addEdge(ptsW, ptsW.map(function(w){ return to2Of(ctxU, w); }), closedU, ctxU, $('colPick').value);
-      autosave();
-      say3('面の上にフリーハンドの線を描きました。' + (closedU ? '閉じた線なので「面を生成」で面にできます。' : ''));
-    } else {
-      say3('フリーハンドの線は、3点以上なぞってください。');
-    }
   } else if(dr.kind === 'free'){
-    var colF = $('colPick').value;
-    var ptsF = dr.pts.slice();
-    var closedF = ptsF.length > 3 && ptsF[0].distanceTo(ptsF[ptsF.length - 1]) < 0.35;
-    if(closedF) ptsF.pop();
-    if(ptsF.length >= 2){
-      var ctxF2 = groundCtx3(ptsF[0]);
-      addEdge(ptsF, ptsF.map(function(w){ return to2Of(ctxF2, w); }), closedF, ctxF2, colF);
-      autosave();
-      say3('フリーハンドの線を描きました。' + (closedF ? '閉じた線なので「面を生成」で面にできます。' : ''));
+    var col = $('colPick').value;
+    var made = 0;
+    for(var i = 1; i < dr.pts.length; i++){
+      var a = dr.pts[i - 1], b = dr.pts[i];
+      var len = a.distanceTo(b);
+      if(len < 0.02) continue;
+      addMesh('box', { color: col, pos: [(a.x + b.x) / 2, 0, (a.z + b.z) / 2], scl: [len + 0.08, 0.07, 0.07], rot: Math.atan2(-(b.z - a.z), b.x - a.x) });
+      made++;
     }
+    autosave();
+    say3('フリーハンドで ' + made + ' 本の棒を置きました。');
   } else if(dr.kind === 'lasso'){
     var r = renderer.domElement.getBoundingClientRect();
     function inPoly(x, y){
@@ -2224,7 +1791,10 @@ $('compPlaceBtn').addEventListener('click', function(){
   var comps = loadComps();
   var p = comps[name];
   if(!p){ say3('部品が登録されていません。'); return; }
-  armPlace({ comp: name, p: p }, '部品「' + name + '」');
+  var m = addMesh(p.t, { color: p.c, scl: p.s, rot: p.r, extra: p.x, comp: name, pos: [Math.random() * 1.4 - 0.7, 0, Math.random() * 1.4 - 0.7] });
+  select(m);
+  autosave();
+  say3('部品「' + name + '」を置きました。');
 });
 $('compSyncBtn').addEventListener('click', function(){
   if(!selected || !selected.userData.comp){ say3('先に部品のどれかを選んでください。'); return; }
@@ -2248,69 +1818,43 @@ $('compSyncBtn').addEventListener('click', function(){
 });
 
 // ---------- 立体演算（CSG） ----------
-// 立体演算ライブラリ three-csg-ts@3.2.0 (MIT) のソースを内蔵（ネット不要にするため）
-var CSG_SRC = {"Vector": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.Vector = void 0;\nconst three_1 = require(\"three\");\n/**\n * Represents a 3D vector.\n */\nclass Vector {\n    constructor(x = 0, y = 0, z = 0) {\n        this.x = x;\n        this.y = y;\n        this.z = z;\n    }\n    copy(v) {\n        this.x = v.x;\n        this.y = v.y;\n        this.z = v.z;\n        return this;\n    }\n    clone() {\n        return new Vector(this.x, this.y, this.z);\n    }\n    negate() {\n        this.x *= -1;\n        this.y *= -1;\n        this.z *= -1;\n        return this;\n    }\n    add(a) {\n        this.x += a.x;\n        this.y += a.y;\n        this.z += a.z;\n        return this;\n    }\n    sub(a) {\n        this.x -= a.x;\n        this.y -= a.y;\n        this.z -= a.z;\n        return this;\n    }\n    times(a) {\n        this.x *= a;\n        this.y *= a;\n        this.z *= a;\n        return this;\n    }\n    dividedBy(a) {\n        this.x /= a;\n        this.y /= a;\n        this.z /= a;\n        return this;\n    }\n    lerp(a, t) {\n        return this.add(new Vector().copy(a).sub(this).times(t));\n    }\n    unit() {\n        return this.dividedBy(this.length());\n    }\n    length() {\n        return Math.sqrt(Math.pow(this.x, 2) + Math.pow(this.y, 2) + Math.pow(this.z, 2));\n    }\n    normalize() {\n        return this.unit();\n    }\n    cross(b) {\n        const a = this.clone();\n        const ax = a.x, ay = a.y, az = a.z;\n        const bx = b.x, by = b.y, bz = b.z;\n        this.x = ay * bz - az * by;\n        this.y = az * bx - ax * bz;\n        this.z = ax * by - ay * bx;\n        return this;\n    }\n    dot(b) {\n        return this.x * b.x + this.y * b.y + this.z * b.z;\n    }\n    toVector3() {\n        return new three_1.Vector3(this.x, this.y, this.z);\n    }\n}\nexports.Vector = Vector;\n", "Vertex": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.Vertex = void 0;\nconst Vector_1 = require(\"./Vector\");\n/**\n * Represents a vertex of a polygon. Use your own vertex class instead of this\n * one to provide additional features like texture coordinates and vertex\n * colors. Custom vertex classes need to provide a `pos` property and `clone()`,\n * `flip()`, and `interpolate()` methods that behave analogous to the ones\n * defined by `CSG.Vertex`. This class provides `normal` so convenience\n * functions like `CSG.sphere()` can return a smooth vertex normal, but `normal`\n * is not used anywhere else.\n */\nclass Vertex {\n    constructor(pos, normal, uv, color) {\n        this.pos = new Vector_1.Vector().copy(pos);\n        this.normal = new Vector_1.Vector().copy(normal);\n        this.uv = new Vector_1.Vector().copy(uv);\n        this.uv.z = 0;\n        color && (this.color = new Vector_1.Vector().copy(color));\n    }\n    clone() {\n        return new Vertex(this.pos, this.normal, this.uv, this.color);\n    }\n    // Invert all orientation-specific data (e.g. vertex normal). Called when the\n    // orientation of a polygon is flipped.\n    flip() {\n        this.normal.negate();\n    }\n    // Create a new vertex between this vertex and `other` by linearly\n    // interpolating all properties using a parameter of `t`. Subclasses should\n    // override this to interpolate additional properties.\n    interpolate(other, t) {\n        return new Vertex(this.pos.clone().lerp(other.pos, t), this.normal.clone().lerp(other.normal, t), this.uv.clone().lerp(other.uv, t), this.color && other.color && this.color.clone().lerp(other.color, t));\n    }\n}\nexports.Vertex = Vertex;\n", "Plane": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.Plane = void 0;\nconst Polygon_1 = require(\"./Polygon\");\nconst Vector_1 = require(\"./Vector\");\n/**\n * Represents a plane in 3D space.\n */\nclass Plane {\n    constructor(normal, w) {\n        this.normal = normal;\n        this.w = w;\n        this.normal = normal;\n        this.w = w;\n    }\n    clone() {\n        return new Plane(this.normal.clone(), this.w);\n    }\n    flip() {\n        this.normal.negate();\n        this.w = -this.w;\n    }\n    // Split `polygon` by this plane if needed, then put the polygon or polygon\n    // fragments in the appropriate lists. Coplanar polygons go into either\n    // `coplanarFront` or `coplanarBack` depending on their orientation with\n    // respect to this plane. Polygons in front or in back of this plane go into\n    // either `front` or `back`.\n    splitPolygon(polygon, coplanarFront, coplanarBack, front, back) {\n        const COPLANAR = 0;\n        const FRONT = 1;\n        const BACK = 2;\n        const SPANNING = 3;\n        // Classify each point as well as the entire polygon into one of the above\n        // four classes.\n        let polygonType = 0;\n        const types = [];\n        for (let i = 0; i < polygon.vertices.length; i++) {\n            const t = this.normal.dot(polygon.vertices[i].pos) - this.w;\n            const type = t < -Plane.EPSILON ? BACK : t > Plane.EPSILON ? FRONT : COPLANAR;\n            polygonType |= type;\n            types.push(type);\n        }\n        // Put the polygon in the correct list, splitting it when necessary.\n        switch (polygonType) {\n            case COPLANAR:\n                (this.normal.dot(polygon.plane.normal) > 0\n                    ? coplanarFront\n                    : coplanarBack).push(polygon);\n                break;\n            case FRONT:\n                front.push(polygon);\n                break;\n            case BACK:\n                back.push(polygon);\n                break;\n            case SPANNING: {\n                const f = [], b = [];\n                for (let i = 0; i < polygon.vertices.length; i++) {\n                    const j = (i + 1) % polygon.vertices.length;\n                    const ti = types[i], tj = types[j];\n                    const vi = polygon.vertices[i], vj = polygon.vertices[j];\n                    if (ti != BACK)\n                        f.push(vi);\n                    if (ti != FRONT)\n                        b.push(ti != BACK ? vi.clone() : vi);\n                    if ((ti | tj) == SPANNING) {\n                        const t = (this.w - this.normal.dot(vi.pos)) /\n                            this.normal.dot(new Vector_1.Vector().copy(vj.pos).sub(vi.pos));\n                        const v = vi.interpolate(vj, t);\n                        f.push(v);\n                        b.push(v.clone());\n                    }\n                }\n                if (f.length >= 3)\n                    front.push(new Polygon_1.Polygon(f, polygon.shared));\n                if (b.length >= 3)\n                    back.push(new Polygon_1.Polygon(b, polygon.shared));\n                break;\n            }\n        }\n    }\n    static fromPoints(a, b, c) {\n        const n = new Vector_1.Vector()\n            .copy(b)\n            .sub(a)\n            .cross(new Vector_1.Vector().copy(c).sub(a))\n            .normalize();\n        return new Plane(n.clone(), n.dot(a));\n    }\n}\nexports.Plane = Plane;\nPlane.EPSILON = 1e-5;\n", "Polygon": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.Polygon = void 0;\nconst Plane_1 = require(\"./Plane\");\n/**\n * Represents a convex polygon. The vertices used to initialize a polygon must\n * be coplanar and form a convex loop. They do not have to be `Vertex`\n * instances but they must behave similarly (duck typing can be used for\n * customization).\n *\n * Each convex polygon has a `shared` property, which is shared between all\n * polygons that are clones of each other or were split from the same polygon.\n * This can be used to define per-polygon properties (such as surface color).\n */\nclass Polygon {\n    constructor(vertices, shared) {\n        this.vertices = vertices;\n        this.shared = shared;\n        this.plane = Plane_1.Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);\n    }\n    clone() {\n        return new Polygon(this.vertices.map((v) => v.clone()), this.shared);\n    }\n    flip() {\n        this.vertices.reverse().map((v) => v.flip());\n        this.plane.flip();\n    }\n}\nexports.Polygon = Polygon;\n", "NBuf": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.NBuf2 = exports.NBuf3 = void 0;\nclass NBuf3 {\n    constructor(ct) {\n        this.top = 0;\n        this.array = new Float32Array(ct);\n    }\n    write(v) {\n        this.array[this.top++] = v.x;\n        this.array[this.top++] = v.y;\n        this.array[this.top++] = v.z;\n    }\n}\nexports.NBuf3 = NBuf3;\nclass NBuf2 {\n    constructor(ct) {\n        this.top = 0;\n        this.array = new Float32Array(ct);\n    }\n    write(v) {\n        this.array[this.top++] = v.x;\n        this.array[this.top++] = v.y;\n    }\n}\nexports.NBuf2 = NBuf2;\n", "Node": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.Node = void 0;\n/**\n * Holds a node in a BSP tree. A BSP tree is built from a collection of polygons\n * by picking a polygon to split along. That polygon (and all other coplanar\n * polygons) are added directly to that node and the other polygons are added to\n * the front and/or back subtrees. This is not a leafy BSP tree since there is\n * no distinction between internal and leaf nodes.\n */\nclass Node {\n    constructor(polygons) {\n        this.plane = null;\n        this.front = null;\n        this.back = null;\n        this.polygons = [];\n        if (polygons)\n            this.build(polygons);\n    }\n    clone() {\n        const node = new Node();\n        node.plane = this.plane && this.plane.clone();\n        node.front = this.front && this.front.clone();\n        node.back = this.back && this.back.clone();\n        node.polygons = this.polygons.map((p) => p.clone());\n        return node;\n    }\n    // Convert solid space to empty space and empty space to solid space.\n    invert() {\n        for (let i = 0; i < this.polygons.length; i++)\n            this.polygons[i].flip();\n        this.plane && this.plane.flip();\n        this.front && this.front.invert();\n        this.back && this.back.invert();\n        const temp = this.front;\n        this.front = this.back;\n        this.back = temp;\n    }\n    // Recursively remove all polygons in `polygons` that are inside this BSP\n    // tree.\n    clipPolygons(polygons) {\n        if (!this.plane)\n            return polygons.slice();\n        let front = new Array(), back = new Array();\n        for (let i = 0; i < polygons.length; i++) {\n            this.plane.splitPolygon(polygons[i], front, back, front, back);\n        }\n        if (this.front)\n            front = this.front.clipPolygons(front);\n        this.back ? (back = this.back.clipPolygons(back)) : (back = []);\n        return front.concat(back);\n    }\n    // Remove all polygons in this BSP tree that are inside the other BSP tree\n    // `bsp`.\n    clipTo(bsp) {\n        this.polygons = bsp.clipPolygons(this.polygons);\n        if (this.front)\n            this.front.clipTo(bsp);\n        if (this.back)\n            this.back.clipTo(bsp);\n    }\n    // Return a list of all polygons in this BSP tree.\n    allPolygons() {\n        let polygons = this.polygons.slice();\n        if (this.front)\n            polygons = polygons.concat(this.front.allPolygons());\n        if (this.back)\n            polygons = polygons.concat(this.back.allPolygons());\n        return polygons;\n    }\n    // Build a BSP tree out of `polygons`. When called on an existing tree, the\n    // new polygons are filtered down to the bottom of the tree and become new\n    // nodes there. Each set of polygons is partitioned using the first polygon\n    // (no heuristic is used to pick a good split).\n    build(polygons) {\n        if (!polygons.length)\n            return;\n        if (!this.plane)\n            this.plane = polygons[0].plane.clone();\n        const front = [], back = [];\n        for (let i = 0; i < polygons.length; i++) {\n            this.plane.splitPolygon(polygons[i], this.polygons, this.polygons, front, back);\n        }\n        if (front.length) {\n            if (!this.front)\n                this.front = new Node();\n            this.front.build(front);\n        }\n        if (back.length) {\n            if (!this.back)\n                this.back = new Node();\n            this.back.build(back);\n        }\n    }\n}\nexports.Node = Node;\n", "CSG": "\"use strict\";\nObject.defineProperty(exports, \"__esModule\", { value: true });\nexports.CSG = void 0;\nconst three_1 = require(\"three\");\nconst NBuf_1 = require(\"./NBuf\");\nconst Node_1 = require(\"./Node\");\nconst Polygon_1 = require(\"./Polygon\");\nconst Vector_1 = require(\"./Vector\");\nconst Vertex_1 = require(\"./Vertex\");\n/**\n * Holds a binary space partition tree representing a 3D solid. Two solids can\n * be combined using the `union()`, `subtract()`, and `intersect()` methods.\n */\nclass CSG {\n    constructor() {\n        this.polygons = [];\n    }\n    static fromPolygons(polygons) {\n        const csg = new CSG();\n        csg.polygons = polygons;\n        return csg;\n    }\n    static fromGeometry(geom, objectIndex) {\n        let polys = [];\n        const posattr = geom.attributes.position;\n        const normalattr = geom.attributes.normal;\n        const uvattr = geom.attributes.uv;\n        const colorattr = geom.attributes.color;\n        const grps = geom.groups;\n        let index;\n        if (geom.index) {\n            index = geom.index.array;\n        }\n        else {\n            index = new Uint16Array((posattr.array.length / posattr.itemSize) | 0);\n            for (let i = 0; i < index.length; i++)\n                index[i] = i;\n        }\n        const triCount = (index.length / 3) | 0;\n        polys = new Array(triCount);\n        for (let i = 0, pli = 0, l = index.length; i < l; i += 3, pli++) {\n            const vertices = new Array(3);\n            for (let j = 0; j < 3; j++) {\n                const vi = index[i + j];\n                const vp = vi * 3;\n                const vt = vi * 2;\n                const x = posattr.array[vp];\n                const y = posattr.array[vp + 1];\n                const z = posattr.array[vp + 2];\n                const nx = normalattr.array[vp];\n                const ny = normalattr.array[vp + 1];\n                const nz = normalattr.array[vp + 2];\n                const u = uvattr === null || uvattr === void 0 ? void 0 : uvattr.array[vt];\n                const v = uvattr === null || uvattr === void 0 ? void 0 : uvattr.array[vt + 1];\n                vertices[j] = new Vertex_1.Vertex(new Vector_1.Vector(x, y, z), new Vector_1.Vector(nx, ny, nz), new Vector_1.Vector(u, v, 0), colorattr &&\n                    new Vector_1.Vector(colorattr.array[vp], colorattr.array[vp + 1], colorattr.array[vp + 2]));\n            }\n            if (objectIndex === undefined && grps && grps.length > 0) {\n                for (const grp of grps) {\n                    if (i >= grp.start && i < grp.start + grp.count) {\n                        polys[pli] = new Polygon_1.Polygon(vertices, grp.materialIndex);\n                    }\n                }\n            }\n            else {\n                polys[pli] = new Polygon_1.Polygon(vertices, objectIndex);\n            }\n        }\n        return CSG.fromPolygons(polys.filter((p) => !Number.isNaN(p.plane.normal.x)));\n    }\n    static toGeometry(csg, toMatrix) {\n        let triCount = 0;\n        const ps = csg.polygons;\n        for (const p of ps) {\n            triCount += p.vertices.length - 2;\n        }\n        const geom = new three_1.BufferGeometry();\n        const vertices = new NBuf_1.NBuf3(triCount * 3 * 3);\n        const normals = new NBuf_1.NBuf3(triCount * 3 * 3);\n        const uvs = new NBuf_1.NBuf2(triCount * 2 * 3);\n        let colors;\n        const grps = [];\n        const dgrp = [];\n        for (const p of ps) {\n            const pvs = p.vertices;\n            const pvlen = pvs.length;\n            if (p.shared !== undefined) {\n                if (!grps[p.shared])\n                    grps[p.shared] = [];\n            }\n            if (pvlen && pvs[0].color !== undefined) {\n                if (!colors)\n                    colors = new NBuf_1.NBuf3(triCount * 3 * 3);\n            }\n            for (let j = 3; j <= pvlen; j++) {\n                const grp = p.shared === undefined ? dgrp : grps[p.shared];\n                grp.push(vertices.top / 3, vertices.top / 3 + 1, vertices.top / 3 + 2);\n                vertices.write(pvs[0].pos);\n                vertices.write(pvs[j - 2].pos);\n                vertices.write(pvs[j - 1].pos);\n                normals.write(pvs[0].normal);\n                normals.write(pvs[j - 2].normal);\n                normals.write(pvs[j - 1].normal);\n                if (uvs) {\n                    uvs.write(pvs[0].uv);\n                    uvs.write(pvs[j - 2].uv);\n                    uvs.write(pvs[j - 1].uv);\n                }\n                if (colors) {\n                    colors.write(pvs[0].color);\n                    colors.write(pvs[j - 2].color);\n                    colors.write(pvs[j - 1].color);\n                }\n            }\n        }\n        geom.setAttribute('position', new three_1.BufferAttribute(vertices.array, 3));\n        geom.setAttribute('normal', new three_1.BufferAttribute(normals.array, 3));\n        uvs && geom.setAttribute('uv', new three_1.BufferAttribute(uvs.array, 2));\n        colors && geom.setAttribute('color', new three_1.BufferAttribute(colors.array, 3));\n        for (let gi = 0; gi < grps.length; gi++) {\n            if (grps[gi] === undefined) {\n                grps[gi] = [];\n            }\n        }\n        if (grps.length) {\n            let index = [];\n            let gbase = 0;\n            for (let gi = 0; gi < grps.length; gi++) {\n                geom.addGroup(gbase, grps[gi].length, gi);\n                gbase += grps[gi].length;\n                index = index.concat(grps[gi]);\n            }\n            geom.addGroup(gbase, dgrp.length, grps.length);\n            index = index.concat(dgrp);\n            geom.setIndex(index);\n        }\n        const inv = new three_1.Matrix4().copy(toMatrix).invert();\n        geom.applyMatrix4(inv);\n        geom.computeBoundingSphere();\n        geom.computeBoundingBox();\n        return geom;\n    }\n    static fromMesh(mesh, objectIndex) {\n        const csg = CSG.fromGeometry(mesh.geometry, objectIndex);\n        const ttvv0 = new three_1.Vector3();\n        const tmpm3 = new three_1.Matrix3();\n        tmpm3.getNormalMatrix(mesh.matrix);\n        for (let i = 0; i < csg.polygons.length; i++) {\n            const p = csg.polygons[i];\n            for (let j = 0; j < p.vertices.length; j++) {\n                const v = p.vertices[j];\n                v.pos.copy(ttvv0.copy(v.pos.toVector3()).applyMatrix4(mesh.matrix));\n                v.normal.copy(ttvv0.copy(v.normal.toVector3()).applyMatrix3(tmpm3));\n            }\n        }\n        return csg;\n    }\n    static toMesh(csg, toMatrix, toMaterial) {\n        const geom = CSG.toGeometry(csg, toMatrix);\n        const m = new three_1.Mesh(geom, toMaterial);\n        m.matrix.copy(toMatrix);\n        m.matrix.decompose(m.position, m.quaternion, m.scale);\n        m.rotation.setFromQuaternion(m.quaternion);\n        m.updateMatrixWorld();\n        m.castShadow = m.receiveShadow = true;\n        return m;\n    }\n    static union(meshA, meshB) {\n        const csgA = CSG.fromMesh(meshA);\n        const csgB = CSG.fromMesh(meshB);\n        return CSG.toMesh(csgA.union(csgB), meshA.matrix, meshA.material);\n    }\n    static subtract(meshA, meshB) {\n        const csgA = CSG.fromMesh(meshA);\n        const csgB = CSG.fromMesh(meshB);\n        return CSG.toMesh(csgA.subtract(csgB), meshA.matrix, meshA.material);\n    }\n    static intersect(meshA, meshB) {\n        const csgA = CSG.fromMesh(meshA);\n        const csgB = CSG.fromMesh(meshB);\n        return CSG.toMesh(csgA.intersect(csgB), meshA.matrix, meshA.material);\n    }\n    clone() {\n        const csg = new CSG();\n        csg.polygons = this.polygons\n            .map((p) => p.clone())\n            .filter((p) => Number.isFinite(p.plane.w));\n        return csg;\n    }\n    toPolygons() {\n        return this.polygons;\n    }\n    union(csg) {\n        const a = new Node_1.Node(this.clone().polygons);\n        const b = new Node_1.Node(csg.clone().polygons);\n        a.clipTo(b);\n        b.clipTo(a);\n        b.invert();\n        b.clipTo(a);\n        b.invert();\n        a.build(b.allPolygons());\n        return CSG.fromPolygons(a.allPolygons());\n    }\n    subtract(csg) {\n        const a = new Node_1.Node(this.clone().polygons);\n        const b = new Node_1.Node(csg.clone().polygons);\n        a.invert();\n        a.clipTo(b);\n        b.clipTo(a);\n        b.invert();\n        b.clipTo(a);\n        b.invert();\n        a.build(b.allPolygons());\n        a.invert();\n        return CSG.fromPolygons(a.allPolygons());\n    }\n    intersect(csg) {\n        const a = new Node_1.Node(this.clone().polygons);\n        const b = new Node_1.Node(csg.clone().polygons);\n        a.invert();\n        b.clipTo(a);\n        b.invert();\n        a.clipTo(b);\n        b.clipTo(a);\n        a.build(b.allPolygons());\n        a.invert();\n        return CSG.fromPolygons(a.allPolygons());\n    }\n    // Return a new CSG solid with solid and empty space switched. This solid is\n    // not modified.\n    inverse() {\n        const csg = this.clone();\n        for (const p of csg.polygons) {\n            p.flip();\n        }\n        return csg;\n    }\n    toMesh(toMatrix, toMaterial) {\n        return CSG.toMesh(this, toMatrix, toMaterial);\n    }\n    toGeometry(toMatrix) {\n        return CSG.toGeometry(this, toMatrix);\n    }\n}\nexports.CSG = CSG;\n"};
 var CSG_LIB = null, CSG_FAILED = false;
-var CSG_ERR = '';
-function evalCSGModules(texts){
-  var names = ['Vector', 'Vertex', 'Plane', 'Polygon', 'NBuf', 'Node', 'CSG'];
-  var mods = {};
-  names.forEach(function(n){ mods[n] = { exports: {} }; });
-  names.forEach(function(nm){
-    var module = mods[nm];
-    var localRequire = function(path){
-      if(path === 'three') return window.THREE;
-      var key = path.replace('./', '');
-      return mods[key] ? mods[key].exports : {};
-    };
-    new Function('module', 'exports', 'require', texts[nm])(module, module.exports, localRequire);
-  });
-  return mods['CSG'].exports.CSG;
-}
 function loadCSG(cb){
   if(CSG_LIB){ cb(CSG_LIB); return; }
   if(CSG_FAILED){ cb(null); return; }
-  if(typeof CSG_SRC !== 'undefined' && CSG_SRC){
-    try{
-      CSG_LIB = evalCSGModules(CSG_SRC);
-      if(!CSG_LIB) throw new Error('CSGクラスが見つかりません');
-      cb(CSG_LIB);
-    }catch(err){
-      CSG_FAILED = true;
-      CSG_ERR = '内蔵ライブラリの評価に失敗：' + (err && err.message ? err.message : err);
-      cb(null);
-    }
-    return;
-  }
   var base = 'https://unpkg.com/three-csg-ts@3.2.0/lib/cjs/';
   var names = ['Vector', 'Vertex', 'Plane', 'Polygon', 'NBuf', 'Node', 'CSG'];
   var texts = {};
   var done = 0, failed = false;
   names.forEach(function(n){
     fetch(base + n + '.js').then(function(r){
-      if(!r.ok) throw new Error('http ' + r.status);
+      if(!r.ok) throw new Error('http');
       return r.text();
     }).then(function(code){
       texts[n] = code;
       done++;
       if(done === names.length && !failed){
         try{
-          CSG_LIB = evalCSGModules(texts);
-          if(!CSG_LIB) throw new Error('CSGクラスが見つかりません');
+          var mods = {};
+          names.forEach(function(nm){
+            var module = { exports: {} };
+            mods[nm] = module;
+            var localRequire = function(path){
+              if(path === 'three') return window.THREE;
+              var key = path.replace('./', '');
+              return mods[key] ? mods[key].exports : {};
+            };
+            new Function('module', 'exports', 'require', texts[nm])(module, module.exports, localRequire);
+          });
+          CSG_LIB = mods['CSG'].CSG;
           cb(CSG_LIB);
         }catch(err){
           CSG_FAILED = true;
-          CSG_ERR = 'ライブラリの評価に失敗：' + (err && err.message ? err.message : err);
           cb(null);
         }
       }
-    }).catch(function(err){
-      if(!failed){
-        failed = true;
-        CSG_FAILED = true;
-        CSG_ERR = 'ライブラリの取得に失敗：' + (err && err.message ? err.message : err);
-        cb(null);
-      }
+    }).catch(function(){
+      if(!failed){ failed = true; CSG_FAILED = true; cb(null); }
     });
   });
 }
@@ -2321,9 +1865,9 @@ function csgToItem(mesh, color){
 }
 function doCSG(op, A, B){
   if(!A || !B || A === B) return;
-  say3('立体演算の準備中…');
+  say3('立体演算の準備中…（初回はライブラリを読みます）');
   loadCSG(function(CSG){
-    if(!CSG){ say3('立体演算の準備に失敗しました（' + CSG_ERR + '）。'); return; }
+    if(!CSG){ say3('立体演算ライブラリを読み込めませんでした（ネット接続が必要です）。'); return; }
     try{
       A.updateMatrix(); B.updateMatrix();
       var colA = A.material.color ? '#' + A.material.color.getHexString() : '#e2604d';
@@ -2367,7 +1911,7 @@ $('csgShellBtn').addEventListener('click', function(){
   if(!others.length){ say3('外側シェル：重なっている物がありません。'); return; }
   say3('外側シェルの準備中…');
   loadCSG(function(CSG){
-    if(!CSG){ say3('立体演算の準備に失敗しました（' + CSG_ERR + '）。'); return; }
+    if(!CSG){ say3('立体演算ライブラリを読み込めませんでした（ネット接続が必要です）。'); return; }
     try{
       A.updateMatrix();
       var cur = A;
@@ -2579,13 +2123,7 @@ function s2w(px, py){
   };
 }
 function gridStep(){ return parseFloat($('gridSel').value) || 0.5; }
-var snapOrigin = { x: 0, y: 0 };
-function snapV(v, isY){
-  var g = gridStep();
-  if(!$('snap2Chk').checked) return v;
-  var o = isY ? snapOrigin.y : snapOrigin.x;
-  return o + Math.round((v - o) / g) * g;
-}
+function snapV(v){ var g = gridStep(); return $('snap2Chk').checked ? Math.round(v / g) * g : v; }
 function lineLen(e){ return Math.hypot(e.x2 - e.x1, e.y2 - e.y1); }
 
 function draw2d(){
@@ -2722,14 +2260,6 @@ function draw2d(){
     } else if(snapMark.type === 'cen'){
       ctx2.beginPath();
       ctx2.arc(smx, smy, 6, 0, Math.PI * 2);
-      ctx2.stroke();
-    } else if(snapMark.type === 'quad'){
-      ctx2.beginPath();
-      ctx2.moveTo(smx, smy - 7);
-      ctx2.lineTo(smx + 7, smy);
-      ctx2.lineTo(smx, smy + 7);
-      ctx2.lineTo(smx - 7, smy);
-      ctx2.closePath();
       ctx2.stroke();
     } else {
       ctx2.beginPath();
@@ -3017,8 +2547,6 @@ function snapCandidates(){
       add((e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, 'mid');
     } else if(e.kind === 'circle' || e.kind === 'arc'){
       add(e.cx, e.cy, 'cen');
-      add(e.cx + e.r, e.cy, 'quad'); add(e.cx - e.r, e.cy, 'quad');
-      add(e.cx, e.cy + e.r, 'quad'); add(e.cx, e.cy - e.r, 'quad');
       if(e.kind === 'arc'){
         var p1 = arcPoints(e, 90)[0];
         var pp = arcPoints(e, 90);
@@ -3031,8 +2559,6 @@ function snapCandidates(){
       add(e.x, e.y, 'end');
     } else if(e.kind === 'ellipse'){
       add(e.cx, e.cy, 'cen');
-      add(e.cx + e.rx, e.cy, 'quad'); add(e.cx - e.rx, e.cy, 'quad');
-      add(e.cx, e.cy + e.ry, 'quad'); add(e.cx, e.cy - e.ry, 'quad');
     } else if(e.kind === 'dim'){
       add(e.x1, e.y1, 'end'); add(e.x2, e.y2, 'end');
     }
@@ -3093,7 +2619,7 @@ function effPoint(raw, force){
   var sp = nearestSnap(raw, force ? 22 : 13);
   if(sp){ snapMark = sp; return { x: sp.x, y: sp.y }; }
   snapMark = null;
-  return { x: snapV(raw.x, false), y: snapV(raw.y, true) };
+  return { x: snapV(raw.x), y: snapV(raw.y) };
 }
 function entBBox(e){
   if(e.kind === 'line' || e.kind === 'dim'){
@@ -3142,29 +2668,9 @@ function updSel2Label(){
   }
   $('del2Btn').disabled = !selSet.length;
 }
-var TOOL2_BTNS = [['toolSel','sel'],['toolRange','range'],['toolLine','line'],['toolRect','rect'],['toolCircle','circle'],['toolArc','arc'],['toolText','text'],['toolDim','dim'],['toolErase','erase'],['toolStretch','stretch'],['toolOffset','offset'],['toolPline','pline'],['toolPoint','point'],['toolEllipse','ellipse'],['toolPoly','poly'],['toolDline','dline'],['toolCline','cline'],['toolTangent','tangent'],['toolTanCircle','tancircle'],['toolHatch','hatch'],['toolCurve','curve'],['toolCorner','corner'],['toolChamfer','chamfer'],['toolDivide','divide'],['toolPstretch','pstretch'],['toolMeasure','measure'],['toolGetAttr','getattr'],['toolDistPt','distpt'],['toolGridOrg','gridorigin']];
-function promptNum(label, cur){
-  var v = window.prompt(label, cur);
-  if(v === null) return null;
-  var n = parseFloat(v);
-  return isNaN(n) ? null : n;
-}
-var SLIM_IDS = ['rowCam3', 'rowStyle3', 'rowComp3', 'rowCsg3', 'rowReg2', 'rowMisc2', 'rowCalc2', 'rowShadow2', 'toolbar3d2', 'saveBtn', 'loadBtn', 'objBtn', 'uniScaleLbl', 'off3Lbl', 'off3Btn', 'paintRepBtn'];
-var slimOff = false;
-function toggleSlim(){
-  slimOff = !slimOff;
-  SLIM_IDS.forEach(function(id){
-    var el = $(id);
-    if(el) el.style.display = slimOff ? '' : 'none';
-  });
-  sayCur(slimOff ? '詳細パネルを表示しました（全部のボタン・入力欄が出ています）。' : '詳細パネルを隠しました（機能はメニューバーから使えます）。');
-}
+var TOOL2_BTNS = [['toolSel','sel'],['toolRange','range'],['toolLine','line'],['toolRect','rect'],['toolCircle','circle'],['toolArc','arc'],['toolText','text'],['toolDim','dim'],['toolErase','erase'],['toolStretch','stretch'],['toolOffset','offset'],['toolPline','pline'],['toolPoint','point'],['toolEllipse','ellipse'],['toolPoly','poly'],['toolDline','dline'],['toolCline','cline'],['toolTangent','tangent'],['toolTanCircle','tancircle'],['toolHatch','hatch'],['toolCurve','curve'],['toolCorner','corner'],['toolChamfer','chamfer'],['toolDivide','divide'],['toolPstretch','pstretch'],['toolMeasure','measure']];
 function setTool2(t){
   if(tool2 === 'curve' && t !== 'curve') finishCurve();
-  if(t === 'distpt'){
-    var dv = promptNum('距離指定点：基準点からどれだけ離れた場所に点を置きますか？', $('distPtVal').value);
-    if(dv !== null && dv > 0) $('distPtVal').value = dv;
-  }
   tool2 = t;
   pending2 = null;
   arcC = null;
@@ -3177,7 +2683,6 @@ function setTool2(t){
   pairA = null;
   pairL = null;
   measurePts = [];
-  distBase = null;
   TOOL2_BTNS.forEach(function(pair){
     $(pair[0]).classList.toggle('on', pair[1] === t);
   });
@@ -3207,9 +2712,6 @@ function setTool2(t){
   if(t === 'divide') say2('分割：線や円をタップすると、分割数の等分点に点を置きます。');
   if(t === 'pstretch') say2('範囲伸縮：ドラッグで範囲を囲むと、その中にある端点だけが移動X/Yの分だけ動きます（寸法を伸ばす使い方）。');
   if(t === 'measure') say2('測定：点をタップしていくと区間の長さと合計が出ます。Enterで面積も計算（3点以上）。');
-  if(t === 'getattr') say2('属性取得：図形をタップすると、その色・線種・レイヤーを取り込み、長さ・角度・中心などを表示します。');
-  if(t === 'distpt') say2('距離指定点：基準点→方向の点、の順にタップすると、「距離」だけ離れた場所に点を置きます。');
-  if(t === 'gridorigin') say2('目盛基準点：タップした場所が、目盛とスナップの基準（原点）になります。');
   draw2d();
 }
 function finishCurve(){
@@ -3458,209 +2960,6 @@ function loadTemplates(){
   try{ return JSON.parse(localStorage.getItem('zoukei-templates-v1') || '{}'); }
   catch(e){ return {}; }
 }
-
-// ---------- 2.10：取得・計算・変換・日影 ----------
-var distBase = null;
-$('layOnlyBtn').addEventListener('click', function(){
-  if(!selSet.length){ say2('先に図形を選んでください。その図形のレイヤーだけを表示します。'); return; }
-  var lay = selSet[0].lay || 0;
-  for(var i = 0; i < 8; i++){
-    layVis[i] = (i === lay);
-    if(layVisBtns[i]) layVisBtns[i].style.opacity = layVis[i] ? '1' : '0.35';
-  }
-  draw2d();
-  say2('レイヤー ' + lay + ' だけを表示しました。');
-});
-$('layAllBtn').addEventListener('click', function(){
-  for(var i = 0; i < 8; i++){
-    layVis[i] = true;
-    if(layVisBtns[i]) layVisBtns[i].style.opacity = '1';
-  }
-  draw2d();
-  say2('全レイヤーを表示しました。');
-});
-$('gridOrgResetBtn').addEventListener('click', function(){
-  snapOrigin = { x: 0, y: 0 };
-  say2('目盛基準点を原点 (0, 0) に戻しました。');
-});
-function evalExpr(src){
-  var s = String(src || '').replace(/\s+/g, '');
-  var pos = 0;
-  function peek(){ return s[pos]; }
-  function parseNum(){
-    var m = /^[0-9]*\.?[0-9]+/.exec(s.slice(pos));
-    if(m){ pos += m[0].length; return parseFloat(m[0]); }
-    if(s.slice(pos, pos + 4) === 'sqrt'){
-      pos += 4;
-      if(peek() !== '(') throw new Error('sqrtの後は ( が必要');
-      pos++;
-      var v = parseExpr();
-      if(peek() !== ')') throw new Error(') が必要');
-      pos++;
-      return Math.sqrt(v);
-    }
-    if(peek() === 'π' || s.slice(pos, pos + 2) === 'pi'){ pos += (peek() === 'π' ? 1 : 2); return Math.PI; }
-    throw new Error('数字でない所があります');
-  }
-  function parseFactor(){
-    if(peek() === '('){
-      pos++;
-      var v = parseExpr();
-      if(peek() !== ')') throw new Error(') が必要');
-      pos++;
-      return v;
-    }
-    if(peek() === '-'){ pos++; return -parseFactor(); }
-    if(peek() === '+'){ pos++; return parseFactor(); }
-    return parseNum();
-  }
-  function parseTerm(){
-    var v = parseFactor();
-    while(peek() === '*' || peek() === '/' || peek() === '×' || peek() === '÷'){
-      var op = s[pos++];
-      var w = parseFactor();
-      v = (op === '*' || op === '×') ? v * w : v / w;
-    }
-    return v;
-  }
-  function parseExpr(){
-    var v = parseTerm();
-    while(peek() === '+' || peek() === '-' || peek() === '＋' || peek() === '－'){
-      var op = s[pos++];
-      var w = parseTerm();
-      v = (op === '+' || op === '＋') ? v + w : v - w;
-    }
-    return v;
-  }
-  var result = parseExpr();
-  if(pos < s.length) throw new Error('読み取れない文字があります');
-  return result;
-}
-$('calcBtn').addEventListener('click', function(){
-  try{
-    var v = evalExpr($('calcExpr').value);
-    $('calcResult').textContent = '= ' + (Math.round(v * 1e10) / 1e10);
-    $('numLen').value = Math.round(v * 1000) / 1000;
-    say2('式計算：' + $('calcExpr').value + ' = ' + v + '（結果を「数字で線を引く」の長さにも入れました）');
-  }catch(err){
-    $('calcResult').textContent = 'エラー';
-    say2('式計算エラー：' + err.message);
-  }
-});
-$('tblBtn').addEventListener('click', function(){
-  var rows = Math.max(1, Math.min(50, parseInt($('tblRows').value, 10) || 4));
-  var cols = Math.max(1, Math.min(50, parseInt($('tblCols').value, 10) || 5));
-  var cw = parseFloat($('tblW').value) || 3;
-  var ch = parseFloat($('tblH').value) || 1.5;
-  var col = $('colPick2').value, lt = $('ltSel').value;
-  var ox = snapV(view.cx - cols * cw / 2, false), oy = snapV(view.cy - rows * ch / 2, true);
-  for(var i = 0; i <= cols; i++){
-    E2.push({ kind: 'line', x1: ox + i * cw, y1: oy, x2: ox + i * cw, y2: oy + rows * ch, c: col, lt: lt });
-  }
-  for(var j = 0; j <= rows; j++){
-    E2.push({ kind: 'line', x1: ox, y1: oy + j * ch, x2: ox + cols * cw, y2: oy + j * ch, c: col, lt: lt });
-  }
-  autosave();
-  draw2d();
-  say2('表を作りました（' + rows + '行×' + cols + '列、画面の中心）。');
-});
-$('dimToLinesBtn').addEventListener('click', function(){
-  var targets = E2.filter(function(e){ return e.kind === 'dim' && (selSet.indexOf(e) >= 0 || selSet.length === 0); });
-  if(!targets.length){ say2('寸法を図形化：寸法がありません（選んでいれば選択中の寸法だけ、なければ全部）。'); return; }
-  var adds = [];
-  targets.forEach(function(e){
-    var dx = e.x2 - e.x1, dy = e.y2 - e.y1;
-    var L = Math.hypot(dx, dy) || 1;
-    var nx = -dy / L, ny = dx / L;
-    var off = e.off || 0;
-    var ax = e.x1 + nx * off, ay = e.y1 + ny * off;
-    var bx = e.x2 + nx * off, by = e.y2 + ny * off;
-    adds.push({ kind: 'line', x1: ax, y1: ay, x2: bx, y2: by, c: e.c, lt: e.lt });
-    adds.push({ kind: 'line', x1: e.x1 + nx * (off - Math.sign(off || 1) * 0.15), y1: e.y1 + ny * (off - Math.sign(off || 1) * 0.15), x2: e.x1 + nx * (off + Math.sign(off || 1) * 0.35), y2: e.y1 + ny * (off + Math.sign(off || 1) * 0.35), c: e.c, lt: e.lt });
-    adds.push({ kind: 'line', x1: e.x2 + nx * (off - Math.sign(off || 1) * 0.15), y1: e.y2 + ny * (off - Math.sign(off || 1) * 0.15), x2: e.x2 + nx * (off + Math.sign(off || 1) * 0.35), y2: e.y2 + ny * (off + Math.sign(off || 1) * 0.35), c: e.c, lt: e.lt });
-    adds.push({ kind: 'text', x: (ax + bx) / 2 + nx * 0.35, y: (ay + by) / 2 + ny * 0.35, s: L.toFixed(2), size: 14, c: e.c });
-  });
-  E2 = E2.filter(function(e){ return targets.indexOf(e) < 0; });
-  adds.forEach(function(a){ E2.push(a); });
-  setSelSet([]);
-  autosave();
-  draw2d();
-  say2('寸法を図形化しました（' + targets.length + ' 件を線と文字に変換）。');
-});
-function symbolizeLines(mode){
-  var targets = selSet.filter(function(e){ return e.kind === 'line'; });
-  if(!targets.length){ say2('先に、変換したい線を選んでください。'); return; }
-  var pitch = Math.max(0.1, parseFloat($('hatchPitch').value) || 0.7);
-  var amp = Math.max(0.02, parseFloat($('chamD').value) || 0.5) * 0.5;
-  var adds = [];
-  targets.forEach(function(e){
-    var dx = e.x2 - e.x1, dy = e.y2 - e.y1;
-    var L = Math.hypot(dx, dy);
-    if(L < 0.05) return;
-    var ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    var pts = [];
-    if(mode === 'wave'){
-      var steps = Math.max(4, Math.round(L / (pitch / 4)));
-      for(var i = 0; i <= steps; i++){
-        var t = i / steps;
-        var offv = amp * Math.sin(2 * Math.PI * (L * t) / pitch);
-        pts.push([e.x1 + dx * t + nx * offv, e.y1 + dy * t + ny * offv]);
-      }
-    } else {
-      var stepLen = pitch / 2;
-      var n2 = Math.max(2, Math.round(L / stepLen));
-      for(var j = 0; j <= n2; j++){
-        var t2 = j / n2;
-        var off2 = (j === 0 || j === n2) ? 0 : ((j % 2 === 1) ? amp : -amp);
-        pts.push([e.x1 + dx * t2 + nx * off2, e.y1 + dy * t2 + ny * off2]);
-      }
-    }
-    for(var k = 1; k < pts.length; k++){
-      adds.push({ kind: 'line', x1: pts[k - 1][0], y1: pts[k - 1][1], x2: pts[k][0], y2: pts[k][1], c: e.c, lt: e.lt, lay: e.lay });
-    }
-  });
-  E2 = E2.filter(function(e){ return targets.indexOf(e) < 0; });
-  adds.forEach(function(a){ E2.push(a); });
-  setSelSet([]);
-  autosave();
-  draw2d();
-  say2((mode === 'wave' ? '波線' : 'ギザギザ') + 'に変換しました（' + targets.length + ' 本→ ' + adds.length + ' 本）。');
-}
-$('waveBtn').addEventListener('click', function(){ symbolizeLines('wave'); });
-$('zigBtn').addEventListener('click', function(){ symbolizeLines('zig'); });
-$('shadowBtn').addEventListener('click', function(){
-  var lat = (parseFloat($('shadowLat').value) || 36.86) * Math.PI / 180;
-  var mon = Math.max(1, Math.min(12, parseInt($('shadowMon').value, 10) || 6));
-  var day = Math.max(1, Math.min(31, parseInt($('shadowDay').value, 10) || 21));
-  var hour = parseFloat($('shadowHour').value) || 10;
-  var H = parseFloat($('shadowH').value) || 3;
-  var monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  var doy = day;
-  for(var i = 0; i < mon - 1; i++) doy += monthDays[i];
-  var decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + doy) / 365);
-  var ha = 15 * Math.PI / 180 * (hour - 12);
-  var sinAlt = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha);
-  var alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
-  if(alt <= 0.01){ say2('簡易日影：その日時は太陽が地平線の下です（夜／日の出前／日没後）。'); return; }
-  var cosAz = (Math.sin(decl) - Math.sin(alt) * Math.sin(lat)) / (Math.cos(alt) * Math.cos(lat));
-  cosAz = Math.max(-1, Math.min(1, cosAz));
-  var az = Math.acos(cosAz);
-  if(ha > 0) az = 2 * Math.PI - az;
-  var shadowAz = az + Math.PI;
-  var slen = H / Math.tan(alt);
-  var svx = Math.sin(shadowAz) * slen, svy = Math.cos(shadowAz) * slen;
-  var targets = selSet.filter(function(e){ return e.kind === 'line'; });
-  if(!targets.length) targets = E2.filter(function(e){ return e.kind === 'line'; });
-  if(!targets.length){ say2('簡易日影：線がありません。'); return; }
-  var n = 0;
-  targets.slice().forEach(function(e){
-    E2.push({ kind: 'line', x1: e.x1 + svx, y1: e.y1 + svy, x2: e.x2 + svx, y2: e.y2 + svy, c: '#8a97a5', lt: 'solid' });
-    n++;
-  });
-  autosave();
-  draw2d();
-  say2('簡易日影：太陽高度 ' + (alt * 180 / Math.PI).toFixed(1) + '°、影の長さ ' + slen.toFixed(2) + '（高さ ' + H + '）。' + n + ' 本の影を描きました。');
-});
 function saveTemplates(t){
   try{ localStorage.setItem('zoukei-templates-v1', JSON.stringify(t)); }catch(e){}
 }
@@ -3852,53 +3151,6 @@ cv2.addEventListener('pointerdown', function(e){
 function placePoint(wpt, raw){
   var col = $('colPick2').value;
   var lt = $('ltSel').value;
-  if(tool2 === 'getattr'){
-    var hit = hit2(raw.x, raw.y);
-    if(!hit){ say2('属性取得：そこに図形がありません。'); return; }
-    if(hit.c) $('colPick2').value = hit.c;
-    if(hit.lt) $('ltSel').value = hit.lt;
-    $('laySel').value = String(hit.lay || 0);
-    setSelSet([hit]);
-    var info = '属性取得：';
-    if(hit.kind === 'line') info += '線／長さ ' + lineLen(hit).toFixed(2) + '／角度 ' + (Math.atan2(hit.y2 - hit.y1, hit.x2 - hit.x1) * 180 / Math.PI).toFixed(1) + '°';
-    else if(hit.kind === 'circle') info += '円／中心 (' + hit.cx.toFixed(2) + ', ' + hit.cy.toFixed(2) + ')／半径 ' + hit.r.toFixed(2);
-    else if(hit.kind === 'arc') info += '円弧／中心 (' + hit.cx.toFixed(2) + ', ' + hit.cy.toFixed(2) + ')／半径 ' + hit.r.toFixed(2) + '／' + hit.a1 + '°〜' + hit.a2 + '°';
-    else if(hit.kind === 'ellipse') info += '楕円／中心 (' + hit.cx.toFixed(2) + ', ' + hit.cy.toFixed(2) + ')／横半径 ' + hit.rx.toFixed(2) + '／縦半径 ' + hit.ry.toFixed(2);
-    else if(hit.kind === 'text') info += '文字「' + hit.s + '」';
-    else if(hit.kind === 'dim') info += '寸法／長さ ' + Math.hypot(hit.x2 - hit.x1, hit.y2 - hit.y1).toFixed(2);
-    else if(hit.kind === 'point') info += '点／座標 (' + hit.x.toFixed(2) + ', ' + hit.y.toFixed(2) + ')';
-    else info += hit.kind;
-    say2(info + '（色・線種・レイヤーを取り込みました）');
-    draw2d();
-    return;
-  }
-  if(tool2 === 'distpt'){
-    if(!distBase){
-      distBase = wpt;
-      say2('基準点を置きました。次に、方向の点をタップしてください。');
-      return;
-    }
-    var dd = parseFloat($('distPtVal').value);
-    if(!(dd > 0)){ say2('先に下のパネルで「距離指定点の距離」を入れてください。'); distBase = null; return; }
-    var ddx = wpt.x - distBase.x, ddy = wpt.y - distBase.y;
-    var dL = Math.hypot(ddx, ddy);
-    if(dL < 1e-9){ say2('方向が決まりませんでした。'); distBase = null; return; }
-    var npx = distBase.x + ddx / dL * dd, npy = distBase.y + ddy / dL * dd;
-    E2.push({ kind: 'point', x: npx, y: npy, c: col });
-    distBase = null;
-    autosave();
-    say2('距離指定点：(' + npx.toFixed(2) + ', ' + npy.toFixed(2) + ') に点を置きました。');
-    draw2d();
-    return;
-  }
-  if(tool2 === 'gridorigin'){
-    snapOrigin = { x: raw.x, y: raw.y };
-    var goMsg = '目盛基準点を (' + raw.x.toFixed(2) + ', ' + raw.y.toFixed(2) + ') にしました。目盛とスナップはここから数えます。';
-    setTool2('sel');
-    say2(goMsg);
-    draw2d();
-    return;
-  }
   if(tool2 === 'line' || tool2 === 'rect' || tool2 === 'circle'){
     if(!pending2){
       pending2 = wpt;
@@ -4457,7 +3709,7 @@ cv2.addEventListener('pointermove', function(e){
   var p = cvPos(e);
   if(pointers2.has(e.pointerId)) pointers2.set(e.pointerId, p);
   var raw = s2w(p.x, p.y);
-  mouseW = { x: snapV(raw.x, false), y: snapV(raw.y, true) };
+  mouseW = { x: snapV(raw.x), y: snapV(raw.y) };
   coord2.textContent = 'X: ' + raw.x.toFixed(2) + '　Y: ' + raw.y.toFixed(2);
   if(pinch2 && pointers2.size === 2){
     var pts = Array.from(pointers2.values());
@@ -4482,7 +3734,7 @@ cv2.addEventListener('pointermove', function(e){
         var en0 = drag2.e;
         var ax = (en0.kind === 'line' || en0.kind === 'dim') ? en0.x1 : (en0.kind === 'text' ? en0.x : en0.cx);
         var ay = (en0.kind === 'line' || en0.kind === 'dim') ? en0.y1 : (en0.kind === 'text' ? en0.y : en0.cy);
-        var sx = snapV(ax, false) - ax, sy = snapV(ay, true) - ay;
+        var sx = snapV(ax) - ax, sy = snapV(ay) - ay;
         if(sx || sy) selSet.forEach(function(en){ moveEntBy(en, sx, sy); });
       }
       drag2.lastX = raw.x;
@@ -5144,11 +4396,7 @@ var MENU2D_DEF = [
     { t: '六面図＋斜め図に展開', fn: function(){ $('projBtn').click(); } },
     '-',
     { t: '寸法表示の入/切', fn: function(){ var c = $('dimChk'); c.checked = !c.checked; draw2d(); } },
-    { t: 'スナップの入/切', fn: function(){ var c = $('snap2Chk'); c.checked = !c.checked; draw2d(); } },
-    { t: '選択のレイヤーだけ表示', fn: function(){ $('layOnlyBtn').click(); } },
-    { t: '全レイヤー表示', fn: function(){ $('layAllBtn').click(); } },
-    '-',
-    { t: '詳細パネル表示の入/切', fn: toggleSlim }
+    { t: 'スナップの入/切', fn: function(){ var c = $('snap2Chk'); c.checked = !c.checked; draw2d(); } }
   ]},
   { label: '作図', items: [
     { t: '線', no: 1, fn: function(){ setTool2('line'); } },
@@ -5178,77 +4426,13 @@ var MENU2D_DEF = [
     { t: '読取点スナップ', fn: function(){ say2('読み取り点スナップは常時入っています：描く時に端点・中点・中心・交点へ近づくと吸着し、右クリックでは強制的に吸着します（Jw_cad式）。'); } },
     { t: 'グリッド（目盛）', fn: function(){ $('gridSel').focus(); say2('目盛とスナップの間隔は下のパネル「目盛・スナップ」で選べます（0.25〜5）。'); } },
     { t: '縮尺・用紙サイズ', fn: function(){ $('paperSel').focus(); say2('用紙枠は下のパネル「用紙」と「縮尺」で表示できます（A4／A3、縦横）。'); } },
-    { t: '寸法の印を切り替え', fn: function(){
-      var sel = $('dimStyleSel');
-      var order = ['arrow', 'tick', 'dot'];
-      var names = { arrow: '矢印', tick: '斜線', dot: '点' };
-      var nx = order[(order.indexOf(sel.value) + 1) % order.length];
-      sel.value = nx;
-      say2('寸法の印を「' + names[nx] + '」にしました。');
-    } },
-    { t: '目盛基準点を原点に戻す', fn: function(){ $('gridOrgResetBtn').click(); } },
+    { t: '寸法設定', fn: function(){ $('dimStyleSel').focus(); say2('寸法の印（矢印・斜線・点）は下のパネル「寸法の印」で選べます。'); } },
     { t: 'キー割当', fn: function(){ say2('キー割当：V=選択 G=範囲 L=線 R=矩形 C=円 A=円弧 T=文字 D=寸法 E=消去 O=複線 S=伸縮／Ctrl+C・V=コピー・貼付／Delete=削除／Esc=取消／Enter=確定'); } }
   ]},
   { label: 'その他', items: [
     { t: '測定（距離・面積）', fn: function(){ setTool2('measure'); } },
-    { t: '属性取得', fn: function(){ setTool2('getattr'); } },
-    { t: '距離指定点', fn: function(){ setTool2('distpt'); } },
-    { t: '目盛基準点', fn: function(){ setTool2('gridorigin'); } },
-    { t: '式計算', fn: function(){
-      var v = window.prompt('計算する式（例：(3+4)*2、sqrt(16)、π*3）', $('calcExpr').value);
-      if(v === null) return;
-      $('calcExpr').value = v;
-      $('calcBtn').click();
-    } },
-    { t: '表計算（表を作る）', fn: function(){
-      var cur = $('tblRows').value + ',' + $('tblCols').value + ',' + $('tblW').value + ',' + $('tblH').value;
-      var v = window.prompt('表の形を「行,列,セル幅,セル高」で入れてください', cur);
-      if(v === null) return;
-      var ps = v.split(',').map(function(x){ return parseFloat(x); });
-      if(ps.length === 4 && ps.every(function(n){ return !isNaN(n); })){
-        $('tblRows').value = ps[0]; $('tblCols').value = ps[1]; $('tblW').value = ps[2]; $('tblH').value = ps[3];
-        $('tblBtn').click();
-      } else {
-        say2('表計算：数字4つをカンマで区切ってください。');
-      }
-    } },
-    { t: '寸法図形化', fn: function(){ $('dimToLinesBtn').click(); } },
-    { t: '線を波線に', fn: function(){ $('waveBtn').click(); } },
-    { t: '線をギザギザに', fn: function(){ $('zigBtn').click(); } },
-    { t: '簡易日影', fn: function(){
-      var cur = $('shadowLat').value + ',' + $('shadowMon').value + ',' + $('shadowDay').value + ',' + $('shadowHour').value + ',' + $('shadowH').value;
-      var v = window.prompt('日影の条件を「緯度,月,日,時刻,物の高さ」で入れてください（緯度の初期値は大田原市36.86）', cur);
-      if(v === null) return;
-      var ps = v.split(',').map(function(x){ return parseFloat(x); });
-      if(ps.length === 5 && ps.every(function(n){ return !isNaN(n); })){
-        $('shadowLat').value = ps[0]; $('shadowMon').value = ps[1]; $('shadowDay').value = ps[2]; $('shadowHour').value = ps[3]; $('shadowH').value = ps[4];
-        $('shadowBtn').click();
-      } else {
-        say2('簡易日影：数字5つをカンマで区切ってください。');
-      }
-    } },
-    { t: '画像を読む（貼付）', fn: function(){ $('imgBtn').click(); } },
-    '-',
-    { t: '図形を登録', fn: function(){
-      if(!selSet.length){ say2('先に、登録したい図形を選んでください。'); return; }
-      var v = window.prompt('登録する名前', $('regName').value || '');
-      if(v === null) return;
-      $('regName').value = v;
-      $('regBtn').click();
-    } },
-    { t: '登録した図形を呼び出す', fn: function(){
-      var tpls = loadTemplates();
-      var names = Object.keys(tpls).concat(['ドア片開き', '窓三連']);
-      var v = window.prompt('呼び出す図形の名前（登録済み：' + names.join('、') + '）', names[0] || '');
-      if(v === null) return;
-      var sel = $('regList');
-      for(var i = 0; i < sel.options.length; i++){
-        if(sel.options[i].value === v || sel.options[i].textContent === v){ sel.value = sel.options[i].value; break; }
-      }
-      $('regInsBtn').click();
-    } },
-    { t: '座標ファイル（書き出し）', fn: function(){ $('coordOutBtn').click(); } },
-    { t: '座標ファイル（読み込み）', fn: function(){ $('coordInBtn').click(); } },
+    { t: '図形・図形登録', fn: function(){ $('regName').focus(); say2('図形登録は下のパネル「図形登録・座標」で操作します。ドア・窓の記号も入っています。'); } },
+    { t: '座標ファイル', fn: function(){ $('coordOutBtn').click(); } },
     '-',
     { t: '世代バックアップ', fn: openBackups }
   ]},
@@ -5285,34 +4469,16 @@ var MENU3D_DEF = [
     { t: '削除', fn: function(){ $('delBtn').click(); } },
     { t: '全部消す', fn: function(){ $('clearBtn').click(); } },
     '-',
-    { t: 'グループ化（部品）', fn: function(){ say3('グループ化は「ウィンドウ」メニューの「部品として登録」で行います。'); } },
-    { t: '非表示', fn: function(){ $('hideBtn').click(); } },
-    { t: '全部表示', fn: function(){ $('showAllBtn').click(); } },
-    { t: '全選択', fn: function(){ $('selAllBtn').click(); } },
-    { t: '選択一括削除', fn: function(){ $('setDelBtn').click(); } },
-    '-',
-    { t: 'オフセット（幅・奥行）', fn: function(){
-      var v = promptNum('オフセット量（＋で広げる、−で狭める）', $('off3Dist').value);
-      if(v !== null){ $('off3Dist').value = v; $('off3Btn').click(); }
-    } },
-    { t: '尺度を均等に（入/切）', fn: function(){ $('uniScaleChk').click(); say3('尺度の均等リンクを' + ($('uniScaleChk').checked ? '入れました' : '切りました') + '。'); } },
-    { t: '同じ色を全部塗り替え', fn: function(){ $('paintRepBtn').click(); } }
+    { t: 'グループ化（部品）', fn: function(){ $('compName').focus(); say3('グループ化は「部品として登録」で行います（パネルの部品・タグ・メモ欄）。'); } },
+    { t: '非表示', fn: function(){ $('hideBtn').click(); } }
   ]},
   { label: '表示', items: [
     { t: '2Dで六面図＋斜め図を見る', fn: function(){ setMode('2d'); } },
+    { t: '面のスタイル', fn: function(){ $('styleSel').focus(); say3('スタイルはパネルの「スタイル」から選んで「スタイル適用」です（ワイヤフレーム・X線・モノクロなど）。'); } },
     { t: '全体表示', fn: function(){ $('frameAllBtn').click(); } },
     { t: '選択範囲をズーム', fn: function(){ $('frameSelBtn').click(); } },
     { t: '軸を表示', fn: function(){ $('axesChk').click(); } },
-    { t: 'フォグの入/切', fn: function(){ $('fogChk').click(); } },
-    '-',
-    { t: 'スタイル：シェーディング', fn: function(){ $('styleSel').value = 'shaded'; $('styleBtn').click(); } },
-    { t: 'スタイル：ワイヤフレーム', fn: function(){ $('styleSel').value = 'wire'; $('styleBtn').click(); } },
-    { t: 'スタイル：X線', fn: function(){ $('styleSel').value = 'xray'; $('styleBtn').click(); } },
-    { t: 'スタイル：エッジ表示（隠線）', fn: function(){ $('styleSel').value = 'edges'; $('styleBtn').click(); } },
-    { t: 'スタイル：テクスチャ付き', fn: function(){ $('styleSel').value = 'texture'; $('styleBtn').click(); } },
-    { t: 'スタイル：モノクロ', fn: function(){ $('styleSel').value = 'mono'; $('styleBtn').click(); } },
-    '-',
-    { t: '詳細パネル表示の入/切', fn: toggleSlim }
+    { t: '断面', fn: function(){ $('sectionChk').click(); } }
   ]},
   { label: 'カメラ', items: [
     { t: 'アイソ（斜め上）', fn: function(){ camView('iso'); } },
@@ -5326,22 +4492,7 @@ var MENU3D_DEF = [
     { t: '前のビュー', fn: function(){ $('prevViewBtn').click(); } },
     '-',
     { t: '平行投影に切替', fn: function(){ $('orthoChk').click(); } },
-    { t: '視野を変える', fn: function(){
-      var v = promptNum('視野（20〜100、大きいほど広角）', $('fovSlider').value);
-      if(v !== null){
-        $('fovSlider').value = Math.max(20, Math.min(100, v));
-        if(camera && camera.isPerspectiveCamera){
-          camera.fov = parseFloat($('fovSlider').value);
-          camera.updateProjectionMatrix();
-        }
-        say3('視野を ' + $('fovSlider').value + ' にしました。');
-      }
-    } },
-    { t: 'カメラを配置', fn: function(){
-      var v = promptNum('カメラを配置：目の高さ', $('eyeH').value);
-      if(v !== null && v > 0) $('eyeH').value = v;
-      setTool3('camplace');
-    } },
+    { t: 'カメラを配置', fn: function(){ setTool3('camplace'); } },
     { t: 'ピボット', fn: function(){ setTool3('pivot'); } },
     { t: 'ウォーク（WASD）', fn: function(){ $('walkChk').click(); say3('ウォーク：WASDキーと矢印キーで歩けます。'); } }
   ]},
@@ -5356,78 +4507,29 @@ var MENU3D_DEF = [
     { t: '長方形', fn: function(){ setTool3('rect'); } },
     { t: '回転長方形', fn: function(){ setTool3('rrect'); } },
     { t: '円', fn: function(){ setTool3('circle'); } },
-    { t: 'ポリゴン', fn: function(){
-      var v = promptNum('ポリゴンの辺の数（3〜24）', $('polyN3').value);
-      if(v !== null) $('polyN3').value = Math.max(3, Math.min(24, Math.round(v)));
-      setTool3('poly');
-    } },
+    { t: 'ポリゴン', fn: function(){ setTool3('poly'); } },
     { t: '円弧', fn: function(){ setTool3('arc'); } },
     { t: '扇形', fn: function(){ setTool3('sector'); } },
     { t: 'フリーハンド', fn: function(){ setTool3('freehand'); } },
-    { t: 'テキスト', fn: function(){
-      var v = window.prompt('看板にする文字', $('labelText').value);
-      if(v === null) return;
-      $('labelText').value = v;
-      setTool3('label');
-    } },
-    { t: '3Dテキスト', fn: function(){
-      var v = window.prompt('3Dテキストにする文字（英数字のみ）', $('labelText').value);
-      if(v === null) return;
-      $('labelText').value = v;
-      $('text3Btn').click();
-    } }
+    { t: 'テキスト', fn: function(){ setTool3('label'); } },
+    { t: '3Dテキスト', fn: function(){ $('text3Btn').click(); } }
   ]},
   { label: 'ツール', items: [
     { t: 'プッシュ/プル', fn: function(){ setTool3('pushpull'); } },
-    { t: '選択した面に穴を開ける（押し込み）', fn: function(){
-      if(!selected || selected.userData.type !== 'flat'){ say3('先に、物の面の上に描いた「面」を選んでください。'); return; }
-      var host = selected.userData.hostMesh;
-      if(!host || meshes.indexOf(host) < 0 || host.userData.type === 'flat'){ say3('この面には台の物がありません（地面に描いた面は押し込めません）。'); return; }
-      var v = promptNum('穴の深さ（貫通させるなら、台の物の厚みより大きく）', 0.5);
-      if(v !== null && v > 0) doHoleFlat(selected, host, v);
-    } },
     { t: 'プッシュ/プル（2Dから押し出し）', fn: function(){ setMode('2d'); say2('プッシュ/プルは2D側の「🧱 押し出す」でも行えます。矩形→箱、円→円柱になります。'); } },
     { t: '移動（ドラッグ）', fn: function(){ setTool3('sel'); say3('物をドラッグすると移動できます。Ctrl+ドラッグでコピー移動。'); } },
     { t: '回転（スライダー）', fn: function(){ say3('下のパネルの「回転」スライダーと ⟲⟳ ボタンで回せます。'); } },
     { t: '拡大縮小（スライダー）', fn: function(){ say3('下のパネルの「幅・高さ・奥行」スライダーで変えられます。「尺度を均等に」で均等変更。'); } },
-    { t: 'オフセット', fn: function(){
-      var v = promptNum('オフセット量（＋で広げる、−で狭める）', $('off3Dist').value);
-      if(v !== null){ $('off3Dist').value = v; $('off3Btn').click(); }
-    } },
+    { t: 'オフセット', fn: function(){ $('off3Dist').focus(); say3('オフセットはパネルの「オフセット実行」です（幅と奥行を広げる／狭める）。'); } },
     { t: 'フォローミー（回転体）', fn: function(){ $('latheBtn').click(); } },
     '-',
     { t: 'メジャー（測定）', fn: function(){ setTool3('measure'); } },
     { t: '分度器', fn: function(){ setTool3('protractor'); } },
     { t: '寸法', fn: function(){ setTool3('dim3'); } },
     { t: '断面', fn: function(){ $('sectionChk').click(); } },
-    { t: '断面の高さ', fn: function(){
-      var v = promptNum('断面の高さ（この高さより上を切り取ります）', $('sectionH').value);
-      if(v !== null){
-        $('sectionH').value = v;
-        if(sectionPlane) sectionPlane.constant = v;
-        if(!$('sectionChk').checked) $('sectionChk').click();
-        say3('断面の高さを ' + v + ' にしました。');
-      }
-    } },
     { t: '消しゴム（隠す）', fn: function(){ setTool3('erase'); } },
     { t: '投げなわ選択', fn: function(){ setTool3('lasso'); } },
-    '-',
-    { t: '立体演算：結合', fn: function(){ $('csgUnionBtn').click(); } },
-    { t: '立体演算：減算', fn: function(){ $('csgSubBtn').click(); } },
-    { t: '立体演算：交差', fn: function(){ $('csgIntBtn').click(); } },
-    { t: '立体演算：分割', fn: function(){ $('csgSplitBtn').click(); } },
-    { t: '立体演算：トリム', fn: function(){ $('csgTrimBtn').click(); } },
-    { t: '立体演算：外側シェル', fn: function(){ $('csgShellBtn').click(); } },
-    '-',
-    { t: '線から面を生成', fn: function(){ convertEdgesToFaces(); } },
-    { t: '線を全部消す', fn: function(){ clearEdges3(); clearPreview3(); autosave(); say3('線を全部消しました。'); } },
-    '-',
-    { t: '地形を作る', fn: function(){ $('terrainBtn').click(); } },
-    { t: '地形：スタンプ（盛る）', fn: function(){ setTool3('stamp'); } },
-    { t: '地形：スムーブ（ならす）', fn: function(){ setTool3('smooth'); } },
-    { t: '地形に合わせる（ドレープ）', fn: function(){ $('drapeBtn').click(); } },
-    { t: '等高線から盛る', fn: function(){ $('contourBtn').click(); } },
-    { t: '地形を消す', fn: function(){ $('terrainDelBtn').click(); } }
+    { t: '立体演算（結合・減算・交差）', fn: function(){ say3('立体演算はパネルの「立体演算・地形」のボタンです。物を選択→演算ボタン→もう一方をタップ。'); } }
   ]},
   { label: 'ウィンドウ', items: [
     { t: 'エンティティ情報', fn: function(){
@@ -5435,51 +4537,8 @@ var MENU3D_DEF = [
       var m = selected;
       say3('情報：' + m.userData.name + '／種類 ' + m.userData.type + '／位置 (' + m.position.x.toFixed(1) + ', ' + m.position.y.toFixed(1) + ', ' + m.position.z.toFixed(1) + ')／大きさ (' + m.scale.x.toFixed(1) + ', ' + m.scale.y.toFixed(1) + ', ' + m.scale.z.toFixed(1) + ')' + (m.userData.tag ? '／タグ ' + m.userData.tag : '') + (m.userData.memo ? '／メモ ' + m.userData.memo : '') + (m.userData.comp ? '／部品 ' + m.userData.comp : ''));
     } },
-    { t: '部品として登録', fn: function(){
-      if(!selected){ say3('先に、部品にしたい物を選んでください。'); return; }
-      var v = window.prompt('部品の名前', $('compName').value || selected.userData.name);
-      if(v === null) return;
-      $('compName').value = v;
-      $('compRegBtn').click();
-    } },
-    { t: '部品を置く', fn: function(){
-      var comps = loadComps();
-      var names = Object.keys(comps);
-      if(!names.length){ say3('部品が登録されていません。'); return; }
-      var v = window.prompt('置く部品の名前（登録済み：' + names.join('、') + '）', names[0]);
-      if(v === null) return;
-      if(!comps[v]){ say3('その名前の部品はありません。'); return; }
-      $('compList').value = v;
-      $('compPlaceBtn').click();
-    } },
-    { t: '部品に同期', fn: function(){ $('compSyncBtn').click(); } },
-    '-',
-    { t: 'タグを付ける', fn: function(){
-      if(!selected){ say3('先に物を選んでください。'); return; }
-      var v = window.prompt('タグ（空にすると外れます）', selected.userData.tag || '');
-      if(v === null) return;
-      $('tagInput').value = v;
-      $('tagInput').dispatchEvent(new Event('change'));
-    } },
-    { t: 'タグで絞る', fn: function(){
-      var tags = [];
-      meshes.forEach(function(m){ if(m.userData.tag && tags.indexOf(m.userData.tag) < 0) tags.push(m.userData.tag); });
-      if(!tags.length){ say3('タグが付いた物がありません。'); return; }
-      var v = window.prompt('表示するタグ（空にすると全部表示）。あるタグ：' + tags.join('、'), '');
-      if(v === null) return;
-      refreshTagFilter();
-      $('tagFilter').value = v;
-      applyVis();
-      say3(v ? 'タグ「' + v + '」だけ表示しました。' : '全部表示しました。');
-    } },
-    { t: 'メモを付ける', fn: function(){
-      if(!selected){ say3('先に物を選んでください。'); return; }
-      var v = window.prompt('メモ', selected.userData.memo || '');
-      if(v === null) return;
-      $('memoInput').value = v;
-      $('memoInput').dispatchEvent(new Event('change'));
-    } },
-    { t: 'マテリアル', fn: function(){ say3('マテリアルは色の変更と「表示」メニューの「スタイル」（テクスチャ付き等）で代用しています。'); } },
+    { t: 'タグ（レイヤー）', fn: function(){ $('tagInput').focus(); say3('タグはパネルの「タグ」欄で付けます。「タグで絞る」で表示を絞れます。'); } },
+    { t: 'マテリアル', fn: function(){ say3('マテリアルは色の変更と「スタイル」（テクスチャ付き等）で代用しています。'); } },
     { t: 'アウトライナ', fn: function(){ say3('物の一覧は「全選択」で個数が出ます。一覧パネルは今後の課題です。'); } },
     '-',
     { t: '世代バックアップ', fn: openBackups }
@@ -5500,7 +4559,7 @@ function setMode(m){
   $('menubar3d').style.display = is3 ? '' : 'none';
   $('menubar2d').style.display = is3 ? 'none' : '';
   $('toolbar3d').style.display = is3 ? '' : 'none';
-  
+  $('toolbar3d2').style.display = is3 ? '' : 'none';
   $('stage3d').style.display = is3 ? '' : 'none';
   $('panel3d').style.display = is3 ? '' : 'none';
   $('toolbar2d').style.display = is3 ? 'none' : '';
