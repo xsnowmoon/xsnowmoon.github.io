@@ -193,6 +193,23 @@ title 属性など、正当な場所へ自然な文章で
 4層の色分けと、木の色を層の色から自動で
 決める仕組みは今までどおり。
 
+■ この版（Ver.20261128.2.21）の変更点
+・2026-11-28 ロゴの周りに、月明かりのような
+淡い光（ハロー）を足した（本人の言葉
+「ロゴが月みたいに演出するので、周り少し
+光って」）。銀白色〜淡い青白の光が、円盤の
+輪郭に沿って一回り大きく、ふわりとにじむ。
+ゆらぎは気づくかどうか位のごく弱いもの
+（9秒周期。動きを減らす設定では止まる）。
+星空だけモードの光も、外側にもう1枚淡い
+光を足して揃えた。レイアウトや文字への
+影響はない。
+・配布ZIPは今回から index.html＋robots.txt
+＋sitemap.xml の3点セットにした（本人の
+決まり「毎回ポータルはセットにして」。
+リンクの増減はないので2ファイルの中身は
+今までどおり）。
+
 
 
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
@@ -348,16 +365,36 @@ opacity: 0; transition: opacity 0.25s; }
    ここでは「隠し方」とフェードの効き方だけを決める。
    ・skyfade … 切り替えの途中経過。本文を透明にする
    ・skyonly … 最終状態。本文を display:none で消す */
-#logoimg { cursor: pointer; transition: filter 0.45s ease; }
+/* ロゴの周りの淡い光（Ver.20261128.2.21 で追加）。
+   ロゴは星空だけモードで月役になるので、普段から
+   月明かりのようなハローを薄くまとわせる。光は
+   drop-shadow で円盤の輪郭に沿わせるので、レイアウト
+   （大きさ・位置・文字）には一切影響しない */
+#logoimg { cursor: pointer; transition: filter 0.45s ease;
+filter: drop-shadow(0 0 10px rgba(205,220,255,0.38))
+        drop-shadow(0 0 30px rgba(165,190,255,0.20)); }
+/* ゆらぎは「気づくかどうか」位のごく弱いもの（9秒周期で
+   行き来）。星空だけモードでは下の専用ルールが効くよう、
+   アニメーションは通常時だけに付ける */
+@keyframes moonhalo {
+  from { filter: drop-shadow(0 0 9px rgba(205,220,255,0.34))
+                 drop-shadow(0 0 27px rgba(165,190,255,0.17)); }
+  to   { filter: drop-shadow(0 0 12px rgba(205,220,255,0.42))
+                 drop-shadow(0 0 34px rgba(165,190,255,0.23)); }
+}
+body:not(.skyonly) #logoimg { animation: moonhalo 9s ease-in-out infinite alternate; }
 .wrap > *, .head > * { transition: opacity 0.45s ease; }
 body.skyfade .wrap > :not(.head),
 body.skyfade .head > :not(img) { opacity: 0; }
 body.skyonly .wrap > :not(.head),
 body.skyonly .head > :not(img) { display: none; }
-/* 星空だけの間、ロゴは月明かりに浮かぶ月らしく淡く光る */
-body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
+/* 星空だけの間、ロゴは月明かりに浮かぶ月らしく淡く光る
+   （2.21 で通常時と揃えて、外側に淡い光も1枚足した） */
+body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
+        drop-shadow(0 0 44px rgba(150,180,255,0.28)); }
 @media (prefers-reduced-motion: reduce) {
   .wrap > *, .head > * { transition: none; }
+  #logoimg { animation: none; }
 }
 </style>
 </head>
@@ -534,7 +571,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
 <p>(C) Snow Moon<br>
-Ver.20261128.2.20</p>
+Ver.20261128.2.21</p>
 </div>
 
 </div>
