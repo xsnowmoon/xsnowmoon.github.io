@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>立体職人</title>
+<!--
+  立体職人 (Rittai Shokunin)  Ver.20261128.1.0
+  文字や絵を「深さ」に変えて、マジックアイ式の立体視ステレオグラム
+  （オートステレオグラム）を生成する、単一ファイルの変換ツールです。
+  通信は一切しません。読み込んだ画像はこの端末の中だけで処理します。
+
+  (C) Snow Moon
+-->
+<style>
+  /* ===== 全体の見た目 ===== */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    background: #f2efe9; color: #333;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* ===== 頭の部分（タイトルと共通ボタン） ===== */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    border-bottom: 3px solid #b3543f; padding-bottom: 8px; margin-bottom: 12px;
+  }
+  header h1 { font-size: 26px; margin: 0; letter-spacing: 0.15em; color: #8a3b2a; }
+  .credit { font-size: 13px; color: #666; }
+  .credit a { color: #666; text-decoration: none; }
+  .credit a:hover { text-decoration: underline; }
+  .spacer { flex: 1; }
+  button {
+    font-size: 14px; padding: 7px 14px; border-radius: 8px;
+    border: 1px solid #b3543f; background: #fff; color: #8a3b2a; cursor: pointer;
+  }
+  button:hover { background: #fbeee9; }
+  button.primary { background: #b3543f; color: #fff; font-weight: bold; }
+  button.primary:hover { background: #9c4633; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  /* ===== 設定パネル ===== */
+  .panel {
+    background: #fff; border: 1px solid #ddd2c4; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 8px; color: #8a3b2a; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; }
+  .row label { font-size: 14px; }
+  input[type="text"] {
+    font-size: 20px; padding: 6px 10px; border: 1px solid #bbb; border-radius: 8px;
+    width: min(420px, 100%);
+  }
+  input[type="range"] { width: 180px; }
+  select { font-size: 14px; padding: 5px; border-radius: 6px; }
+  .radio label, .check label { cursor: pointer; }
+  .val { font-size: 13px; color: #666; min-width: 3.2em; display: inline-block; }
+  .note { font-size: 12.5px; color: #777; line-height: 1.6; }
+  .hidden { display: none !important; }
+
+  /* 深さプレビュー（小さい確認用キャンバス） */
+  #depthPreview { width: 180px; height: auto; border: 1px solid #999; background: #000; }
+
+  /* ===== 仕上がり表示 ===== */
+  #stage { text-align: center; }
+  #view {
+    max-width: 100%; height: auto; border: 1px solid #ccc; background: #fff;
+    image-rendering: auto;
+  }
+  .actions { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+  .actions button { font-size: 16px; padding: 10px 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 頭：タイトル／クレジット／共通ボタン（更新・言語切替） ===== -->
+  <header>
+    <h1 data-i18n="title">立体職人</h1>
+    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">(C) Snow Moon</a>　Ver.20261128.1.0</span>
+    <span class="spacer"></span>
+    <button type="button" id="btnLang">EN / 日本語</button>
+    <button type="button" id="btnUpdate" data-i18n="update">更新</button>
+  </header>
+
+  <!-- ===== 1. 素材（深さの元） ===== -->
+  <section class="panel">
+    <h2 data-i18n="srcTitle">1. 素材（浮き出させたいもの）</h2>
+    <div class="row radio" role="radiogroup" aria-label="source">
+      <label><input type="radio" name="srcKind" value="text" checked> <span data-i18n="srcText">文字</span></label>
+      <label><input type="radio" name="srcKind" value="image"> <span data-i18n="srcImage">絵・写真</span></label>
+      <label><input type="radio" name="srcKind" value="shape"> <span data-i18n="srcShape">内蔵の形</span></label>
+    </div>
+
+    <!-- 文字の入力欄 -->
+    <div class="row" id="srcTextBox">
+      <input type="text" id="srcText" value="Snow Moon" maxlength="24">
+      <span class="note" data-i18n="srcTextNote">太く大きな文字ほど、きれいに浮き出ます。</span>
+    </div>
+
+    <!-- 絵・写真の選択欄 -->
+    <div class="row hidden" id="srcImageBox">
+      <input type="file" id="srcImageFile" accept="image/*">
+      <span class="note" data-i18n="srcImageNote">明るい所が手前に浮き出ます。単純な絵ほど見やすくなります。</span>
+    </div>
+
+    <!-- 内蔵の形の選択欄 -->
+    <div class="row hidden" id="srcShapeBox">
+      <label><span data-i18n="shapeKind">形</span>
+        <select id="srcShape">
+          <option value="moon" data-i18n="shapeMoon">月（三日月）</option>
+          <option value="star" data-i18n="shapeStar">星</option>
+          <option value="heart" data-i18n="shapeHeart">ハート</option>
+          <option value="circle" data-i18n="shapeCircle">丸</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <span class="note" data-i18n="depthPreviewLabel">深さのプレビュー（白＝手前、黒＝奥）</span>
+    </div>
+    <canvas id="depthPreview" width="360" height="270"></canvas>
+  </section>
+
+  <!-- ===== 2. 模様と調整 ===== -->
+  <section class="panel">
+    <h2 data-i18n="patTitle">2. 模様と調整</h2>
+    <div class="row radio" role="radiogroup" aria-label="pattern">
+      <label><input type="radio" name="patKind" value="confetti" checked> <span data-i18n="patConfetti">カラフルな紙吹雪</span></label>
+      <label><input type="radio" name="patKind" value="dots"> <span data-i18n="patDots">ランダムドット</span></label>
+      <label><input type="radio" name="patKind" value="image"> <span data-i18n="patImage">自分の画像</span></label>
+    </div>
+    <div class="row hidden" id="patImageBox">
+      <input type="file" id="patImageFile" accept="image/*">
+      <span class="note" data-i18n="patImageNote">選んだ画像を、繰り返しの模様として使います。</span>
+    </div>
+
+    <div class="row">
+      <label><span data-i18n="depthStrength">浮き出る強さ</span>
+        <input type="range" id="optDepth" min="5" max="50" value="30">
+        <span class="val" id="optDepthVal">30%</span>
+      </label>
+      <label><span data-i18n="sepWidth">繰り返しの幅</span>
+        <input type="range" id="optSep" min="70" max="170" value="110">
+        <span class="val" id="optSepVal">110px</span>
+      </label>
+      <label><span data-i18n="outSize">仕上がりサイズ</span>
+        <select id="optSize">
+          <option value="800x600">800 × 600</option>
+          <option value="1024x768" selected>1024 × 768</option>
+          <option value="1280x960">1280 × 960</option>
+          <option value="640x480">640 × 480</option>
+        </select>
+      </label>
+    </div>
+    <div class="row check">
+      <label><input type="checkbox" id="optDots" checked> <span data-i18n="optDots">合わせ目ドット（上の赤い2点）を付ける</span></label>
+      <label><input type="checkbox" id="optInvert"> <span data-i18n="optInvert">浮き出る／沈むを反転</span></label>
+    </div>
+  </section>
+
+  <!-- ===== 生成・保存ボタン ===== -->
+  <div class="actions">
+    <button type="button" class="primary" id="btnMake" data-i18n="make">立体視を作る</button>
+    <button type="button" id="btnSave" disabled data-i18n="save">PNGで保存</button>
+  </div>
+
+  <!-- ===== 仕上がり ===== -->
+  <section class="panel" id="stage">
+    <canvas id="view" width="1024" height="768"></canvas>
+    <p class="note" data-i18n="howto">
+      見方：画面をぼんやり眺める感じで、視線のピントを画面より奥に合わせると、
+      模様が重なって絵が浮き出てきます（平行法）。上の赤い2点が3つに見えるようにすると成功です。
+    </p>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   立体職人 メインスクリプト
+   構成：
+     1) 言語切替（EN/JP）と更新ボタン … 全ソフト共通の作法
+     2) 生成コア（純粋な計算部分。検証スクリプトからも読み出せる）
+     3) 深さ図づくり（文字／画像／内蔵の形 → 深さ配列）
+     4) 模様タイルづくり（紙吹雪／ランダムドット／自分の画像）
+     5) 画面の配線（ボタンやスライダーと処理をつなぐ）
+   ============================================================ */
+
+/* ---------- 1) 言語切替と更新ボタン ---------- */
+
+// 画面の文言表。data-i18n 属性のキーと対応させます。
+const I18N = {
+  ja: {
+    title: "立体職人",
+    update: "更新",
+    srcTitle: "1. 素材（浮き出させたいもの）",
+    srcText: "文字", srcImage: "絵・写真", srcShape: "内蔵の形",
+    srcTextNote: "太く大きな文字ほど、きれいに浮き出ます。",
+    srcImageNote: "明るい所が手前に浮き出ます。単純な絵ほど見やすくなります。",
+    shapeKind: "形",
+    shapeMoon: "月（三日月）", shapeStar: "星", shapeHeart: "ハート", shapeCircle: "丸",
+    depthPreviewLabel: "深さのプレビュー（白＝手前、黒＝奥）",
+    patTitle: "2. 模様と調整",
+    patConfetti: "カラフルな紙吹雪", patDots: "ランダムドット", patImage: "自分の画像",
+    patImageNote: "選んだ画像を、繰り返しの模様として使います。",
+    depthStrength: "浮き出る強さ", sepWidth: "繰り返しの幅", outSize: "仕上がりサイズ",
+    optDots: "合わせ目ドット（上の赤い2点）を付ける",
+    optInvert: "浮き出る／沈むを反転",
+    make: "立体視を作る", save: "PNGで保存",
+    howto: "見方：画面をぼんやり眺める感じで、視線のピントを画面より奥に合わせると、模様が重なって絵が浮き出てきます（平行法）。上の赤い2点が3つに見えるようにすると成功です。",
+    needImage: "先に絵・写真を選んでください。",
+    needPatImage: "模様に使う画像を選んでください。"
+  },
+  en: {
+    title: "Rittai Shokunin",
+    update: "Reload",
+    srcTitle: "1. Source (what should pop out)",
+    srcText: "Text", srcImage: "Picture / Photo", srcShape: "Built-in shape",
+    srcTextNote: "Thick, large letters pop out most clearly.",
+    srcImageNote: "Bright areas come forward. Simple pictures work best.",
+    shapeKind: "Shape",
+    shapeMoon: "Moon (crescent)", shapeStar: "Star", shapeHeart: "Heart", shapeCircle: "Circle",
+    depthPreviewLabel: "Depth preview (white = near, black = far)",
+    patTitle: "2. Pattern and adjustments",
+    patConfetti: "Colorful confetti", patDots: "Random dots", patImage: "My own image",
+    patImageNote: "The chosen image is repeated as the pattern.",
+    depthStrength: "Pop-out strength", sepWidth: "Repeat width", outSize: "Output size",
+    optDots: "Show alignment dots (two red dots on top)",
+    optInvert: "Invert (pop out / sink in)",
+    make: "Create stereogram", save: "Save as PNG",
+    howto: "How to view: relax your eyes and focus behind the screen so the pattern overlaps (parallel viewing). When the two red dots appear as three, you are seeing it.",
+    needImage: "Please choose a picture first.",
+    needPatImage: "Please choose a pattern image first."
+  }
+};
+let lang = localStorage.getItem("rittai_lang") || "ja"; // 初回は日本語、選択は保存
+if (lang !== "ja" && lang !== "en") lang = "ja";
+
+function applyLang() {
+  const dict = I18N[lang];
+  document.documentElement.lang = (lang === "ja") ? "ja" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(function (el) {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key] !== undefined) el.textContent = dict[key];
+  });
+}
+document.getElementById("btnLang").addEventListener("click", function () {
+  lang = (lang === "ja") ? "en" : "ja";
+  localStorage.setItem("rittai_lang", lang);
+  applyLang();
+});
+
+// 更新ボタン：キャッシュを取り直してから、時刻付きで読み直す（全ソフト共通の3段方式）
+document.getElementById("btnUpdate").addEventListener("click", async function () {
+  try {
+    const res = await fetch(location.href.split("?")[0].split("#")[0], { cache: "no-store" });
+    await res.text();
+  } catch (e) { /* file:// などでは取得できないことがある。そのまま次へ */ }
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+    }
+  } catch (e) { /* キャッシュAPIが無い環境では何もしない */ }
+  const url = new URL(location.href);
+  url.searchParams.set("r", Date.now());
+  location.replace(url.toString());
+});
+
+/* ---------- 2) 生成コア（オートステレオグラムの計算） ----------
+   深さに応じて「同じ色にすべき画素どうしの距離（ずらし幅）」が変わる、
+   というのが立体視の原理です。
+   ここは画面に依存しない純粋な計算だけにしてあります。
+   検証用に CORE_BEGIN 〜 CORE_END の印で囲んであります。 */
+/*__CORE_BEGIN__*/
+// 深さ depth255（0=一番奥、255=一番手前）から、ずらし幅（画素数）を求める
+function rittaiSeparation(depth255, maxSep, minSep) {
+  return Math.round(maxSep - (depth255 / 255) * (maxSep - minSep));
+}
+
+// ステレオグラムを生成する
+//   depth : Uint8Array(W*H) 深さ（0=奥、255=手前）
+//   tile  : Uint8ClampedArray(tileW*tileH*4) 模様タイルのRGBA
+//   戻り値: Uint8ClampedArray(W*H*4) 仕上がりのRGBA
+function rittaiGenerate(depth, W, H, tile, tileW, tileH, maxSep, minSep) {
+  const out = new Uint8ClampedArray(W * H * 4);
+  const parent = new Int32Array(W); // Union-Find（同じ色にする画素のグループ）
+  function find(a) {
+    let r = a;
+    while (parent[r] !== r) r = parent[r];
+    while (parent[a] !== a) { const n = parent[a]; parent[a] = r; a = n; }
+    return r;
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) parent[x] = x;
+    const rowOff = y * W;
+    // その行の深さに合わせて、左右の画素を「同じ色」グループに結ぶ
+    for (let x = 0; x < W; x++) {
+      const s = rittaiSeparation(depth[rowOff + x], maxSep, minSep);
+      const l = x - (s >> 1);
+      const r = l + s;
+      if (l >= 0 && r < W) {
+        const rl = find(l), rr = find(r);
+        if (rl !== rr) parent[rr] = rl;
+      }
+    }
+    // グループごとに、代表点の位置に対応する模様の色を塗る
+    const ty = y % tileH;
+    for (let x = 0; x < W; x++) {
+      const root = find(x);
+      const tx = root % tileW;
+      const si = (ty * tileW + tx) * 4;
+      const di = (rowOff + x) * 4;
+      out[di] = tile[si];
+      out[di + 1] = tile[si + 1];
+      out[di + 2] = tile[si + 2];
+      out[di + 3] = 255;
+    }
+  }
+  return out;
+}
+/*__CORE_END__*/
+
+/* ---------- 3) 深さ図づくり ---------- */
+// 深さ図は「黒い背景に白で描く」キャンバスとして作り、
+// 最後に明るさを 0〜255 の深さ配列に変換します（白い所ほど手前）。
+
+const depthCanvas = document.createElement("canvas");
+let srcImageObj = null;   // 選ばれた絵・写真（Image要素）
+let patImageObj = null;   // 模様に使う自分の画像（Image要素）
+
+function currentSize() {
+  const parts = document.getElementById("optSize").value.split("x");
+  return { w: parseInt(parts[0], 10), h: parseInt(parts[1], 10) };
+}
+function sourceKind() {
+  return document.querySelector('input[name="srcKind"]:checked').value;
+}
+function patternKind() {
+  return document.querySelector('input[name="patKind"]:checked').value;
+}
+
+// 三日月を描く（大きな円から、少しずらした円を切り取る）
+function drawMoon(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.arc(cx + r * 0.55, cy - r * 0.25, r * 0.82, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+// 星を描く（外側5点・内側5点の星形）
+function drawStar(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = (i % 2 === 0) ? r : r * 0.45;
+    const ang = -Math.PI / 2 + i * Math.PI / 5;
+    const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+// ハートを描く（ベジエ曲線の組み合わせ）
+function drawHeart(ctx, cx, cy, r) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r * 0.85);
+  ctx.bezierCurveTo(cx - r * 1.25, cy + r * 0.1, cx - r * 0.8, cy - r * 0.95, cx, cy - r * 0.35);
+  ctx.bezierCurveTo(cx + r * 0.8, cy - r * 0.95, cx + r * 1.25, cy + r * 0.1, cx, cy + r * 0.85);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// 素材から深さ図キャンバスを描き直す（W×H は仕上がりサイズ）
+function buildDepthCanvas(W, H) {
+  depthCanvas.width = W; depthCanvas.height = H;
+  const ctx = depthCanvas.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fff";
+  const kind = sourceKind();
+  if (kind === "text") {
+    // 文字：幅に収まる最大の太字で、中央に描く
+    const text = document.getElementById("srcText").value || " ";
+    let size = Math.floor(H * 0.42);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    while (size > 10) {
+      ctx.font = "900 " + size + "px 'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif";
+      if (ctx.measureText(text).width <= W * 0.92) break;
+      size -= 6;
+    }
+    ctx.fillText(text, W / 2, H / 2);
+  } else if (kind === "image") {
+    // 絵・写真：全体が収まるように（cover）描く。明暗がそのまま深さになる
+    if (srcImageObj) {
+      const scale = Math.max(W / srcImageObj.width, H / srcImageObj.height);
+      const dw = srcImageObj.width * scale, dh = srcImageObj.height * scale;
+      ctx.drawImage(srcImageObj, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+  } else {
+    // 内蔵の形：中央に大きく白で描く
+    const shape = document.getElementById("srcShape").value;
+    const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.32;
+    if (shape === "moon") drawMoon(ctx, cx, cy, r);
+    else if (shape === "star") drawStar(ctx, cx, cy, r);
+    else if (shape === "heart") drawHeart(ctx, cx, cy, r);
+    else { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  return depthCanvas;
+}
+
+// 深さ図キャンバス → 深さ配列（明るさ 0〜255）。反転指定があれば白黒を入れ替える
+function depthArrayFromCanvas(W, H, invert) {
+  const ctx = depthCanvas.getContext("2d");
+  const img = ctx.getImageData(0, 0, W, H).data;
+  const depth = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = img[i * 4], g = img[i * 4 + 1], b = img[i * 4 + 2];
+    let v = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    if (invert) v = 255 - v;
+    depth[i] = v;
+  }
+  return depth;
+}
+
+// 深さプレビュー（小さい確認用）の更新
+function refreshDepthPreview() {
+  const size = currentSize();
+  buildDepthCanvas(size.w, size.h);
+  const pv = document.getElementById("depthPreview");
+  const pctx = pv.getContext("2d");
+  pctx.fillStyle = "#000"; pctx.fillRect(0, 0, pv.width, pv.height);
+  pctx.drawImage(depthCanvas, 0, 0, pv.width, pv.height);
+}
+
+/* ---------- 4) 模様タイルづくり ---------- */
+// 模様は「繰り返しの幅 × 適当な高さ」のタイルとして用意し、
+// 生成コアがその色を並べます。タイルの高さは模様の見た目用です。
+const TILE_H = 160;
+
+function makeTileData(kind, tileW) {
+  const c = document.createElement("canvas");
+  c.width = tileW; c.height = TILE_H;
+  const ctx = c.getContext("2d");
+  if (kind === "dots") {
+    // ランダムドット：1画素ごとに色を決める（白黒＋少しの色付き）
+    const img = ctx.createImageData(tileW, TILE_H);
+    for (let i = 0; i < tileW * TILE_H; i++) {
+      const t = Math.random();
+      let r, g, b;
+      if (t < 0.42) { r = g = b = 30; }                    // 黒
+      else if (t < 0.84) { r = g = b = 238; }              // 白
+      else { r = 200 + Math.random() * 55; g = 60 + Math.random() * 80; b = 90 + Math.random() * 80; } // 淡い赤系
+      img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  } else if (kind === "image" && patImageObj) {
+    // 自分の画像：タイル全体に引き伸ばして描く
+    ctx.drawImage(patImageObj, 0, 0, tileW, TILE_H);
+  } else {
+    // 紙吹雪：明るい地に、色とりどりの小片を散らす（写真の立体視の雰囲気）
+    ctx.fillStyle = "#f6e8ee"; ctx.fillRect(0, 0, tileW, TILE_H);
+    const colors = ["#e5484d", "#f76b15", "#ffb020", "#46a758", "#3e9bdb", "#8e4ec6", "#e93d82", "#12a594"];
+    const n = tileW * 3;
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = colors[(Math.random() * colors.length) | 0];
+      const x = Math.random() * tileW, y = Math.random() * TILE_H;
+      const s = 2 + Math.random() * 5;
+      if (Math.random() < 0.5) ctx.fillRect(x, y, s, s * 0.6);
+      else { ctx.beginPath(); ctx.arc(x, y, s * 0.4, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  return ctx.getImageData(0, 0, tileW, TILE_H).data;
+}
+
+/* ---------- 5) 画面の配線 ---------- */
+const view = document.getElementById("view");
+const btnSave = document.getElementById("btnSave");
+
+// スライダーの現在値表示
+function bindRange(id, valId, suffix) {
+  const el = document.getElementById(id);
+  const val = document.getElementById(valId);
+  const show = function () { val.textContent = el.value + suffix; };
+  el.addEventListener("input", show);
+  show();
+}
+bindRange("optDepth", "optDepthVal", "%");
+bindRange("optSep", "optSepVal", "px");
+
+// 素材の種類に応じて入力欄を出し分ける
+function refreshSourceBoxes() {
+  const kind = sourceKind();
+  document.getElementById("srcTextBox").classList.toggle("hidden", kind !== "text");
+  document.getElementById("srcImageBox").classList.toggle("hidden", kind !== "image");
+  document.getElementById("srcShapeBox").classList.toggle("hidden", kind !== "shape");
+}
+document.querySelectorAll('input[name="srcKind"]').forEach(function (el) {
+  el.addEventListener("change", function () { refreshSourceBoxes(); refreshDepthPreview(); });
+});
+document.querySelectorAll('input[name="patKind"]').forEach(function (el) {
+  el.addEventListener("change", function () {
+    document.getElementById("patImageBox").classList.toggle("hidden", patternKind() !== "image");
+  });
+});
+document.getElementById("srcText").addEventListener("input", refreshDepthPreview);
+document.getElementById("srcShape").addEventListener("change", refreshDepthPreview);
+document.getElementById("optSize").addEventListener("change", refreshDepthPreview);
+
+// ファイル読み込み（端末の中だけで処理し、外へは送りません）
+function loadImageFile(file, setter) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = function () { setter(img); refreshDepthPreview(); };
+  img.src = url;
+}
+document.getElementById("srcImageFile").addEventListener("change", function (e) {
+  loadImageFile(e.target.files[0], function (img) { srcImageObj = img; });
+});
+document.getElementById("patImageFile").addEventListener("change", function (e) {
+  loadImageFile(e.target.files[0], function (img) { patImageObj = img; });
+});
+
+// 生成ボタン：深さ → 模様タイル → 生成コア → 仕上がり表示
+document.getElementById("btnMake").addEventListener("click", function () {
+  const dict = I18N[lang];
+  if (sourceKind() === "image" && !srcImageObj) { alert(dict.needImage); return; }
+  if (patternKind() === "image" && !patImageObj) { alert(dict.needPatImage); return; }
+
+  const size = currentSize();
+  const W = size.w, H = size.h;
+  buildDepthCanvas(W, H);
+  const invert = document.getElementById("optInvert").checked;
+  const depth = depthArrayFromCanvas(W, H, invert);
+
+  const maxSep = parseInt(document.getElementById("optSep").value, 10);
+  const strength = parseInt(document.getElementById("optDepth").value, 10) / 100;
+  const minSep = Math.max(10, Math.round(maxSep * (1 - strength)));
+
+  const tile = makeTileData(patternKind(), maxSep);
+  const pixels = rittaiGenerate(depth, W, H, tile, maxSep, TILE_H, maxSep, minSep);
+
+  view.width = W; view.height = H;
+  const vctx = view.getContext("2d");
+  const imgData = new ImageData(new Uint8ClampedArray(pixels), W, H);
+  vctx.putImageData(imgData, 0, 0);
+
+  // 合わせ目ドット：上の中央に、繰り返し幅の間隔で赤い2点を打つ
+  if (document.getElementById("optDots").checked) {
+    vctx.fillStyle = "#d21f2c";
+    const cx = W / 2, cy = 16;
+    [cx - maxSep / 2, cx + maxSep / 2].forEach(function (x) {
+      vctx.beginPath(); vctx.arc(x, cy, 8, 0, Math.PI * 2); vctx.fill();
+    });
+  }
+  btnSave.disabled = false;
+});
+
+// 保存ボタン：canvas を PNG でダウンロード
+btnSave.addEventListener("click", function () {
+  const a = document.createElement("a");
+  a.download = "rittai-stereogram.png";
+  a.href = view.toDataURL("image/png");
+  a.click();
+});
+
+// 起動時の初期表示
+applyLang();
+refreshSourceBoxes();
+refreshDepthPreview();
+</script>
+</body>
+</html>
