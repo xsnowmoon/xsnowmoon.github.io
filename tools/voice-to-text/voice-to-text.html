@@ -34,6 +34,13 @@
     可否を判定している箇所。端末依存なので決め打ちにしない。
 
 ■ 版について
+  Ver.20261129.1.11（2026-11-29）… 文字起こしの不具合修正。
+    原因は、音声入力（1）のレベルメーター監視がマイク取得
+    （getUserMedia）を握り、音声認識とマイクを取り合って
+    認識結果が返らなくなっていたこと。対策として、認識中は
+    メーター監視をせず、文字起こし欄のメーター表示も廃止
+    （メーターは録音タブだけに残した）。あわせてクレジットの
+    (C) Snow Moon をホームページへのリンクにした。
   Ver.20261127.1.10（2026-11-27）… 解説コメント追加（動作の変更なし）。
 ====================================================================
 -->
@@ -370,7 +377,7 @@
   <body>
     <main>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:14px;color:var(--ink-soft);">Snow Moon　Ver.20261127.1.10</span>
+        <span style="font-size:14px;color:var(--ink-soft);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">(C) Snow Moon</a>　Ver.20261129.1.11</span>
         <button class="btn small" id="langBtn" type="button" style="flex:0 1 auto;">🌐 English</button>
         <button class="btn small" id="refreshBtn" type="button" style="flex:0 1 auto;">🔄 更新（キャッシュを消して読み直す）</button>
       </div>
@@ -415,11 +422,9 @@
         <label class="field-label" for="langSelect">認識する言語</label>
         <select id="langSelect"></select>
 
-        <span class="field-label">🎚 入力レベル（録音タブと共通設定）</span>
-        <div class="lrm" id="meterStt"></div>
         <label class="field-label" for="sensRangeStt">🎙 マイク感度：<span class="slider-val" id="sensValStt">100%</span></label>
         <input type="range" id="sensRangeStt" min="0" max="300" step="5" value="100">
-        <p class="sub">感度とメーターは録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）とメーター表示に効きます。</p>
+        <p class="sub">感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。</p>
       </section>
 
       <!-- 2. テキスト -->
@@ -1325,7 +1330,7 @@
 "議事録":"Minutes",
 "🌐 翻訳タブへ":"🌐 Go to Translation",
 "🎚 入力レベル（録音タブと共通設定）":"🎚 Input Level (shared with the Recording tab)",
-"感度とメーターは録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）とメーター表示に効きます。":"Sensitivity and the meter are shared with the Recording tab. Recognition itself is done by the browser, so sensitivity affects recording (minutes / voice recorder) and the meter display.",
+"感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。":"Sensitivity is shared with the Recording tab. Recognition itself is done by the browser, so sensitivity affects recording (minutes / voice recorder). The input level meter lives only in the Recording tab (it competed with recognition for the microphone and stalled transcription, so the transcription-side meter was removed in Ver.1.11).",
 "🎧 録音ファイルから文字起こし":"🎧 Transcribe from an Audio File",
 "音声ファイルを再生しながら、マイクで聞き取って「2. テキスト」に文字起こしします。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。":"Plays an audio file and transcribes it into “2. Text” by listening with the microphone. Use a quiet place and turn the volume up (the mic picks up the speaker).",
 "■ 止める":"■ Stop",
@@ -1943,7 +1948,10 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             micBtn.setAttribute("aria-pressed", "true");
             micLabel.textContent = T("聞いてます…", "Listening…");
             setStatus(T("聞き取り中… 話してください", "Listening… please speak"), true);
-            startMeterMonitor();
+            /* Ver.1.11：認識中はメーター監視（マイク取得）をしない。
+               メーター用の getUserMedia と音声認識がタブレット等で
+               マイクを取り合い、認識結果が返らなくなるため。
+               メーターは録音タブ（録音時）だけに残してある。 */
             if (recognition) {
               recognition.continuous = continuous;
               recognition.lang = $("langSelect").value;
@@ -2101,6 +2109,9 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           meterPeakL = 0; meterPeakR = 0;
           drawMeters(0, 0);
         }
+        /* Ver.1.11：startMeterMonitor は呼び出し側を廃止したため未使用。
+           認識中にマイクチェーンを開くと音声認識と取り合いになる。
+           stopMeterMonitor は念のための後片付けとして残してある。 */
         function startMeterMonitor() { if (!chainOwner) openMicChain("monitor").catch(function () {}); }
         function stopMeterMonitor() { if (chainOwner === "monitor") closeMicChain(); }
 
@@ -2128,7 +2139,8 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           return rows;
         }
         var meterRecRows = buildMeter($("meterRec"));
-        var meterSttRows = buildMeter($("meterStt"));
+        /* Ver.1.11：文字起こし側のメーター（meterStt）は廃止。
+           メーターは録音タブの meterRec だけになった。 */
         function paintMeter(rows, l, r) {
           if (!rows) return;
           var vals = [l, r];
@@ -2137,7 +2149,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             arr.forEach(function (s, i) { s.classList.toggle("on", i < n); });
           });
         }
-        function drawMeters(l, r) { paintMeter(meterRecRows, l, r); paintMeter(meterSttRows, l, r); }
+        function drawMeters(l, r) { paintMeter(meterRecRows, l, r); }
         var meterBuf = null, meterPeakL = 0, meterPeakR = 0;
         function chanLevel(an) {
           if (!an || !an.getFloatTimeDomainData) return 0;
