@@ -296,6 +296,19 @@ J2000）で、天の北極を中心とする星図
 できる？」）。瞬きは星ごとにバラバラな
 時刻で、弱めに。小さい星は今までどおり。
 
+■ この版（Ver.20261128.2.25）の変更点
+・2026-11-28 天の川の描き方を整えた（本人の
+感想「天の川の配置模様、雑・・」）。通り道
+（2.24 で合わせた銀河赤道）はそのままに、
+散らばり方だけを直した。通り道を細かく
+刻んだ折れ線に直し、道の長さで均等に星を
+選ぶようにしたので、場所による密度のむら
+（スカスカ／ダマ）が消えた。星雲のような
+明るい塊も廃止した。幅方向は正規分布で
+散らし、明るさも同じ形で落とすので、中心が
+濃く縁がふわりと消える。点は丸く描き、
+明るさの刻みも細かくした。
+
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
 ・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
@@ -717,7 +730,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <script>
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.24</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.25</p>
 </div>
 
 </div>
@@ -742,13 +755,14 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      （層と木が1つのシルエットに見えるように）。
      地形は回らない
    ・天の川（Ver.20261128.2.10 で追加、2.11 で描き直し、
-     2.24 で銀河面に合わせた）：淡い星の帯。星の点
-     だけで描く（帯をなぞる線・にじみは使わない）。
-     中心ほど密で明るく、縁ほど疎で淡く、星雲の
-     ような明るい塊の濃淡も星の集まりで作る。
-     2.24 から、帯は実在の銀河面（銀河赤道）に
-     大まかに沿い、いて座の銀河中心方向と
-     はくちょう座方向を通る。星空と一緒に回る
+     2.24 で銀河面に合わせ、2.25 で描き方を整えた）：
+     淡い星の帯。星の点だけで描く（帯をなぞる線・
+     にじみは使わない）。通り道に沿って均一に
+     散らし、幅方向は中心ほど濃く、縁ほどふわりと
+     消える滑らかな濃淡にする。2.24 から、帯は
+     実在の銀河面（銀河赤道）に大まかに沿い、
+     いて座の銀河中心方向とはくちょう座方向を
+     通る。星空と一緒に回る
    ・星座（黄道12星座は Ver.20261128.2.14 で追加、
      2.24 で15星座すべて天文配置に変更）：主な星を
      本物の座標（赤経・赤緯）で、天の北極を中心と
@@ -879,9 +893,12 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
 
     // 天の川（2.10 で追加、2.11 で星の点だけに描き直し。
     // 静止層として裏画面に焼き、星空と一緒に回る）
-    var MILKY_N = 24000; // 天の川の微光星の数
+    var MILKY_N = 36000; // 天の川の微光星の数（2.25 で増量。
+                         // 点を細かくして帯を滑らかにする）
     var MILKY_W = 0.16;  // 帯の幅（銀河面から縁までのずれの目安。
-                         // 北極からの最大距離 R に対する割合）
+                         // 北極からの最大距離 R に対する割合。
+                         // 幅方向の散らばりは正規分布で、
+                         // この幅 ≒ 2.5σ の所が縁になる）
     var CONS_ZOOM = 0.65; // 星座の「引き」具合（2.18 で追加）。
                          // 星座の星の位置を、画面中心まわりに
                          // この割合で縮めて描く（背景の星と
@@ -1308,67 +1325,103 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
         b.push(OS / 2 + dx * osc, OS / 2 + dy * osc, size * osc);
       }
       // 天の川：実在の銀河面（銀河赤道）に沿って、微光星
-      // だけをばらまく（2.24 で変更。今までは、向きが
-      // 適当な直線の帯だった）。銀経の点を赤経・赤緯に
-      // 直して星座と同じ投影で円盤上に置くので、帯は
-      // いて座の銀河中心方向とはくちょう座方向を通る、
-      // 本物の天の川の流れに大まかに沿う。中心ほど密で
-      // 明るく、縁ほど疎で淡くなる密度分布。所々に
-      // 「明るい塊（星雲）」の中心（銀経）を置き、星の
-      // 一部をその周りに集めて、星雲のような濃淡を作る
-      var mwPath = [], ml2, mp2;
-      // 銀河赤道の通り道（銀経1°きざみ）。円盤の外
-      // （南すぎる所）は null にして、ばらまきの対象から
-      // 外す。座標は、北極を原点とする円盤上の位置
-      for (ml2 = 0; ml2 < 360; ml2++) {
-        mp2 = galPolar(ml2);
-        if (mp2.r > R) { mwPath.push(null); continue; }
-        mwPath.push([mp2.r * Math.cos(mp2.a),
-                     mp2.r * Math.sin(mp2.a)]);
+      // だけをばらまく。通り道そのものは 2.24 のまま
+      // （galPolar の投影は変えていない）。2.25 で、
+      // 模様が雑に見えた「散らばり方」だけを整えた：
+      // ・通り道を細かく刻んだ折れ線に直し、「道の長さ」
+      //   で均等に星を選ぶ。銀経で均等に選ぶと、投影の
+      //   伸び縮みで場所ごとの密度が変わり、スカスカな
+      //   所とダマになる所が出る（2.24 までの主因）
+      // ・星雲のような明るい塊（ダマ）は廃止し、密度は
+      //   通り道に沿って均一にする
+      // ・幅方向のずれは正規分布にし、明るさも同じ形で
+      //   落とす。中心が濃く、縁がふわりと消える
+      // ・明るさの乱数の幅を小さくし（まだらの主因）、
+      //   点は丸く描く（下の plotMW。明るさの刻みも
+      //   細かくして、濃淡の段差を消す）
+      var mwFine = [], mfl, mfp;
+      // 通り道の折れ線（銀経0.25°きざみ。最後に銀経0の
+      // 点をもう一度足して、輪を閉じる）。円盤の外
+      // （南すぎる所）は null にして、区間の切れ目にする
+      for (mfl = 0; mfl <= 360; mfl += 0.25) {
+        mfp = galPolar(mfl % 360);
+        if (mfp.r > R) { mwFine.push(null); continue; }
+        mwFine.push([mfp.r * Math.cos(mfp.a),
+                     mfp.r * Math.sin(mfp.a)]);
       }
-      // 明るい塊の中心（銀経）：0＝銀河中心（いて座）、
-      // 80＝はくちょう座、125＝カシオペア〜ペルセウス、
-      // 200＝いっかくじゅう座、250＝おおいぬ座〜とも座
-      var mwClumps = [0, 80, 125, 200, 250];
-      var mi, moN, cf, bs, cc, mli, mbp, mtp, mnp, mnx, mny, mnl, mtry;
-      for (mi = 0; mi < MILKY_N; mi++) {
-        // 帯の上の位置（銀経）を選ぶ。塊の周りは少し密に
-        if (Math.random() < 0.45) {
-          mli = mwClumps[(Math.random() * mwClumps.length) | 0] +
-                (rnd(-1, 1) + rnd(-1, 1)) / 2 * 22;
-          bs = 1.3; // 塊の中は少し明るく
-        } else {
-          mli = rnd(0, 360);
-          bs = 1;
+      // 区間ごとの累積の長さ（mwCum[i] は、折れ線の
+      // i 番目の点までの長さ。null の所は長さが増えない）
+      var mwCum = [0], mwTot = 0, mfi, mdx, mdy;
+      for (mfi = 1; mfi < mwFine.length; mfi++) {
+        if (mwFine[mfi] && mwFine[mfi - 1]) {
+          mdx = mwFine[mfi][0] - mwFine[mfi - 1][0];
+          mdy = mwFine[mfi][1] - mwFine[mfi - 1][1];
+          mwTot += Math.sqrt(mdx * mdx + mdy * mdy);
         }
-        // 円盤の外の位置だったら、選び直す
-        mbp = null;
-        for (mtry = 0; mtry < 8 && !mbp; mtry++) {
-          mbp = mwPath[((Math.round(mli) % 360) + 360) % 360];
-          if (!mbp) mli = rnd(0, 360);
-        }
-        if (!mbp) continue;
-        // 帯の流れに直角の向き（前後の点から出す）。
-        // 幅方向のずれは、3つの平均で中央に寄る分布に
-        // する
-        mtp = mwPath[((Math.round(mli) + 3) % 360 + 360) % 360];
-        mnp = mwPath[((Math.round(mli) - 3) % 360 + 360) % 360];
-        mnx = 0; mny = 0;
-        if (mtp && mnp) {
-          mnx = -(mtp[1] - mnp[1]); mny = mtp[0] - mnp[0];
+        mwCum.push(mwTot);
+      }
+      // 天の川専用の置き場（plotMW）。明るさの刻みを
+      // 0.02 と細かくして濃淡の段差を消す。塗る時は
+      // 丸く描く（下の「グループごとにまとめて塗る」の後）
+      var mwBuckets = {};
+      function plotMW(dx, dy, size, alpha, col) {
+        var aq = Math.round(alpha / 0.02) * 0.02;
+        if (aq < 0.02) aq = 0.02;
+        if (aq > 0.98) aq = 0.98;
+        var key = col + '|' + aq.toFixed(2), b = mwBuckets[key];
+        if (!b) b = mwBuckets[key] = [];
+        b.push(OS / 2 + dx * osc, OS / 2 + dy * osc, size * osc);
+      }
+      // 正規分布の乱数（平均0・広がり1。幅方向の
+      // 散らばりに使う）
+      function mwGauss() {
+        var u = 0;
+        while (u === 0) u = Math.random();
+        return Math.sqrt(-2 * Math.log(u)) *
+               Math.cos(2 * Math.PI * Math.random());
+      }
+      var mi, mz, mfall, cc, ms2, mlo, mhi, mmid, mt2,
+          mpx, mpy, mnx, mny, mnl, msig;
+      msig = R * MILKY_W / 2.5; // 幅方向の広がり（σ）。
+                                // 縁は約2.5σの所になる
+      if (mwTot > 0) {
+        for (mi = 0; mi < MILKY_N; mi++) {
+          // 道の長さで均等に位置を選ぶ（累積の長さから
+          // 二分探索で区間を探し、区間の中を補間する）
+          ms2 = Math.random() * mwTot;
+          mlo = 0; mhi = mwCum.length - 1;
+          while (mlo < mhi) {
+            mmid = (mlo + mhi + 1) >> 1;
+            if (mwCum[mmid] <= ms2) mlo = mmid;
+            else mhi = mmid - 1;
+          }
+          if (mlo + 1 >= mwFine.length || !mwFine[mlo] ||
+              !mwFine[mlo + 1]) continue;
+          mt2 = (mwCum[mlo + 1] > mwCum[mlo]) ?
+            (ms2 - mwCum[mlo]) / (mwCum[mlo + 1] - mwCum[mlo]) : 0;
+          mpx = mwFine[mlo][0] +
+            (mwFine[mlo + 1][0] - mwFine[mlo][0]) * mt2;
+          mpy = mwFine[mlo][1] +
+            (mwFine[mlo + 1][1] - mwFine[mlo][1]) * mt2;
+          // 帯の流れに直角の向き
+          mnx = -(mwFine[mlo + 1][1] - mwFine[mlo][1]);
+          mny = mwFine[mlo + 1][0] - mwFine[mlo][0];
           mnl = Math.sqrt(mnx * mnx + mny * mny);
           if (mnl > 0) { mnx /= mnl; mny /= mnl; }
           else { mnx = 0; mny = 0; }
+          // 幅方向：正規分布で散らし、明るさも同じ形で
+          // 落とす（中心=1、縁ほど小さい）
+          mz = mwGauss();
+          if (mz > 2.8) mz = 2.8; else if (mz < -2.8) mz = -2.8;
+          mfall = Math.exp(-mz * mz / 2);
+          cc = Math.random(); // 色：白〜淡い青が基本、ごく一部に色味
+          plotMW(mpx + mnx * (mz * msig),
+                 mpy + mny * (mz * msig),
+                 (0.35 + 0.55 * mfall) * rnd(0.85, 1.15),
+                 Math.min(0.5, 0.26 * mfall * rnd(0.9, 1)),
+                 cc < 0.78 ? '215,228,255' :
+                 (cc < 0.92 ? '240,245,255' : '255,240,218'));
         }
-        moN = (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) / 3; // -1〜1
-        cf = Math.exp(-moN * moN * 2.0); // 中心=1、縁ほど小さい
-        cc = Math.random(); // 色：白〜淡い青が基本、ごく一部に色味
-        plot(mbp[0] + mnx * (moN * R * MILKY_W),
-             mbp[1] + mny * (moN * R * MILKY_W),
-             rnd(0.3, 1.0) * (0.7 + cf * 0.5), // 中心ほど少し大きい
-             Math.min(0.5, (0.05 + 0.33 * cf) * rnd(0.45, 1) * bs),
-             cc < 0.78 ? '215,228,255' :
-             (cc < 0.92 ? '240,245,255' : '255,240,218'));
       }
       // 通常の静止星：円盤全体に均等にばらまく。明るさは
       // 淡い側に寄せて（2乗分布）、点の密度で満天を作る
@@ -1395,6 +1448,22 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
                        bv[bi2 + 1] - bv[bi2 + 2] / 2,
                        bv[bi2 + 2], bv[bi2 + 2]);
         }
+      }
+      // 天の川の点は丸く塗る（2.25 で変更。四角い点より
+      // 角がなく、帯が滑らかに見える）。同じ色・明るさの
+      // 組は、1つのパスにまとめてから塗る
+      for (bk in mwBuckets) {
+        if (!mwBuckets.hasOwnProperty(bk)) continue;
+        bv = mwBuckets[bk];
+        pr = bk.split('|');
+        sc2.fillStyle = 'rgba(' + pr[0] + ',' + pr[1] + ')';
+        sc2.beginPath();
+        for (bi2 = 0; bi2 < bv.length; bi2 += 3) {
+          sc2.moveTo(bv[bi2] + bv[bi2 + 2] * 0.6, bv[bi2 + 1]);
+          sc2.arc(bv[bi2], bv[bi2 + 1], bv[bi2 + 2] * 0.6,
+                  0, 6.2832);
+        }
+        sc2.fill();
       }
     }
 
