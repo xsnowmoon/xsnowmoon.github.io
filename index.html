@@ -414,6 +414,32 @@ J2000）で、天の北極を中心とする星図
 止まり位置の追従、吹き出し、セリフ、他の
 機能は無変更。
 
+■ この版（Ver.20261128.2.31）の変更点
+・2026-11-28 「✨ 新作・更新」の枠を組み替えた
+（本人の指示）。先頭に 🎛️音響職人を置いて
+順位を上げ、枠は「音響職人・言語職人」の
+2件になった。立体職人は枠から外し、
+材料置場の「🏝️ 夢の島」の一番上へ移動
+（リンク先は今までどおり。ポータルから
+消したのではない）。リンクのURL自体は
+変わらないので、sitemap.xml の収録も
+変更なし（中身の確認だけした）。
+・2026-11-28 ロゴを押した早送り回転の間は、
+地平線の流れも速くなるようにした（前回
+「次回でいい」と本人が言った申し送りの
+1件）。流れの進み方を「仮想の時刻」
+（landClock）に変え、早送り中（ff が
+'run' の間）だけ LAND_FF_MULT 倍（12倍。
+一番手前の層で1秒に1px）の速さで進める。
+止めれば通常の速さに戻る。仕掛けパネル
+の地平線の説明にも1句足した。
+・2026-11-28 黒猫を押した時の吹き出しに、
+時刻の上へ日付を1行足した（申し送りの
+もう1件）。形式は YYYY/MM/DD（例：
+2026/11/30）。日付の文字は時刻より
+小さく、控えめな色にした。仕掛けパネル
+の黒猫の説明も合わせて直した。
+
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
 ・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
@@ -441,7 +467,8 @@ J2000）で、天の北極を中心とする星図
 ・地形 …………… 同じ script の drawLandLayer() が
 描く。4層の山並みで、高さと色は LAND、木の
 密度は TREE_GAP／TREE3_GAP、流れの速さは
-LAND_FLOW（層ごとに違う速さで横へ流れる）。
+LAND_FLOW（層ごとに違う速さで横へ流れる。
+早送り中の倍率は LAND_FF_MULT）。
 ・天の川 ………… 同じ script の MILKY_N（微光星の数）
 と MILKY_W（帯の幅）。星の点だけで描いている。
 ・黒猫 ………… 星空の script の後ろにある script
@@ -572,6 +599,7 @@ background: rgba(6,12,48,0.92); border: 1px solid #46579f;
 border-radius: 10px; padding: 6px 11px 7px; color: #eaf0ff;
 font-size: 13px; line-height: 1.5; pointer-events: none;
 opacity: 0; transition: opacity 0.25s; }
+#owlmsg .dt { font-size: 12px; color: #b9c4de; letter-spacing: 1px; }
 #owlmsg .t { font-size: 15px; color: #ffe9a8; letter-spacing: 1px; }
 #owlmsg.show { opacity: 1; }
 /* 隠し演出の魔法使い（Ver.20261128.2.23 で追加）。
@@ -652,7 +680,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <body>
 <canvas id="starsky"></canvas>
 <canvas id="owlcv" width="76" height="76"></canvas>
-<div id="owlmsg"><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
+<div id="owlmsg"><span class="dt" id="owldate"></span><br><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
 <canvas id="witchcv"></canvas>
 <div id="trickpanel">
 <div id="trickbox">
@@ -663,8 +691,8 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <li>星座は15個。本物の星の座標で置いてあるので、配置も形も、大きさの比率も本物どおりです。このページは職人の看板なので、星の配置に嘘は入れません。ただし、描いているのは主な星だけで、丸い空を平らな星図に広げるので、縁の方は少し伸びます（紙の星図と同じです）。</li>
 <li>ロゴは「月」の役です。周りが、月明かりのように淡く光っています。</li>
 <li>ロゴを押すと星空だけの表示になって回転が速くなり、もう一度押すと止まり、もう一度押すと元に戻ります。</li>
-<li>下の地平線は、天の川の写真のように両端が上がって湾曲しています。森は4層の重なりで、奥ほど淡くなっています。その4層は、それぞれ違う速さで横へゆっくり流れています。</li>
-<li>どこかに黒猫が隠れています。見つけて押すと、今の時刻と挨拶をしてくれて、流れ星も1本流れます。</li>
+<li>下の地平線は、天の川の写真のように両端が上がって湾曲しています。森は4層の重なりで、奥ほど淡くなっています。その4層は、それぞれ違う速さで横へゆっくり流れています。ロゴを押した早送りの間は、この流れも速くなります。</li>
+<li>どこかに黒猫が隠れています。見つけて押すと、今日の日付と時刻と挨拶をしてくれて、流れ星も1本流れます。</li>
 <li>1分間なにもしないでいると、魔法使いが箒に乗って、ロゴ（月）の前を飛んでいきます。</li>
 <li>検索ロボット向けに、robots.txt と sitemap.xml も置いてあります。</li>
 </ul>
@@ -686,8 +714,9 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 
 <h2>✨ 新作・更新</h2>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html" title="立体職人：文字や絵を立体視（マジックアイ／ステレオグラム）の絵に変換する道具"><b>👁️立体職人</b>
-<br><span class="d">　　文字や絵を、浮き出して見える立体視（マジックアイ）の絵に変換する道具</span></a>
+<a class="item" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html" title="音響職人：31バンドEQの高音質音楽プレイヤー"><b>🎛️音響職人</b>
+<br>　　Snow Moon Audio Player<span class="d">31バンドEQの、高音質プレイヤー
+<br>　　対応形式：MP3／FLAC／WAV／OGG／Opus／WebM／M4A／AAC</span></a>
 
 <a class="item" href="https://xsnowmoon.github.io/tools/program-checker/program-checker.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b>
 <br><span class="d">　　プログラム作成のチェックと実行<br>　　対応言語: C/組込みC/Python/HTML/CSS/JavaScript/Kotlin</span></a>
@@ -768,6 +797,8 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <summary>🏝️ 夢の島 <span class="n"> </span></summary>
 <p class="room-note">　　役目を終えて道具達。</p>
 
+<a class="item" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html"><b>👁️立体職人</b><span class="d">　文字や絵を立体視（マジックアイ）の絵に変換する道具</span></a>
+
 <a class="item" href="https://xsnowmoon.github.io/tools/platformer/platformer.html"><b>🕹️ミニ・プラットフォーマー</b><span class="d">　マリオ風横スクロール。全3ステージ</span></a>
 
 <a class="item" href="https://xsnowmoon.github.io/tools/dot-battle/dot-battle.html"><b>👾ドットモンスターバトル</b><span class="d">　ドット絵のモンスターバトル</span></a>
@@ -839,7 +870,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <script>
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.30</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.31</p>
 </div>
 
 </div>
@@ -909,7 +940,8 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      col（色）。配列の奥から順に描かれる
    ・地平線の流れ … LAND_FLOW（層ごとの速さ、
      px/分。奥から順に遅く、手前ほど速い。
-     0 にするとその層は止まる）
+     0 にするとその層は止まる）。早送り中の
+     倍率は LAND_FF_MULT（2.31 で追加）
    ・木の色 ………… その層の col を TREE_DARK 倍に
      濃くした色で自動で描く（層と一体に見せるため）
    ・木の密度 ……… TREE_GAP（4層目）／TREE3_GAP
@@ -966,8 +998,13 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     var skyCv = document.createElement('canvas');  // 星空用
     var landCvs = [];   // 地形用（層ごとに1枚。2.27 で変更）
     var landBandH = 0;  // 地形の裏画面の高さ（px。帯の分だけ）
-    var landT0 = new Date().getTime(); // 地平線の流れの
-                        // 基準の時刻（2.27 で追加）
+    var landMs = 0;     // 地平線の流れの「仮想の時刻」
+                        // （ms。2.31 で変更：通常は実時刻と
+                        // 同じ速さで進み、星空の早送り中は
+                        // LAND_FF_MULT 倍の速さで進む。
+                        // 進め方は landOff の手前の
+                        // landClock を見てください）
+    var landLastMs = -1; // 前回 landClock を呼んだ実時刻
     var landFlowOn = true; // 地平線を流すかどうか
                         // （「動きを減らす」設定では false に
                         // なる。下の reduce の所で切り替える）
@@ -1015,6 +1052,15 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
                         // 「星空みたいに微妙に時間と共に」）。
                         // 【直し方】大きくすると速くなる。
                         // 0 にするとその層は止まる
+    var LAND_FF_MULT = 12; // 星空の早送り中（ロゴを押した
+                        // 間）に、地平線の流れを何倍の速さに
+                        // するか（2.31 で追加。本人の指示
+                        // 「ロゴ押したときの地平線の動きも
+                        // 早く動くように」）。一番手前の層で
+                        // 5px/分×12＝1秒に1px の流れになる。
+                        // 止めれば通常の速さに戻る。
+                        // 【直し方】大きくすると早送り中の
+                        // 流れが速くなる。1 で通常と同じ
     var TREE_GAP = 26;   // 4層目（手前）の木の間隔の目安（px）
     var TREE3_GAP = 90;  // 3層目の木の間隔（まばらに）
     var TREE_DARK = 0.7; // 木の色の濃さ：その木が立つ層の
@@ -1633,14 +1679,39 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       return ff.from + (ff.to - ff.from) * e;
     }
 
+    // 流れの「仮想の時刻」（ms）を、前回からの経過ぶん
+    // だけ進めて返す（2.31 で追加）。通常は実時刻と同じ
+    // 速さで進む。星空の早送り中（ff の kind が 'run' の
+    // 間）は LAND_FF_MULT 倍の速さで進むので、地平線も
+    // 一緒に速く流れる。止めれば（'run' でなくなれば）
+    // 通常の速さに戻る。早送りが途中で終わっていた
+    // 場合は、終わりの時刻までの分だけ速く数える
+    function landClock(ms) {
+      if (landLastMs < 0) { landLastMs = ms; return landMs; }
+      var d = ms - landLastMs;
+      landLastMs = ms;
+      if (d <= 0) return landMs;
+      if (ff && ff.kind === 'run') {
+        var f0 = Math.max(ms - d, ff.t0);
+        var f1 = Math.min(ms, ff.t0 + ff.dur);
+        if (f1 > f0) {
+          landMs += (f1 - f0) * LAND_FF_MULT + (d - (f1 - f0));
+          return landMs;
+        }
+      }
+      landMs += d;
+      return landMs;
+    }
+
     // 地平線の、その層の今の流れ量（px）を返す（2.27 で
-    // 追加）。流れは時刻から出すので、タブが隠れていて
-    // 描画が止まっても、戻れば正しい位置にいる。
+    // 追加）。流れは仮想の時刻（landClock）から出すので、
+    // タブが隠れていて描画が止まっても、戻れば正しい
+    // 位置にいる。
     // 「動きを減らす」設定の時は landFlowOn が false で、
     // 常に 0（流れない）
     function landOff(li, ms) {
       if (!landFlowOn) return 0;
-      var off = (ms - landT0) / 60000 * LAND_FLOW[li];
+      var off = landClock(ms) / 60000 * LAND_FLOW[li];
       off = off % W;
       return off < 0 ? off + W : off;
     }
@@ -1932,8 +2003,9 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
    ・数秒に1回、両目が瞬きする（間隔は 2.5〜6秒の
      ランダム）。しっぽの先も、たまに小さく揺れる。
      「動きを減らす」設定の端末では、どちらも動かない
-   ・クリック／タップすると、近くの吹き出しに「今の
-     時刻（HH:MM）」と、その下に短い挨拶が出る（約4秒で
+   ・クリック／タップすると、近くの吹き出しに「今日の
+     日付（YYYY/MM/DD。2.31 で追加）」と「今の時刻
+     （HH:MM）」、その下に短い挨拶が出る（約4秒で
      消える）。同時に、星空に流れ星が1本流れる（星空
      script の窓口 __shootStar を使う）
    ・挨拶は時刻帯ごとのプールから選ぶ。プールの中では
@@ -1958,9 +2030,10 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
 (function () {
   var cv = document.getElementById('owlcv');
   var msg = document.getElementById('owlmsg');
+  var dateEl = document.getElementById('owldate');
   var timeEl = document.getElementById('owltime');
   var helloEl = document.getElementById('owlhello');
-  if (!cv || !msg || !timeEl || !helloEl) return;
+  if (!cv || !msg || !dateEl || !timeEl || !helloEl) return;
   var ctx = null;
   try { ctx = cv.getContext ? cv.getContext('2d') : null; } catch (e) {}
   if (!ctx) { // canvas が使えない環境では、姿も吹き出しも出さない
@@ -2192,10 +2265,13 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     place();
   };
 
-  /* ---- クリック／タップ：時刻＋挨拶＋流れ星 ---- */
+  /* ---- クリック／タップ：日付＋時刻＋挨拶＋流れ星 ---- */
   var msgTimer = null;
   function onTap() {
     var d = new Date();
+    // 日付は時刻の上に1行（YYYY/MM/DD。2.31 で追加）
+    dateEl.textContent = d.getFullYear() + '/' +
+      pad2(d.getMonth() + 1) + '/' + pad2(d.getDate());
     timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     helloEl.textContent = greeting(d);
     // 吹き出しは黒猫の左上に（右端は黒猫に合わせる）
