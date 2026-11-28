@@ -50,6 +50,67 @@ zkh17rff6d）を head に設置。来た人の見え方
 それぞれ別のアイコンを付けた。
 ・夢の島に二重に載っていた解読職人を1件に整理。
 
+■ この版（Ver.20261128.2.9）の変更点
+・2026-11-28 背景に「時間で動く星空」を追加。
+星が少し瞬いて、星座（北斗七星・カシオペア座・
+オリオン座）が時刻に合わせて回る（1時間に15°）。
+canvas の無い古いブラウザでは、今までどおり
+紺色（#060b41）の背景のまま読める。
+
+■ この版（Ver.20261128.2.10）の変更点
+・2026-11-28 星空の下に「地平線の森と山」を追加。
+画面の一番下に、奥と手前の2層の山並みと、手前の
+稜線に沿った針葉樹のシルエットを描く。ロゴ
+（月と山の円盤）の世界観に合わせたもの。地形は
+回らず（星空だけが時刻で回る）、高さは画面の
+15%ほどに抑えてあるので、本文の読みやすさは
+今までどおり。
+・星空に「天の川」の淡い帯も追加（本人のイメージ
+写真から）。斜めに流れる微光星の集まり＋うっすら
+したにじみで、星空と一緒に回る。ごく淡くして
+あるので、本文の読みやすさは損なわない。
+・星の数を 200個から 460個に増やした（本人の
+希望）。小さい淡い星を多めにして満天感を出し、
+個々の明るさは少し抑えてある。
+
+■ この版（Ver.20261128.2.11）の変更点
+・2026-11-28 天の川を「星の点だけ」で描き直した
+（本人の指摘：「変な帯でごまかさないで」）。
+帯をなぞる太い線（にじみ）を完全に撤去し、
+微光星を 260個から 1050個に増やして、中心ほど
+密で明るく・縁ほど疎で淡くなる密度分布と、
+星雲のような明るい塊の濃淡で帯を表現する。
+・地平線の山並みを 2層から 4層に増やした。
+遠い層ほど淡い紺で低く、近い層ほど濃い黒紺で
+高く重ねて奥行きを出す（空気遠近法）。稜線の
+形は層ごとに変え、木は手前の2層だけにまばらに。
+全体の高さは画面の 20% 以内に抑えてある。
+・星の数を大幅に増やした（本人の希望「10倍、
+本当は100倍でも足りないくらい」）。星の大部分
+と地形を「裏画面」に焼いて転写する方式にした
+ので、総数 約72,000個（2.10 の 737個の約98倍）
+でも毎回の描画は軽いまま。瞬く星は従来どおり
+460個を毎回描き直す。
+
+■ この版（Ver.20261128.2.12）の変更点
+・2026-11-28 地平線の色を手直し（本人の実機
+確認の指摘：「木の色を少し変えないと、せっかく
+の4層が意味ない」）。4層の色の段階を、並べれば
+4層と数えられる確かさに整え直した。木の色は、
+その木が立つ層の色を少し濃くした色に変えた
+（層と木が1つのシルエットとして読めるように）。
+星・天の川・地形の形など、その他は 2.11 のまま。
+
+■ この版（Ver.20261128.2.14）の変更点
+・2026-11-28 小さな隠し要素を追加（本人の発案）。
+右下の地形のあたりに、見つけた人だけのお楽しみ。
+目が瞬きしていて、クリックすると時刻と挨拶の
+吹き出しが出て、流れ星が1本流れる。
+・黄道12星座を追加。星占いの12星座を、既存の
+星座と同じ細い線で、北極のまわりへ輪になって
+配置した。時刻が進むと、見える顔ぶれが
+入れ替わる（2.13 は欠番。この版に一本化）。
+
 
 
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
@@ -74,6 +135,17 @@ zkh17rff6d）を head に設置。来た人の見え方
 コピーして、リンク先と名前、説明（.d）を書き換える。
 ・準備中にする …… <a> の代わりに <span class="soon"> を使う。
 ・色 ……………… <style> の body 背景と a.item の枠色。
+・星空 …………… 一番下の script（starsky）が背景に描く。
+星の数・瞬きの強さは、そこの数字で調整できる。
+・地形 …………… 同じ script の drawLand() が描く。
+4層の山並みで、高さと色は LAND、木の密度は
+TREE_GAP／TREE3_GAP。
+・天の川 ………… 同じ script の MILKY_N（微光星の数）
+と MILKY_W（帯の幅）。星の点だけで描いている。
+・フクロウ ………… 星空の script の後ろにある script
+（owl）が描く隠しキャラ。セリフはそこの POOLS、
+瞬きの間隔もそこの数字。消す時は #owlcv と
+#owlmsg の要素と、owl の script を外す。
 ・更新ボタン …… 一番下の小さな script が、時刻つきURLで
 読み直す（キャッシュ回避）。古いブラウザでは出ないだけ。
 ====================================================================
@@ -130,9 +202,27 @@ summary.n { font-size: 13px; color: #93a3c8;}
 details.room-note { margin: 0 0 8px;}
 .foot { text-align: center; font-size: 13px; color: #6d7ca3; margin-top: 24px;}
 .foot a { color: #a8c4ff;}
+/* 背景の星空（canvas）。本文の背面に敷き、クリックは邪魔しない */
+#starsky { position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+z-index: -1; pointer-events: none; }
+/* 隠しキャラのフクロウ（Ver.20261128.2.14 で追加）。
+   右下の地形の上に小さく止まっている。位置は owl の
+   script が決める。吹き出し（#owlmsg）もここで用意する */
+#owlcv { position: fixed; z-index: 3; transition: transform 0.16s; }
+#owlcv:hover { cursor: pointer; }
+#owlmsg { position: fixed; z-index: 4; max-width: 230px;
+background: rgba(6,12,48,0.92); border: 1px solid #46579f;
+border-radius: 10px; padding: 6px 11px 7px; color: #eaf0ff;
+font-size: 13px; line-height: 1.5; pointer-events: none;
+opacity: 0; transition: opacity 0.25s; }
+#owlmsg .t { font-size: 15px; color: #ffe9a8; letter-spacing: 1px; }
+#owlmsg.show { opacity: 1; }
 </style>
 </head>
 <body>
+<canvas id="starsky"></canvas>
+<canvas id="owlcv" width="76" height="76"></canvas>
+<div id="owlmsg"><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
 <div class="wrap">
 
 <div class="head">
@@ -292,9 +382,854 @@ details.room-note { margin: 0 0 8px;}
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
 <p>(C) Snow Moon<br>
-Ver.20261128.2.8</p>
+Ver.20261128.2.14</p>
 </div>
 
 </div>
+<script>
+/* ================================================================
+   背景の星空（Ver.20261128.2.9 で追加）
+   ・星が少し瞬く（明滅は控えめ）
+   ・星空全体が「天の北極」を中心に、時刻に合わせて回る
+     （24時間で1周＝1時間に15°、実際の星空の動き）
+   ・地平線の地形（Ver.20261128.2.10 で追加、2.11 で
+     4層に拡張、2.12 で色を調整）：画面の下端に
+     山並みと針葉樹のシルエット。遠い層ほど淡い紺で
+     低く、近い層ほど濃く・高く重ねて奥行きを出す。
+     木は、その木が立つ層の色を少し濃くした色で描く
+     （層と木が1つのシルエットに見えるように）。
+     地形は回らない
+   ・天の川（Ver.20261128.2.10 で追加、2.11 で描き直し）：
+     斜めに流れる淡い星の帯。星の点だけで描く（帯を
+     なぞる線・にじみは使わない）。中心ほど密で明るく、
+     縁ほど疎で淡く、星雲のような明るい塊の濃淡も
+     星の集まりで作る。星空と一緒に回る
+   ・黄道12星座（Ver.20261128.2.14 で追加）：星占いの
+     12星座を、既存の星座と同じ細い線で追加。黄道の
+     帯を思わせるように、天の北極のまわりへ輪になって
+     並べた。星空と一緒に回るので、時刻が進むと
+     見える顔ぶれが入れ替わる。ラベルは付けない
+   ・星の大部分（静止層）と地形は「裏画面」に一度
+     だけ描いて焼き付け、画面へは転写するだけ。
+     星が何万個あっても毎回の描画は軽いまま
+   ・canvas が使えない古いブラウザでは何も起きず、
+     今までどおり紺色（#060b41）の背景で読める
+   【直し方】
+   ・星の数 ………… STAR_N（瞬く星）／STATIC_N
+     （静止層の星）。増やすと満天の密度が上がる
+   ・瞬きの強さ …… TWINKLE（0 で瞬きなし、0.3 で強め）
+   ・北極の位置 …… build() の pole.x / pole.y
+   ・星座の形・場所 … CONS（cx・cy が場所、pts が形）。
+     黄道12星座も CONS の後半に同じ形式で並んでいる
+   ・山の高さ・色 … LAND の各層の h（高さの割合）と
+     col（色）。配列の奥から順に描かれる
+   ・木の色 ………… その層の col を TREE_DARK 倍に
+     濃くした色で自動で描く（層と一体に見せるため）
+   ・木の密度 ……… TREE_GAP（4層目）／TREE3_GAP
+     （3層目）。小さいほど木が多い
+   ・天の川の濃さ … MILKY_N（微光星の数。増やすほど
+     帯が濃くなる）
+   ・天の川の幅 …… MILKY_W（帯の幅。中心から縁まで
+     の目安で、北極からの最大距離 R に対する割合）
+   ================================================================ */
+(function () {
+  try {
+    var cv = document.getElementById('starsky');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+
+    var STAR_N = 460;     // 瞬く星の数（毎回描き直す組）
+    var STATIC_N = 48000; // 静止層の星の数（裏画面に焼く組。
+                          // 2.11 で満天の密度まで大幅増量）
+    var TWINKLE = 0.18; // 瞬きの振れ幅（明るさの割合。控えめ）
+    var stars = [];     // ランダムな星（北極まわりの極座標で持つ）
+    var cstars = [];    // 星座の星（同上）
+    var clines = [];    // 星座の線 [星番号, 星番号] の組
+    var pole = { x: 0, y: 0 }; // 天の北極（回転の中心）
+    var R = 0; // 北極から一番遠い角までの距離（星空の円盤の半径）
+    var W = 0, H = 0;
+    var shoot = null; // 流れ星の状態（2.14 で追加。フクロウを
+                      // クリックした時だけ、窓口 __shootStar から流れる）
+
+    // 裏画面（オフスクリーン）。星の大部分と地形は、ここに
+    // 一度だけ描いて焼き付けておき、画面へは転写するだけ
+    // にする。星が何万個あっても毎回の描画が軽いのはこのため
+    var skyCv = document.createElement('canvas');  // 星空用
+    var landCv = document.createElement('canvas'); // 地形用
+
+    // 地平線の地形（2.10 で追加。星空と違って回らない）。
+    // 2.11 で 4層に拡張：奥から順に「淡い紺で低い →
+    // 濃い黒紺で高い」と重ねて、空気遠近法の奥行きを出す。
+    // 2.12 で色の段階を整え直した：旧配色は暗い側の
+    // 段階が潰れて（特に3層目が背景とほぼ同化して）
+    // 4層と数えられなかったため、明るさの段差が
+    // 均等になるよう各層を引き離した。派手にはせず、
+    // 夜の紺の範囲の中で「並べれば4層と分かる」確かさ
+    // にしてある。
+    // h＝稜線の基準の高さ（画面の高さに対する割合）、
+    // amp＝うねりの大きさ、f＝波の細かさ（層ごとに変えて
+    // 形を使い回さない）、w＝波の混ぜ方、col＝色
+    var LAND = [
+      { h: 0.055, amp: 0.020, col: '#29387f', f: [3.2, 7.9, 15.0],  w: [0.30, 0.10] },
+      { h: 0.085, amp: 0.028, col: '#1c2966', f: [4.6, 10.5, 21.0], w: [0.35, 0.15] },
+      { h: 0.120, amp: 0.034, col: '#111c4c', f: [5.8, 13.2, 26.0], w: [0.25, 0.20] },
+      { h: 0.148, amp: 0.035, col: '#040824', f: [7.3, 16.8, 31.0], w: [0.30, 0.20] }
+    ];
+    var TREE_GAP = 26;   // 4層目（手前）の木の間隔の目安（px）
+    var TREE3_GAP = 90;  // 3層目の木の間隔（まばらに）
+    var TREE_DARK = 0.7; // 木の色の濃さ：その木が立つ層の
+                         // 色をこの倍率で濃くして描く
+                         // （層と一体のシルエットに見せつつ、
+                         // 背後の層との境目で木と分かるように）
+    var landPts = [];    // 各層の稜線（高さの割合の列）
+    var trees3 = [];     // 3層目の稜線に立つ木（小さめ）
+    var trees4 = [];     // 4層目の稜線に立つ木
+
+    // 天の川（2.10 で追加、2.11 で星の点だけに描き直し。
+    // 静止層として裏画面に焼き、星空と一緒に回る）
+    var MILKY_N = 24000; // 天の川の微光星の数
+    var MILKY_W = 0.16;  // 帯の幅（中心から縁までの目安。
+                         // 北極からの最大距離 R に対する割合）
+
+    /* 星座の形。cx・cy は画面に対する場所（割合）、
+       sc は大きさ、pts は星座の中の相対位置（y は下向き）、
+       lines は星と星を結ぶ線 */
+    var CONS = [
+      { // 北斗七星（おおぐま座）
+        cx: 0.28, cy: 0.30, sc: 0.36,
+        pts: [[0.55, -0.18], [0.55, 0.18], [0.05, 0.22], [0.02, -0.12],
+              [-0.28, -0.20], [-0.55, -0.32], [-0.85, -0.22]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]]
+      },
+      { // カシオペア座（W字）
+        cx: 0.74, cy: 0.20, sc: 0.27,
+        pts: [[-0.60, 0.05], [-0.30, -0.18], [0.0, 0.02],
+              [0.28, -0.22], [0.55, -0.05]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4]]
+      },
+      { // オリオン座（肩・三つ星・足）
+        cx: 0.58, cy: 0.64, sc: 0.32,
+        pts: [[-0.30, -0.45], [0.32, -0.42], [-0.11, 0.0], [0.0, 0.04],
+              [0.11, 0.08], [-0.22, 0.48], [0.26, 0.52]],
+        lines: [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]]
+      },
+      /* ---- 黄道12星座（Ver.20261128.2.14 で追加） ----
+         星占いの12星座。主な星の並びを、形が分かる範囲で
+         簡略化してある（星の相対配置は各星座の実際の
+         並びが元）。配置は黄道の帯を思わせるように、
+         天の北極（cx=0.50、cy=0.10）のまわりへ、約30°
+         きざみの輪になって黄道の順（牡羊→魚）に並べた。
+         星空と一緒に回るので、時刻が進むと見える
+         顔ぶれが入れ替わる */
+      { // 牡羊座（折れ曲がった小さな線）
+        cx: 0.50, cy: -0.50, sc: 0.15,
+        pts: [[0.55, -0.20], [0.30, -0.05], [-0.35, 0.10], [-0.80, 0.25]],
+        lines: [[0, 1], [1, 2], [2, 3]]
+      },
+      { // 牡牛座（ヒアデスのV字＋角。右下の明るい星がアルデバラン）
+        cx: 0.78, cy: -0.42, sc: 0.20,
+        pts: [[-0.85, -0.50], [-0.60, -0.35], [-0.35, -0.12], [-0.12, 0.10],
+              [0.08, 0.32], [-0.02, -0.18], [0.12, -0.42]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6]]
+      },
+      { // 双子座（カストルとポルックスの双子が縦に並ぶ）
+        cx: 0.98, cy: -0.20, sc: 0.20,
+        pts: [[-0.25, -0.60], [-0.28, -0.20], [-0.30, 0.15], [-0.32, 0.50],
+              [0.20, -0.55], [0.22, -0.15], [0.24, 0.20], [0.26, 0.55]],
+        lines: [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [0, 4], [2, 6]]
+      },
+      { // 蟹座（Y字型）
+        cx: 1.05, cy: 0.10, sc: 0.16,
+        pts: [[0.05, -0.55], [0.0, -0.10], [-0.05, 0.25], [-0.35, 0.55],
+              [0.40, 0.50]],
+        lines: [[0, 1], [1, 2], [2, 3], [2, 4]]
+      },
+      { // 獅子座（鎌の形の頭＋東の三角形の胴）
+        cx: 0.98, cy: 0.40, sc: 0.22,
+        pts: [[-0.15, 0.45], [-0.12, 0.08], [-0.20, -0.25], [-0.38, -0.45],
+              [-0.60, -0.42], [-0.68, -0.18], [0.28, -0.18], [0.62, 0.12],
+              [0.30, 0.45]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [1, 6], [6, 7],
+                [7, 8], [8, 0]]
+      },
+      { // 乙女座（枝分かれする並び。下の明るい星がスピカ）
+        cx: 0.78, cy: 0.62, sc: 0.22,
+        pts: [[-0.70, -0.30], [-0.45, -0.05], [-0.20, 0.05], [-0.35, 0.30],
+              [0.05, 0.25], [0.30, 0.45], [0.15, -0.20], [0.45, -0.35]],
+        lines: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [2, 6], [6, 7]]
+      },
+      { // 天秤座（天秤の皿が2つ下がる形）
+        cx: 0.50, cy: 0.70, sc: 0.17,
+        pts: [[0.0, -0.50], [-0.18, -0.12], [0.22, -0.18], [-0.50, 0.40],
+              [0.50, 0.40]],
+        lines: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4]]
+      },
+      { // 蠍座（頭から長い尾が曲がり、毒針が跳ね上がる）
+        cx: 0.23, cy: 0.62, sc: 0.26,
+        pts: [[-0.75, -0.45], [-0.60, -0.28], [-0.70, -0.12], [-0.48, 0.02],
+              [-0.34, 0.18], [-0.22, 0.34], [-0.12, 0.48], [-0.02, 0.60],
+              [0.12, 0.68], [0.28, 0.70], [0.42, 0.63], [0.50, 0.48],
+              [0.52, 0.32], [0.64, 0.22]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
+                [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13]]
+      },
+      { // 射手座（ティーポットの形）
+        cx: 0.02, cy: 0.40, sc: 0.20,
+        pts: [[-0.58, 0.28], [-0.32, 0.02], [-0.06, 0.30], [0.30, 0.34],
+              [0.44, 0.02], [0.16, -0.16], [-0.12, -0.30], [-0.32, -0.14],
+              [-0.10, -0.50]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
+                [7, 1], [6, 8]]
+      },
+      { // 山羊座（浅いブーメラン型）
+        cx: -0.05, cy: 0.10, sc: 0.21,
+        pts: [[-0.80, -0.30], [-0.55, -0.08], [-0.25, 0.08], [0.05, 0.16],
+              [0.35, 0.10], [0.60, -0.08], [0.82, -0.28]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]
+      },
+      { // 水瓶座（壺の小さな三角から、水がジグザグに流れる）
+        cx: 0.02, cy: -0.20, sc: 0.21,
+        pts: [[-0.50, -0.40], [-0.20, -0.25], [0.05, -0.35], [0.30, -0.15],
+              [0.15, 0.05], [0.40, 0.15], [0.25, 0.35], [0.50, 0.45],
+              [-0.62, -0.20], [-0.38, -0.18]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
+                [0, 8], [8, 9], [9, 0]]
+      },
+      { // 魚座（2匹の魚を長い紐がV字に結ぶ。結び目が下の頂点）
+        cx: 0.23, cy: -0.42, sc: 0.24,
+        pts: [[0.0, 0.75], [-0.08, 0.40], [-0.15, 0.05], [-0.20, -0.30],
+              [-0.28, -0.50], [-0.12, -0.63], [0.03, -0.50], [0.15, 0.45],
+              [0.30, 0.20], [0.45, -0.02], [0.62, -0.12], [0.55, -0.30],
+              [0.73, -0.27]],
+        lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3],
+                [0, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12],
+                [12, 10]]
+      }
+    ];
+
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+
+    /* ---- 地平線の地形（2.10 で追加） ---- */
+
+    // 山の稜線を作る。base＝基準の高さ、amp＝うねりの大きさ
+    // （どちらも画面の高さに対する割合）。
+    // 横位置 fx（0〜1、0.02 刻み）ごとの「高さの割合」の列を返す。
+    // サイン波を3つ重ねて、なだらかな山並みにする。
+    // f1〜f3＝波の細かさ、w2・w3＝波の混ぜ方で、層ごとに
+    // 違う形になる（同じ波形の使い回しにしないため）
+    function makeRidge(base, amp, f1, f2, f3, w2, w3) {
+      var pts = [], fx, w1 = 1 - w2 - w3;
+      var p1 = rnd(0, 6.3), p2 = rnd(0, 6.3), p3 = rnd(0, 6.3);
+      for (fx = 0; fx <= 1.001; fx += 0.02) {
+        pts.push(base + amp * (w1 * Math.sin(fx * f1 + p1) +
+                               w2 * Math.sin(fx * f2 + p2) +
+                               w3 * Math.sin(fx * f3 + p3)));
+      }
+      return pts;
+    }
+
+    // 稜線の、横位置 fx（0〜1）での高さ（割合）を返す（点の間は直線で補間）
+    function ridgeH(pts, fx) {
+      var f = fx / 0.02, i = Math.floor(f);
+      if (i < 0) i = 0;
+      if (i >= pts.length - 1) return pts[pts.length - 1];
+      return pts[i] + (pts[i + 1] - pts[i]) * (f - i);
+    }
+
+    // 稜線から画面の下端までを塗る（c＝描く先の context）
+    function fillRidge(c, pts, color) {
+      var i;
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(0, H);
+      for (i = 0; i < pts.length; i++) {
+        c.lineTo(i * 0.02 * W, H - pts[i] * H);
+      }
+      c.lineTo(W, H);
+      c.closePath();
+      c.fill();
+    }
+
+    // 針葉樹（松・杉）のシルエットを1本描く（c＝描く先）。
+    // x＝幹の横位置、yBase＝根元の y、s＝木の高さ（px）。
+    // 傘の三角を3段重ねるだけの簡単な形
+    function drawTree(c, x, yBase, s) {
+      var w = s * 0.40; // 傘の広がり具合
+      c.beginPath();
+      c.moveTo(x - w * 0.50, yBase - s * 0.42); // 上段
+      c.lineTo(x, yBase - s);
+      c.lineTo(x + w * 0.50, yBase - s * 0.42);
+      c.closePath();
+      c.moveTo(x - w * 0.66, yBase - s * 0.24); // 中段
+      c.lineTo(x, yBase - s * 0.74);
+      c.lineTo(x + w * 0.66, yBase - s * 0.24);
+      c.closePath();
+      c.moveTo(x - w * 0.82, yBase - s * 0.05); // 下段
+      c.lineTo(x, yBase - s * 0.48);
+      c.lineTo(x + w * 0.82, yBase - s * 0.05);
+      c.closePath();
+      c.fill();
+      c.fillRect(x - s * 0.03, yBase - s * 0.10, s * 0.06, s * 0.10); // 幹
+    }
+
+    // 色（'#rrggbb'）を f 倍に濃くした色を返す。
+    // 木の色を「その木が立つ層の色から自動で決める」ために
+    // 使う（2.12 で追加。木だけ別の色にすると層の区別が
+    // 壊れるため、層の色を少し濃くした色で描く）
+    function shade(col, f) {
+      var r = Math.round(parseInt(col.substr(1, 2), 16) * f);
+      var g = Math.round(parseInt(col.substr(3, 2), 16) * f);
+      var b = Math.round(parseInt(col.substr(5, 2), 16) * f);
+      function h2(n) { return (n < 16 ? '0' : '') + n.toString(16); }
+      return '#' + h2(r) + h2(g) + h2(b);
+    }
+
+    // 地平線の地形を描く（c＝描く先。裏画面に焼いておく）。
+    // 奥の層から順に重ね、木は3層目と4層目（手前の2層）の
+    // 稜線にだけ、その層の色を少し濃くした色（shade）で
+    // まばらに立てる。層と木が1つのシルエットとして
+    // 読めるようにするため（2.12 で変更）。
+    // 星空と違って回転しない
+    function drawLand(c) {
+      var i, li, tr;
+      for (li = 0; li < LAND.length; li++) {
+        fillRidge(c, landPts[li], LAND[li].col);
+        if (li === 2) { // 3層目：小さめの木をまばらに
+          c.fillStyle = shade(LAND[2].col, TREE_DARK);
+          for (i = 0; i < trees3.length; i++) {
+            tr = trees3[i];
+            drawTree(c, tr.fx * W, H - ridgeH(landPts[2], tr.fx) * H + 1, tr.s);
+          }
+        }
+        if (li === 3) { // 4層目（一番手前）
+          c.fillStyle = shade(LAND[3].col, TREE_DARK);
+          for (i = 0; i < trees4.length; i++) {
+            tr = trees4[i];
+            drawTree(c, tr.fx * W, H - ridgeH(landPts[3], tr.fx) * H + 1, tr.s);
+          }
+        }
+      }
+    }
+
+    // 画面上の点（x, y）を、北極まわりの極座標（角度・距離）に変える
+    function toPolar(x, y) {
+      var dx = x - pole.x, dy = y - pole.y;
+      return { a: Math.atan2(dy, dx), r: Math.sqrt(dx * dx + dy * dy) };
+    }
+
+    // 今の時刻から空の回転角（ラジアン）を出す。24時間で1周
+    function skyAngle(d) {
+      var h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+      return h * 15 * Math.PI / 180; // 1時間に15°
+    }
+
+    // 星空を作り直す（開いた時と、画面サイズが変わった時）
+    function build() {
+      W = window.innerWidth || document.documentElement.clientWidth;
+      H = window.innerHeight || document.documentElement.clientHeight;
+      cv.width = W; cv.height = H;
+      pole.x = W * 0.5; pole.y = H * 0.10; // 北極は画面上方・中央付近
+      // 北極から一番遠い角までの距離（回っても隅が空にならないように）
+      R = Math.sqrt(Math.pow(Math.max(pole.x, W - pole.x), 2) +
+                    Math.pow(H - pole.y, 2)) * 1.02;
+      var i, p;
+      stars = [];
+      for (i = 0; i < STAR_N; i++) {
+        stars.push({
+          a: Math.random() * Math.PI * 2,      // 角度は一様に
+          r: Math.sqrt(Math.random()) * R,     // 距離は円盤に均等に
+          size: rnd(0.4, 1.2),                 // 星の大きさ（小さめ中心）
+          base: rnd(0.18, 0.55),               // 基本の明るさ（淡め中心）
+          ph: rnd(0, Math.PI * 2),             // 瞬きの位相（星ごとに違う）
+          sp: rnd(0.4, 1.1)                    // 瞬きの速さ
+        });
+      }
+      // 明るい星を少しだけ混ぜる
+      for (i = 0; i < 12 && i < stars.length; i++) {
+        stars[i].size = rnd(1.4, 1.8);
+        stars[i].base = rnd(0.6, 0.85);
+      }
+      // 星座の星も極座標に直して、回転に一緒に乗せる
+      cstars = []; clines = [];
+      var s = Math.min(W, H), c, con, idx;
+      for (c = 0; c < CONS.length; c++) {
+        con = CONS[c]; idx = [];
+        for (i = 0; i < con.pts.length; i++) {
+          p = toPolar(con.cx * W + con.pts[i][0] * con.sc * s,
+                      con.cy * H + con.pts[i][1] * con.sc * s);
+          idx.push(cstars.length);
+          cstars.push({ a: p.a, r: p.r });
+        }
+        for (i = 0; i < con.lines.length; i++) {
+          clines.push([idx[con.lines[i][0]], idx[con.lines[i][1]]]);
+        }
+      }
+      // 地形を作る（星空と違って回らない）。4層ぶんの稜線と
+      // 木を用意して、地形用の裏画面に焼いておく
+      landPts = [];
+      for (i = 0; i < LAND.length; i++) {
+        landPts.push(makeRidge(LAND[i].h, LAND[i].amp,
+                               LAND[i].f[0], LAND[i].f[1], LAND[i].f[2],
+                               LAND[i].w[0], LAND[i].w[1]));
+      }
+      trees3 = []; trees4 = [];
+      var tx;
+      for (tx = rnd(20, 60); tx < W - 10; tx += TREE3_GAP * rnd(0.7, 1.6)) {
+        trees3.push({ fx: tx / W, s: rnd(8, 15) });  // 3層目：小さくまばら
+      }
+      for (tx = rnd(4, 14); tx < W - 4; tx += TREE_GAP * rnd(0.6, 1.5)) {
+        trees4.push({ fx: tx / W, s: rnd(11, 24) }); // 4層目：木の高さ 11〜24px
+      }
+      landCv.width = W; landCv.height = H;
+      drawLand(landCv.getContext('2d'));
+
+      // 星空の静止層を裏画面に焼く。天の川の微光星と通常の
+      // 星を、北極を中心とする円盤の上に「点」で描く
+      // （帯をなぞる線や面は描かない。2.11 で本人の指示）。
+      // 回転は、画面へ転写する時にまとめて掛ける。
+      // 星は「色×明るさ」のグループに分けてから一気に塗ると
+      // 速い（fillStyle の切り替えが少なくて済む）
+      var OS = Math.min(Math.ceil(R * 2), 2800); // 裏画面の一辺（px）
+      var osc = OS / (R * 2);                    // 世界→裏画面の縮尺
+      skyCv.width = OS; skyCv.height = OS;
+      var sc2 = skyCv.getContext('2d');
+      var buckets = {}; // キー「色|明るさ」→ [x, y, 大きさ, ...] の列
+      function plot(dx, dy, size, alpha, col) {
+        var aq = Math.round(alpha / 0.04) * 0.04;
+        if (aq < 0.04) aq = 0.04;
+        if (aq > 0.96) aq = 0.96;
+        var key = col + '|' + aq.toFixed(2), b = buckets[key];
+        if (!b) b = buckets[key] = [];
+        b.push(OS / 2 + dx * osc, OS / 2 + dy * osc, size * osc);
+      }
+      // 天の川：帯の軸（直線）に沿って微光星だけをばらまく。
+      // 中心ほど密で明るく、縁ほど疎で淡くなる密度分布。
+      // 所々に「明るい塊（星雲）」の中心を置き、星の一部を
+      // その周りに集めて、星雲のような濃淡を作る。
+      // 軸の向きは開くたびに変わる
+      var bang = rnd(0, Math.PI);                 // 帯の向き
+      var ux = Math.cos(bang), uy = Math.sin(bang); // 軸方向
+      var vx = -uy, vy = ux;                        // 軸と直角の方向
+      var clumps = []; // 明るい塊の中心（軸方向の位置 -1〜1）
+      var mi, mt, moN, cf, bs, cc;
+      for (mi = 0; mi < 6; mi++) clumps.push(rnd(-0.85, 0.85));
+      for (mi = 0; mi < MILKY_N; mi++) {
+        if (Math.random() < 0.45) {
+          // 塊の周りに集める（星雲のような濃淡になる）
+          mt = clumps[(Math.random() * clumps.length) | 0] +
+               (rnd(-1, 1) + rnd(-1, 1)) / 2 * 0.18;
+          bs = 1.3; // 塊の中は少し明るく
+        } else {
+          mt = rnd(-1, 1);
+          mt = mt * Math.abs(mt); // 帯の中央寄りの分布にする
+          bs = 1;
+        }
+        // 幅方向のずれ（3つの平均で中央に寄る分布にする）
+        moN = (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) / 3; // -1〜1
+        cf = Math.exp(-moN * moN * 2.0); // 中心=1、縁ほど小さい
+        cc = Math.random(); // 色：白〜淡い青が基本、ごく一部に色味
+        plot(ux * (mt * R) + vx * (moN * R * MILKY_W),
+             uy * (mt * R) + vy * (moN * R * MILKY_W),
+             rnd(0.3, 1.0) * (0.7 + cf * 0.5), // 中心ほど少し大きい
+             Math.min(0.5, (0.05 + 0.33 * cf) * rnd(0.45, 1) * bs),
+             cc < 0.78 ? '215,228,255' :
+             (cc < 0.92 ? '240,245,255' : '255,240,218'));
+      }
+      // 通常の静止星：円盤全体に均等にばらまく。明るさは
+      // 淡い側に寄せて（2乗分布）、点の密度で満天を作る
+      var si, sa, sr;
+      for (si = 0; si < STATIC_N; si++) {
+        sa = Math.random() * Math.PI * 2;
+        sr = Math.sqrt(Math.random()) * R;
+        cc = Math.random();
+        plot(sr * Math.cos(sa), sr * Math.sin(sa),
+             rnd(0.4, 1.1),
+             0.05 + 0.30 * Math.pow(Math.random(), 2),
+             cc < 0.80 ? '215,228,255' :
+             (cc < 0.93 ? '240,245,255' : '255,240,218'));
+      }
+      // グループごとにまとめて塗る
+      var bk, bv, bi2, pr;
+      for (bk in buckets) {
+        if (!buckets.hasOwnProperty(bk)) continue;
+        bv = buckets[bk];
+        pr = bk.split('|');
+        sc2.fillStyle = 'rgba(' + pr[0] + ',' + pr[1] + ')';
+        for (bi2 = 0; bi2 < bv.length; bi2 += 3) {
+          sc2.fillRect(bv[bi2] - bv[bi2 + 2] / 2,
+                       bv[bi2 + 1] - bv[bi2 + 2] / 2,
+                       bv[bi2 + 2], bv[bi2 + 2]);
+        }
+      }
+    }
+
+    // 星空を描く
+    function draw(now) {
+      var rot = skyAngle(now);        // 時刻から回転角
+      var t = now.getTime() / 1000;   // 瞬き用
+      var i, x, y, a, st, al, pos = [];
+      ctx.clearRect(0, 0, W, H);
+      // 静止層（天の川＋通常の星）を裏画面から転写する。
+      // 北極を中心に回転させて描くので、星空全体が
+      // 時刻に合わせて回る。星の点は裏画面に焼いてあるので、
+      // 何万個あっても毎回の描画はこの転写が中心で軽い
+      ctx.save();
+      ctx.translate(pole.x, pole.y);
+      ctx.rotate(rot);
+      ctx.drawImage(skyCv, -R, -R, R * 2, R * 2);
+      ctx.restore();
+      // 星座の星の現在位置
+      for (i = 0; i < cstars.length; i++) {
+        a = cstars[i].a + rot;
+        pos.push([pole.x + cstars[i].r * Math.cos(a),
+                  pole.y + cstars[i].r * Math.sin(a)]);
+      }
+      // 星座の線（ごく薄く）
+      ctx.strokeStyle = 'rgba(150,180,255,0.13)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (i = 0; i < clines.length; i++) {
+        ctx.moveTo(pos[clines[i][0]][0], pos[clines[i][0]][1]);
+        ctx.lineTo(pos[clines[i][1]][0], pos[clines[i][1]][1]);
+      }
+      ctx.stroke();
+      // ランダムな星（瞬きつき。サイン波で星ごとに位相をずらす）
+      for (i = 0; i < stars.length; i++) {
+        st = stars[i];
+        a = st.a + rot;
+        x = pole.x + st.r * Math.cos(a);
+        y = pole.y + st.r * Math.sin(a);
+        if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
+        al = st.base * (1 - TWINKLE + TWINKLE * Math.sin(t * st.sp + st.ph));
+        ctx.fillStyle = 'rgba(220,232,255,' + al.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, st.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 星座の星（少し明るく、瞬きなし）
+      ctx.fillStyle = 'rgba(235,242,255,0.9)';
+      for (i = 0; i < pos.length; i++) {
+        if (pos[i][0] < -4 || pos[i][0] > W + 4 ||
+            pos[i][1] < -4 || pos[i][1] > H + 4) continue;
+        ctx.beginPath();
+        ctx.arc(pos[i][0], pos[i][1], 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 流れ星（2.14 で追加。普段は流れず、フクロウを
+      // クリックした時だけ1本、スッと横切って消える）
+      if (shoot) {
+        var sp = (now.getTime() - shoot.t0) / 900; // 進み具合 0〜1
+        if (sp >= 1) {
+          shoot = null;
+        } else {
+          var se = sp * (2 - sp); // 最初は速く、だんだん緩やかに
+          var sx = shoot.x + shoot.dir * se * W * 0.26; // 頭の位置
+          var sy = shoot.y + se * H * 0.15;
+          var tl = Math.min(W, H) * 0.16;               // 尾の長さ
+          var ta = Math.atan2(H * 0.15, shoot.dir * W * 0.26); // 進む向き
+          var fade = sp < 0.15 ? sp / 0.15 : 1 - (sp - 0.15) / 0.85;
+          var sgi, f0, f1;
+          ctx.lineCap = 'round';
+          for (sgi = 9; sgi >= 0; sgi--) { // 尾は頭から遠いほど細く淡く
+            f0 = sgi / 10; f1 = (sgi + 1) / 10;
+            ctx.strokeStyle = 'rgba(235,242,255,' +
+              (0.55 * fade * (1 - f0)).toFixed(3) + ')';
+            ctx.lineWidth = 2.2 * (1 - f0) + 0.4;
+            ctx.beginPath();
+            ctx.moveTo(sx - Math.cos(ta) * tl * f0,
+                       sy - Math.sin(ta) * tl * f0);
+            ctx.lineTo(sx - Math.cos(ta) * tl * f1,
+                       sy - Math.sin(ta) * tl * f1);
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * fade).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.8, 0, Math.PI * 2); // 頭は小さく明るく
+          ctx.fill();
+        }
+      }
+      // 地平線の地形（裏画面から転写。地形は回らない）
+      ctx.drawImage(landCv, 0, 0);
+    }
+
+    build();
+    draw(new Date());
+    // 「動きを減らす」設定の端末では、静止した星空のままにする
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      // 100msごとに描き直す（瞬きのため）。タブが隠れている時は休む
+      setInterval(function () {
+        if (document.hidden) return;
+        draw(new Date());
+      }, 100);
+    }
+    // 画面サイズが変わったら星空を作り直す
+    if (window.addEventListener) {
+      var rsz = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(rsz);
+        rsz = setTimeout(function () { build(); draw(new Date()); }, 200);
+      }, false);
+    }
+
+    // 隠しキャラのフクロウ（2.14）から使う小さな窓口。
+    // 流れ星を1本流す（「動きを減らす」設定の端末では流さない）
+    window.__shootStar = function () {
+      if (reduce) return;
+      shoot = { t0: new Date().getTime(),
+                x: rnd(W * 0.30, W * 0.95), y: rnd(H * 0.04, H * 0.28),
+                dir: Math.random() < 0.5 ? -1 : 1 };
+    };
+    // 一番手前の地形（4層目）の稜線の、横位置 fx（0〜1）での
+    // 高さを、画面の上からの px で返す。フクロウの止まり
+    // 位置を決めるために使う（地形がまだ無い時は null）
+    window.__owlPerchY = function (fx) {
+      if (!landPts || landPts.length < 4) return null;
+      return H - ridgeH(landPts[3], fx) * H;
+    };
+  } catch (e) {
+    // 失敗しても紺色背景のまま読めるので、何もしない
+  }
+})();
+</script>
+<script>
+/* ================================================================
+   隠しキャラのフクロウ（Ver.20261128.2.14 で追加）
+   ・画面の右下、一番手前の地形（4層目）の稜線に、小さく
+     シルエットで止まっている（説明やラベルは付けない。
+     見つけた人だけのお楽しみ）
+   ・数秒に1回、両目が瞬きする（間隔は 2.5〜6秒の
+     ランダム。「動きを減らす」設定の端末では瞬きしない）
+   ・クリック／タップすると、近くの吹き出しに「今の
+     時刻（HH:MM）」と、その下に短い挨拶が出る（約4秒で
+     消える）。同時に、星空に流れ星が1本流れる（星空
+     script の窓口 __shootStar を使う）
+   ・挨拶は時刻帯ごとのプールから選ぶ。プールの中では
+     「分の10の位」（10分スロット）で切り替わるので、
+     10分ごとに表情が変わる体感になる。正時（○時
+     ちょうど）には専用のひと言、たまに（約12回に1回）
+     レアなひと言も混ざる
+   ・止まり位置は、星空 script の窓口 __owlPerchY で
+     4層目の稜線の高さを聞いて合わせる。地形は画面
+     サイズで作り直されるので、リサイズ時にも追従する
+   ・canvas が使えない環境では何も出ない（邪魔もしない）
+   【直し方】
+   ・セリフ …………… POOLS（時刻帯ごと）／RARE（レア）／
+     ONHOUR（正時）。文案は夜・月・工房に寄せた短い物
+   ・大きさ ………… OWL_W／OWL_H（canvas の大きさ）
+   ・瞬きの間隔 …… blinkLoop() の 2500 と 3500 の数字
+   ================================================================ */
+(function () {
+  var cv = document.getElementById('owlcv');
+  var msg = document.getElementById('owlmsg');
+  var timeEl = document.getElementById('owltime');
+  var helloEl = document.getElementById('owlhello');
+  if (!cv || !msg || !timeEl || !helloEl) return;
+  var ctx = null;
+  try { ctx = cv.getContext ? cv.getContext('2d') : null; } catch (e) {}
+  if (!ctx) { // canvas が使えない環境では、姿も吹き出しも出さない
+    cv.style.display = 'none';
+    msg.style.display = 'none';
+    return;
+  }
+
+  var OWL_W = 76, OWL_H = 76; // フクロウの描画エリア（px）
+
+  /* ---- 挨拶のプール（時刻帯ごと・各6つ）。
+     10分スロット（分の10の位 0〜5）と時刻で順送りに
+     選ぶので、同じプールでも10分ごとに顔が変わる ---- */
+  var POOLS = [
+    { h: [0, 1, 2, 3, 4], lines: [ // 深夜：眠そうに
+      'ふわぁ…ねむい…', '夜更かしさんだね', '月がまぶしい…',
+      '静かな工房だ…', 'ほー…ほー…（ねむい）', '夜中の月守り中…'] },
+    { h: [5, 6, 7], lines: [ // 朝
+      'おはよう、早起きだね', '朝の月はお見送り', '工房、そろそろ開店',
+      'いい朝だね', 'ほー、おはよう', '朝ごはん、食べた？'] },
+    { h: [8, 9, 10, 11], lines: [ // 午前
+      'いらっしゃい', '今日も作ろう', 'お仕事、がんばって',
+      '日なたは眠い…', 'ほー、こんにちは', 'いい天気だといいね'] },
+    { h: [12, 13, 14], lines: [ // 昼
+      'お昼だよ', 'ひとやすみ、ひとやすみ', 'お昼寝の時間…',
+      'ごはん、食べた？', 'ほー、こんにちは', '午後も、ぼちぼち'] },
+    { h: [15, 16, 17], lines: [ // 午後
+      'おつかれさま', '夕方が近いよ', 'もうひとふんばり',
+      'おやつの時間？', 'ほー、おつかれ', '西日はまぶしい…'] },
+    { h: [18, 19, 20], lines: [ // 夕方
+      'おかえり', '月が出てきたよ', '夕ごはんの時間だね',
+      '今日もおつかれさま', 'ほー、こんばんは', '空が茜色だったね'] },
+    { h: [21, 22, 23], lines: [ // 夜
+      'こんばんは', '星がきれいだね', '工房の夜だよ',
+      '月明かりがいいね', 'ほー、こんばんは', '夜はこれから'] }
+  ];
+  var RARE = [ // たまに出るレアなひと言
+    'ほーっ！（鳴いてみた）', '君のこと、見てたよ',
+    '月明かり、独り占め', '実は眠くない（うそ）',
+    '工房の守り神だよ', 'ほーほーほー♪'];
+  var ONHOUR = [ // 正時（○時ちょうど）専用の続き
+    '時報がわりに、ほー。', '新しい1時間のはじまりだね。',
+    'カッコーじゃなくて、フクロウだよ。'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  // 今の時刻に合った挨拶を1つ返す
+  function greeting(d) {
+    var h = d.getHours(), m = d.getMinutes(), i, lines;
+    if (Math.random() < 1 / 12) { // たまにレア
+      return RARE[(Math.random() * RARE.length) | 0];
+    }
+    if (m === 0) { // 正時ちょうど
+      return 'ちょうど' + h + '時。' + ONHOUR[h % ONHOUR.length];
+    }
+    for (i = 0; i < POOLS.length; i++) {
+      if (POOLS[i].h.indexOf(h) >= 0) {
+        lines = POOLS[i].lines;
+        // 10分スロットと時刻で順送り（10分ごとに変わる）
+        return lines[(Math.floor(m / 10) + h) % lines.length];
+      }
+    }
+    return 'ほー';
+  }
+
+  /* ---- フクロウを描く（blink=true で目を閉じる） ---- */
+  function drawOwl(blink) {
+    var i, ex;
+    ctx.clearRect(0, 0, OWL_W, OWL_H);
+    // 止まり木（細い枝）
+    ctx.strokeStyle = '#01030f';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(6, 65);
+    ctx.quadraticCurveTo(38, 60, 70, 63);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(52, 62);
+    ctx.quadraticCurveTo(58, 57, 64, 56);
+    ctx.stroke();
+    // 体（耳羽根つきの丸いシルエット）
+    ctx.fillStyle = '#050a24';
+    ctx.beginPath();
+    ctx.moveTo(24, 27);
+    ctx.lineTo(26, 15);                     // 左の耳羽根
+    ctx.quadraticCurveTo(31, 21, 38, 20.5); // 頭のてっぺん
+    ctx.quadraticCurveTo(45, 21, 50, 15);   // 右の耳羽根
+    ctx.lineTo(52, 27);
+    ctx.quadraticCurveTo(56, 44, 49, 56);   // 右脇からお腹へ
+    ctx.quadraticCurveTo(38, 63, 27, 56);   // お腹の下
+    ctx.quadraticCurveTo(20, 44, 24, 27);   // 左脇
+    ctx.closePath();
+    ctx.fill();
+    // 月明かりの輪郭（ごく薄く縁取る）
+    ctx.strokeStyle = 'rgba(170,195,255,0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // 足（枝をつかむ小さな線）
+    ctx.strokeStyle = '#050a24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(33, 58); ctx.lineTo(33, 62);
+    ctx.moveTo(43, 58); ctx.lineTo(43, 62);
+    ctx.stroke();
+    // 目（淡い月の色。瞬きの時は細い線になる）
+    var ey = 36, exs = [31.5, 44.5];
+    if (blink) {
+      ctx.strokeStyle = 'rgba(255,233,168,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (i = 0; i < 2; i++) {
+        ctx.moveTo(exs[i] - 3.4, ey);
+        ctx.lineTo(exs[i] + 3.4, ey);
+      }
+      ctx.stroke();
+    } else {
+      for (i = 0; i < 2; i++) {
+        ex = exs[i];
+        ctx.fillStyle = 'rgba(255,233,168,0.18)'; // 薄い暈し
+        ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe9a8';                // 目
+        ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2a1f05';                // 瞳
+        ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // くちばし（小さな三角）
+    ctx.fillStyle = 'rgba(217,164,65,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(35.8, 40.5);
+    ctx.lineTo(40.2, 40.5);
+    ctx.lineTo(38, 43.8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* ---- 止まり位置を決める（右下・4層目の稜線の上） ---- */
+  function place() {
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    var H = window.innerHeight || document.documentElement.clientHeight;
+    var cx = W - 44; // 右端から少し内側
+    if (cx < OWL_W / 2 + 4) cx = OWL_W / 2 + 4;
+    var py = null;
+    if (window.__owlPerchY) {
+      try { py = window.__owlPerchY(cx / W); } catch (e) { py = null; }
+    }
+    if (py === null || py === undefined) py = H * 0.90; // 予備：画面の下寄り
+    // 足元（canvas の下から 13px の所）が稜線に少し沈むように置く
+    cv.style.left = (cx - OWL_W / 2) + 'px';
+    cv.style.top = (py - (OWL_H - 13) + 3) + 'px';
+  }
+
+  /* ---- クリック／タップ：時刻＋挨拶＋流れ星 ---- */
+  var msgTimer = null;
+  function onTap() {
+    var d = new Date();
+    timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    helloEl.textContent = greeting(d);
+    // 吹き出しはフクロウの左上に（右端はフクロウに合わせる）
+    var r = cv.getBoundingClientRect();
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    msg.style.left = 'auto';
+    msg.style.right = Math.max(4, W - r.right + 4) + 'px';
+    msg.style.top = Math.max(6, r.top - msg.offsetHeight - 10) + 'px';
+    msg.className = 'show';
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { msg.className = ''; }, 4000);
+    // 小さく跳ねて応える
+    cv.style.transform = 'translateY(-3px)';
+    setTimeout(function () { cv.style.transform = ''; }, 170);
+    // 空に流れ星を1本
+    if (window.__shootStar) {
+      try { window.__shootStar(); } catch (e) {}
+    }
+  }
+  if (cv.addEventListener) cv.addEventListener('click', onTap, false);
+
+  /* ---- 瞬き（「動きを減らす」設定では瞬きしない） ---- */
+  var reduce = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function blinkLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      drawOwl(true);
+      setTimeout(function () { drawOwl(false); blinkLoop(); }, 130);
+    }, 2500 + Math.random() * 3500); // 2.5〜6秒に1回
+  }
+
+  drawOwl(false);
+  place();
+  blinkLoop();
+  // リサイズ時は、地形の作り直し（星空側で約200ms後）に
+  // 合わせて止まり位置も決め直す
+  if (window.addEventListener) {
+    var orsz = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(orsz);
+      orsz = setTimeout(place, 300);
+    }, false);
+  }
+})();
+</script>
 </body>
 </html>
