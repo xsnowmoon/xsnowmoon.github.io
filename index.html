@@ -111,6 +111,14 @@ canvas の無い古いブラウザでは、今までどおり
 配置した。時刻が進むと、見える顔ぶれが
 入れ替わる（2.13 は欠番。この版に一本化）。
 
+■ この版（Ver.20261128.2.15）の変更点
+・2026-11-28 ロゴをクリックすると「星空だけ
+モード」になる（本人の希望）。ロゴ以外の本文が
+全部消えて、星空とフクロウとロゴだけが残る。
+もう一度ロゴを押すと元に戻る。切り替えは
+フワッとフェードで、「動きを減らす」設定の
+環境では即時に切り替わる。
+
 
 
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
@@ -146,6 +154,10 @@ TREE_GAP／TREE3_GAP。
 （owl）が描く隠しキャラ。セリフはそこの POOLS、
 瞬きの間隔もそこの数字。消す時は #owlcv と
 #owlmsg の要素と、owl の script を外す。
+・星空だけモード … 一番下の script（skyonly）が
+ロゴ（#logoimg）のクリックで切り替える。隠し方は
+CSS の body.skyonly の分。消す時はその script と
+CSS の skyonly／skyfade の分、ロゴの id を外す。
 ・更新ボタン …… 一番下の小さな script が、時刻つきURLで
 読み直す（キャッシュ回避）。古いブラウザでは出ないだけ。
 ====================================================================
@@ -217,6 +229,24 @@ font-size: 13px; line-height: 1.5; pointer-events: none;
 opacity: 0; transition: opacity 0.25s; }
 #owlmsg .t { font-size: 15px; color: #ffe9a8; letter-spacing: 1px; }
 #owlmsg.show { opacity: 1; }
+/* 星空だけモード（Ver.20261128.2.15 で追加）。
+   ロゴ（#logoimg）を押すと本文が全部消えて、星空と
+   フクロウとロゴだけが残る。切り替え自体は一番下の
+   script（skyonly）が body に付けるクラスで制御し、
+   ここでは「隠し方」とフェードの効き方だけを決める。
+   ・skyfade … 切り替えの途中経過。本文を透明にする
+   ・skyonly … 最終状態。本文を display:none で消す */
+#logoimg { cursor: pointer; transition: filter 0.45s ease; }
+.wrap > *, .head > * { transition: opacity 0.45s ease; }
+body.skyfade .wrap > :not(.head),
+body.skyfade .head > :not(img) { opacity: 0; }
+body.skyonly .wrap > :not(.head),
+body.skyonly .head > :not(img) { display: none; }
+/* 星空だけの間、ロゴは月明かりに浮かぶ月らしく淡く光る */
+body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55)); }
+@media (prefers-reduced-motion: reduce) {
+  .wrap > *, .head > * { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -226,7 +256,7 @@ opacity: 0; transition: opacity 0.25s; }
 <div class="wrap">
 
 <div class="head">
-<img src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon">
+<img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false">
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">手作りのゲームと道具を置く、小さな工房です。<br>
@@ -382,7 +412,7 @@ opacity: 0; transition: opacity 0.25s; }
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
 <p>(C) Snow Moon<br>
-Ver.20261128.2.14</p>
+Ver.20261128.2.15</p>
 </div>
 
 </div>
@@ -1229,6 +1259,73 @@ Ver.20261128.2.14</p>
       orsz = setTimeout(place, 300);
     }, false);
   }
+})();
+</script>
+<script>
+/* ================================================================
+   星空だけモード（Ver.20261128.2.15 で追加）
+   ・ページ上部のロゴ（#logoimg）をクリック／タップすると、
+     本文を全部隠して「星空とフクロウとロゴだけ」の表示に
+     なる。もう一度ロゴを押すと元に戻る（トグル）。
+   ・隠し方そのものは CSS 側で決めてある（body.skyonly の
+     時に、.wrap の中身のうち .head 以外と、.head の中身の
+     うちロゴ以外を display:none）。この script は、body へ
+     のクラスの付け外しだけを行う。クラスを外せば元の
+     レイアウトに正確に戻る。
+   ・切り替えは 0.45 秒のフェード（body.skyfade で本文を
+     透明にしてから display を切り替える二段構え）。
+     「動きを減らす」（prefers-reduced-motion）の環境では
+     フェードなしで即時に切り替える。
+   ・キーボードでも切り替えられるよう、ロゴにフォーカス
+     して Enter／Space でも反応させる（ロゴ側に
+     tabindex="0" を付けてある）。
+   ================================================================ */
+(function () {
+  var img = document.getElementById('logoimg');
+  if (!img || !document.body || !document.body.classList) return;
+  var on = false; // 星空だけモードかどうか
+  var seq = 0;    // 連打対策：古いタイマを無効にする通し番号
+
+  // 最終状態（表示／非表示）を CSS の skyonly で決める
+  function apply() {
+    if (on) document.body.classList.add('skyonly');
+    else document.body.classList.remove('skyonly');
+    img.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function toggle() {
+    on = !on;
+    var my = ++seq;
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { apply(); return; }
+    if (on) {
+      // 入る時：まずフェードで消してから、display を切り替える
+      document.body.classList.add('skyfade');
+      setTimeout(function () {
+        if (my !== seq) return; // その後にまた押されていたら何もしない
+        apply();
+        document.body.classList.remove('skyfade');
+      }, 460);
+    } else {
+      // 戻る時：先に display を戻し（まだ透明のまま）、
+      // 次の瞬間にフェードを解いてフワッと出す
+      apply();
+      document.body.classList.add('skyfade');
+      setTimeout(function () {
+        if (my !== seq) return;
+        document.body.classList.remove('skyfade');
+      }, 30);
+    }
+  }
+
+  img.addEventListener('click', toggle);
+  img.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle();
+    }
+  });
 })();
 </script>
 </body>
