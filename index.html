@@ -327,6 +327,25 @@ J2000）で、天の北極を中心とする星図
 レア・正時のセリフは時刻に依らない物
 ばかりで、矛盾なしのためそのまま。
 
+■ この版（Ver.20261128.2.27）の変更点
+・2026-11-28 地平線の森（4層）が、星空の
+ように時間と共にゆっくり動くようにした
+（本人の希望「地平線の森、4層を星空みたいに
+微妙に時間と共に動かせる？」→「入れる」）。
+層ごとに違う速さで横へ流れ、奥の層ほど
+遅い（遠近感）。一番手前でも1分に5pxの
+微妙な速さ。仕組み：層ごとに横2画面ぶんの
+裏画面へ同じ模様を繰り返して焼き、転写の
+時に切り出す位置を少しずつずらすので、
+つなぎ目は見えない。裏画面の高さは帯の
+分だけにして、軽さは今までどおり。木も
+層と一緒に流れる。フクロウは、止まって
+いる位置の稜線の高さに合わせて座り直し
+続ける（吹き出しが出ている間は動かない）。
+「動きを減らす」設定の端末では流さない。
+仕掛けパネルの地平線の説明にも、流れて
+いることを1句足した。速さは LAND_FLOW。
+
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
 ・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
@@ -351,9 +370,10 @@ J2000）で、天の北極を中心とする星図
 ・色 ……………… <style> の body 背景と a.item の枠色。
 ・星空 …………… 一番下の script（starsky）が背景に描く。
 星の数・瞬きの強さは、そこの数字で調整できる。
-・地形 …………… 同じ script の drawLand() が描く。
-4層の山並みで、高さと色は LAND、木の密度は
-TREE_GAP／TREE3_GAP。
+・地形 …………… 同じ script の drawLandLayer() が
+描く。4層の山並みで、高さと色は LAND、木の
+密度は TREE_GAP／TREE3_GAP、流れの速さは
+LAND_FLOW（層ごとに違う速さで横へ流れる）。
 ・天の川 ………… 同じ script の MILKY_N（微光星の数）
 と MILKY_W（帯の幅）。星の点だけで描いている。
 ・フクロウ ………… 星空の script の後ろにある script
@@ -572,7 +592,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <li>星座は15個。本物の星の座標で置いてあるので、配置も形も、大きさの比率も本物どおりです。このページは職人の看板なので、星の配置に嘘は入れません。ただし、描いているのは主な星だけで、丸い空を平らな星図に広げるので、縁の方は少し伸びます（紙の星図と同じです）。</li>
 <li>ロゴは「月」の役です。周りが、月明かりのように淡く光っています。</li>
 <li>ロゴを押すと星空だけの表示になって回転が速くなり、もう一度押すと止まり、もう一度押すと元に戻ります。</li>
-<li>下の地平線は、天の川の写真のように両端が上がって湾曲しています。森は4層の重なりで、奥ほど淡くなっています。</li>
+<li>下の地平線は、天の川の写真のように両端が上がって湾曲しています。森は4層の重なりで、奥ほど淡くなっています。その4層は、それぞれ違う速さで横へゆっくり流れています。</li>
 <li>どこかにフクロウが隠れています。見つけて押すと、今の時刻と挨拶をしてくれて、流れ星も1本流れます。</li>
 <li>1分間なにもしないでいると、魔法使いが箒に乗って、ロゴ（月）の前を飛んでいきます。</li>
 <li>検索ロボット向けに、robots.txt と sitemap.xml も置いてあります。</li>
@@ -748,7 +768,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <script>
 document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?r=\' + Date.now()); return false;">🔄 更新（最新で読み直す）</a></p>');
 </script>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.26</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">(C) Snow Moon</a>　Ver.20261128.2.27</p>
 </div>
 
 </div>
@@ -771,7 +791,10 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      低く、近い層ほど濃く・高く重ねて奥行きを出す。
      木は、その木が立つ層の色を少し濃くした色で描く
      （層と木が1つのシルエットに見えるように）。
-     地形は回らない
+     地形は回らない（星空とは連動しない）が、2.27
+     から、層ごとに違う速さで横へゆっくり流れる
+     （奥ほど遅い）。フクロウの止まり位置も、
+     流れに合わせて追いかける
    ・天の川（Ver.20261128.2.10 で追加、2.11 で描き直し、
      2.24 で銀河面に合わせ、2.25 で描き方を整えた）：
      淡い星の帯。星の点だけで描く（帯をなぞる線・
@@ -789,8 +812,10 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      本物どおり。星空と一緒に回るので、時刻が
      進むと見える顔ぶれが入れ替わる。
      ラベルは付けない
-   ・星の大部分（静止層）と地形は「裏画面」に一度
-     だけ描いて焼き付け、画面へは転写するだけ。
+   ・星の大部分（静止層）は「裏画面」に一度だけ
+     描いて焼き付け、画面へは転写するだけ。
+     地形は層ごとに横2画面ぶんを裏画面に焼き、
+     転写の時に少しずつずらして流す（2.27）。
      星が何万個あっても毎回の描画は軽いまま
    ・canvas が使えない古いブラウザでは何も起きず、
      今までどおり紺色（#060b41）の背景で読める
@@ -811,6 +836,9 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      地方恒星時から出す。地方恒星時は lstRad()）
    ・山の高さ・色 … LAND の各層の h（高さの割合）と
      col（色）。配列の奥から順に描かれる
+   ・地平線の流れ … LAND_FLOW（層ごとの速さ、
+     px/分。奥から順に遅く、手前ほど速い。
+     0 にするとその層は止まる）
    ・木の色 ………… その層の col を TREE_DARK 倍に
      濃くした色で自動で描く（層と一体に見せるため）
    ・木の密度 ……… TREE_GAP（4層目）／TREE3_GAP
@@ -860,11 +888,18 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     var rotA0 = 0;      // 回転の基準の角度（同上。開いた時の
                         // 実時刻の回転角が入る）
 
-    // 裏画面（オフスクリーン）。星の大部分と地形は、ここに
+    // 裏画面（オフスクリーン）。星の大部分は、ここに
     // 一度だけ描いて焼き付けておき、画面へは転写するだけ
-    // にする。星が何万個あっても毎回の描画が軽いのはこのため
+    // にする。星が何万個あっても毎回の描画が軽いのはこのため。
+    // 地形は層ごとに別の裏画面（landCvs）へ焼く（2.27）
     var skyCv = document.createElement('canvas');  // 星空用
-    var landCv = document.createElement('canvas'); // 地形用
+    var landCvs = [];   // 地形用（層ごとに1枚。2.27 で変更）
+    var landBandH = 0;  // 地形の裏画面の高さ（px。帯の分だけ）
+    var landT0 = new Date().getTime(); // 地平線の流れの
+                        // 基準の時刻（2.27 で追加）
+    var landFlowOn = true; // 地平線を流すかどうか
+                        // （「動きを減らす」設定では false に
+                        // なる。下の reduce の所で切り替える）
 
     // 地平線の地形（2.10 で追加。星空と違って回らない）。
     // 2.11 で 4層に拡張：奥から順に「淡い紺で低い →
@@ -893,12 +928,22 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     // 中央と端の差が画面の高さの約5%になるように
     // した。その分 h を少し下げて、一番高い所でも
     // 0.0915 を超えない配分は維持する
+    // 2.27 で、4層が層ごとに違う速さで横へゆっくり
+    // 流れるようにした（速さは LAND_FLOW。奥ほど遅い）
     var LAND = [
       { h: 0.019, amp: 0.008, col: '#29387f', f: [3.2, 7.9, 15.0],  w: [0.30, 0.10], curve: 0.028, cx: 0.48 },
       { h: 0.024, amp: 0.010, col: '#1c2966', f: [4.6, 10.5, 21.0], w: [0.35, 0.15], curve: 0.036, cx: 0.52 },
       { h: 0.028, amp: 0.011, col: '#111c4c', f: [5.8, 13.2, 26.0], w: [0.25, 0.20], curve: 0.042, cx: 0.49 },
       { h: 0.030, amp: 0.011, col: '#040824', f: [7.3, 16.8, 31.0], w: [0.30, 0.20], curve: 0.048, cx: 0.51 }
     ];
+    var LAND_FLOW = [0.5, 1.1, 2.4, 5.0]; // 地平線の流れの
+                        // 速さ（px/分。奥の層から順に
+                        // 0.5／1.1／2.4／5.0）。一番手前でも
+                        // 1分に5px＝「気づくかどうか」位の
+                        // 微妙さ（2.27 で追加。本人の希望
+                        // 「星空みたいに微妙に時間と共に」）。
+                        // 【直し方】大きくすると速くなる。
+                        // 0 にするとその層は止まる
     var TREE_GAP = 26;   // 4層目（手前）の木の間隔の目安（px）
     var TREE3_GAP = 90;  // 3層目の木の間隔（まばらに）
     var TREE_DARK = 0.7; // 木の色の濃さ：その木が立つ層の
@@ -1099,16 +1144,21 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       return pts[i] + (pts[i + 1] - pts[i]) * (f - i);
     }
 
-    // 稜線から画面の下端までを塗る（c＝描く先の context）
-    function fillRidge(c, pts, color) {
-      var i;
+    // 稜線から画面の下端までを塗る（c＝描く先の context）。
+    // 2.27 で、横に screens 画面ぶん同じ稜線を繰り返して
+    // 塗るようにした（地平線を流すための裏画面用。
+    // 繰り返しの境目の点は同じ高さなので、つなぎ目は出ない）
+    function fillRidge(c, pts, color, screens) {
+      var i, s;
       c.fillStyle = color;
       c.beginPath();
       c.moveTo(0, H);
-      for (i = 0; i < pts.length; i++) {
-        c.lineTo(i * 0.02 * W, H - pts[i] * H);
+      for (s = 0; s < screens; s++) {
+        for (i = 0; i < pts.length; i++) {
+          c.lineTo((s + i * 0.02) * W, H - pts[i] * H);
+        }
       }
-      c.lineTo(W, H);
+      c.lineTo(screens * W, H);
       c.closePath();
       c.fill();
     }
@@ -1147,31 +1197,33 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       return '#' + h2(r) + h2(g) + h2(b);
     }
 
-    // 地平線の地形を描く（c＝描く先。裏画面に焼いておく）。
-    // 奥の層から順に重ね、木は3層目と4層目（手前の2層）の
-    // 稜線にだけ、その層の色を少し濃くした色（shade）で
-    // まばらに立てる。層と木が1つのシルエットとして
-    // 読めるようにするため（2.12 で変更）。
-    // 星空と違って回転しない
-    function drawLand(c) {
-      var i, li, tr;
-      for (li = 0; li < LAND.length; li++) {
-        fillRidge(c, landPts[li], LAND[li].col);
-        if (li === 2) { // 3層目：小さめの木をまばらに
-          c.fillStyle = shade(LAND[2].col, TREE_DARK);
-          for (i = 0; i < trees3.length; i++) {
-            tr = trees3[i];
-            drawTree(c, tr.fx * W, H - ridgeH(landPts[2], tr.fx) * H + 1, tr.s);
-          }
-        }
-        if (li === 3) { // 4層目（一番手前）
-          c.fillStyle = shade(LAND[3].col, TREE_DARK);
-          for (i = 0; i < trees4.length; i++) {
-            tr = trees4[i];
-            drawTree(c, tr.fx * W, H - ridgeH(landPts[3], tr.fx) * H + 1, tr.s);
-          }
+    // 地平線の地形の、1層ぶんを描く（c＝描く先。層ごとの
+    // 裏画面に焼いておく。2.27 で、層ごとに分けた）。
+    // 裏画面は「帯の分だけの高さ」しかないので、translate
+    // で座標をずらしてから、今までどおり画面全体の高さ
+    // （H）で描く。稜線と木は、横2画面ぶん同じ模様を
+    // 繰り返す（流しても途切れないように）。
+    // 木は3層目と4層目（手前の2層）の稜線にだけ、その層の
+    // 色を少し濃くした色（shade）でまばらに立てる。層と
+    // 木が1つのシルエットとして読めるようにするため
+    // （2.12 で変更）。
+    // 星空と違って回転はしないが、2.27 から層ごとに
+    // 横へゆっくり流れる（転写の時にずらす。draw() の所）
+    function drawLandLayer(li, c) {
+      var i, tr, pts = landPts[li];
+      var trees = li === 2 ? trees3 : (li === 3 ? trees4 : null);
+      c.save();
+      c.translate(0, -(H - landBandH));
+      fillRidge(c, pts, LAND[li].col, 2);
+      if (trees) {
+        c.fillStyle = shade(LAND[li].col, TREE_DARK);
+        for (i = 0; i < trees.length; i++) {
+          tr = trees[i];
+          drawTree(c, tr.fx * W, H - ridgeH(pts, tr.fx) * H + 1, tr.s);
+          drawTree(c, (tr.fx + 1) * W, H - ridgeH(pts, tr.fx) * H + 1, tr.s);
         }
       }
+      c.restore();
     }
 
     // 画面上の点（x, y）を、北極まわりの極座標（角度・距離）に変える
@@ -1303,8 +1355,13 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
           clines.push([idx[con.lines[i][0]], idx[con.lines[i][1]]]);
         }
       }
-      // 地形を作る（星空と違って回らない）。4層ぶんの稜線と
-      // 木を用意して、地形用の裏画面に焼いておく
+      // 地形を作る。4層ぶんの稜線と木を用意して、
+      // 層ごとの裏画面に焼いておく。裏画面は横2画面ぶん
+      // の幅で、同じ模様を2つ並べて焼く：転写の時に
+      // 少しずつ横へずらすと、つなぎ目なく流れて見える
+      // （2.27）。高さは帯の分だけでよいので、裏画面は
+      // 薄く作る（軽さのため。帯の最大の高さ＋木の
+      // 高さぶんを見込んだ寸法）
       landPts = [];
       for (i = 0; i < LAND.length; i++) {
         landPts.push(makeRidge(LAND[i].h, LAND[i].amp,
@@ -1320,8 +1377,15 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       for (tx = rnd(4, 14); tx < W - 4; tx += TREE_GAP * rnd(0.6, 1.5)) {
         trees4.push({ fx: tx / W, s: rnd(11, 24) }); // 4層目：木の高さ 11〜24px
       }
-      landCv.width = W; landCv.height = H;
-      drawLand(landCv.getContext('2d'));
+      landBandH = Math.ceil(H * 0.11) + 32;
+      landCvs = [];
+      for (i = 0; i < LAND.length; i++) {
+        var lcv = document.createElement('canvas');
+        lcv.width = Math.ceil(W * 2);
+        lcv.height = landBandH;
+        drawLandLayer(i, lcv.getContext('2d'));
+        landCvs.push(lcv);
+      }
 
       // 星空の静止層を裏画面に焼く。天の川の微光星と通常の
       // 星を、北極を中心とする円盤の上に「点」で描く
@@ -1498,6 +1562,18 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
       return ff.from + (ff.to - ff.from) * e;
     }
 
+    // 地平線の、その層の今の流れ量（px）を返す（2.27 で
+    // 追加）。流れは時刻から出すので、タブが隠れていて
+    // 描画が止まっても、戻れば正しい位置にいる。
+    // 「動きを減らす」設定の時は landFlowOn が false で、
+    // 常に 0（流れない）
+    function landOff(li, ms) {
+      if (!landFlowOn) return 0;
+      var off = (ms - landT0) / 60000 * LAND_FLOW[li];
+      off = off % W;
+      return off < 0 ? off + W : off;
+    }
+
     // 星空を描く
     function draw(now) {
       // 早送り中なら、通常の回転へ「追加の回転」を足す。
@@ -1632,8 +1708,25 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
           ctx.fill();
         }
       }
-      // 地平線の地形（裏画面から転写。地形は回らない）
-      ctx.drawImage(landCv, 0, 0);
+      // 地平線の地形（層ごとの裏画面から転写。2.27 で、
+      // 層ごとに違う速さで横へ流れるようにした：裏画面は
+      // 横2画面ぶんに同じ模様が並んでいるので、切り出す
+      // 位置を少しずつずらすと、つなぎ目なく流れる。
+      // 裏画面は帯の分だけの高さなので、画面の下端に
+      // 合わせて貼る）
+      var lfI, lfCv, lfOff;
+      for (lfI = 0; lfI < LAND.length; lfI++) {
+        lfCv = landCvs[lfI];
+        if (!lfCv) continue;
+        lfOff = landOff(lfI, now.getTime());
+        ctx.drawImage(lfCv, lfOff, 0, W, landBandH,
+                      0, H - landBandH, W, landBandH);
+      }
+      // フクロウの止まり位置を、今の稜線に合わせ直す
+      // （地平線が流れるので、座り直し続ける）
+      if (window.__owlFollow) {
+        try { window.__owlFollow(); } catch (e) {}
+      }
     }
 
     build();
@@ -1641,6 +1734,8 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     // 「動きを減らす」設定の端末では、静止した星空のままにする
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    landFlowOn = !reduce; // 「動きを減らす」設定では
+                        // 地平線も流さない（2.27）
     if (!reduce) {
       // 100msごとに描き直す（瞬きのため）。タブが隠れている時は休む
       setInterval(function () {
@@ -1733,10 +1828,15 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     };
     // 一番手前の地形（4層目）の稜線の、横位置 fx（0〜1）での
     // 高さを、画面の上からの px で返す。フクロウの止まり
-    // 位置を決めるために使う（地形がまだ無い時は null）
+    // 位置を決めるために使う（地形がまだ無い時は null）。
+    // 2.27 で、地平線の流れぶん（4層目の今のずれ）を
+    // 横位置に足してから稜線を引くようにした：画面に
+    // 見えている稜線と、必ず同じ高さが返る
     window.__owlPerchY = function (fx) {
       if (!landPts || landPts.length < 4) return null;
-      return H - ridgeH(landPts[3], fx) * H;
+      var wfx = fx + landOff(3, new Date().getTime()) / W;
+      wfx = wfx - Math.floor(wfx);
+      return H - ridgeH(landPts[3], wfx) * H;
     };
   } catch (e) {
     // 失敗しても紺色背景のまま読めるので、何もしない
@@ -1762,7 +1862,10 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
      レアなひと言も混ざる
    ・止まり位置は、星空 script の窓口 __owlPerchY で
      4層目の稜線の高さを聞いて合わせる。地形は画面
-     サイズで作り直されるので、リサイズ時にも追従する
+     サイズで作り直されるので、リサイズ時にも追従する。
+     2.27 からは、地平線の流れに合わせて、星空の
+     描画のたびに座り直す（窓口 __owlFollow を星空
+     script が呼ぶ。吹き出しが出ている間は動かない）
    ・canvas が使えない環境では何も出ない（邪魔もしない）
    【直し方】
    ・セリフ …………… POOLS（時刻帯ごと）／RARE（レア）／
@@ -1930,6 +2033,17 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     cv.style.top = (py - (OWL_H - 13) + 3) + 'px';
   }
 
+  /* ---- 地平線の流れへの追従（2.27 で追加） ----
+     星空 script の draw() から、描画のたびに呼ばれる
+     窓口。今の稜線の高さに合わせて座り直す。
+     吹き出しが出ている間は動かない（吹き出しは出し直し
+     の位置で固定されているので、フクロウだけ流れると
+     吹き出しと離れてしまうため） */
+  window.__owlFollow = function () {
+    if (msgTimer) return;
+    place();
+  };
+
   /* ---- クリック／タップ：時刻＋挨拶＋流れ星 ---- */
   var msgTimer = null;
   function onTap() {
@@ -1944,7 +2058,10 @@ document.write('<p><a href="#" onclick="location.replace(location.pathname + \'?
     msg.style.top = Math.max(6, r.top - msg.offsetHeight - 10) + 'px';
     msg.className = 'show';
     if (msgTimer) clearTimeout(msgTimer);
-    msgTimer = setTimeout(function () { msg.className = ''; }, 4000);
+    msgTimer = setTimeout(function () {
+      msg.className = '';
+      msgTimer = null; // 消えたら、また座り直してよい
+    }, 4000);
     // 小さく跳ねて応える
     cv.style.transform = 'translateY(-3px)';
     setTimeout(function () { cv.style.transform = ''; }, 170);
