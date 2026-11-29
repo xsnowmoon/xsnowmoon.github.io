@@ -14,7 +14,7 @@
     el.textContent = msg;
     el.style.display = 'block';
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
   }
 
   function logCmd(msg) {
@@ -36,7 +36,7 @@
     const spanY = Math.max(40, b.maxY - b.minY);
     const scaleX = (w * 0.68) / spanX;
     const scaleY = (h * 0.68) / spanY;
-    s().view.scale = Math.max(0.15, Math.min(10.0, Math.min(scaleX, scaleY)));
+    s().view.scale = Math.max(0.1, Math.min(12.0, Math.min(scaleX, scaleY)));
     const midX = (b.minX + b.maxX) / 2;
     const midY = (b.minY + b.maxY) / 2;
     s().view.panX = w / 2 - midX * s().view.scale;
@@ -45,17 +45,13 @@
     drawNow();
   }
 
-  function centerFlangeView() {
-    zoomExtentsView();
-  }
-
   function loadFlangeSample() {
     window.saveHistory();
     s().entities = window.CADSample.getFlangeEntities();
     s().selectedIds.clear();
-    centerFlangeView();
+    zoomExtentsView();
     updatePropPanel();
-    logCmd('サンプル機械部品図面（フランジプレート）を中央に表示しました');
+    logCmd('サンプル機械部品図面（フランジプレート）を読み込みました');
   }
 
   function undo() {
@@ -78,7 +74,74 @@
     drawNow();
   }
 
+  function createHatchFromSelection() {
+    if (s().selectedIds.size !== 1) return false;
+    const id = [...s().selectedIds][0];
+    const ent = s().entities.find(e => e.id === id);
+    if (!ent) return false;
+    if (ent.type === 'rect') {
+      window.saveHistory();
+      const h = {
+        id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly',
+        points: [
+          { x: ent.x, y: ent.y }, { x: ent.x + ent.w, y: ent.y },
+          { x: ent.x + ent.w, y: ent.y + ent.h }, { x: ent.x, y: ent.y + ent.h }
+        ],
+        pattern: r().hatchPattern, spacing: r().hatchSpacing, opacity: 0.65
+      };
+      s().entities.push(h);
+      s().selectedIds.clear();
+      s().selectedIds.add(h.id);
+      updatePropPanel();
+      drawNow();
+      logCmd('選択した長方形にハッチング（網掛け）を作成しました');
+      return true;
+    } else if (ent.type === 'circle') {
+      window.saveHistory();
+      const h = {
+        id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'circle',
+        cx: ent.cx, cy: ent.cy, r: ent.r,
+        pattern: r().hatchPattern, spacing: r().hatchSpacing, opacity: 0.65
+      };
+      s().entities.push(h);
+      s().selectedIds.clear();
+      s().selectedIds.add(h.id);
+      updatePropPanel();
+      drawNow();
+      logCmd('選択した円にハッチング（網掛け）を作成しました');
+      return true;
+    } else if (ent.type === 'polyline' && ent.points.length >= 3) {
+      window.saveHistory();
+      const h = {
+        id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly',
+        points: JSON.parse(JSON.stringify(ent.points)),
+        pattern: r().hatchPattern, spacing: r().hatchSpacing, opacity: 0.65
+      };
+      s().entities.push(h);
+      s().selectedIds.clear();
+      s().selectedIds.add(h.id);
+      updatePropPanel();
+      drawNow();
+      logCmd('選択した閉ポリラインにハッチング（網掛け）を作成しました');
+      return true;
+    }
+    return false;
+  }
+
   function setTool(toolName) {
+    if (toolName === 'hatch' && createHatchFromSelection()) {
+      s().tool = 'select';
+      return;
+    }
+    if (toolName === 'area' && s().selectedIds.size === 1) {
+      const ent = s().entities.find(e => e.id === [...s().selectedIds][0]);
+      const info = ent && g().getEntityAreaInfo(ent);
+      if (info) {
+        logCmd(`【図形面積】 面積 = ${info.area.toFixed(2)} mm² (${(info.area / 1e6).toFixed(6)} m²) | 周長 = ${info.perimeter.toFixed(2)} mm`);
+        return;
+      }
+    }
+
     s().tool = toolName;
     r().draftPoints = [];
     r().activeGrip = null;
@@ -86,22 +149,30 @@
       b.classList.toggle('active', b.dataset.tool === toolName);
     });
     const prompts = {
-      select: 'コマンド [選択]: 図形をクリックまたはドラッグで範囲選択',
-      line: 'コマンド [線分]: 始点を指定（クリック→クリック、またはドラッグで描画）:',
-      polyline: 'コマンド [ポリライン]: 始点を指定 (Enterで終了):',
-      rect: 'コマンド [長方形]: 1つ目のコーナーを指定:',
+      select: 'コマンド [選択]: 図形クリック（Shift/Ctrlまたは連続選択ONで複数追加）/ ドラッグ範囲選択',
+      line: 'コマンド [線分]: 始点を指定:',
+      polyline: 'コマンド [連続線]: 始点を指定 (Enterで確定):',
+      rect: 'コマンド [矩形]: 1つ目のコーナーを指定:',
+      polygon: `コマンド [正多角形 ${r().polygonSides}角]: 中心点を指定 (数値入力で角数変更):`,
       circle: 'コマンド [円]: 中心点を指定:',
       arc: 'コマンド [円弧]: 始点を指定:',
-      dim: 'コマンド [寸法]: 1点目を指定:',
-      leader: 'コマンド [引出線]: 1点目（矢印を向ける位置）をクリック:',
+      centerline: 'コマンド [中心線]: 円をクリックで十字中心線、または1本目の線分をクリック:',
       xline: 'コマンド [無限補助線]: 基点をクリック（H:水平 / V:垂直 / 角度数値入力可）:',
+      hatch: 'コマンド [ハッチング]: 塗りつぶす領域の頂点を順次クリック (Enterで確定、図形選択後に押すと即作成):',
+      dim: 'コマンド [寸法]: 1点目を指定:',
+      leader: 'コマンド [引出線]: 1点目（矢印を向ける先端位置）をクリック:',
       text: 'コマンド [文字]: 配置点を指定:',
       move: 'コマンド [移動]: 基点を指定:',
       copy: 'コマンド [複写]: 基点を指定:',
       rotate: 'コマンド [回転]: 回転中心を指定:',
       mirror: 'コマンド [鏡像]: 対称軸の1点目を指定:',
-      offset: `コマンド [オフセット]: オフセット距離 = ${r().offsetDist}mm (図形をクリック、数値入力で距離変更):`,
-      measure: 'コマンド [計測]: 1点目を指定:'
+      offset: `コマンド [複線/オフセット]: 距離 = ${r().offsetDist}mm (図形をクリック、数値入力で距離変更):`,
+      corner: 'コマンド [コーナー処理]: 1本目の線分をクリック:',
+      trim: 'コマンド [トリム/消去]: 交点で切り取る線分部分をクリック:',
+      fillet: `コマンド [面取り/R]: 半径 R = ${r().filletRadius}mm (1本目の線分をクリック、数値入力でR変更):`,
+      divide: `コマンド [等分割]: ${r().divideCount}分割 (線分をクリック、数値入力で分割数変更):`,
+      measure: 'コマンド [距離計測]: 1点目を指定:',
+      area: 'コマンド [面積計測]: 計測エリアの頂点を順番にクリック (Enterで面積・周長を算出):'
     };
     document.getElementById('cmdPrompt').textContent = prompts[toolName] || 'コマンド:';
     logCmd(prompts[toolName]);
@@ -111,48 +182,63 @@
   function handlePointInput(wx, wy) {
     const tool = s().tool;
     const layerId = s().activeLayerId;
+    const lw = Number(s().settings.defaultLineWidth) || 0.25;
     const draft = r().draftPoints;
+    const tol = 10 / s().view.scale;
 
     if (tool === 'line') {
       draft.push({ x: wx, y: wy });
       if (draft.length === 2) {
         window.saveHistory();
-        s().entities.push({
-          id: window.uid(), type: 'line', layerId,
-          x1: draft[0].x, y1: draft[0].y, x2: draft[1].x, y2: draft[1].y,
-          lineType: 'continuous'
-        });
+        s().entities.push({ id: window.uid(), type: 'line', layerId, x1: draft[0].x, y1: draft[0].y, x2: draft[1].x, y2: draft[1].y, lineType: 'continuous', lineWidth: lw });
         r().draftPoints = [draft[1]];
         document.getElementById('cmdPrompt').textContent = '次の点を指定 (ESCまたはEnterで終了):';
-        logCmd(`線分を描画しました (${s().entities.length}個目の図形)`);
       } else {
-        document.getElementById('cmdPrompt').textContent = '終点を指定 (クリックまたはドラッグ、または長さ数値入力):';
+        document.getElementById('cmdPrompt').textContent = '終点を指定 (クリックまたは長さ数値入力):';
       }
-    } else if (tool === 'polyline') {
+    } else if (tool === 'polyline' || tool === 'hatch' || tool === 'area') {
       draft.push({ x: wx, y: wy });
-      document.getElementById('cmdPrompt').textContent = '次の頂点を指定 (Enterで確定):';
+      document.getElementById('cmdPrompt').textContent = `次の頂点を指定 (${draft.length}点目 - Enterで確定):`;
     } else if (tool === 'rect') {
       draft.push({ x: wx, y: wy });
       if (draft.length === 2) {
         window.saveHistory();
-        const x = Math.min(draft[0].x, draft[1].x);
-        const y = Math.min(draft[0].y, draft[1].y);
-        const w = Math.abs(draft[1].x - draft[0].x);
-        const h = Math.abs(draft[1].y - draft[0].y);
-        s().entities.push({ id: window.uid(), type: 'rect', layerId, x, y, w, h, lineType: 'continuous' });
+        s().entities.push({
+          id: window.uid(), type: 'rect', layerId, lineType: 'continuous', lineWidth: lw,
+          x: Math.min(draft[0].x, draft[1].x), y: Math.min(draft[0].y, draft[1].y),
+          w: Math.abs(draft[1].x - draft[0].x), h: Math.abs(draft[1].y - draft[0].y)
+        });
         r().draftPoints = [];
         setTool('select');
       } else {
         document.getElementById('cmdPrompt').textContent = '対角のコーナーを指定:';
+      }
+    } else if (tool === 'polygon') {
+      draft.push({ x: wx, y: wy });
+      if (draft.length === 2) {
+        const rad = g().dist(draft[0].x, draft[0].y, draft[1].x, draft[1].y);
+        const sides = r().polygonSides || 6;
+        if (rad > 0) {
+          const baseAng = Math.atan2(draft[1].y - draft[0].y, draft[1].x - draft[0].x);
+          const pts = [];
+          for (let i = 0; i < sides; i++) {
+            const a = baseAng + (i * 2 * Math.PI) / sides;
+            pts.push({ x: draft[0].x + rad * Math.cos(a), y: draft[0].y + rad * Math.sin(a) });
+          }
+          window.saveHistory();
+          s().entities.push({ id: window.uid(), type: 'polyline', layerId, points: pts, closed: true, lineType: 'continuous', lineWidth: lw });
+        }
+        r().draftPoints = [];
+        setTool('select');
+      } else {
+        document.getElementById('cmdPrompt').textContent = '頂点位置（外接円半径）を指定:';
       }
     } else if (tool === 'circle') {
       draft.push({ x: wx, y: wy });
       if (draft.length === 2) {
         window.saveHistory();
         const rad = g().dist(draft[0].x, draft[0].y, draft[1].x, draft[1].y);
-        if (rad > 0) {
-          s().entities.push({ id: window.uid(), type: 'circle', layerId, cx: draft[0].x, cy: draft[0].y, r: rad, lineType: 'continuous' });
-        }
+        if (rad > 0) s().entities.push({ id: window.uid(), type: 'circle', layerId, cx: draft[0].x, cy: draft[0].y, r: rad, lineType: 'continuous', lineWidth: lw });
         r().draftPoints = [];
         setTool('select');
       } else {
@@ -164,39 +250,64 @@
         const arc = g().calcArcFrom3Points(draft[0], draft[1], draft[2]);
         if (arc) {
           window.saveHistory();
-          s().entities.push({ id: window.uid(), type: 'arc', layerId, ...arc, lineType: 'continuous' });
+          s().entities.push({ id: window.uid(), type: 'arc', layerId, ...arc, lineType: 'continuous', lineWidth: lw });
         }
         r().draftPoints = [];
         setTool('select');
-      } else if (draft.length === 1) {
-        document.getElementById('cmdPrompt').textContent = '通過点を指定:';
       } else {
-        document.getElementById('cmdPrompt').textContent = '終点を指定:';
+        document.getElementById('cmdPrompt').textContent = draft.length === 1 ? '通過点を指定:' : '終点を指定:';
+      }
+    } else if (tool === 'centerline') {
+      const hit = [...s().entities].reverse().find(e => g().hitTestEntity(e, wx, wy, tol));
+      if (hit && hit.type === 'circle') {
+        window.saveHistory();
+        const ext = hit.r * 1.25;
+        s().entities.push(
+          { id: window.uid(), type: 'line', layerId: 'center', x1: hit.cx - ext, y1: hit.cy, x2: hit.cx + ext, y2: hit.cy, lineType: 'center', lineWidth: 0.18 },
+          { id: window.uid(), type: 'line', layerId: 'center', x1: hit.cx, y1: hit.cy - ext, x2: hit.cx, y2: hit.cy + ext, lineType: 'center', lineWidth: 0.18 }
+        );
+        logCmd('円の十字中心線を作成しました');
+        setTool('select');
+      } else if (hit && hit.type === 'line') {
+        draft.push(hit);
+        if (draft.length === 1) {
+          document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
+        } else if (draft.length === 2) {
+          const l1 = draft[0], l2 = draft[1];
+          window.saveHistory();
+          s().entities.push({
+            id: window.uid(), type: 'line', layerId: 'center', lineType: 'center', lineWidth: 0.18,
+            x1: (l1.x1 + l2.x1) / 2, y1: (l1.y1 + l2.y1) / 2,
+            x2: (l1.x2 + l2.x2) / 2, y2: (l1.y2 + l2.y2) / 2
+          });
+          r().draftPoints = [];
+          logCmd('2線間の中心線を作成しました');
+          setTool('select');
+        }
       }
     } else if (tool === 'xline') {
       if (r().xlineMode === 'h') {
         window.saveHistory();
-        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: 1, dy: 0, lineType: 'dashed' });
+        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: 1, dy: 0, lineType: 'dashed', lineWidth: 0.13 });
         logCmd(`水平無限補助線を作成しました (Y = ${wy.toFixed(2)})`);
       } else if (r().xlineMode === 'v') {
         window.saveHistory();
-        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: 0, dy: 1, lineType: 'dashed' });
+        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: 0, dy: 1, lineType: 'dashed', lineWidth: 0.13 });
         logCmd(`垂直無限補助線を作成しました (X = ${wx.toFixed(2)})`);
       } else if (r().xlineMode === 'angle') {
         const rad = (r().xlineAngle || 45) * Math.PI / 180;
         window.saveHistory();
-        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: Math.cos(rad), dy: Math.sin(rad), lineType: 'dashed' });
+        s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: wx, y: wy, dx: Math.cos(rad), dy: Math.sin(rad), lineType: 'dashed', lineWidth: 0.13 });
         logCmd(`角度 ${r().xlineAngle}° の無限補助線を作成しました`);
       } else {
         draft.push({ x: wx, y: wy });
         if (draft.length === 1) {
-          document.getElementById('cmdPrompt').textContent = '2点目（補助線の向き・通過点）をクリック:';
+          document.getElementById('cmdPrompt').textContent = '2点目（補助線の向き）をクリック:';
         } else if (draft.length === 2) {
-          const dx = draft[1].x - draft[0].x;
-          const dy = draft[1].y - draft[0].y;
+          const dx = draft[1].x - draft[0].x, dy = draft[1].y - draft[0].y;
           if (Math.hypot(dx, dy) > 1e-5) {
             window.saveHistory();
-            s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: draft[0].x, y: draft[0].y, dx, dy, lineType: 'dashed' });
+            s().entities.push({ id: window.uid(), type: 'xline', layerId: 'hidden', x: draft[0].x, y: draft[0].y, dx, dy, lineType: 'dashed', lineWidth: 0.13 });
             logCmd('無限補助線を作成しました');
           }
           r().draftPoints = [];
@@ -205,13 +316,25 @@
       }
     } else if (tool === 'dim') {
       draft.push({ x: wx, y: wy });
-      if (draft.length === 2) {
+      if (draft.length === 1) {
+        document.getElementById('cmdPrompt').textContent = '寸法の2点目を指定:';
+      } else if (draft.length === 2) {
+        document.getElementById('cmdPrompt').textContent = '3点目（寸法線の引出方向・高さ位置）をクリック:';
+      } else if (draft.length === 3) {
+        const dx = draft[1].x - draft[0].x;
+        const dy = draft[1].y - draft[0].y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const signedOff = (draft[2].x - draft[0].x) * nx + (draft[2].y - draft[0].y) * ny;
         window.saveHistory();
-        s().entities.push({ id: window.uid(), type: 'dim', layerId: 'dim', x1: draft[0].x, y1: draft[0].y, x2: draft[1].x, y2: draft[1].y, offset: 15 });
+        s().entities.push({
+          id: window.uid(), type: 'dim', layerId: 'dim',
+          x1: draft[0].x, y1: draft[0].y, x2: draft[1].x, y2: draft[1].y,
+          offset: Math.abs(signedOff) < 1 ? 15 : signedOff, lineWidth: 0.18
+        });
         r().draftPoints = [];
         setTool('select');
-      } else {
-        document.getElementById('cmdPrompt').textContent = '寸法の2点目を指定:';
+        logCmd('寸法線を作成しました（プロパティ欄からいつでも方向反転・距離変更可能）');
       }
     } else if (tool === 'leader') {
       draft.push({ x: wx, y: wy });
@@ -224,12 +347,11 @@
         const finalText = (txt !== null && txt.trim() !== '') ? txt.trim() : defaultLabel;
         r().leaderText = finalText;
         s().entities.push({
-          id: window.uid(),
-          type: 'leader',
-          layerId: 'dim',
+          id: window.uid(), type: 'leader', layerId: 'dim',
           points: [{ x: draft[0].x, y: draft[0].y }, { x: draft[1].x, y: draft[1].y }],
-          text: finalText,
-          height: 8
+          text: finalText, height: 8,
+          arrowStyle: s().settings.defaultArrowStyle || 'arrow',
+          lineWidth: 0.18
         });
         r().draftPoints = [];
         updatePropPanel();
@@ -247,8 +369,7 @@
       if (s().selectedIds.size === 0) { logCmd('先に図形を選択してください'); setTool('select'); return; }
       draft.push({ x: wx, y: wy });
       if (draft.length === 2) {
-        const dx = draft[1].x - draft[0].x;
-        const dy = draft[1].y - draft[0].y;
+        const dx = draft[1].x - draft[0].x, dy = draft[1].y - draft[0].y;
         window.saveHistory();
         const created = [];
         s().entities = s().entities.map(ent => {
@@ -258,9 +379,15 @@
           return moved;
         });
         s().entities.push(...created);
-        r().draftPoints = [];
-        updatePropPanel();
-        setTool('select');
+        if (tool === 'copy') {
+          r().draftPoints = [draft[0]];
+          document.getElementById('cmdPrompt').textContent = '連続複写の次の目的点を指定 (ESCで終了):';
+          logCmd('複写しました（続けてクリックで連続複写、ESCで終了）');
+        } else {
+          r().draftPoints = [];
+          updatePropPanel();
+          setTool('select');
+        }
       } else {
         document.getElementById('cmdPrompt').textContent = '目的点を指定:';
       }
@@ -312,22 +439,134 @@
         document.getElementById('cmdPrompt').textContent = '対称軸の2点目を指定:';
       }
     } else if (tool === 'offset') {
-      const tol = 10 / s().view.scale;
       const target = [...s().entities].reverse().find(e => g().hitTestEntity(e, wx, wy, tol));
       if (target) {
         const created = g().applyOffset(target, r().offsetDist, { x: wx, y: wy });
         if (created) {
           window.saveHistory();
           s().entities.push(created);
-          logCmd(`オフセット作成 (${r().offsetDist}mm)`);
+          logCmd(`複線/オフセット作成 (${r().offsetDist}mm)`);
         }
+      }
+    } else if (tool === 'corner') {
+      const hit = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
+      if (hit) {
+        draft.push({ ent: hit, click: { x: wx, y: wy } });
+        if (draft.length === 1) {
+          document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
+        } else if (draft.length === 2 && draft[0].ent.id !== draft[1].ent.id) {
+          const l1 = draft[0].ent, l2 = draft[1].ent;
+          const inter = g().getInfiniteLineIntersection({ x: l1.x1, y: l1.y1 }, { x: l1.x2, y: l1.y2 }, { x: l2.x1, y: l2.y1 }, { x: l2.x2, y: l2.y2 });
+          if (inter) {
+            window.saveHistory();
+            // Keep the endpoint closer to user's click point on each line
+            if (g().dist(draft[0].click.x, draft[0].click.y, l1.x1, l1.y1) < g().dist(draft[0].click.x, draft[0].click.y, l1.x2, l1.y2)) {
+              l1.x2 = inter.x; l1.y2 = inter.y;
+            } else {
+              l1.x1 = inter.x; l1.y1 = inter.y;
+            }
+            if (g().dist(draft[1].click.x, draft[1].click.y, l2.x1, l2.y1) < g().dist(draft[1].click.x, draft[1].click.y, l2.x2, l2.y2)) {
+              l2.x2 = inter.x; l2.y2 = inter.y;
+            } else {
+              l2.x1 = inter.x; l2.y1 = inter.y;
+            }
+            logCmd('2線のコーナー交点処理を実行しました');
+          }
+          r().draftPoints = [];
+        }
+      }
+    } else if (tool === 'fillet') {
+      const hit = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
+      if (hit) {
+        draft.push({ ent: hit, click: { x: wx, y: wy } });
+        if (draft.length === 1) {
+          document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
+        } else if (draft.length === 2 && draft[0].ent.id !== draft[1].ent.id) {
+          const l1 = draft[0].ent, l2 = draft[1].ent;
+          const inter = g().getInfiniteLineIntersection({ x: l1.x1, y: l1.y1 }, { x: l1.x2, y: l1.y2 }, { x: l2.x1, y: l2.y1 }, { x: l2.x2, y: l2.y2 });
+          if (inter) {
+            const R = r().filletRadius || 5;
+            const k1 = g().dist(draft[0].click.x, draft[0].click.y, l1.x1, l1.y1) < g().dist(draft[0].click.x, draft[0].click.y, l1.x2, l1.y2)
+              ? { x: l1.x1, y: l1.y1 } : { x: l1.x2, y: l1.y2 };
+            const k2 = g().dist(draft[1].click.x, draft[1].click.y, l2.x1, l2.y1) < g().dist(draft[1].click.x, draft[1].click.y, l2.x2, l2.y2)
+              ? { x: l2.x1, y: l2.y1 } : { x: l2.x2, y: l2.y2 };
+            const u1 = { x: (k1.x - inter.x) / (g().dist(k1.x, k1.y, inter.x, inter.y) || 1), y: (k1.y - inter.y) / (g().dist(k1.x, k1.y, inter.x, inter.y) || 1) };
+            const u2 = { x: (k2.x - inter.x) / (g().dist(k2.x, k2.y, inter.x, inter.y) || 1), y: (k2.y - inter.y) / (g().dist(k2.x, k2.y, inter.x, inter.y) || 1) };
+            const dot = Math.max(-0.999, Math.min(0.999, u1.x * u2.x + u1.y * u2.y));
+            const halfAng = Math.acos(dot) / 2;
+            const dTan = R / Math.max(0.05, Math.tan(halfAng));
+            const t1 = { x: inter.x + u1.x * dTan, y: inter.y + u1.y * dTan };
+            const t2 = { x: inter.x + u2.x * dTan, y: inter.y + u2.y * dTan };
+            window.saveHistory();
+            if (k1.x === l1.x1 && k1.y === l1.y1) { l1.x2 = t1.x; l1.y2 = t1.y; } else { l1.x1 = t1.x; l1.y1 = t1.y; }
+            if (k2.x === l2.x1 && k2.y === l2.y1) { l2.x2 = t2.x; l2.y2 = t2.y; } else { l2.x1 = t2.x; l2.y1 = t2.y; }
+            // Bisector point for 3-point arc
+            const bis = { x: u1.x + u2.x, y: u1.y + u2.y };
+            const bl = Math.hypot(bis.x, bis.y) || 1;
+            const distCenter = R / Math.max(0.05, Math.sin(halfAng));
+            const midArc = { x: inter.x + (bis.x / bl) * (distCenter - R), y: inter.y + (bis.y / bl) * (distCenter - R) };
+            const arc = g().calcArcFrom3Points(t1, midArc, t2);
+            if (arc) s().entities.push({ id: window.uid(), type: 'arc', layerId: l1.layerId, ...arc, lineType: l1.lineType || 'continuous', lineWidth: l1.lineWidth || lw });
+            logCmd(`フィレット R=${R}mm を作成しました`);
+          }
+          r().draftPoints = [];
+        }
+      }
+    } else if (tool === 'trim') {
+      const target = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
+      if (target) {
+        const cuts = [];
+        for (const other of s().entities) {
+          if (other.id === target.id) continue;
+          for (const seg of g().getEntitySegments(other)) {
+            const inter = g().getSegmentIntersection({ x: target.x1, y: target.y1 }, { x: target.x2, y: target.y2 }, seg[0], seg[1]);
+            if (inter && inter.ua > 1e-4 && inter.ua < 1 - 1e-4) {
+              cuts.push({ pt: { x: inter.x, y: inter.y }, t: inter.ua });
+            }
+          }
+        }
+        if (cuts.length === 0) {
+          window.saveHistory();
+          s().entities = s().entities.filter(e => e.id !== target.id);
+          logCmd('線分を消去しました');
+        } else {
+          cuts.sort((a, b) => a.t - b.t);
+          const allPts = [{ x: target.x1, y: target.y1 }, ...cuts.map(c => c.pt), { x: target.x2, y: target.y2 }];
+          let hitSegIdx = 0;
+          let minD = Infinity;
+          for (let i = 0; i < allPts.length - 1; i++) {
+            const d = g().pointToSegmentDist(wx, wy, allPts[i].x, allPts[i].y, allPts[i + 1].x, allPts[i + 1].y);
+            if (d < minD) { minD = d; hitSegIdx = i; }
+          }
+          window.saveHistory();
+          s().entities = s().entities.filter(e => e.id !== target.id);
+          for (let i = 0; i < allPts.length - 1; i++) {
+            if (i === hitSegIdx) continue;
+            s().entities.push({ ...target, id: window.uid(), x1: allPts[i].x, y1: allPts[i].y, x2: allPts[i + 1].x, y2: allPts[i + 1].y });
+          }
+          logCmd('交点間の線分をトリム（節間消し）しました');
+        }
+      }
+    } else if (tool === 'divide') {
+      const target = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
+      if (target) {
+        const n = Math.max(2, r().divideCount || 4);
+        window.saveHistory();
+        for (let i = 1; i < n; i++) {
+          const t = i / n;
+          s().entities.push({
+            id: window.uid(), type: 'point', layerId: 'dim',
+            x: target.x1 + (target.x2 - target.x1) * t,
+            y: target.y1 + (target.y2 - target.y1) * t
+          });
+        }
+        logCmd(`線分を ${n} 等分し、${n - 1} 個の分割点を配置しました`);
       }
     } else if (tool === 'measure') {
       draft.push({ x: wx, y: wy });
       if (draft.length === 2) {
         const d = g().dist(draft[0].x, draft[0].y, draft[1].x, draft[1].y);
-        const dx = draft[1].x - draft[0].x;
-        const dy = draft[1].y - draft[0].y;
+        const dx = draft[1].x - draft[0].x, dy = draft[1].y - draft[0].y;
         const ang = Math.atan2(dy, dx) * 180 / Math.PI;
         logCmd(`【計測結果】 距離 = ${d.toFixed(3)} mm | ΔX = ${dx.toFixed(3)} | ΔY = ${dy.toFixed(3)} | 角度 = ${ang.toFixed(2)}°`);
         r().draftPoints = [];
@@ -375,15 +614,16 @@
         return (!layer || (layer.visible && !layer.locked)) && g().hitTestEntity(ent, r().pointer.wx, r().pointer.wy, tol);
       });
 
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey || s().settings.multiSelectLock;
       if (hit) {
-        if (!e.shiftKey) s().selectedIds.clear();
-        if (s().selectedIds.has(hit.id)) s().selectedIds.delete(hit.id);
+        if (!additive) s().selectedIds.clear();
+        if (s().selectedIds.has(hit.id) && additive) s().selectedIds.delete(hit.id);
         else s().selectedIds.add(hit.id);
         updatePropPanel();
         drawNow();
       } else {
-        if (!e.shiftKey) s().selectedIds.clear();
-        r().boxSelect = { x1: r().pointer.wx, y1: r().pointer.wy, x2: r().pointer.wx, y2: r().pointer.wy };
+        if (!additive) s().selectedIds.clear();
+        r().boxSelect = { x1: r().pointer.wx, y1: r().pointer.wy, x2: r().pointer.wx, y2: r().pointer.wy, additive };
         updatePropPanel();
         drawNow();
       }
@@ -423,15 +663,24 @@
       const ent = s().entities.find(x => x.id === r().activeGrip.entityId);
       if (ent) {
         const idx = r().activeGrip.gripIndex;
-        if (ent.type === 'line' || ent.type === 'dim') {
+        if (ent.type === 'line') {
           if (idx === 0) { ent.x1 = snap.x; ent.y1 = snap.y; }
           else { ent.x2 = snap.x; ent.y2 = snap.y; }
+        } else if (ent.type === 'dim') {
+          if (idx === 0) { ent.x1 = snap.x; ent.y1 = snap.y; }
+          else if (idx === 1) { ent.x2 = snap.x; ent.y2 = snap.y; }
+          else {
+            const dx = ent.x2 - ent.x1, dy = ent.y2 - ent.y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            ent.offset = (snap.x - ent.x1) * nx + (snap.y - ent.y1) * ny;
+          }
         } else if (ent.type === 'circle') {
           if (idx === 0) { ent.cx = snap.x; ent.cy = snap.y; }
           else { ent.r = Math.max(0.5, g().dist(ent.cx, ent.cy, snap.x, snap.y)); }
-        } else if (ent.type === 'polyline') {
+        } else if (ent.type === 'polyline' || ent.type === 'leader' || ent.type === 'hatch') {
           ent.points[idx] = { x: snap.x, y: snap.y };
-        } else if (ent.type === 'text') {
+        } else if (ent.type === 'text' || ent.type === 'point') {
           ent.x = snap.x; ent.y = snap.y;
         }
         updatePropPanel();
@@ -451,16 +700,9 @@
       r().isPanning = false;
       canvas.style.cursor = r().spacePressed ? 'grab' : 'crosshair';
     }
-
-    if (r().mouseDownPos && ['line', 'rect', 'circle'].includes(s().tool) && r().draftPoints.length === 1) {
-      const movedPx = Math.hypot(r().pointer.sx - r().mouseDownPos.sx, r().pointer.sy - r().mouseDownPos.sy);
-      if (movedPx > 6) {
-        handlePointInput(r().pointer.snapWx, r().pointer.snapWy);
-      }
-    }
     r().mouseDownPos = null;
-
     if (r().activeGrip) r().activeGrip = null;
+
     if (r().boxSelect) {
       const minX = Math.min(r().boxSelect.x1, r().boxSelect.x2);
       const maxX = Math.max(r().boxSelect.x1, r().boxSelect.x2);
@@ -506,7 +748,18 @@
     if (!raw) {
       if (s().tool === 'polyline' && r().draftPoints.length >= 2) {
         window.saveHistory();
-        s().entities.push({ id: window.uid(), type: 'polyline', layerId: s().activeLayerId, points: [...r().draftPoints], closed: false, lineType: 'continuous' });
+        s().entities.push({ id: window.uid(), type: 'polyline', layerId: s().activeLayerId, points: [...r().draftPoints], closed: false, lineType: 'continuous', lineWidth: s().settings.defaultLineWidth });
+        r().draftPoints = [];
+        setTool('select');
+      } else if (s().tool === 'hatch' && r().draftPoints.length >= 3) {
+        window.saveHistory();
+        s().entities.push({ id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly', points: [...r().draftPoints], pattern: r().hatchPattern, spacing: r().hatchSpacing, opacity: 0.65 });
+        r().draftPoints = [];
+        setTool('select');
+        logCmd('指定領域にハッチング（網掛け）を作成しました');
+      } else if (s().tool === 'area' && r().draftPoints.length >= 3) {
+        const info = g().calcPolygonAreaAndPerimeter(r().draftPoints, true);
+        logCmd(`【計測面積】 面積 = ${info.area.toFixed(2)} mm² (${(info.area / 1e6).toFixed(6)} m²) | 周長 = ${info.perimeter.toFixed(2)} mm`);
         r().draftPoints = [];
         setTool('select');
       } else if (s().tool === 'line' && r().draftPoints.length > 0) {
@@ -518,29 +771,35 @@
 
     logCmd(raw);
     const up = raw.toUpperCase();
-    const aliasMap = { L: 'line', PL: 'polyline', REC: 'rect', C: 'circle', A: 'arc', DIM: 'dim', LD: 'leader', XL: 'xline', T: 'text', M: 'move', CO: 'copy', RO: 'rotate', MI: 'mirror', O: 'offset', DI: 'measure', ESC: 'select' };
+    const aliasMap = {
+      L: 'line', PL: 'polyline', REC: 'rect', POL: 'polygon', C: 'circle', A: 'arc',
+      CL: 'centerline', XL: 'xline', HATCH: 'hatch', DIM: 'dim', LD: 'leader', T: 'text',
+      M: 'move', CO: 'copy', RO: 'rotate', MI: 'mirror', O: 'offset',
+      CN: 'corner', TR: 'trim', F: 'fillet', DIV: 'divide', DI: 'measure', AREA: 'area', ESC: 'select'
+    };
     if (aliasMap[up]) { if (up === 'XL') r().xlineMode = 'through'; setTool(aliasMap[up]); return; }
     if (up === 'H') { r().xlineMode = 'h'; setTool('xline'); logCmd('水平無限補助線モード (H)'); return; }
     if (up === 'V') { r().xlineMode = 'v'; setTool('xline'); logCmd('垂直無限補助線モード (V)'); return; }
-    if (s().tool === 'xline' && !isNaN(parseFloat(raw))) {
-      r().xlineMode = 'angle';
-      r().xlineAngle = parseFloat(raw);
-      logCmd(`角度 ${r().xlineAngle}° の無限補助線モードに設定しました。基点をクリックしてください`);
-      return;
-    }
 
-    if (s().tool === 'offset' && !isNaN(parseFloat(raw))) {
-      r().offsetDist = Math.abs(parseFloat(raw));
-      logCmd(`オフセット距離を ${r().offsetDist}mm に設定しました`);
-      return;
-    }
-
-    if (s().tool === 'rotate' && r().draftPoints.length === 1 && !isNaN(parseFloat(raw))) {
-      const deg = parseFloat(raw);
-      const rad = deg * Math.PI / 180;
-      const c = r().draftPoints[0];
-      handlePointInput(c.x + Math.cos(rad) * 10, c.y + Math.sin(rad) * 10);
-      return;
+    const numVal = parseFloat(raw);
+    if (!isNaN(numVal)) {
+      if (s().tool === 'xline') { r().xlineMode = 'angle'; r().xlineAngle = numVal; logCmd(`角度 ${numVal}° の無限補助線モード`); return; }
+      if (s().tool === 'offset') { r().offsetDist = Math.abs(numVal); logCmd(`複線/オフセット距離 = ${r().offsetDist}mm`); return; }
+      if (s().tool === 'fillet') { r().filletRadius = Math.max(0.5, Math.abs(numVal)); logCmd(`フィレット半径 R = ${r().filletRadius}mm`); return; }
+      if (s().tool === 'polygon') { r().polygonSides = Math.max(3, Math.round(numVal)); logCmd(`正${r().polygonSides}角形に設定`); return; }
+      if (s().tool === 'divide') { r().divideCount = Math.max(2, Math.round(numVal)); logCmd(`${r().divideCount}等分に設定`); return; }
+      if (s().tool === 'rotate' && r().draftPoints.length === 1) {
+        const rad = numVal * Math.PI / 180;
+        const c = r().draftPoints[0];
+        handlePointInput(c.x + Math.cos(rad) * 10, c.y + Math.sin(rad) * 10);
+        return;
+      }
+      if (r().draftPoints.length > 0) {
+        const base = r().draftPoints[r().draftPoints.length - 1];
+        const ang = Math.atan2(r().pointer.snapWy - base.y, r().pointer.snapWx - base.x);
+        handlePointInput(base.x + Math.cos(ang) * numVal, base.y + Math.sin(ang) * numVal);
+        return;
+      }
     }
 
     if (raw.startsWith('@') && raw.includes(',')) {
@@ -560,19 +819,11 @@
       }
     }
 
-    const num = parseFloat(raw);
-    if (!isNaN(num) && r().draftPoints.length > 0) {
-      const base = r().draftPoints[r().draftPoints.length - 1];
-      const ang = Math.atan2(r().pointer.snapWy - base.y, r().pointer.snapWx - base.x);
-      handlePointInput(base.x + Math.cos(ang) * num, base.y + Math.sin(ang) * num);
-      return;
-    }
-
-    logCmd('不明なコマンドまたは数値形式です');
+    logCmd('コマンドを実行できませんでした');
   });
 
   window.addEventListener('keydown', e => {
-    if (document.activeElement === cmdInput || document.activeElement.tagName === 'INPUT') {
+    if (document.activeElement === cmdInput || ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
       if (e.key === 'Escape') { document.activeElement.blur(); setTool('select'); }
       return;
     }
@@ -609,25 +860,10 @@
         <span class="layer-toggle ${layer.visible ? '' : 'off'}" title="表示/非表示">👁</span>
         <span class="layer-toggle ${layer.locked ? '' : 'off'}" title="ロック切替">🔒</span>
       `;
-      div.querySelector('.layer-color').addEventListener('input', e => {
-        layer.color = e.target.value;
-        drawNow();
-      });
-      div.querySelectorAll('.layer-toggle')[0].addEventListener('click', e => {
-        e.stopPropagation();
-        layer.visible = !layer.visible;
-        renderLayers();
-        drawNow();
-      });
-      div.querySelectorAll('.layer-toggle')[1].addEventListener('click', e => {
-        e.stopPropagation();
-        layer.locked = !layer.locked;
-        renderLayers();
-      });
-      div.addEventListener('click', () => {
-        s().activeLayerId = layer.id;
-        renderLayers();
-      });
+      div.querySelector('.layer-color').addEventListener('input', e => { layer.color = e.target.value; drawNow(); });
+      div.querySelectorAll('.layer-toggle')[0].addEventListener('click', e => { e.stopPropagation(); layer.visible = !layer.visible; renderLayers(); drawNow(); });
+      div.querySelectorAll('.layer-toggle')[1].addEventListener('click', e => { e.stopPropagation(); layer.locked = !layer.locked; renderLayers(); });
+      div.addEventListener('click', () => { s().activeLayerId = layer.id; renderLayers(); });
       list.appendChild(div);
     });
   }
@@ -637,7 +873,7 @@
     if (!name) return;
     const colors = ['#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
     const id = 'layer_' + Date.now();
-    s().layers.push({ id, name, color: colors[s().layers.length % colors.length], visible: true, locked: false });
+    s().layers.push({ id, name, color: colors[s().layers.length % colors.length], visible: true, locked: false, lineWidth: 0.25 });
     s().activeLayerId = id;
     renderLayers();
   });
@@ -647,18 +883,64 @@
     document.getElementById('selCount').textContent = `${s().selectedIds.size} 選択`;
 
     if (s().selectedIds.size === 0) {
-      panel.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:20px 0;">図形を選択すると座標・寸法・線種を直接編集できます</div>`;
+      panel.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:16px 0;">図形を選択すると座標・太さ・線種・寸法方向・引出先端・面積を編集できます</div>`;
       return;
     }
 
     if (s().selectedIds.size > 1) {
-      panel.innerHTML = `<div style="color:var(--text-main); padding:10px 0;">${s().selectedIds.size} 個のオブジェクトを選択中</div>`;
+      let totalArea = 0;
+      let areaCount = 0;
+      s().selectedIds.forEach(id => {
+        const e = s().entities.find(x => x.id === id);
+        const ai = e && g().getEntityAreaInfo(e);
+        if (ai) { totalArea += ai.area; areaCount++; }
+      });
+      panel.innerHTML = `
+        <div style="color:var(--text-main); margin-bottom:8px;">${s().selectedIds.size} 個の図形を選択中</div>
+        ${areaCount > 0 ? `<div class="prop-row"><label>合計面積</label><input type="text" value="${totalArea.toFixed(2)} mm²" disabled></div>` : ''}
+        <div class="prop-row"><label>一括線幅</label>
+          <select id="bulkLineWidth">
+            <option value="">変更...</option>
+            <option value="0.13">0.13 mm</option><option value="0.18">0.18 mm</option>
+            <option value="0.25">0.25 mm</option><option value="0.35">0.35 mm</option>
+            <option value="0.50">0.50 mm</option><option value="0.70">0.70 mm</option>
+          </select>
+        </div>
+        <div class="prop-row"><label>一括レイヤー</label>
+          <select id="bulkLayer"><option value="">変更...</option>${s().layers.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}</select>
+        </div>
+        <div class="prop-actions">
+          <button class="btn" id="btnBulkDel">選択を一括削除</button>
+        </div>
+      `;
+      panel.querySelector('#bulkLineWidth')?.addEventListener('change', e => {
+        if (!e.target.value) return;
+        window.saveHistory();
+        s().selectedIds.forEach(id => { const x = s().entities.find(i => i.id === id); if (x) x.lineWidth = parseFloat(e.target.value); });
+        drawNow();
+      });
+      panel.querySelector('#bulkLayer')?.addEventListener('change', e => {
+        if (!e.target.value) return;
+        window.saveHistory();
+        s().selectedIds.forEach(id => { const x = s().entities.find(i => i.id === id); if (x) x.layerId = e.target.value; });
+        drawNow();
+      });
+      panel.querySelector('#btnBulkDel')?.addEventListener('click', () => {
+        window.saveHistory();
+        s().entities = s().entities.filter(e => !s().selectedIds.has(e.id));
+        s().selectedIds.clear();
+        updatePropPanel();
+        drawNow();
+      });
       return;
     }
 
     const id = [...s().selectedIds][0];
     const ent = s().entities.find(e => e.id === id);
     if (!ent) return;
+
+    const areaInfo = g().getEntityAreaInfo(ent);
+    const curLw = ent.lineWidth || 0.25;
 
     let html = `
       <div class="prop-row"><label>種類</label><input type="text" value="${ent.type.toUpperCase()}" disabled></div>
@@ -672,7 +954,19 @@
           <option value="center" ${ent.lineType === 'center' ? 'selected' : ''}>一点鎖線 (Center)</option>
         </select>
       </div>
+      <div class="prop-row"><label>線の太さ</label>
+        <select id="propLineWidth">
+          ${[0.13, 0.18, 0.25, 0.35, 0.50, 0.70, 1.00].map(w => `<option value="${w}" ${Math.abs(curLw - w) < 0.01 ? 'selected' : ''}>${w.toFixed(2)} mm</option>`).join('')}
+        </select>
+      </div>
     `;
+
+    if (areaInfo) {
+      html += `
+        <div class="prop-row"><label>面積</label><input type="text" value="${areaInfo.area.toFixed(2)} mm²" disabled></div>
+        <div class="prop-row"><label>周長</label><input type="text" value="${areaInfo.perimeter.toFixed(2)} mm" disabled></div>
+      `;
+    }
 
     if (ent.type === 'line') {
       html += `
@@ -696,21 +990,72 @@
         <div class="prop-row"><label>幅 W</label><input type="number" step="any" data-k="w" value="${ent.w.toFixed(2)}"></div>
         <div class="prop-row"><label>高さ H</label><input type="number" step="any" data-k="h" value="${ent.h.toFixed(2)}"></div>
       `;
-    } else if (ent.type === 'text' || ent.type === 'leader') {
+    } else if (ent.type === 'dim') {
       html += `
+        <div class="prop-row"><label>引出距離 (±)</label><input type="number" step="any" data-k="offset" value="${(ent.offset ?? 15).toFixed(1)}"></div>
+        <div class="prop-row"><label>引出方向</label><button class="btn" id="btnFlipDimDir" style="flex:1; justify-content:center;">⇅ 反対側へ反転</button></div>
+      `;
+    } else if (ent.type === 'leader') {
+      const aStyle = ent.arrowStyle || 'arrow';
+      html += `
+        <div class="prop-row"><label>先端形状</label>
+          <select id="propArrowStyle">
+            <option value="arrow" ${aStyle === 'arrow' ? 'selected' : ''}>塗りつぶし矢印 (▲)</option>
+            <option value="open" ${aStyle === 'open' ? 'selected' : ''}>開き矢印 (&gt;)</option>
+            <option value="dot" ${aStyle === 'dot' ? 'selected' : ''}>黒丸 (●)</option>
+            <option value="slash" ${aStyle === 'slash' ? 'selected' : ''}>斜線 (／)</option>
+            <option value="none" ${aStyle === 'none' ? 'selected' : ''}>先端なし</option>
+          </select>
+        </div>
         <div class="prop-row"><label>注記文字列</label><input type="text" id="propText" value="${ent.text || ''}"></div>
         <div class="prop-row"><label>文字高さ</label><input type="number" step="any" data-k="height" value="${ent.height || 8}"></div>
+      `;
+    } else if (ent.type === 'hatch') {
+      const pat = ent.pattern || 'diag45';
+      html += `
+        <div class="prop-row"><label>パターン</label>
+          <select id="propHatchPattern">
+            <option value="diag45" ${pat === 'diag45' ? 'selected' : ''}>斜線 (45°)</option>
+            <option value="cross" ${pat === 'cross' ? 'selected' : ''}>クロス網掛け</option>
+            <option value="horiz" ${pat === 'horiz' ? 'selected' : ''}>水平ハッチ</option>
+            <option value="vert" ${pat === 'vert' ? 'selected' : ''}>垂直ハッチ</option>
+            <option value="dots" ${pat === 'dots' ? 'selected' : ''}>ドット網点</option>
+            <option value="solid" ${pat === 'solid' ? 'selected' : ''}>ソリッド塗りつぶし</option>
+          </select>
+        </div>
+        <div class="prop-row"><label>間隔 (mm)</label><input type="number" step="any" data-k="spacing" value="${ent.spacing || 4}"></div>
+      `;
+    } else if (ent.type === 'text') {
+      html += `
+        <div class="prop-row"><label>文字列</label><input type="text" id="propText" value="${ent.text || ''}"></div>
+        <div class="prop-row"><label>文字高さ</label><input type="number" step="any" data-k="height" value="${ent.height || 10}"></div>
       `;
     }
 
     html += `
       <div class="prop-actions">
+        ${['rect', 'circle', 'polyline'].includes(ent.type) ? '<button class="btn" id="btnPropHatch">網掛け/塗潰</button>' : ''}
         <button class="btn" id="btnPropDup">複製</button>
-        <button class="btn" id="btnPropFront">最前面へ</button>
         <button class="btn" id="btnPropDel">削除</button>
       </div>
     `;
     panel.innerHTML = html;
+
+    panel.querySelector('#propLayer')?.addEventListener('change', e => { window.saveHistory(); ent.layerId = e.target.value; drawNow(); });
+    panel.querySelector('#propLineType')?.addEventListener('change', e => { window.saveHistory(); ent.lineType = e.target.value; drawNow(); });
+    panel.querySelector('#propLineWidth')?.addEventListener('change', e => { window.saveHistory(); ent.lineWidth = parseFloat(e.target.value); drawNow(); });
+    panel.querySelector('#propDia')?.addEventListener('change', e => { window.saveHistory(); ent.r = Math.max(0.1, parseFloat(e.target.value) / 2); updatePropPanel(); drawNow(); });
+    panel.querySelector('#propText')?.addEventListener('change', e => { window.saveHistory(); ent.text = e.target.value; drawNow(); });
+    panel.querySelector('#propArrowStyle')?.addEventListener('change', e => { window.saveHistory(); ent.arrowStyle = e.target.value; drawNow(); });
+    panel.querySelector('#propHatchPattern')?.addEventListener('change', e => { window.saveHistory(); ent.pattern = e.target.value; drawNow(); });
+    panel.querySelector('#btnFlipDimDir')?.addEventListener('click', () => {
+      window.saveHistory();
+      ent.offset = -(ent.offset ?? 15);
+      updatePropPanel();
+      drawNow();
+      logCmd('寸法線の引出方向を反転しました');
+    });
+    panel.querySelector('#btnPropHatch')?.addEventListener('click', () => createHatchFromSelection());
     panel.querySelector('#btnPropDup')?.addEventListener('click', () => {
       window.saveHistory();
       const dup = g().transformEntity(ent, (x, y) => ({ x: x + 10, y: y - 10 }));
@@ -720,14 +1065,6 @@
       s().selectedIds.add(dup.id);
       updatePropPanel();
       drawNow();
-      logCmd('選択オブジェクトを複製しました (+10, -10)');
-    });
-    panel.querySelector('#btnPropFront')?.addEventListener('click', () => {
-      window.saveHistory();
-      s().entities = s().entities.filter(e => e.id !== ent.id);
-      s().entities.push(ent);
-      drawNow();
-      logCmd('最前面に移動しました');
     });
     panel.querySelector('#btnPropDel')?.addEventListener('click', () => {
       window.saveHistory();
@@ -735,21 +1072,11 @@
       s().selectedIds.clear();
       updatePropPanel();
       drawNow();
-      logCmd('選択オブジェクトを削除しました');
     });
-    panel.querySelector('#propLayer')?.addEventListener('change', e => { window.saveHistory(); ent.layerId = e.target.value; drawNow(); });
-    panel.querySelector('#propLineType')?.addEventListener('change', e => { window.saveHistory(); ent.lineType = e.target.value; drawNow(); });
-    panel.querySelector('#propDia')?.addEventListener('change', e => { window.saveHistory(); ent.r = Math.max(0.1, parseFloat(e.target.value) / 2); updatePropPanel(); drawNow(); });
-    panel.querySelector('#propText')?.addEventListener('change', e => { window.saveHistory(); ent.text = e.target.value; drawNow(); });
     panel.querySelectorAll('input[data-k]').forEach(inp => {
       inp.addEventListener('change', e => {
         const val = parseFloat(e.target.value);
-        if (!isNaN(val)) {
-          window.saveHistory();
-          ent[inp.dataset.k] = val;
-          updatePropPanel();
-          drawNow();
-        }
+        if (!isNaN(val)) { window.saveHistory(); ent[inp.dataset.k] = val; updatePropPanel(); drawNow(); }
       });
     });
   }
@@ -767,69 +1094,35 @@
   document.getElementById('togOsnap').addEventListener('click', () => toggleSetting('osnap', 'togOsnap'));
   document.getElementById('togOrtho').addEventListener('click', () => toggleSetting('ortho', 'togOrtho'));
 
-  document.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => setTool(btn.dataset.tool));
+  document.getElementById('gridStepSelect').addEventListener('change', e => {
+    s().settings.gridStep = Number(e.target.value);
+    document.getElementById('gridInfoHud').textContent = s().settings.gridStep > 0 ? `グリッド: ${s().settings.gridStep}mm` : 'グリッド: 自動';
+    drawNow();
+  });
+  document.getElementById('defaultLineWidth').addEventListener('change', e => { s().settings.defaultLineWidth = parseFloat(e.target.value); });
+  document.getElementById('defaultArrowStyle').addEventListener('change', e => { s().settings.defaultArrowStyle = e.target.value; });
+
+  document.getElementById('btnMultiSelectMode').addEventListener('click', e => {
+    s().settings.multiSelectLock = !s().settings.multiSelectLock;
+    e.target.textContent = `連続選択: ${s().settings.multiSelectLock ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active-toggle', s().settings.multiSelectLock);
   });
 
-  document.getElementById('btnNew').addEventListener('click', () => {
-    if (confirm('現在の図面をクリアして新規作成しますか？')) {
-      window.saveHistory();
-      s().entities = [];
-      s().selectedIds.clear();
-      updatePropPanel();
-      drawNow();
-    }
-  });
-  document.getElementById('btnUndo').addEventListener('click', undo);
-  document.getElementById('btnRedo').addEventListener('click', redo);
-  document.getElementById('btnZoomExtents').addEventListener('click', centerFlangeView);
-  document.getElementById('btnSample').addEventListener('click', loadFlangeSample);
-
-  document.getElementById('btnSaveJson').addEventListener('click', () => window.CADIO.exportJson());
-  document.getElementById('btnOpenJson').addEventListener('click', () => document.getElementById('fileInput').click());
-  document.getElementById('fileInput').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    window.CADIO.importJsonFile(file, fname => {
-      renderLayers();
-      updatePropPanel();
-      drawNow();
-      logCmd(`図面を読み込みました: ${fname}`);
-    });
-  });
-
-  document.getElementById('btnExportPng').addEventListener('click', () => window.CADIO.exportPng(canvas));
-  document.getElementById('btnExportSvg').addEventListener('click', () => window.CADIO.exportSvg());
-  document.getElementById('btnExportDxf').addEventListener('click', () => {
-    window.CADIO.exportDxf();
-    logCmd('AutoCAD互換 ASCII DXF ファイルを書き出しました');
-  });
-
-  function resizeCanvas() {
-    const w = wrap.clientWidth || 800;
-    const h = wrap.clientHeight || 600;
-    canvas.width = w;
-    canvas.height = h;
-    centerFlangeView();
-  }
-
-  window.addEventListener('resize', resizeCanvas);
-
-
+  document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => setTool(btn.dataset.tool)));
   document.querySelectorAll('.chip-btn[data-cmd]').forEach(btn => {
     btn.addEventListener('click', () => {
       const cmd = btn.dataset.cmd;
-      if (cmd === 'H') { r().xlineMode = 'h'; setTool('xline'); logCmd('水平無限補助線モード'); }
-      else if (cmd === 'V') { r().xlineMode = 'v'; setTool('xline'); logCmd('垂直無限補助線モード'); }
+      if (cmd === 'H') { r().xlineMode = 'h'; setTool('xline'); }
+      else if (cmd === 'V') { r().xlineMode = 'v'; setTool('xline'); }
       else if (cmd === 'XL') { r().xlineMode = 'through'; setTool('xline'); }
       else {
-        const map = { LD: 'leader', DIM: 'dim', O: 'offset', RO: 'rotate', MI: 'mirror', DI: 'measure' };
+        const map = { CL: 'centerline', DIM: 'dim', LD: 'leader', HATCH: 'hatch', CN: 'corner', TR: 'trim', F: 'fillet', O: 'offset', AREA: 'area' };
         if (map[cmd]) setTool(map[cmd]);
       }
     });
   });
 
-  document.getElementById('btnClearXlines')?.addEventListener('click', () => {
+  document.getElementById('btnClearXlines').addEventListener('click', () => {
     const before = s().entities.length;
     window.saveHistory();
     s().entities = s().entities.filter(e => e.type !== 'xline');
@@ -840,41 +1133,119 @@
     logCmd(`無限補助線を ${removed} 本削除しました`);
   });
 
-  document.getElementById('btnToggleLeft')?.addEventListener('click', () => {
-    document.querySelector('.toolbar-left')?.classList.toggle('collapsed');
-    resizeCanvas();
+  document.getElementById('btnNew').addEventListener('click', () => {
+    if (confirm('現在の図面をクリアして新規作成しますか？')) {
+      window.saveHistory(); s().entities = []; s().selectedIds.clear(); updatePropPanel(); drawNow();
+    }
   });
-  document.getElementById('btnToggleRight')?.addEventListener('click', () => {
-    document.querySelector('.sidebar-right')?.classList.toggle('collapsed');
-    resizeCanvas();
-  });
-  document.getElementById('btnToggleCmd')?.addEventListener('click', () => {
-    document.querySelector('.bottom-area')?.classList.toggle('collapsed');
-    resizeCanvas();
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnZoomExtents').addEventListener('click', zoomExtentsView);
+  document.getElementById('btnSample').addEventListener('click', loadFlangeSample);
+
+  document.getElementById('btnSaveJson').addEventListener('click', () => window.CADIO.exportJson());
+  document.getElementById('btnOpenMulti').addEventListener('click', () => document.getElementById('fileInput').click());
+  document.getElementById('fileInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    window.CADIO.importAnyFile(file, (fname, count, note) => {
+      renderLayers();
+      updatePropPanel();
+      if (count > 0) zoomExtentsView();
+      else drawNow();
+      logCmd(`読込完了: ${fname} (${count}要素取り込み) ${note}`);
+    });
+    e.target.value = '';
   });
 
-  renderLayers();
-  try {
-    const saved = localStorage.getItem('webcad_pro_offline_autosave_v1');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed.layers) && parsed.layers.length) s().layers = parsed.layers;
-      if (Array.isArray(parsed.entities) && parsed.entities.length) {
-        s().entities = parsed.entities;
-        renderLayers();
-        resizeCanvas();
-        updatePropPanel();
-        logCmd('前回の自動保存図面を復元しました');
-      } else {
-        resizeCanvas();
-        loadFlangeSample();
-      }
-    } else {
-      resizeCanvas();
-      loadFlangeSample();
-    }
-  } catch (_) {
-    resizeCanvas();
-    loadFlangeSample();
+  // Drag & drop file import on canvas
+  wrap.addEventListener('dragover', e => e.preventDefault());
+  wrap.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    window.CADIO.importAnyFile(file, (fname, count, note) => {
+      renderLayers();
+      updatePropPanel();
+      if (count > 0) zoomExtentsView();
+      else drawNow();
+      logCmd(`ドロップ読込: ${fname} (${count}要素) ${note}`);
+    });
+  });
+
+  // Print / PDF Dialog
+  const printModal = document.getElementById('printModal');
+  const printPreviewCanvas = document.getElementById('printPreviewCanvas');
+  function refreshPrintPreview() {
+    const scaleMode = document.getElementById('printScale').value;
+    document.getElementById('printCustomScaleRow').style.display = scaleMode === 'custom' ? 'flex' : 'none';
+    window.CADIO.renderPrintCanvas(printPreviewCanvas, {
+      paper: document.getElementById('printPaper').value,
+      scaleMode,
+      customScale: document.getElementById('printCustomScaleVal').value,
+      filterMode: document.getElementById('printFilterMode').value,
+      colorMode: document.getElementById('printColorMode').value
+    });
   }
+
+  document.getElementById('btnPrintDialog').addEventListener('click', () => {
+    printModal.style.display = 'flex';
+    refreshPrintPreview();
+  });
+  document.getElementById('btnClosePrint').addEventListener('click', () => { printModal.style.display = 'none'; });
+  ['printPaper', 'printScale', 'printCustomScaleVal', 'printFilterMode', 'printColorMode'].forEach(id => {
+    document.getElementById(id).addEventListener('change', refreshPrintPreview);
+  });
+
+  document.getElementById('btnDownloadPrintPng').addEventListener('click', () => {
+    const hiRes = document.createElement('canvas');
+    hiRes.width = 2400;
+    window.CADIO.renderPrintCanvas(hiRes, {
+      paper: document.getElementById('printPaper').value,
+      scaleMode: document.getElementById('printScale').value,
+      customScale: document.getElementById('printCustomScaleVal').value,
+      filterMode: document.getElementById('printFilterMode').value,
+      colorMode: document.getElementById('printColorMode').value
+    });
+    window.CADIO.exportPng(hiRes);
+  });
+
+  document.getElementById('btnExecutePrint').addEventListener('click', () => {
+    const hiRes = document.createElement('canvas');
+    hiRes.width = 2200;
+    window.CADIO.renderPrintCanvas(hiRes, {
+      paper: document.getElementById('printPaper').value,
+      scaleMode: document.getElementById('printScale').value,
+      customScale: document.getElementById('printCustomScaleVal').value,
+      filterMode: document.getElementById('printFilterMode').value,
+      colorMode: document.getElementById('printColorMode').value
+    });
+    let area = document.getElementById('printAreaContainer');
+    if (!area) {
+      area = document.createElement('div');
+      area.id = 'printAreaContainer';
+      document.body.appendChild(area);
+    }
+    area.innerHTML = `<img src="${hiRes.toDataURL('image/png')}" style="width:100%;height:100%;object-fit:contain;">`;
+    printModal.style.display = 'none';
+    setTimeout(() => { window.print(); }, 150);
+  });
+
+  document.getElementById('btnExportPng').addEventListener('click', () => window.CADIO.exportPng(canvas));
+  document.getElementById('btnExportSvg').addEventListener('click', () => window.CADIO.exportSvg());
+  document.getElementById('btnExportDxf').addEventListener('click', () => {
+    window.CADIO.exportDxf();
+    logCmd('AutoCAD / Jw_cad互換 DXF ファイルを出力しました');
+  });
+
+  function resizeCanvas() {
+    canvas.width = wrap.clientWidth || 800;
+    canvas.height = wrap.clientHeight || 600;
+    zoomExtentsView();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  renderLayers();
+  resizeCanvas();
+  loadFlangeSample();
 })();

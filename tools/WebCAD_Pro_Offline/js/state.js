@@ -1,10 +1,11 @@
 window.CADState = {
   entities: [],
   layers: [
-    { id: '0', name: '0 (外形線)', color: '#ffffff', visible: true, locked: false },
-    { id: 'center', name: '中心線', color: '#ef4444', visible: true, locked: false },
-    { id: 'dim', name: '寸法・注記', color: '#10b981', visible: true, locked: false },
-    { id: 'hidden', name: '隠れ線・補助', color: '#38bdf8', visible: true, locked: false }
+    { id: '0', name: '0 (外形線)', color: '#ffffff', visible: true, locked: false, lineWidth: 0.35 },
+    { id: 'center', name: '中心線', color: '#ef4444', visible: true, locked: false, lineWidth: 0.18 },
+    { id: 'dim', name: '寸法・注記', color: '#10b981', visible: true, locked: false, lineWidth: 0.18 },
+    { id: 'hidden', name: '隠れ線・補助', color: '#38bdf8', visible: true, locked: false, lineWidth: 0.13 },
+    { id: 'hatch', name: 'ハッチング・塗潰', color: '#f59e0b', visible: true, locked: false, lineWidth: 0.13 }
   ],
   activeLayerId: '0',
   selectedIds: new Set(),
@@ -16,6 +17,9 @@ window.CADState = {
     osnap: true,
     ortho: false,
     gridStep: 10,
+    defaultLineWidth: 0.25,
+    defaultArrowStyle: 'arrow',
+    multiSelectLock: false,
     autoSave: true
   },
   history: [],
@@ -33,7 +37,10 @@ window.CADRuntime = {
   activeGrip: null,
   offsetDist: 10,
   filletRadius: 5,
-  chamferDist: 5,
+  polygonSides: 6,
+  divideCount: 4,
+  hatchPattern: 'diag45',
+  hatchSpacing: 4,
   leaderText: '4-Φ12',
   xlineMode: 'through',
   xlineAngle: 45
@@ -45,12 +52,11 @@ window.saveHistory = function () {
   window.CADState.history.push(JSON.stringify(window.CADState.entities));
   if (window.CADState.history.length > 80) window.CADState.history.shift();
   window.CADState.redoStack = [];
-  if (window.CADState.settings && window.CADState.settings.autoSave) {
+  if (window.CADState.settings.autoSave) {
     try {
-      localStorage.setItem('webcad_pro_offline_autosave_v1', JSON.stringify({
+      localStorage.setItem('webcad_pro_jw_complete_v1', JSON.stringify({
         layers: window.CADState.layers,
         entities: window.CADState.entities,
-        view: window.CADState.view,
         settings: window.CADState.settings
       }));
     } catch (_) {}
