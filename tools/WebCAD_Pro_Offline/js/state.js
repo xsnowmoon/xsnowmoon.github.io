@@ -54,7 +54,7 @@ window.saveHistory = function () {
   window.CADState.redoStack = [];
   if (window.CADState.settings.autoSave) {
     try {
-      localStorage.setItem('webcad_pro_jw_complete_v1', JSON.stringify({
+      localStorage.setItem('webcad_pro_complete_v1', JSON.stringify({
         layers: window.CADState.layers,
         entities: window.CADState.entities,
         settings: window.CADState.settings
