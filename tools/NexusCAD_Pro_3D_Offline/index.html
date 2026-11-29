@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>NexusCAD Pro 3D — Offline Edition</title>
+<title>NexusCAD Ultimate 3D — 100% Standalone Offline Edition</title>
 <style>
   :root {
-    --bg-dark: #0e131a;
-    --bg-panel: #141b24;
-    --bg-card: #1b2430;
-    --bg-hover: #243040;
-    --border: #283546;
+    --bg-dark: #0d1117;
+    --bg-panel: #151b23;
+    --bg-card: #1c2430;
+    --bg-hover: #253040;
+    --border: #2b3648;
     --accent: #2d8cff;
-    --accent-hover: #479bff;
+    --accent-hover: #4a9eff;
     --text-main: #e6edf5;
     --text-muted: #8b9bb0;
     --danger: #e5484d;
@@ -30,31 +30,31 @@
     overflow: hidden;
     user-select: none;
   }
-  /* Top Toolbar */
   .topbar {
-    height: 46px;
+    height: 48px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 10px;
+    gap: 6px;
+    overflow-x: auto;
     flex-shrink: 0;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.4px;
+    gap: 7px;
+    font-weight: 800;
+    font-size: 13px;
     color: #fff;
-    padding-right: 12px;
+    padding-right: 10px;
     border-right: 1px solid var(--border);
+    white-space: nowrap;
   }
   .brand-badge {
-    background: linear-gradient(135deg, #2d8cff, #00c2ff);
-    color: #07121e;
+    background: linear-gradient(135deg, #00c2ff, #2d8cff);
+    color: #06101c;
     font-size: 10px;
     font-weight: 800;
     padding: 2px 6px;
@@ -63,9 +63,10 @@
   .tb-group {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding-right: 8px;
+    gap: 3px;
+    padding-right: 7px;
     border-right: 1px solid var(--border);
+    flex-shrink: 0;
   }
   .tb-group:last-child { border-right: none; margin-left: auto; padding-right: 0; }
   button.btn {
@@ -73,27 +74,22 @@
     color: var(--text-main);
     border: 1px solid var(--border);
     border-radius: 5px;
-    padding: 5px 10px;
-    font-size: 12px;
+    padding: 5px 8px;
+    font-size: 11px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     transition: 0.12s ease;
     white-space: nowrap;
   }
-  button.btn:hover { background: var(--bg-hover); border-color: #3a4c63; }
+  button.btn:hover { background: var(--bg-hover); border-color: #3c4f69; }
   button.btn.active { background: rgba(45, 140, 255, 0.22); border-color: var(--accent); color: #7cc0ff; }
   button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button.btn.primary:hover { background: var(--accent-hover); }
-  button.btn.danger:hover { background: rgba(229, 72, 77, 0.2); border-color: var(--danger); color: #ff8b8e; }
+  button.btn.danger:hover { background: rgba(229, 72, 77, 0.22); border-color: var(--danger); color: #ff8b8e; }
 
-  /* Main Workspace */
-  .workspace {
-    flex: 1;
-    display: flex;
-    min-height: 0;
-  }
+  .workspace { flex: 1; display: flex; min-height: 0; }
   .sidebar-left {
     width: 280px;
     background: var(--bg-panel);
@@ -103,7 +99,7 @@
     flex-shrink: 0;
   }
   .sidebar-right {
-    width: 300px;
+    width: 305px;
     background: var(--bg-panel);
     border-left: 1px solid var(--border);
     display: flex;
@@ -111,10 +107,7 @@
     overflow-y: auto;
     flex-shrink: 0;
   }
-  .tabs {
-    display: flex;
-    border-bottom: 1px solid var(--border);
-  }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
   .tab {
     flex: 1;
     text-align: center;
@@ -125,21 +118,12 @@
     cursor: pointer;
     border-bottom: 2px solid transparent;
   }
-  .tab.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-    background: rgba(45, 140, 255, 0.06);
-  }
-  .panel-content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px;
-    display: none;
-  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(45, 140, 255, 0.06); }
+  .panel-content { flex: 1; overflow-y: auto; padding: 10px; display: none; }
   .panel-content.active { display: block; }
 
   .sec-title {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -148,32 +132,23 @@
   }
   .sec-title:first-child { margin-top: 0; }
 
-  .prim-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
+  .prim-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
   .prim-btn {
     background: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px;
+    border-radius: 5px;
+    padding: 7px;
     color: var(--text-main);
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
     text-align: left;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
   }
   .prim-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
 
-  /* Model Tree */
-  .tree-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  .tree-list { display: flex; flex-direction: column; gap: 4px; }
   .tree-item {
     display: flex;
     align-items: center;
@@ -182,259 +157,129 @@
     border-radius: 5px;
     background: var(--bg-card);
     border: 1px solid transparent;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
   }
   .tree-item:hover { background: var(--bg-hover); }
-  .tree-item.selected {
-    border-color: var(--accent);
-    background: rgba(45, 140, 255, 0.16);
-  }
-  .tree-left { display: flex; align-items: center; gap: 7px; overflow: hidden; }
-  .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .tree-item.selected { border-color: var(--accent); background: rgba(45, 140, 255, 0.18); }
+  .tree-left { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+  .color-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   .tree-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tree-actions { display: flex; gap: 4px; }
-  .icon-mini {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 12px;
-    padding: 2px 4px;
-    border-radius: 3px;
-  }
-  .icon-mini:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .icon-mini { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 1px 4px; }
 
-  /* Viewport */
-  .viewport-wrap {
-    flex: 1;
-    position: relative;
-    background: #0d1218;
-    overflow: hidden;
-  }
-  canvas#glCanvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  .hud-top {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    pointer-events: none;
-  }
+  .viewport-wrap { flex: 1; position: relative; background: #0c1016; overflow: hidden; }
+  canvas#glCanvas { width: 100%; height: 100%; display: block; }
+  .hud-top { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
   .hud-pill {
     pointer-events: auto;
-    background: rgba(20, 27, 36, 0.88);
+    background: rgba(21, 27, 35, 0.9);
     border: 1px solid var(--border);
-    backdrop-filter: blur(4px);
     padding: 4px 8px;
     border-radius: 5px;
     font-size: 11px;
     display: flex;
     align-items: center;
-    gap: 6px;
-  }
-  .hud-pill button {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 11px;
-    cursor: pointer;
-    padding: 2px 5px;
-    border-radius: 3px;
-  }
-  .hud-pill button:hover, .hud-pill button.active {
-    color: #fff;
-    background: rgba(45, 140, 255, 0.25);
-  }
-  .hud-bottom {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    right: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    pointer-events: none;
-  }
-  .coord-box {
-    background: rgba(20, 27, 36, 0.88);
-    border: 1px solid var(--border);
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-family: Consolas, monospace;
-    font-size: 11px;
-    color: #9fb3c8;
-  }
-  .measure-banner {
-    background: rgba(35, 29, 14, 0.92);
-    border: 1px solid var(--warn);
-    color: #ffd670;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-family: Consolas, monospace;
-    display: none;
-  }
-
-  /* Inspector Forms */
-  .prop-section {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .form-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 7px;
-    font-size: 12px;
-  }
-  .form-row label { color: var(--text-muted); flex-shrink: 0; }
-  .xyz-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
     gap: 5px;
-    margin-bottom: 8px;
   }
-  .xyz-field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
+  .hud-pill button { background: transparent; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 5px; border-radius: 3px; }
+  .hud-pill button:hover, .hud-pill button.active { color: #fff; background: rgba(45, 140, 255, 0.25); }
+
+  .hud-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  .coord-box { background: rgba(21, 27, 35, 0.9); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-family: Consolas, monospace; font-size: 11px; color: #9fb3c8; }
+  .measure-banner { background: rgba(35, 29, 14, 0.94); border: 1px solid var(--warn); color: #ffd670; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-family: Consolas, monospace; display: none; }
+
+  .prop-section { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .form-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11px; }
+  .form-row label { color: var(--text-muted); flex-shrink: 0; }
+  .xyz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 7px; }
+  .xyz-field { display: flex; flex-direction: column; gap: 2px; }
   .xyz-field span { font-size: 10px; font-weight: 700; }
-  .x-lbl { color: #ff6b6b; }
-  .y-lbl { color: #51cf66; }
-  .z-lbl { color: #4dabf7; }
+  .x-lbl { color: #ff6b6b; } .y-lbl { color: #51cf66; } .z-lbl { color: #4dabf7; }
 
   input[type="number"], input[type="text"], select {
-    width: 100%;
-    background: var(--bg-dark);
-    border: 1px solid var(--border);
-    color: var(--text-main);
-    border-radius: 4px;
-    padding: 4px 6px;
-    font-size: 12px;
-    font-family: Consolas, monospace;
+    width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main);
+    border-radius: 4px; padding: 4px 6px; font-size: 11px; font-family: Consolas, monospace; user-select: text;
   }
-  input[type="number"]:focus, input[type="text"]:focus, select:focus {
-    outline: none;
-    border-color: var(--accent);
-  }
-  input[type="color"] {
-    width: 36px;
-    height: 24px;
-    border: 1px solid var(--border);
-    background: none;
-    cursor: pointer;
-    border-radius: 4px;
-  }
-  .metric-card {
-    background: var(--bg-dark);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    font-size: 11px;
-  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input[type="color"] { width: 34px; height: 22px; border: 1px solid var(--border); background: none; cursor: pointer; border-radius: 4px; }
+
+  .metric-card { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
   .metric-item span { display: block; color: var(--text-muted); font-size: 10px; }
-  .metric-item strong { font-family: Consolas, monospace; font-size: 12px; color: #7cc0ff; }
+  .metric-item strong { font-family: Consolas, monospace; font-size: 11px; color: #7cc0ff; }
 
-  /* 2D Sketch Canvas */
-  #sketchCanvas {
-    width: 100%;
-    height: 220px;
-    background: #0b0f14;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: crosshair;
-    display: block;
-    margin-bottom: 8px;
-  }
+  #sketchCanvas { width: 100%; height: 215px; background: #0a0e13; border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; display: block; margin-bottom: 7px; }
 
-  /* Statusbar */
-  .statusbar {
-    height: 24px;
-    background: #0b0f15;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    font-size: 11px;
-    color: var(--text-muted);
-    flex-shrink: 0;
-  }
-  .status-ok { color: #4cc38a; font-weight: 600; }
+  .statusbar { height: 24px; background: #0a0d12; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+  .status-ok { color: #4cc38a; font-weight: 700; }
 </style>
 </head>
 <body>
 
-<!-- Top Toolbar -->
 <div class="topbar">
   <div class="brand">
-    <span>NEXUSCAD PRO 3D</span>
-    <span>Snow Moon Ver.20261129.1.01</span>
-    <span class="brand-badge">OFFLINE EDITION</span>
+    <span>NEXUSCAD ULTIMATE</span>
+    <span class="brand-badge">100% OFFLINE</span>
   </div>
 
   <div class="tb-group">
-    <button class="btn active" id="btnToolSelect" title="選択・移動 (V)">🖱 選択</button>
-    <button class="btn" id="btnToolMeasure" title="2点間キャリパー計測 (M)">📏 計測</button>
-    <button class="btn" id="btnSectionToggle" title="断面カット表示切替">✂ 断面カット</button>
+    <button class="btn" id="btnUndo" title="元に戻す (Ctrl+Z)">↩ Undo</button>
+    <button class="btn" id="btnRedo" title="やり直し (Ctrl+Y)">↪ Redo</button>
   </div>
 
   <div class="tb-group">
-    <button class="btn" id="btnCSGUnion" title="選択した2ソリッドを結合 (A ∪ B)">⊕ 結合 (Union)</button>
-    <button class="btn" id="btnCSGSub" title="1つ目から2つ目をくり抜き (A − B)">⊖ くり抜き (Subtract)</button>
-    <button class="btn" id="btnCSGInt" title="2ソリッドの重複部分抽出 (A ∩ B)">⊗ 交差 (Intersect)</button>
+    <button class="btn active" id="btnToolSelect" title="選択・3Dドラッグ移動 (V)">🖱 選択/移動</button>
+    <button class="btn" id="btnToolMeasure" title="2点距離・3点角度計測 (M)">📏 計測/角度</button>
+    <button class="btn" id="btnSectionToggle" title="断面カット表示">✂ 断面カット</button>
   </div>
 
   <div class="tb-group">
-    <button class="btn" id="btnDuplicate" title="選択オブジェクト複製">⧉ 複製</button>
-    <button class="btn" id="btnArrayLinear" title="線形配列コピー (X方向3個)">▤ 線形配列</button>
-    <button class="btn" id="btnArrayRadial" title="円形配列コピー (6等分)">✺ 円形配列</button>
+    <button class="btn" id="btnCSGUnion" title="2ソリッド結合 (A ∪ B)">⊕ 結合</button>
+    <button class="btn" id="btnCSGSub" title="くり抜き加工 (A − B)">⊖ くり抜き</button>
+    <button class="btn" id="btnCSGInt" title="重複抽出 (A ∩ B)">⊗ 交差</button>
+    <button class="btn" id="btnShell" title="中空シェル化 (肉厚2mm)">❐ シェル化</button>
+  </div>
+
+  <div class="tb-group">
+    <button class="btn" id="btnAlignFloor" title="床面(Y=0)に接地">⬇ 接地</button>
+    <button class="btn" id="btnAlignCenter" title="2部品の中心軸揃え">🎯 軸揃え</button>
+    <button class="btn" id="btnMirror" title="X軸ミラー反転">⇄ ミラー</button>
+    <button class="btn" id="btnArrayLinear" title="線形配列 (3個)">▤ 線形配列</button>
+    <button class="btn" id="btnArrayRadial" title="円形配列 (6等分)">✺ 円形配列</button>
+    <button class="btn" id="btnDuplicate" title="複製">⧉ 複製</button>
     <button class="btn danger" id="btnDelete" title="削除 (Del)">🗑 削除</button>
   </div>
 
   <div class="tb-group">
-    <button class="btn" id="btnImportSTL">📥 STL読込</button>
-    <button class="btn" id="btnLoadJSON">📂 JSON読込</button>
-    <button class="btn" id="btnSaveJSON">💾 JSON保存</button>
-    <button class="btn" id="btnExportOBJ">📤 OBJ出力</button>
-    <button class="btn primary" id="btnExportSTL">⬇ STL出力</button>
+    <button class="btn" id="btnImportFile" title="STL / DXF / JSON 読込">📥 読込</button>
+    <button class="btn" id="btnSaveJSON" title="プロジェクト保存">💾 保存</button>
+    <button class="btn" id="btnExportSVG" title="第三角法 2D三面図SVG出力">📐 2D図面</button>
+    <button class="btn" id="btnExportOBJ" title="OBJ出力">📤 OBJ</button>
+    <button class="btn primary" id="btnExportSTL" title="3Dプリンタ用バイナリSTL出力">⬇ STL出力</button>
   </div>
 </div>
 
-<!-- Hidden File Inputs -->
-<input type="file" id="fileSTL" accept=".stl" style="display:none" />
-<input type="file" id="fileJSON" accept=".json" style="display:none" />
+<input type="file" id="fileInput" accept=".stl,.dxf,.json" style="display:none" />
 
-<!-- Main Workspace -->
 <div class="workspace">
   <!-- Left Sidebar -->
   <div class="sidebar-left">
     <div class="tabs">
       <div class="tab active" data-tab="tabModel">ソリッド & ツリー</div>
-      <div class="tab" data-tab="tabSketch">2Dスケッチ押出</div>
+      <div class="tab" data-tab="tabSketch">2Dスケッチ & DXF</div>
     </div>
 
     <!-- Tab 1: Primitives & Model Browser -->
     <div class="panel-content active" id="tabModel">
-      <div class="sec-title">基本ソリッド追加 (mm)</div>
+      <div class="sec-title">パラメトリック・ソリッド生成</div>
       <div class="prim-grid">
         <button class="prim-btn" data-prim="box">📦 直方体 (Box)</button>
         <button class="prim-btn" data-prim="cylinder">🛢 円柱 (Cylinder)</button>
         <button class="prim-btn" data-prim="sphere">⚪ 球体 (Sphere)</button>
         <button class="prim-btn" data-prim="cone">🔺 円錐 (Cone)</button>
         <button class="prim-btn" data-prim="torus">🍩 トーラス (Torus)</button>
-        <button class="prim-btn" data-prim="hex">⬡ 六角柱 (Hex)</button>
+        <button class="prim-btn" data-prim="pipe">⭕ 中空パイプ</button>
+        <button class="prim-btn" data-prim="gear">⚙ 平歯車 (Gear)</button>
+        <button class="prim-btn" data-prim="helix">🌀 螺旋コイル</button>
       </div>
 
       <div class="sec-title" style="display:flex;justify-content:space-between;align-items:center;">
@@ -444,30 +289,32 @@
       <div class="tree-list" id="treeList"></div>
     </div>
 
-    <!-- Tab 2: 2D Sketch Extrude Studio -->
+    <!-- Tab 2: 2D Sketch Extrude / Revolve / DXF -->
     <div class="panel-content" id="tabSketch">
-      <div class="sec-title">XY平面 2Dプロファイル描画</div>
-      <canvas id="sketchCanvas" width="256" height="220"></canvas>
-      <div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;">
+      <div class="sec-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>2Dプロファイル描画 (5mmスナップ)</span>
+        <button class="btn" id="btnExportDXF" style="padding:2px 6px;font-size:10px;">DXF出力</button>
+      </div>
+      <canvas id="sketchCanvas" width="256" height="215"></canvas>
+      <div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;">
         <button class="btn" id="btnSkClear">クリア</button>
         <button class="btn" id="btnSkPresetL">L字型</button>
         <button class="btn" id="btnSkPresetT">Tスロット</button>
-        <button class="btn" id="btnSkPresetGear">歯車風</button>
+        <button class="btn" id="btnSkPresetSlot">長穴</button>
+        <button class="btn" id="btnSkPresetVase">回転断面</button>
       </div>
       <div class="form-row">
         <label>押出高さ (mm)</label>
-        <input type="number" id="skHeight" value="25" min="1" max="500" style="width:90px" />
+        <input type="number" id="skHeight" value="22" min="1" max="500" style="width:90px" />
       </div>
       <div class="form-row">
         <label>面取り Bevel (mm)</label>
-        <input type="number" id="skBevel" value="1.5" min="0" max="20" step="0.5" style="width:90px" />
+        <input type="number" id="skBevel" value="1.2" min="0" max="20" step="0.2" style="width:90px" />
       </div>
-      <button class="btn primary" id="btnSkExtrude" style="width:100%;justify-content:center;margin-top:4px;">
-        ⬆ 3Dソリッドへ押し出し生成
-      </button>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.45;">
-        ※キャンバス上をクリックして頂点を追加（5mmグリッドスナップ）。3点以上で3D押し出し可能です。
-      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;">
+        <button class="btn primary" id="btnSkExtrude" style="justify-content:center;">⬆ 押出 (Extrude)</button>
+        <button class="btn" id="btnSkRevolve" style="justify-content:center;border-color:#f5a623;color:#ffd670;">🔄 回転体 (Revolve)</button>
+      </div>
     </div>
   </div>
 
@@ -478,10 +325,10 @@
     <div class="hud-top">
       <div class="hud-pill">
         <span>視点:</span>
-        <button data-view="iso">等角 (Iso)</button>
-        <button data-view="front">正面 (Front)</button>
-        <button data-view="right">右側面 (Right)</button>
-        <button data-view="top">上面 (Top)</button>
+        <button data-view="iso">等角</button>
+        <button data-view="front">正面</button>
+        <button data-view="right">右側面</button>
+        <button data-view="top">上面</button>
         <button id="btnFitView">全体フィット</button>
       </div>
       <div class="hud-pill">
@@ -493,34 +340,34 @@
         <button id="btnToggleOrtho">平行投影</button>
       </div>
       <div class="hud-pill" id="sectionHud" style="display:none;">
-        <span>断面軸:</span>
-        <select id="clipAxisSel" style="width:65px;padding:2px;">
+        <span>断面:</span>
+        <select id="clipAxisSel" style="width:60px;padding:2px;">
           <option value="1">X軸</option>
           <option value="2" selected>Y軸</option>
           <option value="3">Z軸</option>
         </select>
-        <input type="range" id="clipSlider" min="-120" max="120" value="20" style="width:100px" />
-        <span id="clipValLabel">20 mm</span>
+        <input type="range" id="clipSlider" min="-120" max="120" value="18" style="width:95px" />
+        <span id="clipValLabel">18 mm</span>
       </div>
     </div>
 
     <div class="hud-bottom">
       <div class="coord-box" id="coordBox">Cursor: X 0.0 | Y 0.0 | Z 0.0 mm</div>
-      <div class="measure-banner" id="measureBanner">計測モード: モデル上の2点をクリックしてください</div>
+      <div class="measure-banner" id="measureBanner">計測モード: モデル表面の2点(距離)または3点(角度)をクリック</div>
     </div>
   </div>
 
   <!-- Right Inspector -->
   <div class="sidebar-right">
     <div class="prop-section">
-      <div class="sec-title">プロパティ & トランスフォーム</div>
-      <div id="noSelMsg" style="font-size:12px;color:var(--text-muted);padding:8px 0;">
+      <div class="sec-title">プロパティ & パラメータ</div>
+      <div id="noSelMsg" style="font-size:11px;color:var(--text-muted);padding:6px 0;">
         ソリッドを選択すると寸法・位置・材質を編集できます。
       </div>
       <div id="propForm" style="display:none;">
         <div class="form-row">
           <label>部品名</label>
-          <input type="text" id="propName" style="width:165px" />
+          <input type="text" id="propName" style="width:170px" />
         </div>
         <div class="form-row">
           <label>表示色</label>
@@ -551,18 +398,18 @@
     </div>
 
     <div class="prop-section">
-      <div class="sec-title">材質 & 工学物性計算 (CAE)</div>
+      <div class="sec-title">材質 & CAE工学物性・重心計算</div>
       <div class="form-row">
-        <label>材質プリセット</label>
-        <select id="matPreset" style="width:165px">
+        <label>材質</label>
+        <select id="matPreset" style="width:175px">
           <option value="2.70">アルミ合金 A6061 (2.70 g/cm³)</option>
           <option value="7.93">ステンレス SUS304 (7.93 g/cm³)</option>
           <option value="7.85">炭素鋼 S45C (7.85 g/cm³)</option>
           <option value="8.50">真鍮 C3604 (8.50 g/cm³)</option>
+          <option value="4.43">チタン Ti-6Al-4V (4.43 g/cm³)</option>
           <option value="1.24">PLA樹脂 (1.24 g/cm³)</option>
           <option value="1.04">ABS樹脂 (1.04 g/cm³)</option>
           <option value="1.19">アクリル PMMA (1.19 g/cm³)</option>
-          <option value="0.65">竹材・硬質木材 (0.65 g/cm³)</option>
         </select>
       </div>
       <div class="metric-card">
@@ -571,6 +418,10 @@
         <div class="metric-item"><span>表面積 Area</span><strong id="mArea">0.0 mm²</strong></div>
         <div class="metric-item"><span>ポリゴン数</span><strong id="mTris">0 tris</strong></div>
         <div class="metric-item" style="grid-column:span 2;">
+          <span>重心座標 Center of Gravity (mm)</span>
+          <strong id="mCoG">X: 0.0  Y: 0.0  Z: 0.0</strong>
+        </div>
+        <div class="metric-item" style="grid-column:span 2;">
           <span>バウンディング寸法 (W × H × D)</span>
           <strong id="mBBox">0.0 × 0.0 × 0.0 mm</strong>
         </div>
@@ -578,676 +429,1387 @@
     </div>
 
     <div class="prop-section">
-      <div class="sec-title">操作ガイド (完全オフライン動作)</div>
-      <ul style="font-size:11px;color:var(--text-muted);padding-left:16px;line-height:1.55;">
+      <div class="sec-title">操作ガイド (単一HTML完全オフライン)</div>
+      <ul style="font-size:11px;color:var(--text-muted);padding-left:16px;line-height:1.5;">
         <li><strong>左ドラッグ</strong>: 3D回転 (Orbit)</li>
         <li><strong>右ドラッグ / Shift+ドラッグ</strong>: 平行移動 (Pan)</li>
-        <li><strong>ホイール</strong>: ズーム拡大・縮小</li>
-        <li><strong>Ctrl + クリック</strong>: 複数ソリッド選択（ブーリアン演算用）</li>
-        <li><strong>完全ローカル実行</strong>: 外部通信ゼロ・CDN不要</li>
+        <li><strong>Alt + 左ドラッグ</strong>: 選択ソリッドを水平移動</li>
+        <li><strong>Ctrl + クリック</strong>: 複数選択 (CSG演算・軸揃え用)</li>
+        <li><strong>外部通信ゼロ</strong>: ダブルクリック単体で全機能稼働</li>
       </ul>
     </div>
   </div>
 </div>
 
-<!-- Bottom Statusbar -->
 <div class="statusbar">
-  <span id="statusText"><span class="status-ok">● READY</span> — ローカルオフライン3Dカーネル稼働中</span>
-  <span>単位: mm | 座標系: Y-Up Right-Handed | Local ES Modules</span>
+  <span id="statusText"><span class="status-ok">● STANDALONE READY</span> — 完全オフライン内蔵3D/CSG/CAEカーネル稼働中</span>
+  <span>単位: mm | CSG + Revolve + Gear + Helix + Shell + 2D SVG/DXF</span>
 </div>
 
-<script type="module">
-import { Vec3 } from './libs/cad_math.js';
-import { CSG } from './libs/cad_csg.js';
-import { CADViewport } from './libs/cad_webgl.js';
-import { exportBinarySTL, exportOBJ, parseSTL, triggerDownload } from './libs/cad_io.js';
-
-// Application State
-const state = {
-  objects: [],
-  selectedIds: new Set(),
-  tool: 'select', // 'select' | 'measure'
-  nextId: 1
-};
-
-const canvas = document.getElementById('glCanvas');
-const viewport = new CADViewport(canvas, {
-  onClick: handleViewportClick,
-  onPointerMove: handleViewportMove
-});
-
-function setStatus(msg) {
-  document.getElementById('statusText').innerHTML = `<span class="status-ok">●</span> ${msg}`;
+<script>
+// ============================================================================
+// 1. VECTOR & MATRIX MATH KERNEL
+// ============================================================================
+class Vec3 {
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  clone() { return new Vec3(this.x, this.y, this.z); }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+  add(v) { return new Vec3(this.x + v.x, this.y + v.y, this.z + v.z); }
+  sub(v) { return new Vec3(this.x - v.x, this.y - v.y, this.z - v.z); }
+  mul(s) { return new Vec3(this.x * s, this.y * s, this.z * s); }
+  dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+  cross(v) { return new Vec3(this.y * v.z - this.z * v.y, this.z * v.x - this.x * v.z, this.x * v.y - this.y * v.x); }
+  len() { return Math.hypot(this.x, this.y, this.z); }
+  normalize() { const l = this.len() || 1; return new Vec3(this.x / l, this.y / l, this.z / l); }
+  lerp(v, t) { return new Vec3(this.x + (v.x - this.x) * t, this.y + (v.y - this.y) * t, this.z + (v.z - this.z) * t); }
 }
 
-function addSolid(name, csg, opts = {}) {
+class Mat4 {
+  constructor() { this.m = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+  static perspective(fovRad, aspect, near, far) {
+    const out = new Mat4(), f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far), m = out.m;
+    m[0] = f / aspect; m[5] = f; m[10] = (far + near) * nf; m[11] = -1; m[14] = (2 * far * near) * nf; m[15] = 0;
+    return out;
+  }
+  static ortho(left, right, bottom, top, near, far) {
+    const out = new Mat4(), m = out.m, lr = 1 / (left - right), bt = 1 / (bottom - top), nf = 1 / (near - far);
+    m[0] = -2 * lr; m[5] = -2 * bt; m[10] = 2 * nf;
+    m[12] = (left + right) * lr; m[13] = (top + bottom) * bt; m[14] = (far + near) * nf; m[15] = 1;
+    return out;
+  }
+  static lookAt(eye, target, up) {
+    const z = eye.sub(target).normalize();
+    let x = up.cross(z);
+    x = x.len() < 1e-6 ? new Vec3(1, 0, 0) : x.normalize();
+    const y = z.cross(x), out = new Mat4(), m = out.m;
+    m[0] = x.x; m[1] = y.x; m[2] = z.x;
+    m[4] = x.y; m[5] = y.y; m[6] = z.y;
+    m[8] = x.z; m[9] = y.z; m[10] = z.z;
+    m[12] = -x.dot(eye); m[13] = -y.dot(eye); m[14] = -z.dot(eye); m[15] = 1;
+    return out;
+  }
+  static compose(pos, rotDeg, scale) {
+    const rx = rotDeg.x * Math.PI / 180, ry = rotDeg.y * Math.PI / 180, rz = rotDeg.z * Math.PI / 180;
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
+    const out = new Mat4(), m = out.m;
+    m[0] = (cz * cy) * scale.x; m[1] = (sz * cy) * scale.x; m[2] = (-sy) * scale.x;
+    m[4] = (cz * sy * sx - sz * cx) * scale.y; m[5] = (sz * sy * sx + cz * cx) * scale.y; m[6] = (cy * sx) * scale.y;
+    m[8] = (cz * sy * cx + sz * sx) * scale.z; m[9] = (sz * sy * cx - cz * sx) * scale.z; m[10] = (cy * cx) * scale.z;
+    m[12] = pos.x; m[13] = pos.y; m[14] = pos.z; m[15] = 1;
+    return out;
+  }
+  multiply(b) {
+    const out = new Mat4(), a = this.m, bm = b.m, o = out.m;
+    for (let col = 0; col < 4; col++) {
+      for (let row = 0; row < 4; row++) {
+        o[col * 4 + row] = a[row]*bm[col*4] + a[4+row]*bm[col*4+1] + a[8+row]*bm[col*4+2] + a[12+row]*bm[col*4+3];
+      }
+    }
+    return out;
+  }
+  transformPoint(v) {
+    const m = this.m, w = m[3] * v.x + m[7] * v.y + m[11] * v.z + m[15] || 1;
+    return new Vec3((m[0]*v.x + m[4]*v.y + m[8]*v.z + m[12])/w, (m[1]*v.x + m[5]*v.y + m[9]*v.z + m[13])/w, (m[2]*v.x + m[6]*v.y + m[10]*v.z + m[14])/w);
+  }
+  transformNormal(v) {
+    const m = this.m;
+    return new Vec3(m[0]*v.x + m[4]*v.y + m[8]*v.z, m[1]*v.x + m[5]*v.y + m[9]*v.z, m[2]*v.x + m[6]*v.y + m[10]*v.z).normalize();
+  }
+  invert() {
+    const m = this.m, inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (Math.abs(det) < 1e-12) return new Mat4();
+    det = 1.0 / det;
+    const out = new Mat4();
+    for (let i = 0; i < 16; i++) out.m[i] = inv[i] * det;
+    return out;
+  }
+}
+
+// ============================================================================
+// 2. BSP CSG SOLID MODELING KERNEL & ADVANCED PRIMITIVE BUILDERS
+// ============================================================================
+const EPSILON = 1e-4, COPLANAR = 0, FRONT = 1, BACK = 2, SPANNING = 3;
+
+class Vertex {
+  constructor(pos, normal) { this.pos = pos.clone(); this.normal = normal.clone(); }
+  clone() { return new Vertex(this.pos, this.normal); }
+  flip() { this.normal = this.normal.mul(-1); }
+  interpolate(other, t) { return new Vertex(this.pos.lerp(other.pos, t), this.normal.lerp(other.normal, t).normalize()); }
+}
+
+class Plane {
+  constructor(normal, w) { this.normal = normal; this.w = w; }
+  static fromPoints(a, b, c) { const n = b.sub(a).cross(c.sub(a)).normalize(); return new Plane(n, n.dot(a)); }
+  clone() { return new Plane(this.normal.clone(), this.w); }
+  flip() { this.normal = this.normal.mul(-1); this.w = -this.w; }
+  splitPolygon(polygon, coplanarFront, coplanarBack, front, back) {
+    let polygonType = 0;
+    const types = [];
+    for (let i = 0; i < polygon.vertices.length; i++) {
+      const t = this.normal.dot(polygon.vertices[i].pos) - this.w;
+      const type = (t < -EPSILON) ? BACK : (t > EPSILON) ? FRONT : COPLANAR;
+      polygonType |= type; types.push(type);
+    }
+    if (polygonType === COPLANAR) {
+      (this.normal.dot(polygon.plane.normal) > 0 ? coplanarFront : coplanarBack).push(polygon);
+    } else if (polygonType === FRONT) {
+      front.push(polygon);
+    } else if (polygonType === BACK) {
+      back.push(polygon);
+    } else {
+      const f = [], b = [];
+      for (let i = 0; i < polygon.vertices.length; i++) {
+        const j = (i + 1) % polygon.vertices.length;
+        const ti = types[i], tj = types[j], vi = polygon.vertices[i], vj = polygon.vertices[j];
+        if (ti !== BACK) f.push(vi);
+        if (ti !== FRONT) b.push(ti !== BACK ? vi.clone() : vi);
+        if ((ti | tj) === SPANNING) {
+          const denom = this.normal.dot(vj.pos.sub(vi.pos));
+          const t = Math.abs(denom) > 1e-9 ? (this.w - this.normal.dot(vi.pos)) / denom : 0.5;
+          const v = vi.interpolate(vj, Math.max(0, Math.min(1, t)));
+          f.push(v); b.push(v.clone());
+        }
+      }
+      if (f.length >= 3) front.push(new Polygon(f));
+      if (b.length >= 3) back.push(new Polygon(b));
+    }
+  }
+}
+
+class Polygon {
+  constructor(vertices) {
+    this.vertices = vertices;
+    this.plane = Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
+  }
+  clone() { return new Polygon(this.vertices.map(v => v.clone())); }
+  flip() { this.vertices.reverse().forEach(v => v.flip()); this.plane.flip(); }
+}
+
+class BSPNode {
+  constructor(polygons) {
+    this.plane = null; this.front = null; this.back = null; this.polygons = [];
+    if (polygons && polygons.length) this.build(polygons);
+  }
+  invert() {
+    for (let i = 0; i < this.polygons.length; i++) this.polygons[i].flip();
+    if (this.plane) this.plane.flip();
+    if (this.front) this.front.invert();
+    if (this.back) this.back.invert();
+    const tmp = this.front; this.front = this.back; this.back = tmp;
+  }
+  clipPolygons(polygons) {
+    if (!this.plane) return polygons.slice();
+    let front = [], back = [];
+    for (let i = 0; i < polygons.length; i++) this.plane.splitPolygon(polygons[i], front, back, front, back);
+    if (this.front) front = this.front.clipPolygons(front);
+    back = this.back ? this.back.clipPolygons(back) : [];
+    return front.concat(back);
+  }
+  clipTo(bsp) {
+    this.polygons = bsp.clipPolygons(this.polygons);
+    if (this.front) this.front.clipTo(bsp);
+    if (this.back) this.back.clipTo(bsp);
+  }
+  allPolygons() {
+    let p = this.polygons.slice();
+    if (this.front) p = p.concat(this.front.allPolygons());
+    if (this.back) p = p.concat(this.back.allPolygons());
+    return p;
+  }
+  build(polygons) {
+    if (!polygons.length) return;
+    if (!this.plane) this.plane = polygons[0].plane.clone();
+    const front = [], back = [];
+    for (let i = 0; i < polygons.length; i++) this.plane.splitPolygon(polygons[i], this.polygons, this.polygons, front, back);
+    if (front.length) { if (!this.front) this.front = new BSPNode(); this.front.build(front); }
+    if (back.length) { if (!this.back) this.back = new BSPNode(); this.back.build(back); }
+  }
+}
+
+class CSG {
+  constructor(polygons = []) { this.polygons = polygons; }
+  clone() { return new CSG(this.polygons.map(p => p.clone())); }
+  transform(mat4) {
+    return new CSG(this.polygons.map(p => new Polygon(p.vertices.map(v => new Vertex(mat4.transformPoint(v.pos), mat4.transformNormal(v.normal))))));
+  }
+  union(csg) {
+    const a = new BSPNode(this.clone().polygons), b = new BSPNode(csg.clone().polygons);
+    a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert(); a.build(b.allPolygons());
+    return new CSG(a.allPolygons());
+  }
+  subtract(csg) {
+    const a = new BSPNode(this.clone().polygons), b = new BSPNode(csg.clone().polygons);
+    a.invert(); a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert(); a.build(b.allPolygons()); a.invert();
+    return new CSG(a.allPolygons());
+  }
+  intersect(csg) {
+    const a = new BSPNode(this.clone().polygons), b = new BSPNode(csg.clone().polygons);
+    a.invert(); b.clipTo(a); b.invert(); a.clipTo(b); b.clipTo(a); a.build(b.allPolygons()); a.invert();
+    return new CSG(a.allPolygons());
+  }
+  toMeshData() {
+    const positions = [], normals = [], edges = [];
+    let volume6 = 0, surfaceArea = 0;
+    let cogSum = new Vec3(0, 0, 0);
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+    for (const p of this.polygons) {
+      const n = p.plane.normal, vs = p.vertices;
+      if (vs.length < 3) continue;
+      for (let i = 0; i < vs.length; i++) {
+        const a = vs[i].pos, b = vs[(i + 1) % vs.length].pos;
+        edges.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        minX = Math.min(minX, a.x); minY = Math.min(minY, a.y); minZ = Math.min(minZ, a.z);
+        maxX = Math.max(maxX, a.x); maxY = Math.max(maxY, a.y); maxZ = Math.max(maxZ, a.z);
+      }
+      for (let i = 2; i < vs.length; i++) {
+        const p0 = vs[0].pos, p1 = vs[i - 1].pos, p2 = vs[i].pos;
+        positions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        normals.push(n.x, n.y, n.z, n.x, n.y, n.z, n.x, n.y, n.z);
+        const tet6 = p0.dot(p1.cross(p2));
+        volume6 += tet6;
+        cogSum = cogSum.add(p0.add(p1).add(p2).mul(0.25 * tet6));
+        surfaceArea += p1.sub(p0).cross(p2.sub(p0)).len() * 0.5;
+      }
+    }
+    if (!isFinite(minX)) minX = minY = minZ = maxX = maxY = maxZ = 0;
+    const cog = Math.abs(volume6) > 1e-6 ? cogSum.mul(1 / volume6) : new Vec3((minX+maxX)*0.5, (minY+maxY)*0.5, (minZ+maxZ)*0.5);
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      edges: new Float32Array(edges),
+      triangleCount: positions.length / 9,
+      volumeMm3: Math.abs(volume6 / 6.0),
+      surfaceAreaMm2: surfaceArea,
+      cog,
+      bbox: { min: new Vec3(minX, minY, minZ), max: new Vec3(maxX, maxY, maxZ), size: new Vec3(maxX - minX, maxY - minY, maxZ - minZ) }
+    };
+  }
+  static fromTriangles(tris) {
+    const polys = [];
+    for (const [a, b, c] of tris) {
+      const n = b.sub(a).cross(c.sub(a));
+      if (n.len() < 1e-9) continue;
+      const nn = n.normalize();
+      polys.push(new Polygon([new Vertex(a, nn), new Vertex(b, nn), new Vertex(c, nn)]));
+    }
+    return new CSG(polys);
+  }
+  static box(w = 40, h = 40, d = 40) {
+    const hw = w / 2, hh = h / 2, hd = d / 2;
+    const faces = [[[0,4,6,2],[-1,0,0]],[[1,3,7,5],[1,0,0]],[[0,1,5,4],[0,-1,0]],[[2,6,7,3],[0,1,0]],[[0,2,3,1],[0,0,-1]],[[4,5,7,6],[0,0,1]]];
+    return new CSG(faces.map(([idxs, norm]) => {
+      const n = new Vec3(...norm);
+      return new Polygon(idxs.map(i => new Vertex(new Vec3((i&1?1:-1)*hw, (i&2?1:-1)*hh, (i&4?1:-1)*hd), n)));
+    }));
+  }
+  static cylinder(rTop = 15, rBot = 15, h = 40, slices = 28) {
+    const start = new Vec3(0, -h/2, 0), end = new Vec3(0, h/2, 0), polys = [];
+    for (let i = 0; i < slices; i++) {
+      const t0 = (i/slices)*Math.PI*2, t1 = ((i+1)/slices)*Math.PI*2;
+      const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      const b0 = new Vec3(c0*rBot, -h/2, s0*rBot), b1 = new Vec3(c1*rBot, -h/2, s1*rBot);
+      const u0 = new Vec3(c0*rTop, h/2, s0*rTop), u1 = new Vec3(c1*rTop, h/2, s1*rTop);
+      if (rBot > 1e-5) polys.push(new Polygon([new Vertex(start, new Vec3(0,-1,0)), new Vertex(b0, new Vec3(0,-1,0)), new Vertex(b1, new Vec3(0,-1,0))]));
+      if (rTop > 1e-5) polys.push(new Polygon([new Vertex(end, new Vec3(0,1,0)), new Vertex(u1, new Vec3(0,1,0)), new Vertex(u0, new Vec3(0,1,0))]));
+      const sideN = new Vec3((c0+c1)*0.5, 0, (s0+s1)*0.5).normalize();
+      if (rTop > 1e-5 && rBot > 1e-5) polys.push(new Polygon([new Vertex(b1, sideN), new Vertex(b0, sideN), new Vertex(u0, sideN), new Vertex(u1, sideN)]));
+      else if (rBot > 1e-5) polys.push(new Polygon([new Vertex(b1, sideN), new Vertex(b0, sideN), new Vertex(end, sideN)]));
+      else if (rTop > 1e-5) polys.push(new Polygon([new Vertex(start, sideN), new Vertex(u0, sideN), new Vertex(u1, sideN)]));
+    }
+    return new CSG(polys);
+  }
+  static sphere(r = 20, slices = 22, stacks = 14) {
+    const polys = [];
+    const pt = (theta, phi) => {
+      const dir = new Vec3(Math.cos(theta)*Math.sin(phi), Math.cos(phi), Math.sin(theta)*Math.sin(phi));
+      return new Vertex(dir.mul(r), dir);
+    };
+    for (let i = 0; i < slices; i++) {
+      for (let j = 0; j < stacks; j++) {
+        const t0 = (i/slices)*Math.PI*2, t1 = ((i+1)/slices)*Math.PI*2, p0 = (j/stacks)*Math.PI, p1 = ((j+1)/stacks)*Math.PI;
+        const v = [pt(t0, p0)];
+        if (j > 0) v.push(pt(t1, p0));
+        if (j < stacks - 1) v.push(pt(t1, p1));
+        v.push(pt(t0, p1));
+        polys.push(new Polygon(v.reverse()));
+      }
+    }
+    return new CSG(polys);
+  }
+  static torus(R = 20, r = 6, segs = 24, tubeSegs = 14) {
+    const polys = [];
+    const getV = (u, v) => {
+      const pos = new Vec3((R + r*Math.cos(v))*Math.cos(u), r*Math.sin(v), (R + r*Math.cos(v))*Math.sin(u));
+      const c = new Vec3(R*Math.cos(u), 0, R*Math.sin(u));
+      return new Vertex(pos, pos.sub(c).normalize());
+    };
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < tubeSegs; j++) {
+        const u0 = (i/segs)*Math.PI*2, u1 = ((i+1)/segs)*Math.PI*2, v0 = (j/tubeSegs)*Math.PI*2, v1 = ((j+1)/tubeSegs)*Math.PI*2;
+        polys.push(new Polygon([getV(u0,v0), getV(u0,v1), getV(u1,v1), getV(u1,v0)]));
+      }
+    }
+    return new CSG(polys);
+  }
+  static gear(teeth = 16, mod = 2.0, thickness = 8, boreR = 5) {
+    const pitchR = (teeth * mod) / 2, outerR = pitchR + mod, rootR = Math.max(3, pitchR - 1.2 * mod);
+    const pts = [];
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      [ [a0, rootR], [a0 + step*0.22, rootR], [a0 + step*0.34, outerR], [a0 + step*0.66, outerR], [a0 + step*0.78, rootR] ]
+        .forEach(([a, r]) => pts.push({ x: Math.cos(a)*r, y: Math.sin(a)*r }));
+    }
+    let g = CSG.extrude2D(pts, thickness, 0.3);
+    if (boreR > 0.5) g = g.subtract(CSG.cylinder(boreR, boreR, thickness * 2, 24));
+    return g;
+  }
+  static helix(coilR = 12, wireR = 1.4, pitch = 4.5, turns = 4) {
+    const polys = [], segs = turns * 20, tubeSegs = 8, totalH = turns * pitch;
+    const rings = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, ang = t * turns * Math.PI * 2;
+      const center = new Vec3(Math.cos(ang)*coilR, t*totalH - totalH/2, Math.sin(ang)*coilR);
+      const radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+      const up = new Vec3(0, 1, 0);
+      const ring = [];
+      for (let j = 0; j < tubeSegs; j++) {
+        const va = (j / tubeSegs) * Math.PI * 2;
+        const n = radial.mul(Math.cos(va)).add(up.mul(Math.sin(va))).normalize();
+        ring.push(new Vertex(center.add(n.mul(wireR)), n));
+      }
+      rings.push(ring);
+    }
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < tubeSegs; j++) {
+        const jn = (j + 1) % tubeSegs;
+        polys.push(new Polygon([rings[i][j].clone(), rings[i+1][j].clone(), rings[i+1][jn].clone(), rings[i][jn].clone()]));
+      }
+    }
+    return new CSG(polys);
+  }
+  static revolve2D(points2D, slices = 32) {
+    if (!points2D || points2D.length < 2) return CSG.cylinder(12, 12, 24, 24);
+    const pts = points2D.map(p => ({ r: Math.max(0.2, Math.abs(p.x)), y: p.y }));
+    const polys = [];
+    for (let i = 0; i < slices; i++) {
+      const a0 = (i / slices) * Math.PI * 2, a1 = ((i + 1) / slices) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      for (let k = 0; k < pts.length; k++) {
+        const pA = pts[k], pB = pts[(k + 1) % pts.length];
+        const v00 = new Vec3(c0*pA.r, pA.y, s0*pA.r), v10 = new Vec3(c1*pA.r, pA.y, s1*pA.r);
+        const v11 = new Vec3(c1*pB.r, pB.y, s1*pB.r), v01 = new Vec3(c0*pB.r, pB.y, s0*pB.r);
+        const n = v10.sub(v00).cross(v01.sub(v00));
+        if (n.len() > 1e-6) {
+          const nn = n.normalize();
+          polys.push(new Polygon([new Vertex(v00, nn), new Vertex(v10, nn), new Vertex(v11, nn), new Vertex(v01, nn)]));
+        }
+      }
+    }
+    return new CSG(polys);
+  }
+  static extrude2D(points2D, height = 20, bevel = 0) {
+    if (!points2D || points2D.length < 3) return CSG.box(20, 20, 20);
+    let area = 0;
+    for (let i = 0; i < points2D.length; i++) {
+      const p1 = points2D[i], p2 = points2D[(i + 1) % points2D.length];
+      area += (p1.x * p2.y - p2.x * p1.y);
+    }
+    const pts = area < 0 ? [...points2D].reverse() : [...points2D];
+    const triangles2D = earClip2D(pts);
+    const halfH = height / 2, b = Math.max(0, Math.min(bevel, halfH * 0.45)), scaleIn = b > 0 ? 0.94 : 1.0;
+    let cx = 0, cy = 0;
+    for (const p of pts) { cx += p.x; cy += p.y; }
+    cx /= pts.length; cy /= pts.length;
+    const inset = (p) => ({ x: cx + (p.x - cx) * scaleIn, y: cy + (p.y - cy) * scaleIn });
+    const polys = [], nBot = new Vec3(0, -1, 0), nTop = new Vec3(0, 1, 0);
+
+    for (const [i0, i1, i2] of triangles2D) {
+      const p0 = b > 0 ? inset(pts[i0]) : pts[i0], p1 = b > 0 ? inset(pts[i1]) : pts[i1], p2 = b > 0 ? inset(pts[i2]) : pts[i2];
+      polys.push(new Polygon([new Vertex(new Vec3(p0.x, -halfH, -p0.y), nBot), new Vertex(new Vec3(p1.x, -halfH, -p1.y), nBot), new Vertex(new Vec3(p2.x, -halfH, -p2.y), nBot)]));
+      polys.push(new Polygon([new Vertex(new Vec3(p0.x, halfH, -p0.y), nTop), new Vertex(new Vec3(p2.x, halfH, -p2.y), nTop), new Vertex(new Vec3(p1.x, halfH, -p1.y), nTop)]));
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const pA = pts[i], pB = pts[(i + 1) % pts.length];
+      if (b > 0) {
+        const iA = inset(pA), iB = inset(pB);
+        const rings = [
+          [new Vec3(iA.x, -halfH, -iA.y), new Vec3(iB.x, -halfH, -iB.y)],
+          [new Vec3(pA.x, -halfH + b, -pA.y), new Vec3(pB.x, -halfH + b, -pB.y)],
+          [new Vec3(pA.x, halfH - b, -pA.y), new Vec3(pB.x, halfH - b, -pB.y)],
+          [new Vec3(iA.x, halfH, -iA.y), new Vec3(iB.x, halfH, -iB.y)]
+        ];
+        for (let r = 0; r < 3; r++) {
+          const [a0, b0] = rings[r], [a1, b1] = rings[r + 1];
+          const n = b0.sub(a0).cross(a1.sub(a0)).normalize();
+          polys.push(new Polygon([new Vertex(a0, n), new Vertex(b0, n), new Vertex(b1, n), new Vertex(a1, n)]));
+        }
+      } else {
+        const a0 = new Vec3(pA.x, -halfH, -pA.y), b0 = new Vec3(pB.x, -halfH, -pB.y), b1 = new Vec3(pB.x, halfH, -pB.y), a1 = new Vec3(pA.x, halfH, -pA.y);
+        const n = b0.sub(a0).cross(a1.sub(a0)).normalize();
+        polys.push(new Polygon([new Vertex(a0, n), new Vertex(b0, n), new Vertex(b1, n), new Vertex(a1, n)]));
+      }
+    }
+    return new CSG(polys);
+  }
+}
+
+function earClip2D(pts) {
+  const indices = pts.map((_, i) => i), tris = [];
+  let guard = 0;
+  const cross2 = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const ptInTri = (p, a, b, c) => cross2(a, b, p) >= -1e-6 && cross2(b, c, p) >= -1e-6 && cross2(c, a, p) >= -1e-6;
+  while (indices.length > 3 && guard++ < 600) {
+    let earFound = false;
+    for (let i = 0; i < indices.length; i++) {
+      const prev = indices[(i - 1 + indices.length) % indices.length], curr = indices[i], next = indices[(i + 1) % indices.length];
+      const a = pts[prev], b = pts[curr], c = pts[next];
+      if (cross2(a, b, c) <= 1e-6) continue;
+      let contains = false;
+      for (let j = 0; j < indices.length; j++) {
+        const idx = indices[j];
+        if (idx !== prev && idx !== curr && idx !== next && ptInTri(pts[idx], a, b, c)) { contains = true; break; }
+      }
+      if (!contains) { tris.push([prev, curr, next]); indices.splice(i, 1); earFound = true; break; }
+    }
+    if (!earFound) {
+      for (let i = 1; i < indices.length - 1; i++) tris.push([indices[0], indices[i], indices[i + 1]]);
+      return tris;
+    }
+  }
+  if (indices.length === 3) tris.push([indices[0], indices[1], indices[2]]);
+  return tris;
+}
+
+// ============================================================================
+// 3. WEBGL VIEWPORT, RAYCASTER, GIZMO & INTERACTIVE DRAG ENGINE
+// ============================================================================
+const MESH_VS = `attribute vec3 aPos; attribute vec3 aNormal; uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel; varying vec3 vWorldPos; varying vec3 vNormal; void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWorldPos = wp.xyz; vNormal = mat3(uModel) * aNormal; gl_Position = uProj * uView * wp; }`;
+const MESH_FS = `precision mediump float; varying vec3 vWorldPos; varying vec3 vNormal; uniform vec3 uColor; uniform vec3 uEye; uniform float uSelected; uniform float uOpacity; uniform float uMetalness; uniform int uClipAxis; uniform float uClipVal; uniform int uShadingMode; void main() { if (uClipAxis == 1 && vWorldPos.x > uClipVal) discard; if (uClipAxis == 2 && vWorldPos.y > uClipVal) discard; if (uClipAxis == 3 && vWorldPos.z > uClipVal) discard; vec3 N = normalize(vNormal); if (!gl_FrontFacing) N = -N; vec3 V = normalize(uEye - vWorldPos); vec3 L1 = normalize(vec3(0.55, 0.85, 0.65)); vec3 L2 = normalize(vec3(-0.7, 0.4, -0.5)); float diff1 = max(dot(N, L1), 0.0); float diff2 = max(dot(N, L2), 0.0) * 0.42; vec3 H1 = normalize(L1 + V); float spec = pow(max(dot(N, H1), 0.0), mix(24.0, 72.0, uMetalness)) * mix(0.25, 0.75, uMetalness); float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.22; vec3 base = uColor * (0.3 + diff1 * 0.7 + diff2) + vec3(spec) + vec3(0.45, 0.75, 1.0) * rim; if (uSelected > 0.5) base = mix(base, vec3(0.15, 0.65, 1.0), 0.24); gl_FragColor = vec4(base, (uShadingMode == 1) ? 0.35 : uOpacity); }`;
+const LINE_VS = `attribute vec3 aPos; attribute vec3 aColor; uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel; varying vec3 vColor; varying vec3 vWorldPos; void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWorldPos = wp.xyz; vColor = aColor; gl_Position = uProj * uView * wp; }`;
+const LINE_FS = `precision mediump float; varying vec3 vColor; varying vec3 vWorldPos; uniform int uClipAxis; uniform float uClipVal; uniform float uAlpha; uniform int uUseOverrideColor; uniform vec3 uOverrideColor; void main() { if (uClipAxis == 1 && vWorldPos.x > uClipVal) discard; if (uClipAxis == 2 && vWorldPos.y > uClipVal) discard; if (uClipAxis == 3 && vWorldPos.z > uClipVal) discard; gl_FragColor = vec4((uUseOverrideColor == 1) ? uOverrideColor : vColor, uAlpha); }`;
+
+class CADViewport {
+  constructor(canvas, callbacks = {}) {
+    this.canvas = canvas;
+    this.callbacks = callbacks;
+    this.gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+    const gl = this.gl;
+    const mkShader = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+    const mkProg = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, mkShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; };
+    this.meshProg = mkProg(MESH_VS, MESH_FS);
+    this.lineProg = mkProg(LINE_VS, LINE_FS);
+
+    this.target = new Vec3(0, 10, 0);
+    this.yaw = Math.PI * 0.25;
+    this.pitch = 0.55;
+    this.distance = 200;
+    this.ortho = false;
+    this.clipAxis = 0;
+    this.clipVal = 18;
+    this.shadingMode = 'shaded';
+    this.showEdges = true;
+    this.gizmoPos = null;
+    this.cogPos = null;
+    this.measurePoints = [];
+
+    this._buildGrid();
+    this._buildGizmo();
+    this._bindEvents();
+  }
+  _buildGrid() {
+    const gl = this.gl, pos = [], col = [];
+    for (let i = -200; i <= 200; i += 10) {
+      const c = i === 0 ? [0.24, 0.3, 0.4] : (i % 50 === 0 ? [0.18, 0.22, 0.28] : [0.12, 0.15, 0.19]);
+      pos.push(i, 0, -200, i, 0, 200, -200, 0, i, 200, 0, i);
+      col.push(...c, ...c, ...c, ...c);
+    }
+    pos.push(0,0.05,0, 45,0.05,0, 0,0,0, 0,45,0, 0,0.05,0, 0,0.05,45);
+    col.push(0.95,0.28,0.28, 0.95,0.28,0.28, 0.25,0.88,0.45, 0.25,0.88,0.45, 0.25,0.58,0.98, 0.25,0.58,0.98);
+    this.gridPosBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gridPosBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    this.gridColBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gridColBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.STATIC_DRAW);
+    this.gridVertCount = pos.length / 3;
+  }
+  _buildGizmo() {
+    const gl = this.gl, L = 30;
+    this.gizmoPosBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gizmoPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0,0,L,0,0, 0,0,0,0,L,0, 0,0,0,0,0,L]), gl.STATIC_DRAW);
+    this.gizmoColBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gizmoColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1,0.25,0.25,1,0.25,0.25, 0.25,0.95,0.45,0.25,0.95,0.45, 0.25,0.6,1,0.25,0.6,1]), gl.STATIC_DRAW);
+  }
+  uploadMesh(meshData) {
+    const gl = this.gl;
+    const mkB = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
+    return { posBuf: mkB(meshData.positions), normBuf: mkB(meshData.normals), edgeBuf: mkB(meshData.edges), vertCount: meshData.positions.length / 3, edgeVertCount: meshData.edges.length / 3 };
+  }
+  deleteBuffers(gpu) {
+    if (!gpu) return;
+    this.gl.deleteBuffer(gpu.posBuf); this.gl.deleteBuffer(gpu.normBuf); this.gl.deleteBuffer(gpu.edgeBuf);
+  }
+  getEye() {
+    const cp = Math.cos(this.pitch);
+    return new Vec3(this.target.x + this.distance * cp * Math.sin(this.yaw), this.target.y + this.distance * Math.sin(this.pitch), this.target.z + this.distance * cp * Math.cos(this.yaw));
+  }
+  getMatrices() {
+    const aspect = (this.canvas.width || 1) / (this.canvas.height || 1);
+    const proj = this.ortho ? Mat4.ortho(-this.distance*0.55*aspect, this.distance*0.55*aspect, -this.distance*0.55, this.distance*0.55, -1500, 3000) : Mat4.perspective(42*Math.PI/180, aspect, 0.5, 4000);
+    const eye = this.getEye();
+    return { proj, view: Mat4.lookAt(eye, this.target, new Vec3(0, 1, 0)), eye };
+  }
+  screenToRay(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1, ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const { proj, view } = this.getMatrices();
+    const invVP = proj.multiply(view).invert();
+    const nearPt = invVP.transformPoint(new Vec3(nx, ny, -1)), farPt = invVP.transformPoint(new Vec3(nx, ny, 1));
+    return { origin: nearPt, dir: farPt.sub(nearPt).normalize() };
+  }
+  raycastObjects(clientX, clientY, objects) {
+    const ray = this.screenToRay(clientX, clientY);
+    let closest = null;
+    for (const obj of objects) {
+      if (!obj.visible || !obj.meshData) continue;
+      const mat = Mat4.compose(obj.position, obj.rotation, obj.scale);
+      const pos = obj.meshData.positions;
+      for (let i = 0; i < pos.length; i += 9) {
+        const a = mat.transformPoint(new Vec3(pos[i], pos[i+1], pos[i+2]));
+        const b = mat.transformPoint(new Vec3(pos[i+3], pos[i+4], pos[i+5]));
+        const c = mat.transformPoint(new Vec3(pos[i+6], pos[i+7], pos[i+8]));
+        const e1 = b.sub(a), e2 = c.sub(a), h = ray.dir.cross(e2), det = e1.dot(h);
+        if (det > -1e-7 && det < 1e-7) continue;
+        const f = 1.0 / det, s = ray.origin.sub(a), u = f * s.dot(h);
+        if (u < 0 || u > 1) continue;
+        const q = s.cross(e1), v = f * ray.dir.dot(q);
+        if (v < 0 || u + v > 1) continue;
+        const t = f * e2.dot(q);
+        if (t > 1e-5 && (!closest || t < closest.t)) closest = { object: obj, t, point: ray.origin.add(ray.dir.mul(t)) };
+      }
+    }
+    return closest;
+  }
+  setViewPreset(preset) {
+    if (preset === 'iso') { this.yaw = Math.PI * 0.25; this.pitch = 0.55; }
+    else if (preset === 'front') { this.yaw = 0; this.pitch = 0.001; }
+    else if (preset === 'right') { this.yaw = Math.PI * 0.5; this.pitch = 0.001; }
+    else if (preset === 'top') { this.yaw = 0; this.pitch = Math.PI * 0.495; }
+  }
+  fitToObjects(objects) {
+    if (!objects.length) { this.target = new Vec3(0, 10, 0); this.distance = 200; return; }
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const obj of objects) {
+      if (!obj.visible || !obj.meshData) continue;
+      const b = obj.meshData.bbox;
+      minX = Math.min(minX, obj.position.x + b.min.x); minY = Math.min(minY, obj.position.y + b.min.y); minZ = Math.min(minZ, obj.position.z + b.min.z);
+      maxX = Math.max(maxX, obj.position.x + b.max.x); maxY = Math.max(maxY, obj.position.y + b.max.y); maxZ = Math.max(maxZ, obj.position.z + b.max.z);
+    }
+    if (!isFinite(minX)) return;
+    this.target = new Vec3((minX+maxX)*0.5, (minY+maxY)*0.5, (minZ+maxZ)*0.5);
+    this.distance = Math.max(60, Math.hypot(maxX-minX, maxY-minY, maxZ-minZ) * 1.65);
+  }
+  render(objects, selectedIds) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width * dpr)), h = Math.max(1, Math.floor(rect.height * dpr));
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    const gl = this.gl;
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0.05, 0.065, 0.09, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    const { proj, view, eye } = this.getMatrices();
+    const idMat = new Mat4();
+
+    // Grid
+    gl.useProgram(this.lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uView'), false, view.m);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uModel'), false, idMat.m);
+    gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uClipAxis'), 0);
+    gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uAlpha'), 0.9);
+    gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uUseOverrideColor'), 0);
+    const lPos = gl.getAttribLocation(this.lineProg, 'aPos'), lCol = gl.getAttribLocation(this.lineProg, 'aColor');
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gridPosBuf); gl.enableVertexAttribArray(lPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gridColBuf); gl.enableVertexAttribArray(lCol); gl.vertexAttribPointer(lCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, this.gridVertCount);
+
+    // Meshes
+    if (this.shadingMode !== 'wireframe') {
+      gl.useProgram(this.meshProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, 'uProj'), false, proj.m);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, 'uView'), false, view.m);
+      gl.uniform3f(gl.getUniformLocation(this.meshProg, 'uEye'), eye.x, eye.y, eye.z);
+      gl.uniform1i(gl.getUniformLocation(this.meshProg, 'uClipAxis'), this.clipAxis);
+      gl.uniform1f(gl.getUniformLocation(this.meshProg, 'uClipVal'), this.clipVal);
+      gl.uniform1i(gl.getUniformLocation(this.meshProg, 'uShadingMode'), this.shadingMode === 'xray' ? 1 : 0);
+      if (this.shadingMode === 'xray') gl.depthMask(false);
+      const mPos = gl.getAttribLocation(this.meshProg, 'aPos'), mNorm = gl.getAttribLocation(this.meshProg, 'aNormal');
+      for (const obj of objects) {
+        if (!obj.visible || !obj.gpu) continue;
+        const model = Mat4.compose(obj.position, obj.rotation, obj.scale);
+        const hx = obj.color.replace('#', '');
+        const num = parseInt(hx, 16);
+        gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, 'uModel'), false, model.m);
+        gl.uniform3f(gl.getUniformLocation(this.meshProg, 'uColor'), ((num>>16)&255)/255, ((num>>8)&255)/255, (num&255)/255);
+        gl.uniform1f(gl.getUniformLocation(this.meshProg, 'uSelected'), selectedIds.has(obj.id) ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(this.meshProg, 'uOpacity'), 1.0);
+        gl.uniform1f(gl.getUniformLocation(this.meshProg, 'uMetalness'), obj.metalness ?? 0.6);
+        gl.bindBuffer(gl.ARRAY_BUFFER, obj.gpu.posBuf); gl.enableVertexAttribArray(mPos); gl.vertexAttribPointer(mPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, obj.gpu.normBuf); gl.enableVertexAttribArray(mNorm); gl.vertexAttribPointer(mNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, obj.gpu.vertCount);
+      }
+      gl.depthMask(true);
+    }
+
+    // Edges
+    if (this.showEdges || this.shadingMode === 'wireframe') {
+      gl.useProgram(this.lineProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uView'), false, view.m);
+      gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uClipAxis'), this.clipAxis);
+      gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uClipVal'), this.clipVal);
+      gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uUseOverrideColor'), 1);
+      gl.disableVertexAttribArray(lCol);
+      for (const obj of objects) {
+        if (!obj.visible || !obj.gpu) continue;
+        const isSel = selectedIds.has(obj.id);
+        gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uModel'), false, Mat4.compose(obj.position, obj.rotation, obj.scale).m);
+        gl.uniform3f(gl.getUniformLocation(this.lineProg, 'uOverrideColor'), isSel ? 0.22 : 0.08, isSel ? 0.78 : 0.11, isSel ? 1.0 : 0.15);
+        gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uAlpha'), isSel ? 0.95 : (this.shadingMode === 'wireframe' ? 0.85 : 0.42));
+        gl.bindBuffer(gl.ARRAY_BUFFER, obj.gpu.edgeBuf); gl.enableVertexAttribArray(lPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, obj.gpu.edgeVertCount);
+      }
+    }
+
+    // Gizmo, CoG & Measurement Lines
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uView'), false, view.m);
+    gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uClipAxis'), 0);
+
+    if (this.gizmoPos) {
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uModel'), false, Mat4.compose(this.gizmoPos, new Vec3(), new Vec3(1,1,1)).m);
+      gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uUseOverrideColor'), 0);
+      gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uAlpha'), 1.0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.gizmoPosBuf); gl.enableVertexAttribArray(lPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.gizmoColBuf); gl.enableVertexAttribArray(lCol); gl.vertexAttribPointer(lCol, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, 6);
+    }
+
+    if (this.cogPos) {
+      const c = this.cogPos, s = 5;
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([c.x-s,c.y,c.z,c.x+s,c.y,c.z, c.x,c.y-s,c.z,c.x,c.y+s,c.z, c.x,c.y,c.z-s,c.x,c.y,c.z+s]), gl.STATIC_DRAW);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uModel'), false, idMat.m);
+      gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uUseOverrideColor'), 1);
+      gl.uniform3f(gl.getUniformLocation(this.lineProg, 'uOverrideColor'), 0.2, 0.95, 0.55);
+      gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uAlpha'), 1.0);
+      gl.disableVertexAttribArray(lCol);
+      gl.enableVertexAttribArray(lPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, 6);
+      gl.deleteBuffer(buf);
+    }
+
+    if (this.measurePoints.length >= 2) {
+      const pts = [];
+      for (let i = 0; i < this.measurePoints.length - 1; i++) {
+        const a = this.measurePoints[i], b = this.measurePoints[i+1];
+        pts.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uModel'), false, idMat.m);
+      gl.uniform1i(gl.getUniformLocation(this.lineProg, 'uUseOverrideColor'), 1);
+      gl.uniform3f(gl.getUniformLocation(this.lineProg, 'uOverrideColor'), 1.0, 0.82, 0.15);
+      gl.uniform1f(gl.getUniformLocation(this.lineProg, 'uAlpha'), 1.0);
+      gl.disableVertexAttribArray(lCol);
+      gl.enableVertexAttribArray(lPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, pts.length / 3);
+      gl.deleteBuffer(buf);
+    }
+    gl.enable(gl.DEPTH_TEST);
+  }
+  _bindEvents() {
+    let dragging = false, mode = '', lastX = 0, lastY = 0, downX = 0, downY = 0;
+    this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+    this.canvas.addEventListener('mousedown', e => {
+      dragging = true; lastX = downX = e.clientX; lastY = downY = e.clientY;
+      if (e.button === 2 || e.button === 1 || e.shiftKey) mode = 'pan';
+      else if (e.altKey) mode = 'moveObj';
+      else mode = 'orbit';
+    });
+    window.addEventListener('mousemove', e => {
+      const ray = this.screenToRay(e.clientX, e.clientY);
+      if (Math.abs(ray.dir.y) > 1e-5) {
+        const t = -ray.origin.y / ray.dir.y;
+        if (t > 0 && t < 3000 && this.callbacks.onCursorMove) this.callbacks.onCursorMove(ray.origin.add(ray.dir.mul(t)));
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+      if (mode === 'orbit') {
+        this.yaw -= dx * 0.007;
+        this.pitch = Math.max(-Math.PI * 0.495, Math.min(Math.PI * 0.495, this.pitch + dy * 0.007));
+      } else if (mode === 'pan') {
+        const right = new Vec3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        const up = new Vec3(-Math.sin(this.yaw)*Math.sin(this.pitch), Math.cos(this.pitch), -Math.cos(this.yaw)*Math.sin(this.pitch));
+        const scale = this.distance * 0.0014;
+        this.target = this.target.sub(right.mul(dx * scale)).add(up.mul(dy * scale));
+      } else if (mode === 'moveObj' && this.callbacks.onDragObject) {
+        const right = new Vec3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        const fwd = new Vec3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+        const scale = this.distance * 0.0014;
+        this.callbacks.onDragObject(right.mul(dx * scale).sub(fwd.mul(dy * scale)));
+      }
+    });
+    window.addEventListener('mouseup', e => {
+      if (!dragging) return;
+      dragging = false;
+      if (mode === 'moveObj' && this.callbacks.onDragEnd) this.callbacks.onDragEnd();
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) < 4 && e.button === 0 && this.callbacks.onClick) this.callbacks.onClick(e);
+    });
+    this.canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      this.distance = Math.max(15, Math.min(1800, this.distance * (e.deltaY > 0 ? 1.12 : 0.89)));
+    }, { passive: false });
+  }
+}
+
+// ============================================================================
+// 4. STL / OBJ / DXF / 2D TECHNICAL DRAWING SVG EXPORTERS
+// ============================================================================
+function exportBinarySTL(objects) {
+  let totalTris = 0;
+  const transformedMeshes = [];
+  for (const obj of objects) {
+    if (!obj.visible || !obj.meshData) continue;
+    const mat = Mat4.compose(obj.position, obj.rotation, obj.scale);
+    const pos = obj.meshData.positions, norm = obj.meshData.normals;
+    const tPos = new Float32Array(pos.length), tNorm = new Float32Array(norm.length);
+    for (let i = 0; i < pos.length; i += 3) {
+      const p = mat.transformPoint(new Vec3(pos[i], pos[i+1], pos[i+2]));
+      const n = mat.transformNormal(new Vec3(norm[i], norm[i+1], norm[i+2]));
+      tPos[i] = p.x; tPos[i+1] = p.y; tPos[i+2] = p.z;
+      tNorm[i] = n.x; tNorm[i+1] = n.y; tNorm[i+2] = n.z;
+    }
+    totalTris += pos.length / 9;
+    transformedMeshes.push({ tPos, tNorm });
+  }
+  const buffer = new ArrayBuffer(84 + totalTris * 50), view = new DataView(buffer);
+  const header = 'NexusCAD Offline Binary STL';
+  for (let i = 0; i < header.length; i++) view.setUint8(i, header.charCodeAt(i));
+  view.setUint32(80, totalTris, true);
+  let offset = 84;
+  for (const m of transformedMeshes) {
+    for (let i = 0; i < m.tPos.length; i += 9) {
+      view.setFloat32(offset, m.tNorm[i], true); view.setFloat32(offset+4, m.tNorm[i+1], true); view.setFloat32(offset+8, m.tNorm[i+2], true);
+      for (let v = 0; v < 3; v++) {
+        const b = offset + 12 + v * 12, vi = i + v * 3;
+        view.setFloat32(b, m.tPos[vi], true); view.setFloat32(b+4, m.tPos[vi+1], true); view.setFloat32(b+8, m.tPos[vi+2], true);
+      }
+      view.setUint16(offset + 48, 0, true); offset += 50;
+    }
+  }
+  return new Blob([buffer], { type: 'application/octet-stream' });
+}
+
+function exportWavefrontOBJ(objects) {
+  let out = '# NexusCAD Offline Wavefront OBJ\n', vOff = 1;
+  for (const obj of objects) {
+    if (!obj.visible || !obj.meshData) continue;
+    out += `o ${obj.name.replace(/\s+/g, '_')}\n`;
+    const mat = Mat4.compose(obj.position, obj.rotation, obj.scale), pos = obj.meshData.positions;
+    for (let i = 0; i < pos.length; i += 3) {
+      const p = mat.transformPoint(new Vec3(pos[i], pos[i+1], pos[i+2]));
+      out += `v ${p.x.toFixed(4)} ${p.y.toFixed(4)} ${p.z.toFixed(4)}\n`;
+    }
+    const tris = pos.length / 9;
+    for (let t = 0; t < tris; t++) { const a = vOff + t * 3; out += `f ${a} ${a+1} ${a+2}\n`; }
+    vOff += pos.length / 3;
+  }
+  return new Blob([out], { type: 'text/plain' });
+}
+
+function export2DTechnicalSVG(objects) {
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  const visObjs = objects.filter(o => o.visible && o.meshData);
+  for (const obj of visObjs) {
+    const mat = Mat4.compose(obj.position, obj.rotation, obj.scale), edges = obj.meshData.edges;
+    for (let i = 0; i < edges.length; i += 3) {
+      const p = mat.transformPoint(new Vec3(edges[i], edges[i+1], edges[i+2]));
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); minZ = Math.min(minZ, p.z);
+      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); maxZ = Math.max(maxZ, p.z);
+    }
+  }
+  if (!isFinite(minX)) return null;
+  const cx = (minX+maxX)*0.5, cy = (minY+maxY)*0.5, cz = (minZ+maxZ)*0.5;
+  const sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
+  const scale = 175 / Math.max(sx, sy, sz, 20);
+
+  const proj = (fn, ox, oy) => {
+    let lines = '';
+    for (const obj of visObjs) {
+      const mat = Mat4.compose(obj.position, obj.rotation, obj.scale), edges = obj.meshData.edges;
+      for (let i = 0; i < edges.length; i += 6) {
+        const a = mat.transformPoint(new Vec3(edges[i], edges[i+1], edges[i+2])).sub(new Vec3(cx, cy, cz));
+        const b = mat.transformPoint(new Vec3(edges[i+3], edges[i+4], edges[i+5])).sub(new Vec3(cx, cy, cz));
+        const p1 = fn(a), p2 = fn(b);
+        lines += `<line x1="${(ox+p1[0]*scale).toFixed(1)}" y1="${(oy-p1[1]*scale).toFixed(1)}" x2="${(ox+p2[0]*scale).toFixed(1)}" y2="${(oy-p2[1]*scale).toFixed(1)}"/>\n`;
+      }
+    }
+    return lines;
+  };
+
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="842" height="595" viewBox="0 0 842 595" style="background:#fff;font-family:monospace;">
+  <rect x="20" y="20" width="802" height="555" fill="none" stroke="#111" stroke-width="2"/>
+  <g stroke="#0f172a" stroke-width="0.8">
+    ${proj(v => [v.x, -v.z], 240, 175)}
+    ${proj(v => [v.x, v.y], 240, 435)}
+    ${proj(v => [-v.z, v.y], 545, 435)}
+  </g>
+  <g fill="#222" font-size="11">
+    <text x="195" y="55">TOP VIEW (平面図)</text>
+    <text x="195" y="315">FRONT VIEW (正面図)</text>
+    <text x="500" y="315">RIGHT VIEW (右側面図)</text>
+  </g>
+  <rect x="520" y="505" width="297" height="65" fill="#f8fafc" stroke="#111" stroke-width="1"/>
+  <text x="530" y="525" font-size="11" font-weight="bold">NEXUSCAD 2D TECHNICAL DRAWING</text>
+  <text x="530" y="544" font-size="10">SIZE: ${sx.toFixed(1)} x ${sy.toFixed(1)} x ${sz.toFixed(1)} mm</text>
+  <text x="530" y="561" font-size="10">THIRD ANGLE PROJECTION (第三角法)</text>
+</svg>`;
+  return new Blob([svg], { type: 'image/svg+xml' });
+}
+
+function parseBinarySTL(buffer) {
+  const view = new DataView(buffer), triCount = view.getUint32(80, true), tris = [];
+  let offset = 84;
+  for (let i = 0; i < triCount && offset + 50 <= buffer.byteLength; i++) {
+    const a = new Vec3(view.getFloat32(offset+12,true), view.getFloat32(offset+16,true), view.getFloat32(offset+20,true));
+    const b = new Vec3(view.getFloat32(offset+24,true), view.getFloat32(offset+28,true), view.getFloat32(offset+32,true));
+    const c = new Vec3(view.getFloat32(offset+36,true), view.getFloat32(offset+40,true), view.getFloat32(offset+44,true));
+    tris.push([a, b, c]); offset += 50;
+  }
+  return CSG.fromTriangles(tris);
+}
+
+// ============================================================================
+// 5. APPLICATION STATE, UNDO/REDO & WORKFLOW CONTROLLER
+// ============================================================================
+let objects = [];
+let selectedIds = new Set();
+let undoStack = [];
+let redoStack = [];
+let nextId = 1;
+let activeTool = 'select';
+let measurePoints = [];
+let sketchPts = [];
+
+const viewport = new CADViewport(document.getElementById('glCanvas'), {
+  onCursorMove: (pt) => { document.getElementById('coordBox').textContent = `Cursor: X ${pt.x.toFixed(1)} | Y ${pt.y.toFixed(1)} | Z ${pt.z.toFixed(1)} mm`; },
+  onDragObject: (delta) => {
+    if (selectedIds.size === 0) return;
+    for (const id of selectedIds) {
+      const obj = objects.find(o => o.id === id);
+      if (obj && !obj.locked) { obj.position.x = Math.round(obj.position.x + delta.x); obj.position.z = Math.round(obj.position.z + delta.z); }
+    }
+    syncInspector();
+  },
+  onDragEnd: () => pushUndo(),
+  onClick: (e) => {
+    const hit = viewport.raycastObjects(e.clientX, e.clientY, objects);
+    if (activeTool === 'measure') {
+      if (!hit) return;
+      if (measurePoints.length >= 3) measurePoints = [];
+      measurePoints.push(hit.point);
+      viewport.measurePoints = measurePoints;
+      if (measurePoints.length === 2) {
+        const d = measurePoints[0].distanceTo(measurePoints[1]);
+        document.getElementById('measureBanner').textContent = `2点間距離: ${d.toFixed(2)} mm (3点目クリックで角度計測)`;
+      } else if (measurePoints.length === 3) {
+        const [p1, p2, p3] = measurePoints;
+        const v1 = p1.sub(p2).normalize(), v2 = p3.sub(p2).normalize();
+        const deg = Math.acos(Math.max(-1, Math.min(1, v1.dot(v2)))) * 180 / Math.PI;
+        document.getElementById('measureBanner').textContent = `距離: ${p1.distanceTo(p2).toFixed(2)} mm | 頂点角度: ${deg.toFixed(2)}°`;
+      }
+      return;
+    }
+    if (hit) {
+      if (e.ctrlKey || e.metaKey) {
+        if (selectedIds.has(hit.object.id)) selectedIds.delete(hit.object.id); else selectedIds.add(hit.object.id);
+      } else { selectedIds.clear(); selectedIds.add(hit.object.id); }
+    } else if (!e.ctrlKey && !e.metaKey) selectedIds.clear();
+    refreshUI();
+  }
+});
+
+function createSolidObject(name, csg, color = '#4dabf7', pos = new Vec3(0, 0, 0), rot = new Vec3(0, 0, 0), scale = new Vec3(1, 1, 1), metalness = 0.6) {
   const meshData = csg.toMeshData();
   const gpu = viewport.uploadMesh(meshData);
-  const obj = {
-    id: state.nextId++,
-    name,
-    csg,
-    meshData,
-    gpu,
-    position: opts.position ? opts.position.clone() : new Vec3(0, meshData.bbox.size.y / 2, 0),
-    rotation: opts.rotation ? opts.rotation.clone() : new Vec3(0, 0, 0),
-    scale: opts.scale ? opts.scale.clone() : new Vec3(1, 1, 1),
-    color: opts.color || '#4da3ff',
-    metalness: opts.metalness ?? 0.55,
-    visible: true
-  };
-  state.objects.push(obj);
-  selectObject(obj.id, false);
-  refreshUI();
-  return obj;
+  return { id: nextId++, name, color, metalness, visible: true, locked: false, position: pos.clone(), rotation: rot.clone(), scale: scale.clone(), csg, meshData, gpu };
 }
 
-function selectObject(id, multi = false) {
-  if (!multi) state.selectedIds.clear();
-  if (id !== null) {
-    if (multi && state.selectedIds.has(id)) state.selectedIds.delete(id);
-    else state.selectedIds.add(id);
-  }
-  updateGizmo();
-  refreshUI();
+function pushUndo() {
+  const snap = objects.map(o => ({
+    name: o.name, color: o.color, metalness: o.metalness, visible: o.visible, locked: o.locked,
+    pos: [o.position.x, o.position.y, o.position.z], rot: [o.rotation.x, o.rotation.y, o.rotation.z], scl: [o.scale.x, o.scale.y, o.scale.z],
+    polys: o.csg.polygons.map(p => p.vertices.map(v => [v.pos.x, v.pos.y, v.pos.z]))
+  }));
+  undoStack.push(JSON.stringify(snap));
+  if (undoStack.length > 20) undoStack.shift();
+  redoStack = [];
 }
 
-function updateGizmo() {
-  if (state.selectedIds.size === 1) {
-    const id = [...state.selectedIds][0];
-    const obj = state.objects.find(o => o.id === id);
-    viewport.gizmoPos = obj ? obj.position.clone() : null;
-  } else {
-    viewport.gizmoPos = null;
-  }
-}
-
-function getSelectedObjects() {
-  return state.objects.filter(o => state.selectedIds.has(o.id));
-}
-
-// Build initial precision engineering demo assembly using real CSG subtraction
-function initDemoAssembly() {
-  // Base Plate with 4 mounting holes + center bore subtracted via CSG
-  let base = CSG.box(100, 12, 70);
-  const centerHole = CSG.cylinder(14, 14, 24, 28);
-  base = base.subtract(centerHole);
-
-  const holeOffsets = [[-38, -24], [38, -24], [-38, 24], [38, 24]];
-  for (const [hx, hz] of holeOffsets) {
-    const h = CSG.cylinder(4.2, 4.2, 24, 20).transform(
-      { transformPoint: p => p.add(new Vec3(hx, 0, hz)), transformNormal: n => n }
-    );
-    base = base.subtract(h);
-  }
-  addSolid('ベースプレート (CSG加工済)', base, {
-    position: new Vec3(0, 6, 0),
-    color: '#4c9aff',
-    metalness: 0.7
-  });
-
-  // Bearing Boss Collar
-  const bossOuter = CSG.cylinder(22, 24, 26, 32);
-  const bossInner = CSG.cylinder(14, 14, 32, 28);
-  const boss = bossOuter.subtract(bossInner);
-  addSolid('ベアリングボス', boss, {
-    position: new Vec3(0, 25, 0),
-    color: '#f59f00',
-    metalness: 0.8
-  });
-
-  selectObject(1, false);
-  viewport.fitToObjects(state.objects);
-  setStatus('デモアセンブリ読込完了 — 完全オフラインモード');
-}
-
-// Viewport Interactions
-function handleViewportClick(e) {
-  const hit = viewport.raycastObjects(e.clientX, e.clientY, state.objects);
-
-  if (state.tool === 'measure') {
-    if (!hit) return;
-    if (viewport.measurePoints.length >= 2) viewport.measurePoints = [];
-    viewport.measurePoints.push(hit.point);
-    const banner = document.getElementById('measureBanner');
-    banner.style.display = 'block';
-    if (viewport.measurePoints.length === 1) {
-      const p = hit.point;
-      banner.textContent = `始点 P1: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}) — 終点をクリック`;
-    } else {
-      const [p1, p2] = viewport.measurePoints;
-      const d = p2.sub(p1);
-      const dist = d.len();
-      banner.textContent = `距離: ${dist.toFixed(2)} mm  (ΔX:${Math.abs(d.x).toFixed(1)}  ΔY:${Math.abs(d.y).toFixed(1)}  ΔZ:${Math.abs(d.z).toFixed(1)})`;
-    }
-    return;
-  }
-
-  if (hit) {
-    selectObject(hit.object.id, e.ctrlKey || e.metaKey);
-    setStatus(`選択: ${hit.object.name}`);
-  } else if (!e.ctrlKey) {
-    selectObject(null, false);
-  }
-}
-
-function handleViewportMove(e) {
-  const rect = canvas.getBoundingClientRect();
-  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
-  const hit = viewport.raycastObjects(e.clientX, e.clientY, state.objects);
-  if (hit) {
-    const p = hit.point;
-    document.getElementById('coordBox').textContent = `Surface: X ${p.x.toFixed(1)} | Y ${p.y.toFixed(1)} | Z ${p.z.toFixed(1)} mm`;
-  }
-}
-
-// CSG Boolean Operations (Union, Subtract, Intersect)
-function runCSG(op) {
-  const sel = getSelectedObjects();
-  if (sel.length < 2) {
-    alert('ブーリアン演算には2つのソリッドを選択してください（モデルブラウザまたは3D画面で Ctrl+クリック）。');
-    return;
-  }
-  const [objA, objB] = sel;
-  setStatus(`CSG演算 (${op}) 実行中...`);
-
-  // Bake world transforms into CSG solids before boolean op
-  import('./libs/cad_math.js').then(({ Mat4 }) => {
-    const matA = Mat4.compose(objA.position, objA.rotation, objA.scale);
-    const matB = Mat4.compose(objB.position, objB.rotation, objB.scale);
-    const csgA = objA.csg.transform(matA);
-    const csgB = objB.csg.transform(matB);
-
-    let resultCSG;
-    let label;
-    if (op === 'union') { resultCSG = csgA.union(csgB); label = `${objA.name} + ${objB.name}`; }
-    else if (op === 'sub') { resultCSG = csgA.subtract(csgB); label = `${objA.name} - ${objB.name}`; }
-    else { resultCSG = csgA.intersect(csgB); label = `${objA.name} ∩ ${objB.name}`; }
-
-    // Remove originals and insert resulting solid at origin (already baked)
-    removeObjectById(objA.id);
-    removeObjectById(objB.id);
-
-    const created = addSolid(label, resultCSG, {
-      position: new Vec3(0, 0, 0),
-      color: objA.color,
-      metalness: objA.metalness
+function restoreSnapshot(jsonStr) {
+  const arr = JSON.parse(jsonStr);
+  objects.forEach(o => viewport.deleteBuffers(o.gpu));
+  objects = []; selectedIds.clear();
+  for (const item of arr) {
+    const polys = item.polys.map(verts => {
+      const vs = verts.map(c => new Vec3(c[0], c[1], c[2]));
+      const n = vs[1].sub(vs[0]).cross(vs[2].sub(vs[0])).normalize();
+      return new Polygon(vs.map(p => new Vertex(p, n)));
     });
-    viewport.gizmoPos = created.meshData.bbox.min.add(created.meshData.bbox.max).mul(0.5);
-    setStatus(`CSG ${op.toUpperCase()} 完了 (${created.meshData.triangleCount} triangles)`);
-  });
-}
-
-function removeObjectById(id) {
-  const idx = state.objects.findIndex(o => o.id === id);
-  if (idx !== -1) {
-    viewport.deleteBuffers(state.objects[idx].gpu);
-    state.objects.splice(idx, 1);
-    state.selectedIds.delete(id);
+    const obj = createSolidObject(item.name, new CSG(polys), item.color, new Vec3(...item.pos), new Vec3(...item.rot), new Vec3(...item.scl), item.metalness ?? 0.6);
+    obj.visible = item.visible; obj.locked = item.locked;
+    objects.push(obj);
   }
+  refreshUI();
 }
 
-// UI Refresh & Inspector Sync
+function setStatus(msg) {
+  document.getElementById('statusText').innerHTML = `<span class="status-ok">● OK</span> — ${msg}`;
+}
+
 function refreshUI() {
-  const tree = document.getElementById('treeList');
-  tree.innerHTML = '';
-  document.getElementById('objCountLabel').textContent = `${state.objects.length}個`;
-
-  for (const obj of state.objects) {
-    const item = document.createElement('div');
-    item.className = 'tree-item' + (state.selectedIds.has(obj.id) ? ' selected' : '');
-    item.innerHTML = `
-      <div class="tree-left">
-        <span class="color-dot" style="background:${obj.color}"></span>
-        <span class="tree-name">${obj.name}</span>
-      </div>
-      <div class="tree-actions">
-        <button class="icon-mini" title="表示切替">${obj.visible ? '👁' : '🚫'}</button>
-      </div>
-    `;
-    item.addEventListener('click', (e) => {
-      if (e.target.tagName === 'BUTTON') {
-        obj.visible = !obj.visible;
-        refreshUI();
-        return;
-      }
-      selectObject(obj.id, e.ctrlKey || e.metaKey);
+  const list = document.getElementById('treeList');
+  list.innerHTML = '';
+  document.getElementById('objCountLabel').textContent = `${objects.length}個`;
+  for (const obj of objects) {
+    const el = document.createElement('div');
+    el.className = 'tree-item' + (selectedIds.has(obj.id) ? ' selected' : '');
+    el.innerHTML = `<div class="tree-left"><span class="color-dot" style="background:${obj.color}"></span><span class="tree-name">${obj.name}</span></div><div><button class="icon-mini" data-act="vis">${obj.visible ? '👁' : '🚫'}</button><button class="icon-mini" data-act="lock">${obj.locked ? '🔒' : '🔓'}</button></div>`;
+    el.addEventListener('click', ev => {
+      const act = ev.target.getAttribute('data-act');
+      if (act === 'vis') { obj.visible = !obj.visible; refreshUI(); return; }
+      if (act === 'lock') { obj.locked = !obj.locked; refreshUI(); return; }
+      if (ev.ctrlKey || ev.metaKey) { if (selectedIds.has(obj.id)) selectedIds.delete(obj.id); else selectedIds.add(obj.id); }
+      else { selectedIds.clear(); selectedIds.add(obj.id); }
+      refreshUI();
     });
-    tree.appendChild(item);
+    list.appendChild(el);
   }
-
-  const sel = getSelectedObjects();
-  const propForm = document.getElementById('propForm');
-  const noSelMsg = document.getElementById('noSelMsg');
-
-  if (sel.length === 1) {
-    const o = sel[0];
-    noSelMsg.style.display = 'none';
-    propForm.style.display = 'block';
-    document.getElementById('propName').value = o.name;
-    document.getElementById('propColor').value = o.color;
-    document.getElementById('posX').value = o.position.x.toFixed(1);
-    document.getElementById('posY').value = o.position.y.toFixed(1);
-    document.getElementById('posZ').value = o.position.z.toFixed(1);
-    document.getElementById('rotX').value = o.rotation.x.toFixed(0);
-    document.getElementById('rotY').value = o.rotation.y.toFixed(0);
-    document.getElementById('rotZ').value = o.rotation.z.toFixed(0);
-    document.getElementById('sclX').value = o.scale.x.toFixed(2);
-    document.getElementById('sclY').value = o.scale.y.toFixed(2);
-    document.getElementById('sclZ').value = o.scale.z.toFixed(2);
-  } else {
-    propForm.style.display = 'none';
-    noSelMsg.style.display = 'block';
-    noSelMsg.textContent = sel.length > 1
-      ? `${sel.length}個のソリッドを選択中 — 上部の結合/くり抜き/交差を実行できます。`
-      : 'ソリッドを選択すると寸法・位置・材質を編集できます。';
-  }
-
-  updateEngineeringMetrics();
+  syncInspector();
 }
 
-function updateEngineeringMetrics() {
-  const targets = getSelectedObjects().length ? getSelectedObjects() : state.objects;
+function syncInspector() {
+  const form = document.getElementById('propForm'), noSel = document.getElementById('noSelMsg');
   const density = parseFloat(document.getElementById('matPreset').value) || 2.70;
+  let totalVolMm3 = 0, totalAreaMm2 = 0, totalTris = 0;
 
-  let totalVolMm3 = 0;
-  let totalAreaMm2 = 0;
-  let totalTris = 0;
-  let minX = Infinity, minY = Infinity, minZ = Infinity;
-  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  if (selectedIds.size === 1) {
+    const obj = objects.find(o => o.id === [...selectedIds][0]);
+    if (obj) {
+      form.style.display = 'block'; noSel.style.display = 'none';
+      document.getElementById('propName').value = obj.name;
+      document.getElementById('propColor').value = obj.color;
+      document.getElementById('posX').value = obj.position.x.toFixed(1);
+      document.getElementById('posY').value = obj.position.y.toFixed(1);
+      document.getElementById('posZ').value = obj.position.z.toFixed(1);
+      document.getElementById('rotX').value = obj.rotation.x.toFixed(1);
+      document.getElementById('rotY').value = obj.rotation.y.toFixed(1);
+      document.getElementById('rotZ').value = obj.rotation.z.toFixed(1);
+      document.getElementById('sclX').value = obj.scale.x.toFixed(2);
+      document.getElementById('sclY').value = obj.scale.y.toFixed(2);
+      document.getElementById('sclZ').value = obj.scale.z.toFixed(2);
 
-  for (const o of targets) {
-    if (!o.visible || !o.meshData) continue;
-    const sx = Math.abs(o.scale.x), sy = Math.abs(o.scale.y), sz = Math.abs(o.scale.z);
-    totalVolMm3 += o.meshData.volumeMm3 * sx * sy * sz;
-    totalAreaMm2 += o.meshData.surfaceAreaMm2 * Math.pow(sx * sy * sz, 2 / 3);
-    totalTris += o.meshData.triangleCount;
+      const sv = Math.abs(obj.scale.x * obj.scale.y * obj.scale.z), sa = Math.pow(sv, 2/3);
+      totalVolMm3 = obj.meshData.volumeMm3 * sv;
+      totalAreaMm2 = obj.meshData.surfaceAreaMm2 * sa;
+      totalTris = obj.meshData.triangleCount;
 
-    const b = o.meshData.bbox;
-    minX = Math.min(minX, o.position.x + b.min.x * sx);
-    minY = Math.min(minY, o.position.y + b.min.y * sy);
-    minZ = Math.min(minZ, o.position.z + b.min.z * sz);
-    maxX = Math.max(maxX, o.position.x + b.max.x * sx);
-    maxY = Math.max(maxY, o.position.y + b.max.y * sy);
-    maxZ = Math.max(maxZ, o.position.z + b.max.z * sz);
+      const mat = Mat4.compose(obj.position, obj.rotation, obj.scale);
+      const worldCoG = mat.transformPoint(obj.meshData.cog);
+      viewport.gizmoPos = obj.position.clone();
+      viewport.cogPos = worldCoG;
+
+      const sz = obj.meshData.bbox.size;
+      document.getElementById('mCoG').textContent = `X: ${worldCoG.x.toFixed(1)}  Y: ${worldCoG.y.toFixed(1)}  Z: ${worldCoG.z.toFixed(1)}`;
+      document.getElementById('mBBox').textContent = `${(sz.x*obj.scale.x).toFixed(1)} × ${(sz.y*obj.scale.y).toFixed(1)} × ${(sz.z*obj.scale.z).toFixed(1)} mm`;
+    }
+  } else {
+    form.style.display = 'none'; noSel.style.display = 'block';
+    viewport.gizmoPos = null; viewport.cogPos = null;
+    for (const obj of objects) {
+      if (!obj.visible || !obj.meshData) continue;
+      const sv = Math.abs(obj.scale.x * obj.scale.y * obj.scale.z);
+      totalVolMm3 += obj.meshData.volumeMm3 * sv;
+      totalAreaMm2 += obj.meshData.surfaceAreaMm2 * Math.pow(sv, 2/3);
+      totalTris += obj.meshData.triangleCount;
+    }
+    document.getElementById('mCoG').textContent = '単一部品選択時に表示';
+    document.getElementById('mBBox').textContent = '単一部品選択時に表示';
   }
-
   const volCm3 = totalVolMm3 / 1000.0;
-  const massG = volCm3 * density;
   document.getElementById('mVol').textContent = `${volCm3.toFixed(2)} cm³`;
-  document.getElementById('mMass').textContent = `${massG.toFixed(2)} g`;
+  document.getElementById('mMass').textContent = `${(volCm3 * density).toFixed(2)} g`;
   document.getElementById('mArea').textContent = `${totalAreaMm2.toFixed(1)} mm²`;
   document.getElementById('mTris').textContent = `${totalTris} tris`;
-  if (isFinite(minX)) {
-    document.getElementById('mBBox').textContent =
-      `${(maxX - minX).toFixed(1)} × ${(maxY - minY).toFixed(1)} × ${(maxZ - minZ).toFixed(1)} mm`;
-  } else {
-    document.getElementById('mBBox').textContent = '0.0 × 0.0 × 0.0 mm';
-  }
 }
 
-// Inspector Input Bindings
-['propName', 'propColor', 'posX', 'posY', 'posZ', 'rotX', 'rotY', 'rotZ', 'sclX', 'sclY', 'sclZ'].forEach(id => {
-  document.getElementById(id).addEventListener('input', () => {
-    const sel = getSelectedObjects();
-    if (sel.length !== 1) return;
-    const o = sel[0];
-    o.name = document.getElementById('propName').value || o.name;
-    o.color = document.getElementById('propColor').value;
-    o.position.set(
-      parseFloat(document.getElementById('posX').value) || 0,
-      parseFloat(document.getElementById('posY').value) || 0,
-      parseFloat(document.getElementById('posZ').value) || 0
-    );
-    o.rotation.set(
-      parseFloat(document.getElementById('rotX').value) || 0,
-      parseFloat(document.getElementById('rotY').value) || 0,
-      parseFloat(document.getElementById('rotZ').value) || 0
-    );
-    o.scale.set(
-      Math.max(0.05, parseFloat(document.getElementById('sclX').value) || 1),
-      Math.max(0.05, parseFloat(document.getElementById('sclY').value) || 1),
-      Math.max(0.05, parseFloat(document.getElementById('sclZ').value) || 1)
-    );
-    updateGizmo();
-    refreshUI();
+// ============================================================================
+// 6. UI ACTIONS: PRIMITIVES, CSG, SHELL, ALIGN, ARRAY & EXPORTS
+// ============================================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.getAttribute('data-tab')).classList.add('active');
   });
 });
 
-document.getElementById('matPreset').addEventListener('change', updateEngineeringMetrics);
-
-// Primitive Creation Buttons
 document.querySelectorAll('.prim-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    const type = btn.dataset.prim;
-    const colors = ['#4da3ff', '#38d9a9', '#ffa94d', '#da77f2', '#ff6b6b', '#69db7c'];
-    const color = colors[state.nextId % colors.length];
-    if (type === 'box') addSolid(`直方体_${state.nextId}`, CSG.box(40, 25, 40), { color });
-    else if (type === 'cylinder') addSolid(`円柱_${state.nextId}`, CSG.cylinder(15, 15, 40, 28), { color });
-    else if (type === 'sphere') addSolid(`球体_${state.nextId}`, CSG.sphere(20, 24, 16), { color });
-    else if (type === 'cone') addSolid(`円錐_${state.nextId}`, CSG.cylinder(0, 18, 38, 28), { color });
-    else if (type === 'torus') addSolid(`トーラス_${state.nextId}`, CSG.torus(20, 6, 24, 14), { color });
-    else if (type === 'hex') addSolid(`六角柱_${state.nextId}`, CSG.cylinder(18, 18, 30, 6), { color });
-    setStatus('ソリッドを追加しました');
+    const type = btn.getAttribute('data-prim');
+    let csg, name, yOff = 15, color = '#4dabf7';
+    if (type === 'box') { csg = CSG.box(36, 24, 36); name = '直方体'; yOff = 12; }
+    else if (type === 'cylinder') { csg = CSG.cylinder(14, 14, 32, 32); name = '円柱'; yOff = 16; }
+    else if (type === 'sphere') { csg = CSG.sphere(18, 24, 16); name = '球体'; yOff = 18; }
+    else if (type === 'cone') { csg = CSG.cylinder(0, 16, 32, 32); name = '円錐'; yOff = 16; }
+    else if (type === 'torus') { csg = CSG.torus(18, 5, 28, 16); name = 'トーラス'; yOff = 5; }
+    else if (type === 'pipe') { csg = CSG.cylinder(16, 16, 30, 32).subtract(CSG.cylinder(10, 10, 34, 32)); name = '中空パイプ'; yOff = 15; color = '#38d9a9'; }
+    else if (type === 'gear') { csg = CSG.gear(18, 2.0, 8, 5); name = '平歯車_M2'; yOff = 4; color = '#eab308'; }
+    else if (type === 'helix') { csg = CSG.helix(11, 1.3, 4.5, 4); name = '螺旋コイル'; yOff = 10; color = '#94a3b8'; }
+    const obj = createSolidObject(`${name}_${nextId}`, csg, color, new Vec3(0, yOff, 0));
+    objects.push(obj); selectedIds.clear(); selectedIds.add(obj.id);
+    pushUndo(); refreshUI(); setStatus(`${obj.name} を作成しました`);
   });
 });
 
-// Toolbar Actions
-document.getElementById('btnToolSelect').addEventListener('click', () => {
-  state.tool = 'select';
-  viewport.measurePoints = [];
-  document.getElementById('measureBanner').style.display = 'none';
-  document.getElementById('btnToolSelect').classList.add('active');
-  document.getElementById('btnToolMeasure').classList.remove('active');
-});
-
-document.getElementById('btnToolMeasure').addEventListener('click', () => {
-  state.tool = 'measure';
-  viewport.measurePoints = [];
-  const b = document.getElementById('measureBanner');
-  b.style.display = 'block';
-  b.textContent = '計測モード: 3Dモデル表面の2点をクリックしてください';
-  document.getElementById('btnToolMeasure').classList.add('active');
-  document.getElementById('btnToolSelect').classList.remove('active');
-});
-
-document.getElementById('btnSectionToggle').addEventListener('click', (e) => {
-  const hud = document.getElementById('sectionHud');
-  const active = hud.style.display === 'none';
-  hud.style.display = active ? 'flex' : 'none';
-  e.currentTarget.classList.toggle('active', active);
-  viewport.clipAxis = active ? parseInt(document.getElementById('clipAxisSel').value) : 0;
-  viewport.clipVal = parseFloat(document.getElementById('clipSlider').value);
-});
-
-document.getElementById('clipAxisSel').addEventListener('change', (e) => {
-  viewport.clipAxis = parseInt(e.target.value);
-});
-document.getElementById('clipSlider').addEventListener('input', (e) => {
-  viewport.clipVal = parseFloat(e.target.value);
-  document.getElementById('clipValLabel').textContent = `${viewport.clipVal} mm`;
-});
-
+function runCSG(op) {
+  if (selectedIds.size !== 2) { setStatus('Ctrl+クリックで2つのソリッドを選択してください (1番目=母材, 2番目=加工ツール)'); return; }
+  const ids = [...selectedIds];
+  const objA = objects.find(o => o.id === ids[0]), objB = objects.find(o => o.id === ids[1]);
+  if (!objA || !objB) return;
+  const worldA = objA.csg.transform(Mat4.compose(objA.position, objA.rotation, objA.scale));
+  const worldB = objB.csg.transform(Mat4.compose(objB.position, objB.rotation, objB.scale));
+  const resCSG = op === 'union' ? worldA.union(worldB) : (op === 'sub' ? worldA.subtract(worldB) : worldA.intersect(worldB));
+  const md = resCSG.toMeshData();
+  if (md.triangleCount === 0) { setStatus('演算結果が空になりました（形状が重なっているか確認してください）'); return; }
+  const center = md.bbox.min.add(md.bbox.max).mul(0.5);
+  const centeredCSG = resCSG.transform(Mat4.compose(center.mul(-1), new Vec3(), new Vec3(1,1,1)));
+  viewport.deleteBuffers(objA.gpu); viewport.deleteBuffers(objB.gpu);
+  objects = objects.filter(o => o.id !== objA.id && o.id !== objB.id);
+  const newObj = createSolidObject(`${objA.name}_${op.toUpperCase()}`, centeredCSG, objA.color, center);
+  objects.push(newObj); selectedIds.clear(); selectedIds.add(newObj.id);
+  pushUndo(); refreshUI(); setStatus(`CSGブール演算 (${op}) 完了`);
+}
 document.getElementById('btnCSGUnion').addEventListener('click', () => runCSG('union'));
 document.getElementById('btnCSGSub').addEventListener('click', () => runCSG('sub'));
-document.getElementById('btnCSGInt').addEventListener('click', () => runCSG('intersect'));
+document.getElementById('btnCSGInt').addEventListener('click', () => runCSG('int'));
 
-document.getElementById('btnDuplicate').addEventListener('click', () => {
-  const sel = getSelectedObjects();
-  if (!sel.length) return;
-  for (const o of sel) {
-    addSolid(`${o.name}_copy`, o.csg.clone(), {
-      position: o.position.add(new Vec3(25, 0, 0)),
-      rotation: o.rotation.clone(),
-      scale: o.scale.clone(),
-      color: o.color
-    });
+// Shell Modifier
+document.getElementById('btnShell').addEventListener('click', () => {
+  if (selectedIds.size !== 1) { setStatus('シェル化するソリッドを1つ選択してください'); return; }
+  const obj = objects.find(o => o.id === [...selectedIds][0]);
+  const sz = obj.meshData.bbox.size, wall = 2.0;
+  const sx = Math.max(0.2, (sz.x - wall*2)/sz.x), sy = Math.max(0.2, (sz.y - wall*2)/sz.y), szz = Math.max(0.2, (sz.z - wall*2)/sz.z);
+  const inner = obj.csg.transform(Mat4.compose(new Vec3(0, wall*0.6, 0), new Vec3(), new Vec3(sx, sy, szz)));
+  const res = obj.csg.subtract(inner);
+  viewport.deleteBuffers(obj.gpu);
+  obj.csg = res; obj.meshData = res.toMeshData(); obj.gpu = viewport.uploadMesh(obj.meshData);
+  obj.name += '_Shell';
+  pushUndo(); refreshUI(); setStatus('肉厚2mmの中空シェル化を適用しました');
+});
+
+// Align Floor & Align Center
+document.getElementById('btnAlignFloor').addEventListener('click', () => {
+  if (selectedIds.size === 0) return;
+  for (const id of selectedIds) {
+    const obj = objects.find(o => o.id === id);
+    if (!obj) continue;
+    obj.position.y -= obj.meshData.bbox.min.y * obj.scale.y;
   }
+  pushUndo(); refreshUI(); setStatus('床面 (Y=0) に接地しました');
+});
+
+document.getElementById('btnAlignCenter').addEventListener('click', () => {
+  if (selectedIds.size !== 2) { setStatus('2つのソリッドを選択して中心軸揃えを実行してください'); return; }
+  const [a, b] = [...selectedIds].map(id => objects.find(o => o.id === id));
+  b.position.x = a.position.x; b.position.z = a.position.z;
+  pushUndo(); refreshUI(); setStatus('2部品のX/Z中心軸を揃えました');
+});
+
+// Mirror & Arrays
+document.getElementById('btnMirror').addEventListener('click', () => {
+  if (selectedIds.size !== 1) return;
+  const obj = objects.find(o => o.id === [...selectedIds][0]);
+  const mir = createSolidObject(obj.name + '_Mirror', obj.csg.clone(), obj.color, new Vec3(-obj.position.x, obj.position.y, obj.position.z), obj.rotation, new Vec3(-obj.scale.x, obj.scale.y, obj.scale.z));
+  objects.push(mir); selectedIds.clear(); selectedIds.add(mir.id);
+  pushUndo(); refreshUI(); setStatus('X軸ミラー反転コピーを作成しました');
 });
 
 document.getElementById('btnArrayLinear').addEventListener('click', () => {
-  const sel = getSelectedObjects();
-  if (sel.length !== 1) { alert('配列コピーするソリッドを1つ選択してください'); return; }
-  const o = sel[0];
-  for (let i = 1; i <= 2; i++) {
-    addSolid(`${o.name}_L${i}`, o.csg.clone(), {
-      position: o.position.add(new Vec3(i * 45, 0, 0)),
-      rotation: o.rotation.clone(),
-      scale: o.scale.clone(),
-      color: o.color
-    });
+  if (selectedIds.size !== 1) return;
+  const obj = objects.find(o => o.id === [...selectedIds][0]);
+  for (let i = 1; i < 3; i++) {
+    objects.push(createSolidObject(`${obj.name}_Lin${i}`, obj.csg.clone(), obj.color, new Vec3(obj.position.x + i*35, obj.position.y, obj.position.z), obj.rotation, obj.scale));
   }
-  setStatus('線形配列コピー (3個) を生成しました');
+  pushUndo(); refreshUI(); setStatus('X軸線形配列(3個)を生成しました');
 });
 
 document.getElementById('btnArrayRadial').addEventListener('click', () => {
-  const sel = getSelectedObjects();
-  if (sel.length !== 1) { alert('円形配列コピーするソリッドを1つ選択してください'); return; }
-  const o = sel[0];
-  const r = Math.hypot(o.position.x, o.position.z) || 35;
-  const baseAng = Math.atan2(o.position.z, o.position.x);
+  if (selectedIds.size !== 1) return;
+  const obj = objects.find(o => o.id === [...selectedIds][0]);
+  const r = Math.max(25, Math.hypot(obj.position.x, obj.position.z));
   for (let i = 1; i < 6; i++) {
-    const ang = baseAng + (i * Math.PI * 2) / 6;
-    addSolid(`${o.name}_R${i}`, o.csg.clone(), {
-      position: new Vec3(Math.cos(ang) * r, o.position.y, Math.sin(ang) * r),
-      rotation: new Vec3(o.rotation.x, o.rotation.y - (i * 60), o.rotation.z),
-      scale: o.scale.clone(),
-      color: o.color
-    });
+    const ang = (i * Math.PI * 2) / 6;
+    objects.push(createSolidObject(`${obj.name}_Rad${i}`, obj.csg.clone(), obj.color, new Vec3(Math.cos(ang)*r, obj.position.y, Math.sin(ang)*r), new Vec3(obj.rotation.x, obj.rotation.y - ang*180/Math.PI, obj.rotation.z), obj.scale));
   }
-  setStatus('円形配列コピー (6等分) を生成しました');
+  pushUndo(); refreshUI(); setStatus('円形配列(6等分)を生成しました');
+});
+
+document.getElementById('btnDuplicate').addEventListener('click', () => {
+  if (selectedIds.size === 0) return;
+  const newSel = new Set();
+  for (const id of selectedIds) {
+    const obj = objects.find(o => o.id === id);
+    if (!obj) continue;
+    const copy = createSolidObject(obj.name + '_copy', obj.csg.clone(), obj.color, obj.position.add(new Vec3(18, 0, 18)), obj.rotation, obj.scale);
+    objects.push(copy); newSel.add(copy.id);
+  }
+  selectedIds = newSel; pushUndo(); refreshUI();
 });
 
 document.getElementById('btnDelete').addEventListener('click', () => {
-  for (const id of [...state.selectedIds]) removeObjectById(id);
-  updateGizmo();
-  refreshUI();
-  setStatus('選択ソリッドを削除しました');
+  if (selectedIds.size === 0) return;
+  objects.filter(o => selectedIds.has(o.id)).forEach(o => viewport.deleteBuffers(o.gpu));
+  objects = objects.filter(o => !selectedIds.has(o.id));
+  selectedIds.clear(); pushUndo(); refreshUI();
 });
 
-// HUD View & Shading Controls
-document.querySelectorAll('[data-view]').forEach(b => {
-  b.addEventListener('click', () => viewport.setViewPreset(b.dataset.view));
-});
-document.getElementById('btnFitView').addEventListener('click', () => viewport.fitToObjects(state.objects));
+document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 1) { redoStack.push(undoStack.pop()); restoreSnapshot(undoStack[undoStack.length - 1]); } });
+document.getElementById('btnRedo').addEventListener('click', () => { if (redoStack.length > 0) { const s = redoStack.pop(); undoStack.push(s); restoreSnapshot(s); } });
 
-document.querySelectorAll('[data-shade]').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('[data-shade]').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    viewport.shadingMode = b.dataset.shade;
-  });
-});
-
-document.getElementById('btnToggleEdges').addEventListener('click', (e) => {
-  viewport.showEdges = !viewport.showEdges;
-  e.currentTarget.classList.toggle('active', viewport.showEdges);
-});
-
-document.getElementById('btnToggleOrtho').addEventListener('click', (e) => {
-  viewport.ortho = !viewport.ortho;
-  e.currentTarget.classList.toggle('active', viewport.ortho);
-});
-
-// Tabs
-document.querySelectorAll('.tab').forEach(t => {
-  t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
-    t.classList.add('active');
-    document.getElementById(t.dataset.tab).classList.add('active');
-  });
-});
-
-// 2D Sketch Extrude Studio
-const skCanvas = document.getElementById('sketchCanvas');
-const skCtx = skCanvas.getContext('2d');
-let sketchPts = [
-  { x: -20, y: -20 },
-  { x: 20, y: -20 },
-  { x: 20, y: -5 },
-  { x: -5, y: -5 },
-  { x: -5, y: 20 },
-  { x: -20, y: 20 }
-];
-
+// ============================================================================
+// 7. 2D SKETCH CANVAS, EXTRUDE, REVOLVE & DXF
+// ============================================================================
+const skCanvas = document.getElementById('sketchCanvas'), skCtx = skCanvas.getContext('2d');
 function drawSketch() {
-  const w = skCanvas.width, h = skCanvas.height;
+  const w = skCanvas.width, h = skCanvas.height, cx = w / 2, cy = h / 2, scale = 2.0;
   skCtx.clearRect(0, 0, w, h);
-  skCtx.fillStyle = '#0b0f14';
-  skCtx.fillRect(0, 0, w, h);
-
-  const cx = w / 2, cy = h / 2;
-  const scale = 2.5; // 1mm = 2.5px
-
-  // Grid (5mm step)
-  skCtx.strokeStyle = '#18222f';
   skCtx.lineWidth = 1;
-  for (let mm = -50; mm <= 50; mm += 5) {
-    skCtx.beginPath();
-    skCtx.moveTo(cx + mm * scale, 0);
-    skCtx.lineTo(cx + mm * scale, h);
-    skCtx.stroke();
-
-    skCtx.beginPath();
-    skCtx.moveTo(0, cy - mm * scale);
-    skCtx.lineTo(w, cy - mm * scale);
-    skCtx.stroke();
+  for (let x = -60; x <= 60; x += 10) {
+    skCtx.strokeStyle = x === 0 ? '#2d8cff' : '#1b2432';
+    skCtx.beginPath(); skCtx.moveTo(cx + x*scale, 0); skCtx.lineTo(cx + x*scale, h); skCtx.stroke();
   }
-
-  // Axes
-  skCtx.strokeStyle = '#2e4057';
-  skCtx.beginPath(); skCtx.moveTo(cx, 0); skCtx.lineTo(cx, h); skCtx.stroke();
-  skCtx.beginPath(); skCtx.moveTo(0, cy); skCtx.lineTo(w, cy); skCtx.stroke();
-
-  if (sketchPts.length > 0) {
-    skCtx.fillStyle = 'rgba(45, 140, 255, 0.25)';
-    skCtx.strokeStyle = '#4da3ff';
-    skCtx.lineWidth = 2;
-    skCtx.beginPath();
-    sketchPts.forEach((p, idx) => {
-      const sx = cx + p.x * scale;
-      const sy = cy - p.y * scale;
-      if (idx === 0) skCtx.moveTo(sx, sy);
-      else skCtx.lineTo(sx, sy);
-    });
-    if (sketchPts.length >= 3) skCtx.closePath();
-    skCtx.fill();
-    skCtx.stroke();
-
-    sketchPts.forEach(p => {
-      skCtx.fillStyle = '#ffd43b';
-      skCtx.beginPath();
-      skCtx.arc(cx + p.x * scale, cy - p.y * scale, 3.5, 0, Math.PI * 2);
-      skCtx.fill();
-    });
+  for (let y = -50; y <= 50; y += 10) {
+    skCtx.strokeStyle = y === 0 ? '#2d8cff' : '#1b2432';
+    skCtx.beginPath(); skCtx.moveTo(0, cy - y*scale); skCtx.lineTo(w, cy - y*scale); skCtx.stroke();
   }
+  if (!sketchPts.length) return;
+  skCtx.strokeStyle = '#38d9a9'; skCtx.fillStyle = 'rgba(56, 217, 169, 0.16)'; skCtx.lineWidth = 2;
+  skCtx.beginPath();
+  sketchPts.forEach((p, idx) => { const sx = cx + p.x*scale, sy = cy - p.y*scale; if (idx===0) skCtx.moveTo(sx, sy); else skCtx.lineTo(sx, sy); });
+  if (sketchPts.length >= 3) { skCtx.closePath(); skCtx.fill(); }
+  skCtx.stroke();
+  sketchPts.forEach(p => { skCtx.fillStyle = '#ffd670'; skCtx.beginPath(); skCtx.arc(cx + p.x*scale, cy - p.y*scale, 3.5, 0, Math.PI*2); skCtx.fill(); });
 }
 
-skCanvas.addEventListener('click', (e) => {
+skCanvas.addEventListener('click', e => {
   const rect = skCanvas.getBoundingClientRect();
-  const px = (e.clientX - rect.left) * (skCanvas.width / rect.width);
-  const py = (e.clientY - rect.top) * (skCanvas.height / rect.height);
-  const scale = 2.5;
-  const mmX = Math.round(((px - skCanvas.width / 2) / scale) / 5) * 5;
-  const mmY = Math.round(((skCanvas.height / 2 - py) / scale) / 5) * 5;
-  sketchPts.push({ x: mmX, y: mmY });
-  drawSketch();
+  const sx = (e.clientX - rect.left) * (skCanvas.width / rect.width), sy = (e.clientY - rect.top) * (skCanvas.height / rect.height);
+  const wx = Math.round(((sx - skCanvas.width/2) / 2.0) / 5) * 5, wy = Math.round(((skCanvas.height/2 - sy) / 2.0) / 5) * 5;
+  sketchPts.push({ x: wx, y: wy }); drawSketch();
 });
 
 document.getElementById('btnSkClear').addEventListener('click', () => { sketchPts = []; drawSketch(); });
-document.getElementById('btnSkPresetL').addEventListener('click', () => {
-  sketchPts = [{x:-20,y:-20},{x:20,y:-20},{x:20,y:-5},{x:-5,y:-5},{x:-5,y:20},{x:-20,y:20}];
-  drawSketch();
-});
-document.getElementById('btnSkPresetT').addEventListener('click', () => {
-  sketchPts = [{x:-25,y:10},{x:25,y:10},{x:25,y:20},{x:7,y:20},{x:7,y:-20},{x:-7,y:-20},{x:-7,y:20},{x:-25,y:20}];
-  drawSketch();
-});
-document.getElementById('btnSkPresetGear').addEventListener('click', () => {
+document.getElementById('btnSkPresetL').addEventListener('click', () => { sketchPts = [{x:-20,y:-20},{x:20,y:-20},{x:20,y:-10},{x:-10,y:-10},{x:-10,y:25},{x:-20,y:25}]; drawSketch(); });
+document.getElementById('btnSkPresetT').addEventListener('click', () => { sketchPts = [{x:-25,y:20},{x:25,y:20},{x:25,y:10},{x:6,y:10},{x:6,y:-20},{x:-6,y:-20},{x:-6,y:10},{x:-25,y:10}]; drawSketch(); });
+document.getElementById('btnSkPresetSlot').addEventListener('click', () => {
   sketchPts = [];
-  const teeth = 8;
-  for (let i = 0; i < teeth * 2; i++) {
-    const r = (i % 2 === 0) ? 24 : 17;
-    const a = (i / (teeth * 2)) * Math.PI * 2;
-    sketchPts.push({ x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r) });
-  }
+  for (let i = 0; i <= 6; i++) { const a = -Math.PI/2 + (i/6)*Math.PI; sketchPts.push({ x: Math.round(15+Math.cos(a)*10), y: Math.round(Math.sin(a)*10) }); }
+  for (let i = 0; i <= 6; i++) { const a = Math.PI/2 + (i/6)*Math.PI; sketchPts.push({ x: Math.round(-15+Math.cos(a)*10), y: Math.round(Math.sin(a)*10) }); }
   drawSketch();
 });
+document.getElementById('btnSkPresetVase').addEventListener('click', () => { sketchPts = [{x:4,y:-20},{x:18,y:-20},{x:20,y:-4},{x:10,y:10},{x:16,y:22},{x:6,y:22}]; drawSketch(); });
 
 document.getElementById('btnSkExtrude').addEventListener('click', () => {
-  if (sketchPts.length < 3) { alert('3点以上の頂点を配置してください'); return; }
-  const h = parseFloat(document.getElementById('skHeight').value) || 25;
-  const bevel = parseFloat(document.getElementById('skBevel').value) || 0;
-  const csg = CSG.extrude2D(sketchPts, h, bevel);
-  addSolid(`スケッチ押出_${state.nextId}`, csg, { color: '#38d9a9' });
-  setStatus(`2Dスケッチから高さ ${h}mm のソリッドを生成しました`);
+  if (sketchPts.length < 3) { setStatus('2Dスケッチに3点以上の頂点を配置してください'); return; }
+  const h = parseFloat(document.getElementById('skHeight').value) || 22, bevel = parseFloat(document.getElementById('skBevel').value) || 0;
+  const obj = createSolidObject(`Extrude_${nextId}`, CSG.extrude2D(sketchPts, h, bevel), '#f59f00', new Vec3(0, h/2, 0));
+  objects.push(obj); selectedIds.clear(); selectedIds.add(obj.id);
+  pushUndo(); refreshUI(); setStatus(`2Dスケッチ押し出し完了 (${h}mm)`);
 });
 
-// File Import / Export (STL, OBJ, JSON)
-document.getElementById('btnExportSTL').addEventListener('click', () => {
-  exportBinarySTL(state.objects);
-  setStatus('バイナリSTLファイルを出力しました');
-});
-document.getElementById('btnExportOBJ').addEventListener('click', () => {
-  exportOBJ(state.objects);
-  setStatus('OBJファイルを出力しました');
+document.getElementById('btnSkRevolve').addEventListener('click', () => {
+  if (sketchPts.length < 2) { setStatus('回転断面用の頂点を2点以上配置してください'); return; }
+  const obj = createSolidObject(`Revolve_${nextId}`, CSG.revolve2D(sketchPts, 32), '#eab308', new Vec3(0, 22, 0));
+  objects.push(obj); selectedIds.clear(); selectedIds.add(obj.id);
+  pushUndo(); refreshUI(); setStatus('2D断面の360°回転体(Revolve)を生成しました');
 });
 
-document.getElementById('btnImportSTL').addEventListener('click', () => document.getElementById('fileSTL').click());
-document.getElementById('fileSTL').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const buf = await file.arrayBuffer();
-  const csg = parseSTL(buf);
-  addSolid(file.name.replace(/\.stl$/i, ''), csg, { color: '#74c0fc' });
-  viewport.fitToObjects(state.objects);
-  setStatus(`STL読込完了: ${file.name}`);
-  e.target.value = '';
-});
-
-document.getElementById('btnSaveJSON').addEventListener('click', () => {
-  const payload = state.objects.map(o => ({
-    name: o.name,
-    color: o.color,
-    metalness: o.metalness,
-    position: [o.position.x, o.position.y, o.position.z],
-    rotation: [o.rotation.x, o.rotation.y, o.rotation.z],
-    scale: [o.scale.x, o.scale.y, o.scale.z],
-    polygons: o.csg.polygons.map(p => p.vertices.map(v => [v.pos.x, v.pos.y, v.pos.z]))
-  }));
-  triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'nexuscad_project.json');
-  setStatus('プロジェクトJSONを保存しました');
-});
-
-document.getElementById('btnLoadJSON').addEventListener('click', () => document.getElementById('fileJSON').click());
-document.getElementById('fileJSON').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const text = await file.text();
-  const data = JSON.parse(text);
-  for (const o of state.objects) viewport.deleteBuffers(o.gpu);
-  state.objects = [];
-  state.selectedIds.clear();
-
-  const { Polygon, Vertex } = await import('./libs/cad_csg.js');
-  for (const item of data) {
-    const polys = item.polygons.map(ring => {
-      const pts = ring.map(c => new Vec3(c[0], c[1], c[2]));
-      const n = pts[1].sub(pts[0]).cross(pts[2].sub(pts[0])).normalize();
-      return new Polygon(pts.map(p => new Vertex(p, n)));
-    });
-    addSolid(item.name, new CSG(polys), {
-      position: new Vec3(...item.position),
-      rotation: new Vec3(...item.rotation),
-      scale: new Vec3(...item.scale),
-      color: item.color,
-      metalness: item.metalness
-    });
+document.getElementById('btnExportDXF').addEventListener('click', () => {
+  if (sketchPts.length < 2) return;
+  let dxf = '0\nSECTION\n2\nENTITIES\n';
+  for (let i = 0; i < sketchPts.length; i++) {
+    const a = sketchPts[i], b = sketchPts[(i+1)%sketchPts.length];
+    dxf += `0\nLINE\n8\n0\n10\n${a.x}\n20\n${a.y}\n30\n0\n11\n${b.x}\n21\n${b.y}\n31\n0\n`;
   }
-  viewport.fitToObjects(state.objects);
-  setStatus(`プロジェクトJSON読込完了: ${file.name}`);
+  dxf += '0\nENDSEC\n0\nEOF\n';
+  downloadBlob(new Blob([dxf], { type: 'application/dxf' }), 'NexusCAD_Sketch.dxf');
+});
+
+// ============================================================================
+// 8. INSPECTOR INPUTS, VIEW CONTROLS & FILE I/O
+// ============================================================================
+['propName', 'propColor', 'posX', 'posY', 'posZ', 'rotX', 'rotY', 'rotZ', 'sclX', 'sclY', 'sclZ'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    if (selectedIds.size !== 1) return;
+    const obj = objects.find(o => o.id === [...selectedIds][0]);
+    if (!obj) return;
+    obj.name = document.getElementById('propName').value || obj.name;
+    obj.color = document.getElementById('propColor').value;
+    obj.position.set(parseFloat(document.getElementById('posX').value)||0, parseFloat(document.getElementById('posY').value)||0, parseFloat(document.getElementById('posZ').value)||0);
+    obj.rotation.set(parseFloat(document.getElementById('rotX').value)||0, parseFloat(document.getElementById('rotY').value)||0, parseFloat(document.getElementById('rotZ').value)||0);
+    obj.scale.set(Math.max(0.05, parseFloat(document.getElementById('sclX').value)||1), Math.max(0.05, parseFloat(document.getElementById('sclY').value)||1), Math.max(0.05, parseFloat(document.getElementById('sclZ').value)||1));
+    pushUndo(); refreshUI();
+  });
+});
+document.getElementById('matPreset').addEventListener('change', syncInspector);
+
+document.getElementById('btnToolSelect').addEventListener('click', () => {
+  activeTool = 'select'; measurePoints = []; viewport.measurePoints = [];
+  document.getElementById('btnToolSelect').classList.add('active');
+  document.getElementById('btnToolMeasure').classList.remove('active');
+  document.getElementById('measureBanner').style.display = 'none';
+});
+document.getElementById('btnToolMeasure').addEventListener('click', () => {
+  activeTool = 'measure'; measurePoints = []; viewport.measurePoints = [];
+  document.getElementById('btnToolMeasure').classList.add('active');
+  document.getElementById('btnToolSelect').classList.remove('active');
+  document.getElementById('measureBanner').style.display = 'block';
+});
+
+document.getElementById('btnSectionToggle').addEventListener('click', () => {
+  const hud = document.getElementById('sectionHud'), show = hud.style.display === 'none';
+  hud.style.display = show ? 'flex' : 'none';
+  document.getElementById('btnSectionToggle').classList.toggle('active', show);
+  viewport.clipAxis = show ? parseInt(document.getElementById('clipAxisSel').value) : 0;
+});
+document.getElementById('clipAxisSel').addEventListener('change', e => { viewport.clipAxis = parseInt(e.target.value); });
+document.getElementById('clipSlider').addEventListener('input', e => { viewport.clipVal = parseFloat(e.target.value); document.getElementById('clipValLabel').textContent = `${viewport.clipVal} mm`; });
+
+document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => viewport.setViewPreset(btn.getAttribute('data-view'))));
+document.getElementById('btnFitView').addEventListener('click', () => viewport.fitToObjects(objects));
+document.querySelectorAll('[data-shade]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-shade]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    viewport.shadingMode = btn.getAttribute('data-shade');
+  });
+});
+document.getElementById('btnToggleEdges').addEventListener('click', e => { viewport.showEdges = !viewport.showEdges; e.target.classList.toggle('active', viewport.showEdges); });
+document.getElementById('btnToggleOrtho').addEventListener('click', e => { viewport.ortho = !viewport.ortho; e.target.classList.toggle('active', viewport.ortho); });
+
+function downloadBlob(blob, filename) {
+  if (!blob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.getElementById('btnExportSTL').addEventListener('click', () => { downloadBlob(exportBinarySTL(objects), 'NexusCAD_Offline_Model.stl'); setStatus('バイナリSTL出力完了'); });
+document.getElementById('btnExportOBJ').addEventListener('click', () => { downloadBlob(exportWavefrontOBJ(objects), 'NexusCAD_Offline_Model.obj'); setStatus('OBJ出力完了'); });
+document.getElementById('btnExportSVG').addEventListener('click', () => { downloadBlob(export2DTechnicalSVG(objects), 'NexusCAD_2D_Drawing.svg'); setStatus('第三角法 2D三面図SVG出力完了'); });
+document.getElementById('btnSaveJSON').addEventListener('click', () => {
+  if (!undoStack.length) pushUndo();
+  downloadBlob(new Blob([undoStack[undoStack.length - 1]], { type: 'application/json' }), 'NexusCAD_Project.json');
+});
+document.getElementById('btnImportFile').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  if (file.name.toLowerCase().endsWith('.stl')) {
+    reader.onload = ev => {
+      const csg = parseBinarySTL(ev.target.result);
+      const obj = createSolidObject(file.name.replace(/\.stl$/i, ''), csg, '#74c0fc', new Vec3(0, 15, 0));
+      objects.push(obj); selectedIds.clear(); selectedIds.add(obj.id);
+      pushUndo(); refreshUI(); viewport.fitToObjects(objects);
+    };
+    reader.readAsArrayBuffer(file);
+  } else if (file.name.toLowerCase().endsWith('.dxf')) {
+    reader.onload = ev => {
+      const lines = ev.target.result.split(/\r?\n/), pts = [];
+      for (let i = 0; i < lines.length; i++) if (lines[i].trim() === '10' && lines[i+2]?.trim() === '20') pts.push({ x: parseFloat(lines[i+1]), y: parseFloat(lines[i+3]) });
+      if (pts.length >= 3) { sketchPts = pts; drawSketch(); setStatus(`DXFから${pts.length}頂点をスケッチ読込しました`); }
+    };
+    reader.readAsText(file);
+  } else {
+    reader.onload = ev => { undoStack.push(ev.target.result); restoreSnapshot(ev.target.result); viewport.fitToObjects(objects); };
+    reader.readAsText(file);
+  }
   e.target.value = '';
 });
 
-// Keyboard shortcuts
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('btnUndo').click(); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); document.getElementById('btnRedo').click(); }
   if (e.key === 'Delete') document.getElementById('btnDelete').click();
   if (e.key.toLowerCase() === 'm') document.getElementById('btnToolMeasure').click();
   if (e.key.toLowerCase() === 'v') document.getElementById('btnToolSelect').click();
-  if (e.key.toLowerCase() === 'f') viewport.fitToObjects(state.objects);
 });
 
-// Main Render Loop
-function animate() {
-  viewport.render(state.objects, state.selectedIds);
-  requestAnimationFrame(animate);
+// ============================================================================
+// 9. INITIAL DEMO ASSEMBLY (PRECISION GEARBOX & MACHINED FLANGE)
+// ============================================================================
+function initDemoScene() {
+  const plate = CSG.box(80, 10, 56)
+    .subtract(CSG.cylinder(12, 12, 20, 28))
+    .subtract(CSG.cylinder(3.2, 3.2, 20, 16).transform(Mat4.compose(new Vec3(-31,0,-20), new Vec3(), new Vec3(1,1,1))))
+    .subtract(CSG.cylinder(3.2, 3.2, 20, 16).transform(Mat4.compose(new Vec3(31,0,-20), new Vec3(), new Vec3(1,1,1))))
+    .subtract(CSG.cylinder(3.2, 3.2, 20, 16).transform(Mat4.compose(new Vec3(-31,0,20), new Vec3(), new Vec3(1,1,1))))
+    .subtract(CSG.cylinder(3.2, 3.2, 20, 16).transform(Mat4.compose(new Vec3(31,0,20), new Vec3(), new Vec3(1,1,1))));
+
+  const o1 = createSolidObject('CNC_ベースプレート_A6061', plate, '#adb5bd', new Vec3(0, 5, 0), new Vec3(), new Vec3(1,1,1), 0.85);
+  const o2 = createSolidObject('平歯車_モジュール2', CSG.gear(18, 2.0, 8, 6), '#eab308', new Vec3(0, 14, 0), new Vec3(), new Vec3(1,1,1), 0.88);
+  const o3 = createSolidObject('メインシャフト_SUS304', CSG.cylinder(6, 6, 40, 28), '#74c0fc', new Vec3(0, 20, 0), new Vec3(), new Vec3(1,1,1), 0.9);
+  const o4 = createSolidObject('リターンスプリング', CSG.helix(9, 1.2, 3.5, 4), '#38d9a9', new Vec3(0, 27, 0), new Vec3(), new Vec3(1,1,1), 0.85);
+
+  objects.push(o1, o2, o3, o4);
+  selectedIds.add(o2.id);
+  pushUndo();
+  refreshUI();
+  drawSketch();
+  viewport.fitToObjects(objects);
 }
 
-drawSketch();
-initDemoAssembly();
-animate();
+window.onload = function () {
+  initDemoScene();
+  function loop() {
+    viewport.render(objects, selectedIds);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+};
 </script>
 </body>
 </html>
