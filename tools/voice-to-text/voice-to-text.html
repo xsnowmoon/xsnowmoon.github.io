@@ -36,6 +36,13 @@
     可否を判定している箇所。端末依存なので決め打ちにしない。
 
 ■ 版について
+  Ver.20261129.1.13（2026-11-29）… 録音の自動バックアップと
+    無音スキップを追加。
+    ・録音中は60秒ごとに端末内（IndexedDB）へ自動保存。
+      保存前に落ちても、次回開いた時に復元できる。対象の
+      録音を保存ボタンで保存したら自動で消える。
+    ・6.再生文字起こしの再生に「無音スキップ」を追加。
+      無音が続く区間を自動で早送りする（ABリピート中は無効）。
   Ver.20261129.1.12（2026-11-29）… 画面構成の再編。
     ・議事録は録音機能が実機で動かなかったため、録音を
       5.録音（ボイスレコーダー）へ一本化し、6.再生文字起こし
@@ -391,7 +398,7 @@
   <body>
     <main>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:14px;color:var(--ink-soft);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">(C) Snow Moon</a>　Ver.20261129.1.12</span>
+        <span style="font-size:14px;color:var(--ink-soft);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">(C) Snow Moon</a>　Ver.20261129.1.13</span>
         <button class="btn small" id="langBtn" type="button" style="flex:0 1 auto;">🌐 English</button>
         <button class="btn small" id="refreshBtn" type="button" style="flex:0 1 auto;">🔄 更新（キャッシュを消して読み直す）</button>
       </div>
@@ -1044,6 +1051,14 @@
           <button class="btn danger" id="recStopBtn" type="button" disabled>■ 停止</button>
         </div>
         <p class="sub" id="recStatus" style="margin-top:10px;">待機中です</p>
+        <div id="recBackupBar" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff7e6;">
+          <p class="sub" id="recBackupText" style="margin:0 0 8px;">前回の録音の自動バックアップがあります</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn small" id="recBackupRestoreBtn" type="button">復元する</button>
+            <button class="btn small" id="recBackupDiscardBtn" type="button">破棄する</button>
+          </div>
+        </div>
+        <p class="sub" id="recBackupNote" style="display:none;"></p>
 
         <span class="field-label">🎚 入力レベル</span>
         <div class="lrm" id="meterRec"></div>
@@ -1180,6 +1195,11 @@
           <button class="chip" type="button" data-v="2">中</button>
           <button class="chip" type="button" data-v="3">強</button>
         </div>
+        <span class="field-label">無音を飛ばす</span>
+        <div class="btn-row">
+          <button class="btn small" id="minSkipBtn" type="button">無音スキップ OFF</button>
+        </div>
+        <p class="sub">再生中、無音が続く区間を自動で早送りします。長い録音の聞き返しに。ABリピート中は効きません。</p>
         <span class="field-label">🔁 ABリピート</span>
         <p class="sub">A地点：<span class="slider-val" id="minAbAVal">未設定</span>／B地点：<span class="slider-val" id="minAbBVal">未設定</span></p>
         <div class="btn-row">
@@ -1385,6 +1405,11 @@
 "聞きやすくする・ABリピート":"Clarity & AB Repeat",
 "議事録の再生に効く調整です（フィルター式）。声の帯域を強調したり、低音のゴーという音や雑音を抑えたりします。":"Playback adjustments for the minutes (filter-based). Emphasizes the voice band and reduces low rumble and noise.",
 "人の声を聞きやすく":"Make Voices Clearer",
+"無音を飛ばす":"Skip Silence",
+"再生中、無音が続く区間を自動で早送りします。長い録音の聞き返しに。ABリピート中は効きません。":"During playback, silent stretches are fast-forwarded automatically. Handy for long recordings. Does not work while AB repeat is on.",
+"前回の録音の自動バックアップがあります":"There is an automatic backup of your last recording",
+"復元する":"Restore",
+"破棄する":"Discard",
 "ノイズ・雑音除去":"Noise Reduction",
 "弱":"Weak",
 "中":"Medium",
@@ -2304,6 +2329,118 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             expChSel = $("expChSel"), wavRateSel = $("wavRateSel"), recList = $("recList");
         var recOn = false, recRecorder = null, recChunks = [], recBlob = null,
             recStartAt = 0, recTimerId = null, recItems = [], recCurUrl = null, recCurTitle = "";
+        /* ===== 録音の自動バックアップ（Ver.1.13） =====
+           録音中は60秒ごとに、それまでの録音を端末内（IndexedDB）へ
+           自動保存する。保存ボタンを押す前にフリーズ・電池切れで
+           落ちても、次に開いた時に「復元する」案内が出て録音リストに
+           戻せる。対象の録音が保存ボタンで保存できたら、バックアップは
+           自動で消す。失敗しても録音自体には影響しない（保険の仕組み）。 */
+        var recBackupTimer = null, recCurSess = 0, backupInfo = null;
+        function idbOpen() {
+          return new Promise(function (res, rej) {
+            try {
+              if (!window.indexedDB) { rej(new Error("no idb")); return; }
+              var r = indexedDB.open("kotodama-backup", 1);
+              r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+              r.onsuccess = function () { res(r.result); };
+              r.onerror = function () { rej(r.error); };
+            } catch (e) { rej(e); }
+          });
+        }
+        function idbPut(key, val) {
+          return idbOpen().then(function (db) {
+            return new Promise(function (res, rej) {
+              var tx = db.transaction("kv", "readwrite");
+              tx.objectStore("kv").put(val, key);
+              tx.oncomplete = function () { try { db.close(); } catch (e) {} res(); };
+              tx.onerror = function () { rej(tx.error); };
+            });
+          });
+        }
+        function idbGet(key) {
+          return idbOpen().then(function (db) {
+            return new Promise(function (res, rej) {
+              var rq = db.transaction("kv", "readonly").objectStore("kv").get(key);
+              rq.onsuccess = function () { try { db.close(); } catch (e) {} res(rq.result || null); };
+              rq.onerror = function () { rej(rq.error); };
+            });
+          });
+        }
+        function idbDel(key) {
+          return idbOpen().then(function (db) {
+            return new Promise(function (res, rej) {
+              var tx = db.transaction("kv", "readwrite");
+              tx.objectStore("kv").delete(key);
+              tx.oncomplete = function () { try { db.close(); } catch (e) {} res(); };
+              tx.onerror = function () { rej(tx.error); };
+            });
+          });
+        }
+        function updateBackupNote(saved) {
+          var note = $("recBackupNote");
+          if (!note) return;
+          if (!recOn && !saved) { note.style.display = "none"; return; }
+          var d = new Date();
+          note.style.display = "";
+          note.textContent = T("自動バックアップ中です（60秒ごと）", "Auto-backup on (every 60 s)") +
+            (saved ? T("　最終バックアップ ", "　Last backup ") + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) : "");
+        }
+        function writeRecBackup(blob, dur, title) {
+          if (!blob || !blob.size) return;
+          var info = { blob: blob, sess: recStartAt, at: Date.now(), dur: dur || ((Date.now() - recStartAt) / 1000), title: title || (($("minTitle") || {}).value || "").trim() };
+          backupInfo = info;
+          idbPut("rec", info).then(function () { updateBackupNote(true); }).catch(function () {});
+        }
+        function startBackupTimer() {
+          stopBackupTimer();
+          updateBackupNote(false);
+          recBackupTimer = setInterval(function () {
+            if (!recOn || !recChunks.length) return;
+            writeRecBackup(new Blob(recChunks, { type: (recRecorder && recRecorder.mimeType) || "audio/webm" }));
+          }, 60000);
+        }
+        function stopBackupTimer() {
+          if (recBackupTimer) { clearInterval(recBackupTimer); recBackupTimer = null; }
+          var note = $("recBackupNote");
+          if (note) note.style.display = "none";
+        }
+        function clearRecBackup() {
+          backupInfo = null;
+          idbDel("rec").catch(function () {});
+          var bar = $("recBackupBar");
+          if (bar) bar.style.display = "none";
+        }
+        /* 保存ボタンが押された時、その録音のバックアップなら消す */
+        function maybeClearBackup() {
+          if (backupInfo && recCurSess && backupInfo.sess === recCurSess) clearRecBackup();
+        }
+        /* 起動時：バックアップが残っていたら復元の案内を出す */
+        idbGet("rec").then(function (info) {
+          if (!info || !info.blob || !info.blob.size) return;
+          backupInfo = info;
+          var bar = $("recBackupBar"), txt = $("recBackupText");
+          if (!bar || !txt) return;
+          var d = new Date(info.at || Date.now());
+          txt.textContent = T("前回の録音の自動バックアップがあります", "There is an automatic backup of your last recording") +
+            "（" + (d.getMonth() + 1) + "/" + d.getDate() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) +
+            "、" + fmtTime(info.dur || 0) + (info.title ? "、" + info.title : "") + "）";
+          bar.style.display = "";
+        }).catch(function () {});
+        $("recBackupRestoreBtn").addEventListener("click", function () {
+          if (!backupInfo) return;
+          var it = { blob: backupInfo.blob, dur: backupInfo.dur || 0, at: new Date(backupInfo.at || Date.now()), title: backupInfo.title || "", sess: backupInfo.sess || 0 };
+          recItems.unshift(it);
+          renderRecList();
+          setRecCurrent(it.blob, it.title);
+          recCurSess = it.sess;
+          recStatus.textContent = T("バックアップを復元しました（録音時間 ", "Backup restored (length ") + fmtTime(it.dur) + ")";
+          showToast(T("バックアップを復元しました", "Backup restored"));
+          $("recBackupBar").style.display = "none";
+        });
+        $("recBackupDiscardBtn").addEventListener("click", function () {
+          clearRecBackup();
+          showToast(T("バックアップを破棄しました", "Backup discarded"));
+        });
         if (!navigator.mediaDevices || !window.MediaRecorder) {
           recBtn.disabled = true;
           recStatus.textContent = T("このブラウザでは録音できません", "Recording is not available in this browser");
@@ -2341,6 +2478,8 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
               recStatus.textContent = T("録音中… ", "Recording… ") + fmtTime((Date.now() - recStartAt) / 1000);
             }, 500);
             showToast(T("録音をはじめました", "Recording started"));
+            recCurSess = recStartAt;
+            startBackupTimer();
           }).catch(function () {
             showToast(T("マイクが許可されていません", "Microphone is not allowed"));
             recStatus.textContent = T("マイクの許可が必要です。ブラウザの設定で許可してください", "Microphone permission is needed — please allow it in the browser settings");
@@ -2350,6 +2489,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           if (!recOn) return;
           recOn = false;
           if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
+          stopBackupTimer();
           var dur = (Date.now() - recStartAt) / 1000;
           function done() {
             closeMicChain();
@@ -2360,8 +2500,11 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
               /* 件名（5.録音の入力欄 minTitle）が入っていれば、この録音の名前にする */
               var ttl = (($("minTitle") || {}).value || "").trim();
               recCurTitle = ttl;
-              recItems.unshift({ blob: recBlob, dur: dur, at: new Date(), title: ttl });
+              recCurSess = recStartAt;
+              recItems.unshift({ blob: recBlob, dur: dur, at: new Date(), title: ttl, sess: recStartAt });
               renderRecList();
+              /* 停止した時点でもバックアップを最新化（保存前に落ちても戻せる） */
+              writeRecBackup(recBlob, dur, ttl);
             }
           }
           if (recRecorder && recRecorder.state !== "inactive") {
@@ -2396,6 +2539,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             b.textContent = "▶ " + (it.title ? it.title + " " : "") + fmtTime(it.dur) + "（" + pad2(it.at.getHours()) + ":" + pad2(it.at.getMinutes()) + "）";
             b.addEventListener("click", function () {
               setRecCurrent(it.blob, it.title);
+              recCurSess = it.sess || 0;
               recStatus.textContent = T("リストから選びました（録音時間 ", "Selected from the list (length ") + fmtTime(it.dur) + ")";
             });
             row.appendChild(b);
@@ -2412,6 +2556,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           var bt = recBlob.type || "";
           var ext = bt.indexOf("mp4") >= 0 ? "m4a" : bt.indexOf("mpeg") >= 0 ? "mp3" : bt.indexOf("ogg") >= 0 ? "ogg" : bt.indexOf("wav") >= 0 ? "wav" : "webm";
           downloadBlob(recFileBase() + "." + ext, recBlob);
+          maybeClearBackup();
           showToast(T("音声ファイルを保存しました", "Audio file saved"));
         });
         recMp3Btn.addEventListener("click", function () {
@@ -2420,6 +2565,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           showToast(T("MP3に変換中…", "Converting to MP3…"));
           convertToMp3(recBlob, recKbps, expChSel.value === "stereo").then(function (mp3) {
             downloadBlob(recFileBase() + ".mp3", mp3);
+            maybeClearBackup();
             showToast(T("MP3で保存しました", "Saved as MP3"));
             recMp3Btn.disabled = false;
           }).catch(function () {
@@ -2434,6 +2580,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           decodeBlob(recBlob).then(function (buf) {
             var wav = audioBufferToWav(buf, parseInt(wavRateSel.value, 10) || 48000, expChSel.value === "stereo");
             downloadBlob(recFileBase() + ".wav", wav);
+            maybeClearBackup();
             showToast(T("WAVで保存しました", "Saved as WAV"));
             recWavBtn.disabled = false;
           }).catch(function () {
@@ -2797,7 +2944,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         syncAbUI();
 
         /* 聞きやすくするフィルター（再生音声にだけ効く Web Audio の鎖） */
-        var fxCtx = null, fxHp = null, fxLp = null, fxPeak = null, fxMud = null, fxComp = null;
+        var fxCtx = null, fxHp = null, fxLp = null, fxPeak = null, fxMud = null, fxComp = null, fxAnalyser = null;
         var fxClarity = 0, fxNoise = 0;
         function ensureFx() {
           if (fxCtx || !minAudio) return;
@@ -2811,6 +2958,9 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             fxLp = fxCtx.createBiquadFilter(); fxLp.type = "lowpass"; fxLp.frequency.value = 20000;
             fxComp = fxCtx.createDynamicsCompressor();
             srcNode.connect(fxHp); fxHp.connect(fxMud); fxMud.connect(fxPeak); fxPeak.connect(fxLp); fxLp.connect(fxComp); fxComp.connect(fxCtx.destination);
+            /* 無音スキップ用の音量監視（出力にはつながない） */
+            fxAnalyser = fxCtx.createAnalyser(); fxAnalyser.fftSize = 1024;
+            fxComp.connect(fxAnalyser);
             applyFx();
           } catch (e) { fxCtx = null; }
         }
@@ -2839,6 +2989,40 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         }
         bindFxChips("fxClarityChips", function (v) { fxClarity = v; });
         bindFxChips("fxNoiseChips", function (v) { fxNoise = v; });
+
+        /* ===== 無音スキップ（Ver.1.13） =====
+           再生音の音量を fxAnalyser で監視し、無音（ピークがごく小さい）
+           が約0.9秒続いたら、音が出る所まで少しずつ先へ飛ばす。
+           ABリピート中は区間再生と競合するので効かせない。
+           しきい値を変えたい時は peak <= 3 の数字を調整する
+           （大きいほど小さな音も無音とみなす）。 */
+        var minSkipOn = false, skipSilentSince = 0;
+        try { minSkipOn = localStorage.getItem("kotodama-skip") === "1"; } catch (e) {}
+        var minSkipBtn = $("minSkipBtn");
+        function syncSkipUI() { if (minSkipBtn) minSkipBtn.textContent = T("無音スキップ ", "Skip silence ") + (minSkipOn ? "ON" : "OFF"); }
+        if (minSkipBtn) minSkipBtn.addEventListener("click", function () {
+          minSkipOn = !minSkipOn;
+          try { localStorage.setItem("kotodama-skip", minSkipOn ? "1" : "0"); } catch (e) {}
+          if (minSkipOn) { ensureFx(); if (fxCtx && fxCtx.resume) fxCtx.resume(); }
+          syncSkipUI();
+          showToast(minSkipOn ? T("無音スキップをONにしました", "Skip silence ON") : T("無音スキップをOFFにしました", "Skip silence OFF"));
+        });
+        syncSkipUI();
+        setInterval(function () {
+          if (!minSkipOn || !minAudio || minAudio.paused || minAbOn || !fxAnalyser) { skipSilentSince = 0; return; }
+          var buf = new Uint8Array(fxAnalyser.fftSize);
+          fxAnalyser.getByteTimeDomainData(buf);
+          var peak = 0, i, d;
+          for (i = 0; i < buf.length; i++) { d = buf[i] - 128; if (d < 0) d = -d; if (d > peak) peak = d; }
+          var now = Date.now();
+          if (peak <= 3) {
+            if (!skipSilentSince) skipSilentSince = now;
+            else if (now - skipSilentSince >= 900) {
+              var nt = minAudio.currentTime + 0.35;
+              if (isFinite(minAudio.duration) && nt < minAudio.duration - 0.05) minAudio.currentTime = nt;
+            }
+          } else skipSilentSince = 0;
+        }, 150);
         minPlayBtn.addEventListener("click", function () { ensureFx(); if (fxCtx && fxCtx.resume) fxCtx.resume(); });
         $("minBackBtn").addEventListener("click", function () { if (minAudio) minAudio.currentTime = Math.max(0, minAudio.currentTime - 10); });
         $("minFwdBtn").addEventListener("click", function () { if (minAudio && minAudio.duration) minAudio.currentTime = Math.min(minAudio.duration, minAudio.currentTime + 10); });
