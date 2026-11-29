@@ -398,7 +398,7 @@
           <svg id="knob-ticks" viewBox="0 0 100 100" aria-hidden="true"></svg>
           <div id="vol-body" class="knob-body"><div class="knob-ptr"></div></div>
         </div>
-        <div class="knob-lab">VOLUME <span id="vol-val">80%</span></div>
+        <div class="knob-lab">VOLUME <span id="vol-val">50%</span></div>
       </div>
     </div>
     <div class="subrow">
@@ -1509,7 +1509,7 @@ $("btn-hp-clear").addEventListener("click", function(){
 if(hpData) applyHpCorrection(hpData);
 
 /* ===== アンプ風ノブ（VOLUME／BASS／TREBLE） ===== */
-var volVal = 80, bassVal = 0, trebleVal = 0, subVal = 0, midVal = 0, balVal = 0, loudOn = false, karaLevel = 0;
+var volVal = 50, bassVal = 0, trebleVal = 0, subVal = 0, midVal = 0, balVal = 0, loudOn = false, karaLevel = 0;
 function renderKnob(){
   $("vol-body").style.transform = "rotate(" + (-135 + volVal * 2.7) + "deg)";
   $("vol-val").textContent = volVal + "%";
@@ -1533,7 +1533,7 @@ $("btn-loud").addEventListener("click", function(){
   updateLoudness();
 });
 $("btn-treset").addEventListener("click", function(){
-  setSub(0); setBass(0); setMid(0); setTreble(0); setBalance(0);
+  setSub(0); setBass(0); setMid(0); setTreble(0); setBalance(0); setVolume(50);
 });
 function fmtDb(v){ return (v > 0 ? "+" : "") + (v % 1 ? v.toFixed(1) : "" + v) + "dB"; }
 function renderTone(){
@@ -1704,7 +1704,7 @@ function attachKnob(el, cfg){
     if(e.key === "ArrowDown" || e.key === "ArrowLeft"){ cfg.set(cfg.get() - cfg.step); e.preventDefault(); }
   });
 }
-attachKnob($("knob"), { get: function(){ return volVal; }, set: setVolume, perPx: 0.45, step: 3, reset: 80 });
+attachKnob($("knob"), { get: function(){ return volVal; }, set: setVolume, perPx: 0.45, step: 3, reset: 50 });
 attachKnob($("knob-sub"), { get: function(){ return subVal; }, set: setSub, perPx: 0.12, step: 1, reset: 0 });
 attachKnob($("knob-bass"), { get: function(){ return bassVal; }, set: setBass, perPx: 0.12, step: 1, reset: 0 });
 attachKnob($("knob-mid"), { get: function(){ return midVal; }, set: setMid, perPx: 0.12, step: 1, reset: 0 });
