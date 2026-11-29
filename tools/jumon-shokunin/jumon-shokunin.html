@@ -6,7 +6,8 @@
 ■ このツールについて
   画像生成・動画生成のための「呪文（プロンプト）」を作る道具。
   日本語でざっくり書くと、整えた日本語プロンプトと英語版を
-  出してくれる。静止画モードと動画（ショート動画）モードがあり、
+  出してくれる。静止画モードと動画（ショート動画）モードに加えて、
+  切貼職人で格子切り分けする前提のシート画像モードがある。
   動画モードでは秒数からタイムライン（場面割り）も組む。
   英語化はオンライン翻訳→失敗時は内蔵の語彙で組み立てる二段構え。
   日英切替つき（I18N）。単体HTML・外部ファイルなし（オフライン可）。
@@ -27,6 +28,7 @@
   ・文言（日英） …… I18N の辞書。表示テキストは全部ここ経由。
 
 ■ 版について
+  Ver.20261129.1.2（2026-11-29）… 切貼職人向けシートモードを追加。
   Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
 ====================================================================
 -->
@@ -65,6 +67,7 @@ pre{ white-space:pre-wrap; word-break:break-word; background:#faf3e7; border:1px
 .outbtns button{ flex:1; min-width:120px;}
 .status{ font-size:15px; color:#8a7364; min-height:22px; margin-top:6px;}
 footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
+footer a{ color:inherit;}
 .hidden{ display:none;}
 </style>
 </head>
@@ -76,7 +79,7 @@ footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
 <button id="langBtn" type="button">🌐 English</button>
 <button id="refreshBtn" type="button">🔄 <span data-i18n="update">更新（キャッシュを消して読み直す）</span></button>
 </div>
-<div class="sub">Ver.20261127.1.1</div>
+<div class="sub">Ver.20261129.1.2</div>
 </header>
 
 <main>
@@ -84,6 +87,7 @@ footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
 <div class="row">
 <button class="modebtn on" id="modeImg" type="button" data-i18n="modeImg">🖼 静止画</button>
 <button class="modebtn" id="modeVid" type="button" data-i18n="modeVid">🎬 ショート動画</button>
+<button class="modebtn" id="modeSheet" type="button" data-i18n="modeSheet">✂️ 切貼職人向け</button>
 </div>
 
 <label for="title" data-i18n="title">タイトル <span class="hint">（TXTのファイル名に入ります）</span></label>
@@ -92,7 +96,7 @@ footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
 <label for="instruction" data-i18n="instruction">元の指示 <span class="hint">（ざっくりでOK）</span></label>
 <textarea id="instruction" placeholder="例：桜の木の下で笑う女の子、夕方、やさしい雰囲気で"></textarea>
 
-<div class="row">
+<div class="row" id="orientSizeRow">
 <div>
 <label for="orient" data-i18n="orient">向き</label>
 <div class="seg" id="orientSeg">
@@ -145,6 +149,47 @@ footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
 <textarea id="timeline" placeholder="例：&#10;0-3秒：桜の木の下で女の子が微笑む&#10;3-7秒：花びらが舞い、カメラがゆっくり寄る&#10;7-10秒：夕日に向かって歩き出す"></textarea>
 </div>
 
+<div id="sheetFields" class="hidden">
+<div class="row">
+<div>
+<label for="gridCols" data-i18n="gridCols">格子（横のコマ数）</label>
+<select id="gridCols">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4" selected>4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+</select>
+</div>
+<div>
+<label for="gridRows" data-i18n="gridRows">格子（縦のコマ数）</label>
+<select id="gridRows">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4" selected>4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+</select>
+</div>
+</div>
+<label data-i18n="sheetUse">用途</label>
+<div class="seg" id="sheetUseSeg">
+<button type="button" data-v="anim" class="on" data-i18n="useAnim">アニメのコマ（動きの続き）</button>
+<button type="button" data-v="var" data-i18n="useVar">バリエーション（表情・ポーズ違い）</button>
+</div>
+<label for="genSize" data-i18n="genSize">生成サイズ <span class="hint">（切り分け前提なので大きめが有利）</span></label>
+<select id="genSize">
+<option value="max" selected>最大サイズ（生成AIの上限いっぱい）</option>
+<option value="4096">4096 px 級</option>
+<option value="2048">2048 px 級</option>
+<option value="1024">1024 px 級</option>
+<option value="none">指定なし</option>
+</select>
+<div class="status" id="frameHint"></div>
+</div>
+
 <div style="margin-top:16px;">
 <button class="primary" id="makeBtn" type="button" style="width:100%; font-size:19px;" data-i18n="make">✨ プロンプトを作る</button>
 </div>
@@ -173,11 +218,11 @@ footer{ text-align:center; color:#8a7364; font-size:13px; padding:8px 0 24px;}
 </section>
 </main>
 
-<footer>Snow Moon工房 — 呪文職人 Ver.20261127.1.1</footer>
+<footer><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">(C) Snow Moon</a> — 呪文職人 Ver.20261129.1.2</footer>
 
 <script>
 "use strict";
-var VERSION = "Ver.20261127.1.1";
+var VERSION = "Ver.20261129.1.2";
 
 /* ===== 言語切替（初回は日本語・選択を記憶） ===== */
 var I18N = {
@@ -185,6 +230,13 @@ var I18N = {
 "update": { ja:"更新（キャッシュを消して読み直す）", en:"Reload (clear cache)"},
 "modeImg": { ja:"🖼 静止画", en:"🖼 Still image"},
 "modeVid": { ja:"🎬 ショート動画", en:"🎬 Short video"},
+"modeSheet": { ja:"✂️ 切貼職人向け", en:"✂️ For Kirihari (sheet)"},
+"gridCols": { ja:"格子（横のコマ数）", en:"Grid (columns)"},
+"gridRows": { ja:"格子（縦のコマ数）", en:"Grid (rows)"},
+"sheetUse": { ja:"用途", en:"Purpose"},
+"useAnim": { ja:"アニメのコマ（動きの続き）", en:"Animation frames (motion sequence)"},
+"useVar": { ja:"バリエーション（表情・ポーズ違い）", en:"Variations (expressions / poses)"},
+"genSize": { ja:"生成サイズ ", en:"Generation size "},
 "title": { ja:"タイトル ", en:"Title "},
 "instruction": { ja:"元の指示 ", en:"Your instruction "},
 "orient": { ja:"向き", en:"Orientation"},
@@ -203,7 +255,7 @@ var I18N = {
 "copy": { ja:"📋 コピー", en:"📋 Copy"},
 "dl": { ja:"💾 TXTで保存する", en:"💾 Save as TXT"},
 "how": { ja:"💡 使い方", en:"💡 How to use"},
-"howBody": { ja:"1．上の欄にざっくりした指示を書く。2．向き・サイズ・画風を選ぶ（動画なら秒数と秒ごとの指示も）。3．「プロンプトを作る」を押す。4．日本語と英語のプロンプトをコピーするか、TXTで保存して生成AIに貼る。英語はネット経由で翻訳します。オフラインの時は、決まった言い回しの英訳で代用します。", en:"1. Write a rough instruction above. 2. Pick orientation, size and style (for video, also seconds and per-second scenes). 3. Tap 'Make the prompt'. 4. Copy the Japanese and English prompts, or save as TXT and paste into your generative AI. English is translated online; offline, a fixed-phrase translation is used instead."}
+"howBody": { ja:"1．上の欄にざっくりした指示を書く。2．向き・サイズ・画風を選ぶ（動画なら秒数と秒ごとの指示も）。3．「プロンプトを作る」を押す。4．日本語と英語のプロンプトをコピーするか、TXTで保存して生成AIに貼る。英語はネット経由で翻訳します。オフラインの時は、決まった言い回しの英訳で代用します。「✂️ 切貼職人向け」は、切貼職人で格子切り分けする前提のシート画像用です。格子と用途と生成サイズを選ぶと、切り分けやすい条件（格子そろえ・中央・はみ出し禁止・無地背景・文字なし）を入れたプロンプトになります。", en:"1. Write a rough instruction above. 2. Pick orientation, size and style (for video, also seconds and per-second scenes). 3. Tap 'Make the prompt'. 4. Copy the Japanese and English prompts, or save as TXT and paste into your generative AI. English is translated online; offline, a fixed-phrase translation is used instead. The '✂️ For Kirihari' mode builds prompts for a sheet image that Kirihari Shokunin will cut into a grid: pick the grid, purpose and generation size, and the prompt gains cut-friendly conditions (even grid, centered subjects, nothing crossing frame edges, plain background, no text)."}
 };
 var LANG = "ja";
 try { var _l = localStorage.getItem("jumon-lang"); if (_l === "en" || _l === "ja") LANG = _l;} catch (e) {}
@@ -220,6 +272,7 @@ if (hint) { /* hint は日本語のまま */}
 });
 document.getElementById("langBtn").textContent = (LANG === "ja")? "🌐 English": "🌐 日本語";
 document.documentElement.lang = LANG;
+if (typeof MODE !== "undefined" && MODE === "sheet") updateFrameHint();
 }
 document.getElementById("langBtn").addEventListener("click", function(){
 LANG = (LANG === "ja")? "en": "ja";
@@ -246,10 +299,59 @@ function setMode(m){
 MODE = m;
 document.getElementById("modeImg").classList.toggle("on", m === "img");
 document.getElementById("modeVid").classList.toggle("on", m === "vid");
+document.getElementById("modeSheet").classList.toggle("on", m === "sheet");
 document.getElementById("videoFields").classList.toggle("hidden", m!== "vid");
+document.getElementById("sheetFields").classList.toggle("hidden", m!== "sheet");
+/* シートモードでは向き・比率は格子から決まるので隠す */
+document.getElementById("orientSizeRow").classList.toggle("hidden", m === "sheet");
+if (m === "sheet") updateFrameHint();
 }
 document.getElementById("modeImg").addEventListener("click", function(){ setMode("img");});
 document.getElementById("modeVid").addEventListener("click", function(){ setMode("vid");});
+document.getElementById("modeSheet").addEventListener("click", function(){ setMode("sheet");});
+
+/* ===== 切貼職人向けシート：格子・用途・生成サイズ =====
+   切貼職人は「1枚絵を格子で切り分ける」道具。切り分けやすい
+   シートの条件は、格子が均等・主役が中央で同寸・はみ出しなし・
+   無地背景・文字なし。生成サイズは、切り分けた後の1コマの
+   解像度を決めるので、大きめ指定が効く。 */
+var sheetUse = "anim";
+document.querySelectorAll("#sheetUseSeg button").forEach(function(b){
+b.addEventListener("click", function(){
+sheetUse = b.getAttribute("data-v");
+document.querySelectorAll("#sheetUseSeg button").forEach(function(x){ x.classList.toggle("on", x === b);});
+});
+});
+function gridVal(){ return { cols: parseInt($("gridCols").value, 10) || 1, rows: parseInt($("gridRows").value, 10) || 1 };}
+/* 生成サイズ：長い辺の px 目安（max は上限いっぱい＝4096級として扱う） */
+function sheetPx(){
+var v = $("genSize").value;
+if (v === "max") return 4096;
+if (v === "none") return 0;
+return parseInt(v, 10) || 0;
+}
+/* 全体サイズ（横×縦 px 目安）：長い辺を基準に格子の比で決める */
+function sheetSize(){
+var g = gridVal(), px = sheetPx();
+if (!px) return null;
+var w, h;
+if (g.cols >= g.rows) { w = px; h = Math.max(64, Math.round(px * g.rows / g.cols / 64) * 64);}
+else { h = px; w = Math.max(64, Math.round(px * g.cols / g.rows / 64) * 64);}
+return { w: w, h: h };
+}
+function updateFrameHint(){
+var g = gridVal(), s = sheetSize(), n = g.cols * g.rows;
+var msg;
+if (s) {
+msg = (LANG === "ja")
+? "全体 " + s.w + "×" + s.h + " px 目安 → 1コマ約 " + Math.floor(s.w / g.cols) + "×" + Math.floor(s.h / g.rows) + " px（全" + n + "コマ）"
+: "Sheet approx. " + s.w + "x" + s.h + " px → about " + Math.floor(s.w / g.cols) + "x" + Math.floor(s.h / g.rows) + " px per frame (" + n + " frames)";
+} else {
+msg = (LANG === "ja")? "全" + n + "コマ（サイズ指定なし）": n + " frames (no size specified)";
+}
+$("frameHint").textContent = msg;
+}
+["gridCols", "gridRows", "genSize"].forEach(function(id){ $(id).addEventListener("change", updateFrameHint);});
 
 /* 向きセグメント */
 var orient = "横長";
@@ -296,6 +398,7 @@ return "・" + a + "-" + b + "秒：" + l;
 /* ===== 日本語プロンプトの生成：入力を整え、型に沿って組み立てる ===== */
 function buildJp(){
 var inst = $("instruction").value.trim();
+if (MODE === "sheet") return buildSheetJp(inst);
 var size = $("size").value;
 var style = styleValue();
 var mood = $("mood").value.trim();
@@ -314,6 +417,30 @@ parts.push("高画質、細部まで丁寧に、自然な仕上がり");
 return parts.join("\n");
 }
 
+/* 切貼職人向けシート用（日本語）：切り分けやすい条件を型として入れる */
+function buildSheetJp(inst){
+var g = gridVal();
+var style = styleValue();
+var mood = $("mood").value.trim();
+var s = sheetSize();
+var parts = [];
+parts.push("" + (inst || "（指示が空欄です）"));
+parts.push("1枚のシート画像。横" + g.cols + "コマ×縦" + g.rows + "コマの格子状に、全部で" + (g.cols * g.rows) + "コマを並べる");
+parts.push("1コマは正方形で、コマの大きさは全部均等。全体の比率は横" + g.cols + "：縦" + g.rows);
+if (s) parts.push("生成サイズは全体で " + s.w + "×" + s.h + " px（可能な最大の大きさで作る）");
+parts.push("各コマの主役はコマの中央に、全部のコマで同じ大きさ・同じ位置に収める。主役がコマの端からはみ出したり、隣のコマにまたがったりしない");
+parts.push("全コマで同じキャラクター・同じデザインに統一する。画風は" + style);
+parts.push("背景は無地の単色で全コマ統一。文字、ロゴ、コマの枠線や飾りは入れない");
+if (sheetUse === "anim") {
+parts.push("読み順（左上から右へ、上段から下段へ）に、動きが少しずつ続いていくアニメーションのコマ割り。変えるのは動きだけで、キャラクターの位置と大きさはそろえる");
+} else {
+parts.push("コマごとに表情やポーズだけを変えたバリエーション集。各コマが独立した1枚絵として成立するように描く");
+}
+if (mood) parts.push("" + mood);
+parts.push("高画質、細部まで丁寧に（このシートは切貼職人で格子に切り分けて使う前提）");
+return parts.join("\n");
+}
+
 /* 英語の決まり文句（オフライン時の代用・オンライン翻訳の土台） */
 var EN_STYLE = {
 "アニメ風":"anime style", "水彩画風":"watercolor style", "油絵風":"oil painting style",
@@ -323,6 +450,7 @@ var EN_STYLE = {
 var EN_ORIENT = { "横長":"landscape orientation", "縦長":"portrait orientation", "正方形":"square format"};
 function buildEnFallback(){
 var inst = $("instruction").value.trim();
+if (MODE === "sheet") return buildSheetEnFallback(inst);
 var size = $("size").value;
 var style = styleValue();
 var styleEn = EN_STYLE[style] || style;
@@ -338,6 +466,28 @@ var tl = buildTimeline(total, $("timeline").value);
 if (tl) out.push("Scenes:\n" + tl);
 }
 out.push("high quality, detailed, natural finish.");
+return out.join("\n");
+}
+
+/* 切貼職人向けシート用（英語の決まり文句） */
+function buildSheetEnFallback(inst){
+var g = gridVal();
+var styleEn = EN_STYLE[styleValue()] || styleValue();
+var s = sheetSize();
+var mood = $("mood").value.trim();
+var out = [];
+out.push("A single sprite sheet image in " + styleEn + ", showing " + (inst || "(no instruction)") + ",");
+out.push("laid out in an even grid of " + g.cols + " columns x " + g.rows + " rows (" + (g.cols * g.rows) + " frames in total), each frame square, overall aspect ratio " + g.cols + ":" + g.rows + ",");
+if (s) out.push("rendered at " + s.w + "x" + s.h + " pixels, the largest size available,");
+out.push("the subject centered at the same size and position in every frame, fully inside its own frame, never crossing into a neighboring frame,");
+out.push("the same character and design across all frames, one plain solid background color throughout, no text, no logos, no borders or decorations between frames,");
+if (sheetUse === "anim") {
+out.push("frames ordered left to right, top to bottom as one smooth animation sequence — only the motion changes; position and scale stay locked,");
+} else {
+out.push("each frame a variation with a different expression or pose, every frame working as a standalone picture,");
+}
+if (mood) out.push(mood + ",");
+out.push("high quality, detailed. This sheet will be cut into a grid of frames by Kirihari Shokunin.");
 return out.join("\n");
 }
 
@@ -405,8 +555,10 @@ var body = [
 "" + title,
 "作成日時：" + stamp(),
 "バージョン：" + VERSION,
-"モード：" + (MODE === "vid"? "ショート動画": "静止画"),
-"向き：" + orient + "　サイズ：" + $("size").value + "　画風：" + styleValue(),
+"モード：" + (MODE === "vid"? "ショート動画": (MODE === "sheet"? "切貼職人向けシート": "静止画")),
+(MODE === "sheet"
+? ("格子：横" + gridVal().cols + "×縦" + gridVal().rows + "（全" + (gridVal().cols * gridVal().rows) + "コマ）　用途：" + (sheetUse === "anim"? "アニメのコマ": "バリエーション") + "　生成サイズ：" + $("genSize").options[$("genSize").selectedIndex].text + "　画風：" + styleValue())
+: ("向き：" + orient + "　サイズ：" + $("size").value + "　画風：" + styleValue())),
 "",
 "■元の指示",
 $("instruction").value.trim(),
