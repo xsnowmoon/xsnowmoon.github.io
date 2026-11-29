@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>NexusCAD Ultimate 3D — 100% Standalone Offline Edition</title>
+<title>NexusCAD Unified 3D — Full Feature Parity (100% Standalone Offline)</title>
 <style>
   :root {
     --bg-dark: #0d1117;
@@ -21,7 +21,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: "Segoe UI", "Meiryo", "Yu Gothic UI", system-ui, sans-serif;
+    font-family: "Inter", "Segoe UI", "Meiryo", "Yu Gothic UI", system-ui, sans-serif;
     background: var(--bg-dark);
     color: var(--text-main);
     height: 100vh;
@@ -91,7 +91,7 @@
 
   .workspace { flex: 1; display: flex; min-height: 0; }
   .sidebar-left {
-    width: 280px;
+    width: 284px;
     background: var(--bg-panel);
     border-right: 1px solid var(--border);
     display: flex;
@@ -99,7 +99,7 @@
     flex-shrink: 0;
   }
   .sidebar-right {
-    width: 305px;
+    width: 310px;
     background: var(--bg-panel);
     border-left: 1px solid var(--border);
     display: flex;
@@ -185,8 +185,14 @@
   .hud-pill button:hover, .hud-pill button.active { color: #fff; background: rgba(45, 140, 255, 0.25); }
 
   .hud-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
-  .coord-box { background: rgba(21, 27, 35, 0.9); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-family: Consolas, monospace; font-size: 11px; color: #9fb3c8; }
-  .measure-banner { background: rgba(35, 29, 14, 0.94); border: 1px solid var(--warn); color: #ffd670; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-family: Consolas, monospace; display: none; }
+  .coord-box { background: rgba(21, 27, 35, 0.9); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; color: #9fb3c8; }
+  .measure-banner { background: rgba(35, 29, 14, 0.94); border: 1px solid var(--warn); color: #ffd670; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-family: "JetBrains Mono", Consolas, monospace; display: none; }
+  .toast-box {
+    position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
+    background: rgba(21, 27, 35, 0.96); border: 1px solid var(--accent); color: #fff;
+    padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: none; z-index: 30;
+  }
 
   .prop-section { padding: 10px 12px; border-bottom: 1px solid var(--border); }
   .form-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11px; }
@@ -198,14 +204,14 @@
 
   input[type="number"], input[type="text"], select {
     width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main);
-    border-radius: 4px; padding: 4px 6px; font-size: 11px; font-family: Consolas, monospace; user-select: text;
+    border-radius: 4px; padding: 4px 6px; font-size: 11px; font-family: "JetBrains Mono", Consolas, monospace; user-select: text;
   }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
   input[type="color"] { width: 34px; height: 22px; border: 1px solid var(--border); background: none; cursor: pointer; border-radius: 4px; }
 
   .metric-card { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
   .metric-item span { display: block; color: var(--text-muted); font-size: 10px; }
-  .metric-item strong { font-family: Consolas, monospace; font-size: 11px; color: #7cc0ff; }
+  .metric-item strong { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; color: #7cc0ff; }
 
   #sketchCanvas { width: 100%; height: 215px; background: #0a0e13; border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; display: block; margin-bottom: 7px; }
 
@@ -217,9 +223,8 @@
 
 <div class="topbar">
   <div class="brand">
-    <span>NEXUSCAD ULTIMATE</span>
-              <span style="font-size: 12px;">Snow Moon Ver.20261129.1.02</span>
-    <span class="brand-badge">OFFLINE</span>
+    <span>NEXUSCAD UNIFIED</span>
+    <span class="brand-badge">FULL PARITY · OFFLINE</span>
   </div>
 
   <div class="tb-group">
@@ -352,6 +357,8 @@
       </div>
     </div>
 
+    <div class="toast-box" id="toastBox"></div>
+
     <div class="hud-bottom">
       <div class="coord-box" id="coordBox">Cursor: X 0.0 | Y 0.0 | Z 0.0 mm</div>
       <div class="measure-banner" id="measureBanner">計測モード: モデル表面の2点(距離)または3点(角度)をクリック</div>
@@ -402,7 +409,7 @@
       <div class="sec-title">材質 & CAE工学物性・重心計算</div>
       <div class="form-row">
         <label>材質</label>
-        <select id="matPreset" style="width:175px">
+        <select id="matPreset" style="width:180px">
           <option value="2.70">アルミ合金 A6061 (2.70 g/cm³)</option>
           <option value="7.93">ステンレス SUS304 (7.93 g/cm³)</option>
           <option value="7.85">炭素鋼 S45C (7.85 g/cm³)</option>
@@ -436,15 +443,15 @@
         <li><strong>右ドラッグ / Shift+ドラッグ</strong>: 平行移動 (Pan)</li>
         <li><strong>Alt + 左ドラッグ</strong>: 選択ソリッドを水平移動</li>
         <li><strong>Ctrl + クリック</strong>: 複数選択 (CSG演算・軸揃え用)</li>
-        <li><strong>外部通信ゼロ</strong>: ダブルクリック単体で全機能稼働</li>
+        <li><strong>完全オフライン単体動作</strong>: 外部通信ゼロで全機能搭載</li>
       </ul>
     </div>
   </div>
 </div>
 
 <div class="statusbar">
-  <span id="statusText"><span class="status-ok">● STANDALONE READY</span> — 完全オフライン内蔵3D/CSG/CAEカーネル稼働中</span>
-  <span>単位: mm | CSG + Revolve + Gear + Helix + Shell + 2D SVG/DXF</span>
+  <span id="statusText"><span class="status-ok">● UNIFIED OFFLINE READY</span> — オンライン/オフライン機能差を解消した統合3D/CSG/CAEカーネル稼働中</span>
+  <span>単位: mm | CSG + Revolve + Gear + Helix + Shell + 2D SVG/DXF + STL/OBJ</span>
 </div>
 
 <script>
@@ -1039,7 +1046,6 @@ class CADViewport {
     const { proj, view, eye } = this.getMatrices();
     const idMat = new Mat4();
 
-    // Grid
     gl.useProgram(this.lineProg);
     gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
     gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uView'), false, view.m);
@@ -1052,7 +1058,6 @@ class CADViewport {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.gridColBuf); gl.enableVertexAttribArray(lCol); gl.vertexAttribPointer(lCol, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.LINES, 0, this.gridVertCount);
 
-    // Meshes
     if (this.shadingMode !== 'wireframe') {
       gl.useProgram(this.meshProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, 'uProj'), false, proj.m);
@@ -1080,7 +1085,6 @@ class CADViewport {
       gl.depthMask(true);
     }
 
-    // Edges
     if (this.showEdges || this.shadingMode === 'wireframe') {
       gl.useProgram(this.lineProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
@@ -1100,7 +1104,6 @@ class CADViewport {
       }
     }
 
-    // Gizmo, CoG & Measurement Lines
     gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.lineProg);
     gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, 'uProj'), false, proj.m);
@@ -1215,7 +1218,7 @@ function exportBinarySTL(objects) {
     transformedMeshes.push({ tPos, tNorm });
   }
   const buffer = new ArrayBuffer(84 + totalTris * 50), view = new DataView(buffer);
-  const header = 'NexusCAD Offline Binary STL';
+  const header = 'NexusCAD Unified Binary STL';
   for (let i = 0; i < header.length; i++) view.setUint8(i, header.charCodeAt(i));
   view.setUint32(80, totalTris, true);
   let offset = 84;
@@ -1233,7 +1236,7 @@ function exportBinarySTL(objects) {
 }
 
 function exportWavefrontOBJ(objects) {
-  let out = '# NexusCAD Offline Wavefront OBJ\n', vOff = 1;
+  let out = '# NexusCAD Unified Wavefront OBJ\n', vOff = 1;
   for (const obj of objects) {
     if (!obj.visible || !obj.meshData) continue;
     out += `o ${obj.name.replace(/\s+/g, '_')}\n`;
@@ -1323,6 +1326,15 @@ let nextId = 1;
 let activeTool = 'select';
 let measurePoints = [];
 let sketchPts = [];
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+}
 
 const viewport = new CADViewport(document.getElementById('glCanvas'), {
   onCursorMove: (pt) => { document.getElementById('coordBox').textContent = `Cursor: X ${pt.x.toFixed(1)} | Y ${pt.y.toFixed(1)} | Z ${pt.z.toFixed(1)} mm`; },
@@ -1345,11 +1357,13 @@ const viewport = new CADViewport(document.getElementById('glCanvas'), {
       if (measurePoints.length === 2) {
         const d = measurePoints[0].distanceTo(measurePoints[1]);
         document.getElementById('measureBanner').textContent = `2点間距離: ${d.toFixed(2)} mm (3点目クリックで角度計測)`;
+        showToast(`距離: ${d.toFixed(2)} mm`);
       } else if (measurePoints.length === 3) {
         const [p1, p2, p3] = measurePoints;
         const v1 = p1.sub(p2).normalize(), v2 = p3.sub(p2).normalize();
         const deg = Math.acos(Math.max(-1, Math.min(1, v1.dot(v2)))) * 180 / Math.PI;
         document.getElementById('measureBanner').textContent = `距離: ${p1.distanceTo(p2).toFixed(2)} mm | 頂点角度: ${deg.toFixed(2)}°`;
+        showToast(`頂点角度: ${deg.toFixed(2)}°`);
       }
       return;
     }
@@ -1398,6 +1412,7 @@ function restoreSnapshot(jsonStr) {
 
 function setStatus(msg) {
   document.getElementById('statusText').innerHTML = `<span class="status-ok">● OK</span> — ${msg}`;
+  showToast(msg);
 }
 
 function refreshUI() {
@@ -1528,7 +1543,6 @@ document.getElementById('btnCSGUnion').addEventListener('click', () => runCSG('u
 document.getElementById('btnCSGSub').addEventListener('click', () => runCSG('sub'));
 document.getElementById('btnCSGInt').addEventListener('click', () => runCSG('int'));
 
-// Shell Modifier
 document.getElementById('btnShell').addEventListener('click', () => {
   if (selectedIds.size !== 1) { setStatus('シェル化するソリッドを1つ選択してください'); return; }
   const obj = objects.find(o => o.id === [...selectedIds][0]);
@@ -1542,7 +1556,6 @@ document.getElementById('btnShell').addEventListener('click', () => {
   pushUndo(); refreshUI(); setStatus('肉厚2mmの中空シェル化を適用しました');
 });
 
-// Align Floor & Align Center
 document.getElementById('btnAlignFloor').addEventListener('click', () => {
   if (selectedIds.size === 0) return;
   for (const id of selectedIds) {
@@ -1560,7 +1573,6 @@ document.getElementById('btnAlignCenter').addEventListener('click', () => {
   pushUndo(); refreshUI(); setStatus('2部品のX/Z中心軸を揃えました');
 });
 
-// Mirror & Arrays
 document.getElementById('btnMirror').addEventListener('click', () => {
   if (selectedIds.size !== 1) return;
   const obj = objects.find(o => o.id === [...selectedIds][0]);
@@ -1678,6 +1690,7 @@ document.getElementById('btnExportDXF').addEventListener('click', () => {
   }
   dxf += '0\nENDSEC\n0\nEOF\n';
   downloadBlob(new Blob([dxf], { type: 'application/dxf' }), 'NexusCAD_Sketch.dxf');
+  setStatus('2DスケッチDXF出力完了');
 });
 
 // ============================================================================
@@ -1737,12 +1750,13 @@ function downloadBlob(blob, filename) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-document.getElementById('btnExportSTL').addEventListener('click', () => { downloadBlob(exportBinarySTL(objects), 'NexusCAD_Offline_Model.stl'); setStatus('バイナリSTL出力完了'); });
-document.getElementById('btnExportOBJ').addEventListener('click', () => { downloadBlob(exportWavefrontOBJ(objects), 'NexusCAD_Offline_Model.obj'); setStatus('OBJ出力完了'); });
+document.getElementById('btnExportSTL').addEventListener('click', () => { downloadBlob(exportBinarySTL(objects), 'NexusCAD_Unified_Model.stl'); setStatus('バイナリSTL出力完了'); });
+document.getElementById('btnExportOBJ').addEventListener('click', () => { downloadBlob(exportWavefrontOBJ(objects), 'NexusCAD_Unified_Model.obj'); setStatus('OBJ出力完了'); });
 document.getElementById('btnExportSVG').addEventListener('click', () => { downloadBlob(export2DTechnicalSVG(objects), 'NexusCAD_2D_Drawing.svg'); setStatus('第三角法 2D三面図SVG出力完了'); });
 document.getElementById('btnSaveJSON').addEventListener('click', () => {
   if (!undoStack.length) pushUndo();
   downloadBlob(new Blob([undoStack[undoStack.length - 1]], { type: 'application/json' }), 'NexusCAD_Project.json');
+  setStatus('プロジェクトJSONを保存しました');
 });
 document.getElementById('btnImportFile').addEventListener('click', () => document.getElementById('fileInput').click());
 document.getElementById('fileInput').addEventListener('change', e => {
@@ -1754,6 +1768,7 @@ document.getElementById('fileInput').addEventListener('change', e => {
       const obj = createSolidObject(file.name.replace(/\.stl$/i, ''), csg, '#74c0fc', new Vec3(0, 15, 0));
       objects.push(obj); selectedIds.clear(); selectedIds.add(obj.id);
       pushUndo(); refreshUI(); viewport.fitToObjects(objects);
+      setStatus(`STLを読み込みました: ${file.name}`);
     };
     reader.readAsArrayBuffer(file);
   } else if (file.name.toLowerCase().endsWith('.dxf')) {
@@ -1764,7 +1779,7 @@ document.getElementById('fileInput').addEventListener('change', e => {
     };
     reader.readAsText(file);
   } else {
-    reader.onload = ev => { undoStack.push(ev.target.result); restoreSnapshot(ev.target.result); viewport.fitToObjects(objects); };
+    reader.onload = ev => { undoStack.push(ev.target.result); restoreSnapshot(ev.target.result); viewport.fitToObjects(objects); setStatus(`プロジェクトを読み込みました: ${file.name}`); };
     reader.readAsText(file);
   }
   e.target.value = '';
