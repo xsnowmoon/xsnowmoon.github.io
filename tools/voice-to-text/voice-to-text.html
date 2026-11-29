@@ -11,18 +11,20 @@
   ・翻訳 ………… テキスト翻訳（Google gtx → MyMemory）
   ・同時翻訳 …… 話す→認識→翻訳→読み上げ を繰り返す会話モード
   ・文字起こし … マイク入力や音声ファイルの文字起こし
-  ・議事録 ……… ピン留め・聞きやすさ調整・A-Bリピート等
+  ・再生文字起こし 録音ファイルを再生しながら文字起こし。
+    ピン留め・聞きやすさ調整・A-Bリピート・読み上げ設定も
+    ここ（旧・議事録。録音機能は Ver.1.12 で録音タブへ一本化）
   音声認識は Web Speech API（169ロケール）、翻訳の対象は241言語。
   日英切替つき。マイク系は https か localhost でないと動かない。
 
 ■ ファイルの地図
   1) <head> の CSS …… タブ、各面のパネル、メーター類の見た目。
   2) <body> ………… 5タブ分の画面（録音／翻訳／同時翻訳／
-     文字起こし／議事録）と共通部品。
+     文字起こし／再生文字起こし）と共通部品。
   3) <script> ……… 言語切替（I18N）→ 読み上げ（TTS、声の選択）
      → 翻訳（translateChunk 系）→ 音声認識（SpeechRecognition）
      → 録音（MediaRecorder と WAV/MP3 変換）→ 同時翻訳の
-     会話ループ → 議事録の再生まわり。
+     会話ループ → 再生文字起こしまわり。
 
 ■ 変更ポイント
   ・翻訳の宛先 ……… translateChunkGoogle / MyMemory の URL と
@@ -34,6 +36,18 @@
     可否を判定している箇所。端末依存なので決め打ちにしない。
 
 ■ 版について
+  Ver.20261129.1.12（2026-11-29）… 画面構成の再編。
+    ・議事録は録音機能が実機で動かなかったため、録音を
+      5.録音（ボイスレコーダー）へ一本化し、6.再生文字起こし
+      （ファイルを再生しながら文字起こし）に改名・専用化。
+      聞きやすくする・ABリピートと、読み上げの設定も同じ
+      枠内へ引っ越した。件名は 5.録音 の欄へ移動。
+    ・同時翻訳は 4、録音は 5 に番号を振り直し。
+    ・「🎧 録音ファイルから文字起こし」は別枠をやめて
+      2.テキスト の枠内へ。「翻訳する（3へ送る）」は
+      「翻訳する」に（番号入り文言は変更時に見落とすため）。
+    ・仕組みと注意に ⚙️ アイコン。スマホのタブ名も
+      「再生文字起こし」に変更。
   Ver.20261129.1.11（2026-11-29）… 文字起こしの不具合修正。
     原因は、音声入力（1）のレベルメーター監視がマイク取得
     （getUserMedia）を握り、音声認識とマイクを取り合って
@@ -180,7 +194,7 @@
         min-height: 1.6em;
       }
       #status.on { color: var(--rec); }
-      #liveBox, #minLive {
+      #liveBox {
         margin-top: 10px;
         background: var(--surface-2);
         border-radius: 10px;
@@ -190,7 +204,7 @@
         text-align: left;
         word-break: break-word;
       }
-      #liveBox .placeholder, #minLive .placeholder { color: var(--ink-soft); font-size: 16px; }
+      #liveBox .placeholder { color: var(--ink-soft); font-size: 16px; }
       #minTitle { width: 100%; min-height: 48px; font-family: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
       #minText { min-height: 220px; }
       #minFileIn, #textFileIn { width: 100%; color: var(--ink); font-size: 15px; }
@@ -377,7 +391,7 @@
   <body>
     <main>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:14px;color:var(--ink-soft);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">(C) Snow Moon</a>　Ver.20261129.1.11</span>
+        <span style="font-size:14px;color:var(--ink-soft);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">(C) Snow Moon</a>　Ver.20261129.1.12</span>
         <button class="btn small" id="langBtn" type="button" style="flex:0 1 auto;">🌐 English</button>
         <button class="btn small" id="refreshBtn" type="button" style="flex:0 1 auto;">🔄 更新（キャッシュを消して読み直す）</button>
       </div>
@@ -391,7 +405,7 @@
         <button class="tab" type="button" data-tab="trans"><span class="ic">🌐</span>翻訳</button>
         <button class="tab" type="button" data-tab="conv"><span class="ic">💬</span>同時翻訳</button>
         <button class="tab" type="button" data-tab="stt"><span class="ic">✍️</span>文字起こし</button>
-        <button class="tab" type="button" data-tab="min"><span class="ic">🗒</span>議事録</button>
+        <button class="tab" type="button" data-tab="min"><span class="ic">🎧</span>再生文字起こし</button>
       </nav>
 
       <div class="sheet" data-sheet="stt" id="sheet-stt">
@@ -424,7 +438,7 @@
 
         <label class="field-label" for="sensRangeStt">🎙 マイク感度：<span class="slider-val" id="sensValStt">100%</span></label>
         <input type="range" id="sensRangeStt" min="0" max="300" step="5" value="100">
-        <p class="sub">感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。</p>
+        <p class="sub">感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。</p>
       </section>
 
       <!-- 2. テキスト -->
@@ -447,11 +461,9 @@
           <button class="btn small" id="clearBtn" type="button">全部消す</button>
           <button class="btn small" id="toTransBtn" type="button">🌐 翻訳タブへ</button>
         </div>
-      </section>
 
-      <section class="card" aria-labelledby="h-sttfile">
-        <h2 id="h-sttfile">🎧 録音ファイルから文字起こし</h2>
-        <p class="sub">音声ファイルを再生しながら、マイクで聞き取って「2. テキスト」に文字起こしします。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。</p>
+        <h2 id="h-sttfile" style="margin-top:22px;">🎧 録音ファイルから文字起こし</h2>
+        <p class="sub">音声ファイルを再生しながら、マイクで聞き取って上のテキスト欄に文字起こしします。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。</p>
         <input type="file" id="sttFileIn" accept="audio/*">
         <audio id="sttFileAudio" class="wide" controls></audio>
         <div class="btn-row">
@@ -984,26 +996,12 @@
         </div>
       </section>
 
-      <!-- 4. 読み上げ設定 -->
-      <section class="card" aria-labelledby="h-tts">
-        <h2 id="h-tts"><span class="num">4</span>読み上げの設定（文字 → 声）</h2>
-        <p class="sub">声の種類と速さ、高さを変えられます。声の一覧は端末やブラウザに入っているものが表示されます。</p>
-
-        <label class="field-label" for="voiceSelect">声の種類</label>
-        <select id="voiceSelect"><option value="">（自動：日本語の声）</option></select>
-
-        <label class="field-label" for="rateRange">速さ：<span class="slider-val" id="rateVal">1.0 倍</span></label>
-        <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1" />
-
-        <label class="field-label" for="pitchRange">声の高さ：<span class="slider-val" id="pitchVal">1.0</span></label>
-        <input type="range" id="pitchRange" min="0" max="2" step="0.1" value="1" />
-      </section>
       </div><!-- /sheet-trans -->
 
       <!-- 同時翻訳（会話モード） -->
       <div class="sheet" data-sheet="conv" id="sheet-conv">
       <section class="card" aria-labelledby="h-conv">
-        <h2 id="h-conv">💬 同時翻訳（会話モード）</h2>
+        <h2 id="h-conv"><span class="num">4</span>💬 同時翻訳（会話モード）</h2>
         <p class="sub">言語ペアを決めてスタートを押すと、あとは自動で「聞き取り→翻訳→読み上げ」を繰り返します。聞き取る言語は、あなたの番と相手の番で交互に切り替わります。読み上げ中はマイクを止めるので、自分の声を拾い直しません。</p>
 
         <label class="field-label" for="convMyLang">あなたの言語</label>
@@ -1027,15 +1025,19 @@
           <button class="btn small" id="convSwapBtn" type="button" disabled>🔀 聞く言語を手動で切替</button>
           <button class="toggle" id="convAutoToggle" type="button" aria-pressed="true" style="flex:1 1 140px;">自動読み上げ<span class="state">ON</span></button>
         </div>
-        <p class="sub">うまく交互にならない時は「聞く言語を手動で切替」で立て直せます。会話モード中は、他のマイク機能（音声入力・録音・議事録）は止まります。</p>
+        <p class="sub">うまく交互にならない時は「聞く言語を手動で切替」で立て直せます。会話モード中は、他のマイク機能（音声入力・録音・再生文字起こし）は止まります。</p>
       </section>
       </div><!-- /sheet-conv -->
 
       <!-- 録音（ボイスレコーダー） -->
       <div class="sheet" data-sheet="rec" id="sheet-rec">
       <section class="card" aria-labelledby="h-rec">
-        <h2 id="h-rec">🎙 録音（ボイスレコーダー）</h2>
-        <p class="sub">文字起こしなしの、ただの録音です。声メモや会議の録り溜めに。マイクや感度の設定は、文字起こし・議事録の録音とも共通です。</p>
+        <h2 id="h-rec"><span class="num">5</span>🎙 録音（ボイスレコーダー）</h2>
+        <p class="sub">文字起こしなしの、ただの録音です。声メモや会議の録り溜めに。録った音声は「6. 再生文字起こし」で文字起こしできます。</p>
+
+        <label class="field-label" for="minTitle">件名（任意）</label>
+        <input type="text" id="minTitle" placeholder="例：定例会議">
+        <p class="sub">付けると、録音リストや保存ファイル、文字起こしの保存に名前が付きます。</p>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn primary" id="recBtn" type="button">● 録音開始</button>
@@ -1045,7 +1047,7 @@
 
         <span class="field-label">🎚 入力レベル</span>
         <div class="lrm" id="meterRec"></div>
-        <p class="sub">メーターが赤まで届かない程度が目安です。録音中（または音声入力中）に動きます。</p>
+        <p class="sub">メーターが赤まで届かない程度が目安です。録音中に動きます。</p>
 
         <label class="field-label" for="sensRange">🎙 マイク感度：<span class="slider-val" id="sensVal">100%</span></label>
         <input type="range" id="sensRange" min="0" max="300" step="5" value="100">
@@ -1109,44 +1111,21 @@
         <div id="recList"><p class="sub">まだ録音がありません。</p></div>
 
         <span class="field-label">📞 通話録音について</span>
-        <p class="sub">通話の音声はAndroidの仕様でWebページからは直接録れません。スマホ本体の通話録音で録ったファイルは、議事録タブの「録音ファイルを読み込む」から読み込めます。</p>
+        <p class="sub">通話の音声はAndroidの仕様でWebページからは直接録れません。スマホ本体の通話録音で録ったファイルは、再生文字起こしタブの「録音ファイルを読み込む」から読み込めます。</p>
       </section>
       </div><!-- /sheet-rec -->
 
-      <!-- 議事録 -->
+      <!-- 再生文字起こし（旧・議事録。Ver.1.12で録音機能を外し、再生専用にした） -->
       <div class="sheet" data-sheet="min" id="sheet-min">
       <section class="card" aria-labelledby="h-minutes">
-        <h2 id="h-minutes"><span class="num">5</span>議事録（録音と自動文字起こし）</h2>
-        <p class="sub">会議や話し合いを録音しながら、自動で文字起こしします。止めると、文字起こしが日時入りのファイル名で自動保存されます。録音した声はその場で再生でき、再生の速さも変えられます。</p>
+        <h2 id="h-minutes"><span class="num">6</span>🎧 再生文字起こし</h2>
+        <p class="sub">録音した音声ファイルを読み込んで、再生しながら文字起こしします。録音は「5. 録音（ボイスレコーダー）」でどうぞ。再生の音をマイクで聞き取る方式なので、静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。</p>
 
-        <label class="field-label" for="minTitle">件名（任意）</label>
-        <input type="text" id="minTitle" placeholder="例：定例会議">
-
-        <label class="field-label" for="minFmtSel">録音の形式</label>
-        <select id="minFmtSel">
-          <option value="auto" selected>自動（おすすめ）</option>
-          <option value="audio/webm;codecs=opus">WebM（Opus）</option>
-          <option value="audio/webm">WebM</option>
-          <option value="audio/mp4">MP4（AAC）</option>
-          <option value="audio/mp4;codecs=mp4a.40.2">MP4（AAC-LC）</option>
-          <option value="audio/ogg;codecs=opus">OGG（Opus）</option>
-          <option value="audio/ogg;codecs=vorbis">OGG（Vorbis）</option>
-          <option value="audio/ogg">OGG</option>
-          <option value="audio/wav">WAV</option>
-          <option value="audio/mpeg">MP3</option>
-        </select>
-
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-          <button class="btn primary" id="minRecBtn" type="button">● 録音開始</button>
-          <button class="btn danger" id="minStopBtn" type="button" disabled>■ 停止して保存</button>
-        </div>
+        <span class="field-label">録音ファイルを読み込む</span>
+        <input type="file" id="minFileIn" accept="audio/*">
         <p class="sub" id="minStatus">待機中です</p>
-        <div id="minLive" aria-live="polite"><span class="placeholder">聞き取り中の言葉がここに出ます</span></div>
 
-        <label class="field-label" for="minText">文字起こし</label>
-        <textarea id="minText" placeholder="録音すると、ここに文字起こしがたまります。手で直すこともできます。"></textarea>
-
-        <span class="field-label">録音の再生</span>
+        <span class="field-label">再生</span>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
           <button class="btn" id="minPlayBtn" type="button" disabled>▶ 再生</button>
           <button class="btn" id="minPauseBtn" type="button" disabled>一時停止</button>
@@ -1163,29 +1142,30 @@
           <option value="1.5">1.5 倍</option>
           <option value="2">2.0 倍</option>
         </select>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn primary" id="minListenBtn" type="button" disabled>▶ 再生して文字起こし</button>
+          <button class="btn" id="minToTransBtn" type="button">翻訳する</button>
+        </div>
+
+        <label class="field-label" for="minText">文字起こし</label>
+        <textarea id="minText" placeholder="「再生して文字起こし」をすると、ここに文字がたまります。手で直すこともできます。"></textarea>
+
         <div style="margin-top:12px;">
           <button class="btn" id="minPinBtn" type="button" style="background:var(--warn-bg);color:var(--warn-ink);width:100%;">📌 ここにピンを打つ</button>
         </div>
         <div id="minPinList"></div>
-        <p class="sub">ピンは録音中・再生中のどちらでも打てます。一覧の時刻を押すと、その場所から再生します。</p>
+        <p class="sub">ピンは再生中に打てます。一覧の時刻を押すと、その場所から再生します。</p>
+
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
-          <button class="btn" id="minSaveTextBtn" type="button">議事録を保存</button>
+          <button class="btn" id="minSaveTextBtn" type="button">文字起こしを保存</button>
           <button class="btn" id="minSaveAudioBtn" type="button" disabled>音声ファイルを保存</button>
           <button class="btn" id="minMp3Btn" type="button" disabled>MP3で保存</button>
         </div>
-        <span class="field-label">録音ファイルを読み込む</span>
-        <input type="file" id="minFileIn" accept="audio/*">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
-          <button class="btn" id="minListenBtn" type="button" disabled>▶ 再生して文字起こし</button>
-          <button class="btn" id="minToTransBtn" type="button">翻訳する（3へ送る）</button>
-        </div>
-        <p class="sub">読み込んだファイルは上の再生ボタンでも聞けます。「再生して文字起こし」は、再生しながらマイクで聞き取る方式です。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。文字起こしできたら「翻訳する（3へ送る）」で翻訳欄に送れます。</p>
-        <p class="sub">録音は端末の中で行われ、音声ファイルは自分で保存するまで残りません。文字起こしの精度は音声認識（1の機能）と同じです。長い会議では、ブラウザの音声認識が区切りごとに再開しながら続けるので、そのまま話し続けて大丈夫です。</p>
-      </section>
+        <p class="sub">文字起こしの精度は音声認識（1の機能）と同じです。長い音声では、ブラウザの音声認識が区切りごとに再開しながら続けるので、そのまま再生し続けて大丈夫です。</p>
 
-      <section class="card" aria-labelledby="h-minfx">
-        <h2 id="h-minfx">🔊 聞きやすくする・ABリピート</h2>
-        <p class="sub">議事録の再生に効く調整です（フィルター式）。声の帯域を強調したり、低音のゴーという音や雑音を抑えたりします。</p>
+        <h2 id="h-minfx" style="margin-top:22px;">🔊 聞きやすくする・ABリピート</h2>
+        <p class="sub">上の再生に効く調整です（フィルター式）。声の帯域を強調したり、低音のゴーという音や雑音を抑えたりします。</p>
         <span class="field-label">人の声を聞きやすく</span>
         <div class="chips" id="fxClarityChips">
           <button class="chip on" type="button" data-v="0">OFF</button>
@@ -1209,12 +1189,24 @@
           <button class="btn small" id="minAbClearBtn" type="button">解除</button>
         </div>
         <p class="sub">大事な発言の区間だけを繰り返し聞けます。AとBを設定してからONにしてください。</p>
+
+        <h2 id="h-tts" style="margin-top:22px;">読み上げの設定（文字 → 声）</h2>
+        <p class="sub">声の種類と速さ、高さを変えられます。「2. テキスト」や翻訳文の読み上げに効きます。声の一覧は端末やブラウザに入っているものが表示されます。</p>
+
+        <label class="field-label" for="voiceSelect">声の種類</label>
+        <select id="voiceSelect"><option value="">（自動：日本語の声）</option></select>
+
+        <label class="field-label" for="rateRange">速さ：<span class="slider-val" id="rateVal">1.0 倍</span></label>
+        <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1" />
+
+        <label class="field-label" for="pitchRange">声の高さ：<span class="slider-val" id="pitchVal">1.0</span></label>
+        <input type="range" id="pitchRange" min="0" max="2" step="0.1" value="1" />
       </section>
       </div><!-- /sheet-min -->
 
       <!-- 仕組みと注意 -->
       <section class="card" aria-labelledby="h-tips">
-        <h2 id="h-tips">仕組みと注意</h2>
+        <h2 id="h-tips">⚙️ 仕組みと注意</h2>
         <div class="loop-diagram" aria-hidden="true">
           <span class="node">マイク</span><span class="arrow">→</span>
           <span class="node">音声認識</span><span class="arrow">→</span>
@@ -1250,6 +1242,22 @@
         try { var _vl = localStorage.getItem("kotodama-lang"); if (_vl === "en" || _vl === "ja") LANG = _vl; } catch (e) {}
         function T(ja, en) { return LANG === "en" ? en : ja; }
         var I18N = {
+"⚙️ 仕組みと注意":"⚙️ How It Works & Notes",
+"再生文字起こし":"Playback Transcription",
+"🎧 再生文字起こし":"🎧 Playback Transcription",
+"翻訳する":"Translate",
+"文字起こしなしの、ただの録音です。声メモや会議の録り溜めに。録った音声は「6. 再生文字起こし」で文字起こしできます。":"Plain recording with no transcription — for voice memos and stockpiling meeting audio. Recorded audio can be transcribed in “6. Playback Transcription”.",
+"付けると、録音リストや保存ファイル、文字起こしの保存に名前が付きます。":"If set, the name is used in the recording list, saved files and saved transcripts.",
+"録音した音声ファイルを読み込んで、再生しながら文字起こしします。録音は「5. 録音（ボイスレコーダー）」でどうぞ。再生の音をマイクで聞き取る方式なので、静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。":"Load a recorded audio file and transcribe it while it plays. For recording, use “5. Recording (Voice Recorder)”. The sound is picked up by the microphone as it plays, so use a quiet place and turn the volume up (the mic hears the speaker).",
+"「再生して文字起こし」をすると、ここに文字がたまります。手で直すこともできます。":"Press “Play & Transcribe” and the text collects here. You can also edit it by hand.",
+"ピンは再生中に打てます。一覧の時刻を押すと、その場所から再生します。":"Pins can be dropped while playing. Tap a time in the list to play from there.",
+"文字起こしの精度は音声認識（1の機能）と同じです。長い音声では、ブラウザの音声認識が区切りごとに再開しながら続けるので、そのまま再生し続けて大丈夫です。":"Transcription accuracy is the same as the voice input in section 1. With long audio the browser's recognition restarts at pauses and keeps going, so just let it play.",
+"声の種類と速さ、高さを変えられます。「2. テキスト」や翻訳文の読み上げに効きます。声の一覧は端末やブラウザに入っているものが表示されます。":"Change the voice, speed and pitch. Applies to the read-aloud in “2. Text” and to translated text. The voice list shows the voices installed on your device or browser.",
+"音声ファイルを再生しながら、マイクで聞き取って上のテキスト欄に文字起こしします。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。":"Plays an audio file and transcribes what the microphone hears into the text box above. Use a quiet place and turn the volume up (the mic hears the speaker).",
+"メーターが赤まで届かない程度が目安です。録音中に動きます。":"Aim for a level that does not reach the red. It moves while recording.",
+"うまく交互にならない時は「聞く言語を手動で切替」で立て直せます。会話モード中は、他のマイク機能（音声入力・録音・再生文字起こし）は止まります。":"If the turns get out of sync, use “Switch the listening language manually” to recover. While conversation mode runs, the other microphone features (voice input, recording, playback transcription) are stopped.",
+"通話の音声はAndroidの仕様でWebページからは直接録れません。スマホ本体の通話録音で録ったファイルは、再生文字起こしタブの「録音ファイルを読み込む」から読み込めます。":"Call audio cannot be recorded directly from a web page (an Android limitation). A file recorded with the phone's built-in call recording can be loaded from “Load a recording file” in the Playback Transcription tab.",
+"文字起こしを保存":"Save transcript",
 "🔄 更新（キャッシュを消して読み直す）":"🔄 Reload (clear cache)",
 "言霊職人":"Kotodama Shokunin",
 "音声入力・翻訳・読み上げの道具。話すと文字になり、翻訳して、声で読み上げます。ブラウザ標準の Web Speech API を使うので、アプリのインストールもサーバーも不要です。":"A voice input, translation and read-aloud tool. Speak and it becomes text, translates it, and reads it aloud. It uses the browser's built-in Web Speech API — no app install, no server.",
@@ -1330,7 +1338,7 @@
 "議事録":"Minutes",
 "🌐 翻訳タブへ":"🌐 Go to Translation",
 "🎚 入力レベル（録音タブと共通設定）":"🎚 Input Level (shared with the Recording tab)",
-"感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（議事録・ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。":"Sensitivity is shared with the Recording tab. Recognition itself is done by the browser, so sensitivity affects recording (minutes / voice recorder). The input level meter lives only in the Recording tab (it competed with recognition for the microphone and stalled transcription, so the transcription-side meter was removed in Ver.1.11).",
+"感度は録音タブと共通です。音声認識そのものはブラウザの仕組みで聞き取るため、感度は録音（ボイスレコーダー）に効きます。入力レベルメーターは録音タブだけにあります（認識とマイクを取り合って文字起こしが止まるため、Ver.1.11で文字起こし側のメーターは廃止）。":"Sensitivity is shared with the Recording tab. Recognition itself is done by the browser, so sensitivity affects recording (voice recorder). The input level meter lives only in the Recording tab (it competed with recognition for the microphone and stalled transcription, so the transcription-side meter was removed in Ver.1.11).",
 "🎧 録音ファイルから文字起こし":"🎧 Transcribe from an Audio File",
 "音声ファイルを再生しながら、マイクで聞き取って「2. テキスト」に文字起こしします。静かな場所で、音量を大きめにしてください（スピーカーの音をマイクが拾います）。":"Plays an audio file and transcribes it into “2. Text” by listening with the microphone. Use a quiet place and turn the volume up (the mic picks up the speaker).",
 "■ 止める":"■ Stop",
@@ -2295,7 +2303,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             recAudio = $("recAudio"), recSaveBtn = $("recSaveBtn"), recMp3Btn = $("recMp3Btn"), recWavBtn = $("recWavBtn"),
             expChSel = $("expChSel"), wavRateSel = $("wavRateSel"), recList = $("recList");
         var recOn = false, recRecorder = null, recChunks = [], recBlob = null,
-            recStartAt = 0, recTimerId = null, recItems = [], recCurUrl = null;
+            recStartAt = 0, recTimerId = null, recItems = [], recCurUrl = null, recCurTitle = "";
         if (!navigator.mediaDevices || !window.MediaRecorder) {
           recBtn.disabled = true;
           recStatus.textContent = T("このブラウザでは録音できません", "Recording is not available in this browser");
@@ -2306,7 +2314,6 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             showToast(T("このブラウザでは録音できません", "Recording is not available in this browser"));
             return;
           }
-          if (minWant) { showToast(T("議事録の録音中です。そちらを止めてから録音してください", "Minutes recording is in progress — stop it first")); return; }
           if (convOn) stopConv();
           if (wantListening) {
             wantListening = false;
@@ -2328,7 +2335,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             recRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
             recRecorder.start(1000);
             recOn = true; recStartAt = Date.now();
-            recBtn.disabled = true; recStopBtn.disabled = false; minRecBtn.disabled = true;
+            recBtn.disabled = true; recStopBtn.disabled = false;
             recStatus.textContent = T("録音中… ", "Recording… ") + "0:00";
             recTimerId = setInterval(function () {
               recStatus.textContent = T("録音中… ", "Recording… ") + fmtTime((Date.now() - recStartAt) / 1000);
@@ -2346,11 +2353,14 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           var dur = (Date.now() - recStartAt) / 1000;
           function done() {
             closeMicChain();
-            recBtn.disabled = false; recStopBtn.disabled = true; minRecBtn.disabled = false;
+            recBtn.disabled = false; recStopBtn.disabled = true;
             recStatus.textContent = T("止めました（録音時間 ", "Stopped (length ") + fmtTime(dur) + ")";
             if (recBlob) {
               setRecCurrent(recBlob);
-              recItems.unshift({ blob: recBlob, dur: dur, at: new Date() });
+              /* 件名（5.録音の入力欄 minTitle）が入っていれば、この録音の名前にする */
+              var ttl = (($("minTitle") || {}).value || "").trim();
+              recCurTitle = ttl;
+              recItems.unshift({ blob: recBlob, dur: dur, at: new Date(), title: ttl });
               renderRecList();
             }
           }
@@ -2362,8 +2372,9 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             try { recRecorder.stop(); } catch (e) { done(); }
           } else done();
         });
-        function setRecCurrent(blob) {
+        function setRecCurrent(blob, title) {
           recBlob = blob;
+          recCurTitle = title || "";
           if (recCurUrl) URL.revokeObjectURL(recCurUrl);
           recCurUrl = URL.createObjectURL(blob);
           recAudio.src = recCurUrl;
@@ -2382,20 +2393,25 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             row.className = "recrow";
             var b = document.createElement("button");
             b.className = "btn small"; b.type = "button";
-            b.textContent = "▶ " + fmtTime(it.dur) + "（" + pad2(it.at.getHours()) + ":" + pad2(it.at.getMinutes()) + "）";
+            b.textContent = "▶ " + (it.title ? it.title + " " : "") + fmtTime(it.dur) + "（" + pad2(it.at.getHours()) + ":" + pad2(it.at.getMinutes()) + "）";
             b.addEventListener("click", function () {
-              setRecCurrent(it.blob);
+              setRecCurrent(it.blob, it.title);
               recStatus.textContent = T("リストから選びました（録音時間 ", "Selected from the list (length ") + fmtTime(it.dur) + ")";
             });
             row.appendChild(b);
             recList.appendChild(row);
           });
         }
+        /* 保存ファイル名の頭（件名があれば付ける。ファイル名に使えない文字は _ に） */
+        function recFileBase() {
+          var t = (recCurTitle || "").replace(/[\\\/:*?"<>|]/g, "_").replace(/\s+/g, "_");
+          return "rokuon_" + (t ? t + "_" : "") + makeStamp();
+        }
         recSaveBtn.addEventListener("click", function () {
           if (!recBlob) return;
           var bt = recBlob.type || "";
           var ext = bt.indexOf("mp4") >= 0 ? "m4a" : bt.indexOf("mpeg") >= 0 ? "mp3" : bt.indexOf("ogg") >= 0 ? "ogg" : bt.indexOf("wav") >= 0 ? "wav" : "webm";
-          downloadBlob("rokuon_" + makeStamp() + "." + ext, recBlob);
+          downloadBlob(recFileBase() + "." + ext, recBlob);
           showToast(T("音声ファイルを保存しました", "Audio file saved"));
         });
         recMp3Btn.addEventListener("click", function () {
@@ -2403,7 +2419,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           recMp3Btn.disabled = true;
           showToast(T("MP3に変換中…", "Converting to MP3…"));
           convertToMp3(recBlob, recKbps, expChSel.value === "stereo").then(function (mp3) {
-            downloadBlob("rokuon_" + makeStamp() + ".mp3", mp3);
+            downloadBlob(recFileBase() + ".mp3", mp3);
             showToast(T("MP3で保存しました", "Saved as MP3"));
             recMp3Btn.disabled = false;
           }).catch(function () {
@@ -2417,7 +2433,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           showToast(T("WAVに変換中…", "Converting to WAV…"));
           decodeBlob(recBlob).then(function (buf) {
             var wav = audioBufferToWav(buf, parseInt(wavRateSel.value, 10) || 48000, expChSel.value === "stereo");
-            downloadBlob("rokuon_" + makeStamp() + ".wav", wav);
+            downloadBlob(recFileBase() + ".wav", wav);
             showToast(T("WAVで保存しました", "Saved as WAV"));
             recWavBtn.disabled = false;
           }).catch(function () {
@@ -2473,48 +2489,26 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         }
         syncSensUI();
 
-        /* ===== 議事録（録音＋自動文字起こし＋再生） ===== */
-        var minRecBtn = $("minRecBtn"), minStopBtn = $("minStopBtn"), minStatus = $("minStatus"),
-            minLive = $("minLive"), minText = $("minText"), minTitle = $("minTitle"),
+        /* ===== 6. 再生文字起こし（旧・議事録） =====
+           Ver.1.12で再編：録音機能は 5.録音（ボイスレコーダー）に
+           一本化し、ここは「録音ファイルを読み込んで、再生しながら
+           文字起こしする」専用にした。旧・議事録の録音は、マイク
+           チェーン（getUserMedia）と音声認識がマイクを取り合って
+           実機で動かなかったための整理である。
+           流れ：ファイル読込 → 再生（速さ・±10秒）→「再生して
+           文字起こし」（スピーカーの音をマイクで拾う方式）→
+           ピン・保存。聞きやすく/ABリピートは後段のブロック。
+           件名（minTitle）の入力欄は 5.録音 の画面にあるが、
+           ここの保存ファイルの見出しにも使うので、ここから読む。 */
+        var minStatus = $("minStatus"), minText = $("minText"), minTitle = $("minTitle"),
             minPlayBtn = $("minPlayBtn"), minPauseBtn = $("minPauseBtn"), minTime = $("minTime"),
             minRateSel = $("minRateSel"), minSaveTextBtn = $("minSaveTextBtn"), minSaveAudioBtn = $("minSaveAudioBtn"),
-            minFmtSel = $("minFmtSel"), minFileIn = $("minFileIn"), minListenBtn = $("minListenBtn"), minToTransBtn = $("minToTransBtn"),
+            minFileIn = $("minFileIn"), minListenBtn = $("minListenBtn"), minToTransBtn = $("minToTransBtn"),
             minMp3Btn = $("minMp3Btn");
-        var minRec = null, minWant = false, minRecorder = null, minStream = null, minChunks = [],
-            minAudio = null, minAudioUrl = null, minBlob = null, minTimerId = null,
-            minStartAt = 0, minStartDate = null, minStamp = "", minDurationSec = 0, minListen = false;
-        if (!SR) minRecBtn.disabled = true;
-        if (!navigator.mediaDevices || !window.MediaRecorder) {
-          minRecBtn.disabled = true;
-          minStatus.textContent = T("このブラウザでは録音できません", "Recording is not available in this browser");
-        }
-        try { var _mf = localStorage.getItem("kotodama-minfmt"); if (_mf) minFmtSel.value = _mf; } catch (e) {}
-        if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
-          Array.prototype.forEach.call(minFmtSel.options, function (o) {
-            if (o.value !== "auto" && !MediaRecorder.isTypeSupported(o.value)) {
-              o.disabled = true;
-              o.textContent += T("（この端末では使えません）", " (not available on this device)");
-            }
-          });
-          if (minFmtSel.selectedIndex >= 0 && minFmtSel.options[minFmtSel.selectedIndex].disabled) minFmtSel.value = "auto";
-        }
-        minFmtSel.addEventListener("change", function () {
-          try { localStorage.setItem("kotodama-minfmt", minFmtSel.value); } catch (e) {}
-        });
-        function pickMinMime() {
-          var auto = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg;codecs=vorbis", "audio/ogg"];
-          var want = minFmtSel.value;
-          var list = want === "auto" ? auto : [want].concat(auto);
-          if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
-            for (var i = 0; i < list.length; i++) {
-              if (MediaRecorder.isTypeSupported(list[i])) {
-                if (want !== "auto" && list[i] !== want) showToast(T("選んだ形式はこの端末で使えないので、別の形式で録音します", "That format is not available on this device, so another format will be used"));
-                return list[i];
-              }
-            }
-          }
-          return "";
-        }
+        var minRec = null, minAudio = null, minAudioUrl = null, minBlob = null,
+            minStamp = "", minFileDate = null, minListen = false;
+
+        /* ---- 共通の小物（録音・同時翻訳からも使う） ---- */
         function pad2(n) { return (n < 10 ? "0" : "") + n; }
         function makeStamp() {
           var d = new Date();
@@ -2531,13 +2525,18 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
         }
-        function buildMinutesFile() {
-          var d = minStartDate || new Date();
-          var head = T("議事録", "Minutes") + (minTitle.value.trim() ? "：" + minTitle.value.trim() : "") + "\n" +
+
+        /* 保存する文字起こしファイルの中身（見出し＋本文） */
+        function buildTranscriptFile() {
+          var d = minFileDate || new Date();
+          var len = minAudio && isFinite(minAudio.duration) ? minAudio.duration : 0;
+          var head = T("文字起こし", "Transcript") + (minTitle && minTitle.value.trim() ? "：" + minTitle.value.trim() : "") + "\n" +
             T("日時：", "Date: ") + d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + "\n" +
-            T("録音時間：", "Length: ") + fmtTime(minDurationSec) + "\n\n";
+            T("長さ：", "Length: ") + fmtTime(len) + "\n\n";
           return head + minText.value.trim() + "\n";
         }
+
+        /* 再生しながら聞き取るための音声認識（確定した文だけを欄に足す） */
         function startMinRecognition() {
           if (!SR) return;
           if (minRec) { try { minRec.start(); } catch (e) {} return; }
@@ -2546,7 +2545,6 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           minRec.continuous = true;
           minRec.lang = $("langSelect").value;
           minRec.onresult = function (event) {
-            var interim = "";
             for (var i = event.resultIndex; i < event.results.length; i++) {
               var res = event.results[i];
               if (res.isFinal) {
@@ -2557,15 +2555,10 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
                   minText.value = cur + t;
                   minText.scrollTop = minText.scrollHeight;
                 }
-              } else interim += res[0].transcript;
+              }
             }
-            minLive.innerHTML = "";
-            var span = document.createElement("span");
-            if (interim) { span.id = "interim"; span.textContent = interim; }
-            else { span.className = "placeholder"; span.textContent = T("聞き取り中の言葉がここに出ます", "Words being heard appear here"); }
-            minLive.appendChild(span);
           };
-          minRec.onend = function () { if (minWant || minListen) { try { minRec.start(); } catch (e) {} } };
+          minRec.onend = function () { if (minListen) { try { minRec.start(); } catch (e) {} } };
           minRec.onerror = function (event) {
             if (event.error === "not-allowed" || event.error === "service-not-allowed") {
               showToast(T("マイクが許可されていません", "Microphone is not allowed"));
@@ -2573,12 +2566,61 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           };
           try { minRec.start(); } catch (e) {}
         }
-        minRecBtn.addEventListener("click", function () {
-          if (minWant) return;
-          if (!navigator.mediaDevices || !window.MediaRecorder) {
-            showToast(T("このブラウザでは録音できません", "Recording is not available in this browser"));
-            return;
+
+        function syncMinTime() {
+          if (minAudio) minTime.textContent = fmtTime(minAudio.currentTime) + " / " + fmtTime(minAudio.duration);
+        }
+        function ensureMinAudio() {
+          if (minAudio) return minAudio;
+          minAudio = new Audio();
+          minAudio.addEventListener("timeupdate", syncMinTime);
+          minAudio.addEventListener("ended", onMinAudioEnded);
+          minAudio.addEventListener("loadedmetadata", syncMinTime);
+          return minAudio;
+        }
+        function onMinAudioEnded() {
+          syncMinTime();
+          if (minListen) {
+            minListen = false;
+            if (minRec) { try { minRec.stop(); } catch (e) {} }
+            minListenBtn.disabled = false;
+            showToast(T("文字起こしが終わりました", "Transcription finished"));
           }
+        }
+
+        minFileIn.addEventListener("change", function () {
+          var f = minFileIn.files && minFileIn.files[0];
+          if (!f) return;
+          minBlob = f;
+          if (minAudioUrl) URL.revokeObjectURL(minAudioUrl);
+          minAudioUrl = URL.createObjectURL(f);
+          var a = ensureMinAudio();
+          a.src = minAudioUrl;
+          a.playbackRate = parseFloat(minRateSel.value) || 1;
+          minPlayBtn.disabled = false;
+          minPauseBtn.disabled = false;
+          minSaveAudioBtn.disabled = false; minMp3Btn.disabled = false;
+          minListenBtn.disabled = false;
+          minStamp = makeStamp();
+          minFileDate = new Date();
+          minStatus.textContent = T("ファイルを読み込みました：", "File loaded: ") + f.name;
+          /* ファイルが替わったらピンとABはリセット（後段で定義する部品） */
+          minPins = []; renderPins();
+          minAbA = null; minAbB = null; minAbOn = false; syncAbUI();
+          syncMinTime();
+        });
+
+        minPlayBtn.addEventListener("click", function () {
+          if (minAudio) { minAudio.playbackRate = parseFloat(minRateSel.value) || 1; minAudio.play(); }
+        });
+        minPauseBtn.addEventListener("click", function () { if (minAudio) minAudio.pause(); });
+        minRateSel.addEventListener("change", function () {
+          if (minAudio) minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
+        });
+
+        minListenBtn.addEventListener("click", function () {
+          if (!minAudio || minListen) return;
+          if (!SR) { showToast(T("このブラウザでは音声入力は使えません", "Voice input is not available in this browser")); return; }
           if (wantListening) {
             wantListening = false;
             if (recognition) { try { recognition.stop(); } catch (e) {} }
@@ -2588,107 +2630,39 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             setStatus(T("待機中です", "Ready"), false);
           }
           if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); setSpeakUI(false); setTransSpeakUI(false); }
-          if (convOn) stopConv();
-          openMicChain("min").then(function (chain) {
-            minStream = chain.raw;
-            minChunks = [];
-            var mime = pickMinMime();
-            var mopts = mime ? { mimeType: mime } : {};
-            mopts.audioBitsPerSecond = recKbps * 1000;
-            try { minRecorder = new MediaRecorder(chain.stream, mopts); }
-            catch (e) { try { minRecorder = mime ? new MediaRecorder(chain.stream, { mimeType: mime }) : new MediaRecorder(chain.stream); } catch (e2) { minRecorder = null; } }
-            if (minRecorder) {
-              minRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) minChunks.push(ev.data); };
-              minRecorder.start(1000);
-            }
-            minWant = true;
-            minStartAt = Date.now();
-            minStartDate = new Date();
-            minStamp = makeStamp();
-            minRecBtn.disabled = true;
-            minStopBtn.disabled = false;
-            minListenBtn.disabled = true;
-            micBtn.disabled = true;
-            minStatus.textContent = T("録音中… ", "Recording… ") + "0:00";
-            minTimerId = setInterval(function () {
-              minStatus.textContent = T("録音中… ", "Recording… ") + fmtTime((Date.now() - minStartAt) / 1000);
-            }, 500);
-            startMinRecognition();
-            showToast(T("録音をはじめました", "Recording started"));
-          }).catch(function () {
-            showToast(T("マイクが許可されていません", "Microphone is not allowed"));
-            minStatus.textContent = T("マイクの許可が必要です。ブラウザの設定で許可してください", "Microphone permission is needed — please allow it in the browser settings");
-          });
+          minListen = true;
+          minListenBtn.disabled = true;
+          minAudio.currentTime = 0;
+          minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
+          startMinRecognition();
+          minAudio.play();
+          showToast(T("再生しながら文字起こし中…", "Playing & transcribing…"));
         });
-        minStopBtn.addEventListener("click", function () {
-          if (!minWant) return;
-          minWant = false;
-          if (minRec) { try { minRec.stop(); } catch (e) {} }
-          if (minTimerId) { clearInterval(minTimerId); minTimerId = null; }
-          minDurationSec = (Date.now() - minStartAt) / 1000;
-          function finish() {
-            if (minStream) { minStream.getTracks().forEach(function (t) { t.stop(); }); minStream = null; }
-            closeMicChain();
-            minRecBtn.disabled = false;
-            minStopBtn.disabled = true;
-            micBtn.disabled = false;
-            minStatus.textContent = T("止めました（録音時間 ", "Stopped (length ") + fmtTime(minDurationSec) + ")";
-            if (minBlob) {
-              if (minAudioUrl) URL.revokeObjectURL(minAudioUrl);
-              minAudioUrl = URL.createObjectURL(minBlob);
-              if (!minAudio) {
-                minAudio = new Audio();
-                minAudio.addEventListener("timeupdate", syncMinTime);
-                minAudio.addEventListener("ended", onMinAudioEnded);
-                minAudio.addEventListener("loadedmetadata", syncMinTime);
-              }
-              minAudio.src = minAudioUrl;
-              minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
-              minPlayBtn.disabled = false;
-              minPauseBtn.disabled = false;
-              minSaveAudioBtn.disabled = false; minMp3Btn.disabled = false;
-              minListenBtn.disabled = false;
-              syncMinTime();
-            }
-            setTimeout(function () {
-              if (minText.value.trim()) {
-                downloadBlob("gijiroku_" + minStamp + ".txt", new Blob([buildMinutesFile()], { type: "text/plain;charset=utf-8" }));
-                showToast(T("議事録を自動保存しました", "Minutes auto-saved"));
-              } else {
-                showToast(T("止めました", "Stopped"));
-              }
-            }, 700);
-          }
-          if (minRecorder && minRecorder.state !== "inactive") {
-            minRecorder.onstop = function () {
-              minBlob = new Blob(minChunks, { type: minRecorder.mimeType || "audio/webm" });
-              finish();
-            };
-            try { minRecorder.stop(); } catch (e) { finish(); }
-          } else finish();
+
+        minToTransBtn.addEventListener("click", function () {
+          if (!minText.value.trim()) { showToast(T("送る文字起こしがありません", "There is no transcript to send")); return; }
+          textArea.value = minText.value.trim();
+          updateCount();
+          showToast(T("翻訳欄に送りました", "Sent to the translation section"));
+          switchTab("trans");
+          var th = $("h-trans");
+          if (th) th.scrollIntoView({ behavior: "smooth", block: "start" });
         });
-        function syncMinTime() {
-          if (minAudio) minTime.textContent = fmtTime(minAudio.currentTime) + " / " + fmtTime(minAudio.duration);
-        }
-        minPlayBtn.addEventListener("click", function () {
-          if (minAudio) { minAudio.playbackRate = parseFloat(minRateSel.value) || 1; minAudio.play(); }
-        });
-        minPauseBtn.addEventListener("click", function () { if (minAudio) minAudio.pause(); });
-        minRateSel.addEventListener("change", function () {
-          if (minAudio) minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
-        });
+
         minSaveTextBtn.addEventListener("click", function () {
           if (!minText.value.trim()) { showToast(T("保存する文字がありません", "There is no text to save")); return; }
-          downloadBlob("gijiroku_" + (minStamp || makeStamp()) + ".txt", new Blob([buildMinutesFile()], { type: "text/plain;charset=utf-8" }));
-          showToast(T("議事録を保存しました", "Minutes saved"));
+          downloadBlob("mojiokoshi_" + (minStamp || makeStamp()) + ".txt", new Blob([buildTranscriptFile()], { type: "text/plain;charset=utf-8" }));
+          showToast(T("文字起こしを保存しました", "Transcript saved"));
         });
         minSaveAudioBtn.addEventListener("click", function () {
           if (!minBlob) return;
           var bt = minBlob.type || "";
           var ext = bt.indexOf("mp4") >= 0 || bt.indexOf("m4a") >= 0 ? "m4a" : bt.indexOf("mpeg") >= 0 ? "mp3" : bt.indexOf("ogg") >= 0 ? "ogg" : "webm";
-          downloadBlob("gijiroku_" + (minStamp || makeStamp()) + "." + ext, minBlob);
+          downloadBlob("mojiokoshi_" + (minStamp || makeStamp()) + "." + ext, minBlob);
           showToast(T("音声ファイルを保存しました", "Audio file saved"));
         });
+
+        /* MP3変換（lamejsをCDNから読み込む。録音タブと共用） */
         var lamePromise = null;
         function loadLame() {
           if (lamePromise) return lamePromise;
@@ -2741,7 +2715,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           minMp3Btn.disabled = true;
           showToast(T("MP3に変換中…", "Converting to MP3…"));
           convertToMp3(minBlob, recKbps).then(function (mp3) {
-            downloadBlob("gijiroku_" + (minStamp || makeStamp()) + ".mp3", mp3);
+            downloadBlob("mojiokoshi_" + (minStamp || makeStamp()) + ".mp3", mp3);
             showToast(T("MP3で保存しました", "Saved as MP3"));
             minMp3Btn.disabled = false;
           }).catch(function () {
@@ -2749,70 +2723,8 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             minMp3Btn.disabled = false;
           });
         });
-        function onMinAudioEnded() {
-          syncMinTime();
-          if (minListen) {
-            minListen = false;
-            if (minRec) { try { minRec.stop(); } catch (e) {} }
-            minRecBtn.disabled = false;
-            minListenBtn.disabled = false;
-            showToast(T("文字起こしが終わりました", "Transcription finished"));
-          }
-        }
-        minFileIn.addEventListener("change", function () {
-          var f = minFileIn.files && minFileIn.files[0];
-          if (!f) return;
-          minBlob = f;
-          if (minAudioUrl) URL.revokeObjectURL(minAudioUrl);
-          minAudioUrl = URL.createObjectURL(f);
-          if (!minAudio) {
-            minAudio = new Audio();
-            minAudio.addEventListener("timeupdate", syncMinTime);
-            minAudio.addEventListener("ended", onMinAudioEnded);
-            minAudio.addEventListener("loadedmetadata", syncMinTime);
-          }
-          minAudio.src = minAudioUrl;
-          minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
-          minPlayBtn.disabled = false;
-          minPauseBtn.disabled = false;
-          minSaveAudioBtn.disabled = false; minMp3Btn.disabled = false;
-          minListenBtn.disabled = false;
-          minStamp = makeStamp();
-          minStatus.textContent = T("ファイルを読み込みました：", "File loaded: ") + f.name;
-          syncMinTime();
-        });
-        minListenBtn.addEventListener("click", function () {
-          if (!minAudio || minWant || minListen) return;
-          if (!SR) { showToast(T("このブラウザでは音声入力は使えません", "Voice input is not available in this browser")); return; }
-          if (wantListening) {
-            wantListening = false;
-            if (recognition) { try { recognition.stop(); } catch (e) {} }
-            micBtn.classList.remove("listening");
-            micBtn.setAttribute("aria-pressed", "false");
-            micLabel.textContent = T("押して話す", "Tap to speak");
-            setStatus(T("待機中です", "Ready"), false);
-          }
-          if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); setSpeakUI(false); setTransSpeakUI(false); }
-          minListen = true;
-          minRecBtn.disabled = true;
-          minListenBtn.disabled = true;
-          minAudio.currentTime = 0;
-          minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
-          startMinRecognition();
-          minAudio.play();
-          showToast(T("再生しながら文字起こし中…", "Playing & transcribing…"));
-        });
-        minToTransBtn.addEventListener("click", function () {
-          if (!minText.value.trim()) { showToast(T("送る文字起こしがありません", "There is no transcript to send")); return; }
-          textArea.value = minText.value.trim();
-          updateCount();
-          showToast(T("翻訳欄に送りました", "Sent to the translation section"));
-          switchTab("trans");
-          var th = $("h-trans");
-          if (th) th.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
 
-        /* ===== 議事録：ピン・聞きやすく・ノイズ除去・ABリピート ===== */
+        /* ===== 再生文字起こし：ピン・聞きやすく・ノイズ除去・ABリピート ===== */
         var minPins = [];
         var minPinBtn = $("minPinBtn"), minPinList = $("minPinList");
         function renderPins() {
@@ -2828,7 +2740,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
                 minAudio.playbackRate = parseFloat(minRateSel.value) || 1;
                 minAudio.play();
               } else {
-                showToast(T("再生できる録音がありません", "There is no recording to play"));
+                showToast(T("再生できる音声がありません", "There is no audio to play"));
               }
             });
             var inp = document.createElement("input");
@@ -2844,18 +2756,12 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         }
         if (minPinBtn) minPinBtn.addEventListener("click", function () {
           var t = null;
-          if (minWant) t = (Date.now() - minStartAt) / 1000;
-          else if (minAudio && minAudio.duration) t = minAudio.currentTime;
-          if (t === null) { showToast(T("ピンは録音中か再生中に打てます", "Pins can be dropped while recording or playing")); return; }
+          if (minAudio && minAudio.duration) t = minAudio.currentTime;
+          if (t === null) { showToast(T("ピンは再生中に打てます", "Pins can be dropped while playing")); return; }
           minPins.push({ t: t, label: "" });
           minPins.sort(function (a, b) { return a.t - b.t; });
           renderPins();
           showToast(T("ピンを打ちました：", "Pin dropped: ") + fmtTime(t));
-        });
-        minRecBtn.addEventListener("click", function () { minPins = []; renderPins(); });
-        minFileIn.addEventListener("change", function () {
-          minPins = []; renderPins();
-          minAbA = null; minAbB = null; minAbOn = false; syncAbUI();
         });
 
         var minAbA = null, minAbB = null, minAbOn = false;
@@ -2866,11 +2772,11 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           if (tb) tb.textContent = T("ABリピート ", "AB Repeat ") + (minAbOn ? "ON" : "OFF");
         }
         $("minAbABtn").addEventListener("click", function () {
-          if (!minAudio || !minAudio.duration) { showToast(T("再生できる録音がありません", "There is no recording to play")); return; }
+          if (!minAudio || !minAudio.duration) { showToast(T("再生できる音声がありません", "There is no audio to play")); return; }
           minAbA = minAudio.currentTime; syncAbUI(); showToast("A = " + fmtTime(minAbA));
         });
         $("minAbBBtn").addEventListener("click", function () {
-          if (!minAudio || !minAudio.duration) { showToast(T("再生できる録音がありません", "There is no recording to play")); return; }
+          if (!minAudio || !minAudio.duration) { showToast(T("再生できる音声がありません", "There is no audio to play")); return; }
           minAbB = minAudio.currentTime; syncAbUI(); showToast("B = " + fmtTime(minAbB));
         });
         $("minAbToggleBtn").addEventListener("click", function () {
@@ -2890,6 +2796,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         }, 200);
         syncAbUI();
 
+        /* 聞きやすくするフィルター（再生音声にだけ効く Web Audio の鎖） */
         var fxCtx = null, fxHp = null, fxLp = null, fxPeak = null, fxMud = null, fxComp = null;
         var fxClarity = 0, fxNoise = 0;
         function ensureFx() {
@@ -3102,7 +3009,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         convStartBtn.addEventListener("click", function () {
           if (convOn) return;
           if (!SR) { showToast(T("このブラウザでは音声入力は使えません", "Voice input is not available in this browser")); return; }
-          if (minWant) { showToast(T("議事録の録音中です。そちらを止めてから始めてください", "Minutes recording is in progress — stop it first")); return; }
+          if (minListen) { showToast(T("再生文字起こし中です。そちらを止めてから始めてください", "Playback transcription is in progress — stop it first")); return; }
           if (recOn) { showToast(T("録音中です。そちらを止めてから始めてください", "Recording is in progress — stop it first")); return; }
           if (wantListening) {
             wantListening = false;
