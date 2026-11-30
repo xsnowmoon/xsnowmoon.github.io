@@ -15,8 +15,7 @@ window.CADIO = (() => {
   }
 
   function parseDxfText(text) {
-    const lines = text.split(/?
-/).map(l => l.trim());
+    const lines = text.split(/\r?\n/).map(l => l.trim());
     const entities = [];
     let i = 0;
     while (i < lines.length - 1) {
@@ -123,8 +122,7 @@ window.CADIO = (() => {
 
   function parsePdfVectorFallback(rawText) {
     const entities = [];
-    const lines = rawText.split(/?
-/);
+    const lines = rawText.split(/\r?\n/);
     let cur = null;
     for (const line of lines) {
       const mMatch = line.match(/^([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+m$/);

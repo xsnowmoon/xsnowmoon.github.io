@@ -20,6 +20,8 @@ body {
   background: var(--bg-dark);
   color: var(--text-main);
   height: 100vh;
+  height: 100dvh; /* タブレット/スマホ: アドレスバーの下に画面下部が隠れないように */
+  overscroll-behavior: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -152,8 +154,8 @@ button.btn.active-toggle { background: rgba(16, 185, 129, 0.25); border-color: #
   margin: 2px auto;
 }
 
-.canvas-container { flex: 1; position: relative; background: #111317; overflow: hidden; cursor: crosshair; }
-canvas { display: block; width: 100%; height: 100%; }
+.canvas-container { flex: 1; position: relative; background: #111317; overflow: hidden; cursor: crosshair; touch-action: none; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
 .hud-coords {
   position: absolute;

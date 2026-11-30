@@ -704,7 +704,7 @@
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  canvas.addEventListener('mousedown', e => {
+  function onPointerDown(e) {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
@@ -809,9 +809,9 @@
     } else {
       handlePointInput(r().pointer.snapWx, r().pointer.snapWy);
     }
-  });
+  }
 
-  window.addEventListener('mousemove', e => {
+  function onPointerMove(e) {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
@@ -930,9 +930,9 @@
     }
 
     drawNow();
-  });
+  }
 
-  window.addEventListener('mouseup', e => {
+  function onPointerUp(e) {
     if (r().bothDrag.active) {
       const dx = r().bothDrag.totalDx;
       const dy = r().bothDrag.totalDy;
@@ -1037,7 +1037,102 @@
       updatePropPanel();
       drawNow();
     }
+  }
+
+  /* ===== タッチ操作対応（Ver.20261130.2.02で追加） =====
+     マウス用の処理（onPointerDown/Move/Up）を Pointer Events で
+     そのまま使い、2本指のときだけピンチ（拡大縮小＋移動）に
+     切り替える。canvas に touch-action:none を付けてあるので、
+     ブラウザ側のページ拡大やスクロールにはならない。 */
+  const touchPoints = new Map();
+  let pinch = null;        /* ピンチ中の基準値 */
+  let pinchSession = false; /* ピンチが関与したタッチは離すまでCAD操作に使わない */
+  let preTouch = null;      /* 1本目の指が触れた時点の作図状態（2本目で巻き戻す用） */
+
+  function beginPinch() {
+    /* 1本目で始まってしまった作図操作を巻き戻す */
+    if (preTouch) {
+      r().draftPoints.length = preTouch.draft;
+      if (s().entities.length > preTouch.ents) s().entities.length = preTouch.ents;
+    }
+    if (r().isDraggingSelection && r().dragOrigEntities) {
+      Object.keys(r().dragOrigEntities).forEach(id => {
+        const i = s().entities.findIndex(x => x.id === id);
+        if (i >= 0) s().entities[i] = r().dragOrigEntities[id];
+      });
+    }
+    if (r().activeGrip && r().activeGrip.origEntity) {
+      const i = s().entities.findIndex(x => x.id === r().activeGrip.entityId);
+      if (i >= 0) s().entities[i] = r().activeGrip.origEntity;
+    }
+    r().boxSelect = null;
+    r().isDraggingSelection = false;
+    r().dragOrigEntities = null;
+    r().activeGrip = null;
+    r().isPanning = false;
+    r().bothDrag.active = false;
+    r().rightDownScreen = null;
+    r().mouseDownPos = null;
+
+    const pts = [...touchPoints.values()];
+    const rect = canvas.getBoundingClientRect();
+    const mid = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
+    pinch = {
+      dist: Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+      scale: s().view.scale,
+      world: g().screenToWorld(mid.x, mid.y)
+    };
+    pinchSession = true;
+    drawNow();
+  }
+
+  function movePinch() {
+    const pts = [...touchPoints.values()];
+    if (pts.length < 2 || !pinch) return;
+    const rect = canvas.getBoundingClientRect();
+    const mid = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
+    const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+    const newScale = Math.max(0.05, Math.min(100, pinch.scale * dist / pinch.dist));
+    s().view.scale = newScale;
+    s().view.panX = mid.x - pinch.world.x * newScale;
+    s().view.panY = mid.y + pinch.world.y * newScale;
+    document.getElementById('zoomLevel').textContent = `${Math.round(newScale * 50)}%`;
+    drawNow();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') {
+      const wasEmpty = touchPoints.size === 0;
+      touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPoints.size === 2) { beginPinch(); return; }
+      if (pinchSession) return;
+      if (wasEmpty) preTouch = { draft: r().draftPoints.length, ents: s().entities.length };
+    }
+    onPointerDown(e);
   });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') {
+      if (touchPoints.has(e.pointerId)) touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) { movePinch(); return; }
+      if (pinchSession) return;
+    }
+    onPointerMove(e);
+  });
+  function endTouch(e) {
+    if (e.pointerType === 'touch') {
+      touchPoints.delete(e.pointerId);
+      if (pinchSession) {
+        if (touchPoints.size === 0) { pinch = null; pinchSession = false; preTouch = null; }
+        return;
+      }
+      onPointerUp(e);
+      preTouch = null;
+      return;
+    }
+    onPointerUp(e);
+  }
+  window.addEventListener('pointerup', endTouch);
+  window.addEventListener('pointercancel', endTouch);
 
   canvas.addEventListener('dblclick', () => {
     if (s().tool === 'polyline' && r().draftPoints.length >= 2) {
