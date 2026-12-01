@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>言語職人 操作マニュアル</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "言語職人 操作マニュアル"; font-size: 7.5pt; color: #8a94a6; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6; }
+    @bottom-center { content: "作成：2026年12月1日 13:04（日本時間）"; font-size: 7.5pt; color: #8a94a6; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } }
+  html { font-size: 10pt; }
+  body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; background: #10141b; color: #e8edf4; position: relative; }
+  .cover .band { background: #1565c0; height: 10mm; }
+  .cover .inner { padding: 30mm 20mm 0 20mm; }
+  .cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+  .cover .logo span { color: #4da3ff; }
+  .cover .badge { display: inline-block; background: #1f6fd0; color: #fff; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff; }
+  .cover .sub { font-size: 13pt; color: #aebdd1; }
+  .cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #aebdd1; border-top: 0.3mm solid #39445a; padding-top: 5mm; line-height: 1.9; }
+  .cover .meta b { color: #e8edf4; }
+  h1.chap { font-size: 17pt; color: #0f2c52; border-bottom: 1mm solid #1565c0; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid; }
+  h1.chap .no { color: #1565c0; margin-right: 3mm; }
+  h2 { font-size: 12.5pt; color: #14365f; border-left: 1.6mm solid #1565c0; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid; }
+  h3 { font-size: 10.8pt; color: #1d2733; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  ol.steps > li { margin-bottom: 1.6mm; }
+  .chap-sec { page-break-before: always; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto; }
+  th { background: #e8eef7; color: #14365f; border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; text-align: left; font-weight: bold; }
+  td { border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  .note { background: #f2f6fb; border-left: 1.2mm solid #1565c0; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  code, .mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1mm; border-radius: 0.8mm; }
+  .btn { font-weight: bold; color: #14365f; }
+  .diagram { border: 0.35mm solid #39445a; margin: 3mm 0 4mm 0; font-size: 8.6pt; page-break-inside: avoid; }
+  .diagram .d-title { background: #10141b; color: #dfe7f2; padding: 1.8mm 3mm; font-weight: bold; }
+  .diagram .d-ribbon { background: #232b38; color: #cfd9e8; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #39445a; }
+  .diagram .d-clip { background: #eef2f8; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #b9c6da; }
+  .diagram .d-tabs { background: #dbe4f0; padding: 1.5mm 3mm; border-bottom: 0.25mm solid #b9c6da; }
+  .diagram .d-mid { display: flex; }
+  .diagram .d-num { width: 12mm; background: #eef2f8; border-right: 0.25mm solid #b9c6da; padding: 2.5mm 1mm; text-align: right; color: #55617a; }
+  .diagram .d-center { flex: 1; background: #fbfcfe; padding: 2.5mm; min-height: 30mm; }
+  .diagram .d-status { background: #10141b; color: #aebdd1; padding: 1.5mm 3mm; }
+  .diagram .tag { display: inline-block; background: #1565c0; color: #fff; border-radius: 1mm; padding: 0 1.6mm; margin-right: 1.5mm; font-weight: bold; font-size: 8pt; }
+  .toc { margin-top: 4mm; }
+  .toc a { color: #1d2733; text-decoration: none; }
+  .toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0; }
+  .toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a; }
+  .toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61; }
+  .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
+  .small { font-size: 8.8pt; color: #55617a; }
+  .figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm; }
+</style>
+</head>
+<body>
+<!-- ================= 表紙 ================= -->
+<div class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="logo">言語<span>職人</span></div>
+    <div class="badge">6モード対応 プログラム学習・編集ツール</div>
+    <h1>言語職人<br>操作マニュアル</h1>
+    <div class="sub">Python／C／Web／Kotlin のチェックと実行、テキスト・バイナリ編集まで<br>1つのファイルで使える学習支援ツールの入門書</div>
+    <div class="meta">
+      <div><b>対応バージョン：</b>Ver.20261201-12</div>
+      <div><b>対象ファイル：</b>python-checker.html（単一ファイルHTML）</div>
+      <div><b>作成日時：</b>2026年12月1日 13:04（日本時間）</div>
+      <div><b>著者：</b>Snow Moon</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 目次 ================= -->
+<h1 class="chap"><span class="no">目次</span></h1>
+<div class="toc">
+  <div class="lv1"><a href="#ch1">第1章　はじめに</a></div>
+  <div class="lv2"><a href="#ch1-1">1.1　このソフトでできること</a></div>
+  <div class="lv2"><a href="#ch1-2">1.2　開き方と動作環境</a></div>
+  <div class="lv2"><a href="#ch1-3">1.3　画面の構成</a></div>
+  <div class="lv1"><a href="#ch2">第2章　共通操作（全モード共通）</a></div>
+  <div class="lv2"><a href="#ch2-1">2.1　モードの切り替え</a></div>
+  <div class="lv2"><a href="#ch2-2">2.2　タブの管理</a></div>
+  <div class="lv2"><a href="#ch2-3">2.3　クリップボード行（全指定／複写／貼付）</a></div>
+  <div class="lv2"><a href="#ch2-4">2.4　🧹 整形</a></div>
+  <div class="lv2"><a href="#ch2-5">2.5　🗑 コメント削除（_Clean の作り方）</a></div>
+  <div class="lv2"><a href="#ch2-6">2.6　プログラムの比較</a></div>
+  <div class="lv2"><a href="#ch2-7">2.7　⚙ 設定（色のカスタマイズ）</a></div>
+  <div class="lv2"><a href="#ch2-8">2.8　保存のしくみ</a></div>
+  <div class="lv1"><a href="#ch3">第3章　Pythonモード</a></div>
+  <div class="lv2"><a href="#ch3-1">3.1　チェックと自動修正</a></div>
+  <div class="lv2"><a href="#ch3-2">3.2　実行</a></div>
+  <div class="lv2"><a href="#ch3-3">3.3　ステップ実行デバッガ</a></div>
+  <div class="lv2"><a href="#ch3-4">3.4　プログラム自動作成（26種類）</a></div>
+  <div class="lv2"><a href="#ch3-5">3.5　APIカタログ（130件）</a></div>
+  <div class="lv2"><a href="#ch3-6">3.6　完全版サンプル（日本株 総合分析システム）</a></div>
+  <div class="lv1"><a href="#ch4">第4章　Cモード</a></div>
+  <div class="lv2"><a href="#ch4-1">4.1　チェックと実行</a></div>
+  <div class="lv2"><a href="#ch4-2">4.2　ステップ実行</a></div>
+  <div class="lv2"><a href="#ch4-3">4.3　サンプル集</a></div>
+  <div class="lv2"><a href="#ch4-4">4.4　問題集（45問）</a></div>
+  <div class="lv2"><a href="#ch4-5">4.5　ボード対応</a></div>
+  <div class="lv2"><a href="#ch4-6">4.6　外部ファイル（#include の使い方）</a></div>
+  <div class="lv1"><a href="#ch5">第5章　Webモード</a></div>
+  <div class="lv1"><a href="#ch6">第6章　Kotlinモード</a></div>
+  <div class="lv1"><a href="#ch7">第7章　テキストモード</a></div>
+  <div class="lv1"><a href="#ch8">第8章　バイナリモード</a></div>
+  <div class="lv1"><a href="#ch9">第9章　制限事項と困ったときは</a></div>
+</div>
+
+<!-- ================= 第1章 ================= -->
+<div class="chap-sec" id="ch1">
+<h1 class="chap"><span class="no">第1章</span>はじめに</h1>
+
+<h2 id="ch1-1">1.1　このソフトでできること</h2>
+<p>「言語職人」は、ブラウザだけで使えるプログラムの学習・編集ツールです。ファイルは <code>python-checker.html</code> の1つだけ。インストールは不要で、ファイルをダブルクリックして開くだけで使えます。</p>
+<p>扱えるのは次の6つのモードです。モードごとに「チェック（間違い探し）」「実行」「サンプル」などの機能が用意されています。</p>
+<table>
+  <tr><th style="width:26%">モード</th><th>できることの概要</th></tr>
+  <tr><td>🐍 Python</td><td>チェックと日本語ヒント、自動修正、その場で実行、ステップ実行デバッガ、プログラム自動作成（26種類）、APIカタログ（130件）</td></tr>
+  <tr><td>🅒 C言語</td><td>チェック、実行（オフラインで動作）、ステップ実行、サンプル集、問題集45問、ボード対応、外部ファイルの読み込み</td></tr>
+  <tr><td>🌐 Web</td><td>HTML／CSS／JavaScript のチェック、プレビュー表示、単独で開けるHTMLファイルとして出力</td></tr>
+  <tr><td>🟣 Kotlin</td><td>チェックとサンプル（実行機能はありません。第6章の注意を見てください）</td></tr>
+  <tr><td>📄 テキスト</td><td>ふつうの文章ファイルの表示・編集</td></tr>
+  <tr><td>🔢 バイナリ</td><td>ファイルを16進数で表示し、検索や16進編集ができます</td></tr>
+</table>
+<p>共通の編集機能として、タブで複数のファイルを同時に開く、プログラム同士を比べて違いを見る（比較）、書き方をそろえる（🧹 整形）、コメントだけを取り除いた提出用コピーを作る（🗑 コメント削除）なども備えています。詳しくは第2章を見てください。</p>
+
+<h2 id="ch1-2">1.2　開き方と動作環境</h2>
+<ol class="steps">
+  <li><code>python-checker.html</code> をブラウザ（Chrome、Edge、Firefox など）で開きます。</li>
+  <li>画面が表示されれば準備完了です。アカウント登録やログインは要りません。</li>
+</ol>
+<div class="note"><b>ネット接続について：</b>チェックや編集、C言語の実行はオフラインでも動きます。ただし <b>Pythonの実行だけは、初回に実行エンジン（Pyodide）を読み込むためネット接続が必要</b> です。また、自動作成で作るプログラムやAPIカタログの接続テストは、外部の公開APIへアクセスするのでネット接続が必要です。</div>
+<p>画面の明るさ（ライト／ダーク）は、お使いのOSやブラウザの設定に自動で合わせます。ツール側で色テーマを切り替える機能はありません（文字の色は ⚙ 設定で細かく変えられます。第2章 2.7）。</p>
+
+<h2 id="ch1-3">1.3　画面の構成</h2>
+<p>画面は大きく分けて、上の「モード切替とリボン」、真ん中の「タブとエディタ」、下の「実行結果（コンソール）」でできています。共通の操作は、どのモードでも同じ場所・同じ名前で並ぶようになっています。</p>
+<div class="diagram">
+  <div class="d-title">言語職人 ─ Ver.20261201-12　　🐍 Python｜🅒 C言語｜🌐 Web｜🟣 Kotlin｜📄 テキスト｜🔢 バイナリ　　⚙ 設定</div>
+  <div class="d-ribbon">リボン：モードごとの機能タブ（例：Pythonなら「チェック」「▶ 実行」「自動作成」「APIカタログ」など）</div>
+  <div class="d-clip">共通クリップボード行：🔲 全指定｜📋 複写｜📥 貼付｜🧹 整形｜🗑 コメント削除</div>
+  <div class="d-tabs">タブ：開いているファイルの一覧（＋ で追加、✎ やダブルクリックで名前変更）</div>
+  <div class="d-mid">
+    <div class="d-num">1<br>2<br>3<br>4<br>5</div>
+    <div class="d-center">エディタ：プログラムを書く場所。行番号をクリックするとブレークポイント（ステップ実行の停止位置）を付けられます。間違いのある行には赤・黄の色帯が付きます。</div>
+  </div>
+  <div class="d-status">🖥 実行結果（コンソール）：実行した結果や、チェックの指摘が表示されます</div>
+</div>
+<p class="figcap">図1-1　画面構成の模式図（モードによってリボンの内容は変わります）</p>
+<div class="tip"><b>迷ったら：</b>ツールの中にも簡単な使い方の説明（ヘルプ）が入っています。まず触ってみて、分からないところだけこのマニュアルで確認するのがおすすめです。</div>
+</div>
+
+<!-- ================= 第2章 ================= -->
+<div class="chap-sec" id="ch2">
+<h1 class="chap"><span class="no">第2章</span>共通操作（全モード共通）</h1>
+<p>この章の操作は、6つのモードすべてで共通です。場所も名前も同じなので、一度覚えればどのモードでも同じように使えます。</p>
+
+<h2 id="ch2-1">2.1　モードの切り替え</h2>
+<p>画面上のモードボタン（🐍 Python／🅒 C言語／🌐 Web／🟣 Kotlin／📄 テキスト／🔢 バイナリ）を押すとモードが切り替わります。モードごとにタブと内容は別々に覚えられているので、行ったり来たりしても作業中の内容は消えません。</p>
+<div class="note"><b>ポイント：</b>Cモードで <code>#include "lcd.h"</code> のように読み込むファイルは、「Cモードのタブ」が対象です。Pythonモードのタブとは別管理なので注意してください（詳しくは第4章 4.6）。</div>
+
+<h2 id="ch2-2">2.2　タブの管理</h2>
+<table>
+  <tr><th style="width:30%">操作</th><th>やり方</th></tr>
+  <tr><td>タブを追加</td><td>タブ列の「＋」を押します。空の新しいタブが開きます。</td></tr>
+  <tr><td>タブを切り替える</td><td>タブをクリックします。</td></tr>
+  <tr><td>名前を変える</td><td>タブの ✎ ボタンを押すか、タブをダブルクリックします。空の名前や、他のタブと同じ名前は付けられません。タブの上のタイトル欄で直接書き換えた場合も同じチェックがかかります。</td></tr>
+  <tr><td>タブを閉じる</td><td>タブの × を押します。</td></tr>
+  <tr><td>元に戻す／やり直す</td><td>各タブは自分の編集履歴を持っています。タブを切り替えても履歴が混ざることはありません。テキストモードにも専用の「⏪ 戻る／⏩ 進む」ボタンがあります。</td></tr>
+</table>
+<p>タブの名前はそのままファイル名として使われます。たとえば Python では「名前.py」として他のタブから読み込めるようになり、C では <code>#include "名前"</code> で読み込むときのファイル名になります。そのため、Cの読み込み用ファイルのタブ名は <b>半角の英数字（ASCII文字）</b> で付けてください（第4章 4.6）。</p>
+<div class="tip"><b>名前の付け方のコツ：</b>日本語のタブ名も使えますが、他のプログラムから読み込むファイル（部品ファイル）は、英数字の名前にしておくと確実です。</div>
+
+<h2 id="ch2-3">2.3　クリップボード行（全指定／複写／貼付）</h2>
+<p>エディタの上には、常に見えている共通のクリップボード行があります。</p>
+<table>
+  <tr><th style="width:22%">ボタン</th><th>働き</th></tr>
+  <tr><td>🔲 全指定</td><td>エディタの内容をすべて選択します。</td></tr>
+  <tr><td>📋 複写</td><td>選択している部分をコピーします。何も選択していないときは、内容全体をコピーします。</td></tr>
+  <tr><td>📥 貼付</td><td>カーソルの位置に貼り付けます。選択している部分があれば、それと置き換わります。</td></tr>
+</table>
+<div class="note"><b>バイナリモードでは：</b>複写は「今表示しているページの16進ダンプ文字列」が対象です。貼付は16進数として読める文字列だけを受け付けます（上限16MB）。</div>
+<div class="warn"><b>貼付が動かないとき：</b>ブラウザの仕様で、クリップボードの読み取りに許可が必要な場合があります。許可を求める表示が出たら許可してください。出ない・押しても反応しない場合は、キーボードの <span class="mono">Ctrl+V</span>（Macは <span class="mono">⌘+V</span>）でも同じことができます。</div>
+
+<h2 id="ch2-4">2.4　🧹 整形</h2>
+<p><span class="btn">🧹 整形</span> ボタンを押すと、プログラムの書き方を自動でそろえます。インデント（字下げ）の深さや、演算子の前後の空白などが整います。</p>
+<ul>
+  <li><b>Python：</b>ブロック構造に合わせて字下げを付け直します。</li>
+  <li><b>C／Kotlin：</b><code>{ }</code> の深さに合わせて字下げを付け直します。</li>
+  <li>文字列の中身やコメントの内容など、意味に関わる部分は勝手に変えません（字下げや空白の調整だけです）。</li>
+</ul>
+<div class="tip"><b>安心ポイント：</b>整形は「見た目をそろえるだけ」で、プログラムの動きは変わりません。整形前の内容に戻したいときは「戻る」で戻せます。</div>
+
+<h2 id="ch2-5">2.5　🗑 コメント削除（_Clean の作り方）</h2>
+<p>開発中は自分用のメモ（コメント）をたくさん書いても、納品・提出するときには消したい——そんな場面のための機能です。</p>
+<ol class="steps">
+  <li>コメントを消したいタブを開いた状態で <span class="btn">🗑 コメント削除</span> を押します。</li>
+  <li>コメントを取り除いた結果が、<b>「元の名前_Clean」という新しいタブ</b>として開きます（同じ名前があるときは _Clean2 のように番号が付きます）。</li>
+  <li><b>元のタブは一切変更されません。</b>開発用と提出用を安全に分けられます。</li>
+</ol>
+<ul>
+  <li>文字列の中にある <code>#</code> や <code>//</code> のような文字は、コメントと間違えて消すことはありません。</li>
+  <li>Python の先頭行（shebang）や文字コード宣言は残します。説明文として書いたドキュメント文字列（docstring）も残ります。</li>
+  <li>コメントを消したあとの空行は、最大2行までに詰めます。</li>
+  <li>テキストモードとバイナリモードでは使えません。</li>
+</ul>
+
+<h2 id="ch2-6">2.6　プログラムの比較</h2>
+<p>「直す前と直した後で、どこが変わったか」を色で確認できます。</p>
+<ol class="steps">
+  <li><b>いちばん左のタブが「親（元のプログラム）」</b>になります。比べたい2つを用意し、元のほうを左端に置いてください。</li>
+  <li>比較を開始すると、行ごとに色帯が付きます。追加された行は緑、消えた行は赤、変わった行は黄で示されます。</li>
+  <li>「前へ／次へ」のジャンプで、違いのある場所だけを順にたどれます。</li>
+  <li>内容を編集すると、比較表示は自動で解除されます。</li>
+</ol>
+
+<h2 id="ch2-7">2.7　⚙ 設定（色のカスタマイズ）</h2>
+<p><span class="btn">⚙ 設定</span> では、プログラムの文字色とエディタの背景色を自分好みに変えられます。設定はブラウザに保存され、次に開いたときもそのまま使われます。</p>
+<h3>シンタックス色（文字の種類ごとの色）</h3>
+<p>プログラムの文字は、役割ごとに色分け表示されます（予約語、文字列、コメント、数値、関数名、型名、プリプロセッサ、HTMLタグ名、属性名・CSSプロパティ名の9種類）。設定画面で種類ごとの色をカラーピッカーで変更できます。「リセット」ボタンで標準の色に戻せます。</p>
+<h3>エディタ背景色</h3>
+<p>エディタ部分の背景色も変えられます（文字色のリセットとは別に、専用のリセットがあります）。エラー行などの色帯は背景色とは別に描かれるので、背景を変えても見えなくなることはありません。</p>
+<div class="note"><b>ライト／ダークについて：</b>画面全体の明るさはOS・ブラウザの設定に従います。暗い画面で文字が見えにくい場合は、ここの色設定で読みやすい色に調整してください。</div>
+
+<h2 id="ch2-8">2.8　保存のしくみ</h2>
+<ul>
+  <li>タブの内容、タブの名前、色の設定などは、ブラウザの保存領域（localStorage）に自動で保存されます。同じブラウザで開き直せば、前回の続きから作業できます。</li>
+  <li>ただし、ブラウザのデータを消去したり、別のブラウザ・別のパソコンで開いたりすると、保存内容は引き継がれません。大切なプログラムは、📋 複写でコピーして手元のファイルに保存するなど、別途バックアップを取ってください。</li>
+  <li>ファイルとして保存したいときは、各モードの保存・出力機能（例：Webモードの 📄 HTML出力）も使えます。</li>
+</ul>
+</div>
+
+<!-- ================= 第3章 ================= -->
+<div class="chap-sec" id="ch3">
+<h1 class="chap"><span class="no">第3章</span>Pythonモード</h1>
+<p>Pythonモードはこのツールの中心です。「書く → チェックする → 直す → 実行する」の流れと、1行ずつ動きを追うステップ実行、さらにお手本プログラムを自動で作る機能までそろっています。</p>
+
+<h2 id="ch3-1">3.1　チェックと自動修正</h2>
+<ol class="steps">
+<li>エディタにプログラムを書く（または貼り付ける）と、問題のある行に色帯が付きます。</li>
+<li><b>赤い帯</b>は「このままでは動かない間違い」、<b>黄の帯</b>は「動くけれど注意したい点」です。</li>
+<li>指摘には日本語のヒントが付きます。「何がおかしいか」「どう直すか」が文章で表示されるので、初心者でも直し方が分かります。</li>
+<li>直せるものは <span class="btn">自動修正</span> でまとめて直せます。直した内容を確認してから実行しましょう。</li>
+</ol>
+<div class="tip"><b>学習のコツ：</b>いきなり自動修正に頼らず、まずヒントを読んで自分で直してみると力が付きます。分からないときの答え合わせに自動修正を使うのがおすすめです。</div>
+
+<h2 id="ch3-2">3.2　実行</h2>
+<p>リボンの「▶ 実行」タブから実行します。実行エンジンには Pyodide（ブラウザの中で動くPython）を使っています。</p>
+<ul>
+<li>実行結果は下の「🖥 実行結果」コンソールに表示されます。</li>
+<li><code>input()</code> を使うプログラムでは、入力を求めるダイアログが出ます。</li>
+<li>ライブラリ追加（micropip）で、対応パッケージをその場で入れて使うこともできます。</li>
+<li>他のタブのプログラムは「タブ名.py」として読み込めます（<code>import タブ名</code> の形）。部品を分けて書くときに便利です。</li>
+</ul>
+<div class="warn"><b>初回は少し待ちます：</b>Pythonの実行エンジンは初回だけネットから読み込むため、実行できるまで少し時間がかかります（第9章の制限事項も参照）。</div>
+
+<h2 id="ch3-3">3.3　ステップ実行デバッガ</h2>
+<p>プログラムを1行ずつ止めながら進め、変数の中身がどう変わっていくかを目で追える機能です。「なぜこの答えになるのか」を理解するのに最適です。</p>
+<ol class="steps">
+<li>デバッグパネルからステップ実行を開始します。</li>
+<li>実行はあらかじめ記録され、最大3,000ステップまで「進む／戻る」で自由に行き来できます（記録・再生方式）。</li>
+<li>各ステップで、その時点の変数の一覧と値が表示されます。</li>
+<li>エディタの行番号をクリックするとブレークポイント（停止位置）を付けられます。もう一度クリックすると外れます。</li>
+</ol>
+<div class="note"><b>記録の上限：</b>ステップ数が上限を超える長いプログラムでは、途中で記録が止まることがあります。その場合は、対象の範囲を絞って実行し直してください。</div>
+
+<h2 id="ch3-4">3.4　プログラム自動作成（26種類）</h2>
+<p>「こんなプログラムが欲しい」を選ぶだけで、動くお手本プログラムを自動で作る機能です。規則に沿ったテンプレート方式で作るので、選んだ瞬間に完成品がエディタに入ります。そのまま実行して動きを見たり、自分で書き換えて練習したりできます。</p>
+<ol class="steps">
+<li>リボンの「自動作成」タブを開きます。</li>
+<li>種類をプルダウンから選びます（選んだ時点でプログラムが生成されます）。</li>
+<li>必要な項目（地名やキーワードなど）を入力し、そのまま実行します。</li>
+</ol>
+<p>作れる種類は全部で26種類です。代表的なものは次のとおりです。</p>
+<table>
+<tr><th style="width:34%">分野</th><th>例</th></tr>
+<tr><td>天気・暮らし</td><td>天気予報、過去の天気、郵便番号から住所、祝日（日本／世界）、辞書、レシピ、名前から年代・性別などの推定</td></tr>
+<tr><td>お金・市場</td><td>為替レート、為替の履歴、暗号資産の価格、株価の取得、株価テクニカル分析</td></tr>
+<tr><td>社会・科学</td><td>地震情報、Wikipedia検索、現在時刻、国際宇宙ステーション（ISS）の位置、本の検索、逆ジオコーディング（緯度経度から地名）</td></tr>
+<tr><td>趣味・その他</td><td>ポケモン、アニメ検索、犬・猫の画像、QRコード作成、ランダムユーザー生成</td></tr>
+</table>
+<div class="note"><b>仕組みについて：</b>生成されるプログラムは、登録不要・無料で使える公開APIを呼び出す形になっています。実行にはネット接続が必要です。API側の都合で一時的にデータが取れないこともあります（第9章参照）。</div>
+
+<h2 id="ch3-5">3.5　APIカタログ（130件）</h2>
+<p>自動作成で使える公開APIの一覧です。全130件について、接続できるかを実際に確かめた状態（検証OK／提供終了など）がバッジで表示されます。</p>
+<ul>
+<li>各APIの「接続テスト」で、その場で本当にデータが取れるか試せます。</li>
+<li>「サンプルをエディタへ」で、そのAPIを使うお手本プログラムをすぐ試せます。</li>
+<li>「自動作成で使用」の印が付いたAPIは、自動作成の種類と結び付いています。</li>
+</ul>
+
+<h2 id="ch3-6">3.6　完全版サンプル（日本株 総合分析システム）</h2>
+<p>実務レベルの大きなプログラム「日本株 総合分析システム」が、そのまま丸ごとサンプルとして入っています。移動平均（MA5／25／75）、RSI、MACD、ボリンジャーバンドなどの指標計算、スコアによる判定、保有銘柄の損益管理、日付入りの履歴CSVまで含む本格的な内容です。</p>
+<p>また自動作成の「株価テクニカル分析」を選ぶと、この分析の考え方を取り入れたプログラムを生成できます。大きなプログラムを読む練習にも向いています。</p>
+<div class="tip"><b>読み方のコツ：</b>大きなサンプルは、まず実行して全体の動きを見てから、気になる部分だけを読むと理解しやすくなります。ステップ実行で少しずつ追うのも有効です。</div>
+</div>
+
+<!-- ================= 第4章 ================= -->
+<div class="chap-sec" id="ch4">
+<h1 class="chap"><span class="no">第4章</span>Cモード</h1>
+<p>Cモードでは、C言語のチェックと実行ができます。実行には PicoC という小さなCインタプリタを内蔵しているため、<b>Cの実行はオフラインでも動きます</b>（ネット接続は要りません）。</p>
+
+<h2 id="ch4-1">4.1　チェックと実行</h2>
+<ul>
+<li>チェックでは、書き方の間違いや <code>#include</code> の書き方などを指摘します。なお、チェックは「読み込むファイルが実在するか」までは判定しません。ファイルが無い場合は、実行したときに PicoC から「ファイルが読めない」というエラーが出ます。</li>
+<li>実行はリボンの「▶ 実行」タブから行います（Pythonと同じ場所・同じ名前です）。標準入力欄に、プログラムへ渡す入力を書けます。</li>
+<li>実行すると結果のコンソールへ自動でスクロールするので、結果が見えないということはありません。</li>
+<li>実行は5秒でタイムアウトします。無限ループに入っても止まります（ステップ実行の場合は、そこまでの記録が残ります）。</li>
+</ul>
+
+<h2 id="ch4-2">4.2　ステップ実行</h2>
+<p>CでもPythonと同じ操作感でステップ実行ができます（同じパネル構成・同じボタン名）。実行を記録して、ステップごとに変数の値を確認できます。</p>
+<table>
+<tr><th style="width:40%">記録できるもの</th><th>記録できないもの</th></tr>
+<tr><td>int／char／double／float の変数（charは <code>66 (B)</code> のように文字も併記）、1次元配列（先頭8要素まで）、文字列としての文字配列（40文字まで）、関数の引数、大域変数</td><td>ポインタ、構造体・共用体の変数、typedef で宣言した変数、多次元配列、配列の引数</td></tr>
+</table>
+<p>記録は最大3,000ステップまでです。ブレークポイントは行番号クリックで付け外しできます（Pythonと共通の仕組みです）。</p>
+
+<h2 id="ch4-3">4.3　サンプル集</h2>
+<p>Cモードにはテーマ別のサンプルが用意されています。最初は「まずはじめに」から始めるのがおすすめです。サンプルを読み込んで、書き換えて、実行して、という練習がそのままできます。</p>
+
+<h2 id="ch4-4">4.4　問題集（45問）</h2>
+<p>全45問の練習問題集です。問題文と「期待される出力」が示され、自分で書いたプログラムを実行すると自動で判定されます。解けた問題は記録されるので、進み具合が分かります。</p>
+<p>第1問「はじめのあいさつ」は、<code>printf("Hello, World!\n");</code> の1行だけの問題です。初めての方はここからどうぞ。</p>
+
+<h2 id="ch4-5">4.5　ボード対応</h2>
+<p>マイコンボード向けの支援機能です。対応ボードと内容は次のとおりです。</p>
+<table>
+<tr><th style="width:34%">ボード</th><th>支援内容</th></tr>
+<tr><td>AKI-H8/3052F</td><td>レジスタ表を参照しながらコードを書けます</td></tr>
+<tr><td>ビュートローバー（H8／ARM）</td><td>「スイッチを押すとLEDが点く」「ライントレース」など、やりたい動きと部品リストからコードを生成できます</td></tr>
+<tr><td>Raspberry Pi</td><td>ピン配置を参照できます</td></tr>
+</table>
+<div class="note"><b>ご注意：</b>ボード向けのコードは学習・作成支援のためのものです。実際のボードで動かす前に、レジスタの値や配線はボードの資料（データシート）で必ず確認してください。</div>
+
+<h2 id="ch4-6">4.6　外部ファイル（#include の使い方）</h2>
+<p>プログラムを複数のファイルに分けて書けます。仕組みはシンプルで、<b>Cモードの他のタブが、そのままファイルとして扱われます</b>。</p>
+<ol class="steps">
+<li>部品ファイル用のタブを作り、タブ名をファイル名にします（例：<code>lcd.h</code>）。</li>
+<li>本体のプログラムから <code>#include "lcd.h"</code> と書いて読み込みます。</li>
+<li>通常実行でもステップ実行でも、同じように読み込めます。入れ子（読み込んだファイルがさらに別ファイルを読み込む）にも対応しています。</li>
+</ol>
+<div class="warn"><b>大切な注意（3つ）：</b>
+<ul>
+<li><b>ファイル名（タブ名）は半角英数字（ASCII文字）必須</b>です。日本語のタブ名は読み込み用ファイルには使えません。</li>
+<li><b>別の.c ファイルは自動ではつながりません</b>（リンクされません）。関数などを別ファイルに分けたときは、<code>#include "lcd.c"</code> のように本体から読み込んでください。</li>
+<li>実行中のタブ自身と、<code>main.c</code> という名前のタブは対象外です（本体は自動的に main.c として実行されます）。</li>
+</ul></div>
+<p>実行パネルの「📁 外部ファイル」の案内にも同じ注意が書かれています。読み込むファイルが見つからないときは、実行時に「can't read file ○○」というエラーと終了コード1で知らされます。</p>
+</div>
+
+<!-- ================= 第5章 ================= -->
+<div class="chap-sec" id="ch5">
+<h1 class="chap"><span class="no">第5章</span>Webモード</h1>
+<p>Webモードは、HTML／CSS／JavaScript を書いて、その場で見た目を確認するためのモードです。</p>
+<h2>5.1　チェック</h2>
+<p>HTMLのタグの閉じ忘れ、CSSの書き方、JavaScriptの文法ミスなどをチェックし、日本語のヒントと一緒に指摘します。文字色はタグ名や属性名などで色分けされます。</p>
+<h2>5.2　プレビュー</h2>
+<p>プレビューパネルで、書いたページの見た目をその場で確認できます。HTML・CSS・JavaScriptを組み合わせた動きのあるページも試せます。サンプル集から読み込んで書き換える練習もできます。</p>
+<h2>5.3　📄 HTML出力</h2>
+<p>プレビューパネルの <span class="btn">📄 HTML出力</span> ボタンを押すと、プレビューとまったく同じ内容を、単独で開けるHTMLファイルとして保存できます。ファイル名はタブ名から付けられます。保存したファイルは、そのままブラウザで開いたり、他の人へ渡したりできます。</p>
+<div class="note"><b>「🌐 HTMLで保存」との違い：</b>以前からある保存機能と、📄 HTML出力は別のボタンです。📄 HTML出力は「プレビューで見えているそのまま」を1ファイルにまとめるためのものです。</div>
+</div>
+
+<!-- ================= 第6章 ================= -->
+<div class="chap-sec" id="ch6">
+<h1 class="chap"><span class="no">第6章</span>Kotlinモード</h1>
+<p>Kotlinモードでは、Kotlinのプログラムのチェックと、サンプルの読み込みができます。🧹 整形（<code>{ }</code> の深さに合わせた字下げ）も使えます。</p>
+<div class="warn"><b>実行機能はありません：</b>現行版のKotlinモードには実行エンジンが入っていません。そのため「実行」ボタンはなく、書いたプログラムをこのツールの中で動かすことはできません。チェックで書き方を確認し、実際の実行は Android Studio などKotlinの開発環境で行ってください。</div>
+<p>共通操作（タブ管理、クリップボード行、コメント削除、比較、色設定）は他のモードと同じように使えます。</p>
+</div>
+
+<!-- ================= 第7章 ================= -->
+<div class="chap-sec" id="ch7">
+<h1 class="chap"><span class="no">第7章</span>テキストモード</h1>
+<p>テキストモードは、ふつうの文章ファイルをそのまま表示・編集するためのモードです。プログラム以外のメモや文章の下書きにも使えます。</p>
+<ul>
+  <li>専用の「⏪ 戻る／⏩ 進む」ボタンがあり、文章の編集履歴をたどれます。</li>
+  <li>共通のクリップボード行（全指定／複写／貼付）が使えます。</li>
+  <li>エディタの背景色設定（⚙ 設定）はテキストモードにも反映されます。</li>
+  <li>コメント削除と整形は、テキストモードでは使えません（プログラム専用の機能です）。</li>
+</ul>
+</div>
+
+<!-- ================= 第8章 ================= -->
+<div class="chap-sec" id="ch8">
+<h1 class="chap"><span class="no">第8章</span>バイナリモード</h1>
+<p>バイナリモードは、ファイルの中身を16進数（0〜Fの数字と英字）で眺めるためのモードです。「ファイルの中身を直接見てみたい」「特定のバイト列を探したい」というときに使います。</p>
+<ul>
+  <li><b>表示：</b>ファイルを開くと、内容が16進ダンプ形式（アドレス＋16進数＋文字）でページ表示されます。大きなファイルはページを切り替えて見ます。</li>
+  <li><b>検索：</b>バイト列を検索して、該当位置へ移動できます。</li>
+  <li><b>16進編集：</b>表示範囲内で、値を16進数で書き換えることができます。書き換えは慎重に行ってください（元のファイルとは別に、編集結果として扱われます）。</li>
+  <li><b>複写：</b>今表示しているページのダンプ文字列をコピーできます。</li>
+  <li><b>貼付：</b>16進数として読める文字列だけを貼り付けられます（上限16MB）。文章をそのまま貼ることはできません。</li>
+</ul>
+<div class="warn"><b>編集の注意：</b>バイナリの書き換えは、ファイルの形式によってはファイル自体を開けなくすることがあります。大切なファイルは、必ずコピーを取ってから試してください。</div>
+</div>
+
+<!-- ================= 第9章 ================= -->
+<div class="chap-sec" id="ch9">
+<h1 class="chap"><span class="no">第9章</span>制限事項と困ったときは</h1>
+<p>このツールには、仕組み上どうしてもできないこと・条件付きのこと があります。あらかじめ知っておくと、無駄に悩まずに済みます。</p>
+<h2>9.1　制限事項の一覧</h2>
+<table>
+  <tr><th style="width:32%">項目</th><th>内容</th></tr>
+  <tr><td>Pythonの実行にはネット接続が必要</td><td>実行エンジン（Pyodide）をCDNから読み込むためです。チェックや編集、Cの実行はオフラインでも動きます。Pythonの版は実行エンジン側で決まっており（3.12系）、3.10〜3.13のような版の切り替えはできません。</td></tr>
+  <tr><td>貼付に許可が要る場合がある</td><td>ブラウザの仕様です。許可ダイアログが出たら許可してください。ダメな場合は Ctrl+V（⌘+V）を使ってください。</td></tr>
+  <tr><td>ステップ実行で記録できないもの</td><td>ステップ数は最大3,000まで。Cではポインタ、構造体・共用体の変数、typedefの変数、多次元配列、配列の引数は記録されません（第4章 4.2）。</td></tr>
+  <tr><td>Cの実行範囲（PicoC）</td><td>内蔵の小さなCインタプリタで実行します。本格的なコンパイラとは対応範囲が違うため、高度な機能を使うプログラムは動かないことがあります。実行は5秒でタイムアウトします。別ファイルの .c は自動リンクされません（第4章 4.6）。</td></tr>
+  <tr><td>Kotlinは実行できない</td><td>チェック専用です（第6章）。</td></tr>
+  <tr><td>自動作成・APIは外部サービス依存</td><td>生成プログラムや接続テストは公開APIへアクセスします。API側の提供終了・混雑などで、一時的にデータが取れないことがあります。カタログのバッジ（検証OK／提供終了）は確認時点の状態です。</td></tr>
+  <tr><td>保存はブラウザ内だけ</td><td>タブや設定はブラウザの保存領域に保存されます。ブラウザのデータを消すと消えます。大切なものは別途ファイルに控えてください（第2章 2.8）。フォルダへ直接保存する形にはなっていません。</td></tr>
+  <tr><td>アニメ検索について</td><td>自動作成の「アニメ検索」が使う外部API（Jikan）は、提供が止まっている可能性が高い状態です。検索してもデータが返らないことがあります。</td></tr>
+</table>
+<h2>9.2　困ったときは</h2>
+<table>
+  <tr><th style="width:32%">症状</th><th>確認すること</th></tr>
+  <tr><td>Pythonが実行できない・ずっと待たされる</td><td>ネット接続を確認してください。初回はエンジンの読み込みに時間がかかります。少し待ってから再実行してください。</td></tr>
+  <tr><td>実行結果が見えない</td><td>画面を下へスクロールしてください（実行時は自動でコンソールへ移動します）。Cモードでは「▶ 実行」タブから実行しているか確認してください。</td></tr>
+  <tr><td>#include したファイルが読めない</td><td>①そのファイルがCモードのタブにあるか、②タブ名が半角英数字か、③本体から <code>#include "名前"</code> と書いているか、を確認してください（第4章 4.6）。</td></tr>
+  <tr><td>暗い画面で文字が見えにくい</td><td>⚙ 設定でシンタックス色とエディタ背景色を調整してください（第2章 2.7）。画面全体の明るさはOS・ブラウザの設定に従います。</td></tr>
+  <tr><td>貼付ボタンが反応しない</td><td>ブラウザの許可が必要です。許可できない環境では Ctrl+V（⌘+V）を使ってください。</td></tr>
+  <tr><td>画面の下のほうが見えない</td><td>ページ全体をスクロールしてください。ヘッダーは固定されていないので、長いパネルを開いても下までたどれます。</td></tr>
+</table>
+<p class="small">言語職人 Ver.20261201-12 操作マニュアル／作成：2026年12月1日 13:04（日本時間）／Snow Moon</p>
+</div>
+
+</body>
+</html>
