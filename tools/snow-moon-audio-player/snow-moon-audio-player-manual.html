@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Snow Moon Audio Player 操作マニュアル</title>
+<style>
+@page {
+size: A4 portrait;
+margin: 18mm 16mm 16mm 16mm;
+@bottom-left { content: "Snow Moon Audio Player 操作マニュアル"; font-size: 7.5pt; color: #8a94a6;}
+@bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6;}
+@bottom-center { content: "作成：2026年12月1日 13:18（日本時間）"; font-size: 7.5pt; color: #8a94a6;}
+}
+@page cover { margin: 0; @bottom-left { content: none;} @bottom-right { content: none;} @bottom-center { content: none;}}
+html { font-size: 10pt;}
+body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0;}
+.cover { page: cover; width: 210mm; height: 296mm; background: #17130f; color: #f0e6d2; position: relative;}
+.cover .band { background: #c9a227; height: 10mm;}
+.cover .inner { padding: 30mm 20mm 0 20mm;}
+.cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff;}
+.cover .logo span { color: #ffd98a;}
+.cover .badge { display: inline-block; background: #8a5a20; color: #fff2d8; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm;}
+.cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff;}
+.cover .sub { font-size: 13pt; color: #b8a888;}
+.cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #b8a888; border-top: 0.3mm solid #57493a; padding-top: 5mm; line-height: 1.9;}
+.cover .meta b { color: #f0e6d2;}
+h1.chap { font-size: 17pt; color: #4a3410; border-bottom: 1mm solid #c9a227; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid;}
+h1.chap .no { color: #a87c1e; margin-right: 3mm;}
+h2 { font-size: 12.5pt; color: #5a4214; border-left: 1.6mm solid #c9a227; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid;}
+h3 { font-size: 10.8pt; color: #1d2733; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid;}
+p { margin: 0 0 2.6mm 0;}
+ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm;}
+li { margin-bottom: 1.1mm;}
+ol.steps > li { margin-bottom: 1.6mm;}
+.chap-sec { page-break-before: always;}
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto;}
+th { background: #f5ecd7; color: #5a4214; border: 0.2mm solid #d3c096; padding: 1.4mm 2mm; text-align: left; font-weight: bold;}
+td { border: 0.2mm solid #d3c096; padding: 1.4mm 2mm; vertical-align: top;}
+tr { page-break-inside: avoid;}
+.note { background: #faf6ec; border-left: 1.2mm solid #c9a227; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt;}
+.warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt;}
+.tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt;}
+code,.mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #f0ead8; padding: 0 1mm; border-radius: 0.8mm;}
+.btn { font-weight: bold; color: #5a4214;}
+.diagram { border: 0.35mm solid #57493a; margin: 3mm 0 4mm 0; font-size: 8.6pt; page-break-inside: avoid;}
+.diagram .d-title { background: #17130f; color: #f0e6d2; padding: 1.8mm 3mm; font-weight: bold;}
+.diagram .d-row { background: #fbf7ec; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #d3c096;}
+.diagram .d-row.alt { background: #f1e8d2;}
+.diagram .tag { display: inline-block; background: #8a5a20; color: #fff; border-radius: 1mm; padding: 0 1.6mm; margin-right: 1.5mm; font-weight: bold; font-size: 8pt;}
+.toc { margin-top: 4mm;}
+.toc a { color: #1d2733; text-decoration: none;}
+.toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0;}
+.toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a;}
+.toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61;}
+.toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a;}
+.small { font-size: 8.8pt; color: #55617a;}
+.figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm;}
+</style>
+</head>
+<body>
+<!-- ================= 表紙 ================= -->
+<div class="cover">
+<div class="band"></div>
+<div class="inner">
+<div class="logo">Snow Moon <span>Audio Player</span></div>
+<div class="badge">【音響職人】『桜色メモリアル』推奨BGM 全75曲 専用プレイヤー</div>
+<h1>Snow Moon<br>Audio Player<br>操作マニュアル</h1>
+<div class="sub">サーバーの曲も、パソコンの中の曲も。<br>音にこだわる人のための、高音質プレイヤーの入門書</div>
+<div class="meta">
+<div><b>対応バージョン：</b>Ver.20261129.1.71</div>
+<div><b>対象ファイル：</b>snow-moon-audio-player.html（単一ファイルHTML）</div>
+<div><b>作成日時：</b>2026年12月1日 13:18（日本時間）</div>
+<div><b>著者：</b>Snow Moon</div>
+</div>
+</div>
+</div>
+
+<!-- ================= 目次 ================= -->
+<h1 class="chap"><span class="no">目次</span></h1>
+<div class="toc">
+<div class="lv1"><a href="#ch1">第1章　はじめに</a></div>
+<div class="lv2"><a href="#ch1-1">1.1　このソフトでできること</a></div>
+<div class="lv2"><a href="#ch1-2">1.2　開き方と動作環境</a></div>
+<div class="lv2"><a href="#ch1-3">1.3　画面の構成</a></div>
+<div class="lv1"><a href="#ch2">第2章　曲の読み込みと曲リスト</a></div>
+<div class="lv2"><a href="#ch2-1">2.1　音源の場所（サーバー／同じ場所の bgm フォルダ）</a></div>
+<div class="lv2"><a href="#ch2-2">2.2　絞り込みタブ</a></div>
+<div class="lv2"><a href="#ch2-3">2.3　フォルダから読み込む</a></div>
+<div class="lv2"><a href="#ch2-4">2.4　URLで曲を追加する</a></div>
+<div class="lv2"><a href="#ch2-5">2.5　選曲再生（好きな曲だけを順番に聴く）</a></div>
+<div class="lv2"><a href="#ch2-6">2.6　対応形式と、曲の情報表示</a></div>
+<div class="lv1"><a href="#ch3">第3章　再生の基本操作</a></div>
+<div class="lv2"><a href="#ch3-1">3.1　再生ボタン（トランスポート）</a></div>
+<div class="lv2"><a href="#ch3-2">3.2　シークバーと波形表示</a></div>
+<div class="lv2"><a href="#ch3-3">3.3　再生速度を変える</a></div>
+<div class="lv2"><a href="#ch3-4">3.4　再生モード（連続／ランダム／1曲リピート）</a></div>
+<div class="lv1"><a href="#ch4">第4章　音量とトーンコントロール</a></div>
+<div class="lv2"><a href="#ch4-1">4.1　ツマミの使い方（誤操作防止つき）</a></div>
+<div class="lv2"><a href="#ch4-2">4.2　各ツマミの働き</a></div>
+<div class="lv2"><a href="#ch4-3">4.3　EXCITER／LOUDNESS／RESET／Pure Direct</a></div>
+<div class="lv1"><a href="#ch5">第5章　便利な再生機能</a></div>
+<div class="lv2"><a href="#ch5-1">5.1　A-Bリピート</a></div>
+<div class="lv2"><a href="#ch5-2">5.2　音量をそろえる（正規化）</a></div>
+<div class="lv2"><a href="#ch5-3">5.3　クロスフェード</a></div>
+<div class="lv2"><a href="#ch5-4">5.4　逆再生</a></div>
+<div class="lv2"><a href="#ch5-5">5.5　カラオケ（ボーカルカット）</a></div>
+<div class="lv1"><a href="#ch6">第6章　イコライザーとヘッドホン補正</a></div>
+<div class="lv2"><a href="#ch6-1">6.1　31バンド グラフィックイコライザー</a></div>
+<div class="lv2"><a href="#ch6-2">6.2　プリセット</a></div>
+<div class="lv2"><a href="#ch6-3">6.3　ヘッドホン補正を読む</a></div>
+<div class="lv1"><a href="#ch7">第7章　空間（残響）とデザイン</a></div>
+<div class="lv2"><a href="#ch7-1">7.1　空間プリセット</a></div>
+<div class="lv2"><a href="#ch7-2">7.2　空間の強さ</a></div>
+<div class="lv2"><a href="#ch7-3">7.3　テーマ（デザイン）の切り替え</a></div>
+<div class="lv1"><a href="#ch8">第8章　メーターとアナライザー</a></div>
+<div class="lv2"><a href="#ch8-1">8.1　アナログVUメーター</a></div>
+<div class="lv2"><a href="#ch8-2">8.2　スペクトラムとスペクトルアナライザー</a></div>
+<div class="lv1"><a href="#ch9">第9章　スマホでの使い方</a></div>
+<div class="lv1"><a href="#ch10">第10章　設定の保存・言語・更新</a></div>
+<div class="lv1"><a href="#ch11">第11章　制限事項と困ったときは</a></div>
+</div>
+
+<!-- ================= 第1章 ================= -->
+<div class="chap-sec" id="ch1">
+<h1 class="chap"><span class="no">第1章</span>はじめに</h1>
+
+<h2 id="ch1-1">1.1　このソフトでできること</h2>
+<p>「Snow Moon Audio Player」（通称）は、ゲーム『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM 全75曲（楽曲41曲＋カフェBGM 34曲）を聴くための、音質にこだわった音楽プレイヤーです。ファイルは <code>snow-moon-audio-player.html</code> の1つだけ。インストールは不要で、ブラウザで開くだけで使えます。</p>
+<p>ふつうのプレイヤーとしての再生機能に加えて、次のような「音を整える・音を楽しむ」機能を備えています。</p>
+<table>
+<tr><th style="width:30%">機能</th><th>概要</th></tr>
+<tr><td>3つの音源</td><td>ゲームサーバーから配信される75曲のほか、自分のパソコンのフォルダ内の曲、URLで指定した曲も再生できます</td></tr>
+<tr><td>トーンコントロール</td><td>アンプ風のツマミ6つ（SUB／BASS／MID／TREBLE／BALANCE／VOLUME）で音色と音量を調整</td></tr>
+<tr><td>31バンドEQ</td><td>20Hz〜20kHz を31分割したグラフィックイコライザーと、ヘッドホン補正（AutoEQ形式）</td></tr>
+<tr><td>空間（残響）</td><td>コンサートホールや大聖堂など10種類の響きを再現。強さも調整できます</td></tr>
+<tr><td>再生アシスト</td><td>曲ごとの音量をそろえる（正規化）、クロスフェード、A-Bリピート、逆再生、カラオケ（ボーカルカット）、再生速度の変更</td></tr>
+<tr><td>メーター類</td><td>アナログVUメーター、スペクトラム、スペクトルアナライザー、波形表示で「音を見ながら」聴けます</td></tr>
+</table>
+<div class="note"><b>方針について：</b>このプレイヤーは「玄人向け・マニア向け」が方針です。最初から全機能が画面に並んでいます。まずは曲を選んで再生し、気になるところだけ少しずつ触ってみてください。</div>
+
+<h2 id="ch1-2">1.2　開き方と動作環境</h2>
+<ol class="steps">
+<li><code>snow-moon-audio-player.html</code> をブラウザ（Chrome、Edge、Firefox、Safari など）で開きます。</li>
+<li>画面が表示されれば準備完了です。アカウント登録やログインは要りません。</li>
+<li>曲リストの曲名をタップ（クリック）すると再生が始まります。</li>
+</ol>
+<ul>
+<li><b>標準の音源はゲームサーバー</b>なので、75曲を聴くにはネット接続が必要です（第2章 2.1）。</li>
+<li>パソコンのフォルダから読み込んだ曲は、ネットがなくても再生できます（第2章 2.3）。</li>
+<li>音の加工（EQや残響など）はブラウザの Web Audio 機能を使います。ごく古いブラウザでは一部の機能が動かないことがあります。</li>
+</ul>
+
+<h2 id="ch1-3">1.3　画面の構成</h2>
+<p>画面は「デッキ」と呼ばれる枠が上から順に並んだ構成です。スマホの細い画面では、上部に移動専用のジャンプタブバーが出ます（第9章）。</p>
+<div class="diagram">
+<div class="d-title">🎵 Snow Moon Audio Player　Ver.20261129.1.71／Snow Moon　　🌐 English　🔄 更新</div>
+<div class="d-row"><span class="tag">再生デッキ</span>曲情報（曲名・説明・ファイル情報）、アナログVUメーター、波形、シークバー、再生ボタン、再生モード、音色ツマミ（SUB／BASS／MID／TREBLE／BALANCE／VOLUME）、EXCITER／LOUDNESS／RESET／Pure Direct</div>
+<div class="d-row alt"><span class="tag">曲リスト</span>絞り込みタブ（全曲／楽曲／BGM／Local／URL）、曲の一覧、音源切替・フォルダ読込・URL追加</div>
+<div class="d-row"><span class="tag">アナライザー</span>スペクトルアナライザー（音の成分を曲線で表示）と、出力情報（OUTPUT）</div>
+<div class="d-row alt"><span class="tag">EQデッキ</span>EQカーブ表示、31バンド グラフィックイコライザー、プリセット、ヘッドホン補正</div>
+<div class="d-row"><span class="tag">空間デッキ</span>空間（残響）プリセット、空間の強さ、カラオケ、テーマ（デザイン）切替</div>
+<div class="d-row alt">使い方の説明（画面の一番下）</div>
+</div>
+<p class="figcap">図1-1　画面構成の模式図</p>
+<p>音の通り道は「音源 → トーンコントロール → 31バンドEQ → ヘッドホン補正 → エキサイター（高音補完）→ 音量の正規化 → 空間（残響）→ 出力」の順です。<span class="btn">Pure Direct</span> を押したときだけ、この加工をすべて通さずに直接出力します（第4章 4.3）。</p>
+</div>
+
+<!-- ================= 第2章 ================= -->
+<div class="chap-sec" id="ch2">
+<h1 class="chap"><span class="no">第2章</span>曲の読み込みと曲リスト</h1>
+
+<h2 id="ch2-1">2.1　音源の場所（サーバー／同じ場所の bgm フォルダ）</h2>
+<p>標準の75曲は、曲リスト下部の <span class="btn">🌐 音源：サーバー</span> ボタンで音源の場所を切り替えます。押すごとに2つの場所が入れ替わります。</p>
+<table>
+<tr><th style="width:28%">表示</th><th>意味</th></tr>
+<tr><td>🌐 音源：サーバー</td><td>ゲームサーバー（xsnowmoon.github.io）から曲を読みます。ネット接続が必要です</td></tr>
+<tr><td>💾 音源：Local</td><td>このHTMLファイルと同じ場所にある <code>bgm/</code> フォルダから読みます。自分のサーバーやパソコンに一式を置いている場合に使います</td></tr>
+</table>
+<p>切り替えると、再生中の曲も新しい場所から読み直されます（再生位置は引き継がれます）。</p>
+<div class="note"><b>「Local」タブとの違い：</b>ここでいう Local は「HTMLと同じ場所の bgm フォルダ」のことです。パソコンの好きなフォルダから読み込む機能は別で、曲リストの「Local」タブに入ります（2.3）。名前が似ているので注意してください。</div>
+
+<h2 id="ch2-2">2.2　絞り込みタブ</h2>
+<p>曲リストの上にあるタブで、表示する曲を絞り込めます。</p>
+<table>
+<tr><th style="width:22%">タブ</th><th>表示される曲</th></tr>
+<tr><td>全曲</td><td>標準の75曲すべて（楽曲41＋カフェBGM 34）</td></tr>
+<tr><td>楽曲</td><td>楽曲41曲だけ</td></tr>
+<tr><td>BGM</td><td>カフェBGM 34曲だけ</td></tr>
+<tr><td>Local</td><td>フォルダから読み込んだ曲（2.3）。未読込のときは案内文が表示されます</td></tr>
+<tr><td>URL</td><td>URLで追加した曲（2.4）。まだ追加していないときは、タブを押すとURL入力欄にカーソルが移ります</td></tr>
+</table>
+<ul>
+<li>曲の行をタップすると、その曲を再生します。再生中の行は色が変わります。</li>
+<li>各行の先頭には <span class="btn">選択</span> ボタンがあり、「選曲再生」（2.5）に使う曲を選べます。</li>
+<li>タブを切り替えて曲の種類（ライブラリ／Local／URL）が変わると、再生は止まり、選択も解除されます。</li>
+</ul>
+
+<h2 id="ch2-3">2.3　フォルダから読み込む</h2>
+<p>自分のパソコンにある曲も聴けます。</p>
+<ol class="steps">
+<li>曲リスト下部の <span class="btn">📁 フォルダを選ぶ</span> を押します。</li>
+<li>フォルダを選ぶ画面が出るので、曲の入ったフォルダを選びます。</li>
+<li>フォルダ内の音声ファイルが、曲リストの「Local」タブに入ります。曲名順に並びます。</li>
+</ol>
+<ul>
+<li>対象は音声ファイル（MP3／FLAC／WAV／OGG／Opus／WebM／M4A／AAC）だけです。それ以外のファイルは無視されます。</li>
+<li><b>「下位フォルダも含める」</b>にチェックを入れてから読み込むと、フォルダの中のフォルダ（下位フォルダ）の曲も読み込みます。その曲の行には、フォルダの場所（相対パス）がメモ欄に表示されるので、同名の曲も見分けられます。チェックの状態は次回も覚えられます。</li>
+<li>直下に曲がなく、下位フォルダにだけ曲がある場合は、チェックを入れて読み直してください。</li>
+</ul>
+<div class="warn"><b>読み直すと消えます：</b>フォルダから読み込んだ曲は、その場かぎりの読み込みです。ページを再読み込み（更新）すると一覧は空に戻るので、もう一度フォルダを選んでください。これはブラウザの仕様による制限です。</div>
+
+<h2 id="ch2-4">2.4　URLで曲を追加する</h2>
+<ol class="steps">
+<li>曲リスト下部の入力欄に、音声ファイルのURL（<code>https://…</code>）を貼ります。</li>
+<li><span class="btn">🔗 URLを追加</span> を押す（または入力欄で Enter）。曲が「URL」タブに追加され、すぐ再生が始まります。</li>
+</ol>
+<ul>
+<li>同じURLをもう一度追加しても、重複せずその曲を再生します。</li>
+<li>URLは <code>http://</code> か <code>https://</code> で始まる形で入れてください。</li>
+</ul>
+<div class="note"><b>音が出ないことがあります：</b>相手のサイトの設定によっては、外部から読み込む曲が無音になることがあります。その場合は <span class="btn">Pure Direct</span>（第4章 4.3）を押すと再生できることがあります。また、フォルダ読込と同じく、追加したURLの一覧はページの再読み込みで消えます。</div>
+
+<h2 id="ch2-5">2.5　選曲再生（好きな曲だけを順番に聴く）</h2>
+<p>75曲の中から好きな曲だけを選んで、並んだ順に再生できます。</p>
+<ol class="steps">
+<li>聴きたい曲の行の先頭にある <span class="btn">選択</span> ボタンを押します（複数選べます。もう一度押すと解除）。</li>
+<li>再生デッキの <span class="btn">▶ 選曲再生</span> を押します。ボタンには選んだ曲数が表示されます。</li>
+<li>選んだ曲だけが、リストに並んでいる順番で再生されます。最後の曲が終わると止まります。</li>
+</ol>
+<ul>
+<li>選曲再生の途中でも <span class="btn">⏭</span>（次の曲）で次の選択曲へ、<span class="btn">⏮</span>（前の曲）で前の選択曲へ移れます。</li>
+<li>1曲リピート（第3章 3.4）がONのときは、同じ曲を繰り返します。</li>
+<li>曲の行を直接タップして再生すると、選曲再生は解除され、通常の再生に戻ります。</li>
+</ul>
+
+<h2 id="ch2-6">2.6　対応形式と、曲の情報表示</h2>
+<p>対応形式は MP3／FLAC／WAV／OGG／Opus／M4A／AAC です。ただし最終的には<b>お使いのブラウザが再生できる形式</b>に限ります（たとえば FLAC はブラウザによって扱いが異なります）。</p>
+<p>再生デッキの曲情報の下には、今の曲のファイル情報が表示されます。</p>
+<table>
+<tr><th style="width:30%">表示例</th><th>意味</th></tr>
+<tr><td>📄 op01.mp3</td><td>ファイル名</td></tr>
+<tr><td>MP3 ／ Stereo</td><td>形式と、ステレオ／モノラルの別（ファイルのヘッダから実測します）</td></tr>
+<tr><td>44.1kHz/16bit</td><td>サンプリングレートとビット深度（形式によっては表示されないものもあります）</td></tr>
+<tr><td>5.23MB ／ 192kbps</td><td>ファイル容量とビットレート（容量が分からない曲では出ません）</td></tr>
+<tr><td>3:24</td><td>曲の長さ</td></tr>
+</table>
+<div class="tip"><b>Mono の曲について：</b>音源がモノラル（Mono）の曲は、VUメーターの左右の針が同じ動きになります。また、カラオケ機能（第5章 5.5）は使えません。</div>
+</div>
+
+<!-- ================= 第3章 ================= -->
+<div class="chap-sec" id="ch3">
+<h1 class="chap"><span class="no">第3章</span>再生の基本操作</h1>
+
+<h2 id="ch3-1">3.1　再生ボタン（トランスポート）</h2>
+<table>
+<tr><th style="width:18%">ボタン</th><th>働き</th></tr>
+<tr><td>⏮</td><td>前の曲へ。選曲再生のときは前の選択曲へ。再生履歴があるときは、前に聴いた曲へ戻ります</td></tr>
+<tr><td>⏪</td><td><b>短く押す</b>と10秒戻ります。<b>長押し</b>すると再生速度が遅くなります（第3章 3.3）</td></tr>
+<tr><td>▶／⏸</td><td>再生／一時停止。曲を選んでいないときに押すと、表示中の先頭の曲から再生します</td></tr>
+<tr><td>⏩</td><td><b>短く押す</b>と10秒進みます。<b>長押し</b>すると再生速度が速くなります（第3章 3.3）</td></tr>
+<tr><td>⏭</td><td>次の曲へ</td></tr>
+<tr><td>⏹</td><td>停止。再生位置も先頭に戻り、選曲再生も解除されます</td></tr>
+<tr><td>×1.00</td><td>今の再生速度の表示です（ボタンではありません）</td></tr>
+</table>
+<p>曲が読み込めなかったときは、曲情報のところに注意が表示されます。連続再生がONなら、少し待ってから自動で次の曲へ進みます。</p>
+
+<h2 id="ch3-2">3.2　シークバーと波形表示</h2>
+<ul>
+<li><b>シークバー</b>：曲情報の下にある横棒です。つまみを動かすと、その位置から再生します。左右の数字は「今の位置／曲の長さ」です。</li>
+<li><b>波形表示</b>：VUメーターの下に、曲全体の音の大きさの波形が出ます。再生が進んだ部分は明るい色になります。波形をタップ（クリック）すると、その位置へジャンプできます。</li>
+<li>波形は、曲を初めて再生するときに曲データを解析して作ります。解析した結果はブラウザに保存されるので、2回目からはすぐ表示されます。</li>
+<li>相手サイトの制限などで曲データを取得できない場合は、波形は表示されません（再生そのものはできます）。</li>
+</ul>
+
+<h2 id="ch3-3">3.3　再生速度を変える</h2>
+<p><span class="btn">⏪</span>／<span class="btn">⏩</span> を長押しすると、再生速度が段階的に変わります。押し続けると約0.45秒ごとに1段階ずつ変わり続けます。</p>
+<ul>
+<li>速度は ×0.10 から ×4.00 まで、14段階です（×0.10／0.25／0.50／0.67／0.75／0.90／1.00／1.10／1.25／1.50／2.00／2.50／3.00／4.00）。</li>
+<li>一番速い（遅い）ところでもう一段進もうとすると、等倍（×1.00）に戻ります。</li>
+<li>速度を変えても音の高さは変わりません（ピッチ保持）。ただしブラウザによっては効き方が異なることがあります。</li>
+<li>今の速度は、再生ボタンの並びの右端に「×1.25」のように表示されます。</li>
+</ul>
+
+<h2 id="ch3-4">3.4　再生モード（連続／ランダム／1曲リピート）</h2>
+<table>
+<tr><th style="width:26%">ボタン</th><th>働き（ONのとき）</th></tr>
+<tr><td>🔁 連続再生</td><td>曲が終わると自動で次の曲へ進みます。標準ではONです。OFFのときは1曲で止まります</td></tr>
+<tr><td>🔀 ランダム</td><td>表示中の曲の中からランダムな順番で再生します。同じ曲が続けて出ないよう工夫されています。曲が一巡すると組み直されます</td></tr>
+<tr><td>🔂 1曲リピート</td><td>今の曲を繰り返し再生します</td></tr>
+</table>
+<ul>
+<li>ボタンは押すごとにON／OFFが切り替わり、ONのときは色が付きます。</li>
+<li>ランダムと選曲再生を一緒に使うことはできません。選曲再生が優先されます。</li>
+<li>「次の曲」の決まり方の優先順位は、選曲再生 → 1曲リピート → ランダム → 並び順 です。</li>
+</ul>
+<div class="tip"><b>前の曲に戻りたいとき：</b><span class="btn">⏮</span> は再生履歴をもとに「さっき聴いた曲」へ戻る動きをします。ランダム再生でも、聴いた順にさかのぼれます。</div>
+</div>
+
+<!-- ================= 第4章 ================= -->
+<div class="chap-sec" id="ch4">
+<h1 class="chap"><span class="no">第4章</span>音量とトーンコントロール</h1>
+
+<h2 id="ch4-1">4.1　ツマミの使い方（誤操作防止つき）</h2>
+<p>再生デッキには、アンプ風の丸いツマミが6つあります。ツマミは<b>誤操作防止のため、最初はロックされています</b>。スクロール中にうっかり触れても音は変わりません。</p>
+<ol class="steps">
+<li>動かしたいツマミを<b>一度タップ（クリック）</b>します。ツマミが光って「押し込まれた」状態になります。</li>
+<li>その状態で、上下にドラッグして調整します。マウスホイールや、キーボードの矢印キー（ツマミを選んだ状態で）でも動かせます。</li>
+<li>5秒間操作しないと、自動でロックに戻ります。</li>
+</ol>
+<table>
+<tr><th style="width:30%">操作</th><th>動き</th></tr>
+<tr><td>上下ドラッグ</td><td>上に動かすと値が増え、下に動かすと減ります</td></tr>
+<tr><td>マウスホイール</td><td>1ノッチごとに少しずつ変わります（押し込み中のみ）</td></tr>
+<tr><td>矢印キー</td><td>ツマミにフォーカスがあるとき、↑→で増加、↓←で減少</td></tr>
+<tr><td>ダブルクリック</td><td>初期値に戻ります（トーン系は0dB、BALANCEは中央、VOLUMEは50%）</td></tr>
+</table>
+<p>この「一度タップしてから動かす」仕組みは、EQのスライダー（第6章）と空間の強さ（第7章）でも共通です。</p>
+
+<h2 id="ch4-2">4.2　各ツマミの働き</h2>
+<table>
+<tr><th style="width:20%">ツマミ</th><th>働き</th><th style="width:26%">範囲</th></tr>
+<tr><td>SUB</td><td>重低音（約60Hz以下）を増減します</td><td>−12〜＋12dB</td></tr>
+<tr><td>BASS</td><td>低音（約200Hz以下）を増減します</td><td>−12〜＋12dB</td></tr>
+<tr><td>MID</td><td>中音域（約1kHz）を増減します。声の通りに関わります</td><td>−12〜＋12dB</td></tr>
+<tr><td>TREBLE</td><td>高音（約3.2kHz以上）を増減します</td><td>−12〜＋12dB</td></tr>
+<tr><td>BALANCE</td><td>左右の音量バランス。中央が「C」、左寄せは「L」、右寄せは「R」で表示されます</td><td>L100〜C〜R100</td></tr>
+<tr><td>VOLUME</td><td>全体の音量です。一番大きなツマミです</td><td>0〜100%</td></tr>
+</table>
+<ul>
+<li>トーン系のツマミは0.5dB刻みで動き、0dB付近では軽い「クリック感」があって中央に止めやすくなっています。</li>
+<li>ツマミの下の数字が今の値です。そのまま覚えられるので、好みの設定をメモしておくと再現しやすくなります。</li>
+</ul>
+<div class="note"><b>ツマミの値は保存されません：</b>ページを再読み込みすると、ツマミは初期値（トーン系0dB、BALANCE中央、VOLUME 50%）に戻ります。保存される設定については第10章を見てください。</div>
+
+<h2 id="ch4-3">4.3　EXCITER／LOUDNESS／RESET／Pure Direct</h2>
+<table>
+<tr><th style="width:22%">ボタン</th><th>働き</th></tr>
+<tr><td>EXCITER</td><td>高音補完。MP3などで失われた高音を、倍音を作って補います。押すごとに「オフ → 弱 → 強 → オフ」と切り替わります。低ビットレートの音源で効果が出やすい機能です</td></tr>
+<tr><td>LOUDNESS</td><td>小さい音量でも低音・高音が痩せないように補正します。音量が小さいほど補正が強くかかります</td></tr>
+<tr><td>RESET</td><td>つまみを初期値に戻します（SUB／BASS／MID／TREBLEは0dB、BALANCEは中央、VOLUMEは50%）。EQや空間の設定は変わりません</td></tr>
+<tr><td>Pure Direct</td><td>すべての音響処理を通さず、音源をそのまま出力する「直結再生」です。音が出ないときの切り替えにもなります（下の注意を見てください）</td></tr>
+</table>
+<div class="warn"><b>音が出ないときは Pure Direct：</b>サイト側の設定（CORS）によっては、音響処理を通すと無音になる曲があります。その場合は <span class="btn">Pure Direct</span> を押してください。直結再生では、ツマミやEQ・空間などの加工は効かなくなりますが、VOLUMEツマミでの音量調整はできます。メーター類も動きません。</div>
+</div>
+
+<!-- ================= 第5章 ================= -->
+<div class="chap-sec" id="ch5">
+<h1 class="chap"><span class="no">第5章</span>便利な再生機能</h1>
+
+<h2 id="ch5-1">5.1　A-Bリピート</h2>
+<p>曲の一部分だけを繰り返し聴けます（サビの練習や、フレーズの確認に便利です）。</p>
+<ol class="steps">
+  <li>繰り返したい区間の<b>始まり</b>で <span class="btn">🔁 A-Bリピート</span> を押します（A点が決まります）。</li>
+  <li>区間の<b>終わり</b>でもう一度押します（B点が決まります）。以降、A〜Bの間を繰り返します。</li>
+  <li>もう一度押すと解除されます。</li>
+</ol>
+<ul>
+  <li>A点・B点の位置は波形表示の上に青い印で出ます。</li>
+  <li>B点は、A点より0.5秒以上後でないと設定できません（短すぎるとA点が置き直されます）。</li>
+  <li>別の曲へ移ると、A-Bリピートは自動で解除されます。</li>
+</ul>
+
+<h2 id="ch5-2">5.2　音量をそろえる（正規化）</h2>
+<p>曲ごとに録音レベルが違うと、曲が変わるたびに音量が大きく／小さくなって煩わしいものです。<span class="btn">🔉 音量をそろえる</span> をONにすると、曲の「聴感上の大きさ」（ラウドネス、単位はLUFS）を測って、目標値（−18 LUFS）に合わせて自動で音量を調整します。</p>
+<ul>
+  <li>測定は、曲を初めて再生するときに裏側で行われます。結果はブラウザに保存され、次回からはすぐ効きます。</li>
+  <li>測定には曲データ全体の取得が必要です。相手サイトの制限で取得できない曲は、そろえる対象になりません（その曲は元の音量で再生されます）。</li>
+  <li>極端な調整は行わず、音量の変更は約1/5倍〜4倍の範囲に収めます。</li>
+</ul>
+
+<h2 id="ch5-3">5.3　クロスフェード</h2>
+<p><span class="btn">🌗 クロスフェード</span> を押すと、曲の切り替わり方を設定できます。押すごとに「オフ → 2秒 → 4秒 → 6秒 → 8秒 → 12秒 → オフ」と切り替わります。</p>
+<ul>
+  <li>ONのときは、曲の終わりが近づくと前の曲が少しずつ小さくなり、次の曲が少しずつ大きくなって、なめらかにつながります。</li>
+  <li>対象は「連続再生」または「選曲再生」で自動的に次へ進むときです。1曲リピートのときや、Pure Direct のときは働きません。</li>
+  <li>自分で <span class="btn">⏭</span> を押して曲を変えたときは、通常の切り替わりになります。</li>
+</ul>
+
+<h2 id="ch5-4">5.4　逆再生</h2>
+<p><span class="btn">⏮ 逆再生</span> を押すと、今の曲を後ろ向きに再生します。</p>
+<ol class="steps">
+  <li>曲を選んだ状態で <span class="btn">⏮ 逆再生</span> を押します。</li>
+  <li>曲全体を読み込んで準備します（曲の長さや通信環境によっては少し時間がかかります）。</li>
+  <li>再生中の位置から（先頭付近のときは曲の終わりから）逆向きに再生されます。もう一度押すと止まります。</li>
+</ol>
+<ul>
+  <li>逆再生中も速度変更（第3章 3.3）が効きます。</li>
+  <li>曲データを丸ごと取得できない曲（相手サイトの制限がある場合など）は、逆再生できません。その旨が曲情報のところに表示されます。</li>
+  <li>逆再生を始めると、Pure Direct は自動で解除されます（逆再生には音響処理の経路が必要なため）。</li>
+</ul>
+
+<h2 id="ch5-5">5.5　カラオケ（ボーカルカット）</h2>
+<p>空間デッキの <span class="btn">🎤 カラオケ</span> ボタンを押すと、ボーカルカット（センターキャンセル）が切り替わります。押すごとに「オフ → 弱 → 強 → オフ」です。</p>
+<ul>
+  <li>仕組みは、ステレオの左右で共通している音（中央に定位する歌声など）を打ち消すというものです。中央にある楽器も一緒に小さくなります。</li>
+  <li><b>Mono（モノラル）の曲では使えません。</b>Monoの曲で再生中にカラオケがONだった場合は、自動でオフになります。</li>
+  <li>曲によって効果の出方は大きく異なります。歌が完全に消えるわけではありません。</li>
+</ul>
+</div>
+
+<!-- ================= 第6章 ================= -->
+<div class="chap-sec" id="ch6">
+<h1 class="chap"><span class="no">第6章</span>イコライザーとヘッドホン補正</h1>
+
+<h2 id="ch6-1">6.1　31バンド グラフィックイコライザー</h2>
+<p>EQデッキには、音の周波数を31に分けて個別に増減できるグラフィックイコライザー（1/3オクターブ刻み、20Hz〜20kHz）があります。各バンドは −12dB〜＋12dB の範囲で調整できます。</p>
+<ol class="steps">
+  <li>動かしたいバンドを<b>一度タップ</b>します（誤操作防止。第4章 4.1と同じ仕組みです）。そのバンドだけが有効になります。</li>
+  <li>縦スライダーを上下に動かして調整します。バンドの下の数字が今の値（dB）です。</li>
+  <li>細かく合わせたいときは、スライダーの上下にある <span class="btn">＋</span>／<span class="btn">−</span> ボタンで1dBずつ動かせます（有効になっているバンドだけ効きます）。</li>
+  <li>5秒間操作しないと自動でロックに戻ります。バンドの並びは左右にスライドしてスクロールできます。</li>
+</ol>
+<ul>
+  <li>スライダーの上には、今のEQの形（周波数カーブ）が小さなグラフで表示されます。再生中はその上に音のスペクトラムも重なって動きます。</li>
+  <li>一番低いバンド（20Hz）は低い側全体を持ち上げる形、一番高いバンド（20kHz）は高い側全体を持ち上げる形で効きます。</li>
+</ul>
+<div class="note"><b>EQの値も保存されません：</b>ページを再読み込みすると、EQはすべて0dB（フラット）に戻ります。お気に入りの形はプリセット（6.2）で近いものを選ぶか、値をメモしておいてください。</div>
+
+<h2 id="ch6-2">6.2　プリセット</h2>
+<p>代表的な5つの形がボタンになっています。押すと31バンド全部がその形にセットされます（そのあと個別に直すこともできます）。</p>
+<table>
+  <tr><th style="width:24%">プリセット</th><th>形と向いている聴き方</th></tr>
+  <tr><td>フラット</td><td>すべて0dB。補正なしの素の音に戻します</td></tr>
+  <tr><td>低音ブースト</td><td>低い音を持ち上げます。迫力がほしいとき</td></tr>
+  <tr><td>高音きらきら</td><td>高い音を持ち上げます。きらびやかさや空気感がほしいとき</td></tr>
+  <tr><td>まったり</td><td>低音を少し上げ、高音を下げます。長時間聴いても疲れにくい音</td></tr>
+  <tr><td>ドンシャリ</td><td>低音と高音を持ち上げ、中音を少し下げます。元気な音</td></tr>
+</table>
+
+<h2 id="ch6-3">6.3　ヘッドホン補正を読む</h2>
+<p>ヘッドホンやイヤホンには機種ごとの音の癖があります。「ヘッドホン補正」は、その癖を打ち消す設定ファイルを読み込んで、EQの後ろで自動補正する機能です。</p>
+<ol class="steps">
+  <li><span class="btn">🎧 ヘッドホン補正を読む</span> を押し、補正ファイル（AutoEQ の ParametricEQ.txt 形式）を選びます。</li>
+  <li>読み込みに成功すると、状態表示が「🎧 補正ON：○バンド（プリアンプ ○dB)」に変わります。</li>
+  <li>やめるときは <span class="btn">補正クリア</span> を押します。</li>
+</ol>
+<ul>
+  <li>対応する形式は AutoEQ の ParametricEQ（.txt）だけです。それ以外の形式は読み込めません。</li>
+  <li>補正は最大10バンドまで使われます。ファイルに書かれたプリアンプ（全体の音量調整）も反映されます。</li>
+  <li><b>補正の設定は保存されます。</b>次に開いたときも、読み込んだ補正がそのまま有効になっています（第10章）。</li>
+</ul>
+<div class="tip"><b>補正ファイルの入手先：</b>AutoEQ（autoeq.app など）で自分のヘッドホンの機種名を検索し、「ParametricEQ.txt」をダウンロードするのが一般的な方法です。</div>
+</div>
+
+<!-- ================= 第7章 ================= -->
+<div class="chap-sec" id="ch7">
+<h1 class="chap"><span class="no">第7章</span>空間（残響）とデザイン</h1>
+
+<h2 id="ch7-1">7.1　空間プリセット</h2>
+<p>空間デッキでは、音に「場所の響き」（残響）を付けられます。残響の元になる音（インパルス応答）は、選ぶたびにその場で合成されます。</p>
+<table>
+  <tr><th style="width:24%">プリセット</th><th>響きの特徴</th></tr>
+  <tr><td>オフ</td><td>残響なし（素の音）</td></tr>
+  <tr><td>🎻 コンサートホール</td><td>残響 約3.2秒。長く深い響きが重なります</td></tr>
+  <tr><td>🎤 ライブハウス</td><td>残響 約1.4秒。壁の反響が近く、生々しく前に出ます</td></tr>
+  <tr><td>🪩 クラブ</td><td>残響 約2.2秒。暗めの響きで低音がうねります</td></tr>
+  <tr><td>🏛 多目的ホール</td><td>残響 約2.0秒。ホールとライブの中間くらいの広がり</td></tr>
+  <tr><td>🎙 スタジオ</td><td>残響 約0.4秒。ほぼ残響なし、輪郭が締まります</td></tr>
+  <tr><td>🏠 リビング</td><td>残響 約0.8秒。自宅の部屋で鳴らすような軽い響き</td></tr>
+  <tr><td>🏯 伝統建築</td><td>残響 約3.0秒。木の建物の、暗くて深い響き</td></tr>
+  <tr><td>⛪ 大聖堂</td><td>残響 約6.0秒。一番長く深い残響です</td></tr>
+  <tr><td>🌳 野外</td><td>残響の尾はなし。遠くの反響が数回返るエコーだけ</td></tr>
+  <tr><td>🎧 空間オーディオ</td><td>左右を混ぜて広がりを作ります（ヘッドホン向き）。Monoの曲では残響ぶんだけ効きます</td></tr>
+</table>
+<p>ボタンの下には、今選んでいる空間の説明文が出ます。空間の選択は保存されません（再読み込みすると「オフ」に戻ります）。</p>
+
+<h2 id="ch7-2">7.2　空間の強さ</h2>
+<ul>
+  <li><b>空間の強さ</b>スライダーで、残響の混ざり具合を 30%〜200% の範囲で調整できます。標準は100%です。</li>
+  <li>このスライダーも誤操作防止つきです。一度タップしてから動かしてください（第4章 4.1と同じ仕組み）。</li>
+  <li><span class="btn">リセット</span> ボタンを押すと100%に戻ります。</li>
+</ul>
+
+<h2 id="ch7-3">7.3　テーマ（デザイン）の切り替え</h2>
+<p>空間デッキの一番下の「🎨 デザイン」で、画面の色合いを切り替えます。選んだテーマは保存され、次回も同じテーマで開きます。</p>
+<table>
+  <tr><th style="width:24%">テーマ</th><th>見た目</th></tr>
+  <tr><td>📱 端末連動</td><td>お使いの端末のライト／ダーク設定に合わせて、ライトとダークが自動で切り替わります</td></tr>
+  <tr><td>☀ ライト</td><td>明るい色合い</td></tr>
+  <tr><td>🌙 ダーク</td><td>黒基調で落ち着いた色合い</td></tr>
+  <tr><td>🕰 レトロ</td><td>茶色と金の、アンプ風の色合い（標準）</td></tr>
+  <tr><td>🌸 桜色</td><td>『桜色メモリアル』と同じピンク基調。画面に桜の花びらが舞います</td></tr>
+  <tr><td>🪶 ブラック</td><td>真っ黒な背景に赤い差し色の、硬派な色合い</td></tr>
+</table>
+</div>
+
+<!-- ================= 第8章 ================= -->
+<div class="chap-sec" id="ch8">
+<h1 class="chap"><span class="no">第8章</span>メーターとアナライザー</h1>
+
+<h2 id="ch8-1">8.1　アナログVUメーター</h2>
+<p>再生デッキには、昔のアンプのようなアナログVUメーターが左右2つ並んでいます。再生中だけ針が動きます。</p>
+<ul>
+  <li>針の動きは本物のアナログメーターらしく、音に少し遅れてゆったり追いかけます。</li>
+  <li>目盛りは「0VU＝−14dBFS」という校正（K-14）で表示しています。メーター左上の数字は今のレベル（dB）です。</li>
+  <li>レベルが0VU以上になると、右上の<b>ピークランプ</b>が約1.2秒間点灯します。音が大きすぎる目安にしてください。</li>
+  <li>Monoの曲は、左右の針が同じ動きになります。</li>
+  <li>Pure Direct のときは、メーターには音が通らないため針は動きません。</li>
+</ul>
+<div class="note"><b>VUメーターは「眺めて楽しむ」ためのものです：</b>表示だけの補正で、音そのものは変えていません。</div>
+
+<h2 id="ch8-2">8.2　スペクトラムとスペクトルアナライザー</h2>
+<table>
+  <tr><th style="width:30%">表示</th><th>場所と内容</th></tr>
+  <tr><td>スペクトラム</td><td>EQデッキの上部。今鳴っている音の周波数成分を、40本の棒グラフで簡易表示します（再生中のみ）</td></tr>
+  <tr><td>スペクトルアナライザー</td><td>専用デッキ。周波数を対数軸（30Hz〜20kHz）で、左チャンネル（青）と右チャンネル（白）の曲線で表示します。赤い線はピーク（最大値）の保持表示です</td></tr>
+  <tr><td>OUTPUT</td><td>アナライザーの下の1行。出力のサンプリングレート（例：OUTPUT: 48,000Hz / 32bit float / グライコ31バンド / VU校正 0VU=-14dBFS）を表示します。サンプリングレートはお使いの環境によって変わります</td></tr>
+</table>
+<p>どちらの表示も、再生が止まっているときは静止します。Pure Direct のときは表示されません。</p>
+</div>
+
+<!-- ================= 第9章 ================= -->
+<div class="chap-sec" id="ch9">
+<h1 class="chap"><span class="no">第9章</span>スマホでの使い方</h1>
+<p>画面の幅が狭い（640px以下）スマホでは、見やすいようにレイアウトが少し変わります。機能そのものはパソコンと同じです。</p>
+<table>
+  <tr><th style="width:30%">スマホでの違い</th><th>内容</th></tr>
+  <tr><td>ジャンプタブバー</td><td>画面の上に「▶️ 再生／🔈 音響／🎼 選曲／🎚 EQ／⚙️ 設定」のバーが出ます。押すとその区分までスクロールするだけの、移動専用ボタンです（画面の中身は隠れません）。手でスクロールしたときも、今見ている区分のタブが光って追いかけます。「⚙️ 設定」は空間デッキの一番上へ移動します</td></tr>
+  <tr><td>ツマミの並び</td><td>ツマミは3列に整列します。音量まわり（ツマミ＋EXCITER等のボタン）は1つの枠にまとまります</td></tr>
+  <tr><td>説明の折りたたみ</td><td>注意書きや「使い方」の説明は「📖 注意書き・説明」「📖 使い方・説明」という折りたたみの中に入ります。タップすると開きます</td></tr>
+  <tr><td>ボタンの移動</td><td>「🌐 English」と「🔄 更新」は、設定（デザイン）の枠の中に移ります</td></tr>
+  <tr><td>曲リストの高さ</td><td>画面の高さの約半分までになり、リストの中でスクロールします</td></tr>
+</table>
+<div class="tip"><b>スクロールとツマミ：</b>ツマミやスライダーはロック中は指のスワイプで画面がスクロールするので、画面を送りながら誤って音が変わることはありません。調整したいときだけ、一度タップして押し込んでください（第4章 4.1）。</div>
+</div>
+
+<!-- ================= 第10章 ================= -->
+<div class="chap-sec" id="ch10">
+<h1 class="chap"><span class="no">第10章</span>設定の保存・言語・更新</h1>
+
+<h2>10.1　保存されるもの／されないもの</h2>
+<p>設定はブラウザの中（localStorage）に保存されます。サーバーへ送信されることはありません。</p>
+<table>
+  <tr><th style="width:36%">保存される（次回も引き継ぐ）</th><th>保存されない（再読み込みで初期値に戻る）</th></tr>
+  <tr>
+    <td>
+      ・表示言語（日本語／英語）<br>
+      ・テーマ（デザイン）の選択<br>
+      ・「下位フォルダも含める」チェックの状態<br>
+      ・ヘッドホン補正の内容<br>
+      ・曲ごとの測定データ（波形とラウドネス）
+    </td>
+    <td>
+      ・ツマミの値（トーン／バランス／音量）<br>
+      ・EQの値、空間の選択と強さ<br>
+      ・再生モードや速度などの再生状態<br>
+      ・フォルダから読み込んだ曲、URLで追加した曲の一覧
+    </td>
+  </tr>
+</table>
+<div class="note"><b>保存が消える場合：</b>ブラウザの「サイトデータの消去」を行うと、保存された設定や測定データも消えます。測定データは再生時に自動で作り直されます。</div>
+
+<h2>10.2　表示言語の切り替え（日本語／英語）</h2>
+<p>画面右上の <span class="btn">🌐 English</span> ボタンを押すと、表示が英語に切り替わります（英語表示のときは <span class="btn">🌐 日本語</span> ボタンになります）。曲名そのものは変わりません。選択は保存されます。スマホでは、このボタンは設定（デザイン）の枠の中にあります。</p>
+
+<h2>10.3　🔄 更新ボタン</h2>
+<p>画面右上の <span class="btn">🔄 更新</span> は、ブラウザに残っている古いキャッシュを消して、最新版を読み直すためのボタンです。「新しい版が出たはずなのに画面が変わらない」というときに押してください。通常の再読み込みとは違い、強制的に取り直します。</p>
+</div>
+
+<!-- ================= 第11章 ================= -->
+<div class="chap-sec" id="ch11">
+<h1 class="chap"><span class="no">第11章</span>制限事項と困ったときは</h1>
+
+<h2>11.1　制限事項</h2>
+<table>
+  <tr><th style="width:30%">項目</th><th>内容</th></tr>
+  <tr><td>ネット接続</td><td>標準の75曲（サーバー音源）とURLの曲にはネット接続が必要です。フォルダから読み込んだ曲は不要です</td></tr>
+  <tr><td>対応形式</td><td>再生できるのは、お使いのブラウザが対応している形式だけです。形式名が対応していても、ブラウザによっては再生できないことがあります</td></tr>
+  <tr><td>サイト側の制限（CORS）</td><td>外部サイトの曲は、相手の設定によって音響処理を通すと無音になることがあります。また、波形表示・音量をそろえる・逆再生は、曲データを丸ごと取得できる曲だけが対象です</td></tr>
+  <tr><td>フォルダ選択</td><td>フォルダを選ぶ機能に対応したブラウザが必要です。また、読み込んだ曲の一覧は再読み込みで消えます（2.3）</td></tr>
+  <tr><td>Monoの曲</td><td>カラオケ（ボーカルカット）は使えません。空間オーディオは残響ぶんだけ効きます</td></tr>
+  <tr><td>逆再生</td><td>曲全体をメモリに読み込むため、長い曲では準備に時間がかかり、メモリも使います</td></tr>
+  <tr><td>Pure Direct 中</td><td>ツマミ（VOLUME以外）・EQ・空間・カラオケ・クロスフェード・メーター類は働きません</td></tr>
+  <tr><td>スマホ・タブレット</td><td>ブラウザやOSの仕様で、音の処理の始まりがタップ操作に連動します。まず曲をタップして再生を始めてください</td></tr>
+</table>
+
+<h2>11.2　困ったときは</h2>
+<table>
+  <tr><th style="width:34%">症状</th><th>対処</th></tr>
+  <tr><td>曲を押しても音が出ない</td><td>①端末とVOLUMEツマミの音量を確認　②<span class="btn">Pure Direct</span> を押してみる（サイト側の制限で無音になっている場合に効きます）　③ネット接続を確認（サーバー音源の場合）</td></tr>
+  <tr><td>URLで追加した曲が無音</td><td><span class="btn">Pure Direct</span> を押してください。それでも出ない場合は、そのサイトが外部再生を許可していない曲です</td></tr>
+  <tr><td>曲が読み込めないと表示される</td><td>音源の場所（サーバー／Local）の設定を確認してください（2.1）。Local の場合は、HTMLと同じ場所に <code>bgm/</code> フォルダと曲ファイルがあるか確認してください</td></tr>
+  <tr><td>ツマミ／スライダーが動かない</td><td>誤操作防止のロック中です。一度タップして押し込んでから動かしてください（4.1）</td></tr>
+  <tr><td>フォルダを選んでも曲が入らない</td><td>フォルダ直下に音声ファイルがあるか確認してください。下位フォルダの曲は「下位フォルダも含める」にチェックを入れてから読み直します（2.3）</td></tr>
+  <tr><td>カラオケが押せない／効かない</td><td>Monoの曲では使えません。曲情報の表示で Stereo か確認してください（2.6）</td></tr>
+  <tr><td>波形が出ない／音量がそろわない</td><td>その曲のデータを丸ごと取得できない場合に起こります（サイト側の制限）。再生自体は問題ありません</td></tr>
+  <tr><td>画面が古いまま変わらない</td><td><span class="btn">🔄 更新</span> ボタンを押してください（10.3）</td></tr>
+  <tr><td>VUメーターやアナライザーが動かない</td><td>再生中だけ動く表示です。Pure Direct のときも動きません（第8章）</td></tr>
+</table>
+
+<p class="small" style="margin-top:8mm;">― 本マニュアルは Snow Moon Audio Player Ver.20261129.1.71（対象ファイル：snow-moon-audio-player.html）をもとに作成しました。作成：2026年12月1日 13:18（日本時間）／ 著者：Snow Moon ―</p>
+</div>
+</body>
+</html>
