@@ -42937,6 +42937,295 @@ function loadDemo2CV() {
   if (massInput) massInput.value = 560; /* 実車の2CVは約560kg */
 }
 
+/* ================================================================
+   追加機能その3（Ver.20261201.2.06）
+   - デモ車両を16種に拡充（旧車（2CV）＋15種）
+   - すべて 1/10 スケール（1単位＝実寸1cm）。前方向＝+X、地面＝y0。
+   - 読み込むと実寸スケールを 1/10 にし、質量（実寸kg）を自動設定する。
+   ================================================================ */
+function demoClearScene() {
+  [...nodes].forEach((n) => {
+    scene.remove(n.mesh);
+    n.mesh.geometry.dispose();
+    n.mesh.material.dispose();
+  });
+  nodes = [];
+  undoStack = [];
+  redoStack = [];
+  historyTimes = [];
+  redoTimes = [];
+  idCounter = 1;
+}
+function demoAdd() {
+  return (name, type, params, position, opt) => createCadNode(Object.assign({
+    name, type, params, position, skipHistory: true
+  }, opt || {}));
+}
+function demoWheel(add, x, z, r, w) {
+  add("タイヤ", "cylinder", { radiusTop: r, radiusBottom: r, height: w, segments: 28 }, [x, r, z], { rotation: [90, 0, 0], materialKey: "abs" });
+  add("ホイール", "cylinder", { radiusTop: Math.round(r * 0.55), radiusBottom: Math.round(r * 0.55), height: w + 1, segments: 20 }, [x, r, z], { rotation: [90, 0, 0], materialKey: "steel" });
+}
+function demoWheels(add, xf, xr, z, r, w) {
+  [[xf, z], [xf, -z], [xr, z], [xr, -z]].forEach(([x, zz]) => demoWheel(add, x, zz, r, w));
+}
+function demoLights(add, x, y, z, r) {
+  [z, -z].forEach((zz) => add("ヘッドライト", "sphere", { radius: r, segments: 14 }, [x, y, zz], { materialKey: "steel" }));
+}
+function demoFinish(title, massKg) {
+  selectNodes([]);
+  saveHistorySnapshot();
+  fitAllToView();
+  const t = document.getElementById("project-title");
+  if (t) t.textContent = title;
+  const mi = document.getElementById("sim-mass");
+  if (mi) mi.value = massKg;
+  const sc = document.getElementById("sim-scale");
+  if (sc) sc.value = "0.1";
+  showToast("デモ車両を読み込みました");
+}
+
+function loadDemoSports() { /* スポーツカー 4.5m / 1400kg */
+  demoClearScene();
+  const add = demoAdd(), B = "anodized_blue";
+  demoWheels(add, 145, -145, 76, 34, 26);
+  add("シャーシ", "box", { width: 400, height: 10, depth: 168, chamfer: 2 }, [0, 42, 0], { materialKey: "abs" });
+  add("ボディ", "box", { width: 432, height: 30, depth: 184, chamfer: 9 }, [0, 60, 0], { materialKey: B });
+  add("ノーズ", "sphere", { radius: 40, segments: 24 }, [148, 64, 0], { scale: [1.5, 0.5, 2.15], materialKey: B });
+  add("キャビン", "box", { width: 175, height: 30, depth: 152, chamfer: 12 }, [-28, 88, 0], { materialKey: B });
+  add("ガラス", "box", { width: 165, height: 22, depth: 156, chamfer: 8 }, [-28, 90, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 150, height: 6, depth: 140, chamfer: 2 }, [-28, 105, 0], { materialKey: B });
+  add("ウイング支柱", "box", { width: 5, height: 16, depth: 8, chamfer: 1 }, [-208, 104, 58], { materialKey: "abs" });
+  add("ウイング支柱", "box", { width: 5, height: 16, depth: 8, chamfer: 1 }, [-208, 104, -58], { materialKey: "abs" });
+  add("リアウイング", "box", { width: 10, height: 4, depth: 176, chamfer: 1 }, [-208, 116, 0], { materialKey: "abs" });
+  demoLights(add, 214, 66, 58, 7);
+  add("グリル", "box", { width: 5, height: 10, depth: 90, chamfer: 2 }, [216, 52, 0], { materialKey: "abs" });
+  demoFinish("SportsCar.ncad", 1400);
+}
+function loadDemoBike() { /* バイク 2.1m / 200kg */
+  demoClearScene();
+  const add = demoAdd(), B = "anodized_blue";
+  demoWheel(add, 72, 0, 31, 9);
+  demoWheel(add, -72, 0, 31, 9);
+  add("フロントフォーク", "cylinder", { radiusTop: 3, radiusBottom: 3, height: 58, segments: 10 }, [76, 58, 0], { rotation: [0, 0, 18], materialKey: "steel" });
+  add("ハンドル", "cylinder", { radiusTop: 2.5, radiusBottom: 2.5, height: 46, segments: 8 }, [63, 95, 0], { rotation: [90, 0, 0], materialKey: "steel" });
+  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [58, 110, 24], { materialKey: "abs" });
+  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [58, 110, -24], { materialKey: "abs" });
+  add("ヘッドライト", "sphere", { radius: 8, segments: 14 }, [82, 76, 0], { materialKey: "steel" });
+  add("フレーム", "box", { width: 95, height: 9, depth: 13, chamfer: 2 }, [0, 50, 0], { materialKey: "abs" });
+  add("エンジン", "box", { width: 36, height: 26, depth: 22, chamfer: 2 }, [2, 30, 0], { materialKey: "aluminum" });
+  add("燃料タンク", "sphere", { radius: 20, segments: 20 }, [20, 68, 0], { scale: [1.55, 0.72, 0.78], materialKey: B });
+  add("座席", "box", { width: 64, height: 8, depth: 17, chamfer: 2 }, [-30, 66, 0], { materialKey: "abs" });
+  add("テール", "box", { width: 32, height: 7, depth: 13, chamfer: 2 }, [-64, 70, 0], { materialKey: B });
+  add("マフラー", "cylinder", { radiusTop: 4, radiusBottom: 4, height: 85, segments: 10 }, [-8, 24, 13], { rotation: [0, 0, 90], materialKey: "steel" });
+  demoFinish("Motorcycle.ncad", 200);
+}
+function loadDemoTruck() { /* トラック（キャブオーバー）7.0m / 5000kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 228, -185, 86, 44, 30);
+  demoWheel(add, -232, 86, 44, 30);
+  demoWheel(add, -232, -86, 44, 30);
+  add("シャーシ", "box", { width: 650, height: 14, depth: 175, chamfer: 2 }, [0, 56, 0], { materialKey: "abs" });
+  add("キャブ", "box", { width: 155, height: 172, depth: 222, chamfer: 6 }, [252, 149, 0], { materialKey: "pla" });
+  add("フロントガラス", "box", { width: 158, height: 58, depth: 226, chamfer: 4 }, [252, 192, 0], { materialKey: "acrylic" });
+  add("バンパー", "box", { width: 10, height: 16, depth: 225, chamfer: 2 }, [334, 72, 0], { materialKey: "steel" });
+  demoLights(add, 336, 95, 72, 8);
+  add("荷室", "box", { width: 465, height: 235, depth: 230, chamfer: 4 }, [-98, 180, 0], { materialKey: "aluminum" });
+  add("燃料タンク", "cylinder", { radiusTop: 22, radiusBottom: 22, height: 80, segments: 16 }, [120, 48, 95], { rotation: [0, 0, 90], materialKey: "steel" });
+  demoFinish("Truck.ncad", 5000);
+}
+function loadDemoTanker() { /* タンクローリー 8.2m / 10000kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 298, -150, 90, 46, 32);
+  demoWheel(add, -222, 90, 46, 32);
+  demoWheel(add, -222, -90, 46, 32);
+  add("シャーシ", "box", { width: 770, height: 14, depth: 185, chamfer: 2 }, [0, 58, 0], { materialKey: "abs" });
+  add("キャブ", "box", { width: 165, height: 180, depth: 238, chamfer: 6 }, [308, 153, 0], { materialKey: "pla" });
+  add("フロントガラス", "box", { width: 168, height: 58, depth: 242, chamfer: 4 }, [308, 198, 0], { materialKey: "acrylic" });
+  add("タンク", "cylinder", { radiusTop: 106, radiusBottom: 106, height: 480, segments: 30 }, [-55, 188, 0], { rotation: [0, 0, 90], materialKey: "aluminum" });
+  [-200, -55, 90].forEach((x) => add("タンクハッチ", "cylinder", { radiusTop: 15, radiusBottom: 15, height: 12, segments: 14 }, [x, 296, 0], { materialKey: "steel" }));
+  add("サイドガード", "box", { width: 420, height: 8, depth: 6, chamfer: 1 }, [-55, 72, 120], { materialKey: "steel" });
+  add("サイドガード", "box", { width: 420, height: 8, depth: 6, chamfer: 1 }, [-55, 72, -120], { materialKey: "steel" });
+  add("バンパー", "box", { width: 10, height: 16, depth: 240, chamfer: 2 }, [396, 74, 0], { materialKey: "steel" });
+  demoLights(add, 398, 98, 78, 8);
+  demoFinish("TankerTruck.ncad", 10000);
+}
+function loadDemoBus() { /* バス 11m / 11000kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 335, -335, 92, 48, 34);
+  add("スカート", "box", { width: 1075, height: 22, depth: 238, chamfer: 3 }, [0, 42, 0], { materialKey: "abs" });
+  add("ボディ", "box", { width: 1085, height: 238, depth: 246, chamfer: 10 }, [0, 172, 0], { materialKey: "pla" });
+  add("ガラス帯", "box", { width: 1010, height: 72, depth: 250, chamfer: 4 }, [0, 208, 0], { materialKey: "acrylic" });
+  add("フロントガラス", "box", { width: 5, height: 85, depth: 225, chamfer: 2 }, [544, 195, 0], { materialKey: "acrylic" });
+  add("ルーフエアコン", "box", { width: 320, height: 13, depth: 130, chamfer: 3 }, [-60, 297, 0], { materialKey: "aluminum" });
+  add("乗降口", "box", { width: 95, height: 150, depth: 4, chamfer: 1 }, [415, 128, 124], { materialKey: "abs" });
+  add("バンパー", "box", { width: 8, height: 18, depth: 246, chamfer: 2 }, [546, 58, 0], { materialKey: "steel" });
+  demoLights(add, 546, 82, 82, 9);
+  demoFinish("Bus.ncad", 11000);
+}
+function loadDemoKei() { /* 軽自動車 3.4m×1.48m×1.75m / 900kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 106, -106, 56, 28, 18);
+  add("ボディ下部", "box", { width: 322, height: 46, depth: 142, chamfer: 8 }, [0, 51, 0], { materialKey: "pla" });
+  add("ボディ上部", "box", { width: 302, height: 96, depth: 138, chamfer: 10 }, [-4, 122, 0], { materialKey: "pla" });
+  add("ガラス", "box", { width: 292, height: 48, depth: 142, chamfer: 6 }, [-4, 130, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 282, height: 7, depth: 130, chamfer: 2 }, [-4, 173, 0], { materialKey: "pla" });
+  demoLights(add, 160, 64, 46, 7);
+  add("グリル", "box", { width: 5, height: 8, depth: 70, chamfer: 2 }, [162, 50, 0], { materialKey: "abs" });
+  demoFinish("KeiCar.ncad", 900);
+}
+function loadDemoCompact() { /* コンパクトカー（ハッチバック）4.0m / 1050kg */
+  demoClearScene();
+  const add = demoAdd(), B = "anodized_blue";
+  demoWheels(add, 126, -126, 66, 30, 20);
+  add("ボディ下部", "box", { width: 386, height: 44, depth: 166, chamfer: 9 }, [0, 53, 0], { materialKey: B });
+  add("キャビン", "box", { width: 215, height: 64, depth: 156, chamfer: 12 }, [-22, 105, 0], { materialKey: B });
+  add("ガラス", "box", { width: 205, height: 40, depth: 160, chamfer: 8 }, [-22, 109, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 185, height: 6, depth: 142, chamfer: 2 }, [-22, 140, 0], { materialKey: B });
+  add("ハッチ", "sphere", { radius: 44, segments: 22 }, [-138, 92, 0], { scale: [1.05, 0.6, 1.8], materialKey: B });
+  add("ノーズ", "sphere", { radius: 37, segments: 22 }, [148, 62, 0], { scale: [1.25, 0.55, 2.05], materialKey: B });
+  demoLights(add, 188, 66, 54, 7);
+  demoFinish("CompactCar.ncad", 1050);
+}
+function loadDemoSUV() { /* SUV 4.6m / 1600kg */
+  demoClearScene();
+  const add = demoAdd(), B = "titanium";
+  demoWheels(add, 146, -146, 72, 36, 24);
+  add("シャーシ", "box", { width: 420, height: 12, depth: 172, chamfer: 2 }, [0, 50, 0], { materialKey: "abs" });
+  add("ボディ下部", "box", { width: 442, height: 58, depth: 182, chamfer: 10 }, [0, 84, 0], { materialKey: B });
+  add("ボディ上部", "box", { width: 335, height: 54, depth: 174, chamfer: 10 }, [-18, 138, 0], { materialKey: B });
+  add("ガラス", "box", { width: 325, height: 38, depth: 178, chamfer: 6 }, [-18, 141, 0], { materialKey: "acrylic" });
+  add("ルーフレール", "box", { width: 300, height: 5, depth: 9, chamfer: 2 }, [-18, 168, 68], { materialKey: "abs" });
+  add("ルーフレール", "box", { width: 300, height: 5, depth: 9, chamfer: 2 }, [-18, 168, -68], { materialKey: "abs" });
+  add("グリル", "box", { width: 6, height: 32, depth: 125, chamfer: 2 }, [223, 86, 0], { materialKey: "steel" });
+  demoLights(add, 220, 98, 63, 8);
+  demoFinish("SUV.ncad", 1600);
+}
+function loadDemoMinivan() { /* ミニバン 4.8m / 1700kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 156, -156, 70, 31, 21);
+  add("ノーズ", "box", { width: 95, height: 36, depth: 174, chamfer: 8 }, [188, 63, 0], { materialKey: "pla" });
+  add("ボディ", "box", { width: 385, height: 136, depth: 178, chamfer: 10 }, [-42, 113, 0], { materialKey: "pla" });
+  add("ガラス", "box", { width: 375, height: 52, depth: 182, chamfer: 6 }, [-42, 140, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 365, height: 7, depth: 170, chamfer: 2 }, [-42, 184, 0], { materialKey: "pla" });
+  add("スライドレール", "box", { width: 155, height: 4, depth: 3, chamfer: 1 }, [-70, 120, 90], { materialKey: "abs" });
+  add("スライドレール", "box", { width: 155, height: 4, depth: 3, chamfer: 1 }, [-70, 120, -90], { materialKey: "abs" });
+  demoLights(add, 234, 70, 58, 7);
+  demoFinish("Minivan.ncad", 1700);
+}
+function loadDemoOneBox() { /* ワンボックス 4.7m / 1800kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 150, -150, 64, 30, 20);
+  add("ボディ", "box", { width: 458, height: 160, depth: 168, chamfer: 8 }, [0, 113, 0], { materialKey: "pla" });
+  add("フロントガラス", "box", { width: 5, height: 58, depth: 152, chamfer: 2 }, [228, 142, 0], { rotation: [0, 0, -14], materialKey: "acrylic" });
+  add("サイドガラス", "box", { width: 210, height: 46, depth: 172, chamfer: 4 }, [105, 142, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 445, height: 7, depth: 162, chamfer: 2 }, [0, 196, 0], { materialKey: "pla" });
+  add("バンパー", "box", { width: 12, height: 15, depth: 172, chamfer: 2 }, [233, 42, 0], { materialKey: "abs" });
+  demoLights(add, 230, 72, 56, 7);
+  demoFinish("OneBoxVan.ncad", 1800);
+}
+function loadDemoSedan() { /* セダン 4.7m / 1400kg */
+  demoClearScene();
+  const add = demoAdd(), B = "titanium";
+  demoWheels(add, 150, -150, 70, 31, 21);
+  add("ボディ下部", "box", { width: 456, height: 42, depth: 177, chamfer: 9 }, [0, 54, 0], { materialKey: B });
+  add("ボンネット", "box", { width: 155, height: 13, depth: 170, chamfer: 4 }, [138, 80, 0], { materialKey: B });
+  add("トランク", "box", { width: 115, height: 15, depth: 170, chamfer: 4 }, [-158, 81, 0], { materialKey: B });
+  add("キャビン", "box", { width: 205, height: 60, depth: 165, chamfer: 12 }, [-12, 105, 0], { materialKey: B });
+  add("ガラス", "box", { width: 195, height: 38, depth: 169, chamfer: 8 }, [-12, 109, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 175, height: 6, depth: 152, chamfer: 2 }, [-12, 138, 0], { materialKey: B });
+  demoLights(add, 226, 66, 60, 7);
+  demoFinish("Sedan.ncad", 1400);
+}
+function loadDemoWagon() { /* ステーションワゴン 4.8m / 1500kg */
+  demoClearScene();
+  const add = demoAdd();
+  demoWheels(add, 152, -152, 70, 31, 21);
+  add("ボディ下部", "box", { width: 466, height: 42, depth: 177, chamfer: 9 }, [0, 54, 0], { materialKey: "pla" });
+  add("ボンネット", "box", { width: 150, height: 13, depth: 170, chamfer: 4 }, [142, 80, 0], { materialKey: "pla" });
+  add("キャビン", "box", { width: 305, height: 56, depth: 165, chamfer: 12 }, [-62, 103, 0], { materialKey: "pla" });
+  add("ガラス", "box", { width: 295, height: 38, depth: 169, chamfer: 8 }, [-62, 107, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 285, height: 6, depth: 152, chamfer: 2 }, [-62, 134, 0], { materialKey: "pla" });
+  add("ルーフレール", "box", { width: 270, height: 4, depth: 8, chamfer: 2 }, [-62, 139, 66], { materialKey: "abs" });
+  add("ルーフレール", "box", { width: 270, height: 4, depth: 8, chamfer: 2 }, [-62, 139, -66], { materialKey: "abs" });
+  demoLights(add, 231, 66, 60, 7);
+  demoFinish("StationWagon.ncad", 1500);
+}
+function loadDemoCoupe() { /* クーペ 4.4m / 1350kg */
+  demoClearScene();
+  const add = demoAdd(), B = "abs";
+  demoWheels(add, 140, -140, 74, 33, 24);
+  add("ボディ下部", "box", { width: 426, height: 36, depth: 182, chamfer: 10 }, [0, 53, 0], { materialKey: B });
+  add("ノーズ", "sphere", { radius: 40, segments: 24 }, [132, 64, 0], { scale: [1.55, 0.5, 2.1], materialKey: B });
+  add("キャビン", "box", { width: 185, height: 52, depth: 162, chamfer: 14 }, [-42, 95, 0], { materialKey: B });
+  add("ガラス", "box", { width: 175, height: 34, depth: 166, chamfer: 8 }, [-42, 99, 0], { materialKey: "acrylic" });
+  add("ファストバック", "sphere", { radius: 42, segments: 24 }, [-138, 80, 0], { scale: [1.5, 0.58, 2.0], materialKey: B });
+  add("ルーフ", "box", { width: 140, height: 6, depth: 140, chamfer: 2 }, [-42, 124, 0], { materialKey: B });
+  add("リアスポイラー", "box", { width: 6, height: 3, depth: 140, chamfer: 1 }, [-202, 100, 0], { materialKey: "steel" });
+  demoLights(add, 208, 64, 62, 7);
+  demoFinish("Coupe.ncad", 1350);
+}
+function loadDemoOpen() { /* オープンカー 4.3m / 1300kg */
+  demoClearScene();
+  const add = demoAdd(), B = "brass";
+  demoWheels(add, 138, -138, 72, 32, 23);
+  add("ボディ下部", "box", { width: 416, height: 38, depth: 177, chamfer: 10 }, [0, 55, 0], { materialKey: B });
+  add("ノーズ", "sphere", { radius: 38, segments: 24 }, [136, 66, 0], { scale: [1.5, 0.52, 2.15], materialKey: B });
+  add("コックピット縁", "box", { width: 195, height: 9, depth: 162, chamfer: 4 }, [-28, 76, 0], { materialKey: B });
+  add("コックピット", "box", { width: 175, height: 7, depth: 142, chamfer: 3 }, [-28, 78, 0], { materialKey: "abs" });
+  add("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-52, 86, 38], { materialKey: "abs" });
+  add("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-52, 86, -38], { materialKey: "abs" });
+  add("ヘッドレスト", "box", { width: 17, height: 15, depth: 20, chamfer: 3 }, [-70, 102, 38], { materialKey: "abs" });
+  add("ヘッドレスト", "box", { width: 17, height: 15, depth: 20, chamfer: 3 }, [-70, 102, -38], { materialKey: "abs" });
+  add("フロントガラス", "box", { width: 4, height: 30, depth: 150, chamfer: 2 }, [64, 94, 0], { rotation: [0, 0, -18], materialKey: "acrylic" });
+  add("ロールバー", "torus", { radius: 25, tube: 4, segments: 24 }, [-88, 90, 0], { rotation: [0, 90, 0], materialKey: "steel" });
+  demoLights(add, 206, 66, 60, 7);
+  demoFinish("Roadster.ncad", 1300);
+}
+function loadDemoPickup() { /* ピックアップトラック 5.3m / 2000kg */
+  demoClearScene();
+  const add = demoAdd(), B = "titanium";
+  demoWheels(add, 168, -168, 76, 37, 26);
+  add("シャーシ", "box", { width: 505, height: 12, depth: 176, chamfer: 2 }, [0, 54, 0], { materialKey: "abs" });
+  add("ボンネット", "box", { width: 105, height: 30, depth: 180, chamfer: 8 }, [215, 92, 0], { materialKey: B });
+  add("キャブ", "box", { width: 175, height: 112, depth: 184, chamfer: 8 }, [118, 113, 0], { materialKey: B });
+  add("ガラス", "box", { width: 165, height: 42, depth: 188, chamfer: 6 }, [118, 140, 0], { materialKey: "acrylic" });
+  add("ルーフ", "box", { width: 165, height: 7, depth: 176, chamfer: 2 }, [118, 172, 0], { materialKey: B });
+  add("荷台床", "box", { width: 235, height: 8, depth: 182, chamfer: 1 }, [-128, 80, 0], { materialKey: "abs" });
+  add("荷台壁", "box", { width: 235, height: 44, depth: 6, chamfer: 1 }, [-128, 106, 88], { materialKey: B });
+  add("荷台壁", "box", { width: 235, height: 44, depth: 6, chamfer: 1 }, [-128, 106, -88], { materialKey: B });
+  add("荷台前壁", "box", { width: 6, height: 44, depth: 182, chamfer: 1 }, [-13, 106, 0], { materialKey: B });
+  add("テールゲート", "box", { width: 6, height: 44, depth: 182, chamfer: 1 }, [-243, 106, 0], { materialKey: B });
+  add("グリル", "box", { width: 6, height: 38, depth: 155, chamfer: 2 }, [269, 84, 0], { materialKey: "steel" });
+  demoLights(add, 266, 96, 64, 8);
+  demoFinish("PickupTruck.ncad", 2000);
+}
+
+var DEMO_VEHICLES = {
+  kyusha: { label: "旧車（2CV）", load: () => { loadDemo2CV(); const t = document.getElementById("project-title"); if (t) t.textContent = "Kyusha_2CV.ncad"; const sc = document.getElementById("sim-scale"); if (sc) sc.value = "0.1"; } },
+  sports: { label: "スポーツカー", load: loadDemoSports },
+  bike: { label: "バイク", load: loadDemoBike },
+  truck: { label: "トラック", load: loadDemoTruck },
+  tanker: { label: "タンクローリー", load: loadDemoTanker },
+  bus: { label: "バス", load: loadDemoBus },
+  kei: { label: "軽自動車", load: loadDemoKei },
+  compact: { label: "コンパクトカー", load: loadDemoCompact },
+  suv: { label: "SUV", load: loadDemoSUV },
+  minivan: { label: "ミニバン", load: loadDemoMinivan },
+  onebox: { label: "ワンボックス", load: loadDemoOneBox },
+  sedan: { label: "セダン", load: loadDemoSedan },
+  wagon: { label: "ステーションワゴン", load: loadDemoWagon },
+  coupe: { label: "クーペ", load: loadDemoCoupe },
+  open: { label: "オープンカー", load: loadDemoOpen },
+  pickup: { label: "ピックアップトラック", load: loadDemoPickup }
+};
+
+
 /* ---------------- 簡易シミュレーション共通 ---------------- */
 var simSaved = null;      /* 変形前の状態（位置・回転・ジオメトリ） */
 var simWall = null;
@@ -43032,12 +43321,12 @@ function runCrashTest() {
   const dirKey = document.getElementById("sim-crash-dir").value;
   const kmh = Math.max(5, parseFloat(document.getElementById("sim-crash-speed").value) || 50);
   const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
-  const dirs = {
-    front: new Vector3(1, 0, 0), back: new Vector3(-1, 0, 0),
-    left: new Vector3(0, 0, 1), right: new Vector3(0, 0, -1),
-    diag: new Vector3(1, 0, 1).normalize()
-  };
-  const u = dirs[dirKey] || dirs.front;
+  /* 自由角度（0°=正面・90°=左・180°=後方・270°=右）から進行方向を作る */
+  const dirAngles = { front: 0, diag: 45, left: 90, back: 180, right: 270 };
+  const angIn = parseFloat((document.getElementById("sim-crash-angle") || {}).value);
+  const angDeg = Number.isFinite(angIn) ? angIn : (dirAngles[dirKey] || 0);
+  const th = angDeg * Math.PI / 180;
+  const u = new Vector3(Math.cos(th), 0, Math.sin(th));
   const box = new Box3();
   roots.forEach((n) => box.expandByObject(n.mesh));
   const center = box.getCenter(new Vector3());
@@ -43100,21 +43389,32 @@ function runCrashTest() {
   simAnim = requestAnimationFrame(step);
 }
 
+/* 追突試験（台車・自由角度）：台車が角度の方向へ進んで車両にぶつかる */
+function runRearEndFree() {
+  const kmh = Math.max(5, parseFloat(document.getElementById("sim-crash-speed").value) || 50);
+  const angIn = parseFloat((document.getElementById("sim-crash-angle") || {}).value);
+  const angDeg = Number.isFinite(angIn) ? angIn : 180;
+  const th = angDeg * Math.PI / 180;
+  runCrashGeneric({ label: `追突試験（台車・角度 ${angDeg}°）`, dir: new Vector3(Math.cos(th), 0, Math.sin(th)), kmh, mover: "barrier", barrierMassKg: 1300 });
+}
+
 /* ---------------- 落下試験 ---------------- */
 function runDropTest() {
   const roots = simRoots();
   if (!roots.length) { showToast("対象の形状がありません", true); return; }
   simRestore();
-  const attitude = document.getElementById("sim-drop-att").value;
   const hReal = Math.max(0.2, parseFloat(document.getElementById("sim-drop-h").value) || 1.5);
   const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  /* 姿勢は角度欄（前後ピッチ／横ロール／回転ヨー）で自由に指定。プリセットは角度欄へ反映済み */
+  const pitch = parseFloat((document.getElementById("sim-drop-pitch") || {}).value) || 0;
+  const roll = parseFloat((document.getElementById("sim-drop-roll") || {}).value) || 0;
+  const yaw = parseFloat((document.getElementById("sim-drop-yaw") || {}).value) || 0;
   /* 姿勢を変える（全体の中心まわりに回転→底面を地面へ） */
-  if (attitude !== "normal") {
+  if (pitch !== 0 || roll !== 0 || yaw !== 0) {
     const box0 = new Box3();
     roots.forEach((n) => box0.expandByObject(n.mesh));
     const c0 = box0.getCenter(new Vector3());
-    const rot = { pitch: [0, 0, -30], pitchB: [0, 0, 30], roll: [90, 0, 0] }[attitude];
-    const q = new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(rot[0]), MathUtils.degToRad(rot[1]), MathUtils.degToRad(rot[2])));
+    const q = new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(roll), MathUtils.degToRad(yaw), MathUtils.degToRad(-pitch)));
     roots.forEach((n) => {
       n.mesh.position.sub(c0).applyQuaternion(q).add(c0);
       n.mesh.quaternion.premultiply(q);
@@ -43155,7 +43455,7 @@ function runDropTest() {
       const g = (vMs * vMs) / (2 * Math.max(0.05, dReal)) / 9.81;
       const mass = simMassKg(scaleFrac);
       const energy = 0.5 * mass * vMs * vMs / 1000;
-      simSetResult(`<b>落下結果（簡易）</b><br>落下高さ: ${hReal} m → 着地速度 約 ${vKmh.toFixed(0)} km/h<br>潰れ量: 約 ${(penMax / scaleFrac).toFixed(0)} mm（実寸換算）<br>推定最大減速度: 約 ${g.toFixed(1)} G<br>吸収エネルギー: 約 ${energy.toFixed(1)} kJ（質量 ${mass.toFixed(0)} kg として計算）`);
+      simSetResult(`<b>落下結果（簡易）</b><br>落下高さ: ${hReal} m → 着地速度 約 ${vKmh.toFixed(0)} km/h<br>姿勢: 前後 ${pitch}°・横 ${roll}°・回転 ${yaw}°<br>潰れ量: 約 ${(penMax / scaleFrac).toFixed(0)} mm（実寸換算）<br>推定最大減速度: 約 ${g.toFixed(1)} G<br>吸収エネルギー: 約 ${energy.toFixed(1)} kJ（質量 ${mass.toFixed(0)} kg として計算）`);
       showToast("落下試験が終わりました");
       simAnim = null;
     }
@@ -43176,6 +43476,7 @@ function floodPrepare() {
   roots.forEach((n) => {
     try { massG += computeMeshCAE(n.mesh).volumeCm3 * ((MATERIALS[n.materialKey] || {}).density || 1); } catch (e) {}
   });
+  const autoMassG = massG;
   const ovKg = parseFloat((document.getElementById("sim-mass") || {}).value);
   if (ovKg > 0) {
     const sf = parseFloat((document.getElementById("sim-scale") || {}).value) || 1;
@@ -43222,7 +43523,7 @@ function floodPrepare() {
   for (let l = 0; l <= LAYERS; l++) {
     if (cum[l] >= massG) { draft = box.min.y + l * layerH; break; }
   }
-  floodData = { box, size, cum, layerH, massG, draft, layers: LAYERS };
+  floodData = { box, size, cum, layerH, massG, autoMassG, draft, layers: LAYERS };
   return true;
 }
 function floodUpdate() {
@@ -43230,6 +43531,14 @@ function floodUpdate() {
   const slider = document.getElementById("flood-level");
   const h = parseFloat(slider.value);
   const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  /* 質量は開始後に書き換えても効くよう、毎回いまの入力から計算し直す */
+  const ovKgNow = parseFloat((document.getElementById("sim-mass") || {}).value);
+  floodData.massG = ovKgNow > 0 ? ovKgNow * 1000 * Math.pow(scaleFrac, 3) : floodData.autoMassG;
+  let draftNow = Infinity;
+  for (let l = 0; l <= floodData.layers; l++) {
+    if (floodData.cum[l] >= floodData.massG) { draftNow = floodData.box.min.y + l * floodData.layerH; break; }
+  }
+  floodData.draft = draftNow;
   const { box, size, cum, layerH, massG, draft } = floodData;
   if (!simWater) {
     simWater = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ color: 0x1e6fd9, transparent: true, opacity: 0.42, roughness: 0.15, metalness: 0 }));
@@ -43293,11 +43602,14 @@ function initSimExtras() {
       const mi = document.getElementById("sim-mass");
       if (mi) mi.value = "";
     });
-    demoBtn.insertAdjacentHTML("afterend", `<button id="btn-demo-2cv" class="px-2 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-cad-muted hover:text-white transition">デモ：2CV</button>`);
-    document.getElementById("btn-demo-2cv").addEventListener("click", () => {
+    const demoOpts = Object.keys(DEMO_VEHICLES).map((k) => `<option value="${k}">${DEMO_VEHICLES[k].label}</option>`).join("");
+    demoBtn.insertAdjacentHTML("afterend", `<select id="demo-select" class="px-1 py-0.5 rounded bg-cad-surface border border-cad-border text-cad-muted text-xs"><option value="">デモ車両…</option>${demoOpts}</select>`);
+    document.getElementById("demo-select").addEventListener("change", (ev) => {
+      const d = DEMO_VEHICLES[ev.target.value];
+      ev.target.value = "";
+      if (!d) return;
       simRestore();
-      loadDemo2CV();
-      document.getElementById("project-title").textContent = "Citroen_2CV.ncad";
+      d.load();
     });
   }
   const femPanel = document.getElementById("fem-panel");
@@ -43331,7 +43643,15 @@ function initSimExtras() {
             <input type="number" id="sim-crash-speed" value="50" min="5" max="120" step="5" class="w-16 py-1 text-right">
             <span class="text-cad-muted self-center">km/h</span>
           </div>
-          <button id="sim-crash-btn" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">衝突させる</button>
+          <div class="flex items-center gap-1.5">
+            <span class="text-cad-muted">角度</span>
+            <input type="range" id="sim-crash-angle-range" min="0" max="359" value="0" step="1" class="flex-1">
+            <input type="number" id="sim-crash-angle" value="0" min="0" max="359" step="5" class="w-14 py-1 text-right">
+            <span class="text-cad-muted">°</span>
+          </div>
+          <p class="text-[9px] text-cad-muted">角度は進行方向（0°=正面／90°=左／180°=後方／270°=右）。方向セレクトを選ぶと角度にも反映されます。</p>
+          <button id="sim-crash-btn" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">衝突させる（壁）</button>
+          <button id="sim-rear-btn" class="w-full py-1.5 rounded bg-orange-700 hover:bg-orange-600 text-white font-semibold">追突させる（台車 1300kg）</button>
         </div>
         <div class="border-t border-cad-border pt-2 space-y-1.5">
           <div class="text-[10px] font-semibold text-slate-300">落下試験</div>
@@ -43345,6 +43665,16 @@ function initSimExtras() {
             <input type="number" id="sim-drop-h" value="1.5" min="0.2" max="10" step="0.5" class="w-16 py-1 text-right">
             <span class="text-cad-muted self-center">m</span>
           </div>
+          <div class="flex items-center gap-1">
+            <span class="text-cad-muted">前後</span>
+            <input type="number" id="sim-drop-pitch" value="0" min="-180" max="180" step="5" class="w-14 py-1 text-right">
+            <span class="text-cad-muted">横</span>
+            <input type="number" id="sim-drop-roll" value="0" min="-180" max="180" step="5" class="w-14 py-1 text-right">
+            <span class="text-cad-muted">回転</span>
+            <input type="number" id="sim-drop-yaw" value="0" min="-180" max="180" step="5" class="w-14 py-1 text-right">
+            <span class="text-cad-muted">°</span>
+          </div>
+          <p class="text-[9px] text-cad-muted">姿勢プリセットを選ぶと角度欄に入ります。そのまま書き換えて自由な角度にもできます。</p>
           <button id="sim-drop-btn" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">落下させる</button>
         </div>
         <div class="border-t border-cad-border pt-2 space-y-1.5">
@@ -43361,12 +43691,324 @@ function initSimExtras() {
         <p class="text-[9px] leading-relaxed text-cad-muted">注意：衝突・落下・水没はすべて簡易モデルの目安です。水没は車体が水密と仮定して排水量を計算します。</p>
       </div>`);
     document.getElementById("sim-crash-btn").addEventListener("click", runCrashTest);
+    document.getElementById("sim-rear-btn").addEventListener("click", runRearEndFree);
+    const dirAngles = { front: 0, diag: 45, left: 90, back: 180, right: 270 };
+    const angNum = document.getElementById("sim-crash-angle");
+    const angRange = document.getElementById("sim-crash-angle-range");
+    document.getElementById("sim-crash-dir").addEventListener("change", (ev) => {
+      const a = dirAngles[ev.target.value] || 0;
+      angNum.value = a;
+      angRange.value = a;
+    });
+    angRange.addEventListener("input", () => { angNum.value = angRange.value; });
+    angNum.addEventListener("change", () => { angRange.value = ((parseFloat(angNum.value) || 0) % 360 + 360) % 360; });
+    const dropPresets = { normal: [0, 0, 0], pitch: [30, 0, 0], pitchB: [-30, 0, 0], roll: [0, 90, 0] };
+    document.getElementById("sim-drop-att").addEventListener("change", (ev) => {
+      const p = dropPresets[ev.target.value] || [0, 0, 0];
+      document.getElementById("sim-drop-pitch").value = p[0];
+      document.getElementById("sim-drop-roll").value = p[1];
+      document.getElementById("sim-drop-yaw").value = p[2];
+    });
     document.getElementById("sim-drop-btn").addEventListener("click", runDropTest);
     document.getElementById("sim-restore-btn").addEventListener("click", () => { simRestore(); showToast("元に戻しました"); });
     document.getElementById("flood-start-btn").addEventListener("click", floodStart);
     document.getElementById("flood-auto-btn").addEventListener("click", floodAuto);
     document.getElementById("flood-level").addEventListener("input", floodUpdate);
+    document.getElementById("sim-mass").addEventListener("input", () => { if (floodData) floodUpdate(); });
+    document.getElementById("sim-scale").addEventListener("change", () => { if (floodData) floodUpdate(); });
   }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSimExtras);
 else initSimExtras();
+
+/* ================================================================
+   追加機能その2（Ver.20261201.2.04）
+   - 衝突試験用ダミー（運転席／歩行者）
+   - JNCAP風プリセット（フルラップ／オフセット／側面台車／後面／歩行者）
+   すべて簡易モデルによる目安表示です。
+   ================================================================ */
+function simCarBox() {
+  const roots = simRoots().filter((n) => !/^(ダミー|歩行者|シート)/.test(n.name));
+  if (!roots.length) return null;
+  const box = new Box3();
+  roots.forEach((n) => box.expandByObject(n.mesh));
+  return box;
+}
+function loadDummyDriver() {
+  const box = simCarBox();
+  if (!box) { showToast("先に車両の形状が必要です", true); return; }
+  clearDummies();
+  const size = box.getSize(new Vector3());
+  const center = box.getCenter(new Vector3());
+  const z = center.z - size.z * 0.21; /* 右ハンドル：運転席は右側 */
+  const seatY = box.min.y + size.y * 0.30;
+  const hipX = center.x + size.x * 0.02;
+  const add = (name, type, params, position, opt) => createCadNode(Object.assign({ name, type, params, position, skipHistory: true }, opt || {}));
+  add("シート座面", "box", { width: 34, height: 7, depth: 30, chamfer: 2 }, [hipX - 4, seatY - 3.5, z], { materialKey: "abs" });
+  add("シート背もたれ", "box", { width: 8, height: 36, depth: 30, chamfer: 2 }, [hipX - 20, seatY + 15, z], { rotation: [0, 0, 8], materialKey: "abs" });
+  add("ダミー骨盤", "box", { width: 15, height: 12, depth: 20, chamfer: 3 }, [hipX, seatY + 6, z], { materialKey: "pla" });
+  add("ダミー胴体", "box", { width: 15, height: 36, depth: 24, chamfer: 4 }, [hipX - 2, seatY + 29, z], { rotation: [0, 0, 5], materialKey: "pla" });
+  add("ダミー首", "cylinder", { radiusTop: 4, radiusBottom: 4, height: 6, segments: 10 }, [hipX, seatY + 48, z], { materialKey: "abs" });
+  add("ダミー頭", "sphere", { radius: 10.5, segments: 18 }, [hipX + 1, seatY + 57, z], { materialKey: "pla" });
+  [15.5, -15.5].forEach((dz) => {
+    add("ダミー上腕", "cylinder", { radiusTop: 4, radiusBottom: 4, height: 20, segments: 10 }, [hipX + 3, seatY + 32, z + dz], { materialKey: "abs" });
+    add("ダミー前腕", "cylinder", { radiusTop: 3.5, radiusBottom: 3.5, height: 18, segments: 10 }, [hipX + 12, seatY + 23, z + dz], { rotation: [0, 0, 90], materialKey: "abs" });
+  });
+  [7, -7].forEach((dz) => {
+    add("ダミー大腿", "cylinder", { radiusTop: 5.5, radiusBottom: 5.5, height: 22, segments: 10 }, [hipX + 13, seatY + 8, z + dz], { rotation: [0, 0, 90], materialKey: "pla" });
+    add("ダミー脛", "cylinder", { radiusTop: 4.5, radiusBottom: 4.5, height: 22, segments: 10 }, [hipX + 24, seatY - 3, z + dz], { materialKey: "pla" });
+    add("ダミー足", "box", { width: 14, height: 4, depth: 8, chamfer: 1 }, [hipX + 28, seatY - 13, z + dz], { materialKey: "abs" });
+  });
+  saveHistorySnapshot();
+  showToast("運転席ダミーを置きました");
+}
+function loadDummyPedestrian() {
+  const box = simCarBox();
+  if (!box) { showToast("先に車両の形状が必要です", true); return; }
+  clearDummies("歩行者");
+  const center = box.getCenter(new Vector3());
+  const px = box.max.x + 55, pz = center.z;
+  const add = (name, type, params, position, opt) => createCadNode(Object.assign({ name, type, params, position, skipHistory: true }, opt || {}));
+  [8, -8].forEach((dz) => {
+    add("歩行者脚", "cylinder", { radiusTop: 5, radiusBottom: 5, height: 70, segments: 10 }, [px, 35, pz + dz], { materialKey: "pla" });
+    add("歩行者腕", "cylinder", { radiusTop: 4, radiusBottom: 4, height: 36, segments: 10 }, [px, 100, pz + dz * 2], { materialKey: "abs" });
+  });
+  add("歩行者骨盤", "box", { width: 14, height: 12, depth: 22, chamfer: 3 }, [px, 76, pz], { materialKey: "pla" });
+  add("歩行者胴体", "box", { width: 14, height: 48, depth: 24, chamfer: 4 }, [px, 106, pz], { materialKey: "pla" });
+  add("歩行者頭", "sphere", { radius: 10.5, segments: 18 }, [px, 141, pz], { materialKey: "pla" });
+  saveHistorySnapshot();
+  fitAllToView();
+  showToast("歩行者ダミーを置きました");
+}
+function clearDummies(only) {
+  const targets = nodes.filter((n) => only ? n.name.startsWith(only) : /^(ダミー|歩行者|シート)/.test(n.name));
+  targets.forEach((n) => {
+    scene.remove(n.mesh);
+    n.mesh.geometry.dispose();
+    n.mesh.material.dispose();
+  });
+  if (targets.length) {
+    const ids = new Set(targets.map((n) => n.id));
+    nodes = nodes.filter((n) => !ids.has(n.id));
+    saveHistorySnapshot();
+  }
+}
+
+/* マスク付き潰れ変形（オフセット衝突用） */
+function simApplyCrushMasked(u, sMax, L, pen, maskAxis, maskMin) {
+  const v = new Vector3();
+  simSaved.forEach((s) => {
+    if (/^(歩行者)/.test(s.node.name)) return;
+    const attr = s.mesh.geometry.attributes.position;
+    const orig = s.geoPos;
+    const inv = new Matrix4().copy(s.mesh.matrixWorld).invert();
+    for (let i = 0; i < attr.count; i++) {
+      v.fromArray(orig, i * 3).applyMatrix4(s.frame);
+      if (maskAxis && (v.x * maskAxis.x + v.y * maskAxis.y + v.z * maskAxis.z) < maskMin) {
+        /* マスク外は変形しない（現在位置へそのまま戻す） */
+        v.applyMatrix4(inv);
+        attr.setXYZ(i, v.x, v.y, v.z);
+        continue;
+      }
+      const sv = v.x * u.x + v.y * u.y + v.z * u.z;
+      if (sv > sMax - L && pen > 0) {
+        const w = Math.pow((sv - (sMax - L)) / L, 0.85);
+        v.addScaledVector(u, -pen * w);
+      }
+      v.applyMatrix4(inv);
+      attr.setXYZ(i, v.x, v.y, v.z);
+    }
+    attr.needsUpdate = true;
+    s.mesh.geometry.computeVertexNormals();
+  });
+}
+
+/* 汎用クラッシュ：mover='car' 車が壁へ / mover='barrier' 台車が車へ */
+function runCrashGeneric(o) {
+  const roots = simRoots();
+  if (!roots.length) { showToast("対象の形状がありません", true); return; }
+  simRestore();
+  simSaveState();
+  const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  const kmh = o.kmh;
+  const u = o.dir.clone(); /* 移動する側の進行方向 */
+  const box = new Box3();
+  roots.filter((n) => !/^歩行者/.test(n.name)).forEach((n) => box.expandByObject(n.mesh));
+  const center = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  const v = new Vector3();
+  let sMax = -Infinity, sMin = Infinity;
+  simSaved.forEach((s) => {
+    if (/^歩行者/.test(s.node.name)) return;
+    const arr = s.geoPos;
+    for (let i = 0; i < arr.length; i += 3) {
+      v.fromArray(arr, i).applyMatrix4(s.frame);
+      const sv = v.x * u.x + v.y * u.y + v.z * u.z;
+      if (sv > sMax) sMax = sv;
+      if (sv < sMin) sMin = sv;
+    }
+  });
+  const extent = sMax - sMin;
+  const L = extent * 0.4;
+  const penMax = L * Math.min(0.85, kmh / 110);
+  const gap = Math.max(30, extent * 0.35);
+  const isBarrier = o.mover === "barrier";
+  /* 壁／台車 */
+  const upRef = new Vector3(0, 1, 0);
+  const zAx = isBarrier ? u.clone().negate() : u.clone();
+  const xAx = new Vector3().crossVectors(upRef, zAx).normalize();
+  const yAx = new Vector3().crossVectors(zAx, xAx).normalize();
+  const spanX = Math.abs(size.x * xAx.x) + Math.abs(size.y * xAx.y) + Math.abs(size.z * xAx.z);
+  const spanY = Math.abs(size.x * yAx.x) + Math.abs(size.y * yAx.y) + Math.abs(size.z * yAx.z);
+  const wallW = isBarrier ? spanX * 0.62 : spanX + 30;
+  simWall = new Mesh(new BoxGeometry(wallW, spanY * 0.8 + 10, 10), new MeshStandardMaterial({ color: isBarrier ? 0xb7791f : 0x8a8f98, roughness: 0.85, metalness: 0.05 }));
+  const m = new Matrix4().makeBasis(xAx, yAx, zAx);
+  simWall.quaternion.setFromRotationMatrix(m);
+  const sCenter = center.x * u.x + center.y * u.y + center.z * u.z;
+  const wallBase = center.clone();
+  if (!isBarrier) wallBase.addScaledVector(u, (sMax - sCenter) + gap + penMax + 5);
+  else wallBase.addScaledVector(u, (sMin - sCenter) - gap - penMax - 5);
+  simWall.position.copy(wallBase);
+  scene.add(simWall);
+  const basePos = simSaved.map((s) => s.mesh.position.clone());
+  const isDummy = simSaved.map((s) => /^ダミー/.test(s.node.name));
+  /* 変形方向：車が動く場合は u、台車の場合は当たり面から車内へ向かう -u 基準に読み替える */
+  const crushDir = isBarrier ? u.clone().negate() : u;
+  const crushSMax = isBarrier ? -sMin : sMax;
+  const T1 = 650, T2 = 550, t0 = performance.now();
+  const step = (now) => {
+    const t = now - t0;
+    if (t < T1) {
+      const k = (t / T1) * (t / T1);
+      if (!isBarrier) simSaved.forEach((s, i) => { if (!/^歩行者/.test(s.node.name)) s.mesh.position.copy(basePos[i]).addScaledVector(u, gap * k); });
+      else simWall.position.copy(wallBase).addScaledVector(u, gap * k);
+      simAnim = requestAnimationFrame(step);
+    } else if (t < T1 + T2) {
+      const k = (t - T1) / T2;
+      const pen = penMax * (1 - Math.pow(1 - k, 2));
+      if (!isBarrier) {
+        simSaved.forEach((s, i) => {
+          if (/^歩行者/.test(s.node.name)) return;
+          s.mesh.position.copy(basePos[i]).addScaledVector(u, gap + pen + (isDummy[i] ? pen * 0.25 : 0));
+        });
+      } else {
+        simWall.position.copy(wallBase).addScaledVector(u, gap + pen * 0.9);
+        simSaved.forEach((s, i) => {
+          if (/^歩行者/.test(s.node.name)) return;
+          s.mesh.position.copy(basePos[i]).addScaledVector(u, pen * 0.55);
+        });
+      }
+      simSaved.forEach((s) => s.mesh.updateMatrixWorld(true));
+      simApplyCrushMasked(crushDir, crushSMax, L, pen, o.maskAxis || null, o.maskMin || 0);
+      simAnim = requestAnimationFrame(step);
+    } else {
+      simFinishDeform();
+      const vMs = kmh / 3.6;
+      const dReal = penMax * 0.001 / scaleFrac;
+      const g = (vMs * vMs) / (2 * Math.max(0.05, dReal)) / 9.81;
+      const mass = isBarrier ? (o.barrierMassKg || 1300) : simMassKg(scaleFrac);
+      const energy = 0.5 * mass * vMs * vMs / 1000;
+      simSetResult(`<b>${o.label}（簡易）</b><br>速度: ${kmh} km/h<br>潰れ量: 約 ${(penMax / scaleFrac).toFixed(0)} mm（実寸換算）<br>推定最大減速度: 約 ${g.toFixed(1)} G<br>吸収エネルギー: 約 ${energy.toFixed(1)} kJ（質量 ${mass.toFixed(0)} kg として計算）${(!isBarrier && isDummy.some(Boolean)) ? "<br>※ダミーは衝撃で前へ投げ出される動きを付けています" : ""}`);
+      showToast("試験が終わりました");
+      simAnim = null;
+    }
+  };
+  simAnim = requestAnimationFrame(step);
+}
+
+/* 歩行者衝突：車が歩行者ダミーへ */
+function runPedestrianHit() {
+  const ped = simRoots().filter((n) => /^歩行者/.test(n.name));
+  if (!ped.length) { showToast("先に「歩行者を置く」を押してください", true); return; }
+  simRestore();
+  simSaveState();
+  const kmh = Math.max(5, parseFloat(document.getElementById("sim-crash-speed").value) || 40);
+  const carSaved = simSaved.filter((s) => !/^歩行者/.test(s.node.name));
+  const pedSaved = simSaved.filter((s) => /^歩行者/.test(s.node.name));
+  let carMaxX = -Infinity, pedMinX = Infinity, pedCx = 0, pedCz = 0;
+  const v = new Vector3();
+  carSaved.forEach((s) => {
+    const arr = s.geoPos;
+    for (let i = 0; i < arr.length; i += 3) { v.fromArray(arr, i).applyMatrix4(s.frame); if (v.x > carMaxX) carMaxX = v.x; }
+  });
+  const pedBox = new Box3();
+  ped.forEach((n) => pedBox.expandByObject(n.mesh));
+  pedMinX = pedBox.min.x;
+  pedCx = (pedBox.min.x + pedBox.max.x) / 2;
+  pedCz = (pedBox.min.z + pedBox.max.z) / 2;
+  const pivot = new Vector3(pedCx, pedBox.min.y + 8, pedCz);
+  const gapTravel = Math.max(5, pedMinX - carMaxX - 2);
+  const overTravel = 20;
+  const basePos = new Map(simSaved.map((s) => [s, s.mesh.position.clone()]));
+  const T1 = 800, T2 = 650, t0 = performance.now();
+  const q = new Quaternion();
+  const zAxis = new Vector3(0, 0, 1);
+  const step = (now) => {
+    const t = now - t0;
+    if (t < T1) {
+      const k = (t / T1) * (t / T1);
+      carSaved.forEach((s) => s.mesh.position.copy(basePos.get(s)).add(new Vector3(gapTravel * k, 0, 0)));
+      simAnim = requestAnimationFrame(step);
+    } else if (t < T1 + T2) {
+      const k = (t - T1) / T2;
+      const ease = 1 - Math.pow(1 - k, 2);
+      carSaved.forEach((s) => s.mesh.position.copy(basePos.get(s)).add(new Vector3(gapTravel + overTravel * ease, 0, 0)));
+      const ang = -1.85 * ease; /* 約106° 後方へ倒れる */
+      q.setFromAxisAngle(zAxis, ang);
+      pedSaved.forEach((s) => {
+        s.mesh.position.copy(s.pos).sub(pivot).applyQuaternion(q).add(pivot);
+        s.mesh.position.x += 26 * ease;
+        s.mesh.position.y += Math.sin(Math.PI * Math.min(1, k)) * 10;
+        s.mesh.quaternion.copy(s.quat).premultiply(q);
+      });
+      simAnim = requestAnimationFrame(step);
+    } else {
+      const risk = kmh < 25 ? "低め" : kmh < 35 ? "中程度" : kmh < 45 ? "高め" : "非常に高い";
+      simSetResult(`<b>歩行者衝突（簡易）</b><br>衝突速度: ${kmh} km/h<br>推定頭部傷害リスク: ${risk}（速度からの目安）<br>※実際のJNCAPでは頭部・脚部インパクターで傷害値を測ります`);
+      showToast("歩行者衝突試験が終わりました");
+      simAnim = null;
+    }
+  };
+  simAnim = requestAnimationFrame(step);
+}
+
+/* ---------------- パネル追加 ---------------- */
+function initJcapExtras() {
+  const panel = document.getElementById("sim-panel");
+  if (!panel) return;
+  panel.insertAdjacentHTML("beforeend", `
+    <div class="border-t border-cad-border pt-2 space-y-1.5">
+      <div class="text-[10px] font-semibold text-slate-300">ダミー人形</div>
+      <div class="flex gap-1.5">
+        <button id="dummy-driver-btn" class="flex-1 py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">運転席ダミーを置く</button>
+        <button id="dummy-ped-btn" class="flex-1 py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">歩行者を置く</button>
+        <button id="dummy-clear-btn" class="py-1 px-2 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">消す</button>
+      </div>
+    </div>
+    <div class="border-t border-cad-border pt-2 space-y-1.5">
+      <div class="text-[10px] font-semibold text-slate-300">JNCAP風テスト（簡易プリセット）</div>
+      <button id="jcap-full-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 text-left px-2">フルラップ前面衝突（50km/h・壁）</button>
+      <button id="jcap-offset-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 text-left px-2">オフセット前面衝突（55km/h・40%）</button>
+      <button id="jcap-side-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 text-left px-2">側面衝突（台車55km/h・1300kg）</button>
+      <button id="jcap-rear-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 text-left px-2">後面衝突（台車24km/h）</button>
+      <button id="jcap-ped-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 text-left px-2">歩行者衝突（速度は衝突欄の値）</button>
+    </div>`);
+  document.getElementById("dummy-driver-btn").addEventListener("click", loadDummyDriver);
+  document.getElementById("dummy-ped-btn").addEventListener("click", loadDummyPedestrian);
+  document.getElementById("dummy-clear-btn").addEventListener("click", () => { simRestore(); clearDummies(); showToast("ダミーを消しました"); });
+  document.getElementById("jcap-full-btn").addEventListener("click", () =>
+    runCrashGeneric({ label: "フルラップ前面衝突試験", dir: new Vector3(1, 0, 0), kmh: 50, mover: "car" }));
+  document.getElementById("jcap-offset-btn").addEventListener("click", () => {
+    const box = simCarBox();
+    const c = box ? box.getCenter(new Vector3()) : new Vector3();
+    const sz = box ? box.getSize(new Vector3()) : new Vector3();
+    runCrashGeneric({ label: "オフセット前面衝突試験（40%）", dir: new Vector3(1, 0, 0), kmh: 55, mover: "car", maskAxis: new Vector3(0, 0, 1), maskMin: c.z + sz.z * 0.1 });
+  });
+  document.getElementById("jcap-side-btn").addEventListener("click", () =>
+    runCrashGeneric({ label: "側面衝突試験（台車）", dir: new Vector3(0, 0, -1), kmh: 55, mover: "barrier", barrierMassKg: 1300 }));
+  document.getElementById("jcap-rear-btn").addEventListener("click", () =>
+    runCrashGeneric({ label: "後面衝突試験（台車）", dir: new Vector3(1, 0, 0), kmh: 24, mover: "barrier", barrierMassKg: 1300 }));
+  document.getElementById("jcap-ped-btn").addEventListener("click", runPedestrianHit);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initJcapExtras);
+else initJcapExtras();
