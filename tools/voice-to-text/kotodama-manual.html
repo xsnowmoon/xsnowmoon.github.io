@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>言霊職人 操作マニュアル</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "言霊職人 操作マニュアル"; font-size: 7.5pt; color: #8a94a6; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6; }
+    @bottom-center { content: "作成：2026年12月1日 14:03（日本時間）"; font-size: 7.5pt; color: #8a94a6; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } }
+  html { font-size: 10pt; }
+  body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; background: #10141b; color: #e8edf4; position: relative; }
+  .cover .band { background: #1565c0; height: 10mm; }
+  .cover .inner { padding: 30mm 20mm 0 20mm; }
+  .cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+  .cover .logo span { color: #4da3ff; }
+  .cover .badge { display: inline-block; background: #1f6fd0; color: #fff; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff; }
+  .cover .sub { font-size: 13pt; color: #aebdd1; }
+  .cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #aebdd1; border-top: 0.3mm solid #39445a; padding-top: 5mm; line-height: 1.9; }
+  .cover .meta b { color: #e8edf4; }
+  h1.chap { font-size: 17pt; color: #0f2c52; border-bottom: 1mm solid #1565c0; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid; }
+  h1.chap .no { color: #1565c0; margin-right: 3mm; }
+  h2 { font-size: 12.5pt; color: #14365f; border-left: 1.6mm solid #1565c0; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid; }
+  h3 { font-size: 10.8pt; color: #1d2733; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  ol.steps > li { margin-bottom: 1.6mm; }
+  .chap-sec { page-break-before: always; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto; }
+  th { background: #e8eef7; color: #14365f; border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; text-align: left; font-weight: bold; }
+  td { border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  .note { background: #f2f6fb; border-left: 1.2mm solid #1565c0; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  code, .mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1mm; border-radius: 0.8mm; }
+  .btn { font-weight: bold; color: #14365f; }
+  .diagram { border: 0.35mm solid #39445a; margin: 3mm auto 4mm auto; font-size: 8.6pt; page-break-inside: avoid; width: 92mm; }
+  .diagram .d-head { background: #10141b; color: #dfe7f2; padding: 1.8mm 3mm; font-weight: bold; }
+  .diagram .d-set { background: #eef2f8; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #b9c6da; }
+  .diagram .d-info { background: #fdf6da; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #b9c6da; }
+  .diagram .d-main { background: #fbfcfe; padding: 2.5mm 3mm; min-height: 34mm; border-bottom: 0.25mm solid #b9c6da; }
+  .diagram .d-tab { background: #232b38; color: #cfd9e8; padding: 1.8mm 2mm; text-align: center; }
+  .diagram .tag { display: inline-block; background: #1565c0; color: #fff; border-radius: 1mm; padding: 0 1.6mm; margin-right: 1.5mm; font-weight: bold; font-size: 8pt; }
+  .toc { margin-top: 4mm; }
+  .toc a { color: #1d2733; text-decoration: none; }
+  .toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0; }
+  .toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a; }
+  .toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61; }
+  .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
+  .small { font-size: 8.8pt; color: #55617a; }
+  .figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm; }
+</style>
+</head>
+<body>
+<!-- ================= 表紙 ================= -->
+<div class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="logo">言霊<span>職人</span></div>
+    <div class="badge">スマホ向け音声ツール（文字起こし・再生・録音・翻訳・読み上げ）</div>
+    <h1>言霊職人<br>操作マニュアル</h1>
+    <div class="sub">話す・聞く・録る・訳す・読むを1つの画面に<br>スマホのブラウザで使える音声ツールの入門書</div>
+    <div class="meta">
+      <div><b>対応バージョン：</b>Ver.20261201.2.2</div>
+      <div><b>対象ファイル：</b>voice-to-text.html（単一ファイルHTML）</div>
+      <div><b>作成日時：</b>2026年12月1日 14:03（日本時間）</div>
+      <div><b>著者：</b>Snow Moon</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 目次 ================= -->
+<h1 class="chap"><span class="no">目次</span></h1>
+<div class="toc">
+  <div class="lv1"><a href="#ch1">第1章　はじめに</a></div>
+  <div class="lv2"><a href="#ch1-1">1.1　このアプリでできること</a></div>
+  <div class="lv2"><a href="#ch1-2">1.2　開き方と動作環境</a></div>
+  <div class="lv2"><a href="#ch1-3">1.3　画面の構成</a></div>
+  <div class="lv1"><a href="#ch2">第2章　共通の操作と仕組み</a></div>
+  <div class="lv2"><a href="#ch2-1">2.1　タブの切り替え</a></div>
+  <div class="lv2"><a href="#ch2-2">2.2　⚙ 設定とデザイン（テーマ）の切り替え</a></div>
+  <div class="lv2"><a href="#ch2-3">2.3　「仕組みと注意」の内容</a></div>
+  <div class="lv2"><a href="#ch2-4">2.4　下書きの自動保存</a></div>
+  <div class="lv2"><a href="#ch2-5">2.5　他の機能へ送るボタン</a></div>
+  <div class="lv1"><a href="#ch3">第3章　文字起こし（マイク音声認識）</a></div>
+  <div class="lv2"><a href="#ch3-1">3.1　文字起こしの手順</a></div>
+  <div class="lv2"><a href="#ch3-2">3.2　結果の保存と活用</a></div>
+  <div class="lv1"><a href="#ch4">第4章　ファイル再生</a></div>
+  <div class="lv2"><a href="#ch4-1">4.1　ファイルを選んで再生する</a></div>
+  <div class="lv2"><a href="#ch4-2">4.2　再生速度とA-Bリピート</a></div>
+  <div class="lv2"><a href="#ch4-3">4.3　聞き取りメモ</a></div>
+  <div class="lv2"><a href="#ch4-4">4.4　ファイルの自動文字起こしが無い理由</a></div>
+  <div class="lv1"><a href="#ch5">第5章　録音（ボイスレコーダー）</a></div>
+  <div class="lv1"><a href="#ch6">第6章　翻訳</a></div>
+  <div class="lv1"><a href="#ch7">第7章　読み上げ</a></div>
+  <div class="lv1"><a href="#ch8">第8章　制限事項と困ったときは</a></div>
+</div>
+
+<!-- ================= 第1章 ================= -->
+<div class="chap-sec" id="ch1">
+<h1 class="chap"><span class="no">第1章</span>はじめに</h1>
+
+<h2 id="ch1-1">1.1　このアプリでできること</h2>
+<p>「言霊職人」は、スマホのブラウザで使う音声ツールです。ファイルは <code>voice-to-text.html</code> の1つだけ。インストールもアカウント登録も不要で、ブラウザで開くだけで使えます。</p>
+<p>機能は下部のタブで切り替える5種類です。</p>
+<table>
+  <tr><th style="width:26%">タブ</th><th>できることの概要</th></tr>
+  <tr><td>🎙️ 文字起こし</td><td>マイクに向かって話した言葉を、その場で文字にします（ブラウザの音声認識を使用）。結果は編集・コピー・TXT保存ができ、翻訳や読み上げへ送れます</td></tr>
+  <tr><td>🎧 ファイル再生</td><td>端末内の音声ファイルを再生する専用プレイヤー。速度調整（0.5〜2.0倍）、±10秒移動、A-Bリピート、時刻入りの「聞き取りメモ」つき</td></tr>
+  <tr><td>🔴 録音</td><td>マイクで録音するボイスレコーダー。その場で確認再生して、ファイルとして保存できます</td></tr>
+  <tr><td>🌐 翻訳</td><td>入力した文を20の言語のあいだで翻訳します（自動判定つき）。結果はコピーや読み上げへ送れます</td></tr>
+  <tr><td>🔊 読み上げ</td><td>入力した文を音声で読み上げます。声・速さ・高さを選べます</td></tr>
+</table>
+<p>このほか、画面のデザイン（テーマ）を10種類から選べる設定や、入力した文を端末内に自動で下書き保存する仕組みがあります（第2章）。</p>
+
+<h2 id="ch1-2">1.2　開き方と動作環境</h2>
+<ol class="steps">
+  <li><code>voice-to-text.html</code> をスマホ（またはパソコン）のブラウザで開きます。</li>
+  <li>画面が表示されれば準備完了です。最初は「文字起こし」タブが開いています。</li>
+</ol>
+<div class="warn"><b>大切な前提（3つ）：</b>
+<ul>
+<li><b>マイクを使う機能（文字起こし・録音）は、https で公開されたページでのみ動きます。</b>ファイルを直接開いた状態では、ブラウザの仕様でマイクが使えません。</li>
+<li><b>音声認識は Chrome系ブラウザ（Chrome、Edgeなど）が対応</b>です。対応していないブラウザでは「開始」を押したときにその旨が表示されます。</li>
+<li><b>音声認識と翻訳はネット接続が必要</b>です。読み上げ・ファイル再生・録音はオフラインでも動きます（読み上げで使える声の種類は端末しだいです）。</li>
+</ul></div>
+<table>
+  <tr><th style="width:30%">機能</th><th style="width:22%">ネット接続</th><th>備考</th></tr>
+  <tr><td>文字起こし</td><td>必要</td><td>Chrome系ブラウザ＋https＋マイク許可が必要</td></tr>
+  <tr><td>ファイル再生</td><td>不要</td><td>端末内のファイルを読むだけです</td></tr>
+  <tr><td>録音</td><td>不要</td><td>https＋マイク許可が必要。データは端末内だけで処理されます</td></tr>
+  <tr><td>翻訳</td><td>必要</td><td>外部の翻訳サービスへアクセスします</td></tr>
+  <tr><td>読み上げ</td><td>基本は不要</td><td>声によってはネットを使う場合があります（端末しだい）</td></tr>
+</table>
+
+<h2 id="ch1-3">1.3　画面の構成</h2>
+<p>画面はスマホ前提の縦長レイアウトです。上から「ヘッダー」「設定パネル（開いたときだけ）」「仕組みと注意」「いま開いている機能の画面」の順に並び、いちばん下に機能を切り替えるタブバーが固定されています。</p>
+<div class="diagram">
+  <div class="d-head">🎙️ 言霊職人　Ver.20261201.2.2　　Snow Moon　［⚙️ 設定］</div>
+  <div class="d-set"><span class="tag">設定</span>⚙️ 設定パネル（普段は隠れています）：デザイン（テーマ）の切り替え</div>
+  <div class="d-info"><span class="tag">案内</span>ℹ️ 仕組みと注意：マイクや音声認識の前提条件のまとめ</div>
+  <div class="d-main">機能の画面：いま選んでいるタブの内容がここに表示されます（例：文字起こしなら言語の選択、●開始／■停止ボタン、結果の欄）</div>
+  <div class="d-tab">🎙️ 文字起こし ｜ 🎧 ファイル再生 ｜ 🔴 録音 ｜ 🌐 翻訳 ｜ 🔊 読み上げ</div>
+</div>
+<p class="figcap">図1-1　画面構成の模式図（設定パネルと「仕組みと注意」は、どのタブでも同じ位置にあります）</p>
+<div class="tip"><b>共通の並び：</b>どのタブを開いても、上から「設定 → 仕組みと注意 → その機能の画面」という同じ順番になっています。</div>
+</div>
+
+<!-- ================= 第2章 ================= -->
+<div class="chap-sec" id="ch2">
+<h1 class="chap"><span class="no">第2章</span>共通の操作と仕組み</h1>
+<p>この章は、5つの機能すべてに共通する操作と仕組みです。先に読んでおくと、各機能の章が短く済みます。</p>
+
+<h2 id="ch2-1">2.1　タブの切り替え</h2>
+<p>画面下のタブバーのボタンを押すと機能が切り替わります。切り替えると画面は先頭まで戻ります。</p>
+<ul>
+<li>「文字起こし」と「録音」のタブ名の横には小さい丸印（ドット）があり、その機能が<b>動作中（聞き取り中・録音中）のときだけ点滅</b>します。別のタブを見ていても、裏で動いているかどうかが分かります。</li>
+<li>タブを切り替えても、入力した文や聞き取りメモなどの下書きは消えません（2.4）。</li>
+</ul>
+
+<h2 id="ch2-2">2.2　⚙ 設定とデザイン（テーマ）の切り替え</h2>
+<p>ヘッダー右側の <span class="btn">⚙️ 設定</span> ボタンを押すと、画面の上部に設定パネルが開きます。もう一度押すと閉じます。設定項目は「デザイン（テーマ）」の切り替えです。</p>
+<ol class="steps">
+<li><span class="btn">⚙️ 設定</span> を押して設定パネルを開きます。</li>
+<li>「デザイン（テーマ）」のリストから好きなものを選びます。<b>選んだ瞬間に画面全体の見た目が切り替わります。</b></li>
+<li>選択は端末内（ブラウザの保存領域）に保存され、<b>次に開いたときも同じデザイン</b>で表示されます。</li>
+</ol>
+<table>
+  <tr><th style="width:34%">テーマ</th><th>見た目の特徴</th></tr>
+  <tr><td>01 ダークネオン（既定）</td><td>黒に近い背景に水色の光沢。見出しが光って見える暗めのデザイン</td></tr>
+  <tr><td>02 ミニマル・ホワイト</td><td>白基調で装飾を絞ったすっきりしたデザイン。ボタンは丸型</td></tr>
+  <tr><td>03 グラス・オーロラ</td><td>紫〜ピンク〜水色のグラデーションに、すりガラス風の半透明カード</td></tr>
+  <tr><td>04 和モダン</td><td>生成り色の背景に明朝体の見出し、角の丸みを抑えた和風デザイン</td></tr>
+  <tr><td>05 ネオントーキョー</td><td>紺色の背景にピンクと水色のネオン。走査線の質感と角ばったボタン</td></tr>
+  <tr><td>06 パステルポップ</td><td>淡いピンク基調で丸みの大きい、やわらかいデザイン</td></tr>
+  <tr><td>07 ブルータリスト・モノクロ</td><td>白黒のみ、太い枠線と硬い影の無骨なデザイン</td></tr>
+  <tr><td>08 サンセット・グラデ</td><td>オレンジ〜赤〜紫の夕焼けグラデーションに半透明カード</td></tr>
+  <tr><td>09 レトロ・ラジカセ</td><td>ベージュと茶色のラジカセ風。文字起こし結果などの入力欄は緑文字の液晶風表示</td></tr>
+  <tr><td>10 プレミアム・ノワール</td><td>黒基調に金色の差し色、明朝体の見出しで高級感のあるデザイン</td></tr>
+</table>
+<div class="note"><b>テーマの注意：</b>テーマで変わるのは色や質感などの見た目だけで、機能やボタンの位置は変わりません。「03 グラス・オーロラ」と「08 サンセット・グラデ」の半透明（すりガラス）効果は、ブラウザによっては効かず、単色に近い表示になることがあります。</div>
+
+<h2 id="ch2-3">2.3　「仕組みと注意」の内容</h2>
+<p>設定パネルのすぐ下には、常に「ℹ️ 仕組みと注意」のカードがあります。内容はアプリの前提条件のまとめで、要約すると次の4点です。</p>
+<ul>
+<li>マイクを使う機能（文字起こし・録音）は、<b>https のページでのみ</b>動きます。</li>
+<li>音声認識はブラウザの仕組み（Chrome系が対応）を使い、<b>音声はブラウザ提供元のサーバーで処理</b>されます。長時間の会議では、区切りごとに自動で再開しながら聞き取り続けます。</li>
+<li><b>通話の音声は、Androidの仕様でWebページからは直接録れません。</b>本体の通話録音で録ったファイルは「ファイル再生」タブで聞けます。</li>
+<li>入力した文は、自動で端末内に下書き保存されます（次回開いたときに復元されます）。</li>
+</ul>
+
+<h2 id="ch2-4">2.4　下書きの自動保存</h2>
+<p>入力欄の文は、打つたびに端末内（ブラウザの保存領域）へ自動で保存され、次に開いたときに空でなければ復元されます。対象は次の4つです。</p>
+<table>
+  <tr><th style="width:40%">保存されるもの</th><th>場所</th></tr>
+  <tr><td>文字起こし結果</td><td>文字起こしタブ</td></tr>
+  <tr><td>聞き取りメモ</td><td>ファイル再生タブ</td></tr>
+  <tr><td>翻訳する文</td><td>翻訳タブ</td></tr>
+  <tr><td>読み上げる文</td><td>読み上げタブ</td></tr>
+  <tr><td>選んだテーマ</td><td>設定（2.2）</td></tr>
+</table>
+<div class="warn"><b>保存されないもの：</b>選んだ音声ファイル、録音したデータ、再生速度やA-Bリピートの位置、言語や声の選択、速さ・高さのつまみ位置などは保存されません。ページを開き直すと初期状態に戻ります。また下書きは<b>同じ端末・同じブラウザの中だけ</b>の保存で、ブラウザのデータを消去すると一緒に消えます。大切な文は「TXTで保存」や「コピー」で別に控えてください。</div>
+
+<h2 id="ch2-5">2.5　他の機能へ送るボタン</h2>
+<p>作った文を別の機能へそのまま渡すボタンがあります。渡すと、送り先のタブが自動で開きます。</p>
+<table>
+  <tr><th style="width:36%">ボタン</th><th>動き</th></tr>
+  <tr><td>🌐 翻訳へ送る（文字起こし／聞き取りメモ）</td><td>その文を翻訳タブの「翻訳する文」に入れて、翻訳タブを開きます</td></tr>
+  <tr><td>🔊 読み上げへ送る（文字起こし／聞き取りメモ／翻訳結果）</td><td>その文を読み上げタブの「読み上げる文」に入れて、読み上げタブを開きます</td></tr>
+</table>
+<div class="tip"><b>使い方の例：</b>会議を文字起こし → そのまま翻訳へ送って訳す → 読み上げへ送って聞く、といったつなげ方が1タップでできます。</div>
+</div>
+
+<!-- ================= 第3章 ================= -->
+<div class="chap-sec" id="ch3">
+<h1 class="chap"><span class="no">第3章</span>文字起こし（マイク音声認識）</h1>
+<p>話した言葉をその場で文字にする機能です。ブラウザの音声認識（Web Speech API）を使います。</p>
+
+<h2 id="ch3-1">3.1　文字起こしの手順</h2>
+<ol class="steps">
+<li>「聞き取る言語」を選びます（最初は日本語）。英語（米／英）、中国語、韓国語など20種類から選べます。</li>
+<li><span class="btn">● 開始</span> を押します。初めて使うときはマイクの許可を求められるので、許可してください。</li>
+<li>状態表示が「聞き取り中… 話してください」になったら話し始めます。聞き取った文が結果欄にどんどん追加されます。</li>
+<li>終わったら <span class="btn">■ 停止</span> を押します。</li>
+</ol>
+<ul>
+<li><b>長い話でも続けて聞き取ります：</b>音声認識は一定時間で区切れる仕組みですが、このアプリは区切りごとに自動で再開するので、会議のような長時間の聞き取りにも使えます（通信エラーが出たときも再開を試みます）。</li>
+<li><b>結果は直接直せます：</b>結果欄は普通の入力欄なので、誤変換をその場で手直しできます。下には現在の文字数が表示されます。</li>
+<li><b>動作中はタブに印が付きます：</b>聞き取り中はタブバーの「文字起こし」に赤いドットが点滅します（2.1）。</li>
+</ul>
+<div class="warn"><b>うまく始まらないとき：</b>
+<ul>
+<li>ブラウザが音声認識に対応していない場合は、「このブラウザは音声認識に対応していません（Chrome系ブラウザでお試しください）」と表示されます。</li>
+<li>マイクの許可を断ると、「マイクの使用が許可されませんでした」と表示されます。ブラウザの設定でこのページのマイクを許可してから、もう一度「開始」を押してください。</li>
+<li>https で開いていないページではマイク自体が使えません（第8章）。</li>
+</ul></div>
+<div class="note"><b>音声の行き先について：</b>音声認識はブラウザの仕組みを使うため、声のデータはブラウザ提供元のサーバーで処理されます。端末の中だけで完結する処理ではない点に注意してください。</div>
+
+<h2 id="ch3-2">3.2　結果の保存と活用</h2>
+<table>
+  <tr><th style="width:28%">ボタン</th><th>働き</th></tr>
+  <tr><td>コピー</td><td>結果の全文をコピーします。「コピーしました」と表示されます</td></tr>
+  <tr><td>TXTで保存</td><td>結果をテキストファイルとして保存します。ファイル名は <code>kotodama_mojiokoshi_年月日-時分秒.txt</code> の形です</td></tr>
+  <tr><td>消去</td><td>結果欄を空にします（下書き保存も空になります）</td></tr>
+  <tr><td>🌐 翻訳へ送る</td><td>結果を翻訳タブへ渡します（2.5）</td></tr>
+  <tr><td>🔊 読み上げへ送る</td><td>結果を読み上げタブへ渡します（2.5）</td></tr>
+</table>
+<p>結果欄の内容は自動で下書き保存されるので、途中でブラウザを閉じても、次に開いたときに復元されます（2.4）。</p>
+</div>
+
+<!-- ================= 第4章 ================= -->
+<div class="chap-sec" id="ch4">
+<h1 class="chap"><span class="no">第4章</span>ファイル再生</h1>
+<p>端末内の音声ファイルを再生する専用プレイヤーです。聞き取り作業を助ける機能（速度調整・A-Bリピート・聞き取りメモ）が付いています。</p>
+<div class="warn"><b>最初に：</b>このタブには<b>音声ファイルの自動文字起こしはありません</b>（理由は4.4）。代わりに、聞き取りやすい再生機能とメモで手作業の文字起こしを支援します。</div>
+
+<h2 id="ch4-1">4.1　ファイルを選んで再生する</h2>
+<ol class="steps">
+<li><span class="btn">📁 音声ファイルを選ぶ</span> を押して、端末内の音声ファイルを選びます（MP3／M4A／WAV など、ブラウザが再生できる音声形式）。</li>
+<li>ファイル名が表示されたら、<span class="btn">▶ 再生</span> を押します。再生中はボタンが「⏸ 一時停止」に変わります。</li>
+<li>スライダーを動かすと再生位置を移動できます。スライダーの下に、現在の位置と全体の長さが表示されます。</li>
+<li><span class="btn">⏪ 10秒</span>／<span class="btn">10秒 ⏩</span> で、10秒戻る／10秒進むができます。聞き逃した部分の聞き直しに便利です。</li>
+</ol>
+<div class="note"><b>ファイルの扱い：</b>選んだファイルは端末の中で読み込まれるだけで、どこかへ送信されることはありません。別のファイルを選ぶと、A-Bリピートの設定は解除されます。</div>
+
+<h2 id="ch4-2">4.2　再生速度とA-Bリピート</h2>
+<h3>再生速度</h3>
+<p>「再生速度」のチップ（丸いボタン）から、0.5×／0.75×／1.0×／1.25×／1.5×／2.0× の6段階を選べます。選んだ速度は再生中でもその場で切り替わります。速い会話は 0.75×、復習の流し聞きには 1.5× などが目安です。</p>
+<h3>A-Bリピート（区間の繰り返し）</h3>
+<ol class="steps">
+<li>繰り返したい区間の始まりで <span class="btn">A点を置く</span> を押します。</li>
+<li>区間の終わりで <span class="btn">B点を置く</span> を押します。</li>
+<li>再生がB点に達するたびに、自動でA点へ戻って繰り返します。状態表示に「A 0:12 〜 B 0:20」のように区間が出ます。</li>
+<li>やめるときは <span class="btn">解除</span> を押します。</li>
+</ol>
+<div class="note"><b>細かい仕様：</b>B点をA点より前（または同じ位置）に置いた場合は、B点はA点の1秒後に自動調整されます。A点を置かずにB点だけ押した場合は、A点は先頭（0秒）として扱われます。</div>
+
+<h2 id="ch4-3">4.3　聞き取りメモ</h2>
+<p>再生しながら聞き取った内容を書くためのメモ欄です。手作業の文字起こしはこの欄で行います。</p>
+<table>
+  <tr><th style="width:28%">ボタン</th><th>働き</th></tr>
+  <tr><td>⏱ 時刻を入れる</td><td>いまの再生位置を <code>[1:23]</code> の形で、メモのカーソル位置に挿入します。あとから該当箇所を探しやすくなります</td></tr>
+  <tr><td>コピー</td><td>メモの全文をコピーします</td></tr>
+  <tr><td>TXTで保存</td><td>メモをテキストファイルで保存します。ファイル名は <code>kotodama_memo_年月日-時分秒.txt</code> の形です</td></tr>
+  <tr><td>🌐 翻訳へ送る／🔊 読み上げへ送る</td><td>メモを翻訳タブ／読み上げタブへ渡します（2.5）</td></tr>
+</table>
+<p>メモの内容は自動で下書き保存されます（2.4）。文字数も表示されます。</p>
+<div class="tip"><b>通話録音の聞き取りに：</b>本体の通話録音で録ったファイルは、このタブで再生できます（2.3）。速度を落として、時刻を入れながらメモするのがおすすめの手順です。</div>
+
+<h2 id="ch4-4">4.4　ファイルの自動文字起こしが無い理由</h2>
+<p>ブラウザの音声認識（Web Speech API）には「どの音を聞き取るか」を指定する仕組みがなく、拾えるのは端末のマイクの音だけです。そのため、再生中のファイルの音を直接文字にすることは、仕様上できません。</p>
+<p>以前の方式（スピーカーの音をマイクで拾う）は、エコー除去やノイズ抑制に再生音が消されてしまったり、マイクの取り合いが起きたりして実用にならなかったため廃止されました。現在の版では、ファイルは再生専用とし、聞き取りメモで手作業を支援する形になっています。</p>
+</div>
+
+<!-- ================= 第5章 ================= -->
+<div class="chap-sec" id="ch5">
+<h1 class="chap"><span class="no">第5章</span>録音（ボイスレコーダー）</h1>
+<p>マイクで録音する機能です。録音データは端末の中だけで処理され、保存するまでどこにも送られません。</p>
+<h2>5.1　録音の手順</h2>
+<ol class="steps">
+<li><span class="btn">● 録音開始</span> を押します。初めて使うときはマイクの許可を求められるので、許可してください。</li>
+<li>録音が始まると、大きな時刻表示が動き出し、状態が「録音中…」になります。タブバーの「録音」にも赤いドットが点滅します。</li>
+<li>終わったら <span class="btn">■ 停止</span> を押します。</li>
+<li>「録音の確認再生」の欄が現れます。その場で再生して内容を確認できます。</li>
+<li>問題なければ <span class="btn">💾 保存する</span> を押して、ファイルとして保存します。</li>
+</ol>
+<h2>5.2　保存されるファイル</h2>
+<ul>
+<li>ファイル名は <code>kotodama_rokun_年月日-時分秒.拡張子</code> の形です。</li>
+<li>確認再生の下に「形式／大きさ（KB）／長さ」が表示されます。</li>
+<li><b>録音の形式は端末・ブラウザしだい</b>です。対応している形式の中から自動で選ばれ、拡張子は形式に合わせて <code>.m4a</code>（mp4系）／<code>.webm</code>／<code>.ogg</code> のいずれかになります。</li>
+</ul>
+<div class="warn"><b>録音できないとき：</b>https で開いていないページではマイクが使えません。また、ブラウザが録音の仕組み（MediaRecorder）に対応していない場合は「このブラウザは録音に対応していません」と表示されます。マイクの許可を断った場合も録音は始まりません（ブラウザの設定で許可してください）。</div>
+<div class="note"><b>録り直しについて：</b>保存前に録音し直す場合は、そのままもう一度「● 録音開始」を押してください。前の録音は新しい録音に置き換わります。保存し忘れた録音は、ページを開き直すと消えます。</div>
+</div>
+
+<!-- ================= 第6章 ================= -->
+<div class="chap-sec" id="ch6">
+<h1 class="chap"><span class="no">第6章</span>翻訳</h1>
+<p>入力した文を翻訳する機能です。<b>ネット接続が必要</b>で、まず Google翻訳の仕組みを試し、失敗したら予備の翻訳サービス（MyMemory）に自動で切り替わります。</p>
+<h2>6.1　翻訳の手順</h2>
+<ol class="steps">
+<li>「翻訳する文」に文を入力します（文字起こしや聞き取りメモから「🌐 翻訳へ送る」で渡すこともできます）。</li>
+<li>「元の言語」と「翻訳先の言語」を選びます。元の言語は「自動判定」にしておくと、文から自動で判断されます。言語は日本語・英語・中国語・韓国語など20種類です。</li>
+<li><span class="btn">翻訳する</span> を押します。結果が「翻訳結果」の欄に表示されます。</li>
+</ol>
+<ul>
+<li><b>言語の入れ替え：</b>真ん中の <span class="btn">⇄</span> ボタンを押すと、元の言語と翻訳先が入れ替わり、翻訳結果が「翻訳する文」へ移ります（続けて逆向きに翻訳し直すときに便利です）。ただし元の言語が「自動判定」のときは入れ替えできません。</li>
+<li><b>長い文の扱い：</b>長い文は、句読点などの区切りで約900文字ごとに自動で分割して順に翻訳し、つなげて表示します。状態表示に区切りの数がでます。</li>
+<li><b>結果の活用：</b>「コピー」で全文をコピー、「🔊 読み上げへ送る」で読み上げタブへ渡せます。</li>
+</ul>
+<div class="warn"><b>翻訳に失敗するとき：</b>ネット接続を確認してください。両方の翻訳サービスに接続できない場合は「翻訳に失敗しました。ネット接続を確認してください。」と表示されます。翻訳の精度は外部サービスの仕組みによるもので、このアプリ側では調整できません。</div>
+<div class="note"><b>入力文の行き先について：</b>翻訳では、入力した文が外部の翻訳サービスへ送信されます。機密性の高い文の翻訳には注意してください。「翻訳する文」は下書きとして端末内に保存されます（2.4）。</div>
+</div>
+
+<!-- ================= 第7章 ================= -->
+<div class="chap-sec" id="ch7">
+<h1 class="chap"><span class="no">第7章</span>読み上げ</h1>
+<p>入力した文を音声で読み上げる機能です。ブラウザの読み上げの仕組み（speechSynthesis）を使います。<b>使える声は端末・ブラウザによって変わります。</b></p>
+<h2>7.1　読み上げの手順</h2>
+<ol class="steps">
+<li>「読み上げる文」に文を入力します（文字起こし・聞き取りメモ・翻訳結果から「🔊 読み上げへ送る」で渡すこともできます）。</li>
+<li>「声の言語」を選びます（最初は日本語）。言語を選ぶと、その言語に合う声が「声」のリストに優先して並びます。</li>
+<li>「声」を選びます。同じ言語でも複数の声がある端末では、ここで切り替えます。</li>
+<li>必要なら「速さ」と「高さ」を調整します（どちらも 0.5〜2.0、最初は 1.0）。</li>
+<li><span class="btn">▶ 読み上げ</span> を押します。</li>
+</ol>
+<table>
+  <tr><th style="width:28%">ボタン</th><th>働き</th></tr>
+  <tr><td>▶ 読み上げ</td><td>読み上げを開始します。一時停止中のときは、続きから再開します</td></tr>
+  <tr><td>⏸ 一時停止</td><td>読み上げを一時停止／再開します</td></tr>
+  <tr><td>■ 停止</td><td>読み上げを止めます</td></tr>
+</table>
+<ul>
+<li>読み上げ中に「▶ 読み上げ」をもう一度押すと、最初から読み直します。</li>
+<li>「読み上げる文」は自動で下書き保存されます（2.4）。</li>
+</ul>
+<div class="warn"><b>声が出ない・声が選べないとき：</b>声の一覧は端末・ブラウザが用意するものです。声が1つも無い環境や、選んだ言語の声が端末に入っていない場合は、読み上げができない、または別の声で読まれることがあります。ブラウザが読み上げに対応していない場合は「このブラウザは読み上げに対応していません」と表示されます。</div>
+</div>
+
+<!-- ================= 第8章 ================= -->
+<div class="chap-sec" id="ch8">
+<h1 class="chap"><span class="no">第8章</span>制限事項と困ったときは</h1>
+<p>このアプリには、ブラウザや端末の仕組みによる制限があります。あらかじめ知っておくと、無駄に悩まずに済みます。</p>
+<h2>8.1　制限事項の一覧</h2>
+<table>
+  <tr><th style="width:32%">項目</th><th>内容</th></tr>
+  <tr><td>マイクは https のページだけ</td><td>文字起こし・録音は、https で公開されたページでのみ動きます。ファイルを直接開いた状態ではマイクは使えません。</td></tr>
+  <tr><td>音声認識は Chrome系＋ネット必須</td><td>音声認識はブラウザの仕組み（Web Speech API）を使い、Chrome系ブラウザが対応しています。音声はブラウザ提供元のサーバーで処理されます。</td></tr>
+  <tr><td>通話の音声は直接録れない</td><td>Androidの仕様で、Webページから通話音声を録ることはできません。本体の通話録音で録ったファイルは「ファイル再生」で聞けます。</td></tr>
+  <tr><td>ファイルの自動文字起こしは不可</td><td>音声認識が拾えるのはマイクの音だけという仕様のためです（4.4）。聞き取りメモで手作業を支援します。</td></tr>
+  <tr><td>翻訳はネット＋外部サービス依存</td><td>Google翻訳の仕組みと MyMemory を使います。サービス側の状態によっては失敗することがあります。</td></tr>
+  <tr><td>読み上げの声は端末しだい</td><td>声の種類・数・対応言語は端末とブラウザで決まります。アプリ側で声を追加することはできません。</td></tr>
+  <tr><td>録音の形式は端末しだい</td><td>保存形式は m4a／webm／ogg のいずれかで、端末・ブラウザが対応しているものから自動で選ばれます。</td></tr>
+  <tr><td>再生できるファイルはブラウザしだい</td><td>ファイル再生で扱えるのは、ブラウザが再生できる音声形式（MP3／M4A／WAV など）です。</td></tr>
+  <tr><td>下書きは同じブラウザの中だけ</td><td>下書きとテーマはブラウザの保存領域に保存されます。ブラウザのデータを消すと消えます（2.4）。</td></tr>
+</table>
+<h2>8.2　困ったときは</h2>
+<table>
+  <tr><th style="width:32%">症状</th><th>確認すること</th></tr>
+  <tr><td>「開始」を押しても文字起こしが始まらない</td><td>①Chrome系ブラウザか、②https で開いているか、③マイクを許可したか、④ネットにつながっているか、を確認してください。</td></tr>
+  <tr><td>「マイクの使用が許可されませんでした」と出る</td><td>ブラウザの設定で、このページへのマイク許可を確認してください。許可したあと、もう一度「開始」／「録音開始」を押してください。</td></tr>
+  <tr><td>聞き取りが途中で止まる</td><td>音声認識は区切りごとに自動で再開する仕組みです。通信エラー時は「通信エラー（再開を試みます）」と表示されます。ネット接続を確認してください。それでも止まるときは「停止」→「開始」を押し直してください。</td></tr>
+  <tr><td>録音が始まらない</td><td>https で開いているか、マイクを許可したかを確認してください。「このブラウザは録音に対応していません」と出る場合は、別のブラウザ（Chrome系）で試してください。</td></tr>
+  <tr><td>録った音声の形式が思ったものと違う</td><td>保存形式は端末・ブラウザが自動で決めます（5.2）。形式の指定はできません。</td></tr>
+  <tr><td>翻訳に失敗する</td><td>ネット接続を確認してください。時間をおいてもう一度「翻訳する」を押してください。</td></tr>
+  <tr><td>読み上げの声が出ない／言語の声がない</td><td>端末に入っている声に依存します。「声の言語」を変えて声のリストが変わるか確認してください。音量がミュートになっていないかも確認してください。</td></tr>
+  <tr><td>デザイン（テーマ）が元に戻る</td><td>テーマはブラウザの保存領域に保存されます。ブラウザのデータを消去した場合や、保存が使えない環境（プライベートモードなど）では、既定の「01 ダークネオン」に戻ります。</td></tr>
+  <tr><td>下書きが消えた</td><td>下書きは同じ端末・同じブラウザの中だけの保存です。ブラウザのデータを消去すると消えます。大切な文はTXT保存やコピーで控えてください。</td></tr>
+  <tr><td>テーマの半透明効果が効かない</td><td>「03 グラス・オーロラ」「08 サンセット・グラデ」のすりガラス効果はブラウザ依存です。対応していないブラウザでは単色に近い表示になります（機能に影響はありません）。</td></tr>
+</table>
+<p class="small">言霊職人 Ver.20261201.2.2 操作マニュアル／作成：2026年12月1日 14:03（日本時間）／Snow Moon</p>
+</div>
+
+</body>
+</html>
