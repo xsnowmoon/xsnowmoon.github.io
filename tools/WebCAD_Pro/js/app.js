@@ -2494,6 +2494,12 @@
     setTimeout(() => { window.print(); }, 150);
   });
 
+  // 印刷が終わったら印刷用コンテナを空にする（大きな画像データを残さない）
+  window.addEventListener('afterprint', () => {
+    const area = document.getElementById('printAreaContainer');
+    if (area) area.innerHTML = '';
+  });
+
   // Help Modal
   const helpModal = document.getElementById('helpModal');
   document.getElementById('btnHelpDialog')?.addEventListener('click', () => { helpModal.style.display = 'flex'; });

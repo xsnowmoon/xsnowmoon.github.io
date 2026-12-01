@@ -219,6 +219,128 @@ window.CADIO = (() => {
     return { entities, skipped, createdLayers };
   }
 
+  // DXF HATCH（塗りつぶし）専用リーダー。開始位置 i は '0','HATCH' の直後。
+  // 境界（ポリライン形式／エッジ形式）を点列に変換し、 hatch 要素として返す。
+  function dxfReadHatch(lines, start) {
+    let i = start;
+    const entities = [];
+    let patName = '', solidFlag = 0, patAngle = 0, patScale = 1, patType = 1, dblFlag = 0;
+    let defAngle = null, defSpacing = 0, defOffX = null;
+    const paths = [];
+    while (i < lines.length - 1 && lines[i] !== '0') {
+      const c = lines[i], v = lines[i + 1];
+      if (c === '92') {
+        const flags = parseInt(v, 10) || 0;
+        i += 2;
+        const pts = [];
+        if (flags & 2) {
+          let nVerts = 0;
+          while (i < lines.length - 1 && lines[i] !== '0' && lines[i] !== '97') {
+            if (lines[i] === '93') { nVerts = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+            i += 2;
+          }
+          let px = null, got = 0;
+          while (i < lines.length - 1 && got < nVerts) {
+            const cc = lines[i], vv = lines[i + 1];
+            if (cc === '10') { px = parseFloat(vv); i += 2; }
+            else if (cc === '20' && px !== null) { pts.push({ x: px, y: parseFloat(vv) }); px = null; got++; i += 2; }
+            else if (cc === '0') break;
+            else i += 2;
+          }
+        } else {
+          let nEdges = 0;
+          while (i < lines.length - 1 && lines[i] !== '0' && lines[i] !== '97') {
+            if (lines[i] === '93') { nEdges = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+            i += 2;
+          }
+          for (let e = 0; e < nEdges && i < lines.length - 1; e++) {
+            let etype = 0;
+            while (i < lines.length - 1 && lines[i] !== '97' && lines[i] !== '0') {
+              if (lines[i] === '72') { etype = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+              i += 2;
+            }
+            if (!etype) break;
+            const data = {};
+            while (i < lines.length - 1 && lines[i] !== '72' && lines[i] !== '97' && lines[i] !== '0') {
+              const cc = lines[i], vv = lines[i + 1];
+              if (cc === '10') data.x10 = parseFloat(vv);
+              else if (cc === '20') data.y10 = parseFloat(vv);
+              else if (cc === '11') data.x11 = parseFloat(vv);
+              else if (cc === '21') data.y11 = parseFloat(vv);
+              else if (cc === '40') data.r40 = parseFloat(vv);
+              else if (cc === '50') data.a50 = parseFloat(vv);
+              else if (cc === '51') data.a51 = parseFloat(vv);
+              else if (cc === '73') data.f73 = parseInt(vv, 10);
+              i += 2;
+            }
+            if (etype === 1) {
+              if (data.x10 !== undefined && data.y10 !== undefined) pts.push({ x: data.x10, y: data.y10 });
+            } else if (etype === 2) {
+              const cx = data.x10, cy = data.y10, r = Math.abs(data.r40 || 0);
+              if (r > 0 && cx !== undefined) {
+                const a0 = (data.a50 || 0) * Math.PI / 180;
+                let sweep = (data.a51 || 0) * Math.PI / 180 - a0;
+                if (data.f73 !== 0) { while (sweep <= 0) sweep += Math.PI * 2; }
+                else { while (sweep >= 0) sweep -= Math.PI * 2; }
+                const steps = Math.max(2, Math.min(64, Math.ceil(Math.abs(sweep) / (Math.PI / 24))));
+                for (let k = 0; k < steps; k++) {
+                  const a = a0 + sweep * (k / steps);
+                  pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+                }
+              }
+            } else if (etype === 3) {
+              const cx = data.x10, cy = data.y10;
+              if (cx !== undefined) {
+                const mx = data.x11 || 0, my = data.y11 || 0;
+                const ratio = Math.min(1, Math.abs(data.r40 || 1) || 1);
+                const major = Math.hypot(mx, my), rot = Math.atan2(my, mx);
+                const a0 = data.a50 || 0;
+                let sweep = (data.a51 === undefined ? Math.PI * 2 : data.a51) - a0;
+                if (data.f73 !== 0) { while (sweep <= 0) sweep += Math.PI * 2; }
+                else { while (sweep >= 0) sweep -= Math.PI * 2; }
+                const steps = Math.max(2, Math.min(64, Math.ceil(Math.abs(sweep) / (Math.PI / 24))));
+                for (let k = 0; k < steps; k++) {
+                  const t = a0 + sweep * (k / steps);
+                  const lx = major * Math.cos(t), ly = major * ratio * Math.sin(t);
+                  pts.push({ x: cx + lx * Math.cos(rot) - ly * Math.sin(rot), y: cy + lx * Math.sin(rot) + ly * Math.cos(rot) });
+                }
+              }
+            }
+          }
+        }
+        if (pts.length >= 3) paths.push(pts);
+      } else if (c === '2') { patName = v; i += 2; }
+      else if (c === '70') { solidFlag = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '76') { patType = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '77') { dblFlag = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '52') { patAngle = parseFloat(v) || 0; i += 2; }
+      else if (c === '53') { if (defAngle === null) defAngle = parseFloat(v) || 0; i += 2; }
+      else if (c === '45') { defOffX = parseFloat(v) || 0; i += 2; }
+      else if (c === '46') { if (defOffX !== null && defSpacing === 0) defSpacing = Math.hypot(defOffX, parseFloat(v) || 0); i += 2; }
+      else if (c === '41') { patScale = parseFloat(v) || 1; i += 2; }
+      else i += 2;
+    }
+    let pattern = 'diag45';
+    if (solidFlag === 1 || patName.toUpperCase() === 'SOLID') pattern = 'solid';
+    else if (dblFlag === 1 || /CROSS/i.test(patName)) pattern = 'cross';
+    else {
+      const effAngle = defAngle !== null ? defAngle : patAngle;
+      const a = ((effAngle % 180) + 180) % 180;
+      if (a < 8 || a > 172) pattern = 'horiz';
+      else if (Math.abs(a - 90) < 8) pattern = 'vert';
+      else pattern = 'diag45';
+    }
+    let spacing = defSpacing > 0 ? defSpacing : (patType === 0 ? patScale : patScale * 3.175);
+    spacing = Math.min(100, Math.max(0.5, spacing || 4));
+    paths.forEach(pts => {
+      entities.push({
+        id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly',
+        points: pts, pattern, spacing, opacity: pattern === 'solid' ? 0.28 : 0.65
+      });
+    });
+    return { entities, next: i };
+  }
+
   function parseDxfText(text) {
     const lines = text.split(/\r?\n/).map(l => l.trim());
     const entities = [];
@@ -226,9 +348,15 @@ window.CADIO = (() => {
     while (i < lines.length - 1) {
       const code = lines[i];
       const val = lines[i + 1];
-      if (code === '0' && ['LINE', 'CIRCLE', 'ARC', 'LWPOLYLINE', 'POLYLINE', 'TEXT', 'MTEXT', 'XLINE', 'ELLIPSE', 'SPLINE'].includes(val)) {
+      if (code === '0' && ['LINE', 'CIRCLE', 'ARC', 'LWPOLYLINE', 'POLYLINE', 'TEXT', 'MTEXT', 'XLINE', 'ELLIPSE', 'SPLINE', 'HATCH'].includes(val)) {
         const type = val;
         i += 2;
+        if (type === 'HATCH') {
+          const hr = dxfReadHatch(lines, i);
+          entities.push(...hr.entities);
+          i = hr.next;
+          continue;
+        }
         const props = {};
         const polyPts = [];
         let curX = null;
@@ -243,6 +371,23 @@ window.CADIO = (() => {
             props[c] = v;
           }
           i += 2;
+        }
+        if (type === 'POLYLINE') {
+          // 旧形式ポリライン：続く VERTEX 群を頂点として読み取り、SEQEND まで進める
+          while (i < lines.length - 1 && lines[i] === '0' && lines[i + 1] === 'VERTEX') {
+            i += 2;
+            let vx = null, vy = null;
+            while (i < lines.length - 1 && lines[i] !== '0') {
+              if (lines[i] === '10') vx = parseFloat(lines[i + 1]);
+              else if (lines[i] === '20') vy = parseFloat(lines[i + 1]);
+              i += 2;
+            }
+            if (vx !== null && vy !== null) polyPts.push({ x: vx, y: vy });
+          }
+          if (i < lines.length - 1 && lines[i] === '0' && lines[i + 1] === 'SEQEND') {
+            i += 2;
+            while (i < lines.length - 1 && lines[i] !== '0') i += 2;
+          }
         }
         if (type === 'LINE') {
           entities.push({
@@ -296,6 +441,11 @@ window.CADIO = (() => {
         } else if (type === 'SPLINE' && polyPts.length >= 2) {
           entities.push({
             id: window.uid(), type: 'spline', layerId: '0', lineType: 'continuous',
+            points: polyPts, closed: (parseInt(props['70'] || '0', 10) & 1) === 1
+          });
+        } else if (type === 'POLYLINE' && polyPts.length >= 2) {
+          entities.push({
+            id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous',
             points: polyPts, closed: (parseInt(props['70'] || '0', 10) & 1) === 1
           });
         } else if (type === 'LWPOLYLINE' && polyPts.length >= 2) {
@@ -697,8 +847,247 @@ window.CADIO = (() => {
     return entities;
   }
 
+  // ===== JWW（Jw_cad）バイナリ取り込み =====
+  // 形式: "JwwData." + DWORD バージョン (600/700) + ヘッダ + クラス参照付き図形リスト。
+  // 線・円弧・円・楕円・文字・点・寸法線・ソリッドを取り込む（ブロック参照はスキップ）。
+  function parseJwwBuffer(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const dv = new DataView(buffer);
+    const sig = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
+    if (sig !== 'JwwData.') throw new Error('JWWファイルではありません（署名不一致）');
+    const version = dv.getUint32(8, true);
+    const stats = { version, declared: 0, lines: 0, arcs: 0, texts: 0, points: 0, solids: 0, skipped: 0, stopReason: '' };
+    const entities = [];
+    if (version !== 600 && version !== 700) {
+      stats.stopReason = '未対応バージョン ' + version;
+      return { entities, stats };
+    }
+    let listPos = -1;
+    const schemaLo = version & 255, schemaHi = (version >> 8) & 255;
+    for (let i = 100; i + 8 < bytes.length; i++) {
+      if (bytes[i] === 255 && bytes[i + 1] === 255 && bytes[i + 2] === schemaLo && bytes[i + 3] === schemaHi) {
+        const nl = bytes[i + 4] | (bytes[i + 5] << 8);
+        if (nl >= 5 && nl <= 20 && i + 6 + nl <= bytes.length) {
+          let name = '';
+          for (let k = 0; k < nl; k++) name += String.fromCharCode(bytes[i + 6 + k]);
+          if (name.startsWith('CData')) { listPos = i - 2; break; }
+        }
+      }
+    }
+    if (listPos < 0) throw new Error('JWWの図形リストが見つかりません');
+    let pos = listPos;
+    const need = n => { if (pos + n > bytes.length) throw new Error('EOF'); };
+    const rdWORD = () => { need(2); const v = dv.getUint16(pos, true); pos += 2; return v; };
+    const rdDWORD = () => { need(4); const v = dv.getUint32(pos, true); pos += 4; return v; };
+    const rdBYTE = () => { need(1); return bytes[pos++]; };
+    const rdF64 = () => { need(8); const v = dv.getFloat64(pos, true); pos += 8; return v; };
+    const readBase = () => {
+      rdDWORD();
+      const penStyle = rdBYTE();
+      const penColor = rdWORD();
+      rdWORD(); rdWORD(); rdWORD(); rdWORD();
+      return { penStyle, penColor };
+    };
+    const readStrLen = fb => {
+      if (fb < 255) return fb;
+      const w = rdWORD();
+      if (w === 65535) return rdDWORD();
+      return w;
+    };
+    const readCString = () => {
+      const b = rdBYTE();
+      if (b === 255) {
+        need(2);
+        if (dv.getUint16(pos, true) === 65534) {
+          pos += 2;
+          const len2 = readStrLen(rdBYTE());
+          need(len2 * 2);
+          const u8 = bytes.subarray(pos, pos + len2 * 2);
+          pos += len2 * 2;
+          try { return new TextDecoder('utf-16le').decode(u8); } catch (e) { return ''; }
+        }
+      }
+      const len = readStrLen(b);
+      need(len);
+      const u8 = bytes.subarray(pos, pos + len);
+      pos += len;
+      try { return new TextDecoder('shift_jis').decode(u8); } catch (e) { return ''; }
+    };
+    const readLineBody = () => { const b = readBase(); return { x1: rdF64(), y1: rdF64(), x2: rdF64(), y2: rdF64(), penStyle: b.penStyle }; };
+    const readArcBody = () => {
+      const ab = readBase();
+      const cx = rdF64(), cy = rdF64(), r = rdF64(), a0 = rdF64(), sweep = rdF64(), tilt = rdF64(), flat = rdF64();
+      const full = rdDWORD();
+      return { cx, cy, r, a0, sweep, tilt, flat, full: full !== 0, penStyle: ab.penStyle };
+    };
+    const readPointBody = () => {
+      const base = readBase();
+      const x = rdF64(), y = rdF64();
+      rdDWORD();
+      if (base.penStyle === 100) { rdDWORD(); rdF64(); rdF64(); }
+      return { x, y, penStyle: base.penStyle };
+    };
+    const readTextBody = () => {
+      const tb = readBase();
+      const x = rdF64(), y = rdF64();
+      rdF64(); rdF64();
+      rdDWORD();
+      const h1 = rdF64(), h2 = rdF64();
+      rdF64(); rdF64();
+      readCString(); // フォント名は読み飛ばす
+      const text = readCString();
+      return { x, y, height: h2 || h1 || 3.5, text, penStyle: tb.penStyle };
+    };
+    // Jw_cad の補助線（線種9）は印刷されない作図用ジオメトリ。
+    // そのまま取り込むと画面全体が格子に見えるため、非表示レイヤーへ分ける。
+    let auxLayerId = null;
+    const layerFor = penStyle => {
+      if (penStyle !== 9) return null;
+      if (!auxLayerId) {
+        const st = window.CADState;
+        let found = st.layers.find(l => l.name === '補助線（JWW）');
+        if (!found) {
+          found = { id: 'layer_jww_aux', name: '補助線（JWW）', color: '#64748b', visible: false, locked: false, frozen: false, lineWidth: 0.25 };
+          st.layers.push(found);
+        }
+        auxLayerId = found.id;
+      }
+      stats.aux = (stats.aux || 0) + 1;
+      return auxLayerId;
+    };
+    const pushArc = a => {
+      const arcLayer = layerFor(a.penStyle) || '0';
+      const flat = a.flat || 1;
+      const isCircleFlat = Math.abs(flat - 1) < 1e-6;
+      if (a.full && isCircleFlat) {
+        entities.push({ id: window.uid(), type: 'circle', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, r: Math.abs(a.r) });
+      } else if (isCircleFlat) {
+        entities.push({
+          id: window.uid(), type: 'arc', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, r: Math.abs(a.r),
+          startAngle: a.a0 + (a.tilt || 0), endAngle: a.a0 + (a.tilt || 0) + a.sweep
+        });
+      } else if (a.full) {
+        entities.push({ id: window.uid(), type: 'ellipse', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, rx: Math.abs(a.r), ry: Math.abs(a.r) * flat, rotation: a.tilt || 0 });
+      } else {
+        const steps = Math.max(4, Math.min(48, Math.ceil(Math.abs(a.sweep) / (Math.PI / 12))));
+        const pts = [];
+        const cosT = Math.cos(a.tilt || 0), sinT = Math.sin(a.tilt || 0);
+        for (let k = 0; k <= steps; k++) {
+          const t = a.a0 + a.sweep * (k / steps);
+          const lx = a.r * Math.cos(t), ly = a.r * flat * Math.sin(t);
+          pts.push({ x: a.cx + lx * cosT - ly * sinT, y: a.cy + lx * sinT + ly * cosT });
+        }
+        entities.push({ id: window.uid(), type: 'polyline', layerId: arcLayer, lineType: 'continuous', points: pts, closed: false });
+      }
+      stats.arcs++;
+    };
+    const count = rdWORD();
+    stats.declared = count;
+    const pidToClass = new Map();
+    let nextPid = 1;
+    for (let i = 0; i < count; i++) {
+      let className = null;
+      try {
+        const tag = rdWORD();
+        if (tag === 65535) {
+          rdWORD();
+          const nl = rdWORD();
+          need(nl);
+          let name = '';
+          for (let k = 0; k < nl; k++) name += String.fromCharCode(bytes[pos++]);
+          className = name;
+          pidToClass.set(nextPid++, className);
+        } else if (tag === 32768) {
+          continue;
+        } else if (tag & 32768) {
+          className = pidToClass.get(tag & 32767);
+          if (!className) { stats.stopReason = '未知のクラス参照'; break; }
+        } else {
+          stats.stopReason = '不正なタグ';
+          break;
+        }
+        if (className === 'CDataSen') {
+          const l = readLineBody();
+          entities.push({ id: window.uid(), type: 'line', layerId: layerFor(l.penStyle) || '0', lineType: 'continuous', x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 });
+          stats.lines++;
+        } else if (className === 'CDataEnko') {
+          pushArc(readArcBody());
+        } else if (className === 'CDataTen') {
+          const p = readPointBody();
+          entities.push({ id: window.uid(), type: 'point', layerId: layerFor(p.penStyle) || 'dim', x: p.x, y: p.y });
+          stats.points++;
+        } else if (className === 'CDataMoji') {
+          const t = readTextBody();
+          if (t.text) {
+            entities.push({ id: window.uid(), type: 'text', layerId: layerFor(t.penStyle) || 'dim', x: t.x, y: t.y, height: t.height, text: t.text });
+            stats.texts++;
+          }
+        } else if (className === 'CDataSunpou') {
+          readBase();
+          const l = readLineBody();
+          entities.push({ id: window.uid(), type: 'line', layerId: layerFor(l.penStyle) || 'dim', lineType: 'continuous', x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 });
+          stats.lines++;
+          const t = readTextBody();
+          if (t.text) {
+            entities.push({ id: window.uid(), type: 'text', layerId: layerFor(t.penStyle) || 'dim', x: t.x, y: t.y, height: t.height, text: t.text });
+            stats.texts++;
+          }
+          if (version >= 420) {
+            rdWORD();
+            readLineBody(); readLineBody();
+            readPointBody(); readPointBody(); readPointBody(); readPointBody();
+          }
+        } else if (className === 'CDataSolid') {
+          const base = readBase();
+          const corners = [];
+          for (let k = 0; k < 4; k++) corners.push({ x: rdF64(), y: rdF64() });
+          if (base.penColor === 10) rdDWORD();
+          entities.push({ id: window.uid(), type: 'hatch', layerId: layerFor(base.penStyle) || 'hatch', shape: 'poly', points: corners, pattern: 'solid', spacing: 4, opacity: 0.28 });
+          stats.solids++;
+        } else if (className === 'CDataBlock') {
+          readBase();
+          for (let k = 0; k < 5; k++) rdF64();
+          rdDWORD();
+          stats.skipped++;
+        } else {
+          stats.stopReason = '未対応クラス ' + className;
+          break;
+        }
+        nextPid++;
+      } catch (err) {
+        stats.stopReason = '読み取りエラー';
+        break;
+      }
+    }
+    return { entities, stats };
+  }
+
   function importAnyFile(file, onDone) {
     const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'jww' || ext === 'jwc') {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const { entities: imported, stats } = parseJwwBuffer(ev.target.result);
+          if (imported.length > 0) {
+            window.saveHistory();
+            window.CADState.entities.push(...imported);
+            window.CADState.selectedIds.clear();
+            imported.forEach(e => window.CADState.selectedIds.add(e.id));
+          }
+          let note = `JWW v${stats.version}：線${stats.lines}・円弧${stats.arcs}・文字${stats.texts}・点${stats.points}${stats.solids ? `・塗り${stats.solids}` : ''}を取り込みました`;
+          if (stats.skipped > 0) note += `（ブロック参照 ${stats.skipped} 件はスキップ）`;
+          if (stats.aux > 0) note += `（補助線 ${stats.aux} 件は非表示レイヤー「補助線（JWW）」へ）`;
+          if (stats.stopReason) note += ` ※${stats.stopReason}のため途中までの取り込みです`;
+          if (imported.length === 0 && !stats.stopReason) note = '※取り込める図形がありませんでした';
+          onDone(file.name, imported.length, note);
+        } catch (err) {
+          alert('ファイルの読み込み中にエラーが発生しました: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = ev => {
       try {
@@ -770,6 +1159,27 @@ window.CADIO = (() => {
     const vh = Math.max(100, (b.maxY - b.minY) + pad * 2);
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" style="background:#111317">\n`;
     const svgEnts = [];
+    const svgHatchPatId = new Map();
+    {
+      let defs = '';
+      let pidx = 0;
+      s.entities.forEach(ent => {
+        if (ent.type !== 'hatch' || (ent.pattern || 'diag45') === 'solid') return;
+        const pid = `hp${pidx++}`;
+        svgHatchPatId.set(ent.id, pid);
+        const sp = Math.max(0.5, ent.spacing || 4);
+        const col = ent.color || '#f59e0b';
+        const pat = ent.pattern || 'diag45';
+        let inner = '';
+        if (pat === 'diag45') inner = `<path d="M0 ${sp} L${sp} 0" stroke="${col}" stroke-width="0.25"/><path d="M-${sp * 0.5} ${sp * 0.5} L${sp * 0.5} -${sp * 0.5}" stroke="${col}" stroke-width="0.25"/><path d="M${sp * 0.5} ${sp * 1.5} L${sp * 1.5} ${sp * 0.5}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'cross') inner = `<path d="M0 0 L${sp} ${sp} M${sp} 0 L0 ${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'horiz') inner = `<path d="M0 0 H${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'vert') inner = `<path d="M0 0 V${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'dots') inner = `<circle cx="0" cy="0" r="0.6" fill="${col}"/>`;
+        defs += `<pattern id="${pid}" width="${sp}" height="${sp}" patternUnits="userSpaceOnUse">${inner}</pattern>`;
+      });
+      if (defs) svg += `<defs>${defs}</defs>\n`;
+    }
     s.entities.forEach(ent => {
       if (ent.type === 'blockref') svgEnts.push(...window.CADGeom.explodeBlockRef(ent));
       else svgEnts.push(ent);
@@ -803,6 +1213,20 @@ window.CADIO = (() => {
         svg += ent.closed
           ? `  <polygon points="${spts}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`
           : `  <polyline points="${spts}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      }
+      if (ent.type === 'hatch') {
+        const hpts = ent.shape === 'circle'
+          ? Array.from({ length: 36 }, (_, k) => { const a = (k / 36) * Math.PI * 2; return { x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) }; })
+          : (ent.points || []);
+        if (hpts.length >= 3) {
+          const ptsStr = hpts.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+          const pat = ent.pattern || 'diag45';
+          if (pat === 'solid') svg += `  <polygon points="${ptsStr}" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="${sw}" />\n`;
+          else {
+            const pid = svgHatchPatId.get(ent.id);
+            svg += `  <polygon points="${ptsStr}" fill="${pid ? `url(#${pid})` : c}" ${pid ? '' : 'fill-opacity="0.15"'} stroke="${c}" stroke-width="${sw}" />\n`;
+          }
+        }
       }
       if (ent.type === 'polyline' && ent.points) svg += `  <polyline points="${ent.points.map(p => `${p.x},${-p.y}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
       if (ent.type === 'text') svg += `  <text x="${ent.x}" y="${-ent.y}" fill="${c}" font-size="${ent.height || 10}">${ent.text}</text>\n`;
@@ -864,7 +1288,35 @@ window.CADIO = (() => {
           const p1 = pts[i], p2 = pts[(i + 1) % 4];
           lines.push('0', 'LINE', '8', layerName, '10', p1[0].toFixed(4), '20', p1[1].toFixed(4), '30', '0.0', '11', p2[0].toFixed(4), '21', p2[1].toFixed(4), '31', '0.0');
         }
-      } else if ((ent.type === 'polyline' || ent.type === 'hatch') && ent.points && ent.points.length > 1) {
+      } else if (ent.type === 'hatch' && (ent.shape === 'circle' || (ent.points && ent.points.length >= 3))) {
+        const hpts = ent.shape === 'circle'
+          ? Array.from({ length: 36 }, (_, k) => { const a = (k / 36) * Math.PI * 2; return { x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) }; })
+          : ent.points;
+        const pat = ent.pattern || 'diag45';
+        const spacing = Math.max(0.1, ent.spacing || 4);
+        lines.push('0', 'HATCH', '8', layerName);
+        if (pat === 'solid') lines.push('2', 'SOLID', '70', '1', '71', '0', '91', '1');
+        else lines.push('2', 'ANSI31', '70', '0', '71', '0', '91', '1');
+        lines.push('92', '3', '72', '0', '73', '1', '93', String(hpts.length));
+        hpts.forEach(p => lines.push('10', p.x.toFixed(4), '20', p.y.toFixed(4)));
+        lines.push('97', '0', '75', '0');
+        if (pat === 'solid') {
+          lines.push('76', '1');
+        } else {
+          const fams = pat === 'cross' ? [[45, spacing], [135, spacing]]
+            : pat === 'horiz' ? [[0, spacing]]
+            : pat === 'vert' ? [[90, spacing]]
+            : pat === 'dots' ? [[0, spacing], [90, spacing]]
+            : [[45, spacing]];
+          lines.push('76', '1', '52', String(fams[0][0]), '41', '1.0', '77', '0', '78', String(fams.length));
+          fams.forEach(([ang, sp]) => {
+            const rad = ang * Math.PI / 180;
+            lines.push('53', String(ang), '43', '0.0', '44', '0.0', '45', (-Math.sin(rad) * sp).toFixed(4), '46', (Math.cos(rad) * sp).toFixed(4), '79', pat === 'dots' ? '2' : '0');
+            if (pat === 'dots') lines.push('49', '0.0', '49', (-sp).toFixed(4));
+          });
+        }
+        lines.push('98', '0');
+      } else if (ent.type === 'polyline' && ent.points && ent.points.length > 1) {
         for (let i = 0; i < ent.points.length - 1; i++) {
           const p1 = ent.points[i], p2 = ent.points[i + 1];
           lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');

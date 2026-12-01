@@ -334,10 +334,16 @@ kbd { background: var(--bg-dark); border: 1px solid var(--border); border-radius
 ::-webkit-scrollbar-thumb { background: #3b4252; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #4c566a; }
 
+/* 印刷用コンテナは画面レイアウトに絶対参加させない（印刷時のみ表示）。
+   これが無いと、印刷後にコンテナが flex レイアウトへ割り込んで
+   画面が戻らなくなる（Ver.20261201.2.02 修正） */
+#printAreaContainer { display: none; }
+
 @media print {
   body * { visibility: hidden !important; }
   #printAreaContainer, #printAreaContainer * { visibility: visible !important; }
   #printAreaContainer {
+    display: block !important;
     position: fixed !important; left: 0 !important; top: 0 !important;
     width: 100vw !important; height: 100vh !important; background: #fff !important;
   }
