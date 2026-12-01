@@ -31736,7 +31736,7 @@ cogMarker.visible = false;
 scene.add(cogMarker);
 var nodes = [];
 var selectedIds = [];
-var displayStyle = "shaded-edges";
+var displayStyle = "shaded";
 var idCounter = 1;
 var undoStack = [];
 var redoStack = [];
@@ -33710,6 +33710,224 @@ function updateInspectorUI(transformOnly = false) {
     paramSection.classList.add("hidden");
   }
 }
+/* ================================================================
+   図面用の「きれいな稜線」抽出（Ver.20261201.2.02 で追加）
+   役割：メッシュの三角形から、図面に必要な稜線だけを取り出します。
+   通常の EdgesGeometry は、CSG 結果のように三角形同士がエッジを
+   共有しない「スープ状」のジオメトリで、平面の内部対角線を
+   「境界エッジ」と誤認して大量に残してしまい、印刷図面に
+   余計な線（扇状・放射状の線）が出ていました。ここでは
+   (1) 2枚以上の三角形が共有するエッジは、二面角が 24° を超える
+       ものだけを稜線とする（EdgesGeometry と同じ基準）
+   (2) 1枚だけに属するエッジは、そのエッジの両側が同じ平面の
+       三角形で覆われているか（＝平面の内部線か）を幾何判定し、
+       内部線なら落とす。輪郭や穴の縁は片側しか覆われないので残る
+   という規則で、平面の内部線だけを落とします。
+   positions: 頂点座標配列（xyz...）、index: インデックス配列または null
+   戻り値: 線分端点の Float32Array（6要素×線分数、ローカル座標）
+   ================================================================ */
+function computeCleanDrawingEdges(positions, index) {
+  const P = positions;
+  const triCount = Math.floor((index ? index.length : P.length / 3) / 3);
+  const triIdx = (t, k) => index ? index[t * 3 + k] : t * 3 + k;
+  const getV = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  const vKey = (x, y, z) => Math.round(x * 1e4) + "," + Math.round(y * 1e4) + "," + Math.round(z * 1e4);
+  /* ---- 三角形の法線と平面クラスタ（法線1°以内・面までの距離0.05mm以内） ---- */
+  const COS_PLANE = Math.cos(Math.PI / 180);
+  const COS_CREASE = Math.cos(24 * Math.PI / 180);
+  const clusters = [];
+  const triCluster = new Int32Array(triCount).fill(-1);
+  const triNormal = new Float32Array(triCount * 3);
+  const triPts = new Array(triCount);
+  for (let t = 0; t < triCount; t++) {
+    const a = getV(triIdx(t, 0)), b = getV(triIdx(t, 1)), c = getV(triIdx(t, 2));
+    triPts[t] = [a, b, c];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const nl = Math.hypot(nx, ny, nz);
+    if (nl < 1e-12) continue;
+    nx /= nl; ny /= nl; nz /= nl;
+    triNormal[t * 3] = nx; triNormal[t * 3 + 1] = ny; triNormal[t * 3 + 2] = nz;
+    let d = nx * a[0] + ny * a[1] + nz * a[2];
+    let fx = nx, fy = ny, fz = nz, fd = d;
+    if (fx < -1e-9 || (Math.abs(fx) <= 1e-9 && (fy < -1e-9 || (Math.abs(fy) <= 1e-9 && fz < 0)))) { fx = -fx; fy = -fy; fz = -fz; fd = -fd; }
+    let found = -1;
+    for (let ci = 0; ci < clusters.length; ci++) {
+      const cl = clusters[ci];
+      if (fx * cl.nx + fy * cl.ny + fz * cl.nz > COS_PLANE && Math.abs(fd - cl.d) < 0.05) { found = ci; break; }
+    }
+    if (found < 0) {
+      /* クラスタの2D座標基底（平面内判定用） */
+      const an = Math.abs(fy) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      let ux2 = fy * an[2] - fz * an[1], uy2 = fz * an[0] - fx * an[2], uz2 = fx * an[1] - fy * an[0];
+      const ul = Math.hypot(ux2, uy2, uz2) || 1;
+      ux2 /= ul; uy2 /= ul; uz2 /= ul;
+      const vx2 = fy * uz2 - fz * uy2, vy2 = fz * ux2 - fx * uz2, vz2 = fx * uy2 - fy * ux2;
+      clusters.push({ nx: fx, ny: fy, nz: fz, d: fd, u: [ux2, uy2, uz2], v: [vx2, vy2, vz2], tris: [] });
+      found = clusters.length - 1;
+    }
+    triCluster[t] = found;
+    clusters[found].tris.push(t);
+  }
+  /* クラスタごとに三角形を2Dへ投影しておく */
+  clusters.forEach((cl) => {
+    cl.tris2d = cl.tris.map((t) => triPts[t].map((p) => [
+      p[0] * cl.u[0] + p[1] * cl.u[1] + p[2] * cl.u[2],
+      p[0] * cl.v[0] + p[1] * cl.v[1] + p[2] * cl.v[2]
+    ]));
+  });
+  function pointInTri2d(px, py, tr) {
+    const d1 = (px - tr[1][0]) * (tr[0][1] - tr[1][1]) - (tr[0][0] - tr[1][0]) * (py - tr[1][1]);
+    const d2 = (px - tr[2][0]) * (tr[1][1] - tr[2][1]) - (tr[1][0] - tr[2][0]) * (py - tr[2][1]);
+    const d3 = (px - tr[0][0]) * (tr[2][1] - tr[0][1]) - (tr[2][0] - tr[0][0]) * (py - tr[0][1]);
+    const neg = (d1 < -1e-9) || (d2 < -1e-9) || (d3 < -1e-9);
+    const pos = (d1 > 1e-9) || (d2 > 1e-9) || (d3 > 1e-9);
+    return !(neg && pos);
+  }
+  function sideCovered(cl, mx, my, nx2, ny2) {
+    for (const dist of [0.02, 0.08]) {
+      const px = mx + nx2 * dist, py = my + ny2 * dist;
+      for (let i = 0; i < cl.tris2d.length; i++) {
+        if (pointInTri2d(px, py, cl.tris2d[i])) return true;
+      }
+    }
+    return false;
+  }
+  /* ---- エッジ集計と判定 ---- */
+  const vertByKey = new Map();
+  const edges = new Map();
+  const eKey = (k1, k2) => k1 < k2 ? k1 + "|" + k2 : k2 + "|" + k1;
+  for (let t = 0; t < triCount; t++) {
+    if (triCluster[t] < 0) continue;
+    const pts = triPts[t];
+    const keys = pts.map((p) => vKey(p[0], p[1], p[2]));
+    keys.forEach((k, i) => { if (!vertByKey.has(k)) vertByKey.set(k, pts[i]); });
+    for (let e = 0; e < 3; e++) {
+      const k1 = keys[e], k2 = keys[(e + 1) % 3];
+      if (k1 === k2) continue;
+      const ek = eKey(k1, k2);
+      let rec = edges.get(ek);
+      if (!rec) { rec = { k1, k2, tris: [] }; edges.set(ek, rec); }
+      rec.tris.push(t);
+    }
+  }
+  const out = [];
+  const emit = (rec) => {
+    const A = vertByKey.get(rec.k1), B = vertByKey.get(rec.k2);
+    out.push(A[0], A[1], A[2], B[0], B[1], B[2]);
+  };
+  edges.forEach((rec) => {
+    if (rec.tris.length >= 2) {
+      /* 共有エッジ：二面角が大きいものだけ残す */
+      let crease = false;
+      for (let i = 0; i < rec.tris.length && !crease; i++) {
+        for (let j = i + 1; j < rec.tris.length; j++) {
+          const a = rec.tris[i] * 3, b = rec.tris[j] * 3;
+          const dot = triNormal[a] * triNormal[b] + triNormal[a + 1] * triNormal[b + 1] + triNormal[a + 2] * triNormal[b + 2];
+          if (dot < COS_CREASE) { crease = true; break; }
+        }
+      }
+      if (crease) emit(rec);
+      return;
+    }
+    /* 単独エッジ：同じ平面の両側が覆われていれば内部線 */
+    const t = rec.tris[0];
+    const ci = triCluster[t];
+    if (ci < 0) { emit(rec); return; }
+    const cl = clusters[ci];
+    const A = vertByKey.get(rec.k1), B = vertByKey.get(rec.k2);
+    const mx3 = (A[0] + B[0]) / 2, my3 = (A[1] + B[1]) / 2, mz3 = (A[2] + B[2]) / 2;
+    const mx = mx3 * cl.u[0] + my3 * cl.u[1] + mz3 * cl.u[2];
+    const my = mx3 * cl.v[0] + my3 * cl.v[1] + mz3 * cl.v[2];
+    let dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+    const dl = Math.hypot(dx, dy, dz);
+    if (dl < 1e-9) return;
+    dx /= dl; dy /= dl; dz /= dl;
+    /* 平面内でのエッジ垂直方向 */
+    let px = cl.ny * dz - cl.nz * dy, py = cl.nz * dx - cl.nx * dz, pz = cl.nx * dy - cl.ny * dx;
+    const pu = px * cl.u[0] + py * cl.u[1] + pz * cl.u[2];
+    const pv = px * cl.v[0] + py * cl.v[1] + pz * cl.v[2];
+    const pl = Math.hypot(pu, pv);
+    if (pl < 1e-9) { emit(rec); return; }
+    const nx2 = pu / pl, ny2 = pv / pl;
+    const covPlus = sideCovered(cl, mx, my, nx2, ny2);
+    const covMinus = sideCovered(cl, mx, my, -nx2, -ny2);
+    if (!(covPlus && covMinus)) emit(rec);
+  });
+  return new Float32Array(out);
+}
+/* メッシュごとの図面用エッジ（ジオメトリが差し替わったら再計算） */
+var _drawingEdgesCache = new WeakMap();
+function getDrawingEdgesGeometry(mesh) {
+  const geo = mesh.geometry;
+  let cached = _drawingEdgesCache.get(geo);
+  if (cached) return cached;
+  const posAttr = geo.attributes.position;
+  const idxAttr = geo.getIndex ? geo.getIndex() : null;
+  const clean = computeCleanDrawingEdges(posAttr.array, idxAttr ? idxAttr.array : null);
+  cached = new BufferGeometry();
+  cached.setAttribute("position", new Float32BufferAttribute(clean, 3));
+  _drawingEdgesCache.set(geo, cached);
+  return cached;
+}
+
+/* 三面図（シェーディング）：上面・正面・右側面を正投影で描き直して画像化します。
+   視点の対応は図面の投影（上面図＝右が+X・上が-Z、正面図＝右が+X・上が+Y、
+   右側面図＝右が-Z・上が+Y）に合わせてあります。斜めの図のシェーディングと
+   同じ手順で、エッジ線や補助オブジェクトを隠し、白背景で撮影して元へ戻します。 */
+function captureOrthoShadingImages() {
+  try {
+    const roots = getPrintRoots();
+    if (!roots.length) return null;
+    const box = new Box3();
+    roots.forEach((n) => box.expandByObject(n.mesh));
+    const center = new Vector3();
+    box.getCenter(center);
+    const size = new Vector3();
+    box.getSize(size);
+    const savedBg = scene.background;
+    const hiddenObjs = [];
+    scene.children.forEach((ch) => {
+      if (ch.isLineSegments && ch.visible) { ch.visible = false; hiddenObjs.push(ch); }
+    });
+    roots.forEach((n) => { if (n.edges && n.edges.visible) { n.edges.visible = false; hiddenObjs.push(n.edges); } });
+    [groundPlane, transformHelper, bboxHelper, measureVisualGroup].forEach((o) => {
+      if (o && o.visible) { o.visible = false; hiddenObjs.push(o); }
+    });
+    scene.background = new Color(16777215);
+    const savedSize = new Vector2();
+    renderer.getSize(savedSize);
+    const diag = size.length() + 10;
+    const defs = [
+      { key: "top", w: size.x, h: size.z, pos: [center.x, center.y + diag, center.z], up: [0, 0, -1] },
+      { key: "front", w: size.x, h: size.y, pos: [center.x, center.y, center.z + diag], up: [0, 1, 0] },
+      { key: "right", w: size.z, h: size.y, pos: [center.x + diag, center.y, center.z], up: [0, 1, 0] }
+    ];
+    const imgs = {};
+    defs.forEach((def) => {
+      const w = Math.max(1, def.w), h = Math.max(1, def.h);
+      const cam = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, diag / 100, diag * 3);
+      cam.position.set(def.pos[0], def.pos[1], def.pos[2]);
+      cam.up.set(def.up[0], def.up[1], def.up[2]);
+      cam.lookAt(center);
+      cam.updateMatrixWorld(true);
+      const px = 1100;
+      const rw = Math.max(64, Math.round(px * w / Math.max(w, h)));
+      const rh = Math.max(64, Math.round(px * h / Math.max(w, h)));
+      renderer.setSize(rw, rh, false);
+      renderer.render(scene, cam);
+      imgs[def.key] = renderer.domElement.toDataURL("image/png");
+    });
+    renderer.setSize(savedSize.x, savedSize.y, false);
+    scene.background = savedBg;
+    hiddenObjs.forEach((o) => { o.visible = true; });
+    renderer.render(scene, activeCamera);
+    return imgs;
+  } catch (e) {
+    return null;
+  }
+}
 function collectDrawingSegments() {
   const roots = getPrintRoots();
   if (roots.length === 0) return null;
@@ -33723,7 +33941,7 @@ function collectDrawingSegments() {
     const segs = [];
     roots.forEach((n) => {
       n.mesh.updateMatrixWorld(true);
-      const pos = n.edges.geometry.attributes.position;
+      const pos = getDrawingEdgesGeometry(n.mesh).attributes.position;
       const v1 = new Vector3(), v2 = new Vector3();
       for (let i = 0; i < pos.count; i += 2) {
         v1.fromBufferAttribute(pos, i).applyMatrix4(n.mesh.matrixWorld).sub(center);
@@ -33971,7 +34189,7 @@ function collectDrawingHL() {
   allBox.getCenter(center);
   const out = { size, center, viewsHL: null };
   let totalSegs = 0;
-  roots.forEach((n) => { totalSegs += n.edges.geometry.attributes.position.count / 2; });
+  roots.forEach((n) => { totalSegs += getDrawingEdgesGeometry(n.mesh).attributes.position.count / 2; });
   if (typeof MeshBVH === "undefined" || typeof Ray === "undefined" || totalSegs > 6000) return out;
   let bvhList = [];
   try {
@@ -34007,7 +34225,7 @@ function collectDrawingHL() {
   defs.forEach((def) => {
     const vis = [], hid = [];
     roots.forEach((n) => {
-      const pos = n.edges.geometry.attributes.position;
+      const pos = getDrawingEdgesGeometry(n.mesh).attributes.position;
       const v1 = new Vector3(), v2 = new Vector3();
       for (let i = 0; i < pos.count; i += 2) {
         v1.fromBufferAttribute(pos, i).applyMatrix4(n.mesh.matrixWorld);
@@ -34047,7 +34265,7 @@ function projectIsoPlainSegments() {
   const v = new Vector3();
   roots.forEach((n) => {
     n.mesh.updateMatrixWorld(true);
-    const pos = n.edges.geometry.attributes.position;
+    const pos = getDrawingEdgesGeometry(n.mesh).attributes.position;
     let prev = null;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(n.mesh.matrixWorld).sub(center);
@@ -34130,7 +34348,7 @@ function captureIsoShadingImage() {
   }
 }
 function buildPrintDrawingSVG(paperKey, orientKey, scaleVal, opts) {
-  opts = Object.assign({ frame: true, titleBlock: true, dimensions: true, hiddenLines: true, centerLines: true, isoMode: "line", titleText: null, authorText: "Snow Moon" }, opts || {});
+  opts = Object.assign({ frame: true, titleBlock: true, dimensions: true, hiddenLines: true, centerLines: true, isoMode: "line", viewMode: "line", titleText: null, authorText: "Snow Moon" }, opts || {});
   const plain = collectDrawingSegments();
   if (!plain) return null;
   const size = plain.size;
@@ -34197,9 +34415,19 @@ function buildPrintDrawingSVG(paperKey, orientKey, scaleVal, opts) {
     return `<g stroke="#111" stroke-width="0.5" stroke-linecap="round">${segLines(plainSegs, vx, vy, halfW, halfH)}</g>`;
   }
   let body = "";
-  body += viewSVG(plain.views.top, viewsHL ? viewsHL.top : null, topX, topY, size.x / 2, size.z / 2);
-  body += viewSVG(plain.views.front, viewsHL ? viewsHL.front : null, frontX, frontY, size.x / 2, size.y / 2);
-  body += viewSVG(plain.views.right, viewsHL ? viewsHL.right : null, rightX, rightY, size.z / 2, size.y / 2);
+  let shadedViews = null;
+  if (opts.viewMode === "shading") {
+    try { shadedViews = captureOrthoShadingImages(); } catch (e) { shadedViews = null; }
+  }
+  if (shadedViews) {
+    body += `<image href="${shadedViews.top}" x="${f2(topX)}" y="${f2(topY)}" width="${f2(size.x * factor)}" height="${f2(size.z * factor)}" preserveAspectRatio="none"/>`;
+    body += `<image href="${shadedViews.front}" x="${f2(frontX)}" y="${f2(frontY)}" width="${f2(size.x * factor)}" height="${f2(size.y * factor)}" preserveAspectRatio="none"/>`;
+    body += `<image href="${shadedViews.right}" x="${f2(rightX)}" y="${f2(rightY)}" width="${f2(size.z * factor)}" height="${f2(size.y * factor)}" preserveAspectRatio="none"/>`;
+  } else {
+    body += viewSVG(plain.views.top, viewsHL ? viewsHL.top : null, topX, topY, size.x / 2, size.z / 2);
+    body += viewSVG(plain.views.front, viewsHL ? viewsHL.front : null, frontX, frontY, size.x / 2, size.y / 2);
+    body += viewSVG(plain.views.right, viewsHL ? viewsHL.right : null, rightX, rightY, size.z / 2, size.y / 2);
+  }
   /* ---- 中心線（一点鎖線）・中心マーク ---- */
   const toFront = (x, y) => [frontX + (x + size.x / 2) * factor, frontY + (size.y / 2 - y) * factor];
   const toTop = (x, y) => [topX + (x + size.x / 2) * factor, topY + (size.z / 2 - y) * factor];
@@ -35231,10 +35459,11 @@ document.getElementById("modal-apply").addEventListener("click", () => {
       hiddenLines: gv("print-opt-hidden", true),
       centerLines: gv("print-opt-center", true),
       isoMode: tv("print-iso-mode", "line"),
+      viewMode: tv("print-view-mode", "line"),
       titleText: tv("print-title-text", ""),
       authorText: tv("print-author-text", "Snow Moon")
     };
-    savePrintOpts({ frame: printOpts.frame, titleBlock: printOpts.titleBlock, dimensions: printOpts.dimensions, hiddenLines: printOpts.hiddenLines, centerLines: printOpts.centerLines, isoMode: printOpts.isoMode, authorText: printOpts.authorText });
+    savePrintOpts({ frame: printOpts.frame, titleBlock: printOpts.titleBlock, dimensions: printOpts.dimensions, hiddenLines: printOpts.hiddenLines, centerLines: printOpts.centerLines, isoMode: printOpts.isoMode, viewMode: printOpts.viewMode, authorText: printOpts.authorText });
     const fMode = tv("print-filter-mode", "all");
     const fGroup = tv("print-filter-group", "");
     try { const sv = loadPrintOpts(); sv.filterMode = fMode; sv.filterGroup = fGroup; savePrintOpts(sv); } catch (e) {}
@@ -35378,6 +35607,7 @@ document.getElementById("btn-print-drawing").addEventListener("click", () => {
         <label class="flex items-center gap-2 text-cad-muted cursor-pointer"><input type="checkbox" id="print-opt-hidden"${chk(saved.hiddenLines)} class="accent-blue-500"><span>隠れ線（破線）</span></label>
         <label class="flex items-center gap-2 text-cad-muted cursor-pointer"><input type="checkbox" id="print-opt-center"${chk(saved.centerLines)} class="accent-blue-500"><span>中心線（一点鎖線）</span></label>
         <div class="flex items-center justify-between"><span class="text-cad-muted">斜めの図:</span><select id="print-iso-mode" class="w-36"><option value="line"${isoSel("line")}>線画</option><option value="shading"${isoSel("shading")}>シェーディング</option><option value="none"${isoSel("none")}>なし</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">三面図:</span><select id="print-view-mode" class="w-36"><option value="line"${(saved.viewMode || "line") === "line" ? " selected" : ""}>線画</option><option value="shading"${saved.viewMode === "shading" ? " selected" : ""}>シェーディング</option></select></div>
         <div class="flex items-center justify-between"><span class="text-cad-muted">図名:</span><input type="text" id="print-title-text" class="w-36" value="${escAttr(defaultPrintTitle())}"></div>
         <div class="flex items-center justify-between"><span class="text-cad-muted">作成者:</span><input type="text" id="print-author-text" class="w-36" value="${escAttr(saved.authorText || "Snow Moon")}"></div>
         <div class="flex items-center justify-between"><span class="text-cad-muted">出力対象:</span><select id="print-filter-mode" class="w-36"><option value="all">すべて（表示中）</option><option value="selected">選択中のみ</option><option value="group">レイヤー指定</option></select></div>
@@ -42029,6 +42259,7 @@ function nxCurrentPrintOptsFromModal() {
       hiddenLines: gv("print-opt-hidden", true),
       centerLines: gv("print-opt-center", true),
       isoMode: tv("print-iso-mode", "line"),
+      viewMode: tv("print-view-mode", "line"),
       titleText: tv("print-title-text", ""),
       authorText: tv("print-author-text", "Snow Moon")
     },
@@ -42087,7 +42318,7 @@ function nxInitPrintExtras() {
   }
   const fsel = nxEl("print-filter-mode");
   if (fsel && saved.filterMode) fsel.value = saved.filterMode;
-  ["print-paper", "print-orient", "print-scale", "print-opt-frame", "print-opt-title", "print-opt-dims", "print-opt-hidden", "print-opt-center", "print-iso-mode", "print-filter-mode", "print-filter-group"].forEach((id) => {
+  ["print-paper", "print-orient", "print-scale", "print-opt-frame", "print-opt-title", "print-opt-dims", "print-opt-hidden", "print-opt-center", "print-iso-mode", "print-view-mode", "print-filter-mode", "print-filter-group"].forEach((id) => {
     const el = nxEl(id);
     if (el) el.addEventListener("change", nxRefreshPrintPreview);
   });
@@ -42652,3 +42883,490 @@ three/build/three.module.js:
    * SPDX-License-Identifier: MIT
    *)
 */
+
+/* ================================================================
+   追加機能（Ver.20261201.2.02）
+   - デモデータ「シトロエン 2CV」
+   - 簡易シミュレーション（衝突／落下／水没）
+   すべて簡易モデルによる目安表示です（FEMのような精密解析ではありません）。
+   ================================================================ */
+function loadDemo2CV() {
+  [...nodes].forEach((n) => {
+    scene.remove(n.mesh);
+    n.mesh.geometry.dispose();
+    n.mesh.material.dispose();
+  });
+  nodes = [];
+  undoStack = [];
+  redoStack = [];
+  historyTimes = [];
+  redoTimes = [];
+  idCounter = 1;
+  const add = (name, type, params, position, opt) => createCadNode(Object.assign({
+    name, type, params, position, skipHistory: true
+  }, opt || {}));
+  /* 車輪（タイヤ＋ホイール） */
+  [[118, 63], [118, -63], [-118, 63], [-118, -63]].forEach(([x, z]) => {
+    add("タイヤ", "cylinder", { radiusTop: 33, radiusBottom: 33, height: 20, segments: 28 }, [x, 33, z], { rotation: [90, 0, 0], materialKey: "abs" });
+    add("ホイール", "cylinder", { radiusTop: 17, radiusBottom: 17, height: 21, segments: 20 }, [x, 33, z], { rotation: [90, 0, 0], materialKey: "steel" });
+  });
+  /* シャーシとボディ */
+  add("シャーシ", "box", { width: 330, height: 12, depth: 128, chamfer: 2 }, [0, 44, 0], { materialKey: "abs" });
+  add("ボディ下部", "box", { width: 300, height: 50, depth: 138, chamfer: 10 }, [0, 74, 0], { materialKey: "pla" });
+  add("ボンネット", "sphere", { radius: 48, segments: 28 }, [102, 88, 0], { scale: [1.35, 0.62, 1.28], materialKey: "pla" });
+  add("リア", "sphere", { radius: 46, segments: 28 }, [-128, 86, 0], { scale: [1.15, 0.78, 1.32], materialKey: "pla" });
+  add("キャビン", "box", { width: 168, height: 54, depth: 130, chamfer: 12 }, [-32, 116, 0], { materialKey: "pla" });
+  add("ガラス", "box", { width: 150, height: 32, depth: 134, chamfer: 8 }, [-32, 124, 0], { materialKey: "acrylic" });
+  add("キャンバストップ", "cylinder", { radiusTop: 57, radiusBottom: 57, height: 158, segments: 28 }, [-32, 134, 0], { rotation: [0, 0, 90], scale: [0.55, 1, 1], materialKey: "abs" });
+  /* フェンダー（トーラスのアーチ） */
+  [[118, 68], [118, -68], [-118, 68], [-118, -68]].forEach(([x, z]) => {
+    add("フェンダー", "torus", { radius: 30.5, tube: 5.5, segments: 36 }, [x, 36, z], { rotation: [90, 0, 0], materialKey: "pla" });
+  });
+  /* 灯火類・バンパー・グリル */
+  [46, -46].forEach((z) => {
+    add("ヘッドライト支柱", "cylinder", { radiusTop: 3, radiusBottom: 3, height: 16, segments: 10 }, [158, 86, z], { rotation: [90, 0, 0], materialKey: "steel" });
+    add("ヘッドライト", "sphere", { radius: 9, segments: 18 }, [166, 86, z], { materialKey: "steel" });
+  });
+  add("グリル", "box", { width: 6, height: 30, depth: 62, chamfer: 2 }, [163, 78, 0], { materialKey: "steel" });
+  add("フロントバンパー", "box", { width: 10, height: 9, depth: 148, chamfer: 3 }, [172, 40, 0], { materialKey: "steel" });
+  add("リアバンパー", "box", { width: 10, height: 9, depth: 148, chamfer: 3 }, [-172, 40, 0], { materialKey: "steel" });
+  selectNodes([]);
+  saveHistorySnapshot();
+  fitAllToView();
+  const massInput = document.getElementById("sim-mass");
+  if (massInput) massInput.value = 560; /* 実車の2CVは約560kg */
+}
+
+/* ---------------- 簡易シミュレーション共通 ---------------- */
+var simSaved = null;      /* 変形前の状態（位置・回転・ジオメトリ） */
+var simWall = null;
+var simWater = null;
+var simAnim = null;
+function simRoots() { return getTopLevelBodies().filter((n) => n.visible && n.mesh); }
+function simSaveState() {
+  if (simSaved) return;
+  simSaved = [];
+  simRoots().forEach((n) => {
+    simSaved.push({
+      node: n, mesh: n.mesh,
+      pos: n.mesh.position.clone(), quat: n.mesh.quaternion.clone(), scl: n.mesh.scale.clone(),
+      geoPos: n.mesh.geometry.attributes.position.array.slice(),
+      frame: n.mesh.matrixWorld.clone()
+    });
+  });
+}
+function simRestore() {
+  if (simAnim) { cancelAnimationFrame(simAnim); simAnim = null; }
+  if (simWall) { scene.remove(simWall); simWall.geometry.dispose(); simWall = null; }
+  if (simWater) { scene.remove(simWater); simWater.geometry.dispose(); simWater = null; }
+  floodData = null;
+  if (!simSaved) return;
+  simSaved.forEach((s) => {
+    s.mesh.position.copy(s.pos);
+    s.mesh.quaternion.copy(s.quat);
+    s.mesh.scale.copy(s.scl);
+    const attr = s.mesh.geometry.attributes.position;
+    attr.array.set(s.geoPos);
+    attr.needsUpdate = true;
+    s.mesh.geometry.computeVertexNormals();
+    s.mesh.updateMatrixWorld(true);
+    if (s.node.edges) s.node.edges.geometry = new EdgesGeometry(s.mesh.geometry, 24);
+  });
+  simSaved = null;
+  const rr = document.getElementById("sim-result");
+  if (rr) rr.innerHTML = "";
+  const fr = document.getElementById("flood-result");
+  if (fr) fr.innerHTML = "";
+}
+function simMassKg(scaleFrac) {
+  const ov = parseFloat((document.getElementById("sim-mass") || {}).value);
+  if (ov > 0) return ov;
+  let g = 0;
+  simRoots().forEach((n) => {
+    try {
+      const v = computeMeshCAE(n.mesh).volumeCm3;
+      const d = (MATERIALS[n.materialKey] || {}).density || 1;
+      g += v * d;
+    } catch (e) {}
+  });
+  return g / Math.pow(scaleFrac, 3) / 1000;
+}
+function simSetResult(html) {
+  const rr = document.getElementById("sim-result");
+  if (rr) rr.innerHTML = html;
+}
+/* 潰れ変形：進行方向 u の前面から L の範囲を、pen だけ押し潰す */
+function simApplyCrush(u, sMax, L, pen) {
+  const v = new Vector3();
+  simSaved.forEach((s) => {
+    const attr = s.mesh.geometry.attributes.position;
+    const orig = s.geoPos;
+    const inv = new Matrix4().copy(s.mesh.matrixWorld).invert();
+    for (let i = 0; i < attr.count; i++) {
+      v.fromArray(orig, i * 3).applyMatrix4(s.frame);
+      const sv = v.x * u.x + v.y * u.y + v.z * u.z;
+      if (sv > sMax - L && pen > 0) {
+        const w = Math.pow((sv - (sMax - L)) / L, 0.85);
+        v.addScaledVector(u, -pen * w);
+      }
+      v.applyMatrix4(inv);
+      attr.setXYZ(i, v.x, v.y, v.z);
+    }
+    attr.needsUpdate = true;
+    s.mesh.geometry.computeVertexNormals();
+  });
+}
+function simFinishDeform() {
+  if (!simSaved) return;
+  simSaved.forEach((s) => {
+    if (s.node.edges) s.node.edges.geometry = new EdgesGeometry(s.mesh.geometry, 24);
+  });
+}
+
+/* ---------------- 衝突試験 ---------------- */
+function runCrashTest() {
+  const roots = simRoots();
+  if (!roots.length) { showToast("対象の形状がありません", true); return; }
+  simRestore();
+  simSaveState();
+  const dirKey = document.getElementById("sim-crash-dir").value;
+  const kmh = Math.max(5, parseFloat(document.getElementById("sim-crash-speed").value) || 50);
+  const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  const dirs = {
+    front: new Vector3(1, 0, 0), back: new Vector3(-1, 0, 0),
+    left: new Vector3(0, 0, 1), right: new Vector3(0, 0, -1),
+    diag: new Vector3(1, 0, 1).normalize()
+  };
+  const u = dirs[dirKey] || dirs.front;
+  const box = new Box3();
+  roots.forEach((n) => box.expandByObject(n.mesh));
+  const center = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  let sMax = -Infinity, sMin = Infinity;
+  const v = new Vector3();
+  simSaved.forEach((s) => {
+    const arr = s.geoPos;
+    for (let i = 0; i < arr.length; i += 3) {
+      v.fromArray(arr, i).applyMatrix4(s.frame);
+      const sv = v.x * u.x + v.y * u.y + v.z * u.z;
+      if (sv > sMax) sMax = sv;
+      if (sv < sMin) sMin = sv;
+    }
+  });
+  const extent = sMax - sMin;
+  const L = extent * 0.4;
+  const penMax = L * Math.min(0.85, kmh / 110);
+  const gap = Math.max(30, extent * 0.35);
+  /* 壁 */
+  const upRef = new Vector3(0, 1, 0);
+  const zAx = u.clone();
+  const xAx = new Vector3().crossVectors(upRef, zAx).normalize();
+  const yAx = new Vector3().crossVectors(zAx, xAx).normalize();
+  const spanX = Math.abs(size.x * xAx.x) + Math.abs(size.y * xAx.y) + Math.abs(size.z * xAx.z);
+  const spanY = Math.abs(size.x * yAx.x) + Math.abs(size.y * yAx.y) + Math.abs(size.z * yAx.z);
+  simWall = new Mesh(new BoxGeometry(spanX + 30, spanY + 30, 8), new MeshStandardMaterial({ color: 0x8a8f98, roughness: 0.9, metalness: 0.05 }));
+  const m = new Matrix4().makeBasis(xAx, yAx, zAx);
+  simWall.quaternion.setFromRotationMatrix(m);
+  const sCenter = center.x * u.x + center.y * u.y + center.z * u.z;
+  simWall.position.copy(center).addScaledVector(u, (sMax - sCenter) + gap + penMax + 4);
+  scene.add(simWall);
+  const basePos = simSaved.map((s) => s.mesh.position.clone());
+  const T1 = 650, T2 = 550, t0 = performance.now();
+  const step = (now) => {
+    const t = now - t0;
+    if (t < T1) {
+      const k = (t / T1) * (t / T1);
+      simSaved.forEach((s, i) => s.mesh.position.copy(basePos[i]).addScaledVector(u, gap * k));
+      simAnim = requestAnimationFrame(step);
+    } else if (t < T1 + T2) {
+      const k = (t - T1) / T2;
+      const pen = penMax * (1 - Math.pow(1 - k, 2));
+      simSaved.forEach((s, i) => s.mesh.position.copy(basePos[i]).addScaledVector(u, gap + pen));
+      simSaved.forEach((s) => s.mesh.updateMatrixWorld(true));
+      simApplyCrush(u, sMax, L, pen);
+      simAnim = requestAnimationFrame(step);
+    } else {
+      simFinishDeform();
+      const vMs = kmh / 3.6;
+      const dReal = penMax * 0.001 / scaleFrac;
+      const g = (vMs * vMs) / (2 * Math.max(0.05, dReal)) / 9.81;
+      const mass = simMassKg(scaleFrac);
+      const energy = 0.5 * mass * vMs * vMs / 1000;
+      simSetResult(`<b>衝突結果（簡易）</b><br>速度: ${kmh} km/h<br>潰れ量: 約 ${(penMax / scaleFrac).toFixed(0)} mm（実寸換算）<br>推定最大減速度: 約 ${g.toFixed(1)} G<br>吸収エネルギー: 約 ${energy.toFixed(1)} kJ（質量 ${mass.toFixed(0)} kg として計算）`);
+      showToast("衝突試験が終わりました");
+      simAnim = null;
+    }
+  };
+  simAnim = requestAnimationFrame(step);
+}
+
+/* ---------------- 落下試験 ---------------- */
+function runDropTest() {
+  const roots = simRoots();
+  if (!roots.length) { showToast("対象の形状がありません", true); return; }
+  simRestore();
+  const attitude = document.getElementById("sim-drop-att").value;
+  const hReal = Math.max(0.2, parseFloat(document.getElementById("sim-drop-h").value) || 1.5);
+  const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  /* 姿勢を変える（全体の中心まわりに回転→底面を地面へ） */
+  if (attitude !== "normal") {
+    const box0 = new Box3();
+    roots.forEach((n) => box0.expandByObject(n.mesh));
+    const c0 = box0.getCenter(new Vector3());
+    const rot = { pitch: [0, 0, -30], pitchB: [0, 0, 30], roll: [90, 0, 0] }[attitude];
+    const q = new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(rot[0]), MathUtils.degToRad(rot[1]), MathUtils.degToRad(rot[2])));
+    roots.forEach((n) => {
+      n.mesh.position.sub(c0).applyQuaternion(q).add(c0);
+      n.mesh.quaternion.premultiply(q);
+      n.mesh.updateMatrixWorld(true);
+    });
+    const box1 = new Box3();
+    roots.forEach((n) => box1.expandByObject(n.mesh));
+    roots.forEach((n) => { n.mesh.position.y -= box1.min.y; n.mesh.updateMatrixWorld(true); });
+  }
+  simSaveState();
+  const u = new Vector3(0, -1, 0);
+  const box = new Box3();
+  roots.forEach((n) => box.expandByObject(n.mesh));
+  const size = box.getSize(new Vector3());
+  const L = size.y * 0.4;
+  const vMs = Math.sqrt(2 * 9.81 * hReal);
+  const vKmh = vMs * 3.6;
+  const penMax = L * Math.min(0.85, vKmh / 110);
+  const hModel = hReal * scaleFrac * 1000;
+  const basePos = simSaved.map((s) => s.mesh.position.clone());
+  simSaved.forEach((s, i) => { s.mesh.position.copy(basePos[i]); s.mesh.position.y += hModel; s.mesh.updateMatrixWorld(true); });
+  const T1 = Math.min(1400, Math.max(450, Math.sqrt(hReal) * 620)), T2 = 500, t0 = performance.now();
+  const step = (now) => {
+    const t = now - t0;
+    if (t < T1) {
+      const k = t / T1;
+      simSaved.forEach((s, i) => { s.mesh.position.copy(basePos[i]); s.mesh.position.y += hModel * (1 - k * k); });
+      simAnim = requestAnimationFrame(step);
+    } else if (t < T1 + T2) {
+      const k = (t - T1) / T2;
+      const pen = penMax * (1 - Math.pow(1 - k, 2));
+      simSaved.forEach((s) => s.mesh.updateMatrixWorld(true));
+      simApplyCrush(u, 0, L, pen);
+      simAnim = requestAnimationFrame(step);
+    } else {
+      simFinishDeform();
+      const dReal = penMax * 0.001 / scaleFrac;
+      const g = (vMs * vMs) / (2 * Math.max(0.05, dReal)) / 9.81;
+      const mass = simMassKg(scaleFrac);
+      const energy = 0.5 * mass * vMs * vMs / 1000;
+      simSetResult(`<b>落下結果（簡易）</b><br>落下高さ: ${hReal} m → 着地速度 約 ${vKmh.toFixed(0)} km/h<br>潰れ量: 約 ${(penMax / scaleFrac).toFixed(0)} mm（実寸換算）<br>推定最大減速度: 約 ${g.toFixed(1)} G<br>吸収エネルギー: 約 ${energy.toFixed(1)} kJ（質量 ${mass.toFixed(0)} kg として計算）`);
+      showToast("落下試験が終わりました");
+      simAnim = null;
+    }
+  };
+  simAnim = requestAnimationFrame(step);
+}
+
+/* ---------------- 水没シミュレーション ---------------- */
+var floodData = null;
+function floodPrepare() {
+  const roots = simRoots();
+  if (!roots.length) return false;
+  if (typeof MeshBVH === "undefined") { showToast("この環境では水没計算が使えません", true); return false; }
+  const box = new Box3();
+  roots.forEach((n) => box.expandByObject(n.mesh));
+  const size = box.getSize(new Vector3());
+  let massG = 0;
+  roots.forEach((n) => {
+    try { massG += computeMeshCAE(n.mesh).volumeCm3 * ((MATERIALS[n.materialKey] || {}).density || 1); } catch (e) {}
+  });
+  const ovKg = parseFloat((document.getElementById("sim-mass") || {}).value);
+  if (ovKg > 0) {
+    const sf = parseFloat((document.getElementById("sim-scale") || {}).value) || 1;
+    massG = ovKg * 1000 * Math.pow(sf, 3);
+  }
+  /* ボクセル列ごとの外形（最下点〜最上点）をレイで拾い、水密な外形として排水量を積算 */
+  const NX = 56, NZ = 56, LAYERS = 56;
+  const bvhList = [];
+  roots.forEach((n) => {
+    n.mesh.updateMatrixWorld(true);
+    const g = n.mesh.geometry.clone().applyMatrix4(n.mesh.matrixWorld);
+    if (g && g.attributes && g.attributes.position) bvhList.push(new MeshBVH(g));
+  });
+  const ray = new Ray(new Vector3(), new Vector3(0, 1, 0));
+  const colBot = new Float32Array(NX * NZ).fill(NaN);
+  const colTop = new Float32Array(NX * NZ).fill(NaN);
+  for (let ix = 0; ix < NX; ix++) {
+    for (let iz = 0; iz < NZ; iz++) {
+      const x = box.min.x + (ix + 0.5) / NX * size.x;
+      const z = box.min.z + (iz + 0.5) / NZ * size.z;
+      ray.origin.set(x, box.min.y - 1, z);
+      let lo = Infinity, hi = -Infinity;
+      bvhList.forEach((b) => {
+        const hits = b.raycast(ray, DoubleSide);
+        hits.forEach((h) => { if (h.point.y < lo) lo = h.point.y; if (h.point.y > hi) hi = h.point.y; });
+      });
+      if (hi > lo) { colBot[ix * NZ + iz] = lo; colTop[ix * NZ + iz] = hi; }
+    }
+  }
+  const cellAreaCm2 = (size.x / NX) * (size.z / NZ) / 100;
+  const layerH = size.y / LAYERS;
+  const cum = new Float32Array(LAYERS + 1);
+  for (let l = 0; l < LAYERS; l++) {
+    const y0 = box.min.y + l * layerH, y1 = y0 + layerH;
+    let volCm3 = 0;
+    for (let c = 0; c < NX * NZ; c++) {
+      if (isNaN(colBot[c])) continue;
+      const ov = Math.min(colTop[c], y1) - Math.max(colBot[c], y0);
+      if (ov > 0) volCm3 += cellAreaCm2 * (ov / 10);
+    }
+    cum[l + 1] = cum[l] + volCm3;
+  }
+  let draft = Infinity;
+  for (let l = 0; l <= LAYERS; l++) {
+    if (cum[l] >= massG) { draft = box.min.y + l * layerH; break; }
+  }
+  floodData = { box, size, cum, layerH, massG, draft, layers: LAYERS };
+  return true;
+}
+function floodUpdate() {
+  if (!floodData) return;
+  const slider = document.getElementById("flood-level");
+  const h = parseFloat(slider.value);
+  const scaleFrac = parseFloat(document.getElementById("sim-scale").value) || 1;
+  const { box, size, cum, layerH, massG, draft } = floodData;
+  if (!simWater) {
+    simWater = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ color: 0x1e6fd9, transparent: true, opacity: 0.42, roughness: 0.15, metalness: 0 }));
+    scene.add(simWater);
+  }
+  const dispCm3 = cum[Math.max(0, Math.min(floodData.layers, Math.round((h - box.min.y) / layerH)))];
+  const floating = h >= draft;
+  simWater.visible = h > box.min.y + 0.01;
+  simWater.scale.set(size.x * 1.9, Math.max(0.1, h - 0), size.z * 1.9);
+  simWater.position.set((box.min.x + box.max.x) / 2, h / 2, (box.min.z + box.max.z) / 2);
+  if (simSaved) {
+    const lift = floating ? (h - draft) : 0;
+    simSaved.forEach((s) => { s.mesh.position.copy(s.pos); s.mesh.position.y += lift; });
+  }
+  const dispKg = dispCm3 / Math.pow(scaleFrac, 3) / 1000;
+  const massKg = massG / Math.pow(scaleFrac, 3) / 1000;
+  const fr = document.getElementById("flood-result");
+  if (fr) {
+    fr.innerHTML =
+      `水位: ${(h / scaleFrac).toFixed(0)} mm（実寸換算）<br>` +
+      `排水量: 約 ${dispKg.toFixed(0)} kg / 質量: 約 ${massKg.toFixed(0)} kg<br>` +
+      (draft === Infinity
+        ? `<b class="text-rose-300">浮きません（このまま沈みます）</b>`
+        : floating
+          ? `<b class="text-emerald-300">浮いています</b>（浮き始める水位: 約 ${(draft / scaleFrac).toFixed(0)} mm）`
+          : `浮き始める水位: 約 ${(draft / scaleFrac).toFixed(0)} mm（実寸換算）`);
+  }
+}
+function floodStart() {
+  simRestore();
+  if (!floodPrepare()) return;
+  simSaveState();
+  const slider = document.getElementById("flood-level");
+  slider.max = Math.ceil(floodData.box.max.y + floodData.size.y * 0.25);
+  slider.value = 0;
+  document.getElementById("flood-controls").classList.remove("hidden");
+  floodUpdate();
+  showToast("水位スライダーで水を上げられます");
+}
+function floodAuto() {
+  const slider = document.getElementById("flood-level");
+  if (!slider || !floodData) return;
+  const target = parseFloat(slider.max);
+  const t0 = performance.now(), from = parseFloat(slider.value);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 7000);
+    slider.value = from + (target - from) * k;
+    floodUpdate();
+    if (k < 1) simAnim = requestAnimationFrame(step);
+    else simAnim = null;
+  };
+  if (simAnim) cancelAnimationFrame(simAnim);
+  simAnim = requestAnimationFrame(step);
+}
+
+/* ---------------- パネルとボタンの追加 ---------------- */
+function initSimExtras() {
+  const demoBtn = document.getElementById("btn-demo-reset");
+  if (demoBtn) {
+    demoBtn.addEventListener("click", () => {
+      const mi = document.getElementById("sim-mass");
+      if (mi) mi.value = "";
+    });
+    demoBtn.insertAdjacentHTML("afterend", `<button id="btn-demo-2cv" class="px-2 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-cad-muted hover:text-white transition">デモ：2CV</button>`);
+    document.getElementById("btn-demo-2cv").addEventListener("click", () => {
+      simRestore();
+      loadDemo2CV();
+      document.getElementById("project-title").textContent = "Citroen_2CV.ncad";
+    });
+  }
+  const femPanel = document.getElementById("fem-panel");
+  if (femPanel) {
+    femPanel.insertAdjacentHTML("afterend", `
+      <div id="sim-panel" class="p-3 space-y-2.5 text-xs border-t border-cad-border bg-[#101319]">
+        <div class="text-[10px] font-semibold uppercase text-amber-400">シミュレーション（簡易）</div>
+        <div class="flex items-center justify-between">
+          <span class="text-cad-muted">実寸スケール</span>
+          <select id="sim-scale" class="w-28 py-1 font-sans text-xs">
+            <option value="0.1" selected>1/10</option>
+            <option value="1">1/1</option>
+            <option value="0.0417">1/24</option>
+            <option value="0.0233">1/43</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-cad-muted">質量（実寸kg）</span>
+          <input type="number" id="sim-mass" placeholder="自動" min="0" step="10" class="w-28 py-1 text-right">
+        </div>
+        <div class="border-t border-cad-border pt-2 space-y-1.5">
+          <div class="text-[10px] font-semibold text-slate-300">衝突試験（壁）</div>
+          <div class="flex gap-1.5">
+            <select id="sim-crash-dir" class="flex-1 py-1 font-sans text-xs">
+              <option value="front">正面から</option>
+              <option value="back">後ろから</option>
+              <option value="left">左側面から</option>
+              <option value="right">右側面から</option>
+              <option value="diag">斜め前方から</option>
+            </select>
+            <input type="number" id="sim-crash-speed" value="50" min="5" max="120" step="5" class="w-16 py-1 text-right">
+            <span class="text-cad-muted self-center">km/h</span>
+          </div>
+          <button id="sim-crash-btn" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">衝突させる</button>
+        </div>
+        <div class="border-t border-cad-border pt-2 space-y-1.5">
+          <div class="text-[10px] font-semibold text-slate-300">落下試験</div>
+          <div class="flex gap-1.5">
+            <select id="sim-drop-att" class="flex-1 py-1 font-sans text-xs">
+              <option value="normal">そのまま</option>
+              <option value="pitch">前傾30°</option>
+              <option value="pitchB">後傾30°</option>
+              <option value="roll">横転（90°）</option>
+            </select>
+            <input type="number" id="sim-drop-h" value="1.5" min="0.2" max="10" step="0.5" class="w-16 py-1 text-right">
+            <span class="text-cad-muted self-center">m</span>
+          </div>
+          <button id="sim-drop-btn" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">落下させる</button>
+        </div>
+        <div class="border-t border-cad-border pt-2 space-y-1.5">
+          <div class="text-[10px] font-semibold text-slate-300">水没シミュレーション</div>
+          <button id="flood-start-btn" class="w-full py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold">水没シミュレーション開始</button>
+          <div id="flood-controls" class="hidden space-y-1.5">
+            <input type="range" id="flood-level" min="0" max="200" value="0" step="1" class="w-full">
+            <button id="flood-auto-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">自動で水位を上げる</button>
+            <div id="flood-result" class="text-[10px] leading-relaxed text-slate-300"></div>
+          </div>
+        </div>
+        <div id="sim-result" class="text-[10px] leading-relaxed text-slate-300"></div>
+        <button id="sim-restore-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">元に戻す</button>
+        <p class="text-[9px] leading-relaxed text-cad-muted">注意：衝突・落下・水没はすべて簡易モデルの目安です。水没は車体が水密と仮定して排水量を計算します。</p>
+      </div>`);
+    document.getElementById("sim-crash-btn").addEventListener("click", runCrashTest);
+    document.getElementById("sim-drop-btn").addEventListener("click", runDropTest);
+    document.getElementById("sim-restore-btn").addEventListener("click", () => { simRestore(); showToast("元に戻しました"); });
+    document.getElementById("flood-start-btn").addEventListener("click", floodStart);
+    document.getElementById("flood-auto-btn").addEventListener("click", floodAuto);
+    document.getElementById("flood-level").addEventListener("input", floodUpdate);
+  }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSimExtras);
+else initSimExtras();
