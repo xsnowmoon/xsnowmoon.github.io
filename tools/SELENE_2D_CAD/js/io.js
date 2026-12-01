@@ -1,0 +1,1583 @@
+window.CADIO = (() => {
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJson() {
+    const s = window.CADState;
+    const data = JSON.stringify({ version: '2.0', app: 'SELENE 2D CAD Offline', layers: s.layers, entities: s.entities, blocks: s.blocks || {} }, null, 2);
+    downloadBlob(new Blob([data], { type: 'application/json' }), 'selene_2d_drawing.json');
+  }
+
+  // ===== 共通JSON（Snow Moon CAD交換形式 v1） =====
+  // 形式: { format: 'snowmoon-cad-exchange', version: 1, source, units: 'mm', layers: [{name, color}], entities: [...] }
+  // 座標は2D・Y上向き・mm、角度は度。エンティティの layer はレイヤー名（文字列）。
+  const EXCHANGE_FORMAT = 'snowmoon-cad-exchange';
+
+  function exchRound(n) {
+    const v = Math.round((Number(n) || 0) * 1e6) / 1e6;
+    return Object.is(v, -0) ? 0 : v;
+  }
+
+  // 自前エンティティ → 交換形式。変換できないものは null を返す
+  function entityToExchange(ent, layerName) {
+    const R = exchRound;
+    switch (ent.type) {
+      case 'line':
+        return { type: 'line', layer: layerName, x1: R(ent.x1), y1: R(ent.y1), x2: R(ent.x2), y2: R(ent.y2) };
+      case 'circle':
+        return { type: 'circle', layer: layerName, cx: R(ent.cx), cy: R(ent.cy), r: R(ent.r) };
+      case 'arc':
+        return {
+          type: 'arc', layer: layerName, cx: R(ent.cx), cy: R(ent.cy), r: R(ent.r),
+          startAngle: R((ent.startAngle || 0) * 180 / Math.PI), endAngle: R(((ent.endAngle ?? 0)) * 180 / Math.PI)
+        };
+      case 'ellipse':
+        return {
+          type: 'ellipse', layer: layerName, cx: R(ent.cx), cy: R(ent.cy),
+          rx: R(ent.rx), ry: R(ent.ry), rotation: R((ent.rotation || 0) * 180 / Math.PI)
+        };
+      case 'rect':
+        return { type: 'rect', layer: layerName, x: R(ent.x), y: R(ent.y), w: R(ent.w), h: R(ent.h) };
+      case 'polyline':
+        if (!ent.points || ent.points.length < 2) return null;
+        return { type: 'polyline', layer: layerName, points: ent.points.map(p => [R(p.x), R(p.y)]), closed: !!ent.closed };
+      case 'spline': {
+        // スプラインは補間点列として polyline 化する
+        if (!ent.points || ent.points.length < 2) return null;
+        const pts = window.CADGeom.getSplinePoints(ent);
+        if (!pts || pts.length < 2) return null;
+        return { type: 'polyline', layer: layerName, points: pts.map(p => [R(p.x), R(p.y)]), closed: !!ent.closed };
+      }
+      case 'hatch': {
+        // ハッチングは境界形状のみを出力する（パターン・間隔は交換形式に無い）
+        if (ent.shape === 'circle') return { type: 'circle', layer: layerName, cx: R(ent.cx), cy: R(ent.cy), r: R(ent.r) };
+        if (ent.points && ent.points.length >= 2) {
+          return { type: 'polyline', layer: layerName, points: ent.points.map(p => [R(p.x), R(p.y)]), closed: true };
+        }
+        return null;
+      }
+      case 'text':
+        return { type: 'text', layer: layerName, x: R(ent.x), y: R(ent.y), height: R(ent.height || 10), text: String(ent.text ?? '') };
+      case 'dim':
+        return {
+          type: 'dim', kind: 'linear', layer: layerName,
+          x1: R(ent.x1), y1: R(ent.y1), x2: R(ent.x2), y2: R(ent.y2),
+          offset: R(ent.offset ?? 15), value: R(Math.hypot(ent.x2 - ent.x1, ent.y2 - ent.y1))
+        };
+      default:
+        return null;
+    }
+  }
+
+  // 交換形式で現在の図面を保存する。戻り値: { exported, skipped, blockFailed }
+  function exportExchangeJson() {
+    const s = window.CADState;
+    // 印刷・SVG書き出しと同じ方針：非表示レイヤーと凍結レイヤーは対象外
+    const outLayers = s.layers.filter(l => l.visible && !l.frozen);
+    const outLayerIds = new Set(outLayers.map(l => l.id));
+    const data = {
+      format: EXCHANGE_FORMAT,
+      version: 1,
+      source: 'SELENE 2D CAD',
+      units: 'mm',
+      layers: outLayers.map(l => ({ name: l.name, color: l.color })),
+      entities: []
+    };
+    let skipped = 0;
+    let blockFailed = 0;
+    const pushConverted = (ent) => {
+      const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+      if (!layer || !outLayerIds.has(layer.id)) return;
+      if (ent.type === 'leader') {
+        // 引出線は交換形式に無いため、折れ線＋テキストへ分解して出力する
+        if (ent.points && ent.points.length >= 2) {
+          data.entities.push({ type: 'polyline', layer: layer.name, points: ent.points.map(p => [exchRound(p.x), exchRound(p.y)]), closed: false });
+          const last = ent.points[ent.points.length - 1];
+          if (ent.text) data.entities.push({ type: 'text', layer: layer.name, x: exchRound(last.x), y: exchRound(last.y), height: exchRound(ent.height || 8), text: String(ent.text) });
+        } else {
+          skipped++;
+        }
+        return;
+      }
+      const converted = entityToExchange(ent, layer.name);
+      if (converted) data.entities.push(converted);
+      else skipped++;
+    };
+    s.entities.forEach(ent => {
+      if (ent.type === 'blockref') {
+        // ブロック参照は SVG書き出しと同じく実図形へ分解して出す
+        const def = (s.blocks || {})[ent.name];
+        if (!def || !def.entities) { blockFailed++; return; }
+        window.CADGeom.explodeBlockRef(ent).forEach(pushConverted);
+      } else {
+        pushConverted(ent);
+      }
+    });
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'selene_2d_exchange.json');
+    return { exported: data.entities.length, skipped, blockFailed };
+  }
+
+  // 交換形式JSON（パース済みオブジェクト）→ 自前エンティティ群へ変換する
+  // レイヤーは名前で突き合わせ、無いものは CADState.layers へ新規作成する
+  // 戻り値: { entities, skipped, createdLayers: [name...] }
+  function parseExchangeJson(parsed) {
+    const s = window.CADState;
+    const createdLayers = [];
+    const colorByName = {};
+    if (Array.isArray(parsed.layers)) {
+      parsed.layers.forEach(l => {
+        if (l && typeof l.name === 'string') colorByName[l.name] = l.color;
+      });
+    }
+    let layerSeq = 0;
+    const resolveLayerId = (name) => {
+      const nm = (typeof name === 'string' && name) ? name : '0';
+      const found = s.layers.find(l => l.name === nm);
+      if (found) return found.id;
+      const id = 'layer_' + Date.now() + '_' + (layerSeq++);
+      s.layers.push({
+        id, name: nm,
+        color: (typeof colorByName[nm] === 'string' && colorByName[nm]) || '#ffffff',
+        visible: true, locked: false, frozen: false, lineWidth: 0.25
+      });
+      createdLayers.push(nm);
+      return id;
+    };
+    const num = (v, def) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : def;
+    };
+    const entities = [];
+    let skipped = 0;
+    const list = Array.isArray(parsed.entities) ? parsed.entities : [];
+    list.forEach(e => {
+      if (!e || typeof e.type !== 'string') { skipped++; return; }
+      const layerId = resolveLayerId(e.layer);
+      switch (e.type) {
+        case 'line':
+          entities.push({ id: window.uid(), type: 'line', layerId, lineType: 'continuous', x1: num(e.x1, 0), y1: num(e.y1, 0), x2: num(e.x2, 0), y2: num(e.y2, 0) });
+          break;
+        case 'circle':
+          entities.push({ id: window.uid(), type: 'circle', layerId, lineType: 'continuous', cx: num(e.cx, 0), cy: num(e.cy, 0), r: Math.abs(num(e.r, 0)) });
+          break;
+        case 'arc':
+          entities.push({
+            id: window.uid(), type: 'arc', layerId, lineType: 'continuous',
+            cx: num(e.cx, 0), cy: num(e.cy, 0), r: Math.abs(num(e.r, 0)),
+            startAngle: num(e.startAngle, 0) * Math.PI / 180, endAngle: num(e.endAngle, 0) * Math.PI / 180
+          });
+          break;
+        case 'ellipse':
+          entities.push({
+            id: window.uid(), type: 'ellipse', layerId, lineType: 'continuous',
+            cx: num(e.cx, 0), cy: num(e.cy, 0), rx: Math.abs(num(e.rx, 0)), ry: Math.abs(num(e.ry, 0)),
+            rotation: num(e.rotation, 0) * Math.PI / 180
+          });
+          break;
+        case 'rect':
+          entities.push({ id: window.uid(), type: 'rect', layerId, lineType: 'continuous', x: num(e.x, 0), y: num(e.y, 0), w: num(e.w, 0), h: num(e.h, 0) });
+          break;
+        case 'polyline': {
+          const pts = [];
+          if (Array.isArray(e.points)) {
+            e.points.forEach(p => {
+              if (Array.isArray(p) && p.length >= 2) {
+                const px = Number(p[0]), py = Number(p[1]);
+                if (Number.isFinite(px) && Number.isFinite(py)) pts.push({ x: px, y: py });
+              } else if (p && typeof p === 'object') {
+                const px = Number(p.x), py = Number(p.y);
+                if (Number.isFinite(px) && Number.isFinite(py)) pts.push({ x: px, y: py });
+              }
+            });
+          }
+          if (pts.length >= 2) entities.push({ id: window.uid(), type: 'polyline', layerId, lineType: 'continuous', points: pts, closed: !!e.closed });
+          else skipped++;
+          break;
+        }
+        case 'text':
+          entities.push({ id: window.uid(), type: 'text', layerId, x: num(e.x, 0), y: num(e.y, 0), height: num(e.height, 10), text: String(e.text ?? '') });
+          break;
+        case 'dim': {
+          if (e.kind !== undefined && e.kind !== 'linear') { skipped++; break; }
+          entities.push({
+            id: window.uid(), type: 'dim', layerId,
+            x1: num(e.x1, 0), y1: num(e.y1, 0), x2: num(e.x2, 0), y2: num(e.y2, 0),
+            offset: num(e.offset, 15), lineWidth: 0.18
+          });
+          break;
+        }
+        default:
+          skipped++;
+      }
+    });
+    return { entities, skipped, createdLayers };
+  }
+
+  // DXF HATCH（塗りつぶし）専用リーダー。開始位置 i は '0','HATCH' の直後。
+  // 境界（ポリライン形式／エッジ形式）を点列に変換し、 hatch 要素として返す。
+  function dxfReadHatch(lines, start) {
+    let i = start;
+    const entities = [];
+    let patName = '', solidFlag = 0, patAngle = 0, patScale = 1, patType = 1, dblFlag = 0;
+    let defAngle = null, defSpacing = 0, defOffX = null;
+    const paths = [];
+    while (i < lines.length - 1 && lines[i] !== '0') {
+      const c = lines[i], v = lines[i + 1];
+      if (c === '92') {
+        const flags = parseInt(v, 10) || 0;
+        i += 2;
+        const pts = [];
+        if (flags & 2) {
+          let nVerts = 0;
+          while (i < lines.length - 1 && lines[i] !== '0' && lines[i] !== '97') {
+            if (lines[i] === '93') { nVerts = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+            i += 2;
+          }
+          let px = null, got = 0;
+          while (i < lines.length - 1 && got < nVerts) {
+            const cc = lines[i], vv = lines[i + 1];
+            if (cc === '10') { px = parseFloat(vv); i += 2; }
+            else if (cc === '20' && px !== null) { pts.push({ x: px, y: parseFloat(vv) }); px = null; got++; i += 2; }
+            else if (cc === '0') break;
+            else i += 2;
+          }
+        } else {
+          let nEdges = 0;
+          while (i < lines.length - 1 && lines[i] !== '0' && lines[i] !== '97') {
+            if (lines[i] === '93') { nEdges = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+            i += 2;
+          }
+          for (let e = 0; e < nEdges && i < lines.length - 1; e++) {
+            let etype = 0;
+            while (i < lines.length - 1 && lines[i] !== '97' && lines[i] !== '0') {
+              if (lines[i] === '72') { etype = parseInt(lines[i + 1], 10) || 0; i += 2; break; }
+              i += 2;
+            }
+            if (!etype) break;
+            const data = {};
+            while (i < lines.length - 1 && lines[i] !== '72' && lines[i] !== '97' && lines[i] !== '0') {
+              const cc = lines[i], vv = lines[i + 1];
+              if (cc === '10') data.x10 = parseFloat(vv);
+              else if (cc === '20') data.y10 = parseFloat(vv);
+              else if (cc === '11') data.x11 = parseFloat(vv);
+              else if (cc === '21') data.y11 = parseFloat(vv);
+              else if (cc === '40') data.r40 = parseFloat(vv);
+              else if (cc === '50') data.a50 = parseFloat(vv);
+              else if (cc === '51') data.a51 = parseFloat(vv);
+              else if (cc === '73') data.f73 = parseInt(vv, 10);
+              i += 2;
+            }
+            if (etype === 1) {
+              if (data.x10 !== undefined && data.y10 !== undefined) pts.push({ x: data.x10, y: data.y10 });
+            } else if (etype === 2) {
+              const cx = data.x10, cy = data.y10, r = Math.abs(data.r40 || 0);
+              if (r > 0 && cx !== undefined) {
+                const a0 = (data.a50 || 0) * Math.PI / 180;
+                let sweep = (data.a51 || 0) * Math.PI / 180 - a0;
+                if (data.f73 !== 0) { while (sweep <= 0) sweep += Math.PI * 2; }
+                else { while (sweep >= 0) sweep -= Math.PI * 2; }
+                const steps = Math.max(2, Math.min(64, Math.ceil(Math.abs(sweep) / (Math.PI / 24))));
+                for (let k = 0; k < steps; k++) {
+                  const a = a0 + sweep * (k / steps);
+                  pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+                }
+              }
+            } else if (etype === 3) {
+              const cx = data.x10, cy = data.y10;
+              if (cx !== undefined) {
+                const mx = data.x11 || 0, my = data.y11 || 0;
+                const ratio = Math.min(1, Math.abs(data.r40 || 1) || 1);
+                const major = Math.hypot(mx, my), rot = Math.atan2(my, mx);
+                const a0 = data.a50 || 0;
+                let sweep = (data.a51 === undefined ? Math.PI * 2 : data.a51) - a0;
+                if (data.f73 !== 0) { while (sweep <= 0) sweep += Math.PI * 2; }
+                else { while (sweep >= 0) sweep -= Math.PI * 2; }
+                const steps = Math.max(2, Math.min(64, Math.ceil(Math.abs(sweep) / (Math.PI / 24))));
+                for (let k = 0; k < steps; k++) {
+                  const t = a0 + sweep * (k / steps);
+                  const lx = major * Math.cos(t), ly = major * ratio * Math.sin(t);
+                  pts.push({ x: cx + lx * Math.cos(rot) - ly * Math.sin(rot), y: cy + lx * Math.sin(rot) + ly * Math.cos(rot) });
+                }
+              }
+            }
+          }
+        }
+        if (pts.length >= 3) paths.push(pts);
+      } else if (c === '2') { patName = v; i += 2; }
+      else if (c === '70') { solidFlag = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '76') { patType = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '77') { dblFlag = parseInt(v, 10) || 0; i += 2; }
+      else if (c === '52') { patAngle = parseFloat(v) || 0; i += 2; }
+      else if (c === '53') { if (defAngle === null) defAngle = parseFloat(v) || 0; i += 2; }
+      else if (c === '45') { defOffX = parseFloat(v) || 0; i += 2; }
+      else if (c === '46') { if (defOffX !== null && defSpacing === 0) defSpacing = Math.hypot(defOffX, parseFloat(v) || 0); i += 2; }
+      else if (c === '41') { patScale = parseFloat(v) || 1; i += 2; }
+      else i += 2;
+    }
+    let pattern = 'diag45';
+    if (solidFlag === 1 || patName.toUpperCase() === 'SOLID') pattern = 'solid';
+    else if (dblFlag === 1 || /CROSS/i.test(patName)) pattern = 'cross';
+    else {
+      const effAngle = defAngle !== null ? defAngle : patAngle;
+      const a = ((effAngle % 180) + 180) % 180;
+      if (a < 8 || a > 172) pattern = 'horiz';
+      else if (Math.abs(a - 90) < 8) pattern = 'vert';
+      else pattern = 'diag45';
+    }
+    let spacing = defSpacing > 0 ? defSpacing : (patType === 0 ? patScale : patScale * 3.175);
+    spacing = Math.min(100, Math.max(0.5, spacing || 4));
+    paths.forEach(pts => {
+      entities.push({
+        id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly',
+        points: pts, pattern, spacing, opacity: pattern === 'solid' ? 0.28 : 0.65
+      });
+    });
+    return { entities, next: i };
+  }
+
+  function parseDxfText(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim());
+    const entities = [];
+    let i = 0;
+    while (i < lines.length - 1) {
+      const code = lines[i];
+      const val = lines[i + 1];
+      if (code === '0' && ['LINE', 'CIRCLE', 'ARC', 'LWPOLYLINE', 'POLYLINE', 'TEXT', 'MTEXT', 'XLINE', 'ELLIPSE', 'SPLINE', 'HATCH'].includes(val)) {
+        const type = val;
+        i += 2;
+        if (type === 'HATCH') {
+          const hr = dxfReadHatch(lines, i);
+          entities.push(...hr.entities);
+          i = hr.next;
+          continue;
+        }
+        const props = {};
+        const polyPts = [];
+        let curX = null;
+        while (i < lines.length - 1 && lines[i] !== '0') {
+          const c = lines[i];
+          const v = lines[i + 1];
+          if (type === 'LWPOLYLINE' || type === 'SPLINE') {
+            if (c === '10') curX = parseFloat(v);
+            else if (c === '20' && curX !== null) { polyPts.push({ x: curX, y: parseFloat(v) }); curX = null; }
+            else props[c] = v;
+          } else {
+            props[c] = v;
+          }
+          i += 2;
+        }
+        if (type === 'POLYLINE') {
+          // 旧形式ポリライン：続く VERTEX 群を頂点として読み取り、SEQEND まで進める
+          while (i < lines.length - 1 && lines[i] === '0' && lines[i + 1] === 'VERTEX') {
+            i += 2;
+            let vx = null, vy = null;
+            while (i < lines.length - 1 && lines[i] !== '0') {
+              if (lines[i] === '10') vx = parseFloat(lines[i + 1]);
+              else if (lines[i] === '20') vy = parseFloat(lines[i + 1]);
+              i += 2;
+            }
+            if (vx !== null && vy !== null) polyPts.push({ x: vx, y: vy });
+          }
+          if (i < lines.length - 1 && lines[i] === '0' && lines[i + 1] === 'SEQEND') {
+            i += 2;
+            while (i < lines.length - 1 && lines[i] !== '0') i += 2;
+          }
+        }
+        if (type === 'LINE') {
+          entities.push({
+            id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous',
+            x1: parseFloat(props['10'] || 0), y1: parseFloat(props['20'] || 0),
+            x2: parseFloat(props['11'] || 0), y2: parseFloat(props['21'] || 0)
+          });
+        } else if (type === 'XLINE') {
+          entities.push({
+            id: window.uid(), type: 'xline', layerId: 'hidden', lineType: 'dashed',
+            x: parseFloat(props['10'] || 0), y: parseFloat(props['20'] || 0),
+            dx: parseFloat(props['11'] || 1), dy: parseFloat(props['21'] || 0)
+          });
+        } else if (type === 'CIRCLE') {
+          entities.push({
+            id: window.uid(), type: 'circle', layerId: '0', lineType: 'continuous',
+            cx: parseFloat(props['10'] || 0), cy: parseFloat(props['20'] || 0), r: Math.abs(parseFloat(props['40'] || 10))
+          });
+        } else if (type === 'ARC') {
+          entities.push({
+            id: window.uid(), type: 'arc', layerId: '0', lineType: 'continuous',
+            cx: parseFloat(props['10'] || 0), cy: parseFloat(props['20'] || 0), r: Math.abs(parseFloat(props['40'] || 10)),
+            startAngle: (parseFloat(props['50'] || 0) * Math.PI) / 180,
+            endAngle: (parseFloat(props['51'] || 90) * Math.PI) / 180
+          });
+        } else if (type === 'ELLIPSE') {
+          const ecx = parseFloat(props['10'] || 0), ecy = parseFloat(props['20'] || 0);
+          const emx = parseFloat(props['11'] || 0), emy = parseFloat(props['21'] || 0);
+          const eratio = Math.min(1, Math.abs(parseFloat(props['40'] || 1)) || 1);
+          const estart = parseFloat(props['41'] || 0);
+          const eend = props['42'] !== undefined ? parseFloat(props['42']) : Math.PI * 2;
+          const emajor = Math.hypot(emx, emy) || 10;
+          const erot = Math.atan2(emy, emx);
+          const esweep = eend - estart;
+          if (Math.abs(Math.abs(esweep) - Math.PI * 2) < 1e-4) {
+            entities.push({
+              id: window.uid(), type: 'ellipse', layerId: '0', lineType: 'continuous',
+              cx: ecx, cy: ecy, rx: emajor, ry: emajor * eratio, rotation: erot
+            });
+          } else {
+            // 部分楕円はポリライン近似で取り込む
+            const epts = [];
+            const esteps = 24;
+            for (let k = 0; k <= esteps; k++) {
+              const t = estart + esweep * (k / esteps);
+              const lx = emajor * Math.cos(t), ly = emajor * eratio * Math.sin(t);
+              epts.push({ x: ecx + lx * Math.cos(erot) - ly * Math.sin(erot), y: ecy + lx * Math.sin(erot) + ly * Math.cos(erot) });
+            }
+            entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: epts, closed: false });
+          }
+        } else if (type === 'SPLINE' && polyPts.length >= 2) {
+          entities.push({
+            id: window.uid(), type: 'spline', layerId: '0', lineType: 'continuous',
+            points: polyPts, closed: (parseInt(props['70'] || '0', 10) & 1) === 1
+          });
+        } else if (type === 'POLYLINE' && polyPts.length >= 2) {
+          entities.push({
+            id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous',
+            points: polyPts, closed: (parseInt(props['70'] || '0', 10) & 1) === 1
+          });
+        } else if (type === 'LWPOLYLINE' && polyPts.length >= 2) {
+          entities.push({
+            id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous',
+            points: polyPts, closed: (parseInt(props['70'] || '0', 10) & 1) === 1
+          });
+        } else if (type === 'TEXT' || type === 'MTEXT') {
+          entities.push({
+            id: window.uid(), type: 'text', layerId: 'dim',
+            x: parseFloat(props['10'] || 0), y: parseFloat(props['20'] || 0),
+            height: parseFloat(props['40'] || 8), text: props['1'] || 'TEXT'
+          });
+        }
+      } else {
+        i += 2;
+      }
+    }
+    return entities;
+  }
+
+  // ===== SVG 取り込み用ヘルパー（2Dアフィン変換・パス解析） =====
+  // 変換行列は SVG 形式 [a, b, c, d, e, f]（x' = a*x + c*y + e, y' = b*x + d*y + f）
+  function svgMatMultiply(m, n) {
+    return [
+      m[0] * n[0] + m[2] * n[1],
+      m[1] * n[0] + m[3] * n[1],
+      m[0] * n[2] + m[2] * n[3],
+      m[1] * n[2] + m[3] * n[3],
+      m[0] * n[4] + m[2] * n[5] + m[4],
+      m[1] * n[4] + m[3] * n[5] + m[5]
+    ];
+  }
+
+  function svgParseTransform(str) {
+    let mat = [1, 0, 0, 1, 0, 0];
+    if (!str) return mat;
+    const re = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+    let m;
+    while ((m = re.exec(str)) !== null) {
+      const args = m[2].trim() === '' ? [] : m[2].trim().split(/[\s,]+/).map(Number);
+      const name = m[1].toLowerCase();
+      let t = null;
+      if (name === 'translate') {
+        t = [1, 0, 0, 1, args[0] || 0, args.length > 1 ? args[1] : 0];
+      } else if (name === 'scale') {
+        const sx = args.length > 0 ? args[0] : 1;
+        const sy = args.length > 1 ? args[1] : sx;
+        t = [sx, 0, 0, sy, 0, 0];
+      } else if (name === 'rotate') {
+        const ang = (args[0] || 0) * Math.PI / 180;
+        const cos = Math.cos(ang), sin = Math.sin(ang);
+        t = [cos, sin, -sin, cos, 0, 0];
+        if (args.length >= 3) {
+          t = svgMatMultiply(svgMatMultiply([1, 0, 0, 1, args[1], args[2]], t), [1, 0, 0, 1, -args[1], -args[2]]);
+        }
+      } else if (name === 'matrix') {
+        if (args.length >= 6) t = [args[0], args[1], args[2], args[3], args[4], args[5]];
+      } else if (name === 'skewx') {
+        t = [1, 0, Math.tan((args[0] || 0) * Math.PI / 180), 1, 0, 0];
+      } else if (name === 'skewy') {
+        t = [1, Math.tan((args[0] || 0) * Math.PI / 180), 0, 1, 0, 0];
+      }
+      if (t) mat = svgMatMultiply(mat, t);
+    }
+    return mat;
+  }
+
+  function svgApplyMat(mat, x, y) {
+    return { x: mat[0] * x + mat[2] * y + mat[4], y: mat[1] * x + mat[3] * y + mat[5] };
+  }
+
+  // SVG座標（y下向き）→ CAD座標（y上向き）：変換行列を適用してから y を反転する
+  function svgToCad(mat, x, y) {
+    const p = svgApplyMat(mat, x, y);
+    return { x: p.x, y: -p.y };
+  }
+
+  // 円・楕円へ変換行列を適用した結果を、circle（等方スケールの場合）または ellipse エンティティとして返す
+  function svgEllipseEntity(cxSvg, cySvg, rx, ry, mat, preferCircle) {
+    const center = svgToCad(mat, cxSvg, cySvg);
+    const a = mat[0], b = mat[1], c = mat[2], d = mat[3];
+    if (preferCircle) {
+      const s1 = a * a + b * b, s2 = c * c + d * d, dot = a * c + b * d;
+      const ref = Math.max(s1, s2, 1e-12);
+      if (Math.abs(s1 - s2) <= ref * 1e-6 && Math.abs(dot) <= ref * 1e-6) {
+        return { id: window.uid(), type: 'circle', layerId: '0', lineType: 'continuous', cx: center.x, cy: center.y, r: rx * Math.sqrt(s1) };
+      }
+    }
+    // CAD空間での線形部 S = diag(1,-1) * L * diag(rx, ry) の主軸（S*S^T の固有分解）から楕円を求める
+    const s11 = a * rx, s12 = c * ry, s21 = -b * rx, s22 = -d * ry;
+    const p = s11 * s11 + s12 * s12;
+    const q = s11 * s21 + s12 * s22;
+    const r2 = s21 * s21 + s22 * s22;
+    const disc = Math.sqrt(Math.max(0, (p - r2) * (p - r2) / 4 + q * q));
+    const lmax = (p + r2) / 2 + disc;
+    const lmin = Math.max(0, (p + r2) / 2 - disc);
+    const erx = Math.sqrt(Math.max(0, lmax));
+    const ery = Math.sqrt(Math.max(0, lmin));
+    if (!(erx > 0) || !(ery > 1e-9)) return null;
+    const rot = 0.5 * Math.atan2(2 * q, p - r2);
+    return { id: window.uid(), type: 'ellipse', layerId: '0', lineType: 'continuous', cx: center.x, cy: center.y, rx: erx, ry: ery, rotation: rot };
+  }
+
+  // SVG パス（d属性）を解析し、CAD座標のサブパス配列 [{points, closed}] を返す
+  // 対応コマンド: M/L/H/V/C/S/Q/T/A/Z（絶対・相対）。曲線と円弧は点列に分割する
+  function svgParsePath(d, mat) {
+    const subs = [];
+    const n = d.length;
+    let i = 0;
+    let cmd = null;
+    let cx = 0, cy = 0;             // 現在点（SVG座標）
+    let startX = 0, startY = 0;     // サブパス開始点
+    let pts = null;                 // 現在のサブパス（SVG座標の点列）
+    let prevCmd = '';
+    let prevC2 = null;              // 直前の3次ベジェ第2制御点（S の反射用）
+    let prevQ1 = null;              // 直前の2次ベジェ制御点（T の反射用）
+
+    function skipSep() { while (i < n && /[\s,]/.test(d[i])) i++; }
+    function readNum() {
+      skipSep();
+      const m = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(d.slice(i));
+      if (!m) return null;
+      i += m[0].length;
+      return parseFloat(m[0]);
+    }
+    function readFlag() {
+      skipSep();
+      if (i < n && (d[i] === '0' || d[i] === '1')) { const v = d[i] === '1'; i++; return v; }
+      return false;
+    }
+    function hasMore() { skipSep(); return i < n && /[+\-.0-9]/.test(d[i]); }
+    function flush(closed) {
+      if (pts && pts.length >= 2) {
+        subs.push({ points: pts.map(p => svgToCad(mat, p.x, p.y)), closed: !!closed });
+      }
+      pts = null;
+    }
+    function beginSub(x, y) {
+      flush(false);
+      pts = [{ x, y }];
+      cx = startX = x; cy = startY = y;
+    }
+    function lineTo(x, y) {
+      if (!pts) beginSub(cx, cy);
+      pts.push({ x, y });
+      cx = x; cy = y;
+    }
+    function cubicTo(x1, y1, x2, y2, x, y) {
+      if (!pts) beginSub(cx, cy);
+      const p0x = cx, p0y = cy;
+      const len = Math.hypot(x1 - p0x, y1 - p0y) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x - x2, y - y2);
+      const steps = Math.max(4, Math.min(48, Math.ceil(len / 3)));
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, u = 1 - t;
+        pts.push({
+          x: u * u * u * p0x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+          y: u * u * u * p0y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y
+        });
+      }
+      prevC2 = { x: x2, y: y2 };
+      cx = x; cy = y;
+    }
+    function quadTo(x1, y1, x, y) {
+      if (!pts) beginSub(cx, cy);
+      const p0x = cx, p0y = cy;
+      const len = Math.hypot(x1 - p0x, y1 - p0y) + Math.hypot(x - x1, y - y1);
+      const steps = Math.max(4, Math.min(36, Math.ceil(len / 3)));
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, u = 1 - t;
+        pts.push({ x: u * u * p0x + 2 * u * t * x1 + t * t * x, y: u * u * p0y + 2 * u * t * y1 + t * t * y });
+      }
+      prevQ1 = { x: x1, y: y1 };
+      cx = x; cy = y;
+    }
+    function arcTo(rx, ry, phiDeg, largeArc, sweep, x, y) {
+      if (!pts) beginSub(cx, cy);
+      const x1 = cx, y1 = cy;
+      rx = Math.abs(rx); ry = Math.abs(ry);
+      if (rx === 0 || ry === 0) { lineTo(x, y); prevC2 = null; prevQ1 = null; return; }
+      if (x1 === x && y1 === y) return;
+      const phi = phiDeg * Math.PI / 180;
+      const cosP = Math.cos(phi), sinP = Math.sin(phi);
+      const dx = (x1 - x) / 2, dy = (y1 - y) / 2;
+      const x1p = cosP * dx + sinP * dy;
+      const y1p = -sinP * dx + cosP * dy;
+      let rx2 = rx * rx, ry2 = ry * ry;
+      const lambda = (x1p * x1p) / rx2 + (y1p * y1p) / ry2;
+      if (lambda > 1) { const s = Math.sqrt(lambda); rx *= s; ry *= s; rx2 = rx * rx; ry2 = ry * ry; }
+      const num = rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p;
+      const den = rx2 * y1p * y1p + ry2 * x1p * x1p;
+      let co = den === 0 ? 0 : Math.sqrt(Math.max(0, num / den));
+      if (largeArc === sweep) co = -co;
+      const cxp = co * rx * y1p / ry;
+      const cyp = -co * ry * x1p / rx;
+      const ccx = cosP * cxp - sinP * cyp + (x1 + x) / 2;
+      const ccy = sinP * cxp + cosP * cyp + (y1 + y) / 2;
+      const ang = (ux, uy, vx, vy) => {
+        const dot = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
+        let a = Math.acos(Math.max(-1, Math.min(1, dot)));
+        if (ux * vy - uy * vx < 0) a = -a;
+        return a;
+      };
+      const th1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+      let dth = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry) % (Math.PI * 2);
+      if (!sweep && dth > 0) dth -= Math.PI * 2;
+      if (sweep && dth < 0) dth += Math.PI * 2;
+      const steps = Math.max(2, Math.min(72, Math.ceil(Math.abs(dth) / (Math.PI / 12))));
+      for (let k = 1; k <= steps; k++) {
+        const th = th1 + dth * (k / steps);
+        const ex = rx * Math.cos(th), ey = ry * Math.sin(th);
+        pts.push({ x: ccx + cosP * ex - sinP * ey, y: ccy + sinP * ex + cosP * ey });
+      }
+      cx = x; cy = y;
+    }
+
+    while (i < n) {
+      skipSep();
+      if (i >= n) break;
+      if (/[a-zA-Z]/.test(d[i])) {
+        cmd = d[i]; i++;
+        if (cmd === 'Z' || cmd === 'z') {
+          if (pts && pts.length >= 2) {
+            const first = pts[0], last = pts[pts.length - 1];
+            if (Math.abs(first.x - last.x) < 1e-9 && Math.abs(first.y - last.y) < 1e-9) pts.pop();
+          }
+          flush(true);
+          cx = startX; cy = startY;
+          prevCmd = 'Z'; prevC2 = null; prevQ1 = null;
+          cmd = null;
+          continue;
+        }
+      }
+      if (!cmd) break;
+      const rel = cmd >= 'a' && cmd <= 'z';
+      const C = cmd.toUpperCase();
+      const ox = rel ? cx : 0, oy = rel ? cy : 0;
+      if (C === 'M') {
+        const x = readNum(), y = readNum();
+        if (x === null || y === null) break;
+        beginSub(x + ox, y + oy);
+        prevCmd = 'M'; prevC2 = null; prevQ1 = null;
+        cmd = rel ? 'l' : 'L'; // 以後の座標ペアは暗黙の lineto
+      } else if (C === 'L') {
+        const x = readNum(), y = readNum();
+        if (x === null || y === null) break;
+        lineTo(x + ox, y + oy);
+        prevCmd = 'L'; prevC2 = null; prevQ1 = null;
+      } else if (C === 'H') {
+        const x = readNum();
+        if (x === null) break;
+        lineTo(x + ox, cy);
+        prevCmd = 'H'; prevC2 = null; prevQ1 = null;
+      } else if (C === 'V') {
+        const y = readNum();
+        if (y === null) break;
+        lineTo(cx, y + oy);
+        prevCmd = 'V'; prevC2 = null; prevQ1 = null;
+      } else if (C === 'C') {
+        const x1 = readNum(), y1 = readNum(), x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
+        if (y === null) break;
+        cubicTo(x1 + ox, y1 + oy, x2 + ox, y2 + oy, x + ox, y + oy);
+        prevCmd = 'C'; prevQ1 = null;
+      } else if (C === 'S') {
+        const x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
+        if (y === null) break;
+        const hasPrev = (prevCmd === 'C' || prevCmd === 'S') && prevC2;
+        cubicTo(hasPrev ? 2 * cx - prevC2.x : cx, hasPrev ? 2 * cy - prevC2.y : cy, x2 + ox, y2 + oy, x + ox, y + oy);
+        prevCmd = 'S'; prevQ1 = null;
+      } else if (C === 'Q') {
+        const x1 = readNum(), y1 = readNum(), x = readNum(), y = readNum();
+        if (y === null) break;
+        quadTo(x1 + ox, y1 + oy, x + ox, y + oy);
+        prevCmd = 'Q'; prevC2 = null;
+      } else if (C === 'T') {
+        const x = readNum(), y = readNum();
+        if (y === null) break;
+        const hasPrev = (prevCmd === 'Q' || prevCmd === 'T') && prevQ1;
+        quadTo(hasPrev ? 2 * cx - prevQ1.x : cx, hasPrev ? 2 * cy - prevQ1.y : cy, x + ox, y + oy);
+        prevCmd = 'T'; prevC2 = null;
+      } else if (C === 'A') {
+        const rx = readNum(), ry = readNum(), phi = readNum();
+        const laf = readFlag(), sf = readFlag();
+        const x = readNum(), y = readNum();
+        if (y === null) break;
+        arcTo(rx, ry, phi, laf, sf, x + ox, y + oy);
+        prevCmd = 'A'; prevC2 = null; prevQ1 = null;
+      } else {
+        break;
+      }
+      if (!hasMore()) cmd = null;
+    }
+    flush(false);
+    return subs;
+  }
+
+  function parseSvgText(text) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text, 'image/svg+xml');
+    const buckets = { line: [], rect: [], circle: [], ellipse: [], poly: [] };
+    const IDENTITY = [1, 0, 0, 1, 0, 0];
+
+    function visit(el, parentMat) {
+      const mat = svgMatMultiply(parentMat, svgParseTransform(el.getAttribute ? el.getAttribute('transform') : null));
+      const tag = el.tagName ? el.tagName.toLowerCase() : '';
+      if (tag === 'line') {
+        const p1 = svgToCad(mat, parseFloat(el.getAttribute('x1') || 0), parseFloat(el.getAttribute('y1') || 0));
+        const p2 = svgToCad(mat, parseFloat(el.getAttribute('x2') || 0), parseFloat(el.getAttribute('y2') || 0));
+        buckets.line.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+      } else if (tag === 'rect') {
+        const x = parseFloat(el.getAttribute('x') || 0);
+        const y = parseFloat(el.getAttribute('y') || 0);
+        const w = parseFloat(el.getAttribute('width') || 0);
+        const h = parseFloat(el.getAttribute('height') || 0);
+        if (w > 0 && h > 0) {
+          const corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => svgToCad(mat, px, py));
+          if (Math.abs(mat[1]) < 1e-12 && Math.abs(mat[2]) < 1e-12) {
+            // 軸平行のままなら従来どおり rect エンティティ（角の min/max で正規化）
+            const xs = corners.map(p => p.x), ys = corners.map(p => p.y);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            buckets.rect.push({ id: window.uid(), type: 'rect', layerId: '0', lineType: 'continuous', x: minX, y: minY, w: maxX - minX, h: maxY - minY });
+          } else {
+            buckets.poly.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: corners, closed: true });
+          }
+        }
+      } else if (tag === 'circle') {
+        const r = Math.abs(parseFloat(el.getAttribute('r') || 5));
+        const ent = svgEllipseEntity(parseFloat(el.getAttribute('cx') || 0), parseFloat(el.getAttribute('cy') || 0), r, r, mat, true);
+        if (ent) buckets[ent.type === 'circle' ? 'circle' : 'ellipse'].push(ent);
+      } else if (tag === 'ellipse') {
+        const rx = Math.abs(parseFloat(el.getAttribute('rx') || 0));
+        const ry = Math.abs(parseFloat(el.getAttribute('ry') || 0));
+        if (rx > 0 && ry > 0) {
+          const ent = svgEllipseEntity(parseFloat(el.getAttribute('cx') || 0), parseFloat(el.getAttribute('cy') || 0), rx, ry, mat, false);
+          if (ent) buckets.ellipse.push(ent);
+        }
+      } else if (tag === 'polyline' || tag === 'polygon') {
+        const rawPts = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+        const pts = [];
+        for (let k = 0; k < rawPts.length - 1; k += 2) {
+          if (!isNaN(rawPts[k]) && !isNaN(rawPts[k + 1])) pts.push(svgToCad(mat, rawPts[k], rawPts[k + 1]));
+        }
+        if (pts.length >= 2) {
+          buckets.poly.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: pts, closed: tag === 'polygon' });
+        }
+      } else if (tag === 'path') {
+        const dAttr = el.getAttribute('d') || '';
+        if (dAttr.trim()) {
+          svgParsePath(dAttr, mat).forEach(sub => {
+            buckets.poly.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: sub.points, closed: sub.closed });
+          });
+        }
+      }
+      const children = el.children || [];
+      for (let k = 0; k < children.length; k++) visit(children[k], mat);
+    }
+
+    if (doc.documentElement) visit(doc.documentElement, IDENTITY);
+    return [...buckets.line, ...buckets.rect, ...buckets.circle, ...buckets.poly, ...buckets.ellipse];
+  }
+
+  function parsePdfVectorFallback(rawText) {
+    const entities = [];
+    const lines = rawText.split(/\r?\n/);
+    let cur = null;
+    for (const line of lines) {
+      const mMatch = line.match(/^([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+m$/);
+      if (mMatch) {
+        cur = { x: parseFloat(mMatch[1]), y: parseFloat(mMatch[2]) };
+        continue;
+      }
+      const lMatch = line.match(/^([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+l$/);
+      if (lMatch && cur) {
+        const next = { x: parseFloat(lMatch[1]), y: parseFloat(lMatch[2]) };
+        entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: cur.x, y1: cur.y, x2: next.x, y2: next.y });
+        cur = next;
+      }
+    }
+    return entities;
+  }
+
+  function parseCadTextFallback(rawText, ext) {
+    const entities = [];
+    if (ext === 'sfc' || ext === 'p21' || ext === 'step' || ext === 'stp') {
+      const cartPts = {};
+      const ptRegex = /#(\d+)\s*=\s*CARTESIAN_POINT\s*\([^,]*,\s*\(\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+      let m;
+      while ((m = ptRegex.exec(rawText)) !== null) {
+        cartPts[m[1]] = { x: parseFloat(m[2]), y: parseFloat(m[3]) };
+      }
+      const lineRegex = /LINE\s*\([^,]*,\s*#(\d+)\s*,\s*#(\d+)/g;
+      while ((m = lineRegex.exec(rawText)) !== null) {
+        const p1 = cartPts[m[1]], p2 = cartPts[m[2]];
+        if (p1 && p2) {
+          entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+        }
+      }
+    }
+    return entities;
+  }
+
+  // ===== JWW（Jw_cad）バイナリ取り込み =====
+  // 形式: "JwwData." + DWORD バージョン (600/700) + ヘッダ + クラス参照付き図形リスト。
+  // 線・円弧・円・楕円・文字・点・寸法線・ソリッドを取り込む（ブロック参照はスキップ）。
+  function parseJwwBuffer(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const dv = new DataView(buffer);
+    const sig = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
+    if (sig !== 'JwwData.') throw new Error('JWWファイルではありません（署名不一致）');
+    const version = dv.getUint32(8, true);
+    const stats = { version, declared: 0, lines: 0, arcs: 0, texts: 0, points: 0, solids: 0, skipped: 0, stopReason: '' };
+    const entities = [];
+    if (version !== 600 && version !== 700) {
+      stats.stopReason = '未対応バージョン ' + version;
+      return { entities, stats };
+    }
+    let listPos = -1;
+    const schemaLo = version & 255, schemaHi = (version >> 8) & 255;
+    for (let i = 100; i + 8 < bytes.length; i++) {
+      if (bytes[i] === 255 && bytes[i + 1] === 255 && bytes[i + 2] === schemaLo && bytes[i + 3] === schemaHi) {
+        const nl = bytes[i + 4] | (bytes[i + 5] << 8);
+        if (nl >= 5 && nl <= 20 && i + 6 + nl <= bytes.length) {
+          let name = '';
+          for (let k = 0; k < nl; k++) name += String.fromCharCode(bytes[i + 6 + k]);
+          if (name.startsWith('CData')) { listPos = i - 2; break; }
+        }
+      }
+    }
+    if (listPos < 0) throw new Error('JWWの図形リストが見つかりません');
+    let pos = listPos;
+    const need = n => { if (pos + n > bytes.length) throw new Error('EOF'); };
+    const rdWORD = () => { need(2); const v = dv.getUint16(pos, true); pos += 2; return v; };
+    const rdDWORD = () => { need(4); const v = dv.getUint32(pos, true); pos += 4; return v; };
+    const rdBYTE = () => { need(1); return bytes[pos++]; };
+    const rdF64 = () => { need(8); const v = dv.getFloat64(pos, true); pos += 8; return v; };
+    const readBase = () => {
+      rdDWORD();
+      const penStyle = rdBYTE();
+      const penColor = rdWORD();
+      rdWORD(); rdWORD(); rdWORD(); rdWORD();
+      return { penStyle, penColor };
+    };
+    const readStrLen = fb => {
+      if (fb < 255) return fb;
+      const w = rdWORD();
+      if (w === 65535) return rdDWORD();
+      return w;
+    };
+    const readCString = () => {
+      const b = rdBYTE();
+      if (b === 255) {
+        need(2);
+        if (dv.getUint16(pos, true) === 65534) {
+          pos += 2;
+          const len2 = readStrLen(rdBYTE());
+          need(len2 * 2);
+          const u8 = bytes.subarray(pos, pos + len2 * 2);
+          pos += len2 * 2;
+          try { return new TextDecoder('utf-16le').decode(u8); } catch (e) { return ''; }
+        }
+      }
+      const len = readStrLen(b);
+      need(len);
+      const u8 = bytes.subarray(pos, pos + len);
+      pos += len;
+      try { return new TextDecoder('shift_jis').decode(u8); } catch (e) { return ''; }
+    };
+    const readLineBody = () => { const b = readBase(); return { x1: rdF64(), y1: rdF64(), x2: rdF64(), y2: rdF64(), penStyle: b.penStyle }; };
+    const readArcBody = () => {
+      const ab = readBase();
+      const cx = rdF64(), cy = rdF64(), r = rdF64(), a0 = rdF64(), sweep = rdF64(), tilt = rdF64(), flat = rdF64();
+      const full = rdDWORD();
+      return { cx, cy, r, a0, sweep, tilt, flat, full: full !== 0, penStyle: ab.penStyle };
+    };
+    const readPointBody = () => {
+      const base = readBase();
+      const x = rdF64(), y = rdF64();
+      rdDWORD();
+      if (base.penStyle === 100) { rdDWORD(); rdF64(); rdF64(); }
+      return { x, y, penStyle: base.penStyle };
+    };
+    const readTextBody = () => {
+      const tb = readBase();
+      const x = rdF64(), y = rdF64();
+      rdF64(); rdF64();
+      rdDWORD();
+      const h1 = rdF64(), h2 = rdF64();
+      rdF64(); rdF64();
+      readCString(); // フォント名は読み飛ばす
+      const text = readCString();
+      return { x, y, height: h2 || h1 || 3.5, text, penStyle: tb.penStyle };
+    };
+    // Jw_cad の補助線（線種9）は印刷されない作図用ジオメトリ。
+    // そのまま取り込むと画面全体が格子に見えるため、非表示レイヤーへ分ける。
+    let auxLayerId = null;
+    const layerFor = penStyle => {
+      if (penStyle !== 9) return null;
+      if (!auxLayerId) {
+        const st = window.CADState;
+        let found = st.layers.find(l => l.name === '補助線（JWW）');
+        if (!found) {
+          found = { id: 'layer_jww_aux', name: '補助線（JWW）', color: '#64748b', visible: false, locked: false, frozen: false, lineWidth: 0.25 };
+          st.layers.push(found);
+        }
+        auxLayerId = found.id;
+      }
+      stats.aux = (stats.aux || 0) + 1;
+      return auxLayerId;
+    };
+    const pushArc = a => {
+      const arcLayer = layerFor(a.penStyle) || '0';
+      const flat = a.flat || 1;
+      const isCircleFlat = Math.abs(flat - 1) < 1e-6;
+      if (a.full && isCircleFlat) {
+        entities.push({ id: window.uid(), type: 'circle', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, r: Math.abs(a.r) });
+      } else if (isCircleFlat) {
+        entities.push({
+          id: window.uid(), type: 'arc', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, r: Math.abs(a.r),
+          startAngle: a.a0 + (a.tilt || 0), endAngle: a.a0 + (a.tilt || 0) + a.sweep
+        });
+      } else if (a.full) {
+        entities.push({ id: window.uid(), type: 'ellipse', layerId: arcLayer, lineType: 'continuous', cx: a.cx, cy: a.cy, rx: Math.abs(a.r), ry: Math.abs(a.r) * flat, rotation: a.tilt || 0 });
+      } else {
+        const steps = Math.max(4, Math.min(48, Math.ceil(Math.abs(a.sweep) / (Math.PI / 12))));
+        const pts = [];
+        const cosT = Math.cos(a.tilt || 0), sinT = Math.sin(a.tilt || 0);
+        for (let k = 0; k <= steps; k++) {
+          const t = a.a0 + a.sweep * (k / steps);
+          const lx = a.r * Math.cos(t), ly = a.r * flat * Math.sin(t);
+          pts.push({ x: a.cx + lx * cosT - ly * sinT, y: a.cy + lx * sinT + ly * cosT });
+        }
+        entities.push({ id: window.uid(), type: 'polyline', layerId: arcLayer, lineType: 'continuous', points: pts, closed: false });
+      }
+      stats.arcs++;
+    };
+    const count = rdWORD();
+    stats.declared = count;
+    const pidToClass = new Map();
+    let nextPid = 1;
+    for (let i = 0; i < count; i++) {
+      let className = null;
+      try {
+        const tag = rdWORD();
+        if (tag === 65535) {
+          rdWORD();
+          const nl = rdWORD();
+          need(nl);
+          let name = '';
+          for (let k = 0; k < nl; k++) name += String.fromCharCode(bytes[pos++]);
+          className = name;
+          pidToClass.set(nextPid++, className);
+        } else if (tag === 32768) {
+          continue;
+        } else if (tag & 32768) {
+          className = pidToClass.get(tag & 32767);
+          if (!className) { stats.stopReason = '未知のクラス参照'; break; }
+        } else {
+          stats.stopReason = '不正なタグ';
+          break;
+        }
+        if (className === 'CDataSen') {
+          const l = readLineBody();
+          entities.push({ id: window.uid(), type: 'line', layerId: layerFor(l.penStyle) || '0', lineType: 'continuous', x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 });
+          stats.lines++;
+        } else if (className === 'CDataEnko') {
+          pushArc(readArcBody());
+        } else if (className === 'CDataTen') {
+          const p = readPointBody();
+          entities.push({ id: window.uid(), type: 'point', layerId: layerFor(p.penStyle) || 'dim', x: p.x, y: p.y });
+          stats.points++;
+        } else if (className === 'CDataMoji') {
+          const t = readTextBody();
+          if (t.text) {
+            entities.push({ id: window.uid(), type: 'text', layerId: layerFor(t.penStyle) || 'dim', x: t.x, y: t.y, height: t.height, text: t.text });
+            stats.texts++;
+          }
+        } else if (className === 'CDataSunpou') {
+          readBase();
+          const l = readLineBody();
+          entities.push({ id: window.uid(), type: 'line', layerId: layerFor(l.penStyle) || 'dim', lineType: 'continuous', x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 });
+          stats.lines++;
+          const t = readTextBody();
+          if (t.text) {
+            entities.push({ id: window.uid(), type: 'text', layerId: layerFor(t.penStyle) || 'dim', x: t.x, y: t.y, height: t.height, text: t.text });
+            stats.texts++;
+          }
+          if (version >= 420) {
+            rdWORD();
+            readLineBody(); readLineBody();
+            readPointBody(); readPointBody(); readPointBody(); readPointBody();
+          }
+        } else if (className === 'CDataSolid') {
+          const base = readBase();
+          const corners = [];
+          for (let k = 0; k < 4; k++) corners.push({ x: rdF64(), y: rdF64() });
+          if (base.penColor === 10) rdDWORD();
+          entities.push({ id: window.uid(), type: 'hatch', layerId: layerFor(base.penStyle) || 'hatch', shape: 'poly', points: corners, pattern: 'solid', spacing: 4, opacity: 0.28 });
+          stats.solids++;
+        } else if (className === 'CDataBlock') {
+          readBase();
+          for (let k = 0; k < 5; k++) rdF64();
+          rdDWORD();
+          stats.skipped++;
+        } else {
+          stats.stopReason = '未対応クラス ' + className;
+          break;
+        }
+        nextPid++;
+      } catch (err) {
+        stats.stopReason = '読み取りエラー';
+        break;
+      }
+    }
+    return { entities, stats };
+  }
+
+  function importAnyFile(file, onDone) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'jww' || ext === 'jwc') {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const { entities: imported, stats } = parseJwwBuffer(ev.target.result);
+          if (imported.length > 0) {
+            window.saveHistory();
+            window.CADState.entities.push(...imported);
+            window.CADState.selectedIds.clear();
+            imported.forEach(e => window.CADState.selectedIds.add(e.id));
+          }
+          let note = `JWW v${stats.version}：線${stats.lines}・円弧${stats.arcs}・文字${stats.texts}・点${stats.points}${stats.solids ? `・塗り${stats.solids}` : ''}を取り込みました`;
+          if (stats.skipped > 0) note += `（ブロック参照 ${stats.skipped} 件はスキップ）`;
+          if (stats.aux > 0) note += `（補助線 ${stats.aux} 件は非表示レイヤー「補助線（JWW）」へ）`;
+          if (stats.stopReason) note += ` ※${stats.stopReason}のため途中までの取り込みです`;
+          if (imported.length === 0 && !stats.stopReason) note = '※取り込める図形がありませんでした';
+          onDone(file.name, imported.length, note);
+        } catch (err) {
+          alert('ファイルの読み込み中にエラーが発生しました: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const text = String(ev.target.result || '');
+        if (ext === 'json') {
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.format === EXCHANGE_FORMAT) {
+            // 共通交換JSON：自前形式と判別し、現在の図面へ「追加」として取り込む
+            const res = parseExchangeJson(parsed);
+            if (res.entities.length > 0) {
+              window.saveHistory();
+              window.CADState.entities.push(...res.entities);
+              window.CADState.selectedIds.clear();
+              res.entities.forEach(e => window.CADState.selectedIds.add(e.id));
+            }
+            let note = '共通交換JSONとして取り込みました';
+            if (res.createdLayers.length > 0) note += `（レイヤー「${res.createdLayers.join('」「')}」を新規作成）`;
+            if (res.skipped > 0) note += ` ※対応できない要素 ${res.skipped} 件をスキップしました`;
+            onDone(file.name, res.entities.length, note);
+            return;
+          }
+          window.saveHistory();
+          if (parsed.layers) window.CADState.layers = parsed.layers;
+          if (parsed.entities) window.CADState.entities = parsed.entities;
+          window.CADState.blocks = parsed.blocks || {};
+          window.CADState.selectedIds.clear();
+          onDone(file.name, window.CADState.entities.length, '');
+          return;
+        }
+        let imported = [];
+        let note = '';
+        if (ext === 'dxf') {
+          imported = parseDxfText(text);
+        } else if (ext === 'svg') {
+          imported = parseSvgText(text);
+        } else if (ext === 'pdf') {
+          imported = parsePdfVectorFallback(text);
+          if (imported.length === 0) note = '※圧縮ストリームPDFの場合はDXF変換後に読込すると全線分を取り込めます';
+        } else {
+          imported = parseCadTextFallback(text, ext);
+          if (imported.length === 0) {
+            note = `※.${ext.toUpperCase()} 独自バイナリ形式は直接解析できる要素が0件でした（Jw_cad / AutoCAD等でDXF保存して読み込むと100%再現できます）`;
+          }
+        }
+        if (imported.length > 0) {
+          window.saveHistory();
+          window.CADState.entities.push(...imported);
+          window.CADState.selectedIds.clear();
+          imported.forEach(e => window.CADState.selectedIds.add(e.id));
+        }
+        onDone(file.name, imported.length, note);
+      } catch (err) {
+        alert('ファイルの読み込み中にエラーが発生しました: ' + err.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function exportPng(canvas) {
+    canvas.toBlob(blob => { if (blob) downloadBlob(blob, 'selene_2d_export.png'); });
+  }
+
+  function exportSvg() {
+    const s = window.CADState;
+    const b = window.CADGeom.getDrawingBounds(s.entities);
+    const pad = 20;
+    const vx = b.minX - pad, vy = -(b.maxY + pad);
+    const vw = Math.max(100, (b.maxX - b.minX) + pad * 2);
+    const vh = Math.max(100, (b.maxY - b.minY) + pad * 2);
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" style="background:#111317">\n`;
+    const svgEnts = [];
+    const svgHatchPatId = new Map();
+    {
+      let defs = '';
+      let pidx = 0;
+      s.entities.forEach(ent => {
+        if (ent.type !== 'hatch' || (ent.pattern || 'diag45') === 'solid') return;
+        const pid = `hp${pidx++}`;
+        svgHatchPatId.set(ent.id, pid);
+        const sp = Math.max(0.5, ent.spacing || 4);
+        const col = ent.color || '#f59e0b';
+        const pat = ent.pattern || 'diag45';
+        let inner = '';
+        if (pat === 'diag45') inner = `<path d="M0 ${sp} L${sp} 0" stroke="${col}" stroke-width="0.25"/><path d="M-${sp * 0.5} ${sp * 0.5} L${sp * 0.5} -${sp * 0.5}" stroke="${col}" stroke-width="0.25"/><path d="M${sp * 0.5} ${sp * 1.5} L${sp * 1.5} ${sp * 0.5}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'cross') inner = `<path d="M0 0 L${sp} ${sp} M${sp} 0 L0 ${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'horiz') inner = `<path d="M0 0 H${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'vert') inner = `<path d="M0 0 V${sp}" stroke="${col}" stroke-width="0.25"/>`;
+        else if (pat === 'dots') inner = `<circle cx="0" cy="0" r="0.6" fill="${col}"/>`;
+        defs += `<pattern id="${pid}" width="${sp}" height="${sp}" patternUnits="userSpaceOnUse">${inner}</pattern>`;
+      });
+      if (defs) svg += `<defs>${defs}</defs>\n`;
+    }
+    s.entities.forEach(ent => {
+      if (ent.type === 'blockref') svgEnts.push(...window.CADGeom.explodeBlockRef(ent));
+      else svgEnts.push(ent);
+    });
+    svgEnts.forEach(ent => {
+      const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+      if (!layer || !layer.visible || layer.frozen) return;
+      const c = ent.color || layer.color;
+      const sw = ent.lineWidth || layer.lineWidth || 0.25;
+      const dash = ent.lineType === 'dashed' ? 'stroke-dasharray="4,3"' : (ent.lineType === 'center' ? 'stroke-dasharray="8,2,1,2"' : '');
+      if (ent.type === 'line' || ent.type === 'dim') svg += `  <line x1="${ent.x1}" y1="${-ent.y1}" x2="${ent.x2}" y2="${-ent.y2}" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'xline') {
+        const [a, bPt] = window.CADGeom.getXlineSpan(ent, 2000);
+        svg += `  <line x1="${a.x}" y1="${-a.y}" x2="${bPt.x}" y2="${-bPt.y}" stroke="${c}" stroke-dasharray="6,4" stroke-width="${sw}" />\n`;
+      }
+      if (ent.type === 'rect') svg += `  <rect x="${ent.x}" y="${-(ent.y + ent.h)}" width="${ent.w}" height="${ent.h}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'circle') svg += `  <circle cx="${ent.cx}" cy="${-ent.cy}" r="${ent.r}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'arc') {
+        const a0 = ent.startAngle || 0, a1 = (ent.endAngle ?? a0);
+        const steps = Math.max(2, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 16)));
+        const apts = [];
+        for (let k = 0; k <= steps; k++) { const a = a0 + (a1 - a0) * (k / steps); apts.push(`${(ent.cx + ent.r * Math.cos(a)).toFixed(3)},${-(ent.cy + ent.r * Math.sin(a)).toFixed(3)}`); }
+        svg += `  <polyline points="${apts.join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      }
+      if (ent.type === 'ellipse') {
+        const epts = window.CADGeom.getEllipsePoints(ent, 48).map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+        svg += `  <polygon points="${epts}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      }
+      if (ent.type === 'spline' && ent.points) {
+        const spts = window.CADGeom.getSplinePoints(ent).map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+        svg += ent.closed
+          ? `  <polygon points="${spts}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`
+          : `  <polyline points="${spts}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      }
+      if (ent.type === 'hatch') {
+        const hpts = ent.shape === 'circle'
+          ? Array.from({ length: 36 }, (_, k) => { const a = (k / 36) * Math.PI * 2; return { x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) }; })
+          : (ent.points || []);
+        if (hpts.length >= 3) {
+          const ptsStr = hpts.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(' ');
+          const pat = ent.pattern || 'diag45';
+          if (pat === 'solid') svg += `  <polygon points="${ptsStr}" fill="${c}" fill-opacity="0.28" stroke="${c}" stroke-width="${sw}" />\n`;
+          else {
+            const pid = svgHatchPatId.get(ent.id);
+            svg += `  <polygon points="${ptsStr}" fill="${pid ? `url(#${pid})` : c}" ${pid ? '' : 'fill-opacity="0.15"'} stroke="${c}" stroke-width="${sw}" />\n`;
+          }
+        }
+      }
+      if (ent.type === 'polyline' && ent.points) svg += `  <polyline points="${ent.points.map(p => `${p.x},${-p.y}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'text') svg += `  <text x="${ent.x}" y="${-ent.y}" fill="${c}" font-size="${ent.height || 10}">${ent.text}</text>\n`;
+      if (ent.type === 'leader' && ent.points && ent.points.length >= 2) {
+        const ptsStr = ent.points.map(p => `${p.x},${-p.y}`).join(' ');
+        const last = ent.points[ent.points.length - 1];
+        svg += `  <polyline points="${ptsStr}" fill="none" stroke="${c}" stroke-width="${sw}" />\n`;
+        svg += `  <text x="${last.x + 2}" y="${-last.y - 2}" fill="${c}" font-size="${ent.height || 8}">${ent.text || ''}</text>\n`;
+      }
+    });
+    svg += '</svg>';
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'selene_2d_export.svg');
+  }
+
+  function exportDxf() {
+    const s = window.CADState;
+    const lines = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC', '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(s.layers.length)];
+    const layerNameMap = {};
+    s.layers.forEach((l, idx) => {
+      const cleanName = l.name.replace(/[^a-zA-Z0-9_-]/g, '_') || `LAYER_${idx}`;
+      layerNameMap[l.id] = cleanName;
+      lines.push('0', 'LAYER', '2', cleanName, '70', '0', '62', String(idx === 0 ? 7 : (idx === 1 ? 1 : (idx === 2 ? 3 : 4))), '6', 'CONTINUOUS');
+    });
+    lines.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
+
+    const dxfEnts = [];
+    s.entities.forEach(ent => {
+      if (ent.type === 'blockref') dxfEnts.push(...window.CADGeom.explodeBlockRef(ent));
+      else dxfEnts.push(ent);
+    });
+    dxfEnts.forEach(ent => {
+      const layerName = layerNameMap[ent.layerId] || '0';
+      if (ent.type === 'line' || ent.type === 'dim') {
+        lines.push('0', 'LINE', '8', layerName, '10', ent.x1.toFixed(4), '20', ent.y1.toFixed(4), '30', '0.0', '11', ent.x2.toFixed(4), '21', ent.y2.toFixed(4), '31', '0.0');
+      } else if (ent.type === 'xline') {
+        const dx = ent.dx ?? 1, dy = ent.dy ?? 0;
+        const len = Math.hypot(dx, dy) || 1;
+        lines.push('0', 'XLINE', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '11', (dx / len).toFixed(6), '21', (dy / len).toFixed(6), '31', '0.0');
+      } else if (ent.type === 'circle') {
+        lines.push('0', 'CIRCLE', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '40', ent.r.toFixed(4));
+      } else if (ent.type === 'arc') {
+        lines.push('0', 'ARC', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '40', ent.r.toFixed(4), '50', (ent.startAngle * 180 / Math.PI).toFixed(4), '51', (ent.endAngle * 180 / Math.PI).toFixed(4));
+      } else if (ent.type === 'ellipse') {
+        const rot = ent.rotation || 0;
+        let emx, emy, eratio;
+        if (ent.rx >= ent.ry) { emx = ent.rx * Math.cos(rot); emy = ent.rx * Math.sin(rot); eratio = ent.rx > 0 ? ent.ry / ent.rx : 1; }
+        else { emx = -ent.ry * Math.sin(rot); emy = ent.ry * Math.cos(rot); eratio = ent.ry > 0 ? ent.rx / ent.ry : 1; }
+        lines.push('0', 'ELLIPSE', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '11', emx.toFixed(4), '21', emy.toFixed(4), '31', '0.0', '40', eratio.toFixed(6), '41', '0.0', '42', (Math.PI * 2).toFixed(6));
+      } else if (ent.type === 'spline' && ent.points && ent.points.length > 1) {
+        const spts = window.CADGeom.getSplinePoints(ent);
+        const chain = ent.closed && spts.length > 2 ? [...spts, spts[0]] : spts;
+        for (let i = 0; i < chain.length - 1; i++) {
+          const p1 = chain[i], p2 = chain[i + 1];
+          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+        }
+      } else if (ent.type === 'rect') {
+        const pts = [[ent.x, ent.y], [ent.x + ent.w, ent.y], [ent.x + ent.w, ent.y + ent.h], [ent.x, ent.y + ent.h]];
+        for (let i = 0; i < 4; i++) {
+          const p1 = pts[i], p2 = pts[(i + 1) % 4];
+          lines.push('0', 'LINE', '8', layerName, '10', p1[0].toFixed(4), '20', p1[1].toFixed(4), '30', '0.0', '11', p2[0].toFixed(4), '21', p2[1].toFixed(4), '31', '0.0');
+        }
+      } else if (ent.type === 'hatch' && (ent.shape === 'circle' || (ent.points && ent.points.length >= 3))) {
+        const hpts = ent.shape === 'circle'
+          ? Array.from({ length: 36 }, (_, k) => { const a = (k / 36) * Math.PI * 2; return { x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) }; })
+          : ent.points;
+        const pat = ent.pattern || 'diag45';
+        const spacing = Math.max(0.1, ent.spacing || 4);
+        lines.push('0', 'HATCH', '8', layerName);
+        if (pat === 'solid') lines.push('2', 'SOLID', '70', '1', '71', '0', '91', '1');
+        else lines.push('2', 'ANSI31', '70', '0', '71', '0', '91', '1');
+        lines.push('92', '3', '72', '0', '73', '1', '93', String(hpts.length));
+        hpts.forEach(p => lines.push('10', p.x.toFixed(4), '20', p.y.toFixed(4)));
+        lines.push('97', '0', '75', '0');
+        if (pat === 'solid') {
+          lines.push('76', '1');
+        } else {
+          const fams = pat === 'cross' ? [[45, spacing], [135, spacing]]
+            : pat === 'horiz' ? [[0, spacing]]
+            : pat === 'vert' ? [[90, spacing]]
+            : pat === 'dots' ? [[0, spacing], [90, spacing]]
+            : [[45, spacing]];
+          lines.push('76', '1', '52', String(fams[0][0]), '41', '1.0', '77', '0', '78', String(fams.length));
+          fams.forEach(([ang, sp]) => {
+            const rad = ang * Math.PI / 180;
+            lines.push('53', String(ang), '43', '0.0', '44', '0.0', '45', (-Math.sin(rad) * sp).toFixed(4), '46', (Math.cos(rad) * sp).toFixed(4), '79', pat === 'dots' ? '2' : '0');
+            if (pat === 'dots') lines.push('49', '0.0', '49', (-sp).toFixed(4));
+          });
+        }
+        lines.push('98', '0');
+      } else if (ent.type === 'polyline' && ent.points && ent.points.length > 1) {
+        for (let i = 0; i < ent.points.length - 1; i++) {
+          const p1 = ent.points[i], p2 = ent.points[i + 1];
+          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+        }
+      } else if (ent.type === 'text') {
+        lines.push('0', 'TEXT', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '40', (ent.height || 10).toFixed(2), '1', ent.text);
+      } else if (ent.type === 'leader' && ent.points && ent.points.length >= 2) {
+        for (let i = 0; i < ent.points.length - 1; i++) {
+          const p1 = ent.points[i], p2 = ent.points[i + 1];
+          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+        }
+        const last = ent.points[ent.points.length - 1];
+        if (ent.text) lines.push('0', 'TEXT', '8', layerName, '10', (last.x + 2).toFixed(4), '20', (last.y + 2).toFixed(4), '30', '0.0', '40', (ent.height || 8).toFixed(2), '1', ent.text);
+      }
+    });
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    downloadBlob(new Blob([lines.join('\r\n')], { type: 'application/dxf' }), 'selene_2d_export.dxf');
+  }
+
+  function renderPrintCanvas(targetCanvas, opts) {
+    const s = window.CADState;
+    const papers = {
+      A4_L: [297, 210], A4_P: [210, 297],
+      A3_L: [420, 297], A3_P: [297, 420],
+      A2_L: [594, 420]
+    };
+    const [paperW, paperH] = papers[opts.paper] || [297, 210];
+    const pxPerMm = targetCanvas.width / paperW;
+    targetCanvas.height = Math.round(paperH * pxPerMm);
+    const ctx = targetCanvas.getContext('2d');
+
+    ctx.fillStyle = opts.colorMode === 'dark' ? '#111317' : '#ffffff';
+    ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+    ctx.strokeStyle = opts.colorMode === 'dark' ? '#4b5563' : '#111827';
+    ctx.lineWidth = 1.2;
+    const margin = 10 * pxPerMm;
+    // 図面枠（印刷時のみ。既定ON）
+    if (opts.frame !== false) {
+      ctx.strokeRect(margin, margin, targetCanvas.width - margin * 2, targetCanvas.height - margin * 2);
+    }
+
+    const filtered = s.entities.filter(ent => {
+      const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+      if (!layer || !layer.visible || layer.frozen) return false;
+      if (opts.filterMode === 'noAux' && ent.type === 'xline') return false;
+      if (opts.filterMode === 'mainOnly') {
+        if (['xline', 'dim', 'leader'].includes(ent.type)) return false;
+        if (['center', 'dim', 'hidden'].includes(ent.layerId)) return false;
+        if (ent.lineType === 'center') return false;
+      }
+      return true;
+    });
+
+    const b = window.CADGeom.getDrawingBounds(filtered);
+    const dw = Math.max(10, b.maxX - b.minX);
+    const dh = Math.max(10, b.maxY - b.minY);
+    const innerWmm = paperW - 24;
+    // 表題欄ON時は下部に帯（14mm）と間隔分の余白を確保し、図面と重ならないようにする
+    const titleReserveMm = opts.titleBlock ? 14 : 0;
+    const innerHmm = paperH - 24 - titleReserveMm;
+
+    let ratio = 1;
+    if (opts.scaleMode === 'fit') {
+      ratio = Math.min(innerWmm / dw, innerHmm / dh) * 0.9;
+    } else if (opts.scaleMode === 'custom') {
+      ratio = Math.max(0.001, Number(opts.customScale) || 1);
+    } else {
+      ratio = Math.max(0.001, Number(opts.scaleMode) || 1);
+    }
+
+    const totalScalePxPerWorldMm = ratio * pxPerMm;
+    const midX = (b.minX + b.maxX) / 2;
+    const midY = (b.minY + b.maxY) / 2;
+    const cx = targetCanvas.width / 2;
+    const cy = targetCanvas.height / 2 - (titleReserveMm / 2) * pxPerMm;
+
+    const toScreen = (wx, wy) => ({
+      x: cx + (wx - midX) * totalScalePxPerWorldMm,
+      y: cy - (wy - midY) * totalScalePxPerWorldMm
+    });
+
+    for (const ent of filtered) {
+      const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+      let color = ent.color || layer.color;
+      if (opts.colorMode === 'mono') color = '#000000';
+      else if (opts.colorMode === 'colorLight' && color.toLowerCase() === '#ffffff') color = '#111827';
+      window.CADRenderer.drawEntityCustom(ctx, ent, color, false, layer, toScreen, totalScalePxPerWorldMm, opts.lineBoost ? pxPerMm : 0);
+    }
+
+    // 縮尺の表示文字列（実寸縮尺）
+    let scaleText;
+    if (opts.scaleMode === 'fit') {
+      scaleText = ratio <= 1 ? `約 1 : ${Math.max(1, Math.round(1 / ratio))}` : `約 ${ratio.toFixed(1)} : 1`;
+    } else {
+      const denom = 1 / ratio;
+      scaleText = `1 : ${Number.isInteger(denom) ? denom : denom.toFixed(1)}`;
+    }
+
+    if (opts.titleBlock) {
+      // ===== 表題欄（下辺の帯状・セル区切り／印刷時のみ） =====
+      const ink = opts.colorMode === 'dark' ? '#e5e7eb' : '#111827';
+      const subInk = opts.colorMode === 'dark' ? '#9ca3af' : '#4b5563';
+      const docTitle = (opts.docTitle && String(opts.docTitle).trim()) || '無題';
+      const author = (opts.author && String(opts.author).trim()) || '';
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+      const bandH = 14 * pxPerMm;
+      const bandX = margin, bandY = targetCanvas.height - margin - bandH, bandW = targetCanvas.width - margin * 2;
+      const authorW = 48 * pxPerMm, dateW = 40 * pxPerMm, scaleW = 40 * pxPerMm;
+      const titleW = bandW - authorW - dateW - scaleW;
+      const div1X = bandX + titleW, div2X = div1X + scaleW, div3X = div2X + dateW;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = Math.max(1, 0.35 * pxPerMm);
+      ctx.strokeRect(bandX, bandY, bandW, bandH);
+      ctx.beginPath();
+      ctx.moveTo(div1X, bandY); ctx.lineTo(div1X, bandY + bandH);
+      ctx.moveTo(div2X, bandY); ctx.lineTo(div2X, bandY + bandH);
+      ctx.moveTo(div3X, bandY); ctx.lineTo(div3X, bandY + bandH);
+      ctx.stroke();
+      const labelFont = `${Math.max(7, Math.round(1.9 * pxPerMm))}px sans-serif`;
+      const valueFont = `${Math.max(8, Math.round(2.9 * pxPerMm))}px sans-serif`;
+      const cellLabel = (x, txt) => { ctx.fillStyle = subInk; ctx.font = labelFont; ctx.fillText(txt, x + 1.6 * pxPerMm, bandY + 4.4 * pxPerMm); };
+      const cellValue = (x, txt) => { ctx.fillStyle = ink; ctx.font = valueFont; ctx.fillText(txt, x + 1.6 * pxPerMm, bandY + 11.4 * pxPerMm); };
+      // 図名セル（左・大）
+      cellLabel(bandX, '図名');
+      let titleFontPx = Math.max(9, Math.round(4.0 * pxPerMm));
+      ctx.fillStyle = ink;
+      ctx.font = `bold ${titleFontPx}px sans-serif`;
+      const maxTitleW = titleW - 4 * pxPerMm;
+      while (titleFontPx > 8 && ctx.measureText(docTitle).width > maxTitleW) {
+        titleFontPx -= 1;
+        ctx.font = `bold ${titleFontPx}px sans-serif`;
+      }
+      ctx.fillText(docTitle, bandX + 1.6 * pxPerMm, bandY + 11.4 * pxPerMm);
+      cellLabel(div1X, '縮尺'); cellValue(div1X, scaleText);
+      cellLabel(div2X, '日付'); cellValue(div2X, dateStr);
+      cellLabel(div3X, '作成者'); cellValue(div3X, author);
+    } else {
+      ctx.fillStyle = opts.colorMode === 'dark' ? '#9ca3af' : '#374151';
+      ctx.font = `${Math.max(9, Math.round(3.2 * pxPerMm))}px Consolas, monospace`;
+      const scaleLabel = opts.scaleMode === 'fit' ? `AUTO FIT (${ratio.toFixed(2)}x)` : `SCALE ${ratio}:1`;
+      ctx.fillText(`SELENE 2D CAD | ${opts.paper.replace('_', ' ')} | ${scaleLabel}`, margin + 6, targetCanvas.height - margin - 6);
+    }
+
+    // ===== 斜め立体図（アイソメ線画／印刷実行時のみ・プレビューには出さない） =====
+    // 2D図形を opts.isoHeight (mm) の高さで押し出したものとしてアイソメ投影する簡易方式。
+    // 対応要素：line / rect / circle / arc / polyline / hatch / point
+    // 非対応（注記・無限線のため除外）：text / dim / leader / xline
+    if (opts.iso && opts.forPrint) {
+      const H3 = Math.max(0, Number(opts.isoHeight) || 0);
+      const shapes = [];
+      const pushChain = (pts, closed, color, pointOnly) => {
+        if (pts && (pts.length >= 2 || pointOnly)) shapes.push({ pts, closed, color, pointOnly: !!pointOnly });
+      };
+      const isoEnts = [];
+      for (const fe of filtered) {
+        if (fe.type === 'blockref') isoEnts.push(...window.CADGeom.explodeBlockRef(fe));
+        else isoEnts.push(fe);
+      }
+      for (const ent of isoEnts) {
+        const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+        let color = ent.color || layer.color;
+        if (opts.colorMode === 'mono') color = '#000000';
+        else if (opts.colorMode === 'colorLight' && color.toLowerCase() === '#ffffff') color = '#111827';
+        if (ent.type === 'line') {
+          pushChain([{ x: ent.x1, y: ent.y1 }, { x: ent.x2, y: ent.y2 }], false, color);
+        } else if (ent.type === 'rect') {
+          pushChain([
+            { x: ent.x, y: ent.y }, { x: ent.x + ent.w, y: ent.y },
+            { x: ent.x + ent.w, y: ent.y + ent.h }, { x: ent.x, y: ent.y + ent.h }
+          ], true, color);
+        } else if (ent.type === 'circle') {
+          const pts = [];
+          for (let i = 0; i < 24; i++) {
+            const a = (i / 24) * Math.PI * 2;
+            pts.push({ x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) });
+          }
+          pushChain(pts, true, color);
+        } else if (ent.type === 'arc') {
+          const a0 = Number(ent.startAngle) || 0;
+          const a1 = (ent.endAngle !== undefined && ent.endAngle !== null) ? Number(ent.endAngle) : a0 + Math.PI * 2;
+          const steps = Math.max(2, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 12)));
+          const pts = [];
+          for (let i = 0; i <= steps; i++) {
+            const a = a0 + (a1 - a0) * (i / steps);
+            pts.push({ x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) });
+          }
+          pushChain(pts, false, color);
+        } else if (ent.type === 'ellipse') {
+          pushChain(window.CADGeom.getEllipsePoints(ent, 24), true, color);
+        } else if (ent.type === 'spline' && ent.points && ent.points.length > 1) {
+          pushChain(window.CADGeom.getSplinePoints(ent), !!ent.closed, color);
+        } else if ((ent.type === 'polyline' || ent.type === 'hatch') && ent.points && ent.points.length > 1) {
+          pushChain(ent.points.map(p => ({ x: p.x, y: p.y })), !!ent.closed, color);
+        } else if (ent.type === 'point') {
+          pushChain([{ x: ent.x, y: ent.y }], false, color, true);
+        }
+      }
+      if (shapes.length) {
+        const proj = (x, y, z) => ({ x: (x - y) * 0.8660254, y: (x + y) * 0.5 - z });
+        let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+        const allShapes = shapes.map(sh => {
+          const pp = sh.pts.map(p => ({ b: proj(p.x, p.y, 0), t: proj(p.x, p.y, H3) }));
+          for (const q of pp) for (const r of [q.b, q.t]) {
+            if (r.x < mnx) mnx = r.x; if (r.x > mxx) mxx = r.x;
+            if (r.y < mny) mny = r.y; if (r.y > mxy) mxy = r.y;
+          }
+          return { ...sh, pp };
+        });
+        // 右上の隅パネル（背景を塗って下の図面と切り分ける）
+        const boxW = (paperW - 20) * 0.34 * pxPerMm;
+        const boxH = (paperH - 20) * 0.36 * pxPerMm;
+        const boxX = targetCanvas.width - margin - boxW;
+        const boxY = margin;
+        ctx.fillStyle = opts.colorMode === 'dark' ? '#111317' : '#ffffff';
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = opts.colorMode === 'dark' ? '#4b5563' : '#9ca3af';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([]);
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+        const pad = 3 * pxPerMm;
+        const iw = Math.max(1, mxx - mnx), ih = Math.max(1, mxy - mny);
+        const k = Math.min((boxW - pad * 2) / iw, (boxH - pad * 2) / ih);
+        const ox = boxX + boxW / 2, oy = boxY + boxH / 2;
+        const ccx = (mnx + mxx) / 2, ccy = (mny + mxy) / 2;
+        const toIso = (p) => ({ x: ox + (p.x - ccx) * k, y: oy + (p.y - ccy) * k });
+        ctx.lineWidth = Math.max(1, 0.22 * pxPerMm);
+        const strokeChain = (pts, closed) => {
+          ctx.beginPath();
+          pts.forEach((p, i) => { const sp = toIso(p); if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y); });
+          if (closed) ctx.closePath();
+          ctx.stroke();
+        };
+        for (const sh of allShapes) {
+          ctx.strokeStyle = sh.color;
+          if (sh.pointOnly) {
+            const b = toIso(sh.pp[0].b), t = toIso(sh.pp[0].t);
+            ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+            continue;
+          }
+          strokeChain(sh.pp.map(q => q.b), sh.closed);
+          strokeChain(sh.pp.map(q => q.t), sh.closed);
+          const n = sh.pp.length;
+          const step = Math.max(1, Math.ceil(n / 6));
+          for (let i = 0; i < n; i += step) {
+            const b = toIso(sh.pp[i].b), t = toIso(sh.pp[i].t);
+            ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    exportJson,
+    exportExchangeJson,
+    importAnyFile,
+    exportPng,
+    exportSvg,
+    exportDxf,
+    renderPrintCanvas
+  };
+})();
