@@ -31638,7 +31638,7 @@ var MATERIALS = {
 };
 var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84" };
+var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -31936,11 +31936,28 @@ function buildLoftGeometry(params) {
     sections.push({ u: midRatio, pts: midPts });
   }
   sections.push({ u: 1, pts: topPts });
+  /* 端部条件（近似）：ウェイト＝端の輪郭が残る強さ（補間の寄せ）、角度＝端の輪郭を重心まわりに傾ける量。既定（1／0度）では従来と同一形状 */
+  const endWB = Math.min(3, Math.max(0.2, Number(params.endWeightBottom) || 1));
+  const endWT = Math.min(3, Math.max(0.2, Number(params.endWeightTop) || 1));
+  const endAB = Math.min(80, Math.max(-80, Number(params.endAngleBottom) || 0));
+  const endAT = Math.min(80, Math.max(-80, Number(params.endAngleTop) || 0));
+  const rotateAroundCentroid = (pts, deg) => {
+    let cx = 0, cz = 0;
+    for (const p of pts) { cx += p[0]; cz += p[1]; }
+    cx /= pts.length; cz /= pts.length;
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return pts.map(([x, z]) => {
+      const dx = x - cx, dz = z - cz;
+      return [cx + dx * c + dz * s, cz - dx * s + dz * c];
+    });
+  };
   const profileAt = (u) => {
     for (let s = 0; s < sections.length - 1; s++) {
       const A = sections[s], B = sections[s + 1];
       if (u <= B.u || s === sections.length - 2) {
-        const t = (u - A.u) / Math.max(1e-9, B.u - A.u);
+        let t = (u - A.u) / Math.max(1e-9, B.u - A.u);
+        if (s === 0 && endWB !== 1) t = Math.pow(t, endWB);
+        if (s === sections.length - 2 && endWT !== 1) t = 1 - Math.pow(1 - t, endWT);
         const out = new Array(segments);
         for (let i = 0; i < segments; i++) {
           out[i] = [
@@ -31992,6 +32009,13 @@ function buildLoftGeometry(params) {
     const u = j / RINGS;
     let prof = profileAt(u);
     if (railPts) prof = applyRail(prof, u);
+    if (endAB || endAT) {
+      const FADE = 0.3;
+      let ang = 0;
+      if (endAB && u < FADE) ang += endAB * (1 - u / FADE);
+      if (endAT && u > 1 - FADE) ang += endAT * (1 - (1 - u) / FADE);
+      if (ang) prof = rotateAroundCentroid(prof, ang);
+    }
     for (let i = 0; i < segments; i++) {
       positions.push(...ringPoint(u, prof[i][0], prof[i][1]));
     }
@@ -32496,7 +32520,7 @@ function getDefaultParams(type) {
     case "gear":
       return { teeth: 18, module: 2, thickness: 8, boreRadius: 5 };
     case "loft":
-      return { bottomKind: "rect", topKind: "circle", width: 36, depth: 24, corner: 6, radius: 13, radiusZ: 10, sides: 6, rotation: 0, height: 30, segments: 48, customBottom: "-20,-20;20,-20;20,-10;-10,-10;-10,25;-20,25", customTop: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", useMid: 0, midKind: "circle", midRatio: 0.5, customMid: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", topOffsetX: 0, topOffsetZ: 0, bendAngle: 0, bendRadius: 60, useRail: 0, railPoints: "13,0;20,0.35;22,0.6;13,1" };
+      return { bottomKind: "rect", topKind: "circle", width: 36, depth: 24, corner: 6, radius: 13, radiusZ: 10, sides: 6, rotation: 0, height: 30, segments: 48, customBottom: "-20,-20;20,-20;20,-10;-10,-10;-10,25;-20,25", customTop: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", useMid: 0, midKind: "circle", midRatio: 0.5, customMid: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", topOffsetX: 0, topOffsetZ: 0, bendAngle: 0, bendRadius: 60, useRail: 0, railPoints: "13,0;20,0.35;22,0.6;13,1", endWeightBottom: 1, endWeightTop: 1, endAngleBottom: 0, endAngleTop: 0 };
     default:
       return {};
   }
@@ -33970,6 +33994,12 @@ function updateInspectorUI(transformOnly = false) {
   const paramKeys = Object.keys(body.params || {});
   if (paramKeys.length > 0 && !["csg", "imported"].includes(body.type)) {
     paramSection.classList.remove("hidden");
+    if (body.type === "loft") {
+      const note = document.createElement("p");
+      note.className = "text-[10px] text-cad-muted";
+      note.textContent = "端部条件（近似）：ウェイト（0.2〜3、大きいほど端の輪郭が長く残ります）と角度（端の輪郭を重心まわりに傾ける量、内側へ向けて弱まります）で、両端の立ち上がり方を調整できます。";
+      paramFields.appendChild(note);
+    }
     paramKeys.forEach((key) => {
       const val = body.params[key];
       const row = document.createElement("div");
@@ -34048,6 +34078,25 @@ function updateInspectorUI(transformOnly = false) {
             return;
           }
           body.params[key] = inp2.value;
+          rebuildNodeGeometry(body);
+          saveHistorySnapshot();
+        });
+        paramFields.appendChild(row);
+        return;
+      }
+      if (key === "endWeightBottom" || key === "endWeightTop" || key === "endAngleBottom" || key === "endAngleTop") {
+        const isW = key.indexOf("Weight") >= 0;
+        row.innerHTML = `
+              <span class="text-[11px] text-cad-muted">${label}</span>
+              <input type="number" step="${isW ? 0.1 : 1}" min="${isW ? 0.2 : -80}" max="${isW ? 3 : 80}" value="${val}" class="w-20 text-right">
+            `;
+        const inpE = row.querySelector("input");
+        inpE.addEventListener("change", () => {
+          let v = parseFloat(inpE.value);
+          if (!isFinite(v)) { inpE.value = body.params[key]; return; }
+          v = isW ? Math.min(3, Math.max(0.2, v)) : Math.min(80, Math.max(-80, v));
+          inpE.value = v;
+          body.params[key] = v;
           rebuildNodeGeometry(body);
           saveHistorySnapshot();
         });
@@ -35891,6 +35940,13 @@ document.getElementById("modal-apply").addEventListener("click", () => {
     const val = parseFloat(document.getElementById("deform-val").value) || 0;
     modalBackdrop.classList.add("hidden");
     nxApplyDeform(b, op, val);
+    return;
+  }
+  if (modalMode === "subdiv") {
+    const iters = parseInt(document.getElementById("subdiv-iters").value) || 1;
+    const strength = parseFloat(document.getElementById("subdiv-strength").value);
+    modalBackdrop.classList.add("hidden");
+    nxApplySubdiv(b, iters, isFinite(strength) ? strength : 0.5);
     return;
   }
   if (modalMode === "pointgrid") {
@@ -42214,6 +42270,7 @@ function nxHideHud() { if (nxHudEl) nxHudEl.style.display = "none"; }
 
 /* 新規ボディの配置：面の指定があればその面の上へ、なければ既存ボディの横（右側・床の上）へ */
 function placeNewBody(body) {
+  if (nxPlaceSpec.armed) { nxApplyPlaceSpec(body); return; }
   if (facePlace.pending) {
     const fp = facePlace.pending;
     const n = fp.normal;
@@ -42249,6 +42306,56 @@ function placeNewBody(body) {
   body.mesh.position.z += (sceneBox.min.z + sceneBox.max.z) / 2 - (myBox.min.z + myBox.max.z) / 2;
   body.mesh.updateMatrixWorld(true);
 }
+
+/* ----- 配置指定（次に追加する図形を、数値指定の位置・回転で置く） ----- */
+var nxPlaceSpec = { armed: false };
+function nxPlaceSpecEls() {
+  const g = (id) => document.getElementById(id);
+  return { panel: g("place-spec-panel"), x: g("ps-x"), y: g("ps-y"), z: g("ps-z"), rx: g("ps-rx"), ry: g("ps-ry"), rz: g("ps-rz"), ground: g("ps-ground"), keep: g("ps-keep"), arm: g("ps-arm"), state: g("ps-state"), btn: g("btn-place-spec") };
+}
+function nxPlaceSpecSync() {
+  const e = nxPlaceSpecEls();
+  if (e.state) e.state.textContent = nxPlaceSpec.armed ? "有効中（次の図形に適用されます）" : "解除中";
+  if (e.arm) e.arm.textContent = nxPlaceSpec.armed ? "解除する" : "有効にする";
+  if (e.btn) e.btn.classList.toggle("active", nxPlaceSpec.armed);
+}
+function nxPlaceSpecSetArmed(on) {
+  nxPlaceSpec.armed = !!on;
+  nxPlaceSpecSync();
+  if (on) showToast("配置指定が有効です。次に追加する図形が、指定の位置・回転で置かれます");
+}
+function nxApplyPlaceSpec(body) {
+  const e = nxPlaceSpecEls();
+  const num = (el, d) => { const v = el ? parseFloat(el.value) : NaN; return isFinite(v) ? v : d; };
+  const px = num(e.x, 0), py = num(e.y, 0), pz = num(e.z, 0);
+  const rx = num(e.rx, 0), ry = num(e.ry, 0), rz = num(e.rz, 0);
+  const ground = e.ground ? e.ground.checked : true;
+  const keep = e.keep ? e.keep.checked : false;
+  if (facePlace.pending || facePlace.armed) clearFacePlace();
+  body.mesh.rotation.set(MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz));
+  if (ground) {
+    body.mesh.position.set(px, 0, pz);
+    body.mesh.updateMatrixWorld(true);
+    const bb = new Box3().setFromObject(body.mesh);
+    body.mesh.position.x += px - (bb.min.x + bb.max.x) / 2;
+    body.mesh.position.z += pz - (bb.min.z + bb.max.z) / 2;
+    body.mesh.position.y += py - bb.min.y;
+  } else {
+    body.mesh.position.set(px, py, pz);
+  }
+  body.mesh.updateMatrixWorld(true);
+  if (!keep) nxPlaceSpecSetArmed(false);
+  showToast(keep ? "配置指定で配置しました（連続モード：有効のままです）" : "配置指定で配置しました（解除しました）");
+}
+document.getElementById("btn-place-spec").addEventListener("click", () => {
+  const e = nxPlaceSpecEls();
+  if (e.panel) e.panel.classList.toggle("hidden");
+});
+document.getElementById("btn-close-place-spec").addEventListener("click", () => {
+  const e = nxPlaceSpecEls();
+  if (e.panel) e.panel.classList.add("hidden");
+});
+document.getElementById("ps-arm").addEventListener("click", () => nxPlaceSpecSetArmed(!nxPlaceSpec.armed));
 
 /* ----- 面に配置 ----- */
 var facePlace = { armed: false, pending: null, marker: null };
@@ -42299,12 +42406,60 @@ function nxFacePlaceClick(hits) {
 
 /* ----- 回転ドラッグ中の角度HUD ----- */
 var rotDragStart = null;
+/* ----- 回転中の分度器（回転面にリング＋目盛＋針を表示） ----- */
+var nxProtractor = { group: null, needle: null, axis: null };
+function nxProtractorDispose() {
+  if (nxProtractor.group) {
+    scene.remove(nxProtractor.group);
+    nxProtractor.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  }
+  nxProtractor.group = null;
+  nxProtractor.needle = null;
+  nxProtractor.axis = null;
+}
+function nxProtractorShow(body, axis) {
+  nxProtractorDispose();
+  if (axis !== "X" && axis !== "Y" && axis !== "Z") return;
+  body.mesh.updateMatrixWorld(true);
+  const bb = new Box3().setFromObject(body.mesh);
+  const size = bb.getSize(new Vector3());
+  const R = Math.max(24, size.length() * 0.62);
+  const mat = new LineBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.9, depthTest: false });
+  const group = new Group();
+  const ringPts = [];
+  for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; ringPts.push(new Vector3(Math.cos(a) * R, Math.sin(a) * R, 0)); }
+  const ring = new Line(new BufferGeometry().setFromPoints(ringPts), mat);
+  ring.renderOrder = 998;
+  group.add(ring);
+  const tickPts = [];
+  for (let d = 0; d < 360; d += 15) {
+    const a = d * Math.PI / 180;
+    const r1 = R * (d % 90 === 0 ? 0.84 : 0.92);
+    tickPts.push(new Vector3(Math.cos(a) * r1, Math.sin(a) * r1, 0), new Vector3(Math.cos(a) * R, Math.sin(a) * R, 0));
+  }
+  const ticks = new LineSegments(new BufferGeometry().setFromPoints(tickPts), mat);
+  ticks.renderOrder = 998;
+  group.add(ticks);
+  const startNeedle = new Line(new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(R, 0, 0)]), new LineBasicMaterial({ color: "#94a3b8", transparent: true, opacity: 0.8, depthTest: false }));
+  startNeedle.renderOrder = 999;
+  group.add(startNeedle);
+  const needle = new Line(new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(R, 0, 0)]), new LineBasicMaterial({ color: "#fbbf24", depthTest: false }));
+  needle.renderOrder = 999;
+  group.add(needle);
+  const axisVec = axis === "X" ? new Vector3(1, 0, 0) : axis === "Y" ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
+  group.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), axisVec);
+  group.position.copy(body.mesh.position);
+  scene.add(group);
+  nxProtractor.group = group;
+  nxProtractor.needle = needle;
+  nxProtractor.axis = axis;
+}
 transformControls.addEventListener("dragging-changed", (e) => {
   if (transformControls.mode !== "rotate") return;
   if (e.value && selectedIds.length === 1) {
     const b = findNodeById(selectedIds[0]);
-    if (b) { rotDragStart = b.mesh.rotation.clone(); nxShowHud("回転 0.0°"); }
-  } else { rotDragStart = null; nxHideHud(); }
+    if (b) { rotDragStart = b.mesh.rotation.clone(); nxShowHud("回転 0.0°"); nxProtractorShow(b, transformControls.axis); }
+  } else { rotDragStart = null; nxHideHud(); nxProtractorDispose(); }
 });
 transformControls.addEventListener("change", () => {
   if (!rotDragStart || transformControls.mode !== "rotate" || selectedIds.length !== 1) return;
@@ -42321,6 +42476,12 @@ transformControls.addEventListener("change", () => {
     parts.push(label + " " + tot.toFixed(0) + "°");
     if (Math.abs(d) > mainAbs) { mainAbs = Math.abs(d); main = label + "軸 " + (d >= 0 ? "+" : "") + d.toFixed(1) + "°"; }
   });
+  if (nxProtractor.needle && nxProtractor.axis) {
+    const ax = nxProtractor.axis.toLowerCase();
+    let dd = cur[ax] - rotDragStart[ax];
+    dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+    nxProtractor.needle.rotation.z = dd;
+  }
   nxShowHud("回転中： " + main + "　（現在 " + parts.join(" / ") + "）");
 });
 
@@ -42751,6 +42912,121 @@ document.getElementById("btn-analysis").addEventListener("click", () => {
     <p class="text-[10px] text-cad-muted">サーフェスなど開いた形状では、体積と重心は参考値です。</p>`;
   modalBackdrop.classList.remove("hidden");
 });
+
+/* ----- 細分割平滑（近似）：三角形を4分割＋ラプラシアン平滑。SubD本格体系とは別物の近似 ----- */
+function nxApplySubdiv(body, iterations, strength) {
+  try {
+    body.mesh.updateMatrixWorld(true);
+    const srcGeo = body.mesh.geometry.clone();
+    srcGeo.applyMatrix4(body.mesh.matrixWorld);
+    /* 頂点を位置で溶接して三角形リストにする（非インデックス形状もここで統一） */
+    const gg = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
+    const posA = gg.attributes.position;
+    const triCount0 = Math.floor(posA.count / 3);
+    if (triCount0 === 0) { showToast("細分割できる面がありません", true); return; }
+    const wmap = new Map();
+    let verts = [];
+    let tris = [];
+    const keyOf = (x, y, z) => Math.round(x * 1e4) + "," + Math.round(y * 1e4) + "," + Math.round(z * 1e4);
+    for (let t = 0; t < triCount0; t++) {
+      const tri = [];
+      for (let k = 0; k < 3; k++) {
+        const idx = t * 3 + k;
+        const x = posA.getX(idx), y = posA.getY(idx), z = posA.getZ(idx);
+        const key = keyOf(x, y, z);
+        let id = wmap.get(key);
+        if (id === void 0) { id = verts.length / 3; wmap.set(key, id); verts.push(x, y, z); }
+        tri.push(id);
+      }
+      tris.push(tri);
+    }
+    const startTris = tris.length;
+    let projected = startTris;
+    for (let i = 0; i < iterations; i++) projected *= 4;
+    if (projected > 120000) { showToast(`面数が多すぎます（${startTris.toLocaleString()} 面 → ${iterations} 回で約 ${projected.toLocaleString()} 面、上限は約 120,000 面です）`, true); return; }
+    const s = Math.min(1, Math.max(0, strength));
+    for (let it = 0; it < iterations; it++) {
+      /* 辺の中点を共有しながら各三角形を4分割（中点は辺ごとに1つだけ作るので割れない） */
+      const midMap = new Map();
+      const mid = (a, b) => {
+        const key = a < b ? a + "_" + b : b + "_" + a;
+        let id = midMap.get(key);
+        if (id === void 0) {
+          id = verts.length / 3;
+          midMap.set(key, id);
+          verts.push((verts[a * 3] + verts[b * 3]) / 2, (verts[a * 3 + 1] + verts[b * 3 + 1]) / 2, (verts[a * 3 + 2] + verts[b * 3 + 2]) / 2);
+        }
+        return id;
+      };
+      const next = [];
+      for (const [a, b, c] of tris) {
+        const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+        next.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
+      }
+      tris = next;
+      /* ラプラシアン平滑：各頂点を隣接頂点の平均へ強さの割合だけ寄せる */
+      if (s > 0) {
+        const adj = new Map();
+        const link = (p, q) => {
+          let set = adj.get(p);
+          if (!set) { set = new Set(); adj.set(p, set); }
+          set.add(q);
+        };
+        for (const [a, b, c] of tris) { link(a, b); link(b, a); link(b, c); link(c, b); link(c, a); link(a, c); }
+        const moved = verts.slice();
+        adj.forEach((set, i) => {
+          let ax = 0, ay = 0, az = 0;
+          set.forEach((j) => { ax += verts[j * 3]; ay += verts[j * 3 + 1]; az += verts[j * 3 + 2]; });
+          const n = set.size;
+          if (n === 0) return;
+          moved[i * 3] = verts[i * 3] + (ax / n - verts[i * 3]) * s;
+          moved[i * 3 + 1] = verts[i * 3 + 1] + (ay / n - verts[i * 3 + 1]) * s;
+          moved[i * 3 + 2] = verts[i * 3 + 2] + (az / n - verts[i * 3 + 2]) * s;
+        });
+        verts = moved;
+      }
+    }
+    const out = new BufferGeometry();
+    out.setAttribute("position", new Float32BufferAttribute(verts, 3));
+    const index = [];
+    for (const [a, b, c] of tris) index.push(a, b, c);
+    out.setIndex(index);
+    out.computeVertexNormals();
+    out.computeBoundingBox();
+    const nc = out.boundingBox.getCenter(new Vector3());
+    out.translate(-nc.x, -nc.y, -nc.z);
+    const matKey = body.materialKey;
+    const colHex = "#" + body.mesh.material.color.getHexString();
+    const nm = body.name + "（平滑）";
+    deleteNodeRecursive(body.id, true);
+    const nb = createCadNode({
+      name: nm,
+      type: "imported",
+      geometry: out,
+      rawGeoData: extractRawGeoData(out),
+      position: [nc.x, nc.y, nc.z],
+      materialKey: matKey,
+      customColor: colHex,
+      skipHistory: true
+    });
+    selectNodes([nb.id]);
+    saveHistorySnapshot();
+    showToast(`細分割平滑（近似）を適用しました（${startTris.toLocaleString()} → ${tris.length.toLocaleString()} 面）`);
+  } catch (e) {
+    console.error(e);
+    showToast("細分割平滑に失敗しました", true);
+  }
+}
+document.getElementById("btn-subdiv").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("細分割平滑するボディを1つ選択してください", true); return; }
+  modalMode = "subdiv";
+  document.getElementById("modal-title").textContent = "細分割平滑（近似）";
+  modalBody.innerHTML = `
+    <div class="flex items-center justify-between"><span class="text-cad-muted">細分割の回数:</span><select id="subdiv-iters" class="w-36"><option value="1">1回（面数 ×4）</option><option value="2">2回（面数 ×16）</option></select></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">平滑の強さ (0〜1):</span><input type="number" id="subdiv-strength" value="0.5" min="0" max="1" step="0.1" class="w-20 text-right"></div>
+    <p class="text-[10px] text-cad-muted">各三角形を4つに分け、頂点を周囲の平均へ寄せてなめらかにします（SubDの近似で、本格的なSubD編集とは別物です）。結果が約120,000面を超える場合は適用できません。適用すると形は固定され、寸法の再編集はできなくなります。</p>`;
+  modalBackdrop.classList.remove("hidden");
+});
 window.addEventListener("pointermove", (e) => {
   if (nxPP.stage !== 2 && nxPP.stage !== 3) return;
   const rect = renderer.domElement.getBoundingClientRect();
@@ -42779,6 +43055,7 @@ document.addEventListener("keydown", (e) => {
     else if (nxCut.panel) nxCutHidePanel();
     else if (nxThick.panel) nxThickHidePanel();
     else if (facePlace.armed || facePlace.pending) { clearFacePlace(); showToast("面に配置を解除しました"); }
+    else if (nxPlaceSpec.armed) { nxPlaceSpecSetArmed(false); showToast("配置指定を解除しました"); }
   } else if (e.key === "Enter" && nxPP.stage === 2) {
     if (nxPP.pts.length >= 3) nxPPCloseLoop();
     else showToast("頂点を3つ以上置いてください", true);
@@ -43007,7 +43284,7 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
     ${h("ショートカット")}
     <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "全体表示")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}

@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261201.2.12</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261201.2.13</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -273,6 +273,10 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
           <span>解析</span>
         </button>
+        <button class="tool-btn" id="btn-subdiv" title="細分割平滑（近似）：メッシュを細分割してなめらかにする">
+          <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>
+          <span>細分割平滑</span>
+        </button>
         <button class="tool-btn" id="btn-pointgrid" title="点グリッド（等間隔の点群）">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="19" cy="5" r="1.4" fill="currentColor"/><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/><circle cx="5" cy="19" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/><circle cx="19" cy="19" r="1.4" fill="currentColor"/></svg>
           <span>点グリッド</span>
@@ -336,6 +340,10 @@ SELENE 3D CAD（日本語版）ソースファイル
                 <button class="tool-btn" id="btn-face-place" title="面に配置：押してから面をクリックすると、次に追加する図形がその面の上に置かれます">
           <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
           <span>面に配置</span>
+        </button>
+        <button class="tool-btn" id="btn-place-spec" title="配置指定：次に追加する図形の位置と回転を数値で指定します">
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span>配置指定</span>
         </button>
         <button class="tool-btn" id="btn-measure" title="距離・3点角度の計測 (M)">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12h20"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M10 10v4"/><path d="M14 10v4"/></svg>
@@ -572,6 +580,32 @@ SELENE 3D CAD（日本語版）ソースファイル
         </div>
         <input type="range" id="explode-slider" min="0" max="100" step="1" value="0" class="w-full accent-blue-500">
         <p class="text-[10px] text-cad-muted leading-relaxed">部品をシーン中心から外側へ広げて表示します（表示だけの機能です）。モデルを編集する前に、スライダーを 0% に戻してください。</p>
+      </div>
+
+      <!-- Numeric Placement Spec Panel -->
+      <div id="place-spec-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-lime-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-lime-400">
+          <span>配置指定（次の図形）</span>
+          <button id="btn-close-place-spec" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label class="block"><span class="text-cad-muted">位置 X</span><input type="number" id="ps-x" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">位置 Y</span><input type="number" id="ps-y" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">位置 Z</span><input type="number" id="ps-z" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 X°</span><input type="number" id="ps-rx" value="0" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Y°</span><input type="number" id="ps-ry" value="0" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Z°</span><input type="number" id="ps-rz" value="0" step="5" class="w-full text-right"></label>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer">
+          <input type="checkbox" id="ps-ground" checked class="accent-lime-500">
+          <span>床に接地（Yは底面の高さとして扱う）</span>
+        </label>
+        <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer">
+          <input type="checkbox" id="ps-keep" class="accent-lime-500">
+          <span>連続（配置しても解除しない）</span>
+        </label>
+        <button id="ps-arm" class="w-full py-1.5 px-2 bg-cad-surface hover:bg-cad-hover rounded border border-cad-border text-slate-200">有効にする</button>
+        <p class="text-[10px] text-cad-muted leading-relaxed">状態：<span id="ps-state" class="text-slate-300">解除中</span><br>接地ONのとき、X・Zは外形の中心、Yは底面の高さ（0で床の上）です。接地OFFのとき、X・Y・Zは配置座標そのものです。「面に配置」と両方有効なときは、こちらの数値指定が優先されます。通常は1回配置すると自動で解除されます。</p>
       </div>
 
       <!-- Top-Right 3D Axis Gizmo -->
