@@ -31638,7 +31638,7 @@ var MATERIALS = {
 };
 var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { width: "\u5E45", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09" };
+var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -32024,19 +32024,36 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
       const b = params.chamfer || 0;
-      if (b <= 0.01) return new BoxGeometry(params.width, params.height, params.depth);
-      const w = params.width, h = params.height, d2 = params.depth;
-      const bv = Math.min(b, w * 0.24, h * 0.24, d2 * 0.24);
-      const shape = new Shape();
-      const hw = (w - bv * 2) / 2, hd = (d2 - bv * 2) / 2;
-      shape.moveTo(-hw, -hd);
-      shape.lineTo(hw, -hd);
-      shape.lineTo(hw, hd);
-      shape.lineTo(-hw, hd);
-      shape.closePath();
-      const geo = new ExtrudeGeometry(shape, { depth: Math.max(0.5, h - bv * 2), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2 });
-      geo.rotateX(-Math.PI / 2);
-      geo.center();
+      let geo;
+      if (b <= 0.01) geo = new BoxGeometry(params.width, params.height, params.depth);
+      else {
+        const w = params.width, h = params.height, d2 = params.depth;
+        const bv = Math.min(b, w * 0.24, h * 0.24, d2 * 0.24);
+        const shape = new Shape();
+        const hw = (w - bv * 2) / 2, hd = (d2 - bv * 2) / 2;
+        shape.moveTo(-hw, -hd);
+        shape.lineTo(hw, -hd);
+        shape.lineTo(hw, hd);
+        shape.lineTo(-hw, hd);
+        shape.closePath();
+        geo = new ExtrudeGeometry(shape, { depth: Math.max(0.5, h - bv * 2), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2 });
+        geo.rotateX(-Math.PI / 2);
+        geo.center();
+      }
+      const twv = params.topWidth, tdv = params.topDepth;
+      if ((twv !== void 0 && Math.abs(twv - params.width) > 0.001) || (tdv !== void 0 && Math.abs(tdv - params.depth) > 0.001)) {
+        const sx = (twv !== void 0 ? Math.max(0, twv) : params.width) / params.width;
+        const sz = (tdv !== void 0 ? Math.max(0, tdv) : params.depth) / params.depth;
+        const posA = geo.attributes.position;
+        const hh = params.height;
+        for (let vi = 0; vi < posA.count; vi++) {
+          const tt = hh > 0 ? Math.min(1, Math.max(0, (posA.getY(vi) + hh / 2) / hh)) : 0;
+          posA.setX(vi, posA.getX(vi) * (1 + (sx - 1) * tt));
+          posA.setZ(vi, posA.getZ(vi) * (1 + (sz - 1) * tt));
+        }
+        posA.needsUpdate = true;
+        geo.computeVertexNormals();
+      }
       return geo;
     }
     case "cylinder":
@@ -32158,7 +32175,7 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
 function getDefaultParams(type) {
   switch (type) {
     case "box":
-      return { width: 30, height: 20, depth: 30, chamfer: 0 };
+      return { width: 30, height: 20, depth: 30, topWidth: 30, topDepth: 30, chamfer: 0 };
     case "cylinder":
       return { radiusTop: 12, radiusBottom: 12, height: 25, segments: 36 };
     case "sphere":
@@ -32307,44 +32324,56 @@ function rebuildNodeGeometry(node) {
   updateInspectorUI();
   updateStats();
 }
+function combineTwoBodiesAsCSG(nodeA, nodeB, operationType) {
+  const suffix = CSG_LABELS[operationType] || operationType;
+  const csgNode = createCadNode({
+    name: `${nodeA.name}_${suffix}`,
+    type: "csg",
+    geometry: new BoxGeometry(1, 1, 1),
+    position: [0, 0, 0],
+    materialKey: nodeA.materialKey,
+    customColor: "#" + nodeA.mesh.material.color.getHexString(),
+    metalness: nodeA.mesh.material.metalness,
+    roughness: nodeA.mesh.material.roughness,
+    opacity: nodeA.mesh.material.opacity,
+    csgOp: operationType,
+    childIds: [nodeA.id, nodeB.id],
+    skipHistory: true
+  });
+  nodeA.parentId = csgNode.id;
+  nodeB.parentId = csgNode.id;
+  nodeA.mesh.visible = false;
+  nodeB.mesh.visible = false;
+  return csgNode;
+}
 function performBooleanCSG(operationType) {
-  if (selectedIds.length !== 2) {
-    showToast("\u6700\u4E0A\u4F4D\u306E\u30DC\u30C7\u30A3\u30922\u3064\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044\uFF08\u5148\u306B\u30D9\u30FC\u30B9\u3001\u6B21\u306B\u30C4\u30FC\u30EB\u3092 Ctrl+\u30AF\u30EA\u30C3\u30AF\uFF09", true);
+  const isUnion = operationType === "union";
+  if (isUnion ? selectedIds.length < 2 : selectedIds.length !== 2) {
+    showToast(isUnion ? "最上位のボディを2つ以上選択してください（先にベース、次にツールを Ctrl+クリック）" : "最上位のボディを2つ選択してください（先にベース、次にツールを Ctrl+クリック）", true);
     return;
   }
-  const nodeA = findNodeById(selectedIds[0]);
-  const nodeB = findNodeById(selectedIds[1]);
-  if (!nodeA || !nodeB || nodeA.parentId || nodeB.parentId) {
-    showToast("\u30D6\u30FC\u30EB\u6F14\u7B97\u306B\u306F\u6700\u4E0A\u4F4D\u306E\u30BD\u30EA\u30C3\u30C9\u30DC\u30C7\u30A3\u30922\u3064\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044", true);
+  const nodes = selectedIds.map((id) => findNodeById(id));
+  if (nodes.some((n) => !n || n.parentId)) {
+    showToast(nodes.length > 2 ? "ブール演算には最上位のソリッドボディを選択してください" : "ブール演算には最上位のソリッドボディを2つ選択してください", true);
     return;
   }
   try {
     const suffix = CSG_LABELS[operationType] || operationType;
-    const csgNode = createCadNode({
-      name: `${nodeA.name}_${suffix}`,
-      type: "csg",
-      geometry: new BoxGeometry(1, 1, 1),
-      position: [0, 0, 0],
-      materialKey: nodeA.materialKey,
-      customColor: "#" + nodeA.mesh.material.color.getHexString(),
-      metalness: nodeA.mesh.material.metalness,
-      roughness: nodeA.mesh.material.roughness,
-      opacity: nodeA.mesh.material.opacity,
-      csgOp: operationType,
-      childIds: [nodeA.id, nodeB.id],
-      skipHistory: true
-    });
-    nodeA.parentId = csgNode.id;
-    nodeB.parentId = csgNode.id;
-    nodeA.mesh.visible = false;
-    nodeB.mesh.visible = false;
-    evaluateCSGNode(csgNode);
-    selectNodes([csgNode.id]);
+    let result = nodes[0];
+    for (let i = 1; i < nodes.length; i++) {
+      result = combineTwoBodiesAsCSG(result, nodes[i], operationType);
+    }
+    evaluateCSGNode(result);
+    selectNodes([result.id]);
     saveHistorySnapshot();
-    showToast(`\u30D1\u30E9\u30E1\u30C8\u30EA\u30C3\u30AFCSG ${suffix} \u3092\u4F5C\u6210\u3057\u307E\u3057\u305F\uFF08\u5C65\u6B74\u306F\u4FDD\u6301\u3055\u308C\u307E\u3059\uFF09`);
+    if (nodes.length > 2) {
+      showToast(`パラメトリックCSG ${suffix} を作成しました（${nodes.length}個のボディを一括${suffix}・履歴は保持されます）`);
+    } else {
+      showToast(`パラメトリックCSG ${suffix} を作成しました（履歴は保持されます）`);
+    }
   } catch (err) {
     console.error(err);
-    showToast("CSG\u30D6\u30FC\u30EB\u6F14\u7B97\u306B\u5931\u6557\u3057\u307E\u3057\u305F\uFF1A\u30E1\u30C3\u30B7\u30E5\u306E\u4EA4\u5DEE\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044", true);
+    showToast("CSGブール演算に失敗しました：メッシュの交差を確認してください", true);
   }
 }
 function applyShellModifier(wallThickness = 2) {
@@ -33629,6 +33658,10 @@ function updateInspectorUI(transformOnly = false) {
   const paramSection = document.getElementById("parametric-section");
   const paramFields = document.getElementById("parametric-fields");
   paramFields.innerHTML = "";
+  if (body.type === "box" && body.params) {
+    if (body.params.topWidth === void 0) body.params.topWidth = body.params.width;
+    if (body.params.topDepth === void 0) body.params.topDepth = body.params.depth;
+  }
   const paramKeys = Object.keys(body.params || {});
   if (paramKeys.length > 0 && !["csg", "imported"].includes(body.type)) {
     paramSection.classList.remove("hidden");
@@ -35115,6 +35148,9 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   raycaster.setFromCamera(pointer, activeCamera);
   const meshes = getTopLevelBodies().filter((b) => b.visible).map((b) => b.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
+  if (nxPP.stage > 0) { nxPPClick(hits); return; }
+  if (facePlace.armed) { nxFacePlaceClick(hits); return; }
+  if (nxCut.armed) { nxCutFaceClick(hits); return; }
   if (isMeasureMode) {
     if (hits.length > 0) addMeasurePoint(hits[0].point);
     else {
@@ -35235,9 +35271,11 @@ document.querySelectorAll("[data-add]").forEach((btn) => {
     const type = btn.dataset.add;
     const params = getDefaultParams(type);
     const yPos = params.height ? params.height / 2 : params.thickness ? params.thickness / 2 : params.radius || 12;
-    const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: "aluminum" });
+    const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: "aluminum", skipHistory: true });
+    placeNewBody(body);
     selectNodes([body.id]);
-    showToast(`\u30D1\u30E9\u30E1\u30C8\u30EA\u30C3\u30AF${TYPE_LABELS[type] || type}\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F`);
+    saveHistorySnapshot();
+    showToast(`パラメトリック${TYPE_LABELS[type] || type}を作成しました`);
   });
 });
 function setTransformMode(mode) {
@@ -35249,6 +35287,8 @@ function setTransformMode(mode) {
   if (mode === "select") transformControls.detach();
   else {
     transformControls.setMode(mode);
+    transformControls.setSize(mode === "rotate" ? 1.15 : 0.85);
+    if (typeof syncSnapSettings === "function") syncSnapSettings();
     if (selectedIds.length === 1) {
       const b = findNodeById(selectedIds[0]);
       if (b && !b.locked) transformControls.attach(b.mesh);
@@ -41811,6 +41851,403 @@ function nxHideClock() {
   nxClock.sector = -1;
 }
 
+/* ---------- 配置ヘルパー／面に配置／回転HUD／面スケッチ＋引っ張り ---------- */
+var nxHudEl = null;
+function nxShowHud(text) {
+  if (!nxHudEl) {
+    nxHudEl = document.createElement("div");
+    nxHudEl.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:80;background:rgba(8,15,30,0.88);border:1px solid #38bdf8;color:#e0f2fe;font-size:13px;font-family:ui-monospace,monospace;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap";
+    document.body.appendChild(nxHudEl);
+  }
+  nxHudEl.textContent = text;
+  nxHudEl.style.display = "block";
+}
+function nxHideHud() { if (nxHudEl) nxHudEl.style.display = "none"; }
+
+/* 新規ボディの配置：面の指定があればその面の上へ、なければ既存ボディの横（右側・床の上）へ */
+function placeNewBody(body) {
+  if (facePlace.pending) {
+    const fp = facePlace.pending;
+    const n = fp.normal;
+    clearFacePlace();
+    const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), n);
+    body.mesh.quaternion.copy(q);
+    const geo = body.mesh.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    let dMin = Infinity;
+    for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) {
+      const d = new Vector3(cx, cy, cz).applyQuaternion(q).dot(n);
+      if (d < dMin) dMin = d;
+    }
+    body.mesh.position.copy(fp.point).addScaledVector(n, -dMin + 0.01);
+    body.mesh.updateMatrixWorld(true);
+    return;
+  }
+  const others = getTopLevelBodies().filter((b) => b.id !== body.id && b.visible);
+  if (others.length === 0) return;
+  const sceneBox = new Box3();
+  others.forEach((b) => sceneBox.expandByObject(b.mesh));
+  body.mesh.updateMatrixWorld(true);
+  const myBox = new Box3().setFromObject(body.mesh);
+  body.mesh.position.x += sceneBox.max.x + 10 - myBox.min.x;
+  body.mesh.position.y += -myBox.min.y;
+  body.mesh.position.z += (sceneBox.min.z + sceneBox.max.z) / 2 - (myBox.min.z + myBox.max.z) / 2;
+  body.mesh.updateMatrixWorld(true);
+}
+
+/* ----- 面に配置 ----- */
+var facePlace = { armed: false, pending: null, marker: null };
+function clearFacePlaceMarker() {
+  if (facePlace.marker) {
+    scene.remove(facePlace.marker);
+    facePlace.marker.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    facePlace.marker = null;
+  }
+}
+function clearFacePlace() {
+  facePlace.armed = false;
+  facePlace.pending = null;
+  clearFacePlaceMarker();
+  const b = document.getElementById("btn-face-place");
+  if (b) b.classList.remove("active");
+}
+function setFacePlaceMarker(point, normal) {
+  clearFacePlaceMarker();
+  const g = new Group();
+  const dot = new Mesh(new SphereGeometry(1.6, 12, 12), new MeshBasicMaterial({ color: "#a3e635", depthTest: false }));
+  dot.position.copy(point);
+  const lg = new BufferGeometry().setFromPoints([point, point.clone().addScaledVector(normal, 18)]);
+  g.add(dot);
+  g.add(new Line(lg, new LineBasicMaterial({ color: "#a3e635", depthTest: false })));
+  scene.add(g);
+  facePlace.marker = g;
+}
+document.getElementById("btn-face-place").addEventListener("click", () => {
+  if (facePlace.armed || facePlace.pending) { clearFacePlace(); showToast("面に配置を解除しました"); return; }
+  cancelPushPull();
+  facePlace.armed = true;
+  document.getElementById("btn-face-place").classList.add("active");
+  showToast("配置したい面をクリックしてください（Escで取消）");
+});
+function nxFacePlaceClick(hits) {
+  if (hits.length > 0 && hits[0].face) {
+    const hit = hits[0];
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+    facePlace.pending = { point: hit.point.clone(), normal: n };
+    facePlace.armed = false;
+    document.getElementById("btn-face-place").classList.remove("active");
+    setFacePlaceMarker(hit.point, n);
+    showToast("面を選びました。次に追加する図形が、この面の上に置かれます");
+  }
+  return true;
+}
+
+/* ----- 回転ドラッグ中の角度HUD ----- */
+var rotDragStart = null;
+transformControls.addEventListener("dragging-changed", (e) => {
+  if (transformControls.mode !== "rotate") return;
+  if (e.value && selectedIds.length === 1) {
+    const b = findNodeById(selectedIds[0]);
+    if (b) { rotDragStart = b.mesh.rotation.clone(); nxShowHud("回転 0.0°"); }
+  } else { rotDragStart = null; nxHideHud(); }
+});
+transformControls.addEventListener("change", () => {
+  if (!rotDragStart || transformControls.mode !== "rotate" || selectedIds.length !== 1) return;
+  const b = findNodeById(selectedIds[0]);
+  if (!b) return;
+  const cur = b.mesh.rotation;
+  let main = "", mainAbs = -1;
+  const parts = [];
+  [["X", "x"], ["Y", "y"], ["Z", "z"]].forEach(([label, ax]) => {
+    let d = MathUtils.radToDeg(cur[ax] - rotDragStart[ax]);
+    d = ((d + 540) % 360) - 180;
+    let tot = MathUtils.radToDeg(cur[ax]) % 360;
+    if (tot < 0) tot += 360;
+    parts.push(label + " " + tot.toFixed(0) + "°");
+    if (Math.abs(d) > mainAbs) { mainAbs = Math.abs(d); main = label + "軸 " + (d >= 0 ? "+" : "") + d.toFixed(1) + "°"; }
+  });
+  nxShowHud("回転中： " + main + "　（現在 " + parts.join(" / ") + "）");
+});
+
+/* ----- 面スケッチ＋引っ張り（プッシュプル） ----- */
+var nxPP = { stage: 0, plane: null, origin: null, U: null, V: null, N: null, pts: [], pts2d: null, cu: 0, cv: 0, dots: [], line: null, rubber: null, preview: null, depth: 0, lastBuilt: null };
+function nxRayAxisT(ray, O, N) {
+  const r = ray.direction, o = ray.origin;
+  const w0 = o.clone().sub(O);
+  const a = r.dot(r), b = r.dot(N), c = N.dot(N), d = r.dot(w0), e = N.dot(w0);
+  const denom = a * c - b * b;
+  if (Math.abs(denom) < 1e-8) return 0;
+  return (a * e - b * d) / denom;
+}
+function nxPPBasisQuat() {
+  const m = new Matrix4().makeBasis(nxPP.U, nxPP.N, nxPP.V.clone().negate());
+  return new Quaternion().setFromRotationMatrix(m);
+}
+function nxPPShape() {
+  const sh = new Shape();
+  nxPP.pts2d.forEach((pt, i) => { if (i === 0) sh.moveTo(pt.x, pt.y); else sh.lineTo(pt.x, pt.y); });
+  sh.closePath();
+  return sh;
+}
+function nxPPUpdateLine() {
+  if (nxPP.line) { scene.remove(nxPP.line); nxPP.line.geometry.dispose(); nxPP.line.material.dispose(); nxPP.line = null; }
+  if (nxPP.pts.length < 2) return;
+  const arr = nxPP.pts.slice();
+  if (nxPP.stage >= 3 && nxPP.pts.length >= 3) arr.push(nxPP.pts[0].clone());
+  nxPP.line = new Line(new BufferGeometry().setFromPoints(arr), new LineBasicMaterial({ color: "#22d3ee", depthTest: false }));
+  scene.add(nxPP.line);
+}
+function nxPPUpdatePreview() {
+  const t = nxPP.depth;
+  if (nxPP.lastBuilt !== null && Math.abs(t - nxPP.lastBuilt) < 0.5 && nxPP.preview) return;
+  nxPP.lastBuilt = t;
+  const geo = new ExtrudeGeometry(nxPPShape(), { depth: Math.max(0.1, Math.abs(t)), bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  if (!nxPP.preview) {
+    nxPP.preview = new Mesh(geo, new MeshStandardMaterial({ color: "#38bdf8", transparent: true, opacity: 0.55, side: DoubleSide }));
+    scene.add(nxPP.preview);
+  } else {
+    nxPP.preview.geometry.dispose();
+    nxPP.preview.geometry = geo;
+  }
+  nxPP.preview.quaternion.copy(nxPPBasisQuat());
+  nxPP.preview.position.copy(nxPP.origin)
+    .addScaledVector(nxPP.U, nxPP.cu)
+    .addScaledVector(nxPP.V, nxPP.cv)
+    .addScaledVector(nxPP.N, t / 2);
+}
+function nxPPCloseLoop() {
+  if (nxPP.pts.length < 3) return;
+  nxPP.pts2d = nxPP.pts.map((P) => {
+    const d = P.clone().sub(nxPP.origin);
+    return { x: Math.round(d.dot(nxPP.U) * 100) / 100, y: Math.round(d.dot(nxPP.V) * 100) / 100 };
+  });
+  const us = nxPP.pts2d.map((p) => p.x), vs = nxPP.pts2d.map((p) => p.y);
+  nxPP.cu = (Math.min(...us) + Math.max(...us)) / 2;
+  nxPP.cv = (Math.min(...vs) + Math.max(...vs)) / 2;
+  nxPP.stage = 3;
+  nxPP.depth = 0;
+  nxPP.lastBuilt = null;
+  orbit.enabled = false;
+  nxPPUpdateLine();
+  nxShowHud("高さ 0.0 mm ― マウスを動かして引っ張り、クリックで確定（Escで取消）");
+}
+function nxPPConfirm() {
+  const t = nxPP.depth;
+  if (Math.abs(t) < 0.5) { showToast("高さがほぼ0です。もう少し引っ張ってください", true); return; }
+  const q = nxPPBasisQuat();
+  const eul = new Euler().setFromQuaternion(q, "XYZ");
+  const pos = nxPP.origin.clone()
+    .addScaledVector(nxPP.U, nxPP.cu)
+    .addScaledVector(nxPP.V, nxPP.cv)
+    .addScaledVector(nxPP.N, t / 2);
+  const body = createCadNode({
+    name: `引っ張り_${idCounter}`,
+    type: "extrude",
+    params: { depth: Math.round(Math.abs(t) * 100) / 100, bevel: 0 },
+    rawGeoData: { points: nxPP.pts2d.map((p) => ({ ...p })) },
+    position: [pos.x, pos.y, pos.z],
+    rotation: [MathUtils.radToDeg(eul.x), MathUtils.radToDeg(eul.y), MathUtils.radToDeg(eul.z)],
+    materialKey: "anodized_blue"
+  });
+  nxPPCleanup();
+  selectNodes([body.id]);
+  showToast(`面に引っ張り形状を作成しました（高さ ${Math.abs(t).toFixed(1)} mm）`);
+}
+function nxPPCleanup() {
+  nxPP.dots.forEach((d) => { scene.remove(d); d.geometry.dispose(); d.material.dispose(); });
+  if (nxPP.line) { scene.remove(nxPP.line); nxPP.line.geometry.dispose(); nxPP.line.material.dispose(); nxPP.line = null; }
+  if (nxPP.rubber) { scene.remove(nxPP.rubber); nxPP.rubber.geometry.dispose(); nxPP.rubber.material.dispose(); nxPP.rubber = null; }
+  if (nxPP.preview) { scene.remove(nxPP.preview); nxPP.preview.geometry.dispose(); nxPP.preview.material.dispose(); nxPP.preview = null; }
+  nxPP.stage = 0; nxPP.pts = []; nxPP.pts2d = null; nxPP.dots = []; nxPP.depth = 0; nxPP.lastBuilt = null;
+  orbit.enabled = true;
+  nxHideHud();
+  const b = document.getElementById("btn-pushpull");
+  if (b) b.classList.remove("active");
+}
+function cancelPushPull() {
+  if (nxPP.stage === 0) return;
+  nxPPCleanup();
+  showToast("引っ張りを取消しました");
+}
+function nxPPClick(hits) {
+  if (nxPP.stage === 1) {
+    if (hits.length > 0 && hits[0].face) {
+      const hit = hits[0];
+      nxPP.N = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      nxPP.origin = hit.point.clone();
+      nxPP.plane = new Plane().setFromNormalAndCoplanarPoint(nxPP.N, nxPP.origin);
+      const ref = Math.abs(nxPP.N.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+      nxPP.U = new Vector3().crossVectors(ref, nxPP.N).normalize();
+      nxPP.V = new Vector3().crossVectors(nxPP.N, nxPP.U).normalize();
+      nxPP.stage = 2;
+      showToast("面の上でクリックして頂点を追加。始点の近くをクリック（またはEnter）で閉じると引っ張り開始。Backspaceで1点戻る");
+    }
+    return true;
+  }
+  if (nxPP.stage === 2) {
+    const P = new Vector3();
+    if (!raycaster.ray.intersectPlane(nxPP.plane, P)) return true;
+    if (nxPP.pts.length >= 3) {
+      const a = nxPP.pts[0].clone().project(activeCamera);
+      const bq = P.clone().project(activeCamera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      const dxpx = (a.x - bq.x) * rect.width / 2, dypx = (a.y - bq.y) * rect.height / 2;
+      if (Math.hypot(dxpx, dypx) < 14) { nxPPCloseLoop(); return true; }
+    }
+    nxPP.pts.push(P.clone());
+    const dot = new Mesh(new SphereGeometry(1.3, 10, 10), new MeshBasicMaterial({ color: "#22d3ee", depthTest: false }));
+    dot.position.copy(P);
+    scene.add(dot);
+    nxPP.dots.push(dot);
+    nxPPUpdateLine();
+    return true;
+  }
+  if (nxPP.stage === 3) { nxPPConfirm(); return true; }
+  return false;
+}
+document.getElementById("btn-pushpull").addEventListener("click", () => {
+  if (nxPP.stage > 0) { cancelPushPull(); return; }
+  clearFacePlace();
+  nxPP.stage = 1;
+  document.getElementById("btn-pushpull").classList.add("active");
+  showToast("引っ張り：まず、線を描きたい面をクリックしてください（Escで取消）");
+});
+window.addEventListener("pointermove", (e) => {
+  if (nxPP.stage !== 2 && nxPP.stage !== 3) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, activeCamera);
+  if (nxPP.stage === 3) {
+    nxPP.depth = nxRayAxisT(raycaster.ray, nxPP.origin, nxPP.N);
+    nxPPUpdatePreview();
+    nxShowHud(`高さ ${nxPP.depth.toFixed(1)} mm ― クリックで確定（Escで取消）`);
+  } else if (nxPP.pts.length > 0) {
+    const P = new Vector3();
+    if (raycaster.ray.intersectPlane(nxPP.plane, P)) {
+      if (nxPP.rubber) { scene.remove(nxPP.rubber); nxPP.rubber.geometry.dispose(); nxPP.rubber.material.dispose(); }
+      nxPP.rubber = new Line(new BufferGeometry().setFromPoints([nxPP.pts[nxPP.pts.length - 1], P]), new LineBasicMaterial({ color: "#67e8f9", transparent: true, opacity: 0.6, depthTest: false }));
+      scene.add(nxPP.rubber);
+    }
+  }
+});
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "Escape") {
+    if (nxPP.stage > 0) cancelPushPull();
+    else if (nxCut.armed) { nxCut.armed = false; showToast("平面カットを取消しました"); }
+    else if (nxCut.panel) nxCutHidePanel();
+    else if (facePlace.armed || facePlace.pending) { clearFacePlace(); showToast("面に配置を解除しました"); }
+  } else if (e.key === "Enter" && nxPP.stage === 2) {
+    if (nxPP.pts.length >= 3) nxPPCloseLoop();
+    else showToast("頂点を3つ以上置いてください", true);
+  } else if (e.key === "Backspace" && nxPP.stage === 2 && nxPP.pts.length > 0) {
+    nxPP.pts.pop();
+    const d = nxPP.dots.pop();
+    if (d) { scene.remove(d); d.geometry.dispose(); d.material.dispose(); }
+    nxPPUpdateLine();
+    e.preventDefault();
+  }
+});
+
+/* ----- 平面カット（ボディを平面で2つに分割） ----- */
+var nxCut = { armed: false, targetId: null, panel: null };
+function nxCutHidePanel() {
+  if (nxCut.panel) { nxCut.panel.remove(); nxCut.panel = null; }
+}
+function nxCutExec(point, normal) {
+  const body = findNodeById(nxCut.targetId);
+  nxCut.armed = false;
+  nxCutHidePanel();
+  if (!body || body.parentId) { showToast("カットするボディが見つかりません", true); return; }
+  const n = normal.clone().normalize();
+  try {
+    const bb = new Box3().setFromObject(body.mesh);
+    const size = bb.getSize(new Vector3());
+    const L = Math.ceil(size.length() * 3 + 30);
+    const dup = createCadNode({
+      name: body.name + "_copy",
+      type: body.type === "csg" ? "imported" : body.type,
+      params: body.params,
+      geometry: body.mesh.geometry.clone(),
+      rawGeoData: extractRawGeoData(body.mesh.geometry),
+      position: body.mesh.position.toArray(),
+      rotation: [MathUtils.radToDeg(body.mesh.rotation.x), MathUtils.radToDeg(body.mesh.rotation.y), MathUtils.radToDeg(body.mesh.rotation.z)],
+      scale: body.mesh.scale.toArray(),
+      materialKey: body.materialKey,
+      skipHistory: true
+    });
+    const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), n);
+    const mkTool = (sign) => {
+      const tool = createCadNode({
+        name: body.name + "_カット面",
+        type: "box",
+        params: { width: L, height: L, depth: L, topWidth: L, topDepth: L, chamfer: 0 },
+        position: [0, 0, 0],
+        materialKey: body.materialKey,
+        skipHistory: true
+      });
+      tool.mesh.quaternion.copy(q);
+      tool.mesh.position.copy(point).addScaledVector(n, sign * L / 2);
+      tool.mesh.updateMatrixWorld(true);
+      return tool;
+    };
+    const resA = combineTwoBodiesAsCSG(body, mkTool(1), "intersect");
+    const resB = combineTwoBodiesAsCSG(dup, mkTool(-1), "intersect");
+    evaluateCSGNode(resA);
+    evaluateCSGNode(resB);
+    resA.name = body.name + "_A";
+    resB.name = body.name + "_B";
+    selectNodes([resA.id, resB.id]);
+    saveHistorySnapshot();
+    updateOutlinerUI();
+    showToast(`「${body.name}」を平面でカットしました（${resA.name}／${resB.name}）`);
+  } catch (err) {
+    console.error(err);
+    showToast("平面カットに失敗しました：平面がボディと交差しているか確認してください", true);
+  }
+}
+function nxCutFaceClick(hits) {
+  if (hits.length > 0 && hits[0].face) {
+    const hit = hits[0];
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+    nxCutExec(hit.point.clone(), n);
+  }
+  return true;
+}
+document.getElementById("btn-planecut").addEventListener("click", () => {
+  if (nxCut.panel) { nxCutHidePanel(); nxCut.armed = false; return; }
+  if (selectedIds.length !== 1) { showToast("先に、カットするボディを1つ選択してください", true); return; }
+  const body = findNodeById(selectedIds[0]);
+  if (!body || body.parentId) { showToast("最上位のボディを1つ選択してください", true); return; }
+  cancelPushPull();
+  clearFacePlace();
+  nxCut.targetId = body.id;
+  const bb = new Box3().setFromObject(body.mesh);
+  const C = bb.getCenter(new Vector3());
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:81;background:rgba(8,15,30,0.92);border:1px solid #fb923c;color:#ffedd5;font-size:12px;padding:8px 10px;border-radius:10px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,0.4)";
+  panel.innerHTML = "<span style='margin-right:2px'>平面カット：切る平面は？</span>";
+  const mkBtn = (label, fn) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px";
+    b.addEventListener("click", fn);
+    panel.appendChild(b);
+  };
+  mkBtn("面をクリック", () => { nxCut.armed = true; nxCutHidePanel(); showToast("切る平面にする面をクリックしてください（Escで取消）"); });
+  mkBtn("中心・水平", () => nxCutExec(C, new Vector3(0, 1, 0)));
+  mkBtn("中心・前後", () => nxCutExec(C, new Vector3(0, 0, 1)));
+  mkBtn("中心・左右", () => nxCutExec(C, new Vector3(1, 0, 0)));
+  mkBtn("やめる", () => { nxCutHidePanel(); });
+  document.body.appendChild(panel);
+  nxCut.panel = panel;
+});
+
 /* ---------- 範囲選択（Alt+左ドラッグ） ---------- */
 var nxBoxSel = { active: false, startX: 0, startY: 0, el: null };
 function nxBoxSelStart(e) {
@@ -41933,7 +42370,7 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}</table>
     ${h("ショートカット")}
     <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "全体表示")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}

@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261201.2.07</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261201.2.09</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -197,6 +197,10 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
           <span class="text-amber-300 font-medium">スケッチ</span>
         </button>
+        <button class="tool-btn" id="btn-pushpull" title="面スケッチ＋引っ張り：面に線を描いて引っ張る（SketchUp風）">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          <span>引っ張り</span>
+        </button>
       </div>
 
       <!-- NON-DESTRUCTIVE CSG, SHELL, ALIGN & ARRAY -->
@@ -212,6 +216,10 @@ SELENE 3D CAD（日本語版）ソースファイル
         <button class="tool-btn" id="btn-csg-intersect" title="パラメトリックCSG 交差 (A ∩ B)">
           <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="11" height="11" rx="2" stroke-opacity="0.4"/><rect x="10" y="10" width="11" height="11" rx="2" stroke-opacity="0.4"/><rect x="10" y="10" width="4" height="4" fill="currentColor"/></svg>
           <span>交差</span>
+        </button>
+        <button class="tool-btn" id="btn-planecut" title="平面カット：選んだボディを平面で2つに切ります">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20L20 4"/><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1" stroke-dasharray="2 2"/></svg>
+          <span>平面カット</span>
         </button>
         <button class="tool-btn" id="btn-shell" title="中空シェル（肉厚）">
           <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
@@ -264,6 +272,10 @@ SELENE 3D CAD（日本語版）ソースファイル
         <button class="tool-btn" data-mode="scale" id="mode-scale" title="拡大・縮小 (S)">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
           <span>スケール</span>
+        </button>
+                <button class="tool-btn" id="btn-face-place" title="面に配置：押してから面をクリックすると、次に追加する図形がその面の上に置かれます">
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <span>面に配置</span>
         </button>
         <button class="tool-btn" id="btn-measure" title="距離・3点角度の計測 (M)">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12h20"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M10 10v4"/><path d="M14 10v4"/></svg>
