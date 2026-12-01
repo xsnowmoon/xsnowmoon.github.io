@@ -43965,45 +43965,54 @@ three/build/three.module.js:
    すべて簡易モデルによる目安表示です（FEMのような精密解析ではありません）。
    ================================================================ */
 function loadDemo2CV() {
-  [...nodes].forEach((n) => {
-    scene.remove(n.mesh);
-    n.mesh.geometry.dispose();
-    n.mesh.material.dispose();
-  });
-  nodes = [];
-  undoStack = [];
-  redoStack = [];
-  historyTimes = [];
-  redoTimes = [];
-  idCounter = 1;
-  const add = (name, type, params, position, opt) => createCadNode(Object.assign({
-    name, type, params, position, skipHistory: true
-  }, opt || {}));
-  /* 車輪（タイヤ＋ホイール） */
+  demoClearScene();
+  const add = demoAdd();
+  const BODY = "#b5c2b2"; /* クラシックなライトグレーグリーン */
+  const bodyOpt = { materialKey: "pla", customColor: BODY };
+  /* 車輪（タイヤ＋ホイール＋ドーム型ハブキャップ） */
   [[118, 63], [118, -63], [-118, 63], [-118, -63]].forEach(([x, z]) => {
     add("タイヤ", "cylinder", { radiusTop: 33, radiusBottom: 33, height: 20, segments: 28 }, [x, 33, z], { rotation: [90, 0, 0], materialKey: "abs" });
     add("ホイール", "cylinder", { radiusTop: 17, radiusBottom: 17, height: 21, segments: 20 }, [x, 33, z], { rotation: [90, 0, 0], materialKey: "steel" });
+    add("ハブキャップ", "sphere", { radius: 10, segments: 16 }, [x, 33, z + (z > 0 ? 9 : -9)], { scale: [1, 1, 0.5], materialKey: "steel" });
   });
-  /* シャーシとボディ */
-  add("シャーシ", "box", { width: 330, height: 12, depth: 128, chamfer: 2 }, [0, 44, 0], { materialKey: "abs" });
-  add("ボディ下部", "box", { width: 300, height: 50, depth: 138, chamfer: 10 }, [0, 74, 0], { materialKey: "pla" });
-  add("ボンネット", "sphere", { radius: 48, segments: 28 }, [102, 88, 0], { scale: [1.35, 0.62, 1.28], materialKey: "pla" });
-  add("リア", "sphere", { radius: 46, segments: 28 }, [-128, 86, 0], { scale: [1.15, 0.78, 1.32], materialKey: "pla" });
-  add("キャビン", "box", { width: 168, height: 54, depth: 130, chamfer: 12 }, [-32, 116, 0], { materialKey: "pla" });
-  add("ガラス", "box", { width: 150, height: 32, depth: 134, chamfer: 8 }, [-32, 124, 0], { materialKey: "acrylic" });
-  add("キャンバストップ", "cylinder", { radiusTop: 57, radiusBottom: 57, height: 158, segments: 28 }, [-32, 134, 0], { rotation: [0, 0, 90], scale: [0.55, 1, 1], materialKey: "abs" });
-  /* フェンダー（トーラスのアーチ） */
-  [[118, 68], [118, -68], [-118, 68], [-118, -68]].forEach(([x, z]) => {
-    add("フェンダー", "torus", { radius: 30.5, tube: 5.5, segments: 36 }, [x, 36, z], { rotation: [90, 0, 0], materialKey: "pla" });
+  /* シャーシ */
+  add("シャーシ", "box", { width: 320, height: 10, depth: 120, chamfer: 2 }, [0, 32, 0], { materialKey: "abs" });
+  /* 一体型シルエットボディ（側面プロファイル押し出し） */
+  const profile = [[172, 30], [180, 48], [181, 68], [172, 86], [150, 96], [118, 103], [84, 110], [62, 124], [38, 133], [0, 138], [-45, 138], [-85, 132], [-118, 117], [-148, 95], [-168, 73], [-176, 51], [-172, 32], [-120, 27], [-60, 26], [60, 26], [130, 27], [160, 28]];
+  const frame = demoFrame(profile, 26);
+  demoProfile(add, "ボディ", profile, 132, 4, bodyOpt, frame);
+  /* ガラス帯（フロントガラス＋サイドガラス） */
+  const glass = [[80, 106], [60, 121], [40, 129], [-5, 132], [-55, 131], [-88, 119], [-104, 106], [-70, 103], [-20, 102], [40, 102]];
+  demoProfile(add, "ガラス", glass, 138, 2, { materialKey: "acrylic" }, frame);
+  /* キャンバストップ（屋根後半の布パッチ） */
+  const canvas = [[36, 135], [0, 140], [-45, 140], [-84, 134], [-104, 121], [-97, 115], [-68, 126], [-18, 133], [30, 129]];
+  demoProfile(add, "キャンバストップ", canvas, 124, 1, { materialKey: "abs", customColor: "#3f454d" }, frame);
+  /* フェンダー（トーラスのアーチ）＋ランニングボード */
+  [[118, 67], [118, -67], [-118, 67], [-118, -67]].forEach(([x, z]) => {
+    add("フェンダー", "torus", { radius: 35, tube: 6, segments: 36 }, [x, 41, z], { rotation: [90, 0, 0], materialKey: "pla", customColor: BODY });
   });
-  /* 灯火類・バンパー・グリル */
-  [46, -46].forEach((z) => {
-    add("ヘッドライト支柱", "cylinder", { radiusTop: 3, radiusBottom: 3, height: 16, segments: 10 }, [158, 86, z], { rotation: [90, 0, 0], materialKey: "steel" });
-    add("ヘッドライト", "sphere", { radius: 9, segments: 18 }, [166, 86, z], { materialKey: "steel" });
+  [67, -67].forEach((z) => add("ランニングボード", "box", { width: 150, height: 6, depth: 10, chamfer: 2 }, [0, 29, z], { materialKey: "abs" }));
+  /* 内装（座席・ベンチ・ハンドル） */
+  [32, -32].forEach((z) => {
+    add("座席", "box", { width: 38, height: 9, depth: 38, chamfer: 3 }, [8, 70, z], { materialKey: "abs" });
+    add("背もたれ", "box", { width: 9, height: 32, depth: 38, chamfer: 3 }, [-12, 84, z], { rotation: [0, 0, 8], materialKey: "abs" });
   });
-  add("グリル", "box", { width: 6, height: 30, depth: 62, chamfer: 2 }, [163, 78, 0], { materialKey: "steel" });
-  add("フロントバンパー", "box", { width: 10, height: 9, depth: 148, chamfer: 3 }, [172, 40, 0], { materialKey: "steel" });
-  add("リアバンパー", "box", { width: 10, height: 9, depth: 148, chamfer: 3 }, [-172, 40, 0], { materialKey: "steel" });
+  add("後部座席", "box", { width: 42, height: 9, depth: 96, chamfer: 3 }, [-72, 70, 0], { materialKey: "abs" });
+  add("後部背もたれ", "box", { width: 9, height: 28, depth: 96, chamfer: 3 }, [-94, 82, 0], { rotation: [0, 0, 8], materialKey: "abs" });
+  add("ハンドル", "torus", { radius: 11, tube: 2, segments: 24 }, [48, 100, 32], { rotation: [0, 0, 90], materialKey: "abs" });
+  /* 灯火類・グリル・バンパー */
+  [50, -50].forEach((z) => {
+    add("ヘッドライト支柱", "cylinder", { radiusTop: 3, radiusBottom: 3, height: 15, segments: 10 }, [152, 90, z], { rotation: [0, 0, 90], materialKey: "steel" });
+    add("ヘッドライト", "sphere", { radius: 9.5, segments: 18 }, [161, 90, z], { materialKey: "steel" });
+  });
+  add("グリル", "box", { width: 6, height: 34, depth: 56, chamfer: 3 }, [175, 64, 0], { materialKey: "steel" });
+  add("フロントバンパー", "cylinder", { radiusTop: 4.5, radiusBottom: 4.5, height: 148, segments: 12 }, [186, 34, 0], { rotation: [90, 0, 0], materialKey: "steel" });
+  add("リアバンパー", "cylinder", { radiusTop: 4.5, radiusBottom: 4.5, height: 148, segments: 12 }, [-182, 34, 0], { rotation: [90, 0, 0], materialKey: "steel" });
+  [45, -45].forEach((z) => {
+    add("バンパーオーバーライダー", "box", { width: 8, height: 15, depth: 10, chamfer: 2 }, [186, 36, z], { materialKey: "steel" });
+    add("バンパーオーバーライダー", "box", { width: 8, height: 15, depth: 10, chamfer: 2 }, [-182, 36, z], { materialKey: "steel" });
+  });
+  [52, -52].forEach((z) => add("テールランプ", "sphere", { radius: 5, segments: 12 }, [-176, 62, z], { materialKey: "pla", customColor: "#dc2626" }));
   selectNodes([]);
   saveHistorySnapshot();
   fitAllToView();
@@ -44012,9 +44021,9 @@ function loadDemo2CV() {
 }
 
 /* ================================================================
-   追加機能その3（Ver.20261201.2.06）
-   - デモ車両を16種に拡充（旧車（2CV）＋15種）
+   追加機能その3（Ver.20261201.2.06〜、デモ車両16種）
    - すべて 1/10 スケール（1単位＝実寸1cm）。前方向＝+X、地面＝y0。
+   - ボディは側面シルエットのプロファイル押し出しで造形する。
    - 読み込むと実寸スケールを 1/10 にし、質量（実寸kg）を自動設定する。
    ================================================================ */
 function demoClearScene() {
@@ -44057,40 +44066,92 @@ function demoFinish(title, massKg) {
   if (sc) sc.value = "0.1";
   showToast("デモ車両を読み込みました");
 }
+/* プロファイル押し出しボディの配置：実測バウンディングボックスで合わせる */
+function demoPlace(node, baseY, centerX = 0, centerZ = 0) {
+  node.mesh.updateMatrixWorld(true);
+  const bb = new Box3().setFromObject(node.mesh);
+  const c = bb.getCenter(new Vector3());
+  node.mesh.position.x += centerX - c.x;
+  node.mesh.position.y += baseY - bb.min.y;
+  node.mesh.position.z += centerZ - c.z;
+  node.mesh.updateMatrixWorld(true);
+  return node;
+}
+/* 車両プロファイル（描画座標＝車両座標）から配置フレームを作る */
+function demoFrame(bodyPts, baseY) {
+  const xs = bodyPts.map((p) => p[0]), ys = bodyPts.map((p) => p[1]);
+  return { kx: -(Math.min(...xs) + Math.max(...xs)) / 2, ky: baseY - Math.min(...ys) };
+}
+/* 側面プロファイル（[x=前後, y=高さ] の点列）を幅 width で押し出したボディを作る */
+function demoProfile(add, name, pts, width, bevel, opt, frame) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const node = add(name, "extrude", { depth: width, bevel: bevel || 0 }, [0, 0, 0], Object.assign({
+    rawGeoData: { points: pts.map(([x, y]) => ({ x, y })) },
+    rotation: [90, 0, 0]
+  }, opt || {}));
+  demoPlace(node, frame.ky + Math.min(...ys), frame.kx + cx, 0);
+  return node;
+}
+/* 乗用車系の共通ビルダー：シルエット＋ガラス帯＋シャーシ＋車輪＋灯火 */
+function demoCarBody(add, spec) {
+  const baseY = spec.baseY !== undefined ? spec.baseY : Math.min(...spec.profile.map((p) => p[1]));
+  const frame = demoFrame(spec.profile, baseY);
+  const opt = { materialKey: spec.material || "pla" };
+  if (spec.color) opt.customColor = spec.color;
+  demoProfile(add, "ボディ", spec.profile, spec.width, spec.bevel !== undefined ? spec.bevel : 4, opt, frame);
+  if (spec.glassProfile) demoProfile(add, "ガラス", spec.glassProfile, spec.glassWidth || spec.width + 6, 2, { materialKey: "acrylic" }, frame);
+  const spanX = Math.max(...spec.profile.map((p) => p[0])) - Math.min(...spec.profile.map((p) => p[0]));
+  add("シャーシ", "box", { width: Math.round(spanX * 0.8), height: 10, depth: spec.width - 18, chamfer: 2 }, [0, baseY + 4, 0], { materialKey: "abs" });
+  demoWheels(add, spec.wheelXF, spec.wheelXR, spec.wheelZ, spec.wheelR, spec.wheelW || 21);
+  if (spec.lightX !== undefined) demoLights(add, spec.lightX, spec.lightY, spec.lightZ, spec.lightR || 7);
+  if (spec.extras) spec.extras(add, frame);
+}
 
 function loadDemoSports() { /* スポーツカー 4.5m / 1400kg */
   demoClearScene();
-  const add = demoAdd(), B = "anodized_blue";
-  demoWheels(add, 145, -145, 76, 34, 26);
-  add("シャーシ", "box", { width: 400, height: 10, depth: 168, chamfer: 2 }, [0, 42, 0], { materialKey: "abs" });
-  add("ボディ", "box", { width: 432, height: 30, depth: 184, chamfer: 9 }, [0, 60, 0], { materialKey: B });
-  add("ノーズ", "sphere", { radius: 40, segments: 24 }, [148, 64, 0], { scale: [1.5, 0.5, 2.15], materialKey: B });
-  add("キャビン", "box", { width: 175, height: 30, depth: 152, chamfer: 12 }, [-28, 88, 0], { materialKey: B });
-  add("ガラス", "box", { width: 165, height: 22, depth: 156, chamfer: 8 }, [-28, 90, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 150, height: 6, depth: 140, chamfer: 2 }, [-28, 105, 0], { materialKey: B });
-  add("ウイング支柱", "box", { width: 5, height: 16, depth: 8, chamfer: 1 }, [-208, 104, 58], { materialKey: "abs" });
-  add("ウイング支柱", "box", { width: 5, height: 16, depth: 8, chamfer: 1 }, [-208, 104, -58], { materialKey: "abs" });
-  add("リアウイング", "box", { width: 10, height: 4, depth: 176, chamfer: 1 }, [-208, 116, 0], { materialKey: "abs" });
-  demoLights(add, 214, 66, 58, 7);
-  add("グリル", "box", { width: 5, height: 10, depth: 90, chamfer: 2 }, [216, 52, 0], { materialKey: "abs" });
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[205, 27], [218, 40], [216, 54], [196, 63], [150, 68], [100, 76], [66, 92], [34, 104], [-28, 106], [-78, 98], [-116, 80], [-160, 68], [-200, 60], [-216, 48], [-214, 33], [-170, 27], [120, 26]],
+    width: 176, bevel: 5, material: "anodized_blue",
+    glassProfile: [[70, 78], [42, 98], [-18, 100], [-68, 93], [-102, 79], [-60, 76], [10, 76]],
+    wheelXF: 145, wheelXR: -145, wheelZ: 76, wheelR: 34, wheelW: 26,
+    lightX: 212, lightY: 58, lightZ: 56, lightR: 7,
+    extras: (add2) => {
+      add2("ウイング支柱", "box", { width: 5, height: 14, depth: 8, chamfer: 1 }, [-204, 106, 56], { materialKey: "abs" });
+      add2("ウイング支柱", "box", { width: 5, height: 14, depth: 8, chamfer: 1 }, [-204, 106, -56], { materialKey: "abs" });
+      add2("リアウイング", "box", { width: 12, height: 4, depth: 172, chamfer: 1 }, [-206, 115, 0], { materialKey: "abs" });
+      add2("グリル", "box", { width: 5, height: 10, depth: 92, chamfer: 2 }, [215, 48, 0], { materialKey: "abs" });
+      add2("テールランプ", "box", { width: 4, height: 7, depth: 120, chamfer: 1 }, [-217, 56, 0], { materialKey: "pla", customColor: "#dc2626" });
+    }
+  });
   demoFinish("SportsCar.selene", 1400);
 }
 function loadDemoBike() { /* バイク 2.1m / 200kg */
   demoClearScene();
   const add = demoAdd(), B = "anodized_blue";
-  demoWheel(add, 72, 0, 31, 9);
-  demoWheel(add, -72, 0, 31, 9);
-  add("フロントフォーク", "cylinder", { radiusTop: 3, radiusBottom: 3, height: 58, segments: 10 }, [76, 58, 0], { rotation: [0, 0, 18], materialKey: "steel" });
-  add("ハンドル", "cylinder", { radiusTop: 2.5, radiusBottom: 2.5, height: 46, segments: 8 }, [63, 95, 0], { rotation: [90, 0, 0], materialKey: "steel" });
-  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [58, 110, 24], { materialKey: "abs" });
-  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [58, 110, -24], { materialKey: "abs" });
-  add("ヘッドライト", "sphere", { radius: 8, segments: 14 }, [82, 76, 0], { materialKey: "steel" });
-  add("フレーム", "box", { width: 95, height: 9, depth: 13, chamfer: 2 }, [0, 50, 0], { materialKey: "abs" });
+  /* 車輪（トーラスタイヤ＋ハブ） */
+  [72, -72].forEach((x) => {
+    add("タイヤ", "torus", { radius: 27, tube: 6.5, segments: 36 }, [x, 33.5, 0], { rotation: [90, 0, 0], materialKey: "abs" });
+    add("ホイール", "cylinder", { radiusTop: 11, radiusBottom: 11, height: 9, segments: 20 }, [x, 33.5, 0], { rotation: [90, 0, 0], materialKey: "steel" });
+  });
+  /* フロントフォーク（左右2本、レイキ付き） */
+  [5, -5].forEach((z) => add("フロントフォーク", "cylinder", { radiusTop: 2.5, radiusBottom: 2.5, height: 58, segments: 10 }, [65, 61, z], { rotation: [0, 0, -15], materialKey: "steel" }));
+  add("ハンドル", "cylinder", { radiusTop: 2.5, radiusBottom: 2.5, height: 46, segments: 8 }, [56, 94, 0], { rotation: [90, 0, 0], materialKey: "steel" });
+  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [52, 106, 24], { materialKey: "abs" });
+  add("ミラー", "box", { width: 11, height: 7, depth: 2, chamfer: 1 }, [52, 106, -24], { materialKey: "abs" });
+  add("ヘッドライト支柱", "cylinder", { radiusTop: 2, radiusBottom: 2, height: 12, segments: 8 }, [74, 78, 0], { rotation: [0, 0, 90], materialKey: "steel" });
+  add("ヘッドライト", "sphere", { radius: 8, segments: 14 }, [81, 78, 0], { materialKey: "steel" });
+  /* フレーム（曲線チューブ） */
+  add("フレーム", "curve", { curveKind: "free", curvePoints: "58,86,0;38,66,0;8,56,0;-24,60,0;-52,68,0", wireRadius: 3, segments: 40 }, [0, 0, 0], { materialKey: B });
+  add("ダウンチューブ", "curve", { curveKind: "free", curvePoints: "56,84,0;40,58,0;16,44,0", wireRadius: 3, segments: 24 }, [0, 0, 0], { materialKey: B });
+  [7, -7].forEach((z) => add("スイングアーム", "curve", { curveKind: "free", curvePoints: `-2,38,${z};-36,35,${z};-70,34,${z}`, wireRadius: 2.5, segments: 24 }, [0, 0, 0], { materialKey: "steel" }));
+  add("マフラー", "curve", { curveKind: "free", curvePoints: "14,28,9;-24,20,12;-62,22,13;-80,28,13", wireRadius: 3.5, segments: 32 }, [0, 0, 0], { materialKey: "steel" });
   add("エンジン", "box", { width: 36, height: 26, depth: 22, chamfer: 2 }, [2, 30, 0], { materialKey: "aluminum" });
-  add("燃料タンク", "sphere", { radius: 20, segments: 20 }, [20, 68, 0], { scale: [1.55, 0.72, 0.78], materialKey: B });
-  add("座席", "box", { width: 64, height: 8, depth: 17, chamfer: 2 }, [-30, 66, 0], { materialKey: "abs" });
-  add("テール", "box", { width: 32, height: 7, depth: 13, chamfer: 2 }, [-64, 70, 0], { materialKey: B });
-  add("マフラー", "cylinder", { radiusTop: 4, radiusBottom: 4, height: 85, segments: 10 }, [-8, 24, 13], { rotation: [0, 0, 90], materialKey: "steel" });
+  add("燃料タンク", "sphere", { radius: 20, segments: 20 }, [22, 70, 0], { scale: [1.55, 0.72, 0.78], materialKey: B });
+  add("座席", "box", { width: 58, height: 8, depth: 17, chamfer: 2 }, [-32, 68, 0], { materialKey: "abs" });
+  add("テール", "box", { width: 32, height: 7, depth: 13, chamfer: 2 }, [-64, 72, 0], { materialKey: B });
+  add("テールランプ", "sphere", { radius: 3.5, segments: 10 }, [-84, 62, 0], { materialKey: "pla", customColor: "#dc2626" });
   demoFinish("Motorcycle.selene", 200);
 }
 function loadDemoTruck() { /* トラック（キャブオーバー）7.0m / 5000kg */
@@ -44100,12 +44161,17 @@ function loadDemoTruck() { /* トラック（キャブオーバー）7.0m / 5000
   demoWheel(add, -232, 86, 44, 30);
   demoWheel(add, -232, -86, 44, 30);
   add("シャーシ", "box", { width: 650, height: 14, depth: 175, chamfer: 2 }, [0, 56, 0], { materialKey: "abs" });
-  add("キャブ", "box", { width: 155, height: 172, depth: 222, chamfer: 6 }, [252, 149, 0], { materialKey: "pla" });
-  add("フロントガラス", "box", { width: 158, height: 58, depth: 226, chamfer: 4 }, [252, 192, 0], { materialKey: "acrylic" });
-  add("バンパー", "box", { width: 10, height: 16, depth: 225, chamfer: 2 }, [334, 72, 0], { materialKey: "steel" });
-  demoLights(add, 336, 95, 72, 8);
+  /* キャブ（プロファイル押し出し） */
+  const frame = { kx: 0, ky: 0 };
+  const cab = [[330, 30], [336, 60], [334, 120], [326, 192], [310, 234], [270, 246], [196, 246], [182, 202], [180, 120], [184, 60], [190, 32]];
+  demoProfile(add, "キャブ", cab, 222, 4, { materialKey: "pla" }, frame);
+  demoProfile(add, "フロントガラス", [[320, 152], [316, 198], [300, 228], [272, 236], [202, 236], [194, 198], [194, 154], [260, 150]], 228, 2, { materialKey: "acrylic" }, frame);
   add("荷室", "box", { width: 465, height: 235, depth: 230, chamfer: 4 }, [-98, 180, 0], { materialKey: "aluminum" });
+  add("荷室ドア", "box", { width: 3, height: 214, depth: 208, chamfer: 1 }, [-332, 180, 0], { materialKey: "abs" });
   add("燃料タンク", "cylinder", { radiusTop: 22, radiusBottom: 22, height: 80, segments: 16 }, [120, 48, 95], { rotation: [0, 0, 90], materialKey: "steel" });
+  add("バンパー", "box", { width: 8, height: 18, depth: 224, chamfer: 2 }, [338, 66, 0], { materialKey: "steel" });
+  [117, -117].forEach((z) => add("ミラー", "box", { width: 4, height: 24, depth: 12, chamfer: 1 }, [326, 214, z], { materialKey: "abs" }));
+  demoLights(add, 334, 92, 74, 8);
   demoFinish("Truck.selene", 5000);
 }
 function loadDemoTanker() { /* タンクローリー 8.2m / 10000kg */
@@ -44115,168 +44181,203 @@ function loadDemoTanker() { /* タンクローリー 8.2m / 10000kg */
   demoWheel(add, -222, 90, 46, 32);
   demoWheel(add, -222, -90, 46, 32);
   add("シャーシ", "box", { width: 770, height: 14, depth: 185, chamfer: 2 }, [0, 58, 0], { materialKey: "abs" });
-  add("キャブ", "box", { width: 165, height: 180, depth: 238, chamfer: 6 }, [308, 153, 0], { materialKey: "pla" });
-  add("フロントガラス", "box", { width: 168, height: 58, depth: 242, chamfer: 4 }, [308, 198, 0], { materialKey: "acrylic" });
+  /* キャブ（プロファイル押し出し） */
+  const frame = { kx: 0, ky: 0 };
+  const cab = [[392, 30], [398, 64], [396, 128], [386, 198], [366, 240], [322, 252], [238, 252], [224, 206], [222, 120], [226, 58], [232, 32]];
+  demoProfile(add, "キャブ", cab, 238, 4, { materialKey: "pla" }, frame);
+  demoProfile(add, "フロントガラス", [[382, 158], [378, 204], [360, 232], [324, 242], [246, 242], [236, 204], [236, 160], [300, 156]], 244, 2, { materialKey: "acrylic" }, frame);
+  /* タンク（円筒＋前後のドーム端） */
   add("タンク", "cylinder", { radiusTop: 106, radiusBottom: 106, height: 480, segments: 30 }, [-55, 188, 0], { rotation: [0, 0, 90], materialKey: "aluminum" });
+  add("タンク前端", "sphere", { radius: 106, segments: 24 }, [185, 188, 0], { scale: [0.35, 1, 1], materialKey: "aluminum" });
+  add("タンク後端", "sphere", { radius: 106, segments: 24 }, [-295, 188, 0], { scale: [0.35, 1, 1], materialKey: "aluminum" });
   [-200, -55, 90].forEach((x) => add("タンクハッチ", "cylinder", { radiusTop: 15, radiusBottom: 15, height: 12, segments: 14 }, [x, 296, 0], { materialKey: "steel" }));
   add("サイドガード", "box", { width: 420, height: 8, depth: 6, chamfer: 1 }, [-55, 72, 120], { materialKey: "steel" });
   add("サイドガード", "box", { width: 420, height: 8, depth: 6, chamfer: 1 }, [-55, 72, -120], { materialKey: "steel" });
-  add("バンパー", "box", { width: 10, height: 16, depth: 240, chamfer: 2 }, [396, 74, 0], { materialKey: "steel" });
-  demoLights(add, 398, 98, 78, 8);
+  add("バンパー", "box", { width: 8, height: 18, depth: 240, chamfer: 2 }, [400, 70, 0], { materialKey: "steel" });
+  demoLights(add, 396, 96, 76, 8);
   demoFinish("TankerTruck.selene", 10000);
 }
 function loadDemoBus() { /* バス 11m / 11000kg */
   demoClearScene();
   const add = demoAdd();
-  demoWheels(add, 335, -335, 92, 48, 34);
-  add("スカート", "box", { width: 1075, height: 22, depth: 238, chamfer: 3 }, [0, 42, 0], { materialKey: "abs" });
-  add("ボディ", "box", { width: 1085, height: 238, depth: 246, chamfer: 10 }, [0, 172, 0], { materialKey: "pla" });
-  add("ガラス帯", "box", { width: 1010, height: 72, depth: 250, chamfer: 4 }, [0, 208, 0], { materialKey: "acrylic" });
-  add("フロントガラス", "box", { width: 5, height: 85, depth: 225, chamfer: 2 }, [544, 195, 0], { materialKey: "acrylic" });
-  add("ルーフエアコン", "box", { width: 320, height: 13, depth: 130, chamfer: 3 }, [-60, 297, 0], { materialKey: "aluminum" });
-  add("乗降口", "box", { width: 95, height: 150, depth: 4, chamfer: 1 }, [415, 128, 124], { materialKey: "abs" });
-  add("バンパー", "box", { width: 8, height: 18, depth: 246, chamfer: 2 }, [546, 58, 0], { materialKey: "steel" });
-  demoLights(add, 546, 82, 82, 9);
+  demoCarBody(add, {
+    profile: [[540, 26], [548, 52], [546, 110], [534, 190], [508, 246], [452, 278], [360, 290], [-470, 290], [-522, 272], [-540, 210], [-544, 90], [-540, 40], [-460, 26], [460, 26]],
+    width: 246, bevel: 5, material: "pla",
+    glassProfile: [[518, 172], [510, 224], [468, 256], [380, 266], [-440, 266], [-494, 250], [-516, 206], [-512, 174], [-400, 166], [300, 166]],
+    wheelXF: 335, wheelXR: -335, wheelZ: 92, wheelR: 48, wheelW: 34,
+    lightX: 546, lightY: 80, lightZ: 80, lightR: 9,
+    extras: (add2) => {
+      add2("ルーフエアコン", "box", { width: 320, height: 13, depth: 130, chamfer: 3 }, [-60, 296, 0], { materialKey: "aluminum" });
+      add2("乗降口", "box", { width: 95, height: 150, depth: 4, chamfer: 1 }, [415, 128, 124], { materialKey: "abs" });
+      add2("ストライプ", "box", { width: 1000, height: 10, depth: 3, chamfer: 1 }, [0, 118, 124], { materialKey: "anodized_blue" });
+      add2("ストライプ", "box", { width: 1000, height: 10, depth: 3, chamfer: 1 }, [0, 118, -124], { materialKey: "anodized_blue" });
+      add2("行先表示", "box", { width: 4, height: 22, depth: 120, chamfer: 1 }, [524, 250, 0], { materialKey: "abs" });
+      add2("バンパー", "box", { width: 8, height: 18, depth: 246, chamfer: 2 }, [548, 54, 0], { materialKey: "steel" });
+    }
+  });
   demoFinish("Bus.selene", 11000);
 }
 function loadDemoKei() { /* 軽自動車 3.4m×1.48m×1.75m / 900kg */
   demoClearScene();
   const add = demoAdd();
-  demoWheels(add, 106, -106, 56, 28, 18);
-  add("ボディ下部", "box", { width: 322, height: 46, depth: 142, chamfer: 8 }, [0, 51, 0], { materialKey: "pla" });
-  add("ボディ上部", "box", { width: 302, height: 96, depth: 138, chamfer: 10 }, [-4, 122, 0], { materialKey: "pla" });
-  add("ガラス", "box", { width: 292, height: 48, depth: 142, chamfer: 6 }, [-4, 130, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 282, height: 7, depth: 130, chamfer: 2 }, [-4, 173, 0], { materialKey: "pla" });
-  demoLights(add, 160, 64, 46, 7);
-  add("グリル", "box", { width: 5, height: 8, depth: 70, chamfer: 2 }, [162, 50, 0], { materialKey: "abs" });
+  demoCarBody(add, {
+    profile: [[150, 24], [158, 42], [156, 64], [138, 78], [100, 88], [72, 120], [46, 150], [18, 160], [-92, 160], [-124, 150], [-142, 118], [-152, 84], [-154, 50], [-150, 28], [-110, 24], [110, 24]],
+    width: 140, bevel: 5, material: "pla", color: "#b7d3a8",
+    glassProfile: [[94, 90], [70, 118], [44, 144], [16, 152], [-84, 152], [-114, 142], [-132, 114], [-96, 88], [30, 86]],
+    wheelXF: 106, wheelXR: -106, wheelZ: 56, wheelR: 28, wheelW: 18,
+    lightX: 156, lightY: 58, lightZ: 44, lightR: 7,
+    extras: (add2) => {
+      add2("グリル", "box", { width: 4, height: 8, depth: 66, chamfer: 2 }, [157, 46, 0], { materialKey: "abs" });
+    }
+  });
   demoFinish("KeiCar.selene", 900);
 }
 function loadDemoCompact() { /* コンパクトカー（ハッチバック）4.0m / 1050kg */
   demoClearScene();
-  const add = demoAdd(), B = "anodized_blue";
-  demoWheels(add, 126, -126, 66, 30, 20);
-  add("ボディ下部", "box", { width: 386, height: 44, depth: 166, chamfer: 9 }, [0, 53, 0], { materialKey: B });
-  add("キャビン", "box", { width: 215, height: 64, depth: 156, chamfer: 12 }, [-22, 105, 0], { materialKey: B });
-  add("ガラス", "box", { width: 205, height: 40, depth: 160, chamfer: 8 }, [-22, 109, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 185, height: 6, depth: 142, chamfer: 2 }, [-22, 140, 0], { materialKey: B });
-  add("ハッチ", "sphere", { radius: 44, segments: 22 }, [-138, 92, 0], { scale: [1.05, 0.6, 1.8], materialKey: B });
-  add("ノーズ", "sphere", { radius: 37, segments: 22 }, [148, 62, 0], { scale: [1.25, 0.55, 2.05], materialKey: B });
-  demoLights(add, 188, 66, 54, 7);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[188, 26], [196, 44], [190, 60], [150, 68], [100, 78], [66, 100], [30, 124], [-50, 126], [-110, 116], [-150, 94], [-172, 70], [-186, 48], [-182, 32], [-140, 26], [140, 26]],
+    width: 162, bevel: 4, material: "anodized_blue",
+    glassProfile: [[62, 82], [32, 118], [-44, 120], [-100, 110], [-136, 90], [-80, 82], [10, 82]],
+    wheelXF: 126, wheelXR: -126, wheelZ: 66, wheelR: 30, wheelW: 20,
+    lightX: 192, lightY: 62, lightZ: 52, lightR: 7
+  });
   demoFinish("CompactCar.selene", 1050);
 }
 function loadDemoSUV() { /* SUV 4.6m / 1600kg */
   demoClearScene();
-  const add = demoAdd(), B = "titanium";
-  demoWheels(add, 146, -146, 72, 36, 24);
-  add("シャーシ", "box", { width: 420, height: 12, depth: 172, chamfer: 2 }, [0, 50, 0], { materialKey: "abs" });
-  add("ボディ下部", "box", { width: 442, height: 58, depth: 182, chamfer: 10 }, [0, 84, 0], { materialKey: B });
-  add("ボディ上部", "box", { width: 335, height: 54, depth: 174, chamfer: 10 }, [-18, 138, 0], { materialKey: B });
-  add("ガラス", "box", { width: 325, height: 38, depth: 178, chamfer: 6 }, [-18, 141, 0], { materialKey: "acrylic" });
-  add("ルーフレール", "box", { width: 300, height: 5, depth: 9, chamfer: 2 }, [-18, 168, 68], { materialKey: "abs" });
-  add("ルーフレール", "box", { width: 300, height: 5, depth: 9, chamfer: 2 }, [-18, 168, -68], { materialKey: "abs" });
-  add("グリル", "box", { width: 6, height: 32, depth: 125, chamfer: 2 }, [223, 86, 0], { materialKey: "steel" });
-  demoLights(add, 220, 98, 63, 8);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[216, 28], [224, 48], [220, 68], [196, 80], [140, 88], [92, 98], [64, 126], [34, 150], [-120, 152], [-168, 144], [-204, 122], [-218, 86], [-220, 52], [-214, 32], [-160, 28], [160, 28]],
+    width: 178, bevel: 4, material: "titanium",
+    glassProfile: [[60, 102], [32, 144], [-112, 146], [-158, 136], [-190, 116], [-120, 100], [-20, 98], [30, 100]],
+    wheelXF: 146, wheelXR: -146, wheelZ: 72, wheelR: 36, wheelW: 24,
+    lightX: 222, lightY: 92, lightZ: 62, lightR: 8,
+    extras: (add2) => {
+      add2("グリル", "box", { width: 5, height: 30, depth: 120, chamfer: 2 }, [222, 82, 0], { materialKey: "steel" });
+      add2("ルーフレール", "box", { width: 290, height: 5, depth: 9, chamfer: 2 }, [-18, 157, 66], { materialKey: "abs" });
+      add2("ルーフレール", "box", { width: 290, height: 5, depth: 9, chamfer: 2 }, [-18, 157, -66], { materialKey: "abs" });
+    }
+  });
   demoFinish("SUV.selene", 1600);
 }
 function loadDemoMinivan() { /* ミニバン 4.8m / 1700kg */
   demoClearScene();
   const add = demoAdd();
-  demoWheels(add, 156, -156, 70, 31, 21);
-  add("ノーズ", "box", { width: 95, height: 36, depth: 174, chamfer: 8 }, [188, 63, 0], { materialKey: "pla" });
-  add("ボディ", "box", { width: 385, height: 136, depth: 178, chamfer: 10 }, [-42, 113, 0], { materialKey: "pla" });
-  add("ガラス", "box", { width: 375, height: 52, depth: 182, chamfer: 6 }, [-42, 140, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 365, height: 7, depth: 170, chamfer: 2 }, [-42, 184, 0], { materialKey: "pla" });
-  add("スライドレール", "box", { width: 155, height: 4, depth: 3, chamfer: 1 }, [-70, 120, 90], { materialKey: "abs" });
-  add("スライドレール", "box", { width: 155, height: 4, depth: 3, chamfer: 1 }, [-70, 120, -90], { materialKey: "abs" });
-  demoLights(add, 234, 70, 58, 7);
+  demoCarBody(add, {
+    profile: [[228, 26], [236, 46], [230, 64], [196, 78], [140, 94], [92, 128], [58, 158], [20, 176], [-170, 178], [-208, 166], [-226, 124], [-230, 70], [-226, 36], [-170, 26], [170, 26]],
+    width: 174, bevel: 4, material: "pla", color: "#d9e2ec",
+    glassProfile: [[88, 100], [54, 150], [16, 168], [-160, 170], [-196, 158], [-212, 128], [-160, 104], [-40, 100], [40, 100]],
+    wheelXF: 156, wheelXR: -156, wheelZ: 70, wheelR: 31, wheelW: 21,
+    lightX: 232, lightY: 66, lightZ: 56, lightR: 7,
+    extras: (add2) => {
+      add2("スライドレール", "box", { width: 150, height: 4, depth: 3, chamfer: 1 }, [-70, 112, 88], { materialKey: "abs" });
+      add2("スライドレール", "box", { width: 150, height: 4, depth: 3, chamfer: 1 }, [-70, 112, -88], { materialKey: "abs" });
+    }
+  });
   demoFinish("Minivan.selene", 1700);
 }
 function loadDemoOneBox() { /* ワンボックス 4.7m / 1800kg */
   demoClearScene();
   const add = demoAdd();
-  demoWheels(add, 150, -150, 64, 30, 20);
-  add("ボディ", "box", { width: 458, height: 160, depth: 168, chamfer: 8 }, [0, 113, 0], { materialKey: "pla" });
-  add("フロントガラス", "box", { width: 5, height: 58, depth: 152, chamfer: 2 }, [228, 142, 0], { rotation: [0, 0, -14], materialKey: "acrylic" });
-  add("サイドガラス", "box", { width: 210, height: 46, depth: 172, chamfer: 4 }, [105, 142, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 445, height: 7, depth: 162, chamfer: 2 }, [0, 196, 0], { materialKey: "pla" });
-  add("バンパー", "box", { width: 12, height: 15, depth: 172, chamfer: 2 }, [233, 42, 0], { materialKey: "abs" });
-  demoLights(add, 230, 72, 56, 7);
+  demoCarBody(add, {
+    profile: [[222, 26], [230, 50], [228, 92], [216, 142], [196, 170], [160, 186], [60, 192], [-190, 192], [-216, 182], [-226, 132], [-228, 60], [-224, 32], [-170, 26], [170, 26]],
+    width: 166, bevel: 4, material: "pla",
+    glassProfile: [[204, 146], [188, 168], [146, 180], [-30, 184], [-20, 168], [110, 152], [176, 142]],
+    wheelXF: 150, wheelXR: -150, wheelZ: 64, wheelR: 30, wheelW: 20,
+    lightX: 228, lightY: 70, lightZ: 54, lightR: 7,
+    extras: (add2) => {
+      add2("バンパー", "box", { width: 10, height: 16, depth: 170, chamfer: 2 }, [232, 40, 0], { materialKey: "abs" });
+    }
+  });
   demoFinish("OneBoxVan.selene", 1800);
 }
 function loadDemoSedan() { /* セダン 4.7m / 1400kg */
   demoClearScene();
-  const add = demoAdd(), B = "titanium";
-  demoWheels(add, 150, -150, 70, 31, 21);
-  add("ボディ下部", "box", { width: 456, height: 42, depth: 177, chamfer: 9 }, [0, 54, 0], { materialKey: B });
-  add("ボンネット", "box", { width: 155, height: 13, depth: 170, chamfer: 4 }, [138, 80, 0], { materialKey: B });
-  add("トランク", "box", { width: 115, height: 15, depth: 170, chamfer: 4 }, [-158, 81, 0], { materialKey: B });
-  add("キャビン", "box", { width: 205, height: 60, depth: 165, chamfer: 12 }, [-12, 105, 0], { materialKey: B });
-  add("ガラス", "box", { width: 195, height: 38, depth: 169, chamfer: 8 }, [-12, 109, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 175, height: 6, depth: 152, chamfer: 2 }, [-12, 138, 0], { materialKey: B });
-  demoLights(add, 226, 66, 60, 7);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[222, 26], [230, 42], [226, 58], [205, 68], [150, 74], [96, 80], [66, 100], [32, 124], [-38, 126], [-84, 118], [-108, 88], [-196, 82], [-222, 72], [-228, 54], [-224, 34], [-180, 26], [180, 26]],
+    width: 172, bevel: 4, material: "titanium",
+    glassProfile: [[64, 84], [36, 118], [-32, 120], [-78, 112], [-98, 88], [-40, 84], [30, 84]],
+    wheelXF: 150, wheelXR: -150, wheelZ: 70, wheelR: 31, wheelW: 21,
+    lightX: 228, lightY: 62, lightZ: 58, lightR: 7,
+    extras: (add2) => {
+      add2("グリル", "box", { width: 4, height: 16, depth: 104, chamfer: 2 }, [228, 54, 0], { materialKey: "steel" });
+      [58, -58].forEach((z) => add2("テールランプ", "sphere", { radius: 5, segments: 12 }, [-227, 62, z], { materialKey: "pla", customColor: "#dc2626" }));
+    }
+  });
   demoFinish("Sedan.selene", 1400);
 }
 function loadDemoWagon() { /* ステーションワゴン 4.8m / 1500kg */
   demoClearScene();
   const add = demoAdd();
-  demoWheels(add, 152, -152, 70, 31, 21);
-  add("ボディ下部", "box", { width: 466, height: 42, depth: 177, chamfer: 9 }, [0, 54, 0], { materialKey: "pla" });
-  add("ボンネット", "box", { width: 150, height: 13, depth: 170, chamfer: 4 }, [142, 80, 0], { materialKey: "pla" });
-  add("キャビン", "box", { width: 305, height: 56, depth: 165, chamfer: 12 }, [-62, 103, 0], { materialKey: "pla" });
-  add("ガラス", "box", { width: 295, height: 38, depth: 169, chamfer: 8 }, [-62, 107, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 285, height: 6, depth: 152, chamfer: 2 }, [-62, 134, 0], { materialKey: "pla" });
-  add("ルーフレール", "box", { width: 270, height: 4, depth: 8, chamfer: 2 }, [-62, 139, 66], { materialKey: "abs" });
-  add("ルーフレール", "box", { width: 270, height: 4, depth: 8, chamfer: 2 }, [-62, 139, -66], { materialKey: "abs" });
-  demoLights(add, 231, 66, 60, 7);
+  demoCarBody(add, {
+    profile: [[222, 26], [230, 42], [226, 58], [205, 68], [150, 74], [96, 80], [66, 100], [32, 124], [-140, 126], [-196, 116], [-218, 92], [-226, 58], [-222, 34], [-180, 26], [180, 26]],
+    width: 172, bevel: 4, material: "pla",
+    glassProfile: [[64, 84], [36, 118], [-132, 120], [-184, 108], [-202, 90], [-140, 84], [-30, 84], [30, 84]],
+    wheelXF: 152, wheelXR: -152, wheelZ: 70, wheelR: 31, wheelW: 21,
+    lightX: 228, lightY: 62, lightZ: 58, lightR: 7,
+    extras: (add2) => {
+      add2("ルーフレール", "box", { width: 280, height: 4, depth: 8, chamfer: 2 }, [-60, 130, 64], { materialKey: "abs" });
+      add2("ルーフレール", "box", { width: 280, height: 4, depth: 8, chamfer: 2 }, [-60, 130, -64], { materialKey: "abs" });
+    }
+  });
   demoFinish("StationWagon.selene", 1500);
 }
 function loadDemoCoupe() { /* クーペ 4.4m / 1350kg */
   demoClearScene();
-  const add = demoAdd(), B = "abs";
-  demoWheels(add, 140, -140, 74, 33, 24);
-  add("ボディ下部", "box", { width: 426, height: 36, depth: 182, chamfer: 10 }, [0, 53, 0], { materialKey: B });
-  add("ノーズ", "sphere", { radius: 40, segments: 24 }, [132, 64, 0], { scale: [1.55, 0.5, 2.1], materialKey: B });
-  add("キャビン", "box", { width: 185, height: 52, depth: 162, chamfer: 14 }, [-42, 95, 0], { materialKey: B });
-  add("ガラス", "box", { width: 175, height: 34, depth: 166, chamfer: 8 }, [-42, 99, 0], { materialKey: "acrylic" });
-  add("ファストバック", "sphere", { radius: 42, segments: 24 }, [-138, 80, 0], { scale: [1.5, 0.58, 2.0], materialKey: B });
-  add("ルーフ", "box", { width: 140, height: 6, depth: 140, chamfer: 2 }, [-42, 124, 0], { materialKey: B });
-  add("リアスポイラー", "box", { width: 6, height: 3, depth: 140, chamfer: 1 }, [-202, 100, 0], { materialKey: "steel" });
-  demoLights(add, 208, 64, 62, 7);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[208, 26], [216, 42], [210, 56], [170, 64], [110, 72], [70, 94], [36, 110], [-30, 112], [-90, 100], [-150, 76], [-196, 64], [-214, 48], [-210, 32], [-160, 26], [140, 26]],
+    width: 178, bevel: 5, material: "abs",
+    glassProfile: [[66, 76], [38, 104], [-24, 106], [-80, 94], [-128, 76], [-70, 74], [10, 74]],
+    wheelXF: 140, wheelXR: -140, wheelZ: 74, wheelR: 33, wheelW: 24,
+    lightX: 210, lightY: 60, lightZ: 60, lightR: 7,
+    extras: (add2) => {
+      add2("リアスポイラー", "box", { width: 8, height: 4, depth: 130, chamfer: 1 }, [-204, 80, 0], { materialKey: "steel" });
+    }
+  });
   demoFinish("Coupe.selene", 1350);
 }
 function loadDemoOpen() { /* オープンカー 4.3m / 1300kg */
   demoClearScene();
-  const add = demoAdd(), B = "brass";
-  demoWheels(add, 138, -138, 72, 32, 23);
-  add("ボディ下部", "box", { width: 416, height: 38, depth: 177, chamfer: 10 }, [0, 55, 0], { materialKey: B });
-  add("ノーズ", "sphere", { radius: 38, segments: 24 }, [136, 66, 0], { scale: [1.5, 0.52, 2.15], materialKey: B });
-  add("コックピット縁", "box", { width: 195, height: 9, depth: 162, chamfer: 4 }, [-28, 76, 0], { materialKey: B });
-  add("コックピット", "box", { width: 175, height: 7, depth: 142, chamfer: 3 }, [-28, 78, 0], { materialKey: "abs" });
-  add("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-52, 86, 38], { materialKey: "abs" });
-  add("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-52, 86, -38], { materialKey: "abs" });
-  add("ヘッドレスト", "box", { width: 17, height: 15, depth: 20, chamfer: 3 }, [-70, 102, 38], { materialKey: "abs" });
-  add("ヘッドレスト", "box", { width: 17, height: 15, depth: 20, chamfer: 3 }, [-70, 102, -38], { materialKey: "abs" });
-  add("フロントガラス", "box", { width: 4, height: 30, depth: 150, chamfer: 2 }, [64, 94, 0], { rotation: [0, 0, -18], materialKey: "acrylic" });
-  add("ロールバー", "torus", { radius: 25, tube: 4, segments: 24 }, [-88, 90, 0], { rotation: [0, 90, 0], materialKey: "steel" });
-  demoLights(add, 206, 66, 60, 7);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[204, 26], [212, 40], [206, 54], [160, 62], [100, 68], [60, 73], [20, 75], [-60, 75], [-140, 70], [-190, 62], [-208, 48], [-204, 32], [-150, 26], [150, 26]],
+    width: 174, bevel: 5, material: "brass",
+    wheelXF: 138, wheelXR: -138, wheelZ: 72, wheelR: 32, wheelW: 23,
+    lightX: 206, lightY: 64, lightZ: 58, lightR: 7,
+    extras: (add2) => {
+      add2("コックピット", "box", { width: 190, height: 8, depth: 150, chamfer: 3 }, [-25, 72, 0], { materialKey: "abs" });
+      add2("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-50, 84, 38], { materialKey: "abs" });
+      add2("座席", "box", { width: 42, height: 24, depth: 42, chamfer: 4 }, [-50, 84, -38], { materialKey: "abs" });
+      add2("ヘッドレスト", "box", { width: 16, height: 14, depth: 20, chamfer: 3 }, [-68, 100, 38], { materialKey: "abs" });
+      add2("ヘッドレスト", "box", { width: 16, height: 14, depth: 20, chamfer: 3 }, [-68, 100, -38], { materialKey: "abs" });
+      add2("フロントガラス", "box", { width: 4, height: 30, depth: 148, chamfer: 2 }, [62, 92, 0], { rotation: [0, 0, -18], materialKey: "acrylic" });
+      add2("ロールバー", "torus", { radius: 24, tube: 4, segments: 24 }, [-92, 88, 0], { rotation: [0, 0, 90], materialKey: "steel" });
+      add2("トノカバー", "box", { width: 90, height: 6, depth: 150, chamfer: 2 }, [-140, 72, 0], { materialKey: "brass" });
+    }
+  });
   demoFinish("Roadster.selene", 1300);
 }
 function loadDemoPickup() { /* ピックアップトラック 5.3m / 2000kg */
   demoClearScene();
-  const add = demoAdd(), B = "titanium";
-  demoWheels(add, 168, -168, 76, 37, 26);
-  add("シャーシ", "box", { width: 505, height: 12, depth: 176, chamfer: 2 }, [0, 54, 0], { materialKey: "abs" });
-  add("ボンネット", "box", { width: 105, height: 30, depth: 180, chamfer: 8 }, [215, 92, 0], { materialKey: B });
-  add("キャブ", "box", { width: 175, height: 112, depth: 184, chamfer: 8 }, [118, 113, 0], { materialKey: B });
-  add("ガラス", "box", { width: 165, height: 42, depth: 188, chamfer: 6 }, [118, 140, 0], { materialKey: "acrylic" });
-  add("ルーフ", "box", { width: 165, height: 7, depth: 176, chamfer: 2 }, [118, 172, 0], { materialKey: B });
-  add("荷台床", "box", { width: 235, height: 8, depth: 182, chamfer: 1 }, [-128, 80, 0], { materialKey: "abs" });
-  add("荷台壁", "box", { width: 235, height: 44, depth: 6, chamfer: 1 }, [-128, 106, 88], { materialKey: B });
-  add("荷台壁", "box", { width: 235, height: 44, depth: 6, chamfer: 1 }, [-128, 106, -88], { materialKey: B });
-  add("荷台前壁", "box", { width: 6, height: 44, depth: 182, chamfer: 1 }, [-13, 106, 0], { materialKey: B });
-  add("テールゲート", "box", { width: 6, height: 44, depth: 182, chamfer: 1 }, [-243, 106, 0], { materialKey: B });
-  add("グリル", "box", { width: 6, height: 38, depth: 155, chamfer: 2 }, [269, 84, 0], { materialKey: "steel" });
-  demoLights(add, 266, 96, 64, 8);
+  const add = demoAdd();
+  demoCarBody(add, {
+    profile: [[256, 28], [264, 50], [258, 72], [220, 84], [160, 90], [128, 120], [100, 148], [40, 152], [-8, 148], [-24, 120], [-30, 86], [-240, 82], [-254, 62], [-252, 34], [-200, 28], [200, 28]],
+    width: 180, bevel: 4, material: "titanium",
+    glassProfile: [[124, 96], [100, 142], [44, 146], [-2, 142], [-16, 120], [-20, 98], [60, 94]],
+    wheelXF: 168, wheelXR: -168, wheelZ: 76, wheelR: 37, wheelW: 26,
+    lightX: 262, lightY: 90, lightZ: 62, lightR: 8,
+    extras: (add2) => {
+      add2("荷台床", "box", { width: 208, height: 6, depth: 166, chamfer: 1 }, [-136, 80, 0], { materialKey: "abs" });
+      add2("荷台壁", "box", { width: 208, height: 30, depth: 6, chamfer: 1 }, [-136, 95, 84], { materialKey: "titanium" });
+      add2("荷台壁", "box", { width: 208, height: 30, depth: 6, chamfer: 1 }, [-136, 95, -84], { materialKey: "titanium" });
+      add2("荷台前壁", "box", { width: 6, height: 30, depth: 174, chamfer: 1 }, [-33, 95, 0], { materialKey: "titanium" });
+      add2("テールゲート", "box", { width: 6, height: 30, depth: 174, chamfer: 1 }, [-240, 95, 0], { materialKey: "titanium" });
+      add2("グリル", "box", { width: 5, height: 36, depth: 150, chamfer: 2 }, [264, 82, 0], { materialKey: "steel" });
+    }
+  });
   demoFinish("PickupTruck.selene", 2000);
 }
 
