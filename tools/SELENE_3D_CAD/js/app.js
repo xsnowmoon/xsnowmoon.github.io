@@ -31636,9 +31636,9 @@ var MATERIALS = {
   abs: { label: "ABS Matte Black", color: "#272b33", metalness: 0.08, roughness: 0.65, opacity: 1, density: 1.04 },
   acrylic: { label: "Cast Acrylic Clear", color: "#bae6fd", metalness: 0.1, roughness: 0.08, opacity: 0.45, density: 1.18 }
 };
-var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
+var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09" };
+var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -32020,6 +32020,100 @@ function buildLoftGeometry(params) {
   geo.computeVertexNormals();
   return geo;
 }
+function parseSweepPath(str) {
+  if (!str) return null;
+  const pts = [];
+  for (const part of String(str).split(";")) {
+    const t = part.trim();
+    if (!t) continue;
+    const v = t.split(",").map((x) => parseFloat(x));
+    if (v.length !== 3 || v.some((x) => !isFinite(x))) return null;
+    pts.push(new Vector3(v[0], v[1], v[2]));
+  }
+  return pts.length >= 2 ? pts : null;
+}
+function parseSweepSizes(str) {
+  if (!str) return null;
+  const out = [];
+  for (const part of String(str).split(";")) {
+    const t = part.trim();
+    if (!t) continue;
+    const v = t.split(",").map((x) => parseFloat(x));
+    if (v.length === 1 && isFinite(v[0]) && v[0] > 0) out.push([v[0], v[0]]);
+    else if (v.length === 2 && v.every((x) => isFinite(x) && x > 0)) out.push([v[0], v[1]]);
+    else return null;
+  }
+  return out.length >= 1 ? out : null;
+}
+function nxResampleClosed(pts, N) {
+  const P = pts.length;
+  if (P < 2) return null;
+  const cum = [0];
+  for (let i = 0; i < P; i++) {
+    const a = pts[i], b = pts[(i + 1) % P];
+    cum.push(cum[i] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  const total = cum[P];
+  if (total < 1e-9) return null;
+  const out = [];
+  let seg = 0;
+  for (let i = 0; i < N; i++) {
+    const d = total * i / N;
+    while (seg < P - 1 && cum[seg + 1] < d) seg++;
+    const segLen = cum[seg + 1] - cum[seg] || 1;
+    const u = (d - cum[seg]) / segLen;
+    const a = pts[seg], b = pts[(seg + 1) % P];
+    out.push(new Vector2(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u));
+  }
+  return out;
+}
+function nxProfilePoints(kind, params, N, customStr, rO, rzO) {
+  let base = null;
+  const R = rO !== undefined ? rO : (params.radius || 13), RZ = rzO !== undefined ? rzO : (params.radiusZ || 10);
+  if (kind === "circle") {
+    base = [];
+    for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; base.push(new Vector2(Math.cos(a) * R, Math.sin(a) * R)); }
+  } else if (kind === "ellipse") {
+    base = [];
+    for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; base.push(new Vector2(Math.cos(a) * R, Math.sin(a) * RZ)); }
+  } else if (kind === "rect") {
+    const w = (params.width || 36) / 2, d = (params.depth || 24) / 2;
+    base = [new Vector2(-w, -d), new Vector2(w, -d), new Vector2(w, d), new Vector2(-w, d)];
+  } else if (kind === "triangle" || kind === "polygon") {
+    const n = kind === "triangle" ? 3 : Math.max(3, Math.min(12, Math.round(params.sides || 6)));
+    base = [];
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 - Math.PI / 2; base.push(new Vector2(Math.cos(a) * R, Math.sin(a) * R)); }
+  } else if (kind === "custom") {
+    if (!customStr) return null;
+    base = [];
+    for (const part of String(customStr).split(";")) {
+      const t = part.trim();
+      if (!t) continue;
+      const v = t.split(",").map((x) => parseFloat(x));
+      if (v.length !== 2 || v.some((x) => !isFinite(x))) return null;
+      base.push(new Vector2(v[0], v[1]));
+    }
+    if (base.length < 3) return null;
+  } else return null;
+  return nxResampleClosed(base, N);
+}
+function nxMergeSpheres(points, r, seg) {
+  const parts = [];
+  let total = 0;
+  for (const p of points) {
+    const g = new SphereGeometry(r, seg, Math.max(4, seg - 2)).toNonIndexed();
+    g.translate(p.x, p.y, p.z);
+    parts.push(g.attributes.position.array);
+    total += g.attributes.position.count;
+  }
+  const arr = new Float32Array(total * 3);
+  let off = 0;
+  for (const a of parts) { arr.set(a, off); off += a.length; }
+  const out = new BufferGeometry();
+  out.setAttribute("position", new Float32BufferAttribute(arr, 3));
+  out.computeVertexNormals();
+  return out;
+}
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -32149,6 +32243,199 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
       geo.center();
       return geo;
     }
+    case "sweep": {
+      const path = parseSweepPath(params.pathPoints);
+      const sizes = parseSweepSizes(params.sectionSizes);
+      if (!path || path.length < 2 || !sizes || sizes.length < 1) return new BoxGeometry(20, 20, 20);
+      const kind = params.sweepKind === "rect" ? "rect" : "circle";
+      const rings = Math.max(8, Math.min(240, Math.round(params.segments || 48)));
+      const curve = new CatmullRomCurve3(path, false, "centripetal");
+      const sizeAt = (t) => {
+        const n = sizes.length;
+        if (n === 1) return sizes[0];
+        const f = t * (n - 1);
+        const i = Math.min(n - 2, Math.floor(f));
+        const u = f - i;
+        return [sizes[i][0] + (sizes[i + 1][0] - sizes[i][0]) * u, sizes[i][1] + (sizes[i + 1][1] - sizes[i][1]) * u];
+      };
+      const twistRad = MathUtils.degToRad(params.twist || 0);
+      const per = kind === "circle" ? 20 : 4;
+      const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+      const positions = [];
+      const indices = [];
+      let prevT = curve.getTangentAt(0).normalize();
+      let normal = new Vector3().crossVectors(Math.abs(prevT.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0), prevT).normalize();
+      for (let i = 0; i <= rings; i++) {
+        const t = i / rings;
+        const C = curve.getPointAt(t);
+        const T = curve.getTangentAt(t).normalize();
+        if (i > 0) {
+          const axis = new Vector3().crossVectors(prevT, T);
+          if (axis.lengthSq() > 1e-10) {
+            const ang = Math.acos(Math.min(1, Math.max(-1, prevT.dot(T))));
+            normal = normal.clone().applyQuaternion(new Quaternion().setFromAxisAngle(axis.normalize(), ang));
+          }
+          normal = normal.clone().sub(T.clone().multiplyScalar(normal.dot(T))).normalize();
+        }
+        prevT = T.clone();
+        const B = new Vector3().crossVectors(T, normal).normalize();
+        const sz = sizeAt(t);
+        const tw = twistRad * t, cosT = Math.cos(tw), sinT = Math.sin(tw);
+        for (let j = 0; j < per; j++) {
+          let lx, ly;
+          if (kind === "circle") {
+            const a = j / per * Math.PI * 2;
+            lx = Math.cos(a) * sz[0]; ly = Math.sin(a) * sz[0];
+          } else { lx = corners[j][0] * sz[0]; ly = corners[j][1] * sz[1]; }
+          const rx = lx * cosT - ly * sinT;
+          const ry = lx * sinT + ly * cosT;
+          const P = C.clone().addScaledVector(normal, rx).addScaledVector(B, ry);
+          positions.push(P.x, P.y, P.z);
+        }
+      }
+      for (let i = 0; i < rings; i++) for (let j = 0; j < per; j++) {
+        const j2 = (j + 1) % per;
+        const a = i * per + j, b = i * per + j2, c = (i + 1) * per + j, d = (i + 1) * per + j2;
+        indices.push(a, c, b, b, c, d);
+      }
+      const c0 = curve.getPointAt(0), c1 = curve.getPointAt(1);
+      const i0 = positions.length / 3;
+      positions.push(c0.x, c0.y, c0.z);
+      const i1 = positions.length / 3;
+      positions.push(c1.x, c1.y, c1.z);
+      for (let j = 0; j < per; j++) {
+        const j2 = (j + 1) % per;
+        indices.push(i0, j2, j);
+        indices.push(i1, rings * per + j, rings * per + j2);
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      let vol = 0;
+      for (let fi = 0; fi < indices.length; fi += 3) {
+        const a = new Vector3().fromArray(positions, indices[fi] * 3);
+        const b = new Vector3().fromArray(positions, indices[fi + 1] * 3);
+        const c = new Vector3().fromArray(positions, indices[fi + 2] * 3);
+        vol += a.dot(new Vector3().crossVectors(b, c)) / 6;
+      }
+      if (vol < 0) {
+        for (let fi = 0; fi < indices.length; fi += 3) { const tmp = indices[fi + 1]; indices[fi + 1] = indices[fi + 2]; indices[fi + 2] = tmp; }
+        geo.setIndex(indices);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+    case "surface": {
+      if (!rawGeoData || !rawGeoData.points) return new BoxGeometry(20, 20, 20);
+      const shape = new Shape();
+      rawGeoData.points.forEach((pt, idx) => { if (idx === 0) shape.moveTo(pt.x, pt.y); else shape.lineTo(pt.x, pt.y); });
+      shape.closePath();
+      const geo = new ShapeGeometry(shape);
+      geo.rotateX(-Math.PI / 2);
+      geo.center();
+      return geo;
+    }
+    case "pyramid": {
+      const g = new ConeGeometry(params.radius || 16, params.height || 26, Math.max(3, Math.round(params.sides || 4)));
+      g.translate(0, (params.height || 26) / 2, 0);
+      return g;
+    }
+    case "frustum": {
+      const g = new CylinderGeometry(params.radiusTop || 9, params.radiusBottom || 16, params.height || 22, Math.max(3, Math.round(params.sides || 4)));
+      g.translate(0, (params.height || 22) / 2, 0);
+      return g;
+    }
+    case "ellipsoid": {
+      const g = new SphereGeometry(1, Math.max(8, Math.round(params.segments || 32)), Math.max(6, Math.round((params.segments || 32) * 0.75)));
+      g.scale(params.rx || 18, params.ry || 12, params.rz || 14);
+      return g;
+    }
+    case "planesurf": {
+      const g = new PlaneGeometry(params.width || 40, params.depth || 30, 4, 4);
+      g.rotateX(-Math.PI / 2);
+      return g;
+    }
+    case "ruledsurf": {
+      const A = parseSweepPath(params.railA), B = parseSweepPath(params.railB);
+      if (!A || !B) return new BoxGeometry(20, 20, 20);
+      const cols = 32, rows = Math.max(1, Math.round(params.rows || 10));
+      const ca = new CatmullRomCurve3(A, false, "centripetal");
+      const cb = new CatmullRomCurve3(B, false, "centripetal");
+      const positions = [], indices = [];
+      for (let r = 0; r <= rows; r++) {
+        const s2 = r / rows;
+        for (let c = 0; c <= cols; c++) {
+          const t = c / cols;
+          const P = ca.getPointAt(t).lerp(cb.getPointAt(t), s2);
+          positions.push(P.x, P.y, P.z);
+        }
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1;
+        indices.push(a, d, b, b, d, e);
+      }
+      const g = new BufferGeometry();
+      g.setAttribute("position", new Float32BufferAttribute(positions, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
+    case "loftsurf": {
+      const N = Math.max(12, Math.round(params.segments || 40));
+      const rows = Math.max(1, Math.round(params.rows || 6));
+      const bot = nxProfilePoints(params.bottomKind, params, N, params.customBottom);
+      const top = nxProfilePoints(params.topKind, params, N, params.customTop, params.topRadius, params.topRadiusZ);
+      if (!bot || !top) return new BoxGeometry(20, 20, 20);
+      const H = params.height || 30, ox = params.topOffsetX || 0, oz = params.topOffsetZ || 0;
+      const positions = [], indices = [];
+      for (let r = 0; r <= rows; r++) {
+        const s2 = r / rows;
+        for (let j = 0; j < N; j++) {
+          positions.push(
+            bot[j].x + (top[j].x + ox - bot[j].x) * s2,
+            H * s2,
+            bot[j].y + (top[j].y + oz - bot[j].y) * s2
+          );
+        }
+      }
+      for (let r = 0; r < rows; r++) for (let j = 0; j < N; j++) {
+        const j2 = (j + 1) % N;
+        const a = r * N + j, b = r * N + j2, d = (r + 1) * N + j, e = (r + 1) * N + j2;
+        indices.push(a, d, b, b, d, e);
+      }
+      const g = new BufferGeometry();
+      g.setAttribute("position", new Float32BufferAttribute(positions, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
+    case "curve": {
+      const kind = params.curveKind || "free";
+      let pts = [], closed = false;
+      const R = params.radius || 14, RZ = params.radiusZ || 10;
+      if (kind === "circle" || kind === "ellipse") {
+        closed = true;
+        for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; pts.push(new Vector3(Math.cos(a) * R, 0, Math.sin(a) * (kind === "ellipse" ? RZ : R))); }
+      } else if (kind === "arc") {
+        const total = MathUtils.degToRad(params.arcAngle || 270);
+        for (let i = 0; i <= 32; i++) { const a = i / 32 * total; pts.push(new Vector3(Math.cos(a) * R, 0, Math.sin(a) * R)); }
+      } else if (kind === "helix") {
+        const turns = params.turns || 3, pitch = params.pitch || 6;
+        for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * turns * Math.PI * 2; pts.push(new Vector3(Math.cos(a) * R, t * turns * pitch, Math.sin(a) * R)); }
+      } else if (kind === "spiral") {
+        const turns = params.turns || 3;
+        for (let i = 0; i <= 96; i++) { const t = i / 96, a = t * turns * Math.PI * 2, r = R * t; pts.push(new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+      } else {
+        const P = parseSweepPath(params.curvePoints);
+        if (!P) return new BoxGeometry(20, 20, 20);
+        pts = P;
+      }
+      const curve = new CatmullRomCurve3(pts, closed, "centripetal");
+      return new TubeGeometry(curve, Math.max(8, Math.round(params.segments || 64)), params.wireRadius || 0.8, 6, closed);
+    }
+    case "point": {
+      return new SphereGeometry(params.radius || 1.5, 12, 10);
+    }
     case "revolve": {
       if (!rawGeoData || !rawGeoData.points) return new CylinderGeometry(12, 12, 24, 32);
       const pts = rawGeoData.points.map((p) => new Vector2(Math.max(0.2, Math.abs(p.x)), p.y));
@@ -32188,6 +32475,24 @@ function getDefaultParams(type) {
       return { outerRadius: 15, innerRadius: 10, height: 25, segments: 36 };
     case "helix":
       return { coilRadius: 12, wireRadius: 1.6, pitch: 5, turns: 5 };
+    case "sweep":
+      return { sweepKind: "circle", pathPoints: "-45,0,0;-45,35,0;0,60,0;45,35,0;45,0,0", sectionSizes: "10;10;8;10;10", twist: 0, segments: 48 };
+    case "pyramid":
+      return { radius: 16, height: 26, sides: 4 };
+    case "frustum":
+      return { radiusTop: 9, radiusBottom: 16, height: 22, sides: 4 };
+    case "ellipsoid":
+      return { rx: 18, ry: 12, rz: 14, segments: 32 };
+    case "planesurf":
+      return { width: 40, depth: 30 };
+    case "ruledsurf":
+      return { railA: "-40,0,0;-15,6,6;15,6,-6;40,0,0", railB: "-30,55,0;0,68,8;30,55,0", rows: 10 };
+    case "loftsurf":
+      return { bottomKind: "rect", topKind: "circle", width: 40, depth: 28, radius: 14, radiusZ: 11, sides: 6, height: 34, segments: 40, rows: 6, topOffsetX: 0, topOffsetZ: 0, topRadius: 4, topRadiusZ: 4, customBottom: "-20,-14;20,-14;20,14;-20,14", customTop: "10,0;3,3;0,10;-3,3;-10,0;-3,-3;0,-10;3,-3" };
+    case "curve":
+      return { curveKind: "free", curvePoints: "-45,2,0;-20,26,10;10,34,-8;45,10,0", radius: 14, radiusZ: 10, arcAngle: 270, turns: 3, pitch: 6, wireRadius: 0.8, segments: 64 };
+    case "point":
+      return { radius: 1.5 };
     case "gear":
       return { teeth: 18, module: 2, thickness: 8, boreRadius: 5 };
     case "loft":
@@ -33670,8 +33975,8 @@ function updateInspectorUI(transformOnly = false) {
       const row = document.createElement("div");
       row.className = "flex items-center justify-between";
       const label = PARAM_LABELS[key] || key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
-      if (key === "bottomKind" || key === "topKind" || key === "midKind") {
-        const kindOptions = [["circle", "\u5186"], ["ellipse", "\u6955\u5186"], ["rect", "\u56DB\u89D2"], ["triangle", "\u4E09\u89D2\u5F62"], ["polygon", "\u591A\u89D2\u5F62"], ["custom", "\u30AB\u30B9\u30BF\u30E0\uFF08\u70B9\u5217\uFF09"]];
+      if (key === "bottomKind" || key === "topKind" || key === "midKind" || key === "sweepKind" || key === "curveKind") {
+        const kindOptions = key === "sweepKind" ? [["circle", "\u5186"], ["rect", "\u56DB\u89D2"]] : key === "curveKind" ? [["line", "\u76F4\u7DDA"], ["polyline", "\u30DD\u30EA\u30E9\u30A4\u30F3"], ["free", "\u81EA\u7531\u66F2\u7DDA"], ["circle", "\u5186"], ["arc", "\u5186\u5F27"], ["ellipse", "\u6955\u5186"], ["helix", "\u3089\u305B\u3093"], ["spiral", "\u6E26\u5DFB\u304D"]] : [["circle", "\u5186"], ["ellipse", "\u6955\u5186"], ["rect", "\u56DB\u89D2"], ["triangle", "\u4E09\u89D2\u5F62"], ["polygon", "\u591A\u89D2\u5F62"], ["custom", "\u30AB\u30B9\u30BF\u30E0\uFF08\u70B9\u5217\uFF09"]];
         row.innerHTML = `
               <span class="text-[11px] text-cad-muted">${label}</span>
               <select class="w-20 text-right">
@@ -33701,6 +34006,28 @@ function updateInspectorUI(transformOnly = false) {
             return;
           }
           body.params[key] = inp2.value;
+          rebuildNodeGeometry(body);
+          saveHistorySnapshot();
+        });
+        paramFields.appendChild(row);
+        return;
+      }
+      if (key === "pathPoints" || key === "sectionSizes" || key === "curvePoints" || key === "railA" || key === "railB") {
+        const escVal = String(val ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        const isPath = key === "pathPoints";
+        row.innerHTML = `
+              <span class="text-[11px] text-cad-muted">${label}</span>
+              <input type="text" value="${escVal}" class="flex-1 min-w-0 ml-2 text-right" placeholder="${isPath ? "x,y,z;x,y,z;..." : "\u5186=\u534A\u5F84 / \u56DB\u89D2=\u5E45,\u5965\u884C\u304D"}">
+            `;
+        const inp3 = row.querySelector("input");
+        inp3.addEventListener("change", () => {
+          const ok = isPath ? parseSweepPath(inp3.value) : parseSweepSizes(inp3.value);
+          if (!ok) {
+            showToast(isPath ? "中心線が不正です（\u0022x,y,z;x,y,z;...\u0022 の形式で2点以上を指定してください）" : "断面サイズ列が不正です（円=半径、四角=幅,奥行き を ; 区切りで指定してください）", true);
+            inp3.value = body.params[key] ?? "";
+            return;
+          }
+          body.params[key] = inp3.value;
           rebuildNodeGeometry(body);
           saveHistorySnapshot();
         });
@@ -35557,6 +35884,27 @@ document.getElementById("modal-apply").addEventListener("click", () => {
   const b = findNodeById(selectedIds[0]);
   if (!b) {
     modalBackdrop.classList.add("hidden");
+    return;
+  }
+  if (modalMode === "deform") {
+    const op = document.getElementById("deform-op").value;
+    const val = parseFloat(document.getElementById("deform-val").value) || 0;
+    modalBackdrop.classList.add("hidden");
+    nxApplyDeform(b, op, val);
+    return;
+  }
+  if (modalMode === "pointgrid") {
+    const gx = Math.max(1, Math.min(20, parseInt(document.getElementById("pg-nx").value) || 3));
+    const gy = Math.max(1, Math.min(20, parseInt(document.getElementById("pg-ny").value) || 1));
+    const gz = Math.max(1, Math.min(20, parseInt(document.getElementById("pg-nz").value) || 3));
+    const sp = parseFloat(document.getElementById("pg-spacing").value) || 20;
+    modalBackdrop.classList.add("hidden");
+    nxMakePointGrid(gx, gy, gz, sp);
+    return;
+  }
+  if (modalMode === "analysis") {
+    modalBackdrop.classList.add("hidden");
+    resetModalChrome();
     return;
   }
   if (modalMode === "mirror") {
@@ -41885,7 +42233,13 @@ function placeNewBody(body) {
     return;
   }
   const others = getTopLevelBodies().filter((b) => b.id !== body.id && b.visible);
-  if (others.length === 0) return;
+  if (others.length === 0) {
+    body.mesh.updateMatrixWorld(true);
+    const mb = new Box3().setFromObject(body.mesh);
+    if (isFinite(mb.min.y) && Math.abs(mb.min.y) > 0.001) body.mesh.position.y -= mb.min.y;
+    body.mesh.updateMatrixWorld(true);
+    return;
+  }
   const sceneBox = new Box3();
   others.forEach((b) => sceneBox.expandByObject(b.mesh));
   body.mesh.updateMatrixWorld(true);
@@ -41971,7 +42325,7 @@ transformControls.addEventListener("change", () => {
 });
 
 /* ----- 面スケッチ＋引っ張り（プッシュプル） ----- */
-var nxPP = { stage: 0, plane: null, origin: null, U: null, V: null, N: null, pts: [], pts2d: null, cu: 0, cv: 0, dots: [], line: null, rubber: null, preview: null, depth: 0, lastBuilt: null };
+var nxPP = { stage: 0, plane: null, origin: null, U: null, V: null, N: null, pts: [], pts2d: null, cu: 0, cv: 0, dots: [], line: null, rubber: null, preview: null, depth: 0, lastBuilt: null, asSurface: false };
 function nxRayAxisT(ray, O, N) {
   const r = ray.direction, o = ray.origin;
   const w0 = o.clone().sub(O);
@@ -42027,6 +42381,29 @@ function nxPPCloseLoop() {
   const us = nxPP.pts2d.map((p) => p.x), vs = nxPP.pts2d.map((p) => p.y);
   nxPP.cu = (Math.min(...us) + Math.max(...us)) / 2;
   nxPP.cv = (Math.min(...vs) + Math.max(...vs)) / 2;
+  if (nxPP.asSurface) {
+    const q = nxPPBasisQuat();
+    const eul = new Euler().setFromQuaternion(q, "XYZ");
+    const pos = nxPP.origin.clone()
+      .addScaledVector(nxPP.U, nxPP.cu)
+      .addScaledVector(nxPP.V, nxPP.cv);
+    const sbody = createCadNode({
+      name: `サーフェス_${idCounter}`,
+      type: "surface",
+      params: {},
+      rawGeoData: { points: nxPP.pts2d.map((p) => ({ ...p })) },
+      position: [pos.x, pos.y, pos.z],
+      rotation: [MathUtils.radToDeg(eul.x), MathUtils.radToDeg(eul.y), MathUtils.radToDeg(eul.z)],
+      materialKey: "aluminum",
+      customColor: "#7dd3fc"
+    });
+    sbody.mesh.material.side = DoubleSide;
+    sbody.mesh.material.needsUpdate = true;
+    nxPPCleanup();
+    selectNodes([sbody.id]);
+    showToast("サーフェス（面）を作成しました。「厚み付け」でソリッドにできます");
+    return;
+  }
   nxPP.stage = 3;
   nxPP.depth = 0;
   nxPP.lastBuilt = null;
@@ -42066,6 +42443,9 @@ function nxPPCleanup() {
   nxHideHud();
   const b = document.getElementById("btn-pushpull");
   if (b) b.classList.remove("active");
+  const b2 = document.getElementById("btn-surface");
+  if (b2) b2.classList.remove("active");
+  nxPP.asSurface = false;
 }
 function cancelPushPull() {
   if (nxPP.stage === 0) return;
@@ -42083,7 +42463,7 @@ function nxPPClick(hits) {
       nxPP.U = new Vector3().crossVectors(ref, nxPP.N).normalize();
       nxPP.V = new Vector3().crossVectors(nxPP.N, nxPP.U).normalize();
       nxPP.stage = 2;
-      showToast("面の上でクリックして頂点を追加。始点の近くをクリック（またはEnter）で閉じると引っ張り開始。Backspaceで1点戻る");
+      showToast(nxPP.asSurface ? "面の上でクリックして頂点を追加。始点の近くをクリック（またはEnter）で閉じるとサーフェスができます。Backspaceで1点戻る" : "面の上でクリックして頂点を追加。始点の近くをクリック（またはEnter）で閉じると引っ張り開始。Backspaceで1点戻る");
     }
     return true;
   }
@@ -42111,9 +42491,265 @@ function nxPPClick(hits) {
 document.getElementById("btn-pushpull").addEventListener("click", () => {
   if (nxPP.stage > 0) { cancelPushPull(); return; }
   clearFacePlace();
+  nxPP.asSurface = false;
   nxPP.stage = 1;
   document.getElementById("btn-pushpull").classList.add("active");
   showToast("引っ張り：まず、線を描きたい面をクリックしてください（Escで取消）");
+});
+document.getElementById("btn-surface").addEventListener("click", () => {
+  if (nxPP.stage > 0) { cancelPushPull(); }
+  clearFacePlace();
+  nxPP.asSurface = true;
+  nxPP.stage = 1;
+  document.getElementById("btn-surface").classList.add("active");
+  showToast("サーフェス：まず、面を作りたい面をクリックしてください（Escで取消）");
+});
+
+/* ----- 厚み付け（サーフェス→ソリッド） ----- */
+var nxThick = { targetId: null, panel: null };
+function nxThickHidePanel() {
+  if (nxThick.panel) { nxThick.panel.remove(); nxThick.panel = null; }
+}
+function nxThickExec(t) {
+  const body = findNodeById(nxThick.targetId);
+  nxThickHidePanel();
+  if (!body) { showToast("サーフェスが見つかりません", true); return; }
+  const pts = body.type === "planesurf"
+    ? [{ x: -body.params.width / 2, y: -body.params.depth / 2 }, { x: body.params.width / 2, y: -body.params.depth / 2 }, { x: body.params.width / 2, y: body.params.depth / 2 }, { x: -body.params.width / 2, y: body.params.depth / 2 }]
+    : (body.rawGeoData && body.rawGeoData.points);
+  if (!pts || pts.length < 3) { showToast("サーフェスの輪郭データがありません", true); return; }
+  const N = new Vector3(0, 1, 0).applyQuaternion(body.mesh.quaternion).normalize();
+  const pos = body.mesh.position.clone().addScaledVector(N, t / 2);
+  const e = body.mesh.rotation;
+  const solid = createCadNode({
+    name: body.name + "_厚み",
+    type: "extrude",
+    params: { depth: t, bevel: 0 },
+    rawGeoData: { points: pts.map((p) => ({ ...p })) },
+    position: [pos.x, pos.y, pos.z],
+    rotation: [MathUtils.radToDeg(e.x), MathUtils.radToDeg(e.y), MathUtils.radToDeg(e.z)],
+    materialKey: body.materialKey || "aluminum"
+  });
+  selectNodes([solid.id]);
+  showToast(`「${body.name}」に厚み ${t} mm を付けてソリッド化しました`);
+}
+document.getElementById("btn-thicken").addEventListener("click", () => {
+  if (nxThick.panel) { nxThickHidePanel(); return; }
+  if (selectedIds.length !== 1) { showToast("先に、サーフェスを1つ選択してください", true); return; }
+  const body = findNodeById(selectedIds[0]);
+  if (!body || body.parentId || (body.type !== "surface" && body.type !== "planesurf")) { showToast("厚み付けはサーフェス専用です。サーフェス（面スケッチ／平面）を1つ選択してください", true); return; }
+  cancelPushPull();
+  clearFacePlace();
+  nxThick.targetId = body.id;
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:81;background:rgba(8,15,30,0.92);border:1px solid #7dd3fc;color:#e0f2fe;font-size:12px;padding:8px 10px;border-radius:10px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,0.4)";
+  panel.innerHTML = "<span>厚み付け：厚み</span>";
+  const inp = document.createElement("input");
+  inp.type = "number"; inp.value = "2"; inp.min = "0.1"; inp.step = "0.5";
+  inp.style.cssText = "width:64px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:4px 6px;font-size:12px";
+  panel.appendChild(inp);
+  const mkBtn = (label, fn) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px";
+    b.addEventListener("click", fn);
+    panel.appendChild(b);
+  };
+  mkBtn("実行", () => {
+    const t = parseFloat(inp.value);
+    if (!isFinite(t) || t <= 0) { showToast("厚みは0より大きい数で指定してください", true); return; }
+    nxThickExec(Math.round(t * 100) / 100);
+  });
+  mkBtn("やめる", () => nxThickHidePanel());
+  document.body.appendChild(panel);
+  nxThick.panel = panel;
+});
+
+/* ----- 変形（ツイスト・ベンド・テーパ・シア・法線反転） ----- */
+function nxApplyDeform(body, op, val) {
+  try {
+    body.mesh.updateMatrixWorld(true);
+    const geo = body.mesh.geometry.clone();
+    geo.applyMatrix4(body.mesh.matrixWorld);
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const size = bb.getSize(new Vector3());
+    const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    const H = Math.max(0.0001, size.y), minY = bb.min.y;
+    const pos = geo.attributes.position;
+    const v = new Vector3();
+    if (op === "flip") {
+      if (geo.index) {
+        const idx = geo.index.array;
+        for (let i = 0; i + 2 < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+        geo.index.needsUpdate = true;
+      } else {
+        const a = new Vector3(), b2 = new Vector3();
+        for (let i = 0; i + 2 < pos.count; i += 3) {
+          a.fromBufferAttribute(pos, i + 1); b2.fromBufferAttribute(pos, i + 2);
+          pos.setXYZ(i + 1, b2.x, b2.y, b2.z); pos.setXYZ(i + 2, a.x, a.y, a.z);
+        }
+      }
+    } else {
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const t = (v.y - minY) / H;
+        if (op === "twist") {
+          const a = MathUtils.degToRad(val) * t, c = Math.cos(a), sn = Math.sin(a);
+          const dx = v.x - cx, dz = v.z - cz;
+          v.x = cx + dx * c - dz * sn; v.z = cz + dx * sn + dz * c;
+        } else if (op === "bend") {
+          const ang = MathUtils.degToRad(val);
+          if (Math.abs(ang) > 0.001) {
+            const R = H / Math.abs(ang);
+            const th = (v.y - minY) / R * Math.sign(ang);
+            v.x = v.x + (R - R * Math.cos(th)) * Math.sign(ang);
+            v.y = minY + R * Math.sin(th);
+          }
+        } else if (op === "taper") {
+          const f = 1 + (val / 100 - 1) * t;
+          v.x = cx + (v.x - cx) * f; v.z = cz + (v.z - cz) * f;
+        } else if (op === "shear") {
+          v.x += Math.tan(MathUtils.degToRad(val)) * (v.y - minY);
+        }
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
+    const nc = geo.boundingBox.getCenter(new Vector3());
+    geo.translate(-nc.x, -nc.y, -nc.z);
+    const matKey = body.materialKey;
+    deleteNodeRecursive(body.id, true);
+    const nb = createCadNode({
+      name: body.name + "_変形",
+      type: "imported",
+      geometry: geo,
+      rawGeoData: extractRawGeoData(geo),
+      position: [nc.x, nc.y, nc.z],
+      materialKey: matKey,
+      skipHistory: true
+    });
+    selectNodes([nb.id]);
+    saveHistorySnapshot();
+    showToast("変形を適用しました（形は固定されました）");
+  } catch (e) {
+    console.error(e);
+    showToast("変形に失敗しました", true);
+  }
+}
+document.getElementById("btn-deform").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("変形するボディを1つ選択してください", true); return; }
+  modalMode = "deform";
+  document.getElementById("modal-title").textContent = "変形";
+  modalBody.innerHTML = `
+    <div class="flex items-center justify-between"><span class="text-cad-muted">種類:</span><select id="deform-op" class="w-36"><option value="twist">ツイスト（ねじり）</option><option value="bend">ベンド（曲げ）</option><option value="taper">テーパ（先細り）</option><option value="shear">シア（傾斜）</option><option value="flip">法線反転</option></select></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">値:</span><input type="number" id="deform-val" value="30" step="1" class="w-20 text-right"></div>
+    <p class="text-[10px] text-cad-muted">ツイスト／ベンド／シアは角度（度）、テーパは上端の倍率（％、100＝そのまま）です。法線反転は値を無視します。適用すると形は固定され、寸法の再編集はできなくなります。</p>`;
+  modalBackdrop.classList.remove("hidden");
+});
+
+/* ----- 点グリッド ----- */
+function nxMakePointGrid(gx, gy, gz, sp) {
+  const pts = [];
+  for (let i = 0; i < gx; i++) for (let j = 0; j < gy; j++) for (let k = 0; k < gz; k++)
+    pts.push(new Vector3((i - (gx - 1) / 2) * sp, j * sp, (k - (gz - 1) / 2) * sp));
+  if (pts.length > 1000) { showToast("点が多すぎます（上限 1,000 点）", true); return; }
+  const geo = nxMergeSpheres(pts, 1.1, 8);
+  const body = createCadNode({
+    name: `点グリッド_${idCounter}`,
+    type: "imported",
+    geometry: geo,
+    rawGeoData: extractRawGeoData(geo),
+    position: [0, 0, 0],
+    materialKey: "aluminum",
+    customColor: "#fbbf24"
+  });
+  selectNodes([body.id]);
+  showToast(`点グリッドを作成しました（${pts.length} 点）`);
+}
+document.getElementById("btn-pointgrid").addEventListener("click", () => {
+  modalMode = "pointgrid";
+  document.getElementById("modal-title").textContent = "点グリッド";
+  modalBody.innerHTML = `
+    <div class="flex items-center justify-between"><span class="text-cad-muted">X方向の数:</span><input type="number" id="pg-nx" value="3" min="1" max="20" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">Y方向の数（高さ）:</span><input type="number" id="pg-ny" value="1" min="1" max="20" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">Z方向の数:</span><input type="number" id="pg-nz" value="3" min="1" max="20" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">間隔 (mm):</span><input type="number" id="pg-spacing" value="20" step="1" class="w-20 text-right"></div>
+    <p class="text-[10px] text-cad-muted">等間隔の点（小さな球）をまとめて1つのボディとして作ります。上限 1,000 点。</p>`;
+  modalBackdrop.classList.remove("hidden");
+});
+
+/* ----- 頂点抽出 ----- */
+document.getElementById("btn-extract-points").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("頂点を抽出するボディを1つ選択してください", true); return; }
+  const body = findNodeById(selectedIds[0]);
+  if (!body) return;
+  const posA = body.mesh.geometry.attributes.position;
+  const seen = new Set();
+  const pts = [];
+  const v = new Vector3();
+  for (let i = 0; i < posA.count && pts.length < 2000; i++) {
+    v.fromBufferAttribute(posA, i);
+    const key = Math.round(v.x * 100) + "," + Math.round(v.y * 100) + "," + Math.round(v.z * 100);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pts.push(v.clone());
+  }
+  const geo = nxMergeSpheres(pts, 1.1, 8);
+  const e = body.mesh.rotation;
+  const nb = createCadNode({
+    name: body.name + "_頂点",
+    type: "imported",
+    geometry: geo,
+    rawGeoData: extractRawGeoData(geo),
+    position: body.mesh.position.toArray(),
+    rotation: [MathUtils.radToDeg(e.x), MathUtils.radToDeg(e.y), MathUtils.radToDeg(e.z)],
+    scale: body.mesh.scale.toArray(),
+    materialKey: "aluminum",
+    customColor: "#fbbf24"
+  });
+  selectNodes([nb.id]);
+  showToast(`頂点を抽出しました（${pts.length} 点）`);
+});
+
+/* ----- 解析（体積・表面積・重心） ----- */
+document.getElementById("btn-analysis").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("解析するボディを1つ選択してください", true); return; }
+  const body = findNodeById(selectedIds[0]);
+  if (!body) return;
+  body.mesh.updateMatrixWorld(true);
+  const src = body.mesh.geometry.clone().applyMatrix4(body.mesh.matrixWorld);
+  const g2 = src.index ? src.toNonIndexed() : src;
+  const pp = g2.attributes.position;
+  let vol = 0, area = 0;
+  const cen = new Vector3();
+  const va = new Vector3(), vb = new Vector3(), vc = new Vector3(), ab = new Vector3(), ac = new Vector3(), cr = new Vector3();
+  for (let i = 0; i + 2 < pp.count; i += 3) {
+    va.fromBufferAttribute(pp, i); vb.fromBufferAttribute(pp, i + 1); vc.fromBufferAttribute(pp, i + 2);
+    const tv = va.dot(cr.crossVectors(vb, vc)) / 6;
+    vol += tv;
+    cen.addScaledVector(new Vector3().addVectors(va, vb).add(vc), tv / 4);
+    area += ab.subVectors(vb, va).cross(ac.subVectors(vc, va)).length() / 2;
+  }
+  if (Math.abs(vol) > 1e-9) cen.divideScalar(vol);
+  const bb = new Box3().setFromObject(body.mesh);
+  const sz = bb.getSize(new Vector3());
+  const f1 = (x) => (Math.round(x * 10) / 10).toLocaleString();
+  const f2 = (x) => (Math.round(x * 100) / 100).toLocaleString();
+  modalMode = "analysis";
+  document.getElementById("modal-title").textContent = "解析：" + body.name;
+  modalBody.innerHTML = `
+    <table class="w-full">
+      <tr><td class="text-cad-muted py-0.5">体積</td><td class="text-right">${f1(Math.abs(vol))} mm³</td></tr>
+      <tr><td class="text-cad-muted py-0.5">表面積</td><td class="text-right">${f1(area)} mm²</td></tr>
+      <tr><td class="text-cad-muted py-0.5">重心</td><td class="text-right">X ${f2(cen.x)} / Y ${f2(cen.y)} / Z ${f2(cen.z)}</td></tr>
+      <tr><td class="text-cad-muted py-0.5">寸法（外形）</td><td class="text-right">${f2(sz.x)} × ${f2(sz.y)} × ${f2(sz.z)} mm</td></tr>
+      <tr><td class="text-cad-muted py-0.5">頂点数／面数</td><td class="text-right">${pp.count.toLocaleString()} ／ ${Math.floor(pp.count / 3).toLocaleString()}</td></tr>
+    </table>
+    <p class="text-[10px] text-cad-muted">サーフェスなど開いた形状では、体積と重心は参考値です。</p>`;
+  modalBackdrop.classList.remove("hidden");
 });
 window.addEventListener("pointermove", (e) => {
   if (nxPP.stage !== 2 && nxPP.stage !== 3) return;
@@ -42141,6 +42777,7 @@ document.addEventListener("keydown", (e) => {
     if (nxPP.stage > 0) cancelPushPull();
     else if (nxCut.armed) { nxCut.armed = false; showToast("平面カットを取消しました"); }
     else if (nxCut.panel) nxCutHidePanel();
+    else if (nxThick.panel) nxThickHidePanel();
     else if (facePlace.armed || facePlace.pending) { clearFacePlace(); showToast("面に配置を解除しました"); }
   } else if (e.key === "Enter" && nxPP.stage === 2) {
     if (nxPP.pts.length >= 3) nxPPCloseLoop();
@@ -42370,7 +43007,7 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}</table>
     ${h("ショートカット")}
     <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "全体表示")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}
