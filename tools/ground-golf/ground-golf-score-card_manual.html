@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>グラウンド・ゴルフ スコアカード 操作マニュアル</title>
+<style>
+  :root{
+    --bg:#f6f4ea; --card:#ffffff; --card-soft:#eef3e2;
+    --ink:#22301c; --ink-soft:#4c5a42;
+    --line:#c9d4b4;
+    --green:#2e7d32; --green-deep:#1b5e20; --green-soft:#dcebd2;
+    --gold:#9a6d00; --gold-bg:#fdf0cd;
+    --danger:#b3352b; --danger-bg:#fbe9e6;
+    --shadow:0 2px 10px rgba(34,48,28,.12);
+    --radius:18px;
+    --base:21px;
+  }
+  html.fs-big{ --base:25px; }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141a11; --card:#20281b; --card-soft:#28331f;
+      --ink:#eef3e2; --ink-soft:#c2cfb0;
+      --line:#46543a;
+      --green:#7cc47f; --green-deep:#a5d6a7; --green-soft:#2c3d24;
+      --gold:#f0c75e; --gold-bg:#4a3d16;
+      --danger:#ef9a92; --danger-bg:#47241f;
+      --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP","Meiryo",sans-serif;
+    font-size:var(--base); line-height:1.75;
+  }
+  button,[role="button"],summary{ min-height:48px; }
+  main{ max-width:880px; margin:0 auto; padding:20px 16px 64px; }
+
+  /* ===== 表紙 ===== */
+  .cover{
+    background:var(--green-deep); color:#fff; border-radius:24px;
+    padding:34px 26px 28px; text-align:center; box-shadow:var(--shadow);
+  }
+  @media (prefers-color-scheme: dark){ .cover{ background:#2c4a26; } }
+  .cover .tool-name{ font-size:.95em; font-weight:700; opacity:.9; margin:0 0 6px; }
+  .cover h1{ font-size:1.9em; line-height:1.35; margin:0 0 10px; font-weight:800; }
+  .cover .lead{ font-size:1.05em; margin:0; font-weight:700; }
+  .cover .meta{
+    margin-top:22px; padding-top:16px; border-top:1px solid rgba(255,255,255,.4);
+    font-size:.85em; text-align:left; line-height:1.9;
+  }
+  .cover .meta b{ color:#fff; }
+
+  /* 文字サイズ切替 */
+  .fontsize-bar{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background:var(--card); border:2px solid var(--line); border-radius:var(--radius);
+    padding:14px 18px; margin-top:16px; box-shadow:var(--shadow);
+  }
+  .fontsize-bar .lbl{ font-weight:800; }
+  .fontsize-bar button{
+    min-width:110px; padding:8px 18px; border-radius:999px;
+    border:3px solid var(--green); background:var(--card); color:var(--green-deep);
+    font-weight:800; font-size:1em; cursor:pointer;
+  }
+  .fontsize-bar button[aria-pressed="true"]{ background:var(--green); color:#fff; }
+  @media (prefers-color-scheme: dark){
+    .fontsize-bar button{ color:var(--green-deep); }
+    .fontsize-bar button[aria-pressed="true"]{ color:#14230f; }
+  }
+
+  /* ===== 目次 ===== */
+  .toc{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:22px; margin-top:18px; box-shadow:var(--shadow); }
+  .toc h2{ margin:0 0 12px; font-size:1.3em; }
+  .toc ol{ list-style:none; margin:0; padding:0; }
+  .toc li{ margin:10px 0; }
+  .toc a{
+    display:flex; align-items:center; gap:14px;
+    min-height:60px; padding:10px 16px;
+    background:var(--card-soft); border:2px solid var(--line); border-radius:14px;
+    color:var(--ink); text-decoration:none; font-weight:800; font-size:1.02em;
+  }
+  .toc a:active{ background:var(--green-soft); }
+  .toc .no{
+    flex:none; width:2em; height:2em; border-radius:50%;
+    background:var(--green); color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-size:.95em;
+  }
+  .toc .sub{ display:block; font-size:.78em; font-weight:700; color:var(--ink-soft); }
+
+  /* ===== 章 ===== */
+  section.chap{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px 22px; margin-top:22px; box-shadow:var(--shadow);
+  }
+  h2.chap-title{
+    margin:0 0 6px; font-size:1.45em; line-height:1.4; font-weight:800;
+    display:flex; align-items:center; gap:12px;
+  }
+  h2.chap-title .step{
+    flex:none; background:var(--green); color:#fff; border-radius:50%;
+    width:1.9em; height:1.9em; display:inline-flex; align-items:center; justify-content:center; font-size:.9em;
+  }
+  h3{ font-size:1.18em; margin:30px 0 8px; padding-left:12px; border-left:8px solid var(--green); line-height:1.45; }
+  h3:first-of-type{ margin-top:18px; }
+  p{ margin:8px 0; }
+  .small{ font-size:.85em; color:var(--ink-soft); }
+
+  /* 手順 */
+  ol.steps{ list-style:none; margin:12px 0; padding:0; counter-reset:st; }
+  ol.steps > li{
+    counter-increment:st; position:relative;
+    padding:6px 0 14px 64px; min-height:52px;
+  }
+  ol.steps > li::before{
+    content:counter(st);
+    position:absolute; left:0; top:2px;
+    width:48px; height:48px; border-radius:50%;
+    background:var(--green); color:#fff;
+    font-size:1.3em; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  ol.steps > li + li{ border-top:1px dashed var(--line); padding-top:16px; }
+  ol.steps > li + li::before{ top:12px; }
+
+  .btn-name{
+    display:inline-block; font-weight:800; color:var(--green-deep);
+    background:var(--green-soft); border:2px solid var(--green);
+    border-radius:10px; padding:1px 12px; white-space:nowrap;
+  }
+  .btn-name.gold{ background:var(--gold-bg); border-color:var(--gold); color:var(--gold); }
+  .btn-name.red{ background:var(--danger-bg); border-color:var(--danger); color:var(--danger); }
+
+  .note,.warn,.tip{ border-radius:14px; padding:14px 18px; margin:14px 0; }
+  .note{ background:var(--card-soft); border:2px solid var(--line); }
+  .warn{ background:var(--danger-bg); border:2px solid var(--danger); }
+  .tip{ background:var(--gold-bg); border:2px solid var(--gold); }
+  .note .t,.warn .t,.tip .t{ font-weight:800; display:block; margin-bottom:4px; font-size:1.05em; }
+
+  /* ===== 画面の見本 ===== */
+  .mock{
+    border:3px solid var(--green-deep); border-radius:18px; overflow:hidden;
+    margin:16px 0; background:var(--card);
+  }
+  .mock .mock-cap{
+    background:var(--green-deep); color:#fff; font-weight:800;
+    padding:8px 16px; font-size:.9em;
+  }
+  @media (prefers-color-scheme: dark){ .mock .mock-cap{ background:#2c4a26; } }
+  .mock .mock-body{ padding:16px; }
+  .mock-status{
+    background:var(--green-deep); color:#fff; border-radius:12px; padding:12px 16px;
+    font-weight:800; font-size:1.1em; display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center;
+  }
+  @media (prefers-color-scheme: dark){ .mock-status{ background:#2c4a26; } }
+  .mock-status .pill{ background:rgba(255,255,255,.2); border-radius:999px; padding:2px 14px; font-size:.8em; }
+  .mock-entry{ border:2px solid var(--green); background:var(--card-soft); border-radius:14px; padding:12px 14px; margin-top:12px; }
+  .mock-entry .nm{ font-size:1.15em; font-weight:800; }
+  .mock-stepper{ display:flex; align-items:center; gap:14px; margin-top:8px; flex-wrap:wrap; }
+  .mock-stepper .pm{
+    width:64px; height:64px; border-radius:50%; border:none;
+    font-size:1.7em; font-weight:800; line-height:1;
+    background:var(--green); color:#fff; display:inline-flex; align-items:center; justify-content:center; flex:none;
+  }
+  .mock-stepper .pm.minus{ background:var(--card); color:var(--green-deep); border:3px solid var(--green); }
+  .mock-stepper .num{ font-size:2.2em; font-weight:800; min-width:70px; text-align:center; }
+  .mock-quick{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+  .mock-quick .q{
+    min-width:52px; min-height:52px; padding:6px 10px; border-radius:10px;
+    border:2px solid var(--line); background:var(--card); font-weight:800; font-size:1.05em;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .mock-quick .q.sel{ background:var(--green); border-color:var(--green); color:#fff; }
+  .mock-quick .q.stop{ color:var(--danger); border-color:var(--danger); font-size:.85em; }
+  .mock-quick .q.clear{ color:var(--danger); border-color:var(--danger); font-size:.85em; }
+  .mock-nav{ display:flex; gap:10px; margin-top:14px; }
+  .mock-nav .nv{
+    flex:1; min-height:60px; border-radius:12px; font-weight:800; font-size:1.05em;
+    display:flex; align-items:center; justify-content:center; text-align:center; padding:8px;
+  }
+  .mock-nav .nv.prev{ border:3px solid var(--green); color:var(--green-deep); background:var(--card); }
+  .mock-nav .nv.next{ background:var(--green); color:#fff; }
+  .mock-order{ background:var(--green-soft); border:2px solid var(--green); border-radius:12px; padding:10px 14px; margin-top:12px; }
+  .mock-order .ot{ font-weight:800; margin:0 0 4px; }
+  .mock-order ul{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; font-weight:800; font-size:1.05em; }
+  .mock-order .ono{ background:var(--card); border:2px solid var(--green); color:var(--green-deep); border-radius:999px; padding:0 10px; font-size:.85em; margin-right:6px; }
+
+  /* 2つの道具カード */
+  .two-tools{ display:grid; gap:14px; margin:14px 0; }
+  @media (min-width:700px){ .two-tools{ grid-template-columns:1fr 1fr; } }
+  .tool-box{ border:3px solid var(--green); border-radius:16px; padding:18px; background:var(--card-soft); }
+  .tool-box h4{ margin:0 0 6px; font-size:1.15em; }
+  .tool-box .who{ font-weight:800; color:var(--green-deep); }
+
+  /* 表（横に広げない） */
+  table.simple{ border-collapse:collapse; width:100%; margin:12px 0; font-size:.95em; }
+  table.simple th, table.simple td{ border:2px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+  table.simple th{ background:var(--card-soft); font-weight:800; }
+  table.simple td b{ color:var(--green-deep); }
+
+  /* 流れ図 */
+  .flow{ list-style:none; margin:14px 0; padding:0; }
+  .flow li{
+    background:var(--card-soft); border:2px solid var(--green); border-radius:14px;
+    padding:12px 16px; font-weight:800; text-align:center;
+  }
+  .flow li + li{ margin-top:26px; position:relative; }
+  .flow li + li::before{
+    content:"▼"; position:absolute; top:-27px; left:50%; transform:translateX(-50%);
+    color:var(--green); font-size:1em;
+  }
+  .flow .d{ display:block; font-size:.8em; font-weight:700; color:var(--ink-soft); }
+
+  /* Q&A */
+  .qa{ border:2px solid var(--line); border-radius:14px; padding:6px 18px 12px; margin:12px 0; background:var(--card); }
+  .qa .q{ font-weight:800; font-size:1.05em; margin:12px 0 4px; }
+  .qa .q::before{ content:"Ｑ．"; color:var(--green-deep); }
+  .qa .a{ margin:4px 0 8px; }
+  .qa .a::before{ content:"Ａ．"; font-weight:800; color:var(--gold); }
+
+  .top-link{ text-align:right; margin-top:18px; }
+  .top-link a{ color:var(--green-deep); font-weight:800; display:inline-flex; align-items:center; min-height:48px; padding:4px 8px; }
+
+  footer{
+    margin-top:26px; padding:20px; text-align:center; color:var(--ink-soft);
+    font-size:.85em; border-top:2px solid var(--line); line-height:1.9;
+  }
+
+  /* ===== 印刷（A4・紙で配る用） ===== */
+  @media print{
+    @page{ size:A4 portrait; margin:15mm; }
+    body{ background:#fff; color:#000; font-size:13pt; }
+    main{ max-width:none; padding:0; }
+    .fontsize-bar,.top-link{ display:none !important; }
+    .cover{ background:#1b5e20 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; page-break-after:always; }
+    section.chap{ box-shadow:none; border:1.5px solid #999; page-break-before:always; }
+    .toc{ box-shadow:none; page-break-after:always; }
+    .mock,.qa,.tool-box{ page-break-inside:avoid; }
+    a{ color:#000; text-decoration:none; }
+  }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<main id="top">
+
+  <!-- ================= 表紙 ================= -->
+  <div class="cover">
+    <p class="tool-name">Snow Moon　グラウンド・ゴルフ スコア記録ツール</p>
+    <h1>グラウンド・ゴルフ<br>スコアカード<br>操作マニュアル</h1>
+    <p class="lead">大きな文字で、順番どおりに説明します。<br>初めての方でも大丈夫です。</p>
+    <div class="meta">
+      <div><b>スコアカード（記録係用）：</b>Ver.20261127.1.1</div>
+      <div><b>スコア管理表（運営・集計用 Excel）：</b>Ver.20261115.1.0</div>
+      <div><b>作成：</b>Snow Moon　／　<b>作成日：</b>2026年12月1日</div>
+    </div>
+  </div>
+
+  <div class="fontsize-bar">
+    <span class="lbl">このマニュアルの文字：</span>
+    <button type="button" id="fsNormal" aria-pressed="true">ふつう</button>
+    <button type="button" id="fsBig" aria-pressed="false">もっと大きく</button>
+    <span class="small">読みにくいときは「もっと大きく」を押してください。</span>
+  </div>
+
+  <!-- ================= 目次 ================= -->
+  <nav class="toc" aria-label="目次">
+    <h2>もくじ（押すと、その場所へ進みます）</h2>
+    <ol>
+      <li><a href="#hajime"><span class="no">準</span><span>はじめに ― 道具は2つあります<span class="sub">記録係の道具と、運営の道具の違い</span></span></a></li>
+      <li><a href="#ch1"><span class="no">1</span><span>スコアカードの使い方（記録係の方へ）<span class="sub">設定 → 打数を入れる → 順位を見る</span></span></a></li>
+      <li><a href="#ch2"><span class="no">2</span><span>結果を送る・残す<span class="sub">PDF・コピー・LINE・メール・CSV</span></span></a></li>
+      <li><a href="#ch3"><span class="no">3</span><span>Excel集計の使い方（運営の方へ）<span class="sub">CSVを貼るだけで、大会全体を集計します</span></span></a></li>
+      <li><a href="#qa"><span class="no">？</span><span>困ったときは<span class="sub">よくある質問と答え</span></span></a></li>
+      <li><a href="#rule"><span class="no">ル</span><span>ルールのまとめ<span class="sub">ホールインワン・順位の決め方・打順</span></span></a></li>
+    </ol>
+  </nav>
+
+  <!-- ================= はじめに ================= -->
+  <section class="chap" id="hajime">
+    <h2 class="chap-title">はじめに ― 道具は2つあります</h2>
+    <p>この道具は、グラウンド・ゴルフの大会や練習会で、スコア（打数）を記録して、順位まで出すためのものです。<b>ファイルが2つで1セット</b>になっています。自分が使うのはどちらか、最初に確認してください。</p>
+
+    <div class="two-tools">
+      <div class="tool-box">
+        <h4>① スコアカード</h4>
+        <p class="who">使う人：各組の記録係</p>
+        <p>スマホやタブレットで使います。ボールを打った回数を、その場でタップして入れます。アプリを入れる必要はなく、電波の届かない場所でも動きます。</p>
+        <p class="small">ファイル名：ground-golf-score-card.html<br>1組6人まで、最大5周まで記録できます。</p>
+      </div>
+      <div class="tool-box">
+        <h4>② スコア管理表（Excel）</h4>
+        <p class="who">使う人：大会本部・運営</p>
+        <p>パソコンで使います。各組から届いた記録（CSV）を貼るだけで、大会全体の順位・チーム順位・表彰が自動で出ます。</p>
+        <p class="small">ファイル名：ground-golf-score-manager.xlsx<br>無料の表計算ソフト（LibreOfficeなど）でも開けます。</p>
+      </div>
+    </div>
+
+    <h3>全体の流れ</h3>
+    <ol class="flow">
+      <li>記録係が、スマホでスコアを入れる<span class="d">第1章を見てください</span></li>
+      <li>終わったら、結果を送る<span class="d">LINE・メール・CSVなどで本部へ（第2章）</span></li>
+      <li>本部が、Excelに貼って集計する<span class="d">順位と表彰が自動で出ます（第3章）</span></li>
+    </ol>
+
+    <h3>先に知っておくと安心なこと（3つだけ）</h3>
+    <div class="tip">
+      <span class="t">その1　記録は自動で残ります</span>
+      スコアカードは、入れた内容がその機械の中に自動で保存されます。画面を閉じて開き直しても、前回の続きから始められます。消えるのは「全部消す」ボタンを押したときだけです。
+    </div>
+    <div class="tip">
+      <span class="t">その2　計算は機械がやります</span>
+      ホールインワン（1打で入ること）があると、合計から自動で3打引かれます。足し算・引き算を自分でする必要はありません。
+    </div>
+    <div class="tip">
+      <span class="t">その3　間違えても直せます</span>
+      打数はあとからいつでも直せます。あわてず、このマニュアルの順番で進めてください。
+    </div>
+  </section>
+
+  <!-- ================= 第1章 ================= -->
+  <section class="chap" id="ch1">
+    <h2 class="chap-title"><span class="step">1</span>スコアカードの使い方</h2>
+    <p>記録係の方が、スマホやタブレットで使う画面の説明です。画面は下の見本とだいたい同じ形です。</p>
+
+    <h3>1-1　画面を開く・文字を大きくする</h3>
+    <ol class="steps">
+      <li>ファイル（ground-golf-score-card.html）を開きます。画面の一番上に「グラウンド・ゴルフ スコアカード」と出れば大丈夫です。</li>
+      <li>文字が小さいときは、画面上の緑の帯にある<span class="btn-name">文字サイズ</span>のボタンで変えられます。「小・中・大・特大・超特大」の5段階です。最初は「大」になっています。</li>
+    </ol>
+    <div class="mock" aria-label="画面の見本：上の帯">
+      <div class="mock-cap">画面の見本 ― 一番上の帯</div>
+      <div class="mock-body">
+        <div class="mock-status"><span>第1周目・第3ホール</span><span class="pill">2026年○月○日</span><span class="pill">さくらチーム</span></div>
+        <p class="small" style="margin-bottom:0;">この帯に「今は第何周・第何ホールか」と「あと何ホール残っているか」がいつも出ています。迷ったら、まずここを見てください。</p>
+      </div>
+    </div>
+
+    <h3>1-2　はじめの設定（プレーの前に1回だけ）</h3>
+    <p>「<b>1　参加者とチーム名</b>」の欄で、上から順に決めていきます。全部決めたら、最後の大きなボタンを押します。</p>
+    <ol class="steps">
+      <li><b>人数</b>を選びます。「何人でプレーしますか？」の下の数字ボタン（1人〜6人）を押します。</li>
+      <li><b>チーム名</b>を入れます。無くても大丈夫です（空のままで始められます）。</li>
+      <li><b>大会名</b>と<b>コース名</b>は、あれば入れます。あとで作るPDF（印刷する紙）や記録に載ります。</li>
+      <li><b>スタートホール</b>を選びます。何番ホールから始めるかです。ふつうは「1番」です。8番の次は1番に戻って進みます。</li>
+      <li><b>日付</b>を確認します。「プレーした日」が大会の日と違うときは、ここで直してください。この日付が、すべての記録に入ります。</li>
+      <li><b>打ち止めルール</b>を選びます。「打ち止め打数」は、その打数まで打ったらそのホールを終わりにする決まりです。決まりが無い大会では<span class="btn-name">なし</span>を選びます。一番多いのは「打ち止め6打」です。その場合は次に「記録打数」（入らなかったときに記録する数）も選びます。多いのは「記録7打」です。</li>
+      <li><b>名前</b>を入れます。「1人目」「2人目」の欄を押して、一人ずつ名前を書きます。そのまま（プレイヤー1など）でも始められます。</li>
+      <li>一番下の大きな<span class="btn-name">この内容で始める</span>を押します。これで準備が終わりです。</li>
+    </ol>
+    <div class="note">
+      <span class="t">あとで直したいとき</span>
+      始めたあとに名前などを直したくなったら、設定の欄に出る<span class="btn-name">参加者を直す</span>を押してください。入力したスコアは消えません。
+    </div>
+
+    <h3>1-3　打数を入れる（プレー中の操作）</h3>
+    <p>「<b>2　打数を入れる</b>」の欄が、プレー中に使う場所です。ホールごとに、全員分を入れます。</p>
+    <div class="mock" aria-label="画面の見本：打数の入力">
+      <div class="mock-cap">画面の見本 ― 1人分の入力欄</div>
+      <div class="mock-body">
+        <div class="mock-order">
+          <p class="ot">このホールの打順</p>
+          <ul><li><span class="ono">1番</span>山田さん</li><li><span class="ono">2番</span>佐藤さん</li><li><span class="ono">3番</span>鈴木さん</li></ul>
+        </div>
+        <div class="mock-entry">
+          <span class="nm">山田 太郎</span>
+          <div class="mock-stepper"><span class="pm minus">−</span><span class="num">3</span><span>打</span><span class="pm">＋</span></div>
+          <div class="mock-quick"><span>押して入力：</span><span class="q">①</span><span class="q">2</span><span class="q sel">3</span><span class="q">4</span><span class="q">5</span><span class="q">6</span><span class="q stop">入らなかった</span><span class="q clear">消す</span></div>
+        </div>
+        <p class="small" style="margin-bottom:0;">「このホールの打順」は、ホールが進むごとに先頭の人が1人ずつずれます（公式の決め方）。打つ順番に迷ったら、この表示の順に打ってください。</p>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>そのホールを打ち終わったら、その人の欄で打数を入れます。入れ方は2通りあります。<br>・大きな<span class="btn-name">＋</span>と<span class="btn-name">−</span>のボタンで数を合わせる<br>・下の数字ボタンを直接押す（1打のときは<span class="btn-name">①</span>）</li>
+      <li>1打で入った（ホールインワン）ときは<span class="btn-name">①</span>を押します。「ホールインワン！」の印が出ます。合計から3打引く計算は、機械が自動でやります。</li>
+      <li>打ち止めで入らなかった人は<span class="btn-name gold">入らなかった</span>を押します。記録打数が入り、「打ち止め」の印が付きます。（このボタンは、打ち止めを設定したときだけ出ます）</li>
+      <li>間違えたら、その場で<span class="btn-name">＋</span><span class="btn-name">−</span>を押して直します。全部消したいときは<span class="btn-name red">消す</span>です。</li>
+      <li>全員分が入ったら、次のホールへ進みます（次の説明へ）。</li>
+    </ol>
+
+    <h3>1-4　次のホールへ進む</h3>
+    <div class="mock" aria-label="画面の見本：ホールの移動ボタン">
+      <div class="mock-cap">画面の見本 ― 入力欄の下のボタン（いつも見える場所にあります）</div>
+      <div class="mock-body">
+        <div class="mock-nav"><span class="nv prev">← 前のホール</span><span class="nv next">次のホール →</span></div>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>進むときは<span class="btn-name">次のホール →</span>、戻るときは<span class="btn-name">← 前のホール</span>を押します。このボタンは画面の下にいつも見えているので、探さなくて大丈夫です。</li>
+      <li>上の数字ボタン（1〜8）で、好きなホールへ直接移動もできます。入力が終わったホールには「済」の印が付きます。</li>
+    </ol>
+    <div class="warn">
+      <span class="t">「記載漏れがあります」と出たら</span>
+      まだ入力していない人がいるまま進もうとすると、知らせる画面が出ます。<span class="btn-name">いいえ　戻って入力する</span>を押すと、漏れている人の欄が赤く目立ちます。そのまま打数を入れてください。本当にあとで入れる場合だけ「はい　このまま進む」を押します。
+    </div>
+
+    <h3>1-5　1周が終わったら（次の周へ）</h3>
+    <ol class="steps">
+      <li>1周は8ホールです。最後のホールで<span class="btn-name">次のホール →</span>を押すと、その周の結果と、大きな<span class="btn-name gold">次の周を始める</span>ボタンが出ます。</li>
+      <li>続けてプレーする場合は、そのボタンを押します。記録は<b>5周目まで</b>残せます。</li>
+      <li>前の周を見返したい・直したいときは、上の「1周目」「2周目」のボタンを押します。いつでも戻って直せます。</li>
+    </ol>
+
+    <h3>1-6　順位とスコア表の見方</h3>
+    <p>「<b>3　いまの順位</b>」の欄に、今の順位がいつも出ています。入力するたびに自動で変わります。言葉の意味は次のとおりです。</p>
+    <table class="simple">
+      <tr><th style="width:32%;">言葉</th><th>意味</th></tr>
+      <tr><td><b>実打数</b></td><td>実際に打った回数の合計です。</td></tr>
+      <tr><td><b>ホールインワン回数</b></td><td>1打で入った回数です。</td></tr>
+      <tr><td><b>調整</b></td><td>ホールインワン1回につき「−3打」。引かれる数です。</td></tr>
+      <tr><td><b>合計（最終合計）</b></td><td>実打数から調整を引いた、最終の点数です。<b>この数が少ない人が上位</b>です。</td></tr>
+      <tr><td><b>①</b></td><td>ホールインワン（1打）の印です。スコア表ではこの印で書かれます。</td></tr>
+      <tr><td><b>・</b></td><td>まだ入力していないホールです。</td></tr>
+    </table>
+    <div class="note">
+      <span class="t">順位の決め方</span>
+      合計が少ない順です。同点のときは、ホールインワンの多い人、次に2打の多い人が上になります（公式の決め方）。複数周あるときは、全周を合わせた総合順位になります。
+    </div>
+    <p>「スコア表」の欄では、1人ずつ・ホールごとの数が表で見られます。表は指で横に動かせます。名前と合計は両端に残るので、見失いません。</p>
+    <div class="top-link"><a href="#top">↑ 一番上へ戻る</a></div>
+  </section>
+
+  <!-- ================= 第2章 ================= -->
+  <section class="chap" id="ch2">
+    <h2 class="chap-title"><span class="step">2</span>結果を送る・残す</h2>
+    <p>プレーが全部終わったら、「<b>4　結果を送る・残す</b>」の欄から送ります。<b>全周が終わってから送ると確実</b>です。残し方は3種類あり、使い道が違います。</p>
+    <table class="simple">
+      <tr><th style="width:26%;">種類</th><th>どんなものか・いつ使うか</th></tr>
+      <tr><td><b>PDF</b></td><td>公式の紙のスコアカードと同じ形の表です。印刷して残す・掲示するときに。ボタンの中で一番大きく目立ちます。</td></tr>
+      <tr><td><b>結果テキスト（TXT）</b></td><td>人が読む文章の結果です。コピーして、LINEやメールの本文に貼って送れます。周ごとの内訳も入ります。</td></tr>
+      <tr><td><b>CSV</b></td><td>本部がExcelで集計するための明細データです。運営から「CSVで送って」と言われたらこれです。</td></tr>
+    </table>
+
+    <h3>2-1　PDFで保存・印刷する</h3>
+    <ol class="steps">
+      <li><span class="btn-name">PDFで保存・印刷</span>を押します。印刷の画面が開きます。</li>
+      <li>その画面で「PDFとして保存」を選びます（プリンターで紙に印刷もできます）。</li>
+      <li>出てくる紙は、周ごとに1枚の公式スコアカードと、最後に総合順位表です。確認サインの欄は空欄なので、印刷したあと手書きしてください。</li>
+    </ol>
+
+    <h3>2-2　LINE・メールで送る</h3>
+    <ol class="steps">
+      <li>LINEで送るときは<span class="btn-name">LINEで送る</span>を押し、送り先（友だちやグループ）を選びます。</li>
+      <li>メールで送るときは<span class="btn-name">メールで送る</span>を押します。メールには短い要約（順位・名前・合計）だけが入ります。詳しい内訳は、結果テキストやCSVにあります。</li>
+    </ol>
+    <div class="warn">
+      <span class="t">メールが開かないとき</span>
+      機械にメールアプリの設定が無いと、押しても開きません。そのときは<span class="btn-name gold">結果テキストをコピー（TXT）</span>を押し、「コピーしました」と出たら、メールやLINEを開いて本文の所に貼り付けて送ってください。
+    </div>
+
+    <h3>2-3　CSVで保存する（本部へ渡すとき）</h3>
+    <ol class="steps">
+      <li><span class="btn-name">CSVで保存</span>を押します。ファイルが保存されます。</li>
+      <li>ファイル名は「グラウンドゴルフ記録_チーム名_日付_時刻」の形になります。訂正分を後から送っても、前のファイルと名前が重ならず、両方残ります。</li>
+      <li>そのファイルを、本部の指示どおりに送ってください（LINE・メールへの添付など）。</li>
+    </ol>
+
+    <h3>2-4　全部終わったら（最初からにするとき）</h3>
+    <div class="warn">
+      <span class="t">注意：このボタンは最後だけ</span>
+      画面の一番下にある<span class="btn-name red">スコアを全部消して、最初からにする</span>を押すと、入力したスコアが<b>全部消えます</b>。次の大会を始めるときだけ押してください。押したあと確認が出るので、本当に消すときだけ「消して最初から」を押します。大事な記録は、先にPDFやCSVで残してからにしてください。
+    </div>
+    <div class="top-link"><a href="#top">↑ 一番上へ戻る</a></div>
+  </section>
+
+  <!-- ================= 第3章 ================= -->
+  <section class="chap" id="ch3">
+    <h2 class="chap-title"><span class="step">3</span>Excel集計の使い方（運営の方へ）</h2>
+    <p>ファイルは「スコア管理表」（ground-golf-score-manager.xlsx）です。パソコンで開いてください。やることは、<b>各組から届いたCSVを貼るだけ</b>です。計算と順位付けは全部自動です。</p>
+
+    <ol class="flow">
+      <li>CSVを「データ」の紙（シート）に貼る<span class="d">これだけです。あとは自動で集計されます</span></li>
+      <li>「総合順位」「チーム順位」「表彰」を見る<span class="d">貼った瞬間に更新されます</span></li>
+      <li>必要な組の「スコアカード」を印刷する<span class="d">公式の形で、A4横に印刷できます</span></li>
+    </ol>
+
+    <h3>3-1　CSVを貼る</h3>
+    <ol class="steps">
+      <li>記録係から届いたCSVファイルを、Excel（表計算ソフト）で開きます。</li>
+      <li>1行目の見出し（日付,大会名,チーム名,…と書いてある行）は<b>除いて</b>、データの行を全部コピーします。</li>
+      <li>スコア管理表の「<b>データ</b>」シートを開き、<b>A2のマス</b>を選んで貼り付けます。</li>
+      <li>2組目以降は同じように、見出しを除いて、<b>前に入れたデータのすぐ下に続けて</b>貼ります。最大で2000行（250人分）まで貼れます。</li>
+    </ol>
+
+    <h3>3-2　順位・表彰を見る</h3>
+    <table class="simple">
+      <tr><th style="width:30%;">シート（下の見出し）</th><th>出てくるもの</th></tr>
+      <tr><td><b>総合順位</b></td><td>全員の個人順位です。全周の合計で並びます。</td></tr>
+      <tr><td><b>チーム順位</b></td><td>チーム全員の合計での団体順位です。1人平均も参考に出ます。</td></tr>
+      <tr><td><b>表彰</b></td><td>ホールインワン最多賞・2打回数最多賞（各上位5人）と、団体賞（上位3チーム）です。ホールインワン0回の人は最多賞の対象になりません。</td></tr>
+      <tr><td><b>スコアカード</b></td><td>組ごとの公式スコアカードです（次の説明）。</td></tr>
+    </table>
+
+    <h3>3-3　スコアカードを見る・印刷する</h3>
+    <ol class="steps">
+      <li>「<b>スコアカード</b>」シートを開きます。</li>
+      <li>上の<b>黄色いマス</b>に、チーム名と周（1〜5）を入れます。その組・その周のカードが自動で表示されます。</li>
+      <li>印刷すると、カードの部分だけがA4横で出ます。そのまま掲示・保管できます。確認サインは印刷後に手書きしてください。</li>
+    </ol>
+    <div class="note">
+      <span class="t">チーム名は正確に</span>
+      チーム名は「データ」シートに入っている文字と、<b>完全に同じ</b>に入れてください（1文字でも違うと表示されません）。チーム名が空欄の組は、ここのマスも空欄のままにしてください。
+    </div>
+
+    <h3>3-4　触ってはいけない場所・データの消し方</h3>
+    <div class="warn">
+      <span class="t">ここだけは触らないでください</span>
+      「データ」シートの<b>K列から右</b>と、「集計作業」「チーム集計」「表彰計算」のシートは、自動計算専用です。触ると計算の式が壊れて、順位が出なくなります。見るだけにしてください。
+    </div>
+    <ol class="steps">
+      <li>データを消すときは、「データ」シートの<b>A列〜J列だけ</b>を選んで、Deleteキーを押します。</li>
+      <li><b>行全体を選んで消すのは禁止</b>です。自動計算の式まで一緒に消えてしまいます。</li>
+    </ol>
+    <div class="top-link"><a href="#top">↑ 一番上へ戻る</a></div>
+  </section>
+
+  <!-- ================= 困ったとき ================= -->
+  <section class="chap" id="qa">
+    <h2 class="chap-title"><span class="step">？</span>困ったときは</h2>
+
+    <div class="qa">
+      <p class="q">画面を閉じてしまった。記録は消えた？</p>
+      <p class="a">消えていません。もう一度ファイルを開くと、前回のスコア・設定・チーム名がそのまま戻ります。ただし、ブラウザのデータを消去すると記録も消えるので、大事な記録はPDFやCSVで残してください。</p>
+    </div>
+    <div class="qa">
+      <p class="q">打数を間違えた。</p>
+      <p class="a">その人の欄で、＋と−のボタンを押して直してください。別のホールや前の周の間違いも、ホールや周のボタンを押して戻れば、いつでも直せます。</p>
+    </div>
+    <div class="qa">
+      <p class="q">文字が小さくて見えない。</p>
+      <p class="a">画面上の緑の帯にある「文字サイズ」で「特大」「超特大」にしてください。このマニュアル自体の文字も、一番上のボタンで大きくできます。</p>
+    </div>
+    <div class="qa">
+      <p class="q">「次のホール」を押したら知らせる画面が出た。</p>
+      <p class="a">入力していない人がいる合図です。「いいえ　戻って入力する」を押すと、漏れている人の欄が赤くなります。そこに入力してください。</p>
+    </div>
+    <div class="qa">
+      <p class="q">最後のホールなのに「次の周を始める」ボタンが出ない。</p>
+      <p class="a">最後のホールでは、まず「次のホール →」を押してください。その周の結果と一緒に「次の周を始める」ボタンが出ます。入力していない所が残っているときは、確認の画面が出ますが、そのまま始めることもできます（空欄は後から直せます）。</p>
+    </div>
+    <div class="qa">
+      <p class="q">メールで送るボタンを押しても何も起きない。</p>
+      <p class="a">メールアプリが設定されていない機械では開きません。「結果テキストをコピー（TXT）」を押して、メールやLINEの本文に貼り付けて送ってください。</p>
+    </div>
+    <div class="qa">
+      <p class="q">Excelで、スコアカードのシートに何も出ない。</p>
+      <p class="a">黄色いマスのチーム名が、「データ」シートの文字と1文字でも違うと出ません。コピーして貼ると確実です。チーム名が空欄の組は、黄色いマスも空欄のままにしてください。</p>
+    </div>
+    <div class="qa">
+      <p class="q">Excelの順位がおかしくなった。</p>
+      <p class="a">自動計算の場所（「データ」のK列から右、「集計作業」などのシート）を触ったり、行全体を消したりすると式が壊れます。元のファイル（何も入っていないもの）に戻して、CSVを貼り直してください。</p>
+    </div>
+    <div class="top-link"><a href="#top">↑ 一番上へ戻る</a></div>
+  </section>
+
+  <!-- ================= ルール ================= -->
+  <section class="chap" id="rule">
+    <h2 class="chap-title"><span class="step">ル</span>ルールのまとめ</h2>
+    <table class="simple">
+      <tr><th style="width:32%;">こと</th><th>決まり</th></tr>
+      <tr><td><b>1周の長さ</b></td><td>8ホールです。記録は5周目まで残せます。1組は6人までです。</td></tr>
+      <tr><td><b>ホールインワン</b></td><td>第1打でトマリに入ることです。スコアには「①」と書きます。合計から、1回につき3打を引きます（公式ルール）。</td></tr>
+      <tr><td><b>順位</b></td><td>最終合計（実打数 − ホールインワン×3）が少ない順。同点ならホールインワンの多い人、次に2打の多い人が上です。</td></tr>
+      <tr><td><b>打順</b></td><td>公式のローテーション方式です。ホールが進むごとに、先頭の人が1人ずつずれます。画面の「このホールの打順」に出ます。</td></tr>
+      <tr><td><b>スタートホール</b></td><td>何番から始めても記録できます。8番の次は1番に戻ります。打順もその進み方に合います。</td></tr>
+      <tr><td><b>打ち止め</b></td><td>大会の決まりに合わせて設定します。「打ち止め打数」と「記録打数」を別々に選べます（例：打ち止め6打・記録7打）。設定は機械に保存され、PDFや結果テキストにも書かれます。</td></tr>
+    </table>
+    <div class="note">
+      <span class="t">大事なお願い</span>
+      この道具の順位や合計は、計算のお手伝いです。<b>大会の公式な成績は、主催者の判断を優先</b>してください。また、この道具は無料で、個人・団体・大会で自由に使えます（販売はご遠慮ください。再配布のときは「作成：Snow Moon」の表示を残してください）。
+    </div>
+    <div class="top-link"><a href="#top">↑ 一番上へ戻る</a></div>
+  </section>
+
+  <footer>
+    グラウンド・ゴルフ スコアカード 操作マニュアル<br>
+    スコアカード Ver.20261127.1.1 ／ スコア管理表 Ver.20261115.1.0<br>
+    作成：Snow Moon　・　作成日：2026年12月1日<br>
+    動作確認：Android 14 タブレット／Android 15 スマホ／Windows 11 PC（LibreOffice）
+  </footer>
+</main>
+
+<script>
+  (function(){
+    var html = document.documentElement;
+    var bN = document.getElementById('fsNormal');
+    var bB = document.getElementById('fsBig');
+    function setBig(big){
+      html.classList.toggle('fs-big', big);
+      bN.setAttribute('aria-pressed', big ? 'false' : 'true');
+      bB.setAttribute('aria-pressed', big ? 'true' : 'false');
+    }
+    bN.addEventListener('click', function(){ setBig(false); });
+    bB.addEventListener('click', function(){ setBig(true); });
+  })();
+</script>
+</body>
+</html>
