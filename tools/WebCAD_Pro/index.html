@@ -8,15 +8,27 @@
 </head>
 <body>
 
+  <!-- Mobile Simple Bar (スマホ専用: css/style.css の @media (max-width: 768px) でのみ表示。それ以外では非表示) -->
+  <div class="mobile-bar" id="mobileBar">
+    <div class="mobile-title">WebCAD <span>PRO</span></div>
+    <div class="mobile-actions">
+      <button class="mobile-icon-btn" id="mBtnOpen" type="button" title="ファイルを開く（複数選択可）">📁</button>
+      <button class="mobile-demo-btn" id="mBtnDemo" type="button" title="画面を消してサンプルデモを表示">DEMO</button>
+      <button class="mobile-icon-btn" id="mBtnClear" type="button" title="画面内のデータをクリア">🗑️</button>
+      <a class="mobile-icon-btn" id="mBtnHome" href="https://xsnowmoon.github.io/" title="ホームへ">🏠</a>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">WebCAD <span>PRO</span>Snow Moon Ver.20261130.2.02</div>
+      <div class="brand">WebCAD <span>PRO</span>Snow Moon Ver.20261201.2.01</div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
         <button class="btn" id="btnSaveJson" title="プロジェクト保存(JSON)">保存(JSON)</button>
-        <input type="file" id="fileInput" accept=".json,.dxf,.svg,.pdf,.jww,.jwc,.sfc,.p21,.dwg,.step,.stp" style="display:none">
+        <button class="btn" id="btnSaveExchangeJson" title="Snow Moon CAD共通交換JSONで保存（NexusCAD Pro 3D等と連携）">共通JSON保存</button>
+        <input type="file" id="fileInput" accept=".json,.dxf,.svg,.pdf,.jww,.jwc,.sfc,.p21,.dwg,.step,.stp" multiple style="display:none">
         <div class="divider-v"></div>
         <button class="btn" id="btnUndo" title="元に戻す (Ctrl+Z)">↩ 戻す</button>
         <button class="btn" id="btnRedo" title="やり直す (Ctrl+Y)">↪ やり直す</button>
@@ -65,6 +77,12 @@
       <button class="tool-btn" data-tool="arc" title="円弧 - 3点指定 (A)">
         <svg viewBox="0 0 24 24"><path d="M4 18 A 10 10 0 0 1 20 18"/></svg>
       </button>
+      <button class="tool-btn" data-tool="ellipse" title="楕円 - 中心と半径点 (EL)">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="12" r="1.5"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="spline" title="スプライン - 制御点を順次指定、Enterで確定 (SPL)">
+        <svg viewBox="0 0 24 24"><path d="M3 18 C 8 4, 16 20, 21 6"/><circle cx="3" cy="18" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="21" cy="6" r="1.6"/></svg>
+      </button>
       <button class="tool-btn" data-tool="centerline" title="中心線自動作図 (CL) - 円または2線間">
         <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="4 2 1 2"/><line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="4 2 1 2"/></svg>
       </button>
@@ -77,11 +95,20 @@
       <button class="tool-btn" data-tool="dim" title="2点間寸法線 - 3点目で引出方向指定 (DIM / D)">
         <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="4" y2="18"/><line x1="20" y1="6" x2="20" y2="18"/><line x1="4" y1="12" x2="20" y2="12"/><polyline points="7 9 4 12 7 15"/><polyline points="17 9 20 12 17 15"/></svg>
       </button>
+      <button class="tool-btn" data-tool="dimr" title="半径寸法 - 円・円弧をクリック (RD)">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="7"/><line x1="10" y1="14" x2="15" y2="9"/><polyline points="13 9 15 9 15 11"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="dimd" title="直径寸法 - 円・円弧をクリック (DD)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/><polyline points="16 6 18 6 18 8"/></svg>
+      </button>
       <button class="tool-btn" data-tool="leader" title="引出線・注記 - 先端形状変更可 (LD)">
         <svg viewBox="0 0 24 24"><polyline points="4 18 10 10 15 10 20 6"/><polyline points="4 14 4 18 8 18"/><line x1="15" y1="10" x2="21" y2="10"/></svg>
       </button>
       <button class="tool-btn" data-tool="text" title="文字注記 - インライン入力 (T)">
         <svg viewBox="0 0 24 24"><polyline points="5 6 5 4 19 4 19 6"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="point" title="点マーカー配置 (PO)">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
       </button>
       <div class="tool-sep"></div>
       <button class="tool-btn" data-tool="move" title="移動 (M)">
@@ -107,6 +134,18 @@
       </button>
       <button class="tool-btn" data-tool="fillet" title="面取り / フィレット (F)">
         <svg viewBox="0 0 24 24"><path d="M4 19V11a7 7 0 0 1 7-7h8"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="chamfer" title="面取り C (直線) - 2線の角を指定量でカット (CH)">
+        <svg viewBox="0 0 24 24"><polyline points="4 20 4 10 10 4 20 4"/><line x1="4" y1="10" x2="10" y2="4" stroke-dasharray="2 2"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="scale" title="拡大縮小 - 基準点と倍率 (SC)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="9" width="9" height="9"/><rect x="11" y="3" width="9" height="9" stroke-dasharray="2 2"/><polyline points="13 18 20 11"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="array" title="配列複写 - 矩形 / 円形 (AR)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="break" title="切断 - 線分・円・円弧をクリックした点で分割 (BR)">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/><line x1="12" y1="5" x2="12" y2="19" stroke-dasharray="2 2"/></svg>
       </button>
       <button class="tool-btn" data-tool="divide" title="等分割 / 点マーキング (DIV)">
         <svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><circle cx="8" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="12" r="1.8"/></svg>
@@ -150,6 +189,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Right-click Context Menu (選択ツール時: 図形上=図形操作 / Jw OFF時は空き場所でも表示) -->
+      <div id="contextMenu" class="context-menu" style="display:none;"></div>
     </div>
 
     <!-- Right Sidebar -->
@@ -184,7 +226,7 @@
               <option value="1.00">1.00 mm (極太)</option>
             </select>
           </div>
-          <div class="prop-row" style="margin-bottom:0;">
+          <div class="prop-row">
             <label>引出線先端</label>
             <select id="defaultArrowStyle">
               <option value="arrow" selected>塗りつぶし矢印 (▲)</option>
@@ -192,6 +234,26 @@
               <option value="dot">黒丸 (●)</option>
               <option value="slash">斜線 (／)</option>
               <option value="none">先端なし</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <label>寸法文字高</label>
+            <select id="dimTextHeight">
+              <option value="2.5">2.5 mm</option>
+              <option value="3.5">3.5 mm</option>
+              <option value="5" selected>5 mm</option>
+              <option value="7">7 mm</option>
+              <option value="10">10 mm</option>
+            </select>
+          </div>
+          <div class="prop-row" style="margin-bottom:0;">
+            <label>寸法矢印長</label>
+            <select id="dimArrowLen">
+              <option value="2">2 mm</option>
+              <option value="2.5">2.5 mm</option>
+              <option value="3" selected>3 mm</option>
+              <option value="4">4 mm</option>
+              <option value="5">5 mm</option>
             </select>
           </div>
         </div>
@@ -234,9 +296,21 @@
       <button class="chip-btn" data-cmd="CN">CN コーナー</button>
       <button class="chip-btn" data-cmd="TR">TR トリム/消去</button>
       <button class="chip-btn" data-cmd="F">F 面取/R</button>
+      <button class="chip-btn" data-cmd="CH">CH 面取C</button>
+      <button class="chip-btn" data-cmd="SC">SC 拡大縮小</button>
+      <button class="chip-btn" data-cmd="AR">AR 配列</button>
+      <button class="chip-btn" data-cmd="BR">BR 切断</button>
+      <button class="chip-btn" data-cmd="RD">RD 半径</button>
+      <button class="chip-btn" data-cmd="DD">DD 直径</button>
       <button class="chip-btn" data-cmd="O">O 複線</button>
       <button class="chip-btn" data-cmd="AREA">AREA 面積計測</button>
       <button class="chip-btn" id="btnClearXlines">補助線全消去</button>
+      <button class="chip-btn" id="btnRecentFiles">最近のファイル</button>
+      <button class="chip-btn" id="btnCompare">図面比較</button>
+      <button class="chip-btn" data-cmd="BLOCK">BLOCK ブロック化</button>
+      <button class="chip-btn" data-cmd="INSERT">INSERT 挿入</button>
+      <button class="chip-btn" data-cmd="XP">XP 分解</button>
+      <input type="file" id="compareFileInput" accept=".json" style="display:none">
     </div>
     <div class="cmd-history" id="cmdHistory">WebCAD Pro Complete Offline 起動完了（Jw操作・高精度OSNAP・オフライン対応）。</div>
     <div class="cmd-input-bar">
@@ -312,6 +386,50 @@
             <option value="dark">画面そのまま（ダーク背景）</option>
           </select>
         </div>
+        <div class="prop-row">
+          <label>白黒印刷</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="checkbox" id="printMono" checked style="width:auto; margin-right:4px;">モノクロで印刷する（ON時はカラー設定より優先）
+          </span>
+        </div>
+        <div class="prop-row">
+          <label>図面枠</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="checkbox" id="printFrame" checked style="width:auto; margin-right:4px;">用紙の端から余白を取った枠線を描く
+          </span>
+        </div>
+        <div class="prop-row">
+          <label>表題欄</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="checkbox" id="printTitleBlock" checked style="width:auto; margin-right:4px;">右下に表題欄（図名・縮尺・日付・作成者）を描く
+          </span>
+        </div>
+        <div class="prop-row">
+          <label>図名</label>
+          <input type="text" id="printDocTitle" placeholder="無題" style="flex:1;">
+        </div>
+        <div class="prop-row">
+          <label>作成者</label>
+          <input type="text" id="printAuthor" value="Snow Moon" style="flex:1;">
+        </div>
+        <div class="prop-row">
+          <label>線の太さ補正</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="checkbox" id="printLineBoost" checked style="width:auto; margin-right:4px;">線幅を用紙の実寸(mm)基準に換算し、細い線を底上げする
+          </span>
+        </div>
+        <div class="prop-row">
+          <label>斜め立体図</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="checkbox" id="printIso" checked style="width:auto; margin-right:4px;">印刷時のみ右上にアイソメ線画を出す（プレビューには出ません）
+          </span>
+        </div>
+        <div class="prop-row">
+          <label>立体図の高さ</label>
+          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
+            <input type="number" id="printIsoHeight" value="10" min="0" step="1" style="width:80px;"> mm の高さで押し出して描く
+          </span>
+        </div>
         <div class="print-preview-wrap">
           <canvas id="printPreviewCanvas" width="440" height="300"></canvas>
         </div>
@@ -335,8 +453,8 @@
           <div>
             <h4>Jw_cad風マウス操作 (⏱ Jw操作 ON時)</h4>
             <ul>
-              <li><strong>右ボタンドラッグ:</strong> クロックメニュー表示（12時:線分, 1時半:円, 3時:矩形, 4時半:連続線, 6時:削除, 7時半:複写, 9時:移動, 10時半:寸法）</li>
-              <li><strong>右クリック (単押し):</strong> 端点・中点・中心・交点へ即座に吸着確定（読取点指定）</li>
+              <li><strong>右ボタンドラッグ:</strong> クロックメニュー表示（12時:線分, 1時:円, 2時:円弧, 3時:矩形, 4時:連続線, 5時:中心線, 6時:寸法, 7時:文字, 8時:移動, 9時:複写, 10時:回転, 11時:削除）</li>
+              <li><strong>右クリック (単押し):</strong> 端点・中点・中心・交点へ即座に吸着確定（読取点指定）。ただし選択ツールで図形の上を押した場合はコンテキストメニュー（複写/移動/削除/レイヤー変更など）を表示</li>
               <li><strong>左右両ボタンドラッグ:</strong> 画面移動(パン) / 右上ドラッグで全体表示 / 左下ドラッグで縮小</li>
             </ul>
             <h4 style="margin-top:10px;">選択・精密作図</h4>
@@ -356,6 +474,9 @@
               <li><kbd>T</kbd> 文字記入 / <kbd>M</kbd> 移動 / <kbd>CO</kbd> 複写 / <kbd>RO</kbd> 回転</li>
               <li><kbd>MI</kbd> 鏡像 / <kbd>O</kbd> 複線 / <kbd>CN</kbd> コーナー / <kbd>TR</kbd> トリム</li>
               <li><kbd>F</kbd> 面取りR / <kbd>DIV</kbd> 等分割 / <kbd>DI</kbd> 計測 / <kbd>AREA</kbd> 面積</li>
+              <li><kbd>EL</kbd> 楕円 / <kbd>SPL</kbd> スプライン / <kbd>CH</kbd> 面取りC / <kbd>SC</kbd> 拡大縮小</li>
+              <li><kbd>AR</kbd> 配列 / <kbd>BR</kbd> 切断 / <kbd>RD</kbd> 半径寸法 / <kbd>DD</kbd> 直径寸法 / <kbd>PO</kbd> 点</li>
+              <li><kbd>BLOCK</kbd> ブロック化 / <kbd>INSERT</kbd> ブロック挿入 / <kbd>XP</kbd> ブロック分解</li>
               <li><kbd>F7</kbd> グリッド / <kbd>F8</kbd> 直交 / <kbd>F9</kbd> グリッド吸着</li>
               <li><kbd>Ctrl+Z</kbd> 戻す / <kbd>Ctrl+Y</kbd> やり直す / <kbd>Ctrl+A</kbd> 全選択</li>
             </ul>
@@ -363,6 +484,23 @@
         </div>
         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
           <button class="btn primary" id="btnCloseHelpBottom">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Files Modal -->
+  <div class="modal-backdrop" id="recentModal" style="display:none;">
+    <div class="modal-box" style="width:520px;">
+      <div class="modal-header">
+        <span>最近読み込んだファイル</span>
+        <button class="btn" id="btnCloseRecent">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="recentList"></div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">※ブラウザの仕様上、ファイルそのものを自動で再オープンすることはできません。「読込」ボタンから同じファイルを選び直してください。</div>
+        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+          <button class="btn primary" id="btnCloseRecentBottom">閉じる</button>
         </div>
       </div>
     </div>
@@ -376,5 +514,19 @@
   <script src="js/io.js"></script>
   <script src="js/sample.js"></script>
   <script src="js/app.js"></script>
+  <script>
+  // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
+  (function () {
+    document.getElementById('mBtnOpen').addEventListener('click', function () {
+      document.getElementById('fileInput').click();
+    });
+    document.getElementById('mBtnDemo').addEventListener('click', function () {
+      document.getElementById('btnSample').click();
+    });
+    document.getElementById('mBtnClear').addEventListener('click', function () {
+      document.getElementById('btnNew').click();
+    });
+  })();
+  </script>
 </body>
 </html>
