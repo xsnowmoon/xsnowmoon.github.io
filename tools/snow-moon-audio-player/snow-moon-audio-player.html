@@ -38,6 +38,15 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261202.1.72（2026-12-02）… 本人の指示による変更。
+  ①画面の中の説明文を全部外し、最後の「使い方・説明」に
+  集めた（オーディオ機器に説明はあちこち無い、の考え方）
+  ②英語切替を廃止（ルール改訂：今後全部なし）。辞書と
+  切替処理を撤去し、日本語固定にした ③更新ボタンも廃止
+  （同ルール） ④スマホのジャンプタブ「EQ」の着地を、
+  スペクトルアナライザーの先頭に変更 ⑤使い方の文の
+  「ローカル」タブ表記を「Local」に統一 ⑥その「Local」
+  タブの表示をフォルダのアイコン（📂）に変更。
   Ver.20261129.1.71（2026-11-29）… スマホ画面だけの続き。
   ①「🔈 音響」タブを追加し、ボリューム関連を1つの枠に
   ②空間タブのアイコンを削除 ③選曲のURL説明も折りたたみに
@@ -63,14 +72,14 @@
   その曲の行にはフォルダの相対パスを表示する（同名曲の見分け用）。
   チェックの状態は localStorage の sakuraBgmSub に記憶する。
   Ver.20261127.1.66（2026-11-27）… 解説コメント追加（動作の変更なし）。
-  それ以前の変更履歴は sakumemo-bgm-player-changelog.txt を参照。
+  それ以前の変更履歴は snow-moon-audio-player-changelog.txt を参照。
 ====================================================================
 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261129.1.71</title>
+<title>Snow Moon Audio Player Ver.20261202.1.72</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -287,7 +296,6 @@
      ロック中は薄く表示し、縦スクロールも通す。押し込むと光る。 */
   .volrow .knob-unit.k-locked .knob { opacity: .45; touch-action: pan-y; }
   .volrow .knob-unit.k-active .knob { filter: drop-shadow(0 0 7px var(--accent)); }
-  #ph-knobhint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
   /* EQバンド／空間の強さの誤操作ガード＋微調整ボタン（全画面共通） */
   .band.k-locked { touch-action: pan-y; }
   .band.k-locked input[type="range"] { opacity: .45; pointer-events: none; }
@@ -306,9 +314,9 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261129.1.71 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
-    <button id="btn-lang" type="button">🌐 English</button>
-    <button id="btn-update" type="button">🔄 更新</button>
+    <span class="ver">Ver.20261202.1.72 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
+    
+    
   </header>
 
   <!-- ジャンプ用タブバー：スマホ幅だけ表示。中身は隠さず、押すとその区分までスクロールする -->
@@ -427,7 +435,7 @@
       <button type="button" data-filter="all" class="on">全曲</button>
       <button type="button" data-filter="song">楽曲</button>
       <button type="button" data-filter="cafe">BGM</button>
-      <button type="button" data-filter="local">Local</button>
+      <button type="button" data-filter="local" title="Local（フォルダから読み込んだ曲）">📂</button>
       <button type="button" data-filter="url">URL</button>
     </div>
     <div id="list"></div>
@@ -442,7 +450,7 @@
       <input type="url" id="url-in" placeholder="https://…/音声ファイルのURL">
       <button id="btn-urladd" type="button">🔗 URLを追加</button>
     </div>
-    <div class="st ph-note">URLで追加した曲は曲リストの「URL」タブに入ります。対応形式：MP3／FLAC／WAV／OGG／Opus／M4A／AAC（ブラウザが再生できる形式のみ）。サイトによっては音が出ない場合があります（その時は「Pure Direct」を押してください）。</div>
+    
   </div>
   
   
@@ -453,8 +461,7 @@
   </div>
   <div class="deck eq">
     <h2>🎚️ グラフィックイコライザー（31バンド 1/3オクターブ／単位：Hz・kHz）</h2>
-    <div class="ph-note" style="font-size:11px;color:#a68d64;">◀ バンドは左右にスライドできます ▶　スライダーは一度タップしてから動かせます（誤操作防止）。＋／−ボタンで1dBずつ微調整できます</div>
-<!--    <div class="ph-note" style="font-size:11px;color:#a68d64;">スライダーは一度タップしてから動かせます（誤操作防止）。＋／−ボタンで1dBずつ微調整できます</div> !-->
+    
     <canvas id="spec" width="480" height="56"></canvas>
     <div class="bands" id="bands"></div>
     <div class="presets">
@@ -467,7 +474,7 @@
     <div class="srcrow">
       <button id="btn-hp" type="button">🎧 ヘッドホン補正を読む</button>
       <button id="btn-hp-clear" type="button">補正クリア</button>
-      <span class="st" id="hp-status">🎧 補正：なし（ヘッドホンの音の癖を消す設定ファイルを読むとONになります）</span>
+      <span class="st" id="hp-status">🎧 補正：なし</span>
       <input type="file" id="hpfile" accept=".txt" style="display:none;">
     </div>
   </div>
@@ -486,14 +493,14 @@
       <button type="button" data-space="out">🌳 野外</button>
       <button type="button" data-space="spatial">🎧 空間オーディオ</button>
     </div>
-    <div id="space-desc" style="font-size:12px;color:#8fa3b8;margin-top:6px;">残響なし（素の音）</div>
+    
     <div id="space-gain-row" style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#8fa3b8;">
       <span style="flex:none;">空間の強さ</span>
       <input type="range" id="space-gain" min="30" max="200" value="100" style="flex:1;">
       <span id="space-gain-val" style="flex:none;">100%</span>
       <button id="btn-space-reset" type="button" style="flex:none;">リセット</button>
     </div>
-    <div class="ph-note" style="font-size:11px;color:#8fa3b8;margin-top:2px;">強さスライダーは一度タップしてから動かせます（誤操作防止）</div>
+    
     <div class="modes" style="justify-content:flex-end;">
       <button id="btn-kara" type="button">🎤 カラオケ：オフ</button>
     </div>
@@ -508,10 +515,15 @@
       <button type="button" data-theme-btn="black">🪶 ブラック</button>
     </div>
   </div>
-
   <div class="hint">
+    <div style="font-weight:700;margin-bottom:6px;">📖 使い方・説明</div>
     使い方：曲をタップすると再生。「連続再生」ONで曲が終わると次の曲へ、「ランダム」ONでシャッフル再生します。<br>
-    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。<br>
+    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「📂」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。<br>
+    ツマミは、一度タップして押し込んでから調整します（誤操作防止）。EQのスライダーと空間の強さスライダーも同じです。<br>
+    EQのバンドは左右にスライドできます。＋／−ボタンで1dBずつ微調整できます。<br>
+    URLで追加した曲は曲リストの「URL」タブに入ります。対応形式：MP3／FLAC／WAV／OGG／Opus／M4A／AAC（ブラウザが再生できる形式のみ）。サイトによっては音が出ない場合があります（その時は「Pure Direct」を押してください）。<br>
+    ヘッドホン補正：ヘッドホンの音の癖を消す設定ファイルを「🎧 ヘッドホン補正を読む」から読み込むとONになります。<br>
+    空間の種類：オフ＝残響なし（素の音）／コンサートホール＝残響 約3.2秒、長く深い響き／ライブハウス＝残響 約1.4秒、壁の反響が近く生々しい／クラブ＝残響 約2.2秒、暗めの響きで低音がうねる／多目的ホール＝残響 約2.0秒、中間くらいの広がり／スタジオ＝残響 約0.4秒、ほぼ残響なし／リビング＝残響 約0.8秒、軽い響き／伝統建築＝残響 約3.0秒、木の建物の暗く深い響き／大聖堂＝残響 約6.0秒、一番長く深い残響／野外＝遠くの反響が数回返るエコーだけ／空間オーディオ＝左右を混ぜて広がりを作る（モノラル音源では残響ぶんだけ効く）。<br>
     VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。<br>
     再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。<br>
     『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。
@@ -609,159 +621,11 @@ var elNo = $("now-no"), elTitle = $("now-title"), elNote = $("now-note");
 var elCur = $("t-cur"), elDur = $("t-dur"), elSeek = $("seek");
 var elList = $("list"), elPlay = $("btn-play"), elStatus = $("src-status");
 /* ===== 言語切替（EN/JP） 初回は日本語、選択は記憶 ===== */
+/* 言語は日本語固定（Ver.20261202.1.72 で英語切替を廃止）。
+   T() は呼び出し側の互換のため残し、常に日本語を返す */
 var LANG = "ja";
-try { var _sl = localStorage.getItem("sakuraBgmLang"); if(_sl === "en" || _sl === "ja") LANG = _sl; } catch(e){}
-function T(ja, en){ return LANG === "en" ? en : ja; }
-var I18N = {
-"🎵 Snow Moon Audio Player":"🎵 Snow Moon Audio Player",
-"🔄 更新":"🔄 Reload",
-"― 停止中 ―":"― Stopped ―",
-"曲を選んでください":"Select a track",
-"桜色メモリアルの推奨BGM 全75曲":"Recommended BGM of Sakurairo Memorial — 75 tracks",
-"前の曲":"Previous track",
-"巻き戻し（短く押す：10秒戻る／長押し：遅くする）":"Rewind (tap: back 10s / hold: slow down)",
-"再生・一時停止":"Play / Pause",
-"早送り（短く押す：10秒進む／長押し：速くする）":"Fast-forward (tap: +10s / hold: speed up)",
-"次の曲":"Next track",
-"停止":"Stop",
-"🔁 連続再生":"🔁 Continuous",
-"▶ 選曲再生":"▶ Play Selected",
-"⏮ 逆再生":"⏮ Reverse",
-"🔀 ランダム":"🔀 Shuffle",
-"🔂 1曲リピート":"🔂 Repeat One",
-"🔁 A-Bリピート":"🔁 A-B Repeat",
-"🔉 音量をそろえる":"🔉 Normalize Volume",
-"🌗 クロスフェード：オフ":"🌗 Crossfade: Off",
-"重低音（SUB）つまみ（上下にドラッグ／ダブルクリックで0dB）":"Sub-bass (SUB) knob (drag up/down / double-click for 0dB)",
-"低音（BASS）つまみ（上下にドラッグ／ダブルクリックで0dB）":"Bass (BASS) knob (drag up/down / double-click for 0dB)",
-"中音域（MID）つまみ（上下にドラッグ／ダブルクリックで0dB）":"Mid (MID) knob (drag up/down / double-click for 0dB)",
-"高音（TREBLE）つまみ（上下にドラッグ／ダブルクリックで0dB）":"Treble (TREBLE) knob (drag up/down / double-click for 0dB)",
-"左右バランスつまみ（上下にドラッグ／ダブルクリックで中央）":"Balance knob (drag up/down / double-click for center)",
-"音量つまみ（上下にドラッグ／ホイール／ダブルクリックで80%）":"Volume knob (drag up/down / wheel / double-click for 80%)",
-"ラウドネス":"Loudness",
-"つまみリセット":"Reset Knobs",
-"小さい音量でも低音・高音が痩せないように補正します":"Keeps bass and treble full at low volumes",
-"音量以外のつまみ（SUB／BASS／MID／TREBLE／BALANCE）を初期値に戻します":"Resets all knobs except volume (SUB/BASS/MID/TREBLE/BALANCE)",
-"🌌 空間":"🌌 Space",
-"オフ":"Off",
-"🎻 コンサートホール":"🎻 Concert Hall",
-"🎤 ライブハウス":"🎤 Live House",
-"🪩 クラブ":"🪩 Club",
-"🏛 多目的ホール":"🏛 Multipurpose Hall",
-"🎙 スタジオ":"🎙 Studio",
-"🏠 リビング":"🏠 Living Room",
-"🏯 伝統建築":"🏯 Traditional",
-"⛪ 大聖堂":"⛪ Cathedral",
-"🌳 野外":"🌳 Outdoors",
-"🎧 空間オーディオ":"🎧 Spatial Audio",
-"残響なし（素の音）":"No reverb (dry sound)",
-"空間の強さ":"Space Strength",
-"🎤 カラオケ：オフ":"🎤 Karaoke: Off",
-"📈 スペクトルアナライザー":"📈 Spectrum Analyzer",
-"🎚️ グラフィックイコライザー（31バンド 1/3オクターブ／単位：Hz・kHz）":"🎚️ Graphic Equalizer (31-band, 1/3 octave / Hz·kHz)",
-"◀ バンドは左右にスライドできます ▶":"◀ Slide the bands left / right ▶",
-"スライダーは一度タップしてから動かせます（誤操作防止）。＋／−ボタンで1dBずつ微調整できます":"Tap a slider once before moving it (prevents accidental changes). Use the +/− buttons for fine 1dB steps",
-"強さスライダーは一度タップしてから動かせます（誤操作防止）":"Tap the strength slider once before moving it (prevents accidental changes)",
-"リセット":"Reset",
-"高音補完：オフ":"Exciter: Off",
-"直結再生":"Direct",
-"MP3でカットされた高音を、倍音を作って補います（低ビットレート音源向け）":"Restores treble lost in MP3s by generating harmonics (for low-bitrate sources)",
-"フラット":"Flat",
-"低音ブースト":"Bass Boost",
-"高音きらきら":"Sparkle",
-"まったり":"Mellow",
-"ドンシャリ":"V-Shape",
-"🎧 ヘッドホン補正を読む":"🎧 Load Headphone Correction",
-"補正クリア":"Clear",
-"🎧 補正：なし（ヘッドホンの音の癖を消す設定ファイルを読むとONになります）":"🎧 Correction: Off (load a settings file that cancels your headphones' quirks to turn it on)",
-"📜 曲リスト":"📜 Track List",
-"全曲":"All",
-"楽曲（41曲）":"Songs (41)",
-"カフェBGM（34曲）":"Cafe BGM (34)",
-"Local":"Local",
-"🌐 音源：サーバー":"🌐 Source: Server",
-"📁 フォルダを選ぶ":"📁 Choose Folder",
-"下位フォルダも含める":"Include subfolders",
-"音源： ゲームサーバーから再生します（ネット接続時）":"Source: plays from the game server (online)",
-"https://…/音声ファイルのURL":"https://…/audio file URL",
-"🔗 URLを追加":"🔗 Add URL",
-"URLで追加した曲は曲リストの「URL」タブに入ります。対応形式：MP3／FLAC／WAV／OGG／Opus／M4A／AAC（ブラウザが再生できる形式のみ）。サイトによっては音が出ない場合があります（その時は「Pure Direct」を押してください）。":"Tracks added by URL appear in the URL tab. Formats: MP3 / FLAC / WAV / OGG / Opus / M4A / AAC (only formats your browser can play). Some sites block sound — if so, press “Pure Direct”.",
-"🎨 デザイン":"🎨 Theme",
-"📱 端末連動":"📱 Auto (Device)",
-"☀ ライト":"☀ Light",
-"🌙 ダーク":"🌙 Dark",
-"🕰 レトロ":"🕰 Retro",
-"🌸 桜色":"🌸 Sakura",
-"🪶 ブラック":"🪶 Black",
-"使い方：曲をタップすると再生。「連続再生」ONで曲が終わると次の曲へ、「ランダム」ONでシャッフル再生します。":"How to use: tap a track to play. With Continuous ON it moves to the next track; with Shuffle ON it plays in random order.",
-"標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「ローカル」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。":"By default, tracks stream from the game server (online). Load a folder with “📁 Choose Folder” and its audio files (MP3 / FLAC / WAV…) appear in the Local tab. Tick “Include subfolders” to also load tracks in subfolders.",
-"VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。":"The VU meters and equalizer move only during playback. Mono tracks (64kbps mono) move both needles together.",
-"再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。":"If you hear no sound, press “Pure Direct” (switches to direct playback that bypasses all audio processing).",
-"『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。":"The dedicated player for the recommended BGM of “Sakurairo Memorial” (Snow Moon Games). Track data loads from the game server.",
-"再生":"Play",
-"音響":"Audio",
-"選曲":"Select",
-"空間":"Space",
-"📖 注意書き・説明":"📖 Notes",
-"📖 使い方・説明":"📖 How to use",
-"設定":"Settings",
-"選曲と再生だけ":"Songs & play only",
-"全機能（マニア向け）":"All features (for maniacs)"
-};
-var REV_I18N = {};
-Object.keys(I18N).forEach(function(k){ REV_I18N[I18N[k]] = k; });
-var SPACE_DESC_EN = {
-  off: "No reverb (dry sound)",
-  hall: "Concert hall: long, bright reverb — like an orchestra hall",
-  live: "Live house: a small venue, short and punchy",
-  club: "Club: heavy, dark echo with a strong beat feel",
-  multi: "Multipurpose hall: medium-length, neutral reverb",
-  studio: "Studio: almost no reverb, a tight dry sound",
-  living: "Living room: a small room's gentle echo",
-  temple: "Traditional building: long, dark wooden-space reverb",
-  cath: "Cathedral: the longest, vast stone-space reverb",
-  out: "Outdoors: faint echoes off distant walls and ground",
-  spatial: "Spatial audio: widens a stereo track left and right (no effect on mono)"
-};
-function applyI18n(){
-  document.documentElement.lang = LANG === "en" ? "en" : "ja";
-  var map = LANG === "en" ? I18N : REV_I18N;
-  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  var nodes = [];
-  while(walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(function(n){
-    var key = n.nodeValue.trim();
-    if(key && map[key]) n.nodeValue = n.nodeValue.replace(key, map[key]);
-  });
-  document.querySelectorAll("[title]").forEach(function(el){
-    var t = el.getAttribute("title");
-    if(t && map[t]) el.setAttribute("title", map[t]);
-  });
-  var ph = document.getElementById("url-in");
-  if(ph){ var pp = ph.getAttribute("placeholder"); if(pp && map[pp]) ph.setAttribute("placeholder", map[pp]); }
-  var bl = document.getElementById("btn-lang");
-  if(bl) bl.textContent = LANG === "en" ? "🌐 日本語" : "🌐 English";
-}
-function refreshLangTexts(){
-  renderXf();
-  var names = LANG === "en" ? ["Off", "Weak", "Strong"] : ["オフ", "弱", "強"];
-  $("btn-kara").textContent = "🎤 " + T("カラオケ：", "Karaoke: ") + names[karaLevel];
-  $("exc-lab").textContent = T("高音補完：", "Exciter: ") + names[excLevel];
-  $("btn-base").textContent = baseMode === "server" ? T("🌐 音源：サーバー", "🌐 Source: Server") : T("💾 音源：Local", "💾 Source: Local");
-  elStatus.textContent = baseMode === "server" ? T("音源： ゲームサーバーから再生します（ネット接続時）", "Source: plays from the game server (online)") : T("音源： このHTMLと同じ場所の bgm/ フォルダ", "Source: the bgm/ folder next to this HTML file");
-  applyHpCorrection(hpData);
-  document.querySelectorAll("[data-space]").forEach(function(b){ b.title = (LANG === "en" ? SPACE_DESC_EN : SPACE_DESC)[b.getAttribute("data-space")] || ""; });
-  setSpace(spaceType);
-  refreshNow();
-  renderList();
-}
-function setLang(l){
-  LANG = l;
-  try { localStorage.setItem("sakuraBgmLang", l); } catch(e){}
-  applyI18n();
-  refreshLangTexts();
-}
-$("btn-lang").addEventListener("click", function(){ setLang(LANG === "en" ? "ja" : "en"); });
+function T(ja, en){ return ja; }
+
 
 
 function fmt(t){
@@ -1575,7 +1439,7 @@ function setKaraoke(level){
     return;
   }
   karaLevel = level;
-  var names = LANG === "en" ? ["Off", "Weak", "Strong"] : ["オフ", "弱", "強"];
+  var names = ["オフ", "弱", "強"];
   $("btn-kara").textContent = "🎤 " + T("カラオケ：", "Karaoke: ") + names[level];
   $("btn-kara").classList.toggle("on", level > 0);
   if(!AC || !karaSplit) return;
@@ -1643,12 +1507,11 @@ function applySpace(){
 function setSpace(type){
   spaceType = type;
   document.querySelectorAll("[data-space]").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-space") === type); });
-  var d = document.getElementById("space-desc");
-  if(d) d.textContent = (LANG === "en" ? SPACE_DESC_EN : SPACE_DESC)[type] || "";
+  
   applySpace();
 }
 document.querySelectorAll("[data-space]").forEach(function(b){
-  b.title = (LANG === "en" ? SPACE_DESC_EN : SPACE_DESC)[b.getAttribute("data-space")] || "";
+  b.title = SPACE_DESC[b.getAttribute("data-space")] || "";
   b.addEventListener("click", function(){ setSpace(b.getAttribute("data-space")); });
 });
 var spaceGainEl = document.getElementById("space-gain");
@@ -1845,7 +1708,7 @@ var PRESETS = {
 };
 $("btn-exc").addEventListener("click", function(){
   excLevel = (excLevel + 1) % 3;
-  var names = LANG === "en" ? ["Off", "Weak", "Strong"] : ["オフ", "弱", "強"];
+  var names = ["オフ", "弱", "強"];
   $("exc-lab").textContent = T("高音補完：", "Exciter: ") + names[excLevel];
   $("btn-exc").classList.toggle("on", excLevel > 0);
   if(excWet && AC) excWet.gain.setTargetAtTime([0, 0.15, 0.35][excLevel], AC.currentTime, 0.05);
@@ -1955,20 +1818,13 @@ $("filepick").addEventListener("change", function(){
   tabs.forEach(function(x){
     var on = x.getAttribute("data-filter") === "local";
     x.classList.toggle("on", on);
-    if(on) x.textContent = "Local（" + picked.length + "曲）";
+    if(on) x.textContent = "📂（" + picked.length + "曲）";
   });
   elStatus.textContent = "音源： 選んだフォルダ（" + picked.length + "曲" + (subCount > 0 ? "・下位フォルダ " + subCount + "曲含む" : "") + "）";
   renderList();
   refreshNow();
 });
 
-/* ===== 更新ボタン（キャッシュを消して読み直す） ===== */
-$("btn-update").addEventListener("click", function(){
-  function go(){ location.replace(location.pathname + "?r=" + Date.now()); }
-  if(window.caches && caches.keys){
-    caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).then(go, go);
-  } else go();
-});
 
 /* ===== VUメーター＆スペクトラム描画 ===== */
 var vuCtx = $("vu").getContext("2d");
@@ -2272,8 +2128,7 @@ window.__player = {
   get includeSub(){ return includeSub; },
   get localCount(){ return folderList ? folderList.length : 0; }
 };
-applyI18n();
-if(LANG === "en") refreshLangTexts();
+
 </script>
 <script>
 /* ===== 誤操作ガード制御 Ver.1.66 =====
@@ -2316,15 +2171,7 @@ if(LANG === "en") refreshLangTexts();
     }
     return null;
   }
-  knobHint = document.createElement("div");
-  knobHint.id = "ph-knobhint";
-  var vrTop = decks[0].querySelector(".volrow");
-  if(vrTop && vrTop.parentNode) vrTop.parentNode.insertBefore(knobHint, vrTop.nextSibling);
-  function setKnobHint(){
-    knobHint.textContent = T("ツマミは、一度タップして押し込んでから調整します（誤操作防止）", "Knobs: tap once to push in, then adjust (prevents accidental changes)");
-  }
-  setKnobHint();
-  $("btn-lang").addEventListener("click", setKnobHint);
+  /* ツマミの押し込み説明は画面に出さず、最後の「使い方・説明」に集約（1.72） */
   decks[0].addEventListener("pointerdown", function(e){
     var u = toneUnitOf(e.target);
     if(!u) return;
@@ -2499,6 +2346,11 @@ if(LANG === "en") refreshLangTexts();
       if(f) f.style.scrollMarginTop = "74px";
       return f;
     }
+    if(k === "3"){
+      // EQタブの着地は、EQのすぐ上にあるスペクトル
+      // アナライザーのデッキの先頭（1.72、本人の指定）
+      return decks[2] || decks[3] || null;
+    }
     return decks[Number(k)] || null;
   }
   function setOn(t){
@@ -2528,9 +2380,8 @@ if(LANG === "en") refreshLangTexts();
 </script>
 <script>
 /* ===== スマホ幅だけの後付け調整 Ver.20261129.1.70〜1.71 =====
-   ・英語切替と更新ボタンを、頭の行から設定（デザイン行）の
-     手前へ移す（頭の行を空けて、操作の場所を空けるため）
-   ・説明文（注意書き＝.ph-note と、下部の「使い方」＝.hint）を
+   ・（1.72で廃止）英語切替と更新ボタンの移動は無くなった
+   ・説明文（下部の「使い方・説明」＝.hint）を
      折りたたみ（details）に入れて、普段は隠す
    ・区分ごとに枠で包む（1.71）：ボリューム関連（ツマミの行＋
      ヒント＋音響ボタンの行）＝#knob-frame、設定のボタン置き場
@@ -2538,19 +2389,13 @@ if(LANG === "en") refreshLangTexts();
      「音響」タブは #knob-frame へ飛ぶ
    どれもスマホ幅（640px以下）の時だけ動く。広い画面では
    何もしないので、タブレット・PCの表示は今までと変わらない。
-   【直し方】折りたたみの見出し文は下の2か所（📖…の文字列）。
-   辞書（EN）にも同じ文の訳を入れてあるので、変える時は両方。 */
+   【直し方】折りたたみの見出し文は下の2か所（📖…の文字列）。 */
 (function(){
   if(!window.matchMedia) return;
   if(!window.matchMedia("(max-width: 640px)").matches) return;
   // ボタンの移動（要素ごと移すので、押した時の働きはそのまま）
   var box = document.getElementById("phone-set-box");
-  var lang = document.getElementById("btn-lang");
-  var upd = document.getElementById("btn-update");
-  if(box){
-    if(lang) box.appendChild(lang);
-    if(upd) box.appendChild(upd);
-  }
+  /* 英語切替と更新ボタンは 1.72 で廃止したので、移す物はない */
   // 区分の枠（1.71）：指定した要素たちを1つの枠（div）で包む
   function wrapFrame(id, els){
     var f = document.createElement("div");
