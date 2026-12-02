@@ -1162,6 +1162,28 @@ window.CADIO = (() => {
   // 複数ページは横に並べて取り込みます（ページ間隔 50mm）。
   const PDF_PT_TO_MM = 25.4 / 72;
 
+  // 取り込み中の進み具合を、画面下のコマンド履歴へ表示する。
+  // 重い処理の途中でもこの表示が書き換わることで、固まって見えない
+  // ようにします（処理を小分けにして画面の再描画を挟むのが前提）。
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  let pdfProgLastAt = 0;
+  function pdfProgress(msg, force) {
+    const now = Date.now();
+    if (!force && now - pdfProgLastAt < 150) return;
+    pdfProgLastAt = now;
+    const hist = document.getElementById('cmdHistory');
+    if (!hist) return;
+    let el = document.getElementById('pdfProgLine');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pdfProgLine';
+      el.style.color = 'var(--accent, #4da3ff)';
+      hist.appendChild(el);
+    }
+    el.textContent = msg;
+    hist.scrollTop = hist.scrollHeight;
+  }
+
   // 変換行列 [a,b,c,d,e,f] の積 M×N（点には N を先に、M を後に適用する）
   function pdfConcat(M, N) {
     return [
@@ -1179,7 +1201,7 @@ window.CADIO = (() => {
   // 座標は CAD の mm 単位（Y は上向き）で、ページの回転 (rotate) も
   // ここで反映します。xOffMm は複数ページを横に並べるためのオフセットです。
   // 曲線は12分割で直線に近似します。
-  function pdfPageToSubpaths(fnArray, argsArray, view, rotate, xOffMm) {
+  async function pdfPageToSubpaths(fnArray, argsArray, view, rotate, xOffMm, onProgress) {
     const OPS = window.pdfjsLib.OPS;
     const fmt = n => Math.round(n * 1000) / 1000;
     const W = (view[2] - view[0]) * PDF_PT_TO_MM;
@@ -1222,6 +1244,11 @@ window.CADIO = (() => {
       }
     };
     for (let i = 0; i < fnArray.length; i++) {
+      // 一定量ごとに画面の再描画を挟む（応答なしに見えるのを防ぐ）
+      if (i > 0 && (i & 2047) === 0) {
+        if (onProgress) onProgress(out.length);
+        await tick();
+      }
       const fn = fnArray[i];
       const args = argsArray[i];
       if (fn === OPS.save) {
@@ -1389,10 +1416,13 @@ window.CADIO = (() => {
         const entities = [];
         let offsetX = 0;
         let totalPaths = 0;
+        pdfProgress(`PDF取り込み中… 全 ${pdf.numPages} ページ`, true);
         for (let pn = 1; pn <= pdf.numPages; pn++) {
           const page = await pdf.getPage(pn);
           const opList = await page.getOperatorList();
-          const conv = pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX);
+          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages} を解析しています`, true);
+          const conv = await pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX,
+            n => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 線を読み取り中 ${n} 本`));
           totalPaths += conv.items.length;
           // 2点だけの開いた線は線分として集め、後でつなげて本数を減らす
           const segs = [];
@@ -1404,6 +1434,8 @@ window.CADIO = (() => {
               entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: pts, closed: it.closed || it.filled });
             }
           }
+          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 短い線をつないでいます（${segs.length} 本）`, true);
+          await tick();
           for (const ch of chainSegments(segs)) {
             if (ch.length === 2) {
               entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: ch[0][0], y1: ch[0][1], x2: ch[1][0], y2: ch[1][1] });
@@ -1425,6 +1457,7 @@ window.CADIO = (() => {
             return;
           }
         }
+        pdfProgress(`PDF取り込み完了： ${entities.length} 件を取り込みました`, true);
         window.saveHistory();
         window.CADState.entities.push(...entities);
         window.CADState.selectedIds.clear();
