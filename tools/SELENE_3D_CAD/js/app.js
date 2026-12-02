@@ -35033,6 +35033,77 @@ function printDrawing(paperKey, orientKey, scaleVal, opts) {
 var sketchCanvas = document.getElementById("sketch-canvas");
 var sCtx = sketchCanvas.getContext("2d");
 var sketchPoints = [];
+/* ----- スケッチの形ツール（線・四角・円・多角形）Ver.20261202.2.15 で追加 -----
+   四角・円・多角形は「2クリック」で輪郭を作ります。1点目を置くと、
+   マウスに合わせて破線のプレビューが出ます。作った輪郭はそのまま
+   押し出し・回転体・ロフト断面に使えます。 */
+var sketchTool = "line";
+var sketchPending = null;
+var sketchHover = null;
+// 2点 a, b から形の輪郭点列を作る純粋関数（rect: 対角 / circle: 中心と円周上の点 / polygon: 中心と頂点）
+function nxSketchShapePoints(tool, a, b, sides) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  if (tool === "rect") {
+    return [
+      { x: a.x, y: a.y }, { x: b.x, y: a.y },
+      { x: b.x, y: b.y }, { x: a.x, y: b.y }
+    ];
+  }
+  if (tool === "circle" || tool === "polygon") {
+    const r = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = tool === "circle" ? 32 : Math.max(3, Math.min(24, (sides | 0) || 6));
+    const a0 = tool === "circle" ? 0 : Math.atan2(b.y - a.y, b.x - a.x);
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = a0 + i / n * Math.PI * 2;
+      pts.push({ x: r1(a.x + Math.cos(t) * r), y: r1(a.y + Math.sin(t) * r) });
+    }
+    return pts;
+  }
+  return [];
+}
+function nxSketchSetTool(tool) {
+  sketchTool = tool;
+  sketchPending = null;
+  document.querySelectorAll(".sketch-tool").forEach((b) => {
+    const on = b.dataset.tool === tool;
+    b.style.background = on ? "#2563eb" : "";
+    b.style.color = on ? "#ffffff" : "";
+  });
+  const hints = {
+    line: "線：クリックで頂点を追加していきます",
+    rect: "四角：対角の2点をクリックすると四角形になります",
+    circle: "円：中心をクリックし、次に円周上の点をクリックします",
+    polygon: "多角形：中心をクリックし、次に頂点をクリックします（辺の数は右の欄で変更）"
+  };
+  const stEl = document.getElementById("sketch-snap-status");
+  if (stEl) stEl.textContent = hints[tool] || "";
+  drawSketchCanvas();
+}
+document.querySelectorAll(".sketch-tool").forEach((b) => {
+  b.addEventListener("click", () => nxSketchSetTool(b.dataset.tool));
+});
+nxSketchSetTool("line");
+// 形ツールの1点目が置かれている間、マウス位置に合わせた破線プレビューを描く
+function nxDrawSketchPreview(scale) {
+  if (!sketchPending || !sketchHover || sketchTool === "line") return;
+  const sides = parseInt((document.getElementById("sketch-poly-sides") || {}).value, 10) || 6;
+  const pts = nxSketchShapePoints(sketchTool, sketchPending, sketchHover, sides);
+  if (pts.length < 2) return;
+  sCtx.beginPath();
+  pts.forEach((pt, idx) => {
+    const sx = (pt.x + 50) * scale;
+    const sy = (50 - pt.y) * scale;
+    if (idx === 0) sCtx.moveTo(sx, sy);
+    else sCtx.lineTo(sx, sy);
+  });
+  sCtx.closePath();
+  sCtx.setLineDash([4, 3]);
+  sCtx.strokeStyle = "#22d3ee";
+  sCtx.lineWidth = 1.5;
+  sCtx.stroke();
+  sCtx.setLineDash([]);
+}
 function drawSketchCanvas() {
   const w = sketchCanvas.width, h = sketchCanvas.height;
   sCtx.clearRect(0, 0, w, h);
@@ -35051,7 +35122,7 @@ function drawSketchCanvas() {
     sCtx.lineTo(w, px2);
     sCtx.stroke();
   }
-  if (sketchPoints.length === 0) return;
+  if (sketchPoints.length === 0) { nxDrawSketchPreview(scale); return; }
   sCtx.beginPath();
   sketchPoints.forEach((pt, idx) => {
     const sx = (pt.x + 50) * scale;
@@ -35075,12 +35146,15 @@ function drawSketchCanvas() {
     sCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
     sCtx.fill();
   });
+  nxDrawSketchPreview(scale);
 }
 sketchCanvas.addEventListener("mousemove", (e) => {
   const rect = sketchCanvas.getBoundingClientRect();
   const nx = (e.clientX - rect.left) / rect.width * 100 - 50;
   const ny = 50 - (e.clientY - rect.top) / rect.height * 100;
   const snapped = nxSnapSketchPoint(nx, ny);
+  sketchHover = { x: snapped.x, y: snapped.y };
+  if (sketchPending) drawSketchCanvas();
   document.getElementById("sketch-coords").textContent = `X:${snapped.x} Y:${snapped.y} mm`;
   const stEl = document.getElementById("sketch-snap-status");
   if (stEl) stEl.textContent = "スナップ: " + snapped.kind + (snapped.kind === "グリッド" ? ` (${nxSketchGridStep()} mm)` : "");
@@ -35090,13 +35164,27 @@ sketchCanvas.addEventListener("click", (e) => {
   const nx = (e.clientX - rect.left) / rect.width * 100 - 50;
   const ny = 50 - (e.clientY - rect.top) / rect.height * 100;
   const snapped = nxSnapSketchPoint(nx, ny);
-  sketchPoints.push({ x: snapped.x, y: snapped.y });
+  const pt = { x: snapped.x, y: snapped.y };
+  if (sketchTool === "line") {
+    sketchPoints.push(pt);
+  } else if (!sketchPending) {
+    sketchPending = pt;
+  } else {
+    const sides = parseInt((document.getElementById("sketch-poly-sides") || {}).value, 10) || 6;
+    const bad = (sketchTool === "rect" && (sketchPending.x === pt.x || sketchPending.y === pt.y))
+      || ((sketchTool === "circle" || sketchTool === "polygon") && Math.hypot(pt.x - sketchPending.x, pt.y - sketchPending.y) < 0.5);
+    if (!bad) {
+      sketchPoints = nxSketchShapePoints(sketchTool, sketchPending, pt, sides);
+      sketchPending = null;
+    }
+  }
   const stEl = document.getElementById("sketch-snap-status");
   if (stEl) stEl.textContent = "スナップ: " + snapped.kind + (snapped.kind === "グリッド" ? ` (${nxSketchGridStep()} mm)` : "");
   drawSketchCanvas();
 });
 document.getElementById("btn-sketch-clear").addEventListener("click", () => {
   sketchPoints = [];
+  sketchPending = null;
   drawSketchCanvas();
 });
 document.querySelectorAll(".sketch-preset").forEach((btn) => {
@@ -42493,7 +42581,7 @@ transformControls.addEventListener("change", () => {
 });
 
 /* ----- 面スケッチ＋引っ張り（プッシュプル） ----- */
-var nxPP = { stage: 0, plane: null, origin: null, U: null, V: null, N: null, pts: [], pts2d: null, cu: 0, cv: 0, dots: [], line: null, rubber: null, preview: null, depth: 0, lastBuilt: null, asSurface: false };
+var nxPP = { stage: 0, plane: null, origin: null, U: null, V: null, N: null, pts: [], pts2d: null, cu: 0, cv: 0, dots: [], line: null, rubber: null, preview: null, depth: 0, lastBuilt: null, asSurface: false, shape: "line", shapePts: [] };
 function nxRayAxisT(ray, O, N) {
   const r = ray.direction, o = ray.origin;
   const w0 = o.clone().sub(O);
@@ -42607,6 +42695,8 @@ function nxPPCleanup() {
   if (nxPP.rubber) { scene.remove(nxPP.rubber); nxPP.rubber.geometry.dispose(); nxPP.rubber.material.dispose(); nxPP.rubber = null; }
   if (nxPP.preview) { scene.remove(nxPP.preview); nxPP.preview.geometry.dispose(); nxPP.preview.material.dispose(); nxPP.preview = null; }
   nxPP.stage = 0; nxPP.pts = []; nxPP.pts2d = null; nxPP.dots = []; nxPP.depth = 0; nxPP.lastBuilt = null;
+  nxPP.shapePts = [];
+  nxHideShapePanel();
   orbit.enabled = true;
   nxHideHud();
   const b = document.getElementById("btn-pushpull");
@@ -42638,6 +42728,7 @@ function nxPPClick(hits) {
   if (nxPP.stage === 2) {
     const P = new Vector3();
     if (!raycaster.ray.intersectPlane(nxPP.plane, P)) return true;
+    if (nxPP.shape !== "line") { nxPPShapeClick(P); return true; }
     if (nxPP.pts.length >= 3) {
       const a = nxPP.pts[0].clone().project(activeCamera);
       const bq = P.clone().project(activeCamera);
@@ -42661,6 +42752,7 @@ document.getElementById("btn-pushpull").addEventListener("click", () => {
   clearFacePlace();
   nxPP.asSurface = false;
   nxPP.stage = 1;
+  nxShowShapePanel();
   document.getElementById("btn-pushpull").classList.add("active");
   showToast("引っ張り：まず、線を描きたい面をクリックしてください（Escで取消）");
 });
@@ -42669,9 +42761,88 @@ document.getElementById("btn-surface").addEventListener("click", () => {
   clearFacePlace();
   nxPP.asSurface = true;
   nxPP.stage = 1;
+  nxShowShapePanel();
   document.getElementById("btn-surface").classList.add("active");
   showToast("サーフェス：まず、面を作りたい面をクリックしてください（Escで取消）");
 });
+
+/* ----- 面スケッチの形ツール（線・四角・円・多角形）Ver.20261202.2.15 で追加 -----
+   引っ張り／サーフェスの輪郭描きで、頂点を1つずつ置く「線」以外に、
+   四角・円・多角形を2クリックで描けるようにするパネルです。
+   形の計算はスケッチスタジオと同じ nxSketchShapePoints を使います。 */
+var nxShapePanel = null;
+function nxShowShapePanel() {
+  if (nxShapePanel) { nxShapePanel.style.display = "flex"; nxShapeRefresh(); return; }
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:50%;top:108px;transform:translateX(-50%);z-index:81;background:rgba(8,15,30,0.92);border:1px solid #7dd3fc;color:#e0f2fe;font-size:12px;padding:8px 10px;border-radius:10px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,0.4)";
+  panel.innerHTML = "<span>描く形：</span>";
+  const mk = (key, label) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.dataset.shape = key;
+    b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:12px";
+    b.addEventListener("click", () => { nxPP.shape = key; nxPP.shapePts = []; nxShapeRefresh(); });
+    panel.appendChild(b);
+  };
+  mk("line", "／ 線");
+  mk("rect", "▭ 四角");
+  mk("circle", "○ 円");
+  mk("polygon", "⬡ 多角形");
+  const lab = document.createElement("span");
+  lab.textContent = "辺";
+  panel.appendChild(lab);
+  const inp = document.createElement("input");
+  inp.type = "number"; inp.value = "6"; inp.min = "3"; inp.max = "24";
+  inp.id = "nx-shape-sides";
+  inp.style.cssText = "width:52px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:4px 6px;font-size:12px";
+  panel.appendChild(inp);
+  document.body.appendChild(panel);
+  nxShapePanel = panel;
+  nxShapeRefresh();
+}
+function nxShapeRefresh() {
+  if (!nxShapePanel) return;
+  nxShapePanel.querySelectorAll("button[data-shape]").forEach((b) => {
+    const on = b.dataset.shape === nxPP.shape;
+    b.style.background = on ? "#2563eb" : "#1e293b";
+    b.style.color = on ? "#ffffff" : "#e2e8f0";
+  });
+}
+function nxHideShapePanel() { if (nxShapePanel) nxShapePanel.style.display = "none"; }
+function nxPPUV(P) {
+  const d = P.clone().sub(nxPP.origin);
+  return { x: d.dot(nxPP.U), y: d.dot(nxPP.V) };
+}
+function nxPPFromUV(x, y) {
+  return nxPP.origin.clone().addScaledVector(nxPP.U, x).addScaledVector(nxPP.V, y);
+}
+function nxPPAddDot(P) {
+  const dot = new Mesh(new SphereGeometry(1.3, 10, 10), new MeshBasicMaterial({ color: "#22d3ee", depthTest: false }));
+  dot.position.copy(P);
+  scene.add(dot);
+  nxPP.dots.push(dot);
+}
+// 形ツールのクリック処理：2点がそろったら輪郭を生成して閉じる
+function nxPPShapeClick(P) {
+  nxPP.shapePts.push(P.clone());
+  nxPPAddDot(P);
+  if (nxPP.shapePts.length < 2) {
+    showToast(nxPP.shape === "rect" ? "四角：対角のもう1点をクリックしてください" : nxPP.shape === "circle" ? "円：円周上の点をクリックしてください" : "多角形：頂点をクリックしてください");
+    return;
+  }
+  const a = nxPPUV(nxPP.shapePts[0]);
+  const b = nxPPUV(nxPP.shapePts[1]);
+  nxPP.shapePts = [];
+  if (nxPP.shape === "rect" && (a.x === b.x || a.y === b.y)) { showToast("四角の幅または高さが0です", true); return; }
+  if ((nxPP.shape === "circle" || nxPP.shape === "polygon") && Math.hypot(b.x - a.x, b.y - a.y) < 0.5) { showToast("半径が小さすぎます", true); return; }
+  const sidesEl = document.getElementById("nx-shape-sides");
+  const sides = sidesEl ? parseInt(sidesEl.value, 10) || 6 : 6;
+  const pts2d = nxSketchShapePoints(nxPP.shape, a, b, sides);
+  if (pts2d.length < 3) return;
+  nxPP.pts = pts2d.map((p) => nxPPFromUV(p.x, p.y));
+  nxPPUpdateLine();
+  nxPPCloseLoop();
+}
 
 /* ----- 厚み付け（サーフェス→ソリッド） ----- */
 var nxThick = { targetId: null, panel: null };
