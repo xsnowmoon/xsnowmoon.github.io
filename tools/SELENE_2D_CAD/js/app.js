@@ -2403,6 +2403,23 @@
     importNext();
   });
 
+  // 画像トレース（ベクター画像変換）Ver.20261202.2.09 で追加
+  document.getElementById('btnImageTrace').addEventListener('click', () => document.getElementById('imageTraceInput').click());
+  document.getElementById('imageTraceInput').addEventListener('change', e => {
+    const file = (e.target.files || [])[0];
+    e.target.value = '';
+    if (!file) return;
+    window.CADIO.importImageTrace(file, (fname, count, note) => {
+      renderLayers();
+      updatePropPanel();
+      updateUndoRedoButtons();
+      if (count > 0) zoomExtentsView();
+      else drawNow();
+      logCmd(`画像トレース完了: ${fname} (${count}要素取り込み) ${note}`);
+      recordRecentFile(fname, count);
+    });
+  });
+
   wrap.addEventListener('dragover', e => e.preventDefault());
   wrap.addEventListener('drop', e => {
     e.preventDefault();

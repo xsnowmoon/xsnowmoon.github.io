@@ -1062,6 +1062,56 @@ window.CADIO = (() => {
     return { entities, stats };
   }
 
+  // ===== 画像トレース（ベクター画像変換）Ver.20261202.2.09 で追加 =====
+  // SELENE 3D CAD と同じ ImageTracer で画像を SVG 化し、既存の SVG 取り込み
+  // (parseSvgText) で図形として読み込みます。設定値は 3D 版と揃えています
+  // （色数4・パス省略8px・直線/曲線誤差1.5、画像は長辺1024pxまで縮小）。
+  // 座標の単位はピクセル相当になります。実寸へは拡大・縮小で合わせてください。
+  function importImageTrace(file, onDone) {
+    if (typeof window.ImageTracer === 'undefined') {
+      alert('ベクター化ライブラリ(ImageTracer)が読み込まれていません');
+      if (onDone) onDone(file.name, 0, '※ライブラリ未読込');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const cw = Math.max(1, Math.round(img.width * scale));
+        const ch = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const imgd = ctx.getImageData(0, 0, cw, ch);
+        const svgStr = window.ImageTracer.imagedataToSVG(imgd, { numberofcolors: 4, pathomit: 8, ltres: 1.5, qtres: 1.5 });
+        const imported = parseSvgText(svgStr);
+        if (imported.length > 0) {
+          window.saveHistory();
+          window.CADState.entities.push(...imported);
+          window.CADState.selectedIds.clear();
+          imported.forEach(e => window.CADState.selectedIds.add(e.id));
+        }
+        if (onDone) onDone(file.name, imported.length, '画像をベクター化して取り込みました');
+      } catch (err) {
+        alert('画像のベクター化中にエラーが発生しました: ' + err.message);
+        if (onDone) onDone(file.name, 0, '※ベクター化エラー');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      alert('画像ファイルを読み込めませんでした');
+      if (onDone) onDone(file.name, 0, '※画像の読み込みに失敗');
+    };
+    img.src = url;
+  }
+
   function importAnyFile(file, onDone) {
     const ext = file.name.split('.').pop().toLowerCase();
     if (ext === 'jww' || ext === 'jwc') {
@@ -1575,6 +1625,7 @@ window.CADIO = (() => {
     exportJson,
     exportExchangeJson,
     importAnyFile,
+    importImageTrace,
     exportPng,
     exportSvg,
     exportDxf,
