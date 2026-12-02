@@ -3,6 +3,11 @@
 ====================================================================
 【言霊職人】 voice-to-text.html ── 全面作り直し版
 ====================================================================
+Ver.20261202.2.3（2026-12-02）
+・デザイン（テーマ）切替を廃止し、「レトロ・ラジカセ」の
+  色合いに固定した（切替がバグの元になるため、本人の指示）。
+  設定ボタンと設定パネルも一緒に撤去した（中身がテーマ
+  選択だけだったため）。
 Ver.20261201.2.2（2026-12-01）
 ・デザイン（テーマ）切替を追加。設定から10種類を選べる。
   既定は「01 ダークネオン」、選択は端末内（localStorage）に保存。
@@ -29,37 +34,19 @@ Ver.20261130.2.0（2026-11-30）
   オフラインでも動く（声の種類は端末依存）。
 ====================================================================
 -->
-<html lang="ja">
+<html lang="ja" data-theme="retro">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>言霊職人｜文字起こし・再生・録音・翻訳・読み上げ</title>
-<script>
-/* テーマを描画前に適用する（起動時のチラつき防止）。既定は 01 ダークネオン */
-(function(){
-  var t = "neon";
-  try {
-    var s = localStorage.getItem("kotodama_theme");
-    if (["neon","minimal","glass","wa","tokyo","pastel","brutal","sunset","retro","noir"].indexOf(s) >= 0) t = s;
-  } catch(e){}
-  document.documentElement.setAttribute("data-theme", t);
-})();
-</script>
 <style>
   :root{
     --bg:#f4f6f5; --surface:#ffffff; --surface2:#e9efec; --ink:#1c2422; --ink-soft:#4a5753;
     --line:#cfd8d3; --accent:#0e7a5f; --accent-ink:#ffffff; --accent-soft:#dff0e9;
     --rec:#d43a2a; --rec-soft:#fbe7e3; --warn-bg:#fdf3d8; --warn-ink:#6d5510;
     --radius:14px; --nav-h:62px;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#141a18; --surface:#1e2623; --surface2:#28312d; --ink:#eef3f1; --ink-soft:#a9bab3;
-      --line:#3a4741; --accent:#2ea883; --accent-ink:#0c1714; --accent-soft:#1d3a30;
-      --rec:#f0684f; --rec-soft:#40231d; --warn-bg:#3d3417; --warn-ink:#ecd28a;
-    }
   }
   *{box-sizing:border-box;}
   html{-webkit-text-size-adjust:100%;}
@@ -143,145 +130,12 @@ Ver.20261130.2.0（2026-11-30）
   nav#tabbar button.on{color:var(--accent);}
   .swap{align-self:flex-end; flex:0 0 52px !important;}
 
-  /* ===== 設定ボタン／設定パネル ===== */
-  .setbtn{
-    margin-left:10px; flex:none; appearance:none; cursor:pointer; align-self:center;
-    border:1px solid var(--line); background:var(--surface2); color:var(--ink);
-    border-radius:999px; padding:7px 13px; font-size:13px; font-weight:700; min-height:38px;
-  }
-  .setbtn:active{transform:scale(.97);}
-  #settings-panel[hidden]{display:none;}
 
   /* ================================================================
-     テーマ（デザイン切替）全10種
-     html[data-theme="..."] で CSS変数を差し替え、質感の差分を上書きする。
-     既定は neon（01 ダークネオン）。選択は localStorage に保存。
+     デザインは「レトロ・ラジカセ」に固定（Ver.20261202.2.3〜）
+     テーマ切替は廃止した。html の data-theme="retro" は固定値。
   ================================================================ */
-  /* ---- 01 ダークネオン ---- */
-  html[data-theme="neon"]{
-    --bg:#05070D; --surface:#0A0F1C; --surface2:#0D1526; --ink:#E8F6FF; --ink-soft:#8FB8D8;
-    --line:rgba(0,229,255,.32); --accent:#00E5FF; --accent-ink:#03222B; --accent-soft:#0D2B3A;
-    --rec:#FF3D7F; --rec-soft:#3A0E22; --warn-bg:#33270E; --warn-ink:#FFD66B;
-    --radius:14px; color-scheme:dark;
-  }
-  html[data-theme="neon"] header h1{color:#fff; text-shadow:0 0 8px rgba(0,229,255,.9), 0 0 24px rgba(0,229,255,.45);}
-  html[data-theme="neon"] .card{box-shadow:0 0 18px rgba(0,229,255,.12), inset 0 0 24px rgba(0,229,255,.04);}
-  html[data-theme="neon"] select,
-  html[data-theme="neon"] textarea,
-  html[data-theme="neon"] input[type="text"]{background:#070C16;}
-  html[data-theme="neon"] .btn.rec{box-shadow:0 0 16px rgba(255,61,127,.75);}
-  html[data-theme="neon"] nav#tabbar{background:#070B14;}
-
-  /* ---- 02 ミニマル・ホワイト ---- */
-  html[data-theme="minimal"]{
-    --bg:#ffffff; --surface:#ffffff; --surface2:#f5f5f5; --ink:#111111; --ink-soft:#7a7a7a;
-    --line:#e3e3e3; --accent:#0e7a5f; --accent-ink:#ffffff; --accent-soft:#e4f2ed;
-    --rec:#111111; --rec-soft:#f0f0f0; --warn-bg:#fbf6e3; --warn-ink:#6d5510;
-    --radius:18px; color-scheme:light;
-  }
-  html[data-theme="minimal"] .card{border-top:2px solid #111;}
-  html[data-theme="minimal"] .btn{border-radius:999px; border-color:#111; background:#fff;}
-  html[data-theme="minimal"] .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
-  html[data-theme="minimal"] .btn.rec{background:#111; border-color:#111; color:#fff;}
-  html[data-theme="minimal"] select{border-radius:999px;}
-
-  /* ---- 03 グラス・オーロラ ---- */
-  html[data-theme="glass"]{
-    --bg:#7B5CFF; --surface:rgba(255,255,255,.20); --surface2:rgba(255,255,255,.25); --ink:#ffffff; --ink-soft:rgba(255,255,255,.85);
-    --line:rgba(255,255,255,.45); --accent:#ffffff; --accent-ink:#E0447C; --accent-soft:rgba(255,255,255,.25);
-    --rec:#FFE3EE; --rec-soft:rgba(255,255,255,.18); --warn-bg:rgba(0,0,0,.25); --warn-ink:#FFF3CD;
-    --radius:18px; color-scheme:dark;
-  }
-  html[data-theme="glass"] body{background:linear-gradient(150deg,#7B5CFF 0%,#FF7AC8 52%,#4FC3F7 100%); background-attachment:fixed;}
-  html[data-theme="glass"] header{background:transparent; border-bottom-color:rgba(255,255,255,.3);}
-  html[data-theme="glass"] .card{backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 10px 30px rgba(60,20,120,.25);}
-  html[data-theme="glass"] nav#tabbar{background:rgba(255,255,255,.14); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);}
-  html[data-theme="glass"] .btn.rec{background:#fff; border-color:#fff; color:#E0447C; box-shadow:0 6px 18px rgba(224,68,124,.35);}
-
-  /* ---- 04 和モダン ---- */
-  html[data-theme="wa"]{
-    --bg:#F6F1E7; --surface:#FFFCF4; --surface2:#EFE7D3; --ink:#2B2B28; --ink-soft:#7A7261;
-    --line:#D8CFBB; --accent:#35507A; --accent-ink:#ffffff; --accent-soft:#E3E9F0;
-    --rec:#C73E2E; --rec-soft:#F7E3DF; --warn-bg:#F5ECD4; --warn-ink:#6d5510;
-    --radius:4px; color-scheme:light;
-  }
-  html[data-theme="wa"] header h1,
-  html[data-theme="wa"] .card h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.1em;}
-  html[data-theme="wa"] header .ver{background:#C73E2E; color:#fff; border-radius:3px; padding:1px 5px; font-weight:700;}
-  html[data-theme="wa"] .card{box-shadow:0 2px 0 #E3DCC8;}
-  html[data-theme="wa"] .btn,
-  html[data-theme="wa"] select,
-  html[data-theme="wa"] textarea,
-  html[data-theme="wa"] .chip{border-radius:4px;}
-  html[data-theme="wa"] nav#tabbar{background:#EFE7D3;}
-
-  /* ---- 05 ネオントーキョー ---- */
-  html[data-theme="tokyo"]{
-    --bg:#0A0E27; --surface:#0E1433; --surface2:#131B45; --ink:#E6F7FF; --ink-soft:#8FA8D8;
-    --line:#33407A; --accent:#05D9E8; --accent-ink:#03222B; --accent-soft:#0E2A3A;
-    --rec:#FF2A6D; --rec-soft:#33091D; --warn-bg:#2A2408; --warn-ink:#F9F002;
-    --radius:2px; color-scheme:dark;
-  }
-  html[data-theme="tokyo"] body::after{
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:50;
-    background:repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px);
-  }
-  html[data-theme="tokyo"] header h1{color:#fff; text-shadow:2px 0 #FF2A6D, -2px 0 #05D9E8;}
-  html[data-theme="tokyo"] .card{border-color:rgba(255,42,109,.7);}
-  html[data-theme="tokyo"] .btn{border-radius:2px; clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);}
-  html[data-theme="tokyo"] textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
-  html[data-theme="tokyo"] .status.live{color:#F9F002;}
-  html[data-theme="tokyo"] nav#tabbar{border-top-color:#FF2A6D;}
-
-  /* ---- 06 パステルポップ ---- */
-  html[data-theme="pastel"]{
-    --bg:#FFF6F8; --surface:#ffffff; --surface2:#F2F7FF; --ink:#4A3540; --ink-soft:#9A7E8C;
-    --line:#FFD3E0; --accent:#FF6B9A; --accent-ink:#ffffff; --accent-soft:#FFE9F1;
-    --rec:#FF6B9A; --rec-soft:#FFE9F1; --warn-bg:#FFF3D6; --warn-ink:#8A6D1F;
-    --radius:24px; color-scheme:light;
-  }
-  html[data-theme="pastel"] header h1{color:#E75480;}
-  html[data-theme="pastel"] .card{border-color:#FFE0EA; box-shadow:0 8px 24px rgba(255,143,171,.18);}
-  html[data-theme="pastel"] .btn{border-radius:999px; border-width:2px;}
-  html[data-theme="pastel"] .btn.rec{background:linear-gradient(135deg,#FF8FAB,#FF6B9A); border-color:transparent;}
-  html[data-theme="pastel"] select{border-radius:999px; border-width:2px;}
-  html[data-theme="pastel"] textarea{border-radius:16px; border-width:2px;}
-
-  /* ---- 07 ブルータリスト・モノクロ ---- */
-  html[data-theme="brutal"]{
-    --bg:#ffffff; --surface:#ffffff; --surface2:#F4F4F4; --ink:#000000; --ink-soft:#444444;
-    --line:#000000; --accent:#000000; --accent-ink:#ffffff; --accent-soft:#EDEDED;
-    --rec:#E60000; --rec-soft:#FBE3E3; --warn-bg:#FFF200; --warn-ink:#000000;
-    --radius:0px; color-scheme:light;
-  }
-  html[data-theme="brutal"] header{border-bottom:3px solid #000;}
-  html[data-theme="brutal"] .card{border:3px solid #000; box-shadow:6px 6px 0 #000;}
-  html[data-theme="brutal"] .btn{border:2.5px solid #000; border-radius:0; box-shadow:3px 3px 0 #000; background:#fff; color:#000;}
-  html[data-theme="brutal"] .btn.primary{background:#000; border-color:#000; color:#fff;}
-  html[data-theme="brutal"] .btn.rec{background:#E60000; border-color:#000; color:#fff;}
-  html[data-theme="brutal"] select,
-  html[data-theme="brutal"] textarea{border:2.5px solid #000; border-radius:0;}
-  html[data-theme="brutal"] .chip{border:2px solid #000; border-radius:0;}
-  html[data-theme="brutal"] .chip.on{background:#000; color:#fff;}
-  html[data-theme="brutal"] nav#tabbar{border-top:3px solid #000;}
-  html[data-theme="brutal"] nav#tabbar button.on{background:#000; color:#fff;}
-
-  /* ---- 08 サンセット・グラデ ---- */
-  html[data-theme="sunset"]{
-    --bg:#FF5E62; --surface:rgba(255,255,255,.14); --surface2:rgba(255,255,255,.20); --ink:#ffffff; --ink-soft:rgba(255,255,255,.85);
-    --line:rgba(255,255,255,.35); --accent:#ffffff; --accent-ink:#C93A5E; --accent-soft:rgba(255,255,255,.20);
-    --rec:#FFE9E4; --rec-soft:rgba(255,255,255,.16); --warn-bg:rgba(0,0,0,.22); --warn-ink:#FFE9B8;
-    --radius:16px; color-scheme:dark;
-  }
-  html[data-theme="sunset"] body{background:linear-gradient(165deg,#FF9966 0%,#FF5E62 48%,#8E44AD 105%); background-attachment:fixed;}
-  html[data-theme="sunset"] header{background:transparent; border-bottom-color:rgba(255,255,255,.3);}
-  html[data-theme="sunset"] .card{backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 10px 26px rgba(80,10,60,.22);}
-  html[data-theme="sunset"] .btn{background:rgba(255,255,255,.92); border-color:transparent; color:#C93A5E;}
-  html[data-theme="sunset"] .btn.primary{background:#fff; color:#C93A5E;}
-  html[data-theme="sunset"] .btn.rec{background:#fff; border-color:#fff; color:#E23A3A; box-shadow:0 8px 20px rgba(90,10,60,.35);}
-  html[data-theme="sunset"] nav#tabbar{background:rgba(60,10,70,.25); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);}
-
-  /* ---- 09 レトロ・ラジカセ ---- */
+  /* ---- レトロ・ラジカセ（固定デザイン） ---- */
   html[data-theme="retro"]{
     --bg:#E9DFC9; --surface:#F4EDD8; --surface2:#EFE3C2; --ink:#3E3428; --ink-soft:#7A6A52;
     --line:#5B4A32; --accent:#D96C2C; --accent-ink:#FFF6E8; --accent-soft:#F3E2C8;
@@ -296,51 +150,16 @@ Ver.20261130.2.0（2026-11-30）
   html[data-theme="retro"] nav#tabbar{background:#DED0AC; border-top:3px solid #5B4A32;}
   html[data-theme="retro"] nav#tabbar button.on{color:#B34A12;}
 
-  /* ---- 10 プレミアム・ノワール ---- */
-  html[data-theme="noir"]{
-    --bg:#0B0B0C; --surface:#121214; --surface2:#1A1A1C; --ink:#EDE8DC; --ink-soft:#A79E8A;
-    --line:rgba(201,162,39,.4); --accent:#C9A227; --accent-ink:#141414; --accent-soft:#2A2410;
-    --rec:#C9A227; --rec-soft:#2A2410; --warn-bg:#2A2410; --warn-ink:#E8D48B;
-    --radius:6px; color-scheme:dark;
-  }
-  html[data-theme="noir"] header h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; color:#E8D48B; letter-spacing:.14em; font-weight:600;}
-  html[data-theme="noir"] header .ver{color:#C9A227;}
-  html[data-theme="noir"] .card h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.08em; color:#E8D48B; font-weight:600;}
-  html[data-theme="noir"] .btn{border-radius:4px; font-weight:600; letter-spacing:.05em;}
-  html[data-theme="noir"] .btn.rec{color:#141414;}
-  html[data-theme="noir"] select,
-  html[data-theme="noir"] textarea,
-  html[data-theme="noir"] .chip{border-radius:4px;}
 </style>
 </head>
 <body>
 <header>
   <h1>🎙️ 言霊職人</h1>
-  <span class="ver">Ver.20261201.2.2</span>
+  <span class="ver">Ver.20261202.2.3</span>
   <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></span>
-  <button class="setbtn" id="settings-btn" type="button">⚙️ 設定</button>
 </header>
 
 <main>
-  <!-- ============ 設定 ============ -->
-  <div class="card" id="settings-panel" hidden>
-    <h2>⚙️ 設定</h2>
-    <label class="flabel" for="theme-select">デザイン（テーマ）</label>
-    <select id="theme-select">
-      <option value="neon">01 ダークネオン</option>
-      <option value="minimal">02 ミニマル・ホワイト</option>
-      <option value="glass">03 グラス・オーロラ</option>
-      <option value="wa">04 和モダン</option>
-      <option value="tokyo">05 ネオントーキョー</option>
-      <option value="pastel">06 パステルポップ</option>
-      <option value="brutal">07 ブルータリスト・モノクロ</option>
-      <option value="sunset">08 サンセット・グラデ</option>
-      <option value="retro">09 レトロ・ラジカセ</option>
-      <option value="noir">10 プレミアム・ノワール</option>
-    </select>
-    <p class="sub" style="margin:10px 0 0;">選んだデザインはその場で切り替わり、この端末に保存されて次回開いたときもそのまま使えます。</p>
-  </div>
-
   <!-- ============ 仕組みと注意 ============ -->
   <div class="card">
     <h2>ℹ️ 仕組みと注意</h2>
@@ -572,31 +391,6 @@ function sendTo(tab, textareaId, text){
   $(textareaId).dispatchEvent(new Event("input"));
   showTab(tab);
 }
-
-/* ===== テーマ（デザイン）切替 ===== */
-var THEME_KEY = "kotodama_theme";
-var THEME_LIST = ["neon", "minimal", "glass", "wa", "tokyo", "pastel", "brutal", "sunset", "retro", "noir"];
-function savedTheme(){
-  var t = null;
-  try { t = localStorage.getItem(THEME_KEY); } catch(e){}
-  return THEME_LIST.indexOf(t) >= 0 ? t : "neon"; /* 既定は 01 ダークネオン */
-}
-function applyTheme(t){
-  document.documentElement.setAttribute("data-theme", t);
-  if(document.body) document.body.setAttribute("data-theme", t);
-  var sel = $("theme-select");
-  if(sel) sel.value = t;
-}
-applyTheme(savedTheme());
-$("theme-select").addEventListener("change", function(){
-  applyTheme(this.value);
-  try { localStorage.setItem(THEME_KEY, this.value); } catch(e){}
-});
-$("settings-btn").addEventListener("click", function(){
-  var p = $("settings-panel");
-  p.hidden = !p.hidden;
-  if(!p.hidden) p.scrollIntoView({ block: "start" });
-});
 
 /* ===== 言語リスト ===== */
 var LANGS = [
