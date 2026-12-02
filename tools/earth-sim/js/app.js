@@ -22654,6 +22654,11 @@ void main() {
     });
     earthMesh = new Mesh(earthGeo, mat);
     spinGroup.add(earthMesh);
+    // Ver.20261202-12: sharpen the day / normal maps with the renderer's
+    // maximum anisotropy (quality parameter only; look is unchanged).
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    if (mat.map) mat.map.anisotropy = maxAniso;
+    if (mat.normalMap) mat.normalMap.anisotropy = maxAniso;
     if (TEX.night) {
       const nmat = new ShaderMaterial({
         uniforms: { map: { value: load(TEX.night, true) }, uSunDir: { value: new Vector3(1, 0, 0) } },
@@ -23836,13 +23841,16 @@ void main() {
   }
   function spawnRing(lat, lon, opt) {
     const mat = new MeshBasicMaterial({ color: opt.color, transparent: true, opacity: 0.9, side: DoubleSide, depthWrite: false });
-    const mesh = new Mesh(ringGeo, mat);
+    // opt.ringIn: inner-radius ratio (ring thickness). Default matches the
+    // shared ring geometry (0.93); other values get their own geometry.
+    const ownGeo = typeof opt.ringIn === "number" && Math.abs(opt.ringIn - 0.93) > 1e-6;
+    const mesh = new Mesh(ownGeo ? new RingGeometry(opt.ringIn, 1, 72) : ringGeo, mat);
     const n = latLonToVec3(lat, lon, 1.012, new Vector3());
     mesh.position.copy(n);
     mesh.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), n.clone().normalize());
     mesh.renderOrder = 7;
     spinGroup.add(mesh);
-    effects.push({ kind: "ring", mesh, t: -(opt.delay || 0), dur: opt.dur, maxR: opt.maxR });
+    effects.push({ kind: "ring", mesh, t: -(opt.delay || 0), dur: opt.dur, maxR: opt.maxR, ownGeo });
   }
   function spawnEjecta(lat, lon, count, power) {
     const g = new BufferGeometry();
@@ -23931,6 +23939,7 @@ void main() {
         if (ef.mesh) {
           spinGroup.remove(ef.mesh);
           ef.mesh.material.dispose();
+          if (ef.ownGeo) ef.mesh.geometry.dispose();
         }
         if (ef.pts) {
           spinGroup.remove(ef.pts);
@@ -23983,24 +23992,19 @@ void main() {
     return crater;
   }
   function applyCraters() {
-    const posAttr = earthGeo.attributes.position;
-    for (const [idx, list] of allAff) {
-      let disp = 0;
-      for (const e of list) disp += craterProfile(e.x, e.c) * e.c.progress;
-      const r = 1 + disp;
-      posAttr.setXYZ(idx, origPos[idx * 3] * r, origPos[idx * 3 + 1] * r, origPos[idx * 3 + 2] * r);
-    }
-    posAttr.needsUpdate = true;
+    // Ver.20261202-12: crater displacement now composes with the relief
+    // (terrain) displacement inside refreshSurface().
+    refreshSurface();
   }
   function resetCraters() {
     craters.length = 0;
     allAff.clear();
-    const posAttr = earthGeo.attributes.position;
-    posAttr.array.set(origPos);
-    posAttr.needsUpdate = true;
+    refreshSurface();
     earthGeo.computeVertexNormals();
     for (const g of craterGlows) spinGroup.remove(g.mesh);
     craterGlows.length = 0;
+    for (const mk of craterMarks) spinGroup.remove(mk);
+    craterMarks.length = 0;
   }
   var glowTexCache = null;
   function addCraterGlow(lat, lon, angRad) {
@@ -24166,13 +24170,15 @@ void main() {
     flashSprite.position.copy(_tw);
     flashSprite.scale.setScalar(1);
     effects.push({ kind: "flash", t: 0, dur: 0.9 });
-    spawnRing(m.lat, m.lon, { color: 16767400, dur: 2.4, maxR: clamp2(res.finalKm / 6371 * 2.4, 0.06, 1.6) });
+    spawnShockRings(m.lat, m.lon, res, ocean);
     if (ocean) {
+      const tIns = [0.93, 0.8, 0.95];
       for (let k = 0; k < 3; k++)
-        spawnRing(m.lat, m.lon, { color: 7328767, dur: 6.5, delay: k * 0.8, maxR: clamp2(0.3 + res.finalKm / 6371 * 3.2, 0.35, 2.4) });
+        spawnRing(m.lat, m.lon, { color: 7328767, dur: 6.5, delay: k * 0.8, ringIn: tIns[k], maxR: clamp2(0.3 + res.finalKm / 6371 * 3.2, 0.35, 2.4) });
     }
     if (!ocean || res.finalKm > 60) {
       const crater = addCrater(m.lat, m.lon, res, m.azimuth, ocean);
+      addCraterMark(m.lat, m.lon, crater.angRad);
       if (res.finalKm >= 12) {
         addCraterGlow(m.lat, m.lon, crater.angRad);
         craterGlows[craterGlows.length - 1].tauDays = 25 + res.finalKm * 1.4;
@@ -24956,6 +24962,18 @@ void main() {
   }
   function handleClick(ev) {
     const ll = pickLatLon(ev);
+    if (DZ.pickMode && ll) {
+      // Ver.20261202-12: epicentre picking for the custom earthquake mode.
+      DZ.pickMode = false;
+      DZ.epi = { lat: ll.lat, lon: ll.lon };
+      $("quakeLocOut").textContent = "震源： " + fmtLatLon(ll.lat, ll.lon);
+      $("btnQuakePick").textContent = "🎯 震源をクリックで指定";
+      const ph0 = $("pickHint");
+      ph0.style.display = "none";
+      ph0.textContent = "🎯 地球をクリックして落下地点を決めてください（ドラッグは回転）";
+      log("震源を指定：" + fmtLatLon(ll.lat, ll.lon), "");
+      return;
+    }
     if (!ll && !S.pickArmed && $("locMode").value !== "click") {
       const hit = pickBody(ev);
       if (hit) {
@@ -24993,6 +25011,553 @@ void main() {
       }, 6e3);
     }
   }
+  // ================================================================
+  // Ver.20261202-12: Disaster simulation module.
+  // Everything here is OFF by default: border lines, relief and the
+  // disaster overlay are created hidden, so the startup view is
+  // identical to Ver.20261202-11 until the user enables something.
+  // Methods (documented in the manual, chapter 12):
+  //  - elevation: AWS Terrain Tiles (Terrarium), 1440x720 (0.25 deg)
+  //  - inundation: bathtub model WITH ocean connectivity (flood fill)
+  //  - earthquake: I = 0.89*M - 2.25*log10(R) + 2.88 (simplified,
+  //    calibrated to JMA records; NOT an official method)
+  //  - volcano: energy cone H/L = 0.2 + VEI caps (simplified)
+  // ================================================================
+  var DZ = {
+    ready: false, pickMode: false, epi: null,
+    reliefOn: false, reliefDisp: null,
+    activeLayer: null, quake: null, floodTimer: 0, floodDebounce: 0
+  };
+  var ELEV = (() => {
+    try {
+      const d = window.ES_ELEVATION;
+      const bin = atob(d.b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { w: d.w, h: d.h, arr: new Int16Array(bytes.buffer) };
+    } catch (e) { return null; }
+  })();
+  function elevCell(ix, iy) {
+    ix = ((ix % ELEV.w) + ELEV.w) % ELEV.w;
+    iy = clamp2(iy, 0, ELEV.h - 1);
+    return ELEV.arr[iy * ELEV.w + ix];
+  }
+  function elevAt(lat, lon) {
+    if (!ELEV) return 0;
+    const fx = (lon + 180) / 360 * ELEV.w - 0.5;
+    const fy = (90 - lat) / 180 * ELEV.h - 0.5;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const tx = fx - x0, ty = fy - y0;
+    const v00 = elevCell(x0, y0), v10 = elevCell(x0 + 1, y0);
+    const v01 = elevCell(x0, y0 + 1), v11 = elevCell(x0 + 1, y0 + 1);
+    return lerp2(lerp2(v00, v10, tx), lerp2(v01, v11, tx), ty);
+  }
+  // ---- land elevation histogram (for the Noah flood readout) ----
+  var landHist = null, landTotal = 0;
+  function buildLandHist() {
+    if (!ELEV) { landHist = new Float64Array(1); return; }
+    const counts = new Float64Array(9001);
+    landTotal = 0;
+    for (let i = 0; i < ELEV.arr.length; i++) {
+      const e = ELEV.arr[i];
+      if (e > 0) { counts[Math.min(e, 9000)]++; landTotal++; }
+    }
+    landHist = new Float64Array(9001);
+    let run = 0;
+    for (let m = 0; m <= 9000; m++) { run += counts[m]; landHist[m] = run; }
+  }
+  function floodedLandPct(levelM) {
+    if (!landHist) buildLandHist();
+    if (!landTotal || levelM <= 0) return 0;
+    return landHist[clamp2(Math.floor(levelM), 0, 9000)] / landTotal * 100;
+  }
+  // ---- surface displacement: relief (base) + craters (added) ----
+  function buildRelief() {
+    const posAttr = earthGeo.attributes.position;
+    DZ.reliefDisp = new Float32Array(posAttr.count);
+    const p = new Vector3();
+    for (let i = 0; i < posAttr.count; i++) {
+      p.set(origPos[i * 3], origPos[i * 3 + 1], origPos[i * 3 + 2]);
+      const ll = vec3ToLatLon(p);
+      const e = elevAt(ll.lat, ll.lon);
+      DZ.reliefDisp[i] = e > 0 ? e * 30 / 6371000 : 0; // ~30x exaggeration
+    }
+  }
+  function refreshSurface() {
+    const posAttr = earthGeo.attributes.position;
+    const n = posAttr.count;
+    const craterF = new Float32Array(n);
+    for (const [idx, list] of allAff) {
+      let d = 0;
+      for (const e of list) d += craterProfile(e.x, e.c) * e.c.progress;
+      craterF[idx] = d;
+    }
+    const rel = DZ.reliefOn && DZ.reliefDisp ? DZ.reliefDisp : null;
+    for (let i = 0; i < n; i++) {
+      const r = 1 + (rel ? rel[i] : 0) + craterF[i];
+      posAttr.setXYZ(i, origPos[i * 3] * r, origPos[i * 3 + 1] * r, origPos[i * 3 + 2] * r);
+    }
+    posAttr.needsUpdate = true;
+  }
+  function setRelief(on) {
+    DZ.reliefOn = on;
+    if (on && !DZ.reliefDisp) buildRelief();
+    refreshSurface();
+    earthGeo.computeVertexNormals();
+    if (earthMesh.material.normalScale) earthMesh.material.normalScale.set(on ? 1.5 : 0.85, on ? 1.5 : 0.85);
+    log(on ? "地形の立体表示 ON（標高 約30倍誇張）" : "地形の立体表示 OFF", "");
+  }
+  // ---- border lines (world countries / Japan prefectures) ----
+  var borderWorldMesh = null, borderJapanMesh = null;
+  function buildBorderMesh(data, color, opacity) {
+    const bin = atob(data.b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const q = new Int16Array(bytes.buffer);
+    const pos = new Float32Array(data.n * 2 * 3);
+    const v = new Vector3();
+    for (let s = 0; s < data.n; s++) {
+      for (let e = 0; e < 2; e++) {
+        latLonToVec3(q[s * 4 + e * 2 + 1] / 100, q[s * 4 + e * 2] / 100, 1.002, v);
+        pos[(s * 2 + e) * 3] = v.x; pos[(s * 2 + e) * 3 + 1] = v.y; pos[(s * 2 + e) * 3 + 2] = v.z;
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(pos, 3));
+    const m = new LineSegments(g, new LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+    m.renderOrder = 4;
+    m.visible = false;
+    m.frustumCulled = false;
+    spinGroup.add(m);
+    return m;
+  }
+  // ---- disaster overlay (1440x720 canvas on a sphere) ----
+  var dzCanvas = null, dzCtx = null, dzTex = null, dzMesh = null;
+  function initDzOverlay() {
+    dzCanvas = document.createElement("canvas");
+    dzCanvas.width = 1440; dzCanvas.height = 720;
+    dzCtx = dzCanvas.getContext("2d");
+    dzTex = new CanvasTexture(dzCanvas);
+    dzMesh = new Mesh(new SphereGeometry(1.003, 96, 72),
+      new MeshBasicMaterial({ map: dzTex, transparent: true, depthWrite: false }));
+    dzMesh.renderOrder = 5;
+    dzMesh.visible = false;
+    spinGroup.add(dzMesh);
+  }
+  function dzClearLayer() {
+    if (dzCtx) { dzCtx.clearRect(0, 0, 1440, 720); dzTex.needsUpdate = true; }
+    if (dzMesh) dzMesh.visible = false;
+    DZ.activeLayer = null;
+    DZ.quake = null;
+  }
+  // ---- (a) inundation: bathtub + ocean connectivity ----
+  var floodField = null;
+  const FLOOD_BANDS = [
+    [0.5, 168, 216, 255], [1, 110, 190, 255], [2, 60, 150, 250],
+    [3, 40, 110, 230], [5, 30, 80, 200], [10, 90, 50, 180], [1e9, 128, 0, 128]
+  ];
+  function computeFloodField(level) {
+    const W = ELEV.w, H = ELEV.h, N = W * H, arr = ELEV.arr;
+    const depth = new Float32Array(N);
+    const seen = new Uint8Array(N);
+    const queue = new Int32Array(N);
+    let qh = 0, qt = 0, flooded = 0;
+    for (let i = 0; i < N; i++) if (arr[i] <= 0) { seen[i] = 1; queue[qt++] = i; }
+    const visit = (j) => {
+      if (seen[j]) return;
+      seen[j] = 1;
+      if (arr[j] <= level) {
+        queue[qt++] = j;
+        if (arr[j] > 0) { depth[j] = level - arr[j]; flooded++; }
+      }
+    };
+    while (qh < qt) {
+      const i = queue[qh++];
+      const y = (i / W) | 0, x = i - y * W;
+      visit(y * W + (x === 0 ? W - 1 : x - 1));
+      visit(y * W + (x === W - 1 ? 0 : x + 1));
+      if (y > 0) visit(i - W);
+      if (y < H - 1) visit(i + W);
+    }
+    return { depth, flooded };
+  }
+  function drawFlood() {
+    const img = dzCtx.createImageData(1440, 720), data = img.data;
+    const depth = floodField.depth;
+    for (let i = 0; i < depth.length; i++) {
+      const d = depth[i];
+      if (d <= 0) continue;
+      let c = FLOOD_BANDS[FLOOD_BANDS.length - 1];
+      for (const b of FLOOD_BANDS) if (d < b[0]) { c = b; break; }
+      const o = i * 4;
+      data[o] = c[1]; data[o + 1] = c[2]; data[o + 2] = c[3]; data[o + 3] = 191;
+    }
+    dzCtx.putImageData(img, 0, 0);
+    dzTex.needsUpdate = true;
+  }
+  function applyFloodLevel(level) {
+    const valEl = $("valDzSea");
+    if (valEl) valEl.textContent = "+" + fmtNum(level, level % 1 ? 1 : 0) + " m";
+    if (level <= 0) {
+      if (DZ.activeLayer === "flood") dzClearLayer();
+      $("dzFloodInfo").textContent = "水位を上げると、海とつながった低い陸地が浸水深ごとに色分け表示されます";
+      return;
+    }
+    if (!landHist) buildLandHist();
+    floodField = computeFloodField(level);
+    DZ.activeLayer = "flood";
+    DZ.quake = null;
+    dzMesh.visible = true;
+    drawFlood();
+    $("dzFloodInfo").textContent = "水位 +" + fmtNum(level, 1) + " m：陸地の約 " +
+      (landTotal ? (floodField.flooded / landTotal * 100).toFixed(1) : "0.0") +
+      " % が浸水（海とつながった低地のみ・浸水深で色分け）";
+  }
+  // ---- (b) earthquake: simplified attenuation, JMA colours ----
+  const SHINDO_BANDS = [
+    { min: 0.5, s: "1", c: [242, 242, 255] }, { min: 1.5, s: "2", c: [160, 216, 255] },
+    { min: 2.5, s: "3", c: [60, 194, 152] }, { min: 3.5, s: "4", c: [250, 230, 0] },
+    { min: 4.5, s: "5弱", c: [255, 180, 0] }, { min: 5.0, s: "5強", c: [255, 130, 0] },
+    { min: 5.5, s: "6弱", c: [255, 50, 0] }, { min: 6.0, s: "6強", c: [200, 0, 0] },
+    { min: 6.5, s: "7", c: [128, 0, 128] }
+  ];
+  function shindoBandOf(I) {
+    let b = -1;
+    for (let k = 0; k < SHINDO_BANDS.length; k++) if (I >= SHINDO_BANDS[k].min) b = k;
+    return b;
+  }
+  function quakeIntensity(M, depthKm, epiDistKm) {
+    const R = Math.max(5, Math.hypot(epiDistKm, depthKm));
+    return Math.min(7, 0.89 * M - 2.25 * Math.log10(R) + 2.88);
+  }
+  var cellVec = null;
+  function buildCellVec() {
+    const W = ELEV.w, H = ELEV.h;
+    cellVec = new Float32Array(W * H * 3);
+    const rowSin = new Float32Array(H), rowCos = new Float32Array(H);
+    for (let y = 0; y < H; y++) {
+      const phi = (90 - (90 - (y + 0.5) / H * 180)) * DEG; // polar angle from +Y
+      rowSin[y] = Math.sin(phi); rowCos[y] = Math.cos(phi);
+    }
+    const colSin = new Float32Array(W), colCos = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      const th = ((x + 0.5) / W * 360 - 180 + 180) * DEG;
+      colSin[x] = Math.sin(th); colCos[x] = Math.cos(th);
+    }
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 3;
+        cellVec[o] = -rowSin[y] * colCos[x];
+        cellVec[o + 1] = rowCos[y];
+        cellVec[o + 2] = rowSin[y] * colSin[x];
+      }
+    }
+  }
+  function startQuake(o) {
+    if (!cellVec) buildCellVec();
+    // Historical entries carry depthKm; the custom form carries depth.
+    const depth = o.depth != null ? o.depth : (o.depthKm || 0);
+    o = Object.assign({}, o, { depth });
+    const ev = latLonToVec3(o.lat, o.lon, 1, new Vector3());
+    const N = ELEV.w * ELEV.h;
+    const idxs = [], bands = [], ds = [];
+    let maxI = 0, maxD = 0;
+    for (let i = 0; i < N; i++) {
+      const dot = clamp2(cellVec[i * 3] * ev.x + cellVec[i * 3 + 1] * ev.y + cellVec[i * 3 + 2] * ev.z, -1, 1);
+      const distKm = Math.acos(dot) * 6371;
+      const I = quakeIntensity(o.M, o.depth, distKm);
+      if (I >= 0.5) {
+        idxs.push(i); bands.push(shindoBandOf(I)); ds.push(distKm);
+        if (I > maxI) maxI = I;
+        if (distKm > maxD) maxD = distKm;
+      }
+    }
+    DZ.quake = {
+      idx: new Uint32Array(idxs), band: new Uint8Array(bands), dist: new Float32Array(ds),
+      maxI, maxDist: maxD, t: 0, drawTimer: 1, done: false,
+      dur: clamp2(maxD / 300, 2.5, 7), lat: o.lat, lon: o.lon, M: o.M, depth: o.depth
+    };
+    DZ.activeLayer = "quake";
+    dzMesh.visible = true;
+    drawQuakeFrame();
+    const b = shindoBandOf(maxI);
+    $("quakeInfo").textContent = (o.name ? o.name + "：" : "") + "M " + o.M.toFixed(1) + "・深さ " + o.depth +
+      " km・最大震度 " + (b >= 0 ? SHINDO_BANDS[b].s : "-") + "（モデル計算）・震度1以上は震源から約 " +
+      fmtNum(maxD, 0) + " km まで";
+    log("地震を発生：M" + o.M.toFixed(1) + " 最大震度 " + (b >= 0 ? SHINDO_BANDS[b].s : "-"), "hot");
+  }
+  function drawQuakeFrame() {
+    const q = DZ.quake;
+    if (!q) return;
+    const front = q.maxDist * Math.min(1, q.t / q.dur);
+    let fade = 1;
+    const over = q.t - q.dur;
+    if (over > 2) fade = Math.max(0.45, 1 - (over - 2) / 1.5 * 0.55);
+    const img = dzCtx.createImageData(1440, 720), data = img.data;
+    const n = q.idx.length;
+    for (let k = 0; k < n; k++) {
+      if (q.dist[k] > front) continue;
+      const c = SHINDO_BANDS[q.band[k]].c;
+      const o = q.idx[k] * 4;
+      data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2];
+      data[o + 3] = Math.round(205 * fade);
+    }
+    dzCtx.putImageData(img, 0, 0);
+    const px = (q.lon + 180) / 360 * 1440, py = (90 - q.lat) / 180 * 720;
+    dzCtx.strokeStyle = "rgba(255,255,255,0.95)";
+    dzCtx.lineWidth = 2;
+    dzCtx.beginPath(); dzCtx.arc(px, py, 7, 0, Math.PI * 2); dzCtx.stroke();
+    dzCtx.beginPath();
+    dzCtx.moveTo(px - 11, py); dzCtx.lineTo(px + 11, py);
+    dzCtx.moveTo(px, py - 11); dzCtx.lineTo(px, py + 11);
+    dzCtx.stroke();
+    dzTex.needsUpdate = true;
+  }
+  // ---- (c) volcano: energy cone pyroclastic reach + ash ellipse ----
+  const VEI_PYRO_CAP = { 1: 2, 2: 3, 3: 5, 4: 10, 5: 15, 6: 25, 7: 40, 8: 60 };
+  const VEI_ASH_LEN = { 1: 10, 2: 20, 3: 50, 4: 150, 5: 300, 6: 600, 7: 1200, 8: 2500 };
+  function pyroPolygon(lat0, lon0, vei) {
+    // Summit = highest grid cell in the 3x3 neighbourhood of the volcano
+    // (a single 0.25-degree cell average understates the massif).
+    const cx = Math.floor((lon0 + 180) / 360 * ELEV.w);
+    const cy = Math.floor((90 - lat0) / 180 * ELEV.h);
+    let summit = 0;
+    for (let yy = cy - 1; yy <= cy + 1; yy++)
+      for (let xx = cx - 1; xx <= cx + 1; xx++)
+        summit = Math.max(summit, elevCell(xx, yy));
+    const cap = VEI_PYRO_CAP[vei] || 10;
+    const cosLat = Math.max(0.2, Math.cos(lat0 * DEG));
+    const step = Math.max(0.5, cap / 40);
+    const pts = [];
+    let maxReach = 0;
+    for (let k = 0; k < 24; k++) {
+      const brg = k * Math.PI * 2 / 24;
+      const sB = Math.sin(brg), cB = Math.cos(brg);
+      // Energy line (H/L = 0.2): the flow runs from the summit down to
+      // the base level along that azimuth (sea level if the ray reaches
+      // the sea, otherwise the lowest terrain on the way), so the reach
+      // is L = H / 0.2 with H = summit - base. On a 0.25-degree grid the
+      // edifice itself is smoothed away, so a direct line-vs-terrain
+      // intersection would stop inside the summit cell; the drop-based
+      // form is the standard energy-cone reading and is documented.
+      let base = Infinity;
+      for (let d = step; d <= cap; d += step) {
+        const la = lat0 + cB * d / 111.32;
+        const lo = lon0 + sB * d / (111.32 * cosLat);
+        const e = elevAt(la, lo);
+        if (e <= 0) { base = 0; break; }
+        if (e < base) base = e;
+      }
+      if (!isFinite(base)) base = 0;
+      const reach = Math.min(cap, Math.max(0.5, (summit - base) / 200));
+      if (reach > maxReach) maxReach = reach;
+      pts.push([lat0 + cB * reach / 111.32, lon0 + sB * reach / (111.32 * cosLat)]);
+    }
+    return { pts, summit, maxReach };
+  }
+  function dzDrawLatLonPath(pts, closePath) {
+    // One path with three x-offset copies (dateline wrap); a jump of
+    // more than half the canvas width breaks the subpath instead of
+    // streaking across the map.
+    dzCtx.beginPath();
+    for (const off of [-1440, 0, 1440]) {
+      let prevPx = null;
+      pts.forEach(([la, lo], i) => {
+        const px = (lo + 180) / 360 * 1440 + off;
+        const py = (90 - la) / 180 * 720;
+        if (i === 0 || prevPx === null || Math.abs(px - prevPx) > 720) dzCtx.moveTo(px, py);
+        else dzCtx.lineTo(px, py);
+        prevPx = px;
+      });
+      if (closePath) dzCtx.closePath();
+    }
+  }
+  function drawVolcano(v, vei, windDeg) {
+    const pyro = pyroPolygon(v.lat, v.lon, vei);
+    const ashLen = VEI_ASH_LEN[vei] || 150;
+    const brg = windDeg * DEG;
+    const cosLat = Math.max(0.2, Math.cos(v.lat * DEG));
+    const cLat = v.lat + Math.cos(brg) * (ashLen / 2) / 111.32;
+    const cLon = v.lon + Math.sin(brg) * (ashLen / 2) / (111.32 * cosLat);
+    const ashPts = [];
+    for (let k = 0; k <= 48; k++) {
+      const t = k / 48 * Math.PI * 2;
+      const along = Math.cos(t) * ashLen / 2, across = Math.sin(t) * ashLen / 8;
+      const north = along * Math.cos(brg) - across * Math.sin(brg);
+      const east = along * Math.sin(brg) + across * Math.cos(brg);
+      ashPts.push([cLat + north / 111.32, cLon + east / (111.32 * cosLat)]);
+    }
+    dzCtx.clearRect(0, 0, 1440, 720);
+    // ash (under), with a downwind fade
+    const gx = (cLon + Math.sin(brg) * (ashLen / 2) / (111.32 * cosLat) + 180) / 360 * 1440;
+    const gy = (90 - (cLat + Math.cos(brg) * (ashLen / 2) / 111.32)) / 180 * 720;
+    const sx = (v.lon + 180) / 360 * 1440, sy = (90 - v.lat) / 180 * 720;
+    const grad = dzCtx.createLinearGradient(sx, sy, gx, gy);
+    grad.addColorStop(0, "rgba(165,165,165,0.55)");
+    grad.addColorStop(1, "rgba(165,165,165,0.04)");
+    dzCtx.fillStyle = grad;
+    dzDrawLatLonPath(ashPts, true);
+    dzCtx.fill();
+    // pyroclastic reach (over)
+    dzCtx.fillStyle = "rgba(255,80,40,0.50)";
+    dzCtx.strokeStyle = "rgba(255,130,60,0.9)";
+    dzCtx.lineWidth = 1.5;
+    dzDrawLatLonPath(pyro.pts, true);
+    dzCtx.fill(); dzCtx.stroke();
+    dzTex.needsUpdate = true;
+    DZ.activeLayer = "volc";
+    DZ.quake = null;
+    dzMesh.visible = true;
+    const wname = $("selWind").selectedOptions[0].textContent;
+    $("volcInfo").textContent = v.name + " VEI" + vei + "：火砕流・サージ到達 最大約 " + fmtNum(pyro.maxReach, 0) +
+      " km（エネルギーコーン H/L=0.2、山頂標高 " + fmtNum(pyro.summit, 0) + " m は標高データの周辺マスの最大値）／ 降灰は" +
+      wname + "へ約 " + fmtNum(ashLen, 0) + " km（簡易モデル）";
+    log("火山の到達範囲を表示：" + v.name + " VEI" + vei, "");
+  }
+  // ---- (6) meteor: multi-ring shockwave + persistent crater mark ----
+  var craterMarks = [];
+  function spawnShockRings(lat, lon, res, ocean) {
+    const craterR = res.finalKm / 2 / 6371; // world units (globe radius = 1)
+    // Visibility floor on the base radius (0.03 world units, about a
+    // 380 km crater): below it the rings stay proportional to each
+    // other but not to the true crater, which would be sub-pixel.
+    const baseR = Math.max(craterR, 0.03);
+    const mults = [1, 2, 3.5, 5, 7];
+    const thick = [0.8, 0.95, 0.85, 0.96, 0.88];
+    for (let k = 0; k < 5; k++) {
+      spawnRing(lat, lon, {
+        color: ocean ? 12058623 : 16767400,
+        dur: 2.6 + k * 0.4, delay: k * 0.18, ringIn: thick[k],
+        maxR: clamp2(baseR * mults[k], 0.03, 2.4)
+      });
+    }
+  }
+  function addCraterMark(lat, lon, angRad) {
+    // Dark disc + bright rim, sized by the final crater radius.
+    // A minimum angular size (sin = 0.012, about a 150 km crater) keeps
+    // small craters visible at globe scale; documented in the manual.
+    const R = Math.max(Math.sin(angRad), 0.012);
+    const disc = new Mesh(new CircleGeometry(1, 48),
+      new MeshBasicMaterial({ color: 0x17100b, transparent: true, opacity: 0.55, depthWrite: false }));
+    disc.renderOrder = 6;
+    const rim = new Mesh(new RingGeometry(0.84, 1, 64),
+      new MeshBasicMaterial({ color: 0xd9d0bf, transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide }));
+    rim.renderOrder = 6;
+    rim.position.z = 0.0015;
+    const grp = new Group();
+    grp.add(disc); grp.add(rim);
+    const n = latLonToVec3(lat, lon, Math.cos(angRad) * 1.0045, new Vector3());
+    grp.position.copy(n);
+    grp.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), n.clone().normalize());
+    grp.scale.setScalar(R);
+    spinGroup.add(grp);
+    craterMarks.push(grp);
+  }
+  // ---- per-frame updates (Noah readout + quake animation) ----
+  function updateDisaster(dtReal) {
+    if (!DZ.ready) return;
+    DZ.floodTimer += dtReal;
+    if (DZ.floodTimer > 0.25) {
+      DZ.floodTimer = 0;
+      const f = S.floodCur, tot = S.floodCur + S.seaSlider;
+      const e1 = $("stFloodSea"), e2 = $("stFloodTotal"), e3 = $("stFloodLand");
+      if (e1) e1.textContent = (f >= 0 ? "+" : "") + fmtNum(f, 0) + " m";
+      if (e2) e2.textContent = (tot >= 0 ? "+" : "") + fmtNum(tot, 0) + " m";
+      if (e3) e3.textContent = floodedLandPct(Math.max(0, tot)).toFixed(1) + " %";
+    }
+    const q = DZ.quake;
+    if (q && DZ.activeLayer === "quake" && !q.done) {
+      q.t += dtReal;
+      q.drawTimer += dtReal;
+      if (q.drawTimer > 0.1) {
+        q.drawTimer = 0;
+        drawQuakeFrame();
+        if (q.t > q.dur + 3.6) q.done = true;
+      }
+    }
+  }
+  // ---- UI wiring ----
+  function initDisaster() {
+    if (!ELEV) return;
+    initDzOverlay();
+    if (window.ES_BORDERS) {
+      borderWorldMesh = buildBorderMesh(ES_BORDERS.world, 0xdfe8ff, 0.45);
+      borderJapanMesh = buildBorderMesh(ES_BORDERS.japan, 0xffe9a8, 0.6);
+    }
+    const sq = $("selQuake");
+    if (sq && window.ES_QUAKES) {
+      sq.innerHTML = ES_QUAKES.map((q, i) => "<option value=\"" + i + "\">" + q.name + "</option>").join("");
+      sq.value = "12"; // 2011 Tohoku by default
+    }
+    const sv = $("selDzVolcano");
+    if (sv) sv.innerHTML = VOLCANOES.map((v, i) => "<option value=\"" + i + "\">" + v.name + "</option>").join("");
+    $("chkBorders").onchange = (e) => { if (borderWorldMesh) borderWorldMesh.visible = e.target.checked; };
+    $("chkPrefs").onchange = (e) => { if (borderJapanMesh) borderJapanMesh.visible = e.target.checked; };
+    $("chkRelief").onchange = (e) => setRelief(e.target.checked);
+    const sld = $("sldDzSea");
+    sld.addEventListener("input", () => {
+      $("valDzSea").textContent = "+" + fmtNum(+sld.value, (+sld.value) % 1 ? 1 : 0) + " m";
+      clearTimeout(DZ.floodDebounce);
+      DZ.floodDebounce = setTimeout(() => applyFloodLevel(+sld.value), 300);
+    });
+    sld.addEventListener("change", () => { clearTimeout(DZ.floodDebounce); applyFloodLevel(+sld.value); });
+    document.querySelectorAll(".dzSeaPreset").forEach((b) => {
+      b.onclick = () => { sld.value = b.dataset.m; applyFloodLevel(+b.dataset.m); };
+    });
+    $("btnDzFloodOff").onclick = () => {
+      sld.value = "0";
+      if (DZ.activeLayer === "flood") dzClearLayer();
+      applyFloodLevel(0);
+    };
+    $("btnQuakePlay").onclick = () => {
+      const q = ES_QUAKES[+sq.value];
+      if (!q) return;
+      DZ.epi = { lat: q.lat, lon: q.lon };
+      $("quakeLocOut").textContent = "震源： " + fmtLatLon(q.lat, q.lon);
+      startQuake(q);
+    };
+    $("btnQuakePick").onclick = () => {
+      DZ.pickMode = !DZ.pickMode;
+      const ph = $("pickHint");
+      if (DZ.pickMode) {
+        ph.textContent = "🎯 地球をクリックして震源を決めてください（ドラッグは回転）";
+        ph.style.display = "";
+        $("btnQuakePick").textContent = "📍 クリック待機中…";
+      } else {
+        ph.style.display = "none";
+        ph.textContent = "🎯 地球をクリックして落下地点を決めてください（ドラッグは回転）";
+        $("btnQuakePick").textContent = "🎯 震源をクリックで指定";
+      }
+    };
+    $("sldQuakeM").oninput = (e) => { $("valQuakeM").textContent = "M " + (+e.target.value).toFixed(1); };
+    $("sldQuakeDepth").oninput = (e) => { $("valQuakeDepth").textContent = e.target.value + " km"; };
+    $("btnQuakeFire").onclick = () => {
+      if (!DZ.epi) {
+        log("先に「🎯 震源をクリックで指定」で震源を決めてください", "warn");
+        $("btnQuakePick").click();
+        return;
+      }
+      startQuake({
+        lat: DZ.epi.lat, lon: DZ.epi.lon,
+        M: +$("sldQuakeM").value, depth: +$("sldQuakeDepth").value, name: "カスタム地震"
+      });
+    };
+    $("btnQuakeClear").onclick = () => { if (DZ.activeLayer === "quake") dzClearLayer(); };
+    $("sldVei").oninput = (e) => { $("valVei").textContent = "VEI " + e.target.value; };
+    $("btnVolcRange").onclick = () => {
+      drawVolcano(VOLCANOES[+$("selDzVolcano").value], +$("sldVei").value, +$("selWind").value);
+    };
+    $("btnDzClear").onclick = () => {
+      dzClearLayer();
+      sld.value = "0";
+      $("valDzSea").textContent = "+0 m";
+      $("dzFloodInfo").textContent = "水位を上げると、海とつながった低い陸地が浸水深ごとに色分け表示されます";
+      $("quakeInfo").textContent = "";
+      $("volcInfo").textContent = "";
+    };
+    DZ.ready = true;
+  }
+
   var clock = new Clock();
   var climateTimer = 1;
   var satTimer = 0;
@@ -25155,6 +25720,7 @@ void main() {
     updateMeteors(dtReal);
     updateCraterGlows(dtReal, dtDays);
     updateArk(dtReal, tSec);
+    updateDisaster(dtReal);
     if (S.autoEvents && S.playing && dtDays > 0) {
       const eff = Math.min(dtDays, 3);
       if (typhoons.length < 3 && Math.random() < eff * 0.014) spawnTyphoon(true);
@@ -25196,6 +25762,7 @@ void main() {
       buildCurrents();
       buildRainSnow();
       bindUI();
+      initDisaster();
       bindCamera();
       setMode("wind");
       metSizeLabel();
