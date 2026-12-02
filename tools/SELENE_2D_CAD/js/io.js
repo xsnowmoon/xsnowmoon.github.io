@@ -1449,7 +1449,9 @@ window.CADIO = (() => {
     const all = [];
     for (let p = 1; p <= numPages; p++) all.push(p);
     if (!str || !String(str).trim()) return { pages: all };
-    const norm = String(str).replace(/[、，\s　]/g, ',').replace(/[〜～ー]/g, '-');
+    const norm = String(str)
+      .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[、，\s　]/g, ',').replace(/[〜～ー－]/g, '-');
     const set = new Set();
     for (const tok of norm.split(',')) {
       if (!tok) continue;
