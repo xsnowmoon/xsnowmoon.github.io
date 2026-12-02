@@ -1544,8 +1544,35 @@ window.CADIO = (() => {
     return entities;
   }
 
+  // パス（点列）の長さ mm
+  function pathLenOf(pts, closed) {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (closed && pts.length > 2) L += Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]);
+    return L;
+  }
+
+  // 拾うレベル(0〜100)から、残すパスの長さのしきい値を決める。
+  // 長い順にレベルの割合だけ残す（100 なら全部）。
+  function levelThreshold(lens, level) {
+    if (level >= 100 || lens.length === 0) return 0;
+    const sorted = [...lens].sort((a, b) => a - b);
+    const idx = Math.floor((100 - level) / 100 * sorted.length);
+    return idx >= sorted.length ? Infinity : sorted[idx];
+  }
+
   // プレビュー描画: 選んだページの線をキャンバスへ描く
-  function drawPdfPreview(conv, selected) {
+  // （下絵の拾うレベルが 100 未満なら、短い線を間引いて描く）
+  function drawPdfPreview(conv, selected, ulevel) {
+    const uThr = (() => {
+      const lv = (ulevel === undefined || ulevel === null) ? 100 : ulevel;
+      if (lv >= 100) return 0;
+      const lens = [];
+      for (const items of selectedPageItems(conv, selected || conv.pagesItems.map((_, i) => i + 1))) {
+        for (const it of items) lens.push(pathLenOf(it.pts, it.closed || it.filled));
+      }
+      return levelThreshold(lens, lv);
+    })();
     const pageSets = selectedPageItems(conv, selected || conv.pagesItems.map((_, i) => i + 1));
     const cv = document.getElementById('pdfPreview');
     if (!cv) return;
@@ -1574,6 +1601,7 @@ window.CADIO = (() => {
       ctx.beginPath();
       for (const it of items) {
         if (!it.filled || it.pts.length < 3) continue;
+        if (uThr > 0 && pathLenOf(it.pts, true) < uThr) continue;
         it.pts.forEach((q, idx) => { if (idx === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
         ctx.closePath();
       }
@@ -1585,6 +1613,7 @@ window.CADIO = (() => {
     for (const items of pageSets) {
       for (const it of items) {
         if (it.filled || it.pts.length < 2) continue;
+        if (uThr > 0 && pathLenOf(it.pts, it.closed) < uThr) continue;
         it.pts.forEach((q, idx) => { if (idx === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
         if (it.closed) ctx.closePath();
       }
@@ -1604,9 +1633,17 @@ window.CADIO = (() => {
     if (pdfModalMode() === 'underlay') {
       pdfCountSeq++;
       pdfSession.builtEntities = null;
-      let n = 0;
-      for (const pn of selected) n += (conv.pagesItems[pn - 1] || []).length;
-      countEl.textContent = `下絵モード： ${n.toLocaleString()} パスを1枚の下絵にします（${label}）`;
+      const lv = pdfSession.ulevel === undefined ? 100 : pdfSession.ulevel;
+      let total = 0;
+      const lens = [];
+      for (const items of selectedPageItems(conv, selected)) {
+        for (const it of items) { lens.push(pathLenOf(it.pts, it.closed || it.filled)); total++; }
+      }
+      const thr = levelThreshold(lens, lv);
+      const kept = thr === 0 ? total : lens.filter(L => L >= thr).length;
+      countEl.textContent = lv >= 100
+        ? `下絵モード： ${total.toLocaleString()} パスを1枚の下絵にします（${label}）`
+        : `下絵モード： ${kept.toLocaleString()} / ${total.toLocaleString()} パスを表示します（拾うレベル ${lv}／${label}）`;
       return;
     }
     const level = pdfModalLevel();
@@ -1638,7 +1675,7 @@ window.CADIO = (() => {
     pdfSession.selected = spec.pages;
     pdfSession.builtEntities = null;
     if (applyBtn) applyBtn.disabled = false;
-    drawPdfPreview(pdfSession.conv, spec.pages);
+    drawPdfPreview(pdfSession.conv, spec.pages, pdfSession.ulevel);
     updatePdfModalCount();
   }
 
@@ -1648,6 +1685,10 @@ window.CADIO = (() => {
     if (row) row.style.opacity = under ? '0.4' : '1';
     const sel = document.getElementById('pdfLevel');
     if (sel) sel.disabled = under;
+    const urow = document.getElementById('pdfULevelRow');
+    if (urow) urow.style.opacity = under ? '1' : '0.4';
+    const uslider = document.getElementById('pdfULevel');
+    if (uslider) uslider.disabled = !under;
   }
 
   function closePdfModal(result) {
@@ -1682,7 +1723,7 @@ window.CADIO = (() => {
         for (const it of items) {
           const simple = simplifyCollinear(it.pts, it.closed || it.filled, 0.05);
           if (simple.length < 2) continue;
-          paths.push({ pts: simple, closed: it.closed, filled: it.filled });
+          paths.push({ pts: simple, closed: it.closed, filled: it.filled, len: pathLenOf(simple, it.closed) });
           for (const q of simple) {
             if (q[0] < bMinX) bMinX = q[0];
             if (q[0] > bMaxX) bMaxX = q[0];
@@ -1696,10 +1737,11 @@ window.CADIO = (() => {
         return;
       }
       const layer = ensureUnderlayLayer();
+      const ulevel = (opts.ulevel === undefined || opts.ulevel === null) ? 100 : opts.ulevel;
       window.saveHistory();
-      window.CADState.entities.push({ id: window.uid(), type: 'underlay', layerId: layer.id, lineType: 'continuous', paths, minX: bMinX, minY: bMinY, maxX: bMaxX, maxY: bMaxY });
+      window.CADState.entities.push({ id: window.uid(), type: 'underlay', layerId: layer.id, lineType: 'continuous', paths, level: ulevel, minX: bMinX, minY: bMinY, maxX: bMaxX, maxY: bMaxY });
       pdfProgress('PDF取り込み完了： 下絵として取り込みました');
-      if (onDone) onDone(file.name, 1, `PDFを下絵として取り込み： ${label}・${selPaths.toLocaleString()}パス（レイヤー「PDF下絵」に固定され、線の編集はできません。消すときはレイヤー「PDF下絵」を削除してください）`);
+      if (onDone) onDone(file.name, 1, `PDFを下絵として取り込み： ${label}・${selPaths.toLocaleString()}パス（レイヤー「PDF下絵」に固定され、線の編集はできません。消すときはレイヤー「PDF下絵」を削除してください${ulevel < 100 ? `／拾うレベル ${ulevel} で取り込みました。レイヤー欄のバーで後から変えられます` : ''}）`);
       return;
     }
     // 編集モード
@@ -1782,7 +1824,11 @@ window.CADIO = (() => {
     if (applyBtn) applyBtn.disabled = true;
     syncPdfLevelRow();
     pdfModalStatus('解析中…');
-    pdfSession = { file, onDone, conv: null, builtEntities: null, builtLevel: null, builtKey: null, selected: null };
+    pdfSession = { file, onDone, conv: null, builtEntities: null, builtLevel: null, builtKey: null, selected: null, ulevel: 100 };
+    const uSlider0 = document.getElementById('pdfULevel');
+    if (uSlider0) uSlider0.value = '100';
+    const uVal0 = document.getElementById('pdfULevelVal');
+    if (uVal0) uVal0.textContent = '100';
     modal.style.display = '';
     if (!pdfWired) {
       pdfWired = true;
@@ -1796,13 +1842,26 @@ window.CADIO = (() => {
           pgTimer = setTimeout(refreshPdfSelection, 300);
         });
       }
+      const uSlider = document.getElementById('pdfULevel');
+      if (uSlider) {
+        uSlider.addEventListener('input', () => {
+          if (!pdfSession) return;
+          pdfSession.ulevel = parseInt(uSlider.value, 10);
+          const uVal = document.getElementById('pdfULevelVal');
+          if (uVal) uVal.textContent = uSlider.value;
+          if (pdfSession.conv && pdfSession.selected) {
+            drawPdfPreview(pdfSession.conv, pdfSession.selected, pdfSession.ulevel);
+            updatePdfModalCount();
+          }
+        });
+      }
       document.getElementById('btnPdfCancel').addEventListener('click', () => closePdfModal(null));
       document.getElementById('btnClosePdf').addEventListener('click', () => closePdfModal(null));
       if (applyBtn) applyBtn.addEventListener('click', () => {
         const pgInput = document.getElementById('pdfPages');
         const spec = parsePageSpec(pgInput ? pgInput.value : '', pdfSession && pdfSession.conv ? pdfSession.conv.numPages : 0);
         if (spec.error) { alert('ページ指定が正しくありません: ' + spec.error); return; }
-        const opts = { mode: pdfModalMode(), level: pdfModalLevel(), pages: spec.pages };
+        const opts = { mode: pdfModalMode(), level: pdfModalLevel(), pages: spec.pages, ulevel: pdfSession ? pdfSession.ulevel : 100 };
         try { localStorage.setItem('selene2d_pdf_opts', JSON.stringify({ mode: opts.mode, level: opts.level })); } catch (_) {}
         closePdfModal(opts);
       });
@@ -1817,7 +1876,7 @@ window.CADIO = (() => {
       }
       pdfSession.selected = conv.pagesItems.map((_, i) => i + 1);
       pdfModalStatus(`解析が終わりました（${conv.numPages}ページ・${conv.totalPaths.toLocaleString()}パス）。取り込み方を選んで「取り込む」を押してください`);
-      drawPdfPreview(conv, pdfSession.selected);
+      drawPdfPreview(conv, pdfSession.selected, pdfSession.ulevel);
       if (applyBtn) applyBtn.disabled = false;
       updatePdfModalCount();
     }).catch(err => {

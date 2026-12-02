@@ -350,9 +350,13 @@ window.CADRenderer = (() => {
       }
     } else if (ent.type === 'underlay' && ent.paths) {
       // PDF下絵: 全パスをまとめて描く（1図形として扱うので軽い）
+      // 拾うレベル（ent.level）が 100 未満なら、短いパスから間引く
+      const uVis = underlayVisibility(ent);
       ctx.setLineDash([]);
       ctx.beginPath();
-      for (const pth of ent.paths) {
+      for (let pi = 0; pi < ent.paths.length; pi++) {
+        const pth = ent.paths[pi];
+        if (uVis && !uVis[pi]) continue;
         if (!pth.filled || !pth.pts || pth.pts.length < 3) continue;
         pth.pts.forEach((q, idx) => {
           const sp = toScreen(q[0], q[1]);
@@ -364,7 +368,9 @@ window.CADRenderer = (() => {
       ctx.fill('evenodd');
       ctx.globalAlpha = 1;
       ctx.beginPath();
-      for (const pth of ent.paths) {
+      for (let pi = 0; pi < ent.paths.length; pi++) {
+        const pth = ent.paths[pi];
+        if (uVis && !uVis[pi]) continue;
         if (pth.filled || !pth.pts || pth.pts.length < 2) continue;
         pth.pts.forEach((q, idx) => {
           const sp = toScreen(q[0], q[1]);
@@ -376,6 +382,29 @@ window.CADRenderer = (() => {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+  }
+
+  // 下絵の「拾うレベル」判定: パスごとの表示可否を返す（全部表示なら null）
+  const _undCache = new Map();
+  function underlayVisibility(ent) {
+    const lv = ent.level === undefined ? 100 : ent.level;
+    if (lv >= 100 || !ent.paths || ent.paths.length === 0) return null;
+    let c = _undCache.get(ent.id);
+    if (!c) {
+      const lens = ent.paths.map(pth => {
+        if (typeof pth.len === 'number') return pth.len;
+        let L = 0;
+        const pts = pth.pts || [];
+        for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        return L;
+      });
+      const sorted = [...lens].sort((a, b) => a - b);
+      c = { lens, sorted };
+      _undCache.set(ent.id, c);
+    }
+    const idx = Math.floor((100 - lv) / 100 * c.sorted.length);
+    const thr = idx >= c.sorted.length ? Infinity : c.sorted[idx];
+    return c.lens.map(L => L >= thr);
   }
 
   function drawDynamicHud(ctx, p1, p2) {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120216">
+<link rel="stylesheet" href="css/style.css?b=2026120217">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.16</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.17</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -346,6 +346,12 @@
       </div>
       <div class="modal-body">
         <div class="prop-row">
+          <label>拾うレベル</label>
+          <input type="range" id="traceLevel" min="0" max="100" step="1" value="50" style="flex:1;">
+          <span id="traceLevelVal">50</span>
+          <span style="color:var(--text-muted);">左で線が少なく、右で多くなります</span>
+        </div>
+        <div class="prop-row">
           <label>レベル</label>
           <button class="btn" data-trace-preset="coarse">粗め</button>
           <button class="btn" data-trace-preset="std">標準</button>
@@ -423,6 +429,12 @@
             <option value="std">標準（1mmまで）</option>
             <option value="strong">強（3mmまで）</option>
           </select>
+        </div>
+        <div class="prop-row" id="pdfULevelRow">
+          <label>拾うレベル</label>
+          <input type="range" id="pdfULevel" min="0" max="100" step="1" value="100" style="flex:1;">
+          <span id="pdfULevelVal">100</span>
+          <span style="color:var(--text-muted);">下絵用：左で短い線が消えます</span>
         </div>
         <div class="prop-row">
           <label>予定</label>
@@ -611,14 +623,14 @@
 
   <div class="toast-banner" id="toastBanner"></div>
 
-  <script src="js/state.js?b=2026120216"></script>
-  <script src="js/geometry.js?b=2026120216"></script>
-  <script src="js/renderer.js?b=2026120216"></script>
-  <script src="js/imagetracer.js?b=2026120216"></script>
+  <script src="js/state.js?b=2026120217"></script>
+  <script src="js/geometry.js?b=2026120217"></script>
+  <script src="js/renderer.js?b=2026120217"></script>
+  <script src="js/imagetracer.js?b=2026120217"></script>
   <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120216"></script>
-  <script src="js/sample.js?b=2026120216"></script>
-  <script src="js/app.js?b=2026120216"></script>
+  <script src="js/io.js?b=2026120217"></script>
+  <script src="js/sample.js?b=2026120217"></script>
+  <script src="js/app.js?b=2026120217"></script>
   <script>
   // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
   (function () {

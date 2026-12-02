@@ -1907,6 +1907,24 @@
       });
       div.addEventListener('click', () => { s().activeLayerId = layer.id; renderLayers(); });
       list.appendChild(div);
+      // PDF下絵のあるレイヤーには「拾うレベル」のバーを出す
+      const unds = s().entities.filter(e => e.type === 'underlay' && e.layerId === layer.id);
+      if (unds.length) {
+        const lv0 = unds[0].level === undefined ? 100 : unds[0].level;
+        const row = document.createElement('div');
+        row.className = 'layer-item';
+        row.style.paddingLeft = '24px';
+        row.innerHTML = `<span style="font-size:11px;">拾うレベル</span><input type="range" min="0" max="100" step="1" value="${lv0}" style="flex:1;"><span style="font-size:11px;min-width:26px;text-align:right;">${lv0}</span>`;
+        const slider = row.querySelector('input');
+        const val = row.querySelector('span:last-child');
+        slider.addEventListener('input', () => {
+          const v = parseInt(slider.value, 10);
+          unds.forEach(e => { e.level = v; });
+          val.textContent = v;
+          drawNow();
+        });
+        list.appendChild(row);
+      }
     });
   }
 
@@ -2486,12 +2504,33 @@
   };
   document.querySelectorAll('[data-trace-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const preset = TRACE_PRESETS[btn.getAttribute('data-trace-preset')];
+      const key = btn.getAttribute('data-trace-preset');
+      const preset = TRACE_PRESETS[key];
       if (!preset) return;
       for (const id of Object.keys(preset)) document.getElementById(id).value = preset[id];
+      const lvMap = { coarse: 0, std: 50, fine: 100 };
+      const lvEl = document.getElementById('traceLevel');
+      if (lvEl && lvMap[key] !== undefined) {
+        lvEl.value = lvMap[key];
+        document.getElementById('traceLevelVal').textContent = lvMap[key];
+      }
       scheduleTracePreview();
     });
   });
+  // 拾うレベル: 1本のバーで4つの調整をまとめて動かす
+  // （左端=粗めプリセット、右端=細かめプリセット、その間を補間）
+  const traceLevelEl = document.getElementById('traceLevel');
+  if (traceLevelEl) {
+    traceLevelEl.addEventListener('input', () => {
+      const t = parseInt(traceLevelEl.value, 10) / 100;
+      document.getElementById('traceLevelVal').textContent = traceLevelEl.value;
+      document.getElementById('traceColors').value = Math.round(2 + 6 * t);
+      document.getElementById('traceOmit').value = Math.round(40 - 36 * t);
+      document.getElementById('traceBlur').value = Math.round(2 - 2 * t);
+      document.getElementById('traceSmooth').value = (3 - 2.5 * t).toFixed(1);
+      scheduleTracePreview();
+    });
+  }
   document.getElementById('btnCloseTrace').addEventListener('click', closeTraceModal);
   document.getElementById('btnTraceCancel').addEventListener('click', closeTraceModal);
   document.getElementById('btnTraceApply').addEventListener('click', () => {
