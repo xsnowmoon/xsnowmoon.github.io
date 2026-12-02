@@ -32138,6 +32138,13 @@ function nxMergeSpheres(points, r, seg) {
   out.computeVertexNormals();
   return out;
 }
+/* 分割数が少ない立体は「多角柱」として面を立てる（Ver.20261202.2.14 で追加）
+   円柱・円錐はそのままだと computeVertexNormals で角が丸く陰影付けされ、
+   分割数を6にしても六角柱に見えません。分割数20以下のときは
+   非インデックス化して、面ごとの法線で角が立つようにします。 */
+function nxPrismFlat(geo, n) {
+  return (n && n <= 20) ? geo.toNonIndexed() : geo;
+}
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -32175,11 +32182,11 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
       return geo;
     }
     case "cylinder":
-      return new CylinderGeometry(params.radiusTop, params.radiusBottom, params.height, params.segments);
+      return nxPrismFlat(new CylinderGeometry(params.radiusTop, params.radiusBottom, params.height, params.segments), params.segments);
     case "sphere":
       return new SphereGeometry(params.radius, params.segments, Math.max(12, Math.floor(params.segments * 0.75)));
     case "cone":
-      return new ConeGeometry(params.radius, params.height, params.segments);
+      return nxPrismFlat(new ConeGeometry(params.radius, params.height, params.segments), params.segments);
     case "torus": {
       const geo = new TorusGeometry(params.radius, params.tube, 20, params.segments);
       geo.rotateX(Math.PI / 2);
@@ -32360,12 +32367,12 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
       return geo;
     }
     case "pyramid": {
-      const g = new ConeGeometry(params.radius || 16, params.height || 26, Math.max(3, Math.round(params.sides || 4)));
+      const g = nxPrismFlat(new ConeGeometry(params.radius || 16, params.height || 26, Math.max(3, Math.round(params.sides || 4))), Math.max(3, Math.round(params.sides || 4)));
       g.translate(0, (params.height || 26) / 2, 0);
       return g;
     }
     case "frustum": {
-      const g = new CylinderGeometry(params.radiusTop || 9, params.radiusBottom || 16, params.height || 22, Math.max(3, Math.round(params.sides || 4)));
+      const g = nxPrismFlat(new CylinderGeometry(params.radiusTop || 9, params.radiusBottom || 16, params.height || 22, Math.max(3, Math.round(params.sides || 4))), Math.max(3, Math.round(params.sides || 4)));
       g.translate(0, (params.height || 22) / 2, 0);
       return g;
     }
