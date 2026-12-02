@@ -76,12 +76,17 @@ window.saveHistory = function () {
   window.CADState.redoStack = [];
   if (window.CADState.settings.autoSave) {
     try {
-      localStorage.setItem('selene_2d_complete_v2', JSON.stringify({
+      const snap = JSON.stringify({
         layers: window.CADState.layers,
         entities: window.CADState.entities,
         blocks: window.CADState.blocks || {},
         settings: window.CADState.settings
-      }));
+      });
+      // 図面が大きすぎる場合は自動保存を省く（保存処理で固まるのを防ぐ。
+      // 大きな図面は「保存（JSON）」でファイルへ書き出してください）
+      if (snap.length <= 4000000) {
+        localStorage.setItem('selene_2d_complete_v2', snap);
+      }
     } catch (_) {}
   }
 };

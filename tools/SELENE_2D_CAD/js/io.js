@@ -1166,11 +1166,7 @@ window.CADIO = (() => {
   // 重い処理の途中でもこの表示が書き換わることで、固まって見えない
   // ようにします（処理を小分けにして画面の再描画を挟むのが前提）。
   const tick = () => new Promise(r => setTimeout(r, 0));
-  let pdfProgLastAt = 0;
-  function pdfProgress(msg, force) {
-    const now = Date.now();
-    if (!force && now - pdfProgLastAt < 150) return;
-    pdfProgLastAt = now;
+  function pdfProgress(msg) {
     const hist = document.getElementById('cmdHistory');
     if (!hist) return;
     let el = document.getElementById('pdfProgLine');
@@ -1245,8 +1241,8 @@ window.CADIO = (() => {
     };
     for (let i = 0; i < fnArray.length; i++) {
       // 一定量ごとに画面の再描画を挟む（応答なしに見えるのを防ぐ）
-      if (i > 0 && (i & 2047) === 0) {
-        if (onProgress) onProgress(out.length);
+      if (i > 0 && (i & 1023) === 0) {
+        if (onProgress) onProgress(i, fnArray.length, out.length);
         await tick();
       }
       const fn = fnArray[i];
@@ -1313,12 +1309,42 @@ window.CADIO = (() => {
     return { items: out, pageWidthMm: (rot === 90 || rot === 270) ? H : W };
   }
 
+  // 点列から「まっすぐな区間の途中にある点」を取り除く。
+  // 線をつないだ結果や曲線の近似で点が増えすぎると、画面の描画や
+  // 保存が重くなるためです。直線区間の中間点は見た目が変わらない
+  // ので安全に間引けます（許容誤差 0.02mm）。
+  function simplifyCollinear(pts, closed) {
+    if (pts.length < 3) return pts;
+    const TOL = 0.02;
+    const keep = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = keep[keep.length - 1], b = pts[i], c = pts[i + 1];
+      const abx = b[0] - a[0], aby = b[1] - a[1];
+      const acx = c[0] - a[0], acy = c[1] - a[1];
+      const len = Math.hypot(acx, acy);
+      // c へ向かう直線から b がどれだけ外れているか（垂直距離）
+      const perp = len > 0 ? Math.abs(abx * acy - aby * acx) / len : 0;
+      // b が a と c の間にあるか（行き過ぎ・戻りは残す）
+      const dot = abx * acx + aby * acy;
+      const between = dot >= 0 && dot <= len * len;
+      if (perp <= TOL && between) continue;
+      keep.push(b);
+    }
+    keep.push(pts[pts.length - 1]);
+    // 閉じた図形では、先頭と末尾の重なりを除く
+    if (closed && keep.length > 1) {
+      const f = keep[0], l = keep[keep.length - 1];
+      if (Math.abs(f[0] - l[0]) < 1e-9 && Math.abs(f[1] - l[1]) < 1e-9) keep.pop();
+    }
+    return keep.length >= 2 ? keep : pts;
+  }
+
   // 端点が近い線分同士を、なるべくまっすぐにつないで1本の連続線に
   // まとめる。タイル割付図のように小さな線分が大量にある PDF で、
   // 図形の数を大幅に減らすための処理です。重複した線分は取り除きます。
   // 端点の一致判定は 1mm 単位に丸めて行います（タイルの目地のように
   // 1mm 以内の隙間で線が切れている図面でも、つながるようにするため）。
-  function chainSegments(segs) {
+  async function chainSegments(segs, onProgress) {
     const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
     // 重複線分の除去
     const seen = new Set();
@@ -1343,6 +1369,11 @@ window.CADIO = (() => {
     const chains = [];
     const otherEnd = (sg, pt) => (key(sg[0]) === key(pt) ? sg[1] : sg[0]);
     for (let i = 0; i < uniq.length; i++) {
+      // 一定量ごとに画面の再描画を挟み、進み具合を知らせる
+      if (i > 0 && (i & 255) === 0) {
+        if (onProgress) onProgress(i, uniq.length);
+        await tick();
+      }
       if (used[i]) continue;
       used[i] = true;
       const chain = [uniq[i][0], uniq[i][1]];
@@ -1416,31 +1447,37 @@ window.CADIO = (() => {
         const entities = [];
         let offsetX = 0;
         let totalPaths = 0;
-        pdfProgress(`PDF取り込み中… 全 ${pdf.numPages} ページ`, true);
+        pdfProgress(`PDF取り込み中… 全 ${pdf.numPages} ページ`);
         for (let pn = 1; pn <= pdf.numPages; pn++) {
           const page = await pdf.getPage(pn);
           const opList = await page.getOperatorList();
-          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages} を解析しています`, true);
+          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages} を解析しています`);
           const conv = await pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX,
-            n => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 線を読み取り中 ${n} 本`));
+            (i, total, n) => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 読み取り中 ${i.toLocaleString()} / ${total.toLocaleString()}（線 ${n.toLocaleString()} 本）`));
           totalPaths += conv.items.length;
           // 2点だけの開いた線は線分として集め、後でつなげて本数を減らす
           const segs = [];
           for (const it of conv.items) {
-            const pts = it.pts.map(q => ({ x: q[0], y: q[1] }));
             if (!it.filled && !it.closed && it.pts.length === 2) {
               segs.push(it.pts);
             } else {
-              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: pts, closed: it.closed || it.filled });
+              const simple = simplifyCollinear(it.pts, it.closed || it.filled);
+              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: it.closed || it.filled });
             }
           }
-          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 短い線をつないでいます（${segs.length} 本）`, true);
+          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 短い線をつないでいます（${segs.length.toLocaleString()} 本）`);
           await tick();
-          for (const ch of chainSegments(segs)) {
+          for (const ch of await chainSegments(segs,
+            (d, t) => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 線をつないでいます ${d.toLocaleString()} / ${t.toLocaleString()} 本`))) {
             if (ch.length === 2) {
               entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: ch[0][0], y1: ch[0][1], x2: ch[1][0], y2: ch[1][1] });
             } else {
-              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: ch.map(q => ({ x: q[0], y: q[1] })), closed: false });
+              const simple = simplifyCollinear(ch, false);
+              if (simple.length === 2) {
+                entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: simple[0][0], y1: simple[0][1], x2: simple[1][0], y2: simple[1][1] });
+              } else {
+                entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: false });
+              }
             }
           }
           offsetX += conv.pageWidthMm + 50;
@@ -1457,7 +1494,7 @@ window.CADIO = (() => {
             return;
           }
         }
-        pdfProgress(`PDF取り込み完了： ${entities.length} 件を取り込みました`, true);
+        pdfProgress(`PDF取り込み完了： ${entities.length.toLocaleString()} 件を取り込みました`);
         window.saveHistory();
         window.CADState.entities.push(...entities);
         window.CADState.selectedIds.clear();
