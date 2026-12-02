@@ -1174,29 +1174,52 @@ window.CADIO = (() => {
     ];
   }
 
-  // 1ページ分の演算子リストを、SVG パス ({ d, filled }) の配列へ変換する。
-  // view はページの [x1, y1, x2, y2]（ポイント単位）。
-  // 戻り値の座標は mm 単位で、SVG の約束に合わせて Y の符号を反転して
-  // あります（parseSvgText が CAD 座標へ戻します）。xOffMm は複数ページを
-  // 横に並べるための X 方向オフセット (mm) です。
-  function pdfPageToPathDs(fnArray, argsArray, view, xOffMm) {
+  // 1ページ分の演算子リストを、サブパス（点列）の配列へ変換する。
+  // 戻り値: { items: [{ pts: [[x, y], ...], closed, filled }], pageWidthMm }
+  // 座標は CAD の mm 単位（Y は上向き）で、ページの回転 (rotate) も
+  // ここで反映します。xOffMm は複数ページを横に並べるためのオフセットです。
+  // 曲線は12分割で直線に近似します。
+  function pdfPageToSubpaths(fnArray, argsArray, view, rotate, xOffMm) {
     const OPS = window.pdfjsLib.OPS;
     const fmt = n => Math.round(n * 1000) / 1000;
+    const W = (view[2] - view[0]) * PDF_PT_TO_MM;
+    const H = (view[3] - view[1]) * PDF_PT_TO_MM;
+    const rot = ((rotate % 360) + 360) % 360;
     let ctm = [1, 0, 0, 1, 0, 0];
     const stack = [];
-    let subpaths = [];  // ペイント待ちのサブパス (d 文字列)
-    const out = [];     // 確定した { d, filled }
-    // PDF ユーザ座標 (pt) へ CTM を適用し、mm 化して SVG 座標 (Y 反転) にする
+    let pending = [];   // ペイント待ちのサブパス
+    const out = [];     // 確定した { pts, closed, filled }
+    // PDF ユーザ座標 (pt) へ CTM を適用 → mm 化（Y上向き）→ 回転 → オフセット
     const P = (x, y) => {
       const X = ctm[0] * x + ctm[2] * y + ctm[4];
       const Y = ctm[1] * x + ctm[3] * y + ctm[5];
-      return [fmt((X - view[0]) * PDF_PT_TO_MM + xOffMm), fmt(-(Y - view[1]) * PDF_PT_TO_MM)];
+      const bx = (X - view[0]) * PDF_PT_TO_MM;
+      const by = (Y - view[1]) * PDF_PT_TO_MM;
+      let rx, ry;
+      if (rot === 90) { rx = by; ry = W - bx; }
+      else if (rot === 180) { rx = W - bx; ry = H - by; }
+      else if (rot === 270) { rx = H - by; ry = bx; }
+      else { rx = bx; ry = by; }
+      return [fmt(rx + xOffMm), fmt(ry)];
     };
     const emit = filled => {
-      for (const d of subpaths) {
-        out.push({ d: filled && !/Z\s*$/.test(d) ? d + ' Z' : d, filled });
+      for (const sp of pending) {
+        if (sp.pts.length >= 2) out.push({ pts: sp.pts, closed: sp.closed, filled });
       }
-      subpaths = [];
+      pending = [];
+    };
+    // 3次ベジエ曲線を12分割で点列化し、sub の末尾へ追加する
+    const addCurve = (sub, c1, c2, end) => {
+      const p0 = sub.pts[sub.pts.length - 1];
+      if (!p0) { sub.pts.push(c1, c2, end); return; }
+      const N = 12;
+      for (let k = 1; k <= N; k++) {
+        const t = k / N, u = 1 - t;
+        sub.pts.push([
+          fmt(u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * end[0]),
+          fmt(u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * end[1])
+        ]);
+      }
     };
     for (let i = 0; i < fnArray.length; i++) {
       const fn = fnArray[i];
@@ -1211,47 +1234,40 @@ window.CADIO = (() => {
         const subOps = args[0];
         const pts = args[1];
         let p = 0;
-        let d = null;
-        let cur = [0, 0];
-        let start = [0, 0];
-        const flush = () => { if (d) { subpaths.push(d); d = null; } };
+        let sub = null;
+        const flush = () => { if (sub && sub.pts.length > 0) pending.push(sub); sub = null; };
         for (let sIdx = 0; sIdx < subOps.length; sIdx++) {
           const op = subOps[sIdx];
           if (op === OPS.moveTo) {
             flush();
-            cur = P(pts[p], pts[p + 1]); p += 2;
-            start = cur;
-            d = `M ${cur[0]} ${cur[1]}`;
+            sub = { pts: [P(pts[p], pts[p + 1])], closed: false };
+            p += 2;
           } else if (op === OPS.lineTo) {
-            cur = P(pts[p], pts[p + 1]); p += 2;
-            d = d === null ? `M ${cur[0]} ${cur[1]}` : d + ` L ${cur[0]} ${cur[1]}`;
+            const q = P(pts[p], pts[p + 1]); p += 2;
+            if (!sub) sub = { pts: [q], closed: false };
+            else sub.pts.push(q);
           } else if (op === OPS.curveTo) {
             const c1 = P(pts[p], pts[p + 1]);
             const c2 = P(pts[p + 2], pts[p + 3]);
-            cur = P(pts[p + 4], pts[p + 5]); p += 6;
-            d = (d === null ? `M ${c1[0]} ${c1[1]}` : d) + ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${cur[0]} ${cur[1]}`;
+            const end = P(pts[p + 4], pts[p + 5]); p += 6;
+            if (!sub) sub = { pts: [], closed: false };
+            addCurve(sub, c1, c2, end);
           } else if (op === OPS.curveTo2) {
-            // 第1制御点は現在点を使う形 (y だけ指定のカーブ)
             const c2 = P(pts[p], pts[p + 1]);
             const end = P(pts[p + 2], pts[p + 3]); p += 4;
-            d = (d === null ? `M ${cur[0]} ${cur[1]}` : d) + ` C ${cur[0]} ${cur[1]}, ${c2[0]} ${c2[1]}, ${end[0]} ${end[1]}`;
-            cur = end;
+            if (!sub) sub = { pts: [], closed: false };
+            addCurve(sub, sub.pts.length > 0 ? sub.pts[sub.pts.length - 1] : c2, c2, end);
           } else if (op === OPS.curveTo3) {
-            // 第2制御点は終点を使う形 (v だけ指定のカーブ)
             const c1 = P(pts[p], pts[p + 1]);
             const end = P(pts[p + 2], pts[p + 3]); p += 4;
-            d = (d === null ? `M ${c1[0]} ${c1[1]}` : d) + ` C ${c1[0]} ${c1[1]}, ${end[0]} ${end[1]}, ${end[0]} ${end[1]}`;
-            cur = end;
+            if (!sub) sub = { pts: [], closed: false };
+            addCurve(sub, c1, end, end);
           } else if (op === OPS.closePath) {
-            if (d) d += ' Z';
-            cur = start;
+            if (sub) { sub.closed = true; flush(); }
           } else if (op === OPS.rectangle) {
             const rx = pts[p], ry = pts[p + 1], rw = pts[p + 2], rh = pts[p + 3]; p += 4;
-            const c1 = P(rx, ry), c2 = P(rx + rw, ry), c3 = P(rx + rw, ry + rh), c4 = P(rx, ry + rh);
             flush();
-            subpaths.push(`M ${c1[0]} ${c1[1]} L ${c2[0]} ${c2[1]} L ${c3[0]} ${c3[1]} L ${c4[0]} ${c4[1]} Z`);
-            cur = c1;
-            start = c1;
+            pending.push({ pts: [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)], closed: true });
           }
         }
         flush();
@@ -1260,17 +1276,90 @@ window.CADIO = (() => {
       } else if (fn === OPS.stroke) {
         emit(false);
       } else if (fn === OPS.closeStroke) {
-        for (let k = 0; k < subpaths.length; k++) {
-          if (!/Z\s*$/.test(subpaths[k])) subpaths[k] += ' Z';
-        }
+        for (const sp of pending) sp.closed = true;
         emit(false);
       } else if (fn === OPS.endPath) {
-        subpaths = [];
+        pending = [];
       }
       // clip / eoClip のパスは PDF の仕様上そのまま残るので捨てません
-      // （通常は直後の endPath で消えます）
     }
-    return out;
+    return { items: out, pageWidthMm: (rot === 90 || rot === 270) ? H : W };
+  }
+
+  // 端点が近い線分同士を、なるべくまっすぐにつないで1本の連続線に
+  // まとめる。タイル割付図のように小さな線分が大量にある PDF で、
+  // 図形の数を大幅に減らすための処理です。重複した線分は取り除きます。
+  // 端点の一致判定は 1mm 単位に丸めて行います（タイルの目地のように
+  // 1mm 以内の隙間で線が切れている図面でも、つながるようにするため）。
+  function chainSegments(segs) {
+    const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+    // 重複線分の除去
+    const seen = new Set();
+    const uniq = [];
+    for (const sg of segs) {
+      const k1 = key(sg[0]), k2 = key(sg[1]);
+      if (k1 === k2) continue;
+      const dk = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      uniq.push(sg);
+    }
+    const adj = new Map();
+    uniq.forEach((sg, idx) => {
+      for (const pt of sg) {
+        const k = key(pt);
+        if (!adj.has(k)) adj.set(k, []);
+        adj.get(k).push(idx);
+      }
+    });
+    const used = new Array(uniq.length).fill(false);
+    const chains = [];
+    const otherEnd = (sg, pt) => (key(sg[0]) === key(pt) ? sg[1] : sg[0]);
+    for (let i = 0; i < uniq.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      const chain = [uniq[i][0], uniq[i][1]];
+      // 末尾側へ、なるべくまっすぐな続きを選んで伸ばす
+      for (;;) {
+        const end = chain[chain.length - 1];
+        const prev = chain[chain.length - 2];
+        const cand = (adj.get(key(end)) || []).filter(j => !used[j]);
+        if (cand.length === 0 || chain.length > 4000) break;
+        const dx = end[0] - prev[0], dy = end[1] - prev[1];
+        const dl = Math.hypot(dx, dy) || 1;
+        let best = -1, bestScore = -Infinity;
+        for (const j of cand) {
+          const o = otherEnd(uniq[j], end);
+          const ex = o[0] - end[0], ey = o[1] - end[1];
+          const el = Math.hypot(ex, ey) || 1;
+          const score = (dx * ex + dy * ey) / (dl * el);
+          if (score > bestScore) { bestScore = score; best = j; }
+        }
+        used[best] = true;
+        chain.push(otherEnd(uniq[best], end));
+      }
+      // 先頭側へも伸ばす
+      for (;;) {
+        const head = chain[0];
+        const next = chain[1];
+        const cand = (adj.get(key(head)) || []).filter(j => !used[j]);
+        if (cand.length === 0 || chain.length > 4000) break;
+        const dx = head[0] - next[0], dy = head[1] - next[1];
+        const dl = Math.hypot(dx, dy) || 1;
+        let best = -1, bestScore = -Infinity;
+        for (const j of cand) {
+          const o = otherEnd(uniq[j], head);
+          const ex = o[0] - head[0], ey = o[1] - head[1];
+          const el = Math.hypot(ex, ey) || 1;
+          const score = (dx * ex + dy * ey) / (dl * el);
+          if (score > bestScore) { bestScore = score; best = j; }
+        }
+        used[best] = true;
+        chain.unshift(otherEnd(uniq[best], head));
+      }
+      chains.push(chain);
+    }
+    return chains;
   }
 
   // PDF ファイルのベクターを取り込む本体
@@ -1297,33 +1386,53 @@ window.CADIO = (() => {
     reader.onload = async ev => {
       try {
         const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result) }).promise;
-        const pathTags = [];
+        const entities = [];
         let offsetX = 0;
         let totalPaths = 0;
         for (let pn = 1; pn <= pdf.numPages; pn++) {
           const page = await pdf.getPage(pn);
           const opList = await page.getOperatorList();
-          const ds = pdfPageToPathDs(opList.fnArray, opList.argsArray, page.view, offsetX);
-          totalPaths += ds.length;
-          for (const o of ds) {
-            pathTags.push(o.filled
-              ? `<path d="${o.d}" fill="#000000" stroke="none"/>`
-              : `<path d="${o.d}" fill="none" stroke="#000000"/>`);
+          const conv = pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX);
+          totalPaths += conv.items.length;
+          // 2点だけの開いた線は線分として集め、後でつなげて本数を減らす
+          const segs = [];
+          for (const it of conv.items) {
+            const pts = it.pts.map(q => ({ x: q[0], y: q[1] }));
+            if (!it.filled && !it.closed && it.pts.length === 2) {
+              segs.push(it.pts);
+            } else {
+              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: pts, closed: it.closed || it.filled });
+            }
           }
-          offsetX += (page.view[2] - page.view[0]) * PDF_PT_TO_MM + 50;
+          for (const ch of chainSegments(segs)) {
+            if (ch.length === 2) {
+              entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: ch[0][0], y1: ch[0][1], x2: ch[1][0], y2: ch[1][1] });
+            } else {
+              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: ch.map(q => ({ x: q[0], y: q[1] })), closed: false });
+            }
+          }
+          offsetX += conv.pageWidthMm + 50;
         }
-        if (pathTags.length === 0) {
+        if (entities.length === 0) {
           if (onDone) onDone(file.name, 0, '※PDFの中に取り込める線が見つかりませんでした（文字・画像のみのPDFは対象外です）');
           return;
         }
-        const imported = parseSvgText(`<svg xmlns="http://www.w3.org/2000/svg">${pathTags.join('')}</svg>`);
-        if (imported.length > 0) {
-          window.saveHistory();
-          window.CADState.entities.push(...imported);
-          window.CADState.selectedIds.clear();
-          imported.forEach(e => window.CADState.selectedIds.add(e.id));
+        // 線が非常に多い場合は、先に確認してから取り込む（固まり防止）
+        if (entities.length > 5000) {
+          const ok = window.confirm(`線の数が多いPDFです（約 ${entities.length} 件）。\n取り込むと動作が重くなることがあります。取り込みますか？`);
+          if (!ok) {
+            if (onDone) onDone(file.name, 0, '※件数が多いため取り込みを中止しました');
+            return;
+          }
         }
-        if (onDone) onDone(file.name, imported.length, `PDFベクター取り込み： ${pdf.numPages}ページ・${totalPaths}パスから取り込みました（文字と画像は対象外）`);
+        window.saveHistory();
+        window.CADState.entities.push(...entities);
+        window.CADState.selectedIds.clear();
+        // 件数が多いときは全選択しない（選択処理自体が重くなるため）
+        if (entities.length <= 5000) {
+          entities.forEach(e => window.CADState.selectedIds.add(e.id));
+        }
+        if (onDone) onDone(file.name, entities.length, `PDFベクター取り込み： ${pdf.numPages}ページ・${totalPaths}パスを ${entities.length} 件に取り込みました（短い線は自動でつなげてあります。文字と画像は対象外）`);
       } catch (err) {
         alert('PDFの読み込み中にエラーが発生しました: ' + err.message);
         if (onDone) onDone(file.name, 0, '※PDFの解析に失敗しました');
