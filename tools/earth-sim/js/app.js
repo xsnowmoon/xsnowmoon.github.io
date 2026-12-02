@@ -22669,13 +22669,14 @@ void main() {
         depthWrite: false
       });
       nightShell = new Mesh(new SphereGeometry(1.0025, 96, 72), nmat);
+      registerShell(nightShell, 1.0025);
       nightShell.renderOrder = 2;
       spinGroup.add(nightShell);
     }
     {
       const amat = new ShaderMaterial({
         vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: "varying vec3 vN; void main(){ float i = pow(0.72 - dot(vN, vec3(0.0, 0.0, 1.0)), 3.5); gl_FragColor = vec4(0.35, 0.6, 1.0, 1.0) * i * 1.4; }",
+        fragmentShader: "varying vec3 vN; void main(){ float i = pow(max(0.72 - dot(vN, vec3(0.0, 0.0, 1.0)), 0.0), 3.5); // Ver.20261202-13: clamp (pow of a negative base is undefined and washed the screen white at extreme close zoom) gl_FragColor = vec4(0.35, 0.6, 1.0, 1.0) * i * 1.4; }",
         blending: AdditiveBlending,
         side: BackSide,
         transparent: true,
@@ -22695,6 +22696,7 @@ void main() {
         new SphereGeometry(1.004, 96, 72),
         new MeshLambertMaterial({ map: iceTex, transparent: true, depthWrite: false })
       );
+      registerShell(iceMesh, 1.004);
       iceMesh.renderOrder = 2;
       spinGroup.add(iceMesh);
     }
@@ -22708,6 +22710,7 @@ void main() {
         new SphereGeometry(1.0035, 96, 72),
         new MeshLambertMaterial({ map: desertTex, transparent: true, depthWrite: false })
       );
+      registerShell(desertMesh, 1.0035);
       desertMesh.renderOrder = 2;
       spinGroup.add(desertMesh);
     }
@@ -22721,6 +22724,7 @@ void main() {
         new SphereGeometry(1.006, 96, 72),
         new MeshBasicMaterial({ map: overlayTex, transparent: true, depthWrite: false })
       );
+      registerShell(overlayMesh, 1.006);
       overlayMesh.renderOrder = 3;
       overlayMesh.visible = false;
       spinGroup.add(overlayMesh);
@@ -22749,7 +22753,8 @@ void main() {
       if (cmat.alphaMap) cmat.alphaMap.wrapS = RepeatWrapping;
       cloudInflowUniforms = {
         uTyph: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, 0, 0)) },
-        uTyphPrm: { value: Array.from({ length: 6 }, () => new Vector3(0.4, 1, 0)) }
+        uTyphPrm: { value: Array.from({ length: 6 }, () => new Vector3(0.4, 1, 0)) },
+        uTimeC: { value: 0 }
       };
       cmat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, cloudInflowUniforms);
@@ -22762,6 +22767,7 @@ void main() {
             "varying vec3 vCloudDir;",
             "uniform vec4 uTyph[6];",
             "uniform vec3 uTyphPrm[6];",
+            "uniform float uTimeC;",
             "vec2 cloudDirToUv(vec3 d) {",
             "  float v = 1.0 - acos(clamp(d.y, -1.0, 1.0)) / 3.14159265;",
             "  float u = atan(d.z, -d.x) / 6.28318531;",
@@ -22787,13 +22793,13 @@ void main() {
             "    float _x = _dist / _R;",
             "    float _fall = exp(-_x * _x * 1.7);",
             "    float _dir = uTyphPrm[i].y;",
-            "    float _ang = _dir * _str * 1.35 * _fall;",
+            "    float _ang = _dir * (_str * 1.35 + uTimeC * (0.10 + 0.30 * _str)) * _fall;",
             "    _sd = cloudRotAxis(_sd, _c, _ang);",
             "    _sd = normalize(mix(_sd, _c, -0.30 * _str * _fall));",
             "    vec3 _t1 = normalize(cross(_c, vec3(0.0, 1.0, 0.001)));",
             "    vec3 _t2 = cross(_c, _t1);",
             "    float _az = atan(dot(_cd, _t2), dot(_cd, _t1));",
-            "    float _ph = _x * 3.5 - _dir * _az * 1.6;",
+            "    float _ph = _x * 3.5 - _dir * _az * 1.6 - _dir * uTimeC * 0.6;",
             "    _band += _str * _fall * (0.5 + 0.5 * sin(_ph * 3.14159265));",
             "    _boost += _str * _fall;",
             "  }",
@@ -22803,7 +22809,7 @@ void main() {
             "}"
           ].join("\n"));
       };
-      cmat.customProgramCacheKey = () => "cloud-typhoon-inflow-v1";
+      cmat.customProgramCacheKey = () => "cloud-typhoon-inflow-v2";
       cloudMesh = new Mesh(new SphereGeometry(1.013, 72, 54), cmat);
       cloudMesh.renderOrder = 5;
       spinGroup.add(cloudMesh);
@@ -23670,12 +23676,12 @@ void main() {
     focusName = name;
     const sel = $("selFocus");
     if (sel) sel.value = name || "";
-    if (!name) { followEarth = false; camDistTarget = 2700; }
-    else if (name === "earth") { followEarth = true; camDistTarget = 4.6; }
-    else if (name === "sun") { followEarth = false; camDistTarget = 30; }
-    else if (name === "moon") { followEarth = false; camDistTarget = 7; }
-    else if (cometMeshes[name]) { followEarth = false; camDistTarget = 12; }
-    else { followEarth = false; const b = getBody(sys, name); camDistTarget = Math.max(6, (b ? b.r : 1) * 9); }
+    if (!name) { followEarth = false; camFocusR = 0; camDistTarget = 2700; }
+    else if (name === "earth") { followEarth = true; camFocusR = 1; camDistTarget = 4.6; }
+    else if (name === "sun") { followEarth = false; camFocusR = 4; camDistTarget = 30; }
+    else if (name === "moon") { followEarth = false; camFocusR = 0.272; camDistTarget = 7; }
+    else if (cometMeshes[name]) { followEarth = false; camFocusR = 0.5; camDistTarget = 12; }
+    else { followEarth = false; const b = getBody(sys, name); camFocusR = b ? b.r : 1; camDistTarget = Math.max(6, (b ? b.r : 1) * 9); }
   }
   function updateEclipseVisuals() {
     const st = S.moonOn ? eclipseState(sys) : { solar: null, lunar: null };
@@ -24280,27 +24286,34 @@ void main() {
   }
   function makeTyphoonMaterial(dirSign) {
     return new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uStrength: { value: 0.3 }, uDir: { value: dirSign } },
+      uniforms: { uTime: { value: 0 }, uStrength: { value: 0.3 }, uDir: { value: dirSign }, uDev: { value: 0 } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: [
         "varying vec2 vUv;",
-        "uniform float uTime; uniform float uStrength; uniform float uDir;",
+        "uniform float uTime; uniform float uStrength; uniform float uDir; uniform float uDev;",
         "void main(){",
         "  vec2 p = vUv * 2.0 - 1.0;",
         "  float r = length(p);",
         "  if (r > 1.0) discard;",
         "  float ang = atan(p.y, p.x);",
-        "  float phase = 3.0 * (uDir * ang - 2.1 * log(max(r, 0.02))) - uTime;",
+        "  float rr = r / (0.78 + 0.22 * uDev);",
+        "  float phase = 3.0 * (uDir * ang - 2.1 * log(max(rr, 0.02))) - uTime;",
         "  float arms = pow(0.5 + 0.5 * sin(phase), 1.6);",
+        "  float arms2 = pow(0.5 + 0.5 * sin(phase * 0.5 - 1.7 + rr * 3.0), 2.4);",
+        "  arms = clamp(arms + 0.55 * arms2, 0.0, 1.0);",
         "  float patchF = 0.85 + 0.15 * sin(ang * 7.0 + r * 22.0 - uTime * 0.7);",
-        "  float eye = smoothstep(0.07, 0.17, r);",
+        "  float eyeOpen = smoothstep(0.50, 0.75, uStrength);",
+        "  float eye = mix(1.0, smoothstep(0.06, 0.16, r), eyeOpen);",
         "  float ewd = (r - 0.20) / 0.075;",
-        "  float eyewall = exp(-ewd * ewd);",
-        "  float core = (1.0 - smoothstep(0.16, 0.60, r)) * 0.55;",
+        "  float eyewall = exp(-ewd * ewd) * (0.25 + 0.75 * uStrength);",
+        "  float core = (1.0 - smoothstep(0.16, 0.60, r)) * (0.30 + 0.30 * uDev);",
         "  float outer = 1.0 - smoothstep(0.55, 1.0, r);",
-        "  float cloud = core + arms * outer * (0.35 + 0.65 * uStrength) + eyewall * 0.75;",
+        "  float bandD = (r - 0.80) / 0.06;",
+        "  float rainband = exp(-bandD * bandD) * arms * uDev * 0.55;",
+        "  float cloud = core + arms * outer * (0.35 + 0.65 * uStrength) + eyewall * 0.75 + rainband;",
         "  cloud = clamp(cloud, 0.0, 1.0) * patchF;",
-        "  float a = cloud * eye * (0.38 + 0.62 * uStrength) * 0.92;",
+        "  float dens = 0.30 + 0.70 * clamp(uStrength * 0.7 + uDev * 0.45, 0.0, 1.0);",
+        "  float a = cloud * eye * dens * 0.92;",
         "  vec3 col = vec3(0.97, 0.98, 1.0) * (0.80 + 0.20 * arms) + vec3(0.10) * eyewall;",
         "  gl_FragColor = vec4(col, a);",
         "}"
@@ -24408,10 +24421,16 @@ void main() {
     group.renderOrder = 5;
     spinGroup.add(group);
     typhoonSeq += 1;
+    const pdat = new Float32Array(pn * 2);
+    for (let i = 0; i < pn; i++) {
+      pdat[i * 2] = Math.hypot(parr[i * 3], parr[i * 3 + 1]);
+      pdat[i * 2 + 1] = Math.atan2(parr[i * 3 + 1], parr[i * 3]);
+    }
     const t = {
       no: typhoonSeq, lat: spot.lat, lon: spot.lon, basin: spot.basin.name,
       strength: 0.3, age: 0, group, disc, pts, mat, rot: rand(6.28),
-      peak: 0.3, peakLogged: false, wasOcean: true, landfalls: 0
+      peak: 0.3, peakLogged: false, wasOcean: true, landfalls: 0,
+      devS: 0, pdat, pn
     };
     typhoons.push(t);
     log("\u{1F300} 台風" + t.no + "号が発生しました（" + spot.basin.name + "、" + fmtLatLon(spot.lat, spot.lon) + "、海水温 " + spot.sst.toFixed(1) + "℃）", "cool");
@@ -24469,11 +24488,33 @@ void main() {
       const n = latLonToVec3(t.lat, t.lon, 1.018, _wv);
       t.group.position.copy(n);
       t.group.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), n.clone().normalize());
-      t.group.scale.setScalar(0.7 + 0.65 * t.strength);
+      // Ver.20261202-13: the vortex grows smoothly with age (~3 sim-days
+      // to full development) and with strength, instead of popping in.
+      const devGrow = Math.min(1, t.age / 3);
+      const sFac = clamp2((t.strength - 0.05) / 0.8, 0.1, 1);
+      t.devS = devGrow * sFac;
+      t.group.scale.setScalar(0.30 + 0.95 * t.devS);
       t.rot += dtReal * (2.2 + 4.2 * t.strength);
       t.mat.uniforms.uTime.value = t.rot;
       t.mat.uniforms.uStrength.value = t.strength;
-      t.pts.rotation.z += dtReal * (1.2 + 2.8 * t.strength) * (t.lat >= 0 ? 1 : -1);
+      if (t.mat.uniforms.uDev) t.mat.uniforms.uDev.value = t.devS;
+      // Particle inflow: each point spirals inward (differential
+      // rotation, faster near the centre) and respawns at the rim.
+      if (t.pdat && dtReal > 0) {
+        const dirS = t.lat >= 0 ? 1 : -1;
+        const pa = t.pts.geometry.attributes.position;
+        const arr = pa.array;
+        for (let i = 0; i < t.pn; i++) {
+          let r = t.pdat[i * 2], a = t.pdat[i * 2 + 1];
+          a += dtReal * (1.5 + 3.5 * t.strength) * dirS * Math.sqrt(0.10 / Math.max(r, 0.03)) * 0.35;
+          r -= dtReal * 0.012 * (0.35 + 0.65 * t.strength) * (0.5 + r);
+          if (r < 0.03) { r = 0.16 + Math.random() * 0.035; a = Math.random() * Math.PI * 2; }
+          t.pdat[i * 2] = r; t.pdat[i * 2 + 1] = a;
+          arr[i * 3] = Math.cos(a) * r; arr[i * 3 + 1] = Math.sin(a) * r; arr[i * 3 + 2] = 4e-3;
+        }
+        pa.needsUpdate = true;
+        t.pts.material.opacity = 0.25 + 0.6 * t.strength;
+      }
     }
   }
   var VOLCANOES = [
@@ -24894,6 +24935,10 @@ void main() {
   var camPhi = 1.08;
   var camDist = 6.4;
   var camDistTarget = 6.4;
+  // Ver.20261202-13: closest approach is relative to the focused body,
+  // so the user can zoom until Tokyo Metropolis fills the screen.
+  var camFocusR = 1;
+  function minCamDist() { return camFocusR > 0 ? camFocusR + 0.0006 : 1.8; } // Ver.20261202-13b: at closest approach the visible height is ~3.2 km, so the Imperial Palace grounds (~2 km) fill the frame
   var camTarget = new Vector3(DISP, 0, 0);
   var ORIGIN0 = new Vector3(0, 0, 0);
   var pointers = /* @__PURE__ */ new Map();
@@ -24923,7 +24968,7 @@ void main() {
       } else if (pointers.size === 2) {
         const pts = [...pointers.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinch > 0 && d > 0) camDistTarget = clamp2(camDistTarget * lastPinch / d, 1.8, 6000);
+        if (lastPinch > 0 && d > 0) camDistTarget = clamp2(camDistTarget * lastPinch / d, minCamDist(), 6000);
         lastPinch = d;
         dragMoved = 99;
       }
@@ -24939,7 +24984,7 @@ void main() {
     el.addEventListener("wheel", (ev) => {
       ev.preventDefault();
       if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
-      camDistTarget = clamp2(camDistTarget * Math.exp(ev.deltaY * 11e-4), 1.8, 6000);
+      camDistTarget = clamp2(camDistTarget * Math.exp(ev.deltaY * 11e-4), minCamDist(), 6000);
     }, { passive: false });
   }
   function pickBody(ev) {
@@ -25072,6 +25117,11 @@ void main() {
     return landHist[clamp2(Math.floor(levelM), 0, 9000)] / landTotal * 100;
   }
   // ---- surface displacement: relief (base) + craters (added) ----
+  function reliefDispAt(lat, lon) {
+    if (!ELEV) return 0;
+    const e = elevAt(lat, lon);
+    return e > 0 ? e * 30 / 6371000 : 0; // ~30x exaggeration
+  }
   function buildRelief() {
     const posAttr = earthGeo.attributes.position;
     DZ.reliefDisp = new Float32Array(posAttr.count);
@@ -25079,8 +25129,36 @@ void main() {
     for (let i = 0; i < posAttr.count; i++) {
       p.set(origPos[i * 3], origPos[i * 3 + 1], origPos[i * 3 + 2]);
       const ll = vec3ToLatLon(p);
-      const e = elevAt(ll.lat, ll.lon);
-      DZ.reliefDisp[i] = e > 0 ? e * 30 / 6371000 : 0; // ~30x exaggeration
+      DZ.reliefDisp[i] = reliefDispAt(ll.lat, ll.lon);
+    }
+  }
+  // Ver.20261202-13: overlay shells (night / ice / desert / data /
+  // disaster / tsunami) and border lines are rigid spheres at a fixed
+  // radius. With relief ON, terrain above that radius poked through
+  // them, leaving the shell looking like a flat foreign sheet with
+  // jagged holes (Moon's Sahara screenshot). Every shell is now
+  // displaced by the SAME relief field as the earth itself, so the
+  // shells hug the terrain; relief OFF restores the exact base copy.
+  var surfShells = [];
+  function registerShell(obj, baseR) {
+    if (!obj || !obj.geometry || !obj.geometry.attributes.position) return;
+    surfShells.push({ obj, baseR, base: obj.geometry.attributes.position.array.slice() });
+  }
+  function refreshShells() {
+    const on = DZ.reliefOn;
+    const p = new Vector3();
+    for (const sh of surfShells) {
+      const pa = sh.obj.geometry.attributes.position;
+      if (!on) { pa.array.set(sh.base); }
+      else {
+        for (let i = 0; i < pa.count; i++) {
+          p.set(sh.base[i * 3], sh.base[i * 3 + 1], sh.base[i * 3 + 2]);
+          const ll = vec3ToLatLon(p);
+          const f = (sh.baseR + reliefDispAt(ll.lat, ll.lon)) / sh.baseR;
+          pa.setXYZ(i, sh.base[i * 3] * f, sh.base[i * 3 + 1] * f, sh.base[i * 3 + 2] * f);
+        }
+      }
+      pa.needsUpdate = true;
     }
   }
   function refreshSurface() {
@@ -25103,6 +25181,7 @@ void main() {
     DZ.reliefOn = on;
     if (on && !DZ.reliefDisp) buildRelief();
     refreshSurface();
+    refreshShells();
     earthGeo.computeVertexNormals();
     if (earthMesh.material.normalScale) earthMesh.material.normalScale.set(on ? 1.5 : 0.85, on ? 1.5 : 0.85);
     log(on ? "地形の立体表示 ON（標高 約30倍誇張）" : "地形の立体表示 OFF", "");
@@ -25128,6 +25207,7 @@ void main() {
     m.renderOrder = 4;
     m.visible = false;
     m.frustumCulled = false;
+    registerShell(m, 1.002);
     spinGroup.add(m);
     return m;
   }
@@ -25142,6 +25222,7 @@ void main() {
       new MeshBasicMaterial({ map: dzTex, transparent: true, depthWrite: false }));
     dzMesh.renderOrder = 5;
     dzMesh.visible = false;
+    registerShell(dzMesh, 1.003);
     spinGroup.add(dzMesh);
   }
   function dzClearLayer() {
@@ -25156,12 +25237,12 @@ void main() {
     [0.5, 168, 216, 255], [1, 110, 190, 255], [2, 60, 150, 250],
     [3, 40, 110, 230], [5, 30, 80, 200], [10, 90, 50, 180], [1e9, 128, 0, 128]
   ];
-  function computeFloodField(level) {
+  async function computeFloodField(level) {
     const W = ELEV.w, H = ELEV.h, N = W * H, arr = ELEV.arr;
     const depth = new Float32Array(N);
     const seen = new Uint8Array(N);
     const queue = new Int32Array(N);
-    let qh = 0, qt = 0, flooded = 0;
+    let qh = 0, qt = 0, flooded = 0, sinceYield = 0, lastYield = performance.now();
     for (let i = 0; i < N; i++) if (arr[i] <= 0) { seen[i] = 1; queue[qt++] = i; }
     const visit = (j) => {
       if (seen[j]) return;
@@ -25178,6 +25259,16 @@ void main() {
       visit(y * W + (x === W - 1 ? 0 : x + 1));
       if (y > 0) visit(i - W);
       if (y < H - 1) visit(i + W);
+      if (++sinceYield >= 8000) {
+        sinceYield = 0;
+        const now = performance.now();
+        if (now - lastYield >= 25) {
+          lastYield = now;
+          showProgress("🌊 浸水を計算中…", Math.min(0.99, qt / N), Math.min(qt, N), N);
+          await yieldToLoop();
+          lastYield = performance.now();
+        }
+      }
     }
     return { depth, flooded };
   }
@@ -25195,7 +25286,7 @@ void main() {
     dzCtx.putImageData(img, 0, 0);
     dzTex.needsUpdate = true;
   }
-  function applyFloodLevel(level) {
+  async function applyFloodLevel(level) {
     const valEl = $("valDzSea");
     if (valEl) valEl.textContent = "+" + fmtNum(level, level % 1 ? 1 : 0) + " m";
     if (level <= 0) {
@@ -25204,7 +25295,11 @@ void main() {
       return;
     }
     if (!landHist) buildLandHist();
-    floodField = computeFloodField(level);
+    const seq = (DZ.floodSeq = (DZ.floodSeq || 0) + 1);
+    const field = await computeFloodField(level);
+    if (seq !== DZ.floodSeq) return; // a newer level superseded this one
+    floodField = field;
+    hideProgress();
     DZ.activeLayer = "flood";
     DZ.quake = null;
     dzMesh.visible = true;
@@ -25285,6 +25380,16 @@ void main() {
       " km・最大震度 " + (b >= 0 ? SHINDO_BANDS[b].s : "-") + "（モデル計算）・震度1以上は震源から約 " +
       fmtNum(maxD, 0) + " km まで";
     log("地震を発生：M" + o.M.toFixed(1) + " 最大震度 " + (b >= 0 ? SHINDO_BANDS[b].s : "-"), "hot");
+    // Ver.20261202-13: optional tsunami (ocean epicentre, M >= 7.0)
+    const chkTs = $("chkTsunami");
+    if (chkTs && chkTs.checked) {
+      if (o.M >= 7.0 && elevAt(o.lat, o.lon) <= 0) startTsunami(o);
+      else {
+        stopTsunami();
+        const el = $("tsunamiInfo");
+        if (el) el.textContent = o.M < 7.0 ? "津波は M7.0 以上の地震で計算します（今回は M" + o.M.toFixed(1) + "）" : "震源が陸地のため津波は発生しません";
+      }
+    }
   }
   function drawQuakeFrame() {
     const q = DZ.quake;
@@ -25453,6 +25558,209 @@ void main() {
     spinGroup.add(grp);
     craterMarks.push(grp);
   }
+
+  // ---- (d) Ver.20261202-13: historical storm track replay (IBTrACS) ----
+  function stormStrengthOf(windKt) { return clamp2((windKt - 30) / 130, 0.12, 1); }
+  function playStorm(idx) {
+    stopStorm();
+    const st = window.ES_STORMS && window.ES_STORMS[idx];
+    if (!st) return;
+    const hemi = st.track[0][0] >= 0 ? 1 : -1;
+    const mat = makeTyphoonMaterial(hemi);
+    const group = new Group();
+    group.add(new Mesh(new CircleGeometry(0.2, 48), mat));
+    const pn = 240, parr = new Float32Array(pn * 3);
+    for (let i = 0; i < pn; i++) {
+      const r = 0.02 + Math.pow(Math.random(), 0.7) * 0.17, a = r * 38 + Math.random() * 6.28;
+      parr[i * 3] = Math.cos(a) * r; parr[i * 3 + 1] = Math.sin(a) * r; parr[i * 3 + 2] = 4e-3;
+    }
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(parr, 3));
+    const pts = new Points(pg, new PointsMaterial({ size: 0.011, color: 15398655, transparent: true, opacity: 0.85, depthWrite: false }));
+    group.add(pts);
+    group.renderOrder = 5;
+    spinGroup.add(group);
+    const lg = new BufferGeometry();
+    lg.setAttribute("position", new BufferAttribute(new Float32Array(st.track.length * 3), 3));
+    const line = new Line(lg, new LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9 }));
+    line.renderOrder = 5; line.frustumCulled = false;
+    spinGroup.add(line);
+    DZ.storm = { data: st, idx: 0, playing: true, group, line, mat, pts, rot: 0, lat: st.track[0][0], lon: st.track[0][1], strength: stormStrengthOf(st.track[0][2]), devS: 0 };
+    $("stormInfo").textContent = st.name + "（" + st.year + "年）：最大 " + st.maxCat + "・最大風速 " + st.maxWind + " kt・最低気圧 " + st.minPres + " hPa（IBTrACSの参考値）";
+    log("歴史的暴風雨を再生：" + st.name, "");
+  }
+  function stopStorm() {
+    const st = DZ.storm;
+    if (!st) return;
+    spinGroup.remove(st.group); spinGroup.remove(st.line);
+    if (st.mat) st.mat.dispose();
+    DZ.storm = null;
+  }
+  function updateStorm(dtReal) {
+    const st = DZ.storm;
+    if (!st || !st.playing) return;
+    const tr = st.data.track;
+    st.idx += dtReal * 1.2; // one 6-hourly point per ~0.83 s
+    if (st.idx >= tr.length - 1) { st.idx = tr.length - 1; st.playing = false; }
+    const i0 = Math.floor(st.idx), i1 = Math.min(i0 + 1, tr.length - 1), f = st.idx - i0;
+    const lat = lerp2(tr[i0][0], tr[i1][0], f), lon = lerp2(tr[i0][1], tr[i1][1], f);
+    const wind = lerp2(tr[i0][2], tr[i1][2], f), pres = Math.round(lerp2(tr[i0][3], tr[i1][3], f));
+    st.lat = lat; st.lon = lon;
+    st.strength = stormStrengthOf(wind);
+    st.devS = clamp2((st.strength - 0.05) / 0.8, 0.1, 1);
+    const n = latLonToVec3(lat, lon, 1.018, _wv);
+    st.group.position.copy(n);
+    st.group.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), n.clone().normalize());
+    st.group.scale.setScalar(0.30 + 0.95 * st.devS);
+    st.rot += dtReal * (2.2 + 4.2 * st.strength);
+    st.mat.uniforms.uTime.value = st.rot;
+    st.mat.uniforms.uStrength.value = st.strength;
+    if (st.mat.uniforms.uDev) st.mat.uniforms.uDev.value = st.devS;
+    st.pts.rotation.z += dtReal * (1.2 + 2.8 * st.strength) * (lat >= 0 ? 1 : -1);
+    const pa = st.line.geometry.attributes.position;
+    const upto = Math.min(tr.length, Math.floor(st.idx) + 1);
+    for (let k = 0; k < upto; k++) {
+      latLonToVec3(tr[k][0], tr[k][1], 1.02, _wv);
+      pa.setXYZ(k, _wv.x, _wv.y, _wv.z);
+    }
+    latLonToVec3(lat, lon, 1.02, _wv); pa.setXYZ(upto - 1, _wv.x, _wv.y, _wv.z);
+    pa.needsUpdate = true;
+    st.line.geometry.setDrawRange(0, upto);
+    const el = $("stormInfo");
+    if (el) el.textContent = st.data.name + "（" + st.data.year + "年）：最大 " + st.data.maxCat + "・最大風速 " + st.data.maxWind + " kt・最低気圧 " + st.data.minPres + " hPa（IBTrACSの参考値）／ 現在：風速 " + Math.round(wind) + " kt・" + pres + " hPa" + (st.playing ? "" : "（再生終了）");
+  }
+  // ---- (e) Ver.20261202-13: tsunami travel-time (shallow-water c=sqrt(g*h)) ----
+  var tsCanvas = null, tsCtx = null, tsTex = null, tsMesh = null;
+  function initTsunamiOverlay() {
+    tsCanvas = document.createElement("canvas");
+    tsCanvas.width = 720; tsCanvas.height = 360;
+    tsCtx = tsCanvas.getContext("2d");
+    tsTex = new CanvasTexture(tsCanvas);
+    tsMesh = new Mesh(new SphereGeometry(1.0035, 96, 72),
+      new MeshBasicMaterial({ map: tsTex, transparent: true, depthWrite: false }));
+    tsMesh.renderOrder = 5;
+    tsMesh.visible = false;
+    registerShell(tsMesh, 1.0035);
+    spinGroup.add(tsMesh);
+  }
+  async function computeTsunamiField(lat0, lon0) {
+    const W2 = 720, H2 = 360, N = W2 * H2, W = ELEV.w;
+    const arr = new Float32Array(N).fill(Infinity);
+    const heapI = new Int32Array(N + 8); let hn = 0;
+    const hPush = (i) => { heapI[++hn] = i; let c = hn; while (c > 1) { const par = c >> 1; if (arr[heapI[par]] <= arr[heapI[c]]) break; const tmp = heapI[par]; heapI[par] = heapI[c]; heapI[c] = tmp; c = par; } };
+    const hPop = () => { const top = heapI[1]; heapI[1] = heapI[hn--]; let c = 1; for (;;) { let l = c * 2, r = l + 1, m = c; if (l <= hn && arr[heapI[l]] < arr[heapI[m]]) m = l; if (r <= hn && arr[heapI[r]] < arr[heapI[m]]) m = r; if (m === c) break; const tmp = heapI[m]; heapI[m] = heapI[c]; heapI[c] = tmp; c = m; } return top; };
+    const elev2 = (x, y) => ELEV.arr[(y * 2) * W + x * 2];
+    // nearest ocean cell to the epicentre
+    let sx = clamp2(Math.round((lon0 + 180) / 360 * W2 - 0.5), 0, W2 - 1);
+    let sy = clamp2(Math.round((90 - lat0) / 180 * H2 - 0.5), 0, H2 - 1);
+    if (elev2(sx, sy) > 0) {
+      let best = 1e9;
+      for (let y = Math.max(0, sy - 12); y <= Math.min(H2 - 1, sy + 12); y++)
+        for (let x = Math.max(0, sx - 12); x <= Math.min(W2 - 1, sx + 12); x++)
+          if (elev2(x, y) <= 0) { const d = (x - sx) * (x - sx) + (y - sy) * (y - sy); if (d < best) { best = d; sx = x; sy = y; } }
+    }
+    const src = sy * W2 + sx;
+    arr[src] = 0; hPush(src);
+    let maxT = 0, firstLand = Infinity, popped = 0, sinceYield = 0, lastYield = performance.now();
+    while (hn > 0) {
+      const i = hPop(); const t = arr[i];
+      popped++;
+      if (++sinceYield >= 2000) {
+        sinceYield = 0;
+        const now = performance.now();
+        if (now - lastYield >= 25) {
+          lastYield = now;
+          showProgress("🌊 津波の到達時間を計算中…", Math.min(0.99, popped / N), Math.min(popped, N), N);
+          await yieldToLoop();
+          lastYield = performance.now();
+        }
+      }
+      const y = (i / W2) | 0, x = i - y * W2;
+      const e0 = elev2(x, y); if (e0 > 0) continue;
+      const h0 = Math.max(20, -e0);
+      const latC = 90 - (y + 0.5) / H2 * 180;
+      const dxKm = 55.6 * Math.max(0.15, Math.cos(latC * DEG)), dyKm = 55.6;
+      const relax = (j, distKm, ej) => {
+        if (ej > 0) { if (t < firstLand) firstLand = t; return; }
+        const c = Math.sqrt(9.81 * (h0 + Math.max(20, -ej)) / 2) * 3.6; // km/h
+        const nt = t + distKm / c;
+        if (nt < arr[j] && nt <= 40) { arr[j] = nt; if (nt > maxT) maxT = nt; hPush(j); }
+      };
+      relax(y * W2 + (x === 0 ? W2 - 1 : x - 1), dxKm, elev2(x === 0 ? W2 - 1 : x - 1, y));
+      relax(y * W2 + (x === W2 - 1 ? 0 : x + 1), dxKm, elev2(x === W2 - 1 ? 0 : x + 1, y));
+      if (y > 0) relax(i - W2, dyKm, elev2(x, y - 1));
+      if (y < H2 - 1) relax(i + W2, dyKm, elev2(x, y + 1));
+    }
+    return { arr, maxT, firstLand };
+  }
+  async function startTsunami(o) {
+    stopTsunami();
+    const t0 = performance.now();
+    const f = await computeTsunamiField(o.lat, o.lon);
+    hideProgress();
+    const ms = Math.round(performance.now() - t0);
+    DZ.tsunami = { arr: f.arr, t: 0, maxT: Math.max(1, f.maxT), drawTimer: 1 };
+    if (tsMesh) tsMesh.visible = true;
+    const el = $("tsunamiInfo");
+    if (el) el.textContent = "津波（到達時間モデル・計算 " + ms + " ms）：最初の海岸到達 約 " +
+      (isFinite(f.firstLand) ? f.firstLand.toFixed(1) : "-") + " 時間／伝播は最大 約 " + f.maxT.toFixed(1) +
+      " 時間ぶんを計算。浸水高・遡上は計算しない教育用モデルです（経過 0.0 時間）";
+    log("津波の到達時間を計算しました（浅水波モデル）", "");
+    drawTsunamiFrame();
+  }
+  function stopTsunami() {
+    DZ.tsunami = null;
+    if (tsMesh) tsMesh.visible = false;
+    if (tsCtx) { tsCtx.clearRect(0, 0, 720, 360); if (tsTex) tsTex.needsUpdate = true; }
+  }
+  function drawTsunamiFrame() {
+    const ts = DZ.tsunami; if (!ts || !tsCtx) return;
+    const img = tsCtx.createImageData(720, 360), data = img.data;
+    const W = ELEV.w;
+    for (let i = 0; i < ts.arr.length; i++) {
+      const a = ts.arr[i];
+      if (!isFinite(a) || a > ts.t) continue;
+      const y = (i / 720) | 0, x = i - y * 720;
+      if (ELEV.arr[(y * 2) * W + x * 2] > 0) continue; // ocean only
+      const age = ts.t - a;
+      const o = i * 4;
+      if (age < 0.4) { data[o] = 220; data[o + 1] = 250; data[o + 2] = 255; data[o + 3] = 235; }
+      else { const al = Math.max(50, 170 - age * 9); data[o] = 70; data[o + 1] = 170; data[o + 2] = 245; data[o + 3] = al; }
+    }
+    tsCtx.putImageData(img, 0, 0);
+    tsTex.needsUpdate = true;
+    const el = $("tsunamiInfo");
+    if (el && DZ.quake) el.textContent = el.textContent.replace(/（経過 [0-9.]+ 時間）/, "（経過 " + ts.t.toFixed(1) + " 時間）");
+  }
+  function updateTsunami(dtReal) {
+    const ts = DZ.tsunami; if (!ts) return;
+    if (ts.t < ts.maxT) ts.t = Math.min(ts.maxT, ts.t + dtReal * 0.4); // 0.4 h per real second
+    ts.drawTimer += dtReal;
+    if (ts.drawTimer > 0.15) { ts.drawTimer = 0; drawTsunamiFrame(); }
+  }
+
+  // ---- Ver.20261202-13: chunked heavy computation + progress bar ----
+  // Heavy loops (tsunami Dijkstra, high-water flood BFS) are split
+  // into chunks that yield to the event loop, so the browser never
+  // shows "not responding" and the globe stays draggable. A thin
+  // progress bar with a count-up readout appears at the bottom of
+  // the screen only while such a computation runs.
+  var progEl = null;
+  function showProgress(label, frac, done, total) {
+    if (!progEl) {
+      progEl = document.createElement("div");
+      progEl.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;background:rgba(8,14,28,0.88);color:#cfe2ff;font:12px/1.5 sans-serif;padding:4px 10px 6px;pointer-events:none;";
+      progEl.innerHTML = "<div id=\"esProgText\"></div><div style=\"height:3px;background:#22365a;margin-top:2px;\"><div id=\"esProgBar\" style=\"height:100%;width:0%;background:#6db3ff;\"></div></div>";
+      document.body.appendChild(progEl);
+    }
+    progEl.style.display = "block";
+    const t = document.getElementById("esProgText");
+    if (t) t.textContent = label + " " + fmtNum(done, 0) + " / " + fmtNum(total, 0) + "（" + (frac * 100).toFixed(0) + "%）";
+    const b = document.getElementById("esProgBar");
+    if (b) b.style.width = (frac * 100).toFixed(1) + "%";
+  }
+  function hideProgress() { if (progEl) progEl.style.display = "none"; }
+  function yieldToLoop() { return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); }
   // ---- per-frame updates (Noah readout + quake animation) ----
   function updateDisaster(dtReal) {
     if (!DZ.ready) return;
@@ -25465,6 +25773,8 @@ void main() {
       if (e2) e2.textContent = (tot >= 0 ? "+" : "") + fmtNum(tot, 0) + " m";
       if (e3) e3.textContent = floodedLandPct(Math.max(0, tot)).toFixed(1) + " %";
     }
+    updateStorm(dtReal);
+    updateTsunami(dtReal);
     const q = DZ.quake;
     if (q && DZ.activeLayer === "quake" && !q.done) {
       q.t += dtReal;
@@ -25489,25 +25799,50 @@ void main() {
       sq.innerHTML = ES_QUAKES.map((q, i) => "<option value=\"" + i + "\">" + q.name + "</option>").join("");
       sq.value = "12"; // 2011 Tohoku by default
     }
+    initTsunamiOverlay();
+    const ss = $("selStorm");
+    if (ss && window.ES_STORMS) ss.innerHTML = ES_STORMS.map((q, i) => "<option value=\"" + i + "\">" + q.name + "（" + q.year + "）</option>").join("");
+    const bsp = $("btnStormPlay"); if (bsp) bsp.onclick = () => playStorm(+(ss ? ss.value : 0));
+    const bst = $("btnStormStop"); if (bst) bst.onclick = () => { stopStorm(); const el = $("stormInfo"); if (el) el.textContent = ""; };
     const sv = $("selDzVolcano");
     if (sv) sv.innerHTML = VOLCANOES.map((v, i) => "<option value=\"" + i + "\">" + v.name + "</option>").join("");
     $("chkBorders").onchange = (e) => { if (borderWorldMesh) borderWorldMesh.visible = e.target.checked; };
     $("chkPrefs").onchange = (e) => { if (borderJapanMesh) borderJapanMesh.visible = e.target.checked; };
     $("chkRelief").onchange = (e) => setRelief(e.target.checked);
     const sld = $("sldDzSea");
+    // Ver.20261202-13: slider is an abstract 0..1000 control with a
+    // logarithmic mapping to 0..9000 m, so 1-65 m stays fine-grained
+    // while Everest (8849 m) can still be submerged.
+    const floodFromSlider = (t) => Math.pow(9001, t / 1000) - 1;
+    const floodToSlider = (m) => 1000 * Math.log(m + 1) / Math.log(9001);
+    const roundFlood = (m) => m < 100 ? Math.round(m * 10) / 10 : m < 1000 ? Math.round(m) : Math.round(m / 10) * 10;
+    window.__setFloodLevel = (m) => {
+      m = clamp2(+m || 0, 0, 9000);
+      sld.value = String(Math.round(floodToSlider(m)));
+      const num = $("numDzSea"); if (num) num.value = String(Math.round(m));
+      $("valDzSea").textContent = "+" + fmtNum(m, m % 1 ? 1 : 0) + " m";
+      applyFloodLevel(m);
+    };
+    const setFloodLevel = window.__setFloodLevel;
     sld.addEventListener("input", () => {
-      $("valDzSea").textContent = "+" + fmtNum(+sld.value, (+sld.value) % 1 ? 1 : 0) + " m";
+      const m = roundFlood(floodFromSlider(+sld.value));
+      $("valDzSea").textContent = "+" + fmtNum(m, m % 1 ? 1 : 0) + " m";
+      const num = $("numDzSea"); if (num) num.value = String(Math.round(m));
       clearTimeout(DZ.floodDebounce);
-      DZ.floodDebounce = setTimeout(() => applyFloodLevel(+sld.value), 300);
+      DZ.floodDebounce = setTimeout(() => applyFloodLevel(m), 300);
     });
-    sld.addEventListener("change", () => { clearTimeout(DZ.floodDebounce); applyFloodLevel(+sld.value); });
+    sld.addEventListener("change", () => { clearTimeout(DZ.floodDebounce); applyFloodLevel(roundFlood(floodFromSlider(+sld.value))); });
     document.querySelectorAll(".dzSeaPreset").forEach((b) => {
-      b.onclick = () => { sld.value = b.dataset.m; applyFloodLevel(+b.dataset.m); };
+      b.onclick = () => setFloodLevel(+b.dataset.m);
     });
+    const numDz = $("numDzSea");
+    if (numDz) {
+      numDz.addEventListener("change", () => setFloodLevel(+numDz.value));
+      numDz.addEventListener("keydown", (e) => { if (e.key === "Enter") setFloodLevel(+numDz.value); });
+    }
     $("btnDzFloodOff").onclick = () => {
-      sld.value = "0";
       if (DZ.activeLayer === "flood") dzClearLayer();
-      applyFloodLevel(0);
+      setFloodLevel(0);
     };
     $("btnQuakePlay").onclick = () => {
       const q = ES_QUAKES[+sq.value];
@@ -25549,6 +25884,8 @@ void main() {
     };
     $("btnDzClear").onclick = () => {
       dzClearLayer();
+      stopStorm(); stopTsunami();
+      if (window.__setFloodLevel) { const keep = DZ.activeLayer; window.__setFloodLevel(0); }
       sld.value = "0";
       $("valDzSea").textContent = "+0 m";
       $("dzFloodInfo").textContent = "水位を上げると、海とつながった低い陸地が浸水深ごとに色分け表示されます";
@@ -25680,6 +26017,7 @@ void main() {
     // Ver.20261202-10: feed active typhoon centers (converted into the
     // cloud mesh's local frame) and strengths to the inflow shader.
     if (cloudInflowUniforms) {
+      cloudInflowUniforms.uTimeC.value = tSec;
       const ry = cloudMesh.rotation.y, cr = Math.cos(ry), sr = Math.sin(ry);
       for (let i = 0; i < 6; i++) {
         const u4 = cloudInflowUniforms.uTyph.value[i], u3 = cloudInflowUniforms.uTyphPrm.value[i];
@@ -25687,7 +26025,12 @@ void main() {
         if (t) {
           latLonToVec3(t.lat, t.lon, 1, _wv);
           u4.set(cr * _wv.x - sr * _wv.z, _wv.y, sr * _wv.x + cr * _wv.z, t.strength);
-          u3.set(0.22 + 0.38 * t.strength, t.lat >= 0 ? 1 : -1, 0);
+          u3.set(0.16 + 0.34 * t.strength + 0.10 * (t.devS || 0), t.lat >= 0 ? 1 : -1, 0);
+        } else if (i === typhoons.length && DZ.storm && DZ.storm.playing) {
+          const st = DZ.storm;
+          latLonToVec3(st.lat, st.lon, 1, _wv);
+          u4.set(cr * _wv.x - sr * _wv.z, _wv.y, sr * _wv.x + cr * _wv.z, st.strength);
+          u3.set(0.16 + 0.34 * st.strength + 0.10 * (st.devS || 0), st.lat >= 0 ? 1 : -1, 0);
         } else {
           u4.w = 0;
         }
@@ -25740,6 +26083,15 @@ void main() {
     else if (followEarth) ftp = earthAnchor.position;
     camTarget.lerp(ftp, 0.09);
     camDist += (camDistTarget - camDist) * 0.09;
+    { // Ver.20261202-13: shrink the near plane as the camera closes in
+      const gap = camFocusR > 0 ? Math.max(0.0004, camDist - camFocusR) : camDist;
+      const nn = clamp2(gap * 0.35, 0.00012, 0.05);
+      if (Math.abs(nn - camera.near) / camera.near > 0.05) {
+        camera.near = nn;
+        camera.far = clamp2(camDist * 100, 2000, 9000);
+        camera.updateProjectionMatrix();
+      }
+    }
     if (eclipseView && ECL_CUR.solar && ECL_CUR.solar.dirV) {
       camera.position.copy(earthAnchor.position).addScaledVector(ECL_CUR.solar.dirV, 1.1);
       camera.lookAt(sunMesh.position);
