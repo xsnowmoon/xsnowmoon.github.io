@@ -1313,9 +1313,9 @@ window.CADIO = (() => {
   // 線をつないだ結果や曲線の近似で点が増えすぎると、画面の描画や
   // 保存が重くなるためです。直線区間の中間点は見た目が変わらない
   // ので安全に間引けます（許容誤差 0.02mm）。
-  function simplifyCollinear(pts, closed) {
+  function simplifyCollinear(pts, closed, tol) {
     if (pts.length < 3) return pts;
-    const TOL = 0.02;
+    const TOL = (typeof tol === 'number' && tol > 0) ? tol : 0.02;
     const keep = [pts[0]];
     for (let i = 1; i < pts.length - 1; i++) {
       const a = keep[keep.length - 1], b = pts[i], c = pts[i + 1];
@@ -1342,10 +1342,12 @@ window.CADIO = (() => {
   // 端点が近い線分同士を、なるべくまっすぐにつないで1本の連続線に
   // まとめる。タイル割付図のように小さな線分が大量にある PDF で、
   // 図形の数を大幅に減らすための処理です。重複した線分は取り除きます。
-  // 端点の一致判定は 1mm 単位に丸めて行います（タイルの目地のように
-  // 1mm 以内の隙間で線が切れている図面でも、つながるようにするため）。
-  async function chainSegments(segs, onProgress) {
-    const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+  // 端点の一致判定は joinTol（結合レベル）単位に丸めて行います
+  // （タイルの目地のような小さな隙間で切れた線もつなぐため）。
+  async function chainSegments(segs, joinTol, onProgress) {
+    const key = joinTol > 0
+      ? (p => Math.round(p[0] / joinTol) + ',' + Math.round(p[1] / joinTol))
+      : (p => p[0] + ',' + p[1]);
     // 重複線分の除去
     const seen = new Set();
     const uniq = [];
@@ -1420,6 +1422,236 @@ window.CADIO = (() => {
     return chains;
   }
 
+  // ===== PDF 取り込み（プレビュー付きモーダル） =====
+  // 流れ: ファイルを選ぶ → モーダルが開いて解析 → プレビューと
+  // 予定件数を見ながら モード（編集／下絵）と結合レベルを選ぶ →
+  // 「取り込む」で確定。解析結果は使い回すので二度読みしません。
+  let pdfWired = false;
+  let pdfSession = null; // { file, onDone, conv, builtLevel, builtEntities }
+  let pdfCountSeq = 0;
+
+  function pdfModalStatus(msg) {
+    const el = document.getElementById('pdfModalStatus');
+    if (el) el.textContent = msg;
+  }
+  function pdfModalMode() {
+    const cur = document.querySelector('input[name="pdfMode"]:checked');
+    return cur ? cur.value : 'edit';
+  }
+  function pdfModalLevel() {
+    const sel = document.getElementById('pdfLevel');
+    return sel ? sel.value : 'std';
+  }
+
+  // PDF を解析して、ページごとのサブパス列を取り出す
+  async function convertPdf(file, onStatus) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const pagesItems = [];
+    let totalPaths = 0;
+    let offsetX = 0;
+    for (let pn = 1; pn <= pdf.numPages; pn++) {
+      const page = await pdf.getPage(pn);
+      const opList = await page.getOperatorList();
+      if (onStatus) onStatus(`解析中… ページ ${pn}/${pdf.numPages}`);
+      const conv = await pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX,
+        (i, total, n) => { if (onStatus) onStatus(`解析中… ページ ${pn}/${pdf.numPages}： ${i.toLocaleString()} / ${total.toLocaleString()}（線 ${n.toLocaleString()} 本）`); });
+      pagesItems.push(conv.items);
+      totalPaths += conv.items.length;
+      offsetX += conv.pageWidthMm + 50;
+    }
+    return { pdf, pagesItems, totalPaths, numPages: pdf.numPages };
+  }
+
+  // 編集モード用: ページごとのサブパス列から図形を作る
+  async function buildEditEntities(pagesItems, level, onProgress) {
+    const lv = PDF_LEVELS[level] || PDF_LEVELS.std;
+    const entities = [];
+    for (let pn = 0; pn < pagesItems.length; pn++) {
+      const items = pagesItems[pn];
+      const segs = [];
+      for (const it of items) {
+        if (!it.filled && !it.closed && it.pts.length === 2) {
+          segs.push(it.pts);
+        } else {
+          const simple = simplifyCollinear(it.pts, it.closed || it.filled, lv.simp);
+          entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: it.closed || it.filled });
+        }
+      }
+      const chains = await chainSegments(segs, lv.join,
+        onProgress ? (d, t) => onProgress(pn + 1, pagesItems.length, d, t) : null);
+      for (const ch of chains) {
+        if (ch.length === 2) {
+          entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: ch[0][0], y1: ch[0][1], x2: ch[1][0], y2: ch[1][1] });
+        } else {
+          const simple = simplifyCollinear(ch, false, lv.simp);
+          if (simple.length === 2) {
+            entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: simple[0][0], y1: simple[0][1], x2: simple[1][0], y2: simple[1][1] });
+          } else {
+            entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: false });
+          }
+        }
+      }
+    }
+    return entities;
+  }
+
+  // プレビュー描画: 解析した線をそのままキャンバスへ描く
+  function drawPdfPreview(conv) {
+    const cv = document.getElementById('pdfPreview');
+    if (!cv) return;
+    const ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+    const W = cv.width, H = cv.height;
+    ctx.fillStyle = '#10151f';
+    ctx.fillRect(0, 0, W, H);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const items of conv.pagesItems) {
+      for (const it of items) {
+        for (const q of it.pts) {
+          if (q[0] < minX) minX = q[0];
+          if (q[0] > maxX) maxX = q[0];
+          if (q[1] < minY) minY = q[1];
+          if (q[1] > maxY) maxY = q[1];
+        }
+      }
+    }
+    if (!isFinite(minX) || maxX - minX <= 0 || maxY - minY <= 0) return;
+    const sc = Math.min((W - 16) / (maxX - minX), (H - 16) / (maxY - minY));
+    const X = x => (x - minX) * sc + (W - (maxX - minX) * sc) / 2;
+    const Y = y => H - ((y - minY) * sc + (H - (maxY - minY) * sc) / 2);
+    ctx.fillStyle = 'rgba(126,168,224,0.45)';
+    for (const items of conv.pagesItems) {
+      ctx.beginPath();
+      for (const it of items) {
+        if (!it.filled || it.pts.length < 3) continue;
+        it.pts.forEach((q, idx) => { if (idx === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    }
+    ctx.strokeStyle = '#cfe3ff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const items of conv.pagesItems) {
+      for (const it of items) {
+        if (it.filled || it.pts.length < 2) continue;
+        it.pts.forEach((q, idx) => { if (idx === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
+        if (it.closed) ctx.closePath();
+      }
+    }
+    ctx.stroke();
+  }
+
+  // モーダルの件数表示を更新する（編集モードは実際に作って数える）
+  async function updatePdfModalCount() {
+    if (!pdfSession || !pdfSession.conv) return;
+    const countEl = document.getElementById('pdfModalCount');
+    if (!countEl) return;
+    const conv = pdfSession.conv;
+    if (pdfModalMode() === 'underlay') {
+      pdfCountSeq++;
+      pdfSession.builtEntities = null;
+      countEl.textContent = `下絵モード： ${conv.totalPaths.toLocaleString()} パスを1枚の下絵にします`;
+      return;
+    }
+    const level = pdfModalLevel();
+    countEl.textContent = '件数を計算中…';
+    const seq = ++pdfCountSeq;
+    const ents = await buildEditEntities(conv.pagesItems, level, null);
+    if (seq !== pdfCountSeq || !pdfSession) return;
+    pdfSession.builtLevel = level;
+    pdfSession.builtEntities = ents;
+    countEl.textContent = `編集モード： 約 ${ents.length.toLocaleString()} 件の図形になります` +
+      (ents.length > 5000 ? '（多いので重くなります。下絵モードがおすすめです）' : '');
+  }
+
+  function syncPdfLevelRow() {
+    const under = pdfModalMode() === 'underlay';
+    const row = document.getElementById('pdfLevelRow');
+    if (row) row.style.opacity = under ? '0.4' : '1';
+    const sel = document.getElementById('pdfLevel');
+    if (sel) sel.disabled = under;
+  }
+
+  function closePdfModal(result) {
+    const modal = document.getElementById('pdfModal');
+    if (modal) modal.style.display = 'none';
+    const sess = pdfSession;
+    pdfSession = null;
+    if (!sess) return;
+    if (!result) {
+      if (sess.onDone) sess.onDone(sess.file.name, 0, '※取り込みをやめました');
+      return;
+    }
+    finalizePdfImport(sess, result).catch(err => {
+      alert('PDFの取り込み中にエラーが発生しました: ' + err.message);
+      if (sess.onDone) sess.onDone(sess.file.name, 0, '※PDFの取り込みに失敗しました');
+    });
+  }
+
+  // 確定後の実処理（モーダルを閉じてから、コマンド履歴へ進捗を出す）
+  async function finalizePdfImport(sess, opts) {
+    const file = sess.file;
+    const conv = sess.conv;
+    const onDone = sess.onDone;
+    if (opts.mode === 'underlay') {
+      const paths = [];
+      let bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
+      for (const items of conv.pagesItems) {
+        for (const it of items) {
+          const simple = simplifyCollinear(it.pts, it.closed || it.filled, 0.05);
+          if (simple.length < 2) continue;
+          paths.push({ pts: simple, closed: it.closed, filled: it.filled });
+          for (const q of simple) {
+            if (q[0] < bMinX) bMinX = q[0];
+            if (q[0] > bMaxX) bMaxX = q[0];
+            if (q[1] < bMinY) bMinY = q[1];
+            if (q[1] > bMaxY) bMaxY = q[1];
+          }
+        }
+      }
+      if (paths.length === 0) {
+        if (onDone) onDone(file.name, 0, '※PDFの中に取り込める線が見つかりませんでした（文字・画像のみのPDFは対象外です）');
+        return;
+      }
+      const layer = ensureUnderlayLayer();
+      window.saveHistory();
+      window.CADState.entities.push({ id: window.uid(), type: 'underlay', layerId: layer.id, lineType: 'continuous', paths, minX: bMinX, minY: bMinY, maxX: bMaxX, maxY: bMaxY });
+      pdfProgress('PDF取り込み完了： 下絵として取り込みました');
+      if (onDone) onDone(file.name, 1, `PDFを下絵として取り込み： ${conv.numPages}ページ・${conv.totalPaths.toLocaleString()}パス（レイヤー「PDF下絵」に固定され、線の編集はできません。消すときはレイヤー「PDF下絵」を削除してください）`);
+      return;
+    }
+    // 編集モード
+    let entities = (sess.builtEntities && sess.builtLevel === opts.level) ? sess.builtEntities : null;
+    if (!entities) {
+      entities = await buildEditEntities(conv.pagesItems, opts.level,
+        (pn, pages, d, t) => pdfProgress(`PDF取り込み中… ページ ${pn}/${pages}： 線をつないでいます ${d.toLocaleString()} / ${t.toLocaleString()} 本`));
+    }
+    if (entities.length === 0) {
+      if (onDone) onDone(file.name, 0, '※PDFの中に取り込める線が見つかりませんでした（文字・画像のみのPDFは対象外です）');
+      return;
+    }
+    if (entities.length > 5000) {
+      const ok = window.confirm(`線の数が多いPDFです（約 ${entities.length.toLocaleString()} 件）。
+取り込むと動作が重くなることがあります。取り込みますか？
+（軽くしたい場合は、次回から「下絵モード」がおすすめです）`);
+      if (!ok) {
+        if (onDone) onDone(file.name, 0, '※件数が多いため取り込みを中止しました');
+        return;
+      }
+    }
+    pdfProgress(`PDF取り込み完了： ${entities.length.toLocaleString()} 件を取り込みました`);
+    window.saveHistory();
+    window.CADState.entities.push(...entities);
+    window.CADState.selectedIds.clear();
+    if (entities.length <= 5000) {
+      entities.forEach(e => window.CADState.selectedIds.add(e.id));
+    }
+    if (onDone) onDone(file.name, entities.length, `PDFベクター取り込み： ${conv.numPages}ページ・${conv.totalPaths.toLocaleString()}パスを ${entities.length.toLocaleString()} 件に取り込みました（結合レベル: ${opts.level}／文字と画像は対象外）`);
+  }
+
   // PDF ファイルのベクターを取り込む本体
   function importPdfFile(file, onDone) {
     if (typeof window.pdfjsLib === 'undefined') {
@@ -1440,80 +1672,86 @@ window.CADIO = (() => {
       return;
     }
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
-    const reader = new FileReader();
-    reader.onload = async ev => {
-      try {
-        const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result) }).promise;
-        const entities = [];
-        let offsetX = 0;
-        let totalPaths = 0;
-        pdfProgress(`PDF取り込み中… 全 ${pdf.numPages} ページ`);
-        for (let pn = 1; pn <= pdf.numPages; pn++) {
-          const page = await pdf.getPage(pn);
-          const opList = await page.getOperatorList();
-          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages} を解析しています`);
-          const conv = await pdfPageToSubpaths(opList.fnArray, opList.argsArray, page.view, page.rotate, offsetX,
-            (i, total, n) => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 読み取り中 ${i.toLocaleString()} / ${total.toLocaleString()}（線 ${n.toLocaleString()} 本）`));
-          totalPaths += conv.items.length;
-          // 2点だけの開いた線は線分として集め、後でつなげて本数を減らす
-          const segs = [];
-          for (const it of conv.items) {
-            if (!it.filled && !it.closed && it.pts.length === 2) {
-              segs.push(it.pts);
-            } else {
-              const simple = simplifyCollinear(it.pts, it.closed || it.filled);
-              entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: it.closed || it.filled });
-            }
-          }
-          pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 短い線をつないでいます（${segs.length.toLocaleString()} 本）`);
-          await tick();
-          for (const ch of await chainSegments(segs,
-            (d, t) => pdfProgress(`PDF取り込み中… ページ ${pn}/${pdf.numPages}： 線をつないでいます ${d.toLocaleString()} / ${t.toLocaleString()} 本`))) {
-            if (ch.length === 2) {
-              entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: ch[0][0], y1: ch[0][1], x2: ch[1][0], y2: ch[1][1] });
-            } else {
-              const simple = simplifyCollinear(ch, false);
-              if (simple.length === 2) {
-                entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: simple[0][0], y1: simple[0][1], x2: simple[1][0], y2: simple[1][1] });
-              } else {
-                entities.push({ id: window.uid(), type: 'polyline', layerId: '0', lineType: 'continuous', points: simple.map(q => ({ x: q[0], y: q[1] })), closed: false });
-              }
-            }
-          }
-          offsetX += conv.pageWidthMm + 50;
+    const modal = document.getElementById('pdfModal');
+    if (!modal) {
+      // モーダルが無い環境では既定値（編集・標準）でそのまま取り込む
+      (async () => {
+        try {
+          const conv = await convertPdf(file, null);
+          await finalizePdfImport({ file, onDone, conv, builtEntities: null, builtLevel: null }, { mode: 'edit', level: 'std' });
+        } catch (err) {
+          alert('PDFの読み込み中にエラーが発生しました: ' + err.message);
+          if (onDone) onDone(file.name, 0, '※PDFの解析に失敗しました');
         }
-        if (entities.length === 0) {
-          if (onDone) onDone(file.name, 0, '※PDFの中に取り込める線が見つかりませんでした（文字・画像のみのPDFは対象外です）');
-          return;
-        }
-        // 線が非常に多い場合は、先に確認してから取り込む（固まり防止）
-        if (entities.length > 5000) {
-          const ok = window.confirm(`線の数が多いPDFです（約 ${entities.length} 件）。\n取り込むと動作が重くなることがあります。取り込みますか？`);
-          if (!ok) {
-            if (onDone) onDone(file.name, 0, '※件数が多いため取り込みを中止しました');
-            return;
-          }
-        }
-        pdfProgress(`PDF取り込み完了： ${entities.length.toLocaleString()} 件を取り込みました`);
-        window.saveHistory();
-        window.CADState.entities.push(...entities);
-        window.CADState.selectedIds.clear();
-        // 件数が多いときは全選択しない（選択処理自体が重くなるため）
-        if (entities.length <= 5000) {
-          entities.forEach(e => window.CADState.selectedIds.add(e.id));
-        }
-        if (onDone) onDone(file.name, entities.length, `PDFベクター取り込み： ${pdf.numPages}ページ・${totalPaths}パスを ${entities.length} 件に取り込みました（短い線は自動でつなげてあります。文字と画像は対象外）`);
-      } catch (err) {
-        alert('PDFの読み込み中にエラーが発生しました: ' + err.message);
-        if (onDone) onDone(file.name, 0, '※PDFの解析に失敗しました');
+      })();
+      return;
+    }
+    // 前回の選択を復元
+    let saved = { mode: 'edit', level: 'std' };
+    try { saved = Object.assign(saved, JSON.parse(localStorage.getItem('selene2d_pdf_opts') || '{}')); } catch (_) {}
+    document.querySelectorAll('input[name="pdfMode"]').forEach(r => { r.checked = (r.value === saved.mode); });
+    const sel = document.getElementById('pdfLevel');
+    if (sel) sel.value = saved.level;
+    const fileEl = document.getElementById('pdfModalFile');
+    if (fileEl) fileEl.textContent = 'ファイル: ' + file.name;
+    const countEl = document.getElementById('pdfModalCount');
+    if (countEl) countEl.textContent = '―';
+    const applyBtn = document.getElementById('btnPdfApply');
+    if (applyBtn) applyBtn.disabled = true;
+    syncPdfLevelRow();
+    pdfModalStatus('解析中…');
+    pdfSession = { file, onDone, conv: null, builtEntities: null, builtLevel: null };
+    modal.style.display = '';
+    if (!pdfWired) {
+      pdfWired = true;
+      document.querySelectorAll('input[name="pdfMode"]').forEach(r => r.addEventListener('change', () => { syncPdfLevelRow(); updatePdfModalCount(); }));
+      if (sel) sel.addEventListener('change', updatePdfModalCount);
+      document.getElementById('btnPdfCancel').addEventListener('click', () => closePdfModal(null));
+      document.getElementById('btnClosePdf').addEventListener('click', () => closePdfModal(null));
+      if (applyBtn) applyBtn.addEventListener('click', () => {
+        const opts = { mode: pdfModalMode(), level: pdfModalLevel() };
+        try { localStorage.setItem('selene2d_pdf_opts', JSON.stringify(opts)); } catch (_) {}
+        closePdfModal(opts);
+      });
+    }
+    convertPdf(file, msg => pdfModalStatus(msg)).then(conv => {
+      if (!pdfSession || pdfSession.file !== file) return; // 途中で閉じられた
+      pdfSession.conv = conv;
+      if (conv.totalPaths === 0) {
+        pdfModalStatus('このPDFには取り込める線がありませんでした（文字・画像のみのPDFは対象外です）');
+        if (countEl) countEl.textContent = '線がありません';
+        return;
       }
-    };
-    reader.onerror = () => {
-      alert('ファイルを読み込めませんでした');
-      if (onDone) onDone(file.name, 0, '※読み込みに失敗しました');
-    };
-    reader.readAsArrayBuffer(file);
+      pdfModalStatus(`解析が終わりました（${conv.numPages}ページ・${conv.totalPaths.toLocaleString()}パス）。取り込み方を選んで「取り込む」を押してください`);
+      drawPdfPreview(conv);
+      if (applyBtn) applyBtn.disabled = false;
+      updatePdfModalCount();
+    }).catch(err => {
+      pdfModalStatus('PDFの解析に失敗しました: ' + err.message);
+    });
   }
+
+  // 結合レベルの対応表（join: 端点の隙間を何mmまでつなぐか、
+  // simp: 直線区間の点を間引く許容誤差mm）
+  const PDF_LEVELS = {
+    none: { join: 0, simp: 0.02 },
+    weak: { join: 0.5, simp: 0.02 },
+    std: { join: 1, simp: 0.02 },
+    strong: { join: 3, simp: 0.1 }
+  };
+
+  // 下絵用のレイヤーを用意する（無ければ作る）。下絵はロックして
+  // 選択・編集の対象から外します。
+  function ensureUnderlayLayer() {
+    const st = window.CADState;
+    let layer = st.layers.find(l => l.name === 'PDF下絵');
+    if (!layer) {
+      layer = { id: 'layer_pdf_underlay', name: 'PDF下絵', color: '#7ea8e0', visible: true, locked: true, frozen: false, lineWidth: 0.25 };
+      st.layers.push(layer);
+    }
+    return layer;
+  }
+
 
   function importAnyFile(file, onDone) {
     const ext = file.name.split('.').pop().toLowerCase();

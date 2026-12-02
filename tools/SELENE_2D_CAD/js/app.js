@@ -1915,6 +1915,8 @@
     const target = s().layers.find(l => l.id !== layer.id);
     if (!confirm(`レイヤー「${layer.name}」を削除しますか？\n所属する図形は「${target.name}」へ移動します。`)) return;
     window.saveHistory();
+    // 下絵（underlay）はレイヤーと一緒に削除する（他の図形は移動）
+    s().entities = s().entities.filter(ent => !(ent.layerId === layer.id && ent.type === 'underlay'));
     s().entities.forEach(ent => { if (ent.layerId === layer.id) ent.layerId = target.id; });
     s().layers = s().layers.filter(l => l.id !== layer.id);
     if (s().activeLayerId === layer.id) s().activeLayerId = target.id;
@@ -2475,6 +2477,20 @@
   });
   ['traceColors', 'traceOmit', 'traceBlur', 'traceSmooth'].forEach(id => {
     document.getElementById(id).addEventListener('input', scheduleTracePreview);
+  });
+  // トレースのレベル（プリセット）: 4つの調整をまとめて切り替える
+  const TRACE_PRESETS = {
+    coarse: { traceColors: 2, traceOmit: 40, traceBlur: 2, traceSmooth: 3 },
+    std: { traceColors: 4, traceOmit: 20, traceBlur: 0, traceSmooth: 1.5 },
+    fine: { traceColors: 8, traceOmit: 4, traceBlur: 0, traceSmooth: 0.5 }
+  };
+  document.querySelectorAll('[data-trace-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = TRACE_PRESETS[btn.getAttribute('data-trace-preset')];
+      if (!preset) return;
+      for (const id of Object.keys(preset)) document.getElementById(id).value = preset[id];
+      scheduleTracePreview();
+    });
   });
   document.getElementById('btnCloseTrace').addEventListener('click', closeTraceModal);
   document.getElementById('btnTraceCancel').addEventListener('click', closeTraceModal);

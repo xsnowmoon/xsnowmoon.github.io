@@ -649,6 +649,8 @@ window.CADGeom = (() => {
           const bb = getDrawingBounds(exploded);
           include(bb.minX, bb.minY); include(bb.maxX, bb.maxY);
         }
+      } else if (ent.type === 'underlay') {
+        include(ent.minX, ent.minY); include(ent.maxX, ent.maxY);
       } else if (ent.type === 'polyline' || ent.type === 'leader' || ent.type === 'hatch' || ent.type === 'spline') {
         (ent.points || []).forEach(p => include(p.x, p.y));
       } else if (ent.type === 'text' || ent.type === 'point') {

@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.13</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.14</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -345,6 +345,13 @@
         <button class="btn" id="btnCloseTrace">✕</button>
       </div>
       <div class="modal-body">
+        <div class="prop-row">
+          <label>レベル</label>
+          <button class="btn" data-trace-preset="coarse">粗め</button>
+          <button class="btn" data-trace-preset="std">標準</button>
+          <button class="btn" data-trace-preset="fine">細かめ</button>
+          <span style="color:var(--text-muted);">押すと下の調整がまとめて切り替わります</span>
+        </div>
         <div class="trace-previews">
           <div class="trace-pane">
             <div class="trace-pane-title">元の画像</div>
@@ -384,6 +391,44 @@
         <div class="trace-actions">
           <button class="btn" id="btnTraceCancel">やめる</button>
           <button class="btn" id="btnTraceApply">取り込む</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Import Modal -->
+  <div class="modal-backdrop" id="pdfModal" style="display:none;">
+    <div class="modal-box" style="width:560px;">
+      <div class="modal-header">
+        <span>PDF取り込み</span>
+        <button class="btn" id="btnClosePdf">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="trace-note" id="pdfModalFile">ファイル: </p>
+        <canvas id="pdfPreview" width="520" height="240" style="width:100%;height:auto;background:#10151f;border:1px solid var(--border);border-radius:4px;"></canvas>
+        <div class="prop-row">
+          <label>取り込み方</label>
+          <label><input type="radio" name="pdfMode" value="edit"> 編集モード</label>
+          <label><input type="radio" name="pdfMode" value="underlay"> 下絵モード</label>
+        </div>
+        <div class="prop-row" id="pdfLevelRow">
+          <label>線の結合</label>
+          <select id="pdfLevel">
+            <option value="none">なし（そのまま）</option>
+            <option value="weak">弱（0.5mmまで）</option>
+            <option value="std">標準（1mmまで）</option>
+            <option value="strong">強（3mmまで）</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label>予定</label>
+          <span id="pdfModalCount">―</span>
+        </div>
+        <p class="trace-note" id="pdfModalStatus">解析中…</p>
+        <p class="trace-note">編集モードは線を1本ずつ直せますが、線が多いと重くなります。下絵モードは1枚の下絵として敷くので軽く、上からなぞる使い方に向いています（下絵の線は編集できません）。</p>
+        <div class="trace-actions">
+          <button class="btn" id="btnPdfCancel">やめる</button>
+          <button class="btn" id="btnPdfApply">取り込む</button>
         </div>
       </div>
     </div>

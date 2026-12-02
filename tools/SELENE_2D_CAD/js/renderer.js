@@ -348,6 +348,32 @@ window.CADRenderer = (() => {
           drawEntityCustom(ctx, de, color, isSelected, layer, toScr, scaleVal * bsc, printPxPerMm);
         });
       }
+    } else if (ent.type === 'underlay' && ent.paths) {
+      // PDF下絵: 全パスをまとめて描く（1図形として扱うので軽い）
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (const pth of ent.paths) {
+        if (!pth.filled || !pth.pts || pth.pts.length < 3) continue;
+        pth.pts.forEach((q, idx) => {
+          const sp = toScreen(q[0], q[1]);
+          if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.closePath();
+      }
+      ctx.globalAlpha = 0.8;
+      ctx.fill('evenodd');
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      for (const pth of ent.paths) {
+        if (pth.filled || !pth.pts || pth.pts.length < 2) continue;
+        pth.pts.forEach((q, idx) => {
+          const sp = toScreen(q[0], q[1]);
+          if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        if (pth.closed) ctx.closePath();
+      }
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
     ctx.setLineDash([]);
   }
