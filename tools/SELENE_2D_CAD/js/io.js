@@ -1062,17 +1062,19 @@ window.CADIO = (() => {
     return { entities, stats };
   }
 
-  // ===== 画像トレース（ベクター画像変換）Ver.20261202.2.09 で追加 =====
+  // ===== 画像トレース（ベクター画像変換）Ver.20261202.2.09 で追加 / 2.10 で調整式に改修 =====
   // SELENE 3D CAD と同じ ImageTracer で画像を SVG 化し、既存の SVG 取り込み
-  // (parseSvgText) で図形として読み込みます。設定値は 3D 版と揃えています
-  // （色数4・パス省略8px・直線/曲線誤差1.5、画像は長辺1024pxまで縮小）。
-  // 座標の単位はピクセル相当になります。実寸へは拡大・縮小で合わせてください。
-  function importImageTrace(file, onDone) {
-    if (typeof window.ImageTracer === 'undefined') {
-      alert('ベクター化ライブラリ(ImageTracer)が読み込まれていません');
-      if (onDone) onDone(file.name, 0, '※ライブラリ未読込');
-      return;
-    }
+  // (parseSvgText) で図形として読み込みます。座標の単位はピクセル相当に
+  // なります。実寸へは拡大・縮小で合わせてください。
+  // 2.10 からは、取り込み前にプレビューで線の出方を確認しながら、色数・
+  // 小さい線の省略・ぼかし・輪郭の単純さを調整できるようになりました
+  // （アプリ側の画像トレースモーダルと連携します）。
+  // 線が細切れになる場合は pathomit（小さい線を消す）を上げるのが一番
+  // 効きます。既定値も 8 から 20 に上げました。
+  const TRACE_DEFAULTS = { numberofcolors: 4, pathomit: 20, ltres: 1.5, qtres: 1.5, blurradius: 0, blurdelta: 20 };
+
+  // 画像ファイルを読み、長辺 1024px まで縮小した canvas を返す共通処理
+  function loadTraceCanvas(file, cb) {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -1087,29 +1089,251 @@ window.CADIO = (() => {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, cw, ch);
         ctx.drawImage(img, 0, 0, cw, ch);
-        const imgd = ctx.getImageData(0, 0, cw, ch);
-        const svgStr = window.ImageTracer.imagedataToSVG(imgd, { numberofcolors: 4, pathomit: 8, ltres: 1.5, qtres: 1.5 });
-        const imported = parseSvgText(svgStr);
-        if (imported.length > 0) {
-          window.saveHistory();
-          window.CADState.entities.push(...imported);
-          window.CADState.selectedIds.clear();
-          imported.forEach(e => window.CADState.selectedIds.add(e.id));
-        }
-        if (onDone) onDone(file.name, imported.length, '画像をベクター化して取り込みました');
+        cb(null, canvas);
       } catch (err) {
-        alert('画像のベクター化中にエラーが発生しました: ' + err.message);
-        if (onDone) onDone(file.name, 0, '※ベクター化エラー');
+        cb(err);
       } finally {
         URL.revokeObjectURL(url);
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      alert('画像ファイルを読み込めませんでした');
-      if (onDone) onDone(file.name, 0, '※画像の読み込みに失敗');
+      cb(new Error('画像ファイルを読み込めませんでした'));
     };
     img.src = url;
+  }
+
+  // 画像をベクター化して SVG 文字列を返す（図面は変更しません。プレビュー用）
+  // コールバック: cb(err, svgStr, pathCount)。options は TRACE_DEFAULTS と合成されます
+  function traceImageToSvg(file, options, cb) {
+    if (typeof window.ImageTracer === 'undefined') {
+      cb(new Error('ベクター化ライブラリ(ImageTracer)が読み込まれていません'));
+      return;
+    }
+    loadTraceCanvas(file, (err, canvas) => {
+      if (err) { cb(err); return; }
+      try {
+        const opts = Object.assign({}, TRACE_DEFAULTS, options || {});
+        const ctx = canvas.getContext('2d');
+        const imgd = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const svgStr = window.ImageTracer.imagedataToSVG(imgd, opts);
+        const pathCount = (svgStr.match(/<path/g) || []).length;
+        cb(null, svgStr, pathCount);
+      } catch (e) {
+        cb(e);
+      }
+    });
+  }
+
+  // トレース済みの SVG を図形として現在の図面へ追加する
+  function importTracedSvg(svgStr, fname, onDone) {
+    try {
+      const imported = parseSvgText(svgStr);
+      if (imported.length > 0) {
+        window.saveHistory();
+        window.CADState.entities.push(...imported);
+        window.CADState.selectedIds.clear();
+        imported.forEach(e => window.CADState.selectedIds.add(e.id));
+      }
+      if (onDone) onDone(fname, imported.length, imported.length > 0 ? '画像をベクター化して取り込みました' : '※取り込める図形がありませんでした');
+    } catch (err) {
+      alert('画像のベクター化中にエラーが発生しました: ' + err.message);
+      if (onDone) onDone(fname, 0, '※ベクター化エラー');
+    }
+  }
+
+  // 画像トレース（プレビューを介さない即取り込み。互換用に残しています）
+  function importImageTrace(file, onDone, options) {
+    traceImageToSvg(file, options, (err, svgStr) => {
+      if (err) {
+        alert(err.message);
+        if (onDone) onDone(file.name, 0, '※ベクター化エラー');
+        return;
+      }
+      importTracedSvg(svgStr, file.name, onDone);
+    });
+  }
+
+  // ===== PDFベクター取り込み Ver.20261202.2.10 で追加 =====
+  // PDF.js (js/pdf.min.js) で PDF を解析し、内容ストリームのパス（直線・
+  // 曲線・矩形）を CAD 図形として取り込みます。圧縮ストリームの PDF でも
+  // 読めます。文字と画像は対象外です（線だけを取り込みます）。
+  // 単位は PDF のポイント (1/72 inch) から mm へ換算します。
+  // 複数ページは横に並べて取り込みます（ページ間隔 50mm）。
+  const PDF_PT_TO_MM = 25.4 / 72;
+
+  // 変換行列 [a,b,c,d,e,f] の積 M×N（点には N を先に、M を後に適用する）
+  function pdfConcat(M, N) {
+    return [
+      M[0] * N[0] + M[2] * N[1],
+      M[1] * N[0] + M[3] * N[1],
+      M[0] * N[2] + M[2] * N[3],
+      M[1] * N[2] + M[3] * N[3],
+      M[0] * N[4] + M[2] * N[5] + M[4],
+      M[1] * N[4] + M[3] * N[5] + M[5]
+    ];
+  }
+
+  // 1ページ分の演算子リストを、SVG パス ({ d, filled }) の配列へ変換する。
+  // view はページの [x1, y1, x2, y2]（ポイント単位）。
+  // 戻り値の座標は mm 単位で、SVG の約束に合わせて Y の符号を反転して
+  // あります（parseSvgText が CAD 座標へ戻します）。xOffMm は複数ページを
+  // 横に並べるための X 方向オフセット (mm) です。
+  function pdfPageToPathDs(fnArray, argsArray, view, xOffMm) {
+    const OPS = window.pdfjsLib.OPS;
+    const fmt = n => Math.round(n * 1000) / 1000;
+    let ctm = [1, 0, 0, 1, 0, 0];
+    const stack = [];
+    let subpaths = [];  // ペイント待ちのサブパス (d 文字列)
+    const out = [];     // 確定した { d, filled }
+    // PDF ユーザ座標 (pt) へ CTM を適用し、mm 化して SVG 座標 (Y 反転) にする
+    const P = (x, y) => {
+      const X = ctm[0] * x + ctm[2] * y + ctm[4];
+      const Y = ctm[1] * x + ctm[3] * y + ctm[5];
+      return [fmt((X - view[0]) * PDF_PT_TO_MM + xOffMm), fmt(-(Y - view[1]) * PDF_PT_TO_MM)];
+    };
+    const emit = filled => {
+      for (const d of subpaths) {
+        out.push({ d: filled && !/Z\s*$/.test(d) ? d + ' Z' : d, filled });
+      }
+      subpaths = [];
+    };
+    for (let i = 0; i < fnArray.length; i++) {
+      const fn = fnArray[i];
+      const args = argsArray[i];
+      if (fn === OPS.save) {
+        stack.push(ctm.slice());
+      } else if (fn === OPS.restore) {
+        if (stack.length > 0) ctm = stack.pop();
+      } else if (fn === OPS.transform) {
+        ctm = pdfConcat(ctm, args);
+      } else if (fn === OPS.constructPath) {
+        const subOps = args[0];
+        const pts = args[1];
+        let p = 0;
+        let d = null;
+        let cur = [0, 0];
+        let start = [0, 0];
+        const flush = () => { if (d) { subpaths.push(d); d = null; } };
+        for (let sIdx = 0; sIdx < subOps.length; sIdx++) {
+          const op = subOps[sIdx];
+          if (op === OPS.moveTo) {
+            flush();
+            cur = P(pts[p], pts[p + 1]); p += 2;
+            start = cur;
+            d = `M ${cur[0]} ${cur[1]}`;
+          } else if (op === OPS.lineTo) {
+            cur = P(pts[p], pts[p + 1]); p += 2;
+            d = d === null ? `M ${cur[0]} ${cur[1]}` : d + ` L ${cur[0]} ${cur[1]}`;
+          } else if (op === OPS.curveTo) {
+            const c1 = P(pts[p], pts[p + 1]);
+            const c2 = P(pts[p + 2], pts[p + 3]);
+            cur = P(pts[p + 4], pts[p + 5]); p += 6;
+            d = (d === null ? `M ${c1[0]} ${c1[1]}` : d) + ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${cur[0]} ${cur[1]}`;
+          } else if (op === OPS.curveTo2) {
+            // 第1制御点は現在点を使う形 (y だけ指定のカーブ)
+            const c2 = P(pts[p], pts[p + 1]);
+            const end = P(pts[p + 2], pts[p + 3]); p += 4;
+            d = (d === null ? `M ${cur[0]} ${cur[1]}` : d) + ` C ${cur[0]} ${cur[1]}, ${c2[0]} ${c2[1]}, ${end[0]} ${end[1]}`;
+            cur = end;
+          } else if (op === OPS.curveTo3) {
+            // 第2制御点は終点を使う形 (v だけ指定のカーブ)
+            const c1 = P(pts[p], pts[p + 1]);
+            const end = P(pts[p + 2], pts[p + 3]); p += 4;
+            d = (d === null ? `M ${c1[0]} ${c1[1]}` : d) + ` C ${c1[0]} ${c1[1]}, ${end[0]} ${end[1]}, ${end[0]} ${end[1]}`;
+            cur = end;
+          } else if (op === OPS.closePath) {
+            if (d) d += ' Z';
+            cur = start;
+          } else if (op === OPS.rectangle) {
+            const rx = pts[p], ry = pts[p + 1], rw = pts[p + 2], rh = pts[p + 3]; p += 4;
+            const c1 = P(rx, ry), c2 = P(rx + rw, ry), c3 = P(rx + rw, ry + rh), c4 = P(rx, ry + rh);
+            flush();
+            subpaths.push(`M ${c1[0]} ${c1[1]} L ${c2[0]} ${c2[1]} L ${c3[0]} ${c3[1]} L ${c4[0]} ${c4[1]} Z`);
+            cur = c1;
+            start = c1;
+          }
+        }
+        flush();
+      } else if (fn === OPS.fill || fn === OPS.eoFill || fn === OPS.fillStroke || fn === OPS.eoFillStroke || fn === OPS.closeFillStroke) {
+        emit(true);
+      } else if (fn === OPS.stroke) {
+        emit(false);
+      } else if (fn === OPS.closeStroke) {
+        for (let k = 0; k < subpaths.length; k++) {
+          if (!/Z\s*$/.test(subpaths[k])) subpaths[k] += ' Z';
+        }
+        emit(false);
+      } else if (fn === OPS.endPath) {
+        subpaths = [];
+      }
+      // clip / eoClip のパスは PDF の仕様上そのまま残るので捨てません
+      // （通常は直後の endPath で消えます）
+    }
+    return out;
+  }
+
+  // PDF ファイルのベクターを取り込む本体
+  function importPdfFile(file, onDone) {
+    if (typeof window.pdfjsLib === 'undefined') {
+      // ライブラリが読み込めていない場合は従来の簡易解析へフォールバック
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const imported = parsePdfVectorFallback(String(ev.target.result || ''));
+        if (imported.length > 0) {
+          window.saveHistory();
+          window.CADState.entities.push(...imported);
+          window.CADState.selectedIds.clear();
+          imported.forEach(e => window.CADState.selectedIds.add(e.id));
+        }
+        if (onDone) onDone(file.name, imported.length, '※PDFライブラリ未読込のため簡易解析で取り込みました');
+      };
+      reader.onerror = () => { if (onDone) onDone(file.name, 0, '※読み込みに失敗しました'); };
+      reader.readAsText(file);
+      return;
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
+    const reader = new FileReader();
+    reader.onload = async ev => {
+      try {
+        const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result) }).promise;
+        const pathTags = [];
+        let offsetX = 0;
+        let totalPaths = 0;
+        for (let pn = 1; pn <= pdf.numPages; pn++) {
+          const page = await pdf.getPage(pn);
+          const opList = await page.getOperatorList();
+          const ds = pdfPageToPathDs(opList.fnArray, opList.argsArray, page.view, offsetX);
+          totalPaths += ds.length;
+          for (const o of ds) {
+            pathTags.push(o.filled
+              ? `<path d="${o.d}" fill="#000000" stroke="none"/>`
+              : `<path d="${o.d}" fill="none" stroke="#000000"/>`);
+          }
+          offsetX += (page.view[2] - page.view[0]) * PDF_PT_TO_MM + 50;
+        }
+        if (pathTags.length === 0) {
+          if (onDone) onDone(file.name, 0, '※PDFの中に取り込める線が見つかりませんでした（文字・画像のみのPDFは対象外です）');
+          return;
+        }
+        const imported = parseSvgText(`<svg xmlns="http://www.w3.org/2000/svg">${pathTags.join('')}</svg>`);
+        if (imported.length > 0) {
+          window.saveHistory();
+          window.CADState.entities.push(...imported);
+          window.CADState.selectedIds.clear();
+          imported.forEach(e => window.CADState.selectedIds.add(e.id));
+        }
+        if (onDone) onDone(file.name, imported.length, `PDFベクター取り込み： ${pdf.numPages}ページ・${totalPaths}パスから取り込みました（文字と画像は対象外）`);
+      } catch (err) {
+        alert('PDFの読み込み中にエラーが発生しました: ' + err.message);
+        if (onDone) onDone(file.name, 0, '※PDFの解析に失敗しました');
+      }
+    };
+    reader.onerror = () => {
+      alert('ファイルを読み込めませんでした');
+      if (onDone) onDone(file.name, 0, '※読み込みに失敗しました');
+    };
+    reader.readAsArrayBuffer(file);
   }
 
   function importAnyFile(file, onDone) {
@@ -1136,6 +1360,11 @@ window.CADIO = (() => {
         }
       };
       reader.readAsArrayBuffer(file);
+      return;
+    }
+    if (ext === 'pdf') {
+      // PDF は PDF.js でベクターを取り込む専用ルート (Ver.20261202.2.10)
+      importPdfFile(file, onDone);
       return;
     }
     const reader = new FileReader();
@@ -1173,9 +1402,6 @@ window.CADIO = (() => {
           imported = parseDxfText(text);
         } else if (ext === 'svg') {
           imported = parseSvgText(text);
-        } else if (ext === 'pdf') {
-          imported = parsePdfVectorFallback(text);
-          if (imported.length === 0) note = '※圧縮ストリームPDFの場合はDXF変換後に読込すると全線分を取り込めます';
         } else {
           imported = parseCadTextFallback(text, ext);
           if (imported.length === 0) {
@@ -1626,6 +1852,9 @@ window.CADIO = (() => {
     exportExchangeJson,
     importAnyFile,
     importImageTrace,
+    traceImageToSvg,
+    importTracedSvg,
+    importPdfFile,
     exportPng,
     exportSvg,
     exportDxf,

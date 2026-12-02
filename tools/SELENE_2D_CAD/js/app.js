@@ -2404,19 +2404,95 @@
   });
 
   // 画像トレース（ベクター画像変換）Ver.20261202.2.09 で追加
+  // 2.10: 取り込み前にプレビューで線の出方を確認しながら調整できる
+  // モーダル方式に変更しました。スライダーを動かすと変換し直します。
+  const traceModal = document.getElementById('traceModal');
+  const traceOrigImg = document.getElementById('traceOrigImg');
+  const traceSvgBox = document.getElementById('traceSvgBox');
+  const traceCount = document.getElementById('traceCount');
+  const traceBusy = document.getElementById('traceBusy');
+  let traceFile = null;
+  let traceSvg = '';
+  let traceObjUrl = '';
+  let traceTimer = null;
+
+  function traceOptions() {
+    const smooth = parseFloat(document.getElementById('traceSmooth').value);
+    return {
+      numberofcolors: parseInt(document.getElementById('traceColors').value, 10),
+      pathomit: parseInt(document.getElementById('traceOmit').value, 10),
+      blurradius: parseInt(document.getElementById('traceBlur').value, 10),
+      ltres: smooth,
+      qtres: smooth,
+      blurdelta: 20
+    };
+  }
+  function traceLabels() {
+    document.getElementById('traceColorsVal').textContent = document.getElementById('traceColors').value + '色';
+    document.getElementById('traceOmitVal').textContent = document.getElementById('traceOmit').value;
+    document.getElementById('traceBlurVal').textContent = document.getElementById('traceBlur').value;
+    document.getElementById('traceSmoothVal').textContent = document.getElementById('traceSmooth').value;
+  }
+  function runTracePreview() {
+    if (!traceFile) return;
+    traceBusy.style.display = '';
+    window.CADIO.traceImageToSvg(traceFile, traceOptions(), (err, svgStr, pathCount) => {
+      traceBusy.style.display = 'none';
+      if (err) {
+        traceSvg = '';
+        traceCount.textContent = '※' + err.message;
+        return;
+      }
+      traceSvg = svgStr;
+      traceSvgBox.innerHTML = svgStr;
+      traceCount.textContent = '約 ' + pathCount + ' 本';
+    });
+  }
+  function scheduleTracePreview() {
+    traceLabels();
+    if (traceTimer) clearTimeout(traceTimer);
+    traceTimer = setTimeout(runTracePreview, 250);
+  }
+  function closeTraceModal() {
+    traceModal.style.display = 'none';
+    if (traceObjUrl) { URL.revokeObjectURL(traceObjUrl); traceObjUrl = ''; }
+    traceFile = null;
+    traceSvg = '';
+  }
   document.getElementById('btnImageTrace').addEventListener('click', () => document.getElementById('imageTraceInput').click());
   document.getElementById('imageTraceInput').addEventListener('change', e => {
     const file = (e.target.files || [])[0];
     e.target.value = '';
     if (!file) return;
-    window.CADIO.importImageTrace(file, (fname, count, note) => {
+    traceFile = file;
+    traceObjUrl = URL.createObjectURL(file);
+    traceOrigImg.src = traceObjUrl;
+    traceSvgBox.innerHTML = '';
+    traceCount.textContent = '―';
+    traceLabels();
+    traceModal.style.display = '';
+    runTracePreview();
+  });
+  ['traceColors', 'traceOmit', 'traceBlur', 'traceSmooth'].forEach(id => {
+    document.getElementById(id).addEventListener('input', scheduleTracePreview);
+  });
+  document.getElementById('btnCloseTrace').addEventListener('click', closeTraceModal);
+  document.getElementById('btnTraceCancel').addEventListener('click', closeTraceModal);
+  document.getElementById('btnTraceApply').addEventListener('click', () => {
+    if (!traceFile || !traceSvg) {
+      alert('まだ変換が終わっていないか、取り込める線がありません');
+      return;
+    }
+    const fname = traceFile.name;
+    window.CADIO.importTracedSvg(traceSvg, fname, (fn, count, note) => {
+      closeTraceModal();
       renderLayers();
       updatePropPanel();
       updateUndoRedoButtons();
       if (count > 0) zoomExtentsView();
       else drawNow();
-      logCmd(`画像トレース完了: ${fname} (${count}要素取り込み) ${note}`);
-      recordRecentFile(fname, count);
+      logCmd(`画像トレース完了: ${fn} (${count}要素取り込み) ${note}`);
+      recordRecentFile(fn, count);
     });
   });
 

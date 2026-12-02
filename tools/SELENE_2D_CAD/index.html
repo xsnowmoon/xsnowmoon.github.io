@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.09</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.10</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -337,6 +337,58 @@
     </div>
   </div>
 
+  <!-- Image Trace Modal (Ver.20261202.2.10) -->
+  <div class="modal-backdrop" id="traceModal" style="display:none;">
+    <div class="modal-box" style="width:640px;">
+      <div class="modal-header">
+        <span>画像トレース（ベクター変換）</span>
+        <button class="btn" id="btnCloseTrace">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="trace-previews">
+          <div class="trace-pane">
+            <div class="trace-pane-title">元の画像</div>
+            <img id="traceOrigImg" alt="元の画像">
+          </div>
+          <div class="trace-pane">
+            <div class="trace-pane-title">変換結果（プレビュー）</div>
+            <div id="traceSvgBox"></div>
+          </div>
+        </div>
+        <div class="prop-row">
+          <label>色数</label>
+          <input type="range" id="traceColors" min="2" max="16" step="1" value="4">
+          <span id="traceColorsVal">4色</span>
+        </div>
+        <div class="prop-row">
+          <label>小さい線を消す</label>
+          <input type="range" id="traceOmit" min="0" max="60" step="1" value="20">
+          <span id="traceOmitVal">20</span>
+        </div>
+        <div class="prop-row">
+          <label>ぼかし</label>
+          <input type="range" id="traceBlur" min="0" max="10" step="1" value="0">
+          <span id="traceBlurVal">0</span>
+        </div>
+        <div class="prop-row">
+          <label>輪郭の単純さ</label>
+          <input type="range" id="traceSmooth" min="0.5" max="5" step="0.5" value="1.5">
+          <span id="traceSmoothVal">1.5</span>
+        </div>
+        <div class="prop-row">
+          <label>線の数</label>
+          <span id="traceCount">―</span>
+          <span id="traceBusy" style="display:none;">変換中…</span>
+        </div>
+        <p class="trace-note">線が細切れになる時は「小さい線を消す」を上げるか、「ぼかし」を少し入れてみてください。取り込むと図形として図面に追加されます（大きさは画像のピクセル相当になります）。</p>
+        <div class="trace-actions">
+          <button class="btn" id="btnTraceCancel">やめる</button>
+          <button class="btn" id="btnTraceApply">取り込む</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Print / PDF Modal -->
   <div class="modal-backdrop" id="printModal" style="display:none;">
     <div class="modal-box">
@@ -514,6 +566,7 @@
   <script src="js/geometry.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/imagetracer.js"></script>
+  <script src="js/pdf.min.js"></script>
   <script src="js/io.js"></script>
   <script src="js/sample.js"></script>
   <script src="js/app.js"></script>
