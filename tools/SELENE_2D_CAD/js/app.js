@@ -91,6 +91,7 @@
     if (s().history.length === 0) return;
     s().redoStack.push(JSON.stringify(s().entities));
     s().entities = JSON.parse(s().history.pop());
+    if (window.__syncSheet) window.__syncSheet();
     s().selectedIds.clear();
     updatePropPanel();
     updateUndoRedoButtons();
@@ -102,6 +103,7 @@
     if (s().redoStack.length === 0) return;
     s().history.push(JSON.stringify(s().entities));
     s().entities = JSON.parse(s().redoStack.pop());
+    if (window.__syncSheet) window.__syncSheet();
     s().selectedIds.clear();
     updatePropPanel();
     updateUndoRedoButtons();

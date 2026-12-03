@@ -36,6 +36,16 @@ window.CADState = {
   redoStack: []
 };
 
+/* === 2.19 シート機能：作図シート／図面枠シート ===
+   CADState.entities は「今開いているシート」の図形配列を指す。
+   シートを切り替えるときは entities の参照ごと差し替える。 */
+window.CADState.sheets = [{ id: 'sheet_main', name: '\u30B7\u30FC\u30C81', kind: 'model', entities: window.CADState.entities }];
+window.CADState.activeSheetId = 'sheet_main';
+window.__syncSheet = function () {
+  var sh = (window.CADState.sheets || []).find(function (x) { return x.id === window.CADState.activeSheetId; });
+  if (sh) sh.entities = window.CADState.entities;
+};
+
 window.CADRuntime = {
   pointer: { sx: 0, sy: 0, wx: 0, wy: 0, snapWx: 0, snapWy: 0, snapType: null },
   mouseDownPos: null,
@@ -71,16 +81,24 @@ window.CADRuntime = {
 window.uid = () => 'ent_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6);
 
 window.saveHistory = function () {
+  if (window.__syncSheet) window.__syncSheet();
   window.CADState.history.push(JSON.stringify(window.CADState.entities));
   if (window.CADState.history.length > 80) window.CADState.history.shift();
   window.CADState.redoStack = [];
   if (window.CADState.settings.autoSave) {
     try {
+      const snapSheets = (window.CADState.sheets || []).map(function (sh) {
+        return sh.id === window.CADState.activeSheetId
+          ? Object.assign({}, sh, { entities: [] })
+          : sh;
+      });
       const snap = JSON.stringify({
         layers: window.CADState.layers,
         entities: window.CADState.entities,
         blocks: window.CADState.blocks || {},
-        settings: window.CADState.settings
+        settings: window.CADState.settings,
+        sheets: snapSheets,
+        activeSheetId: window.CADState.activeSheetId
       });
       // 図面が大きすぎる場合は自動保存を省く（保存処理で固まるのを防ぐ。
       // 大きな図面は「保存（JSON）」でファイルへ書き出してください）

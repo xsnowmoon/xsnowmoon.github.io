@@ -607,6 +607,37 @@ window.CADRenderer = (() => {
     ctx.restore();
   }
 
+  /* 2.19 取り込み枠（ビューポート）：別シートの図を倍率つきで表示する */
+  function drawViewport(ctx, ent, isSelected) {
+    const sheets = s().sheets || [];
+    const src = sheets.find(x => x.id === ent.sheetId);
+    const tl = g().worldToScreen(ent.x, ent.y + ent.h);
+    const br = g().worldToScreen(ent.x + ent.w, ent.y);
+    const rx = tl.x, ry = tl.y, rw = br.x - tl.x, rh = br.y - tl.y;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rx, ry, rw, rh); ctx.clip();
+    ctx.fillStyle = '#0b0e13';
+    ctx.fillRect(rx, ry, rw, rh);
+    if (src) {
+      const srcEnts = (src.id === s().activeSheetId) ? s().entities : (src.entities || []);
+      const sc = ent.scale || 1;
+      const toScreen = (wx, wy) => g().worldToScreen(ent.x + (wx - ent.cx) * sc, ent.y + (wy - ent.cy) * sc);
+      for (const se of srcEnts) {
+        if (se.type === 'viewport') continue;
+        const sl = s().layers.find(l => l.id === se.layerId) || s().layers[0];
+        if (!sl || !sl.visible || sl.frozen) continue;
+        drawEntityCustom(ctx, se, se.color || sl.color, false, sl, toScreen, s().view.scale * sc);
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = isSelected ? '#3b82f6' : '#64748b';
+    ctx.lineWidth = isSelected ? 2 : 1;
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px sans-serif';
+    ctx.fillText((src ? src.name : '(シートなし)') + ' x' + (ent.scale || 1), rx + 4, ry + 13);
+  }
+
   function render(canvas, ctx) {
     const width = canvas.width;
     const height = canvas.height;
@@ -625,6 +656,7 @@ window.CADRenderer = (() => {
       const layer = s().layers.find(l => l.id === ent.layerId) || s().layers[0];
       if (!layer || !layer.visible || layer.frozen) continue;
       const isSelected = s().selectedIds.has(ent.id);
+      if (ent.type === 'viewport') { drawViewport(ctx, ent, isSelected); continue; }
       drawEntityCustom(ctx, ent, isSelected ? '#3b82f6' : (ent.color || layer.color), isSelected, layer, g().worldToScreen, s().view.scale);
     }
 

@@ -336,6 +336,9 @@ window.CADGeom = (() => {
   }
 
   function hitTestEntity(ent, wx, wy, tol) {
+    if (ent.type === 'viewport') {
+      return wx >= ent.x - tol && wx <= ent.x + ent.w + tol && wy >= ent.y - tol && wy <= ent.y + ent.h + tol;
+    }
     if (ent.type === 'line') {
       return pointToSegmentDist(wx, wy, ent.x1, ent.y1, ent.x2, ent.y2) < tol;
     }
@@ -467,6 +470,11 @@ window.CADGeom = (() => {
 
   function transformEntity(ent, fn) {
     const clone = JSON.parse(JSON.stringify(ent));
+    if (clone.type === 'viewport') {
+      const pv = fn(clone.x, clone.y);
+      clone.x = pv.x; clone.y = pv.y;
+      return clone;
+    }
     if (clone.type === 'xline') {
       const pBase = fn(clone.x, clone.y);
       const pTip = fn(clone.x + (clone.dx ?? 1), clone.y + (clone.dy ?? 0));

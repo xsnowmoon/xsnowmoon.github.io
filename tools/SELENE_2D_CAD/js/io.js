@@ -10,7 +10,8 @@ window.CADIO = (() => {
 
   function exportJson() {
     const s = window.CADState;
-    const data = JSON.stringify({ version: '2.0', app: 'SELENE 2D CAD Offline', layers: s.layers, entities: s.entities, blocks: s.blocks || {} }, null, 2);
+    if (window.__syncSheet) window.__syncSheet();
+    const data = JSON.stringify({ version: '2.1', app: 'SELENE 2D CAD Offline', layers: s.layers, entities: s.entities, blocks: s.blocks || {}, sheets: s.sheets || [], activeSheetId: s.activeSheetId || null }, null, 2);
     downloadBlob(new Blob([data], { type: 'application/json' }), 'selene_2d_drawing.json');
   }
 
@@ -1961,6 +1962,16 @@ window.CADIO = (() => {
           window.saveHistory();
           if (parsed.layers) window.CADState.layers = parsed.layers;
           if (parsed.entities) window.CADState.entities = parsed.entities;
+          if (parsed.sheets && parsed.sheets.length) {
+            window.CADState.sheets = parsed.sheets;
+            const act = parsed.sheets.find(x => x.id === parsed.activeSheetId) || parsed.sheets[0];
+            window.CADState.activeSheetId = act.id;
+            window.CADState.entities = act.entities || [];
+          } else if (parsed.entities) {
+            window.CADState.sheets = [{ id: 'sheet_main', name: '\u30B7\u30FC\u30C81', kind: 'model', entities: window.CADState.entities }];
+            window.CADState.activeSheetId = 'sheet_main';
+          }
+          if (window.__refreshSheetTabs) window.__refreshSheetTabs();
           window.CADState.blocks = parsed.blocks || {};
           window.CADState.selectedIds.clear();
           onDone(file.name, window.CADState.entities.length, '');
