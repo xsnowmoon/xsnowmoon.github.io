@@ -1,649 +1,942 @@
 <!DOCTYPE html>
+<!-- ================================================================
+SELENE 3D CAD（日本語版）ソースファイル
+---------------------------------------------------------------
+このファイルが「設計図のもと」です。実際に配るオフライン版
+（SELENE_3D_CAD_Offline_JP.html）は、このファイルから自動で
+組み立てられます。手直しは必ずこちらを編集してください。
+構成は大きく3つ：
+1) <head> … 画面の見た目の設定（色・フォント・CSS）
+2) <body> … 画面の部品（ボタンやパネルなどのHTML）
+3) 最後の <script>（js/app.js） … 3D計算や操作の本体プログラム
+================================================================ -->
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120217">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
+  <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
+<link rel="stylesheet" href="css/style.css?b=2026120316" />
+  <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
+  <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
+  <style id="print-page-style"></style>
+  <!-- 3Dライブラリ「three.js」などの読み込み先を教える表です（オフライン版では中身を埋め込むため不要になります） -->
 </head>
-<body>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
 
-  <!-- Mobile Simple Bar (スマホ専用: css/style.css の @media (max-width: 768px) でのみ表示。それ以外では非表示) -->
-  <div class="mobile-bar" id="mobileBar">
-    <div class="mobile-title">SELENE <span>2D CAD</span></div>
-    <div class="mobile-actions">
-      <button class="mobile-icon-btn" id="mBtnOpen" type="button" title="ファイルを開く（複数選択可）">📁</button>
-      <button class="mobile-demo-btn" id="mBtnDemo" type="button" title="画面を消してサンプルデモを表示">DEMO</button>
-      <button class="mobile-icon-btn" id="mBtnClear" type="button" title="画面内のデータをクリア">🗑️</button>
-      <a class="mobile-icon-btn" id="mBtnHome" href="https://xsnowmoon.github.io/" title="ホームへ">🏠</a>
+  <!-- TOP RIBBON / TOOLBAR -->
+  <!-- 上部のボタン帯（リボン）です。ボタンを増やすときは、この中のグループに <button> を足し、
+  あわせて本体プログラム側でそのボタンの処理（addEventListener）を書きます -->
+  <header class="bg-cad-panel border-b border-cad-border flex flex-col shrink-0 z-30">
+    <div class="h-8 px-3 border-b border-cad-border flex items-center justify-between text-xs bg-[#0b0d11]">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1.5 font-bold tracking-wide text-white">
+          <svg class="w-4 h-4 text-cad-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261203.2.16</span></a>
+          <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
+        </div>
+        <span class="text-cad-muted">|</span>
+        <span id="project-title" class="font-mono text-cad-muted text-[11px]">Precision_Gearbox_Assy.selene</span>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px]">
+        <div class="flex items-center gap-1.5 bg-cad-surface px-2 py-0.5 rounded border border-cad-border">
+          <span class="text-cad-muted">スナップ:</span>
+          <input type="checkbox" id="chk-grid-snap" checked class="accent-blue-500 cursor-pointer">
+          <select id="sel-snap-step" class="bg-transparent border-none text-blue-400 font-semibold p-0 cursor-pointer">
+            <option value="0.5">0.5 mm</option>
+            <option value="1" selected>1.0 mm</option>
+            <option value="5">5.0 mm</option>
+            <option value="10">10.0 mm</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5 bg-cad-surface px-2 py-0.5 rounded border border-cad-border">
+          <span class="text-cad-muted">角度:</span>
+          <input type="checkbox" id="chk-angle-snap" checked class="accent-blue-500 cursor-pointer">
+          <select id="sel-angle-step" class="bg-transparent border-none text-amber-400 font-semibold p-0 cursor-pointer">
+            <option value="5">5°</option>
+            <option value="15" selected>15°</option>
+            <option value="45">45°</option>
+          </select>
+        </div>
+        <button id="btn-demo-reset" class="px-2 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-cad-muted hover:text-white transition">
+          デモをリセット
+        </button>
+        <div class="flex items-center gap-1.5 bg-cad-surface px-2 py-0.5 rounded border border-cad-border">
+          <span class="text-cad-muted">Jw操作:</span>
+          <input type="checkbox" id="chk-jw-mode" class="accent-blue-500 cursor-pointer">
+        </div>
+        <button id="btn-help" class="px-2 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-cad-muted hover:text-white transition" title="操作ガイド＆ショートカット">
+          ？ ヘルプ
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Ribbon Tools -->
+    <div class="h-14 px-1.5 flex items-center overflow-x-auto bg-cad-panel">
+      <!-- FILE & DRAWING EXPORT -->
+      <div class="ribbon-group">
+        <button class="tool-btn" id="btn-new" title="新規シーン">
+          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>新規</span>
+        </button>
+        <button class="tool-btn" id="btn-import" title="STL / OBJ / DXF / JSON / 3MF / PLY / JWW / STEP をインポート">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>インポート</span>
+        </button>
+        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" class="hidden">
+        <button class="tool-btn" id="btn-export-stl" title="バイナリSTLをエクスポート">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>STL</span>
+        </button>
+        <button class="tool-btn" id="btn-export-obj" title="Wavefront OBJをエクスポート">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
+          <span>OBJ</span>
+        </button>
+        <button class="tool-btn" id="btn-export-3mf" title="3MF（3Dプリンター形式）をエクスポート">
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M12 22V12"/><path d="M3.3 7L12 12l8.7-5"/></svg>
+          <span>3MF</span>
+        </button>
+        <button class="tool-btn" id="btn-export-ply" title="PLY（ASCII）をエクスポート">
+          <svg class="w-4 h-4 text-fuchsia-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 8l10 6 10-6-10-6z"/><path d="M2 14l10 6 10-6"/></svg>
+          <span>PLY</span>
+        </button>
+        <button class="tool-btn" id="btn-export-svg" title="2D正投影図面（SVG）をエクスポート">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          <span>2D図面</span>
+        </button>
+        <button class="tool-btn" id="btn-drawing-dxf" title="三面図をDXF（実寸mm）でエクスポート">
+          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
+          <span>図面DXF</span>
+        </button>
+        <button class="tool-btn" id="btn-export-xjson" title="三面図を共通JSON（Snow Moon CAD交換形式）でエクスポート">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 8h11l-3-3M17 16H6l3 3"/></svg>
+          <span>共通JSON</span>
+        </button>
+        <button class="tool-btn" id="btn-print-drawing" title="2D図面を印刷 / PDFに保存">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>図面印刷</span>
+        </button>
+        <button class="tool-btn" id="btn-save-json" title="パラメトリックプロジェクトを保存（.json）">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>保存</span>
+        </button>
+        <button class="tool-btn" id="btn-trace-image" title="画像をベクター化してスケッチに取り込む">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20L20 4"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M4 4h4M4 4v4M20 20h-4M20 20v-4"/></svg>
+          <span>ベクター化</span>
+        </button>
+        <input type="file" id="trace-file-input" accept="image/*" class="hidden">
+      </div>
+
+      <!-- HISTORY -->
+      <div class="ribbon-group">
+        <button class="tool-btn" id="btn-undo" title="元に戻す (Ctrl+Z)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          <span>元に戻す</span>
+        </button>
+        <button class="tool-btn" id="btn-redo" title="やり直し (Ctrl+Y)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+          <span>やり直し</span>
+        </button>
+        <button class="tool-btn" id="btn-history" title="履歴一覧から任意の時点へジャンプ">
+          <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <span>履歴</span>
+        </button>
+        <button class="tool-btn" id="btn-duplicate" title="複製 (Ctrl+D)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>複製</span>
+        </button>
+        <button class="tool-btn" id="btn-delete" title="削除 (Del)">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>削除</span>
+        </button>
+      </div>
+
+      <!-- SOLID PRIMITIVES & ADVANCED FEATURES -->
+      <div class="ribbon-group">
+        <button class="tool-btn" data-add="box" title="直方体">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>直方体</span>
+        </button>
+        <button class="tool-btn" data-add="cylinder" title="円柱">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>円柱</span>
+        </button>
+        <button class="tool-btn" data-add="sphere" title="球">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+          <span>球</span>
+        </button>
+        <button class="tool-btn" data-add="cone" title="円錐">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3L3 19c0 1.66 4 3 9 3s9-1.34 9-3L12 3z"/></svg>
+          <span>円錐</span>
+        </button>
+        <button class="tool-btn" data-add="torus" title="トーラス">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+          <span>トーラス</span>
+        </button>
+        <button class="tool-btn" data-add="pipe" title="中空パイプ">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><ellipse cx="12" cy="5" rx="4" ry="1.3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>パイプ</span>
+        </button>
+        <button class="tool-btn" data-add="helix" title="らせんばね / ねじコイル">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 4c6 0 12 2 12 4s-12 2-12 4 12 2 12 4-12 2-12 4"/></svg>
+          <span>らせん</span>
+        </button>
+        <button class="tool-btn" data-add="gear" title="パラメトリック平歯車">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>ギア</span>
+        </button>
+        <button class="tool-btn" data-add="loft" title="ロフト（2つの輪郭を接続）">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4.5"/></svg>
+          <span>ロフト</span>
+        </button>
+        <button class="tool-btn" data-add="sweep" title="スイープ（中心線に沿って断面を移動）">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 20c5-1 6-12 11-13 3-.6 5 1 7 1"/><circle cx="5" cy="19" r="1.6"/></svg>
+          <span>スイープ</span>
+        </button>
+        <button class="tool-btn" data-add="pyramid" title="角錐（ピラミッド）">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l9 18H3l9-18z"/><path d="M12 3v18"/></svg>
+          <span>角錐</span>
+        </button>
+        <button class="tool-btn" data-add="frustum" title="角錐台">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3h8l3 18H5L8 3z"/><path d="M8 3l4 18L16 3"/></svg>
+          <span>角錐台</span>
+        </button>
+        <button class="tool-btn" data-add="ellipsoid" title="楕円球">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6"/></svg>
+          <span>楕円球</span>
+        </button>
+        <button class="tool-btn" data-add="planesurf" title="平面サーフェス">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 16l9-5 9 5-9 5-9-5z"/></svg>
+          <span>平面</span>
+        </button>
+        <button class="tool-btn" data-add="ruledsurf" title="ルールサーフェス（2本のレールの間を直線で結ぶ面）">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6c5 3 13 3 18 0"/><path d="M3 18c5-3 13-3 18 0"/><path d="M6 7l0 10M12 8l0 8M18 7l0 10"/></svg>
+          <span>ルール面</span>
+        </button>
+        <button class="tool-btn" data-add="loftsurf" title="ロフトサーフェス（2つの輪郭をつなぐ面）">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="6" rx="1"/><circle cx="12" cy="6" r="3.5"/><path d="M5 15L9 9M19 15L15 9"/></svg>
+          <span>ロフト面</span>
+        </button>
+        <button class="tool-btn" data-add="curve" title="曲線（線・円・円弧・楕円・らせん・渦巻き・自由曲線）">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 19c4-1 5-13 9-13 3 0 3 6 6 6 1.5 0 3-1 3-1"/></svg>
+          <span>曲線</span>
+        </button>
+        <button class="tool-btn" data-add="point" title="点（小さな球のマーカー）">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          <span>点</span>
+        </button>
+        <button class="tool-btn" id="btn-open-sketch" title="2Dスケッチ 押し出し＆回転体">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
+          <span class="text-amber-300 font-medium">スケッチ</span>
+        </button>
+        <button class="tool-btn" id="btn-pushpull" title="面スケッチ＋引っ張り：面に線を描いて引っ張る（SketchUp風）">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          <span>引っ張り</span>
+        </button>
+        <button class="tool-btn" id="btn-surface" title="サーフェス：面に線を描いて厚みゼロの面を作る">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 16l9-5 9 5-9 5-9-5z"/><path d="M3 11l9-5 9 5" stroke-dasharray="2 2"/></svg>
+          <span>サーフェス</span>
+        </button>
+      </div>
+
+      <!-- NON-DESTRUCTIVE CSG, SHELL, ALIGN & ARRAY -->
+      <div class="ribbon-group">
+        <button class="tool-btn" id="btn-csg-union" title="パラメトリックCSG 結合 (A ∪ B)">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="11" height="11" rx="2"/><rect x="10" y="10" width="11" height="11" rx="2"/></svg>
+          <span>結合</span>
+        </button>
+        <button class="tool-btn" id="btn-csg-subtract" title="パラメトリックCSG 切り取り (A − B)">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h5v-4a2 2 0 0 1 2-2h4V5a2 2 0 0 0-2-2z"/><rect x="10" y="10" width="11" height="11" rx="2" stroke-dasharray="2 2"/></svg>
+          <span>切り取り</span>
+        </button>
+        <button class="tool-btn" id="btn-csg-intersect" title="パラメトリックCSG 交差 (A ∩ B)">
+          <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="11" height="11" rx="2" stroke-opacity="0.4"/><rect x="10" y="10" width="11" height="11" rx="2" stroke-opacity="0.4"/><rect x="10" y="10" width="4" height="4" fill="currentColor"/></svg>
+          <span>交差</span>
+        </button>
+        <button class="tool-btn" id="btn-planecut" title="平面カット：選んだボディを平面で2つに切ります">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20L20 4"/><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1" stroke-dasharray="2 2"/></svg>
+          <span>平面カット</span>
+        </button>
+        <button class="tool-btn" id="btn-thicken" title="厚み付け：サーフェスに厚みを付けてソリッド化">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+          <span>厚み付け</span>
+        </button>
+        <button class="tool-btn" id="btn-deform" title="変形：ツイスト・ベンド・テーパ・シア・法線反転">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20c6-2 4-14 10-16"/><path d="M14 4h6v6"/></svg>
+          <span>変形</span>
+        </button>
+                <button class="tool-btn" id="btn-split-curve" title="分割：選んだ曲線（自由）や押し出しの輪郭を指定数に分割します">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/><path d="M6.8 12h3.4M13.8 12h3.4"/></svg>
+          <span>分割</span>
+        </button>
+        <button class="tool-btn" id="btn-point-edit" title="点編集：曲線や押し出しの輪郭の点をマウスで引っ張って変形します">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19c5-1 6-10 11-13"/><circle cx="4" cy="19" r="1.8" fill="currentColor"/><circle cx="9" cy="12" r="1.8" fill="currentColor"/><circle cx="15" cy="6" r="1.8" fill="currentColor"/><path d="M17 3l4 4M21 3v4h-4"/></svg>
+          <span>点編集</span>
+        </button>
+        <button class="tool-btn" id="btn-analysis" title="解析：体積・表面積・重心・寸法">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+          <span>解析</span>
+        </button>
+        <button class="tool-btn" id="btn-subdiv" title="細分割平滑（近似）：メッシュを細分割してなめらかにする">
+          <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>
+          <span>細分割平滑</span>
+        </button>
+        <button class="tool-btn" id="btn-pointgrid" title="点グリッド（等間隔の点群）">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="19" cy="5" r="1.4" fill="currentColor"/><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/><circle cx="5" cy="19" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/><circle cx="19" cy="19" r="1.4" fill="currentColor"/></svg>
+          <span>点グリッド</span>
+        </button>
+        <button class="tool-btn" id="btn-extract-points" title="頂点抽出：選んだボディの頂点を点にする">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><circle cx="4" cy="4" r="1.6" fill="currentColor"/><circle cx="20" cy="4" r="1.6" fill="currentColor"/><circle cx="4" cy="20" r="1.6" fill="currentColor"/><circle cx="20" cy="20" r="1.6" fill="currentColor"/></svg>
+          <span>頂点抽出</span>
+        </button>
+        <button class="tool-btn" id="btn-shell" title="中空シェル（肉厚）">
+          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          <span>シェル</span>
+        </button>
+        <button class="tool-btn" id="btn-fillet" title="フィレット（角丸）">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="6"/></svg>
+          <span>フィレット</span>
+        </button>
+        <button class="tool-btn" id="btn-chamfer" title="面取り">
+          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 4h11v11l-5 5H4V9l5-5z"/></svg>
+          <span>面取り</span>
+        </button>
+        <button class="tool-btn" id="btn-align" title="アセンブリ合致 / 位置合わせ・床面へ落下">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="20" y2="21"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="3" width="4" height="14"/></svg>
+          <span>位置合わせ</span>
+        </button>
+        <button class="tool-btn" id="btn-mirror" title="ソリッドをミラー">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/><polygon points="4 7 9 12 4 17 4 7"/><polygon points="20 7 15 12 20 17 20 7"/></svg>
+          <span>ミラー</span>
+        </button>
+        <button class="tool-btn" id="btn-pattern" title="直線 / 円形 配列">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg>
+          <span>配列</span>
+        </button>
+        <button class="tool-btn" id="btn-unfold" title="メッシュ平面展開（Unroll）">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="15" y="9" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/></svg>
+          <span>メッシュ平面展開</span>
+        </button>
+        <button class="tool-btn" id="btn-sheetmetal" title="平面展開パターン集（ひな型＋寸法入力で3Dと展開図）">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M2 12h20" stroke-dasharray="2 2"/></svg>
+          <span>平面展開</span>
+        </button>
+      </div>
+
+      <!-- TRANSFORM, MEASURE & SECTION -->
+      <div class="ribbon-group">
+        <button class="tool-btn active" data-mode="select" id="mode-select" title="選択 (Q)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+          <span>選択</span>
+        </button>
+        <button class="tool-btn" data-mode="translate" id="mode-translate" title="移動 (G)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+          <span>移動</span>
+        </button>
+        <button class="tool-btn" data-mode="rotate" id="mode-rotate" title="回転 (R)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38"/></svg>
+          <span>回転</span>
+        </button>
+        <button class="tool-btn" data-mode="scale" id="mode-scale" title="拡大・縮小 (S)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <span>スケール</span>
+        </button>
+                <button class="tool-btn" id="btn-face-place" title="面に配置：押してから面をクリックすると、次に追加する図形がその面の上に置かれます">
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <span>面に配置</span>
+        </button>
+        <button class="tool-btn" id="btn-place-spec" title="配置指定：次に追加する図形の位置と回転を数値で指定します">
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span>配置指定</span>
+        </button>
+        <button class="tool-btn" id="btn-measure" title="距離・3点角度の計測 (M)">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12h20"/><path d="M6 8v8"/><path d="M18 8v8"/><path d="M10 10v4"/><path d="M14 10v4"/></svg>
+          <span>計測</span>
+        </button>
+        <button class="tool-btn" id="btn-section" title="断面カット平面">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="3 2"/><path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>
+          <span>断面</span>
+        </button>
+        <button class="tool-btn" id="btn-cam-proj" title="透視投影 / 平行投影の切替">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 7l10-4 10 4v10l-10 4-10-4V7z"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          <span id="lbl-cam-proj">透視</span>
+        </button>
+        <button class="tool-btn" id="btn-fit" title="全体表示 (F)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <span>全体表示</span>
+        </button>
+        <button class="tool-btn" id="btn-bg-image" title="背景画像を取り込む（地面に敷く／背面に立てる）">
+          <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>背景画像</span>
+        </button>
+        <input type="file" id="bg-file-input" accept="image/*" class="hidden">
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       スマホ専用シンプル画面（MOBILE SIMPLE VIEW）
+       画面幅 768px 以下のときだけ、上のリボンと左右パネルを隠し、
+       「小さいタイトル＋ボタン4つ＋3D表示だけ」の画面に切り替えます。
+       PC表示には一切影響しません（このブロックの追加のみで実現）。
+       ボタンの処理は既存のボタン（btn-new / btn-demo-reset / file-input）を
+       そのまま利用しているので、既存の動作と常に一致します。
+       ============================================================ -->
+  <div id="mobile-bar">
+    <div id="mobile-title">SELENE 3D CAD</div>
+    <div id="mobile-actions">
+      <button type="button" id="mobile-btn-open" class="mobile-icon-btn" title="ファイルを開く" aria-label="ファイルを開く">📁</button>
+      <button type="button" id="mobile-btn-demo" class="mobile-demo-btn" title="デモを表示">DEMO</button>
+      <button type="button" id="mobile-btn-clear" class="mobile-icon-btn" title="データをクリア" aria-label="データをクリア">🗑️</button>
+      <a id="mobile-btn-home" class="mobile-icon-btn" href="https://xsnowmoon.github.io/" title="ホーム" aria-label="ホーム">🏠</a>
     </div>
   </div>
+  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" multiple hidden>
+  <script src="js/mobile.js?b=2026120316"></script>
 
-  <!-- Top Header -->
-  <div class="topbar">
-    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261202.2.17</a></div>
-      <div class="top-group">
-        <button class="btn" id="btnNew" title="新規図面">新規</button>
-        <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
-        <button class="btn" id="btnImageTrace" title="画像(PNG/JPG等)をベクター化して図形として取り込む">画像トレース</button>
-        <input type="file" id="imageTraceInput" accept="image/*" style="display:none">
-        <button class="btn" id="btnSaveJson" title="プロジェクト保存(JSON)">保存(JSON)</button>
-        <button class="btn" id="btnSaveExchangeJson" title="Snow Moon CAD共通交換JSONで保存（SELENE 3D CAD等と連携）">共通JSON保存</button>
-        <input type="file" id="fileInput" accept=".json,.dxf,.svg,.pdf,.jww,.jwc,.sfc,.p21,.dwg,.step,.stp" multiple style="display:none">
-        <div class="divider-v"></div>
-        <button class="btn" id="btnUndo" title="元に戻す (Ctrl+Z)">↩ 戻す</button>
-        <button class="btn" id="btnRedo" title="やり直す (Ctrl+Y)">↪ やり直す</button>
-        <div class="divider-v"></div>
-        <button class="btn" id="btnZoomExtents" title="全体表示 (Z)">全体表示</button>
-        <button class="btn" id="btnResetOrigin" title="原点(0,0)へリセット">原点へ</button>
-        <button class="btn" id="btnSample" title="サンプル機械部品図面読込">サンプル読込</button>
-        <button class="btn" id="btnMultiSelectMode" title="クリックで連続追加選択するモード">連続選択: OFF</button>
-      </div>
-    </div>
-    <div class="top-group">
-      <button class="btn" id="btnPrintDialog" title="縮尺倍率・レイヤー指定・PDF/印刷出力">🖨 印刷 / PDF</button>
-      <button class="btn" id="btnExportDxf" title="AutoCAD / Jw_cad互換DXF出力">DXF出力</button>
-      <button class="btn" id="btnExportSvg" title="ベクターSVG出力">SVG出力</button>
-      <button class="btn primary" id="btnExportPng" title="PNG画像出力">PNG出力</button>
-      <button class="btn" id="btnHelpDialog" title="Jw操作 & ショートカットガイド">❓ ガイド</button>
-    </div>
-  </div>
+  <!-- MAIN WORKSPACE -->
+  <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
+  <div class="flex flex-1 overflow-hidden relative">
 
-  <!-- Workspace -->
-  <div class="workspace">
-    <!-- Left Toolbar (作図 & 編集 - 画面サイズ連動 1列/2列) -->
-    <div class="toolbar-left" id="toolbar">
-      <button class="tool-btn active" data-tool="select" title="選択 / ドラッグ移動 / 複数選択(Shift/Ctrl) / グリップ編集 (ESC)">
-        <svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-6.5L20 12z"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="pan" title="画面移動 / パン (中ボタンドラッグ / Space+ドラッグ)">
-        <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-      </button>
-      <div class="tool-sep"></div>
-      <button class="tool-btn" data-tool="line" title="線分 (L)">
-        <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="polyline" title="連続線 / ポリライン (PL / P)">
-        <svg viewBox="0 0 24 24"><polyline points="3 18 9 7 15 15 21 5"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="rect" title="矩形 / 長方形 (REC / R)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="polygon" title="正多角形 (POL)">
-        <svg viewBox="0 0 24 24"><polygon points="12 3 20 8 17 19 7 19 4 8"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="circle" title="円 (C)">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="arc" title="円弧 - 3点指定 (A)">
-        <svg viewBox="0 0 24 24"><path d="M4 18 A 10 10 0 0 1 20 18"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="ellipse" title="楕円 - 中心と半径点 (EL)">
-        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="12" r="1.5"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="spline" title="スプライン - 制御点を順次指定、Enterで確定 (SPL)">
-        <svg viewBox="0 0 24 24"><path d="M3 18 C 8 4, 16 20, 21 6"/><circle cx="3" cy="18" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="21" cy="6" r="1.6"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="centerline" title="中心線自動作図 (CL) - 円または2線間">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="4 2 1 2"/><line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="4 2 1 2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="xline" title="無限補助線 (XL / H水平 / V垂直 / 角度)">
-        <svg viewBox="0 0 24 24"><line x1="2" y1="20" x2="22" y2="4" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="hatch" title="塗りつぶし / 網掛けハッチング (HATCH)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><line x1="4" y1="12" x2="12" y2="4"/><line x1="4" y1="20" x2="20" y2="4"/><line x1="12" y1="20" x2="20" y2="12"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="dim" title="2点間寸法線 - 3点目で引出方向指定 (DIM / D)">
-        <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="4" y2="18"/><line x1="20" y1="6" x2="20" y2="18"/><line x1="4" y1="12" x2="20" y2="12"/><polyline points="7 9 4 12 7 15"/><polyline points="17 9 20 12 17 15"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="dimr" title="半径寸法 - 円・円弧をクリック (RD)">
-        <svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="7"/><line x1="10" y1="14" x2="15" y2="9"/><polyline points="13 9 15 9 15 11"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="dimd" title="直径寸法 - 円・円弧をクリック (DD)">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/><polyline points="16 6 18 6 18 8"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="leader" title="引出線・注記 - 先端形状変更可 (LD)">
-        <svg viewBox="0 0 24 24"><polyline points="4 18 10 10 15 10 20 6"/><polyline points="4 14 4 18 8 18"/><line x1="15" y1="10" x2="21" y2="10"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="text" title="文字注記 - インライン入力 (T)">
-        <svg viewBox="0 0 24 24"><polyline points="5 6 5 4 19 4 19 6"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="point" title="点マーカー配置 (PO)">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
-      </button>
-      <div class="tool-sep"></div>
-      <button class="tool-btn" data-tool="move" title="移動 (M)">
-        <svg viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="copy" title="複写 / 連続コピー (CO)">
-        <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="rotate" title="回転 (RO)">
-        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="mirror" title="鏡像 / 反転複写 (MI)">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/><polygon points="9 7 4 17 9 17"/><polygon points="15 7 20 17 15 17"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="offset" title="複線 / オフセット (O)">
-        <svg viewBox="0 0 24 24"><path d="M4 16 Q 12 4 20 16"/><path d="M7 20 Q 12 11 17 20" stroke-dasharray="2 2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="corner" title="コーナー処理 / 伸縮交点 (CN)">
-        <svg viewBox="0 0 24 24"><polyline points="4 18 4 6 18 6"/><line x1="14" y1="18" x2="20" y2="12" stroke-dasharray="2 2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="trim" title="消去・トリム / 節間消し (TR)">
-        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="3 3"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="fillet" title="面取り / フィレット (F)">
-        <svg viewBox="0 0 24 24"><path d="M4 19V11a7 7 0 0 1 7-7h8"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="chamfer" title="面取り C (直線) - 2線の角を指定量でカット (CH)">
-        <svg viewBox="0 0 24 24"><polyline points="4 20 4 10 10 4 20 4"/><line x1="4" y1="10" x2="10" y2="4" stroke-dasharray="2 2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="scale" title="拡大縮小 - 基準点と倍率 (SC)">
-        <svg viewBox="0 0 24 24"><rect x="4" y="9" width="9" height="9"/><rect x="11" y="3" width="9" height="9" stroke-dasharray="2 2"/><polyline points="13 18 20 11"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="array" title="配列複写 - 矩形 / 円形 (AR)">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="break" title="切断 - 線分・円・円弧をクリックした点で分割 (BR)">
-        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/><line x1="12" y1="5" x2="12" y2="19" stroke-dasharray="2 2"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="divide" title="等分割 / 点マーキング (DIV)">
-        <svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12"/><circle cx="8" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="12" r="1.8"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="measure" title="2点間距離・角度計測 (DI)">
-        <svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/></svg>
-      </button>
-      <button class="tool-btn" data-tool="area" title="面積・周長計測 (AREA)">
-        <svg viewBox="0 0 24 24"><polygon points="5 6 19 4 20 18 4 19"/><text x="9" y="14" font-size="7" fill="currentColor" stroke="none">S</text></svg>
-      </button>
-      <button class="tool-btn danger-btn" id="btnDeleteSelectedTool" title="選択図形を削除 (Delete / E)">
-        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-      </button>
-    </div>
-
-    <!-- Canvas -->
-    <div class="canvas-container" id="canvasWrap">
-      <canvas id="cadCanvas"></canvas>
-      <div class="hud-coords">
-        <span id="coordX">X: 0.00</span>
-        <span id="coordY">Y: 0.00</span>
-        <span id="zoomLevel">100%</span>
-        <span id="gridInfoHud">グリッド: 10mm</span>
-      </div>
-      <div class="hud-help">
-        Jw操作: 右ドラッグでクロックメニュー / 右クリックでスナップ読取 / 両ボタンドラッグで移動
+    <!-- LEFT SIDEBAR: PARAMETRIC FEATURE TREE & 2D SKETCH STUDIO -->
+    <!-- 左パネル：部品の一覧ツリーと、2Dスケッチを描く場所です -->
+    <aside class="w-64 bg-cad-panel border-r border-cad-border flex flex-col shrink-0 z-20">
+      <div class="flex border-b border-cad-border text-xs font-medium">
+        <button id="tab-tree-btn" class="flex-1 py-2 text-center border-b-2 border-cad-accent text-white bg-cad-surface/50">
+          フィーチャーツリー
+        </button>
+        <button id="tab-sketch-btn" class="flex-1 py-2 text-center border-b-2 border-transparent text-cad-muted hover:text-white">
+          2Dスケッチスタジオ
+        </button>
       </div>
 
-      <!-- Inline Text Prompt Box (from selene_2d) -->
-      <div id="textPromptBox" class="inline-text-box" style="display:none;">
-        <div style="font-size:11px; font-weight:700; color:#60a5fa; margin-bottom:6px;">テキスト記入</div>
-        <input type="text" id="inlineTextInput" style="width:100%; margin-bottom:8px;" placeholder="文字列を入力...">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-          <div style="display:flex; align-items:center; gap:4px;">
-            <span style="font-size:11px; color:var(--text-muted);">高さ:</span>
-            <input type="number" id="inlineTextSize" value="10" min="1" max="200" style="width:54px;">
+      <!-- TAB 1: NON-DESTRUCTIVE FEATURE / CSG TREE -->
+      <div id="panel-tree" class="flex-1 flex flex-col overflow-hidden">
+        <div class="px-3 py-2 border-b border-cad-border flex items-center justify-between text-[11px] text-cad-muted">
+          <span>アセンブリツリー (<span id="body-count">0</span>)</span>
+          <span class="text-[10px] text-blue-400">非破壊編集</span>
+        </div>
+        <div id="outliner-list" class="flex-1 overflow-y-auto p-1.5 space-y-1"></div>
+
+        <div class="border-t border-cad-border p-2 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-300">レイヤー（グループ）</span>
+            <button id="btn-layer-add" class="px-1.5 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-slate-300">＋追加</button>
           </div>
-          <div style="display:flex; gap:4px;">
-            <button class="btn" id="btnCancelTextPrompt">取消</button>
-            <button class="btn primary" id="btnConfirmTextPrompt">確定</button>
+          <div id="layer-list" class="space-y-1 overflow-y-auto" style="max-height:9rem"></div>
+          <div class="flex items-center gap-1">
+            <span class="text-cad-muted shrink-0">選択中を</span>
+            <select id="layer-assign-select" class="flex-1"></select>
+            <button id="btn-layer-assign" class="px-1.5 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-slate-300 shrink-0">へ移動</button>
           </div>
+        </div>
+
+        <div class="p-2.5 border-t border-cad-border bg-[#12151b] text-[10px] text-cad-muted space-y-1">
+          <div class="font-semibold text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            パラメトリックCSG履歴
+          </div>
+          <p class="leading-relaxed">
+            CSG演算後も子フィーチャー（穴・ベース）が履歴ツリーに残り、いつでも寸法・位置を再編集できます。
+          </p>
         </div>
       </div>
 
-      <!-- Right-click Context Menu (選択ツール時: 図形上=図形操作 / Jw OFF時は空き場所でも表示) -->
-      <div id="contextMenu" class="context-menu" style="display:none;"></div>
-    </div>
-
-    <!-- Right Sidebar -->
-    <div class="sidebar-right">
-      <div class="panel-section">
-        <div class="panel-header">
-          <span>作図設定・グリッド調整</span>
+      <!-- TAB 2: 2D SKETCH EXTRUDE / REVOLVE / DXF STUDIO -->
+      <div id="panel-sketch" class="hidden flex-1 flex flex-col overflow-y-auto p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-amber-400">2Dプロファイルスケッチ</span>
+          <div class="flex gap-1">
+            <button id="btn-export-dxf" class="text-[10px] px-1.5 py-0.5 rounded bg-cad-surface hover:bg-cad-hover text-cyan-300 border border-cad-border">DXF出力</button>
+            <button id="btn-sketch-clear" class="text-[10px] px-1.5 py-0.5 rounded bg-cad-surface hover:bg-rose-900/50 text-slate-300 border border-cad-border">クリア</button>
+          </div>
         </div>
-        <div class="panel-body" style="padding:8px 10px;">
-          <div class="prop-row">
-            <label>グリッド間隔</label>
-            <select id="gridStepSelect">
+
+        <div class="flex items-center gap-1 text-[10px]">
+          <button class="sketch-tool py-1 px-2 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-tool="line">／ 線</button>
+          <button class="sketch-tool py-1 px-2 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-tool="rect">▭ 四角</button>
+          <button class="sketch-tool py-1 px-2 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-tool="circle">○ 円</button>
+          <button class="sketch-tool py-1 px-2 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-tool="polygon">⬡ 多角形</button>
+          <label class="flex items-center gap-0.5 ml-1 text-cad-muted">辺 <input type="number" id="sketch-poly-sides" value="6" min="3" max="24" class="w-10 text-right"></label>
+        </div>
+
+        <div class="relative border border-cad-border rounded bg-[#0b0d11] overflow-hidden aspect-square w-full">
+          <canvas id="sketch-canvas" width="230" height="230" class="w-full h-full cursor-crosshair"></canvas>
+          <div id="sketch-coords" class="absolute bottom-1 right-1.5 text-[10px] font-mono text-amber-400 bg-black/75 px-1 rounded">X:0 Y:0</div>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-cad-border text-[11px]">
+          <div class="flex items-center justify-between">
+            <label class="text-cad-muted">グリッド間隔</label>
+            <select id="sketch-grid-step" class="w-20 text-right">
               <option value="1">1 mm</option>
               <option value="2">2 mm</option>
-              <option value="5">5 mm</option>
-              <option value="10" selected>10 mm</option>
-              <option value="20">20 mm</option>
-              <option value="50">50 mm</option>
-              <option value="100">100 mm</option>
-              <option value="0">自動 (ズーム連動)</option>
-            </select>
-          </div>
-          <div class="prop-row">
-            <label>既定の線幅</label>
-            <select id="defaultLineWidth">
-              <option value="0.13">0.13 mm (細線)</option>
-              <option value="0.18">0.18 mm</option>
-              <option value="0.25" selected>0.25 mm (標準)</option>
-              <option value="0.35">0.35 mm</option>
-              <option value="0.50">0.50 mm (太線)</option>
-              <option value="0.70">0.70 mm</option>
-              <option value="1.00">1.00 mm (極太)</option>
-            </select>
-          </div>
-          <div class="prop-row">
-            <label>引出線先端</label>
-            <select id="defaultArrowStyle">
-              <option value="arrow" selected>塗りつぶし矢印 (▲)</option>
-              <option value="open">開き矢印 (&gt;)</option>
-              <option value="dot">黒丸 (●)</option>
-              <option value="slash">斜線 (／)</option>
-              <option value="none">先端なし</option>
-            </select>
-          </div>
-          <div class="prop-row">
-            <label>寸法文字高</label>
-            <select id="dimTextHeight">
-              <option value="2.5">2.5 mm</option>
-              <option value="3.5">3.5 mm</option>
               <option value="5" selected>5 mm</option>
-              <option value="7">7 mm</option>
               <option value="10">10 mm</option>
             </select>
           </div>
-          <div class="prop-row" style="margin-bottom:0;">
-            <label>寸法矢印長</label>
-            <select id="dimArrowLen">
-              <option value="2">2 mm</option>
-              <option value="2.5">2.5 mm</option>
-              <option value="3" selected>3 mm</option>
-              <option value="4">4 mm</option>
-              <option value="5">5 mm</option>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-cad-muted">スナップ:</span>
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" id="snap-endpoint" checked class="accent-blue-500">端点</label>
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" id="snap-midpoint" checked class="accent-blue-500">中点</label>
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" id="snap-center" checked class="accent-blue-500">中心</label>
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" id="snap-intersection" checked class="accent-blue-500">交点</label>
+          </div>
+          <div id="sketch-snap-status" class="font-mono text-[10px] text-cyan-300">スナップ: グリッド</div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1 text-[10px]">
+          <button class="sketch-preset py-1 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-preset="lbracket">L-型</button>
+          <button class="sketch-preset py-1 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-preset="tprofile">T-溝</button>
+          <button class="sketch-preset py-1 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-preset="slot">長穴</button>
+          <button class="sketch-preset py-1 bg-cad-surface hover:bg-cad-hover border border-cad-border rounded" data-preset="revolve_vase">回転断面</button>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-cad-border text-xs">
+          <div class="flex items-center justify-between">
+            <label class="text-cad-muted">押し出し高さ (mm)</label>
+            <input type="number" id="sketch-depth" value="15" min="1" max="500" step="1" class="w-20 text-right">
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="text-cad-muted">ベベル / 面取り (mm)</label>
+            <input type="number" id="sketch-bevel" value="0.8" min="0" max="10" step="0.2" class="w-20 text-right">
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="btn-sketch-extrude" class="py-1.5 rounded bg-cad-accent hover:bg-blue-500 text-white font-semibold text-[11px] shadow transition">
+              押し出し
+            </button>
+            <button id="btn-sketch-revolve" class="py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] shadow transition">
+              回転体
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-sketch-to-loft-bottom" class="py-1.5 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 font-semibold text-[10px] shadow transition border border-cad-border">
+              スケッチをロフト下面に
+            </button>
+            <button id="btn-sketch-to-loft-top" class="py-1.5 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 font-semibold text-[10px] shadow transition border border-cad-border">
+              スケッチをロフト上面に
+            </button>
+            <button id="btn-sketch-to-loft-mid" class="py-1.5 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 font-semibold text-[10px] shadow transition border border-cad-border col-span-2">
+              スケッチをロフト中間に
+            </button>
+            <button id="btn-sketch-to-loft-rail" class="py-1.5 rounded bg-cad-surface hover:bg-cad-hover text-slate-200 font-semibold text-[10px] shadow transition border border-cad-border col-span-2">
+              スケッチをガイド曲線に
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER 3D VIEWPORT -->
+    <!-- 中央：3Dモデルが表示される場所。実際の描画は本体プログラム（three.js）が行います -->
+    <main id="viewport-container" class="flex-1 relative bg-[#0c0e13] overflow-hidden">
+      <!-- Top-Left Shading Style Bar -->
+      <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1 bg-cad-panel/90 backdrop-blur border border-cad-border p-1 rounded-md shadow-lg text-[11px]">
+        <button class="view-style-btn px-2 py-1 rounded text-cad-muted hover:text-white" data-style="shaded-edges">シェーディング＋エッジ</button>
+        <button class="view-style-btn px-2 py-1 rounded bg-cad-accent text-white font-medium" data-style="shaded">シェーディング</button>
+        <button class="view-style-btn px-2 py-1 rounded text-cad-muted hover:text-white" data-style="wireframe">ワイヤーフレーム</button>
+        <button class="view-style-btn px-2 py-1 rounded text-cad-muted hover:text-white" data-style="xray">透過表示</button>
+        <button id="btn-explode" class="px-2 py-1 rounded text-cad-muted hover:text-white" title="分解表示（部品を広げて見る）">分解</button>
+      </div>
+
+      <!-- Bottom-Left Standard Camera Views -->
+      <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1 bg-cad-panel/90 backdrop-blur border border-cad-border p-1 rounded-md shadow-lg text-[10px] font-mono">
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="iso">ISO</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="front">正面</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="back">背面</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="left">左側面</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="right">右側面</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="top">平面</button>
+        <button class="std-view-btn px-2 py-1 rounded hover:bg-cad-hover text-slate-300" data-view="bottom" id="btn-view-bottom">下面</button>
+        <span class="text-slate-600">|</span>
+        <select id="named-view-select" title="名前付きビュー" style="max-width:7rem"><option value="">名前付きビュー</option></select>
+        <button id="btn-view-save" class="px-2 py-1 rounded hover:bg-cad-hover text-slate-300" title="現在の視点を名前付きビューとして保存">＋保存</button>
+      </div>
+
+      <!-- Cross-Section Cut Panel -->
+      <div id="section-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-rose-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-rose-400">
+          <span>断面カット平面</span>
+          <button id="btn-close-section" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-cad-muted">軸:</span>
+          <select id="section-axis" class="flex-1">
+            <option value="x">X平面 (YZ)</option>
+            <option value="y" selected>Y平面 (XZ 水平)</option>
+            <option value="z">Z平面 (XY 正面)</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between font-mono text-[11px]">
+            <span class="text-cad-muted">オフセット:</span>
+            <span id="section-val-label" class="text-rose-300">15.0 mm</span>
+          </div>
+          <input type="range" id="section-slider" min="-80" max="80" step="0.5" value="15" class="w-full accent-rose-500">
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer">
+          <input type="checkbox" id="section-invert" class="accent-rose-500">
+          <span>カット方向を反転</span>
+        </label>
+      </div>
+
+      <!-- Exploded View Panel -->
+      <div id="explode-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-cad-border p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-slate-200">
+          <span>分解表示</span>
+          <button id="btn-close-explode" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="flex justify-between font-mono text-[11px]">
+          <span class="text-cad-muted">広がり:</span>
+          <span id="explode-val-label" class="text-blue-300">0%</span>
+        </div>
+        <input type="range" id="explode-slider" min="0" max="100" step="1" value="0" class="w-full accent-blue-500">
+        <p class="text-[10px] text-cad-muted leading-relaxed">部品をシーン中心から外側へ広げて表示します（表示だけの機能です）。モデルを編集する前に、スライダーを 0% に戻してください。</p>
+      </div>
+
+      <!-- Numeric Placement Spec Panel -->
+            <div id="nx-split-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-orange-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-orange-400">
+          <span>分割（線・輪郭）</span>
+          <button id="nx-split-close" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <p id="nx-split-note" class="text-cad-muted">曲線全体を指定数に等分します。</p>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">分割数:</span><input type="number" id="nx-split-count" value="4" min="2" max="32" class="w-20 text-right"></div>
+        <button id="nx-split-apply" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">分割する</button>
+      </div>
+      <div id="place-spec-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-lime-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-lime-400">
+          <span>配置指定（次の図形）</span>
+          <button id="btn-close-place-spec" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label class="block"><span class="text-cad-muted">位置 X</span><input type="number" id="ps-x" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">位置 Y</span><input type="number" id="ps-y" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">位置 Z</span><input type="number" id="ps-z" value="0" step="1" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 X°</span><input type="number" id="ps-rx" value="0" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Y°</span><input type="number" id="ps-ry" value="0" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Z°</span><input type="number" id="ps-rz" value="0" step="5" class="w-full text-right"></label>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer">
+          <input type="checkbox" id="ps-ground" checked class="accent-lime-500">
+          <span>床に接地（Yは底面の高さとして扱う）</span>
+        </label>
+        <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer">
+          <input type="checkbox" id="ps-keep" class="accent-lime-500">
+          <span>連続（配置しても解除しない）</span>
+        </label>
+        <button id="ps-arm" class="w-full py-1.5 px-2 bg-cad-surface hover:bg-cad-hover rounded border border-cad-border text-slate-200">有効にする</button>
+        <p class="text-[10px] text-cad-muted leading-relaxed">状態：<span id="ps-state" class="text-slate-300">解除中</span><br>接地ONのとき、X・Zは外形の中心、Yは底面の高さ（0で床の上）です。接地OFFのとき、X・Y・Zは配置座標そのものです。「面に配置」と両方有効なときは、こちらの数値指定が優先されます。通常は1回配置すると自動で解除されます。</p>
+      </div>
+
+      <!-- Top-Right 3D Axis Gizmo -->
+      <div class="absolute top-3 right-3 z-20 pointer-events-none">
+        <canvas id="gizmo-canvas" width="92" height="92" class="rounded-full bg-cad-panel/75 border border-cad-border shadow-lg"></canvas>
+      </div>
+
+      <!-- View Cube + Home (nx拡張): ギズモの下に配置。面クリックで視点切替、🏠でホームビュー -->
+      <div id="nx-viewcube-wrap" style="position:absolute; top:118px; right:12px; width:120px; height:120px; z-index:20;">
+        <button id="nx-viewcube-home" type="button" title="ホームビュー（既定の視点）に戻る" style="position:absolute; top:-6px; left:-6px; width:28px; height:28px; z-index:2; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:15px; line-height:1; border-radius:9999px; background:rgba(21, 27, 38, 0.9); border:1px solid #2b3446; box-shadow:0 4px 14px rgba(0,0,0,0.45);">🏠</button>
+        <canvas id="nx-viewcube" width="120" height="120" title="ビューキューブ（面をクリックすると視点が切り替わります）" style="display:block; cursor:pointer;"></canvas>
+      </div>
+
+      <div id="overlay-labels" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+      <div id="toast-banner" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-cad-surface border border-cad-accent text-white px-4 py-1.5 rounded-full text-xs shadow-2xl font-medium"></div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: INSPECTOR, PARAMETRICS & CAE MASS/COG -->
+    <!-- 右パネル：選んだ部品の位置・寸法・材質・重さなどを表示／変更する場所です -->
+    <aside class="w-72 bg-cad-panel border-l border-cad-border flex flex-col shrink-0 z-20 overflow-y-auto">
+      <div class="px-3 py-2 border-b border-cad-border flex items-center justify-between">
+        <span class="text-xs font-semibold tracking-wide uppercase text-slate-300">インスペクター & CAE</span>
+        <span id="sel-type-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cad-surface text-cad-muted">なし</span>
+      </div>
+
+      <div id="inspector-empty" class="p-6 text-center text-xs text-cad-muted space-y-2 my-auto">
+        <svg class="w-8 h-8 mx-auto text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <p>ソリッドボディまたはCSGフィーチャーノードを選択すると、パラメータ・変換・マテリアルの編集と、質量・重心の確認ができます。</p>
+      </div>
+
+      <div id="inspector-content" class="hidden p-3 space-y-3.5 text-xs">
+        <div>
+          <label class="block text-[10px] uppercase text-cad-muted mb-1">フィーチャー / パーツ名</label>
+          <input type="text" id="prop-name" class="w-full font-sans text-xs py-1">
+        </div>
+
+        <!-- Transform -->
+        <div class="space-y-1.5 pt-2 border-t border-cad-border">
+          <div class="text-[10px] font-semibold uppercase text-cad-muted flex justify-between">
+            <span>変換 (mm / 度)</span>
+            <button id="btn-reset-transform" class="text-blue-400 hover:underline lowercase">リセット</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1 items-center">
+            <span class="text-[11px] text-cad-muted">位置</span>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-rose-400 font-mono">X</span><input type="number" id="pos-x" step="0.5" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-emerald-400 font-mono">Y</span><input type="number" id="pos-y" step="0.5" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-blue-400 font-mono">Z</span><input type="number" id="pos-z" step="0.5" class="w-full pl-4 text-right"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-1 items-center">
+            <span class="text-[11px] text-cad-muted">回転</span>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-rose-400 font-mono">X</span><input type="number" id="rot-x" step="5" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-emerald-400 font-mono">Y</span><input type="number" id="rot-y" step="5" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-blue-400 font-mono">Z</span><input type="number" id="rot-z" step="5" class="w-full pl-4 text-right"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-1 items-center">
+            <span class="text-[11px] text-cad-muted">スケール</span>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-rose-400 font-mono">X</span><input type="number" id="scl-x" step="0.1" min="0.01" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-emerald-400 font-mono">Y</span><input type="number" id="scl-y" step="0.1" min="0.01" class="w-full pl-4 text-right"></div>
+            <div class="relative"><span class="absolute left-1.5 top-1 text-[9px] text-blue-400 font-mono">Z</span><input type="number" id="scl-z" step="0.1" min="0.01" class="w-full pl-4 text-right"></div>
+          </div>
+        </div>
+
+        <!-- Bounding Box -->
+        <div class="space-y-1 pt-2 border-t border-cad-border">
+          <div class="text-[10px] font-semibold uppercase text-cad-muted">バウンディングボックス (mm)</div>
+          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[11px]">
+            <div class="bg-cad-bg p-1 rounded border border-cad-border"><div class="text-[9px] text-cad-muted">W (X)</div><div id="bbox-w" class="text-white font-semibold">0.0</div></div>
+            <div class="bg-cad-bg p-1 rounded border border-cad-border"><div class="text-[9px] text-cad-muted">H (Y)</div><div id="bbox-h" class="text-white font-semibold">0.0</div></div>
+            <div class="bg-cad-bg p-1 rounded border border-cad-border"><div class="text-[9px] text-cad-muted">D (Z)</div><div id="bbox-d" class="text-white font-semibold">0.0</div></div>
+          </div>
+        </div>
+
+        <!-- Parametric Feature Controls -->
+        <div id="parametric-section" class="space-y-1.5 pt-2 border-t border-cad-border">
+          <div class="text-[10px] font-semibold uppercase text-amber-400">パラメトリック寸法</div>
+          <div id="parametric-fields" class="space-y-1.5"></div>
+        </div>
+
+        <!-- マテリアル（材質） -->
+        <div class="space-y-1.5 pt-2 border-t border-cad-border">
+          <div class="text-[10px] font-semibold uppercase text-cad-muted">マテリアル（材質）</div>
+          <select id="mat-preset" class="w-full py-1 font-sans text-xs">
+            <option value="aluminum">アルミニウム 6061-T6 (2.70 g/cm³)</option>
+            <option value="steel">ステンレス鋼 304 (7.85 g/cm³)</option>
+            <option value="brass">真鍮 C360 (8.50 g/cm³)</option>
+            <option value="titanium">チタン Ti-6Al-4V (4.43 g/cm³)</option>
+            <option value="anodized_blue">アルマイトブルー アルミ (2.70 g/cm³)</option>
+            <option value="pla">PLA ホワイト (1.24 g/cm³)</option>
+            <option value="abs">ABS マットブラック (1.04 g/cm³)</option>
+            <option value="acrylic">アクリル クリア (1.18 g/cm³)</option>
+          </select>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <div class="flex items-center justify-between bg-cad-bg px-2 py-1 rounded border border-cad-border">
+              <span class="text-[10px] text-cad-muted">色</span>
+              <input type="color" id="mat-color" value="#c4cdd6" class="w-6 h-4 bg-transparent border-none cursor-pointer">
+            </div>
+            <div class="flex items-center justify-between bg-cad-bg px-2 py-1 rounded border border-cad-border">
+              <span class="text-[10px] text-cad-muted">不透明度</span>
+              <input type="number" id="mat-opacity" min="0.1" max="1" step="0.1" value="1" class="w-12 text-right">
+            </div>
+          </div>
+          <div class="space-y-1 text-[10px]">
+            <div class="flex justify-between text-cad-muted"><span>金属度</span><span id="lbl-metal">0.85</span></div>
+            <input type="range" id="mat-metal" min="0" max="1" step="0.05" value="0.85" class="w-full accent-blue-500">
+            <div class="flex justify-between text-cad-muted"><span>粗さ</span><span id="lbl-rough">0.28</span></div>
+            <input type="range" id="mat-rough" min="0.05" max="1" step="0.05" value="0.28" class="w-full accent-blue-500">
+          </div>
+        </div>
+
+        <!-- CAE Mass, Volume & Center of Gravity -->
+        <div class="space-y-1 pt-2 border-t border-cad-border bg-[#12151b] p-2.5 rounded border">
+          <div class="text-[10px] font-semibold uppercase text-emerald-400 flex items-center justify-between">
+            <span>CAE 質量・慣性</span>
+            <label class="flex items-center gap-1 text-[9px] text-slate-300 cursor-pointer">
+              <input type="checkbox" id="chk-show-cog" checked class="accent-emerald-400">重心マーカー
+            </label>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono">
+            <span class="text-cad-muted">体積:</span>
+            <span id="prop-volume" class="text-slate-200">0.00 cm³</span>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono">
+            <span class="text-cad-muted">表面積:</span>
+            <span id="prop-area" class="text-slate-200">0.0 mm²</span>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono">
+            <span class="text-cad-muted">推定質量:</span>
+            <span id="prop-mass" class="text-amber-400 font-semibold">0.00 g</span>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono pt-1 border-t border-cad-border/60">
+            <span class="text-cad-muted">重心:</span>
+            <span id="prop-cog" class="text-emerald-300">0.0, 0.0, 0.0</span>
+          </div>
+        </div>
+      </div>
+      <!-- CAE 構造解析（FEM）：選んだ立体に力をかけたときの応力・変形を計算します -->
+      <div id="fem-panel" class="p-3 space-y-2.5 text-xs border-t border-cad-border bg-[#101319]">
+        <div class="text-[10px] font-semibold uppercase text-rose-400 flex items-center justify-between">
+          <span>CAE 構造解析（FEM）</span>
+          <span class="text-[9px] text-cad-muted normal-case">ボクセル法・線形静解析</span>
+        </div>
+
+        <button id="fem-btn-demo" class="w-full py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold">デモ（片持ち梁）を実行</button>
+        <div class="flex gap-1.5">
+          <select id="fem-sample" class="flex-1 py-1 font-sans text-xs">
+            <option value="cantilever">サンプル：片持ち梁</option>
+            <option value="plateHole">サンプル：穴あきプレート</option>
+            <option value="lbracket">サンプル：Lブラケット</option>
+            <option value="steppedShaft">サンプル：段付き丸棒</option>
+          </select>
+          <button id="fem-btn-sample" class="px-2.5 py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">読込</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div>
+            <label class="block text-[10px] uppercase text-cad-muted mb-1">材料</label>
+            <select id="fem-mat" class="w-full py-1 font-sans text-xs">
+              <option value="steel">鋼材（E 200 GPa / 降伏 250 MPa）</option>
+              <option value="aluminum">アルミニウム（E 70 GPa / 降伏 150 MPa）</option>
+              <option value="stainless">ステンレス（E 193 GPa / 降伏 200 MPa）</option>
+              <option value="abs">樹脂 ABS（E 2.3 GPa / 降伏 40 MPa）</option>
+              <option value="custom">カスタム（E・νを入力）</option>
+            </select>
+          </div>
+          <div id="fem-custom-row" class="hidden grid grid-cols-3 gap-1.5">
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">E (GPa)</label><input type="number" id="fem-custom-e" value="200" step="1" min="0.001" class="w-full text-right"></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">ν</label><input type="number" id="fem-custom-nu" value="0.30" step="0.01" min="0" max="0.49" class="w-full text-right"></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">降伏 (MPa)</label><input type="number" id="fem-custom-yield" value="250" step="10" min="0" class="w-full text-right"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="block text-[10px] uppercase text-cad-muted mb-1">固定面</label>
+              <select id="fem-fix" class="w-full py-1 font-sans text-xs">
+                <option value="ymin" selected>下面（Y最小）</option>
+                <option value="ymax">上面（Y最大）</option>
+                <option value="xmin">左面（X最小）</option>
+                <option value="xmax">右面（X最大）</option>
+                <option value="zmin">前面（Z最小）</option>
+                <option value="zmax">後面（Z最大）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-cad-muted mb-1">荷重面</label>
+              <select id="fem-loadface" class="w-full py-1 font-sans text-xs">
+                <option value="opposite" selected>固定面の反対側</option>
+                <option value="ymin">下面（Y最小）</option>
+                <option value="ymax">上面（Y最大）</option>
+                <option value="xmin">左面（X最小）</option>
+                <option value="xmax">右面（X最大）</option>
+                <option value="zmin">前面（Z最小）</option>
+                <option value="zmax">後面（Z最大）</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="block text-[10px] uppercase text-cad-muted mb-1">荷重の方向</label>
+              <select id="fem-dir" class="w-full py-1 font-sans text-xs">
+                <option value="in" selected>面に垂直（押す）</option>
+                <option value="out">面に垂直（引く）</option>
+                <option value="down">下向き</option>
+                <option value="up">上向き</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-cad-muted mb-1">荷重 F (N)</label>
+              <input type="number" id="fem-force" value="200" step="10" class="w-full text-right py-1">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase text-cad-muted mb-1">解像度（格子の細かさ）</label>
+            <select id="fem-res" class="w-full py-1 font-sans text-xs">
+              <option value="coarse">粗い（最大16分割・速い）</option>
+              <option value="normal" selected>普通（最大24分割）</option>
+              <option value="fine">細かい（最大32分割・高精度）</option>
             </select>
           </div>
         </div>
-      </div>
 
-      <div class="panel-section">
-        <div class="panel-header">
-          <span>画層 (レイヤー)</span>
-          <button class="btn" id="btnAddLayer" style="padding:2px 6px; font-size:10px;">+ 追加</button>
-        </div>
-        <div class="panel-body">
-          <div class="layer-list" id="layerList"></div>
-        </div>
-      </div>
+        <button id="fem-btn-run" class="w-full py-1.5 rounded bg-cad-accent hover:bg-blue-500 text-white font-semibold">解析実行</button>
 
-      <div class="panel-section" style="flex:1; overflow:hidden;">
-        <div class="panel-header">
-          <span>オブジェクトプロパティ</span>
-          <span id="selCount" style="color:var(--accent);">0 選択</span>
-        </div>
-        <div class="panel-body" id="propPanel">
-          <div style="color:var(--text-muted); text-align:center; padding:16px 0;">
-            図形を選択すると座標・太さ・線種・寸法方向・引出先端・面積を編集できます
+        <div id="fem-progress" class="hidden space-y-1">
+          <div class="flex justify-between text-[10px] text-cad-muted">
+            <span id="fem-stage">準備中…</span><span id="fem-pct">0%</span>
+          </div>
+          <div class="h-2 rounded bg-cad-bg border border-cad-border overflow-hidden">
+            <div id="fem-bar" class="h-full bg-rose-500" style="width:0%"></div>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Bottom Command & Status -->
-  <div class="bottom-area">
-    <div class="cmd-quick-bar" id="cmdQuickBar">
-      <button class="chip-btn" data-cmd="XL">XL 無限補助</button>
-      <button class="chip-btn" data-cmd="H">H 水平補助</button>
-      <button class="chip-btn" data-cmd="V">V 垂直補助</button>
-      <button class="chip-btn" data-cmd="CL">CL 中心線</button>
-      <button class="chip-btn" data-cmd="DIM">DIM 寸法(方向指定)</button>
-      <button class="chip-btn" data-cmd="LD">LD 引出線</button>
-      <button class="chip-btn" data-cmd="HATCH">HATCH 塗潰/網掛</button>
-      <button class="chip-btn" data-cmd="CN">CN コーナー</button>
-      <button class="chip-btn" data-cmd="TR">TR トリム/消去</button>
-      <button class="chip-btn" data-cmd="F">F 面取/R</button>
-      <button class="chip-btn" data-cmd="CH">CH 面取C</button>
-      <button class="chip-btn" data-cmd="SC">SC 拡大縮小</button>
-      <button class="chip-btn" data-cmd="AR">AR 配列</button>
-      <button class="chip-btn" data-cmd="BR">BR 切断</button>
-      <button class="chip-btn" data-cmd="RD">RD 半径</button>
-      <button class="chip-btn" data-cmd="DD">DD 直径</button>
-      <button class="chip-btn" data-cmd="O">O 複線</button>
-      <button class="chip-btn" data-cmd="AREA">AREA 面積計測</button>
-      <button class="chip-btn" id="btnClearXlines">補助線全消去</button>
-      <button class="chip-btn" id="btnRecentFiles">最近のファイル</button>
-      <button class="chip-btn" id="btnCompare">図面比較</button>
-      <button class="chip-btn" data-cmd="BLOCK">BLOCK ブロック化</button>
-      <button class="chip-btn" data-cmd="INSERT">INSERT 挿入</button>
-      <button class="chip-btn" data-cmd="XP">XP 分解</button>
-      <input type="file" id="compareFileInput" accept=".json" style="display:none">
-    </div>
-    <div class="cmd-history" id="cmdHistory">SELENE 2D CAD Complete Offline 起動完了（Jw操作・高精度OSNAP・オフライン対応）。</div>
-    <div class="cmd-input-bar">
-      <span class="cmd-prompt" id="cmdPrompt">コマンド:</span>
-      <input type="text" id="cmdInput" placeholder="コマンド(L, PL, REC, POL, C, A, CL, XL, H, V, HATCH, DIM, LD, CN, TR, F, O, AREA) または座標(@50,0 / 100,50)・数値..." autocomplete="off">
-    </div>
-    <div class="statusbar">
-      <div class="status-toggles">
-        <button class="st-btn jw-on" id="togJwMode" title="Jw_cad操作モード (右ドラッグクロックメニュー / 右クリック読取 / 両ボタンドラッグ)">⏱ Jw操作</button>
-        <div class="divider-v" style="height:14px;"></div>
-        <button class="st-btn on" id="togGrid" title="グリッド表示 (F7)">⊞ GRID</button>
-        <button class="st-btn snap-on" id="togSnapGrid" title="グリッド吸着 (F9)">🧲 GRID SNAP</button>
-        <button class="st-btn on" id="togOrtho" title="直交モード (F8)" style="display:none;"></button>
-        <button class="st-btn" id="togOrthoBtn" title="直交モード (F8)">⊥ ORTHO (F8)</button>
-        <div class="divider-v" style="height:14px;"></div>
-        <button class="st-btn snap-on" id="snapEndpoint" title="端点スナップ">□ 端点</button>
-        <button class="st-btn snap-on" id="snapMidpoint" title="中点スナップ">△ 中点</button>
-        <button class="st-btn snap-on" id="snapCenter" title="中心スナップ">○ 中心</button>
-        <button class="st-btn snap-on" id="snapIntersection" title="交点スナップ">✕ 交点</button>
-      </div>
-      <div style="color:var(--text-muted);" id="snapStatus">スナップ: 待機中</div>
-    </div>
-  </div>
-
-  <!-- Image Trace Modal (Ver.20261202.2.10) -->
-  <div class="modal-backdrop" id="traceModal" style="display:none;">
-    <div class="modal-box" style="width:640px;">
-      <div class="modal-header">
-        <span>画像トレース（ベクター変換）</span>
-        <button class="btn" id="btnCloseTrace">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="prop-row">
-          <label>拾うレベル</label>
-          <input type="range" id="traceLevel" min="0" max="100" step="1" value="50" style="flex:1;">
-          <span id="traceLevelVal">50</span>
-          <span style="color:var(--text-muted);">左で線が少なく、右で多くなります</span>
-        </div>
-        <div class="prop-row">
-          <label>レベル</label>
-          <button class="btn" data-trace-preset="coarse">粗め</button>
-          <button class="btn" data-trace-preset="std">標準</button>
-          <button class="btn" data-trace-preset="fine">細かめ</button>
-          <span style="color:var(--text-muted);">押すと下の調整がまとめて切り替わります</span>
-        </div>
-        <div class="trace-previews">
-          <div class="trace-pane">
-            <div class="trace-pane-title">元の画像</div>
-            <img id="traceOrigImg" alt="元の画像">
+        <div id="fem-results" class="hidden space-y-1.5">
+          <div class="space-y-1 bg-cad-bg p-2 rounded border border-cad-border font-mono text-[11px]">
+            <div class="flex justify-between"><span class="text-cad-muted">最大応力（ミーゼス）:</span><span id="fem-res-stress" class="text-rose-300 font-semibold">—</span></div>
+            <div class="flex justify-between"><span class="text-cad-muted">最大変位:</span><span id="fem-res-disp" class="text-slate-200">—</span></div>
+            <div class="flex justify-between"><span class="text-cad-muted">安全率（降伏/最大応力）:</span><span id="fem-res-sf" class="text-emerald-300 font-semibold">—</span></div>
+            <div id="fem-res-info" class="text-[9px] text-cad-muted pt-1 border-t border-cad-border/60">—</div>
           </div>
-          <div class="trace-pane">
-            <div class="trace-pane-title">変換結果（プレビュー）</div>
-            <div id="traceSvgBox"></div>
+          <div id="fem-legend" class="hidden space-y-0.5">
+            <div class="h-2.5 rounded" style="background: linear-gradient(90deg, rgb(38,89,255), rgb(0,217,255), rgb(26,230,89), rgb(255,230,26), rgb(255,38,26))"></div>
+            <div class="flex justify-between text-[9px] text-cad-muted font-mono"><span id="fem-legend-min">0 MPa</span><span>応力</span><span id="fem-legend-max">—</span></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-cad-muted">変形倍率</span>
+            <input type="number" id="fem-scale" value="100" step="10" min="0" class="w-20 text-right">
+            <span class="text-[10px] text-cad-muted">倍</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="fem-btn-stress" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">応力マップ</button>
+            <button id="fem-btn-deform" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">変形表示</button>
+            <button id="fem-btn-anim" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">変形アニメ再生</button>
+            <button id="fem-btn-restore" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">元に戻す</button>
           </div>
         </div>
-        <div class="prop-row">
-          <label>色数</label>
-          <input type="range" id="traceColors" min="2" max="16" step="1" value="4">
-          <span id="traceColorsVal">4色</span>
-        </div>
-        <div class="prop-row">
-          <label>小さい線を消す</label>
-          <input type="range" id="traceOmit" min="0" max="60" step="1" value="20">
-          <span id="traceOmitVal">20</span>
-        </div>
-        <div class="prop-row">
-          <label>ぼかし</label>
-          <input type="range" id="traceBlur" min="0" max="10" step="1" value="0">
-          <span id="traceBlurVal">0</span>
-        </div>
-        <div class="prop-row">
-          <label>輪郭の単純さ</label>
-          <input type="range" id="traceSmooth" min="0.5" max="5" step="0.5" value="1.5">
-          <span id="traceSmoothVal">1.5</span>
-        </div>
-        <div class="prop-row">
-          <label>線の数</label>
-          <span id="traceCount">―</span>
-          <span id="traceBusy" style="display:none;">変換中…</span>
-        </div>
-        <p class="trace-note">線が細切れになる時は「小さい線を消す」を上げるか、「ぼかし」を少し入れてみてください。取り込むと図形として図面に追加されます（大きさは画像のピクセル相当になります）。</p>
-        <div class="trace-actions">
-          <button class="btn" id="btnTraceCancel">やめる</button>
-          <button class="btn" id="btnTraceApply">取り込む</button>
-        </div>
+
+        <p class="text-[9px] leading-relaxed text-cad-muted">注意：ボクセル（マス目）近似のため、応力値は目安です。設計の比較や弱点の把握に使い、精密な強度保証には使えません。</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- UNIVERSAL MODAL -->
+  <!-- 共通の小窓（モーダル）。シェル化や平面展開など、いろいろな機能が使い回します -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-cad-panel border border-cad-border rounded-lg shadow-2xl w-80 p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-cad-border pb-2">
+        <h3 id="modal-title" class="font-semibold text-white text-sm">ツールオプション</h3>
+        <button id="modal-close" class="text-cad-muted hover:text-white">✕</button>
+      </div>
+      <div id="modal-body" class="space-y-3"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-cad-border">
+        <button id="modal-cancel" class="px-3 py-1.5 rounded bg-cad-surface hover:bg-cad-hover text-slate-300">キャンセル</button>
+        <button id="modal-apply" class="px-3 py-1.5 rounded bg-cad-accent hover:bg-blue-500 text-white font-semibold">適用</button>
       </div>
     </div>
   </div>
 
-  <!-- PDF Import Modal -->
-  <div class="modal-backdrop" id="pdfModal" style="display:none;">
-    <div class="modal-box" style="width:560px;">
-      <div class="modal-header">
-        <span>PDF取り込み</span>
-        <button class="btn" id="btnClosePdf">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="trace-note" id="pdfModalFile">ファイル: </p>
-        <canvas id="pdfPreview" width="520" height="240" style="width:100%;height:auto;background:#10151f;border:1px solid var(--border);border-radius:4px;"></canvas>
-        <div class="prop-row">
-          <label>ページ</label>
-          <input type="text" id="pdfPages" placeholder="空欄で全ページ（例： 2 / 1,3 / 2-4）" style="flex:1;">
-        </div>
-        <div class="prop-row">
-          <label>取り込み方</label>
-          <label><input type="radio" name="pdfMode" value="edit"> 編集モード</label>
-          <label><input type="radio" name="pdfMode" value="underlay"> 下絵モード</label>
-        </div>
-        <div class="prop-row" id="pdfLevelRow">
-          <label>線の結合</label>
-          <select id="pdfLevel">
-            <option value="none">なし（そのまま）</option>
-            <option value="weak">弱（0.5mmまで）</option>
-            <option value="std">標準（1mmまで）</option>
-            <option value="strong">強（3mmまで）</option>
-          </select>
-        </div>
-        <div class="prop-row" id="pdfULevelRow">
-          <label>拾うレベル</label>
-          <input type="range" id="pdfULevel" min="0" max="100" step="1" value="100" style="flex:1;">
-          <span id="pdfULevelVal">100</span>
-          <span style="color:var(--text-muted);">下絵用：左で短い線が消えます</span>
-        </div>
-        <div class="prop-row">
-          <label>予定</label>
-          <span id="pdfModalCount">―</span>
-        </div>
-        <p class="trace-note" id="pdfModalStatus">解析中…</p>
-        <p class="trace-note">編集モードは線を1本ずつ直せますが、線が多いと重くなります。下絵モードは1枚の下絵として敷くので軽く、上からなぞる使い方に向いています（下絵の線は編集できません）。</p>
-        <div class="trace-actions">
-          <button class="btn" id="btnPdfCancel">やめる</button>
-          <button class="btn" id="btnPdfApply">取り込む</button>
-        </div>
+  <!-- STATUS BAR -->
+  <!-- 一番下の細い帯：部品数や自動保存の時刻などを表示します -->
+  <footer class="h-6 bg-[#0b0d11] border-t border-cad-border px-3 flex items-center justify-between text-[11px] font-mono text-cad-muted shrink-0 z-30">
+    <div class="flex items-center gap-3 truncate">
+      <span id="status-hint" class="text-blue-400 truncate">準備完了 — パラメトリックCSG + CAE + 2D図面エンジン起動中</span>
+      <div class="flex items-center gap-1 shrink-0">
+        <span class="text-cad-muted">CMD&gt;</span>
+        <input id="cmd-input" type="text" placeholder="コマンド / 数値 (Enter)" style="width:11rem" autocomplete="off" spellcheck="false">
+        <button id="btn-cmd-history" class="px-1.5 py-0.5 rounded bg-cad-surface border border-cad-border text-cad-muted hover:text-white" title="コマンド履歴">履歴</button>
       </div>
     </div>
-  </div>
-
-  <!-- Print / PDF Modal -->
-  <div class="modal-backdrop" id="printModal" style="display:none;">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span>印刷 / PDF出力設定（倍率・対象線フィルタ）</span>
-        <button class="btn" id="btnClosePrint">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="prop-row">
-          <label>用紙サイズ</label>
-          <select id="printPaper">
-            <option value="A4_L" selected>A4 横 (297 × 210 mm)</option>
-            <option value="A4_P">A4 縦 (210 × 297 mm)</option>
-            <option value="A3_L">A3 横 (420 × 297 mm)</option>
-            <option value="A3_P">A3 縦 (297 × 420 mm)</option>
-            <option value="A2_L">A2 横 (594 × 420 mm)</option>
-          </select>
-        </div>
-        <div class="prop-row">
-          <label>出力倍率</label>
-          <select id="printScale">
-            <option value="fit" selected>用紙に自動フィット</option>
-            <option value="1">1 : 1 (実寸 100%)</option>
-            <option value="0.5">1 : 2 (50%)</option>
-            <option value="0.2">1 : 5 (20%)</option>
-            <option value="0.1">1 : 10 (10%)</option>
-            <option value="0.02">1 : 50 (2%)</option>
-            <option value="0.01">1 : 100 (1%)</option>
-            <option value="custom">任意倍率を入力...</option>
-          </select>
-        </div>
-        <div class="prop-row" id="printCustomScaleRow" style="display:none;">
-          <label>倍率数値</label>
-          <input type="number" id="printCustomScaleVal" step="any" value="1.0" placeholder="例: 1.5 または 0.25">
-        </div>
-        <div class="prop-row">
-          <label>出力対象</label>
-          <select id="printFilterMode">
-            <option value="all" selected>表示中のすべての図形・寸法・中心線</option>
-            <option value="mainOnly">中の線だけ出力（補助線・中心線・寸法を除外）</option>
-            <option value="noAux">無限補助線(XLINE)のみ除外</option>
-          </select>
-        </div>
-        <div class="prop-row">
-          <label>カラー設定</label>
-          <select id="printColorMode">
-            <option value="mono" selected>白黒製図モード（白背景・黒線）</option>
-            <option value="colorLight">カラー（白背景・レイヤー色）</option>
-            <option value="dark">画面そのまま（ダーク背景）</option>
-          </select>
-        </div>
-        <div class="prop-row">
-          <label>白黒印刷</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="checkbox" id="printMono" checked style="width:auto; margin-right:4px;">モノクロで印刷する（ON時はカラー設定より優先）
-          </span>
-        </div>
-        <div class="prop-row">
-          <label>図面枠</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="checkbox" id="printFrame" checked style="width:auto; margin-right:4px;">用紙の端から余白を取った枠線を描く
-          </span>
-        </div>
-        <div class="prop-row">
-          <label>表題欄</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="checkbox" id="printTitleBlock" checked style="width:auto; margin-right:4px;">右下に表題欄（図名・縮尺・日付・作成者）を描く
-          </span>
-        </div>
-        <div class="prop-row">
-          <label>図名</label>
-          <input type="text" id="printDocTitle" placeholder="無題" style="flex:1;">
-        </div>
-        <div class="prop-row">
-          <label>作成者</label>
-          <input type="text" id="printAuthor" value="Snow Moon" style="flex:1;">
-        </div>
-        <div class="prop-row">
-          <label>線の太さ補正</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="checkbox" id="printLineBoost" checked style="width:auto; margin-right:4px;">線幅を用紙の実寸(mm)基準に換算し、細い線を底上げする
-          </span>
-        </div>
-        <div class="prop-row">
-          <label>斜め立体図</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="checkbox" id="printIso" checked style="width:auto; margin-right:4px;">印刷時のみ右上にアイソメ線画を出す（プレビューには出ません）
-          </span>
-        </div>
-        <div class="prop-row">
-          <label>立体図の高さ</label>
-          <span style="flex:1; text-align:left; font-size:11px; color:var(--text-muted);">
-            <input type="number" id="printIsoHeight" value="10" min="0" step="1" style="width:80px;"> mm の高さで押し出して描く
-          </span>
-        </div>
-        <div class="print-preview-wrap">
-          <canvas id="printPreviewCanvas" width="440" height="300"></canvas>
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
-          <button class="btn" id="btnDownloadPrintPng">高解像度PNG保存</button>
-          <button class="btn primary" id="btnExecutePrint">🖨 印刷 / PDFとして保存</button>
-        </div>
-      </div>
+    <div id="cmd-history-pop" class="hidden fixed left-3 overflow-y-auto bg-cad-panel border border-cad-border rounded shadow-2xl p-2 font-mono" style="bottom:2rem;z-index:45;width:24rem;max-width:90vw;max-height:14rem"></div>
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="status-cursor">X 0.0, Y 0.0, Z 0.0 mm</span>
+      <span>|</span>
+      <span id="status-tris">ポリゴン数: 0</span>
+      <span>|</span>
+      <span id="status-autosave" class="text-emerald-500"></span>
     </div>
+  </footer>
+
+  <!-- 右クリックメニュー／クロックメニュー（機能拡張パック用） -->
+  <div id="ctx-menu" class="hidden fixed bg-cad-panel border border-cad-border rounded-md shadow-2xl py-1" style="z-index:60;min-width:11rem"></div>
+  <div id="clock-menu" class="hidden fixed" style="z-index:60;pointer-events:none">
+    <canvas id="clock-canvas" width="220" height="220"></canvas>
   </div>
 
-  <!-- Help / Shortcut Modal (from selene_2d) -->
-  <div class="modal-backdrop" id="helpModal" style="display:none;">
-    <div class="modal-box" style="width:620px;">
-      <div class="modal-header">
-        <span>SELENE 2D CAD 操作ガイド & Jw操作・ショートカット</span>
-        <button class="btn" id="btnCloseHelp">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="help-grid">
-          <div>
-            <h4>Jw_cad風マウス操作 (⏱ Jw操作 ON時)</h4>
-            <ul>
-              <li><strong>右ボタンドラッグ:</strong> クロックメニュー表示（12時:線分, 1時:円, 2時:円弧, 3時:矩形, 4時:連続線, 5時:中心線, 6時:寸法, 7時:文字, 8時:移動, 9時:複写, 10時:回転, 11時:削除）</li>
-              <li><strong>右クリック (単押し):</strong> 端点・中点・中心・交点へ即座に吸着確定（読取点指定）。ただし選択ツールで図形の上を押した場合はコンテキストメニュー（複写/移動/削除/レイヤー変更など）を表示</li>
-              <li><strong>左右両ボタンドラッグ:</strong> 画面移動(パン) / 右上ドラッグで全体表示 / 左下ドラッグで縮小</li>
-            </ul>
-            <h4 style="margin-top:10px;">選択・精密作図</h4>
-            <ul>
-              <li><strong>ドラッグ選択:</strong> 左→右で窓選択(青)、右→左で交差選択(緑)</li>
-              <li><strong>選択中ドラッグ:</strong> 選択済み図形をそのままドラッグ移動</li>
-              <li><strong>座標・数値入力:</strong> <kbd>100,50</kbd> / <kbd>@50,0</kbd> / 作図中に長さ・半径数値入力</li>
-            </ul>
-          </div>
-          <div>
-            <h4>キーボードショートカット</h4>
-            <ul>
-              <li><kbd>L</kbd> 線分 / <kbd>PL</kbd>(<kbd>P</kbd>) 連続線 / <kbd>REC</kbd>(<kbd>R</kbd>) 矩形</li>
-              <li><kbd>POL</kbd> 正多角形 / <kbd>C</kbd> 円 / <kbd>A</kbd> 3点円弧</li>
-              <li><kbd>CL</kbd> 中心線 / <kbd>XL</kbd>(<kbd>H</kbd>/<kbd>V</kbd>) 無限補助線</li>
-              <li><kbd>HATCH</kbd> 網掛け・塗潰 / <kbd>DIM</kbd>(<kbd>D</kbd>) 寸法 / <kbd>LD</kbd> 引出線</li>
-              <li><kbd>T</kbd> 文字記入 / <kbd>M</kbd> 移動 / <kbd>CO</kbd> 複写 / <kbd>RO</kbd> 回転</li>
-              <li><kbd>MI</kbd> 鏡像 / <kbd>O</kbd> 複線 / <kbd>CN</kbd> コーナー / <kbd>TR</kbd> トリム</li>
-              <li><kbd>F</kbd> 面取りR / <kbd>DIV</kbd> 等分割 / <kbd>DI</kbd> 計測 / <kbd>AREA</kbd> 面積</li>
-              <li><kbd>EL</kbd> 楕円 / <kbd>SPL</kbd> スプライン / <kbd>CH</kbd> 面取りC / <kbd>SC</kbd> 拡大縮小</li>
-              <li><kbd>AR</kbd> 配列 / <kbd>BR</kbd> 切断 / <kbd>RD</kbd> 半径寸法 / <kbd>DD</kbd> 直径寸法 / <kbd>PO</kbd> 点</li>
-              <li><kbd>BLOCK</kbd> ブロック化 / <kbd>INSERT</kbd> ブロック挿入 / <kbd>XP</kbd> ブロック分解</li>
-              <li><kbd>F7</kbd> グリッド / <kbd>F8</kbd> 直交 / <kbd>F9</kbd> グリッド吸着</li>
-              <li><kbd>Ctrl+Z</kbd> 戻す / <kbd>Ctrl+Y</kbd> やり直す / <kbd>Ctrl+A</kbd> 全選択</li>
-            </ul>
-          </div>
-        </div>
-        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-          <button class="btn primary" id="btnCloseHelpBottom">閉じる</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- 図面印刷専用エリア（印刷時のみ表示） -->
+  <div id="print-area"></div>
 
-  <!-- Recent Files Modal -->
-  <div class="modal-backdrop" id="recentModal" style="display:none;">
-    <div class="modal-box" style="width:520px;">
-      <div class="modal-header">
-        <span>最近読み込んだファイル</span>
-        <button class="btn" id="btnCloseRecent">✕</button>
-      </div>
-      <div class="modal-body">
-        <div id="recentList"></div>
-        <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">※ブラウザの仕様上、ファイルそのものを自動で再オープンすることはできません。「読込」ボタンから同じファイルを選び直してください。</div>
-        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-          <button class="btn primary" id="btnCloseRecentBottom">閉じる</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast-banner" id="toastBanner"></div>
-
-  <script src="js/state.js?b=2026120217"></script>
-  <script src="js/geometry.js?b=2026120217"></script>
-  <script src="js/renderer.js?b=2026120217"></script>
-  <script src="js/imagetracer.js?b=2026120217"></script>
-  <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120217"></script>
-  <script src="js/sample.js?b=2026120217"></script>
-  <script src="js/app.js?b=2026120217"></script>
-  <script>
-  // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
-  (function () {
-    document.getElementById('mBtnOpen').addEventListener('click', function () {
-      document.getElementById('fileInput').click();
-    });
-    document.getElementById('mBtnDemo').addEventListener('click', function () {
-      document.getElementById('btnSample').click();
-    });
-    document.getElementById('mBtnClear').addEventListener('click', function () {
-      document.getElementById('btnNew').click();
-    });
-  })();
-  </script>
+  <script src="js/imagetracer.js?b=2026120316"></script>
+  <script src="js/app.js?b=2026120316"></script>
 </body>
 </html>
