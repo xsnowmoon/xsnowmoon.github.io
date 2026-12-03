@@ -35106,6 +35106,7 @@ function nxPtRefreshHandles() {
   scene.add(nxPt.group);
 }
 function nxPtSetMode(on) {
+  if (on && typeof nxMesh !== "undefined" && nxMesh.on) nxMeshSetMode(false);
   nxPt.on = on;
   document.getElementById("btn-point-edit").classList.toggle("active", on);
   if (typeof transformControls !== "undefined") transformControls.enabled = !on;
@@ -35210,6 +35211,727 @@ function nxPtEndDrag() {
 }
 renderer.domElement.addEventListener("pointerup", nxPtEndDrag);
 renderer.domElement.addEventListener("pointercancel", nxPtEndDrag);
+
+/* ----- 回転の数字指定パネル＋Ctrl+矢印キー回転 Ver.20261203.2.17 で追加 ----- */
+var nxRotOpen = false;
+function nxRotBody() {
+  if (selectedIds.length !== 1) return null;
+  const b = findNodeById(selectedIds[0]);
+  return b && !b.parentId ? b : null;
+}
+function nxRotSync() {
+  if (!nxRotOpen) return;
+  const b = nxRotBody();
+  const ids = ["nx-rot-x", "nx-rot-y", "nx-rot-z"];
+  const axes = ["x", "y", "z"];
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el || document.activeElement === el) return;
+    el.value = b ? MathUtils.radToDeg(b.mesh.rotation[axes[i]]).toFixed(1) : "";
+  });
+}
+function nxRotApply(save) {
+  const b = nxRotBody();
+  if (!b) return;
+  const v = (id) => parseFloat(document.getElementById(id).value) || 0;
+  b.mesh.rotation.set(MathUtils.degToRad(v("nx-rot-x")), MathUtils.degToRad(v("nx-rot-y")), MathUtils.degToRad(v("nx-rot-z")));
+  b.mesh.updateMatrixWorld(true);
+  updateInspectorUI(true);
+  if (save) saveHistorySnapshot();
+}
+document.getElementById("btn-rot-panel").addEventListener("click", () => {
+  nxRotOpen = !nxRotOpen;
+  document.getElementById("nx-rot-panel").classList.toggle("hidden", !nxRotOpen);
+  document.getElementById("btn-rot-panel").classList.toggle("active", nxRotOpen);
+  if (nxRotOpen && !nxRotBody()) showToast("角度：回転させたい立体を1つ選んでください", true);
+  nxRotSync();
+});
+document.getElementById("nx-rot-close").addEventListener("click", () => {
+  nxRotOpen = false;
+  document.getElementById("nx-rot-panel").classList.add("hidden");
+  document.getElementById("btn-rot-panel").classList.remove("active");
+});
+["nx-rot-x", "nx-rot-y", "nx-rot-z"].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener("input", () => nxRotApply(false));
+  el.addEventListener("change", () => nxRotApply(true));
+});
+transformControls.addEventListener("change", () => nxRotSync());
+renderer.domElement.addEventListener("pointerup", () => setTimeout(nxRotSync, 0));
+window.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+  const ae = document.activeElement;
+  if (ae && ["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName)) return;
+  const b = nxRotBody();
+  if (!b) return;
+  e.preventDefault();
+  const step = MathUtils.degToRad(e.shiftKey ? 45 : 15);
+  if (e.key === "ArrowLeft") b.mesh.rotation.y -= step;
+  if (e.key === "ArrowRight") b.mesh.rotation.y += step;
+  if (e.key === "ArrowUp") b.mesh.rotation.x -= step;
+  if (e.key === "ArrowDown") b.mesh.rotation.x += step;
+  b.mesh.updateMatrixWorld(true);
+  updateInspectorUI(true);
+  nxRotSync();
+  saveHistorySnapshot();
+});
+
+/* ----- 断面カットのCTスイープ Ver.20261203.2.17 で追加 ----- */
+var nxSectionCT = { on: false, dir: 1, last: 0, raf: 0 };
+function nxSectionCTStop() {
+  nxSectionCT.on = false;
+  if (nxSectionCT.raf) cancelAnimationFrame(nxSectionCT.raf);
+  nxSectionCT.raf = 0;
+  const btn = document.getElementById("section-ct-btn");
+  if (btn) btn.textContent = "▶ CTスイープ再生";
+}
+function nxSectionCTStep(ts) {
+  if (!nxSectionCT.on) return;
+  const slider = document.getElementById("section-slider");
+  if (!slider || !renderer.localClippingEnabled) { nxSectionCTStop(); return; }
+  const dt = nxSectionCT.last ? Math.min(0.05, (ts - nxSectionCT.last) / 1000) : 0.016;
+  nxSectionCT.last = ts;
+  let v = parseFloat(slider.value) + nxSectionCT.dir * 30 * dt;
+  const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+  if (v >= mx) { v = mx; nxSectionCT.dir = -1; }
+  if (v <= mn) { v = mn; nxSectionCT.dir = 1; }
+  slider.value = v;
+  updateClippingPlane();
+  nxSectionCT.raf = requestAnimationFrame(nxSectionCTStep);
+}
+document.getElementById("section-ct-btn").addEventListener("click", () => {
+  if (nxSectionCT.on) { nxSectionCTStop(); return; }
+  if (!renderer.localClippingEnabled) { showToast("先に断面カットを有効にしてください", true); return; }
+  nxSectionCT.on = true;
+  nxSectionCT.last = 0;
+  document.getElementById("section-ct-btn").textContent = "⏸ CTスイープ停止";
+  nxSectionCT.raf = requestAnimationFrame(nxSectionCTStep);
+});
+document.getElementById("btn-close-section").addEventListener("click", () => nxSectionCTStop());
+
+/* ----- 補助線（ガイド線） Ver.20261203.2.17 で追加 ----- */
+var nxGuides = { group: new Group(), armed: false };
+scene.add(nxGuides.group);
+function nxGuideDirVec() {
+  const d = document.getElementById("nx-guide-dir").value;
+  return d === "x" ? new Vector3(1, 0, 0) : d === "y" ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
+}
+function nxGuideAdd(point) {
+  const dir = nxGuideDirVec();
+  const a = point.clone().addScaledVector(dir, -600);
+  const b = point.clone().addScaledVector(dir, 600);
+  const line = new Line(new BufferGeometry().setFromPoints([a, b]), new LineDashedMaterial({ color: 0x67e8f9, dashSize: 7, gapSize: 5, transparent: true, opacity: 0.85 }));
+  line.computeLineDistances();
+  line.raycast = () => {};
+  nxGuides.group.add(line);
+  document.getElementById("nx-guide-count").textContent = nxGuides.group.children.length + " 本";
+}
+function nxGuideSyncLabels() {
+  const d = document.getElementById("nx-guide-dir").value;
+  const labels = { x: ["Y", "Z"], y: ["X", "Z"], z: ["X", "Y"] }[d];
+  document.getElementById("nx-guide-pos1-label").textContent = labels[0];
+  document.getElementById("nx-guide-pos2-label").textContent = labels[1];
+}
+document.getElementById("btn-guide").addEventListener("click", () => {
+  const panel = document.getElementById("nx-guide-panel");
+  const open = panel.classList.toggle("hidden");
+  document.getElementById("btn-guide").classList.toggle("active", !open);
+  nxGuideSyncLabels();
+});
+document.getElementById("nx-guide-close").addEventListener("click", () => {
+  document.getElementById("nx-guide-panel").classList.add("hidden");
+  document.getElementById("btn-guide").classList.remove("active");
+  nxGuides.armed = false;
+});
+document.getElementById("nx-guide-dir").addEventListener("change", nxGuideSyncLabels);
+document.getElementById("nx-guide-arm").addEventListener("click", () => {
+  nxGuides.armed = true;
+  showToast("補助線：通したい点をクリックしてください");
+});
+document.getElementById("nx-guide-add").addEventListener("click", () => {
+  const d = document.getElementById("nx-guide-dir").value;
+  const p1 = parseFloat(document.getElementById("nx-guide-pos1").value) || 0;
+  const p2 = parseFloat(document.getElementById("nx-guide-pos2").value) || 0;
+  const pt = d === "x" ? new Vector3(0, p1, p2) : d === "y" ? new Vector3(p1, 0, p2) : new Vector3(p1, p2, 0);
+  nxGuideAdd(pt);
+});
+document.getElementById("nx-guide-visible").addEventListener("change", (e) => { nxGuides.group.visible = e.target.checked; });
+document.getElementById("nx-guide-clear").addEventListener("click", () => {
+  nxGuides.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  nxGuides.group.clear();
+  document.getElementById("nx-guide-count").textContent = "0 本";
+});
+var nxGuideRay = new Raycaster();
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!nxGuides.armed) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  nxGuideRay.setFromCamera(p, activeCamera);
+  const meshes = getTopLevelBodies().filter((b) => b.visible !== false && b.mesh.visible).map((b) => b.mesh);
+  const hits = nxGuideRay.intersectObjects(meshes, false);
+  let point = null;
+  if (hits.length) point = hits[0].point.clone();
+  else { const gp = new Vector3(); if (nxGuideRay.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), gp)) point = gp; }
+  nxGuides.armed = false;
+  if (point) { nxGuideAdd(point); showToast("補助線を引きました"); }
+});
+
+/* ----- 面に配置の調整（ワイヤー仮表示＋回転・微調整） Ver.20261203.2.17 で追加 ----- */
+var nxFA = { node: null, N: null, U: null, V: null, basePos: null, baseQuat: null, panel: null, ang: 0, du: 0, dv: 0 };
+function nxFaceAdjustStart(body, point, normal) {
+  nxFA.node = body;
+  nxFA.N = normal.clone();
+  const ref = Math.abs(normal.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+  nxFA.U = new Vector3().crossVectors(ref, normal).normalize();
+  nxFA.V = new Vector3().crossVectors(normal, nxFA.U).normalize();
+  nxFA.basePos = body.mesh.position.clone();
+  nxFA.baseQuat = body.mesh.quaternion.clone();
+  nxFA.ang = 0; nxFA.du = 0; nxFA.dv = 0;
+  if (body.mesh.material) body.mesh.material.wireframe = true;
+  if (typeof transformControls !== "undefined") transformControls.enabled = false;
+  nxFAShowPanel();
+  showToast("面に配置（調整中）：回転と位置を決めて「確定」を押してください");
+}
+function nxFAApply() {
+  const b = nxFA.node;
+  if (!b) return;
+  const q = new Quaternion().setFromAxisAngle(nxFA.N, nxFA.ang * Math.PI / 180);
+  b.mesh.quaternion.copy(q).multiply(nxFA.baseQuat);
+  b.mesh.position.copy(nxFA.basePos).addScaledVector(nxFA.U, nxFA.du).addScaledVector(nxFA.V, nxFA.dv);
+  b.mesh.updateMatrixWorld(true);
+}
+function nxFAShowPanel() {
+  if (nxFA.panel) nxFA.panel.remove();
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:50%;top:108px;transform:translateX(-50%);z-index:82;background:rgba(8,15,30,0.94);border:1px solid #a3e635;color:#ecfccb;font-size:12px;padding:8px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,0.4);flex-wrap:wrap;justify-content:center";
+  panel.innerHTML = '<b>面に配置（調整中）</b>' +
+    '<span>回転 <input type="range" id="nx-fa-rot" min="0" max="360" step="1" value="0" style="width:110px;vertical-align:middle"> <input type="number" id="nx-fa-rotnum" value="0" style="width:56px">°</span>' +
+    '<span>横 <input type="number" id="nx-fa-u" value="0" step="1" style="width:56px"> mm</span>' +
+    '<span>縦 <input type="number" id="nx-fa-v" value="0" step="1" style="width:56px"> mm</span>' +
+    '<button id="nx-fa-ok" style="background:#65a30d;color:#fff;border-radius:6px;padding:4px 14px">確定</button>' +
+    '<button id="nx-fa-cancel" style="background:#3f3f46;color:#fff;border-radius:6px;padding:4px 14px">取消</button>';
+  document.body.appendChild(panel);
+  nxFA.panel = panel;
+  const rot = panel.querySelector("#nx-fa-rot"), rotnum = panel.querySelector("#nx-fa-rotnum");
+  rot.addEventListener("input", () => { nxFA.ang = parseFloat(rot.value) || 0; rotnum.value = nxFA.ang; nxFAApply(); });
+  rotnum.addEventListener("input", () => { nxFA.ang = parseFloat(rotnum.value) || 0; rot.value = ((nxFA.ang % 360) + 360) % 360; nxFAApply(); });
+  panel.querySelector("#nx-fa-u").addEventListener("input", (e) => { nxFA.du = parseFloat(e.target.value) || 0; nxFAApply(); });
+  panel.querySelector("#nx-fa-v").addEventListener("input", (e) => { nxFA.dv = parseFloat(e.target.value) || 0; nxFAApply(); });
+  panel.querySelector("#nx-fa-ok").addEventListener("click", () => nxFAEnd(true));
+  panel.querySelector("#nx-fa-cancel").addEventListener("click", () => nxFAEnd(false));
+}
+function nxFAEnd(keep) {
+  const b = nxFA.node;
+  if (b && b.mesh.material) b.mesh.material.wireframe = false;
+  if (b && !keep) { deleteNodeRecursive(b.id, true); selectNodes([]); showToast("面に配置を取り消しました"); }
+  if (b && keep) showToast("面に配置しました");
+  if (typeof transformControls !== "undefined") transformControls.enabled = true;
+  if (nxFA.panel) { nxFA.panel.remove(); nxFA.panel = null; }
+  nxFA.node = null;
+  if (b) saveHistorySnapshot();
+}
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && nxFA.node) nxFAEnd(false);
+});
+
+/* ----- ジオメトリ共通部品（面の flood fill 用） ----- */
+function nxGeoWeld(geo) {
+  const pos = geo.attributes.position.array;
+  const vertCount = pos.length / 3;
+  const key2id = new Map();
+  const verts = [];
+  const remap = new Uint32Array(vertCount);
+  for (let i = 0; i < vertCount; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const key = Math.round(x * 1000) + "_" + Math.round(y * 1000) + "_" + Math.round(z * 1000);
+    let id = key2id.get(key);
+    if (id === undefined) { id = verts.length / 3; key2id.set(key, id); verts.push(x, y, z); }
+    remap[i] = id;
+  }
+  let tris;
+  if (geo.index) { const idx = geo.index.array; tris = new Uint32Array(idx.length); for (let i = 0; i < idx.length; i++) tris[i] = remap[idx[i]]; }
+  else tris = remap;
+  return { verts: new Float32Array(verts), tris };
+}
+function nxTriInfo(w, t) {
+  const a = w.tris[t * 3], b = w.tris[t * 3 + 1], c = w.tris[t * 3 + 2];
+  const ax = w.verts[a * 3], ay = w.verts[a * 3 + 1], az = w.verts[a * 3 + 2];
+  const bx = w.verts[b * 3], by = w.verts[b * 3 + 1], bz = w.verts[b * 3 + 2];
+  const cx = w.verts[c * 3], cy = w.verts[c * 3 + 1], cz = w.verts[c * 3 + 2];
+  const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  nx /= len; ny /= len; nz /= len;
+  return { n: [nx, ny, nz], d: nx * ax + ny * ay + nz * az, c: [(ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3] };
+}
+function nxFloodFace(w, startTri) {
+  const triCount = w.tris.length / 3;
+  const edgeMap = new Map();
+  for (let t = 0; t < triCount; t++) {
+    for (let e = 0; e < 3; e++) {
+      const a = w.tris[t * 3 + e], b = w.tris[t * 3 + (e + 1) % 3];
+      const key = a < b ? a + "_" + b : b + "_" + a;
+      if (!edgeMap.has(key)) edgeMap.set(key, []);
+      edgeMap.get(key).push(t);
+    }
+  }
+  const info0 = nxTriInfo(w, startTri);
+  const seen = new Set([startTri]);
+  const queue = [startTri];
+  while (queue.length) {
+    const t = queue.pop();
+    for (let e = 0; e < 3; e++) {
+      const a = w.tris[t * 3 + e], b = w.tris[t * 3 + (e + 1) % 3];
+      const key = a < b ? a + "_" + b : b + "_" + a;
+      (edgeMap.get(key) || []).forEach((nt) => {
+        if (seen.has(nt)) return;
+        const inf = nxTriInfo(w, nt);
+        const dot = inf.n[0] * info0.n[0] + inf.n[1] * info0.n[1] + inf.n[2] * info0.n[2];
+        if (dot > 0.999 && Math.abs(inf.d - info0.d) < 0.02) { seen.add(nt); queue.push(nt); }
+      });
+    }
+  }
+  return seen;
+}
+
+/* ----- 面に模様（ハッチング・画像） Ver.20261203.2.17 で追加 ----- */
+var nxTex = { armed: false, imageTex: null };
+function nxTexMakeTexture() {
+  const kind = document.getElementById("nx-tex-pattern").value;
+  if (kind === "image") {
+    if (!nxTex.imageTex) { showToast("先に画像ファイルを選んでください", true); return null; }
+    return nxTex.imageTex;
+  }
+  const ca = document.getElementById("nx-tex-ca").value, cb = document.getElementById("nx-tex-cb").value;
+  const cv = document.createElement("canvas");
+  cv.width = 256; cv.height = 256;
+  const g = cv.getContext("2d");
+  g.fillStyle = ca; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = cb; g.fillStyle = cb;
+  if (kind === "hatch") { g.lineWidth = 14; for (let i = -256; i < 512; i += 64) { g.beginPath(); g.moveTo(i, 256); g.lineTo(i + 256, 0); g.stroke(); } }
+  else if (kind === "stripe") { for (let y = 0; y < 256; y += 64) g.fillRect(0, y, 256, 26); }
+  else if (kind === "grid") { g.lineWidth = 12; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } }
+  else if (kind === "dot") { for (let y = 32; y < 256; y += 64) for (let x = 32; x < 256; x += 64) { g.beginPath(); g.arc(x, y, 15, 0, Math.PI * 2); g.fill(); } }
+  const tex = new CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+document.getElementById("nx-tex-file").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    if (nxTex.imageTex) nxTex.imageTex.dispose();
+    nxTex.imageTex = new Texture(img);
+    nxTex.imageTex.wrapS = nxTex.imageTex.wrapT = RepeatWrapping;
+    nxTex.imageTex.needsUpdate = true;
+    document.getElementById("nx-tex-pattern").value = "image";
+    showToast("画像を読み込みました。「面を選んで貼る」を押してください");
+  };
+  img.src = URL.createObjectURL(f);
+});
+document.getElementById("btn-face-tex").addEventListener("click", () => {
+  const panel = document.getElementById("nx-tex-panel");
+  const open = panel.classList.toggle("hidden");
+  document.getElementById("btn-face-tex").classList.toggle("active", !open);
+});
+document.getElementById("nx-tex-close").addEventListener("click", () => {
+  document.getElementById("nx-tex-panel").classList.add("hidden");
+  document.getElementById("btn-face-tex").classList.remove("active");
+  nxTex.armed = false;
+});
+document.getElementById("nx-tex-arm").addEventListener("click", () => {
+  nxTex.armed = true;
+  showToast("模様：貼りたい面をクリックしてください");
+});
+document.getElementById("nx-tex-clear").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("模様を外す立体を1つ選んでください", true); return; }
+  const b = findNodeById(selectedIds[0]);
+  if (!b) return;
+  const olds = b.mesh.children.filter((c) => c.userData && c.userData.nxTexOverlay);
+  olds.forEach((c) => { b.mesh.remove(c); c.geometry.dispose(); if (c.material.map) c.material.map.dispose(); c.material.dispose(); });
+  showToast(olds.length ? "模様を外しました" : "模様は貼られていません");
+});
+var nxTexRay = new Raycaster();
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!nxTex.armed) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  nxTexRay.setFromCamera(p, activeCamera);
+  const meshes = getTopLevelBodies().filter((b) => b.mesh.visible).map((b) => b.mesh);
+  const hits = nxTexRay.intersectObjects(meshes, false);
+  nxTex.armed = false;
+  if (!hits.length || !hits[0].face) { showToast("面が選べませんでした", true); return; }
+  const hit = hits[0];
+  const node = findNodeById(hit.object.userData.nodeId || (hit.object.userData && hit.object.userData.id));
+  const body = node || getTopLevelBodies().find((b) => b.mesh === hit.object);
+  if (!body) { showToast("立体が特定できませんでした", true); return; }
+  const geo = body.mesh.geometry;
+  const w = nxGeoWeld(geo);
+  let startTri = -1;
+  if (geo.index) {
+    const fa = hit.face.a, fb = hit.face.b;
+    const posAttr = geo.attributes.position;
+    const keyOf = (vi) => Math.round(posAttr.getX(vi) * 1000) + "_" + Math.round(posAttr.getY(vi) * 1000) + "_" + Math.round(posAttr.getZ(vi) * 1000);
+    const ka = keyOf(fa), kb = keyOf(fb);
+    const idByKey = new Map();
+    for (let i = 0; i < w.verts.length / 3; i++) idByKey.set(Math.round(w.verts[i * 3] * 1000) + "_" + Math.round(w.verts[i * 3 + 1] * 1000) + "_" + Math.round(w.verts[i * 3 + 2] * 1000), i);
+    const ia = idByKey.get(ka), ib = idByKey.get(kb);
+    for (let t = 0; t < w.tris.length / 3; t++) {
+      const vs = [w.tris[t * 3], w.tris[t * 3 + 1], w.tris[t * 3 + 2]];
+      if (vs.includes(ia) && vs.includes(ib)) { startTri = t; break; }
+    }
+  } else {
+    startTri = Math.floor(hit.faceIndex);
+  }
+  if (startTri < 0) { showToast("面が特定できませんでした", true); return; }
+  const region = nxFloodFace(w, startTri);
+  const inf0 = nxTriInfo(w, startTri);
+  const nrm = new Vector3(inf0.n[0], inf0.n[1], inf0.n[2]);
+  const ref = Math.abs(nrm.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+  const U = new Vector3().crossVectors(ref, nrm).normalize();
+  const V = new Vector3().crossVectors(nrm, U).normalize();
+  const size = Math.max(2, parseFloat(document.getElementById("nx-tex-size").value) || 20);
+  const positions = [], uvs = [];
+  region.forEach((t) => {
+    for (let k = 0; k < 3; k++) {
+      const vi = w.tris[t * 3 + k];
+      const px = w.verts[vi * 3] + nrm.x * 0.03, py = w.verts[vi * 3 + 1] + nrm.y * 0.03, pz = w.verts[vi * 3 + 2] + nrm.z * 0.03;
+      positions.push(px, py, pz);
+      const pv = new Vector3(w.verts[vi * 3], w.verts[vi * 3 + 1], w.verts[vi * 3 + 2]);
+      uvs.push(pv.dot(U) / size, pv.dot(V) / size);
+    }
+  });
+  const tex = nxTexMakeTexture();
+  if (!tex) return;
+  const og = new BufferGeometry();
+  og.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  og.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  og.computeVertexNormals();
+  const om = new Mesh(og, new MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+  om.userData.nxTexOverlay = true;
+  om.raycast = () => {};
+  body.mesh.add(om);
+  showToast("面に模様を貼りました");
+});
+
+/* ----- メッシュ編集（辺の分割・面の分割・頂点ドラッグ変形） Ver.20261203.2.17 で追加 -----
+   ① 立体の辺（青い線）を選んで分割し、点を引っ張ると周りが追従して変形します。
+   ② 面を選ぶと格子状に分割でき、その面を引っ張ったり押したりできます。
+   編集を始めた時点で、その立体は「メッシュ化」されます（数値パラメーターには戻せません）。 */
+function nxMeshKey(x, y, z) { return Math.round(x * 1000) + "_" + Math.round(y * 1000) + "_" + Math.round(z * 1000); }
+function nxSplitEdgeW(w, va, vb) {
+  const ax = w.verts[va * 3], ay = w.verts[va * 3 + 1], az = w.verts[va * 3 + 2];
+  const bx = w.verts[vb * 3], by = w.verts[vb * 3 + 1], bz = w.verts[vb * 3 + 2];
+  const verts = Array.from(w.verts);
+  const mid = verts.length / 3;
+  verts.push((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+  const tris = [];
+  let found = 0;
+  for (let t = 0; t < w.tris.length / 3; t++) {
+    const p = [w.tris[t * 3], w.tris[t * 3 + 1], w.tris[t * 3 + 2]];
+    let done = false;
+    for (let e = 0; e < 3; e++) {
+      const P = p[e], Q = p[(e + 1) % 3], R = p[(e + 2) % 3];
+      if ((P === va && Q === vb) || (P === vb && Q === va)) { tris.push(P, mid, R, mid, Q, R); found++; done = true; break; }
+    }
+    if (!done) tris.push(p[0], p[1], p[2]);
+  }
+  if (!found) return -1;
+  w.verts = new Float32Array(verts);
+  w.tris = new Uint32Array(tris);
+  return mid;
+}
+function nxSubdivideFaceW(w, region, target) {
+  const edgeLen = (a, b) => Math.hypot(w.verts[a * 3] - w.verts[b * 3], w.verts[a * 3 + 1] - w.verts[b * 3 + 1], w.verts[a * 3 + 2] - w.verts[b * 3 + 2]);
+  let maxEdge = 0;
+  region.forEach((t) => { for (let e = 0; e < 3; e++) maxEdge = Math.max(maxEdge, edgeLen(w.tris[t * 3 + e], w.tris[t * 3 + (e + 1) % 3])); });
+  const n = Math.max(1, Math.min(6, Math.round(maxEdge / Math.max(1, target))));
+  if (n < 2) return 1;
+  const regionEdges = new Set();
+  region.forEach((t) => { for (let e = 0; e < 3; e++) { const a = w.tris[t * 3 + e], b = w.tris[t * 3 + (e + 1) % 3]; regionEdges.add(a < b ? a + "_" + b : b + "_" + a); } });
+  const verts = Array.from(w.verts);
+  const key2id = new Map();
+  for (let i = 0; i < verts.length / 3; i++) key2id.set(nxMeshKey(verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]), i);
+  function vId(x, y, z) { const key = nxMeshKey(x, y, z); let id = key2id.get(key); if (id === undefined) { id = verts.length / 3; key2id.set(key, id); verts.push(x, y, z); } return id; }
+  function edgePoint(a, b, k) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const f = (a === lo) ? k / n : 1 - k / n;
+    return vId(w.verts[lo * 3] + (w.verts[hi * 3] - w.verts[lo * 3]) * f, w.verts[lo * 3 + 1] + (w.verts[hi * 3 + 1] - w.verts[lo * 3 + 1]) * f, w.verts[lo * 3 + 2] + (w.verts[hi * 3 + 2] - w.verts[lo * 3 + 2]) * f);
+  }
+  function gridPoint(A, B, C, i, j) {
+    if (j === 0 && i > 0 && i < n) return edgePoint(A, B, i);
+    if (i === 0 && j > 0 && j < n) return edgePoint(A, C, j);
+    if (i + j === n && i > 0 && j > 0) return edgePoint(B, C, j);
+    if (i === 0 && j === 0) return A;
+    if (i === n) return B;
+    if (j === n) return C;
+    const fi = i / n, fj = j / n;
+    return vId(w.verts[A * 3] + (w.verts[B * 3] - w.verts[A * 3]) * fi + (w.verts[C * 3] - w.verts[A * 3]) * fj,
+      w.verts[A * 3 + 1] + (w.verts[B * 3 + 1] - w.verts[A * 3 + 1]) * fi + (w.verts[C * 3 + 1] - w.verts[A * 3 + 1]) * fj,
+      w.verts[A * 3 + 2] + (w.verts[B * 3 + 2] - w.verts[A * 3 + 2]) * fi + (w.verts[C * 3 + 2] - w.verts[A * 3 + 2]) * fj);
+  }
+  const out = [];
+  function fanSplit(tri, depth) {
+    const A = tri[0], B = tri[1], C = tri[2];
+    const edges = [[A, B, C], [B, C, A], [C, A, B]];
+    for (let ei = 0; ei < 3; ei++) {
+      const P = edges[ei][0], Q = edges[ei][1], R = edges[ei][2];
+      const key = P < Q ? P + "_" + Q : Q + "_" + P;
+      if (regionEdges.has(key) && depth < 4) {
+        let prev = P;
+        const subs = [];
+        for (let k = 1; k < n; k++) { const sp = edgePoint(P, Q, k); subs.push([prev, sp, R]); prev = sp; }
+        subs.push([prev, Q, R]);
+        subs.forEach((st) => fanSplit(st, depth + 1));
+        return;
+      }
+    }
+    out.push(A, B, C);
+  }
+  for (let t = 0; t < w.tris.length / 3; t++) {
+    const A = w.tris[t * 3], B = w.tris[t * 3 + 1], C = w.tris[t * 3 + 2];
+    if (region.has(t)) {
+      const P = (i, j) => gridPoint(A, B, C, i, j);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) {
+        out.push(P(i, j), P(i + 1, j), P(i, j + 1));
+        if (i + j < n - 1) out.push(P(i + 1, j), P(i + 1, j + 1), P(i, j + 1));
+      }
+    } else fanSplit([A, B, C], 0);
+  }
+  w.verts = new Float32Array(verts);
+  w.tris = new Uint32Array(out);
+  return n;
+}
+var nxMesh = { on: false, node: null, w: null, handles: null, edgeLines: null, mode: "drag", dragIdx: -1, plane: new Plane(), affected: [], startLocal: null, origMat: null, handleR: 1 };
+function nxMeshSyncGeometry() {
+  const node = nxMesh.node, w = nxMesh.w;
+  if (!node || !w) return;
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(w.verts, 3));
+  geo.setIndex(Array.from(w.tris));
+  geo.computeVertexNormals();
+  node.mesh.geometry.dispose();
+  node.mesh.geometry = geo;
+  if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(geo, 24); }
+  nxMeshRefreshEdges();
+  nxMeshRefreshHandles();
+}
+function nxMeshRefreshEdges() {
+  if (nxMesh.edgeLines) { scene.remove(nxMesh.edgeLines); nxMesh.edgeLines.geometry.dispose(); nxMesh.edgeLines.material.dispose(); nxMesh.edgeLines = null; }
+  if (!nxMesh.on || !nxMesh.node) return;
+  const eg = new EdgesGeometry(nxMesh.node.mesh.geometry, 25);
+  nxMesh.edgeLines = new LineSegments(eg, new LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
+  nxMesh.edgeLines.raycast = LineSegments.prototype.raycast;
+  nxMesh.node.mesh.updateMatrixWorld(true);
+  nxMesh.edgeLines.applyMatrix4(nxMesh.node.mesh.matrixWorld);
+  scene.add(nxMesh.edgeLines);
+}
+function nxMeshRefreshHandles() {
+  if (nxMesh.handles) { scene.remove(nxMesh.handles); nxMesh.handles.geometry.dispose(); nxMesh.handles.material.dispose(); nxMesh.handles = null; }
+  if (!nxMesh.on || !nxMesh.node || !nxMesh.w) return;
+  const w = nxMesh.w, node = nxMesh.node;
+  node.mesh.updateMatrixWorld(true);
+  const bb = new Box3().setFromObject(node.mesh);
+  const size = bb.getSize(new Vector3());
+  nxMesh.handleR = Math.max(0.5, Math.min(3, size.length() * 0.014));
+  const geo = new SphereGeometry(nxMesh.handleR, 10, 8);
+  const mat = new MeshBasicMaterial({ color: 0xc4b5fd, depthTest: false, transparent: true, opacity: 0.95 });
+  const inst = new InstancedMesh(geo, mat, w.verts.length / 3);
+  inst.renderOrder = 998;
+  const m4 = new Matrix4();
+  const wp = new Vector3();
+  for (let i = 0; i < w.verts.length / 3; i++) {
+    wp.set(w.verts[i * 3], w.verts[i * 3 + 1], w.verts[i * 3 + 2]).applyMatrix4(node.mesh.matrixWorld);
+    m4.makeTranslation(wp.x, wp.y, wp.z);
+    inst.setMatrixAt(i, m4);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  nxMesh.handles = inst;
+  scene.add(inst);
+}
+function nxMeshSetHandlePos(i) {
+  if (!nxMesh.handles || !nxMesh.node) return;
+  const w = nxMesh.w;
+  const wp = new Vector3(w.verts[i * 3], w.verts[i * 3 + 1], w.verts[i * 3 + 2]).applyMatrix4(nxMesh.node.mesh.matrixWorld);
+  const m4 = new Matrix4().makeTranslation(wp.x, wp.y, wp.z);
+  nxMesh.handles.setMatrixAt(i, m4);
+  nxMesh.handles.instanceMatrix.needsUpdate = true;
+}
+function nxMeshConvert(node) {
+  const w = nxGeoWeld(node.mesh.geometry);
+  if (w.verts.length / 3 > 2500) { showToast("点が多すぎてメッシュ編集できません（" + (w.verts.length / 3) + " 点）。小さい立体で試してください", true); return false; }
+  nxMesh.w = w;
+  nxMesh.origMat = node.mesh.material;
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(w.verts, 3));
+  geo.setIndex(Array.from(w.tris));
+  geo.computeVertexNormals();
+  node.mesh.geometry.dispose();
+  node.mesh.geometry = geo;
+  if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(geo, 24); }
+  const m = nxMesh.origMat.clone();
+  m.flatShading = true;
+  m.needsUpdate = true;
+  node.mesh.material = m;
+  node.type = "imported";
+  node.rawGeoData = extractRawGeoData(geo);
+  return true;
+}
+function nxMeshSetMode(on) {
+  if (on === nxMesh.on) return;
+  if (on) {
+    if (selectedIds.length !== 1) { showToast("メッシュ編集：立体を1つ選んでください", true); return; }
+    const node = findNodeById(selectedIds[0]);
+    if (!node || node.parentId) { showToast("メッシュ編集：通常の立体を1つ選んでください", true); return; }
+    if (typeof nxPt !== "undefined" && nxPt.on) nxPtSetMode(false);
+    if (!nxMeshConvert(node)) return;
+    nxMesh.node = node;
+    nxMesh.on = true;
+    nxMesh.mode = "drag";
+    if (typeof transformControls !== "undefined") transformControls.enabled = false;
+    document.getElementById("btn-mesh-edit").classList.add("active");
+    document.getElementById("nx-mesh-panel").classList.remove("hidden");
+    nxMeshRefreshEdges();
+    nxMeshRefreshHandles();
+    saveHistorySnapshot();
+    showToast("メッシュ編集：点をドラッグで変形、パネルから辺・面の分割ができます");
+  } else {
+    const node = nxMesh.node;
+    nxMesh.on = false;
+    nxMesh.mode = "drag";
+    nxMesh.dragIdx = -1;
+    if (nxMesh.edgeLines) { scene.remove(nxMesh.edgeLines); nxMesh.edgeLines.geometry.dispose(); nxMesh.edgeLines.material.dispose(); nxMesh.edgeLines = null; }
+    if (nxMesh.handles) { scene.remove(nxMesh.handles); nxMesh.handles.geometry.dispose(); nxMesh.handles.material.dispose(); nxMesh.handles = null; }
+    if (node) {
+      const flat = node.mesh.geometry.toNonIndexed();
+      flat.computeVertexNormals();
+      node.mesh.geometry.dispose();
+      node.mesh.geometry = flat;
+      if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(flat, 24); }
+      if (nxMesh.origMat) { node.mesh.material.dispose(); node.mesh.material = nxMesh.origMat; }
+      node.rawGeoData = extractRawGeoData(flat);
+      saveHistorySnapshot();
+    }
+    nxMesh.node = null;
+    nxMesh.w = null;
+    nxMesh.origMat = null;
+    if (typeof transformControls !== "undefined") transformControls.enabled = true;
+    document.getElementById("btn-mesh-edit").classList.remove("active");
+    document.getElementById("nx-mesh-panel").classList.add("hidden");
+  }
+}
+document.getElementById("btn-mesh-edit").addEventListener("click", () => nxMeshSetMode(!nxMesh.on));
+document.getElementById("nx-mesh-close").addEventListener("click", () => nxMeshSetMode(false));
+document.getElementById("nx-mesh-done").addEventListener("click", () => nxMeshSetMode(false));
+document.getElementById("nx-mesh-radius").addEventListener("input", (e) => { document.getElementById("nx-mesh-radius-label").textContent = e.target.value + " mm"; });
+document.getElementById("nx-mesh-edge").addEventListener("click", () => { nxMesh.mode = "edge"; showToast("辺を分割：黄色い線（辺）をクリックしてください"); });
+document.getElementById("nx-mesh-face").addEventListener("click", () => { nxMesh.mode = "face"; showToast("面を分割：分割したい面をクリックしてください"); });
+var nxMeshRay = new Raycaster();
+nxMeshRay.params.Line.threshold = 5;
+function nxMeshPointer(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  nxMeshRay.setFromCamera(p, activeCamera);
+}
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!nxMesh.on || !nxMesh.node) return;
+  if (typeof nxPP !== "undefined" && nxPP.stage > 0) return;
+  if (selectedIds.length !== 1 || selectedIds[0] !== nxMesh.node.id) { nxMeshSetMode(false); return; }
+  nxMeshPointer(e);
+  const node = nxMesh.node, w = nxMesh.w;
+  if (nxMesh.mode === "edge" && nxMesh.edgeLines) {
+    const hits = nxMeshRay.intersectObject(nxMesh.edgeLines, false);
+    nxMesh.mode = "drag";
+    if (!hits.length) return;
+    const attr = nxMesh.edgeLines.geometry.attributes.position;
+    const seg = hits[0].index;
+    const pa = new Vector3().fromBufferAttribute(attr, seg);
+    const pb = new Vector3().fromBufferAttribute(attr, seg + 1);
+    node.mesh.updateMatrixWorld(true);
+    const la = node.mesh.worldToLocal(pa.clone()), lb = node.mesh.worldToLocal(pb.clone());
+    const key2id = new Map();
+    for (let i = 0; i < w.verts.length / 3; i++) key2id.set(nxMeshKey(w.verts[i * 3], w.verts[i * 3 + 1], w.verts[i * 3 + 2]), i);
+    const va = key2id.get(nxMeshKey(la.x, la.y, la.z)), vb = key2id.get(nxMeshKey(lb.x, lb.y, lb.z));
+    if (va === undefined || vb === undefined) { showToast("辺の端点が見つかりませんでした", true); return; }
+    const mid = nxSplitEdgeW(w, va, vb);
+    if (mid < 0) { showToast("その線は分割できませんでした", true); return; }
+    nxMeshSyncGeometry();
+    node.rawGeoData = extractRawGeoData(node.mesh.geometry);
+    saveHistorySnapshot();
+    showToast("辺を分割しました");
+    return;
+  }
+  if (nxMesh.mode === "face") {
+    const hits = nxMeshRay.intersectObject(node.mesh, false);
+    nxMesh.mode = "drag";
+    if (!hits.length || hits[0].faceIndex === undefined) return;
+    const region = nxFloodFace(w, hits[0].faceIndex);
+    const size = Math.max(2, parseFloat(document.getElementById("nx-mesh-size").value) || 10);
+    const n = nxSubdivideFaceW(w, region, size);
+    if (n < 2) { showToast("分割サイズが大きすぎます。小さくしてください", true); return; }
+    if (w.verts.length / 3 > 30000) { showToast("点が多すぎます。分割サイズを大きくしてください", true); nxMeshSetMode(false); return; }
+    nxMeshSyncGeometry();
+    node.rawGeoData = extractRawGeoData(node.mesh.geometry);
+    saveHistorySnapshot();
+    showToast("面を分割しました（" + region.size + " 面 → 格子状）");
+    return;
+  }
+  if (nxMesh.handles) {
+    const hits = nxMeshRay.intersectObject(nxMesh.handles, false);
+    if (!hits.length || hits[0].instanceId === undefined) return;
+    const idx = hits[0].instanceId;
+    nxMesh.dragIdx = idx;
+    node.mesh.updateMatrixWorld(true);
+    const wp = new Vector3(w.verts[idx * 3], w.verts[idx * 3 + 1], w.verts[idx * 3 + 2]).applyMatrix4(node.mesh.matrixWorld);
+    const nrm = new Vector3();
+    activeCamera.getWorldDirection(nrm);
+    nxMesh.plane.setFromNormalAndCoplanarPoint(nrm, wp);
+    nxMesh.startLocal = new Vector3(w.verts[idx * 3], w.verts[idx * 3 + 1], w.verts[idx * 3 + 2]);
+    const R = parseFloat(document.getElementById("nx-mesh-radius").value) || 30;
+    nxMesh.affected = [];
+    for (let i = 0; i < w.verts.length / 3; i++) {
+      const d = Math.hypot(w.verts[i * 3] - nxMesh.startLocal.x, w.verts[i * 3 + 1] - nxMesh.startLocal.y, w.verts[i * 3 + 2] - nxMesh.startLocal.z);
+      if (d <= R) nxMesh.affected.push({ i, wgt: 0.5 + 0.5 * Math.cos(Math.PI * d / R), sx: w.verts[i * 3], sy: w.verts[i * 3 + 1], sz: w.verts[i * 3 + 2] });
+    }
+    orbit.enabled = false;
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!nxMesh.on || nxMesh.dragIdx < 0 || !nxMesh.node) return;
+  nxMeshPointer(e);
+  const hit = new Vector3();
+  if (!nxMeshRay.ray.intersectPlane(nxMesh.plane, hit)) return;
+  const node = nxMesh.node, w = nxMesh.w;
+  node.mesh.updateMatrixWorld(true);
+  const local = node.mesh.worldToLocal(hit.clone());
+  const dLocal = local.clone().sub(nxMesh.startLocal);
+  const posAttr = node.mesh.geometry.attributes.position;
+  nxMesh.affected.forEach((a) => {
+    const nx = a.sx + dLocal.x * a.wgt, ny = a.sy + dLocal.y * a.wgt, nz = a.sz + dLocal.z * a.wgt;
+    w.verts[a.i * 3] = nx; w.verts[a.i * 3 + 1] = ny; w.verts[a.i * 3 + 2] = nz;
+    posAttr.setXYZ(a.i, nx, ny, nz);
+    nxMeshSetHandlePos(a.i);
+  });
+  posAttr.needsUpdate = true;
+  node.mesh.geometry.computeVertexNormals();
+  if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(node.mesh.geometry, 24); }
+});
+function nxMeshEndDrag() {
+  if (nxMesh.dragIdx < 0) return;
+  nxMesh.dragIdx = -1;
+  orbit.enabled = true;
+  if (nxMesh.node) {
+    nxMesh.node.rawGeoData = extractRawGeoData(nxMesh.node.mesh.geometry);
+    saveHistorySnapshot();
+    nxMeshRefreshEdges();
+  }
+  nxMesh.affected = [];
+}
+renderer.domElement.addEventListener("pointerup", nxMeshEndDrag);
+renderer.domElement.addEventListener("pointercancel", nxMeshEndDrag);
 
 /* ----- スケッチの形ツール（線・四角・円・多角形）Ver.20261202.2.15 で追加 -----
    四角・円・多角形は「2クリック」で輪郭を作ります。1点目を置くと、
@@ -35984,6 +36706,15 @@ function updateClippingPlane() {
   if (axis === "x") clipPlane.normal.set(sign2, 0, 0);
   if (axis === "y") clipPlane.normal.set(0, sign2, 0);
   if (axis === "z") clipPlane.normal.set(0, 0, sign2);
+  const tiltEl = document.getElementById("section-tilt");
+  const tiltDeg = tiltEl ? parseFloat(tiltEl.value) || 0 : 0;
+  const tiltLabel = document.getElementById("section-tilt-label");
+  if (tiltLabel) tiltLabel.textContent = tiltDeg.toFixed(0) + "°";
+  if (tiltDeg !== 0) {
+    const upRef = Math.abs(clipPlane.normal.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+    const tAxis = new Vector3().crossVectors(clipPlane.normal, upRef).normalize();
+    clipPlane.normal.applyAxisAngle(tAxis, tiltDeg * Math.PI / 180).normalize();
+  }
   clipPlane.constant = invert ? -val : val;
 }
 document.getElementById("btn-section").addEventListener("click", () => {
@@ -36002,7 +36733,7 @@ document.getElementById("btn-close-section").addEventListener("click", () => {
   sectionPanel.classList.add("hidden");
   document.getElementById("btn-section").classList.remove("active");
 });
-["section-axis", "section-slider", "section-invert"].forEach((id) => document.getElementById(id).addEventListener("input", updateClippingPlane));
+["section-axis", "section-slider", "section-invert", "section-tilt"].forEach((id) => document.getElementById(id).addEventListener("input", updateClippingPlane));
 document.getElementById("btn-csg-union").addEventListener("click", () => performBooleanCSG("union"));
 document.getElementById("btn-csg-subtract").addEventListener("click", () => performBooleanCSG("subtract"));
 document.getElementById("btn-csg-intersect").addEventListener("click", () => performBooleanCSG("intersect"));
@@ -36016,27 +36747,16 @@ document.getElementById("btn-delete").addEventListener("click", () => {
   showToast("\u9078\u629E\u3057\u305F\u30D5\u30A3\u30FC\u30C1\u30E3\u30FC\u3092\u524A\u9664\u3057\u307E\u3057\u305F");
 });
 document.getElementById("btn-duplicate").addEventListener("click", () => {
-  if (selectedIds.length === 0) return;
-  const newIds = [];
-  selectedIds.forEach((id) => {
-    const b = findNodeById(id);
-    if (!b || b.parentId) return;
-    const copy = createCadNode({
-      name: b.name + "_\u30B3\u30D4\u30FC",
-      type: b.type === "csg" ? "imported" : b.type,
-      params: b.params,
-      geometry: b.mesh.geometry.clone(),
-      rawGeoData: extractRawGeoData(b.mesh.geometry),
-      position: [b.mesh.position.x + 15, b.mesh.position.y, b.mesh.position.z],
-      rotation: [MathUtils.radToDeg(b.mesh.rotation.x), MathUtils.radToDeg(b.mesh.rotation.y), MathUtils.radToDeg(b.mesh.rotation.z)],
-      scale: b.mesh.scale.toArray(),
-      materialKey: b.materialKey,
-      skipHistory: true
-    });
-    newIds.push(copy.id);
-  });
-  selectNodes(newIds);
-  saveHistorySnapshot();
+  if (selectedIds.length === 0) { showToast("複写する立体を選んでください", true); return; }
+  modalMode = "duplicate";
+  document.getElementById("modal-title").textContent = "複写（個数・間隔・向き）";
+  modalBody.innerHTML = `
+        <div class="flex items-center justify-between"><span class="text-cad-muted">複写する個数:</span><input type="number" id="dup-count" value="1" min="1" max="23" class="w-20 text-right"></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">間隔 (mm):</span><input type="number" id="dup-spacing" value="15" step="1" class="w-20 text-right"></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">向き:</span><select id="dup-axis" class="w-36"><option value="x">X軸（右）</option><option value="y">Y軸（上）</option><option value="z">Z軸（手前）</option><option value="custom">カスタム（角度）</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">方向の角度（カスタム時）:</span><span>水平 <input type="number" id="dup-az" value="45" class="w-14 text-right">° 垂直 <input type="number" id="dup-el" value="0" class="w-14 text-right">°</span></div>
+      `;
+  modalBackdrop.classList.remove("hidden");
 });
 var modalBackdrop = document.getElementById("modal-backdrop");
 var modalBody = document.getElementById("modal-body");
@@ -36267,6 +36987,40 @@ document.getElementById("modal-apply").addEventListener("click", () => {
     });
     if (!keep) deleteNodeRecursive(b.id, true);
     selectNodes([mirrored.id]);
+    saveHistorySnapshot();
+  } else if (modalMode === "duplicate") {
+    const dCount = Math.max(1, Math.min(23, parseInt(document.getElementById("dup-count").value) || 1));
+    const dSpacing = parseFloat(document.getElementById("dup-spacing").value) || 15;
+    const dAxis = document.getElementById("dup-axis").value;
+    const dAz = parseFloat((document.getElementById("dup-az") || {}).value) || 0;
+    const dEl = parseFloat((document.getElementById("dup-el") || {}).value) || 0;
+    const dDir = [Math.cos(dEl * Math.PI / 180) * Math.cos(dAz * Math.PI / 180), Math.sin(dEl * Math.PI / 180), Math.cos(dEl * Math.PI / 180) * Math.sin(dAz * Math.PI / 180)];
+    const newIds = [];
+    selectedIds.slice().forEach((id) => {
+      const b = findNodeById(id);
+      if (!b || b.parentId) return;
+      for (let k = 1; k <= dCount; k++) {
+        const pos = b.mesh.position.toArray();
+        if (dAxis === "x") pos[0] += dSpacing * k;
+        else if (dAxis === "y") pos[1] += dSpacing * k;
+        else if (dAxis === "z") pos[2] += dSpacing * k;
+        else { pos[0] += dDir[0] * dSpacing * k; pos[1] += dDir[1] * dSpacing * k; pos[2] += dDir[2] * dSpacing * k; }
+        const copy = createCadNode({
+          name: b.name + "_コピー" + (dCount > 1 ? "_" + k : ""),
+          type: b.type === "csg" ? "imported" : b.type,
+          params: b.params,
+          geometry: b.mesh.geometry.clone(),
+          rawGeoData: extractRawGeoData(b.mesh.geometry),
+          position: pos,
+          rotation: [MathUtils.radToDeg(b.mesh.rotation.x), MathUtils.radToDeg(b.mesh.rotation.y), MathUtils.radToDeg(b.mesh.rotation.z)],
+          scale: b.mesh.scale.toArray(),
+          materialKey: b.materialKey,
+          skipHistory: true
+        });
+        newIds.push(copy.id);
+      }
+    });
+    if (newIds.length) selectNodes(newIds);
     saveHistorySnapshot();
   } else if (modalMode === "array") {
     const type = document.getElementById("arr-type").value;
@@ -42565,6 +43319,7 @@ function placeNewBody(body) {
     }
     body.mesh.position.copy(fp.point).addScaledVector(n, -dMin + 0.01);
     body.mesh.updateMatrixWorld(true);
+    nxFaceAdjustStart(body, fp.point.clone(), n.clone());
     return;
   }
   const others = getTopLevelBodies().filter((b) => b.id !== body.id && b.visible);
@@ -45825,3 +46580,91 @@ function initJcapExtras() {
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initJcapExtras);
 else initJcapExtras();
+
+/* ============================================================
+   2.18 リボンのドロップダウン化
+   同じジャンルのボタンを1つの親ボタンの下に畳み、リボンを
+   左右に滑らせなくても目的のボタンに届くようにする。
+   中のボタンは元の要素をそのまま移動するだけなので、
+   既存のクリック処理・状態表示は一切変わらない。
+   パネルは body 直下に置き position:fixed で出すため、
+   リボンの横スクロール領域に切り取られることもない。
+   ============================================================ */
+(function nxRibbonDD() {
+  "use strict";
+  var GROUPS = [
+    { label: "\u30D5\u30A1\u30A4\u30EB", items: ["#btn-new", "#btn-import", "#btn-save-json"] },
+    { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-sheetmetal"] },
+    { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
+    { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
+    { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },
+    { label: "\u5909\u5F62\u30FB\u7DE8\u96C6", items: ["#btn-rot-panel", "#btn-split-curve", "#btn-point-edit", "#btn-mesh-edit", "#btn-face-tex", "#btn-guide", "#btn-align", "#btn-mirror", "#btn-pattern"] },
+    { label: "\u914D\u7F6E", items: ["#btn-face-place", "#btn-place-spec"] },
+    { label: "\u8868\u793A", items: ["#btn-measure", "#btn-section", "#btn-cam-proj", "#btn-bg-image", "#btn-analysis"] }
+  ];
+  function findItem(sel) {
+    if (sel.charAt(0) === "#") return document.querySelector(sel);
+    return document.querySelector('[data-add="' + sel + '"]');
+  }
+  var openPanel = null, openParent = null;
+  function closeAll() {
+    if (openPanel) openPanel.classList.remove("open");
+    if (openParent) openParent.classList.remove("active");
+    openPanel = null; openParent = null;
+  }
+  function syncDot(parent, panel) {
+    var has = !!panel.querySelector(".tool-btn.active");
+    parent.classList.toggle("has-active", has);
+  }
+  GROUPS.forEach(function (g) {
+    var els = [];
+    g.items.forEach(function (sel) { var el = findItem(sel); if (el) els.push(el); });
+    if (!els.length) return;
+    var anchor = els[0];
+    var holder = document.createElement("div");
+    holder.className = "ribbon-dd";
+    anchor.parentNode.insertBefore(holder, anchor);
+    var parent = document.createElement("button");
+    parent.className = "tool-btn dd-parent";
+    parent.type = "button";
+    parent.innerHTML = "<span>" + g.label + "</span><span class=\"dd-caret\">&#9660;</span>";
+    holder.appendChild(parent);
+    var panel = document.createElement("div");
+    panel.className = "dd-panel";
+    document.body.appendChild(panel);
+    els.forEach(function (el) { panel.appendChild(el); });
+    syncDot(parent, panel);
+    /* 中のボタンの ON/OFF が変わったら親の青ドットも合わせる */
+    var mo = new MutationObserver(function () { syncDot(parent, panel); });
+    els.forEach(function (el) { mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+    parent.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (openPanel === panel) { closeAll(); return; }
+      closeAll();
+      panel.classList.add("open");
+      var r = parent.getBoundingClientRect();
+      var pw = panel.offsetWidth || 200;
+      var left = Math.max(4, Math.min(r.left, window.innerWidth - pw - 8));
+      panel.style.left = left + "px";
+      panel.style.top = (r.bottom + 4) + "px";
+      parent.classList.add("active");
+      openPanel = panel; openParent = parent;
+      syncDot(parent, panel);
+    });
+    panel.addEventListener("click", function (ev) {
+      if (ev.target.closest(".tool-btn")) setTimeout(closeAll, 30);
+    });
+    panel.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  });
+  document.addEventListener("pointerdown", function (ev) {
+    if (!openPanel) return;
+    if (ev.target.closest(".dd-panel") || ev.target.closest(".dd-parent")) return;
+    closeAll();
+  });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeAll(); });
+  window.addEventListener("resize", closeAll);
+  /* ボタンが全部引っ込んで空になったリボングループは隠す */
+  document.querySelectorAll(".ribbon-group").forEach(function (grp) {
+    if (!grp.querySelector(".tool-btn, .ribbon-dd")) grp.style.display = "none";
+  });
+})();

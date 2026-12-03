@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120316" />
+<link rel="stylesheet" href="css/style.css?b=2026120318" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261203.2.16</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261203.2.18</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -269,7 +269,23 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20c6-2 4-14 10-16"/><path d="M14 4h6v6"/></svg>
           <span>変形</span>
         </button>
-                <button class="tool-btn" id="btn-split-curve" title="分割：選んだ曲線（自由）や押し出しの輪郭を指定数に分割します">
+                <button class="tool-btn" id="btn-rot-panel" title="角度：回転角度を数字で指定するパネルを開きます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>
+          <span>角度</span>
+        </button>
+        <button class="tool-btn" id="btn-mesh-edit" title="メッシュ編集：辺や面を分割して、点を引っ張って変形します">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20L9 6l6 8 5-6"/><circle cx="4" cy="20" r="1.6" fill="currentColor"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="14" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/></svg>
+          <span>メッシュ編集</span>
+        </button>
+        <button class="tool-btn" id="btn-face-tex" title="模様：選んだ面に模様や画像を貼ります">
+          <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 14h16M9 4v16M14 4v16"/></svg>
+          <span>模様</span>
+        </button>
+        <button class="tool-btn" id="btn-guide" title="補助線：作図の目安になるガイド線を引きます">
+          <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20L20 4" stroke-dasharray="3 2"/><path d="M4 4h16v16" opacity="0.5"/></svg>
+          <span>補助線</span>
+        </button>
+        <button class="tool-btn" id="btn-split-curve" title="分割：選んだ曲線（自由）や押し出しの輪郭を指定数に分割します">
           <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/><path d="M6.8 12h3.4M13.8 12h3.4"/></svg>
           <span>分割</span>
         </button>
@@ -396,7 +412,7 @@ SELENE 3D CAD（日本語版）ソースファイル
     </div>
   </div>
   <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" multiple hidden>
-  <script src="js/mobile.js?b=2026120316"></script>
+  <script src="js/mobile.js?b=2026120318"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -582,6 +598,15 @@ SELENE 3D CAD（日本語版）ソースファイル
           <input type="checkbox" id="section-invert" class="accent-rose-500">
           <span>カット方向を反転</span>
         </label>
+        <div class="space-y-1">
+          <div class="flex justify-between font-mono text-[11px]">
+            <span class="text-cad-muted">傾き:</span>
+            <span id="section-tilt-label" class="text-rose-300">0°</span>
+          </div>
+          <input type="range" id="section-tilt" min="-60" max="60" step="1" value="0" class="w-full accent-rose-500">
+        </div>
+        <button id="section-ct-btn" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">▶ CTスイープ再生</button>
+        <p class="text-cad-muted">CTスイープ：カット面が自動で往復し、内部を順に映します。</p>
       </div>
 
       <!-- Exploded View Panel -->
@@ -599,7 +624,67 @@ SELENE 3D CAD（日本語版）ソースファイル
       </div>
 
       <!-- Numeric Placement Spec Panel -->
-            <div id="nx-split-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-orange-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+            <div id="nx-mesh-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-violet-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-violet-400">
+          <span>メッシュ編集</span>
+          <button id="nx-mesh-close" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between font-mono text-[11px]"><span class="text-cad-muted">引っ張りの影響範囲:</span><span id="nx-mesh-radius-label" class="text-violet-300">30 mm</span></div>
+          <input type="range" id="nx-mesh-radius" min="3" max="120" step="1" value="30" class="w-full accent-violet-500">
+        </div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">面の分割サイズ (mm):</span><input type="number" id="nx-mesh-size" value="10" min="2" max="100" class="w-20 text-right"></div>
+        <button id="nx-mesh-edge" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">辺を分割（線をクリック）</button>
+        <button id="nx-mesh-face" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">面を分割（面をクリック）</button>
+        <button id="nx-mesh-done" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">編集を終わる</button>
+        <p class="text-cad-muted">点をドラッグすると周りも追従して変形します。編集を始めると立体はメッシュ化され、数値パラメーターには戻せません（元に戻す＝Undoで戻せます）。</p>
+      </div>
+      <div id="nx-tex-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-pink-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-pink-400">
+          <span>面に模様（ハッチング）</span>
+          <button id="nx-tex-close" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">模様:</span><select id="nx-tex-pattern" class="w-36"><option value="hatch">斜線ハッチ</option><option value="stripe">縞（横）</option><option value="grid">格子</option><option value="dot">ドット</option><option value="image">画像ファイル</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">色A（地）:</span><input type="color" id="nx-tex-ca" value="#dbeafe" class="w-20"></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">色B（模様）:</span><input type="color" id="nx-tex-cb" value="#1e3a5f" class="w-20"></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">模様の大きさ (mm):</span><input type="number" id="nx-tex-size" value="20" min="2" max="200" class="w-20 text-right"></div>
+        <input type="file" id="nx-tex-file" accept="image/*" class="w-full text-[11px]">
+        <button id="nx-tex-arm" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">面を選んで貼る</button>
+        <button id="nx-tex-clear" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">選んだ立体の模様を全部外す</button>
+        <p class="text-cad-muted">貼った模様は薄い板として面に重なります。保存し直すと外れます。</p>
+      </div>
+      <div id="nx-guide-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-cyan-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-cyan-300">
+          <span>補助線（ガイド）</span>
+          <button id="nx-guide-close" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">方向:</span><select id="nx-guide-dir" class="w-36"><option value="x">X方向（左右）</option><option value="y">Y方向（上下）</option><option value="z">Z方向（前後）</option></select></div>
+        <button id="nx-guide-arm" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">点を通る補助線を引く</button>
+        <div class="flex items-center gap-1.5">
+          <span class="text-cad-muted" id="nx-guide-pos1-label">Y</span><input type="number" id="nx-guide-pos1" value="0" class="w-16 text-right">
+          <span class="text-cad-muted" id="nx-guide-pos2-label">Z</span><input type="number" id="nx-guide-pos2" value="0" class="w-16 text-right">
+          <button id="nx-guide-add" class="flex-1 py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">数値で追加</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-[11px] text-cad-muted cursor-pointer"><input type="checkbox" id="nx-guide-visible" checked class="accent-cyan-400"><span>表示する</span></label>
+          <span class="text-cad-muted" id="nx-guide-count">0 本</span>
+          <button id="nx-guide-clear" class="py-0.5 px-2 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">全部消す</button>
+        </div>
+        <p class="text-cad-muted">補助線は目安専用で、立体としては保存されません。</p>
+      </div>
+      <div id="nx-rot-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-sky-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
+        <div class="flex items-center justify-between font-semibold text-sky-400">
+          <span>回転（数字で指定）</span>
+          <button id="nx-rot-close" class="text-cad-muted hover:text-white">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label class="block"><span class="text-cad-muted">回転 X°</span><input type="number" id="nx-rot-x" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Y°</span><input type="number" id="nx-rot-y" step="5" class="w-full text-right"></label>
+          <label class="block"><span class="text-cad-muted">回転 Z°</span><input type="number" id="nx-rot-z" step="5" class="w-full text-right"></label>
+        </div>
+        <p class="text-cad-muted">マウスで回している間も、この数字が連動します。Ctrl＋矢印キーでも回せます（←→＝横、↑↓＝縦、1回15°／Shift同時押しで45°）。</p>
+      </div>
+      <div id="nx-split-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-orange-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
         <div class="flex items-center justify-between font-semibold text-orange-400">
           <span>分割（線・輪郭）</span>
           <button id="nx-split-close" class="text-cad-muted hover:text-white">✕</button>
@@ -936,7 +1021,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120316"></script>
-  <script src="js/app.js?b=2026120316"></script>
+  <script src="js/imagetracer.js?b=2026120318"></script>
+  <script src="js/app.js?b=2026120318"></script>
 </body>
 </html>
