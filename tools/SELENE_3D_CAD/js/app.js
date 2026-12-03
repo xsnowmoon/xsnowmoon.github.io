@@ -35033,6 +35033,184 @@ function printDrawing(paperKey, orientKey, scaleVal, opts) {
 var sketchCanvas = document.getElementById("sketch-canvas");
 var sCtx = sketchCanvas.getContext("2d");
 var sketchPoints = [];
+/* ----- 曲線・押し出しの「分割」と「点編集」 Ver.20261203.2.16 で追加 -----
+   対象は 自由曲線 と 押し出し の2種類です。
+   ・分割：曲線は全体を指定数に等分、押し出しは輪郭の各辺を指定数に分割して点を増やします。
+   ・点編集：点（オレンジの玉）をマウスや指で引っ張ると、その場で形が変形します。 */
+var nxPt = { on: false, target: null, handles: [], group: null, dragIdx: -1, plane: new Plane(), moved: false, splitTarget: null };
+function nxPtTarget() {
+  if (selectedIds.length !== 1) return null;
+  const n = findNodeById(selectedIds[0]);
+  if (!n || n.parentId) return null;
+  if (n.type === "curve" && (n.params.curveKind || "free") === "free" && parseSweepPath(n.params.curvePoints)) return { node: n, kind: "curve" };
+  if (n.type === "extrude" && n.rawGeoData && Array.isArray(n.rawGeoData.points) && n.rawGeoData.points.length >= 3) return { node: n, kind: "extrude" };
+  return null;
+}
+function nxPtProfileFrame(node) {
+  const pts = node.rawGeoData.points;
+  let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  pts.forEach((p) => { mnx = Math.min(mnx, p.x); mxx = Math.max(mxx, p.x); mny = Math.min(mny, p.y); mxy = Math.max(mxy, p.y); });
+  return { cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, topY: (node.params.depth || 15) / 2 + (node.params.bevel || 0) };
+}
+function nxPtGetPoints(t) {
+  if (t.kind === "curve") return parseSweepPath(t.node.params.curvePoints).map((v) => v.clone());
+  const f = nxPtProfileFrame(t.node);
+  return t.node.rawGeoData.points.map((p) => new Vector3(p.x - f.cx, f.topY, -p.y + f.cy));
+}
+function nxPtSetPoint(t, i, local) {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  if (t.kind === "curve") {
+    const P = parseSweepPath(t.node.params.curvePoints);
+    if (!P || !P[i]) return;
+    P[i].set(r2(local.x), r2(local.y), r2(local.z));
+    t.node.params.curvePoints = P.map((v) => v.x + "," + v.y + "," + v.z).join(";");
+  } else {
+    const f = nxPtProfileFrame(t.node);
+    t.node.rawGeoData.points[i].x = r2(local.x + f.cx);
+    t.node.rawGeoData.points[i].y = r2(-local.z + f.cy);
+  }
+}
+function nxPtRebuildLight(node) {
+  const g = buildParametricGeometry(node.type, node.params, node.rawGeoData);
+  g.computeVertexNormals();
+  node.mesh.geometry.dispose();
+  node.mesh.geometry = g;
+  if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(g, 24); }
+}
+function nxPtClearHandles() {
+  if (nxPt.group) { scene.remove(nxPt.group); nxPt.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); nxPt.group = null; }
+  nxPt.handles = [];
+}
+function nxPtRefreshHandles() {
+  nxPtClearHandles();
+  if (!nxPt.on) { nxPt.target = null; return; }
+  const t = nxPtTarget();
+  nxPt.target = t;
+  if (!t) return;
+  const pts = nxPtGetPoints(t);
+  t.node.mesh.updateMatrixWorld(true);
+  const bb = new Box3().setFromObject(t.node.mesh);
+  const size = new Vector3(); bb.getSize(size);
+  const hr = Math.max(0.8, Math.min(4, size.length() * 0.02));
+  const geo = new SphereGeometry(hr, 14, 10);
+  const mat = new MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true, opacity: 0.95 });
+  nxPt.group = new Group();
+  pts.forEach((lp, i) => {
+    const m = new Mesh(geo, mat);
+    m.position.copy(t.node.mesh.localToWorld(lp.clone()));
+    m.renderOrder = 999;
+    m.userData.nxPtIdx = i;
+    nxPt.group.add(m);
+    nxPt.handles.push(m);
+  });
+  scene.add(nxPt.group);
+}
+function nxPtSetMode(on) {
+  nxPt.on = on;
+  document.getElementById("btn-point-edit").classList.toggle("active", on);
+  if (typeof transformControls !== "undefined") transformControls.enabled = !on;
+  if (on && !nxPtTarget()) showToast("点編集：自由曲線か押し出しを1つ選んでください", true);
+  nxPtRefreshHandles();
+}
+document.getElementById("btn-point-edit").addEventListener("click", () => nxPtSetMode(!nxPt.on));
+document.getElementById("btn-split-curve").addEventListener("click", () => {
+  const t = nxPtTarget();
+  if (!t) { showToast("分割：自由曲線か押し出しを1つ選んでください", true); return; }
+  nxPt.splitTarget = t;
+  document.getElementById("nx-split-note").textContent = t.kind === "curve" ? "曲線全体を、指定した数に等分します（点が増えます）。" : "輪郭の各辺を、指定した数に分割します（角はそのまま残ります）。";
+  document.getElementById("nx-split-panel").classList.remove("hidden");
+});
+document.getElementById("nx-split-close").addEventListener("click", () => document.getElementById("nx-split-panel").classList.add("hidden"));
+document.getElementById("nx-split-apply").addEventListener("click", () => {
+  const t = nxPt.splitTarget;
+  document.getElementById("nx-split-panel").classList.add("hidden");
+  if (!t || !findNodeById(t.node.id)) return;
+  let n = parseInt(document.getElementById("nx-split-count").value) || 4;
+  n = Math.max(2, Math.min(32, n));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  if (t.kind === "curve") {
+    const P = parseSweepPath(t.node.params.curvePoints);
+    const curve = new CatmullRomCurve3(P, false, "centripetal");
+    const NP = curve.getSpacedPoints(n);
+    t.node.params.curvePoints = NP.map((v) => r2(v.x) + "," + r2(v.y) + "," + r2(v.z)).join(";");
+    rebuildNodeGeometry(t.node);
+    saveHistorySnapshot();
+    showToast("曲線を " + n + " 等分しました（点 " + NP.length + " 個）");
+  } else {
+    const P = t.node.rawGeoData.points;
+    if (P.length * n > 400) { showToast("点が多すぎます。分割数を小さくしてください", true); return; }
+    const NP = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      NP.push({ x: a.x, y: a.y });
+      for (let k = 1; k < n; k++) NP.push({ x: r2(a.x + (b.x - a.x) * k / n), y: r2(a.y + (b.y - a.y) * k / n) });
+    }
+    t.node.rawGeoData.points = NP;
+    rebuildNodeGeometry(t.node);
+    saveHistorySnapshot();
+    showToast("輪郭の各辺を " + n + " 分割しました（点 " + NP.length + " 個）");
+  }
+  if (nxPt.on) nxPtRefreshHandles();
+});
+var nxPtRay = new Raycaster();
+function nxPtPointer(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  nxPtRay.setFromCamera(p, activeCamera);
+}
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!nxPt.on || nxPt.dragIdx >= 0) return;
+  if (typeof nxPP !== "undefined" && nxPP.stage > 0) return;
+  nxPtRefreshHandles();
+  if (!nxPt.target || nxPt.handles.length === 0) return;
+  nxPtPointer(e);
+  const hits = nxPtRay.intersectObjects(nxPt.handles, false);
+  if (hits.length === 0) return;
+  nxPt.dragIdx = hits[0].object.userData.nxPtIdx;
+  nxPt.moved = false;
+  const t = nxPt.target;
+  const wp = hits[0].object.position.clone();
+  if (t.kind === "extrude") {
+    const nrm = new Vector3(0, 1, 0).transformDirection(t.node.mesh.matrixWorld);
+    nxPt.plane.setFromNormalAndCoplanarPoint(nrm, wp);
+  } else {
+    const nrm = new Vector3();
+    activeCamera.getWorldDirection(nrm);
+    nxPt.plane.setFromNormalAndCoplanarPoint(nrm, wp);
+  }
+  orbit.enabled = false;
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (nxPt.dragIdx < 0 || !nxPt.target) return;
+  nxPtPointer(e);
+  const hit = new Vector3();
+  if (!nxPtRay.ray.intersectPlane(nxPt.plane, hit)) return;
+  const t = nxPt.target;
+  t.node.mesh.updateMatrixWorld(true);
+  const local = t.node.mesh.worldToLocal(hit.clone());
+  if (t.kind === "extrude") { const f = nxPtProfileFrame(t.node); local.y = f.topY; }
+  nxPtSetPoint(t, nxPt.dragIdx, local);
+  nxPtRebuildLight(t.node);
+  const lp = nxPtGetPoints(t)[nxPt.dragIdx];
+  if (lp && nxPt.handles[nxPt.dragIdx]) nxPt.handles[nxPt.dragIdx].position.copy(t.node.mesh.localToWorld(lp.clone()));
+  nxPt.moved = true;
+});
+function nxPtEndDrag() {
+  if (nxPt.dragIdx < 0) return;
+  const t = nxPt.target;
+  nxPt.dragIdx = -1;
+  orbit.enabled = true;
+  if (t && findNodeById(t.node.id)) {
+    rebuildNodeGeometry(t.node);
+    if (nxPt.moved) saveHistorySnapshot();
+  }
+  nxPt.moved = false;
+  nxPtRefreshHandles();
+}
+renderer.domElement.addEventListener("pointerup", nxPtEndDrag);
+renderer.domElement.addEventListener("pointercancel", nxPtEndDrag);
+
 /* ----- スケッチの形ツール（線・四角・円・多角形）Ver.20261202.2.15 で追加 -----
    四角・円・多角形は「2クリック」で輪郭を作ります。1点目を置くと、
    マウスに合わせて破線のプレビューが出ます。作った輪郭はそのまま
@@ -35935,7 +36113,8 @@ document.getElementById("btn-pattern").addEventListener("click", () => {
         <div class="flex items-center justify-between"><span class="text-cad-muted">\u7A2E\u985E:</span><select id="arr-type" class="w-36"><option value="linear">\u76F4\u7DDA\u30D1\u30BF\u30FC\u30F3</option><option value="circular">\u5186\u5F62\u30D1\u30BF\u30FC\u30F3</option></select></div>
         <div class="flex items-center justify-between"><span class="text-cad-muted">\u500B\u6570:</span><input type="number" id="arr-count" value="4" min="2" max="24" class="w-20 text-right"></div>
         <div class="flex items-center justify-between"><span class="text-cad-muted">\u9593\u9694 / \u534A\u5F84:</span><input type="number" id="arr-spacing" value="25" step="1" class="w-20 text-right"></div>
-        <div class="flex items-center justify-between"><span class="text-cad-muted">\u8EF8:</span><select id="arr-axis" class="w-36"><option value="x">X\u8EF8</option><option value="y">Y\u8EF8</option><option value="z">Z\u8EF8</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">\u8EF8:</span><select id="arr-axis" class="w-36"><option value="x">X\u8EF8</option><option value="y">Y\u8EF8</option><option value="z">Z\u8EF8</option><option value="custom">カスタム（角度）</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-cad-muted">方向の角度（カスタム時）:</span><span>水平 <input type="number" id="arr-az" value="45" class="w-14 text-right">° 垂直 <input type="number" id="arr-el" value="0" class="w-14 text-right">°</span></div>
       `;
   modalBackdrop.classList.remove("hidden");
 });
@@ -36094,6 +36273,9 @@ document.getElementById("modal-apply").addEventListener("click", () => {
     const count = parseInt(document.getElementById("arr-count").value) || 4;
     const spacing = parseFloat(document.getElementById("arr-spacing").value) || 25;
     const axis = document.getElementById("arr-axis").value;
+    const arrAz = parseFloat((document.getElementById("arr-az") || {}).value) || 0;
+    const arrEl = parseFloat((document.getElementById("arr-el") || {}).value) || 0;
+    const arrDir = [Math.cos(arrEl * Math.PI / 180) * Math.cos(arrAz * Math.PI / 180), Math.sin(arrEl * Math.PI / 180), Math.cos(arrEl * Math.PI / 180) * Math.sin(arrAz * Math.PI / 180)];
     for (let i = 1; i < count; i++) {
       const pos = b.mesh.position.toArray();
       const rot = [MathUtils.radToDeg(b.mesh.rotation.x), MathUtils.radToDeg(b.mesh.rotation.y), MathUtils.radToDeg(b.mesh.rotation.z)];
@@ -36101,6 +36283,7 @@ document.getElementById("modal-apply").addEventListener("click", () => {
         if (axis === "x") pos[0] += spacing * i;
         if (axis === "y") pos[1] += spacing * i;
         if (axis === "z") pos[2] += spacing * i;
+        if (axis === "custom") { pos[0] += arrDir[0] * spacing * i; pos[1] += arrDir[1] * spacing * i; pos[2] += arrDir[2] * spacing * i; }
       } else {
         const angle = i * Math.PI * 2 / count;
         pos[0] = Math.cos(angle) * spacing;
