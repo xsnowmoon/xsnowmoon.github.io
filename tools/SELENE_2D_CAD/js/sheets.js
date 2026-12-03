@@ -293,8 +293,21 @@
     var wrap = document.getElementById("canvasWrap");
     barEl = document.createElement("div");
     barEl.id = "sheetTabs";
-    barEl.style.cssText = "display:flex;align-items:center;gap:4px;padding:4px 6px;background:#14171d;border-bottom:1px solid #2c3342;overflow-x:auto;";
-    if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(barEl, wrap);
+    barEl.style.cssText = "display:flex;align-items:center;gap:4px;padding:4px 6px;background:#14171d;border-bottom:1px solid #2c3342;overflow-x:auto;flex:none;";
+    if (wrap && wrap.parentNode) {
+      /* キャンバスを縦並びの入れ物に包み、タブバーを「上」に置く。
+         （workspace は横並びなので、直接入れると左の縦帯になってしまう） */
+      var col = document.createElement("div");
+      col.style.cssText = "flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;";
+      wrap.parentNode.insertBefore(col, wrap);
+      col.appendChild(barEl);
+      col.appendChild(wrap);
+      /* バーでキャンバス領域が変わるので、大きさを再計算させる
+         （これをしないと図面がずれて・変形して見える） */
+      window.dispatchEvent(new Event("resize"));
+      requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
+      setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 300);
+    }
     refreshTabs();
     redraw();
   }
