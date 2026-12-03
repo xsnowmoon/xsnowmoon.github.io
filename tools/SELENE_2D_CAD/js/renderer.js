@@ -621,7 +621,7 @@ window.CADRenderer = (() => {
     if (src) {
       const srcEnts = (src.id === s().activeSheetId) ? s().entities : (src.entities || []);
       const sc = ent.scale || 1;
-      const toScreen = (wx, wy) => g().worldToScreen(ent.x + (wx - ent.cx) * sc, ent.y + (wy - ent.cy) * sc);
+      const toScreen = (wx, wy) => g().worldToScreen(ent.x + ent.w / 2 + (wx - ent.cx) * sc, ent.y + ent.h / 2 + (wy - ent.cy) * sc);
       for (const se of srcEnts) {
         if (se.type === 'viewport') continue;
         const sl = s().layers.find(l => l.id === se.layerId) || s().layers[0];

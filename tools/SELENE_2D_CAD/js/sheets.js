@@ -115,9 +115,9 @@
     var name = prompt("シートの名前", "シート" + (s.sheets.length + 1));
     if (name === null) return;
     name = name.trim() || ("シート" + (s.sheets.length + 1));
-    var isFrame = confirm("図面枠シートにしますか？\n\nOK ＝ 図面枠シート（用紙の枠と表題欄つき）\nキャンセル ＝ 作図シート");
+    var isModel = confirm("作図シートを作りますか？\n\nOK ＝ 作図シート\nキャンセル ＝ 図面枠シート（用紙の枠と表題欄つき）");
     var sh;
-    if (isFrame) {
+    if (!isModel) {
       var p = prompt("用紙を選んでください\n1 = A4 横 (297x210)\n2 = A4 縦 (210x297)\n3 = A3 横 (420x297)\n4 = A3 縦 (297x420)", "1");
       var paper = PAPERS[p] || PAPERS["1"];
       sh = { id: "sheet_" + Date.now().toString(36), name: name, kind: "frame", paper: { w: paper.w, h: paper.h }, entities: [] };
@@ -193,6 +193,20 @@
     vportBtn.style.cssText = "padding:4px 10px;font-size:12px;border-radius:6px;cursor:pointer;background:#1d232e;color:#7dd3fc;border:1px solid #2c3342;white-space:nowrap;";
     vportBtn.addEventListener("click", armViewport);
     barEl.appendChild(vportBtn);
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.textContent = "複写";
+    copyBtn.title = "選択中の図形、または範囲で囲んだ図形を覚えます（別シートへ貼れます）";
+    copyBtn.style.cssText = vportBtn.style.cssText;
+    copyBtn.addEventListener("click", armCopy);
+    barEl.appendChild(copyBtn);
+    var pasteBtn = document.createElement("button");
+    pasteBtn.type = "button";
+    pasteBtn.textContent = "貼り付け";
+    pasteBtn.title = "複写した図形を、このシートへ貼ります";
+    pasteBtn.style.cssText = vportBtn.style.cssText;
+    pasteBtn.addEventListener("click", armPaste);
+    barEl.appendChild(pasteBtn);
     var addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.textContent = "＋シート";
@@ -201,6 +215,92 @@
     barEl.appendChild(addBtn);
   }
   window.__refreshSheetTabs = refreshTabs;
+
+  /* ---------- シート間の複写・貼り付け ----------
+     図形そのものを別シートへ写す（取り込み枠の連動とは別物）。
+     部品図などを、本体の図と同じファイルにシートで保管できる。 */
+  var sheetClip = null;   // {entities, cx, cy}
+  var copyArm = null;     // {start}
+  var pasteArm = false;
+  function entBounds(e) {
+    var b = window.CADGeom.getDrawingBounds([e]);
+    return (b && isFinite(b.minX)) ? b : null;
+  }
+  function storeClip(ents) {
+    if (!ents.length) { toast("図形がありませんでした"); return; }
+    var b = window.CADGeom.getDrawingBounds(ents);
+    sheetClip = {
+      entities: JSON.parse(JSON.stringify(ents)),
+      cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2
+    };
+    toast(ents.length + "個の図形を複写しました。貼るシートへ移って「貼り付け」を押してください");
+  }
+  function armCopy() {
+    var s = S();
+    var sel = s.entities.filter(function (e) { return s.selectedIds.has(e.id) && e.type !== "viewport"; });
+    if (sel.length) { storeClip(sel); return; }
+    copyArm = { start: null };
+    toast("複写する範囲をドラッグで囲んでください（Escで中止）");
+  }
+  function armPaste() {
+    if (!sheetClip) { toast("まず「複写」で図形を覚えてください"); return; }
+    pasteArm = true;
+    toast("貼る場所をクリックしてください（Escで中止）");
+  }
+  window.addEventListener("pointerdown", function (ev) {
+    if (ev.target !== canvas) return;
+    if (pasteArm) {
+      ev.stopPropagation(); ev.preventDefault();
+      var w = canvasWorld(ev);
+      var dx = w.x - sheetClip.cx, dy = w.y - sheetClip.cy;
+      var n = 0;
+      sheetClip.entities.forEach(function (e) {
+        var moved = window.CADGeom.transformEntity(e, function (x, y) { return { x: x + dx, y: y + dy }; });
+        moved.id = window.uid();
+        S().entities.push(moved);
+        n++;
+      });
+      pasteArm = false;
+      window.saveHistory();
+      redraw();
+      toast(n + "個の図形を貼り付けました");
+    } else if (copyArm) {
+      ev.stopPropagation(); ev.preventDefault();
+      var w2 = canvasWorld(ev);
+      copyArm.start = w2;
+      R().boxSelect = { x1: w2.x, y1: w2.y, x2: w2.x, y2: w2.y };
+      redraw();
+    }
+  }, true);
+  window.addEventListener("pointermove", function (ev) {
+    if (!copyArm || !copyArm.start) return;
+    var w = canvasWorld(ev);
+    if (R().boxSelect) { R().boxSelect.x2 = w.x; R().boxSelect.y2 = w.y; }
+    redraw();
+  }, true);
+  window.addEventListener("pointerup", function (ev) {
+    if (!copyArm || !copyArm.start) return;
+    ev.stopPropagation();
+    var w = canvasWorld(ev);
+    var st = copyArm.start;
+    copyArm = null;
+    R().boxSelect = null;
+    var minX = Math.min(st.x, w.x), maxX = Math.max(st.x, w.x);
+    var minY = Math.min(st.y, w.y), maxY = Math.max(st.y, w.y);
+    var picked = S().entities.filter(function (e) {
+      if (e.type === "viewport") return false;
+      var b = entBounds(e);
+      return b && b.minX >= minX && b.maxX <= maxX && b.minY >= minY && b.maxY <= maxY;
+    });
+    storeClip(picked);
+    redraw();
+  }, true);
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      if (copyArm) { copyArm = null; R().boxSelect = null; redraw(); }
+      if (pasteArm) pasteArm = false;
+    }
+  });
 
   /* ---------- 取り込み枠（ビューポート） ---------- */
   function sourceBBox(ents) {
@@ -218,7 +318,10 @@
     if (!found) return null;
     return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
   }
-  var vportArm = null;
+  /* 取り込みの流れ：図面枠シートで元シートを選ぶ → 元シートへ移って
+     「取り込む範囲」をドラッグで囲む → 図面枠シートへ戻り、倍率を入れ、
+     置く場所をクリックして置く（大きさは範囲x倍率で決まる）。 */
+  var vpFlow = null;
   function armViewport() {
     var s = S();
     var act = activeSheet();
@@ -234,55 +337,74 @@
     var src = models[parseInt(pick, 10) - 1];
     if (!src) { alert("番号が違います"); return; }
     var srcEnts = (src.id === s.activeSheetId) ? s.entities : src.entities;
-    var bb = sourceBBox(srcEnts);
-    if (!bb) { alert("そのシートにはまだ図形がありません。"); return; }
-    var scStr = prompt("倍率を入れてください（1 = 等倍、0.5 = 1/2、2 = 2倍）", "1");
-    if (scStr === null) return;
-    var sc = parseFloat(scStr);
-    if (!(sc > 0)) { alert("倍率は0より大きい数で入れてください"); return; }
-    vportArm = { sheetId: src.id, scale: sc, cx: bb.cx, cy: bb.cy, start: null };
-    toast("枠の左上から右下へドラッグしてください（Escで中止）");
+    if (!sourceBBox(srcEnts)) { alert("そのシートにはまだ図形がありません。"); return; }
+    vpFlow = { stage: "range", frameId: act.id, sheetId: src.id, start: null, range: null, scale: 1 };
+    switchSheet(src.id);
+    toast("取り込む範囲をドラッグで囲んでください（Escで中止）");
+  }
+  function vpCancel() {
+    if (!vpFlow) return;
+    var fid = vpFlow.frameId;
+    vpFlow = null;
+    R().boxSelect = null;
+    if (fid && S().activeSheetId !== fid) switchSheet(fid);
+    redraw();
   }
   function canvasWorld(ev) {
     var rect = canvas.getBoundingClientRect();
     return window.CADGeom.screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
   }
   window.addEventListener("pointerdown", function (ev) {
-    if (!vportArm || ev.target !== canvas) return;
+    if (!vpFlow || ev.target !== canvas) return;
     ev.stopPropagation(); ev.preventDefault();
     var w = canvasWorld(ev);
-    vportArm.start = w;
-    R().boxSelect = { x1: w.x, y1: w.y, x2: w.x, y2: w.y };
-    redraw();
+    if (vpFlow.stage === "range") {
+      vpFlow.start = w;
+      R().boxSelect = { x1: w.x, y1: w.y, x2: w.x, y2: w.y };
+      redraw();
+    } else if (vpFlow.stage === "place") {
+      var rg = vpFlow.range, sc = vpFlow.scale;
+      var vw = rg.w * sc, vh = rg.h * sc;
+      S().entities.push({
+        id: window.uid(), type: "viewport", layerId: "0",
+        sheetId: vpFlow.sheetId, cx: rg.cx, cy: rg.cy, scale: sc,
+        x: w.x - vw / 2, y: w.y - vh / 2, w: vw, h: vh
+      });
+      vpFlow = null;
+      window.saveHistory();
+      redraw();
+      toast("取り込み枠を置きました。元のシートを直せば、ここも変わります");
+    }
   }, true);
   window.addEventListener("pointermove", function (ev) {
-    if (!vportArm || !vportArm.start) return;
+    if (!vpFlow || vpFlow.stage !== "range" || !vpFlow.start) return;
     var w = canvasWorld(ev);
     if (R().boxSelect) { R().boxSelect.x2 = w.x; R().boxSelect.y2 = w.y; }
     redraw();
   }, true);
   window.addEventListener("pointerup", function (ev) {
-    if (!vportArm || !vportArm.start) return;
+    if (!vpFlow || vpFlow.stage !== "range" || !vpFlow.start) return;
     ev.stopPropagation();
     var w = canvasWorld(ev);
-    var st = vportArm.start;
-    var x = Math.min(st.x, w.x), y = Math.min(st.y, w.y);
-    var vw = Math.abs(w.x - st.x), vh = Math.abs(w.y - st.y);
-    var arm = vportArm;
-    vportArm = null;
+    var st = vpFlow.start;
+    vpFlow.start = null;
     R().boxSelect = null;
-    if (vw < 5 || vh < 5) { toast("枠が小さすぎます。もう一度ドラッグしてください"); redraw(); return; }
-    S().entities.push({
-      id: window.uid(), type: "viewport", layerId: "0",
-      sheetId: arm.sheetId, cx: arm.cx, cy: arm.cy, scale: arm.scale,
-      x: x, y: y, w: vw, h: vh
-    });
-    window.saveHistory();
+    var rw = Math.abs(w.x - st.x), rh = Math.abs(w.y - st.y);
+    if (rw < 5 || rh < 5) { toast("範囲が小さすぎます。もう一度ドラッグしてください"); redraw(); return; }
+    vpFlow.range = { x: Math.min(st.x, w.x), y: Math.min(st.y, w.y), w: rw, h: rh, cx: (st.x + w.x) / 2, cy: (st.y + w.y) / 2 };
+    var fid = vpFlow.frameId;
+    switchSheet(fid);
+    var scStr = prompt("倍率を入れてください（1 = 等倍、0.5 = 1/2、2 = 2倍）", "1");
+    if (scStr === null) { vpFlow = null; redraw(); return; }
+    var sc = parseFloat(scStr);
+    if (!(sc > 0)) { alert("倍率は0より大きい数で入れてください"); vpFlow = null; redraw(); return; }
+    vpFlow.scale = sc;
+    vpFlow.stage = "place";
+    toast("置く場所をクリックしてください（Escで中止）");
     redraw();
-    toast("取り込み枠を作りました。元のシートを直せば、ここも変わります");
   }, true);
   window.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && vportArm) { vportArm = null; R().boxSelect = null; redraw(); }
+    if (ev.key === "Escape" && vpFlow) vpCancel();
   });
 
   /* ---------- 初期化 ---------- */
