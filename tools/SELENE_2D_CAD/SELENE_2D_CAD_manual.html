@@ -61,6 +61,11 @@
   .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
   .small { font-size: 8.8pt; color: #55617a; }
   .figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm; }
+  /* 改ページ制御：見出し・図・表の行・囲みが変な所で割れないように */
+  .note, .tip, .warn { break-inside: avoid; }
+  ol.steps > li { break-inside: avoid; }
+  .figcap { break-before: avoid; }
+  .figbox { break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -73,7 +78,7 @@
     <h1>SELENE 2D CAD<br>操作マニュアル</h1>
     <div class="sub">Jw_cad風操作に対応した、ブラウザで動く本格2D CAD 入門書</div>
     <div class="meta">
-      <div><b>対応バージョン：</b>Snow Moon Ver.20261202.2.17</div>
+      <div><b>対応バージョン：</b>Snow Moon Ver.20261203.2.18</div>
       <div><b>対象ファイル：</b>SELENE_2D_CAD（index.html ＋ css / js フォルダー式、外部通信なし）</div>
       <div><b>作成日時：</b>2026年12月1日（日本時間）</div>
       <div><b>改訂日時：</b>2026年12月1日 14:52（日本時間）― 共通JSON（SELENE 3D CADとのデータ交換）を追記</div>
@@ -88,6 +93,7 @@
   <div class="lv2"><a href="#ch1-1">1.1　このソフトでできること</a></div>
   <div class="lv2"><a href="#ch1-2">1.2　開き方と動作環境</a></div>
   <div class="lv2"><a href="#ch1-3">1.3　サンプル図面で試す</a></div>
+  <div class="lv2"><a href="#ch1-4">1.4　作ってみよう（入門）：取り付けプレートを描く</a></div>
   <div class="lv1"><a href="#ch2">第2章　画面の見方</a></div>
   <div class="lv2"><a href="#ch2-1">2.1　全体レイアウト</a></div>
   <div class="lv2"><a href="#ch2-2">2.2　上部バー（ファイル・編集・出力）</a></div>
@@ -189,6 +195,50 @@
 
 <h2 id="ch1-3">1.3　サンプル図面で試す</h2>
 <p>上部バーの「サンプル読込」を押すと、機械部品のサンプル図面が読み込まれます。まずこれを開いて、第3章の表示操作と選択を試すのがおすすめです。作図中の図面があるときに読み込むと置き換わるので注意してください。</p>
+<h2 id="ch1-4">1.4　作ってみよう（入門）：取り付けプレートを描く</h2>
+<p>この節は、はじめての人向けの練習です。板に穴が開いた部品「取り付けプレート」を、上から見た図で描きます。四角が1つ、円が5つ、あとは中心線と寸法だけです。押すボタンと入れる数字は、全部書いてあります。その通りに進めれば、図1-1の図が描けます。</p>
+<p>まず、画面の場所の名前を覚えてください。上の帯は「上部バー」で、ファイルを開く・保存するボタンがあります。左側は「左ツールバー」で、作図の道具が並んでいます。真ん中が図を描く場所（作図エリア）です。画面の下には「コマンド欄」があり、数字や座標を打って Enter キーを押すと、その通りの場所・大きさで描けます。この練習では、コマンド欄をたくさん使います。</p>
+<div class="figbox" style="border:0.35mm solid #39445a; padding:3mm; margin:3mm 0 1mm 0;">
+<svg width="100%" viewBox="0 0 340 242" xmlns="http://www.w3.org/2000/svg">
+  <line x1="48" y1="108" x2="332" y2="108" stroke="#1565c0" stroke-width="1" stroke-dasharray="14 3 3 3"/>
+  <line x1="190" y1="8" x2="190" y2="200" stroke="#1565c0" stroke-width="1" stroke-dasharray="14 3 3 3"/>
+  <rect x="70" y="28" width="240" height="160" fill="#eef2f8" stroke="#14365f" stroke-width="2"/>
+  <circle cx="190" cy="108" r="31" fill="#ffffff" stroke="#14365f" stroke-width="2"/>
+  <circle cx="99" cy="57" r="9" fill="#ffffff" stroke="#14365f" stroke-width="1.6"/>
+  <circle cx="281" cy="57" r="9" fill="#ffffff" stroke="#14365f" stroke-width="1.6"/>
+  <circle cx="99" cy="159" r="9" fill="#ffffff" stroke="#14365f" stroke-width="1.6"/>
+  <circle cx="281" cy="159" r="9" fill="#ffffff" stroke="#14365f" stroke-width="1.6"/>
+  <text x="230" y="100" font-size="13" fill="#14365f">Φ22</text>
+  <line x1="70" y1="206" x2="310" y2="206" stroke="#14365f" stroke-width="1"/>
+  <line x1="70" y1="200" x2="70" y2="212" stroke="#14365f" stroke-width="1"/>
+  <line x1="310" y1="200" x2="310" y2="212" stroke="#14365f" stroke-width="1"/>
+  <path d="M70 206 l10 -2.5 v5 z" fill="#14365f"/>
+  <path d="M310 206 l-10 -2.5 v5 z" fill="#14365f"/>
+  <text x="182" y="226" font-size="13" fill="#14365f">84</text>
+</svg>
+</div>
+<p class="figcap">図1-1　完成形：取り付けプレート（84×56、中心穴 Φ22、隅の穴 Φ6 が4つ）</p>
+<p>描く物と数字は次の通りです。座標は「X（左右）,Y（上下）」で、単位は mm です。</p>
+<table>
+  <tr><th style="width:26%">描く物</th><th style="width:26%">道具</th><th>数字</th></tr>
+  <tr><td>外形の四角</td><td>矩形</td><td>左下の角が (0,0)、右上の角が (84,56)</td></tr>
+  <tr><td>中心の穴</td><td>円</td><td>中心 (42,28)、半径 11（直径 22）</td></tr>
+  <tr><td>隅の穴（4つ）</td><td>円＋複写</td><td>中心 (10,10) など端から 10 ずつ内側、半径 3（直径 6）</td></tr>
+  <tr><td>中心線</td><td>中心線</td><td>中心の円をクリックするだけ</td></tr>
+  <tr><td>寸法</td><td>寸法・直径寸法</td><td>横の長さ 84 と、中心穴の Φ22</td></tr>
+</table>
+<ol class="steps">
+  <li><b>まっさらな状態にします。</b> 上部バーの <span class="btn">新規</span> のボタンを押します。何も描かれていない画面になればOKです。（作りかけの図面があるときに押すと置き換わってしまうので、先に保存してください。）</li>
+  <li><b>外形の四角を描きます。</b> 左ツールバーの <span class="btn">矩形</span> のボタンを押します。下のコマンド欄をクリックして <code>0,0</code> と打ち、Enter キーを押します。続けて <code>@84,56</code> と打って Enter を押します（@ は「今の点から右へ 84、上へ 56」という意味です）。四角が1つ描けたらOKです。画面からはみ出して見える場合は、上部バーの <span class="btn">全体表示</span> を押してください。</li>
+  <li><b>中心の穴を描きます。</b> 左ツールバーの <span class="btn">円</span> のボタンを押します。コマンド欄に <code>42,28</code> と打って Enter（これが円の中心です）。続けて <code>11</code> と打って Enter（これが半径です）。四角の真ん中に、直径 22 の円が描けたらOKです。</li>
+  <li><b>隅の小穴を1つ描きます。</b> <span class="btn">円</span> のボタンを押したまま、コマンド欄に <code>10,10</code> と打って Enter、続けて <code>3</code> と打って Enter を押します。左下の隅の近くに、小さい円（直径 6）が描けたらOKです。</li>
+  <li><b>小穴を4つに増やします。</b> まず「選択」ツールで、今描いた小さい円をクリックして選びます。次に左ツールバーの <span class="btn">複写</span> のボタンを押し、円の中心をクリックします（中心に近づけると、吸着して中心を拾います。これが「基点」です）。あとはコマンド欄に <code>74,10</code> と打って Enter、<code>10,46</code> と打って Enter、<code>74,46</code> と打って Enter と、3回繰り返します。最後に Esc キーを押して終わります。四隅に小さい円が4つ並んでいたらOKです。</li>
+  <li><b>中心線を描きます。</b> 左ツールバーの <span class="btn">中心線</span> のボタンを押し、中心の円をクリックします。円を突き抜ける形で、縦と横の中心線（細い線と点が交互になった線）が描けたらOKです。</li>
+  <li><b>寸法を入れます。</b> 左ツールバーの <span class="btn">寸法</span> のボタンを押し、四角の左下の角をクリック、次に右下の角をクリック、最後に四角の下の方でもう一度クリックします。「84.00」と書かれた寸法が入ったらOKです。続けて <span class="btn">直径寸法</span> のボタンを押し、中心の円をクリックします。「Φ22.00」の寸法が入ります。</li>
+  <li><b>完成です。</b> 図1-1と比べてください。四角、真ん中の丸、四隅の小さい丸、中心線、寸法。この5つがそろっていれば成功です。気に入ったら、上部バーの <span class="btn">保存(JSON)</span> のボタンで保存しておきましょう（詳しくは第9章）。</li>
+</ol>
+<div class="tip"><b>数字は後から直せます。</b> 図形を選ぶと、右パネルのプロパティ欄で場所や大きさの数字を変えられます。まちがえても、上部バーの「戻す」ボタンでやり直せます。</div>
+
 </div>
 
 <!-- ================= 第2章 ================= -->
@@ -480,9 +530,11 @@
 <h3>配列複写（AR）</h3>
 <ol class="steps">
   <li>図形を選択し、「配列複写」ツール（AR）を選び、キャンバス上の任意の点をクリックします。</li>
-  <li>ダイアログで種類を選びます。<code>R</code> ＝矩形配列、<code>P</code> ＝円形配列です。</li>
+  <li>ダイアログで種類を選びます。<code>R</code> ＝矩形配列、<code>P</code> ＝円形配列、<code>L</code> ＝方向配列です（方向配列は Ver.20261203.2.18 で追加）。</li>
   <li>矩形配列では、列数・行数・列間隔 dx・行間隔 dy を順に入力します。円形配列では、複写総数（元の図形を含みます）と全体の角度（360で全周）を入力し、続いて円形配列の中心点をクリックします。</li>
+  <li>方向配列（L）では、複写総数（元の図形を含みます）・間隔（mm）・方向の角度（度）を順に入力します。角度は 0＝右、90＝上、180＝左、270＝下で、45 のように斜めも指定できます。決めた方向へ、決めた間隔で、決めた個数だけ並びます。</li>
 </ol>
+<div class="note"><b>応用：五輪のような模様</b>　円を1つ描いて方向配列（L）で「総数 3・間隔 36・角度 0」とすると、横に3つの輪が並びます（半径20の円の場合）。下の段は、円をもう1つ（中心を右へ18、下へ20ずらした位置に）描いて、同じ方向配列で総数 2 にすれば完成です。</div>
 <h3>切断（BR）</h3>
 <ol class="steps">
   <li>「切断」ツール（BR）を選び、線分・円・円弧を、切りたい位置でクリックします。</li>
@@ -922,7 +974,7 @@
   <tr><td>F7 / F8 / F9</td><td>グリッド表示／直交モード／グリッド吸着のON・OFF</td></tr>
   <tr><td>Shift / Ctrl ＋ クリック</td><td>選択への追加・解除</td></tr>
 </table>
-<p style="margin-top:6mm; color:#5a6a80;">SELENE 2D CAD 操作マニュアル ― Snow Moon（対応バージョン Ver.20261202.2.17）</p>
+<p style="margin-top:6mm; color:#5a6a80;">SELENE 2D CAD 操作マニュアル ― Snow Moon（対応バージョン Ver.20261203.2.18）</p>
 </div>
 
 </body>
