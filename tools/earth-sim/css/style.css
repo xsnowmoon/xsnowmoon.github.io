@@ -26,6 +26,18 @@ body {
 #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 #banner.danger { border-color: rgba(255,120,90,.75); background: rgba(46, 12, 8, .9); }
 #viewBtns { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 8px; z-index: 20; }
+#viewNote {
+  position: absolute; left: 16px; bottom: 56px; z-index: 20; display: none; max-width: 520px;
+  background: rgba(8, 16, 30, .88); border: 1px solid #33507f; border-radius: 9px;
+  padding: 7px 12px; font-size: 12px; line-height: 1.6; color: #dcebfb; pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,.5);
+}
+#btnResetTop {
+  display: block; width: 100%; margin: 2px 0 14px; padding: 10px 12px;
+  font-size: 14px; font-weight: 700; letter-spacing: .04em; color: #ffd9a8;
+  background: #4a2c14; border: 1px solid #c97b2d; border-radius: 9px; cursor: pointer;
+}
+#btnResetTop:hover { background: #5f3a1a; }
 #pickHint {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
   background: rgba(255, 176, 32, .92); color: #231a00; font-weight: 700; font-size: 13px;
@@ -113,6 +125,8 @@ table.stats td.v { text-align: right; font-variant-numeric: tabular-nums; color:
   #panel { flex: 1 1 48%; width: auto; border-left: none; border-top: 1px solid #1d2c47; }
   #dateBig { font-size: 17px; }
   #banner { font-size: 19px; padding: 12px 18px; }
+  #panel.folded { flex: 0 0 48px; width: auto; }
+  #panel.folded #btnPanelFold { writing-mode: horizontal-tb; height: auto; }
 }
 
 /* ---------- v04: body labels / focus select / moon phase ---------- */
@@ -125,3 +139,42 @@ table.stats td.v { text-align: right; font-variant-numeric: tabular-nums; color:
 #selFocus { flex: 0 1 auto; background: rgba(10,18,30,.88); max-width: 132px; }
 #moonIcon { vertical-align: middle; }
 #stPhaseDesc { font-size: 11px; color: #9fb4c8; white-space: normal; line-height: 1.55; margin-top: 3px; font-weight: 400; }
+
+/* ---------- Ver.20261202-18: planetarium ---------- */
+/* Ver.20261202-20: the planetarium button moved into the bottom-left
+   button group (#viewBtns) and the bar moved from the top to the
+   bottom of the scene (just above the button row), so the sky stays
+   clear. While the planetarium is on, the hint is hidden and the
+   view note moves to the top-left (under the date) so nothing at the
+   bottom overlaps the bar. */
+#planBar {
+  position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 24;
+  align-items: center; gap: 8px 12px; flex-wrap: wrap; justify-content: center;
+  background: rgba(8, 16, 30, .92); border: 1px solid #33507f; border-radius: 10px;
+  padding: 8px 14px; max-width: 96%; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+}
+#planBar.folded > *:not(.planTitle):not(#btnPlanBarFold):not(#btnPlanetExit) { display: none !important; }
+#sceneBox.planetOn .hint { display: none; }
+#sceneBox.planetOn #probeBox { display: none !important; }
+#sceneBox.planetOn #viewNote { top: 78px; bottom: auto; }
+/* ---------- Ver.20261202-20: right panel folding ---------- */
+#btnPanelFold {
+  display: block; width: 100%; margin-bottom: 10px; padding: 5px 10px;
+  font-size: 11.5px; text-align: right; position: sticky; top: 0; z-index: 5;
+  background: #16233f;
+}
+#panel.folded { flex: 0 0 48px; width: 48px; padding: 10px 6px; overflow: hidden; }
+#panel.folded > *:not(#btnPanelFold) { display: none !important; }
+#panel.folded #btnPanelFold {
+  position: static; writing-mode: vertical-rl; height: 132px;
+  text-align: center; margin-bottom: 0; padding: 10px 5px;
+}
+#planBar .planTitle { font-size: 12.5px; font-weight: 700; color: #cfe4ff; white-space: nowrap; }
+#planBar .planSeasons { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.planLabel { color: #a9c6ee; font-size: 10.5px; }
+.planStarLabel { color: #ffe2a8; font-size: 10.5px; }
+.planCompass { color: #9fd0ff; font-size: 16px; font-weight: 700; }
+#planBar .planLoc { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#planBar .planLoc label { font-size: 12px; }
+#planBar input[type="number"] { width: 66px; flex: none; }
+#planBar select { flex: none; }

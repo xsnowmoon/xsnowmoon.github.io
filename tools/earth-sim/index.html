@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>天体職人 Ver.20261202-13 | Snow Moon</title>
+<title>天体職人 Ver.20261202-20 | Snow Moon</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,6 +14,9 @@
     <div id="viewBtns">
       <button id="btnViewNear" type="button">🔭 地球に接近</button>
       <button id="btnViewFar" type="button"><img class="logo-s" src="assets/snow-moon-logo.webp" alt="">太陽系全体</button>
+      <button id="btnHelical" type="button" title="銀河座標系から見た太陽系のらせん運動">🌀 ヘリカル</button>
+      <button id="btnGalaxy" type="button" title="天の川銀河全体を見下ろす">🌌 銀河</button>
+      <button id="btnPlanet" type="button" title="大田原市の地表から見上げるプラネタリウム">🔭 プラネタリウム</button>
       <select id="selFocus" title="追う天体を選ぶ">
         <option value="">太陽系全体</option>
         <option value="sun">太陽</option>
@@ -30,15 +33,52 @@
         <option value="encke">エンケ彗星</option>
       </select>
     </div>
+    <div id="viewNote"></div>
     <div id="pickHint">🎯 地球をクリックして落下地点を決めてください（ドラッグは回転）</div>
     <div id="probeBox"></div>
     <div class="hint">ドラッグ： 回転 ／ ホイール： ズーム<br>クリック： 地点の読み値（隕石の地点指定モード時はそちら優先）<br>惑星・月・彗星をクリック： その天体を追う</div>
+    <div id="planBar" style="display:none;">
+      <span class="planTitle" id="planPlaceName">🔭 プラネタリウム（栃木県大田原市）</span>
+      <span class="planLoc">
+        <select id="selPlanPlace" title="代表地点から選ぶ">
+          <option value="">地点プリセット…</option>
+          <option value="36.87,140.02" selected>大田原（栃木）</option>
+          <option value="35.68,139.69">東京</option>
+          <option value="43.06,141.35">札幌</option>
+          <option value="26.21,127.68">那覇</option>
+          <option value="19.82,-155.47">ハワイ（マウナケア）</option>
+          <option value="-33.87,151.21">シドニー</option>
+          <option value="-23.45,-68.20">アタカマ（チリ）</option>
+          <option value="51.48,-0.13">ロンドン</option>
+          <option value="40.71,-74.01">ニューヨーク</option>
+        </select>
+        <label>緯度 <input type="number" id="inPlanLat" min="0" max="90" step="0.01" value="36.87"></label>
+        <select id="selPlanLatH" title="北緯か南緯か"><option value="1" selected>北緯</option><option value="-1">南緯</option></select>
+        <label>経度 <input type="number" id="inPlanLon" min="0" max="180" step="0.01" value="140.02"></label>
+        <select id="selPlanLonH" title="東経か西経か"><option value="1" selected>東経</option><option value="-1">西経</option></select>
+        <button type="button" id="btnPlanLocApply">地点を変える</button>
+      </span>
+      <span class="planSeasons">
+        <button type="button" class="planSeason" data-m="4" data-d="15">🌸 春の空</button>
+        <button type="button" class="planSeason" data-m="7" data-d="20">🌻 夏の空</button>
+        <button type="button" class="planSeason" data-m="10" data-d="15">🍁 秋の空</button>
+        <button type="button" class="planSeason" data-m="1" data-d="15">⛄ 冬の空</button>
+      </span>
+      <label class="chk"><input type="checkbox" id="chkPlanLines" checked> 星座線</label>
+      <label class="chk"><input type="checkbox" id="chkPlanConstNames" checked> 星座名</label>
+      <label class="chk"><input type="checkbox" id="chkPlanStarNames" checked> 星名</label>
+      <label class="chk"><input type="checkbox" id="chkPlanAurora"> オーロラ</label>
+      <button type="button" id="btnPlanBarFold" title="操作バーをたたむ／ひらく">▼ たたむ</button>
+      <button type="button" id="btnPlanetExit">✕ 終わる</button>
+    </div>
     <div id="glError">WebGL が使えないため 3D 表示を開始できませんでした。<br>対応ブラウザで開き直してください。</div>
   </div>
 
   <aside id="panel">
-    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-13</span></h1>
+    <button id="btnPanelFold" type="button" title="操作パネルをたたむ／ひらく">▶ たたむ</button>
+    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-20</span></h1>
     <p class="sub">重力計算で公転する太陽系の惑星・月・彗星と、地球の気候、風と海流の流れ、隕石衝突、日食・月食までを計算する天体シミュレーション。実測データの再生モード付き。</p>
+    <button id="btnResetTop" type="button" title="地形・気候・軌道パラメータをすべて初期状態に戻す">⟲ 全体リセット</button>
 
     <section>
       <h2>⏱ 時間コントロール</h2>
@@ -47,8 +87,11 @@
         <button id="btnHist" type="button">📈 実績モード（1960年〜）</button>
       </div>
       <div class="row" id="speedRow">
-        <button type="button" class="spd" data-dps="0.0417">×1<div>1時間/秒</div></button>
-        <button type="button" class="spd on" data-dps="1">×24<div>1日/秒</div></button>
+        <button type="button" class="spd" data-dps="0.000011574">実時間<div>1秒/秒</div></button>
+        <button type="button" class="spd" data-dps="0.000694">×1/60<div>1分/秒</div></button>
+        <button type="button" class="spd" data-dps="0.00694">×1/6<div>10分/秒</div></button>
+        <button type="button" class="spd on" data-dps="0.0417">×1<div>1時間/秒</div></button>
+        <button type="button" class="spd" data-dps="1">×24<div>1日/秒</div></button>
         <button type="button" class="spd" data-dps="7">×168<div>1週間/秒</div></button>
         <button type="button" class="spd" data-dps="30">×720<div>1か月/秒</div></button>
         <button type="button" class="spd" data-dps="365">×8760<div>1年/秒</div></button>
@@ -91,6 +134,7 @@
         <label class="chk"><input type="checkbox" id="chkRain" checked> 🌧 雨・雪</label>
         <label class="chk"><input type="checkbox" id="chkSats" checked> 🛰 人工衛星</label>
         <label class="chk"><input type="checkbox" id="chkOrbits" checked> 🌌 軌道線・重心</label>
+        <label class="chk"><input type="checkbox" id="chkAurora"> 🌠 オーロラ</label>
       </div>
       <div class="row">
         <label for="sldCloud">雲の量</label>
@@ -443,6 +487,8 @@
 <script src="js/data_landmask.js"></script>
 <script src="js/data_planets.js"></script>
 <script src="js/data_population.js"></script>
+<script src="js/data_cities.js"></script>
+<script src="js/data_stars.js"></script>
 <script src="js/lib_sgp4.js"></script>
 <script src="js/data_elevation.js"></script>
 <script src="js/data_borders.js"></script>

@@ -21986,6 +21986,60 @@ void main() {
     const R = 6371, x = Math.min(radiusKm / R, Math.PI);
     return 2 * Math.PI * R * R * (1 - Math.cos(x));
   }
+  var _cityModel; // undefined = not built yet, null = city data unavailable
+  function getCityModel(G) {
+    // Ver.20261202-17: parse the bundled city points (js/data_cities.js,
+    // GeoNames cities15000, CC BY 4.0) once, bucket them into the 5-degree
+    // grid cells, and calibrate per cell against the grid so the world
+    // total stays the grid's (~8.1 billion): where a cell's raw city sum
+    // exceeds the grid population (some city figures are whole-metro /
+    // administrative populations), city populations are scaled down to
+    // fit; the remainder of the grid population becomes the rural /
+    // background density (bgDens) so nothing is double counted. Cells
+    // where the grid is zero (some coastal cells) keep their cities as-is.
+    if (_cityModel !== undefined) return _cityModel;
+    _cityModel = null;
+    try {
+      const C = (typeof window !== "undefined" && window.ES_CITIES) || null;
+      if (!C || !C.la || !C.lo || !C.pp) return _cityModel;
+      const las = C.la.split(","), los = C.lo.split(","), pps = C.pp.split(",");
+      const n = Math.min(las.length, los.length, pps.length);
+      if (!n) return _cityModel;
+      const cellCities = new Array(G.w * G.h).fill(null);
+      const rawSum = new Float64Array(G.w * G.h);
+      const items = [];
+      for (let i = 0; i < n; i++) {
+        const la = Number(las[i]) / 100, lo = Number(los[i]) / 100, pop = Number(pps[i]) * 100;
+        if (!isFinite(la) || !isFinite(lo) || !(pop > 0)) continue;
+        let gy = Math.floor((90 - la) / G.cell); if (gy < 0) gy = 0; if (gy >= G.h) gy = G.h - 1;
+        let gx = Math.floor((lo + 180) / G.cell); if (gx < 0) gx = 0; if (gx >= G.w) gx = G.w - 1;
+        const idx = gy * G.w + gx;
+        (cellCities[idx] || (cellCities[idx] = [])).push(items.length);
+        items.push({ la, lo, pop, idx });
+        rawSum[idx] += pop;
+      }
+      const bgDens = new Float64Array(G.w * G.h);
+      const adjPop = new Float64Array(items.length);
+      const adjSum = new Float64Array(G.w * G.h);
+      for (let gy = 0; gy < G.h; gy++) {
+        const la1 = (90 - gy * G.cell) * Math.PI / 180, la2 = (90 - (gy + 1) * G.cell) * Math.PI / 180;
+        const cellArea = 6371 * 6371 * (G.cell * Math.PI / 180) * (Math.sin(la1) - Math.sin(la2));
+        for (let gx = 0; gx < G.w; gx++) {
+          const idx = gy * G.w + gx;
+          const gridPop = (G.data[idx] || 0) * cellArea;
+          const cs = rawSum[idx];
+          let k = 1;
+          if (gridPop > 0 && cs > gridPop) k = gridPop / cs;
+          const list = cellCities[idx];
+          if (list) for (let j = 0; j < list.length; j++) { adjPop[list[j]] = items[list[j]].pop * k; adjSum[idx] += adjPop[list[j]]; }
+          const bgPop = gridPop > 0 ? Math.max(0, gridPop - cs * k) : 0;
+          bgDens[idx] = cellArea > 0 ? bgPop / cellArea : 0;
+        }
+      }
+      _cityModel = { items, cellCities, bgDens, adjPop, adjSum };
+    } catch (e) { _cityModel = null; }
+    return _cityModel;
+  }
   function estimateCasualties(lat, lon, ocean, res) {
     // Ver.20261202-10 (review item 5): integrate the bundled 5-degree
     // population-density grid (js/data_population.js, window.ES_POPGRID)
@@ -22007,40 +22061,82 @@ void main() {
     const craterR = res.finalKm / 2;
     const maxR = ocean ? Math.max(res.thermalKm, 60) : res.blastKm;
     const latR = lat * Math.PI / 180;
+    // Ver.20261202-17: hybrid estimate. City points (GeoNames) are
+    // integrated at their exact positions with the same lethality curve;
+    // the grid contributes only its background (rural) density with the
+    // city populations removed per cell (see getCityModel), so urban
+    // estimates follow the real city distribution instead of a flat
+    // 5-degree cell average, without double counting.
+    const CM = getCityModel(G);
+    const lethF = (dist) => {
+      if (ocean) {
+        // Coastal populations straddle the thermal/tsunami disc edge, so
+        // the factor tapers with distance instead of cutting off sharply.
+        return 0.04 * Math.min(1, Math.max(0, (maxR + 390 - dist) / 780));
+      }
+      if (dist < craterR) return 1;
+      if (dist < res.thermalKm) return 0.25;
+      if (dist < res.blastKm) return 0.08;
+      return 0;
+    };
+    const havKm = (la2, lo2) => {
+      const dLa = (la2 - lat) * Math.PI / 180, dLo = (lo2 - lon) * Math.PI / 180;
+      const a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(latR) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+      return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+    };
     let affected = 0, popSum = 0, areaSum = 0;
     for (let gy = 0; gy < G.h; gy++) {
       const latC = 90 - (gy + 0.5) * G.cell;
       const la1 = (90 - gy * G.cell) * Math.PI / 180, la2 = (90 - (gy + 1) * G.cell) * Math.PI / 180;
       const cellArea = 6371 * 6371 * (G.cell * Math.PI / 180) * (Math.sin(la1) - Math.sin(la2));
       for (let gx = 0; gx < G.w; gx++) {
-        const dens = G.data[gy * G.w + gx];
-        if (!dens) continue;
+        const idx = gy * G.w + gx;
+        const dens = CM ? CM.bgDens[idx] : G.data[idx];
+        const cityPop = CM ? CM.adjSum[idx] : 0;
+        if (!dens && !cityPop) continue;
         const lonC = -180 + (gx + 0.5) * G.cell;
-        const dLa = (latC - lat) * Math.PI / 180, dLo = (lonC - lon) * Math.PI / 180;
-        const a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(latR) * Math.cos(latC * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
-        const dist = 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+        const dist = havKm(latC, lonC);
         if (dist > maxR + 420) continue;
-        let f = 0;
-        if (ocean) {
-          // Coastal cells straddle the thermal/tsunami disc edge, so the
-          // factor tapers with distance instead of cutting off sharply.
-          f = 0.04 * Math.min(1, Math.max(0, (maxR + 390 - dist) / 780));
-        }
-        else if (dist < craterR) f = 1;
-        else if (dist < res.thermalKm) f = 0.25;
-        else if (dist < res.blastKm) f = 0.08;
-        if (f > 0) {
-          const cellPop = dens * cellArea;
-          affected += cellPop * f;
-          popSum += cellPop;
-          areaSum += cellArea;
+        // Mean-density bookkeeping counts every cell in range (its total
+        // adjusted population, background + cities), independent of the
+        // lethality factor, so the note's average stays meaningful even
+        // when the affected count comes mostly from city points.
+        popSum += dens * cellArea + cityPop;
+        areaSum += cellArea;
+        const f = lethF(dist);
+        if (f > 0) affected += dens * cellArea * f;
+      }
+    }
+    if (CM) {
+      const dLatDeg = (maxR + 420) / 111.19;
+      const dLonDeg = Math.min(180, dLatDeg / Math.max(0.2, Math.cos(latR)));
+      let gy0 = Math.floor((90 - (lat + dLatDeg)) / G.cell); if (gy0 < 0) gy0 = 0;
+      let gy1 = Math.floor((90 - (lat - dLatDeg)) / G.cell); if (gy1 >= G.h) gy1 = G.h - 1;
+      const gxC = Math.floor((lon + 180) / G.cell);
+      const gxSpan = Math.ceil(dLonDeg / G.cell);
+      for (let gy = gy0; gy <= gy1; gy++) {
+        for (let gxo = -gxSpan; gxo <= gxSpan; gxo++) {
+          const gx = (((gxC + gxo) % G.w) + G.w) % G.w;
+          const list = CM.cellCities[gy * G.w + gx];
+          if (!list) continue;
+          for (let j2 = 0; j2 < list.length; j2++) {
+            const it = CM.items[list[j2]];
+            const dist = havKm(it.la, it.lo);
+            if (dist > maxR + 420) continue;
+            const f = lethF(dist);
+            if (f > 0) affected += CM.adjPop[list[j2]] * f;
+          }
         }
       }
     }
     const meanD = areaSum > 0 ? Math.round(popSum / areaSum) : 0;
-    const note = ocean
-      ? "\u6CBF\u5CB8\u4EBA\u53E3\u5BC6\u5EA6\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97"
-      : "\u4EBA\u53E3\u5BC6\u5EA6\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97\uFF08\u5F71\u97FF\u570F\u306E\u5E73\u5747 \u7D04" + meanD + " \u4EBA/km\xB2\uFF09";
+    const note = CM
+      ? (ocean
+        ? "\u6CBF\u5CB8\u306E\u90FD\u5E02\u30DD\u30A4\u30F3\u30C8\uFF0B\u4EBA\u53E3\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97"
+        : "\u90FD\u5E02\u30DD\u30A4\u30F3\u30C8\uFF0B\u4EBA\u53E3\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97\uFF08\u5F71\u97FF\u570F\u306E\u5E73\u5747 \u7D04" + meanD + "  \u4EBA/km\xB2\uFF09")
+      : (ocean
+        ? "\u6CBF\u5CB8\u4EBA\u53E3\u5BC6\u5EA6\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97"
+        : "\u4EBA\u53E3\u5BC6\u5EA6\u30B0\u30EA\u30C3\u30C9\uFF085\u00B0\uFF09\u3067\u6982\u7B97\uFF08\u5F71\u97FF\u570F\u306E\u5E73\u5747 \u7D04" + meanD + "  \u4EBA/km\xB2\uFF09");
     return { affected, densityUsed: meanD, note };
   }
 
@@ -22075,7 +22171,7 @@ void main() {
   }
   var S = {
     playing: true,
-    daysPerSec: 1,
+    daysPerSec: 0.0417, // Ver.20261202-15: default time rate is 1 hour/sec (was 1 day/sec up to -14)
     simDays: 0,
     co2: 420,
     o2: 20.9,
@@ -22219,6 +22315,8 @@ void main() {
   var sunMesh;
   var sunLight;
   var sunGlow;
+  var coronaSprite = null;
+  var diamondSprite = null;
   var earthAnchor;
   var tiltGroup;
   var spinGroup;
@@ -22268,6 +22366,85 @@ void main() {
     g.fillStyle = gr;
     g.fillRect(0, 0, 128, 128);
     return new CanvasTexture(cv);
+  }
+  // Ver.20261202-16: procedural solar corona texture (no external image).
+  // Pearl-white radial glow plus many tapered streamers with a two-sided
+  // "equatorial" bias, drawn once on a 512x512 canvas. The sprite that
+  // carries it is scaled to 30 scene units, so the sun disc (radius 4)
+  // covers the inner ~68 px; streamers reach ~3.7 solar radii.
+  function makeCoronaTexture() {
+    const S = 512, C = S / 2;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const g = cv.getContext("2d");
+    let seed = 20261203;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    // base radial glow, bright just outside the disc and falling off fast
+    const gr = g.createRadialGradient(C, C, 0, C, C, C);
+    gr.addColorStop(0, "rgba(255,254,248,0.95)");
+    gr.addColorStop(0.20, "rgba(255,253,244,0.88)");
+    gr.addColorStop(0.27, "rgba(252,250,238,0.72)");
+    gr.addColorStop(0.40, "rgba(248,246,232,0.36)");
+    gr.addColorStop(0.60, "rgba(244,242,228,0.15)");
+    gr.addColorStop(0.80, "rgba(240,238,224,0.055)");
+    gr.addColorStop(1, "rgba(238,236,220,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, S, S);
+    g.globalCompositeOperation = "lighter";
+    const eqA = rnd() * Math.PI; // equatorial streamer axis (both directions)
+    const eqBias = (a) => {
+      let d = Math.abs(((a - eqA) % Math.PI + Math.PI) % Math.PI);
+      return 1 + 0.55 * Math.exp(-(d / 0.45) * (d / 0.45));
+    };
+    const streamer = (a, len, w0, alpha) => {
+      const r0 = 52;
+      const x0 = C + Math.cos(a) * r0, y0 = C + Math.sin(a) * r0;
+      const x1 = C + Math.cos(a) * (r0 + len), y1 = C + Math.sin(a) * (r0 + len);
+      const px = Math.cos(a + Math.PI / 2), py = Math.sin(a + Math.PI / 2);
+      const bend = (rnd() - 0.5) * 0.14;
+      const bx = Math.cos(a + bend), by = Math.sin(a + bend);
+      const xm = C + bx * (r0 + len * 0.55), ym = C + by * (r0 + len * 0.55);
+      const lg = g.createLinearGradient(x0, y0, x1, y1);
+      lg.addColorStop(0, "rgba(255,253,244," + alpha.toFixed(3) + ")");
+      lg.addColorStop(0.55, "rgba(250,248,236," + (alpha * 0.45).toFixed(3) + ")");
+      lg.addColorStop(1, "rgba(246,244,230,0)");
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(x0 + px * w0, y0 + py * w0);
+      g.quadraticCurveTo(xm + px * w0 * 0.45, ym + py * w0 * 0.45, x1, y1);
+      g.quadraticCurveTo(xm - px * w0 * 0.45, ym - py * w0 * 0.45, x0 - px * w0, y0 - py * w0);
+      g.closePath();
+      g.fill();
+    };
+    // a few prominent long streamers
+    for (let i = 0; i < 7; i++) {
+      const a = eqA + (i % 2 ? 0 : Math.PI) + (rnd() - 0.5) * 1.5 + (i > 1 ? rnd() * Math.PI * 2 : 0);
+      streamer(a, 175 + rnd() * 80, 5 + rnd() * 5, 0.20 + rnd() * 0.10);
+    }
+    // the general streamer field
+    for (let i = 0; i < 120; i++) {
+      const a = rnd() * Math.PI * 2;
+      streamer(a, (70 + Math.pow(rnd(), 1.7) * 150) * eqBias(a), 1.4 + rnd() * 3.4, 0.05 + rnd() * 0.10);
+    }
+    // fine hair-like rays
+    g.lineWidth = 1;
+    for (let i = 0; i < 240; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r0 = 56, len = (70 + rnd() * 170) * eqBias(a);
+      const lg = g.createLinearGradient(C + Math.cos(a) * r0, C + Math.sin(a) * r0, C + Math.cos(a) * (r0 + len), C + Math.sin(a) * (r0 + len));
+      const al = 0.03 + rnd() * 0.05;
+      lg.addColorStop(0, "rgba(255,254,246," + al.toFixed(3) + ")");
+      lg.addColorStop(1, "rgba(246,244,230,0)");
+      g.strokeStyle = lg;
+      g.beginPath();
+      g.moveTo(C + Math.cos(a) * r0, C + Math.sin(a) * r0);
+      g.lineTo(C + Math.cos(a) * (r0 + len), C + Math.sin(a) * (r0 + len));
+      g.stroke();
+    }
+    g.globalCompositeOperation = "source-over";
+    const t = new CanvasTexture(cv);
+    t.colorSpace = SRGBColorSpace;
+    return t;
   }
   function makeNoiseTexture() {
     const cv = document.createElement("canvas");
@@ -22361,19 +22538,7 @@ void main() {
       t.anisotropy = 4;
       return t;
     };
-    {
-      const n = 2200, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        const v = new Vector3().randomDirection().multiplyScalar(rand(2200, 3400));
-        pos.set([v.x, v.y, v.z], i * 3);
-        const b = rand(0.35, 1), tint = Math.random();
-        col.set([b, b * (0.9 + tint * 0.1), b * (tint < 0.2 ? 0.8 : 1)], i * 3);
-      }
-      const g = new BufferGeometry();
-      g.setAttribute("position", new BufferAttribute(pos, 3));
-      g.setAttribute("color", new BufferAttribute(col, 3));
-      scene.add(new Points(g, new PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, map: makeDotSprite() })));
-    }
+    buildSpaceSky(); // Ver.20261202-18: real star catalog on the celestial sphere (was: 2,200 random points)
     sys = createSystem({});
     sunMesh = new Mesh(new SphereGeometry(4, 40, 28), PTEX.sun ? new MeshBasicMaterial({ map: pload(PTEX.sun) }) : new MeshBasicMaterial({ color: 16768906 }));
     sunMesh.userData.bodyName = "sun";
@@ -22381,6 +22546,19 @@ void main() {
     sunGlow = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 }));
     sunGlow.scale.setScalar(34);
     sunMesh.add(sunGlow);
+    // Ver.20261202-16: corona (total solar eclipse) and diamond-ring bead.
+    // The corona is a child of the sun like sunGlow; the moon mesh in
+    // front of it occludes its centre through the depth test. The bead
+    // lives in the scene because its position is view-dependent.
+    coronaSprite = new Sprite(new SpriteMaterial({ map: makeCoronaTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    coronaSprite.scale.setScalar(30);
+    coronaSprite.visible = false;
+    coronaSprite.renderOrder = 6;
+    sunMesh.add(coronaSprite);
+    diamondSprite = new Sprite(new SpriteMaterial({ map: makeGlowTexture("rgba(255,255,255,1)", "rgba(255,244,214,0)"), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    diamondSprite.visible = false;
+    diamondSprite.renderOrder = 7;
+    scene.add(diamondSprite);
     sunLight = new PointLight(16774109, 3.4, 0, 0);
     sunMesh.add(sunLight);
     scene.add(new AmbientLight(8952251, 0.35));
@@ -22588,12 +22766,28 @@ void main() {
   }
   function updateLabels() {
     if (!labelDivs) return;
+    if (PLANET.on) { // Ver.20261202-18: body labels off; planetarium labels instead
+      for (const k in labelDivs) labelDivs[k].style.display = "none";
+      updatePlanetLabels();
+      return;
+    }
+    // Ver.20261202-14: in galaxy view only the galaxy labels are shown
+    if (GALAXY.on) {
+      for (const k in labelDivs) {
+        if (k !== "galsun" && k !== "galcenter") labelDivs[k].style.display = "none";
+      }
+      updLabel("galcenter", GALAXY.centerW, true);
+      updLabel("galsun", GALAXY.sunW, true);
+      return;
+    }
     const wide = camDist > 20;
+    if (labelDivs.galsun) labelDivs.galsun.style.display = "none"; // Ver.20261202-14: galaxy labels must not linger after leaving the galaxy view
+    if (labelDivs.galcenter) labelDivs.galcenter.style.display = "none";
     updLabel("sun", sunMesh.position, wide || focusName === "sun");
     for (const nm in planetMeshes) updLabel(nm, planetMeshes[nm].position, wide || focusName === nm);
     if (moonMesh) { _cv.copy(earthAnchor.position).add(moonMesh.position); updLabel("moon", _cv, (wide || focusName === "moon" || focusName === "earth") && S.moonOn); }
     for (const nm in cometMeshes) updLabel(nm, cometMeshes[nm].head.position, wide || focusName === nm);
-    updLabel("bary", baryPos || ORIGIN0, wide && camDist > 60 && $("chkOrbits").checked);
+    updLabel("bary", baryPos ? _gv.copy(baryPos).add(GAL.off) : ORIGIN0, wide && camDist > 60 && $("chkOrbits").checked);
   }
   // Ver.20261202-09: Points 用の円形スプライト（四角い点の解消）。星・人工衛星・雨雪で共用。
   let dotSpriteTex = null;
@@ -22622,6 +22816,7 @@ void main() {
     tiltGroup.rotation.order = "YXZ";
     tiltGroup.rotation.y = -AXIS_LON;
     tiltGroup.rotation.z = -S.tilt * DEG;
+    syncSpaceSky(); // Ver.20261202-18: keep the space-view star sphere aligned with the (possibly changed) axis
   }
   function buildEarth() {
     earthAnchor = new Group();
@@ -22673,6 +22868,7 @@ void main() {
       nightShell.renderOrder = 2;
       spinGroup.add(nightShell);
     }
+    buildSpaceAurora(); // Ver.20261202-19: aurora curtains around both magnetic poles (child of spinGroup, default OFF)
     {
       const amat = new ShaderMaterial({
         vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -23673,6 +23869,9 @@ void main() {
   }
   function focusBody(name) {
     if (name && !getBody(sys, name)) name = "earth";
+    // Ver.20261202-14: picking a focus body leaves the galaxy view
+    // (setGalaxy's own calls are guarded by GALAXY._switching)
+    if (GALAXY.on && !GALAXY._switching) setGalaxy(false, true);
     focusName = name;
     const sel = $("selFocus");
     if (sel) sel.value = name || "";
@@ -23730,13 +23929,70 @@ void main() {
     if (moonMesh) moonMesh.material.color.setRGB(moonTintCur[0], moonTintCur[1], moonTintCur[2]);
     ECL_CUR = st;
   }
+  // Ver.20261202-16: corona + diamond ring for total solar eclipses.
+  // Visibility is judged from the camera (the observer): the apparent
+  // sizes of the sun and moon and their angular separation give
+  // q = (moonAng - sep) / sunAng, which is >= 1 while the sun is fully
+  // covered. The corona fades in as q approaches 1 and is full at
+  // totality; the diamond ring peaks in a narrow band around q = 1
+  // (just before and just after totality). Gated on the eclipse type
+  // from eclipseState being "total": in an annular eclipse the real
+  // corona stays hidden behind the ring of photosphere, so it is never
+  // shown even if the display moon looks large enough to cover the sun.
+  var _corS = new Vector3(), _corM = new Vector3(), _corP = new Vector3();
+  function updateCorona() {
+    if (!coronaSprite || !diamondSprite) return;
+    let cor = 0, dia = 0;
+    const st = ECL_CUR && ECL_CUR.solar;
+    if (st && st.type === "total" && S.moonOn && moonMesh && moonMesh.visible && sunMesh.visible && !GALAXY.on) {
+      moonMesh.getWorldPosition(_corM);
+      _corS.copy(sunMesh.position).sub(camera.position);
+      const dS = _corS.length() || 1;
+      _corM.sub(camera.position);
+      const dM = _corM.length() || 1;
+      if (dM < dS) {
+        const sunR = 4 * sunMesh.scale.x;
+        const sunAng = Math.atan2(sunR, dS);
+        const moonAng = Math.atan2(0.272, dM);
+        const sep = Math.acos(clamp2(_corS.dot(_corM) / (dS * dM), -1, 1));
+        const sizeK = clamp2((moonAng / sunAng - 0.97) / 0.05, 0, 1);
+        const q = (moonAng - sep) / sunAng;
+        const t = clamp2((q - 0.5) / 0.5, 0, 1);
+        cor = t * t * (3 - 2 * t) * sizeK;
+        const dq = (q - 1) / 0.13;
+        dia = Math.exp(-dq * dq) * sizeK;
+        if (dia > 0.01) {
+          // sky-plane direction from the sun toward the moon as seen by
+          // the camera; the bead sits on the opposite limb, where the
+          // two discs are internally tangent at q = 1
+          _corP.copy(_corM).divideScalar(dM).addScaledVector(_corS, -1 / dS);
+          const ux = _corS.x / dS, uy = _corS.y / dS, uz = _corS.z / dS;
+          const dp = _corP.x * ux + _corP.y * uy + _corP.z * uz;
+          _corP.x -= dp * ux; _corP.y -= dp * uy; _corP.z -= dp * uz;
+          const pl = _corP.length() || 1;
+          diamondSprite.position.set(
+            sunMesh.position.x - _corP.x / pl * sunR * 0.99,
+            sunMesh.position.y - _corP.y / pl * sunR * 0.99,
+            sunMesh.position.z - _corP.z / pl * sunR * 0.99);
+          diamondSprite.scale.setScalar(sunR * 1.5);
+        }
+      }
+    }
+    coronaSprite.visible = cor > 0.004;
+    coronaSprite.material.opacity = cor * 0.96;
+    diamondSprite.visible = dia > 0.01;
+    diamondSprite.material.opacity = dia * 0.95;
+    // the smooth sun glare would wash the streamers out; fade it down
+    // as the corona takes over (base opacity 0.95)
+    if (sunGlow) sunGlow.material.opacity = 0.95 * (1 - cor * 0.92);
+  }
   function updateCometsVisual() {
     for (const nm in cometMeshes) {
       const cm = cometMeshes[nm];
       const b = getBody(sys, nm);
       if (!b) { cm.head.visible = false; cm.tail.visible = false; continue; }
       cm.head.visible = true;
-      cm.head.position.set(b.pos[0] * DISP, b.pos[1] * DISP, b.pos[2] * DISP);
+      cm.head.position.set(b.pos[0] * DISP, b.pos[1] * DISP, b.pos[2] * DISP).add(GAL.off);
       const away = _cv.copy(cm.head.position).sub(sunMesh.position);
       const distScene = away.length() || 1;
       const rAU = distScene / DISP;
@@ -24789,6 +25045,8 @@ void main() {
       S.autoEvents = e.target.checked;
     };
     $("btnResetAll").onclick = resetAll;
+    $("btnResetTop").onclick = resetAll; // Ver.20261202-14: prominent reset at the top of the panel (same action)
+    $("btnPanelFold").onclick = () => setPanelFold(!$("panel").classList.contains("folded")); // Ver.20261202-20
     $("sldTilt").oninput = (e) => {
       S.tilt = parseFloat(e.target.value);
       applyTiltGroup();
@@ -24842,6 +25100,35 @@ void main() {
     });
     $("btnViewNear").onclick = () => focusBody("earth");
     $("btnViewFar").onclick = () => focusBody(null);
+    $("btnHelical").onclick = () => setHelical(!GAL.on); // Ver.20261202-14
+    $("btnGalaxy").onclick = () => setGalaxy(!GALAXY.on); // Ver.20261202-14
+    $("btnPlanet").onclick = () => setPlanetarium(!PLANET.on); // Ver.20261202-18
+    $("btnPlanetExit").onclick = () => setPlanetarium(false);
+    $("btnPlanBarFold").onclick = () => setPlanBarFold(!$("planBar").classList.contains("folded")); // Ver.20261202-20
+    document.querySelectorAll(".planSeason").forEach((b) => b.onclick = () => planetSeason(parseInt(b.dataset.m, 10), parseInt(b.dataset.d, 10)));
+    $("chkPlanLines").onchange = (e) => { PLANET.showLines = e.target.checked; if (PLANET.lines) PLANET.lines.visible = PLANET.showLines; };
+    $("chkPlanConstNames").onchange = (e) => { PLANET.showConstNames = e.target.checked; };
+    $("chkPlanStarNames").onchange = (e) => { PLANET.showStarNames = e.target.checked; };
+    $("chkAurora").onchange = (e) => setAurora(e.target.checked); // Ver.20261202-19
+    $("chkPlanAurora").onchange = (e) => setAurora(e.target.checked); // Ver.20261202-19
+    $("selPlanPlace").onchange = (e) => {
+      if (!e.target.value) return;
+      const parts = e.target.value.split(",");
+      const nm = e.target.options[e.target.selectedIndex].textContent;
+      $("inPlanLat").value = Math.abs(parseFloat(parts[0]));
+      $("selPlanLatH").value = parseFloat(parts[0]) < 0 ? "-1" : "1";
+      $("inPlanLon").value = Math.abs(parseFloat(parts[1]));
+      $("selPlanLonH").value = parseFloat(parts[1]) < 0 ? "-1" : "1";
+      planetApplyLocation(parseFloat(parts[0]), parseFloat(parts[1]), nm);
+    };
+    $("btnPlanLocApply").onclick = () => {
+      let la = parseFloat($("inPlanLat").value), lo = parseFloat($("inPlanLon").value);
+      if (!isFinite(la) || !isFinite(lo)) { log("\u{1F52D} 緯度・経度を数値で入れてください", ""); return; }
+      la = clamp2(Math.abs(la), 0, 90) * parseFloat($("selPlanLatH").value);
+      lo = clamp2(Math.abs(lo), 0, 180) * parseFloat($("selPlanLonH").value);
+      $("selPlanPlace").value = "";
+      planetApplyLocation(la, lo, "");
+    };
     $("selFocus").onchange = (e) => focusBody(e.target.value || null);
     $("btnJumpEclipse").onclick = jumpToNextEclipse;
     $("btnEclipseView").onclick = () => {
@@ -24849,6 +25136,19 @@ void main() {
       $("btnEclipseView").classList.toggle("on", eclipseView);
       if (eclipseView) focusBody("earth");
     };
+  }
+  // Ver.20261202-20: collapse helpers -- the right panel folds into a
+  // thin strip (only the open button remains) so the 3D view gets the
+  // room, and the planetarium bar folds into a thin strip so the sky
+  // stays clear. Folding the panel resizes #sceneBox, which the
+  // ResizeObserver / fitCanvasToBox path already follows.
+  function setPanelFold(fold) {
+    $("panel").classList.toggle("folded", fold);
+    $("btnPanelFold").textContent = fold ? "◀ ひらく" : "▶ たたむ";
+  }
+  function setPlanBarFold(fold) {
+    $("planBar").classList.toggle("folded", fold);
+    $("btnPlanBarFold").textContent = fold ? "▲ ひらく" : "▼ たたむ";
   }
   function resetAll() {
     resetCraters();
@@ -24927,6 +25227,34 @@ void main() {
     for (const k of ["x", "temp", "sea", "co2", "ice"]) HIST[k].length = 0;
     lastSampleX = -1e9;
     trailIdx = 0;
+    // Ver.20261202-15: full initialisation also covers the -14 view
+    // modes, the focus/camera and the time rate, so the app returns
+    // to exactly its just-launched state.
+    if (GALAXY.on) setGalaxy(false, true); // leave the galaxy view (focus is restored below, not to prevFocus)
+    if (GAL.on) setHelical(false); // helical OFF: clears the coil trails, the button state and the view note
+    if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: leave the planetarium too (restores the camera fov and hides its UI)
+    setAurora(false); // Ver.20261202-19: aurora returns to its default OFF
+    setPanelFold(false); // Ver.20261202-20: the panel returns to its open (startup) state too
+    GAL.dist = 0; // the drift offset must be zero NOW, not after the ease-out decay in animate()
+    GAL.acc = 0;
+    GAL.off.set(0, 0, 0);
+    clearHelixTrails();
+    GALAXY.years = 0;
+    GALAXY.prevFocus = null;
+    if (GALAXY.group) GALAXY.group.rotation.y = 0;
+    if (earthTrail) earthTrail.geometry.setDrawRange(0, 0); // trailIdx = 0 restarts the trail; hide the old line at once
+    refreshViewNote(); // both view modes are off now, so the note hides
+    focusBody("earth");
+    camFly = null; // Ver.20261202-15: no camera flight may survive a reset
+    camTheta = 2.35; // startup camera values (the cam* var declarations)
+    camPhi = 1.08;
+    camDist = 6.4;
+    camDistTarget = 6.4; // focusBody("earth") alone would ease to 4.6; the startup value is 6.4
+    { const eb0 = getBody(sys, "earth"); if (eb0) camTarget.set(eb0.pos[0] * DISP, eb0.pos[1] * DISP, eb0.pos[2] * DISP); }
+    setTimeRate(0.0417); // Ver.20261202-15: default time rate, 1 hour/sec (wins over the helical OFF restore above, and prevDps was cleared there)
+    S.playing = true;
+    $("btnPlay").textContent = "\u23F8 \u4E00\u6642\u505C\u6B62"; // same label as the startup state
+    if (GALAXY.on) applyGalaxyVisibility(); // Ver.20261202-14: resetAll revives sun/moon visibility; keep the galaxy view consistent
     syncTargetUI();
     drawGraph();
     log("\u{1F504} \u3059\u3079\u3066\u30EA\u30BB\u30C3\u30C8\u3057\u307E\u3057\u305F\uFF08\u5730\u5F62\u30FB\u6C17\u5019\u30FB\u8ECC\u9053\u30D1\u30E9\u30E1\u30FC\u30BF\u3092\u521D\u671F\u72B6\u614B\u306B\uFF09", "cool");
@@ -24938,9 +25266,1059 @@ void main() {
   // Ver.20261202-13: closest approach is relative to the focused body,
   // so the user can zoom until Tokyo Metropolis fills the screen.
   var camFocusR = 1;
-  function minCamDist() { return camFocusR > 0 ? camFocusR + 0.0006 : 1.8; } // Ver.20261202-13b: at closest approach the visible height is ~3.2 km, so the Imperial Palace grounds (~2 km) fill the frame
+  // Ver.20261202-14: zoom floor so the camera can never slip inside the
+  // focused body. The floor is the body's true outer surface radius plus
+  // a small margin. For Earth the surface can bulge above radius 1:
+  // relief displacement (measured max of the bundled elevation grid:
+  // 6155 m x 30 exaggeration / 6371000 = 0.0290) when relief is ON, plus
+  // crater rims (depth max 0.05 x rim factor 0.55 = 0.0275) for craters
+  // that currently exist. Margin is max(0.0035, 0.35% of the radius):
+  // for Earth that is ~22 km of altitude, still a very close view
+  // (visible height ~19 km), while the near plane (gap x 0.35) always
+  // stays well in front of the highest terrain.
+  var RELIEF_MAX_DISP = -1;
+  function reliefMaxDisp() {
+    if (RELIEF_MAX_DISP < 0) {
+      RELIEF_MAX_DISP = 0;
+      if (typeof ELEV !== "undefined" && ELEV && ELEV.arr) {
+        let mx = 0;
+        for (let i = 0; i < ELEV.arr.length; i++) if (ELEV.arr[i] > mx) mx = ELEV.arr[i];
+        RELIEF_MAX_DISP = mx * 30 / 6371000;
+      }
+    }
+    return RELIEF_MAX_DISP;
+  }
+  function craterRimMax() {
+    let m = 0;
+    for (const c of craters) m = Math.max(m, c.depth * 0.55 * (c.progress || 0));
+    return m;
+  }
+  function camSurfR() {
+    if (camFocusR <= 0) return 0;
+    if (focusName === "earth" || followEarth) {
+      // the equatorial bulge (centrifugal exaggeration) scales the whole
+      // earth group, so it scales the surface radius too
+      const bg = clamp2(3e-3 * S.rotMul * S.rotMul * (($("chkBulge") && $("chkBulge").checked) ? 10 : 1), 0, 0.3);
+      return (1 + (DZ.reliefOn ? reliefMaxDisp() : 0) + craterRimMax()) * (1 + bg);
+    }
+    return camFocusR;
+  }
+  function minCamDist() {
+    if (GAL.on && !GALAXY.on && camFocusR <= 0) return 4 * (sunMesh ? sunMesh.scale.x : 1) + 0.35; // Ver.20261202-14: the helical whole-system view orbits the barycenter, which sits inside the sun (display radius 4 x its scale) -- never dive into the sun itself
+    if (camFocusR <= 0) return 1.8;
+    return camSurfR() + Math.max(0.0035, camFocusR * 0.0035);
+  }
   var camTarget = new Vector3(DISP, 0, 0);
   var ORIGIN0 = new Vector3(0, 0, 0);
+  // ================================================================
+  // Ver.20261202-14: (A) helical mode + (D) galaxy view.
+  // Both are display-only layers: the N-body state (sys) is never
+  // modified. Helical = a uniform translation offset (GAL.off) added
+  // to display positions in animate()/updateCometsVisual(); turning
+  // it OFF eases the offset back to exactly zero. Galaxy view = an
+  // independent group shown instead of the solar-system bodies.
+  // ================================================================
+  var _gv = new Vector3();
+  var _hx = new Vector3();
+  // --- (A) helical ---
+  // Drift direction (scene coords; the ecliptic is the XZ plane):
+  // the galactic plane is tilted ~60 deg against the ecliptic, and
+  // the drift direction is placed inside that galactic plane, which
+  // puts it ~33 deg above the ecliptic plane (asin(0.55) after
+  // normalisation) -- NOT the perpendicular vortex of the popular
+  // (inaccurate) diagrams. Speed is 0.38 units per sim-day
+  // (~139 units/year against Earth's 60-unit orbit radius). The real
+  // ratio (~48 AU of galactic travel per AU of orbit radius per
+  // year; galactic year ~230 Myr) would stretch the coil beyond
+  // readability, so the speed is heavily exaggerated (noted in UI).
+  var GAL = {
+    on: false, dist: 0, acc: 0, prevDps: null,
+    dir: new Vector3(-0.30, 0.55, -0.78).normalize(),
+    off: new Vector3(),
+    trails: null
+  };
+  var GAL_SPEED = 0.38; // scene units per sim-day
+  // Ver.20261202-15: recommended helical camera (two-thirds view,
+  // tuned by screenshot): the camera offset direction works out to
+  // about 24 deg above the ecliptic, looking across the drift axis
+  // (about 92 deg between the view direction and GAL.dir), so the
+  // axis crosses the frame diagonally and both the winding and the
+  // travel direction read well. DIST frames the Sun and the inner
+  // planets' coils; LOOKBACK shifts the look point behind the head
+  // of the coil, which is where the trails actually are.
+  var HELIX_THETA = -0.12, HELIX_PHI = 1.15, HELIX_DIST = 620, HELIX_LOOKBACK = 120;
+  var HELIX_BODIES = ["sun", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
+  var HELIX_MAX = 900;
+  function ensureHelixTrails() {
+    if (GAL.trails) return;
+    GAL.trails = {};
+    for (const nm of HELIX_BODIES) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(HELIX_MAX * 3), 3));
+      g.setAttribute("color", new BufferAttribute(new Float32Array(HELIX_MAX * 3), 3));
+      const line = new Line(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }));
+      line.frustumCulled = false;
+      line.visible = false;
+      scene.add(line);
+      const b = getBody(sys, nm);
+      GAL.trails[nm] = { line, pts: [], color: new Color(b ? b.color : 16777215) };
+    }
+  }
+  function helixPos(nm, out) {
+    if (nm === "sun") return out.copy(sunMesh.position);
+    if (nm === "earth") return out.copy(earthAnchor.position);
+    return out.copy(planetMeshes[nm].position);
+  }
+  function pushHelixTrails() {
+    if (!GAL.trails) return;
+    for (const nm of HELIX_BODIES) {
+      const tr = GAL.trails[nm];
+      if (!tr) continue;
+      helixPos(nm, _hx);
+      tr.pts.push(_hx.x, _hx.y, _hx.z);
+      while (tr.pts.length > HELIX_MAX * 3) tr.pts.splice(0, 3);
+      const n = tr.pts.length / 3;
+      const pa = tr.line.geometry.attributes.position, ca = tr.line.geometry.attributes.color;
+      for (let i = 0; i < n; i++) {
+        pa.setXYZ(i, tr.pts[i * 3], tr.pts[i * 3 + 1], tr.pts[i * 3 + 2]);
+        const f = Math.pow(n <= 1 ? 1 : i / (n - 1), 1.6); // tail fades out, head is brightest
+        ca.setXYZ(i, tr.color.r * f, tr.color.g * f, tr.color.b * f);
+      }
+      pa.needsUpdate = true;
+      ca.needsUpdate = true;
+      tr.line.geometry.setDrawRange(0, n);
+      tr.line.visible = GAL.on && !GALAXY.on && n > 1;
+    }
+  }
+  function clearHelixTrails() {
+    if (!GAL.trails) return;
+    for (const nm in GAL.trails) {
+      const tr = GAL.trails[nm];
+      tr.pts.length = 0;
+      tr.line.visible = false;
+      tr.line.geometry.setDrawRange(0, 0);
+    }
+  }
+  // Ver.20261202-15: set the time rate and keep the speed buttons in sync
+  function setTimeRate(dps) {
+    S.daysPerSec = dps;
+    document.querySelectorAll(".spd").forEach((x) => x.classList.toggle("on", parseFloat(x.dataset.dps) === dps));
+  }
+  // Ver.20261202-15: smooth camera flight for the angle only (the
+  // distance keeps using the usual camDistTarget easing). Any user
+  // drag or wheel input cancels the flight.
+  var camFly = null;
+  function flyCamTo(theta, phi, dist) {
+    let dth = theta - camTheta;
+    dth = Math.atan2(Math.sin(dth), Math.cos(dth)); // shortest way around
+    camFly = { t0: performance.now() / 1000, dur: 1.8, th0: camTheta, th1: camTheta + dth, ph0: camPhi, ph1: phi };
+    camDistTarget = dist;
+  }
+  function stepCamFly() {
+    if (!camFly) return;
+    if (GALAXY.on) { camFly = null; return; }
+    const p = Math.min(1, (performance.now() / 1000 - camFly.t0) / camFly.dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    camTheta = camFly.th0 + (camFly.th1 - camFly.th0) * e;
+    camPhi = camFly.ph0 + (camFly.ph1 - camFly.ph0) * e;
+    if (p >= 1) camFly = null;
+  }
+  function setHelical(on) {
+    GAL.on = on;
+    $("btnHelical").classList.toggle("on", on);
+    if (on) {
+      if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: the view modes are mutually exclusive
+      ensureHelixTrails();
+      clearHelixTrails();
+      GAL.acc = 0;
+      if (focusName) focusBody(null); // the coil reads best from the whole-system view
+      // Ver.20261202-15: remember the current time rate and switch to
+      // 1 month/sec, where the coil grows at a comfortable pace (OFF
+      // restores the saved rate), and fly the camera to the
+      // recommended view. The user can still drag freely afterwards,
+      // and OFF -> ON again flies back to the same view.
+      GAL.prevDps = S.daysPerSec;
+      setTimeRate(30);
+      S.playing = true;
+      $("btnPlay").textContent = "\u23F8 \u4E00\u6642\u505C\u6B62";
+      if (!GALAXY.on) flyCamTo(HELIX_THETA, HELIX_PHI, HELIX_DIST);
+      log("\u{1F300} ヘリカル表示 ON（銀河座標系から見た太陽系。移動速度は見やすさのため誇張しています）", "cool");
+    } else {
+      clearHelixTrails();
+      if (GAL.prevDps !== null) { setTimeRate(GAL.prevDps); GAL.prevDps = null; } // Ver.20261202-15: restore the pre-ON time rate
+      log("\u{1F300} ヘリカル表示 OFF（通常の表示に戻ります）", "");
+    }
+    refreshViewNote();
+  }
+  // --- (D) galaxy view ---
+  // Scale: the galaxy group is built in light-years and scaled x0.02,
+  // so the disk radius 50,000 ly = 1,000 scene units. The Sun's orbit
+  // radius is 26,000 ly, the galactic year 230 Myr, and the vertical
+  // oscillation period is 230/3.5 = ~65.7 Myr (inside the commonly
+  // cited 60-70 Myr range, and 3.5 cycles per orbit keeps the drawn
+  // path a closed ring); amplitude 250 ly. Simplified for education.
+  var GALAXY = {
+    on: false, built: false, _switching: false, prevFocus: null,
+    group: null, sunMarker: null, guide: null, years: 0,
+    sunW: new Vector3(), centerW: new Vector3(),
+    RATE: 5e6, // years per real second (one galactic year ~46 s)
+    R_SUN: 26000, P_GAL: 230e6, OSC: 3.5, AMP: 250, THETA0: 2.2
+  };
+  function galaxySunLocal(years, out) {
+    const th = GALAXY.THETA0 + Math.PI * 2 * (years / GALAXY.P_GAL);
+    out.set(Math.cos(th) * GALAXY.R_SUN, GALAXY.AMP * Math.sin(GALAXY.OSC * th), Math.sin(th) * GALAXY.R_SUN);
+    return out;
+  }
+  function buildGalaxy() {
+    GALAXY.built = true;
+    const grp = new Group();
+    grp.scale.setScalar(0.02);
+    grp.visible = false;
+    GALAXY.group = grp;
+    scene.add(grp);
+    // -- procedural star disk: bulge + 4 spiral arms, no textures --
+    const N = 26000;
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    const cIn = [1.0, 0.82, 0.58], cMid = [0.82, 0.87, 1.0], cOut = [0.5, 0.66, 1.0];
+    let seed = 123456789;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 0.7;
+    for (let i = 0; i < N; i++) {
+      let x, y, z, c;
+      if (rnd() < 0.25) {
+        // central bulge
+        const r = Math.abs(gauss()) * 6500;
+        const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1);
+        x = r * Math.sin(ph) * Math.cos(th);
+        z = r * Math.sin(ph) * Math.sin(th);
+        y = r * Math.cos(ph) * 0.5;
+        c = cIn;
+      } else {
+        // spiral disk (4 arms, logarithmic twist)
+        const rr = Math.pow(rnd(), 0.62) * 50000;
+        const armA = Math.floor(rnd() * 4) * (Math.PI / 2);
+        const twist = 3.4 * Math.pow(rr / 50000, 0.75);
+        const th = armA + twist + gauss() * (0.10 + 0.22 * (rr / 50000));
+        x = Math.cos(th) * rr;
+        z = Math.sin(th) * rr;
+        y = gauss() * (140 + rr * 0.006);
+        const t = rr / 50000;
+        if (t < 0.45) { const k = t / 0.45; c = [cIn[0] + (cMid[0] - cIn[0]) * k, cIn[1] + (cMid[1] - cIn[1]) * k, cIn[2] + (cMid[2] - cIn[2]) * k]; }
+        else { const k = (t - 0.45) / 0.55; c = [cMid[0] + (cOut[0] - cMid[0]) * k, cMid[1] + (cOut[1] - cMid[1]) * k, cMid[2] + (cOut[2] - cMid[2]) * k]; }
+      }
+      const br = 0.5 + rnd() * 0.8;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+      col[i * 3] = c[0] * br; col[i * 3 + 1] = c[1] * br; col[i * 3 + 2] = c[2] * br;
+    }
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(pos, 3));
+    pg.setAttribute("color", new BufferAttribute(col, 3));
+    const pts = new Points(pg, new PointsMaterial({ size: 9, sizeAttenuation: true, vertexColors: true, map: makeDotSprite(), transparent: true, opacity: 0.85, depthWrite: false, blending: AdditiveBlending })); // size is in world units (post-scale), ~450 ly across
+    pts.frustumCulled = false;
+    grp.add(pts);
+    // -- central glow --
+    const glow = new Sprite(new SpriteMaterial({ map: makeDotSprite(), color: 16768885, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+    glow.scale.setScalar(24000);
+    grp.add(glow);
+    // -- the Sun's galactic orbit: a ring with vertical oscillation --
+    const SEG = 360, sp = new Float32Array((SEG + 1) * 3);
+    for (let k = 0; k <= SEG; k++) {
+      const th = k / SEG * Math.PI * 2;
+      sp[k * 3] = Math.cos(th) * GALAXY.R_SUN;
+      sp[k * 3 + 1] = GALAXY.AMP * Math.sin(GALAXY.OSC * th);
+      sp[k * 3 + 2] = Math.sin(th) * GALAXY.R_SUN;
+    }
+    const sg = new BufferGeometry();
+    sg.setAttribute("position", new BufferAttribute(sp, 3));
+    grp.add(new Line(sg, new LineBasicMaterial({ color: 16761035, transparent: true, opacity: 0.55 })));
+    // -- vertical guide (marker <-> galactic plane) --
+    const gg = new BufferGeometry();
+    gg.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
+    GALAXY.guide = new Line(gg, new LineBasicMaterial({ color: 16761035, transparent: true, opacity: 0.4 }));
+    GALAXY.guide.frustumCulled = false;
+    grp.add(GALAXY.guide);
+    // -- the Sun marker --
+    const mk = new Group();
+    const core = new Mesh(new SphereGeometry(320, 16, 12), new MeshBasicMaterial({ color: 16774311 }));
+    mk.add(core);
+    const mglow = new Sprite(new SpriteMaterial({ map: makeDotSprite(), color: 16766720, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 }));
+    mglow.scale.setScalar(3000);
+    mk.add(mglow);
+    GALAXY.sunMarker = mk;
+    grp.add(mk);
+    // -- labels (same mechanism as the body labels) --
+    if (labelDivs && !labelDivs.galsun) {
+      const mkLabel = (name, text) => {
+        const d = document.createElement("div");
+        d.className = "bodyLabel";
+        d.textContent = text;
+        d.style.display = "none";
+        $("sceneBox").appendChild(d);
+        labelDivs[name] = d;
+      };
+      mkLabel("galsun", "☀ 太陽系");
+      mkLabel("galcenter", "銀河中心");
+    }
+    galaxySunLocal(0, _hx);
+    mk.position.copy(_hx);
+  }
+  function updateGalaxy(dtReal) {
+    if (!GALAXY.built) return;
+    GALAXY.years += dtReal * GALAXY.RATE;
+    GALAXY.group.rotation.y += dtReal * 0.0045;
+    galaxySunLocal(GALAXY.years, _hx);
+    GALAXY.sunMarker.position.copy(_hx);
+    GALAXY.sunMarker.getWorldPosition(GALAXY.sunW);
+    const gp = GALAXY.guide.geometry.attributes.position;
+    gp.setXYZ(0, _hx.x, 0, _hx.z);
+    gp.setXYZ(1, _hx.x, _hx.y, _hx.z);
+    gp.needsUpdate = true;
+  }
+  function applyGalaxyVisibility() {
+    const on = GALAXY.on;
+    if (sunMesh) sunMesh.visible = !on;
+    if (sunGlow) sunGlow.visible = !on;
+    for (const nm in planetMeshes) planetMeshes[nm].visible = !on;
+    if (earthAnchor) earthAnchor.visible = !on;
+    if (orbitGroup) orbitGroup.visible = !on && $("chkOrbits").checked;
+    for (const nm in cometMeshes) { cometMeshes[nm].head.visible = !on; cometMeshes[nm].tail.visible = !on; }
+    if (earthTrail) earthTrail.visible = !on;
+    if (GAL.trails) for (const nm in GAL.trails) GAL.trails[nm].line.visible = !on && GAL.on && GAL.trails[nm].pts.length > 3;
+    if (GALAXY.group) GALAXY.group.visible = on;
+  }
+  function setGalaxy(on, skipFocusRestore) {
+    if (on === GALAXY.on) return;
+    GALAXY._switching = true;
+    if (on) {
+      if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: the view modes are mutually exclusive
+      if (!GALAXY.built) buildGalaxy();
+      GALAXY.prevFocus = focusName;
+      GALAXY.on = true;
+      focusBody(null);
+      camDistTarget = 2400;
+      log("\u{1F30C} 銀河ビュー ON（天の川銀河を見下ろす表示。時間は銀河年スケールで進みます）", "cool");
+    } else {
+      GALAXY.on = false;
+      if (!skipFocusRestore) focusBody(GALAXY.prevFocus || "earth");
+      log("\u{1F30C} 銀河ビュー OFF（通常の表示に戻ります）", "");
+    }
+    GALAXY._switching = false;
+    $("btnGalaxy").classList.toggle("on", GALAXY.on);
+    applyGalaxyVisibility();
+    refreshViewNote();
+  }
+  function refreshViewNote() {
+    const el = $("viewNote");
+    if (!el) return;
+    if (PLANET.on) {
+      el.textContent = "🔭 プラネタリウム：" + (PLANET.placeName || "指定地点") + "（" + planetFmtLat() + "・" + planetFmtLon() + "）の地表から見上げた空です。シミュレーションの日付・時刻（UTC）と観測地の経度から地方恒星時を計算し、実在の星41,487個（8等星まで）と88星座、天の川を表示しています。ドラッグで見回し、ホイールで拡大・縮小できます。";
+      el.style.display = "block";
+    } else if (GALAXY.on) {
+      el.textContent = "\u{1F30C} 銀河ビュー：天の川銀河を見下ろした表示です。太陽系は銀河中心のまわりを約2.3億年で一周し、銀河面を上下に振動（周期 約6,600万年）しながら進みます。時間の進みは通常モードと異なり銀河年スケールです。スケールや数値は教育用に簡略化しています。";
+      el.style.display = "block";
+    } else if (GAL.on) {
+      el.textContent = "\u{1F300} ヘリカル表示：銀河座標系から見た太陽系です。太陽系全体が銀河の中を進むため、惑星の軌道はらせん状に伸びます。黄道面と銀河面の約60°の傾きを反映していますが、移動速度は見やすさのため大幅に誇張しています。";
+      el.style.display = "block";
+    } else {
+      el.textContent = "";
+      el.style.display = "none";
+    }
+  }
+  // ================================================================
+  // Ver.20261202-18: real star catalog, space-view sky and the
+  // planetarium mode.
+  // The bundled catalog (js/data_stars.js, window.ES_STARS) holds
+  // 41,487 real stars (HYG Database v4.1: Hipparcos / Yale Bright
+  // Star / Gliese; apparent magnitude <= 8.0) with B-V colours, the
+  // 88 constellation line figures and label anchors (d3-celestial),
+  // and Japanese names for 37 bright stars. The Milky Way is drawn
+  // with 45,000 faint procedural points scattered along the real
+  // galactic equator (J2000 galactic -> equatorial rotation) with a
+  // gaussian cross-section, plus a soft glow ribbon -- the same
+  // recipe as the Snow Moon homepage sky (48,000 static + 36,000
+  // Milky Way + 496 bright/twinkling = 84,496 points); this app
+  // shows 41,487 + 45,000 = 86,487 points, all real-catalogue based
+  // for the structured part.
+  // ================================================================
+  var STARCAT = null;
+  function getStarCatalog() {
+    if (STARCAT) return STARCAT;
+    const d = window.ES_STARS;
+    if (!d || !d.data) return null;
+    const s = d.data, n = d.count;
+    const ra = new Float32Array(n), dec = new Float32Array(n), mag = new Float32Array(n), bv = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const o = i * 10;
+      ra[i] = parseInt(s.substr(o, 3), 36) / 100;
+      dec[i] = parseInt(s.substr(o + 3, 3), 36) / 100 - 90;
+      mag[i] = parseInt(s.substr(o + 6, 2), 36) / 100 - 2;
+      bv[i] = parseInt(s.substr(o + 8, 2), 36) / 100 - 0.5;
+    }
+    STARCAT = { ra, dec, mag, bv, n, names: d.names || {}, constLines: d.constLines || {}, constInfo: d.constInfo || [] };
+    return STARCAT;
+  }
+  // B-V colour index -> RGB (blue-white for hot stars to orange-red
+  // for cool ones), a simple linear ramp over measured stops.
+  var BV_STOPS = [[-0.3, 0.62, 0.72, 1.0], [0.0, 0.76, 0.84, 1.0], [0.3, 0.90, 0.94, 1.0], [0.6, 1.0, 0.97, 0.90], [0.9, 1.0, 0.91, 0.74], [1.2, 1.0, 0.82, 0.57], [1.6, 1.0, 0.70, 0.44], [2.1, 1.0, 0.58, 0.36]];
+  function bvColor(bv) {
+    if (bv <= BV_STOPS[0][0]) return [BV_STOPS[0][1], BV_STOPS[0][2], BV_STOPS[0][3]];
+    for (let i = 1; i < BV_STOPS.length; i++) {
+      if (bv <= BV_STOPS[i][0]) {
+        const a = BV_STOPS[i - 1], b = BV_STOPS[i], t = (bv - a[0]) / (b[0] - a[0]);
+        return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+      }
+    }
+    const L = BV_STOPS[BV_STOPS.length - 1];
+    return [L[1], L[2], L[3]];
+  }
+  // Shared point-sprite shader for catalog stars and Milky Way dust:
+  // per-star size / colour / alpha, soft round sprite, additive.
+  var STAR_MATS = [];
+  function makeStarPoints(geo) {
+    const mat = new ShaderMaterial({
+      uniforms: { uScale: { value: 1 } },
+      vertexShader: [
+        "attribute vec3 aColor;",
+        "attribute float aSize;",
+        "attribute float aAlpha;",
+        "uniform float uScale;",
+        "varying vec3 vColor;",
+        "varying float vAlpha;",
+        "void main() {",
+        "  vColor = aColor;",
+        "  vAlpha = aAlpha;",
+        "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+        "  gl_PointSize = aSize * uScale;",
+        "  gl_Position = projectionMatrix * mv;",
+        "}"
+      ].join("\n"),
+      fragmentShader: [
+        "varying vec3 vColor;",
+        "varying float vAlpha;",
+        "void main() {",
+        "  vec2 q = gl_PointCoord - vec2(0.5);",
+        "  float d = length(q) * 2.0;",
+        "  float a = smoothstep(1.0, 0.1, d) + smoothstep(0.38, 0.0, d) * 0.8;",
+        "  gl_FragColor = vec4(vColor, vAlpha * a);",
+        "}"
+      ].join("\n"),
+      transparent: true, depthWrite: false, blending: AdditiveBlending
+    });
+    STAR_MATS.push(mat);
+    const p = new Points(geo, mat);
+    p.frustumCulled = false;
+    return p;
+  }
+  function starGeoArrays(n) {
+    return { pos: new Float32Array(n * 3), col: new Float32Array(n * 3), siz: new Float32Array(n), alp: new Float32Array(n), n: 0 };
+  }
+  function starGeoFinish(a) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(a.pos, 3));
+    g.setAttribute("aColor", new BufferAttribute(a.col, 3));
+    g.setAttribute("aSize", new BufferAttribute(a.siz, 1));
+    g.setAttribute("aAlpha", new BufferAttribute(a.alp, 1));
+    g.setDrawRange(0, a.n);
+    return g;
+  }
+  // Equatorial (RA/Dec in degrees) -> the shared local embedding
+  // (cos d cos a, sin d, -cos d sin a) * r. The mirrored z is what
+  // makes the sky read correctly from INSIDE the sphere; the space
+  // view compensates with its (also mirrored) basis rotation, which
+  // matches this app's mirrored-angle world (see syncSpaceSky).
+  function eqLocalVec(raDeg, decDeg, r, out) {
+    const a = raDeg * DEG, d = decDeg * DEG, cd = Math.cos(d);
+    out.set(cd * Math.cos(a) * r, Math.sin(d) * r, -cd * Math.sin(a) * r);
+    return out;
+  }
+  function buildStarGeometry(radius, sizeMul, alphaMul) {
+    const cat = getStarCatalog();
+    if (!cat) return null;
+    const a = starGeoArrays(cat.n);
+    const v = new Vector3();
+    for (let i = 0; i < cat.n; i++) {
+      eqLocalVec(cat.ra[i], cat.dec[i], radius, v);
+      a.pos[i * 3] = v.x; a.pos[i * 3 + 1] = v.y; a.pos[i * 3 + 2] = v.z;
+      const c = bvColor(cat.bv[i]);
+      a.col[i * 3] = c[0]; a.col[i * 3 + 1] = c[1]; a.col[i * 3 + 2] = c[2];
+      a.siz[i] = clamp2(3.8 - 0.52 * cat.mag[i], 0.9, 5.4) * sizeMul;
+      a.alp[i] = clamp2(1.12 - 0.125 * cat.mag[i], 0.22, 1.0) * alphaMul;
+    }
+    a.n = cat.n;
+    return starGeoFinish(a);
+  }
+  // J2000 galactic -> equatorial rotation (verified: the galactic
+  // centre l=0,b=0 maps to RA 266.4 deg, Dec -28.9 deg).
+  var GAL2EQ = [
+    [-0.0548755604, 0.4941094279, -0.8676661490],
+    [-0.8734370902, -0.4448296300, -0.1980763734],
+    [-0.4838350155, 0.7469822445, 0.4559837762]
+  ];
+  function galToEq(lDeg, bDeg) {
+    const l = lDeg * DEG, b = bDeg * DEG, cb = Math.cos(b);
+    const gx = cb * Math.cos(l), gy = cb * Math.sin(l), gz = Math.sin(b);
+    return [
+      GAL2EQ[0][0] * gx + GAL2EQ[0][1] * gy + GAL2EQ[0][2] * gz,
+      GAL2EQ[1][0] * gx + GAL2EQ[1][1] * gy + GAL2EQ[1][2] * gz,
+      GAL2EQ[2][0] * gx + GAL2EQ[2][1] * gy + GAL2EQ[2][2] * gz
+    ];
+  }
+  var _mwSeed = 20261203;
+  function mwRand() { _mwSeed = (_mwSeed * 16807) % 2147483647; return _mwSeed / 2147483647; }
+  function mwGaussN() { return (mwRand() + mwRand() + mwRand() + mwRand() - 2) * 1.732; } // ~N(0,1)
+  var MW_COUNT = 45000;
+  function buildMWGeometry(radius) {
+    const a = starGeoArrays(MW_COUNT);
+    const v = new Vector3();
+    let placed = 0, guard = 0;
+    _mwSeed = 20261203;
+    while (placed < MW_COUNT && guard++ < MW_COUNT * 40) {
+      const l = mwRand() * 360;
+      const dl = Math.atan2(Math.sin(l * DEG), Math.cos(l * DEG)) / DEG; // -180..180, 0 = galactic centre
+      const w = 0.42 + 0.72 * Math.exp(-Math.pow(dl / 62, 2)); // denser toward the centre
+      if (mwRand() > w) continue;
+      let b = mwGaussN() * 4.3;
+      if (b > 13) b = 13; else if (b < -13) b = -13;
+      const eq = galToEq(l, b);
+      v.set(eq[0], eq[2], -eq[1]).multiplyScalar(radius);
+      const fall = Math.exp(-(b * b) / (2 * 4.3 * 4.3));
+      const bright = (0.5 + 0.65 * Math.exp(-Math.pow(dl / 70, 2))) * fall;
+      let al = 0.34 * bright * (0.65 + 0.7 * mwRand());
+      if (al > 0.5) al = 0.5;
+      const cc = mwRand();
+      let r = 0.84, g = 0.89, bl = 1.0;
+      if (cc >= 0.92) { r = 1.0; g = 0.94; bl = 0.85; } else if (cc >= 0.78) { r = 0.94; g = 0.96; bl = 1.0; }
+      const cb = 0.7 + 0.55 * mwRand();
+      a.pos[placed * 3] = v.x; a.pos[placed * 3 + 1] = v.y; a.pos[placed * 3 + 2] = v.z;
+      a.col[placed * 3] = r * cb; a.col[placed * 3 + 1] = g * cb; a.col[placed * 3 + 2] = bl * cb;
+      a.siz[placed] = 1.15 + 1.25 * mwRand() * fall;
+      a.alp[placed] = al;
+      placed++;
+    }
+    a.n = placed;
+    return starGeoFinish(a);
+  }
+  function buildMWRibbon(radius) {
+    // soft glow band along the galactic equator (b = -10 / 0 / +10
+    // deg rows), alpha shaped by a canvas gradient across the band
+    // and vertex colours along it (brightest toward the centre).
+    const cv = document.createElement("canvas");
+    cv.width = 4; cv.height = 128;
+    const cx = cv.getContext("2d");
+    const img = cx.createImageData(4, 128);
+    for (let y = 0; y < 128; y++) {
+      const vv = y / 127, al = Math.pow(Math.sin(Math.PI * vv), 1.6) * 0.17;
+      for (let x = 0; x < 4; x++) {
+        const o = (y * 4 + x) * 4;
+        img.data[o] = 198; img.data[o + 1] = 214; img.data[o + 2] = 245; img.data[o + 3] = Math.round(al * 255);
+      }
+    }
+    cx.putImageData(img, 0, 0);
+    const tex = new CanvasTexture(cv);
+    const cols = 121, rowsB = [-10, 0, 10];
+    const pos = [], col = [], uv = [], idx = [];
+    const v = new Vector3();
+    for (let i = 0; i < cols; i++) {
+      const l = i * 3;
+      const dl = Math.atan2(Math.sin(l * DEG), Math.cos(l * DEG)) / DEG;
+      const cw = 0.30 + 0.70 * Math.exp(-Math.pow(dl / 70, 2));
+      for (let j = 0; j < 3; j++) {
+        const eq = galToEq(l, rowsB[j]);
+        v.set(eq[0], eq[2], -eq[1]).multiplyScalar(radius);
+        pos.push(v.x, v.y, v.z);
+        col.push(0.80 * cw, 0.86 * cw, 1.0 * cw);
+        uv.push(i / (cols - 1), j / 2);
+      }
+    }
+    for (let i = 0; i < cols - 1; i++) {
+      for (let j = 0; j < 2; j++) {
+        const a0 = i * 3 + j, b0 = a0 + 3;
+        idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+    g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+    g.setIndex(idx);
+    const m = new Mesh(g, new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, vertexColors: true }));
+    m.frustumCulled = false;
+    return m;
+  }
+  // ---- space-view sky: the same catalog on the celestial sphere --
+  var SPACE_SKY = { group: null };
+  var RA_SUN_EPOCH = 281.494; // the Sun's RA (deg) at the sim epoch, real ephemeris
+  function syncSpaceSky() {
+    if (!SPACE_SKY || !SPACE_SKY.group) return;
+    const tau = S.tilt * DEG;
+    const A = new Vector3(Math.sin(tau) * Math.cos(AXIS_LON), Math.cos(tau), Math.sin(tau) * Math.sin(AXIS_LON));
+    const sun0 = new Vector3(-1, 0, 0); // Earth sits at +x at the epoch, so the Sun is seen toward -x
+    const u = sun0.clone().addScaledVector(A, -sun0.dot(A)).normalize();
+    const X = u.applyAxisAngle(A, -RA_SUN_EPOCH * DEG);
+    const Z = new Vector3().crossVectors(X, A);
+    SPACE_SKY.group.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(X, A, Z));
+  }
+  function buildSpaceSky() {
+    const grp = new Group();
+    SPACE_SKY.group = grp;
+    scene.add(grp);
+    const cat = getStarCatalog();
+    if (!cat) {
+      // fallback (catalog file missing): the pre--18 random starfield
+      const n = 2200, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const v = new Vector3().randomDirection().multiplyScalar(rand(2200, 3400));
+        pos.set([v.x, v.y, v.z], i * 3);
+        const b = rand(0.35, 1), tint = Math.random();
+        col.set([b, b * (0.9 + tint * 0.1), b * (tint < 0.2 ? 0.8 : 1)], i * 3);
+      }
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(pos, 3));
+      g.setAttribute("color", new BufferAttribute(col, 3));
+      grp.add(new Points(g, new PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, map: makeDotSprite() })));
+      return;
+    }
+    grp.add(makeStarPoints(buildStarGeometry(2300, 0.8, 0.85)));
+    grp.add(makeStarPoints(buildMWGeometry(2300)));
+    grp.add(buildMWRibbon(2280));
+    syncSpaceSky();
+  }
+  // ---- aurora (Ver.20261202-19) -----------------------------------
+  // Curtain auroras around both geomagnetic poles. The dipole pole
+  // (2020) sits at 80.7 deg N, 72.7 deg W; the south pole is its
+  // antipode (80.7 deg S, 107.3 deg E). Space view: ribbons stand
+  // on the auroral oval (about 17 deg from the pole, bulging a
+  // little toward the night side) and rise along the local
+  // vertical; the colours follow the real emissions -- an oxygen
+  // green (557.7 nm) body, a nitrogen purple lower border and a
+  // faint oxygen red (630.0 nm) top on tall rays -- and the
+  // curtains fade on the day side. Planetarium view: the same
+  // curtains are rebuilt on the celestial sphere around the
+  // magnetic-pole direction, with height and brightness set by
+  // the observer's magnetic latitude, so from low latitudes
+  // (Otawara: magnetic latitude about 29 deg) only a low, faint
+  // glow hugs the poleward horizon, while high latitudes get the
+  // oval overhead. Default OFF; the full reset returns it to OFF.
+  var AUR = { on: false, space: null, spaceMats: [], plan: null, planMat: null };
+  var MAG_POLE_N = { lat: 80.7, lon: -72.7 };
+  function auroraMaterial(useSun, horizonFade) {
+    return new ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: new Vector3(1, 0, 0) },
+        uAlpha: { value: 1 },
+        uUseSun: { value: useSun },
+        uHorizon: { value: horizonFade },
+        uTopBias: { value: 0 }
+      },
+      vertexShader: [
+        "attribute float aT;",
+        "attribute float aH;",
+        "attribute float aRnd;",
+        "attribute float aW;",
+        "varying float vT;",
+        "varying float vH;",
+        "varying float vRnd;",
+        "varying float vW;",
+        "varying vec3 vWDir;",
+        "varying vec3 vLDir;",
+        "void main() {",
+        "  vT = aT; vH = aH; vRnd = aRnd; vW = aW;",
+        "  vLDir = normalize(position);",
+        "  vWDir = normalize(mat3(modelMatrix) * vLDir);",
+        "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
+        "}"
+      ].join("\n"),
+      fragmentShader: [
+        "uniform float uTime;",
+        "uniform vec3 uSunDir;",
+        "uniform float uAlpha;",
+        "uniform float uUseSun;",
+        "uniform float uHorizon;",
+        "uniform float uTopBias;",
+        "varying float vT;",
+        "varying float vH;",
+        "varying float vRnd;",
+        "varying float vW;",
+        "varying vec3 vWDir;",
+        "varying vec3 vLDir;",
+        "void main() {",
+        "  float night = 1.0;",
+        "  if (uUseSun > 0.5) {",
+        "    float sd = dot(normalize(vWDir), normalize(uSunDir));",
+        "    night = clamp(0.14 + 0.86 * smoothstep(0.38, -0.42, sd), 0.0, 1.0);",
+        "  }",
+        "  float vHc = mix(vH, 0.45 + 0.55 * vH, uTopBias);", // low magnetic latitudes see only the ray tops (redder, fainter)
+        "  float rays = 0.55 + 0.45 * sin(vT * 130.0 + vRnd * 43.0 + uTime * 0.8 + 2.2 * sin(vT * 21.0 - uTime * 0.55));",
+        "  rays *= 0.78 + 0.22 * sin(vT * 317.0 - uTime * 1.6 + vRnd * 91.0);",
+        "  float sway = 0.85 + 0.15 * sin(uTime * 0.6 + vT * 4.0 + vH * 2.5);",
+        "  float prof = smoothstep(0.0, 0.10, vHc) * (1.0 - smoothstep(0.45, 1.0, vHc));",
+        "  float border = exp(-vHc * 10.0);",
+        "  float a = uAlpha * night * rays * sway * (prof * 0.62 + border * 0.55) * vW;",
+        "  if (uHorizon > 0.5) a *= smoothstep(-0.015, 0.055, vLDir.y);",
+        "  vec3 col = vec3(0.20, 1.0, 0.44);",
+        "  col = mix(vec3(0.60, 0.30, 1.0), col, smoothstep(0.0, 0.16, vHc));",
+        "  col = mix(col, vec3(1.0, 0.30, 0.20), smoothstep(0.55, 1.0, vHc) * 0.8);",
+        "  gl_FragColor = vec4(col, a);",
+        "}"
+      ].join("\n"),
+      transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide
+    });
+  }
+  // One pole's curtain ring. dirAt(t, s) is supplied by the caller
+  // so the space view (unit sphere around the Earth) and the
+  // planetarium (celestial sphere) share the mesh builder.
+  function auroraCurtainGeometry(SEG, ROWS, dirAt, seedBase, weightAt) {
+    let seed = seedBase;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const segRnd = new Float32Array(SEG + 1);
+    for (let i = 0; i < SEG; i++) segRnd[i] = rnd();
+    segRnd[SEG] = segRnd[0];
+    const nv = (SEG + 1) * ROWS;
+    const pos = new Float32Array(nv * 3), aT = new Float32Array(nv), aH = new Float32Array(nv), aR = new Float32Array(nv), aW = new Float32Array(nv);
+    const d = new Vector3();
+    let k = 0;
+    for (let j = 0; j < ROWS; j++) {
+      const s = j / (ROWS - 1);
+      for (let i = 0; i <= SEG; i++) {
+        const t = i / SEG * Math.PI * 2;
+        dirAt(t, s, d);
+        pos[k * 3] = d.x; pos[k * 3 + 1] = d.y; pos[k * 3 + 2] = d.z;
+        aT[k] = t; aH[k] = s; aR[k] = segRnd[i]; aW[k] = weightAt ? weightAt(t) : 1;
+        k++;
+      }
+    }
+    const idx = [];
+    for (let j = 0; j < ROWS - 1; j++) {
+      for (let i = 0; i < SEG; i++) {
+        const a0 = j * (SEG + 1) + i, b0 = a0 + SEG + 1;
+        idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(pos, 3));
+    g.setAttribute("aT", new BufferAttribute(aT, 1));
+    g.setAttribute("aH", new BufferAttribute(aH, 1));
+    g.setAttribute("aRnd", new BufferAttribute(aR, 1));
+    g.setAttribute("aW", new BufferAttribute(aW, 1));
+    g.setIndex(idx);
+    return g;
+  }
+  function buildAuroraOval(poleLat, poleLon, phase, seedBase) {
+    const p = latLonToVec3(poleLat, poleLon, 1, new Vector3());
+    const e1 = new Vector3().crossVectors(new Vector3(0, 1, 0), p).normalize();
+    const e2 = new Vector3().crossVectors(p, e1);
+    const dirAt = (t, s, out) => {
+      const tt = t + s * 0.045; // curtains shear slightly as they rise
+      const rho = (16.5 + 2.0 * Math.sin(3 * tt + phase) + 1.2 * Math.sin(7 * tt + phase * 2)) * DEG;
+      const cr = Math.cos(rho), sr = Math.sin(rho);
+      out.copy(p).multiplyScalar(cr)
+        .addScaledVector(e1, sr * Math.cos(tt))
+        .addScaledVector(e2, sr * Math.sin(tt))
+        .multiplyScalar(1.018 + 0.14 * Math.pow(s, 1.2)); // ~110 km to ~1,000 km (top exaggerated so the curtains read at globe scale)
+      return out;
+    };
+    const mat = auroraMaterial(1, 0);
+    AUR.spaceMats.push(mat);
+    const mesh = new Mesh(auroraCurtainGeometry(168, 6, dirAt, seedBase), mat);
+    mesh.renderOrder = 8;
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+  function buildSpaceAurora() {
+    const grp = new Group();
+    grp.visible = false;
+    grp.add(buildAuroraOval(MAG_POLE_N.lat, MAG_POLE_N.lon, 0.7, 1234567));
+    grp.add(buildAuroraOval(-MAG_POLE_N.lat, MAG_POLE_N.lon + 180, 2.4, 7654321));
+    spinGroup.add(grp);
+    AUR.space = grp;
+  }
+  function setAurora(on) {
+    AUR.on = !!on;
+    if (AUR.space) AUR.space.visible = AUR.on;
+    if (AUR.plan) AUR.plan.visible = AUR.on;
+    const a = $("chkAurora"); if (a) a.checked = AUR.on;
+    const b = $("chkPlanAurora"); if (b) b.checked = AUR.on;
+    if (AUR.on) log("\u{1F30C} オーロラ ON（両磁極のまわりにカーテン状のオーロラを表示します）", "cool");
+  }
+  // Magnetic geometry of the current planetarium observer: the
+  // nearer geomagnetic pole, its angular distance and the
+  // resulting magnetic latitude (90 - psi, also the altitude of
+  // the pole direction above the horizon).
+  function magPoleFor(lat, lon) {
+    const pole = lat >= 0 ? MAG_POLE_N : { lat: -MAG_POLE_N.lat, lon: MAG_POLE_N.lon + 180 };
+    const f1 = lat * DEG, f2 = pole.lat * DEG, dl = (pole.lon - lon) * DEG;
+    const c = clamp2(Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl), -1, 1);
+    return { pole, psi: Math.acos(c) / DEG };
+  }
+  function buildPlanAurora() {
+    if (!PLANET.group) return;
+    if (AUR.plan) {
+      PLANET.group.remove(AUR.plan);
+      AUR.plan.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      AUR.plan = null; AUR.planMat = null;
+    }
+    const mp = magPoleFor(PLANET.LAT, PLANET.LON);
+    const mlat = 90 - mp.psi;
+    const f = clamp2((mlat - 17) / 33, 0, 1); // magnetic latitude 17 deg: nothing; 50 deg: full display
+    const grp = new Group();
+    grp.visible = AUR.on;
+    AUR.plan = grp;
+    PLANET.group.add(grp);
+    if (f <= 0.01) return; // too close to the magnetic equator: no aurora
+    const f1 = PLANET.LAT * DEG, f2 = mp.pole.lat * DEG, dl = (mp.pole.lon - PLANET.LON) * DEG;
+    const az = Math.atan2(Math.sin(dl), Math.cos(f1) * Math.tan(f2) - Math.sin(f1) * Math.cos(dl));
+    const altP = mlat * DEG;
+    // magnetic-pole direction in the horizon frame (x east, y up, z south)
+    const pv = new Vector3(Math.cos(altP) * Math.sin(az), Math.sin(altP), -Math.cos(altP) * Math.cos(az));
+    const ref = Math.abs(pv.y) < 0.95 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+    const e1 = new Vector3().crossVectors(ref, pv).normalize();
+    const e2 = new Vector3().crossVectors(pv, e1);
+    // The apparent oval shrinks and sinks toward the horizon as
+    // the magnetic latitude drops: from a low latitude only the
+    // near arc of the oval, and only the tops of its rays, can be
+    // seen, so the far arc is weighted down and the colour profile
+    // is biased to the ray tops (uTopBias).
+    const RHO = (10 + 10 * f) * DEG, RISE = (6 + 26 * f) * DEG, UP = new Vector3(0, 1, 0), R = 2755;
+    const dirAt = (t, s, out) => {
+      const rhoT = RHO * (0.93 + 0.10 * Math.sin(t * 5 + 2.0) * Math.sin(t * 3 + 0.9)); // the oval is not a perfect circle
+      out.copy(pv).multiplyScalar(Math.cos(rhoT))
+        .addScaledVector(e1, Math.sin(rhoT) * Math.cos(t))
+        .addScaledVector(e2, Math.sin(rhoT) * Math.sin(t));
+      const wob = 0.85 + 0.30 * (0.5 + 0.5 * Math.sin(t * 13 + 1.7)) * (0.5 + 0.5 * Math.sin(t * 7 + 0.4)); // curtain heights vary along the arc
+      const cs = Math.cos(s * RISE * wob), sn = Math.sin(s * RISE * wob);
+      out.multiplyScalar(cs).addScaledVector(UP, sn).normalize().multiplyScalar(R);
+      return out;
+    };
+    const _bd = new Vector3();
+    const weightAt = (t) => {
+      dirAt(t, 0, _bd);
+      const altB = Math.asin(clamp2(_bd.y / R, -1, 1)) / DEG;
+      const wShape = Math.pow(clamp2((mlat + 8 - altB) / 16, 0, 1), 1.5); // at low magnetic latitudes only the near (lowest) arc survives
+      const m = clamp2((f - 0.45) / 0.30, 0, 1); // high latitudes get the full ring back
+      return wShape + (1 - wShape) * m;
+    };
+    const mat = auroraMaterial(0, 1);
+    mat.uniforms.uAlpha.value = (0.10 + 0.90 * f) * 0.9;
+    mat.uniforms.uTopBias.value = (1 - f) * 0.8;
+    AUR.planMat = mat;
+    const mesh = new Mesh(auroraCurtainGeometry(150, 6, dirAt, 2468135, weightAt), mat);
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    grp.add(mesh);
+  }
+  // ---- planetarium ------------------------------------------------
+  var PLANET = {
+    on: false, built: false, group: null, base: null, spin: null, lines: null,
+    yaw: Math.PI, pitch: 0.42, fov: 68,
+    showLines: true, showConstNames: true, showStarNames: true,
+    LAT: 36.87, LON: 140.02, placeName: "栃木県大田原市", // default: Otawara, Tochigi
+    constLabels: [], starLabels: [], compassDivs: [], compassPts: []
+  };
+  function planetLST() {
+    // local sidereal time (radians) at Otawara for the sim clock (UTC)
+    const ms = BASE_DATE_MS + S.simDays * 864e5;
+    const D = ms / 864e5 + 2440587.5 - 2451545.0;
+    let gmst = (280.46061837 + 360.98564736629 * D) % 360;
+    if (gmst < 0) gmst += 360;
+    return (gmst + PLANET.LON) * DEG;
+  }
+  function buildPlanetarium() {
+    PLANET.built = true;
+    const grp = new Group();
+    grp.visible = false;
+    PLANET.group = grp;
+    scene.add(grp);
+    // ground: a dark disc just below eye level hides everything
+    // under the horizon by depth; a faint ring marks the horizon.
+    const disc = new Mesh(new CircleGeometry(2790, 72), new MeshBasicMaterial({ color: 0x05090f }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = -2;
+    grp.add(disc);
+    const ring = new Mesh(new RingGeometry(2740, 2790, 72), new MeshBasicMaterial({ color: 0x2a4a7d, transparent: true, opacity: 0.5, side: DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -1.8;
+    grp.add(ring);
+    // celestial sphere: base maps the local embedding onto the
+    // horizon frame (x = east, y = up, z = south) for latitude LAT;
+    // the spin group turns it about the celestial pole by -LST.
+    const base = new Group();
+    grp.add(base);
+    PLANET.base = base;
+    planetSyncBase();
+    const spin = new Group();
+    base.add(spin);
+    PLANET.spin = spin;
+    spin.add(makeStarPoints(buildStarGeometry(2800, 1.0, 1.0)));
+    spin.add(makeStarPoints(buildMWGeometry(2800)));
+    spin.add(buildMWRibbon(2790));
+    const cat = getStarCatalog();
+    if (cat) {
+      const lp = [];
+      const v = new Vector3();
+      for (const id in cat.constLines) {
+        for (const line of cat.constLines[id]) {
+          const pts = [];
+          for (let o = 0; o + 6 <= line.length; o += 6) {
+            pts.push(eqLocalVec(parseInt(line.substr(o, 3), 36) / 100, parseInt(line.substr(o + 3, 3), 36) / 100 - 90, 2795, new Vector3()));
+          }
+          for (let k = 0; k + 1 < pts.length; k++) lp.push(pts[k], pts[k + 1]);
+        }
+      }
+      PLANET.lines = new LineSegments(
+        new BufferGeometry().setFromPoints(lp),
+        new LineBasicMaterial({ color: 0x7ea8e8, transparent: true, opacity: 0.38, depthWrite: false })
+      );
+      PLANET.lines.frustumCulled = false;
+      spin.add(PLANET.lines);
+      // HTML labels (same mechanism as the body labels)
+      const box = $("sceneBox");
+      const mkDiv = (cls, text) => {
+        const d = document.createElement("div");
+        d.className = cls;
+        d.textContent = text;
+        d.style.display = "none";
+        box.appendChild(d);
+        return d;
+      };
+      for (const ci of cat.constInfo) {
+        PLANET.constLabels.push({ div: mkDiv("bodyLabel planLabel", ci.ja), pos: eqLocalVec(ci.ra, ci.dec, 2770, new Vector3()) });
+      }
+      for (const idx in cat.names) {
+        const i = +idx;
+        PLANET.starLabels.push({ div: mkDiv("bodyLabel planStarLabel", cat.names[idx]), pos: eqLocalVec(cat.ra[i], cat.dec[i], 2760, new Vector3()) });
+      }
+    }
+    const cn = [["北", new Vector3(0, 90, -2740)], ["東", new Vector3(2740, 90, 0)], ["南", new Vector3(0, 90, 2740)], ["西", new Vector3(-2740, 90, 0)]];
+    for (const pair of cn) {
+      PLANET.compassDivs.push((() => {
+        const d = document.createElement("div");
+        d.className = "bodyLabel planCompass";
+        d.textContent = pair[0];
+        d.style.display = "none";
+        $("sceneBox").appendChild(d);
+        return d;
+      })());
+      PLANET.compassPts.push(pair[1]);
+    }
+    buildPlanAurora(); // Ver.20261202-19: aurora curtains for the current observer (rebuilt on location change)
+  }
+  var _plv = new Vector3();
+  function updPlanDiv(div, wp, show) {
+    if (!div) return;
+    if (!show) { div.style.display = "none"; return; }
+    _lv2.copy(wp).project(camera);
+    if (_lv2.z > 1 || _lv2.z < -1 || _lv2.x < -1.05 || _lv2.x > 1.05 || _lv2.y < -1.05 || _lv2.y > 1.05) { div.style.display = "none"; return; }
+    const el = renderer.domElement;
+    div.style.display = "";
+    div.style.left = ((_lv2.x * 0.5 + 0.5) * el.clientWidth) + "px";
+    div.style.top = ((-_lv2.y * 0.5 + 0.5) * el.clientHeight) + "px";
+  }
+  function updatePlanetLabels() {
+    if (!PLANET.built) return;
+    for (let i = 0; i < PLANET.compassDivs.length; i++) updPlanDiv(PLANET.compassDivs[i], PLANET.compassPts[i], true);
+    for (const c of PLANET.constLabels) {
+      const w = PLANET.spin.localToWorld(_plv.copy(c.pos));
+      updPlanDiv(c.div, w, PLANET.showConstNames && w.y > -60);
+    }
+    for (const s of PLANET.starLabels) {
+      const w = PLANET.spin.localToWorld(_plv.copy(s.pos));
+      updPlanDiv(s.div, w, PLANET.showStarNames && w.y > -30);
+    }
+  }
+  function hidePlanLabels() {
+    for (const c of PLANET.constLabels) c.div.style.display = "none";
+    for (const s of PLANET.starLabels) s.div.style.display = "none";
+    for (const d of PLANET.compassDivs) d.style.display = "none";
+  }
+  function applyPlanetVisibility() {
+    const on = PLANET.on;
+    if (sunMesh) sunMesh.visible = !on;
+    if (sunGlow) sunGlow.visible = !on;
+    for (const nm in planetMeshes) planetMeshes[nm].visible = !on;
+    if (earthAnchor) earthAnchor.visible = !on;
+    if (orbitGroup) orbitGroup.visible = !on && $("chkOrbits").checked;
+    for (const nm in cometMeshes) { cometMeshes[nm].head.visible = !on; cometMeshes[nm].tail.visible = !on; }
+    if (earthTrail) earthTrail.visible = !on;
+    if (GAL.trails) for (const nm in GAL.trails) GAL.trails[nm].line.visible = !on && GAL.on && GAL.trails[nm].pts.length > 3;
+    if (GALAXY.group) GALAXY.group.visible = GALAXY.on && !on;
+    if (SPACE_SKY.group) SPACE_SKY.group.visible = !on;
+    for (const m of meteors) { if (m.mesh) m.mesh.visible = !on; if (m.trail) m.trail.visible = !on; }
+    if (PLANET.group) PLANET.group.visible = on;
+  }
+  function planetSyncBase() {
+    // (re)build the horizon-frame basis for the current latitude:
+    // x = east, y = up, z = south; the pole axis is the y column.
+    // Works for southern latitudes too (the pole then points
+    // below the northern horizon and the sky turns the other way).
+    if (!PLANET.base) return;
+    const phi = PLANET.LAT * DEG;
+    PLANET.base.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(
+      new Vector3(0, Math.cos(phi), Math.sin(phi)),
+      new Vector3(0, Math.sin(phi), -Math.cos(phi)),
+      new Vector3(-1, 0, 0)
+    ));
+  }
+  function planetFmtLat() { return (PLANET.LAT >= 0 ? "北緯" : "南緯") + Math.abs(PLANET.LAT).toFixed(2) + "°"; }
+  function planetFmtLon() { return (PLANET.LON >= 0 ? "東経" : "西経") + Math.abs(PLANET.LON).toFixed(2) + "°"; }
+  function planetApplyLocation(lat, lon, name) {
+    PLANET.LAT = clamp2(lat, -90, 90);
+    PLANET.LON = clamp2(lon, -180, 180);
+    PLANET.placeName = name || "";
+    planetSyncBase();
+    if (PLANET.built) buildPlanAurora(); // Ver.20261202-19: the aurora follows the observer's magnetic latitude
+    const t = $("planPlaceName");
+    if (t) t.textContent = "\u{1F52D} プラネタリウム（" + (PLANET.placeName || "指定地点") + "）";
+    refreshViewNote();
+    log("\u{1F52D} 観測地を変更：" + (PLANET.placeName ? PLANET.placeName + "・" : "") + planetFmtLat() + " " + planetFmtLon(), "cool");
+  }
+  function setPlanetarium(on) {
+    if (on === PLANET.on) return;
+    setPlanBarFold(false); // Ver.20261202-20: the bar always starts open; leaving the planetarium resets the fold
+    $("sceneBox").classList.toggle("planetOn", on); // Ver.20261202-20: bottom-bar layout (hint off, note moves to the top-left)
+    if (on) {
+      if (!PLANET.built) buildPlanetarium();
+      if (GALAXY.on) setGalaxy(false, true);
+      if (GAL.on) setHelical(false);
+      if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
+      PLANET.on = true;
+      PLANET.yaw = Math.PI; // face south
+      PLANET.pitch = 0.42;
+      PLANET.fov = 68;
+      camera.fov = PLANET.fov;
+      camera.near = 0.5;
+      camera.far = 9000;
+      camera.updateProjectionMatrix();
+      if (targetMarker) targetMarker.visible = false;
+      $("planBar").style.display = "flex";
+      log("\u{1F52D} プラネタリウム ON（栃木県大田原市・北緯36.87° 東経140.02° の空）", "cool");
+    } else {
+      PLANET.on = false;
+      camera.fov = 46;
+      camera.near = 0.05;
+      camera.far = 9000;
+      camera.updateProjectionMatrix();
+      $("planBar").style.display = "none";
+      hidePlanLabels();
+      log("\u{1F52D} プラネタリウム OFF（通常の表示に戻ります）", "");
+    }
+    $("btnPlanet").classList.toggle("on", PLANET.on);
+    applyPlanetVisibility();
+    refreshViewNote();
+  }
+  function planetSeason(month, day) {
+    // jump the sim clock to 21:00 JST (12:00 UTC) on a mid-season
+    // date of the current sim year, the classic planetarium sky
+    const y = simDate().getUTCFullYear();
+    if (S.histMode) {
+      S.histMode = false;
+      $("btnHist").textContent = "\u{1F4C8} 実績モード（1960年〜）";
+      $("histOut").textContent = "";
+    }
+    S.simDays = (Date.UTC(y, month - 1, day, 12, 0, 0) - BASE_DATE_MS) / 864e5;
+    const names = { 1: "冬", 4: "春", 7: "夏", 10: "秋" };
+    log("\u{1F52D} プラネタリウム：" + (names[month] || "") + "の星空（" + month + "月" + day + "日 21時）へジャンプ", "cool");
+  }
   var pointers = /* @__PURE__ */ new Map();
   var dragMoved = 0;
   var lastPinch = 0;
@@ -24948,6 +26326,7 @@ void main() {
     const el = renderer.domElement;
     el.style.touchAction = "none";
     el.addEventListener("pointerdown", (ev) => {
+      camFly = null; // Ver.20261202-15: user input cancels the camera flight
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       dragMoved = 0;
       try {
@@ -24962,13 +26341,18 @@ void main() {
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size === 1) {
         dragMoved += Math.abs(dx) + Math.abs(dy);
-        if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
-        camTheta -= dx * 5e-3;
-        camPhi = clamp2(camPhi - dy * 5e-3, 0.06, Math.PI - 0.06);
+        if (PLANET.on) { // Ver.20261202-18: planetarium look-around (grab the sky and pull)
+          PLANET.yaw -= dx * 0.0032;
+          PLANET.pitch = clamp2(PLANET.pitch + dy * 0.0032, -1.45, 1.55);
+        } else {
+          if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
+          camTheta -= dx * 5e-3;
+          camPhi = clamp2(camPhi - dy * 5e-3, 0.06, Math.PI - 0.06);
+        }
       } else if (pointers.size === 2) {
         const pts = [...pointers.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinch > 0 && d > 0) camDistTarget = clamp2(camDistTarget * lastPinch / d, minCamDist(), 6000);
+        if (!PLANET.on && lastPinch > 0 && d > 0) camDistTarget = clamp2(camDistTarget * lastPinch / d, minCamDist(), 6000);
         lastPinch = d;
         dragMoved = 99;
       }
@@ -24982,8 +26366,15 @@ void main() {
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("wheel", (ev) => {
+      camFly = null; // Ver.20261202-15: user input cancels the camera flight
       ev.preventDefault();
       if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
+      if (PLANET.on) { // Ver.20261202-18: the wheel zooms the planetarium view (field of view)
+        PLANET.fov = clamp2(PLANET.fov * Math.exp(ev.deltaY * 0.0011), 25, 100);
+        camera.fov = PLANET.fov;
+        camera.updateProjectionMatrix();
+        return;
+      }
       camDistTarget = clamp2(camDistTarget * Math.exp(ev.deltaY * 11e-4), minCamDist(), 6000);
     }, { passive: false });
   }
@@ -25006,6 +26397,7 @@ void main() {
     return null;
   }
   function handleClick(ev) {
+    if (PLANET.on) return; // Ver.20261202-18: no picking inside the planetarium
     const ll = pickLatLon(ev);
     if (DZ.pickMode && ll) {
       // Ver.20261202-12: epicentre picking for the custom earthquake mode.
@@ -25938,20 +27330,38 @@ void main() {
       if (S.aerosol < 4e-3) S.aerosol = 0;
     }
     S.floodCur += clamp2(S.floodTarget - S.floodCur, -dtReal * 130, dtReal * 130);
+    // Ver.20261202-14: helical (galactic-frame) drift. This is a purely
+    // visual reference-frame offset applied to display positions only;
+    // the N-body state (sys) is never touched, so orbits, eclipses and
+    // moon phases are unaffected, and turning it OFF eases the offset
+    // back to exactly zero.
+    if (GAL.on) GAL.dist += GAL_SPEED * dtDays;
+    else if (GAL.dist > 0) { GAL.dist *= Math.pow(0.002, dtReal); if (GAL.dist < 0.01) GAL.dist = 0; }
+    GAL.off.copy(GAL.dir).multiplyScalar(GAL.dist);
     const sb = getBody(sys, "sun");
-    sunMesh.position.set(sb.pos[0] * DISP, sb.pos[1] * DISP, sb.pos[2] * DISP);
+    sunMesh.position.set(sb.pos[0] * DISP, sb.pos[1] * DISP, sb.pos[2] * DISP).add(GAL.off);
     for (const pname in planetMeshes) {
       const b = getBody(sys, pname);
-      planetMeshes[pname].position.set(b.pos[0] * DISP, b.pos[1] * DISP, b.pos[2] * DISP);
+      planetMeshes[pname].position.set(b.pos[0] * DISP, b.pos[1] * DISP, b.pos[2] * DISP).add(GAL.off);
     }
     const eb = getBody(sys, "earth");
-    earthAnchor.position.set(eb.pos[0] * DISP, eb.pos[1] * DISP, eb.pos[2] * DISP);
+    earthAnchor.position.set(eb.pos[0] * DISP, eb.pos[1] * DISP, eb.pos[2] * DISP).add(GAL.off);
+    if (orbitGroup) orbitGroup.position.copy(GAL.off);
+    if (GALAXY.on) updateGalaxy(dtReal);
     {
       const tp = earthTrail.geometry.attributes.position;
       tp.setXYZ(trailIdx % 600, earthAnchor.position.x, earthAnchor.position.y, earthAnchor.position.z);
       tp.needsUpdate = true;
       trailIdx++;
       earthTrail.geometry.setDrawRange(0, Math.min(trailIdx, 600));
+    }
+    // Ver.20261202-14: helical trails, sampled by simulation time
+    // (about one point per sim-day) so the coil shape is stable at any
+    // playback speed
+    if (GAL.on && dtDays > 0) {
+      GAL.acc += dtDays;
+      const every = Math.max(0.8, dtDays);
+      if (GAL.acc >= every) { GAL.acc = 0; pushHelixTrails(); }
     }
     S.spinAngle += dtDays * Math.PI * 2 * S.rotMul;
     spinGroup.rotation.y = S.spinAngle;
@@ -26012,6 +27422,13 @@ void main() {
       if (!S.histMode && (!eclipseNext || (eclipseNext.solar && eclipseNext.solar.abs < S.simDays) || (eclipseNext.lunar && eclipseNext.lunar.abs < S.simDays) || (eclipseNext && !eclipseNext.solar && !eclipseNext.lunar && S.simDays - eclipseNextAt > 30))) findNextEclipses();
     }
     if (nightShell) nightShell.material.uniforms.uSunDir.value.copy(sunMesh.position).sub(earthAnchor.position).normalize();
+    if (AUR.space && AUR.space.visible) { // Ver.20261202-19: aurora shimmer + day-side fade follow the sun
+      for (const m of AUR.spaceMats) {
+        m.uniforms.uTime.value = tSec;
+        m.uniforms.uSunDir.value.copy(sunMesh.position).sub(earthAnchor.position).normalize();
+      }
+    }
+    if (AUR.planMat && AUR.on) AUR.planMat.uniforms.uTime.value = tSec; // Ver.20261202-19
     cloudMesh.rotation.y += dtReal * 4e-3 + dtDays * 0.05;
     cloudMesh.material.opacity = 0.2 + S.cloudAmt * 0.68;
     // Ver.20261202-10: feed active typhoon centers (converted into the
@@ -26075,16 +27492,23 @@ void main() {
       climateTick();
     }
     let ftp = ORIGIN0;
-    if (focusName === "earth") ftp = earthAnchor.position;
+    if (GALAXY.on) ftp = ORIGIN0; // galaxy view: look at the galactic centre
+    else if (!focusName && GAL.on) ftp = _gv.copy(baryPos || ORIGIN0).add(GAL.off).addScaledVector(GAL.dir, -HELIX_LOOKBACK); // helical, whole system: follow the drifting barycentre, looking slightly behind the head so the coil stays framed (Ver.20261202-15)
+    else if (focusName === "earth") ftp = earthAnchor.position;
     else if (focusName === "sun") ftp = sunMesh.position;
     else if (focusName === "moon") ftp = _cv2.copy(earthAnchor.position).add(moonMesh.position);
     else if (focusName && planetMeshes[focusName]) ftp = planetMeshes[focusName].position;
     else if (focusName && cometMeshes[focusName]) ftp = cometMeshes[focusName].head.position;
     else if (followEarth) ftp = earthAnchor.position;
     camTarget.lerp(ftp, 0.09);
+    // Ver.20261202-14: enforce the zoom floor every frame, so toggling
+    // relief or forming a crater while zoomed deep glides the camera
+    // back out instead of leaving it inside the terrain
+    if (!PLANET.on) { const _mind = minCamDist(); if (camDistTarget < _mind) camDistTarget = _mind; if (camDist < _mind) camDist += (_mind - camDist) * 0.3; }
     camDist += (camDistTarget - camDist) * 0.09;
-    { // Ver.20261202-13: shrink the near plane as the camera closes in
-      const gap = camFocusR > 0 ? Math.max(0.0004, camDist - camFocusR) : camDist;
+    stepCamFly(); // Ver.20261202-15: helical ON camera flight (no-op unless a flight is running)
+    if (!PLANET.on) { // Ver.20261202-13: shrink the near plane as the camera closes in
+      const gap = camFocusR > 0 ? Math.max(0.0004, camDist - camSurfR()) : camDist; // Ver.20261202-14: measure the gap from the true (possibly bulged / displaced) surface so the near plane never slices it
       const nn = clamp2(gap * 0.35, 0.00012, 0.05);
       if (Math.abs(nn - camera.near) / camera.near > 0.05) {
         camera.near = nn;
@@ -26093,8 +27517,22 @@ void main() {
       }
     }
     if (eclipseView && ECL_CUR.solar && ECL_CUR.solar.dirV) {
-      camera.position.copy(earthAnchor.position).addScaledVector(ECL_CUR.solar.dirV, 1.1);
+      // Ver.20261202-16: stand under the *display* moon, not on the
+      // shadow-axis foot direction (dirV). dirV is perpendicular to
+      // the sun-moon line, and the display moon orbits only 4.2 units
+      // from Earth's centre, so from the dirV point the moon appeared
+      // about 14 degrees away from the sun and could never cover it
+      // (the view showed the moon passing beside the sun). Placing
+      // the observer along the centre -> display-moon direction makes
+      // the moon cross the sun as the manual describes, so totality
+      // (and the corona, also judged from the camera) can be seen.
+      camera.position.copy(earthAnchor.position).addScaledVector(_cv2.copy(moonMesh.position).normalize(), 1.1);
       camera.lookAt(sunMesh.position);
+    } else if (PLANET.on) { // Ver.20261202-18: planetarium camera (observer at the origin, looking around)
+      PLANET.spin.rotation.y = -planetLST();
+      camera.position.set(0, 0, 0);
+      const _cp = Math.cos(PLANET.pitch);
+      camera.lookAt(_cv.set(Math.sin(PLANET.yaw) * _cp, Math.sin(PLANET.pitch), -Math.cos(PLANET.yaw) * _cp));
     } else {
       camera.position.set(
         camTarget.x + camDist * Math.sin(camPhi) * Math.cos(camTheta),
@@ -26105,6 +27543,10 @@ void main() {
     }
     updateLabels();
     if (targetMarker.visible) targetMarker.scale.setScalar(1 + 0.18 * Math.sin(tSec * 4));
+    if (GALAXY.on) applyGalaxyVisibility(); // Ver.20261202-14: some per-frame updaters revive body visibility; re-hide before rendering
+    updateCorona(); // Ver.20261202-16: needs the final camera position of this frame
+    if (PLANET.on) applyPlanetVisibility(); // Ver.20261202-18: some per-frame updaters revive body visibility; keep the solar system hidden
+    for (const _sm of STAR_MATS) _sm.uniforms.uScale.value = renderer.getPixelRatio();
     renderer.render(scene, camera);
   }
   function init() {
