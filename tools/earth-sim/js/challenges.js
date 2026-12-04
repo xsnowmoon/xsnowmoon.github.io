@@ -1,5 +1,6 @@
 // ============================================================
 // 天体職人 — 科学実験チャレンジ（Ver.20261202-27 で追加）
+// Ver.20261202-29: 問題ヘッダーに検証ステータス（p.verify）を表示する行を追加。
 // 問題データは js/data_challenges.js（window.ES_CHALLENGES）。
 // 流れ： ①問題・学習目標 → ②予想 → ③実験 → ④結果・解説 → ⑤考察
 // 解説は「予想」と「実験した」の両方が終わるまで表示しない。
@@ -197,6 +198,12 @@
     h += "<h3>" + no + " " + escapeHtml(p.title) + "</h3>";
     h += '<p class="note">分野：' + escapeHtml(p.field) + "｜難易度：" + escapeHtml(p.diff) + "｜種別：" + escapeHtml(p.type) +
       (it.done ? "｜✅ 完了" : "") + "</p>";
+    // 検証ステータス（Ver.20261202-29 の4段階品質検証で付与。根拠のあるものだけ表示）
+    if (p.verify && p.verify.length) {
+      h += '<p class="note">検証：' + p.verify.map(function (v) {
+        return '<span style="color:#ffd97a;">✓ ' + escapeHtml(v) + "</span>";
+      }).join("　") + "</p>";
+    }
 
     // ① 問題・学習目標
     h += "<h3>① 問題・学習目標</h3>";

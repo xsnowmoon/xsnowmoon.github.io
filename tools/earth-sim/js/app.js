@@ -21821,7 +21821,7 @@ void main() {
   function iceEdges(meanT, declDeg) {
     if (meanT <= -5) return { north: 0, south: 0 };
     if (meanT >= 34) return { north: 90, south: 90 };
-    const base = 74 - (meanT - 15) * 2.4;
+    const base = 74 + (meanT - 15) * 2.4; // QC Ver.20261202-29: sign fixed (warmer -> ice edge poleward, matching the <=-5 / >=34 endpoint branches)
     const clamp3 = (v) => Math.min(89, Math.max(2, v));
     return { north: clamp3(base + declDeg * 0.55), south: clamp3(base - declDeg * 0.55) };
   }
