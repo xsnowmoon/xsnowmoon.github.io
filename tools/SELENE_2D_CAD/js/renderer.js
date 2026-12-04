@@ -262,6 +262,49 @@ window.CADRenderer = (() => {
     ctx.fillText(realDist, midX + 4, midY - 5);
   }
 
+  function drawTable(ctx, ent, color, toScreen, scaleVal) {
+    const colW = ent.colW || [];
+    const rows = ent.rows || 0, rowH = ent.rowH || 10;
+    const W = colW.reduce((a, b) => a + b, 0), H = rows * rowH;
+    if (ent.header !== false && rows > 0) {
+      const tl = toScreen(ent.x, ent.y + H);
+      ctx.save();
+      ctx.fillStyle = 'rgba(59,130,246,0.13)';
+      ctx.fillRect(tl.x, tl.y, W * scaleVal, rowH * scaleVal);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    const xs = [0];
+    let acc = 0;
+    colW.forEach(wd => { acc += wd; xs.push(acc); });
+    xs.forEach(xo => {
+      const a = toScreen(ent.x + xo, ent.y);
+      const b = toScreen(ent.x + xo, ent.y + H);
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    });
+    for (let i = 0; i <= rows; i++) {
+      const a = toScreen(ent.x, ent.y + i * rowH);
+      const b = toScreen(ent.x + W, ent.y + i * rowH);
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+    const fontPx = Math.max(8, (ent.textH || 4) * scaleVal);
+    ctx.save();
+    ctx.font = fontPx + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    for (let ri = 0; ri < rows; ri++) {
+      for (let ci = 0; ci < colW.length; ci++) {
+        const txt = (ent.cells && ent.cells[ri] && ent.cells[ri][ci]) || '';
+        if (!txt) continue;
+        const sp = toScreen(ent.x + xs[ci] + colW[ci] / 2, ent.y + H - (ri + 0.5) * rowH);
+        ctx.fillText(txt, sp.x, sp.y);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawEntityCustom(ctx, ent, color, isSelected, layer, toScreen, scaleVal, printPxPerMm) {
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
@@ -323,6 +366,8 @@ window.CADRenderer = (() => {
       const fontSize = Math.max(10, (ent.height || 10) * scaleVal);
       ctx.font = `${fontSize}px sans-serif`;
       ctx.fillText(ent.text, sp.x, sp.y);
+    } else if (ent.type === 'table') {
+      drawTable(ctx, ent, color, toScreen, scaleVal);
     } else if (ent.type === 'point') {
       const sp = toScreen(ent.x, ent.y);
       ctx.setLineDash([]);

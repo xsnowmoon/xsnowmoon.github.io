@@ -226,6 +226,23 @@ window.CADGeom = (() => {
           if (forceRadiusPx || osnapTypes.center) {
             candidates.push({ x: ent.x + ent.w / 2, y: ent.y + ent.h / 2, type: '中心' });
           }
+        } else if (ent.type === 'table') {
+          const tW = (ent.colW || []).reduce((a, b) => a + b, 0);
+          const tH = (ent.rows || 0) * (ent.rowH || 10);
+          const tc = [
+            { x: ent.x, y: ent.y }, { x: ent.x + tW, y: ent.y },
+            { x: ent.x + tW, y: ent.y + tH }, { x: ent.x, y: ent.y + tH }
+          ];
+          tc.forEach((p, i) => {
+            if (forceRadiusPx || osnapTypes.endpoint) candidates.push({ x: p.x, y: p.y, type: '端点' });
+            if (forceRadiusPx || osnapTypes.midpoint) {
+              const n = tc[(i + 1) % 4];
+              candidates.push({ x: (p.x + n.x) / 2, y: (p.y + n.y) / 2, type: '中点' });
+            }
+          });
+          if (forceRadiusPx || osnapTypes.center) {
+            candidates.push({ x: ent.x + tW / 2, y: ent.y + tH / 2, type: '中心' });
+          }
         } else if (ent.type === 'circle' || ent.type === 'arc') {
           if (forceRadiusPx || osnapTypes.center) {
             candidates.push({ x: ent.cx, y: ent.cy, type: '中心' });
@@ -338,6 +355,11 @@ window.CADGeom = (() => {
   function hitTestEntity(ent, wx, wy, tol) {
     if (ent.type === 'viewport') {
       return wx >= ent.x - tol && wx <= ent.x + ent.w + tol && wy >= ent.y - tol && wy <= ent.y + ent.h + tol;
+    }
+    if (ent.type === 'table') {
+      const tW = (ent.colW || []).reduce((a, b) => a + b, 0);
+      const tH = (ent.rows || 0) * (ent.rowH || 10);
+      return wx >= ent.x - tol && wx <= ent.x + tW + tol && wy >= ent.y - tol && wy <= ent.y + tH + tol;
     }
     if (ent.type === 'line') {
       return pointToSegmentDist(wx, wy, ent.x1, ent.y1, ent.x2, ent.y2) < tol;
@@ -526,7 +548,7 @@ window.CADGeom = (() => {
       clone.rotation = Math.atan2(ex.y - c.y, ex.x - c.x);
     } else if (clone.type === 'polyline' || clone.type === 'leader' || clone.type === 'hatch' || clone.type === 'spline') {
       clone.points = (clone.points || []).map(p => fn(p.x, p.y));
-    } else if (clone.type === 'text' || clone.type === 'point') {
+    } else if (clone.type === 'text' || clone.type === 'point' || clone.type === 'table') {
       const p = fn(clone.x, clone.y);
       clone.x = p.x; clone.y = p.y;
     }
@@ -644,6 +666,10 @@ window.CADGeom = (() => {
         include(ent.x, ent.y);
       } else if (ent.type === 'rect') {
         include(ent.x, ent.y); include(ent.x + ent.w, ent.y + ent.h);
+      } else if (ent.type === 'table') {
+        const tW = (ent.colW || []).reduce((a, b) => a + b, 0);
+        const tH = (ent.rows || 0) * (ent.rowH || 10);
+        include(ent.x, ent.y); include(ent.x + tW, ent.y + tH);
       } else if (ent.type === 'circle' || ent.type === 'arc' || (ent.type === 'hatch' && ent.shape === 'circle')) {
         include(ent.cx - ent.r, ent.cy - ent.r); include(ent.cx + ent.r, ent.cy + ent.r);
       } else if (ent.type === 'ellipse') {

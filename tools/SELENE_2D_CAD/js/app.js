@@ -535,6 +535,8 @@
       leader: 'コマンド [引出線]: 1点目（矢印を向ける先端位置）をクリック:',
       text: 'コマンド [文字]: 配置点を指定:',
       move: 'コマンド [移動]: 基点を指定:',
+      snapmove: 'コマンド [ピッタリ移動]: 基点を指定（端点・中心・交点にスナップします）:',
+      table: 'コマンド [表]: 表の左下の位置をクリック:',
       copy: 'コマンド [複写]: 基点を指定:',
       rotate: 'コマンド [回転]: 回転中心を指定:',
       mirror: 'コマンド [鏡像]: 対称軸の1点目を指定:',
@@ -791,6 +793,17 @@
         setTool('select');
         logCmd(`引出線を作成しました: ${finalText}`);
       }
+    } else if (tool === 'table') {
+      window.saveHistory();
+      const tEnt = nx2MakeTable(wx, wy);
+      s().entities.push(tEnt);
+      s().selectedIds = new Set([tEnt.id]);
+      updateUndoRedoButtons();
+      updatePropPanel();
+      drawNow();
+      setTool('select');
+      nx2OpenTableEditor(tEnt.id);
+      logCmd('表を作成しました（ダブルクリックでいつでも編集できます）');
     } else if (tool === 'text') {
       openInlineTextPrompt(wx, wy);
     } else if (tool === 'move' || tool === 'copy') {
@@ -819,6 +832,23 @@
         }
       } else {
         document.getElementById('cmdPrompt').textContent = '目的点を指定:';
+      }
+    } else if (tool === 'snapmove') {
+      if (s().selectedIds.size === 0) { logCmd('先に図形を選択してください'); setTool('select'); return; }
+      draft.push({ x: wx, y: wy });
+      if (draft.length === 1) {
+        document.getElementById('cmdPrompt').textContent = 'ピッタリ移動: 目的点を指定（端点・中心・交点にスナップします）:';
+        logCmd(`ピッタリ移動: 基点を決めました (${wx.toFixed(1)}, ${wy.toFixed(1)})`);
+      } else if (draft.length === 2) {
+        const dx = draft[1].x - draft[0].x, dy = draft[1].y - draft[0].y;
+        window.saveHistory();
+        s().entities = s().entities.map(ent => s().selectedIds.has(ent.id) ? g().transformEntity(ent, (x, y) => ({ x: x + dx, y: y + dy })) : ent);
+        r().draftPoints = [];
+        updateUndoRedoButtons();
+        updatePropPanel();
+        drawNow();
+        logCmd(`ピッタリ移動しました (移動量 ${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+        setTool('select');
       }
     } else if (tool === 'rotate') {
       if (s().selectedIds.size === 0) { logCmd('先に図形を選択してください'); setTool('select'); return; }
@@ -2275,7 +2305,7 @@
 
   document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => btn.addEventListener('click', () => {
     const t = btn.dataset.tool;
-    if (['move', 'copy', 'rotate', 'mirror', 'offset', 'scale', 'array'].includes(t)) startTransformTool(t);
+    if (['move', 'copy', 'rotate', 'mirror', 'offset', 'scale', 'array', 'snapmove'].includes(t)) startTransformTool(t);
     else setTool(t);
   }));
   document.getElementById('btnDeleteSelectedTool')?.addEventListener('click', deleteSelectedEntities);
@@ -2716,4 +2746,695 @@
   loadFlangeSample();
   s().history = [];
   updateUndoRedoButtons();
+
+  /* ===== Ver.20261204.2.27 追加：表（部品表）・ピッタリ移動補助・自動再生デモ =====
+     学習コーナー「スノームーンと楽しく学習」の2D版。
+     表は entity type 'table'。セル文字は常に上下左右中央で描かれ、
+     文字が長くなったら列が自動で広がる。 */
+
+  /* ---------- 表 ---------- */
+  var nx2MeasureCanvas = null;
+  function nx2MakeTable(x, y) {
+    return {
+      id: window.uid(), type: 'table', layerId: 'dim',
+      x: x, y: y, rows: 5, rowH: 9, textH: 4, header: true,
+      colW: [14, 52, 14, 46],
+      cells: [
+        ['番号', '部品名', '個数', '仕様'],
+        ['1', '', '', ''],
+        ['2', '', '', ''],
+        ['3', '', '', ''],
+        ['4', '', '', '']
+      ],
+      lineWidth: 0.25
+    };
+  }
+  function nx2TableSize(ent) {
+    return { W: (ent.colW || []).reduce((a, b) => a + b, 0), H: (ent.rows || 0) * (ent.rowH || 10) };
+  }
+  function nx2MeasureCol(ent, ci) {
+    if (!nx2MeasureCanvas) nx2MeasureCanvas = document.createElement('canvas');
+    const c = nx2MeasureCanvas.getContext('2d');
+    c.font = '100px sans-serif';
+    let w = 12;
+    (ent.cells || []).forEach(row => {
+      const t = (row && row[ci]) || '';
+      if (t) w = Math.max(w, c.measureText(t).width / 100 * (ent.textH || 4) + 5);
+    });
+    return Math.round(w * 10) / 10;
+  }
+  function nx2AutoFitTable(ent) {
+    ent.colW = ent.colW.map((_, ci) => nx2MeasureCol(ent, ci));
+  }
+  var nx2EditingTableId = null;
+  function nx2OpenTableEditor(id) {
+    const ent = s().entities.find(e => e.id === id);
+    if (!ent || ent.type !== 'table') return;
+    nx2EditingTableId = id;
+    nx2RenderTableEditor();
+    document.getElementById('nx2-table-panel').style.display = 'block';
+  }
+  function nx2CloseTableEditor() {
+    nx2EditingTableId = null;
+    const p = document.getElementById('nx2-table-panel');
+    if (p) p.style.display = 'none';
+  }
+  function nx2RenderTableEditor() {
+    const ent = s().entities.find(e => e.id === nx2EditingTableId);
+    const grid = document.getElementById('nx2-table-grid');
+    if (!ent || !grid) return;
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = `repeat(${ent.colW.length}, minmax(0,1fr))`;
+    ent.cells.forEach((row, ri) => {
+      ent.colW.forEach((_, ci) => {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = (row && row[ci]) || '';
+        inp.style.cssText = 'width:100%;box-sizing:border-box;background:#1f2937;color:#fff;border:1px solid #374151;border-radius:4px;padding:3px 4px;font-size:12px;';
+        if (ri === 0 && ent.header !== false) inp.style.fontWeight = 'bold';
+        inp.addEventListener('change', () => {
+          window.saveHistory();
+          ent.cells[ri][ci] = inp.value;
+          const need = nx2MeasureCol(ent, ci);
+          if (need > ent.colW[ci]) ent.colW[ci] = need; /* 長い文字は列を自動で広げる */
+          updateUndoRedoButtons();
+          drawNow();
+        });
+        grid.appendChild(inp);
+      });
+    });
+  }
+  function nx2TableMutate(fn) {
+    const ent = s().entities.find(e => e.id === nx2EditingTableId);
+    if (!ent) return;
+    window.saveHistory();
+    fn(ent);
+    updateUndoRedoButtons();
+    nx2RenderTableEditor();
+    drawNow();
+  }
+  document.getElementById('nx2-table-close').addEventListener('click', nx2CloseTableEditor);
+  document.getElementById('nx2-table-addrow').addEventListener('click', () => nx2TableMutate(ent => {
+    ent.cells.push(ent.colW.map(() => ''));
+    ent.rows = ent.cells.length;
+  }));
+  document.getElementById('nx2-table-delrow').addEventListener('click', () => nx2TableMutate(ent => {
+    if (ent.cells.length > 1) ent.cells.pop();
+    ent.rows = ent.cells.length;
+  }));
+  document.getElementById('nx2-table-addcol').addEventListener('click', () => nx2TableMutate(ent => {
+    ent.colW.push(24);
+    ent.cells.forEach(row => row.push(''));
+  }));
+  document.getElementById('nx2-table-delcol').addEventListener('click', () => nx2TableMutate(ent => {
+    if (ent.colW.length > 1) { ent.colW.pop(); ent.cells.forEach(row => row.pop()); }
+  }));
+  document.getElementById('nx2-table-fit').addEventListener('click', () => nx2TableMutate(ent => nx2AutoFitTable(ent)));
+  canvas.addEventListener('dblclick', e => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const wx = (sx - s().view.panX) / s().view.scale;
+    const wy = (s().view.panY - sy) / s().view.scale;
+    const hit = s().entities.find(en => en.type === 'table' && g().hitTestEntity(en, wx, wy, 10 / s().view.scale));
+    if (hit) nx2OpenTableEditor(hit.id);
+  });
+
+  /* ---------- 自動再生デモ ---------- */
+  var nx2Demo = { playing: false, paused: false, idx: 0, session: 0, snaps: [], speed: 1, started: false, scriptIdx: 0 };
+  function nx2DemoSteps() { return NX2_DEMO_SCRIPTS[nx2Demo.scriptIdx].steps; }
+  function nx2DemoSetCaption(text) {
+    const cap = document.getElementById('nx2-demo-caption');
+    if (cap) cap.textContent = text || '';
+    const sub = document.getElementById('nx2-demo-subtitle');
+    if (sub) { sub.textContent = text || ''; sub.style.display = text ? 'block' : 'none'; }
+    nx2DemoSetProgress();
+  }
+  function nx2DemoSetProgress() {
+    const el = document.getElementById('nx2-demo-progress');
+    if (el) el.textContent = nx2Demo.started ? `ステップ ${nx2Demo.idx} / ${nx2DemoSteps().length}` : '';
+  }
+  function nx2DemoCursorEl() {
+    let el = document.getElementById('nx2-demo-cursor');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'nx2-demo-cursor';
+      el.style.cssText = 'position:fixed;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#ef4444;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.55);z-index:80;pointer-events:none;display:none;transition:left .7s ease,top .7s ease;';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function nx2DemoAlive(session) { return nx2Demo.session === session && nx2Demo.playing; }
+  function nx2DemoRawSleep(ms) { return new Promise(res => setTimeout(res, ms)); }
+  async function nx2DemoSleep(ms, session) {
+    let left = ms / (nx2Demo.speed || 1);
+    while (left > 0) {
+      if (!nx2DemoAlive(session)) return false;
+      if (nx2Demo.paused) { await nx2DemoRawSleep(120); continue; }
+      const stepMs = Math.min(100, left);
+      await nx2DemoRawSleep(stepMs);
+      left -= stepMs;
+    }
+    return nx2DemoAlive(session);
+  }
+  function nx2DemoCursorTo(clientX, clientY, session) {
+    return new Promise(res => {
+      const el = nx2DemoCursorEl();
+      el.style.display = 'block';
+      el.style.left = clientX + 'px';
+      el.style.top = clientY + 'px';
+      setTimeout(() => res(nx2DemoAlive(session)), 750 / (nx2Demo.speed || 1));
+    });
+  }
+  function nx2DemoRipple(clientX, clientY) {
+    const d = document.createElement('div');
+    d.style.cssText = `position:fixed;left:${clientX - 5}px;top:${clientY - 5}px;width:10px;height:10px;border-radius:50%;border:3px solid #f59e0b;z-index:80;pointer-events:none;`;
+    document.body.appendChild(d);
+    const a = d.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(6)', opacity: 0 }], { duration: 500, easing: 'ease-out' });
+    a.onfinish = () => d.remove();
+  }
+  function nx2DemoClientOf(wx, wy) {
+    const sp = g().worldToScreen(wx, wy);
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + sp.x, y: rect.top + sp.y };
+  }
+  async function nx2DemoGoTo(wx, wy, session) {
+    const c = nx2DemoClientOf(wx, wy);
+    return nx2DemoCursorTo(c.x, c.y, session);
+  }
+  async function nx2DemoClick(wx, wy, session) {
+    if (!await nx2DemoGoTo(wx, wy, session)) return false;
+    const c = nx2DemoClientOf(wx, wy);
+    nx2DemoRipple(c.x, c.y);
+    handlePointInput(wx, wy);
+    drawNow();
+    return nx2DemoSleep(420, session);
+  }
+  async function nx2DemoToolBtn(tool, session) {
+    const btn = document.querySelector(`.tool-btn[data-tool="${tool}"]`);
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      if (!await nx2DemoCursorTo(rect.left + rect.width / 2, rect.top + rect.height / 2, session)) return false;
+      nx2DemoRipple(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      btn.click();
+      return nx2DemoSleep(350, session);
+    }
+    setTool(tool);
+    return true;
+  }
+  /* 図形を直接追加する（act と、文字などの ui 代替で使う） */
+  function nx2AddEnt(ent) {
+    window.saveHistory();
+    s().entities.push(ent);
+    updateUndoRedoButtons();
+    drawNow();
+    return ent;
+  }
+  function nx2EntLine(x1, y1, x2, y2, layerId, lineType) {
+    return { id: window.uid(), type: 'line', layerId: layerId || '0', x1, y1, x2, y2, lineType: lineType || 'continuous', lineWidth: 0.25 };
+  }
+  function nx2EntRect(x, y, w, h) {
+    return { id: window.uid(), type: 'rect', layerId: '0', x, y, w, h, lineType: 'continuous', lineWidth: 0.25 };
+  }
+  function nx2EntCircle(cx, cy, r) {
+    return { id: window.uid(), type: 'circle', layerId: '0', cx, cy, r, lineType: 'continuous', lineWidth: 0.25 };
+  }
+  function nx2EntDim(x1, y1, x2, y2, offset) {
+    return { id: window.uid(), type: 'dim', layerId: 'dim', x1, y1, x2, y2, offset, lineWidth: 0.18 };
+  }
+  function nx2EntText(x, y, h, text) {
+    return { id: window.uid(), type: 'text', layerId: 'dim', x, y, height: h, text };
+  }
+  function nx2EntCenter(x1, y1, x2, y2) {
+    return { id: window.uid(), type: 'line', layerId: 'center', x1, y1, x2, y2, lineType: 'center', lineWidth: 0.18 };
+  }
+  function nx2FitView() {
+    const b = g().getDrawingBounds(s().entities);
+    if (!b || !isFinite(b.minX)) return;
+    const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
+    const bw = Math.max(10, b.maxX - b.minX), bh = Math.max(10, b.maxY - b.minY);
+    const sc = Math.max(0.02, Math.min(w / (bw * 1.3), h / (bh * 1.3)));
+    s().view.scale = sc;
+    s().view.panX = w / 2 - (b.minX + bw / 2) * sc;
+    s().view.panY = h / 2 + (b.minY + bh / 2) * sc;
+    drawNow();
+  }
+  function nx2FitBox(minX, minY, maxX, maxY) {
+    const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
+    const bw = Math.max(10, maxX - minX), bh = Math.max(10, maxY - minY);
+    const sc = Math.max(0.02, Math.min(w / (bw * 1.12), h / (bh * 1.12)));
+    s().view.scale = sc;
+    s().view.panX = w / 2 - (minX + bw / 2) * sc;
+    s().view.panY = h / 2 + (minY + bh / 2) * sc;
+    drawNow();
+  }
+  function nx2DemoSnap() {
+    if (window.__syncSheet) window.__syncSheet();
+    return JSON.stringify({ sheets: s().sheets, activeSheetId: s().activeSheetId });
+  }
+  function nx2DemoRestore(json) {
+    const d = JSON.parse(json);
+    s().sheets = d.sheets;
+    s().activeSheetId = d.activeSheetId;
+    const sh = s().sheets.find(x => x.id === s().activeSheetId);
+    if (sh) s().entities = sh.entities;
+    s().selectedIds = new Set();
+    if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    drawNow();
+  }
+  function nx2DemoClear() {
+    const ents = [];
+    s().sheets = [{ id: 'sheet_main', name: 'シート1', kind: 'model', entities: ents }];
+    s().activeSheetId = 'sheet_main';
+    s().entities = ents;
+    s().selectedIds = new Set();
+    s().history = [];
+    if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    drawNow();
+  }
+  function nx2DemoAddSheet(name) {
+    if (window.__syncSheet) window.__syncSheet();
+    const sh = { id: 'sheet_' + Date.now().toString(36) + Math.floor(Math.random() * 999), name, kind: 'model', entities: [] };
+    s().sheets.push(sh);
+    s().activeSheetId = sh.id;
+    s().entities = sh.entities;
+    s().selectedIds = new Set();
+    if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    drawNow();
+    return sh;
+  }
+  function nx2DemoSwitchSheet(id) {
+    if (window.__syncSheet) window.__syncSheet();
+    const sh = s().sheets.find(x => x.id === id);
+    if (!sh) return;
+    s().activeSheetId = id;
+    s().entities = sh.entities;
+    s().selectedIds = new Set();
+    if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    drawNow();
+  }
+
+  /* ---------- 自動再生デモ：題材 ---------- */
+  async function nx2Tour(session, pts, addFn) {
+    for (const p of pts) {
+      if (!await nx2DemoGoTo(p[0], p[1], session)) return false;
+      const c = nx2DemoClientOf(p[0], p[1]);
+      nx2DemoRipple(c.x, c.y);
+      if (!await nx2DemoSleep(260, session)) return false;
+    }
+    addFn();
+    drawNow();
+    return true;
+  }
+  function nx2RectStep(x, y, w, h) {
+    return {
+      ui: async (sess) => {
+        if (!await nx2DemoToolBtn('rect', sess)) return false;
+        if (!await nx2DemoClick(x, y, sess)) return false;
+        return nx2DemoClick(x + w, y + h, sess);
+      },
+      act: () => { nx2AddEnt(nx2EntRect(x, y, w, h)); }
+    };
+  }
+  function nx2CircleStep(cx, cy, r) {
+    return {
+      ui: async (sess) => {
+        if (!await nx2DemoToolBtn('circle', sess)) return false;
+        if (!await nx2DemoClick(cx, cy, sess)) return false;
+        return nx2DemoClick(cx + r, cy, sess);
+      },
+      act: () => { nx2AddEnt(nx2EntCircle(cx, cy, r)); }
+    };
+  }
+  function nx2DimStep(x1, y1, x2, y2, ox, oy, offset) {
+    return {
+      ui: async (sess) => {
+        if (!await nx2DemoToolBtn('dim', sess)) return false;
+        if (!await nx2DemoClick(x1, y1, sess)) return false;
+        if (!await nx2DemoClick(x2, y2, sess)) return false;
+        return nx2DemoClick(ox, oy, sess);
+      },
+      act: () => { nx2AddEnt(nx2EntDim(x1, y1, x2, y2, offset)); }
+    };
+  }
+  function nx2AddStep(pts, addFn) {
+    return {
+      ui: async (sess) => nx2Tour(sess, pts, addFn),
+      act: () => { addFn(); }
+    };
+  }
+  const NX2_DEMO_SCRIPTS = [
+    {
+      fit: [-30, -45, 195, 125], id: 'flange-intro', title: '入門：フランジを描く',
+      steps: [
+        { cap: '自動再生デモです。四角・円・寸法だけで、フランジ（円盤の部品）を描きます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: '外形は160×100の四角です。「矩形」ツールを選んで、向かい合う2つの角をクリックします' }, nx2RectStep(0, 0, 160, 100)),
+        Object.assign({ cap: '中心に直径60の円を描きます。「円」ツールで中心と半径をクリックします' }, nx2CircleStep(80, 50, 30)),
+        Object.assign({ cap: 'ボルト穴を2つ描きます（直径12）' }, {
+          ui: async (s) => {
+            const a = nx2CircleStep(30, 25, 6); if (!await a.ui(s)) return false;
+            const b = nx2CircleStep(130, 25, 6); return b.ui(s);
+          },
+          act: () => { nx2AddEnt(nx2EntCircle(30, 25, 6)); nx2AddEnt(nx2EntCircle(130, 25, 6)); }
+        }),
+        Object.assign({ cap: '上のボルト穴2つです' }, {
+          ui: async (s) => {
+            const a = nx2CircleStep(30, 75, 6); if (!await a.ui(s)) return false;
+            const b = nx2CircleStep(130, 75, 6); return b.ui(s);
+          },
+          act: () => { nx2AddEnt(nx2EntCircle(30, 75, 6)); nx2AddEnt(nx2EntCircle(130, 75, 6)); }
+        }),
+        Object.assign({ cap: '中心線を引きます（赤い一点鎖線が中心線です）' }, nx2AddStep([[-10, 50], [170, 50], [80, -10], [80, 110]], () => {
+          nx2AddEnt(nx2EntCenter(-10, 50, 170, 50));
+          nx2AddEnt(nx2EntCenter(80, -10, 80, 110));
+        })),
+        Object.assign({ cap: '幅の寸法を入れます。「寸法」ツールで2点をクリックし、寸法線の位置をクリックします' }, nx2DimStep(0, 0, 160, 0, 80, -18, -18)),
+        Object.assign({ cap: '高さの寸法を入れます' }, nx2DimStep(160, 0, 160, 100, 178, 50, -18)),
+        { cap: '完成です。戻る／進むで見直したり、「ここから自分で作る」で続きを描いたりできます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-30, -55, 155, 45], id: 'exam-shaft', title: '検定レベル機械1：段付き軸',
+      steps: [
+        { cap: 'CAD利用技術者検定1級レベルの練習課題です。段付き軸を、寸法を読みながら描きます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: 'まず中心線を引きます' }, nx2AddStep([[-15, 0], [140, 0]], () => { nx2AddEnt(nx2EntCenter(-15, 0, 140, 0)); })),
+        Object.assign({ cap: '1段目：直径40・長さ50です。正面から見ると、幅50・高さ40の四角になります' }, nx2RectStep(0, -20, 50, 40)),
+        Object.assign({ cap: '2段目：直径28・長さ45です' }, nx2RectStep(50, -14, 45, 28)),
+        Object.assign({ cap: '3段目：直径20・長さ30です。全長は125になります' }, nx2RectStep(95, -10, 30, 20)),
+        Object.assign({ cap: '各段の長さの寸法を入れます' }, {
+          ui: async (s) => {
+            const a = nx2DimStep(0, -20, 50, -20, 25, -34, -14); if (!await a.ui(s)) return false;
+            const b = nx2DimStep(50, -14, 95, -14, 72, -28, -14); if (!await b.ui(s)) return false;
+            const c = nx2DimStep(95, -10, 125, -10, 110, -24, -14); return c.ui(s);
+          },
+          act: () => {
+            nx2AddEnt(nx2EntDim(0, -20, 50, -20, -14));
+            nx2AddEnt(nx2EntDim(50, -14, 95, -14, -14));
+            nx2AddEnt(nx2EntDim(95, -10, 125, -10, -14));
+          }
+        }),
+        Object.assign({ cap: '直径の寸法を入れます（40は1段目の高さ方向で測ります）' }, nx2DimStep(0, -20, 0, 20, -14, 0, 14)),
+        { cap: '完成です。検定では、寸法から形を読み取る力が問われます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-30, -40, 155, 100], id: 'exam-bracket', title: '検定レベル機械2：L字ブラケット',
+      steps: [
+        { cap: '練習課題2つ目、L字ブラケットです。輪郭は「連続線」で一筆書きします', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: '輪郭を描きます。幅120・高さ80・板の厚さ20です' }, nx2AddStep([[0, 0], [120, 0], [120, 20], [20, 20], [20, 80], [0, 80], [0, 0]], () => {
+          nx2AddEnt({ id: window.uid(), type: 'polyline', layerId: '0', points: [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 80 }, { x: 0, y: 80 }], closed: true, lineType: 'continuous', lineWidth: 0.25 });
+        })),
+        Object.assign({ cap: '底の部分に穴（直径12）を開けます' }, nx2CircleStep(85, 10, 6)),
+        Object.assign({ cap: '立っている部分にも穴を開けます' }, nx2CircleStep(10, 55, 6)),
+        Object.assign({ cap: '幅と高さの寸法を入れます' }, {
+          ui: async (s) => {
+            const a = nx2DimStep(0, 0, 120, 0, 60, -16, -16); if (!await a.ui(s)) return false;
+            const b = nx2DimStep(0, 0, 0, 80, -16, 40, 16); return b.ui(s);
+          },
+          act: () => {
+            nx2AddEnt(nx2EntDim(0, 0, 120, 0, -16));
+            nx2AddEnt(nx2EntDim(0, 0, 0, 80, 16));
+          }
+        }),
+        Object.assign({ cap: '板の厚さ20の寸法を入れます' }, nx2DimStep(120, 0, 120, 20, 136, 10, -16)),
+        { cap: '完成です', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-650, -650, 4650, 3650], id: 'arch-room', title: '検定レベル建築1：部屋の平面図',
+      steps: [
+        { cap: '建築の平面図です。部屋の大きさは4000×3000（約7畳半）、壁の厚さは150です。単位はmmのまま描きます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: '壁の外側を描きます' }, nx2RectStep(0, 0, 4000, 3000)),
+        Object.assign({ cap: '壁の内側を描きます。この2本の線の間が壁です' }, nx2RectStep(150, 150, 3700, 2700)),
+        Object.assign({ cap: 'ドアを描きます。下の壁に、幅900のドアです。葉（とびら）と、開く軌跡の円弧を描きます' }, nx2AddStep([[1000, 150], [1000, 1050]], () => {
+          nx2AddEnt(nx2EntLine(1000, 150, 1000, 1050));
+          nx2AddEnt({ id: window.uid(), type: 'arc', layerId: '0', cx: 1000, cy: 150, r: 900, startAngle: 0, endAngle: Math.PI / 2, lineType: 'continuous', lineWidth: 0.18 });
+        })),
+        Object.assign({ cap: '窓を描きます。上の壁に、幅1200の窓です。壁の中に線を2本足すと窓らしくなります' }, nx2AddStep([[1500, 2870], [2700, 2870]], () => {
+          nx2AddEnt(nx2EntLine(1500, 2870, 2700, 2870));
+          nx2AddEnt(nx2EntLine(1500, 2980, 2700, 2980));
+          nx2AddEnt(nx2EntLine(1500, 2850, 1500, 3000));
+          nx2AddEnt(nx2EntLine(2700, 2850, 2700, 3000));
+        })),
+        Object.assign({ cap: '寸法を入れます。幅4000と奥行き3000です' }, {
+          ui: async (s) => {
+            const a = nx2DimStep(0, 0, 4000, 0, 2000, -450, -450); if (!await a.ui(s)) return false;
+            const b = nx2DimStep(0, 0, 0, 3000, -450, 1500, 450); return b.ui(s);
+          },
+          act: () => {
+            nx2AddEnt(nx2EntDim(0, 0, 4000, 0, -450));
+            nx2AddEnt(nx2EntDim(0, 0, 0, 3000, 450));
+          }
+        }),
+        Object.assign({ cap: '部屋の名前を書きます' }, nx2AddStep([[1750, 1400]], () => { nx2AddEnt(nx2EntText(1750, 1400, 250, 'リビング')); })),
+        { cap: '完成です。平面図は「真上から見た形」を描くのが基本です', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-750, -750, 8750, 6750], id: 'arch-house', title: '検定レベル建築2：住宅の平面図',
+      steps: [
+        { cap: '住宅の平面図です。8000×6000の中に、リビング・和室・玄関を配置します', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: '外壁を描きます（外側と内側の2重線）' }, {
+          ui: async (s) => {
+            const a = nx2RectStep(0, 0, 8000, 6000); if (!await a.ui(s)) return false;
+            const b = nx2RectStep(150, 150, 7700, 5700); return b.ui(s);
+          },
+          act: () => { nx2AddEnt(nx2EntRect(0, 0, 8000, 6000)); nx2AddEnt(nx2EntRect(150, 150, 7700, 5700)); }
+        }),
+        Object.assign({ cap: '間仕切り壁を入れます。縦の壁と横の壁で、部屋を分けます' }, nx2AddStep([[4000, 0], [4000, 3600]], () => {
+          nx2AddEnt(nx2EntRect(3925, 150, 150, 3450));
+          nx2AddEnt(nx2EntRect(4075, 3600, 3775, 150));
+        })),
+        Object.assign({ cap: '玄関ドア（右下）と、リビングのドアを描きます' }, nx2AddStep([[6900, 150], [6900, 1050]], () => {
+          nx2AddEnt(nx2EntLine(6900, 150, 6900, 1050));
+          nx2AddEnt({ id: window.uid(), type: 'arc', layerId: '0', cx: 6900, cy: 150, r: 900, startAngle: 0, endAngle: Math.PI / 2, lineType: 'continuous', lineWidth: 0.18 });
+          nx2AddEnt(nx2EntLine(4075, 2400, 4975, 2400));
+          nx2AddEnt({ id: window.uid(), type: 'arc', layerId: '0', cx: 4075, cy: 2400, r: 900, startAngle: 0, endAngle: Math.PI / 2, lineType: 'continuous', lineWidth: 0.18 });
+        })),
+        Object.assign({ cap: '窓を2か所に入れます' }, nx2AddStep([[1000, 5870], [3400, 5870]], () => {
+          nx2AddEnt(nx2EntLine(1000, 5870, 3400, 5870));
+          nx2AddEnt(nx2EntLine(1000, 5980, 3400, 5980));
+          nx2AddEnt(nx2EntLine(5600, 5870, 7600, 5870));
+          nx2AddEnt(nx2EntLine(5600, 5980, 7600, 5980));
+        })),
+        Object.assign({ cap: '部屋の名前を書きます' }, nx2AddStep([[1500, 4400]], () => {
+          nx2AddEnt(nx2EntText(1300, 4400, 300, 'リビング'));
+          nx2AddEnt(nx2EntText(5600, 1500, 300, '和室'));
+          nx2AddEnt(nx2EntText(5800, 4400, 300, '玄関'));
+        })),
+        Object.assign({ cap: '外形の寸法を入れます' }, {
+          ui: async (s) => {
+            const a = nx2DimStep(0, 0, 8000, 0, 4000, -500, -500); if (!await a.ui(s)) return false;
+            const b = nx2DimStep(0, 0, 0, 6000, -500, 3000, 500); return b.ui(s);
+          },
+          act: () => {
+            nx2AddEnt(nx2EntDim(0, 0, 8000, 0, -500));
+            nx2AddEnt(nx2EntDim(0, 0, 0, 6000, 500));
+          }
+        }),
+        { cap: '完成です。この調子で、水まわりや階段を足していくと本格的な間取り図になります', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-30, -45, 195, 140], id: 'drawing-set', title: '図面セット：全体図・部品図・パーツ一覧',
+      steps: [
+        { cap: '仕上げの題材です。シート機能で「全体図・部品図・パーツ一覧」を、1つの図面ファイルにまとめます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: 'シート1は全体図です。フランジの組立図を描きます' }, {
+          ui: async (s) => {
+            const a = nx2RectStep(0, 0, 160, 100); if (!await a.ui(s)) return false;
+            const b = nx2CircleStep(80, 50, 30); if (!await b.ui(s)) return false;
+            const c = nx2CircleStep(30, 25, 6); if (!await c.ui(s)) return false;
+            const d = nx2CircleStep(130, 75, 6); return d.ui(s);
+          },
+          act: () => {
+            nx2AddEnt(nx2EntRect(0, 0, 160, 100));
+            nx2AddEnt(nx2EntCircle(80, 50, 30));
+            nx2AddEnt(nx2EntCircle(30, 25, 6));
+            nx2AddEnt(nx2EntCircle(130, 75, 6));
+          }
+        }),
+        Object.assign({ cap: 'シート2を追加して、部品図（取付板だけの図面）にします' }, {
+          ui: async (s) => {
+            if (!await nx2DemoGoTo(80, 50, s)) return false;
+            nx2DemoAddSheet('シート2 部品図');
+            const a = nx2RectStep(0, 0, 160, 100); if (!await a.ui(s)) return false;
+            const b = nx2CircleStep(80, 50, 15); if (!await b.ui(s)) return false;
+            const c = nx2DimStep(0, 0, 160, 0, 80, -18, -18); return c.ui(s);
+          },
+          act: () => {
+            nx2DemoAddSheet('シート2 部品図');
+            nx2AddEnt(nx2EntRect(0, 0, 160, 100));
+            nx2AddEnt(nx2EntCircle(80, 50, 15));
+            nx2AddEnt(nx2EntDim(0, 0, 160, 0, -18));
+          }
+        }),
+        Object.assign({ cap: 'シート3を追加して、パーツ一覧の表を作ります。表は「表」ツールで作り、ダブルクリックで編集できます' }, {
+          ui: async (s) => {
+            nx2DemoAddSheet('シート3 パーツ一覧');
+            if (!await nx2DemoGoTo(60, 60, s)) return false;
+            const t = nx2MakeTable(0, 40);
+            t.cells = [
+              ['番号', '部品名', '個数', '仕様'],
+              ['1', '取付板', '1', 'SS400 t3'],
+              ['2', 'ボルト', '4', 'M12×30'],
+              ['3', 'ナット', '4', 'M12'],
+              ['4', '座金', '4', 'M12用']
+            ];
+            nx2AutoFitTable(t);
+            nx2AddEnt(t);
+            nx2AddEnt(nx2EntText(0, 105, 7, 'パーツ一覧'));
+            nx2FitView();
+            return nx2DemoSleep(400, s);
+          },
+          act: () => {
+            nx2DemoAddSheet('シート3 パーツ一覧');
+            const t = nx2MakeTable(0, 40);
+            t.cells = [
+              ['番号', '部品名', '個数', '仕様'],
+              ['1', '取付板', '1', 'SS400 t3'],
+              ['2', 'ボルト', '4', 'M12×30'],
+              ['3', 'ナット', '4', 'M12'],
+              ['4', '座金', '4', 'M12用']
+            ];
+            nx2AutoFitTable(t);
+            nx2AddEnt(t);
+            nx2AddEnt(nx2EntText(0, 105, 7, 'パーツ一覧'));
+            nx2FitView();
+          }
+        }),
+        Object.assign({ cap: 'シートを切り替えて見てみます。まずシート1（全体図）です' }, {
+          ui: async (s) => {
+            const sh = s().sheets[0];
+            if (sh) { nx2DemoSwitchSheet(sh.id); nx2FitView(); }
+            return nx2DemoSleep(500, s);
+          },
+          act: () => {
+            const sh = s().sheets[0];
+            if (sh) { nx2DemoSwitchSheet(sh.id); nx2FitView(); }
+          }
+        }),
+        { cap: '完成です。全体図・部品図・部品表が1ファイルに収まりました。これが図面セットです', ui: async (s) => nx2DemoSleep(300, s), act: () => {} }
+      ]
+    }
+  ];
+
+  /* ---------- 自動再生デモ：再生エンジン ---------- */
+  async function nx2DemoRun(session) {
+    while (nx2DemoAlive(session) && nx2Demo.idx < nx2DemoSteps().length) {
+      if (nx2Demo.paused) { await nx2DemoRawSleep(120); continue; }
+      const step = nx2DemoSteps()[nx2Demo.idx];
+      nx2DemoSetCaption(step.cap);
+      const readMs = Math.min(7000, Math.max(2200, step.cap.length * 120));
+      if (!await nx2DemoSleep(readMs, session)) return;
+      const ok = step.ui ? await step.ui(session) : true;
+      if (!nx2DemoAlive(session)) return;
+      if (ok === false) return;
+      nx2Demo.idx++;
+      nx2Demo.snaps[nx2Demo.idx] = nx2DemoSnap();
+      nx2DemoSetProgress();
+      if (!await nx2DemoSleep(900, session)) return;
+    }
+    if (nx2DemoAlive(session)) {
+      nx2Demo.playing = false;
+      nx2DemoCursorEl().style.display = 'none';
+      nx2DemoSetCaption('終わりです。巻き戻して見ることも、ここから自分で作ることもできます');
+    }
+  }
+  function nx2DemoResetRun() {
+    nx2DemoClear();
+    const f = NX2_DEMO_SCRIPTS[nx2Demo.scriptIdx].fit;
+    if (f) nx2FitBox(f[0], f[1], f[2], f[3]);
+    else { s().view.scale = 2; s().view.panX = (canvas.clientWidth || 800) / 2 - 160; s().view.panY = (canvas.clientHeight || 600) / 2 + 100; drawNow(); }
+    nx2Demo.snaps = [nx2DemoSnap()];
+    nx2Demo.idx = 0;
+    nx2Demo.started = true;
+  }
+  function nx2DemoPlay() {
+    if (nx2Demo.playing) { nx2Demo.paused = false; return; }
+    if (!nx2Demo.started || nx2Demo.idx >= nx2DemoSteps().length) nx2DemoResetRun();
+    nx2Demo.playing = true;
+    nx2Demo.paused = false;
+    const sess = ++nx2Demo.session;
+    nx2DemoRun(sess);
+  }
+  function nx2DemoStop() {
+    nx2Demo.session++;
+    nx2Demo.playing = false;
+    nx2Demo.paused = false;
+    nx2DemoCursorEl().style.display = 'none';
+  }
+  function nx2DemoBack() {
+    if (!nx2Demo.started) return;
+    nx2DemoStop();
+    if (nx2Demo.idx > 0) {
+      const target = nx2Demo.idx - 1;
+      if (nx2Demo.snaps[target] != null) {
+        const d = JSON.parse(nx2Demo.snaps[target]);
+        s().sheets = d.sheets;
+        s().activeSheetId = d.activeSheetId;
+        const sh = s().sheets.find(x => x.id === s().activeSheetId);
+        if (sh) s().entities = sh.entities;
+        s().selectedIds = new Set();
+        if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+        drawNow();
+        nx2Demo.idx = target;
+        nx2DemoSetCaption(target === 0 ? nx2DemoSteps()[0].cap : nx2DemoSteps()[target - 1].cap);
+        nx2DemoSetProgress();
+      }
+    }
+  }
+  function nx2DemoFwd() {
+    if (!nx2Demo.started) nx2DemoResetRun();
+    nx2DemoStop();
+    if (nx2Demo.idx >= nx2DemoSteps().length) return;
+    if (nx2Demo.snaps[nx2Demo.idx + 1] != null) { nx2DemoBackRestore(nx2Demo.idx + 1); return; }
+    const step = nx2DemoSteps()[nx2Demo.idx];
+    if (step.act) step.act();
+    nx2Demo.idx++;
+    nx2Demo.snaps[nx2Demo.idx] = nx2DemoSnap();
+    nx2DemoSetCaption(step.cap);
+    nx2DemoSetProgress();
+  }
+  function nx2DemoBackRestore(idx) {
+    const d = JSON.parse(nx2Demo.snaps[idx]);
+    s().sheets = d.sheets;
+    s().activeSheetId = d.activeSheetId;
+    const sh = s().sheets.find(x => x.id === s().activeSheetId);
+    if (sh) s().entities = sh.entities;
+    s().selectedIds = new Set();
+    if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    drawNow();
+    nx2Demo.idx = idx;
+    nx2DemoSetCaption(nx2DemoSteps()[idx - 1].cap);
+    nx2DemoSetProgress();
+  }
+  function nx2DemoTakeover() {
+    nx2DemoStop();
+    document.getElementById('nx2-demo-panel').style.display = 'none';
+    nx2DemoSetCaption('');
+    showToast('ここから自由に描けます');
+  }
+  document.getElementById('btnNx2Demo').addEventListener('click', () => {
+    const p = document.getElementById('nx2-demo-panel');
+    p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('nx2-demo-close').addEventListener('click', () => {
+    document.getElementById('nx2-demo-panel').style.display = 'none';
+  });
+  document.getElementById('nx2-demo-play').addEventListener('click', nx2DemoPlay);
+  document.getElementById('nx2-demo-pause').addEventListener('click', () => { if (nx2Demo.playing) nx2Demo.paused = true; });
+  document.getElementById('nx2-demo-back').addEventListener('click', nx2DemoBack);
+  document.getElementById('nx2-demo-fwd').addEventListener('click', nx2DemoFwd);
+  document.getElementById('nx2-demo-stop').addEventListener('click', () => { nx2DemoStop(); showToast('自動再生を止めました'); });
+  document.getElementById('nx2-demo-takeover').addEventListener('click', nx2DemoTakeover);
+  document.getElementById('nx2-demo-speed').addEventListener('change', e => { nx2Demo.speed = parseFloat(e.target.value) || 1; });
+  document.getElementById('nx2-demo-script').addEventListener('change', e => {
+    nx2DemoStop();
+    nx2Demo.scriptIdx = parseInt(e.target.value, 10) || 0;
+    nx2Demo.started = false;
+    nx2Demo.snaps = [];
+    nx2Demo.idx = 0;
+    nx2DemoSetCaption(NX2_DEMO_SCRIPTS[nx2Demo.scriptIdx].title + '。再生ボタンを押すと始まります');
+    nx2DemoSetProgress();
+  });
+
 })();

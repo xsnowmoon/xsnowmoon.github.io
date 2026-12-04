@@ -2053,6 +2053,25 @@ window.CADIO = (() => {
         svg += `  <line x1="${a.x}" y1="${-a.y}" x2="${bPt.x}" y2="${-bPt.y}" stroke="${c}" stroke-dasharray="6,4" stroke-width="${sw}" />\n`;
       }
       if (ent.type === 'rect') svg += `  <rect x="${ent.x}" y="${-(ent.y + ent.h)}" width="${ent.w}" height="${ent.h}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'table') {
+        const colW = ent.colW || [];
+        const rows = ent.rows || 0, rowH = ent.rowH || 10;
+        const W = colW.reduce((a, b) => a + b, 0), H = rows * rowH;
+        const xs = [0]; let acc = 0;
+        colW.forEach(wd => { acc += wd; xs.push(acc); });
+        xs.forEach(xo => { svg += `  <line x1="${ent.x + xo}" y1="${-ent.y}" x2="${ent.x + xo}" y2="${-(ent.y + H)}" stroke="${c}" stroke-width="${sw}" />\n`; });
+        for (let i = 0; i <= rows; i++) { const yy = ent.y + i * rowH; svg += `  <line x1="${ent.x}" y1="${-yy}" x2="${ent.x + W}" y2="${-yy}" stroke="${c}" stroke-width="${sw}" />\n`; }
+        for (let ri = 0; ri < rows; ri++) {
+          for (let ci = 0; ci < colW.length; ci++) {
+            const txt = (ent.cells && ent.cells[ri] && ent.cells[ri][ci]) || '';
+            if (!txt) continue;
+            const esc = txt.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const cxw = ent.x + xs[ci] + colW[ci] / 2;
+            const cyw = ent.y + H - (ri + 0.5) * rowH;
+            svg += `  <text x="${cxw}" y="${-cyw}" font-size="${ent.textH || 4}" fill="${c}" text-anchor="middle" dominant-baseline="central">${esc}</text>\n`;
+          }
+        }
+      }
       if (ent.type === 'circle') svg += `  <circle cx="${ent.cx}" cy="${-ent.cy}" r="${ent.r}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
       if (ent.type === 'arc') {
         const a0 = ent.startAngle || 0, a1 = (ent.endAngle ?? a0);
@@ -2180,6 +2199,28 @@ window.CADIO = (() => {
         }
       } else if (ent.type === 'text') {
         lines.push('0', 'TEXT', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '40', (ent.height || 10).toFixed(2), '1', ent.text);
+      } else if (ent.type === 'table') {
+        const colW = ent.colW || [];
+        const rows = ent.rows || 0, rowH = ent.rowH || 10;
+        const W = colW.reduce((a, b) => a + b, 0), H = rows * rowH;
+        const xs = [0]; let acc = 0;
+        colW.forEach(wd => { acc += wd; xs.push(acc); });
+        xs.forEach(xo => {
+          lines.push('0', 'LINE', '8', layerName, '10', (ent.x + xo).toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '11', (ent.x + xo).toFixed(4), '21', (ent.y + H).toFixed(4), '31', '0.0');
+        });
+        for (let i = 0; i <= rows; i++) {
+          const yy = ent.y + i * rowH;
+          lines.push('0', 'LINE', '8', layerName, '10', ent.x.toFixed(4), '20', yy.toFixed(4), '30', '0.0', '11', (ent.x + W).toFixed(4), '21', yy.toFixed(4), '31', '0.0');
+        }
+        for (let ri = 0; ri < rows; ri++) {
+          for (let ci = 0; ci < colW.length; ci++) {
+            const txt = (ent.cells && ent.cells[ri] && ent.cells[ri][ci]) || '';
+            if (!txt) continue;
+            const tx = ent.x + xs[ci] + 1.5;
+            const ty = ent.y + H - (ri + 1) * rowH + (rowH - (ent.textH || 4)) / 2;
+            lines.push('0', 'TEXT', '8', layerName, '10', tx.toFixed(4), '20', ty.toFixed(4), '30', '0.0', '40', (ent.textH || 4).toFixed(2), '1', txt);
+          }
+        }
       } else if (ent.type === 'leader' && ent.points && ent.points.length >= 2) {
         for (let i = 0; i < ent.points.length - 1; i++) {
           const p1 = ent.points[i], p2 = ent.points[i + 1];
