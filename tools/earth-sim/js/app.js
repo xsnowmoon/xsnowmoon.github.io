@@ -29155,6 +29155,9 @@ void main() {
       setFloodLevel(0);
     };
     $("btnQuakePlay").onclick = () => {
+      // 地震データは遅延読み込みのため、到着前に押されると ES_QUAKES が
+      // 未定義で止まってしまう。未到着なら読み込みを促し、届いたら再生する。
+      if (!window.ES_QUAKES) { lazyLoad("quakes", () => $("btnQuakePlay").onclick()); return; }
       const q = ES_QUAKES[+sq.value];
       if (!q) return;
       DZ.epi = { lat: q.lat, lon: q.lon };
