@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120532" />
+<link rel="stylesheet" href="css/style.css?b=2026120534" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.32</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.34</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -87,7 +87,7 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>インポート</span>
         </button>
-        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" class="hidden">
+        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml" class="hidden">
         <button class="tool-btn" id="btn-export-stl" title="バイナリSTLをエクスポート">
           <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>STL</span>
@@ -437,6 +437,75 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 13h8l-1 8H9L8 13zM12 13V8M12 8c-2 0-4-1.5-4-4 2 0 4 1 4 4zM12 8c2 0 4-1.5 4-4-2 0-4 1-4 4z"/></svg>
           <span>観葉植物</span>
         </button>
+        <button class="tool-btn" data-add="building" title="パラメトリックビル：柱の本数・階数を変えられるビルを作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 7h2M8 11h2M8 15h2M12 7h0M12 11h0M12 15h0"/></svg>
+          <span>ビル</span>
+        </button>
+        <button class="tool-btn" data-add="skytree" title="スカイツリー風タワー：3本脚の格子塔（初期値6340mm＝実物の1/100）を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21L11 4M15 21L13 4M12 4V2M7 12h10M8 17h8M10.5 8h3"/></svg>
+          <span>スカイツリー風</span>
+        </button>
+        <button class="tool-btn" data-add="tokyotower" title="東京タワー風タワー：4本脚の格子塔（初期値3330mm＝実物の1/100）を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 21L11 3M16 21L13 3M12 3V1M6 13h12M7.5 17h9M10 8h4"/></svg>
+          <span>東京タワー風</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-hiraya" data-mh="hiraya" title="平屋（切妻屋根）：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>平屋</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-nikai" data-mh="nikai" title="2階建て（切妻＋下屋）：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>2階建て</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-lji" data-mh="lji" title="L字の家：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>L字の家</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-garage" data-mh="garage" title="ガレージ付きの家：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>ガレージ付き</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-nakaniwa" data-mh="nakaniwa" title="中庭のある家：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>中庭の家</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-log" data-mh="log" title="ログハウス風：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>ログハウス</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-sakyo" data-mh="sakyo" title="狭小住宅（3階建て）：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>狭小3階建て</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-tempo" data-mh="tempo" title="店舗付き住宅：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>店舗付き</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-nisetai" data-mh="nisetai" title="二世帯住宅：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>二世帯</span>
+        </button>
+        <button class="tool-btn" id="btn-mh-nouka" data-mh="nouka" title="農家風（大きな屋根）：モデル住宅を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
+          <span>農家風</span>
+        </button>
+        <div id="btn-mh-sep" style="padding:4px 8px; font-size:10px; color:#7dd3fc; border-top:1px solid rgba(125,211,252,.25); margin-top:4px;">テストサンプル</div>
+        <button class="tool-btn" id="btn-ts-snow" data-mh="ts-snow" title="テストサンプル：緩い屋根と急な屋根の家を並べます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H4v5M20 9V4h-5M15 21h5v-5M4 15v5h5"/></svg>
+          <span>積雪テスト</span>
+        </button>
+        <button class="tool-btn" id="btn-ts-eq" data-mh="ts-eq" title="テストサンプル：柱の少ないビルと多いビルを並べます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H4v5M20 9V4h-5M15 21h5v-5M4 15v5h5"/></svg>
+          <span>耐震テスト</span>
+        </button>
+        <button class="tool-btn" id="btn-ts-bridge" data-mh="ts-bridge" title="テストサンプル：橋と車を並べます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H4v5M20 9V4h-5M15 21h5v-5M4 15v5h5"/></svg>
+          <span>橋テスト</span>
+        </button>
+        <button class="tool-btn" id="btn-ts-wind" data-mh="ts-wind" title="テストサンプル：高層ビルと低層の建物を並べます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H4v5M20 9V4h-5M15 21h5v-5M4 15v5h5"/></svg>
+          <span>風テスト</span>
+        </button>
         <button class="tool-btn" data-add="text" title="文字（立体）：文字列を押し出した立体を作ります">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg>
           <span>文字</span>
@@ -675,8 +744,8 @@ SELENE 3D CAD（日本語版）ソースファイル
       <a id="mobile-btn-home" class="mobile-icon-btn" href="https://xsnowmoon.github.io/" title="ホーム" aria-label="ホーム">🏠</a>
     </div>
   </div>
-  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" multiple hidden>
-  <script src="js/mobile.js?b=2026120532"></script>
+  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml" multiple hidden>
+  <script src="js/mobile.js?b=2026120534"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1310,6 +1379,78 @@ SELENE 3D CAD（日本語版）ソースファイル
 
         <p class="text-[9px] leading-relaxed text-cad-muted">注意：ボクセル（マス目）近似のため、応力値は目安です。設計の比較や弱点の把握に使い、精密な強度保証には使えません。</p>
       </div>
+      <!-- 建築シミュレーション（2.33）：建物・橋などを対象に、積雪・地震・風・車両の荷重をFEMで試します -->
+      <div id="bld-panel" class="p-3 space-y-2.5 text-xs border-t border-cad-border bg-[#101319]">
+        <div class="text-[10px] font-semibold uppercase text-sky-400 flex items-center justify-between">
+          <span>建築シミュレーション</span>
+          <span class="text-[9px] text-cad-muted normal-case">建物・橋など / FEM</span>
+        </div>
+        <p class="text-[9px] leading-relaxed text-cad-muted">対象は選択中の立体です（家全体なら部品を全選択。未選択ならシーン全体）。結果は上のFEMパネルにも出ます。表示を戻すときはFEMパネルの「元に戻す」を押してください。</p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="block text-[10px] uppercase text-cad-muted mb-1">建物の材料</label>
+            <select id="bld-mat" class="w-full py-1 font-sans text-xs">
+              <option value="wood" selected>木造（E 7 GPa）</option>
+              <option value="steel">鉄骨造（E 200 GPa）</option>
+              <option value="rc">RC造（E 25 GPa）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase text-cad-muted mb-1">解像度</label>
+            <select id="bld-res" class="w-full py-1 font-sans text-xs">
+              <option value="56" selected>普通（最大56分割）</option>
+              <option value="80">細かい（最大80分割・遅い）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 border-t border-cad-border/60 pt-2">
+          <div class="text-[10px] font-semibold text-slate-300">積雪荷重</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">積雪の深さ (cm)</label><input type="number" id="bld-snow-depth" value="100" step="10" min="0" class="w-full text-right"></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">地域</label><select id="bld-snow-region" class="w-full py-1 font-sans text-xs"><option value="2" selected>一般（2kg）</option><option value="3">多雪（3kg）</option></select></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">屋根の勾配</label><select id="bld-snow-slope" class="w-full py-1 font-sans text-xs"><option value="15">緩い 15°</option><option value="25" selected>普通 25°</option><option value="35">急 35°</option><option value="45">急 45°</option></select></div>
+          </div>
+          <button id="bld-btn-snow" class="w-full py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold">積雪で解析</button>
+        </div>
+
+        <div class="space-y-1.5 border-t border-cad-border/60 pt-2">
+          <div class="text-[10px] font-semibold text-slate-300">耐震（簡易）</div>
+          <div>
+            <label class="block text-[9px] text-cad-muted mb-0.5">震度階級</label>
+            <select id="bld-eq-level" class="w-full py-1 font-sans text-xs">
+              <option value="5w">震度5弱（係数 0.2）</option>
+              <option value="5s">震度5強（係数 0.3）</option>
+              <option value="6w" selected>震度6弱（係数 0.5）</option>
+              <option value="6s">震度6強（係数 0.8）</option>
+              <option value="7">震度7（係数 1.0）</option>
+            </select>
+          </div>
+          <button id="bld-btn-eq" class="w-full py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold">地震で解析</button>
+        </div>
+
+        <div class="space-y-1.5 border-t border-cad-border/60 pt-2">
+          <div class="text-[10px] font-semibold text-slate-300">風圧（簡易）</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">風速 (m/s)</label><input type="number" id="bld-wind-v" value="30" step="5" min="0" class="w-full text-right"></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">風の向き</label><select id="bld-wind-dir" class="w-full py-1 font-sans text-xs"><option value="x" selected>X方向から</option><option value="z">Z方向から</option></select></div>
+          </div>
+          <button id="bld-btn-wind" class="w-full py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold">風で解析</button>
+        </div>
+
+        <div class="space-y-1.5 border-t border-cad-border/60 pt-2">
+          <div class="text-[10px] font-semibold text-slate-300">車両荷重（橋）</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">種類</label><select id="bld-veh-type" class="w-full py-1 font-sans text-xs"><option value="car" selected>車</option><option value="train">電車</option></select></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">台数・両数</label><input type="number" id="bld-veh-count" value="3" step="1" min="0" class="w-full text-right"></div>
+            <div><label class="block text-[9px] text-cad-muted mb-0.5">1台の重さ (t)</label><input type="number" id="bld-veh-weight" value="2" step="1" min="0" class="w-full text-right"></div>
+          </div>
+          <button id="bld-btn-veh" class="w-full py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-semibold">車両荷重で解析</button>
+        </div>
+
+        <div id="bld-results" class="hidden space-y-1 bg-cad-bg p-2 rounded border border-cad-border font-mono text-[11px] leading-relaxed"></div>
+        <p class="text-[9px] leading-relaxed text-rose-300/80">注意：学習用の簡易計算です。実際の構造設計には使えません。</p>
+      </div>
     </aside>
   </div>
 
@@ -1359,7 +1500,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120532"></script>
-  <script src="js/app.js?b=2026120532"></script>
+  <script src="js/imagetracer.js?b=2026120534"></script>
+  <script src="js/app.js?b=2026120534"></script>
 </body>
 </html>
