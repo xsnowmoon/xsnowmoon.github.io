@@ -3,85 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>天体職人 Ver.20261202-20 | Snow Moon</title>
+<title>天体職人 Ver.20261202-23 | Snow Moon</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <div id="sceneBox">
-    <div id="dateBig">----年--月--日<small>天体職人</small></div>
+    <div id="dateBig">----年--月--日<small>Snow Moon</small></div>
     <div id="banner"></div>
-    <div id="viewBtns">
-      <button id="btnViewNear" type="button">🔭 地球に接近</button>
-      <button id="btnViewFar" type="button"><img class="logo-s" src="assets/snow-moon-logo.webp" alt="">太陽系全体</button>
-      <button id="btnHelical" type="button" title="銀河座標系から見た太陽系のらせん運動">🌀 ヘリカル</button>
-      <button id="btnGalaxy" type="button" title="天の川銀河全体を見下ろす">🌌 銀河</button>
-      <button id="btnPlanet" type="button" title="大田原市の地表から見上げるプラネタリウム">🔭 プラネタリウム</button>
-      <select id="selFocus" title="追う天体を選ぶ">
-        <option value="">太陽系全体</option>
-        <option value="sun">太陽</option>
-        <option value="mercury">水星</option>
-        <option value="venus">金星</option>
-        <option value="earth" selected>地球</option>
-        <option value="moon">月</option>
-        <option value="mars">火星</option>
-        <option value="jupiter">木星</option>
-        <option value="saturn">土星</option>
-        <option value="uranus">天王星</option>
-        <option value="neptune">海王星</option>
-        <option value="halley">ハレー彗星</option>
-        <option value="encke">エンケ彗星</option>
-      </select>
-    </div>
     <div id="viewNote"></div>
     <div id="pickHint">🎯 地球をクリックして落下地点を決めてください（ドラッグは回転）</div>
     <div id="probeBox"></div>
-    <div class="hint">ドラッグ： 回転 ／ ホイール： ズーム<br>クリック： 地点の読み値（隕石の地点指定モード時はそちら優先）<br>惑星・月・彗星をクリック： その天体を追う</div>
-    <div id="planBar" style="display:none;">
-      <span class="planTitle" id="planPlaceName">🔭 プラネタリウム（栃木県大田原市）</span>
-      <span class="planLoc">
-        <select id="selPlanPlace" title="代表地点から選ぶ">
-          <option value="">地点プリセット…</option>
-          <option value="36.87,140.02" selected>大田原（栃木）</option>
-          <option value="35.68,139.69">東京</option>
-          <option value="43.06,141.35">札幌</option>
-          <option value="26.21,127.68">那覇</option>
-          <option value="19.82,-155.47">ハワイ（マウナケア）</option>
-          <option value="-33.87,151.21">シドニー</option>
-          <option value="-23.45,-68.20">アタカマ（チリ）</option>
-          <option value="51.48,-0.13">ロンドン</option>
-          <option value="40.71,-74.01">ニューヨーク</option>
-        </select>
-        <label>緯度 <input type="number" id="inPlanLat" min="0" max="90" step="0.01" value="36.87"></label>
-        <select id="selPlanLatH" title="北緯か南緯か"><option value="1" selected>北緯</option><option value="-1">南緯</option></select>
-        <label>経度 <input type="number" id="inPlanLon" min="0" max="180" step="0.01" value="140.02"></label>
-        <select id="selPlanLonH" title="東経か西経か"><option value="1" selected>東経</option><option value="-1">西経</option></select>
-        <button type="button" id="btnPlanLocApply">地点を変える</button>
-      </span>
-      <span class="planSeasons">
-        <button type="button" class="planSeason" data-m="4" data-d="15">🌸 春の空</button>
-        <button type="button" class="planSeason" data-m="7" data-d="20">🌻 夏の空</button>
-        <button type="button" class="planSeason" data-m="10" data-d="15">🍁 秋の空</button>
-        <button type="button" class="planSeason" data-m="1" data-d="15">⛄ 冬の空</button>
-      </span>
-      <label class="chk"><input type="checkbox" id="chkPlanLines" checked> 星座線</label>
-      <label class="chk"><input type="checkbox" id="chkPlanConstNames" checked> 星座名</label>
-      <label class="chk"><input type="checkbox" id="chkPlanStarNames" checked> 星名</label>
-      <label class="chk"><input type="checkbox" id="chkPlanAurora"> オーロラ</label>
-      <button type="button" id="btnPlanBarFold" title="操作バーをたたむ／ひらく">▼ たたむ</button>
-      <button type="button" id="btnPlanetExit">✕ 終わる</button>
+    <div id="zukanCard" style="display:none;">
+      <button id="btnZukanClose" type="button" title="カードを閉じる">✕ 閉じる</button>
+      <div id="zukanBody"></div>
     </div>
     <div id="glError">WebGL が使えないため 3D 表示を開始できませんでした。<br>対応ブラウザで開き直してください。</div>
   </div>
 
   <aside id="panel">
     <button id="btnPanelFold" type="button" title="操作パネルをたたむ／ひらく">▶ たたむ</button>
-    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-20</span></h1>
-    <p class="sub">重力計算で公転する太陽系の惑星・月・彗星と、地球の気候、風と海流の流れ、隕石衝突、日食・月食までを計算する天体シミュレーション。実測データの再生モード付き。</p>
-    <button id="btnResetTop" type="button" title="地形・気候・軌道パラメータをすべて初期状態に戻す">⟲ 全体リセット</button>
+    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-23</span></h1>
+    <p class="sub">太陽系と地球を計算で動かす天体シミュレーション。小・中学校の理科の教材としても使えます（やさしい手順と確認問題つき）。くわしい説明はヘルプとマニュアルにあります。</p>
+    <div class="row" id="topActions">
+      <button id="btnResetTop" type="button" title="地形・気候・軌道パラメータをすべて初期状態に戻す">⟲ 全体リセット</button>
+      <button id="btnHelp" type="button" title="使い方の説明を開く">？ ヘルプ</button>
+      <button id="btnShot" type="button" title="今の画面を PNG 画像で保存する">📷 写真を保存</button>
+    </div>
 
-    <section>
-      <h2>⏱ 時間コントロール</h2>
+    <section class="foldsec closed" id="secTime">
+      <h2><button type="button" class="secToggle" aria-expanded="false">⏱ 時間をすすめる <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row">
         <button id="btnPlay" type="button" class="on">⏸ 一時停止</button>
         <button id="btnHist" type="button">📈 実績モード（1960年〜）</button>
@@ -99,11 +51,181 @@
         <button type="button" class="spd" data-dps="36500">×876000<div>100年/秒</div></button>
       </div>
       <div class="row"><span class="val" id="elapsedOut" style="text-align:left;">経過 0 日</span><span class="val" id="histOut" style="display:none; color:#8fd3ff;"></span></div>
-      <p class="note">実績モードでは CO₂（マウナロア観測）・世界平均気温（NASA GISS）・海面（NOAA）・北極海氷（NSIDC）の実測系列で1960年から再生し、データの先は下のCO₂シナリオで延長します。100年/秒では軌道計算は概算になります。</p>
+      <p class="note">実績モードは本物の観測データで1960年から再生します。<button type="button" class="helpLink" data-help="h-time">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>🌈 表示モード（流れの可視化）</h2>
+    <section class="foldsec closed" id="secView">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🧭 見る場所・視点 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <div class="row" id="viewRow">
+        <button id="btnViewNear" type="button">🔭 地球に接近</button>
+        <button id="btnViewFar" type="button"><img class="logo-s" src="assets/snow-moon-logo.webp" alt="">太陽系全体</button>
+        <button id="btnHelical" type="button" title="銀河座標系から見た太陽系のらせん運動">🌀 ヘリカル</button>
+        <button id="btnGalaxy" type="button" title="天の川銀河全体を見下ろす">🌌 銀河</button>
+        <button id="btnPlanet" type="button" title="地表から見上げるプラネタリウム">🔭 プラネタリウム</button>
+        <button id="btnUniverse" type="button" title="ビッグバンから現在まで、宇宙の歴史をたどる">💥 宇宙の誕生</button>
+      </div>
+      <div class="row">
+        <label for="selFocus">追う天体</label>
+        <select id="selFocus" title="追う天体を選ぶ">
+          <option value="">太陽系全体</option>
+          <option value="sun">太陽</option>
+          <option value="mercury">水星</option>
+          <option value="venus">金星</option>
+          <option value="earth" selected>地球</option>
+          <option value="moon">月</option>
+          <option value="mars">火星</option>
+          <option value="jupiter">木星</option>
+          <option value="saturn">土星</option>
+          <option value="uranus">天王星</option>
+          <option value="neptune">海王星</option>
+          <option value="halley">ハレー彗星</option>
+          <option value="encke">エンケ彗星</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="selPlace">場所ジャンプ</label>
+        <select id="selPlace" title="選んだ場所が画面の真ん中に来て、昼の姿で止まります">
+          <option value="">場所を選ぶ…</option>
+          <option value="35.68,139.69">日本（東京）</option>
+          <option value="36.87,140.02">大田原（栃木）</option>
+          <option value="43.06,141.35">札幌</option>
+          <option value="34.69,135.50">大阪</option>
+          <option value="33.59,130.40">福岡</option>
+          <option value="26.21,127.68">那覇（沖縄）</option>
+          <option value="39.90,116.40">北京（中国）</option>
+          <option value="37.57,126.98">ソウル（韓国）</option>
+          <option value="1.35,103.82">シンガポール</option>
+          <option value="28.61,77.21">デリー（インド）</option>
+          <option value="30.04,31.24">カイロ（エジプト）</option>
+          <option value="55.76,37.62">モスクワ（ロシア）</option>
+          <option value="48.86,2.35">パリ（フランス）</option>
+          <option value="51.51,-0.13">ロンドン（イギリス）</option>
+          <option value="40.71,-74.01">ニューヨーク（アメリカ）</option>
+          <option value="34.05,-118.24">ロサンゼルス（アメリカ）</option>
+          <option value="21.31,-157.86">ハワイ（アメリカ）</option>
+          <option value="64.15,-21.94">レイキャビク（アイスランド）</option>
+          <option value="-33.87,151.21">シドニー（オーストラリア）</option>
+          <option value="-41.29,174.78">ウェリントン（ニュージーランド）</option>
+          <option value="-22.91,-43.17">リオデジャネイロ（ブラジル）</option>
+          <option value="-33.92,18.42">ケープタウン（南アフリカ）</option>
+          <option value="90,0">北極点</option>
+          <option value="-90,0">南極点</option>
+        </select>
+        <button id="btnPlaceGo" type="button">その場所へ</button>
+      </div>
+      <p class="note">場所を選ぶと、その場所が真ん中に来て、太陽の光が当たる昼の時刻で止まります。天体をクリックすると図鑑カードも出ます。<button type="button" class="helpLink" data-help="h-view">詳しくはヘルプで</button></p>
+      </div>
+    </section>
+
+    <section class="foldsec closed" id="secLearn">
+      <h2><button type="button" class="secToggle" aria-expanded="false">📚 学習プリセット（単元べつ） <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <p class="note">押すだけで、その単元を確かめるのにぴったりの見方に移ります。</p>
+      <div class="presetRow">
+        <button type="button" class="learnBtn" data-learn="diurnal">🌌 日周運動（空の回転）</button>
+        <button type="button" class="learnBtn" data-learn="seasons">🌞 年周運動と季節</button>
+      </div>
+      <div class="presetRow">
+        <button type="button" class="learnBtn" data-learn="moonphase">🌙 月の満ち欠け</button>
+        <button type="button" class="learnBtn" data-learn="venusphase">⭐ 金星の満ち欠け</button>
+      </div>
+      <div class="presetRow">
+        <button type="button" class="learnBtn" data-learn="solarscale">🪐 太陽系のスケール</button>
+        <button type="button" class="learnBtn" data-learn="galaxy">🌌 銀河系</button>
+      </div>
+      <div class="presetRow">
+        <button type="button" class="learnBtn" data-learn="marsretro">🔴 火星の逆行</button>
+      </div>
+      <p class="note">テストに出るポイントはヘルプとマニュアルのテスト対策の章にあります。<button type="button" class="helpLink" data-help="h-learn">詳しくはヘルプで</button></p>
+      </div>
+    </section>
+
+    <section class="foldsec closed" id="secEclipse">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🌑 日食・月食 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <table class="stats">
+        <tr><td class="k">現在の状態</td><td class="v" id="stEclipseNow">-</td></tr>
+        <tr><td class="k">次の日食</td><td class="v" id="stNextSolar">-</td></tr>
+        <tr><td class="k">次の月食</td><td class="v" id="stNextLunar">-</td></tr>
+      </table>
+      <div class="row">
+        <button id="btnJumpEclipse" type="button">⏭ 次の食へジャンプ</button>
+        <button id="btnEclipseView" type="button">🌑 日食を地表から見る</button>
+      </div>
+      <p class="note">ジャンプすると食の直前まで進み、速さは1分/秒になります。「地表から見る」は観測地（プラネタリウムの地点）に立って空を見上げる視点です。皆既日食（太陽が月に全部かくれること）のコロナも見えます。<button type="button" class="helpLink" data-help="h-eclipse">詳しくはヘルプで</button></p>
+      </div>
+    </section>
+
+    <section class="foldsec closed" id="secPlanet">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🔭 プラネタリウム <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <div class="row"><span class="val" id="planPlaceName" style="text-align:left;">🔭 プラネタリウム（栃木県大田原市）</span></div>
+      <div class="row planLoc">
+        <select id="selPlanPlace" title="代表地点から選ぶ">
+          <option value="">地点プリセット…</option>
+          <option value="36.87,140.02" selected>大田原（栃木）</option>
+          <option value="35.68,139.69">東京</option>
+          <option value="43.06,141.35">札幌</option>
+          <option value="26.21,127.68">那覇</option>
+          <option value="19.82,-155.47">ハワイ（マウナケア）</option>
+          <option value="-33.87,151.21">シドニー</option>
+          <option value="-23.45,-68.20">アタカマ（チリ）</option>
+          <option value="51.48,-0.13">ロンドン</option>
+          <option value="40.71,-74.01">ニューヨーク</option>
+          <option value="64.15,-21.94">レイキャビク（アイスランド）</option>
+        </select>
+      </div>
+      <div class="row planLoc">
+        <label>緯度 <input type="number" id="inPlanLat" min="0" max="90" step="0.01" value="36.87"></label>
+        <select id="selPlanLatH" title="北緯か南緯か"><option value="1" selected>北緯</option><option value="-1">南緯</option></select>
+        <label>経度 <input type="number" id="inPlanLon" min="0" max="180" step="0.01" value="140.02"></label>
+        <select id="selPlanLonH" title="東経か西経か"><option value="1" selected>東経</option><option value="-1">西経</option></select>
+        <button type="button" id="btnPlanLocApply">地点を変える</button>
+      </div>
+      <div class="row planSeasons">
+        <button type="button" class="planSeason" data-m="4" data-d="15">🌸 春の空</button>
+        <button type="button" class="planSeason" data-m="7" data-d="20">🌻 夏の空</button>
+        <button type="button" class="planSeason" data-m="10" data-d="15">🍁 秋の空</button>
+        <button type="button" class="planSeason" data-m="1" data-d="15">⛄ 冬の空</button>
+      </div>
+      <div>
+        <label class="chk"><input type="checkbox" id="chkPlanLines" checked> 星座線</label>
+        <label class="chk"><input type="checkbox" id="chkPlanConstNames"> 星座名</label>
+        <label class="chk"><input type="checkbox" id="chkPlanStarNames"> 星名</label>
+        <label class="chk"><input type="checkbox" id="chkPlanCompass"> 方位の文字</label>
+        <label class="chk"><input type="checkbox" id="chkPlanSunMoon"> 太陽と月</label>
+        <label class="chk"><input type="checkbox" id="chkPlanAurora"> オーロラ</label>
+        <label class="chk"><input type="checkbox" id="chkPlanSunPath"> 太陽の通り道と影</label>
+        <label class="chk"><input type="checkbox" id="chkPlanMarsTrail"> 火星の軌跡（逆行）</label>
+        <label class="chk"><input type="checkbox" id="chkPlanMeteors"> 流星群</label>
+      </div>
+      <div class="row planLoc">
+        <select id="selShower" title="流星群を選ぶ">
+          <option value="quadrantids">しぶんぎ座流星群（1月）</option>
+          <option value="lyrids">こと座流星群（4月）</option>
+          <option value="perseids" selected>ペルセウス座流星群（8月）</option>
+          <option value="geminids">ふたご座流星群（12月）</option>
+        </select>
+        <button type="button" id="btnShowerPeak">☄ 極大日へ</button>
+      </div>
+      <table class="stats">
+        <tr><td class="k">日の出・日の入り</td><td class="v" id="planSunRise">―</td></tr>
+        <tr><td class="k">南中高度（太陽が一番高いとき）</td><td class="v" id="planSunCul">―</td></tr>
+        <tr><td class="k">棒の影（長さと向き）</td><td class="v" id="planSunShadow">―</td></tr>
+        <tr><td class="k">流星群</td><td class="v" id="planMeteorInfo">―</td></tr>
+      </table>
+      <div class="row">
+        <button type="button" id="btnPlanetExit">✕ プラネタリウムを終わる</button>
+      </div>
+      <p class="note">入った直後は文字のない星空だけです。星座をクリックすると解説カードが出ます。<button type="button" class="helpLink" data-help="h-planet">詳しくはヘルプで</button></p>
+      </div>
+    </section>
+
+    <section class="foldsec closed" id="secDisplay">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🌈 地球の見え方 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row" id="modeRow">
         <button type="button" class="modeBtn on" data-mode="wind">💨 風</button>
         <button type="button" class="modeBtn" data-mode="currents">🌊 海流</button>
@@ -112,7 +234,6 @@
         <button type="button" class="modeBtn" data-mode="precip">🌧 降水</button>
         <button type="button" class="modeBtn" data-mode="wave">🏄 波の高さ</button>
       </div>
-      <p class="note">※ 風・海流・気温・降水などの表示は、季節変化や移動する高気圧・低気圧、季節で強弱する海流を取り入れた<strong>簡略化したモデル</strong>によるものです。実際の気象予報ではありません。</p>
       <div class="row" id="altRow">
         <label>風の高度</label>
         <button type="button" class="altBtn on" data-alt="surface">地表</button>
@@ -136,6 +257,10 @@
         <label class="chk"><input type="checkbox" id="chkOrbits" checked> 🌌 軌道線・重心</label>
         <label class="chk"><input type="checkbox" id="chkAurora"> 🌠 オーロラ</label>
       </div>
+      <table class="stats">
+        <tr><td class="k">潮の種類（大潮・小潮）</td><td class="v" id="tideStKind">―</td></tr>
+        <tr><td class="k">潮の強さ</td><td class="v" id="tideStAmp">―</td></tr>
+      </table>
       <div class="row">
         <label for="sldCloud">雲の量</label>
         <input type="range" id="sldCloud" min="0" max="100" step="1" value="55">
@@ -144,11 +269,16 @@
       <div class="row">
         <label class="chk"><input type="checkbox" id="chkBulge"> 🎈 遠心力で赤道を膨らませる（誇張）</label>
       </div>
-      <p class="note">粒子は風・海流の場に沿って流れ、短い軌跡を残します。台風の周りでは風が渦巻きます。</p>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="chkEventPopup"> 🔔 イベントのお知らせ窓を出す</label>
+      </div>
+      <p class="note">風や海流の表示は、仕組みを分かりやすくしたモデルです（天気予報ではありません）。お知らせ窓は、はじめは出ない設定です。<button type="button" class="helpLink" data-help="h-display">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>🎚 気候コントロール</h2>
+    <section class="foldsec closed" id="secClimate">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🌍 気候をかえる <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row">
         <label for="sldCO2">CO₂濃度</label>
         <input type="range" id="sldCO2" min="180" max="3000" step="10" value="420">
@@ -173,11 +303,39 @@
           <option value="reduce">削減（−2.5 ppm/年）</option>
         </select>
       </div>
-      <p class="note">CO₂を上げると温室効果で平均気温が上がり、氷が溶けて海面も上がります。海面スライダーは大洪水（ノア）と連動します。</p>
+      <p class="note">CO₂を上げると気温が上がり、氷がとけて海面も上がります。<button type="button" class="helpLink" data-help="h-climate">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>☄ 隕石シミュレーション</h2>
+    <section class="foldsec closed" id="secUniverse">
+      <h2><button type="button" class="secToggle" aria-expanded="false">💥 宇宙の誕生 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <div class="row">
+        <button type="button" id="btnUniPlay">⏸ 一時停止</button>
+        <button type="button" id="btnUniverseExit">✕ 終わる</button>
+      </div>
+      <div class="row">
+        <input type="range" id="sldUniTime" min="0" max="6091" step="1" value="0" title="宇宙の時刻（対数スケール）" style="flex:1;">
+      </div>
+      <div class="presetRow" id="uniChips">
+        <button type="button" class="uniChip" data-logt="-43.27">ビッグバン</button>
+        <button type="button" class="uniChip" data-logt="-36">インフレーション</button>
+        <button type="button" class="uniChip" data-logt="-5">素粒子・原子核</button>
+        <button type="button" class="uniChip" data-logt="13.08">晴れ上がり</button>
+        <button type="button" class="uniChip" data-logt="15.80">最初の星</button>
+        <button type="button" class="uniChip" data-logt="16.40">銀河の形成</button>
+        <button type="button" class="uniChip" data-logt="17.08">天の川銀河</button>
+        <button type="button" class="uniChip" data-logt="17.46">太陽系の誕生</button>
+        <button type="button" class="uniChip" data-logt="17.64">現在</button>
+      </div>
+      <div id="uniInfo"></div>
+      <p class="note">ビッグバン（宇宙のはじまりの大きな爆発のようなできごと）から138億年の歴史をたどります。<button type="button" class="helpLink" data-help="h-universe">詳しくはヘルプで</button></p>
+      </div>
+    </section>
+
+    <section class="foldsec closed" id="secMeteor" data-lazy="cities">
+      <h2><button type="button" class="secToggle" aria-expanded="false">☄ 隕石（いんせき） <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row">
         <label for="metType">隕石の種類</label>
         <select id="metType">
@@ -244,11 +402,13 @@
         <dl id="impactDl"></dl>
         <p class="note" id="impactNote"></p>
       </div>
-      <p class="note">衝突すると地形にクレーターが刻まれ（海なら津波の輪）、粉塵が「衝突の冬」をもたらします。浅い角度では楕円クレーターになります。地形はリセットで元に戻ります。</p>
+      <p class="note">落ちた場所にクレーターができ、ちりで地球が冷える「衝突の冬」も起こります。<button type="button" class="helpLink" data-help="h-meteor">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>🌀🌋 特殊シミュレーション</h2>
+    <section class="foldsec closed" id="secSpecial">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🌀 台風・火山・大洪水 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row">
         <button id="btnTyphoon" type="button">🌀 台風を発生</button>
         <button id="btnVolcano" type="button">🌋 火山を噴火</button>
@@ -263,25 +423,24 @@
       <div class="row">
         <label class="chk"><input type="checkbox" id="chkAutoEvents" checked> 自然イベントの自動発生（台風・噴火）</label>
       </div>
-      <div class="row">
-        <button id="btnResetAll" type="button">↺ すべてリセット</button>
-      </div>
       <table class="stats">
         <tr><td class="k">現在の海面（大洪水ぶん）</td><td class="v" id="stFloodSea">+0 m</td></tr>
         <tr><td class="k">海面スライダーとの合計</td><td class="v" id="stFloodTotal">+0 m</td></tr>
         <tr><td class="k">水没した陸地の割合（標高データ）</td><td class="v" id="stFloodLand">0.0 %</td></tr>
       </table>
-      <p class="note">大洪水では海面が大きく上がって陸地が沈み、アララト山の上に箱舟が浮かびます。火山噴火はエアロゾルで一時的に地球を冷やします。</p>
+      <p class="note">大洪水では海面が大きく上がります。火山の噴火は地球を一時的に冷やします。<button type="button" class="helpLink" data-help="h-special">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>🌊🗾 災害シミュレーション</h2>
+    <section class="foldsec closed" id="secDisaster" data-lazy="disaster">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🗾 災害シミュレーション <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div>
         <label class="chk"><input type="checkbox" id="chkBorders"> 🗺 国境を表示</label>
         <label class="chk"><input type="checkbox" id="chkPrefs"> 都道府県（日本）を表示</label>
         <label class="chk"><input type="checkbox" id="chkRelief"> ⛰ 地形を立体表示</label>
       </div>
-      <p class="note">初期状態はすべてオフで、従来の表示と同じです。地形の立体表示は標高を約30倍に誇張しています。</p>
+      <p class="note">地形の立体表示は標高を約30倍に誇張しています。データの読み込みには少し時間がかかります。</p>
       <h3>🌊 浸水（海面上昇・洪水・津波）</h3>
       <div class="row">
         <label for="sldDzSea">水位</label>
@@ -382,25 +541,61 @@
         <button id="btnDzClear" type="button">災害表示をすべて消す</button>
       </div>
       <div class="row"><span class="val" id="volcInfo" style="text-align:left;"></span></div>
-      <p class="note">※ 災害シミュレーションは、出典のある計算方法を簡略化した教育用モデルです。公式のハザードマップや気象庁の発表とは異なります。計算方法と出典はマニュアルの「計算方法と出典」に記載しています。</p>
+      <p class="note">※ 災害の計算は仕組みを分かりやすくした学習用モデルです。公式のハザードマップとはちがいます。<button type="button" class="helpLink" data-help="h-disaster">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>🌑 日食・月食</h2>
+    <section class="foldsec closed" id="secBH">
+      <h2><button type="button" class="secToggle" aria-expanded="false">🕳 ブラックホールと相対性理論 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <div class="row">
+        <label>質量 <select id="selBHMass" title="ブラックホールの質量を選ぶ">
+          <option value="10">恒星質量級（10 太陽質量）</option>
+          <option value="1000">中間質量級（1,000 太陽質量）</option>
+          <option value="4297000">超大質量級（いて座A*級・430万 太陽質量）</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <button id="btnBHAdd" type="button" class="warn">🕳 ブラックホールを追加</button>
+        <button id="btnBHRemove" type="button">取り除く</button>
+      </div>
+      <div class="row">
+        <button id="btnWormAdd" type="button">🌀 ワームホールを置く</button>
+        <button id="btnWormRemove" type="button">取り除く</button>
+      </div>
+      <div class="row">
+        <button id="btnWhiteAdd" type="button">⚪ ホワイトホールを置く</button>
+        <button id="btnWhiteRemove" type="button">取り除く</button>
+      </div>
+      <div class="row">
+        <label for="sldProbeRs">探査機の距離（シュワルツシルト半径 rs の何倍か）</label>
+        <input type="range" id="sldProbeRs" min="0" max="100" step="1" value="31">
+        <span class="val" id="valProbeRs">3.0 rs</span>
+      </div>
       <table class="stats">
-        <tr><td class="k">現在の状態</td><td class="v" id="stEclipseNow">-</td></tr>
-        <tr><td class="k">次の日食</td><td class="v" id="stNextSolar">-</td></tr>
-        <tr><td class="k">次の月食</td><td class="v" id="stNextLunar">-</td></tr>
+        <tr><td class="k">ブラックホール</td><td class="v" id="bhStState">なし</td></tr>
+        <tr><td class="k">質量 M</td><td class="v" id="bhStMass">―</td></tr>
+        <tr><td class="k">シュワルツシルト半径 rs＝2GM/c²</td><td class="v" id="bhStRs">―</td></tr>
+        <tr><td class="k">光子球（1.5 rs）／最内安定円軌道（3 rs）</td><td class="v" id="bhStOrbits">―</td></tr>
+        <tr><td class="k">降着円盤の最高温度（標準円盤モデル）</td><td class="v" id="bhStTmax">―</td></tr>
+        <tr><td class="k">探査機の時計 √(1－rs/r)</td><td class="v" id="bhStProbeF">―</td></tr>
+        <tr><td class="k">探査機の光の赤方偏移 z</td><td class="v" id="bhStProbeZ">―</td></tr>
+        <tr><td class="k">遠方の時計の経過</td><td class="v" id="bhStFar">―</td></tr>
+        <tr><td class="k">探査機の時計の経過（遠方との差）</td><td class="v" id="bhStNear">―</td></tr>
+        <tr><td class="k">フォーカス中の天体の時計</td><td class="v" id="bhStFocus">―</td></tr>
+        <tr><td class="k">ワームホール（理論上の天体）</td><td class="v" id="stWormState">なし</td></tr>
+        <tr><td class="k">ホワイトホール（理論上の天体）</td><td class="v" id="stWhiteState">なし</td></tr>
       </table>
       <div class="row">
-        <button id="btnJumpEclipse" type="button">⏭ 次の食へジャンプ</button>
-        <button id="btnEclipseView" type="button">🌑 日食を地表から見る</button>
+        <button id="btnClockReset" type="button">⏱ 時計をゼロに戻す</button>
       </div>
-      <p class="note">月の軌道は黄道面から約5.14°傾いているため、食は新月・満月のたびには起こらず、「食のシーズン」にだけ起こります。日食では月の影が地表を横切り、月食では月が地球の影に入ります（皆既月食では赤銅色のブラッドムーン）。ジャンプは次の食の直前まで時間を進めます（実績モード中は使えません）。「地表から見る」は日食の最中に影の地点から太陽を見上げる視点です。</p>
+      <p class="note">ブラックホール（光さえ出られないほど重力が強い天体）は重力計算に実際に加わり、近づいた惑星を飲みこみます。時計の遅れは相対性理論の式で計算します。ワームホールとホワイトホールは理論上の天体で、まだ見つかっていません（仕組みを見る模式図で、重力計算には入りません）。<button type="button" class="helpLink" data-help="h-bh">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2><img class="logo-s" src="assets/snow-moon-logo.webp" alt="">宇宙サンドボックス</h2>
+    <section class="foldsec closed" id="secSandbox">
+      <h2><button type="button" class="secToggle" aria-expanded="false"><img class="logo-s" src="assets/snow-moon-logo.webp" alt="">宇宙サンドボックス（地球の設定） <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
       <div class="row">
         <label for="sldTilt">地軸の傾き</label>
         <input type="range" id="sldTilt" min="0" max="60" step="0.1" value="23.4">
@@ -433,11 +628,14 @@
         <span class="val" id="valMoonDist">1.00 倍</span>
       </div>
       <p class="note" id="sandboxWarn" style="color:#ffb27a;"></p>
-      <p class="note">軌道は重力の数値計算（N体）で動いています。太陽の質量を変えると軌道そのものが変わり、0にすると地球は公転をやめて飛んでいきます。距離を変えると円軌道に置き直します。</p>
+      <p class="note">太陽の質量を変えると軌道そのものが変わります。<button type="button" class="helpLink" data-help="h-sandbox">詳しくはヘルプで</button></p>
+      </div>
     </section>
 
-    <section>
-      <h2>📈 推移グラフ</h2>
+    <section class="foldsec closed" id="secRecords">
+      <h2><button type="button" class="secToggle" aria-expanded="false">📊 記録と読み値 <span class="secArrow">▾</span></button></h2>
+      <div class="secBody">
+      <h3>📈 推移グラフ</h3>
       <div class="row" id="graphRow">
         <button type="button" class="graphBtn on" data-g="temp">気温</button>
         <button type="button" class="graphBtn" data-g="sea">海面</button>
@@ -446,10 +644,7 @@
       </div>
       <canvas id="graphCanvas" width="324" height="96"></canvas>
       <div class="row"><span class="val" id="graphInfo" style="text-align:left;">記録中…</span></div>
-    </section>
-
-    <section>
-      <h2>📊 地球の状態（読み値）</h2>
+      <h3>📊 地球の状態（読み値）</h3>
       <table class="stats">
         <tr><td class="k">日付</td><td class="v" id="stDate">-</td></tr>
         <tr><td class="k">平均気温</td><td class="v" id="stTemp">-</td></tr>
@@ -470,15 +665,98 @@
         <tr><td class="k">最後の衝突</td><td class="v" id="stImpact">-</td></tr>
         <tr><td class="k">恐竜</td><td class="v" id="stDino">🦕 生存</td></tr>
       </table>
-    </section>
-
-    <section>
-      <h2>📜 イベントログ</h2>
+      <h3>📜 イベントログ</h3>
       <ul id="logList"></ul>
+      </div>
     </section>
 
     <p class="note" style="text-align:center; color:#5f7896;">天体職人 — Snow Moon<br>テクスチャ： NASA Blue Marble / Black Marble 系（パブリックドメイン）、惑星は Solar System Scope（CC BY 4.0）<br>実データ： NOAA・NASA GISS・NSIDC・AMSAT（TLE）同梱</p>
   </aside>
+</div>
+
+<div id="helpOverlay" style="display:none;">
+  <div id="helpPanel">
+    <div id="helpHead">
+      <h2>？ ヘルプ（使い方）</h2>
+      <button id="btnHelpClose" type="button">✕ 閉じる</button>
+    </div>
+    <div id="helpBody">
+      <p><strong>このソフトは、小・中学校の理科の教材として使えます。</strong>理由は3つです。①学校で習う単元（自転と昼・夜、公転と季節、月の満ち欠け、日食・月食、星の動き、太陽系）ぜんぶを画面で確かめられます。②最初に試す「やさしい手順」がマニュアルにあります。③テスト対策の確認問題（答えつき）がマニュアルにあります。ただし公式の教科書や検定の公式テキストではありません。勉強の助けとして使ってください。</p>
+      <p>基本の操作：画面をドラッグすると回ります。ホイール（指ならピンチ）で近づいたり遠ざかったりします。天体をクリックすると、その天体を追いながら図鑑カードが出ます。右のメニューは区分ごとに開いたり閉じたりできます。「▶ たたむ」でメニュー全体を細くできます。</p>
+      <p>学び方のコツ：<strong>北極の上空から見下ろす</strong>見方が分かりやすいです。その向きでは、地球の自転も公転も反時計回りに見えます。地表から空を見るときは、自分の真南と頭の真上が基準になります。動きは時間をすすめて「動画のように」見るとよく分かります。</p>
+
+      <h3 id="h-time">⏱ 時間をすすめる</h3>
+      <p>時間を止めたり、速さを10段階に変えたりできます。はじめは1時間/秒です。1分/秒は日食などのゆっくりした現象に、1年/秒や100年/秒は気候の長い変化に使います。実績モードは、本物の観測データ（CO₂はマウナロア観測所、気温はNASA、海面はNOAA、海の氷はNSIDC）を使って1960年から今までを再生するモードです。</p>
+      <p class="testPoint">テストに出るポイント：地球は1日に1回自転します。1時間では15°回ります。だから太陽や星は1時間に15°ずつ、東から西へ動いて見えます。</p>
+
+      <h3 id="h-view">🧭 見る場所・視点</h3>
+      <p>「地球に接近」は地球の近く、「太陽系全体」は全体を見ます。「ヘリカル」は銀河の中を進む太陽系をらせん状に描く見方、「銀河」は天の川銀河全体を見下ろす見方です。「追う天体」で選んだ天体をカメラが追いかけます。「場所ジャンプ」は、選んだ国や場所が画面の真ん中に来て、太陽の光が当たる昼の時刻で止まる機能です。「📷 写真を保存」は今の画面をPNG画像で保存します。</p>
+      <p class="testPoint">テストに出るポイント：昼と夜は、地球の自転で太陽の光が当たる場所が変わるからできます。太陽の光が当たっている側が昼、反対側が夜です。</p>
+
+      <h3 id="h-learn">📚 学習プリセット（単元べつ）</h3>
+      <p>学校の単元ごとに、ぴったりの見方へ一発で移るボタンです。「日周運動」はプラネタリウムで空が回る様子、「年周運動と季節」は夏至の日の太陽の高さ、「月の満ち欠け」は地球の近くで月の形の変化、「金星の満ち欠け」は金星を追って光る部分の変化、「太陽系のスケール」は北極の上空から太陽系全体を1か月/秒で、「銀河系」は銀河ビューを見ます。「火星の逆行」は、次の逆行（火星が空で逆向きに動いて見えること）の少し前へ進み、北極の上空から地球が火星を追い越す様子を見ます。プラネタリウムで「火星の軌跡（逆行）」にチェックを入れると、地球から見た火星の通り道（逆行のループ）も描かれます。逆行は、このソフトの惑星の計算から実際に求めています。</p>
+      <p class="testPoint">テストに出るポイント：火星の逆行は、火星が本当に逆向きに動くわけではありません。内側の軌道を速く回る地球が火星を追い越すときに、火星が逆向きに動いて見える「見かけの動き」です。</p>
+      <p class="testPoint">テストに出るポイント：地軸（地球の自転の軸）は約23.4°傾いたまま太陽のまわりを回ります。この傾きと公転で、季節が変わります。</p>
+
+      <h3 id="h-eclipse">🌑 日食・月食</h3>
+      <p>日食は月が太陽をかくすこと、月食は月が地球の影に入ることです。皆既日食（太陽が月に全部かくれること）では、太陽のまわりのコロナ（太陽の大気）が見えます。皆既月食では月が赤銅色になります。「次の食へジャンプ」は食の直前まで時間を進め、速さを1分/秒にします。「日食を地表から見る」は、プラネタリウムの観測地に立って、その時刻の太陽と月を正しい高さと方角で見上げる視点です。</p>
+      <p class="testPoint">テストに出るポイント：日食は「太陽―月―地球」の順に並んだとき、月食は「太陽―地球―月」の順に並んだときに起こります。月の軌道が少し傾いているので、毎月は起こりません。</p>
+
+      <h3 id="h-planet">🔭 プラネタリウム</h3>
+      <p>地表に立って空を見上げる見方です。本物の星のデータ（8等星までの41,487個）で星空を描きます。入った直後は文字のない星空だけです。星座線・星座名・星名・方位の文字・太陽と月・オーロラは、チェックを入れたときだけ出ます。星座をクリックすると、その星座の解説カードが出て、線が光ります。季節のボタンは、その季節の夜9時の空へ移動します。南半球の地点（シドニーなど）では空の回り方が逆に見えます。</p>
+      <p>「太陽の通り道と影」にチェックを入れると、その日の太陽の通り道（弧）が描かれ、日の出・日の入りの時刻と南中高度（太陽が一番高くなるときの高さ）が読み値に出ます。足もとには棒（昔の日時計の棒「グノモン」）が立ち、その影が時刻とともに動きます。地面を見下ろす向きにすると影が見えます。季節を変えると、通り道の高さと影の動きが変わります。</p>
+      <p>「流星群」にチェックを入れると、選んだ流星群の放射点（流星がそこから放射状に流れて見える点）から流星が流れます。流れる数は極大日（一年で一番多く流れる日）からの近さで変わります。「極大日へ」ボタンで極大日の夜へ移動できます。「火星の軌跡（逆行）」は、地球から見た火星の通り道を線で描きます。</p>
+      <p class="testPoint">テストに出るポイント：南中高度は季節で変わります。大田原（北緯36.87°）では、夏至は約76.5°、冬至は約29.7°です。影は太陽と反対の向きにでき、太陽が一番高い南中（正午ごろ）に一番短くなります。</p>
+      <p class="testPoint">テストに出るポイント：星は東から西へ1時間に15°動いて見えます（日周運動）。季節が変わると、同じ時刻に見える星座は1か月に約30°（1日に約1°）ずつずれます（年周運動）。</p>
+
+      <h3 id="h-display">🌈 地球の見え方</h3>
+      <p>風・海流・気温・海面水温・降水・波の高さを、粒子の流れと色で見せます。風は地表と上空（ジェット気流）を切り替えられます。雲・氷・潮汐（海の満ち引き）・雨や雪・人工衛星・軌道線・オーロラの表示も切り替えられます。これらは仕組みを分かりやすくしたモデルで、天気予報ではありません。「イベントのお知らせ窓」は、台風や噴火などのお知らせを画面に出すかどうかです（はじめは出ません）。</p>
+      <p>潮汐の表示では、月の形（月齢）に合わせて「大潮・中潮・小潮」と潮の強さが出ます。新月と満月のころは、月と太陽の引力が同じ向きにそろって大潮に、上弦・下弦の半月のころは引力が打ち消し合って小潮になります。潮を引く力（潮汐力）は、月のほうが太陽より約2倍強いです（太陽は重いけれど、とても遠いからです）。</p>
+      <p class="testPoint">テストに出るポイント：大潮は新月と満月のころ、小潮は半月（上弦・下弦）のころに起こります。理由は、月と太陽の引力の向きがそろうかどうかです。</p>
+      <p class="testPoint">テストに出るポイント：オーロラは、太陽から来た電気を帯びた粒子が、北極・南極の近くの大気にぶつかって光る現象です。</p>
+
+      <h3 id="h-climate">🌍 気候をかえる</h3>
+      <p>CO₂（二酸化炭素）の量などを変えると、気温・氷・海面がどう変わるか見られます。CO₂が増えると温室効果（熱が逃げにくくなること）で気温が上がり、氷がとけて海面が上がります。シナリオを選ぶと、CO₂が年々増える・減る様子も再現できます。</p>
+      <p class="testPoint">テストに出るポイント：氷がとけると海面が上がります。気温・CO₂・海面・氷の関係は実績モードでも確かめられます。</p>
+
+      <h3 id="h-universe">💥 宇宙の誕生</h3>
+      <p>ビッグバン（宇宙のはじまり）から今までの138億年を、時間の目盛りを圧縮して（対数スケール）たどります。温度は式で計算していて、今の宇宙の温度は約2.73K（ケルビン）で、実際の観測（宇宙マイクロ波背景放射の2.725K）とよく合います。いて座A*（銀河の中心の大きなブラックホール）も「銀河」ビューで見られます。</p>
+      <p class="testPoint">テストに出るポイント：私たちの銀河系（天の川銀河）の直径は約10万光年です。太陽系はその中心から約2万6,000光年のところにあります。</p>
+
+      <h3 id="h-meteor">☄ 隕石（いんせき）</h3>
+      <p>大きさ・速さ・角度・落ちる場所を決めて隕石を落とせます。エネルギーは TNT火薬に換算して計算し、クレーターの大きさや、影響を受ける人数（都市のデータと人口のデータから計算）も出ます。約6,600万年前に恐竜が絶滅したのは、直径約10kmの隕石が原因と考えられています。都市データは重いので、必要なときに読み込みます（少し待つことがあります）。</p>
+      <p class="testPoint">テストに出るポイント：隕石のエネルギーは、重さと速さで決まります。速さが2倍になるとエネルギーは4倍になります。</p>
+
+      <h3 id="h-special">🌀 台風・火山・大洪水</h3>
+      <p>台風は、海の水温が26.5度以上などの条件がそろうと発生します（自動発生も条件を見ています）。火山の噴火は、火山灰などで太陽の光が弱まり、地球が一時的に冷えます。大洪水は海面を大きく上げて、陸地が沈む様子と箱舟を見せます。</p>
+      <p class="testPoint">テストに出るポイント：台風は暖かい海の上で生まれます。火山の大噴火のあとは、地球全体の気温が下がることがあります。</p>
+
+      <h3 id="h-disaster">🗾 災害シミュレーション</h3>
+      <p>標高（地面の高さ）のデータを使って、浸水（水位を上げると低い土地が水につかる）・地震の震度の広がり・津波の到達時間・火山の火砕流や降灰の届く範囲・昔の大きな台風の進路を再現します。国境と都道府県の線、地形の立体表示もできます。データが重いので、区分を初めて開いたときに読み込みます。これは学習用のモデルで、公式のハザードマップとはちがいます。</p>
+      <p class="testPoint">テストに出るポイント：津波の速さは水深で決まります。深い海ではジェット機なみの速さ、浅いところでは遅くなりますが波は高くなります。</p>
+
+      <h3 id="h-bh">🕳 ブラックホールと相対性理論</h3>
+      <p>「ワームホールを置く」と、入口と出口の2つの口が太陽のまわり（6 AU）に現れ、光の粒が入口に入って出口から出る様子が見えます。ワームホールは、遠く離れた場所どうしをつなぐ理論上の近道で、<strong>まだ見つかっていません</strong>。仕組みを見るための模式図で、重力の計算には入りません。クリックすると図鑑カードが出ます。「ホワイトホールを置く」と、光や物質を外へ出すだけの理論上の天体が現れます。ホワイトホールはブラックホールの時間を逆向きに再生した姿と考えられていて、こちらも<strong>まだ見つかっていません</strong>。</p>
+      <p class="testPoint">テストに出るポイント：ワームホールもホワイトホールも、計算の上では出てくる「理論上の存在」で、観測で見つかったものではありません。見つかっているのはブラックホールだけです。</p>
+      <p>ブラックホールは、光さえ出られないほど重力の強い天体です。このソフトでは重力の計算に実際に加わり、近づいた惑星や彗星を飲みこみます。シュワルツシルト半径 rs は「この半径の中に入ると光でも出られない」という境目で、rs＝2GM/c² の式で計算します。近くでは時計がゆっくり進みます（時間の遅れ）。銀河ビューの中心にある いて座A* は、質量が太陽の約430万倍の超大質量ブラックホールです。なお、このソフトの いて座A* の円盤は「0.1エディントン」という仮定の姿で描いていて、本物はもっと暗く、明るさはその約10億分の1（約10⁻⁹倍）ほどしかありません。</p>
+      <p class="testPoint">テストに出るポイント：ブラックホールの境目（シュワルツシルト半径）は質量に比例します。太陽質量1つ分で約3kmです。</p>
+
+      <h3 id="h-sandbox">🎚 宇宙サンドボックス（地球の設定）</h3>
+      <p>地軸の傾き・太陽からの距離・太陽の明るさや重さ・自転の速さ・月の有無と距離を変えて、「もし地球がちがったら」を見られます。地軸の傾きを0にすると季節がほぼ消え、大きくすると季節の差が激しくなります。太陽の重さを変えると惑星の軌道そのものが変わります。</p>
+      <p class="testPoint">テストに出るポイント：季節ができる一番の理由は、地軸の傾きです。太陽との距離の変化ではありません。</p>
+
+      <h3 id="h-records">📊 記録と読み値</h3>
+      <p>気温・海面・CO₂・氷の面積の移り変わりをグラフで見られます。読み値の表では、月齢（月の形を決める数）と満ち欠けの名前（新月・三日月・満月など）や、1日の長さ、潮位（月の引力で海が引っ張られる量）なども分かります。イベントログは、起きたできごとの記録です。</p>
+      <p class="testPoint">テストに出るポイント：月は約29.5日で満ち欠けが1周します。新月→上弦→満月→下弦の順です。</p>
+
+      <h3 id="h-zukan">📖 図鑑カード</h3>
+      <p>太陽・8つの惑星・月・彗星・ブラックホール・ワームホール・ホワイトホールをクリックすると、図鑑カードが出ます。名前、一言紹介、基本データ（直径・太陽からの距離・1年の長さ・1日の長さ・衛星の数・温度）、短い説明、びっくりする数字、「まだ分かっていないこと」、「テストに出るポイント」が書いてあります。プラネタリウムでは星座をクリックすると、88星座すべての解説カードが出ます（見やすい季節・一番明るい星・短い説明）。カードは「✕ 閉じる」で消え、星空だけに戻ります。</p>
+      <p class="testPoint">テストに出るポイント：太陽に近い順に、水星・金星・地球・火星・木星・土星・天王星・海王星。岩でできた地球型惑星（水金地火）と、ガスや氷の木星型惑星（木土天海）に分かれます。</p>
+
+      <h3 id="h-study">🎓 テストと検定について</h3>
+      <p>天文の検定には「天文宇宙検定」（4級＝小学生程度、3級＝中学生程度、2級＝高校生程度、1級＝大学程度）と「星空宇宙天文検定」（1〜5級）があります。受験のくわしい案内は公式情報を確認してください。大事なのは、用語を覚えるだけでなく、現象が起こる仕組みと、距離や大きさのスケール感（ものさしの感覚）です。このソフトは公式テキストではありませんが、仕組みを目で見て確かめる勉強の助けになります。くわしいテスト対策はマニュアルの「テスト対策」の章にあります。</p>
+    </div>
+  </div>
 </div>
 
 <script src="js/data_textures.js"></script>
@@ -486,14 +764,7 @@
 <script src="js/data_tle.js"></script>
 <script src="js/data_landmask.js"></script>
 <script src="js/data_planets.js"></script>
-<script src="js/data_population.js"></script>
-<script src="js/data_cities.js"></script>
-<script src="js/data_stars.js"></script>
 <script src="js/lib_sgp4.js"></script>
-<script src="js/data_elevation.js"></script>
-<script src="js/data_borders.js"></script>
-<script src="js/data_quakes.js"></script>
-<script src="js/data_storms.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

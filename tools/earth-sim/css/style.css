@@ -4,7 +4,7 @@ body {
   font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
   background: #04070f; color: #dbe7f5; overflow: hidden;
 }
-#app { display: flex; height: 100vh; }
+#app { display: flex; height: 100vh; height: 100dvh; }
 /* ---------- 3D view ---------- */
 #sceneBox { position: relative; flex: 1 1 auto; min-width: 0; background: radial-gradient(ellipse at 50% 45%, #0a1626 0%, #04070f 70%); }
 #sceneBox canvas { display: block; width: 100%; height: 100%; }
@@ -25,26 +25,27 @@ body {
 #banner small { display: block; font-size: 14px; font-weight: 400; color: #bcd4f2; margin-top: 6px; letter-spacing: .02em; }
 #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 #banner.danger { border-color: rgba(255,120,90,.75); background: rgba(46, 12, 8, .9); }
-#viewBtns { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 8px; z-index: 20; }
 #viewNote {
-  position: absolute; left: 16px; bottom: 56px; z-index: 20; display: none; max-width: 520px;
+  position: absolute; left: 16px; top: 86px; z-index: 20; display: none; max-width: 520px;
   background: rgba(8, 16, 30, .88); border: 1px solid #33507f; border-radius: 9px;
   padding: 7px 12px; font-size: 12px; line-height: 1.6; color: #dcebfb; pointer-events: none;
   box-shadow: 0 6px 20px rgba(0,0,0,.5);
 }
+#topActions { gap: 6px; }
 #btnResetTop {
-  display: block; width: 100%; margin: 2px 0 14px; padding: 10px 12px;
-  font-size: 14px; font-weight: 700; letter-spacing: .04em; color: #ffd9a8;
+  flex: 1 1 auto; padding: 10px 8px;
+  font-size: 13.5px; font-weight: 700; letter-spacing: .04em; color: #ffd9a8;
   background: #4a2c14; border: 1px solid #c97b2d; border-radius: 9px; cursor: pointer;
 }
 #btnResetTop:hover { background: #5f3a1a; }
+#btnHelp, #btnShot { padding: 10px 10px; font-size: 13px; font-weight: 700; }
 #pickHint {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
   background: rgba(255, 176, 32, .92); color: #231a00; font-weight: 700; font-size: 13px;
   padding: 7px 16px; border-radius: 999px; display: none; z-index: 25; box-shadow: 0 4px 16px rgba(0,0,0,.5);
 }
 #probeBox {
-  position: absolute; right: 14px; bottom: 52px; z-index: 22; display: none;
+  position: absolute; right: 14px; top: 86px; z-index: 22; display: none;
   background: rgba(8, 16, 30, .9); border: 1px solid #33507f; border-radius: 9px;
   padding: 8px 12px; font-size: 12.5px; line-height: 1.65; color: #dcebfb; pointer-events: none;
   box-shadow: 0 6px 20px rgba(0,0,0,.5); min-width: 170px;
@@ -54,11 +55,11 @@ body {
   position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
   text-align: center; padding: 30px; color: #ffb4a2; font-size: 15px; line-height: 1.8; z-index: 40;
 }
-.hint { position: absolute; right: 14px; bottom: 14px; font-size: 11px; color: #7e97b5; pointer-events: none; z-index: 15; text-align: right; line-height: 1.7; }
 /* ---------- panel ---------- */
 #panel {
   flex: 0 0 356px; width: 356px; height: 100%; overflow-y: auto; overflow-x: hidden;
   background: #0a1120; border-left: 1px solid #1d2c47; padding: 14px 14px 30px;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
 }
 #panel h1 { font-size: 19px; letter-spacing: .05em; color: #fff; }
 #panel h1 .logoLink { display: inline-block; line-height: 0; }
@@ -67,6 +68,23 @@ body {
 #panel .sub { font-size: 11px; color: #8fa8c4; margin: 3px 0 12px; line-height: 1.6; }
 section { background: #0e1830; border: 1px solid #1d2c47; border-radius: 10px; padding: 11px 12px 13px; margin-bottom: 12px; }
 section h2 { font-size: 13px; color: #9fd0ff; letter-spacing: .08em; margin-bottom: 9px; border-bottom: 1px solid #1d2c47; padding-bottom: 6px; }
+/* Ver.20261202-22: collapsible sections */
+section.foldsec h2 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+section.foldsec .secBody { margin-top: 9px; border-top: 1px solid #1d2c47; padding-top: 4px; }
+section.foldsec.closed .secBody { display: none; }
+.secToggle {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+  background: none; border: none; padding: 2px 0; font-size: 13px; font-weight: 700;
+  color: #9fd0ff; letter-spacing: .08em; text-align: left; cursor: pointer;
+}
+.secToggle:hover { background: none; color: #cfe8ff; }
+.secArrow { font-size: 11px; color: #7e97b5; transition: transform .18s ease; }
+section.foldsec.closed .secArrow { transform: rotate(-90deg); }
+.helpLink {
+  background: none; border: none; padding: 0 2px; font-size: 11px; color: #8fd3ff;
+  text-decoration: underline; cursor: pointer;
+}
+.helpLink:hover { background: none; color: #cfeaff; }
 section h3 { font-size: 12.5px; color: #ffc98a; margin: 10px 0 6px; }
 .row { display: flex; align-items: center; gap: 8px; margin: 7px 0; flex-wrap: wrap; }
 .row label { font-size: 12.5px; }
@@ -121,12 +139,13 @@ table.stats td.v { text-align: right; font-variant-numeric: tabular-nums; color:
 #graphCanvas { width: 100%; height: 96px; background: #0a1428; border: 1px solid #22345a; border-radius: 7px; }
 @media (max-width: 900px) {
   #app { flex-direction: column; }
-  #sceneBox { flex: 1 1 52%; }
-  #panel { flex: 1 1 48%; width: auto; border-left: none; border-top: 1px solid #1d2c47; }
+  #sceneBox { flex: 1 1 52%; min-height: 0; }
+  #panel { flex: 1 1 48%; width: auto; min-height: 0; border-left: none; border-top: 1px solid #1d2c47; }
   #dateBig { font-size: 17px; }
   #banner { font-size: 19px; padding: 12px 18px; }
   #panel.folded { flex: 0 0 48px; width: auto; }
   #panel.folded #btnPanelFold { writing-mode: horizontal-tb; height: auto; }
+  #zukanCard { max-height: 52%; }
 }
 
 /* ---------- v04: body labels / focus select / moon phase ---------- */
@@ -136,27 +155,17 @@ table.stats td.v { text-align: right; font-variant-numeric: tabular-nums; color:
   text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.85);
   pointer-events: none; z-index: 6;
 }
-#selFocus { flex: 0 1 auto; background: rgba(10,18,30,.88); max-width: 132px; }
+#selFocus { flex: 1 1 auto; }
 #moonIcon { vertical-align: middle; }
 #stPhaseDesc { font-size: 11px; color: #9fb4c8; white-space: normal; line-height: 1.55; margin-top: 3px; font-weight: 400; }
 
 /* ---------- Ver.20261202-18: planetarium ---------- */
-/* Ver.20261202-20: the planetarium button moved into the bottom-left
-   button group (#viewBtns) and the bar moved from the top to the
-   bottom of the scene (just above the button row), so the sky stays
-   clear. While the planetarium is on, the hint is hidden and the
-   view note moves to the top-left (under the date) so nothing at the
-   bottom overlaps the bar. */
-#planBar {
-  position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 24;
-  align-items: center; gap: 8px 12px; flex-wrap: wrap; justify-content: center;
-  background: rgba(8, 16, 30, .92); border: 1px solid #33507f; border-radius: 10px;
-  padding: 8px 14px; max-width: 96%; box-shadow: 0 6px 20px rgba(0,0,0,.5);
-}
-#planBar.folded > *:not(.planTitle):not(#btnPlanBarFold):not(#btnPlanetExit) { display: none !important; }
-#sceneBox.planetOn .hint { display: none; }
+/* Ver.20261202-22: the planetarium controls live in the right panel
+   (the bottom bar was abolished); while the planetarium is on, the
+   probe readout is hidden and the view note sits at the top-left
+   (under the date), so the sky itself carries no extra text. */
 #sceneBox.planetOn #probeBox { display: none !important; }
-#sceneBox.planetOn #viewNote { top: 78px; bottom: auto; }
+#sceneBox.planetOn #viewNote { top: 86px; bottom: auto; }
 /* ---------- Ver.20261202-20: right panel folding ---------- */
 #btnPanelFold {
   display: block; width: 100%; margin-bottom: 10px; padding: 5px 10px;
@@ -169,12 +178,67 @@ table.stats td.v { text-align: right; font-variant-numeric: tabular-nums; color:
   position: static; writing-mode: vertical-rl; height: 132px;
   text-align: center; margin-bottom: 0; padding: 10px 5px;
 }
-#planBar .planTitle { font-size: 12.5px; font-weight: 700; color: #cfe4ff; white-space: nowrap; }
-#planBar .planSeasons { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.planSeasons { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .planLabel { color: #a9c6ee; font-size: 10.5px; }
 .planStarLabel { color: #ffe2a8; font-size: 10.5px; }
 .planCompass { color: #9fd0ff; font-size: 16px; font-weight: 700; }
-#planBar .planLoc { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-#planBar .planLoc label { font-size: 12px; }
-#planBar input[type="number"] { width: 66px; flex: none; }
-#planBar select { flex: none; }
+.planLoc { align-items: center; }
+.planLoc label { font-size: 12px; }
+.planLoc input[type="number"] { width: 66px; flex: none; }
+.planLoc select { flex: 0 1 auto; }
+
+/* ---------- Ver.20261202-21: universe-birth controls ---------- */
+/* Ver.20261202-22: moved into the right panel (bottom bar abolished). */
+.uniChip.on { background: #2c5d9e; color: #fff; border-color: #7fb2ff; }
+#uniInfo {
+  font-size: 12px; line-height: 1.55; color: #d7e6fa; margin-top: 6px;
+  background: rgba(16, 30, 54, .65); border-radius: 6px; padding: 6px 10px;
+}
+#uniInfo .uniEra { font-weight: 700; color: #ffd9a0; }
+#sceneBox.uniOn #probeBox { display: none !important; }
+#sceneBox.uniOn #viewNote { top: 86px; bottom: auto; }
+
+/* ---------- Ver.20261202-22: help overlay ---------- */
+#helpOverlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 14, .72);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+#helpPanel {
+  width: min(760px, 96vw); max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column;
+  background: #0c1526; border: 1px solid #33507f; border-radius: 12px;
+  box-shadow: 0 18px 60px rgba(0,0,0,.7); overflow: hidden;
+}
+#helpHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid #1d2c47; flex: 0 0 auto;
+}
+#helpHead h2 { font-size: 16px; color: #fff; }
+#helpBody { overflow-y: auto; padding: 14px 18px 22px; font-size: 13.5px; line-height: 1.85; color: #d7e4f5; -webkit-overflow-scrolling: touch; }
+#helpBody h3 { font-size: 14.5px; color: #9fd0ff; margin: 20px 0 6px; border-bottom: 1px solid #1d2c47; padding-bottom: 4px; }
+#helpBody p { margin: 6px 0; }
+#helpBody .testPoint {
+  background: rgba(47, 111, 180, .16); border-left: 3px solid #4da3ff; border-radius: 0 6px 6px 0;
+  padding: 7px 10px; font-size: 12.5px;
+}
+
+/* ---------- Ver.20261202-22: zukan (encyclopedia) card ---------- */
+#zukanCard {
+  position: absolute; top: 76px; right: 12px; z-index: 26;
+  width: min(348px, calc(100% - 24px)); max-height: calc(100% - 96px); overflow-y: auto;
+  background: rgba(9, 17, 33, .95); border: 1px solid #4a6ea8; border-radius: 12px;
+  padding: 12px 14px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.65);
+  font-size: 13px; line-height: 1.75; color: #e3eefc; -webkit-overflow-scrolling: touch;
+}
+#btnZukanClose { float: right; font-size: 11.5px; padding: 4px 9px; }
+#zukanBody h3 { font-size: 18px; color: #fff; margin: 0 0 2px; }
+#zukanBody .catch { color: #ffd97a; font-size: 12.5px; margin-bottom: 8px; }
+#zukanBody h4 { font-size: 13px; color: #9fd0ff; margin: 10px 0 3px; }
+#zukanBody p { margin: 3px 0; }
+#zukanBody table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+#zukanBody table td { padding: 3px 2px; border-bottom: 1px dashed #22345a; }
+#zukanBody table td.k { color: #9db8d6; width: 42%; }
+#zukanBody table td.v { text-align: right; font-weight: 600; color: #f2f7ff; }
+#zukanBody .surprise { background: rgba(255, 176, 32, .12); border-left: 3px solid #ffb020; border-radius: 0 6px 6px 0; padding: 6px 9px; margin-top: 9px; font-size: 12.5px; }
+#zukanBody .unknown { background: rgba(150, 110, 255, .12); border-left: 3px solid #966eff; border-radius: 0 6px 6px 0; padding: 6px 9px; margin-top: 6px; font-size: 12.5px; }
+#zukanBody .testPoint { background: rgba(47, 111, 180, .16); border-left: 3px solid #4da3ff; border-radius: 0 6px 6px 0; padding: 6px 9px; margin-top: 6px; font-size: 12.5px; }
+#zukanBody ruby rt { font-size: 9px; color: #9db8d6; }

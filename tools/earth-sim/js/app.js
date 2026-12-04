@@ -22195,6 +22195,7 @@ void main() {
     histMode: false,
     histYear: 1960,
     autoEvents: true,
+    eventPopup: false, // Ver.20261202-22: event banner popups default OFF (user toggle in the display section)
     particleMul: 1,
     graphMetric: "temp",
     target: null,
@@ -22232,7 +22233,11 @@ void main() {
     while (ul.children.length > 42) ul.removeChild(ul.lastChild);
   }
   var bannerTimer = null;
-  function showBanner(html, danger = false, dur = 4600) {
+  function showBanner(html, danger = false, dur = 4600, force = false) {
+    // Ver.20261202-22: automatic event popups are gated by S.eventPopup
+    // (default OFF). Direct feedback for the user's own action passes
+    // force = true and always shows.
+    if (!force && !S.eventPopup) return;
     const b = $("banner");
     b.innerHTML = html;
     b.className = "show" + (danger ? " danger" : "");
@@ -22299,7 +22304,6 @@ void main() {
   var eclipseNext = null;
   var eclipseNextAt = -1e9;
   var eclipseTimer = 0;
-  var eclipseView = false;
   var ECL_CUR = { solar: null, lunar: null };
   var moonTintCur = [1, 1, 1];
   var raycaster = null;
@@ -22538,7 +22542,8 @@ void main() {
       t.anisotropy = 4;
       return t;
     };
-    buildSpaceSky(); // Ver.20261202-18: real star catalog on the celestial sphere (was: 2,200 random points)
+    // Ver.20261202-22: the space-view star catalog is lazy-loaded
+    // (js/data_stars.js); buildSpaceSky() runs when it arrives.
     sys = createSystem({});
     sunMesh = new Mesh(new SphereGeometry(4, 40, 28), PTEX.sun ? new MeshBasicMaterial({ map: pload(PTEX.sun) }) : new MeshBasicMaterial({ color: 16768906 }));
     sunMesh.userData.bodyName = "sun";
@@ -22771,22 +22776,36 @@ void main() {
       updatePlanetLabels();
       return;
     }
+    if (UNIVERSE.on) { // Ver.20261202-21: universe-birth labels only
+      for (const k in labelDivs) {
+        if (k !== "unimw" && k !== "uniss") labelDivs[k].style.display = "none";
+      }
+      updLabel("unimw", UNIVERSE.mwW, UNIVERSE.logT >= 17.08);
+      updLabel("uniss", UNIVERSE.ssW, UNIVERSE.logT >= 17.46);
+      return;
+    }
     // Ver.20261202-14: in galaxy view only the galaxy labels are shown
     if (GALAXY.on) {
       for (const k in labelDivs) {
-        if (k !== "galsun" && k !== "galcenter") labelDivs[k].style.display = "none";
+        if (k !== "galsun" && k !== "galcenter" && k !== "sgar") labelDivs[k].style.display = "none";
       }
       updLabel("galcenter", GALAXY.centerW, true);
       updLabel("galsun", GALAXY.sunW, true);
+      updLabel("sgar", GALAXY.centerW, true); // Ver.20261202-21
       return;
     }
     const wide = camDist > 20;
     if (labelDivs.galsun) labelDivs.galsun.style.display = "none"; // Ver.20261202-14: galaxy labels must not linger after leaving the galaxy view
     if (labelDivs.galcenter) labelDivs.galcenter.style.display = "none";
+    if (labelDivs.sgar) labelDivs.sgar.style.display = "none"; // Ver.20261202-21
+    if (labelDivs.unimw) labelDivs.unimw.style.display = "none"; // Ver.20261202-21
+    if (labelDivs.uniss) labelDivs.uniss.style.display = "none"; // Ver.20261202-21
     updLabel("sun", sunMesh.position, wide || focusName === "sun");
     for (const nm in planetMeshes) updLabel(nm, planetMeshes[nm].position, wide || focusName === nm);
     if (moonMesh) { _cv.copy(earthAnchor.position).add(moonMesh.position); updLabel("moon", _cv, (wide || focusName === "moon" || focusName === "earth") && S.moonOn); }
     for (const nm in cometMeshes) updLabel(nm, cometMeshes[nm].head.position, wide || focusName === nm);
+    if (labelDivs.blackhole) updLabel("blackhole", BH.group ? BH.group.position : ORIGIN0, !!BH.body && (wide || focusName === "blackhole")); // Ver.20261202-21
+    if (labelDivs.probe) updLabel("probe", BH.probeGroup ? BH.probeGroup.position : ORIGIN0, !!BH.body && focusName === "blackhole"); // Ver.20261202-21
     updLabel("bary", baryPos ? _gv.copy(baryPos).add(GAL.off) : ORIGIN0, wide && camDist > 60 && $("chkOrbits").checked);
   }
   // Ver.20261202-09: Points 用の円形スプライト（四角い点の解消）。星・人工衛星・雨雪で共用。
@@ -23838,16 +23857,16 @@ void main() {
     };
   }
   function jumpToNextEclipse() {
-    if (S.histMode) { showBanner("\u5B9F\u7E3E\u30E2\u30FC\u30C9\u4E2D\u306F\u98DF\u3078\u306E\u30B8\u30E3\u30F3\u30D7\u306F\u3067\u304D\u307E\u305B\u3093"); return; }
+    if (S.histMode) { showBanner("\u5B9F\u7E3E\u30E2\u30FC\u30C9\u4E2D\u306F\u98DF\u3078\u306E\u30B8\u30E3\u30F3\u30D7\u306F\u3067\u304D\u307E\u305B\u3093", false, 4600, true); return; }
     if (!eclipseNext) findNextEclipses();
     const cands = [];
     if (eclipseNext && eclipseNext.solar) cands.push({ kind: "solar", abs: eclipseNext.solar.abs, type: eclipseNext.solar.type });
     if (eclipseNext && eclipseNext.lunar) cands.push({ kind: "lunar", abs: eclipseNext.lunar.abs, type: eclipseNext.lunar.type });
-    if (!cands.length) { showBanner("\u6B21\u306E\u98DF\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3067\u3057\u305F"); return; }
+    if (!cands.length) { showBanner("\u6B21\u306E\u98DF\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3067\u3057\u305F", false, 4600, true); return; }
     cands.sort((a, b) => a.abs - b.abs);
     const nx = cands[0];
     let delta = nx.abs - S.simDays - 0.45;
-    if (delta < 0.02) { showBanner("\u307E\u3082\u306A\u304F" + eclipseTypeJP(nx.kind, nx.type) + "\u304C\u59CB\u307E\u308A\u307E\u3059"); return; }
+    if (delta < 0.02) { showBanner("\u307E\u3082\u306A\u304F" + eclipseTypeJP(nx.kind, nx.type) + "\u304C\u59CB\u307E\u308A\u307E\u3059", false, 4600, true); return; }
     const total = delta;
     while (delta > 0) {
       const stp = Math.min(delta, 5);
@@ -23860,18 +23879,18 @@ void main() {
     if (S.dust < 4e-3) S.dust = 0;
     S.aerosol *= Math.pow(0.5, total / 450);
     if (S.aerosol < 4e-3) S.aerosol = 0;
-    const spd = document.querySelector('.spd[data-dps="1"]');
-    if (spd) spd.click();
+    setTimeRate(0.000694); // Ver.20261202-22: after the jump, run at 1 minute/sec so the eclipse can be watched slowly (was 1 day/sec: the Earth spun too fast)
     focusBody("earth");
     eclipseNext = null;
     log("\u6B21\u306E\u98DF\uFF08" + eclipseTypeJP(nx.kind, nx.type) + "\uFF09\u306E\u76F4\u524D\u307E\u3067\u6642\u9593\u3092\u9032\u3081\u307E\u3057\u305F", "cool");
-    showBanner("\u23ED " + eclipseTypeJP(nx.kind, nx.type) + "\u306E\u76F4\u524D\u3078\u30B8\u30E3\u30F3\u30D7\u3057\u307E\u3057\u305F<small>\u3053\u306E\u307E\u307E\u518D\u751F\u3059\u308B\u3068\u98DF\u304C\u59CB\u307E\u308A\u307E\u3059</small>");
+    showBanner("\u23ED " + eclipseTypeJP(nx.kind, nx.type) + "\u306E\u76F4\u524D\u3078\u30B8\u30E3\u30F3\u30D7\u3057\u307E\u3057\u305F<small>\u3053\u306E\u307E\u307E\u518D\u751F\u3059\u308B\u3068\u98DF\u304C\u59CB\u307E\u308A\u307E\u3059</small>", false, 4600, true);
   }
   function focusBody(name) {
     if (name && !getBody(sys, name)) name = "earth";
     // Ver.20261202-14: picking a focus body leaves the galaxy view
     // (setGalaxy's own calls are guarded by GALAXY._switching)
     if (GALAXY.on && !GALAXY._switching) setGalaxy(false, true);
+    if (UNIVERSE.on && !UNIVERSE._switching) setUniverse(false, true); // Ver.20261202-21: same for the universe-birth view
     focusName = name;
     const sel = $("selFocus");
     if (sel) sel.value = name || "";
@@ -23879,6 +23898,7 @@ void main() {
     else if (name === "earth") { followEarth = true; camFocusR = 1; camDistTarget = 4.6; }
     else if (name === "sun") { followEarth = false; camFocusR = 4; camDistTarget = 30; }
     else if (name === "moon") { followEarth = false; camFocusR = 0.272; camDistTarget = 7; }
+    else if (name === "blackhole" && BH.body) { followEarth = false; camFocusR = BH.dispRs * 2.598; camDistTarget = Math.max(30, BH.dispRs * 16); } // Ver.20261202-21: frame the whole disk (outer edge 9 rs) from outside the shadow (2.598 rs)
     else if (cometMeshes[name]) { followEarth = false; camFocusR = 0.5; camDistTarget = 12; }
     else { followEarth = false; const b = getBody(sys, name); camFocusR = b ? b.r : 1; camDistTarget = Math.max(6, (b ? b.r : 1) * 9); }
   }
@@ -23911,7 +23931,6 @@ void main() {
       if (penSpot) penSpot.visible = false;
       if (umbSpot) umbSpot.visible = false;
       if (prevS) log("\u65E5\u98DF\u304C\u7D42\u308F\u308A\u307E\u3057\u305F", "");
-      if (eclipseView) { eclipseView = false; const bv = $("btnEclipseView"); if (bv) bv.classList.remove("on"); }
     }
     let tint = [1, 1, 1];
     if (st.lunar) {
@@ -24932,7 +24951,7 @@ void main() {
         $("histOut").textContent = "1960\u5E74\u304B\u3089\u5B9F\u6E2C\u30C7\u30FC\u30BF\u3067\u518D\u751F\u4E2D";
         $("btnHist").textContent = "\u23F9 \u5B9F\u7E3E\u30E2\u30FC\u30C9\u7D42\u4E86";
         log("\u{1F4C8} \u5B9F\u7E3E\u30E2\u30FC\u30C9\u958B\u59CB\uFF1A1960\u5E74\u301C\u73FE\u5728\u3092\u5B9F\u6E2C\u30C7\u30FC\u30BF\uFF08CO\u2082=NOAA\uFF0F\u6C17\u6E29=NASA GISS\uFF0F\u6D77\u9762=NOAA\uFF0F\u6D77\u6C37=NSIDC\uFF09\u3067\u518D\u751F\u3057\u307E\u3059", "cool");
-        showBanner("\u{1F4C8} \u5B9F\u7E3E\u30E2\u30FC\u30C9<small>1960\u5E74\u304B\u3089\u73FE\u5728\u307E\u3067\u3001\u5B9F\u6E2C\u30C7\u30FC\u30BF\u3067\u5730\u7403\u306E\u5909\u5316\u3092\u518D\u751F\u3057\u307E\u3059\u3002\u305D\u306E\u5148\u306F\u30B7\u30CA\u30EA\u30AA\u3067\u5EF6\u9577\u3057\u307E\u3059</small>", false, 5e3);
+        showBanner("\u{1F4C8} \u5B9F\u7E3E\u30E2\u30FC\u30C9<small>1960\u5E74\u304B\u3089\u73FE\u5728\u307E\u3067\u3001\u5B9F\u6E2C\u30C7\u30FC\u30BF\u3067\u5730\u7403\u306E\u5909\u5316\u3092\u518D\u751F\u3057\u307E\u3059\u3002\u305D\u306E\u5148\u306F\u30B7\u30CA\u30EA\u30AA\u3067\u5EF6\u9577\u3057\u307E\u3059</small>", false, 5e3, true);
       } else {
         $("histOut").textContent = "";
         $("btnHist").textContent = "\u{1F4C8} \u5B9F\u7E3E\u30E2\u30FC\u30C9\uFF081960\u5E74\u301C\uFF09";
@@ -25037,14 +25056,13 @@ void main() {
       S.floodTarget = on ? 850 : 0;
       $("btnFlood").textContent = on ? "\u{1F30A} \u5927\u6D2A\u6C34\u3092\u53CE\u3081\u308B" : "\u{1F30A} \u5927\u6D2A\u6C34\uFF08\u30CE\u30A2\u306E\u7BB1\u821F\uFF09";
       if (on) {
-        showBanner("\u{1F30A} \u30CE\u30A2\u306E\u5927\u6D2A\u6C34<small>\u6D77\u9762\u304C\u5927\u304D\u304F\u4E0A\u6607\u3057\u3001\u9678\u5730\u304C\u6C88\u3093\u3067\u3044\u304D\u307E\u3059\u3002\u30A2\u30E9\u30E9\u30C8\u5C71\u306E\u4E0A\u306B\u7BB1\u821F\u304C\u6D6E\u304B\u3073\u307E\u3059</small>", true, 6e3);
+        showBanner("\u{1F30A} \u30CE\u30A2\u306E\u5927\u6D2A\u6C34<small>\u6D77\u9762\u304C\u5927\u304D\u304F\u4E0A\u6607\u3057\u3001\u9678\u5730\u304C\u6C88\u3093\u3067\u3044\u304D\u307E\u3059\u3002\u30A2\u30E9\u30E9\u30C8\u5C71\u306E\u4E0A\u306B\u7BB1\u821F\u304C\u6D6E\u304B\u3073\u307E\u3059</small>", true, 6e3, true);
         log("\u{1F30A} \u5927\u6D2A\u6C34\u304C\u767A\u751F\uFF01 \u6D77\u9762\u304C\u4E0A\u6607\u3057\u3066\u3044\u307E\u3059", "hot");
       } else log("\u5927\u6D2A\u6C34\u304C\u53CE\u307E\u308A\u307E\u3057\u305F", "cool");
     };
     $("chkAutoEvents").onchange = (e) => {
       S.autoEvents = e.target.checked;
     };
-    $("btnResetAll").onclick = resetAll;
     $("btnResetTop").onclick = resetAll; // Ver.20261202-14: prominent reset at the top of the panel (same action)
     $("btnPanelFold").onclick = () => setPanelFold(!$("panel").classList.contains("folded")); // Ver.20261202-20
     $("sldTilt").oninput = (e) => {
@@ -25104,7 +25122,15 @@ void main() {
     $("btnGalaxy").onclick = () => setGalaxy(!GALAXY.on); // Ver.20261202-14
     $("btnPlanet").onclick = () => setPlanetarium(!PLANET.on); // Ver.20261202-18
     $("btnPlanetExit").onclick = () => setPlanetarium(false);
-    $("btnPlanBarFold").onclick = () => setPlanBarFold(!$("planBar").classList.contains("folded")); // Ver.20261202-20
+    $("btnUniverse").onclick = () => setUniverse(!UNIVERSE.on); // Ver.20261202-21
+    $("btnUniverseExit").onclick = () => setUniverse(false);
+    $("btnUniPlay").onclick = () => { UNIVERSE.playing = !UNIVERSE.playing; $("btnUniPlay").textContent = UNIVERSE.playing ? "⏸ 一時停止" : "▶ 再生"; };
+    $("sldUniTime").addEventListener("input", (e) => { UNIVERSE.logT = UNI_LOGT_MIN + parseFloat(e.target.value) / 100; UNIVERSE.playing = false; $("btnUniPlay").textContent = "▶ 再生"; updateUniInfo(); });
+    document.querySelectorAll(".uniChip").forEach((b) => b.onclick = () => { UNIVERSE.logT = parseFloat(b.dataset.logt); updateUniInfo(); });
+    $("btnBHAdd").onclick = () => spawnBlackHole(parseFloat($("selBHMass").value)); // Ver.20261202-21
+    $("btnBHRemove").onclick = () => removeBlackHole(false);
+    $("sldProbeRs").addEventListener("input", (e) => { REL.uProbe = probeSliderToU(parseFloat(e.target.value)); $("valProbeRs").textContent = (Math.round(REL.uProbe * 100) / 100) + " rs"; updateBHPanel(); });
+    $("btnClockReset").onclick = () => { REL.far = 0; REL.probe = 0; updateBHPanel(); log("⏱ 時計をゼロに戻しました", ""); };
     document.querySelectorAll(".planSeason").forEach((b) => b.onclick = () => planetSeason(parseInt(b.dataset.m, 10), parseInt(b.dataset.d, 10)));
     $("chkPlanLines").onchange = (e) => { PLANET.showLines = e.target.checked; if (PLANET.lines) PLANET.lines.visible = PLANET.showLines; };
     $("chkPlanConstNames").onchange = (e) => { PLANET.showConstNames = e.target.checked; };
@@ -25131,11 +25157,7 @@ void main() {
     };
     $("selFocus").onchange = (e) => focusBody(e.target.value || null);
     $("btnJumpEclipse").onclick = jumpToNextEclipse;
-    $("btnEclipseView").onclick = () => {
-      eclipseView = !eclipseView;
-      $("btnEclipseView").classList.toggle("on", eclipseView);
-      if (eclipseView) focusBody("earth");
-    };
+    $("btnEclipseView").onclick = () => setEclipseSky(!PLANET.eclipse); // Ver.20261202-22: ground view rebuilt on the planetarium mechanism
   }
   // Ver.20261202-20: collapse helpers -- the right panel folds into a
   // thin strip (only the open button remains) so the 3D view gets the
@@ -25145,10 +25167,6 @@ void main() {
   function setPanelFold(fold) {
     $("panel").classList.toggle("folded", fold);
     $("btnPanelFold").textContent = fold ? "◀ ひらく" : "▶ たたむ";
-  }
-  function setPlanBarFold(fold) {
-    $("planBar").classList.toggle("folded", fold);
-    $("btnPlanBarFold").textContent = fold ? "▲ ひらく" : "▼ たたむ";
   }
   function resetAll() {
     resetCraters();
@@ -25233,7 +25251,20 @@ void main() {
     if (GALAXY.on) setGalaxy(false, true); // leave the galaxy view (focus is restored below, not to prevFocus)
     if (GAL.on) setHelical(false); // helical OFF: clears the coil trails, the button state and the view note
     if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: leave the planetarium too (restores the camera fov and hides its UI)
+    if (UNIVERSE.on) setUniverse(false, true); // Ver.20261202-21: leave the universe-birth view too
+    removeBlackHole(true); // Ver.20261202-21: the BH body vanished with createSystem() above; clear its visuals, labels and the relativity clocks
+    removeWormhole(true); // Ver.20261202-23: wormhole / white hole are removed too
+    removeWhiteHole(true);
+    PLANET.showSunPath = false; PLANET.showMeteors = false; PLANET.showMarsTrail = false; // Ver.20261202-23: the new planetarium extras return to OFF
+    for (const cid of ["chkPlanSunPath", "chkPlanMeteors", "chkPlanMarsTrail"]) { const c = $(cid); if (c) c.checked = false; }
+    if (SUNPATH.group) SUNPATH.group.visible = false;
+    if (MET.group) MET.group.visible = false;
+    if (MARSRETRO.group) MARSRETRO.group.visible = false;
+    collapseAllSections(); // Ver.20261202-23 (user instruction): after a reset every menu section is folded again
     setAurora(false); // Ver.20261202-19: aurora returns to its default OFF
+    S.eventPopup = false; // Ver.20261202-22: event popups return to default OFF
+    { const ep = $("chkEventPopup"); if (ep) ep.checked = false; }
+    closeZukan(); // Ver.20261202-22: any open encyclopedia card closes too
     setPanelFold(false); // Ver.20261202-20: the panel returns to its open (startup) state too
     GAL.dist = 0; // the drift offset must be zero NOW, not after the ease-out decay in animate()
     GAL.acc = 0;
@@ -25428,6 +25459,7 @@ void main() {
     $("btnHelical").classList.toggle("on", on);
     if (on) {
       if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: the view modes are mutually exclusive
+      if (UNIVERSE.on) setUniverse(false, true); // Ver.20261202-21
       ensureHelixTrails();
       clearHelixTrails();
       GAL.acc = 0;
@@ -25520,6 +25552,8 @@ void main() {
     const glow = new Sprite(new SpriteMaterial({ map: makeDotSprite(), color: 16768885, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
     glow.scale.setScalar(24000);
     grp.add(glow);
+    buildSgrA(grp); // Ver.20261202-21: Sagittarius A* (shadow + photon ring + disk) at the galactic centre
+    glow.material.opacity = 0.38; // Ver.20261202-21: dim the bulge glow so the Sgr A* shadow and disk are not washed out
     // -- the Sun's galactic orbit: a ring with vertical oscillation --
     const SEG = 360, sp = new Float32Array((SEG + 1) * 3);
     for (let k = 0; k <= SEG; k++) {
@@ -25558,12 +25592,21 @@ void main() {
       };
       mkLabel("galsun", "☀ 太陽系");
       mkLabel("galcenter", "銀河中心");
+      mkLabel("sgar", "いて座A*（ブラックホール）"); // Ver.20261202-21
     }
     galaxySunLocal(0, _hx);
     mk.position.copy(_hx);
   }
   function updateGalaxy(dtReal) {
     if (!GALAXY.built) return;
+    if (GALAXY.sgr) { // Ver.20261202-21: tick the Sgr A* disk shader
+      GALAXY.sgrTime = (GALAXY.sgrTime || 0) + dtReal;
+      const sm = GALAXY.sgr.mat;
+      sm.uniforms.uTime.value = GALAXY.sgrTime;
+      sm.uniforms.uCamPos.value.copy(camera.position);
+      GALAXY.sgr.diskGroup.getWorldQuaternion(_sgQ);
+      sm.uniforms.uAxis.value.set(0, 0, 1).applyQuaternion(_sgQ);
+    }
     GALAXY.years += dtReal * GALAXY.RATE;
     GALAXY.group.rotation.y += dtReal * 0.0045;
     galaxySunLocal(GALAXY.years, _hx);
@@ -25591,6 +25634,7 @@ void main() {
     GALAXY._switching = true;
     if (on) {
       if (PLANET.on) setPlanetarium(false); // Ver.20261202-18: the view modes are mutually exclusive
+      if (UNIVERSE.on) setUniverse(false, true); // Ver.20261202-21
       if (!GALAXY.built) buildGalaxy();
       GALAXY.prevFocus = focusName;
       GALAXY.on = true;
@@ -25610,9 +25654,12 @@ void main() {
   function refreshViewNote() {
     const el = $("viewNote");
     if (!el) return;
-    if (PLANET.on) {
-      el.textContent = "🔭 プラネタリウム：" + (PLANET.placeName || "指定地点") + "（" + planetFmtLat() + "・" + planetFmtLon() + "）の地表から見上げた空です。シミュレーションの日付・時刻（UTC）と観測地の経度から地方恒星時を計算し、実在の星41,487個（8等星まで）と88星座、天の川を表示しています。ドラッグで見回し、ホイールで拡大・縮小できます。";
+    if (UNIVERSE.on) {
+      el.textContent = "💥 宇宙の誕生：ビッグバンから現在（138億年）までを、対数時間のタイムラインでたどる表示です。温度とスケール因子は、晴れ上がり（38万年・3,000 K）を基準に T ∝ 1/a の関係（放射の時代は T ∝ t^(-1/2)、物質の時代は T ∝ t^(-2/3)）で計算しています。膨張の見た目は表示用に圧縮していますが、読み値の温度と a は式どおりの値です。";
       el.style.display = "block";
+    } else if (PLANET.on) {
+      // Ver.20261202-22: no text over the planetarium sky at all.
+      el.style.display = "none";
     } else if (GALAXY.on) {
       el.textContent = "\u{1F30C} 銀河ビュー：天の川銀河を見下ろした表示です。太陽系は銀河中心のまわりを約2.3億年で一周し、銀河面を上下に振動（周期 約6,600万年）しながら進みます。時間の進みは通常モードと異なり銀河年スケールです。スケールや数値は教育用に簡略化しています。";
       el.style.display = "block";
@@ -25624,6 +25671,1207 @@ void main() {
       el.style.display = "none";
     }
   }
+  // ================================================================
+  // Ver.20261202-21: black holes, general relativity and the birth
+  // of the universe. Every displayed number comes from a stated
+  // formula (no free-floating "plausible" values):
+  //   Schwarzschild radius  rs = 2GM/c^2   (2.954 km per solar mass,
+  //     from G = 6.674e-11, M_sun = 1.989e30 kg, c = 2.998e8 m/s)
+  //   photon sphere 1.5 rs, ISCO 3 rs, shadow radius (3*sqrt(3)/2) rs
+  //     = 2.598 rs, local orbital speed beta = 1/sqrt(2u-3) with
+  //     u = r/rs, gravitational time dilation sqrt(1 - 1/u),
+  //     redshift z = 1/sqrt(1 - 1/u) - 1, standard thin-disk
+  //     temperature T(r) ~ [ (3GM*Mdot)/(8 pi sigma r^3)
+  //     (1 - sqrt(r_in/r)) ]^(1/4) with L_Edd = 1.26e31 (M/M_sun) W,
+  //     efficiency eta = 0.1 and Eddington ratio lambda = 0.1.
+  // The horizon cannot be drawn at true scale (rs of a 10 M_sun hole
+  // is 29.5 km = 1.2e-5 scene units), so the DISPLAY Schwarzschild
+  // radius uses the stated display-only scale
+  //   rs_disp = 1.35 * (M/M_sun)^(1/5) scene units,
+  // and the panel / manual always quote the true rs next to the
+  // exaggeration factor. The universe view uses T ~ 1/a anchored at
+  // recombination (380,000 yr, 3,000 K, z = 1100): radiation era
+  // T ~ t^(-1/2), matter era T ~ t^(-2/3), which reproduces
+  // T = 2.73 K and a = 1.00 today from the formulas alone.
+  // ================================================================
+  var BH_G = 6.674e-11, BH_C = 2.99792458e8, BH_MSUN = 1.989e30, BH_SIGMA = 5.670374419e-8;
+  var BH_AU_KM = 1.495978707e8, BH_LY_KM = 9.4607e12;
+  var BH_RS_KM_1MSUN = 2 * BH_G * BH_MSUN / (BH_C * BH_C) / 1000; // 2.954 km
+  function bhRsKm(mSun) { return BH_RS_KM_1MSUN * mSun; }
+  function bhRsAU(mSun) { return bhRsKm(mSun) / BH_AU_KM; }
+  function bhDispRs(mSun) { return 1.35 * Math.pow(mSun, 0.2); } // display-only scale (scene units)
+  function bhDiskTmax(mSun) {
+    // standard thin disk (Shakura-Sunyaev), eta = 0.1, lambda = 0.1:
+    // Mdot = lambda * L_Edd / (eta c^2), T_max = 0.488 * T*(r_in)
+    const Ledd = 1.26e31 * mSun;
+    const Mdot = 0.1 * Ledd / (0.1 * BH_C * BH_C);
+    const mu = BH_G * mSun * BH_MSUN, rin = 6 * mu / (BH_C * BH_C); // ISCO = 6GM/c^2 = 3 rs
+    const Tstar = Math.pow(3 * mu * Mdot / (8 * Math.PI * BH_SIGMA * Math.pow(rin, 3)), 0.25);
+    return 0.488 * Tstar;
+  }
+  function bhFmtKm(km) {
+    if (km < 100) return km.toFixed(2) + " km";
+    if (km < 1e6) return Math.round(km).toLocaleString() + " km";
+    return (km / 1e4).toFixed(1) + " 万 km";
+  }
+  function bhFmtTemp(T) { return T >= 1e4 ? (T / 1e4).toFixed(1) + " 万 K" : Math.round(T).toLocaleString() + " K"; }
+  function bhFmtElapsed(d) {
+    if (!(d > 0)) return "0 日";
+    if (d < 2) return (d * 24).toFixed(1) + " 時間";
+    if (d < 1000) return d.toFixed(1) + " 日";
+    return (d / 365.25).toFixed(2) + " 年（" + Math.round(d).toLocaleString() + " 日）";
+  }
+  // blackbody colour ramp shared by the disk shader stops (log10 T)
+  function bbColorJS(T) {
+    const lt = Math.log10(Math.max(T, 1));
+    const stops = [[3.0, [0.25, 0.02, 0.0]], [3.5, [0.85, 0.15, 0.02]], [3.8, [1.0, 0.45, 0.10]], [4.1, [1.0, 0.85, 0.65]], [4.6, [0.85, 0.90, 1.0]]];
+    if (lt <= 3.0) return stops[0][1];
+    for (let i = 1; i < stops.length; i++) {
+      if (lt <= stops[i][0]) {
+        const f = (lt - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), A = stops[i - 1][1], B = stops[i][1];
+        return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f];
+      }
+    }
+    return stops[stops.length - 1][1];
+  }
+  var BH_DISK_VERT = [
+    "varying vec2 vP;",
+    "varying vec3 vW;",
+    "void main(){",
+    "  vP = position.xy;",
+    "  vec4 wp = modelMatrix * vec4(position, 1.0);",
+    "  vW = wp.xyz;",
+    "  gl_Position = projectionMatrix * viewMatrix * wp;",
+    "}"
+  ].join("\n");
+  var BH_DISK_FRAG = [
+    "varying vec2 vP;",
+    "varying vec3 vW;",
+    "uniform float uTime, uTmax, uBoost, uFlare;",
+    "uniform vec3 uCenter, uCamPos, uAxis;",
+    "float bhash(float n){ return fract(sin(n) * 43758.5453123); }",
+    "vec3 bbRamp(float lt){",
+    "  vec3 col = vec3(0.25, 0.02, 0.0);",
+    "  col = mix(col, vec3(0.85, 0.15, 0.02), smoothstep(3.0, 3.5, lt));",
+    "  col = mix(col, vec3(1.0, 0.45, 0.10), smoothstep(3.5, 3.8, lt));",
+    "  col = mix(col, vec3(1.0, 0.85, 0.65), smoothstep(3.8, 4.1, lt));",
+    "  col = mix(col, vec3(0.85, 0.90, 1.0), smoothstep(4.1, 4.6, lt));",
+    "  return col;",
+    "}",
+    "void main(){",
+    "  float u = length(vP); // radius in units of rs (ring spans 3..9)",
+    "  if (u < 2.99 || u > 9.01) discard;",
+    "  float ang = atan(vP.y, vP.x);",
+    "  float rot = uTime * 1.9 * pow(3.0 / u, 1.5); // Keplerian shear: Omega ~ r^(-3/2)",
+    "  float a2 = ang + rot;",
+    "  float streak = 0.72 + 0.28 * sin(a2 * 26.0 + u * 7.0 + 2.0 * sin(a2 * 7.0 - u * 3.0));",
+    "  float grain = 0.85 + 0.3 * bhash(floor(u * 22.0) * 57.0 + floor(a2 * 9.55) * 131.0);",
+    "  float x = u / 3.0; // r / r_in, r_in = ISCO = 3 rs",
+    "  float prof = pow(max((1.0 / (x * x * x)) * (1.0 - 1.0 / sqrt(x)) / 0.05666, 0.0), 0.25); // standard thin-disk T profile, = 1 at its peak (x = 49/36)",
+    "  float beta = 1.0 / sqrt(2.0 * u - 3.0); // orbital speed seen by a local static observer (0.577 at the ISCO)",
+    "  float gam = 1.0 / sqrt(1.0 - beta * beta);",
+    "  vec3 radial = normalize(vW - uCenter);",
+    "  vec3 tang = normalize(cross(uAxis, radial));",
+    "  vec3 toCam = normalize(uCamPos - vW);",
+    "  float delta = 1.0 / (gam * (1.0 - beta * dot(tang, toCam))); // relativistic Doppler factor",
+    "  float gred = sqrt(1.0 - 1.0 / u); // gravitational redshift factor sqrt(1 - rs/r)",
+    "  float T = uTmax * prof * gred * delta;",
+    "  vec3 col = bbRamp(log(max(T, 1.0)) / log(10.0));",
+    "  float bright = prof * delta * delta * delta * streak * grain; // beaming: intensity ~ delta^3",
+    "  float edge = smoothstep(3.0, 3.25, u) * (1.0 - smoothstep(7.6, 9.0, u));",
+    "  vec3 c = col * bright * 1.6 * uBoost * (1.0 + uFlare * 2.0);",
+    "  gl_FragColor = vec4(c, edge * 0.92);",
+    "}"
+  ].join("\n");
+  function makeDiskMaterial(tMaxK) {
+    return new ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uTmax: { value: tMaxK }, uBoost: { value: 1 }, uFlare: { value: 0 },
+        uCenter: { value: new Vector3() }, uCamPos: { value: new Vector3() }, uAxis: { value: new Vector3(0, 0, 1) }
+      },
+      vertexShader: BH_DISK_VERT, fragmentShader: BH_DISK_FRAG,
+      transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending
+    });
+  }
+  var BH_JET_FRAG = [
+    "uniform float uTime, uJet;",
+    "varying vec2 vUv;",
+    "void main(){",
+    "  float ax = pow(1.0 - vUv.y, 1.6);",
+    "  float fl = 0.8 + 0.2 * sin(uTime * 11.0 + vUv.y * 26.0);",
+    "  float a = ax * 0.34 * fl * uJet;",
+    "  gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * a, a);",
+    "}"
+  ].join("\n");
+  function makeJetMaterial() {
+    return new ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uJet: { value: 0.85 } },
+      vertexShader: "varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: BH_JET_FRAG,
+      transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending
+    });
+  }
+  // --- the placed black hole (solar-system view) ---
+  var BH = {
+    body: null, group: null, diskGroup: null, diskMat: null, jetMat: null,
+    shadowMesh: null, ringMesh: null, glowSprite: null, flareSprite: null,
+    inflow: null, probeGroup: null, probeAng: 0, diskQuat: null,
+    absorbed: [], flare: 0, dispRs: 0, rsKm: 0, tMaxK: 0, panelTimer: 0
+  };
+  var REL = { far: 0, probe: 0, uProbe: 3 };
+  var BH_ABSORBABLE = ["mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "halley", "encke"];
+  var _sgQ = new Quaternion();
+  var _bp = new Vector3();
+  function probeSliderToU(v) { return 1.05 * Math.pow(30 / 1.05, v / 100); }
+  function buildBHVisuals() {
+    const grp = new Group();
+    BH.shadowMesh = new Mesh(new SphereGeometry(2.598, 40, 28), new MeshBasicMaterial({ color: 0 })); // the shadow: apparent radius (3*sqrt(3)/2) rs
+    grp.add(BH.shadowMesh);
+    BH.ringMesh = new Mesh(new RingGeometry(2.53, 2.67, 96), new MeshBasicMaterial({ color: 16775136, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); // photon ring at the shadow edge (a flat annulus: this three build has no TorusGeometry)
+    BH.ringMesh.rotation.set(0.42, 0, 0.18); // share the disk plane
+    grp.add(BH.ringMesh);
+    const dg = new Group();
+    dg.rotation.set(0.42, 0, 0.18);
+    BH.diskGroup = dg;
+    BH.diskQuat = dg.quaternion.clone();
+    BH.diskMat = makeDiskMaterial(BH.tMaxK);
+    dg.add(new Mesh(new RingGeometry(3, 9, 128, 1), BH.diskMat));
+    BH.jetMat = makeJetMaterial();
+    const jetGeoT = new CylinderGeometry(0.10, 0.55, 17, 20, 1, true); jetGeoT.rotateX(Math.PI / 2);
+    const jetT = new Mesh(jetGeoT, BH.jetMat); jetT.position.z = 8.5; dg.add(jetT);
+    const jetGeoB = new CylinderGeometry(0.10, 0.55, 17, 20, 1, true); jetGeoB.rotateX(-Math.PI / 2);
+    const jetB = new Mesh(jetGeoB, BH.jetMat); jetB.position.z = -8.5; dg.add(jetB);
+    // inflow particles spiralling from the disk's outer inner region down to the ISCO
+    const N = 240, pos = new Float32Array(N * 3), uu = new Float32Array(N), aa = new Float32Array(N), zz = new Float32Array(N);
+    let seed = 987654321; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < N; i++) { uu[i] = 3.05 + rnd() * 2.2; aa[i] = rnd() * Math.PI * 2; zz[i] = (rnd() - 0.5) * 0.06; }
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(pos, 3));
+    const pts = new Points(pg, new PointsMaterial({ color: 16766256, size: 0.24, sizeAttenuation: true, map: makeDotSprite(), transparent: true, opacity: 0.8, depthWrite: false, blending: AdditiveBlending }));
+    pts.frustumCulled = false;
+    dg.add(pts);
+    BH.inflow = { pts, pos, uu, aa, zz, geo: pg };
+    grp.add(dg);
+    BH.glowSprite = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), color: 16760352, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.32 }));
+    grp.add(BH.glowSprite);
+    BH.flareSprite = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), color: 16774368, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    grp.add(BH.flareSprite);
+    grp.visible = false;
+    BH.group = grp;
+    scene.add(grp);
+    // the relativity probe: a small marker orbiting the hole
+    const pg2 = new Group();
+    const core = new Mesh(new SphereGeometry(0.32, 12, 10), new MeshBasicMaterial({ color: 12582911 }));
+    pg2.add(core);
+    const pglow = new Sprite(new SpriteMaterial({ map: makeDotSprite(), color: 10495743, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+    pglow.scale.setScalar(2.4);
+    pg2.add(pglow);
+    pg2.visible = false;
+    BH.probeGroup = pg2;
+    scene.add(pg2);
+  }
+  function rescaleBH() {
+    if (!BH.body) return;
+    const m = BH.body.m;
+    BH.rsKm = bhRsKm(m);
+    BH.dispRs = bhDispRs(m);
+    BH.tMaxK = bhDiskTmax(m);
+    BH.body.r = BH.dispRs;
+    if (BH.group) {
+      BH.shadowMesh.scale.setScalar(BH.dispRs);
+      BH.ringMesh.scale.setScalar(BH.dispRs);
+      BH.diskGroup.scale.setScalar(BH.dispRs);
+      BH.glowSprite.scale.setScalar(BH.dispRs * 11);
+      BH.diskMat.uniforms.uTmax.value = BH.tMaxK;
+      if (BH.inflow) BH.inflow.pts.material.size = BH.dispRs * 0.11;
+    }
+  }
+  function spawnBlackHole(mSun) {
+    if (BH.body) removeBlackHole(true);
+    const sun = getBody(sys, "sun");
+    if (!sun) return;
+    const D = 7.5, ang = 2.0; // AU, placed on a circular orbit around the sun (two-body, momentum-balanced)
+    const Mtot = sun.m + mSun, vrel = Math.sqrt(G * Mtot / D);
+    const dirx = Math.sin(ang), dirz = -Math.cos(ang);
+    const body = {
+      name: "blackhole", label: "ブラックホール", m: mSun, isBH: true, color: 0, r: bhDispRs(mSun),
+      pos: [sun.pos[0] + D * Math.cos(ang), sun.pos[1], sun.pos[2] + D * Math.sin(ang)],
+      vel: [sun.vel[0] + dirx * vrel * (sun.m / Mtot), sun.vel[1], sun.vel[2] + dirz * vrel * (sun.m / Mtot)]
+    };
+    sun.vel[0] -= dirx * vrel * (mSun / Mtot);
+    sun.vel[2] -= dirz * vrel * (mSun / Mtot);
+    sys.bodies.push(body);
+    BH.body = body;
+    BH.absorbed = [];
+    BH.flare = 0;
+    BH.tMaxK = bhDiskTmax(mSun);
+    buildBHVisuals();
+    rescaleBH();
+    if (labelDivs) {
+      const mk = (name, text) => {
+        if (labelDivs[name]) return;
+        const d = document.createElement("div");
+        d.className = "bodyLabel";
+        d.textContent = text;
+        d.style.display = "none";
+        $("sceneBox").appendChild(d);
+        labelDivs[name] = d;
+      };
+      mk("blackhole", "ブラックホール");
+      mk("probe", "探査機");
+    }
+    const sel = $("selFocus");
+    if (sel && !sel.querySelector("option[value=\"blackhole\"]")) {
+      const o = document.createElement("option");
+      o.value = "blackhole";
+      o.textContent = "ブラックホール";
+      sel.appendChild(o);
+    }
+    REL.far = 0;
+    REL.probe = 0;
+    log("🕳 ブラックホール（" + mSun.toLocaleString() + " 太陽質量）を太陽から 7.5 AU の軌道に投入しました。rs＝" + bhFmtKm(bhRsKm(mSun)) + "（実寸）", "hot");
+    showBanner("🕳 ブラックホールを追加<small>重力計算に参加しています。惑星がシャドウに触れると吸い込まれます</small>", false, 4600, true);
+    updateBHPanel();
+  }
+  function removeBlackHole(silent) {
+    if (BH.body) {
+      const i = sys.bodies.indexOf(BH.body);
+      if (i >= 0) sys.bodies.splice(i, 1);
+    }
+    if (BH.group) { scene.remove(BH.group); BH.group = null; }
+    if (BH.probeGroup) { scene.remove(BH.probeGroup); BH.probeGroup = null; }
+    BH.body = null;
+    BH.absorbed = [];
+    BH.flare = 0;
+    if (labelDivs) for (const k of ["blackhole", "probe"]) if (labelDivs[k]) labelDivs[k].style.display = "none";
+    const sel = $("selFocus");
+    if (sel) { const o = sel.querySelector("option[value=\"blackhole\"]"); if (o) o.remove(); }
+    if (focusName === "blackhole") focusBody("earth");
+    REL.far = 0;
+    REL.probe = 0;
+    if (!silent) log("🕳 ブラックホールを取り除きました（吸い込まれた天体は元に戻りません。全体リセットで初期状態に戻ります）", "");
+    updateBHPanel();
+  }
+  function bhAbsorbCheck() {
+    if (!BH.body) return;
+    const b = BH.body, rAbs = 2.598 * BH.dispRs / DISP, r2 = rAbs * rAbs; // shadow radius in AU
+    for (const nm of BH_ABSORBABLE) {
+      const bb = getBody(sys, nm);
+      if (!bb || bb.absorbed) continue;
+      const dx = bb.pos[0] - b.pos[0], dy = bb.pos[1] - b.pos[1], dz = bb.pos[2] - b.pos[2];
+      if (dx * dx + dy * dy + dz * dz < r2) {
+        bb.absorbed = true;
+        b.m += bb.m; // mass conservation: the hole grows by what it swallows
+        bb.m = 0;
+        BH.absorbed.push(nm);
+        BH.flare = 1;
+        rescaleBH();
+        log("🕳 " + bb.label + " がブラックホールに吸い込まれました（質量がブラックホールに加わりました）", "hot");
+        showBanner("🕳 " + bb.label + " が吸い込まれました<small>その質量はブラックホールに加わりました</small>");
+        if (focusName === nm) focusBody("blackhole");
+        updateBHPanel();
+      }
+    }
+  }
+  function updateBHPanel() {
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    if (!BH.body) {
+      set("bhStState", "なし");
+      for (const id of ["bhStMass", "bhStRs", "bhStOrbits", "bhStTmax", "bhStProbeF", "bhStProbeZ", "bhStFar", "bhStNear", "bhStFocus"]) set(id, "―");
+      return;
+    }
+    const m = BH.body.m, rsKm = BH.rsKm, rsAU = bhRsAU(m);
+    set("bhStState", "あり（太陽から 7.5 AU の軌道）");
+    set("bhStMass", m.toLocaleString() + " 太陽質量");
+    set("bhStRs", bhFmtKm(rsKm) + (rsAU >= 1e-5 ? "（" + rsAU.toPrecision(3) + " AU）" : "") + "／表示は約" + Math.round(BH.dispRs / DISP / rsAU).toLocaleString() + "倍");
+    set("bhStOrbits", bhFmtKm(1.5 * rsKm) + " ／ " + bhFmtKm(3 * rsKm));
+    set("bhStTmax", bhFmtTemp(BH.tMaxK) + "（降着率 0.1 エディントンと仮定）");
+    const u = REL.uProbe, f = Math.sqrt(1 - 1 / u), z = 1 / f - 1;
+    set("bhStProbeF", (f < 0.9999 ? f.toFixed(4) : f.toFixed(7)) + " 倍（r＝" + (Math.round(u * 100) / 100) + " rs）");
+    set("bhStProbeZ", z < 0.01 ? z.toPrecision(3) : z.toFixed(4));
+    set("bhStFar", bhFmtElapsed(REL.far));
+    set("bhStNear", bhFmtElapsed(REL.probe) + "（差 " + bhFmtElapsed(REL.far - REL.probe) + "）");
+    let ft = "―（惑星・彗星・地球・月をフォーカスすると表示）";
+    if (focusName && focusName !== "blackhole" && focusName !== "sun") {
+      const fb = getBody(sys, focusName);
+      if (fb && !fb.absorbed) {
+        const dx = fb.pos[0] - BH.body.pos[0], dy = fb.pos[1] - BH.body.pos[1], dz = fb.pos[2] - BH.body.pos[2];
+        const rAU = Math.sqrt(dx * dx + dy * dy + dz * dz), ratio = rAU / rsAU;
+        if (ratio > 1.001) {
+          const ff = Math.sqrt(1 - 1 / ratio);
+          ft = fb.label + "：r＝" + rAU.toFixed(3) + " AU（" + (ratio >= 100 ? Math.round(ratio).toLocaleString() : ratio.toFixed(1)) + " rs）、時計 " + (ff < 0.9999 ? ff.toFixed(4) : ff.toFixed(7)) + " 倍、1年あたり " + ((1 - ff) * 365.25 < 0.01 ? ((1 - ff) * 365.25 * 86400).toFixed(1) + " 秒" : ((1 - ff) * 365.25).toFixed(2) + " 日") + " の遅れ";
+        }
+      }
+    }
+    set("bhStFocus", ft);
+  }
+  function updateBH21(dtReal, dtDays, tSec) {
+    if (!BH.body || !BH.group) return;
+    const b = BH.body;
+    for (const ab of BH.absorbed) {
+      const bb = getBody(sys, ab);
+      if (bb) { bb.pos[0] = b.pos[0]; bb.pos[1] = b.pos[1]; bb.pos[2] = b.pos[2]; bb.vel[0] = b.vel[0]; bb.vel[1] = b.vel[1]; bb.vel[2] = b.vel[2]; }
+      if (planetMeshes[ab]) planetMeshes[ab].visible = false;
+      if (cometMeshes[ab]) { cometMeshes[ab].head.visible = false; if (cometMeshes[ab].glow) cometMeshes[ab].glow.visible = false; cometMeshes[ab].tail.visible = false; }
+      if (typeof orbitLines !== "undefined" && orbitLines && orbitLines[ab]) orbitLines[ab].visible = false;
+      if (labelDivs && labelDivs[ab]) labelDivs[ab].style.display = "none";
+    }
+    BH.group.position.set(b.pos[0] * DISP, b.pos[1] * DISP, b.pos[2] * DISP).add(GAL.off);
+    BH.group.visible = !GALAXY.on && !PLANET.on && !UNIVERSE.on;
+    const m = BH.diskMat;
+    m.uniforms.uTime.value = tSec;
+    m.uniforms.uCamPos.value.copy(camera.position);
+    m.uniforms.uCenter.value.copy(BH.group.position);
+    BH.diskGroup.getWorldQuaternion(_sgQ);
+    m.uniforms.uAxis.value.set(0, 0, 1).applyQuaternion(_sgQ);
+    BH.flare *= Math.pow(0.22, dtReal);
+    if (BH.flare < 0.01) BH.flare = 0;
+    m.uniforms.uFlare.value = BH.flare;
+    m.uniforms.uBoost.value = 1 + BH.flare * 0.7;
+    BH.flareSprite.material.opacity = BH.flare * 0.85;
+    BH.flareSprite.scale.setScalar(BH.dispRs * (7 + BH.flare * 8));
+    if (BH.jetMat) BH.jetMat.uniforms.uTime.value = tSec;
+    if (BH.inflow) {
+      const inf = BH.inflow;
+      for (let i = 0; i < inf.uu.length; i++) {
+        inf.aa[i] += dtReal * 2.4 * Math.pow(3 / inf.uu[i], 1.5); // Keplerian angular speed profile
+        inf.uu[i] -= dtReal * 0.55 * (3 / inf.uu[i]);
+        if (inf.uu[i] < 3.03) { inf.uu[i] = 4.6 + Math.random() * 0.9; inf.aa[i] = Math.random() * Math.PI * 2; }
+        inf.pos[i * 3] = Math.cos(inf.aa[i]) * inf.uu[i];
+        inf.pos[i * 3 + 1] = Math.sin(inf.aa[i]) * inf.uu[i];
+        inf.pos[i * 3 + 2] = inf.zz[i];
+      }
+      inf.geo.attributes.position.needsUpdate = true;
+    }
+    if (BH.probeGroup) {
+      BH.probeAng += dtReal * 0.9 * Math.sqrt(3 / REL.uProbe);
+      const rp = BH.dispRs * (2.9 + 3.6 * (Math.log(REL.uProbe) - Math.log(1.05)) / (Math.log(30) - Math.log(1.05))); // drawn position is display-adjusted; the clock uses the true r/rs
+      _bp.set(Math.cos(BH.probeAng) * rp, Math.sin(BH.probeAng) * rp, 0).applyQuaternion(BH.diskQuat).add(BH.group.position);
+      BH.probeGroup.position.copy(_bp);
+      BH.probeGroup.visible = BH.group.visible;
+    }
+    if (dtDays !== 0) {
+      REL.far += dtDays;
+      REL.probe += dtDays * Math.sqrt(1 - 1 / REL.uProbe); // proper time of the probe clock
+    }
+    BH.panelTimer += dtReal;
+    if (BH.panelTimer > 0.25) { BH.panelTimer = 0; updateBHPanel(); }
+  }
+  // ================================================================
+  // Ver.20261202-23: wormhole / white hole / Mars retrograde /
+  // sun path + gnomon shadow / meteor showers / spring-neap tides /
+  // all menu sections folded by default.
+  // Wormholes and white holes are THEORETICAL objects: they have
+  // never been observed. They are drawn as schematic models and do
+  // NOT join the N-body gravity (documented in the manual, 9.18).
+  // Their mouths ride on fixed circular orbits (test particles).
+  // ================================================================
+  function collapseAllSections() {
+    document.querySelectorAll("section.foldsec").forEach((sec) => {
+      sec.classList.add("closed");
+      const b = sec.querySelector(".secToggle");
+      if (b) b.setAttribute("aria-expanded", "false");
+    });
+  }
+  // ---- shared label projector (same maths as the body labels) -----
+  function projLabel(div, wp, show) {
+    if (!div) return;
+    if (!show) { div.style.display = "none"; return; }
+    _lv2.copy(wp).project(camera);
+    if (_lv2.z > 1 || _lv2.z < -1 || _lv2.x < -1.05 || _lv2.x > 1.05 || _lv2.y < -1.05 || _lv2.y > 1.05) { div.style.display = "none"; return; }
+    const el = renderer.domElement;
+    div.style.display = "";
+    div.style.left = ((_lv2.x * 0.5 + 0.5) * el.clientWidth) + "px";
+    div.style.top = ((-_lv2.y * 0.5 + 0.5) * el.clientHeight) + "px";
+  }
+  function mkFloatLabel(text) {
+    const d = document.createElement("div");
+    d.className = "bodyLabel";
+    d.textContent = text;
+    d.style.display = "none";
+    $("sceneBox").appendChild(d);
+    return d;
+  }
+  var _v23a = new Vector3(), _v23b = new Vector3(), _v23c = new Vector3();
+  function orbitPos23(radiusAU, periodYears, phase, out) {
+    const sun = getBody(sys, "sun");
+    const ang = phase + Math.PI * 2 * (S.simDays / 365.25) / periodYears;
+    out.set(Math.cos(ang) * radiusAU * DISP, 0, Math.sin(ang) * radiusAU * DISP);
+    if (sun) out.add(_v23c.set(sun.pos[0] * DISP, sun.pos[1] * DISP, sun.pos[2] * DISP));
+    out.add(GAL.off);
+    return out;
+  }
+  // ---- wormhole ----------------------------------------------------
+  var WORM_SWIRL_VERT = "varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+  var WORM_SWIRL_FRAG = [
+    "uniform float uTime; uniform vec3 uColor; varying vec2 vUv;",
+    "void main(){",
+    "  vec2 p = vUv - 0.5;",
+    "  float r = length(p) * 2.0;",
+    "  float a = atan(p.y, p.x);",
+    "  float spiral = sin(a * 3.0 + r * 9.0 - uTime * 2.4) * 0.5 + 0.5;",
+    "  float alpha = smoothstep(1.0, 0.12, r) * (0.22 + 0.6 * spiral) * smoothstep(0.02, 0.3, r);",
+    "  gl_FragColor = vec4(uColor * (0.55 + 0.9 * spiral), alpha);",
+    "}"
+  ].join("\n");
+  var WORM = { on: false, group: null, matA: null, matB: null, pts: null, pos: null, parts: [], labels: [], phase: 0.7, radiusAU: 6, period: Math.pow(6, 1.5), seed: 424243 };
+  function wormRand() { WORM.seed = (WORM.seed * 16807) % 2147483647; return WORM.seed / 2147483647; }
+  function makeWormMouth(colorHex, colorVec) {
+    const g = new Group();
+    const mat = new ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uColor: { value: colorVec } },
+      vertexShader: WORM_SWIRL_VERT, fragmentShader: WORM_SWIRL_FRAG,
+      transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending
+    });
+    const disc = new Mesh(new CircleGeometry(1.55, 44), mat);
+    g.add(disc);
+    const ring = new Mesh(new RingGeometry(1.6, 2.1, 64), new MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    g.add(ring);
+    const glow = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), color: colorHex, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 }));
+    glow.scale.setScalar(8.5);
+    g.add(glow);
+    g.userData.mat = mat;
+    return g;
+  }
+  function spawnWormhole() {
+    if (WORM.on) removeWormhole(true);
+    const grp = new Group();
+    const a = makeWormMouth(0x7ae0ff, new Vector3(0.45, 0.85, 1.0));
+    const b = makeWormMouth(0xffb37a, new Vector3(1.0, 0.68, 0.42));
+    a.scale.setScalar(1.6); b.scale.setScalar(1.6); // display size: big enough to spot at system scale (schematic, not to scale)
+    grp.add(a); grp.add(b);
+    WORM.matA = a.userData.mat; WORM.matB = b.userData.mat;
+    WORM.mouthA = a; WORM.mouthB = b;
+    // traveller particles: fly into mouth A, come out of mouth B
+    const N = 70;
+    WORM.pos = new Float32Array(N * 3);
+    WORM.parts = [];
+    for (let i = 0; i < N; i++) WORM.parts.push({ s: wormRand(), sp: 0.10 + wormRand() * 0.10, ox: (wormRand() - 0.5) * 1.4, oy: (wormRand() - 0.5) * 1.4 });
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(WORM.pos, 3));
+    WORM.pts = new Points(pg, new PointsMaterial({ color: 0xbfefff, size: 0.55, sizeAttenuation: true, map: makeDotSprite(), transparent: true, opacity: 0.9, depthWrite: false, blending: AdditiveBlending }));
+    WORM.pts.frustumCulled = false;
+    grp.add(WORM.pts);
+    grp.visible = false;
+    grp.userData.bodyName = "wormhole";
+    WORM.group = grp;
+    scene.add(grp);
+    WORM.labels = [mkFloatLabel("ワームホール（入口）"), mkFloatLabel("ワームホール（出口）")];
+    WORM.on = true;
+    const st = $("stWormState"); if (st) st.textContent = "あり（入口と出口が太陽のまわり 6 AU を公転中）";
+    log("🌀 ワームホールを置きました（入口と出口）。光の粒が入口に入って出口から出てきます。※理論上の天体で、まだ見つかっていません（模式図）", "cool");
+    showBanner("🌀 ワームホール（理論上の天体）<small>まだ見つかっていません。仕組みを見るための模式図です</small>", false, 4600, true);
+  }
+  function removeWormhole(silent) {
+    if (WORM.group) { scene.remove(WORM.group); WORM.group = null; }
+    for (const d of WORM.labels) { d.style.display = "none"; d.remove(); }
+    WORM.labels = [];
+    WORM.on = false;
+    const st = $("stWormState"); if (st) st.textContent = "なし";
+    if (!silent) log("🌀 ワームホールを取り除きました", "");
+  }
+  // ---- white hole ----------------------------------------------------
+  var WHITE = { on: false, group: null, pts: null, pos: null, parts: [], label: null, phase: 2.9, radiusAU: 9, period: Math.pow(9, 1.5), seed: 777001 };
+  function whiteRand() { WHITE.seed = (WHITE.seed * 16807) % 2147483647; return WHITE.seed / 2147483647; }
+  function spawnWhiteHole() {
+    if (WHITE.on) removeWhiteHole(true);
+    const grp = new Group();
+    const core = new Mesh(new SphereGeometry(1.05, 24, 18), new MeshBasicMaterial({ color: 0xffffff }));
+    grp.add(core);
+    const glow = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), color: 0xdceeff, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 }));
+    glow.scale.setScalar(11);
+    grp.add(glow);
+    WHITE.glow = glow;
+    const N = 130;
+    WHITE.pos = new Float32Array(N * 3);
+    WHITE.parts = [];
+    for (let i = 0; i < N; i++) {
+      const th = whiteRand() * Math.PI * 2, ph = Math.acos(2 * whiteRand() - 1);
+      WHITE.parts.push({ dx: Math.sin(ph) * Math.cos(th), dy: Math.cos(ph), dz: Math.sin(ph) * Math.sin(th), r: 0.8 + whiteRand() * 7.2, sp: 2.2 + whiteRand() * 2.4 });
+    }
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(WHITE.pos, 3));
+    WHITE.pts = new Points(pg, new PointsMaterial({ color: 0xeaf6ff, size: 0.5, sizeAttenuation: true, map: makeDotSprite(), transparent: true, opacity: 0.9, depthWrite: false, blending: AdditiveBlending }));
+    WHITE.pts.frustumCulled = false;
+    grp.add(WHITE.pts);
+    grp.visible = false;
+    grp.userData.bodyName = "whitehole";
+    WHITE.group = grp;
+    scene.add(grp);
+    WHITE.label = mkFloatLabel("ホワイトホール");
+    WHITE.on = true;
+    const st = $("stWhiteState"); if (st) st.textContent = "あり（太陽のまわり 9 AU を公転中）";
+    log("⚪ ホワイトホールを置きました。光と物質を外へ出すだけの、理論上の天体です（まだ見つかっていません・模式図）", "cool");
+    showBanner("⚪ ホワイトホール（理論上の天体）<small>ブラックホールの時間反転と考えられています。まだ見つかっていません</small>", false, 4600, true);
+  }
+  function removeWhiteHole(silent) {
+    if (WHITE.group) { scene.remove(WHITE.group); WHITE.group = null; }
+    if (WHITE.label) { WHITE.label.style.display = "none"; WHITE.label.remove(); WHITE.label = null; }
+    WHITE.on = false;
+    const st = $("stWhiteState"); if (st) st.textContent = "なし";
+    if (!silent) log("⚪ ホワイトホールを取り除きました", "");
+  }
+  // ---- Mars retrograde (computed from this app's own N-body) -------
+  var MARSRETRO = { samples: null, intervals: [], group: null, marker: null, builtFor: null, timer: 0 };
+  function computeMarsRetro() {
+    const cloneBodies = (src) => src.filter((b) => !b.isBH).map((b) => ({ name: b.name, label: b.label, m: b.m, pos: b.pos.slice(), vel: b.vel.slice() }));
+    const mk = () => ({ bodies: cloneBodies(sys.bodies), t: 0, moon: null, comets: [] });
+    const fwd = mk(), bwd = mk();
+    const raw = [{ dt: 0, e: getBody(fwd, "earth").pos.slice(), m: getBody(fwd, "mars").pos.slice() }];
+    for (let d = 2; d <= 920; d += 2) { stepSystem(fwd, 2 / 365.25, 1.0); raw.push({ dt: d, e: getBody(fwd, "earth").pos.slice(), m: getBody(fwd, "mars").pos.slice() }); }
+    for (let d = -2; d >= -460; d -= 2) { stepSystem(bwd, -2 / 365.25, 1.0); raw.push({ dt: d, e: getBody(bwd, "earth").pos.slice(), m: getBody(bwd, "mars").pos.slice() }); }
+    raw.sort((a, b2) => a.dt - b2.dt);
+    skyBasis();
+    const X = _skyX.clone(), A = _skyA.clone(), Z = _skyZ.clone();
+    let prevLam = null, unwrapped = 0;
+    const samples = raw.map((r) => {
+      const gx = r.m[0] - r.e[0], gy = r.m[1] - r.e[1], gz = r.m[2] - r.e[2];
+      let lam = Math.atan2(gz, gx);
+      if (prevLam !== null) { let dl = lam - prevLam; while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2; unwrapped += dl; } else unwrapped = lam;
+      prevLam = lam;
+      const gl = Math.hypot(gx, gy, gz) || 1;
+      _v23a.set(gx / gl, gy / gl, gz / gl);
+      const dec = Math.asin(clamp2(_v23a.dot(A), -1, 1)) / DEG;
+      const ra = Math.atan2(-_v23a.dot(Z), _v23a.dot(X)) / DEG;
+      return { absDay: S.simDays + r.dt, ra: ((ra % 360) + 360) % 360, dec, lam: unwrapped };
+    });
+    // dominant (prograde) direction of the geocentric longitude
+    const total = samples[samples.length - 1].lam - samples[0].lam;
+    const dom = total >= 0 ? 1 : -1;
+    const intervals = [];
+    let cur = null;
+    for (let i = 2; i < samples.length - 2; i++) {
+      const dl = (samples[i + 2].lam - samples[i - 2].lam) * dom; // < 0 while retrograde
+      if (dl < 0) { if (!cur) cur = { start: samples[i].absDay, end: samples[i].absDay }; else cur.end = samples[i].absDay; }
+      else if (cur) { if (cur.end - cur.start >= 15) intervals.push(cur); cur = null; }
+    }
+    if (cur && cur.end - cur.start >= 15) intervals.push(cur);
+    MARSRETRO.samples = samples;
+    MARSRETRO.intervals = intervals;
+    return intervals;
+  }
+  function marsRetroIntervalNear(day, wantFuture) {
+    if (!MARSRETRO.samples || !MARSRETRO.samples.length || day < MARSRETRO.samples[0].absDay + 30 || day > MARSRETRO.samples[MARSRETRO.samples.length - 1].absDay - 30) computeMarsRetro();
+    let best = null;
+    for (const iv of MARSRETRO.intervals) {
+      if (wantFuture) { if (iv.end > day + 3 && (!best || iv.start < best.start)) best = iv; }
+      else if (!best || Math.abs(iv.start - day) < Math.abs(best.start - day)) best = iv;
+    }
+    return best;
+  }
+  function buildMarsTrail() {
+    if (!PLANET.built || !PLANET.spin || !MARSRETRO.samples) return;
+    const iv = marsRetroIntervalNear(S.simDays, false);
+    if (!iv) return;
+    if (MARSRETRO.group) { PLANET.spin.remove(MARSRETRO.group); MARSRETRO.group = null; }
+    const grp = new Group();
+    const pts = [];
+    MARSRETRO.trailPos = [];
+    for (const s of MARSRETRO.samples) {
+      if (s.absDay < iv.start - 35 || s.absDay > iv.end + 35) continue;
+      const v = eqLocalVec(s.ra, s.dec, SKY_DIST * 0.96, new Vector3());
+      pts.push(v);
+      MARSRETRO.trailPos.push({ day: s.absDay, pos: v });
+    }
+    const line = new Line(new BufferGeometry().setFromPoints(pts), new LineBasicMaterial({ color: 0xff8855, transparent: true, opacity: 0.9, depthWrite: false }));
+    line.frustumCulled = false;
+    grp.add(line);
+    const mk = new Sprite(new SpriteMaterial({ map: makeDotSprite(), color: 0xff6a3d, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 }));
+    mk.scale.setScalar(64);
+    grp.add(mk);
+    MARSRETRO.marker = mk;
+    MARSRETRO.group = grp;
+    MARSRETRO.builtFor = iv;
+    PLANET.spin.add(grp);
+  }
+  function updateMarsTrail() {
+    if (!MARSRETRO.group) return;
+    const show = PLANET.on && PLANET.showMarsTrail;
+    MARSRETRO.group.visible = !!show;
+    if (!show || !MARSRETRO.trailPos || !MARSRETRO.trailPos.length) return;
+    const tp = MARSRETRO.trailPos, day = S.simDays;
+    if (day < tp[0].day - 2 || day > tp[tp.length - 1].day + 2) { MARSRETRO.marker.visible = false; return; }
+    let i = 0;
+    while (i < tp.length - 2 && tp[i + 1].day < day) i++;
+    const a = tp[i], b = tp[Math.min(i + 1, tp.length - 1)];
+    const f = b.day > a.day ? clamp2((day - a.day) / (b.day - a.day), 0, 1) : 0;
+    MARSRETRO.marker.position.copy(a.pos).lerp(b.pos, f).setLength(SKY_DIST * 0.96);
+    MARSRETRO.marker.visible = true;
+  }
+  // ---- sun path + gnomon (planetarium) ------------------------------
+  var SUNPATH = { built: false, group: null, arc: null, full: null, shadow: null, tip: null, lastKey: "", timer: 0 };
+  function buildSunPath() {
+    const grp = new Group();
+    grp.visible = false;
+    const mkLine = (op, col) => {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(3 * 122), 3));
+      const l = new Line(g, new LineBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false }));
+      l.frustumCulled = false;
+      grp.add(l);
+      return l;
+    };
+    SUNPATH.full = mkLine(0.15, 0xffd76a);
+    SUNPATH.arc = mkLine(0.9, 0xffd76a);
+    const pad = new Mesh(new CircleGeometry(210, 40), new MeshBasicMaterial({ color: 0x101b2c, transparent: true, opacity: 0.9, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = -1.9;
+    grp.add(pad);
+    const stickGeo = new BufferGeometry().setFromPoints([new Vector3(0, -2, 0), new Vector3(0, 150, 0)]);
+    const stick = new Line(stickGeo, new LineBasicMaterial({ color: 0xe8dcc0, transparent: true, opacity: 0.95, depthWrite: false }));
+    stick.frustumCulled = false;
+    grp.add(stick);
+    const shGeo = new BufferGeometry();
+    shGeo.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
+    SUNPATH.shadow = new Line(shGeo, new LineBasicMaterial({ color: 0xaecbf2, transparent: true, opacity: 0.95, depthWrite: false }));
+    SUNPATH.shadow.frustumCulled = false;
+    grp.add(SUNPATH.shadow);
+    SUNPATH.tip = new Mesh(new CircleGeometry(10, 20), new MeshBasicMaterial({ color: 0xaecbf2, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }));
+    SUNPATH.tip.rotation.x = -Math.PI / 2;
+    grp.add(SUNPATH.tip);
+    PLANET.base.add(grp);
+    SUNPATH.group = grp;
+    SUNPATH.built = true;
+  }
+  function fmtSolarTime(hours) {
+    let h = ((hours % 24) + 24) % 24;
+    const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+    return hh + ":" + String(mm).padStart(2, "0");
+  }
+  var COMPASS8 = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+  function updateSunPath(dtReal) {
+    if (!PLANET.built || !PLANET.base) return;
+    if (PLANET.showSunPath && !SUNPATH.built) buildSunPath();
+    if (!SUNPATH.built) return;
+    const show = PLANET.on && PLANET.showSunPath;
+    SUNPATH.group.visible = !!show;
+    if (!show) return;
+    // the sun's declination today, from the app geometry itself
+    const sp = PLANET.sunDisc.position, sl = sp.length() || 1;
+    const decDeg = Math.asin(clamp2(sp.y / sl, -1, 1)) / DEG;
+    const lstDeg = planetLST() / DEG;
+    const phi = PLANET.LAT;
+    const key = decDeg.toFixed(2) + "|" + phi.toFixed(2);
+    if (key !== SUNPATH.lastKey) {
+      SUNPATH.lastKey = key;
+      const q = PLANET.spin.quaternion;
+      const fill = (line, hFrom, hTo) => {
+        const attr = line.geometry.attributes.position;
+        let n = 0;
+        for (let H = hFrom; H <= hTo + 0.01; H += 3) {
+          eqLocalVec(lstDeg - H, decDeg, 2680, _v23a).applyQuaternion(q);
+          attr.setXYZ(n++, _v23a.x, _v23a.y, _v23a.z);
+        }
+        line.geometry.setDrawRange(0, n);
+        attr.needsUpdate = true;
+      };
+      fill(SUNPATH.full, -180, 180);
+      const cosH0 = -Math.tan(phi * DEG) * Math.tan(decDeg * DEG);
+      if (cosH0 <= -1) fill(SUNPATH.arc, -180, 180); // the sun never sets (white night)
+      else if (cosH0 >= 1) SUNPATH.arc.geometry.setDrawRange(0, 0); // the sun never rises (polar night)
+      else { const H0 = Math.acos(cosH0) / DEG; fill(SUNPATH.arc, -H0, H0); }
+    }
+    // shadow of the gnomon, from the sun's actual position: the
+    // horizon frame is the scene frame, so apply spin AND base.
+    _v23a.copy(sp).applyQuaternion(PLANET.spin.quaternion).applyQuaternion(PLANET.base.quaternion);
+    const bl = _v23a.length() || 1;
+    const alt = Math.asin(clamp2(_v23a.y / bl, -1, 1));
+    const shAttr = SUNPATH.shadow.geometry.attributes.position;
+    if (alt > 0.004) {
+      const hx = _v23a.x, hz = _v23a.z, hl = Math.hypot(hx, hz) || 1;
+      const L = Math.min(150 / Math.tan(alt), 2300);
+      shAttr.setXYZ(0, 0, -1.4, 0);
+      shAttr.setXYZ(1, -hx / hl * L, -1.4, -hz / hl * L);
+      SUNPATH.tip.position.set(-hx / hl * L, -1.35, -hz / hl * L);
+      SUNPATH.shadow.visible = true;
+      SUNPATH.tip.visible = true;
+    } else { SUNPATH.shadow.visible = false; SUNPATH.tip.visible = false; }
+    shAttr.needsUpdate = true;
+    SUNPATH.timer += dtReal;
+    if (SUNPATH.timer > 0.3) {
+      SUNPATH.timer = 0;
+      const cul = 90 - Math.abs(phi - decDeg);
+      const cosH0 = -Math.tan(phi * DEG) * Math.tan(decDeg * DEG);
+      const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      setTxt("planSunCul", cul.toFixed(1) + "°");
+      if (cosH0 <= -1) setTxt("planSunRise", "太陽が沈まない日（白夜）");
+      else if (cosH0 >= 1) setTxt("planSunRise", "太陽が昇らない日（極夜）");
+      else { const H0h = Math.acos(cosH0) / DEG / 15; setTxt("planSunRise", "日の出 " + fmtSolarTime(12 - H0h) + " ／ 日の入り " + fmtSolarTime(12 + H0h) + "（太陽時）"); }
+      if (alt > 0.004) {
+        const ratio = 1 / Math.tan(alt);
+        const azSun = Math.atan2(_v23a.x, -_v23a.z) / DEG; // azimuth from north
+        const azSh = ((azSun + 180) % 360 + 360) % 360;
+        setTxt("planSunShadow", "棒の " + (ratio >= 10 ? ratio.toFixed(0) : ratio.toFixed(1)) + " 倍・" + COMPASS8[Math.round(azSh / 45) % 8] + " の向き");
+      } else setTxt("planSunShadow", "夜（太陽は地平線の下）");
+    }
+  }
+  // ---- meteor showers (planetarium) ----------------------------------
+  var SHOWERS = [
+    { id: "quadrantids", name: "しぶんぎ座流星群", constel: "うしかい座（昔のしぶんぎ座）", ra: 230.1, dec: 49.7, month: 1, day: 4, zhr: 80, sigma: 2.0, color: 0xcfe8ff },
+    { id: "lyrids", name: "こと座流星群", constel: "こと座", ra: 271.0, dec: 33.9, month: 4, day: 22, zhr: 18, sigma: 3.0, color: 0xfff2cf },
+    { id: "perseids", name: "ペルセウス座流星群", constel: "ペルセウス座", ra: 46.2, dec: 57.7, month: 8, day: 13, zhr: 100, sigma: 6.0, color: 0xffe3b3 },
+    { id: "geminids", name: "ふたご座流星群", constel: "ふたご座", ra: 112.3, dec: 32.5, month: 12, day: 14, zhr: 130, sigma: 4.0, color: 0xd8ffe8 }
+  ];
+  var MET = { built: false, group: null, streaks: [], radiant: null, acc: 0, timer: 0, seed: 918273 };
+  function metRand() { MET.seed = (MET.seed * 16807) % 2147483647; return MET.seed / 2147483647; }
+  function curShower() { const s = $("selShower"); const id = s ? s.value : "perseids"; return SHOWERS.find((x) => x.id === id) || SHOWERS[2]; }
+  function showerDeltaDays(sh) {
+    const now = simDate();
+    const doy = (ms) => Math.floor((ms - Date.UTC(2021, 0, 1)) / 864e5);
+    let d = doy(Date.UTC(2021, now.getUTCMonth(), now.getUTCDate())) - doy(Date.UTC(2021, sh.month - 1, sh.day));
+    if (d > 182) d -= 365; if (d < -182) d += 365;
+    return d;
+  }
+  function showerActivity(sh) { const d = showerDeltaDays(sh); return Math.exp(-(d * d) / (sh.sigma * sh.sigma)); }
+  function buildMeteors() {
+    const grp = new Group();
+    grp.visible = false;
+    for (let i = 0; i < 36; i++) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
+      const l = new Line(g, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }));
+      l.frustumCulled = false;
+      l.visible = false;
+      grp.add(l);
+      MET.streaks.push({ line: l, age: 0, life: 0, active: false, head: new Vector3(), dir: new Vector3(), speed: 0, len: 0 });
+    }
+    const rad = new Sprite(new SpriteMaterial({ map: makeGlowTexture(), color: 0xffffff, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+    rad.scale.setScalar(150);
+    grp.add(rad);
+    MET.radiant = rad;
+    PLANET.spin.add(grp);
+    MET.group = grp;
+    MET.built = true;
+  }
+  function updateMeteors(dtReal) {
+    if (!PLANET.built || !PLANET.spin) return;
+    if (PLANET.showMeteors && !MET.built) buildMeteors();
+    if (!MET.built) return;
+    const show = PLANET.on && PLANET.showMeteors;
+    MET.group.visible = !!show;
+    if (!show) return;
+    const sh = curShower();
+    eqLocalVec(sh.ra, sh.dec, 2620, _v23a);
+    MET.radiant.position.copy(_v23a);
+    MET.radiant.material.color.setHex(sh.color);
+    const act = showerActivity(sh);
+    MET.acc += dtReal * act * 2.4; // spawn rate follows the distance from the peak day
+    for (const st of MET.streaks) {
+      if (!st.active && MET.acc >= 1) {
+        MET.acc -= 1;
+        st.active = true; st.age = 0; st.life = 0.45 + metRand() * 0.45;
+        // start near the radiant, streak away from it
+        _v23b.set(metRand() - 0.5, metRand() - 0.5, metRand() - 0.5).multiplyScalar(0.55);
+        st.head.copy(_v23a).add(_v23b).setLength(2620);
+        st.dir.copy(st.head).sub(_v23a);
+        _v23c.set(metRand() - 0.5, metRand() - 0.5, metRand() - 0.5).multiplyScalar(0.35);
+        st.dir.add(_v23c).normalize();
+        st.speed = 620 + metRand() * 380;
+        st.len = 170 + metRand() * 170;
+        st.line.material.color.setHex(sh.color);
+        st.line.visible = true;
+      }
+      if (st.active) {
+        st.age += dtReal;
+        if (st.age >= st.life) { st.active = false; st.line.visible = false; st.line.material.opacity = 0; continue; }
+        const head = _v23b.copy(st.head).addScaledVector(st.dir, st.speed * st.age);
+        const attr = st.line.geometry.attributes.position;
+        attr.setXYZ(0, head.x, head.y, head.z);
+        attr.setXYZ(1, head.x - st.dir.x * st.len, head.y - st.dir.y * st.len, head.z - st.dir.z * st.len);
+        attr.needsUpdate = true;
+        st.line.material.opacity = Math.sin(Math.PI * st.age / st.life) * 0.95;
+      }
+    }
+    if (MET.acc > 3) MET.acc = 3;
+    MET.timer += dtReal;
+    if (MET.timer > 0.5) {
+      MET.timer = 0;
+      const d = showerDeltaDays(sh);
+      const when = d === 0 ? "今日が極大ごろ" : (d < 0 ? "極大まであと " + (-d) + " 日" : "極大から " + d + " 日すぎ");
+      const flow = act > 0.5 ? "よく流れます" : act > 0.08 ? "少し流れます" : act > 0.005 ? "たまに流れます" : "今はほとんど流れません";
+      const el = $("planMeteorInfo");
+      if (el) el.textContent = sh.name + "：極大 " + sh.month + "月" + sh.day + "日（" + when + "）・放射点は" + sh.constel + "・" + flow;
+    }
+  }
+  // ---- tides: spring / neap from the Sun-Moon geometry ----------------
+  // Tidal force ~ M / r^3. The Sun's tide is 0.46 of the Moon's:
+  // (M_sun/M_moon) * (r_moon/r_sun)^3 = 2.71e7 * (1/389.7)^3 = 0.46.
+  // Combined amplitude A = sqrt(1 + 0.46^2 + 2*0.46*cos(2*elong)),
+  // 1.46 at new/full moon (spring), 0.54 at the quarters (neap).
+  var TIDE23 = { amp: 1, kind: "―", timer: 0 };
+  function updateTides23(dtReal) {
+    if (!S.moonOn) { TIDE23.amp = 0; TIDE23.kind = "―（月なし）"; }
+    else {
+      const a = Math.sqrt(1 + 0.46 * 0.46 + 2 * 0.46 * Math.cos(2 * C.moonElong));
+      TIDE23.amp = a;
+      TIDE23.kind = a >= 1.22 ? "大潮（おおしお）" : (a <= 0.80 ? "小潮（こしお）" : "中潮（ちゅうしお）");
+      if (tideMesh) tideMesh.scale.set(0.985, 0.985, 1 + 0.045 * a); // bulge size follows the combined pull (display exaggeration, see manual)
+    }
+    TIDE23.timer += dtReal;
+    if (TIDE23.timer > 0.3) {
+      TIDE23.timer = 0;
+      const k = $("tideStKind"); if (k) k.textContent = TIDE23.kind;
+      const am = $("tideStAmp"); if (am) am.textContent = S.moonOn ? ("月だけのときを 1 として " + TIDE23.amp.toFixed(2) + " 倍（月齢 " + C.moonAge.toFixed(1) + "）") : "―";
+    }
+  }
+  // ---- per-frame driver ------------------------------------------------
+  function updateV23(dtReal, dtDays, tSec) {
+    const inSpace = !GALAXY.on && !PLANET.on && !UNIVERSE.on;
+    if (WORM.on && WORM.group) {
+      WORM.group.visible = inSpace;
+      if (inSpace) {
+        const pA = orbitPos23(WORM.radiusAU, WORM.period, WORM.phase, _v23a);
+        const pB = orbitPos23(WORM.radiusAU, WORM.period, WORM.phase + Math.PI, _v23b);
+        WORM.mouthA.position.copy(pA);
+        WORM.mouthB.position.copy(pB);
+        WORM.mouthA.quaternion.copy(camera.quaternion);
+        WORM.mouthB.quaternion.copy(camera.quaternion);
+        WORM.matA.uniforms.uTime.value = tSec;
+        WORM.matB.uniforms.uTime.value = tSec;
+        const sun = getBody(sys, "sun");
+        _v23c.set(sun ? sun.pos[0] * DISP : 0, sun ? sun.pos[1] * DISP : 0, sun ? sun.pos[2] * DISP : 0).add(GAL.off);
+        for (let i = 0; i < WORM.parts.length; i++) {
+          const p = WORM.parts[i];
+          p.s += dtReal * p.sp;
+          if (p.s >= 1) p.s -= 1;
+          let px, py, pz;
+          if (p.s < 0.5) { // approach mouth A from outside, along the sun->A radial
+            const d = (0.5 - p.s) * 2 * 7;
+            const dx = pA.x - _v23c.x, dy = pA.y - _v23c.y, dz = pA.z - _v23c.z;
+            const l = Math.hypot(dx, dy, dz) || 1;
+            px = pA.x + dx / l * d + p.ox; py = pA.y + dy / l * d + p.oy; pz = pA.z + dz / l * d;
+          } else { // emerge from mouth B, outward along the sun->B radial
+            const d = (p.s - 0.5) * 2 * 7;
+            const dx = pB.x - _v23c.x, dy = pB.y - _v23c.y, dz = pB.z - _v23c.z;
+            const l = Math.hypot(dx, dy, dz) || 1;
+            px = pB.x + dx / l * d + p.ox; py = pB.y + dy / l * d + p.oy; pz = pB.z + dz / l * d;
+          }
+          WORM.pos[i * 3] = px; WORM.pos[i * 3 + 1] = py; WORM.pos[i * 3 + 2] = pz;
+        }
+        WORM.pts.geometry.attributes.position.needsUpdate = true;
+        projLabel(WORM.labels[0], pA, true);
+        projLabel(WORM.labels[1], pB, true);
+      } else { for (const d of WORM.labels) d.style.display = "none"; }
+    }
+    if (WHITE.on && WHITE.group) {
+      WHITE.group.visible = inSpace;
+      if (inSpace) {
+        const pW = orbitPos23(WHITE.radiusAU, WHITE.period, WHITE.phase, _v23a);
+        WHITE.group.position.copy(pW);
+        for (let i = 0; i < WHITE.parts.length; i++) {
+          const p = WHITE.parts[i];
+          p.r += dtReal * p.sp;
+          if (p.r > 8) p.r = 0.8;
+          WHITE.pos[i * 3] = p.dx * p.r; WHITE.pos[i * 3 + 1] = p.dy * p.r; WHITE.pos[i * 3 + 2] = p.dz * p.r;
+        }
+        WHITE.pts.geometry.attributes.position.needsUpdate = true;
+        if (WHITE.glow) WHITE.glow.material.opacity = 0.85 + 0.15 * Math.sin(tSec * 2.3);
+        projLabel(WHITE.label, pW, true);
+      } else if (WHITE.label) WHITE.label.style.display = "none";
+    }
+    updateTides23(dtReal);
+    if (PLANET.on) {
+      updateSunPath(dtReal);
+      updateMeteors(dtReal);
+      if (PLANET.showMarsTrail) { if (!MARSRETRO.group || MARSRETRO.builtFor !== marsRetroIntervalNear(S.simDays, false)) buildMarsTrail(); updateMarsTrail(); }
+      else if (MARSRETRO.group) MARSRETRO.group.visible = false;
+    }
+  }
+  function wireV23UI() {
+    const bw = $("btnWormAdd"); if (bw) bw.onclick = () => spawnWormhole();
+    const bwr = $("btnWormRemove"); if (bwr) bwr.onclick = () => removeWormhole(false);
+    const bh2 = $("btnWhiteAdd"); if (bh2) bh2.onclick = () => spawnWhiteHole();
+    const bh2r = $("btnWhiteRemove"); if (bh2r) bh2r.onclick = () => removeWhiteHole(false);
+    const csp = $("chkPlanSunPath");
+    if (csp) csp.onchange = (e) => {
+      PLANET.showSunPath = e.target.checked;
+      if (e.target.checked && !PLANET.showSunMoon) { // the path needs the sun marker live
+        PLANET.showSunMoon = true;
+        const c = $("chkPlanSunMoon"); if (c) c.checked = true;
+      }
+    };
+    const cmt = $("chkPlanMarsTrail");
+    if (cmt) cmt.onchange = (e) => { PLANET.showMarsTrail = e.target.checked; if (e.target.checked) { marsRetroIntervalNear(S.simDays, false); buildMarsTrail(); } };
+    const cme = $("chkPlanMeteors");
+    if (cme) cme.onchange = (e) => { PLANET.showMeteors = e.target.checked; };
+    const bpk = $("btnShowerPeak");
+    if (bpk) bpk.onclick = () => {
+      const sh = curShower();
+      const now = simDate();
+      let y = now.getUTCFullYear();
+      let target = Date.UTC(y, sh.month - 1, sh.day, 12, 0, 0);
+      if (target <= now.getTime()) target = Date.UTC(y + 1, sh.month - 1, sh.day, 12, 0, 0); // always the NEXT peak: advanceSimTo steps the bodies, so the sun/moon geometry stays in sync with the clock
+      if (S.histMode) { S.histMode = false; $("btnHist").textContent = "\u{1F4C8} 実績モード（1960年〜）"; $("histOut").textContent = ""; }
+      advanceSimTo(target);
+      log("☄ " + sh.name + "の極大日（" + sh.month + "月" + sh.day + "日 21時）へジャンプしました", "cool");
+    };
+  }
+
+  // --- Sagittarius A* at the centre of the galaxy view ---
+  // Real values: M = 4.297e6 M_sun (GRAVITY collaboration), so
+  // rs = 1.27e7 km = 0.0848 AU = 1.34e-6 ly and the true shadow
+  // diameter is 7.0e-6 ly. Display-only scale here: the shadow
+  // radius is drawn at 800 ly (about 2.3e8 times the true size) so
+  // it can be seen against the 50,000 ly galactic disk.
+  function buildSgrA(grp) {
+    const RS_LY = 308; // display Schwarzschild radius [ly]; shadow = 2.598 x this = 800 ly
+    const g = new Group();
+    const shadow = new Mesh(new SphereGeometry(2.598 * RS_LY, 40, 28), new MeshBasicMaterial({ color: 0 }));
+    g.add(shadow);
+    const ring = new Mesh(new RingGeometry(2.598 * RS_LY * 0.97, 2.598 * RS_LY * 1.03, 96), new MeshBasicMaterial({ color: 16775136, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    g.add(ring);
+    const dg = new Group();
+    dg.rotation.set(0.5, 0, 0.2);
+    dg.scale.setScalar(RS_LY);
+    const mat = makeDiskMaterial(bhDiskTmax(4297000));
+    dg.add(new Mesh(new RingGeometry(3, 9, 128, 1), mat));
+    g.add(dg);
+    grp.add(g);
+    GALAXY.sgr = { mat, diskGroup: dg };
+  }
+  // --- (Part 3) the birth of the universe: a timeline view ---
+  // Temperature and scale factor come from the anchored formulas
+  //   T(t) = 3000 K * (t/t_rec)^(-1/2)  (t <= t_rec, radiation era)
+  //   T(t) = 3000 K * (t/t_rec)^(-2/3)  (t >  t_rec, matter era)
+  //   a(t) = (1/1101) * (t/t_rec)^(1/2 or 2/3)
+  // with t_rec = 380,000 yr and 1 + z_rec = 1101 (so T_rec =
+  // 2.725 K * 1100 = 3,000 K). At t = 13.8 Gyr the formulas return
+  // T = 2.73 K and a = 1.00, matching today's CMB temperature.
+  // The drawn expansion compresses a to a^(1/4) (display mapping,
+  // stated in the manual); the readouts always show the true a, T.
+  var UNI_LOGT_MIN = -43.27, UNI_LOGT_MAX = 17.64; // log10(seconds): Planck time .. 13.8 Gyr
+  var UNI_TREC_S = 380000 * 365.25 * 86400; // 1.199e13 s
+  var UNIVERSE = {
+    on: false, built: false, _switching: false, prevFocus: null,
+    group: null, pointsMat: null, glow: null, logT: UNI_LOGT_MIN, playing: true,
+    mwPos: new Vector3(), ssPos: new Vector3(), mwW: new Vector3(), ssW: new Vector3(), infoTimer: 0
+  };
+  var UNI_ERAS = [
+    { logT: -43.27, name: "ビッグバン", desc: "宇宙の始まり（プランク時間 5.39×10⁻⁴⁴ 秒）。温度はプランク温度（1.42×10³² K）近くに達し、既知の物理法則が通用する限界の時代です。" },
+    { logT: -36, name: "インフレーション", desc: "宇宙が指数関数的に膨張した時代（約10⁻³⁶〜10⁻³² 秒）。大きさは少なくとも 10²⁶ 倍になったと考えられています。" },
+    { logT: -5, name: "素粒子・原子核の時代", desc: "クォークから陽子・中性子ができ、宇宙年齢1秒（約100億 K）から数分の間に、ヘリウムなどの原子核が合成されました（ビッグバン元素合成）。" },
+    { logT: 13.08, name: "宇宙の晴れ上がり", desc: "約38万年、温度が約3,000 K まで下がり、電子と原子核が結びついて宇宙が透明になりました。このとき放たれた光が、現在の宇宙マイクロ波背景放射（2.725 K）です。" },
+    { logT: 15.80, name: "最初の星", desc: "約2億年、最初の星（第一世代星）が点火し、宇宙の暗黒時代が終わりました。" },
+    { logT: 16.40, name: "銀河の形成", desc: "約8億年、ガスと暗黒物質の集まりが銀河へと育ち始めた時代です。" },
+    { logT: 17.08, name: "天の川銀河", desc: "約38億年（約100億年前）ごろ、天の川銀河の円盤が形作られました。天の川の最古の星は約136億年前までさかのぼります。" },
+    { logT: 17.46, name: "太陽系の誕生", desc: "約92億年（46億年前）、ガスと塵の雲が収縮して、太陽と惑星が誕生しました。" },
+    { logT: 17.64, name: "現在", desc: "約138億年。宇宙マイクロ波背景放射の温度は 2.725 K です。星と銀河に満ちた現在の宇宙です。" }
+  ];
+  function uniTemp(tSec) {
+    if (tSec <= UNI_TREC_S) return Math.min(3000 * Math.sqrt(UNI_TREC_S / tSec), 1.417e32); // capped at the Planck temperature
+    return 3000 * Math.pow(UNI_TREC_S / tSec, 2 / 3);
+  }
+  function uniScaleA(tSec) {
+    if (tSec <= UNI_TREC_S) return (1 / 1101) * Math.sqrt(tSec / UNI_TREC_S);
+    return (1 / 1101) * Math.pow(tSec / UNI_TREC_S, 2 / 3);
+  }
+  function uniEraAt(logT) {
+    let era = UNI_ERAS[0];
+    for (const e of UNI_ERAS) if (logT >= e.logT - 0.001) era = e;
+    return era;
+  }
+  function uniFmtSci(x) {
+    const e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e);
+    return m.toFixed(2) + "×10<sup>" + e + "</sup>";
+  }
+  function uniFmtAge(tSec) {
+    if (tSec < 1) return uniFmtSci(tSec) + " 秒";
+    if (tSec < 90) return tSec.toFixed(1) + " 秒";
+    if (tSec < 5400) return (tSec / 60).toFixed(1) + " 分";
+    if (tSec < 129600) return (tSec / 3600).toFixed(1) + " 時間";
+    const y = tSec / 31557600;
+    if (y < 1e4) return y.toFixed(1) + " 年";
+    if (y < 1e8) return (y / 1e4).toFixed(1) + " 万年";
+    return (y / 1e8).toFixed(2) + " 億年";
+  }
+  function uniFmtT(T) {
+    if (T >= 1000) return uniFmtSci(T) + " K";
+    if (T >= 10) return T.toFixed(0) + " K";
+    if (T >= 1) return T.toFixed(2) + " K";
+    return T.toFixed(3) + " K";
+  }
+  var UNI_PTS_VERT = [
+    "attribute float aKind;",
+    "attribute float aIgnite;",
+    "attribute float aSeed;",
+    "uniform float uLogT, uGasAlpha, uPR;",
+    "uniform vec3 uGas;",
+    "varying vec3 vC;",
+    "varying float vA;",
+    "void main(){",
+    "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+    "  vec3 col; float size; float al;",
+    "  if (aKind < 0.5) { col = uGas * (0.35 + 0.75 * aSeed); size = 2.4; al = uGasAlpha; }",
+    "  else if (aKind < 1.5) { float on = smoothstep(aIgnite, aIgnite + 0.3, uLogT); col = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.9, 0.75), aSeed) * (0.7 + 0.6 * aSeed); size = 2.2 + 2.4 * aSeed; al = on * 0.95; }",
+    "  else { float on = smoothstep(aIgnite, aIgnite + 0.6, uLogT); col = mix(vec3(1.0, 0.85, 0.6), vec3(0.7, 0.8, 1.0), aSeed) * (0.55 + 0.5 * aSeed); size = 1.9; al = on * 0.85; }",
+    "  vC = col; vA = al;",
+    "  gl_PointSize = size * uPR * (1200.0 / max(1.0, -mv.z));",
+    "  gl_Position = projectionMatrix * mv;",
+    "}"
+  ].join("\n");
+  var UNI_PTS_FRAG = [
+    "varying vec3 vC;",
+    "varying float vA;",
+    "void main(){",
+    "  vec2 d = gl_PointCoord - 0.5;",
+    "  float r2 = dot(d, d);",
+    "  if (r2 > 0.25) discard;",
+    "  float a = smoothstep(0.25, 0.02, r2) * vA;",
+    "  gl_FragColor = vec4(vC, a);",
+    "}"
+  ].join("\n");
+  function buildUniverse() {
+    UNIVERSE.built = true;
+    const grp = new Group();
+    grp.visible = false;
+    UNIVERSE.group = grp;
+    scene.add(grp);
+    let seed = 20261203;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 0.7;
+    const dirv = () => { const v = new Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); return v.lengthSq() > 0.01 ? v.normalize() : dirv(); };
+    const posA = [], kindA = [], ignA = [], seedA = [];
+    const push = (p, kind, ign) => { posA.push(p.x, p.y, p.z); kindA.push(kind); ignA.push(ign); seedA.push(rnd()); };
+    // primordial gas (kind 0): fills the volume, coloured by T(t)
+    for (let i = 0; i < 2900; i++) push(dirv().multiplyScalar(800 * Math.pow(rnd(), 0.5)), 0, 0);
+    // first-generation stars (kind 1): ignite between ~150 Myr and ~2 Gyr
+    for (let i = 0; i < 2500; i++) push(dirv().multiplyScalar(800 * Math.cbrt(rnd())), 1, 15.18 + (16.85 - 15.18) * Math.pow(rnd(), 1.7));
+    // galaxies (kind 2): clustered members around 42 centres; index 0 is the Milky Way
+    const mwDir = new Vector3(0.52, 0.16, 0.64).normalize();
+    let mwCenter = null;
+    for (let gi = 0; gi < 42; gi++) {
+      const isMW = gi === 0;
+      const center = isMW ? mwDir.clone().multiplyScalar(500) : dirv().multiplyScalar(150 + rnd() * 590);
+      if (isMW) mwCenter = center;
+      const u = dirv(), n = dirv();
+      const w = new Vector3().crossVectors(u, n).normalize();
+      const v2 = new Vector3().crossVectors(n, w).normalize();
+      const members = isMW ? 130 : 50;
+      for (let k = 0; k < members; k++) {
+        const rr = 40 * Math.pow(rnd(), 0.75), an = rr * 0.085 + rnd() * 0.8;
+        const p = center.clone()
+          .addScaledVector(w, Math.cos(an) * rr)
+          .addScaledVector(v2, Math.sin(an) * rr)
+          .addScaledVector(n, gauss() * 3.5);
+        push(p, 2, 16.24 + rnd() * 0.51);
+      }
+      if (isMW) UNIVERSE.ssPos.copy(center).addScaledVector(w, 26); // the solar system sits in the Milky Way's disk
+    }
+    if (mwCenter) UNIVERSE.mwPos.copy(mwCenter);
+    const N = kindA.length;
+    const pg = new BufferGeometry();
+    pg.setAttribute("position", new BufferAttribute(new Float32Array(posA), 3));
+    pg.setAttribute("aKind", new BufferAttribute(new Float32Array(kindA), 1));
+    pg.setAttribute("aIgnite", new BufferAttribute(new Float32Array(ignA), 1));
+    pg.setAttribute("aSeed", new BufferAttribute(new Float32Array(seedA), 1));
+    UNIVERSE.pointsMat = new ShaderMaterial({
+      uniforms: { uLogT: { value: UNIVERSE.logT }, uGasAlpha: { value: 0.8 }, uPR: { value: 1 }, uGas: { value: new Color(1, 1, 1) } },
+      vertexShader: UNI_PTS_VERT, fragmentShader: UNI_PTS_FRAG,
+      transparent: true, depthWrite: false, blending: AdditiveBlending
+    });
+    const pts = new Points(pg, UNIVERSE.pointsMat);
+    pts.frustumCulled = false;
+    grp.add(pts);
+    UNIVERSE.glow = new Sprite(new SpriteMaterial({ map: makeGlowTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)"), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }));
+    grp.add(UNIVERSE.glow);
+    if (labelDivs && !labelDivs.unimw) {
+      const mk = (name, text) => {
+        const d = document.createElement("div");
+        d.className = "bodyLabel";
+        d.textContent = text;
+        d.style.display = "none";
+        $("sceneBox").appendChild(d);
+        labelDivs[name] = d;
+      };
+      mk("unimw", "天の川銀河");
+      mk("uniss", "☀ 太陽系の誕生");
+    }
+  }
+  function updateUniInfo() {
+    const el = $("uniInfo");
+    if (!el) return;
+    const t = Math.pow(10, UNIVERSE.logT), T = uniTemp(t), a = uniScaleA(t), era = uniEraAt(UNIVERSE.logT);
+    el.innerHTML = "<span class=\"uniEra\">" + era.name + "</span>　宇宙年齢：" + uniFmtAge(t) + "　温度：" + uniFmtT(T) + "　スケール因子 a：" + (a < 0.01 ? uniFmtSci(a) : a.toFixed(3)) + "<br>" + era.desc;
+    document.querySelectorAll(".uniChip").forEach((b, i) => b.classList.toggle("on", UNI_ERAS[i] === era));
+  }
+  function updateUniverse(dtReal) {
+    if (!UNIVERSE.built) return;
+    if (UNIVERSE.playing) {
+      UNIVERSE.logT += dtReal * 0.7; // 0.7 dex per second: the full sweep takes about 90 s
+      if (UNIVERSE.logT >= UNI_LOGT_MAX) {
+        UNIVERSE.logT = UNI_LOGT_MAX;
+        UNIVERSE.playing = false;
+        const bp = $("btnUniPlay");
+        if (bp) bp.textContent = "▶ 再生";
+      }
+      const sl = $("sldUniTime");
+      if (sl) sl.value = Math.round((UNIVERSE.logT - UNI_LOGT_MIN) * 100);
+    }
+    const t = Math.pow(10, UNIVERSE.logT), T = uniTemp(t), a = uniScaleA(t);
+    const E = Math.max(Math.pow(a, 0.25), 0.02); // display mapping for the expansion (readouts show the true a)
+    UNIVERSE.group.scale.setScalar(E);
+    const gc = bbColorJS(T);
+    UNIVERSE.glow.material.color.setRGB(gc[0], gc[1], gc[2]);
+    const recL = 13.08;
+    UNIVERSE.glow.material.opacity = UNIVERSE.logT < recL ? 0.5 : Math.max(0.04, 0.5 - (UNIVERSE.logT - recL) * 0.9);
+    UNIVERSE.glow.scale.setScalar(Math.max(1500, 120 / E)); // local units: the group itself is scaled by E
+    UNIVERSE.pointsMat.uniforms.uLogT.value = UNIVERSE.logT;
+    UNIVERSE.pointsMat.uniforms.uGas.value.setRGB(gc[0], gc[1], gc[2]);
+    UNIVERSE.pointsMat.uniforms.uGasAlpha.value = UNIVERSE.logT < recL ? 0.8 : Math.max(0.05, 0.8 - (UNIVERSE.logT - recL) * 1.4);
+    UNIVERSE.pointsMat.uniforms.uPR.value = renderer.getPixelRatio();
+    UNIVERSE.mwW.copy(UNIVERSE.mwPos).multiplyScalar(E);
+    UNIVERSE.ssW.copy(UNIVERSE.ssPos).multiplyScalar(E);
+    UNIVERSE.infoTimer += dtReal;
+    if (UNIVERSE.infoTimer > 0.15) { UNIVERSE.infoTimer = 0; updateUniInfo(); }
+  }
+  function applyUniverseVisibility() {
+    const on = UNIVERSE.on;
+    if (!on) {
+      applyGalaxyVisibility();
+      if (SPACE_SKY.group && !PLANET.on) SPACE_SKY.group.visible = true;
+      if (UNIVERSE.group) UNIVERSE.group.visible = false;
+      return;
+    }
+    if (sunMesh) sunMesh.visible = false;
+    if (sunGlow) sunGlow.visible = false;
+    for (const nm in planetMeshes) planetMeshes[nm].visible = false;
+    if (earthAnchor) earthAnchor.visible = false;
+    if (orbitGroup) orbitGroup.visible = false;
+    for (const nm in cometMeshes) { cometMeshes[nm].head.visible = false; cometMeshes[nm].tail.visible = false; }
+    if (earthTrail) earthTrail.visible = false;
+    if (GALAXY.group) GALAXY.group.visible = false;
+    if (SPACE_SKY.group) SPACE_SKY.group.visible = false;
+    if (BH.group) BH.group.visible = false;
+    if (UNIVERSE.group) UNIVERSE.group.visible = true;
+  }
+  function setUniverse(on, skipFocusRestore) {
+    if (on === UNIVERSE.on) return;
+    UNIVERSE._switching = true;
+    if (on) {
+      if (PLANET.on) setPlanetarium(false);
+      if (GALAXY.on) setGalaxy(false, true);
+      if (GAL.on) setHelical(false);
+      if (PLANET.eclipse) setEclipseSky(false);
+      if (!UNIVERSE.built) buildUniverse();
+      UNIVERSE.prevFocus = focusName;
+      UNIVERSE.on = true;
+      focusBody(null);
+      camDistTarget = 1500;
+      $("sceneBox").classList.add("uniOn");
+      updateUniInfo();
+      log("💥 宇宙の誕生ビュー ON（ビッグバンから現在まで、宇宙の歴史をたどります）", "cool");
+    } else {
+      UNIVERSE.on = false;
+      $("sceneBox").classList.remove("uniOn");
+      if (!skipFocusRestore) focusBody(UNIVERSE.prevFocus || "earth");
+      log("💥 宇宙の誕生ビュー OFF（通常の表示に戻ります）", "");
+    }
+    UNIVERSE._switching = false;
+    $("btnUniverse").classList.toggle("on", UNIVERSE.on);
+    applyUniverseVisibility();
+    refreshViewNote();
+  }
+
   // ================================================================
   // Ver.20261202-18: real star catalog, space-view sky and the
   // planetarium mode.
@@ -26111,7 +27359,17 @@ void main() {
   var PLANET = {
     on: false, built: false, group: null, base: null, spin: null, lines: null,
     yaw: Math.PI, pitch: 0.42, fov: 68,
-    showLines: true, showConstNames: true, showStarNames: true,
+    // Ver.20261202-22: on entry the planetarium shows NO text at all
+    // (constellation lines are drawings and stay on; every label is
+    // opt-in via the panel checkboxes).
+    showLines: true, showConstNames: false, showStarNames: false, showCompass: false,
+    // Ver.20261202-22: ground eclipse view + Sun/Moon markers share
+    // the planetarium mechanism (observer location, LST, alt-az).
+    eclipse: false, showSunMoon: false, pendingEnter: false, aimSunOnce: false,
+    // Ver.20261202-23: sun path + gnomon shadow / meteor showers / Mars trail (all opt-in, default OFF)
+    showSunPath: false, showMeteors: false, showMarsTrail: false,
+    smGroup: null, sunDisc: null, moonBall: null, smLight: null, coronaMesh: null, diamondMesh: null,
+    constSegs: null, hlLines: null, selConst: null,
     LAT: 36.87, LON: 140.02, placeName: "栃木県大田原市", // default: Otawara, Tochigi
     constLabels: [], starLabels: [], compassDivs: [], compassPts: []
   };
@@ -26149,21 +27407,26 @@ void main() {
     const spin = new Group();
     base.add(spin);
     PLANET.spin = spin;
-    spin.add(makeStarPoints(buildStarGeometry(2800, 1.0, 1.0)));
-    spin.add(makeStarPoints(buildMWGeometry(2800)));
+    const _sg = buildStarGeometry(2800, 1.0, 1.0);
+    if (_sg) spin.add(makeStarPoints(_sg)); // Ver.20261202-22: null until the catalog arrives
+    const _mw = buildMWGeometry(2800);
+    if (_mw) spin.add(makeStarPoints(_mw));
     spin.add(buildMWRibbon(2790));
     const cat = getStarCatalog();
     if (cat) {
       const lp = [];
+      PLANET.constSegs = {}; // Ver.20261202-22: per-constellation segments for click picking / highlight
       const v = new Vector3();
       for (const id in cat.constLines) {
+        const mine = [];
         for (const line of cat.constLines[id]) {
           const pts = [];
           for (let o = 0; o + 6 <= line.length; o += 6) {
             pts.push(eqLocalVec(parseInt(line.substr(o, 3), 36) / 100, parseInt(line.substr(o + 3, 3), 36) / 100 - 90, 2795, new Vector3()));
           }
-          for (let k = 0; k + 1 < pts.length; k++) lp.push(pts[k], pts[k + 1]);
+          for (let k = 0; k + 1 < pts.length; k++) { lp.push(pts[k], pts[k + 1]); mine.push(pts[k], pts[k + 1]); }
         }
+        PLANET.constSegs[id] = mine;
       }
       PLANET.lines = new LineSegments(
         new BufferGeometry().setFromPoints(lp),
@@ -26202,6 +27465,7 @@ void main() {
       PLANET.compassPts.push(pair[1]);
     }
     buildPlanAurora(); // Ver.20261202-19: aurora curtains for the current observer (rebuilt on location change)
+    buildEclipseSky(); // Ver.20261202-22: Sun/Moon/corona markers for the ground eclipse view
   }
   var _plv = new Vector3();
   function updPlanDiv(div, wp, show) {
@@ -26216,7 +27480,7 @@ void main() {
   }
   function updatePlanetLabels() {
     if (!PLANET.built) return;
-    for (let i = 0; i < PLANET.compassDivs.length; i++) updPlanDiv(PLANET.compassDivs[i], PLANET.compassPts[i], true);
+    for (let i = 0; i < PLANET.compassDivs.length; i++) updPlanDiv(PLANET.compassDivs[i], PLANET.compassPts[i], PLANET.showCompass); // Ver.20261202-22: compass text is opt-in too
     for (const c of PLANET.constLabels) {
       const w = PLANET.spin.localToWorld(_plv.copy(c.pos));
       updPlanDiv(c.div, w, PLANET.showConstNames && w.y > -60);
@@ -26274,13 +27538,20 @@ void main() {
   }
   function setPlanetarium(on) {
     if (on === PLANET.on) return;
-    setPlanBarFold(false); // Ver.20261202-20: the bar always starts open; leaving the planetarium resets the fold
-    $("sceneBox").classList.toggle("planetOn", on); // Ver.20261202-20: bottom-bar layout (hint off, note moves to the top-left)
+    if (on && !getStarCatalog()) {
+      // Ver.20261202-22: the star catalog is lazy-loaded; enter as
+      // soon as it arrives and say so instead of breaking.
+      PLANET.pendingEnter = true;
+      log("🔭 星データを読み込み中です…（届きしだいプラネタリウムを開きます）", "cool");
+      lazyLoad("stars", () => { if (PLANET.pendingEnter) { PLANET.pendingEnter = false; setPlanetarium(true); if (PLANET.eclipseWanted) { PLANET.eclipseWanted = false; setEclipseSky(true); } } });
+      return;
+    }
+    $("sceneBox").classList.toggle("planetOn", on); // Ver.20261202-20: layout while the planetarium is on (probe off, note at the top-left)
     if (on) {
       if (!PLANET.built) buildPlanetarium();
       if (GALAXY.on) setGalaxy(false, true);
       if (GAL.on) setHelical(false);
-      if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
+      if (UNIVERSE.on) setUniverse(false, true); // Ver.20261202-21: view modes are mutually exclusive
       PLANET.on = true;
       PLANET.yaw = Math.PI; // face south
       PLANET.pitch = 0.42;
@@ -26290,21 +27561,23 @@ void main() {
       camera.far = 9000;
       camera.updateProjectionMatrix();
       if (targetMarker) targetMarker.visible = false;
-      $("planBar").style.display = "flex";
       log("\u{1F52D} プラネタリウム ON（栃木県大田原市・北緯36.87° 東経140.02° の空）", "cool");
     } else {
       PLANET.on = false;
+      PLANET.eclipse = false; // Ver.20261202-22: leaving the planetarium also leaves the ground eclipse view
+      const bv = $("btnEclipseView"); if (bv) bv.classList.remove("on");
+      clearConstHighlight();
       camera.fov = 46;
       camera.near = 0.05;
       camera.far = 9000;
       camera.updateProjectionMatrix();
-      $("planBar").style.display = "none";
       hidePlanLabels();
       log("\u{1F52D} プラネタリウム OFF（通常の表示に戻ります）", "");
     }
     $("btnPlanet").classList.toggle("on", PLANET.on);
     applyPlanetVisibility();
     refreshViewNote();
+    if (on && (PLANET.eclipse || PLANET.aimSunOnce)) { PLANET.aimSunOnce = false; aimPlanetCamera(); }
   }
   function planetSeason(month, day) {
     // jump the sim clock to 21:00 JST (12:00 UTC) on a mid-season
@@ -26318,6 +27591,594 @@ void main() {
     S.simDays = (Date.UTC(y, month - 1, day, 12, 0, 0) - BASE_DATE_MS) / 864e5;
     const names = { 1: "冬", 4: "春", 7: "夏", 10: "秋" };
     log("\u{1F52D} プラネタリウム：" + (names[month] || "") + "の星空（" + month + "月" + day + "日 21時）へジャンプ", "cool");
+  }
+  // ================================================================
+  // Ver.20261202-22: lazy data loading / ground eclipse view /
+  // place jump / learning presets / zukan cards / help / PNG.
+  // ================================================================
+  var LAZY_FILES = {
+    stars: "js/data_stars.js", elevation: "js/data_elevation.js",
+    borders: "js/data_borders.js", quakes: "js/data_quakes.js",
+    storms: "js/data_storms.js", cities: "js/data_cities.js",
+    population: "js/data_population.js", constellations: "js/data_constellations.js"
+  };
+  var LAZY = {}; // name -> { state, cbs }
+  function lazyLoad(name, cb) {
+    const st = LAZY[name];
+    if (st && st.state === "done") { if (cb) cb(); return; }
+    if (st && st.state === "loading") { if (cb) st.cbs.push(cb); return; }
+    LAZY[name] = { state: "loading", cbs: cb ? [cb] : [] };
+    const sc = document.createElement("script");
+    sc.src = LAZY_FILES[name];
+    sc.onload = () => {
+      const e = LAZY[name]; e.state = "done";
+      onLazyArrived(name);
+      const cbs = e.cbs.slice(); e.cbs.length = 0;
+      for (const f of cbs) { try { f(); } catch (err) {} }
+    };
+    sc.onerror = () => { const e = LAZY[name]; if (e) { e.state = "error"; e.cbs.length = 0; } };
+    document.head.appendChild(sc);
+  }
+  function onLazyArrived(name) {
+    if (name === "stars") { if (typeof buildSpaceSky === "function" && SPACE_SKY && !SPACE_SKY.group) buildSpaceSky(); }
+    else if (name === "elevation") { decodeElev(); initDisaster(); }
+    else if (name === "borders") dzBuildBorders();
+    else if (name === "quakes") dzFillQuakes();
+    else if (name === "storms") dzFillStorms();
+  }
+  function lazyStart() {
+    const ric = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 1500);
+    ric(() => lazyLoad("stars", () => ric(() => lazyLoad("elevation", () => ric(() => {
+      lazyLoad("borders"); lazyLoad("quakes"); lazyLoad("storms");
+      ric(() => { lazyLoad("cities"); lazyLoad("population"); lazyLoad("constellations"); });
+    })))));
+  }
+  // ---- ground eclipse view (planetarium rig) ----------------------
+  // Sun/Moon markers live in PLANET.spin (equatorial embedding), so
+  // the existing horizon frame + LST spin puts them at the correct
+  // altitude/azimuth for the observer. Display angular radii are
+  // exaggerated (Sun 1.5 deg, Moon 2.3 deg; documented in the
+  // manual) so an eclipse can be watched comfortably.
+  var SKY_DIST = 2700;
+  var SKY_SUN_R = SKY_DIST * Math.tan(1.5 * DEG);
+  var SKY_MOON_R = SKY_DIST * Math.tan(3.4 * DEG);
+  var SKY_FACE_Z = new Vector3(0, 0, 1);
+  function buildEclipseSky() {
+    const g = new Group();
+    g.visible = false;
+    PLANET.smGroup = g;
+    PLANET.spin.add(g);
+    const sun = new Mesh(new CircleGeometry(SKY_SUN_R, 40), new MeshBasicMaterial({ color: 0xffe98a, transparent: true, depthWrite: false }));
+    sun.renderOrder = 5;
+    PLANET.sunDisc = sun;
+    g.add(sun);
+    const cm = new Mesh(new PlaneGeometry(SKY_SUN_R * 9.4, SKY_SUN_R * 9.4), new MeshBasicMaterial({ map: makeCoronaTexture(), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+    cm.renderOrder = 6;
+    PLANET.coronaMesh = cm;
+    g.add(cm);
+    const dm = new Mesh(new PlaneGeometry(SKY_SUN_R * 3.4, SKY_SUN_R * 3.4), new MeshBasicMaterial({ map: makeGlowTexture(), color: 0xfff6d8, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+    dm.renderOrder = 7;
+    PLANET.diamondMesh = dm;
+    g.add(dm);
+    const moon = new Mesh(new SphereGeometry(SKY_MOON_R, 28, 20), new MeshPhongMaterial({ color: 0xb8bec6, shininess: 4 }));
+    moon.renderOrder = 5;
+    PLANET.moonBall = moon;
+    g.add(moon);
+    const dl = new PointLight(0xffffff, 2.4, 0, 0); // the bundled three.js exposes PointLight (not DirectionalLight)
+    PLANET.smLight = dl;
+    g.add(dl);
+  }
+  var _skyA = new Vector3(), _skyX = new Vector3(), _skyZ = new Vector3(), _skyD = new Vector3(), _skyP = new Vector3(), _skyEW = new Vector3(), _skySunW = new Vector3(), _skyMoonW = new Vector3();
+  function skyBasis() {
+    const tau = S.tilt * DEG;
+    _skyA.set(Math.sin(tau) * Math.cos(AXIS_LON), Math.cos(tau), Math.sin(tau) * Math.sin(AXIS_LON));
+    const sun0 = new Vector3(-1, 0, 0);
+    const u = sun0.addScaledVector(_skyA, -sun0.dot(_skyA)).normalize();
+    _skyX.copy(u).applyAxisAngle(_skyA, -RA_SUN_EPOCH * DEG);
+    _skyZ.crossVectors(_skyX, _skyA);
+  }
+  function skyPlace(obj, worldDir) {
+    _skyD.set(worldDir.dot(_skyX), worldDir.dot(_skyA), worldDir.dot(_skyZ));
+    const dec = Math.asin(clamp2(_skyD.y, -1, 1));
+    const ra = Math.atan2(-_skyD.z, _skyD.x);
+    obj.position.copy(eqLocalVec(ra / DEG, dec / DEG, SKY_DIST, _skyP));
+  }
+  function skyFace(m) { m.quaternion.setFromUnitVectors(SKY_FACE_Z, _skyP.copy(m.position).multiplyScalar(-1).normalize()); }
+  function updateEclipseSky() {
+    if (!PLANET.built || !PLANET.smGroup) return;
+    PLANET.spin.rotation.y = -planetLST(); // keep the world transform in sync NOW (aiming code reads world positions before the next animate frame)
+    const show = PLANET.on && (PLANET.eclipse || PLANET.showSunMoon);
+    PLANET.smGroup.visible = !!show;
+    if (!show) return;
+    skyBasis();
+    earthAnchor.getWorldPosition(_skyEW);
+    _skySunW.copy(sunMesh.position).sub(_skyEW).normalize();
+    moonMesh.getWorldPosition(_skyMoonW);
+    _skyMoonW.sub(_skyEW).normalize();
+    skyPlace(PLANET.sunDisc, _skySunW);
+    skyPlace(PLANET.moonBall, _skyMoonW);
+    skyFace(PLANET.sunDisc);
+    PLANET.coronaMesh.position.copy(PLANET.sunDisc.position);
+    skyFace(PLANET.coronaMesh);
+    // corona + diamond ring: same coverage formulation as the space
+    // view (updateCorona), with the display angular radii, and the
+    // corona is gated on the eclipse judgement being "total".
+    const sep = Math.acos(clamp2(_skySunW.dot(_skyMoonW), -1, 1));
+    const q = (3.4 * DEG - sep) / (1.5 * DEG);
+    let cor = 0, dia = 0;
+    const st = ECL_CUR && ECL_CUR.solar;
+    if (st && st.type === "total" && S.moonOn) {
+      const t = clamp2((q - 0.5) / 0.5, 0, 1);
+      cor = t * t * (3 - 2 * t);
+      const dq = (q - 1) / 0.13;
+      dia = Math.exp(-dq * dq);
+    }
+    PLANET.coronaMesh.material.opacity = cor * 0.95;
+    PLANET.coronaMesh.visible = cor > 0.01;
+    PLANET.diamondMesh.material.opacity = dia * 0.9;
+    PLANET.diamondMesh.visible = dia > 0.01;
+    if (dia > 0.01) {
+      _skyP.copy(PLANET.moonBall.position).sub(PLANET.sunDisc.position);
+      const l = _skyP.length() || 1;
+      PLANET.diamondMesh.position.copy(PLANET.sunDisc.position).addScaledVector(_skyP, -SKY_SUN_R / l);
+      skyFace(PLANET.diamondMesh);
+    }
+    // moon shading: sunlight comes from the Sun marker, so the phase
+    // is geometric; the tint follows the eclipse state (blood moon).
+    PLANET.smLight.position.copy(PLANET.sunDisc.position);
+    const mt = PLANET.moonBall.material;
+    mt.color.setRGB(0.78 * moonTintCur[0], 0.78 * moonTintCur[1], 0.78 * moonTintCur[2]);
+    mt.emissive.setRGB(0.10 * moonTintCur[0], 0.10 * moonTintCur[1], 0.10 * moonTintCur[2]);
+  }
+  function syncBodyMeshesForSky() {
+    // mesh positions are normally synced from the N-body state inside
+    // animate(); after a synchronous time jump (learning presets) they
+    // are stale, so sync the bodies the sky markers depend on first.
+    const sb = getBody(sys, "sun"), eb = getBody(sys, "earth");
+    if (sb && sunMesh) sunMesh.position.set(sb.pos[0] * DISP, sb.pos[1] * DISP, sb.pos[2] * DISP).add(GAL.off);
+    if (eb && earthAnchor) earthAnchor.position.set(eb.pos[0] * DISP, eb.pos[1] * DISP, eb.pos[2] * DISP).add(GAL.off);
+    const mb = getBody(sys, "moon");
+    if (mb && eb && S.moonOn && moonMesh) {
+      const rx = mb.pos[0] - eb.pos[0], ry = mb.pos[1] - eb.pos[1], rz = mb.pos[2] - eb.pos[2];
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      moonMesh.position.set(rx / rl * 4.2 * S.moonDistMul, ry / rl * 4.2 * S.moonDistMul, rz / rl * 4.2 * S.moonDistMul);
+    }
+  }
+  function aimPlanetCamera() {
+    if (!PLANET.built || !PLANET.sunDisc) return;
+    syncBodyMeshesForSky();
+    updateEclipseSky();
+    scene.updateMatrixWorld(true);
+    const target = (PLANET.eclipse && ECL_CUR.lunar && ECL_CUR.lunar.type === "total") ? PLANET.moonBall : PLANET.sunDisc;
+    target.getWorldPosition(_skyP);
+    const l = _skyP.length() || 1;
+    PLANET.pitch = clamp2(Math.asin(clamp2(_skyP.y / l, -1, 1)), -1.45, 1.55);
+    PLANET.yaw = Math.atan2(_skyP.x, -_skyP.z);
+  }
+  function setEclipseSky(on) {
+    if (on === PLANET.eclipse) return;
+    if (on) {
+      if (!PLANET.on) {
+        PLANET.eclipseWanted = true;
+        setPlanetarium(true);
+        if (!PLANET.on) return; // star catalog still loading; the pending-enter hook retries
+      }
+      PLANET.eclipse = true;
+      PLANET.showSunMoon = true;
+      const csm = $("chkPlanSunMoon"); if (csm) csm.checked = true;
+      $("btnEclipseView").classList.add("on");
+      aimPlanetCamera();
+      log("🌑 日食を地表から見る：観測地（" + (PLANET.placeName || "指定地点") + "）に立って空を見上げています", "cool");
+    } else {
+      PLANET.eclipse = false;
+      $("btnEclipseView").classList.remove("on");
+      if (PLANET.on) setPlanetarium(false);
+    }
+  }
+  // ---- place jump ---------------------------------------------------
+  function jumpToPlace(lat, lon, name) {
+    if (GALAXY.on) setGalaxy(false, true);
+    if (UNIVERSE.on) setUniverse(false, true);
+    if (PLANET.on) setPlanetarium(false);
+    if (GAL.on) setHelical(false);
+    if (S.histMode) {
+      S.histMode = false;
+      $("btnHist").textContent = "\u{1F4C8} 実績モード（1960年〜）";
+      $("histOut").textContent = "";
+    }
+    focusBody("earth");
+    scene.updateMatrixWorld(true);
+    const eb = getBody(sys, "earth");
+    _skyEW.set(eb.pos[0] * DISP, eb.pos[1] * DISP, eb.pos[2] * DISP);
+    _skySunW.copy(sunMesh.position).sub(_skyEW);
+    const q = new Quaternion();
+    spinGroup.getWorldQuaternion(q).invert();
+    _skyD.copy(_skySunW).applyQuaternion(q).normalize();
+    const sub = vec3ToLatLon(_skyD); // sub-solar point in surface coordinates
+    const deltaDeg = ((lon - sub.lon) % 360 + 360) % 360;
+    let days = deltaDeg / 360 * 0.9973, total = days;
+    while (days > 0) {
+      const stp = Math.min(days, 2);
+      stepSystem(sys, stp / 365.25, 0.25);
+      S.simDays += stp;
+      S.spinAngle += stp * Math.PI * 2 * S.rotMul;
+      days -= stp;
+    }
+    if (total > 0) {
+      S.dust *= Math.pow(0.5, total / S.dustHalfDays); if (S.dust < 4e-3) S.dust = 0;
+      S.aerosol *= Math.pow(0.5, total / 450); if (S.aerosol < 4e-3) S.aerosol = 0;
+    }
+    spinGroup.rotation.y = S.spinAngle;
+    scene.updateMatrixWorld(true);
+    const qw = new Quaternion();
+    spinGroup.getWorldQuaternion(qw);
+    _skyD.copy(latLonToVec3(lat, lon, 1, _skyP)).applyQuaternion(qw);
+    camFly = null;
+    camTheta = Math.atan2(_skyD.z, _skyD.x);
+    camPhi = clamp2(Math.acos(clamp2(_skyD.y, -1, 1)), 0.06, Math.PI - 0.06);
+    camDistTarget = 3.2;
+    S.playing = false;
+    $("btnPlay").textContent = "▶ 再生";
+    log("🧭 " + name + " へジャンプ：昼の姿で停止しました", "cool");
+  }
+  // ---- learning presets ----------------------------------------------
+  function advanceSimTo(dateMs) {
+    let days = (dateMs - BASE_DATE_MS) / 864e5 - S.simDays;
+    if (days <= 0) return;
+    const total = days;
+    while (days > 0) {
+      const stp = Math.min(days, 5);
+      stepSystem(sys, stp / 365.25, 0.25);
+      S.simDays += stp;
+      S.spinAngle += stp * Math.PI * 2 * S.rotMul;
+      days -= stp;
+    }
+    S.dust *= Math.pow(0.5, total / S.dustHalfDays); if (S.dust < 4e-3) S.dust = 0;
+    S.aerosol *= Math.pow(0.5, total / 450); if (S.aerosol < 4e-3) S.aerosol = 0;
+    spinGroup.rotation.y = S.spinAngle;
+  }
+  function learnPreset(kind) {
+    const exitModes = () => {
+      if (GALAXY.on) setGalaxy(false, true);
+      if (UNIVERSE.on) setUniverse(false, true);
+      if (GAL.on) setHelical(false);
+    };
+    if (kind === "diurnal") {
+      exitModes();
+      planetApplyLocation(36.87, 140.02, "栃木県大田原市");
+      setPlanetarium(true);
+      planetSeason(simDate().getUTCMonth() + 1, 15);
+      PLANET.showLines = true;
+      const cl = $("chkPlanLines"); if (cl) { cl.checked = true; if (PLANET.lines) PLANET.lines.visible = true; }
+      setTimeRate(0.0417);
+      S.playing = true; $("btnPlay").textContent = "⏸ 一時停止";
+      log("📚 学習プリセット：日周運動（プラネタリウムで星空が1時間に15°回ります）", "cool");
+    } else if (kind === "seasons") {
+      exitModes();
+      const now = simDate();
+      let y = now.getUTCFullYear();
+      let target = Date.UTC(y, 5, 21, 3, 0, 0); // June solstice, 12:00 JST
+      if (target <= now.getTime()) target = Date.UTC(y + 1, 5, 21, 3, 0, 0);
+      advanceSimTo(target);
+      planetApplyLocation(36.87, 140.02, "栃木県大田原市");
+      PLANET.showSunMoon = true;
+      const csm = $("chkPlanSunMoon"); if (csm) csm.checked = true;
+      PLANET.aimSunOnce = true;
+      setPlanetarium(true);
+      if (PLANET.on) { PLANET.aimSunOnce = false; aimPlanetCamera(); } // aim at the Sun, high in the southern sky at noon on the solstice
+      S.playing = false; $("btnPlay").textContent = "▶ 再生";
+      log("📚 学習プリセット：年周運動と季節（夏至の正午、太陽が一番高い日です）", "cool");
+    } else if (kind === "moonphase") {
+      exitModes();
+      if (PLANET.on) setPlanetarium(false);
+      focusBody("earth");
+      camDistTarget = 8;
+      setTimeRate(1);
+      S.playing = true; $("btnPlay").textContent = "⏸ 一時停止";
+      log("📚 学習プリセット：月の満ち欠け（1日/秒で月の形が変わります）", "cool");
+    } else if (kind === "venusphase") {
+      exitModes();
+      if (PLANET.on) setPlanetarium(false);
+      focusBody("venus");
+      setTimeRate(7);
+      S.playing = true; $("btnPlay").textContent = "⏸ 一時停止";
+      log("📚 学習プリセット：金星の満ち欠け（金星を追います。太陽の光が当たる部分の見え方が変わります）", "cool");
+    } else if (kind === "solarscale") {
+      exitModes();
+      if (PLANET.on) setPlanetarium(false);
+      focusBody(null);
+      camFly = null;
+      camPhi = 0.12; // look down from above the north pole: everything goes counterclockwise
+      camDistTarget = 900;
+      setTimeRate(30);
+      S.playing = true; $("btnPlay").textContent = "⏸ 一時停止";
+      log("📚 学習プリセット：太陽系のスケール（北極の上空から見下ろすと、惑星は反時計回りに公転します）", "cool");
+    } else if (kind === "galaxy") {
+      if (PLANET.on) setPlanetarium(false);
+      if (UNIVERSE.on) setUniverse(false, true);
+      if (GAL.on) setHelical(false);
+      setGalaxy(true);
+      log("📚 学習プリセット：銀河系（直径は約10万光年。中心には いて座A* があります）", "cool");
+    } else if (kind === "marsretro") {
+      // Ver.20261202-23: Mars retrograde, from this app's own N-body.
+      exitModes();
+      if (PLANET.on) setPlanetarium(false);
+      const iv = marsRetroIntervalNear(S.simDays, true);
+      if (!iv) { log("🔴 火星の逆行：これから先の計算範囲に逆行が見つかりませんでした", "hot"); return; }
+      advanceSimTo(BASE_DATE_MS + (iv.start - 30) * 864e5);
+      focusBody(null);
+      camFly = null;
+      camPhi = 0.10; // look down from above the north pole: Earth overtakes Mars
+      camDistTarget = 300;
+      setTimeRate(3);
+      S.playing = true; $("btnPlay").textContent = "⏸ 一時停止";
+      MARSRETRO.builtFor = null; // rebuild the sky trail for this window
+      log("📚 学習プリセット：火星の逆行（北極の上空から、地球が火星を追い越す様子を見ます。プラネタリウムで「火星の軌跡」を出すと、空での逆行ループも見えます）", "cool");
+    }
+  }
+  // ---- zukan (encyclopedia) cards ----------------------------------
+  // Style follows the JAXA Kids zukan reference the user supplied:
+  // furigana on hard kanji, short headed paragraphs, one striking
+  // number, one honest "not yet known". All text written for this
+  // app; values are the standard published ones.
+  var ZUKAN = {
+    sun: { name: "太陽", catch: "私たちの命と光のもと。太陽系の中心の星",
+      data: [["直径", "約139万 km（地球の約109倍）"], ["重さ", "地球の約33万倍"], ["表面の温度", "約6,000度"], ["中心の温度", "約1,600万度"], ["年齢", "約46億年"]],
+      secs: [["太陽の光", "太陽の中心では<ruby>核融合<rt>かくゆうごう</rt></ruby>（原子核どうしがくっつく反応）で光と熱が生まれます。中心で生まれた光が表面に出るまでには約100万年もかかりますが、表面から地球までは約8分で届きます。"],
+             ["コロナのふしぎ", "皆既日食のときに見える太陽の大気「コロナ」は100万度以上もあります。表面（約6,000度）よりずっと熱いのです。"]],
+      surprise: "太陽の中には地球が約130万個も入ります。重さは太陽系ぜんぶの重さの99.8%を占めます。",
+      unknown: "コロナが表面より熱くなる理由は、まだ完全には解き明かされていません。",
+      test: "太陽は自分で光る星（恒星）。太陽の光が地球に届くまで約8分かかります。" },
+    mercury: { name: "水星", catch: "一番小さくて、一番速い惑星",
+      data: [["直径", "4,879 km"], ["太陽からの距離", "約5,800万 km"], ["公転周期（1年）", "88日"], ["自転周期（1日）", "59日"], ["衛星の数", "0"], ["表面の温度", "昼 約430度／夜 約−180度"]],
+      secs: [["クレーターだらけ", "大気がほとんどないので、隕石がぶつかった跡（クレーター）がそのまま残っています。月の表面とよく似ています。"],
+             ["昼と夜の温度差", "昼は430度、夜は−180度。差は600度以上で、太陽系で一番大きな温度差の惑星です。"]],
+      surprise: "1年は88日しかないのに、昼の長さ（太陽が2回上る間隔）は地球の176日分もあります。",
+      unknown: "中心にある鉄の核（かく）が、なぜこんなに大きいのかは完全には分かっていません。",
+      test: "水星は太陽に一番近い惑星で、大気がほとんどありません。" },
+    venus: { name: "金星", catch: "一番熱くて、朝と夕方だけ光る星",
+      data: [["直径", "12,104 km"], ["太陽からの距離", "約1億800万 km"], ["公転周期（1年）", "225日"], ["自転周期（1日）", "243日（反対向き）"], ["衛星の数", "0"], ["表面の温度", "約460度"]],
+      secs: [["明けの明星・よいの明星", "金星は地球より内側を回る内惑星です。だから真夜中には見えず、明け方か夕方にだけ明るく輝きます。"],
+             ["満ち欠け", "望遠鏡で見ると、金星も月のように満ち欠けします。地球との位置関係で、光る部分の形と大きさが変わります。このソフトでも確かめられます。"]],
+      surprise: "厚い雲と二酸化炭素の温室効果で、表面は鉛（なまり）もとける460度。太陽に近い水星より熱い惑星です。",
+      unknown: "大昔の金星に海があったのかどうかは、まだ決着していません。",
+      test: "金星は内惑星なので真夜中には見えません。明けの明星・よいの明星だけです。" },
+    earth: { name: "地球", catch: "水と命のある、青い惑星",
+      data: [["直径", "12,742 km"], ["太陽からの距離", "約1億5,000万 km（1 AU）"], ["公転周期（1年）", "365.25日"], ["自転周期（1日）", "24時間"], ["衛星の数", "1（月）"], ["平均気温", "約15度"]],
+      secs: [["地軸の傾き", "地球の自転の軸（地軸）は約23.4°傾いたまま太陽のまわりを回ります。この傾きと公転で、太陽の当たる場所が変わり、季節が生まれます。"],
+             ["液体の水", "表面の約7割が海です。液体の水が表面にたくさんあるのは、今のところ地球だけです。"]],
+      surprise: "地球は1秒間に約30 kmという速さで太陽のまわりを回っています。それでも私たちは振り落とされません。",
+      unknown: "地球で命がどうやって生まれたのかは、今も研究が続いています。",
+      test: "季節ができる一番の理由は、地軸の傾き（約23.4°）と公転です。" },
+    moon: { name: "月", catch: "地球の一番近くのお月さま",
+      data: [["直径", "3,474 km（地球の約4分の1）"], ["地球からの距離", "約38万 km"], ["公転周期", "27.3日"], ["自転周期", "27.3日"], ["表面の温度", "昼 約110度／夜 約−170度"]],
+      secs: [["満ち欠け", "月は自分では光らず、太陽の光を反射して光ります。太陽・月・地球の位置関係で、光る部分の見え方が変わり、新月・三日月・満月と形が変わります。"],
+             ["いつも同じ顔", "月の自転と公転は同じ27.3日です。だから地球からはいつも同じ面しか見えません。裏側が見えたのは探査機の写真が初めてでした。"]],
+      surprise: "月は1年に約4 cmずつ、地球から遠ざかっています。",
+      unknown: "月の中心部がどうなっているかは、まだよく分かっていません。",
+      test: "月の満ち欠けは約29.5日で1周します。自転と公転の周期が同じなので、いつも同じ面を向けています。" },
+    mars: { name: "火星", catch: "赤い砂漠（さばく）の惑星",
+      data: [["直径", "6,779 km"], ["太陽からの距離", "約2億2,800万 km"], ["公転周期（1年）", "687日"], ["自転周期（1日）", "24.6時間"], ["衛星の数", "2"], ["平均気温", "約−60度"]],
+      secs: [["赤い理由", "表面の岩や砂に鉄が多くふくまれ、それが酸化（さびること）した色です。夜空でも赤っぽく見えます。"],
+             ["一番高い山", "オリンポス山は高さ約25,000 m。エベレストの約3倍で、太陽系で一番高い火山です。"]],
+      surprise: "昔の火星には川や湖があった跡が残っています。今は地下に氷があると考えられています。",
+      unknown: "地下にどれだけ水（氷）があるのか、昔の命の痕跡があるのかは、探査が続いています。",
+      test: "火星は地球型惑星（岩の惑星）。衛星は2つあります。" },
+    jupiter: { name: "木星", catch: "太陽系最大の、ガスの巨人",
+      data: [["直径", "139,820 km（地球の約11倍）"], ["太陽からの距離", "約7億8,000万 km"], ["公転周期（1年）", "約12年"], ["自転周期（1日）", "約10時間"], ["衛星の数", "95"], ["雲の上の温度", "約−110度"]],
+      secs: [["大赤斑（だいせきはん）", "表面に見える大きな赤い渦は、300年以上も続いている巨大な嵐です。地球がまるごと入る大きさがあります。"],
+             ["速い自転", "一番大きな惑星なのに、自転は一番速く、1日は約10時間しかありません。そのため赤道が少し膨らんでいます。"]],
+      surprise: "木星の重さは、ほかの7つの惑星を全部合わせた重さの2倍以上あります。",
+      unknown: "木星の中心に何があるのか（固い核があるのか）は、探査機ジュノーなどの観測で調べている最中です。",
+      test: "木星は木星型惑星（ガスの惑星）で、太陽系で一番大きな惑星です。" },
+    saturn: { name: "土星", catch: "大きな輪を持つ惑星",
+      data: [["直径", "116,460 km"], ["太陽からの距離", "約14億 km"], ["公転周期（1年）", "約29年"], ["自転周期（1日）", "約10.7時間"], ["衛星の数", "274（2025年発表）"], ["雲の上の温度", "約−140度"]],
+      secs: [["輪の正体", "輪は1枚の板ではなく、氷と岩の小さな粒が無数に集まったものです。幅は約28万 kmもありますが、厚さは薄いところで約10 mしかありません。"],
+             ["水に浮く？", "土星の平均の密度は水より小さいです。土星が入る大きな水槽があれば、浮いてしまうほどです。"]],
+      surprise: "輪の幅は、地球を約22個並べた長さにあたります。",
+      unknown: "輪がいつできたのか（約1億年前という説など）は、まだ議論が続いています。",
+      test: "土星の輪は、氷と岩の粒の集まりです。" },
+    uranus: { name: "天王星", catch: "横倒しで回る、青緑の惑星",
+      data: [["直径", "50,724 km"], ["太陽からの距離", "約29億 km"], ["公転周期（1年）", "約84年"], ["自転周期（1日）", "約17時間（横倒し）"], ["衛星の数", "29"], ["大気の温度", "約−195度"]],
+      secs: [["横倒しの自転", "自転の軸が約98°も傾いていて、横倒しで転がるように太陽のまわりを回ります。そのため場所によっては約21年も季節が続きます。"],
+             ["青緑色の理由", "大気にふくまれるメタンという気体が、赤い光を吸収して青緑色に見せます。"]],
+      surprise: "大気の温度は−224度を記録したことがあり、太陽系で一番冷たい大気です。",
+      unknown: "なぜ横倒しになったのかは、大きな天体がぶつかったという説が有力ですが、確かな証拠はまだありません。",
+      test: "天王星は横倒し（約98°）で自転する惑星です。" },
+    neptune: { name: "海王星", catch: "一番遠くて、風が一番速い惑星",
+      data: [["直径", "49,244 km"], ["太陽からの距離", "約45億 km"], ["公転周期（1年）", "約165年"], ["自転周期（1日）", "約16時間"], ["衛星の数", "16"], ["雲の上の温度", "約−200度"]],
+      secs: [["計算で見つかった惑星", "1846年、天王星の動きのずれから「この先に惑星があるはず」と計算で予言され、その場所で見つかりました。"],
+             ["最速の風", "風の速さは時速2,000 km以上。太陽系で一番速い風が吹く惑星です。"]],
+      surprise: "発見された1846年から、太陽のまわりをやっと1周したところです（1年＝165年）。",
+      unknown: "内部では高い圧力でダイヤモンドの雨が降るという説があり、実験で確かめられつつあります。",
+      test: "海王星は太陽から一番遠い惑星です。" },
+    halley: { name: "ハレー彗星", catch: "約76年ごとに帰ってくる、有名な彗星（すいせい）",
+      data: [["公転周期", "約76年"], ["核の大きさ", "約15 × 8 km"], ["次に来る年", "2061年ごろ"]],
+      secs: [["尾の正体", "彗星は氷と塵（ちり）でできた「汚れた雪玉」です。太陽に近づくと氷がとけてガスと塵が流れ出し、長い尾になります。"],
+             ["昔の記録", "昔から世界中で観測され、1066年の出来事を描いた絵にも登場します。日本でも古い記録が残っています。"]],
+      surprise: "前回地球に近づいたのは1986年。次は2061年です。",
+      unknown: "核の内部がどうなっているかは、まだよく分かっていません。",
+      test: "彗星は氷と塵のかたまりで、太陽に近づくと尾が伸びます。" },
+    encke: { name: "エンケ彗星", catch: "約3.3年で回る、短距離ランナーの彗星",
+      data: [["公転周期", "約3.3年"], ["核の大きさ", "約4.8 km"]],
+      secs: [["短い周期", "知られている周期彗星の中で、最も短いクラス（約3.3年）で太陽のまわりを回ります。ハレー彗星よりずっと頻繁に帰ってきます。"]],
+      surprise: "ハレー彗星が1周する間に、エンケ彗星は約23周もします。",
+      unknown: "何度も太陽に近づいて、氷がどれだけ残っているかは観測が続いています。",
+      test: "彗星の周期はさまざまで、エンケ彗星は約3.3年、ハレー彗星は約76年です。" },
+    blackhole: { name: "ブラックホール", catch: "光さえ出られない、重力がとても強い天体",
+      data: [["シュワルツシルト半径 rs", "2GM/c²（質量に比例）"], ["光子球", "1.5 rs"], ["最内安定円軌道", "3 rs"]],
+      secs: [["境目（さかいめ）", "シュワルツシルト半径は「この中に入ると光でも出られない」という境目の大きさです。太陽の重さ1つ分で約3 kmです。"],
+             ["時計の遅れ", "ブラックホールの近くでは、遠くにいる人から見ると時計がゆっくり進みます。一般相対性理論の式 √(1−rs/r) で計算できます。"]],
+      surprise: "このソフトに置いたブラックホールは、重力の計算に実際に加わり、近づいた惑星を飲みこみます。",
+      unknown: "中心（特異点）で何が起きているのかは、今の物理学では説明できません。",
+      test: "シュワルツシルト半径は質量に比例します。太陽質量1つ分で約3 kmです。" },
+    sgra: { name: "いて座A*（エースター）", catch: "私たちの銀河の中心にある、巨大なブラックホール",
+      data: [["重さ", "太陽の約430万倍"], ["シュワルツシルト半径", "約1,270万 km"], ["地球からの距離", "約2万6,000光年"], ["ある場所", "天の川銀河の中心"]],
+      secs: [["銀河の中心", "いて座の方向、銀河の中心にあります。まわりの星が速く回る様子から、重さが計算されました。2022年には姿の撮影にも成功しています。"],
+             ["本当はとても暗い", "このソフトの円盤は「0.1エディントン」という仮定の明るさで描いています。本物は材料の落ち方がとても少なく、明るさはその約10億分の1（約10⁻⁹倍）ほどしかありません。"]],
+      surprise: "重さは太陽の約430万倍なのに、境目の大きさは太陽〜地球の距離の約12分の1ほどです。",
+      unknown: "どうやってこんなに大きく育ったのかは、今も研究が続いています。",
+      test: "天の川銀河の中心には、超大質量ブラックホール「いて座A*」があります。" },
+    wormhole: { name: "ワームホール", catch: "遠く離れた場所どうしをつなぐ、理論上の近道（まだ見つかっていません）",
+      data: [["見つかっているか", "いいえ（理論上の存在）"], ["考えた人", "アインシュタインとローゼン（1935年）ほか"], ["通りぬけの条件", "「エキゾチック物質」という未知の物質が必要と考えられています"]],
+      secs: [["2つの口", "ワームホールには入口と出口の2つの「口」があると考えられています。入口に入ると、宇宙を近道して出口から出られる、という理論上の仕組みです。このソフトでは、光の粒が入口に入って出口から出る様子を模式図で見せています。"],
+             ["アインシュタイン‐ローゼン橋", "一般相対性理論の計算から出てくる、時空の橋のような構造です。ただし計算では、橋は一瞬でつぶれてしまうため、そのままでは通りぬけできません。"]],
+      surprise: "このソフトの入口と出口は、太陽のまわり6 AU（地球と太陽の距離の6倍）の軌道を、反対側どうしで回っています。",
+      unknown: "ワームホールが本当に存在するのか、作れるのかは、全く分かっていません。見つけた人もまだいません。",
+      test: "ワームホールは理論上の存在で、まだ発見されていません。" },
+    whitehole: { name: "ホワイトホール", catch: "何も入ることができず、出るだけの理論上の天体（まだ見つかっていません）",
+      data: [["見つかっているか", "いいえ（理論上の存在）"], ["ブラックホールとの関係", "ブラックホールの「時間反転」と考えられています"], ["入ること", "光でも入ることはできません（出すだけ）"]],
+      secs: [["出すだけの天体", "ブラックホールが何でも飲みこむのに対して、ホワイトホールは光や物質を外へ出すだけで、何も入ることができないと考えられています。数式の上では、ブラックホールの時間を逆向きに再生した姿です。"],
+             ["本当にあるの？", "計算の答えとしては出てきますが、自然の中に本当にあるのかは分かっていません。見つけた人もまだいません。このソフトでは、光の粒が外へ流れ出す様子を模式図で見せています。"]],
+      surprise: "宇宙のはじまり（ビッグバン）が、大きなホワイトホールのようなものだったのではないか、と考える研究者もいます。",
+      unknown: "ホワイトホールが存在するのかどうかは、今の観測では全く確かめられていません。",
+      test: "ホワイトホールは理論上の存在で、まだ発見されていません。ブラックホールの時間反転と考えられています。" }
+  };
+  function zukanCardHTML(d) {
+    let h = "<h3>" + d.name + "</h3>";
+    if (d.catch) h += "<div class=\"catch\">" + d.catch + "</div>";
+    if (d.data && d.data.length) {
+      h += "<table>";
+      for (const row of d.data) h += "<tr><td class=\"k\">" + row[0] + "</td><td class=\"v\">" + row[1] + "</td></tr>";
+      h += "</table>";
+    }
+    if (d.secs) for (const s of d.secs) h += "<h4>" + s[0] + "</h4><p>" + s[1] + "</p>";
+    if (d.surprise) h += "<div class=\"surprise\">💡 へえ！ " + d.surprise + "</div>";
+    if (d.unknown) h += "<div class=\"unknown\">❓ まだ分かっていないこと：" + d.unknown + "</div>";
+    if (d.test) h += "<div class=\"testPoint\">✏ テストに出るポイント：" + d.test + "</div>";
+    return h;
+  }
+  function openZukan(key) {
+    let d = null;
+    if (key === "blackhole") {
+      d = JSON.parse(JSON.stringify(ZUKAN.blackhole));
+      if (BH.body) {
+        d.catch = "このソフトに置かれたブラックホール";
+        d.data = [["質量 M", BH.body.m.toLocaleString() + " 太陽質量"], ["シュワルツシルト半径 rs", bhFmtKm(BH.rsKm)], ["光子球（1.5 rs）", bhFmtKm(1.5 * BH.rsKm)], ["最内安定円軌道（3 rs）", bhFmtKm(3 * BH.rsKm)]];
+      }
+    } else if (key === "sgra") d = ZUKAN.sgra;
+    else d = ZUKAN[key];
+    if (!d) return;
+    $("zukanBody").innerHTML = zukanCardHTML(d);
+    $("zukanCard").style.display = "";
+  }
+  function closeZukan() { const c = $("zukanCard"); if (c) c.style.display = "none"; }
+  function openConstCard(id) {
+    const cat = getStarCatalog();
+    if (!cat) return;
+    const ci = cat.constInfo.find((c) => c.id === id);
+    if (!ci) return;
+    const show = () => {
+      const info = (window.ES_CONST_INFO || {})[id];
+      const d = { name: ci.ja, catch: ci.en + "（" + id + "）",
+        data: [["見やすい季節", info ? info.season : "―"], ["一番明るい星", info ? info.star : "―"]],
+        secs: info ? [["この星座について", info.text]] : [],
+        test: "星座は全部で88個あります。季節ごとに、見やすい星座が移り変わります。" };
+      $("zukanBody").innerHTML = zukanCardHTML(d);
+      $("zukanCard").style.display = "";
+    };
+    if (window.ES_CONST_INFO) show();
+    else { log("🔭 星座データを読み込み中です…", "cool"); lazyLoad("constellations", show); }
+  }
+  // ---- constellation picking in the planetarium ---------------------
+  var _pkA = new Vector3(), _pkB = new Vector3(), _pkAB = new Vector3(), _pkAP = new Vector3(), _pkT = new Vector3(), _pkP = new Vector3(), _pkQ = new Quaternion();
+  function pickConstellation(ev) {
+    if (!PLANET.constSegs || !PLANET.spin) return null;
+    const el = renderer.domElement;
+    const r = el.getBoundingClientRect();
+    const nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+    const ny = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    if (!raycaster) raycaster = new Raycaster();
+    raycaster.setFromCamera({ x: nx, y: ny }, camera);
+    PLANET.spin.getWorldQuaternion(_pkQ).invert();
+    _pkP.copy(raycaster.ray.direction).applyQuaternion(_pkQ).multiplyScalar(2795);
+    let best = null, bestDist = 0.085; // about 4.9 degrees on the celestial sphere
+    for (const id in PLANET.constSegs) {
+      const segs = PLANET.constSegs[id];
+      for (let i = 0; i + 1 < segs.length; i += 2) {
+        _pkA.copy(segs[i]); _pkB.copy(segs[i + 1]);
+        _pkAB.subVectors(_pkB, _pkA);
+        _pkAP.subVectors(_pkP, _pkA);
+        const t = clamp2(_pkAP.dot(_pkAB) / (_pkAB.lengthSq() || 1), 0, 1);
+        _pkT.copy(_pkA).addScaledVector(_pkAB, t);
+        const dist = _pkT.distanceTo(_pkP) / 2795;
+        if (dist < bestDist) { bestDist = dist; best = id; }
+      }
+    }
+    return best;
+  }
+  function highlightConstellation(id) {
+    clearConstHighlight();
+    PLANET.selConst = id;
+    if (!id || !PLANET.constSegs || !PLANET.constSegs[id] || !PLANET.spin) return;
+    PLANET.hlLines = new LineSegments(
+      new BufferGeometry().setFromPoints(PLANET.constSegs[id]),
+      new LineBasicMaterial({ color: 0xffd97a, transparent: true, opacity: 0.95, depthWrite: false })
+    );
+    PLANET.hlLines.frustumCulled = false;
+    PLANET.spin.add(PLANET.hlLines);
+  }
+  function clearConstHighlight() {
+    if (PLANET.hlLines && PLANET.spin) { PLANET.spin.remove(PLANET.hlLines); PLANET.hlLines.geometry.dispose(); PLANET.hlLines.material.dispose(); }
+    PLANET.hlLines = null;
+    PLANET.selConst = null;
+  }
+  // ---- help / PNG / section wiring -----------------------------------
+  function openHelp(anchorId) {
+    $("helpOverlay").style.display = "flex";
+    if (anchorId) {
+      const t = document.getElementById(anchorId);
+      if (t) setTimeout(() => t.scrollIntoView({ block: "start" }), 30);
+    } else $("helpBody").scrollTop = 0;
+  }
+  function closeHelp() { $("helpOverlay").style.display = "none"; }
+  function savePNG() {
+    try {
+      renderer.render(scene, camera);
+      const a = document.createElement("a");
+      const dt = simDate();
+      const pad = (n) => String(n).padStart(2, "0");
+      a.download = "tentaishokunin-" + dt.getUTCFullYear() + pad(dt.getUTCMonth() + 1) + pad(dt.getUTCDate()) + "-" + pad(dt.getUTCHours()) + pad(dt.getUTCMinutes()) + ".png";
+      a.href = renderer.domElement.toDataURL("image/png");
+      a.click();
+      log("📷 画面を PNG 画像で保存しました", "cool");
+    } catch (e) { log("📷 画像の保存に失敗しました", "hot"); }
+  }
+  function wireV22UI() {
+    $("btnHelp").onclick = () => openHelp(null);
+    $("btnHelpClose").onclick = closeHelp;
+    $("helpOverlay").addEventListener("click", (e) => { if (e.target === $("helpOverlay")) closeHelp(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeHelp(); closeZukan(); } });
+    document.querySelectorAll(".helpLink").forEach((b) => b.onclick = () => openHelp(b.dataset.help));
+    $("btnShot").onclick = savePNG;
+    $("btnZukanClose").onclick = closeZukan;
+    $("btnPlaceGo").onclick = () => {
+      const v = $("selPlace").value;
+      if (!v) { log("🧭 まず場所を選んでください", ""); return; }
+      const parts = v.split(",");
+      const name = $("selPlace").selectedOptions[0].textContent;
+      jumpToPlace(parseFloat(parts[0]), parseFloat(parts[1]), name);
+    };
+    document.querySelectorAll(".learnBtn").forEach((b) => b.onclick = () => learnPreset(b.dataset.learn));
+    $("chkEventPopup").onchange = (e) => { S.eventPopup = e.target.checked; log("🔔 イベントのお知らせ窓：" + (S.eventPopup ? "出す" : "出さない"), ""); };
+    $("chkPlanCompass").onchange = (e) => { PLANET.showCompass = e.target.checked; };
+    $("chkPlanSunMoon").onchange = (e) => { PLANET.showSunMoon = e.target.checked; };
+    document.querySelectorAll(".secToggle").forEach((btn) => {
+      btn.onclick = () => {
+        const sec = btn.closest("section.foldsec");
+        if (!sec) return;
+        const closed = sec.classList.toggle("closed");
+        btn.setAttribute("aria-expanded", String(!closed));
+        if (!closed && sec.dataset.lazy) {
+          if (sec.dataset.lazy === "disaster") {
+            if (!LAZY.elevation || LAZY.elevation.state !== "done") log("🔭 標高データを読み込み中です…", "cool");
+            lazyLoad("elevation"); lazyLoad("borders"); lazyLoad("quakes"); lazyLoad("storms");
+          } else if (sec.dataset.lazy === "cities") {
+            lazyLoad("cities"); lazyLoad("population");
+          }
+        }
+      };
+    });
   }
   var pointers = /* @__PURE__ */ new Map();
   var dragMoved = 0;
@@ -26345,7 +28206,6 @@ void main() {
           PLANET.yaw -= dx * 0.0032;
           PLANET.pitch = clamp2(PLANET.pitch + dy * 0.0032, -1.45, 1.55);
         } else {
-          if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
           camTheta -= dx * 5e-3;
           camPhi = clamp2(camPhi - dy * 5e-3, 0.06, Math.PI - 0.06);
         }
@@ -26368,7 +28228,6 @@ void main() {
     el.addEventListener("wheel", (ev) => {
       camFly = null; // Ver.20261202-15: user input cancels the camera flight
       ev.preventDefault();
-      if (eclipseView) { eclipseView = false; $("btnEclipseView").classList.remove("on"); }
       if (PLANET.on) { // Ver.20261202-18: the wheel zooms the planetarium view (field of view)
         PLANET.fov = clamp2(PLANET.fov * Math.exp(ev.deltaY * 0.0011), 25, 100);
         camera.fov = PLANET.fov;
@@ -26388,16 +28247,39 @@ void main() {
     const targets = [sunMesh, moonMesh];
     for (const nm in planetMeshes) targets.push(planetMeshes[nm]);
     for (const nm in cometMeshes) targets.push(cometMeshes[nm].head);
+    if (BH.body && BH.group) targets.push(BH.group); // Ver.20261202-22: the placed black hole is clickable too
+    if (WORM.on && WORM.group) targets.push(WORM.group); // Ver.20261202-23: wormhole mouths open their zukan card
+    if (WHITE.on && WHITE.group) targets.push(WHITE.group); // Ver.20261202-23: white hole too
     const hits = raycaster.intersectObjects(targets, true);
     for (const h of hits) {
       let o = h.object;
-      while (o && !o.userData.bodyName) o = o.parent;
+      while (o && !o.userData.bodyName) {
+        if (BH.group && o === BH.group) return "blackhole";
+        o = o.parent;
+      }
       if (o && o.userData.bodyName) return o.userData.bodyName;
     }
     return null;
   }
   function handleClick(ev) {
-    if (PLANET.on) return; // Ver.20261202-18: no picking inside the planetarium
+    if (PLANET.on) {
+      // Ver.20261202-22: clicking near a constellation's lines selects
+      // it (highlight + zukan card). An explicit user action, so the
+      // text-zero rule for planetarium entry is unaffected.
+      const cid = pickConstellation(ev);
+      if (cid) { highlightConstellation(cid); openConstCard(cid); }
+      return;
+    }
+    if (GALAXY.on && GALAXY.centerW) {
+      // Ver.20261202-22: clicking near the galactic centre opens the
+      // Sagittarius A* card.
+      _lv2.copy(GALAXY.centerW).project(camera);
+      const el = renderer.domElement;
+      const r = el.getBoundingClientRect();
+      const nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      const ny = -((ev.clientY - r.top) / r.height) * 2 + 1;
+      if (Math.abs(nx - _lv2.x) < 0.16 && Math.abs(ny - _lv2.y) < 0.16) { openZukan("sgra"); return; }
+    }
     const ll = pickLatLon(ev);
     if (DZ.pickMode && ll) {
       // Ver.20261202-12: epicentre picking for the custom earthquake mode.
@@ -26413,10 +28295,16 @@ void main() {
     }
     if (!ll && !S.pickArmed && $("locMode").value !== "click") {
       const hit = pickBody(ev);
+      if (hit === "wormhole" || hit === "whitehole") { // Ver.20261202-23: not N-body bodies, so no focus; just the card
+        openZukan(hit);
+        log(hit === "wormhole" ? "🌀 ワームホール（理論上の天体）の図鑑カード" : "⚪ ホワイトホール（理論上の天体）の図鑑カード", "cool");
+        return;
+      }
       if (hit) {
         focusBody(hit);
         const hb = getBody(sys, hit);
         log("\u8996\u70B9\u3092\u300C" + (hb ? hb.label : hit) + "\u300D\u306B\u5408\u308F\u305B\u307E\u3057\u305F", "");
+        openZukan(hit); // Ver.20261202-22: focus + encyclopedia card together
         return;
       }
     }
@@ -26465,15 +28353,21 @@ void main() {
     reliefOn: false, reliefDisp: null,
     activeLayer: null, quake: null, floodTimer: 0, floodDebounce: 0
   };
-  var ELEV = (() => {
+  // Ver.20261202-22: the elevation grid (2.7 MB) is lazy-loaded; ELEV
+  // stays null until decodeElev() runs on arrival, and every consumer
+  // already null-guards it.
+  var ELEV = null;
+  function decodeElev() {
+    if (ELEV) return ELEV;
     try {
       const d = window.ES_ELEVATION;
       const bin = atob(d.b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return { w: d.w, h: d.h, arr: new Int16Array(bytes.buffer) };
-    } catch (e) { return null; }
-  })();
+      ELEV = { w: d.w, h: d.h, arr: new Int16Array(bytes.buffer) };
+    } catch (e) { ELEV = null; }
+    return ELEV;
+  }
   function elevCell(ix, iy) {
     ix = ((ix % ELEV.w) + ELEV.w) % ELEV.w;
     iy = clamp2(iy, 0, ELEV.h - 1);
@@ -26492,7 +28386,7 @@ void main() {
   // ---- land elevation histogram (for the Noah flood readout) ----
   var landHist = null, landTotal = 0;
   function buildLandHist() {
-    if (!ELEV) { landHist = new Float64Array(1); return; }
+    if (!ELEV) { return; } // Ver.20261202-22: do not cache the empty placeholder; retried once the elevation data arrives
     const counts = new Float64Array(9001);
     landTotal = 0;
     for (let i = 0; i < ELEV.arr.length; i++) {
@@ -27179,21 +29073,36 @@ void main() {
     }
   }
   // ---- UI wiring ----
-  function initDisaster() {
-    if (!ELEV) return;
-    initDzOverlay();
-    if (window.ES_BORDERS) {
-      borderWorldMesh = buildBorderMesh(ES_BORDERS.world, 0xdfe8ff, 0.45);
-      borderJapanMesh = buildBorderMesh(ES_BORDERS.japan, 0xffe9a8, 0.6);
-    }
+  // Ver.20261202-22: border / quake / storm data arrive lazily, each
+  // with its own arrival hook (safe to call repeatedly).
+  function dzBuildBorders() {
+    if (!window.ES_BORDERS || borderWorldMesh) return;
+    borderWorldMesh = buildBorderMesh(ES_BORDERS.world, 0xdfe8ff, 0.45);
+    borderJapanMesh = buildBorderMesh(ES_BORDERS.japan, 0xffe9a8, 0.6);
+    const cb = $("chkBorders"); if (cb && borderWorldMesh) borderWorldMesh.visible = cb.checked;
+    const cp = $("chkPrefs"); if (cp && borderJapanMesh) borderJapanMesh.visible = cp.checked;
+  }
+  function dzFillQuakes() {
     const sq = $("selQuake");
-    if (sq && window.ES_QUAKES) {
-      sq.innerHTML = ES_QUAKES.map((q, i) => "<option value=\"" + i + "\">" + q.name + "</option>").join("");
-      sq.value = "12"; // 2011 Tohoku by default
-    }
+    if (!sq || !window.ES_QUAKES || sq.options.length) return;
+    sq.innerHTML = ES_QUAKES.map((q, i) => "<option value=\"" + i + "\">" + q.name + "</option>").join("");
+    sq.value = "12"; // 2011 Tohoku by default
+  }
+  function dzFillStorms() {
+    const ss = $("selStorm");
+    if (!ss || !window.ES_STORMS || ss.options.length) return;
+    ss.innerHTML = ES_STORMS.map((q, i) => "<option value=\"" + i + "\">" + q.name + "（" + q.year + "）</option>").join("");
+  }
+  function initDisaster() {
+    if (!ELEV || DZ.ready) return;
+    DZ.ready = true;
+    initDzOverlay();
+    dzBuildBorders();
+    dzFillQuakes();
+    const sq = $("selQuake");
     initTsunamiOverlay();
     const ss = $("selStorm");
-    if (ss && window.ES_STORMS) ss.innerHTML = ES_STORMS.map((q, i) => "<option value=\"" + i + "\">" + q.name + "（" + q.year + "）</option>").join("");
+    dzFillStorms();
     const bsp = $("btnStormPlay"); if (bsp) bsp.onclick = () => playStorm(+(ss ? ss.value : 0));
     const bst = $("btnStormStop"); if (bst) bst.onclick = () => { stopStorm(); const el = $("stormInfo"); if (el) el.textContent = ""; };
     const sv = $("selDzVolcano");
@@ -27322,6 +29231,7 @@ void main() {
     if (dtDays !== 0) {
       const msd = dtDays <= 2 ? 0.2 : dtDays <= 60 ? 0.5 : 1;
       stepSystem(sys, dtDays / 365.25, msd);
+      bhAbsorbCheck(); // Ver.20261202-21: bodies that reached the BH shadow are swallowed (earth/moon/sun are exempt)
     }
     if (dtDays > 0) {
       S.dust *= Math.pow(0.5, dtDays / S.dustHalfDays);
@@ -27492,13 +29402,14 @@ void main() {
       climateTick();
     }
     let ftp = ORIGIN0;
-    if (GALAXY.on) ftp = ORIGIN0; // galaxy view: look at the galactic centre
+    if (GALAXY.on || UNIVERSE.on) ftp = ORIGIN0; // galaxy / universe-birth views: look at the centre (Ver.20261202-14/-21)
     else if (!focusName && GAL.on) ftp = _gv.copy(baryPos || ORIGIN0).add(GAL.off).addScaledVector(GAL.dir, -HELIX_LOOKBACK); // helical, whole system: follow the drifting barycentre, looking slightly behind the head so the coil stays framed (Ver.20261202-15)
     else if (focusName === "earth") ftp = earthAnchor.position;
     else if (focusName === "sun") ftp = sunMesh.position;
     else if (focusName === "moon") ftp = _cv2.copy(earthAnchor.position).add(moonMesh.position);
     else if (focusName && planetMeshes[focusName]) ftp = planetMeshes[focusName].position;
     else if (focusName && cometMeshes[focusName]) ftp = cometMeshes[focusName].head.position;
+    else if (focusName === "blackhole" && BH.group) ftp = BH.group.position; // Ver.20261202-21
     else if (followEarth) ftp = earthAnchor.position;
     camTarget.lerp(ftp, 0.09);
     // Ver.20261202-14: enforce the zoom floor every frame, so toggling
@@ -27516,20 +29427,9 @@ void main() {
         camera.updateProjectionMatrix();
       }
     }
-    if (eclipseView && ECL_CUR.solar && ECL_CUR.solar.dirV) {
-      // Ver.20261202-16: stand under the *display* moon, not on the
-      // shadow-axis foot direction (dirV). dirV is perpendicular to
-      // the sun-moon line, and the display moon orbits only 4.2 units
-      // from Earth's centre, so from the dirV point the moon appeared
-      // about 14 degrees away from the sun and could never cover it
-      // (the view showed the moon passing beside the sun). Placing
-      // the observer along the centre -> display-moon direction makes
-      // the moon cross the sun as the manual describes, so totality
-      // (and the corona, also judged from the camera) can be seen.
-      camera.position.copy(earthAnchor.position).addScaledVector(_cv2.copy(moonMesh.position).normalize(), 1.1);
-      camera.lookAt(sunMesh.position);
-    } else if (PLANET.on) { // Ver.20261202-18: planetarium camera (observer at the origin, looking around)
+    if (PLANET.on) { // Ver.20261202-18: planetarium camera (observer at the origin, looking around)
       PLANET.spin.rotation.y = -planetLST();
+      updateEclipseSky(); // Ver.20261202-22: Sun/Moon markers follow the sim geometry
       camera.position.set(0, 0, 0);
       const _cp = Math.cos(PLANET.pitch);
       camera.lookAt(_cv.set(Math.sin(PLANET.yaw) * _cp, Math.sin(PLANET.pitch), -Math.cos(PLANET.yaw) * _cp));
@@ -27546,6 +29446,9 @@ void main() {
     if (GALAXY.on) applyGalaxyVisibility(); // Ver.20261202-14: some per-frame updaters revive body visibility; re-hide before rendering
     updateCorona(); // Ver.20261202-16: needs the final camera position of this frame
     if (PLANET.on) applyPlanetVisibility(); // Ver.20261202-18: some per-frame updaters revive body visibility; keep the solar system hidden
+    updateBH21(dtReal, dtDays, tSec); // Ver.20261202-21: BH visuals, probe orbit and the relativity clocks
+    updateV23(dtReal, dtDays, tSec); // Ver.20261202-23: wormhole / white hole / tides / planetarium extras
+    if (UNIVERSE.on) { updateUniverse(dtReal); applyUniverseVisibility(); } // Ver.20261202-21
     for (const _sm of STAR_MATS) _sm.uniforms.uScale.value = renderer.getPixelRatio();
     renderer.render(scene, camera);
   }
@@ -27556,7 +29459,10 @@ void main() {
       buildCurrents();
       buildRainSnow();
       bindUI();
+      wireV22UI(); // Ver.20261202-22: help / zukan / place jump / presets / sections / PNG
+      wireV23UI(); // Ver.20261202-23: wormhole / white hole / sun path / meteors / Mars trail
       initDisaster();
+      lazyStart(); // Ver.20261202-22: heavy data files load lazily (idle chain)
       bindCamera();
       setMode("wind");
       metSizeLabel();
