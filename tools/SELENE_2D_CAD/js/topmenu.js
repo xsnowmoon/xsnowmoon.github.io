@@ -47,7 +47,7 @@
   var TOP_GROUPS = [
     { label: "ファイル", items: ["btnNew", "btnOpenMulti", "btnSaveJson", "btnSaveExchangeJson"] },
     { label: "書き出し", items: ["btnPrintDialog", "btnExportDxf", "btnExportSvg", "btnExportPng"] },
-    { label: "道具", items: ["btnImageTrace", "btnSample"] },
+    { label: "道具", items: ["btnImageTrace", "btnSample", "btnLibrary"] },
     { label: "表示", items: ["btnZoomExtents", "btnResetOrigin"] }
   ];
   function initTop() {

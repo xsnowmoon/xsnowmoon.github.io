@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120427">
+<link rel="stylesheet" href="css/style.css?b=2026120428">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261204.2.27</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261204.2.28</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -37,7 +37,8 @@
         <div class="divider-v"></div>
         <button class="btn" id="btnZoomExtents" title="全体表示 (Z)">全体表示</button>
         <button class="btn" id="btnResetOrigin" title="原点(0,0)へリセット">原点へ</button>
-        <button class="btn" id="btnSample" title="サンプル機械部品図面読込">サンプル読込</button>
+        <button class="btn" id="btnSample" title="サンプル図面を選んで読込">サンプル読込</button>
+        <button class="btn" id="btnLibrary" title="図形ライブラリから部品を配置">ライブラリ</button>
         <button class="btn" id="btnNx2Demo" title="自動再生デモで作り方を学ぶ">🎓 学習デモ</button>
         <button class="btn" id="btnMultiSelectMode" title="クリックで連続追加選択するモード">連続選択: OFF</button>
       </div>
@@ -639,10 +640,10 @@
     <div style="margin-top:6px;">自動再生デモ（作る様子を解説付きで再生します）</div>
     <select id="nx2-demo-script" style="width:100%; margin-top:6px;">
       <option value="0">入門：フランジを描く</option>
-      <option value="1">検定レベル機械1：段付き軸</option>
-      <option value="2">検定レベル機械2：L字ブラケット</option>
-      <option value="3">検定レベル建築1：部屋の平面図</option>
-      <option value="4">検定レベル建築2：住宅の平面図</option>
+      <option value="1">練習 機械1：段付き軸</option>
+      <option value="2">練習 機械2：L字ブラケット</option>
+      <option value="3">練習 建築1：部屋の平面図</option>
+      <option value="4">練習 建築2：住宅の平面図</option>
       <option value="5">図面セット：全体図・部品図・パーツ一覧</option>
     </select>
     <div style="display:flex; gap:4px; margin-top:8px; flex-wrap:wrap; align-items:center;">
@@ -680,16 +681,42 @@
       <button id="nx2-table-fit" class="btn">列幅を自動調整</button>
     </div>
   </div>
-  <script src="js/state.js?b=2026120427"></script>
-  <script src="js/geometry.js?b=2026120427"></script>
-  <script src="js/renderer.js?b=2026120427"></script>
-  <script src="js/imagetracer.js?b=2026120427"></script>
+
+  <!-- Ver.20261204.2.28 サンプル選択メニュー -->
+  <div id="nx2-sample-menu" style="display:none; position:fixed; top:104px; left:64px; z-index:70; width:300px; max-height:72vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #38bdf8; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <b>サンプル図面</b>
+      <button id="nx2-sample-close" class="btn">閉じる</button>
+    </div>
+    <div style="margin-top:4px;">読み込む図面を選んでください。今の図面は置き換わります。</div>
+    <div id="nx2-sample-list"></div>
+  </div>
+
+  <!-- Ver.20261204.2.28 図形ライブラリパネル -->
+  <div id="nx2-lib-panel" style="display:none; position:fixed; top:104px; right:12px; z-index:70; width:330px; max-height:76vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #38bdf8; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <b>📚 図形ライブラリ</b>
+      <button id="nx2-lib-close" class="btn">閉じる</button>
+    </div>
+    <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <label>拡大率 <input id="nx2-lib-scale" type="number" value="1" step="0.1" min="0.05" style="width:64px;"></label>
+      <label>回転 <input id="nx2-lib-rot" type="number" value="0" step="15" style="width:64px;"> 度</label>
+      <button id="nx2-lib-disarm" class="btn">配置を解除</button>
+    </div>
+    <div id="nx2-lib-status" style="margin-top:6px;">部品を選ぶと配置モードになります。キャンバスをクリックして配置、Escで解除します。</div>
+    <div id="nx2-lib-list"></div>
+  </div>
+  <script src="js/state.js?b=2026120428"></script>
+  <script src="js/geometry.js?b=2026120428"></script>
+  <script src="js/renderer.js?b=2026120428"></script>
+  <script src="js/imagetracer.js?b=2026120428"></script>
   <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120427"></script>
-  <script src="js/sample.js?b=2026120427"></script>
-  <script src="js/app.js?b=2026120427"></script>
-  <script src="js/sheets.js?b=2026120427"></script>
-  <script src="js/topmenu.js?b=2026120427"></script>
+  <script src="js/io.js?b=2026120428"></script>
+  <script src="js/sample.js?b=2026120428"></script>
+  <script src="js/library.js?b=2026120428"></script>
+  <script src="js/app.js?b=2026120428"></script>
+  <script src="js/sheets.js?b=2026120428"></script>
+  <script src="js/topmenu.js?b=2026120428"></script>
   <script>
   // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
   (function () {

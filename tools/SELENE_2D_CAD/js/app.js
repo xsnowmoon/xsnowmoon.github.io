@@ -87,6 +87,91 @@
     logCmd('サンプル機械部品図面（フランジプレート）を読み込みました');
   }
 
+  /* ---------- 2.28 サンプル選択メニュー ---------- */
+  function loadSampleById(sampleId) {
+    const list = (window.CADSample && window.CADSample.SAMPLES) || [];
+    const smp = list.find(x => x.id === sampleId);
+    if (!smp) { loadFlangeSample(); return; }
+    window.saveHistory();
+    s().entities = smp.build();
+    s().selectedIds.clear();
+    zoomExtentsView();
+    updatePropPanel();
+    updateUndoRedoButtons();
+    logCmd(`サンプル「${smp.name}」を読み込みました`);
+  }
+  window.loadSampleById = loadSampleById;
+
+  function toggleSampleMenu() {
+    const menu = document.getElementById('nx2-sample-menu');
+    if (!menu) { loadFlangeSample(); return; }
+    if (menu.style.display !== 'none' && menu.style.display !== '') { menu.style.display = 'none'; return; }
+    const listEl = document.getElementById('nx2-sample-list');
+    if (listEl && !listEl.children.length) {
+      ((window.CADSample && window.CADSample.SAMPLES) || []).forEach(smp => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.style.cssText = 'display:block; width:100%; text-align:left; margin-top:4px;';
+        b.textContent = smp.name;
+        b.addEventListener('click', () => { menu.style.display = 'none'; loadSampleById(smp.id); });
+        listEl.appendChild(b);
+      });
+    }
+    menu.style.display = 'block';
+  }
+
+  /* ---------- 2.28 図形ライブラリ ---------- */
+  function nx2LibDisarm() {
+    if (!window.__libArm) return;
+    window.__libArm = null;
+    const st = document.getElementById('nx2-lib-status');
+    if (st) st.textContent = '部品を選ぶと配置モードになります。';
+    document.querySelectorAll('#nx2-lib-list button').forEach(b => b.classList.remove('primary'));
+  }
+
+  function nx2LibScaleRot() {
+    const scEl = document.getElementById('nx2-lib-scale');
+    const rtEl = document.getElementById('nx2-lib-rot');
+    const sc = scEl ? parseFloat(scEl.value) : NaN;
+    const rt = rtEl ? parseFloat(rtEl.value) : NaN;
+    return { scale: (isNaN(sc) || sc === 0) ? 1 : sc, rot: isNaN(rt) ? 0 : rt };
+  }
+
+  function nx2LibArmPart(part) {
+    window.__libArm = { partId: part.id };
+    const st = document.getElementById('nx2-lib-status');
+    if (st) st.textContent = `配置中：「${part.name}」キャンバスをクリックして配置（連続配置できます）。Escで解除します。`;
+    showToast(`「${part.name}」を配置します。キャンバスをクリックしてください`);
+  }
+
+  function toggleLibraryPanel() {
+    const panel = document.getElementById('nx2-lib-panel');
+    if (!panel) return;
+    if (panel.style.display !== 'none' && panel.style.display !== '') { panel.style.display = 'none'; return; }
+    const listEl = document.getElementById('nx2-lib-list');
+    if (listEl && !listEl.children.length && window.CADLibrary) {
+      window.CADLibrary.CATEGORIES.forEach(cat => {
+        const head = document.createElement('div');
+        head.style.cssText = 'margin-top:8px; font-weight:bold; color:#93c5fd;';
+        head.textContent = cat;
+        listEl.appendChild(head);
+        window.CADLibrary.PARTS.filter(p => p.cat === cat).forEach(part => {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.style.cssText = 'margin:2px 2px 0 0;';
+          b.textContent = part.name;
+          b.addEventListener('click', () => {
+            document.querySelectorAll('#nx2-lib-list button').forEach(x => x.classList.remove('primary'));
+            b.classList.add('primary');
+            nx2LibArmPart(part);
+          });
+          listEl.appendChild(b);
+        });
+      });
+    }
+    panel.style.display = 'block';
+  }
+
   function undo() {
     if (s().history.length === 0) return;
     s().redoStack.push(JSON.stringify(s().entities));
@@ -490,6 +575,7 @@
   }
 
   function setTool(toolName) {
+    if (window.__libArm) nx2LibDisarm();
     if (toolName === 'hatch' && createHatchFromSelection()) {
       s().tool = 'select';
       return;
@@ -561,6 +647,21 @@
   }
 
   function handlePointInput(wx, wy) {
+    if (window.__libArm && window.CADLibrary) {
+      const part = (window.CADLibrary.PARTS || []).find(p => p.id === window.__libArm.partId);
+      if (part) {
+        const sr = nx2LibScaleRot();
+        window.saveHistory();
+        const ents = window.CADLibrary.transformEntities(part.build(), wx, wy, sr.scale, sr.rot);
+        ents.forEach(e => s().entities.push(e));
+        if (window.__syncSheet) window.__syncSheet();
+        updateUndoRedoButtons();
+        updatePropPanel();
+        drawNow();
+        logCmd(`ライブラリ部品「${part.name}」を配置しました`);
+      }
+      return;
+    }
     const tool = s().tool;
     const layerId = s().activeLayerId;
     const activeLayer = s().layers.find(l => l.id === layerId);
@@ -2438,7 +2539,11 @@
   document.getElementById('btnRedo').addEventListener('click', redo);
   document.getElementById('btnZoomExtents').addEventListener('click', zoomExtentsView);
   document.getElementById('btnResetOrigin')?.addEventListener('click', resetOriginView);
-  document.getElementById('btnSample').addEventListener('click', loadFlangeSample);
+  document.getElementById('btnSample').addEventListener('click', toggleSampleMenu);
+  document.getElementById('nx2-sample-close')?.addEventListener('click', () => { document.getElementById('nx2-sample-menu').style.display = 'none'; });
+  document.getElementById('btnLibrary')?.addEventListener('click', toggleLibraryPanel);
+  document.getElementById('nx2-lib-close')?.addEventListener('click', () => { document.getElementById('nx2-lib-panel').style.display = 'none'; });
+  document.getElementById('nx2-lib-disarm')?.addEventListener('click', nx2LibDisarm);
 
   document.getElementById('btnSaveJson').addEventListener('click', () => window.CADIO.exportJson());
   document.getElementById('btnSaveExchangeJson').addEventListener('click', () => {
@@ -3113,9 +3218,9 @@
       ]
     },
     {
-      fit: [-30, -55, 155, 45], id: 'exam-shaft', title: '検定レベル機械1：段付き軸',
+      fit: [-30, -55, 155, 45], id: 'exam-shaft', title: '練習 機械1：段付き軸',
       steps: [
-        { cap: 'CAD利用技術者検定1級レベルの練習課題です。段付き軸を、寸法を読みながら描きます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        { cap: '段付き軸を、寸法を読みながら描く練習です', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
         Object.assign({ cap: 'まず中心線を引きます' }, nx2AddStep([[-15, 0], [140, 0]], () => { nx2AddEnt(nx2EntCenter(-15, 0, 140, 0)); })),
         Object.assign({ cap: '1段目：直径40・長さ50です。正面から見ると、幅50・高さ40の四角になります' }, nx2RectStep(0, -20, 50, 40)),
         Object.assign({ cap: '2段目：直径28・長さ45です' }, nx2RectStep(50, -14, 45, 28)),
@@ -3133,13 +3238,13 @@
           }
         }),
         Object.assign({ cap: '直径の寸法を入れます（40は1段目の高さ方向で測ります）' }, nx2DimStep(0, -20, 0, 20, -14, 0, 14)),
-        { cap: '完成です。検定では、寸法から形を読み取る力が問われます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+        { cap: '完成です。寸法から形を読み取る力が身につきます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
       ]
     },
     {
-      fit: [-30, -40, 155, 100], id: 'exam-bracket', title: '検定レベル機械2：L字ブラケット',
+      fit: [-30, -40, 155, 100], id: 'exam-bracket', title: '練習 機械2：L字ブラケット',
       steps: [
-        { cap: '練習課題2つ目、L字ブラケットです。輪郭は「連続線」で一筆書きします', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        { cap: '練習の2つ目、L字ブラケットです。輪郭は「連続線」で一筆書きします', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
         Object.assign({ cap: '輪郭を描きます。幅120・高さ80・板の厚さ20です' }, nx2AddStep([[0, 0], [120, 0], [120, 20], [20, 20], [20, 80], [0, 80], [0, 0]], () => {
           nx2AddEnt({ id: window.uid(), type: 'polyline', layerId: '0', points: [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 80 }, { x: 0, y: 80 }], closed: true, lineType: 'continuous', lineWidth: 0.25 });
         })),
@@ -3160,7 +3265,7 @@
       ]
     },
     {
-      fit: [-650, -650, 4650, 3650], id: 'arch-room', title: '検定レベル建築1：部屋の平面図',
+      fit: [-650, -650, 4650, 3650], id: 'arch-room', title: '練習 建築1：部屋の平面図',
       steps: [
         { cap: '建築の平面図です。部屋の大きさは4000×3000（約7畳半）、壁の厚さは150です。単位はmmのまま描きます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
         Object.assign({ cap: '壁の外側を描きます' }, nx2RectStep(0, 0, 4000, 3000)),
@@ -3190,7 +3295,7 @@
       ]
     },
     {
-      fit: [-750, -750, 8750, 6750], id: 'arch-house', title: '検定レベル建築2：住宅の平面図',
+      fit: [-750, -750, 8750, 6750], id: 'arch-house', title: '練習 建築2：住宅の平面図',
       steps: [
         { cap: '住宅の平面図です。8000×6000の中に、リビング・和室・玄関を配置します', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
         Object.assign({ cap: '外壁を描きます（外側と内側の2重線）' }, {
