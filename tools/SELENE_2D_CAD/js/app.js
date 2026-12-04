@@ -138,10 +138,15 @@
   }
 
   function nx2LibArmPart(part) {
-    window.__libArm = { partId: part.id };
+    window.__libArm = { partId: part.id, mode: part.mode || 'one', pending: null };
     const st = document.getElementById('nx2-lib-status');
-    if (st) st.textContent = `配置中：「${part.name}」キャンバスをクリックして配置（連続配置できます）。Escで解除します。`;
-    showToast(`「${part.name}」を配置します。キャンバスをクリックしてください`);
+    if (part.mode === 'two') {
+      if (st) st.textContent = `配置中：「${part.name}」始点をクリックしてください（続けて置けます）。Escで解除します。`;
+      showToast(`「${part.name}」を配置します。始点をクリックしてください`);
+    } else {
+      if (st) st.textContent = `配置中：「${part.name}」キャンバスをクリックして配置（連続配置できます）。Escで解除します。`;
+      showToast(`「${part.name}」を配置します。キャンバスをクリックしてください`);
+    }
   }
 
   function toggleLibraryPanel() {
@@ -150,12 +155,18 @@
     if (panel.style.display !== 'none' && panel.style.display !== '') { panel.style.display = 'none'; return; }
     const listEl = document.getElementById('nx2-lib-list');
     if (listEl && !listEl.children.length && window.CADLibrary) {
-      window.CADLibrary.CATEGORIES.forEach(cat => {
-        const head = document.createElement('div');
-        head.style.cssText = 'margin-top:8px; font-weight:bold; color:#93c5fd;';
-        head.textContent = cat;
-        listEl.appendChild(head);
-        window.CADLibrary.PARTS.filter(p => p.cat === cat).forEach(part => {
+      window.CADLibrary.CATEGORIES.forEach((cat, ci) => {
+        const parts = window.CADLibrary.PARTS.filter(p => p.cat === cat);
+        const det = document.createElement('details');
+        if (ci === 0) det.open = true;
+        det.style.cssText = 'margin-top:6px; border:1px solid rgba(147,197,253,.35); border-radius:6px; padding:4px 6px;';
+        const sum = document.createElement('summary');
+        sum.style.cssText = 'font-weight:bold; color:#93c5fd; cursor:pointer;';
+        sum.textContent = `${cat}（${parts.length}種）`;
+        det.appendChild(sum);
+        const box = document.createElement('div');
+        box.style.cssText = 'margin-top:4px;';
+        parts.forEach(part => {
           const b = document.createElement('button');
           b.className = 'btn';
           b.style.cssText = 'margin:2px 2px 0 0;';
@@ -165,8 +176,10 @@
             b.classList.add('primary');
             nx2LibArmPart(part);
           });
-          listEl.appendChild(b);
+          box.appendChild(b);
         });
+        det.appendChild(box);
+        listEl.appendChild(det);
       });
     }
     panel.style.display = 'block';
@@ -650,6 +663,28 @@
     if (window.__libArm && window.CADLibrary) {
       const part = (window.CADLibrary.PARTS || []).find(p => p.id === window.__libArm.partId);
       if (part) {
+        if (part.mode === 'two' && typeof part.build2 === 'function') {
+          const st = document.getElementById('nx2-lib-status');
+          if (!window.__libArm.pending) {
+            window.__libArm.pending = { x: wx, y: wy };
+            if (st) st.textContent = `「${part.name}」：終点をクリックしてください。`;
+            drawNow();
+            return;
+          }
+          const p1 = window.__libArm.pending;
+          window.__libArm.pending = null;
+          const wtEl = document.getElementById('nx2-lib-wallt');
+          const thickness = wtEl ? (parseFloat(wtEl.value) || 120) : 120;
+          window.saveHistory();
+          part.build2(p1, { x: wx, y: wy }, { thickness }).forEach(e => s().entities.push(e));
+          if (window.__syncSheet) window.__syncSheet();
+          updateUndoRedoButtons();
+          updatePropPanel();
+          drawNow();
+          logCmd(`ライブラリ部品「${part.name}」を配置しました`);
+          if (st) st.textContent = `配置中：「${part.name}」始点をクリックしてください（続けて置けます）。Escで解除します。`;
+          return;
+        }
         const sr = nx2LibScaleRot();
         window.saveHistory();
         const ents = window.CADLibrary.transformEntities(part.build(), wx, wy, sr.scale, sr.rot);
