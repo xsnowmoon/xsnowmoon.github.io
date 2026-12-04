@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120534" />
+<link rel="stylesheet" href="css/style.css?b=2026120536" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.34</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.36</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -87,7 +87,7 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>インポート</span>
         </button>
-        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml" class="hidden">
+        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb" class="hidden">
         <button class="tool-btn" id="btn-export-stl" title="バイナリSTLをエクスポート">
           <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>STL</span>
@@ -744,8 +744,8 @@ SELENE 3D CAD（日本語版）ソースファイル
       <a id="mobile-btn-home" class="mobile-icon-btn" href="https://xsnowmoon.github.io/" title="ホーム" aria-label="ホーム">🏠</a>
     </div>
   </div>
-  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml" multiple hidden>
-  <script src="js/mobile.js?b=2026120534"></script>
+  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb" multiple hidden>
+  <script src="js/mobile.js?b=2026120536"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1360,19 +1360,31 @@ SELENE 3D CAD（日本語版）ソースファイル
             <div class="flex justify-between"><span class="text-cad-muted">安全率（降伏/最大応力）:</span><span id="fem-res-sf" class="text-emerald-300 font-semibold">—</span></div>
             <div id="fem-res-info" class="text-[9px] text-cad-muted pt-1 border-t border-cad-border/60">—</div>
           </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-cad-muted">色の対象</span>
+            <select id="fem-color-mode" class="flex-1 py-1 font-sans text-xs">
+              <option value="stress" selected>応力（ミーゼス）</option>
+              <option value="disp">変位の大きさ</option>
+            </select>
+          </div>
           <div id="fem-legend" class="hidden space-y-0.5">
             <div class="h-2.5 rounded" style="background: linear-gradient(90deg, rgb(38,89,255), rgb(0,217,255), rgb(26,230,89), rgb(255,230,26), rgb(255,38,26))"></div>
-            <div class="flex justify-between text-[9px] text-cad-muted font-mono"><span id="fem-legend-min">0 MPa</span><span>応力</span><span id="fem-legend-max">—</span></div>
+            <div class="flex justify-between text-[9px] text-cad-muted font-mono"><span id="fem-legend-min">0 MPa</span><span id="fem-legend-title">応力</span><span id="fem-legend-max">—</span></div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[10px] text-cad-muted">変形倍率</span>
-            <input type="number" id="fem-scale" value="100" step="10" min="0" class="w-20 text-right">
-            <span class="text-[10px] text-cad-muted">倍</span>
+          <div class="space-y-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] text-cad-muted">変形倍率</span>
+              <input type="number" id="fem-scale" value="100" step="10" min="0" class="w-20 text-right">
+              <span class="text-[10px] text-cad-muted">倍</span>
+              <span id="fem-scale-now" class="text-[10px] text-sky-300 font-mono ml-auto">×100</span>
+            </div>
+            <input type="range" id="fem-scale-slider" min="0" max="1000" value="500" class="w-full">
+            <div class="flex justify-between text-[9px] text-cad-muted"><span>変形なし（0）</span><span>対数スケール</span><span>大きく誇張</span></div>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="fem-btn-stress" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">応力マップ</button>
             <button id="fem-btn-deform" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">変形表示</button>
-            <button id="fem-btn-anim" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">変形アニメ再生</button>
+            <button id="fem-btn-anim" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">▶ アニメ再生</button>
             <button id="fem-btn-restore" class="py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">元に戻す</button>
           </div>
         </div>
@@ -1500,7 +1512,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120534"></script>
-  <script src="js/app.js?b=2026120534"></script>
+  <script src="js/imagetracer.js?b=2026120536"></script>
+  <script src="js/app.js?b=2026120536"></script>
 </body>
 </html>

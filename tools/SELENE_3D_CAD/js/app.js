@@ -34388,6 +34388,7 @@ async function nxBldRun(kind) {
     /* ---- FEM 実行（既存ソルバをそのまま使う） ---- */
     femSetProgress("格子生成中…", 6);
     await femNextFrame();
+    const femSeq = femState.resetSeq;
     const model = femPrepareModel(geo, { E: mat.E, nu: mat.nu, maxDiv, maxElements: 400000, fixedFace: lc.fixedFace, loadFace: lc.loadFace, loadDir: lc.loadDir, forceN: lc.forceN });
     femState.model = model;
     if (lc.bridge) { nxBldDeckLoad(model, lc.forceN); nxBldFixBothEnds(model); }
@@ -34396,12 +34397,14 @@ async function nxBldRun(kind) {
     const gen = femSolvePCG(model, { tol: 1e-6, maxIter: 3e3, chunk: 10 });
     let step = gen.next(), sol = null;
     while (!step.done) {
+      if (femSeq !== femState.resetSeq) break;
       const rr = Math.max(step.value.relRes, 1e-9);
       femSetProgress("計算中…（反復 " + step.value.iter + " 回）", 15 + 75 * Math.min(1, -Math.log10(rr) / 6));
       await femNextFrame();
       step = gen.next();
     }
     sol = step.value;
+    if (femSeq !== femState.resetSeq) { femEl("fem-progress").classList.add("hidden"); return; }
     femSetProgress("応力算出中…", 94);
     await femNextFrame();
     const post = femPostProcess(model, sol.x);
@@ -34420,13 +34423,14 @@ async function nxBldRun(kind) {
     femEl("fem-res-info").textContent = "建築シミュレーション / 要素 " + model.nelem.toLocaleString() + " / 反復 " + sol.iter + " 回 / " + (sol.converged ? "収束" : "未収束（反復上限）");
     femEl("fem-results").classList.remove("hidden");
     const maxDim = Math.max(sizeX, sizeY, sizeZ);
-    if (post.maxDisp > 1e-9) femEl("fem-scale").value = Math.max(1, Math.round(0.15 * maxDim / post.maxDisp));
+    if (post.maxDisp > 1e-9) femEl("fem-scale").value = femAutoScale(maxDim, post.maxDisp);
     /* プロキシを作ってオーバーレイ表示（元の部品は隠す） */
     const proxyGeo = geo.clone();
     const proxy = createCadNode({ name: "シミュレーション合成体", type: "imported", geometry: proxyGeo, rawGeoData: extractRawGeoData(proxyGeo), position: [0, 0, 0], materialKey: "pla", skipHistory: true });
     proxy.mesh.userData.nxBldProxy = true;
     nxBldState.proxyId = proxy.id;
     bodies.forEach(b => { nxBldState.hidden.push({ node: b, visible: b.mesh.visible }); b.mesh.visible = false; });
+    femState.animKind = kind === "eq" ? "seismic" : "grow";
     femBuildOverlay(proxy, geo);
     femState.mode = "stress";
     /* 建築シミュレーション専用の結果欄 */
@@ -35702,6 +35706,7 @@ function updateOutlinerUI() {
   roots.forEach((root) => renderTreeNode(root, 0, list));
 }
 function deleteNodeRecursive(id, skipHistory = false) {
+  if (typeof femState !== "undefined" && femState && femState.nodeId === id) femCleanupOverlay();
   const node = findNodeById(id);
   if (!node) return;
   if (node.childIds) {
@@ -39146,6 +39151,7 @@ function serializeScene() {
   }));
 }
 function restoreSceneFromData(dataList) {
+  femResetForSceneChange();
   [...nodes].forEach((n) => {
     scene.remove(n.mesh);
     n.mesh.geometry.dispose();
@@ -40851,6 +40857,7 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 document.getElementById("btn-new").addEventListener("click", () => {
+  femResetForSceneChange();
   [...nodes].forEach((n) => {
     scene.remove(n.mesh);
     n.mesh.geometry.dispose();
@@ -40967,6 +40974,12 @@ fileInput.addEventListener("change", (e) => {
         nxImportStepText(ev.target.result, file.name);
       } else if (ext === "gml" || ext === "xml") {
         nxImportCityGmlText(ev.target.result, file.name);
+      } else if (ext === "dae") {
+        nxImportDaeText(ev.target.result, file.name);
+      } else if (ext === "kmz") {
+        await nxImportKmzBuffer(ev.target.result, file.name);
+      } else if (ext === "glb") {
+        nxImportGlbBuffer(ev.target.result, file.name);
       } else if (ext === "svg") {
         nxImportSvgText(ev.target.result, file.name);
       } else if (ext === "json") {
@@ -40986,7 +40999,7 @@ fileInput.addEventListener("change", (e) => {
     }
     fileInput.value = "";
   };
-  if (ext === "stl" || ext === "3mf" || ext === "jww") reader.readAsArrayBuffer(file);
+  if (ext === "stl" || ext === "3mf" || ext === "jww" || ext === "kmz" || ext === "glb") reader.readAsArrayBuffer(file);
   else reader.readAsText(file);
 });
 window.addEventListener("keydown", (e) => {
@@ -45432,10 +45445,24 @@ var femState = {
   // 結果表示メッシュの元の頂点位置
   vertDisp: null,
   // 頂点ごとの変位（変形表示・アニメ用）
+  vertVM: null,
+  // 頂点ごとの応力（色付け用）
+  vertDispMag: null,
+  // 頂点ごとの変位の大きさ（色付け用）
+  colorKind: "stress",
+  // 色の対象 'stress' | 'disp'
+  colorMin: 0,
+  colorMax: 1,
   mode: null,
   // 'stress' | 'deformed'
   animOn: false,
   animRaf: 0,
+  animKind: "grow",
+  // アニメの種類 'grow'（荷重が育つ）| 'seismic'（揺れて減衰）
+  scaleMax: 1000,
+  // 変形倍率スライダの上限（解析ごとに自動設定）
+  resetSeq: 0,
+  // シーン切り替え検出用（実行中解析の割り込み判定）
   savedVisible: true
 };
 var femEl = (id) => document.getElementById(id);
@@ -45501,12 +45528,191 @@ function femColorMap(t) {
   }
   return [1, 0.15, 0.1];
 }
+/* ===== 2.35 結果表示の改善：色の正規化・変形倍率・アニメーション =====
+   色は「表示頂点の実min/max」で正規化し、平方根で中間域を広げて
+   グラデーション全域を使う。変形倍率は自動初期値（最大変位がモデル
+   寸法の約8%に見える倍率）と対数スライダで調整する。アニメは
+   静荷重＝荷重が育つ動き、耐震＝揺れて減衰する動き、の2種類。
+   あわせて、シーン切り替え時の後片付け入口 femResetForSceneChange を置く。 */
+/* 色の正規化：値→0..1（実min/max＋平方根で中間域を広げる） */
+function femColorT(value, min, max) {
+  if (!(max > min)) return 0;
+  let t = (value - min) / (max - min);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.sqrt(t);
+}
+/* 変形倍率の自動初期値：最大変位がモデル寸法の約8%に見える倍率 */
+function femAutoScale(maxDim, maxDisp) {
+  if (!(maxDisp > 1e-9) || !(maxDim > 0)) return 1;
+  return Math.max(1, Math.round(0.08 * maxDim / maxDisp));
+}
+/* 変形倍率スライダの上限（自動倍率の5倍をカバーする10のべき、最低1000） */
+function femScaleSliderMax(autoScale) {
+  const a = Math.max(1, autoScale || 0) * 5;
+  return Math.max(1000, Math.pow(10, Math.ceil(Math.log10(a))));
+}
+/* スライダ位置（0..1000）→ 倍率（対数。0は変形なし） */
+function femSliderToScale(v, sliderMax) {
+  if (!(v > 0)) return 0;
+  if (v <= 1) return 1;
+  const m = Math.max(2, sliderMax || 1000);
+  const s = Math.pow(m, (v - 1) / 999);
+  if (s >= 100) return Math.round(s);
+  if (s >= 10) return Math.round(s * 10) / 10;
+  return Math.round(s * 100) / 100;
+}
+/* 倍率 → スライダ位置（0..1000） */
+function femScaleToSlider(scale, sliderMax) {
+  if (!(scale > 0)) return 0;
+  if (scale <= 1) return 1;
+  const m = Math.max(2, sliderMax || 1000);
+  const v = 1 + Math.round(999 * Math.log(scale) / Math.log(m));
+  return v < 1 ? 1 : v > 1000 ? 1000 : v;
+}
+/* 倍率の表示用文字列 */
+function femFormatScale(s) {
+  if (!(s > 0)) return "0";
+  if (s >= 100) return String(Math.round(s));
+  if (s >= 10) return (Math.round(s * 10) / 10).toString();
+  return (Math.round(s * 100) / 100).toString();
+}
+function femEaseOutCubic(t) {
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return 1 - Math.pow(1 - t, 3);
+}
+/* 静荷重アニメの係数：0→1へイージング */
+function femGrowFactor(t01) {
+  return femEaseOutCubic(t01);
+}
+/* 耐震アニメの係数：横揺れ×減衰（約4秒、正負に振れる） */
+function femSeismicFactor(timeSec) {
+  if (!(timeSec > 0) || timeSec >= 4) return 0;
+  const env = Math.exp(-timeSec / 1.4) * (1 - Math.exp(-timeSec / 0.15));
+  const fade = timeSec > 3.5 ? (4 - timeSec) / 0.5 : 1;
+  return Math.sin(timeSec * Math.PI * 2 / 0.9) * env * fade;
+}
+function femCurrentScale() {
+  const el = femEl("fem-scale");
+  const v = el ? parseFloat(el.value) : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+/* 変形倍率スライダと数値欄・現在値表示の同期 */
+function femSyncScaleUI() {
+  const slider = femEl("fem-scale-slider");
+  if (slider) slider.value = String(femScaleToSlider(femCurrentScale(), femState.scaleMax));
+  const ro = femEl("fem-scale-now");
+  if (ro) ro.textContent = "\u00D7" + femFormatScale(femCurrentScale());
+}
+/* 色付けのやり直し（対象＝応力/変位、表示頂点の実min/maxで正規化） */
+function femRefreshColors() {
+  if (!femState.overlay) return;
+  const kind = femState.colorKind === "disp" ? "disp" : "stress";
+  const vals = kind === "disp" ? femState.vertDispMag : femState.vertVM;
+  const colorAttr = femState.overlay.geometry.attributes.color;
+  if (!vals || !colorAttr) return;
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < vals.length; i++) {
+    const v = vals[i];
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+  }
+  if (!Number.isFinite(mn)) { mn = 0; mx = 1; }
+  const arr = colorAttr.array;
+  for (let v = 0; v < vals.length; v++) {
+    const c = femColorMap(femColorT(vals[v], mn, mx));
+    arr[v * 3] = c[0];
+    arr[v * 3 + 1] = c[1];
+    arr[v * 3 + 2] = c[2];
+  }
+  colorAttr.needsUpdate = true;
+  femState.colorMin = mn;
+  femState.colorMax = mx;
+  const unit = kind === "disp" ? " mm" : " MPa";
+  const fmt = kind === "disp" ? (x) => x.toFixed(3) : (x) => x.toFixed(1);
+  femEl("fem-legend-min").textContent = fmt(mn) + unit;
+  femEl("fem-legend-max").textContent = fmt(mx) + unit;
+  const title = femEl("fem-legend-title");
+  if (title) title.textContent = kind === "disp" ? "変位" : "応力";
+  femEl("fem-legend").classList.remove("hidden");
+  const sel = femEl("fem-color-mode");
+  if (sel) sel.value = kind;
+}
+/* アニメ再生／停止（静荷重＝荷重が育つ、耐震＝揺れて減衰） */
+function femPlayAnim() {
+  if (!femState.overlay) {
+    showToast("先に解析を実行してください", true);
+    return;
+  }
+  if (femState.animOn) {
+    /* 停止：種類ごとの最終状態に落ち着かせる */
+    const kind0 = femState.animKind || "grow";
+    femStopAnim();
+    if (kind0 === "seismic") {
+      femApplyDeform(0);
+      femState.mode = "stress";
+    } else {
+      femApplyDeform(femCurrentScale());
+      femState.mode = "deformed";
+    }
+    return;
+  }
+  femState.animOn = true;
+  femEl("fem-btn-anim").textContent = "\u25A0 アニメ停止";
+  const kind = femState.animKind || "grow";
+  const t0 = performance.now();
+  const tick = (t) => {
+    if (!femState.animOn || !femState.overlay) return;
+    const el = (t - t0) / 1000;
+    const base = femCurrentScale();
+    if (kind === "seismic") {
+      if (el >= 4) {
+        femApplyDeform(0);
+        femState.mode = "stress";
+        femStopAnim();
+        return;
+      }
+      femApplyDeform(base * femSeismicFactor(el));
+    } else {
+      if (el >= 1.5) {
+        femApplyDeform(base);
+        femState.mode = "deformed";
+        femStopAnim();
+        return;
+      }
+      femApplyDeform(base * femGrowFactor(el / 1.5));
+    }
+    femState.animRaf = requestAnimationFrame(tick);
+  };
+  femState.animRaf = requestAnimationFrame(tick);
+}
+/* シーン切り替え時のFEM後片付けの入口（新規作成・開く・復元などは
+   必ずここを通る。結果オーバーレイ除去、アニメ停止、建築シミュレーション
+   のプロキシ後片付け、解析状態のリセット、実行中解析への割り込み通知） */
+function femResetForSceneChange() {
+  femState.resetSeq++;
+  femCleanupOverlay();
+  femState.model = null;
+  femState.post = null;
+  femState.basePos = null;
+  femState.vertDisp = null;
+  femState.running = false;
+  const res = femEl("fem-results");
+  if (res) res.classList.add("hidden");
+  const prog = femEl("fem-progress");
+  if (prog) prog.classList.add("hidden");
+  const bres = document.getElementById("bld-results");
+  if (bres) {
+    bres.classList.add("hidden");
+    bres.innerHTML = "";
+  }
+}
+
 function femStopAnim() {
   femState.animOn = false;
   if (femState.animRaf) cancelAnimationFrame(femState.animRaf);
   femState.animRaf = 0;
   const btn = femEl("fem-btn-anim");
-  if (btn) btn.textContent = "\u5909\u5F62\u30A2\u30CB\u30E1\u518D\u751F";
+  if (btn) btn.textContent = "\u25B6 アニメ再生";
 }
 function femCleanupOverlay() {
   femStopAnim();
@@ -45522,6 +45728,8 @@ function femCleanupOverlay() {
   }
   femState.nodeId = null;
   femState.mode = null;
+  femState.vertVM = null;
+  femState.vertDispMag = null;
   femEl("fem-legend").classList.add("hidden");
   if (typeof window !== "undefined" && window.__nxBldCleanupHook) window.__nxBldCleanupHook();
 }
@@ -45530,18 +45738,17 @@ function femBuildOverlay(node, bakedGeo) {
   const pos = bakedGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const vertDisp = new Float32Array(pos.count * 3);
-  const maxVM = post.maxVM > 0 ? post.maxVM : 1;
+  const vertVM = new Float32Array(pos.count);
+  const vertDispMag = new Float32Array(pos.count);
   for (let v = 0; v < pos.count; v++) {
     const px2 = pos.getX(v), py2 = pos.getY(v), pz2 = pos.getZ(v);
     const vm = femNearestVM(model, post.nodalVM, px2, py2, pz2);
-    const [r, g, b] = femColorMap(vm / maxVM);
-    colors[v * 3] = r;
-    colors[v * 3 + 1] = g;
-    colors[v * 3 + 2] = b;
+    vertVM[v] = vm;
     const [ux, uy, uz] = femInterpDisp(model, post.latticeDisp, px2, py2, pz2);
     vertDisp[v * 3] = ux;
     vertDisp[v * 3 + 1] = uy;
     vertDisp[v * 3 + 2] = uz;
+    vertDispMag[v] = Math.hypot(ux, uy, uz);
   }
   bakedGeo.setAttribute("color", new BufferAttribute(colors, 3));
   const mat = new MeshStandardMaterial({
@@ -45560,9 +45767,11 @@ function femBuildOverlay(node, bakedGeo) {
   femState.nodeId = node.id;
   femState.basePos = Float32Array.from(pos.array);
   femState.vertDisp = vertDisp;
-  femEl("fem-legend-min").textContent = "0 MPa";
-  femEl("fem-legend-max").textContent = post.maxVM.toFixed(1) + " MPa";
-  femEl("fem-legend").classList.remove("hidden");
+  femState.vertVM = vertVM;
+  femState.vertDispMag = vertDispMag;
+  femState.scaleMax = femScaleSliderMax(parseFloat(femEl("fem-scale").value) || 0);
+  femRefreshColors();
+  femSyncScaleUI();
 }
 function femApplyDeform(scale) {
   if (!femState.overlay || !femState.basePos) return;
@@ -45591,28 +45800,6 @@ function femShowStress() {
   femApplyDeform(0);
   femState.mode = "stress";
 }
-function femToggleAnim() {
-  if (!femState.overlay) {
-    showToast("\u5148\u306B\u89E3\u6790\u3092\u5B9F\u884C\u3057\u3066\u304F\u3060\u3055\u3044", true);
-    return;
-  }
-  if (femState.animOn) {
-    femStopAnim();
-    femShowStress();
-    return;
-  }
-  femState.animOn = true;
-  femEl("fem-btn-anim").textContent = "\u30A2\u30CB\u30E1\u505C\u6B62";
-  const t0 = performance.now();
-  const tick = (t) => {
-    if (!femState.animOn) return;
-    const phase = (t - t0) % 3600 / 3600;
-    const s = (parseFloat(femEl("fem-scale").value) || 0) * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
-    femApplyDeform(s);
-    femState.animRaf = requestAnimationFrame(tick);
-  };
-  femState.animRaf = requestAnimationFrame(tick);
-}
 async function femRunAnalysis() {
   if (femState.running) return;
   if (selectedIds.length !== 1) {
@@ -45631,6 +45818,7 @@ async function femRunAnalysis() {
     return;
   }
   femCleanupOverlay();
+  const femSeq = femState.resetSeq;
   femState.running = true;
   femEl("fem-btn-run").disabled = true;
   femEl("fem-results").classList.add("hidden");
@@ -45651,6 +45839,7 @@ async function femRunAnalysis() {
     const gen = femSolvePCG(model, { tol: 1e-6, maxIter: 3e3, chunk: 10 });
     let step = gen.next(), sol = null;
     while (!step.done) {
+      if (femSeq !== femState.resetSeq) break;
       const rr = Math.max(step.value.relRes, 1e-9);
       const pct = 15 + 75 * Math.min(1, -Math.log10(rr) / 6);
       femSetProgress(`\u8A08\u7B97\u4E2D\u2026\uFF08\u53CD\u5FA9 ${step.value.iter} \u56DE\uFF09`, pct);
@@ -45658,6 +45847,7 @@ async function femRunAnalysis() {
       step = gen.next();
     }
     sol = step.value;
+    if (femSeq !== femState.resetSeq) { femEl("fem-progress").classList.add("hidden"); return; }
     femSetProgress("\u5FDC\u529B\u7B97\u51FA\u4E2D\u2026", 94);
     await femNextFrame();
     const post = femPostProcess(model, sol.x);
@@ -45673,10 +45863,8 @@ async function femRunAnalysis() {
     baked.boundingBox.getSize(bbSize);
     const maxDim = Math.max(bbSize.x, bbSize.y, bbSize.z);
     if (post.maxDisp > 1e-9)
-      femEl("fem-scale").value = Math.max(
-        1,
-        Math.round(0.15 * maxDim / post.maxDisp)
-      );
+      femEl("fem-scale").value = femAutoScale(maxDim, post.maxDisp);
+    femState.animKind = "grow";
     femBuildOverlay(node, baked);
     femState.mode = "stress";
     femSetProgress("\u5B8C\u4E86", 100);
@@ -45733,10 +45921,27 @@ femEl("fem-btn-sample").addEventListener(
 );
 femEl("fem-btn-stress").addEventListener("click", femShowStress);
 femEl("fem-btn-deform").addEventListener("click", femShowDeformed);
-femEl("fem-btn-anim").addEventListener("click", femToggleAnim);
+femEl("fem-btn-anim").addEventListener("click", femPlayAnim);
 femEl("fem-btn-restore").addEventListener("click", () => {
   femCleanupOverlay();
   showToast("\u901A\u5E38\u8868\u793A\u306B\u623B\u3057\u307E\u3057\u305F");
+});
+const femColorModeEl = femEl("fem-color-mode");
+if (femColorModeEl) femColorModeEl.addEventListener("change", () => {
+  femState.colorKind = femColorModeEl.value === "disp" ? "disp" : "stress";
+  femRefreshColors();
+});
+const femScaleSliderEl = femEl("fem-scale-slider");
+if (femScaleSliderEl) femScaleSliderEl.addEventListener("input", () => {
+  const s = femSliderToScale(parseFloat(femScaleSliderEl.value) || 0, femState.scaleMax);
+  femEl("fem-scale").value = s;
+  femSyncScaleUI();
+  if (!femState.animOn && femState.overlay && femState.mode === "deformed") femApplyDeform(s);
+});
+const femScaleInputEl = femEl("fem-scale");
+if (femScaleInputEl) femScaleInputEl.addEventListener("input", () => {
+  femSyncScaleUI();
+  if (!femState.animOn && femState.overlay && femState.mode === "deformed") femApplyDeform(femCurrentScale());
 });
 femOnMatChange();
 window.addEventListener("resize", () => {
@@ -48900,6 +49105,697 @@ function nxImportCityGmlText(text, fileName) {
   } catch (e) {
     console.error(e);
     showToast("PLATEAU（CityGML）の読み込みに失敗しました", true);
+  }
+}
+
+
+/* ===== SketchUp連携（COLLADA .dae／KMZ）＋ GLB 読み込み =====
+   ・SketchUp の .skp は仕様非公開のプロプライエタリ形式のため直接は
+     読めない。SketchUp 側で書き出した COLLADA (.dae) を受け口にする。
+     KMZ（Google Earth／SketchUp が使う、DAE を同梱した ZIP）も、
+     中の .dae を取り出して同じ経路で読み込む。
+   ・GLB（バイナリ glTF）はヘッダ／JSON／BIN チャンクを直接解析する。
+     .gltf（テキスト＋外部バッファ）は対象外。
+   ・パーサはすべて文字列・バイト走査のみ（DOMParser 非依存）で、
+     Node での単体検証に対応する。テクスチャ画像は読み込まない（形状のみ）。
+   ・単位は mm に統一（COLLADA の <unit meter>、glTF のメートルを換算）。
+     向きは Y-up に統一（COLLADA の up_axis を見て変換）。 */
+
+/* ---------- 最小 XML パーサ（要素ツリーを返す） ---------- */
+function nxXmlParse(text) {
+  var i = 0, n = text.length;
+  var stack = [];
+  var root = null;
+  function pushText(s) { if (stack.length && s) stack[stack.length - 1].text += s; }
+  function attach(node) {
+    if (stack.length) stack[stack.length - 1].children.push(node);
+    else if (!root) root = node;
+  }
+  while (i < n) {
+    var lt = text.indexOf("<", i);
+    if (lt < 0) { pushText(text.slice(i)); break; }
+    if (lt > i) pushText(text.slice(i, lt));
+    if (text.startsWith("<!--", lt)) { var e1 = text.indexOf("-->", lt + 4); i = e1 < 0 ? n : e1 + 3; continue; }
+    if (text.startsWith("<![CDATA[", lt)) {
+      var e2 = text.indexOf("]]>", lt + 9);
+      pushText(text.slice(lt + 9, e2 < 0 ? n : e2));
+      i = e2 < 0 ? n : e2 + 3; continue;
+    }
+    if (text.startsWith("<?", lt)) { var e3 = text.indexOf("?>", lt + 2); i = e3 < 0 ? n : e3 + 2; continue; }
+    if (text.startsWith("<!", lt)) { var e4 = text.indexOf(">", lt + 2); i = e4 < 0 ? n : e4 + 1; continue; }
+    var gt = text.indexOf(">", lt + 1);
+    if (gt < 0) break;
+    var inside = text.slice(lt + 1, gt);
+    if (inside.charAt(0) === "/") {
+      var done = stack.pop();
+      if (done) attach(done);
+      i = gt + 1; continue;
+    }
+    var selfClose = /\/\s*$/.test(inside);
+    if (selfClose) inside = inside.replace(/\/\s*$/, "");
+    var sp = inside.search(/\s/);
+    var tag = sp < 0 ? inside : inside.slice(0, sp);
+    var attrs = {};
+    var attrRe = /([A-Za-z0-9_:\-\.]+)\s*=\s*"([^"]*)"|([A-Za-z0-9_:\-\.]+)\s*=\s*'([^']*)'/g;
+    var m;
+    while ((m = attrRe.exec(inside)) !== null) {
+      attrs[m[1] || m[3]] = (m[2] !== undefined ? m[2] : m[4]);
+    }
+    var node = { tag: tag, attrs: attrs, children: [], text: "" };
+    if (selfClose) attach(node);
+    else stack.push(node);
+    i = gt + 1;
+  }
+  while (stack.length) attach(stack.pop());
+  return root;
+}
+function nxXmlChildren(node, tag) {
+  var out = [];
+  if (!node) return out;
+  for (var i = 0; i < node.children.length; i++) if (node.children[i].tag === tag) out.push(node.children[i]);
+  return out;
+}
+function nxXmlChild(node, tag) {
+  var c = nxXmlChildren(node, tag);
+  return c.length ? c[0] : null;
+}
+function nxXmlFindAll(node, tag, out) {
+  out = out || [];
+  if (!node) return out;
+  if (node.tag === tag) out.push(node);
+  for (var i = 0; i < node.children.length; i++) nxXmlFindAll(node.children[i], tag, out);
+  return out;
+}
+function nxXmlParseNums(s) {
+  if (!s) return [];
+  var parts = s.trim().split(/\s+/);
+  var out = [];
+  for (var i = 0; i < parts.length; i++) { var v = Number(parts[i]); out.push(isNaN(v) ? 0 : v); }
+  return out;
+}
+
+/* ---------- 4x4 行列（行優先・列ベクトル規約） ---------- */
+function nxM4Identity() { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
+function nxM4Multiply(a, b) {
+  var r = new Array(16);
+  for (var row = 0; row < 4; row++) for (var col = 0; col < 4; col++) {
+    var s = 0;
+    for (var k = 0; k < 4; k++) s += a[row * 4 + k] * b[k * 4 + col];
+    r[row * 4 + col] = s;
+  }
+  return r;
+}
+function nxM4Apply(m, x, y, z, out) {
+  out[0] = m[0] * x + m[1] * y + m[2] * z + m[3];
+  out[1] = m[4] * x + m[5] * y + m[6] * z + m[7];
+  out[2] = m[8] * x + m[9] * y + m[10] * z + m[11];
+}
+function nxM4Translate(x, y, z) { return [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1]; }
+function nxM4Scale(x, y, z) { return [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]; }
+function nxM4RotateAxis(x, y, z, deg) {
+  var len = Math.sqrt(x * x + y * y + z * z);
+  if (len < 1e-12) return nxM4Identity();
+  x /= len; y /= len; z /= len;
+  var rad = deg * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad), t = 1 - c;
+  return [
+    t * x * x + c, t * x * y - s * z, t * x * z + s * y, 0,
+    t * x * y + s * z, t * y * y + c, t * y * z - s * x, 0,
+    t * x * z - s * y, t * y * z + s * x, t * z * z + c, 0,
+    0, 0, 0, 1
+  ];
+}
+
+/* ---------- 純 JS inflate（RFC 1951、deflate 展開） ----------
+   DecompressionStream が無いブラウザ向けのフォールバック。 */
+function nxInflate(data) {
+  var pos = 0; /* バイト位置 */
+  var bitPos = 0; /* バイト内のビット位置 */
+  function readBits(nbits) {
+    var v = 0;
+    for (var i = 0; i < nbits; i++) {
+      if (pos >= data.length) throw new Error("deflate データが途中で終わりました");
+      v |= ((data[pos] >> bitPos) & 1) << i;
+      bitPos++;
+      if (bitPos === 8) { bitPos = 0; pos++; }
+    }
+    return v;
+  }
+  function alignByte() { if (bitPos !== 0) { bitPos = 0; pos++; } }
+  /* ハフマン表：符号長配列から復号マップを作る */
+  function buildTable(lengths) {
+    var maxLen = 0, i;
+    for (i = 0; i < lengths.length; i++) if (lengths[i] > maxLen) maxLen = lengths[i];
+    var blCount = new Array(maxLen + 1).fill(0);
+    for (i = 0; i < lengths.length; i++) if (lengths[i]) blCount[lengths[i]]++;
+    var nextCode = new Array(maxLen + 1).fill(0);
+    var code = 0;
+    for (i = 1; i <= maxLen; i++) { code = (code + blCount[i - 1]) << 1; nextCode[i] = code; }
+    var map = new Map();
+    for (i = 0; i < lengths.length; i++) {
+      if (lengths[i]) map.set(lengths[i] * 100000 + nextCode[lengths[i]]++, i);
+    }
+    return { map: map, maxLen: maxLen };
+  }
+  function decode(table) {
+    var code = 0;
+    for (var len = 1; len <= table.maxLen; len++) {
+      code = (code << 1) | readBits(1);
+      var v = table.map.get(len * 100000 + code);
+      if (v !== undefined) return v;
+    }
+    throw new Error("deflate の符号が不正です");
+  }
+  var LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  var LEN_EXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  var DIST_EXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  var out = new Uint8Array(1 << 15);
+  var outLen = 0;
+  function pushByte(b) {
+    if (outLen === out.length) {
+      var nb = new Uint8Array(out.length * 2);
+      nb.set(out);
+      out = nb;
+    }
+    out[outLen++] = b;
+  }
+  var finalBlock = false;
+  while (!finalBlock) {
+    finalBlock = readBits(1) === 1;
+    var btype = readBits(2);
+    if (btype === 0) {
+      alignByte();
+      if (pos + 4 > data.length) throw new Error("deflate（無圧縮）ブロックが不正です");
+      var len0 = data[pos] | (data[pos + 1] << 8);
+      pos += 4;
+      for (var i0 = 0; i0 < len0; i0++) pushByte(data[pos++]);
+    } else if (btype === 1 || btype === 2) {
+      var litTable, distTable;
+      if (btype === 1) {
+        var litLen = [];
+        for (var a = 0; a < 288; a++) litLen.push(a < 144 ? 8 : a < 256 ? 9 : a < 280 ? 7 : 8);
+        litTable = buildTable(litLen);
+        distTable = buildTable(new Array(30).fill(5));
+      } else {
+        var hlit = readBits(5) + 257;
+        var hdist = readBits(5) + 1;
+        var hclen = readBits(4) + 4;
+        var ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        var clen = new Array(19).fill(0);
+        for (var ci = 0; ci < hclen; ci++) clen[ORDER[ci]] = readBits(3);
+        var clTable = buildTable(clen);
+        var lens = [];
+        while (lens.length < hlit + hdist) {
+          var sym = decode(clTable);
+          if (sym < 16) lens.push(sym);
+          else if (sym === 16) {
+            var rep = 3 + readBits(2), prev = lens[lens.length - 1];
+            for (var r = 0; r < rep; r++) lens.push(prev);
+          } else if (sym === 17) {
+            var rep17 = 3 + readBits(3);
+            for (var r17 = 0; r17 < rep17; r17++) lens.push(0);
+          } else {
+            var rep18 = 11 + readBits(7);
+            for (var r18 = 0; r18 < rep18; r18++) lens.push(0);
+          }
+        }
+        litTable = buildTable(lens.slice(0, hlit));
+        distTable = buildTable(lens.slice(hlit, hlit + hdist));
+      }
+      while (true) {
+        var s = decode(litTable);
+        if (s < 256) pushByte(s);
+        else if (s === 256) break;
+        else {
+          var li = s - 257;
+          if (li >= 29) throw new Error("deflate の長さ符号が不正です");
+          var length = LEN_BASE[li] + (LEN_EXT[li] ? readBits(LEN_EXT[li]) : 0);
+          var dsym = decode(distTable);
+          if (dsym >= 30) throw new Error("deflate の距離符号が不正です");
+          var dist = DIST_BASE[dsym] + (DIST_EXT[dsym] ? readBits(DIST_EXT[dsym]) : 0);
+          if (dist > outLen) throw new Error("deflate の距離が不正です");
+          for (var k = 0; k < length; k++) pushByte(out[outLen - dist]);
+        }
+      }
+    } else throw new Error("deflate のブロック形式が不正です");
+  }
+  return out.subarray(0, outLen);
+}
+
+/* ---------- ZIP 読み取り（KMZ 用、中央ディレクトリ方式） ----------
+   展開は DecompressionStream があればそれを使い、無ければ純 JS inflate。 */
+async function nxZipReadEntries(arrayBuffer) {
+  var bytes = new Uint8Array(arrayBuffer);
+  var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  var eocd = -1;
+  var scanFrom = Math.max(0, bytes.length - 65557);
+  for (var i = bytes.length - 22; i >= scanFrom; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("ZIP の終端レコードが見つかりません");
+  var total = dv.getUint16(eocd + 10, true);
+  var p = dv.getUint32(eocd + 16, true);
+  var entries = new Map();
+  for (var n = 0; n < total; n++) {
+    if (p + 46 > bytes.length || dv.getUint32(p, true) !== 0x02014b50) break;
+    var method = dv.getUint16(p + 10, true);
+    var compSize = dv.getUint32(p + 20, true);
+    var nameLen = dv.getUint16(p + 28, true);
+    var extraLen = dv.getUint16(p + 30, true);
+    var commentLen = dv.getUint16(p + 32, true);
+    var localOff = dv.getUint32(p + 42, true);
+    var name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    var lNameLen = dv.getUint16(localOff + 26, true);
+    var lExtraLen = dv.getUint16(localOff + 28, true);
+    var dataStart = localOff + 30 + lNameLen + lExtraLen;
+    var comp = bytes.subarray(dataStart, dataStart + compSize);
+    var data;
+    if (method === 0) data = new Uint8Array(comp);
+    else if (method === 8) {
+      if (typeof DecompressionStream !== "undefined") {
+        var rs = new ReadableStream({ start: function (c) { c.enqueue(new Uint8Array(comp)); c.close(); } });
+        var stream = rs.pipeThrough(new DecompressionStream("deflate-raw"));
+        data = new Uint8Array(await new Response(stream).arrayBuffer());
+      } else {
+        data = nxInflate(comp);
+      }
+    } else throw new Error("未対応の ZIP 圧縮形式です: " + method);
+    entries.set(name, data);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+/* ---------- COLLADA (.dae) 解析 ----------
+   library_geometries の mesh（source／vertices／triangles／polylist）を読み、
+   library_visual_scenes の node 変換（matrix／translate／rotate／scale）を
+   適用して、Y-up・mm の非インデックス頂点列を返す。 */
+function nxDaeBuildData(text) {
+  var root = nxXmlParse(text);
+  if (!root) throw new Error("XML として解析できませんでした");
+  /* asset：単位（meter 属性＝1単位あたりのメートル）と上方向 */
+  var unitScale = 1000; /* 既定：1単位＝1m → mm */
+  var upAxis = "Y_UP";
+  var asset = nxXmlChild(root, "asset");
+  if (asset) {
+    var unitEl = nxXmlChild(asset, "unit");
+    if (unitEl && unitEl.attrs.meter) {
+      var meter = parseFloat(unitEl.attrs.meter);
+      if (meter > 0) unitScale = meter * 1000;
+    }
+    var upEl = nxXmlChild(asset, "up_axis");
+    if (upEl && upEl.text) upAxis = upEl.text.trim().toUpperCase();
+  }
+  /* source 一覧：id → {data, stride} */
+  var sources = {};
+  var allSources = nxXmlFindAll(root, "source");
+  for (var si = 0; si < allSources.length; si++) {
+    var src = allSources[si];
+    var fa = nxXmlChild(src, "float_array");
+    if (!fa) continue;
+    var stride = 3;
+    var tech = nxXmlChild(src, "technique_common");
+    var acc = tech ? nxXmlChild(tech, "accessor") : null;
+    if (acc && acc.attrs.stride) stride = Math.max(1, parseInt(acc.attrs.stride, 10) || 3);
+    sources[src.attrs.id] = { data: nxXmlParseNums(fa.text), stride: stride };
+  }
+  /* vertices 一覧：id → POSITION の source id */
+  var verticesMap = {};
+  var allVertices = nxXmlFindAll(root, "vertices");
+  for (var vi = 0; vi < allVertices.length; vi++) {
+    var vInputs = nxXmlChildren(allVertices[vi], "input");
+    for (var vj = 0; vj < vInputs.length; vj++) {
+      if (vInputs[vj].attrs.semantic === "POSITION") {
+        verticesMap[allVertices[vi].attrs.id] = (vInputs[vj].attrs.source || "").replace(/^#/, "");
+      }
+    }
+  }
+  /* geometry 一覧：id → ローカル頂点列（非インデックス三角形） */
+  function buildGeometry(geoEl) {
+    var mesh = nxXmlChild(geoEl, "mesh");
+    if (!mesh) return null;
+    var positions = [];
+    var primTags = ["triangles", "polylist"];
+    for (var pi = 0; pi < primTags.length; pi++) {
+      var prims = nxXmlChildren(mesh, primTags[pi]);
+      for (var pj = 0; pj < prims.length; pj++) {
+        var prim = prims[pj];
+        var inputs = nxXmlChildren(prim, "input");
+        var posOffset = -1, posSourceId = null, maxOffset = -1;
+        for (var ii = 0; ii < inputs.length; ii++) {
+          var off = parseInt(inputs[ii].attrs.offset || "0", 10) || 0;
+          if (off > maxOffset) maxOffset = off;
+          var sem = inputs[ii].attrs.semantic;
+          if (sem === "VERTEX" || sem === "POSITION") {
+            var ref = (inputs[ii].attrs.source || "").replace(/^#/, "");
+            posSourceId = sem === "VERTEX" ? verticesMap[ref] : ref;
+            posOffset = off;
+          }
+        }
+        if (posOffset < 0 || !posSourceId || !sources[posSourceId]) continue;
+        var posData = sources[posSourceId].data;
+        var posStride = sources[posSourceId].stride;
+        var pEl = nxXmlChild(prim, "p");
+        if (!pEl) continue;
+        var p = nxXmlParseNums(pEl.text);
+        var cornerStride = maxOffset + 1;
+        var vcounts = [];
+        if (primTags[pi] === "polylist") {
+          var vcEl = nxXmlChild(prim, "vcount");
+          if (vcEl) vcounts = nxXmlParseNums(vcEl.text);
+        }
+        /* 頂点インデックス列（ポリゴンの角）を取り出す */
+        var cornerCount = Math.floor(p.length / cornerStride);
+        var corners = [];
+        for (var c = 0; c < cornerCount; c++) corners.push(p[c * cornerStride + posOffset]);
+        /* ポリゴンごとに扇形へ分割 */
+        var cursor = 0;
+        var polyIdx = 0;
+        while (cursor < corners.length) {
+          var nv = primTags[pi] === "triangles" ? 3 : (vcounts[polyIdx] || 3);
+          if (nv < 3) { cursor += Math.max(1, nv); polyIdx++; continue; }
+          if (cursor + nv > corners.length) nv = corners.length - cursor;
+          if (nv < 3) break;
+          for (var t = 1; t + 1 < nv; t++) {
+            var tri = [corners[cursor], corners[cursor + t], corners[cursor + t + 1]];
+            for (var tv = 0; tv < 3; tv++) {
+              var base = tri[tv] * posStride;
+              positions.push(posData[base] || 0, posData[base + 1] || 0, posData[base + 2] || 0);
+            }
+          }
+          cursor += nv;
+          polyIdx++;
+        }
+      }
+    }
+    return positions;
+  }
+  var geometries = {};
+  var allGeos = nxXmlFindAll(root, "geometry");
+  for (var gi = 0; gi < allGeos.length; gi++) {
+    var gp = buildGeometry(allGeos[gi]);
+    if (gp && gp.length) geometries[allGeos[gi].attrs.id] = gp;
+  }
+  /* library_nodes（コンポーネント参照用） */
+  var libNodes = {};
+  var libNodesEl = nxXmlChild(root, "library_nodes");
+  if (libNodesEl) {
+    var ln = nxXmlChildren(libNodesEl, "node");
+    for (var li2 = 0; li2 < ln.length; li2++) if (ln[li2].attrs.id) libNodes[ln[li2].attrs.id] = ln[li2];
+  }
+  /* visual_scene を走査して変換を適用 */
+  var out = [];
+  var tmp = [0, 0, 0];
+  function applyGeo(local, mat) {
+    for (var i = 0; i + 2 < local.length; i += 3) {
+      nxM4Apply(mat, local[i], local[i + 1], local[i + 2], tmp);
+      out.push(tmp[0], tmp[1], tmp[2]);
+    }
+  }
+  function walkNode(nodeEl, parentMat, depth) {
+    if (depth > 32) return;
+    var mat = parentMat;
+    var children = nodeEl.children;
+    var i, ch;
+    for (i = 0; i < children.length; i++) {
+      ch = children[i];
+      if (ch.tag === "matrix") {
+        var mv = nxXmlParseNums(ch.text);
+        if (mv.length >= 16) mat = nxM4Multiply(mat, mv.slice(0, 16));
+      } else if (ch.tag === "translate") {
+        var tv = nxXmlParseNums(ch.text);
+        mat = nxM4Multiply(mat, nxM4Translate(tv[0] || 0, tv[1] || 0, tv[2] || 0));
+      } else if (ch.tag === "rotate") {
+        var rv = nxXmlParseNums(ch.text);
+        if (rv.length >= 4) mat = nxM4Multiply(mat, nxM4RotateAxis(rv[0], rv[1], rv[2], rv[3]));
+      } else if (ch.tag === "scale") {
+        var sv = nxXmlParseNums(ch.text);
+        mat = nxM4Multiply(mat, nxM4Scale(sv[0] == null ? 1 : sv[0], sv[1] == null ? 1 : sv[1], sv[2] == null ? 1 : sv[2]));
+      }
+    }
+    for (i = 0; i < children.length; i++) {
+      ch = children[i];
+      if (ch.tag === "instance_geometry") {
+        var gid = (ch.attrs.url || "").replace(/^#/, "");
+        if (geometries[gid]) applyGeo(geometries[gid], mat);
+      } else if (ch.tag === "instance_node") {
+        var nid = (ch.attrs.url || "").replace(/^#/, "");
+        if (libNodes[nid]) walkNode(libNodes[nid], mat, depth + 1);
+      } else if (ch.tag === "node") {
+        walkNode(ch, mat, depth + 1);
+      }
+    }
+  }
+  var vsLib = nxXmlChild(root, "library_visual_scenes");
+  var vscene = vsLib ? nxXmlChild(vsLib, "visual_scene") : null;
+  if (vscene) {
+    var topNodes = nxXmlChildren(vscene, "node");
+    for (var tn = 0; tn < topNodes.length; tn++) walkNode(topNodes[tn], nxM4Identity(), 0);
+  }
+  if (!out.length) {
+    /* visual_scene が無い・参照が解決できない場合は全ジオメトリをそのまま出す */
+    for (var gk in geometries) applyGeo(geometries[gk], nxM4Identity());
+  }
+  if (!out.length) return { positions: [], triCount: 0, geoCount: 0 };
+  /* 単位換算（→mm）と Y-up 化 */
+  var result = [];
+  for (var oi = 0; oi + 2 < out.length; oi += 3) {
+    var x = out[oi] * unitScale, y = out[oi + 1] * unitScale, z = out[oi + 2] * unitScale;
+    if (upAxis === "Z_UP") result.push(x, z, -y);
+    else if (upAxis === "X_UP") result.push(-y, x, z);
+    else result.push(x, y, z);
+  }
+  return { positions: result, triCount: result.length / 9, geoCount: Object.keys(geometries).length, upAxis: upAxis };
+}
+
+/* ---------- KMZ から .dae を取り出す ---------- */
+async function nxKmzExtractDae(arrayBuffer) {
+  var entries = await nxZipReadEntries(arrayBuffer);
+  var daeName = null;
+  /* doc.kml の <href> が指す .dae を優先 */
+  var kmlName = null;
+  entries.forEach(function (v, k) { if (k.toLowerCase().endsWith("doc.kml")) kmlName = k; });
+  if (kmlName) {
+    var kmlText = new TextDecoder().decode(entries.get(kmlName));
+    var hrefRe = /<href>\s*([^<]+?)\s*<\/href>/gi;
+    var hm;
+    while ((hm = hrefRe.exec(kmlText)) !== null) {
+      var href = hm[1].replace(/\\/g, "/");
+      if (/\.dae$/i.test(href)) {
+        entries.forEach(function (v, k) { if (k.replace(/\\/g, "/").endsWith(href)) daeName = k; });
+        if (daeName) break;
+      }
+    }
+  }
+  if (!daeName) {
+    entries.forEach(function (v, k) { if (!daeName && /\.dae$/i.test(k)) daeName = k; });
+  }
+  if (!daeName) throw new Error("KMZ の中に .dae ファイルが見つかりませんでした");
+  return { daeText: new TextDecoder().decode(entries.get(daeName)), entryName: daeName, entryCount: entries.size };
+}
+
+/* ---------- GLB（バイナリ glTF）解析 ----------
+   meters・Y-up の glTF を、ノード変換を適用して mm の頂点列へ。 */
+function nxGlbBuildData(arrayBuffer) {
+  var bytes = new Uint8Array(arrayBuffer);
+  var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 12 || dv.getUint32(0, true) !== 0x46546C67) {
+    throw new Error("GLB のヘッダが不正です（glTF バイナリではありません）");
+  }
+  var version = dv.getUint32(4, true);
+  if (version !== 2) throw new Error("glTF のバージョン " + version + " には未対応です（2.0 のみ）");
+  var json = null, bin = null, binOff = 0;
+  var off = 12;
+  while (off + 8 <= bytes.length) {
+    var chunkLen = dv.getUint32(off, true);
+    var chunkType = dv.getUint32(off + 4, true);
+    var dataOff = off + 8;
+    if (chunkType === 0x4E4F534A) {
+      json = JSON.parse(new TextDecoder().decode(bytes.subarray(dataOff, dataOff + chunkLen)));
+    } else if (chunkType === 0x004E4942) {
+      bin = bytes; binOff = dataOff;
+    }
+    off = dataOff + chunkLen;
+  }
+  if (!json) throw new Error("GLB の JSON チャンクが見つかりません");
+  if (!bin && (json.buffers && json.buffers.length)) throw new Error("GLB の BIN チャンクが見つかりません");
+  var COMP_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+  var TYPE_COUNT = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+  function readScalar(dv2, compType, byteOff) {
+    switch (compType) {
+      case 5120: return dv2.getInt8(byteOff);
+      case 5121: return dv2.getUint8(byteOff);
+      case 5122: return dv2.getInt16(byteOff, true);
+      case 5123: return dv2.getUint16(byteOff, true);
+      case 5125: return dv2.getUint32(byteOff, true);
+      case 5126: return dv2.getFloat32(byteOff, true);
+    }
+    return 0;
+  }
+  function accessorReader(accIdx) {
+    var acc = json.accessors[accIdx];
+    var bv = json.bufferViews[acc.bufferView || 0];
+    if ((bv.buffer || 0) !== 0) throw new Error("外部バッファ参照の GLB には未対応です");
+    var compSize = COMP_SIZE[acc.componentType];
+    var nComp = TYPE_COUNT[acc.type];
+    var elemSize = compSize * nComp;
+    var stride = bv.byteStride || elemSize;
+    var base = binOff + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    var bdv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return {
+      count: acc.count,
+      read: function (i, outArr) {
+        var o = base + i * stride;
+        for (var c = 0; c < nComp; c++) outArr[c] = readScalar(bdv, acc.componentType, o + c * compSize);
+        return outArr;
+      }
+    };
+  }
+  function quatToMat4(q) {
+    var x = q[0], y = q[1], z = q[2], w = q[3];
+    return [
+      1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 0,
+      2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 0,
+      2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y), 0,
+      0, 0, 0, 1
+    ];
+  }
+  function nodeLocalMatrix(node) {
+    if (node.matrix) {
+      /* glTF の matrix は列優先 → 行優先へ転置 */
+      var a = node.matrix, m = new Array(16);
+      for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) m[r * 4 + c] = a[c * 4 + r];
+      return m;
+    }
+    var t = node.translation || [0, 0, 0];
+    var s = node.scale || [1, 1, 1];
+    var rot = node.rotation ? quatToMat4(node.rotation) : nxM4Identity();
+    return nxM4Multiply(nxM4Translate(t[0], t[1], t[2]), nxM4Multiply(rot, nxM4Scale(s[0], s[1], s[2])));
+  }
+  var positions = [];
+  var tmpV = [0, 0, 0];
+  var compBuf = [0, 0, 0, 0];
+  function addMesh(meshIdx, worldMat) {
+    var mesh = json.meshes[meshIdx];
+    if (!mesh) return;
+    for (var pi = 0; pi < mesh.primitives.length; pi++) {
+      var prim = mesh.primitives[pi];
+      var mode = prim.mode === undefined ? 4 : prim.mode;
+      if (mode !== 4 && mode !== 5 && mode !== 6) continue;
+      if (!prim.attributes || prim.attributes.POSITION === undefined) continue;
+      var posAcc = accessorReader(prim.attributes.POSITION);
+      var vertCount = posAcc.count;
+      var local = [];
+      for (var vi = 0; vi < vertCount; vi++) {
+        posAcc.read(vi, compBuf);
+        nxM4Apply(worldMat, compBuf[0], compBuf[1], compBuf[2], tmpV);
+        local.push(tmpV[0] * 1000, tmpV[1] * 1000, tmpV[2] * 1000);
+      }
+      var order = [];
+      if (prim.indices !== undefined) {
+        var idxAcc = accessorReader(prim.indices);
+        var one = [0];
+        for (var ii = 0; ii < idxAcc.count; ii++) { idxAcc.read(ii, one); order.push(one[0]); }
+      } else {
+        for (var si = 0; si < vertCount; si++) order.push(si);
+      }
+      function pushTri(a, b, c) {
+        positions.push(local[a * 3], local[a * 3 + 1], local[a * 3 + 2]);
+        positions.push(local[b * 3], local[b * 3 + 1], local[b * 3 + 2]);
+        positions.push(local[c * 3], local[c * 3 + 1], local[c * 3 + 2]);
+      }
+      if (mode === 4) {
+        for (var ti = 0; ti + 2 < order.length; ti += 3) pushTri(order[ti], order[ti + 1], order[ti + 2]);
+      } else if (mode === 6) {
+        for (var fi = 1; fi + 1 < order.length; fi++) pushTri(order[0], order[fi], order[fi + 1]);
+      } else { /* mode 5: triangle strip */
+        for (var sti = 0; sti + 2 < order.length; sti++) {
+          if (sti % 2 === 0) pushTri(order[sti], order[sti + 1], order[sti + 2]);
+          else pushTri(order[sti + 1], order[sti], order[sti + 2]);
+        }
+      }
+    }
+  }
+  function walkGlbNode(nodeIdx, parentMat) {
+    var node = json.nodes[nodeIdx];
+    if (!node) return;
+    var world = nxM4Multiply(parentMat, nodeLocalMatrix(node));
+    if (node.mesh !== undefined) addMesh(node.mesh, world);
+    var children = node.children || [];
+    for (var i = 0; i < children.length; i++) walkGlbNode(children[i], world);
+  }
+  var sceneIdx = json.scene || 0;
+  var scene = (json.scenes || [])[sceneIdx];
+  if (scene && scene.nodes) {
+    for (var ni = 0; ni < scene.nodes.length; ni++) walkGlbNode(scene.nodes[ni], nxM4Identity());
+  } else if (json.nodes) {
+    for (var nj = 0; nj < json.nodes.length; nj++) walkGlbNode(nj, nxM4Identity());
+  }
+  return { positions: positions, triCount: positions.length / 9 };
+}
+
+/* ---------- 取込の仕上げ（ジオメトリ化してノード追加） ---------- */
+function nxImportFinishGeometry(positions, nodeName, toastMsg) {
+  if (!positions || !positions.length) {
+    showToast("形状が読み取れませんでした（対応するメッシュがありません）", true);
+    return;
+  }
+  var geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  var bb = geo.boundingBox;
+  /* 横方向は中心をそろえ、底面が y=0 に乗るよう整える */
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  var node = createCadNode({ name: nodeName, type: "imported", geometry: geo, rawGeoData: extractRawGeoData(geo), position: [0, 0, 0], materialKey: "pla" });
+  selectNodes([node.id]);
+  if (typeof fitAllToView === "function") fitAllToView();
+  showToast(toastMsg);
+}
+function nxImportBaseName(fileName) {
+  return fileName.replace(/\.[^/.]+$/, "");
+}
+function nxImportDaeText(text, fileName) {
+  try {
+    var built = nxDaeBuildData(text);
+    if (!built.positions.length) {
+      showToast("COLLADA から形状が読み取れませんでした（メッシュが見つかりません）", true);
+      return;
+    }
+    nxImportFinishGeometry(built.positions, nxImportBaseName(fileName),
+      "COLLADA（.dae）を読み込みました: " + fileName + "（三角形 " + built.triCount + "）");
+  } catch (e) {
+    console.error(e);
+    showToast("COLLADA の読み込みに失敗しました: " + e.message, true);
+  }
+}
+async function nxImportKmzBuffer(arrayBuffer, fileName) {
+  try {
+    var got = await nxKmzExtractDae(arrayBuffer);
+    var built = nxDaeBuildData(got.daeText);
+    if (!built.positions.length) {
+      showToast("KMZ 内の COLLADA から形状が読み取れませんでした", true);
+      return;
+    }
+    nxImportFinishGeometry(built.positions, nxImportBaseName(fileName),
+      "KMZ を読み込みました: " + fileName + "（" + got.entryName + "／三角形 " + built.triCount + "）");
+  } catch (e) {
+    console.error(e);
+    showToast("KMZ の読み込みに失敗しました: " + e.message, true);
+  }
+}
+function nxImportGlbBuffer(arrayBuffer, fileName) {
+  try {
+    var built = nxGlbBuildData(arrayBuffer);
+    if (!built.positions.length) {
+      showToast("GLB から形状が読み取れませんでした（三角形メッシュが必要です）", true);
+      return;
+    }
+    nxImportFinishGeometry(built.positions, nxImportBaseName(fileName),
+      "GLB を読み込みました: " + fileName + "（三角形 " + built.triCount + "）");
+  } catch (e) {
+    console.error(e);
+    showToast("GLB の読み込みに失敗しました: " + e.message, true);
   }
 }
 
