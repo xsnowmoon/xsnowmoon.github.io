@@ -31636,9 +31636,9 @@ var MATERIALS = {
   abs: { label: "ABS Matte Black", color: "#272b33", metalness: 0.08, roughness: 0.65, opacity: 1, density: 1.04 },
   acrylic: { label: "Cast Acrylic Clear", color: "#bae6fd", metalness: 0.1, roughness: 0.08, opacity: 0.45, density: 1.18 }
 };
-var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
+var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6", spoon: "\u30B9\u30D7\u30FC\u30F3", fork: "\u30D5\u30A9\u30FC\u30AF", knife: "\u30CA\u30A4\u30D5", wineglass: "\u30EF\u30A4\u30F3\u30B0\u30E9\u30B9", champagne: "\u30B7\u30E3\u30F3\u30D1\u30F3\u30B0\u30E9\u30B9", teacup: "\u30C6\u30A3\u30FC\u30AB\u30C3\u30D7", bowl: "\u30DC\u30A6\u30EB", vase: "\u82B1\u74F6", decanter: "\u30C7\u30AD\u30E3\u30F3\u30BF", hourglass: "\u7802\u6642\u8A08", queen: "\u30AF\u30A4\u30FC\u30F3", knot: "\u7D50\u3073\u76EE", spiralstair: "\u87BA\u65CB\u968E\u6BB5", hexbolt: "六角ボルト", hexnut: "六角ナット", washer: "ワッシャ", bearing: "ベアリング", pulley: "プーリー", sprocket: "スプロケット", parkey: "平行キー", oring: "Oリング", flathead: "皿ねじ", panhead: "鍋ねじ", socketbolt: "六角穴ボルト", flange3d: "フランジ", mug: "マグカップ", plate: "皿", bottle: "ボトル", penstand: "ペン立て", planter: "植木鉢", lamp: "ランプ", wallclock: "壁掛け時計", glasscup: "コップ", pot: "鍋", kettle: "やかん", key: "鍵", ring: "指輪", chair: "椅子", table: "テーブル", shelf: "棚", bookshelf: "本棚", bed: "ベッド", sofa: "ソファ", house: "家", bridge: "橋" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）" };
+var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）", spLength: "全長", spWidth: "皿の幅", spDepth: "皿の深さ", spLift: "柄の上がり", fLength: "全長", fWidth: "頭の幅", fLift: "柄の上がり", kLength: "全長", kWidth: "刃の幅", wgHeight: "全高", wgRadius: "ボウルの半径", cgHeight: "全高", cgRadius: "最大半径", tcRadius: "口の半径", tcHeight: "高さ", bwRadius: "口の半径", bwHeight: "高さ", vsHeight: "全高", vsRadius: "最大半径", dcHeight: "全高", dcRadius: "最大半径", hgHeight: "全高", hgRadius: "最大半径", qnHeight: "全高", qnRadius: "土台の半径", knRadius: "結び目の半径", knTube: "管の半径", stHeight: "全高", stRadius: "半径", stSteps: "段数", stAngle: "回転角（度）", hbRadius: "ねじの半径", hbLength: "軸の長さ", hbPitch: "ねじピッチ", hnFlat: "二面幅", hnBore: "穴の半径", hnHeight: "高さ", wsRadius: "外径の半径", wsBore: "穴の半径", brRadius: "外径の半径", brBore: "穴の半径", brWidth: "幅", plRadius: "外径の半径", plWidth: "幅", plBore: "穴の半径", scTeeth: "歯数", scRadius: "外径の半径", scBore: "穴の半径", pkLength: "全長", pkWidth: "幅", pkHeight: "高さ", orRadius: "輪の半径", orTube: "線の半径", fsRadius: "ねじの半径", fsLength: "軸の長さ", fsPitch: "ねじピッチ", pnRadius: "ねじの半径", pnLength: "軸の長さ", pnPitch: "ねじピッチ", sbRadius: "ねじの半径", sbLength: "軸の長さ", sbPitch: "ねじピッチ", flRadius: "外径の半径", flBore: "中心穴の半径", flHole: "ボルト穴の半径", flPCD: "穴円の半径", mgRadius: "口の半径", mgHeight: "高さ", ptRadius: "半径", ptHeight: "高さ", btHeight: "全高", btRadius: "最大半径", psRadius: "半径", psHeight: "高さ", ppRadius: "口の半径", ppHeight: "高さ", lpHeight: "全高", lpRadius: "傘の半径", wcRadius: "半径", wcDepth: "厚み", gcRadius: "口の半径", gcHeight: "高さ", poRadius: "口の半径", poHeight: "高さ", ktRadius: "最大半径", ktHeight: "高さ", kyLength: "全長", kyRadius: "頭の半径", rgRadius: "輪の半径", rgTube: "線の半径", ciWidth: "幅", ciHeight: "全高", ciDepth: "奥行き", tbWidth: "幅", tbHeight: "高さ", tbDepth: "奥行き", shWidth: "幅", shHeight: "高さ", shDepth: "奥行き", bsWidth: "幅", bsHeight: "高さ", bsDepth: "奥行き", bdLength: "全長", bdWidth: "幅", bdHeight: "土台の高さ", sfWidth: "幅", sfDepth: "奥行き", sfHeight: "全高", hsWidth: "幅", hsDepth: "奥行き", hsHeight: "壁の高さ", bgLength: "全長", bgWidth: "幅", bgHeight: "高さ" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -32313,6 +32313,1133 @@ function nxTextGeometry(params) {
   return geo;
 }
 
+/* 閉じた輪郭を、制御点を通るなめらかな曲線（Catmull-Rom）で細分する */
+function nxSmoothClosed(pts, subdiv) {
+  const n = pts.length;
+  if (n < 3) return pts;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let j = 0; j < subdiv; j++) {
+      const t = j / subdiv, t2 = t * t, t3 = t2 * t;
+      out.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      });
+    }
+  }
+  return out;
+}
+/* ===== スプーン生成（パラメトリック） =====
+   全長・皿の幅・皿の深さ・板厚・柄の上がりから、なめらかなスプーンを
+   1つの部品として作る。長さ方向の幅と高さを連続関数で決め、
+   格子状の頂点で上面・下面・縁を縫い合わせる（インデックス付き）。 */
+function nxSpoonHalfWidth(xd) {
+  // 設計寸法（全長150mm）での半幅。柄の先は半円、首で細く、皿で楕円に広がる
+  const ax = Math.abs(xd);
+  if (xd < -57) { // 柄の先の半円（中心 -65.5、半径 8.5）
+    const d = (xd + 65.5) / 8.5;
+    return 8.5 * Math.sqrt(Math.max(0, 1 - d * d));
+  }
+  if (xd < -25) return 8.5 + (6.8 - 8.5) * ((xd + 57) / 32);
+  if (xd < 8) return 6.8 + (7.5 - 6.8) * ((xd + 25) / 33);
+  if (xd < 30) {
+    const t = (xd - 8) / 22;
+    const s = t * t * (3 - 2 * t);
+    return 7.5 + (17.5 - 7.5) * s;
+  }
+  // 皿の楕円（中心 44、半径 31、最大半幅 19.5）
+  const e = (xd - 44) / 31;
+  return 19.5 * Math.sqrt(Math.max(0, 1 - e * e));
+}
+function nxSpoonMidCurve(xd) {
+  // 設計寸法での中心線の高さ（皿の底を 0 とした相対値 0..1）
+  const P = [[-75, 1], [-55, 0.81], [-30, 0.67], [0, 0.49], [25, 0.26], [44, 0], [62, 0.16], [75, 0.46]];
+  if (xd <= P[0][0]) return P[0][1];
+  if (xd >= P[P.length - 1][0]) return P[P.length - 1][1];
+  let i = 0;
+  while (i < P.length - 2 && xd > P[i + 1][0]) i++;
+  const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+  const t = (xd - p1[0]) / (p2[0] - p1[0]);
+  const t2 = t * t, t3 = t2 * t;
+  // Catmull-Rom 補間
+  return 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+}
+function nxBuildSpoonData(params) {
+  const L = Math.max(60, params.spLength || 150);
+  const W = Math.max(15, params.spWidth || 39);
+  const D = Math.max(0, params.spDepth != null ? params.spDepth : 5);
+  const T = Math.max(0.6, params.thickness || 2.2);
+  const H = params.spLift != null ? params.spLift : 10;
+  const NU = 110, NV = 22;
+  const scaleX = 150 / L, scaleW = W / 39;
+  const bx = 44 / scaleX, rx = 31 / scaleX;
+  const positions = [];
+  const indices = [];
+  // 上面と下面の格子を作る
+  for (let side = 0; side < 2; side++) {
+    for (let i = 0; i <= NU; i++) {
+      const x = -L / 2 + (L * i) / NU;
+      const hw = Math.max(0.05, nxSpoonHalfWidth(x * scaleX) * scaleW);
+      const midY = nxSpoonMidCurve(x * scaleX) * H;
+      for (let j = 0; j <= NV; j++) {
+        const z = -hw + (2 * hw * j) / NV;
+        // 皿のくぼみ（楕円の内側だけ、縁で 0 になる落ち方）
+        const q = Math.pow((x - bx) / (rx * 0.88), 2) + Math.pow(z / (W * 0.40), 2);
+        const dish = q < 1 ? D * Math.pow(1 - q, 1.4) : 0;
+        const y = side === 0 ? midY + T / 2 - dish : midY - T / 2 - dish * 0.35;
+        positions.push(x, y, z);
+      }
+    }
+  }
+  const row = NV + 1;
+  const off = (NU + 1) * row;
+  for (let i = 0; i < NU; i++) {
+    for (let j = 0; j < NV; j++) {
+      const a = i * row + j, b = a + row;
+      indices.push(a, b, a + 1, b, b + 1, a + 1); // 上面
+      const a2 = off + a, b2 = off + b;
+      indices.push(a2, a2 + 1, b2, b2, a2 + 1, b2 + 1); // 下面（裏向き）
+    }
+  }
+  // 縁（上面の境界と下面の境界を縫う）
+  const rim = [];
+  for (let j = 0; j <= NV; j++) rim.push(j);
+  for (let i = 1; i <= NU; i++) rim.push(i * row + NV);
+  for (let j = NV - 1; j >= 0; j--) rim.push(NU * row + j);
+  for (let i = NU - 1; i >= 1; i--) rim.push(i * row);
+  for (let k = 0; k < rim.length; k++) {
+    const t0 = rim[k], t1 = rim[(k + 1) % rim.length];
+    indices.push(t0, off + t0, t1, t1, off + t0, off + t1);
+  }
+  return { positions, indices };
+}
+function nxBuildSpoonGeometry(params) {
+  const d = nxBuildSpoonData(params);
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(d.positions, 3));
+  geo.setIndex(d.indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/* ===== モデル生成（パラメトリック完成品） =====
+   フォーク・ナイフ・結び目は格子メッシュ、グラスや花瓶などは
+   断面（プロファイル）を回転させて作る。全部このファイルで完結する。 */
+
+/* ---------- 共通：格子（上面・下面・縁） ---------- */
+function nxGridFromFuncs(o) {
+  // o: {NU, NV, x0, x1, halfW(x), yTop(x,z), yBot(x,z)}
+  const positions = [], indices = [];
+  for (let side = 0; side < 2; side++) {
+    for (let i = 0; i <= o.NU; i++) {
+      const x = o.x0 + (o.x1 - o.x0) * (i / o.NU);
+      const hw = Math.max(0.05, o.halfW(x));
+      for (let j = 0; j <= o.NV; j++) {
+        const z = -hw + (2 * hw * j) / o.NV;
+        positions.push(x, side === 0 ? o.yTop(x, z) : o.yBot(x, z), z);
+      }
+    }
+  }
+  const row = o.NV + 1, off = (o.NU + 1) * row;
+  for (let i = 0; i < o.NU; i++) for (let j = 0; j < o.NV; j++) {
+    const a = i * row + j, b = a + row;
+    indices.push(a, b, a + 1, b, b + 1, a + 1);
+    const a2 = off + a, b2 = off + b;
+    indices.push(a2, a2 + 1, b2, b2, a2 + 1, b2 + 1);
+  }
+  const rim = [];
+  for (let j = 0; j <= o.NV; j++) rim.push(j);
+  for (let i = 1; i <= o.NU; i++) rim.push(i * row + o.NV);
+  for (let j = o.NV - 1; j >= 0; j--) rim.push(o.NU * row + j);
+  for (let i = o.NU - 1; i >= 1; i--) rim.push(i * row);
+  for (let k = 0; k < rim.length; k++) {
+    const t0 = rim[k], t1 = rim[(k + 1) % rim.length];
+    indices.push(t0, off + t0, t1, t1, off + t0, off + t1);
+  }
+  return { positions, indices };
+}
+function nxDataToGeometry(d) {
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(d.positions, 3));
+  geo.setIndex(d.indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+function nxMergeData(list) {
+  const positions = [], indices = [];
+  let off = 0;
+  for (const d of list) {
+    for (const p of d.positions) positions.push(p);
+    for (const ix of d.indices) indices.push(ix + off);
+    off += d.positions.length / 3;
+  }
+  return { positions, indices };
+}
+function nxCatmullAt(P, x) {
+  if (x <= P[0][0]) return P[0][1];
+  if (x >= P[P.length - 1][0]) return P[P.length - 1][1];
+  let i = 0;
+  while (i < P.length - 2 && x > P[i + 1][0]) i++;
+  const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+  const t = (x - p1[0]) / (p2[0] - p1[0]), t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+}
+
+/* ---------- フォーク（歯は4本別々に作って合体） ---------- */
+function nxBuildForkData(params) {
+  const L = Math.max(80, params.fLength || 170);
+  const W = Math.max(16, params.fWidth || 26);
+  const T = Math.max(0.6, params.thickness || 2.0);
+  const H = params.fLift != null ? params.fLift : 8;
+  const sx = 170 / L;
+  const mid = (x) => nxCatmullAt([[-85, 1], [-45, 0.74], [0, 0.42], [40, 0.30], [62, 0.27], [85, 0.34]], x * sx) * H;
+  const halfW = (x) => {
+    const xd = x * sx;
+    let w;
+    if (xd < -72) { const d = (xd + 78) / 7; w = 7 * Math.sqrt(Math.max(0, 1 - d * d)); }
+    else if (xd < -20) w = 7 + (6 - 7) * ((xd + 72) / 52);
+    else if (xd < 25) w = 6 + (9 - 6) * ((xd + 20) / 45);
+    else w = 9 + (W / 2 - 9) * Math.min(1, (xd - 25) / 18);
+    return w * (W / 26) * 0.55 + w * 0.45;
+  };
+  // 柄〜頭の付け根（歯の手前まで）
+  const baseEnd = L * 0.25;
+  const base = nxGridFromFuncs({
+    NU: 60, NV: 16, x0: -L / 2, x1: baseEnd + 6,
+    halfW, yTop: (x) => mid(x) + T / 2, yBot: (x) => mid(x) - T / 2
+  });
+  // 歯4本（付け根に6mm食い込ませて合体）
+  const parts = [base];
+  const gap = 2.4, headHW = halfW(baseEnd);
+  const tw = (headHW * 2 - gap * 3) / 4;
+  for (let k = 0; k < 4; k++) {
+    const zc = -headHW + tw / 2 + k * (tw + gap);
+    const strip = nxGridFromFuncs({
+      NU: 30, NV: 4, x0: baseEnd, x1: L / 2,
+      halfW: (x) => {
+        const t = (x - baseEnd) / (L / 2 - baseEnd);
+        return (tw / 2) * (1 - 0.25 * t * t);
+      },
+      yTop: (x, z) => mid(x) + (T / 2) * (1 - 0.3 * Math.max(0, (x - baseEnd) / (L / 2 - baseEnd))) - (z - zc) * 0,
+      yBot: (x) => mid(x) - T / 2
+    });
+    // 帯を zc へ平行移動
+    for (let i = 2; i < strip.positions.length; i += 3) strip.positions[i] += zc;
+    parts.push(strip);
+  }
+  return nxMergeData(parts);
+}
+
+/* ---------- ナイフ（刃は片側へ薄く） ---------- */
+function nxBuildKnifeData(params) {
+  const L = Math.max(100, params.kLength || 215);
+  const W = Math.max(12, params.kWidth || 23);
+  const T = Math.max(1, params.thickness || 3.2);
+  const blade0 = -L * 0.06; // 柄と刃の境目
+  const mid = (x) => 3.2 + nxCatmullAt([[-110, 1], [-40, 0.5], [30, 0.12], [110, 0.3]], x * (215 / L)) * 3.4;
+  const halfW = (x) => {
+    if (x < blade0) {
+      const t = (x + L / 2) / (blade0 + L / 2);
+      return 6.5 + Math.sin(Math.min(1, t) * Math.PI * 0.5) * 1.5;
+    }
+    const t = (x - blade0) / (L / 2 - blade0);
+    return (W / 2) * (1 - 0.55 * Math.pow(Math.max(0, t - 0.55) / 0.45, 2)) * (t > 0.97 ? Math.max(0.06, (1 - t) / 0.03) : 1);
+  };
+  return nxGridFromFuncs({
+    NU: 100, NV: 18, x0: -L / 2, x1: L / 2, halfW,
+    yTop: (x, z) => {
+      if (x < blade0) return mid(x) + T / 2;
+      const hw = halfW(x);
+      const edge = (hw - z) / (2 * hw); // 0=刃側（-z側が背になるよう z=+ が刃）
+      const thin = 0.25 + 0.75 * Math.min(1, (z / hw + 1) / 2 * 1.6);
+      return mid(x) + (1.1 * thin) + 0.4;
+    },
+    yBot: (x, z) => {
+      if (x < blade0) return mid(x) - T / 2;
+      const hw = halfW(x);
+      const thin = 0.25 + 0.75 * Math.min(1, (z / hw + 1) / 2 * 1.6);
+      return mid(x) - (1.1 * thin) + 0.4;
+    }
+  });
+}
+
+/* ---------- 結び目（トーラスノット） ---------- */
+function nxBuildKnotData(params) {
+  const R = Math.max(12, params.knRadius || 30);
+  const tube = Math.max(2, params.knTube || 9);
+  const NU = Math.max(60, Math.min(320, params.segments || 200)), NV = 18;
+  const center = (t) => {
+    const a = 1 + 0.45 * Math.cos(3 * t);
+    return [R * a * Math.cos(2 * t), R * 0.45 * Math.sin(3 * t), R * a * Math.sin(2 * t)];
+  };
+  const positions = [], indices = [];
+  let N = [0, 1, 0];
+  const frames = [];
+  for (let i = 0; i <= NU; i++) {
+    const t = (i / NU) * Math.PI * 2;
+    const p = center(t), p2 = center(t + 0.01);
+    let T = [p2[0] - p[0], p2[1] - p[1], p2[2] - p[2]];
+    const tl = Math.hypot(T[0], T[1], T[2]) || 1; T = [T[0] / tl, T[1] / tl, T[2] / tl];
+    // 平行移動フレーム（ねじれを抑える）
+    const d = N[0] * T[0] + N[1] * T[1] + N[2] * T[2];
+    N = [N[0] - d * T[0], N[1] - d * T[1], N[2] - d * T[2]];
+    const nl = Math.hypot(N[0], N[1], N[2]);
+    if (nl < 1e-6) N = Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    else N = [N[0] / nl, N[1] / nl, N[2] / nl];
+    const B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]];
+    frames.push({ p, N, B });
+  }
+  const yOff = R * 0.45 + tube + 0.5;
+  for (let i = 0; i <= NU; i++) {
+    const { p, N, B } = frames[i];
+    for (let j = 0; j <= NV; j++) {
+      const th = (j / NV) * Math.PI * 2;
+      const c = Math.cos(th), s = Math.sin(th);
+      positions.push(
+        p[0] + tube * (c * N[0] + s * B[0]),
+        p[1] + tube * (c * N[1] + s * B[1]) + yOff,
+        p[2] + tube * (c * N[2] + s * B[2])
+      );
+    }
+  }
+  const row = NV + 1;
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+    const a = i * row + j, b = a + row;
+    indices.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  return { positions, indices };
+}
+
+/* ---------- 回転体の断面（[半径, 高さ] の列） ---------- */
+function nxLatheFromProfile(profile, segments) {
+  const pts = profile.map((p) => new Vector2(Math.max(0, p[0]), p[1]));
+  const geo = new LatheGeometry(pts, Math.max(12, segments || 48));
+  geo.computeVertexNormals();
+  return geo;
+}
+// 器の断面：外側を上がって口で折り返し、内側を下りて底で閉じる
+function nxVesselProfile(outer, innerFloorY, wall) {
+  const pts = outer.slice();
+  const top = outer[outer.length - 1];
+  const inner = [];
+  for (let i = outer.length - 1; i >= 0; i--) {
+    const p = outer[i];
+    if (p[1] <= innerFloorY + wall) break;
+    inner.push([Math.max(0.5, p[0] - wall), p[1]]);
+  }
+  inner.push([Math.max(0.5, top[0] * 0.35), innerFloorY + wall]);
+  inner.push([0, innerFloorY + wall]);
+  inner.push([0, 0]);
+  return pts.concat(inner);
+}
+function nxWineglassProfile(params) {
+  const H = params.wgHeight || 190, R = params.wgRadius || 42, w = params.thickness || 1.6;
+  const s = (r, y) => [r * (R / 42), y * (H / 190)];
+  const outer = [
+    s(0, 0), s(30, 0), s(34, 1.5), s(34.5, 3), s(20, 4.5), s(6, 6), s(3.4, 12), s(3.2, 40),
+    s(3.4, 70), s(6, 84), s(14, 92), s(30, 108), s(40, 128), s(42, 145), s(41, 165), s(38, 182), s(35, 190)
+  ];
+  const pts = outer.slice();
+  // 口の折り返し→内壁→ボウル内底→軸を下りて閉じる
+  pts.push(s(35, 190).map((v, i) => i === 0 ? v - w : v));
+  const inner = [[33.4, 182], [36.4, 165], [39.4, 145], [38, 128], [28, 108], [13, 93], [0, 92]];
+  for (const p of inner) pts.push(s(p[0], p[1]));
+  pts.push(s(0, 0));
+  return pts;
+}
+function nxChampagneProfile(params) {
+  const H = params.cgHeight || 210, R = params.cgRadius || 30, w = params.thickness || 1.6;
+  const s = (r, y) => [r * (R / 30), y * (H / 210)];
+  const outer = [
+    s(0, 0), s(24, 0), s(26, 1.5), s(26, 3), s(14, 4.5), s(4.5, 6), s(3, 14), s(3, 60),
+    s(3.4, 92), s(8, 102), s(20, 122), s(28, 148), s(30, 172), s(29, 195), s(27.5, 210)
+  ];
+  const pts = outer.slice();
+  pts.push([s(27.5, 210)[0] - w, s(0, 210)[1]]);
+  const inner = [[26, 195], [27.4, 172], [25, 148], [17, 122], [6, 104], [0, 103]];
+  for (const p of inner) pts.push(s(p[0], p[1]));
+  pts.push(s(0, 0));
+  return pts;
+}
+function nxTeacupProfile(params) {
+  const H = params.tcHeight || 55, R = params.tcRadius || 38, w = params.thickness || 2.5;
+  const s = (r, y) => [r * (R / 38), y * (H / 55)];
+  const outer = [s(0, 0), s(19, 0), s(20.5, 1.5), s(20, 4), s(15, 5.5), s(18, 10), s(26, 22), s(33, 38), s(38, 55)];
+  return nxVesselProfile(outer, 9 * (H / 55), w);
+}
+function nxBowlProfile(params) {
+  const H = params.bwHeight || 55, R = params.bwRadius || 85, w = params.thickness || 3;
+  const s = (r, y) => [r * (R / 85), y * (H / 55)];
+  const outer = [s(0, 0), s(38, 0), s(40, 2), s(39, 6), s(30, 8), s(38, 14), s(58, 26), s(76, 40), s(85, 55)];
+  return nxVesselProfile(outer, 10 * (H / 55), w);
+}
+function nxVaseProfile(params) {
+  const H = params.vsHeight || 180, R = params.vsRadius || 55, w = params.thickness || 3;
+  const s = (r, y) => [r * (R / 55), y * (H / 180)];
+  const outer = [
+    s(0, 0), s(32, 0), s(34, 3), s(30, 8), s(38, 26), s(50, 52), s(55, 78), s(50, 104),
+    s(36, 128), s(24, 146), s(20, 160), s(21, 170), s(26, 180)
+  ];
+  return nxVesselProfile(outer, 12 * (H / 180), w);
+}
+function nxDecanterProfile(params) {
+  const H = params.dcHeight || 200, R = params.dcRadius || 65, w = params.thickness || 2;
+  const s = (r, y) => [r * (R / 65), y * (H / 200)];
+  const outer = [
+    s(0, 0), s(58, 0), s(65, 4), s(65, 10), s(58, 22), s(42, 38), s(26, 58), s(17, 84),
+    s(15.5, 120), s(15.5, 168), s(17, 188), s(19.5, 200)
+  ];
+  return nxVesselProfile(outer, 9 * (H / 200), w);
+}
+function nxHourglassProfile(params) {
+  const H = params.hgHeight || 150, R = params.hgRadius || 55, w = params.thickness || 2.5;
+  const s = (r, y) => [r * (R / 55), y * (H / 150)];
+  // 外側を上って天板を軸まで→内側の空洞を下りて閉じる（中空の砂時計）
+  const pts = [
+    s(0, 0), s(52, 0), s(55, 2), s(55, 7), s(40, 16), s(24, 34), s(15, 56), s(12.5, 75),
+    s(15, 94), s(24, 116), s(40, 134), s(55, 143), s(55, 148), s(52, 150), s(0, 150),
+    s(0, 143)
+  ];
+  const inner = [[38, 133], [22, 115], [13.5, 94], [10.5, 75], [13.5, 56], [22, 35], [38, 17], [30, 9], [0, 8]];
+  for (const p of inner) pts.push([Math.max(0, s(p[0], p[1])[0]), s(p[0], p[1])[1]]);
+  pts.push(s(0, 0));
+  return pts;
+}
+function nxQueenProfile(params) {
+  const H = params.qnHeight || 95, R = params.qnRadius || 22;
+  const s = (r, y) => [r * (R / 22), y * (H / 95)];
+  return [
+    s(0, 0), s(22, 0), s(22, 3), s(19, 5), s(16.5, 8), s(20, 11), s(20, 14.5), s(15, 17.5),
+    s(11.5, 24), s(10.5, 38), s(12, 44), s(17, 47), s(17, 51), s(12.5, 55), s(13.5, 63),
+    s(12, 71), s(14, 77), s(17, 81), s(17.5, 85), s(0, 85)
+  ];
+}
+/* ---------- ジオメトリの合体（ティーカップの取っ手・クイーンの玉） ---------- */
+function nxMergeGeometries(geos) {
+  const pos = [], nor = [];
+  for (const g of geos) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    const pa = ng.attributes.position, na = ng.attributes.normal;
+    for (let i = 0; i < pa.count; i++) {
+      pos.push(pa.getX(i), pa.getY(i), pa.getZ(i));
+      if (na) nor.push(na.getX(i), na.getY(i), na.getZ(i));
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  if (nor.length === pos.length) geo.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+  else geo.computeVertexNormals();
+  return geo;
+}
+
+/* ---------- 螺旋階段 ---------- */
+function nxBuildStairGeometry(params) {
+  const H = Math.max(60, params.stHeight || 280);
+  const R = Math.max(40, params.stRadius || 90);
+  const n = Math.max(4, Math.min(40, Math.round(params.stSteps || 14)));
+  const totalA = ((params.stAngle || 270) * Math.PI) / 180;
+  const geos = [];
+  const pole = new CylinderGeometry(9, 9, H, 20);
+  pole.translate(0, H / 2, 0);
+  geos.push(pole);
+  const depth = Math.max(18, (2 * Math.PI * R / Math.max(6, totalA / (Math.PI * 2) * n)) * 0.28);
+  for (let i = 0; i < n; i++) {
+    const a = (i / (n - 1 || 1)) * totalA;
+    const y = ((i + 0.5) / n) * H;
+    const step = new BoxGeometry(R - 4, 7, Math.min(64, depth + 22));
+    step.translate(R / 2 + 4, 0, 0);
+    step.rotateY(a);
+    step.translate(0, y, 0);
+    geos.push(step);
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- ティーカップ（取っ手付き） ---------- */
+function nxBuildTeacupGeometry(params) {
+  const H = params.tcHeight || 55, R = params.tcRadius || 38, w = params.thickness || 2.5;
+  const cup = nxLatheFromProfile(nxTeacupProfile(params), params.segments);
+  const handle = new TorusGeometry(R * 0.5, Math.max(2, w * 1.4), 10, 22, Math.PI);
+  handle.rotateZ(-Math.PI / 2);
+  handle.translate(R * 0.94, H * 0.52, 0);
+  return nxMergeGeometries([cup, handle]);
+}
+/* ---------- チェスのクイーン（冠の玉付き） ---------- */
+function nxBuildQueenGeometry(params) {
+  const H = params.qnHeight || 95, R = params.qnRadius || 22;
+  const body = nxLatheFromProfile(nxQueenProfile(params), params.segments);
+  const topY = 85 * (H / 95);
+  const geos = [body];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    const ball = new SphereGeometry(R * 0.15, 14, 10);
+    ball.translate(Math.cos(a) * R * 0.66, topY + R * 0.10, Math.sin(a) * R * 0.66);
+    geos.push(ball);
+  }
+  const crown = new SphereGeometry(R * 0.21, 16, 12);
+  crown.translate(0, topY + R * 0.30, 0);
+  geos.push(crown);
+  return nxMergeGeometries(geos);
+}
+
+/* ===== 生成部品ライブラリ拡張（2.31） =====
+   機械部品・日用品・家具建物を、数字（パラメータ）から
+   その場で作る生成部品として追加する。完成品データを
+   抱えるのではなく計算手順だけを持つので、種類が
+   増えてもアプリは重くならない。 */
+
+/* ---------- 共通ヘルパー ---------- */
+// 三角形の列（非インデックス）からジオメトリを作る
+function nxFlatGeo(posArray) {
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(posArray, 3));
+  g.computeVertexNormals();
+  return g;
+}
+// 角をシャープに見せる（六角頭など多角形用）
+function nxFlatShaded(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.computeVertexNormals();
+  return g;
+}
+// JISメートルねじの三角断面をらせん状に掃引したねじ山
+// （考え方は学習デモのねじ山生成と同じ標準プロファイル）
+function nxLibThreadData(majorR, pitch, turns) {
+  const depth = 0.6134 * pitch;
+  const rootR = majorR - depth - 0.06;
+  const run = depth * 0.57735;
+  const P = pitch;
+  const prof = [
+    [rootR, -P / 2],
+    [rootR, -P / 16 - run],
+    [majorR, -P / 16],
+    [majorR, P / 16],
+    [rootR, P / 16 + run],
+    [rootR, P / 2]
+  ];
+  const per = 42;
+  const steps = Math.max(8, Math.round(turns * per));
+  const pos = [];
+  function vtx(i, j) {
+    const th = (i / per) * Math.PI * 2;
+    const r = prof[j][0];
+    return [r * Math.cos(th), P * (i / per) + prof[j][1], r * Math.sin(th)];
+  }
+  function tri(a, b, c) { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+  for (let i = 0; i < steps; i++) {
+    for (let j = 0; j < 6; j++) {
+      const j2 = (j + 1) % 6;
+      const a = vtx(i, j), b = vtx(i + 1, j), c = vtx(i + 1, j2), d = vtx(i, j2);
+      tri(a, d, b); tri(b, d, c);
+    }
+  }
+  for (let j = 1; j < 5; j++) { tri(vtx(0, 0), vtx(0, j), vtx(0, j + 1)); }
+  for (let j = 1; j < 5; j++) { tri(vtx(steps, 0), vtx(steps, j + 1), vtx(steps, j)); }
+  return { position: pos };
+}
+// ねじ山ジオメトリ（y=0 から length の範囲に収める）
+function nxThreadGeo(majorR, pitch, length) {
+  const d = nxLibThreadData(majorR, pitch, Math.max(1, length / pitch));
+  const g = nxFlatGeo(d.position);
+  g.translate(0, pitch / 2, 0);
+  return g;
+}
+// ねじ軸（谷径の円柱＋ねじ山）の部品リストを返す
+function nxThreadedShaftGeos(R, L, P, seg) {
+  const rootR = R - 0.6134 * P - 0.06;
+  const shaft = new CylinderGeometry(rootR, rootR, L, seg);
+  shaft.translate(0, L / 2, 0);
+  return [shaft, nxThreadGeo(R, P, L)];
+}
+// 断面が長方形のリング（ワッシャ・ベアリングの輪）
+function nxRingProfile(rIn, rOut, h) {
+  return [[rIn, 0], [rOut, 0], [rOut, h], [rIn, h], [rIn, 0]];
+}
+// 2D形状を押し出して立てる（押し出し方向が上になる）
+function nxExtrudeY(shape, depth, curveSeg) {
+  const g = new ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: curveSeg || 48 });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+// 六角形の形状（対辺 flat）
+function nxHexShape(flat) {
+  const R = flat / Math.sqrt(3);
+  const s = new Shape();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const x = R * Math.cos(a), y = R * Math.sin(a);
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  s.closePath();
+  return s;
+}
+// 円形の穴パス
+function nxHolePath(cx, cy, r) {
+  const h = new Path();
+  h.absarc(cx, cy, r, 0, Math.PI * 2, true);
+  return h;
+}
+// 位置を指定して箱を作る
+function nxBoxAt(w, h, d, x, y, z) {
+  const g = new BoxGeometry(w, h, d);
+  g.translate(x, y, z);
+  return g;
+}
+
+/* ================= 機械部品編 ================= */
+/* ---------- 六角ボルト（本物のねじ山付き） ---------- */
+function nxBuildHexboltGeometry(p) {
+  const R = Math.max(2, p.hbRadius || 5);
+  const L = Math.max(8, p.hbLength || 30);
+  const P = Math.max(0.5, p.hbPitch || 1.5);
+  const seg = Math.max(24, p.segments || 48);
+  const geos = nxThreadedShaftGeos(R, L, P, seg);
+  // 座面（ワッシャフェイス）
+  const wf = new CylinderGeometry(R * 1.55, R * 1.55, Math.max(0.8, R * 0.2), seg);
+  wf.translate(0, L + R * 0.1, 0);
+  geos.push(wf);
+  // 六角頭（二面幅は呼び径の約1.7倍、高さは約0.7倍）
+  const hexR = (R * 2 * 0.87) / Math.sqrt(3) * 1.02;
+  const headH = R * 1.4;
+  const head = nxFlatShaded(new CylinderGeometry(hexR, hexR, headH, 6));
+  head.translate(0, L + R * 0.2 + headH / 2, 0);
+  geos.push(head);
+  return nxMergeGeometries(geos);
+}
+/* ---------- 六角ナット ---------- */
+function nxBuildHexnutGeometry(p) {
+  const flat = Math.max(6, p.hnFlat || 17);
+  const bore = Math.max(1, p.hnBore || 5);
+  const H = Math.max(3, p.hnHeight || 8);
+  const seg = Math.max(24, p.segments || 48);
+  const shape = nxHexShape(flat);
+  shape.holes.push(nxHolePath(0, 0, bore));
+  return nxExtrudeY(shape, H, seg);
+}
+/* ---------- 平ワッシャ ---------- */
+function nxBuildWasherGeometry(p) {
+  const R = Math.max(6, p.wsRadius || 10);
+  const bore = Math.max(1, Math.min(p.wsBore || 5.5, R - 1));
+  const T = Math.max(0.4, p.thickness || 1.6);
+  const seg = Math.max(24, p.segments || 48);
+  return nxLatheFromProfile(nxRingProfile(bore, R, T), seg);
+}
+/* ---------- ベアリング（外輪・内輪・ボール） ---------- */
+function nxBuildBearingGeometry(p) {
+  const R = Math.max(16, p.brRadius || 26);
+  const bore = Math.max(4, Math.min(p.brBore || 10, R - 12));
+  const W = Math.max(5, p.brWidth || 8);
+  const seg = Math.max(32, p.segments || 48);
+  const wall = Math.max(3, (R - bore) * 0.28);
+  const outerIn = R - wall, innerOut = bore + wall;
+  const geos = [
+    nxLatheFromProfile(nxRingProfile(outerIn, R, W), seg),
+    nxLatheFromProfile(nxRingProfile(bore, innerOut, W), seg)
+  ];
+  const rm = (outerIn + innerOut) / 2;
+  const brad = Math.max(1.2, (outerIn - innerOut) / 2 - 0.3);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const b = new SphereGeometry(brad, 18, 12);
+    b.translate(Math.cos(a) * rm, W / 2, Math.sin(a) * rm);
+    geos.push(b);
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- プーリー（溝付き） ---------- */
+function nxBuildPulleyGeometry(p) {
+  const R = Math.max(15, p.plRadius || 30);
+  const W = Math.max(8, p.plWidth || 16);
+  const bore = Math.max(0, Math.min(p.plBore != null ? p.plBore : 5, R - 8));
+  const seg = Math.max(32, p.segments || 56);
+  const g = R * 0.16;
+  const prof = [
+    [bore, 0], [R, 0], [R, W * 0.30], [R - g, W * 0.5], [R, W * 0.70], [R, W],
+    [bore, W], [bore, 0]
+  ];
+  return nxLatheFromProfile(prof, seg);
+}
+/* ---------- スプロケット ---------- */
+function nxBuildSprocketGeometry(p) {
+  const N = Math.max(6, Math.round(p.scTeeth || 12));
+  const R = Math.max(15, p.scRadius || 30);
+  const bore = Math.max(0, p.scBore != null ? p.scBore : 8);
+  const T = Math.max(2, p.thickness || 6);
+  const rootR = R * 0.86;
+  const s = new Shape();
+  const step = (Math.PI * 2) / N;
+  let first = true;
+  for (let i = 0; i < N; i++) {
+    const a = i * step;
+    const pts = [
+      [rootR, a], [rootR, a + step * 0.32], [R, a + step * 0.44], [R, a + step * 0.58], [rootR, a + step * 0.70]
+    ];
+    for (const pt of pts) {
+      const x = pt[0] * Math.cos(pt[1]), y = pt[0] * Math.sin(pt[1]);
+      if (first) { s.moveTo(x, y); first = false; } else s.lineTo(x, y);
+    }
+  }
+  s.closePath();
+  if (bore > 0.5) s.holes.push(nxHolePath(0, 0, bore));
+  return nxExtrudeY(s, T, 8);
+}
+/* ---------- 平行キー ---------- */
+function nxBuildParkeyGeometry(p) {
+  const L = Math.max(10, p.pkLength || 28);
+  const W = Math.max(3, p.pkWidth || 8);
+  const H = Math.max(3, p.pkHeight || 8);
+  const r = W / 2, cx = Math.max(0, L / 2 - r);
+  const s = new Shape();
+  s.moveTo(-cx, -r);
+  s.lineTo(cx, -r);
+  s.absarc(cx, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  s.lineTo(-cx, r);
+  s.absarc(-cx, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+  s.closePath();
+  return nxExtrudeY(s, H, 24);
+}
+/* ---------- Oリング ---------- */
+function nxBuildOringGeometry(p) {
+  const R = Math.max(6, p.orRadius || 20);
+  const tube = Math.max(1, p.orTube || 3);
+  const seg = Math.max(36, p.segments || 64);
+  const g = new TorusGeometry(R, tube, 18, seg);
+  g.rotateX(Math.PI / 2);
+  return g;
+}
+/* ---------- 皿ねじ ---------- */
+function nxBuildFlatheadGeometry(p) {
+  const R = Math.max(1.5, p.fsRadius || 3);
+  const L = Math.max(6, p.fsLength || 20);
+  const P = Math.max(0.4, p.fsPitch || 1);
+  const seg = Math.max(20, p.segments || 32);
+  const geos = nxThreadedShaftGeos(R, L, P, seg);
+  const headR = R * 2.1, headH = R * 1.05;
+  const head = new CylinderGeometry(headR, R * 0.95, headH, seg);
+  head.translate(0, L + headH / 2, 0);
+  geos.push(head);
+  return nxMergeGeometries(geos);
+}
+/* ---------- 鍋ねじ ---------- */
+function nxBuildPanheadGeometry(p) {
+  const R = Math.max(1.5, p.pnRadius || 3);
+  const L = Math.max(6, p.pnLength || 20);
+  const P = Math.max(0.4, p.pnPitch || 1);
+  const seg = Math.max(20, p.segments || 32);
+  const geos = nxThreadedShaftGeos(R, L, P, seg);
+  const headR = R * 2.0, headH = R * 1.3;
+  const headProf = [
+    [0, L], [headR, L], [headR, L + headH * 0.45],
+    [headR * 0.8, L + headH * 0.8], [0, L + headH]
+  ];
+  geos.push(nxLatheFromProfile(headProf, seg));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 六角穴付きボルト（キャップボルト） ---------- */
+function nxBuildSocketboltGeometry(p) {
+  const R = Math.max(2, p.sbRadius || 5);
+  const L = Math.max(8, p.sbLength || 30);
+  const P = Math.max(0.5, p.sbPitch || 1.5);
+  const seg = Math.max(24, p.segments || 48);
+  const geos = nxThreadedShaftGeos(R, L, P, seg);
+  const headR = R * 1.6, headH = R * 2.0;
+  const head = new CylinderGeometry(headR, headR, headH, seg);
+  head.translate(0, L + headH / 2, 0);
+  geos.push(head);
+  return nxMergeGeometries(geos);
+}
+/* ---------- フランジ（実穴あき） ---------- */
+function nxBuildFlange3dGeometry(p) {
+  const R = Math.max(25, p.flRadius || 55);
+  const bore = Math.max(4, p.flBore || 20);
+  const holeR = Math.max(2, p.flHole || 6);
+  const pcd = Math.max(bore + holeR + 4, Math.min(p.flPCD || 42, R - holeR - 3));
+  const T = Math.max(3, p.thickness || 10);
+  const seg = Math.max(36, p.segments || 64);
+  const s = new Shape();
+  s.absarc(0, 0, R, 0, Math.PI * 2, false);
+  s.holes.push(nxHolePath(0, 0, bore));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    s.holes.push(nxHolePath(Math.cos(a) * pcd, Math.sin(a) * pcd, holeR));
+  }
+  return nxExtrudeY(s, T, seg);
+}
+
+/* ================= 日用品編 ================= */
+/* ---------- マグカップ ---------- */
+function nxBuildMugGeometry(p) {
+  const R = Math.max(15, p.mgRadius || 40);
+  const H = Math.max(30, p.mgHeight || 95);
+  const w = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(24, p.segments || 48);
+  const outer = [[0, 0], [R * 0.8, 0], [R * 0.88, 2], [R * 0.84, 5], [R * 0.95, 18], [R, H * 0.55], [R, H]];
+  const cup = nxLatheFromProfile(nxVesselProfile(outer, H * 0.10, w), seg);
+  const handle = new TorusGeometry(R * 0.52, Math.max(2.2, w * 1.3), 10, 22, Math.PI);
+  handle.rotateZ(-Math.PI / 2);
+  handle.translate(R * 0.92, H * 0.52, 0);
+  return nxMergeGeometries([cup, handle]);
+}
+/* ---------- 皿 ---------- */
+function nxBuildPlateGeometry(p) {
+  const R = Math.max(30, p.ptRadius || 95);
+  const H = Math.max(8, p.ptHeight || 18);
+  const w = Math.max(1.2, p.thickness || 2.5);
+  const seg = Math.max(32, p.segments || 56);
+  const outer = [[0, 0], [R * 0.5, 0], [R * 0.58, H * 0.1], [R * 0.52, H * 0.2], [R * 0.62, H * 0.35], [R * 0.85, H * 0.62], [R, H]];
+  return nxLatheFromProfile(nxVesselProfile(outer, H * 0.18, w), seg);
+}
+/* ---------- ボトル ---------- */
+function nxBuildBottleGeometry(p) {
+  const H = Math.max(80, p.btHeight || 220);
+  const R = Math.max(18, p.btRadius || 36);
+  const w = Math.max(1.2, p.thickness || 2);
+  const seg = Math.max(24, p.segments || 48);
+  const outer = [
+    [0, 0], [R * 0.92, 0], [R, 2], [R, H * 0.55], [R * 0.92, H * 0.68],
+    [R * 0.45, H * 0.82], [R * 0.36, H * 0.88], [R * 0.36, H * 0.97], [R * 0.42, H]
+  ];
+  return nxLatheFromProfile(nxVesselProfile(outer, H * 0.04, w), seg);
+}
+/* ---------- ペン立て ---------- */
+function nxBuildPenstandGeometry(p) {
+  const R = Math.max(15, p.psRadius || 35);
+  const H = Math.max(40, p.psHeight || 100);
+  const w = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(24, p.segments || 44);
+  const outer = [[0, 0], [R * 0.94, 0], [R, 2], [R, H]];
+  return nxLatheFromProfile(nxVesselProfile(outer, H * 0.06, w), seg);
+}
+/* ---------- 植木鉢 ---------- */
+function nxBuildPlanterGeometry(p) {
+  const R = Math.max(20, p.ppRadius || 55);
+  const H = Math.max(30, p.ppHeight || 95);
+  const w = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(24, p.segments || 48);
+  const outer = [
+    [0, 0], [R * 0.72, 0], [R * 0.76, 2], [R * 0.7, H * 0.06],
+    [R * 0.86, H * 0.7], [R * 0.98, H * 0.92], [R, H]
+  ];
+  return nxLatheFromProfile(nxVesselProfile(outer, H * 0.08, w), seg);
+}
+/* ---------- ランプ（台・軸・傘） ---------- */
+function nxBuildLampGeometry(p) {
+  const H = Math.max(80, p.lpHeight || 160);
+  const R = Math.max(25, p.lpRadius || 55);
+  const seg = Math.max(24, p.segments || 44);
+  const geos = [];
+  const base = new CylinderGeometry(R * 0.42, R * 0.48, 8, seg);
+  base.translate(0, 4, 0);
+  geos.push(base);
+  const pole = new CylinderGeometry(3.2, 3.2, H - 30, 16);
+  pole.translate(0, 8 + (H - 30) / 2, 0);
+  geos.push(pole);
+  const shadeH = R * 0.62;
+  const prof = [[4, H], [R, H - shadeH], [R - 1.6, H - shadeH + 0.8], [5.5, H - 1.6]];
+  geos.push(nxLatheFromProfile(prof, seg));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 壁掛け時計 ---------- */
+function nxBuildWallclockGeometry(p) {
+  const R = Math.max(30, p.wcRadius || 70);
+  const D = Math.max(6, p.wcDepth || 12);
+  const seg = Math.max(36, p.segments || 56);
+  const geos = [];
+  const body = new CylinderGeometry(R, R, D, seg);
+  body.rotateX(Math.PI / 2);
+  body.translate(0, R, 0);
+  geos.push(body);
+  const rim = new TorusGeometry(R - 1, 2.2, 10, seg);
+  rim.translate(0, R, D / 2);
+  geos.push(rim);
+  // 目盛り12個
+  for (let i = 0; i < 12; i++) {
+    const tick = new BoxGeometry(i % 3 === 0 ? 3.4 : 2, i % 3 === 0 ? 9 : 6, 1.2);
+    tick.translate(0, R - 10, 0);
+    tick.rotateZ(-i * Math.PI / 6);
+    tick.translate(0, R, D / 2 + 0.9);
+    geos.push(tick);
+  }
+  // 短針（10時）と長針（2時）＝10時10分
+  const hour = new BoxGeometry(5.5, R * 0.5, 1.8);
+  hour.translate(0, R * 0.22, 0);
+  hour.rotateZ(Math.PI / 3);
+  hour.translate(0, R, D / 2 + 1.6);
+  geos.push(hour);
+  const min = new BoxGeometry(3.6, R * 0.78, 1.8);
+  min.translate(0, R * 0.36, 0);
+  min.rotateZ(-Math.PI / 3);
+  min.translate(0, R, D / 2 + 1.6);
+  geos.push(min);
+  const cap = new CylinderGeometry(4.5, 4.5, 3, 20);
+  cap.rotateX(Math.PI / 2);
+  cap.translate(0, R, D / 2 + 1.6);
+  geos.push(cap);
+  return nxMergeGeometries(geos);
+}
+/* ---------- コップ ---------- */
+function nxBuildGlasscupGeometry(p) {
+  const R = Math.max(15, p.gcRadius || 36);
+  const H = Math.max(40, p.gcHeight || 110);
+  const w = Math.max(1.2, p.thickness || 2.5);
+  const seg = Math.max(24, p.segments || 48);
+  const outer = [[0, 0], [R * 0.86, 0], [R * 0.92, 2], [R * 0.9, 5], [R * 0.97, H * 0.5], [R, H]];
+  return nxLatheFromProfile(nxVesselProfile(outer, H * 0.05, w), seg);
+}
+/* ---------- 鍋（両取っ手付き） ---------- */
+function nxBuildPotGeometry(p) {
+  const R = Math.max(30, p.poRadius || 85);
+  const H = Math.max(30, p.poHeight || 70);
+  const w = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(32, p.segments || 56);
+  const outer = [[0, 0], [R * 0.8, 0], [R * 0.88, 2], [R * 0.84, 5], [R * 0.97, H * 0.3], [R, H]];
+  const geos = [nxLatheFromProfile(nxVesselProfile(outer, H * 0.1, w), seg)];
+  for (const sgn of [1, -1]) {
+    const handle = new TorusGeometry(R * 0.30, 3.2, 10, 20, Math.PI);
+    handle.rotateZ(sgn > 0 ? -Math.PI / 2 : Math.PI / 2);
+    handle.translate(sgn * R * 0.95, H * 0.62, 0);
+    geos.push(handle);
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- やかん ---------- */
+function nxBuildKettleGeometry(p) {
+  const R = Math.max(35, p.ktRadius || 75);
+  const H = Math.max(50, p.ktHeight || 95);
+  const w = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(32, p.segments || 48);
+  const outer = [
+    [0, 0], [R * 0.78, 0], [R * 0.9, 3], [R, H * 0.32], [R * 0.97, H * 0.55],
+    [R * 0.8, H * 0.78], [R * 0.52, H * 0.92], [R * 0.46, H]
+  ];
+  const geos = [nxLatheFromProfile(nxVesselProfile(outer, H * 0.06, w), seg)];
+  const knob = new SphereGeometry(R * 0.10, 16, 12);
+  knob.translate(0, H + R * 0.05, 0);
+  geos.push(knob);
+  const curve = new CatmullRomCurve3([
+    new Vector3(R * 0.72, H * 0.45, 0),
+    new Vector3(R * 1.02, H * 0.62, 0),
+    new Vector3(R * 1.22, H * 0.92, 0),
+    new Vector3(R * 1.28, H * 1.12, 0)
+  ]);
+  geos.push(new TubeGeometry(curve, 16, R * 0.13, 12, false));
+  const handle = new TorusGeometry(R * 0.52, R * 0.055, 10, 24, Math.PI);
+  handle.translate(0, H * 0.86, 0);
+  geos.push(handle);
+  return nxMergeGeometries(geos);
+}
+/* ---------- 鍵 ---------- */
+function nxBuildKeyGeometry(p) {
+  const R = Math.max(8, p.kyRadius || 15);
+  const L = Math.max(30, p.kyLength || 70);
+  const T = Math.max(1.5, p.thickness || 3);
+  const seg = Math.max(24, p.segments || 36);
+  const geos = [];
+  const head = new Shape();
+  head.absarc(0, 0, R, 0, Math.PI * 2, false);
+  head.holes.push(nxHolePath(0, 0, R * 0.42));
+  geos.push(nxExtrudeY(head, T, seg));
+  const bw = R * 0.52;
+  const x0 = R * 0.4, x1 = L - R;
+  const b = new Shape();
+  b.moveTo(x0, -bw);
+  b.lineTo(x1 - 8, -bw);
+  b.lineTo(x1 - 8, -bw * 0.35);
+  b.lineTo(x1 - 3.5, -bw * 0.35);
+  b.lineTo(x1 - 3.5, -bw);
+  b.lineTo(x1, -bw);
+  b.lineTo(x1, bw);
+  b.lineTo(x0, bw);
+  b.closePath();
+  geos.push(nxExtrudeY(b, T, 8));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 指輪 ---------- */
+function nxBuildRingGeometry(p) {
+  const R = Math.max(6, p.rgRadius || 11);
+  const tube = Math.max(1, p.rgTube || 2.2);
+  const seg = Math.max(32, p.segments || 48);
+  const band = new TorusGeometry(R, tube, 16, seg);
+  const gem = new OctahedronGeometry(tube * 1.6);
+  gem.scale(1, 1.3, 1);
+  gem.translate(0, R + tube * 0.7, 0);
+  return nxMergeGeometries([band, gem]);
+}
+
+/* ================= 家具・建物編 ================= */
+/* ---------- 椅子 ---------- */
+function nxBuildChairGeometry(p) {
+  const W = Math.max(300, p.ciWidth || 420);
+  const H = Math.max(500, p.ciHeight || 820);
+  const D = Math.max(300, p.ciDepth || 420);
+  const seatH = H * 0.55, legT = W * 0.095, seatT = 36;
+  const geos = [];
+  const lx = W / 2 - legT / 2, lz = D / 2 - legT / 2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lh = sz < 0 ? H : seatH;
+    geos.push(nxBoxAt(legT, lh, legT, sx * lx, lh / 2, sz * lz));
+  }
+  geos.push(nxBoxAt(W, seatT, D, 0, seatH - seatT / 2, 0));
+  geos.push(nxBoxAt(W * 0.92, H * 0.13, 26, 0, H - H * 0.075, -lz));
+  geos.push(nxBoxAt(W * 0.92, H * 0.11, 26, 0, seatH + (H - seatH) * 0.45, -lz));
+  return nxMergeGeometries(geos);
+}
+/* ---------- テーブル ---------- */
+function nxBuildTableGeometry(p) {
+  const W = Math.max(500, p.tbWidth || 1200);
+  const H = Math.max(400, p.tbHeight || 740);
+  const D = Math.max(400, p.tbDepth || 700);
+  const topT = 40, legT = 60;
+  const geos = [nxBoxAt(W, topT, D, 0, H - topT / 2, 0)];
+  const lx = W / 2 - legT / 2 - 30, lz = D / 2 - legT / 2 - 30;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    geos.push(nxBoxAt(legT, H - topT, legT, sx * lx, (H - topT) / 2, sz * lz));
+  }
+  geos.push(nxBoxAt(W - 120, 90, 24, 0, H - topT - 65, lz));
+  geos.push(nxBoxAt(W - 120, 90, 24, 0, H - topT - 65, -lz));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 棚 ---------- */
+function nxBuildShelfGeometry(p) {
+  const W = Math.max(400, p.shWidth || 800);
+  const H = Math.max(500, p.shHeight || 1200);
+  const D = Math.max(200, p.shDepth || 300);
+  const bt = 24;
+  const geos = [];
+  geos.push(nxBoxAt(bt, H, D, -(W / 2 - bt / 2), H / 2, 0));
+  geos.push(nxBoxAt(bt, H, D, W / 2 - bt / 2, H / 2, 0));
+  geos.push(nxBoxAt(W, bt, D, 0, H - bt / 2, 0));
+  geos.push(nxBoxAt(W, H, 12, 0, H / 2, -(D / 2 - 6)));
+  for (const f of [0.06, 0.38, 0.68]) {
+    geos.push(nxBoxAt(W - bt * 2, 22, D - 24, 0, H * f, 6));
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- 本棚（本入り） ---------- */
+function nxBuildBookshelfGeometry(p) {
+  const W = Math.max(400, p.bsWidth || 900);
+  const H = Math.max(600, p.bsHeight || 1400);
+  const D = Math.max(200, p.bsDepth || 280);
+  const bt = 26;
+  const geos = [];
+  geos.push(nxBoxAt(bt, H, D, -(W / 2 - bt / 2), H / 2, 0));
+  geos.push(nxBoxAt(bt, H, D, W / 2 - bt / 2, H / 2, 0));
+  geos.push(nxBoxAt(W, bt, D, 0, H - bt / 2, 0));
+  geos.push(nxBoxAt(W, H, 12, 0, H / 2, -(D / 2 - 6)));
+  const levels = [0.05, 0.37, 0.69];
+  for (const f of levels) geos.push(nxBoxAt(W - bt * 2, 24, D - 24, 0, H * f, 6));
+  // 本：段ごとに大きさを少しずつ変えて並べる（決定的な疑似乱数）
+  const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  let bi = 0;
+  for (const f of levels) {
+    const baseY = H * f + 12;
+    let x = -(W / 2 - bt) + 8;
+    const xEnd = W / 2 - bt - 8;
+    while (x < xEnd - 30) {
+      const bw = 24 + rnd(bi) * 22;
+      const bh = (H * 0.20) + rnd(bi + 50) * (H * 0.09);
+      const bd = D * (0.62 + rnd(bi + 99) * 0.16);
+      if (rnd(bi + 7) > 0.12) geos.push(nxBoxAt(bw, bh, bd, x + bw / 2, baseY + bh / 2, 10, 0));
+      x += bw + 3;
+      bi++;
+    }
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- ベッド ---------- */
+function nxBuildBedGeometry(p) {
+  const L = Math.max(1200, p.bdLength || 2000);
+  const W = Math.max(700, p.bdWidth || 1000);
+  const FH = Math.max(200, p.bdHeight || 300);
+  const geos = [];
+  geos.push(nxBoxAt(L, FH * 0.8, W, 0, FH * 0.4, 0));
+  geos.push(nxBoxAt(L * 0.97, FH * 0.55, W * 0.95, L * 0.01, FH * 0.8 + FH * 0.275, 0));
+  geos.push(nxBoxAt(60, FH + 520, W, -(L / 2 - 30), (FH + 520) / 2, 0));
+  geos.push(nxBoxAt(50, FH + 200, W, L / 2 - 25, (FH + 200) / 2, 0));
+  const pilY = FH * 0.8 + FH * 0.55 + 55;
+  geos.push(nxBoxAt(L * 0.26, 110, W * 0.36, -L * 0.32, pilY, -W * 0.22));
+  geos.push(nxBoxAt(L * 0.26, 110, W * 0.36, -L * 0.32, pilY, W * 0.22));
+  return nxMergeGeometries(geos);
+}
+/* ---------- ソファ ---------- */
+function nxBuildSofaGeometry(p) {
+  const W = Math.max(900, p.sfWidth || 1800);
+  const D = Math.max(500, p.sfDepth || 850);
+  const H = Math.max(500, p.sfHeight || 800);
+  const geos = [];
+  const baseH = H * 0.42, armW = W * 0.13;
+  geos.push(nxBoxAt(W, baseH, D, 0, baseH / 2 + 40, 0));
+  geos.push(nxBoxAt(armW, H * 0.78, D, -(W / 2 - armW / 2), H * 0.39 + 20, 0));
+  geos.push(nxBoxAt(armW, H * 0.78, D, W / 2 - armW / 2, H * 0.39 + 20, 0));
+  geos.push(nxBoxAt(W, H, D * 0.26, 0, H / 2 + 20, -(D / 2 - D * 0.13)));
+  const cw = (W - armW * 2 - 30) / 2;
+  for (const sx of [-1, 1]) {
+    geos.push(nxBoxAt(cw, H * 0.18, D * 0.58, sx * (cw / 2 + 7), baseH + 40 + H * 0.09, D * 0.1));
+    geos.push(nxBoxAt(cw, H * 0.42, D * 0.16, sx * (cw / 2 + 7), baseH + 40 + H * 0.3, -(D / 2 - D * 0.26 - D * 0.06)));
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- 小さい家 ---------- */
+function nxBuildHouseGeometry(p) {
+  const W = Math.max(1200, p.hsWidth || 3000);
+  const D = Math.max(1000, p.hsDepth || 2400);
+  const H = Math.max(800, p.hsHeight || 1500);
+  const roofH = W * 0.30, ow = 180;
+  const geos = [];
+  geos.push(nxBoxAt(W, H, D, 0, H / 2, 0));
+  const tri = new Shape();
+  tri.moveTo(-W / 2 - ow, 0);
+  tri.lineTo(W / 2 + ow, 0);
+  tri.lineTo(0, roofH);
+  tri.closePath();
+  const roof = new ExtrudeGeometry(tri, { depth: D + ow * 2, bevelEnabled: false });
+  roof.translate(0, 0, -(D + ow * 2) / 2);
+  // 押し出しはXY→奥行きZ。屋根はそのまま上に載せる
+  const roof2 = roof.clone();
+  roof2.translate(0, H, 0);
+  geos.push(roof2);
+  geos.push(nxBoxAt(260, 460, 40, -W * 0.22, 230, D / 2 + 8));
+  geos.push(nxBoxAt(320, 320, 36, W * 0.24, H * 0.58, D / 2 + 6));
+  geos.push(nxBoxAt(320, 320, 36, -W * 0.02, H * 0.58, -(D / 2 + 6)));
+  geos.push(nxBoxAt(190, 430, 190, W * 0.27, H + roofH * 0.62, 0));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 橋 ---------- */
+function nxBuildBridgeGeometry(p) {
+  const L = Math.max(1200, p.bgLength || 3000);
+  const W = Math.max(500, p.bgWidth || 900);
+  const H = Math.max(400, p.bgHeight || 900);
+  const geos = [];
+  const body = new Shape();
+  body.moveTo(-L / 2, 0);
+  body.lineTo(L / 2, 0);
+  body.lineTo(L / 2, H);
+  body.lineTo(-L / 2, H);
+  body.closePath();
+  const archR = L * 0.26, springY = H * 0.30;
+  const arch = new Path();
+  arch.moveTo(-archR, 0);
+  arch.lineTo(-archR, springY);
+  arch.absarc(0, springY, archR, Math.PI, 0, true);
+  arch.lineTo(archR, 0);
+  arch.closePath();
+  body.holes.push(arch);
+  const main = new ExtrudeGeometry(body, { depth: W, bevelEnabled: false, curveSegments: 36 });
+  main.translate(0, 0, -W / 2);
+  geos.push(main);
+  geos.push(nxBoxAt(L, 60, W + 160, 0, H + 30, 0));
+  const railY = H + 60;
+  for (const sz of [-1, 1]) {
+    geos.push(nxBoxAt(L, 46, 40, 0, railY + 230, sz * (W / 2 + 55)));
+    geos.push(nxBoxAt(L, 30, 30, 0, railY + 120, sz * (W / 2 + 55)));
+    const n = 8;
+    for (let i = 0; i <= n; i++) {
+      const x = -L / 2 + (i / n) * L;
+      geos.push(nxBoxAt(42, 230, 42, x, railY + 115, sz * (W / 2 + 55)));
+    }
+  }
+  return nxMergeGeometries(geos);
+}
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -32373,6 +33500,53 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
       geo.translate(0, -params.height / 2, 0);
       return geo;
     }
+    case "spoon": {
+      return nxBuildSpoonGeometry(params);
+    }
+    case "fork": return nxDataToGeometry(nxBuildForkData(params));
+    case "knife": return nxDataToGeometry(nxBuildKnifeData(params));
+    case "knot": return nxDataToGeometry(nxBuildKnotData(params));
+    case "wineglass": return nxLatheFromProfile(nxWineglassProfile(params), params.segments);
+    case "champagne": return nxLatheFromProfile(nxChampagneProfile(params), params.segments);
+    case "teacup": return nxBuildTeacupGeometry(params);
+    case "bowl": return nxLatheFromProfile(nxBowlProfile(params), params.segments);
+    case "vase": return nxLatheFromProfile(nxVaseProfile(params), params.segments);
+    case "decanter": return nxLatheFromProfile(nxDecanterProfile(params), params.segments);
+    case "hourglass": return nxLatheFromProfile(nxHourglassProfile(params), params.segments);
+    case "queen": return nxBuildQueenGeometry(params);
+    case "spiralstair": return nxBuildStairGeometry(params);
+    case "hexbolt": return nxBuildHexboltGeometry(params);
+    case "hexnut": return nxBuildHexnutGeometry(params);
+    case "washer": return nxBuildWasherGeometry(params);
+    case "bearing": return nxBuildBearingGeometry(params);
+    case "pulley": return nxBuildPulleyGeometry(params);
+    case "sprocket": return nxBuildSprocketGeometry(params);
+    case "parkey": return nxBuildParkeyGeometry(params);
+    case "oring": return nxBuildOringGeometry(params);
+    case "flathead": return nxBuildFlatheadGeometry(params);
+    case "panhead": return nxBuildPanheadGeometry(params);
+    case "socketbolt": return nxBuildSocketboltGeometry(params);
+    case "flange3d": return nxBuildFlange3dGeometry(params);
+    case "mug": return nxBuildMugGeometry(params);
+    case "plate": return nxBuildPlateGeometry(params);
+    case "bottle": return nxBuildBottleGeometry(params);
+    case "penstand": return nxBuildPenstandGeometry(params);
+    case "planter": return nxBuildPlanterGeometry(params);
+    case "lamp": return nxBuildLampGeometry(params);
+    case "wallclock": return nxBuildWallclockGeometry(params);
+    case "glasscup": return nxBuildGlasscupGeometry(params);
+    case "pot": return nxBuildPotGeometry(params);
+    case "kettle": return nxBuildKettleGeometry(params);
+    case "key": return nxBuildKeyGeometry(params);
+    case "ring": return nxBuildRingGeometry(params);
+    case "chair": return nxBuildChairGeometry(params);
+    case "table": return nxBuildTableGeometry(params);
+    case "shelf": return nxBuildShelfGeometry(params);
+    case "bookshelf": return nxBuildBookshelfGeometry(params);
+    case "bed": return nxBuildBedGeometry(params);
+    case "sofa": return nxBuildSofaGeometry(params);
+    case "house": return nxBuildHouseGeometry(params);
+    case "bridge": return nxBuildBridgeGeometry(params);
     case "helix": {
       const pts = [];
       const turns = params.turns || 4;
@@ -32426,8 +33600,10 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
     }
     case "extrude": {
       if (!rawGeoData || !rawGeoData.points) return new BoxGeometry(20, 20, 20);
+      let ePts = rawGeoData.points;
+      if (params.smooth && ePts.length >= 3) ePts = nxSmoothClosed(ePts, 10);
       const shape = new Shape();
-      rawGeoData.points.forEach((pt, idx) => {
+      ePts.forEach((pt, idx) => {
         if (idx === 0) shape.moveTo(pt.x, pt.y);
         else shape.lineTo(pt.x, pt.y);
       });
@@ -32440,7 +33616,7 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
         bevelSize: bv,
         bevelSegments: 2
       });
-      geo.rotateX(-Math.PI / 2);
+      if (params.plane !== "xz") geo.rotateX(-Math.PI / 2);
       geo.center();
       return geo;
     }
@@ -32676,6 +33852,96 @@ function getDefaultParams(type) {
       return { outerRadius: 15, innerRadius: 10, height: 25, segments: 36 };
     case "helix":
       return { coilRadius: 12, wireRadius: 1.6, pitch: 5, turns: 5 };
+    case "spoon":
+      return { spLength: 150, spWidth: 39, spDepth: 5, thickness: 2.2, spLift: 10 };
+    case "fork":
+      return { fLength: 170, fWidth: 26, thickness: 2, fLift: 8 };
+    case "knife":
+      return { kLength: 215, kWidth: 23, thickness: 3.2 };
+    case "knot":
+      return { knRadius: 30, knTube: 9, segments: 200 };
+    case "wineglass":
+      return { wgHeight: 190, wgRadius: 42, thickness: 1.6, segments: 48 };
+    case "champagne":
+      return { cgHeight: 210, cgRadius: 30, thickness: 1.6, segments: 48 };
+    case "teacup":
+      return { tcRadius: 38, tcHeight: 55, thickness: 2.5, segments: 48 };
+    case "bowl":
+      return { bwRadius: 85, bwHeight: 55, thickness: 3, segments: 56 };
+    case "vase":
+      return { vsHeight: 180, vsRadius: 55, thickness: 3, segments: 48 };
+    case "decanter":
+      return { dcHeight: 200, dcRadius: 65, thickness: 2, segments: 48 };
+    case "hourglass":
+      return { hgHeight: 150, hgRadius: 55, thickness: 2.5, segments: 48 };
+    case "queen":
+      return { qnHeight: 95, qnRadius: 22, segments: 40 };
+    case "spiralstair":
+      return { stHeight: 280, stRadius: 90, stSteps: 14, stAngle: 270 };
+    case "hexbolt":
+      return { hbRadius: 5, hbLength: 30, hbPitch: 1.5, segments: 48 };
+    case "hexnut":
+      return { hnFlat: 17, hnBore: 5, hnHeight: 8, segments: 48 };
+    case "washer":
+      return { wsRadius: 10, wsBore: 5.5, thickness: 1.6, segments: 48 };
+    case "bearing":
+      return { brRadius: 26, brBore: 10, brWidth: 8, segments: 48 };
+    case "pulley":
+      return { plRadius: 30, plWidth: 16, plBore: 5, segments: 56 };
+    case "sprocket":
+      return { scTeeth: 12, scRadius: 30, scBore: 8, thickness: 6 };
+    case "parkey":
+      return { pkLength: 28, pkWidth: 8, pkHeight: 8 };
+    case "oring":
+      return { orRadius: 20, orTube: 3, segments: 64 };
+    case "flathead":
+      return { fsRadius: 3, fsLength: 20, fsPitch: 1, segments: 32 };
+    case "panhead":
+      return { pnRadius: 3, pnLength: 20, pnPitch: 1, segments: 32 };
+    case "socketbolt":
+      return { sbRadius: 5, sbLength: 30, sbPitch: 1.5, segments: 48 };
+    case "flange3d":
+      return { flRadius: 55, flBore: 20, flHole: 6, flPCD: 42, thickness: 10, segments: 64 };
+    case "mug":
+      return { mgRadius: 40, mgHeight: 95, thickness: 3, segments: 48 };
+    case "plate":
+      return { ptRadius: 95, ptHeight: 18, thickness: 2.5, segments: 56 };
+    case "bottle":
+      return { btHeight: 220, btRadius: 36, thickness: 2, segments: 48 };
+    case "penstand":
+      return { psRadius: 35, psHeight: 100, thickness: 3, segments: 44 };
+    case "planter":
+      return { ppRadius: 55, ppHeight: 95, thickness: 3, segments: 48 };
+    case "lamp":
+      return { lpHeight: 160, lpRadius: 55, segments: 44 };
+    case "wallclock":
+      return { wcRadius: 70, wcDepth: 12, segments: 56 };
+    case "glasscup":
+      return { gcRadius: 36, gcHeight: 110, thickness: 2.5, segments: 48 };
+    case "pot":
+      return { poRadius: 85, poHeight: 70, thickness: 3, segments: 56 };
+    case "kettle":
+      return { ktRadius: 75, ktHeight: 95, thickness: 3, segments: 48 };
+    case "key":
+      return { kyLength: 70, kyRadius: 15, thickness: 3, segments: 36 };
+    case "ring":
+      return { rgRadius: 11, rgTube: 2.2, segments: 48 };
+    case "chair":
+      return { ciWidth: 420, ciHeight: 820, ciDepth: 420 };
+    case "table":
+      return { tbWidth: 1200, tbHeight: 740, tbDepth: 700 };
+    case "shelf":
+      return { shWidth: 800, shHeight: 1200, shDepth: 300 };
+    case "bookshelf":
+      return { bsWidth: 900, bsHeight: 1400, bsDepth: 280 };
+    case "bed":
+      return { bdLength: 2000, bdWidth: 1000, bdHeight: 300 };
+    case "sofa":
+      return { sfWidth: 1800, sfDepth: 850, sfHeight: 800 };
+    case "house":
+      return { hsWidth: 3000, hsDepth: 2400, hsHeight: 1500 };
+    case "bridge":
+      return { bgLength: 3000, bgWidth: 900, bgHeight: 900 };
     case "sweep":
       return { sweepKind: "circle", pathPoints: "-45,0,0;-45,35,0;0,60,0;45,35,0;45,0,0", sectionSizes: "10;10;8;10;10", twist: 0, segments: 48 };
     case "pyramid":
@@ -34288,9 +35554,16 @@ function updateInspectorUI(transformOnly = false) {
           `;
       const inp = row.querySelector("input");
       inp.addEventListener("change", () => {
+        const oldVal = body.params[key];
         body.params[key] = parseFloat(inp.value) || val;
+        let followed = false;
+        if (body.type === "box") {
+          if (key === "width" && body.params.topWidth === oldVal) { body.params.topWidth = body.params.width; followed = true; }
+          if (key === "depth" && body.params.topDepth === oldVal) { body.params.topDepth = body.params.depth; followed = true; }
+        }
         rebuildNodeGeometry(body);
         saveHistorySnapshot();
+        if (followed) updateInspectorUI();
       });
       paramFields.appendChild(row);
     });
@@ -35205,6 +36478,9 @@ function printDrawing(paperKey, orientKey, scaleVal, opts) {
 var sketchCanvas = document.getElementById("sketch-canvas");
 var sCtx = sketchCanvas.getContext("2d");
 var sketchPoints = [];
+var sketchPlane = "xy";
+var sketchRange = 50;
+var sketchSmooth = false;
 /* ----- 曲線・押し出しの「分割」と「点編集」 Ver.20261203.2.16 で追加 -----
    対象は 自由曲線 と 押し出し の2種類です。
    ・分割：曲線は全体を指定数に等分、押し出しは輪郭の各辺を指定数に分割して点を増やします。
@@ -35328,7 +36604,7 @@ document.getElementById("nx-split-apply").addEventListener("click", () => {
 var nxPtRay = new Raycaster();
 function nxPtPointer(e) {
   const rect = renderer.domElement.getBoundingClientRect();
-  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  const p = nxPaneNDC(e, rect);
   nxPtRay.setFromCamera(p, activeCamera);
 }
 renderer.domElement.addEventListener("pointerdown", (e) => {
@@ -35537,7 +36813,7 @@ var nxGuideRay = new Raycaster();
 renderer.domElement.addEventListener("pointerdown", (e) => {
   if (!nxGuides.armed) return;
   const rect = renderer.domElement.getBoundingClientRect();
-  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  const p = nxPaneNDC(e, rect);
   nxGuideRay.setFromCamera(p, activeCamera);
   const meshes = getTopLevelBodies().filter((b) => b.visible !== false && b.mesh.visible).map((b) => b.mesh);
   const hits = nxGuideRay.intersectObjects(meshes, false);
@@ -35816,8 +37092,9 @@ function nxSnapBusyElsewhere() {
 function nxSnapOnMove(e) {
   if (!nxSnap.active || nxSnapBusyElsewhere()) return;
   const rect = renderer.domElement.getBoundingClientRect();
-  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  const _np = nxPaneNDC(e, rect);
+  const nx = _np.x;
+  const ny = _np.y;
   nxSnap.ray.setFromCamera(new Vector2(nx, ny), activeCamera);
   const bodies = getTopLevelBodies().filter((b) => b.visible !== false && b.mesh.visible);
   const meshes = bodies.map((b) => b.mesh);
@@ -35971,7 +37248,7 @@ var nxTexRay = new Raycaster();
 renderer.domElement.addEventListener("pointerdown", (e) => {
   if (!nxTex.armed) return;
   const rect = renderer.domElement.getBoundingClientRect();
-  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  const p = nxPaneNDC(e, rect);
   nxTexRay.setFromCamera(p, activeCamera);
   const meshes = getTopLevelBodies().filter((b) => b.mesh.visible).map((b) => b.mesh);
   const hits = nxTexRay.intersectObjects(meshes, false);
@@ -36246,7 +37523,7 @@ var nxMeshRay = new Raycaster();
 nxMeshRay.params.Line.threshold = 5;
 function nxMeshPointer(e) {
   const rect = renderer.domElement.getBoundingClientRect();
-  const p = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  const p = nxPaneNDC(e, rect);
   nxMeshRay.setFromCamera(p, activeCamera);
 }
 renderer.domElement.addEventListener("pointerdown", (e) => {
@@ -36406,8 +37683,8 @@ function nxDrawSketchPreview(scale) {
   if (pts.length < 2) return;
   sCtx.beginPath();
   pts.forEach((pt, idx) => {
-    const sx = (pt.x + 50) * scale;
-    const sy = (50 - pt.y) * scale;
+    const sx = (pt.x + sketchRange) * scale;
+    const sy = (sketchRange - pt.y) * scale;
     if (idx === 0) sCtx.moveTo(sx, sy);
     else sCtx.lineTo(sx, sy);
   });
@@ -36421,11 +37698,11 @@ function nxDrawSketchPreview(scale) {
 function drawSketchCanvas() {
   const w = sketchCanvas.width, h = sketchCanvas.height;
   sCtx.clearRect(0, 0, w, h);
-  const scale = w / 100;
+  const scale = w / (sketchRange * 2);
   const gStep = nxSketchGridStep();
-  for (let i = 0; i <= 100; i += gStep) {
+  for (let i = 0; i <= sketchRange * 2; i += gStep) {
     const px2 = i * scale;
-    sCtx.strokeStyle = i === 50 ? "#3b82f6" : i % (gStep * 2) === 0 ? "#282e3b" : "#181c24";
+    sCtx.strokeStyle = i === sketchRange ? "#3b82f6" : i % (gStep * 2) === 0 ? "#282e3b" : "#181c24";
     sCtx.lineWidth = i === 50 ? 1.2 : 1;
     sCtx.beginPath();
     sCtx.moveTo(px2, 0);
@@ -36437,10 +37714,11 @@ function drawSketchCanvas() {
     sCtx.stroke();
   }
   if (sketchPoints.length === 0) { nxDrawSketchPreview(scale); return; }
+  const drawPts = (sketchSmooth && sketchPoints.length >= 3) ? nxSmoothClosed(sketchPoints, 10) : sketchPoints;
   sCtx.beginPath();
-  sketchPoints.forEach((pt, idx) => {
-    const sx = (pt.x + 50) * scale;
-    const sy = (50 - pt.y) * scale;
+  drawPts.forEach((pt, idx) => {
+    const sx = (pt.x + sketchRange) * scale;
+    const sy = (sketchRange - pt.y) * scale;
     if (idx === 0) sCtx.moveTo(sx, sy);
     else sCtx.lineTo(sx, sy);
   });
@@ -36453,8 +37731,8 @@ function drawSketchCanvas() {
   sCtx.lineWidth = 2;
   sCtx.stroke();
   sketchPoints.forEach((pt, idx) => {
-    const sx = (pt.x + 50) * scale;
-    const sy = (50 - pt.y) * scale;
+    const sx = (pt.x + sketchRange) * scale;
+    const sy = (sketchRange - pt.y) * scale;
     sCtx.fillStyle = idx === 0 ? "#10b981" : "#ffffff";
     sCtx.beginPath();
     sCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
@@ -36464,8 +37742,8 @@ function drawSketchCanvas() {
 }
 sketchCanvas.addEventListener("mousemove", (e) => {
   const rect = sketchCanvas.getBoundingClientRect();
-  const nx = (e.clientX - rect.left) / rect.width * 100 - 50;
-  const ny = 50 - (e.clientY - rect.top) / rect.height * 100;
+  const nx = (e.clientX - rect.left) / rect.width * (sketchRange * 2) - sketchRange;
+  const ny = sketchRange - (e.clientY - rect.top) / rect.height * (sketchRange * 2);
   const snapped = nxSnapSketchPoint(nx, ny);
   sketchHover = { x: snapped.x, y: snapped.y };
   if (sketchPending) drawSketchCanvas();
@@ -36475,8 +37753,8 @@ sketchCanvas.addEventListener("mousemove", (e) => {
 });
 sketchCanvas.addEventListener("click", (e) => {
   const rect = sketchCanvas.getBoundingClientRect();
-  const nx = (e.clientX - rect.left) / rect.width * 100 - 50;
-  const ny = 50 - (e.clientY - rect.top) / rect.height * 100;
+  const nx = (e.clientX - rect.left) / rect.width * (sketchRange * 2) - sketchRange;
+  const ny = sketchRange - (e.clientY - rect.top) / rect.height * (sketchRange * 2);
   const snapped = nxSnapSketchPoint(nx, ny);
   const pt = { x: snapped.x, y: snapped.y };
   if (sketchTool === "line") {
@@ -36496,6 +37774,14 @@ sketchCanvas.addEventListener("click", (e) => {
   if (stEl) stEl.textContent = "スナップ: " + snapped.kind + (snapped.kind === "グリッド" ? ` (${nxSketchGridStep()} mm)` : "");
   drawSketchCanvas();
 });
+(function nxSketchSettingListeners() {
+  const pl = document.getElementById("sketch-plane");
+  if (pl) pl.addEventListener("change", () => { sketchPlane = pl.value; drawSketchCanvas(); });
+  const rg = document.getElementById("sketch-range");
+  if (rg) rg.addEventListener("change", () => { sketchRange = parseInt(rg.value, 10) || 50; drawSketchCanvas(); });
+  const cv = document.getElementById("sketch-curve");
+  if (cv) cv.addEventListener("change", () => { sketchSmooth = cv.value === "smooth"; drawSketchCanvas(); });
+})();
 document.getElementById("btn-sketch-clear").addEventListener("click", () => {
   sketchPoints = [];
   sketchPending = null;
@@ -36531,12 +37817,22 @@ document.getElementById("btn-sketch-extrude").addEventListener("click", () => {
   }
   const depth = parseFloat(document.getElementById("sketch-depth").value) || 15;
   const bevel = parseFloat(document.getElementById("sketch-bevel").value) || 0;
+  const planeEl = document.getElementById("sketch-plane");
+  const curveEl = document.getElementById("sketch-curve");
+  const plane = planeEl ? planeEl.value : "xy";
+  const smooth = curveEl ? curveEl.value === "smooth" : false;
+  let posY = depth / 2;
+  if (plane === "xz") {
+    let mn = Infinity, mx = -Infinity;
+    sketchPoints.forEach((p) => { mn = Math.min(mn, p.y); mx = Math.max(mx, p.y); });
+    posY = (mn + mx) / 2;
+  }
   const body = createCadNode({
     name: `\u62BC\u3057\u51FA\u3057_${idCounter}`,
     type: "extrude",
-    params: { depth, bevel },
+    params: { depth, bevel, plane, smooth },
     rawGeoData: { points: sketchPoints.map((p) => ({ ...p })) },
-    position: [0, depth / 2, 0],
+    position: [0, posY, 0],
     materialKey: "anodized_blue"
   });
   selectNodes([body.id]);
@@ -36915,8 +38211,7 @@ var pointerDownPos = new Vector2();
 renderer.domElement.addEventListener("pointerdown", (e) => pointerDownPos.set(e.clientX, e.clientY));
 renderer.domElement.addEventListener("pointermove", (e) => {
   const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  const _np = nxPaneNDC(e, rect); pointer.x = _np.x; pointer.y = _np.y;
   raycaster.setFromCamera(pointer, activeCamera);
   const hitPt = new Vector3();
   if (raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), hitPt)) {
@@ -36928,8 +38223,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   if (pointerDownPos.distanceTo(new Vector2(e.clientX, e.clientY)) > 4) return;
   if (transformControls.dragging) return;
   const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  const _np = nxPaneNDC(e, rect); pointer.x = _np.x; pointer.y = _np.y;
   raycaster.setFromCamera(pointer, activeCamera);
   const meshes = getTopLevelBodies().filter((b) => b.visible).map((b) => b.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
@@ -37056,7 +38350,16 @@ document.querySelectorAll("[data-add]").forEach((btn) => {
     const type = btn.dataset.add;
     const params = getDefaultParams(type);
     const yPos = params.height ? params.height / 2 : params.thickness ? params.thickness / 2 : params.radius || 12;
-    const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: "aluminum", skipHistory: true });
+    const MODEL_MAT = { spoon: "steel", fork: "steel", knife: "steel", wineglass: "acrylic", champagne: "acrylic", decanter: "acrylic", hourglass: "acrylic", teacup: "pla", bowl: "pla", vase: "pla", queen: "brass", knot: "brass", spiralstair: "steel", hexbolt: "steel", hexnut: "steel", washer: "steel", bearing: "steel", pulley: "aluminum", sprocket: "steel", parkey: "steel", oring: "abs", flathead: "steel", panhead: "steel", socketbolt: "titanium", flange3d: "aluminum", mug: "pla", plate: "pla", bottle: "acrylic", penstand: "pla", planter: "pla", lamp: "aluminum", wallclock: "pla", glasscup: "acrylic", pot: "aluminum", kettle: "steel", key: "brass", ring: "brass", chair: "pla", table: "pla", shelf: "pla", bookshelf: "pla", bed: "pla", sofa: "pla", house: "pla", bridge: "aluminum" };
+    const MODEL_PAINT = { spoon: ["#e8ebee", 0.15, 1], fork: ["#e8ebee", 0.15, 1], knife: ["#e8ebee", 0.15, 1], teacup: ["#f7f5f0", 0.15, 0], bowl: ["#f7f5f0", 0.15, 0], vase: ["#f7f5f0", 0.15, 0], queen: ["#d4af37", 0.3, 1], knot: ["#d4af37", 0.3, 1], hexbolt: ["#c9ced4", 0.3, 1], hexnut: ["#c9ced4", 0.3, 1], washer: ["#c9ced4", 0.3, 1], bearing: ["#d7dbe0", 0.2, 1], pulley: ["#c4cdd6", 0.35, 0.9], sprocket: ["#8f979f", 0.4, 1], parkey: ["#c9ced4", 0.3, 1], oring: ["#26282c", 0.7, 0], flathead: ["#c9ced4", 0.3, 1], panhead: ["#c9ced4", 0.3, 1], socketbolt: ["#aeb6bf", 0.3, 1], flange3d: ["#c4cdd6", 0.35, 0.9], mug: ["#f7f5f0", 0.2, 0], plate: ["#f7f5f0", 0.2, 0], penstand: ["#4a6fa5", 0.4, 0], planter: ["#b56545", 0.7, 0], lamp: ["#d4af37", 0.35, 1], wallclock: ["#f7f5f0", 0.3, 0], pot: ["#c4cdd6", 0.3, 0.9], kettle: ["#d7dbe0", 0.2, 1], key: ["#d4af37", 0.3, 1], ring: ["#d4af37", 0.25, 1], chair: ["#b08954", 0.7, 0], table: ["#a67c4e", 0.65, 0], shelf: ["#b08954", 0.7, 0], bookshelf: ["#9a7443", 0.7, 0], bed: ["#aebfd4", 0.85, 0], sofa: ["#7a8ba0", 0.9, 0], house: ["#e8e0d0", 0.8, 0], bridge: ["#9aa3ad", 0.5, 0.6] };
+    const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: MODEL_MAT[type] || "aluminum", skipHistory: true });
+    if (MODEL_MAT[type]) {
+      // モデル生成は地面に置き、似合う質感で出す
+      body.mesh.geometry.computeBoundingBox();
+      body.mesh.position.y = -body.mesh.geometry.boundingBox.min.y;
+      const mp = MODEL_PAINT[type];
+      if (mp && typeof nxDemoPaint === "function") nxDemoPaint(body, mp[0], mp[1], mp[2], type === "wineglass" || type === "champagne" || type === "decanter" || type === "hourglass" || type === "bottle" || type === "glasscup" ? 0.35 : null);
+    }
     placeNewBody(body);
     selectNodes([body.id]);
     saveHistorySnapshot();
@@ -37355,6 +38658,27 @@ document.getElementById("modal-apply").addEventListener("click", () => {
     const strength = parseFloat(document.getElementById("subdiv-strength").value);
     modalBackdrop.classList.add("hidden");
     nxApplySubdiv(b, iters, isFinite(strength) ? strength : 0.5);
+    return;
+  }
+  if (modalMode === "bend") {
+    const o = {
+      axis: document.getElementById("bend-axis").value,
+      side: parseInt(document.getElementById("bend-side").value, 10) || 1,
+      x0: parseFloat(document.getElementById("bend-pos").value) || 0,
+      angleDeg: Math.max(-60, Math.min(60, parseFloat(document.getElementById("bend-angle").value) || 0)),
+      width: Math.max(1, parseFloat(document.getElementById("bend-width").value) || 30)
+    };
+    modalBackdrop.classList.add("hidden");
+    nxApplyBend(b, o);
+    return;
+  }
+  if (modalMode === "smoothbend") {
+    const axis = document.getElementById("sb-axis").value;
+    const h0 = parseFloat(document.getElementById("sb-h0").value) || 0;
+    const h1 = parseFloat(document.getElementById("sb-h1").value) || 0;
+    const h2 = parseFloat(document.getElementById("sb-h2").value) || 0;
+    modalBackdrop.classList.add("hidden");
+    nxApplySmoothBend(b, axis, h0, h1, h2);
     return;
   }
   if (modalMode === "pointgrid") {
@@ -43326,9 +44650,13 @@ window.addEventListener("resize", () => {
 function animate() {
   requestAnimationFrame(animate);
   orbit.update();
-  renderer.render(scene, activeCamera);
-  renderAxisGizmo();
-  updateFloatingDimensionBadges();
+  if (typeof nxSplit !== "undefined" && nxSplit.on) {
+    nxSplitRender();
+  } else {
+    renderer.render(scene, activeCamera);
+    renderAxisGizmo();
+    updateFloatingDimensionBadges();
+  }
 }
 window.onload = function() {
   let restored = false;
@@ -44337,6 +45665,98 @@ document.getElementById("btn-deform").addEventListener("click", () => {
   modalBackdrop.classList.remove("hidden");
 });
 
+
+/* ===== 湾曲（長さ方向の曲げ） =====
+   板や棒を、長さ方向に沿って円弧状に曲げる。曲げ始めの位置から先が、
+   指定した角度まで、指定した幅（区間）でなめらかに曲がり、その先は
+   傾いたまま真っ直ぐ伸びる。板金の曲げと同じ考え方で、厚さは保たれる。 */
+function nxBendPoint(x, y, z, o) {
+  const along = o.axis === 'x' ? x : z;
+  const u = (along - o.x0) * o.side;
+  if (u <= 0 || o.angleDeg === 0) return [x, y, z];
+  const phi = Math.abs(o.angleDeg) * Math.PI / 180;
+  const s = o.angleDeg > 0 ? 1 : -1;
+  const w = Math.max(1, o.width);
+  const R = w / phi;
+  const yn = o.yNeutral;
+  const v = y - yn;
+  let na, ny;
+  if (u <= w) {
+    const th = u / R;
+    na = o.x0 + o.side * ((R - s * v) * Math.sin(th));
+    ny = yn + s * R - s * (R - s * v) * Math.cos(th);
+  } else {
+    const du = u - w;
+    na = o.x0 + o.side * ((R - s * v) * Math.sin(phi) + du * Math.cos(phi));
+    ny = yn + s * R - s * (R - s * v) * Math.cos(phi) + du * s * Math.sin(phi);
+  }
+  return o.axis === 'x' ? [na, ny, z] : [x, ny, na];
+}
+function nxApplyBend(body, o) {
+  try {
+    body.mesh.updateMatrixWorld(true);
+    const geo = body.mesh.geometry.clone();
+    geo.applyMatrix4(body.mesh.matrixWorld);
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    o.yNeutral = (bb.min.y + bb.max.y) / 2;
+    const pos = geo.attributes.position;
+    const v = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const r = nxBendPoint(v.x, v.y, v.z, o);
+      pos.setXYZ(i, r[0], r[1], r[2]);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
+    const nc = geo.boundingBox.getCenter(new Vector3());
+    geo.translate(-nc.x, -nc.y, -nc.z);
+    const matKey = body.materialKey;
+    const name = body.name;
+    deleteNodeRecursive(body.id, true);
+    const nb = createCadNode({
+      name: name + "_湾曲",
+      type: "imported",
+      geometry: geo,
+      rawGeoData: extractRawGeoData(geo),
+      position: [nc.x, nc.y, nc.z],
+      materialKey: matKey,
+      skipHistory: true
+    });
+    selectNodes([nb.id]);
+    saveHistorySnapshot();
+    showToast("湾曲を適用しました（形は固定されました）");
+    return nb;
+  } catch (e) {
+    console.error(e);
+    showToast("湾曲に失敗しました", true);
+    return null;
+  }
+}
+document.getElementById("btn-bend").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("湾曲させるボディを1つ選択してください", true); return; }
+  const b = findNodeById(selectedIds[0]);
+  if (!b) return;
+  b.mesh.updateMatrixWorld(true);
+  const g = b.mesh.geometry;
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  const size = bb.getSize(new Vector3());
+  const cen = bb.getCenter(new Vector3());
+  const wp = cen.clone().applyMatrix4(b.mesh.matrixWorld);
+  modalMode = "bend";
+  document.getElementById("modal-title").textContent = "湾曲（長さ方向の曲げ）";
+  modalBody.innerHTML = `
+    <div class="flex items-center justify-between"><span class="text-cad-muted">曲げる方向:</span><select id="bend-axis" class="w-36"><option value="x">X方向（左右の長さ）</option><option value="z">Z方向（前後の長さ）</option></select></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">曲げる側:</span><select id="bend-side" class="w-36"><option value="1">＋側（右／奥）</option><option value="-1">−側（左／手前）</option></select></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">曲げ始めの位置 (mm):</span><input type="number" id="bend-pos" value="${Math.round(wp.x)}" step="1" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">角度（度、＋で上がる）:</span><input type="number" id="bend-angle" value="15" step="1" min="-60" max="60" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">なめらかさ（区間の幅 mm）:</span><input type="number" id="bend-width" value="30" step="1" min="1" class="w-20 text-right"></div>
+    <p class="text-[10px] text-cad-muted">「曲げ始めの位置」から先が、指定の角度までなめらかに曲がります。位置はワールド座標です（X方向の初期値はボディの中心 ${Math.round(wp.x)}、Z方向なら ${Math.round(wp.z)} に変えてください）。適用すると形は固定され、寸法の再編集はできなくなります。</p>`;
+  modalBackdrop.classList.remove("hidden");
+});
+
 /* ----- 点グリッド ----- */
 function nxMakePointGrid(gx, gy, gz, sp) {
   const pts = [];
@@ -44365,6 +45785,75 @@ document.getElementById("btn-pointgrid").addEventListener("click", () => {
     <div class="flex items-center justify-between"><span class="text-cad-muted">Z方向の数:</span><input type="number" id="pg-nz" value="3" min="1" max="20" class="w-20 text-right"></div>
     <div class="flex items-center justify-between"><span class="text-cad-muted">間隔 (mm):</span><input type="number" id="pg-spacing" value="20" step="1" class="w-20 text-right"></div>
     <p class="text-[10px] text-cad-muted">等間隔の点（小さな球）をまとめて1つのボディとして作ります。上限 1,000 点。</p>`;
+  modalBackdrop.classList.remove("hidden");
+});
+
+
+/* ===== なめらか曲げ（高さの自由変形） =====
+   長さ方向の3か所（−側の端・中央・＋側の端）の「高さの増減」を指定すると、
+   その間をなめらかな曲線（スムーズステップ補間）でつないで全体を上下に
+   変形する。平らな形を持ち上げたり押し下げたりする、スカルプト風の変形。
+   厚さ方向はそのまま（上下に平行移動）なので、板の厚さは保たれる。 */
+function nxSmoothBendHeight(t, h0, h1, h2) {
+  const ss = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  if (t <= 0.5) return h0 + (h1 - h0) * ss(t * 2);
+  return h1 + (h2 - h1) * ss((t - 0.5) * 2);
+}
+function nxApplySmoothBend(body, axis, h0, h1, h2) {
+  try {
+    body.mesh.updateMatrixWorld(true);
+    const geo = body.mesh.geometry.clone();
+    geo.applyMatrix4(body.mesh.matrixWorld);
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const mn = axis === 'x' ? bb.min.x : bb.min.z;
+    const mx = axis === 'x' ? bb.max.x : bb.max.z;
+    const len = Math.max(0.0001, mx - mn);
+    const pos = geo.attributes.position;
+    const v = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const along = axis === 'x' ? v.x : v.z;
+      const t = (along - mn) / len;
+      pos.setXYZ(i, v.x, v.y + nxSmoothBendHeight(t, h0, h1, h2), v.z);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
+    const nc = geo.boundingBox.getCenter(new Vector3());
+    geo.translate(-nc.x, -nc.y, -nc.z);
+    const matKey = body.materialKey;
+    const name = body.name;
+    deleteNodeRecursive(body.id, true);
+    const nb = createCadNode({
+      name: name + "_なめらか曲げ",
+      type: "imported",
+      geometry: geo,
+      rawGeoData: extractRawGeoData(geo),
+      position: [nc.x, nc.y, nc.z],
+      materialKey: matKey,
+      skipHistory: true
+    });
+    selectNodes([nb.id]);
+    saveHistorySnapshot();
+    showToast("なめらか曲げを適用しました（形は固定されました）");
+    return nb;
+  } catch (e) {
+    console.error(e);
+    showToast("なめらか曲げに失敗しました", true);
+    return null;
+  }
+}
+document.getElementById("btn-smoothbend").addEventListener("click", () => {
+  if (selectedIds.length !== 1) { showToast("変形するボディを1つ選択してください", true); return; }
+  modalMode = "smoothbend";
+  document.getElementById("modal-title").textContent = "なめらか曲げ（高さの自由変形）";
+  modalBody.innerHTML = `
+    <div class="flex items-center justify-between"><span class="text-cad-muted">長さの方向:</span><select id="sb-axis" class="w-36"><option value="x">X方向（左右の長さ）</option><option value="z">Z方向（前後の長さ）</option></select></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">−側の端の高さ (mm):</span><input type="number" id="sb-h0" value="10" step="1" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">中央の高さ (mm):</span><input type="number" id="sb-h1" value="0" step="1" class="w-20 text-right"></div>
+    <div class="flex items-center justify-between"><span class="text-cad-muted">＋側の端の高さ (mm):</span><input type="number" id="sb-h2" value="-10" step="1" class="w-20 text-right"></div>
+    <p class="text-[10px] text-cad-muted">長さ方向の3か所の高さの増減（＋で上がる、−で下がる）を指定します。間はなめらかな曲線でつながります。平らな板の端を持ち上げたり、中央を押し下げたりする変形です。適用すると形は固定され、寸法の再編集はできなくなります。</p>`;
   modalBackdrop.classList.remove("hidden");
 });
 
@@ -44556,8 +46045,7 @@ document.getElementById("btn-subdiv").addEventListener("click", () => {
 window.addEventListener("pointermove", (e) => {
   if (nxPP.stage !== 2 && nxPP.stage !== 3) return;
   const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  const _np = nxPaneNDC(e, rect); pointer.x = _np.x; pointer.y = _np.y;
   raycaster.setFromCamera(pointer, activeCamera);
   if (nxPP.stage === 3) {
     nxPP.depth = nxRayAxisT(raycaster.ray, nxPP.origin, nxPP.N);
@@ -44820,7 +46308,7 @@ function nxOpenHelp() {
     名前付きビュー：左下の視点バーで現在の視点を保存・呼び出しできます（下面ビューも追加しました）。<br>
     分解表示：左上の「分解」から部品を広げて表示できます（表示だけの機能です）。<br>
     スケッチスナップ：2Dスケッチでグリッド間隔と、端点・中点・中心・交点へのスナップを設定できます。<br>
-    STEP読み込み：.step/.stp から直線だけを抽出し、ワイヤーとして取り込みます（曲線・面・ソリッドは再現されません）。<br>
+    STEP読み込み：.step/.stp の面（平面・円柱・Bスプライン曲面など）を読み取り、立体として取り込みます。対応できない面があるファイルは、直線だけの簡易取り込みに切り替わります。<br>
     SVG読み込み：.svg の図形（path・rect・circle・ellipse・line・polyline・polygon）を点列に変換し、幅(mm)を指定してスケッチに取り込みます（text等の要素は対象外です）。<br>
     共通JSON：三面図を Snow Moon CAD交換形式（.json）で書き出すと、SELENE 2D CAD で図面として開けます。逆に交換形式のJSONを開くと図形をスケッチに取り込みます（text・寸法は対象外です）。<br>
     印刷：設定画面でプレビュー確認、PNG保存、出力対象フィルタ（すべて／選択中のみ／レイヤー指定）が使えます。</p>
@@ -45207,7 +46695,7 @@ function nxInitPrintExtras() {
 }
 
 /* ---------- STEP簡易取り込み（直線だけをワイヤーとして再現） ---------- */
-function nxImportStepText(text, fileName) {
+function nxImportStepLines(text, fileName) {
   const num = "([-+0-9.eE]+)";
   let m;
   const pts = new Map();
@@ -45275,6 +46763,736 @@ function nxImportStepText(text, fileName) {
   const node = createCadNode({ name: fileName.replace(/\.[^/.]+$/, "") + "（STEP線）", type: "imported", geometry: geo, rawGeoData: extractRawGeoData(geo), position: [0, 15, 0], materialKey: "aluminum" });
   selectNodes([node.id]);
   showToast(`STEPを簡易取り込みしました（直線 ${segs.length} 件をワイヤーとして再現。曲線・面は含まれません）`);
+}
+
+
+
+
+/* ===== STEP（ISO 10303-21）ソリッド読み込み =====
+   面（フェース）を読み取り、三角形に分割して立体として取り込む。
+   対応：平面・円柱・円錐・球・トーラス・Bスプライン曲面（有理含む）、
+   境界は直線・円・Bスプライン曲線。面が読めないファイルは従来の
+   直線だけの簡易取り込みに切り替える。 */
+function nxStepParse(text) {
+  const ents = new Map();
+  const n = text.length;
+  let i = 0;
+  function skipWs() { while (i < n && /\s/.test(text[i])) i++; }
+  function parseValue() {
+    skipWs();
+    const c = text[i];
+    if (c === '#') {
+      let j = i + 1;
+      while (j < n && /[0-9]/.test(text[j])) j++;
+      const id = text.slice(i + 1, j);
+      i = j;
+      return { ref: id };
+    }
+    if (c === "'") {
+      let j = i + 1, out = '';
+      while (j < n) {
+        if (text[j] === "'") {
+          if (text[j + 1] === "'") { out += "'"; j += 2; continue; }
+          break;
+        }
+        out += text[j]; j++;
+      }
+      i = j + 1;
+      return out;
+    }
+    if (c === '(') {
+      i++;
+      const arr = [];
+      for (;;) {
+        skipWs();
+        if (text[i] === ')') { i++; break; }
+        if (text[i] === ',') { i++; continue; }
+        arr.push(parseValue());
+      }
+      return arr;
+    }
+    if (c === '.') {
+      let j = i + 1;
+      while (j < n && /[A-Z0-9_]/.test(text[j])) j++;
+      const e = text.slice(i, j + 1);
+      i = j + 1;
+      return { enum: e };
+    }
+    if (c === '$') { i++; return null; }
+    if (c === '*') { i++; return { derived: true }; }
+    if (/[A-Z_]/.test(c)) {
+      // typed value NAME ( args )
+      let j = i;
+      while (j < n && /[A-Z0-9_]/.test(text[j])) j++;
+      const name = text.slice(i, j);
+      i = j;
+      skipWs();
+      if (text[i] === '(') {
+        const args = parseValue();
+        return { typed: name, args: Array.isArray(args) ? args : [args] };
+      }
+      return { keyword: name };
+    }
+    // number
+    let j = i;
+    while (j < n && /[-+0-9.eE]/.test(text[j])) j++;
+    const num = parseFloat(text.slice(i, j));
+    i = j;
+    return num;
+  }
+  while (i < n) {
+    const h = text.indexOf('#', i);
+    if (h < 0) break;
+    i = h;
+    let j = i + 1;
+    while (j < n && /[0-9]/.test(text[j])) j++;
+    if (j === i + 1) { i = j + 1; continue; }
+    const id = text.slice(i + 1, j);
+    i = j;
+    skipWs();
+    if (text[i] !== '=') continue;
+    i++;
+    skipWs();
+    let parts;
+    if (text[i] === '(') {
+      // complex instance: ( TYPE(...) TYPE(...) ... )
+      i++;
+      parts = [];
+      for (;;) {
+        skipWs();
+        if (text[i] === ')') { i++; break; }
+        const v = parseValue();
+        if (v && v.typed) parts.push({ type: v.typed, args: v.args });
+        else if (v && v.keyword) { /* ignore */ }
+      }
+    } else {
+      const v = parseValue();
+      if (v && v.typed) parts = [{ type: v.typed, args: v.args }];
+      else parts = [];
+    }
+    skipWs();
+    if (text[i] === ';') i++;
+    if (parts.length) ents.set(id, parts);
+  }
+  return ents;
+}
+function nxStepPart(ents, id, type) {
+  const parts = ents.get(String(id));
+  if (!parts) return null;
+  for (const p of parts) if (p.type === type) return p.args;
+  return null;
+}
+function nxStepType(ents, id) {
+  const parts = ents.get(String(id));
+  return parts && parts.length ? parts[0].type : null;
+}
+function nxStepUnitFactor(ents) {
+  let factor = 1;
+  let found = false;
+  ents.forEach((parts) => {
+    for (const p of parts) {
+      if (p.type === 'SI_UNIT' && p.args.some((a) => a && a.enum === '.METRE.')) {
+        const prefix = p.args.find((a) => a && a.enum && a.enum !== '.METRE.');
+        if (!prefix) factor = 1000;
+        else if (prefix.enum === '.MILLI.') factor = 1;
+        else if (prefix.enum === '.CENTI.') factor = 10;
+        else if (prefix.enum === '.KILO.') factor = 1000000;
+        found = true;
+      }
+      if (p.type === 'CONVERSION_BASED_UNIT' && typeof p.args[0] === 'string' && /INCH/i.test(p.args[0])) {
+        if (!found) factor = 25.4;
+      }
+    }
+  });
+  return factor;
+}
+/* ---------- 基本要素 ---------- */
+function nxStepPoint(ents, id, f) {
+  const a = nxStepPart(ents, id, 'CARTESIAN_POINT');
+  if (!a || !Array.isArray(a[1])) return [0, 0, 0];
+  return [a[1][0] * f, a[1][1] * f, a[1][2] * f];
+}
+function nxStepDir(ents, id) {
+  const a = nxStepPart(ents, id, 'DIRECTION');
+  if (!a || !Array.isArray(a[1])) return null;
+  const v = a[1];
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+function nxStepPlacement(ents, id) {
+  const a = nxStepPart(ents, id, 'AXIS2_PLACEMENT_3D');
+  if (!a) return { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+  const o = a[1] && a[1].ref ? nxStepPoint(ents, a[1].ref, 1) : [0, 0, 0];
+  let z = a[2] && a[2].ref ? nxStepDir(ents, a[2].ref) : null;
+  if (!z) z = [0, 0, 1];
+  let x = a[3] && a[3].ref ? nxStepDir(ents, a[3].ref) : null;
+  if (x) {
+    const d = x[0] * z[0] + x[1] * z[1] + x[2] * z[2];
+    x = [x[0] - d * z[0], x[1] - d * z[1], x[2] - d * z[2]];
+    const l = Math.hypot(x[0], x[1], x[2]);
+    if (l < 1e-9) x = null; else x = [x[0] / l, x[1] / l, x[2] / l];
+  }
+  if (!x) {
+    const az = Math.abs(z[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    x = [az[1] * z[2] - az[2] * z[1], az[2] * z[0] - az[0] * z[2], az[0] * z[1] - az[1] * z[0]];
+    const l = Math.hypot(x[0], x[1], x[2]) || 1;
+    x = [x[0] / l, x[1] / l, x[2] / l];
+  }
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  return { o, x, y, z };
+}
+/* ---------- Bスプライン基底 ---------- */
+function nxStepKnotVector(mults, knots) {
+  const out = [];
+  for (let i = 0; i < knots.length; i++) {
+    const m = i < mults.length ? mults[i] : 1;
+    for (let k = 0; k < m; k++) out.push(knots[i]);
+  }
+  return out;
+}
+function nxStepFindSpan(n, deg, knots, t) {
+  // 定義域は [knots[deg], knots[n+1]]。端はそれぞれ最初と最後のスパンに寄せる
+  if (!(t > knots[deg])) return deg;
+  if (t >= knots[n + 1]) return n;
+  let lo = deg, hi = n + 1, mid = Math.floor((lo + hi) / 2), guard = 0;
+  while (t < knots[mid] || t >= knots[mid + 1]) {
+    if (t < knots[mid]) hi = mid; else lo = mid;
+    mid = Math.floor((lo + hi) / 2);
+    if (++guard > 200) break; // 万一の無限ループ防止
+  }
+  return mid;
+}
+function nxStepBasisFuns(span, t, deg, knots) {
+  const N = new Array(deg + 1).fill(0);
+  const left = new Array(deg + 1), right = new Array(deg + 1);
+  N[0] = 1;
+  for (let j = 1; j <= deg; j++) {
+    left[j] = t - knots[span + 1 - j];
+    right[j] = knots[span + j] - t;
+    let saved = 0;
+    for (let r = 0; r < j; r++) {
+      const den = right[r + 1] + left[j - r];
+      const temp = den > 1e-14 ? N[r] / den : 0;
+      N[r] = saved + right[r + 1] * temp;
+      saved = left[j - r] * temp;
+    }
+    N[j] = saved;
+  }
+  return N;
+}
+function nxStepBsplinePoint(cps, weights, deg, knots, t) {
+  const n = cps.length - 1;
+  const span = nxStepFindSpan(n, deg, knots, t);
+  const N = nxStepBasisFuns(span, t, deg, knots);
+  let x = 0, y = 0, z = 0, w = 0;
+  for (let j = 0; j <= deg; j++) {
+    const idx = span - deg + j;
+    if (idx < 0 || idx > n) continue;
+    const wj = (weights ? weights[idx] : 1) * N[j];
+    x += wj * cps[idx][0]; y += wj * cps[idx][1]; z += wj * cps[idx][2];
+    w += wj;
+  }
+  if (Math.abs(w) < 1e-14) w = 1;
+  return [x / w, y / w, z / w];
+}
+
+/* ---------- 曲線 ---------- */
+function nxStepBuildCurve(ents, id, f) {
+  const type = nxStepType(ents, id);
+  if (!type) return null;
+  if (type === 'LINE') {
+    const a = nxStepPart(ents, id, 'LINE');
+    const p = nxStepPoint(ents, a[1].ref, f);
+    const va = nxStepPart(ents, a[2].ref, 'VECTOR');
+    const d = nxStepDir(ents, va[1].ref);
+    const mag = (va[2] || 1) * f;
+    const v = [d[0] * mag, d[1] * mag, d[2] * mag];
+    return {
+      tMin: 0, tMax: 1,
+      point: (t) => [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t]
+    };
+  }
+  if (type === 'CIRCLE') {
+    const a = nxStepPart(ents, id, 'CIRCLE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const r = a[2] * f;
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    return {
+      tMin: 0, tMax: Math.PI * 2,
+      point: (t) => [
+        o[0] + r * (Math.cos(t) * pl.x[0] + Math.sin(t) * pl.y[0]),
+        o[1] + r * (Math.cos(t) * pl.x[1] + Math.sin(t) * pl.y[1]),
+        o[2] + r * (Math.cos(t) * pl.x[2] + Math.sin(t) * pl.y[2])
+      ]
+    };
+  }
+  if (type.indexOf('B_SPLINE_CURVE') >= 0) {
+    let deg, cps, weights = null, mults, knots;
+    const full = nxStepPart(ents, id, 'B_SPLINE_CURVE_WITH_KNOTS');
+    const base = nxStepPart(ents, id, 'B_SPLINE_CURVE');
+    const rat = nxStepPart(ents, id, 'RATIONAL_B_SPLINE_CURVE');
+    if (full && full.length >= 9) {
+      deg = full[1];
+      cps = full[2].map((r) => nxStepPoint(ents, r.ref, f));
+      mults = full[6]; knots = full[7];
+    } else if (base && full) {
+      deg = base[1];
+      cps = base[2].map((r) => nxStepPoint(ents, r.ref, f));
+      mults = full[0]; knots = full[1];
+    } else if (base) {
+      deg = base[1];
+      cps = base[2].map((r) => nxStepPoint(ents, r.ref, f));
+      const nk = cps.length + deg + 1;
+      knots = []; mults = [];
+      for (let i2 = 0; i2 <= cps.length + deg; i2++) { /* uniform */ }
+      const kv = [];
+      for (let i2 = 0; i2 < nk; i2++) kv.push(Math.min(Math.max(i2 - deg, 0), cps.length - deg));
+      return { tMin: kv[deg], tMax: kv[cps.length], point: (t) => nxStepBsplinePoint(cps, null, deg, kv, t) };
+    } else return null;
+    if (rat) weights = rat[0];
+    const kv = nxStepKnotVector(mults, knots);
+    return { tMin: kv[deg], tMax: kv[cps.length], point: (t) => nxStepBsplinePoint(cps, weights, deg, kv, t) };
+  }
+  return null;
+}
+function nxStepSampleCurve(curve, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) pts.push(curve.point(curve.tMin + (curve.tMax - curve.tMin) * (i / n)));
+  return pts;
+}
+function nxStepCurveBetween(ents, edgeArgs, f) {
+  // EDGE_CURVE args: name, vStart, vEnd, geometry, sameSense
+  const curve = nxStepBuildCurve(ents, edgeArgs[3].ref, f);
+  if (!curve) return null;
+  const va = nxStepPart(ents, edgeArgs[1].ref, 'VERTEX_POINT');
+  const vb = nxStepPart(ents, edgeArgs[2].ref, 'VERTEX_POINT');
+  if (!va || !vb) return null;
+  const pA = nxStepPoint(ents, va[1].ref, f);
+  const pB = nxStepPoint(ents, vb[1].ref, f);
+  const dense = nxStepSampleCurve(curve, 240);
+  let iA = 0, iB = 0, dA = 1e18, dB = 1e18;
+  dense.forEach((p, i) => {
+    const da = (p[0] - pA[0]) ** 2 + (p[1] - pA[1]) ** 2 + (p[2] - pA[2]) ** 2;
+    const db = (p[0] - pB[0]) ** 2 + (p[1] - pB[1]) ** 2 + (p[2] - pB[2]) ** 2;
+    if (da < dA) { dA = da; iA = i; }
+    if (db < dB) { dB = db; iB = i; }
+  });
+  const closed = Math.hypot(pA[0] - pB[0], pA[1] - pB[1], pA[2] - pB[2]) < 1e-6;
+  const out = [];
+  if (closed) {
+    // 閉曲線：iA から一周して iA に戻る
+    const N = dense.length - 1;
+    for (let k = 0; k <= N; k++) out.push(dense[(iA + k) % N]);
+    return out;
+  }
+  if (iA <= iB) { for (let k = iA; k <= iB; k++) out.push(dense[k]); }
+  else { for (let k = iA; k >= iB; k--) out.push(dense[k]); }
+  if (out.length < 2) return null;
+  out[0] = pA; out[out.length - 1] = pB;
+  return out;
+}
+/* ---------- 曲面 ---------- */
+function nxStepBuildSurface(ents, id, f) {
+  const type = nxStepType(ents, id);
+  if (!type) return null;
+  const frameSurf = (pl, fn, proj, uPer, vPer) => ({
+    eval: (u, v) => fn(pl, u, v),
+    project: (p) => proj(pl, p),
+    uPeriodic: !!uPer, vPeriodic: !!vPer,
+    uRange: null, vRange: null
+  });
+  if (type === 'PLANE') {
+    const a = nxStepPart(ents, id, 'PLANE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    return frameSurf(pl,
+      (P, u, v) => [o[0] + P.x[0] * u + P.y[0] * v, o[1] + P.x[1] * u + P.y[1] * v, o[2] + P.x[2] * u + P.y[2] * v],
+      (P, p) => [ (p[0] - o[0]) * P.x[0] + (p[1] - o[1]) * P.x[1] + (p[2] - o[2]) * P.x[2], (p[0] - o[0]) * P.y[0] + (p[1] - o[1]) * P.y[1] + (p[2] - o[2]) * P.y[2] ]);
+  }
+  if (type === 'CYLINDRICAL_SURFACE') {
+    const a = nxStepPart(ents, id, 'CYLINDRICAL_SURFACE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const r = a[2] * f;
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    return frameSurf(pl,
+      (P, u, v) => [
+        o[0] + r * (Math.cos(u) * P.x[0] + Math.sin(u) * P.y[0]) + v * P.z[0],
+        o[1] + r * (Math.cos(u) * P.x[1] + Math.sin(u) * P.y[1]) + v * P.z[1],
+        o[2] + r * (Math.cos(u) * P.x[2] + Math.sin(u) * P.y[2]) + v * P.z[2]],
+      (P, p) => {
+        const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
+        return [Math.atan2(dx * P.y[0] + dy * P.y[1] + dz * P.y[2], dx * P.x[0] + dy * P.x[1] + dz * P.x[2]), dx * P.z[0] + dy * P.z[1] + dz * P.z[2]];
+      }, true, false);
+  }
+  if (type === 'CONICAL_SURFACE') {
+    const a = nxStepPart(ents, id, 'CONICAL_SURFACE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const r = a[2] * f, ang = a[3];
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    const tn = Math.tan(ang);
+    return frameSurf(pl,
+      (P, u, v) => {
+        const rr = r + v * tn;
+        return [
+          o[0] + rr * (Math.cos(u) * P.x[0] + Math.sin(u) * P.y[0]) + v * P.z[0],
+          o[1] + rr * (Math.cos(u) * P.x[1] + Math.sin(u) * P.y[1]) + v * P.z[1],
+          o[2] + rr * (Math.cos(u) * P.x[2] + Math.sin(u) * P.y[2]) + v * P.z[2]];
+      },
+      (P, p) => {
+        const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
+        return [Math.atan2(dx * P.y[0] + dy * P.y[1] + dz * P.y[2], dx * P.x[0] + dy * P.x[1] + dz * P.x[2]), dx * P.z[0] + dy * P.z[1] + dz * P.z[2]];
+      }, true, false);
+  }
+  if (type === 'SPHERICAL_SURFACE') {
+    const a = nxStepPart(ents, id, 'SPHERICAL_SURFACE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const r = a[2] * f;
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    return frameSurf(pl,
+      (P, u, v) => [
+        o[0] + r * (Math.cos(v) * (Math.cos(u) * P.x[0] + Math.sin(u) * P.y[0]) + Math.sin(v) * P.z[0]),
+        o[1] + r * (Math.cos(v) * (Math.cos(u) * P.x[1] + Math.sin(u) * P.y[1]) + Math.sin(v) * P.z[1]),
+        o[2] + r * (Math.cos(v) * (Math.cos(u) * P.x[2] + Math.sin(u) * P.y[2]) + Math.sin(v) * P.z[2])],
+      (P, p) => {
+        const dx = (p[0] - o[0]) / r, dy = (p[1] - o[1]) / r, dz = (p[2] - o[2]) / r;
+        const cx = dx * P.x[0] + dy * P.x[1] + dz * P.x[2];
+        const cy = dx * P.y[0] + dy * P.y[1] + dz * P.y[2];
+        const cz = dx * P.z[0] + dy * P.z[1] + dz * P.z[2];
+        return [Math.atan2(cy, cx), Math.asin(Math.max(-1, Math.min(1, cz)))];
+      }, true, false);
+  }
+  if (type === 'TOROIDAL_SURFACE') {
+    const a = nxStepPart(ents, id, 'TOROIDAL_SURFACE');
+    const pl = nxStepPlacement(ents, a[1].ref);
+    const R = a[2] * f, r = a[3] * f;
+    const o = [pl.o[0] * f, pl.o[1] * f, pl.o[2] * f];
+    return frameSurf(pl,
+      (P, u, v) => {
+        const rr = R + r * Math.cos(v);
+        return [
+          o[0] + rr * (Math.cos(u) * P.x[0] + Math.sin(u) * P.y[0]) + r * Math.sin(v) * P.z[0],
+          o[1] + rr * (Math.cos(u) * P.x[1] + Math.sin(u) * P.y[1]) + r * Math.sin(v) * P.z[1],
+          o[2] + rr * (Math.cos(u) * P.x[2] + Math.sin(u) * P.y[2]) + r * Math.sin(v) * P.z[2]];
+      },
+      (P, p) => {
+        const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
+        const cx = dx * P.x[0] + dy * P.x[1] + dz * P.x[2];
+        const cy = dx * P.y[0] + dy * P.y[1] + dz * P.y[2];
+        const cz = dx * P.z[0] + dy * P.z[1] + dz * P.z[2];
+        const rad = Math.hypot(cx, cy);
+        return [Math.atan2(cy, cx), Math.atan2(cz, rad - R)];
+      }, true, true);
+  }
+  if (type.indexOf('B_SPLINE_SURFACE') >= 0) {
+    let uDeg, vDeg, cps, weights = null, uMults, uKnots, vMults, vKnots;
+    const full = nxStepPart(ents, id, 'B_SPLINE_SURFACE_WITH_KNOTS');
+    const base = nxStepPart(ents, id, 'B_SPLINE_SURFACE');
+    const rat = nxStepPart(ents, id, 'RATIONAL_B_SPLINE_SURFACE');
+    const readCps = (rows) => rows.map((row) => row.map((r) => nxStepPoint(ents, r.ref, f)));
+    // ノット部の並びはファイルにより2通りある（重み数リスト同士・ノット値リスト同士で
+    // 対になる並びと、方向ごとにまとまる並び）。制御点数と合う方を検証して選ぶ。
+    const pickKnots = (cands, nu2, nv2, du, dv) => {
+      for (const c of cands) {
+        const [um, uk, vm, vk] = c;
+        if (!Array.isArray(um) || !Array.isArray(uk) || !Array.isArray(vm) || !Array.isArray(vk)) continue;
+        if (um.length !== uk.length || vm.length !== vk.length) continue;
+        const sum = (a) => a.reduce((x, y) => x + y, 0);
+        if (sum(um) === nu2 + du + 1 && sum(vm) === nv2 + dv + 1) return c;
+      }
+      return cands[0];
+    };
+    if (full && full.length >= 13) {
+      uDeg = full[1]; vDeg = full[2]; cps = readCps(full[3]);
+      const nu2 = cps.length, nv2 = cps[0].length;
+      const picked = pickKnots([
+        [full[8], full[10], full[9], full[11]],
+        [full[8], full[9], full[10], full[11]]
+      ], nu2, nv2, uDeg, vDeg);
+      uMults = picked[0]; uKnots = picked[1]; vMults = picked[2]; vKnots = picked[3];
+    } else if (base && full) {
+      uDeg = base[1]; vDeg = base[2]; cps = readCps(base[3]);
+      const nu2 = cps.length, nv2 = cps[0].length;
+      const picked = pickKnots([
+        [full[0], full[2], full[1], full[3]],
+        [full[0], full[1], full[2], full[3]]
+      ], nu2, nv2, uDeg, vDeg);
+      uMults = picked[0]; uKnots = picked[1]; vMults = picked[2]; vKnots = picked[3];
+    } else return null;
+    if (rat) weights = rat[0];
+    const ku = nxStepKnotVector(uMults, uKnots);
+    const kv = nxStepKnotVector(vMults, vKnots);
+    const nu = cps.length, nv = cps[0].length;
+    const evalS = (u, v) => {
+      const su = nxStepFindSpan(nu - 1, uDeg, ku, u);
+      const sv = nxStepFindSpan(nv - 1, vDeg, kv, v);
+      const Nu = nxStepBasisFuns(su, u, uDeg, ku);
+      const Nv = nxStepBasisFuns(sv, v, vDeg, kv);
+      let x = 0, y = 0, z = 0, w = 0;
+      for (let i2 = 0; i2 <= uDeg; i2++) {
+        const iu = su - uDeg + i2;
+        if (iu < 0 || iu >= nu) continue;
+        for (let j2 = 0; j2 <= vDeg; j2++) {
+          const jv = sv - vDeg + j2;
+          if (jv < 0 || jv >= nv) continue;
+          const wij = (weights ? weights[iu][jv] : 1) * Nu[i2] * Nv[j2];
+          x += wij * cps[iu][jv][0]; y += wij * cps[iu][jv][1]; z += wij * cps[iu][jv][2];
+          w += wij;
+        }
+      }
+      if (Math.abs(w) < 1e-14) w = 1;
+      return [x / w, y / w, z / w];
+    };
+    const surf = {
+      eval: evalS,
+      uPeriodic: false, vPeriodic: false,
+      uRange: [ku[uDeg], ku[nu]], vRange: [kv[vDeg], kv[nv]],
+      project: (p) => {
+        // 粗い格子で当たりを付け、近傍を細かく探す
+        let bu = surf.uRange[0], bv = surf.vRange[0], bd = 1e18;
+        const G = 16;
+        for (let i2 = 0; i2 <= G; i2++) for (let j2 = 0; j2 <= G; j2++) {
+          const u = surf.uRange[0] + (surf.uRange[1] - surf.uRange[0]) * (i2 / G);
+          const v = surf.vRange[0] + (surf.vRange[1] - surf.vRange[0]) * (j2 / G);
+          const q = evalS(u, v);
+          const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+          if (d < bd) { bd = d; bu = u; bv = v; }
+        }
+        let wu = (surf.uRange[1] - surf.uRange[0]) / G, wv = (surf.vRange[1] - surf.vRange[0]) / G;
+        for (let round = 0; round < 3; round++) {
+          for (let i2 = -2; i2 <= 2; i2++) for (let j2 = -2; j2 <= 2; j2++) {
+            const u = Math.min(surf.uRange[1], Math.max(surf.uRange[0], bu + i2 * wu / 2));
+            const v = Math.min(surf.vRange[1], Math.max(surf.vRange[0], bv + j2 * wv / 2));
+            const q = evalS(u, v);
+            const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+            if (d < bd) { bd = d; bu = u; bv = v; }
+          }
+          wu /= 2; wv /= 2;
+        }
+        return [bu, bv];
+      }
+    };
+    return surf;
+  }
+  return null;
+}
+
+/* ---------- 面の分割（テッセレーション） ---------- */
+function nxStepPointInPoly(uv, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > uv[1]) !== (yj > uv[1]) && uv[0] < (xj - xi) * (uv[1] - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function nxStepFaceLoops(ents, faceArgs, f) {
+  const loops = [];
+  const bounds = Array.isArray(faceArgs[1]) ? faceArgs[1] : [faceArgs[1]];
+  for (const bRef of bounds) {
+    if (!bRef || !bRef.ref) continue;
+    const bArgs = nxStepPart(ents, bRef.ref, 'FACE_OUTER_BOUND') || nxStepPart(ents, bRef.ref, 'FACE_BOUND');
+    if (!bArgs) continue;
+    const loopArgs = nxStepPart(ents, bArgs[1].ref, 'EDGE_LOOP');
+    if (!loopArgs) continue;
+    let pts = [];
+    const oeList = Array.isArray(loopArgs[1]) ? loopArgs[1] : [loopArgs[1]];
+    for (const oeRef of oeList) {
+      const oe = nxStepPart(ents, oeRef.ref, 'ORIENTED_EDGE');
+      if (!oe) continue;
+      const ec = nxStepPart(ents, oe[3].ref, 'EDGE_CURVE');
+      if (!ec) continue;
+      let seg = nxStepCurveBetween(ents, ec, f);
+      if (!seg) continue;
+      const edgeSense = !(ec[4] && ec[4].enum === '.F.');
+      const oeSense = !(oe[4] && oe[4].enum === '.F.');
+      if (!edgeSense) seg = seg.slice().reverse();
+      if (!oeSense) seg = seg.slice().reverse();
+      if (pts.length && seg.length) {
+        const last = pts[pts.length - 1], first = seg[0];
+        if (Math.hypot(last[0] - first[0], last[1] - first[1], last[2] - first[2]) < 1e-4) seg = seg.slice(1);
+      }
+      pts = pts.concat(seg);
+    }
+    const boundSense = !(bArgs[2] && bArgs[2].enum === '.F.');
+    if (!boundSense) pts.reverse();
+    if (pts.length >= 3) loops.push(pts);
+  }
+  return loops;
+}
+function nxStepTessellateFace(ents, faceArgs, f) {
+  const surf = nxStepBuildSurface(ents, faceArgs[2].ref, f);
+  if (!surf) return null;
+  const loops3d = nxStepFaceLoops(ents, faceArgs, f);
+  if (!loops3d.length) return null;
+  const sameSense = !(faceArgs[3] && faceArgs[3].enum === '.F.');
+  // 境界を UV に投影（周期方向はつながるように unwrap）
+  const loopsUV = loops3d.map((pts) => {
+    const uvs = [];
+    let prev = null;
+    for (const p of pts) {
+      let uv = surf.project(p);
+      if (prev) {
+        if (surf.uPeriodic) { while (uv[0] - prev[0] > Math.PI) uv = [uv[0] - Math.PI * 2, uv[1]]; while (prev[0] - uv[0] > Math.PI) uv = [uv[0] + Math.PI * 2, uv[1]]; }
+        if (surf.vPeriodic) { while (uv[1] - prev[1] > Math.PI) uv = [uv[0], uv[1] - Math.PI * 2]; while (prev[1] - uv[1] > Math.PI) uv = [uv[0], uv[1] + Math.PI * 2]; }
+      }
+      uvs.push(uv);
+      prev = uv;
+    }
+    return uvs;
+  });
+  const outer = loopsUV[0];
+  const inners = loopsUV.slice(1);
+  // 外側ループの UV 面積がほぼ 0（帯状の面）なら、2ループ間の帯として作る
+  let area2 = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i], b = outer[(i + 1) % outer.length];
+    area2 += a[0] * b[1] - b[0] * a[1];
+  }
+  const isBand = loops3d.length >= 2 && Math.abs(area2) < 1e-9;
+  const positions = [];
+  const conv = (p) => p;
+  if (isBand) {
+    const A = loops3d[0], B = loops3d[1];
+    const N = 160;
+    const resample = (pts) => {
+      const cum = [0];
+      for (let i = 1; i <= pts.length; i++) {
+        const a = pts[i - 1], b = pts[i % pts.length];
+        cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+      }
+      const total = cum[cum.length - 1];
+      const out = [];
+      let k = 0;
+      for (let i = 0; i < N; i++) {
+        const target = total * (i / N);
+        while (k < cum.length - 2 && cum[k + 1] < target) k++;
+        const segLen = cum[k + 1] - cum[k] || 1;
+        const t = (target - cum[k]) / segLen;
+        const a = pts[k % pts.length], b = pts[(k + 1) % pts.length];
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+      }
+      return out;
+    };
+    const ra = resample(A);
+    let rb = resample(B);
+    // 開始位置と向きを A に合わせる
+    let bestK = 0, bestD = 1e18;
+    rb.forEach((p, i) => { const d = (p[0] - ra[0][0]) ** 2 + (p[1] - ra[0][1]) ** 2 + (p[2] - ra[0][2]) ** 2; if (d < bestD) { bestD = d; bestK = i; } });
+    rb = rb.slice(bestK).concat(rb.slice(0, bestK));
+    const dirDot = (rb[1][0] - rb[0][0]) * (ra[1][0] - ra[0][0]) + (rb[1][1] - rb[0][1]) * (ra[1][1] - ra[0][1]) + (rb[1][2] - rb[0][2]) * (ra[1][2] - ra[0][2]);
+    if (dirDot < 0) rb = [rb[0]].concat(rb.slice(1).reverse());
+    for (let i = 0; i < N; i++) {
+      const i2 = (i + 1) % N;
+      const a = conv(ra[i]), b = conv(ra[i2]), c = conv(rb[i]), d = conv(rb[i2]);
+      if (sameSense) positions.push(...a, ...c, ...b, ...b, ...c, ...d);
+      else positions.push(...a, ...b, ...c, ...b, ...d, ...c);
+    }
+    return positions;
+  }
+  // 通常の面：UV 格子で分割
+  let uMin = 1e18, uMax = -1e18, vMin = 1e18, vMax = -1e18;
+  outer.forEach((uv) => { uMin = Math.min(uMin, uv[0]); uMax = Math.max(uMax, uv[0]); vMin = Math.min(vMin, uv[1]); vMax = Math.max(vMax, uv[1]); });
+  if (surf.uRange) { /* 境界の範囲を優先（面の定義域を超えない） */ }
+  const cUV = [(uMin + uMax) / 2, (vMin + vMax) / 2];
+  const cP = surf.eval(cUV[0], cUV[1]);
+  const epsU = (uMax - uMin) * 0.01 + 1e-9, epsV = (vMax - vMin) * 0.01 + 1e-9;
+  const duP = surf.eval(cUV[0] + epsU, cUV[1]);
+  const dvP = surf.eval(cUV[0], cUV[1] + epsV);
+  const lenU = Math.hypot(duP[0] - cP[0], duP[1] - cP[1], duP[2] - cP[2]) / epsU * (uMax - uMin);
+  const lenV = Math.hypot(dvP[0] - cP[0], dvP[1] - cP[1], dvP[2] - cP[2]) / epsV * (vMax - vMin);
+  const CELL = 1.0;
+  const nu = Math.max(4, Math.min(140, Math.round(lenU / CELL)));
+  const nv = Math.max(4, Math.min(140, Math.round(lenV / CELL)));
+  const inside = (uv) => {
+    if (!nxStepPointInPoly(uv, outer)) return false;
+    for (const inn of inners) if (nxStepPointInPoly(uv, inn)) return false;
+    return true;
+  };
+  const grid = [];
+  for (let j = 0; j <= nv; j++) {
+    grid.push([]);
+    for (let i = 0; i <= nu; i++) {
+      const u = uMin + (uMax - uMin) * (i / nu);
+      const v = vMin + (vMax - vMin) * (j / nv);
+      grid[j].push(conv(surf.eval(u, v)));
+    }
+  }
+  const uvAt = (i, j) => [uMin + (uMax - uMin) * (i / nu), vMin + (vMax - vMin) * (j / nv)];
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      const c1 = [(uvAt(i, j)[0] + uvAt(i + 1, j + 1)[0]) / 2, (uvAt(i, j)[1] + uvAt(i + 1, j + 1)[1]) / 2];
+      const cTri1 = [(uvAt(i, j)[0] + uvAt(i + 1, j)[0] + uvAt(i, j + 1)[0]) / 3, (uvAt(i, j)[1] + uvAt(i + 1, j)[1] + uvAt(i, j + 1)[1]) / 3];
+      const cTri2 = [(uvAt(i + 1, j)[0] + uvAt(i + 1, j + 1)[0] + uvAt(i, j + 1)[0]) / 3, (uvAt(i + 1, j)[1] + uvAt(i + 1, j + 1)[1] + uvAt(i, j + 1)[1]) / 3];
+      void c1;
+      const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i], d = grid[j + 1][i + 1];
+      if (inside(cTri1)) { if (sameSense) positions.push(...a, ...b, ...c); else positions.push(...a, ...c, ...b); }
+      if (inside(cTri2)) { if (sameSense) positions.push(...b, ...d, ...c); else positions.push(...b, ...c, ...d); }
+    }
+  }
+  return positions;
+}
+function nxStepBuildSolid(text) {
+  const ents = nxStepParse(text);
+  const f = nxStepUnitFactor(ents);
+  let raw = [];
+  let faceCount = 0;
+  ents.forEach((parts) => {
+    for (const p of parts) {
+      if (p.type === 'ADVANCED_FACE') {
+        const pos = nxStepTessellateFace(ents, p.args, f);
+        if (pos && pos.length) { raw = raw.concat(pos); faceCount++; }
+      }
+    }
+  });
+  if (!raw.length) return { positions: raw, faceCount };
+  // 一番大きい面の向きから「上」を推定し、Y が上になるよう軸をそろえる
+  const ax = [0, 0, 0];
+  for (let t = 0; t + 8 < raw.length; t += 9) {
+    const ux = raw[t + 3] - raw[t], uy = raw[t + 4] - raw[t + 1], uz = raw[t + 5] - raw[t + 2];
+    const vx = raw[t + 6] - raw[t], vy = raw[t + 7] - raw[t + 1], vz = raw[t + 8] - raw[t + 2];
+    ax[0] += Math.abs(uy * vz - uz * vy);
+    ax[1] += Math.abs(uz * vx - ux * vz);
+    ax[2] += Math.abs(ux * vy - uy * vx);
+  }
+  let up = 2;
+  if (ax[0] > ax[up]) up = 0;
+  if (ax[1] > ax[up]) up = 1;
+  const conv = up === 0 ? (x, y, z) => [z, x, y] : up === 1 ? (x, y, z) => [x, y, z] : (x, y, z) => [x, z, -y];
+  const positions = new Array(raw.length);
+  for (let i = 0; i < raw.length; i += 3) {
+    const c = conv(raw[i], raw[i + 1], raw[i + 2]);
+    positions[i] = c[0]; positions[i + 1] = c[1]; positions[i + 2] = c[2];
+  }
+  return { positions, faceCount };
+}
+function nxImportStepText(text, fileName) {
+  try {
+    const built = nxStepBuildSolid(text);
+    if (built.positions.length && built.faceCount) {
+      // 同じ位置の頂点をくっつけてから法線を計算し、面の中をなめらかに表示する
+      const vmap = new Map();
+      const verts = [];
+      const idxs = [];
+      for (let i = 0; i < built.positions.length; i += 3) {
+        const key = Math.round(built.positions[i] * 10000) + "," + Math.round(built.positions[i + 1] * 10000) + "," + Math.round(built.positions[i + 2] * 10000);
+        let vi = vmap.get(key);
+        if (vi === undefined) { vi = verts.length / 3; vmap.set(key, vi); verts.push(built.positions[i], built.positions[i + 1], built.positions[i + 2]); }
+        idxs.push(vi);
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute("position", new Float32BufferAttribute(verts, 3));
+      geo.setIndex(idxs);
+      geo.computeVertexNormals();
+      geo.center();
+      const node = createCadNode({ name: fileName.replace(/\.[^/.]+$/, "") + "（STEP）", type: "imported", geometry: geo, rawGeoData: extractRawGeoData(geo), position: [0, 15, 0], materialKey: "aluminum" });
+      selectNodes([node.id]);
+      showToast(`STEPを読み込みました（面 ${built.faceCount} 枚を立体化）`);
+      return;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  nxImportStepLines(text, fileName);
 }
 
 /* ---------- 初期化（拡張パック） ---------- */
@@ -47168,18 +49386,148 @@ function nxDemoPaint(b, color, roughness, metalness, opacity) {
   }
   if (typeof applyDisplayStyleToNode === "function") applyDisplayStyleToNode(b);
 }
+/* JISメートルねじ（三角ねじ）の山を生成する。
+   断面は60°の三角形で、山の頂にはピッチの1/8の平らな部分がある（JISの基本形）。
+   山の高さは約0.613×ピッチ。戻り値は imported 用の頂点データ。 */
+function nxDemoThreadData(majorR, pitch, turns) {
+  const depth = 0.6134 * pitch;
+  const rootR = majorR - depth - 0.06;
+  const run = depth * 0.57735;
+  const P = pitch;
+  const prof = [
+    [rootR, -P / 2],
+    [rootR, -P / 16 - run],
+    [majorR, -P / 16],
+    [majorR, P / 16],
+    [rootR, P / 16 + run],
+    [rootR, P / 2]
+  ];
+  const per = 42;
+  const steps = Math.max(8, Math.round(turns * per));
+  const pos = [];
+  function vtx(i, j) {
+    const th = (i / per) * Math.PI * 2;
+    const r = prof[j][0];
+    return [r * Math.cos(th), P * (i / per) + prof[j][1], r * Math.sin(th)];
+  }
+  function tri(a, b, c) { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+  for (let i = 0; i < steps; i++) {
+    for (let j = 0; j < 6; j++) {
+      const j2 = (j + 1) % 6;
+      const a = vtx(i, j), b = vtx(i + 1, j), c = vtx(i + 1, j2), d = vtx(i, j2);
+      tri(a, d, b); tri(b, d, c);
+    }
+  }
+  for (let j = 1; j < 5; j++) { tri(vtx(0, 0), vtx(0, j), vtx(0, j + 1)); }
+  for (let j = 1; j < 5; j++) { tri(vtx(steps, 0), vtx(steps, j + 1), vtx(steps, j)); }
+  return { position: pos };
+}
+/* 三角形の板（リブ）を生成する。ptsYZ は (高さy, 奥行きz) の3点、x0〜x1 が板の厚さ方向。 */
+function nxDemoPrismData(ptsYZ, x0, x1) {
+  const pos = [];
+  function tri(a, b, c) { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+  const A = ptsYZ.map(p => [x0, p[0], p[1]]);
+  const B = ptsYZ.map(p => [x1, p[0], p[1]]);
+  tri(A[0], A[1], A[2]);
+  tri(B[0], B[2], B[1]);
+  for (let j = 0; j < 3; j++) {
+    const j2 = (j + 1) % 3;
+    tri(A[j], B[j], A[j2]); tri(B[j], B[j2], A[j2]);
+  }
+  return { position: pos };
+}
+
+/* 横から見た形（スプーンの底面・上面のスプライン曲線）を生成する。
+   制御点を通るなめらかな曲線（Catmull-Rom）で2本の曲線を引き、
+   その間の帯を幅方向に押し出した「型」を作る。 */
+function nxCatmullRom(pts, step) {
+  const out = [];
+  const P = [pts[0], ...pts, pts[pts.length - 1]];
+  for (let i = 1; i < P.length - 2; i++) {
+    const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2];
+    const segLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const n = Math.max(2, Math.round(segLen / step));
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      out.push([
+        0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+      ]);
+    }
+  }
+  out.push(pts[pts.length - 1].slice());
+  return out;
+}
+function nxResample(pts, K) {
+  const out = [];
+  for (let i = 0; i < K; i++) {
+    const f = (i / (K - 1)) * (pts.length - 1);
+    const a = Math.floor(f), b = Math.min(pts.length - 1, a + 1), t = f - a;
+    out.push([pts[a][0] + (pts[b][0] - pts[a][0]) * t, pts[a][1] + (pts[b][1] - pts[a][1]) * t]);
+  }
+  return out;
+}
+function nxDemoProfileData(z0, z1) {
+  const K = 60;
+  const bottom = nxResample(nxCatmullRom([[-76, 7.0], [-55, 5.6], [-30, 4.6], [0, 3.4], [25, 1.4], [44, 0.2], [62, 0.9], [76, 3.2]], 2), K);
+  const top = nxResample(nxCatmullRom([[-76, 9.6], [-55, 8.4], [-30, 7.4], [0, 6.2], [22, 4.4], [44, 2.6], [64, 3.8], [76, 6.0]], 2), K);
+  const pos = [];
+  function tri(a, b, c) { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+  const bz = i => [bottom[i][0], bottom[i][1], z0], bZ = i => [bottom[i][0], bottom[i][1], z1];
+  const tz = i => [top[i][0], top[i][1], z0], tZ = i => [top[i][0], top[i][1], z1];
+  for (let i = 0; i < K - 1; i++) {
+    // z1 cap
+    tri(bZ(i), bZ(i + 1), tZ(i + 1)); tri(bZ(i), tZ(i + 1), tZ(i));
+    // z0 cap
+    tri(bz(i), tz(i + 1), bz(i + 1)); tri(bz(i), tz(i), tz(i + 1));
+    // bottom wall
+    tri(bz(i), bz(i + 1), bZ(i)); tri(bz(i + 1), bZ(i + 1), bZ(i));
+    // top wall (polygon direction top[i+1] -> top[i])
+    tri(tz(i + 1), tz(i), tZ(i + 1)); tri(tz(i), tZ(i), tZ(i + 1));
+  }
+  // handle end (edge top[0] -> bottom[0])
+  tri(tz(0), bz(0), tZ(0)); tri(bz(0), bZ(0), tZ(0));
+  // bowl end (edge bottom[K-1] -> top[K-1])
+  tri(bz(K - 1), tz(K - 1), bZ(K - 1)); tri(tz(K - 1), tZ(K - 1), bZ(K - 1));
+  return { position: pos };
+}
+
+/* スプーンの横から見た輪郭（側面図スケッチの制御点）。
+   下の線が底面、上の線が上面。なめらか（スプライン）でつなぐ。 */
+function nxDemoSpoonProfilePoints() {
+  return [
+    { x: -76, y: 7.0 }, { x: -55, y: 5.6 }, { x: -30, y: 4.6 }, { x: 0, y: 3.4 },
+    { x: 25, y: 1.4 }, { x: 44, y: 0.2 }, { x: 62, y: 0.9 }, { x: 76, y: 3.2 },
+    { x: 76, y: 6.0 }, { x: 64, y: 3.8 }, { x: 44, y: 2.6 }, { x: 22, y: 4.4 },
+    { x: 0, y: 6.2 }, { x: -30, y: 7.4 }, { x: -55, y: 8.4 }, { x: -76, y: 9.6 }
+  ];
+}
+/* スケッチの設定（描く面・範囲・線のつなぎ方）をデモから切り替える */
+function nxDemoSketchSetup(plane, range, curve) {
+  const pl = document.getElementById("sketch-plane");
+  if (pl) pl.value = plane;
+  const rg = document.getElementById("sketch-range");
+  if (rg) rg.value = range;
+  const cv = document.getElementById("sketch-curve");
+  if (cv) cv.value = curve;
+  sketchPlane = plane;
+  sketchRange = parseInt(range, 10) || 50;
+  sketchSmooth = curve === "smooth";
+  if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+}
 /* スプーンの輪郭（上から見た形）：柄＋楕円のくぼみ部分 */
 function nxDemoSpoonPoints() {
-  const pts = [];
-  pts.push({ x: -70, y: -3.5 });
-  pts.push({ x: 4, y: -5.5 });
-  const cx = 38, rx = 32, ry = 24;
-  for (let a = -160; a <= 160; a += 16) {
-    const t = a * Math.PI / 180;
-    pts.push({ x: Math.round((cx + rx * Math.cos(t)) * 10) / 10, y: Math.round((ry * Math.sin(t)) * 10) / 10 });
+  // 上から見た輪郭：半幅 w(x) を細かくサンプルして、滑らかな輪郭点列にする
+  function w(x) {
+    if (x < -65.5) { const dx = x + 65.5; const v = 72.25 - dx * dx; return v > 0 ? Math.sqrt(v) : 0; }
+    if (x < -25) return 8.5 - (x + 65.5) * (1.7 / 40.5);
+    if (x < 8) return 6.8 + (x + 25) * (0.7 / 33);
+    if (x < 30) { const t = (x - 8) / 22; const sm = t * t * (3 - 2 * t); return 7.5 + 10 * sm; }
+    const dx = (x - 44) / 31; const v = 1 - dx * dx; return v > 0 ? 19.5 * Math.sqrt(v) : 0;
   }
-  pts.push({ x: 4, y: 5.5 });
-  pts.push({ x: -70, y: 3.5 });
+  const pts = [];
+  for (let x = -73.5; x <= 74.9; x += 2.5) pts.push({ x: Math.round(x * 10) / 10, y: Math.round(w(x) * 10) / 10 });
+  for (let x = 74.9; x >= -73.5; x -= 2.5) pts.push({ x: Math.round(x * 10) / 10, y: Math.round(-w(x) * 10) / 10 });
   return pts;
 }
 /* 回転体の断面プロファイル [[半径, 高さ], ...] を点列にする */
@@ -47270,7 +49618,121 @@ const NX_DEMO_SCRIPTS = [
         act: () => {}
       }
     ]
-  },
+  }
+  ,
+  {
+    id: "spoon",
+    title: "スプーンを作る",
+    steps: [
+      {
+        cap: "一番最初の題材、スプーンを作ります。作り方は簡単です。平らな形を作って、柄を持ち上げて、皿をくぼませる。5分でできます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "スケッチを開きます。上から見たスプーンの輪郭を描きます（描く範囲は±100mmに広げておきます）",
+        ui: async (s) => {
+          nxDemoSketchSetup("xy", "100", "line");
+          return nxDemoClickBtn("#btn-open-sketch", s);
+        },
+        act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
+      },
+      {
+        cap: "輪郭の点を打ちます。皿の曲線は、なめらかな1本の曲線で一気に描くのがコツです。全長150mm、皿の幅は39mmです",
+        ui: async (s) => {
+          const pts = nxDemoSpoonPoints();
+          sketchPoints = [];
+          for (let i = 0; i < pts.length; i += 10) {
+            sketchPoints = sketchPoints.concat(pts.slice(i, i + 10));
+            if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+            if (!await nxDemoSleep(500, s)) return false;
+          }
+          return true;
+        },
+        act: () => { sketchPoints = nxDemoSpoonPoints(); }
+      },
+      {
+        cap: "輪郭を2.4mmの薄さで押し出します。まず平らなスプーンの形を作ります",
+        ui: async (s) => {
+          const d = document.getElementById("sketch-depth");
+          if (d) d.value = "2.4";
+          const b = document.getElementById("sketch-bevel");
+          if (b) b.value = "0.6";
+          if (!await nxDemoClickBtn("#btn-sketch-extrude", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { depth: 2.4, bevel: 0.6 }, [0, 1.8, 0], "steel");
+          return true;
+        },
+        act: () => {
+          const b = createCadNode({ name: "スプーンの板", type: "extrude", params: { depth: 2.4, bevel: 0.6 }, rawGeoData: { points: nxDemoSpoonPoints().map((p) => ({ ...p })) }, position: [0, 1.8, 0], materialKey: "steel" });
+          selectNodes([b.id]);
+        }
+      },
+      {
+        cap: "曲げる前に「細分割」で面を細かくします。頂点が少ないまま曲げると、カクカクの折れ線になってしまいます。平滑は0（形を変えず、面だけ細かく）で2回かけます",
+        ui: async (s) => {
+          const b = getTopLevelBodies()[0];
+          if (b) selectNodes([b.id]);
+          if (!await nxDemoClickBtn("#btn-subdiv", s)) return false;
+          const it = document.getElementById("subdiv-iters");
+          if (it) it.value = "2";
+          const st = document.getElementById("subdiv-strength");
+          if (st) st.value = "0";
+          if (!await nxDemoSleep(900, s)) return false;
+          return nxDemoClickBtn("#modal-apply", s);
+        },
+        act: () => {
+          const b = getTopLevelBodies()[0];
+          if (b) nxApplySubdiv(b, 2, 0);
+        }
+      },
+      {
+        cap: "ここが大事な所です。「なめらか曲げ」で、柄の側（−側の端）を10mm持ち上げます。中央は3.5mm、皿の側はそのまま。間はなめらかな曲線でつながります",
+        ui: async (s) => {
+          const b = getTopLevelBodies()[0];
+          if (b) selectNodes([b.id]);
+          if (!await nxDemoClickBtn("#btn-smoothbend", s)) return false;
+          const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          set("sb-axis", "x"); set("sb-h0", "10"); set("sb-h1", "3.5"); set("sb-h2", "0");
+          if (!await nxDemoSleep(900, s)) return false;
+          return nxDemoClickBtn("#modal-apply", s);
+        },
+        act: () => {
+          const b = getTopLevelBodies()[0];
+          if (b) nxApplySmoothBend(b, "x", 10, 3.5, 0);
+        }
+      },
+      {
+        cap: "すくう部分をくぼませます。楕円球を沈めて切り取ります",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("ellipsoid", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { rx: 25, ry: 3.2, rz: 15.5, segments: 40 }, [44, 6.3, 0], "aluminum");
+          const tool = nxDemoSelected();
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("ellipsoid", "くぼみ用", { rx: 25, ry: 3.2, rz: 15.5, segments: 40 }, [44, 6.3, 0], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "仕上げに、ステンレスの質感にします。横から見てください。柄が上がって皿が低い、スプーンの曲線です。平らな形を持ち上げて作るのが、いちばん簡単な作り方です",
+        ui: async (s) => {
+          const b = getTopLevelBodies()[0];
+          if (b) { selectNodes([b.id]); nxDemoPaint(b, "#e8ebee", 0.15, 1.0); }
+          return nxDemoCamIso(s);
+        },
+        act: () => {
+          const b = getTopLevelBodies()[0];
+          if (b) nxDemoPaint(b, "#e8ebee", 0.15, 1.0);
+        }
+      }
+    ]
+  }
+  ,
   {
     id: "gear",
     title: "ギアをゼロから作る",
@@ -47292,7 +49754,7 @@ const NX_DEMO_SCRIPTS = [
       },
       {
         cap: "スケッチを開きます。左の「スケッチ」タブで、平面に輪郭を描きます",
-        ui: async (s) => { return nxDemoClickBtn("#btn-open-sketch", s); },
+        ui: async (s) => { nxDemoSketchSetup("xy", "50", "line"); return nxDemoClickBtn("#btn-open-sketch", s); },
         act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
       },
       {
@@ -47405,47 +49867,64 @@ const NX_DEMO_SCRIPTS = [
   },
   {
     id: "bolt",
-    title: "ボルトとネジ山を作る",
+    title: "ボルトを作る（JISのネジ山）",
     steps: [
       {
-        cap: "ボルトを作ります。ボルトは「頭」「軸」「ネジ山」の3つでできています。ネジ山の正体は、軸に巻きついた「らせんの出っ張り」です",
+        cap: "ボルトを作ります。主役はネジ山です。JIS（日本産業規格）の三角ねじを、本物と同じ形で作ります",
         ui: (s) => nxDemoCamIso(s),
         act: () => {}
       },
       {
-        cap: "軸を作ります。太さ10mmのボルト（M10）なので、円柱の半径は5mm、長さは40mmです",
+        cap: "まず芯を作ります。M10・ピッチ1.5のネジ山の高さは約0.92mm（0.613×ピッチ）なので、谷の半径は5−0.92＝約4.1mmです",
         ui: async (s) => {
           if (!await nxDemoClickAdd("cylinder", s)) return false;
-          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5, radiusBottom: 5, height: 40, segments: 36 }, [0, 20, 0], "steel");
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 4.1, radiusBottom: 4.1, height: 32, segments: 36 }, [0, 16, 0], "steel");
           return true;
         },
-        act: () => { nxDemoCreate("cylinder", "軸", { radiusTop: 5, radiusBottom: 5, height: 40, segments: 36 }, [0, 20, 0], "steel"); }
+        act: () => { nxDemoCreate("cylinder", "芯", { radiusTop: 4.1, radiusBottom: 4.1, height: 32, segments: 36 }, [0, 16, 0], "steel"); }
       },
       {
-        cap: "頭を作ります。円柱の「分割数」を6にすると、六角形になります。これがスパナで回す頭です。高さは7mmです",
+        cap: "ネジ山を巻きます。断面は60°の三角形、山の頂にはピッチの1/8（約0.19mm）の平らな部分があります。これがJISの基本形です。ピッチ1.5mmで20巻き＝30mm分です",
+        ui: async (s) => {
+          const b = createCadNode({ name: "ネジ山", type: "imported", params: {}, rawGeoData: nxDemoThreadData(5, 1.5, 20), position: [0, 0.75, 0], materialKey: "steel", skipHistory: true });
+          selectNodes([b.id]);
+          if (typeof updateOutlinerUI === "function") updateOutlinerUI();
+          return nxDemoSleep(600, s);
+        },
+        act: () => {
+          const b = createCadNode({ name: "ネジ山", type: "imported", params: {}, rawGeoData: nxDemoThreadData(5, 1.5, 20), position: [0, 0.75, 0], materialKey: "steel", skipHistory: true });
+          selectNodes([b.id]);
+        }
+      },
+      {
+        cap: "首の部分（ネジのない軸）を足します。半径5mm・長さ9mmです",
         ui: async (s) => {
           if (!await nxDemoClickAdd("cylinder", s)) return false;
-          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 9, radiusBottom: 9, height: 7, segments: 6 }, [0, 43.5, 0], "steel");
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5, radiusBottom: 5, height: 9, segments: 36 }, [0, 35.5, 0], "steel");
           return true;
         },
-        act: () => { nxDemoCreate("cylinder", "頭", { radiusTop: 9, radiusBottom: 9, height: 7, segments: 6 }, [0, 43.5, 0], "steel"); }
+        act: () => { nxDemoCreate("cylinder", "首", { radiusTop: 5, radiusBottom: 5, height: 9, segments: 36 }, [0, 35.5, 0], "steel"); }
       },
       {
-        cap: "ネジ山の決め手は「ピッチ」です。ピッチとは、ネジが1回転で進む距離のこと。M10の並目（ふつうのネジ）は1.5mmです。細かいほど緩みにくく、粗いほど早く締まります",
-        ui: async (s) => { return nxDemoSleep(600, s); },
-        act: () => {}
-      },
-      {
-        cap: "ネジ山を巻きます。「らせん」を、軸と同じ半径5mmで、ピッチ1.5mm・20巻きにします。高さは1.5×20＝30mm分がネジ山になります。本物の山は三角形ですが、ここでは丸い線で近似します",
+        cap: "座面（頭の下の平らな輪）を足します。半径8mm・厚さ1mmです。相手の部品に当たって、締め付ける面になります",
         ui: async (s) => {
-          if (!await nxDemoClickAdd("helix", s)) return false;
-          nxDemoApplyTo(nxDemoSelected(), { coilRadius: 5, wireRadius: 0.85, pitch: 1.5, turns: 20 }, [0, 20, 0], "steel");
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 8, radiusBottom: 8, height: 1, segments: 36 }, [0, 40.5, 0], "steel");
           return true;
         },
-        act: () => { nxDemoCreate("helix", "ネジ山", { coilRadius: 5, wireRadius: 0.85, pitch: 1.5, turns: 20 }, [0, 20, 0], "steel"); }
+        act: () => { nxDemoCreate("cylinder", "座面", { radiusTop: 8, radiusBottom: 8, height: 1, segments: 36 }, [0, 40.5, 0], "steel"); }
       },
       {
-        cap: "3つの部品を全部選んで、「結合」で1つにします",
+        cap: "頭を作ります。円柱の分割数を6にすると六角形になります。M10の二面幅（スパナのサイズ）は16mmで、対角から計算すると半径は約9.2mmです",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 9.2, radiusBottom: 9.2, height: 7, segments: 6 }, [0, 44.5, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "頭", { radiusTop: 9.2, radiusBottom: 9.2, height: 7, segments: 6 }, [0, 44.5, 0], "steel"); }
+      },
+      {
+        cap: "全部の部品を選んで「結合」で1つにします。ネジ山の面が多いので、少し時間がかかります",
         ui: async (s) => {
           selectNodes(getTopLevelBodies().map((b) => b.id));
           return nxDemoClickBtn("#btn-csg-union", s);
@@ -47456,86 +49935,13 @@ const NX_DEMO_SCRIPTS = [
         }
       },
       {
-        cap: "ボルトの完成です。長さを変えたければ軸と巻き数を、太さを変えたければ軸の半径とコイル半径を、同じだけ変えてください",
+        cap: "ボルトの完成です。山の形を拡大して見てみてください。三角形の山が、らせん状に巻き付いています",
         ui: (s) => nxDemoCamIso(s),
         act: () => {}
       }
     ]
   }
   ,
-  {
-    id: "spoon",
-    title: "スプーンを作る",
-    steps: [
-      {
-        cap: "入門書の定番、スプーンを作ります。作り方は「上から見た形を描く→薄く押し出す→くぼみを掘る」の3手です",
-        ui: (s) => nxDemoCamIso(s),
-        act: () => {}
-      },
-      {
-        cap: "スケッチを開きます。上から見たスプーンの輪郭を描きます",
-        ui: async (s) => { return nxDemoClickBtn("#btn-open-sketch", s); },
-        act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
-      },
-      {
-        cap: "輪郭の点を打ちます。細い柄から、丸いくぼみの部分へ。全体の長さは約140mmです",
-        ui: async (s) => {
-          const pts = nxDemoSpoonPoints();
-          sketchPoints = [];
-          for (let i = 0; i < pts.length; i += 6) {
-            sketchPoints = sketchPoints.concat(pts.slice(i, i + 6));
-            if (typeof drawSketchCanvas === "function") drawSketchCanvas();
-            if (!await nxDemoSleep(600, s)) return false;
-          }
-          return true;
-        },
-        act: () => { sketchPoints = nxDemoSpoonPoints(); }
-      },
-      {
-        cap: "輪郭を3mmだけ押し出して、薄い板状にします",
-        ui: async (s) => {
-          const d = document.getElementById("sketch-depth");
-          if (d) d.value = "3";
-          const b = document.getElementById("sketch-bevel");
-          if (b) b.value = "0";
-          return nxDemoClickBtn("#btn-sketch-extrude", s);
-        },
-        act: () => {
-          const b = createCadNode({ name: "スプーン", type: "extrude", params: { depth: 3, bevel: 0 }, rawGeoData: { points: nxDemoSpoonPoints().map((p) => ({ ...p })) }, position: [0, 1.5, 0], materialKey: "steel" });
-          selectNodes([b.id]);
-        }
-      },
-      {
-        cap: "くぼみを掘る道具として、楕円球を置きます。スプーンの丸い部分に、少しだけめり込ませるのがコツです",
-        ui: async (s) => {
-          if (!await nxDemoClickAdd("ellipsoid", s)) return false;
-          nxDemoApplyTo(nxDemoSelected(), { rx: 26, ry: 8, rz: 18, segments: 32 }, [38, 8.8, 0], null);
-          return true;
-        },
-        act: () => { nxDemoCreate("ellipsoid", "くぼみ用", { rx: 26, ry: 8, rz: 18, segments: 32 }, [38, 8.8, 0], "aluminum"); }
-      },
-      {
-        cap: "スプーンと楕円球を選んで「切り取り」します。楕円球の底の形が、そのままくぼみになります",
-        ui: async (s) => {
-          const base = nxDemoFindByType("extrude");
-          const tool = nxDemoFindByType("ellipsoid");
-          if (!base || !tool) return false;
-          selectNodes([base.id, tool.id]);
-          return nxDemoClickBtn("#btn-csg-subtract", s);
-        },
-        act: () => {
-          const base = nxDemoFindByType("extrude");
-          const tool = nxDemoFindByType("ellipsoid");
-          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
-        }
-      },
-      {
-        cap: "スプーンの完成です。輪郭の描き方ひとつで、フォークやバターナイフにも応用できます",
-        ui: (s) => nxDemoCamIso(s),
-        act: () => {}
-      }
-    ]
-  },
   {
     id: "wineglass",
     title: "ワイングラスを作る（ワイン入り）",
@@ -47610,10 +50016,10 @@ const NX_DEMO_SCRIPTS = [
   },
   {
     id: "exam-shaft",
-    title: "検定レベル課題1：段付き軸（キー溝つき）",
+    title: "段付き軸を作る（キー溝つき）",
     steps: [
       {
-        cap: "CAD利用技術者検定1級レベルの練習課題です。図面の寸法を読みながら、段付き軸を作ります。寸法は「太さ（直径）×長さ」で読みます",
+        cap: "段付き軸を作ります。図面の寸法を読みながら作るのが、機械加工の基本です。寸法は「太さ（直径）×長さ」で読みます",
         ui: (s) => nxDemoCamIso(s),
         act: () => {}
       },
@@ -47695,7 +50101,7 @@ const NX_DEMO_SCRIPTS = [
         }
       },
       {
-        cap: "段付き軸の完成です。検定では、このような「寸法を読む→手順を考える→作る」の流れが問われます",
+        cap: "段付き軸の完成です。「寸法を読む→手順を考える→作る」の流れが、ものづくりの基本です",
         ui: (s) => nxDemoCamIso(s),
         act: () => {}
       }
@@ -47703,10 +50109,10 @@ const NX_DEMO_SCRIPTS = [
   },
   {
     id: "exam-flange",
-    title: "検定レベル課題2：フランジ",
+    title: "フランジを作る",
     steps: [
       {
-        cap: "検定1級レベルの練習課題2つ目、フランジです。円盤・ハブ（中心の出っ張り）・中心穴・ボルト穴4つ、という構成です",
+        cap: "フランジを作ります。円盤・ハブ（中心の出っ張り）・中心穴・ボルト穴4つ、という構成です",
         ui: (s) => nxDemoCamIso(s),
         act: () => {}
       },
@@ -47831,6 +50237,150 @@ const NX_DEMO_SCRIPTS = [
       }
     ]
   }
+  ,
+  {
+    id: "bracket",
+    title: "ブラケットを作る",
+    steps: [
+      {
+        cap: "ブラケット（部品を支える金具）を作ります。土台・立ち壁・リブ（補強の三角板）・穴・ポケット。機械部品の基本が全部入った題材です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "土台を置きます。130×90mm、厚さ10mmの板です",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("box", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { width: 130, height: 10, depth: 90, topWidth: 130, topDepth: 90, chamfer: 0 }, [0, 5, 0], "aluminum");
+          return true;
+        },
+        act: () => { nxDemoCreate("box", "土台", { width: 130, height: 10, depth: 90, topWidth: 130, topDepth: 90, chamfer: 0 }, [0, 5, 0], "aluminum"); }
+      },
+      {
+        cap: "後ろに立ち壁を立てます。高さ55mm・厚さ10mmです",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("box", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { width: 130, height: 55, depth: 10, topWidth: 130, topDepth: 10, chamfer: 0 }, [0, 37.5, -35], "aluminum");
+          return true;
+        },
+        act: () => { nxDemoCreate("box", "立ち壁", { width: 130, height: 55, depth: 10, topWidth: 130, topDepth: 10, chamfer: 0 }, [0, 37.5, -35], "aluminum"); }
+      },
+      {
+        cap: "リブ（補強の三角板）を2枚入れます。壁と土台を斜めにつなぐ板で、これがあるだけで金具は見違えるほど強くなります。厚さ8mmです",
+        ui: async (s) => {
+          const r1 = createCadNode({ name: "リブ左", type: "imported", params: {}, rawGeoData: nxDemoPrismData([[10, -30], [10, 12], [46, -30]], -49, -41), position: [0, 0, 0], materialKey: "aluminum", skipHistory: true });
+          const r2 = createCadNode({ name: "リブ右", type: "imported", params: {}, rawGeoData: nxDemoPrismData([[10, -30], [10, 12], [46, -30]], 41, 49), position: [0, 0, 0], materialKey: "aluminum", skipHistory: true });
+          selectNodes([r1.id, r2.id]);
+          if (typeof updateOutlinerUI === "function") updateOutlinerUI();
+          return nxDemoSleep(600, s);
+        },
+        act: () => {
+          createCadNode({ name: "リブ左", type: "imported", params: {}, rawGeoData: nxDemoPrismData([[10, -30], [10, 12], [46, -30]], -49, -41), position: [0, 0, 0], materialKey: "aluminum", skipHistory: true });
+          createCadNode({ name: "リブ右", type: "imported", params: {}, rawGeoData: nxDemoPrismData([[10, -30], [10, 12], [46, -30]], 41, 49), position: [0, 0, 0], materialKey: "aluminum", skipHistory: true });
+        }
+      },
+      {
+        cap: "土台・壁・リブを全部選んで「結合」します",
+        ui: async (s) => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          return nxDemoClickBtn("#btn-csg-union", s);
+        },
+        act: () => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          performBooleanCSG("union");
+        }
+      },
+      {
+        cap: "土台の四隅に、取り付け穴（直径9mm）を開けます",
+        ui: async (s) => {
+          const pts = [[-50, -32], [50, -32], [-50, 32], [50, 32]];
+          for (const [hx, hz] of pts) {
+            if (!await nxDemoClickAdd("cylinder", s)) return false;
+            nxDemoApplyTo(nxDemoSelected(), { radiusTop: 4.5, radiusBottom: 4.5, height: 14, segments: 28 }, [hx, 5, hz], "aluminum");
+            const base = getTopLevelBodies().find((b) => b.id !== nxDemoSelected().id);
+            const tool = nxDemoSelected();
+            if (!base || !tool) return false;
+            selectNodes([base.id, tool.id]);
+            if (!await nxDemoClickBtn("#btn-csg-subtract", s)) return false;
+          }
+          return true;
+        },
+        act: () => {
+          const pts = [[-50, -32], [50, -32], [-50, 32], [50, 32]];
+          for (const [hx, hz] of pts) {
+            const tool = nxDemoCreate("cylinder", "穴", { radiusTop: 4.5, radiusBottom: 4.5, height: 14, segments: 28 }, [hx, 5, hz], "aluminum");
+            const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+            if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+          }
+        }
+      },
+      {
+        cap: "立ち壁に、軸を通す大きな穴（直径30mm）を開けます。円柱を横向きに倒して切り取ります",
+        ui: async (s) => {
+          const tool = createCadNode({ name: "壁の穴", type: "cylinder", params: { radiusTop: 15, radiusBottom: 15, height: 16, segments: 40 }, position: [-25, 42, -35], rotation: [90, 0, 0], materialKey: "aluminum", skipHistory: true });
+          selectNodes([tool.id]);
+          if (typeof updateOutlinerUI === "function") updateOutlinerUI();
+          await nxDemoSleep(500, s);
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (!base) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = createCadNode({ name: "壁の穴", type: "cylinder", params: { radiusTop: 15, radiusBottom: 15, height: 16, segments: 40 }, position: [-25, 42, -35], rotation: [90, 0, 0], materialKey: "aluminum", skipHistory: true });
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "壁の右側にも、小さい穴（直径16mm）を開けます",
+        ui: async (s) => {
+          const tool = createCadNode({ name: "壁の小穴", type: "cylinder", params: { radiusTop: 8, radiusBottom: 8, height: 16, segments: 32 }, position: [32, 42, -35], rotation: [90, 0, 0], materialKey: "aluminum", skipHistory: true });
+          selectNodes([tool.id]);
+          if (typeof updateOutlinerUI === "function") updateOutlinerUI();
+          await nxDemoSleep(500, s);
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (!base) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = createCadNode({ name: "壁の小穴", type: "cylinder", params: { radiusTop: 8, radiusBottom: 8, height: 16, segments: 32 }, position: [32, 42, -35], rotation: [90, 0, 0], materialKey: "aluminum", skipHistory: true });
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "土台の上に、浅いポケット（くぼみ）を彫ります。深さ4mmです。部品が座る場所や、軽量化に使います",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("box", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { width: 56, height: 6, depth: 36, topWidth: 56, topDepth: 36, chamfer: 0 }, [0, 9, 12], "aluminum");
+          const tool = nxDemoSelected();
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("box", "ポケット", { width: 56, height: 6, depth: 36, topWidth: 56, topDepth: 36, chamfer: 0 }, [0, 9, 12], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "仕上げに色を付けます。ブラケットの完成です。土台・壁・リブ・穴・ポケット、機械部品の基本が全部入りました",
+        ui: async (s) => {
+          const b = getTopLevelBodies()[0];
+          if (b) { selectNodes([b.id]); nxDemoPaint(b, "#8fae5f", 0.5, 0.1); }
+          return nxDemoCamIso(s);
+        },
+        act: () => {
+          const b = getTopLevelBodies()[0];
+          if (b) nxDemoPaint(b, "#8fae5f", 0.5, 0.1);
+        }
+      }
+    ]
+  }
 ];
 async function nxDemoRun(session) {
   while (nxDemoAlive(session) && nxDemo.idx < nxDemoSteps().length) {
@@ -47938,6 +50488,127 @@ document.getElementById("nx-demo-script").addEventListener("change", (e) => {
   nxDemoSetProgress();
 });
 
+
+
+/* ===== 画面分割（4画面：上面／透視／正面／右側面） =====
+   切り替えは「1画面」「4画面」ボタン。4画面では、ポインタのある画面が
+   そのまま操作対象になる（回転だけは透視画面のみ）。 */
+var nxSplit = { on: false, active: "persp", cams: {} };
+function nxSplitInit() {
+  if (nxSplit.cams.top) return;
+  nxSplit.cams.top = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
+  nxSplit.cams.front = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
+  nxSplit.cams.right = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
+}
+function nxPaneNDC(e, rect) {
+  if (!nxSplit.on) {
+    return new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  }
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  const px = cx >= rect.width / 2 ? rect.width / 2 : 0;
+  const py = cy >= rect.height / 2 ? rect.height / 2 : 0;
+  return new Vector2(((cx - px) / (rect.width / 2)) * 2 - 1, -((cy - py) / (rect.height / 2)) * 2 + 1);
+}
+function nxSplitSync() {
+  const target = orbit.target;
+  const dist = Math.max(20, perspCamera.position.distanceTo(target));
+  const vH = 2 * dist * Math.tan(MathUtils.degToRad(perspCamera.fov) / 2);
+  const defs = [
+    [nxSplit.cams.top, [target.x, target.y + dist, target.z], [0, 0, -1]],
+    [nxSplit.cams.front, [target.x, target.y, target.z + dist], [0, 1, 0]],
+    [nxSplit.cams.right, [target.x + dist, target.y, target.z], [0, 1, 0]]
+  ];
+  defs.forEach(([cam, pos, up]) => {
+    cam.position.set(pos[0], pos[1], pos[2]);
+    cam.up.set(up[0], up[1], up[2]);
+    cam.lookAt(target);
+    cam.userData._vH = vH;
+  });
+}
+function nxSplitRender() {
+  nxSplitInit();
+  nxSplitSync();
+  const el = renderer.domElement;
+  const W = el.clientWidth || 2, H = el.clientHeight || 2;
+  const hw = W / 2, hh = H / 2;
+  const panes = [
+    { cam: nxSplit.cams.top, x: 0, y: hh, w: hw, h: hh },
+    { cam: perspCamera, x: hw, y: hh, w: hw, h: hh },
+    { cam: nxSplit.cams.front, x: 0, y: 0, w: hw, h: hh },
+    { cam: nxSplit.cams.right, x: hw, y: 0, w: hw, h: hh }
+  ];
+  renderer.setScissorTest(true);
+  panes.forEach((pn) => {
+    const aspect = pn.w / pn.h;
+    if (pn.cam.isOrthographicCamera) {
+      const vH = (pn.cam.userData._vH || 100) / (pn.cam.zoom || 1);
+      pn.cam.left = -vH * aspect / 2;
+      pn.cam.right = vH * aspect / 2;
+      pn.cam.top = vH / 2;
+      pn.cam.bottom = -vH / 2;
+      pn.cam.updateProjectionMatrix();
+    } else if (pn.cam.isPerspectiveCamera && Math.abs(pn.cam.aspect - aspect) > 0.001) {
+      pn.cam.aspect = aspect;
+      pn.cam.updateProjectionMatrix();
+    }
+    renderer.setViewport(pn.x, pn.y, pn.w, pn.h);
+    renderer.setScissor(pn.x, pn.y, pn.w, pn.h);
+    renderer.render(scene, pn.cam);
+  });
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, W, H);
+}
+function nxSplitActivate(key) {
+  nxSplitInit();
+  nxSplit.active = key;
+  const cam = key === "persp" ? perspCamera : nxSplit.cams[key];
+  activeCamera = cam;
+  orbit.object = cam;
+  orbit.enableRotate = key === "persp";
+  orbit.update();
+  document.querySelectorAll(".nx-split-label").forEach((el) => {
+    const on = el.dataset.pane === key;
+    el.style.borderColor = on ? "#f59e0b" : "rgba(255,255,255,.25)";
+    el.style.color = on ? "#fbbf24" : "#e5e7eb";
+  });
+}
+function nxSplitSet(on) {
+  nxSplitInit();
+  nxSplit.on = on;
+  document.querySelectorAll(".nx-split-label, .nx-split-line").forEach((el) => { el.style.display = on ? "block" : "none"; });
+  const b1 = document.getElementById("btn-split-1");
+  const b4 = document.getElementById("btn-split-4");
+  if (b1 && b4) {
+    b1.className = "px-2 py-1 rounded " + (!on ? "bg-cad-accent text-white font-medium" : "text-cad-muted hover:text-white");
+    b4.className = "px-2 py-1 rounded " + (on ? "bg-cad-accent text-white font-medium" : "text-cad-muted hover:text-white");
+  }
+  if (on) {
+    nxSplitActivate("persp");
+    if (typeof transformControls !== "undefined" && transformControls) transformControls.enabled = false;
+    showToast("4画面表示です。触れた画面が操作対象になります（回転は透視画面だけです）");
+  } else {
+    activeCamera = isOrtho ? orthoCamera : perspCamera;
+    orbit.object = activeCamera;
+    orbit.enableRotate = true;
+    const el = renderer.domElement;
+    if (activeCamera.isPerspectiveCamera && el.clientHeight > 0) {
+      activeCamera.aspect = el.clientWidth / el.clientHeight;
+      activeCamera.updateProjectionMatrix();
+    }
+    if (typeof transformControls !== "undefined" && transformControls) transformControls.enabled = true;
+    orbit.update();
+  }
+}
+document.getElementById("btn-split-1").addEventListener("click", () => nxSplitSet(false));
+document.getElementById("btn-split-4").addEventListener("click", () => nxSplitSet(true));
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!nxSplit.on || e.buttons !== 0) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  const key = cy < rect.height / 2 ? (cx < rect.width / 2 ? "top" : "persp") : (cx < rect.width / 2 ? "front" : "right");
+  if (key !== nxSplit.active) nxSplitActivate(key);
+}, true);
+
 (function nxRibbonDD() {
   "use strict";
   var GROUPS = [
@@ -47945,7 +50616,7 @@ document.getElementById("nx-demo-script").addEventListener("change", (e) => {
     { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-sheetmetal"] },
     { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "text", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
     { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
-    { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },
+    { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-bend", "#btn-smoothbend", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },
     { label: "\u5909\u5F62\u30FB\u7DE8\u96C6", items: ["#btn-rot-panel", "#btn-split-curve", "#btn-point-edit", "#btn-mesh-edit", "#btn-face-tex", "#btn-guide", "#btn-align", "#btn-mirror", "#btn-pattern"] },
     { label: "\u914D\u7F6E", items: ["#btn-face-place", "#btn-place-spec"] },
     { label: "\u8868\u793A", items: ["#btn-measure", "#btn-section", "#btn-cam-proj", "#btn-bg-image", "#btn-analysis"] }
