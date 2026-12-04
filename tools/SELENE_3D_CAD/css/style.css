@@ -1795,3 +1795,20 @@ video {
       padding: 6px 10px; font-size: 12px; gap: 9px; text-align: left;
     }
     .dd-panel .tool-btn svg { flex: none; }
+
+    /* === 2.32 右パネル（インスペクター＆CAE）のはみ出し対策 === */
+    /* パネル幅は w-80（320px）に拡大。内側の部品が幅を超えて
+       左右に切れないよう、縮小可能（min-width:0）にし、
+       select / input はパネル幅に収める */
+    #right-panel { overflow-x: hidden; }
+    #right-panel select,
+    #right-panel input,
+    #right-panel textarea {
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 100%;
+    }
+    #right-panel select { width: 100%; }
+    #right-panel .flex > *,
+    #right-panel .grid > * { min-width: 0; }
+    #right-panel label { min-width: 0; }

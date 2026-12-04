@@ -31636,9 +31636,9 @@ var MATERIALS = {
   abs: { label: "ABS Matte Black", color: "#272b33", metalness: 0.08, roughness: 0.65, opacity: 1, density: 1.04 },
   acrylic: { label: "Cast Acrylic Clear", color: "#bae6fd", metalness: 0.1, roughness: 0.08, opacity: 0.45, density: 1.18 }
 };
-var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6", spoon: "\u30B9\u30D7\u30FC\u30F3", fork: "\u30D5\u30A9\u30FC\u30AF", knife: "\u30CA\u30A4\u30D5", wineglass: "\u30EF\u30A4\u30F3\u30B0\u30E9\u30B9", champagne: "\u30B7\u30E3\u30F3\u30D1\u30F3\u30B0\u30E9\u30B9", teacup: "\u30C6\u30A3\u30FC\u30AB\u30C3\u30D7", bowl: "\u30DC\u30A6\u30EB", vase: "\u82B1\u74F6", decanter: "\u30C7\u30AD\u30E3\u30F3\u30BF", hourglass: "\u7802\u6642\u8A08", queen: "\u30AF\u30A4\u30FC\u30F3", knot: "\u7D50\u3073\u76EE", spiralstair: "\u87BA\u65CB\u968E\u6BB5", hexbolt: "六角ボルト", hexnut: "六角ナット", washer: "ワッシャ", bearing: "ベアリング", pulley: "プーリー", sprocket: "スプロケット", parkey: "平行キー", oring: "Oリング", flathead: "皿ねじ", panhead: "鍋ねじ", socketbolt: "六角穴ボルト", flange3d: "フランジ", mug: "マグカップ", plate: "皿", bottle: "ボトル", penstand: "ペン立て", planter: "植木鉢", lamp: "ランプ", wallclock: "壁掛け時計", glasscup: "コップ", pot: "鍋", kettle: "やかん", key: "鍵", ring: "指輪", chair: "椅子", table: "テーブル", shelf: "棚", bookshelf: "本棚", bed: "ベッド", sofa: "ソファ", house: "家", bridge: "橋" };
+var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6", spoon: "\u30B9\u30D7\u30FC\u30F3", fork: "\u30D5\u30A9\u30FC\u30AF", knife: "\u30CA\u30A4\u30D5", wineglass: "\u30EF\u30A4\u30F3\u30B0\u30E9\u30B9", champagne: "\u30B7\u30E3\u30F3\u30D1\u30F3\u30B0\u30E9\u30B9", teacup: "\u30C6\u30A3\u30FC\u30AB\u30C3\u30D7", bowl: "\u30DC\u30A6\u30EB", vase: "\u82B1\u74F6", decanter: "\u30C7\u30AD\u30E3\u30F3\u30BF", hourglass: "\u7802\u6642\u8A08", queen: "\u30AF\u30A4\u30FC\u30F3", knot: "\u7D50\u3073\u76EE", spiralstair: "\u87BA\u65CB\u968E\u6BB5", hexbolt: "六角ボルト", hexnut: "六角ナット", washer: "ワッシャ", bearing: "ベアリング", pulley: "プーリー", sprocket: "スプロケット", parkey: "平行キー", oring: "Oリング", flathead: "皿ねじ", panhead: "鍋ねじ", socketbolt: "六角穴ボルト", flange3d: "フランジ", mug: "マグカップ", plate: "皿", bottle: "ボトル", penstand: "ペン立て", planter: "植木鉢", lamp: "ランプ", wallclock: "壁掛け時計", glasscup: "コップ", pot: "鍋", kettle: "やかん", key: "鍵", ring: "指輪", chair: "椅子", table: "テーブル", shelf: "棚", bookshelf: "本棚", bed: "ベッド", sofa: "ソファ", house: "家", bridge: "橋", wall: "壁", wallwin: "窓穴あき壁", floorslab: "床板", flatroof: "平屋根", gableroof: "切妻屋根", shedroof: "片流れ屋根", door: "ドア", window: "窓", pillar: "柱", stairs: "直線階段", fence: "フェンス", kitchen: "キッチン", bathtub: "浴槽", toilet: "トイレ", washstand: "洗面台", tv: "テレビ", plant: "観葉植物" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）", spLength: "全長", spWidth: "皿の幅", spDepth: "皿の深さ", spLift: "柄の上がり", fLength: "全長", fWidth: "頭の幅", fLift: "柄の上がり", kLength: "全長", kWidth: "刃の幅", wgHeight: "全高", wgRadius: "ボウルの半径", cgHeight: "全高", cgRadius: "最大半径", tcRadius: "口の半径", tcHeight: "高さ", bwRadius: "口の半径", bwHeight: "高さ", vsHeight: "全高", vsRadius: "最大半径", dcHeight: "全高", dcRadius: "最大半径", hgHeight: "全高", hgRadius: "最大半径", qnHeight: "全高", qnRadius: "土台の半径", knRadius: "結び目の半径", knTube: "管の半径", stHeight: "全高", stRadius: "半径", stSteps: "段数", stAngle: "回転角（度）", hbRadius: "ねじの半径", hbLength: "軸の長さ", hbPitch: "ねじピッチ", hnFlat: "二面幅", hnBore: "穴の半径", hnHeight: "高さ", wsRadius: "外径の半径", wsBore: "穴の半径", brRadius: "外径の半径", brBore: "穴の半径", brWidth: "幅", plRadius: "外径の半径", plWidth: "幅", plBore: "穴の半径", scTeeth: "歯数", scRadius: "外径の半径", scBore: "穴の半径", pkLength: "全長", pkWidth: "幅", pkHeight: "高さ", orRadius: "輪の半径", orTube: "線の半径", fsRadius: "ねじの半径", fsLength: "軸の長さ", fsPitch: "ねじピッチ", pnRadius: "ねじの半径", pnLength: "軸の長さ", pnPitch: "ねじピッチ", sbRadius: "ねじの半径", sbLength: "軸の長さ", sbPitch: "ねじピッチ", flRadius: "外径の半径", flBore: "中心穴の半径", flHole: "ボルト穴の半径", flPCD: "穴円の半径", mgRadius: "口の半径", mgHeight: "高さ", ptRadius: "半径", ptHeight: "高さ", btHeight: "全高", btRadius: "最大半径", psRadius: "半径", psHeight: "高さ", ppRadius: "口の半径", ppHeight: "高さ", lpHeight: "全高", lpRadius: "傘の半径", wcRadius: "半径", wcDepth: "厚み", gcRadius: "口の半径", gcHeight: "高さ", poRadius: "口の半径", poHeight: "高さ", ktRadius: "最大半径", ktHeight: "高さ", kyLength: "全長", kyRadius: "頭の半径", rgRadius: "輪の半径", rgTube: "線の半径", ciWidth: "幅", ciHeight: "全高", ciDepth: "奥行き", tbWidth: "幅", tbHeight: "高さ", tbDepth: "奥行き", shWidth: "幅", shHeight: "高さ", shDepth: "奥行き", bsWidth: "幅", bsHeight: "高さ", bsDepth: "奥行き", bdLength: "全長", bdWidth: "幅", bdHeight: "土台の高さ", sfWidth: "幅", sfDepth: "奥行き", sfHeight: "全高", hsWidth: "幅", hsDepth: "奥行き", hsHeight: "壁の高さ", bgLength: "全長", bgWidth: "幅", bgHeight: "高さ" };
+var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）", spLength: "全長", spWidth: "皿の幅", spDepth: "皿の深さ", spLift: "柄の上がり", fLength: "全長", fWidth: "頭の幅", fLift: "柄の上がり", kLength: "全長", kWidth: "刃の幅", wgHeight: "全高", wgRadius: "ボウルの半径", cgHeight: "全高", cgRadius: "最大半径", tcRadius: "口の半径", tcHeight: "高さ", bwRadius: "口の半径", bwHeight: "高さ", vsHeight: "全高", vsRadius: "最大半径", dcHeight: "全高", dcRadius: "最大半径", hgHeight: "全高", hgRadius: "最大半径", qnHeight: "全高", qnRadius: "土台の半径", knRadius: "結び目の半径", knTube: "管の半径", stHeight: "全高", stRadius: "半径", stSteps: "段数", stAngle: "回転角（度）", hbRadius: "ねじの半径", hbLength: "軸の長さ", hbPitch: "ねじピッチ", hnFlat: "二面幅", hnBore: "穴の半径", hnHeight: "高さ", wsRadius: "外径の半径", wsBore: "穴の半径", brRadius: "外径の半径", brBore: "穴の半径", brWidth: "幅", plRadius: "外径の半径", plWidth: "幅", plBore: "穴の半径", scTeeth: "歯数", scRadius: "外径の半径", scBore: "穴の半径", pkLength: "全長", pkWidth: "幅", pkHeight: "高さ", orRadius: "輪の半径", orTube: "線の半径", fsRadius: "ねじの半径", fsLength: "軸の長さ", fsPitch: "ねじピッチ", pnRadius: "ねじの半径", pnLength: "軸の長さ", pnPitch: "ねじピッチ", sbRadius: "ねじの半径", sbLength: "軸の長さ", sbPitch: "ねじピッチ", flRadius: "外径の半径", flBore: "中心穴の半径", flHole: "ボルト穴の半径", flPCD: "穴円の半径", mgRadius: "口の半径", mgHeight: "高さ", ptRadius: "半径", ptHeight: "高さ", btHeight: "全高", btRadius: "最大半径", psRadius: "半径", psHeight: "高さ", ppRadius: "口の半径", ppHeight: "高さ", lpHeight: "全高", lpRadius: "傘の半径", wcRadius: "半径", wcDepth: "厚み", gcRadius: "口の半径", gcHeight: "高さ", poRadius: "口の半径", poHeight: "高さ", ktRadius: "最大半径", ktHeight: "高さ", kyLength: "全長", kyRadius: "頭の半径", rgRadius: "輪の半径", rgTube: "線の半径", ciWidth: "幅", ciHeight: "全高", ciDepth: "奥行き", tbWidth: "幅", tbHeight: "高さ", tbDepth: "奥行き", shWidth: "幅", shHeight: "高さ", shDepth: "奥行き", bsWidth: "幅", bsHeight: "高さ", bsDepth: "奥行き", bdLength: "全長", bdWidth: "幅", bdHeight: "土台の高さ", sfWidth: "幅", sfDepth: "奥行き", sfHeight: "全高", hsWidth: "幅", hsDepth: "奥行き", hsHeight: "壁の高さ", bgLength: "全長", bgWidth: "幅", bgHeight: "高さ", wlWidth: "幅", wlHeight: "高さ", wwWidth: "幅", wwHeight: "高さ", wwWinW: "窓の幅", wwWinH: "窓の高さ", wwSill: "窓台の高さ", fbWidth: "幅", fbDepth: "奥行き", rfWidth: "幅", rfDepth: "奥行き", grWidth: "幅", grDepth: "奥行き", grHeight: "棟の高さ", srWidth: "幅", srDepth: "奥行き", srHeight: "高さ", drWidth: "幅", drHeight: "高さ", wnWidth: "幅", wnHeight: "高さ", piWidth: "太さ", piHeight: "高さ", lsSteps: "段数", lsWidth: "幅", lsHeight: "全高", lsDepth: "全長", feLength: "全長", feHeight: "高さ", kcWidth: "幅", kcDepth: "奥行き", kcHeight: "高さ", buLength: "全長", buWidth: "幅", buHeight: "高さ", toWidth: "幅", toDepth: "奥行き", toHeight: "全高", wbWidth: "幅", wbDepth: "奥行き", wbHeight: "高さ", tvWidth: "幅", tvHeight: "高さ", tvDepth: "奥行き", gpRadius: "鉢の半径", gpHeight: "全高" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -31654,7 +31654,7 @@ var pmremGenerator = new PMREMGenerator(renderer);
 scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.55;
 var aspect2 = container.clientWidth / container.clientHeight;
-var perspCamera = new PerspectiveCamera(42, aspect2, 0.5, 5e3);
+var perspCamera = new PerspectiveCamera(42, aspect2, 0.5, 2e5);
 perspCamera.position.set(85, 72, 95);
 var frustumSize = 140;
 var orthoCamera = new OrthographicCamera(
@@ -31663,7 +31663,7 @@ var orthoCamera = new OrthographicCamera(
   frustumSize / 2,
   -frustumSize / 2,
   -2e3,
-  5e3
+  2e5
 );
 orthoCamera.position.copy(perspCamera.position);
 var activeCamera = perspCamera;
@@ -31672,6 +31672,7 @@ var orbit = new OrbitControls(activeCamera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
 orbit.screenSpacePanning = true;
+orbit.maxDistance = 50000;
 var transformControls = new TransformControls(activeCamera, renderer.domElement);
 transformControls.setSize(0.85);
 var transformHelper = transformControls.getHelper();
@@ -33440,6 +33441,297 @@ function nxBuildBridgeGeometry(p) {
   }
   return nxMergeGeometries(geos);
 }
+/* ===== 生成部品ライブラリ拡張 第3弾（2.32）：建築・室内 =====
+   家と部屋をライブラリ部品だけで組み立てられるように、
+   壁・屋根・ドア・窓などの建築部品と、キッチン・浴槽などの
+   室内部品を、数字（パラメータ）から作る生成部品として追加する。
+   寸法は建築スケール（mm）。どの部品も原点中心・底面 y=0 で作る。 */
+
+/* ---------- 壁（ただの板） ---------- */
+function nxBuildWallGeometry(p) {
+  const W = Math.max(100, p.wlWidth || 1800);
+  const H = Math.max(100, p.wlHeight || 2400);
+  const T = Math.max(10, p.thickness || 100);
+  return nxBoxAt(W, H, T, 0, H / 2, 0);
+}
+/* ---------- 窓穴あき壁（窓の穴は実穴） ---------- */
+function nxBuildWallWinGeometry(p) {
+  const W = Math.max(300, p.wwWidth || 1800);
+  const H = Math.max(300, p.wwHeight || 2400);
+  const T = Math.max(10, p.thickness || 100);
+  const winW = Math.min(W - 200, Math.max(100, p.wwWinW || 900));
+  const winH = Math.min(H - 200, Math.max(100, p.wwWinH || 1200));
+  const sill = Math.min(H - winH - 50, Math.max(0, p.wwSill != null ? p.wwSill : 800));
+  const s = new Shape();
+  s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, H); s.lineTo(-W / 2, H); s.closePath();
+  const hole = new Path();
+  hole.moveTo(-winW / 2, sill); hole.lineTo(winW / 2, sill);
+  hole.lineTo(winW / 2, sill + winH); hole.lineTo(-winW / 2, sill + winH); hole.closePath();
+  s.holes.push(hole);
+  const g = new ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 8 });
+  g.translate(0, 0, -T / 2);
+  return g;
+}
+/* ---------- 床板 ---------- */
+function nxBuildFloorSlabGeometry(p) {
+  const W = Math.max(300, p.fbWidth || 3600);
+  const D = Math.max(300, p.fbDepth || 3000);
+  const T = Math.max(20, p.thickness || 150);
+  return nxBoxAt(W, T, D, 0, T / 2, 0);
+}
+/* ---------- 平屋根（スラブ） ---------- */
+function nxBuildFlatRoofGeometry(p) {
+  const W = Math.max(300, p.rfWidth || 3800);
+  const D = Math.max(300, p.rfDepth || 3200);
+  const T = Math.max(20, p.thickness || 120);
+  return nxBoxAt(W, T, D, 0, T / 2, 0);
+}
+/* ---------- 切妻屋根（三角プリズム、棟はX方向） ---------- */
+function nxBuildGableRoofGeometry(p) {
+  const W = Math.max(300, p.grWidth || 3800);
+  const D = Math.max(300, p.grDepth || 3200);
+  const H = Math.max(100, p.grHeight || 1300);
+  const s = new Shape();
+  s.moveTo(-D / 2, 0); s.lineTo(D / 2, 0); s.lineTo(0, H); s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: W, bevelEnabled: false, curveSegments: 4 });
+  g.rotateY(Math.PI / 2);
+  g.translate(-W / 2, 0, 0);
+  return g;
+}
+/* ---------- 片流れ屋根（傾いた板、+Z側が高い） ---------- */
+function nxBuildShedRoofGeometry(p) {
+  const W = Math.max(300, p.srWidth || 3800);
+  const D = Math.max(300, p.srDepth || 3200);
+  const H = Math.max(50, p.srHeight || 1100);
+  const T = Math.max(20, p.thickness || 100);
+  const Ls = Math.sqrt(D * D + H * H);
+  const a = Math.atan2(H, D);
+  const g = new BoxGeometry(W, T, Ls);
+  g.rotateX(-a);
+  g.translate(0, H / 2 + (T / 2) * Math.cos(a), 0);
+  return g;
+}
+/* ---------- ドア（枠＋扉＋ノブ） ---------- */
+function nxBuildDoorGeometry(p) {
+  const W = Math.max(400, p.drWidth || 900);
+  const H = Math.max(800, p.drHeight || 2000);
+  const T = Math.max(20, p.thickness || 45);
+  const geos = [];
+  const postW = 80, frameD = 90;
+  geos.push(nxBoxAt(postW, H, frameD, -(W / 2 - postW / 2), H / 2, 0));
+  geos.push(nxBoxAt(postW, H, frameD, W / 2 - postW / 2, H / 2, 0));
+  geos.push(nxBoxAt(W, postW, frameD, 0, H - postW / 2, 0));
+  const pw = W - postW * 2 + 30, ph = H - postW;
+  geos.push(nxBoxAt(pw, ph, T, 0, ph / 2, 0));
+  const knob = new SphereGeometry(26, 20, 14);
+  knob.translate(W / 2 - postW - 95, H * 0.52, T / 2 + 14);
+  geos.push(knob);
+  return nxMergeGeometries(geos);
+}
+/* ---------- 窓（枠＋桟＋ガラス板） ---------- */
+function nxBuildWindowGeometry(p) {
+  const W = Math.max(300, p.wnWidth || 1200);
+  const H = Math.max(300, p.wnHeight || 1200);
+  const T = Math.max(20, p.thickness || 60);
+  const geos = [];
+  const bar = 60;
+  geos.push(nxBoxAt(W, bar, T, 0, bar / 2, 0));
+  geos.push(nxBoxAt(W, bar, T, 0, H - bar / 2, 0));
+  geos.push(nxBoxAt(bar, H - bar * 2, T, -(W / 2 - bar / 2), H / 2, 0));
+  geos.push(nxBoxAt(bar, H - bar * 2, T, W / 2 - bar / 2, H / 2, 0));
+  geos.push(nxBoxAt(36, H - bar * 2, T * 0.7, 0, H / 2, 0));
+  geos.push(nxBoxAt(W - bar * 2, 36, T * 0.7, 0, H / 2, 0));
+  geos.push(nxBoxAt(W - bar - 20, H - bar - 20, 8, 0, H / 2, 0));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 柱（台座＋柱身＋柱頭） ---------- */
+function nxBuildPillarGeometry(p) {
+  const Wd = Math.max(60, p.piWidth || 180);
+  const H = Math.max(300, p.piHeight || 2400);
+  const cap = 80, wide = Wd * 1.35;
+  const geos = [];
+  geos.push(nxBoxAt(wide, cap, wide, 0, cap / 2, 0));
+  geos.push(nxBoxAt(Wd, H - cap * 2, Wd, 0, H / 2, 0));
+  geos.push(nxBoxAt(wide, cap, wide, 0, H - cap / 2, 0));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 直線階段（段鼻が+Zへ下る） ---------- */
+function nxBuildStairsGeometry(p) {
+  const n = Math.max(2, Math.round(p.lsSteps || 12));
+  const W = Math.max(300, p.lsWidth || 900);
+  const H = Math.max(200, p.lsHeight || 2400);
+  const L = Math.max(400, p.lsDepth || 3300);
+  const rise = H / n, tread = L / n;
+  const geos = [];
+  for (let i = 0; i < n; i++) {
+    const h = (i + 1) * rise;
+    geos.push(nxBoxAt(W, h, tread, 0, h / 2, -L / 2 + tread * (i + 0.5)));
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- フェンス（支柱＋横板2枚） ---------- */
+function nxBuildFenceGeometry(p) {
+  const L = Math.max(300, p.feLength || 2400);
+  const H = Math.max(200, p.feHeight || 1100);
+  const T = Math.max(10, p.thickness || 30);
+  const geos = [];
+  const n = Math.max(2, Math.round(L / 600) + 1);
+  for (let i = 0; i < n; i++) {
+    const x = -L / 2 + 35 + ((L - 70) / (n - 1)) * i;
+    geos.push(nxBoxAt(70, H, 70, x, H / 2, 0));
+  }
+  geos.push(nxBoxAt(L, 130, T, 0, H * 0.32, 35 + T / 2));
+  geos.push(nxBoxAt(L, 130, T, 0, H * 0.72, 35 + T / 2));
+  return nxMergeGeometries(geos);
+}
+/* ---------- キッチン（カウンター＋シンク＋コンロ＋水栓） ---------- */
+function nxBuildKitchenGeometry(p) {
+  const W = Math.max(900, p.kcWidth || 2400);
+  const D = Math.max(400, p.kcDepth || 650);
+  const H = Math.max(500, p.kcHeight || 850);
+  const geos = [];
+  const cabH = H - 60;
+  const sinkW = W * 0.34, sinkD = D * 0.58, sinkCx = -W * 0.24;
+  const sinkL = sinkCx - sinkW / 2, sinkR = sinkCx + sinkW / 2;
+  // キャビネット（シンクの下は空ける）
+  geos.push(nxBoxAt(sinkL + W / 2, cabH, D, (-W / 2 + sinkL) / 2, cabH / 2, 0));
+  geos.push(nxBoxAt(W / 2 - sinkR, cabH, D, (sinkR + W / 2) / 2, cabH / 2, 0));
+  geos.push(nxBoxAt(sinkW, cabH, 70, sinkCx, cabH / 2, -(D / 2 - 35)));
+  // 天板（シンクの開口を空けて4枚で囲む）
+  const topY = H - 30;
+  geos.push(nxBoxAt(sinkL + W / 2 + 15, 60, D + 30, (-W / 2 - 15 + sinkL) / 2, topY, 0));
+  geos.push(nxBoxAt(W / 2 + 15 - sinkR, 60, D + 30, (sinkR + W / 2 + 15) / 2, topY, 0));
+  geos.push(nxBoxAt(sinkW, 60, (D + 30 - sinkD) / 2, sinkCx, topY, (sinkD + D + 30) / 4));
+  geos.push(nxBoxAt(sinkW, 60, (D + 30 - sinkD) / 2, sinkCx, topY, -(sinkD + D + 30) / 4));
+  // シンクの槽（壁4枚＋底）
+  const basinTop = H - 6, basinBot = H - 190, bw = 26;
+  geos.push(nxBoxAt(sinkW, bw, sinkD, sinkCx, basinBot + bw / 2, 0));
+  geos.push(nxBoxAt(sinkW, basinTop - basinBot, 20, sinkCx, (basinTop + basinBot) / 2, -(sinkD / 2 - 10)));
+  geos.push(nxBoxAt(sinkW, basinTop - basinBot, 20, sinkCx, (basinTop + basinBot) / 2, sinkD / 2 - 10));
+  geos.push(nxBoxAt(20, basinTop - basinBot, sinkD, sinkL + 10, (basinTop + basinBot) / 2, 0));
+  geos.push(nxBoxAt(20, basinTop - basinBot, sinkD, sinkR - 10, (basinTop + basinBot) / 2, 0));
+  // 水栓（蛇口）
+  const faucet = new CylinderGeometry(16, 18, 150, 20);
+  faucet.translate(sinkCx, H + 75, -(D / 2 - 55));
+  geos.push(faucet);
+  const spout = new CylinderGeometry(12, 12, 210, 16);
+  spout.rotateX(Math.PI / 2);
+  spout.translate(sinkCx, H + 138, -(D / 2 - 55) + 95);
+  geos.push(spout);
+  // コンロ（右側に4口の円）
+  const stoveCx = W * 0.27;
+  for (const dx of [-105, 105]) for (const dz of [-95, 95]) {
+    const r = (dx < 0 && dz < 0) ? 82 : 62;
+    const burner = new CylinderGeometry(r, r, 12, 28);
+    burner.translate(stoveCx + dx, H + 6, dz);
+    geos.push(burner);
+  }
+  return nxMergeGeometries(geos);
+}
+/* ---------- 浴槽（壁4枚＋底、上は開口） ---------- */
+function nxBuildBathtubGeometry(p) {
+  const L = Math.max(600, p.buLength || 1700);
+  const W = Math.max(400, p.buWidth || 750);
+  const H = Math.max(250, p.buHeight || 550);
+  const T = Math.max(15, p.thickness || 40);
+  const geos = [];
+  geos.push(nxBoxAt(L, 40, W, 0, 20, 0));
+  geos.push(nxBoxAt(L, H, T, 0, H / 2, -(W / 2 - T / 2)));
+  geos.push(nxBoxAt(L, H, T, 0, H / 2, W / 2 - T / 2));
+  geos.push(nxBoxAt(T, H, W - T * 2, -(L / 2 - T / 2), H / 2, 0));
+  geos.push(nxBoxAt(T, H, W - T * 2, L / 2 - T / 2, H / 2, 0));
+  return nxMergeGeometries(geos);
+}
+/* ---------- トイレ（タンク＋便座＋便器） ---------- */
+function nxBuildToiletGeometry(p) {
+  const W = Math.max(300, p.toWidth || 420);
+  const D = Math.max(450, p.toDepth || 700);
+  const H = Math.max(500, p.toHeight || 790);
+  const geos = [];
+  const tankH = H * 0.42, tankD = 160;
+  geos.push(nxBoxAt(W, tankH, tankD, 0, H - 25 - tankH / 2, -(D / 2 - tankD / 2)));
+  geos.push(nxBoxAt(W + 16, 25, tankD + 16, 0, H - 12.5, -(D / 2 - tankD / 2) + 8));
+  const seatY = H * 0.60;
+  const ped = new CylinderGeometry(W * 0.27, W * 0.34, seatY - 30, 24);
+  ped.translate(0, (seatY - 30) / 2, D * 0.05);
+  geos.push(ped);
+  const bowl = new SphereGeometry(1, 28, 20);
+  bowl.scale(W / 2, H * 0.16, D * 0.42);
+  bowl.translate(0, seatY - 90, D * 0.08);
+  geos.push(bowl);
+  const seat = new CylinderGeometry(W / 2 + 6, W / 2 + 6, 45, 28);
+  seat.translate(0, seatY, D * 0.08);
+  geos.push(seat);
+  return nxMergeGeometries(geos);
+}
+/* ---------- 洗面台（台＋ボウル＋水栓） ---------- */
+function nxBuildWashstandGeometry(p) {
+  const W = Math.max(450, p.wbWidth || 900);
+  const D = Math.max(300, p.wbDepth || 480);
+  const H = Math.max(450, p.wbHeight || 800);
+  const geos = [];
+  const bowlH = 150, slabTop = H - bowlH, cabH = slabTop - 45;
+  geos.push(nxBoxAt(W, cabH, D, 0, cabH / 2, 0));
+  geos.push(nxBoxAt(W + 24, 45, D + 24, 0, slabTop - 22.5, 0));
+  const R = Math.min(W, D) * 0.36;
+  const outer = [[0, 0], [R * 0.5, 0], [R * 0.78, bowlH * 0.35], [R * 0.97, bowlH * 0.8], [R, bowlH]];
+  const bowl = nxLatheFromProfile(nxVesselProfile(outer, 26, 12), 44);
+  bowl.translate(0, slabTop, 0);
+  geos.push(bowl);
+  const faucet = new CylinderGeometry(14, 16, 140, 18);
+  faucet.translate(0, slabTop + 70, -(D / 2 - 55));
+  geos.push(faucet);
+  const spout = new CylinderGeometry(10, 10, 170, 14);
+  spout.rotateX(Math.PI / 2);
+  spout.translate(0, slabTop + 128, -(D / 2 - 55) + 75);
+  geos.push(spout);
+  return nxMergeGeometries(geos);
+}
+/* ---------- テレビ（画面＋首＋台座） ---------- */
+function nxBuildTvGeometry(p) {
+  const W = Math.max(400, p.tvWidth || 1250);
+  const sH = Math.max(250, p.tvHeight || 720);
+  const D = Math.max(120, p.tvDepth || 280);
+  const geos = [];
+  geos.push(nxBoxAt(W * 0.42, 35, D, 0, 17.5, 0));
+  geos.push(nxBoxAt(140, 110, 60, 0, 35 + 55, 0));
+  geos.push(nxBoxAt(W, sH, 42, 0, 145 + sH / 2, 0));
+  return nxMergeGeometries(geos);
+}
+/* ---------- 観葉植物（鉢＋幹＋葉の球） ---------- */
+function nxBuildPlantGeometry(p) {
+  const R = Math.max(60, p.gpRadius || 170);
+  const H = Math.max(300, p.gpHeight || 760);
+  const seg = Math.max(16, p.segments || 36);
+  const geos = [];
+  const potH = Math.min(300, H * 0.4);
+  const pot = new CylinderGeometry(R * 0.82, R * 0.62, potH, seg);
+  pot.translate(0, potH / 2, 0);
+  geos.push(pot);
+  const rim = new CylinderGeometry(R * 0.92, R * 0.92, 36, seg);
+  rim.translate(0, potH - 18, 0);
+  geos.push(rim);
+  const soil = new CylinderGeometry(R * 0.78, R * 0.78, 16, seg);
+  soil.translate(0, potH - 8, 0);
+  geos.push(soil);
+  const trunkH = Math.max(60, H - potH - R * 0.95 - 40);
+  const trunk = new CylinderGeometry(16, 22, trunkH, 12);
+  trunk.translate(0, potH + trunkH / 2, 0);
+  geos.push(trunk);
+  const leafR = R * 0.95;
+  const cY = H - leafR;
+  const main = new SphereGeometry(leafR, 24, 18);
+  main.translate(0, cY, 0);
+  geos.push(main);
+  const s1 = new SphereGeometry(R * 0.62, 20, 14);
+  s1.translate(R * 0.55, cY - R * 0.35, R * 0.12);
+  geos.push(s1);
+  const s2 = new SphereGeometry(R * 0.55, 20, 14);
+  s2.translate(-R * 0.5, cY - R * 0.22, -R * 0.3);
+  geos.push(s2);
+  return nxMergeGeometries(geos);
+}
+
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -33547,6 +33839,23 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
     case "sofa": return nxBuildSofaGeometry(params);
     case "house": return nxBuildHouseGeometry(params);
     case "bridge": return nxBuildBridgeGeometry(params);
+    case "wall": return nxBuildWallGeometry(params);
+    case "wallwin": return nxBuildWallWinGeometry(params);
+    case "floorslab": return nxBuildFloorSlabGeometry(params);
+    case "flatroof": return nxBuildFlatRoofGeometry(params);
+    case "gableroof": return nxBuildGableRoofGeometry(params);
+    case "shedroof": return nxBuildShedRoofGeometry(params);
+    case "door": return nxBuildDoorGeometry(params);
+    case "window": return nxBuildWindowGeometry(params);
+    case "pillar": return nxBuildPillarGeometry(params);
+    case "stairs": return nxBuildStairsGeometry(params);
+    case "fence": return nxBuildFenceGeometry(params);
+    case "kitchen": return nxBuildKitchenGeometry(params);
+    case "bathtub": return nxBuildBathtubGeometry(params);
+    case "toilet": return nxBuildToiletGeometry(params);
+    case "washstand": return nxBuildWashstandGeometry(params);
+    case "tv": return nxBuildTvGeometry(params);
+    case "plant": return nxBuildPlantGeometry(params);
     case "helix": {
       const pts = [];
       const turns = params.turns || 4;
@@ -33942,6 +34251,40 @@ function getDefaultParams(type) {
       return { hsWidth: 3000, hsDepth: 2400, hsHeight: 1500 };
     case "bridge":
       return { bgLength: 3000, bgWidth: 900, bgHeight: 900 };
+    case "wall":
+      return { wlWidth: 1800, wlHeight: 2400, thickness: 100 };
+    case "wallwin":
+      return { wwWidth: 1800, wwHeight: 2400, thickness: 100, wwWinW: 900, wwWinH: 1200, wwSill: 800 };
+    case "floorslab":
+      return { fbWidth: 3600, fbDepth: 3000, thickness: 150 };
+    case "flatroof":
+      return { rfWidth: 3800, rfDepth: 3200, thickness: 120 };
+    case "gableroof":
+      return { grWidth: 3800, grDepth: 3200, grHeight: 1300 };
+    case "shedroof":
+      return { srWidth: 3800, srDepth: 3200, srHeight: 1100, thickness: 100 };
+    case "door":
+      return { drWidth: 900, drHeight: 2000, thickness: 45 };
+    case "window":
+      return { wnWidth: 1200, wnHeight: 1200, thickness: 60 };
+    case "pillar":
+      return { piWidth: 180, piHeight: 2400 };
+    case "stairs":
+      return { lsSteps: 12, lsWidth: 900, lsHeight: 2400, lsDepth: 3300 };
+    case "fence":
+      return { feLength: 2400, feHeight: 1100, thickness: 30 };
+    case "kitchen":
+      return { kcWidth: 2400, kcDepth: 650, kcHeight: 850 };
+    case "bathtub":
+      return { buLength: 1700, buWidth: 750, buHeight: 550, thickness: 40 };
+    case "toilet":
+      return { toWidth: 420, toDepth: 700, toHeight: 790 };
+    case "washstand":
+      return { wbWidth: 900, wbDepth: 480, wbHeight: 800 };
+    case "tv":
+      return { tvWidth: 1250, tvHeight: 720, tvDepth: 280 };
+    case "plant":
+      return { gpRadius: 170, gpHeight: 760, segments: 36 };
     case "sweep":
       return { sweepKind: "circle", pathPoints: "-45,0,0;-45,35,0;0,60,0;45,35,0;45,0,0", sectionSizes: "10;10;8;10;10", twist: 0, segments: 48 };
     case "pyramid":
@@ -38350,15 +38693,15 @@ document.querySelectorAll("[data-add]").forEach((btn) => {
     const type = btn.dataset.add;
     const params = getDefaultParams(type);
     const yPos = params.height ? params.height / 2 : params.thickness ? params.thickness / 2 : params.radius || 12;
-    const MODEL_MAT = { spoon: "steel", fork: "steel", knife: "steel", wineglass: "acrylic", champagne: "acrylic", decanter: "acrylic", hourglass: "acrylic", teacup: "pla", bowl: "pla", vase: "pla", queen: "brass", knot: "brass", spiralstair: "steel", hexbolt: "steel", hexnut: "steel", washer: "steel", bearing: "steel", pulley: "aluminum", sprocket: "steel", parkey: "steel", oring: "abs", flathead: "steel", panhead: "steel", socketbolt: "titanium", flange3d: "aluminum", mug: "pla", plate: "pla", bottle: "acrylic", penstand: "pla", planter: "pla", lamp: "aluminum", wallclock: "pla", glasscup: "acrylic", pot: "aluminum", kettle: "steel", key: "brass", ring: "brass", chair: "pla", table: "pla", shelf: "pla", bookshelf: "pla", bed: "pla", sofa: "pla", house: "pla", bridge: "aluminum" };
-    const MODEL_PAINT = { spoon: ["#e8ebee", 0.15, 1], fork: ["#e8ebee", 0.15, 1], knife: ["#e8ebee", 0.15, 1], teacup: ["#f7f5f0", 0.15, 0], bowl: ["#f7f5f0", 0.15, 0], vase: ["#f7f5f0", 0.15, 0], queen: ["#d4af37", 0.3, 1], knot: ["#d4af37", 0.3, 1], hexbolt: ["#c9ced4", 0.3, 1], hexnut: ["#c9ced4", 0.3, 1], washer: ["#c9ced4", 0.3, 1], bearing: ["#d7dbe0", 0.2, 1], pulley: ["#c4cdd6", 0.35, 0.9], sprocket: ["#8f979f", 0.4, 1], parkey: ["#c9ced4", 0.3, 1], oring: ["#26282c", 0.7, 0], flathead: ["#c9ced4", 0.3, 1], panhead: ["#c9ced4", 0.3, 1], socketbolt: ["#aeb6bf", 0.3, 1], flange3d: ["#c4cdd6", 0.35, 0.9], mug: ["#f7f5f0", 0.2, 0], plate: ["#f7f5f0", 0.2, 0], penstand: ["#4a6fa5", 0.4, 0], planter: ["#b56545", 0.7, 0], lamp: ["#d4af37", 0.35, 1], wallclock: ["#f7f5f0", 0.3, 0], pot: ["#c4cdd6", 0.3, 0.9], kettle: ["#d7dbe0", 0.2, 1], key: ["#d4af37", 0.3, 1], ring: ["#d4af37", 0.25, 1], chair: ["#b08954", 0.7, 0], table: ["#a67c4e", 0.65, 0], shelf: ["#b08954", 0.7, 0], bookshelf: ["#9a7443", 0.7, 0], bed: ["#aebfd4", 0.85, 0], sofa: ["#7a8ba0", 0.9, 0], house: ["#e8e0d0", 0.8, 0], bridge: ["#9aa3ad", 0.5, 0.6] };
+    const MODEL_MAT = { spoon: "steel", fork: "steel", knife: "steel", wineglass: "acrylic", champagne: "acrylic", decanter: "acrylic", hourglass: "acrylic", teacup: "pla", bowl: "pla", vase: "pla", queen: "brass", knot: "brass", spiralstair: "steel", hexbolt: "steel", hexnut: "steel", washer: "steel", bearing: "steel", pulley: "aluminum", sprocket: "steel", parkey: "steel", oring: "abs", flathead: "steel", panhead: "steel", socketbolt: "titanium", flange3d: "aluminum", mug: "pla", plate: "pla", bottle: "acrylic", penstand: "pla", planter: "pla", lamp: "aluminum", wallclock: "pla", glasscup: "acrylic", pot: "aluminum", kettle: "steel", key: "brass", ring: "brass", chair: "pla", table: "pla", shelf: "pla", bookshelf: "pla", bed: "pla", sofa: "pla", house: "pla", bridge: "aluminum", wall: "pla", wallwin: "pla", floorslab: "pla", flatroof: "pla", gableroof: "pla", shedroof: "pla", door: "pla", window: "acrylic", pillar: "pla", stairs: "pla", fence: "pla", kitchen: "pla", bathtub: "pla", toilet: "pla", washstand: "pla", tv: "abs", plant: "pla" };
+    const MODEL_PAINT = { spoon: ["#e8ebee", 0.15, 1], fork: ["#e8ebee", 0.15, 1], knife: ["#e8ebee", 0.15, 1], teacup: ["#f7f5f0", 0.15, 0], bowl: ["#f7f5f0", 0.15, 0], vase: ["#f7f5f0", 0.15, 0], queen: ["#d4af37", 0.3, 1], knot: ["#d4af37", 0.3, 1], hexbolt: ["#c9ced4", 0.3, 1], hexnut: ["#c9ced4", 0.3, 1], washer: ["#c9ced4", 0.3, 1], bearing: ["#d7dbe0", 0.2, 1], pulley: ["#c4cdd6", 0.35, 0.9], sprocket: ["#8f979f", 0.4, 1], parkey: ["#c9ced4", 0.3, 1], oring: ["#26282c", 0.7, 0], flathead: ["#c9ced4", 0.3, 1], panhead: ["#c9ced4", 0.3, 1], socketbolt: ["#aeb6bf", 0.3, 1], flange3d: ["#c4cdd6", 0.35, 0.9], mug: ["#f7f5f0", 0.2, 0], plate: ["#f7f5f0", 0.2, 0], penstand: ["#4a6fa5", 0.4, 0], planter: ["#b56545", 0.7, 0], lamp: ["#d4af37", 0.35, 1], wallclock: ["#f7f5f0", 0.3, 0], pot: ["#c4cdd6", 0.3, 0.9], kettle: ["#d7dbe0", 0.2, 1], key: ["#d4af37", 0.3, 1], ring: ["#d4af37", 0.25, 1], chair: ["#b08954", 0.7, 0], table: ["#a67c4e", 0.65, 0], shelf: ["#b08954", 0.7, 0], bookshelf: ["#9a7443", 0.7, 0], bed: ["#aebfd4", 0.85, 0], sofa: ["#7a8ba0", 0.9, 0], house: ["#e8e0d0", 0.8, 0], bridge: ["#9aa3ad", 0.5, 0.6], wall: ["#e6dfcd", 0.9, 0], wallwin: ["#e6dfcd", 0.9, 0], floorslab: ["#b08954", 0.7, 0], flatroof: ["#7d838c", 0.7, 0.2], gableroof: ["#9e4f2c", 0.8, 0], shedroof: ["#6d7278", 0.55, 0.4], door: ["#9a6b43", 0.65, 0], window: ["#cfe6f2", 0.08, 0], pillar: ["#ddd6c4", 0.85, 0], stairs: ["#b08954", 0.7, 0], fence: ["#9a7443", 0.75, 0], kitchen: ["#dfe3e6", 0.35, 0.1], bathtub: ["#f2f7f9", 0.18, 0], toilet: ["#f5f7f8", 0.18, 0], washstand: ["#e8edef", 0.3, 0], tv: ["#101216", 0.35, 0.3], plant: ["#5c7a45", 0.9, 0] };
     const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: MODEL_MAT[type] || "aluminum", skipHistory: true });
     if (MODEL_MAT[type]) {
       // モデル生成は地面に置き、似合う質感で出す
       body.mesh.geometry.computeBoundingBox();
       body.mesh.position.y = -body.mesh.geometry.boundingBox.min.y;
       const mp = MODEL_PAINT[type];
-      if (mp && typeof nxDemoPaint === "function") nxDemoPaint(body, mp[0], mp[1], mp[2], type === "wineglass" || type === "champagne" || type === "decanter" || type === "hourglass" || type === "bottle" || type === "glasscup" ? 0.35 : null);
+      if (mp && typeof nxDemoPaint === "function") nxDemoPaint(body, mp[0], mp[1], mp[2], type === "wineglass" || type === "champagne" || type === "decanter" || type === "hourglass" || type === "bottle" || type === "glasscup" || type === "window" ? 0.35 : null);
     }
     placeNewBody(body);
     selectNodes([body.id]);
@@ -50496,9 +50839,9 @@ document.getElementById("nx-demo-script").addEventListener("change", (e) => {
 var nxSplit = { on: false, active: "persp", cams: {} };
 function nxSplitInit() {
   if (nxSplit.cams.top) return;
-  nxSplit.cams.top = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
-  nxSplit.cams.front = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
-  nxSplit.cams.right = new OrthographicCamera(-50, 50, 50, -50, 0.1, 8000);
+  nxSplit.cams.top = new OrthographicCamera(-50, 50, 50, -50, 0.1, 200000);
+  nxSplit.cams.front = new OrthographicCamera(-50, 50, 50, -50, 0.1, 200000);
+  nxSplit.cams.right = new OrthographicCamera(-50, 50, 50, -50, 0.1, 200000);
 }
 function nxPaneNDC(e, rect) {
   if (!nxSplit.on) {
@@ -50613,6 +50956,11 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   "use strict";
   var GROUPS = [
     { label: "\u30D5\u30A1\u30A4\u30EB", items: ["#btn-new", "#btn-import", "#btn-save-json"] },
+    { label: "\u57FA\u672C\u30E2\u30C7\u30EB", items: ["spoon", "fork", "knife", "wineglass", "champagne", "teacup", "bowl", "vase", "decanter", "hourglass", "queen", "knot", "spiralstair"] },
+    { label: "\u6A5F\u68B0\u90E8\u54C1", items: ["hexbolt", "hexnut", "washer", "bearing", "pulley", "sprocket", "parkey", "oring", "flathead", "panhead", "socketbolt", "flange3d"] },
+    { label: "\u65E5\u7528\u54C1", items: ["mug", "plate", "bottle", "penstand", "planter", "lamp", "wallclock", "glasscup", "pot", "kettle", "key", "ring"] },
+    { label: "\u5BB6\u5177\u30FB\u5EFA\u7269", items: ["chair", "table", "shelf", "bookshelf", "bed", "sofa", "house", "bridge"] },
+    { label: "\u5EFA\u7BC9\u30FB\u5BA4\u5185", items: ["wall", "wallwin", "floorslab", "flatroof", "gableroof", "shedroof", "door", "window", "pillar", "stairs", "fence", "kitchen", "bathtub", "toilet", "washstand", "tv", "plant"] },
     { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-sheetmetal"] },
     { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "text", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
     { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
