@@ -23,7 +23,7 @@ window.CADGeom = (() => {
     const fixed = Number(s().settings.gridStep);
     if (fixed > 0) return fixed;
     const targetPx = 24;
-    const rawStep = targetPx / Math.max(0.05, s().view.scale);
+    const rawStep = targetPx / Math.max(0.0005, s().view.scale);
     const pow10 = Math.pow(10, Math.floor(Math.log10(rawStep)));
     const norm = rawStep / pow10;
     if (norm < 1.5) return 1 * pow10;

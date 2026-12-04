@@ -26,7 +26,14 @@ window.CADRenderer = (() => {
   }
 
   function drawGrid(ctx, width, height, toScreen, toWorld) {
-    const step = g().getDynamicGridStep();
+    let step = g().getDynamicGridStep();
+    // 2.31: 都市計画スケール (scale 0.001 級) では固定間隔のままだと線が
+    // 数万本になるため、画面内の本数が約300本以下になるよう間隔を広げる。
+    // 通常の倍率では span/step が小さく、この処理は働かない。
+    const tl0 = toWorld(0, 0);
+    const br0 = toWorld(width, height);
+    const span0 = Math.max(Math.abs(br0.x - tl0.x), Math.abs(tl0.y - br0.y));
+    while (span0 / step > 300) step *= 2;
     const topLeft = toWorld(0, 0);
     const botRight = toWorld(width, height);
 

@@ -1942,6 +1942,16 @@ window.CADIO = (() => {
     reader.onload = ev => {
       try {
         const text = String(ev.target.result || '');
+        if (ext === 'geojson' && window.CADMapImport) {
+          // 地図データ (GeoJSON) は専用ルートで平面直角座標へ変換して取り込む (2.31)
+          window.CADMapImport.importGeoJsonData(text, file.name, onDone);
+          return;
+        }
+        if ((ext === 'xml' || ext === 'gml') && window.CADMapImport && window.CADMapImport.looksLikeFgGml(text)) {
+          // 基盤地図情報 XML (FG-GML 簡易) の専用ルート (2.31)
+          window.CADMapImport.importFgGmlData(text, file.name, onDone);
+          return;
+        }
         if (ext === 'json') {
           const parsed = JSON.parse(text);
           if (parsed && parsed.format === EXCHANGE_FORMAT) {
@@ -1957,6 +1967,11 @@ window.CADIO = (() => {
             if (res.createdLayers.length > 0) note += `（レイヤー「${res.createdLayers.join('」「')}」を新規作成）`;
             if (res.skipped > 0) note += ` ※対応できない要素 ${res.skipped} 件をスキップしました`;
             onDone(file.name, res.entities.length, note);
+            return;
+          }
+          if (window.CADMapImport && window.CADMapImport.isGeoJson(parsed)) {
+            // .json でも中身が GeoJSON なら地図データとして取り込む (2.31)
+            window.CADMapImport.importGeoJsonData(parsed, file.name, onDone);
             return;
           }
           window.saveHistory();

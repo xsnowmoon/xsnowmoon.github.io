@@ -58,7 +58,7 @@
     const spanY = Math.max(40, b.maxY - b.minY);
     const scaleX = (w * 0.68) / spanX;
     const scaleY = (h * 0.68) / spanY;
-    s().view.scale = Math.max(0.1, Math.min(12.0, Math.min(scaleX, scaleY)));
+    s().view.scale = Math.max(0.001, Math.min(12.0, Math.min(scaleX, scaleY)));
     const midX = (b.minX + b.maxX) / 2;
     const midY = (b.minY + b.maxY) / 2;
     s().view.panX = w / 2 - midX * s().view.scale;
@@ -1639,7 +1639,7 @@
         zoomExtentsView();
         showToast('Jw操作: 全体表示');
       } else if (dist > 60 && dx < -45 && dy > 45) {
-        s().view.scale = Math.max(0.05, s().view.scale * 0.5);
+        s().view.scale = Math.max(0.002, s().view.scale * 0.5);
         document.getElementById('zoomLevel').textContent = `${Math.round(s().view.scale * 50)}%`;
         showToast('Jw操作: 縮小表示');
       }
@@ -1791,7 +1791,7 @@
     const rect = canvas.getBoundingClientRect();
     const mid = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
     const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
-    const newScale = Math.max(0.05, Math.min(100, pinch.scale * dist / pinch.dist));
+    const newScale = Math.max(0.002, Math.min(100, pinch.scale * dist / pinch.dist));
     s().view.scale = newScale;
     s().view.panX = mid.x - pinch.world.x * newScale;
     s().view.panY = mid.y + pinch.world.y * newScale;
@@ -1856,7 +1856,7 @@
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
     const zoomFactor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    const newScale = Math.max(0.05, Math.min(100, s().view.scale * zoomFactor));
+    const newScale = Math.max(0.002, Math.min(100, s().view.scale * zoomFactor));
 
     s().view.panX = sx - (sx - s().view.panX) * (newScale / s().view.scale);
     s().view.panY = sy - (sy - s().view.panY) * (newScale / s().view.scale);
