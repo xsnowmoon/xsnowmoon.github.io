@@ -22891,7 +22891,8 @@ void main() {
     {
       const amat = new ShaderMaterial({
         vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: "varying vec3 vN; void main(){ float i = pow(max(0.72 - dot(vN, vec3(0.0, 0.0, 1.0)), 0.0), 3.5); // Ver.20261202-13: clamp (pow of a negative base is undefined and washed the screen white at extreme close zoom) gl_FragColor = vec4(0.35, 0.6, 1.0, 1.0) * i * 1.4; }",
+        // Ver.20261202-24: the -13 clamp note was written as a // comment INSIDE this one-line GLSL string, which commented out the gl_FragColor assignment and failed shader compilation on ANGLE (the atmosphere shell never rendered). The clamp itself is unchanged.
+        fragmentShader: "varying vec3 vN; void main(){ float i = pow(max(0.72 - dot(vN, vec3(0.0, 0.0, 1.0)), 0.0), 3.5); gl_FragColor = vec4(0.35, 0.6, 1.0, 1.0) * i * 1.4; }",
         blending: AdditiveBlending,
         side: BackSide,
         transparent: true,
@@ -27375,7 +27376,13 @@ void main() {
   };
   function planetLST() {
     // local sidereal time (radians) at Otawara for the sim clock (UTC)
-    const ms = BASE_DATE_MS + S.simDays * 864e5;
+    // Ver.20261202-24: in historical mode the sim clock is S.histYear
+    // and S.simDays never advances, so the star field froze solid.
+    // Add the historical clock's elapsed days (the N-body state
+    // advances by the same amount in hist mode), which keeps the
+    // LST consistent with the Sun/Moon markers of the eclipse view.
+    const days = S.simDays + (S.histMode ? (S.histYear - 1960) * 365.25 : 0);
+    const ms = BASE_DATE_MS + days * 864e5;
     const D = ms / 864e5 + 2440587.5 - 2451545.0;
     let gmst = (280.46061837 + 360.98564736629 * D) % 360;
     if (gmst < 0) gmst += 360;
