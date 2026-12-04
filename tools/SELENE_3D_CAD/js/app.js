@@ -31636,9 +31636,9 @@ var MATERIALS = {
   abs: { label: "ABS Matte Black", color: "#272b33", metalness: 0.08, roughness: 0.65, opacity: 1, density: 1.04 },
   acrylic: { label: "Cast Acrylic Clear", color: "#bae6fd", metalness: 0.1, roughness: 0.08, opacity: 0.45, density: 1.18 }
 };
-var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
+var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）" };
+var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -32145,6 +32145,174 @@ function nxMergeSpheres(points, r, seg) {
 function nxPrismFlat(geo, n) {
   return (n && n <= 20) ? geo.toNonIndexed() : geo;
 }
+/* ----- 文字（立体）Ver.20261204.2.20 で追加 -----
+   文字列をキャンバスに描き、その輪郭をトレースして押し出した立体を作る。
+   フォントは端末のものを使うので、日本語もそのまま立体にできる。 */
+function nxTextTrace(alpha, w, h, thr) {
+  const inside = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : (alpha[y * w + x] >= thr ? 1 : 0);
+  const T = (x, y) => [2 * x + 1, 2 * y], R = (x, y) => [2 * x + 2, 2 * y + 1],
+        B = (x, y) => [2 * x + 1, 2 * y + 2], L = (x, y) => [2 * x, 2 * y + 1];
+  const CASES = {
+    1: [[L, B]], 2: [[B, R]], 3: [[L, R]], 4: [[T, R]], 5: [[T, R], [L, B]],
+    6: [[T, B]], 7: [[T, L]], 8: [[T, L]], 9: [[T, B]], 10: [[T, L], [B, R]],
+    11: [[T, R]], 12: [[L, R]], 13: [[B, R]], 14: [[L, B]]
+  };
+  const segs = [];
+  for (let y = 0; y < h - 1; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      const idx = (inside(x, y) << 3) | (inside(x + 1, y) << 2) | (inside(x + 1, y + 1) << 1) | inside(x, y + 1);
+      const c = CASES[idx];
+      if (!c) continue;
+      for (const pair of c) {
+        const a = pair[0](x, y), b = pair[1](x, y);
+        segs.push([a[0], a[1], b[0], b[1]]);
+      }
+    }
+  }
+  const key = (x, y) => x + "," + y;
+  const adj = new Map();
+  segs.forEach((s, i) => {
+    const k1 = key(s[0], s[1]), k2 = key(s[2], s[3]);
+    if (!adj.has(k1)) adj.set(k1, []);
+    if (!adj.has(k2)) adj.set(k2, []);
+    adj.get(k1).push(i); adj.get(k2).push(i);
+  });
+  const used = new Uint8Array(segs.length);
+  const loops = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const s = segs[i];
+    const pts = [[s[0], s[1]], [s[2], s[3]]];
+    let curKey = key(s[2], s[3]);
+    const startKey = key(s[0], s[1]);
+    let guard = segs.length + 2;
+    while (curKey !== startKey && guard-- > 0) {
+      const cand = adj.get(curKey) || [];
+      let nxt = -1;
+      for (const ci of cand) if (!used[ci]) { nxt = ci; break; }
+      if (nxt < 0) break;
+      used[nxt] = 1;
+      const ns = segs[nxt];
+      const np = (key(ns[0], ns[1]) === curKey) ? [ns[2], ns[3]] : [ns[0], ns[1]];
+      pts.push(np);
+      curKey = key(np[0], np[1]);
+    }
+    if (curKey === startKey && pts.length >= 4) {
+      pts.pop();
+      const real = pts.map((p) => [p[0] / 2, p[1] / 2]);
+      let area = 0;
+      for (let k = 0; k < real.length; k++) {
+        const a = real[k], b = real[(k + 1) % real.length];
+        area += a[0] * b[1] - b[0] * a[1];
+      }
+      loops.push({ pts: real, area: area / 2 });
+    }
+  }
+  return loops;
+}
+function nxTextPointInPoly(px, py, pts) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) c = !c;
+  }
+  return c;
+}
+function nxTextLoopsClassify(loops) {
+  return loops.map((lp, i) => {
+    let depth = 0;
+    loops.forEach((other, j) => {
+      if (i !== j && nxTextPointInPoly(lp.pts[0][0], lp.pts[0][1], other.pts)) depth++;
+    });
+    return { pts: lp.pts, area: lp.area, depth };
+  });
+}
+function nxTextDP(open, eps, keep) {
+  const stack = [[0, open.length - 1]];
+  keep[0] = keep[open.length - 1] = 1;
+  while (stack.length) {
+    const ab = stack.pop();
+    const a = ab[0], b = ab[1];
+    let dmax = 0, idx = -1;
+    const ax = open[a][0], ay = open[a][1];
+    const dx = open[b][0] - ax, dy = open[b][1] - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((open[i][0] - ax) * dy - (open[i][1] - ay) * dx) / len;
+      if (d > dmax) { dmax = d; idx = i; }
+    }
+    if (dmax > eps && idx > 0) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+  }
+}
+function nxTextSimplify(pts, eps) {
+  if (pts.length < 4) return pts;
+  let m = 0, dmax = -1;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
+    if (d > dmax) { dmax = d; m = i; }
+  }
+  if (m === 0) return pts;
+  const chainA = pts.slice(0, m + 1);
+  const chainB = pts.slice(m).concat([pts[0]]);
+  const keepA = new Uint8Array(chainA.length), keepB = new Uint8Array(chainB.length);
+  nxTextDP(chainA, eps, keepA);
+  nxTextDP(chainB, eps, keepB);
+  const out = [];
+  chainA.forEach((p, i) => { if (keepA[i]) out.push(p); });
+  chainB.forEach((p, i) => { if (keepB[i] && i !== 0 && i !== chainB.length - 1) out.push(p); });
+  return out.length >= 3 ? out : pts;
+}
+function nxTextGeometry(params) {
+  const str = String(params.textStr == null ? "" : params.textStr);
+  const size = Math.max(2, params.textSize || 20);   /* 文字の大きさ(mm) */
+  const thick = Math.max(0.5, params.thickness || 6); /* 厚さ(mm) */
+  if (!str.trim()) return new BoxGeometry(1, thick, 1);
+  const S = 10; /* px per mm */
+  const cv = document.createElement("canvas");
+  const g = cv.getContext("2d");
+  const font = "700 " + Math.round(size * S) + "px 'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP','Yu Gothic UI','Yu Gothic',sans-serif";
+  g.font = font;
+  const tw = Math.max(1, Math.ceil(g.measureText(str).width));
+  cv.width = Math.min(4096, tw + 16);
+  cv.height = Math.ceil(size * S * 1.6) + 16;
+  g.font = font;
+  g.fillStyle = "#ffffff";
+  g.textBaseline = "middle";
+  g.fillText(str, 8, cv.height / 2);
+  const img = g.getImageData(0, 0, cv.width, cv.height).data;
+  const alpha = new Uint8Array(cv.width * cv.height);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = img[i * 4 + 3];
+  const loops = nxTextLoopsClassify(nxTextTrace(alpha, cv.width, cv.height, 128))
+    .filter((l) => Math.abs(l.area) >= 3);
+  if (!loops.length) return new BoxGeometry(1, thick, 1);
+  const cx = cv.width / 2, cy = cv.height / 2;
+  const toVec = (pts) => nxTextSimplify(pts, 1.0).map((p) => new Vector2((p[0] - cx) / S, (cy - p[1]) / S));
+  const outers = loops.filter((l) => l.depth % 2 === 0);
+  const shapes = outers.map((o) => {
+    const sh = new Shape();
+    sh.setFromPoints(toVec(o.pts));
+    sh.closePath();
+    return sh;
+  });
+  loops.filter((l) => l.depth % 2 === 1).forEach((hole) => {
+    let best = -1, bestArea = Infinity;
+    outers.forEach((o, i) => {
+      if (nxTextPointInPoly(hole.pts[0][0], hole.pts[0][1], o.pts) && Math.abs(o.area) < bestArea) { bestArea = Math.abs(o.area); best = i; }
+    });
+    if (best >= 0) {
+      const path = new Path();
+      path.setFromPoints(toVec(hole.pts));
+      path.closePath();
+      shapes[best].holes.push(path);
+    }
+  });
+  const geo = new ExtrudeGeometry(shapes, { depth: thick, bevelEnabled: false, curveSegments: 6 });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -32220,6 +32388,8 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
       const curve = new CatmullRomCurve3(pts);
       return new TubeGeometry(curve, steps, params.wireRadius || 1.6, 12, false);
     }
+    case "text":
+      return nxTextGeometry(params);
     case "gear": {
       const teeth = Math.max(6, Math.round(params.teeth || 16));
       const mod = params.module || 2;
@@ -32526,6 +32696,8 @@ function getDefaultParams(type) {
       return { radius: 1.5 };
     case "gear":
       return { teeth: 18, module: 2, thickness: 8, boreRadius: 5 };
+    case "text":
+      return { textStr: "SELENE", textSize: 20, thickness: 6 };
     case "loft":
       return { bottomKind: "rect", topKind: "circle", width: 36, depth: 24, corner: 6, radius: 13, radiusZ: 10, sides: 6, rotation: 0, height: 30, segments: 48, customBottom: "-20,-20;20,-20;20,-10;-10,-10;-10,25;-20,25", customTop: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", useMid: 0, midKind: "circle", midRatio: 0.5, customMid: "15.2,4.9;4.1,5.7;0.0,16.0;-4.1,5.7;-15.2,4.9;-6.7,-2.2;-9.4,-12.9;0.0,-7.0;9.4,-12.9;6.7,-2.2", topOffsetX: 0, topOffsetZ: 0, bendAngle: 0, bendRadius: 60, useRail: 0, railPoints: "13,0;20,0.35;22,0.6;13,1", endWeightBottom: 1, endWeightTop: 1, endAngleBottom: 0, endAngleTop: 0 };
     default:
@@ -35494,6 +35666,248 @@ function nxFloodFace(w, startTri) {
   return seen;
 }
 
+/* ----- ピッタリ移動（スナップ移動）Ver.20261204.2.20 で追加 -----
+   面に近づくと、その面の中央と端（頂点）に□が出る。
+   1回目のクリックで「つかむ点」、2回目のクリックで「移動先の点」を決めると、
+   つかんだ点が移動先に重なるよう図形が寸法ぴったりに動く。
+   補助線どうしの交点も移動先にできる。ワイヤーフレーム表示では裏側の面も拾う。 */
+var nxSnap = {
+  active: false, stage: 0, node: null, grabPoint: null, hover: null,
+  group: new Group(), ray: new Raycaster(),
+  weldCache: new WeakMap(), faceCache: new Map(), lastSig: "",
+  texNorm: null, texHot: null, texPin: null
+};
+scene.add(nxSnap.group);
+function nxSnapMakeTex(kind) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 96;
+  const g = cv.getContext("2d");
+  if (kind === "hot") {
+    g.fillStyle = "rgba(251,146,60,0.92)";
+    g.fillRect(24, 24, 48, 48);
+    g.lineWidth = 7; g.strokeStyle = "#7c2d12"; g.strokeRect(24, 24, 48, 48);
+  } else if (kind === "pin") {
+    g.lineWidth = 9; g.strokeStyle = "#facc15"; g.strokeRect(20, 20, 56, 56);
+  } else {
+    g.lineWidth = 9; g.strokeStyle = "#22d3ee"; g.strokeRect(20, 20, 56, 56);
+  }
+  return new CanvasTexture(cv);
+}
+function nxSnapClearMarkers() {
+  nxSnap.group.traverse((o) => { if (o.material) o.material.dispose(); });
+  nxSnap.group.clear();
+}
+function nxSnapSegSeg(p1, q1, p2, q2) {
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+  const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  let s = 0, t = 0;
+  if (a <= 1e-9 && e <= 1e-9) { s = 0; t = 0; }
+  else if (a <= 1e-9) { t = Math.min(1, Math.max(0, f / e)); }
+  else if (e <= 1e-9) { s = Math.min(1, Math.max(0, -d1.dot(r) / a)); }
+  else {
+    const c = d1.dot(r), b = d1.dot(d2), denom = a * e - b * b;
+    s = denom > 1e-9 ? Math.min(1, Math.max(0, (b * f - c * e) / denom)) : 0;
+    t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
+    else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
+  }
+  const c1 = p1.clone().addScaledVector(d1, s), c2 = p2.clone().addScaledVector(d2, t);
+  return { dist: c1.distanceTo(c2), point: c1.add(c2).multiplyScalar(0.5) };
+}
+function nxSnapGuidePoints() {
+  const pts = [];
+  if (typeof nxGuides === "undefined" || !nxGuides.group.visible) return pts;
+  const lines = nxGuides.group.children.map((l) => {
+    const a = l.geometry.attributes.position;
+    return [new Vector3().fromBufferAttribute(a, 0), new Vector3().fromBufferAttribute(a, 1)];
+  });
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = i + 1; j < lines.length; j++) {
+      const r = nxSnapSegSeg(lines[i][0], lines[i][1], lines[j][0], lines[j][1]);
+      if (r.dist < 0.05 && !pts.some((p) => p.distanceToSquared(r.point) < 0.0001)) pts.push(r.point);
+    }
+  }
+  return pts;
+}
+function nxSnapFaceData(node, faceIndex) {
+  const geo = node.mesh.geometry;
+  let w = nxSnap.weldCache.get(geo);
+  if (!w) { w = nxGeoWeld(geo); nxSnap.weldCache.set(geo, w); }
+  const cacheKey = node.id + "|" + faceIndex;
+  const cached = nxSnap.faceCache.get(cacheKey);
+  if (cached && cached.geo === geo) return cached;
+  const region = nxFloodFace(w, faceIndex);
+  const vids = new Set();
+  let cx = 0, cy = 0, cz = 0, tc = 0;
+  region.forEach((t) => {
+    for (let e = 0; e < 3; e++) vids.add(w.tris[t * 3 + e]);
+    const info = nxTriInfo(w, t);
+    cx += info.c[0]; cy += info.c[1]; cz += info.c[2]; tc++;
+  });
+  const center = new Vector3(cx / Math.max(1, tc), cy / Math.max(1, tc), cz / Math.max(1, tc));
+  const uniq = [];
+  vids.forEach((id) => {
+    const p = new Vector3(w.verts[id * 3], w.verts[id * 3 + 1], w.verts[id * 3 + 2]);
+    if (!uniq.some((q) => q.distanceToSquared(p) < 0.0025)) uniq.push(p);
+  });
+  let cands;
+  if (uniq.length <= 10) {
+    cands = [{ p: center, kind: "center" }].concat(uniq.map((p) => ({ p, kind: "vert" })));
+  } else {
+    /* 丸い面など頂点が多い面は、中央＋円周の4点だけにする */
+    const n0 = nxTriInfo(w, faceIndex).n;
+    const n = new Vector3(n0[0], n0[1], n0[2]);
+    const ref = Math.abs(n.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
+    const u = new Vector3().crossVectors(ref, n).normalize();
+    const v = new Vector3().crossVectors(n, u).normalize();
+    const pick = (dir, sign) => {
+      let best = null, bd = -Infinity;
+      uniq.forEach((p) => { const d = p.clone().sub(center).dot(dir) * sign; if (d > bd) { bd = d; best = p; } });
+      return best;
+    };
+    const rim = [];
+    [pick(u, 1), pick(u, -1), pick(v, 1), pick(v, -1)].forEach((p) => {
+      if (p && !rim.some((q) => q.distanceToSquared(p) < 0.0025)) rim.push(p);
+    });
+    cands = [{ p: center, kind: "center" }].concat(rim.map((p) => ({ p, kind: "rim" })));
+  }
+  const data = { geo, cands };
+  if (nxSnap.faceCache.size > 300) nxSnap.faceCache.clear();
+  nxSnap.faceCache.set(cacheKey, data);
+  return data;
+}
+function nxSnapRenderMarkers(cands, best) {
+  let sig = best ? "B" : "-";
+  cands.forEach((c) => { sig += "|" + c.kind + ":" + c.p.x.toFixed(1) + "," + c.p.y.toFixed(1) + "," + c.p.z.toFixed(1); });
+  if (nxSnap.stage === 1 && nxSnap.grabPoint) sig += "#pin";
+  if (sig === nxSnap.lastSig) return;
+  nxSnap.lastSig = sig;
+  nxSnapClearMarkers();
+  if (!nxSnap.texNorm) {
+    nxSnap.texNorm = nxSnapMakeTex("norm");
+    nxSnap.texHot = nxSnapMakeTex("hot");
+    nxSnap.texPin = nxSnapMakeTex("pin");
+  }
+  cands.forEach((c) => {
+    const isBest = c === best;
+    const sp = new Sprite(new SpriteMaterial({ map: isBest ? nxSnap.texHot : nxSnap.texNorm, transparent: true, depthTest: false, sizeAttenuation: false }));
+    sp.position.copy(c.p);
+    const s = isBest ? 0.085 : 0.06;
+    sp.scale.set(s, s, 1);
+    sp.renderOrder = 999;
+    nxSnap.group.add(sp);
+  });
+  if (nxSnap.stage === 1 && nxSnap.grabPoint) {
+    const sp = new Sprite(new SpriteMaterial({ map: nxSnap.texPin, transparent: true, depthTest: false, sizeAttenuation: false }));
+    sp.position.copy(nxSnap.grabPoint);
+    sp.scale.set(0.075, 0.075, 1);
+    sp.renderOrder = 999;
+    nxSnap.group.add(sp);
+  }
+}
+function nxSnapBusyElsewhere() {
+  if (typeof nxDemo !== "undefined" && nxDemo.playing) return true;
+  if (typeof nxGuides !== "undefined" && nxGuides.armed) return true;
+  if (typeof nxTex !== "undefined" && nxTex.armed) return true;
+  if (typeof nxFA !== "undefined" && nxFA.node) return true;
+  if (typeof nxPP !== "undefined" && nxPP.stage !== 0) return true;
+  return false;
+}
+function nxSnapOnMove(e) {
+  if (!nxSnap.active || nxSnapBusyElsewhere()) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  nxSnap.ray.setFromCamera(new Vector2(nx, ny), activeCamera);
+  const bodies = getTopLevelBodies().filter((b) => b.visible !== false && b.mesh.visible);
+  const meshes = bodies.map((b) => b.mesh);
+  const wire = (typeof displayStyle !== "undefined" && displayStyle === "wireframe");
+  if (wire) meshes.forEach((m) => { m.userData._nxSnapSide = m.material.side; m.material.side = DoubleSide; });
+  let hits = [];
+  try { hits = nxSnap.ray.intersectObjects(meshes, false); } catch (err) { hits = []; }
+  if (wire) meshes.forEach((m) => { m.material.side = m.userData._nxSnapSide; });
+  let cands = [];
+  if (hits.length && hits[0].faceIndex != null) {
+    const node = bodies.find((b) => b.mesh === hits[0].object);
+    if (node) {
+      node.mesh.updateMatrixWorld(true);
+      const data = nxSnapFaceData(node, hits[0].faceIndex);
+      cands = data.cands.map((c) => ({ p: c.p.clone().applyMatrix4(node.mesh.matrixWorld), kind: c.kind, node }));
+    }
+  }
+  if (nxSnap.stage === 1) {
+    nxSnapGuidePoints().forEach((p) => cands.push({ p, kind: "guide", node: null }));
+  }
+  const v = new Vector3();
+  let best = null, bestD = 36;
+  cands.forEach((c) => {
+    v.copy(c.p).project(activeCamera);
+    const sx = (v.x * 0.5 + 0.5) * rect.width + rect.left;
+    const sy = (-v.y * 0.5 + 0.5) * rect.height + rect.top;
+    const d = Math.hypot(sx - e.clientX, sy - e.clientY);
+    if (d < bestD) { bestD = d; best = c; }
+  });
+  nxSnap.hover = best;
+  nxSnapRenderMarkers(cands, best);
+}
+renderer.domElement.addEventListener("pointermove", nxSnapOnMove);
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!nxSnap.active || e.button !== 0 || nxSnapBusyElsewhere()) return;
+  const c = nxSnap.hover;
+  if (!c) return;
+  if (nxSnap.stage === 0) {
+    if (!c.node || c.node.locked) return;
+    nxSnap.node = c.node;
+    nxSnap.grabPoint = c.p.clone();
+    nxSnap.stage = 1;
+    selectNodes([c.node.id]);
+    nxSnap.lastSig = "";
+    nxSnapOnMove(e);
+    showToast("つかみました。移動先の□をクリックしてください");
+  } else {
+    if (!nxSnap.node) { nxSnap.stage = 0; return; }
+    const delta = c.p.clone().sub(nxSnap.grabPoint);
+    nxSnap.node.mesh.position.add(delta);
+    saveHistorySnapshot();
+    updateInspectorUI(true);
+    showToast("ピッタリ移動しました");
+    nxSnap.stage = 0;
+    nxSnap.node = null;
+    nxSnap.grabPoint = null;
+    nxSnap.lastSig = "";
+    nxSnapOnMove(e);
+  }
+});
+function nxSnapSetActive(on) {
+  nxSnap.active = on;
+  const btn = document.getElementById("btn-snap-move");
+  if (btn) btn.classList.toggle("active", on);
+  if (typeof transformControls !== "undefined") transformControls.enabled = !on;
+  renderer.domElement.style.cursor = on ? "crosshair" : "";
+  if (!on) {
+    nxSnap.stage = 0;
+    nxSnap.node = null;
+    nxSnap.grabPoint = null;
+    nxSnap.hover = null;
+    nxSnapClearMarkers();
+    nxSnap.lastSig = "";
+  }
+  if (on) showToast("ピッタリ移動：動かしたい図形の面の□をクリック → 移動先の□をクリック");
+}
+document.getElementById("btn-snap-move").addEventListener("click", () => nxSnapSetActive(!nxSnap.active));
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !nxSnap.active) return;
+  if (nxSnap.stage === 1) {
+    nxSnap.stage = 0;
+    nxSnap.node = null;
+    nxSnap.grabPoint = null;
+    nxSnap.lastSig = "";
+    showToast("ピッタリ移動：つかむ点を選び直してください");
+  } else {
+    nxSnapSetActive(false);
+  }
+});
+
 /* ----- 面に模様（ハッチング・画像） Ver.20261203.2.17 で追加 ----- */
 var nxTex = { armed: false, imageTex: null };
 function nxTexMakeTexture() {
@@ -38030,11 +38444,7 @@ document.getElementById("btn-new").addEventListener("click", () => {
   document.getElementById("project-title").textContent = "Untitled_Assembly.selene";
   showToast("\u65B0\u3057\u3044\u30EF\u30FC\u30AF\u30B9\u30DA\u30FC\u30B9\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F");
 });
-document.getElementById("btn-demo-reset").addEventListener("click", () => {
-  loadDemoAssembly();
-  document.getElementById("project-title").textContent = "Precision_Gearbox_Assy.selene";
-  showToast("\u30D1\u30E9\u30E1\u30C8\u30EA\u30C3\u30AF \u30AE\u30A2\u30DC\u30C3\u30AF\u30B9 \u30A2\u30BB\u30F3\u30D6\u30EA\u3092\u8AAD\u307F\u8FBC\u307F\u307E\u3057\u305F");
-});
+document.getElementById("btn-demo-reset").addEventListener("click", () => { nxDemoTogglePanel(); });
 document.getElementById("btn-export-stl").addEventListener("click", () => {
   const roots = getTopLevelBodies().filter((b) => b.visible);
   if (roots.length === 0) {
@@ -46590,12 +47000,950 @@ else initJcapExtras();
    パネルは body 直下に置き position:fixed で出すため、
    リボンの横スクロール領域に切り取られることもない。
    ============================================================ */
+/* ----- デモ（自動再生）Ver.20261204.2.20 で追加、2.21 でステップと解説を増やし、
+   2.22 で題材を4本にした -----
+   「デモ」ボタンのパネルに、旧来のギアボックス読み込みと自動再生をまとめた。
+   自動再生は、赤いカーソルが実際のメニューを選んで目の前で組み立てる。
+   1ステップ1操作で、数字の意味まで説明する。説明を読む時間だけ止まる。
+   再生／一時停止／戻る／進む／停止／速度変更ができ、止めた所から
+   「ここから自分で作る」で編集を引き継げる。 */
+var nxDemo = { playing: false, paused: false, idx: 0, session: 0, snaps: [], speed: 1, started: false, scriptIdx: 0 };
+function nxDemoTogglePanel() {
+  const panel = document.getElementById("nx-demo-panel");
+  if (!panel) return;
+  panel.classList.toggle("hidden");
+}
+function nxDemoSteps() { return NX_DEMO_SCRIPTS[nxDemo.scriptIdx].steps; }
+function nxDemoSetCaption(text) {
+  const cap = document.getElementById("nx-demo-caption");
+  if (cap) cap.textContent = text || "";
+  const sub = document.getElementById("nx-demo-subtitle");
+  if (sub) {
+    sub.textContent = text || "";
+    sub.classList.toggle("hidden", !text);
+  }
+  nxDemoSetProgress();
+}
+function nxDemoSetProgress() {
+  const el = document.getElementById("nx-demo-progress");
+  if (el) el.textContent = nxDemo.started ? ("ステップ " + nxDemo.idx + " / " + nxDemoSteps().length) : "";
+}
+function nxDemoSetMaterial(b, key) {
+  const preset = (typeof MATERIALS !== "undefined") ? MATERIALS[key] : null;
+  if (!preset) return;
+  b.materialKey = key;
+  b.mesh.material.color.set(preset.color);
+  b.mesh.material.metalness = preset.metalness;
+  b.mesh.material.roughness = preset.roughness;
+  b.mesh.material.opacity = preset.opacity;
+  b.mesh.material.transparent = preset.opacity < 1;
+  if (typeof applyDisplayStyleToNode === "function") applyDisplayStyleToNode(b);
+}
+function nxDemoApplyTo(b, params, pos, matKey) {
+  if (!b) return;
+  if (params) Object.assign(b.params, params);
+  rebuildNodeGeometry(b);
+  if (pos) b.mesh.position.set(pos[0], pos[1], pos[2]);
+  if (matKey) nxDemoSetMaterial(b, matKey);
+  updateInspectorUI(true);
+  if (typeof updateOutlinerUI === "function") updateOutlinerUI();
+}
+function nxDemoSelected() {
+  return selectedIds.length ? findNodeById(selectedIds[0]) : null;
+}
+function nxDemoFindByType(type) {
+  const bodies = getTopLevelBodies().filter((b) => b.type === type);
+  return bodies.length ? bodies[bodies.length - 1] : null;
+}
+function nxDemoCreate(type, name, params, pos, matKey) {
+  const b = createCadNode({ name, type, params, position: pos, materialKey: matKey || "aluminum", skipHistory: true });
+  selectNodes([b.id]);
+  return b;
+}
+function nxDemoCursorEl() {
+  let el = document.getElementById("nx-demo-cursor");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "nx-demo-cursor";
+    el.style.cssText = "position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#ef4444;border:3px solid #ffffff;box-shadow:0 2px 10px rgba(0,0,0,.55);z-index:9998;pointer-events:none;display:none;transition:left .8s ease,top .8s ease;";
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function nxDemoAlive(session) { return nxDemo.session === session && nxDemo.playing; }
+function nxDemoRawSleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+async function nxDemoSleep(ms, session) {
+  let left = ms / (nxDemo.speed || 1);
+  while (left > 0) {
+    if (!nxDemoAlive(session)) return false;
+    if (nxDemo.paused) { await nxDemoRawSleep(120); continue; }
+    const stepMs = Math.min(100, left);
+    await nxDemoRawSleep(stepMs);
+    left -= stepMs;
+  }
+  return nxDemoAlive(session);
+}
+function nxDemoCursorTo(x, y, session) {
+  return new Promise((res) => {
+    const el = nxDemoCursorEl();
+    el.style.display = "block";
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    setTimeout(() => res(nxDemoAlive(session)), 850 / (nxDemo.speed || 1));
+  });
+}
+function nxDemoCursorToEl(el, session) {
+  const r = el.getBoundingClientRect();
+  return nxDemoCursorTo(r.left + r.width / 2, r.top + r.height / 2, session);
+}
+function nxDemoRipple(el) {
+  const r = el.getBoundingClientRect();
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;left:" + (r.left + r.width / 2 - 5) + "px;top:" + (r.top + r.height / 2 - 5) + "px;width:10px;height:10px;border-radius:50%;border:3px solid #f59e0b;z-index:9998;pointer-events:none;";
+  document.body.appendChild(d);
+  const anim = d.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(7)", opacity: 0 }], { duration: 520, easing: "ease-out" });
+  anim.onfinish = () => d.remove();
+  el.style.outline = "2px solid #f59e0b";
+  setTimeout(() => { el.style.outline = ""; }, 480);
+}
+/* ドロップダウンの中のボタンを、親を開いてからクリックする共通処理 */
+async function nxDemoClickEl(btn, session) {
+  if (!btn) return false;
+  const panel = btn.closest(".dd-panel");
+  if (panel && !panel.classList.contains("open")) {
+    const dd = btn.closest(".ribbon-dd");
+    const parent = dd ? dd.querySelector(".dd-parent") : null;
+    if (parent) {
+      if (!await nxDemoCursorToEl(parent, session)) return false;
+      nxDemoRipple(parent);
+      parent.click();
+      if (!await nxDemoSleep(600, session)) return false;
+    }
+  }
+  if (!await nxDemoCursorToEl(btn, session)) return false;
+  nxDemoRipple(btn);
+  btn.click();
+  if (!await nxDemoSleep(700, session)) return false;
+  return true;
+}
+function nxDemoClickAdd(type, session) {
+  return nxDemoClickEl(document.querySelector('[data-add="' + type + '"]'), session);
+}
+function nxDemoClickBtn(sel, session) {
+  return nxDemoClickEl(document.querySelector(sel), session);
+}
+async function nxDemoCamIso(session) {
+  const cv = renderer.domElement;
+  const r = cv.getBoundingClientRect();
+  if (!await nxDemoCursorTo(r.left + r.width * 0.62, r.top + r.height * 0.4, session)) return false;
+  if (typeof setStandardView === "function") setStandardView("iso");
+  return nxDemoSleep(300, session);
+}
+/* 歯車の輪郭点列：歯数とモジュールから、歯先・歯元の円を行き来する点を計算する */
+function nxDemoGearPoints(teeth, mod) {
+  const rp = teeth * mod / 2;
+  const rt = rp + mod;
+  const rr = rp - 1.25 * mod;
+  const pts = [];
+  const P = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * P;
+    [[rr, 0], [rt, 0.30], [rt, 0.52], [rr, 0.82]].forEach((seg) => {
+      const t = a + seg[1] * P;
+      pts.push({ x: Math.round(seg[0] * Math.cos(t) * 100) / 100, y: Math.round(seg[0] * Math.sin(t) * 100) / 100 });
+    });
+  }
+  return pts;
+}
+
+/* 材質プリセットに無い色を直接塗る（ワインの赤など）。保存データに色も残る */
+function nxDemoPaint(b, color, roughness, metalness, opacity) {
+  if (!b) return;
+  b.mesh.material.color.set(color);
+  if (roughness != null) b.mesh.material.roughness = roughness;
+  if (metalness != null) b.mesh.material.metalness = metalness;
+  if (opacity != null) {
+    b.mesh.material.opacity = opacity;
+    b.mesh.material.transparent = opacity < 1;
+  }
+  if (typeof applyDisplayStyleToNode === "function") applyDisplayStyleToNode(b);
+}
+/* スプーンの輪郭（上から見た形）：柄＋楕円のくぼみ部分 */
+function nxDemoSpoonPoints() {
+  const pts = [];
+  pts.push({ x: -70, y: -3.5 });
+  pts.push({ x: 4, y: -5.5 });
+  const cx = 38, rx = 32, ry = 24;
+  for (let a = -160; a <= 160; a += 16) {
+    const t = a * Math.PI / 180;
+    pts.push({ x: Math.round((cx + rx * Math.cos(t)) * 10) / 10, y: Math.round((ry * Math.sin(t)) * 10) / 10 });
+  }
+  pts.push({ x: 4, y: 5.5 });
+  pts.push({ x: -70, y: 3.5 });
+  return pts;
+}
+/* 回転体の断面プロファイル [[半径, 高さ], ...] を点列にする */
+function nxDemoProfile(list) {
+  return list.map((pr) => ({ x: pr[0], y: pr[1] }));
+}
+/* ステップは「1ステップ1操作」。ui = カーソルで実際に操作する経路、
+   act = 巻き戻し・早送りのときに裏で同じ結果を作る経路。 */
+const NX_DEMO_SCRIPTS = [
+  {
+    id: "intro",
+    title: "入門：ギアとばねの組み立て",
+    steps: [
+      {
+        cap: "自動再生デモです。板の上にギア・軸・ばねを組み立てます。操作は全部、この赤いカーソルが代わりにやります。まず全体の流れを見てください",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "土台の板を置きます。リボンの「立体」から「直方体」を選びます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("box", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), null, [0, 10, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("box", "土台プレート", getDefaultParams("box"), [0, 10, 0], "aluminum"); }
+      },
+      {
+        cap: "板の大きさを変えます。幅130mm・奥行き95mm・厚さ12mmです。右側の設定で数字を変えると、その場で形が変わります",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { width: 130, height: 12, depth: 95, topWidth: 130, topDepth: 95 }, [0, 6, 0], null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("box"), { width: 130, height: 12, depth: 95, topWidth: 130, topDepth: 95 }, [0, 6, 0], null); }
+      },
+      {
+        cap: "板の角を「面取り」します。面取りとは、角を斜めに少し削ることです。手で持っても痛くなく、見た目もきれいになります。今回は2mm削ります",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { chamfer: 2 }, null, null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("box"), { chamfer: 2 }, null, null); }
+      },
+      {
+        cap: "ギア（平歯車）を置きます。リボンの「立体」から「ギア」を選びます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("gear", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), null, [25, 16, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("gear", "ギア", getDefaultParams("gear"), [25, 16, 0], "aluminum"); }
+      },
+      {
+        cap: "ギアの歯を決めます。歯車の形は「歯数」と「モジュール（歯の大きさ）」で決まります。歯数18・モジュール3.2だと、直径の目安は18×3.2＝約58mmです。真ん中の穴は、後で軸を通すので半径8mmにします",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { teeth: 18, module: 3.2, thickness: 11, boreRadius: 8 }, [25, 17.5, 0], null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("gear"), { teeth: 18, module: 3.2, thickness: 11, boreRadius: 8 }, [25, 17.5, 0], null); }
+      },
+      {
+        cap: "ギアを板の中央へ動かして、色を真鍮（しんちゅう）色に変えます",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), null, [0, 17.5, 0], "brass"); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("gear"), null, [0, 17.5, 0], "brass"); }
+      },
+      {
+        cap: "中心に軸（円柱）を立てます。リボンの「立体」から「円柱」を選びます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), null, [0, 24.5, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "軸", getDefaultParams("cylinder"), [0, 24.5, 0], "aluminum"); }
+      },
+      {
+        cap: "軸の太さと長さを変えます。半径はギアの穴と同じ8mmなので、ぴったり通ります。長さは52mmです。色は鋼（はがね）色にします",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { radiusTop: 8, radiusBottom: 8, height: 52, segments: 36 }, [0, 38, 0], "steel"); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("cylinder"), { radiusTop: 8, radiusBottom: 8, height: 52, segments: 36 }, [0, 38, 0], "steel"); }
+      },
+      {
+        cap: "ばね（らせん）を置きます。リボンの「立体」から「らせん」を選びます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("helix", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), null, [0, 24.5, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("helix", "ばね", getDefaultParams("helix"), [0, 24.5, 0], "aluminum"); }
+      },
+      {
+        cap: "ばねの形を決めます。らせんは「コイル半径（輪の大きさ）」「線の太さ」「ピッチ（1巻きで上がる高さ）」「巻き数」で決まります。高さはピッチ7.5×巻き数4＝30mmです。軸のまわりに置いて、チタン色にします",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { coilRadius: 13.5, wireRadius: 2.1, pitch: 7.5, turns: 4 }, [0, 38, 0], "titanium"); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("helix"), { coilRadius: 13.5, wireRadius: 2.1, pitch: 7.5, turns: 4 }, [0, 38, 0], "titanium"); }
+      },
+      {
+        cap: "完成です。「戻る」でステップを巻き戻して見直したり、「ここから自分で作る」で止めた所から続きを作ったりできます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "gear",
+    title: "ギアをゼロから作る",
+    steps: [
+      {
+        cap: "ギアを、部品を使わずゼロから作ります。やることは「歯の輪郭を描いて、押し出す」だけです。まず、歯の設計から始めます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "歯数は12にします。少ない方が歯の形がよく分かります。歯の大きさ（モジュール）は4です。すると「ピッチ円」の直径は12×4＝48mm。この円の上で、歯と歯がかみ合います",
+        ui: async (s) => { return nxDemoSleep(600, s); },
+        act: () => {}
+      },
+      {
+        cap: "歯の出っ張り（歯先）はピッチ円からモジュール1つ分＝4mm外側、歯の根元は少し深く、約5mm内側まで掘ります。つまり外側の半径28mm、根元の半径19mmの間を行き来する輪郭を描きます",
+        ui: async (s) => { return nxDemoSleep(600, s); },
+        act: () => {}
+      },
+      {
+        cap: "スケッチを開きます。左の「スケッチ」タブで、平面に輪郭を描きます",
+        ui: async (s) => { return nxDemoClickBtn("#btn-open-sketch", s); },
+        act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
+      },
+      {
+        cap: "輪郭の点を打ちます。歯1枚分は「根元→歯先→歯先→根元」の4点です。これを12枚分、ぐるりと打ちます。点がつながって、歯車の形が見えてきました",
+        ui: async (s) => {
+          const pts = nxDemoGearPoints(12, 4);
+          sketchPoints = [];
+          for (let i = 0; i < 4; i++) {
+            sketchPoints = sketchPoints.concat(pts.slice(i * 12, (i + 1) * 12));
+            if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+            if (!await nxDemoSleep(800, s)) return false;
+          }
+          return true;
+        },
+        act: () => { sketchPoints = nxDemoGearPoints(12, 4); }
+      },
+      {
+        cap: "輪郭を12mm押し出して、立体にします。スケッチの「押し出し」を押します",
+        ui: async (s) => {
+          const d = document.getElementById("sketch-depth");
+          if (d) d.value = "12";
+          const b = document.getElementById("sketch-bevel");
+          if (b) b.value = "0";
+          return nxDemoClickBtn("#btn-sketch-extrude", s);
+        },
+        act: () => {
+          const b = createCadNode({ name: "ギア（手作り）", type: "extrude", params: { depth: 12, bevel: 0 }, rawGeoData: { points: nxDemoGearPoints(12, 4).map((p) => ({ ...p })) }, position: [0, 6, 0], materialKey: "anodized_blue" });
+          selectNodes([b.id]);
+        }
+      },
+      {
+        cap: "真ん中に、軸を通す穴を開けます。半径6mmの円柱を、切り取り用に置きます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 6, radiusBottom: 6, height: 24, segments: 36 }, [0, 6, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "穴あけ用", { radiusTop: 6, radiusBottom: 6, height: 24, segments: 36 }, [0, 6, 0], "aluminum"); }
+      },
+      {
+        cap: "ギアと円柱を選んで、「切り取り」を実行します。円柱の形のまま穴が開きます",
+        ui: async (s) => {
+          const gear = nxDemoFindByType("extrude");
+          const cyl = nxDemoFindByType("cylinder");
+          if (!gear || !cyl) return false;
+          selectNodes([gear.id, cyl.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const gear = nxDemoFindByType("extrude");
+          const cyl = nxDemoFindByType("cylinder");
+          if (gear && cyl) { selectNodes([gear.id, cyl.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "手作りギアの完成です。歯数を増やしたければ、点の数を増やすだけです。「ギア」部品の中でも、同じ考え方で歯が作られています",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "spring",
+    title: "ばねをゼロから作る",
+    steps: [
+      {
+        cap: "ばねをゼロから作ります。ばねは「太い針金を、らせん状に巻いたもの」です。決める数字は4つだけ。線の太さ、コイルの大きさ、ピッチ、巻き数です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "まず1本置きます。リボンの「立体」から「らせん」を選びます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("helix", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), null, [-32, 12.5, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("helix", "ばね1", getDefaultParams("helix"), [-32, 12.5, 0], "aluminum"); }
+      },
+      {
+        cap: "線の太さを変えます。半径1.6mm→3mmです。線が太いほど、硬いばねになります。押しても曲がりにくくなる、と考えてください",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { wireRadius: 3 }, null, null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("helix"), { wireRadius: 3 }, null, null); }
+      },
+      {
+        cap: "コイル（輪）の大きさを変えます。半径12mm→9mmです。輪が小さいほど、硬いばねになります",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { coilRadius: 9 }, null, null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("helix"), { coilRadius: 9 }, null, null); }
+      },
+      {
+        cap: "ピッチと巻き数を変えます。ピッチは「1巻きで上がる高さ」で、今は8mm。巻き数6だと、高さは8×6＝48mmです。巻き数が多いほど、よく伸びる（伸びしろの大きい）ばねになります",
+        ui: async (s) => { nxDemoApplyTo(nxDemoSelected(), { pitch: 8, turns: 6 }, [-32, 24, 0], null); return nxDemoSleep(400, s); },
+        act: () => { nxDemoApplyTo(nxDemoFindByType("helix"), { pitch: 8, turns: 6 }, [-32, 24, 0], null); }
+      },
+      {
+        cap: "比べるために、柔らかいばねをもう1本作ります。細い線（半径1.2mm）と大きな輪（半径16mm）です",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("helix", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { coilRadius: 16, wireRadius: 1.2, pitch: 10, turns: 6 }, [32, 30, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("helix", "ばね2（柔らかい）", { coilRadius: 16, wireRadius: 1.2, pitch: 10, turns: 6 }, [32, 30, 0], "aluminum"); }
+      },
+      {
+        cap: "まとめです。硬さは「線の太さ」と「コイルの大きさ」で、伸び具合は「巻き数」と「ピッチ」で調整します。左が硬いばね、右が柔らかいばねです",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "bolt",
+    title: "ボルトとネジ山を作る",
+    steps: [
+      {
+        cap: "ボルトを作ります。ボルトは「頭」「軸」「ネジ山」の3つでできています。ネジ山の正体は、軸に巻きついた「らせんの出っ張り」です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "軸を作ります。太さ10mmのボルト（M10）なので、円柱の半径は5mm、長さは40mmです",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5, radiusBottom: 5, height: 40, segments: 36 }, [0, 20, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "軸", { radiusTop: 5, radiusBottom: 5, height: 40, segments: 36 }, [0, 20, 0], "steel"); }
+      },
+      {
+        cap: "頭を作ります。円柱の「分割数」を6にすると、六角形になります。これがスパナで回す頭です。高さは7mmです",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 9, radiusBottom: 9, height: 7, segments: 6 }, [0, 43.5, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "頭", { radiusTop: 9, radiusBottom: 9, height: 7, segments: 6 }, [0, 43.5, 0], "steel"); }
+      },
+      {
+        cap: "ネジ山の決め手は「ピッチ」です。ピッチとは、ネジが1回転で進む距離のこと。M10の並目（ふつうのネジ）は1.5mmです。細かいほど緩みにくく、粗いほど早く締まります",
+        ui: async (s) => { return nxDemoSleep(600, s); },
+        act: () => {}
+      },
+      {
+        cap: "ネジ山を巻きます。「らせん」を、軸と同じ半径5mmで、ピッチ1.5mm・20巻きにします。高さは1.5×20＝30mm分がネジ山になります。本物の山は三角形ですが、ここでは丸い線で近似します",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("helix", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { coilRadius: 5, wireRadius: 0.85, pitch: 1.5, turns: 20 }, [0, 20, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("helix", "ネジ山", { coilRadius: 5, wireRadius: 0.85, pitch: 1.5, turns: 20 }, [0, 20, 0], "steel"); }
+      },
+      {
+        cap: "3つの部品を全部選んで、「結合」で1つにします",
+        ui: async (s) => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          return nxDemoClickBtn("#btn-csg-union", s);
+        },
+        act: () => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          performBooleanCSG("union");
+        }
+      },
+      {
+        cap: "ボルトの完成です。長さを変えたければ軸と巻き数を、太さを変えたければ軸の半径とコイル半径を、同じだけ変えてください",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  }
+  ,
+  {
+    id: "spoon",
+    title: "スプーンを作る",
+    steps: [
+      {
+        cap: "入門書の定番、スプーンを作ります。作り方は「上から見た形を描く→薄く押し出す→くぼみを掘る」の3手です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "スケッチを開きます。上から見たスプーンの輪郭を描きます",
+        ui: async (s) => { return nxDemoClickBtn("#btn-open-sketch", s); },
+        act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
+      },
+      {
+        cap: "輪郭の点を打ちます。細い柄から、丸いくぼみの部分へ。全体の長さは約140mmです",
+        ui: async (s) => {
+          const pts = nxDemoSpoonPoints();
+          sketchPoints = [];
+          for (let i = 0; i < pts.length; i += 6) {
+            sketchPoints = sketchPoints.concat(pts.slice(i, i + 6));
+            if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+            if (!await nxDemoSleep(600, s)) return false;
+          }
+          return true;
+        },
+        act: () => { sketchPoints = nxDemoSpoonPoints(); }
+      },
+      {
+        cap: "輪郭を3mmだけ押し出して、薄い板状にします",
+        ui: async (s) => {
+          const d = document.getElementById("sketch-depth");
+          if (d) d.value = "3";
+          const b = document.getElementById("sketch-bevel");
+          if (b) b.value = "0";
+          return nxDemoClickBtn("#btn-sketch-extrude", s);
+        },
+        act: () => {
+          const b = createCadNode({ name: "スプーン", type: "extrude", params: { depth: 3, bevel: 0 }, rawGeoData: { points: nxDemoSpoonPoints().map((p) => ({ ...p })) }, position: [0, 1.5, 0], materialKey: "steel" });
+          selectNodes([b.id]);
+        }
+      },
+      {
+        cap: "くぼみを掘る道具として、楕円球を置きます。スプーンの丸い部分に、少しだけめり込ませるのがコツです",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("ellipsoid", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { rx: 26, ry: 8, rz: 18, segments: 32 }, [38, 8.8, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("ellipsoid", "くぼみ用", { rx: 26, ry: 8, rz: 18, segments: 32 }, [38, 8.8, 0], "aluminum"); }
+      },
+      {
+        cap: "スプーンと楕円球を選んで「切り取り」します。楕円球の底の形が、そのままくぼみになります",
+        ui: async (s) => {
+          const base = nxDemoFindByType("extrude");
+          const tool = nxDemoFindByType("ellipsoid");
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const base = nxDemoFindByType("extrude");
+          const tool = nxDemoFindByType("ellipsoid");
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "スプーンの完成です。輪郭の描き方ひとつで、フォークやバターナイフにも応用できます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "wineglass",
+    title: "ワイングラスを作る（ワイン入り）",
+    steps: [
+      {
+        cap: "ワイングラスを作ります。グラスもワインも「回転体」です。半分の断面を描いて、ぐるりと1回転させると出来上がります",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "スケッチを開いて、グラスの断面（右半分）を描きます。台座→細い脚→ふくらんだカップ、という順に点を打ちます",
+        ui: async (s) => { return nxDemoClickBtn("#btn-open-sketch", s); },
+        act: () => { if (typeof switchLeftTab === "function") switchLeftTab("sketch"); }
+      },
+      {
+        cap: "断面の点を打ちます。高さは約112mmです",
+        ui: async (s) => {
+          const pts = nxDemoProfile([[0.2, 0], [30, 0], [31, 2.5], [8, 5], [5.5, 8], [5, 45], [7, 52], [16, 58], [26, 68], [33, 82], [36.5, 98], [37, 112]]);
+          sketchPoints = [];
+          for (let i = 0; i < pts.length; i += 4) {
+            sketchPoints = sketchPoints.concat(pts.slice(i, i + 4));
+            if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+            if (!await nxDemoSleep(600, s)) return false;
+          }
+          return true;
+        },
+        act: () => { sketchPoints = nxDemoProfile([[0.2, 0], [30, 0], [31, 2.5], [8, 5], [5.5, 8], [5, 45], [7, 52], [16, 58], [26, 68], [33, 82], [36.5, 98], [37, 112]]); }
+      },
+      {
+        cap: "「回転体」を押します。断面がY軸のまわりを360度回って、グラスの形になります。材質は半透明のアクリルにして、ガラスらしくします",
+        ui: async (s) => {
+          if (!await nxDemoClickBtn("#btn-sketch-revolve", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { segments: 64 }, [0, 56, 0], "acrylic");
+          return true;
+        },
+        act: () => {
+          const b = createCadNode({ name: "ワイングラス", type: "revolve", params: { segments: 64 }, rawGeoData: { points: nxDemoProfile([[0.2, 0], [30, 0], [31, 2.5], [8, 5], [5.5, 8], [5, 45], [7, 52], [16, 58], [26, 68], [33, 82], [36.5, 98], [37, 112]]) }, position: [0, 56, 0], materialKey: "acrylic" });
+          selectNodes([b.id]);
+        }
+      },
+      {
+        cap: "次にワインを注ぎます。ワインも回転体です。カップの内側より少し小さい断面を描きます。表面は、半径ごとに高さを少し変えて、波打たせます",
+        ui: async (s) => {
+          const pts = nxDemoProfile([[0.2, 60], [20, 62], [28, 70], [32, 82], [33.5, 92], [24, 93.2], [15, 91.8], [7, 93], [0.2, 92.2]]);
+          sketchPoints = pts;
+          if (typeof drawSketchCanvas === "function") drawSketchCanvas();
+          return nxDemoSleep(600, s);
+        },
+        act: () => { sketchPoints = nxDemoProfile([[0.2, 60], [20, 62], [28, 70], [32, 82], [33.5, 92], [24, 93.2], [15, 91.8], [7, 93], [0.2, 92.2]]); }
+      },
+      {
+        cap: "ワインを回転体にして、深い赤色に塗ります。グラスの中で波打つ表面が見えます",
+        ui: async (s) => {
+          if (!await nxDemoClickBtn("#btn-sketch-revolve", s)) return false;
+          const b = nxDemoSelected();
+          nxDemoApplyTo(b, { segments: 64 }, [0, 76.6, 0], null);
+          nxDemoPaint(b, "#6d071a", 0.12, 0.05, 1);
+          return true;
+        },
+        act: () => {
+          const b = createCadNode({ name: "ワイン", type: "revolve", params: { segments: 64 }, rawGeoData: { points: nxDemoProfile([[0.2, 60], [20, 62], [28, 70], [32, 82], [33.5, 92], [24, 93.2], [15, 91.8], [7, 93], [0.2, 92.2]]) }, position: [0, 76.6, 0], materialKey: "anodized_blue" });
+          selectNodes([b.id]);
+          nxDemoPaint(b, "#6d071a", 0.12, 0.05, 1);
+        }
+      },
+      {
+        cap: "ワイングラスの完成です。回転体は、花瓶・コップ・ボウルなど、丸い物の基本形です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "exam-shaft",
+    title: "検定レベル課題1：段付き軸（キー溝つき）",
+    steps: [
+      {
+        cap: "CAD利用技術者検定1級レベルの練習課題です。図面の寸法を読みながら、段付き軸を作ります。寸法は「太さ（直径）×長さ」で読みます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "1段目：直径40mm・長さ30mmの円柱を、横向きに置きます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          const b = nxDemoSelected();
+          nxDemoApplyTo(b, { radiusTop: 20, radiusBottom: 20, height: 30, segments: 48 }, [15, 20, 0], "steel");
+          if (b) b.mesh.rotation.z = Math.PI / 2;
+          return true;
+        },
+        act: () => {
+          const b = nxDemoCreate("cylinder", "軸1段目", { radiusTop: 20, radiusBottom: 20, height: 30, segments: 48 }, [15, 20, 0], "steel");
+          b.mesh.rotation.z = Math.PI / 2;
+        }
+      },
+      {
+        cap: "2段目：直径28mm・長さ35mmを、1段目の右につなげます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          const b = nxDemoSelected();
+          nxDemoApplyTo(b, { radiusTop: 14, radiusBottom: 14, height: 35, segments: 48 }, [47.5, 20, 0], "steel");
+          if (b) b.mesh.rotation.z = Math.PI / 2;
+          return true;
+        },
+        act: () => {
+          const b = nxDemoCreate("cylinder", "軸2段目", { radiusTop: 14, radiusBottom: 14, height: 35, segments: 48 }, [47.5, 20, 0], "steel");
+          b.mesh.rotation.z = Math.PI / 2;
+        }
+      },
+      {
+        cap: "3段目：直径20mm・長さ25mmです。全長は30＋35＋25＝90mmになりました",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          const b = nxDemoSelected();
+          nxDemoApplyTo(b, { radiusTop: 10, radiusBottom: 10, height: 25, segments: 48 }, [77.5, 20, 0], "steel");
+          if (b) b.mesh.rotation.z = Math.PI / 2;
+          return true;
+        },
+        act: () => {
+          const b = nxDemoCreate("cylinder", "軸3段目", { radiusTop: 10, radiusBottom: 10, height: 25, segments: 48 }, [77.5, 20, 0], "steel");
+          b.mesh.rotation.z = Math.PI / 2;
+        }
+      },
+      {
+        cap: "3つの段を「結合」して、1本の軸にします",
+        ui: async (s) => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          return nxDemoClickBtn("#btn-csg-union", s);
+        },
+        act: () => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          performBooleanCSG("union");
+        }
+      },
+      {
+        cap: "キー溝を掘ります。キーは「回転を伝えるための溝」です。幅8mm・深さ6mm・長さ20mmの直方体を、1段目の上に置きます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("box", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { width: 20, height: 6, depth: 8, topWidth: 20, topDepth: 8 }, [15, 37, 0], null);
+          return true;
+        },
+        act: () => { nxDemoCreate("box", "キー溝用", { width: 20, height: 6, depth: 8, topWidth: 20, topDepth: 8 }, [15, 37, 0], "aluminum"); }
+      },
+      {
+        cap: "軸と直方体を選んで「切り取り」します。キー溝が掘れました",
+        ui: async (s) => {
+          const base = nxDemoFindByType("csg") || getTopLevelBodies()[0];
+          const tool = nxDemoFindByType("box");
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const base = nxDemoFindByType("csg") || getTopLevelBodies()[0];
+          const tool = nxDemoFindByType("box");
+          if (base && tool) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "段付き軸の完成です。検定では、このような「寸法を読む→手順を考える→作る」の流れが問われます",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  },
+  {
+    id: "exam-flange",
+    title: "検定レベル課題2：フランジ",
+    steps: [
+      {
+        cap: "検定1級レベルの練習課題2つ目、フランジです。円盤・ハブ（中心の出っ張り）・中心穴・ボルト穴4つ、という構成です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      },
+      {
+        cap: "円盤：直径110mm・厚さ14mmの円柱を置きます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 55, radiusBottom: 55, height: 14, segments: 64 }, [0, 7, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "円盤", { radiusTop: 55, radiusBottom: 55, height: 14, segments: 64 }, [0, 7, 0], "steel"); }
+      },
+      {
+        cap: "ハブ：直径48mm・高さ16mmを、円盤の上に重ねます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 24, radiusBottom: 24, height: 16, segments: 48 }, [0, 22, 0], "steel");
+          return true;
+        },
+        act: () => { nxDemoCreate("cylinder", "ハブ", { radiusTop: 24, radiusBottom: 24, height: 16, segments: 48 }, [0, 22, 0], "steel"); }
+      },
+      {
+        cap: "円盤とハブを「結合」します",
+        ui: async (s) => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          return nxDemoClickBtn("#btn-csg-union", s);
+        },
+        act: () => {
+          selectNodes(getTopLevelBodies().map((b) => b.id));
+          performBooleanCSG("union");
+        }
+      },
+      {
+        cap: "中心穴：直径22mmの円柱で切り取ります",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 11, radiusBottom: 11, height: 34, segments: 48 }, [0, 15, 0], null);
+          const base = nxDemoFindByType("csg") || getTopLevelBodies()[0];
+          const tool = nxDemoSelected();
+          if (!base || !tool || base.id === tool.id) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("cylinder", "中心穴用", { radiusTop: 11, radiusBottom: 11, height: 34, segments: 48 }, [0, 15, 0], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "ボルト穴を4つ開けます。穴の位置は「PCD（ピッチ円直径）84mm」の円の上、45度ずつの位置です。1つ目の穴を切り取ります",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [29.7, 7, 29.7], null);
+          const base = getTopLevelBodies().find((b) => b.id !== nxDemoSelected().id);
+          const tool = nxDemoSelected();
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("cylinder", "ボルト穴用", { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [29.7, 7, 29.7], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "2つ目の穴です。残りも同じ手順で開けます",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [-29.7, 7, 29.7], null);
+          const base = getTopLevelBodies().find((b) => b.id !== nxDemoSelected().id);
+          const tool = nxDemoSelected();
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("cylinder", "ボルト穴用", { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [-29.7, 7, 29.7], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "3つ目の穴です",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [-29.7, 7, -29.7], null);
+          const base = getTopLevelBodies().find((b) => b.id !== nxDemoSelected().id);
+          const tool = nxDemoSelected();
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("cylinder", "ボルト穴用", { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [-29.7, 7, -29.7], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "4つ目、最後の穴です",
+        ui: async (s) => {
+          if (!await nxDemoClickAdd("cylinder", s)) return false;
+          nxDemoApplyTo(nxDemoSelected(), { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [29.7, 7, -29.7], null);
+          const base = getTopLevelBodies().find((b) => b.id !== nxDemoSelected().id);
+          const tool = nxDemoSelected();
+          if (!base || !tool) return false;
+          selectNodes([base.id, tool.id]);
+          return nxDemoClickBtn("#btn-csg-subtract", s);
+        },
+        act: () => {
+          const tool = nxDemoCreate("cylinder", "ボルト穴用", { radiusTop: 5.5, radiusBottom: 5.5, height: 18, segments: 32 }, [29.7, 7, -29.7], "aluminum");
+          const base = getTopLevelBodies().find((b) => b.id !== tool.id);
+          if (base) { selectNodes([base.id, tool.id]); performBooleanCSG("subtract"); }
+        }
+      },
+      {
+        cap: "フランジの完成です。PCDのように、穴の位置を「円の直径」で指定するのは、図面の基本の読み方です",
+        ui: (s) => nxDemoCamIso(s),
+        act: () => {}
+      }
+    ]
+  }
+];
+async function nxDemoRun(session) {
+  while (nxDemoAlive(session) && nxDemo.idx < nxDemoSteps().length) {
+    if (nxDemo.paused) { await nxDemoRawSleep(120); continue; }
+    const step = nxDemoSteps()[nxDemo.idx];
+    nxDemoSetCaption(step.cap);
+    /* 説明を読む時間だけ待ってから操作する（文字数で調整） */
+    const readMs = Math.min(7000, Math.max(2200, step.cap.length * 120));
+    if (!await nxDemoSleep(readMs, session)) return;
+    const ok = step.ui ? await step.ui(session) : true;
+    if (!nxDemoAlive(session)) return;
+    if (ok === false) return;
+    /* act は早送り専用。再生中は ui が実操作するので、ここでは呼ばない */
+    nxDemo.idx++;
+    nxDemo.snaps[nxDemo.idx] = JSON.stringify(serializeScene());
+    nxDemoSetProgress();
+    if (!await nxDemoSleep(1000, session)) return;
+  }
+  if (nxDemoAlive(session)) {
+    nxDemo.playing = false;
+    nxDemoCursorEl().style.display = "none";
+    nxDemoSetCaption("終わりです。巻き戻して見ることも、ここから自分で作ることもできます");
+  }
+}
+function nxDemoResetRun() {
+  demoClearScene();
+  if (typeof setStandardView === "function") setStandardView("iso");
+  if (typeof nxSnap !== "undefined" && nxSnap.active) nxSnapSetActive(false);
+  nxDemo.snaps = [JSON.stringify(serializeScene())];
+  nxDemo.idx = 0;
+  nxDemo.started = true;
+}
+function nxDemoPlay() {
+  if (nxDemo.playing) { nxDemo.paused = false; return; }
+  if (!nxDemo.started || nxDemo.idx >= nxDemoSteps().length) nxDemoResetRun();
+  nxDemo.playing = true;
+  nxDemo.paused = false;
+  const s = ++nxDemo.session;
+  nxDemoRun(s);
+}
+function nxDemoPause() { if (nxDemo.playing) nxDemo.paused = true; }
+function nxDemoStop() {
+  nxDemo.session++;
+  nxDemo.playing = false;
+  nxDemo.paused = false;
+  nxDemoCursorEl().style.display = "none";
+}
+function nxDemoRestore(idx) {
+  if (nxDemo.snaps[idx] == null) return;
+  restoreSceneFromData(JSON.parse(nxDemo.snaps[idx]));
+  nxDemo.idx = idx;
+  nxDemoSetCaption(idx === 0 ? nxDemoSteps()[0].cap : nxDemoSteps()[idx - 1].cap);
+  nxDemoSetProgress();
+}
+function nxDemoBack() {
+  if (!nxDemo.started) return;
+  nxDemoStop();
+  if (nxDemo.idx > 0) nxDemoRestore(nxDemo.idx - 1);
+}
+function nxDemoFwd() {
+  if (!nxDemo.started) { nxDemoResetRun(); }
+  nxDemoStop();
+  if (nxDemo.idx >= nxDemoSteps().length) return;
+  if (nxDemo.snaps[nxDemo.idx + 1] != null) { nxDemoRestore(nxDemo.idx + 1); return; }
+  const step = nxDemoSteps()[nxDemo.idx];
+  if (step.act) step.act();
+  nxDemo.idx++;
+  nxDemo.snaps[nxDemo.idx] = JSON.stringify(serializeScene());
+  nxDemoSetCaption(step.cap);
+  nxDemoSetProgress();
+}
+function nxDemoTakeover() {
+  nxDemoStop();
+  const panel = document.getElementById("nx-demo-panel");
+  if (panel) panel.classList.add("hidden");
+  nxDemoSetCaption("");
+  showToast("ここから自由に作れます");
+}
+document.getElementById("nx-demo-close").addEventListener("click", () => {
+  document.getElementById("nx-demo-panel").classList.add("hidden");
+});
+document.getElementById("nx-demo-reset-gear").addEventListener("click", () => {
+  nxDemoStop();
+  nxDemo.started = false;
+  nxDemo.snaps = [];
+  nxDemo.idx = 0;
+  loadDemoAssembly();
+  document.getElementById("project-title").textContent = "Precision_Gearbox_Assy.selene";
+  showToast("パラメトリック ギアボックス アセンブリを読み込みました");
+});
+document.getElementById("nx-demo-play").addEventListener("click", nxDemoPlay);
+document.getElementById("nx-demo-pause").addEventListener("click", nxDemoPause);
+document.getElementById("nx-demo-back").addEventListener("click", nxDemoBack);
+document.getElementById("nx-demo-fwd").addEventListener("click", nxDemoFwd);
+document.getElementById("nx-demo-stop").addEventListener("click", () => { nxDemoStop(); showToast("自動再生を止めました"); });
+document.getElementById("nx-demo-takeover").addEventListener("click", nxDemoTakeover);
+document.getElementById("nx-demo-speed").addEventListener("change", (e) => { nxDemo.speed = parseFloat(e.target.value) || 1; });
+document.getElementById("nx-demo-script").addEventListener("change", (e) => {
+  nxDemoStop();
+  nxDemo.scriptIdx = parseInt(e.target.value, 10) || 0;
+  nxDemo.started = false;
+  nxDemo.snaps = [];
+  nxDemo.idx = 0;
+  nxDemoSetCaption(NX_DEMO_SCRIPTS[nxDemo.scriptIdx].title + "。再生ボタンを押すと始まります");
+  nxDemoSetProgress();
+});
+
 (function nxRibbonDD() {
   "use strict";
   var GROUPS = [
     { label: "\u30D5\u30A1\u30A4\u30EB", items: ["#btn-new", "#btn-import", "#btn-save-json"] },
     { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-sheetmetal"] },
-    { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
+    { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "text", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
     { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
     { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },
     { label: "\u5909\u5F62\u30FB\u7DE8\u96C6", items: ["#btn-rot-panel", "#btn-split-curve", "#btn-point-edit", "#btn-mesh-edit", "#btn-face-tex", "#btn-guide", "#btn-align", "#btn-mirror", "#btn-pattern"] },

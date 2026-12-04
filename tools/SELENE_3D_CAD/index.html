@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120319" />
+<link rel="stylesheet" href="css/style.css?b=2026120423" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261203.2.19</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261204.2.23</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -63,7 +63,7 @@ SELENE 3D CAD（日本語版）ソースファイル
           </select>
         </div>
         <button id="btn-demo-reset" class="px-2 py-0.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-cad-muted hover:text-white transition">
-          デモをリセット
+          デモ
         </button>
         <div class="flex items-center gap-1.5 bg-cad-surface px-2 py-0.5 rounded border border-cad-border">
           <span class="text-cad-muted">Jw操作:</span>
@@ -188,6 +188,10 @@ SELENE 3D CAD（日本語版）ソースファイル
         <button class="tool-btn" data-add="gear" title="パラメトリック平歯車">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>ギア</span>
+        </button>
+        <button class="tool-btn" data-add="text" title="文字（立体）：文字列を押し出した立体を作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg>
+          <span>文字</span>
         </button>
         <button class="tool-btn" data-add="loft" title="ロフト（2つの輪郭を接続）">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4.5"/></svg>
@@ -353,6 +357,10 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
           <span>移動</span>
         </button>
+        <button class="tool-btn" id="btn-snap-move" title="ピッタリ移動：面の中央・端・補助線の交点をクリックして、寸法ぴったりに移動します">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/><path d="M10.5 7h6v6.5"/></svg>
+          <span>ピッタリ移動</span>
+        </button>
         <button class="tool-btn" data-mode="rotate" id="mode-rotate" title="回転 (R)">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38"/></svg>
           <span>回転</span>
@@ -412,7 +420,7 @@ SELENE 3D CAD（日本語版）ソースファイル
     </div>
   </div>
   <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg" multiple hidden>
-  <script src="js/mobile.js?b=2026120319"></script>
+  <script src="js/mobile.js?b=2026120423"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -653,6 +661,46 @@ SELENE 3D CAD（日本語版）ソースファイル
         <button id="nx-tex-clear" class="w-full py-1 rounded bg-cad-surface hover:bg-cad-hover text-slate-200">選んだ立体の模様を全部外す</button>
         <p class="text-cad-muted">貼った模様は薄い板として面に重なります。保存し直すと外れます。</p>
       </div>
+      <div id="nx-demo-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-amber-500/60 p-3 rounded-md shadow-xl w-72 text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-white">デモ</span>
+          <button id="nx-demo-close" class="px-1.5 py-0.5 rounded bg-cad-surface hover:bg-cad-hover text-cad-muted hover:text-white">閉じる</button>
+        </div>
+        <button id="nx-demo-reset-gear" class="w-full py-1.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-white">ギアボックスを読み込む</button>
+        <div class="border-t border-cad-border pt-2 space-y-1">
+          <div class="font-bold text-white">自動再生</div>
+          <select id="nx-demo-script" class="w-full bg-cad-surface border border-cad-border rounded px-1 py-1 text-white">
+            <option value="0">入門：ギアとばねの組み立て</option>
+            <option value="1">ギアをゼロから作る</option>
+            <option value="2">ばねをゼロから作る</option>
+            <option value="3">ボルトとネジ山を作る</option>
+            <option value="4">スプーンを作る</option>
+            <option value="5">ワイングラスを作る（ワイン入り）</option>
+            <option value="6">検定レベル課題1：段付き軸</option>
+            <option value="7">検定レベル課題2：フランジ</option>
+          </select>
+          <div class="flex items-center gap-1">
+            <button id="nx-demo-back" class="flex-1 py-1.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-white">⏮ 戻る</button>
+            <button id="nx-demo-play" class="flex-1 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold">▶ 再生</button>
+            <button id="nx-demo-pause" class="flex-1 py-1.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-white">⏸ 止める</button>
+            <button id="nx-demo-fwd" class="flex-1 py-1.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-white">進む ⏭</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="nx-demo-stop" class="flex-1 py-1.5 rounded bg-cad-surface hover:bg-cad-hover border border-cad-border text-white">⏹ 停止</button>
+            <label class="flex items-center gap-1 text-cad-muted">速度
+              <select id="nx-demo-speed" class="bg-cad-surface border border-cad-border rounded px-1 py-1 text-white">
+                <option value="0.25">もっとゆっくり</option>
+                <option value="0.5">ゆっくり</option>
+                <option value="1" selected>ふつう</option>
+                <option value="2">はやい</option>
+              </select>
+            </label>
+            <span id="nx-demo-progress" class="text-cad-muted ml-auto"></span>
+          </div>
+          <button id="nx-demo-takeover" class="w-full py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">ここから自分で作る</button>
+          <div id="nx-demo-caption" class="text-cad-muted leading-relaxed" style="min-height:2.2em"></div>
+        </div>
+      </div>
       <div id="nx-guide-panel" class="hidden absolute top-14 left-3 z-20 bg-cad-panel/95 backdrop-blur border border-cyan-500/60 p-3 rounded-md shadow-xl w-64 text-xs space-y-2">
         <div class="flex items-center justify-between font-semibold text-cyan-300">
           <span>補助線（ガイド）</span>
@@ -731,6 +779,7 @@ SELENE 3D CAD（日本語版）ソースファイル
 
       <div id="overlay-labels" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
       <div id="toast-banner" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-cad-surface border border-cad-accent text-white px-4 py-1.5 rounded-full text-xs shadow-2xl font-medium"></div>
+      <div id="nx-demo-subtitle" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 bg-black/75 text-white px-5 py-2 rounded-lg text-sm shadow-2xl max-w-xl text-center pointer-events-none"></div>
     </main>
 
     <!-- RIGHT SIDEBAR: INSPECTOR, PARAMETRICS & CAE MASS/COG -->
@@ -1021,7 +1070,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120319"></script>
-  <script src="js/app.js?b=2026120319"></script>
+  <script src="js/imagetracer.js?b=2026120423"></script>
+  <script src="js/app.js?b=2026120423"></script>
 </body>
 </html>
