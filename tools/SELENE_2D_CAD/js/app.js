@@ -1348,6 +1348,13 @@
 
     r().pointer = { sx, sy, wx: w.x, wy: w.y, snapWx: snap.x, snapWy: snap.y, snapType: snap.type };
 
+    // 図形ライブラリ配置モードはツール状態に関係なく最優先で配置する
+    // (選択ツールのままだと handlePointInput に届かず配置できない不具合の修正)
+    if (window.__libArm && e.button !== 2) {
+      handlePointInput(snap.x, snap.y);
+      return;
+    }
+
     // Jw_cad both-button drag (Pan / Zoom Extents / Zoom Out)
     if (s().settings.jwMode && (e.buttons & 1) && (e.buttons & 2)) {
       r().bothDrag = { active: true, start: { x: sx, y: sy }, last: { x: sx, y: sy }, totalDx: 0, totalDy: 0 };
