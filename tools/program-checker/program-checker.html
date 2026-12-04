@@ -552,6 +552,59 @@
   .cmp-badge.chg { background: var(--diff-chg); color: var(--warn-text); }
   .cmp-lines { flex: 0 0 auto; font-weight: 700; color: var(--text); white-space: nowrap; }
   .cmp-texts { min-width: 0; color: var(--text-sub); font-family: Consolas, "Courier New", monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== Ver.20261204 左サイドバー化（幅900px以上）：言語切替・メニュー・共通ツールを左の縦メニューに集約し、
+     開いたパネルは「左のドロワー」に出す。作業枠は残りの右側を広く使う。幅900px未満は従来の上部レイアウトのまま ===== */
+  .drawer-bar { display: none; }
+  #gengoZoomBadge { position: fixed; right: 16px; bottom: 16px; z-index: 2000; background: var(--text); color: var(--bg); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #gengoZoomBadge.show { opacity: .92; }
+  @media all {
+    :root { --sbw: 208px; --drw: clamp(340px, 34vw, 520px); }
+    body { padding-left: var(--sbw); }
+    body.panel-open { padding-left: calc(var(--sbw) + var(--drw)); }
+    body.panel-open.drawer-wide { --drw: min(880px, 62vw); }
+    header { background: none; box-shadow: none; }
+    .titlebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sbw); box-sizing: border-box; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 12px 10px; overflow-y: auto; background: var(--header-bg); box-shadow: 1px 0 5px rgba(0,0,0,.18); z-index: 60; }
+    .titlebar h1 { order: 0; font-size: 18px; } #appVersion { order: 0; }
+    .mode-switch { order: 1; flex-direction: column; gap: 4px; border: none; background: none; overflow: visible; }
+    .ribbon-tabs { order: 2; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+    .mode-switch::before, .ribbon-tabs::before { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin: 8px 2px 2px; }
+    .mode-switch::before { content: "言語・モード"; } .ribbon-tabs::before { content: "メニュー"; }
+    .mode-btn { text-align: left; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--btn-bg); min-height: 38px; }
+    .mode-btn.active { background: var(--text); color: var(--bg); }
+    #btnManual, #btnEmoji, #btnSettings { order: 3; text-align: left; min-height: 36px; }
+    #btnManual { margin-top: auto; }
+    .panel-head { width: 100%; box-sizing: border-box; min-height: 38px; padding: 6px 10px; font-size: 14px; }
+    [data-panel-head="gen"], [data-cpanel-head="csample"], [data-webpanel-head="websample"], [data-ktpanel-head="ktsample"] { order: 1; }
+    [data-panel-head="edit"], [data-cpanel-head="cedit"], [data-webpanel-head="webedit"], [data-ktpanel-head="ktedit"] { order: 2; }
+    [data-panel-head="run"], [data-cpanel-head="crun"], [data-webpanel-head="webpreview"] { order: 3; }
+    [data-panel-head="api"], [data-cpanel-head="board"], [data-cpanel-head="cprob"], [data-txtpanel-head], [data-binpanel-head] { order: 4; }
+    .ribbon-band { display: none; position: fixed; left: var(--sbw); top: 0; bottom: 0; width: var(--drw); overflow: auto; box-sizing: border-box; background: var(--surface); box-shadow: 3px 0 10px rgba(0,0,0,.2); z-index: 55; }
+    body.panel-open .ribbon-band { display: block; }
+    .drawer-bar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 6px 10px; background: var(--surface2); border-bottom: 1.5px solid var(--border); }
+    .drawer-bar span { flex: 1; font-weight: 700; font-size: 14px; }
+    .drawer-bar button { padding: 4px 10px; font-size: 12.5px; background: var(--btn-bg); }
+    .panel-body { border-top: none; }
+    #binDump { max-height: max(300px, calc(100vh - 230px)); }
+  }
+
+  /* ===== Ver.20261204-02 スマホ・タブレット（幅900px未満）：メニューは左からスライドで出し、パネルは全面表示 ===== */
+  #gengoNavBtn, #gengoNavBack { display: none; }
+  .editor-wrap, .txt-editor-wrap, #binDump { touch-action: pan-x pan-y; }
+  @media (max-width: 899px) {
+    body, body.panel-open { padding-left: 0; padding-top: 52px; }
+    body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 48px; background: var(--header-bg); box-shadow: 0 1px 4px rgba(0,0,0,.2); z-index: 59; }
+    #gengoNavBtn { display: block; position: fixed; left: 6px; top: 4px; z-index: 70; min-height: 40px; padding: 6px 14px; background: var(--btn-bg); border: 1.5px solid var(--border-strong); border-radius: 8px; }
+    .titlebar { width: min(82vw, 290px); transform: translateX(-105%); transition: transform .2s; z-index: 80; padding-top: 14px; }
+    body.nav-open .titlebar { transform: none; }
+    body.nav-open #gengoNavBack { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 75; }
+    .ribbon-band { left: 0; right: 0; top: 48px; width: auto; z-index: 65; }
+    .mode-btn, .panel-head, .manual-btn { min-height: 46px; font-size: 15px; }
+    main { padding-left: 8px; padding-right: 8px; }
+    input, select, textarea { font-size: 16px; }
+    #tabBar .note { display: none; }
+  }
+  @media (pointer: coarse) { button { min-height: 42px; } }
 </style>
 </head>
 <body>
@@ -559,7 +612,7 @@
 <header>
   <div class="titlebar">
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261201-11</span></p>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261204-01</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
@@ -1482,9 +1535,9 @@ while True:
       <datalist id="rowsCandProg">
         <option value="10"></option><option value="15"></option><option value="20"></option>
         <option value="25"></option><option value="30"></option><option value="40"></option>
-        <option value="50"></option><option value="ALL"></option>
+        <option value="自動"></option><option value="50"></option><option value="ALL"></option>
       </datalist>
-      <span class="note">候補から選ぶか、直接数値を打てます（5〜200）。「ALL」はプログラムの行数に合わせて自動調整します。</span>
+      <span class="note">候補から選ぶか、直接数値を打てます（5〜200）。「自動」は画面の高さに合わせて枠を自動調整します（標準）。「ALL」はプログラムの行数に合わせて調整します。</span>
     </div>
     <div class="settings-note" id="setProgNote"></div>
     <div class="settings-row">
@@ -5791,7 +5844,7 @@ if __name__ == "__main__":
 <script>
 "use strict";
 // アプリのバージョン表示。更新時はこの値も変更します。
-const APP_VERSION = 'Ver.20261201-11';
+const APP_VERSION = 'Ver.20261204-02';
 /* バージョン表示の行は「Snow Moon　Ver.……」の形です（Ver.20261128-06 から
    全ソフト共通のルール）。「Snow Moon」の部分は HTML 側でホームページ
    （https://xsnowmoon.github.io/）へのリンクにしてあるので、ここでは
@@ -6017,7 +6070,12 @@ let editorRowsMode = '10';
 function fitEditorHeight(lineCount) {
   const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22.4;
   let targetHeight;
-  if (editorRowsMode !== 'ALL') {
+  if (/^(FIT|自動)$/i.test(editorRowsMode)) {
+    const ew = document.querySelector('.editor-wrap');
+    if (ew.offsetParent === null) return;
+    const r = ew.getBoundingClientRect();
+    targetHeight = Math.max(180, Math.floor((window.visualViewport ? window.visualViewport.height : window.innerHeight) - (r.top + window.scrollY) - 16));
+  } else if (editorRowsMode !== 'ALL') {
     // 指定行数分だけ外枠そのものを縮める。残りは入力欄内でスクロール。
     targetHeight = Math.ceil(lineHeight * Number(editorRowsMode)) + 24;
   } else {
@@ -15245,7 +15303,7 @@ document.getElementById('btnManual').addEventListener('click', function () {
      （var(--surface)＝今までどおりの色で、ライト／ダークで自動で
      切り替わる）のままになります。tk と同じく、読み込み時は
      正しい #rrggbb 形式の値だけを通します */
-  var settings = { prog: '10', txt: 20, bin: 32, font: null, hl: true, tk: null, editorBg: null };   // 初期値（プログラム10行／テキスト20行／バイナリ32行）
+  var settings = { prog: 'FIT', txt: 'FIT', bin: 32, font: null, hl: true, tk: null, editorBg: null, autoMig: true };   // 初期値（プログラム10行／テキスト20行／バイナリ32行）
   try {
     var raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
@@ -15258,6 +15316,7 @@ document.getElementById('btnManual').addEventListener('click', function () {
           var pf = parseInt(p.font, 10);
           if (!isNaN(pf)) settings.font = pf;
         }
+        if (p.autoMig !== true) { settings.prog = 'FIT'; settings.txt = 'FIT'; }   // 初回だけ「自動」へ移行
         if (p.hl !== undefined) settings.hl = !!p.hl;
         if (p.tk && typeof p.tk === 'object') {
           var tkOk = {};
@@ -15296,6 +15355,8 @@ document.getElementById('btnManual').addEventListener('click', function () {
     var val, note = '';
     if (/^all$/i.test(v)) {
       val = 'ALL';
+    } else if (/^(fit|auto|自動)$/i.test(v)) {
+      val = 'FIT';
     } else {
       var r = parseRowsNum(v, 5, 200);
       if (!r.ok) {
@@ -15307,7 +15368,7 @@ document.getElementById('btnManual').addEventListener('click', function () {
       }
     }
     settings.prog = val;
-    document.getElementById('editorRows').value = val;
+    document.getElementById('editorRows').value = (val === 'FIT' ? '自動' : val);
     editorRowsMode = val;
     renderEditor();
     if (noteEl) noteEl.textContent = note;
@@ -15319,6 +15380,16 @@ document.getElementById('btnManual').addEventListener('click', function () {
      height:100% で枠に収まる作りなので、枠の高さを変えれば
      両方が一緒に伸縮し、番号と本文の高さが常にそろいます */ 
   function applyTxtRows(rawVal, noteEl) {
+    if (/^(fit|auto|自動)$/i.test(String(rawVal).trim())) {
+      settings.txt = 'FIT';
+      document.getElementById('txtRowsInput').value = '自動';
+      var fw = document.querySelector('.txt-editor-wrap');
+      if (fw && fw.offsetParent !== null) {
+        fw.style.height = Math.max(160, Math.floor((window.visualViewport ? window.visualViewport.height : window.innerHeight) - (fw.getBoundingClientRect().top + window.scrollY) - 16)) + 'px';
+      }
+      if (noteEl) noteEl.textContent = '';
+      return;
+    }
     var r = parseRowsNum(rawVal, 5, 200);
     var note = '', n;
     if (!r.ok) {
@@ -15407,6 +15478,48 @@ document.getElementById('btnManual').addEventListener('click', function () {
   var fontNote = document.getElementById('setFontNote');
   fontRange.addEventListener('input', function () { applyFontSize(fontRange.value, fontNote); });
   fontRange.addEventListener('change', function () { applyFontSize(fontRange.value, fontNote); saveSettings(); });
+
+  /* Ver.20261204：Ctrl＋マウスホイールで作業枠の文字サイズを1pxずつ変更（作業枠の上でだけ有効） */
+  var zoomBadge = document.createElement('div'); zoomBadge.id = 'gengoZoomBadge'; document.body.appendChild(zoomBadge);
+  var zoomT1 = null, zoomT2 = null, zoomT3 = null;
+  document.addEventListener('wheel', function (e) {
+    if (!e.ctrlKey || !e.target.closest || !e.target.closest('.editor-wrap, .txt-editor-wrap, #binDump')) return;
+    e.preventDefault();
+    var cur = (settings.font === null) ? FONT_DEF : settings.font;
+    applyFontSize(cur + (e.deltaY < 0 ? 1 : -1), fontNote);
+    zoomBadge.textContent = '🔤 ' + settings.font + 'px'; zoomBadge.classList.add('show');
+    clearTimeout(zoomT1); zoomT1 = setTimeout(function () { zoomBadge.classList.remove('show'); }, 900);
+    clearTimeout(zoomT2); zoomT2 = setTimeout(saveSettings, 300);
+  }, { passive: false });
+
+  /* スマホ・タブレット：作業枠の上で2本指ピンチ → 文字サイズ変更 */
+  var pinch = null;
+  function tdist(e) { var a = e.touches[0], b = e.touches[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2 && e.target.closest && e.target.closest('.editor-wrap, .txt-editor-wrap, #binDump')) {
+      pinch = { d: tdist(e), f: (settings.font === null) ? FONT_DEF : settings.font };
+    } else pinch = null;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    var n = Math.round(pinch.f * tdist(e) / pinch.d);
+    if (n !== settings.font) {
+      applyFontSize(n, fontNote);
+      zoomBadge.textContent = '🔤 ' + settings.font + 'px'; zoomBadge.classList.add('show');
+    }
+  }, { passive: false });
+  document.addEventListener('touchend', function () {
+    if (!pinch) return; pinch = null; saveSettings();
+    clearTimeout(zoomT1); zoomT1 = setTimeout(function () { zoomBadge.classList.remove('show'); }, 900);
+  });
+
+  /* 「自動」のとき、画面サイズ・モード切替・上の段の高さが変わるたびに枠の高さを付け直す */
+  function gengoRefit() {
+    if (settings.prog === 'FIT') renderEditor();
+    if (settings.txt === 'FIT') applyTxtRows('FIT', null);
+  }
+  window.gengoRefit = gengoRefit;
 
   /* コードの色分け（シンタックスハイライト）の ON／OFF を適用します
      （Ver.20261128-08）。
@@ -20061,6 +20174,44 @@ function gengoCParseTrace(raw) {
   }
   return { steps: steps, out: out };
 }
+</script>
+<script>
+/* Ver.20261204：左サイドバー＋ドロワーの制御（パネルの開閉に合わせた body クラス、閉じる／広げるボタン、自動高さの再計算） */
+(function () {
+  var band = document.querySelector('.ribbon-band'); if (!band) return;
+  var bar = document.createElement('div'); bar.className = 'drawer-bar';
+  bar.innerHTML = '<span id="drawerTitle"></span><button type="button" id="drawerWide" title="パネルの幅を切り替えます">↔ 広げる</button><button type="button" id="drawerClose">✖ 閉じる</button>';
+  band.insertBefore(bar, band.firstChild);
+  function isOpen() { return Array.prototype.some.call(band.querySelectorAll('.panel-body'), function (b) { return getComputedStyle(b).display !== 'none'; }); }
+  var raf = 0;
+  function refit() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (window.gengoRefit) window.gengoRefit(); }); }
+  function sync() {
+    var open = isOpen(); document.body.classList.toggle('panel-open', open);
+    var act = document.querySelector('.panel-head.active'); document.getElementById('drawerTitle').textContent = act ? act.textContent.trim() : '';
+    refit();
+  }
+  new MutationObserver(sync).observe(band, { subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  new MutationObserver(sync).observe(document.querySelector('.ribbon-tabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.getElementById('drawerClose').addEventListener('click', function () { var a = document.querySelector('.panel-head.active'); if (a) a.click(); });
+  document.getElementById('drawerWide').addEventListener('click', function () {
+    var w = document.body.classList.toggle('drawer-wide'); this.textContent = w ? '↔ 狭く' : '↔ 広げる'; refit();
+  });
+  window.addEventListener('resize', refit);
+  document.querySelector('.mode-switch').addEventListener('click', function () { setTimeout(refit, 60); });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(refit); ['tabBar', 'clipRow'].forEach(function (id) { var el = document.getElementById(id); if (el) ro.observe(el); }); }
+  var nb = document.createElement('button'); nb.type = 'button'; nb.id = 'gengoNavBtn'; nb.textContent = '☰ メニュー';
+  var back = document.createElement('div'); back.id = 'gengoNavBack';
+  document.body.appendChild(nb); document.body.appendChild(back);
+  function navClose() { document.body.classList.remove('nav-open'); }
+  nb.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+  back.addEventListener('click', navClose);
+  document.querySelector('.titlebar').addEventListener('click', function (e) {
+    if (e.target.closest('.mode-btn, .panel-head, #btnManual, #btnEmoji, #btnSettings')) setTimeout(navClose, 0);
+  });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', function () { setTimeout(refit, 200); });
+  sync();
+})();
 </script>
 </body>
 
