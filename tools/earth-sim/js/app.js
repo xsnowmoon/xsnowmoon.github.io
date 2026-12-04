@@ -26444,7 +26444,9 @@ void main() {
     MET.group = grp;
     MET.built = true;
   }
-  function updateMeteors(dtReal) {
+  // Ver.20261202-26: renamed from updateMeteors — that name is also the impact-meteor
+  // updater above, and this later declaration shadowed it, so launched meteors never fell.
+  function updateShowerMeteors(dtReal) {
     if (!PLANET.built || !PLANET.spin) return;
     if (PLANET.showMeteors && !MET.built) buildMeteors();
     if (!MET.built) return;
@@ -26573,7 +26575,7 @@ void main() {
     updateTides23(dtReal);
     if (PLANET.on) {
       updateSunPath(dtReal);
-      updateMeteors(dtReal);
+      updateShowerMeteors(dtReal);
       if (PLANET.showMarsTrail) { if (!MARSRETRO.group || MARSRETRO.builtFor !== marsRetroIntervalNear(S.simDays, false)) buildMarsTrail(); updateMarsTrail(); }
       else if (MARSRETRO.group) MARSRETRO.group.visible = false;
     }
