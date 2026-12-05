@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>楽譜職人 操作マニュアル Ver.20261205.1.0</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; background:#10141b;
+    @bottom-center { content: "楽譜職人 操作マニュアル　Snow Moon Ver.20261205.1.0"; color:#8a94a6; font-size:9px; } }
+  @page cover { margin: 0; background:#10141b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#10141b; color:#e8edf4;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;
+    font-size:11.5pt; line-height:1.75; }
+  .cover { page: cover; height: 297mm; padding: 30mm 20mm;
+    background: linear-gradient(160deg, #10141b 0%, #14365f 100%); text-align:center; }
+  .cover img.logo { width: 52mm; margin-top: 16mm; }
+  .cover h1 { font-size: 34pt; margin: 10mm 0 3mm; letter-spacing:.1em; color:#ffffff; }
+  .cover .sub { font-size: 14pt; color:#b9c6da; }
+  .badge { display:inline-block; background:#1565c0; color:#fff; border-radius:999px;
+    padding: 2mm 7mm; font-size: 12pt; margin-top: 8mm; }
+  .cover .date { margin-top: 6mm; color:#b9c6da; font-size: 12pt; }
+  .cover .foot { margin-top: 26mm; color:#8a94a6; font-size: 10.5pt; }
+  h2 { font-size: 16pt; color:#ffffff; border-left: 5px solid #1f6fd0;
+    padding-left: 4mm; margin: 9mm 0 3.5mm; break-after: avoid; }
+  h3 { font-size: 12.5pt; color:#9fd0ff; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 2mm 0; }
+  ul, ol { margin: 2mm 0 3mm 6mm; padding-left: 6mm; }
+  li { margin: 1.2mm 0; }
+  .card { background:#1d2733; border:1px solid #39445a; border-radius:3mm; padding:4mm 5mm; margin:3mm 0; break-inside: avoid; }
+  .card b.t { color:#9fd0ff; }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0; break-inside: avoid; }
+  th, td { border: 1px solid #39445a; padding: 2mm 3mm; text-align: left; vertical-align: top; }
+  th { background:#1565c0; color:#fff; }
+  td { background:#1d2733; }
+  .step { background:#1d2733; border:1px solid #39445a; border-radius:3mm; padding:4mm 5mm; margin:3mm 0; break-inside: avoid; }
+  .step .n { display:inline-block; background:#1f6fd0; color:#fff; border-radius:999px;
+    min-width: 8mm; text-align:center; font-weight:bold; margin-right: 2mm; }
+  .warn { color:#ffd97a; }
+  .small { font-size: 10pt; color:#b9c6da; }
+  .toc li { margin: 1.6mm 0; }
+  .pagebreak { break-before: page; }
+</style>
+</head>
+<body>
+
+<!-- 表紙 -->
+<div class="cover">
+  <img class="logo" src="snow-moon-logo.png" alt="Snow Moon">
+  <h1>楽譜職人</h1>
+  <div class="sub">録音から楽譜を作るツール<br>操作マニュアル</div>
+  <div><span class="badge">Snow Moon Ver.20261205.1.0</span></div>
+  <div class="date">2026年12月5日</div>
+  <div class="foot">音楽ファイルは外部に送信されません。<br>聞き取りは、すべてあなたのパソコンの中で行われます。</div>
+</div>
+
+<!-- はじめに・目次 -->
+<h2>はじめに</h2>
+<p>楽譜職人は、音楽ファイルを読み込ませると、AIが音符を聞き取って
+楽譜にしてくれるツールです。鼻歌やピアノの録音から、
+楽譜の下書きを手早く作るために生まれました。</p>
+<p>いちばんの特長は、<b>音楽ファイルが外部に送信されない</b>ことです。
+聞き取りの計算は、開いているブラウザの中で完結します。</p>
+<p>作られる楽譜は「実用的な下書き」です。完璧な楽譜ではありませんが、
+MIDIと楽譜データ（MusicXML）で保存できるので、
+楽譜ソフトに読み込んで仕上げることができます。</p>
+<p>このマニュアルでは、はじめて使う方にも分かるように、
+ボタンの名前と手順を一つずつ書いています。</p>
+
+<h2>目次</h2>
+<ul class="toc">
+  <li>第1章　準備するもの</li>
+  <li>第2章　使い方（5つの手順）</li>
+  <li>第3章　聞き取りの調整</li>
+  <li>第4章　楽譜の整え方</li>
+  <li>第5章　保存のしかた（MIDI／楽譜データ）</li>
+  <li>第6章　どんな曲が向いているか</li>
+  <li>第7章　うまくいかないとき</li>
+  <li>第8章　仕組みとプライバシー</li>
+</ul>
+
+<!-- 第1章 -->
+<h2 class="pagebreak">第1章　準備するもの</h2>
+<ul>
+  <li>パソコン（Windows／Mac）と、ブラウザ（Chrome／Edge がおすすめです）</li>
+  <li>楽譜にしたい音楽ファイル（mp3／wav／ogg／flac／m4a など、
+      ブラウザで再生できる形式）</li>
+  <li>インターネット接続（初回だけ、AI本体を読み込むために使います。
+      音楽ファイル自体は送信されません）</li>
+</ul>
+<p>使い方は、フォルダの中の <b>gakufu-shokunin.html</b> を
+ブラウザで開くだけです。インストールは要りません。</p>
+<div class="card"><b class="t">コツ</b><br>
+最初は、数十秒〜数分程度の短い曲から試すのがおすすめです。
+長い曲は、聞き取りに時間がかかります。</div>
+
+<!-- 第2章 -->
+<h2>第2章　使い方（5つの手順）</h2>
+<div class="step"><span class="n">1</span><b>音楽ファイルを選ぶ</b><br>
+画面の「1 音楽ファイル」の枠にファイルをドロップするか、
+枠をクリックして選びます。選ぶと、その場で元の曲を再生して
+確かめることができます。</div>
+<div class="step"><span class="n">2</span><b>「聞き取る」を押す</b><br>
+「2 聞き取り」の「聞き取る」ボタンを押します。
+初回はAIの読み込みに少し時間がかかります。
+進み具合がバーで表示され、終わると楽譜が表示されます。</div>
+<div class="step"><span class="n">3</span><b>楽譜を整える</b><br>
+「3 楽譜の整え方」で、テンポと拍子を曲に合わせます。
+テンポが合っていないと、音符の長さがずれて見えます。
+詳しくは第4章をご覧ください。</div>
+<div class="step"><span class="n">4</span><b>「再生」で耳で確かめる</b><br>
+「4 楽譜」の「再生」ボタンを押すと、聞き取った音符が
+そのまま鳴ります。元の曲と聞き比べて、
+おかしな音があれば第3章の調整を変えてみてください。</div>
+<div class="step"><span class="n">5</span><b>保存する</b><br>
+「MIDI保存」でMIDIファイル、「楽譜データ保存」で
+MusicXMLファイルを保存します。詳しくは第5章をご覧ください。</div>
+
+<!-- 第3章 -->
+<h2 class="pagebreak">第3章　聞き取りの調整</h2>
+<p>「2 聞き取り」には、拾い方を変える調整が3つあります。
+調整を変えると、聞き直さなくても楽譜が作り直されます。</p>
+<table>
+  <tr><th style="width:26%">調整</th><th>効き目</th></tr>
+  <tr><td><b>感度</b></td>
+      <td>右へ上げるほど、小さな音や弱い音まで拾います。
+          ただし、関係ない音まで拾いやすくなります。
+          左へ下げると、はっきりした強い音だけを拾います。
+          音が多すぎるときは下げ、音が抜けるときは上げてください。</td></tr>
+  <tr><td><b>最短の音</b></td>
+      <td>これより短い音は拾いません（単位はミリ秒）。
+          長くすると、チッという雑音のような短い誤検出が減ります。
+          速いパッセージが抜けるときは、短くしてみてください。</td></tr>
+  <tr><td><b>拾う低い音／高い音の限界</b></td>
+      <td>拾う音の高さの範囲を決めます。
+          たとえば歌のメロディだけが欲しいときに、低い限界を上げると、
+          ベースの音や低い雑音を拾わなくなります。
+          スライダーを端まで戻すと「制限なし」になります。</td></tr>
+</table>
+<div class="card"><b class="t">調整の進め方</b><br>
+まずは初期設定のまま聞き取り、「再生」で聞いてみてください。
+音が多すぎる→感度を下げる／最短の音を長くする。
+音が抜ける→感度を上げる／最短の音を短くする。
+この順で少しずつ変えるのがコツです。</div>
+
+<!-- 第4章 -->
+<h2>第4章　楽譜の整え方</h2>
+<table>
+  <tr><th style="width:26%">項目</th><th>説明</th></tr>
+  <tr><td><b>テンポ</b></td>
+      <td>1分間に拍が何回あるかです。自動では分からないので、
+          曲に合わせて手で入力してください。
+          メトロノームアプリなどで測ると合わせやすくなります。</td></tr>
+  <tr><td><b>拍子</b></td>
+      <td>4/4、3/4、2/4、6/8 から選びます。
+          小節の区切りが変わります。</td></tr>
+  <tr><td><b>音符の細かさ（格子）</b></td>
+      <td>音の位置と長さを、どの細かさにそろえるかです。
+          「8分音符まで」が標準です。速い曲では「16分音符まで」、
+          ゆったりした曲では「4分音符まで」にすると、
+          楽譜がすっきりします。</td></tr>
+  <tr><td><b>音部記号</b></td>
+      <td>ト音記号とヘ音記号を選べます。
+          低い音が多い曲は、ヘ音記号の方が読みやすくなります。</td></tr>
+</table>
+<p>同じタイミングに重なった音は、和音として1つにまとめて書かれます。
+小節をまたぐ長い音は、タイでつないで書かれます。</p>
+
+<!-- 第5章 -->
+<h2>第5章　保存のしかた（MIDI／楽譜データ）</h2>
+<table>
+  <tr><th style="width:26%">形式</th><th>説明</th></tr>
+  <tr><td><b>MIDI（.mid）</b></td>
+      <td>音符のデータを記録した、音楽の共通形式です。
+          DAWや作曲ソフトに読み込んで、音色を変えたり
+          直したりできます。</td></tr>
+  <tr><td><b>楽譜データ（.musicxml）</b></td>
+      <td>楽譜そのものを記録した共通形式（MusicXML）です。
+          MuseScore などの楽譜ソフトに読み込むと、
+          五線譜として開いて仕上げることができます。</td></tr>
+</table>
+<p>どちらの形式にも、画面に表示されている
+「整えた後の音符」が保存されます。
+ファイル名は、元の音楽ファイルの名前に
+「-gakufu」が付いたものになります。</p>
+
+<!-- 第6章 -->
+<h2 class="pagebreak">第6章　どんな曲が向いているか</h2>
+<table>
+  <tr><th style="width:50%">向いている曲</th><th>向いていない曲</th></tr>
+  <tr>
+    <td>ピアノだけの曲／ギター1本の弾き語り／
+        鼻歌や歌のメロディ／フルートやバイオリンなど
+        単独の楽器の録音</td>
+    <td>バンド演奏など音が何重にも重なった曲／
+        ドラムの多い曲／残響（リバーブ）の強い録音／
+        ライブ録音</td>
+  </tr>
+</table>
+<p>聞き取りAIは「1つの楽器」がいちばん得意です。
+音が重なるほど、どれがどの音か分かりにくくなります。
+<span class="warn">歌詞は付きません。</span>
+また、強弱記号や装飾音符も付きませんので、
+仕上げは楽譜ソフトでの手直しをおすすめします。</p>
+
+<!-- 第7章 -->
+<h2>第7章　うまくいかないとき</h2>
+<table>
+  <tr><th style="width:34%">症状</th><th>対処</th></tr>
+  <tr><td>ファイルが読み込めない</td>
+      <td>ブラウザで再生できる形式か確かめてください。
+          mp3 か wav に変換すると読み込めることが多いです。</td></tr>
+  <tr><td>「聞き取りに失敗しました」と出る</td>
+      <td>初回のAI読み込みにはネット接続が必要です。
+          通信環境を確かめて、ページを開き直してから
+          もう一度試してください。</td></tr>
+  <tr><td>音符が1つも出ない</td>
+      <td>感度を右へ上げてみてください。
+          無音に近い録音や、音量がとても小さい録音は
+          拾えないことがあります。</td></tr>
+  <tr><td>楽譜の音符の長さがおかしい</td>
+      <td>たいていはテンポが合っていません。
+          第4章を参考に、テンポと拍子を曲に合わせてください。</td></tr>
+  <tr><td>関係ない音がたくさん入る</td>
+      <td>感度を下げる、「最短の音」を長くする、
+          音域の限界を絞る、の3つを試してください（第3章）。</td></tr>
+  <tr><td>処理が終わらない</td>
+      <td>長い曲は時間がかかります。数分の曲でも、
+          パソコンの性能によっては数分かかることがあります。
+          短い曲で試してから、本番の曲に進んでください。</td></tr>
+</table>
+
+<!-- 第8章 -->
+<h2>第8章　仕組みとプライバシー</h2>
+<p>音符の聞き取りには、Spotifyが公開しているAI
+「Basic Pitch」を使っています。楽譜の表示には
+「VexFlow」という道具を使っています。
+どちらも、初回にネットから読み込まれます。</p>
+<p>音楽ファイルは、ブラウザの中で
+「モノラル・22050Hz」の形に変換されてからAIに渡されます。
+<b>ファイルが外部のサーバーに送られることはありません。</b>
+聞き取りも、楽譜への変換も、保存も、
+すべてあなたのパソコンの中で行われます。</p>
+<p class="small">Basic Pitch は Spotify の Audio Intelligence Lab が開発し、
+Apache License 2.0 で公開されているAIです。
+VexFlow は MIT ライセンスで公開されている楽譜表示ライブラリです。</p>
+
+<hr style="border-color:#39445a">
+<p class="small" style="text-align:center">
+Snow Moon Ver.20261205.1.0　／　2026年12月5日<br>
+Snow Moon　https://xsnowmoon.github.io/
+</p>
+
+</body>
+</html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楽譜職人｜録音から楽譜を作る</title>
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+         background:#eef1f6; color:#1c2733; }
+  header { background:linear-gradient(160deg,#10141b 0%,#14365f 100%); color:#fff; padding:22px 16px 18px; }
+  header .inner { max-width:1060px; margin:0 auto; }
+  header h1 { margin:0 0 4px; font-size:30px; letter-spacing:.06em; }
+  header p { margin:2px 0; color:#c9d6e8; font-size:14px; }
+  header a { color:#9ec5ff; }
+  .credit { font-size:13px; color:#c9d6e8; }
+  main { max-width:1060px; margin:0 auto; padding:16px; }
+  section.card { background:#fff; border:1px solid #d4dbe6; border-radius:10px;
+                 padding:16px 18px; margin-bottom:16px; }
+  section.card h2 { margin:0 0 12px; font-size:18px; color:#14365f; }
+  section.card h2 .no { display:inline-block; background:#1565c0; color:#fff; border-radius:999px;
+                        min-width:26px; text-align:center; padding:1px 6px; margin-right:8px; font-size:15px; }
+  .drop { border:2px dashed #8fa8c8; border-radius:10px; padding:26px 12px; text-align:center;
+          color:#41506a; background:#f4f8ff; cursor:pointer; }
+  .drop.over { background:#dceaff; border-color:#1565c0; }
+  .drop p { margin:4px 0; }
+  .row { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:flex-end; }
+  .ctl { min-width:200px; flex:1; }
+  .ctl label { display:block; font-size:13px; color:#41506a; margin-bottom:4px; }
+  .ctl .val { font-weight:bold; color:#14365f; }
+  input[type=range] { width:100%; }
+  select, input[type=number] { font-size:15px; padding:5px 8px; border:1px solid #b9c4d4; border-radius:6px; }
+  button { font-size:15px; padding:9px 20px; border-radius:8px; border:1px solid #1565c0;
+           background:#1565c0; color:#fff; cursor:pointer; white-space:nowrap; }
+  button.sub { background:#fff; color:#1565c0; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .btnrow { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  #status { margin-top:10px; font-size:14px; color:#14365f; min-height:1.4em; }
+  #progwrap { height:10px; background:#e2e8f2; border-radius:5px; overflow:hidden; margin-top:8px; display:none; }
+  #progbar { height:100%; width:0%; background:#1565c0; transition:width .2s; }
+  #score { overflow-x:auto; background:#fff; }
+  #scoreNote { font-size:13px; color:#5a6a82; }
+  audio { width:100%; margin-top:10px; }
+  .summary { font-size:14px; color:#14365f; margin-top:8px; }
+  footer { max-width:1060px; margin:0 auto; padding:0 16px 30px; }
+  .notes { background:#fff; border:1px solid #d4dbe6; border-radius:10px; padding:16px 18px; font-size:13.5px; line-height:1.8; color:#33445c; }
+  .notes h2 { font-size:16px; color:#14365f; margin:0 0 8px; }
+  .notes ul { margin:6px 0; padding-left:20px; }
+  .foot-credit { text-align:center; color:#5a6a82; font-size:13px; margin-top:14px; }
+  .foot-credit a { color:#1565c0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <h1>🎼 楽譜職人</h1>
+    <p>音楽ファイルを読み込むと、AIが音符を聞き取って楽譜にします。</p>
+    <p class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0</p>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="no">1</span>音楽ファイル</h2>
+    <div class="drop" id="drop">
+      <p><b>ここに音楽ファイルをドロップ</b></p>
+      <p>またはクリックして選ぶ（mp3／wav／ogg／flac／m4a など）</p>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a" style="display:none">
+    <div class="summary" id="fileInfo">ファイルが選ばれていません。</div>
+    <audio id="origAudio" controls style="display:none"></audio>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">2</span>聞き取り</h2>
+    <div class="row">
+      <div class="ctl">
+        <label>感度　<span class="val" id="sensVal">50</span>（右ほど弱い音まで拾う）</label>
+        <input type="range" id="sens" min="0" max="100" value="50">
+      </div>
+      <div class="ctl">
+        <label>最短の音　<span class="val" id="minDurVal">60</span>ミリ秒（これより短い音は拾わない）</label>
+        <input type="range" id="minDur" min="30" max="300" step="10" value="60">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="ctl">
+        <label>拾う低い音の限界　<span class="val" id="lowVal">制限なし</span></label>
+        <input type="range" id="lowNote" min="21" max="96" value="21">
+      </div>
+      <div class="ctl">
+        <label>拾う高い音の限界　<span class="val" id="highVal">制限なし</span></label>
+        <input type="range" id="highNote" min="33" max="108" value="108">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button id="btnTranscribe" disabled>聞き取る</button>
+    </div>
+    <div id="progwrap"><div id="progbar"></div></div>
+    <div id="status">まず音楽ファイルを選んでください。初回はAIの読み込みに少し時間がかかります。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">3</span>楽譜の整え方</h2>
+    <div class="row">
+      <div class="ctl" style="min-width:130px;flex:0 1 150px">
+        <label>テンポ（1分間の拍数）</label>
+        <input type="number" id="bpm" min="40" max="240" value="120" style="width:100%">
+      </div>
+      <div class="ctl" style="min-width:120px;flex:0 1 140px">
+        <label>拍子</label>
+        <select id="sig" style="width:100%">
+          <option value="4/4" selected>4/4</option>
+          <option value="3/4">3/4</option>
+          <option value="2/4">2/4</option>
+          <option value="6/8">6/8</option>
+        </select>
+      </div>
+      <div class="ctl" style="min-width:150px;flex:0 1 170px">
+        <label>音符の細かさ（格子）</label>
+        <select id="grid" style="width:100%">
+          <option value="1">4分音符まで</option>
+          <option value="0.5" selected>8分音符まで</option>
+          <option value="0.25">16分音符まで</option>
+        </select>
+      </div>
+      <div class="ctl" style="min-width:130px;flex:0 1 150px">
+        <label>音部記号</label>
+        <select id="clef" style="width:100%">
+          <option value="treble" selected>ト音記号</option>
+          <option value="bass">ヘ音記号</option>
+        </select>
+      </div>
+    </div>
+    <div class="summary" id="scoreSummary">まだ楽譜がありません。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">4</span>楽譜</h2>
+    <div id="score"></div>
+    <p id="scoreNote">聞き取りが終わると、ここに楽譜が表示されます。</p>
+    <div class="btnrow">
+      <button id="btnPlay" class="sub" disabled>再生</button>
+      <button id="btnStop" class="sub" disabled>止める</button>
+      <button id="btnMidi" disabled>MIDI保存</button>
+      <button id="btnXml" disabled>楽譜データ保存</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="notes">
+    <h2>ℹ️ 仕組みと注意</h2>
+    <ul>
+      <li>音符の聞き取りには、Spotifyが公開しているAI「Basic Pitch」を使っています。音楽ファイルは外部に送られず、このブラウザの中で処理されます（AI本体と楽譜表示の道具だけを、初回にネットから読み込みます）。</li>
+      <li>ピアノや単独の楽器、はっきりしたメロディの曲が得意です。音の重なったバンド演奏やドラムの多い曲は、聞き取りが崩れやすくなります。</li>
+      <li>作られる楽譜は「実用的な下書き」です。細かい装飾や強弱記号、歌詞は付きません。仕上げは楽譜ソフトでの手直しをおすすめします。</li>
+      <li>テンポは自動では分からないため、手で合わせてください。テンポが合っていないと、楽譜の音符の長さがずれて見えます。</li>
+      <li>長い曲は処理に時間がかかります。数分程度の曲から試してください。</li>
+      <li>MIDIと楽譜データ（MusicXML）には、画面に表示されている整えた後の音符が保存されます。</li>
+    </ul>
+  </div>
+  <p class="foot-credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0　楽譜職人</p>
+</footer>
+<script>
+/*__TESTABLE_START__*/
+// ===== 純粋関数ブロック（DOMに依存しない。検証テストから抽出して使う） =====
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+var NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+function noteNameOf(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+var DUR_CANDIDATES = [ // [拍数, VexFlow表記, 付点の数] 拍の単位は4分音符=1
+  [4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0],
+  [0.75, '8', 1], [0.5, '8', 0], [0.375, '16', 1], [0.25, '16', 0]
+];
+function decomposeBeats(beats, gridBeats) {
+  var parts = [], rem = beats;
+  while (rem > 1e-9) {
+    var picked = null;
+    for (var i = 0; i < DUR_CANDIDATES.length; i++) {
+      var c = DUR_CANDIDATES[i];
+      if (c[0] <= rem + 1e-9 && c[0] >= gridBeats - 1e-9) { picked = c; break; }
+    }
+    if (!picked) picked = [gridBeats, gridBeats >= 1 ? 'q' : (gridBeats >= 0.5 ? '8' : '16'), 0];
+    parts.push({ beats: picked[0], dur: picked[1], dots: picked[2] });
+    rem -= picked[0];
+  }
+  return parts;
+}
+
+// 生の音符（秒）を、テンポと格子に合わせて整える。
+// 戻り値: { midiNotes:[{startBeat,durBeats,pitchMidi,velocity}],
+//           measures:[{atoms:[{kind,midis,dur,dots,beats,tieStart,tieStop}]}], totalBeats }
+function quantizeNotes(notes, bpm, gridBeats, beatsPerMeasure) {
+  var spb = 60 / bpm;
+  var qs = notes.map(function (n) {
+    var s = Math.round((n.startTimeSeconds / spb) / gridBeats) * gridBeats;
+    var e = Math.round(((n.startTimeSeconds + n.durationSeconds) / spb) / gridBeats) * gridBeats;
+    if (e < s + gridBeats) e = s + gridBeats;
+    return { start: s, end: e, pitch: n.pitchMidi, amp: (typeof n.amplitude === 'number' ? n.amplitude : 0.7) };
+  }).filter(function (n) { return n.end > n.start; });
+  qs.sort(function (a, b) { return a.start - b.start || a.pitch - b.pitch; });
+  // 同じ高さの音が重なったら、前の音を次の音の頭で切る
+  var byPitch = {}, kept = [];
+  qs.forEach(function (n) {
+    var prev = byPitch[n.pitch];
+    if (prev && n.start === prev.start) { if (n.end > prev.end) prev.end = n.end; return; }
+    if (prev && n.start < prev.end) prev.end = n.start;
+    byPitch[n.pitch] = n; kept.push(n);
+  });
+  var cleaned = kept.filter(function (n) { return n.end - n.start >= gridBeats - 1e-9; });
+  if (!cleaned.length) {
+    var emptyParts = decomposeBeats(beatsPerMeasure, gridBeats);
+    return {
+      midiNotes: [],
+      measures: [{ atoms: emptyParts.map(function (p) {
+        return { kind: 'rest', midis: [], dur: p.dur, dots: p.dots, beats: p.beats, tieStart: false, tieStop: false };
+      }) }],
+      totalBeats: beatsPerMeasure
+    };
+  }
+  // 同じ時刻に鳴る音を1つの柱（和音）にまとめる
+  var colMap = new Map();
+  cleaned.forEach(function (n) {
+    if (!colMap.has(n.start)) colMap.set(n.start, { start: n.start, end: n.end, notes: [] });
+    var c = colMap.get(n.start); c.end = Math.max(c.end, n.end); c.notes.push(n);
+  });
+  var cols = Array.from(colMap.values()).sort(function (a, b) { return a.start - b.start; });
+  cols.forEach(function (c, i) {
+    var nextStart = (i + 1 < cols.length) ? cols[i + 1].start : Infinity;
+    c.dur = Math.min(c.end, nextStart) - c.start;
+    if (c.dur < gridBeats) c.dur = gridBeats;
+  });
+  var midiNotes = [];
+  cols.forEach(function (c) {
+    c.notes.forEach(function (n) {
+      midiNotes.push({
+        startBeat: c.start, durBeats: c.dur, pitchMidi: n.pitch,
+        velocity: Math.max(30, Math.min(120, Math.round(35 + n.amp * 75)))
+      });
+    });
+  });
+  midiNotes.sort(function (a, b) { return a.startBeat - b.startBeat || a.pitchMidi - b.pitchMidi; });
+  // 音と休符の区間列を作る
+  var segs = [], cursor = 0;
+  cols.forEach(function (c) {
+    if (c.start > cursor + 1e-9) segs.push({ start: cursor, end: c.start, midis: null });
+    segs.push({ start: c.start, end: c.start + c.dur,
+                midis: c.notes.map(function (n) { return n.pitch; }).sort(function (a, b) { return a - b; }) });
+    cursor = c.start + c.dur;
+  });
+  // 小節ごとに切り分け、またぐ音はタイでつなぐ
+  var nMeasures = Math.max(1, Math.ceil((cursor - 1e-9) / beatsPerMeasure));
+  var measures = [];
+  for (var m = 0; m < nMeasures; m++) measures.push({ atoms: [] });
+  segs.forEach(function (s) {
+    var pushed = [], pos = s.start;
+    while (pos < s.end - 1e-9) {
+      var mi = Math.floor(pos / beatsPerMeasure + 1e-9);
+      var segEnd = Math.min(s.end, (mi + 1) * beatsPerMeasure);
+      var parts = decomposeBeats(segEnd - pos, gridBeats);
+      parts.forEach(function (p) {
+        var atom = { kind: s.midis ? 'note' : 'rest', midis: s.midis || [],
+                     dur: p.dur, dots: p.dots, beats: p.beats, tieStart: false, tieStop: false };
+        measures[mi].atoms.push(atom); pushed.push(atom);
+      });
+      pos = segEnd;
+    }
+    if (s.midis) for (var k = 0; k + 1 < pushed.length; k++) { pushed[k].tieStart = true; pushed[k + 1].tieStop = true; }
+  });
+  // 最後の小節が足りなければ休符で埋める
+  var lastM = measures[measures.length - 1];
+  var used = lastM.atoms.reduce(function (a, x) { return a + x.beats; }, 0);
+  if (lastM.atoms.length && used < beatsPerMeasure - 1e-9) {
+    decomposeBeats(beatsPerMeasure - used, gridBeats).forEach(function (p) {
+      lastM.atoms.push({ kind: 'rest', midis: [], dur: p.dur, dots: p.dots, beats: p.beats, tieStart: false, tieStop: false });
+    });
+  }
+  return { midiNotes: midiNotes, measures: measures, totalBeats: nMeasures * beatsPerMeasure };
+}
+
+// MIDIファイル（SMFフォーマット0）を組み立てる
+function buildMidiBytes(flatNotes, bpm) {
+  var PPQ = 480, bytes = [], track = [];
+  function vlq(v) { var st = [v & 0x7f]; v >>= 7; while (v > 0) { st.unshift((v & 0x7f) | 0x80); v >>= 7; } return st; }
+  var evs = [];
+  flatNotes.forEach(function (n) {
+    evs.push({ tick: Math.round(n.startBeat * PPQ), type: 0x90, pitch: n.pitchMidi, vel: n.velocity || 90 });
+    evs.push({ tick: Math.round((n.startBeat + n.durBeats) * PPQ), type: 0x80, pitch: n.pitchMidi, vel: 0 });
+  });
+  evs.sort(function (a, b) { return a.tick - b.tick || a.type - b.type; });
+  var mpq = Math.round(60000000 / bpm);
+  track.push(0x00, 0xFF, 0x51, 0x03, (mpq >> 16) & 0xff, (mpq >> 8) & 0xff, mpq & 0xff);
+  var last = 0;
+  evs.forEach(function (e) {
+    vlq(e.tick - last).forEach(function (b) { track.push(b); });
+    track.push(e.type, e.pitch, e.vel); last = e.tick;
+  });
+  track.push(0x00, 0xFF, 0x2F, 0x00);
+  bytes.push(0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (PPQ >> 8) & 0xff, PPQ & 0xff);
+  bytes.push(0x4d, 0x54, 0x72, 0x6b,
+    (track.length >>> 24) & 0xff, (track.length >>> 16) & 0xff, (track.length >>> 8) & 0xff, track.length & 0xff);
+  track.forEach(function (b) { bytes.push(b); });
+  return new Uint8Array(bytes);
+}
+
+var XML_STEP = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'];
+var XML_ALTER = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+var XML_TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th' };
+function xmlEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function buildMusicXML(score, meta) {
+  var div = meta.divisions;
+  var out = [];
+  out.push('<?xml version="1.0" encoding="UTF-8"?>');
+  out.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
+  out.push('<score-partwise version="3.1">');
+  out.push('<work><work-title>' + xmlEsc(meta.title || '楽譜職人') + '</work-title></work>');
+  out.push('<identification><encoding><software>楽譜職人 (Snow Moon)</software></encoding></identification>');
+  out.push('<part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list>');
+  out.push('<part id="P1">');
+  score.measures.forEach(function (measure, mi) {
+    out.push('<measure number="' + (mi + 1) + '">');
+    if (mi === 0) {
+      out.push('<attributes><divisions>' + div + '</divisions>'
+        + '<key><fifths>0</fifths></key>'
+        + '<time><beats>' + meta.sigNum + '</beats><beat-type>' + meta.sigType + '</beat-type></time>'
+        + '<clef><sign>' + (meta.clef === 'bass' ? 'F' : 'G') + '</sign><line>' + (meta.clef === 'bass' ? '4' : '2') + '</line></clef>'
+        + '</attributes>');
+    }
+    measure.atoms.forEach(function (atom) {
+      var durUnits = Math.round(atom.beats * div);
+      var type = '<type>' + XML_TYPE[atom.dur] + '</type>';
+      var dot = atom.dots ? '<dot/>' : '';
+      if (atom.kind === 'rest') {
+        out.push('<note><rest/><duration>' + durUnits + '</duration><voice>1</voice>' + type + dot + '</note>');
+        return;
+      }
+      atom.midis.forEach(function (midi, idx) {
+        var pc = midi % 12;
+        var pitch = '<pitch><step>' + XML_STEP[pc] + '</step>'
+          + (XML_ALTER[pc] ? '<alter>1</alter>' : '')
+          + '<octave>' + (Math.floor(midi / 12) - 1) + '</octave></pitch>';
+        var tie = '', tied = '';
+        if (atom.tieStop) { tie += '<tie type="stop"/>'; tied += '<tied type="stop"/>'; }
+        if (atom.tieStart) { tie += '<tie type="start"/>'; tied += '<tied type="start"/>'; }
+        var acc = XML_ALTER[pc] ? '<accidental>sharp</accidental>' : '';
+        var notations = tied ? '<notations>' + tied + '</notations>' : '';
+        out.push('<note>' + (idx > 0 ? '<chord/>' : '') + pitch
+          + '<duration>' + durUnits + '</duration>' + tie + '<voice>1</voice>' + type + dot + acc + notations + '</note>');
+      });
+    });
+    out.push('</measure>');
+  });
+  out.push('</part></score-partwise>');
+  return out.join('\n');
+}
+/*__TESTABLE_END__*/
+</script>
+<script type="module">
+import { BasicPitch, outputToNotesPoly, addPitchBendsToNoteEvents, noteFramesToTime }
+  from 'https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/+esm';
+
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/model/model.json';
+const $ = id => document.getElementById(id);
+const SIGMAP = {
+  '4/4': { num: 4, type: 4, beatsPerMeasure: 4 },
+  '3/4': { num: 3, type: 4, beatsPerMeasure: 3 },
+  '2/4': { num: 2, type: 4, beatsPerMeasure: 2 },
+  '6/8': { num: 6, type: 8, beatsPerMeasure: 3 }
+};
+const state = {
+  samples: null, duration: 0, fileBase: 'gakufu',
+  raw: null, notes: [], score: null, meta: null, bp: null,
+  playCtx: null, playNodes: [], playTimer: null
+};
+function setStatus(msg) { $('status').textContent = msg; }
+
+/* ---------- ファイル読み込み ---------- */
+const drop = $('drop'), fileInput = $('fileInput');
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+async function handleFile(file) {
+  stopPlay();
+  state.fileBase = file.name.replace(/\.[^.]+$/, '') || 'gakufu';
+  $('fileInfo').textContent = '読み込み中：' + file.name;
+  const audio = $('origAudio');
+  audio.src = URL.createObjectURL(file); audio.style.display = 'block';
+  try {
+    const ab = await file.arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const tmpCtx = new AC();
+    const buf = await tmpCtx.decodeAudioData(ab);
+    tmpCtx.close();
+    // Basic Pitch の入力仕様（モノラル・22050Hz）に変換する
+    const len = Math.ceil(buf.duration * 22050);
+    const off = new OfflineAudioContext(1, len, 22050);
+    const src = off.createBufferSource(); src.buffer = buf;
+    src.connect(off.destination); src.start();
+    const rendered = await off.startRendering();
+    state.samples = rendered.getChannelData(0);
+    state.duration = buf.duration;
+    state.raw = null; state.notes = []; state.score = null;
+    $('fileInfo').textContent = 'ファイル：' + file.name + '（長さ ' + buf.duration.toFixed(1) + ' 秒）';
+    setStatus('「聞き取る」を押してください。感度などの調整は、聞き取りの後でも変えられます。');
+    $('btnTranscribe').disabled = false;
+    updateResultButtons();
+    $('scoreSummary').textContent = 'まだ楽譜がありません。';
+    $('score').innerHTML = ''; $('scoreNote').style.display = 'block';
+  } catch (e) {
+    console.error(e);
+    $('fileInfo').textContent = 'このファイルは読み込めませんでした：' + file.name;
+    setStatus('ブラウザが対応していない形式のようです。mp3 か wav で試してください。');
+  }
+}
+
+/* ---------- 聞き取り ---------- */
+function sensThresholds() {
+  const s = +$('sens').value;
+  return { onset: 0.75 - 0.55 * s / 100, frame: 0.55 - 0.40 * s / 100 };
+}
+function minNoteFrames() { return Math.max(2, Math.round((+$('minDur').value) / 11.61)); }
+function rangeHz() {
+  const lo = +$('lowNote').value, hi = +$('highNote').value;
+  return { minHz: lo <= 21 ? null : midiHz(lo), maxHz: hi >= 108 ? null : midiHz(hi) };
+}
+function refreshAdjLabels() {
+  $('sensVal').textContent = $('sens').value;
+  $('minDurVal').textContent = $('minDur').value;
+  $('lowVal').textContent = (+$('lowNote').value <= 21) ? '制限なし' : noteNameOf(+$('lowNote').value);
+  $('highVal').textContent = (+$('highNote').value >= 108) ? '制限なし' : noteNameOf(+$('highNote').value);
+}
+['sens', 'minDur', 'lowNote', 'highNote'].forEach(id => $(id).addEventListener('input', () => {
+  refreshAdjLabels(); debounceRebuild();
+}));
+refreshAdjLabels();
+
+$('btnTranscribe').addEventListener('click', async () => {
+  if (!state.samples) return;
+  stopPlay();
+  $('btnTranscribe').disabled = true;
+  $('progwrap').style.display = 'block'; $('progbar').style.width = '0%';
+  try {
+    if (!state.bp) { setStatus('AI（Basic Pitch）を読み込んでいます…'); state.bp = new BasicPitch(MODEL_URL); }
+    setStatus('聞き取り中です。曲の長さによっては時間がかかります…');
+    const frames = [], onsets = [], contours = [];
+    await state.bp.evaluateModel(state.samples,
+      (f, o, c) => { frames.push(...f); onsets.push(...o); contours.push(...c); },
+      p => { $('progbar').style.width = Math.round(p * 100) + '%'; });
+    state.raw = { frames, onsets, contours };
+    rebuildNotes(); rebuildScore();
+    if (state.notes.length) setStatus('聞き取りが終わりました。音符を ' + state.notes.length + ' 個拾いました。');
+    else setStatus('音符が拾えませんでした。感度を右へ上げて、もう一度試してください。');
+  } catch (e) {
+    console.error(e);
+    setStatus('聞き取りに失敗しました。通信環境を確認して、もう一度試してください。');
+  } finally {
+    $('progwrap').style.display = 'none';
+    $('btnTranscribe').disabled = false;
+  }
+});
+
+let rebuildTimer = null;
+function debounceRebuild() {
+  if (!state.raw) return;
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(() => { rebuildNotes(); rebuildScore(); }, 250);
+}
+function rebuildNotes() {
+  if (!state.raw) return;
+  const th = sensThresholds(), rg = rangeHz();
+  // outputToNotesPoly は入力配列を書き換えるので、コピーを渡す
+  const frames = state.raw.frames.map(r => r.slice());
+  const onsets = state.raw.onsets.map(r => r.slice());
+  let ev = outputToNotesPoly(frames, onsets, th.onset, th.frame, minNoteFrames(), true, rg.maxHz, rg.minHz, true);
+  ev = addPitchBendsToNoteEvents(state.raw.contours, ev);
+  state.notes = noteFramesToTime(ev).sort((a, b) => a.startTimeSeconds - b.startTimeSeconds);
+}
+
+/* ---------- 楽譜化と表示 ---------- */
+['bpm', 'sig', 'grid', 'clef'].forEach(id => $(id).addEventListener('change', rebuildScore));
+function currentMeta() {
+  const sig = SIGMAP[$('sig').value];
+  const grid = parseFloat($('grid').value);
+  return {
+    bpm: Math.max(40, Math.min(240, +$('bpm').value || 120)),
+    sigLabel: $('sig').value, sigNum: sig.num, sigType: sig.type,
+    beatsPerMeasure: sig.beatsPerMeasure, grid,
+    clef: $('clef').value, divisions: grid >= 1 ? 1 : (grid >= 0.5 ? 2 : 4)
+  };
+}
+function rebuildScore() {
+  if (!state.notes.length) { state.score = null; updateResultButtons(); return; }
+  state.meta = currentMeta();
+  state.score = quantizeNotes(state.notes, state.meta.bpm, state.meta.grid, state.meta.beatsPerMeasure);
+  renderScore();
+  $('scoreSummary').textContent = '音符 ' + state.score.midiNotes.length + ' 個／'
+    + state.score.measures.length + ' 小節（テンポ ' + state.meta.bpm + '、'
+    + state.meta.sigLabel + '）';
+  updateResultButtons();
+}
+function updateResultButtons() {
+  const has = !!(state.score && state.score.midiNotes.length);
+  $('btnPlay').disabled = !has; $('btnMidi').disabled = !has; $('btnXml').disabled = !has;
+  if (!has) $('btnStop').disabled = true;
+}
+
+const VF_KEYNAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+const VF_LETTERS = ['c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'];
+const VF_ALTER = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+function atomToStaveNote(atom, clef, accTracker) {
+  if (atom.kind === 'rest') {
+    return new Vex.StaveNote({ keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: atom.dur + 'r', clef });
+  }
+  const keys = atom.midis.map(m => VF_KEYNAMES[m % 12] + '/' + (Math.floor(m / 12) - 1));
+  const sn = new Vex.StaveNote({ keys, duration: atom.dur, clef, auto_stem: true });
+  atom.midis.forEach((m, idx) => {
+    const base = VF_LETTERS[m % 12] + '/' + (Math.floor(m / 12) - 1);
+    const alter = VF_ALTER[m % 12];
+    if (alter === 1 && accTracker[base] !== 1) { sn.addModifier(new Vex.Accidental('#'), idx); accTracker[base] = 1; }
+    else if (alter === 0 && accTracker[base] === 1) { sn.addModifier(new Vex.Accidental('n'), idx); accTracker[base] = 0; }
+  });
+  if (atom.dots) Vex.Dot.buildAndAttach([sn], { all: true });
+  return sn;
+}
+function renderScore() {
+  const container = $('score');
+  container.innerHTML = '';
+  $('scoreNote').style.display = 'none';
+  const meta = state.meta, measures = state.score.measures;
+  const width = Math.max(640, Math.min(container.clientWidth || 1000, 1060));
+  const perRow = width >= 900 ? 4 : 2;
+  const staveW = Math.floor((width - 12) / perRow);
+  const rowH = 155, rows = Math.ceil(measures.length / perRow);
+  const renderer = new Vex.Renderer(container, Vex.Renderer.Backends.SVG);
+  renderer.resize(width, rows * rowH + 12);
+  const ctx = renderer.getContext();
+  const flatNotes = []; // タイ描画用に atom と StaveNote の対応を保持
+  measures.forEach((measure, i) => {
+    const x = 6 + (i % perRow) * staveW, y = 6 + Math.floor(i / perRow) * rowH;
+    const stave = new Vex.Stave(x, y, staveW);
+    if (i % perRow === 0) stave.addClef(meta.clef);
+    if (i === 0) stave.addTimeSignature(meta.sigLabel);
+    stave.setContext(ctx).draw();
+    const accTracker = {};
+    const sns = measure.atoms.map(atom => {
+      const sn = atomToStaveNote(atom, meta.clef, accTracker);
+      flatNotes.push({ atom, sn });
+      return sn;
+    });
+    const voice = new Vex.Voice({ numBeats: meta.sigNum, beatValue: meta.sigType }).setStrict(false);
+    voice.addTickables(sns);
+    new Vex.Formatter().joinVoices([voice]).formatToStave([voice], stave);
+    voice.draw(ctx, stave);
+    try {
+      Vex.Beam.generateBeams(sns).forEach(b => b.setContext(ctx).draw());
+    } catch (e) { /* 梁が作れない小節はそのまま表示する */ }
+  });
+  for (let k = 0; k + 1 < flatNotes.length; k++) {
+    const a = flatNotes[k], b = flatNotes[k + 1];
+    if (a.atom.tieStart && b.atom.tieStop) {
+      const idxs = a.atom.midis.map((_, i) => i);
+      new Vex.StaveTie({ first_note: a.sn, last_note: b.sn, first_indexes: idxs, last_indexes: idxs })
+        .setContext(ctx).draw();
+    }
+  }
+}
+
+/* ---------- 再生 ---------- */
+$('btnPlay').addEventListener('click', playScore);
+$('btnStop').addEventListener('click', stopPlay);
+function playScore() {
+  if (!state.score || !state.score.midiNotes.length) return;
+  stopPlay();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC(); state.playCtx = ctx;
+  const master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
+  const spb = 60 / state.meta.bpm, t0 = ctx.currentTime + 0.15;
+  let end = 0;
+  state.score.midiNotes.forEach(n => {
+    const st = t0 + n.startBeat * spb;
+    const dur = Math.max(0.09, n.durBeats * spb * 0.92);
+    const f = midiHz(n.pitchMidi);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, st);
+    g.gain.linearRampToValueAtTime((n.velocity / 127) * 0.5, st + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+    const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.22;
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    o1.start(st); o2.start(st); o1.stop(st + dur + 0.05); o2.stop(st + dur + 0.05);
+    state.playNodes.push(o1, o2);
+    end = Math.max(end, st + dur);
+  });
+  $('btnPlay').disabled = true; $('btnStop').disabled = false;
+  state.playTimer = setTimeout(stopPlay, Math.max(0, (end - ctx.currentTime + 0.3) * 1000));
+}
+function stopPlay() {
+  if (state.playTimer) { clearTimeout(state.playTimer); state.playTimer = null; }
+  state.playNodes.forEach(o => { try { o.stop(); } catch (e) {} });
+  state.playNodes = [];
+  if (state.playCtx) { state.playCtx.close(); state.playCtx = null; }
+  if (state.score && state.score.midiNotes.length) $('btnPlay').disabled = false;
+  $('btnStop').disabled = true;
+}
+
+/* ---------- 保存 ---------- */
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('btnMidi').addEventListener('click', () => {
+  const bytes = buildMidiBytes(state.score.midiNotes, state.meta.bpm);
+  downloadBlob(new Blob([bytes], { type: 'audio/midi' }), state.fileBase + '-gakufu.mid');
+});
+$('btnXml').addEventListener('click', () => {
+  const xml = buildMusicXML(state.score, {
+    divisions: state.meta.divisions, sigNum: state.meta.sigNum, sigType: state.meta.sigType,
+    clef: state.meta.clef, title: state.fileBase
+  });
+  downloadBlob(new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' }), state.fileBase + '-gakufu.musicxml');
+});
+</script>
+</body>
+</html>
