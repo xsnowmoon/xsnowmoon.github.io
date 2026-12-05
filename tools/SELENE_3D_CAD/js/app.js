@@ -35683,11 +35683,20 @@ function applyShellModifier(wallThickness = 2) {
   saveHistorySnapshot();
   showToast(`${wallThickness}mm \u306E\u4E2D\u7A7A\u30B7\u30A7\u30EB\u3092\u9069\u7528\u3057\u307E\u3057\u305F`);
 }
+/* 型紙展開: 立体の表面を平面に広げる（Ver.20261205.2.45 で面単位に改良）。
+   まず、辺を共有し法線がほぼ平行（0.5°以内）な三角形同士を1つの「面」にまとめ、
+   面を剛体として共有辺でつないで開く。直方体は十字型、円柱は帯に円が付いた形など、
+   板金展開のような素直な展開図になる。曲面では三角形がほぼ統合されず、
+   従来通り細かい面の集まりとして開く。
+   開く順序は、種の面からの測地距離（面重心間距離の累積）が小さい順
+   （同距離では共有辺が長い順）。置くと既存の面と重なる場合は優先度を下げて
+   後回しにし、重なりの少ないつなぎ方を優先する。 */
 function unfoldGeometry(geometry) {
   const geo = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = geo.attributes.position;
   const triCount = Math.floor(pos.count / 3);
-  const weldMap = /* @__PURE__ */ new Map();
+  // 頂点の溶接（同じ位置の頂点を1つにまとめる）
+  const weldMap = new Map();
   const welded = [];
   const tris = [];
   const keyOf = (x, y, z) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
@@ -35698,7 +35707,7 @@ function unfoldGeometry(geometry) {
       const x = pos.getX(idx), y = pos.getY(idx), z = pos.getZ(idx);
       const key = keyOf(x, y, z);
       let id = weldMap.get(key);
-      if (id === void 0) {
+      if (id === undefined) {
         id = welded.length;
         weldMap.set(key, id);
         welded.push([x, y, z]);
@@ -35708,7 +35717,7 @@ function unfoldGeometry(geometry) {
     tris.push(tri);
   }
   const ekey = (a, b) => a < b ? a + "_" + b : b + "_" + a;
-  const edgeMap = /* @__PURE__ */ new Map();
+  const edgeMap = new Map();
   tris.forEach((tri, ti) => {
     for (let e = 0; e < 3; e++) {
       const k = ekey(tri[e], tri[(e + 1) % 3]);
@@ -35720,61 +35729,371 @@ function unfoldGeometry(geometry) {
     const A = welded[a], B = welded[b];
     return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
   };
-  const placed = new Array(tris.length).fill(null);
-  const visited = new Array(tris.length).fill(false);
-  const outTris = [];
-  let offsetX = 0;
-  for (let start = 0; start < tris.length; start++) {
-    if (visited[start]) continue;
-    visited[start] = true;
-    const compTris = [];
-    const queue = [start];
-    const [ra, rb, rc] = tris[start];
-    const d01 = dist(ra, rb), d02 = dist(ra, rc), d12 = dist(rb, rc);
-    const cx = d01 > 1e-12 ? (d02 * d02 - d12 * d12 + d01 * d01) / (2 * d01) : 0;
-    const cy = Math.sqrt(Math.max(0, d02 * d02 - cx * cx));
-    placed[start] = [[0, 0], [d01, 0], [cx, cy]];
-    while (queue.length) {
-      const ti = queue.shift();
-      compTris.push(ti);
-      const tri = tris[ti], pl = placed[ti];
-      for (let e = 0; e < 3; e++) {
-        const va = tri[e], vb = tri[(e + 1) % 3], vc = tri[(e + 2) % 3];
-        const nbs = edgeMap.get(ekey(va, vb)) || [];
-        for (const nb of nbs) {
-          if (nb === ti || visited[nb]) continue;
-          const ntri = tris[nb];
-          const w = ntri.find((v) => v !== va && v !== vb);
-          if (w === void 0) continue;
-          const A2 = pl[tri.indexOf(va)], B2 = pl[tri.indexOf(vb)], C2 = pl[tri.indexOf(vc)];
-          const dAw = dist(va, w), dBw = dist(vb, w);
-          const ex = B2[0] - A2[0], ey = B2[1] - A2[1];
-          const L = Math.hypot(ex, ey) || 1e-12;
-          const ux = ex / L, uy = ey / L;
-          const tt = (dAw * dAw - dBw * dBw + L * L) / (2 * L);
-          const hh = Math.sqrt(Math.max(0, dAw * dAw - tt * tt));
-          const px2 = -uy, py2 = ux;
-          const cand1 = [A2[0] + ux * tt + px2 * hh, A2[1] + uy * tt + py2 * hh];
-          const cand2 = [A2[0] + ux * tt - px2 * hh, A2[1] + uy * tt - py2 * hh];
-          const sideOf = (pt) => (pt[0] - A2[0]) * ey - (pt[1] - A2[1]) * ex;
-          const wPos = sideOf(cand1) * sideOf(C2) < 0 ? cand1 : cand2;
-          const npl = [null, null, null];
-          npl[ntri.indexOf(va)] = A2;
-          npl[ntri.indexOf(vb)] = B2;
-          npl[ntri.indexOf(w)] = wPos;
-          placed[nb] = npl;
-          visited[nb] = true;
-          queue.push(nb);
+  // 三角形の法線（面積ゼロの退化三角形は null）
+  const triNormal = tris.map((tri) => {
+    const A = welded[tri[0]], B = welded[tri[1]], C = welded[tri[2]];
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2];
+    const vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz);
+    return L < 1e-14 ? null : [nx / L, ny / L, nz / L];
+  });
+  // 面グループ化（union-find）: 辺を共有し、法線がほぼ平行な三角形同士を統合する。
+  // 裏表（巻き方向）が逆でも同じ平面なら統合する。
+  const parent = tris.map((_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  };
+  const cosTol = Math.cos(0.5 * Math.PI / 180);
+  edgeMap.forEach((list) => {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const n1 = triNormal[list[i]], n2 = triNormal[list[j]];
+        if (!n1 || !n2) continue;
+        if (Math.abs(n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2]) >= cosTol) {
+          const ra = find(list[i]), rb = find(list[j]);
+          if (ra !== rb) parent[rb] = ra;
         }
       }
     }
+  });
+  const faceMap = new Map();
+  tris.forEach((tri, ti) => {
+    const r = find(ti);
+    if (!faceMap.has(r)) faceMap.set(r, []);
+    faceMap.get(r).push(ti);
+  });
+  const faces = [];
+  const triFace = new Array(tris.length).fill(-1);
+  const cosSpread = Math.cos(10 * Math.PI / 180);
+  const addFace = (triList) => {
+    const fid = faces.length;
+    triList.forEach((ti) => { triFace[ti] = fid; });
+    faces.push({ tris: triList });
+  };
+  faceMap.forEach((triList) => {
+    // 緩やかな曲面が少しずつ向きを変えながら連鎖して1面になった場合は、
+    // 平面への投影で歪むため三角形単位に戻す
+    if (triList.length > 1) {
+      const refTi = triList.find((ti) => triNormal[ti]);
+      const n0 = refTi !== undefined ? triNormal[refTi] : null;
+      let ok = true;
+      if (n0) {
+        for (const ti of triList) {
+          const n = triNormal[ti];
+          if (n && Math.abs(n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2]) < cosSpread) { ok = false; break; }
+        }
+      }
+      if (!ok) { triList.forEach((ti) => addFace([ti])); return; }
+    }
+    addFace(triList);
+  });
+  // 面の境界辺（面の内部でない辺）: 面の向き（基底）をそろえるのに使う
+  const faceBoundaryEdges = faces.map(() => []);
+  edgeMap.forEach((list, k) => {
+    const sep = k.indexOf("_");
+    const va = Number(k.slice(0, sep)), vb = Number(k.slice(sep + 1));
+    const fids = new Set(list.map((ti) => triFace[ti]));
+    if (fids.size === 1 && list.length >= 2) return;
+    fids.forEach((fid) => faceBoundaryEdges[fid].push([va, vb]));
+  });
+  // 各面の局所2D座標: 面の平面へ投影する（基底は u×v=法線 の向きで統一）
+  faces.forEach((face, fid) => {
+    let nx = 0, ny = 0, nz = 0, ref = null;
+    for (const ti of face.tris) {
+      const n = triNormal[ti];
+      if (!n) continue;
+      if (!ref) ref = n;
+      const s = (n[0] * ref[0] + n[1] * ref[1] + n[2] * ref[2]) < 0 ? -1 : 1;
+      nx += s * n[0]; ny += s * n[1]; nz += s * n[2];
+    }
+    let L = Math.hypot(nx, ny, nz);
+    if (L < 1e-12) { nx = 0; ny = 1; nz = 0; L = 1; }
+    const n = [nx / L, ny / L, nz / L];
+    // 基底 u は面の最長境界辺の方向（展開図が軸にそろいやすくなる）
+    let u = null, bestLen = -1;
+    const candEdges = faceBoundaryEdges[fid].length ? faceBoundaryEdges[fid] : null;
+    if (candEdges) {
+      for (const [va, vb] of candEdges) {
+        const a = welded[va], b = welded[vb];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        if (d > bestLen) { bestLen = d; u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
+      }
+    } else {
+      const t0 = tris[face.tris[0]];
+      for (let e = 0; e < 3; e++) {
+        const a = welded[t0[e]], b = welded[t0[(e + 1) % 3]];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        if (d > bestLen) { bestLen = d; u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
+      }
+    }
+    if (!u) u = [1, 0, 0];
+    const un = u[0] * n[0] + u[1] * n[1] + u[2] * n[2];
+    u = [u[0] - un * n[0], u[1] - un * n[1], u[2] - un * n[2]];
+    L = Math.hypot(u[0], u[1], u[2]);
+    if (L < 1e-12) {
+      const tmp = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      u = [tmp[1] * n[2] - tmp[2] * n[1], tmp[2] * n[0] - tmp[0] * n[2], tmp[0] * n[1] - tmp[1] * n[0]];
+      L = Math.hypot(u[0], u[1], u[2]) || 1;
+    }
+    u = [u[0] / L, u[1] / L, u[2] / L];
+    const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    const origin = welded[tris[face.tris[0]][0]];
+    face.local = new Map();
+    face.area = 0;
+    for (const ti of face.tris) {
+      const pts = tris[ti].map((vid) => {
+        if (!face.local.has(vid)) {
+          const p = welded[vid];
+          const dx = p[0] - origin[0], dy = p[1] - origin[1], dz = p[2] - origin[2];
+          face.local.set(vid, [
+            dx * u[0] + dy * u[1] + dz * u[2],
+            dx * v[0] + dy * v[1] + dz * v[2]
+          ]);
+        }
+        return face.local.get(vid);
+      });
+      face.area += Math.abs((pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) -
+                             (pts[2][0] - pts[0][0]) * (pts[1][1] - pts[0][1])) / 2;
+    }
+    // 面の重心（3D）: 開く順序の測地距離に使う
+    let cx = 0, cy = 0, cz = 0, cnt = 0;
+    const seen = new Set();
+    for (const ti of face.tris) {
+      for (const vid of tris[ti]) {
+        if (seen.has(vid)) continue;
+        seen.add(vid);
+        cx += welded[vid][0]; cy += welded[vid][1]; cz += welded[vid][2]; cnt++;
+      }
+    }
+    face.centroid3D = [cx / cnt, cy / cnt, cz / cnt];
+  });
+  // 面の隣接（共有辺）。fromRef/toRef は辺を含む三角形の残りの頂点で、裏表判定に使う
+  const faceAdj = faces.map(() => []);
+  edgeMap.forEach((list, k) => {
+    const sep = k.indexOf("_");
+    const va = Number(k.slice(0, sep)), vb = Number(k.slice(sep + 1));
+    const len = dist(va, vb);
+    const byFace = new Map();
+    for (const ti of list) {
+      const fid = triFace[ti];
+      if (!byFace.has(fid)) {
+        byFace.set(fid, tris[ti].find((x) => x !== va && x !== vb));
+      }
+    }
+    const fids = [...byFace.keys()];
+    for (const fa of fids) {
+      for (const fb of fids) {
+        if (fa === fb) continue;
+        faceAdj[fa].push({ from: fa, nb: fb, va, vb, len, fromRef: byFace.get(fa), toRef: byFace.get(fb) });
+      }
+    }
+  });
+  faceAdj.forEach((list) => list.sort((p, q) => q.len - p.len || p.nb - q.nb));
+  // 隣接面を共有辺の反対側へ倒して配置する剛体変換（回転＋平行移動。
+  // 巻き方向が逆の面は、幾何判定で裏返して置く）
+  const placeFace = (fromPlaced, toFace, e) => {
+    const A2 = fromPlaced.get(e.va), B2 = fromPlaced.get(e.vb);
+    const a2 = toFace.local.get(e.va), b2 = toFace.local.get(e.vb);
+    const ex = b2[0] - a2[0], ey = b2[1] - a2[1];
+    const fx = B2[0] - A2[0], fy = B2[1] - A2[1];
+    const le = Math.hypot(ex, ey), lf = Math.hypot(fx, fy);
+    const scale = le > 1e-12 ? lf / le : 1;
+    const th = Math.atan2(fy, fx) - Math.atan2(ey, ex);
+    const cos = Math.cos(th) * scale, sin = Math.sin(th) * scale;
+    const build = (mirror) => {
+      const ux = le > 1e-12 ? ex / le : 1, uy = le > 1e-12 ? ey / le : 0;
+      const placedMap = new Map();
+      toFace.local.forEach((p, vid) => {
+        let dx = p[0] - a2[0], dy = p[1] - a2[1];
+        if (mirror) {
+          const d = dx * ux + dy * uy;
+          dx = 2 * d * ux - dx;
+          dy = 2 * d * uy - dy;
+        }
+        placedMap.set(vid, [A2[0] + dx * cos - dy * sin, A2[1] + dx * sin + dy * cos]);
+      });
+      return placedMap;
+    };
+    let placedMap = build(false);
+    if (e.fromRef !== undefined && e.toRef !== undefined) {
+      const side = (pt) => (pt[0] - A2[0]) * fy - (pt[1] - A2[1]) * fx;
+      if (side(fromPlaced.get(e.fromRef)) * side(placedMap.get(e.toRef)) > 0) {
+        placedMap = build(true);
+      }
+    }
+    return placedMap;
+  };
+  // 配置済み三角形の空間ハッシュ（重なり判定用）
+  let avgEdge = 0;
+  for (const tri of tris) avgEdge += dist(tri[0], tri[1]);
+  avgEdge /= Math.max(1, tris.length);
+  const hash = { cell: Math.max(avgEdge, 1e-6), map: new Map(), items: [] };
+  const bbOf = (t) => [
+    Math.min(t[0][0], t[1][0], t[2][0]), Math.min(t[0][1], t[1][1], t[2][1]),
+    Math.max(t[0][0], t[1][0], t[2][0]), Math.max(t[0][1], t[1][1], t[2][1])
+  ];
+  const hashAddFace = (face, placedMap) => {
+    for (const ti of face.tris) {
+      const t = tris[ti].map((vid) => placedMap.get(vid));
+      const bb = bbOf(t);
+      const id = hash.items.length;
+      hash.items.push({ t, bb });
+      const x0 = Math.floor(bb[0] / hash.cell), x1 = Math.floor(bb[2] / hash.cell);
+      const y0 = Math.floor(bb[1] / hash.cell), y1 = Math.floor(bb[3] / hash.cell);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          const k = x + "," + y;
+          if (!hash.map.has(k)) hash.map.set(k, []);
+          hash.map.get(k).push(id);
+        }
+      }
+    }
+  };
+  const clipArea = (subject, clip) => {
+    const signed = (poly) => {
+      let a = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+        a += x1 * y2 - x2 * y1;
+      }
+      return a / 2;
+    };
+    let poly = subject.slice();
+    const c = signed(clip) < 0 ? clip.slice().reverse() : clip;
+    for (let e = 0; e < 3 && poly.length; e++) {
+      const [ax, ay] = c[e], [bx, by] = c[(e + 1) % 3];
+      const ex = bx - ax, ey = by - ay;
+      const inside = (p) => ex * (p[1] - ay) - ey * (p[0] - ax) >= -1e-12;
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const cur = poly[i], prev = poly[(i + poly.length - 1) % poly.length];
+        const ci = inside(cur), pi = inside(prev);
+        if (ci !== pi) {
+          const dx = cur[0] - prev[0], dy = cur[1] - prev[1];
+          const den = ex * dy - ey * dx;
+          const t = den !== 0 ? (ex * (prev[1] - ay) - ey * (prev[0] - ax)) / -den : 0;
+          out.push([prev[0] + dx * t, prev[1] + dy * t]);
+        }
+        if (ci) out.push(cur);
+      }
+      poly = out;
+    }
+    return Math.abs(signed(poly));
+  };
+  const faceOverlap = (face, placedMap) => {
+    let total = 0;
+    for (const ti of face.tris) {
+      const t = tris[ti].map((vid) => placedMap.get(vid));
+      const bb = bbOf(t);
+      const seen = new Set();
+      const x0 = Math.floor(bb[0] / hash.cell), x1 = Math.floor(bb[2] / hash.cell);
+      const y0 = Math.floor(bb[1] / hash.cell), y1 = Math.floor(bb[3] / hash.cell);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          for (const id of hash.map.get(x + "," + y) || []) {
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const it = hash.items[id];
+            if (it.bb[2] < bb[0] || bb[2] < it.bb[0] || it.bb[3] < bb[1] || bb[3] < it.bb[1]) continue;
+            total += clipArea(t, it.t);
+          }
+        }
+      }
+    }
+    return total;
+  };
+  // 面単位で開く。種の面からの測地距離が小さい順（同距離では共有辺が長い順）に
+  // 取り込み、置くと重なる面は優先度を下げて後回しにする。
+  // つながっていない塊は横に並べて出す。
+  const placedFaces = new Array(faces.length).fill(null);
+  const visitedFace = new Array(faces.length).fill(false);
+  const outTris = [];
+  let offsetX = 0;
+  for (let start = 0; start < faces.length; start++) {
+    if (visitedFace[start]) continue;
+    hash.map.clear();
+    hash.items.length = 0;
+    const compFaces = [start];
+    visitedFace[start] = true;
+    placedFaces[start] = new Map(faces[start].local);
+    hashAddFace(faces[start], placedFaces[start]);
+    const cost = new Array(faces.length).fill(Infinity);
+    cost[start] = 0;
+    const heap = [];
+    const less = (a, b) => a.c < b.c || (a.c === b.c && a.e.len > b.e.len);
+    const push = (item) => {
+      heap.push(item);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const par = (i - 1) >> 1;
+        if (!less(heap[i], heap[par])) break;
+        const tmp = heap[par]; heap[par] = heap[i]; heap[i] = tmp;
+        i = par;
+      }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1, r = l + 1;
+          let m = i;
+          if (l < heap.length && less(heap[l], heap[m])) m = l;
+          if (r < heap.length && less(heap[r], heap[m])) m = r;
+          if (m === i) break;
+          const tmp = heap[m]; heap[m] = heap[i]; heap[i] = tmp;
+          i = m;
+        }
+      }
+      return top;
+    };
+    const offer = (fid) => {
+      for (const e of faceAdj[fid]) {
+        if (visitedFace[e.nb]) continue;
+        const ca = faces[fid].centroid3D, cb = faces[e.nb].centroid3D;
+        const w = Math.hypot(ca[0] - cb[0], ca[1] - cb[1], ca[2] - cb[2]);
+        push({ c: cost[fid] + w, e, tries: 0 });
+      }
+    };
+    offer(start);
+    while (heap.length) {
+      const item = pop();
+      const e = item.e;
+      if (visitedFace[e.nb]) continue;
+      const pm = placeFace(placedFaces[e.from], faces[e.nb], e);
+      const ov = faceOverlap(faces[e.nb], pm);
+      if (ov > Math.max(faces[e.nb].area * 0.02, 1e-9) && item.tries < 16) {
+        // 重なる置き方は後回しにして、別のつなぎ方を先に試す
+        const penalty = 10 * ov / Math.sqrt(Math.max(faces[e.nb].area, 1e-9));
+        push({ c: item.c + penalty + 0.001 * (item.tries + 1), e, tries: item.tries + 1 });
+        continue;
+      }
+      visitedFace[e.nb] = true;
+      placedFaces[e.nb] = pm;
+      compFaces.push(e.nb);
+      hashAddFace(faces[e.nb], pm);
+      cost[e.nb] = item.c;
+      offer(e.nb);
+    }
     let minU = Infinity, maxU = -Infinity;
-    compTris.forEach((ti) => placed[ti].forEach(([u]) => {
+    compFaces.forEach((fid) => placedFaces[fid].forEach(([u]) => {
       if (u < minU) minU = u;
       if (u > maxU) maxU = u;
     }));
     const shift = offsetX - minU;
-    compTris.forEach((ti) => outTris.push(placed[ti].map(([u, v]) => [u + shift, v])));
+    compFaces.forEach((fid) => {
+      const pm = placedFaces[fid];
+      for (const ti of faces[fid].tris) {
+        outTris.push(tris[ti].map((vid) => {
+          const p = pm.get(vid);
+          return [p[0] + shift, p[1]];
+        }));
+      }
+    });
     offsetX += maxU - minU + 10;
   }
   const positions = [];
@@ -35813,12 +36132,22 @@ function applyUnfold() {
     const box = new Box3().setFromObject(target.mesh);
     const size = new Vector3();
     box.getSize(size);
+    // 展開図の中心が原点に来るよう寄せてから、元部品の横（隙間20mm）に置く。
+    // 以前は展開図の座標範囲を考慮せず置いていたため、大きな展開図が
+    // グリッドから飛び出して見えた（Ver.20261205.2.45 で修正）。
+    flatGeo.computeBoundingBox();
+    const fb = flatGeo.boundingBox;
+    const fc = new Vector3();
+    fb.getCenter(fc);
+    const fs = new Vector3();
+    fb.getSize(fs);
+    flatGeo.translate(-fc.x, -fb.min.y, -fc.z);
     const node = createCadNode({
       name: `${target.name}_\u5C55\u958B\u56F3`,
       type: "imported",
       geometry: flatGeo,
       rawGeoData: extractRawGeoData(flatGeo),
-      position: [target.mesh.position.x + size.x + 20, box.min.y, target.mesh.position.z],
+      position: [target.mesh.position.x + (size.x + fs.x) / 2 + 20, 0, target.mesh.position.z],
       materialKey: target.materialKey,
       customColor: "#" + target.mesh.material.color.getHexString(),
       metalness: target.mesh.material.metalness,
@@ -45952,13 +46281,21 @@ function smCreateFlat(entry, p, res) {
   const flatGeo = smBuildFlatGeo(r.outlines);
   flatGeo.computeBoundingBox();
   const fb = flatGeo.boundingBox;
-  const baseX = smState.last3DMaxX !== null ? smState.last3DMaxX + 20 : 0;
+  const fc = new Vector3();
+  fb.getCenter(fc);
+  const fs = new Vector3();
+  fb.getSize(fs);
+  // 展開図の中心が原点に来るよう寄せてから置く（型紙展開と同じ置き方。
+  // 以前は角を基準に置いていたため、大きな展開図がグリッドから
+  // 飛び出して見えた。Ver.20261205.2.45 で修正）
+  flatGeo.translate(-fc.x, -fb.min.y, -fc.z);
+  const baseX = smState.last3DMaxX !== null ? smState.last3DMaxX + 20 + fs.x / 2 : 0;
   const node = createCadNode({
     name: `\u677F\u91D1\u677F\u53D6\u5C55\u958B_${sm286DisplayName(entry)}_\u5C55\u958B\u56F3`,
     type: "imported",
     geometry: flatGeo,
     rawGeoData: extractRawGeoData(flatGeo),
-    position: [baseX - fb.min.x, -fb.min.y, -fb.min.z],
+    position: [baseX, 0, 0],
     materialKey: "steel"
   });
   selectNodes([node.id]);
