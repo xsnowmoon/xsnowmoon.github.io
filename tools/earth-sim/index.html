@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>天体職人 Ver.20261202-30 | Snow Moon</title>
+<title>天体職人 Ver.20261202-31 | Snow Moon</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -23,13 +23,20 @@
 
   <aside id="panel">
     <button id="btnPanelFold" type="button" title="操作パネルをたたむ／ひらく">▶ たたむ</button>
-    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-30</span></h1>
+    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-31</span></h1>
     <p class="sub">太陽系と地球を計算で動かす天体シミュレーション。小・中学校の理科の教材としても使えます（やさしい手順と確認問題つき）。くわしい説明はヘルプとマニュアルにあります。</p>
     <div class="row" id="topActions">
       <button id="btnResetTop" type="button" title="地形・気候・軌道パラメータをすべて初期状態に戻す">⟲ 全体リセット</button>
       <button id="btnHelp" type="button" title="使い方の説明を開く">？ ヘルプ</button>
       <button id="btnShot" type="button" title="今の画面を PNG 画像で保存する">📷 写真を保存</button>
     </div>
+    <div class="row planLoc" id="dateJumpRow">
+      <label>📅 <input type="number" id="inJumpYear" min="1900" max="2100" step="1" value="2026"> 年</label>
+      <label><input type="number" id="inJumpMonth" min="1" max="12" step="1" value="1"> 月</label>
+      <label><input type="number" id="inJumpDay" min="1" max="31" step="1" value="1"> 日</label>
+      <button id="btnJumpDate" type="button" title="指定した日付の天体の配置へ移動します">この日付へ</button>
+    </div>
+    <p class="note">日付指定は1900〜2100年に対応します。指定した日の21時（日本時間）の天体の配置に移動し、そこから時間が流れ続けます。昔の空を見たいときに使えます。</p>
 
     <section class="foldsec closed" id="secTime">
       <h2><button type="button" class="secToggle" aria-expanded="false">⏱ 時間をすすめる <span class="secArrow">▾</span></button></h2>

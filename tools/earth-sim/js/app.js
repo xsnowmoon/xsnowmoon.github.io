@@ -27846,6 +27846,35 @@ void main() {
     S.aerosol *= Math.pow(0.5, total / 450); if (S.aerosol < 4e-3) S.aerosol = 0;
     spinGroup.rotation.y = S.spinAngle;
   }
+  // Ver.20261202-31: date jump (📅 日付指定). Same stepping machinery as
+  // advanceSimTo, generalised to negative deltas so past dates work too:
+  // the N-body state and S.simDays move together in 5-day chunks, so the
+  // planets / Moon / Sun and the planetarium LST all land on the target
+  // date, and time keeps flowing from there. Velocity Verlet is
+  // time-symmetric, so stepping backwards is the same integration.
+  // The max step is advanceSimTo's 0.25 days for every jump: with
+  // 1-day steps the Moon's phase (27.3-day orbit) drifts by days over a
+  // multi-decade jump, while 0.25-day steps keep it within about a day
+  // even a century away (measured, Ver.20261202-31 verification).
+  function jumpSimTo(dateMs) {
+    let days = (dateMs - BASE_DATE_MS) / 864e5 - S.simDays;
+    if (!isFinite(days) || days === 0) return;
+    const dir = days > 0 ? 1 : -1, total = Math.abs(days);
+    const maxStep = 0.25;
+    let rem = total;
+    while (rem > 0) {
+      const stp = Math.min(rem, 5) * dir;
+      stepSystem(sys, stp / 365.25, maxStep);
+      S.simDays += stp;
+      S.spinAngle += stp * Math.PI * 2 * S.rotMul;
+      rem -= Math.abs(stp);
+    }
+    if (dir > 0) { // dust / aerosol decay only applies forward (as in advanceSimTo)
+      S.dust *= Math.pow(0.5, total / S.dustHalfDays); if (S.dust < 4e-3) S.dust = 0;
+      S.aerosol *= Math.pow(0.5, total / 450); if (S.aerosol < 4e-3) S.aerosol = 0;
+    }
+    spinGroup.rotation.y = S.spinAngle;
+  }
   function learnPreset(kind) {
     const exitModes = () => {
       if (GALAXY.on) setGalaxy(false, true);
@@ -28160,6 +28189,35 @@ void main() {
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeHelp(); closeZukan(); } });
     document.querySelectorAll(".helpLink").forEach((b) => b.onclick = () => openHelp(b.dataset.help));
     $("btnShot").onclick = savePNG;
+    // Ver.20261202-31: 📅 date jump next to 写真を保存. Fields start on the
+    // current sim date; the jump itself goes through jumpSimTo (the same
+    // stepping path as the learning presets), leaving hist mode first
+    // exactly like planetSeason / the shower-peak jump do.
+    {
+      const now0 = simDate();
+      $("inJumpYear").value = now0.getUTCFullYear();
+      $("inJumpMonth").value = now0.getUTCMonth() + 1;
+      $("inJumpDay").value = now0.getUTCDate();
+    }
+    $("btnJumpDate").onclick = () => {
+      const y = parseInt($("inJumpYear").value, 10);
+      const m = parseInt($("inJumpMonth").value, 10);
+      const d = parseInt($("inJumpDay").value, 10);
+      if (!isFinite(y) || !isFinite(m) || !isFinite(d)) return; // empty / invalid: no-op
+      if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
+        log("📅 日付指定は1900〜2100年の範囲で入力してください", "");
+        return;
+      }
+      const ms = Date.UTC(y, m - 1, d, 12, 0, 0); // 12:00 UTC = 21:00 JST, as in the presets
+      const chk = new Date(ms);
+      if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== d) {
+        log("📅 " + y + "年" + m + "月" + d + "日という日付はありません", "");
+        return;
+      }
+      if (S.histMode) { S.histMode = false; $("btnHist").textContent = "\u{1F4C8} 実績モード（1960年〜）"; $("histOut").textContent = ""; }
+      jumpSimTo(ms);
+      log("📅 " + y + "年" + m + "月" + d + "日（21時）の天体の配置へジャンプしました", "cool");
+    };
     $("btnZukanClose").onclick = closeZukan;
     $("btnPlaceGo").onclick = () => {
       const v = $("selPlace").value;
