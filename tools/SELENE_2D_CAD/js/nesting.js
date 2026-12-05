@@ -1,10 +1,18 @@
 /* ============================================================
-   SELENE 2D CAD ネスティング Ver.20261205.2.38
+   SELENE 2D CAD ネスティング Ver.20261205.2.43
    ------------------------------------------------------------
    材料（生地・シート・板材）の上に、大きさも形も違う
    パーツをすき間なく並べて歩留まりを上げる「ネスティング」
    （洋裁ではマーキングとも呼ばれる配置）の道具。
-   型紙（縫製）パネルの「✂️ 裁断」の下に集約される。
+   2.42 からは、上部バーの「ネスティング」ボタンで開く
+   専用パネルに移った（2.41 までは型紙パネルの中にあった）。
+   材料の決め方は「定尺プリセット」「自由入力」の2方式で、
+   既定は定尺プリセット。ロール材（巻物）の項目は廃止し、
+   巻物は自由入力で幅（W）と高さ（H）を入れて扱う。
+   2.43で、材料の寸法表記を「幅（W）×高さ（H）」に
+   統一した（2D平面の一般的な横×縦の表記に合わせた）。
+   配置エンジン自体は従来通りで、シート複数枚の配置と
+   歩留まり計算を行う。
    ・パーツ検出：図面上の閉じた輪郭をパーツとして拾い、
      番号・名前（パーツ名ラベルがあればその名前）・
      必要枚数・方向（回転しない／90度のみ／自由）を
@@ -14,9 +22,10 @@
      詰めて配置する。凹んだ部分への食い込み配置にも
      対応する。穴（輪郭の内側に閉じた小さな輪郭がある
      場合）は、その内側にも小さいパーツを置ける。
-   ・材料は定尺シート（複数枚に分かれる）と、幅だけを
-     決めて長さは必要な分だけ使うロール（巻物）の
-     2方式。用尺（使った長さ）と歩留まり（使用率）を出す。
+   ・材料は定尺シート（複数枚に分かれる）として扱い、
+     歩留まり（使用率）を出す。配置エンジン（nestParts）
+     にはロール材（幅だけ決めて長さを伸ばす）モードも
+     残っているが、画面の材料指定からは 2.42 で外した。
    ・結果は専用レイヤー「ネスティング」に描くほか、
      シート機能で「ネスティング配置図」のシートとしても
      出力できる（材料1枚につき1シート）。
@@ -389,7 +398,7 @@ window.CADNesting = (() => {
      ネスティング本体
      parts: detectParts の parts（qty / rotMode を上書き可）
      opts: { gap, margin, mode:'sheet'|'roll',
-             width, length（シート時の1枚の長さ）,
+             width, length（シート時の1枚の高さ）,
              cellSize, maxSheets }
      戻り値: { ok, error, sheets:[{index,width,height,
                utilization,placements}], unplaced, ... }
@@ -409,12 +418,12 @@ window.CADNesting = (() => {
     const mode = o.mode === 'roll' ? 'roll' : 'sheet';
     const matW = Number(o.width);
     if (!parts || parts.length === 0) return { ok: false, error: 'パーツがありません' };
-    if (!(matW > 0)) return { ok: false, error: '材料の幅を指定してください' };
+    if (!(matW > 0)) return { ok: false, error: '材料の幅（W）を指定してください' };
     const matL = mode === 'sheet' ? Number(o.length) : 0;
-    if (mode === 'sheet' && !(matL > 0)) return { ok: false, error: '材料の長さを指定してください' };
+    if (mode === 'sheet' && !(matL > 0)) return { ok: false, error: '材料の高さ（H）を指定してください' };
     const usableW = matW - margin * 2;
-    if (usableW <= 0) return { ok: false, error: '余白が材料幅に対して大きすぎます' };
-    if (mode === 'sheet' && matL - margin * 2 <= 0) return { ok: false, error: '余白が材料の長さに対して大きすぎます' };
+    if (usableW <= 0) return { ok: false, error: '余白が材料の幅（W）に対して大きすぎます' };
+    if (mode === 'sheet' && matL - margin * 2 <= 0) return { ok: false, error: '余白が材料の高さ（H）に対して大きすぎます' };
     const cell = Number(o.cellSize) > 0 ? Number(o.cellSize)
       : Math.min(5, Math.max(0.5, Math.min(matW, mode === 'sheet' ? matL : matW) / 500));
     const maxSheets = Math.max(1, Math.floor(Number(o.maxSheets) || 20));
@@ -687,13 +696,15 @@ window.CADNesting = (() => {
     return (st.entities || []).filter(e => st.selectedIds && st.selectedIds.has(e.id));
   }
 
-  function onToggle() {
-    const body = document.getElementById('nx2-nest-body');
-    const arrow = document.getElementById('nx2-nest-arrow');
-    if (!body) return;
-    const open = body.style.display !== 'none';
-    body.style.display = open ? 'none' : 'block';
-    if (arrow) arrow.textContent = open ? '▸' : '▾';
+  /* 2.42：専用パネル（上部バーのボタンで開閉）の開閉 */
+  function onPanelToggle() {
+    const panel = document.getElementById('nx2-nest-panel');
+    if (!panel) return;
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  }
+  function onPanelClose() {
+    const panel = document.getElementById('nx2-nest-panel');
+    if (panel) panel.style.display = 'none';
   }
 
   function onDetect() {
@@ -744,16 +755,102 @@ window.CADNesting = (() => {
     });
   }
 
-  function materialSettings() {
-    const mode = strVal('nx2-nest-mode', 'roll');
-    const freeW = numVal('nx2-nest-matw', NaN);
-    const width = Number.isFinite(freeW) && freeW > 0 ? freeW : Number(strVal('nx2-nest-matw-sel', '1100'));
+  /* ============================================================
+     材料の指定（2.40で作り替え、2.42で2方式に整理）
+     以前は「幅のプリセット」と「自由入力」が並んでいて、
+     自由入力が空でなければ優先、という見えない決まりで
+     切り替わっていた。全角数字などで入力が空になると、
+     何も言わずにプリセット（110cm）に戻ってしまうため、
+     「自由入力が効かない」「幅が足りず一列配置になる」
+     という症状になっていた。
+     2.40からは、材料の決め方はラジオボタン（レ点）だけに
+     し、選ばれている方式の値だけを計算が見る。選ばれて
+     いない方式の欄は無効化して薄く表示し、「実際に使う
+     材料」を常時表示する。
+     2.42では、方式を「定尺プリセット」「自由入力」の
+     2つに絞り、既定を定尺プリセットにした。ロール材
+     （巻物）の項目は廃止し、巻物は自由入力で幅（W）と
+     高さ（H）を入れて扱う。
+     2.43では、寸法の呼び方を「幅（W）」「高さ（H）」に
+     統一した。自由入力の欄の見出しと「実際に使う材料」の
+     表示（W○○×H○○の順）が対象で、内部の変数名や
+     計算は従来通り触っていない。
+     定尺プリセットは A判・B判の実寸（JIS、mm）。
+     ============================================================ */
+  const PAPER_SIZES = {
+    A0: [841, 1189], A1: [594, 841], A2: [420, 594], A3: [297, 420],
+    A4: [210, 297], A5: [148, 210], A6: [105, 148],
+    B0: [1030, 1456], B1: [728, 1030], B2: [515, 728], B3: [364, 515],
+    B4: [257, 364], B5: [182, 257], B6: [128, 182]
+  };
+
+  /* 材料指定の解決（純粋関数・テスト対象）
+     spec: { source:'preset'|'free', preset, orient,
+             freeW, freeL, gap, margin }
+     戻り値は nestParts の opts 形式＋ matLabel（表示用の名前）。
+     選ばれた方式の値だけを見る。他方式の値は一切見ない。
+     source が無い・不明なときは既定の定尺プリセットになる
+     （2.41までの 'roll' 指定も、項目の廃止に伴いこちらへ
+     落ちる）。 */
+  function resolveMaterial(spec) {
+    const sp = spec || {};
+    const gap = Math.max(0, Number(sp.gap) || 0);
+    const margin = Math.max(0, Number(sp.margin) || 0);
+    if (sp.source === 'free') {
+      const w = Number(sp.freeW), l = Number(sp.freeL);
+      return {
+        mode: 'sheet', width: w, length: l, gap: gap, margin: margin,
+        matLabel: '自由入力 W' + w + '×H' + l + 'mm'
+      };
+    }
+    const key = PAPER_SIZES[sp.preset] ? sp.preset : 'A3';
+    const sz = PAPER_SIZES[key];
+    const land = sp.orient !== 'port';
+    const width = land ? sz[1] : sz[0];
+    const length = land ? sz[0] : sz[1];
     return {
-      mode: mode, width: width,
-      length: numVal('nx2-nest-matl', 1000),
+      mode: 'sheet', width: width, length: length, gap: gap, margin: margin,
+      matLabel: key + (land ? ' 横長' : ' 縦長') + ' W' + width + '×H' + length + 'mm'
+    };
+  }
+
+  function matSource() {
+    const free = document.getElementById('nx2-nest-src-free');
+    if (free && free.checked) return 'free';
+    return 'preset';
+  }
+
+  function materialSettings() {
+    return resolveMaterial({
+      source: matSource(),
+      preset: strVal('nx2-nest-preset-sel', 'A3'),
+      orient: strVal('nx2-nest-orient', 'land'),
+      freeW: numVal('nx2-nest-free-w', NaN),
+      freeL: numVal('nx2-nest-free-l', NaN),
       gap: Math.max(0, numVal('nx2-nest-gap', 5)),
       margin: Math.max(0, numVal('nx2-nest-margin', 5))
-    };
+    });
+  }
+
+  /* 選ばれている方式の欄だけを有効にし、「実際に使う材料」を出す */
+  function updateMatUI() {
+    const src = matSource();
+    const rows = { preset: 'nx2-nest-row-preset', free: 'nx2-nest-row-free' };
+    Object.keys(rows).forEach(k => {
+      const row = document.getElementById(rows[k]);
+      if (!row) return;
+      const on = k === src;
+      row.style.opacity = on ? '1' : '0.45';
+      row.querySelectorAll('input, select, button').forEach(el => {
+        if (el.type === 'radio') return; /* レ点自体はいつでも押せる */
+        el.disabled = !on;
+      });
+    });
+    const eff = document.getElementById('nx2-nest-mat-eff');
+    if (eff) {
+      const ms = materialSettings();
+      eff.textContent = '実際に使う材料：' + ms.matLabel + '（定尺シート）';
+    }
   }
 
   function onRun() {
@@ -776,6 +873,7 @@ window.CADNesting = (() => {
       if (wasActiveNest || !st.sheets.some(s => s.id === st.activeSheetId)) {
         st.activeSheetId = st.sheets[0].id;
         st.entities = st.sheets[0].entities;
+        if (window.__applySheetView) window.__applySheetView(st.sheets[0]);
         if (st.selectedIds) st.selectedIds.clear();
       }
       buildNestSheets(res).forEach((ns, i) => {
@@ -802,12 +900,8 @@ window.CADNesting = (() => {
     redraw();
 
     const pct = (res.totalUtilization * 100).toFixed(1);
-    let msg;
-    if (res.mode === 'roll') {
-      msg = `配置しました：${res.placedCount}／${res.requestedCount}個、用尺 約${Math.ceil(res.sheets.length ? res.sheets[0].height : 0)}mm、歩留まり ${pct}％。`;
-    } else {
-      msg = `配置しました：${res.placedCount}／${res.requestedCount}個、材料${res.sheets.length}枚、歩留まり ${pct}％。`;
-    }
+    let msg = '材料は ' + ms.matLabel + ' で、';
+    msg += `配置しました：${res.placedCount}／${res.requestedCount}個、材料${res.sheets.length}枚、歩留まり ${pct}％。`;
     if (res.unplaced.length) {
       msg += ' 置けなかったパーツ：' + res.unplaced.map(u => `${u.no}.${u.name}（あと${u.missing}枚）`).join('、') + '。';
     }
@@ -838,11 +932,23 @@ window.CADNesting = (() => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', fn);
     };
-    bind('nx2-nest-toggle', onToggle);
+    bind('btnNesting', onPanelToggle);
+    bind('nx2-nest-close', onPanelClose);
     bind('nx2-nest-detect', onDetect);
     bind('nx2-nest-run', onRun);
     bind('nx2-nest-svg', onExportSvg);
     bind('nx2-nest-dxf', onExportDxf);
+    /* 材料の指定：方式の切り替えと入力のたびに表示を合わせる */
+    ['nx2-nest-src-preset', 'nx2-nest-src-free',
+     'nx2-nest-preset-sel', 'nx2-nest-orient', 'nx2-nest-free-w',
+     'nx2-nest-free-l'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', updateMatUI);
+        el.addEventListener('input', updateMatUI);
+      }
+    });
+    updateMatUI();
   }
 
   if (typeof document !== 'undefined' && document.getElementById) {
@@ -851,6 +957,7 @@ window.CADNesting = (() => {
 
   return {
     NEST_LAYER_DEF, NEST_KINDS, ROT_ANGLES,
+    PAPER_SIZES, resolveMaterial, materialSettings,
     polyArea, polyBBox, polyCentroid, pointInPoly, rotatePoly,
     outlineOfEntity, detectParts, buildMask, nestParts,
     buildSheetEntities, buildResultEntities, buildNestSheets, buildExportEntities,

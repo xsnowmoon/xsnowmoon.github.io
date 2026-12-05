@@ -2238,6 +2238,8 @@ window.CADIO = (() => {
             const act = parsed.sheets.find(x => x.id === parsed.activeSheetId) || parsed.sheets[0];
             window.CADState.activeSheetId = act.id;
             window.CADState.entities = act.entities || [];
+            /* 2.40: シートごとに保存された表示（倍率・パン）があれば戻す */
+            if (window.__applySheetView) window.__applySheetView(act);
           } else if (parsed.entities) {
             window.CADState.sheets = [{ id: 'sheet_main', name: '\u30B7\u30FC\u30C81', kind: 'model', entities: window.CADState.entities }];
             window.CADState.activeSheetId = 'sheet_main';
@@ -2746,6 +2748,12 @@ window.CADIO = (() => {
     exportSeleneExchangeJson,
     buildSeleneExchange,
     parseSeleneExchangeJson,
+    /* 2.42：手取り足取りガイドの下書き生成が、読み込んだ
+       CADデータをそのまま手順化に使えるよう、個別の
+       パーサも公開する（本読み込みと同じ解析を使う） */
+    parseDxfText,
+    parseJwwBuffer,
+    parseSvgText,
     importAnyFile,
     importImageTrace,
     traceImageToSvg,

@@ -670,8 +670,27 @@ window.CADGeom = (() => {
         const tW = (ent.colW || []).reduce((a, b) => a + b, 0);
         const tH = (ent.rows || 0) * (ent.rowH || 10);
         include(ent.x, ent.y); include(ent.x + tW, ent.y + tH);
-      } else if (ent.type === 'circle' || ent.type === 'arc' || (ent.type === 'hatch' && ent.shape === 'circle')) {
+      } else if (ent.type === 'circle' || (ent.type === 'hatch' && ent.shape === 'circle')) {
         include(ent.cx - ent.r, ent.cy - ent.r); include(ent.cx + ent.r, ent.cy + ent.r);
+      } else if (ent.type === 'arc') {
+        /* Ver.20261205.2.42：円弧は「中心±半径」ではなく、弧その
+           ものの範囲で見る。実在のDXFには半径が数百mもある
+           「ほぼ直線の緩い弧」があり、中心±半径で範囲を取ると
+           全体表示の範囲が何百mにも広がって、読み込んでも図が
+           見えなくなっていた。端点と、弧の途中にある上下左右
+           の極点（0・90・180・270度）から正確に求める */
+        const TAU = Math.PI * 2;
+        let sweepA = (ent.endAngle - ent.startAngle) % TAU;
+        if (sweepA < 0) sweepA += TAU;
+        const growArc = a => include(ent.cx + ent.r * Math.cos(a), ent.cy + ent.r * Math.sin(a));
+        growArc(ent.startAngle);
+        growArc(ent.endAngle);
+        for (let kA = 0; kA < 4; kA++) {
+          const cardA = kA * Math.PI / 2;
+          let relA = (cardA - ent.startAngle) % TAU;
+          if (relA < 0) relA += TAU;
+          if (relA <= sweepA) growArc(cardA);
+        }
       } else if (ent.type === 'ellipse') {
         const rot = ent.rotation || 0;
         const ex = Math.sqrt((ent.rx * Math.cos(rot)) ** 2 + (ent.ry * Math.sin(rot)) ** 2);

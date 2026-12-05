@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120538">
+<link rel="stylesheet" href="css/style.css?b=2026120543">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.38</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.43</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -41,7 +41,10 @@
         <button class="btn" id="btnSample" title="サンプル図面を選んで読込">サンプル読込</button>
         <button class="btn" id="btnLibrary" title="図形ライブラリから部品を配置">ライブラリ</button>
         <button class="btn" id="btnPattern" title="型紙（縫い代・ノッチ・ダーツ・布目線など）">型紙</button>
+        <button class="btn" id="btnNesting" title="ネスティング（材料にパーツを実形状で配置）">ネスティング</button>
+        <button class="btn" id="btnMeasure" title="計測図形（定規・分度器）">計測図形</button>
         <button class="btn" id="btnNx2Demo" title="自動再生デモで作り方を学ぶ">🎓 学習デモ</button>
+        <button class="btn" id="btnNx2Guide" title="押すボタンを赤枠で示しながら、手順を1つずつ解説します">🧭 手取り足取りガイド</button>
         <button class="btn" id="btnMultiSelectMode" title="クリックで連続追加選択するモード">連続選択: OFF</button>
       </div>
     </div>
@@ -671,6 +674,85 @@
   </div>
   <div id="nx2-demo-subtitle" style="display:none; position:fixed; bottom:64px; left:50%; transform:translateX(-50%); z-index:60; background:rgba(0,0,0,.8); color:#fff; padding:8px 18px; border-radius:8px; font-size:14px; max-width:82%; text-align:center; pointer-events:none;"></div>
 
+  <!-- Ver.20261205.2.41 手取り足取りガイド（手順解説プレイヤー＋画像からの下書き生成） -->
+  <div id="nx2-guide-panel" style="display:none; position:fixed; top:104px; left:64px; z-index:60; width:320px; max-height:78vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #ef4444; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <b>🧭 手取り足取りガイド</b>
+      <button id="nx2-guide-close" class="btn">閉じる</button>
+    </div>
+    <div style="margin-top:6px;">押すボタンを<span style="color:#f87171;"><b>赤い□</b></span>で囲んで示しながら、線を1本ずつ描いて解説します。</div>
+    <select id="nx2-guide-lesson" style="width:100%; margin-top:6px;"></select>
+    <div style="display:flex; gap:4px; margin-top:8px; flex-wrap:wrap; align-items:center;">
+      <button id="nx2-guide-start" class="btn">最初から</button>
+      <button id="nx2-guide-back" class="btn">◀ 前へ</button>
+      <button id="nx2-guide-fwd" class="btn">次へ ▶</button>
+      <button id="nx2-guide-play" class="btn">▶ 自動再生</button>
+      <button id="nx2-guide-pause" class="btn">⏸ 一時停止</button>
+      <button id="nx2-guide-stop" class="btn">終了</button>
+      <select id="nx2-guide-speed">
+        <option value="0.25">もっとゆっくり</option>
+        <option value="0.5">ゆっくり</option>
+        <option value="1" selected>普通</option>
+        <option value="1.6">速く</option>
+      </select>
+      <span id="nx2-guide-progress"></span>
+    </div>
+    <div id="nx2-guide-caption" style="margin-top:8px; background:#1f2937; border-radius:6px; padding:6px 8px; min-height:34px;">レッスンを選んで「最初から」を押してください</div>
+    <button id="nx2-guide-takeover" class="btn" style="margin-top:8px;">ここから自分で作る</button>
+    <div style="border-top:1px solid #374151; margin-top:10px; padding-top:8px;">
+      <b>📐 下書きを作る</b>
+      <div style="margin-top:4px;">材料から、下書きのレッスンを自動で作ります。元の寸法や設計意図を復元するものではなく、あくまで下書きです。</div>
+      <div style="margin-top:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span>材料：</span>
+        <label><input type="radio" name="nx2-guide-src" id="nx2-guide-src-image" value="image" checked> 画像</label>
+        <label><input type="radio" name="nx2-guide-src" id="nx2-guide-src-cad" value="cad"> CADデータ</label>
+        <label><input type="radio" name="nx2-guide-src" id="nx2-guide-src-current" value="current"> 今の図面</label>
+      </div>
+      <div id="nx2-guide-box-image">
+        <div style="margin-top:6px;">
+          <input type="file" id="nx2-guide-file" accept="image/*" style="width:100%;">
+        </div>
+        <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <label>しきい値 <input type="range" id="nx2-guide-th" min="32" max="224" step="8" value="128" style="width:110px; vertical-align:middle;"> <span id="nx2-guide-thval">128</span></label>
+        </div>
+        <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <label>図の実寸の幅 <input type="number" id="nx2-guide-width" placeholder="mm（空=自動）" style="width:110px;"></label>
+        </div>
+        <div style="margin-top:2px;">白地に黒線のはっきりした線画ほど当たります。</div>
+      </div>
+      <div id="nx2-guide-box-cad" style="display:none;">
+        <div style="margin-top:6px;">
+          <input type="file" id="nx2-guide-cadfile" accept=".dxf,.jww,.jwc,.svg" style="width:100%;">
+        </div>
+        <div style="margin-top:2px;">DXF・JWW・SVGの図形を、本体の読み込みと同じ解析で取り込みます。ベクトルデータなので、座標はそのまま正確に手順化できます。文字・寸法・点などは対象外です。</div>
+      </div>
+      <div id="nx2-guide-box-current" style="display:none;">
+        <div style="margin-top:4px;">今開いている図面の図形（直線・円・円弧・矩形・楕円・折れ線・曲線）を、そのまま手順化します。</div>
+      </div>
+      <div id="nx2-guide-bounds" style="margin-top:4px; color:#7dd3fc;"></div>
+      <div style="margin-top:6px; border-top:1px dashed #374151; padding-top:6px;">
+        <label><input type="checkbox" id="nx2-guide-range-on"> 範囲を指定する（この範囲と重なる図形だけが対象）</label>
+        <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <label>X1 <input type="number" id="nx2-guide-rx1" step="any" style="width:72px;"></label>
+          <label>Y1 <input type="number" id="nx2-guide-ry1" step="any" style="width:72px;"></label>
+          <label>X2 <input type="number" id="nx2-guide-rx2" step="any" style="width:72px;"></label>
+          <label>Y2 <input type="number" id="nx2-guide-ry2" step="any" style="width:72px;"></label>
+          <button id="nx2-guide-range-fill" class="btn">選択図形の範囲を入れる</button>
+        </div>
+      </div>
+      <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>名前 <input type="text" id="nx2-guide-name" placeholder="下書きの名前" style="width:120px;"></label>
+      </div>
+      <div style="display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;">
+        <button id="nx2-guide-gen" class="btn">下書きを生成</button>
+        <button id="nx2-guide-export" class="btn">JSONで書き出す</button>
+        <button id="nx2-guide-del" class="btn">下書きを消す</button>
+      </div>
+      <div id="nx2-guide-status" style="margin-top:6px; color:#fbbf24;"></div>
+    </div>
+  </div>
+  <div id="nx2-guide-subtitle" style="display:none; position:fixed; bottom:64px; left:50%; transform:translateX(-50%); z-index:60; background:rgba(0,0,0,.8); color:#fff; padding:8px 18px; border-radius:8px; font-size:14px; max-width:82%; text-align:center; pointer-events:none;"></div>
+
   <!-- Ver.20261204.2.27 表の編集パネル -->
   <div id="nx2-table-panel" style="display:none; position:fixed; top:104px; right:12px; z-index:60; width:350px; max-height:72vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #3b82f6; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -715,6 +797,130 @@
     <div id="nx2-myparts-box"></div>
   </div>
 
+  <!-- Ver.20261205.2.42 ネスティング専用パネル（2.41までは型紙パネル内。上部バーのボタンで開く） -->
+  <div id="nx2-nest-panel" style="display:none; position:fixed; top:104px; right:12px; z-index:70; width:330px; max-height:76vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #22d3ee; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <b><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;"><rect x="3" y="3" width="18" height="18"/><rect x="5.5" y="5.5" width="6.5" height="6.5"/><path d="M14.5 5.5h4v4z"/><path d="M5.5 14.5H12v2H8v2H5.5z"/><circle cx="16" cy="16" r="2.6"/></svg> ネスティング</b>
+      <button id="nx2-nest-close" class="btn">閉じる</button>
+    </div>
+    <div id="nx2-nest-status" style="margin-top:6px;">材料にパーツをすき間なく並べて、歩留まり（材料の使えた割合）を上げます。</div>
+      <div style="margin-top:4px;">
+        <button id="nx2-nest-detect" class="btn">パーツを取り込む</button>
+      </div>
+      <div style="margin-top:2px;">図面の閉じた輪郭をパーツとして取り込みます（選択があれば選択した図形だけ）。縫い代があればそれが裁断線になり、名前と枚数はパーツ名ラベルから読みます。</div>
+      <div id="nx2-nest-list"></div>
+      <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>間隔 <input id="nx2-nest-gap" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
+        <label>余白 <input id="nx2-nest-margin" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
+      </div>
+      <div style="margin-top:6px;"><b>材料の指定</b> <span style="color:#9ca3af;">（レ点の付いた方法だけが使われます）</span></div>
+      <div id="nx2-nest-row-preset" style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label><input type="radio" name="nx2-nest-matsrc" id="nx2-nest-src-preset" value="preset" checked> 定尺プリセット</label>
+        <select id="nx2-nest-preset-sel">
+          <option value="A0">A0（841×1189）</option>
+          <option value="A1">A1（594×841）</option>
+          <option value="A2">A2（420×594）</option>
+          <option value="A3" selected>A3（297×420）</option>
+          <option value="A4">A4（210×297）</option>
+          <option value="A5">A5（148×210）</option>
+          <option value="A6">A6（105×148）</option>
+          <option value="B0">B0（1030×1456）</option>
+          <option value="B1">B1（728×1030）</option>
+          <option value="B2">B2（515×728）</option>
+          <option value="B3">B3（364×515）</option>
+          <option value="B4">B4（257×364）</option>
+          <option value="B5">B5（182×257）</option>
+          <option value="B6">B6（128×182）</option>
+        </select>
+        <label>向き
+          <select id="nx2-nest-orient">
+            <option value="land" selected>横長</option>
+            <option value="port">縦長</option>
+          </select>
+        </label>
+      </div>
+      <div id="nx2-nest-row-free" style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label><input type="radio" name="nx2-nest-matsrc" id="nx2-nest-src-free" value="free"> 自由入力</label>
+        <label>幅（W） <input id="nx2-nest-free-w" type="number" placeholder="mm" step="1" min="1" style="width:60px;"> mm</label>
+        <label>高さ（H） <input id="nx2-nest-free-l" type="number" placeholder="mm" step="10" min="1" style="width:60px;"> mm</label>
+      </div>
+      <div id="nx2-nest-mat-eff" style="margin-top:4px; color:#7dd3fc;">実際に使う材料：A3 横長 W420×H297mm（定尺シート）</div>
+      <div style="margin-top:2px;">定尺は1枚の大きさが決まっていて、入りきらない分は次の1枚に置きます。ロール材（巻物）の生地など高さが決まっていない材料は、「自由入力」で幅（W）と高さ（H）（使いたい高さ）を入れてください。</div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label><input id="nx2-nest-sheets" type="checkbox" checked> 配置図シートも作る</label>
+        <button id="nx2-nest-run" class="btn">配置する</button>
+      </div>
+      <div style="margin-top:2px;">結果はレイヤー「ネスティング」に描かれ、材料1枚につき1枚の「ネスティング配置図」シートも作られます。</div>
+      <div style="margin-top:6px; border-top:1px solid rgba(34,211,238,.35); padding-top:6px;">
+        <b>カッティングプロッター用データ</b>
+        <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button id="nx2-nest-svg" class="btn">SVGで書き出す</button>
+          <button id="nx2-nest-dxf" class="btn">DXFで書き出す</button>
+        </div>
+        <div style="margin-top:2px;">配置結果の輪郭だけを実寸（mm）で書き出します。カッティングプロッター付属のソフトで読み込めば、そのまま切断できます。</div>
+      </div>
+  </div>
+
+  <!-- Ver.20261205.2.42 計測図形専用パネル（2.41までは型紙パネル内。上部バーのボタンで開く） -->
+  <div id="nx2-measure-panel" style="display:none; position:fixed; top:104px; right:12px; z-index:70; width:330px; max-height:76vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #f59e0b; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+      <b><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;"><rect x="2.5" y="9" width="13" height="6"/><path d="M5 9v3M8 9v3.8M11 9v3M14 9v3.8"/></svg> <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;"><path d="M4 19a8 8 0 0 1 16 0z"/><path d="M12 19v-6.5M6.5 16.5l2-2.2M17.5 16.5l-2-2.2"/></svg> 計測図形</b>
+      <button id="nx2-ms-close" class="btn">閉じる</button>
+    </div>
+    <div id="nx2-ms-status" style="margin-top:6px;">定規と分度器を図面に置きます。実寸で印刷すれば、印刷の寸法の狂いを確かめる物差しになります。</div>
+      <div style="margin-top:6px;"><b>定規・巻き尺</b></div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>単位
+          <select id="nx2-ms-runit">
+            <option value="mm" selected>mm</option>
+            <option value="in">インチ</option>
+          </select>
+        </label>
+        <label>長さ <input id="nx2-ms-rlen" type="number" value="300" step="1" min="0" style="width:64px;"></label>
+        <label>目盛り
+          <select id="nx2-ms-rstep">
+            <option value="auto" selected>自動</option>
+            <option value="0.1">0.1mm</option>
+            <option value="0.5">0.5mm</option>
+            <option value="1">1mm</option>
+            <option value="5">5mm</option>
+            <option value="10">10mm</option>
+            <option value="100">100mm</option>
+            <option value="1000">1m</option>
+          </select>
+        </label>
+        <label>向き
+          <select id="nx2-ms-rorient">
+            <option value="h" selected>横</option>
+            <option value="v">縦</option>
+          </select>
+        </label>
+        <label>文字の高さ <input id="nx2-ms-rth" type="number" placeholder="自動" step="0.5" min="0" style="width:56px;"> mm</label>
+      </div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button id="nx2-ms-ruler-arm" class="btn">クリックで置く</button>
+        <button id="nx2-ms-ruler-auto" class="btn">図の横に置く</button>
+      </div>
+      <div style="margin-top:2px;">長さは上限なし（数百mでも可）。目盛りは普通の定規と同じく、5単位で少し長く、10単位で一番長く、数字も入ります。長い定規では間隔が自動で粗くなります。数字の大きさは「文字の高さ」で変えられます（空欄なら自動で、見本の定規に合わせた控えめな大きさになります）。</div>
+      <div style="margin-top:8px; border-top:1px solid rgba(245,158,11,.35); padding-top:6px;"><b>分度器</b></div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>種類
+          <select id="nx2-ms-ptype">
+            <option value="half" selected>半円 180度</option>
+            <option value="full">全円 360度</option>
+            <option value="quarter">四半円 90度</option>
+          </select>
+        </label>
+        <label>半径 <input id="nx2-ms-pr" type="number" value="100" step="5" min="0" style="width:56px;"> mm</label>
+        <label>文字の高さ <input id="nx2-ms-pth" type="number" placeholder="自動" step="0.5" min="0" style="width:56px;"> mm</label>
+      </div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button id="nx2-ms-prot-arm" class="btn">クリックで置く</button>
+        <button id="nx2-ms-prot-auto" class="btn">図の横に置く</button>
+      </div>
+      <div style="margin-top:2px;">半円は両方向の数字つき（学校用と同じ）、全円は全周に目盛り、四半円は扇形です。目盛りは1度刻み、数字は10度ごとです。数字の大きさは「文字の高さ」で変えられます（空欄なら自動で控えめな大きさになります）。</div>
+  </div>
+
   <!-- Ver.20261205.2.33 型紙（縫製）パネル：縫い代・ノッチ・ダーツ・布目線・わ・パーツ名 -->
   <div id="nx2-pattern-panel" style="display:none; position:fixed; top:104px; right:12px; z-index:70; width:330px; max-height:76vh; overflow:auto; background:rgba(17,24,39,.97); border:1px solid #e879f9; border-radius:8px; padding:10px; color:#e5e7eb; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.5)">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -723,6 +929,11 @@
     </div>
     <div id="nx2-pattern-status" style="margin-top:6px;">ボタンを選ぶと型紙の道具が使えます。</div>
 
+    <!-- Ver.20261205.2.40 ジャンル分け折りたたみ：型紙づくり -->
+    <div style="margin-top:10px; border-top:2px solid #e879f9; padding-top:6px;">
+      <button type="button" id="nx2-genre-pattern-head" data-genre-target="nx2-genre-pattern-body" style="display:flex; justify-content:space-between; align-items:center; width:100%; background:none; border:none; padding:0; color:inherit; font:inherit; cursor:pointer; text-align:left;"><b>🧵 型紙づくり</b><span class="nx2-genre-arrow">▼</span></button>
+    </div>
+    <div id="nx2-genre-pattern-body">
     <div style="margin-top:8px; border-top:1px solid rgba(232,121,249,.35); padding-top:6px;">
       <b>縫い代</b>
       <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -804,12 +1015,14 @@
       </div>
       <div style="margin-top:2px;">布目線と「わ」は2点クリック、名前は1点クリックで置きます。</div>
     </div>
+    </div><!-- /nx2-genre-pattern-body -->
 
     <!-- Ver.20261205.2.34 裁断機能：グレーディング・実寸分割印刷・生地レイアウト・レーザー出力 -->
     <div style="margin-top:10px; border-top:2px solid #84cc16; padding-top:6px;">
-      <b>✂️ 裁断</b>
-      <div id="nx2-cut-status" style="margin-top:4px;">型紙を切って使える形にする道具です。</div>
+      <button type="button" id="nx2-genre-cut-head" data-genre-target="nx2-genre-cut-body" style="display:flex; justify-content:space-between; align-items:center; width:100%; background:none; border:none; padding:0; color:inherit; font:inherit; cursor:pointer; text-align:left;"><b>✂️ 裁断</b><span class="nx2-genre-arrow">▸</span></button>
     </div>
+    <div id="nx2-genre-cut-body" style="display:none;">
+      <div id="nx2-cut-status" style="margin-top:4px;">型紙を切って使える形にする道具です。</div>
 
     <div style="margin-top:8px; border-top:1px solid rgba(132,204,22,.35); padding-top:6px;">
       <b>簡易グレーディング（サイズ展開）</b>
@@ -902,73 +1115,26 @@
       </div>
       <div style="margin-top:2px;">選択した図形（無ければ図面全体）の裁断線を、実寸（mm）のまま書き出します。文字や寸法は入りません。</div>
     </div>
+    </div><!-- /nx2-genre-cut-body -->
 
-    <!-- Ver.20261205.2.38 ネスティング：パーツを材料に実形状で配置し、歩留まりを出す -->
-    <div style="margin-top:10px; border-top:2px solid #22d3ee; padding-top:6px;">
-      <button id="nx2-nest-toggle" class="btn" title="ネスティング（材料にパーツをすき間なく配置）"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;"><rect x="3" y="3" width="18" height="18"/><rect x="5.5" y="5.5" width="6.5" height="6.5"/><path d="M14.5 5.5h4v4z"/><path d="M5.5 14.5H12v2H8v2H5.5z"/><circle cx="16" cy="16" r="2.6"/></svg> ネスティング <span id="nx2-nest-arrow">▸</span></button>
-      <div id="nx2-nest-status" style="margin-top:4px;">材料にパーツをすき間なく並べて、歩留まり（材料の使えた割合）を上げます。</div>
-    </div>
-    <div id="nx2-nest-body" style="display:none;">
-      <div style="margin-top:4px;">
-        <button id="nx2-nest-detect" class="btn">パーツを取り込む</button>
-      </div>
-      <div style="margin-top:2px;">図面の閉じた輪郭をパーツとして取り込みます（選択があれば選択した図形だけ）。縫い代があればそれが裁断線になり、名前と枚数はパーツ名ラベルから読みます。</div>
-      <div id="nx2-nest-list"></div>
-      <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <label>間隔 <input id="nx2-nest-gap" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
-        <label>余白 <input id="nx2-nest-margin" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
-      </div>
-      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <label>材料
-          <select id="nx2-nest-mode">
-            <option value="roll" selected>ロール（巻物）</option>
-            <option value="sheet">定尺シート</option>
-          </select>
-        </label>
-        <label>幅
-          <select id="nx2-nest-matw-sel">
-            <option value="900">90cm</option>
-            <option value="1100" selected>110cm</option>
-            <option value="1350">135cm</option>
-            <option value="1500">150cm</option>
-          </select>
-        </label>
-        <label>自由入力 <input id="nx2-nest-matw" type="number" placeholder="mm" step="1" min="1" style="width:56px;"> mm</label>
-        <label>長さ <input id="nx2-nest-matl" type="number" value="1000" step="10" min="1" style="width:60px;"> mm</label>
-      </div>
-      <div style="margin-top:2px;">長さは定尺シートのときだけ使います。ロールは幅だけ決めて、長さは配置に必要な分（用尺）だけ使います。</div>
-      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <label><input id="nx2-nest-sheets" type="checkbox" checked> 配置図シートも作る</label>
-        <button id="nx2-nest-run" class="btn">配置する</button>
-      </div>
-      <div style="margin-top:2px;">結果はレイヤー「ネスティング」に描かれ、材料1枚につき1枚の「ネスティング配置図」シートも作られます。</div>
-      <div style="margin-top:6px; border-top:1px solid rgba(34,211,238,.35); padding-top:6px;">
-        <b>カッティングプロッター用データ</b>
-        <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <button id="nx2-nest-svg" class="btn">SVGで書き出す</button>
-          <button id="nx2-nest-dxf" class="btn">DXFで書き出す</button>
-        </div>
-        <div style="margin-top:2px;">配置結果の輪郭だけを実寸（mm）で書き出します。カッティングプロッター付属のソフトで読み込めば、そのまま切断できます。</div>
-      </div>
-    </div>
   </div>
-  <script src="js/state.js?b=2026120538"></script>
-  <script src="js/geometry.js?b=2026120538"></script>
-  <script src="js/renderer.js?b=2026120538"></script>
-  <script src="js/imagetracer.js?b=2026120538"></script>
+  <script src="js/state.js?b=2026120543"></script>
+  <script src="js/geometry.js?b=2026120543"></script>
+  <script src="js/renderer.js?b=2026120543"></script>
+  <script src="js/imagetracer.js?b=2026120543"></script>
   <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120538"></script>
-  <script src="js/mapimport.js?b=2026120538"></script>
-  <script src="js/sample.js?b=2026120538"></script>
-  <script src="js/library.js?b=2026120538"></script>
-  <script src="js/app.js?b=2026120538"></script>
-  <script src="js/sheets.js?b=2026120538"></script>
-  <script src="js/topmenu.js?b=2026120538"></script>
-  <script src="js/myparts.js?b=2026120538"></script>
-  <script src="js/pattern.js?b=2026120538"></script>
-  <script src="js/cutting.js?b=2026120538"></script>
-  <script src="js/garment.js?b=2026120538"></script>
-  <script src="js/cosplay.js?b=2026120538"></script>
+  <script src="js/io.js?b=2026120543"></script>
+  <script src="js/mapimport.js?b=2026120543"></script>
+  <script src="js/sample.js?b=2026120543"></script>
+  <script src="js/library.js?b=2026120543"></script>
+  <script src="js/app.js?b=2026120543"></script>
+  <script src="js/sheets.js?b=2026120543"></script>
+  <script src="js/topmenu.js?b=2026120543"></script>
+  <script src="js/myparts.js?b=2026120543"></script>
+  <script src="js/pattern.js?b=2026120543"></script>
+  <script src="js/cutting.js?b=2026120543"></script>
+  <script src="js/garment.js?b=2026120543"></script>
+  <script src="js/cosplay.js?b=2026120543"></script>
   <script>
   // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
   (function () {
@@ -984,6 +1150,8 @@
   })();
   </script>
 
-<script src="js/nesting.js?b=2026120538"></script>
+<script src="js/nesting.js?b=2026120543"></script>
+<script src="js/measure.js?b=2026120543"></script>
+<script src="js/guide.js?b=2026120543"></script>
 </body>
 </html>

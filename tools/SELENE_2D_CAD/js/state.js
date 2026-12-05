@@ -41,9 +41,30 @@ window.CADState = {
    シートを切り替えるときは entities の参照ごと差し替える。 */
 window.CADState.sheets = [{ id: 'sheet_main', name: '\u30B7\u30FC\u30C81', kind: 'model', entities: window.CADState.entities }];
 window.CADState.activeSheetId = 'sheet_main';
+/* 2.40：表示倍率と表示位置（パン）はシートごとに持つ。
+   __syncSheet() は図形と一緒に、今の表示も開いているシートへ
+   保存する。切り替え先のシートに保存済みの表示があれば
+   __applySheetView() で戻す。保存が無いシートは初期表示
+   （__defaultSheetView）から始めるので、片方のシートで
+   拡大しても、ほかのシートには効かなくなった。 */
+window.__defaultSheetView = function () {
+  return { panX: 0, panY: 0, scale: 2.0 };
+};
+window.__applySheetView = function (sh) {
+  if (!sh || !sh.view) return false;
+  var v = window.CADState.view;
+  if (Number.isFinite(sh.view.scale) && sh.view.scale > 0) v.scale = sh.view.scale;
+  if (Number.isFinite(sh.view.panX)) v.panX = sh.view.panX;
+  if (Number.isFinite(sh.view.panY)) v.panY = sh.view.panY;
+  return true;
+};
 window.__syncSheet = function () {
   var sh = (window.CADState.sheets || []).find(function (x) { return x.id === window.CADState.activeSheetId; });
-  if (sh) sh.entities = window.CADState.entities;
+  if (sh) {
+    sh.entities = window.CADState.entities;
+    var v = window.CADState.view;
+    if (v) sh.view = { panX: v.panX, panY: v.panY, scale: v.scale };
+  }
 };
 
 window.CADRuntime = {

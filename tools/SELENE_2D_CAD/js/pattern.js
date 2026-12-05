@@ -708,6 +708,9 @@ window.CADPattern = (() => {
     }
   }
 
+  /* ジャンル折りたたみの開閉状態（セッション内で保持） */
+  const genreState = {};
+
   function initUI() {
     const panel = document.getElementById('nx2-pattern-panel');
     const btn = document.getElementById('btnPattern');
@@ -733,6 +736,26 @@ window.CADPattern = (() => {
     if (foldBtn) foldBtn.addEventListener('click', () => setArm('fold'));
     const labelBtn = document.getElementById('nx2-label-btn');
     if (labelBtn) labelBtn.addEventListener('click', () => setArm('label'));
+
+    /* 2.40：パネル内のジャンル分け折りたたみ。
+       data-genre-target を持つ見出しボタンを押すと、対象の
+       まとまりが開閉する。開閉状態はこの変数に覚えるので、
+       パネルを閉じて開き直しても、そのまま保たれる。
+       （2.42で、ネスティングと計測図形は型紙パネルから
+       上部バーの専用パネルへ移ったので、このパネルの
+       ジャンルは型紙づくり／裁断の2つだけになった） */
+    panel.querySelectorAll('[data-genre-target]').forEach(head => {
+      const body = document.getElementById(head.getAttribute('data-genre-target'));
+      if (!body) return;
+      const arrow = head.querySelector('.nx2-genre-arrow');
+      genreState[body.id] = body.style.display !== 'none';
+      if (arrow) arrow.textContent = genreState[body.id] ? '▼' : '▸';
+      head.addEventListener('click', () => {
+        genreState[body.id] = !genreState[body.id];
+        body.style.display = genreState[body.id] ? 'block' : 'none';
+        if (arrow) arrow.textContent = genreState[body.id] ? '▼' : '▸';
+      });
+    });
 
     window.addEventListener('pointerdown', e => {
       if (!arm) return;

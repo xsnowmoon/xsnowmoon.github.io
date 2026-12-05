@@ -44,6 +44,21 @@
   }
 
   /* ---------- シート切り替え ---------- */
+  /* 2.40：表示倍率と表示位置（パン）はシートごとに覚える。
+     __syncSheet() が旧シートへ今の表示を保存し、切り替え先の
+     シートに保存済みの表示があればそれに戻す。保存が無い
+     シートは、図面枠シートなら用紙に合わせた表示、それ以外は
+     初期表示から始める（片方で拡大しても他方に効かない）。 */
+  function applySheetView(sh) {
+    if (window.__applySheetView && window.__applySheetView(sh)) return;
+    if (sh.kind === "frame" && sh.paper) {
+      fitView(sh.paper);
+    } else if (window.__defaultSheetView) {
+      var dv = window.__defaultSheetView();
+      S().view.panX = dv.panX; S().view.panY = dv.panY; S().view.scale = dv.scale;
+    }
+    if (window.__syncSheet) window.__syncSheet();
+  }
   function switchSheet(id) {
     var s = S();
     if (id === s.activeSheetId) { refreshTabs(); return; }
@@ -55,12 +70,14 @@
     s.selectedIds.clear();
     R().draftPoints = [];
     R().boxSelect = null;
-    if (sh.kind === "frame" && sh.paper) fitView(sh.paper);
+    applySheetView(sh);
     persist();
     refreshTabs();
     redraw();
   }
+  window.__switchSheet = switchSheet;
   function fitView(paper) {
+    if (!canvas) return;
     var cw = canvas.clientWidth || 900, ch = canvas.clientHeight || 600;
     var scale = Math.min(cw / paper.w, ch / paper.h) * 0.96;
     S().view.scale = scale;
@@ -141,6 +158,7 @@
       s.activeSheetId = s.sheets[0].id;
       s.entities = s.sheets[0].entities;
       s.selectedIds.clear();
+      applySheetView(s.sheets[0]);
     }
     persist();
     refreshTabs();
