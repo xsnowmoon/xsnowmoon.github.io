@@ -23799,7 +23799,7 @@ var OrbitControls = class extends Controls {
     this._rotateStart.set(event.clientX, event.clientY);
   }
   _handleMouseDownDolly(event) {
-    this._updateZoomParameters(event.clientX, event.clientX);
+    this._updateZoomParameters(event.clientX, event.clientY); /* SELENE修正: 同梱OrbitControlsの clientX 重複を clientY に（中ドラッグのカーソル中心ズーム用） */
     this._dollyStart.set(event.clientX, event.clientY);
   }
   _handleMouseDownPan(event) {
@@ -31673,6 +31673,7 @@ orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
 orbit.screenSpacePanning = true;
 orbit.maxDistance = 50000;
+orbit.zoomToCursor = true; /* ホイール／中ドラッグはカーソルの先を中心にズーム（Ver.20261205.2.46） */
 var transformControls = new TransformControls(activeCamera, renderer.domElement);
 transformControls.setSize(0.85);
 var transformHelper = transformControls.getHelper();
@@ -35688,8 +35689,10 @@ function applyShellModifier(wallThickness = 2) {
    面を剛体として共有辺でつないで開く。直方体は十字型、円柱は帯に円が付いた形など、
    板金展開のような素直な展開図になる。曲面では三角形がほぼ統合されず、
    従来通り細かい面の集まりとして開く。
-   開く順序は、種の面からの測地距離（面重心間距離の累積）が小さい順
-   （同距離では共有辺が長い順）。置くと既存の面と重なる場合は優先度を下げて
+   開く順序は「共有辺が長い順」が主軸（Prim法的な最大全域木）。
+   長い接続を切らずに残すので、円錐は扇形＋底円、円柱は帯＋円のように連なる
+   （Ver.20261205.2.46 で測地距離順から変更。円錐の底円の縁から側面が
+   トゲのように生える展開を解消）。置くと既存の面と重なる場合は優先度を下げて
    後回しにし、重なりの少ないつなぎ方を優先する。 */
 function unfoldGeometry(geometry) {
   const geo = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -36004,7 +36007,7 @@ function unfoldGeometry(geometry) {
     }
     return total;
   };
-  // 面単位で開く。種の面からの測地距離が小さい順（同距離では共有辺が長い順）に
+  // 面単位で開く。共有辺が長い順（同点では種の面からの測地距離が小さい順）に
   // 取り込み、置くと重なる面は優先度を下げて後回しにする。
   // つながっていない塊は横に並べて出す。
   const placedFaces = new Array(faces.length).fill(null);
@@ -36022,7 +36025,14 @@ function unfoldGeometry(geometry) {
     const cost = new Array(faces.length).fill(Infinity);
     cost[start] = 0;
     const heap = [];
-    const less = (a, b) => a.c < b.c || (a.c === b.c && a.e.len > b.e.len);
+    // 優先度は「共有辺が長い順」が主軸（Prim法的な最大全域木）。
+    // 長い接続を切らずに残すことで、円錐の側面が扇形に、円柱の側面が帯に連なる。
+    // 重なりペナルティ pen が増えると優先度が下がり、別のつなぎ方が先に試される。
+    // 同点のときは種の面からの測地距離が小さい順。
+    const less = (a, b) => {
+      const sa = a.e.len / (1 + a.pen), sb = b.e.len / (1 + b.pen);
+      return sa > sb || (sa === sb && a.c < b.c);
+    };
     const push = (item) => {
       heap.push(item);
       let i = heap.length - 1;
@@ -36056,7 +36066,7 @@ function unfoldGeometry(geometry) {
         if (visitedFace[e.nb]) continue;
         const ca = faces[fid].centroid3D, cb = faces[e.nb].centroid3D;
         const w = Math.hypot(ca[0] - cb[0], ca[1] - cb[1], ca[2] - cb[2]);
-        push({ c: cost[fid] + w, e, tries: 0 });
+        push({ c: cost[fid] + w, e, tries: 0, pen: 0 });
       }
     };
     offer(start);
@@ -36067,9 +36077,9 @@ function unfoldGeometry(geometry) {
       const pm = placeFace(placedFaces[e.from], faces[e.nb], e);
       const ov = faceOverlap(faces[e.nb], pm);
       if (ov > Math.max(faces[e.nb].area * 0.02, 1e-9) && item.tries < 16) {
-        // 重なる置き方は後回しにして、別のつなぎ方を先に試す
-        const penalty = 10 * ov / Math.sqrt(Math.max(faces[e.nb].area, 1e-9));
-        push({ c: item.c + penalty + 0.001 * (item.tries + 1), e, tries: item.tries + 1 });
+        // 重なる置き方は優先度を下げて後回しにし、別のつなぎ方を先に試す
+        const penalty = 2 * ov / Math.max(faces[e.nb].area, 1e-9);
+        push({ c: item.c, e, tries: item.tries + 1, pen: item.pen + penalty });
         continue;
       }
       visitedFace[e.nb] = true;
@@ -40080,6 +40090,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   raycaster.setFromCamera(pointer, activeCamera);
   const meshes = getTopLevelBodies().filter((b) => b.visible).map((b) => b.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
+  if (nxViewCenter.armed) { nxViewCenterClick(hits); return; }
   if (nxPP.stage > 0) { nxPPClick(hits); return; }
   if (facePlace.armed) { nxFacePlaceClick(hits); return; }
   if (nxCut.armed) { nxCutFaceClick(hits); return; }
@@ -40121,6 +40132,62 @@ function fitAllToView() {
   orbit.target.copy(center);
   activeCamera.position.copy(center).addScaledVector(dir, maxDim * 2.1);
   orbit.update();
+}
+/* ----- 視点操作（Ver.20261205.2.46） -----
+   ホーム視点へ戻す／選択図形に合わせる／注視点（回転の中心）の任意指定。
+   ホイールズームは orbit.zoomToCursor でカーソルの先を中心に寄る。 */
+function nxGoHomeView() {
+  setStandardView("iso");
+  if (isOrtho) { orthoCamera.zoom = 1; orthoCamera.updateProjectionMatrix(); }
+}
+function fitSelectedToView() {
+  const sel = selectedIds.map((id) => findNodeById(id)).filter((b) => b && b.visible);
+  if (sel.length === 0) { fitAllToView(); return; }
+  const box = new Box3();
+  sel.forEach((b) => box.expandByObject(b.mesh));
+  if (box.isEmpty()) { fitAllToView(); return; }
+  const center = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z, 20);
+  const dir = activeCamera.position.clone().sub(orbit.target).normalize();
+  orbit.target.copy(center);
+  activeCamera.position.copy(center).addScaledVector(dir, maxDim * 2.1);
+  if (isOrtho) {
+    orthoCamera.zoom = Math.max(0.01, Math.min(100, frustumSize / (maxDim * 1.5)));
+    orthoCamera.updateProjectionMatrix();
+  }
+  orbit.update();
+}
+/* 注視点（回転の中心）を任意の場所へ移す。
+   ボタンを押してから部品の表面や地面をクリックすると、その点が中心になる。
+   カメラと注視点を同じだけ平行移動するので、距離と向きは変わらない。 */
+var nxViewCenter = { armed: false };
+function nxSetViewCenterArmed(on) {
+  nxViewCenter.armed = on;
+  const b = document.getElementById("btn-view-center");
+  if (b) b.classList.toggle("active", on);
+  if (on) showToast("視点の中心にしたい場所をクリックしてください（部品の表面・地面／Escで取消）");
+}
+function nxMoveViewCenterTo(point) {
+  const delta = point.clone().sub(orbit.target);
+  activeCamera.position.add(delta);
+  orbit.target.copy(point);
+  orbit.update();
+}
+function nxViewCenterClick(hits) {
+  let point = null;
+  if (hits.length > 0) point = hits[0].point.clone();
+  else {
+    const groundHit = new Vector3();
+    if (raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), groundHit)) point = groundHit;
+  }
+  nxSetViewCenterArmed(false);
+  if (point) {
+    nxMoveViewCenterTo(point);
+    showToast("視点の中心を移しました（ホームボタンで初期視点に戻れます）");
+  } else {
+    showToast("中心にできる場所が見つかりませんでした", true);
+  }
 }
 var gizmoCanvas = document.getElementById("gizmo-canvas");
 var gCtx = gizmoCanvas.getContext("2d");
@@ -40255,6 +40322,9 @@ document.getElementById("btn-measure").addEventListener("click", () => {
 document.querySelectorAll(".view-style-btn").forEach((btn) => btn.addEventListener("click", () => setDisplayStyle(btn.dataset.style)));
 document.querySelectorAll(".std-view-btn").forEach((btn) => btn.addEventListener("click", () => setStandardView(btn.dataset.view)));
 document.getElementById("btn-fit").addEventListener("click", fitAllToView);
+document.getElementById("btn-home-view").addEventListener("click", nxGoHomeView);
+document.getElementById("btn-fit-selected").addEventListener("click", fitSelectedToView);
+document.getElementById("btn-view-center").addEventListener("click", () => nxSetViewCenterArmed(!nxViewCenter.armed));
 document.getElementById("btn-cam-proj").addEventListener("click", () => {
   isOrtho = !isOrtho;
   const prevPos = activeCamera.position.clone(), prevTarget = orbit.target.clone();
@@ -41776,7 +41846,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "g") setTransformMode("translate");
   if (e.key.toLowerCase() === "r") setTransformMode("rotate");
   if (e.key.toLowerCase() === "s") setTransformMode("scale");
-  if (e.key.toLowerCase() === "f") fitAllToView();
+  if (e.key.toLowerCase() === "f") fitSelectedToView(); /* 選択図形に合わせる（未選択時は全体表示） */
   if (e.key.toLowerCase() === "m") document.getElementById("btn-measure").click();
 });
 function smTrisToGeo(tris) {
@@ -47221,7 +47291,9 @@ function nxShowCtxMenu(x, y) {
     row.appendChild(gs); row.appendChild(gb);
     menu.appendChild(row);
   } else {
-    nxCtxAddItem(menu, "全体表示 (F)", () => fitAllToView());
+    nxCtxAddItem(menu, "選択図形に合わせる (F)", () => fitSelectedToView());
+    nxCtxAddItem(menu, "全体表示", () => fitAllToView());
+    nxCtxAddItem(menu, "ホーム視点", () => nxGoHomeView());
     nxCtxAddItem(menu, "視点: ISO", () => setStandardView("iso"));
     nxCtxAddItem(menu, "視点: 正面", () => setStandardView("front"));
     nxCtxAddItem(menu, "視点: 平面", () => setStandardView("top"));
@@ -47241,7 +47313,7 @@ function nxShowCtxMenu(x, y) {
 
 /* ---------- クロック（ラジアル）メニュー ---------- */
 var NX_CLOCK_ACTIONS = [
-  { label: "フィット", run: () => fitAllToView() },
+  { label: "フィット", run: () => fitSelectedToView() },
   { label: "複製", run: () => nxEl("btn-duplicate").click() },
   { label: "移動", run: () => setTransformMode("translate") },
   { label: "回転", run: () => setTransformMode("rotate") },
@@ -48350,6 +48422,7 @@ document.addEventListener("keydown", (e) => {
     else if (nxCut.armed) { nxCut.armed = false; showToast("平面カットを取消しました"); }
     else if (nxCut.panel) nxCutHidePanel();
     else if (nxThick.panel) nxThickHidePanel();
+    else if (nxViewCenter.armed) { nxSetViewCenterArmed(false); showToast("視点中心の指定を取消しました"); }
     else if (facePlace.armed || facePlace.pending) { clearFacePlace(); showToast("面に配置を解除しました"); }
     else if (nxPlaceSpec.armed) { nxPlaceSpecSetArmed(false); showToast("配置指定を解除しました"); }
   } else if (e.key === "Enter" && nxPP.stage === 2) {
@@ -48580,9 +48653,9 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "ズーム")}${row("中ドラッグ", "ズーム（ドリー）")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（リボンのホームボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
     ${h("ショートカット")}
-    <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "全体表示")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
+    <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "選択図形に合わせる（未選択のときは全体表示）")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}
     <p class="text-cad-muted">形状名（box / cylinder / sphere / cone / torus / pipe / helix / gear / loft）で追加、「100,50」のような数値で選択中の位置を指定（X,Z の2値、または X,Y,Z の3値）、「@10,0」で相対移動、「rot y 45」で回転、「scale 1.5」で拡縮、「color #ff8800」で色変更、「name 名前」で名前変更、「help」でこの画面。↑↓キーで入力履歴を呼び出せます。「履歴」ボタンで実行ログが見られます。</p>
     ${h("拡張パックの機能")}

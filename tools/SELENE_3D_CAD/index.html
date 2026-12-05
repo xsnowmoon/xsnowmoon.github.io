@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120545" />
+<link rel="stylesheet" href="css/style.css?b=2026120546" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.45</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.46</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -750,7 +750,19 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 7l10-4 10 4v10l-10 4-10-4V7z"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
           <span id="lbl-cam-proj">透視</span>
         </button>
-        <button class="tool-btn" id="btn-fit" title="全体表示 (F)">
+        <button class="tool-btn" id="btn-home-view" title="ホーム視点に戻す（初期のカメラ位置・注視点）">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+          <span>ホーム</span>
+        </button>
+        <button class="tool-btn" id="btn-fit-selected" title="選択図形に合わせる (F)：選択中の部品が画面いっぱいに収まるよう視点を合わせます（未選択のときは全体表示）">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/><circle cx="12" cy="12" r="2.4"/></svg>
+          <span>選択に合わせる</span>
+        </button>
+        <button class="tool-btn" id="btn-view-center" title="視点中心を指定：押してから部品の表面や地面をクリックすると、そこが回転の中心（注視点）になります">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+          <span>視点中心</span>
+        </button>
+        <button class="tool-btn" id="btn-fit" title="全体表示：すべてのボディが画面に収まるよう視点を合わせます">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
           <span>全体表示</span>
         </button>
@@ -781,7 +793,7 @@ SELENE 3D CAD（日本語版）ソースファイル
     </div>
   </div>
   <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb,.3ds" multiple hidden>
-  <script src="js/mobile.js?b=2026120545"></script>
+  <script src="js/mobile.js?b=2026120546"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1548,7 +1560,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120545"></script>
-  <script src="js/app.js?b=2026120545"></script>
+  <script src="js/imagetracer.js?b=2026120546"></script>
+  <script src="js/app.js?b=2026120546"></script>
 </body>
 </html>
