@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120537">
+<link rel="stylesheet" href="css/style.css?b=2026120538">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.37</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.38</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -902,24 +902,73 @@
       </div>
       <div style="margin-top:2px;">選択した図形（無ければ図面全体）の裁断線を、実寸（mm）のまま書き出します。文字や寸法は入りません。</div>
     </div>
+
+    <!-- Ver.20261205.2.38 ネスティング：パーツを材料に実形状で配置し、歩留まりを出す -->
+    <div style="margin-top:10px; border-top:2px solid #22d3ee; padding-top:6px;">
+      <button id="nx2-nest-toggle" class="btn" title="ネスティング（材料にパーツをすき間なく配置）"><svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;"><rect x="3" y="3" width="18" height="18"/><rect x="5.5" y="5.5" width="6.5" height="6.5"/><path d="M14.5 5.5h4v4z"/><path d="M5.5 14.5H12v2H8v2H5.5z"/><circle cx="16" cy="16" r="2.6"/></svg> ネスティング <span id="nx2-nest-arrow">▸</span></button>
+      <div id="nx2-nest-status" style="margin-top:4px;">材料にパーツをすき間なく並べて、歩留まり（材料の使えた割合）を上げます。</div>
+    </div>
+    <div id="nx2-nest-body" style="display:none;">
+      <div style="margin-top:4px;">
+        <button id="nx2-nest-detect" class="btn">パーツを取り込む</button>
+      </div>
+      <div style="margin-top:2px;">図面の閉じた輪郭をパーツとして取り込みます（選択があれば選択した図形だけ）。縫い代があればそれが裁断線になり、名前と枚数はパーツ名ラベルから読みます。</div>
+      <div id="nx2-nest-list"></div>
+      <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>間隔 <input id="nx2-nest-gap" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
+        <label>余白 <input id="nx2-nest-margin" type="number" value="5" step="1" min="0" style="width:48px;"> mm</label>
+      </div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label>材料
+          <select id="nx2-nest-mode">
+            <option value="roll" selected>ロール（巻物）</option>
+            <option value="sheet">定尺シート</option>
+          </select>
+        </label>
+        <label>幅
+          <select id="nx2-nest-matw-sel">
+            <option value="900">90cm</option>
+            <option value="1100" selected>110cm</option>
+            <option value="1350">135cm</option>
+            <option value="1500">150cm</option>
+          </select>
+        </label>
+        <label>自由入力 <input id="nx2-nest-matw" type="number" placeholder="mm" step="1" min="1" style="width:56px;"> mm</label>
+        <label>長さ <input id="nx2-nest-matl" type="number" value="1000" step="10" min="1" style="width:60px;"> mm</label>
+      </div>
+      <div style="margin-top:2px;">長さは定尺シートのときだけ使います。ロールは幅だけ決めて、長さは配置に必要な分（用尺）だけ使います。</div>
+      <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <label><input id="nx2-nest-sheets" type="checkbox" checked> 配置図シートも作る</label>
+        <button id="nx2-nest-run" class="btn">配置する</button>
+      </div>
+      <div style="margin-top:2px;">結果はレイヤー「ネスティング」に描かれ、材料1枚につき1枚の「ネスティング配置図」シートも作られます。</div>
+      <div style="margin-top:6px; border-top:1px solid rgba(34,211,238,.35); padding-top:6px;">
+        <b>カッティングプロッター用データ</b>
+        <div style="margin-top:4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button id="nx2-nest-svg" class="btn">SVGで書き出す</button>
+          <button id="nx2-nest-dxf" class="btn">DXFで書き出す</button>
+        </div>
+        <div style="margin-top:2px;">配置結果の輪郭だけを実寸（mm）で書き出します。カッティングプロッター付属のソフトで読み込めば、そのまま切断できます。</div>
+      </div>
+    </div>
   </div>
-  <script src="js/state.js?b=2026120537"></script>
-  <script src="js/geometry.js?b=2026120537"></script>
-  <script src="js/renderer.js?b=2026120537"></script>
-  <script src="js/imagetracer.js?b=2026120537"></script>
+  <script src="js/state.js?b=2026120538"></script>
+  <script src="js/geometry.js?b=2026120538"></script>
+  <script src="js/renderer.js?b=2026120538"></script>
+  <script src="js/imagetracer.js?b=2026120538"></script>
   <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120537"></script>
-  <script src="js/mapimport.js?b=2026120537"></script>
-  <script src="js/sample.js?b=2026120537"></script>
-  <script src="js/library.js?b=2026120537"></script>
-  <script src="js/app.js?b=2026120537"></script>
-  <script src="js/sheets.js?b=2026120537"></script>
-  <script src="js/topmenu.js?b=2026120537"></script>
-  <script src="js/myparts.js?b=2026120537"></script>
-  <script src="js/pattern.js?b=2026120537"></script>
-  <script src="js/cutting.js?b=2026120537"></script>
-  <script src="js/garment.js?b=2026120537"></script>
-  <script src="js/cosplay.js?b=2026120537"></script>
+  <script src="js/io.js?b=2026120538"></script>
+  <script src="js/mapimport.js?b=2026120538"></script>
+  <script src="js/sample.js?b=2026120538"></script>
+  <script src="js/library.js?b=2026120538"></script>
+  <script src="js/app.js?b=2026120538"></script>
+  <script src="js/sheets.js?b=2026120538"></script>
+  <script src="js/topmenu.js?b=2026120538"></script>
+  <script src="js/myparts.js?b=2026120538"></script>
+  <script src="js/pattern.js?b=2026120538"></script>
+  <script src="js/cutting.js?b=2026120538"></script>
+  <script src="js/garment.js?b=2026120538"></script>
+  <script src="js/cosplay.js?b=2026120538"></script>
   <script>
   // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
   (function () {
@@ -935,5 +984,6 @@
   })();
   </script>
 
+<script src="js/nesting.js?b=2026120538"></script>
 </body>
 </html>
