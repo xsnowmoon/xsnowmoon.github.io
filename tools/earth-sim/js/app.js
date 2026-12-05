@@ -26883,13 +26883,15 @@ void main() {
   // Star / Gliese; apparent magnitude <= 8.0) with B-V colours, the
   // 88 constellation line figures and label anchors (d3-celestial),
   // and Japanese names for 37 bright stars. The Milky Way is drawn
-  // with 45,000 faint procedural points scattered along the real
-  // galactic equator (J2000 galactic -> equatorial rotation) with a
-  // gaussian cross-section, plus a soft glow ribbon -- the same
-  // recipe as the Snow Moon homepage sky (48,000 static + 36,000
-  // Milky Way + 496 bright/twinkling = 84,496 points); this app
-  // shows 41,487 + 45,000 = 86,487 points, all real-catalogue based
-  // for the structured part.
+  // with 4,500,000 faint procedural points (Ver.20261202-34: 100x
+  // the old 45,000) placed by a density model of the REAL Milky
+  // Way along the galactic equator (J2000 galactic -> equatorial
+  // rotation): bright bulge and star clouds, the Great Rift and
+  // other dark dust lanes carved out by absorption, a thin core
+  // plus broad halo cross-section, and photo-like colours -- see
+  // buildMWTable() below for the model. Points only, no glow band
+  // (the ribbon mesh was removed in Ver.20261202-33). This app
+  // shows 41,487 catalogue stars + 4,500,000 Milky Way points.
   // ================================================================
   var STARCAT = null;
   function getStarCatalog() {
@@ -27014,87 +27016,192 @@ void main() {
       GAL2EQ[2][0] * gx + GAL2EQ[2][1] * gy + GAL2EQ[2][2] * gz
     ];
   }
+  // ================================================================
+  // Ver.20261202-34: the Milky Way rebuilt after the real thing
+  // (Moon: "match reality -- can it go to 100x? with the real
+  // arrangement"). MW_COUNT = 4,500,000 points (100x the old
+  // 45,000), placed by an analytic density model D(l, b):
+  //   * longitude profile: bright bulge + core toward Sagittarius
+  //     (l=0), star clouds at Scutum (27), Cygnus (79), Carina
+  //     (286), Norma/Circinus (330), fainter Perseus (135) and
+  //     Vela (262) arms, bare baseline at the anticentre (180) --
+  //     the centre ends up ~9x denser than the anticentre;
+  //   * cross-section: thin bright core + broad faint halo, both
+  //     widening toward the bulge (not a single gaussian);
+  //   * the Great Rift is ABSORPTION in the sampler: a wavy main
+  //     lane (centre/width/depth all vary with l, depth broken up
+  //     by noise so it is ragged), a secondary southern lane near
+  //     the centre, and discrete dark patches (Coalsack l=303,
+  //     Pipe Nebula, B86) -- points are removed, never drawn dark;
+  //   * two-octave value noise for the mottled star-cloud grain;
+  //   * colours: warm yellow-white at the bulge, blue-white at
+  //     Cygnus / the outer disk, sparse pink H-alpha tinting near
+  //     l=6, l=80 and l=286.
+  // Sampling is stratified over a 720 x 160 table of D(l, b) *
+  // cos(b) (l in [0,360), b in [-20,20]): each cell gets an exact
+  // share of the points by cumulative rounding and points are
+  // jittered inside the cell, so generation is a single fast pass
+  // (~1.4 s in Node on the build VM). The seeded Park-Miller RNG
+  // keeps the sky identical on every load. The geometry is built
+  // ONCE on the unit sphere and shared by the space-view sky
+  // (scaled x2300) and the planetarium (x2800) -- one build, one
+  // GPU upload, 4,500,000 x 32 B = 144,000,000 B of attributes.
+  // Positions still go through the real J2000 galToEq rotation,
+  // so every feature sits at its true place among the
+  // constellations (Coalsack in Crux, Rift through Cygnus /
+  // Aquila / Sagittarius). Per-point alpha is scaled ~1/100 so
+  // the total brightness stays natural at 100x the points.
+  // ================================================================
   var _mwSeed = 20261203;
   function mwRand() { _mwSeed = (_mwSeed * 16807) % 2147483647; return _mwSeed / 2147483647; }
-  function mwGaussN() { return (mwRand() + mwRand() + mwRand() + mwRand() - 2) * 1.732; } // ~N(0,1)
-  var MW_COUNT = 45000;
-  function buildMWGeometry(radius) {
-    const a = starGeoArrays(MW_COUNT);
-    const v = new Vector3();
-    let placed = 0, guard = 0;
+  var MW_COUNT = 4500000;
+  var MW_ALPHA = 0.011; // per-point alpha scale (x100 points -> ~1/100 flux each)
+  var MW_NL = 720, MW_NB = 160, MW_B0 = -20, MW_DB = 0.25; // table: 0.5 deg in l, 0.25 deg in b, b in [-20, 20]
+  var _mwTable = null;
+  function mwCtrlTable(pts) {
+    // pts: [[l, v], ...] sorted, first at l=0, last at l=360 (same v). Cosine-smoothed, one value per l-cell.
+    var t = new Float32Array(MW_NL);
+    for (var i = 0; i < MW_NL; i++) {
+      var l = (i + 0.5) * 0.5, k = 0;
+      while (k < pts.length - 2 && pts[k + 1][0] <= l) k++;
+      var a = pts[k], b = pts[k + 1];
+      var f = (l - a[0]) / (b[0] - a[0]);
+      var s = (1 - Math.cos(f * Math.PI)) / 2;
+      t[i] = a[1] + (b[1] - a[1]) * s;
+    }
+    return t;
+  }
+  function buildMWTable() {
+    if (_mwTable) return _mwTable;
+    var riftC = mwCtrlTable([[0, -0.6], [15, 0.0], [30, 0.6], [45, 1.0], [60, 1.2], [75, 0.9], [90, 0.9], [105, 0.8], [120, 0.7], [150, 0.2], [180, 0.0], [210, -0.2], [240, -0.4], [270, -0.6], [300, -0.4], [320, -0.2], [340, -0.4], [360, -0.6]]);
+    var riftD = mwCtrlTable([[0, 0.88], [20, 0.85], [40, 0.82], [60, 0.80], [80, 0.84], [100, 0.62], [120, 0.45], [150, 0.30], [180, 0.22], [210, 0.22], [240, 0.28], [270, 0.38], [290, 0.45], [310, 0.55], [330, 0.70], [350, 0.84], [360, 0.88]]);
+    var riftW = mwCtrlTable([[0, 1.7], [30, 1.9], [60, 2.3], [80, 2.6], [100, 2.2], [140, 1.8], [180, 1.6], [240, 1.6], [300, 1.7], [360, 1.7]]);
+    // two-octave value noise for the mottled star-cloud texture (own deterministic stream)
+    _mwSeed = 777001;
+    function noiseField(nl, nb) {
+      var tab = new Float32Array((nb + 1) * nl);
+      for (var i = 0; i < tab.length; i++) tab[i] = mwRand();
+      return { tab: tab, nl: nl, nb: nb };
+    }
+    var nzA = noiseField(120, 24), nzB = noiseField(360, 72); // cells 3x1.5 deg and 1x0.5 deg over b in [-18, 18]
+    function noiseAt(nz, l, b) {
+      var x = (l / 360) * nz.nl, y = ((b + 18) / 36) * nz.nb;
+      var xi = Math.floor(x), yi = Math.floor(y);
+      if (yi < 0) yi = 0; if (yi > nz.nb - 1) yi = nz.nb - 1;
+      var xf = x - xi, yf = y - yi; if (yf < 0) yf = 0; if (yf > 1) yf = 1;
+      xi = ((xi % nz.nl) + nz.nl) % nz.nl;
+      var xi1 = (xi + 1) % nz.nl;
+      var sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf);
+      var v00 = nz.tab[yi * nz.nl + xi], v10 = nz.tab[yi * nz.nl + xi1];
+      var v01 = nz.tab[(yi + 1) * nz.nl + xi], v11 = nz.tab[(yi + 1) * nz.nl + xi1];
+      return (v00 + (v10 - v00) * sx) * (1 - sy) + (v01 + (v11 - v01) * sx) * sy;
+    }
+    function gd(l, c, s) { // gaussian in wrapped longitude difference
+      var d = l - c;
+      d = Math.atan2(Math.sin(d * DEG), Math.cos(d * DEG)) / DEG;
+      return Math.exp(-(d * d) / (2 * s * s));
+    }
+    function g2(l, b, cl, cb, sl, sb) { // separable 2D gaussian (dark patches / nebulae)
+      var d = l - cl;
+      d = Math.atan2(Math.sin(d * DEG), Math.cos(d * DEG)) / DEG;
+      var db = b - cb;
+      return Math.exp(-(d * d) / (2 * sl * sl) - (db * db) / (2 * sb * sb));
+    }
+    var cells = MW_NL * MW_NB;
+    var w = new Float64Array(cells), tr = new Float32Array(cells), tg = new Float32Array(cells), tb = new Float32Array(cells), neb = new Float32Array(cells);
+    var total = 0;
+    for (var li = 0; li < MW_NL; li++) {
+      var l = (li + 0.5) * 0.5;
+      // longitude surface-brightness profile (value at b=0 before the cross-section)
+      var L = 0.12 + 1.05 * gd(l, 0, 17) + 0.88 * gd(l, 2, 6.5)
+        + 0.55 * gd(l, 27, 7.5) + 0.22 * gd(l, 45, 9) + 0.52 * gd(l, 79, 11)
+        + 0.20 * gd(l, 135, 13) + 0.24 * gd(l, 262, 10) + 0.46 * gd(l, 286, 9)
+        + 0.30 * gd(l, 300, 10) + 0.42 * gd(l, 330, 8);
+      var sc = 1.05 + 2.9 * gd(l, 0, 20);   // thin bright core sigma (deg), thicker at the bulge
+      var sh = 4.2 + 3.4 * gd(l, 0, 30);    // broad faint halo sigma (deg)
+      var rc = riftC[li], rd = riftD[li], rw = riftW[li];
+      var dlw = Math.atan2(Math.sin(l * DEG), Math.cos(l * DEG)) / DEG;
+      // colour base for this longitude: warm at the bulge, blue-white at Cygnus / outer disk
+      var warm = gd(l, 0, 30);
+      var cr = 0.82 + (1.06 - 0.82) * warm, cg = 0.88 + (0.93 - 0.88) * warm, cb2 = 1.0 + (0.76 - 1.0) * warm;
+      var cyg = gd(l, 79, 16) * 0.45; // extra blue in Cygnus
+      cr -= 0.05 * cyg; cg += 0.01 * cyg;
+      for (var bi = 0; bi < MW_NB; bi++) {
+        var b = MW_B0 + (bi + 0.5) * MW_DB;
+        var P = 0.70 * Math.exp(-(b * b) / (2 * sc * sc)) + 0.30 * Math.exp(-(b * b) / (2 * sh * sh));
+        var D = L * P;
+        // Great Rift: absorption. Depth is broken up by the coarse noise so the lane is ragged, not a trench.
+        var dep = rd * (0.78 + 0.45 * noiseAt(nzA, l, b));
+        if (dep > 0.97) dep = 0.97;
+        var dbc = b - rc;
+        D *= 1 - dep * (0.62 * Math.exp(-(dbc * dbc) / (2 * (0.55 * rw) * (0.55 * rw))) + 0.38 * Math.exp(-(dbc * dbc) / (2 * rw * rw)));
+        // secondary southern lane where the Rift splits near the centre
+        if (dlw > -10 && dlw < 50) {
+          var dep2 = 0.45 * rd + 0.05;
+          D *= 1 - dep2 * Math.exp(-((b - (rc - 3.4)) * (b - (rc - 3.4))) / (2 * 0.95 * 0.95));
+        }
+        // discrete dark patches: Coalsack, Pipe Nebula, an Aquila patch, the B86 ink spot
+        D *= 1 - 0.93 * g2(l, b, 303, 0.5, 3.4, 2.6);
+        D *= 1 - 0.72 * g2(l, b, 7, 5.2, 5.5, 2.2);
+        D *= 1 - 0.50 * g2(l, b, 35, -2.5, 6.0, 1.8);
+        D *= 1 - 0.80 * g2(l, b, 356, -1.5, 1.2, 1.0);
+        // mottled clumping
+        D *= 0.70 + 0.60 * (0.62 * noiseAt(nzA, l, b) + 0.38 * noiseAt(nzB, l, b));
+        var ci = li * MW_NB + bi;
+        var cw = D * Math.cos(b * DEG);
+        w[ci] = cw; total += cw;
+        tr[ci] = cr; tg[ci] = cg; tb[ci] = cb2;
+        // sparse pink H-alpha tint probability: Lagoon/Trifid/Omega (l~6), North America Nebula (l~80), Eta Carina (l~286)
+        var pn = 0.11 * g2(l, b, 6, 0.5, 8, 2.6) + 0.10 * g2(l, b, 80, 0.5, 10, 3.2) + 0.10 * g2(l, b, 286, 0, 7, 2.6);
+        neb[ci] = pn > 0.12 ? 0.12 : pn;
+      }
+    }
+    _mwTable = { w: w, r: tr, g: tg, b: tb, neb: neb, total: total, cells: cells };
+    return _mwTable;
+  }
+  var _mwGeo = null;
+  function buildMWGeometry() {
+    if (_mwGeo) return _mwGeo;
+    var tab = buildMWTable();
+    var a = starGeoArrays(MW_COUNT);
     _mwSeed = 20261203;
-    while (placed < MW_COUNT && guard++ < MW_COUNT * 40) {
-      const l = mwRand() * 360;
-      const dl = Math.atan2(Math.sin(l * DEG), Math.cos(l * DEG)) / DEG; // -180..180, 0 = galactic centre
-      const w = 0.42 + 0.72 * Math.exp(-Math.pow(dl / 62, 2)); // denser toward the centre
-      if (mwRand() > w) continue;
-      let b = mwGaussN() * 4.3;
-      if (b > 13) b = 13; else if (b < -13) b = -13;
-      const eq = galToEq(l, b);
-      v.set(eq[0], eq[2], -eq[1]).multiplyScalar(radius);
-      const fall = Math.exp(-(b * b) / (2 * 4.3 * 4.3));
-      const bright = (0.5 + 0.65 * Math.exp(-Math.pow(dl / 70, 2))) * fall;
-      let al = 0.34 * bright * (0.65 + 0.7 * mwRand());
-      if (al > 0.5) al = 0.5;
-      const cc = mwRand();
-      let r = 0.84, g = 0.89, bl = 1.0;
-      if (cc >= 0.92) { r = 1.0; g = 0.94; bl = 0.85; } else if (cc >= 0.78) { r = 0.94; g = 0.96; bl = 1.0; }
-      const cb = 0.7 + 0.55 * mwRand();
-      a.pos[placed * 3] = v.x; a.pos[placed * 3 + 1] = v.y; a.pos[placed * 3 + 2] = v.z;
-      a.col[placed * 3] = r * cb; a.col[placed * 3 + 1] = g * cb; a.col[placed * 3 + 2] = bl * cb;
-      a.siz[placed] = 1.15 + 1.25 * mwRand() * fall;
-      a.alp[placed] = al;
-      placed++;
+    var placed = 0, cum = 0;
+    for (var ci = 0; ci < tab.cells; ci++) {
+      cum += tab.w[ci] * MW_COUNT / tab.total;
+      var n = Math.round(cum) - placed;
+      if (n <= 0) continue;
+      var li = (ci / MW_NB) | 0, bi = ci % MW_NB;
+      var l0 = li * 0.5, b0 = MW_B0 + bi * MW_DB;
+      var cr = tab.r[ci], cg = tab.g[ci], cb = tab.b[ci], pn = tab.neb[ci];
+      for (var k = 0; k < n; k++) {
+        var l = l0 + mwRand() * 0.5;
+        var b = b0 + mwRand() * MW_DB;
+        var eq = galToEq(l, b);
+        a.pos[placed * 3] = eq[0]; a.pos[placed * 3 + 1] = eq[2]; a.pos[placed * 3 + 2] = -eq[1];
+        var cj = 0.88 + 0.24 * mwRand();
+        var rr = cr * cj, gg = cg * cj, bb = cb * cj;
+        if (pn > 0.003 && mwRand() < pn) { // nebula tint: mix toward pink
+          rr += (1.12 - rr) * 0.5; gg += (0.50 - gg) * 0.5; bb += (0.58 - bb) * 0.5;
+        }
+        a.col[placed * 3] = rr; a.col[placed * 3 + 1] = gg; a.col[placed * 3 + 2] = bb;
+        var ar = mwRand();
+        var al = MW_ALPHA * (0.35 + 0.85 * ar * ar);
+        var sz = 1.0 + 0.45 * mwRand();
+        if (mwRand() > 0.9965) { al *= 2.4; sz *= 1.5; } // rare brighter grain
+        a.alp[placed] = al;
+        a.siz[placed] = sz;
+        placed++;
+      }
     }
     a.n = placed;
-    return starGeoFinish(a);
+    _mwGeo = starGeoFinish(a);
+    return _mwGeo;
   }
-  function buildMWRibbon(radius) {
-    // soft glow band along the galactic equator (b = -10 / 0 / +10
-    // deg rows), alpha shaped by a canvas gradient across the band
-    // and vertex colours along it (brightest toward the centre).
-    const cv = document.createElement("canvas");
-    cv.width = 4; cv.height = 128;
-    const cx = cv.getContext("2d");
-    const img = cx.createImageData(4, 128);
-    for (let y = 0; y < 128; y++) {
-      const vv = y / 127, al = Math.pow(Math.sin(Math.PI * vv), 1.6) * 0.17;
-      for (let x = 0; x < 4; x++) {
-        const o = (y * 4 + x) * 4;
-        img.data[o] = 198; img.data[o + 1] = 214; img.data[o + 2] = 245; img.data[o + 3] = Math.round(al * 255);
-      }
-    }
-    cx.putImageData(img, 0, 0);
-    const tex = new CanvasTexture(cv);
-    const cols = 121, rowsB = [-10, 0, 10];
-    const pos = [], col = [], uv = [], idx = [];
-    const v = new Vector3();
-    for (let i = 0; i < cols; i++) {
-      const l = i * 3;
-      const dl = Math.atan2(Math.sin(l * DEG), Math.cos(l * DEG)) / DEG;
-      const cw = 0.30 + 0.70 * Math.exp(-Math.pow(dl / 70, 2));
-      for (let j = 0; j < 3; j++) {
-        const eq = galToEq(l, rowsB[j]);
-        v.set(eq[0], eq[2], -eq[1]).multiplyScalar(radius);
-        pos.push(v.x, v.y, v.z);
-        col.push(0.80 * cw, 0.86 * cw, 1.0 * cw);
-        uv.push(i / (cols - 1), j / 2);
-      }
-    }
-    for (let i = 0; i < cols - 1; i++) {
-      for (let j = 0; j < 2; j++) {
-        const a0 = i * 3 + j, b0 = a0 + 3;
-        idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
-      }
-    }
-    const g = new BufferGeometry();
-    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-    g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
-    g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-    g.setIndex(idx);
-    const m = new Mesh(g, new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, vertexColors: true }));
-    m.frustumCulled = false;
-    return m;
+
+  function makeMWPoints(radius) {
+    const p = makeStarPoints(buildMWGeometry());
+    p.scale.setScalar(radius);
+    return p;
   }
   // ---- space-view sky: the same catalog on the celestial sphere --
   var SPACE_SKY = { group: null };
@@ -27130,8 +27237,7 @@ void main() {
       return;
     }
     grp.add(makeStarPoints(buildStarGeometry(2300, 0.8, 0.85)));
-    grp.add(makeStarPoints(buildMWGeometry(2300)));
-    grp.add(buildMWRibbon(2280));
+    grp.add(makeMWPoints(2300)); // Ver.20261202-34: shared unit-sphere MW geometry, scaled
     syncSpaceSky();
   }
   // ---- aurora (Ver.20261202-19) -----------------------------------
@@ -27418,9 +27524,7 @@ void main() {
     PLANET.spin = spin;
     const _sg = buildStarGeometry(2800, 1.0, 1.0);
     if (_sg) spin.add(makeStarPoints(_sg)); // Ver.20261202-22: null until the catalog arrives
-    const _mw = buildMWGeometry(2800);
-    if (_mw) spin.add(makeStarPoints(_mw));
-    spin.add(buildMWRibbon(2790));
+    spin.add(makeMWPoints(2800)); // Ver.20261202-34: same shared MW geometry as the space sky
     const cat = getStarCatalog();
     if (cat) {
       const lp = [];
@@ -27609,7 +27713,7 @@ void main() {
   // ?v=<version> query so a new release always replaces the browser cache.
   // Bump APP_VER_Q together with the version on EVERY release (same value
   // as the ?v= queries in index.html).
-  var APP_VER_Q = "?v=20261202-32";
+  var APP_VER_Q = "?v=20261202-34";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
