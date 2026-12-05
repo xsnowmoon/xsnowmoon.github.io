@@ -41377,6 +41377,8 @@ fileInput.addEventListener("change", (e) => {
       } else if (ext === "jww") {
         await importJWW(ev.target.result, file.name);
       } else if (ext === "dxf") {
+        /* 3DFACE を含む DXF は立体として読み込む（2.44）。無ければ従来のスケッチ点読み込みに進む。 */
+        if (!nxImportDxfText(ev.target.result, file.name)) {
         const lines = ev.target.result.split(/\r?\n/);
         const pts = [];
         for (let i = 0; i < lines.length; i++) {
@@ -41388,6 +41390,7 @@ fileInput.addEventListener("change", (e) => {
           sketchPoints = pts;
           switchLeftTab("sketch");
           showToast(`DXF\u306E\u9802\u70B9 ${pts.length} \u4EF6\u3092\u30B9\u30B1\u30C3\u30C1\u30B9\u30BF\u30B8\u30AA\u306B\u30A4\u30F3\u30DD\u30FC\u30C8\u3057\u307E\u3057\u305F`);
+        }
         }
       } else if (ext === "step" || ext === "stp") {
         nxImportStepText(ev.target.result, file.name);
@@ -51022,6 +51025,107 @@ function nxImport3dsBuffer(arrayBuffer, fileName) {
     console.error(e);
     showToast("3DS の読み込みに失敗しました: " + e.message, true);
   }
+}
+
+/* ===== 3D DXF（3DFACE）読み込み =====
+   ・DXF の 3DFACE は、面を3〜4個の頂点で表す要素。メーカー配布の
+     3D データ（TOTO の製品データ等）や、3D CAD から DXF で書き出した
+     図面では、立体がこの 3DFACE の集まりで入っている。
+   ・頂点は最大4つで、グループコードは
+       第1点 10/20/30、第2点 11/21/31、第3点 12/22/32、第4点 13/23/33
+     （各 X／Y／Z）。第4点が無い、または第3点とまったく同じ座標の
+     ときは三角形として扱う（配布データでは三角形をこの形で
+     格納していることが多い）。第4点が別座標なら四角形として、
+     第1点―第3点の対角線で三角形2枚に分ける。
+   ・対象は ENTITIES セクションの 3DFACE のみ。BLOCKS の中の定義は
+     INSERT による配置が別途必要なため対象にしない。
+   ・色・レイヤー・不可視エッジの情報（70 番）は読み飛ばす
+     （既存の取込方針どおり形状のみ）。
+   ・DXF には単位の宣言が無いことが多いので数値を mm として扱う。
+     座標系は Z-up（X=右、Y=奥、Z=上）前提で、3DS 読み込みと同じ
+     純回転 (x, y, z) → (x, z, -y) で Y-up へ変換する
+     （行列式 +1 なので面の向きは保たれる）。
+   ・パーサは文字列ベースで、Node での単体検証に対応。 */
+
+/* ---------- DXF テキスト解析（3DFACE 専用） ----------
+   戻り値：{ positions: 非インデックス三角形頂点列（Y-up・mm）,
+             triCount, faceCount, quadCount } */
+function nxParseDxf3dFaces(text) {
+  var lines = String(text == null ? "" : text).split(/\r?\n/);
+  var positions = [];
+  var faceCount = 0;
+  var quadCount = 0;
+  var section = "";
+  var pendingSection = false;
+  var cur = null; /* 収集中の 3DFACE のグループコード表 */
+
+  function pushVert(p) {
+    /* Z-up → Y-up：(x, y, z) → (x, z, -y) */
+    positions.push(p[0], p[2], -p[1]);
+  }
+  /* 集めた1面を三角形列へ追加する */
+  function flush() {
+    if (!cur) return;
+    var keys = [[10, 20, 30], [11, 21, 31], [12, 22, 32], [13, 23, 33]];
+    var c = [];
+    for (var k = 0; k < 4; k++) {
+      var gx = cur[keys[k][0]], gy = cur[keys[k][1]], gz = cur[keys[k][2]];
+      if (gx === undefined || gy === undefined || gz === undefined) break;
+      var x = parseFloat(gx), y = parseFloat(gy), z = parseFloat(gz);
+      if (!isFinite(x) || !isFinite(y) || !isFinite(z)) break;
+      c.push([x, y, z]);
+    }
+    cur = null;
+    if (c.length < 3) return;
+    faceCount++;
+    pushVert(c[0]); pushVert(c[1]); pushVert(c[2]);
+    var p4 = c.length === 4 ? c[3] : null;
+    if (p4 && (p4[0] !== c[2][0] || p4[1] !== c[2][1] || p4[2] !== c[2][2])) {
+      quadCount++;
+      pushVert(c[0]); pushVert(c[2]); pushVert(p4);
+    }
+  }
+
+  /* DXF は「グループコードの行＋値の行」の2行1組が並んだ形式。
+     2行ずつ読み、セクション名を追いながら ENTITIES の 3DFACE を集める。 */
+  for (var i = 0; i + 1 < lines.length; i += 2) {
+    var code = lines[i].trim();
+    var val = lines[i + 1].trim();
+    if (code === "0") {
+      flush();
+      if (val === "SECTION") { pendingSection = true; section = ""; }
+      else if (val === "ENDSEC") { section = ""; }
+      else if (val === "3DFACE" && section === "ENTITIES") { cur = {}; }
+      continue;
+    }
+    if (pendingSection && code === "2") { section = val; pendingSection = false; continue; }
+    if (cur) cur[code] = val;
+  }
+  flush();
+  return {
+    positions: positions,
+    triCount: positions.length / 9,
+    faceCount: faceCount,
+    quadCount: quadCount
+  };
+}
+
+/* ---------- 取込（dispatch から呼ばれる） ----------
+   3DFACE があれば立体として読み込んで true を返す。
+   無ければ false を返し、呼び出し側が従来のスケッチ点読み込みを行う。 */
+function nxImportDxfText(text, fileName) {
+  var built;
+  try {
+    built = nxParseDxf3dFaces(text);
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+  if (!built.faceCount) return false;
+  nxImportFinishGeometry(built.positions, nxImportBaseName(fileName),
+    "3D DXF（3DFACE）を読み込みました: " + fileName +
+    "（3DFACE " + built.faceCount + " 件／三角形 " + built.triCount + "）");
+  return true;
 }
 
 /* ===== マイ部品（ユーザー登録部品） =====
