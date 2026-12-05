@@ -79,7 +79,7 @@
   <header class="top">
     <h1>書記職人</h1>
     <span class="sub">録音ファイル文字起こし専用（マイクは使いません）</span>
-    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.2</span>
+    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.3</span>
   </header>
 
   <!-- 1. ファイル -->
@@ -256,13 +256,13 @@
       <li>「最大」モデルは約1GBと大きく、パソコンの性能によっては読み込みや変換に失敗することがあります。その場合は「中間」か「軽量」をお試しください。</li>
       <li>GPU（WebGPU）が使える環境では高速に処理します。使えない環境では標準処理（WASM）になり、時間がかかります。</li>
       <li>文字起こしの精度は録音の音質や話し方に左右されます。結果は下書きとしてご利用ください。</li>
-      <li>読みの変換（ふりがな・ひらがな・ローマ字）は、日本語の解析辞書（kuromoji）を使ってブラウザの中で行われます。文章が外部に送られることはありません。辞書は初回だけ読み込みサイト（CDN）からダウンロードされ、ブラウザに保存されます。</li>
+      <li>読みの変換（ふりがな・ひらがな・ローマ字）は、日本語の解析辞書（kuromoji）を使ってブラウザの中で行われます。文章が外部に送られることはありません。辞書は初回だけ読み込みサイト（CDN）からダウンロードされ、ブラウザに保存されます。読み込みの進み具合が数字で表示されます。万一失敗した場合は理由が表示されるので、ネット接続を確認して「もう一度試す」を押してください。</li>
       <li>ふりがなの読みは辞書に基づくため、人名・地名などの固有名詞や珍しい読み方では、間違えることがあります。大切な文章は人の目で確認してください。</li>
     </ul>
   </section>
 
   <footer>
-    書記職人　<a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.2
+    書記職人　<a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.3
   </footer>
 </div>
 
@@ -872,30 +872,113 @@ function trBaseName() { return (audioName ? audioName.replace(/\.[^.]+$/, '') : 
 /* ---------- 読みの変換の配線 ---------- */
 // kuromoji.js 本体と辞書は CDN（jsDelivr の npm 配布）から読み込む。
 // 辞書は初回だけダウンロードされ、ブラウザのキャッシュに保存される。
+//
+// 【1.3 の不具合対策】kuromoji の辞書ローダーは、通信が途中で止まったり
+// 読み込み処理の中で例外が起きたりすると、完了のコールバックが二度と
+// 呼ばれない作りになっている（通信の時間制限も、例外の受け止めも無い）。
+// そのため 1.2 では「辞書読み込み中」のまま固まることがあった。
+// 1.3 では、辞書ファイルを先にこちらで取得して完全性を確認し（進み
+// 具合も表示する）、本体の組み立てにも時間制限を付ける。失敗したら
+// 理由を表示し、ボタンを「もう一度試す」に変えてやり直せるようにする。
 const KURO_JS = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js';
 const KURO_DICT = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/';
+const KURO_FILES = [
+  'base.dat.gz', 'check.dat.gz', 'tid.dat.gz', 'tid_pos.dat.gz', 'tid_map.dat.gz',
+  'cc.dat.gz', 'unk.dat.gz', 'unk_pos.dat.gz', 'unk_map.dat.gz', 'unk_char.dat.gz',
+  'unk_compat.dat.gz', 'unk_invoke.dat.gz',
+];
+const KURO_FETCH_TIMEOUT = 30000; // 辞書ファイル1件・本体1回ごとの制限時間（ミリ秒）
+const KURO_BUILD_TIMEOUT = 60000; // 辞書の組み立ての制限時間（ミリ秒）
 let tokenizer = null;        // kuromoji の tokenizer
 let tokenizerPromise = null; // 読み込み中の Promise
 let rdSegments = [];         // {start, end, ruby, furigana, hiragana, romaji}
 let rdMode = 'furigana';     // 表示モード
 
-function loadKuromoji() {
-  if (tokenizer) return Promise.resolve(tokenizer);
-  if (tokenizerPromise) return tokenizerPromise;
-  tokenizerPromise = new Promise((resolve, reject) => {
-    const build = () => {
-      window.kuromoji.builder({ dicPath: KURO_DICT }).build((err, tk) => {
-        if (err) { tokenizerPromise = null; reject(err); }
-        else { tokenizer = tk; resolve(tk); }
-      });
-    };
-    if (window.kuromoji) { build(); return; }
+// 時間制限付きの fetch（応答が止まっても固まらないようにする）
+async function kuroFetch(url, timeoutMs) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: ctl.signal });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('通信が時間切れになりました');
+    throw new Error('通信に失敗しました');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 辞書ファイルを先に全部取得して、壊れていないか確認する。
+// CDN の応答には長期キャッシュの指定があるので、この後に kuromoji
+// 本体が行う読み込みはキャッシュからすぐ終わる。
+async function kuroPrefetchDict(onProgress) {
+  let done = 0, bytes = 0;
+  const one = async (name) => {
+    let res;
+    try {
+      res = await kuroFetch(KURO_DICT + name, KURO_FETCH_TIMEOUT);
+    } catch (e) {
+      throw new Error('辞書ファイル「' + name + '」が取得できませんでした（' + e.message + '）');
+    }
+    if (!res.ok) throw new Error('辞書ファイル「' + name + '」が取得できませんでした（応答 ' + res.status + '）');
+    const buf = await res.arrayBuffer();
+    const head = new Uint8Array(buf.slice(0, 2));
+    if (buf.byteLength < 100 || head[0] !== 0x1f || head[1] !== 0x8b) {
+      throw new Error('辞書ファイル「' + name + '」の内容が正しくありませんでした');
+    }
+    // 解凍まで通して、データが壊れていないことを確かめる
+    if (window.DecompressionStream) {
+      try {
+        const raw = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        if (!raw.byteLength) throw new Error('解凍結果が空でした');
+      } catch (e) {
+        throw new Error('辞書ファイル「' + name + '」が壊れていました');
+      }
+    }
+    done++; bytes += buf.byteLength;
+    if (onProgress) onProgress(done, KURO_FILES.length, bytes);
+  };
+  await Promise.all(KURO_FILES.map(one));
+}
+
+// kuromoji.js 本体の読み込み（時間制限付き）
+function kuroLoadScript() {
+  if (window.kuromoji) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn, v) => { if (!settled) { settled = true; clearTimeout(timer); fn(v); } };
+    const timer = setTimeout(() => finish(reject, new Error('解析ライブラリの読み込みが時間切れになりました')), KURO_FETCH_TIMEOUT);
     const sc = document.createElement('script');
     sc.src = KURO_JS;
-    sc.onload = build;
-    sc.onerror = () => { tokenizerPromise = null; reject(new Error('解析ライブラリの読み込みに失敗しました')); };
+    sc.onload = () => finish(resolve);
+    sc.onerror = () => finish(reject, new Error('解析ライブラリの読み込みに失敗しました'));
     document.head.appendChild(sc);
   });
+}
+
+function loadKuromoji(onProgress) {
+  if (tokenizer) return Promise.resolve(tokenizer);
+  if (tokenizerPromise) return tokenizerPromise;
+  tokenizerPromise = (async () => {
+    await kuroPrefetchDict(onProgress); // 辞書の事前取得と完全性確認（進捗つき）
+    await kuroLoadScript();             // ライブラリ本体の読み込み
+    // 辞書の組み立て。万一ここで止まっても、時間切れで失敗として返す
+    const tk = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('辞書の組み立てが時間切れになりました')), KURO_BUILD_TIMEOUT);
+      try {
+        window.kuromoji.builder({ dicPath: KURO_DICT }).build((err, built) => {
+          clearTimeout(timer);
+          if (err) reject(err instanceof Error ? err : new Error(String(err)));
+          else resolve(built);
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        reject(e);
+      }
+    });
+    tokenizer = tk;
+    return tk;
+  })().catch((e) => { tokenizerPromise = null; throw e; }); // 失敗したら次にやり直せるよう状態を戻す
   return tokenizerPromise;
 }
 
@@ -923,7 +1006,12 @@ async function runReading() {
     if (!tokenizer) {
       $('rdInfo').textContent = '辞書読み込み中';
       setRdStatus('日本語の辞書を読み込んでいます…（初回だけ、約17MB）');
-      await loadKuromoji();
+      await loadKuromoji((done, total, bytes) => {
+        $('rdInfo').textContent = '辞書読み込み中 ' + done + '/' + total;
+        setRdStatus('日本語の辞書を読み込んでいます… ' + done + ' / ' + total +
+          ' ファイル（約' + (bytes / 1048576).toFixed(1) + 'MB）');
+      });
+      $('rdBtn').textContent = '読みに変換する'; // やり直し表示になっていたら戻す
     }
     for (let i = 0; i < segments.length; i++) {
       const src = segments[i];
@@ -948,6 +1036,7 @@ async function runReading() {
     $('rdInfo').textContent = '失敗';
     setRdStatus('読みの変換に失敗しました。' + (e && e.message ? '（' + e.message + '）' : '') +
       ' ネット接続を確認して、もう一度お試しください。', 'err');
+    if (!tokenizer) $('rdBtn').textContent = 'もう一度試す'; // 辞書が読めていない場合はやり直しボタンにする
   } finally {
     busy = false; updateRunBtn(); updateTrBtn(); updateRdBtn();
   }
