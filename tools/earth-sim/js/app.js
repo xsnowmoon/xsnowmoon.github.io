@@ -27605,6 +27605,11 @@ void main() {
   // Ver.20261202-22: lazy data loading / ground eclipse view /
   // place jump / learning presets / zukan cards / help / PNG.
   // ================================================================
+  // Cache-busting (Ver.20261202-32): every code file is fetched with a
+  // ?v=<version> query so a new release always replaces the browser cache.
+  // Bump APP_VER_Q together with the version on EVERY release (same value
+  // as the ?v= queries in index.html).
+  var APP_VER_Q = "?v=20261202-32";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
@@ -27618,7 +27623,7 @@ void main() {
     if (st && st.state === "loading") { if (cb) st.cbs.push(cb); return; }
     LAZY[name] = { state: "loading", cbs: cb ? [cb] : [] };
     const sc = document.createElement("script");
-    sc.src = LAZY_FILES[name];
+    sc.src = LAZY_FILES[name] + APP_VER_Q;
     sc.onload = () => {
       const e = LAZY[name]; e.state = "done";
       onLazyArrived(name);
