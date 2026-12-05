@@ -31636,9 +31636,9 @@ var MATERIALS = {
   abs: { label: "ABS Matte Black", color: "#272b33", metalness: 0.08, roughness: 0.65, opacity: 1, density: 1.04 },
   acrylic: { label: "Cast Acrylic Clear", color: "#bae6fd", metalness: 0.1, roughness: 0.08, opacity: 0.45, density: 1.18 }
 };
-var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6", spoon: "\u30B9\u30D7\u30FC\u30F3", fork: "\u30D5\u30A9\u30FC\u30AF", knife: "\u30CA\u30A4\u30D5", wineglass: "\u30EF\u30A4\u30F3\u30B0\u30E9\u30B9", champagne: "\u30B7\u30E3\u30F3\u30D1\u30F3\u30B0\u30E9\u30B9", teacup: "\u30C6\u30A3\u30FC\u30AB\u30C3\u30D7", bowl: "\u30DC\u30A6\u30EB", vase: "\u82B1\u74F6", decanter: "\u30C7\u30AD\u30E3\u30F3\u30BF", hourglass: "\u7802\u6642\u8A08", queen: "\u30AF\u30A4\u30FC\u30F3", knot: "\u7D50\u3073\u76EE", spiralstair: "\u87BA\u65CB\u968E\u6BB5", hexbolt: "六角ボルト", hexnut: "六角ナット", washer: "ワッシャ", bearing: "ベアリング", pulley: "プーリー", sprocket: "スプロケット", parkey: "平行キー", oring: "Oリング", flathead: "皿ねじ", panhead: "鍋ねじ", socketbolt: "六角穴ボルト", flange3d: "フランジ", mug: "マグカップ", plate: "皿", bottle: "ボトル", penstand: "ペン立て", planter: "植木鉢", lamp: "ランプ", wallclock: "壁掛け時計", glasscup: "コップ", pot: "鍋", kettle: "やかん", key: "鍵", ring: "指輪", chair: "椅子", table: "テーブル", shelf: "棚", bookshelf: "本棚", bed: "ベッド", sofa: "ソファ", house: "家", bridge: "橋", wall: "壁", wallwin: "窓穴あき壁", floorslab: "床板", flatroof: "平屋根", gableroof: "切妻屋根", shedroof: "片流れ屋根", door: "ドア", window: "窓", pillar: "柱", stairs: "直線階段", fence: "フェンス", kitchen: "キッチン", bathtub: "浴槽", toilet: "トイレ", washstand: "洗面台", tv: "テレビ", plant: "観葉植物", building: "ビル", skytree: "スカイツリー風タワー", tokyotower: "東京タワー風タワー" };
+var TYPE_LABELS = { box: "\u76F4\u65B9\u4F53", cylinder: "\u5186\u67F1", sphere: "\u7403", cone: "\u5186\u9310", torus: "\u30C8\u30FC\u30E9\u30B9", pipe: "\u30D1\u30A4\u30D7", helix: "\u3089\u305B\u3093", gear: "\u30AE\u30A2", extrude: "\u62BC\u3057\u51FA\u3057", revolve: "\u56DE\u8EE2\u4F53", loft: "\u30ED\u30D5\u30C8", sweep: "\u30B9\u30A4\u30FC\u30D7", surface: "\u30B5\u30FC\u30D5\u30A7\u30B9", pyramid: "\u89D2\u9310", frustum: "\u89D2\u9310\u53F0", ellipsoid: "\u6955\u5186\u7403", planesurf: "\u5E73\u9762\u30B5\u30FC\u30D5\u30A7\u30B9", ruledsurf: "\u30EB\u30FC\u30EB\u30B5\u30FC\u30D5\u30A7\u30B9", loftsurf: "\u30ED\u30D5\u30C8\u30B5\u30FC\u30D5\u30A7\u30B9", curve: "\u66F2\u7DDA", point: "\u70B9", text: "\u6587\u5B57", csg: "CSG", imported: "\u30A4\u30F3\u30DD\u30FC\u30C8\u5F62\u72B6", spoon: "\u30B9\u30D7\u30FC\u30F3", fork: "\u30D5\u30A9\u30FC\u30AF", knife: "\u30CA\u30A4\u30D5", wineglass: "\u30EF\u30A4\u30F3\u30B0\u30E9\u30B9", champagne: "\u30B7\u30E3\u30F3\u30D1\u30F3\u30B0\u30E9\u30B9", teacup: "\u30C6\u30A3\u30FC\u30AB\u30C3\u30D7", bowl: "\u30DC\u30A6\u30EB", vase: "\u82B1\u74F6", decanter: "\u30C7\u30AD\u30E3\u30F3\u30BF", hourglass: "\u7802\u6642\u8A08", queen: "\u30AF\u30A4\u30FC\u30F3", knot: "\u7D50\u3073\u76EE", spiralstair: "\u87BA\u65CB\u968E\u6BB5", hexbolt: "六角ボルト", hexnut: "六角ナット", washer: "ワッシャ", bearing: "ベアリング", pulley: "プーリー", sprocket: "スプロケット", parkey: "平行キー", oring: "Oリング", flathead: "皿ねじ", panhead: "鍋ねじ", socketbolt: "六角穴ボルト", flange3d: "フランジ", mug: "マグカップ", plate: "皿", bottle: "ボトル", penstand: "ペン立て", planter: "植木鉢", lamp: "ランプ", wallclock: "壁掛け時計", glasscup: "コップ", pot: "鍋", kettle: "やかん", key: "鍵", ring: "指輪", chair: "椅子", table: "テーブル", shelf: "棚", bookshelf: "本棚", bed: "ベッド", sofa: "ソファ", house: "家", bridge: "橋", wall: "壁", wallwin: "窓穴あき壁", floorslab: "床板", flatroof: "平屋根", gableroof: "切妻屋根", shedroof: "片流れ屋根", door: "ドア", window: "窓", pillar: "柱", stairs: "直線階段", fence: "フェンス", kitchen: "キッチン", bathtub: "浴槽", toilet: "トイレ", washstand: "洗面台", tv: "テレビ", plant: "観葉植物", building: "ビル", skytree: "スカイツリー風タワー", tokyotower: "東京タワー風タワー", torso: "デジタルトルソー", cloak: "マント", cape: "ケープ", hood: "フード", flareskirt: "フレアスカート", collar: "つけ襟", ribbon: "リボン" };
 var CSG_LABELS = { union: "\u7D50\u5408", subtract: "\u5207\u308A\u53D6\u308A", intersect: "\u4EA4\u5DEE" };
-var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）", spLength: "全長", spWidth: "皿の幅", spDepth: "皿の深さ", spLift: "柄の上がり", fLength: "全長", fWidth: "頭の幅", fLift: "柄の上がり", kLength: "全長", kWidth: "刃の幅", wgHeight: "全高", wgRadius: "ボウルの半径", cgHeight: "全高", cgRadius: "最大半径", tcRadius: "口の半径", tcHeight: "高さ", bwRadius: "口の半径", bwHeight: "高さ", vsHeight: "全高", vsRadius: "最大半径", dcHeight: "全高", dcRadius: "最大半径", hgHeight: "全高", hgRadius: "最大半径", qnHeight: "全高", qnRadius: "土台の半径", knRadius: "結び目の半径", knTube: "管の半径", stHeight: "全高", stRadius: "半径", stSteps: "段数", stAngle: "回転角（度）", hbRadius: "ねじの半径", hbLength: "軸の長さ", hbPitch: "ねじピッチ", hnFlat: "二面幅", hnBore: "穴の半径", hnHeight: "高さ", wsRadius: "外径の半径", wsBore: "穴の半径", brRadius: "外径の半径", brBore: "穴の半径", brWidth: "幅", plRadius: "外径の半径", plWidth: "幅", plBore: "穴の半径", scTeeth: "歯数", scRadius: "外径の半径", scBore: "穴の半径", pkLength: "全長", pkWidth: "幅", pkHeight: "高さ", orRadius: "輪の半径", orTube: "線の半径", fsRadius: "ねじの半径", fsLength: "軸の長さ", fsPitch: "ねじピッチ", pnRadius: "ねじの半径", pnLength: "軸の長さ", pnPitch: "ねじピッチ", sbRadius: "ねじの半径", sbLength: "軸の長さ", sbPitch: "ねじピッチ", flRadius: "外径の半径", flBore: "中心穴の半径", flHole: "ボルト穴の半径", flPCD: "穴円の半径", mgRadius: "口の半径", mgHeight: "高さ", ptRadius: "半径", ptHeight: "高さ", btHeight: "全高", btRadius: "最大半径", psRadius: "半径", psHeight: "高さ", ppRadius: "口の半径", ppHeight: "高さ", lpHeight: "全高", lpRadius: "傘の半径", wcRadius: "半径", wcDepth: "厚み", gcRadius: "口の半径", gcHeight: "高さ", poRadius: "口の半径", poHeight: "高さ", ktRadius: "最大半径", ktHeight: "高さ", kyLength: "全長", kyRadius: "頭の半径", rgRadius: "輪の半径", rgTube: "線の半径", ciWidth: "幅", ciHeight: "全高", ciDepth: "奥行き", tbWidth: "幅", tbHeight: "高さ", tbDepth: "奥行き", shWidth: "幅", shHeight: "高さ", shDepth: "奥行き", bsWidth: "幅", bsHeight: "高さ", bsDepth: "奥行き", bdLength: "全長", bdWidth: "幅", bdHeight: "土台の高さ", sfWidth: "幅", sfDepth: "奥行き", sfHeight: "全高", hsWidth: "幅", hsDepth: "奥行き", hsHeight: "壁の高さ", bgLength: "全長", bgWidth: "幅", bgHeight: "高さ", wlWidth: "幅", wlHeight: "高さ", wwWidth: "幅", wwHeight: "高さ", wwWinW: "窓の幅", wwWinH: "窓の高さ", wwSill: "窓台の高さ", fbWidth: "幅", fbDepth: "奥行き", rfWidth: "幅", rfDepth: "奥行き", grWidth: "幅", grDepth: "奥行き", grHeight: "棟の高さ", srWidth: "幅", srDepth: "奥行き", srHeight: "高さ", drWidth: "幅", drHeight: "高さ", wnWidth: "幅", wnHeight: "高さ", piWidth: "太さ", piHeight: "高さ", lsSteps: "段数", lsWidth: "幅", lsHeight: "全高", lsDepth: "全長", feLength: "全長", feHeight: "高さ", kcWidth: "幅", kcDepth: "奥行き", kcHeight: "高さ", buLength: "全長", buWidth: "幅", buHeight: "高さ", toWidth: "幅", toDepth: "奥行き", toHeight: "全高", wbWidth: "幅", wbDepth: "奥行き", wbHeight: "高さ", tvWidth: "幅", tvHeight: "高さ", tvDepth: "奥行き", gpRadius: "鉢の半径", gpHeight: "全高", bdWidth: "幅", bdDepth: "奥行き", bdFloors: "階数", bdFloorH: "階高", bdColsX: "柱の本数（X方向）", bdColsZ: "柱の本数（Z方向）", bdPillar: "柱の太さ", stHeight: "全高", ttHeight: "全高" };
+var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306E\u5927\u304D\u3055", width: "\u5E45", topWidth: "\u4E0A\u9762\u306E\u5E45", topDepth: "\u4E0A\u9762\u306E\u5965\u884C\u304D", height: "\u9AD8\u3055", depth: "\u5965\u884C\u304D", chamfer: "\u9762\u53D6\u308A", radiusTop: "\u4E0A\u9762\u534A\u5F84", radiusBottom: "\u4E0B\u9762\u534A\u5F84", radius: "\u534A\u5F84", segments: "\u5206\u5272\u6570", tube: "\u30C1\u30E5\u30FC\u30D6\u534A\u5F84", outerRadius: "\u5916\u534A\u5F84", innerRadius: "\u5185\u534A\u5F84", coilRadius: "\u30B3\u30A4\u30EB\u534A\u5F84", wireRadius: "\u7DDA\u6750\u534A\u5F84", pitch: "\u30D4\u30C3\u30C1", turns: "\u5DFB\u304D\u6570", teeth: "\u6B6F\u6570", module: "\u30E2\u30B8\u30E5\u30FC\u30EB", thickness: "\u539A\u3055", boreRadius: "\u7A74\u534A\u5F84", bevel: "\u30D9\u30D9\u30EB", corner: "\u89D2\u306E\u4E38\u307F", bottomKind: "\u4E0B\u9762\u306E\u5F62", topKind: "\u4E0A\u9762\u306E\u5F62", radiusZ: "\u6955\u5186\u306E\u5965\u884C\u304D\u534A\u5F84", sides: "\u89D2\u6570", rotation: "\u4E0A\u9762\u306E\u56DE\u8EE2\uFF08\u5EA6\uFF09", customBottom: "\u4E0B\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", customTop: "\u4E0A\u9762\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", useMid: "\u4E2D\u9593\u65AD\u9762\uFF080\u306A\u3057/1\u3042\u308A\uFF09", midKind: "\u4E2D\u9593\u65AD\u9762\u306E\u5F62", midRatio: "\u4E2D\u9593\u65AD\u9762\u306E\u4F4D\u7F6E", customMid: "\u4E2D\u9593\u30AB\u30B9\u30BF\u30E0\u70B9\u5217", topOffsetX: "\u4E0A\u9762\u306E\u305A\u308CX", topOffsetZ: "\u4E0A\u9762\u306E\u305A\u308CZ", bendAngle: "\u4E2D\u5FC3\u7DDA\u306E\u66F2\u3052\uFF08\u5EA6\uFF09", bendRadius: "\u66F2\u3052\u534A\u5F84", useRail: "\u30AC\u30A4\u30C9\u66F2\u7DDA\uFF080\u306A\u3057/1\u3042\u308A\uFF09", railPoints: "\u30AC\u30A4\u30C9\u70B9\u5217\uFF08\u305A\u308C,\u9AD8\u3055\u6BD4\uFF09", sweepKind: "\u65AD\u9762\u306E\u5F62", pathPoints: "\u4E2D\u5FC3\u7DDA\uFF08x,y,z;\u2026\uFF09", sectionSizes: "\u65AD\u9762\u30B5\u30A4\u30BA\u5217", twist: "\u306D\u3058\u308A\uFF08\u5EA6\uFF09", rx: "\u534A\u5F84X", ry: "\u534A\u5F84Y", rz: "\u534A\u5F84Z", rows: "\u9593\u306E\u5206\u5272\u6570", railA: "\u30EC\u30FC\u30EBA\uFF08x,y,z;\u2026\uFF09", railB: "\u30EC\u30FC\u30EFB\uFF08x,y,z;\u2026\uFF09", curveKind: "\u66F2\u7DDA\u306E\u7A2E\u985E", curvePoints: "\u66F2\u7DDA\u306E\u70B9\u5217\uFF08x,y,z;\u2026\uFF09", arcAngle: "\u5186\u5F27\u306E\u89D2\u5EA6\uFF08\u5EA6\uFF09", topRadius: "\u4E0A\u9762\u306E\u534A\u5F84", topRadiusZ: "\u4E0A\u9762\u306E\u5965\u884C\u304D\u534A\u5F84", endWeightBottom: "下端のウェイト（端部条件・近似）", endWeightTop: "上端のウェイト（端部条件・近似）", endAngleBottom: "下端の角度（度・端部条件・近似）", endAngleTop: "上端の角度（度・端部条件・近似）", spLength: "全長", spWidth: "皿の幅", spDepth: "皿の深さ", spLift: "柄の上がり", fLength: "全長", fWidth: "頭の幅", fLift: "柄の上がり", kLength: "全長", kWidth: "刃の幅", wgHeight: "全高", wgRadius: "ボウルの半径", cgHeight: "全高", cgRadius: "最大半径", tcRadius: "口の半径", tcHeight: "高さ", bwRadius: "口の半径", bwHeight: "高さ", vsHeight: "全高", vsRadius: "最大半径", dcHeight: "全高", dcRadius: "最大半径", hgHeight: "全高", hgRadius: "最大半径", qnHeight: "全高", qnRadius: "土台の半径", knRadius: "結び目の半径", knTube: "管の半径", stHeight: "全高", stRadius: "半径", stSteps: "段数", stAngle: "回転角（度）", hbRadius: "ねじの半径", hbLength: "軸の長さ", hbPitch: "ねじピッチ", hnFlat: "二面幅", hnBore: "穴の半径", hnHeight: "高さ", wsRadius: "外径の半径", wsBore: "穴の半径", brRadius: "外径の半径", brBore: "穴の半径", brWidth: "幅", plRadius: "外径の半径", plWidth: "幅", plBore: "穴の半径", scTeeth: "歯数", scRadius: "外径の半径", scBore: "穴の半径", pkLength: "全長", pkWidth: "幅", pkHeight: "高さ", orRadius: "輪の半径", orTube: "線の半径", fsRadius: "ねじの半径", fsLength: "軸の長さ", fsPitch: "ねじピッチ", pnRadius: "ねじの半径", pnLength: "軸の長さ", pnPitch: "ねじピッチ", sbRadius: "ねじの半径", sbLength: "軸の長さ", sbPitch: "ねじピッチ", flRadius: "外径の半径", flBore: "中心穴の半径", flHole: "ボルト穴の半径", flPCD: "穴円の半径", mgRadius: "口の半径", mgHeight: "高さ", ptRadius: "半径", ptHeight: "高さ", btHeight: "全高", btRadius: "最大半径", psRadius: "半径", psHeight: "高さ", ppRadius: "口の半径", ppHeight: "高さ", lpHeight: "全高", lpRadius: "傘の半径", wcRadius: "半径", wcDepth: "厚み", gcRadius: "口の半径", gcHeight: "高さ", poRadius: "口の半径", poHeight: "高さ", ktRadius: "最大半径", ktHeight: "高さ", kyLength: "全長", kyRadius: "頭の半径", rgRadius: "輪の半径", rgTube: "線の半径", ciWidth: "幅", ciHeight: "全高", ciDepth: "奥行き", tbWidth: "幅", tbHeight: "高さ", tbDepth: "奥行き", shWidth: "幅", shHeight: "高さ", shDepth: "奥行き", bsWidth: "幅", bsHeight: "高さ", bsDepth: "奥行き", bdLength: "全長", bdWidth: "幅", bdHeight: "土台の高さ", sfWidth: "幅", sfDepth: "奥行き", sfHeight: "全高", hsWidth: "幅", hsDepth: "奥行き", hsHeight: "壁の高さ", bgLength: "全長", bgWidth: "幅", bgHeight: "高さ", wlWidth: "幅", wlHeight: "高さ", wwWidth: "幅", wwHeight: "高さ", wwWinW: "窓の幅", wwWinH: "窓の高さ", wwSill: "窓台の高さ", fbWidth: "幅", fbDepth: "奥行き", rfWidth: "幅", rfDepth: "奥行き", grWidth: "幅", grDepth: "奥行き", grHeight: "棟の高さ", srWidth: "幅", srDepth: "奥行き", srHeight: "高さ", drWidth: "幅", drHeight: "高さ", wnWidth: "幅", wnHeight: "高さ", piWidth: "太さ", piHeight: "高さ", lsSteps: "段数", lsWidth: "幅", lsHeight: "全高", lsDepth: "全長", feLength: "全長", feHeight: "高さ", kcWidth: "幅", kcDepth: "奥行き", kcHeight: "高さ", buLength: "全長", buWidth: "幅", buHeight: "高さ", toWidth: "幅", toDepth: "奥行き", toHeight: "全高", wbWidth: "幅", wbDepth: "奥行き", wbHeight: "高さ", tvWidth: "幅", tvHeight: "高さ", tvDepth: "奥行き", gpRadius: "鉢の半径", gpHeight: "全高", bdWidth: "幅", bdDepth: "奥行き", bdFloors: "階数", bdFloorH: "階高", bdColsX: "柱の本数（X方向）", bdColsZ: "柱の本数（Z方向）", bdPillar: "柱の太さ", stHeight: "全高", ttHeight: "全高", tsPreset: "体型プリセット", tsBust: "バスト周径", tsWaist: "ウエスト周径", tsHip: "ヒップ周径", tsNeck: "首周り", tsLength: "着丈（首元から裾）", tsShoulder: "肩幅", ckNeck: "首周り", ckLength: "着丈", ckHem: "裾周径", cpNeck: "首周り", cpLength: "丈", cpHem: "裾周径", hdHead: "頭回り", hdDepth: "深さ（前後）", skWaist: "ウエスト周径", skLength: "丈", skHem: "裾周径", clNeck: "首周り", clWidth: "襟の幅", rbWidth: "全体幅", rbLoop: "輪の大きさ" };
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
@@ -34484,6 +34484,371 @@ async function nxBldRun(kind) {
   });
 })();
 
+/* ===== デジタルトルソー（2.41） =====
+   寸法（バスト・ウエスト・ヒップの周径、首周り、着丈、肩幅）を
+   入れると、胴体マネキン（トルソー）を断面ロフトで作る生成モデル。
+   裾・ヒップ・ウエスト・バスト・肩・首の断面（楕円）を
+   Catmull-Rom で滑らかにつなぐ。前面は少しふくらませ、
+   背面は少し平らにして人体らしく寄せる。
+   底面は平らで、底面中心が原点（底面 y=0）。
+   作ったトルソーは「型紙展開」で広げて、型紙の元にできる
+   （三角原型の考え方：立体の表面を三角形に分けて平面に並べる）。 */
+
+/* 体型プリセット（mm）。パラメータ欄で選ぶと標準寸法が入る */
+var NX_TORSO_PRESETS = {
+  female: { tsBust: 830, tsWaist: 640, tsHip: 890, tsNeck: 350, tsLength: 680, tsShoulder: 390 },
+  male: { tsBust: 890, tsWaist: 770, tsHip: 910, tsNeck: 400, tsLength: 720, tsShoulder: 460 },
+  child: { tsBust: 640, tsWaist: 560, tsHip: 690, tsNeck: 300, tsLength: 470, tsShoulder: 320 }
+};
+
+/* 楕円の周長（ラマヌジャンの近似式）から、
+   「周長 circ・縦横比 ratio（奥行き÷幅）」に合う半幅 a を逆算する */
+function nxTorsoEllipseA(circ, ratio) {
+  const r = Math.min(0.95, Math.max(0.4, ratio || 0.72));
+  const k = Math.PI * (3 * (1 + r) - Math.sqrt((3 + r) * (1 + 3 * r)));
+  return circ / k;
+}
+
+function nxBuildTorsoGeometry(p) {
+  const bust = Math.max(300, p.tsBust || 830);
+  const waist = Math.max(250, p.tsWaist || 640);
+  const hip = Math.max(300, p.tsHip || 890);
+  const neck = Math.max(180, p.tsNeck || 350);
+  const L = Math.max(250, p.tsLength || 680);
+  const shoulder = Math.max(200, p.tsShoulder || 390);
+  const preset = p.tsPreset || "female";
+  /* 前面のふくらみの強さ（女性＞男性＞子ども） */
+  const bulgeK = preset === "female" ? 1 : preset === "male" ? 0.3 : 0;
+  const neckA = nxTorsoEllipseA(neck, 0.8);
+  const shA = shoulder / 2;
+  /* 制御断面：[高さ比 t, 半幅 a, 半奥行き b, 前後ずれ] */
+  const sec = (t, circ, ratio, zs) => { const a = nxTorsoEllipseA(circ, ratio); return [t, a, a * ratio, zs]; };
+  const neckSlopeA = shA + (neckA - shA) * 0.62;
+  const levels = [
+    sec(0.00, hip * 0.97, 0.72, 0),                    /* 裾 */
+    sec(0.12, hip, 0.73, 3),                           /* ヒップ */
+    sec(0.26, waist + (hip - waist) * 0.5, 0.71, 2),   /* ヒップ〜ウエスト */
+    sec(0.40, waist, 0.70, 1),                         /* ウエスト */
+    sec(0.54, waist + (bust - waist) * 0.45, 0.72, 3), /* ウエスト〜バスト */
+    sec(0.66, bust, 0.74, 6),                          /* バスト */
+    sec(0.76, bust * 0.93, 0.72, 4),                   /* バスト上 */
+    [0.86, shA, shA * 0.52, 0],                        /* 肩（幅は肩幅で決める） */
+    [0.93, neckSlopeA, neckSlopeA * 0.66, 0],          /* 肩〜首の傾斜 */
+    [1.00, neckA, neckA * 0.8, 0]                      /* 首元 */
+  ];
+  const cA = levels.map((s) => [s[0], s[1]]);
+  const cB = levels.map((s) => [s[0], s[2]]);
+  const cZ = levels.map((s) => [s[0], s[3] * (bust / 830)]);
+  const MH = 46, NR = 56; /* 高さの刻み・円周の刻み */
+  const positions = [], indices = [];
+  for (let i = 0; i <= MH; i++) {
+    const t = i / MH;
+    let a = nxCatmullAt(cA, t);
+    let b = nxCatmullAt(cB, t);
+    a = Math.min(shA * 1.03, Math.max(neckA * 0.85, a)); /* 補間の行き過ぎを抑える */
+    b = Math.max(neckA * 0.5, b);
+    const zs = nxCatmullAt(cZ, t);
+    /* バスト付近だけ前面をふくらませる（高さ方向はガウス分布） */
+    const g = Math.exp(-Math.pow((t - 0.66) / 0.085, 2));
+    const bulge = bulgeK * 0.09 * b * g;
+    for (let j = 0; j <= NR; j++) {
+      const th = (j / NR) * Math.PI * 2;
+      const cx = Math.cos(th), sz = Math.sin(th);
+      const x = a * cx;
+      let z = b * sz;
+      if (sz < 0) z *= 0.94;          /* 背面は少し平らに */
+      else z += bulge * sz * sz;      /* 前面のふくらみ */
+      positions.push(x, t * L, z + zs);
+    }
+  }
+  const row = NR + 1;
+  for (let i = 0; i < MH; i++) for (let j = 0; j < NR; j++) {
+    const a0 = i * row + j, b0 = a0 + row;
+    indices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  /* 底面キャップ（平らにして自立させる） */
+  const botC = positions.length / 3;
+  positions.push(0, 0, 0);
+  for (let j = 0; j < NR; j++) indices.push(botC, j, j + 1);
+  /* 首元のキャップ（平らな切り口） */
+  const topC = positions.length / 3;
+  positions.push(0, L, 0);
+  const top0 = MH * row;
+  for (let j = 0; j < NR; j++) indices.push(topC, top0 + j + 1, top0 + j);
+  return nxDataToGeometry({ positions, indices });
+}
+
+/* ===== コスプレ立体パーツ（2.42） =====
+   コスプレ衣装の「布の形の元」を、寸法指定で作る生成モデル6種。
+   マント／ケープ／フード／フレアスカート／つけ襟／リボン。
+   どれも厚みゼロの面（リボンだけ薄い立体）で作り、
+   「型紙展開」で広げて型紙の元にできる。
+   寸法の初期値は、デジタルトルソーの女性プリセット
+   （首周り350・ウエスト640）に寄せてあるので、
+   トルソーと重ねて置くと着た感じの確認ができる。
+   断面は楕円で、周径から半幅を逆算する計算は
+   トルソーと同じ nxTorsoEllipseA を使う。 */
+
+/* 布のロフト面：[高さ y, 周径, 縦横比] の段を滑らかにつなぐ。
+   下（y最小）が裾、上（y最大）が首元・ウエストになる開いた面。 */
+function nxClothLoftData(levels, NR, MH) {
+  const cC = levels.map((s) => [s[0], s[1]]);
+  const cR = levels.map((s) => [s[0], s[2]]);
+  const y0 = levels[0][0], y1 = levels[levels.length - 1][0];
+  const circMin = Math.min.apply(null, levels.map((s) => s[1])) * 0.9;
+  const circMax = Math.max.apply(null, levels.map((s) => s[1])) * 1.05;
+  const positions = [], indices = [];
+  for (let i = 0; i <= MH; i++) {
+    const y = y0 + (y1 - y0) * (i / MH);
+    let circ = nxCatmullAt(cC, y);
+    circ = Math.min(circMax, Math.max(circMin, circ)); /* 補間の行き過ぎを抑える */
+    const ratio = Math.min(0.95, Math.max(0.5, nxCatmullAt(cR, y)));
+    const a = nxTorsoEllipseA(circ, ratio), b = a * ratio;
+    for (let j = 0; j <= NR; j++) {
+      const th = (j / NR) * Math.PI * 2;
+      positions.push(a * Math.cos(th), y, b * Math.sin(th));
+    }
+  }
+  const row = NR + 1;
+  for (let i = 0; i < MH; i++) for (let j = 0; j < NR; j++) {
+    const a0 = i * row + j, b0 = a0 + row;
+    indices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  return { positions, indices };
+}
+
+/* マント（ロングクローク）：首元から裾へ大きく広がる面 */
+function nxBuildCloakGeometry(p) {
+  const neck = Math.min(700, Math.max(260, p.ckNeck || 380));
+  const L = Math.min(2200, Math.max(400, p.ckLength || 1100));
+  const hem = Math.min(6000, Math.max(900, p.ckHem || 2600));
+  const shC = Math.max(neck * 2.4, 920); /* 肩のところの周径 */
+  const levels = [
+    [0, hem, 0.84],
+    [0.36 * L, hem + (shC - hem) * 0.30, 0.83],
+    [0.70 * L, hem + (shC - hem) * 0.63, 0.82],
+    [0.90 * L, shC, 0.80],
+    [0.97 * L, neck + (shC - neck) * 0.42, 0.80],
+    [L, neck, 0.80]
+  ];
+  return nxDataToGeometry(nxClothLoftData(levels, 56, 44));
+}
+
+/* ケープ（短い肩掛け）：肩のふくらみを強くした短丈版 */
+function nxBuildCapeGeometry(p) {
+  const neck = Math.min(700, Math.max(260, p.cpNeck || 380));
+  const L = Math.min(900, Math.max(250, p.cpLength || 430));
+  const hem = Math.min(3500, Math.max(700, p.cpHem || 1500));
+  const shC = Math.max(neck * 2.6, 1000); /* 肩のところの周径 */
+  const levels = [
+    [0, hem, 0.82],
+    [0.42 * L, hem + (shC - hem) * 0.33, 0.81],
+    [0.76 * L, shC, 0.79],
+    [0.92 * L, neck + (shC - neck) * 0.48, 0.79],
+    [L, neck, 0.79]
+  ];
+  return nxDataToGeometry(nxClothLoftData(levels, 56, 36));
+}
+
+/* フレアスカート：ウエストから裾へ広がる面 */
+function nxBuildFlareSkirtGeometry(p) {
+  const waist = Math.min(1400, Math.max(400, p.skWaist || 640));
+  const L = Math.min(1200, Math.max(200, p.skLength || 480));
+  const hem = Math.min(5000, Math.max(waist + 150, p.skHem || 1800));
+  const hipC = waist * 1.3; /* ヒップのところの周径 */
+  const levels = [
+    [0, hem, 0.78],
+    [0.45 * L, hem + (hipC - hem) * 0.55, 0.76],
+    [0.78 * L, hipC, 0.74],
+    [0.93 * L, waist * 1.05, 0.73],
+    [L, waist, 0.73]
+  ];
+  return nxDataToGeometry(nxClothLoftData(levels, 56, 36));
+}
+
+/* フード：球を変形させた殻。前（+Z）に顔の開きがある */
+function nxBuildHoodGeometry(p) {
+  const head = Math.min(750, Math.max(400, p.hdHead || 560));
+  const depth = Math.min(500, Math.max(180, p.hdDepth || 300));
+  const R = (head / (Math.PI * 2)) * 1.3; /* 頭＋ゆとりの殻の半径 */
+  const zScale = Math.min(1.7, Math.max(0.75, (depth / 2) / R));
+  const psi0 = 0.92;              /* 前の開きの半分の角度（ラジアン） */
+  const phi0 = 0.14, phiMax = 2.02; /* てっぺん付近〜首元までの角度 */
+  const NU = 34, NV = 18;
+  const positions = [], indices = [];
+  /* てっぺんの中心点（扇でふさぐ） */
+  positions.push(0, R * 1.06, -R * 0.12 * zScale);
+  for (let iv = 0; iv <= NV; iv++) {
+    const flare = iv === NV ? 1.10 : 1; /* 一番下の段だけ外へ広げる（首元） */
+    const phi = phi0 + (phiMax - phi0) * (iv / NV);
+    const sp = Math.sin(phi) * R * flare;
+    let y = Math.cos(phi) * R * 1.06;
+    if (iv === NV) y -= R * 0.10;
+    for (let iu = 0; iu <= NU; iu++) {
+      const psi = psi0 + (Math.PI * 2 - psi0 * 2) * (iu / NU);
+      positions.push(sp * Math.sin(psi), y, sp * Math.cos(psi) * zScale - R * 0.12 * zScale);
+    }
+  }
+  const row = NU + 1;
+  for (let iu = 0; iu < NU; iu++) indices.push(0, 1 + iu + 1, 1 + iu); /* てっぺんの扇 */
+  for (let iv = 0; iv < NV; iv++) for (let iu = 0; iu < NU; iu++) {
+    const a0 = 1 + iv * row + iu, b0 = a0 + row;
+    indices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  /* 一番下が y=0 になるよう全体を持ち上げる */
+  let minY = Infinity;
+  for (let i = 1; i < positions.length; i += 3) if (positions[i] < minY) minY = positions[i];
+  for (let i = 1; i < positions.length; i += 3) positions[i] -= minY;
+  return nxDataToGeometry({ positions, indices });
+}
+
+/* つけ襟：首元の輪から外へ垂れる面。前が長く垂れる */
+function nxBuildCollarGeometry(p) {
+  const neck = Math.min(700, Math.max(260, p.clNeck || 360));
+  const W = Math.min(250, Math.max(30, p.clWidth || 90));
+  const a0 = nxTorsoEllipseA(neck, 0.8), b0 = a0 * 0.8;
+  const NT = 12, NR = 56;
+  const positions = [], indices = [];
+  for (let it = 0; it <= NT; it++) {
+    const t = it / NT;
+    const a = a0 + W * t, b = b0 + W * t * 0.9;
+    const yBase = (1 - t) * 16; /* 首元側が少し立ち上がる */
+    for (let j = 0; j <= NR; j++) {
+      const th = (j / NR) * Math.PI * 2;
+      const front = Math.max(0, Math.sin(th)); /* +Z が前 */
+      const y = yBase - front * W * 0.6 * Math.pow(t, 1.4); /* 前だけ長く垂らす */
+      positions.push(a * Math.cos(th), y, b * Math.sin(th));
+    }
+  }
+  const row = NR + 1;
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NR; j++) {
+    const a0i = i * row + j, b0i = a0i + row;
+    indices.push(a0i, b0i, a0i + 1, b0i, b0i + 1, a0i + 1);
+  }
+  let minY = Infinity;
+  for (let i = 1; i < positions.length; i += 3) if (positions[i] < minY) minY = positions[i];
+  for (let i = 1; i < positions.length; i += 3) positions[i] -= minY;
+  return nxDataToGeometry({ positions, indices });
+}
+
+/* 符号付き体積が負（裏返し）なら三角形の向きを直す */
+function nxFixWinding(d) {
+  const P = d.positions, I = d.indices;
+  let vol = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    vol += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1])
+      - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c])
+      + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+  }
+  if (vol < 0) for (let t = 0; t < I.length; t += 3) { const tmp = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = tmp; }
+  return d;
+}
+
+/* リボンの結び目：Z軸方向のたる形（両端キャップ付き） */
+function nxRibbonKnotData(r, halfLen, NR) {
+  const prof = [[-1, 0.45], [-0.55, 0.85], [0, 1], [0.55, 0.85], [1, 0.45]];
+  const positions = [], indices = [];
+  for (const [zf, rf] of prof) {
+    for (let j = 0; j <= NR; j++) {
+      const th = (j / NR) * Math.PI * 2;
+      positions.push(r * rf * Math.cos(th), r * rf * Math.sin(th), zf * halfLen);
+    }
+  }
+  const row = NR + 1;
+  for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < NR; j++) {
+    const a0 = i * row + j, b0 = a0 + row;
+    indices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  const cB = positions.length / 3;
+  positions.push(0, 0, -halfLen);
+  for (let j = 0; j < NR; j++) indices.push(cB, j + 1, j);
+  const cT = positions.length / 3;
+  positions.push(0, 0, halfLen);
+  const top0 = (prof.length - 1) * row;
+  for (let j = 0; j < NR; j++) indices.push(cT, top0 + j, top0 + j + 1);
+  return nxFixWinding({ positions, indices });
+}
+
+/* リボンの輪：楕円の帯（長方形断面）をぐるりと掃引した閉じた帯 */
+function nxRibbonLoopData(a, b, bandW, thick, cx, cy, rotZ, rotY) {
+  const SEG = 40;
+  const positions = [], indices = [];
+  const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+  const cyq = Math.cos(rotY), syq = Math.sin(rotY);
+  for (let i = 0; i <= SEG; i++) {
+    const t = (i / SEG) * Math.PI * 2;
+    const ct = Math.cos(t), st = Math.sin(t);
+    const px = a * ct, py = b * st;
+    /* 楕円の外向き（勾配方向）を帯の幅方向にする */
+    let nx = ct / a, ny = st / b;
+    const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+    const hw = bandW / 2, ht = thick / 2;
+    const corners = [
+      [px + nx * hw, py + ny * hw, ht], [px - nx * hw, py - ny * hw, ht],
+      [px - nx * hw, py - ny * hw, -ht], [px + nx * hw, py + ny * hw, -ht]
+    ];
+    for (const [lx, ly, lz] of corners) {
+      const x1 = lx * cz - ly * sz, y1 = lx * sz + ly * cz; /* Zまわりの傾け */
+      const x2 = x1 * cyq + lz * syq, z2 = -x1 * syq + lz * cyq; /* Yまわりのひねり */
+      positions.push(x2 + cx, y1 + cy, z2);
+    }
+  }
+  for (let i = 0; i < SEG; i++) for (let s = 0; s < 4; s++) {
+    const s2 = (s + 1) % 4;
+    const a0 = i * 4 + s, b0 = a0 + 4;
+    indices.push(a0, b0, a0 + s2 - s, b0, b0 + s2 - s, a0 + s2 - s);
+  }
+  return nxFixWinding({ positions, indices });
+}
+
+/* リボンの垂れ：下へ流れる先細りの帯（片面） */
+function nxRibbonTailData(side, x0, y0, len, w0, w1, tilt) {
+  const ROWS = 4;
+  const dx = Math.sin(tilt) * side, dy = -Math.cos(tilt);
+  const wx = Math.cos(tilt), wy = Math.sin(tilt) * side; /* 幅方向（面内） */
+  const positions = [], indices = [];
+  for (let i = 0; i <= ROWS; i++) {
+    const s = i / ROWS;
+    const cxp = x0 + dx * len * s, cyp = y0 + dy * len * s;
+    const czp = Math.sin(s * Math.PI) * 4; /* 少し前へふくらませる */
+    const hw = (w0 + (w1 - w0) * s) / 2;
+    positions.push(cxp - wx * hw, cyp - wy * hw, czp, cxp + wx * hw, cyp + wy * hw, czp);
+  }
+  for (let i = 0; i < ROWS; i++) {
+    const a0 = i * 2, b0 = a0 + 2;
+    indices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+  }
+  return { positions, indices };
+}
+
+/* リボン：結び目＋左右の輪＋垂れ2枚 */
+function nxBuildRibbonGeometry(p) {
+  const W = Math.min(600, Math.max(120, p.rbWidth || 260));
+  const loop = Math.min(200, Math.max(50, p.rbLoop || 90));
+  const a = loop, b = loop * 0.66;
+  const knotR = loop * 0.30, knotHalf = W * 0.085;
+  const knotCY = loop * 1.02;
+  const parts = [];
+  const knot = nxRibbonKnotData(knotR, knotHalf, 20);
+  for (let i = 0; i < knot.positions.length; i += 3) knot.positions[i + 1] += knotCY;
+  parts.push(knot);
+  /* 輪の外端が全体幅の端に来るよう、中心位置を決める */
+  const loopCX = Math.max(8, W / 2 - (a * 0.97 + loop * 0.18));
+  for (const side of [-1, 1]) {
+    parts.push(nxRibbonLoopData(a, b, loop * 0.36, 5,
+      side * loopCX, knotCY + b * 0.22, side * -0.28, side * -0.18));
+    parts.push(nxRibbonTailData(side, side * knotHalf * 0.5, knotCY - knotR * 0.55,
+      loop * 1.25, loop * 0.52, loop * 0.36, 0.38));
+  }
+  const merged = nxMergeData(parts);
+  /* 一番下（垂れの先）が y=0 になるよう全体を持ち上げる */
+  let minY = Infinity;
+  for (let i = 1; i < merged.positions.length; i += 3) if (merged.positions[i] < minY) minY = merged.positions[i];
+  for (let i = 1; i < merged.positions.length; i += 3) merged.positions[i] -= minY;
+  return nxDataToGeometry(merged);
+}
+
 function buildParametricGeometry(type, params, rawGeoData = null) {
   switch (type) {
     case "box": {
@@ -34611,6 +34976,13 @@ function buildParametricGeometry(type, params, rawGeoData = null) {
     case "building": return nxBuildBuildingGeometry(params);
     case "skytree": return nxBuildSkytreeGeometry(params);
     case "tokyotower": return nxBuildTokyoTowerGeometry(params);
+    case "torso": return nxBuildTorsoGeometry(params);
+    case "cloak": return nxBuildCloakGeometry(params);
+    case "cape": return nxBuildCapeGeometry(params);
+    case "hood": return nxBuildHoodGeometry(params);
+    case "flareskirt": return nxBuildFlareSkirtGeometry(params);
+    case "collar": return nxBuildCollarGeometry(params);
+    case "ribbon": return nxBuildRibbonGeometry(params);
     case "helix": {
       const pts = [];
       const turns = params.turns || 4;
@@ -35046,6 +35418,20 @@ function getDefaultParams(type) {
       return { stHeight: 6340, segments: 24 };
     case "tokyotower":
       return { ttHeight: 3330, segments: 24 };
+    case "torso":
+      return { tsPreset: "female", tsBust: 830, tsWaist: 640, tsHip: 890, tsNeck: 350, tsLength: 680, tsShoulder: 390 };
+    case "cloak":
+      return { ckNeck: 380, ckLength: 1100, ckHem: 2600 };
+    case "cape":
+      return { cpNeck: 380, cpLength: 430, cpHem: 1500 };
+    case "hood":
+      return { hdHead: 560, hdDepth: 300 };
+    case "flareskirt":
+      return { skWaist: 640, skLength: 480, skHem: 1800 };
+    case "collar":
+      return { clNeck: 360, clWidth: 90 };
+    case "ribbon":
+      return { rbWidth: 260, rbLoop: 90 };
     case "sweep":
       return { sweepKind: "circle", pathPoints: "-45,0,0;-45,35,0;0,60,0;45,35,0;45,0,0", sectionSizes: "10;10;8;10;10", twist: 0, segments: 48 };
     case "pyramid":
@@ -35410,7 +35796,7 @@ function unfoldGeometry(geometry) {
 }
 function applyUnfold() {
   if (selectedIds.length !== 1) {
-    showToast("\u30E1\u30C3\u30B7\u30E5\u5E73\u9762\u5C55\u958B\u3059\u308B\u30DC\u30C7\u30A3\u30921\u3064\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044", true);
+    showToast("\u578B\u7D19\u5C55\u958B\u3059\u308B\u30DC\u30C7\u30A3\u30921\u3064\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044", true);
     return;
   }
   const target = findNodeById(selectedIds[0]);
@@ -35440,10 +35826,10 @@ function applyUnfold() {
       opacity: target.mesh.material.opacity
     });
     selectNodes([node.id]);
-    showToast(`\u30E1\u30C3\u30B7\u30E5\u5E73\u9762\u5C55\u958B\u3057\u307E\u3057\u305F\uFF08\u4E09\u89D2\u5F62 ${Math.round(triCount).toLocaleString()} \u4EF6\uFF09`);
+    showToast(`\u578B\u7D19\u5C55\u958B\u3057\u307E\u3057\u305F\uFF08\u4E09\u89D2\u5F62 ${Math.round(triCount).toLocaleString()} \u4EF6\uFF09`);
   } catch (err) {
     console.error(err);
-    showToast("\u30E1\u30C3\u30B7\u30E5\u5E73\u9762\u5C55\u958B\u306B\u5931\u6557\u3057\u307E\u3057\u305F", true);
+    showToast("\u578B\u7D19\u5C55\u958B\u306B\u5931\u6557\u3057\u307E\u3057\u305F", true);
   }
 }
 function buildChamferedBoxGeometry(w, h, d2, r) {
@@ -36550,11 +36936,43 @@ function updateInspectorUI(transformOnly = false) {
       note.textContent = "端部条件（近似）：ウェイト（0.2〜3、大きいほど端の輪郭が長く残ります）と角度（端の輪郭を重心まわりに傾ける量、内側へ向けて弱まります）で、両端の立ち上がり方を調整できます。";
       paramFields.appendChild(note);
     }
+    if (body.type === "torso") {
+      const noteT = document.createElement("p");
+      noteT.className = "text-[10px] text-cad-muted";
+      noteT.textContent = "体型プリセットを選ぶと、その体型の標準寸法が寸法欄に入ります。寸法を直接変えれば、その人の体型に合わせたトルソーになります。作ったトルソーは「型紙展開」で広げて型紙の元にできます。";
+      paramFields.appendChild(noteT);
+    }
+    if (["cloak", "cape", "hood", "flareskirt", "collar", "ribbon"].includes(body.type)) {
+      const noteA = document.createElement("p");
+      noteA.className = "text-[10px] text-cad-muted";
+      noteA.textContent = "コスプレ衣装の立体パーツです。寸法の最初の値はトルソー（女性の標準寸法）に合わせてあります。トルソーと重ねて置くと着た感じの確認ができ、「型紙展開」で広げれば型紙の元になります。";
+      paramFields.appendChild(noteA);
+    }
     paramKeys.forEach((key) => {
       const val = body.params[key];
       const row = document.createElement("div");
       row.className = "flex items-center justify-between";
       const label = PARAM_LABELS[key] || key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
+      if (key === "tsPreset") {
+        const presetOptions = [["female", "女性"], ["male", "男性"], ["child", "子ども"], ["custom", "カスタム（寸法そのまま）"]];
+        row.innerHTML = `
+              <span class="text-[11px] text-cad-muted">${label}</span>
+              <select class="w-20 text-right">
+                ${presetOptions.map(([v, l]) => `<option value="${v}" ${val === v ? "selected" : ""}>${l}</option>`).join("")}
+              </select>
+            `;
+        const selT = row.querySelector("select");
+        selT.addEventListener("change", () => {
+          body.params[key] = selT.value;
+          const pr = NX_TORSO_PRESETS[selT.value];
+          if (pr) Object.assign(body.params, pr);
+          rebuildNodeGeometry(body);
+          saveHistorySnapshot();
+          updateInspectorUI();
+        });
+        paramFields.appendChild(row);
+        return;
+      }
       if (key === "bottomKind" || key === "topKind" || key === "midKind" || key === "sweepKind" || key === "curveKind") {
         const kindOptions = key === "sweepKind" ? [["circle", "\u5186"], ["rect", "\u56DB\u89D2"]] : key === "curveKind" ? [["line", "\u76F4\u7DDA"], ["polyline", "\u30DD\u30EA\u30E9\u30A4\u30F3"], ["free", "\u81EA\u7531\u66F2\u7DDA"], ["circle", "\u5186"], ["arc", "\u5186\u5F27"], ["ellipse", "\u6955\u5186"], ["helix", "\u3089\u305B\u3093"], ["spiral", "\u6E26\u5DFB\u304D"]] : [["circle", "\u5186"], ["ellipse", "\u6955\u5186"], ["rect", "\u56DB\u89D2"], ["triangle", "\u4E09\u89D2\u5F62"], ["polygon", "\u591A\u89D2\u5F62"], ["custom", "\u30AB\u30B9\u30BF\u30E0\uFF08\u70B9\u5217\uFF09"]];
         row.innerHTML = `
@@ -39456,8 +39874,8 @@ document.querySelectorAll("[data-add]").forEach((btn) => {
     const type = btn.dataset.add;
     const params = getDefaultParams(type);
     const yPos = params.height ? params.height / 2 : params.thickness ? params.thickness / 2 : params.radius || 12;
-    const MODEL_MAT = { spoon: "steel", fork: "steel", knife: "steel", wineglass: "acrylic", champagne: "acrylic", decanter: "acrylic", hourglass: "acrylic", teacup: "pla", bowl: "pla", vase: "pla", queen: "brass", knot: "brass", spiralstair: "steel", hexbolt: "steel", hexnut: "steel", washer: "steel", bearing: "steel", pulley: "aluminum", sprocket: "steel", parkey: "steel", oring: "abs", flathead: "steel", panhead: "steel", socketbolt: "titanium", flange3d: "aluminum", mug: "pla", plate: "pla", bottle: "acrylic", penstand: "pla", planter: "pla", lamp: "aluminum", wallclock: "pla", glasscup: "acrylic", pot: "aluminum", kettle: "steel", key: "brass", ring: "brass", chair: "pla", table: "pla", shelf: "pla", bookshelf: "pla", bed: "pla", sofa: "pla", house: "pla", bridge: "aluminum", wall: "pla", wallwin: "pla", floorslab: "pla", flatroof: "pla", gableroof: "pla", shedroof: "pla", door: "pla", window: "acrylic", pillar: "pla", stairs: "pla", fence: "pla", kitchen: "pla", bathtub: "pla", toilet: "pla", washstand: "pla", tv: "abs", plant: "pla", building: "pla", skytree: "steel", tokyotower: "steel" };
-    const MODEL_PAINT = { spoon: ["#e8ebee", 0.15, 1], fork: ["#e8ebee", 0.15, 1], knife: ["#e8ebee", 0.15, 1], teacup: ["#f7f5f0", 0.15, 0], bowl: ["#f7f5f0", 0.15, 0], vase: ["#f7f5f0", 0.15, 0], queen: ["#d4af37", 0.3, 1], knot: ["#d4af37", 0.3, 1], hexbolt: ["#c9ced4", 0.3, 1], hexnut: ["#c9ced4", 0.3, 1], washer: ["#c9ced4", 0.3, 1], bearing: ["#d7dbe0", 0.2, 1], pulley: ["#c4cdd6", 0.35, 0.9], sprocket: ["#8f979f", 0.4, 1], parkey: ["#c9ced4", 0.3, 1], oring: ["#26282c", 0.7, 0], flathead: ["#c9ced4", 0.3, 1], panhead: ["#c9ced4", 0.3, 1], socketbolt: ["#aeb6bf", 0.3, 1], flange3d: ["#c4cdd6", 0.35, 0.9], mug: ["#f7f5f0", 0.2, 0], plate: ["#f7f5f0", 0.2, 0], penstand: ["#4a6fa5", 0.4, 0], planter: ["#b56545", 0.7, 0], lamp: ["#d4af37", 0.35, 1], wallclock: ["#f7f5f0", 0.3, 0], pot: ["#c4cdd6", 0.3, 0.9], kettle: ["#d7dbe0", 0.2, 1], key: ["#d4af37", 0.3, 1], ring: ["#d4af37", 0.25, 1], chair: ["#b08954", 0.7, 0], table: ["#a67c4e", 0.65, 0], shelf: ["#b08954", 0.7, 0], bookshelf: ["#9a7443", 0.7, 0], bed: ["#aebfd4", 0.85, 0], sofa: ["#7a8ba0", 0.9, 0], house: ["#e8e0d0", 0.8, 0], bridge: ["#9aa3ad", 0.5, 0.6], wall: ["#e6dfcd", 0.9, 0], wallwin: ["#e6dfcd", 0.9, 0], floorslab: ["#b08954", 0.7, 0], flatroof: ["#7d838c", 0.7, 0.2], gableroof: ["#9e4f2c", 0.8, 0], shedroof: ["#6d7278", 0.55, 0.4], door: ["#9a6b43", 0.65, 0], window: ["#cfe6f2", 0.08, 0], pillar: ["#ddd6c4", 0.85, 0], stairs: ["#b08954", 0.7, 0], fence: ["#9a7443", 0.75, 0], kitchen: ["#dfe3e6", 0.35, 0.1], bathtub: ["#f2f7f9", 0.18, 0], toilet: ["#f5f7f8", 0.18, 0], washstand: ["#e8edef", 0.3, 0], tv: ["#101216", 0.35, 0.3], plant: ["#5c7a45", 0.9, 0], building: ["#ccd2d8", 0.85, 0], skytree: ["#d8dde2", 0.4, 0.8], tokyotower: ["#f97316", 0.55, 0.3] };
+    const MODEL_MAT = { spoon: "steel", fork: "steel", knife: "steel", wineglass: "acrylic", champagne: "acrylic", decanter: "acrylic", hourglass: "acrylic", teacup: "pla", bowl: "pla", vase: "pla", queen: "brass", knot: "brass", spiralstair: "steel", hexbolt: "steel", hexnut: "steel", washer: "steel", bearing: "steel", pulley: "aluminum", sprocket: "steel", parkey: "steel", oring: "abs", flathead: "steel", panhead: "steel", socketbolt: "titanium", flange3d: "aluminum", mug: "pla", plate: "pla", bottle: "acrylic", penstand: "pla", planter: "pla", lamp: "aluminum", wallclock: "pla", glasscup: "acrylic", pot: "aluminum", kettle: "steel", key: "brass", ring: "brass", chair: "pla", table: "pla", shelf: "pla", bookshelf: "pla", bed: "pla", sofa: "pla", house: "pla", bridge: "aluminum", wall: "pla", wallwin: "pla", floorslab: "pla", flatroof: "pla", gableroof: "pla", shedroof: "pla", door: "pla", window: "acrylic", pillar: "pla", stairs: "pla", fence: "pla", kitchen: "pla", bathtub: "pla", toilet: "pla", washstand: "pla", tv: "abs", plant: "pla", building: "pla", skytree: "steel", tokyotower: "steel", torso: "pla", cloak: "pla", cape: "pla", hood: "pla", flareskirt: "pla", collar: "pla", ribbon: "pla" };
+    const MODEL_PAINT = { spoon: ["#e8ebee", 0.15, 1], fork: ["#e8ebee", 0.15, 1], knife: ["#e8ebee", 0.15, 1], teacup: ["#f7f5f0", 0.15, 0], bowl: ["#f7f5f0", 0.15, 0], vase: ["#f7f5f0", 0.15, 0], queen: ["#d4af37", 0.3, 1], knot: ["#d4af37", 0.3, 1], hexbolt: ["#c9ced4", 0.3, 1], hexnut: ["#c9ced4", 0.3, 1], washer: ["#c9ced4", 0.3, 1], bearing: ["#d7dbe0", 0.2, 1], pulley: ["#c4cdd6", 0.35, 0.9], sprocket: ["#8f979f", 0.4, 1], parkey: ["#c9ced4", 0.3, 1], oring: ["#26282c", 0.7, 0], flathead: ["#c9ced4", 0.3, 1], panhead: ["#c9ced4", 0.3, 1], socketbolt: ["#aeb6bf", 0.3, 1], flange3d: ["#c4cdd6", 0.35, 0.9], mug: ["#f7f5f0", 0.2, 0], plate: ["#f7f5f0", 0.2, 0], penstand: ["#4a6fa5", 0.4, 0], planter: ["#b56545", 0.7, 0], lamp: ["#d4af37", 0.35, 1], wallclock: ["#f7f5f0", 0.3, 0], pot: ["#c4cdd6", 0.3, 0.9], kettle: ["#d7dbe0", 0.2, 1], key: ["#d4af37", 0.3, 1], ring: ["#d4af37", 0.25, 1], chair: ["#b08954", 0.7, 0], table: ["#a67c4e", 0.65, 0], shelf: ["#b08954", 0.7, 0], bookshelf: ["#9a7443", 0.7, 0], bed: ["#aebfd4", 0.85, 0], sofa: ["#7a8ba0", 0.9, 0], house: ["#e8e0d0", 0.8, 0], bridge: ["#9aa3ad", 0.5, 0.6], wall: ["#e6dfcd", 0.9, 0], wallwin: ["#e6dfcd", 0.9, 0], floorslab: ["#b08954", 0.7, 0], flatroof: ["#7d838c", 0.7, 0.2], gableroof: ["#9e4f2c", 0.8, 0], shedroof: ["#6d7278", 0.55, 0.4], door: ["#9a6b43", 0.65, 0], window: ["#cfe6f2", 0.08, 0], pillar: ["#ddd6c4", 0.85, 0], stairs: ["#b08954", 0.7, 0], fence: ["#9a7443", 0.75, 0], kitchen: ["#dfe3e6", 0.35, 0.1], bathtub: ["#f2f7f9", 0.18, 0], toilet: ["#f5f7f8", 0.18, 0], washstand: ["#e8edef", 0.3, 0], tv: ["#101216", 0.35, 0.3], plant: ["#5c7a45", 0.9, 0], building: ["#ccd2d8", 0.85, 0], skytree: ["#d8dde2", 0.4, 0.8], tokyotower: ["#f97316", 0.55, 0.3], torso: ["#e6c39a", 0.65, 0], cloak: ["#7d2d43", 0.85, 0], cape: ["#374f7d", 0.85, 0], hood: ["#5f7161", 0.85, 0], flareskirt: ["#a2678a", 0.85, 0], collar: ["#e8e0d0", 0.7, 0], ribbon: ["#c94f6d", 0.6, 0] };
     const body = createCadNode({ type, params, position: [0, yPos, 0], materialKey: MODEL_MAT[type] || "aluminum", skipHistory: true });
     if (MODEL_MAT[type]) {
       // モデル生成は地面に置き、似合う質感で出す
@@ -39561,6 +39979,7 @@ document.getElementById("btn-csg-union").addEventListener("click", () => perform
 document.getElementById("btn-csg-subtract").addEventListener("click", () => performBooleanCSG("subtract"));
 document.getElementById("btn-csg-intersect").addEventListener("click", () => performBooleanCSG("intersect"));
 document.getElementById("btn-unfold").addEventListener("click", applyUnfold);
+document.getElementById("btn-export-2d").addEventListener("click", nxExportToSelene2D);
 document.getElementById("btn-undo").addEventListener("click", undo);
 document.getElementById("btn-redo").addEventListener("click", redo);
 document.getElementById("btn-delete").addEventListener("click", () => {
@@ -40980,11 +41399,15 @@ fileInput.addEventListener("change", (e) => {
         await nxImportKmzBuffer(ev.target.result, file.name);
       } else if (ext === "glb") {
         nxImportGlbBuffer(ev.target.result, file.name);
+      } else if (ext === "3ds") {
+        nxImport3dsBuffer(ev.target.result, file.name);
       } else if (ext === "svg") {
         nxImportSvgText(ev.target.result, file.name);
       } else if (ext === "json") {
         const parsed = JSON.parse(ev.target.result);
-        if (parsed && parsed.format === "snowmoon-cad-exchange") {
+        if (parsed && parsed.format === "selene-exchange") {
+          nxImportSeleneExchange(parsed, file.name);
+        } else if (parsed && parsed.format === "snowmoon-cad-exchange") {
           nxImportExchangeJson(parsed, file.name);
         } else if (parsed.nodes) {
           restoreSceneFromData(parsed.nodes);
@@ -40999,7 +41422,7 @@ fileInput.addEventListener("change", (e) => {
     }
     fileInput.value = "";
   };
-  if (ext === "stl" || ext === "3mf" || ext === "jww" || ext === "kmz" || ext === "glb") reader.readAsArrayBuffer(file);
+  if (ext === "stl" || ext === "3mf" || ext === "jww" || ext === "kmz" || ext === "glb" || ext === "3ds") reader.readAsArrayBuffer(file);
   else reader.readAsText(file);
 });
 window.addEventListener("keydown", (e) => {
@@ -45029,6 +45452,196 @@ Object.assign(SM286_BUILDERS, {
     return SM286_BUILDERS.c_vase({ ...p, _type: 4 });
   }
 });
+/* ---------- 2.40 追加ビルダ（T076〜T084） ---------- */
+function smD_norm2(v) {
+  const l = Math.hypot(v[0], v[1]) || 1;
+  return [v[0] / l, v[1] / l, 0];
+}
+function smD_ringC(C, e1, r, M) {
+  const out = [];
+  for (let i = 0; i < M; i++) {
+    const t = i / M * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+    out.push([C[0] + r * co * e1[0], C[1] + r * co * e1[1], C[2] + r * si]);
+  }
+  return out;
+}
+function smD_jointRing(O, d, e1, r, J, n, M) {
+  const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+  const oj = (J[0] - O[0]) * n[0] + (J[1] - O[1]) * n[1] + (J[2] - O[2]) * n[2];
+  const e1n = e1[0] * n[0] + e1[1] * n[1] + e1[2] * n[2];
+  const out = [];
+  for (let i = 0; i < M; i++) {
+    const t = i / M * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+    const s = (oj - r * co * e1n) / dn;
+    out.push([O[0] + d[0] * s + r * co * e1[0], O[1] + d[1] * s + r * co * e1[1], O[2] + d[2] * s + r * si]);
+  }
+  return out;
+}
+function smD_miterProf(profB, profT, p) {
+  const A = p.A * Math.PI / 180, cot = 1 / Math.tan(A / 2);
+  const e1x = Math.cos(A), e1y = -Math.sin(A);
+  const Ct = [Math.sin(A) * p.L2, p.L1 + Math.cos(A) * p.L2];
+  const bot = profB.map(([x, z]) => [x, 0, z]);
+  const mid = profB.map(([x, z]) => [x, p.L1 + x * cot, z]);
+  const top = profT.map(([x, z]) => [Ct[0] - x * e1x, Ct[1] - x * e1y, z]);
+  return smA_loftRes([bot, mid, top], { capStart: true, capEnd: true });
+}
+function smD_bellows(p, cone) {
+  const SEG = Math.max(16, Math.round(p.N) * 16);
+  const mer = [];
+  for (let i = 0; i <= SEG; i++) {
+    const f = i / SEG;
+    const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * p.N * f);
+    const base = cone ? p.D1 / 2 + (p.D2 / 2 - p.D1 / 2) * f : p.D / 2;
+    mer.push([base + p.Aw * w, p.L * f]);
+  }
+  const side = sm286Revolve(mer, 64);
+  return { geo3D: side, sideGeo: side, outlines: [sm286GoreOutline(mer, p.G)], note: "展開図はゴア（舟形）1枚分です" };
+}
+Object.assign(SM286_BUILDERS, {
+  // ---------- T076 オフセット管 ----------
+  c_offS(p) {
+    const M = 64, r = p.D / 2, A = p.A * Math.PI / 180;
+    const d1 = [0, 1, 0], ds = [Math.sin(A), Math.cos(A), 0];
+    const J1 = [0, p.L1, 0];
+    const Ls = p.E / Math.sin(A);
+    const J2 = [J1[0] + ds[0] * Ls, J1[1] + ds[1] * Ls, 0];
+    const n1 = smD_norm2([d1[0] - ds[0], d1[1] - ds[1], 0]);
+    const n2 = smD_norm2([ds[0], ds[1] - 1, 0]);
+    const rings = [
+      smD_ringC([0, 0, 0], [1, 0, 0], r, M),
+      smD_jointRing([0, 0, 0], d1, [1, 0, 0], r, J1, n1, M),
+      smD_jointRing(J1, ds, [Math.cos(A), -Math.sin(A), 0], r, J2, n2, M),
+      smD_ringC([J2[0], J2[1] + p.L2, 0], [1, 0, 0], r, M)
+    ];
+    return smA_loftRes(rings, { capStart: true, capEnd: true });
+  },
+  c_offU(p) {
+    const M = 64, r = p.D / 2;
+    const d1 = [0, 1, 0], dh = [1, 0, 0];
+    const J1 = [0, p.L1, 0], J2 = [p.E, p.L1, 0];
+    const n1 = smD_norm2([-1, 1, 0]), n2 = smD_norm2([1, 1, 0]);
+    const rings = [
+      smD_ringC([0, 0, 0], [1, 0, 0], r, M),
+      smD_jointRing([0, 0, 0], d1, [1, 0, 0], r, J1, n1, M),
+      smD_jointRing(J1, dh, [0, -1, 0], r, J2, n2, M),
+      smD_ringC([p.E, p.L1 - p.L2, 0], [-1, 0, 0], r, M)
+    ];
+    return smA_loftRes(rings, { capStart: true, capEnd: true });
+  },
+  // ---------- T077/T078/T079 ミットエルボ（断面プロファイル差し替え） ----------
+  c_miterRect(p) {
+    return smD_miterProf(sm286ProfRect(p.W, p.D, 64), sm286ProfRect(p.W, p.D, 64), p);
+  },
+  c_miterRectT(p) {
+    return smD_miterProf(sm286ProfRect(p.W1, p.D1, 64), sm286ProfRect(p.W2, p.D2, 64), p);
+  },
+  c_miterOval(p) {
+    const pr = sm286ProfOval(p.W, p.D, 64);
+    return smD_miterProf(pr, pr, p);
+  },
+  c_miterPoly6(p) {
+    const pr = sm286ProfPolygon(6, p.D / 2, 72);
+    return smD_miterProf(pr, pr, p);
+  },
+  c_miterSemi(p) {
+    const pr = sm286ProfSemi(p.D / 2, 64);
+    return smD_miterProf(pr, pr, p);
+  },
+  // ---------- T079 半円管 ----------
+  c_halfPipe(p) {
+    return smA_loft2(sm286ProfSemi(p.D / 2, 64), { y: 0 }, sm286ProfSemi(p.D / 2, 64), { y: p.L });
+  },
+  c_halfCone(p) {
+    return smA_loft2(sm286ProfSemi(p.D1 / 2, 64), { y: 0 }, sm286ProfSemi(p.D2 / 2, 64), { y: p.L });
+  },
+  // ---------- T080 ダクトテイクオフ ----------
+  c_shoe(p) {
+    const prof = sm286ProfRect(p.W, p.H, 64);
+    const B = (p.B || 0) * Math.PI / 180, E = p.E || 0;
+    const ringAt = (dz, dy, tilt) => prof.map(([u, v]) => [u, dy + v * Math.cos(tilt), dz + v * Math.sin(tilt)]);
+    const rings = [ringAt(0, 0, 0), ringAt(p.L / 2, E / 2, B / 2), ringAt(p.L, E, B)];
+    return smA_loftRes(rings, { capStart: false, capEnd: true });
+  },
+  // ---------- T081 偏心エルボ ----------
+  c_eccElbow(p) {
+    const M = 64;
+    const r1 = p.D1 / 2, r2 = (p.D2 !== void 0 ? p.D2 : p.D1) / 2;
+    const A = p.A * Math.PI / 180, R = p.R, L1 = p.L1, L2 = p.L2, E = p.E || 0;
+    const total = L1 + R * A + L2;
+    const ring = (C, e1, s) => {
+      const r = r1 + (r2 - r1) * (total > 0 ? s / total : 0);
+      let zo = 0;
+      if (s > L1 && R * A > 0) {
+        const u = Math.min(1, (s - L1) / (R * A));
+        zo = E * u * u * (3 - 2 * u);
+      }
+      const out = [];
+      for (let i = 0; i < M; i++) {
+        const t = i / M * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+        out.push([C[0] + r * co * e1[0], C[1] + r * co * e1[1], C[2] + r * si + zo]);
+      }
+      return out;
+    };
+    const rings = [];
+    rings.push(ring([0, 0, 0], [1, 0, 0], 0));
+    if (L1 > 0) rings.push(ring([0, L1, 0], [1, 0, 0], L1));
+    const K = 8;
+    for (let k = 1; k <= K; k++) {
+      const th = A * k / K;
+      rings.push(ring([R * (1 - Math.cos(th)), L1 + R * Math.sin(th), 0], [Math.cos(th), -Math.sin(th), 0], L1 + R * th));
+    }
+    const Ce = [R * (1 - Math.cos(A)), L1 + R * Math.sin(A), 0];
+    const d2 = [Math.sin(A), Math.cos(A), 0], e1o = [Math.cos(A), -Math.sin(A), 0];
+    if (L2 > 0) {
+      rings.push(ring([Ce[0] + d2[0] * L2 / 2, Ce[1] + d2[1] * L2 / 2, 0], e1o, L1 + R * A + L2 / 2));
+      rings.push(ring([Ce[0] + d2[0] * L2, Ce[1] + d2[1] * L2, 0], e1o, total));
+    }
+    return smA_loftRes(rings, { capStart: true, capEnd: true });
+  },
+  // ---------- T082 蛇腹管 ----------
+  c_bellowsPipe(p) {
+    return smD_bellows(p, false);
+  },
+  c_bellowsCone(p) {
+    return smD_bellows(p, true);
+  },
+  c_bellowsRect(p) {
+    const SEG = Math.max(8, Math.round(p.N) * 8);
+    const rings = [];
+    for (let i = 0; i <= SEG; i++) {
+      const f = i / SEG;
+      const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * p.N * f);
+      rings.push(sm286Ring(sm286ProfRect(p.W + 2 * p.Aw * w, p.D + 2 * p.Aw * w, 64), { y: p.L * f }));
+    }
+    return smA_loftRes(rings, { capStart: true, capEnd: true });
+  },
+  // ---------- T083 ラッパ管 ----------
+  c_flare(p) {
+    const r1 = p.D1 / 2, r2 = p.D2 / 2;
+    const mer = [[r1, 0]];
+    if (p.L1 > 0.01) mer.push([r1, p.L1]);
+    const K = 12;
+    for (let k = 1; k <= K; k++) {
+      const t = k / K;
+      mer.push([r1 + (r2 - r1) * (1 - Math.cos(t * Math.PI / 2)), p.L1 + p.L2 * t]);
+    }
+    const side = sm286Revolve(mer, 64);
+    return { geo3D: side, sideGeo: side, outlines: [sm286GoreOutline(mer, p.G)], note: "展開図はゴア（舟形）1枚分です" };
+  },
+  // ---------- T084 半球キャップ管 ----------
+  c_capPipe(p) {
+    const r = p.D / 2;
+    const mer = [[r, 0], [r, p.L]];
+    const K = 16;
+    for (let k = 1; k <= K; k++) {
+      const ph = k / K * Math.PI / 2;
+      mer.push([r * Math.cos(ph), p.L + r * Math.sin(ph)]);
+    }
+    const side = sm286Revolve(mer, 64);
+    return { geo3D: side, sideGeo: side, outlines: [sm286GoreOutline(mer, p.G)], note: "展開図はゴア（舟形）1枚分です" };
+  }
+});
 var SM286_F = (key, label, def, extra = {}) => ({ key, label, def, ...extra });
 var SM286_E = (code, catName, sub, builder, fields, note) => ({ code, cat: code.split("-")[0], catName, sub, builder, fields, note: note || "" });
 var F_D = (d2) => SM286_F("D", "\u7BA1\u5F84 D (mm)", d2, { min: 10 });
@@ -45158,11 +45771,32 @@ var SM286_LEGACY = [
     { key: "E", label: "\u504F\u5FC3\u91CF E (mm)", def: 40, allowZero: true }
   ] }
 ];
+var SM286_ENTRIES_D = [
+  SM286_E("T076-1", "オフセット管", "S字管（ミット継ぎ）", "c_offS", [F_D(200), SM286_F("L1", "入口脚の長さ L1 (mm)", 300, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), SM286_F("E", "オフセット量 E (mm)", 200, { min: 10 }), SM286_F("A", "斜め部の傾斜角 A (度)", 45, { min: 15, max: 75 })], "2か所のミット継ぎで平行にずれるS字管です"),
+  SM286_E("T076-2", "オフセット管", "U字管（リターン）", "c_offU", [F_D(200), SM286_F("L1", "入口脚の長さ L1 (mm)", 400, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), SM286_F("E", "脚間隔 E (mm)", 300, { min: 10 })], "180度折り返すU字管（リターンベンド）です"),
+  SM286_E("T077-1", "角ダクトエルボ", "同寸", "c_miterRect", [SM286_F("W", "幅 W (mm)", 300, { min: 10 }), SM286_F("D", "奥行き D (mm)", 200, { min: 10 }), SM286_F("L1", "入口脚の長さ L1 (mm)", 300, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), F_A(90)], "角ダクトのミットエルボです"),
+  SM286_E("T077-2", "角ダクトエルボ", "漸縮", "c_miterRectT", [SM286_F("W1", "入口幅 W1 (mm)", 300, { min: 10 }), SM286_F("D1", "入口奥行き D1 (mm)", 200, { min: 10 }), SM286_F("W2", "出口幅 W2 (mm)", 200, { min: 10 }), SM286_F("D2", "出口奥行き D2 (mm)", 150, { min: 10 }), SM286_F("L1", "入口脚の長さ L1 (mm)", 300, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), F_A(90)], "曲がりながら断面が小さくなる角ダクトエルボです"),
+  SM286_E("T078-1", "小判・多角エルボ", "小判エルボ", "c_miterOval", [SM286_F("W", "幅 W (mm)", 300, { min: 10 }), SM286_F("D", "奥行き D (mm)", 180, { min: 10 }), SM286_F("L1", "入口脚の長さ L1 (mm)", 300, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), F_A(90)], "小判形（長円）ダクトのミットエルボです"),
+  SM286_E("T078-2", "小判・多角エルボ", "六角管エルボ", "c_miterPoly6", [F_D(240), SM286_F("L1", "入口脚の長さ L1 (mm)", 300, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 300, { min: 10 }), F_A(90)], "六角管のミットエルボです。径は外接円の径です"),
+  SM286_E("T079-1", "半円管", "半円管（直管）", "c_halfPipe", [F_D(200), SM286_F("L", "長さ L (mm)", 500, { min: 10 })], "半円形の樋（とい）状の直管です"),
+  SM286_E("T079-2", "半円管", "半円すい管", "c_halfCone", [SM286_F("D1", "下径 D1 (mm)", 240, { min: 10 }), SM286_F("D2", "上径 D2 (mm)", 140, { min: 10 }), SM286_F("L", "長さ L (mm)", 500, { min: 10 })], "上にいくほど細くなる半円管です"),
+  SM286_E("T079-3", "半円管", "半円管エルボ", "c_miterSemi", [F_D(200), SM286_F("L1", "入口脚の長さ L1 (mm)", 250, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 250, { min: 10 }), F_A(90)], "半円管のミットエルボです"),
+  SM286_E("T080-1", "ダクトテイクオフ", "垂直シュー", "c_shoe", [SM286_F("W", "幅 W (mm)", 250, { min: 10 }), SM286_F("H", "高さ H (mm)", 200, { min: 10 }), SM286_F("L", "張出し L (mm)", 200, { min: 10 }), SM286_F("B", "傾斜角 B (度)", 0, { allowZero: true, max: 60 }), SM286_F("E", "上がり E (mm)", 0, { allowZero: true })], "角ダクトの側面からまっすぐ取り出すシュー（分岐口）です。付け根は開いています"),
+  SM286_E("T080-2", "ダクトテイクオフ", "傾斜シュー", "c_shoe", [SM286_F("W", "幅 W (mm)", 250, { min: 10 }), SM286_F("H", "高さ H (mm)", 200, { min: 10 }), SM286_F("L", "張出し L (mm)", 220, { min: 10 }), SM286_F("B", "傾斜角 B (度)", 30, { allowZero: true, max: 60 }), SM286_F("E", "上がり E (mm)", 80, { allowZero: true })], "斜めに立ち上がるシュー（分岐口）です。付け根は開いています"),
+  SM286_E("T081-1", "偏心エルボ", "偏心エルボ（同径）", "c_eccElbow", [SM286_F("D1", "管径 D1 (mm)", 200, { min: 10 }), F_R(300), F_A(90), SM286_F("L1", "入口脚の長さ L1 (mm)", 250, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 250, { min: 10 }), SM286_F("E", "横ずれ量 E (mm)", 80, { allowZero: true })], "曲がりながら横にずれる偏心エルボです（ロフト近似）"),
+  SM286_E("T081-2", "偏心エルボ", "偏心漸縮エルボ", "c_eccElbow", [SM286_F("D1", "入口径 D1 (mm)", 240, { min: 10 }), SM286_F("D2", "出口径 D2 (mm)", 160, { min: 10 }), F_R(320), F_A(90), SM286_F("L1", "入口脚の長さ L1 (mm)", 250, { min: 10 }), SM286_F("L2", "出口脚の長さ L2 (mm)", 250, { min: 10 }), SM286_F("E", "横ずれ量 E (mm)", 80, { allowZero: true })], "曲がりながら細くなり横にずれる偏心エルボです（ロフト近似）"),
+  SM286_E("T082-1", "蛇腹管", "円管蛇腹", "c_bellowsPipe", [F_D(200), SM286_F("L", "長さ L (mm)", 600, { min: 10 }), SM286_F("N", "山数 N", 3, { min: 1, max: 8 }), SM286_F("Aw", "山高さ Aw (mm)", 25, { min: 1 }), SM286_F("G", "ゴア分割数 G", 12, { min: 3, max: 36 })], "円管の蛇腹（ベローズ）です。展開図はゴア1枚分です"),
+  SM286_E("T082-2", "蛇腹管", "円すい蛇腹", "c_bellowsCone", [SM286_F("D1", "下径 D1 (mm)", 240, { min: 10 }), SM286_F("D2", "上径 D2 (mm)", 160, { min: 10 }), SM286_F("L", "長さ L (mm)", 600, { min: 10 }), SM286_F("N", "山数 N", 3, { min: 1, max: 8 }), SM286_F("Aw", "山高さ Aw (mm)", 25, { min: 1 }), SM286_F("G", "ゴア分割数 G", 12, { min: 3, max: 36 })], "細くなりながら波打つ円すい蛇腹です。展開図はゴア1枚分です"),
+  SM286_E("T082-3", "蛇腹管", "角蛇腹", "c_bellowsRect", [SM286_F("W", "幅 W (mm)", 280, { min: 10 }), SM286_F("D", "奥行き D (mm)", 180, { min: 10 }), SM286_F("L", "長さ L (mm)", 600, { min: 10 }), SM286_F("N", "山数 N", 3, { min: 1, max: 8 }), SM286_F("Aw", "山高さ Aw (mm)", 25, { min: 1 })], "角ダクトの蛇腹（伸縮継手）です"),
+  SM286_E("T083-1", "ラッパ管", "ラッパ管", "c_flare", [SM286_F("D1", "元径 D1 (mm)", 160, { min: 10 }), SM286_F("D2", "先端口径 D2 (mm)", 300, { min: 10 }), SM286_F("L1", "直管部 L1 (mm)", 200, { allowZero: true }), SM286_F("L2", "フレア部 L2 (mm)", 150, { min: 10 }), SM286_F("G", "ゴア分割数 G", 12, { min: 3, max: 36 })], "先端がラッパ状に広がる管です。展開図はゴア1枚分です"),
+  SM286_E("T084-1", "半球キャップ管", "半球キャップ管", "c_capPipe", [F_D(240), SM286_F("L", "直管部 L (mm)", 300, { min: 10 }), SM286_F("G", "ゴア分割数 G", 12, { min: 3, max: 36 })], "先端が半球で閉じた管です。展開図はゴア1枚分です")
+];
 var SM286_CATALOG = [
   ...SM286_LEGACY.map((p, i) => ({ code: "T001-" + (i + 1), cat: "T001", catName: "\u57FA\u672C\u30D1\u30BF\u30FC\u30F3\uFF08\u5F93\u6765\uFF09", sub: p.name, builder: p.id, fields: p.fields, note: "\u5F93\u6765\u306E\u57FA\u672C\u30D1\u30BF\u30FC\u30F3\u3067\u3059\u3002" })),
   ...SM286_ENTRIES_A,
   ...SM286_ENTRIES_B,
-  ...SM286_ENTRIES_C
+  ...SM286_ENTRIES_C,
+  ...SM286_ENTRIES_D
 ];
 var SM286_CATS = [];
 for (const e of SM286_CATALOG) {
@@ -45288,7 +45922,7 @@ function sm286DisplayName(entry) {
 function smCreate3D(entry, p) {
   const res = sm286Build(entry, p);
   const node = createCadNode({
-    name: `\u5E73\u9762\u5C55\u958B_${sm286DisplayName(entry)}`,
+    name: `\u677F\u91D1\u677F\u53D6\u5C55\u958B_${sm286DisplayName(entry)}`,
     type: "imported",
     geometry: res.geo3D,
     rawGeoData: extractRawGeoData(res.geo3D),
@@ -45298,7 +45932,7 @@ function smCreate3D(entry, p) {
   res.geo3D.computeBoundingBox();
   smState.last3DMaxX = res.geo3D.boundingBox.max.x;
   selectNodes([node.id]);
-  showToast(`\u5E73\u9762\u5C55\u958B ${sm286DisplayName(entry)} \u306E3D\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F`);
+  showToast(`\u677F\u91D1\u677F\u53D6\u5C55\u958B ${sm286DisplayName(entry)} \u306E3D\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F`);
   return res;
 }
 function smCreateFlat(entry, p, res) {
@@ -45317,7 +45951,7 @@ function smCreateFlat(entry, p, res) {
   const fb = flatGeo.boundingBox;
   const baseX = smState.last3DMaxX !== null ? smState.last3DMaxX + 20 : 0;
   const node = createCadNode({
-    name: `\u5E73\u9762\u5C55\u958B_${sm286DisplayName(entry)}_\u5C55\u958B\u56F3`,
+    name: `\u677F\u91D1\u677F\u53D6\u5C55\u958B_${sm286DisplayName(entry)}_\u5C55\u958B\u56F3`,
     type: "imported",
     geometry: flatGeo,
     rawGeoData: extractRawGeoData(flatGeo),
@@ -45326,7 +45960,7 @@ function smCreateFlat(entry, p, res) {
   });
   selectNodes([node.id]);
   if (r.note) showToast(r.note);
-  else showToast(`\u5E73\u9762\u5C55\u958B ${sm286DisplayName(entry)} \u306E\u5C55\u958B\u56F3\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F`);
+  else showToast(`\u677F\u91D1\u677F\u53D6\u5C55\u958B ${sm286DisplayName(entry)} \u306E\u5C55\u958B\u56F3\u3092\u4F5C\u6210\u3057\u307E\u3057\u305F`);
 }
 function smSaveOutlinesDXF() {
   if (!smState.outlines) {
@@ -45354,12 +45988,12 @@ ${y.toFixed(3)}
   }
   dxf += "0\nENDSEC\n0\nEOF\n";
   const safeName = (smState.patternCode || smState.patternName).replace(/[\\/:*?"<>|]/g, "_");
-  downloadBlob(new Blob([dxf], { type: "application/dxf" }), `\u5E73\u9762\u5C55\u958B_${safeName}_\u5C55\u958B\u56F3.dxf`);
+  downloadBlob(new Blob([dxf], { type: "application/dxf" }), `\u677F\u91D1\u677F\u53D6\u5C55\u958B_${safeName}_\u5C55\u958B\u56F3.dxf`);
   showToast("\u5C55\u958B\u56F3\u3092DXF\u3067\u4FDD\u5B58\u3057\u307E\u3057\u305F");
 }
 document.getElementById("btn-sheetmetal").addEventListener("click", () => {
   modalMode = "sheetmetal";
-  document.getElementById("modal-title").textContent = "\u5E73\u9762\u5C55\u958B\u30D1\u30BF\u30FC\u30F3\u96C6\uFF08\u5168\u30AB\u30BF\u30ED\u30B0\uFF09";
+  document.getElementById("modal-title").textContent = "\u677F\u91D1\u677F\u53D6\u5C55\u958B\u30D1\u30BF\u30FC\u30F3\u96C6\uFF08\u5168\u30AB\u30BF\u30ED\u30B0\uFF09";
   document.getElementById("modal-box").style.width = "30rem";
   document.getElementById("modal-apply").textContent = "\u9589\u3058\u308B";
   modalBody.innerHTML = `
@@ -47621,7 +48255,7 @@ function nxOpenHelp() {
     共通JSON：三面図を Snow Moon CAD交換形式（.json）で書き出すと、SELENE 2D CAD で図面として開けます。逆に交換形式のJSONを開くと図形をスケッチに取り込みます（text・寸法は対象外です）。<br>
     印刷：設定画面でプレビュー確認、PNG保存、出力対象フィルタ（すべて／選択中のみ／レイヤー指定）が使えます。</p>
     ${h("主な機能")}
-    <p class="text-cad-muted">プリミティブ（直方体・円柱・球・円錐・トーラス・パイプ・らせん・ギア・ロフト）、スケッチ押し出し／回転体、CSG（結合・切り取り・交差、非破壊）、シェル、フィレット／面取り、位置合わせ、ミラー、配列、メッシュ平面展開、平面展開パターン集、断面カット、計測（距離・角度・体積・表面積・質量・重心）、CAE構造解析（FEM）、三面図DXF出力、図面印刷／PDF、画像ベクター化、背景画像、履歴ジャンプ、自動保存。</p>
+    <p class="text-cad-muted">プリミティブ（直方体・円柱・球・円錐・トーラス・パイプ・らせん・ギア・ロフト）、スケッチ押し出し／回転体、CSG（結合・切り取り・交差、非破壊）、シェル、フィレット／面取り、位置合わせ、ミラー、配列、型紙展開、板金板取展開パターン集、断面カット、計測（距離・角度・体積・表面積・質量・重心）、CAE構造解析（FEM）、三面図DXF出力、図面印刷／PDF、画像ベクター化、背景画像、履歴ジャンプ、自動保存。</p>
   </div>`;
   modalBackdrop.classList.remove("hidden");
 }
@@ -48804,17 +49438,28 @@ function nxImportStepText(text, fileName) {
 }
 
 /* ===== PLATEAU（CityGML）読み込み =====
-   国土交通省 PLATEAU の 3D 都市モデル（CityGML 形式）から建物を読み取り、
-   LOD1 方式（平面形状＋測量高さの角柱）で街を立体化する。
-   ・対象は bldg:Building のみ（道路・地形・植生などは未対応）
-   ・座標は GML の pos（緯度・経度・標高、EPSG:6697 系）を平面直角座標系へ
-     変換（系番号は経度から自動選択、ガウス・クリューゲル公式）し、mm 化。
-     データの重心（外接矩形の中心）を原点に合わせ、標高は一番低い建物の
-     土台を 0 とする相対標高で Y 方向に反映する。
+   国土交通省 PLATEAU の 3D 都市モデル（CityGML 形式）を読み取り、
+   建物・道路・地形を種類別のノード（PLATEAU建物／PLATEAU道路／
+   PLATEAU地形）として立体化する。
+   ・建物：lod2Solid／boundedBy の面（屋根形状を含む実形状）を優先し、
+     無い建物は LOD1 方式（平面形状＋測量高さの角柱）にフォールバック。
+   ・道路：tran:Road の lod1MultiSurface（無ければ lod2）の面を、
+     地形があればその高さに沿わせ、無ければ地面レベルに平らに置く。
+   ・地形：dem:ReliefFeature の TIN（三角形の集合）を取り込む。
+     建物・道路の範囲に切り取り、上限を超える場合は格子間引きする。
+   ・座標は GML の pos（緯度・経度・標高、EPSG:6697 系）を平面直角
+     座標系へ変換（系番号は経度から自動選択、ガウス・クリューゲル
+     公式）し、mm 化。データの重心（外接矩形の中心）を原点に合わせ、
+     標高は建物の土台と地形のうち一番低い点を 0 とする相対標高。
    ・パーサは文字列走査のみ（DOMParser 非依存）で、大容量ファイルと
      Node での単体検証に対応する。建物の上限は 3000 棟。 */
 var NX_CG_MAX_BUILDINGS = 3000;
 var NX_CG_DEFAULT_HEIGHT_M = 10;
+var NX_CG_MAX_ROADS = 5000;
+var NX_CG_MAX_ROAD_POLYS = 40000;
+var NX_CG_MAX_TERRAIN_TRIS = 150000;
+var NX_CG_TIN_SCAN_CAP = 5000000;
+var NX_CG_TERRAIN_PARSE_KEEP = 600000;
 /* 平面直角座標系の原点（緯度・経度）。1〜19系 */
 var NX_CG_ZONE_ORIGIN = {
   1: [33, 129.5], 2: [33, 131.0], 3: [36, 132.166667], 4: [33, 133.5],
@@ -48920,6 +49565,53 @@ function nxCgRingPoints(pl) {
   }
   return pts;
 }
+/* ブロック内の <pfx:tag>…</pfx:tag> 区間をすべて取り出す */
+function nxCgAllSections(block, pfx, tag) {
+  var out = [], open = "<" + pfx + ":" + tag, close = "</" + pfx + ":" + tag + ">", pos = 0;
+  while (true) {
+    var s = block.indexOf(open, pos);
+    if (s < 0) break;
+    var e = block.indexOf(close, s);
+    if (e < 0) break;
+    out.push(block.slice(s, e + close.length));
+    pos = e + close.length;
+  }
+  return out;
+}
+/* 区間内の gml:Polygon をすべて解析する。
+   戻り値：[{ id, outer: 点列, holes: [点列,...] }]（点は [緯度,経度,標高]） */
+function nxCgPolygonsIn(section) {
+  var out = [], re = /<([\w.-]+):Polygon(?=[\s>])[^>]*>/g, m;
+  while ((m = re.exec(section)) !== null) {
+    var close = "</" + m[1] + ":Polygon>";
+    var end = section.indexOf(close, re.lastIndex);
+    if (end < 0) break;
+    var body = section.slice(re.lastIndex, end);
+    re.lastIndex = end + close.length;
+    var idM = /\bid\s*=\s*"([^"]+)"/.exec(m[0]);
+    var extSecs = nxCgAllSections(body, "gml", "exterior");
+    var outer = null;
+    if (extSecs.length) {
+      var el = nxCgPosListsIn(extSecs[0]);
+      if (el.length) outer = nxCgRingPoints(el[0]);
+    }
+    if (!outer) {
+      var all = nxCgPosListsIn(body);
+      if (all.length) outer = nxCgRingPoints(all[0]);
+    }
+    if (!outer || outer.length < 3) continue;
+    var holes = [], intSecs = nxCgAllSections(body, "gml", "interior"), i, il;
+    for (i = 0; i < intSecs.length; i++) {
+      il = nxCgPosListsIn(intSecs[i]);
+      if (il.length) {
+        var hp = nxCgRingPoints(il[0]);
+        if (hp.length >= 3) holes.push(hp);
+      }
+    }
+    out.push({ id: idM ? idM[1] : null, outer: outer, holes: holes });
+  }
+  return out;
+}
 /* 建物ブロックから「土台の輪郭」を1つ取り出す。
    優先順位：lod0FootPrint（全ポリゴン）→ lod1Solid の最下面 → lod2Solid の最下面。
    戻り値：{ rings: [点列,...], baseZ: 標高m } または null */
@@ -48964,15 +49656,94 @@ function nxCgBuildingFootprint(block, pfx) {
   }
   return null;
 }
-/* CityGML 全文から建物を抽出する。
-   戻り値：{ buildings: [{heightM, rings, baseZ}], truncated } */
+/* 建物ブロックから LOD2 の面（ポリゴン集合）を取り出す。
+   lod2Solid の surfaceMember 参照（xlink:href）をブロック内の
+   gml:id 付きポリゴンで解決する。参照が無い／解決できない場合は
+   boundedBy の面をすべて使う。どちらも無ければ null（LOD1へ）。 */
+function nxCgBuildingLod2Polys(block, pfx) {
+  var all = nxCgPolygonsIn(block), i, j;
+  var byId = {};
+  for (i = 0; i < all.length; i++) if (all[i].id) byId[all[i].id] = all[i];
+  var lod2Secs = nxCgAllSections(block, pfx, "lod2Solid");
+  if (lod2Secs.length) {
+    var sec = lod2Secs[0], polys = [], used = {};
+    var hrefRe = /xlink:href\s*=\s*"#([^"]+)"/g, hm;
+    while ((hm = hrefRe.exec(sec)) !== null) {
+      var p = byId[hm[1]];
+      if (p && !used[hm[1]]) { used[hm[1]] = true; polys.push(p); }
+    }
+    var inline = nxCgPolygonsIn(sec);
+    for (i = 0; i < inline.length; i++) {
+      if (inline[i].id && used[inline[i].id]) continue;
+      if (inline[i].id) used[inline[i].id] = true;
+      polys.push(inline[i]);
+    }
+    if (polys.length) return polys;
+  }
+  var bbSecs = nxCgAllSections(block, pfx, "boundedBy");
+  var bbPolys = [];
+  for (i = 0; i < bbSecs.length; i++) {
+    var ps = nxCgPolygonsIn(bbSecs[i]);
+    for (j = 0; j < ps.length; j++) bbPolys.push(ps[j]);
+  }
+  if (bbPolys.length) return bbPolys;
+  return null;
+}
+/* 3次元の平面ポリゴン（点列 [e,n,z]、穴つき）を三角形に分ける。
+   Newell 法線の最大成分の軸を落として2次元化し、Earcut で分割する。
+   戻り値：三角形の配列（各要素は [p, p, p]、p は [e,n,z]）。 */
+function nxCgTriangulateFace(outer, holes) {
+  var all = [outer], i, j;
+  if (holes) for (i = 0; i < holes.length; i++) if (holes[i] && holes[i].length >= 3) all.push(holes[i]);
+  var nx = 0, ny = 0, nz = 0, cnt = outer.length;
+  for (i = 0; i < cnt; i++) {
+    var a = outer[i], b = outer[(i + 1) % cnt];
+    nx += (a[1] - b[1]) * (a[2] + b[2]);
+    ny += (a[2] - b[2]) * (a[0] + b[0]);
+    nz += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  var ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+  var du, dv;
+  if (az >= ax && az >= ay) { du = 0; dv = 1; }
+  else if (ax >= ay) { du = 1; dv = 2; }
+  else { du = 2; dv = 0; }
+  var pts = [], data = [], holeIdx = [];
+  for (i = 0; i < all.length; i++) {
+    if (i > 0) holeIdx.push(pts.length);
+    for (j = 0; j < all[i].length; j++) {
+      pts.push(all[i][j]);
+      data.push(all[i][j][du], all[i][j][dv]);
+    }
+  }
+  var tris = null;
+  if (typeof Earcut !== "undefined" && Earcut && Earcut.triangulate) {
+    try { tris = Earcut.triangulate(data, holeIdx.length ? holeIdx : null, 2); } catch (e) { tris = null; }
+  }
+  var out = [];
+  if (tris && tris.length >= 3) {
+    for (i = 0; i + 2 < tris.length; i += 3) out.push([pts[tris[i]], pts[tris[i + 1]], pts[tris[i + 2]]]);
+  } else {
+    for (i = 1; i + 1 < outer.length; i++) out.push([outer[0], outer[i], outer[i + 1]]);
+  }
+  if (out.length) {
+    var t0 = out[0];
+    var ux = t0[1][0] - t0[0][0], uy = t0[1][1] - t0[0][1], uz = t0[1][2] - t0[0][2];
+    var vx = t0[2][0] - t0[0][0], vy = t0[2][1] - t0[0][1], vz = t0[2][2] - t0[0][2];
+    var cx2 = uy * vz - uz * vy, cy2 = uz * vx - ux * vz, cz2 = ux * vy - uy * vx;
+    if (cx2 * nx + cy2 * ny + cz2 * nz < 0) {
+      for (i = 0; i < out.length; i++) { var tmp = out[i][1]; out[i][1] = out[i][2]; out[i][2] = tmp; }
+    }
+  }
+  return out;
+}
+/* CityGML 全文から建物を抽出する（LOD2 面つき）。
+   戻り値：{ buildings: [{heightM, rings, baseZ, lod2}], truncated, lod2Count } */
 function nxCgExtractBuildings(text) {
-  var buildings = [], truncated = false;
+  var buildings = [], truncated = false, lod2Count = 0;
   var pos = 0, guard = 0;
   while (guard++ < 200000) {
     var start = text.indexOf(":Building", pos);
     if (start < 0) break;
-    /* "<prefix:Building" の先頭まで戻る */
     var tagStart = text.lastIndexOf("<", start);
     if (tagStart < 0) break;
     var head = text.slice(tagStart, start + 40);
@@ -48989,118 +49760,427 @@ function nxCgExtractBuildings(text) {
     var heightM = hmM ? parseFloat(hmM[1]) : NaN;
     if (!(heightM > 0)) heightM = NX_CG_DEFAULT_HEIGHT_M;
     var fp = nxCgBuildingFootprint(block, pfx);
-    if (fp) buildings.push({ heightM: heightM, rings: fp.rings, baseZ: fp.baseZ });
+    if (!fp) continue;
+    var lod2 = null;
+    try { lod2 = nxCgBuildingLod2Polys(block, pfx); } catch (e) { lod2 = null; }
+    if (lod2) lod2Count++;
+    buildings.push({ heightM: heightM, rings: fp.rings, baseZ: fp.baseZ, lod2: lod2 });
   }
-  return { buildings: buildings, truncated: truncated };
+  return { buildings: buildings, truncated: truncated, lod2Count: lod2Count };
 }
-/* CityGML かどうかの判定 */
-function nxIsCityGml(text) {
-  return /CityModel/.test(text) && /:Building(?=[\s>])/.test(text);
-}
-/* 抽出結果から、結合済みの頂点座標（mm、非インデックス）を作る。
-   純粋な計算のみ（THREE 非依存）。戻り値：
-   { positions, buildingCount, triCount, truncated, widthM, depthM, zone } */
-function nxCgBuildCityData(text) {
-  var ext = nxCgExtractBuildings(text);
-  var blds = ext.buildings;
-  if (!blds.length) return { positions: [], buildingCount: 0, triCount: 0, truncated: ext.truncated, widthM: 0, depthM: 0, zone: 0 };
-  /* 全建物の重心から系番号を1つ決める */
-  var cLat = 0, cLon = 0, cnt = 0, i, j, k;
-  for (i = 0; i < blds.length; i++) {
-    var p0 = blds[i].rings[0][0];
-    cLat += p0[0]; cLon += p0[1]; cnt++;
-  }
-  var zone = nxCgZoneFor(cLon / cnt, cLat / cnt);
-  /* 平面直角座標へ変換し、外接矩形と最低標高を求める */
-  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity;
-  var conv = [];
-  for (i = 0; i < blds.length; i++) {
-    var ringsXY = [];
-    for (j = 0; j < blds[i].rings.length; j++) {
-      var ring = blds[i].rings[j], rxy = [];
-      for (k = 0; k < ring.length; k++) {
-        var xy = nxCgLatLonToXY(ring[k][0], ring[k][1], zone);
-        rxy.push([xy.y, xy.x]); /* [東方向, 北方向] */
-        if (xy.y < minX) minX = xy.y;
-        if (xy.y > maxX) maxX = xy.y;
-        if (xy.x < minY) minY = xy.x;
-        if (xy.x > maxY) maxY = xy.x;
-      }
-      ringsXY.push(rxy);
+/* CityGML 全文から道路（tran:Road）を抽出する。
+   戻り値：{ roads: [{polys}], truncated }（ポリゴンは緯度経度のまま） */
+function nxCgExtractRoads(text) {
+  var roads = [], truncated = false, polyTotal = 0;
+  var pos = 0, guard = 0;
+  while (guard++ < 200000) {
+    var start = text.indexOf(":Road", pos);
+    if (start < 0) break;
+    var tagStart = text.lastIndexOf("<", start);
+    if (tagStart < 0) break;
+    var head = text.slice(tagStart, start + 40);
+    var hm = /^<([\w.-]+):Road(?=[\s>])/.exec(head);
+    if (!hm) { pos = start + 5; continue; }
+    var pfx = hm[1];
+    var closeTag = "</" + pfx + ":Road>";
+    var end = text.indexOf(closeTag, start);
+    if (end < 0) break;
+    var block = text.slice(tagStart, end + closeTag.length);
+    pos = end + closeTag.length;
+    if (roads.length >= NX_CG_MAX_ROADS || polyTotal >= NX_CG_MAX_ROAD_POLYS) { truncated = true; break; }
+    var secs = nxCgAllSections(block, pfx, "lod1MultiSurface");
+    if (!secs.length) secs = nxCgAllSections(block, pfx, "lod2MultiSurface");
+    var polys = [], i, ps;
+    for (i = 0; i < secs.length; i++) {
+      ps = nxCgPolygonsIn(secs[i]);
+      for (var j = 0; j < ps.length; j++) polys.push(ps[j]);
     }
-    if (blds[i].baseZ < minZ) minZ = blds[i].baseZ;
-    conv.push({ heightM: blds[i].heightM, baseZ: blds[i].baseZ, rings: ringsXY });
+    if (polys.length) { roads.push({ polys: polys }); polyTotal += polys.length; }
   }
-  var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  var positions = [];
-  function pushPt(e, y, n) { positions.push((e - cx) * 1000, y, -(n - cy) * 1000); }
-  for (i = 0; i < conv.length; i++) {
-    var b = conv[i];
-    var yBase = (b.baseZ - minZ) * 1000;
+  return { roads: roads, truncated: truncated };
+}
+/* CityGML 全文から地形 TIN の三角形を抽出する。
+   clip（{lat0,lat1,lon0,lon1}）があれば重心が範囲内の三角形だけ残す。
+   戻り値：{ tris: [緯度,経度,標高 ×9 のフラット配列], scanned, truncated, compacted } */
+function nxCgExtractTerrain(text, clip) {
+  var tris = [], scanned = 0, truncated = false, compacted = false;
+  var re = /<([\w.-]+):Triangle(?=[\s>])[^>]*>/g, m;
+  while ((m = re.exec(text)) !== null) {
+    var close = "</" + m[1] + ":Triangle>";
+    var end = text.indexOf(close, re.lastIndex);
+    if (end < 0) break;
+    var sec = text.slice(re.lastIndex, end);
+    re.lastIndex = end + close.length;
+    scanned++;
+    if (scanned > NX_CG_TIN_SCAN_CAP) { truncated = true; break; }
+    var lists = nxCgPosListsIn(sec);
+    if (!lists.length) continue;
+    var pts = nxCgRingPoints(lists[0]);
+    if (pts.length !== 3) continue;
+    if (clip) {
+      var clat = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
+      var clon = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+      if (clat < clip.lat0 || clat > clip.lat1 || clon < clip.lon0 || clon > clip.lon1) continue;
+    }
+    for (var i = 0; i < 3; i++) tris.push(pts[i][0], pts[i][1], pts[i][2]);
+    if (!clip && tris.length / 9 > NX_CG_TERRAIN_PARSE_KEEP) {
+      var kept = [];
+      for (var t = 0; t + 8 < tris.length; t += 18) for (var q = 0; q < 9; q++) kept.push(tris[t + q]);
+      tris = kept;
+      compacted = true;
+    }
+  }
+  return { tris: tris, scanned: scanned, truncated: truncated, compacted: compacted };
+}
+/* 地形三角形（平面座標 m、[e,n,z]×9 フラット）を格子で間引く。
+   頂点を格子点に寄せ（標高は平均）、潰れた三角形を捨てる。 */
+function nxCgDecimateTerrain(trisM, cap) {
+  var count = trisM.length / 9;
+  if (count <= cap) return { tris: trisM, decimated: false };
+  var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity, i;
+  for (i = 0; i < trisM.length; i += 3) {
+    if (trisM[i] < minE) minE = trisM[i];
+    if (trisM[i] > maxE) maxE = trisM[i];
+    if (trisM[i + 1] < minN) minN = trisM[i + 1];
+    if (trisM[i + 1] > maxN) maxN = trisM[i + 1];
+  }
+  var area = Math.max(1, (maxE - minE) * (maxN - minN));
+  var cell = Math.sqrt(area / cap) * 0.7;
+  var best = trisM;
+  for (var attempt = 0; attempt < 10; attempt++) {
+    var vMap = new Map(), verts = [];
+    function vIdx(e, n, z) {
+      var key = Math.round(e / cell) + ":" + Math.round(n / cell);
+      var rec = vMap.get(key);
+      if (!rec) {
+        rec = { e: Math.round(e / cell) * cell, n: Math.round(n / cell) * cell, zs: 0, zc: 0, idx: verts.length };
+        vMap.set(key, rec);
+        verts.push(rec);
+      }
+      rec.zs += z; rec.zc++;
+      return rec.idx;
+    }
+    var idxTris = [], seen = new Set();
+    for (i = 0; i + 8 < trisM.length; i += 9) {
+      var a = vIdx(trisM[i], trisM[i + 1], trisM[i + 2]);
+      var b = vIdx(trisM[i + 3], trisM[i + 4], trisM[i + 5]);
+      var c = vIdx(trisM[i + 6], trisM[i + 7], trisM[i + 8]);
+      if (a === b || b === c || a === c) continue;
+      var key2 = [a, b, c].sort(function (x, y) { return x - y; }).join(",");
+      if (seen.has(key2)) continue;
+      seen.add(key2);
+      idxTris.push(a, b, c);
+    }
+    var out = [];
+    for (i = 0; i + 2 < idxTris.length; i += 3) {
+      for (var k = 0; k < 3; k++) {
+        var v = verts[idxTris[i + k]];
+        out.push(v.e, v.n, v.zs / v.zc);
+      }
+    }
+    best = out;
+    if (out.length / 9 <= cap) break;
+    cell *= 1.5;
+  }
+  return { tris: best, decimated: true };
+}
+/* 地形三角形から高さサンプラを作る（道路を地形に沿わせる用）。
+   戻り値：sample(e, n) → 標高 m、見つからなければ null */
+function nxCgHeightSampler(trisM) {
+  var CELL = 40, buckets = new Map(), i;
+  function key(cx, cz) { return cx + ":" + cz; }
+  for (i = 0; i + 8 < trisM.length; i += 9) {
+    var e0 = trisM[i], n0 = trisM[i + 1], e1 = trisM[i + 3], n1 = trisM[i + 4], e2 = trisM[i + 6], n2 = trisM[i + 7];
+    var x0 = Math.floor(Math.min(e0, e1, e2) / CELL), x1 = Math.floor(Math.max(e0, e1, e2) / CELL);
+    var z0 = Math.floor(Math.min(n0, n1, n2) / CELL), z1 = Math.floor(Math.max(n0, n1, n2) / CELL);
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 64) { x1 = x0 = Math.floor((e0 + e1 + e2) / 3 / CELL); z1 = z0 = Math.floor((n0 + n1 + n2) / 3 / CELL); }
+    for (var bx = x0; bx <= x1; bx++) for (var bz = z0; bz <= z1; bz++) {
+      var k = key(bx, bz), arr = buckets.get(k);
+      if (!arr) { arr = []; buckets.set(k, arr); }
+      arr.push(i);
+    }
+  }
+  return function (e, n) {
+    var cx = Math.floor(e / CELL), cz = Math.floor(n / CELL), r, bx, bz, arr, t, i;
+    for (r = 0; r <= 1; r++) {
+      for (bx = cx - r; bx <= cx + r; bx++) for (bz = cz - r; bz <= cz + r; bz++) {
+        if (r === 1 && Math.abs(bx - cx) < 1 && Math.abs(bz - cz) < 1) continue;
+        arr = buckets.get(key(bx, bz));
+        if (!arr) continue;
+        for (t = 0; t < arr.length; t++) {
+          i = arr[t];
+          var ax = trisM[i], ay = trisM[i + 1], az = trisM[i + 2];
+          var bxv = trisM[i + 3], byv = trisM[i + 4], bzv = trisM[i + 5];
+          var cxv = trisM[i + 6], cyv = trisM[i + 7], czv = trisM[i + 8];
+          var den = (byv - cyv) * (ax - cxv) + (cxv - bxv) * (ay - cyv);
+          if (Math.abs(den) < 1e-12) continue;
+          var w0 = ((byv - cyv) * (e - cxv) + (cxv - bxv) * (n - cyv)) / den;
+          var w1 = ((cyv - ay) * (e - cxv) + (ax - cxv) * (n - cyv)) / den;
+          var w2 = 1 - w0 - w1;
+          if (w0 >= -1e-9 && w1 >= -1e-9 && w2 >= -1e-9) return w0 * az + w1 * bzv + w2 * czv;
+        }
+      }
+    }
+    /* 含む三角形が無い点（地形の縁など）は一番近い三角形の重心の高さで代用 */
+    var bestD = Infinity, bestZ = null;
+    for (r = 0; r <= 4; r++) {
+      for (bx = cx - r; bx <= cx + r; bx++) for (bz = cz - r; bz <= cz + r; bz++) {
+        if (r > 0 && Math.abs(bx - cx) < r && Math.abs(bz - cz) < r) continue;
+        arr = buckets.get(key(bx, bz));
+        if (!arr) continue;
+        for (t = 0; t < arr.length; t++) {
+          i = arr[t];
+          var gx = (trisM[i] + trisM[i + 3] + trisM[i + 6]) / 3;
+          var gz = (trisM[i + 1] + trisM[i + 4] + trisM[i + 7]) / 3;
+          var d = (gx - e) * (gx - e) + (gz - n) * (gz - n);
+          if (d < bestD) { bestD = d; bestZ = (trisM[i + 2] + trisM[i + 5] + trisM[i + 8]) / 3; }
+        }
+      }
+      if (bestZ !== null) break;
+    }
+    return bestZ;
+  };
+}
+/* CityGML かどうかの判定（建物・道路・地形のどれかがあればよい） */
+function nxIsCityGml(text) {
+  return /CityModel/.test(text) && (/:(Building|Road|ReliefFeature)(?=[\s>])/.test(text));
+}
+/* 抽出結果から、種類ごとの結合済み頂点座標（mm、非インデックス）を作る。
+   純粋な計算のみ（THREE 非依存）。戻り値：
+   { buildings: {positions, count, lod2Count, triCount} | null,
+     roads: {positions, count, triCount} | null,
+     terrain: {positions, triCount, zMinM, zMaxM, decimated} | null,
+     widthM, depthM, zone, truncated, anyTruncated } */
+function nxCgBuildCityData(text) {
+  var bExt = nxCgExtractBuildings(text);
+  var rExt = nxCgExtractRoads(text);
+  var blds = bExt.buildings, roads = rExt.roads;
+  /* 地形の切り取り範囲（建物・道路の緯度経度範囲＋余白） */
+  var clip = null, cLat0 = Infinity, cLat1 = -Infinity, cLon0 = Infinity, cLon1 = -Infinity;
+  function feedLatLon(p) {
+    if (p[0] < cLat0) cLat0 = p[0];
+    if (p[0] > cLat1) cLat1 = p[0];
+    if (p[1] < cLon0) cLon0 = p[1];
+    if (p[1] > cLon1) cLon1 = p[1];
+  }
+  var i, j, k, q;
+  for (i = 0; i < blds.length; i++) for (j = 0; j < blds[i].rings.length; j++) for (k = 0; k < blds[i].rings[j].length; k++) feedLatLon(blds[i].rings[j][k]);
+  for (i = 0; i < roads.length; i++) for (j = 0; j < roads[i].polys.length; j++) for (k = 0; k < roads[i].polys[j].outer.length; k++) feedLatLon(roads[i].polys[j].outer[k]);
+  if (cLat0 !== Infinity) {
+    var mLat = Math.max(0.0008, (cLat1 - cLat0) * 0.03), mLon = Math.max(0.001, (cLon1 - cLon0) * 0.03);
+    clip = { lat0: cLat0 - mLat, lat1: cLat1 + mLat, lon0: cLon0 - mLon, lon1: cLon1 + mLon };
+  }
+  var tExt = nxCgExtractTerrain(text, clip);
+  if (!blds.length && !roads.length && !tExt.tris.length) {
+    return { buildings: null, roads: null, terrain: null, widthM: 0, depthM: 0, zone: 0, anyTruncated: bExt.truncated || rExt.truncated || tExt.truncated };
+  }
+  /* 系番号は全体の重心から1つ決める */
+  var zLat = 0, zLon = 0, zCnt = 0;
+  if (blds.length) { zLat = cLat0 + cLat1; zLon = cLon0 + cLon1; zCnt = 2; }
+  else if (roads.length) { zLat = cLat0 + cLat1; zLon = cLon0 + cLon1; zCnt = 2; }
+  else { zLat = tExt.tris[0] + tExt.tris[3]; zLon = tExt.tris[1] + tExt.tris[4]; zCnt = 2; }
+  var zone = nxCgZoneFor(zLon / zCnt, zLat / zCnt);
+  /* 平面座標（m）へ変換 */
+  function toEN(p) { var xy = nxCgLatLonToXY(p[0], p[1], zone); return [xy.y, xy.x, p[2]]; }
+  var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity;
+  function feedEN(p) {
+    if (p[0] < minE) minE = p[0];
+    if (p[0] > maxE) maxE = p[0];
+    if (p[1] < minN) minN = p[1];
+    if (p[1] > maxN) maxN = p[1];
+  }
+  var refZ = Infinity;
+  var convB = [];
+  for (i = 0; i < blds.length; i++) {
+    var ringsEN = [], lod2EN = null;
+    for (j = 0; j < blds[i].rings.length; j++) {
+      var rEN = [];
+      for (k = 0; k < blds[i].rings[j].length; k++) { var pEN = toEN(blds[i].rings[j][k]); rEN.push([pEN[0], pEN[1]]); feedEN(pEN); }
+      ringsEN.push(rEN);
+    }
+    if (blds[i].lod2) {
+      lod2EN = [];
+      for (j = 0; j < blds[i].lod2.length; j++) {
+        var poly = blds[i].lod2[j], oEN = [], hEN = [];
+        for (k = 0; k < poly.outer.length; k++) { var op = toEN(poly.outer[k]); oEN.push(op); feedEN(op); }
+        for (k = 0; k < poly.holes.length; k++) {
+          var hole = [];
+          for (q = 0; q < poly.holes[k].length; q++) hole.push(toEN(poly.holes[k][q]));
+          hEN.push(hole);
+        }
+        lod2EN.push({ outer: oEN, holes: hEN });
+      }
+    }
+    if (blds[i].baseZ < refZ) refZ = blds[i].baseZ;
+    convB.push({ heightM: blds[i].heightM, baseZ: blds[i].baseZ, rings: ringsEN, lod2: lod2EN });
+  }
+  var convR = [];
+  for (i = 0; i < roads.length; i++) {
+    var polysEN = [];
+    for (j = 0; j < roads[i].polys.length; j++) {
+      var rp = roads[i].polys[j], roEN = [], rhEN = [];
+      for (k = 0; k < rp.outer.length; k++) { var rpEN = toEN(rp.outer[k]); roEN.push([rpEN[0], rpEN[1]]); feedEN(rpEN); }
+      for (k = 0; k < rp.holes.length; k++) {
+        var rhole = [];
+        for (q = 0; q < rp.holes[k].length; q++) { var hp2 = toEN(rp.holes[k][q]); rhole.push([hp2[0], hp2[1]]); }
+        rhEN.push(rhole);
+      }
+      polysEN.push({ outer: roEN, holes: rhEN });
+    }
+    convR.push({ polys: polysEN });
+  }
+  var trisM = [];
+  var tZMin = Infinity, tZMax = -Infinity;
+  for (i = 0; i + 8 < tExt.tris.length; i += 9) {
+    for (k = 0; k < 3; k++) {
+      var tp = toEN([tExt.tris[i + k * 3], tExt.tris[i + k * 3 + 1], tExt.tris[i + k * 3 + 2]]);
+      trisM.push(tp[0], tp[1], tp[2]);
+      if (k === 0) feedEN(tp);
+      if (tp[2] < tZMin) tZMin = tp[2];
+      if (tp[2] > tZMax) tZMax = tp[2];
+    }
+  }
+  var terrainDecimated = tExt.compacted;
+  if (trisM.length) {
+    var dec = nxCgDecimateTerrain(trisM, NX_CG_MAX_TERRAIN_TRIS);
+    trisM = dec.tris;
+    if (dec.decimated) terrainDecimated = true;
+    tZMin = Infinity; tZMax = -Infinity;
+    for (i = 2; i < trisM.length; i += 3) { if (trisM[i] < tZMin) tZMin = trisM[i]; if (trisM[i] > tZMax) tZMax = trisM[i]; }
+    if (tZMin < refZ) refZ = tZMin;
+  }
+  if (refZ === Infinity) refZ = 0;
+  var cx = (minE + maxE) / 2, cy = (minN + maxN) / 2;
+  var sample = trisM.length ? nxCgHeightSampler(trisM) : null;
+  /* ---- 建物 ---- */
+  var bPos = [];
+  function pushB(e, y, n) { bPos.push((e - cx) * 1000, y, -(n - cy) * 1000); }
+  for (i = 0; i < convB.length; i++) {
+    var b = convB[i];
+    if (b.lod2) {
+      for (j = 0; j < b.lod2.length; j++) {
+        var face = b.lod2[j];
+        var ftris = nxCgTriangulateFace(face.outer, face.holes);
+        for (k = 0; k < ftris.length; k++) for (q = 0; q < 3; q++) {
+          var fp3 = ftris[k][q];
+          pushB(fp3[0], (fp3[2] - refZ) * 1000, fp3[1]);
+        }
+      }
+      continue;
+    }
+    var yBase = (b.baseZ - refZ) * 1000;
     var yTop = yBase + b.heightM * 1000;
     for (j = 0; j < b.rings.length; j++) {
       var rg = b.rings[j], n = rg.length;
       if (n < 3) continue;
-      /* （東, 北）平面で反時計回りになるよう向きをそろえる */
       var area = 0;
       for (k = 0; k < n; k++) {
         var a1 = rg[k], a2 = rg[(k + 1) % n];
         area += a1[0] * a2[1] - a2[0] * a1[1];
       }
       if (area < 0) rg = rg.slice().reverse();
-      /* 屋根面（上面）：扇形分割 */
       for (k = 1; k + 1 < n; k++) {
-        pushPt(rg[0][0], yTop, rg[0][1]);
-        pushPt(rg[k][0], yTop, rg[k][1]);
-        pushPt(rg[k + 1][0], yTop, rg[k + 1][1]);
+        pushB(rg[0][0], yTop, rg[0][1]);
+        pushB(rg[k][0], yTop, rg[k][1]);
+        pushB(rg[k + 1][0], yTop, rg[k + 1][1]);
       }
-      /* 底面：逆向きの扇形分割 */
       for (k = 1; k + 1 < n; k++) {
-        pushPt(rg[0][0], yBase, rg[0][1]);
-        pushPt(rg[k + 1][0], yBase, rg[k + 1][1]);
-        pushPt(rg[k][0], yBase, rg[k][1]);
+        pushB(rg[0][0], yBase, rg[0][1]);
+        pushB(rg[k + 1][0], yBase, rg[k + 1][1]);
+        pushB(rg[k][0], yBase, rg[k][1]);
       }
-      /* 側面：各辺に四角形（三角形2枚） */
       for (k = 0; k < n; k++) {
         var e1 = rg[k], e2 = rg[(k + 1) % n];
-        pushPt(e1[0], yBase, e1[1]);
-        pushPt(e2[0], yBase, e2[1]);
-        pushPt(e2[0], yTop, e2[1]);
-        pushPt(e1[0], yBase, e1[1]);
-        pushPt(e2[0], yTop, e2[1]);
-        pushPt(e1[0], yTop, e1[1]);
+        pushB(e1[0], yBase, e1[1]);
+        pushB(e2[0], yBase, e2[1]);
+        pushB(e2[0], yTop, e2[1]);
+        pushB(e1[0], yBase, e1[1]);
+        pushB(e2[0], yTop, e2[1]);
+        pushB(e1[0], yTop, e1[1]);
       }
     }
   }
+  /* ---- 道路（地形があれば沿わせ、無ければ地面レベル） ---- */
+  var rPos = [];
+  function pushR(e, y, n) { rPos.push((e - cx) * 1000, y, -(n - cy) * 1000); }
+  for (i = 0; i < convR.length; i++) {
+    for (j = 0; j < convR[i].polys.length; j++) {
+      var rpoly = convR[i].polys[j];
+      function draped(ringLL) {
+        var out = [];
+        for (var t = 0; t < ringLL.length; t++) {
+          var zz = sample ? sample(ringLL[t][0], ringLL[t][1]) : null;
+          if (zz === null || zz === undefined) zz = refZ;
+          out.push([ringLL[t][0], ringLL[t][1], zz + 0.03]);
+        }
+        return out;
+      }
+      var rOuter = draped(rpoly.outer), rHoles = [];
+      for (k = 0; k < rpoly.holes.length; k++) rHoles.push(draped(rpoly.holes[k]));
+      var rtris = nxCgTriangulateFace(rOuter, rHoles);
+      for (k = 0; k < rtris.length; k++) for (q = 0; q < 3; q++) {
+        var rp3 = rtris[k][q];
+        pushR(rp3[0], (rp3[2] - refZ) * 1000, rp3[1]);
+      }
+    }
+  }
+  /* ---- 地形（上向きにそろえる） ---- */
+  var tPos = [];
+  for (i = 0; i + 8 < trisM.length; i += 9) {
+    var ax2 = trisM[i], an2 = trisM[i + 1], az2 = trisM[i + 2];
+    var bx2 = trisM[i + 3], bn2 = trisM[i + 4], bz2 = trisM[i + 5];
+    var cx2v = trisM[i + 6], cn2 = trisM[i + 7], cz2v = trisM[i + 8];
+    /* 画面座標（x=東, z=-北）での法線 Y 成分が正になる向きにする */
+    var nySign = (-(bn2 - an2)) * (cx2v - ax2) - (bx2 - ax2) * (-(cn2 - an2));
+    var ord = nySign >= 0 ? [0, 1, 2] : [0, 2, 1];
+    var src = [[ax2, an2, az2], [bx2, bn2, bz2], [cx2v, cn2, cz2v]];
+    for (k = 0; k < 3; k++) {
+      var sp = src[ord[k]];
+      tPos.push((sp[0] - cx) * 1000, (sp[2] - refZ) * 1000, -(sp[1] - cy) * 1000);
+    }
+  }
   return {
-    positions: positions,
-    buildingCount: conv.length,
-    triCount: positions.length / 9,
-    truncated: ext.truncated,
-    widthM: Math.round(maxX - minX),
-    depthM: Math.round(maxY - minY),
-    zone: zone
+    buildings: bPos.length ? { positions: bPos, count: convB.length, lod2Count: bExt.lod2Count, triCount: bPos.length / 9 } : null,
+    roads: rPos.length ? { positions: rPos, count: convR.length, triCount: rPos.length / 9 } : null,
+    terrain: tPos.length ? { positions: tPos, triCount: tPos.length / 9, zMinM: tZMin, zMaxM: tZMax, decimated: terrainDecimated } : null,
+    widthM: Math.round(maxE - minE),
+    depthM: Math.round(maxN - minN),
+    zone: zone,
+    anyTruncated: bExt.truncated || rExt.truncated || tExt.truncated
   };
 }
 function nxImportCityGmlText(text, fileName) {
   try {
     if (!nxIsCityGml(text)) {
-      showToast("CityGML（PLATEAU）の建物データが見つかりませんでした", true);
+      showToast("PLATEAU（CityGML）の建物・道路・地形データが見つかりませんでした", true);
       return;
     }
     var built = nxCgBuildCityData(text);
-    if (!built.buildingCount || !built.positions.length) {
-      showToast("建物の平面形状が読み取れませんでした（LOD1の建物データが必要です）", true);
+    if (!built.buildings && !built.roads && !built.terrain) {
+      showToast("建物・道路・地形の形状が読み取れませんでした（PLATEAUのCityGMLが必要です）", true);
       return;
     }
-    var geo = new BufferGeometry();
-    geo.setAttribute("position", new Float32BufferAttribute(built.positions, 3));
-    geo.computeVertexNormals();
-    var node = createCadNode({ name: "PLATEAU都市モデル", type: "imported", geometry: geo, rawGeoData: extractRawGeoData(geo), position: [0, 0, 0], materialKey: "pla" });
-    selectNodes([node.id]);
+    var ids = [], parts = [];
+    function addNode(name, data, matKey, color) {
+      var geo = new BufferGeometry();
+      geo.setAttribute("position", new Float32BufferAttribute(data.positions, 3));
+      geo.computeVertexNormals();
+      var opt = { name: name, type: "imported", geometry: geo, rawGeoData: extractRawGeoData(geo), position: [0, 0, 0], materialKey: matKey };
+      if (color) opt.customColor = color;
+      var node = createCadNode(opt);
+      ids.push(node.id);
+    }
+    if (built.terrain) addNode("PLATEAU地形", built.terrain, "pla", "#75805c");
+    if (built.roads) addNode("PLATEAU道路", built.roads, "pla", "#4b5563");
+    if (built.buildings) addNode("PLATEAU建物", built.buildings, "pla", null);
+    if (built.buildings) parts.push("建物 " + built.buildings.count + " 棟（LOD2 " + built.buildings.lod2Count + " 棟）");
+    if (built.roads) parts.push("道路 " + built.roads.count + " 件");
+    if (built.terrain) parts.push("地形 " + built.terrain.triCount + " 三角形・起伏 " + Math.round((built.terrain.zMaxM - built.terrain.zMinM) * 10) / 10 + "m");
+    var msg = "PLATEAUを読み込みました（" + parts.join("／") + "、約 " + built.widthM + "m × " + built.depthM + "m）";
+    if (built.anyTruncated) msg += " ※一部は上限で打ち切りました";
+    if (built.terrain && built.terrain.decimated) msg += " ※地形は間引きしました";
+    selectNodes(ids);
     if (typeof fitAllToView === "function") fitAllToView();
-    var msg = "PLATEAU都市モデルを読み込みました（建物 " + built.buildingCount + " 棟／約 " + built.widthM + "m × " + built.depthM + "m）";
-    if (built.truncated) msg += " ※上限 " + NX_CG_MAX_BUILDINGS + " 棟で打ち切りました";
     showToast(msg);
   } catch (e) {
     console.error(e);
@@ -49799,6 +50879,668 @@ function nxImportGlbBuffer(arrayBuffer, fileName) {
   }
 }
 
+/* ===== 3DS（3D Studio）読み込み =====
+   ・往年の 3D Studio 形式 .3ds は「チャンク」という箱の入れ子でできた
+     バイナリ形式。各チャンクは「ID（2バイト）＋長さ（4バイト）＋中身」。
+     中身にまたチャンクが入ることがあるので、再帰的にたどる。
+   ・取り出すのは形状だけ：0x4000 オブジェクト → 0x4100 三角メッシュ →
+     0x4110 頂点配列（float32×3）と 0x4120 面配列（uint16×3＋フラグ）。
+     オブジェクトごとのローカル変換（0x4160、4行×3列の行列）があれば
+     頂点へ適用する。複数オブジェクトは1つの立体にまとめる。
+   ・UV（0x4140）やマテリアル（0xAFFF）は読み飛ばす。テクスチャ・色は
+     付けない（既存の取込方針どおり形状のみ）。
+   ・3DS には単位情報が基本的に無いので mm 前提。座標系は Z-up
+     （X=右、Y=奥、Z=上）なので、Y-up へ (x, z, -y) と回転変換する
+     （行列式 +1 の純回転なので面の向きは保たれる）。
+   ・パーサは ArrayBuffer／DataView ベースで、Node での単体検証に対応。 */
+
+/* ---------- 3DS バイナリ解析 ----------
+   戻り値：{ positions: 非インデックス三角形頂点列（Y-up・mm）,
+             triCount, vertCount, objCount } */
+function nxParse3dsBuffer(arrayBuffer) {
+  var bytes = new Uint8Array(arrayBuffer);
+  var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 6 || dv.getUint16(0, true) !== 0x4D4D) {
+    throw new Error("3DS のヘッダが不正です（先頭チャンク 0x4D4D がありません）");
+  }
+  var positions = [];
+  var totalVerts = 0;
+  var objCount = 0;
+
+  /* オブジェクト1件分（頂点・面・ローカル変換）を集めてから立体化する。
+     チャンクの並び順（変換が面より前/後）に依存しないための2段構え。 */
+  function emitObject(obj) {
+    if (!obj || !obj.verts || !obj.faces) return;
+    var verts = obj.verts;
+    var m = obj.matrix; /* 0x4160：[行0(x軸), 行1(y軸), 行2(z軸), 平行移動] 各3要素 */
+    function point(idx, out) {
+      var x = verts[idx * 3], y = verts[idx * 3 + 1], z = verts[idx * 3 + 2];
+      if (m) {
+        /* 行ベクトル規約：p' = p・M ＋ 平行移動（3DS の標準的な解釈） */
+        var tx = x * m[0] + y * m[3] + z * m[6] + m[9];
+        var ty = x * m[1] + y * m[4] + z * m[7] + m[10];
+        var tz = x * m[2] + y * m[5] + z * m[8] + m[11];
+        x = tx; y = ty; z = tz;
+      }
+      /* Z-up → Y-up：(x, y, z) → (x, z, -y) */
+      out[0] = x; out[1] = z; out[2] = -y;
+    }
+    var tmp = [0, 0, 0];
+    for (var f = 0; f + 2 < obj.faces.length; f += 3) {
+      for (var k = 0; k < 3; k++) {
+        var vi = obj.faces[f + k];
+        if (vi < 0 || vi * 3 + 2 >= verts.length) continue;
+        point(vi, tmp);
+        positions.push(tmp[0], tmp[1], tmp[2]);
+      }
+    }
+    objCount++;
+    totalVerts += verts.length / 3;
+  }
+
+  /* 三角メッシュ（0x4100）の中身を集める */
+  function parseTrimesh(start, end) {
+    var obj = { verts: null, faces: null, matrix: null };
+    var p = start;
+    while (p + 6 <= end) {
+      var id = dv.getUint16(p, true);
+      var len = dv.getUint32(p + 2, true);
+      if (len < 6 || p + len > end) break;
+      var body = p + 6, cend = p + len;
+      if (id === 0x4110) {
+        /* 頂点配列：個数 u16 ＋ float32×3 ×個数 */
+        var nv = dv.getUint16(body, true);
+        var verts = new Array(nv * 3);
+        for (var i = 0; i < nv * 3; i++) verts[i] = dv.getFloat32(body + 2 + i * 4, true);
+        obj.verts = verts;
+      } else if (id === 0x4120) {
+        /* 面配列：個数 u16 ＋（頂点番号 u16×3 ＋ フラグ u16）×個数。
+           後ろに材料（0x4130）等のサブチャンクが続くが読み飛ばす。 */
+        var nf = dv.getUint16(body, true);
+        var faces = new Array(nf * 3);
+        for (var j = 0; j < nf; j++) {
+          var base = body + 2 + j * 8;
+          faces[j * 3] = dv.getUint16(base, true);
+          faces[j * 3 + 1] = dv.getUint16(base + 2, true);
+          faces[j * 3 + 2] = dv.getUint16(base + 4, true);
+        }
+        obj.faces = faces;
+      } else if (id === 0x4160) {
+        /* ローカル変換：float32 ×12（4行×3列） */
+        var mat = new Array(12);
+        for (var q = 0; q < 12; q++) mat[q] = dv.getFloat32(body + q * 4, true);
+        obj.matrix = mat;
+      }
+      /* 0x4140（UV）・0x4150 等は読み飛ばす */
+      p = cend;
+    }
+    emitObject(obj);
+  }
+
+  /* チャンクの再帰走査。objCtx は 0x4000 の名前読み飛ばし用。 */
+  function walk(start, end) {
+    var p = start;
+    while (p + 6 <= end) {
+      var id = dv.getUint16(p, true);
+      var len = dv.getUint32(p + 2, true);
+      if (len < 6 || p + len > bytes.length) break;
+      var body = p + 6, cend = p + len;
+      if (id === 0x4D4D || id === 0x3D3D) {
+        walk(body, cend);
+      } else if (id === 0x4000) {
+        /* 先頭にヌル終端のオブジェクト名があるので読み飛ばす */
+        var q = body;
+        while (q < cend && bytes[q] !== 0) q++;
+        walk(q + 1, cend);
+      } else if (id === 0x4100) {
+        parseTrimesh(body, cend);
+      }
+      /* 0xB000（キーフレーム）・0xAFFF（マテリアル）等は読み飛ばす */
+      p = cend;
+    }
+  }
+  walk(0, bytes.length);
+  return {
+    positions: positions,
+    triCount: positions.length / 9,
+    vertCount: totalVerts,
+    objCount: objCount
+  };
+}
+
+/* ---------- 取込（dispatch から呼ばれる） ---------- */
+function nxImport3dsBuffer(arrayBuffer, fileName) {
+  try {
+    var built = nxParse3dsBuffer(arrayBuffer);
+    if (!built.positions.length) {
+      showToast("3DS から形状が読み取れませんでした（三角メッシュが見つかりません）", true);
+      return;
+    }
+    nxImportFinishGeometry(built.positions, nxImportBaseName(fileName),
+      "3DS を読み込みました: " + fileName + "（オブジェクト " + built.objCount + " 件／三角形 " + built.triCount + "）");
+  } catch (e) {
+    console.error(e);
+    showToast("3DS の読み込みに失敗しました: " + e.message, true);
+  }
+}
+
+/* ===== マイ部品（ユーザー登録部品） =====
+   選択中の立体（複数可）を、名前を付けて「マイ部品」として登録し、
+   リボンの「マイ部品」ドロップダウンから何度でも呼び出して
+   置けるようにする追加モジュール（Ver.20261205.2.39 で追加）。
+   ・登録時は、各立体のワールド形状（位置・回転・拡大を反映した
+     頂点列）を求め、全体のバウンディングボックスの「底面中心」
+     （X・Z は中心、Y は一番下）を原点として相対座標化し、
+     1つの rawGeoData { position, index } にマージして保存する。
+   ・パラメトリック部品でも、登録した時点の形状で固定される
+     （パラメータは保持しない）。配置された部品は通常の
+     「インポート形状」（type:"imported"）になる。
+   ・保存先は localStorage の専用キー selene_3d_myparts_v1。
+     シーン保存データとは分離するので、シーンを切り替えても
+     同じマイ部品が使える。保存容量には目安の上限を設け、
+     超える場合は登録を断って理由を表示する（正直なエラー）。
+   ・中核の計算（行列変換・マージ・直列化）は DOM 非依存で、
+     Node での単体検証に対応する。 */
+var NX_MP3_KEY = "selene_3d_myparts_v1";
+var NX_MP3_MAX_JSON = 4200000;   /* 保存JSON全体の目安上限（文字数） */
+var NX_MP3_MAX_VERTS = 400000;   /* 1部品あたりの頂点数の目安上限 */
+var nxMp3Parts = [];             /* { id, name, geo:{position,index}, size:[w,h,d] } */
+var nxMp3StorageOK = null;       /* null=未確認 / true / false */
+
+/* ---------- 小物 ---------- */
+function nxMp3DeepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+function nxMp3NewId() {
+  return "my3_" + Date.now().toString(36) + "_" + Math.random().toString(36).substr(2, 6);
+}
+function nxMp3Round3(v) { return Math.round(v * 1000) / 1000; }
+function nxMp3IsValidGeo(g) {
+  if (!g || !Array.isArray(g.position) || g.position.length === 0) return false;
+  if (g.position.length % 3 !== 0) return false;
+  if (g.index != null) {
+    if (!Array.isArray(g.index) || g.index.length % 3 !== 0) return false;
+    var n = g.position.length / 3;
+    for (var i = 0; i < g.index.length; i++) {
+      if (!(g.index[i] >= 0 && g.index[i] < n)) return false;
+    }
+  }
+  return true;
+}
+function nxMp3IsValidPart(p) {
+  return !!p && typeof p.name === "string" && p.name.length > 0 && nxMp3IsValidGeo(p.geo);
+}
+
+/* ---------- 形状のマージ（純粋関数） ----------
+   items: [{ position:[...], index:[...]|null, matrix:[16]（column-major） }]
+   戻り値：{ position, index, size:[w,h,d], vertCount, triCount } / 作れない場合は null
+   原点は全体バウンディングボックスの底面中心（X・Z中心、Y最小）。 */
+function nxMp3MergeGeometries(items) {
+  if (!Array.isArray(items) || items.length === 0) return null;
+  var transformed = [];   /* アイテムごとの変換済み頂点列 */
+  var minX = Infinity, minY = Infinity, minZ = Infinity;
+  var maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  var totalVerts = 0;
+  for (var k = 0; k < items.length; k++) {
+    var it = items[k];
+    if (!it || !Array.isArray(it.position) || it.position.length === 0) continue;
+    var e = it.matrix;
+    if (!e || e.length < 16) e = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    var src = it.position, out = new Array(src.length);
+    for (var i = 0; i < src.length; i += 3) {
+      var x = src[i], y = src[i + 1], z = src[i + 2];
+      var wx = e[0] * x + e[4] * y + e[8] * z + e[12];
+      var wy = e[1] * x + e[5] * y + e[9] * z + e[13];
+      var wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      out[i] = wx; out[i + 1] = wy; out[i + 2] = wz;
+      if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+      if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+      if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+    }
+    transformed.push({ verts: out, index: Array.isArray(it.index) ? it.index : null });
+    totalVerts += src.length / 3;
+  }
+  if (transformed.length === 0 || !isFinite(minX)) return null;
+  var ox = (minX + maxX) / 2, oy = minY, oz = (minZ + maxZ) / 2;
+  var position = [], index = [], vOff = 0;
+  transformed.forEach(function (t) {
+    for (var i = 0; i < t.verts.length; i += 3) {
+      position.push(nxMp3Round3(t.verts[i] - ox), nxMp3Round3(t.verts[i + 1] - oy), nxMp3Round3(t.verts[i + 2] - oz));
+    }
+    if (t.index) {
+      for (var j = 0; j < t.index.length; j++) index.push(t.index[j] + vOff);
+    } else {
+      var n = t.verts.length / 3;
+      for (var q = 0; q < n; q++) index.push(q + vOff);
+    }
+    vOff += t.verts.length / 3;
+  });
+  return {
+    position: position,
+    index: index,
+    size: [
+      Math.round((maxX - minX) * 10) / 10,
+      Math.round((maxY - minY) * 10) / 10,
+      Math.round((maxZ - minZ) * 10) / 10
+    ],
+    vertCount: totalVerts,
+    triCount: index.length / 3
+  };
+}
+
+/* ---------- 直列化・復元（純粋関数） ---------- */
+function nxMp3Serialize(parts) {
+  return JSON.stringify({
+    app: "SELENE 3D CAD", kind: "myparts", version: 1,
+    parts: parts.map(function (p) { return { name: p.name, geo: p.geo, size: p.size }; })
+  });
+}
+function nxMp3Parse(text) {
+  var obj;
+  try { obj = JSON.parse(text); } catch (e) { return { ok: false, error: "JSONとして読み取れませんでした" }; }
+  var arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.parts) ? obj.parts : null);
+  if (!arr) return { ok: false, error: "マイ部品のデータ形式ではありませんでした" };
+  var out = [];
+  arr.forEach(function (p) {
+    if (!nxMp3IsValidPart(p)) return;
+    out.push({
+      name: String(p.name),
+      geo: { position: p.geo.position.slice(), index: Array.isArray(p.geo.index) ? p.geo.index.slice() : null },
+      size: Array.isArray(p.size) ? p.size : null
+    });
+  });
+  return { ok: true, parts: out };
+}
+
+/* ---------- localStorage ---------- */
+function nxMp3ProbeStorage() {
+  if (nxMp3StorageOK !== null) return nxMp3StorageOK;
+  try {
+    if (typeof localStorage === "undefined") { nxMp3StorageOK = false; return false; }
+    var k = NX_MP3_KEY + "__probe";
+    localStorage.setItem(k, "1");
+    localStorage.removeItem(k);
+    nxMp3StorageOK = true;
+  } catch (e) {
+    nxMp3StorageOK = false;
+  }
+  return nxMp3StorageOK;
+}
+function nxMp3Save() {
+  if (!nxMp3ProbeStorage()) return false;
+  try {
+    localStorage.setItem(NX_MP3_KEY, nxMp3Serialize(nxMp3Parts));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function nxMp3Load() {
+  nxMp3Parts = [];
+  if (!nxMp3ProbeStorage()) return nxMp3Parts;
+  try {
+    var raw = localStorage.getItem(NX_MP3_KEY);
+    if (!raw) return nxMp3Parts;
+    var res = nxMp3Parse(raw);
+    if (res.ok) {
+      res.parts.forEach(function (p) {
+        nxMp3Parts.push({ id: nxMp3NewId(), name: p.name, geo: p.geo, size: p.size });
+      });
+    }
+  } catch (e) {
+    /* 壊れた保存データは無視して空から始める */
+    nxMp3Parts = [];
+  }
+  return nxMp3Parts;
+}
+
+/* ---------- 追加・削除・入出力（UI非依存の中核） ---------- */
+function nxMp3FindByName(name) {
+  for (var i = 0; i < nxMp3Parts.length; i++) if (nxMp3Parts[i].name === name) return nxMp3Parts[i];
+  return null;
+}
+function nxMp3List() { return nxMp3Parts.slice(); }
+
+/* merged は nxMp3MergeGeometries の戻り値。成功時は { ok:true, part, overwritten } */
+function nxMp3AddPart(name, merged) {
+  if (!merged || !Array.isArray(merged.position) || merged.position.length === 0) {
+    return { ok: false, error: "形状が空のため登録できませんでした" };
+  }
+  if (merged.vertCount > NX_MP3_MAX_VERTS) {
+    return { ok: false, error: "頂点数が多すぎます（" + merged.vertCount + " 点）。目安の上限は " + NX_MP3_MAX_VERTS + " 点です" };
+  }
+  var part = {
+    id: nxMp3NewId(), name: String(name),
+    geo: { position: merged.position, index: merged.index },
+    size: merged.size || null
+  };
+  var same = -1;
+  for (var i = 0; i < nxMp3Parts.length; i++) if (nxMp3Parts[i].name === part.name) { same = i; break; }
+  var backup = nxMp3Parts;
+  var next = nxMp3Parts.slice();
+  if (same >= 0) { part.id = next[same].id; next[same] = part; }
+  else next.push(part);
+  if (nxMp3Serialize(next).length > NX_MP3_MAX_JSON) {
+    return { ok: false, error: "保存容量の目安上限を超えるため登録できませんでした。不要なマイ部品を削除するか、書き出しで控えを取ってから整理してください" };
+  }
+  nxMp3Parts = next;
+  if (!nxMp3Save()) {
+    nxMp3Parts = backup;
+    return { ok: false, error: "ブラウザの保存領域に書き込めませんでした（容量不足か、保存が無効な環境です）" };
+  }
+  return { ok: true, part: part, overwritten: same >= 0 };
+}
+function nxMp3RemovePart(id) {
+  var ix = -1;
+  for (var i = 0; i < nxMp3Parts.length; i++) if (nxMp3Parts[i].id === id) { ix = i; break; }
+  if (ix < 0) return false;
+  nxMp3Parts.splice(ix, 1);
+  nxMp3Save();
+  return true;
+}
+function nxMp3ExportJSON() { return nxMp3Serialize(nxMp3Parts); }
+function nxMp3ImportJSON(text) {
+  var res = nxMp3Parse(text);
+  if (!res.ok) return { ok: false, error: res.error };
+  if (res.parts.length === 0) return { ok: false, error: "取り込める部品がありませんでした" };
+  var count = 0, lastError = null;
+  res.parts.forEach(function (p) {
+    var merged = {
+      position: p.geo.position, index: p.geo.index, size: p.size,
+      vertCount: p.geo.position.length / 3, triCount: (p.geo.index ? p.geo.index.length : p.geo.position.length) / 3
+    };
+    var r = nxMp3AddPart(p.name, merged);
+    if (r.ok) count++; else lastError = r.error;
+  });
+  if (count === 0) return { ok: false, error: lastError || "取り込めませんでした" };
+  return { ok: true, count: count, error: lastError };
+}
+
+/* ============================================================
+   以下 UI（ブラウザ環境でのみ動く）
+   ============================================================ */
+var nxMp3Panel = null, nxMp3Parent = null, nxMp3PanelOpen = false;
+
+function nxMp3ClosePanel() {
+  if (nxMp3Panel) nxMp3Panel.classList.remove("open");
+  if (nxMp3Parent) nxMp3Parent.classList.remove("active");
+  nxMp3PanelOpen = false;
+}
+function nxMp3OpenPanel() {
+  if (!nxMp3Panel || !nxMp3Parent) return;
+  /* 既存リボンのドロップダウンが開いていたら閉じる */
+  document.querySelectorAll(".dd-panel.open").forEach(function (p) { if (p !== nxMp3Panel) p.classList.remove("open"); });
+  document.querySelectorAll(".dd-parent.active").forEach(function (p) { if (p !== nxMp3Parent) p.classList.remove("active"); });
+  nxMp3RenderPanel();
+  nxMp3Panel.classList.add("open");
+  var r = nxMp3Parent.getBoundingClientRect();
+  var pw = nxMp3Panel.offsetWidth || 230;
+  nxMp3Panel.style.left = Math.max(4, Math.min(r.left, window.innerWidth - pw - 8)) + "px";
+  nxMp3Panel.style.top = (r.bottom + 4) + "px";
+  nxMp3Parent.classList.add("active");
+  nxMp3PanelOpen = true;
+}
+
+/* 選択中のノード群からマージ用アイテムを作る */
+function nxMp3CollectItems() {
+  var items = [], used = 0;
+  if (typeof selectedIds === "undefined" || !selectedIds.length) return { items: items, used: used };
+  selectedIds.forEach(function (id) {
+    var node = findNodeById(id);
+    if (!node || !node.mesh || !node.mesh.geometry) return;
+    var raw = extractRawGeoData(node.mesh.geometry);
+    if (!raw || !raw.position || raw.position.length === 0) return;
+    node.mesh.updateMatrixWorld(true);
+    items.push({
+      position: raw.position,
+      index: raw.index,
+      matrix: Array.from(node.mesh.matrixWorld.elements)
+    });
+    used++;
+  });
+  return { items: items, used: used };
+}
+
+function nxMp3OnRegister() {
+  var col = nxMp3CollectItems();
+  if (col.used === 0) {
+    showToast("部品にしたい立体を先に選択してください", true);
+    return;
+  }
+  if (!nxMp3ProbeStorage()) {
+    window.alert("この環境ではブラウザの保存領域（localStorage）が使えないため、マイ部品を登録できません。");
+    return;
+  }
+  var defName = "マイ部品" + (nxMp3Parts.length + 1);
+  var n = nxMp3Parts.length + 1;
+  while (nxMp3FindByName(defName)) { n++; defName = "マイ部品" + n; }
+  var name = window.prompt("マイ部品の名前を入力してください\n（登録した時点の形で固定されます。寸法などのパラメータは保持されません）", defName);
+  if (name === null) return;
+  var nm = String(name).trim();
+  if (!nm) { showToast("名前が空のため登録しませんでした", true); return; }
+  if (nxMp3FindByName(nm)) {
+    if (!window.confirm("「" + nm + "」は既に登録されています。上書きしますか？")) return;
+  }
+  var merged = nxMp3MergeGeometries(col.items);
+  if (!merged) { showToast("形状が読み取れなかったため登録できませんでした", true); return; }
+  var res = nxMp3AddPart(nm, merged);
+  if (!res.ok) {
+    window.alert("登録できませんでした：" + res.error);
+    return;
+  }
+  nxMp3RenderPanel();
+  showToast("マイ部品「" + nm + "」を登録しました（立体" + col.used + "件・三角形" + merged.triCount + "）");
+}
+
+function nxMp3PlacePart(part) {
+  var node = createCadNode({
+    name: part.name,
+    type: "imported",
+    rawGeoData: { position: part.geo.position.slice(), index: part.geo.index ? part.geo.index.slice() : null },
+    position: [0, 0, 0],
+    materialKey: "aluminum",
+    skipHistory: true
+  });
+  placeNewBody(node);
+  selectNodes([node.id]);
+  saveHistorySnapshot();
+  nxMp3ClosePanel();
+  showToast("マイ部品「" + part.name + "」を配置しました");
+}
+
+function nxMp3OnExport() {
+  if (nxMp3Parts.length === 0) { showToast("書き出すマイ部品がありません", true); return; }
+  var blob = new Blob([nxMp3ExportJSON()], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "selene-3d-myparts.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  nxMp3ClosePanel();
+  showToast("マイ部品" + nxMp3Parts.length + "件を書き出しました");
+}
+
+function nxMp3RenderPanel() {
+  if (!nxMp3Panel) return;
+  var panel = nxMp3Panel;
+  panel.innerHTML = "";
+
+  var head = document.createElement("div");
+  head.className = "nxmp3-head";
+  head.textContent = "マイ部品（" + nxMp3Parts.length + "種）";
+  panel.appendChild(head);
+
+  var regBtn = document.createElement("button");
+  regBtn.className = "tool-btn";
+  regBtn.type = "button";
+  regBtn.textContent = "＋ 選択中を登録";
+  regBtn.title = "選択中の立体を、名前を付けてマイ部品に登録します";
+  regBtn.addEventListener("click", nxMp3OnRegister);
+  panel.appendChild(regBtn);
+
+  if (nxMp3Parts.length === 0) {
+    var note = document.createElement("div");
+    note.className = "nxmp3-note";
+    note.textContent = "まだ登録がありません。立体を選んで「＋ 選択中を登録」を押すと、自分専用の部品がここに並びます。";
+    panel.appendChild(note);
+  }
+  nxMp3Parts.forEach(function (part) {
+    var row = document.createElement("div");
+    row.className = "nxmp3-row";
+    var b = document.createElement("button");
+    b.className = "tool-btn nxmp3-place";
+    b.type = "button";
+    var label = part.name;
+    if (part.size) label += "（" + part.size[0] + "×" + part.size[1] + "×" + part.size[2] + "）";
+    b.textContent = label;
+    b.title = "クリックで配置します";
+    b.addEventListener("click", function () { nxMp3PlacePart(part); });
+    var del = document.createElement("button");
+    del.className = "tool-btn nxmp3-del";
+    del.type = "button";
+    del.textContent = "✕";
+    del.title = "「" + part.name + "」を削除";
+    del.addEventListener("click", function () {
+      if (!window.confirm("マイ部品「" + part.name + "」を削除しますか？")) return;
+      nxMp3RemovePart(part.id);
+      nxMp3RenderPanel();
+      showToast("「" + part.name + "」を削除しました");
+    });
+    row.appendChild(b);
+    row.appendChild(del);
+    panel.appendChild(row);
+  });
+
+  var sep = document.createElement("div");
+  sep.className = "nxmp3-sep";
+  panel.appendChild(sep);
+
+  var expBtn = document.createElement("button");
+  expBtn.className = "tool-btn";
+  expBtn.type = "button";
+  expBtn.textContent = "書き出し（JSON）";
+  expBtn.title = "マイ部品をJSONファイルに保存します（控え・別の機械への移動用）";
+  expBtn.addEventListener("click", nxMp3OnExport);
+  panel.appendChild(expBtn);
+
+  var impBtn = document.createElement("button");
+  impBtn.className = "tool-btn";
+  impBtn.type = "button";
+  impBtn.textContent = "読み込み（JSON）";
+  impBtn.title = "書き出したJSONファイルからマイ部品を追加します";
+  var fileIn = document.createElement("input");
+  fileIn.type = "file";
+  fileIn.accept = ".json,application/json";
+  fileIn.style.display = "none";
+  impBtn.addEventListener("click", function () { fileIn.click(); });
+  fileIn.addEventListener("change", function () {
+    var f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var res = nxMp3ImportJSON(String(reader.result || ""));
+      if (res.ok) {
+        nxMp3RenderPanel();
+        showToast("マイ部品を" + res.count + "件取り込みました" + (res.error ? "（一部は取り込めませんでした：" + res.error + "）" : ""));
+      } else {
+        window.alert("読み込みに失敗しました：" + res.error);
+      }
+      fileIn.value = "";
+    };
+    reader.onerror = function () { window.alert("ファイルが読めませんでした"); fileIn.value = ""; };
+    reader.readAsText(f);
+  });
+  panel.appendChild(impBtn);
+  panel.appendChild(fileIn);
+
+  var foot = document.createElement("div");
+  foot.className = "nxmp3-note";
+  foot.textContent = "登録した部品は、このブラウザの中に保存されます（シーンの保存ファイルには入りません）。形は登録した時点で固定され、寸法などのパラメータは保持されません。";
+  panel.appendChild(foot);
+
+  if (!nxMp3ProbeStorage()) {
+    var warn = document.createElement("div");
+    warn.className = "nxmp3-warn";
+    warn.textContent = "注意：この環境ではブラウザの保存領域（localStorage）が使えないため、登録しても再読み込みで消えます。";
+    panel.appendChild(warn);
+  }
+}
+
+function nxMp3InitUI() {
+  var group = document.getElementById("nx3-myparts-group");
+  if (!group) return;
+  var style = document.createElement("style");
+  style.textContent =
+    ".nxmp3-head { font-size: 12px; font-weight: bold; color: #e2e8f0; padding: 4px 10px 2px; }" +
+    ".nxmp3-note { font-size: 11px; line-height: 1.5; color: #94a3b8; padding: 4px 10px; }" +
+    ".nxmp3-warn { font-size: 11px; line-height: 1.5; color: #fca5a5; padding: 4px 10px; }" +
+    ".nxmp3-sep { border-top: 1px solid #2c3342; margin: 5px 2px; }" +
+    ".nxmp3-row { display: flex; gap: 4px; align-items: stretch; }" +
+    ".nxmp3-row .tool-btn { width: auto; }" +
+    ".nxmp3-row .nxmp3-place { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" +
+    ".nxmp3-row .nxmp3-del { flex: none; padding-left: 7px; padding-right: 7px; }";
+  document.head.appendChild(style);
+
+  var holder = document.createElement("div");
+  holder.className = "ribbon-dd";
+  group.appendChild(holder);
+  var parent = document.createElement("button");
+  parent.className = "tool-btn dd-parent";
+  parent.type = "button";
+  parent.id = "nx3-myparts-parent";
+  parent.title = "自分で登録した部品（マイ部品）を呼び出します";
+  parent.innerHTML = "<span>マイ部品</span><span class=\"dd-caret\">&#9660;</span>";
+  holder.appendChild(parent);
+  var panel = document.createElement("div");
+  panel.className = "dd-panel";
+  panel.id = "nx3-myparts-panel";
+  document.body.appendChild(panel);
+  nxMp3Panel = panel;
+  nxMp3Parent = parent;
+
+  parent.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    if (nxMp3PanelOpen) nxMp3ClosePanel();
+    else nxMp3OpenPanel();
+  });
+  panel.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  document.addEventListener("pointerdown", function (ev) {
+    if (!nxMp3PanelOpen) return;
+    if (ev.target.closest("#nx3-myparts-panel") || ev.target.closest("#nx3-myparts-parent")) return;
+    nxMp3ClosePanel();
+  });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") nxMp3ClosePanel(); });
+  window.addEventListener("resize", nxMp3ClosePanel);
+}
+
+/* ---------- 初期化 ---------- */
+nxMp3Load();
+if (typeof document !== "undefined" && document.getElementById) {
+  nxMp3InitUI();
+}
+
+/* Node 単体検証用（ブラウザでは使われない） */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    KEY: NX_MP3_KEY,
+    merge: nxMp3MergeGeometries,
+    serialize: nxMp3Serialize,
+    parse: nxMp3Parse,
+    addPart: nxMp3AddPart,
+    removePart: nxMp3RemovePart,
+    findByName: nxMp3FindByName,
+    list: nxMp3List,
+    load: nxMp3Load,
+    save: nxMp3Save,
+    exportJSON: nxMp3ExportJSON,
+    importJSON: nxMp3ImportJSON,
+    probeStorage: nxMp3ProbeStorage,
+    setMaxJson: function (v) { NX_MP3_MAX_JSON = v; },
+    setMaxVerts: function (v) { NX_MP3_MAX_VERTS = v; }
+  };
+}
+
 /* ---------- 初期化（拡張パック） ---------- */
 nxRenderLayerPanel();
 nxCmdLog("コマンドライン準備完了（help でヘルプ）");
@@ -50133,6 +51875,267 @@ function nxFinishSketchImport(contours, skipped, label, flipY) {
    entities をスケッチの点列に変換します（座標はY上向き・mm のまま、
    SVGと違い上下反転しません）。text / dim は対象外として件数を数え、
    完了トーストで知らせます。 */
+/* ===== 2D連携（共通交換JSON「selene-exchange」） =====
+   SELENE 2D と SELENE 3D で、型紙の輪郭を受け渡すための共通形式。
+   形式は 2D 側（2.37）と同一仕様：
+   { "format": "selene-exchange", "version": 1, "unit": "mm",
+     "source": "SELENE 3D",
+     "outlines": [ { "name": "パーツ名", "kind": "outline",
+                     "layer": "0", "closed": true,
+                     "points": [[x, y], ...] } ] }
+   座標は 2D 平面の mm（x 右・y 上）。3D 側では平らな形状の
+   XZ 平面に対応させ、z を 2D の y として読み書きする。
+   既存の共通JSON（snowmoon-cad-exchange）とは別形式で、
+   format フィールドで判別して振り分ける。 */
+
+/* 平らな形状（型紙展開の結果など）から、外形の輪郭を取り出す。
+   geometry は y がほぼ一定の三角形メッシュを想定し、XZ 平面に投影する。
+   辺を共有してつながった面片ごとに、境界のうち面積が最大の
+   ループを外形として1件返す。
+   戻り値: [{ points: [[x, y], ...] }]（y は元の z 座標、左回り） */
+function nxFlatOutlinesFromGeometry(geometry) {
+  const geo = geometry.index ? geometry.toNonIndexed() : geometry;
+  const pos = geo.attributes.position;
+  const triCount = Math.floor(pos.count / 3);
+  if (triCount < 1) return [];
+  /* 頂点の溶接（型紙展開と同じ 1e-4 単位の丸め） */
+  const weldMap = new Map();
+  const welded = [];
+  const keyOf = (x, z) => Math.round(x * 1e4) + "," + Math.round(z * 1e4);
+  const tris = [];
+  for (let t = 0; t < triCount; t++) {
+    const tri = [];
+    for (let k = 0; k < 3; k++) {
+      const idx = t * 3 + k;
+      const x = pos.getX(idx), z = pos.getZ(idx);
+      const key = keyOf(x, z);
+      let id = weldMap.get(key);
+      if (id === void 0) {
+        id = welded.length;
+        weldMap.set(key, id);
+        welded.push([x, z]);
+      }
+      tri.push(id);
+    }
+    tris.push(tri);
+  }
+  /* 辺の数え上げ（両方向共通のキー） */
+  const ekey = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+  const edgeMap = new Map();
+  tris.forEach((tri, ti) => {
+    for (let e = 0; e < 3; e++) {
+      const k = ekey(tri[e], tri[(e + 1) % 3]);
+      if (!edgeMap.has(k)) edgeMap.set(k, []);
+      edgeMap.get(k).push(ti);
+    }
+  });
+  /* 面片（辺を共有する三角形の集まり）を union-find でまとめる */
+  const parent = tris.map((_, i) => i);
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  edgeMap.forEach((owners) => {
+    for (let i = 1; i < owners.length; i++) {
+      const ra = find(owners[0]), rb = find(owners[i]);
+      if (ra !== rb) parent[ra] = rb;
+    }
+  });
+  const compTris = new Map();
+  tris.forEach((_, ti) => {
+    const r = find(ti);
+    if (!compTris.has(r)) compTris.set(r, []);
+    compTris.get(r).push(ti);
+  });
+  /* 面片ごとに境界辺（持ち主が1つだけの辺）を集め、ループにつなぐ */
+  const outlines = [];
+  compTris.forEach((triIdxs) => {
+    const inComp = new Set(triIdxs);
+    const adj = new Map(); /* 頂点id -> 境界辺の相手頂点idの配列 */
+    const addAdj = (a, b) => {
+      if (!adj.has(a)) adj.set(a, []);
+      adj.get(a).push(b);
+    };
+    triIdxs.forEach((ti) => {
+      const tri = tris[ti];
+      for (let e = 0; e < 3; e++) {
+        const a = tri[e], b = tri[(e + 1) % 3];
+        if (edgeMap.get(ekey(a, b)).length === 1) { addAdj(a, b); addAdj(b, a); }
+      }
+    });
+    /* 境界辺をたどってループ化する（使い終わった辺は消す） */
+    const loops = [];
+    const takeEdge = (a, b) => {
+      const arr = adj.get(a);
+      if (!arr) return false;
+      const i = arr.indexOf(b);
+      if (i < 0) return false;
+      arr.splice(i, 1);
+      const arr2 = adj.get(b);
+      const j = arr2 ? arr2.indexOf(a) : -1;
+      if (j >= 0) arr2.splice(j, 1);
+      return true;
+    };
+    adj.forEach((nexts, start) => {
+      while (nexts.length) {
+        const first = nexts[0];
+        takeEdge(start, first);
+        const loop = [start, first];
+        let cur = first, guard = 0;
+        while (cur !== start && guard++ < 100000) {
+          const cand = (adj.get(cur) || [])[0];
+          if (cand === void 0) break;
+          takeEdge(cur, cand);
+          if (cand !== start) loop.push(cand);
+          cur = cand;
+        }
+        if (cur === start && loop.length >= 3) loops.push(loop);
+      }
+    });
+    if (!loops.length) return;
+    /* 面積が最大のループを外形とする（穴は輪郭に含めない） */
+    let best = null, bestArea = 0;
+    loops.forEach((loop) => {
+      let area = 0;
+      for (let i = 0; i < loop.length; i++) {
+        const p = welded[loop[i]], q = welded[loop[(i + 1) % loop.length]];
+        area += p[0] * q[1] - q[0] * p[1];
+      }
+      area /= 2;
+      if (Math.abs(area) > Math.abs(bestArea)) { best = loop; bestArea = area; }
+    });
+    if (!best || Math.abs(bestArea) < 1e-9) return;
+    let pts = best.map((id) => welded[id]);
+    if (bestArea < 0) pts = pts.slice().reverse(); /* 左回りにそろえる */
+    outlines.push({
+      points: pts.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000])
+    });
+  });
+  return outlines;
+}
+
+/* 平らな形状から、SELENE 2D 連携JSON（selene-exchange）の
+   オブジェクトを作る。輪郭が取れなければ null。 */
+function nxBuildSeleneExchange(geometry, baseName) {
+  const found = nxFlatOutlinesFromGeometry(geometry);
+  if (!found.length) return null;
+  return {
+    format: "selene-exchange",
+    version: 1,
+    unit: "mm",
+    source: "SELENE 3D",
+    outlines: found.map((o, i) => ({
+      name: found.length > 1 ? baseName + "_" + (i + 1) : baseName,
+      kind: "outline",
+      layer: "0",
+      closed: true,
+      points: o.points
+    }))
+  };
+}
+
+/* リボンの「2Dへ書出」：選択中の平らな形状（型紙展開の結果など）の
+   輪郭を、SELENE 2D 連携JSONでダウンロードする。
+   座標は形状そのものが持つ平面座標（置いた場所には依存しない）。 */
+function nxExportToSelene2D() {
+  if (selectedIds.length !== 1) {
+    showToast("型紙展開の結果（平らな形）を1つ選択してください", true);
+    return;
+  }
+  const target = findNodeById(selectedIds[0]);
+  if (!target) return;
+  const geo = target.mesh.geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (!bb || bb.max.y - bb.min.y > 0.5) {
+    showToast("平らな形状（型紙展開の結果など）を選択してください", true);
+    return;
+  }
+  const obj = nxBuildSeleneExchange(geo, target.name);
+  if (!obj) {
+    showToast("輪郭を取り出せませんでした", true);
+    return;
+  }
+  downloadBlob(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }), target.name + "_2D.json");
+  showToast("SELENE 2D 連携JSONを書き出しました（輪郭 " + obj.outlines.length + " 件）");
+}
+
+/* 輪郭1件（[[x, y], ...]）から、XZ 平面上の平らな面のジオメトリを作る。
+   2D の (x, y) を 3D の (x, z) に対応させ、面は上向きにする。 */
+function nxOutlineToFlatGeometry(points) {
+  const shape = new Shape();
+  points.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p[0], p[1]);
+    else shape.lineTo(p[0], p[1]);
+  });
+  shape.closePath();
+  const g = new ShapeGeometry(shape);
+  g.rotateX(Math.PI / 2); /* (x, y, 0) → (x, 0, y) */
+  if (g.index) {
+    const idx = g.index.array;
+    for (let i = 0; i + 2 < idx.length; i += 3) {
+      const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t;
+    }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/* SELENE 2D 連携JSON（selene-exchange）の読み込み：
+   各 outline を XZ 平面上の平らな「インポート形状」（面）として
+   横に並べて追加する。開いた線（closed でないもの）は面にできない
+   ので対象外として数える。 */
+function nxImportSeleneExchange(obj, fileName) {
+  const list = obj && Array.isArray(obj.outlines) ? obj.outlines : null;
+  if (!list || !list.length) {
+    showToast("2D連携JSONから輪郭を取り込めませんでした（outlines がありません）", true);
+    return;
+  }
+  const base = nxImportBaseName(fileName);
+  let made = 0, skipped = 0, cursor = 0;
+  const ids = [];
+  list.forEach((o, i) => {
+    const raw = o && Array.isArray(o.points) ? o.points : [];
+    const pts = [];
+    raw.forEach((p) => {
+      if (Array.isArray(p) && p.length >= 2) {
+        const x = parseFloat(p[0]), y = parseFloat(p[1]);
+        if (isFinite(x) && isFinite(y)) pts.push([x, y]);
+      }
+    });
+    /* 閉じ点（始点と同一点）が付いていたら外す */
+    if (pts.length >= 2) {
+      const f = pts[0], l = pts[pts.length - 1];
+      if (Math.abs(f[0] - l[0]) < 1e-9 && Math.abs(f[1] - l[1]) < 1e-9) pts.pop();
+    }
+    if (!o || o.closed === false || pts.length < 3) { skipped++; return; }
+    let geo;
+    try {
+      geo = nxOutlineToFlatGeometry(pts);
+    } catch (e) {
+      skipped++;
+      return;
+    }
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const w = bb.max.x - bb.min.x;
+    geo.translate(-bb.min.x, -bb.min.y, -bb.min.z);
+    const name = o.name ? String(o.name) : base + (list.length > 1 ? "_" + (i + 1) : "");
+    const node = createCadNode({
+      name: name, type: "imported", geometry: geo,
+      rawGeoData: extractRawGeoData(geo), position: [cursor, 0, 0], materialKey: "pla"
+    });
+    cursor += w + 20;
+    ids.push(node.id);
+    made++;
+  });
+  if (!made) {
+    showToast("2D連携JSONから輪郭を取り込めませんでした（閉じた輪郭がありません）", true);
+    return;
+  }
+  selectNodes(ids);
+  if (typeof fitAllToView === "function") fitAllToView();
+  showToast("SELENE 2D 連携JSONを読み込みました: " + fileName + "（輪郭 " + made + " 件）" +
+    (skipped > 0 ? "（開いた線など " + skipped + " 件は対象外でした）" : ""));
+}
+
 function nxImportExchangeJson(obj, fileName) {
   const ents = obj && Array.isArray(obj.entities) ? obj.entities : null;
   if (!ents) {
@@ -52920,10 +54923,11 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     { label: "\u57FA\u672C\u30E2\u30C7\u30EB", items: ["spoon", "fork", "knife", "wineglass", "champagne", "teacup", "bowl", "vase", "decanter", "hourglass", "queen", "knot", "spiralstair"] },
     { label: "\u6A5F\u68B0\u90E8\u54C1", items: ["hexbolt", "hexnut", "washer", "bearing", "pulley", "sprocket", "parkey", "oring", "flathead", "panhead", "socketbolt", "flange3d"] },
     { label: "\u65E5\u7528\u54C1", items: ["mug", "plate", "bottle", "penstand", "planter", "lamp", "wallclock", "glasscup", "pot", "kettle", "key", "ring"] },
+    { label: "アパレル", items: ["torso", "cloak", "cape", "hood", "flareskirt", "collar", "ribbon"] },
     { label: "\u5BB6\u5177\u30FB\u5EFA\u7269", items: ["chair", "table", "shelf", "bookshelf", "bed", "sofa", "house", "bridge"] },
     { label: "\u5EFA\u7BC9\u30FB\u5BA4\u5185", items: ["wall", "wallwin", "floorslab", "flatroof", "gableroof", "shedroof", "door", "window", "pillar", "stairs", "fence", "kitchen", "bathtub", "toilet", "washstand", "tv", "plant", "building", "skytree", "tokyotower"] },
     { label: "\u30E2\u30C7\u30EB\u4F4F\u5B85", items: ["#btn-mh-hiraya", "#btn-mh-nikai", "#btn-mh-lji", "#btn-mh-garage", "#btn-mh-nakaniwa", "#btn-mh-log", "#btn-mh-sakyo", "#btn-mh-tempo", "#btn-mh-nisetai", "#btn-mh-nouka", "#btn-mh-sep", "#btn-ts-snow", "#btn-ts-eq", "#btn-ts-bridge", "#btn-ts-wind"] },
-    { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-sheetmetal"] },
+    { label: "\u66F8\u304D\u51FA\u3057", items: ["#btn-export-stl", "#btn-export-obj", "#btn-export-3mf", "#btn-export-ply", "#btn-export-svg", "#btn-drawing-dxf", "#btn-export-xjson", "#btn-print-drawing", "#btn-trace-image", "#btn-unfold", "#btn-export-2d", "#btn-sheetmetal"] },
     { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "text", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
     { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
     { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-bend", "#btn-smoothbend", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },

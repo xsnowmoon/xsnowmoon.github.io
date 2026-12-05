@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120536" />
+<link rel="stylesheet" href="css/style.css?b=2026120543" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.36</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.43</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -87,7 +87,7 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>インポート</span>
         </button>
-        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb" class="hidden">
+        <input type="file" id="file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb,.3ds" class="hidden">
         <button class="tool-btn" id="btn-export-stl" title="バイナリSTLをエクスポート">
           <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>STL</span>
@@ -153,6 +153,10 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           <span>削除</span>
         </button>
+      </div>
+
+      <!-- MY PARTS（中身は js/app.js のマイ部品ブロックが組み立てる） -->
+      <div class="ribbon-group" id="nx3-myparts-group">
       </div>
 
       <!-- SOLID PRIMITIVES & ADVANCED FEATURES -->
@@ -336,6 +340,34 @@ SELENE 3D CAD（日本語版）ソースファイル
         <button class="tool-btn" data-add="ring" title="パラメトリック指輪：宝石付きの指輪を作ります">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8.5 6.5L12 3l3.5 3.5L12 10 8.5 6.5z"/><circle cx="12" cy="15.5" r="5.5"/></svg>
           <span>指輪</span>
+        </button>
+        <button class="tool-btn" data-add="torso" title="デジタルトルソー：寸法（バスト・ウエスト・ヒップ・首周り・着丈・肩幅）を入れると胴体マネキンを作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 3h4M10 3c-.5 2-1.5 3-3 4 1 1.5 1.5 3 1 4.5C7.5 13 7 15 7.5 21h9c.5-6 0-8-.5-9.5-.5-1.5 0-3 1-4.5-1.5-1-2.5-2-3-4"/></svg>
+          <span>トルソー</span>
+        </button>
+        <button class="tool-btn" data-add="cloak" title="マント：首周り・着丈・裾周径を入れるとロングクロークを作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3h6M9 3c0 6-1.5 12-3.5 18h13C16.5 15 15 9 15 3"/></svg>
+          <span>マント</span>
+        </button>
+        <button class="tool-btn" data-add="cape" title="ケープ：首周り・丈・裾周径を入れると短い肩掛けを作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 4h6M9 4c0 4-1 8-2.5 12h11C16 12 15 8 15 4"/></svg>
+          <span>ケープ</span>
+        </button>
+        <button class="tool-btn" data-add="hood" title="フード：頭回り・深さを入れると頭巾を作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 1 7 7c0 2-1 3.5-2 5l1 4H6l1-4c-1-1.5-2-3-2-5a7 7 0 0 1 7-7z"/></svg>
+          <span>フード</span>
+        </button>
+        <button class="tool-btn" data-add="flareskirt" title="フレアスカート：ウエスト周径・丈・裾周径を入れると広がるスカートを作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 3h10l1 5 3 13H3L6 8l1-5z"/></svg>
+          <span>スカート</span>
+        </button>
+        <button class="tool-btn" data-add="collar" title="つけ襟：首周り・襟の幅を入れると、前が長く垂れるつけ襟を作ります。型紙展開で広げて型紙の元にできます">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 4a8 8 0 0 0 12 0M4 6a11 11 0 0 0 16 0M12 12v6"/></svg>
+          <span>つけ襟</span>
+        </button>
+        <button class="tool-btn" data-add="ribbon" title="リボン：全体幅・輪の大きさを入れると、結び目と左右の輪のリボンを作ります">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 10L3 5v9l7-2M14 10l7-5v9l-7-2M10 10h4v4h-4zM10 14l-1.5 6L12 17l3.5 3L14 14"/></svg>
+          <span>リボン</span>
         </button>
         <button class="tool-btn" data-add="chair" title="パラメトリック椅子：背もたれ付きの椅子を作ります">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 3v18M7 11h10M17 11v10M7 16h10"/></svg>
@@ -662,13 +694,17 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg>
           <span>配列</span>
         </button>
-        <button class="tool-btn" id="btn-unfold" title="メッシュ平面展開（Unroll）">
+        <button class="tool-btn" id="btn-unfold" title="型紙展開（Unroll）">
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="15" y="9" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/></svg>
-          <span>メッシュ平面展開</span>
+          <span>型紙展開</span>
         </button>
-        <button class="tool-btn" id="btn-sheetmetal" title="平面展開パターン集（ひな型＋寸法入力で3Dと展開図）">
+        <button class="tool-btn" id="btn-export-2d" title="型紙展開の結果を SELENE 2D 連携JSONで書き出し">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v11"/><polyline points="7 10 12 14 17 10"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>2Dへ書出</span>
+        </button>
+        <button class="tool-btn" id="btn-sheetmetal" title="板金板取展開パターン集（ひな型＋寸法入力で3Dと展開図）">
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M2 12h20" stroke-dasharray="2 2"/></svg>
-          <span>平面展開</span>
+          <span>板金板取展開</span>
         </button>
       </div>
 
@@ -744,8 +780,8 @@ SELENE 3D CAD（日本語版）ソースファイル
       <a id="mobile-btn-home" class="mobile-icon-btn" href="https://xsnowmoon.github.io/" title="ホーム" aria-label="ホーム">🏠</a>
     </div>
   </div>
-  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb" multiple hidden>
-  <script src="js/mobile.js?b=2026120536"></script>
+  <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb,.3ds" multiple hidden>
+  <script src="js/mobile.js?b=2026120543"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1467,7 +1503,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   </div>
 
   <!-- UNIVERSAL MODAL -->
-  <!-- 共通の小窓（モーダル）。シェル化や平面展開など、いろいろな機能が使い回します -->
+  <!-- 共通の小窓（モーダル）。シェル化や板金板取展開など、いろいろな機能が使い回します -->
   <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div id="modal-box" class="bg-cad-panel border border-cad-border rounded-lg shadow-2xl w-80 p-4 space-y-3 text-xs">
       <div class="flex items-center justify-between border-b border-cad-border pb-2">
@@ -1512,7 +1548,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120536"></script>
-  <script src="js/app.js?b=2026120536"></script>
+  <script src="js/imagetracer.js?b=2026120543"></script>
+  <script src="js/app.js?b=2026120543"></script>
 </body>
 </html>
