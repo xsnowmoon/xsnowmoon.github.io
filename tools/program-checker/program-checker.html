@@ -66,6 +66,7 @@
   （Cモードの実行は、内蔵の PicoC（WebAssembly）で動くためオフラインで使えます）
   コメント追加は説明だけを目的としており、プログラムの処理内容は変更していません。
 =============================================================================
+  34. 整形のバグ修正（Ver.20261205-01）：(1) JavaScript の正規表現リテラル /ab+c/g を壊さない。(2) Kotlin のジェネリクス listOf<Int>() / fun <T> を比較演算子と間違えない。(3) Python の -1・**kwargs・キーワード引数 f(a=1)・戻り値注釈 ->。(4) C の (int)*p・三項演算子の -1・}else の空白。
 -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -18476,6 +18477,29 @@ i = n; break;
 }
 push('str', pre2 + line.slice(i, j + 1)); i = j + 1; continue;
 }
+/* JavaScript の正規表現リテラル /.../flags は文字列と同じく中身を変えない */
+if (lang === 'js' && ch === '/') {
+var cbr = codeBuf.replace(/\s+$/, ''), isRe = false;
+if (cbr === '') { var lsg = segs[segs.length - 1]; isRe = (!lsg || lsg.t === 'com');}
+else if ('(,=:[!&|?{};+-*%<>~^'.indexOf(cbr.slice(-1)) >= 0) isRe = true;
+else if (/(^|[^\w$.])(return|typeof|case|in|of|delete|void|throw|new|else|do)$/.test(cbr)) isRe = true;
+if (isRe) {
+var rj = i + 1, rcls = false;
+while (rj < n) {
+var rc = line[rj];
+if (rc === '\\') { rj += 2; continue;}
+if (rc === '[') rcls = true;
+else if (rc === ']') rcls = false;
+else if (rc === '/' && !rcls) break;
+rj++;
+}
+if (rj < n) {
+rj++;
+while (rj < n && /[a-z]/.test(line[rj])) rj++;
+flushCode(); push('str', line.slice(i, rj)); i = rj; continue;
+}
+}
+}
 codeBuf += ch; i++;
 }
 flushCode();
@@ -18516,11 +18540,12 @@ return toks;
 /* 演算子が「単項（前置）」かどうか：直前のトークンで判断します */
 function gengoIsUnaryCtx(t, prev) {
 if (!t || t.k!== 'op') return false;
-if (t.s!== '+' && t.s!== '-' && t.s!== '*' && t.s!== '&' && t.s!== '!' && t.s!== '~') return false;
+if (t.s!== '+' && t.s!== '-' && t.s!== '*' && t.s!== '&' && t.s!== '!' && t.s!== '~' && t.s!== '**') return false;
 if (!prev) return true;
 if (prev.k === 'op') return true;
 if (prev.s === '(' || prev.s === '[' || prev.s === '{' || prev.s === ',' || prev.s === ';') return true;
-if (prev.k === 'w' && (prev.s === 'return' || prev.s === 'case')) return true;
+if (prev.s === ':' || prev.s === '?') return true; /* 辞書の値・スライス・三項演算子の直後（例 {"a": -1}、x[:-1]、c ? -1 : 1） */
+if (prev.k === 'w' && /^(return|case|else|and|or|not|in|is|if|elif|while|yield|lambda|assert|print)$/.test(prev.s) && prev.s !== 'print') return true;
 return false;
 }
 var GENGO_C_TYPES = { 'int': 1, 'char': 1, 'float': 1, 'double': 1, 'long': 1, 'short': 1, 'unsigned': 1, 'signed': 1, 'void': 1, 'bool': 1, 'size_t': 1, 'struct': 1, 'enum': 1, 'const': 1 };
@@ -18529,21 +18554,70 @@ var GENGO_KW_PAREN = { 'if': 1, 'for': 1, 'while': 1, 'switch': 1, 'catch': 1, '
 /* トークン列を、空白を整えて1行へ組み直します */
 function gengoJoinTokens(toks, lang) {
 var out = '', prev = null, prevUnary = false;
+/* --- 下準備1（C）：キャスト `(int)` の閉じ括弧に印を付ける（直後の * & - は単項） --- */
+if (lang === 'c') {
+var cst = [];
+for (var ci = 0; ci < toks.length; ci++) {
+if (toks[ci].k === 'p' && toks[ci].s === '(') cst.push(ci);
+else if (toks[ci].k === 'p' && toks[ci].s === ')' && cst.length) {
+var co = cst.pop(), allTy = (ci - co > 1);
+for (var cj = co + 1; cj < ci && allTy; cj++) {
+var ct = toks[cj];
+if (!((ct.k === 'w' && (GENGO_C_TYPES[ct.s] || /_t$/.test(ct.s))) || ct.s === '*')) allTy = false;
+}
+var cb = toks[co - 1];
+if (allTy && (!cb || cb.k !== 'w' || cb.s === 'return' || cb.s === 'case')) toks[ci].cast = true;
+}
+}
+}
+/* --- 下準備2（Kotlin）：ジェネリクスの < > に印を付ける（比較演算子と区別） --- */
+if (lang === 'kotlin') {
+for (var gi = 0; gi < toks.length; gi++) {
+var gt = toks[gi];
+if (gt.k !== 'op' || gt.s !== '<') continue;
+var gp = toks[gi - 1];
+if (!(gp && gp.k === 'w' && (gp.s === 'fun' || !gt.sp))) continue;
+var gd = 0, gpd = 0, gclose = -1, gprevW = false;
+for (var gj = gi; gj < toks.length; gj++) {
+var q = toks[gj];
+if (q.s === '<') gd++;
+else if (q.s === '>') gd--;
+else if (q.s === '>>') gd -= 2;
+else if (q.s === '(') gpd++;
+else if (q.s === ')') { gpd--; if (gpd < 0) break;}
+else if (q.k === 'w') {
+if (gprevW && !/^(in|out|vararg|reified)$/.test(toks[gj - 1].s)) break;
+}
+else if (!(q.s === ',' || q.s === '?' || q.s === '.' || q.s === '*' || q.s === '->' || q.s === '[' || q.s === ']' || q.s === ':')) break;
+gprevW = (q.k === 'w');
+if (gd < 0) break;
+if (gd === 0 && gj > gi) { gclose = gj; break;}
+}
+if (gclose > 0 && gpd === 0) { gt.gen = 'open'; toks[gclose].gen = 'close';}
+}
+}
+var pstack = []; /* Python：丸括弧の中でキーワード引数の = を判定 */
 for (var idx = 0; idx < toks.length; idx++) {
 var t = toks[idx];
+t.tightEq = (lang === 'python' && t.k === 'op' && t.s === '=' && pstack.length > 0 && !pstack[pstack.length - 1].annot);
 var unary = gengoIsUnaryCtx(t, prev);
+if (!unary && lang === 'c' && prev && prev.cast && t.k === 'op' && /^(\*|&|-|\+|~|!)$/.test(t.s)) unary = true;
 if (!unary && lang === 'c' && (t.s === '*' || t.s === '&') && prev && prev.k === 'w' && (GENGO_C_TYPES[prev.s] || /_t$/.test(prev.s))) unary = true;
 if (prev) {
 var space = false;
 if (t.k === 'com') space = true;
+else if (t.tightEq || prev.tightEq) space = false; /* Python のキーワード引数 f(a=1) */
+else if (t.gen === 'open') space = (prev.s === 'fun'); /* listOf<Int> は詰め、fun <T> は空ける */
+else if (prev.gen === 'open' || t.gen === 'close') space = false;
+else if (prev.gen === 'close' && (t.s === '(' || t.s === '::')) space = false;
 else if (t.s === ')' || t.s === ']') space = false;
 else if (prev.s === '(' || prev.s === '[') space = false;
 else if (t.s === ',') space = false;
 else if (prev.s === ',') space = true;
 else if (t.s === ';') space = false;
 else if (prev.s === ';') space = (t.s!== ')');
-else if (t.s === '.' || t.s === '::' || t.s === '->') space = false;
-else if (prev.s === '.' || prev.s === '::' || prev.s === '->') space = false;
+else if (t.s === '.' || t.s === '::' || (t.s === '->' && lang === 'c')) space = false;
+else if (prev.s === '.' || prev.s === '::' || (prev.s === '->' && lang === 'c')) space = false;
 else if (t.s === '++' || t.s === '--' || prev.s === '++' || prev.s === '--') space = false;
 else if (t.s === ':' || prev.s === ':') space = t.sp;
 else if (t.s === '?' || prev.s === '?') space = t.sp;
@@ -18556,6 +18630,7 @@ else if (lang === 'python' && (prev.s === '{' || t.s === '}')) space = false;
 else if (lang!== 'python' && t.s === '{') space =!(prev.s === '(' || prev.s === '[' || prev.s === '{');
 else if (lang!== 'python' && prev.s === '{') space = (t.s!== '}');
 else if (lang!== 'python' && t.s === '}') space = (prev.s!== '{');
+else if (lang!== 'python' && prev.s === '}' && t.k === 'w') space = true; /* }else → } else */
 else if (prev.k === 'op' &&!prevUnary) space = true; /* 二項演算子の後 */
 else if (t.k === 'op' &&!unary) space = true; /* 二項演算子の前 */
 else if (prev.k === 'op' && prevUnary) space = false; /* 単項演算子の直後 */
@@ -18564,6 +18639,12 @@ else space = t.sp;
 if (space) out += ' ';
 }
 out += t.s;
+if (lang === 'python' && t.k === 'p') {
+if (t.s === '(') pstack.push({ annot: false});
+else if (t.s === ')') pstack.pop();
+else if (t.s === ',' && pstack.length) pstack[pstack.length - 1].annot = false;
+else if (t.s === ':' && pstack.length) pstack[pstack.length - 1].annot = true;
+}
 prevUnary = unary;
 prev = t;
 }
