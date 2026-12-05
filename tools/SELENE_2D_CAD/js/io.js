@@ -220,6 +220,247 @@ window.CADIO = (() => {
     return { entities, skipped, createdLayers };
   }
 
+  // ===== SELENE 3D連携JSON（selene-exchange v1） =====
+  // 形式: { format: 'selene-exchange', version: 1, unit: 'mm', source: 'SELENE 2D',
+  //         outlines: [{ name, kind, layer, closed, points: [[x, y], ...] }] }
+  // 座標は2D平面・mm（x右・y上）。輪郭（outline）の受け渡し専用形式で、
+  // SELENE 3D CAD（2.43）と同一仕様。3Dで型紙展開した輪郭を2Dで読み込んで
+  // 縫い代・記号を付けて仕上げたり、2Dで描いた輪郭を3Dへ渡したりする。
+  const SELENE_EXCHANGE_FORMAT = 'selene-exchange';
+
+  // 点列（閉じた輪郭）の内側に点があるか（レイキャスティング）
+  function outlinePointInPolygon(pts, px, py) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 自前エンティティ → selene-exchange の outline。変換できないものは null を返す。
+  // 戻り値: { outline, pts }（pts は name 付けの判定に使う点列）。
+  // パーツ名ラベルによる name 付けは buildSeleneExchange 側で行う。
+  function entityToOutline(ent, layerName) {
+    const R = exchRound;
+    let pts = null;
+    let closed = false;
+    switch (ent.type) {
+      case 'line':
+        pts = [{ x: ent.x1, y: ent.y1 }, { x: ent.x2, y: ent.y2 }];
+        closed = false;
+        break;
+      case 'polyline':
+        if (!ent.points || ent.points.length < 2) return null;
+        pts = ent.points.map(p => ({ x: p.x, y: p.y }));
+        closed = !!ent.closed;
+        break;
+      case 'rect':
+        pts = [
+          { x: ent.x, y: ent.y }, { x: ent.x + ent.w, y: ent.y },
+          { x: ent.x + ent.w, y: ent.y + ent.h }, { x: ent.x, y: ent.y + ent.h }
+        ];
+        closed = true;
+        break;
+      case 'circle': {
+        pts = [];
+        const N = 64;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          pts.push({ x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) });
+        }
+        closed = true;
+        break;
+      }
+      case 'arc': {
+        // 円弧は補間点列にする（反時計回り startAngle → endAngle）
+        let sweep = (ent.endAngle || 0) - (ent.startAngle || 0);
+        if (sweep < 0) sweep += Math.PI * 2;
+        if (!(sweep > 0)) return null;
+        const steps = Math.max(2, Math.ceil(sweep / (Math.PI / 36)));
+        pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = (ent.startAngle || 0) + sweep * (i / steps);
+          pts.push({ x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) });
+        }
+        closed = false;
+        break;
+      }
+      case 'ellipse': {
+        const ep = window.CADGeom.getEllipsePoints(ent, 64);
+        if (!ep || ep.length < 2) return null;
+        pts = ep;
+        closed = true;
+        break;
+      }
+      case 'spline': {
+        if (!ent.points || ent.points.length < 2) return null;
+        const sp = window.CADGeom.getSplinePoints(ent);
+        if (!sp || sp.length < 2) return null;
+        pts = sp;
+        closed = !!ent.closed;
+        break;
+      }
+      case 'hatch': {
+        // ハッチングは境界形状のみを輪郭として出す
+        if (ent.shape === 'circle') {
+          pts = [];
+          const N = 64;
+          for (let i = 0; i < N; i++) {
+            const a = (i / N) * Math.PI * 2;
+            pts.push({ x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) });
+          }
+          closed = true;
+        } else if (ent.points && ent.points.length >= 2) {
+          pts = ent.points.map(p => ({ x: p.x, y: p.y }));
+          closed = true;
+        } else {
+          return null;
+        }
+        break;
+      }
+      default:
+        return null;
+    }
+    if (!pts || pts.length < 2) return null;
+    const kind = (typeof ent.kind === 'string' && ent.kind) ? ent.kind : 'outline';
+    const name = (typeof ent.partName === 'string' && ent.partName) ? ent.partName : '';
+    return {
+      outline: {
+        name, kind, layer: layerName, closed,
+        points: pts.map(p => [R(p.x), R(p.y)])
+      },
+      pts
+    };
+  }
+
+  // 図形群 → selene-exchange データ。戻り値: { data, exported, skipped }
+  // 非表示・凍結レイヤーの図形と、文字・寸法・点など輪郭でない図形は対象外。
+  function buildSeleneExchange(entities) {
+    const s = window.CADState;
+    const partLabels = entities.filter(e => e.type === 'text' && e.kind === 'partlabel');
+    const data = {
+      format: SELENE_EXCHANGE_FORMAT,
+      version: 1,
+      unit: 'mm',
+      source: 'SELENE 2D',
+      outlines: []
+    };
+    let skipped = 0;
+    const builtPts = []; // data.outlines と同じ順の点列（name 付け判定用）
+    const pushConverted = (ent) => {
+      const layer = s.layers.find(l => l.id === ent.layerId) || s.layers[0];
+      if (!layer || !layer.visible || layer.frozen) { skipped++; return; }
+      const r = entityToOutline(ent, layer.name);
+      if (r) { data.outlines.push(r.outline); builtPts.push(r.pts); }
+      else skipped++;
+    };
+    entities.forEach(ent => {
+      if (ent.type === 'blockref') {
+        // ブロック参照は実図形へ分解して出す（共通交換JSONと同じ方針）
+        const def = (s.blocks || {})[ent.name];
+        if (!def || !def.entities) { skipped++; return; }
+        window.CADGeom.explodeBlockRef(ent).forEach(pushConverted);
+      } else {
+        pushConverted(ent);
+      }
+    });
+    // パーツ名ラベルの name 付け：ラベルを含む閉じた輪郭のうち面積最小のものへ。
+    // （縫い代のように本体を囲む輪郭ではなく、ラベルが書かれた本体側へ付ける）
+    const polyArea = (pts) => {
+      let a = 0;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j].x + pts[i].x) * (pts[j].y - pts[i].y);
+      return Math.abs(a / 2);
+    };
+    partLabels.forEach(lb => {
+      if (typeof lb.partName !== 'string' || !lb.partName) return;
+      let best = -1, bestArea = Infinity;
+      data.outlines.forEach((o, idx) => {
+        if (!o.closed || o.name) return;
+        const pts = builtPts[idx];
+        if (!pts || pts.length < 3) return;
+        if (!outlinePointInPolygon(pts, lb.x, lb.y)) return;
+        const area = polyArea(pts);
+        if (area < bestArea) { bestArea = area; best = idx; }
+      });
+      if (best >= 0) data.outlines[best].name = lb.partName;
+    });
+    return { data, exported: data.outlines.length, skipped };
+  }
+
+  // 選択図形（無ければ全体）を selene-exchange 形式でダウンロードする
+  function exportSeleneExchangeJson() {
+    const s = window.CADState;
+    const targets = (s.selectedIds && s.selectedIds.size > 0)
+      ? s.entities.filter(e => s.selectedIds.has(e.id))
+      : s.entities;
+    const res = buildSeleneExchange(targets);
+    downloadBlob(new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' }), 'selene_2d_to_3d.json');
+    return res;
+  }
+
+  // selene-exchange JSON（パース済みオブジェクト）→ 自前エンティティ群へ変換する。
+  // 各 outline をポリライン図形にし、name があれば中心にパーツ名ラベル（text、
+  // kind: 'partlabel'）を置く。レイヤーは名前で突き合わせ、無いものは新規作成する。
+  // 戻り値: { entities, skipped, createdLayers: [name...] }
+  function parseSeleneExchangeJson(parsed) {
+    const s = window.CADState;
+    const createdLayers = [];
+    let layerSeq = 0;
+    const resolveLayerId = (name) => {
+      const nm = (typeof name === 'string' && name) ? name : '0';
+      const found = s.layers.find(l => l.name === nm);
+      if (found) return found.id;
+      const id = 'layer_' + Date.now() + '_' + (layerSeq++);
+      s.layers.push({
+        id, name: nm, color: '#ffffff',
+        visible: true, locked: false, frozen: false, lineWidth: 0.25
+      });
+      createdLayers.push(nm);
+      return id;
+    };
+    const entities = [];
+    let skipped = 0;
+    const list = (parsed && Array.isArray(parsed.outlines)) ? parsed.outlines : [];
+    list.forEach(o => {
+      if (!o || !Array.isArray(o.points)) { skipped++; return; }
+      const pts = [];
+      o.points.forEach(p => {
+        let px = NaN, py = NaN;
+        if (Array.isArray(p) && p.length >= 2) { px = Number(p[0]); py = Number(p[1]); }
+        else if (p && typeof p === 'object') { px = Number(p.x); py = Number(p.y); }
+        if (Number.isFinite(px) && Number.isFinite(py)) pts.push({ x: px, y: py });
+      });
+      let closed = !!o.closed;
+      // 閉じた輪郭で終点が始点と重なっていたら落とす（2Dのポリラインの流儀）
+      if (closed && pts.length >= 2) {
+        const f = pts[0], l = pts[pts.length - 1];
+        if (Math.abs(f.x - l.x) < 1e-9 && Math.abs(f.y - l.y) < 1e-9) pts.pop();
+      }
+      if (pts.length < 2) { skipped++; return; }
+      if (closed && pts.length < 3) closed = false;
+      const layerId = resolveLayerId(o.layer);
+      const kind = (typeof o.kind === 'string' && o.kind) ? o.kind : 'outline';
+      entities.push({
+        id: window.uid(), type: 'polyline', layerId, lineType: 'continuous',
+        points: pts, closed, kind
+      });
+      if (typeof o.name === 'string' && o.name) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        pts.forEach(p => {
+          if (p.x < minX) minX = p.x; if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x; if (p.y > maxY) maxY = p.y;
+        });
+        entities.push({
+          id: window.uid(), type: 'text', layerId,
+          x: (minX + maxX) / 2, y: (minY + maxY) / 2,
+          height: 7, text: o.name, kind: 'partlabel', partName: o.name
+        });
+      }
+    });
+    return { entities, skipped, createdLayers };
+  }
+
   // DXF HATCH（塗りつぶし）専用リーダー。開始位置 i は '0','HATCH' の直後。
   // 境界（ポリライン形式／エッジ形式）を点列に変換し、 hatch 要素として返す。
   function dxfReadHatch(lines, start) {
@@ -1969,6 +2210,21 @@ window.CADIO = (() => {
             onDone(file.name, res.entities.length, note);
             return;
           }
+          if (parsed && parsed.format === SELENE_EXCHANGE_FORMAT) {
+            // SELENE 3D連携JSON（selene-exchange）：輪郭を現在の図面へ「追加」として取り込む
+            const res = parseSeleneExchangeJson(parsed);
+            if (res.entities.length > 0) {
+              window.saveHistory();
+              window.CADState.entities.push(...res.entities);
+              window.CADState.selectedIds.clear();
+              res.entities.forEach(e => window.CADState.selectedIds.add(e.id));
+            }
+            let note = 'SELENE 3D連携JSON（selene-exchange）として取り込みました';
+            if (res.createdLayers.length > 0) note += `（レイヤー「${res.createdLayers.join('」「')}」を新規作成）`;
+            if (res.skipped > 0) note += ` ※読み込めない輪郭 ${res.skipped} 件をスキップしました`;
+            onDone(file.name, res.entities.length, note);
+            return;
+          }
           if (window.CADMapImport && window.CADMapImport.isGeoJson(parsed)) {
             // .json でも中身が GeoJSON なら地図データとして取り込む (2.31)
             window.CADMapImport.importGeoJsonData(parsed, file.name, onDone);
@@ -2487,6 +2743,9 @@ window.CADIO = (() => {
   return {
     exportJson,
     exportExchangeJson,
+    exportSeleneExchangeJson,
+    buildSeleneExchange,
+    parseSeleneExchangeJson,
     importAnyFile,
     importImageTrace,
     traceImageToSvg,

@@ -2597,6 +2597,14 @@
       logCmd(msg);
     }
   });
+  document.getElementById('btnSaveSeleneExchange')?.addEventListener('click', () => {
+    const res = window.CADIO.exportSeleneExchangeJson();
+    if (res) {
+      let msg = `SELENE 3D連携JSON（selene-exchange）を出力しました（輪郭 ${res.exported} 件）`;
+      if (res.skipped > 0) msg += ` ※輪郭にできない要素 ${res.skipped} 件は除外しました`;
+      logCmd(msg);
+    }
+  });
   document.getElementById('btnOpenMulti').addEventListener('click', () => document.getElementById('fileInput').click());
   document.getElementById('fileInput').addEventListener('change', e => {
     const files = Array.from(e.target.files || []);
@@ -3229,6 +3237,100 @@
       act: () => { addFn(); }
     };
   }
+  /* ---------- 裁断デモ用ヘルパー（2.35） ---------- */
+  var nx2DemoG = {};
+  function nx2DemoPatternLayers() {
+    if (window.CADPattern) window.CADPattern.ensureLayers();
+    if (window.CADCutting) window.CADCutting.ensureLayers();
+  }
+  function nx2DemoAddMany(ents) {
+    if (!ents || !ents.length) return;
+    window.saveHistory();
+    ents.forEach(e => s().entities.push(e));
+    updateUndoRedoButtons();
+    drawNow();
+  }
+  function nx2DemoOutline(pts, key) {
+    const ent = { id: window.uid(), type: 'polyline', layerId: '0', points: pts.map(p => ({ x: p[0], y: p[1] })), closed: true, lineType: 'continuous', lineWidth: 0.3 };
+    nx2AddEnt(ent);
+    if (key) nx2DemoG[key] = ent;
+    return ent;
+  }
+  function nx2DemoSeamOf(ent, width) {
+    nx2DemoPatternLayers();
+    if (!ent || !window.CADPattern) return;
+    const r = window.CADPattern.makeSeamAllowance(ent, { width: width || 10, side: 'out', corner: 'round' });
+    if (r.ok) nx2AddEnt(r.entity);
+  }
+  function nx2DemoStitchOf(ent, width) {
+    nx2DemoPatternLayers();
+    if (!ent || !window.CADPattern) return;
+    const r = window.CADPattern.makeStitchLine(ent, { width: width || 10 });
+    if (r.ok) nx2AddEnt(r.entity);
+  }
+  function nx2DemoSymbolsA() {
+    nx2DemoPatternLayers();
+    const ent = nx2DemoG.a;
+    if (!ent || !window.CADPattern) return;
+    const n = window.CADPattern.makeNotch(ent, { x: 120, y: 0 }, { style: 'tri', size: 9 });
+    if (n.ok) n.entities.forEach(e => nx2AddEnt(e));
+    const g = window.CADPattern.makeGrainLine({ x: 120, y: 34 }, { x: 120, y: 238 }, { textHeight: 8 });
+    if (g.ok) g.entities.forEach(e => nx2AddEnt(e));
+    const l = window.CADPattern.makePartLabel({ x: 76, y: 126 }, 'ポケットA', 1, { height: 11 });
+    if (l.ok) l.entities.forEach(e => nx2AddEnt(e));
+  }
+  function nx2DemoGrade() {
+    nx2DemoPatternLayers();
+    if (!nx2DemoG.g || !window.CADCutting) return;
+    const r = window.CADCutting.gradeEntities([nx2DemoG.g], {
+      mode: 'grow',
+      sizes: [{ name: 'S', a: -24, b: -30 }, { name: 'L', a: 24, b: 30 }],
+      basePoint: { x: 100, y: 0 }, gap: 40
+    });
+    if (r.ok) r.entities.forEach(e => nx2AddEnt(e));
+  }
+  function nx2DemoFabric() {
+    nx2DemoPatternLayers();
+    if (!window.CADCutting) return;
+    const r = window.CADCutting.makeFabricBand({ x: 0, y: 0 }, 1100, 2000);
+    if (r.ok) r.entities.forEach(e => nx2AddEnt(e));
+  }
+  function nx2DemoPack() {
+    nx2DemoPatternLayers();
+    const C = window.CADCutting;
+    if (!C) return;
+    const all = s().entities.slice();
+    const band = all.find(e => C.isFabricEnt(e) && e.type === 'rect');
+    if (!band) return;
+    const parts = C.groupParts(all);
+    const res = C.packParts(parts, { x: band.x, y: band.y, width: band.fabricWidth || band.h }, { gap: 10 });
+    const placed = [];
+    res.placements.forEach(p => placed.push(...p.entities));
+    s().entities = all.filter(e => C.isFabricEnt(e)).concat(placed);
+    s().selectedIds = new Set();
+    drawNow();
+  }
+  function nx2DemoLoadHunting() {
+    nx2DemoPatternLayers();
+    if (!window.CADGarment) return;
+    const p = window.CADGarment.PATTERNS.find(x => x.id === 'garment-hunting');
+    if (p) nx2DemoAddMany(p.build());
+  }
+  function nx2DemoTiles() {
+    nx2DemoPatternLayers();
+    const C = window.CADCutting;
+    if (!C) return;
+    const ents = s().entities.filter(e => e.layerId !== 'dim');
+    const b = C.bboxOfEntities(ents);
+    if (!b) return;
+    const T = C.computeTiles(b, { orient: 'portrait', overlap: 10 });
+    const add = [];
+    T.tiles.forEach(t => {
+      add.push({ id: window.uid(), type: 'rect', layerId: 'dim', x: t.x0, y: t.y0, w: t.w, h: t.h, lineType: 'dashed', lineWidth: 0.18 });
+      add.push(nx2EntText(t.x0 + 8, t.y0 + t.h - 22, 12, 'P' + (t.index + 1)));
+    });
+    nx2DemoAddMany(add);
+  }
   const NX2_DEMO_SCRIPTS = [
     {
       fit: [-30, -45, 195, 125], id: 'flange-intro', title: '入門：フランジを描く',
@@ -3460,6 +3562,81 @@
           }
         }),
         { cap: '完成です。全体図・部品図・部品表が1ファイルに収まりました。これが図面セットです', ui: async (s) => nx2DemoSleep(300, s), act: () => {} }
+      ]
+    },
+    {
+      fit: [-55, -60, 665, 350], id: 'cut-seam', title: '裁断1：縫い代と縫い線',
+      steps: [
+        { cap: '裁断の学習デモ、1つ目です。型紙の基本「2本線」（出来上がり線と裁断線）の作り方を見ます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: '型紙Aを描きます。この線が「出来上がり線（縫う位置）」です' }, nx2AddStep([[0, 0], [240, 0], [240, 280], [0, 280]], () => { nx2DemoOutline([[0, 0], [240, 0], [240, 280], [0, 280]], 'a'); })),
+        Object.assign({ cap: '「型紙」パネルの縫い代で、外側へ10mm広げた線を作ります。この外側の線が「裁断線」で、布はこの線で切ります' }, {
+          ui: async (s) => nx2Tour(s, [[120, 0], [240, 140]], () => nx2DemoSeamOf(nx2DemoG.a, 10)),
+          act: () => { nx2DemoSeamOf(nx2DemoG.a, 10); }
+        }),
+        Object.assign({ cap: '型紙Bを描きます。こちらは、線を「裁断線」として描いたものとします' }, nx2AddStep([[340, 0], [580, 0], [580, 280], [340, 280]], () => { nx2DemoOutline([[340, 0], [580, 0], [580, 280], [340, 280]], 'b'); })),
+        Object.assign({ cap: '裁断線から描いた型紙には、内側へ「縫い線（仕上がり線）」を引きます。破線で入ります。これが2本線の考え方です' }, {
+          ui: async (s) => nx2Tour(s, [[460, 0], [580, 140]], () => nx2DemoStitchOf(nx2DemoG.b, 10)),
+          act: () => { nx2DemoStitchOf(nx2DemoG.b, 10); }
+        }),
+        Object.assign({ cap: '仕上げに、Aへ合い印（ノッチ）・布目線・パーツ名を入れます。記号には種類の情報が付いて保存されます' }, {
+          ui: async (s) => nx2Tour(s, [[120, 0], [120, 140]], () => nx2DemoSymbolsA()),
+          act: () => { nx2DemoSymbolsA(); }
+        }),
+        { cap: '完成です。縫い代と縫い線は「型紙」パネルからいつでも作れます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-55, -75, 735, 400], id: 'cut-grade', title: '裁断2：グレーディング',
+      steps: [
+        { cap: '裁断の学習デモ、2つ目です。グレーディング（サイズ展開）で、MサイズからSとLを作ります', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: 'Mサイズの型紙（200×250）です' }, nx2AddStep([[0, 0], [200, 0], [200, 250], [0, 250]], () => {
+          nx2DemoOutline([[0, 0], [200, 0], [200, 250], [0, 250]], 'g');
+          nx2AddEnt(nx2EntText(84, 112, 16, 'M'));
+        })),
+        Object.assign({ cap: '「裁断」欄のグレーディングで、S（横-24mm・縦-30mm）とL（横+24mm・縦+30mm）を並べて複写します' }, {
+          ui: async (s) => nx2Tour(s, [[100, 250], [430, 125]], () => nx2DemoGrade()),
+          act: () => { nx2DemoGrade(); }
+        }),
+        { cap: 'これは縦横の拡大量だけの「簡易グレーディング」です。部位ごとに広げ量が違う本格的な展開ではないので、出来上がりの寸法確認が大切です', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        { cap: '完成です', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-70, -170, 2090, 1980], id: 'cut-layout', title: '裁断3：生地レイアウトと用尺',
+      steps: [
+        { cap: '裁断の学習デモ、3つ目です。トートバッグのパーツ5個を、幅110cmの生地に並べて、用尺（必要な生地の長さ）を見ます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: 'パーツは、本体×2・持ち手×2・ポケット×1 の5個です' }, nx2AddStep([[200, 1610], [700, 1610], [1022, 1570], [1325, 1575]], () => {
+          nx2DemoAddMany([
+            nx2EntRect(0, 1400, 400, 420), nx2EntText(150, 1590, 16, '本体'),
+            nx2EntRect(500, 1400, 400, 420), nx2EntText(650, 1590, 16, '本体'),
+            nx2EntRect(1000, 1290, 45, 560), nx2EntText(1008, 1560, 11, '持ち手'),
+            nx2EntRect(1100, 1290, 45, 560), nx2EntText(1108, 1560, 11, '持ち手'),
+            nx2EntRect(1250, 1500, 150, 150), nx2EntText(1282, 1565, 12, 'ポケット')
+          ]);
+        })),
+        Object.assign({ cap: '生地の帯を置きます。幅1100mm（110cm）、長さ2000mmです' }, {
+          ui: async (s) => nx2Tour(s, [[0, 0], [1000, 550], [2000, 1100]], () => nx2DemoFabric()),
+          act: () => { nx2DemoFabric(); }
+        }),
+        Object.assign({ cap: '「自動配置」で、パーツを生地の中へ並べ替えます。背の高いパーツから、棚状に詰めていきます' }, {
+          ui: async (s) => nx2Tour(s, [[200, 1610], [500, 500]], () => nx2DemoPack()),
+          act: () => { nx2DemoPack(); }
+        }),
+        { cap: '用尺は865mm（約87cm）です。生地の左端から、一番右にあるパーツの端までの長さが用尺になります', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        { cap: '完成です。生地を買う前に、用尺を見ておくと無駄がありません', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
+      ]
+    },
+    {
+      fit: [-70, -135, 1470, 340], id: 'cut-print', title: '裁断4：実寸分割印刷',
+      steps: [
+        { cap: '裁断の学習デモ、4つ目です。実寸分割印刷の流れを、ハンチング帽子の型紙で見ます', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        Object.assign({ cap: 'サンプルの「型紙：ハンチング帽子（頭回り56cm）」を読み込みました' }, nx2AddStep([[280, 40], [820, 40], [1230, 120]], () => { nx2DemoLoadHunting(); })),
+        Object.assign({ cap: '型紙の範囲を、A4縦・重なり代10mmで分けると、横8枚×縦1枚＝8枚になります。破線の四角が、1ページ分の印刷範囲です' }, {
+          ui: async (s) => nx2Tour(s, [[100, 100], [700, 40], [1300, 100]], () => nx2DemoTiles()),
+          act: () => { nx2DemoTiles(); }
+        }),
+        { cap: '実際の印刷では、別窓に印刷プレビューが開きます。倍率100％（実寸）で印刷し、1枚目の「100mm確認線」が実寸どおりか確かめてから、重なり代を合わせて貼ります', ui: async (s) => nx2DemoSleep(300, s), act: () => {} },
+        { cap: '完成です。大きな型紙も、家庭のプリンターで実寸印刷できます', ui: async (s) => { nx2FitView(); return nx2DemoSleep(300, s); }, act: () => { nx2FitView(); } }
       ]
     }
   ];
