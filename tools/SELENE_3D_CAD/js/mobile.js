@@ -28,12 +28,30 @@
       });
     }
 
-    /* DEMO：既存の「デモをリセット」と同じ動作
-       （loadDemoAssembly がシーンを消してからデモを読み込む） */
+    /* シェーディング表示にして、モデルを画面中央に合わせる
+       （縦長画面では横方向が狭いので、少し引いて全体を収める） */
+    function shadeAndCenter() {
+      if (typeof setDisplayStyle === "function") setDisplayStyle("shaded");
+      if (typeof fitAllToView === "function") fitAllToView();
+      var c = document.getElementById("viewport-container");
+      if (c && window.activeCamera && window.orbit) {
+        var a = c.clientWidth / Math.max(1, c.clientHeight);
+        if (a < 1) {
+          var off = activeCamera.position.clone().sub(orbit.target);
+          off.multiplyScalar(Math.min(1.9, 0.92 / Math.max(a, 0.45)));
+          activeCamera.position.copy(orbit.target).add(off);
+          orbit.update();
+        }
+      }
+    }
+
+    /* DEMO：学習デモパネルは開かず、初期デモを直接中央表示 */
     if (demoBtn) {
       demoBtn.addEventListener("click", function () {
-        var b = document.getElementById("btn-demo-reset");
-        if (b) b.click();
+        if (typeof loadDemoAssembly === "function") {
+          loadDemoAssembly();
+          shadeAndCenter();
+        }
       });
     }
 
@@ -45,10 +63,15 @@
       });
     }
 
-    /* モバイルレイアウト適用後、3D表示のサイズを合わせ直す */
+    /* 起動時：モバイルレイアウト適用後にサイズを合わせ直し、
+       シェーディング表示で初期モデルを画面中央に置く
+       （app.js の window.onload でデモ／自動保存が読み込まれた後） */
     if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
       window.addEventListener("load", function () {
-        setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 50);
+        setTimeout(function () {
+          window.dispatchEvent(new Event("resize"));
+          shadeAndCenter();
+        }, 120);
       });
     }
   })();
