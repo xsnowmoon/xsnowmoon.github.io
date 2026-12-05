@@ -3,6 +3,18 @@
 ====================================================================
 【言霊職人】 voice-to-text.html ── 全面作り直し版
 ====================================================================
+Ver.20261205.2.5（2026-12-05）
+・「ℹ️ 仕組みと注意」の表示位置を、画面の一番下
+  （全機能の下）へ移動した。最初に一度見ればよい
+  項目のため。機能や文言の変更はなし。
+Ver.20261205.2.4（2026-12-05）
+・「会話」画面を復活させた（下部タブに「💬 会話」を追加）。
+  自分と相手の言語を選び、話者を切り替えて交互に話すと、
+  音声認識→翻訳→吹き出し表示→訳文の読み上げまでを続けて
+  行う。会話の記録は端末内に下書き保存される。
+  ※会話の音声認識は常に1つだけ。認識中にレベルメーター等の
+  別のマイク監視は行わない（1.11で直したマイクの取り合い
+  不具合を再発させないため）。
 Ver.20261202.2.3（2026-12-02）
 ・デザイン（テーマ）切替を廃止し、「レトロ・ラジカセ」の
   色合いに固定した（切替がバグの元になるため、本人の指示）。
@@ -40,7 +52,7 @@ Ver.20261130.2.0（2026-11-30）
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
-<title>言霊職人｜文字起こし・再生・録音・翻訳・読み上げ</title>
+<title>言霊職人｜文字起こし・再生・録音・翻訳・会話・読み上げ</title>
 <style>
   :root{
     --bg:#f4f6f5; --surface:#ffffff; --surface2:#e9efec; --ink:#1c2422; --ink-soft:#4a5753;
@@ -129,6 +141,26 @@ Ver.20261130.2.0（2026-11-30）
   nav#tabbar button .ic{font-size:22px; line-height:1;}
   nav#tabbar button.on{color:var(--accent);}
   .swap{align-self:flex-end; flex:0 0 52px !important;}
+  /* 会話ログ（吹き出し） */
+  .chatlog{display:flex; flex-direction:column; gap:10px; margin-top:12px;}
+  .chatlog .empty{font-size:14px; color:var(--ink-soft); text-align:center; padding:14px 0;}
+  .bubble{
+    max-width:88%; border:1px solid var(--line); border-radius:14px; padding:10px 12px;
+    background:var(--surface2); color:var(--ink);
+  }
+  .bubble.me{align-self:flex-end; background:var(--accent-soft); border-bottom-right-radius:4px;}
+  .bubble.you{align-self:flex-start; border-bottom-left-radius:4px;}
+  .bubble .who{font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:2px;}
+  .bubble .orig{font-size:16px; line-height:1.6; word-break:break-word;}
+  .bubble .tran{
+    font-size:16px; font-weight:700; line-height:1.6; word-break:break-word;
+    border-top:1px dashed var(--line); margin-top:6px; padding-top:6px;
+  }
+  .bubble .replay{
+    appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+    border-radius:999px; font-size:13px; font-weight:700; padding:6px 12px; margin-top:8px;
+    min-height:36px; cursor:pointer;
+  }
 
 
   /* ================================================================
@@ -155,22 +187,11 @@ Ver.20261130.2.0（2026-11-30）
 <body>
 <header>
   <h1>🎙️ 言霊職人</h1>
-  <span class="ver">Ver.20261202.2.3</span>
+  <span class="ver">Ver.20261205.2.5</span>
   <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></span>
 </header>
 
 <main>
-  <!-- ============ 仕組みと注意 ============ -->
-  <div class="card">
-    <h2>ℹ️ 仕組みと注意</h2>
-    <p class="sub" style="margin-bottom:0;">
-      ・マイクを使う機能（文字起こし・録音）は、https のページでのみ動きます。<br />
-      ・音声認識はブラウザの仕組み（Chrome系が対応）を使い、音声がブラウザ提供元のサーバーで処理されます。長時間の会議では区切りごとに自動再開します。<br />
-      ・通話の音声はAndroidの仕様でWebページからは直接録れません。本体の通話録音で録ったファイルは「ファイル再生」で聞けます。<br />
-      ・入力した文は自動で端末内に下書き保存されます（次回開いた時に復元）。
-    </p>
-  </div>
-
   <!-- ============ 1. 文字起こし ============ -->
   <section class="panel on" id="panel-stt">
     <div class="card">
@@ -301,7 +322,42 @@ Ver.20261130.2.0（2026-11-30）
     </div>
   </section>
 
-  <!-- ============ 5. 読み上げ ============ -->
+  <!-- ============ 5. 会話 ============ -->
+  <section class="panel" id="panel-talk">
+    <div class="card">
+      <h2>💬 会話</h2>
+      <p class="sub">自分と相手が交互に話して、その場で翻訳し合う画面です。話した言葉は吹き出しで残り、訳文は音声でも読み上げます（相手に聞かせる用）。ネット接続が必要です。</p>
+      <div class="row">
+        <div>
+          <label class="flabel" for="talk-lang-me">自分の言語</label>
+          <select id="talk-lang-me"></select>
+        </div>
+        <div>
+          <label class="flabel" for="talk-lang-you">相手の言語</label>
+          <select id="talk-lang-you"></select>
+        </div>
+      </div>
+      <label class="flabel">いま話す人</label>
+      <div class="chips" id="talk-speakers">
+        <button class="chip on" id="talk-sp-me">🙋 自分</button>
+        <button class="chip" id="talk-sp-you">👤 相手</button>
+        <button class="chip on" id="talk-speak-toggle">🔊 訳文を読み上げる</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn rec" id="talk-mic">🎙️ 話す</button>
+        <button class="btn" id="talk-stop" disabled>■ 停止</button>
+      </div>
+      <p class="status" id="talk-status">話す人を選んで「🎙️ 話す」を押してください</p>
+      <div class="chatlog" id="talk-log"></div>
+      <div class="btnrow">
+        <button class="btn small" id="talk-copy">コピー</button>
+        <button class="btn small" id="talk-save">TXTで保存</button>
+        <button class="btn small" id="talk-clear">消去</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. 読み上げ ============ -->
   <section class="panel" id="panel-tts">
     <div class="card">
       <h2>🔊 読み上げ</h2>
@@ -324,6 +380,17 @@ Ver.20261130.2.0（2026-11-30）
       <p class="status" id="tts-status"></p>
     </div>
   </section>
+  <!-- ============ 仕組みと注意 ============ -->
+  <div class="card">
+    <h2>ℹ️ 仕組みと注意</h2>
+    <p class="sub" style="margin-bottom:0;">
+      ・マイクを使う機能（文字起こし・録音・会話）は、https のページでのみ動きます。<br />
+      ・音声認識はブラウザの仕組み（Chrome系が対応）を使い、音声がブラウザ提供元のサーバーで処理されます。長時間の会議では区切りごとに自動再開します。<br />
+      ・通話の音声はAndroidの仕様でWebページからは直接録れません。本体の通話録音で録ったファイルは「ファイル再生」で聞けます。<br />
+      ・入力した文は自動で端末内に下書き保存されます（次回開いた時に復元）。
+    </p>
+  </div>
+
 </main>
 
 <nav id="tabbar">
@@ -331,6 +398,7 @@ Ver.20261130.2.0（2026-11-30）
   <button data-tab="play"><span class="ic">🎧</span><span>ファイル再生</span></button>
   <button data-tab="rec"><span class="ic">🔴</span><span>録音<span class="dot" id="dot-rec"></span></span></button>
   <button data-tab="trans"><span class="ic">🌐</span><span>翻訳</span></button>
+  <button data-tab="talk"><span class="ic">💬</span><span>会話<span class="dot" id="dot-talk"></span></span></button>
   <button data-tab="tts"><span class="ic">🔊</span><span>読み上げ</span></button>
 </nav>
 
@@ -381,6 +449,8 @@ function bindDraft(el, key){
 /* ===== タブ切替 ===== */
 var tabBtns = document.querySelectorAll("#tabbar button");
 function showTab(name){
+  /* 会話タブから離れたら会話の音声認識を止める（マイクの占有を残さない） */
+  if(name !== "talk" && typeof talkStopSilent === "function") talkStopSilent();
   tabBtns.forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-tab") === name); });
   document.querySelectorAll("section.panel").forEach(function(p){ p.classList.toggle("on", p.id === "panel-" + name); });
   window.scrollTo(0, 0);
@@ -750,6 +820,206 @@ $("tts-stop").addEventListener("click", function(){
   ttsSpeaking = false;
   $("tts-status").textContent = "";
 });
+
+/* ================================================================
+   6. 会話（話者を切り替えて交互に翻訳し合う）
+   ※音声認識はこの画面専用のインスタンス1つだけを使う。
+     レベルメーター等の別のマイク監視は同時に行わない
+     （1.11で直した「マイクの取り合い」を再発させないため）。
+     文字起こしの認識が動いていれば、開始前に必ず止める。
+================================================================ */
+fillSelect($("talk-lang-me"), REC_LANGS, "ja-JP");
+fillSelect($("talk-lang-you"), REC_LANGS, "en-US");
+var talkSpeaker = "me";        /* "me"＝自分が話す / "you"＝相手が話す */
+var talkSpeakOn = true;        /* 訳文の自動読み上げ */
+var talkRec = null, talkActive = false, talkBusy = false;
+var talkHeard = "", talkNote = "";
+var talkLog = [];
+try {
+  talkLog = JSON.parse(localStorage.getItem("kotodama2_talk") || "[]");
+  if(!Array.isArray(talkLog)) talkLog = [];
+} catch(e){ talkLog = []; }
+
+function talkTransCode(recLang){
+  if(recLang === "zh-CN" || recLang === "zh-TW") return recLang;
+  return recLang.split("-")[0];
+}
+function talkLangName(recLang){
+  for(var i = 0; i < REC_LANGS.length; i++) if(REC_LANGS[i][0] === recLang) return REC_LANGS[i][1];
+  return recLang;
+}
+function talkSaveLog(){ try { localStorage.setItem("kotodama2_talk", JSON.stringify(talkLog)); } catch(e){} }
+function talkRender(){
+  var log = $("talk-log");
+  log.innerHTML = "";
+  if(!talkLog.length){
+    var d = document.createElement("div");
+    d.className = "empty";
+    d.textContent = "まだ会話がありません";
+    log.appendChild(d);
+    return;
+  }
+  talkLog.forEach(function(en, idx){
+    var b = document.createElement("div");
+    b.className = "bubble " + (en.who === "me" ? "me" : "you");
+    var who = document.createElement("div");
+    who.className = "who";
+    who.textContent = (en.who === "me" ? "🙋 自分" : "👤 相手") + "（" + en.fromName + " → " + en.toName + "）";
+    var o = document.createElement("div"); o.className = "orig"; o.textContent = en.orig;
+    var t = document.createElement("div"); t.className = "tran"; t.textContent = en.tran;
+    var rp = document.createElement("button");
+    rp.className = "replay"; rp.textContent = "🔊 訳文をもう一度聞く";
+    rp.setAttribute("data-idx", String(idx));
+    b.appendChild(who); b.appendChild(o); b.appendChild(t); b.appendChild(rp);
+    log.appendChild(b);
+  });
+  var last = log.lastElementChild;
+  if(last && last.scrollIntoView) last.scrollIntoView({ block: "nearest" });
+}
+function talkUI(){
+  $("talk-mic").disabled = talkActive || talkBusy;
+  $("talk-stop").disabled = !talkActive;
+  $("dot-talk").classList.toggle("on", talkActive);
+  if(!talkActive) $("talk-status").classList.remove("live");
+}
+function talkSpeakerUI(){
+  $("talk-sp-me").classList.toggle("on", talkSpeaker === "me");
+  $("talk-sp-you").classList.toggle("on", talkSpeaker === "you");
+}
+$("talk-sp-me").addEventListener("click", function(){ talkSpeaker = "me"; talkSpeakerUI(); });
+$("talk-sp-you").addEventListener("click", function(){ talkSpeaker = "you"; talkSpeakerUI(); });
+$("talk-speak-toggle").addEventListener("click", function(){
+  talkSpeakOn = !talkSpeakOn;
+  this.classList.toggle("on", talkSpeakOn);
+});
+function talkSpeak(text, recLang){
+  if(!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  var utt = new SpeechSynthesisUtterance(text);
+  if(recLang) utt.lang = recLang;
+  var pref = (recLang || "").replace("_", "-");
+  var v = null;
+  for(var i = 0; i < allVoices.length; i++){
+    if(allVoices[i].lang && allVoices[i].lang.replace("_", "-").indexOf(pref) === 0){ v = allVoices[i]; break; }
+  }
+  if(v) utt.voice = v;
+  window.speechSynthesis.speak(utt);
+}
+function talkStart(){
+  if(!SR){ $("talk-status").textContent = "このブラウザは音声認識に対応していません（Chrome系ブラウザでお試しください）"; return; }
+  if(talkActive || talkBusy) return;
+  if(recMR){ $("talk-status").textContent = "録音中は会話を使えません。先に録音を停止してください。"; return; }
+  if(sttActive) sttStop();   /* 認識は常に1つだけにする */
+  talkRec = new SR();
+  talkRec.lang = talkSpeaker === "me" ? $("talk-lang-me").value : $("talk-lang-you").value;
+  talkRec.continuous = false;
+  talkRec.interimResults = true;
+  talkHeard = ""; talkNote = "";
+  talkActive = true;
+  talkRec.onresult = function(ev){
+    var interim = "";
+    for(var i = ev.resultIndex; i < ev.results.length; i++){
+      if(ev.results[i].isFinal) talkHeard += ev.results[i][0].transcript;
+      else interim += ev.results[i][0].transcript;
+    }
+    if(interim) $("talk-status").textContent = "聞き取り中： " + interim;
+  };
+  talkRec.onerror = function(ev){
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      talkActive = false;
+      talkNote = "";
+      $("talk-status").textContent = "マイクの使用が許可されませんでした。ブラウザの設定でマイクを許可してください。";
+      talkUI();
+    } else if(ev.error === "no-speech"){
+      talkNote = "声が聞き取れませんでした。もう一度お試しください。";
+    } else if(ev.error === "network"){
+      talkNote = "通信エラー。ネット接続を確認してください。";
+    } else if(ev.error !== "aborted"){
+      talkNote = "聞き取りに失敗しました（" + ev.error + "）。もう一度お試しください。";
+    }
+  };
+  talkRec.onend = function(){
+    var heard = talkHeard, note = talkNote, wasActive = talkActive;
+    talkActive = false; talkHeard = ""; talkNote = "";
+    talkUI();
+    if(!wasActive) return;
+    if(heard) talkFinishTurn(heard);
+    else if(note) $("talk-status").textContent = note;
+    else $("talk-status").textContent = "聞き取れませんでした。もう一度「🎙️ 話す」を押してください。";
+  };
+  try { talkRec.start(); } catch(e){ talkActive = false; talkUI(); return; }
+  $("talk-status").textContent = (talkSpeaker === "me" ? "🙋 自分" : "👤 相手") + "が話してください…";
+  $("talk-status").classList.add("live");
+  talkUI();
+}
+function talkStop(){
+  talkActive = false;
+  talkHeard = ""; talkNote = "";
+  if(talkRec){ try { talkRec.stop(); } catch(e){} }
+  $("talk-status").textContent = "止めました";
+  talkUI();
+}
+/* タブを離れたときに裏で認識を残さないための停止（showTab から呼ばれる） */
+function talkStopSilent(){
+  if(!talkActive && !talkRec) return;
+  talkActive = false;
+  talkHeard = ""; talkNote = "";
+  if(talkRec){ try { talkRec.stop(); } catch(e){} talkRec = null; }
+  talkUI();
+}
+function talkFinishTurn(text){
+  var meRec = $("talk-lang-me").value, youRec = $("talk-lang-you").value;
+  var fromRec = talkSpeaker === "me" ? meRec : youRec;
+  var toRec = talkSpeaker === "me" ? youRec : meRec;
+  var sl = talkTransCode(fromRec), tl = talkTransCode(toRec);
+  var who = talkSpeaker;
+  talkBusy = true; talkUI();
+  $("talk-status").textContent = "翻訳中…";
+  var chunks = splitChunks(text, 900);
+  var out = [];
+  var chain = Promise.resolve();
+  chunks.forEach(function(c){
+    chain = chain.then(function(){
+      return transChunkGoogle(c, sl, tl).catch(function(){ return transChunkMyMemory(c, sl, tl); })
+        .then(function(t){ out.push(t); });
+    });
+  });
+  chain.then(function(){
+    var tran = out.join("");
+    talkLog.push({
+      who: who, orig: text, tran: tran,
+      fromName: talkLangName(fromRec), toName: talkLangName(toRec), toRec: toRec
+    });
+    talkSaveLog();
+    talkRender();
+    $("talk-status").textContent = "翻訳しました。次は「いま話す人」を切り替えて話してください。";
+    if(talkSpeakOn) talkSpeak(tran, toRec);
+  }).catch(function(){
+    $("talk-status").textContent = "翻訳に失敗しました。ネット接続を確認してください。（聞き取った文： " + text + "）";
+  }).then(function(){ talkBusy = false; talkUI(); });
+}
+$("talk-mic").addEventListener("click", talkStart);
+$("talk-stop").addEventListener("click", talkStop);
+$("talk-log").addEventListener("click", function(ev){
+  var b = ev.target;
+  while(b && b !== this && !(b.classList && b.classList.contains("replay"))) b = b.parentNode;
+  if(!b || b === this) return;
+  var en = talkLog[Number(b.getAttribute("data-idx"))];
+  if(en) talkSpeak(en.tran, en.toRec || (en.who === "me" ? $("talk-lang-you").value : $("talk-lang-me").value));
+});
+function talkPlainText(){
+  return talkLog.map(function(en){
+    return (en.who === "me" ? "自分" : "相手") + "：" + en.orig + "\n（訳）" + en.tran;
+  }).join("\n");
+}
+$("talk-copy").addEventListener("click", function(){ copyText(talkPlainText(), $("talk-status")); });
+$("talk-save").addEventListener("click", function(){ saveText(talkPlainText(), "kotodama_kaiwa"); });
+$("talk-clear").addEventListener("click", function(){
+  talkLog = []; talkSaveLog(); talkRender();
+  $("talk-status").textContent = "会話を消去しました";
+});
+talkRender();
+talkUI();
 </script>
 </body>
 </html>
