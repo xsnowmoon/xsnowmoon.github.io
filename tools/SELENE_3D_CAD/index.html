@@ -16,7 +16,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SELENE 3D CAD — フルパラメトリック・CSG・CAE・図面ワークステーション</title>
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120547" />
+<link rel="stylesheet" href="css/style.css?b=2026120548" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -35,7 +35,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.47</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261205.2.48</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -706,6 +706,22 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M2 12h20" stroke-dasharray="2 2"/></svg>
           <span>板金板取展開</span>
         </button>
+        <button class="tool-btn" id="btn-barasu-face" title="面ごとにばらす：面（パネル）1枚ずつを別々の部品にします（展開図・立体の両方に使えます）">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+          <span>面ごとに</span>
+        </button>
+        <button class="tool-btn" id="btn-barasu-group" title="まとまりごとにばらす：鋭い折れ目で切って、大きなまとまりに分けます（円錐の展開図なら扇形と底円の2個、パイプなら外帯・内帯・上下の輪の4個）">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M10 6 4 9v6l6 3z"/><path d="M14 6l6 3v6l-6 3z"/></svg>
+          <span>まとまりごとに</span>
+        </button>
+        <button class="tool-btn" id="btn-barasu-shell" title="離れた塊ごとにばらす：1つの部品の中にある離れた塊を、別々の部品に分けます">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="8" width="7" height="7"/><rect x="14" y="8" width="7" height="7"/><path d="M10 11.5h4" stroke-dasharray="2 2"/></svg>
+          <span>塊ごとに</span>
+        </button>
+        <button class="tool-btn" id="btn-barasu-csg" title="結合を解く：結合・切り取り・交差（CSG）で作った部品を、元の子部品に戻します">
+          <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>
+          <span>結合を解く</span>
+        </button>
       </div>
 
       <!-- TRANSFORM, MEASURE & SECTION -->
@@ -793,7 +809,7 @@ SELENE 3D CAD（日本語版）ソースファイル
     </div>
   </div>
   <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb,.3ds" multiple hidden>
-  <script src="js/mobile.js?b=2026120547"></script>
+  <script src="js/mobile.js?b=2026120548"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1560,7 +1576,7 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120547"></script>
-  <script src="js/app.js?b=2026120547"></script>
+  <script src="js/imagetracer.js?b=2026120548"></script>
+  <script src="js/app.js?b=2026120548"></script>
 </body>
 </html>

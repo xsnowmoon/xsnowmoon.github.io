@@ -35593,6 +35593,7 @@ function createCadNode({
   parentId = null,
   csgOp = null,
   childIds = [],
+  unfoldInfo = null,
   skipHistory = false
 }) {
   const nodeId = id || "node_" + idCounter++;
@@ -35640,7 +35641,8 @@ function createCadNode({
     group,
     parentId,
     csgOp,
-    childIds: [...childIds]
+    childIds: [...childIds],
+    unfoldInfo: unfoldInfo ? JSON.parse(JSON.stringify(unfoldInfo)) : null
   };
   nodes.push(node);
   applyDisplayStyleToNode(node);
@@ -35830,6 +35832,12 @@ function unfoldGeometry(geometry) {
     }
     tris.push(tri);
   }
+  // 退化三角形（同じ頂点が重なる面積ゼロの三角形。押し出しの継ぎ目などに
+  // 現れる）は展開対象から外す。残すと面同士の橋渡しになって、隣の面を
+  // 潰してしまう（パイプの内側の帯が潰れて張り付いた実例、2.48）。
+  for (let i = tris.length - 1; i >= 0; i--) {
+    if (new Set(tris[i]).size < 3) tris.splice(i, 1);
+  }
   const ekey = (a, b) => a < b ? a + "_" + b : b + "_" + a;
   const edgeMap = new Map();
   tris.forEach((tri, ti) => {
@@ -35925,6 +35933,7 @@ function unfoldGeometry(geometry) {
     let L = Math.hypot(nx, ny, nz);
     if (L < 1e-12) { nx = 0; ny = 1; nz = 0; L = 1; }
     const n = [nx / L, ny / L, nz / L];
+    face.normal = n;
     // 基底 u は面の最長境界辺の方向（展開図が軸にそろいやすくなる）
     let u = null, bestLen = -1;
     const candEdges = faceBoundaryEdges[fid].length ? faceBoundaryEdges[fid] : null;
@@ -36119,14 +36128,18 @@ function unfoldGeometry(geometry) {
     return total;
   };
   // 面単位で開く。共有辺が長い順（同点では種の面からの測地距離が小さい順）に
-  // 取り込み、置くと重なる面は優先度を下げて後回しにする。
-  // つながっていない塊は横に並べて出す。
+  // 取り込む。基本ルールは「展開図は重ね合わせない」こと。重なる置き方は
+  // 採用せず接続を切り、どうしても重なる面は「島」として切り離して
+  // 横に並べる（重ねるくらいなら分ける）。
   const placedFaces = new Array(faces.length).fill(null);
   const visitedFace = new Array(faces.length).fill(false);
   const outTris = [];
+  const outFaceIds = [];
   let offsetX = 0;
+  let islandCount = 0;
   for (let start = 0; start < faces.length; start++) {
     if (visitedFace[start]) continue;
+    islandCount++;
     hash.map.clear();
     hash.items.length = 0;
     const compFaces = [start];
@@ -36138,12 +36151,8 @@ function unfoldGeometry(geometry) {
     const heap = [];
     // 優先度は「共有辺が長い順」が主軸（Prim法的な最大全域木）。
     // 長い接続を切らずに残すことで、円錐の側面が扇形に、円柱の側面が帯に連なる。
-    // 重なりペナルティ pen が増えると優先度が下がり、別のつなぎ方が先に試される。
     // 同点のときは種の面からの測地距離が小さい順。
-    const less = (a, b) => {
-      const sa = a.e.len / (1 + a.pen), sb = b.e.len / (1 + b.pen);
-      return sa > sb || (sa === sb && a.c < b.c);
-    };
+    const less = (a, b) => a.e.len > b.e.len || (a.e.len === b.e.len && a.c < b.c);
     const push = (item) => {
       heap.push(item);
       let i = heap.length - 1;
@@ -36177,7 +36186,7 @@ function unfoldGeometry(geometry) {
         if (visitedFace[e.nb]) continue;
         const ca = faces[fid].centroid3D, cb = faces[e.nb].centroid3D;
         const w = Math.hypot(ca[0] - cb[0], ca[1] - cb[1], ca[2] - cb[2]);
-        push({ c: cost[fid] + w, e, tries: 0, pen: 0 });
+        push({ c: cost[fid] + w, e });
       }
     };
     offer(start);
@@ -36187,10 +36196,11 @@ function unfoldGeometry(geometry) {
       if (visitedFace[e.nb]) continue;
       const pm = placeFace(placedFaces[e.from], faces[e.nb], e);
       const ov = faceOverlap(faces[e.nb], pm);
-      if (ov > Math.max(faces[e.nb].area * 0.02, 1e-9) && item.tries < 16) {
-        // 重なる置き方は優先度を下げて後回しにし、別のつなぎ方を先に試す
-        const penalty = 2 * ov / Math.max(faces[e.nb].area, 1e-9);
-        push({ c: item.c, e, tries: item.tries + 1, pen: item.pen + penalty });
+      if (ov > Math.max(faces[e.nb].area * 0.0001, 1e-7)) {
+        // 重なる置き方は採用しない（基本ルール: 展開図は重ね合わせない）。
+        // この接続は切る。別の辺からつながればそちらで置き、どうしても
+        // 重なる面は後で「島」として切り離して横に並べる。置いた面は
+        // 増える一方なので、一度重なった置き方が後で重ならなくなることはない。
         continue;
       }
       visitedFace[e.nb] = true;
@@ -36209,6 +36219,7 @@ function unfoldGeometry(geometry) {
     compFaces.forEach((fid) => {
       const pm = placedFaces[fid];
       for (const ti of faces[fid].tris) {
+        outFaceIds.push(fid);
         outTris.push(tris[ti].map((vid) => {
           const p = pm.get(vid);
           return [p[0] + shift, p[1]];
@@ -36232,6 +36243,23 @@ function unfoldGeometry(geometry) {
   const out = new BufferGeometry();
   out.setAttribute("position", new Float32BufferAttribute(positions, 3));
   out.computeVertexNormals();
+  // 「ばらす」用の記録: 出力三角形ごとの面IDと、面同士の接続（元の折れ角）。
+  // 平らな展開図でも元の面の区切りと折れ目が分かるようにする（2.48）。
+  const linkMap = new Map();
+  faceAdj.forEach((list, fa) => {
+    for (const e of list) {
+      if (e.nb <= fa) continue;
+      const na = faces[fa].normal, nb = faces[e.nb].normal;
+      let fold = 0;
+      if (na && nb) {
+        const d = Math.min(1, Math.abs(na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2]));
+        fold = Math.round(Math.acos(d) * 180 / Math.PI * 10) / 10;
+      }
+      const k = fa + "_" + e.nb;
+      if (!linkMap.has(k) || linkMap.get(k)[2] < fold) linkMap.set(k, [fa, e.nb, fold]);
+    }
+  });
+  out.userData.nxUnfold = { v: 1, faceIds: outFaceIds, faceLinks: [...linkMap.values()], islands: islandCount };
   return out;
 }
 function applyUnfold() {
@@ -36273,15 +36301,381 @@ function applyUnfold() {
       customColor: "#" + target.mesh.material.color.getHexString(),
       metalness: target.mesh.material.metalness,
       roughness: target.mesh.material.roughness,
-      opacity: target.mesh.material.opacity
+      opacity: target.mesh.material.opacity,
+      unfoldInfo: flatGeo.userData.nxUnfold || null
     });
     selectNodes([node.id]);
-    showToast(`\u578B\u7D19\u5C55\u958B\u3057\u307E\u3057\u305F\uFF08\u4E09\u89D2\u5F62 ${Math.round(triCount).toLocaleString()} \u4EF6\uFF09`);
+    const islandNote = node.unfoldInfo && node.unfoldInfo.islands > 1
+      ? `／重ならないよう ${node.unfoldInfo.islands} 個の島に分けました` : "";
+    showToast(`型紙展開しました（三角形 ${Math.round(triCount).toLocaleString()} 件）${islandNote}`);
   } catch (err) {
     console.error(err);
     showToast("\u578B\u7D19\u5C55\u958B\u306B\u5931\u6557\u3057\u307E\u3057\u305F", true);
   }
 }
+/* ----- ばらす（部品を分ける）Ver.20261205.2.48 で追加 -----
+   部品を分ける4通りをそろえたもの。
+   1. 面ごとに: 面（パネル）1枚ずつを別部品にする
+   2. まとまりごとに: 鋭い折れ目で切り、大きなまとまりに分ける
+      （円錐の展開図→扇形＋底円、円柱→帯＋キャップ2個、直方体→6個、
+        パイプ→外側の帯＋内側の帯＋上下の輪の4個）
+   3. 離れた塊ごとに: 1部品の中の離れたシェルを別部品にする
+   4. 結合を解く: CSGノードを子部品に戻す
+   型紙展開の結果は面IDと面同士の折れ角を記録している（unfoldInfo）ので、
+   平らな展開図でも元の面の区切りで分けられる。記録の無い平らな図は
+   区切りが分からないため、再展開を案内する。3D立体はメッシュから
+   面を計算して分ける（面統合の許容は型紙展開と同じ 0.5°）。 */
+var NX_BARASU_MAX_PIECES = 500;
+// まとまり分けの折れ角の閾値。これより鋭い折れ目で切る。
+// 実測: 円錐の側面同士は10°・側面と底円は約63°、円柱の側面同士は10°・
+// 側面とキャップは90°、直方体の面同士は90°、パイプは帯の中が10°・
+// 外壁と輪・輪と内壁が90°。30°で切ると、曲面の連なりは1つのまとまりに
+// 残り、キャップ・輪・直方体の面は分かれる。
+var NX_BARASU_FOLD_DEG = 30;
+function nxBarasuAnalyze(geometry) {
+  const geo = geometry.index ? geometry.toNonIndexed() : geometry;
+  const pos = geo.attributes.position;
+  const triCount = Math.floor(pos.count / 3);
+  const weldMap = new Map();
+  const welded = [];
+  const tris = [];
+  const keyOf = (x, y, z) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+  for (let t = 0; t < triCount; t++) {
+    const tri = [];
+    for (let k = 0; k < 3; k++) {
+      const idx = t * 3 + k;
+      const x = pos.getX(idx), y = pos.getY(idx), z = pos.getZ(idx);
+      const key = keyOf(x, y, z);
+      let id = weldMap.get(key);
+      if (id === undefined) {
+        id = welded.length;
+        weldMap.set(key, id);
+        welded.push([x, y, z]);
+      }
+      tri.push(id);
+    }
+    tris.push(tri);
+  }
+  // 退化三角形（面積ゼロ）は面・塊の判定から外す（橋渡し防止。型紙展開と同じ）
+  const isDegen = tris.map((tri) => new Set(tri).size < 3);
+  const ekey = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+  const edgeMap = new Map();
+  tris.forEach((tri, ti) => {
+    if (isDegen[ti]) return;
+    for (let e = 0; e < 3; e++) {
+      const k = ekey(tri[e], tri[(e + 1) % 3]);
+      if (!edgeMap.has(k)) edgeMap.set(k, []);
+      edgeMap.get(k).push(ti);
+    }
+  });
+  const triNormal = tris.map((tri) => {
+    const A = welded[tri[0]], B = welded[tri[1]], C = welded[tri[2]];
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2];
+    const vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz);
+    return L < 1e-14 ? null : [nx / L, ny / L, nz / L];
+  });
+  // 面グループ化（型紙展開と同じ: 辺を共有し法線がほぼ平行な三角形を統合）
+  const parent = tris.map((_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  };
+  const cosTol = Math.cos(0.5 * Math.PI / 180);
+  edgeMap.forEach((list) => {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const n1 = triNormal[list[i]], n2 = triNormal[list[j]];
+        if (!n1 || !n2) continue;
+        if (Math.abs(n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2]) >= cosTol) {
+          const ra = find(list[i]), rb = find(list[j]);
+          if (ra !== rb) parent[rb] = ra;
+        }
+      }
+    }
+  });
+  const faceMap = new Map();
+  tris.forEach((tri, ti) => {
+    if (isDegen[ti]) return;
+    const r = find(ti);
+    if (!faceMap.has(r)) faceMap.set(r, []);
+    faceMap.get(r).push(ti);
+  });
+  const faces = [];
+  const triFace = new Array(tris.length).fill(-1);
+  const cosSpread = Math.cos(10 * Math.PI / 180);
+  const addFace = (triList) => {
+    const fid = faces.length;
+    triList.forEach((ti) => { triFace[ti] = fid; });
+    faces.push({ tris: triList });
+  };
+  faceMap.forEach((triList) => {
+    if (triList.length > 1) {
+      const refTi = triList.find((ti) => triNormal[ti]);
+      const n0 = refTi !== undefined ? triNormal[refTi] : null;
+      let ok = true;
+      if (n0) {
+        for (const ti of triList) {
+          const n = triNormal[ti];
+          if (n && Math.abs(n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2]) < cosSpread) { ok = false; break; }
+        }
+      }
+      if (!ok) { triList.forEach((ti) => addFace([ti])); return; }
+    }
+    addFace(triList);
+  });
+  faces.forEach((face) => {
+    let nx = 0, ny = 0, nz = 0, ref = null;
+    for (const ti of face.tris) {
+      const n = triNormal[ti];
+      if (!n) continue;
+      if (!ref) ref = n;
+      const s = (n[0] * ref[0] + n[1] * ref[1] + n[2] * ref[2]) < 0 ? -1 : 1;
+      nx += s * n[0]; ny += s * n[1]; nz += s * n[2];
+    }
+    const L = Math.hypot(nx, ny, nz);
+    face.normal = L < 1e-12 ? null : [nx / L, ny / L, nz / L];
+  });
+  // 面同士の接続と折れ角
+  const linkMap = new Map();
+  edgeMap.forEach((list) => {
+    const fids = [...new Set(list.map((ti) => triFace[ti]))];
+    for (let i = 0; i < fids.length; i++) {
+      for (let j = i + 1; j < fids.length; j++) {
+        const fa = Math.min(fids[i], fids[j]), fb = Math.max(fids[i], fids[j]);
+        const na = faces[fa].normal, nb = faces[fb].normal;
+        let fold = 0;
+        if (na && nb) {
+          const d = Math.min(1, Math.abs(na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2]));
+          fold = Math.round(Math.acos(d) * 180 / Math.PI * 10) / 10;
+        }
+        const k = fa + "_" + fb;
+        if (!linkMap.has(k) || linkMap.get(k)[2] < fold) linkMap.set(k, [fa, fb, fold]);
+      }
+    }
+  });
+  // 離れた塊（辺でつながった三角形のまとまり）
+  const shellParent = tris.map((_, i) => i);
+  const shellFind = (x) => {
+    while (shellParent[x] !== x) { shellParent[x] = shellParent[shellParent[x]]; x = shellParent[x]; }
+    return x;
+  };
+  edgeMap.forEach((list) => {
+    for (let i = 1; i < list.length; i++) {
+      const ra = shellFind(list[0]), rb = shellFind(list[i]);
+      if (ra !== rb) shellParent[rb] = ra;
+    }
+  });
+  const shellMap = new Map();
+  tris.forEach((tri, ti) => {
+    if (isDegen[ti]) return;
+    const r = shellFind(ti);
+    if (!shellMap.has(r)) shellMap.set(r, []);
+    shellMap.get(r).push(ti);
+  });
+  const shells = [...shellMap.values()].sort((a, b) => a[0] - b[0]);
+  return { triCount, triFace, faceCount: faces.length, faceLinks: [...linkMap.values()], shells };
+}
+function nxBarasuFaceGroups(faceCount, faceLinks, thresholdDeg) {
+  const parent = Array.from({ length: faceCount }, (_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  };
+  for (const link of faceLinks || []) {
+    const fa = link[0], fb = link[1], fold = link[2];
+    if (fa < 0 || fb < 0 || fa >= faceCount || fb >= faceCount) continue;
+    if (fold <= thresholdDeg) {
+      const ra = find(fa), rb = find(fb);
+      if (ra !== rb) parent[rb] = ra;
+    }
+  }
+  const map = new Map();
+  for (let i = 0; i < faceCount; i++) {
+    const r = find(i);
+    if (!map.has(r)) map.set(r, []);
+    map.get(r).push(i);
+  }
+  return [...map.values()].sort((a, b) => a[0] - b[0]);
+}
+function nxBarasuTriGroups(faceGroups, triFace) {
+  const groupOfFace = new Map();
+  faceGroups.forEach((g, gi) => g.forEach((fid) => groupOfFace.set(fid, gi)));
+  const triGroups = faceGroups.map(() => []);
+  triFace.forEach((fid, ti) => {
+    const gi = groupOfFace.get(fid);
+    if (gi !== undefined) triGroups[gi].push(ti);
+  });
+  return triGroups;
+}
+function nxBarasuSplitGeometries(geometry, triGroups) {
+  const geo = geometry.index ? geometry.toNonIndexed() : geometry;
+  const pos = geo.attributes.position;
+  return triGroups.map((group) => {
+    const positions = [];
+    for (const ti of group) {
+      for (let k = 0; k < 3; k++) {
+        const idx = ti * 3 + k;
+        positions.push(pos.getX(idx), pos.getY(idx), pos.getZ(idx));
+      }
+    }
+    const out = new BufferGeometry();
+    out.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    out.computeVertexNormals();
+    return out;
+  });
+}
+function nxBarasuIsFlat(geometry) {
+  geometry.computeBoundingBox();
+  const size = new Vector3();
+  geometry.boundingBox.getSize(size);
+  return Math.min(size.x, size.y, size.z) <= 1e-6;
+}
+function nxBarasuPlan(target, mode) {
+  if (mode === "csg") {
+    if (!target || target.type !== "csg") {
+      return { ok: false, error: "結合（CSG）の部品ではありません。結合・切り取り・交差で作った部品を選んでください" };
+    }
+    if (target.parentId) {
+      return { ok: false, error: "この結合部品は別の結合の中に入っています。先に外側の結合を解いてください" };
+    }
+    return { ok: true, kind: "csg" };
+  }
+  if (target.type === "csg") {
+    return { ok: false, error: "結合（CSG）の部品です。分けるには「結合を解く」を使ってください" };
+  }
+  if (target.parentId) {
+    return { ok: false, error: "CSGの子部品は直接分けられません。結合部品を選んで「結合を解く」を使ってください" };
+  }
+  const geo = target.mesh.geometry;
+  const triCount = Math.floor(geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3);
+  let triGroups = null;
+  let suffix = "";
+  if (mode === "shell") {
+    suffix = "塊";
+    triGroups = nxBarasuAnalyze(geo).shells;
+    if (triGroups.length < 2) {
+      return { ok: false, error: "離れた塊は1つだけでした（分けられません）" };
+    }
+  } else {
+    suffix = mode === "face" ? "面" : "まとまり";
+    let triFace = null, faceCount = 0, faceLinks = null;
+    const info = target.unfoldInfo;
+    if (info && Array.isArray(info.faceIds) && info.faceIds.length === triCount && Array.isArray(info.faceLinks)) {
+      // 型紙展開の記録を使う（平らな展開図でも元の面で分けられる）
+      triFace = info.faceIds;
+      faceCount = triFace.reduce((m, v) => Math.max(m, v + 1), 0);
+      faceLinks = info.faceLinks;
+    } else if (nxBarasuIsFlat(geo)) {
+      return { ok: false, error: "平らな図ですが面の記録がありません。型紙展開をし直してから、ばらしてください" };
+    } else {
+      const an = nxBarasuAnalyze(geo);
+      triFace = an.triFace;
+      faceCount = an.faceCount;
+      faceLinks = an.faceLinks;
+    }
+    const faceGroups = mode === "face"
+      ? Array.from({ length: faceCount }, (_, i) => [i])
+      : nxBarasuFaceGroups(faceCount, faceLinks, NX_BARASU_FOLD_DEG);
+    triGroups = nxBarasuTriGroups(faceGroups, triFace).filter((g) => g.length);
+    if (triGroups.length < 2) {
+      return { ok: false, error: mode === "face"
+        ? "面は1枚だけでした（分けられません）"
+        : "まとまりは1つだけでした（鋭い折れ目がありません）" };
+    }
+  }
+  if (triGroups.length > NX_BARASU_MAX_PIECES) {
+    return { ok: false, error: `分けると ${triGroups.length.toLocaleString()} 個の部品になり多すぎるため実行しません（上限 ${NX_BARASU_MAX_PIECES} 個）` };
+  }
+  return { ok: true, kind: "pieces", suffix, triGroups };
+}
+function nxBarasuExecute(mode) {
+  if (selectedIds.length !== 1) {
+    showToast("ばらす部品を1つ選択してください", true);
+    return;
+  }
+  const target = findNodeById(selectedIds[0]);
+  if (!target) return;
+  if (target.locked) {
+    showToast("ロック中の部品はばらせません。ロックを外してください", true);
+    return;
+  }
+  const plan = nxBarasuPlan(target, mode);
+  if (!plan.ok) {
+    showToast(plan.error, true);
+    return;
+  }
+  try {
+    if (plan.kind === "csg") {
+      const children = target.childIds.map((id) => findNodeById(id)).filter(Boolean);
+      if (!children.length) {
+        showToast("子部品が見つかりません", true);
+        return;
+      }
+      if (typeof femState !== "undefined" && femState && femState.nodeId === target.id) femCleanupOverlay();
+      children.forEach((ch) => {
+        ch.parentId = null;
+        ch.mesh.visible = ch.visible;
+        const preset = MATERIALS[ch.materialKey] || MATERIALS.aluminum;
+        ch.mesh.material.opacity = preset.opacity;
+        ch.mesh.material.transparent = preset.opacity < 1;
+      });
+      // 結合ノード自体だけを消す（子部品は残す）
+      if (typeof transformControls !== "undefined" && transformControls) transformControls.detach();
+      scene.remove(target.mesh);
+      target.mesh.geometry.dispose();
+      target.mesh.material.dispose();
+      target.edges.geometry.dispose();
+      target.edges.material.dispose();
+      nodes = nodes.filter((n) => n.id !== target.id);
+      selectedIds = [];
+      selectNodes(children.map((c) => c.id));
+      saveHistorySnapshot();
+      showToast(`結合を解いて ${children.length} 個の部品に戻しました`);
+      return;
+    }
+    const geos = nxBarasuSplitGeometries(target.mesh.geometry, plan.triGroups);
+    const base = {
+      position: target.mesh.position.toArray(),
+      rotation: [
+        MathUtils.radToDeg(target.mesh.rotation.x),
+        MathUtils.radToDeg(target.mesh.rotation.y),
+        MathUtils.radToDeg(target.mesh.rotation.z)
+      ],
+      scale: target.mesh.scale.toArray(),
+      materialKey: target.materialKey,
+      customColor: "#" + target.mesh.material.color.getHexString(),
+      metalness: target.mesh.material.metalness,
+      roughness: target.mesh.material.roughness,
+      opacity: target.mesh.material.opacity,
+      group: target.group || ""
+    };
+    const pieceIds = [];
+    geos.forEach((g, i) => {
+      const piece = createCadNode({
+        name: `${target.name}_${plan.suffix}${i + 1}`,
+        type: "imported",
+        geometry: g,
+        rawGeoData: extractRawGeoData(g),
+        ...base,
+        skipHistory: true
+      });
+      pieceIds.push(piece.id);
+    });
+    deleteNodeRecursive(target.id, true);
+    selectNodes(pieceIds);
+    saveHistorySnapshot();
+    showToast(`${plan.triGroups.length} 個の部品にばらしました`);
+  } catch (err) {
+    console.error(err);
+    showToast("ばらすのに失敗しました", true);
+  }
+}
+[["btn-barasu-face", "face"], ["btn-barasu-group", "group"], ["btn-barasu-shell", "shell"], ["btn-barasu-csg", "csg"]].forEach(([id, mode]) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => nxBarasuExecute(mode));
+});
 function buildChamferedBoxGeometry(w, h, d2, r) {
   const bv = Math.min(r, w * 0.49, h * 0.49, d2 * 0.49);
   const shape = new Shape();
@@ -40020,7 +40414,8 @@ function serializeScene() {
     group: n.group || "",
     parentId: n.parentId,
     csgOp: n.csgOp,
-    childIds: n.childIds
+    childIds: n.childIds,
+    unfoldInfo: n.unfoldInfo || null
   }));
 }
 function restoreSceneFromData(dataList) {
@@ -40795,6 +41190,7 @@ document.getElementById("modal-apply").addEventListener("click", () => {
           rotation: [MathUtils.radToDeg(b.mesh.rotation.x), MathUtils.radToDeg(b.mesh.rotation.y), MathUtils.radToDeg(b.mesh.rotation.z)],
           scale: b.mesh.scale.toArray(),
           materialKey: b.materialKey,
+          unfoldInfo: b.unfoldInfo,
           skipHistory: true
         });
         newIds.push(copy.id);
@@ -40834,6 +41230,7 @@ document.getElementById("modal-apply").addEventListener("click", () => {
         rotation: rot,
         scale: b.mesh.scale.toArray(),
         materialKey: b.materialKey,
+        unfoldInfo: b.unfoldInfo,
         skipHistory: true
       });
     }
@@ -48777,7 +49174,7 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（リボンのホームボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("複数選択の一括操作", "複数選ぶと全体の中心にギズモが出て、移動（G）・回転（R）・拡縮（S）をまとめて適用できます（ロック中は除く）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（リボンのホームボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("複数選択の一括操作", "複数選ぶと全体の中心にギズモが出て、移動（G）・回転（R）・拡縮（S）をまとめて適用できます（ロック中は除く）")}${row("ばらす", "リボンの「ばらす▼」で部品を分けられます。面ごと（パネル1枚ずつ）／まとまりごと（鋭い折れ目で切る）／塊ごと（離れた塊を別部品に）／結合を解く（CSGを子部品に戻す）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
     ${h("ショートカット")}
     <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "選択図形に合わせる（未選択のときは全体表示）")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}
@@ -55569,6 +55966,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     { label: "\u7ACB\u4F53", items: ["box", "cylinder", "sphere", "cone", "torus", "pipe", "helix", "gear", "text", "pyramid", "frustum", "ellipsoid", "planesurf", "point"] },
     { label: "\u66F2\u7DDA\u30FB\u9762", items: ["curve", "loft", "sweep", "ruledsurf", "loftsurf", "#btn-open-sketch", "#btn-surface"] },
     { label: "\u52A0\u5DE5", items: ["#btn-csg-union", "#btn-csg-subtract", "#btn-csg-intersect", "#btn-planecut", "#btn-thicken", "#btn-shell", "#btn-fillet", "#btn-chamfer", "#btn-deform", "#btn-bend", "#btn-smoothbend", "#btn-subdiv", "#btn-pointgrid", "#btn-extract-points"] },
+    { label: "ばらす", items: ["#btn-barasu-face", "#btn-barasu-group", "#btn-barasu-shell", "#btn-barasu-csg"] },
     { label: "\u5909\u5F62\u30FB\u7DE8\u96C6", items: ["#btn-rot-panel", "#btn-split-curve", "#btn-point-edit", "#btn-mesh-edit", "#btn-face-tex", "#btn-guide", "#btn-align", "#btn-mirror", "#btn-pattern"] },
     { label: "\u914D\u7F6E", items: ["#btn-face-place", "#btn-place-spec"] },
     { label: "\u8868\u793A", items: ["#btn-measure", "#btn-section", "#btn-cam-proj", "#btn-bg-image", "#btn-analysis"] }
