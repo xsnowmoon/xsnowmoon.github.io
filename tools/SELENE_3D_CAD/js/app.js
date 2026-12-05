@@ -31680,11 +31680,14 @@ var transformHelper = transformControls.getHelper();
 scene.add(transformHelper);
 transformControls.addEventListener("dragging-changed", (e) => {
   orbit.enabled = !e.value;
-  if (!e.value) {
+  if (e.value) {
+    nxMultiDragStart();
+  } else {
     if (selectedIds.length === 1) {
       const b = findNodeById(selectedIds[0]);
       if (b && b.parentId) rebuildParentChain(b.parentId);
     }
+    nxMultiDragEnd();
     saveHistorySnapshot();
     updateInspectorUI();
   }
@@ -31694,6 +31697,8 @@ transformControls.addEventListener("change", () => {
     const b = findNodeById(selectedIds[0]);
     if (b && b.parentId) rebuildParentChain(b.parentId);
     updateInspectorUI(true);
+  } else if (selectedIds.length > 1) {
+    nxMultiDragApply();
   }
 });
 scene.add(new HemisphereLight(16777215, 2238516, 0.65));
@@ -31752,6 +31757,112 @@ scene.add(measureVisualGroup);
 var bboxHelper = new BoxHelper(new Mesh(), 3900150);
 bboxHelper.visible = false;
 scene.add(bboxHelper);
+/* ----- 複数選択の一括移動・回転・拡縮（Ver.20261205.2.47） -----
+   複数選択時は選択全体の bbox 中心に見えないプロキシを置いてギズモを付け、
+   ドラッグ量（開始時からの差分行列）をロック中でない全部品に同じだけ適用する。
+   部品同士の位置関係は保たれ、回転・拡縮は全体の中心が基準になる。
+   スナップはギズモ（TransformControls）の設定がそのまま効く。 */
+var nxMultiProxy = new Object3D();
+scene.add(nxMultiProxy);
+var nxMultiBBox = new LineSegments(
+  new EdgesGeometry(new BoxGeometry(1, 1, 1)),
+  new LineBasicMaterial({ color: 3900150, transparent: true, opacity: 0.9 })
+);
+nxMultiBBox.visible = false;
+scene.add(nxMultiBBox);
+var nxMultiDrag = null;
+function nxSelectedNodes() {
+  return selectedIds.map((id) => findNodeById(id)).filter(Boolean);
+}
+function nxSelectionBox(list) {
+  const box = new Box3();
+  let found = false;
+  list.forEach((n) => {
+    n.mesh.updateMatrixWorld(true);
+    const b = new Box3().setFromObject(n.mesh);
+    if (b.isEmpty()) return;
+    if (!found) { box.copy(b); found = true; } else box.union(b);
+  });
+  return found ? box : null;
+}
+function nxUpdateMultiBBox() {
+  if (selectedIds.length < 2) { nxMultiBBox.visible = false; return; }
+  const box = nxSelectionBox(nxSelectedNodes());
+  if (!box) { nxMultiBBox.visible = false; return; }
+  const center = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  nxMultiBBox.position.copy(center);
+  nxMultiBBox.scale.set(Math.max(size.x, 0.01), Math.max(size.y, 0.01), Math.max(size.z, 0.01));
+  nxMultiBBox.updateMatrixWorld(true);
+  nxMultiBBox.visible = true;
+}
+function nxAttachMultiGizmo() {
+  const list = nxSelectedNodes();
+  const movable = list.filter((n) => !n.locked);
+  const box = nxSelectionBox(list);
+  if (list.length < 2 || movable.length === 0 || !box) {
+    transformControls.detach();
+    nxMultiBBox.visible = false;
+    return;
+  }
+  if (!transformControls.dragging) {
+    nxMultiProxy.position.copy(box.getCenter(new Vector3()));
+    nxMultiProxy.quaternion.identity();
+    nxMultiProxy.scale.set(1, 1, 1);
+    nxMultiProxy.updateMatrixWorld(true);
+  }
+  transformControls.attach(nxMultiProxy);
+  nxUpdateMultiBBox();
+}
+function nxMultiDeltaMatrix(startMatrix, currentMatrix) {
+  return new Matrix4().multiplyMatrices(currentMatrix, new Matrix4().copy(startMatrix).invert());
+}
+function nxMultiDragStart() {
+  nxMultiDrag = null;
+  if (selectedIds.length < 2 || transformControls.object !== nxMultiProxy) return;
+  const list = nxSelectedNodes().filter((n) => !n.locked);
+  if (list.length === 0) return;
+  nxMultiProxy.updateMatrixWorld(true);
+  nxMultiDrag = {
+    startMatrix: nxMultiProxy.matrixWorld.clone(),
+    items: list.map((n) => {
+      n.mesh.updateMatrixWorld(true);
+      return { node: n, matrix: n.mesh.matrixWorld.clone() };
+    })
+  };
+}
+function nxMultiDragApply() {
+  if (!nxMultiDrag) return;
+  nxMultiProxy.updateMatrixWorld(true);
+  const delta = nxMultiDeltaMatrix(nxMultiDrag.startMatrix, nxMultiProxy.matrixWorld);
+  const parents = new Set();
+  const pos = new Vector3(), quat = new Quaternion(), scl = new Vector3();
+  nxMultiDrag.items.forEach((it) => {
+    new Matrix4().multiplyMatrices(delta, it.matrix).decompose(pos, quat, scl);
+    it.node.mesh.position.copy(pos);
+    it.node.mesh.quaternion.copy(quat);
+    it.node.mesh.scale.copy(scl);
+    it.node.mesh.updateMatrixWorld(true);
+    if (it.node.parentId) parents.add(it.node.parentId);
+  });
+  parents.forEach((pid) => rebuildParentChain(pid));
+  nxUpdateMultiBBox();
+}
+function nxMultiDragEnd() {
+  if (!nxMultiDrag) return;
+  const parents = new Set();
+  nxMultiDrag.items.forEach((it) => { if (it.node.parentId) parents.add(it.node.parentId); });
+  nxMultiDrag = null;
+  parents.forEach((pid) => rebuildParentChain(pid));
+  if (selectedIds.length > 1) {
+    const box = nxSelectionBox(nxSelectedNodes());
+    if (box) nxMultiProxy.position.copy(box.getCenter(new Vector3()));
+    nxMultiProxy.quaternion.identity();
+    nxMultiProxy.scale.set(1, 1, 1);
+    nxMultiProxy.updateMatrixWorld(true);
+  }
+  nxUpdateMultiBBox();
+}
 var csgEvaluator = new Evaluator();
 csgEvaluator.attributes = ["position", "normal"];
 var toastTimer = null;
@@ -36362,6 +36473,7 @@ function updateSelectionVisuals() {
     n.edges.material.opacity = isSel ? 1 : 0.72;
   });
   if (selectedIds.length === 1) {
+    nxMultiBBox.visible = false;
     const node = findNodeById(selectedIds[0]);
     if (node && !node.locked) {
       transformControls.attach(node.mesh);
@@ -36371,9 +36483,13 @@ function updateSelectionVisuals() {
       transformControls.detach();
       bboxHelper.visible = false;
     }
+  } else if (selectedIds.length > 1) {
+    bboxHelper.visible = false;
+    nxAttachMultiGizmo();
   } else {
     transformControls.detach();
     bboxHelper.visible = false;
+    nxMultiBBox.visible = false;
   }
 }
 function renderTreeNode(node, depth, containerEl) {
@@ -40300,6 +40416,8 @@ function setTransformMode(mode) {
     if (selectedIds.length === 1) {
       const b = findNodeById(selectedIds[0]);
       if (b && !b.locked) transformControls.attach(b.mesh);
+    } else if (selectedIds.length > 1) {
+      nxAttachMultiGizmo();
     }
   }
 }
@@ -47584,13 +47702,19 @@ transformControls.addEventListener("dragging-changed", (e) => {
   if (e.value && selectedIds.length === 1) {
     const b = findNodeById(selectedIds[0]);
     if (b) { rotDragStart = b.mesh.rotation.clone(); nxShowHud("回転 0.0°"); nxProtractorShow(b, transformControls.axis); }
+  } else if (e.value && selectedIds.length > 1 && transformControls.object === nxMultiProxy) {
+    rotDragStart = nxMultiProxy.rotation.clone();
+    nxShowHud("回転 0.0°");
+    nxProtractorShow({ mesh: nxMultiBBox }, transformControls.axis);
   } else { rotDragStart = null; nxHideHud(); nxProtractorDispose(); }
 });
 transformControls.addEventListener("change", () => {
-  if (!rotDragStart || transformControls.mode !== "rotate" || selectedIds.length !== 1) return;
-  const b = findNodeById(selectedIds[0]);
-  if (!b) return;
-  const cur = b.mesh.rotation;
+  if (!rotDragStart || transformControls.mode !== "rotate") return;
+  const isMulti = selectedIds.length > 1;
+  if (selectedIds.length !== 1 && !isMulti) return;
+  const b = isMulti ? null : findNodeById(selectedIds[0]);
+  if (!isMulti && !b) return;
+  const cur = isMulti ? nxMultiProxy.rotation : b.mesh.rotation;
   let main = "", mainAbs = -1;
   const parts = [];
   [["X", "x"], ["Y", "y"], ["Z", "z"]].forEach(([label, ax]) => {
@@ -48653,7 +48777,7 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（リボンのホームボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
+    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（リボンのホームボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("複数選択の一括操作", "複数選ぶと全体の中心にギズモが出て、移動（G）・回転（R）・拡縮（S）をまとめて適用できます（ロック中は除く）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
     ${h("ショートカット")}
     <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "選択図形に合わせる（未選択のときは全体表示）")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}
