@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>書記職人｜録音ファイル文字起こし専用</title>
+<style>
+  :root{
+    --bg:#10141b; --panel:#1d2733; --panel2:#232f3f; --line:#39445a;
+    --text:#e8edf4; --muted:#b9c6da; --dim:#8a94a6;
+    --accent:#1f6fd0; --accent2:#1565c0; --ok:#43a047; --warn:#e0a100; --err:#e5534b;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
+    font-size:15px;line-height:1.6;}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px;}
+  header.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:18px;}
+  header.top h1{font-size:28px;margin:0;letter-spacing:.08em;}
+  header.top .sub{color:var(--muted);font-size:13px;}
+  header.top .credit{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap;}
+  header.top .credit a{color:var(--muted);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;margin-bottom:16px;}
+  .card h2{font-size:17px;margin:0 0 10px;border-left:4px solid var(--accent);padding-left:8px;}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:28px 12px;text-align:center;
+    color:var(--muted);background:var(--panel2);cursor:pointer;transition:.15s;}
+  .drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:#263449;}
+  .drop .big{font-size:17px;color:var(--text);}
+  .fileinfo{margin-top:10px;color:var(--muted);font-size:14px;}
+  .fileinfo b{color:var(--text);}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:13px;color:var(--muted);}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:8px 10px;font-size:15px;max-width:100%;}
+  button{background:var(--accent);color:#fff;border:none;border-radius:6px;
+    padding:9px 18px;font-size:15px;cursor:pointer;white-space:nowrap;}
+  button:hover{background:var(--accent2);}
+  button:disabled{background:#3a465c;color:#9aa7ba;cursor:not-allowed;}
+  button.sub{background:#3a465c;}
+  button.sub:hover{background:#46536b;}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:20px;
+    padding:2px 10px;font-size:12px;color:var(--muted);background:var(--panel2);white-space:nowrap;}
+  .badge.gpu{color:#9fd0ff;border-color:var(--accent);}
+  .bar{height:14px;background:#0b0e13;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-top:8px;}
+  .bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s;}
+  .status{font-size:14px;color:var(--muted);margin-top:6px;min-height:1.5em;word-break:break-all;}
+  .status.err{color:var(--err);}
+  .status.ok{color:#8fd18f;}
+  .segs{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#141a23;}
+  .seg{display:flex;gap:10px;padding:7px 10px;border-bottom:1px solid #26303f;}
+  .seg:last-child{border-bottom:none;}
+  .seg .t{color:#9fd0ff;font-size:13px;white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums;}
+  .seg .x{flex:1;white-space:pre-wrap;word-break:break-word;}
+  textarea{width:100%;min-height:130px;background:#141a23;color:var(--text);
+    border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.7;resize:vertical;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;color:var(--muted);font-size:14px;}
+  .note h2{font-size:16px;color:var(--text);margin:0 0 8px;border-left:4px solid var(--warn);padding-left:8px;}
+  .note ul{margin:6px 0 6px 18px;padding:0;}
+  .note li{margin:3px 0;}
+  footer{text-align:center;color:var(--dim);font-size:13px;margin-top:22px;}
+  footer a{color:var(--muted);}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>書記職人</h1>
+    <span class="sub">録音ファイル文字起こし専用（マイクは使いません）</span>
+    <span class="credit">Snow Moon Ver.20261205.1.0<br>
+      <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon のホームページ</a>
+    </span>
+  </header>
+
+  <!-- 1. ファイル -->
+  <section class="card">
+    <h2>1. 音声ファイルを選ぶ</h2>
+    <div class="drop" id="drop">
+      <div class="big">ここに音声ファイルをドラッグ＆ドロップ</div>
+      <div>またはクリックしてファイルを選ぶ（mp3／wav／m4a／ogg／webm など）</div>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.oga,.webm,.flac,.aac" class="hidden">
+    <div class="fileinfo" id="fileInfo">ファイルはまだ選ばれていません。</div>
+  </section>
+
+  <!-- 2. 設定とAI読み込み -->
+  <section class="card">
+    <h2>2. AIモデルと言語を選ぶ</h2>
+    <div class="row">
+      <div class="field">
+        <label for="modelSel">AIモデル（初回だけダウンロードします）</label>
+        <select id="modelSel">
+          <option value="base">軽量：whisper-base（約80MB・速い）</option>
+          <option value="small">中間：whisper-small（約250MB）</option>
+          <option value="large">最大：whisper-large-v3-turbo（約1GB・一番高精度）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="langSel">音声の言語</label>
+        <select id="langSel">
+          <option value="japanese" selected>日本語</option>
+          <option value="">自動判定</option>
+          <option value="english">英語</option>
+          <option value="chinese">中国語</option>
+          <option value="korean">韓国語</option>
+          <option value="french">フランス語</option>
+          <option value="german">ドイツ語</option>
+          <option value="spanish">スペイン語</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>処理方法</label>
+        <span class="badge" id="deviceBadge">確認中…</span>
+      </div>
+      <button id="loadBtn">AIを読み込む</button>
+    </div>
+    <div class="bar hidden" id="dlBarWrap"><i id="dlBar"></i></div>
+    <div class="status" id="loadStatus">モデルを選んで「AIを読み込む」を押してください。ダウンロードは初回だけです。</div>
+  </section>
+
+  <!-- 3. 文字起こし -->
+  <section class="card">
+    <h2>3. 文字起こし</h2>
+    <div class="row">
+      <button id="runBtn" disabled>文字起こし開始</button>
+      <span class="badge" id="runInfo">待機中</span>
+    </div>
+    <div class="bar hidden" id="runBarWrap"><i id="runBar"></i></div>
+    <div class="status" id="runStatus"></div>
+    <h3 style="font-size:15px;margin:16px 0 6px;">時刻付きの結果</h3>
+    <div class="segs" id="segs"><div class="seg"><span class="x" style="color:var(--dim);">まだ結果がありません。</span></div></div>
+    <h3 style="font-size:15px;margin:16px 0 6px;">全文</h3>
+    <textarea id="fullText" placeholder="文字起こしの全文がここに表示されます"></textarea>
+    <div class="btnrow">
+      <button class="sub" id="copyBtn" disabled>全文をコピー</button>
+      <button class="sub" id="txtBtn" disabled>TXTで保存</button>
+      <button class="sub" id="srtBtn" disabled>SRTで保存</button>
+    </div>
+  </section>
+
+  <!-- 仕組みと注意（最初しか見ない項目なので一番下） -->
+  <section class="note">
+    <h2>ℹ️ 仕組みと注意</h2>
+    <ul>
+      <li>音声ファイルは<b>外部に送信されません</b>。文字起こしの計算は、すべてこのブラウザの中だけで行われます。会議や取材の録音でも安心してお使いください。</li>
+      <li>AIモデルは初回だけ Hugging Face からダウンロードされ、ブラウザに保存されます。2回目からはダウンロードなしで、ネットにつながっていなくても使えます。</li>
+      <li>このページ自体とAIライブラリの読み込みにはネット接続が必要です（初回のモデルダウンロードも含みます）。</li>
+      <li>対応形式は、お使いのブラウザが読み込める音声形式に限ります（mp3／wav／m4a／ogg／webm など）。読み込めない形式は、wavやmp3に変換してからお試しください。</li>
+      <li>長い録音は30秒ずつに区切って処理します。変換中は画面の反応がしばらく止まることがありますが、そのままお待ちください。</li>
+      <li>「最大」モデルは約1GBと大きく、パソコンの性能によっては読み込みや変換に失敗することがあります。その場合は「中間」か「軽量」をお試しください。</li>
+      <li>GPU（WebGPU）が使える環境では高速に処理します。使えない環境では標準処理（WASM）になり、時間がかかります。</li>
+      <li>文字起こしの精度は録音の音質や話し方に左右されます。結果は下書きとしてご利用ください。</li>
+    </ul>
+  </section>
+
+  <footer>
+    書記職人　Snow Moon Ver.20261205.1.0<br>
+    <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon のホームページ</a>
+  </footer>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+const MODELS = {
+  base:  { id: 'onnx-community/whisper-base',          label: '軽量（whisper-base）' },
+  small: { id: 'onnx-community/whisper-small',         label: '中間（whisper-small）' },
+  large: { id: 'onnx-community/whisper-large-v3-turbo', label: '最大（whisper-large-v3-turbo）' },
+};
+// 量子化の組み合わせ：GPUでは q4 系、標準処理（WASM）では q8 を使う
+const DTYPE = {
+  webgpu: {
+    base:  { encoder_model: 'fp16',  decoder_model_merged: 'q4' },
+    small: { encoder_model: 'fp16',  decoder_model_merged: 'q4' },
+    large: { encoder_model: 'q4f16', decoder_model_merged: 'q4f16' },
+  },
+  wasm: {
+    base:  'q8',
+    small: 'q8',
+    large: 'q8',
+  },
+};
+
+let lib = null;            // Transformers.js 本体
+let transcriber = null;    // 読み込み済みパイプライン
+let loadedKey = null;      // 読み込み済みモデルのキー
+let loadedDevice = null;   // 'webgpu' | 'wasm'
+let audioData = null;      // 16kHzモノラル Float32Array
+let audioName = '';
+let audioSeconds = 0;
+let segments = [];         // {start, end, text}
+let busy = false;
+
+/* ---------- デバイス判定 ---------- */
+async function detectDevice() {
+  if (!('gpu' in navigator)) return 'wasm';
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    return adapter ? 'webgpu' : 'wasm';
+  } catch (e) {
+    return 'wasm';
+  }
+}
+let devicePromise = detectDevice().then((d) => {
+  const b = $('deviceBadge');
+  if (d === 'webgpu') { b.textContent = 'GPU（WebGPU）で高速処理'; b.classList.add('gpu'); }
+  else { b.textContent = '標準処理（WASM）'; }
+  return d;
+});
+
+/* ---------- ファイル読み込み ---------- */
+const drop = $('drop'), fileInput = $('fileInput');
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+async function setFile(file) {
+  audioName = file.name;
+  $('fileInfo').innerHTML = '読み込み中：<b>' + escapeHtml(file.name) + '</b>';
+  try {
+    const buf = await file.arrayBuffer();
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded = await actx.decodeAudioData(buf);
+    await actx.close();
+    // 16kHzモノラルへ変換
+    const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
+    const src = off.createBufferSource();
+    src.buffer = decoded; src.connect(off.destination); src.start();
+    const rendered = await off.startRendering();
+    audioData = rendered.getChannelData(0);
+    audioSeconds = audioData.length / 16000;
+    $('fileInfo').innerHTML = 'ファイル：<b>' + escapeHtml(file.name) + '</b>（' +
+      fmtTime(audioSeconds) + '／' + (file.size / 1048576).toFixed(1) + 'MB）　準備できました。';
+    updateRunBtn();
+  } catch (e) {
+    audioData = null;
+    $('fileInfo').innerHTML = 'このファイルは読み込めませんでした。ブラウザが対応していない形式の可能性があります。wavやmp3でお試しください。';
+    updateRunBtn();
+  }
+}
+
+/* ---------- AI読み込み ---------- */
+$('loadBtn').addEventListener('click', () => loadModel());
+
+async function loadModel() {
+  if (busy) return;
+  const key = $('modelSel').value;
+  const device = await devicePromise;
+  if (transcriber && loadedKey === key && loadedDevice === device) {
+    setLoadStatus(MODELS[key].label + ' は読み込み済みです。', 'ok');
+    return true;
+  }
+  busy = true; $('loadBtn').disabled = true;
+  try {
+    if (!lib) {
+      setLoadStatus('AIライブラリを読み込んでいます…');
+      lib = await import(LIB_URL);
+    }
+    if (transcriber) { try { await transcriber.dispose(); } catch (e) {} transcriber = null; loadedKey = null; }
+    const ok = await tryLoad(key, device);
+    if (!ok && device === 'webgpu') {
+      setLoadStatus('GPUで読み込めなかったため、標準処理（WASM）で読み込み直します…');
+      const b = $('deviceBadge'); b.textContent = '標準処理（WASM）'; b.classList.remove('gpu');
+      await tryLoad(key, 'wasm');
+    }
+    updateRunBtn();
+    return !!transcriber;
+  } catch (e) {
+    showLoadError(key, e);
+    return false;
+  } finally {
+    busy = false; $('loadBtn').disabled = false;
+    $('dlBarWrap').classList.add('hidden');
+  }
+}
+
+async function tryLoad(key, device) {
+  const files = new Map(); // file -> {loaded, total}
+  const cb = (p) => {
+    if (!p || !p.file) return;
+    if (p.status === 'progress' || p.status === 'done') {
+      const cur = files.get(p.file) || { loaded: 0, total: p.total || 0 };
+      cur.loaded = (p.status === 'done') ? (p.total || cur.loaded) : (p.loaded || 0);
+      if (p.total) cur.total = p.total;
+      files.set(p.file, cur);
+      let L = 0, T = 0;
+      for (const v of files.values()) { L += v.loaded; T += v.total; }
+      $('dlBarWrap').classList.remove('hidden');
+      if (T > 0) {
+        $('dlBar').style.width = Math.floor(L / T * 100) + '%';
+        setLoadStatus('ダウンロード中：' + (L / 1048576).toFixed(0) + 'MB / ' + (T / 1048576).toFixed(0) +
+          'MB（' + Math.floor(L / T * 100) + '%）… ' + MODELS[key].label);
+      }
+    }
+  };
+  setLoadStatus(MODELS[key].label + ' を読み込んでいます…（初回はダウンロードします）');
+  transcriber = await lib.pipeline('automatic-speech-recognition', MODELS[key].id, {
+    device: device,
+    dtype: DTYPE[device][key],
+    progress_callback: cb,
+  });
+  loadedKey = key; loadedDevice = device;
+  setLoadStatus(MODELS[key].label + ' の読み込みが終わりました。' +
+    (device === 'webgpu' ? 'GPU（WebGPU）で処理します。' : '標準処理（WASM）で処理します。'), 'ok');
+  return true;
+}
+
+function showLoadError(key, e) {
+  let msg = 'AIの読み込みに失敗しました。' + (e && e.message ? '（' + e.message + '）' : '');
+  if (key === 'large') msg += ' 「最大」モデルは約1GBと大きく、環境によっては読み込めません。「中間」か「軽量」をお試しください。';
+  msg += ' ネット接続もご確認ください。';
+  setLoadStatus(msg, 'err');
+}
+function setLoadStatus(t, cls) { const s = $('loadStatus'); s.textContent = t; s.className = 'status' + (cls ? ' ' + cls : ''); }
+
+/* ---------- 文字起こし ---------- */
+$('runBtn').addEventListener('click', runTranscribe);
+function updateRunBtn() { $('runBtn').disabled = !(audioData && !busy); }
+
+async function runTranscribe() {
+  if (!audioData || busy) return;
+  if (!transcriber || loadedKey !== $('modelSel').value) {
+    const okLoad = await loadModel();
+    if (!okLoad) return;
+  }
+  busy = true; updateRunBtn();
+  $('copyBtn').disabled = $('txtBtn').disabled = $('srtBtn').disabled = true;
+  segments = []; renderSegments(); $('fullText').value = '';
+  const lang = $('langSel').value;
+  const CH = 16000 * 30;
+  const cuts = splitPoints(audioData, CH);
+  const total = cuts.length - 1;
+  $('runBarWrap').classList.remove('hidden');
+  const t0 = Date.now();
+  try {
+    for (let i = 0; i < total; i++) {
+      const start = cuts[i], end = cuts[i + 1];
+      const piece = audioData.slice(start, end);
+      $('runInfo').textContent = '処理中 ' + (i + 1) + ' / ' + total + ' 片';
+      setRunStatus('文字起こし中：' + (i + 1) + ' / ' + total + ' 片（' + fmtTime(start / 16000) + ' 付近）…');
+      await new Promise((r) => setTimeout(r, 30)); // 画面更新のため少し待つ
+      const opts = { return_timestamps: true, task: 'transcribe' };
+      if (lang) opts.language = lang;
+      const out = await transcriber(piece, opts);
+      const off = start / 16000;
+      const pieceEnd = end / 16000;
+      if (out.chunks && out.chunks.length) {
+        for (const c of out.chunks) {
+          const t = (c.text || '').trim();
+          if (!t) continue;
+          const cs = off + (c.timestamp[0] || 0);
+          const ce = (c.timestamp[1] == null) ? pieceEnd : off + c.timestamp[1];
+          segments.push({ start: cs, end: ce, text: t });
+        }
+      } else if (out.text && out.text.trim()) {
+        segments.push({ start: off, end: pieceEnd, text: out.text.trim() });
+      }
+      // セグメントの終了時刻を妥当な範囲に整える
+      for (const s of segments) { if (s.end > audioSeconds) s.end = audioSeconds; if (s.end < s.start) s.end = s.start; }
+      renderSegments(); renderFullText();
+      $('runBar').style.width = Math.floor((i + 1) / total * 100) + '%';
+    }
+    const el = Math.floor((Date.now() - t0) / 1000);
+    $('runInfo').textContent = '完了';
+    setRunStatus('文字起こしが終わりました。（処理時間 ' + el + ' 秒／' + segments.length + ' 件）', 'ok');
+    $('copyBtn').disabled = $('txtBtn').disabled = $('srtBtn').disabled = segments.length === 0;
+  } catch (e) {
+    $('runInfo').textContent = '失敗';
+    setRunStatus('文字起こしの途中で失敗しました。' + (e && e.message ? '（' + e.message + '）' : '') +
+      ' メモリ不足の可能性があります。「軽量」モデルや短いファイルでお試しください。', 'err');
+  } finally {
+    busy = false; updateRunBtn();
+  }
+}
+function setRunStatus(t, cls) { const s = $('runStatus'); s.textContent = t; s.className = 'status' + (cls ? ' ' + cls : ''); }
+
+// 30秒ごとの区切り（境界の前後3秒で一番静かな所を探す）
+function splitPoints(audio, chunkLen) {
+  const pts = [0];
+  for (let b = chunkLen; b < audio.length; b += chunkLen) {
+    const lo = Math.max(pts[pts.length - 1] + 16000, b - 48000);
+    const hi = Math.min(audio.length - 16000, b + 48000);
+    let best = b, bestE = Infinity;
+    const W = 3200; // 0.2秒
+    for (let p = lo; p + W <= hi; p += 1600) {
+      let e = 0;
+      for (let i = p; i < p + W; i += 16) e += audio[i] * audio[i];
+      if (e < bestE) { bestE = e; best = p + W / 2; }
+    }
+    pts.push(best);
+  }
+  pts.push(audio.length);
+  return pts;
+}
+
+/* ---------- 表示と保存 ---------- */
+function renderSegments() {
+  const box = $('segs');
+  if (!segments.length) {
+    box.innerHTML = '<div class="seg"><span class="x" style="color:var(--dim);">まだ結果がありません。</span></div>';
+    return;
+  }
+  box.innerHTML = segments.map((s) =>
+    '<div class="seg"><span class="t">' + fmtTime(s.start) + '</span><span class="x">' + escapeHtml(s.text) + '</span></div>'
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function renderFullText() { $('fullText').value = segments.map((s) => s.text).join('\n'); }
+
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('fullText').value); setRunStatus('全文をコピーしました。', 'ok'); }
+  catch (e) { $('fullText').select(); document.execCommand('copy'); setRunStatus('全文をコピーしました。', 'ok'); }
+});
+$('txtBtn').addEventListener('click', () => {
+  const lines = segments.map((s) => '[' + fmtTime(s.start) + '] ' + s.text);
+  download(baseName() + '.txt', lines.join('\n') + '\n', 'text/plain');
+});
+$('srtBtn').addEventListener('click', () => {
+  const body = segments.map((s, i) =>
+    (i + 1) + '\n' + fmtSrt(s.start) + ' --> ' + fmtSrt(Math.max(s.end, s.start + 0.1)) + '\n' + s.text
+  ).join('\n\n');
+  download(baseName() + '.srt', body + '\n', 'text/plain');
+});
+function baseName() { return (audioName ? audioName.replace(/\.[^.]+$/, '') : 'shoki') + '_文字起こし'; }
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- ユーティリティ ---------- */
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  const p = (n) => String(n).padStart(2, '0');
+  return (h > 0 ? h + ':' : '') + p(m) + ':' + p(s);
+}
+function fmtSrt(sec) {
+  const ms = Math.round((sec - Math.floor(sec)) * 1000);
+  const t = fmtTime(sec).split(':');
+  while (t.length < 3) t.unshift('00');
+  return t.join(':') + ',' + String(ms).padStart(3, '0');
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+</script>
+</body>
+</html>

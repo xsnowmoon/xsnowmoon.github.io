@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>書記職人 操作マニュアル Ver.20261205.1.0</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; background:#10141b;
+    @bottom-center { content: "書記職人 操作マニュアル　Snow Moon Ver.20261205.1.0"; color:#8a94a6; font-size:9px; } }
+  @page cover { margin: 0; background:#10141b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#10141b; color:#e8edf4;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;
+    font-size:11.5pt; line-height:1.75; }
+  .cover { page: cover; height: 297mm; padding: 30mm 20mm;
+    background: linear-gradient(160deg, #10141b 0%, #14365f 100%); text-align:center; }
+  .cover img.logo { width: 52mm; margin-top: 16mm; }
+  .cover h1 { font-size: 34pt; margin: 10mm 0 3mm; letter-spacing:.1em; color:#ffffff; }
+  .cover .sub { font-size: 14pt; color:#b9c6da; }
+  .badge { display:inline-block; background:#1565c0; color:#fff; border-radius:999px;
+    padding: 2mm 7mm; font-size: 12pt; margin-top: 8mm; }
+  .cover .date { margin-top: 6mm; color:#b9c6da; font-size: 12pt; }
+  .cover .foot { margin-top: 26mm; color:#8a94a6; font-size: 10.5pt; }
+  h2 { font-size: 16pt; color:#ffffff; border-left: 5px solid #1f6fd0;
+    padding-left: 4mm; margin: 9mm 0 3.5mm; break-after: avoid; }
+  h3 { font-size: 12.5pt; color:#9fd0ff; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 2mm 0; }
+  ul, ol { margin: 2mm 0 3mm 6mm; padding-left: 6mm; }
+  li { margin: 1.2mm 0; }
+  .card { background:#1d2733; border:1px solid #39445a; border-radius:3mm; padding:4mm 5mm; margin:3mm 0; break-inside: avoid; }
+  .card b.t { color:#9fd0ff; }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0; break-inside: avoid; }
+  th, td { border: 1px solid #39445a; padding: 2mm 3mm; text-align: left; vertical-align: top; }
+  th { background:#1565c0; color:#fff; }
+  td { background:#1d2733; }
+  .step { background:#1d2733; border:1px solid #39445a; border-radius:3mm; padding:4mm 5mm; margin:3mm 0; break-inside: avoid; }
+  .step .n { display:inline-block; background:#1f6fd0; color:#fff; border-radius:999px;
+    min-width: 8mm; text-align:center; font-weight:bold; margin-right: 2mm; }
+  .warn { color:#ffd97a; }
+  .small { font-size: 10pt; color:#b9c6da; }
+  .toc li { margin: 1.6mm 0; }
+  .pagebreak { break-before: page; }
+</style>
+</head>
+<body>
+
+<!-- 表紙 -->
+<div class="cover">
+  <img class="logo" src="snow-moon-logo.png" alt="Snow Moon">
+  <h1>書記職人</h1>
+  <div class="sub">録音ファイル文字起こし専用ツール<br>操作マニュアル</div>
+  <div><span class="badge">Snow Moon Ver.20261205.1.0</span></div>
+  <div class="date">2026年12月5日</div>
+  <div class="foot">音声ファイルは外部に送信されません。<br>文字起こしは、すべてあなたのパソコンの中で行われます。</div>
+</div>
+
+<!-- はじめに・目次 -->
+<h2>はじめに</h2>
+<p>書記職人は、録音した音声ファイルを文字起こしするためだけの専用ツールです。
+会議、授業、取材、講演会などの録音を、ファイルのまま読み込ませるだけで文章に変えます。
+マイクは使いません。</p>
+<p>いちばんの特長は、<b>音声ファイルが外部に送信されない</b>ことです。
+文字起こしの計算は、開いているブラウザの中で完結します。
+内容を外に出したくない録音でも、安心してお使いください。</p>
+<p>このマニュアルでは、はじめて使う方にも分かるように、
+ボタンの名前と手順を一つずつ書いています。</p>
+
+<h2>目次</h2>
+<ul class="toc">
+  <li>第1章　準備するもの</li>
+  <li>第2章　使い方（5つの手順）</li>
+  <li>第3章　AIモデルの選び方</li>
+  <li>第4章　結果の保存（コピー／TXT／SRT）</li>
+  <li>第5章　対応している音声形式</li>
+  <li>第6章　うまくいかないとき</li>
+  <li>第7章　仕組みとプライバシー</li>
+</ul>
+
+<h2 class="pagebreak">第1章　準備するもの</h2>
+<ul>
+  <li>パソコン（Windows／Mac）とブラウザ。Google Chrome か Microsoft Edge がおすすめです。</li>
+  <li>文字起こししたい音声ファイル（mp3、wav、m4a など）。</li>
+  <li>初回だけ、AIモデルのダウンロードのためにネット接続が必要です。</li>
+</ul>
+<div class="card">
+  <b class="t">インストールは不要です</b><br>
+  shoki-shokunin.html をブラウザで開くだけで使えます。
+  公開ページから開いても、パソコンに保存したファイルを開いても同じです。
+</div>
+<div class="card">
+  <b class="t">初回だけ時間がかかります</b><br>
+  AIモデルは、選んだ大きさによって約80MB〜約1GBあります。
+  初回の読み込みでは、このダウンロードが行われます。
+  ダウンロードしたモデルはブラウザに保存されるので、
+  2回目からはダウンロードなしで、ネットにつながっていなくても使えます。
+</div>
+
+<h2 class="pagebreak">第2章　使い方（5つの手順）</h2>
+
+<div class="step"><span class="n">1</span><b>音声ファイルを選ぶ</b><br>
+画面いちばん上の枠に、音声ファイルをドラッグ＆ドロップします。
+枠をクリックして、ファイルを選んでも同じです。
+読み込みが終わると、ファイル名と長さ（時間）が表示されます。</div>
+
+<div class="step"><span class="n">2</span><b>AIモデルと言語を選ぶ</b><br>
+「AIモデル」の欄で、軽量／中間／最大のどれかを選びます（迷ったら第3章を見てください）。
+「音声の言語」は、ふつうは「日本語」のままで大丈夫です。
+言語が分からない録音では「自動判定」も選べます。</div>
+
+<div class="step"><span class="n">3</span><b>「AIを読み込む」ボタンを押す</b><br>
+初回はモデルのダウンロードが始まります。
+画面に「ダウンロード中：○○MB / ○○MB（○○%）」と進み具合が出るので、
+100%になるまで待ってください。
+「読み込みが終わりました」と出たら準備完了です。</div>
+
+<div class="step"><span class="n">4</span><b>「文字起こし開始」ボタンを押す</b><br>
+長い録音は30秒ずつに区切って処理されます。
+「処理中 ○ / ○ 片」と進み具合が出て、終わった区間から順に結果が表示されます。
+<span class="warn">変換のあいだ、画面の反応がしばらく止まることがありますが、故障ではありません。そのままお待ちください。</span></div>
+
+<div class="step"><span class="n">5</span><b>結果を確認して保存する</b><br>
+結果は「時刻付きの結果」と「全文」の2か所に表示されます。
+保存のしかたは第4章を見てください。</div>
+
+<h2 class="pagebreak">第3章　AIモデルの選び方</h2>
+<p>AIモデルは3段階あります。大きいモデルほど精度が上がりますが、
+ダウンロードも変換も重くなります。</p>
+<table>
+  <tr><th style="width:22%;">モデル</th><th style="width:18%;">容量の目安</th><th style="width:20%;">速さ</th><th>おすすめの場面</th></tr>
+  <tr><td>軽量<br>whisper-base</td><td>約80MB</td><td>速い</td><td>まず試したいとき。短い録音、はっきりした声の録音。</td></tr>
+  <tr><td>中間<br>whisper-small</td><td>約250MB</td><td>ふつう</td><td>日常の会議や授業の録音。迷ったらこれが無難です。</td></tr>
+  <tr><td>最大<br>whisper-large-v3-turbo</td><td>約1GB</td><td>遅い</td><td>精度を最優先したい大切な録音。高性能なパソコン向け。</td></tr>
+</table>
+<p class="small">容量は目安です。GPU（WebGPU）を使う環境では、少し違う容量になる場合があります。
+実際の容量は、ダウンロード中の表示（MB）で確認できます。
+開発時の実測では、軽量モデルのダウンロードは約76MBでした。</p>
+<div class="card">
+  <b class="t">「最大」が読み込めないとき</b><br>
+  「最大」モデルは約1GBと大きいため、パソコンの性能によっては
+  読み込みや変換に失敗することがあります。
+  その場合は無理をせず、「中間」か「軽量」に切り替えてください。
+  精度は少し下がりますが、確実に動きます。
+</div>
+<div class="card">
+  <b class="t">処理方法の表示について</b><br>
+  画面の「処理方法」に「GPU（WebGPU）で高速処理」と出る環境では、速く変換できます。
+  「標準処理（WASM）」と出る環境では、同じモデルでも時間がかかります。
+  これは自動で切り替わるので、設定は不要です。
+</div>
+
+<h2 class="pagebreak">第4章　結果の保存（コピー／TXT／SRT）</h2>
+<h3>全文をコピー</h3>
+<p>「全文をコピー」ボタンを押すと、全文がコピーされます。
+Wordやメモ帳など、好きな場所に貼り付けて使えます。</p>
+<h3>TXTで保存</h3>
+<p>「TXTで保存」ボタンを押すと、時刻付きのテキストファイルが保存されます。
+1行ごとに「[00:12:34] 話した内容」の形で書かれているので、
+録音を聞き直しながら確認するのに便利です。</p>
+<h3>SRTで保存（字幕用）</h3>
+<p>「SRTで保存」ボタンを押すと、字幕用のSRTファイルが保存されます。
+動画編集ソフトやYouTubeの字幕読み込みに使える形式です。
+動画に字幕を付けたいときは、こちらをお使いください。</p>
+
+<h2>第5章　対応している音声形式</h2>
+<p>対応形式は、お使いのブラウザが読み込める音声形式に限ります。
+一般的には mp3、wav、m4a、ogg、webm などが使えます。</p>
+<p>もし「このファイルは読み込めませんでした」と表示されたら、
+その形式がブラウザに対応していません。
+音声変換ツールなどで wav か mp3 に変換してから、もう一度お試しください。</p>
+
+<h2 class="pagebreak">第6章　うまくいかないとき</h2>
+<table>
+  <tr><th style="width:38%;">症状</th><th>対処</th></tr>
+  <tr><td>AIの読み込みが失敗する</td><td>ネット接続を確認してください。それでも失敗する場合は、小さいモデル（軽量／中間）を選んでください。</td></tr>
+  <tr><td>ダウンロードが途中で止まる</td><td>ページを再読み込みして、もう一度「AIを読み込む」を押してください。終わった分は保存されているので、続きから進みます。</td></tr>
+  <tr><td>ファイルが読み込めない</td><td>ブラウザが対応していない形式です。wav か mp3 に変換してお試しください（第5章）。</td></tr>
+  <tr><td>変換がとても遅い</td><td>「標準処理（WASM）」の環境や「最大」モデルでは時間がかかります。軽いモデルに変えるか、録音を短く区切ってお試しください。</td></tr>
+  <tr><td>画面が止まったように見える</td><td>変換中は画面の反応が止まることがあります。区切りごとに結果が増えていくので、そのまま待ってください。</td></tr>
+  <tr><td>文字起こしの内容がおかしい</td><td>録音の音が小さい、雑音が多い、声が重なっていると精度が下がります。大きいモデルに変えると改善する場合があります。</td></tr>
+  <tr><td>言語が違う結果になる</td><td>「音声の言語」を録音の言語に合わせて選び直してください。</td></tr>
+</table>
+
+<h2>第7章　仕組みとプライバシー</h2>
+<ul>
+  <li>書記職人は、Whisperという公開されたAIモデルを、ブラウザの中で動かす仕組みです（Transformers.js というライブラリを使っています）。</li>
+  <li>音声ファイルが外部のサーバーに送られることは、一切ありません。文字起こしの計算は、すべてあなたのパソコンの中で行われます。</li>
+  <li>ネットと通信するのは、このページとAIライブラリの読み込み、初回のモデルダウンロードだけです。</li>
+  <li>ダウンロードしたモデルはブラウザの中に保存されます。ブラウザのデータを消去すると、モデルも消えて、次回またダウンロードが必要になります。</li>
+  <li>文字起こしの精度は、録音の音質や話し方に左右されます。結果は下書きとしてご利用ください。</li>
+</ul>
+
+<div class="card" style="margin-top:10mm;">
+  書記職人　操作マニュアル<br>
+  Snow Moon Ver.20261205.1.0　／　2026年12月5日<br>
+  Snow Moon　https://xsnowmoon.github.io/
+</div>
+
+</body>
+</html>
