@@ -101,6 +101,7 @@
     logCmd(`サンプル「${smp.name}」を読み込みました`);
   }
   window.loadSampleById = loadSampleById;
+  window.__nx2Recenter = zoomExtentsView; /* スマホ表示の中央合わせ用 */
 
   function toggleSampleMenu() {
     const menu = document.getElementById('nx2-sample-menu');

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SELENE 2D CAD</title>
-<link rel="stylesheet" href="css/style.css?b=2026120543">
+<link rel="stylesheet" href="css/style.css?b=2026120544">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Header -->
   <div class="topbar">
     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.43</a></div>
+      <div class="brand">SELENE <span>2D CAD</span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ">Snow Moon Ver.20261205.2.44</a></div>
       <div class="top-group">
         <button class="btn" id="btnNew" title="新規図面">新規</button>
         <button class="btn" id="btnOpenMulti" title="JSON / DXF / SVG / PDF / JWW / SXF / DWG / STEP 読込">読込(マルチ)</button>
@@ -1118,23 +1118,23 @@
     </div><!-- /nx2-genre-cut-body -->
 
   </div>
-  <script src="js/state.js?b=2026120543"></script>
-  <script src="js/geometry.js?b=2026120543"></script>
-  <script src="js/renderer.js?b=2026120543"></script>
-  <script src="js/imagetracer.js?b=2026120543"></script>
+  <script src="js/state.js?b=2026120544"></script>
+  <script src="js/geometry.js?b=2026120544"></script>
+  <script src="js/renderer.js?b=2026120544"></script>
+  <script src="js/imagetracer.js?b=2026120544"></script>
   <script src="js/pdf.min.js"></script>
-  <script src="js/io.js?b=2026120543"></script>
-  <script src="js/mapimport.js?b=2026120543"></script>
-  <script src="js/sample.js?b=2026120543"></script>
-  <script src="js/library.js?b=2026120543"></script>
-  <script src="js/app.js?b=2026120543"></script>
-  <script src="js/sheets.js?b=2026120543"></script>
-  <script src="js/topmenu.js?b=2026120543"></script>
-  <script src="js/myparts.js?b=2026120543"></script>
-  <script src="js/pattern.js?b=2026120543"></script>
-  <script src="js/cutting.js?b=2026120543"></script>
-  <script src="js/garment.js?b=2026120543"></script>
-  <script src="js/cosplay.js?b=2026120543"></script>
+  <script src="js/io.js?b=2026120544"></script>
+  <script src="js/mapimport.js?b=2026120544"></script>
+  <script src="js/sample.js?b=2026120544"></script>
+  <script src="js/library.js?b=2026120544"></script>
+  <script src="js/app.js?b=2026120544"></script>
+  <script src="js/sheets.js?b=2026120544"></script>
+  <script src="js/topmenu.js?b=2026120544"></script>
+  <script src="js/myparts.js?b=2026120544"></script>
+  <script src="js/pattern.js?b=2026120544"></script>
+  <script src="js/cutting.js?b=2026120544"></script>
+  <script src="js/garment.js?b=2026120544"></script>
+  <script src="js/cosplay.js?b=2026120544"></script>
   <script>
   // ===== スマホ専用バーの配線（既存ボタンの機能をそのまま呼び出すだけ） =====
   (function () {
@@ -1142,16 +1142,27 @@
       document.getElementById('fileInput').click();
     });
     document.getElementById('mBtnDemo').addEventListener('click', function () {
-      document.getElementById('btnSample').click();
+      /* サンプル選択メニューは開かず、初期デモ（フランジ）を直接中央表示 */
+      if (window.loadSampleById) window.loadSampleById();
     });
+    /* 起動時：スマホでは初期デモを画面中央に合わせ直す
+       （シートタブ等のレイアウト確定後にサイズを取り直してから） */
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          window.dispatchEvent(new Event('resize'));
+          if (window.__nx2Recenter) window.__nx2Recenter();
+        }, 80);
+      });
+    }
     document.getElementById('mBtnClear').addEventListener('click', function () {
       document.getElementById('btnNew').click();
     });
   })();
   </script>
 
-<script src="js/nesting.js?b=2026120543"></script>
-<script src="js/measure.js?b=2026120543"></script>
-<script src="js/guide.js?b=2026120543"></script>
+<script src="js/nesting.js?b=2026120544"></script>
+<script src="js/measure.js?b=2026120544"></script>
+<script src="js/guide.js?b=2026120544"></script>
 </body>
 </html>
