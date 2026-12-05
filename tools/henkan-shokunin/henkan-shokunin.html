@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>変換職人｜PDF・画像をテキストやExcelに変換</title>
+<style>
+  :root{
+    --bg:#10141b; --panel:#1d2733; --panel2:#232f3f; --line:#39445a;
+    --text:#e8edf4; --muted:#b9c6da; --dim:#8a94a6;
+    --accent:#1f6fd0; --accent2:#1565c0; --ok:#43a047; --warn:#e0a100; --err:#e5534b;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
+    font-size:15px;line-height:1.6;}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px;}
+  header.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:18px;}
+  header.top h1{font-size:28px;margin:0;letter-spacing:.08em;}
+  header.top .sub{color:var(--muted);font-size:13px;}
+  header.top .credit{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap;}
+  header.top .credit a{color:var(--muted);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;margin-bottom:16px;}
+  .card h2{font-size:17px;margin:0 0 10px;border-left:4px solid var(--accent);padding-left:8px;}
+  .card p.desc{color:var(--muted);font-size:14px;margin:4px 0 10px;}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:28px 12px;text-align:center;
+    color:var(--muted);background:var(--panel2);cursor:pointer;transition:.15s;}
+  .drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:#263449;}
+  .drop .big{font-size:17px;color:var(--text);}
+  .fileinfo{margin-top:10px;color:var(--muted);font-size:14px;}
+  .fileinfo b{color:var(--text);}
+  button{background:var(--accent);color:#fff;border:none;border-radius:6px;
+    padding:9px 18px;font-size:15px;cursor:pointer;white-space:nowrap;}
+  button:hover{background:var(--accent2);}
+  button:disabled{background:#3a465c;color:#9aa7ba;cursor:not-allowed;}
+  button.sub{background:#3a465c;}
+  button.sub:hover{background:#46536b;}
+  .bar{height:14px;background:#0b0e13;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-top:8px;}
+  .bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s;}
+  .status{font-size:14px;color:var(--muted);margin-top:6px;min-height:1.5em;word-break:break-all;}
+  .status.err{color:var(--err);}
+  .status.ok{color:#8fd18f;}
+  textarea{width:100%;min-height:180px;background:#141a23;color:var(--text);
+    border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.7;resize:vertical;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+  .imggrid{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;}
+  .imgcell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:8px;text-align:center;width:172px;}
+  .imgcell img{max-width:152px;max-height:152px;display:block;margin:0 auto 6px;background:#fff;}
+  .imgcell .nm{font-size:12px;color:var(--muted);word-break:break-all;}
+  .imgcell a{color:#9fd0ff;font-size:13px;}
+  .preview{max-width:100%;max-height:320px;display:block;margin-top:10px;background:#fff;border-radius:6px;}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;color:var(--muted);font-size:14px;}
+  .note h2{font-size:16px;color:var(--text);margin:0 0 8px;border-left:4px solid var(--warn);padding-left:8px;}
+  .note ul{margin:6px 0 6px 18px;padding:0;}
+  .note li{margin:3px 0;}
+  footer{text-align:center;color:var(--dim);font-size:13px;margin-top:22px;}
+  footer a{color:var(--muted);}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>変換職人</h1>
+    <span class="sub">PDF・画像をテキストやExcelに変換します</span>
+    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0</span>
+  </header>
+
+  <!-- 1. ファイルを選ぶ -->
+  <section class="card">
+    <h2>1. ファイルを選ぶ</h2>
+    <div class="drop" id="drop">
+      <div class="big">ここにファイルをドラッグ＆ドロップ</div>
+      <div>またはクリックしてファイルを選ぶ（PDF／png／jpg などの画像）</div>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp" class="hidden">
+    <div class="fileinfo" id="fileInfo">ファイルはまだ選ばれていません。</div>
+  </section>
+
+  <!-- 2. PDFの文字 -->
+  <section class="card hidden" id="secPdfText">
+    <h2>2. PDFの文字を取り出す</h2>
+    <p class="desc">PDFの中にある文字を取り出して表示します。ページの区切り入りです。</p>
+    <div class="btnrow" style="margin-top:0;">
+      <button id="btnExtractText">文字を取り出す</button>
+    </div>
+    <div class="status" id="textStatus"></div>
+    <textarea id="pdfText" placeholder="取り出した文字がここに表示されます" style="margin-top:8px;"></textarea>
+    <div class="btnrow">
+      <button class="sub" id="btnCopyText">コピー</button>
+      <button class="sub" id="btnSaveTxt">TXTで保存</button>
+      <button class="sub" id="btnSaveXlsx">Excelで保存</button>
+    </div>
+  </section>
+
+  <!-- 3. PDFの画像 -->
+  <section class="card hidden" id="secPdfImg">
+    <h2>3. PDFの画像を取り出す</h2>
+    <p class="desc">PDFに埋め込まれている画像を抜き出します。1枚ずつ保存も、まとめてZIP保存もできます。</p>
+    <div class="btnrow" style="margin-top:0;">
+      <button id="btnExtractImg">画像を取り出す</button>
+      <button class="sub" id="btnZipImg" disabled>全部ZIPで保存</button>
+    </div>
+    <div class="status" id="imgStatus"></div>
+    <div class="imggrid" id="imgGrid"></div>
+  </section>
+
+  <!-- 4. 画像の文字（OCR） -->
+  <section class="card hidden" id="secOcr">
+    <h2>4. 画像の文字を読み取る（OCR）</h2>
+    <p class="desc">写真やスキャンした画像の中の文字を読み取ります。日本語と英語に対応しています。</p>
+    <img id="ocrPreview" class="preview hidden" alt="選んだ画像">
+    <div class="btnrow">
+      <button id="btnOcr">文字を読み取る</button>
+    </div>
+    <div class="bar hidden" id="ocrBarWrap"><i id="ocrBar"></i></div>
+    <div class="status" id="ocrStatus"></div>
+    <textarea id="ocrText" placeholder="読み取った文字がここに表示されます" style="margin-top:8px;"></textarea>
+    <div class="btnrow">
+      <button class="sub" id="btnCopyOcr">コピー</button>
+      <button class="sub" id="btnSaveOcr">TXTで保存</button>
+    </div>
+  </section>
+
+  <!-- 仕組みと注意 -->
+  <section class="note">
+    <h2>ℹ️ 仕組みと注意</h2>
+    <ul>
+      <li>処理はすべてこのブラウザの中で行います。選んだファイルが外部に送信されることはありません。</li>
+      <li>PDFの文字をその場で書き換える編集は、ブラウザではできません。このツールは「取り出して、テキストやExcelとして作り直す」方式です。</li>
+      <li>Excel保存は、取り出した文字を1行ずつ並べたものです。元のPDFの表の罫線やレイアウトは再現できません。</li>
+      <li>文字が画像として入っているPDF（スキャンしただけのPDFなど）は、「2. PDFの文字」では取り出せません。ページを画像にして「4. 画像の文字」で読み取ってください。</li>
+      <li>PDFの画像取り出しは、形式によっては抜き出せない画像があります。その場合は取り出せた分だけ表示します。</li>
+      <li>OCR（文字の読み取り）は、初回だけ読み取り用のデータをダウンロードします。読み取りの正確さは画像の鮮明さによって変わります。</li>
+      <li>パスワードがかかっているPDFは開けません。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<script>
+(function(){
+'use strict';
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+var $ = function(id){ return document.getElementById(id); };
+var drop = $('drop'), fileInput = $('fileInput'), fileInfo = $('fileInfo');
+
+var state = {
+  file: null,        // 選ばれた File
+  kind: '',          // 'pdf' or 'image'
+  base: '',          // 拡張子を除いたファイル名
+  pdfDoc: null,      // 読み込み済み PDFDocumentProxy
+  pages: [],         // [{page:番号, text:文字列}]
+  images: []         // [{name, blob, url}]
+};
+
+function setStatus(el, msg, cls){
+  el.textContent = msg;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function download(blob, name){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function saveText(text, name){
+  download(new Blob(['\uFEFF' + text], {type:'text/plain;charset=utf-8'}), name);
+}
+function copyText(text, statusEl){
+  function done(){ setStatus(statusEl, 'コピーしました。', 'ok'); }
+  function fail(){ setStatus(statusEl, 'コピーできませんでした。文字を選んでコピーしてください。', 'err'); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fail);
+  } else { fail(); }
+}
+
+/* ---------- ファイル選択 ---------- */
+function resetAll(){
+  state.pdfDoc = null; state.pages = []; 
+  state.images.forEach(function(im){ URL.revokeObjectURL(im.url); });
+  state.images = [];
+  $('pdfText').value = '';
+  $('imgGrid').innerHTML = '';
+  $('btnZipImg').disabled = true;
+  $('ocrText').value = '';
+  setStatus($('textStatus'), '');
+  setStatus($('imgStatus'), '');
+  setStatus($('ocrStatus'), '');
+}
+function handleFile(file){
+  if (!file) return;
+  resetAll();
+  state.file = file;
+  state.base = file.name.replace(/\.[^.]+$/, '');
+  var isPdf = (file.type === 'application/pdf') || /\.pdf$/i.test(file.name);
+  state.kind = isPdf ? 'pdf' : 'image';
+  fileInfo.innerHTML = '';
+  var b = document.createElement('b'); b.textContent = file.name;
+  fileInfo.appendChild(document.createTextNode('選んだファイル：'));
+  fileInfo.appendChild(b);
+  fileInfo.appendChild(document.createTextNode(
+    '（' + Math.max(1, Math.round(file.size/1024)) + ' KB）'));
+  $('secPdfText').classList.toggle('hidden', !isPdf);
+  $('secPdfImg').classList.toggle('hidden', !isPdf);
+  $('secOcr').classList.toggle('hidden', isPdf);
+  if (!isPdf){
+    var img = $('ocrPreview');
+    img.src = URL.createObjectURL(file);
+    img.classList.remove('hidden');
+  } else {
+    $('ocrPreview').classList.add('hidden');
+  }
+}
+drop.addEventListener('click', function(){ fileInput.click(); });
+fileInput.addEventListener('change', function(){ handleFile(fileInput.files[0]); });
+['dragover','dragenter'].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
+});
+['dragleave','drop'].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); });
+});
+drop.addEventListener('drop', function(e){
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  handleFile(f);
+});
+
+/* ---------- PDF を開く ---------- */
+function openPdf(){
+  if (state.pdfDoc) return Promise.resolve(state.pdfDoc);
+  return state.file.arrayBuffer().then(function(buf){
+    return pdfjsLib.getDocument({
+      data: buf,
+      cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+      cMapPacked: true,
+      standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'
+    }).promise;
+  }).then(function(doc){
+    state.pdfDoc = doc;
+    return doc;
+  });
+}
+
+/* ---------- 2. PDFの文字 ---------- */
+function pageText(items){
+  var out = '', lastY = null, lastX = 0, lastW = 0, lastSize = 10;
+  items.forEach(function(it){
+    var x = it.transform[4], y = it.transform[5];
+    var size = Math.abs(it.transform[3]) || it.height || 10;
+    if (lastY !== null){
+      if (Math.abs(y - lastY) > 1){
+        if (!out.endsWith('\n')) out += '\n';
+      } else {
+        var gap = x - (lastX + lastW);
+        if (gap > lastSize * 0.35 && !out.endsWith(' ') && !out.endsWith('\n')) out += ' ';
+      }
+    }
+    out += it.str;
+    if (it.hasEOL) out += '\n';
+    lastY = y; lastX = x; lastW = it.width || 0; lastSize = size;
+  });
+  return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+$('btnExtractText').addEventListener('click', function(){
+  var st = $('textStatus');
+  if (!state.file){ setStatus(st, '先にPDFファイルを選んでください。', 'err'); return; }
+  var btn = $('btnExtractText'); btn.disabled = true;
+  setStatus(st, 'PDFを開いています…');
+  openPdf().then(function(doc){
+    state.pages = [];
+    var chain = Promise.resolve();
+    var n = doc.numPages;
+    var all = '';
+    for (var p = 1; p <= n; p++){
+      (function(p){
+        chain = chain.then(function(){
+          setStatus(st, '文字を取り出しています… ' + p + '／' + n + ' ページ');
+          return doc.getPage(p).then(function(page){
+            return page.getTextContent();
+          }).then(function(tc){
+            var t = pageText(tc.items);
+            state.pages.push({ page: p, text: t });
+            all += '===== ' + p + ' ページ =====\n' + t + '\n\n';
+          });
+        });
+      })(p);
+    }
+    return chain.then(function(){
+      $('pdfText').value = all.trim();
+      var chars = state.pages.reduce(function(s, pg){ return s + pg.text.length; }, 0);
+      if (chars === 0){
+        setStatus(st, '文字は取り出せませんでした。文字が画像として入っているPDFかもしれません。「仕組みと注意」を見てください。', 'err');
+      } else {
+        setStatus(st, '取り出し終わりました。全' + n + 'ページ、約' + chars + '文字です。', 'ok');
+      }
+    });
+  }).catch(function(e){
+    var msg = (e && e.name === 'PasswordException')
+      ? 'パスワードがかかっているPDFは開けません。'
+      : 'PDFを開けませんでした。ファイルが壊れているか、PDFではないかもしれません。';
+    setStatus(st, msg, 'err');
+  }).then(function(){ btn.disabled = false; });
+});
+
+$('btnCopyText').addEventListener('click', function(){
+  copyText($('pdfText').value, $('textStatus'));
+});
+$('btnSaveTxt').addEventListener('click', function(){
+  if (!$('pdfText').value){ setStatus($('textStatus'), '先に文字を取り出してください。', 'err'); return; }
+  saveText($('pdfText').value, state.base + '.txt');
+});
+$('btnSaveXlsx').addEventListener('click', function(){
+  var st = $('textStatus');
+  if (!state.pages.length){ setStatus(st, '先に文字を取り出してください。', 'err'); return; }
+  try {
+    var rows = [['ページ', 'テキスト']];
+    state.pages.forEach(function(pg){
+      pg.text.split('\n').forEach(function(line){
+        rows.push([pg.page, line]);
+      });
+    });
+    var ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 8 }, { wch: 90 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'テキスト');
+    XLSX.writeFile(wb, state.base + '.xlsx');
+    setStatus(st, 'Excelファイルを保存しました。', 'ok');
+  } catch (e) {
+    setStatus(st, 'Excelファイルを作れませんでした。', 'err');
+  }
+});
+
+/* ---------- 3. PDFの画像 ---------- */
+function imageToBlob(img){
+  // img: pdf.js の画像オブジェクト → PNG Blob を返す Promise
+  return new Promise(function(resolve, reject){
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      var ctx = canvas.getContext('2d');
+      if (img.bitmap){
+        ctx.drawImage(img.bitmap, 0, 0);
+      } else if (img.data){
+        var w = img.width, h = img.height, data = img.data;
+        var rgba = new Uint8ClampedArray(w * h * 4);
+        var kind = img.kind; // 1:1bitグレー, 2:RGB24, 3:RGBA32
+        if (kind === 3){
+          rgba.set(data.subarray(0, w * h * 4));
+        } else if (kind === 2){
+          for (var i = 0, j = 0; i < w * h; i++, j += 3){
+            rgba[i*4] = data[j]; rgba[i*4+1] = data[j+1]; rgba[i*4+2] = data[j+2]; rgba[i*4+3] = 255;
+          }
+        } else if (kind === 1){
+          for (var k = 0; k < w * h; k++){
+            var byte = data[(k >> 3)] || 0;
+            var bit = (byte >> (7 - (k & 7))) & 1;
+            var v = bit ? 255 : 0;
+            rgba[k*4] = v; rgba[k*4+1] = v; rgba[k*4+2] = v; rgba[k*4+3] = 255;
+          }
+        } else {
+          reject(new Error('unknown kind')); return;
+        }
+        ctx.putImageData(new ImageData(rgba, w, h), 0, 0);
+      } else {
+        reject(new Error('no image data')); return;
+      }
+      canvas.toBlob(function(b){ b ? resolve(b) : reject(new Error('toBlob')); }, 'image/png');
+    } catch (e) { reject(e); }
+  });
+}
+function getXObject(page, name){
+  return new Promise(function(resolve){
+    try { page.objs.get(name, function(obj){ resolve(obj || null); }); }
+    catch (e) { resolve(null); }
+  });
+}
+
+$('btnExtractImg').addEventListener('click', function(){
+  var st = $('imgStatus');
+  if (!state.file){ setStatus(st, '先にPDFファイルを選んでください。', 'err'); return; }
+  var btn = $('btnExtractImg'); btn.disabled = true;
+  state.images.forEach(function(im){ URL.revokeObjectURL(im.url); });
+  state.images = [];
+  $('imgGrid').innerHTML = '';
+  $('btnZipImg').disabled = true;
+  setStatus(st, 'PDFを開いています…');
+  openPdf().then(function(doc){
+    var chain = Promise.resolve();
+    var n = doc.numPages, fail = 0;
+    for (var p = 1; p <= n; p++){
+      (function(p){
+        chain = chain.then(function(){
+          setStatus(st, '画像を探しています… ' + p + '／' + n + ' ページ');
+          return doc.getPage(p).then(function(page){
+            return page.getOperatorList().then(function(ops){
+              var jobs = [];
+              var seen = {};
+              for (var i = 0; i < ops.fnArray.length; i++){
+                var fn = ops.fnArray[i];
+                if (fn === pdfjsLib.OPS.paintImageXObject){
+                  var name = ops.argsArray[i][0];
+                  if (seen[name]) continue; seen[name] = true;
+                  (function(name){
+                    jobs.push(getXObject(page, name).then(function(img){
+                      if (!img) { fail++; return; }
+                      return imageToBlob(img).then(function(blob){
+                        addImage(blob, p);
+                      }).catch(function(){ fail++; });
+                    }));
+                  })(name);
+                } else if (fn === pdfjsLib.OPS.paintInlineImageXObject){
+                  var inline = ops.argsArray[i][0];
+                  (function(inline){
+                    jobs.push(imageToBlob(inline).then(function(blob){
+                      addImage(blob, p);
+                    }).catch(function(){ fail++; }));
+                  })(inline);
+                }
+              }
+              return Promise.all(jobs);
+            });
+          });
+        });
+      })(p);
+    }
+    return chain.then(function(){
+      if (state.images.length === 0){
+        setStatus(st, '取り出せる画像はありませんでした。', fail ? 'err' : '');
+      } else {
+        setStatus(st, state.images.length + '枚の画像を取り出しました。' +
+          (fail ? '（' + fail + '件は形式のため取り出せませんでした）' : ''), 'ok');
+        $('btnZipImg').disabled = false;
+      }
+    });
+  }).catch(function(e){
+    var msg = (e && e.name === 'PasswordException')
+      ? 'パスワードがかかっているPDFは開けません。'
+      : 'PDFを開けませんでした。';
+    setStatus(st, msg, 'err');
+  }).then(function(){ btn.disabled = false; });
+});
+
+function addImage(blob, page){
+  var idx = state.images.length + 1;
+  var name = state.base + '_p' + page + '_' + idx + '.png';
+  var url = URL.createObjectURL(blob);
+  state.images.push({ name: name, blob: blob, url: url });
+  var cell = document.createElement('div'); cell.className = 'imgcell';
+  var img = document.createElement('img'); img.src = url; img.alt = name;
+  var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = name;
+  var a = document.createElement('a'); a.href = url; a.download = name; a.textContent = 'この画像を保存';
+  cell.appendChild(img); cell.appendChild(nm); cell.appendChild(a);
+  $('imgGrid').appendChild(cell);
+}
+
+$('btnZipImg').addEventListener('click', function(){
+  var st = $('imgStatus');
+  if (!state.images.length) return;
+  var btn = $('btnZipImg'); btn.disabled = true;
+  setStatus(st, 'ZIPを作っています…');
+  var zip = new JSZip();
+  state.images.forEach(function(im){ zip.file(im.name, im.blob); });
+  zip.generateAsync({ type: 'blob' }).then(function(blob){
+    download(blob, state.base + '_images.zip');
+    setStatus(st, 'ZIPファイルを保存しました。', 'ok');
+  }).catch(function(){
+    setStatus(st, 'ZIPを作れませんでした。', 'err');
+  }).then(function(){ btn.disabled = false; });
+});
+
+/* ---------- 4. OCR ---------- */
+var ocrWorker = null;
+function getOcrWorker(){
+  if (ocrWorker) return Promise.resolve(ocrWorker);
+  var st = $('ocrStatus'), bar = $('ocrBar');
+  return Tesseract.createWorker('jpn+eng', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/',
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+    logger: function(m){
+      if (m.status === 'recognizing text'){
+        $('ocrBarWrap').classList.remove('hidden');
+        bar.style.width = Math.round(m.progress * 100) + '%';
+        setStatus(st, '読み取り中… ' + Math.round(m.progress * 100) + '%');
+      } else if (m.status === 'loading language traineddata'){
+        setStatus(st, '読み取り用データをダウンロードしています…（初回だけです）');
+      } else if (m.status === 'initializing api'){
+        setStatus(st, '読み取りの準備をしています…');
+      }
+    }
+  }).then(function(w){ ocrWorker = w; return w; });
+}
+
+$('btnOcr').addEventListener('click', function(){
+  var st = $('ocrStatus');
+  if (!state.file || state.kind !== 'image'){
+    setStatus(st, '先に画像ファイルを選んでください。', 'err'); return;
+  }
+  var btn = $('btnOcr'); btn.disabled = true;
+  $('ocrBar').style.width = '0%';
+  setStatus(st, '読み取りの準備をしています…');
+  getOcrWorker().then(function(worker){
+    return worker.recognize(state.file);
+  }).then(function(result){
+    var text = (result && result.data && result.data.text) || '';
+    $('ocrText').value = text.trim();
+    $('ocrBar').style.width = '100%';
+    if (text.trim()){
+      setStatus(st, '読み取り終わりました。間違いが混ざることがあるので、元の画像と見比べてください。', 'ok');
+    } else {
+      setStatus(st, '文字は読み取れませんでした。画像がぼやけていると読み取りにくいです。', 'err');
+    }
+  }).catch(function(){
+    setStatus(st, '読み取りに失敗しました。通信環境を確認して、もう一度試してください。', 'err');
+  }).then(function(){ btn.disabled = false; });
+});
+
+$('btnCopyOcr').addEventListener('click', function(){
+  copyText($('ocrText').value, $('ocrStatus'));
+});
+$('btnSaveOcr').addEventListener('click', function(){
+  if (!$('ocrText').value){ setStatus($('ocrStatus'), '先に文字を読み取ってください。', 'err'); return; }
+  saveText($('ocrText').value, state.base + '_ocr.txt');
+});
+})();
+</script>
+</body>
+</html>
