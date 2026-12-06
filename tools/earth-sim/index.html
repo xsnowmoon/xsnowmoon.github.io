@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>天体職人 Ver.20261202-40 | Snow Moon</title>
+<title>天体職人 Ver.20261202-41 | Snow Moon</title>
 <!-- キャッシュ対策：CSS/JS の読み込みには版数クエリ ?v=版数 を付ける。
      版を上げるたびに、この ?v= の値も必ず同じ版数にそろえること。 -->
-<link rel="stylesheet" href="css/style.css?v=20261202-40">
+<link rel="stylesheet" href="css/style.css?v=20261202-41">
 </head>
 <body>
 <div id="app">
@@ -25,7 +25,7 @@
 
   <aside id="panel">
     <button id="btnPanelFold" type="button" title="操作パネルをたたむ／ひらく">▶ たたむ</button>
-    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-40</span></h1>
+    <h1><a class="logoLink" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon トップページ（新しいタブで開きます）"><img class="logo" src="assets/snow-moon-logo.webp" alt="Snow Moon"></a>天体職人<span style="font-size:11px; font-weight:normal; color:#5f7896; margin-left:6px;">Ver.20261202-41</span></h1>
     <p class="sub">太陽系と地球を計算で動かす天体シミュレーション。小・中学校の理科の教材としても使えます（やさしい手順と確認問題つき）。くわしい説明はヘルプとマニュアルにあります。</p>
     <div class="row" id="topActions">
       <button id="btnResetTop" type="button" title="地形・気候・軌道パラメータをすべて初期状態に戻す">⟲ 全体リセット</button>
@@ -179,6 +179,18 @@
         <button id="btnPlanet" type="button" title="地表から見上げるプラネタリウム">🔭 プラネタリウム</button>
       </div>
       <div class="row"><span class="val" style="text-align:left;">視野角 <span id="planCoordFovTop">―</span> ・ 倍率 <span id="planCoordZoomTop">―</span></span></div>
+      <div class="row">
+        <span class="val" style="text-align:left;">クリックで調べる対象</span>
+        <button type="button" class="modeBtn on" data-ctarget="dso">星雲・星団（DSO）</button>
+        <button type="button" class="modeBtn" data-ctarget="const">星座</button>
+        <button type="button" class="modeBtn" data-ctarget="star">星</button>
+      </div>
+      <div class="row">
+        <span class="val" style="text-align:left;">天体ファインダー</span>
+        <select id="selFinder" title="選ぶと、その天体の方向へ視線を向け、説明カードを出します（時間は止まります）">
+          <option value="">天体を選んで飛ぶ…</option>
+        </select>
+      </div>
       <div class="row"><span class="val" id="planPlaceName" style="text-align:left;">🔭 プラネタリウム（栃木県大田原市）</span></div>
       <div class="row planLoc">
         <select id="selPlanPlace" title="代表地点から選ぶ">
@@ -244,12 +256,6 @@
         </select>
         <button type="button" id="btnShowerPeak">☄ 極大日へ</button>
       </div>
-      <div class="row">
-        <span class="val" style="text-align:left;">クリックで調べる対象</span>
-        <button type="button" class="modeBtn on" data-ctarget="dso">星雲・星団（DSO）</button>
-        <button type="button" class="modeBtn" data-ctarget="const">星座</button>
-        <button type="button" class="modeBtn" data-ctarget="star">星</button>
-      </div>
       <table class="stats">
         <tr><td class="k">日の出・日の入り</td><td class="v" id="planSunRise">―</td></tr>
         <tr><td class="k">南中高度（太陽が一番高いとき）</td><td class="v" id="planSunCul">―</td></tr>
@@ -268,7 +274,7 @@
       <div class="row">
         <button type="button" id="btnPlanetExit">✕ プラネタリウムを終わる</button>
       </div>
-      <p class="note">入った直後は文字のない星空だけです。クリックで調べる対象は上の3つのボタンで切り替えます（初期値は「星雲・星団（DSO）」）。「星座」を選んで星座をクリックすると解説カードが出ます。<button type="button" class="helpLink" data-help="h-planet">詳しくはヘルプで</button></p>
+      <p class="note">入った直後は文字のない星空だけです。クリックで調べる対象は上の3つのボタンで切り替えます（初期値は「星雲・星団（DSO）」）。調べた結果は、どの対象でも図鑑カードで出ます。「天体ファインダー」で天体を選ぶと、その方向を向いて説明カードが出ます（時間は止まります）。<button type="button" class="helpLink" data-help="h-planet">詳しくはヘルプで</button></p>
       </div>
     </section>
 
@@ -735,6 +741,7 @@
     <div id="helpBody">
       <p><strong>このソフトは、小・中学校の理科の教材として使えます。</strong>理由は3つです。①学校で習う単元（自転と昼・夜、公転と季節、月の満ち欠け、日食・月食、星の動き、太陽系）ぜんぶを画面で確かめられます。②最初に試す「やさしい手順」がマニュアルにあります。③テスト対策の確認問題（答えつき）がマニュアルにあります。ただし公式の教科書や検定の公式テキストではありません。勉強の助けとして使ってください。</p>
       <p>基本の操作：画面をドラッグすると回ります。ホイール（指ならピンチ）で近づいたり遠ざかったりします。天体をクリックすると、その天体を追いながら図鑑カードが出ます。右のメニューは区分ごとに開いたり閉じたりできます。「▶ たたむ」でメニュー全体を細くできます。</p>
+      <p>キー操作（このソフト専用の割り当ては、この3つだけです）：<strong>Esc</strong>＝ヘルプや図鑑カードを閉じる。<strong>M</strong>＝左メニュー全体をたたむ／開く（「▶ たたむ」と同じ動作。入力欄に文字を打っているときは働きません）。数値の入力欄では <strong>Enter</strong>＝その値で確定します。それ以外のキー操作（Tab でボタンへ移動して Space／Enter で押すなど）は、ブラウザ標準のボタン操作です。</p>
       <p>学び方のコツ：<strong>北極の上空から見下ろす</strong>見方が分かりやすいです。その向きでは、地球の自転も公転も反時計回りに見えます。地表から空を見るときは、自分の真南と頭の真上が基準になります。動きは時間をすすめて「動画のように」見るとよく分かります。</p>
 
       <h3 id="h-time">⏱ 時間をすすめる</h3>
@@ -762,7 +769,7 @@
       <p>星の動き（Ver.20261202-37）：星は固定されていません。各星の固有運動（星そのものの宇宙空間での動き）をシミュレーションの日付に合わせて適用するので、1900年と2100年では星の並びが少し変わります（バーナード星は200年で約34.6分角＝満月の直径ほど動きます）。プラネタリウムではさらに歳差（地球の自転軸の首振り運動で天の北極が約25,800年周期で動くこと）をIAU 1976の公式で入れているので、北極星と天の北極の距離も日付で変わります（1900年 約1.23° → 2000年 約0.74° → 2100年 約0.46°）。章動（最大約9秒角の小さな揺れ）は入れていません。くわしくはマニュアル第15章と付録Dを見てください。</p>
       <p>プラネタリウムでは、天の川の暗黒帯（グレートリフト）を、実在の暗黒星雲の位置と大きさに基づくモデルで重ねて描きます（コールサック＝南十字座の中・銀河経度 約303°、パイプ星雲、はくちょう座の北コールサックなど。宇宙視点にはありません）。画面の小さい機器では表示する点数を自動で減らして軽くします（画面幅 600〜1023px では天の川 180万個、600px未満では天の川 80万個とカタログの明るい順 24,000個。デスクトップでは全数表示）。</p>
       <p>学者向けの表示（Ver.20261202-37）：プラネタリウムの区分の読み値に、視線中心の赤経・赤緯（その日付の分点と J2000.0 分点の両方）・高度・方位・地方恒星時・銀河座標（J2000 分点）と、視野角（FOV）が出ます（星空の上には文字を出しません）。赤道座標グリッド・天の赤道・黄道・銀河赤道の線は、チェックを入れたときだけ描きます。「表示する限界等級」で描く星の数を絞れます（初期値は10.0等まで全部）。星空をクリックすると、一番近いカタログ星について、データにある項目（名前のある37星は名前、等級、B−V、J2000.0とその日付の赤経・赤緯、固有運動、B−Vから推定した表面温度）が読み値に出ます。カタログに星ごとの星座の所属データはないため、星座名は出しません。視野角はホイールで 100°〜0.5° まで対数刻みで変えられます（0.5° は望遠鏡の視野に相当します）。星の点の大きさは画面ピクセル基準のため、拡大しても点像は膨らみません。25° より狭い視野では、ドラッグの速さが視野角に比例して遅くなり、細かい位置合わせができます。</p>
-      <p>星雲・星団（DSO）（Ver.20261202-40）：プラネタリウムと宇宙視点の空に、深天天体561個を重ねて描きます。内訳はメシエ天体110、カルドウェル天体109、ハーシェル400の3カタログの和集合に、どのリストにも無い有名なNGC天体を加えたものです。位置・等級・大きさ・位置角はOpenNGCの実データ（J2000分点）で、日本語名は国立天文台（NAOJ）の表記があるものはそれに合わせています。銀河は中心の明るい楕円の光、星雲は拡散した光として描き、星団は面で塗らず、星の点の集まり（中心ほど密、外ほど疎）として描きます。明るさは平均表面輝度から計算します。大きさは実視直径が基本ですが、広い視野ではほとんどの天体が1ピクセル以下になってしまうため、長径0.35°の最小表示サイズを設けています（それより小さい天体は実際より大きく描かれ、その分だけ暗くしてあります）。コールサック（C99）だけは暗黒星雲なので、黒い楕円として描きます。プラネタリウムの区分の「星雲・星団（DSO）」チェックで表示を切り替えられます（初期値は表示）。クリックで調べる対象は「クリックで調べる対象」ボタン（星雲・星団（DSO）／星座／星の3択、初期値は「星雲・星団（DSO）」）で選び、選んだ対象だけを調べます。天体（DSO）をクリックすると、右パネルに名前・種別・等級・大きさ・距離（確かな出典があるものと、銀河の赤方偏移からの推定）・所属カタログ・解説が出ます。DSO のデータはプラネタリウムへの初回入場時に読み込まれるため、入ってすぐは「読み込み中」と表示され、届くまではクリックしても説明は出ません（届きしだい表示が切り替わります）。くわしくはマニュアル第9章と付録Dを見てください。</p>
+      <p>星雲・星団（DSO）（Ver.20261202-41）：プラネタリウムと宇宙視点の空に、深天天体561個を重ねて描きます。内訳はメシエ天体110、カルドウェル天体109、ハーシェル400の3カタログの和集合に、どのリストにも無い有名なNGC天体を加えたものです。位置・等級・大きさ・位置角はOpenNGCの実データ（J2000分点）で、日本語名は国立天文台（NAOJ）の表記があるものはそれに合わせています。銀河は中心の明るい楕円の光、星雲は拡散した光として描き、星団は面で塗らず、星の点の集まり（中心ほど密、外ほど疎）として描きます。明るさは平均表面輝度から計算します。大きさは実視直径が基本ですが、広い視野ではほとんどの天体が1ピクセル以下になってしまうため、長径0.35°の最小表示サイズを設けています（それより小さい天体は実際より大きく描かれ、その分だけ暗くしてあります）。コールサック（C99）だけは暗黒星雲なので、黒い楕円として描きます。プラネタリウムの区分の「星雲・星団（DSO）」チェックで表示を切り替えられます（初期値は表示）。クリックで調べる対象は「クリックで調べる対象」ボタン（星雲・星団（DSO）／星座／星の3択、初期値は「星雲・星団（DSO）」）で選び、選んだ対象だけを調べます。天体（DSO）をクリックすると、星座の解説と同じ図鑑カードで、名前・種別・等級・大きさ・距離（確かな出典があるものと、銀河の赤方偏移からの推定）・所属カタログ・解説が出ます（右パネルの「クリックで同定したもの」の行にも同じ内容が出ます）。見つからなかったときもカードが出て、一番近い天体の名前と角度が分かります。DSO のデータはプラネタリウムへの初回入場時に読み込まれるため、入ってすぐは「読み込み中」と表示され、届くまではクリックしても説明は出ません（届きしだい表示が切り替わります）。探したい天体があるときは「天体ファインダー」が便利です。プルダウンから星座・星雲・星団（DSO）・固有名のある星・流星群を選ぶと、その天体の方向へ視線が向き（時間は止まります）、目印の光が点いて、説明カードが出ます。その時刻に地平線の下にある天体は、カードにその旨が出ます。くわしくはマニュアル第9章と付録Dを見てください。</p>
       <p class="testPoint">テストに出るポイント：南中高度は季節で変わります。大田原（北緯36.87°）では、夏至は約76.5°、冬至は約29.7°です。影は太陽と反対の向きにでき、太陽が一番高い南中（正午ごろ）に一番短くなります。</p>
       <p class="testPoint">テストに出るポイント：星は東から西へ1時間に15°動いて見えます（日周運動）。季節が変わると、同じ時刻に見える星座は1か月に約30°（1日に約1°）ずつずれます（年周運動）。</p>
 
@@ -816,14 +823,14 @@
   </div>
 </div>
 
-<script src="js/data_textures.js?v=20261202-40"></script>
-<script src="js/data_climate.js?v=20261202-40"></script>
-<script src="js/data_tle.js?v=20261202-40"></script>
-<script src="js/data_landmask.js?v=20261202-40"></script>
-<script src="js/data_planets.js?v=20261202-40"></script>
-<script src="js/lib_sgp4.js?v=20261202-40"></script>
-<script src="js/data_challenges.js?v=20261202-40"></script>
-<script src="js/app.js?v=20261202-40"></script>
-<script src="js/challenges.js?v=20261202-40"></script>
+<script src="js/data_textures.js?v=20261202-41"></script>
+<script src="js/data_climate.js?v=20261202-41"></script>
+<script src="js/data_tle.js?v=20261202-41"></script>
+<script src="js/data_landmask.js?v=20261202-41"></script>
+<script src="js/data_planets.js?v=20261202-41"></script>
+<script src="js/lib_sgp4.js?v=20261202-41"></script>
+<script src="js/data_challenges.js?v=20261202-41"></script>
+<script src="js/app.js?v=20261202-41"></script>
+<script src="js/challenges.js?v=20261202-41"></script>
 </body>
 </html>

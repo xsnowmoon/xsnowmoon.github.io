@@ -25065,7 +25065,14 @@ void main() {
       S.autoEvents = e.target.checked;
     };
     $("btnResetTop").onclick = resetAll; // Ver.20261202-14: prominent reset at the top of the panel (same action)
-    $("btnPanelFold").onclick = () => setPanelFold(!$("panel").classList.contains("folded")); // Ver.20261202-20
+    // Ver.20261202-41: after a POINTER activation, drop focus from
+    // the fold / section-toggle buttons -- a focused button is
+    // re-triggered by the Space key, so the panel kept re-folding
+    // while Moon used Space for other things (his real-device
+    // report). Keyboard activation (detail === 0) keeps focus, so
+    // Tab + Space/Enter operation is unchanged.
+    const blurAfterPointer = (ev, btn) => { if (ev && ev.detail > 0 && btn) btn.blur(); };
+    $("btnPanelFold").onclick = (ev) => { setPanelFold(!$("panel").classList.contains("folded")); blurAfterPointer(ev, $("btnPanelFold")); }; // Ver.20261202-20
     $("sldTilt").oninput = (e) => {
       S.tilt = parseFloat(e.target.value);
       applyTiltGroup();
@@ -25141,6 +25148,7 @@ void main() {
     $("chkPlanGalLine").onchange = (e) => { if (PLANET.galObj) PLANET.galObj.visible = e.target.checked; };
     if ($("chkPlanDSO")) $("chkPlanDSO").onchange = (e) => { PLANET.showDSO = e.target.checked; if (DSO.planObj) DSO.planObj.visible = e.target.checked; if (DSO.spaceObj) DSO.spaceObj.visible = e.target.checked; }; // Ver.20261202-38
     document.querySelectorAll("[data-ctarget]").forEach((b) => b.onclick = () => setPlanClickTarget(b.dataset.ctarget)); // Ver.20261202-39: click-target selector
+    if ($("selFinder")) $("selFinder").onchange = () => finderGo(); // Ver.20261202-41: object finder
     $("chkPlanConstNames").onchange = (e) => { PLANET.showConstNames = e.target.checked; };
     $("chkPlanStarNames").onchange = (e) => { PLANET.showStarNames = e.target.checked; };
     $("chkAurora").onchange = (e) => setAurora(e.target.checked); // Ver.20261202-19
@@ -28137,7 +28145,12 @@ void main() {
     const sb = o.m + 2.5 * Math.log10(Math.PI * (majAm / 2) * (minAm / 2)); // mean surface brightness (mag/arcmin^2)
     let alpha = clamp2(1.30 * Math.pow(10, -0.30 * (sb - 20)), 0.05, 0.75);
     if (dispMaj > realMaj) alpha *= Math.sqrt(realMaj / dispMaj); // drawn larger than life -> dimmer
-    return Math.max(alpha, 0.045);
+    // Ver.20261202-41: the faintest DSOs sat at alpha 0.045 and
+    // washed out against the star field entirely (Moon: "which is
+    // a DSO and which is a star, I can't tell"). The floor is
+    // raised to 0.09 -- still faint, but a fuzzy patch now reads
+    // as a patch instead of vanishing.
+    return Math.max(alpha, 0.09);
   }
   function dsoFrame(o, radius) { // centre + tangent axes (major / minor unit vectors)
     const c = new Vector3();
@@ -28363,10 +28376,77 @@ void main() {
       }
     }
     if (!hit) return null;
+    // Ver.20261202-41: returns { card, text } -- the card is the
+    // primary display (same zukan card as everything else), the
+    // text is the one-line form kept in the panel row.
+    return { card: showerCardData(sh), text: showerText(sh) };
+  }
+  function showerInfo(sh) {
     const d = showerDeltaDays(sh), act = showerActivity(sh);
     const when = d === 0 ? "今日が極大ごろ" : (d < 0 ? "極大まであと " + (-d) + " 日" : "極大から " + d + " 日すぎ");
     const flow = act > 0.5 ? "よく流れます" : act > 0.08 ? "少し流れます" : act > 0.005 ? "たまに流れます" : "今はほとんど流れません";
-    return sh.name + "：放射点は" + sh.constel + "にあり、流星がそこから放射状に流れて見えます。極大は " + sh.month + "月" + sh.day + "日ごろ（" + when + "）・1時間あたり最大 約" + sh.zhr + "個（ZHR）・今は" + flow + "。";
+    return { d: d, act: act, when: when, flow: flow };
+  }
+  function showerText(sh) {
+    const inf = showerInfo(sh);
+    return sh.name + "：放射点は" + sh.constel + "にあり、流星がそこから放射状に流れて見えます。極大は " + sh.month + "月" + sh.day + "日ごろ（" + inf.when + "）・1時間あたり最大 約" + sh.zhr + "個（ZHR）・今は" + inf.flow + "。";
+  }
+  function showerCardData(sh) {
+    const inf = showerInfo(sh);
+    return { name: sh.name, catch: "流星群",
+      data: [["放射点", sh.constel], ["極大", sh.month + "月" + sh.day + "日ごろ（" + inf.when + "）"], ["1時間あたり最大（ZHR）", "約" + sh.zhr + "個"], ["今の流れ具合", inf.flow]],
+      secs: [["この流星群について", "流星は放射点（" + sh.constel + "）から放射状に流れて見えます。極大は " + sh.month + "月" + sh.day + "日ごろ（" + inf.when + "）で、今は" + inf.flow + "。"]] };
+  }
+  // ================================================================
+  // Ver.20261202-41: identification results are shown in the SAME
+  // overlay zukan card as the constellation explanations (Moon's
+  // decision: 「星座説明と同じに」). Before -41, star / DSO /
+  // meteor results went only into the "planStarInfo" row at the
+  // bottom of the planetarium stats table. The -41 reproduction
+  // measured that row at 1,686 px of panel scrolling below the
+  // visible panel top (panel scroll height ~2,700-2,900 px vs an
+  // 800 px viewport): the handler fired and the text WAS written,
+  // but on a real device nothing visibly happened -- while
+  // constellation mode, which opens this overlay card, worked.
+  // The panel row is still updated with the one-line text as an
+  // auxiliary record; the card is the primary display.
+  // ================================================================
+  function showIdentCard(d, panelText) {
+    const el = $("planStarInfo");
+    if (el && panelText != null) el.textContent = panelText;
+    if (!d) return;
+    $("zukanBody").innerHTML = zukanCardHTML(d);
+    $("zukanCard").style.display = "";
+  }
+  function fmtArcmin(j) { return (j >= 10 ? Math.round(j) : Math.round(j * 10) / 10) + "′"; }
+  function dsoCardData(o, sepDeg) {
+    const data = [["種別", DSO_TYPE_JA[o.t]]];
+    if (o.m != null) data.push(["明るさ", o.m.toFixed(1) + "等"]);
+    if (o.j) data.push(["大きさ", "約" + fmtArcmin(o.j) + (o.k && o.k < o.j * 0.98 ? "×" + fmtArcmin(o.k) : "") + (o.p != null ? "（位置角 " + o.p + "°）" : "")]);
+    data.push(["星座", o.c]);
+    if (o.s) data.push(["距離", o.s]);
+    if (o.a) data.push(["所属カタログ", o.a]);
+    if (o.g) data.push(["カタログ名", o.g]);
+    if (sepDeg != null) data.push(["クリック位置から", "約" + sepDeg.toFixed(2) + "°"]);
+    return { name: o.i + (o.n ? " " + o.n : ""), catch: o.e || "", data: data, secs: o.x ? [["この天体について", o.x]] : [] };
+  }
+  function starCardData(cat, bi, sepDeg) {
+    const bv = cat.bv[bi];
+    const data = [["明るさ", cat.mag[bi].toFixed(2) + "等"], ["色指数 B−V", (bv >= 0 ? "+" : "") + bv.toFixed(2)]];
+    if (bv > -0.4 && bv < 2.0) data.push(["推定表面温度", "約" + (Math.round(4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)) / 10) * 10).toLocaleString() + " K"]);
+    const pp = [0, 0], dt = (starEpochBuilt === null ? 2000 : starEpochBuilt) - 2000;
+    pmPos(cat.ra[bi], cat.dec[bi], cat.pmra[bi], cat.pmdec[bi], dt, pp);
+    data.push(["赤経・赤緯（J2000.0）", fmtHMS(pp[0]) + " ・ " + fmtDMS(pp[1])]);
+    if (PLANET.prec && _idVecs) {
+      _pkT.set(_idVecs[bi * 3], _idVecs[bi * 3 + 1], _idVecs[bi * 3 + 2]).applyQuaternion(PLANET.prec.quaternion);
+      let raD = Math.atan2(-_pkT.z, _pkT.x) / DEG; if (raD < 0) raD += 360;
+      const decD = Math.asin(clamp2(_pkT.y, -1, 1)) / DEG;
+      data.push(["赤経・赤緯（その日付）", fmtHMS(raD) + " ・ " + fmtDMS(decD)]);
+    }
+    const mu = Math.hypot(cat.pmra[bi], cat.pmdec[bi]);
+    if (mu >= 1) data.push(["固有運動", mu.toFixed(mu >= 100 ? 0 : 1) + " ミリ秒角/年"]);
+    if (sepDeg != null) data.push(["クリック位置から", "約" + sepDeg.toFixed(2) + "°"]);
+    return { name: cat.names[bi] || "カタログ星", catch: cat.names[bi] ? "固有名のある星" : "固有名なし ・ カタログ星", data: data, secs: [] };
   }
   function identifyStar(ev, mode) {
     const cat = getStarCatalog();
@@ -28392,14 +28472,23 @@ void main() {
     // have area, so a click inside an object's displayed radius
     // adopts the DSO over any star behind it. The test runs in the
     // same precession frame as the star vectors (_pkP above).
+    let ni = -1, nsep = 1e9; // Ver.20261202-41: nearest DSO, named in the miss message
     if (mode !== "star" && PLANET.showDSO && getDSOCatalog()) {
       let di = -1, dbest = 1e9, dsep = 0;
-      const capDeg = Math.max(0.15, PLANET.fov * 0.06); // FOV-scaled cap on the pick radius
       for (let i = 0; i < DSO.cat.length; i++) {
         const o = DSO.cat[i];
         const d = _pkP.x * DSO.vecs[i * 3] + _pkP.y * DSO.vecs[i * 3 + 1] + _pkP.z * DSO.vecs[i * 3 + 2];
         const sep = Math.acos(clamp2(d, -1, 1)) / DEG;
-        const rad = Math.min(Math.max((o.j || DSO_MIN_ARCMIN) / 120, DSO_MIN_DEG / 2), capDeg);
+        if (sep < nsep) { nsep = sep; ni = i; }
+        // Ver.20261202-41: the pick radius now matches what is
+        // actually drawn (the display radius from dsoDisplay),
+        // with a floor of 1.5% of the field of view so a finger
+        // can still hit a small object at wide fields. The -40
+        // radius used the TRUE radius (smaller than the display
+        // for most objects) capped at 6% of the FOV, so clicks on
+        // a drawn object's visible edge missed it.
+        const D = dsoDisplay(o);
+        const rad = Math.max(D.dispMaj / 2, Math.min(PLANET.fov * 0.015, 1.2));
         if (sep < rad && sep / rad < dbest) { dbest = sep / rad; di = i; dsep = sep; }
       }
       if (di >= 0) {
@@ -28413,7 +28502,7 @@ void main() {
         if (o.a) t += " ・ " + o.a;
         t += "。" + o.x;
         t += "（クリック位置から " + dsep.toFixed(2) + "°）";
-        el.textContent = t;
+        showIdentCard(dsoCardData(o, dsep), t);
         return "dso";
       }
     }
@@ -28424,11 +28513,33 @@ void main() {
       // catalog each say so, instead of the old blanket
       // "not found" that also fired while the data was still
       // in flight (Moon's report).
-      const metTxt = pickMeteor(_pkSpin);
-      if (metTxt) { el.textContent = metTxt; return "meteor"; }
-      if (!PLANET.showDSO) { el.textContent = "星雲・星団（DSO）の表示が OFF です。「星雲・星団（DSO）」にチェックを入れてください（調べる対象は「星雲・星団（DSO）」です）"; return "none"; }
-      if (!getDSOCatalog()) { el.textContent = "星雲・星団（DSO）のデータを読み込み中です。届くまで少し待ってから、もう一度クリックしてください"; return "none"; }
-      el.textContent = "クリック位置に星雲・星団（DSO）は見つかりませんでした（調べる対象は「星雲・星団（DSO）」です）"; return "none";
+      const met = pickMeteor(_pkSpin);
+      if (met) { showIdentCard(met.card, met.text); return "meteor"; }
+      if (!PLANET.showDSO) {
+        const msg = "星雲・星団（DSO）の表示が OFF です。「星雲・星団（DSO）」にチェックを入れてください（調べる対象は「星雲・星団（DSO）」です）";
+        showIdentCard({ name: "星雲・星団（DSO）の表示が OFF です", catch: "クリックで調べる対象：星雲・星団（DSO）", data: [], secs: [["表示のしかた", "プラネタリウムの区分にある「星雲・星団（DSO）」にチェックを入れると、星雲・星団が空に重なって描かれます。"]] }, msg);
+        return "none";
+      }
+      if (!getDSOCatalog()) {
+        const msg = "星雲・星団（DSO）のデータを読み込み中です。届くまで少し待ってから、もう一度クリックしてください";
+        showIdentCard({ name: "星雲・星団（DSO）のデータを読み込み中です", catch: "クリックで調べる対象：星雲・星団（DSO）", data: [], secs: [["あと少しお待ちください", "データが届くまでは、クリックしても説明は出ません。届きしだい、クリックで説明が出るようになります。"]] }, msg);
+        return "none";
+      }
+      // Ver.20261202-41: a miss names the NEAREST DSO and its
+      // angular distance, in the card -- a bare "not found" left
+      // Moon unable to tell whether anything had happened at all.
+      let msg = "クリック位置に星雲・星団（DSO）は見つかりませんでした（調べる対象は「星雲・星団（DSO）」です）";
+      const missData = [];
+      let missBody = "クリックした位置に、表示中の星雲・星団（DSO）はありませんでした。";
+      if (ni >= 0) {
+        const no = DSO.cat[ni];
+        msg += "。一番近いのは " + no.i + (no.n ? " " + no.n : "") + "（約" + nsep.toFixed(1) + "°先）です";
+        missData.push(["一番近い天体", no.i + (no.n ? " " + no.n : "")], ["クリック位置から", "約" + nsep.toFixed(1) + "°"]);
+        missBody += "一番近いのは " + no.i + (no.n ? " " + no.n : "") + " で、クリック位置から約 " + nsep.toFixed(1) + "° 離れています。";
+      }
+      missBody += "探したい天体があるときは「天体ファインダー」で選ぶと、その方向へ飛べます。";
+      showIdentCard({ name: "星雲・星団（DSO）は見つかりませんでした", catch: "クリックで調べる対象：星雲・星団（DSO）", data: missData, secs: [["見つけるには", missBody]] }, msg);
+      return "none";
     }
     let bi = -1, bd = -2;
     for (let i = 0; i < cat.n; i++) {
@@ -28436,7 +28547,11 @@ void main() {
       if (d > bd) { bd = d; bi = i; }
     }
     const sep = Math.acos(clamp2(bd, -1, 1)) / DEG;
-    if (sep > 3) { el.textContent = "クリック方向の3°以内にカタログ星はありません（最も近い星まで " + sep.toFixed(1) + "°）"; return "none"; }
+    if (sep > 3) {
+      const msg = "クリック方向の3°以内にカタログ星はありません（最も近い星まで " + sep.toFixed(1) + "°）";
+      showIdentCard({ name: "星は見つかりませんでした", catch: "クリックで調べる対象：星", data: [["最も近い星まで", "約" + sep.toFixed(1) + "°"]], secs: [["見つけるには", "クリックした方向の3°以内にカタログ星はありませんでした。星の近くをクリックするか、「天体ファインダー」で固有名のある星を選ぶと、その方向へ飛べます。"]] }, msg);
+      return "none";
+    }
     const bv = cat.bv[bi];
     let t = (cat.names[bi] ? cat.names[bi] + "：" : "（固有名なし）") + cat.mag[bi].toFixed(2) + "等 ・ B−V " + (bv >= 0 ? "+" : "") + bv.toFixed(2);
     if (bv > -0.4 && bv < 2.0) t += " ・ 推定表面温度 約" + (Math.round(4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)) / 10) * 10).toLocaleString() + " K";
@@ -28457,8 +28572,226 @@ void main() {
     const mu = Math.hypot(cat.pmra[bi], cat.pmdec[bi]);
     if (mu >= 1) t += " ・ 固有運動 " + mu.toFixed(mu >= 100 ? 0 : 1) + " ミリ秒角/年";
     t += " ・ クリック位置から " + sep.toFixed(2) + "°";
-    el.textContent = t;
+    showIdentCard(starCardData(cat, bi, sep), t);
     return "star";
+  }
+  // ================================================================
+  // Ver.20261202-41: finder spotlight + object finder.
+  // The spotlight is a ring plus a soft central glow placed on
+  // the finder target -- like pointing a light at the sky and
+  // saying "ここだよ". It pulses gently and is REMOVED (not just
+  // hidden) after about 1.8 s. Ring and light only: no text is
+  // ever drawn on the sky.
+  // ================================================================
+  var SPOT = { grp: null, ring: null, dot: null, t0: 0 };
+  var SPOT_DOT_VERT = [
+    "varying vec2 vUv;",
+    "void main() {",
+    "  vUv = uv * 2.0 - 1.0;",
+    "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
+    "}"
+  ].join("\n");
+  var SPOT_DOT_FRAG = [
+    "varying vec2 vUv;",
+    "uniform float uA;",
+    "void main() {",
+    "  float r2 = dot(vUv, vUv);",
+    "  if (r2 > 1.0) discard;",
+    "  gl_FragColor = vec4(1.0, 0.93, 0.78, exp(-r2 * 3.2) * uA);",
+    "}"
+  ].join("\n");
+  function clearSpotlight() {
+    if (SPOT.grp) {
+      if (SPOT.grp.parent) SPOT.grp.parent.remove(SPOT.grp);
+      SPOT.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    }
+    SPOT.grp = null; SPOT.ring = null; SPOT.dot = null;
+  }
+  function showSpotlight(raDeg, decDeg, ringDeg) {
+    if (!PLANET.prec) return;
+    clearSpotlight();
+    const F = dsoFrame({ r: raDeg, d: decDeg, p: 0 }, 2790);
+    const grp = new Group();
+    const c = new Vector3(F.cx, F.cy, F.cz);
+    const mx = new Vector3(F.mx, F.my, F.mz);
+    // dsoFrame's (major, minor, centre) axes are left-handed
+    // (major x minor = -centre), which is fine for the DSO quads
+    // built vertex by vertex, but a basis matrix for a quaternion
+    // must be right-handed -- so the minor axis is negated here
+    // (the ring and the glow are symmetric, so nothing changes
+    // visually).
+    const qx = new Vector3(-F.qx, -F.qy, -F.qz);
+    grp.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(mx, qx, c.clone().normalize()));
+    grp.position.copy(c);
+    const R = 2790 * Math.tan(Math.max(ringDeg, 0.3) * DEG);
+    const pts = [];
+    for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; pts.push(new Vector3(Math.cos(a) * R, Math.sin(a) * R, 0)); }
+    const ring = new Line(new BufferGeometry().setFromPoints(pts),
+      new LineBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0, depthWrite: false }));
+    ring.frustumCulled = false;
+    grp.add(ring);
+    const dot = new Mesh(new PlaneGeometry(R * 1.2, R * 1.2), new ShaderMaterial({
+      uniforms: { uA: { value: 0 } }, vertexShader: SPOT_DOT_VERT, fragmentShader: SPOT_DOT_FRAG,
+      transparent: true, depthWrite: false, blending: AdditiveBlending
+    }));
+    dot.frustumCulled = false;
+    grp.add(dot);
+    PLANET.prec.add(grp);
+    SPOT.grp = grp; SPOT.ring = ring; SPOT.dot = dot; SPOT.t0 = 0; // the clock starts on the first rendered frame (below)
+  }
+  function updateSpotlight(now) {
+    if (!SPOT.grp) return;
+    if (!PLANET.on) { clearSpotlight(); return; }
+    if (!SPOT.t0) { SPOT.t0 = now; return; } // Ver.20261202-41: count the 1.8 s from first visibility, so a slow first frame cannot eat the whole effect
+    const t = (now - SPOT.t0) / 1800;
+    if (t >= 1) { clearSpotlight(); return; }
+    const fadeIn = Math.min(1, t / 0.12);
+    const fadeOut = t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1;
+    const a = fadeIn * fadeOut * (0.78 + 0.22 * Math.sin(now * 0.018)); // a gentle pulse
+    SPOT.ring.material.opacity = 0.9 * a;
+    SPOT.dot.material.uniforms.uA.value = 0.5 * a;
+    SPOT.grp.scale.setScalar(1 + 0.045 * Math.sin(now * 0.014));
+  }
+  // ---- the finder itself ----------------------------------------
+  // One dropdown in the planetarium section (existing select UI):
+  // constellations (88), DSOs (561, grouped by catalogue, bright
+  // first), named stars (37) and meteor showers. Choosing an
+  // entry turns the view to the object through the same yaw /
+  // pitch the drag control writes, fits the field of view to the
+  // object, pauses time through the play/pause button's own path,
+  // lights the spotlight, and opens the same zukan card the click
+  // identification uses. Moon: 「それが無いと探し出せない」.
+  var _finderSig = "";
+  function buildFinderOptions() {
+    const sel = $("selFinder");
+    if (!sel) return;
+    const cat = getStarCatalog();
+    const dso = getDSOCatalog();
+    const sig = (cat ? "c" : "-") + (dso ? "d" : "-");
+    if (sig === _finderSig) return;
+    _finderSig = sig;
+    const cur = sel.value;
+    sel.innerHTML = "";
+    const ph = document.createElement("option");
+    ph.value = ""; ph.textContent = "天体を選んで飛ぶ…";
+    sel.appendChild(ph);
+    const group = (label) => { const g = document.createElement("optgroup"); g.label = label; sel.appendChild(g); return g; };
+    const opt = (g, v, label) => { const o = document.createElement("option"); o.value = v; o.textContent = label; g.appendChild(o); };
+    if (cat && cat.constInfo && cat.constInfo.length) {
+      const infos = cat.constInfo.slice().sort((a, b) => a.ja < b.ja ? -1 : 1);
+      const g = group("星座（" + infos.length + "）");
+      for (const ci of infos) opt(g, "const:" + ci.id, ci.ja);
+    }
+    if (dso) {
+      const byMag = (a, b) => (a[0].m == null ? 99 : a[0].m) - (b[0].m == null ? 99 : b[0].m);
+      const defs = [["メシエ天体", (o) => o.i.charAt(0) === "M"], ["カルドウェル天体", (o) => o.i.charAt(0) === "C"], ["NGC天体（ハーシェル400ほか）", (o) => o.i.indexOf("NGC") === 0]];
+      for (const [label, pred] of defs) {
+        const list = DSO.cat.map((o, i) => [o, i]).filter(([o]) => pred(o)).sort(byMag);
+        if (!list.length) continue;
+        const g = group(label + "（" + list.length + "）");
+        for (const [o, i] of list) opt(g, "dso:" + i, o.i + (o.n ? " " + o.n : "") + (o.m != null ? "（" + o.m.toFixed(1) + "等）" : ""));
+      }
+    }
+    if (cat && cat.names) {
+      const idxs = Object.keys(cat.names).map(Number).filter((i) => cat.names[i]);
+      idxs.sort((a, b) => cat.mag[a] - cat.mag[b]);
+      if (idxs.length) {
+        const g = group("星（固有名のある" + idxs.length + "星）");
+        for (const i of idxs) opt(g, "star:" + i, cat.names[i] + "（" + cat.mag[i].toFixed(1) + "等）");
+      }
+    }
+    const gSh = group("流星群（放射点）");
+    for (const sh of SHOWERS) opt(gSh, "shower:" + sh.id, sh.name);
+    if (cur) sel.value = cur;
+  }
+  var _fdV = new Vector3(), _fdW = new Vector3(), _fdQ = new Quaternion(), _fdQi = new Quaternion();
+  // Turn the view to a direction given in the precession frame
+  // (the frame the star / DSO vectors live in). Returns the
+  // target's altitude in degrees (negative = below the horizon).
+  function flyToPrecVec(v, fovDeg) {
+    scene.updateMatrixWorld(true);
+    _fdW.copy(v);
+    if (PLANET.prec) _fdW.applyQuaternion(PLANET.prec.quaternion);
+    PLANET.spin.getWorldQuaternion(_fdQ);
+    _fdW.applyQuaternion(_fdQ).normalize();
+    PLANET.pitch = clamp2(Math.asin(clamp2(_fdW.y, -1, 1)), -1.45, 1.55);
+    PLANET.yaw = Math.atan2(_fdW.x, -_fdW.z);
+    if (fovDeg) { PLANET.fov = clamp2(fovDeg, 0.5, 100); camera.fov = PLANET.fov; camera.updateProjectionMatrix(); }
+    return Math.asin(clamp2(_fdW.y, -1, 1)) / DEG;
+  }
+  function finderBelowNote(alt) {
+    return ["いまは地平線の下です", "この天体は、いまの時刻・地点では地平線の下にあります（高度 約" + Math.round(alt) + "°）。視線はその方向を向いていますが、空には見えません。日時や地点を変えると見えるようになります。"];
+  }
+  function finderGo() {
+    const sel = $("selFinder");
+    if (!sel || !sel.value) return;
+    if (!PLANET.on) { setPlanetarium(true); if (!PLANET.on) return; } // catalog still loading: the pending-enter hook retries
+    buildFinderOptions();
+    const parts = sel.value.split(":");
+    const kind = parts[0], key = parts[1];
+    const cat = getStarCatalog();
+    const pauseTime = () => { if (S.playing) $("btnPlay").click(); }; // the existing pause path: the button flips S.playing and its own label
+    if (kind === "dso") {
+      if (!getDSOCatalog()) { log("🔭 星雲・星団（DSO）のデータを読み込み中です。届いてから選んでください", "cool"); return; }
+      const o = DSO.cat[+key];
+      if (!o) return;
+      const D = dsoDisplay(o);
+      eqLocalVec(o.r, o.d, 1, _fdV);
+      const alt = flyToPrecVec(_fdV, clamp2(D.dispMaj * 3, 3, 45));
+      pauseTime();
+      showSpotlight(o.r, o.d, Math.max(D.dispMaj * 0.8, 0.8));
+      const d = dsoCardData(o, null);
+      if (alt < 0) d.secs = (d.secs || []).concat([finderBelowNote(alt)]);
+      showIdentCard(d, o.i + (o.n ? " " + o.n : "") + " へ視線を向けました");
+    } else if (kind === "star") {
+      const i = +key;
+      if (!cat || !cat.names[i]) return;
+      const pp = [0, 0], dt = (starEpochBuilt === null ? 2000 : starEpochBuilt) - 2000;
+      pmPos(cat.ra[i], cat.dec[i], cat.pmra[i], cat.pmdec[i], dt, pp);
+      eqLocalVec(pp[0], pp[1], 1, _fdV);
+      const alt = flyToPrecVec(_fdV, 15);
+      pauseTime();
+      showSpotlight(pp[0], pp[1], 1.2);
+      const d = starCardData(cat, i, null);
+      if (alt < 0) d.secs = (d.secs || []).concat([finderBelowNote(alt)]);
+      showIdentCard(d, cat.names[i] + " へ視線を向けました");
+    } else if (kind === "const") {
+      const segs = PLANET.constSegs && PLANET.constSegs[key];
+      const ci = cat && cat.constInfo.find((c) => c.id === key);
+      if (!segs || !segs.length || !ci) return;
+      _fdV.set(0, 0, 0);
+      for (const p of segs) _fdV.add(p);
+      _fdV.normalize();
+      let ext = 0;
+      for (const p of segs) { const a = Math.acos(clamp2(_fdV.dot(_fdW.copy(p).normalize()), -1, 1)) / DEG; if (a > ext) ext = a; }
+      let raC = Math.atan2(-_fdV.z, _fdV.x) / DEG; if (raC < 0) raC += 360;
+      const decC = Math.asin(clamp2(_fdV.y, -1, 1)) / DEG;
+      const alt = flyToPrecVec(_fdV, clamp2(ext * 2.3, 18, 100));
+      pauseTime();
+      highlightConstellation(key);
+      showSpotlight(raC, decC, Math.max(ext * 1.05, 2));
+      openConstCard(key);
+      if (alt < 0) {
+        const note = ci.ja + "は、いまの時刻・地点では地平線の下にあります（高度 約" + Math.round(alt) + "°）。日時や地点を変えると見えるようになります。";
+        const el = $("planStarInfo"); if (el) el.textContent = note;
+        log("🔭 " + note, "cool");
+      }
+    } else if (kind === "shower") {
+      const sh = SHOWERS.find((x) => x.id === key);
+      if (!sh) return;
+      // Radiant coordinates live in the spin (of-date) frame --
+      // convert into the precession frame for the flight.
+      eqLocalVec(sh.ra, sh.dec, 1, _fdV);
+      if (PLANET.prec) _fdV.applyQuaternion(_fdQi.copy(PLANET.prec.quaternion).invert());
+      let raP = Math.atan2(-_fdV.z, _fdV.x) / DEG; if (raP < 0) raP += 360;
+      const decP = Math.asin(clamp2(_fdV.y, -1, 1)) / DEG;
+      const alt = flyToPrecVec(_fdV, 50);
+      pauseTime();
+      showSpotlight(raP, decP, 3);
+      const d = showerCardData(sh);
+      if (alt < 0) d.secs = (d.secs || []).concat([finderBelowNote(alt)]);
+      showIdentCard(d, sh.name + "の放射点へ視線を向けました");
+    }
   }
   // Ver.20261202-35: the planetarium landscape — 4 silhouette
   // layers in the design language of the Snow Moon homepage sky
@@ -28766,12 +29099,14 @@ void main() {
       // the layer was simply absent and clicks falsely answered
       // "not found" (Moon's report).
       if (!window.ES_DSO) { const ei = $("planStarInfo"); if (ei) ei.textContent = "星雲・星団（DSO）のデータを読み込み中です…（届くまで少しお待ちください）"; }
+      buildFinderOptions(); // Ver.20261202-41
       log("\u{1F52D} プラネタリウム ON（栃木県大田原市・北緯36.87° 東経140.02° の空）", "cool");
     } else {
       PLANET.on = false;
       PLANET.eclipse = false; // Ver.20261202-22: leaving the planetarium also leaves the ground eclipse view
       const bv = $("btnEclipseView"); if (bv) bv.classList.remove("on");
       clearConstHighlight();
+      clearSpotlight(); // Ver.20261202-41
       camera.fov = 46;
       camera.near = 0.05;
       camera.far = 9000;
@@ -28805,7 +29140,7 @@ void main() {
   // ?v=<version> query so a new release always replaces the browser cache.
   // Bump APP_VER_Q together with the version on EVERY release (same value
   // as the ?v= queries in index.html).
-  var APP_VER_Q = "?v=20261202-40";
+  var APP_VER_Q = "?v=20261202-41";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
@@ -28831,13 +29166,14 @@ void main() {
     document.head.appendChild(sc);
   }
   function onLazyArrived(name) {
-    if (name === "stars") { if (typeof buildSpaceSky === "function" && SPACE_SKY && !SPACE_SKY.group) buildSpaceSky(); mwBuildInBackground(); } // Ver.20261202-39: chunked MW build starts with the space sky
+    if (name === "stars") { if (typeof buildSpaceSky === "function" && SPACE_SKY && !SPACE_SKY.group) buildSpaceSky(); mwBuildInBackground(); buildFinderOptions(); } // Ver.20261202-39: chunked MW build starts with the space sky
     else if (name === "elevation") { decodeElev(); initDisaster(); }
     else if (name === "borders") dzBuildBorders();
     else if (name === "quakes") dzFillQuakes();
     else if (name === "storms") dzFillStorms();
     else if (name === "dso") { // Ver.20261202-38
       attachDSO();
+      buildFinderOptions(); // Ver.20261202-41: the finder's DSO group appears with the data
       // Ver.20261202-40: if the loading note is still up, replace
       // it with a ready note (never clobber an identification).
       const ei = $("planStarInfo");
@@ -29413,7 +29749,19 @@ void main() {
     $("btnHelp").onclick = () => openHelp(null);
     $("btnHelpClose").onclick = closeHelp;
     $("helpOverlay").addEventListener("click", (e) => { if (e.target === $("helpOverlay")) closeHelp(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeHelp(); closeZukan(); } });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeHelp(); closeZukan(); }
+      // Ver.20261202-41: "M" (Menu) toggles the whole left panel --
+      // the same action as the たたむ／ひらく button. It does not
+      // fire while typing (an input / textarea / select has focus,
+      // or an IME composition is running) or with Ctrl / Alt /
+      // Meta held, so it never steals a browser or text shortcut.
+      if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) {
+        const ae = document.activeElement;
+        const tag = ae ? ae.tagName : "";
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") setPanelFold(!$("panel").classList.contains("folded"));
+      }
+    });
     document.querySelectorAll(".helpLink").forEach((b) => b.onclick = () => openHelp(b.dataset.help));
     $("btnShot").onclick = savePNG;
     // Ver.20261202-31: 📅 date jump next to 写真を保存. Fields start on the
@@ -29462,7 +29810,8 @@ void main() {
     $("chkPlanCompass").onchange = (e) => { PLANET.showCompass = e.target.checked; };
     $("chkPlanSunMoon").onchange = (e) => { PLANET.showSunMoon = e.target.checked; };
     document.querySelectorAll(".secToggle").forEach((btn) => {
-      btn.onclick = () => {
+      btn.onclick = (ev) => {
+        if (ev && ev.detail > 0) btn.blur(); // Ver.20261202-41: same Space-key re-trigger guard as the fold button
         const sec = btn.closest("section.foldsec");
         if (!sec) return;
         const closed = sec.classList.toggle("closed");
@@ -30770,6 +31119,7 @@ void main() {
     if (PLANET.on) { // Ver.20261202-18: planetarium camera (observer at the origin, looking around)
       PLANET.spin.rotation.y = -planetLST();
       updatePlanReadout(performance.now()); // Ver.20261202-36: scholar coordinate readout
+      updateSpotlight(performance.now()); // Ver.20261202-41: finder spotlight fade
       updateEclipseSky(); // Ver.20261202-22: Sun/Moon markers follow the sim geometry
       camera.position.set(0, 0, 0);
       const _cp = Math.cos(PLANET.pitch);
