@@ -27496,22 +27496,113 @@ void main() {
     if (gmst < 0) gmst += 360;
     return (gmst + PLANET.LON) * DEG;
   }
+  // Ver.20261202-35: the planetarium landscape — 4 silhouette
+  // layers in the design language of the Snow Moon homepage sky
+  // (its LAND table / drawLandLayer / drawTree): far layers are
+  // paler navy and low, near layers darker and higher, and the two
+  // near layers carry conifer trees in the layer colour darkened
+  // (x0.7), so each layer reads as one silhouette. Each layer is a
+  // curved band ringing the observer (360 deg, seamless: the ridge
+  // is a sum of three sines with integer wavenumbers — the direct
+  // analogue of the homepage's 3-sine ridge recipe — so the
+  // profile is periodic), hanging from the ridge line down to
+  // y=-450 so the under-horizon sky stays hidden by depth.
+  // Deterministic (fixed seed): the same landscape on every load.
+  // Bands and trees are merged into one static geometry with
+  // vertex colours (a few thousand triangles, no per-frame cost).
+  var PLAN_LAND = [
+    // radius, colour, ridge base elevation (deg), amplitude (deg),
+    // sine wavenumbers, sine weights [w2, w3], tree spacing (deg,
+    // 0 = no trees), tree height range (deg). Far to near,
+    // mirroring the homepage LAND order, palette and proportions.
+    { r: 2778, col: 0x29387f, base: 1.55, amp: 0.65, k: [3, 8, 15], w: [0.30, 0.10], treeGap: 0, treeH: [0, 0] },
+    { r: 2760, col: 0x1c2966, base: 1.95, amp: 0.82, k: [5, 11, 21], w: [0.35, 0.15], treeGap: 0, treeH: [0, 0] },
+    { r: 2738, col: 0x111c4c, base: 2.30, amp: 0.90, k: [6, 13, 26], w: [0.25, 0.20], treeGap: 7.5, treeH: [0.55, 0.95] },
+    { r: 2710, col: 0x040824, base: 2.50, amp: 0.92, k: [7, 17, 31], w: [0.30, 0.20], treeGap: 2.3, treeH: [0.90, 1.50] }
+  ];
+  var _landSeed = 20261205;
+  function landRand() { _landSeed = (_landSeed * 16807) % 2147483647; return _landSeed / 2147483647; }
+  function planRidgeY(L, ph, a) {
+    const w1 = 1 - L.w[0] - L.w[1];
+    const e = L.base + L.amp * (w1 * Math.sin(L.k[0] * a + ph[0]) + L.w[0] * Math.sin(L.k[1] * a + ph[1]) + L.w[1] * Math.sin(L.k[2] * a + ph[2]));
+    return L.r * Math.tan(e * DEG);
+  }
+  function buildPlanetLandscape() {
+    const pos = [], col = [];
+    const push = (x, y, z, c) => { pos.push(x, y, z); col.push(c[0], c[1], c[2]); };
+    const tri = (ax, ay, az, bx, by, bz, cx, cy, cz, c) => { push(ax, ay, az, c); push(bx, by, bz, c); push(cx, cy, cz, c); };
+    const rgb = (hex, f) => [((hex >> 16) & 255) / 255 * f, ((hex >> 8) & 255) / 255 * f, (hex & 255) / 255 * f];
+    _landSeed = 20261205;
+    const SEG = 720, BOT = -450;
+    for (const L of PLAN_LAND) {
+      const ph = [landRand() * 6.2832, landRand() * 6.2832, landRand() * 6.2832];
+      const cBand = rgb(L.col, 1), cTree = rgb(L.col, 0.7); // homepage TREE_DARK = 0.7
+      // -- the band: a cylindrical strip whose top edge is the ridge --
+      let prev = null;
+      for (let j = 0; j <= SEG; j++) {
+        const a = (j / SEG) * Math.PI * 2;
+        const sx = Math.sin(a), cz = -Math.cos(a);
+        const cur = { x: L.r * sx, z: L.r * cz, ty: planRidgeY(L, ph, a) };
+        if (prev) {
+          tri(prev.x, BOT, prev.z, cur.x, BOT, cur.z, cur.x, cur.ty, cur.z, cBand);
+          tri(prev.x, BOT, prev.z, cur.x, cur.ty, cur.z, prev.x, prev.ty, prev.z, cBand);
+        }
+        prev = cur;
+      }
+      // -- conifer trees standing on the ridge (near layers only) --
+      // Same 3-tier silhouette as the homepage drawTree: tier base /
+      // apex / half-width as fractions of the tree height s, plus a
+      // small trunk. Trees sit 1.5 units in front of their own band
+      // so they never z-fight it.
+      if (L.treeGap > 0) {
+        const Rt = L.r - 1.5;
+        const tiers = [[0.42, 1.00, 0.200], [0.24, 0.74, 0.264], [0.05, 0.48, 0.328]];
+        for (let aDeg = landRand() * L.treeGap; aDeg < 360; aDeg += L.treeGap * (0.65 + landRand() * 0.9)) {
+          const a = aDeg * DEG;
+          const s = Rt * Math.tan((L.treeH[0] + landRand() * (L.treeH[1] - L.treeH[0])) * DEG);
+          const yB = planRidgeY(L, ph, a) - s * 0.04; // root slightly into the ridge
+          const pt = (da, y) => [Rt * Math.sin(a + da), y, -Rt * Math.cos(a + da)];
+          for (const t of tiers) {
+            const hw = (t[2] * s) / Rt; // half-width as an azimuth offset
+            const lp = pt(-hw, yB + t[0] * s), rp = pt(hw, yB + t[0] * s), ap = pt(0, yB + t[1] * s);
+            tri(lp[0], lp[1], lp[2], rp[0], rp[1], rp[2], ap[0], ap[1], ap[2], cTree);
+          }
+          const hwT = (0.03 * s) / Rt; // trunk
+          const tl = pt(-hwT, yB - 0.10 * s), tr2 = pt(hwT, yB - 0.10 * s), tl2 = pt(-hwT, yB), tr3 = pt(hwT, yB);
+          tri(tl[0], tl[1], tl[2], tr2[0], tr2[1], tr2[2], tr3[0], tr3[1], tr3[2], cTree);
+          tri(tl[0], tl[1], tl[2], tr3[0], tr3[1], tr3[2], tl2[0], tl2[1], tl2[2], cTree);
+        }
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+    const m = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }));
+    m.frustumCulled = false;
+    return m;
+  }
   function buildPlanetarium() {
     PLANET.built = true;
     const grp = new Group();
     grp.visible = false;
     PLANET.group = grp;
     scene.add(grp);
-    // ground: a dark disc just below eye level hides everything
-    // under the horizon by depth; a faint ring marks the horizon.
-    const disc = new Mesh(new CircleGeometry(2790, 72), new MeshBasicMaterial({ color: 0x05090f }));
+    // ground: Ver.20261202-35 — a 4-layer landscape silhouette
+    // (mountain ridges + conifer trees, buildPlanetLandscape below)
+    // rings the observer and hides everything under the horizon by
+    // depth; a dark floor disc in the nearest layer's colour closes
+    // the view when looking down. (Until -34 the ground was a flat
+    // dark disc plus a thin horizon ring, which read as a plain
+    // black band.) The landscape is parented to grp, the
+    // non-spinning frame: the sky turns with sidereal time, the
+    // ground stays fixed to the local horizon. The ground eclipse
+    // view shares this ground (its Sun/Moon markers ride the spin
+    // group, the ground does not).
+    const disc = new Mesh(new CircleGeometry(2790, 72), new MeshBasicMaterial({ color: 0x040824 }));
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = -2;
     grp.add(disc);
-    const ring = new Mesh(new RingGeometry(2740, 2790, 72), new MeshBasicMaterial({ color: 0x2a4a7d, transparent: true, opacity: 0.5, side: DoubleSide }));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -1.8;
-    grp.add(ring);
+    grp.add(buildPlanetLandscape());
     // celestial sphere: base maps the local embedding onto the
     // horizon frame (x = east, y = up, z = south) for latitude LAT;
     // the spin group turns it about the celestial pole by -LST.
@@ -27713,7 +27804,7 @@ void main() {
   // ?v=<version> query so a new release always replaces the browser cache.
   // Bump APP_VER_Q together with the version on EVERY release (same value
   // as the ?v= queries in index.html).
-  var APP_VER_Q = "?v=20261202-34";
+  var APP_VER_Q = "?v=20261202-35";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
