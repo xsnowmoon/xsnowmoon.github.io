@@ -507,22 +507,52 @@ window.CADGeom = (() => {
       const p2 = fn(clone.x2, clone.y2);
       clone.x1 = p1.x; clone.y1 = p1.y; clone.x2 = p2.x; clone.y2 = p2.y;
     } else if (clone.type === 'rect') {
-      const p1 = fn(clone.x, clone.y);
-      const p2 = fn(clone.x + clone.w, clone.y + clone.h);
-      clone.x = Math.min(p1.x, p2.x);
-      clone.y = Math.min(p1.y, p2.y);
-      clone.w = Math.abs(p2.x - p1.x);
-      clone.h = Math.abs(p2.y - p1.y);
+      // 4隅すべてを写す。写した後も軸平行な矩形なら rect のまま、
+      // 任意角度の回転などで軸平行でなくなったら、形を保つため
+      // 閉じたポリライン（4点）へ変換する（旧実装は対角2点だけで
+      // 軸平行枠に戻していたため、45°回転で矩形が壊れていた）
+      const corners = [
+        fn(clone.x, clone.y),
+        fn(clone.x + clone.w, clone.y),
+        fn(clone.x + clone.w, clone.y + clone.h),
+        fn(clone.x, clone.y + clone.h)
+      ];
+      const xs = corners.map(p => p.x), ys = corners.map(p => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const EPS = 1e-6;
+      const axisAligned = corners.every(p =>
+        (Math.abs(p.x - minX) < EPS || Math.abs(p.x - maxX) < EPS) &&
+        (Math.abs(p.y - minY) < EPS || Math.abs(p.y - maxY) < EPS));
+      if (axisAligned) {
+        clone.x = minX; clone.y = minY;
+        clone.w = maxX - minX; clone.h = maxY - minY;
+      } else {
+        const poly = { ...clone, type: 'polyline', points: corners, closed: true };
+        delete poly.x; delete poly.y; delete poly.w; delete poly.h;
+        return poly;
+      }
     } else if (clone.type === 'circle' || (clone.type === 'hatch' && clone.shape === 'circle')) {
       const c = fn(clone.cx, clone.cy);
       clone.cx = c.x; clone.cy = c.y;
     } else if (clone.type === 'arc') {
-      const c = fn(clone.cx, clone.cy);
-      const sPt = fn(clone.cx + clone.r * Math.cos(clone.startAngle), clone.cy + clone.r * Math.sin(clone.startAngle));
-      const ePt = fn(clone.cx + clone.r * Math.cos(clone.endAngle), clone.cy + clone.r * Math.sin(clone.endAngle));
+      const ocx = clone.cx, ocy = clone.cy;
+      const c = fn(ocx, ocy);
+      const sPt = fn(ocx + clone.r * Math.cos(clone.startAngle), ocy + clone.r * Math.sin(clone.startAngle));
+      const ePt = fn(ocx + clone.r * Math.cos(clone.endAngle), ocy + clone.r * Math.sin(clone.endAngle));
       clone.cx = c.x; clone.cy = c.y;
       clone.startAngle = Math.atan2(sPt.y - c.y, sPt.x - c.x);
       clone.endAngle = Math.atan2(ePt.y - c.y, ePt.x - c.x);
+      // 鏡像（行列式が負＝向きが反転する変換）では、円弧の回る向きも
+      // 反転する。始点・終点を入れ替えないと反対側の弧（補弧）になる
+      const bx = fn(ocx + 1, ocy);
+      const by = fn(ocx, ocy + 1);
+      const det = (bx.x - c.x) * (by.y - c.y) - (bx.y - c.y) * (by.x - c.x);
+      if (det < 0) {
+        const tmp = clone.startAngle;
+        clone.startAngle = clone.endAngle;
+        clone.endAngle = tmp;
+      }
     } else if (clone.type === 'blockref') {
       // 基準点と2軸の先端を fn で写し、angle / scale / flip を復元する（平行移動・回転・一様拡大・鏡像に対応）
       const ang0 = clone.angle || 0, sc0 = clone.scale || 1, fx0 = clone.flip ? -1 : 1;
@@ -548,7 +578,15 @@ window.CADGeom = (() => {
       clone.rotation = Math.atan2(ex.y - c.y, ex.x - c.x);
     } else if (clone.type === 'polyline' || clone.type === 'leader' || clone.type === 'hatch' || clone.type === 'spline') {
       clone.points = (clone.points || []).map(p => fn(p.x, p.y));
-    } else if (clone.type === 'text' || clone.type === 'point' || clone.type === 'table') {
+    } else if (clone.type === 'text') {
+      // 基点の移動に加え、文字の向き（rotation）も変換に追随させる。
+      // 現在の文字方向ベクトルの写像先から、新しい向きを求める
+      const rot0 = clone.rotation || 0;
+      const p = fn(clone.x, clone.y);
+      const dirPt = fn(clone.x + Math.cos(rot0), clone.y + Math.sin(rot0));
+      clone.x = p.x; clone.y = p.y;
+      clone.rotation = Math.atan2(dirPt.y - p.y, dirPt.x - p.x);
+    } else if (clone.type === 'point' || clone.type === 'table') {
       const p = fn(clone.x, clone.y);
       clone.x = p.x; clone.y = p.y;
     }

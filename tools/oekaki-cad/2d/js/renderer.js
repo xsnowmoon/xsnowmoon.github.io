@@ -372,7 +372,17 @@ window.CADRenderer = (() => {
       ctx.setLineDash([]);
       const fontSize = Math.max(10, (ent.height || 10) * scaleVal);
       ctx.font = `${fontSize}px sans-serif`;
-      ctx.fillText(ent.text, sp.x, sp.y);
+      if (ent.rotation) {
+        // 文字の向き（rotation）を描画に反映する。画面はY軸が反転して
+        // いるため、回転角の符号を反転して基点まわりに回す
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.rotate(-ent.rotation);
+        ctx.fillText(ent.text, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.fillText(ent.text, sp.x, sp.y);
+      }
     } else if (ent.type === 'table') {
       drawTable(ctx, ent, color, toScreen, scaleVal);
     } else if (ent.type === 'point') {

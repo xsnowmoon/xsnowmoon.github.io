@@ -33,7 +33,8 @@
     try {
       var s = S();
       var snapSheets = (s.sheets || []).map(function (sh) {
-        return sh.id === s.activeSheetId ? Object.assign({}, sh, { entities: [] }) : sh;
+        var base = window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh;
+        return sh.id === s.activeSheetId ? Object.assign({}, base, { entities: [] }) : base;
       });
       var snap = JSON.stringify({ layers: s.layers, entities: s.entities, blocks: s.blocks || {}, settings: s.settings, sheets: snapSheets, activeSheetId: s.activeSheetId });
       if (snap.length <= 4000000) localStorage.setItem("selene_2d_complete_v2", snap);
@@ -73,6 +74,8 @@
     applySheetView(sh);
     persist();
     refreshTabs();
+    // 履歴はシートごと：切り替え先シートの履歴でUndo/Redoボタンを更新する
+    if (window.__updateUndoRedoButtons) window.__updateUndoRedoButtons();
     redraw();
   }
   window.__switchSheet = switchSheet;

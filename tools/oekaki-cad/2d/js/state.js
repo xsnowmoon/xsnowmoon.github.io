@@ -101,17 +101,51 @@ window.CADRuntime = {
 
 window.uid = () => 'ent_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6);
 
-window.saveHistory = function () {
+// アクティブシートのオブジェクトを返す
+window.__activeSheetObj = function () {
+  return (window.CADState.sheets || []).find(function (x) { return x.id === window.CADState.activeSheetId; }) || null;
+};
+
+// ---- 履歴（シートごとに分離。エントリには図形＋レイヤー＋ブロックを含める） ----
+// アクティブシートの履歴スタックを返す（無ければ作る）
+window.__histStacks = function () {
+  const sh = window.__activeSheetObj();
+  if (!sh) return null;
+  if (!Array.isArray(sh._hist)) sh._hist = [];
+  if (!Array.isArray(sh._redo)) sh._redo = [];
+  return { hist: sh._hist, redo: sh._redo };
+};
+
+// 現在の状態を履歴エントリ（JSON文字列）として切り取る
+window.__takeEntry = function () {
   if (window.__syncSheet) window.__syncSheet();
-  window.CADState.history.push(JSON.stringify(window.CADState.entities));
-  if (window.CADState.history.length > 80) window.CADState.history.shift();
-  window.CADState.redoStack = [];
+  return JSON.stringify({
+    e: window.CADState.entities,
+    l: window.CADState.layers,
+    b: window.CADState.blocks || {},
+    al: window.CADState.activeLayerId
+  });
+};
+
+// シートを保存用に複製する（履歴スタックは保存対象に含めない）
+window.__stripSheetForSave = function (sh) {
+  if (!sh) return sh;
+  const c = Object.assign({}, sh);
+  delete c._hist;
+  delete c._redo;
+  return c;
+};
+
+// 自動保存だけを行う（履歴には積まない）
+window.__persistAutosave = function () {
+  if (window.__syncSheet) window.__syncSheet();
   if (window.CADState.settings.autoSave) {
     try {
       const snapSheets = (window.CADState.sheets || []).map(function (sh) {
+        const base = window.__stripSheetForSave(sh);
         return sh.id === window.CADState.activeSheetId
-          ? Object.assign({}, sh, { entities: [] })
-          : sh;
+          ? Object.assign(base, { entities: [] })
+          : base;
       });
       const snap = JSON.stringify({
         layers: window.CADState.layers,
@@ -128,4 +162,21 @@ window.saveHistory = function () {
       }
     } catch (_) {}
   }
+};
+
+// 全シートの履歴を消去する（新規作成・全消去用）
+window.__clearHistory = function () {
+  (window.CADState.sheets || []).forEach(function (sh) { sh._hist = []; sh._redo = []; });
+  window.CADState.history = [];
+  window.CADState.redoStack = [];
+};
+
+window.saveHistory = function () {
+  const st = window.__histStacks();
+  if (st) {
+    st.hist.push(window.__takeEntry());
+    if (st.hist.length > 80) st.hist.shift();
+    st.redo.length = 0;
+  }
+  window.__persistAutosave();
 };

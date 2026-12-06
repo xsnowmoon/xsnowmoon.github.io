@@ -46,9 +46,14 @@
   function updateUndoRedoButtons() {
     const u = document.getElementById('btnUndo');
     const rd = document.getElementById('btnRedo');
-    if (u) u.disabled = s().history.length === 0;
-    if (rd) rd.disabled = s().redoStack.length === 0;
+    const st = window.__histStacks ? window.__histStacks() : null;
+    const hLen = st ? st.hist.length : s().history.length;
+    const rLen = st ? st.redo.length : s().redoStack.length;
+    if (u) u.disabled = hLen === 0;
+    if (rd) rd.disabled = rLen === 0;
   }
+  // シート切替時など、他ファイルからボタン状態を更新できるように公開する
+  window.__updateUndoRedoButtons = updateUndoRedoButtons;
 
   function zoomExtentsView() {
     const w = canvas.width || wrap.clientWidth || 800;
@@ -186,25 +191,92 @@
     panel.style.display = 'block';
   }
 
-  function undo() {
-    if (s().history.length === 0) return;
-    s().redoStack.push(JSON.stringify(s().entities));
-    s().entities = JSON.parse(s().history.pop());
+  // 履歴エントリを現在の状態へ適用する。
+  // 通常エントリ {e,l,b,al} はアクティブシートの図形・全体のレイヤー・
+  // ブロックを戻す。{full} エントリはJSON読込前の全体（シート構成ごと）を戻す
+  function applyHistoryEntry(entry) {
+    if (!entry) return;
+    if (Array.isArray(entry)) {
+      // 旧形式（図形だけの配列）への互換
+      s().entities = entry;
+    } else if (entry.full) {
+      const f = entry.full;
+      if (f.layers) s().layers = f.layers;
+      if (f.blocks) s().blocks = f.blocks;
+      if (f.al) s().activeLayerId = f.al;
+      if (f.sheets && f.sheets.length) {
+        s().sheets = f.sheets;
+        const act = s().sheets.find(x => x.id === f.activeSheetId) || s().sheets[0];
+        s().activeSheetId = act.id;
+        s().entities = act.entities || [];
+        if (window.__applySheetView) window.__applySheetView(act);
+      } else if (f.e) {
+        s().entities = f.e;
+      }
+      if (window.__refreshSheetTabs) window.__refreshSheetTabs();
+    } else {
+      if (entry.e) s().entities = entry.e;
+      if (entry.l) s().layers = entry.l;
+      if (entry.b) s().blocks = entry.b;
+      if (entry.al && s().layers.some(l => l.id === entry.al)) s().activeLayerId = entry.al;
+    }
     if (window.__syncSheet) window.__syncSheet();
     s().selectedIds.clear();
+    if (typeof renderLayers === 'function') renderLayers();
     updatePropPanel();
+  }
+
+  // 全体状態（シート構成ごと）を履歴エントリとして切り取る
+  function takeFullEntry() {
+    if (window.__syncSheet) window.__syncSheet();
+    return JSON.stringify({
+      full: {
+        sheets: (s().sheets || []).map(sh => window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh),
+        activeSheetId: s().activeSheetId,
+        layers: s().layers,
+        blocks: s().blocks || {},
+        al: s().activeLayerId,
+        e: s().entities
+      }
+    });
+  }
+
+  function undo() {
+    const st = window.__histStacks ? window.__histStacks() : null;
+    if (!st || st.hist.length === 0) return;
+    let entry = null;
+    try { entry = JSON.parse(st.hist[st.hist.length - 1]); } catch (_) {}
+    const isFull = !!(entry && entry.full);
+    // 全体復元エントリを戻すときは、Redo用にも全体を控える
+    const redoEntry = isFull ? takeFullEntry() : window.__takeEntry();
+    st.hist.pop();
+    st.redo.push(redoEntry);
+    applyHistoryEntry(entry);
+    if (isFull) {
+      // シートごと入れ替わったので、Redo用エントリは復元後の
+      // アクティブシートのスタックへ移し替える
+      const nst = window.__histStacks ? window.__histStacks() : null;
+      if (nst && nst !== st) nst.redo.push(redoEntry);
+    }
     updateUndoRedoButtons();
     logCmd('元に戻しました (Undo)');
     drawNow();
   }
 
   function redo() {
-    if (s().redoStack.length === 0) return;
-    s().history.push(JSON.stringify(s().entities));
-    s().entities = JSON.parse(s().redoStack.pop());
-    if (window.__syncSheet) window.__syncSheet();
-    s().selectedIds.clear();
-    updatePropPanel();
+    const st = window.__histStacks ? window.__histStacks() : null;
+    if (!st || st.redo.length === 0) return;
+    let entry = null;
+    try { entry = JSON.parse(st.redo[st.redo.length - 1]); } catch (_) {}
+    const isFull = !!(entry && entry.full);
+    const histEntry = isFull ? takeFullEntry() : window.__takeEntry();
+    st.redo.pop();
+    st.hist.push(histEntry);
+    applyHistoryEntry(entry);
+    if (isFull) {
+      const nst = window.__histStacks ? window.__histStacks() : null;
+      if (nst && nst !== st) nst.hist.push(histEntry);
+    }
     updateUndoRedoButtons();
     logCmd('やり直しました (Redo)');
     drawNow();
@@ -799,9 +871,16 @@
           s().entities.push({ id: window.uid(), type: 'ellipse', layerId, cx: draft[0].x, cy: draft[0].y, rx, ry, rotation: 0, lineType: 'continuous', lineWidth: lw });
           updateUndoRedoButtons();
           logCmd(`楕円を作成しました (半径X ${rx.toFixed(1)} / 半径Y ${ry.toFixed(1)})`);
+          r().draftPoints = [];
+          setTool('select');
+        } else {
+          // 半径が小さすぎる場合は無言で消さず、理由を知らせて
+          // 中心は保持したまま半径点の指定をやり直せるようにする
+          showToast('楕円を作成できません：縦・横どちらの半径も0.1mm以上必要です。中心から離して指定してください');
+          logCmd('楕円の指定が小さすぎるため作成しませんでした（半径は縦・横とも0.1mm以上）');
+          r().draftPoints = [draft[0]];
+          document.getElementById('cmdPrompt').textContent = '半径点（反対側コーナー）を指定:';
         }
-        r().draftPoints = [];
-        setTool('select');
       } else {
         document.getElementById('cmdPrompt').textContent = '半径点（反対側コーナー）を指定:';
       }
@@ -838,7 +917,13 @@
         if (draft.length === 1) {
           document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
         } else if (draft.length === 2) {
-          const l1 = draft[0], l2 = draft[1];
+          const l1 = draft[0];
+          // 2本目の向きを1本目に揃える。向きが逆のままだと
+          // 始点同士・終点同士の平均が重なり、長さ0の点になってしまう
+          const dotDir = (l1.x2 - l1.x1) * (draft[1].x2 - draft[1].x1) + (l1.y2 - l1.y1) * (draft[1].y2 - draft[1].y1);
+          const l2 = dotDir < 0
+            ? { x1: draft[1].x2, y1: draft[1].y2, x2: draft[1].x1, y2: draft[1].y1 }
+            : draft[1];
           window.saveHistory();
           s().entities.push({
             id: window.uid(), type: 'line', layerId: 'center', lineType: 'center', lineWidth: 0.18,
@@ -1050,6 +1135,11 @@
     } else if (tool === 'corner') {
       const hit = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
       if (hit) {
+        // 同じ線分を2回選ぶと待ち状態から抜けられなくなるため防ぐ
+        if (draft.length > 0 && draft[0].ent.id === hit.id) {
+          showToast('同じ線分です。もう1本、別の線分をクリックしてください');
+          return;
+        }
         draft.push({ ent: hit, click: { x: wx, y: wy } });
         if (draft.length === 1) {
           document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
@@ -1077,6 +1167,11 @@
     } else if (tool === 'fillet') {
       const hit = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
       if (hit) {
+        // 同じ線分を2回選ぶと待ち状態から抜けられなくなるため防ぐ
+        if (draft.length > 0 && draft[0].ent.id === hit.id) {
+          showToast('同じ線分です。もう1本、別の線分をクリックしてください');
+          return;
+        }
         draft.push({ ent: hit, click: { x: wx, y: wy } });
         if (draft.length === 1) {
           document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
@@ -1114,6 +1209,11 @@
     } else if (tool === 'chamfer') {
       const hit = [...s().entities].reverse().find(e => e.type === 'line' && g().hitTestEntity(e, wx, wy, tol));
       if (hit) {
+        // 同じ線分を2回選ぶと待ち状態から抜けられなくなるため防ぐ
+        if (draft.length > 0 && draft[0].ent.id === hit.id) {
+          showToast('同じ線分です。もう1本、別の線分をクリックしてください');
+          return;
+        }
         draft.push({ ent: hit, click: { x: wx, y: wy } });
         if (draft.length === 1) {
           document.getElementById('cmdPrompt').textContent = '2本目の線分をクリック:';
@@ -1238,8 +1338,13 @@
         if (target.type === 'line') {
           const dx = target.x2 - target.x1, dy = target.y2 - target.y1;
           const len2 = dx * dx + dy * dy || 1;
-          let t = ((wx - target.x1) * dx + (wy - target.y1) * dy) / len2;
-          t = Math.max(0.02, Math.min(0.98, t));
+          // クリック位置そのもので切断する（旧実装は端から2%内側に
+          // 寄せていたため、端付近で最大2%ずれていた）
+          const t = Math.max(0, Math.min(1, ((wx - target.x1) * dx + (wy - target.y1) * dy) / len2));
+          if (t <= 1e-4 || t >= 1 - 1e-4) {
+            showToast('線分の端付近では切断できません');
+            return;
+          }
           const bp = { x: target.x1 + dx * t, y: target.y1 + dy * t };
           window.saveHistory();
           const idx = s().entities.indexOf(target);
@@ -1327,7 +1432,13 @@
           logCmd('線分を消去しました');
         } else {
           cuts.sort((a, b) => a.t - b.t);
-          const allPts = [{ x: target.x1, y: target.y1 }, ...cuts.map(c => c.pt), { x: target.x2, y: target.y2 }];
+          // 1点に3本以上の線が交わると同じ位置の切断点が重なる。
+          // 重なった切断点をまとめないと長さ0の線分が残ってしまう
+          const uniqCuts = [];
+          for (const c of cuts) {
+            if (!uniqCuts.length || Math.abs(c.t - uniqCuts[uniqCuts.length - 1].t) > 1e-9) uniqCuts.push(c);
+          }
+          const allPts = [{ x: target.x1, y: target.y1 }, ...uniqCuts.map(c => c.pt), { x: target.x2, y: target.y2 }];
           let hitSegIdx = 0;
           let minD = Infinity;
           for (let i = 0; i < allPts.length - 1; i++) {
@@ -1338,6 +1449,8 @@
           s().entities = s().entities.filter(e => e.id !== target.id);
           for (let i = 0; i < allPts.length - 1; i++) {
             if (i === hitSegIdx) continue;
+            // 長さ0（に等しい）線分は残さない
+            if (g().dist(allPts[i].x, allPts[i].y, allPts[i + 1].x, allPts[i + 1].y) < 1e-7) continue;
             s().entities.push({ ...target, id: window.uid(), x1: allPts[i].x, y1: allPts[i].y, x2: allPts[i + 1].x, y2: allPts[i + 1].y });
           }
           updateUndoRedoButtons();
@@ -1705,8 +1818,9 @@
     }
     if (r().isDraggingSelection) {
       const moved = r().dragStartWorld && (Math.abs(r().pointer.snapWx - r().dragStartWorld.x) > 1e-4 || Math.abs(r().pointer.snapWy - r().dragStartWorld.y) > 1e-4);
-      if (!moved && s().history.length > 0) {
-        s().history.pop();
+      if (!moved) {
+        const st = window.__histStacks ? window.__histStacks() : null;
+        if (st && st.hist.length > 0) st.hist.pop();
       }
       r().isDraggingSelection = false;
       r().dragStartWorld = null;
@@ -2014,6 +2128,9 @@
       drawNow();
       return;
     }
+    // Ctrl/Meta との組み合わせ（Ctrl+C=コピー、Ctrl+P=印刷など）は
+    // ブラウザ標準の動作に任せ、1キーだけのツールショートカットは発動させない
+    if (e.ctrlKey || e.metaKey) return;
 
     const key = e.key.toLowerCase();
     if (e.key === 'Escape') {
@@ -2025,6 +2142,20 @@
         s().entities.push({ id: window.uid(), type: s().tool === 'spline' ? 'spline' : 'polyline', layerId: s().activeLayerId, points: [...r().draftPoints], closed: false, lineType: 'continuous', lineWidth: s().settings.defaultLineWidth });
         r().draftPoints = [];
         updateUndoRedoButtons();
+        setTool('select');
+      } else if (s().tool === 'hatch' && r().draftPoints.length >= 3) {
+        // キャンバスにフォーカスがあるときも Enter で確定できるようにする
+        // （コマンド入力欄フォーカス時と同じ処理）
+        window.saveHistory();
+        s().entities.push({ id: window.uid(), type: 'hatch', layerId: 'hatch', shape: 'poly', points: [...r().draftPoints], pattern: r().hatchPattern, spacing: r().hatchSpacing, opacity: 0.65 });
+        r().draftPoints = [];
+        updateUndoRedoButtons();
+        setTool('select');
+        logCmd('指定領域にハッチング（網掛け）を作成しました');
+      } else if (s().tool === 'area' && r().draftPoints.length >= 3) {
+        const info = g().calcPolygonAreaAndPerimeter(r().draftPoints, true);
+        logCmd(`【計測面積】 面積 = ${info.area.toFixed(2)} mm² (${(info.area / 1e6).toFixed(6)} m²) | 周長 = ${info.perimeter.toFixed(2)} mm${info.centroid ? ` | 重心 = (${info.centroid.x.toFixed(2)}, ${info.centroid.y.toFixed(2)})` : ''}`);
+        r().draftPoints = [];
         setTool('select');
       } else if (s().tool === 'line' && r().draftPoints.length > 0) {
         r().draftPoints = [];
@@ -2129,9 +2260,17 @@
     const target = s().layers.find(l => l.id !== layer.id);
     if (!confirm(`レイヤー「${layer.name}」を削除しますか？\n所属する図形は「${target.name}」へ移動します。`)) return;
     window.saveHistory();
-    // 下絵（underlay）はレイヤーと一緒に削除する（他の図形は移動）
-    s().entities = s().entities.filter(ent => !(ent.layerId === layer.id && ent.type === 'underlay'));
-    s().entities.forEach(ent => { if (ent.layerId === layer.id) ent.layerId = target.id; });
+    // 下絵（underlay）はレイヤーと一緒に削除する（他の図形は移動）。
+    // アクティブシートだけでなく全シートの図形を対象にする
+    // （他シートの図形が消えたレイヤーを参照したまま残らないように）
+    (s().sheets || []).forEach(sh => {
+      const ents = (sh.id === s().activeSheetId) ? s().entities : sh.entities;
+      if (!ents) return;
+      const kept = ents.filter(ent => !(ent.layerId === layer.id && ent.type === 'underlay'));
+      kept.forEach(ent => { if (ent.layerId === layer.id) ent.layerId = target.id; });
+      if (sh.id === s().activeSheetId) s().entities = kept; else sh.entities = kept;
+    });
+    if (window.__syncSheet) window.__syncSheet();
     s().layers = s().layers.filter(l => l.id !== layer.id);
     if (s().activeLayerId === layer.id) s().activeLayerId = target.id;
     renderLayers();
@@ -2144,11 +2283,14 @@
   document.getElementById('btnAddLayer').addEventListener('click', () => {
     const name = prompt('新規レイヤー名:', `レイヤー ${s().layers.length}`);
     if (!name) return;
+    // レイヤーの追加もUndoで戻せるよう履歴に積む
+    window.saveHistory();
     const colors = ['#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
     const id = 'layer_' + Date.now();
     s().layers.push({ id, name, color: colors[s().layers.length % colors.length], visible: true, locked: false, frozen: false, lineWidth: 0.25 });
     s().activeLayerId = id;
     renderLayers();
+    updateUndoRedoButtons();
   });
 
   function updatePropPanel() {
@@ -2326,6 +2468,7 @@
         <div class="prop-row"><label>X 座標</label><input type="number" step="any" data-k="x" value="${ent.x.toFixed(2)}"></div>
         <div class="prop-row"><label>Y 座標</label><input type="number" step="any" data-k="y" value="${ent.y.toFixed(2)}"></div>
         <div class="prop-row"><label>文字高さ</label><input type="number" step="any" data-k="height" value="${ent.height || 10}"></div>
+        <div class="prop-row"><label>回転角 (度)</label><input type="number" step="any" id="propTextRot" value="${((ent.rotation || 0) * 180 / Math.PI).toFixed(1)}"></div>
       `;
     }
 
@@ -2343,6 +2486,10 @@
     panel.querySelector('#propLineWidth')?.addEventListener('change', e => { window.saveHistory(); ent.lineWidth = parseFloat(e.target.value); updateUndoRedoButtons(); drawNow(); });
     panel.querySelector('#propDia')?.addEventListener('change', e => { window.saveHistory(); ent.r = Math.max(0.1, parseFloat(e.target.value) / 2); updatePropPanel(); updateUndoRedoButtons(); drawNow(); });
     panel.querySelector('#propText')?.addEventListener('change', e => { window.saveHistory(); ent.text = e.target.value; updateUndoRedoButtons(); drawNow(); });
+    panel.querySelector('#propTextRot')?.addEventListener('change', e => {
+      const deg = parseFloat(e.target.value);
+      if (!isNaN(deg)) { window.saveHistory(); ent.rotation = deg * Math.PI / 180; updatePropPanel(); updateUndoRedoButtons(); drawNow(); }
+    });
     panel.querySelector('#propArrowStyle')?.addEventListener('change', e => { window.saveHistory(); ent.arrowStyle = e.target.value; updateUndoRedoButtons(); drawNow(); });
     panel.querySelector('#propHatchPattern')?.addEventListener('change', e => { window.saveHistory(); ent.pattern = e.target.value; updateUndoRedoButtons(); drawNow(); });
     panel.querySelector('#btnFlipDimDir')?.addEventListener('click', () => {
@@ -2900,7 +3047,7 @@
   canvas.width = wrap.clientWidth || 800;
   canvas.height = wrap.clientHeight || 600;
   loadFlangeSample();
-  s().history = [];
+  if (window.__clearHistory) window.__clearHistory();
   updateUndoRedoButtons();
 
   /* ===== Ver.20261204.2.27 追加：表（部品表）・ピッタリ移動補助・自動再生デモ =====
@@ -3163,7 +3310,7 @@
     s().activeSheetId = 'sheet_main';
     s().entities = ents;
     s().selectedIds = new Set();
-    s().history = [];
+    if (window.__clearHistory) window.__clearHistory();
     if (window.__refreshSheetTabs) window.__refreshSheetTabs();
     drawNow();
   }

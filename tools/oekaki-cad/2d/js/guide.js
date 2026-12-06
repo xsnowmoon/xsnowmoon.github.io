@@ -841,7 +841,8 @@ window.CADGuide = (() => {
     S().activeSheetId = 'sheet_main';
     S().entities = ents;
     S().selectedIds = new Set();
-    S().history = [];
+    if (window.__clearHistory) window.__clearHistory();
+    if (window.__updateUndoRedoButtons) window.__updateUndoRedoButtons();
     if (window.__refreshSheetTabs) window.__refreshSheetTabs();
     redraw();
   }

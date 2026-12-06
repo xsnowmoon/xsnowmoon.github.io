@@ -11,7 +11,9 @@ window.CADIO = (() => {
   function exportJson() {
     const s = window.CADState;
     if (window.__syncSheet) window.__syncSheet();
-    const data = JSON.stringify({ version: '2.1', app: 'SELENE 2D CAD Offline', layers: s.layers, entities: s.entities, blocks: s.blocks || {}, sheets: s.sheets || [], activeSheetId: s.activeSheetId || null }, null, 2);
+    // 履歴スタック（_hist/_redo）は保存対象に含めない
+    const sheetsOut = (s.sheets || []).map(sh => window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh);
+    const data = JSON.stringify({ version: '2.1', app: 'SELENE 2D CAD Offline', layers: s.layers, entities: s.entities, blocks: s.blocks || {}, sheets: sheetsOut, activeSheetId: s.activeSheetId || null }, null, 2);
     downloadBlob(new Blob([data], { type: 'application/json' }), 'selene_2d_drawing.json');
   }
 
@@ -699,7 +701,9 @@ window.CADIO = (() => {
           entities.push({
             id: window.uid(), type: 'text', layerId: 'dim',
             x: parseFloat(props['10'] || 0), y: parseFloat(props['20'] || 0),
-            height: parseFloat(props['40'] || 8), text: props['1'] || 'TEXT'
+            height: parseFloat(props['40'] || 8), text: props['1'] || 'TEXT',
+            // 回転角（グループコード50・度）があれば文字の向きとして取り込む
+            ...(props['50'] ? { rotation: parseFloat(props['50']) * Math.PI / 180 } : {})
           });
         }
       } else {
@@ -2230,12 +2234,26 @@ window.CADIO = (() => {
             window.CADMapImport.importGeoJsonData(parsed, file.name, onDone);
             return;
           }
-          window.saveHistory();
+          // 読込前の全体状態（シート構成・レイヤー・ブロックごと）を控える。
+          // 置き換えで履歴スタックごと消えてしまうため、控えた全体状態は
+          // 読込後の新しいアクティブシートの履歴に積み、Undoで丸ごと
+          // 戻せるようにする（従来は図形だけしか戻らなかった）
+          if (window.__syncSheet) window.__syncSheet();
+          const prevFull = JSON.stringify({
+            full: {
+              sheets: (window.CADState.sheets || []).map(sh => window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh),
+              activeSheetId: window.CADState.activeSheetId,
+              layers: window.CADState.layers,
+              blocks: window.CADState.blocks || {},
+              al: window.CADState.activeLayerId,
+              e: window.CADState.entities
+            }
+          });
           if (parsed.layers) window.CADState.layers = parsed.layers;
           if (parsed.entities) window.CADState.entities = parsed.entities;
           if (parsed.sheets && parsed.sheets.length) {
-            window.CADState.sheets = parsed.sheets;
-            const act = parsed.sheets.find(x => x.id === parsed.activeSheetId) || parsed.sheets[0];
+            window.CADState.sheets = parsed.sheets.map(sh => window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh);
+            const act = window.CADState.sheets.find(x => x.id === parsed.activeSheetId) || window.CADState.sheets[0];
             window.CADState.activeSheetId = act.id;
             window.CADState.entities = act.entities || [];
             /* 2.40: シートごとに保存された表示（倍率・パン）があれば戻す */
@@ -2247,6 +2265,14 @@ window.CADIO = (() => {
           if (window.__refreshSheetTabs) window.__refreshSheetTabs();
           window.CADState.blocks = parsed.blocks || {};
           window.CADState.selectedIds.clear();
+          const loadStacks = window.__histStacks ? window.__histStacks() : null;
+          if (loadStacks) {
+            loadStacks.hist.push(prevFull);
+            if (loadStacks.hist.length > 80) loadStacks.hist.shift();
+            loadStacks.redo.length = 0;
+          }
+          if (window.__persistAutosave) window.__persistAutosave();
+          if (window.__updateUndoRedoButtons) window.__updateUndoRedoButtons();
           onDone(file.name, window.CADState.entities.length, '');
           return;
         }
@@ -2320,7 +2346,38 @@ window.CADIO = (() => {
       const c = ent.color || layer.color;
       const sw = ent.lineWidth || layer.lineWidth || 0.25;
       const dash = ent.lineType === 'dashed' ? 'stroke-dasharray="4,3"' : (ent.lineType === 'center' ? 'stroke-dasharray="8,2,1,2"' : '');
-      if (ent.type === 'line' || ent.type === 'dim') svg += `  <line x1="${ent.x1}" y1="${-ent.y1}" x2="${ent.x2}" y2="${-ent.y2}" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'line') svg += `  <line x1="${ent.x1}" y1="${-ent.y1}" x2="${ent.x2}" y2="${-ent.y2}" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
+      if (ent.type === 'dim') {
+        // 寸法は元の線分位置の1本線ではなく、寸法線・引出線・矢印・
+        // 寸法値を画面表示（drawDimension）と同じ要素で出力する
+        const gp = window.CADGeom.getDimPoints(ent);
+        const ahLen = Number(s.settings.dimArrowLen) || 3;
+        const th = Number(s.settings.dimTextHeight) || 5;
+        const val = ent.overrideText || `${window.CADGeom.dist(ent.x1, ent.y1, ent.x2, ent.y2).toFixed(2)} mm`;
+        const extEnd = (px, py, d) => {
+          const vx = d.x - px, vy = d.y - py;
+          const L = Math.hypot(vx, vy) || 1;
+          return { x: d.x + vx / L * 2, y: d.y + vy / L * 2 };
+        };
+        const e1 = extEnd(ent.x1, ent.y1, gp.d1), e2 = extEnd(ent.x2, ent.y2, gp.d2);
+        svg += `  <line x1="${ent.x1}" y1="${-ent.y1}" x2="${e1.x.toFixed(3)}" y2="${(-e1.y).toFixed(3)}" stroke="${c}" stroke-width="${sw}" />\n`;
+        svg += `  <line x1="${ent.x2}" y1="${-ent.y2}" x2="${e2.x.toFixed(3)}" y2="${(-e2.y).toFixed(3)}" stroke="${c}" stroke-width="${sw}" />\n`;
+        svg += `  <line x1="${gp.d1.x.toFixed(3)}" y1="${(-gp.d1.y).toFixed(3)}" x2="${gp.d2.x.toFixed(3)}" y2="${(-gp.d2.y).toFixed(3)}" stroke="${c}" stroke-width="${sw}" />\n`;
+        const dux = gp.d2.x - gp.d1.x, duy = gp.d2.y - gp.d1.y;
+        const dLen = Math.hypot(dux, duy) || 1;
+        const ux = dux / dLen, uy = duy / dLen;
+        const hw = ahLen * Math.tan(0.35);
+        const arrow = (tip, sgn) => {
+          const bx = tip.x + sgn * ux * ahLen, by = tip.y + sgn * uy * ahLen;
+          return `  <polygon points="${(bx + gp.nx * hw).toFixed(3)},${(-(by + gp.ny * hw)).toFixed(3)} ${tip.x.toFixed(3)},${(-tip.y).toFixed(3)} ${(bx - gp.nx * hw).toFixed(3)},${(-(by - gp.ny * hw)).toFixed(3)}" fill="${c}" />\n`;
+        };
+        svg += arrow(gp.d1, 1);
+        svg += arrow(gp.d2, -1);
+        const midX = (gp.d1.x + gp.d2.x) / 2 + gp.nx * th * 0.4;
+        const midY = (gp.d1.y + gp.d2.y) / 2 + gp.ny * th * 0.4;
+        const escVal = String(val).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        svg += `  <text x="${midX.toFixed(3)}" y="${(-midY).toFixed(3)}" fill="${c}" font-size="${th}">${escVal}</text>\n`;
+      }
       if (ent.type === 'xline') {
         const [a, bPt] = window.CADGeom.getXlineSpan(ent, 2000);
         svg += `  <line x1="${a.x}" y1="${-a.y}" x2="${bPt.x}" y2="${-bPt.y}" stroke="${c}" stroke-dasharray="6,4" stroke-width="${sw}" />\n`;
@@ -2378,7 +2435,11 @@ window.CADIO = (() => {
         }
       }
       if (ent.type === 'polyline' && ent.points) svg += `  <polyline points="${ent.points.map(p => `${p.x},${-p.y}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" ${dash} />\n`;
-      if (ent.type === 'text') svg += `  <text x="${ent.x}" y="${-ent.y}" fill="${c}" font-size="${ent.height || 10}">${ent.text}</text>\n`;
+      if (ent.type === 'text') {
+        // 文字の回転（rotation）もSVGへ反映する（画面はY反転のため符号反転）
+        const rotAttr = ent.rotation ? ` transform="rotate(${(-ent.rotation * 180 / Math.PI).toFixed(3)} ${ent.x} ${-ent.y})"` : '';
+        svg += `  <text x="${ent.x}" y="${-ent.y}" fill="${c}" font-size="${ent.height || 10}"${rotAttr}>${ent.text}</text>\n`;
+      }
       if (ent.type === 'leader' && ent.points && ent.points.length >= 2) {
         const ptsStr = ent.points.map(p => `${p.x},${-p.y}`).join(' ');
         const last = ent.points[ent.points.length - 1];
@@ -2393,13 +2454,85 @@ window.CADIO = (() => {
   function exportDxf() {
     const s = window.CADState;
     const lines = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC', '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(s.layers.length)];
+    // ヘッダは R12 (AC1009) のままにする。R12 で表現できない図形
+    // （ELLIPSE / XLINE / HATCH）は、R12 の図形（LINE / CIRCLE 等）へ
+    // 近似変換して出力する方針（厳格なソフトでも開け、自前パーサーへも
+    // そのまま読み戻せる）。ヘッダだけを上げるとテーブル構造と食い違い、
+    // かえって開けなくなるため引き上げはしない
     const layerNameMap = {};
+    const usedLayerNames = new Set();
     s.layers.forEach((l, idx) => {
-      const cleanName = l.name.replace(/[^a-zA-Z0-9_-]/g, '_') || `LAYER_${idx}`;
+      // R12 のレイヤー名は英数字と _- のみ・最大31文字。日本語名を
+      // 単純置換すると全て「___」になって同名化し、再読込で統合されて
+      // しまうため、読める部分を残しつつ必ず重ならない名前を作る
+      let base = String(l.name || '').replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+      if (!base) base = `LAYER_${idx + 1}`;
+      base = base.slice(0, 24);
+      let cleanName = base, k = 1;
+      while (usedLayerNames.has(cleanName.toLowerCase())) { k++; cleanName = `${base}_${k}`; }
+      usedLayerNames.add(cleanName.toLowerCase());
       layerNameMap[l.id] = cleanName;
       lines.push('0', 'LAYER', '2', cleanName, '70', '0', '62', String(idx === 0 ? 7 : (idx === 1 ? 1 : (idx === 2 ? 3 : 4))), '6', 'CONTINUOUS');
     });
     lines.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
+
+    const dxfLine = (ln, x1, y1, x2, y2) => {
+      lines.push('0', 'LINE', '8', ln, '10', Number(x1).toFixed(4), '20', Number(y1).toFixed(4), '30', '0.0', '11', Number(x2).toFixed(4), '21', Number(y2).toFixed(4), '31', '0.0');
+    };
+    const dxfSolid = (ln, tip, w1, w2) => {
+      lines.push('0', 'SOLID', '8', ln,
+        '10', tip.x.toFixed(4), '20', tip.y.toFixed(4), '30', '0.0',
+        '11', w1.x.toFixed(4), '21', w1.y.toFixed(4), '31', '0.0',
+        '12', w2.x.toFixed(4), '22', w2.y.toFixed(4), '32', '0.0',
+        '13', w2.x.toFixed(4), '23', w2.y.toFixed(4), '33', '0.0');
+    };
+    // ハッチのパターンを境界ポリゴンで切り取った線分の集まりにする
+    const hatchPatternSegments = (poly, pattern, spacing) => {
+      const segs = [];
+      if (pattern === 'dots') {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        poly.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+        const m = Math.max(0.6, spacing * 0.18);
+        for (let gx = Math.ceil(minX / spacing) * spacing; gx <= maxX; gx += spacing) {
+          for (let gy = Math.ceil(minY / spacing) * spacing; gy <= maxY; gy += spacing) {
+            if (window.CADGeom.pointInPolygon(gx, gy, poly)) {
+              segs.push([gx - m, gy, gx + m, gy], [gx, gy - m, gx, gy + m]);
+            }
+          }
+        }
+        return segs;
+      }
+      const angles = pattern === 'cross' ? [45, 135] : pattern === 'horiz' ? [0] : pattern === 'vert' ? [90] : [45];
+      for (const deg of angles) {
+        const rad = deg * Math.PI / 180;
+        const ux = Math.cos(rad), uy = Math.sin(rad);
+        const nx = -uy, ny = ux;
+        let mn = Infinity, mx = -Infinity;
+        poly.forEach(p => { const v = p.x * nx + p.y * ny; if (v < mn) mn = v; if (v > mx) mx = v; });
+        for (let c = Math.ceil(mn / spacing) * spacing; c <= mx; c += spacing) {
+          const ts = [];
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i], b = poly[(i + 1) % poly.length];
+            const da = a.x * nx + a.y * ny - c, db = b.x * nx + b.y * ny - c;
+            if ((da <= 0 && db > 0) || (db <= 0 && da > 0)) {
+              const t = da / (da - db);
+              const ix = a.x + (b.x - a.x) * t, iy = a.y + (b.y - a.y) * t;
+              ts.push(ix * ux + iy * uy);
+            }
+          }
+          ts.sort((p, q) => p - q);
+          for (let i = 0; i + 1 < ts.length; i += 2) {
+            if (ts[i + 1] - ts[i] < 1e-4) continue;
+            segs.push([nx * c + ux * ts[i], ny * c + uy * ts[i], nx * c + ux * ts[i + 1], ny * c + uy * ts[i + 1]]);
+            if (segs.length > 4000) return segs;
+          }
+        }
+      }
+      return segs;
+    };
+    // 無限線を有限線にするための広がり（図面全体を少し超える長さ）
+    const bounds = window.CADGeom.getDrawingBounds(s.entities);
+    const xlineHalf = Math.max(100, Math.hypot((bounds.maxX - bounds.minX) || 0, (bounds.maxY - bounds.minY) || 0));
 
     const dxfEnts = [];
     s.entities.forEach(ent => {
@@ -2408,70 +2541,101 @@ window.CADIO = (() => {
     });
     dxfEnts.forEach(ent => {
       const layerName = layerNameMap[ent.layerId] || '0';
-      if (ent.type === 'line' || ent.type === 'dim') {
-        lines.push('0', 'LINE', '8', layerName, '10', ent.x1.toFixed(4), '20', ent.y1.toFixed(4), '30', '0.0', '11', ent.x2.toFixed(4), '21', ent.y2.toFixed(4), '31', '0.0');
+      if (ent.type === 'line') {
+        dxfLine(layerName, ent.x1, ent.y1, ent.x2, ent.y2);
+      } else if (ent.type === 'dim') {
+        // 寸法は寸法線・引出線・矢印（SOLID）・寸法値（TEXT）で出力する
+        // （従来は元の線分位置の LINE 1本だけで、値も矢印も落ちていた）
+        const gp = window.CADGeom.getDimPoints(ent);
+        const ahLen = Number(s.settings.dimArrowLen) || 3;
+        const th = Number(s.settings.dimTextHeight) || 5;
+        const val = ent.overrideText || `${window.CADGeom.dist(ent.x1, ent.y1, ent.x2, ent.y2).toFixed(2)} mm`;
+        const extEnd = (px, py, d) => {
+          const vx = d.x - px, vy = d.y - py;
+          const L = Math.hypot(vx, vy) || 1;
+          return { x: d.x + vx / L * 2, y: d.y + vy / L * 2 };
+        };
+        const e1 = extEnd(ent.x1, ent.y1, gp.d1), e2 = extEnd(ent.x2, ent.y2, gp.d2);
+        dxfLine(layerName, ent.x1, ent.y1, e1.x, e1.y);
+        dxfLine(layerName, ent.x2, ent.y2, e2.x, e2.y);
+        dxfLine(layerName, gp.d1.x, gp.d1.y, gp.d2.x, gp.d2.y);
+        const dux = gp.d2.x - gp.d1.x, duy = gp.d2.y - gp.d1.y;
+        const dLen = Math.hypot(dux, duy) || 1;
+        const ux = dux / dLen, uy = duy / dLen;
+        const hw = ahLen * Math.tan(0.35);
+        dxfSolid(layerName, gp.d1,
+          { x: gp.d1.x + ux * ahLen + gp.nx * hw, y: gp.d1.y + uy * ahLen + gp.ny * hw },
+          { x: gp.d1.x + ux * ahLen - gp.nx * hw, y: gp.d1.y + uy * ahLen - gp.ny * hw });
+        dxfSolid(layerName, gp.d2,
+          { x: gp.d2.x - ux * ahLen + gp.nx * hw, y: gp.d2.y - uy * ahLen + gp.ny * hw },
+          { x: gp.d2.x - ux * ahLen - gp.nx * hw, y: gp.d2.y - uy * ahLen - gp.ny * hw });
+        const midX = (gp.d1.x + gp.d2.x) / 2 + gp.nx * th * 0.4;
+        const midY = (gp.d1.y + gp.d2.y) / 2 + gp.ny * th * 0.4;
+        lines.push('0', 'TEXT', '8', layerName, '10', midX.toFixed(4), '20', midY.toFixed(4), '30', '0.0', '40', th.toFixed(2), '1', val);
       } else if (ent.type === 'xline') {
+        // XLINE は R13 以降の図形なので、図面範囲を超える有限の LINE にする
         const dx = ent.dx ?? 1, dy = ent.dy ?? 0;
         const len = Math.hypot(dx, dy) || 1;
-        lines.push('0', 'XLINE', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '11', (dx / len).toFixed(6), '21', (dy / len).toFixed(6), '31', '0.0');
+        const ux = dx / len, uy = dy / len;
+        dxfLine(layerName, ent.x - ux * xlineHalf, ent.y - uy * xlineHalf, ent.x + ux * xlineHalf, ent.y + uy * xlineHalf);
       } else if (ent.type === 'circle') {
         lines.push('0', 'CIRCLE', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '40', ent.r.toFixed(4));
       } else if (ent.type === 'arc') {
         lines.push('0', 'ARC', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '40', ent.r.toFixed(4), '50', (ent.startAngle * 180 / Math.PI).toFixed(4), '51', (ent.endAngle * 180 / Math.PI).toFixed(4));
       } else if (ent.type === 'ellipse') {
-        const rot = ent.rotation || 0;
-        let emx, emy, eratio;
-        if (ent.rx >= ent.ry) { emx = ent.rx * Math.cos(rot); emy = ent.rx * Math.sin(rot); eratio = ent.rx > 0 ? ent.ry / ent.rx : 1; }
-        else { emx = -ent.ry * Math.sin(rot); emy = ent.ry * Math.cos(rot); eratio = ent.ry > 0 ? ent.rx / ent.ry : 1; }
-        lines.push('0', 'ELLIPSE', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '11', emx.toFixed(4), '21', emy.toFixed(4), '31', '0.0', '40', eratio.toFixed(6), '41', '0.0', '42', (Math.PI * 2).toFixed(6));
+        // ELLIPSE は R13 以降の図形なので、48分割の LINE 列に近似する
+        // （スプラインの書き出しと同じ方式）
+        const epts = window.CADGeom.getEllipsePoints(ent, 48);
+        for (let i = 0; i < epts.length; i++) {
+          const p1 = epts[i], p2 = epts[(i + 1) % epts.length];
+          dxfLine(layerName, p1.x, p1.y, p2.x, p2.y);
+        }
       } else if (ent.type === 'spline' && ent.points && ent.points.length > 1) {
         const spts = window.CADGeom.getSplinePoints(ent);
         const chain = ent.closed && spts.length > 2 ? [...spts, spts[0]] : spts;
         for (let i = 0; i < chain.length - 1; i++) {
-          const p1 = chain[i], p2 = chain[i + 1];
-          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+          dxfLine(layerName, chain[i].x, chain[i].y, chain[i + 1].x, chain[i + 1].y);
         }
       } else if (ent.type === 'rect') {
         const pts = [[ent.x, ent.y], [ent.x + ent.w, ent.y], [ent.x + ent.w, ent.y + ent.h], [ent.x, ent.y + ent.h]];
         for (let i = 0; i < 4; i++) {
           const p1 = pts[i], p2 = pts[(i + 1) % 4];
-          lines.push('0', 'LINE', '8', layerName, '10', p1[0].toFixed(4), '20', p1[1].toFixed(4), '30', '0.0', '11', p2[0].toFixed(4), '21', p2[1].toFixed(4), '31', '0.0');
+          dxfLine(layerName, p1[0], p1[1], p2[0], p2[1]);
         }
       } else if (ent.type === 'hatch' && (ent.shape === 'circle' || (ent.points && ent.points.length >= 3))) {
-        const hpts = ent.shape === 'circle'
+        // HATCH は R13 以降の図形なので、境界＋パターン線（LINE）で
+        // 近似する。円形ハッチの境界は CIRCLE（R12対応）を使う
+        const isCircle = ent.shape === 'circle';
+        const hpts = isCircle
           ? Array.from({ length: 36 }, (_, k) => { const a = (k / 36) * Math.PI * 2; return { x: ent.cx + ent.r * Math.cos(a), y: ent.cy + ent.r * Math.sin(a) }; })
           : ent.points;
         const pat = ent.pattern || 'diag45';
         const spacing = Math.max(0.1, ent.spacing || 4);
-        lines.push('0', 'HATCH', '8', layerName);
-        if (pat === 'solid') lines.push('2', 'SOLID', '70', '1', '71', '0', '91', '1');
-        else lines.push('2', 'ANSI31', '70', '0', '71', '0', '91', '1');
-        lines.push('92', '3', '72', '0', '73', '1', '93', String(hpts.length));
-        hpts.forEach(p => lines.push('10', p.x.toFixed(4), '20', p.y.toFixed(4)));
-        lines.push('97', '0', '75', '0');
-        if (pat === 'solid') {
-          lines.push('76', '1');
+        if (isCircle) {
+          lines.push('0', 'CIRCLE', '8', layerName, '10', ent.cx.toFixed(4), '20', ent.cy.toFixed(4), '30', '0.0', '40', ent.r.toFixed(4));
         } else {
-          const fams = pat === 'cross' ? [[45, spacing], [135, spacing]]
-            : pat === 'horiz' ? [[0, spacing]]
-            : pat === 'vert' ? [[90, spacing]]
-            : pat === 'dots' ? [[0, spacing], [90, spacing]]
-            : [[45, spacing]];
-          lines.push('76', '1', '52', String(fams[0][0]), '41', '1.0', '77', '0', '78', String(fams.length));
-          fams.forEach(([ang, sp]) => {
-            const rad = ang * Math.PI / 180;
-            lines.push('53', String(ang), '43', '0.0', '44', '0.0', '45', (-Math.sin(rad) * sp).toFixed(4), '46', (Math.cos(rad) * sp).toFixed(4), '79', pat === 'dots' ? '2' : '0');
-            if (pat === 'dots') lines.push('49', '0.0', '49', (-sp).toFixed(4));
-          });
+          for (let i = 0; i < hpts.length; i++) {
+            const p1 = hpts[i], p2 = hpts[(i + 1) % hpts.length];
+            dxfLine(layerName, p1.x, p1.y, p2.x, p2.y);
+          }
         }
-        lines.push('98', '0');
+        if (pat !== 'solid') {
+          hatchPatternSegments(hpts, pat, spacing).forEach(sg => dxfLine(layerName, sg[0], sg[1], sg[2], sg[3]));
+        }
       } else if (ent.type === 'polyline' && ent.points && ent.points.length > 1) {
         for (let i = 0; i < ent.points.length - 1; i++) {
           const p1 = ent.points[i], p2 = ent.points[i + 1];
-          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+          dxfLine(layerName, p1.x, p1.y, p2.x, p2.y);
+        }
+        if (ent.closed && ent.points.length > 2) {
+          const p1 = ent.points[ent.points.length - 1], p2 = ent.points[0];
+          dxfLine(layerName, p1.x, p1.y, p2.x, p2.y);
         }
       } else if (ent.type === 'text') {
-        lines.push('0', 'TEXT', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '40', (ent.height || 10).toFixed(2), '1', ent.text);
+        const txtParts = ['0', 'TEXT', '8', layerName, '10', ent.x.toFixed(4), '20', ent.y.toFixed(4), '30', '0.0', '40', (ent.height || 10).toFixed(2), '1', ent.text];
+        // 文字の回転角があればグループコード50（度）で出力する
+        if (ent.rotation) txtParts.push('50', (ent.rotation * 180 / Math.PI).toFixed(4));
+        lines.push(...txtParts);
       } else if (ent.type === 'table') {
         const colW = ent.colW || [];
         const rows = ent.rows || 0, rowH = ent.rowH || 10;
@@ -2497,7 +2661,7 @@ window.CADIO = (() => {
       } else if (ent.type === 'leader' && ent.points && ent.points.length >= 2) {
         for (let i = 0; i < ent.points.length - 1; i++) {
           const p1 = ent.points[i], p2 = ent.points[i + 1];
-          lines.push('0', 'LINE', '8', layerName, '10', p1.x.toFixed(4), '20', p1.y.toFixed(4), '30', '0.0', '11', p2.x.toFixed(4), '21', p2.y.toFixed(4), '31', '0.0');
+          dxfLine(layerName, p1.x, p1.y, p2.x, p2.y);
         }
         const last = ent.points[ent.points.length - 1];
         if (ent.text) lines.push('0', 'TEXT', '8', layerName, '10', (last.x + 2).toFixed(4), '20', (last.y + 2).toFixed(4), '30', '0.0', '40', (ent.height || 8).toFixed(2), '1', ent.text);
