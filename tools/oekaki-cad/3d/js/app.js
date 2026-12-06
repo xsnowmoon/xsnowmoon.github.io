@@ -34585,6 +34585,15 @@ async function nxBldRun(kind) {
   on("bld-btn-eq", "click", () => nxBldRun("eq"));
   on("bld-btn-wind", "click", () => nxBldRun("wind"));
   on("bld-btn-veh", "click", () => nxBldRun("veh"));
+  const NX_VEH_WEIGHTS = { kyusha: 0.6, sports: 1.4, bike: 0.2, truck: 5, tanker: 10, bus: 11, kei: 0.9, compact: 1.05, suv: 1.6, minivan: 1.7, onebox: 1.8, sedan: 1.4, wagon: 1.5, coupe: 1.35, open: 1.3, pickup: 2 };
+  on("bld-veh-model", "change", () => {
+    const m = nxBldEl("bld-veh-model");
+    if (!m || !m.value) return;
+    const w = nxBldEl("bld-veh-weight"), t = nxBldEl("bld-veh-type");
+    if (w) w.value = NX_VEH_WEIGHTS[m.value] || 2;
+    if (t) t.value = "car";
+    nxBldPlaceVehicle(m.value);
+  });
   on("bld-veh-type", "change", () => {
     const t = nxBldEl("bld-veh-type").value;
     const w = nxBldEl("bld-veh-weight"), c = nxBldEl("bld-veh-count");
@@ -53791,6 +53800,54 @@ function loadDemoPickup() { /* ピックアップトラック 5.3m / 2000kg */
     }
   });
   demoFinish("PickupTruck.selene", 2000);
+}
+
+
+/* 分析車両を今のシーンに登場させる（シーンは消さない）。
+   手順：今のシーンを控える→デモ車両だけのシーンを作って控える→
+   合体して復元→車両をシーンのてっぺん中央へ寄せる。台数分、横に並べる */
+function nxBldPlaceVehicle(key) {
+  const d = DEMO_VEHICLES[key];
+  if (!d) return;
+  const titleEl = document.getElementById("project-title");
+  const savedTitle = titleEl ? titleEl.textContent : "";
+  const saved = serializeScene().filter((x) => x.group !== "分析車両");
+  if (!saved.length) { d.load(); return; }
+  d.load();
+  const veh = serializeScene();
+  const count = Math.max(1, Math.min(6, parseInt((nxBldEl("bld-veh-count") || {}).value, 10) || 1));
+  restoreSceneFromData(saved);
+  const bb = new Box3();
+  nodes.forEach((n) => { if (n.mesh) bb.expandByObject(n.mesh); });
+  const topY = bb.isEmpty() ? 0 : bb.max.y;
+  const cx = bb.isEmpty() ? 0 : (bb.min.x + bb.max.x) / 2;
+  const cz = bb.isEmpty() ? 0 : (bb.min.z + bb.max.z) / 2;
+  // 車両の大きさ（部品位置からの概算：車両は原点付近・地面y=0で作られている）
+  let vx = 0;
+  veh.forEach((v) => { const p = v.position || [0, 0, 0]; vx = Math.max(vx, Math.abs(p[0])); });
+  const vehLen = Math.max(2000, vx * 2);
+  const stamp = Date.now().toString(36);
+  const all = saved.slice();
+  for (let k = 0; k < count; k++) {
+    const idMap = {};
+    veh.forEach((v, i) => { idMap[v.id] = v.id + "_an" + stamp + "_" + k + "_" + i; });
+    const offX = cx + (k - (count - 1) / 2) * (vehLen + 600);
+    veh.forEach((v) => {
+      const c = JSON.parse(JSON.stringify(v));
+      c.id = idMap[v.id];
+      if (c.parentId && idMap[c.parentId]) c.parentId = idMap[c.parentId];
+      if (Array.isArray(c.childIds)) c.childIds = c.childIds.map((x) => idMap[x] || x);
+      c.group = "分析車両";
+      if (!c.parentId && Array.isArray(c.position)) {
+        c.position = [c.position[0] + offX, c.position[1] + topY, c.position[2] + cz];
+      }
+      all.push(c);
+    });
+  }
+  restoreSceneFromData(all);
+  if (titleEl) titleEl.textContent = savedTitle;
+  saveHistorySnapshot();
+  showToast("分析車両を置きました（動かす時は車両を選んで G キー）");
 }
 
 var DEMO_VEHICLES = {

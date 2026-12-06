@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.18";
+  var VERSION = "Ver.20261206.1.20";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -48,7 +48,7 @@
   function analysisVehicle() {
     clickId("btn-analysis");
     setTimeout(function () {
-      var w = document.getElementById("bld-veh-weight");
+      var w = document.getElementById("bld-veh-model") || document.getElementById("bld-veh-weight");
       if (!w) return;
       var el = w;
       for (var i = 0; i < 6 && el; i++) { if (el.querySelector && el.querySelector("#bld-btn-veh")) break; el = el.parentElement; }
