@@ -40708,6 +40708,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   if (e.button !== 0) return;
   if (pointerDownPos.distanceTo(new Vector2(e.clientX, e.clientY)) > 4) return;
   if (transformControls.dragging) return;
+  if (typeof nxMesh !== "undefined" && nxMesh.on) return; // メッシュ編集中は本体の選択を変えない（点クリックで選択解除→編集解除になる事故の防止）
   const rect = renderer.domElement.getBoundingClientRect();
   const _np = nxPaneNDC(e, rect); pointer.x = _np.x; pointer.y = _np.y;
   raycaster.setFromCamera(pointer, activeCamera);
