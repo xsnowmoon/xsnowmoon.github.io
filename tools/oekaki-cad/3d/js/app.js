@@ -39791,6 +39791,45 @@ function nxMeshRefreshEdges() {
   nxMesh.edgeLines.applyMatrix4(nxMesh.node.mesh.matrixWorld);
   scene.add(nxMesh.edgeLines);
 }
+/* 同梱three.jsに含まれていなかった InstancedMesh を補う（メッシュ編集の頂点ハンドル用） */
+var InstancedBufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized, meshPerAttribute = 1) {
+    super(array, itemSize, normalized);
+    this.isInstancedBufferAttribute = true;
+    this.meshPerAttribute = meshPerAttribute;
+  }
+};
+var InstancedMesh = class extends Mesh {
+  constructor(geometry, material, count) {
+    super(geometry, material);
+    this.isInstancedMesh = true;
+    this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count * 16), 16);
+    this.instanceColor = null;
+    this.morphTexture = null;
+    this.count = count;
+    this.frustumCulled = false;
+    const id = new Matrix4();
+    for (let i = 0; i < count; i++) id.toArray(this.instanceMatrix.array, i * 16);
+  }
+  getMatrixAt(index, matrix) { matrix.fromArray(this.instanceMatrix.array, index * 16); }
+  setMatrixAt(index, matrix) { matrix.toArray(this.instanceMatrix.array, index * 16); }
+  raycast(raycaster, intersects) {
+    const matrixWorld = this.matrixWorld;
+    if (this.material === void 0) return;
+    const probe = new Mesh(this.geometry, this.material);
+    const local = new Matrix4();
+    const hits = [];
+    for (let i = 0; i < this.count; i++) {
+      this.getMatrixAt(i, local);
+      probe.matrixWorld.multiplyMatrices(matrixWorld, local);
+      hits.length = 0;
+      probe.raycast(raycaster, hits);
+      for (const h of hits) { h.instanceId = i; h.object = this; intersects.push(h); }
+    }
+  }
+  dispose() { this.dispatchEvent({ type: "dispose" }); }
+  updateMorphTargets() {}
+};
 function nxMeshRefreshHandles() {
   if (nxMesh.handles) { scene.remove(nxMesh.handles); nxMesh.handles.geometry.dispose(); nxMesh.handles.material.dispose(); nxMesh.handles = null; }
   if (!nxMesh.on || !nxMesh.node || !nxMesh.w) return;
