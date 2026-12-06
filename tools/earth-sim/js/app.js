@@ -25134,6 +25134,12 @@ void main() {
     $("btnClockReset").onclick = () => { REL.far = 0; REL.probe = 0; updateBHPanel(); log("⏱ 時計をゼロに戻しました", ""); };
     document.querySelectorAll(".planSeason").forEach((b) => b.onclick = () => planetSeason(parseInt(b.dataset.m, 10), parseInt(b.dataset.d, 10)));
     $("chkPlanLines").onchange = (e) => { PLANET.showLines = e.target.checked; if (PLANET.lines) PLANET.lines.visible = PLANET.showLines; };
+    $("chkPlanGrid").onchange = (e) => { if (PLANET.gridObj) PLANET.gridObj.visible = e.target.checked; };
+    if ($("selMagLimit")) $("selMagLimit").onchange = (e) => setMagLimit(parseFloat(e.target.value)); // Ver.20261202-37
+    $("chkPlanEqLine").onchange = (e) => { if (PLANET.eqObj) PLANET.eqObj.visible = e.target.checked; };
+    $("chkPlanEclLine").onchange = (e) => { if (PLANET.eclObj) PLANET.eclObj.visible = e.target.checked; };
+    $("chkPlanGalLine").onchange = (e) => { if (PLANET.galObj) PLANET.galObj.visible = e.target.checked; };
+    if ($("chkPlanDSO")) $("chkPlanDSO").onchange = (e) => { PLANET.showDSO = e.target.checked; if (DSO.planObj) DSO.planObj.visible = e.target.checked; if (DSO.spaceObj) DSO.spaceObj.visible = e.target.checked; }; // Ver.20261202-38
     $("chkPlanConstNames").onchange = (e) => { PLANET.showConstNames = e.target.checked; };
     $("chkPlanStarNames").onchange = (e) => { PLANET.showStarNames = e.target.checked; };
     $("chkAurora").onchange = (e) => setAurora(e.target.checked); // Ver.20261202-19
@@ -25257,6 +25263,7 @@ void main() {
     removeWormhole(true); // Ver.20261202-23: wormhole / white hole are removed too
     removeWhiteHole(true);
     PLANET.showSunPath = false; PLANET.showMeteors = false; PLANET.showMarsTrail = false; // Ver.20261202-23: the new planetarium extras return to OFF
+    PLANET.showDSO = true; { const c = $("chkPlanDSO"); if (c) c.checked = true; } if (DSO.planObj) DSO.planObj.visible = true; if (DSO.spaceObj) DSO.spaceObj.visible = true; // Ver.20261202-38: DSO returns to its default ON
     for (const cid of ["chkPlanSunPath", "chkPlanMeteors", "chkPlanMarsTrail"]) { const c = $(cid); if (c) c.checked = false; }
     if (SUNPATH.group) SUNPATH.group.visible = false;
     if (MET.group) MET.group.visible = false;
@@ -26879,10 +26886,15 @@ void main() {
   // Ver.20261202-18: real star catalog, space-view sky and the
   // planetarium mode.
   // The bundled catalog (js/data_stars.js, window.ES_STARS) holds
-  // 41,487 real stars (HYG Database v4.1: Hipparcos / Yale Bright
-  // Star / Gliese; apparent magnitude <= 8.0) with B-V colours, the
-  // 88 constellation line figures and label anchors (d3-celestial),
-  // and Japanese names for 37 bright stars. The Milky Way is drawn
+  // 340,780 real stars (Ver.20261202-37: HYG Database v4.1 for the
+  // bright end merged with ESA Gaia DR3 for the faint end;
+  // apparent magnitude -1.44..10.0) with B-V colours AND proper
+  // motions, the 88 constellation line figures and label anchors
+  // (d3-celestial), the proper motions of every line vertex, and
+  // Japanese names for 37 bright stars. Star positions are
+  // epoch-aware: proper motion is applied for the sim date and
+  // the planetarium applies IAU 1976 precession (see
+  // refreshStarEpoch / precQuatForYear below). The Milky Way is drawn
   // with 4,500,000 faint procedural points (Ver.20261202-34: 100x
   // the old 45,000) placed by a density model of the REAL Milky
   // Way along the galactic equator (J2000 galactic -> equatorial
@@ -26891,7 +26903,8 @@ void main() {
   // plus broad halo cross-section, and photo-like colours -- see
   // buildMWTable() below for the model. Points only, no glow band
   // (the ribbon mesh was removed in Ver.20261202-33). This app
-  // shows 41,487 catalogue stars + 4,500,000 Milky Way points.
+  // shows 340,780 catalogue stars + 4,500,000 Milky Way points
+  // (4,840,780 points in total; only the 340,780 are real stars).
   // ================================================================
   var STARCAT = null;
   function getStarCatalog() {
@@ -26900,15 +26913,68 @@ void main() {
     if (!d || !d.data) return null;
     const s = d.data, n = d.count;
     const ra = new Float32Array(n), dec = new Float32Array(n), mag = new Float32Array(n), bv = new Float32Array(n);
+    const pmra = new Float32Array(n), pmdec = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const o = i * 10;
+      const o = i * 16; // Ver.20261202-37: 16-char records (was 10)
       ra[i] = parseInt(s.substr(o, 3), 36) / 100;
       dec[i] = parseInt(s.substr(o + 3, 3), 36) / 100 - 90;
       mag[i] = parseInt(s.substr(o + 6, 2), 36) / 100 - 2;
       bv[i] = parseInt(s.substr(o + 8, 2), 36) / 100 - 0.5;
+      pmra[i] = (parseInt(s.substr(o + 10, 3), 36) - 23328) * 0.5;
+      pmdec[i] = (parseInt(s.substr(o + 13, 3), 36) - 23328) * 0.5;
     }
-    STARCAT = { ra, dec, mag, bv, n, names: d.names || {}, constLines: d.constLines || {}, constInfo: d.constInfo || [] };
+    STARCAT = { ra, dec, mag, bv, pmra, pmdec, n, names: d.names || {}, constLines: d.constLines || {}, constInfo: d.constInfo || [], linePM: d.linePM || null };
     return STARCAT;
+  }
+  // Ver.20261202-37: proper-motion propagation of a J2000 catalog
+  // position to epoch year (linear tangent-plane form, the same
+  // formula the manual ch. 15 documents; dt in years from J2000.0).
+  function pmPos(ra, dec, pmRa, pmDec, dtYr, out) {
+    if (!dtYr) { out[0] = ra; out[1] = dec; return out; }
+    out[0] = ra + pmRa * dtYr / (Math.cos(dec * DEG) * 3.6e6);
+    out[1] = dec + pmDec * dtYr / 3.6e6;
+    return out;
+  }
+  // Sim year (fractional) for epoch purposes.
+  function simEpochYear() {
+    return 2000 + (BASE_DATE_MS + S.simDays * 864e5 - Date.UTC(2000, 0, 1, 12, 0, 0)) / (365.25 * 86400000);
+  }
+  // Ver.20261202-37: IAU 1976 precession as a quaternion in this
+  // app's mirrored embedding. In the standard equatorial frame the
+  // of-date direction of a fixed star is P_std * v with
+  // P_std = transpose( Rz(-z) Ry(+theta) Rz(-zeta) ) -- the
+  // transpose (inverse) of the axis-rotation matrix; fixed stars
+  // GAIN right ascension with time. The app embedding is the
+  // proper rotation B: (x,y,z)_std -> (x, z, -y), so the matrix
+  // used here is B * P_std * B^-1, built numerically. Verified
+  // against the textbook values in the -37 acceptance checks
+  // (Polaris pole distance 1.23 / 0.74 / 0.46 deg at
+  // 1900 / 2000 / 2100; see manual appendix C).
+  var _precQ = new Quaternion();
+  var _pm4 = null;
+  function precQuatForYear(year) {
+    // Julian centuries from J2000.0 (mean Julian years; the
+    // residual vs an exact JD count is ~1 arcsec of precession).
+    const t = (year - 2000) / 100;
+    const as2r = DEG / 3600;
+    const ze = (2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) * as2r;
+    const zz = (2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) * as2r;
+    const th = (2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) * as2r;
+    // Build A = Rz(-zz) * Ry(th) * Rz(-ze) with plain arrays,
+    // P_std = A^T, then conjugate: M = B * P_std * B^T.
+    const cz = Math.cos, sz = Math.sin;
+    const Rz = a => [[cz(a), -sz(a), 0], [sz(a), cz(a), 0], [0, 0, 1]];
+    const Ry = a => [[cz(a), 0, sz(a)], [0, 1, 0], [-sz(a), 0, cz(a)]];
+    const mul = (X, Y) => X.map((r, i) => [0, 1, 2].map(j => r[0] * Y[0][j] + r[1] * Y[1][j] + r[2] * Y[2][j]));
+    const A = mul(Rz(-zz), mul(Ry(th), Rz(-ze)));
+    const P = [[A[0][0], A[1][0], A[2][0]], [A[0][1], A[1][1], A[2][1]], [A[0][2], A[1][2], A[2][2]]];
+    const B = [[1, 0, 0], [0, 0, 1], [0, -1, 0]];
+    const BT = [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
+    const M = mul(B, mul(P, BT));
+    if (!_pm4) { _pm4 = new Matrix4(); }
+    _pm4.set(M[0][0], M[0][1], M[0][2], 0, M[1][0], M[1][1], M[1][2], 0, M[2][0], M[2][1], M[2][2], 0, 0, 0, 0, 1);
+    _precQ.setFromRotationMatrix(_pm4);
+    return _precQ;
   }
   // B-V colour index -> RGB (blue-white for hot stars to orange-red
   // for cool ones), a simple linear ramp over measured stops.
@@ -26984,22 +27050,170 @@ void main() {
     out.set(cd * Math.cos(a) * r, Math.sin(d) * r, -cd * Math.sin(a) * r);
     return out;
   }
+  var STAR_GEO_RECS = []; // {geo, radius} of every catalog-star geometry (space + planetarium)
+  var starEpochBuilt = null; // sim year the star positions were last propagated to
   function buildStarGeometry(radius, sizeMul, alphaMul) {
     const cat = getStarCatalog();
     if (!cat) return null;
+    if (starEpochBuilt === null) starEpochBuilt = simEpochYear();
+    const dt = starEpochBuilt - 2000;
     const a = starGeoArrays(cat.n);
     const v = new Vector3();
+    const pp = [0, 0];
     for (let i = 0; i < cat.n; i++) {
-      eqLocalVec(cat.ra[i], cat.dec[i], radius, v);
+      pmPos(cat.ra[i], cat.dec[i], cat.pmra[i], cat.pmdec[i], dt, pp);
+      eqLocalVec(pp[0], pp[1], radius, v);
       a.pos[i * 3] = v.x; a.pos[i * 3 + 1] = v.y; a.pos[i * 3 + 2] = v.z;
       const c = bvColor(cat.bv[i]);
       a.col[i * 3] = c[0]; a.col[i * 3 + 1] = c[1]; a.col[i * 3 + 2] = c[2];
-      a.siz[i] = clamp2(3.8 - 0.52 * cat.mag[i], 0.9, 5.4) * sizeMul;
-      a.alp[i] = clamp2(1.12 - 0.125 * cat.mag[i], 0.22, 1.0) * alphaMul;
+      // Ver.20261202-36: continuous Pogson-based mapping (the old
+      // linear map floored out: every star fainter than 5.6 mag
+      // shared one size, and 7-8 mag shared one alpha). s is the
+      // square root of the Pogson flux relative to an 8th-mag
+      // star, s = 10^(0.2*(8-m)); alpha and size are saturating
+      // rational maps of s -- strictly monotonic over the whole
+      // catalogue range (Ver.20261202-37: -1.44..10.0; at m=9
+      // size ~1.02 / alpha ~0.23, at m=10 size ~0.96 / alpha
+      // ~0.21, so the deep end stays faint but visible), no
+      // plateaus at either end.
+      // The true flux ratio (Sirius vs 8 mag ~ 6100x) cannot fit
+      // a screen, so it is compressed; see manual ch. 9.
+      const sm = Math.pow(10, 0.2 * (8 - cat.mag[i]));
+      a.siz[i] = (0.85 + 4.4 * sm / (sm + 16)) * sizeMul;
+      a.alp[i] = (0.16 + 0.84 * sm / (sm + 7)) * alphaMul;
     }
     a.n = cat.n;
-    return starGeoFinish(a);
+    const geo = starGeoFinish(a);
+    STAR_GEO_RECS.push({ geo: geo, radius: radius });
+    return registerPointGeo(geo, cat.n, "cat");
   }
+  // Ver.20261202-37: constellation-line positions for an epoch
+  // (dt years from J2000). Every vertex carries its own proper
+  // motion (catalog linePM), so the figures deform exactly like
+  // the stars they connect. Returns the LineSegments vertex list
+  // plus per-constellation segment vectors (for click picking).
+  function constLinePositions(cat, dt) {
+    const lp = [], segs = {}, pp = [0, 0];
+    for (const id in cat.constLines) {
+      const mine = [];
+      const pms = (cat.linePM && cat.linePM[id]) || null;
+      cat.constLines[id].forEach((line, li) => {
+        const pts = [];
+        for (let o = 0, vi = 0; o + 6 <= line.length; o += 6, vi++) {
+          const pm = (pms && pms[li] && pms[li][vi]) || [0, 0];
+          pmPos(parseInt(line.substr(o, 3), 36) / 100, parseInt(line.substr(o + 3, 3), 36) / 100 - 90, pm[0], pm[1], dt, pp);
+          pts.push(eqLocalVec(pp[0], pp[1], 2795, new Vector3()));
+        }
+        for (let k = 0; k + 1 < pts.length; k++) { lp.push(pts[k], pts[k + 1]); mine.push(pts[k], pts[k + 1]); }
+      });
+      segs[id] = mine;
+    }
+    return { lp: lp, segs: segs };
+  }
+  function rebuildConstLines() {
+    const cat = getStarCatalog();
+    if (!cat || !PLANET.lines) return;
+    const r = constLinePositions(cat, starEpochBuilt - 2000);
+    PLANET.lines.geometry.dispose();
+    PLANET.lines.geometry = new BufferGeometry().setFromPoints(r.lp);
+    PLANET.constSegs = r.segs;
+    if (PLANET.selConst) { const id = PLANET.selConst; clearConstHighlight(); highlightConstellation(id); }
+  }
+  // Ver.20261202-37: re-propagate every star position to a new
+  // epoch year. Trigger policy: called every frame from the
+  // animate loop (and forced on date jumps); a rebuild happens
+  // only when the sim year has drifted >= 1 year from the built
+  // epoch (or when forced), so ordinary playback never pays for
+  // it. Positions are rewritten in place, so the point-budget
+  // registry and draw ranges stay valid. The space sky gets
+  // proper motion only; the planetarium additionally applies
+  // precession through PLANET.prec (see the animate loop).
+  function refreshStarEpoch(year, force) {
+    const cat = getStarCatalog();
+    if (!cat) return;
+    if (starEpochBuilt === null) starEpochBuilt = year;
+    if (!force && Math.abs(year - starEpochBuilt) < 1) return;
+    starEpochBuilt = year;
+    const dt = year - 2000;
+    const v = new Vector3(), pp = [0, 0];
+    for (const rec of STAR_GEO_RECS) {
+      const attr = rec.geo.getAttribute("position");
+      if (!attr) continue;
+      for (let i = 0; i < cat.n; i++) {
+        pmPos(cat.ra[i], cat.dec[i], cat.pmra[i], cat.pmdec[i], dt, pp);
+        eqLocalVec(pp[0], pp[1], rec.radius, v);
+        attr.setXYZ(i, v.x, v.y, v.z);
+      }
+      attr.needsUpdate = true;
+    }
+    _idVecs = null; // rebuilt lazily by identifyStar at the new epoch
+    if (PLANET.built && PLANET.lines) rebuildConstLines();
+    if (PLANET.starLabels) {
+      for (const s of PLANET.starLabels) {
+        if (s.idx == null) continue;
+        pmPos(cat.ra[s.idx], cat.dec[s.idx], cat.pmra[s.idx], cat.pmdec[s.idx], dt, pp);
+        s.pos.copy(eqLocalVec(pp[0], pp[1], 2760, v));
+      }
+    }
+  }
+  // ================================================================
+  // Ver.20261202-36: viewport-based point budget (mobile lightening).
+  // Desktop keeps every point; smaller viewports draw a PREFIX of
+  // each registered geometry via setDrawRange -- no rebuild, and
+  // it follows resizes / rotation. The catalogue is sorted by
+  // magnitude, so its prefix is the brightest stars; the Milky
+  // Way arrays are shuffled at build time (see buildMWGeometry),
+  // so its prefix is a uniform sample that keeps the bulge /
+  // Rift / lane density ratios statistically intact. The MW
+  // geometry is shared by the space view and the planetarium,
+  // so both views follow at once. Tiers (CSS px width):
+  //   >= 1024: MW 4,500,000 / catalogue 340,780 (full, -37)
+  //   600-1023: MW 1,800,000 / catalogue 120,000
+  //   < 600:    MW 800,000   / catalogue 40,000 (brightest first)
+  // ================================================================
+  var POINT_BUDGET = { list: [] };
+  var MAG_LIMIT_CAP = Infinity; // Ver.20261202-37: limiting-magnitude switch (planetarium)
+  function pointTier() {
+    var w = window.innerWidth || 1280;
+    // Ver.20261202-37 tiers for the 340,780-star catalog (the
+    // catalog is magnitude-sorted, so a prefix is always the
+    // brightest stars): desktop draws everything; the mid tier
+    // keeps stars to about mag 8.8; phones keep about the old
+    // -36 full catalog (mag ~8.0).
+    if (w < 600) return { mw: 800000, cat: 40000, dso: 1500 };
+    if (w < 1024) return { mw: 1800000, cat: 120000, dso: 2400 };
+    return { mw: 4500000, cat: 340780, dso: 3366 };
+  }
+  function setMagLimit(m) {
+    const cat = getStarCatalog();
+    if (!cat || !isFinite(m)) { MAG_LIMIT_CAP = Infinity; }
+    else {
+      let lo = 0, hi = cat.n; // catalog is sorted by magnitude
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cat.mag[mid] <= m + 0.001) lo = mid + 1; else hi = mid; }
+      MAG_LIMIT_CAP = lo;
+    }
+    applyPointBudget();
+  }
+  function registerPointGeo(geo, full, kind) {
+    if (!geo) return geo;
+    POINT_BUDGET.list.push({ geo: geo, full: full, kind: kind });
+    applyPointBudget();
+    return geo;
+  }
+  function applyPointBudget() {
+    var t = pointTier();
+    for (var i = 0; i < POINT_BUDGET.list.length; i++) {
+      var e = POINT_BUDGET.list[i];
+      var cap = t[e.kind];
+      if (e.kind === "cat" && isFinite(MAG_LIMIT_CAP)) cap = Math.min(cap, MAG_LIMIT_CAP);
+      e.geo.setDrawRange(0, Math.min(e.full, cap));
+    }
+  }
+  var _pbTimer = 0;
+  window.addEventListener("resize", function () {
+    if (_pbTimer) clearTimeout(_pbTimer);
+    _pbTimer = setTimeout(applyPointBudget, 200);
+  });
   // J2000 galactic -> equatorial rotation (verified: the galactic
   // centre l=0,b=0 maps to RA 266.4 deg, Dec -28.9 deg).
   var GAL2EQ = [
@@ -27071,11 +27285,25 @@ void main() {
     }
     return t;
   }
+  // The Great Rift model (centreline / depth / width as functions
+  // of galactic longitude), shared by the point sampler below and
+  // the planetarium dust overlay (Ver.20261202-36) so the two
+  // always describe the same lane. mwCtrlTable uses no RNG, so
+  // factoring the tables out changes nothing in the sampled sky.
+  var _mwRift = null;
+  function mwRiftTables() {
+    if (_mwRift) return _mwRift;
+    _mwRift = {
+      c: mwCtrlTable([[0, -0.6], [15, 0.0], [30, 0.6], [45, 1.0], [60, 1.2], [75, 0.9], [90, 0.9], [105, 0.8], [120, 0.7], [150, 0.2], [180, 0.0], [210, -0.2], [240, -0.4], [270, -0.6], [300, -0.4], [320, -0.2], [340, -0.4], [360, -0.6]]),
+      d: mwCtrlTable([[0, 0.88], [20, 0.85], [40, 0.82], [60, 0.80], [80, 0.84], [100, 0.62], [120, 0.45], [150, 0.30], [180, 0.22], [210, 0.22], [240, 0.28], [270, 0.38], [290, 0.45], [310, 0.55], [330, 0.70], [350, 0.84], [360, 0.88]]),
+      w: mwCtrlTable([[0, 1.7], [30, 1.9], [60, 2.3], [80, 2.6], [100, 2.2], [140, 1.8], [180, 1.6], [240, 1.6], [300, 1.7], [360, 1.7]])
+    };
+    return _mwRift;
+  }
   function buildMWTable() {
     if (_mwTable) return _mwTable;
-    var riftC = mwCtrlTable([[0, -0.6], [15, 0.0], [30, 0.6], [45, 1.0], [60, 1.2], [75, 0.9], [90, 0.9], [105, 0.8], [120, 0.7], [150, 0.2], [180, 0.0], [210, -0.2], [240, -0.4], [270, -0.6], [300, -0.4], [320, -0.2], [340, -0.4], [360, -0.6]]);
-    var riftD = mwCtrlTable([[0, 0.88], [20, 0.85], [40, 0.82], [60, 0.80], [80, 0.84], [100, 0.62], [120, 0.45], [150, 0.30], [180, 0.22], [210, 0.22], [240, 0.28], [270, 0.38], [290, 0.45], [310, 0.55], [330, 0.70], [350, 0.84], [360, 0.88]]);
-    var riftW = mwCtrlTable([[0, 1.7], [30, 1.9], [60, 2.3], [80, 2.6], [100, 2.2], [140, 1.8], [180, 1.6], [240, 1.6], [300, 1.7], [360, 1.7]]);
+    var _rt = mwRiftTables();
+    var riftC = _rt.c, riftD = _rt.d, riftW = _rt.w;
     // two-octave value noise for the mottled star-cloud texture (own deterministic stream)
     _mwSeed = 777001;
     function noiseField(nl, nb) {
@@ -27194,7 +27422,25 @@ void main() {
       }
     }
     a.n = placed;
-    _mwGeo = starGeoFinish(a);
+    // Ver.20261202-36: seeded shuffle (Fisher-Yates, own seed) so
+    // a PREFIX of the arrays is a uniform sample of the whole
+    // sky. The fill above is cell-ordered (l x b), so without
+    // this the mobile point budget's draw range would only cover
+    // part of the band. Density ratios (bulge / Rift / lanes)
+    // are preserved statistically at any prefix length.
+    var _shSeed = 987654321;
+    for (var si = a.n - 1; si > 0; si--) {
+      _shSeed = (_shSeed * 16807) % 2147483647;
+      var sj = ((_shSeed / 2147483647) * (si + 1)) | 0;
+      if (sj === si) continue;
+      for (var c3 = 0; c3 < 3; c3++) {
+        var tp = a.pos[si * 3 + c3]; a.pos[si * 3 + c3] = a.pos[sj * 3 + c3]; a.pos[sj * 3 + c3] = tp;
+        var tc = a.col[si * 3 + c3]; a.col[si * 3 + c3] = a.col[sj * 3 + c3]; a.col[sj * 3 + c3] = tc;
+      }
+      var ts = a.siz[si]; a.siz[si] = a.siz[sj]; a.siz[sj] = ts;
+      var ta = a.alp[si]; a.alp[si] = a.alp[sj]; a.alp[sj] = ta;
+    }
+    _mwGeo = registerPointGeo(starGeoFinish(a), a.n, "mw");
     return _mwGeo;
   }
 
@@ -27202,6 +27448,130 @@ void main() {
     const p = makeStarPoints(buildMWGeometry());
     p.scale.setScalar(radius);
     return p;
+  }
+  // ================================================================
+  // Ver.20261202-36: dark-nebula overlay, PLANETARIUM ONLY.
+  // Moon's rule: NO random placement. Every dark feature below is
+  // a real, named dark nebula or the documented course of the
+  // Great Rift, placed at its real galactic coordinates with its
+  // real apparent size; soft (gaussian) edges are only the
+  // rendering technique. The lane's depth / width profiles are
+  // the shared mwRiftTables() ones the point sampler uses, so
+  // the overlay reinforces the same absorption structure.
+  // The lane CENTRELINE uses a dust-specific table following the
+  // Rift's known course (Cygnus b ~ +1.4 deg, Aquila ~ +0.5,
+  // Scutum ~ 0, Sagittarius ~ -0.5 south of the centre, Norma /
+  // Carina side ~ -0.3): it deviates from the -34 point sampler's
+  // centreline by at most ~0.5 deg (at l ~ 30 and l ~ 80), well
+  // inside the lane's own width (sigma 1.7-2.6 deg), so the dust
+  // and the point gap stay aligned. Patches (l, b, sigma-l,
+  // sigma-b, depth): Coalsack (303, 0.0, 3.0, 2.1, 0.95) -- real
+  // apparent size ~7 x 5 deg inside Crux; Northern Coalsack
+  // (85, +4.2, 3.6, 1.7, 0.80) near Deneb; Pipe Nebula bowl
+  // (6, +5.4, 4.2, 2.0, 0.72) and stem (359, +4.0, 4.5, 1.0,
+  // 0.50) in Ophiuchus; Aquila Rift (33, +3.8, 5.5, 2.2, 0.55);
+  // B86 the Ink Spot (356.5, -1.9, 0.9, 0.8, 0.85). The Cygnus
+  // fork is the Rift's real northern branch: a second strand
+  // ~3.3 deg north of the main lane for l ~ 52..102, passing
+  // through the Northern Coalsack. One mesh, one 2048x256
+  // texture, one draw call, no per-frame work. The space view
+  // never gets this mesh.
+  // ================================================================
+  function buildMWDustTexture() {
+    var rt = mwRiftTables();
+    // the Rift's documented course (see the header comment)
+    var dustC = mwCtrlTable([[0, -0.7], [15, -0.4], [30, 0.1], [45, 0.6], [60, 1.1], [75, 1.4], [90, 1.3], [105, 1.0], [120, 0.7], [150, 0.2], [180, 0.0], [210, -0.2], [240, -0.3], [270, -0.3], [300, -0.3], [320, -0.3], [340, -0.5], [360, -0.7]]);
+    var PATCHES = [
+      [303, 0.0, 3.0, 2.1, 0.95],   // Coalsack (Crux), ~7 x 5 deg
+      [85, 4.2, 3.6, 1.7, 0.80],    // Northern Coalsack (Cygnus, near Deneb)
+      [6, 5.4, 4.2, 2.0, 0.72],     // Pipe Nebula, bowl (Ophiuchus)
+      [359, 4.0, 4.5, 1.0, 0.50],   // Pipe Nebula, stem
+      [33, 3.8, 5.5, 2.2, 0.55],    // Aquila Rift
+      [356.5, -1.9, 0.9, 0.8, 0.85] // B86, the Ink Spot (Sagittarius)
+    ];
+    var W = 2048, H = 256, BMAX = 16;
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext("2d");
+    var img = ctx.createImageData(W, H);
+    var dat = img.data;
+    for (var y = 0; y < H; y++) {
+      var b = BMAX - (y / (H - 1)) * 2 * BMAX;
+      // feather the texture's own top/bottom edge (rendering only)
+      var taper = Math.min(1, Math.max(0, (BMAX - Math.abs(b)) / 3));
+      for (var x = 0; x < W; x++) {
+        var li = Math.min(719, (x / W * 720) | 0);
+        var l = li * 0.5;
+        var rc = dustC[li], rd = rt.d[li], rw = rt.w[li];
+        var T = 1;
+        // main lane: the sampler's two-component profile. Inside
+        // the Cygnus fork sector the wide component is scaled
+        // down (rendering choice) so the bright Cygnus star cloud
+        // between the two strands stays visible, as in photos.
+        var fwk = (l > 44 && l < 110) ? Math.min(1, (l - 44) / 8, (110 - l) / 8) : 0;
+        var db = b - rc;
+        var dep = Math.min(0.97, rd);
+        T *= 1 - dep * (0.62 * Math.exp(-(db * db) / (2 * 0.55 * rw * 0.55 * rw)) + 0.38 * (1 - 0.45 * fwk) * Math.exp(-(db * db) / (2 * rw * rw)));
+        // southern secondary lane (same structure as the sampler)
+        var dlw = ((l + 10) % 360) - 10; if (dlw > 180) dlw -= 360; if (dlw < -180) dlw += 360;
+        if (dlw > -10 && dlw < 50) {
+          var db2 = b - (rc - 3.4);
+          T *= 1 - (0.45 * rd + 0.05) * Math.exp(-(db2 * db2) / (2 * 0.95 * 0.95));
+        }
+        // Cygnus fork: the Rift's northern branch (real feature)
+        if (l > 46 && l < 108) {
+          var fw = Math.min(1, (l - 46) / 8, (108 - l) / 8);
+          var db3 = b - (rc + 3.3);
+          T *= 1 - 0.50 * rd * fw * Math.exp(-(db3 * db3) / (2 * 0.85 * 0.85));
+        }
+        // named dark nebulae at their real positions / sizes
+        for (var pi = 0; pi < PATCHES.length; pi++) {
+          var P = PATCHES[pi];
+          var dlp = l - P[0]; if (dlp > 180) dlp -= 360; if (dlp < -180) dlp += 360;
+          if (Math.abs(dlp) > P[2] * 4 || Math.abs(b - P[1]) > P[3] * 4) continue;
+          var e = (dlp * dlp) / (2 * P[2] * P[2]) + ((b - P[1]) * (b - P[1])) / (2 * P[3] * P[3]);
+          if (e < 9) T *= 1 - P[4] * Math.exp(-e);
+        }
+        var A = 1 - T;
+        var idx = (y * W + x) * 4;
+        dat[idx] = 0; dat[idx + 1] = 0; dat[idx + 2] = 0; // pure black: any non-zero RGB turns grey-blue at low alpha (canvas premultiplies)
+        dat[idx + 3] = Math.round(255 * Math.min(0.90, A * 0.95) * taper);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    var tex = new CanvasTexture(cv);
+    tex.minFilter = LinearFilter;
+    tex.magFilter = LinearFilter;
+    tex.generateMipmaps = false;
+    return tex;
+  }
+  function buildMWDust() {
+    var R = 2792, BMAX = 16; // just inside the 2800 star/MW sphere
+    var NL = 240, NB = 32;
+    var pos = [], uv = [], idx = [];
+    for (var j = 0; j <= NB; j++) {
+      var b = -BMAX + (j / NB) * 2 * BMAX;
+      for (var i = 0; i <= NL; i++) {
+        var l = (i / NL) * 360;
+        var eq = galToEq(l % 360, b);
+        pos.push(eq[0] * R, eq[2] * R, -eq[1] * R);
+        uv.push(i / NL, (b + BMAX) / (2 * BMAX));
+      }
+    }
+    for (var j2 = 0; j2 < NB; j2++) {
+      for (var i2 = 0; i2 < NL; i2++) {
+        var a0 = j2 * (NL + 1) + i2, b0 = a0 + NL + 1;
+        idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+      }
+    }
+    var g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+    g.setIndex(idx);
+    var m = new Mesh(g, new MeshBasicMaterial({ map: buildMWDustTexture(), transparent: true, depthWrite: false, side: DoubleSide }));
+    m.renderOrder = 6; // after the additive star points, so it dims them
+    m.frustumCulled = false;
+    return m;
   }
   // ---- space-view sky: the same catalog on the celestial sphere --
   var SPACE_SKY = { group: null };
@@ -27238,6 +27608,7 @@ void main() {
     }
     grp.add(makeStarPoints(buildStarGeometry(2300, 0.8, 0.85)));
     grp.add(makeMWPoints(2300)); // Ver.20261202-34: shared unit-sphere MW geometry, scaled
+    attachDSO(); // Ver.20261202-38: deep-sky layer at the space-sky radius
     syncSpaceSky();
   }
   // ---- aurora (Ver.20261202-19) -----------------------------------
@@ -27477,8 +27848,9 @@ void main() {
     eclipse: false, showSunMoon: false, pendingEnter: false, aimSunOnce: false,
     // Ver.20261202-23: sun path + gnomon shadow / meteor showers / Mars trail (all opt-in, default OFF)
     showSunPath: false, showMeteors: false, showMarsTrail: false,
+    showDSO: true, // Ver.20261202-38: deep-sky objects (default ON)
     smGroup: null, sunDisc: null, moonBall: null, smLight: null, coronaMesh: null, diamondMesh: null,
-    constSegs: null, hlLines: null, selConst: null,
+    constSegs: null, hlLines: null, selConst: null, gridObj: null, eqObj: null, eclObj: null, galObj: null,
     LAT: 36.87, LON: 140.02, placeName: "栃木県大田原市", // default: Otawara, Tochigi
     constLabels: [], starLabels: [], compassDivs: [], compassPts: []
   };
@@ -27496,6 +27868,386 @@ void main() {
     if (gmst < 0) gmst += 360;
     return (gmst + PLANET.LON) * DEG;
   }
+  // ================================================================
+  // Ver.20261202-36: scholar features for the planetarium.
+  // (1) Reference lines on the sky sphere -- equatorial grid
+  // (RA every 1h, Dec every 10 deg), celestial equator, ecliptic
+  // (obliquity 23.439 deg) and galactic equator -- each toggled
+  // separately, all default OFF, pale colours, drawn over the
+  // dust (renderOrder 7) so they stay readable as references.
+  // (2) A view-centre coordinate readout in the PANEL (never
+  // text on the sky): RA/Dec (J2000), altitude/azimuth, local
+  // sidereal time and galactic l/b, refreshed while looking
+  // around. The RA/Dec comes from inverting the spin group's
+  // world quaternion on the camera's view direction, so it is
+  // exact by construction. (3) Star identification: a click
+  // finds the nearest of the 41,487 catalogue stars and shows
+  // the fields the data actually has (name for the 37 named
+  // stars, magnitude, B-V, RA/Dec, and a Ballesteros-formula
+  // surface-temperature estimate). The catalogue carries no
+  // per-star constellation field, so none is shown.
+  // ================================================================
+  function buildPlanGrids() {
+    if (!PLANET.spin || PLANET.gridObj) return; // Ver.20261202-37: grids are J2000-fixed -> they live in the precession group
+    const R = 2785, v = new Vector3();
+    function pt(ra, dec) { eqLocalVec(ra, dec, R, v); return [v.x, v.y, v.z]; }
+    function segs(list) {
+      const pos = new Float32Array(list.length * 3);
+      list.forEach((p, i) => { pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; });
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(pos, 3));
+      return g;
+    }
+    function mk(geo, color, op) {
+      const o = new LineSegments(geo, new LineBasicMaterial({ color: color, transparent: true, opacity: op, depthWrite: false }));
+      o.frustumCulled = false; o.renderOrder = 7; o.visible = false;
+      (PLANET.prec || PLANET.spin).add(o); // Ver.20261202-37: precession group
+      return o;
+    }
+    function loop(ptsFn, color, op) {
+      const pts = [];
+      for (let a = 0; a < 360; a += 2) { pts.push(ptsFn(a)); pts.push(ptsFn(a + 2 > 360 ? 360 : a + 2)); }
+      return mk(segs(pts), color, op);
+    }
+    const gridPts = [];
+    for (let ra = 0; ra < 360; ra += 15) for (let d = -85; d < 85; d += 5) { gridPts.push(pt(ra, d)); gridPts.push(pt(ra, d + 5)); }
+    for (let d = -80; d <= 80; d += 10) for (let ra = 0; ra < 360; ra += 4) { gridPts.push(pt(ra, d)); gridPts.push(pt(ra + 4, d)); }
+    PLANET.gridObj = mk(segs(gridPts), 0x5f7cae, 0.32);
+    PLANET.eqObj = loop((a) => pt(a, 0), 0x7ea8e8, 0.5);
+    const EPS = 23.439 * DEG, ce = Math.cos(EPS), se2 = Math.sin(EPS);
+    PLANET.eclObj = loop((lam) => {
+      const L = lam * DEG, ex = Math.cos(L), ey = Math.sin(L) * ce, ez = Math.sin(L) * se2;
+      return pt(Math.atan2(ey, ex) / DEG, Math.asin(clamp2(ez, -1, 1)) / DEG);
+    }, 0xd8b878, 0.5);
+    PLANET.galObj = loop((l) => {
+      const e = galToEq(l, 0);
+      return pt(Math.atan2(e[1], e[0]) / DEG, Math.asin(clamp2(e[2], -1, 1)) / DEG);
+    }, 0xd88aa8, 0.5);
+    const on = (id) => { const c = $(id); return !!(c && c.checked); };
+    PLANET.gridObj.visible = on("chkPlanGrid");
+    PLANET.eqObj.visible = on("chkPlanEqLine");
+    PLANET.eclObj.visible = on("chkPlanEclLine");
+    PLANET.galObj.visible = on("chkPlanGalLine");
+  }
+  // ================================================================
+  // Ver.20261202-38: deep-sky objects (DSO). 561 items: the full
+  // Messier catalogue (110), the Caldwell catalogue (109) and the
+  // Herschel 400, deduplicated, plus iconic NGC showpieces that
+  // sit in none of the lists (data: js/data_dso.js, built from
+  // OpenNGC; membership lists from SEDS / go-astronomy, cross-
+  // checked; Japanese names follow NAOJ where established -- see
+  // manual ch. 9 and appendix D). Each object is ONE tangent-plane
+  // quad on the same celestial sphere as the stars: radius 2795
+  // inside the planetarium's precession group (so DSOs follow the
+  // stars under precession; their own proper motion is
+  // negligible), radius 2295 in the space view. Quads are sized
+  // by the REAL angular size with a minimum display size of
+  // 0.35 deg on the major axis (documented in the manual): at a
+  // wide field most DSOs are far below a pixel at true scale, so
+  // without the floor they could never be found or clicked.
+  // Galaxies render as elliptical glows along their position
+  // angle, nebulae as soft patchy glows, planetary nebulae with
+  // a ring profile, clusters grainy; alpha follows the mean
+  // surface brightness and is reduced when an object is drawn
+  // larger than life. The Coalsack (C99) is a dark nebula and is
+  // drawn as a soft black ellipse (normal blending, separate
+  // mesh). No text is ever drawn on the sky. Items are ordered
+  // brightest-first in the geometry, so the viewport point
+  // budget (kind "dso") keeps the showpieces on small screens.
+  // ================================================================
+  var DSO = { cat: null, vecs: null, planObj: null, spaceObj: null };
+  var DSO_MIN_DEG = 0.35; // minimum display size, major axis (degrees)
+  var DSO_MIN_ARCMIN = DSO_MIN_DEG * 60;
+  var DSO_TYPE_JA = ["銀河", "散開星団", "球状星団", "散光星雲", "惑星状星雲", "超新星残骸", "その他"];
+  var DSO_TINT = [
+    [1.00, 0.93, 0.80], // galaxy: warm white
+    [0.76, 0.86, 1.00], // open cluster: blue-white
+    [0.96, 0.91, 0.80], // globular cluster: pale warm white
+    [0.58, 0.95, 0.86], // diffuse nebula: teal
+    [0.60, 0.88, 1.00], // planetary nebula: blue-green
+    [1.00, 0.64, 0.52], // supernova remnant: faint red
+    [0.86, 0.86, 0.86]  // other
+  ];
+  function getDSOCatalog() {
+    if (DSO.cat) return DSO.cat;
+    const d = window.ES_DSO;
+    if (!d || !d.items) return null;
+    DSO.cat = d.items;
+    DSO.vecs = new Float32Array(d.items.length * 3);
+    const v = new Vector3();
+    for (let i = 0; i < d.items.length; i++) {
+      eqLocalVec(d.items[i].r, d.items[i].d, 1, v);
+      DSO.vecs[i * 3] = v.x; DSO.vecs[i * 3 + 1] = v.y; DSO.vecs[i * 3 + 2] = v.z;
+    }
+    return DSO.cat;
+  }
+  var DSO_VERT = [
+    "attribute vec2 aUv;",
+    "attribute vec3 aColor;",
+    "attribute float aAlpha;",
+    "attribute float aType;",
+    "attribute float aSeed;",
+    "varying vec2 vUv;",
+    "varying vec3 vColor;",
+    "varying float vAlpha;",
+    "varying float vType;",
+    "varying float vSeed;",
+    "void main() {",
+    "  vUv = aUv; vColor = aColor; vAlpha = aAlpha; vType = aType; vSeed = aSeed;",
+    "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
+    "}"
+  ].join("\n");
+  var DSO_FRAG_GLOW = [
+    "varying vec2 vUv;",
+    "varying vec3 vColor;",
+    "varying float vAlpha;",
+    "varying float vType;",
+    "varying float vSeed;",
+    "float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+    "void main() {",
+    "  float r2 = dot(vUv, vUv);",
+    "  if (r2 > 1.0) discard;",
+    "  float a = exp(-r2 * 3.0);",
+    "  if (vType > 0.5 && vType < 2.5) {", // clusters: grainy
+    "    vec2 cell = floor((vUv * 0.5 + 0.5) * 24.0);",
+    "    float g = hash21(cell + vSeed * 13.7) * hash21(cell * 1.7 + vSeed * 7.1);",
+    "    a = exp(-r2 * 2.6) * (0.30 + 1.15 * g) + exp(-r2 * 9.0) * 0.30;",
+    "  } else if (vType > 2.5 && vType < 3.5) {", // diffuse nebula: soft and patchy
+    "    float g = hash21(floor((vUv * 0.5 + 0.5) * 6.0) + vSeed * 3.3);",
+    "    a = exp(-r2 * 2.0) * (0.55 + 0.50 * g);",
+    "  } else if (vType > 3.5 && vType < 4.5) {", // planetary nebula: ring profile
+    "    float r = sqrt(r2);",
+    "    a = exp(-pow((r - 0.45) * 3.6, 2.0)) * 0.85 + exp(-r2 * 10.0) * 0.22;",
+    "  } else if (vType > 4.5 && vType < 5.5) {", // supernova remnant: patchy filaments
+    "    float g = hash21(floor((vUv * 0.5 + 0.5) * 9.0) + vSeed * 5.9);",
+    "    a = exp(-r2 * 2.2) * (0.45 + 0.55 * g);",
+    "  }",
+    "  gl_FragColor = vec4(vColor, vAlpha * a);",
+    "}"
+  ].join("\n");
+  var DSO_FRAG_DARK = [
+    "varying vec2 vUv;",
+    "varying float vAlpha;",
+    "void main() {",
+    "  float r2 = dot(vUv, vUv);",
+    "  if (r2 > 1.0) discard;",
+    "  gl_FragColor = vec4(0.0, 0.0, 0.0, vAlpha * exp(-r2 * 2.4));",
+    "}"
+  ].join("\n");
+  function buildDSOGroup(radius) {
+    const items = getDSOCatalog();
+    if (!items) return null;
+    const order = items.map((o, i) => i).sort((a, b) => {
+      const ma = items[a].m == null ? 99 : items[a].m, mb = items[b].m == null ? 99 : items[b].m;
+      return ma - mb;
+    });
+    const grp = new Group();
+    const mkMesh = (dark) => {
+      const pos = [], uvA = [], col = [], alp = [], typ = [], sed = [];
+      const c = new Vector3();
+      for (const idx of order) {
+        const o = items[idx];
+        if (!!o.dk !== dark) continue;
+        eqLocalVec(o.r, o.d, radius, c);
+        const a = o.r * DEG, dc = o.d * DEG, cd = Math.cos(dc), sd = Math.sin(dc);
+        // tangent basis in the app embedding: local north (toward
+        // increasing Dec) and the embedding's RA-increase direction
+        const nx = -sd * Math.cos(a), ny = cd, nz = sd * Math.sin(a);
+        const ex = -Math.sin(a), ey = 0, ez = -Math.cos(a);
+        const realMaj = Math.max(o.j || DSO_MIN_ARCMIN, 0.5) / 60; // degrees
+        const dispMaj = Math.max(realMaj, DSO_MIN_DEG);
+        const ratio = o.k && o.j ? Math.min(1, Math.max(0.10, o.k / o.j)) : (o.t === 0 ? 0.7 : 1.0);
+        const dispMin = dispMaj * ratio;
+        const paR = (o.p || 0) * DEG, cp = Math.cos(paR), sp = Math.sin(paR);
+        const mx = nx * cp + ex * sp, my = ny * cp + ey * sp, mz = nz * cp + ez * sp; // major axis
+        const qx = -nx * sp + ex * cp, qy = -ny * sp + ey * cp, qz = -nz * sp + ez * cp; // minor axis
+        const hw = radius * Math.tan(dispMaj * 0.5 * DEG), hh = radius * Math.tan(dispMin * 0.5 * DEG);
+        let alpha;
+        if (dark) alpha = 0.55;
+        else if (o.m == null) alpha = 0.30;
+        else {
+          const majAm = Math.max(o.j || DSO_MIN_ARCMIN, 0.5), minAm = Math.max(o.k || o.j || DSO_MIN_ARCMIN, 0.3);
+          const sb = o.m + 2.5 * Math.log10(Math.PI * (majAm / 2) * (minAm / 2)); // mean surface brightness (mag/arcmin^2)
+          alpha = clamp2(1.30 * Math.pow(10, -0.30 * (sb - 20)), 0.05, 0.75);
+          if (dispMaj > realMaj) alpha *= Math.sqrt(realMaj / dispMaj); // drawn larger than life -> dimmer
+          alpha = Math.max(alpha, 0.045);
+        }
+        const tc = DSO_TINT[o.t] || DSO_TINT[6];
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+        for (const [su, sv] of corners) {
+          pos.push(c.x + mx * hw * su + qx * hh * sv, c.y + my * hw * su + qy * hh * sv, c.z + mz * hw * su + qz * hh * sv);
+          uvA.push(su, sv);
+          col.push(tc[0], tc[1], tc[2]);
+          alp.push(alpha); typ.push(o.t); sed.push(idx % 97);
+        }
+      }
+      if (!pos.length) return null;
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute("aUv", new BufferAttribute(new Float32Array(uvA), 2));
+      g.setAttribute("aColor", new BufferAttribute(new Float32Array(col), 3));
+      g.setAttribute("aAlpha", new BufferAttribute(new Float32Array(alp), 1));
+      g.setAttribute("aType", new BufferAttribute(new Float32Array(typ), 1));
+      g.setAttribute("aSeed", new BufferAttribute(new Float32Array(sed), 1));
+      const mesh = new Mesh(g, new ShaderMaterial({
+        uniforms: {},
+        vertexShader: DSO_VERT,
+        fragmentShader: dark ? DSO_FRAG_DARK : DSO_FRAG_GLOW,
+        transparent: true, depthWrite: false, side: DoubleSide,
+        blending: dark ? NormalBlending : AdditiveBlending
+      }));
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 6;
+      if (!dark) registerPointGeo(g, pos.length / 3, "dso");
+      return mesh;
+    };
+    const glow = mkMesh(false); if (glow) grp.add(glow);
+    const darkM = mkMesh(true); if (darkM) grp.add(darkM);
+    grp.visible = PLANET.showDSO !== false;
+    return grp;
+  }
+  function attachDSO() {
+    if (!getDSOCatalog()) return;
+    if (PLANET.built && PLANET.prec && !DSO.planObj) {
+      const g = buildDSOGroup(2795);
+      if (g) { PLANET.prec.add(g); DSO.planObj = g; }
+    }
+    if (SPACE_SKY && SPACE_SKY.group && !DSO.spaceObj) {
+      const g2 = buildDSOGroup(2295);
+      if (g2) { SPACE_SKY.group.add(g2); DSO.spaceObj = g2; }
+    }
+  }
+  function fmtHMS(degVal) {
+    let t = ((degVal % 360) + 360) % 360 / 15;
+    const H = Math.floor(t), M = Math.floor((t - H) * 60), S = ((t - H) * 60 - M) * 60;
+    return H + "時" + String(M).padStart(2, "0") + "分" + S.toFixed(1) + "秒";
+  }
+  function fmtDMS(degVal) {
+    const sgn = degVal < 0 ? "−" : "+", a = Math.abs(degVal);
+    const D = Math.floor(a), M = Math.floor((a - D) * 60), S = ((a - D) * 60 - M) * 60;
+    return sgn + D + "°" + String(M).padStart(2, "0") + "′" + S.toFixed(0).padStart(2, "0") + "″";
+  }
+  var _roLast = 0, _roQ = new Quaternion(), _roV = new Vector3();
+  var _roV2 = new Vector3(), _roQi = new Quaternion(); // Ver.20261202-37: J2000 conversion scratch
+  function updatePlanReadout(now) {
+    if (!PLANET.on || !PLANET.spin) return;
+    if (now - _roLast < 120) return;
+    _roLast = now;
+    const elEq = $("planCoordEq"); if (!elEq) return;
+    const alt = PLANET.pitch / DEG;
+    const az = ((PLANET.yaw / DEG) % 360 + 360) % 360;
+    const cp = Math.cos(PLANET.pitch);
+    _roV.set(Math.sin(PLANET.yaw) * cp, Math.sin(PLANET.pitch), -Math.cos(PLANET.yaw) * cp);
+    PLANET.spin.getWorldQuaternion(_roQ).invert();
+    _roV.applyQuaternion(_roQ);
+    // _roV is now in the spin frame = the OF-DATE equatorial
+    // frame. Ver.20261202-37: the main readout shows of-date
+    // coordinates; undoing the precession group gives the J2000
+    // direction (second row), which is also what the galactic
+    // conversion below uses (galactic coordinates are J2000-based
+    // by definition here).
+    const dec = Math.asin(clamp2(_roV.y, -1, 1)) / DEG;
+    let ra = Math.atan2(-_roV.z, _roV.x) / DEG; if (ra < 0) ra += 360;
+    let raJ = ra, decJ = dec;
+    if (PLANET.prec) {
+      _roV2.copy(_roV).applyQuaternion(_roQi.copy(PLANET.prec.quaternion).invert());
+      decJ = Math.asin(clamp2(_roV2.y, -1, 1)) / DEG;
+      raJ = Math.atan2(-_roV2.z, _roV2.x) / DEG; if (raJ < 0) raJ += 360;
+    }
+    const cd = Math.cos(decJ * DEG);
+    const ex = cd * Math.cos(raJ * DEG), ey = cd * Math.sin(raJ * DEG), ez = Math.sin(decJ * DEG);
+    const gx = GAL2EQ[0][0] * ex + GAL2EQ[1][0] * ey + GAL2EQ[2][0] * ez;
+    const gy = GAL2EQ[0][1] * ex + GAL2EQ[1][1] * ey + GAL2EQ[2][1] * ez;
+    const gz = GAL2EQ[0][2] * ex + GAL2EQ[1][2] * ey + GAL2EQ[2][2] * ez;
+    let gl = Math.atan2(gy, gx) / DEG; if (gl < 0) gl += 360;
+    const gb = Math.asin(clamp2(gz, -1, 1)) / DEG;
+    const lstDeg = ((planetLST() / DEG) % 360 + 360) % 360;
+    elEq.textContent = "赤経 " + fmtHMS(ra) + " ・ 赤緯 " + fmtDMS(dec);
+    const elJ = $("planCoordEqJ2000"); if (elJ) elJ.textContent = "赤経 " + fmtHMS(raJ) + " ・ 赤緯 " + fmtDMS(decJ);
+    const elAA = $("planCoordAltAz"); if (elAA) elAA.textContent = "高度 " + alt.toFixed(2) + "° ・ 方位 " + az.toFixed(2) + "°（北=0°・東=90°）";
+    const elL = $("planCoordLST"); if (elL) elL.textContent = fmtHMS(lstDeg);
+    const elG = $("planCoordGal"); if (elG) elG.textContent = "l = " + gl.toFixed(2) + "° ・ b = " + (gb >= 0 ? "+" : "") + gb.toFixed(2) + "°";
+    const elF = $("planCoordFov"); if (elF) elF.textContent = PLANET.fov.toFixed(1) + "°";
+    const elZ = $("planCoordZoom"); if (elZ) { const zm = 100 / PLANET.fov; elZ.textContent = "×" + (zm >= 20 ? String(Math.round(zm)) : zm.toFixed(1)); } // Ver.20261202-38: magnification vs the 100 deg reference field
+  }
+  var _idVecs = null;
+  function identifyStar(ev) {
+    const cat = getStarCatalog();
+    const el = $("planStarInfo");
+    if (!cat || !PLANET.spin || !el) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+    const ny = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    if (!raycaster) raycaster = new Raycaster();
+    raycaster.setFromCamera({ x: nx, y: ny }, camera);
+    PLANET.spin.getWorldQuaternion(_pkQ).invert();
+    _pkP.copy(raycaster.ray.direction).applyQuaternion(_pkQ).normalize();
+    // Ver.20261202-37: compare in the precession frame, where the
+    // star vectors live (J2000 axes, proper motion applied).
+    if (PLANET.prec) _pkP.applyQuaternion(_pkQi.copy(PLANET.prec.quaternion).invert());
+    if (!_idVecs) {
+      _idVecs = new Float32Array(cat.n * 3);
+      const v = new Vector3(), pp = [0, 0], dt = (starEpochBuilt === null ? 2000 : starEpochBuilt) - 2000;
+      for (let i = 0; i < cat.n; i++) { pmPos(cat.ra[i], cat.dec[i], cat.pmra[i], cat.pmdec[i], dt, pp); eqLocalVec(pp[0], pp[1], 1, v); _idVecs[i * 3] = v.x; _idVecs[i * 3 + 1] = v.y; _idVecs[i * 3 + 2] = v.z; }
+    }
+    // Ver.20261202-38: deep-sky objects are tested FIRST -- they
+    // have area, so a click inside an object's displayed radius
+    // adopts the DSO over any star behind it. The test runs in the
+    // same precession frame as the star vectors (_pkP above).
+    if (PLANET.showDSO && getDSOCatalog()) {
+      let di = -1, dbest = 1e9, dsep = 0;
+      const capDeg = Math.max(0.15, PLANET.fov * 0.06); // FOV-scaled cap on the pick radius
+      for (let i = 0; i < DSO.cat.length; i++) {
+        const o = DSO.cat[i];
+        const d = _pkP.x * DSO.vecs[i * 3] + _pkP.y * DSO.vecs[i * 3 + 1] + _pkP.z * DSO.vecs[i * 3 + 2];
+        const sep = Math.acos(clamp2(d, -1, 1)) / DEG;
+        const rad = Math.min(Math.max((o.j || DSO_MIN_ARCMIN) / 120, DSO_MIN_DEG / 2), capDeg);
+        if (sep < rad && sep / rad < dbest) { dbest = sep / rad; di = i; dsep = sep; }
+      }
+      if (di >= 0) {
+        const o = DSO.cat[di];
+        let t = o.i + (o.n ? " " + o.n : "") + (o.g ? "（" + o.g + "）" : "") + (o.e ? " " + o.e : "");
+        t += "：" + DSO_TYPE_JA[o.t];
+        if (o.m != null) t += " ・ " + o.m.toFixed(1) + "等";
+        if (o.j) t += " ・ 大きさ 約" + (o.j >= 10 ? Math.round(o.j) : Math.round(o.j * 10) / 10) + "′" + (o.k && o.k < o.j * 0.98 ? "×" + (o.k >= 10 ? Math.round(o.k) : Math.round(o.k * 10) / 10) + "′" : "") + (o.p != null ? "（位置角 " + o.p + "°）" : "");
+        t += " ・ " + o.c;
+        if (o.s) t += " ・ 距離 " + o.s;
+        if (o.a) t += " ・ " + o.a;
+        t += "。" + o.x;
+        t += "（クリック位置から " + dsep.toFixed(2) + "°）";
+        el.textContent = t;
+        return;
+      }
+    }
+    let bi = -1, bd = -2;
+    for (let i = 0; i < cat.n; i++) {
+      const d = _pkP.x * _idVecs[i * 3] + _pkP.y * _idVecs[i * 3 + 1] + _pkP.z * _idVecs[i * 3 + 2];
+      if (d > bd) { bd = d; bi = i; }
+    }
+    const sep = Math.acos(clamp2(bd, -1, 1)) / DEG;
+    if (sep > 3) { el.textContent = "クリック方向の3°以内にカタログ星はありません（最も近い星まで " + sep.toFixed(1) + "°）"; return; }
+    const bv = cat.bv[bi];
+    let t = (cat.names[bi] ? cat.names[bi] + "：" : "（固有名なし）") + cat.mag[bi].toFixed(2) + "等 ・ B−V " + (bv >= 0 ? "+" : "") + bv.toFixed(2);
+    if (bv > -0.4 && bv < 2.0) t += " ・ 推定表面温度 約" + (Math.round(4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)) / 10) * 10).toLocaleString() + " K";
+    // Ver.20261202-37: show the J2000 position (proper motion
+    // applied), the of-date position (precession applied), and
+    // the total proper motion. The packed catalog carries no
+    // per-star constellation field, so -- as in -36 -- no
+    // constellation name is shown for an individual star.
+    const pp = [0, 0], dt = (starEpochBuilt === null ? 2000 : starEpochBuilt) - 2000;
+    pmPos(cat.ra[bi], cat.dec[bi], cat.pmra[bi], cat.pmdec[bi], dt, pp);
+    t += " ・ 赤経 " + fmtHMS(pp[0]) + " ・ 赤緯 " + fmtDMS(pp[1]) + "（J2000.0）";
+    if (PLANET.prec) {
+      _pkT.set(_idVecs[bi * 3], _idVecs[bi * 3 + 1], _idVecs[bi * 3 + 2]).applyQuaternion(PLANET.prec.quaternion);
+      let raD = Math.atan2(-_pkT.z, _pkT.x) / DEG; if (raD < 0) raD += 360;
+      const decD = Math.asin(clamp2(_pkT.y, -1, 1)) / DEG;
+      t += " ・ その日付では 赤経 " + fmtHMS(raD) + " ・ 赤緯 " + fmtDMS(decD);
+    }
+    const mu = Math.hypot(cat.pmra[bi], cat.pmdec[bi]);
+    if (mu >= 1) t += " ・ 固有運動 " + mu.toFixed(mu >= 100 ? 0 : 1) + " ミリ秒角/年";
+    t += " ・ クリック位置から " + sep.toFixed(2) + "°";
+    el.textContent = t;
+  }
   // Ver.20261202-35: the planetarium landscape — 4 silhouette
   // layers in the design language of the Snow Moon homepage sky
   // (its LAND table / drawLandLayer / drawTree): far layers are
@@ -27510,15 +28262,22 @@ void main() {
   // Deterministic (fixed seed): the same landscape on every load.
   // Bands and trees are merged into one static geometry with
   // vertex colours (a few thousand triangles, no per-frame cost).
+  // Ver.20261202-36: elevations cut to under half at Moon's
+  // request, so the whole landscape reads as a thin band at the
+  // bottom edge and the sky dominates (ridge max ~1.4 deg and
+  // tree tops ~2.1 deg, under the agreed caps of ~1.7 / ~2.5
+  // deg; the -35 originals were ~3.4 / ~4.9 deg). All layers
+  // scale together, so the overlap order and the proportions
+  // are exactly as before, only lower.
   var PLAN_LAND = [
     // radius, colour, ridge base elevation (deg), amplitude (deg),
     // sine wavenumbers, sine weights [w2, w3], tree spacing (deg,
     // 0 = no trees), tree height range (deg). Far to near,
     // mirroring the homepage LAND order, palette and proportions.
-    { r: 2778, col: 0x29387f, base: 1.55, amp: 0.65, k: [3, 8, 15], w: [0.30, 0.10], treeGap: 0, treeH: [0, 0] },
-    { r: 2760, col: 0x1c2966, base: 1.95, amp: 0.82, k: [5, 11, 21], w: [0.35, 0.15], treeGap: 0, treeH: [0, 0] },
-    { r: 2738, col: 0x111c4c, base: 2.30, amp: 0.90, k: [6, 13, 26], w: [0.25, 0.20], treeGap: 7.5, treeH: [0.55, 0.95] },
-    { r: 2710, col: 0x040824, base: 2.50, amp: 0.92, k: [7, 17, 31], w: [0.30, 0.20], treeGap: 2.3, treeH: [0.90, 1.50] }
+    { r: 2778, col: 0x29387f, base: 0.65, amp: 0.27, k: [3, 8, 15], w: [0.30, 0.10], treeGap: 0, treeH: [0, 0] },
+    { r: 2760, col: 0x1c2966, base: 0.82, amp: 0.34, k: [5, 11, 21], w: [0.35, 0.15], treeGap: 0, treeH: [0, 0] },
+    { r: 2738, col: 0x111c4c, base: 0.97, amp: 0.38, k: [6, 13, 26], w: [0.25, 0.20], treeGap: 7.5, treeH: [0.23, 0.40] },
+    { r: 2710, col: 0x040824, base: 1.05, amp: 0.39, k: [7, 17, 31], w: [0.30, 0.20], treeGap: 2.3, treeH: [0.38, 0.63] }
   ];
   var _landSeed = 20261205;
   function landRand() { _landSeed = (_landSeed * 16807) % 2147483647; return _landSeed / 2147483647; }
@@ -27613,31 +28372,39 @@ void main() {
     const spin = new Group();
     base.add(spin);
     PLANET.spin = spin;
+    // Ver.20261202-37: precession correction group between the
+    // spin group and everything J2000-fixed (stars, Milky Way,
+    // dust, grids, constellation lines and labels). The spin
+    // group turns with the mean-of-date LST; this group rotates
+    // the J2000 sky by the IAU 1976 precession of the sim date,
+    // so the two frames agree (before -37 the mismatch was a
+    // systematic -1.40 deg at 1900 / +1.40 deg at 2100). The
+    // eclipse Sun/Moon group stays OUTSIDE (added to spin by
+    // buildEclipseSky): its positions come from the sim's own
+    // of-date ephemeris, so precessing it would double-count.
+    const prec = new Group();
+    spin.add(prec);
+    PLANET.prec = prec;
+    PLANET._precYr = simEpochYear();
+    prec.quaternion.copy(precQuatForYear(PLANET._precYr));
     const _sg = buildStarGeometry(2800, 1.0, 1.0);
-    if (_sg) spin.add(makeStarPoints(_sg)); // Ver.20261202-22: null until the catalog arrives
-    spin.add(makeMWPoints(2800)); // Ver.20261202-34: same shared MW geometry as the space sky
+    if (_sg) prec.add(makeStarPoints(_sg)); // Ver.20261202-22: null until the catalog arrives
+    prec.add(makeMWPoints(2800)); // Ver.20261202-34: same shared MW geometry as the space sky
+    prec.add(buildMWDust()); // Ver.20261202-36: planetarium-only dark-nebula overlay (never in the space view)
+    buildPlanGrids(); // Ver.20261202-36: scholar reference lines (default OFF)
+    attachDSO(); // Ver.20261202-38: deep-sky layer (no-op until its data arrives)
     const cat = getStarCatalog();
     if (cat) {
-      const lp = [];
-      PLANET.constSegs = {}; // Ver.20261202-22: per-constellation segments for click picking / highlight
-      const v = new Vector3();
-      for (const id in cat.constLines) {
-        const mine = [];
-        for (const line of cat.constLines[id]) {
-          const pts = [];
-          for (let o = 0; o + 6 <= line.length; o += 6) {
-            pts.push(eqLocalVec(parseInt(line.substr(o, 3), 36) / 100, parseInt(line.substr(o + 3, 3), 36) / 100 - 90, 2795, new Vector3()));
-          }
-          for (let k = 0; k + 1 < pts.length; k++) { lp.push(pts[k], pts[k + 1]); mine.push(pts[k], pts[k + 1]); }
-        }
-        PLANET.constSegs[id] = mine;
-      }
+      // Ver.20261202-37: line vertices carry proper motions and
+      // follow the epoch like the stars (constLinePositions).
+      const _cl = constLinePositions(cat, (starEpochBuilt === null ? simEpochYear() : starEpochBuilt) - 2000);
+      PLANET.constSegs = _cl.segs; // Ver.20261202-22: per-constellation segments for click picking / highlight
       PLANET.lines = new LineSegments(
-        new BufferGeometry().setFromPoints(lp),
+        new BufferGeometry().setFromPoints(_cl.lp),
         new LineBasicMaterial({ color: 0x7ea8e8, transparent: true, opacity: 0.38, depthWrite: false })
       );
       PLANET.lines.frustumCulled = false;
-      spin.add(PLANET.lines);
+      prec.add(PLANET.lines);
       // HTML labels (same mechanism as the body labels)
       const box = $("sceneBox");
       const mkDiv = (cls, text) => {
@@ -27653,7 +28420,9 @@ void main() {
       }
       for (const idx in cat.names) {
         const i = +idx;
-        PLANET.starLabels.push({ div: mkDiv("bodyLabel planStarLabel", cat.names[idx]), pos: eqLocalVec(cat.ra[i], cat.dec[i], 2760, new Vector3()) });
+        const pp0 = [0, 0];
+        pmPos(cat.ra[i], cat.dec[i], cat.pmra[i], cat.pmdec[i], (starEpochBuilt === null ? simEpochYear() : starEpochBuilt) - 2000, pp0);
+        PLANET.starLabels.push({ div: mkDiv("bodyLabel planStarLabel", cat.names[idx]), pos: eqLocalVec(pp0[0], pp0[1], 2760, new Vector3()), idx: i });
       }
     }
     const cn = [["北", new Vector3(0, 90, -2740)], ["東", new Vector3(2740, 90, 0)], ["南", new Vector3(0, 90, 2740)], ["西", new Vector3(-2740, 90, 0)]];
@@ -27685,12 +28454,13 @@ void main() {
   function updatePlanetLabels() {
     if (!PLANET.built) return;
     for (let i = 0; i < PLANET.compassDivs.length; i++) updPlanDiv(PLANET.compassDivs[i], PLANET.compassPts[i], PLANET.showCompass); // Ver.20261202-22: compass text is opt-in too
+    const anchor = PLANET.prec || PLANET.spin; // Ver.20261202-37: label anchors live in the precession frame
     for (const c of PLANET.constLabels) {
-      const w = PLANET.spin.localToWorld(_plv.copy(c.pos));
+      const w = anchor.localToWorld(_plv.copy(c.pos));
       updPlanDiv(c.div, w, PLANET.showConstNames && w.y > -60);
     }
     for (const s of PLANET.starLabels) {
-      const w = PLANET.spin.localToWorld(_plv.copy(s.pos));
+      const w = anchor.localToWorld(_plv.copy(s.pos));
       updPlanDiv(s.div, w, PLANET.showStarNames && w.y > -30);
     }
   }
@@ -27757,6 +28527,19 @@ void main() {
       if (GAL.on) setHelical(false);
       if (UNIVERSE.on) setUniverse(false, true); // Ver.20261202-21: view modes are mutually exclusive
       PLANET.on = true;
+      // Ver.20261202-36: on entry, set the time rate to 1 min/sec
+      // through the speed button's own click handler, so the
+      // state and the button highlight are exactly what a manual
+      // click produces (the user can change it right back; it is
+      // NOT restored on exit). Every entry path funnels through
+      // here: the enter button, the pending-enter hook after the
+      // star catalog arrives, the eclipse view, the presets.
+      // Historical mode is exempt: its clock runs on histYear at
+      // a fixed rate and daysPerSec has no effect there.
+      if (!S.histMode) {
+        const spdBtn = document.querySelector('.spd[data-dps="0.000694"]');
+        if (spdBtn) spdBtn.click();
+      }
       PLANET.yaw = Math.PI; // face south
       PLANET.pitch = 0.42;
       PLANET.fov = 68;
@@ -27804,12 +28587,13 @@ void main() {
   // ?v=<version> query so a new release always replaces the browser cache.
   // Bump APP_VER_Q together with the version on EVERY release (same value
   // as the ?v= queries in index.html).
-  var APP_VER_Q = "?v=20261202-35";
+  var APP_VER_Q = "?v=20261202-38";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
     storms: "js/data_storms.js", cities: "js/data_cities.js",
-    population: "js/data_population.js", constellations: "js/data_constellations.js"
+    population: "js/data_population.js", constellations: "js/data_constellations.js",
+    dso: "js/data_dso.js"
   };
   var LAZY = {}; // name -> { state, cbs }
   function lazyLoad(name, cb) {
@@ -27834,12 +28618,13 @@ void main() {
     else if (name === "borders") dzBuildBorders();
     else if (name === "quakes") dzFillQuakes();
     else if (name === "storms") dzFillStorms();
+    else if (name === "dso") attachDSO(); // Ver.20261202-38
   }
   function lazyStart() {
     const ric = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 1500);
     ric(() => lazyLoad("stars", () => ric(() => lazyLoad("elevation", () => ric(() => {
       lazyLoad("borders"); lazyLoad("quakes"); lazyLoad("storms");
-      ric(() => { lazyLoad("cities"); lazyLoad("population"); lazyLoad("constellations"); });
+      ric(() => { lazyLoad("cities"); lazyLoad("population"); lazyLoad("constellations"); lazyLoad("dso"); });
     })))));
   }
   // ---- ground eclipse view (planetarium rig) ----------------------
@@ -28320,6 +29105,7 @@ void main() {
   }
   // ---- constellation picking in the planetarium ---------------------
   var _pkA = new Vector3(), _pkB = new Vector3(), _pkAB = new Vector3(), _pkAP = new Vector3(), _pkT = new Vector3(), _pkP = new Vector3(), _pkQ = new Quaternion();
+  var _pkQi = new Quaternion(); // Ver.20261202-37: precession-inverse scratch
   function pickConstellation(ev) {
     if (!PLANET.constSegs || !PLANET.spin) return null;
     const el = renderer.domElement;
@@ -28329,7 +29115,9 @@ void main() {
     if (!raycaster) raycaster = new Raycaster();
     raycaster.setFromCamera({ x: nx, y: ny }, camera);
     PLANET.spin.getWorldQuaternion(_pkQ).invert();
-    _pkP.copy(raycaster.ray.direction).applyQuaternion(_pkQ).multiplyScalar(2795);
+    _pkP.copy(raycaster.ray.direction).applyQuaternion(_pkQ);
+    if (PLANET.prec) _pkP.applyQuaternion(_pkQi.copy(PLANET.prec.quaternion).invert()); // Ver.20261202-37: segments live in the precession frame
+    _pkP.multiplyScalar(2795);
     let best = null, bestDist = 0.085; // about 4.9 degrees on the celestial sphere
     for (const id in PLANET.constSegs) {
       const segs = PLANET.constSegs[id];
@@ -28354,10 +29142,10 @@ void main() {
       new LineBasicMaterial({ color: 0xffd97a, transparent: true, opacity: 0.95, depthWrite: false })
     );
     PLANET.hlLines.frustumCulled = false;
-    PLANET.spin.add(PLANET.hlLines);
+    (PLANET.prec || PLANET.spin).add(PLANET.hlLines); // Ver.20261202-37: precession frame
   }
   function clearConstHighlight() {
-    if (PLANET.hlLines && PLANET.spin) { PLANET.spin.remove(PLANET.hlLines); PLANET.hlLines.geometry.dispose(); PLANET.hlLines.material.dispose(); }
+    if (PLANET.hlLines && PLANET.hlLines.parent) { PLANET.hlLines.parent.remove(PLANET.hlLines); PLANET.hlLines.geometry.dispose(); PLANET.hlLines.material.dispose(); }
     PLANET.hlLines = null;
     PLANET.selConst = null;
   }
@@ -28416,6 +29204,10 @@ void main() {
       }
       if (S.histMode) { S.histMode = false; $("btnHist").textContent = "\u{1F4C8} 実績モード（1960年〜）"; $("histOut").textContent = ""; }
       jumpSimTo(ms);
+      // Ver.20261202-37: a jump is an epoch change -- refresh
+      // proper motion and precession immediately, not next frame.
+      if (PLANET.prec) { PLANET._precYr = simEpochYear(); PLANET.prec.quaternion.copy(precQuatForYear(PLANET._precYr)); }
+      refreshStarEpoch(simEpochYear(), true);
       log("📅 " + y + "年" + m + "月" + d + "日（21時）の天体の配置へジャンプしました", "cool");
     };
     $("btnZukanClose").onclick = closeZukan;
@@ -28470,8 +29262,14 @@ void main() {
       if (pointers.size === 1) {
         dragMoved += Math.abs(dx) + Math.abs(dy);
         if (PLANET.on) { // Ver.20261202-18: planetarium look-around (grab the sky and pull)
-          PLANET.yaw -= dx * 0.0032;
-          PLANET.pitch = clamp2(PLANET.pitch + dy * 0.0032, -1.45, 1.55);
+          // Ver.20261202-37: below 25 deg FOV the drag slows in
+          // proportion to the FOV, so fine aiming stays possible
+          // at telescope-like magnifications (at 0.5 deg one
+          // pixel is about 0.004 deg). At 25 deg and above the
+          // classic speed is unchanged.
+          const dz = Math.min(1, PLANET.fov / 25);
+          PLANET.yaw -= dx * 0.0032 * dz;
+          PLANET.pitch = clamp2(PLANET.pitch + dy * 0.0032 * dz, -1.45, 1.55);
         } else {
           camTheta -= dx * 5e-3;
           camPhi = clamp2(camPhi - dy * 5e-3, 0.06, Math.PI - 0.06);
@@ -28496,7 +29294,13 @@ void main() {
       camFly = null; // Ver.20261202-15: user input cancels the camera flight
       ev.preventDefault();
       if (PLANET.on) { // Ver.20261202-18: the wheel zooms the planetarium view (field of view)
-        PLANET.fov = clamp2(PLANET.fov * Math.exp(ev.deltaY * 0.0011), 25, 100);
+        // Ver.20261202-37: the minimum FOV went from 25 deg to
+        // 0.5 deg (telescope-like). Star point sizes are in
+        // screen pixels (uScale = pixel ratio only), so nothing
+        // inflates or vanishes at high magnification; the zoom
+        // step is exponential (logarithmic), so the same wheel
+        // notch is the same ratio at any magnification.
+        PLANET.fov = clamp2(PLANET.fov * Math.exp(ev.deltaY * 0.0011), 0.5, 100);
         camera.fov = PLANET.fov;
         camera.updateProjectionMatrix();
         return;
@@ -28535,6 +29339,7 @@ void main() {
       // text-zero rule for planetarium entry is unaffected.
       const cid = pickConstellation(ev);
       if (cid) { highlightConstellation(cid); openConstCard(cid); }
+      identifyStar(ev); // Ver.20261202-36: nearest catalogue star -> panel readout
       return;
     }
     if (GALAXY.on && GALAXY.centerW) {
@@ -29697,8 +30502,16 @@ void main() {
         camera.updateProjectionMatrix();
       }
     }
+    { // Ver.20261202-37: epoch maintenance -- precession follows
+      // the sim date continuously (updated when the year moved
+      // by 0.02 yr), proper motion rebuilds at >= 1 yr of drift.
+      const ey = simEpochYear();
+      if (PLANET.prec && Math.abs(ey - (PLANET._precYr || 0)) > 0.02) { PLANET._precYr = ey; PLANET.prec.quaternion.copy(precQuatForYear(ey)); }
+      refreshStarEpoch(ey, false);
+    }
     if (PLANET.on) { // Ver.20261202-18: planetarium camera (observer at the origin, looking around)
       PLANET.spin.rotation.y = -planetLST();
+      updatePlanReadout(performance.now()); // Ver.20261202-36: scholar coordinate readout
       updateEclipseSky(); // Ver.20261202-22: Sun/Moon markers follow the sim geometry
       camera.position.set(0, 0, 0);
       const _cp = Math.cos(PLANET.pitch);

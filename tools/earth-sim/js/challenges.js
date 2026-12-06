@@ -158,6 +158,14 @@
           else { var n = $("numDzSea"); if (n) { n.value = String(a.m); fire(n, "change"); } }
         });
       }
+      case "date": {
+        // Ver.20261202-37: set the date-jump inputs and jump.
+        setVal("inJumpYear", a.y); setVal("inJumpMonth", a.m || 1); setVal("inJumpDay", a.d || 1);
+        var jb = $("btnJumpDate");
+        if (jb) return waitFor(function () { return !!jb.onclick; }, 9000).then(function () { jb.click(); });
+        return Promise.resolve();
+      }
+      case "maglimit": setVal("selMagLimit", a.v); return Promise.resolve();
       case "quakehist": {
         return waitFor(function () {
           var sq = $("selQuake");
