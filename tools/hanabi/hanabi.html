@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>打ち上げ花火</title>
+<style>
+  /* ===== 全体：夜空いっぱいに広げる ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #050914;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; }
+  #sky { position: fixed; inset: 0; display: block; touch-action: none; }
+
+  /* ===== 下の操作バー（位置は固定、出し入れしない） ===== */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(5,9,20,.92), rgba(5,9,20,.55) 70%, transparent); }
+  #bar button { border: 1px solid #44588a; background: rgba(20,30,58,.85); color: #dfe8ff;
+    border-radius: 999px; padding: 10px 16px; font-size: 15px; white-space: nowrap; cursor: pointer; }
+  #bar button.on { background: #2f6fb2; border-color: #2f6fb2; color: #fff; }
+  #bar button:active { transform: scale(.96); }
+  #credit { position: fixed; right: 10px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 5;
+    font-size: 12px; color: rgba(200,214,255,.75); }
+  #credit a { color: rgba(200,214,255,.9); text-decoration: none; }
+
+  /* ===== 説明（普段は隠す。押したら出る） ===== */
+  #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 9;
+    width: min(88vw, 420px); background: rgba(10,16,34,.96); color: #e8eeff;
+    border: 1px solid #44588a; border-radius: 16px; padding: 20px; line-height: 1.8; font-size: 14px; }
+  #help h2 { font-size: 17px; margin-bottom: 8px; }
+  #help .close { display: block; margin: 14px auto 0; border: 1px solid #44588a;
+    background: #2f6fb2; color: #fff; border-radius: 999px; padding: 8px 26px; font-size: 14px; cursor: pointer; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<div id="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>　Ver.20261206.1.2</div>
+
+<div id="bar">
+  <button type="button" id="btn-auto" class="on">🎆 自動</button>
+  <button type="button" id="btn-finale">✨ 連発</button>
+  <button type="button" id="btn-sound">🔇 音なし</button>
+  <button type="button" id="btn-help">？ 説明</button>
+</div>
+
+<div id="help" class="hidden">
+  <h2>🎆 打ち上げ花火</h2>
+  <p>画面をタップ（クリック）すると、その場所へ向けて花火が打ち上がります。</p>
+  <p>「自動」を押すと、花火大会のように次々と上がります。「連発」はフィナーレ用です。</p>
+  <p>音は合成音です。最初に画面を触ると鳴らせるようになります。</p>
+  <button type="button" class="close" id="btn-close">閉じる</button>
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   打ち上げ花火
+   キャンバスに粒（パーティクル）を飛ばす方式。
+   玉の種類：牡丹（丸く開く）／菊（尾を引く）／柳（金色にしだれる）／
+   千輪（小さい花がたくさん）／リング（輪の形）
+   ================================================================ */
+
+var cv = document.getElementById('sky');
+var ctx = cv.getContext('2d');
+var W = 0, H = 0, DPR = 1;
+
+/* 画面サイズに合わせる（高解像度ディスプレイ対応） */
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawGround();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- 星空と地面（静止画レイヤー） ---------- */
+var bg = document.createElement('canvas');
+function drawGround() {
+  bg.width = W * DPR; bg.height = H * DPR;
+  var b = bg.getContext('2d');
+  b.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var g = b.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#04060f'); g.addColorStop(.55, '#0a1230'); g.addColorStop(1, '#16224d');
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  /* 星 */
+  for (var i = 0; i < 130; i++) {
+    var x = Math.random() * W, y = Math.random() * H * .62, r = Math.random() * 1.2 + .3;
+    b.globalAlpha = Math.random() * .55 + .15;
+    b.fillStyle = '#dfe8ff';
+    b.beginPath(); b.arc(x, y, r, 0, 6.2832); b.fill();
+  }
+  b.globalAlpha = 1;
+  /* 月 */
+  b.fillStyle = '#f4f1de';
+  b.beginPath(); b.arc(W - 64, 62, 21, 0, 6.2832); b.fill();
+  b.fillStyle = '#0a1230';
+  b.beginPath(); b.arc(W - 74, 54, 18, 0, 6.2832); b.fill();
+  /* 山と家の影 */
+  b.fillStyle = '#060a18';
+  b.beginPath();
+  b.moveTo(0, H);
+  b.lineTo(0, H - 56);
+  b.quadraticCurveTo(W * .25, H - 108, W * .52, H - 62);
+  b.quadraticCurveTo(W * .78, H - 30, W, H - 74);
+  b.lineTo(W, H); b.closePath(); b.fill();
+  /* 家の明かり */
+  b.fillStyle = 'rgba(255,196,86,.85)';
+  var homes = Math.floor(W / 130);
+  for (var j = 0; j < homes; j++) {
+    var hx = 26 + j * 130 + Math.random() * 40, hy = H - 20 - Math.random() * 12;
+    b.fillRect(hx, hy, 5, 4); b.fillRect(hx + 11, hy - 3, 4, 3);
+  }
+}
+
+/* ---------- 音（WebAudioの合成音。外部ファイルなし） ---------- */
+var AC = null, soundOn = false;
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function noiseBuffer(sec) {
+  var len = Math.floor(AC.sampleRate * sec);
+  var buf = AC.createBuffer(1, len, AC.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+function playLaunch() {
+  if (!soundOn || !AC) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(320, t);
+  o.frequency.exponentialRampToValueAtTime(880, t + .55);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(.06, t + .1);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .6);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .65);
+}
+function playBurst(big) {
+  if (!soundOn || !AC) return;
+  var t = AC.currentTime;
+  /* ドンという低音 */
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(big ? 120 : 150, t);
+  o.frequency.exponentialRampToValueAtTime(38, t + .5);
+  g.gain.setValueAtTime(big ? .5 : .32, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + (big ? .9 : .6));
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 1);
+  /* パチパチという破裂音 */
+  var src = AC.createBufferSource(); src.buffer = noiseBuffer(.35);
+  var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  var g2 = AC.createGain();
+  g2.gain.setValueAtTime(.22, t);
+  g2.gain.exponentialRampToValueAtTime(.0001, t + .35);
+  src.connect(f).connect(g2).connect(AC.destination); src.start(t);
+}
+
+/* ---------- 花火の粒 ---------- */
+var rockets = [], sparks = [];
+var MAX_SPARKS = 2600; /* 重くならない上限 */
+
+function Spark(x, y, vx, vy, hue, opt) {
+  this.x = x; this.y = y; this.px = x; this.py = y;
+  this.vx = vx; this.vy = vy;
+  this.hue = hue;
+  this.life = 1;                              /* 残り寿命 1→0 */
+  this.decay = opt.decay;                     /* 消えていく速さ */
+  this.grav = opt.grav;                       /* 重力 */
+  this.drag = opt.drag;                       /* 空気抵抗 */
+  this.size = opt.size;
+  this.trail = opt.trail;                     /* 尾を引くか（菊・柳） */
+  this.flicker = opt.flicker;                 /* 点滅するか */
+  this.sat = opt.sat || 100;
+  this.light = opt.light || 62;
+}
+Spark.prototype.step = function () {
+  this.px = this.x; this.py = this.y;
+  this.vx *= this.drag; this.vy = this.vy * this.drag + this.grav;
+  this.x += this.vx; this.y += this.vy;
+  this.life -= this.decay;
+  return this.life > 0;
+};
+Spark.prototype.draw = function () {
+  var a = Math.max(this.life, 0);
+  if (this.flicker && Math.random() < .35) a *= .25;   /* 点滅 */
+  ctx.strokeStyle = 'hsla(' + this.hue + ',' + this.sat + '%,' + this.light + '%,' + a + ')';
+  ctx.lineWidth = this.size * a + .4;
+  ctx.beginPath();
+  if (this.trail) { ctx.moveTo(this.px, this.py); ctx.lineTo(this.x, this.y); }
+  else { ctx.moveTo(this.x - this.vx * .6, this.y - this.vy * .6); ctx.lineTo(this.x, this.y); }
+  ctx.stroke();
+};
+
+/* ---------- 玉（打ち上げ） ---------- */
+function Rocket(tx, ty, type, hue) {
+  /* 発射位置は地平線の中央で固定。まっすぐ上に昇る。
+     （開く位置の横はタップ位置ではなく、常に中央の真上） */
+  this.x = W / 2;
+  this.y = H - 8;
+  this.tx = this.x; this.ty = ty;
+  this.type = type; this.hue = hue;
+  /* 目標の高さまで T フレームで届く初速を出す。
+     重力で少し落ちる分を先に上乗せしてある。 */
+  var dy = this.y - ty;
+  this.T = Math.max(34, Math.min(62, Math.round(dy / 13)));
+  this.t = 0;
+  this.vx = 0;
+  this.vy = -dy / this.T - 0.03 * this.T;
+  this.trailT = 0;
+}
+Rocket.prototype.step = function () {
+  this.t++;
+  this.x += this.vx; this.y += this.vy;
+  this.vy += .06; /* 上りながら少し減速 */
+  /* 尾の火花 */
+  this.trailT++;
+  if (this.trailT % 2 === 0 && sparks.length < MAX_SPARKS) {
+    sparks.push(new Spark(this.x, this.y, (Math.random() - .5) * .8, Math.random() * 1.2,
+      42, { decay: .03 + Math.random() * .03, grav: .02, drag: .99, size: 1.1, trail: false, light: 58 }));
+  }
+  /* 目標の高さまで昇りきったら開く */
+  var reached = (this.t >= this.T) || (this.y <= this.ty && this.vy > -2);
+  if (reached) { burst(this); return false; }
+  /* 上昇の軌跡 */
+  ctx.strokeStyle = 'hsla(44,95%,72%,.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(this.x - this.vx * 1.6, this.y - this.vy * 1.6);
+  ctx.lineTo(this.x, this.y); ctx.stroke();
+  return true;
+};
+
+/* ---------- 開く（玉の種類ごと） ---------- */
+var TYPES = ['peony', 'chrys', 'willow', 'ring', 'senrin'];
+function burst(r) {
+  playBurst(r.type === 'willow' || r.type === 'chrys');
+  var x = r.x, y = r.y, hue = r.hue, i, n, ang, spd;
+  if (r.type === 'willow') {
+    /* 柳：金色、尾を引きながらしだれる */
+    n = 130;
+    for (i = 0; i < n; i++) {
+      ang = Math.random() * 6.2832; spd = Math.pow(Math.random(), .5) * 6.4 + 1;
+      sparks.push(new Spark(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd - 1, 43,
+        { decay: .0038 + Math.random() * .002, grav: .055, drag: .985, size: 1.6, trail: true, light: 66 }));
+    }
+  } else if (r.type === 'chrys') {
+    /* 菊：尾を引きながら丸く開く＋芯 */
+    n = 170;
+    for (i = 0; i < n; i++) {
+      ang = Math.random() * 6.2832; spd = Math.pow(Math.random(), .35) * 9.6 + 1.4;
+      sparks.push(new Spark(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, hue,
+        { decay: .008 + Math.random() * .005, grav: .03, drag: .985, size: 1.7, trail: true }));
+    }
+    for (i = 0; i < 60; i++) {
+      ang = Math.random() * 6.2832; spd = Math.random() * 3.6;
+      sparks.push(new Spark(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, (hue + 40) % 360,
+        { decay: .012, grav: .02, drag: .98, size: 1.5, trail: false, flicker: true }));
+    }
+  } else if (r.type === 'ring') {
+    /* リング：輪の形に開く */
+    n = 90;
+    for (i = 0; i < n; i++) {
+      ang = (i / n) * 6.2832; spd = 6.6;
+      sparks.push(new Spark(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, hue,
+        { decay: .009, grav: .028, drag: .988, size: 1.8, trail: true }));
+    }
+  } else if (r.type === 'senrin') {
+    /* 千輪：小さな花がたくさん開く */
+    n = 26;
+    for (i = 0; i < n; i++) {
+      ang = Math.random() * 6.2832; spd = Math.random() * 5.6 + 1.6;
+      var mx = x + Math.cos(ang) * spd * 7, my = y + Math.sin(ang) * spd * 7;
+      var h2 = Math.floor(Math.random() * 360);
+      for (var k = 0; k < 12; k++) {
+        var a2 = Math.random() * 6.2832, s2 = Math.random() * 2.2 + .4;
+        sparks.push(new Spark(mx, my, Math.cos(a2) * s2, Math.sin(a2) * s2, h2,
+          { decay: .014 + Math.random() * .008, grav: .03, drag: .98, size: 1.3, trail: false }));
+      }
+    }
+  } else {
+    /* 牡丹：くっきり丸く開く */
+    n = 190;
+    for (i = 0; i < n; i++) {
+      ang = Math.random() * 6.2832; spd = Math.pow(Math.random(), .32) * 10.6 + 1.2;
+      sparks.push(new Spark(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, hue,
+        { decay: .0085 + Math.random() * .005, grav: .032, drag: .984, size: 1.9, trail: false }));
+    }
+  }
+  /* 上限を超えたら古い粒から間引く */
+  if (sparks.length > MAX_SPARKS) sparks.splice(0, sparks.length - MAX_SPARKS);
+}
+
+/* ---------- 打ち上げ ---------- */
+function launch(tx, ty, type, hue) {
+  if (rockets.length > 14) return;
+  if (tx === undefined) tx = W * (.15 + Math.random() * .7);
+  if (ty === undefined) ty = H * (.10 + Math.random() * .28);
+  if (!type) type = TYPES[Math.floor(Math.random() * TYPES.length)];
+  if (hue === undefined) hue = Math.floor(Math.random() * 360);
+  rockets.push(new Rocket(tx, ty, type, hue));
+  playLaunch();
+}
+
+/* ---------- メインループ ---------- */
+var last = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (t - last < 15) return;   /* およそ60fps上限 */
+  last = t;
+  /* 前のフレームを少し残して残像を作る */
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(bg, 0, 0, W, H);
+  ctx.fillStyle = 'rgba(4,6,15,.30)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';   /* 光が重なる表現 */
+  rockets = rockets.filter(function (r) { return r.step(); });
+  sparks = sparks.filter(function (s) { var ok = s.step(); if (ok) s.draw(); return ok; });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- 自動モード ---------- */
+var auto = true, autoTimer = null;
+function autoLoop() {
+  if (!auto) return;
+  launch();
+  if (Math.random() < .3) setTimeout(function () { if (auto) launch(); }, 260);
+  autoTimer = setTimeout(autoLoop, 700 + Math.random() * 1300);
+}
+
+/* ---------- 操作 ---------- */
+cv.addEventListener('pointerdown', function (e) {
+  ensureAudio();
+  launch(e.clientX, e.clientY);
+});
+var btnAuto = document.getElementById('btn-auto');
+btnAuto.addEventListener('click', function () {
+  auto = !auto;
+  btnAuto.classList.toggle('on', auto);
+  if (auto) autoLoop(); else clearTimeout(autoTimer);
+});
+document.getElementById('btn-finale').addEventListener('click', function () {
+  ensureAudio();
+  var n = 0;
+  var iv = setInterval(function () {
+    launch(); launch();
+    if (++n >= 8) clearInterval(iv);
+  }, 210);
+});
+var btnSound = document.getElementById('btn-sound');
+btnSound.addEventListener('click', function () {
+  ensureAudio();
+  soundOn = !soundOn;
+  btnSound.textContent = soundOn ? '🔊 音あり' : '🔇 音なし';
+  btnSound.classList.toggle('on', soundOn);
+});
+var help = document.getElementById('help');
+document.getElementById('btn-help').addEventListener('click', function () { help.classList.remove('hidden'); });
+document.getElementById('btn-close').addEventListener('click', function () { help.classList.add('hidden'); });
+
+/* ---------- 開始 ---------- */
+resize();
+requestAnimationFrame(frame);
+setTimeout(function () { launch(W * .5, H * .24, 'chrys'); }, 500);
+setTimeout(function () { launch(W * .3, H * .3, 'peony'); }, 1100);
+setTimeout(function () { launch(W * .68, H * .28, 'willow'); }, 1750);
+autoLoop();
+</script>
+</body>
+</html>
