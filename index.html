@@ -1028,7 +1028,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 </details>
 
 <div class="foot">
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261206.2.58</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261206.2.59</p>
 </div>
 
 </div>
@@ -1128,6 +1128,8 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
                           // 分かる速さ（本人の希望）。
                           // 【直し方】大きくすると遅くなる
     var stars = [];     // ランダムな星（北極まわりの極座標で持つ）
+    var starQ = 1;      // 自動軽量化：描く星の割合（重い端末では下がる）
+    var fpsCnt = 0, fpsT0 = 0, fpsGood = 0; // フレームレート計測用
     var bigStars = [];  // 大きい星（同上。瞬きの状態も持つ）
     var cstars = [];    // 星座の星（同上）
     var clines = [];    // 星座の線 [星番号, 星番号] の組
@@ -1886,6 +1888,17 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
         if ((now.getTime() - ff.t0) / ff.dur >= 1) ff = null;
         else extra = ffVal(now.getTime());
       }
+      // 自動軽量化：2秒ごとにフレームレートを測り、重ければ描く星の数を落とす
+      var nowMs = now.getTime();
+      if (!fpsT0) fpsT0 = nowMs;
+      fpsCnt++;
+      if (nowMs - fpsT0 >= 2000) {
+        var fps = fpsCnt * 1000 / (nowMs - fpsT0);
+        if (fps < 45) { if (starQ > 0.25) starQ = Math.max(0.25, starQ * 0.7); fpsGood = 0; }
+        else if (fps >= 58) { fpsGood++; if (fpsGood >= 3 && starQ < 1) { starQ = Math.min(1, starQ / 0.7); fpsGood = 0; } }
+        else fpsGood = 0;
+        fpsCnt = 0; fpsT0 = nowMs;
+      }
       var rot = skyRot(now) + extra; // 回転角（skyRot）＋早送り分
       var t = now.getTime() / 1000;   // 瞬き用
       var i, x, y, a, st, al, pos = [];
@@ -1920,7 +1933,8 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
       }
       ctx.stroke();
       // ランダムな星（瞬きつき。サイン波で星ごとに位相をずらす）
-      for (i = 0; i < stars.length; i++) {
+      var slim = Math.floor(stars.length * starQ);
+      for (i = 0; i < slim; i++) {
         st = stars[i];
         a = st.a + rot;
         x = pole.x + st.r * Math.cos(a);
