@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.20";
+  var VERSION = "Ver.20261206.1.21";
 
   function $(id) { return document.getElementById(id); }
   function toolBtn(name) { return document.querySelector('.tool-btn[data-tool="' + name + '"]'); }
@@ -221,6 +221,16 @@
     return btn;
   }
 
+  function flipUndoIcons(root) {
+    (root || document).querySelectorAll(".ok-item").forEach(function (b) {
+      var lb = b.querySelector(".ok-lb");
+      if (lb && (lb.textContent === "元に戻す" || lb.textContent === "やり直し")) {
+        var ic = b.querySelector(".ok-ic");
+        if (ic) ic.classList.add("ok-flipy");
+      }
+    });
+  }
+
   var panels = {};
   var folderPanel = null;
   function renderInto(container, groups) {
@@ -236,6 +246,7 @@
       grp.appendChild(items); grp.appendChild(nm);
       container.appendChild(grp);
     });
+    flipUndoIcons(container);
   }
   function showPanel(p) {
     Object.keys(panels).forEach(function (k) { panels[k].classList.toggle("on", panels[k] === p); });
@@ -281,8 +292,8 @@
           '<button type="button" data-qat="btnNew" title="新規">📄</button>' +
           '<button type="button" data-qat="btnOpenMulti" title="開く">📂</button>' +
           '<button type="button" data-qat="btnSaveJson" title="保存">💾</button>' +
-          '<button type="button" data-qat="btnUndo" title="元に戻す">↩</button>' +
-          '<button type="button" data-qat="btnRedo" title="やり直し">↪</button>' +
+          '<button type="button" data-qat="btnUndo" title="元に戻す"><span class="ok-flipy">↩</span></button>' +
+          '<button type="button" data-qat="btnRedo" title="やり直し"><span class="ok-flipy">↪</span></button>' +
         '</div>' +
         '<div class="ok-credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> ' + VERSION + '</div>' +
       '</div>' +
