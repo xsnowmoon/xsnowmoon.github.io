@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.9";
+  var VERSION = "Ver.20261206.1.10";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -264,6 +264,39 @@
       b.classList.toggle("on", b.getAttribute("data-tab") === key);
     });
     showPanel(panels[key]);
+    updatePanelVisibility();
+  }
+
+  /* ---- 右パネル（インスペクター＆CAE）は「その作業の時だけ表示」 ----
+     ・立体を選んでいる時 … インスペクター部分を表示
+     ・「計測・解析」タブを開いている時 … CAE（FEM／建築／簡易シミュレーション）を表示
+     ・どちらでもない時 … 枠ごと隠して作業スペースを広げる */
+  var panelVis = { rp: null, title: null, head: null, fem: null, bld: null, frameShown: null };
+  function updatePanelVisibility() {
+    var rp = panelVis.rp;
+    if (!rp) return;
+    var hasSel;
+    if (typeof window.selectedIds !== "undefined" && Array.isArray(window.selectedIds)) {
+      hasSel = window.selectedIds.length > 0;
+    } else {
+      var badge = $("sel-type-badge");
+      hasSel = !!badge && badge.textContent.trim() !== "" && badge.textContent.trim() !== "なし";
+    }
+    var cae = (curTab === "measure");
+    [panelVis.head, $("inspector-empty"), $("inspector-content")].forEach(function (el) {
+      if (el) el.classList.toggle("ok-force-hide", !hasSel);
+    });
+    [panelVis.fem, panelVis.bld, $("sim-panel")].forEach(function (el) {
+      if (el) el.classList.toggle("ok-force-hide", !cae);
+    });
+    var show = hasSel || cae;
+    rp.classList.toggle("ok-panel-off", !show);
+    if (panelVis.title) panelVis.title.textContent = hasSel ? "道具の設定（選んだ立体）" : "解析の設定";
+    if (panelVis.frameShown !== show) {
+      panelVis.frameShown = show;
+      /* 枠の表示・非表示でビューポート幅が変わるので、描画サイズを合わせ直す */
+      try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+    }
   }
 
   function build() {
@@ -333,6 +366,15 @@
       title.className = "ok-panel-title";
       title.textContent = "道具の設定（選んだ立体）";
       rightPanel.insertBefore(title, rightPanel.firstChild);
+      /* インスペクター＆CAEの表示ルール（その作業の時だけ表示）を有効化 */
+      panelVis.rp = rightPanel;
+      panelVis.title = title;
+      var badge = $("sel-type-badge");
+      panelVis.head = badge ? badge.parentElement : null;
+      panelVis.fem = $("fem-panel");
+      panelVis.bld = $("bld-panel");
+      updatePanelVisibility();
+      setInterval(updatePanelVisibility, 250);
     }
   }
 

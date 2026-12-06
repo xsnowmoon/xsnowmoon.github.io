@@ -40459,7 +40459,8 @@ function scheduleAutosave() {
   if (autosaveTimer) clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     try {
-      const json = JSON.stringify({ version: "2.0", app: "SELENE 3D CAD", nodes: serializeScene() });
+      const titleEl = document.getElementById("project-title");
+      const json = JSON.stringify({ version: "2.0", app: "SELENE 3D CAD", title: titleEl ? titleEl.textContent : "", nodes: serializeScene() });
       localStorage.setItem(AUTOSAVE_KEY, json);
       const el = document.getElementById("status-autosave");
       if (el) {
@@ -47531,8 +47532,10 @@ window.onload = function() {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.nodes)) {
+      if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
         restoreSceneFromData(parsed.nodes);
+        const titleEl = document.getElementById("project-title");
+        if (titleEl) titleEl.textContent = parsed.title || "Untitled_Assembly.selene";
         saveHistorySnapshot();
         restored = true;
       }
