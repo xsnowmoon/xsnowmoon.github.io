@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.23";
+  var VERSION = "Ver.20261206.1.25";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -42,6 +42,20 @@
         var bs = p.querySelectorAll("button");
         for (var i = 0; i < bs.length; i++) { if (bs[i].textContent.indexOf(text) >= 0) { bs[i].click(); return; } }
       }, 120);
+    };
+  }
+  function demoLesson(idx) {
+    return function () {
+      if (typeof window.nxDemoTogglePanel === "function") {
+        var p = $("nx-demo-panel");
+        if (p && p.classList.contains("hidden")) window.nxDemoTogglePanel();
+      }
+      setTimeout(function () {
+        var sel = $("nx-demo-script");
+        if (!sel) return;
+        sel.value = idx;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }, 150);
     };
   }
   function analysis() { clickId("btn-analysis"); }
@@ -156,8 +170,8 @@
     ] },
     { key: "learn", label: "学習", groups: [
       { name: "自動デモ", items: [B("btn-demo-reset"), FN(demoPanelBtn("ここから自分で作る"), "ここから自分で作る", "✋")] },
-      { name: "作り方レッスン", items: [FN(demoPanelBtn(null), "ギアをゼロから", "⚙"), FN(demoPanelBtn(null), "ばねをゼロから", "🌀"), FN(demoPanelBtn(null), "スプーンを作る", "🥄"), FN(demoPanelBtn(null), "フランジを作る", "⭕"), FN(demoPanelBtn(null), "ブラケットを作る", "🔧"), FN(demoPanelBtn(null), "ボルトを作る", "🔩"), FN(demoPanelBtn(null), "ワイングラスを作る", "🍷"), FN(demoPanelBtn(null), "段付き軸を作る", "📏")] },
-      { name: "お手本", items: [FN(demoPanelBtn(null), "ギアボックス", "⚙"), FN(demoPanelBtn(null), "Lブラケット", "🔧"), FN(demoPanelBtn(null), "段付き丸棒", "📏"), FN(demoPanelBtn(null), "片持ち梁", "🏗"), FN(demoPanelBtn(null), "穴あきプレート", "⭕")] }
+      { name: "作り方レッスン", items: [FN(demoLesson("2"), "ギアをゼロから", "⚙"), FN(demoLesson("3"), "ばねをゼロから", "🌀"), FN(demoLesson("1"), "スプーンを作る", "🥄"), FN(demoLesson("7"), "フランジを作る", "⭕"), FN(demoLesson("8"), "ブラケットを作る", "🔧"), FN(demoLesson("4"), "ボルトを作る", "🔩"), FN(demoLesson("5"), "ワイングラスを作る", "🍷"), FN(demoLesson("6"), "段付き軸を作る", "📏")] },
+      { name: "お手本", items: [FN(demoPanelBtn("ギアボックス"), "ギアボックス", "⚙")] }
     ] },
     { key: "settings", label: "設定", groups: [
       { name: "マス目・吸着", items: [SEL("sel-snap-step", "スナップ間隔"), SEL("sel-angle-step", "角度スナップ"), SEL("chk-jw-mode", "Jw操作")] },

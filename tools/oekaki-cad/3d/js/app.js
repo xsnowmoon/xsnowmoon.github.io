@@ -54311,7 +54311,7 @@ function initSimExtras() {
       if (mi) mi.value = "";
     });
     const demoOpts = Object.keys(DEMO_VEHICLES).map((k) => `<option value="${k}">${DEMO_VEHICLES[k].label}</option>`).join("");
-    demoBtn.insertAdjacentHTML("afterend", `<select id="demo-select" class="px-1 py-0.5 rounded bg-cad-surface border border-cad-border text-cad-muted text-xs"><option value="">デモ車両…</option>${demoOpts}</select>`);
+    demoBtn.insertAdjacentHTML("afterend", `<select id="demo-select" class="px-1 py-0.5 rounded bg-cad-surface border border-cad-border text-cad-muted text-xs"><option value="">🚗 デモ車両…</option>${demoOpts}</select>`);
     document.getElementById("demo-select").addEventListener("change", (ev) => {
       const d = DEMO_VEHICLES[ev.target.value];
       ev.target.value = "";
