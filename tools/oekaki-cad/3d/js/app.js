@@ -47533,7 +47533,12 @@ window.onload = function() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+        // 親(結合)ノードが保存データに無い子部品は、最上位の部品に戻す(消えたままにしない)
+        const savedIds = new Set(parsed.nodes.map((d2) => d2 && d2.id));
+        parsed.nodes.forEach((d2) => { if (d2 && d2.parentId && !savedIds.has(d2.parentId)) d2.parentId = null; });
         restoreSceneFromData(parsed.nodes);
+        // 復元しても表示される立体が1つも無ければ、壊れた保存データとして捨てて初期デモを出す
+        if (!nodes.some((n) => !n.parentId && n.mesh && n.mesh.visible)) throw new Error("autosave has no visible body");
         const titleEl = document.getElementById("project-title");
         if (titleEl) titleEl.textContent = parsed.title || "Untitled_Assembly.selene";
         saveHistorySnapshot();
