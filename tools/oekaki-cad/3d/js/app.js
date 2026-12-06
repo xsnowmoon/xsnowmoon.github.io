@@ -47527,6 +47527,8 @@ function animate() {
   }
 }
 window.onload = function() {
+  // ?reset=1 で開いたら、自動保存を消してから初期デモを出す（壊れた保存データの掃除用）
+  if (/[?&]reset=1/.test(location.search)) { try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {} }
   let restored = false;
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
