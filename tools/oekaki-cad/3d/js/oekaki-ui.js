@@ -1,0 +1,340 @@
+/* ============================================================
+   お絵かきCAD 3D — 新レイアウトのアダプタ
+   ・上：タイトル行（SELENE 2D CAD / 3D CAD 切替）＋タブ＋リボン
+   ・リボンのボタンは既存のボタン要素をそのまま移動して使う
+     （クリック処理・状態表示は元のまま）。重複する場所は代理ボタン。
+   ・左パネル（ツリー／スケッチ）は右側へ移動。右パネルが
+     「道具の設定・プロパティ」になる。
+   ============================================================ */
+(function () {
+  "use strict";
+  var VERSION = "Ver.20261206.1.3";
+
+  function $(id) { return document.getElementById(id); }
+  function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
+  function visible(el) {
+    if (!el) return false;
+    var cs = window.getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  }
+  function flash(el) {
+    if (!el) return;
+    try { el.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
+    el.classList.add("ok-flash");
+    setTimeout(function () { el.classList.remove("ok-flash"); }, 1600);
+  }
+  function clickId(id) { var b = $(id); if (b) b.click(); }
+  function key(k) {
+    return function () {
+      var t = document.activeElement || document.body;
+      t.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    };
+  }
+  function demoPanelBtn(text) {
+    return function () {
+      if (typeof window.nxDemoTogglePanel === "function") {
+        var p = $("nx-demo-panel");
+        if (p && p.classList.contains("hidden")) window.nxDemoTogglePanel();
+      }
+      if (text) setTimeout(function () {
+        var p = $("nx-demo-panel");
+        if (!p) return;
+        var bs = p.querySelectorAll("button");
+        for (var i = 0; i < bs.length; i++) { if (bs[i].textContent.indexOf(text) >= 0) { bs[i].click(); return; } }
+      }, 120);
+    };
+  }
+  function analysis() { clickId("btn-analysis"); }
+
+  function B(id, lb) { return { id: id, lb: lb }; }
+  function A(name, lb) { return { add: name, lb: lb }; }
+  function PB(id, lb, ic) { return { pid: id, lb: lb, ic: ic }; }
+  function PA(name, lb, ic) { return { padd: name, lb: lb, ic: ic }; }
+  function FN(fn, lb, ic) { return { fn: fn, lb: lb, ic: ic }; }
+  function LK(href, lb, ic) { return { href: href, lb: lb, ic: ic }; }
+  function DD(label, newLabel) { return { dd: label, lb: newLabel }; }
+  function FD(fid, lb, ic) { return { folder: fid, lb: lb + " ▸", ic: ic }; }
+  function RAW(el) { return { raw: el }; }
+  function SEL(id, lb) { return { sel: id, lb: lb }; }
+
+  var FOLDERS = {
+    "f-other": { title: "その他の形", groups: [{ name: "その他の形", items: [
+      PA("frustum", "角錐台", "🏛"), PA("ellipsoid", "楕円球", "🥚"), PA("planesurf", "平面", "▭"),
+      PA("point", "点", "📍"), PA("helix", "らせん", "🌀"), PA("text", "文字", "🔤")
+    ] }] },
+    "f-sketchhelp": { title: "スケッチの助け", groups: [{ name: "スケッチの助け", items: [
+      PB("btn-sketch-to-loft-top", "ロフト上面に", "⬆"), PB("btn-sketch-to-loft-bottom", "ロフト下面に", "⬇"),
+      PB("btn-sketch-to-loft-mid", "ロフト中間に", "↕"), PB("btn-sketch-to-loft-rail", "ガイド曲線に", "〰"),
+      PB("btn-pointgrid", "点グリッド", "▦")
+    ] }] }
+  };
+
+  var TABS = [
+    { key: "home", label: "ホーム", groups: [
+      { name: "ファイル", items: [B("btn-new"), B("btn-import"), B("btn-save-json"), B("btn-print-drawing")] },
+      { name: "はじめの立体", items: [A("box"), A("cylinder"), A("sphere"), B("btn-open-sketch")] },
+      { name: "やり直し", items: [B("btn-undo"), B("btn-redo"), B("btn-delete")] },
+      { name: "取り込む", items: [PB("btn-import", "インポート", "📥"), B("btn-bg-image")] }
+    ] },
+    { key: "view", label: "表示", groups: [
+      { name: "見る", items: [B("btn-fit"), B("btn-home-view")] },
+      { name: "見る方向", items: [
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="front"]'); if (b) b.click(); }, "正面", "⬜"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="right"]'); if (b) b.click(); }, "右側面", "▶"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="left"]'); if (b) b.click(); }, "左側面", "◀"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="top"]'); if (b) b.click(); }, "上面", "⬆"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="bottom"]'); if (b) b.click(); }, "下面", "⬇"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="back"]'); if (b) b.click(); }, "背面", "⬛"),
+        FN(function () { var b = document.querySelector('.std-view-btn[data-view="iso"]'); if (b) b.click(); }, "ISO", "🔷")
+      ] },
+      { name: "選んだ物へ", items: [B("btn-fit-selected"), B("btn-view-center")] },
+      { name: "見え方", items: [
+        FN(function () { var b = document.querySelector('.view-style-btn[data-style="shaded"]'); if (b) b.click(); }, "シェーディング", "🎨"),
+        FN(function () { var b = document.querySelector('.view-style-btn[data-style="shaded-edges"]'); if (b) b.click(); }, "シェーディング＋エッジ", "🎨"),
+        FN(function () { var b = document.querySelector('.view-style-btn[data-style="wireframe"]'); if (b) b.click(); }, "ワイヤーフレーム", "🕸"),
+        FN(function () { var b = document.querySelector('.view-style-btn[data-style="xray"]'); if (b) b.click(); }, "透過表示", "👻"),
+        B("btn-explode"), B("btn-split-1"), B("btn-split-4"), B("btn-view-save"), B("btn-cam-proj")
+      ] },
+      { name: "吸着", items: [FN(function () { setTab("settings"); setTimeout(function () { flash($("sel-snap-step")); }, 60); }, "スナップ間隔", "🧲"), FN(function () { setTab("settings"); setTimeout(function () { flash($("sel-angle-step")); }, 60); }, "角度スナップ", "📐")] }
+    ] },
+    { key: "modelS", label: "モデリング（ソリッド）", groups: [
+      { name: "立体・基本の形", items: [PA("box", "直方体", "📦"), PA("cylinder", "円柱", "🥫"), PA("sphere", "球", "⚽"), A("cone"), A("pyramid"), A("torus"), A("pipe")] },
+      { name: "立体を作る", items: [PB("btn-open-sketch", "スケッチ", "✏️"), B("btn-pushpull"), PB("btn-sketch-extrude", "押し出し", "⬆"), PB("btn-sketch-revolve", "回転体", "🔄"), PA("loft", "ロフト", "🌀"), PA("sweep", "スイープ", "🪜")] },
+      { name: "組み合わせる", items: [B("btn-csg-union"), B("btn-csg-subtract"), B("btn-csg-intersect"), B("btn-barasu-csg")] },
+      { name: "形を整える", items: [DD("加工", "形を整える")] },
+      { name: "スケッチの助け", items: [B("btn-guide"), FD("f-sketchhelp", "スケッチの助け", "🎨")] },
+      { name: "写真から作る", items: [PB("btn-bg-image", "背景画像", "🖼"), B("btn-trace-image")] },
+      { name: "マイ部品", items: [RAW("nx3-myparts-group")] }
+    ] },
+    { key: "modelF", label: "モデリング（サーフェス）", groups: [
+      { name: "面を作る", items: [A("loftsurf"), A("ruledsurf"), B("btn-surface"), A("curve")] },
+      { name: "網目を直す", items: [B("btn-mesh-edit"), B("btn-point-edit"), B("btn-split-curve"), B("btn-extract-points")] },
+      { name: "模様", items: [B("btn-face-tex"), FN(function () { clickId("btn-face-tex"); setTimeout(function () { clickId("nx-tex-clear"); }, 150); }, "模様を外す", "🧹")] }
+    ] },
+    { key: "catalog", label: "カタログ", groups: [
+      { name: "その他の形", items: [FD("f-other", "その他の形", "🔷")] },
+      { name: "機械の部品", items: [DD("機械部品", "機械の部品"), PA("gear", "歯車", "⚙")] },
+      { name: "暮らしのもの", items: [DD("日用品", "暮らしのもの")] },
+      { name: "食べ物と食器", items: [DD("基本モデル", "食べ物と食器")] },
+      { name: "建物", items: [DD("家具・建物", "建物"), DD("モデル住宅", "モデル住宅")] },
+      { name: "建物の部分", items: [DD("建築・室内", "建物の部分")] }
+    ] },
+    { key: "edit", label: "修正", groups: [
+      { name: "やり直し", items: [PB("btn-undo", "元に戻す", "↩"), PB("btn-redo", "やり直し", "↪"), PB("btn-delete", "削除", "🗑")] },
+      { name: "動かす", items: [B("mode-select"), B("mode-translate"), B("mode-rotate"), B("mode-scale"), B("btn-snap-move"), B("btn-rot-panel"), B("btn-align"), B("btn-face-place"), B("btn-place-spec")] },
+      { name: "写す・並べる", items: [B("btn-duplicate"), B("btn-pattern"), B("btn-mirror")] },
+      { name: "作った順", items: [FN(function () { clickId("tab-tree-btn"); flash(document.querySelector("#panel-tree")); }, "フィーチャーツリー", "🌳"), B("btn-history")] }
+    ] },
+    { key: "apparel", label: "アパレル", groups: [
+      { name: "体の土台", items: [A("torso")] },
+      { name: "立体パーツ", items: [A("cloak"), A("cape"), A("hood"), A("flareskirt"), A("collar"), A("ribbon")] },
+      { name: "型紙にする", items: [B("btn-unfold"), B("btn-barasu-face"), B("btn-barasu-group"), B("btn-barasu-shell"), B("btn-sheetmetal")] }
+    ] },
+    { key: "measure", label: "計測・解析", groups: [
+      { name: "測る", items: [B("btn-measure"), B("btn-analysis"), B("btn-section")] },
+      { name: "材料", items: [FN(analysis, "材料を選ぶ", "🧪")] },
+      { name: "強さを調べる", items: [FN(analysis, "解析実行", "▶"), FN(analysis, "固定面", "📌"), FN(analysis, "荷重面", "⬇"), FN(analysis, "応力マップ", "🗺"), FN(analysis, "変位表示", "📈")] },
+      { name: "建物・橋のテスト", items: [FN(analysis, "地震で解析", "🌏"), FN(analysis, "風で解析", "🌬"), FN(analysis, "積雪で解析", "❄"), FN(analysis, "車両荷重で解析", "🚗"), FN(analysis, "耐震テスト", "🏢"), FN(analysis, "橋テスト", "🌉")] },
+      { name: "動きで見る", items: [FN(analysis, "アニメ再生", "🎬"), FN(analysis, "CTスイープ再生", "🔄")] }
+    ] },
+    { key: "export", label: "書き出し", groups: [
+      { name: "印刷", items: [PB("btn-print-drawing", "図面印刷", "🖨")] },
+      { name: "ファイルで出す", items: [B("btn-export-stl"), B("btn-export-obj"), B("btn-export-3mf"), B("btn-export-ply")] },
+      { name: "図面にする", items: [B("btn-export-svg"), B("btn-drawing-dxf")] },
+      { name: "2Dとやり取り", items: [B("btn-export-2d"), B("btn-export-xjson")] }
+    ] },
+    { key: "learn", label: "学習", groups: [
+      { name: "自動デモ", items: [FN(demoPanelBtn(null), "学習デモ", "🎬"), B("btn-demo-reset"), FN(demoPanelBtn("ここから自分で作る"), "ここから自分で作る", "✋")] },
+      { name: "作り方レッスン", items: [FN(demoPanelBtn(null), "ギアをゼロから", "⚙"), FN(demoPanelBtn(null), "ばねをゼロから", "🌀"), FN(demoPanelBtn(null), "スプーンを作る", "🥄"), FN(demoPanelBtn(null), "フランジを作る", "⭕"), FN(demoPanelBtn(null), "ブラケットを作る", "🔧"), FN(demoPanelBtn(null), "ボルトを作る", "🔩"), FN(demoPanelBtn(null), "ワイングラスを作る", "🍷"), FN(demoPanelBtn(null), "段付き軸を作る", "📏")] },
+      { name: "お手本", items: [FN(demoPanelBtn(null), "ギアボックス", "⚙"), FN(demoPanelBtn(null), "Lブラケット", "🔧"), FN(demoPanelBtn(null), "段付き丸棒", "📏"), FN(demoPanelBtn(null), "片持ち梁", "🏗"), FN(demoPanelBtn(null), "穴あきプレート", "⭕")] }
+    ] },
+    { key: "settings", label: "設定", groups: [
+      { name: "マス目・吸着", items: [SEL("sel-snap-step", "スナップ間隔"), SEL("sel-angle-step", "角度スナップ"), SEL("chk-jw-mode", "Jw操作")] },
+      { name: "材料の初期値", items: [FN(function () { flash($("right-panel")); }, "材料", "🧪")] }
+    ] },
+    { key: "help", label: "ヘルプ", groups: [
+      { name: "助け", items: [
+        B("btn-help"),
+        LK("../oekaki-cad-manual.html", "マニュアル", "📚"),
+        FN(function () { window.alert("造形職人 お絵かきCAD 3D\nSnow Moon " + VERSION + "\n2Dも3Dも、これひとつ。"); }, "バージョン情報", "ℹ️"),
+        LK("https://xsnowmoon.github.io/", "ホームページ", "🏠")
+      ] }
+    ] }
+  ];
+
+  var curTab = "home";
+  var ribbonEl = null;
+
+  function findDD(label) {
+    var parents = document.querySelectorAll(".dd-parent");
+    for (var i = 0; i < parents.length; i++) {
+      var sp = parents[i].querySelector("span");
+      if (sp && sp.textContent === label) return parents[i].closest(".ribbon-dd") || parents[i];
+    }
+    return null;
+  }
+
+  function makeItem(it) {
+    if (it.raw) { var rel = typeof it.raw === "string" ? $(it.raw) : it.raw; return rel || null; }
+    if (it.dd) {
+      var holder = findDD(it.dd);
+      if (!holder) return null;
+      if (it.lb) { var sp = holder.querySelector(".dd-parent span"); if (sp) sp.textContent = it.lb; }
+      return holder;
+    }
+    if (it.sel) {
+      var sel = $(it.sel);
+      if (!sel) return null;
+      var wrap0 = sel.closest("div");
+      var w = document.createElement("div");
+      w.className = "ok-selwrap";
+      var l = document.createElement("span"); l.textContent = it.lb;
+      w.appendChild(l);
+      w.appendChild(wrap0 || sel);
+      return w;
+    }
+    if (it.id || it.add) {
+      var el = it.id ? $(it.id) : addBtn(it.add);
+      if (!el) return null;
+      if (it.lb) { var s2 = el.querySelector("span"); if (s2) s2.textContent = it.lb; }
+      return el;
+    }
+    var btn = document.createElement(it.href ? "a" : "button");
+    if (it.href) { btn.href = it.href; btn.target = "_blank"; btn.rel = "noopener"; }
+    else btn.type = "button";
+    btn.className = "ok-item";
+    var ic = document.createElement("span");
+    ic.className = "ok-ic" + (it.fmt ? " fmt" : "");
+    ic.textContent = it.ic || "";
+    var lb = document.createElement("span");
+    lb.className = "ok-lb";
+    lb.textContent = it.lb || "";
+    btn.appendChild(ic); btn.appendChild(lb);
+    if (it.pid) btn.addEventListener("click", function () { clickId(it.pid); });
+    else if (it.padd) btn.addEventListener("click", function () { var t = addBtn(it.padd); if (t) t.click(); });
+    else if (it.fn) btn.addEventListener("click", it.fn);
+    else if (it.folder) btn.addEventListener("click", function () { openFolder(it.folder); });
+    return btn;
+  }
+
+  var panels = {};
+  var folderPanel = null;
+  function renderInto(container, groups) {
+    groups.forEach(function (g) {
+      var grp = document.createElement("div");
+      grp.className = "ok-grp";
+      var items = document.createElement("div");
+      items.className = "ok-items";
+      g.items.forEach(function (it) { var n = makeItem(it); if (n) items.appendChild(n); });
+      var nm = document.createElement("div");
+      nm.className = "ok-gname";
+      nm.textContent = g.name;
+      grp.appendChild(items); grp.appendChild(nm);
+      container.appendChild(grp);
+    });
+  }
+  function showPanel(p) {
+    Object.keys(panels).forEach(function (k) { panels[k].classList.toggle("on", panels[k] === p); });
+    if (folderPanel) folderPanel.classList.toggle("on", folderPanel === p);
+  }
+  function buildPanels() {
+    TABS.forEach(function (t) {
+      var p = document.createElement("div");
+      p.className = "ok-tabpanel";
+      renderInto(p, t.groups);
+      ribbonEl.appendChild(p);
+      panels[t.key] = p;
+    });
+    folderPanel = document.createElement("div");
+    folderPanel.className = "ok-tabpanel";
+    ribbonEl.appendChild(folderPanel);
+  }
+  function openFolder(fid) {
+    var f = FOLDERS[fid];
+    if (!f) return;
+    folderPanel.innerHTML = "";
+    var groups = [{ name: "もどる", items: [FN(function () { setTab(curTab); }, "もどる", "⬅")] }].concat(f.groups);
+    renderInto(folderPanel, groups);
+    showPanel(folderPanel);
+  }
+  function setTab(key) {
+    curTab = key;
+    document.querySelectorAll(".ok-tab").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-tab") === key);
+    });
+    showPanel(panels[key]);
+  }
+
+  function build() {
+    var oldHeader = document.querySelector("body > header");
+    if (!oldHeader || $("okHeader")) return;
+    var header = document.createElement("div");
+    header.id = "okHeader";
+    header.innerHTML =
+      '<div class="ok-titlebar">' +
+        '<div class="ok-logo">🎨造形職人 お絵かきCAD　SELENE <a class="ok-dim" href="../2d/oekaki-2d.html" title="お絵かきCAD 2Dへ">2D CAD</a> / <span class="ok-dim ok-on3d">3D CAD</span></div>' +
+        '<span class="ok-proj" id="okProjSlot"></span>' +
+        '<div class="ok-qat">' +
+          '<button type="button" data-qat="btn-new" title="新規">📄</button>' +
+          '<button type="button" data-qat="btn-import" title="開く">📂</button>' +
+          '<button type="button" data-qat="btn-save-json" title="保存">💾</button>' +
+          '<button type="button" data-qat="btn-undo" title="元に戻す">↩</button>' +
+          '<button type="button" data-qat="btn-redo" title="やり直し">↪</button>' +
+        '</div>' +
+        '<div class="ok-credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> ' + VERSION + '</div>' +
+      '</div>' +
+      '<div class="ok-tabs"></div>' +
+      '<div class="ok-ribbon" id="okRibbon"></div>';
+    oldHeader.parentNode.insertBefore(header, oldHeader);
+    ribbonEl = $("okRibbon");
+
+    var proj = $("project-title");
+    if (proj) $("okProjSlot").appendChild(proj);
+
+    var tabsEl = header.querySelector(".ok-tabs");
+    TABS.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ok-tab" + (t.key === curTab ? " on" : "");
+      b.setAttribute("data-tab", t.key);
+      b.textContent = t.label;
+      b.addEventListener("click", function () { setTab(t.key); });
+      tabsEl.appendChild(b);
+    });
+    var fold = document.createElement("button");
+    fold.type = "button";
+    fold.id = "okFold";
+    fold.textContent = "▲ 畳む";
+    fold.addEventListener("click", function () {
+      var folded = ribbonEl.classList.toggle("ok-hidden");
+      fold.textContent = folded ? "▼ 開く" : "▲ 畳む";
+    });
+    tabsEl.appendChild(fold);
+
+    header.querySelectorAll("[data-qat]").forEach(function (b) {
+      b.addEventListener("click", function () { clickId(b.getAttribute("data-qat")); });
+    });
+
+    buildPanels();
+    setTab("home");
+
+    /* ---- 左パネル（ツリー／スケッチ）を右側へ移動 ---- */
+    var tree = $("panel-tree");
+    var aside = tree ? tree.closest("aside") : null;
+    var rightPanel = $("right-panel");
+    if (aside && rightPanel && aside.parentNode) {
+      aside.classList.add("ok-moved-aside");
+      aside.parentNode.appendChild(aside);
+    }
+    /* ---- 右パネル＝道具の設定・プロパティ ---- */
+    if (rightPanel) {
+      var title = document.createElement("div");
+      title.className = "ok-panel-title";
+      title.textContent = "道具の設定（選んだ立体）";
+      rightPanel.insertBefore(title, rightPanel.firstChild);
+    }
+  }
+
+  if (document.readyState === "complete") build();
+  else window.addEventListener("load", build);
+})();

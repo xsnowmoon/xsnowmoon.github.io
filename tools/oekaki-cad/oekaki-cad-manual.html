@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>造形職人 お絵かきCAD 操作マニュアル</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "造形職人 お絵かきCAD 操作マニュアル"; font-size: 7.5pt; color: #8a94a6; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6; }
+    @bottom-center { content: "作成：2026年12月6日"; font-size: 7.5pt; color: #8a94a6; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } }
+  html { font-size: 10pt; }
+  body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; background: #10141b; color: #e8edf4; position: relative; }
+  .cover .band { background: #1565c0; height: 10mm; }
+  .cover .inner { padding: 30mm 20mm 0 20mm; }
+  .cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+  .cover .logo span { color: #4da3ff; }
+  .cover .brandrow { display: flex; align-items: center; gap: 7mm; margin-bottom: 2mm; }
+  .cover .cover-logo { width: 30mm; height: 30mm; flex: none; }
+  .cover .badge { display: inline-block; background: #1f6fd0; color: #fff; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff; }
+  .cover .sub { font-size: 13pt; color: #aebdd1; }
+  .cover .catch { font-size: 16pt; color: #ffd9ec; margin-top: 8mm; font-weight: bold; }
+  .cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #aebdd1; border-top: 0.3mm solid #39445a; padding-top: 5mm; line-height: 1.9; }
+  .cover .meta b { color: #e8edf4; }
+  h1.chap { font-size: 17pt; color: #0f2c52; border-bottom: 1mm solid #1565c0; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid; }
+  h1.chap .no { color: #1565c0; margin-right: 3mm; }
+  h2 { font-size: 12.5pt; color: #14365f; border-left: 1.6mm solid #1565c0; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid; }
+  h3 { font-size: 10.8pt; color: #1d2733; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  ol.steps > li { margin-bottom: 1.6mm; }
+  .chap-sec { page-break-before: always; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto; }
+  th { background: #e8eef7; color: #14365f; border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; text-align: left; font-weight: bold; }
+  td { border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  .note { background: #f2f6fb; border-left: 1.2mm solid #1565c0; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  code, .mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1mm; border-radius: 0.8mm; }
+  .btn { font-weight: bold; color: #14365f; }
+  .diagram { border: 0.35mm solid #39445a; margin: 3mm 0 4mm 0; font-size: 8.6pt; page-break-inside: avoid; }
+  .diagram .d-title { background: #10141b; color: #dfe7f2; padding: 1.8mm 3mm; font-weight: bold; }
+  .diagram .d-ribbon { background: #232b38; color: #cfd9e8; padding: 1.8mm 3mm; border-bottom: 0.25mm solid #39445a; }
+  .diagram .d-mid { display: flex; }
+  .diagram .d-center { width: 72%; background: #fbfcfe; padding: 2.5mm; min-height: 34mm; }
+  .diagram .d-right { width: 28%; background: #eef2f8; border-left: 0.25mm solid #b9c6da; padding: 2.5mm; }
+  .diagram .d-status { background: #10141b; color: #aebdd1; padding: 1.5mm 3mm; }
+  .diagram .tag { display: inline-block; background: #1565c0; color: #fff; border-radius: 1mm; padding: 0 1.6mm; margin-right: 1.5mm; font-weight: bold; font-size: 8pt; }
+  .toc { margin-top: 4mm; }
+  .toc a { color: #1d2733; text-decoration: none; }
+  .toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0; }
+  .toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a; }
+  .toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61; }
+  .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
+  .small { font-size: 8.8pt; color: #55617a; }
+  .figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm; }
+  .note, .tip, .warn { break-inside: avoid; }
+  ol.steps > li { break-inside: avoid; }
+  .figcap { break-before: avoid; }
+  .figbox { break-inside: avoid; }
+</style>
+</head>
+<body>
+<!-- ================= 表紙 ================= -->
+<div class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="brandrow">
+      <img class="cover-logo" src="snow-moon-logo.png" alt="Snow Moon">
+      <div>
+        <div class="logo">🎨造形職人 <span>お絵かきCAD</span></div>
+        <div class="badge">ブラウザで動く 2D＋3D CAD</div>
+      </div>
+    </div>
+    <h1>造形職人 お絵かきCAD<br>操作マニュアル</h1>
+    <div class="sub">入口はお絵かき、中身は本格CAD。マニュアルを見なくても、触って感覚で描ける入門書</div>
+    <div class="catch">2Dも3Dも、これひとつ</div>
+    <div class="meta">
+      <div><b>対応バージョン：</b>Snow Moon Ver.20261206.1.3</div>
+      <div><b>対象ファイル：</b>oekaki-2d.html（2D）／ oekaki-3d.html（3D）＋ css / js フォルダー式、外部通信なし</div>
+      <div><b>作成日：</b>2026年12月6日</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 目次 ================= -->
+<h1 class="chap"><span class="no">目次</span></h1>
+<div class="toc">
+  <div class="lv1"><a href="#ch1">第1章　はじめに</a></div>
+  <div class="lv2"><a href="#ch1-1">1.1　お絵かきCADとは</a></div>
+  <div class="lv2"><a href="#ch1-2">1.2　開き方と動作環境</a></div>
+  <div class="lv2"><a href="#ch1-3">1.3　画面の見方（2Dも3Dも同じ形）</a></div>
+  <div class="lv2"><a href="#ch1-4">1.4　2Dと3Dの行き来</a></div>
+  <div class="lv1"><a href="#ch2">第2章　2Dの使い方</a></div>
+  <div class="lv2"><a href="#ch2-1">2.1　線と丸を描く</a></div>
+  <div class="lv2"><a href="#ch2-2">2.2　色・太さ・線の種類を変える</a></div>
+  <div class="lv2"><a href="#ch2-3">2.3　寸法を入れる</a></div>
+  <div class="lv2"><a href="#ch2-4">2.4　保存と読み込み、他の形式で出す</a></div>
+  <div class="lv2"><a href="#ch2-5">2.5　型紙・裁断と計測</a></div>
+  <div class="lv2"><a href="#ch2-6">2.6　学習デモと手取り足取りガイド</a></div>
+  <div class="lv1"><a href="#ch3">第3章　3Dの使い方</a></div>
+  <div class="lv2"><a href="#ch3-1">3.1　立体を置く</a></div>
+  <div class="lv2"><a href="#ch3-2">3.2　見方を変える（回転・拡大）</a></div>
+  <div class="lv2"><a href="#ch3-3">3.3　色と大きさを変える</a></div>
+  <div class="lv2"><a href="#ch3-4">3.4　組み合わせる・形を整える</a></div>
+  <div class="lv2"><a href="#ch3-5">3.5　カタログから選ぶ</a></div>
+  <div class="lv2"><a href="#ch3-6">3.6　型紙に広げる（型紙展開）</a></div>
+  <div class="lv2"><a href="#ch3-7">3.7　保存と書き出し</a></div>
+  <div class="lv1"><a href="#ch4">第4章　右メニューでの微調整</a></div>
+  <div class="lv2"><a href="#ch4-1">4.1　2Dの右パネル</a></div>
+  <div class="lv2"><a href="#ch4-2">4.2　3Dの右パネル</a></div>
+  <div class="lv1"><a href="#ch5">第5章　練習</a></div>
+  <div class="lv2"><a href="#ch5-1">5.1　2Dの練習：線と丸で顔を描こう</a></div>
+  <div class="lv2"><a href="#ch5-2">5.2　2Dの練習：四角いお家を描こう</a></div>
+  <div class="lv2"><a href="#ch5-3">5.3　3Dの練習：箱と丸でロボットを作ろう</a></div>
+  <div class="lv2"><a href="#ch5-4">5.4　3Dの練習：コップを作ろう</a></div>
+  <div class="lv1"><a href="#ch6">第6章　困ったとき</a></div>
+  <div class="lv1"><a href="#ch7">第7章　バージョン情報</a></div>
+</div>
+
+<!-- ================= 第1章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch1"><span class="no">第1章</span>はじめに</h1>
+
+<h2 id="ch1-1">1.1　お絵かきCADとは</h2>
+<p>「造形職人 お絵かきCAD」は、ブラウザ（インターネットを見るアプリ）の中で動く、絵を描くための道具です。インストールは要りません。ファイルをダブルクリックして開くだけで使えます。</p>
+<p>中身は2つあります。</p>
+<ul>
+  <li><span class="btn">2D</span>：紙に描くように、線・丸・四角で図面を描く画面です。寸法（長さの数字）も入れられます。洋服の型紙や、材料の切り分け（ネスティング）もできます。</li>
+  <li><span class="btn">3D</span>：積み木のように立体を置いて、回したり、くっつけたり、くり抜いたりする画面です。立体を平らに広げて型紙にすることもできます。</li>
+</ul>
+<p>考え方は色鉛筆と同じです。白い紙（画面）に、好きな色で、好きな形を描く。それだけです。むずかしい設定は、右側の「道具の設定」にまとめてあります。まずは触ってみてください。</p>
+<div class="tip"><b>合言葉：</b>入口はお絵かき、中身は本格派。見た目は子供、頭脳は大人。描けるようになったら、寸法・型紙・立体印刷まで、そのまま進めます。</div>
+
+<h2 id="ch1-2">1.2　開き方と動作環境</h2>
+<ol class="steps">
+  <li>フォルダーの中の <code>2d/oekaki-2d.html</code>（2D）または <code>3d/oekaki-3d.html</code>（3D）をダブルクリックします。</li>
+  <li>ブラウザが開いて、最初にデモの絵が出ます。これが「起動時のデモ」です。消してから描き始めても、そのまま上から描き始めても大丈夫です。</li>
+  <li>パソコンでも、タブレットでも、スマホでも開けます。スマホでは下に小さなメニュー（📁／DEMO／🗑️／🏠）が出ます。</li>
+</ol>
+<div class="note"><b>注意：</b>htmlファイルだけを別の場所へ動かすと動きません。<code>css</code> や <code>js</code> のフォルダーごと、まとめて置いてください。インターネットにつながなくても使えます。</div>
+
+<h2 id="ch1-3">1.3　画面の見方（2Dも3Dも同じ形）</h2>
+<p>画面は、上・真ん中・右・下の4つに分かれています。2Dも3Dも同じ並びなので、片方に慣れれば、もう片方もすぐ分かります。</p>
+<div class="figbox">
+<div class="diagram">
+  <div class="d-title">🎨造形職人 お絵かきCAD　SELENE 2D CAD / 3D CAD　　📄新規 📂開く 💾保存 ↩戻す ↪やり直し</div>
+  <div class="d-ribbon"><span class="tag">タブ</span>ホーム　表示　作図　修正　…（タブを押すと下の道具が入れ替わります）<br><span class="tag">リボン</span>選んだタブの道具が横一列に並びます。右端の「▲ 畳む」で隠せます</div>
+  <div class="d-mid">
+    <div class="d-center"><span class="tag">作画エリア</span><br>ここに描きます。2Dは白い紙のような平面、3Dは立体を置く台です。</div>
+    <div class="d-right"><span class="tag">右パネル</span><br>道具の設定／レイヤー／プロパティ／シート／マイ部品（3Dはオブジェクト・履歴も）</div>
+  </div>
+  <div class="d-status">下の帯：今の状態や、次の操作の案内が出ます</div>
+</div>
+<p class="figcap">図1　画面の見方</p>
+</div>
+<ul>
+  <li><span class="btn">タイトル行</span>：いちばん上。「SELENE 2D CAD / 3D CAD」の文字が切り替えボタンです（今いる方が色付き）。その横に、新規・開く・保存・戻す・やり直しの小さなボタンがあります。</li>
+  <li><span class="btn">タブ</span>：道具の仲間分けです。「作図」「修正」のように、やりたいことの名前で分かれています。</li>
+  <li><span class="btn">リボン</span>：タブの下の横一列の道具置き場です。道具の下に小さく仲間の名前（グループ名）が出ます。フォルダーの形のボタンは、押すと中身が広がり、「もどる」で戻ります。</li>
+  <li><span class="btn">右パネル</span>：細かい設定はここです。リボンで道具を選ぶと、その道具の設定が右パネルの「道具の設定」に出ます。</li>
+</ul>
+
+<h2 id="ch1-4">1.4　2Dと3Dの行き来</h2>
+<ol class="steps">
+  <li>タイトル行の <span class="btn">SELENE 2D CAD / 3D CAD</span> の、行きたい方の文字を押します。</li>
+  <li>2Dで描いた図形は、「書き出し」タブの「3Dへ送る」で3Dに渡せます。3Dの形は、「書き出し」タブの「2Dへ書出」で2Dに戻せます。</li>
+  <li>スマホでは、下のメニューの「2D」「3D」の文字を押すと切り替わります。</li>
+</ol>
+<div class="note"><b>メモ：</b>2Dと3Dは別々のファイルです。片方で何かあっても、もう片方には影響しません。</div>
+</div>
+
+<!-- ================= 第2章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch2"><span class="no">第2章</span>2Dの使い方</h1>
+
+<h2 id="ch2-1">2.1　線と丸を描く</h2>
+<ol class="steps">
+  <li>上の<span class="btn">「作図」タブ</span>を押します。</li>
+  <li><span class="btn">「線」</span>ボタンを押します。</li>
+  <li>画面の中で、線の始まりの場所をクリックします。</li>
+  <li>マウスを動かして、線の終わりの場所をクリックします。線が1本引けました。</li>
+  <li>丸は<span class="btn">「円」</span>ボタンです。中心をクリックして、マウスを広げて、もう一度クリックします。</li>
+</ol>
+<p>四角は<span class="btn">「矩形」</span>、つなげて描く線は<span class="btn">「連続線」</span>です。間違えたら、タイトル行の<span class="btn">↩（元に戻す）</span>を押せば、1つ前に戻ります。</p>
+<div class="tip"><b>コツ：</b>マウスをゆっくり動かすと、画面の下の帯に「今の場所の数字（座標）」が出ます。数字を見ながら描くと、まっすぐ・ぴったりの絵が描けます。</div>
+
+<h2 id="ch2-2">2.2　色・太さ・線の種類を変える</h2>
+<ol class="steps">
+  <li>リボンで道具（線・円など）を選びます。</li>
+  <li>右パネルの<span class="btn">「道具の設定」</span>を見ます。その道具の色・線の太さ・線の種類（実線／破線など）が変えられます。</li>
+  <li>すでに描いたものを変えたいときは、その図形をクリックして選んでから、右パネルの<span class="btn">「プロパティ」</span>で変えます。</li>
+</ol>
+<p>色鉛筆で言えば、「道具の設定」は次に使う鉛筆の用意、「プロパティ」は描いた線の塗り直しです。</p>
+
+<h2 id="ch2-3">2.3　寸法を入れる</h2>
+<ol class="steps">
+  <li><span class="btn">「作図」タブ</span>の<span class="btn">「寸法」</span>ボタンを押します。</li>
+  <li>測りたいものの両端をクリックします。</li>
+  <li>数字を置きたい場所をクリックすると、長さの数字が入ります。</li>
+</ol>
+<p>寸法の文字の大きさや矢印の形は、<span class="btn">「設定」タブ</span>から変えられます。</p>
+
+<h2 id="ch2-4">2.4　保存と読み込み、他の形式で出す</h2>
+<table>
+  <tr><th>やりたいこと</th><th>押すボタン</th></tr>
+  <tr><td>続きを描くために保存</td><td>タイトル行の💾（保存）、または「ホーム」タブの「保存JSON」</td></tr>
+  <tr><td>保存したものを開く</td><td>タイトル行の📂（開く）、または「ホーム」タブの「読込」</td></tr>
+  <tr><td>他のCADで開ける形で出す</td><td>「書き出し」タブの「DXF書出」</td></tr>
+  <tr><td>絵として出す</td><td>「書き出し」タブの「PNG出力」「SVG書出」</td></tr>
+  <tr><td>印刷する</td><td>「ホーム」タブの「印刷」</td></tr>
+</table>
+
+<h2 id="ch2-5">2.5　型紙・裁断と計測</h2>
+<ul>
+  <li><span class="btn">「型紙・裁断」タブ</span>：洋服の型紙づくりの道具です。縫い代・ノッチ（合印）・ダーツ・布目線が入れられます。型紙を材料へ並べる「ネスティング」もここです。</li>
+  <li><span class="btn">「計測」タブ</span>：画面の上に定規と分度器を出して、長さと角度を測ります。</li>
+  <li><span class="btn">「部品ライブラリ」</span>（「ホーム」タブ）：ネジや記号など、用意された部品を選んで置けます。フォルダーを押すと中身が広がります。</li>
+</ul>
+
+<h2 id="ch2-6">2.6　学習デモと手取り足取りガイド</h2>
+<ul>
+  <li><span class="btn">学習デモ</span>（「学習」タブの「学習デモ」）：作り方を自動で再生します。見ているだけで手順が分かります。途中で「ここから自分で作る」を押すと、続きを自分で描けます。</li>
+  <li><span class="btn">手取り足取りガイド</span>（「学習」タブ）：1手順ずつ、画面の上で案内しながら一緒に作ります。下書きの絵を作ることもできます。</li>
+  <li><span class="btn">サンプル</span>（「学習」タブ）：お手本の図面が開けます。開いて、どう描いてあるか眺めるだけでも勉強になります。</li>
+</ul>
+</div>
+
+<!-- ================= 第3章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch3"><span class="no">第3章</span>3Dの使い方</h1>
+
+<h2 id="ch3-1">3.1　立体を置く</h2>
+<ol class="steps">
+  <li>上の<span class="btn">「ホーム」タブ</span>を押します。</li>
+  <li><span class="btn">「直方体」</span>ボタンを押します。画面の真ん中に箱が出ます。</li>
+  <li>同じように<span class="btn">「円柱」</span><span class="btn">「球」</span>も置けます。もっとたくさんの形は<span class="btn">「モデリング（ソリッド）」タブ</span>と<span class="btn">「カタログ」タブ</span>にあります。</li>
+</ol>
+
+<h2 id="ch3-2">3.2　見方を変える（回転・拡大）</h2>
+<table>
+  <tr><th>操作</th><th>やり方</th></tr>
+  <tr><td>回して見る</td><td>画面を左ボタンでドラッグ（引っぱる）</td></tr>
+  <tr><td>大きく・小さく</td><td>マウスのホイールを回す</td></tr>
+  <tr><td>場所をずらす</td><td>右ボタンでドラッグ</td></tr>
+  <tr><td>決まった方向から見る</td><td>「表示」タブの「正面」「上面」「ISO」など</td></tr>
+  <tr><td>全体を見る</td><td>「表示」タブの「全体表示」</td></tr>
+</table>
+
+<h2 id="ch3-3">3.3　色と大きさを変える</h2>
+<ol class="steps">
+  <li>変えたい立体をクリックして選びます（色が変わって、選ばれたことが分かります）。</li>
+  <li>右パネルの<span class="btn">「道具の設定（選んだ立体）」</span>に、その立体の名前・色・大きさ・場所が出ます。</li>
+  <li>色は色のボタンを押して選び直します。大きさは数字を書き換えます。</li>
+  <li>マウスで直接動かすときは、キーボードの <code>G</code>＝移動、<code>R</code>＝回転、<code>S</code>＝大きさ、です。</li>
+</ol>
+
+<h2 id="ch3-4">3.4　組み合わせる・形を整える</h2>
+<ul>
+  <li><span class="btn">組み合わせる</span>（「モデリング（ソリッド）」タブ）：2つの立体を選んで、「結合」でくっつける、「切り取り」でくり抜く、「交差」で重なった所だけ残す、ができます。</li>
+  <li><span class="btn">形を整える</span>（同じタブのフォルダーボタン）：角を丸くする「フィレット」、面取り、殻（シェル）、平面カットなどが入っています。</li>
+  <li><span class="btn">スケッチ</span>：「スケッチ」ボタンで平面に線を描き、「押し出し」で立体に、「回転体」でぐるりと回した形にできます。</li>
+</ul>
+
+<h2 id="ch3-5">3.5　カタログから選ぶ</h2>
+<p><span class="btn">「カタログ」タブ</span>には、フォルダーの形のボタンが並んでいます。押すと中身が広がります。</p>
+<table>
+  <tr><th>フォルダー</th><th>中身の例</th></tr>
+  <tr><td>その他の形</td><td>角錐台、楕円球、平面、点、らせん、文字</td></tr>
+  <tr><td>機械の部品</td><td>歯車、ボルト、ベアリング、フランジなど</td></tr>
+  <tr><td>暮らしのもの</td><td>コップ、皿、椅子、テーブルなど</td></tr>
+  <tr><td>食べ物と食器</td><td>食べ物と食器の形</td></tr>
+  <tr><td>建物／建物の部分</td><td>家、窓、ドア、屋根など</td></tr>
+</table>
+
+<h2 id="ch3-6">3.6　型紙に広げる（型紙展開）</h2>
+<ol class="steps">
+  <li>広げたい立体をクリックして選びます。</li>
+  <li><span class="btn">「アパレル」タブ</span>の<span class="btn">「型紙展開」</span>を押します。</li>
+  <li>立体が平らな型紙に広がります。広がった型紙は「書き出し」タブの「2Dへ書出」で2Dに渡して、縫い代を付けたり印刷したりできます。</li>
+</ol>
+<p>「ばらす」ボタンでは、立体を面ごと・まとまりごと・塊ごとに分けることもできます。</p>
+
+<h2 id="ch3-7">3.7　保存と書き出し</h2>
+<table>
+  <tr><th>やりたいこと</th><th>押すボタン</th></tr>
+  <tr><td>続きを作るために保存</td><td>タイトル行の💾（保存）、または「ホーム」タブの「保存」</td></tr>
+  <tr><td>3Dプリンターで印刷</td><td>「書き出し」タブの「STL」</td></tr>
+  <tr><td>他の3Dソフトで開く</td><td>「書き出し」タブの「OBJ」「3MF」「PLY」</td></tr>
+  <tr><td>図面にする</td><td>「書き出し」タブの「2D図面」「図面DXF」</td></tr>
+  <tr><td>紙に印刷する</td><td>「書き出し」タブの「図面印刷」</td></tr>
+</table>
+</div>
+
+<!-- ================= 第4章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch4"><span class="no">第4章</span>右メニューでの微調整</h1>
+<p>細かい設定は、全部、画面の右側にあります。リボン（上）で大まかに選び、右パネルで細かく整える。これが基本の流れです。</p>
+
+<h2 id="ch4-1">4.1　2Dの右パネル</h2>
+<table>
+  <tr><th>パネル</th><th>できること</th></tr>
+  <tr><td>道具の設定</td><td>選んだ道具の色・太さ・線の種類など。いちばん上のパネルで、道具を変えると中身も入れ替わります</td></tr>
+  <tr><td>レイヤー</td><td>描いたものを「層」に分けて管理。層ごとに表示・非表示や色を変えられます</td></tr>
+  <tr><td>プロパティ</td><td>選んだ図形の数字（場所・大きさ・角度）を直接書き換えます</td></tr>
+  <tr><td>シート</td><td>紙を何枚も用意して、図面を分けて描けます</td></tr>
+  <tr><td>マイ部品</td><td>自分で作った部品を登録して、何度でも呼び出せます</td></tr>
+</table>
+
+<h2 id="ch4-2">4.2　3Dの右パネル</h2>
+<table>
+  <tr><th>パネル</th><th>できること</th></tr>
+  <tr><td>道具の設定（選んだ立体）</td><td>選んだ立体の色・材料・大きさ・場所・体積など</td></tr>
+  <tr><td>ツリー（オブジェクト／履歴）</td><td>置いた立体の一覧と、作った順番の記録。ここから選んだり、前に戻ったりできます</td></tr>
+  <tr><td>レイヤー</td><td>立体をグループに分けて、まとめて表示・非表示・色変更</td></tr>
+  <tr><td>スケッチ</td><td>平面に線を描く場所。押し出し・回転体の元になります</td></tr>
+  <tr><td>マイ部品</td><td>「モデリング（ソリッド）」タブの中にあります。作った立体を登録して再利用できます</td></tr>
+</table>
+<div class="tip"><b>覚え方：</b>上＝道具を選ぶ場所、右＝細かく整える場所、真ん中＝描く場所。迷ったら、まず上、次に右です。</div>
+</div>
+
+<!-- ================= 第5章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch5"><span class="no">第5章</span>練習</h1>
+<p>色鉛筆で白い紙に描く気持ちで、気軽にやってみましょう。失敗しても「元に戻す」ボタンで何度でもやり直せます。</p>
+
+<h2 id="ch5-1">5.1　2Dの練習：線と丸で顔を描こう</h2>
+<ol class="steps">
+  <li>「作図」タブの「円」を押して、画面の真ん中に大きな丸を描きます（顔の輪郭です）。</li>
+  <li>小さな丸を2つ描きます（目です）。</li>
+  <li>「線」を押して、口の線を引きます。まっすぐでも、少し曲げても大丈夫です。</li>
+  <li>右パネルの「道具の設定」で色を変えて、ほっぺにピンクの小さな丸を描きます。</li>
+  <li>できたら「ホーム」タブの「保存JSON」で保存しましょう。</li>
+</ol>
+
+<h2 id="ch5-2">5.2　2Dの練習：四角いお家を描こう</h2>
+<ol class="steps">
+  <li>「矩形」で大きな四角を描きます（家の壁です）。</li>
+  <li>その上に「線」で三角の屋根を引きます。</li>
+  <li>小さな「矩形」でドアと窓を描きます。</li>
+  <li>「寸法」で家の幅を測って、数字を入れてみましょう。</li>
+  <li>「書き出し」タブの「PNG出力」で、絵として保存できます。</li>
+</ol>
+
+<h2 id="ch5-3">5.3　3Dの練習：箱と丸でロボットを作ろう</h2>
+<ol class="steps">
+  <li>「ホーム」タブの「直方体」を押して、箱を置きます（体です）。</li>
+  <li>もう1つ「直方体」を置いて、右パネルで少し小さくして、体の上に乗せます（頭です）。</li>
+  <li>「球」を2つ置いて、頭の横に付けます（耳です）。</li>
+  <li>ドラッグで回して、後ろからも見てみましょう。</li>
+  <li>色を変えたい部品をクリックして、右パネルで好きな色にします。</li>
+</ol>
+
+<h2 id="ch5-4">5.4　3Dの練習：コップを作ろう</h2>
+<ol class="steps">
+  <li>「ホーム」タブの「円柱」を押して、筒を置きます。</li>
+  <li>もう1つ小さな「円柱」を置いて、1つ目の真ん中に重ねます。</li>
+  <li>2つとも選んで、「モデリング（ソリッド）」タブの「切り取り」を押します。中がくり抜けて、コップの形になります。</li>
+  <li>「表示」タブの「透過表示」にすると、中の空っぽが見えます。</li>
+</ol>
+</div>
+
+<!-- ================= 第6章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch6"><span class="no">第6章</span>困ったとき</h1>
+<table>
+  <tr><th>困ったこと</th><th>直し方</th></tr>
+  <tr><td>ボタンを押しても何も起きない</td><td>先に図形や立体を選ぶ必要があるボタンがあります。対象をクリックしてから、もう一度押してください</td></tr>
+  <tr><td>道具が見つからない</td><td>上のタブを順に押してみてください。フォルダーの形のボタンは、押すと中身が広がります。「もどる」で戻ります</td></tr>
+  <tr><td>画面が真っ白になった</td><td>ファイルを開き直してください。こまめな保存（💾）がおすすめです</td></tr>
+  <tr><td>描いたものが消えた</td><td>タイトル行の↩（元に戻す）を押してください。レイヤーが非表示になっている場合もあります（右パネルで確認）</td></tr>
+  <tr><td>スマホで上のメニューが出ない</td><td>スマホは専用の小さなメニュー（📁／DEMO／🗑️／🏠＋2D／3D切替）です。細かい作業はパソコンかタブレットがおすすめです</td></tr>
+  <tr><td>前のバージョンと画面が違う</td><td>お絵かきCAD 1.0から、メニューは「上のタブとリボン＋右パネル」に統一されました。機能は全部そのまま、置き場所だけが変わっています</td></tr>
+</table>
+</div>
+
+<!-- ================= 第7章 ================= -->
+<div class="chap-sec">
+<h1 class="chap" id="ch7"><span class="no">第7章</span>バージョン情報</h1>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>製品名</td><td>🎨造形職人　お絵かきCAD（2D／3D）</td></tr>
+  <tr><td>キャッチコピー</td><td>2Dも3Dも、これひとつ</td></tr>
+  <tr><td>バージョン</td><td>Snow Moon Ver.20261206.1.3（お絵かきCAD 1.0）</td></tr>
+  <tr><td>発行</td><td>2026年12月6日</td></tr>
+  <tr><td>作った人</td><td>Snow Moon（https://xsnowmoon.github.io/）</td></tr>
+  <tr><td>前の製品</td><td>SELENE 2D CAD 2.44／SELENE 3D CAD 2.49 の後継。図面・シーン・マイ部品のデータはそのまま使えます</td></tr>
+</table>
+<p class="small">このマニュアルは、お絵かきCADのフォルダーにある oekaki-cad-manual.html をブラウザで開いて読むこともできます。</p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* ============================================================
+   お絵かきCAD 3D — 新レイアウト（上リボン＋右パネル）
+   旧ヘッダーは中身をリボンへ移したので隠す。
+   左パネル（ツリー／スケッチ）は右側へ移動する。
+   ============================================================ */
+body > header { display: none !important; }
+.dd-panel { z-index: 400; }
+
+/* ---------- 新ヘッダー ---------- */
+#okHeader { background: #101830; color: #e8eeff; flex: none;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+.ok-titlebar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.ok-logo { font-weight: bold; font-size: 16px; letter-spacing: .04em; white-space: nowrap; }
+.ok-logo .ok-dim { color: #8498c4; text-decoration: none; cursor: pointer; }
+.ok-logo .ok-dim:hover { text-decoration: underline; }
+.ok-logo .ok-on2d { color: #4da3ff; }
+.ok-logo .ok-on3d { color: #ff5a5a; }
+.ok-proj { font-size: 11px; color: #8498c4; font-family: monospace; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.ok-qat { display: flex; gap: 4px; margin-left: 8px; }
+.ok-qat button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #33477a;
+  background: #182240; color: #cfdcff; cursor: pointer; font-size: 14px; }
+.ok-credit { margin-left: auto; font-size: 12px; color: rgba(200,214,255,.8); white-space: nowrap; }
+.ok-credit a { color: rgba(200,214,255,.95); text-decoration: none; font-weight: 700; }
+
+.ok-tabs { display: flex; gap: 2px; padding: 0 10px; background: #101830;
+  border-bottom: 1px solid #2b3a63; overflow-x: auto; align-items: center; }
+.ok-tabs button.ok-tab { border: none; background: transparent; color: #b9c8ee;
+  padding: 9px 14px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  border-bottom: 3px solid transparent; }
+.ok-tabs button.ok-tab.on { color: #fff; border-bottom-color: #4da3ff; background: #16224a; }
+#okFold { margin-left: auto; border: 1px solid #33477a; background: #182240; color: #cfdcff;
+  border-radius: 8px; padding: 4px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+
+.ok-ribbon { display: flex; padding: 6px 10px 4px; background: #141f42;
+  border-bottom: 1px solid #2b3a63; overflow-x: auto; min-height: 78px; }
+.ok-ribbon.ok-hidden { display: none; }
+.ok-grp { display: flex; flex-direction: column; padding: 0 8px; border-right: 1px solid #2b3a63; flex: none; }
+.ok-grp:last-child { border-right: none; }
+.ok-items { display: flex; gap: 2px; align-items: flex-start; flex: 1; }
+.ok-gname { text-align: center; font-size: 10.5px; color: #8498c4; padding-top: 3px; white-space: nowrap; }
+.ok-item { display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 58px; padding: 5px 4px; border-radius: 10px; border: 1px solid transparent;
+  background: transparent; color: #dfe8ff; cursor: pointer; font: inherit; text-decoration: none; }
+.ok-item:hover { background: #1d2c56; }
+.ok-item .ok-ic { font-size: 19px; line-height: 1.15; }
+.ok-item .ok-ic.fmt { font-size: 12.5px; font-weight: bold; color: #9db4e8; padding: 3px 0; }
+.ok-item .ok-lb { font-size: 11px; white-space: nowrap; color: #dfe8ff; }
+
+/* リボンへ移した既存ボタン */
+.ok-items .tool-btn { min-width: 58px; border-radius: 10px; }
+.ok-items .ribbon-dd { display: flex; }
+.ok-items .ribbon-dd .dd-parent { min-width: 72px; border-radius: 10px; }
+.ok-selwrap { display: flex; flex-direction: column; gap: 2px; align-items: center;
+  font-size: 11px; color: #b9c8ee; padding: 4px 6px; }
+.ok-selwrap select { background: #182240; color: #fff; border: 1px solid #33477a; border-radius: 6px; }
+
+/* 右へ移した左パネル */
+aside.ok-moved-aside { border-right: none !important; border-left: 1px solid #2b3a63; }
+.ok-panel-title { padding: 8px 12px; font-size: 12.5px; font-weight: 700; color: #bcd0ff;
+  background: #16224a; border-bottom: 1px solid #2b3a63; }
+.ok-flash { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+
+/* スマホ：新ヘッダーは隠し、従来の最小バーのみ（2D切替リンク追加済み） */
+@media (max-width: 768px) {
+  #okHeader { display: none !important; }
+}
+.ok-tabpanel { display: none; }
+.ok-tabpanel.on { display: flex; }
