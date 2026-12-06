@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.21";
+  var VERSION = "Ver.20261206.1.22";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }

@@ -39776,7 +39776,7 @@ function nxSubdivideFaceW(w, region, target) {
   w.tris = new Uint32Array(out);
   return n;
 }
-var nxMesh = { on: false, node: null, w: null, handles: null, edgeLines: null, mode: "drag", dragIdx: -1, plane: new Plane(), affected: [], startLocal: null, origMat: null, handleR: 1 };
+var nxMesh = { on: false, node: null, w: null, handles: null, edgeLines: null, mode: "drag", dragIdx: -1, plane: new Plane(), affected: [], startLocal: null, origMat: null, handleR: 1, sel: new Set(), selHandles: null, selList: [], selDrag: false };
 function nxMeshSyncGeometry() {
   const node = nxMesh.node, w = nxMesh.w;
   if (!node || !w) return;
@@ -39840,6 +39840,8 @@ var InstancedMesh = class extends Mesh {
   updateMorphTargets() {}
 };
 function nxMeshRefreshHandles() {
+  nxMesh.sel.clear(); nxMesh.selDrag = false;
+  if (nxMesh.selHandles) { scene.remove(nxMesh.selHandles); nxMesh.selHandles.geometry.dispose(); nxMesh.selHandles.material.dispose(); nxMesh.selHandles = null; }
   if (nxMesh.handles) { scene.remove(nxMesh.handles); nxMesh.handles.geometry.dispose(); nxMesh.handles.material.dispose(); nxMesh.handles = null; }
   if (!nxMesh.on || !nxMesh.node || !nxMesh.w) return;
   const w = nxMesh.w, node = nxMesh.node;
@@ -39861,6 +39863,8 @@ function nxMeshRefreshHandles() {
   inst.instanceMatrix.needsUpdate = true;
   nxMesh.handles = inst;
   scene.add(inst);
+  nxMeshRefreshSelHandles();
+  nxMeshUpdateSelInfo();
 }
 function nxMeshSetHandlePos(i) {
   if (!nxMesh.handles || !nxMesh.node) return;
@@ -39870,6 +39874,44 @@ function nxMeshSetHandlePos(i) {
   nxMesh.handles.setMatrixAt(i, m4);
   nxMesh.handles.instanceMatrix.needsUpdate = true;
 }
+function nxMeshRefreshSelHandles() {
+  if (nxMesh.selHandles) { scene.remove(nxMesh.selHandles); nxMesh.selHandles.geometry.dispose(); nxMesh.selHandles.material.dispose(); nxMesh.selHandles = null; }
+  nxMesh.selList = Array.from(nxMesh.sel);
+  if (!nxMesh.on || !nxMesh.node || !nxMesh.w || !nxMesh.selList.length) return;
+  const w = nxMesh.w, node = nxMesh.node;
+  node.mesh.updateMatrixWorld(true);
+  const geo = new SphereGeometry(nxMesh.handleR * 1.6, 10, 8);
+  const mat = new MeshBasicMaterial({ color: 0xffa726, depthTest: false, transparent: true, opacity: 0.95 });
+  const inst = new InstancedMesh(geo, mat, nxMesh.selList.length);
+  inst.renderOrder = 999;
+  const m4 = new Matrix4();
+  const wp = new Vector3();
+  nxMesh.selList.forEach((vi, k) => {
+    wp.set(w.verts[vi * 3], w.verts[vi * 3 + 1], w.verts[vi * 3 + 2]).applyMatrix4(node.mesh.matrixWorld);
+    m4.makeTranslation(wp.x, wp.y, wp.z);
+    inst.setMatrixAt(k, m4);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  nxMesh.selHandles = inst;
+  scene.add(inst);
+}
+function nxMeshSyncSelHandles() {
+  if (!nxMesh.selHandles || !nxMesh.node) return;
+  const w = nxMesh.w;
+  const m4 = new Matrix4();
+  const wp = new Vector3();
+  nxMesh.selList.forEach((vi, k) => {
+    wp.set(w.verts[vi * 3], w.verts[vi * 3 + 1], w.verts[vi * 3 + 2]).applyMatrix4(nxMesh.node.mesh.matrixWorld);
+    m4.makeTranslation(wp.x, wp.y, wp.z);
+    nxMesh.selHandles.setMatrixAt(k, m4);
+  });
+  nxMesh.selHandles.instanceMatrix.needsUpdate = true;
+}
+function nxMeshUpdateSelInfo() {
+  const el = document.getElementById("nx-mesh-selinfo");
+  if (el) el.textContent = String(nxMesh.sel.size);
+}
+
 function nxMeshConvert(node) {
   const w = nxGeoWeld(node.mesh.geometry);
   if (w.verts.length / 3 > 2500) { showToast("点が多すぎてメッシュ編集できません（" + (w.verts.length / 3) + " 点）。小さい立体で試してください", true); return false; }
@@ -39913,6 +39955,8 @@ function nxMeshSetMode(on) {
     nxMesh.on = false;
     nxMesh.mode = "drag";
     nxMesh.dragIdx = -1;
+    nxMesh.sel.clear(); nxMesh.selDrag = false;
+    if (nxMesh.selHandles) { scene.remove(nxMesh.selHandles); nxMesh.selHandles.geometry.dispose(); nxMesh.selHandles.material.dispose(); nxMesh.selHandles = null; }
     if (nxMesh.edgeLines) { scene.remove(nxMesh.edgeLines); nxMesh.edgeLines.geometry.dispose(); nxMesh.edgeLines.material.dispose(); nxMesh.edgeLines = null; }
     if (nxMesh.handles) { scene.remove(nxMesh.handles); nxMesh.handles.geometry.dispose(); nxMesh.handles.material.dispose(); nxMesh.handles = null; }
     if (node) {
@@ -39937,6 +39981,8 @@ document.getElementById("btn-mesh-edit").addEventListener("click", () => nxMeshS
 document.getElementById("nx-mesh-close").addEventListener("click", () => nxMeshSetMode(false));
 document.getElementById("nx-mesh-done").addEventListener("click", () => nxMeshSetMode(false));
 document.getElementById("nx-mesh-radius").addEventListener("input", (e) => { document.getElementById("nx-mesh-radius-label").textContent = e.target.value + " mm"; });
+var nxMeshSelClearBtn = document.getElementById("nx-mesh-selclear");
+if (nxMeshSelClearBtn) nxMeshSelClearBtn.addEventListener("click", () => { nxMesh.sel.clear(); nxMeshRefreshSelHandles(); nxMeshUpdateSelInfo(); });
 document.getElementById("nx-mesh-edge").addEventListener("click", () => { nxMesh.mode = "edge"; showToast("辺を分割：黄色い線（辺）をクリックしてください"); });
 document.getElementById("nx-mesh-face").addEventListener("click", () => { nxMesh.mode = "face"; showToast("面を分割：分割したい面をクリックしてください"); });
 var nxMeshRay = new Raycaster();
@@ -39993,6 +40039,12 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     const hits = nxMeshRay.intersectObject(nxMesh.handles, false);
     if (!hits.length || hits[0].instanceId === undefined) return;
     const idx = hits[0].instanceId;
+    if (e.shiftKey) {
+      if (nxMesh.sel.has(idx)) nxMesh.sel.delete(idx); else nxMesh.sel.add(idx);
+      nxMeshRefreshSelHandles();
+      nxMeshUpdateSelInfo();
+      return;
+    }
     nxMesh.dragIdx = idx;
     node.mesh.updateMatrixWorld(true);
     const wp = new Vector3(w.verts[idx * 3], w.verts[idx * 3 + 1], w.verts[idx * 3 + 2]).applyMatrix4(node.mesh.matrixWorld);
@@ -40000,11 +40052,20 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     activeCamera.getWorldDirection(nrm);
     nxMesh.plane.setFromNormalAndCoplanarPoint(nrm, wp);
     nxMesh.startLocal = new Vector3(w.verts[idx * 3], w.verts[idx * 3 + 1], w.verts[idx * 3 + 2]);
-    const R = parseFloat(document.getElementById("nx-mesh-radius").value) || 30;
-    nxMesh.affected = [];
-    for (let i = 0; i < w.verts.length / 3; i++) {
-      const d = Math.hypot(w.verts[i * 3] - nxMesh.startLocal.x, w.verts[i * 3 + 1] - nxMesh.startLocal.y, w.verts[i * 3 + 2] - nxMesh.startLocal.z);
-      if (d <= R) nxMesh.affected.push({ i, wgt: 0.5 + 0.5 * Math.cos(Math.PI * d / R), sx: w.verts[i * 3], sy: w.verts[i * 3 + 1], sz: w.verts[i * 3 + 2] });
+    if (nxMesh.sel.size > 1 && nxMesh.sel.has(idx)) {
+      // 複数選択の一括移動：選んだ点だけを、全部同じだけ動かす
+      nxMesh.selDrag = true;
+      nxMesh.affected = nxMesh.selList.map((i) => ({ i, wgt: 1, sx: w.verts[i * 3], sy: w.verts[i * 3 + 1], sz: w.verts[i * 3 + 2] }));
+    } else {
+      nxMesh.sel = new Set([idx]);
+      nxMeshRefreshSelHandles();
+      nxMeshUpdateSelInfo();
+      const R = parseFloat(document.getElementById("nx-mesh-radius").value) || 30;
+      nxMesh.affected = [];
+      for (let i = 0; i < w.verts.length / 3; i++) {
+        const d = Math.hypot(w.verts[i * 3] - nxMesh.startLocal.x, w.verts[i * 3 + 1] - nxMesh.startLocal.y, w.verts[i * 3 + 2] - nxMesh.startLocal.z);
+        if (d <= R) nxMesh.affected.push({ i, wgt: 0.5 + 0.5 * Math.cos(Math.PI * d / R), sx: w.verts[i * 3], sy: w.verts[i * 3 + 1], sz: w.verts[i * 3 + 2] });
+      }
     }
     orbit.enabled = false;
     try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
@@ -40026,6 +40087,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
     posAttr.setXYZ(a.i, nx, ny, nz);
     nxMeshSetHandlePos(a.i);
   });
+  nxMeshSyncSelHandles();
   posAttr.needsUpdate = true;
   node.mesh.geometry.computeVertexNormals();
   if (node.edges) { node.edges.geometry.dispose(); node.edges.geometry = new EdgesGeometry(node.mesh.geometry, 24); }
@@ -40033,6 +40095,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 function nxMeshEndDrag() {
   if (nxMesh.dragIdx < 0) return;
   nxMesh.dragIdx = -1;
+  nxMesh.selDrag = false;
   orbit.enabled = true;
   if (nxMesh.node) {
     nxMesh.node.rawGeoData = extractRawGeoData(nxMesh.node.mesh.geometry);
