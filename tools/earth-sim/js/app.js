@@ -25141,7 +25141,6 @@ void main() {
     $("chkPlanGalLine").onchange = (e) => { if (PLANET.galObj) PLANET.galObj.visible = e.target.checked; };
     if ($("chkPlanDSO")) $("chkPlanDSO").onchange = (e) => { PLANET.showDSO = e.target.checked; if (DSO.planObj) DSO.planObj.visible = e.target.checked; if (DSO.spaceObj) DSO.spaceObj.visible = e.target.checked; }; // Ver.20261202-38
     document.querySelectorAll("[data-ctarget]").forEach((b) => b.onclick = () => setPlanClickTarget(b.dataset.ctarget)); // Ver.20261202-39: click-target selector
-    document.querySelectorAll("[data-qmode]").forEach((b) => b.onclick = () => setQualityMode(b.dataset.qmode)); // Ver.20261202-39: draw-quality selector
     $("chkPlanConstNames").onchange = (e) => { PLANET.showConstNames = e.target.checked; };
     $("chkPlanStarNames").onchange = (e) => { PLANET.showStarNames = e.target.checked; };
     $("chkAurora").onchange = (e) => setAurora(e.target.checked); // Ver.20261202-19
@@ -25267,7 +25266,6 @@ void main() {
     PLANET.showSunPath = false; PLANET.showMeteors = false; PLANET.showMarsTrail = false; // Ver.20261202-23: the new planetarium extras return to OFF
     PLANET.showDSO = true; { const c = $("chkPlanDSO"); if (c) c.checked = true; } if (DSO.planObj) DSO.planObj.visible = true; if (DSO.spaceObj) DSO.spaceObj.visible = true; // Ver.20261202-38: DSO returns to its default ON
     setPlanClickTarget("dso"); // Ver.20261202-39: the click target returns to its default too
-    setQualityMode("auto"); // Ver.20261202-39: draw quality returns to auto too
     for (const cid of ["chkPlanSunPath", "chkPlanMeteors", "chkPlanMarsTrail"]) { const c = $(cid); if (c) c.checked = false; }
     if (SUNPATH.group) SUNPATH.group.visible = false;
     if (MET.group) MET.group.visible = false;
@@ -27198,66 +27196,12 @@ void main() {
     }
     applyPointBudget();
   }
-  // Ver.20261202-39: adaptive draw quality (Moon's report: an
-  // Intel integrated GPU pinned at 94% drawing all ~4.84M points
-  // every frame). QUALITY.mode is chosen with the "描画の重さ"
-  // selector in the planetarium section: "auto" (default) watches
-  // the frame time and steps the drawn counts down -- Milky Way
-  // first, then the catalog -- through the same setDrawRange
-  // budget as the viewport tiers; "std" locks full counts;
-  // "light" locks a fixed reduction. The prefixes keep the
-  // structure (Milky Way points are uniformly shuffled, catalog
-  // stars are brightest-first), so density ratios survive at
-  // every step. Applies to both skies (planetarium + space view)
-  // because both register their geometries in POINT_BUDGET.
-  var QUALITY = { mode: "auto", step: 0 };
-  var QUALITY_STEPS = [[1, 1], [0.5, 1], [0.25, 1], [0.25, 0.5], [0.12, 0.25]]; // [milkyWay, catalog] factors
-  function qualityFactor(kind) {
-    if (QUALITY.mode === "std") return 1;
-    if (QUALITY.mode === "light") return kind === "mw" ? 0.25 : 0.5;
-    const s = QUALITY_STEPS[QUALITY.step] || QUALITY_STEPS[0];
-    return kind === "mw" ? s[0] : s[1];
-  }
-  function qualityNotice() {
-    const el = $("qualityNote");
-    if (!el) return;
-    if (QUALITY.mode === "auto" && QUALITY.step > 0) {
-      const s = QUALITY_STEPS[QUALITY.step];
-      el.textContent = "（自動で軽量化中：天の川 " + Math.round(s[0] * 100) + "%・カタログ " + Math.round(s[1] * 100) + "%）";
-    } else if (QUALITY.mode === "light") {
-      el.textContent = "（軽量：天の川 25%・カタログ 50%）";
-    } else {
-      el.textContent = "";
-    }
-  }
-  function setQualityMode(v) {
-    QUALITY.mode = v;
-    document.querySelectorAll("[data-qmode]").forEach((b) => b.classList.toggle("on", b.dataset.qmode === v));
-    applyPointBudget();
-    qualityNotice();
-  }
-  // Frame-time monitor for auto mode: judge the average frame
-  // time over ~1.8 s windows; step down when frames stay slower
-  // than ~24 ms, step back up only after several consecutive
-  // fast windows (hysteresis, so it cannot oscillate). A gap over
-  // 5 s (hidden tab, long stall) just resets the window.
-  var _qLast = 0, _qAcc = 0, _qN = 0, _qGood = 0;
-  function qualityFrame(now) {
-    if (QUALITY.mode !== "auto") return;
-    if (!_qLast) { _qLast = now; return; }
-    const dt = now - _qLast; _qLast = now;
-    if (dt > 5000) { _qAcc = 0; _qN = 0; return; } // threshold must exceed the slowest real frame, or very low fps would reset the window forever
-    _qAcc += dt; _qN++;
-    if (_qAcc < 1800) return;
-    const avg = _qAcc / _qN; _qAcc = 0; _qN = 0;
-    if (avg > 24 && QUALITY.step < QUALITY_STEPS.length - 1) {
-      QUALITY.step++; _qGood = 0;
-      applyPointBudget(); qualityNotice();
-    } else if (avg < 12 && QUALITY.step > 0) {
-      if (++_qGood >= 4) { QUALITY.step--; _qGood = 0; applyPointBudget(); qualityNotice(); }
-    } else _qGood = 0;
-  }
-  document.addEventListener("visibilitychange", () => { _qLast = 0; _qAcc = 0; _qN = 0; }); // hidden tabs draw nothing (rAF stops); just reset the judge window
+  // Ver.20261202-40: the Ver.20261202-39 adaptive draw quality
+  // (frame-time monitor + "描画の重さ" selector + auto step-down)
+  // was REMOVED at Moon's instruction: on his real device the
+  // effect could not be confirmed ("変わらない"). Drawing is
+  // back to the -38 behaviour: the viewport-width tiers in
+  // pointTier() are the only point budget.
   function registerPointGeo(geo, full, kind) {
     if (!geo) return geo;
     POINT_BUDGET.list.push({ geo: geo, full: full, kind: kind });
@@ -27269,7 +27213,6 @@ void main() {
     for (var i = 0; i < POINT_BUDGET.list.length; i++) {
       var e = POINT_BUDGET.list[i];
       var cap = t[e.kind];
-      if (e.kind === "mw" || e.kind === "cat") cap = Math.floor(cap * qualityFactor(e.kind));
       if (e.kind === "cat" && isFinite(MAG_LIMIT_CAP)) cap = Math.min(cap, MAG_LIMIT_CAP);
       e.geo.setDrawRange(0, Math.min(e.full, cap));
     }
@@ -28393,6 +28336,38 @@ void main() {
     const elZT = $("planCoordZoomTop"); if (elZT) { const zmT = 100 / PLANET.fov; elZT.textContent = "×" + (zmT >= 20 ? String(Math.round(zmT)) : zmT.toFixed(1)); } // Ver.20261202-39: the same FOV / magnification at the top of the section (no scrolling)
   }
   var _idVecs = null;
+  var _pkSpin = new Vector3(); // Ver.20261202-40: click direction in the spin frame (meteors live there)
+  var _metV = new Vector3(), _metH = new Vector3(), _metT = new Vector3(), _metAB = new Vector3(), _metC = new Vector3();
+  // Ver.20261202-40: the meteor shower gains a click surface.
+  // Before -40, clicking a meteor or the radiant could only ever
+  // produce the DSO "not found" text -- the shower had no picking
+  // at all (Moon: 「流星群をクリックしたが説明が出ない」). In
+  // "dso" click-target mode, a click within 2.5 deg of the
+  // radiant or 1.2 deg of an active streak shows the shower's
+  // explanation in the same panel row. spinDir is the click
+  // direction in the PLANET.spin frame, where MET lives.
+  function pickMeteor(spinDir) {
+    if (!PLANET.showMeteors || !MET.built || !MET.group) return null;
+    const sh = curShower();
+    eqLocalVec(sh.ra, sh.dec, 1, _metV);
+    let hit = Math.acos(clamp2(spinDir.dot(_metV), -1, 1)) / DEG < 2.5;
+    if (!hit) {
+      for (const st of MET.streaks) {
+        if (!st.active) continue;
+        _metH.copy(st.head).addScaledVector(st.dir, st.speed * st.age).normalize();
+        _metT.copy(st.head).addScaledVector(st.dir, st.speed * st.age - st.len).normalize();
+        _metAB.subVectors(_metT, _metH);
+        const tt = clamp2(spinDir.clone().sub(_metH).dot(_metAB) / (_metAB.lengthSq() || 1), 0, 1);
+        _metC.copy(_metH).addScaledVector(_metAB, tt).normalize();
+        if (Math.acos(clamp2(spinDir.dot(_metC), -1, 1)) / DEG < 1.2) { hit = true; break; }
+      }
+    }
+    if (!hit) return null;
+    const d = showerDeltaDays(sh), act = showerActivity(sh);
+    const when = d === 0 ? "今日が極大ごろ" : (d < 0 ? "極大まであと " + (-d) + " 日" : "極大から " + d + " 日すぎ");
+    const flow = act > 0.5 ? "よく流れます" : act > 0.08 ? "少し流れます" : act > 0.005 ? "たまに流れます" : "今はほとんど流れません";
+    return sh.name + "：放射点は" + sh.constel + "にあり、流星がそこから放射状に流れて見えます。極大は " + sh.month + "月" + sh.day + "日ごろ（" + when + "）・1時間あたり最大 約" + sh.zhr + "個（ZHR）・今は" + flow + "。";
+  }
   function identifyStar(ev, mode) {
     const cat = getStarCatalog();
     const el = $("planStarInfo");
@@ -28404,6 +28379,7 @@ void main() {
     raycaster.setFromCamera({ x: nx, y: ny }, camera);
     PLANET.spin.getWorldQuaternion(_pkQ).invert();
     _pkP.copy(raycaster.ray.direction).applyQuaternion(_pkQ).normalize();
+    _pkSpin.copy(_pkP); // Ver.20261202-40: keep the spin-frame direction for meteor picking
     // Ver.20261202-37: compare in the precession frame, where the
     // star vectors live (J2000 axes, proper motion applied).
     if (PLANET.prec) _pkP.applyQuaternion(_pkQi.copy(PLANET.prec.quaternion).invert());
@@ -28441,7 +28417,19 @@ void main() {
         return "dso";
       }
     }
-    if (mode === "dso") { el.textContent = "クリック位置に星雲・星団（DSO）は見つかりませんでした（調べる対象は「星雲・星団（DSO）」です）"; return "none"; } // Ver.20261202-39: DSO-only mode identifies nothing else
+    if (mode === "dso") { // Ver.20261202-39: DSO-only mode identifies nothing else
+      // Ver.20261202-40: never silently (or falsely) fail. A
+      // meteor / the radiant answers with the shower's own
+      // explanation; a hidden DSO layer and a still-loading
+      // catalog each say so, instead of the old blanket
+      // "not found" that also fired while the data was still
+      // in flight (Moon's report).
+      const metTxt = pickMeteor(_pkSpin);
+      if (metTxt) { el.textContent = metTxt; return "meteor"; }
+      if (!PLANET.showDSO) { el.textContent = "星雲・星団（DSO）の表示が OFF です。「星雲・星団（DSO）」にチェックを入れてください（調べる対象は「星雲・星団（DSO）」です）"; return "none"; }
+      if (!getDSOCatalog()) { el.textContent = "星雲・星団（DSO）のデータを読み込み中です。届くまで少し待ってから、もう一度クリックしてください"; return "none"; }
+      el.textContent = "クリック位置に星雲・星団（DSO）は見つかりませんでした（調べる対象は「星雲・星団（DSO）」です）"; return "none";
+    }
     let bi = -1, bd = -2;
     for (let i = 0; i < cat.n; i++) {
       const d = _pkP.x * _idVecs[i * 3] + _pkP.y * _idVecs[i * 3 + 1] + _pkP.z * _idVecs[i * 3 + 2];
@@ -28773,6 +28761,11 @@ void main() {
       camera.far = 9000;
       camera.updateProjectionMatrix();
       if (targetMarker) targetMarker.visible = false;
+      // Ver.20261202-40: while the deferred DSO data is still in
+      // flight, say so in the identification row -- before -40
+      // the layer was simply absent and clicks falsely answered
+      // "not found" (Moon's report).
+      if (!window.ES_DSO) { const ei = $("planStarInfo"); if (ei) ei.textContent = "星雲・星団（DSO）のデータを読み込み中です…（届くまで少しお待ちください）"; }
       log("\u{1F52D} プラネタリウム ON（栃木県大田原市・北緯36.87° 東経140.02° の空）", "cool");
     } else {
       PLANET.on = false;
@@ -28812,7 +28805,7 @@ void main() {
   // ?v=<version> query so a new release always replaces the browser cache.
   // Bump APP_VER_Q together with the version on EVERY release (same value
   // as the ?v= queries in index.html).
-  var APP_VER_Q = "?v=20261202-39";
+  var APP_VER_Q = "?v=20261202-40";
   var LAZY_FILES = {
     stars: "js/data_stars.js", elevation: "js/data_elevation.js",
     borders: "js/data_borders.js", quakes: "js/data_quakes.js",
@@ -28843,7 +28836,13 @@ void main() {
     else if (name === "borders") dzBuildBorders();
     else if (name === "quakes") dzFillQuakes();
     else if (name === "storms") dzFillStorms();
-    else if (name === "dso") attachDSO(); // Ver.20261202-38
+    else if (name === "dso") { // Ver.20261202-38
+      attachDSO();
+      // Ver.20261202-40: if the loading note is still up, replace
+      // it with a ready note (never clobber an identification).
+      const ei = $("planStarInfo");
+      if (ei && PLANET.on && ei.textContent.indexOf("読み込み中") >= 0) ei.textContent = "星雲・星団（DSO）のデータを読み込みました。星雲・星団をクリックすると説明が出ます";
+    }
   }
   function lazyStart() {
     const ric = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 1500);
@@ -29487,7 +29486,7 @@ void main() {
     el.style.touchAction = "none";
     el.addEventListener("pointerdown", (ev) => {
       camFly = null; // Ver.20261202-15: user input cancels the camera flight
-      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY });
       dragMoved = 0;
       try {
         el.setPointerCapture(ev.pointerId);
@@ -29498,7 +29497,7 @@ void main() {
       if (!pointers.has(ev.pointerId)) return;
       const prev = pointers.get(ev.pointerId);
       const dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
-      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: prev.x0, y0: prev.y0 });
       if (pointers.size === 1) {
         dragMoved += Math.abs(dx) + Math.abs(dy);
         if (PLANET.on) { // Ver.20261202-18: planetarium look-around (grab the sky and pull)
@@ -29523,7 +29522,15 @@ void main() {
       }
     });
     const up = (ev) => {
-      const wasClick = pointers.size === 1 && dragMoved < 6;
+      // Ver.20261202-40: a tap counts by DISPLACEMENT from the
+      // pointer-down point (< 10 px), not by the accumulated
+      // move path. A real finger tap jitters several px along
+      // the path while ending near its start, and the old
+      // path-sum test (< 6 px) silently swallowed such taps --
+      // no identification and no message at all (Moon's report).
+      const _p = pointers.get(ev.pointerId);
+      const _disp = _p ? Math.hypot(ev.clientX - _p.x0, ev.clientY - _p.y0) : 99;
+      const wasClick = pointers.size === 1 && dragMoved !== 99 && _disp < 10;
       pointers.delete(ev.pointerId);
       if (pointers.size < 2) lastPinch = 0;
       if (wasClick) handleClick(ev);
@@ -30528,7 +30535,6 @@ void main() {
   var trailIdx = 0;
   function animate() {
     requestAnimationFrame(animate);
-    qualityFrame(performance.now()); // Ver.20261202-39: adaptive draw quality monitor
     // Ver.20261202-08: 毎フレーム、コンテナ寸法の変化にキャンバスを追随させる（変化時のみ実処理）
     if (fitCanvasToBox) fitCanvasToBox();
     const dtReal = Math.min(clock.getDelta(), 0.1);
