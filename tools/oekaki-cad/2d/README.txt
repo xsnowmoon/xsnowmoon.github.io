@@ -479,7 +479,7 @@ ZIPファイルを解凍後、oekaki-2d.html を
 【お絵かきCAD 1.0（2026-12-06）】
 　製品名を「🎨造形職人 お絵かきCAD」
 　に変更。バージョンは
-　Ver.20261206.1.3 です。
+　Ver.20261206.1.8 です。
 　メニューを上のタブ＋リボンと
 　右パネルに統一しました。
 　（機能は全部そのままです）
@@ -488,5 +488,7 @@ ZIPファイルを解凍後、oekaki-2d.html を
 　ファイル名は oekaki-2d.html に変更。
 　旧データ（図面・マイ部品）は
 　そのまま使えます。
-　マニュアルは統合版
-　oekaki-cad-manual.html／PDF です。
+　マニュアルは2冊制です。
+　初級編 oekaki-cad-manual-shokyu
+　応用編 oekaki-cad-manual-ouyou
+　（各HTML／PDF）です。

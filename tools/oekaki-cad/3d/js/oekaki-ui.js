@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.3";
+  var VERSION = "Ver.20261206.1.8";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -155,7 +155,8 @@
     { key: "help", label: "ヘルプ", groups: [
       { name: "助け", items: [
         B("btn-help"),
-        LK("../oekaki-cad-manual.html", "マニュアル", "📚"),
+        LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
+        LK("../oekaki-cad-manual-ouyou.html", "マニュアル応用編", "📚"),
         FN(function () { window.alert("造形職人 お絵かきCAD 3D\nSnow Moon " + VERSION + "\n2Dも3Dも、これひとつ。"); }, "バージョン情報", "ℹ️"),
         LK("https://xsnowmoon.github.io/", "ホームページ", "🏠")
       ] }
