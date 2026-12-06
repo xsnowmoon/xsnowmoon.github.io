@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.15";
+  var VERSION = "Ver.20261206.1.18";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -45,6 +45,17 @@
     };
   }
   function analysis() { clickId("btn-analysis"); }
+  function analysisVehicle() {
+    clickId("btn-analysis");
+    setTimeout(function () {
+      var w = document.getElementById("bld-veh-weight");
+      if (!w) return;
+      var el = w;
+      for (var i = 0; i < 6 && el; i++) { if (el.querySelector && el.querySelector("#bld-btn-veh")) break; el = el.parentElement; }
+      if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); flash(el); }
+      w.focus(); if (w.select) w.select();
+    }, 350);
+  }
 
   function B(id, lb) { return { id: id, lb: lb }; }
   function A(name, lb) { return { add: name, lb: lb }; }
@@ -116,7 +127,7 @@
       { name: "機械の部品", items: [DD("機械部品", "機械の部品"), PA("gear", "歯車", "⚙")] },
       { name: "暮らしのもの", items: [DD("日用品", "暮らしのもの")] },
       { name: "食べ物と食器", items: [DD("基本モデル", "食べ物と食器")] },
-      { name: "建物", items: [DD("家具・建物", "建物"), DD("モデル住宅", "モデル住宅")] },
+      { name: "建物", items: [DD("家具・建物", "建物")] },
       { name: "建物の部分", items: [DD("建築・室内", "建物の部分")] }
     ] },
     { key: "edit", label: "修正", groups: [
@@ -134,7 +145,7 @@
       { name: "測る", items: [B("btn-measure"), B("btn-analysis"), B("btn-section")] },
       { name: "材料", items: [FN(analysis, "材料を選ぶ", "🧪")] },
       { name: "強さを調べる", items: [FN(analysis, "解析実行", "▶"), FN(analysis, "固定面", "📌"), FN(analysis, "荷重面", "⬇"), FN(analysis, "応力マップ", "🗺"), FN(analysis, "変位表示", "📈")] },
-      { name: "建物・橋のテスト", items: [FN(analysis, "地震で解析", "🌏"), FN(analysis, "風で解析", "🌬"), FN(analysis, "積雪で解析", "❄"), FN(analysis, "車両荷重で解析", "🚗"), FN(analysis, "耐震テスト", "🏢"), FN(analysis, "橋テスト", "🌉")] },
+      { name: "建物・橋のテスト", items: [DD("モデル住宅", "モデル住宅"), FN(analysis, "地震で解析", "🌏"), FN(analysis, "風で解析", "🌬"), FN(analysis, "積雪で解析", "❄"), FN(analysis, "車両荷重で解析", "🚗"), FN(analysisVehicle, "分析車両", "🚙"), FN(analysis, "耐震テスト", "🏢"), FN(analysis, "橋テスト", "🌉")] },
       { name: "動きで見る", items: [FN(analysis, "アニメ再生", "🎬"), FN(analysis, "CTスイープ再生", "🔄")] }
     ] },
     { key: "export", label: "書き出し", groups: [
@@ -144,7 +155,7 @@
       { name: "2Dとやり取り", items: [B("btn-export-2d"), B("btn-export-xjson")] }
     ] },
     { key: "learn", label: "学習", groups: [
-      { name: "自動デモ", items: [FN(demoPanelBtn(null), "学習デモ", "🎬"), B("btn-demo-reset"), FN(demoPanelBtn("ここから自分で作る"), "ここから自分で作る", "✋")] },
+      { name: "自動デモ", items: [B("btn-demo-reset"), FN(demoPanelBtn("ここから自分で作る"), "ここから自分で作る", "✋")] },
       { name: "作り方レッスン", items: [FN(demoPanelBtn(null), "ギアをゼロから", "⚙"), FN(demoPanelBtn(null), "ばねをゼロから", "🌀"), FN(demoPanelBtn(null), "スプーンを作る", "🥄"), FN(demoPanelBtn(null), "フランジを作る", "⭕"), FN(demoPanelBtn(null), "ブラケットを作る", "🔧"), FN(demoPanelBtn(null), "ボルトを作る", "🔩"), FN(demoPanelBtn(null), "ワイングラスを作る", "🍷"), FN(demoPanelBtn(null), "段付き軸を作る", "📏")] },
       { name: "お手本", items: [FN(demoPanelBtn(null), "ギアボックス", "⚙"), FN(demoPanelBtn(null), "Lブラケット", "🔧"), FN(demoPanelBtn(null), "段付き丸棒", "📏"), FN(demoPanelBtn(null), "片持ち梁", "🏗"), FN(demoPanelBtn(null), "穴あきプレート", "⭕")] }
     ] },
@@ -377,6 +388,23 @@
       setInterval(updatePanelVisibility, 250);
     }
   }
+
+  /* デモ車両セレクト（app.jsが学習デモボタンの後ろに差し込む）を、リボン内のボタンの隣へ移す */
+  function placeDemoSelect() {
+    var sel = document.getElementById("demo-select");
+    var btn = document.getElementById("btn-demo-reset");
+    if (!sel || !btn || !btn.parentElement) return false;
+    if (!btn.closest(".ok-items")) return false;
+    if (sel.parentElement === btn.parentElement && sel.previousElementSibling === btn) return true;
+    btn.parentElement.insertBefore(sel, btn.nextSibling);
+    sel.classList.add("ok-demo-select");
+    return true;
+  }
+  var dsTries = 0;
+  var dsTimer = setInterval(function () {
+    dsTries++;
+    if (placeDemoSelect() || dsTries > 40) clearInterval(dsTimer);
+  }, 500);
 
   if (document.readyState === "complete") build();
   else window.addEventListener("load", build);
