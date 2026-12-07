@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>緩衝職人 README | Snow Moon</title>
+<style>:root{color-scheme:light dark}
+body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.75;max-width:880px;margin:0 auto;padding:24px 20px 64px;color:#1c2733;background:#fdfdfa}
+@media (prefers-color-scheme:dark){body{color:#e8edf2;background:#141a21}th{background:#243040}td,th{border-color:#3a4656}code{background:#243040}blockquote{background:#1d2733;border-color:#4a90c2}}
+h1{font-size:1.9em;border-bottom:3px solid #2e7fb8;padding-bottom:.3em}
+h2{font-size:1.45em;border-bottom:1px solid #b9c9d6;padding-bottom:.25em;margin-top:1.8em}
+h3{font-size:1.15em;margin-top:1.5em;color:#1f6395}
+@media (prefers-color-scheme:dark){h3{color:#7db8dd}}
+table{border-collapse:collapse;width:100%;margin:1em 0}
+th,td{border:1px solid #c4d2dd;padding:.45em .7em;text-align:left;vertical-align:top}
+th{background:#e8f1f7}
+code{background:#eef3f7;padding:.1em .35em;border-radius:4px;font-size:.92em}
+blockquote{border-left:4px solid #2e7fb8;background:#eef5fa;margin:1em 0;padding:.6em 1em}
+li{margin:.25em 0}</style>
+</head>
+<body>
+<ul><li>対象ソフト：緩衝職人 Ver.20261207.1.01</li><li>作成日：2026年12月7日</li><li>Snow Moon</li></ul>
+<h1>緩衝職人 README</h1>
+<h2>1. このソフトは何か</h2>
+<p>緩衝職人は、輸送中に製品が受ける落下衝撃に対して、緩衝材（発泡スチロール等）の材料・厚さ・受圧面積を設計検討するためのシミュレーターです。包装設計で標準的に用いられる緩衝曲線法（エネルギー法）に基づき、製品に作用する最大衝撃加速度（G）を推定します。計算方式はすべて公開しており、マニュアルに導出過程と検算例を記載しています。</p>
+<p>ブラウザで開くだけで動作し、完全オフライン（ネットワーク不要）です。設計の「当たり付け」と比較検討のための道具であり、最終仕様の決定には実機落下試験（JIS Z 0200／Z 0202 等）による確認が必要です。</p>
+<h2>2. 同梱ファイル</h2>
+<table><tr><th>ファイル</th><th>内容</th></tr>
+<tr><td>kansho-shokunin.html</td><td>アプリ本体（計算エンジン・Three.js r170（MIT）・レポート埋め込み用データを内蔵した単一ファイル）</td></tr>
+<tr><td>kansho-shokunin-manual.html / .pdf</td><td>操作マニュアル</td></tr>
+<tr><td>kansho-shokunin-README.md / .html</td><td>本書</td></tr>
+</table>
+<h2>3. アピール点</h2>
+<h3>3.1 緩衝計算は緩衝曲線法（エネルギー法）で、計算過程を全部公開</h3>
+<p>静的応力、エネルギー収支、最大 G の関係を式で示し、手計算で追える検算例をマニュアルに載せています。ブラックボックスにしません。</p>
+<h3>3.2 材料 13 種＋カスタム材料</h3>
+<p>EPS（密度 15〜30）、EPE、EPP、軟質ウレタン、段ボール緩衝材、パルプモールド、紙ハニカムを内蔵。σ–ε 曲線を直接入力するカスタム材料も使えます。緩衝曲線は σ–ε 曲線から自動生成されるので、カスタム材料でも一貫して計算できます。</p>
+<h3>3.3 製品プリセット 102 件</h3>
+<p>テレビのサイズ違い、家電、IT 機器、精密・医療機器、楽器、工業製品、車両・バイク、美術品・スポーツ用品まで。代表寸法・質量・許容 G・推奨レイアウト・推奨材料がセットで入り、適用後はそのまま編集できます。車両のパラシュート投下（降下速度＋紙ハニカム）という特殊パターンもあります。</p>
+<h3>3.4 緩衝材の自動作成</h3>
+<p>製品の外形から 8 隅コーナーパッドのレイアウトを生成し、許容 G を満たす材料・厚さ・パッド寸法を探索して自動設定します。満たせない場合は、一番近い案と不足分を正直に表示します。</p>
+<h3>3.5 規格モードと落下系列の一括評価</h3>
+<p>ISTA 1A／JIS Z 0202 目安の質量区分別落下高さを自動設定でき、規格の落下手順（1角・3稜・6面＝10 回）を一括評価して最悪ケースを示します。</p>
+<h3>3.6 3D 表示と落下アニメーション</h3>
+<p>製品・緩衝材・外箱を 3D 表示。落下アニメーションは再生中も回転・ズームできます。OBJ／STL の 3D モデル読み込みにも対応します（STEP／IGES は未対応。理由はマニュアル 6.2）。</p>
+<h3>3.7 追加解析もひと通り</h3>
+<p>輸送振動の共振（固有振動数・伝達率曲線）、保管中の圧縮クリープ、段ボール箱の圧縮強さ（マッキー式）と積み重ね可否まで、包装設計で併せて見る項目を入れています。</p>
+<h3>3.8 レポートとケース保存</h3>
+<p>HTML レポートには対話型 3D（回転・ズーム・再生）とグラフ、落下キーフレームが入ります。設計ケースは名前を付けて保存・復元でき、JSON で受け渡しもできます。</p>
+<h3>3.9 完全オフライン</h3>
+<p>フォルダごとコピーすれば、ネットのない現場でもそのまま動きます。</p>
+<h2>4. 使い方の要点</h2>
+<ol>
+<li>製品を設定（プリセット適用が早い）。質量・寸法・許容 G を確認。</li>
+<li>落下条件を設定（規格モードで水準を選ぶと高さが自動で入る）。</li>
+<li>緩衝材の材料・厚さ・配置を選ぶ。迷ったら「緩衝材を自動作成」。</li>
+<li>結果の最悪 G と余裕率を確認。底づき表示が出たら厚さ増し・面積見直し。</li>
+<li>必要に応じて振動・クリープ・箱圧縮を確認し、ケース保存とレポート出力。</li>
+</ol>
+<p>詳しい手順はマニュアル第3章、計算の根拠は第4章です。</p>
+<h2>5. 計算方式の概要</h2>
+<p>静的応力 σs ＝ W/A。落下のエネルギー収支 ∫₀^εmax (σ(ε) − σs) dε ＝ σs・H/t を材料の σ–ε 曲線上で解いて最大ひずみを求め、最大加速度 G ＝ σ(εmax)/σs とします。G–時間波形は半正弦波パルスの仮定です。繰り返し落下・温湿度の補正、振動（1 自由度系）、クリープ（対数モデル）、箱圧縮（簡易マッキー式）も、それぞれ公開されている考え方に基づき、マニュアルに式と出典を明記しています。</p>
+<h2>6. 限界・注意</h2>
+<ul>
+<li>本ソフトは有限要素解析ではなく、エネルギー法による工学的な推定です。精度の保証はできません。</li>
+<li>材料データ・製品の許容 G は公開資料に基づく代表値です。ロット・温度・湿度・個別製品の構造で変わります。</li>
+<li>稜・角落下は実効面積係数による簡易モデルです。回転や二次衝突、箱の破断は扱っていません。</li>
+<li>最終仕様は実機落下試験で確認してください。</li>
+</ul>
+<h2>7. 出典の概要</h2>
+<p>JIS Z 0119／Z 0200／Z 0202／Z 0203／Z 0232、ASTM D1596／D3332／D642／D880／D4332／D3575、ISTA Procedure 1A、McKee 他（1963）の箱圧縮式、ほか包装技術の公開資料。詳細はマニュアル第5章に記載しています。</p>
+<h2>8. 改訂履歴</h2>
+<h3>Ver.20261207.1.01（2026年12月7日）</h3>
+<p>アプリを単一 HTML ファイル化。ローカルファイル（file://）で開いた際にブラウザの CORS 制限でスクリプトが読み込まれず、プリセット・材料リストが表示されなかった問題を修正。機能・計算結果に変更なし。</p>
+<h3>Ver.20261207.1.00（2026年12月7日・初版）</h3>
+<p>緩衝計算（エネルギー法）、材料 13 種、製品プリセット 102 件、自動作成、規格モードと落下系列評価、3D 表示・落下アニメーション、OBJ／STL 読込、追加解析（振動・クリープ・箱圧縮）、ケース保存、HTML／PDF レポート出力を搭載して初版公開。</p>
+<hr>
+<p>Snow Moon（<a href="https://xsnowmoon.github.io/">https://xsnowmoon.github.io/</a>）</p>
+</body></html>
