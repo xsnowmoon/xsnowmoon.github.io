@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- 保冷職人 Ver.20261207-22 / Snow Moon
+<!-- 保冷職人 Ver.20261207-23 / Snow Moon
      臓器・血液製剤 輸送ケース内部温度シミュレーター（単一HTML・完全オフライン）
      壁:面ごと1次元非定常熱伝導(有限体積・陰解法) / 内気:15ノード / PCM:エンタルピー法 -->
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>保冷職人 Ver.20261207-22 | Snow Moon</title>
+<title>保冷職人 Ver.20261207-23 | Snow Moon</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:#eef2f5;color:#1c2b33;font-size:14px}
 header{background:#0d4d66;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
@@ -47,16 +47,21 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 .animTools input[type=range]{flex:1 1 260px;width:auto;min-width:180px}
 .animTools input[type=number]{width:76px}
 .animTools label{flex-direction:row;align-items:center;font-size:13px;color:#1c2b33}
-#animCanvas,#anim3dCanvas{width:100%;height:auto;display:block}
-#anim3dCanvas{cursor:grab;touch-action:none}
-#anim3dCanvas:active{cursor:grabbing}
+#animCanvas,#anim3dCanvas,#cfdCanvas,#cfd3dCanvas,#cfdSliceCanvas{width:100%;height:auto;display:block}
+#anim3dCanvas,#cfd3dCanvas{cursor:grab;touch-action:none}
+#anim3dCanvas:active,#cfd3dCanvas:active{cursor:grabbing}
 #animReadout{overflow-x:auto}
 #animReadout table{min-width:520px}
 </style></head><body>
-<header><h1>保冷職人</h1><span class="ver">血液・臓器輸送用BOXの温度試験シミュレーション Ver.20261207-22</span><span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span></header>
+<header><h1>保冷職人</h1><span class="ver">血液・臓器輸送用BOXの温度試験シミュレーション Ver.20261207-23</span><span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span></header>
 <main>
 <p class="note">血液・臓器輸送用BOXの温度試験を、恒温槽試験機に入れる前に計算で予測するソフトです。各項目は折りたたまれています。見出しをクリック／タップすると開閉できます。必要な項目を開いて設定し、「シミュレーション実行」を押してください（実行すると結果が自動で開きます）。保存された設定がない初回起動時と「初期設定に戻す」では、温度変化が分かりやすいデモ構成（2℃まで冷えた約20Lクーラーボックス、予冷-1℃の0℃蓄冷材を上下に各2枚、4℃の赤血球バッグ10個、外部35℃で30時間。保冷が切れる様子を見るための構成で、推奨梱包ではありません）を読み込みます。実行後のアニメーションで、青い低温状態から蓄冷材が融け終わって内気と疑似検体が赤く温まる様子を確認できます。材料・製品の数値は代表値です。実製品の値に合わせて編集してください（すべて編集できます）。</p>
-<div id="runBar"><button class="big" id="runBtn">シミュレーション実行</button><button class="sub" id="openAllBtn">全部開く</button><button class="sub" id="closeAllBtn">全部閉じる</button><span class="note" id="runInfo"></span></div>
+<div id="runBar"><button class="big" id="runBtn">シミュレーション実行</button><button class="sub" id="openAllBtn">全部開く</button><button class="sub" id="closeAllBtn">全部閉じる</button><label style="flex-direction:row;align-items:center;gap:6px">計算モード
+<select id="calcMode">
+<option value="fast" selected>高速計算モード（15ノード）</option>
+<option value="cfd2d">詳細解析モード（2D CFD）</option>
+<option value="cfd3d">立体解析モード（3D CFD・簡易）</option>
+</select></label><span class="note" id="runInfo"></span></div>
 
 <section id="s0" class="closed"><h2>0. 設定の保存・読込<span class="arrow">▶</span></h2><div class="secbody">
 <p class="note">設定一式（BOX・壁層・材料と冷媒カタログの編集値・冷媒配置・疑似検体・測定点・外部温度プロファイル・試験開始時のBOX温度・対流・許容温度帯・温度の記録間隔など、画面で設定できるものすべて）を保存・読込できます。設定は自動でも保存され、次回開いたときに前回の設定が復元されます。計算実行時などの区切りで、過去の設定が履歴として最大10件まで自動で残ります（名前付き保存とは別枠です）。</p>
@@ -242,6 +247,66 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 <div id="analysis"></div>
 </div></section>
 
+<section id="sCfd" class="closed"><h2>7. CFD解析（詳細解析・立体解析）<span class="arrow">▶</span></h2><div class="secbody">
+<p class="note">計算モードは画面上部の実行バーの「計算モード」で選びます。<b>高速計算モード</b>は従来の15ノード計算（結果は従来と同一）です。<b>詳細解析モード（2D CFD）</b>は箱中心の縦断面を格子に切り、空気の流れ（自然対流）と温度分布を計算します。<b>立体解析モード（3D CFD・簡易）</b>は箱全体を粗い3D格子で計算し、3つの断面（水平・縦×2）と立体表示で確認できます。どちらのCFDモードでも、壁の熱伝導・蓄冷材の融解・疑似検体の温度は高速モードと同じ計算モデルと連成して解きます（CHT連成）。温度グラフ・保持時間・CSV・レポートは、CFD格子から採取した15点の温度で従来どおり表示されます。CFDモードでは「1. ボックス設定」の内気の混合倍率・上下混合倍率は使いません（空気の混ざり方は流れ場から決まります。壁内面の熱伝達率 h<sub>in</sub> は使います）。CFDは計算に時間がかかるため、実行中は進捗（%）が実行バーに表示されます。</p>
+<div class="grid">
+<label>2D格子（詳細解析モード）<select id="cfd2dRes">
+<option value="64,48">64×48（軽量）</option>
+<option value="96,64" selected>96×64（標準）</option>
+<option value="128,96">128×96（高精細）</option>
+</select></label>
+<label>3D格子（立体解析モード）<select id="cfd3dRes">
+<option value="24,18,18">24×18×18（軽量）</option>
+<option value="32,24,24" selected>32×24×24（標準）</option>
+<option value="48,36,32">48×36×32（高精細・重い）</option>
+</select></label>
+<label>温度拡散の強さ（フラックス交換の反復回数）<input type="number" id="cfdDiff" min="0" max="200" step="1" value="25"></label>
+<label>流れ場の緩和回数<input type="number" id="cfdRelax" min="1" max="40" step="1" value="6"></label>
+<label>圧力計算の反復回数<input type="number" id="cfdPress" min="5" max="200" step="1" value="40"></label>
+</div>
+<p class="note">入力した数値はすべて計算に使われます。格子は選択した段数そのままのセル数で計算し、温度拡散の強さ・緩和回数・圧力反復回数はソルバーの反復回数として直接使われます（範囲外の値は範囲内に丸めて使います）。</p>
+<p class="note" id="cfdInfo">未実行</p>
+<div class="animTools">
+<button id="cfdPlay">▶ 再生</button>
+<button class="sub" id="cfdRestart">最初へ</button>
+<input type="range" id="cfdSlider" min="0" max="0" step="0.01" value="0" aria-label="CFD再生位置">
+<b id="cfdTime">未実行</b>
+<label>速度<select id="cfdSpeed"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="8">8倍</option></select></label>
+<label><input type="checkbox" id="cfdLoop" checked>ループ再生</label>
+</div>
+<div class="animTools">
+<label>カラースケール<select id="cfdScaleMode"><option value="auto" selected>自動（全期間の最小〜最大）</option><option value="fixed">固定指定</option></select></label>
+<label>下限 [℃]<input type="number" id="cfdScaleLo" step="1" value="-10"></label>
+<label>上限 [℃]<input type="number" id="cfdScaleHi" step="1" value="40"></label>
+<label><input type="checkbox" id="cfdVectors" checked>速度ベクトル表示</label>
+<span class="note" id="cfdScaleInfo"></span>
+</div>
+<canvas id="cfdCanvas" width="1120" height="660"></canvas>
+<div id="cfd3dWrap">
+<div class="animTools">
+<label>水平断面の位置（高さ）<input type="range" id="cfdSliceZ" min="0" max="100" value="50"><span id="cfdSliceZVal">50%</span></label>
+<label>縦断面の位置（左右）<input type="range" id="cfdSliceX" min="0" max="100" value="50"><span id="cfdSliceXVal">50%</span></label>
+<label>縦断面の位置（前後）<input type="range" id="cfdSliceY" min="0" max="100" value="50"><span id="cfdSliceYVal">50%</span></label>
+<button class="sub" id="cfd3dReset">3D視点を戻す</button>
+<span class="note">3D表示：ドラッグ／タッチ＝回転、ホイール／ピンチ＝拡大縮小。スライス位置は3断面表示と3D表示の両方に反映されます。</span>
+</div>
+<canvas id="cfdSliceCanvas" width="1120" height="430"></canvas>
+<canvas id="cfd3dCanvas" width="1120" height="660" aria-label="CFD温度分布の3D表示。ドラッグで回転、ホイールやピンチで拡大縮小できます"></canvas>
+</div>
+<div id="cfdReadout"></div>
+</div></section>
+
+<section id="sMeas" class="closed"><h2>8. 実測データ比較<span class="arrow">▶</span></h2><div class="secbody">
+<p class="note">実際の保冷BOXで測定した温度データ（CSV）を読み込み、シミュレーション結果と重ねて比較します。CSVの形式は、カンマ（またはタブ・セミコロン）区切りで、1列目＝経過時間、2列目＝上部、3列目＝中央、4列目＝下部の温度[℃]です。1行目が見出し（文字）の場合は自動で読み飛ばします。経過時間の単位は下の選択に合わせてください。比較は、計算側の内側15点のうち当該層（上部／中央／下部）の5点平均と、実測の各列で行い、誤差指標（MAE・RMSE・許容温度帯の上限超過／下限未満の時刻の誤差）を表示します。実測値は温度グラフにも点マーカーで重ねて表示され、HTML／PDFレポートにも比較表と一緒に収録されます。</p>
+<div class="grid">
+<button class="sub" id="measLoadBtn">実測CSVを読み込む</button>
+<input type="file" id="measFile" accept=".csv,.txt,text/csv,text/plain" style="display:none">
+<label>経過時間の単位<select id="measUnit"><option value="h" selected>時間</option><option value="min">分</option><option value="s">秒</option></select></label>
+<button class="sub" id="measClear">実測データを消去</button>
+<span class="note" id="measInfo">実測データは読み込まれていません</span>
+</div>
+<div id="measResult"></div>
+</div></section>
 <section id="s7" class="closed"><h2>ヘルプ・計算方法<span class="arrow">▶</span></h2><div class="secbody">
 <h3>使い方</h3>
 <p class="note">画面の各項目は最初は全部折りたたまれています。見出しをクリック／タップすると開閉でき、上部の「全部開く」「全部閉じる」で一括操作もできます。「シミュレーション実行」ボタンは画面上部に常時表示され、実行すると「6. 結果」が自動で開きます。ボックス模式図は独立したセクションで、開いたまま設定を変更すると即時に反映されます。1. ボックスの内寸と疑似検体（臓器・血液バッグ・試験管・飲料・食料品など）を決める → 2. 面ごとに壁の層（外側の生地〜断熱材〜内側の生地）を重ねる → 3. 冷媒・蓄冷材・蓄熱材（ドライアイス・ブロック氷・板氷を含む）を場所と重ね順で配置する → 4. 恒温槽の温度プロファイルを作る → 5. 許容温度帯と測定点、温度の記録間隔（既定1分）を選ぶ → 6. 実行。グラフの帯（緑）が許容温度帯です。「保冷保持時間（輸送可能時間）」は、内側の全測定点が許容帯の中に収まっていた時間です。温度グラフと相変化率グラフは、ホイールで拡大縮小、ドラッグで区間を選んで拡大、ダブルクリックまたは「全体に戻す」で全区間に戻せます。「拡大表示」ボタンで画面いっぱいに大きく表示できます（Escキーで閉じます）。「6. 結果」の「ボックス内 温度分布アニメーション」では、計算結果を再生して、内気・冷媒／蓄冷材／蓄熱材・疑似検体・壁内面の温度変化を、正面断面と上面断面の2D表示に加え、ボックス模式図のような3D立体表示（内気15点の球・冷媒の配置層・疑似検体・半透明の壁内面）でも確認できます。2D＋3D並列／2Dのみ／3Dのみを切り替えられ、3Dはドラッグ／タッチで回転、マウスホイール／ピンチで拡大縮小、自動回転のON/OFF、視点リセットができます。再生／一時停止、時間スライダー、再生速度（0.25〜8倍）、ループ再生、カラースケールの自動／固定切替は2Dと3Dで共通です。冷媒の帯の斜線は相変化（融解／昇華）が進んだ割合です。内気の色は15ノード間を補間した表示で、実際の温度分布そのものではありません。HTMLレポートには、ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）、温度グラフ、相変化率グラフ、外部温度プロファイル図、ボックス内温度分布アニメーションが全部入ります。グラフは出力したファイルの中で同じ操作（ホイール／ドラッグ区間拡大／ダブルクリック／拡大表示）ができ、アニメーションも出力したファイルの中で再生・スクラブ・3D回転・拡大縮小ができます（グラフの初期表示は全区間。データと描画コードを埋め込んだ単体ファイルで、オフラインで開けます。アニメーションのデータは最大約1200フレームに間引きます）。PDF（印刷→PDFに保存）には、模式図と全グラフが全区間の高解像度画像として入るほか、温度分布のキーフレーム4枚（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了。各2D＋3D）が入ります。HTMLレポートを印刷した場合も、グラフは全区間画像に、温度分布はキーフレーム4枚に置き換わって出ます。CSVは従来どおり全区間の数値です。</p>
@@ -258,6 +323,13 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 <b>外部の測定点</b>：恒温槽の空気温度に、近くの壁外表面温度の影響を少し加えた値です（中央層の中央は箱の内側になるため除外）。<br>
 <b>放射（アルミ蒸着シート）</b>：アルミ蒸着フィルム・エアキャップシート・両面アルミ断熱シート・ザクロスFM-7・ネオマフォームFなどは放射率0.05の代表値で収録しています。最外層に貼ると外部との放射の出入りが、最内層に貼ると内気・検体との放射交換が減る簡易モデルです（表面熱伝達のうち放射分を外面25%・内面50%と仮定し、放射率に比例して割り引きます）。中間の層に入れた場合は放射の効果はなく、熱伝導だけが効きます。空気層を挟まないと反射の効果は小さい点も実物と同じです。<br>
 <b>限界</b>：角部・縁部の2次元的な熱の回り込み、蓋の隙間からの漏気、パックの接触ムラ、内容物の形状、放射は上記の簡易モデルです。実測との差が出る場合は、h<sub>out</sub>・内気の混合倍率・上下混合倍率・h<sub>in</sub>・材料物性を実測に合わせて調整してください。本ソフトは試験の代替ではなく、条件検討のための予測ツールです。</p>
+<h3>CFD解析（詳細解析モード・立体解析モード）と実測データ比較</h3>
+<p class="note"><b>使い方</b>：実行バーの「計算モード」で詳細解析モード（2D CFD）または立体解析モード（3D CFD・簡易）を選んで実行します。「7. CFD解析」で格子数・拡散の強さ・反復回数を設定でき、入力した数値はそのまま計算に使われます（範囲外は範囲内に丸めます）。結果は再生／停止・時間スライダー・再生速度（0.25〜8倍）・ループ再生で時間変化を再生でき、カラースケールの自動／固定切替と速度ベクトルの表示切替ができます。立体解析では、スライス位置（水平断面の高さ・縦断面の左右・前後）をスライダーで動かせ、3D表示はドラッグ／タッチで回転、ホイール／ピンチで拡大縮小できます。温度グラフ・保持時間・CSV・レポートには、CFD格子から採取した15点（従来の測定点位置）の温度が従来どおり使われます。</p>
+<p class="note"><b>CFDソルバーの手法</b>：箱の内側を直交格子（詳細解析：箱中心の縦断面、標準96×64セル／立体解析：標準32×24×24セル）に切り、空気の速度場と温度場を解きます。移流は半ラグランジュ法（流跡線を上流へたどって補間する無条件安定な方式）で、速度場は各計算ステップで浮力を加えて移流させたあと、圧力ポアソン方程式を赤黒ガウス・ザイデル反復（過剰緩和つき）で解いて発散ゼロへ射影し、最後に各平面を貫く正味の流量を差し引いて、閉じた箱での質量保存を平面ごとに満たします（いわゆる安定化流体法）。圧力方程式は格子の異方性（セル寸法の違い）を重みに入れて離散化しています。温度は速度場で移流させたうえで、拡散を保存形のフラックス交換（隣接セル対の間で交換率0.15で熱を移す反復。総熱量を保存する形）で近似します。反復回数が「温度拡散の強さ」です。速度場は時間刻みごとに「緩和回数」ぶんだけ反復して準定常な流れのパターンに近づけます。流れの副ステップ幅は格子幅と最大風速から CFL 数が概ね0.35以下になるよう自動で決めます。温度場の移流も副ステップに分割し、1副ステップの移動量が格子幅の8倍程度以下になるよう自動で分割します（上限48分割）。主ステップの時間刻みは高速モードと同じ考え方で試験時間に応じて自動設定します（目標約700ステップ、10〜900秒）。速度には未解決の抵抗を表す減衰と上限（0.6 m/s）を入れており、速度の絶対値はパターンの目安です。</p>
+<p class="note"><b>浮力モデル</b>：自然対流の駆動力はブシネスク近似で表します。密度変化は浮力項だけに効くとし、鉛直方向の加速度は g・β・(T−T<sub>ref</sub>)（g=9.81 m/s²、β=1/(T<sub>ref</sub>+273.15) で T<sub>ref</sub> はその時点の内気平均温度）です。前提として、温度差による密度変化が小さいこと、空気が非圧縮であることを置いています。ドライアイス使用時の CO<sub>2</sub> による密度変化やガス発生そのものは計算しません。</p>
+<p class="note"><b>CHT連成の手順</b>：各時間ステップで次の順に処理します。(1) 固体側ネットワーク（壁の有限体積ノード・蓄冷材のエンタルピーノード・疑似検体の熱容量ノード。構成と式は高速モードと同一）を後退オイラーで解きます（蓄冷材の見かけ比熱の線形化のため2回反復）。(2) 浮力→移流→圧力射影の順で流れ場を緩和します。(3) 温度場を半ラグランジュ移流の副ステップで運び、各副ステップの後に界面の熱交換を行います。(4) 温度拡散（保存形フラックス交換）を行います。界面のコンダクタンスは高速モードと同じ式です（壁内面は面ごとに 1/(1/(h<sub>in</sub>・放射補正)+(最内層の半厚)/k) ×面積を境界セルへ配分、蓄冷材の最内層は h<sub>in</sub>×面積×1.4 を隣接空気セルへ、疑似検体は高速モードのリンク合計と同じ総量を隣接空気セルへ配分）。界面の交換量は、ノードと空気セルのペアごとに厳密な陰解法 Q＝G·Δt·(T<sub>cell</sub>−T<sub>node</sub>)／(1＋G·Δt/C<sub>cell</sub>＋G·Δt/C<sub>node</sub>) で決めます。この形により、交換した熱量は両側で一致（保存）し、セルとノードは互いに近づきますが追い越しません。界面交換を移流の副ステップごとに行うのは、対流で界面の空気が入れ替わるためで、1ステップに1回だけの交換より持続的な熱伝達に近づきます。蓄冷材の融解は高速モードと同じエンタルピー法で、融点付近ではパック温度がほぼ一定（プラトー）に保たれ、隣接する空気もその温度に引き寄せられます。疑似検体は高速モードと同じ熱容量ノードで、表面のセルを通じて空気と熱交換します（検体内部の温度分布は解きません）。2D詳細解析では、断面（前後方向の中心面）に現れない前後面の壁とパックは、断面全体の平均温度と熱交換する簡易連成に置き換えます。なお、移流の数値拡散などによりエネルギー収支の閉じは近似的で、開発時の確認では壁からの入熱に対し1割前後の残差がありました。</p>
+<p class="note"><b>誤差指標の定義</b>：「8. 実測データ比較」の MAE は |実測−計算| の平均、RMSE は (実測−計算)<sup>2</sup> の平均の平方根で、比較は実測の記録時刻ごとに、計算側の当該層5点平均を直線補間して対応付けます。許容温度超過時刻は、温度が許容帯の上限を最初に超えた時刻（下限未満は下限を最初に下回った時刻）で、前後の記録点間を直線補間して求め、誤差は「実測−計算」の符号つきで表示します。期間内に超過しない場合は「なし」とし、誤差は表示しません。</p>
+<p class="note"><b>前提と限界（CFD）</b>：本CFDは簡易CFDです。乱流モデル（k-ε等）は使わず、乱流による混合は温度拡散の平滑化反復と速度場の減衰で代表させています。格子は直交格子で、パックと疑似検体は格子に沿った直方体として置きます（パックは面への被覆率から中心配置のスラブ、疑似検体は質量から推定した直方体）。疑似検体の内部温度分布、パック内部の融解の分布、角部の2次元的な熱の回り込み、蓋の隙間からの漏気は解きません。放射は高速モードと同じ簡易モデル（壁の表面熱伝達の割引）だけです。空気セルの熱容量は実空気の値（体積熱容量1,200 J/(m³・K)）で、高速モードの15ノードが使う実効熱容量（内装材等を含む校正値）とは異なるため、同じ条件でも両モードの温度経過は一致しません。CFDは流れと分布を見るためのもので、保持時間の判定はどちらのモードでも実測による確認が前提です。医療用途の可否判断には必ず実測検証を行ってください。</p>
 <h3>出典・参考</h3>
 <p class="note">
 ・血液製剤の保管温度：日本赤十字社 輸血情報2511-191「輸血用血液製剤保管管理ガイド」紹介、および厚生労働省「輸血療法の実施に関する指針」（赤血球・全血 2〜6℃、血小板 20〜24℃で振盪保存、新鮮凍結血漿 -20℃以下）。<br>
@@ -279,7 +351,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 臓器保存：単純冷却保存（保存液 UW液・HTK液・ET-Kyoto液などに浸し氷温付近で輸送）と虚血許容時間の目安（心臓4時間・肺8時間・肝臓12時間・小腸12時間・膵臓24時間・腎臓24時間、日本臓器移植ネットワーク）。<br>
 ・常温・標準温度の定義：JIS Z 8703「試験場所の標準状態」（常温は20±15℃＝5〜35℃、標準状態の温度は試験目的に応じて20℃・23℃・25℃）、日本薬局方 通則16（標準温度20℃、常温15〜25℃、室温1〜30℃）。常温24℃プリセットは、常温で保管されたBOXから試験を始める想定の代表値です（初期デモは温度変化を見せるため2℃開始です）。<br>
 ・試験の考え方：ISTA 7D/7E（夏・冬の温度プロファイルで72〜120時間の輸送試験）、WHO PQS（ワクチンキャリアの保冷時間試験、高温環境での保持時間評価）、GDP（医薬品適正流通：温度マッピングで最悪条件の測定点を押さえる考え方。本ソフトの15点配置はこの考え方に沿います）。プロファイルプリセットの「参考例」は公式プロファイルの転載ではありません。<br>
-クレジット：Snow Moon ／ 保冷職人 Ver.20261207-22</p>
+クレジット：Snow Moon ／ 保冷職人 Ver.20261207-23</p>
 </div></section>
 </main>
 <div id="chartOverlay"><div class="bar"><b id="overlayTitle"></b>
@@ -694,7 +766,411 @@ function simulate(cfg){
   recordThinned:effectiveRecordIntervalSec>requestedRecordIntervalSec,
   energy:{heatIn,dE:E1-E0,byFace:heatByFace},finalAir:air.map(row=>row.map(i=>nodes[i].T))};
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={simulate,wallU,pcmEnthalpy,pcmTemp,pcmMeltFrac,MATERIALS,PCM_CATALOG,SPECIMEN_PRESETS,FACES};
+/* ===== CFD（簡易）＋CHT連成コア（DOM非依存）
+   既存の simulate() と同じ cfg を受け取り、同じ形の結果（series 等）を返す。
+   固体側（壁の有限体積・PCMのエンタルピー法・疑似検体の熱容量ノード）は
+   simulate() と同じ構成・同じ式で組み立て、内気15ノードの代わりに
+   CFD格子（移流・拡散・圧力投影つきの簡易ソルバー）と熱を交換する（CHT連成）。
+   opts: {mode:"2d"|"3d", nx,ny,nz, diffMult, relaxSteps, pressIter}
+   diffMult は温度拡散の平滑化反復回数（1回＝明示的拡散 r=0.15 相当）。
+   onProgress(0..1) があれば途中経過を通知し、ブラウザでは適宜制御を返す。 */
+async function simulateCFD(cfg,opts,onProgress){
+ opts=opts||{};
+ const mode=opts.mode==="3d"?"3d":"2d";
+ const mats={};for(const m of cfg.materials)mats[m.id]=m;
+ const L=cfg.inner.L/1000,W=cfg.inner.W/1000,H=cfg.inner.H/1000;
+ const faceArea={top:L*W,bottom:L*W,front:L*H,back:L*H,left:W*H,right:W*H};
+ const nx=Math.max(8,Math.round(opts.nx||96)),ny=mode==="3d"?Math.max(4,Math.round(opts.ny||24)):1,
+       nz=Math.max(8,Math.round(opts.nz||64));
+ const dx=L/nx,dy=W/ny,dz=H/nz,hMin=Math.min(dx,mode==="3d"?dy:Infinity,dz);
+ const NC=nx*ny*nz;
+ const idx3=(i,j,k)=>i+nx*(j+ny*k);
+ const cellX=i=>(i+0.5)*dx,cellY=j=>(j+0.5)*dy,cellZ=k=>(k+0.5)*dz;
+ /* ---- 固体ノードネットワーク（simulate と同じ構成） ---- */
+ const nodes=[],links=[],iface=[]; /* iface:{node,cell,G} */
+ function addNode(C,T,kind){nodes.push({C,T,kind});return nodes.length-1;}
+ const wallInner={},wallOuter={};
+ for(const f of FACES){const layers=cfg.walls[f];const idl=[];
+  layers.forEach((ly,li)=>{const m=mats[ly.mat];const d=ly.t/1000;
+   const nsub=Math.max(1,Math.min(8,Math.round(d/0.006)));
+   for(let s=0;s<nsub;s++){const dd=d/nsub;
+    idl.push({node:addNode(m.rho*m.cp*dd*faceArea[f],cfg.airT0,"wall"),k:m.k,d:dd,layer:li});}});
+  for(let i=0;i+1<idl.length;i++){const a=idl[i],b=idl[i+1];
+   links.push({a:a.node,b:b.node,G:faceArea[f]/((a.d/2)/a.k+(b.d/2)/b.k)});}
+  if(idl.length){wallOuter[f]=idl[0];wallInner[f]=idl[idl.length-1];
+   const epsOut=layers.length?mats[layers[0].mat].eps:null;
+   links.push({a:idl[0].node,b:-1,face:f,G:1/(1/(cfg.hOut*radFactor(epsOut,0.25))+(idl[0].d/2)/idl[0].k)*faceArea[f]});}}
+ /* 格子：固体セル分類 */
+ const solid=new Uint8Array(NC),solidNode=new Int32Array(NC).fill(-1);
+ /* パック（面ごとの重ね順：外側→内側）。simulate と同じノード・リンクを作り、
+    格子には面からの厚さぶんのスラブとして置く（被覆率は面積比から中心配置） */
+ const packNodes=[],packIfaceByFace={};
+ for(const loc of FACES){const stack=cfg.stacks[loc]||[];let prev=null,prevProd=null,prevArea=0,offset=0;
+  const made=[];
+  stack.forEach((entry,si)=>{const prod=cfg.pcmById[entry.prod];if(!prod||entry.count<=0)return;
+   const tot={...prod,mass:prod.mass*entry.count};
+   const area=Math.min(entry.count*prod.w*prod.l,faceArea[loc]);
+   const pcmT0=Number.isFinite(+entry.t0)?+entry.t0:cfg.pcmT0;
+   const frozenFrac=Math.min(1,Math.max(0,(cfg.pcmFrozen==null?100:cfg.pcmFrozen)/100));
+   const H0=(1-frozenFrac)*tot.mass*tot.latent+
+     (pcmT0<tot.melt-1?tot.mass*tot.cpS*(pcmT0-(tot.melt-1)):
+      pcmT0>tot.melt+1?tot.mass*tot.cpL*(pcmT0-(tot.melt+1)):0);
+   const Tinit=pcmTemp(tot,H0);
+   const nd=addNode(pcmAppCp(tot,Tinit),Tinit,"pcm");
+   nodes[nd].pcm={prod:tot,H:H0};
+   packNodes.push({node:nd,prod:tot,label:FACE_JP[loc]+" "+(si+1)+"層目 "+prod.name+"×"+entry.count,loc,
+    stackIndex:si,count:entry.count,prodName:prod.name,melt:prod.melt,kind:prod.kind||"pcm"});
+   if(prev===null){if(wallInner[loc])links.push({a:nd,b:wallInner[loc].node,G:25*area});}
+   else{const G=Math.min(area,prevArea)/((prevProd.t/2)/0.5+(prod.t/2)/0.5);links.push({a:nd,b:prev,G});}
+   prev=nd;prevProd=prod;prevArea=area;
+   made.push({node:nd,prod,area,offset});offset+=prod.t;});
+  if(!made.length)continue;
+  const inner=made[made.length-1];
+  const inPlane=!(mode==="2d"&&(loc==="front"||loc==="back"));
+  packIfaceByFace[loc]={node:inner.node,G:cfg.hIn*inner.area*1.4,kind:inPlane?"cells":"mean"};
+  if(!inPlane)continue;
+  for(const mk of made){
+   const cf=Math.min(1,mk.area/faceArea[loc]),sc=Math.sqrt(cf);
+   const t0=mk.offset,t1=mk.offset+mk.prod.t;
+   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x=cellX(i),y=cellY(j),z=cellZ(k);let inside=false;
+    if(loc==="top")inside=(H-z>=t0&&H-z<t1&&Math.abs(x-L/2)<=L*sc/2&&Math.abs(y-W/2)<=W*sc/2);
+    else if(loc==="bottom")inside=(z>=t0&&z<t1&&Math.abs(x-L/2)<=L*sc/2&&Math.abs(y-W/2)<=W*sc/2);
+    else if(loc==="front")inside=(W-y>=t0&&W-y<t1&&Math.abs(x-L/2)<=L*sc/2&&Math.abs(z-H/2)<=H*sc/2);
+    else if(loc==="back")inside=(y>=t0&&y<t1&&Math.abs(x-L/2)<=L*sc/2&&Math.abs(z-H/2)<=H*sc/2);
+    else if(loc==="left")inside=(x>=t0&&x<t1&&Math.abs(y-W/2)<=W*sc/2&&Math.abs(z-H/2)<=H*sc/2);
+    else if(loc==="right")inside=(L-x>=t0&&L-x<t1&&Math.abs(y-W/2)<=W*sc/2&&Math.abs(z-H/2)<=H*sc/2);
+    if(inside){const c=idx3(i,j,k);solid[c]=1;solidNode[c]=mk.node;}}}
+ }
+ /* 疑似検体：熱容量ノード（simulate と同じ）＋層内のブロックとして格子に配置 */
+ const specNodes=[];let contNode=null;
+ function specimenBlock(massTotal,z,slot,slotsInLayer){
+  const vol=Math.max(1e-5,massTotal/1000);
+  const bandH=H/3;let bx=Math.min(L*0.62,Math.cbrt(vol)*1.35),by=mode==="3d"?Math.min(W*0.62,Math.cbrt(vol)*1.35):W;
+  let bz=Math.min(bandH*0.85,vol/Math.max(1e-6,bx*by));bz=Math.max(0.12*bandH,bz);
+  bx=Math.min(L*0.7,Math.sqrt(vol/bz));if(mode==="3d")by=Math.min(W*0.7,Math.sqrt(vol/bz));
+  const zc=H*(z===0?5/6:z===1?1/2:1/6);
+  const xc=L*(slotsInLayer<=1?0.5:(slot+0.5)/slotsInLayer);
+  return{x0:xc-bx/2,x1:xc+bx/2,y0:W/2-by/2,y1:W/2+by/2,z0:zc-bz/2,z1:zc+bz/2};}
+ function fillBlock(blk,node,kind){
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const x=cellX(i),y=cellY(j),zz=cellZ(k);
+   if(x>=blk.x0&&x<blk.x1&&y>=blk.y0&&y<blk.y1&&zz>=blk.z0&&zz<blk.z1){
+    const c=idx3(i,j,k);if(!solid[c]){solid[c]=kind;solidNode[c]=node;}}}}
+ if(Array.isArray(cfg.specimens)){
+  const byLayer=[[],[],[]];
+  for(const sp of cfg.specimens){const count=Math.max(0,Math.round(sp.count==null?1:sp.count));
+   if(count<=0||(+sp.mass||0)<=0)continue;
+   const z=Math.min(2,Math.max(0,Math.round(sp.layer==null?1:sp.layer)));byLayer[z].push(sp);}
+  for(let z=0;z<3;z++)byLayer[z].forEach((sp,si)=>{
+   const count=Math.max(0,Math.round(sp.count==null?1:sp.count));
+   const mass=(+sp.mass||0)*count,C=mass*(+sp.cp||3.8)*1000;
+   const nd=addNode(C,sp.T0==null?4:+sp.T0,"specimen");
+   const blk=specimenBlock(mass,z,si,byLayer[z].length);
+   const gf=Math.pow(Math.min(3,Math.max(0.2,mass)),1/3);
+   const Gtot=gf*(1.6+4*0.25+(z>0?0.4:0)+(z<2?0.4:0));
+   specNodes.push({node:nd,C,layer:z,label:(sp.name||"検体")+(count>1?"×"+count:""),blk,Gtot});
+   fillBlock(blk,nd,2);});
+ }else{
+  contNode=addNode(cfg.content.mass*cfg.content.cp*1000,cfg.content.T0,"content");
+  fillBlock(specimenBlock(cfg.content.mass,1,0,1),contNode,2);
+ }
+ /* ---- 内気セルと固体ノードの連成リンク（iface）の構築 ---- */
+ const airCells=[];for(let c=0;c<NC;c++)if(!solid[c])airCells.push(c);
+ function addIfaceCells(node,Gtot){ /* 固体セルに隣接する空気セルへ、接触面数に比例して配分 */
+  const cnt=new Map();
+  for(let c=0;c<NC;c++){if(solidNode[c]!==node)continue;
+   const i=c%nx,j=Math.floor(c/nx)%ny,k=Math.floor(c/(nx*ny));
+   const nb=[[i-1,j,k],[i+1,j,k],[i,j-1,k],[i,j+1,k],[i,j,k-1],[i,j,k+1]];
+   for(const [a,b,d] of nb){if(a<0||b<0||d<0||a>=nx||b>=ny||d>=nz)continue;
+    const n=idx3(a,b,d);if(!solid[n])cnt.set(n,(cnt.get(n)||0)+1);}}
+  let tot=0;for(const v of cnt.values())tot+=v;
+  if(!tot){for(const c of airCells)iface.push({node,cell:c,G:Gtot/Math.max(1,airCells.length)});return;}
+  for(const [c,v] of cnt)iface.push({node,cell:c,G:Gtot*v/tot});}
+ /* 壁内面→内気：面ごとに simulate の wallToAir と同じ総コンダクタンスを境界セルへ */
+ for(const f of FACES){if(!wallInner[f])continue;const wi=wallInner[f];
+  const layersF=cfg.walls[f];const epsIn=layersF.length?mats[layersF[layersF.length-1].mat].eps:null;
+  const Gtot=1/(1/(cfg.hIn*radFactor(epsIn,0.5))+(wi.d/2)/wi.k)*faceArea[f];
+  if(mode==="2d"&&(f==="front"||f==="back")){
+   for(const c of airCells)iface.push({node:wi.node,cell:c,G:Gtot/Math.max(1,airCells.length)});
+   continue;}
+  const cells=[];
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const onFace=(f==="left"&&i===0)||(f==="right"&&i===nx-1)||(f==="bottom"&&k===0)||
+    (f==="top"&&k===nz-1)||(f==="back"&&j===0)||(f==="front"&&j===ny-1);
+   if(onFace){const c=idx3(i,j,k);if(!solid[c])cells.push(c);}}
+  if(cells.length)for(const c of cells)iface.push({node:wi.node,cell:c,G:Gtot/cells.length});
+  else for(const c of airCells)iface.push({node:wi.node,cell:c,G:Gtot/Math.max(1,airCells.length)});}
+ /* パック最内層→内気 */
+ for(const loc of FACES){const inner=packIfaceByFace[loc];if(!inner)continue;
+  if(inner.kind==="mean")for(const c of airCells)iface.push({node:inner.node,cell:c,G:inner.G/Math.max(1,airCells.length)});
+  else addIfaceCells(inner.node,inner.G);}
+ for(const sp of specNodes)addIfaceCells(sp.node,sp.Gtot);
+ if(contNode!==null)addIfaceCells(contNode,4.4);
+ /* ---- CFD場 ---- */
+ const Tf=new Float32Array(NC).fill(cfg.airT0);
+ const U=new Float32Array(NC),V=new Float32Array(NC),Wv=new Float32Array(NC);
+ const Tn=new Float32Array(NC),Un=new Float32Array(NC),Vn=new Float32Array(NC),Wn=new Float32Array(NC);
+ const P=new Float32Array(NC),DV=new Float32Array(NC);
+ for(let c=0;c<NC;c++)if(solid[c])Tf[c]=nodes[solidNode[c]].T;
+ const rhoCpAir=1200; /* 空気の体積熱容量 J/(m3・K)（実空気の値） */
+ const cellC=rhoCpAir*dx*dy*dz;
+ const diffPasses=Math.max(0,Math.min(200,Math.round(Number.isFinite(+opts.diffMult)?+opts.diffMult:25)));
+ const relaxSteps=Math.max(1,Math.min(40,Math.round(opts.relaxSteps||6)));
+ const pressIter=Math.max(5,Math.min(200,Math.round(opts.pressIter||40)));
+ /* 圧力計算の2格子法用：粗格子（各軸1/2）。粗セルは、子セルのどれか1つでも流体なら流体とする */
+ const ncx=Math.ceil(nx/2),ncy=Math.ceil(ny/2),ncz=Math.ceil(nz/2),NCC=ncx*ncy*ncz;
+ const csolid=new Uint8Array(NCC).fill(1);
+ for(let k=0;k<ncz;k++)for(let j=0;j<ncy;j++)for(let i=0;i<ncx;i++){
+  let any=false;
+  for(let dk=0;dk<2&&!any;dk++)for(let dj=0;dj<2&&!any;dj++)for(let di=0;di<2;di++){
+   const ii=2*i+di,jj=2*j+dj,kk=2*k+dk;
+   if(ii<nx&&jj<ny&&kk<nz&&!solid[ii+nx*(jj+ny*kk)]){any=true;break;}}
+  csolid[i+ncx*(j+ncy*k)]=any?0:1;}
+ const Pc=new Float64Array(NCC),Bc=new Float64Array(NCC);
+ const Rc=new Float64Array(NCC),Dc=new Float64Array(NCC),ADc=new Float64Array(NCC),ccnt=new Float64Array(NCC);
+ const cix=1/(4*dx*dx),ciy=mode==="3d"?1/(4*dy*dy):0,ciz=1/(4*dz*dz);
+ function sampleField(F,x,y,z){
+  const fx=Math.min(nx-1,Math.max(0,x/dx-0.5)),fy=mode==="3d"?Math.min(ny-1,Math.max(0,y/dy-0.5)):0,
+        fz=Math.min(nz-1,Math.max(0,z/dz-0.5));
+  const i0=Math.floor(fx),j0=Math.floor(fy),k0=Math.floor(fz);
+  const i1=Math.min(nx-1,i0+1),j1=Math.min(ny-1,j0+1),k1=Math.min(nz-1,k0+1);
+  const ax=fx-i0,ay=fy-j0,az=fz-k0,nxy=nx*ny;
+  const b000=i0+nx*j0+nxy*k0,b100=i1+nx*j0+nxy*k0,b010=i0+nx*j1+nxy*k0,b110=i1+nx*j1+nxy*k0,
+        b001=i0+nx*j0+nxy*k1,b101=i1+nx*j0+nxy*k1,b011=i0+nx*j1+nxy*k1,b111=i1+nx*j1+nxy*k1;
+  const c00=F[b000]*(1-ax)+F[b100]*ax,c10=F[b010]*(1-ax)+F[b110]*ax;
+  const c01=F[b001]*(1-ax)+F[b101]*ax,c11=F[b011]*(1-ax)+F[b111]*ax;
+  return (c00*(1-ay)+c10*ay)*(1-az)+(c01*(1-ay)+c11*ay)*az;}
+ function advect(F,Fo,dtf){
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const c=idx3(i,j,k);if(solid[c]){F[c]=Fo[c];continue;}
+   const x=cellX(i)-U[c]*dtf,y=cellY(j)-V[c]*dtf,z=cellZ(k)-Wv[c]*dtf;
+   F[c]=sampleField(Fo,Math.min(L,Math.max(0,x)),Math.min(W,Math.max(0,y)),Math.min(H,Math.max(0,z)));}}
+ function project(){ /* 圧力ポアソン方程式（異方性格子・ノイマン境界）を解き、速度を射影する。
+   解く式は A·P = −div(U)（A は負のラプラシアンの離散化）。反復は赤黒ガウス・ザイデル（過剰緩和）。
+   反復だけでは残る「各平面を貫く正味の流量」を最後に差し引いて、閉じた箱での質量保存を平面ごとに満たす。 */
+  const ix=1/(dx*dx),iy=mode==="3d"?1/(dy*dy):0,iz=1/(dz*dz);
+  const nxy=nx*ny;
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const c=i+nx*j+nxy*k;if(solid[c]){DV[c]=0;P[c]=0;continue;}
+   const ur=i+1<nx?U[c+1]:U[c],ul=i>0?U[c-1]:U[c];
+   const vr=mode==="3d"?(j+1<ny?V[c+nx]:V[c]):0,vb=mode==="3d"?(j>0?V[c-nx]:V[c]):0;
+   const wr=k+1<nz?Wv[c+nxy]:Wv[c],wb=k>0?Wv[c-nxy]:Wv[c];
+   DV[c]=(ur-ul)/(2*dx)+(mode==="3d"?(vr-vb)/(2*dy):0)+(wr-wb)/(2*dz);}
+  let mean=0,cnt=0;for(let c=0;c<NC;c++)if(!solid[c]){mean+=DV[c];cnt++;}
+  if(cnt)mean/=cnt;
+  for(let c=0;c<NC;c++)if(!solid[c])DV[c]=-(DV[c]-mean);
+  for(let it=0;it<pressIter;it++){
+   for(let colour=0;colour<2;colour++){
+    for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+     if(((i+j+k)&1)!==colour)continue;
+     const c=i+nx*j+nxy*k;if(solid[c])continue;
+     let num=DV[c],den=0;
+     if(i>0){const n=c-1;if(!solid[n]){num+=ix*P[n];den+=ix;}}
+     if(i+1<nx){const n=c+1;if(!solid[n]){num+=ix*P[n];den+=ix;}}
+     if(mode==="3d"){
+      if(j>0){const n=c-nx;if(!solid[n]){num+=iy*P[n];den+=iy;}}
+      if(j+1<ny){const n=c+nx;if(!solid[n]){num+=iy*P[n];den+=iy;}}}
+     if(k>0){const n=c-nxy;if(!solid[n]){num+=iz*P[n];den+=iz;}}
+     if(k+1<nz){const n=c+nxy;if(!solid[n]){num+=iz*P[n];den+=iz;}}
+     if(den>0)P[c]+=1.3*(num/den-P[c]);}}}
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const c=i+nx*j+nxy*k;if(solid[c]){U[c]=0;V[c]=0;Wv[c]=0;P[c]=0;continue;}
+   const pr=i+1<nx?P[c+1]:P[c],pl=i>0?P[c-1]:P[c];
+   const pf=mode==="3d"?(j+1<ny?P[c+nx]:P[c]):P[c],pb=mode==="3d"?(j>0?P[c-nx]:P[c]):P[c];
+   const pu=k+1<nz?P[c+nxy]:P[c],pd=k>0?P[c-nxy]:P[c];
+   U[c]-=(pr-pl)/(2*dx);if(mode==="3d")V[c]-=(pf-pb)/(2*dy);Wv[c]-=(pu-pd)/(2*dz);
+   if(i===0&&U[c]<0)U[c]=0;if(i===nx-1&&U[c]>0)U[c]=0;
+   if(k===0&&Wv[c]<0)Wv[c]=0;if(k===nz-1&&Wv[c]>0)Wv[c]=0;
+   if(mode==="3d"){if(j===0&&V[c]<0)V[c]=0;if(j===ny-1&&V[c]>0)V[c]=0;}}
+  /* 平面ごとの正味流量の差し引き（質量保存の補正） */
+  for(let k=0;k<nz;k++){let sm=0,cn=0;
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=i+nx*j+nxy*k;if(!solid[c]){sm+=Wv[c];cn++;}}
+   if(cn){const m=sm/cn;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=i+nx*j+nxy*k;if(!solid[c])Wv[c]-=m;}}}
+  for(let i=0;i<nx;i++){let sm=0,cn=0;
+   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){const c=i+nx*j+nxy*k;if(!solid[c]){sm+=U[c];cn++;}}
+   if(cn){const m=sm/cn;for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){const c=i+nx*j+nxy*k;if(!solid[c])U[c]-=m;}}}
+  if(mode==="3d")for(let j=0;j<ny;j++){let sm=0,cn=0;
+   for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const c=i+nx*j+nxy*k;if(!solid[c]){sm+=V[c];cn++;}}
+   if(cn){const m=sm/cn;for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const c=i+nx*j+nxy*k;if(!solid[c])V[c]-=m;}}}}
+ /* 外部プロファイル・時間刻み・記録（simulate と同じ規則） */
+ const segs=[];for(let r=0;r<cfg.profile.repeat;r++)for(const s of cfg.profile.segments)segs.push(s);
+ const totalMin=segs.reduce((s,x)=>s+x.min,0),totalSec=totalMin*60;
+ function textAt(tSec){let acc=0;for(const s of segs){acc+=s.min*60;if(tSec<acc)return s.temp;}return segs.length?segs[segs.length-1].temp:20;}
+ const targetSteps=700;let dt=Math.max(10,Math.min(900,totalSec/targetSteps));
+ const nSteps=Math.max(1,Math.ceil(totalSec/dt));dt=totalSec/nSteps;
+ const MAX_RECORD_POINTS=20000;
+ const requestedRecordIntervalSec=Number.isFinite(+cfg.recordIntervalSec)
+  ?Math.max(1,Math.min(86400,Math.round(+cfg.recordIntervalSec))):60;
+ const effectiveRecordIntervalSec=totalSec>0
+  ?Math.max(requestedRecordIntervalSec,Math.ceil(totalSec/(MAX_RECORD_POINTS-1)))
+  :requestedRecordIntervalSec;
+ const N=nodes.length;
+ const series={t:[],ext:[],inner:[],outer:[],melt:[],packTemps:[],wallInner:{},content:[],specimenTemps:specNodes.map(()=>[])};
+ for(let i=0;i<15;i++)series.inner.push([]);
+ for(let i=0;i<15;i++)series.outer.push([]);
+ for(let i=0;i<packNodes.length;i++){series.melt.push([]);series.packTemps.push([]);}
+ for(const f of FACES)series.wallInner[f]=[];
+ /* 15測定点のサンプルセル（空気セルの近傍平均） */
+ const sampleCells=[];
+ for(let z=0;z<3;z++)for(let p=0;p<5;p++){
+  const px=POS_XY[p][0]*L,py=mode==="3d"?POS_XY[p][1]*W:W/2,pz=H*(z===0?5/6:z===1?1/2:1/6);
+  const ci=Math.min(nx-1,Math.max(0,Math.floor(px/dx))),cj=mode==="3d"?Math.min(ny-1,Math.max(0,Math.floor(py/dy))):0,
+        ck=Math.min(nz-1,Math.max(0,Math.floor(pz/dz)));
+  const list=[];
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let d=-1;d<=1;d++){
+   const ii=ci+a,jj=cj+b,kk=ck+d;
+   if(ii<0||jj<0||kk<0||ii>=nx||jj>=ny||kk>=nz)continue;
+   const c=idx3(ii,jj,kk);if(!solid[c])list.push(c);}
+  if(!list.length)list.push(idx3(ci,cj,ck));
+  sampleCells.push(list);}
+ function snapshot(){
+  const inner=sampleCells.map(list=>list.reduce((s,c)=>s+Tf[c],0)/list.length);
+  const outerBase=[];
+  for(let z=0;z<3;z++)for(let p=0;p<5;p++){if(z===1&&p===4){outerBase.push(null);continue;}
+   const face=z===0?"top":z===2?"bottom":(p===0||p===1?"front":"back");
+   const wo=wallOuter[face];outerBase.push(wo?nodes[wo.node].T:null);}
+  let content;
+  if(specNodes.length){let sw=0,sv=0;for(const sp of specNodes){sw+=sp.C;sv+=sp.C*nodes[sp.node].T;}content=sv/sw;}
+  else if(contNode!==null)content=nodes[contNode].T;
+  else content=inner[9];
+  const wallInnerTemps={};
+  for(const f of FACES)wallInnerTemps[f]=wallInner[f]?nodes[wallInner[f].node].T:null;
+  return{inner,outerBase,
+   melt:packNodes.map(pk=>pcmMeltFrac(pk.prod,nodes[pk.node].pcm.H)*100),
+   packTemps:packNodes.map(pk=>nodes[pk.node].T),wallInnerTemps,
+   specimenTemps:specNodes.map(sp=>nodes[sp.node].T),content};}
+ function interpolateSnapshot(a,b,alpha){
+  const mix=(x,y)=>(x===null||y===null)?null:x+(y-x)*alpha;
+  const wallInnerTemps={};
+  for(const f of FACES)wallInnerTemps[f]=mix(a.wallInnerTemps[f],b.wallInnerTemps[f]);
+  return{inner:a.inner.map((v,i)=>mix(v,b.inner[i])),
+   outerBase:a.outerBase.map((v,i)=>mix(v,b.outerBase[i])),
+   melt:a.melt.map((v,i)=>mix(v,b.melt[i])),
+   packTemps:a.packTemps.map((v,i)=>mix(v,b.packTemps[i])),wallInnerTemps,
+   specimenTemps:a.specimenTemps.map((v,i)=>mix(v,b.specimenTemps[i])),
+   content:mix(a.content,b.content)};}
+ /* CFD場フレーム（表示用に間引き保存。大きな3D格子では速度を間引く） */
+ const frames=[];
+ const velStride=NC>30000?2:1;
+ const maxFrames=NC>30000?56:110;
+ const nRecordsEst=Math.max(2,Math.floor(totalSec/Math.max(1,effectiveRecordIntervalSec))+1);
+ const frameStride=Math.max(1,Math.ceil(nRecordsEst/maxFrames));
+ let recordCount=0;
+ function packVel(F){if(velStride===1)return F.slice();
+  const sx=Math.ceil(nx/velStride),sy=Math.ceil(ny/velStride),sz=Math.ceil(nz/velStride);
+  const out=new Float32Array(sx*sy*sz);let o=0;
+  for(let k=0;k<nz;k+=velStride)for(let j=0;j<ny;j+=velStride)for(let i=0;i<nx;i+=velStride)out[o++]=F[idx3(i,j,k)];
+  return out;}
+ function record(t,snap){series.t.push(t/3600);const Te=textAt(Math.min(t,Math.max(0,totalSec-1)));series.ext.push(Te);
+  for(let i=0;i<15;i++)series.inner[i].push(snap.inner[i]);
+  for(let i=0;i<15;i++){if(i===9){series.outer[i].push(null);continue;}
+   const Ts=snap.outerBase[i]==null?Te:snap.outerBase[i];
+   series.outer[i].push(Te+(Ts-Te)*0.15);}
+  snap.melt.forEach((v,i)=>series.melt[i].push(v));
+  snap.packTemps.forEach((v,i)=>series.packTemps[i].push(v));
+  for(const f of FACES)series.wallInner[f].push(snap.wallInnerTemps[f]);
+  snap.specimenTemps.forEach((v,i)=>series.specimenTemps[i].push(v));
+  series.content.push(snap.content);
+  if(recordCount%frameStride===0)
+   frames.push({t:t/3600,T:Tf.slice(),U:packVel(U),V:packVel(V),W:packVel(Wv)});
+  recordCount++;}
+ let heatIn=0;const heatByFace={};FACES.forEach(f=>heatByFace[f]=0);
+ const E0=nodes.reduce((s,nd)=>s+(nd.pcm?nd.pcm.H:nd.C*nd.T),0)+
+   airCells.reduce((s,c)=>s+cellC*Tf[c],0);
+ let prevSnapshot=snapshot(),prevRecordBaseT=0,nextRecordT=effectiveRecordIntervalSec;
+ record(0,prevSnapshot);
+ const yieldEvery=opts.yieldEvery==null?20:opts.yieldEvery;
+ for(let step=1;step<=nSteps;step++){
+  const tMid=(step-0.5)*dt,Te=textAt(tMid);
+  /* --- 固体ネットワーク＋界面連成（後退オイラー、2回反復：simulate と同じ流儀） --- */
+  for(let iter=0;iter<2;iter++){
+   const A=Array.from({length:N},()=>new Float64Array(N)),b=new Float64Array(N);
+   for(let i=0;i<N;i++){const nd=nodes[i];const C=nd.pcm?pcmAppCp(nd.pcm.prod,nd.T):nd.C;
+    A[i][i]+=C/dt;b[i]+=C/dt*nd.T;}
+   for(const lk of links){if(lk.b===-1){A[lk.a][lk.a]+=lk.G;b[lk.a]+=lk.G*Te;}
+    else{A[lk.a][lk.a]+=lk.G;A[lk.b][lk.b]+=lk.G;A[lk.a][lk.b]-=lk.G;A[lk.b][lk.a]-=lk.G;}}
+   const Tnew=solveLinear(A.map(r=>Array.from(r)),Array.from(b));
+   if(iter===1){for(const lk of links)if(lk.b===-1){const q=lk.G*(Te-Tnew[lk.a])*dt;heatIn+=q;if(lk.face)heatByFace[lk.face]+=q;}}
+   for(let i=0;i<N;i++){const nd=nodes[i];
+    if(nd.pcm&&iter===1){nd.pcm.H+=pcmAppCp(nd.pcm.prod,nd.T)*(Tnew[i]-nd.T);nd.T=pcmTemp(nd.pcm.prod,nd.pcm.H);}
+    else nd.T=Tnew[i];}
+   for(let c=0;c<NC;c++)if(solid[c])Tf[c]=nodes[solidNode[c]].T;
+  }
+  /* --- 流れ場の緩和（浮力＋移流＋圧力投影） --- */
+  let Tref=0;for(const c of airCells)Tref+=Tf[c];Tref/=Math.max(1,airCells.length);
+  const beta=1/(Tref+273.15);
+  let vmax=0.05;
+  for(let rs=0;rs<relaxSteps;rs++){
+   const dtf=Math.min(0.5,Math.max(0.02,0.35*hMin/vmax));
+   for(const c of airCells)Wv[c]+=9.81*beta*(Tf[c]-Tref)*dtf;
+   Un.set(U);Vn.set(V);Wn.set(Wv);
+   advect(U,Un,dtf);advect(V,Vn,dtf);advect(Wv,Wn,dtf);
+   for(const c of airCells){U[c]*=0.94;V[c]*=0.94;Wv[c]*=0.94;
+    const sp=Math.sqrt(U[c]*U[c]+V[c]*V[c]+Wv[c]*Wv[c]);
+    if(sp>0.6){const f=0.6/sp;U[c]*=f;V[c]*=f;Wv[c]*=f;}}
+   for(let c=0;c<NC;c++)if(solid[c]){U[c]=0;V[c]=0;Wv[c]=0;}
+   vmax=0.05;for(const c of airCells){const sp=Math.sqrt(U[c]*U[c]+V[c]*V[c]+Wv[c]*Wv[c]);if(sp>vmax)vmax=sp;}
+  }
+  project(); /* 圧力投影は緩和の最後に1回（CG法で発散を十分に抜く） */
+  vmax=0.05;for(const c of airCells){const sp=Math.sqrt(U[c]*U[c]+V[c]*V[c]+Wv[c]*Wv[c]);if(sp>vmax)vmax=sp;}
+  /* --- 温度の移流（半ラグランジュ、副ステップ分割）＋界面の熱交換 ---
+     界面交換は移流の副ステップごとに行う。対流で界面の空気が入れ替わるため、
+     1主ステップに1回だけの交換より持続的な熱伝達に近づく。各交換はノード⇔空気セルの
+     ペア厳密陰解法（Q = G·dts·(Tcell−Tnode) / (1 + G·dts/cellC + G·dts/Cnode)）で、
+     熱量を保存し、両者は互いに近づくが追い越さない。 */
+  {
+   const nSub=Math.max(1,Math.min(48,Math.ceil(vmax*dt/(8*hMin))));
+   const dts=dt/nSub;
+   for(let s=0;s<nSub;s++){Tn.set(Tf);advect(Tf,Tn,dts);
+    for(const lk of iface){
+     const nd=nodes[lk.node];
+     const Cn=nd.pcm?pcmAppCp(nd.pcm.prod,nd.T):nd.C;
+     const Q=lk.G*dts*(Tf[lk.cell]-nd.T)/(1+lk.G*dts/cellC+lk.G*dts/Cn);
+     Tf[lk.cell]-=Q/cellC;
+     if(nd.pcm){nd.pcm.H+=Q;nd.T=pcmTemp(nd.pcm.prod,nd.pcm.H);}
+     else nd.T+=Q/Cn;}
+    for(let c=0;c<NC;c++)if(solid[c])Tf[c]=nodes[solidNode[c]].T;}
+  }
+  /* --- 温度の拡散（保存形フラックス交換：隣接セル対ごとに熱を移し、総和を保存する。
+     1回の交換率0.15、反復回数が拡散の強さ。固体セルとは界面連成でのみ交換する） --- */
+  {const nxy=nx*ny;
+  for(let it=0;it<diffPasses;it++){
+   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const c=i+nx*j+nxy*k;if(solid[c])continue;
+    if(i+1<nx&&!solid[c+1]){const q=0.15*(Tf[c]-Tf[c+1]);Tf[c]-=q;Tf[c+1]+=q;}
+    if(mode==="3d"&&j+1<ny&&!solid[c+nx]){const q=0.15*(Tf[c]-Tf[c+nx]);Tf[c]-=q;Tf[c+nx]+=q;}
+    if(k+1<nz&&!solid[c+nxy]){const q=0.15*(Tf[c]-Tf[c+nxy]);Tf[c]-=q;Tf[c+nxy]+=q;}}
+  }}
+  const curT=step*dt,curSnapshot=snapshot();
+  while(nextRecordT<totalSec-1e-9&&nextRecordT<=curT+1e-9){
+   const alpha=dt>0?Math.max(0,Math.min(1,(nextRecordT-prevRecordBaseT)/dt)):1;
+   record(nextRecordT,interpolateSnapshot(prevSnapshot,curSnapshot,alpha));
+   nextRecordT+=effectiveRecordIntervalSec;}
+  if(step===nSteps&&series.t[series.t.length-1]<totalSec/3600-1e-12)record(totalSec,curSnapshot);
+  prevSnapshot=curSnapshot;prevRecordBaseT=curT;
+  if(onProgress)onProgress(step/nSteps);
+  if(yieldEvery>0&&step%yieldEvery===0&&typeof setTimeout!=="undefined")
+   await new Promise(r=>setTimeout(r,0));
+ }
+ const E1=nodes.reduce((s,nd)=>s+(nd.pcm?nd.pcm.H:nd.C*nd.T),0)+
+   airCells.reduce((s,c)=>s+cellC*Tf[c],0);
+ return{series,specimenLabels:specNodes.map(p=>p.label),packLabels:packNodes.map(p=>p.label),
+  specimenMeta:specNodes.map(p=>({label:p.label,layer:p.layer})),
+  packMeta:packNodes.map(p=>({label:p.label,loc:p.loc,stackIndex:p.stackIndex,count:p.count,
+   prodName:p.prodName,melt:p.melt,kind:p.kind})),
+  innerDims:{L:cfg.inner.L,W:cfg.inner.W,H:cfg.inner.H},
+  totalHours:totalSec/3600,dt,
+  recordIntervalSec:requestedRecordIntervalSec,effectiveRecordIntervalSec,
+  recordIntervalInput:cfg.recordIntervalInput,recordIntervalUnit:cfg.recordIntervalUnit,
+  recordPoints:series.t.length,maxRecordPoints:MAX_RECORD_POINTS,
+  recordThinned:effectiveRecordIntervalSec>requestedRecordIntervalSec,
+  energy:{heatIn,dE:E1-E0,byFace:heatByFace},
+  cfd:{mode,nx,ny,nz,dx,dy,dz,frames,velStride,frameStride,solid:Array.from(solid),
+   params:{diffMult:diffPasses,relaxSteps,pressIter},
+   solidCount:NC-airCells.length,airCount:airCells.length}};
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={simulate,simulateCFD,wallU,pcmEnthalpy,pcmTemp,pcmMeltFrac,MATERIALS,PCM_CATALOG,SPECIMEN_PRESETS,FACES,POS_XY,LAYER_JP,POS_JP};
 </script>
 <script>
 "use strict";
@@ -1494,7 +1970,11 @@ function drawLineChart(cv,seriesList,xLabel,yLabel,band,view){
   ctx.setLineDash(s.dash?[6*k,4*k]:[]);ctx.beginPath();let started=false;
   s.data.forEach((v,i)=>{if(v===null||!isFinite(v)){started=false;return;}
    const x=X(s.x[i]),y=Y(v);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);});
-  ctx.stroke();ctx.setLineDash([]);});
+  ctx.stroke();ctx.setLineDash([]);
+  if(s.points){ctx.fillStyle=s.color;
+   s.data.forEach((v,i)=>{if(v===null||!isFinite(v))return;
+    if(s.x[i]<xmin||s.x[i]>xmax)return;
+    ctx.beginPath();ctx.arc(X(s.x[i]),Y(v),2.4*k,0,7);ctx.fill();});}});
  ctx.restore();
  ctx.strokeStyle="#8aa5b3";ctx.lineWidth=1;ctx.strokeRect(pl,pt,W-pl-pr,H-pt-pb);
  ctx.fillStyle="#33505e";ctx.font=(12*k)+"px sans-serif";
@@ -1544,8 +2024,9 @@ function zoomWindow(cur,full,cursorX,factor){ /* cursorX の位置を保って f
  if(x0<full.x0){x1+=full.x0-x0;x0=full.x0;}
  if(x1>full.x1){x0-=x1-full.x1;x1=full.x1;}
  return clampWindow(x0,x1,full);}
-function tempSeriesList(res){return{band:{lo:+$("bandLo").value,hi:+$("bandHi").value},
- list:selectedSeries(res).map(s=>({...s,x:res.series.t}))};}
+function tempSeriesList(res){const list=selectedSeries(res).map(s=>({...s,x:res.series.t}));
+ for(const ms of measGraphSeries(res))list.push(ms);
+ return{band:{lo:+$("bandLo").value,hi:+$("bandHi").value},list};}
 function meltSeriesList(res){return res.series.melt.map((d,i)=>({name:res.packLabels[i],data:d,x:res.series.t,color:COLORS[i%COLORS.length]}));}
 function drawGraph(){
  const res=state.result;if(!res)return;
@@ -2114,10 +2595,13 @@ $("runBtn").onclick=()=>{
  setSection("s6",true);
  try{$("s6").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}
  $("runInfo").textContent="計算中…";
+ const calcMode=$("calcMode").value;
+ if(calcMode==="cfd2d"||calcMode==="cfd3d"){runCFD(collectCfg(),calcMode);return;}
  setTimeout(()=>{const t0=performance.now();
   state.result=simulate(collectCfg());
+  state.resultMode="fast";
   state.resultBand={lo:+$("bandLo").value,hi:+$("bandHi").value};
-  drawGraph();renderSummary();drawDiagram();animInit();
+  drawGraph();renderSummary();drawDiagram();animInit();cfdInit();measCompute();
   $("runInfo").textContent=`計算完了（${((performance.now()-t0)/1000).toFixed(1)}秒）`+
    (state.result.recordThinned?`／記録点数上限のため実効${state.result.effectiveRecordIntervalSec}秒間隔で記録`:"");
  },30);
@@ -2418,7 +2902,13 @@ function reportHTML(){
   strong:"強い（よく混ざる）",custom:"カスタム（手動調整）"}[$("convectionPreset").value]||"カスタム（手動調整）";
  const convection=`内気の対流：${convectionPresetName}／混合 ${cv.mixScale.toFixed(2)}倍（基準0.8 W/K、実効 ${(0.8*cv.mixScale).toFixed(2)} W/K）／上下方向の混合 ${cv.mixVerticalScale.toFixed(2)}倍／壁内面 熱伝達率 h_in ${cv.hIn.toFixed(1)} W/(m²・K)`;
  const recording=`温度の記録間隔：指定${recordIntervalLabelFrom(res)}／実効${res.effectiveRecordIntervalSec}秒（記録点数${res.recordPoints.toLocaleString()}点${res.recordThinned?`、上限${res.maxRecordPoints.toLocaleString()}点のため自動間引き`:""}）`;
- return{cond,walls,stacks,prof,band,graphImg,meltImg,profImg,diagramImg,chartData,keyframes,animData,specimens,convection,recording,
+ const modeName={fast:"高速計算モード（15ノード）",cfd2d:"詳細解析モード（2D CFD）",cfd3d:"立体解析モード（3D CFD・簡易）"}[state.resultMode||"fast"]||"高速計算モード（15ノード）";
+ let modeNote=`計算モード：${modeName}`;
+ if(res.cfd)modeNote+=`／格子 ${res.cfd.nx}×${res.cfd.ny}×${res.cfd.nz}／温度拡散の強さ ${res.cfd.params.diffMult}／流れ場の緩和 ${res.cfd.params.relaxSteps}回／圧力反復 ${res.cfd.params.pressIter}回`;
+ const cfdKeyframes=res.cfd?cfdKeyframeBlocks(res,band):null;
+ const cfdData=res.cfd?reportCFDData(res):null;
+ const measHTML=measReportHTML();
+ return{cond,walls,stacks,prof,band,graphImg,meltImg,profImg,diagramImg,chartData,keyframes,animData,specimens,convection,recording,modeNote,cfdKeyframes,cfdData,measHTML,
   summary:$("summary").innerHTML,kpi:$("kpi").innerHTML,analysis:$("analysis").innerHTML};}
 $("s6").querySelector(".secbody").insertAdjacentHTML("beforeend",
  `<div class="grid" style="margin-top:10px"><button class="sub" id="htmlBtn">HTMLレポート出力</button>
@@ -2444,6 +2934,38 @@ $("htmlBtn").onclick=()=>{if(!state.result){alert("先にシミュレーショ�
     animFmtTime,drawAnim3D,drawAnim,animStop,animTick,animPlayToggle,animInit,
     reportAnimBoot].map(f=>f.toString()).join("\n")
   +"\nreportAnimBoot();";
+ const cfdScript=r.cfdData?("const REPORT_CFD="+JSON.stringify(r.cfdData).replace(/</g,"\\u003c")+";\n"
+  +[cfdDrawColorBar,drawCFD2DTo,drawCFDSlicesTo,drawCFD3DTo,cfdReportBoot].map(f=>f.toString()).join("\n")
+  +"\ncfdReportBoot();"):"";
+ const cfdSection=r.cfdData?`<h2>CFD解析（温度分布と流れ）</h2>
+<p style="font-size:13px;color:#33505e">CFD格子で計算した温度分布と空気の流れです。再生／停止・時間スライダー・再生速度の変更ができ、カラースケールの切替と速度ベクトルの表示切替もできます。立体解析モードでは、スライス位置のスライダーと、3D表示の回転（ドラッグ／タッチ）・拡大縮小（ホイール／ピンチ）も使えます。印刷時は下のCFDキーフレームが出力されます。</p>
+<div class="animTools">
+<button id="cfdPlay">▶ 再生</button>
+<button id="cfdRestart">最初へ</button>
+<input type="range" id="cfdSlider" min="0" max="0" step="0.01" value="0" aria-label="CFD再生位置">
+<b id="cfdTime">未実行</b>
+<label>速度<select id="cfdSpeed"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="8">8倍</option></select></label>
+<label><input type="checkbox" id="cfdLoop" checked>ループ再生</label>
+</div>
+<div class="animTools">
+<label>カラースケール<select id="cfdScaleMode"><option value="auto" selected>自動（全期間の最小〜最大）</option><option value="fixed">固定指定</option></select></label>
+<label>下限 [℃]<input type="number" id="cfdScaleLo" step="1" value="-10"></label>
+<label>上限 [℃]<input type="number" id="cfdScaleHi" step="1" value="40"></label>
+<label><input type="checkbox" id="cfdVectors" checked>速度ベクトル表示</label>
+<span class="note" id="cfdScaleInfo"></span>
+</div>
+<canvas id="cfdCanvas" width="1120" height="660"></canvas>
+${r.cfdData.mode==="3d"?`<div class="animTools">
+<label>水平断面の位置（高さ）<input type="range" id="cfdSliceZ" min="0" max="100" value="50"></label>
+<label>縦断面の位置（左右）<input type="range" id="cfdSliceX" min="0" max="100" value="50"></label>
+<label>縦断面の位置（前後）<input type="range" id="cfdSliceY" min="0" max="100" value="50"></label>
+<button id="cfd3dReset">3D視点を戻す</button>
+<span class="note">3D表示：ドラッグ／タッチ＝回転、ホイール／ピンチ＝拡大縮小。</span>
+</div>
+<canvas id="cfdSliceCanvas" width="1120" height="430"></canvas>
+<canvas id="cfd3dCanvas" width="1120" height="660"></canvas>`:""}
+<div class="printOnly"><h3>CFDキーフレーム（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了）</h3>
+${cfdKeyframeBlocksHTML(r.cfdKeyframes)}</div>`:"";
  const scaleMode=$("animScaleMode").value,viewMode=$("animViewMode").value;
  const sel=(cur,v)=>cur===v?" selected":"";
  const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>保冷職人 試験結果レポート ${date}</title>
@@ -2479,8 +3001,8 @@ canvas{max-width:100%;height:auto;border:1px solid #b9c9d2;touch-action:pan-y;cu
  .graphBlock h3{margin:6px 0 2px;font-size:14px}
  .graphBlock img{width:100%;display:block}
  .printImg{display:block;width:100%;page-break-inside:avoid}}</style></head><body>
-<h1>保冷職人 血液・臓器輸送用BOX 温度試験結果レポート</h1><p>作成日 ${date} ／ 保冷職人 Ver.20261207-22 ／ Snow Moon</p>
-<h2>試験条件</h2><p>${r.cond}<br>疑似検体（内容物）<br>${r.specimens}<br>試験開始時のBOX温度（壁・内気の初期温度） ${$("airT0").value}℃<br>${r.convection}<br>
+<h1>保冷職人 血液・臓器輸送用BOX 温度試験結果レポート</h1><p>作成日 ${date} ／ 保冷職人 Ver.20261207-23 ／ Snow Moon</p>
+<h2>試験条件</h2><p>${r.cond}<br>疑似検体（内容物）<br>${r.specimens}<br>試験開始時のBOX温度（壁・内気の初期温度） ${$("airT0").value}℃<br>${r.convection}<br>${r.modeNote}<br>
 壁構成<br>${r.walls}<br>冷媒・蓄冷材・蓄熱材<br>${r.stacks}<br>予冷 ${$("pcmT0").value}℃・凍結率 ${$("pcmFrozen").value}%<br>
 外部温度 ${r.prof}<br>${r.recording}<br>許容温度帯 ${r.band.lo}〜${r.band.hi}℃</p>
 <h2>ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）</h2>
@@ -2528,7 +3050,8 @@ canvas{max-width:100%;height:auto;border:1px solid #b9c9d2;touch-action:pan-y;cu
 <div id="animReadout"></div>
 <div class="printOnly"><h3>温度分布キーフレーム（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了）</h3>
 ${keyframeBlocksHTML(r.keyframes)}</div>
-<h2>測定点ごとの集計</h2>${r.summary}<h2>解析</h2>${r.analysis}
+${cfdSection}
+<h2>測定点ごとの集計</h2>${r.summary}${r.measHTML}<h2>解析</h2>${r.analysis}
 <p style="font-size:12px;color:#555">材料・製品の数値は代表値を含むシミュレーション結果です。実試験の代替ではありません。ボックス模式図・温度グラフ・相変化率グラフ・外部温度プロファイル図・ボックス内温度分布アニメーション（2D断面＋3D立体）を収録しています。グラフはこのファイルの中で拡大・区間拡大ができ、アニメーションもこのファイルの中で再生できます（印刷時は全区間のグラフ画像と温度分布キーフレーム4枚が出ます）。</p>
 <div id="chartOverlay"><div class="bar"><b id="overlayTitle"></b>
 <span class="small">ホイール＝拡大縮小／ドラッグ＝区間拡大／ダブルクリック＝全体に戻す</span>
@@ -2536,12 +3059,13 @@ ${keyframeBlocksHTML(r.keyframes)}</div>
 <canvas id="overlayCanvas" width="1000" height="640"></canvas></div>
 <script>${chartScript}<\/script>
 <script>${animScript}<\/script>
+<script>${cfdScript}<\/script>
 </body></html>`;
  download("horei_shokunin_report_"+date+".html",html,"text/html");};
 $("printBtn").onclick=()=>{if(!state.result){alert("先にシミュレーションを実行してください");return;}
  const r=reportHTML();const date=new Date().toISOString().slice(0,10);
  $("printReport").innerHTML=`<div class="printOnly"><h2>保冷職人 血液・臓器輸送用BOX 温度試験結果レポート（${date}）</h2>
- <p>${r.cond}<br>疑似検体（内容物）<br>${r.specimens}<br>試験開始時のBOX温度（壁・内気の初期温度） ${$("airT0").value}℃<br>${r.convection}<br>壁構成<br>${r.walls}<br>冷媒・蓄冷材・蓄熱材<br>${r.stacks}<br>外部温度 ${r.prof}<br>${r.recording}<br>許容温度帯 ${r.band.lo}〜${r.band.hi}℃</p>
+ <p>${r.cond}<br>疑似検体（内容物）<br>${r.specimens}<br>試験開始時のBOX温度（壁・内気の初期温度） ${$("airT0").value}℃<br>${r.convection}<br>${r.modeNote}<br>壁構成<br>${r.walls}<br>冷媒・蓄冷材・蓄熱材<br>${r.stacks}<br>外部温度 ${r.prof}<br>${r.recording}<br>許容温度帯 ${r.band.lo}〜${r.band.hi}℃</p>
  <p>${r.kpi.replace(/<div>/g,"").replace(/<\/div>/g," ／ ")}</p>
  <div class="graphBlock diagramBlock"><h3>ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）</h3><img src="${r.diagramImg}" alt="ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）"></div>
  <div class="graphBlock"><h3>温度グラフ（全区間）</h3><img src="${r.graphImg}" alt="温度グラフ（全区間）"></div>
@@ -2550,7 +3074,9 @@ $("printBtn").onclick=()=>{if(!state.result){alert("先にシミュレーショ�
  <h3>ボックス内 温度分布キーフレーム（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了）</h3>
  <p class="note">各キーフレームは左が2D断面（正面断面＋上面断面）、右が3D立体です。色は青（低温）→赤（高温）のカラースケールで、画面の現在のカラースケール設定（自動／固定）で全キーフレーム共通です。内気の色は15ノード間を補間した表示です。</p>
  ${keyframeBlocksHTML(r.keyframes)}
- ${r.summary}<h3>解析</h3>${r.analysis}<p class="note">保冷職人 Ver.20261207-22 ／ Snow Moon。代表値を含むシミュレーション結果です。</p></div>`;
+ ${r.cfdKeyframes?cfdKeyframeBlocksHTML(r.cfdKeyframes):""}
+ ${r.measHTML}
+ ${r.summary}<h3>解析</h3>${r.analysis}<p class="note">保冷職人 Ver.20261207-23 ／ Snow Moon。代表値を含むシミュレーション結果です。</p></div>`;
  window.print();};
 const printStyle=document.createElement("style");
 printStyle.textContent=`@page{margin:14mm}
@@ -2916,6 +3442,603 @@ async function runImprovements(){
 }
 
 
+/* ===== CFD表示・実測比較・レポート連携（Ver.20261207-23で追加） ===== */
+const cfdState={frame:0,playing:false,raf:0,lastTs:0,yaw:-0.65,pitch:0.58,zoom:1,
+ pointers:new Map(),pinchDist:0};
+let measData=null; /* {name,t:[h],top:[],mid:[],bot:[]} */
+
+/* ---------- CFDフレームの取得（速度の間引きを展開し、フレーム間を補間） ---------- */
+function cfdExpandVel(res,F){
+ const c=res.cfd;if(c.velStride===1)return F;
+ const sx=Math.ceil(c.nx/c.velStride),sy=Math.ceil(c.ny/c.velStride),sz=Math.ceil(c.nz/c.velStride);
+ const out=new Float32Array(c.nx*c.ny*c.nz);
+ for(let k=0;k<c.nz;k++)for(let j=0;j<c.ny;j++)for(let i=0;i<c.nx;i++){
+  const si=Math.min(sx-1,Math.floor(i/c.velStride)),sj=Math.min(sy-1,Math.floor(j/c.velStride)),
+        sk=Math.min(sz-1,Math.floor(k/c.velStride));
+  out[i+c.nx*(j+c.ny*k)]=F[si+sx*(sj+sy*sk)];}
+ return out;}
+function cfdFrameAt(res,f){
+ const fr=res.cfd.frames,n=fr.length;
+ const ff=Math.max(0,Math.min(n-1,f)),k0=Math.floor(ff),k1=Math.min(n-1,k0+1),a=ff-k0;
+ const A=fr[k0],B=fr[k1];
+ const mix=(x,y)=>{if(a===0||x===y)return x;const o=new Float32Array(x.length);
+  for(let i=0;i<x.length;i++)o[i]=x[i]+(y[i]-x[i])*a;return o;};
+ const AU=cfdExpandVel(res,A.U),BU=cfdExpandVel(res,B.U),
+       AV=cfdExpandVel(res,A.V),BV=cfdExpandVel(res,B.V),
+       AW=cfdExpandVel(res,A.W),BW=cfdExpandVel(res,B.W);
+ return{t:A.t+(B.t-A.t)*a,T:mix(A.T,B.T),U:mix(AU,BU),V:mix(AV,BV),W:mix(AW,BW)};}
+function cfdScaleRange(res){
+ if($("cfdScaleMode").value==="fixed"){
+  let lo=+$("cfdScaleLo").value,hi=+$("cfdScaleHi").value;
+  if(!Number.isFinite(lo))lo=-10;if(!Number.isFinite(hi))hi=40;
+  if(hi<=lo)hi=lo+1;return{lo,hi};}
+ let lo=Infinity,hi=-Infinity;
+ for(const fr of res.cfd.frames)for(let i=0;i<fr.T.length;i++){
+  const v=fr.T[i];if(v<lo)lo=v;if(v>hi)hi=v;}
+ if(!Number.isFinite(lo)){lo=0;hi=10;}
+ if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1;}
+ const pad=(hi-lo)*0.03;return{lo:lo-pad,hi:hi+pad};}
+
+/* ---------- CFD 2D断面の描画（レポートにも埋め込む純関数） ---------- */
+function drawCFD2DTo(cv,data,fr,scale,opts){
+ const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+ const nx=data.nx,nz=data.nz,j0=data.mode==="3d"?Math.floor(data.ny/2):0;
+ const T=fr.T,U=fr.U,Wv=fr.W;
+ const at=(i,k)=>i+data.nx*(j0+data.ny*k);
+ ctx.fillStyle="#173f52";ctx.font="bold 16px sans-serif";ctx.textAlign="left";
+ ctx.fillText(`CFD温度分布（${data.mode==="3d"?"立体解析・中央断面":"詳細解析・箱中心の縦断面"}）　経過 ${animFmtTime(fr.t)}`,28,32);
+ ctx.font="12px sans-serif";ctx.fillStyle="#33505e";
+ ctx.fillText("色＝温度（青＝低温 → 赤＝高温）／濃い縁取り＝冷媒・蓄冷材（斜線）・疑似検体（格子）／矢印＝空気の流れ",28,54);
+ const ax0=70,ay0=72,aw=W-140,ah=430;
+ const cw=aw/nx,ch=ah/nz;
+ for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){
+  const c=at(i,k),x=ax0+i*cw,y=ay0+(nz-1-k)*ch;
+  ctx.fillStyle=animColor(T[c],scale.lo,scale.hi);
+  ctx.fillRect(x,y,cw+0.6,ch+0.6);
+  const s=data.solid[c];
+  if(s){ctx.strokeStyle="rgba(23,63,82,0.55)";ctx.lineWidth=0.7;
+   ctx.strokeRect(x+0.4,y+0.4,cw-0.8,ch-0.8);
+   if(cw>5&&ch>5){ctx.beginPath();
+    if(s===1){ctx.moveTo(x,y+ch);ctx.lineTo(x+cw,y);}
+    else{ctx.moveTo(x,y);ctx.lineTo(x+cw,y+ch);ctx.moveTo(x+cw,y);ctx.lineTo(x,y+ch);}
+    ctx.stroke();}}}
+ if(opts.vectors){
+  const si=Math.max(1,Math.ceil(nx/26)),sk=Math.max(1,Math.ceil(nz/18));
+  ctx.strokeStyle="rgba(16,42,56,0.85)";ctx.fillStyle="rgba(16,42,56,0.85)";ctx.lineWidth=1.4;
+  for(let k=Math.floor(sk/2);k<nz;k+=sk)for(let i=Math.floor(si/2);i<nx;i+=si){
+   const c=at(i,k);if(data.solid[c])continue;
+   const u=U[c],w=Wv[c],sp=Math.hypot(u,w);if(sp<0.008)continue;
+   const x=ax0+(i+0.5)*cw,y=ay0+(nz-1-k+0.5)*ch;
+   const len=Math.min(cw*si*0.92,sp/0.35*cw*si*0.92);
+   const dxn=u/sp*len,dyn=-w/sp*len;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dxn,y+dyn);ctx.stroke();
+   const ang=Math.atan2(dyn,dxn);
+   ctx.beginPath();ctx.moveTo(x+dxn,y+dyn);
+   ctx.lineTo(x+dxn-5*Math.cos(ang-0.42),y+dyn-5*Math.sin(ang-0.42));
+   ctx.lineTo(x+dxn-5*Math.cos(ang+0.42),y+dyn-5*Math.sin(ang+0.42));
+   ctx.closePath();ctx.fill();}}
+ ctx.strokeStyle="rgba(23,63,82,0.85)";ctx.lineWidth=1.6;ctx.strokeRect(ax0,ay0,aw,ah);
+ ctx.font="bold 12px sans-serif";ctx.fillStyle="#33505e";ctx.textAlign="center";
+ ctx.fillText("左",ax0-18,ay0+ah/2);ctx.fillText("右",ax0+aw+18,ay0+ah/2);
+ ctx.fillText("天面",ax0+aw/2,ay0-8);ctx.fillText("底面",ax0+aw/2,ay0+ah+16);
+ cfdDrawColorBar(ctx,scale,opts.band,90,548,760);
+ ctx.textAlign="left";}
+function cfdDrawColorBar(ctx,scale,band,barX,barY,barW){
+ const barH=20,grad=ctx.createLinearGradient(barX,0,barX+barW,0);
+ ANIM_STOPS.forEach(([r,c])=>grad.addColorStop(r,`rgb(${c[0]},${c[1]},${c[2]})`));
+ ctx.fillStyle=grad;ctx.fillRect(barX,barY,barW,barH);
+ ctx.strokeStyle="#33505e";ctx.lineWidth=1;ctx.strokeRect(barX,barY,barW,barH);
+ ctx.font="12px sans-serif";ctx.fillStyle="#33505e";ctx.textAlign="center";
+ for(let i=0;i<=5;i++){const v=scale.lo+(scale.hi-scale.lo)*i/5,x=barX+barW*i/5;
+  ctx.beginPath();ctx.moveTo(x,barY+barH);ctx.lineTo(x,barY+barH+5);ctx.stroke();
+  ctx.fillText(v.toFixed(1),x,barY+barH+20);}
+ ctx.fillText("温度 [℃]（青＝低温 → 赤＝高温）",barX+barW/2,barY-8);
+ if(band){const bx=v=>barX+barW*Math.max(0,Math.min(1,(v-scale.lo)/(scale.hi-scale.lo)));
+  if(band.hi>=scale.lo&&band.lo<=scale.hi){
+   ctx.fillStyle="rgba(30,125,70,0.35)";
+   ctx.fillRect(bx(band.lo),barY,Math.max(2,bx(band.hi)-bx(band.lo)),barH);
+   ctx.strokeStyle="#1e7d46";ctx.lineWidth=2;
+   ctx.strokeRect(bx(band.lo),barY,Math.max(2,bx(band.hi)-bx(band.lo)),barH);
+   ctx.fillStyle="#1e7d46";ctx.font="bold 12px sans-serif";
+   ctx.fillText(`許容帯 ${band.lo}〜${band.hi}℃`,
+    Math.max(barX+52,Math.min(barX+barW-52,(bx(band.lo)+bx(band.hi))/2)),barY+barH+38);}}
+ ctx.textAlign="left";}
+/* ---------- CFD 3Dスライス（3断面を並べた2D表示・レポートにも埋め込む純関数） ---------- */
+function drawCFDSlicesTo(cv,data,fr,scale,opts){
+ const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+ const nx=data.nx,ny=data.ny,nz=data.nz,T=fr.T,U=fr.U,V=fr.V,Wv=fr.W;
+ const dims=data.dims;
+ const ks=Math.min(nz-1,Math.max(0,Math.round(opts.sliceZ*(nz-1)))),
+       is=Math.min(nx-1,Math.max(0,Math.round(opts.sliceX*(nx-1)))),
+       js=Math.min(ny-1,Math.max(0,Math.round(opts.sliceY*(ny-1))));
+ ctx.fillStyle="#173f52";ctx.font="bold 15px sans-serif";ctx.textAlign="left";
+ ctx.fillText(`CFDスライス表示　経過 ${animFmtTime(fr.t)}`,24,28);
+ const panels=[
+  {title:`水平断面（高さ ${(ks+0.5)/nz*dims.H|0}mm）`,nu:nx,nv:ny,
+   get:(a,b)=>a+nx*(b+ny*ks),vel:(a,b)=>[U[a+nx*(b+ny*ks)],V[a+nx*(b+ny*ks)]],
+   lx:"左 → 右",ly:"奥 → 手前"},
+  {title:`縦断面（前後位置 ${(js+0.5)/ny*dims.W|0}mm）`,nu:nx,nv:nz,
+   get:(a,b)=>a+nx*(js+ny*b),vel:(a,b)=>[U[a+nx*(js+ny*b)],Wv[a+nx*(js+ny*b)]],
+   lx:"左 → 右",ly:"底 → 天"},
+  {title:`縦断面（左右位置 ${(is+0.5)/nx*dims.L|0}mm）`,nu:ny,nv:nz,
+   get:(a,b)=>is+nx*(a+ny*b),vel:(a,b)=>[V[is+nx*(a+ny*b)],Wv[is+nx*(a+ny*b)]],
+   lx:"奥 → 手前",ly:"底 → 天"}];
+ const pad=18,pw=(W-pad*4)/3,ph=H-110,py0=64;
+ panels.forEach((pn,pi)=>{
+  const px0=pad+(pw+pad)*pi,cw=pw/pn.nu,ch=ph/pn.nv;
+  ctx.font="bold 12px sans-serif";ctx.fillStyle="#173f52";ctx.textAlign="left";
+  ctx.fillText(pn.title,px0,py0-8);
+  for(let b=0;b<pn.nv;b++)for(let a=0;a<pn.nu;a++){
+   const c=pn.get(a,b);
+   ctx.fillStyle=animColor(T[c],scale.lo,scale.hi);
+   ctx.fillRect(px0+a*cw,py0+(pn.nv-1-b)*ch,cw+0.6,ch+0.6);
+   if(data.solid[c]){ctx.strokeStyle="rgba(23,63,82,0.5)";ctx.lineWidth=0.7;
+    ctx.strokeRect(px0+a*cw+0.4,py0+(pn.nv-1-b)*ch+0.4,cw-0.8,ch-0.8);}}
+  if(opts.vectors){
+   const sa=Math.max(1,Math.ceil(pn.nu/11)),sb=Math.max(1,Math.ceil(pn.nv/9));
+   ctx.strokeStyle="rgba(16,42,56,0.85)";ctx.fillStyle="rgba(16,42,56,0.85)";ctx.lineWidth=1.2;
+   for(let b=Math.floor(sb/2);b<pn.nv;b+=sb)for(let a=Math.floor(sa/2);a<pn.nu;a+=sa){
+    const c=pn.get(a,b);if(data.solid[c])continue;
+    const [u,v]=pn.vel(a,b),sp=Math.hypot(u,v);if(sp<0.008)continue;
+    const x=px0+(a+0.5)*cw,y=py0+(pn.nv-1-b+0.5)*ch;
+    const len=Math.min(cw*sa*0.92,sp/0.35*cw*sa*0.92);
+    const dxn=u/sp*len,dyn=-v/sp*len,ang=Math.atan2(dyn,dxn);
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dxn,y+dyn);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+dxn,y+dyn);
+    ctx.lineTo(x+dxn-4.4*Math.cos(ang-0.42),y+dyn-4.4*Math.sin(ang-0.42));
+    ctx.lineTo(x+dxn-4.4*Math.cos(ang+0.42),y+dyn-4.4*Math.sin(ang+0.42));
+    ctx.closePath();ctx.fill();}}
+  ctx.strokeStyle="rgba(23,63,82,0.85)";ctx.lineWidth=1.4;ctx.strokeRect(px0,py0,pw,ph);
+  ctx.font="11px sans-serif";ctx.fillStyle="#33505e";
+  ctx.fillText(pn.lx,px0,py0+ph+15);ctx.fillText(pn.ly,px0+pw-56,py0+ph+15);});
+ cfdDrawColorBar(ctx,scale,opts.band,90,H-58,760);}
+/* ---------- CFD 3D立体表示（3断面を箱の中に描く・回転/ズーム対応・純関数） ---------- */
+function drawCFD3DTo(cv,data,fr,scale,view,opts){
+ const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#173f52";ctx.font="bold 16px sans-serif";ctx.textAlign="left";
+ ctx.fillText(`CFD 3D立体表示（3断面）　経過 ${animFmtTime(fr.t)}`,28,32);
+ ctx.font="12px sans-serif";ctx.fillStyle="#33505e";
+ ctx.fillText(view.static?"3断面の温度分布（水平・縦×2）"
+  :"3断面の温度分布（水平・縦×2）　（ドラッグ＝回転、ホイール／ピンチ＝拡大縮小）",28,54);
+ const dims=data.dims,m=Math.max(dims.L,dims.W,dims.H,1);
+ const ax=dims.L/m,ay=dims.W/m,az=dims.H/m;
+ const cyaw=Math.cos(view.yaw),syaw=Math.sin(view.yaw);
+ const cpit=Math.cos(view.pitch),spit=Math.sin(view.pitch);
+ function projectRaw(x,y,z){
+  const X=(x-0.5)*ax,Y=(y-0.5)*ay,Z=(z-0.5)*az;
+  const xr=X*cyaw-Y*syaw,yr=X*syaw+Y*cyaw;
+  return{x:xr,y:-Z*cpit+yr*spit,depth:yr*cpit+Z*spit};}
+ const corners=[];
+ for(const x of[0,1])for(const y of[0,1])for(const z of[0,1])corners.push(projectRaw(x,y,z));
+ const minX=Math.min(...corners.map(q=>q.x)),maxX=Math.max(...corners.map(q=>q.x));
+ const minY=Math.min(...corners.map(q=>q.y)),maxY=Math.max(...corners.map(q=>q.y));
+ const area={x:70,y:72,w:W-140,h:448};
+ const sc=Math.min(area.w/Math.max(1e-9,maxX-minX),area.h/Math.max(1e-9,maxY-minY))*view.zoom;
+ const ox=area.x+area.w/2-(minX+maxX)/2*sc,oy=area.y+area.h/2-(minY+maxY)/2*sc;
+ const P=(x,y,z)=>{const q=projectRaw(x,y,z);return{x:ox+q.x*sc,y:oy+q.y*sc,depth:q.depth};};
+ const nx=data.nx,ny=data.ny,nz=data.nz,T=fr.T;
+ const items=[];
+ function addQuad(pts,temp,alpha){
+  const depth=pts.reduce((s,q)=>s+q.depth,0)/pts.length;
+  items.push({depth,draw:()=>{
+   ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+   ctx.closePath();ctx.fillStyle=animColorA(temp,scale.lo,scale.hi,alpha);ctx.fill();
+   ctx.strokeStyle="rgba(23,63,82,0.16)";ctx.lineWidth=0.5;ctx.stroke();}});}
+ const ks=Math.min(nz-1,Math.max(0,Math.round(opts.sliceZ*(nz-1)))),
+       is=Math.min(nx-1,Math.max(0,Math.round(opts.sliceX*(nx-1)))),
+       js=Math.min(ny-1,Math.max(0,Math.round(opts.sliceY*(ny-1))));
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){ /* 水平断面 */
+  const c=i+nx*(j+ny*ks),z=(ks+0.5)/nz;
+  addQuad([P(i/nx,j/ny,z),P((i+1)/nx,j/ny,z),P((i+1)/nx,(j+1)/ny,z),P(i/nx,(j+1)/ny,z)],T[c],0.88);}
+ for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){ /* 縦断面（前後位置 js） */
+  const c=i+nx*(js+ny*k),y=(js+0.5)/ny;
+  addQuad([P(i/nx,y,k/nz),P((i+1)/nx,y,k/nz),P((i+1)/nx,y,(k+1)/nz),P(i/nx,y,(k+1)/nz)],T[c],0.88);}
+ for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){ /* 縦断面（左右位置 is） */
+  const c=is+nx*(j+ny*k),x=(is+0.5)/nx;
+  addQuad([P(x,j/ny,k/nz),P(x,(j+1)/ny,k/nz),P(x,(j+1)/ny,(k+1)/nz),P(x,j/ny,(k+1)/nz)],T[c],0.88);}
+ items.sort((a,b)=>a.depth-b.depth).forEach(it=>it.draw());
+ const edgePairs=[[[0,0,0],[1,0,0]],[[1,0,0],[1,1,0]],[[1,1,0],[0,1,0]],[[0,1,0],[0,0,0]],
+  [[0,0,1],[1,0,1]],[[1,0,1],[1,1,1]],[[1,1,1],[0,1,1]],[[0,1,1],[0,0,1]],
+  [[0,0,0],[0,0,1]],[[1,0,0],[1,0,1]],[[1,1,0],[1,1,1]],[[0,1,0],[0,1,1]]];
+ ctx.strokeStyle="rgba(23,63,82,0.85)";ctx.lineWidth=1.6;
+ edgePairs.forEach(([a,b])=>{const qa=P(...a),qb=P(...b);
+  ctx.beginPath();ctx.moveTo(qa.x,qa.y);ctx.lineTo(qb.x,qb.y);ctx.stroke();});
+ ctx.font="bold 12px sans-serif";ctx.fillStyle="#33505e";ctx.textAlign="center";
+ ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,0.85)";
+ [["手前",P(0.5,1,0),20],["奥",P(0.5,0,0),-10],["左",P(0,0.5,0),0],["右",P(1,0.5,0),0],["天面",P(0.5,0.5,1),-12]]
+ .forEach(([t,q,dy])=>{const x=q.x+(t==="左"?-16:t==="右"?16:0),y=q.y+dy+(dy===0?4:0);
+  ctx.strokeText(t,x,y);ctx.fillText(t,x,y);});
+ ctx.textAlign="left";
+ cfdDrawColorBar(ctx,scale,opts.band,90,548,760);}
+
+
+/* ---------- CFD表示の制御（アプリ側） ---------- */
+function cfdDataOf(res){const c=res.cfd;
+ return{mode:c.mode,nx:c.nx,ny:c.ny,nz:c.nz,solid:c.solid,
+  dims:{L:res.innerDims.L,W:res.innerDims.W,H:res.innerDims.H}};}
+function cfdOpts(){return{vectors:$("cfdVectors").checked,
+ sliceZ:+$("cfdSliceZ").value/100,sliceX:+$("cfdSliceX").value/100,sliceY:+$("cfdSliceY").value/100,
+ band:state.resultBand||{lo:+$("bandLo").value,hi:+$("bandHi").value}};}
+function drawCFD(){
+ const res=state.result;
+ const has=res&&res.cfd;
+ $("cfdCanvas").style.display=has?"block":"none";
+ $("cfd3dWrap").style.display=has&&res.cfd.mode==="3d"?"block":"none";
+ if(!has){
+  for(const id of ["cfdCanvas","cfdSliceCanvas","cfd3dCanvas"]){
+   const cv=$(id),ctx=cv.getContext("2d");
+   ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+   ctx.fillStyle="#33505e";ctx.font="15px sans-serif";ctx.textAlign="left";
+   ctx.fillText("詳細解析モード（2D CFD）または立体解析モード（3D CFD）で実行すると、ここに温度分布と流れが表示されます。",28,44);}
+  $("cfdTime").textContent="未実行";$("cfdReadout").innerHTML="";$("cfdScaleInfo").textContent="";
+  return;}
+ const data=cfdDataOf(res),fr=cfdFrameAt(res,cfdState.frame),scale=cfdScaleRange(res),o=cfdOpts();
+ drawCFD2DTo($("cfdCanvas"),data,fr,scale,o);
+ if(res.cfd.mode==="3d"){
+  drawCFDSlicesTo($("cfdSliceCanvas"),data,fr,scale,o);
+  drawCFD3DTo($("cfd3dCanvas"),data,fr,scale,cfdState,o);}
+ $("cfdTime").textContent=`経過 ${animFmtTime(fr.t)} ／ 全 ${res.totalHours.toFixed(2)}時間`;
+ $("cfdScaleInfo").textContent=`表示範囲 ${scale.lo.toFixed(1)}〜${scale.hi.toFixed(1)}℃`;
+ const slider=$("cfdSlider");slider.max=Math.max(0,res.cfd.frames.length-1);
+ if(document.activeElement!==slider)slider.value=cfdState.frame;
+ let mn=Infinity,mx=-Infinity,sm=0,vm=0;
+ for(let i=0;i<fr.T.length;i++){if(res.cfd.solid[i])continue;
+  const v=fr.T[i];if(v<mn)mn=v;if(v>mx)mx=v;sm+=v;
+  const sp=Math.hypot(fr.U[i],fr.V[i],fr.W[i]);if(sp>vm)vm=sp;}
+ const nAir=res.cfd.airCount||1;
+ $("cfdReadout").innerHTML=`<table><tr><th>内気（CFD格子）</th><th>値</th><th>備考</th></tr>
+ <tr><td>最低／平均／最高</td><td>${mn.toFixed(2)}／${(sm/nAir).toFixed(2)}／${mx.toFixed(2)} ℃</td>
+ <td>固体セル（冷媒・検体）を除く全空気セルの統計</td></tr>
+ <tr><td>最大風速</td><td>${vm.toFixed(3)} m/s</td><td>簡易CFDの速度場（パターンの目安）</td></tr></table>`;}
+function cfdStop(){cfdState.playing=false;
+ if(cfdState.raf)cancelAnimationFrame(cfdState.raf);
+ cfdState.raf=0;cfdState.lastTs=0;$("cfdPlay").textContent="▶ 再生";}
+function cfdTick(ts){
+ if(!cfdState.playing||!state.result||!state.result.cfd)return;
+ const n=state.result.cfd.frames.length;
+ if(cfdState.lastTs){
+  const dtSec=(ts-cfdState.lastTs)/1000,speed=+$("cfdSpeed").value||1;
+  cfdState.frame+=dtSec*speed*Math.max(1,(n-1)/20);
+  if(cfdState.frame>=n-1){
+   if($("cfdLoop").checked)cfdState.frame=0;
+   else{cfdState.frame=n-1;drawCFD();cfdStop();return;}}
+  drawCFD();}
+ cfdState.lastTs=ts;cfdState.raf=requestAnimationFrame(cfdTick);}
+function cfdPlayToggle(){
+ if(!state.result||!state.result.cfd){alert("先に詳細解析モード（2D CFD）または立体解析モード（3D CFD）で実行してください");return;}
+ if(cfdState.playing){cfdStop();return;}
+ const n=state.result.cfd.frames.length;
+ if(cfdState.frame>=n-1)cfdState.frame=0;
+ cfdState.playing=true;cfdState.lastTs=0;
+ $("cfdPlay").textContent="⏸ 一時停止";
+ cfdState.raf=requestAnimationFrame(cfdTick);}
+function cfdInit(){cfdStop();cfdState.frame=0;
+ const res=state.result;
+ $("cfdInfo").textContent=res&&res.cfd
+  ?`${res.cfd.mode==="3d"?"立体解析モード（3D CFD・簡易）":"詳細解析モード（2D CFD）"}／格子 ${res.cfd.nx}×${res.cfd.ny}×${res.cfd.nz}（空気${res.cfd.airCount.toLocaleString()}セル・固体${res.cfd.solidCount.toLocaleString()}セル）／拡散反復 ${res.cfd.params.diffMult}回／緩和 ${res.cfd.params.relaxSteps}回／圧力反復 ${res.cfd.params.pressIter}回／記録フレーム ${res.cfd.frames.length}枚`
+  :"未実行（高速計算モードではCFD表示はありません）";
+ drawCFD();}
+$("cfdPlay").onclick=cfdPlayToggle;
+$("cfdRestart").onclick=()=>{cfdStop();cfdState.frame=0;drawCFD();};
+$("cfdSlider").addEventListener("input",e=>{cfdStop();cfdState.frame=+e.target.value||0;drawCFD();});
+$("cfdSpeed").addEventListener("change",()=>{cfdState.lastTs=0;});
+["cfdScaleMode","cfdScaleLo","cfdScaleHi","cfdVectors"].forEach(id=>
+ $(id).addEventListener("input",drawCFD));
+["cfdSliceZ","cfdSliceX","cfdSliceY"].forEach(id=>
+ $(id).addEventListener("input",()=>{cfdSyncSliceLabels();drawCFD();}));
+function cfdSyncSliceLabels(){
+ $("cfdSliceZVal").textContent=$("cfdSliceZ").value+"%";
+ $("cfdSliceXVal").textContent=$("cfdSliceX").value+"%";
+ $("cfdSliceYVal").textContent=$("cfdSliceY").value+"%";}
+$("cfd3dReset").onclick=()=>{cfdState.yaw=-0.65;cfdState.pitch=0.58;cfdState.zoom=1;drawCFD();};
+(function(){
+ const cv=$("cfd3dCanvas");if(!cv)return;
+ const clampZoom=z=>Math.max(0.45,Math.min(3.2,z));
+ cv.addEventListener("wheel",e=>{e.preventDefault();
+  cfdState.zoom=clampZoom(cfdState.zoom*Math.exp(-e.deltaY*0.0015));drawCFD();},{passive:false});
+ cv.addEventListener("pointerdown",e=>{
+  if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  cfdState.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(cfdState.pointers.size===2){
+   const pts=[...cfdState.pointers.values()];
+   cfdState.pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}});
+ cv.addEventListener("pointermove",e=>{
+  const prev=cfdState.pointers.get(e.pointerId);if(!prev)return;
+  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+  cfdState.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(cfdState.pointers.size===1){
+   cfdState.yaw+=dx*0.01;
+   cfdState.pitch=Math.max(-1.25,Math.min(1.25,cfdState.pitch+dy*0.006));}
+  else if(cfdState.pointers.size===2){
+   const pts=[...cfdState.pointers.values()];
+   const dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   if(cfdState.pinchDist>0&&dist>0)
+    cfdState.zoom=clampZoom(cfdState.zoom*dist/cfdState.pinchDist);
+   cfdState.pinchDist=dist;
+   cfdState.yaw+=dx*0.004;
+   cfdState.pitch=Math.max(-1.25,Math.min(1.25,cfdState.pitch+dy*0.003));}
+  drawCFD();});
+ const endPointer=e=>{cfdState.pointers.delete(e.pointerId);
+  if(cfdState.pointers.size<2)cfdState.pinchDist=0;};
+ cv.addEventListener("pointerup",endPointer);
+ cv.addEventListener("pointercancel",endPointer);})();
+
+/* ---------- CFDの実行 ---------- */
+function collectCFDOptions(mode){
+ const clampN=(v,lo,hi,d)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;};
+ if(mode==="cfd2d"){const [nx,nz]=$("cfd2dRes").value.split(",").map(Number);
+  return{mode:"2d",nx,ny:1,nz,diffMult:clampN($("cfdDiff").value,0,200,25),
+   relaxSteps:clampN($("cfdRelax").value,1,40,6),pressIter:clampN($("cfdPress").value,5,200,40)};}
+ const [nx,ny,nz]=$("cfd3dRes").value.split(",").map(Number);
+ return{mode:"3d",nx,ny,nz,diffMult:clampN($("cfdDiff").value,0,200,25),
+  relaxSteps:clampN($("cfdRelax").value,1,40,6),pressIter:clampN($("cfdPress").value,5,200,40)};}
+let cfdRunning=false;
+async function runCFD(cfg,mode){
+ cfdRunning=true;$("runBtn").disabled=true;
+ const opts=collectCFDOptions(mode);
+ try{
+  const res=await simulateCFD(cfg,opts,p=>{
+   $("runInfo").textContent=`${mode==="cfd3d"?"立体解析":"詳細解析"}モードで計算中… ${Math.round(p*100)}%`;});
+  state.result=res;state.resultMode=mode;
+  state.resultBand={lo:+$("bandLo").value,hi:+$("bandHi").value};
+  drawGraph();renderSummary();drawDiagram();animInit();cfdInit();measCompute();
+  setSection("sCfd",true);
+  $("runInfo").textContent=`計算完了（${mode==="cfd3d"?"立体解析・3D CFD":"詳細解析・2D CFD"}）`+
+   (res.recordThinned?`／記録点数上限のため実効${res.effectiveRecordIntervalSec}秒間隔で記録`:"");
+ }catch(err){
+  $("runInfo").textContent="CFD計算でエラーが発生しました："+(err&&err.message||err);
+ }finally{cfdRunning=false;$("runBtn").disabled=false;}
+}
+
+/* ---------- 実測データ比較 ---------- */
+function layerAvgSeries(res,z){
+ const n=res.series.t.length,out=new Array(n);
+ for(let k=0;k<n;k++){let s=0;for(let p=0;p<5;p++)s+=res.series.inner[z*5+p][k];out[k]=s/5;}
+ return out;}
+function interpAt(ts,ds,t){
+ if(!ts.length||t<ts[0]||t>ts[ts.length-1])return null;
+ let lo=0,hi=ts.length-1;
+ while(hi-lo>1){const m=(lo+hi)>>1;if(ts[m]<=t)lo=m;else hi=m;}
+ const span=ts[hi]-ts[lo];if(span<=0)return ds[lo];
+ return ds[lo]+(ds[hi]-ds[lo])*(t-ts[lo])/span;}
+function crossTime(ts,ds,thr,dir){ /* dir:"over"=最初に thr を超えた時刻、"under"=最初に thr を下回った時刻 */
+ const hit=v=>dir==="over"?v>thr:v<thr;
+ if(!ts.length)return null;
+ if(hit(ds[0]))return ts[0];
+ for(let k=1;k<ts.length;k++){
+  if(hit(ds[k])){
+   const a=ds[k-1],b=ds[k];
+   const f=b!==a?Math.max(0,Math.min(1,(thr-a)/(b-a))):0;
+   return ts[k-1]+(ts[k]-ts[k-1])*f;}}
+ return null;}
+function measMetrics(){
+ if(!measData||!state.result)return null;
+ const res=state.result,band={lo:+$("bandLo").value,hi:+$("bandHi").value};
+ const pos=[["上部","top",0],["中央","mid",1],["下部","bot",2]];
+ return pos.map(([jp,key,z])=>{
+  const sim=layerAvgSeries(res,z),mt=[],mv=[],sv=[];
+  measData.t.forEach((t,i)=>{
+   const s=interpAt(res.series.t,sim,t);
+   if(s!==null&&Number.isFinite(measData[key][i])){mt.push(t);mv.push(measData[key][i]);sv.push(s);}});
+  let mae=null,rmse=null;
+  if(mv.length){let sa=0,sq=0;
+   mv.forEach((v,i)=>{const e=v-sv[i];sa+=Math.abs(e);sq+=e*e;});
+   mae=sa/mv.length;rmse=Math.sqrt(sq/mv.length);}
+  const simOver=crossTime(res.series.t,sim,band.hi,"over"),
+        measOver=crossTime(measData.t,measData[key],band.hi,"over"),
+        simUnder=crossTime(res.series.t,sim,band.lo,"under"),
+        measUnder=crossTime(measData.t,measData[key],band.lo,"under");
+  return{jp,n:mv.length,mae,rmse,simOver,measOver,simUnder,measUnder,band};});}
+function fmtCross(t){return t===null||t===undefined?"なし（期間内）":t.toFixed(2)+" 時間";}
+function fmtErr(a,b){return a===null||a===undefined||b===null||b===undefined?"―":(b-a>=0?"+":"")+(b-a).toFixed(2)+" 時間";}
+function measMetricsTable(metrics){
+ if(!metrics)return "";
+ let html=`<table><tr><th>測定位置</th><th>比較点数</th><th>MAE [℃]</th><th>RMSE [℃]</th>
+ <th>上限 ${metrics[0].band.hi}℃ 超過時刻（計算）</th><th>同（実測）</th><th>誤差（実測−計算）</th>
+ <th>下限 ${metrics[0].band.lo}℃ 未満時刻（計算）</th><th>同（実測）</th><th>誤差</th></tr>`;
+ for(const m of metrics){
+  html+=`<tr><td>${m.jp}</td><td>${m.n}</td>
+  <td>${m.mae===null?"―":m.mae.toFixed(3)}</td><td>${m.rmse===null?"―":m.rmse.toFixed(3)}</td>
+  <td>${fmtCross(m.simOver)}</td><td>${fmtCross(m.measOver)}</td><td>${fmtErr(m.simOver,m.measOver)}</td>
+  <td>${fmtCross(m.simUnder)}</td><td>${fmtCross(m.measUnder)}</td><td>${fmtErr(m.simUnder,m.measUnder)}</td></tr>`;}
+ return html+"</table>"+
+  `<p class="note">計算側の測定位置の温度は、内側15点のうち当該層（上部／中央／下部）の5点平均です。MAE＝誤差絶対値の平均、RMSE＝誤差の二乗平均平方根。超過・未満時刻は前後の記録点間を直線補間して求めています。</p>`;}
+function measCompute(){
+ const el=$("measResult");
+ if(!measData){el.innerHTML="";return;}
+ if(!state.result){el.innerHTML=`<p class="note">実測データ「${measData.name}」（${measData.t.length}点）を読み込み済みです。シミュレーションを実行すると比較を計算します。</p>`;return;}
+ const metrics=measMetrics();
+ el.innerHTML=`<p class="note">実測データ「${measData.name}」（${measData.t.length}点）と比較しました。実測値は温度グラフにも重ねて表示しています（点マーカー）。</p>`+
+  measMetricsTable(metrics);
+ drawGraph();}
+function measGraphSeries(res){
+ if(!measData)return[];
+ const cols=[["実測・上部","top","#e67e22"],["実測・中央","mid","#8e44ad"],["実測・下部","bot","#16a085"]];
+ return cols.map(([name,key,color])=>({name,color,points:true,
+  x:res.series.t,
+  data:res.series.t.map(t=>interpAt(measData.t,measData[key],t))}));}
+function parseMeasCSV(text,unit,name){
+ const rows=[];
+ for(const ln of text.replace(/^\ufeff/,"").split(/\r?\n/)){
+  if(!ln.trim())continue;
+  const cells=ln.split(/[,\t;]/).map(s=>s.trim());
+  if(cells.length<4)continue;
+  const nums=cells.slice(0,4).map(v=>Number(v));
+  if(nums.every(v=>Number.isFinite(v)))rows.push(nums);}
+ if(rows.length<2)throw new Error("数値の行（経過時間・上部・中央・下部）が2行以上必要です");
+ rows.sort((a,b)=>a[0]-b[0]);
+ const f=unit==="min"?1/60:unit==="s"?1/3600:1;
+ return{name,t:rows.map(r=>r[0]*f),top:rows.map(r=>r[1]),mid:rows.map(r=>r[2]),bot:rows.map(r=>r[3])};}
+$("measLoadBtn").onclick=()=>$("measFile").click();
+$("measFile").onchange=e=>{
+ const file=e.target.files[0];e.target.value="";
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{try{
+   measData=parseMeasCSV(String(reader.result),$("measUnit").value,file.name);
+   $("measInfo").textContent=`読み込みました：${file.name}（${measData.t.length}点、${measData.t[0].toFixed(2)}〜${measData.t[measData.t.length-1].toFixed(2)}時間）`;
+   measCompute();
+  }catch(err){$("measInfo").textContent="読み込みに失敗しました："+err.message;}};
+ reader.onerror=()=>{$("measInfo").textContent="ファイルを読めませんでした。";};
+ reader.readAsText(file);};
+$("measClear").onclick=()=>{measData=null;
+ $("measInfo").textContent="実測データは読み込まれていません";
+ $("measResult").innerHTML="";if(state.result)drawGraph();};
+
+/* ---------- レポート連携（CFD） ---------- */
+function cfdKeyframeBlocks(res,band){
+ const data=cfdDataOf(res);
+ const scale=cfdScaleRange(res);
+ return animKeyframes(res,band).map((kf,i)=>{
+  const fi=Math.min(res.cfd.frames.length-1,Math.round(kf.idx/Math.max(1,res.cfd.frameStride||1)));
+  const fr=res.cfd.frames[fi];
+  const frFull={t:fr.t,T:fr.T,U:cfdExpandVel(res,fr.U),V:cfdExpandVel(res,fr.V),W:cfdExpandVel(res,fr.W)};
+  let img;
+  if(res.cfd.mode==="3d"){
+   const c3=document.createElement("canvas");c3.width=1120;c3.height=660;
+   drawCFD3DTo(c3,data,frFull,scale,{yaw:-0.65,pitch:0.58,zoom:1,static:true},
+    {vectors:false,sliceZ:0.5,sliceX:0.5,sliceY:0.5,band});
+   const cs=document.createElement("canvas");cs.width=1120;cs.height=660;
+   drawCFDSlicesTo(cs,data,frFull,scale,{vectors:false,sliceZ:0.5,sliceX:0.5,sliceY:0.5,band});
+   const comp=document.createElement("canvas");comp.width=2240;comp.height=660;
+   const cx=comp.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,2240,660);
+   cx.drawImage(c3,0,0);cx.drawImage(cs,1120,0);img=comp.toDataURL("image/jpeg",0.88);
+  }else{
+   const c2=document.createElement("canvas");c2.width=1120;c2.height=660;
+   drawCFD2DTo(c2,data,frFull,scale,{vectors:true,band});
+   img=c2.toDataURL("image/jpeg",0.88);}
+  const vals=animFrameValues(res,kf.idx);
+  const innerMin=Math.min(...vals.inner),innerMax=Math.max(...vals.inner);
+  const innerAvg=vals.inner.reduce((s,v)=>s+v,0)/vals.inner.length;
+  return{title:`CFDキーフレーム${i+1}：${kf.title}（経過 ${animFmtTime(res.series.t[kf.idx])}）`,img,
+   caption:`内気15点（CFD格子から採取）最低${innerMin.toFixed(1)}℃・平均${innerAvg.toFixed(1)}℃・最高${innerMax.toFixed(1)}℃（許容帯 ${band.lo}〜${band.hi}℃）<br>${kf.note}`};});}
+function cfdKeyframeBlocksHTML(blocks){
+ return blocks.map(b=>`<div class="graphBlock keyframeBlock"><h3>${b.title}</h3>`
+  +`<img src="${b.img}" alt="${b.title}">`
+  +`<p class="kfCaption">${b.caption}</p></div>`).join("\n");}
+function f2b64(arr,scale){
+ const i16=new Int16Array(arr.length);
+ for(let i=0;i<arr.length;i++)i16[i]=Math.max(-32768,Math.min(32767,Math.round(arr[i]*scale)));
+ const u8=new Uint8Array(i16.buffer);let s="";
+ for(let o=0;o<u8.length;o+=32768)s+=String.fromCharCode.apply(null,u8.subarray(o,o+32768));
+ return btoa(s);}
+function reportCFDData(res){
+ const c=res.cfd,maxF=30,stride=Math.max(1,Math.ceil(c.frames.length/maxF)),frames=[];
+ for(let i=0;i<c.frames.length;i+=stride){
+  const fr=c.frames[i];
+  frames.push({t:+fr.t.toFixed(6),
+   T:f2b64(fr.T,10),
+   U:f2b64(cfdExpandVel(res,fr.U),1000),V:f2b64(cfdExpandVel(res,fr.V),1000),W:f2b64(cfdExpandVel(res,fr.W),1000)});}
+ if(frames.length&&frames[frames.length-1].t!==+c.frames[c.frames.length-1].t.toFixed(6)){
+  const fr=c.frames[c.frames.length-1];
+  frames.push({t:+fr.t.toFixed(6),T:f2b64(fr.T,10),
+   U:f2b64(cfdExpandVel(res,fr.U),1000),V:f2b64(cfdExpandVel(res,fr.V),1000),W:f2b64(cfdExpandVel(res,fr.W),1000)});}
+ return{mode:c.mode,nx:c.nx,ny:c.ny,nz:c.nz,velStride:1,solid:c.solid,
+  dims:{L:res.innerDims.L,W:res.innerDims.W,H:res.innerDims.H},
+  band:state.resultBand||null,frames};}
+/* HTMLレポート側で動くCFDプレイヤー（この関数のソースをレポートへ埋め込む。
+   レポート内では REPORT_CFD と描画関数群が定義済み） */
+function cfdReportBoot(){
+ function $(id){return document.getElementById(id);}
+ function b642f(b64,scale){
+  const bin=atob(b64),u8=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const i16=new Int16Array(u8.buffer),out=new Float32Array(i16.length);
+  for(let i=0;i<i16.length;i++)out[i]=i16[i]/scale;return out;}
+ const data={mode:REPORT_CFD.mode,nx:REPORT_CFD.nx,ny:REPORT_CFD.ny,nz:REPORT_CFD.nz,
+  solid:REPORT_CFD.solid,dims:REPORT_CFD.dims};
+ const frames=REPORT_CFD.frames.map(f=>({t:f.t,T:b642f(f.T,10),U:b642f(f.U,1000),V:b642f(f.V,1000),W:b642f(f.W,1000)}));
+ const st={frame:0,playing:false,raf:0,lastTs:0,yaw:-0.65,pitch:0.58,zoom:1,pointers:new Map(),pinchDist:0};
+ function scaleRange(){
+  if($("cfdScaleMode").value==="fixed"){
+   let lo=+$("cfdScaleLo").value,hi=+$("cfdScaleHi").value;
+   if(!isFinite(lo))lo=-10;if(!isFinite(hi))hi=40;if(hi<=lo)hi=lo+1;return{lo:lo,hi:hi};}
+  let lo=Infinity,hi=-Infinity;
+  for(const fr of frames)for(let i=0;i<fr.T.length;i++){const v=fr.T[i];if(v<lo)lo=v;if(v>hi)hi=v;}
+  if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1;}
+  const pad=(hi-lo)*0.03;return{lo:lo-pad,hi:hi+pad};}
+ function frameAt(f){
+  const n=frames.length,ff=Math.max(0,Math.min(n-1,f)),k0=Math.floor(ff),k1=Math.min(n-1,k0+1),a=ff-k0;
+  const A=frames[k0],B=frames[k1];
+  const mix=function(x,y){if(a===0)return x;const o=new Float32Array(x.length);
+   for(let i=0;i<x.length;i++)o[i]=x[i]+(y[i]-x[i])*a;return o;};
+  return{t:A.t+(B.t-A.t)*a,T:mix(A.T,B.T),U:mix(A.U,B.U),V:mix(A.V,B.V),W:mix(A.W,B.W)};}
+ function opts(){function gv(id){var el=$(id);return el?+el.value:50;}
+  return{vectors:$("cfdVectors").checked,
+  sliceZ:gv("cfdSliceZ")/100,sliceX:gv("cfdSliceX")/100,sliceY:gv("cfdSliceY")/100,
+  band:REPORT_CFD.band};}
+ function draw(){
+  const fr=frameAt(st.frame),scale=scaleRange(),o=opts();
+  drawCFD2DTo($("cfdCanvas"),data,fr,scale,o);
+  if(data.mode==="3d"){
+   drawCFDSlicesTo($("cfdSliceCanvas"),data,fr,scale,o);
+   drawCFD3DTo($("cfd3dCanvas"),data,fr,scale,st,o);}
+  $("cfdTime").textContent="経過 "+animFmtTime(fr.t);
+  $("cfdScaleInfo").textContent="表示範囲 "+scale.lo.toFixed(1)+"〜"+scale.hi.toFixed(1)+"℃";
+  const slider=$("cfdSlider");slider.max=Math.max(0,frames.length-1);
+  if(document.activeElement!==slider)slider.value=st.frame;}
+ function stop(){st.playing=false;if(st.raf)cancelAnimationFrame(st.raf);
+  st.raf=0;st.lastTs=0;$("cfdPlay").textContent="▶ 再生";}
+ function tick(ts){
+  if(!st.playing)return;
+  const n=frames.length;
+  if(st.lastTs){
+   const dtSec=(ts-st.lastTs)/1000,speed=+$("cfdSpeed").value||1;
+   st.frame+=dtSec*speed*Math.max(1,(n-1)/20);
+   if(st.frame>=n-1){
+    if($("cfdLoop").checked)st.frame=0;
+    else{st.frame=n-1;draw();stop();return;}}
+   draw();}
+  st.lastTs=ts;st.raf=requestAnimationFrame(tick);}
+ $("cfdPlay").onclick=function(){
+  if(st.playing){stop();return;}
+  if(st.frame>=frames.length-1)st.frame=0;
+  st.playing=true;st.lastTs=0;$("cfdPlay").textContent="⏸ 一時停止";
+  st.raf=requestAnimationFrame(tick);};
+ $("cfdRestart").onclick=function(){stop();st.frame=0;draw();};
+ $("cfdSlider").addEventListener("input",function(e){stop();st.frame=+e.target.value||0;draw();});
+ $("cfdSpeed").addEventListener("change",function(){st.lastTs=0;});
+ ["cfdScaleMode","cfdScaleLo","cfdScaleHi","cfdVectors","cfdSliceZ","cfdSliceX","cfdSliceY"]
+  .forEach(function(id){var el=$(id);if(el)el.addEventListener("input",draw);});
+ var rst=$("cfd3dReset");
+ if(rst)rst.onclick=function(){st.yaw=-0.65;st.pitch=0.58;st.zoom=1;draw();};
+ var cv=$("cfd3dCanvas");
+ if(cv){
+  var clampZoom=function(z){return Math.max(0.45,Math.min(3.2,z));};
+  cv.addEventListener("wheel",function(e){e.preventDefault();
+   st.zoom=clampZoom(st.zoom*Math.exp(-e.deltaY*0.0015));draw();},{passive:false});
+  cv.addEventListener("pointerdown",function(e){
+   if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId);}catch(err){}
+   st.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(st.pointers.size===2){var pts=Array.from(st.pointers.values());
+    st.pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}});
+  cv.addEventListener("pointermove",function(e){
+   var prev=st.pointers.get(e.pointerId);if(!prev)return;
+   var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+   st.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(st.pointers.size===1){
+    st.yaw+=dx*0.01;st.pitch=Math.max(-1.25,Math.min(1.25,st.pitch+dy*0.006));}
+   else if(st.pointers.size===2){
+    var pts=Array.from(st.pointers.values());
+    var dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(st.pinchDist>0&&dist>0)st.zoom=clampZoom(st.zoom*dist/st.pinchDist);
+    st.pinchDist=dist;st.yaw+=dx*0.004;
+    st.pitch=Math.max(-1.25,Math.min(1.25,st.pitch+dy*0.003));}
+   draw();});
+  var endPointer=function(e){st.pointers.delete(e.pointerId);
+   if(st.pointers.size<2)st.pinchDist=0;};
+  cv.addEventListener("pointerup",endPointer);
+  cv.addEventListener("pointercancel",endPointer);}
+ draw();}
+function measReportHTML(){
+ if(!measData||!state.result)return "";
+ const metrics=measMetrics();if(!metrics)return "";
+ return `<h2>実測データとの比較</h2><p>実測データ「${measData.name}」（${measData.t.length}点）と比較しました。実測値は温度グラフにも重ねて表示しています。</p>`+
+  measMetricsTable(metrics);}
+
 /* ===== 設定の保存・読込（ファイル／ブラウザ内／自動保存・履歴10件） ===== */
 const CFG_AUTOSAVE_KEY="horei_autosave",CFG_SAVED_KEY="horei_saved_settings",CFG_HISTORY_KEY="horei_autosave_history";
 let DEFAULT_SETTINGS=null;
@@ -2924,12 +4047,13 @@ function collectSettings(name){
  const ui={};
  ["boxPreset","specPreset","boxT0Preset","airT0","hOut","convectionPreset","mixScale","mixVerticalScale","hIn",
   "pcmT0","pcmFrozen","pcmFilter","profPreset","profRepeat","bandPreset","bandLo","bandHi","recordIntervalInput","recordIntervalUnit",
-  "newPcmName","newPcmMelt","newPcmMass","newPcmLatent","newPcmW","newPcmL","newPcmT"]
+  "newPcmName","newPcmMelt","newPcmMass","newPcmLatent","newPcmW","newPcmL","newPcmT",
+  "calcMode","cfd2dRes","cfd3dRes","cfdDiff","cfdRelax","cfdPress","cfdScaleMode","cfdScaleLo","cfdScaleHi","measUnit"]
   .forEach(id=>{ui[id]=$(id).value;});
  ui.bandNote=$("bandNote").textContent;ui.boxPresetNote=$("boxPresetNote").textContent;ui.specHint=$("specHint").textContent;
  ui.pointsIn=[...document.querySelectorAll(".ptIn:checked")].map(c=>+c.value);
  ui.pointsOut=[...document.querySelectorAll(".ptOut:checked")].map(c=>+c.value);
- return{format:"horei-settings",formatVersion:1,app:"保冷職人",appVersion:"Ver.20261207-22",
+ return{format:"horei-settings",formatVersion:1,app:"保冷職人",appVersion:"Ver.20261207-23",
   name:name||"",savedAt:new Date().toISOString(),
   state:JSON.parse(JSON.stringify({inner:state.inner,walls:state.walls,stacks:state.stacks,
    materials:state.materials,pcm:state.pcm,segments:state.segments,repeat:state.repeat,
@@ -2970,8 +4094,10 @@ function applySettings(obj,label){
  state.curFace=FACES.includes(s.curFace)?s.curFace:"top";
  state.boxPresetName=s.boxPresetName||d.state.boxPresetName;
  state.specimens=Array.isArray(s.specimens)?s.specimens:d.state.specimens;
- state.result=null;state.analysis=null;state.improvements=null;state.resultBand=null;
+ state.result=null;state.analysis=null;state.improvements=null;state.resultBand=null;state.resultMode="fast";
  if(typeof animInit==="function")animInit();
+ if(typeof cfdInit==="function")cfdInit();
+ if(typeof measCompute==="function")measCompute();
  try{localStorage.setItem("horei_custom_pcm",
   JSON.stringify(state.pcm.filter(p=>String(p.id).startsWith("custom"))));}catch(e){}
  /* 単純な入力欄を先に戻す（壁情報のU値計算などに使うため） */
@@ -2979,7 +4105,8 @@ function applySettings(obj,label){
  if((obj.ui==null||obj.ui.recordIntervalInput==null)&&obj.ui!=null&&obj.ui.recordIntervalSec!=null){
   ui.recordIntervalInput=obj.ui.recordIntervalSec;ui.recordIntervalUnit="sec";}
  ["specPreset","boxT0Preset","airT0","hOut","pcmT0","pcmFrozen","profPreset","bandPreset","bandLo","bandHi","recordIntervalInput","recordIntervalUnit",
-  "newPcmName","newPcmMelt","newPcmMass","newPcmLatent","newPcmW","newPcmL","newPcmT"]
+  "newPcmName","newPcmMelt","newPcmMass","newPcmLatent","newPcmW","newPcmL","newPcmT",
+  "calcMode","cfd2dRes","cfd3dRes","cfdDiff","cfdRelax","cfdPress","cfdScaleMode","cfdScaleLo","cfdScaleHi","measUnit"]
   .forEach(id=>{if(ui[id]!=null)$(id).value=ui[id];});
  if(ui.boxPreset!=null&&[...$("boxPreset").options].some(o=>o.value===String(ui.boxPreset)))
   $("boxPreset").value=String(ui.boxPreset);
