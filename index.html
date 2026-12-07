@@ -626,11 +626,6 @@ LAND_FLOW（層ごとに違う速さで横へ流れる。
 セリフはそこの POOLS、瞬きとしっぽの間隔も
 そこの数字。消す時は #owlcv と
 #owlmsg の要素と、owl の script を外す。
-・魔法使い ……… 黒猫の後ろにある script
-（witch）が描く隠し演出。1分放置でロゴの
-前を飛ぶ。放置の秒数はそこの WITCH_IDLE_MS、
-速さと大きさもそこの数字。消す時は #witchcv
-の要素と、witch の script を外す。
 ・星空だけモード … 一番下の script（skyonly）が
 ロゴ（#logoimg）のクリックで切り替える。隠し方は
 CSS の body.skyonly の分。消す時はその script と
@@ -760,14 +755,6 @@ opacity: 0; transition: opacity 0.25s; }
 #owlmsg .dt { font-size: 12px; color: #b9c4de; letter-spacing: 1px; }
 #owlmsg .t { font-size: 15px; color: #ffe9a8; letter-spacing: 1px; }
 #owlmsg.show { opacity: 1; }
-/* 隠し演出の魔法使い（Ver.20261128.2.23 で追加）。
-   1分放置するとロゴ（月）の前を横切る、画面全体の
-   canvas。描くのは witch の script で、飛んでいない
-   間は display:none で消えている。ロゴより手前に
-   出るよう z-index は 2（黒猫の 3 よりは奥）。
-   クリックは一切邪魔しない */
-#witchcv { position: fixed; left: 0; top: 0; z-index: 2;
-pointer-events: none; display: none; }
 /* 「このページの仕掛け」パネル（Ver.20261128.2.23 で
    追加）。一番下のクレジット (C) Snow Moon を押すと
    開く説明パネル。普段は消えているので、ページの
@@ -819,7 +806,11 @@ filter: drop-shadow(0 0 10px rgba(205,220,255,0.38))
   to   { filter: drop-shadow(0 0 12px rgba(205,220,255,0.42))
                  drop-shadow(0 0 34px rgba(165,190,255,0.23)); }
 }
-body:not(.skyonly) #logoimg { animation: moonhalo 9s ease-in-out infinite alternate; }
+@keyframes logorise {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+body:not(.skyonly) #logoimg { animation: logorise 1.4s ease-out 1, moonhalo 9s ease-in-out infinite alternate; }
 .wrap > *, .head > * { transition: opacity 0.45s ease; }
 body.skyfade .wrap > :not(.head),
 body.skyfade .head > :not(img) { opacity: 0; }
@@ -839,7 +830,6 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <canvas id="starsky"></canvas>
 <canvas id="owlcv" width="76" height="76"></canvas>
 <div id="owlmsg"><span class="dt" id="owldate"></span><br><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
-<canvas id="witchcv"></canvas>
 <div id="trickpanel">
 <div id="trickbox">
 <img src="snowmoon-card.png" alt="Snow Moon工房の名刺画像（ロゴとQRコード）" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 10px;">
@@ -938,6 +928,12 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 <br><span class="d">　　スコア集計を簡単にする管理シート</span></a>
 
 </details>
+<details class="genre">
+<summary class="ghead">🧮 シミュレーター</summary>
+<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim.html" title="保冷職人：血液・臓器輸送用BOXの温度試験シミュレーター"><b>🌡️保冷職人</b></a>
+<br><span class="d">　　保冷BOX恒温槽試験シミュレーター</span>
+<div class="mlinks">　　<a href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim-manual.html">🌐 マニュアル（HTML）</a><a href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim-manual.pdf">📕 マニュアル（PDF）</a></div></div>
+</details>
 <!--
 <details class="genre">
 <summary class="ghead">📐 作図</summary>
@@ -1030,7 +1026,8 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 </details>
 
 <div class="foot">
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261206.2.60</p>
+<p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261207.2.64</p>
 </div>
 
 </div>
@@ -1130,8 +1127,6 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
                           // 分かる速さ（本人の希望）。
                           // 【直し方】大きくすると遅くなる
     var stars = [];     // ランダムな星（北極まわりの極座標で持つ）
-    var starQ = 1;      // 自動軽量化：描く星の割合（重い端末では下がる）
-    var fpsCnt = 0, fpsT0 = 0, fpsGood = 0; // フレームレート計測用
     var bigStars = [];  // 大きい星（同上。瞬きの状態も持つ）
     var cstars = [];    // 星座の星（同上）
     var clines = [];    // 星座の線 [星番号, 星番号] の組
@@ -1890,17 +1885,6 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
         if ((now.getTime() - ff.t0) / ff.dur >= 1) ff = null;
         else extra = ffVal(now.getTime());
       }
-      // 自動軽量化：2秒ごとにフレームレートを測り、重ければ描く星の数を落とす
-      var nowMs = now.getTime();
-      if (!fpsT0) fpsT0 = nowMs;
-      fpsCnt++;
-      if (nowMs - fpsT0 >= 2000) {
-        var fps = fpsCnt * 1000 / (nowMs - fpsT0);
-        if (fps < 45) { if (starQ > 0.25) starQ = Math.max(0.25, starQ * 0.7); fpsGood = 0; }
-        else if (fps >= 58) { fpsGood++; if (fpsGood >= 3 && starQ < 1) { starQ = Math.min(1, starQ / 0.7); fpsGood = 0; } }
-        else fpsGood = 0;
-        fpsCnt = 0; fpsT0 = nowMs;
-      }
       var rot = skyRot(now) + extra; // 回転角（skyRot）＋早送り分
       var t = now.getTime() / 1000;   // 瞬き用
       var i, x, y, a, st, al, pos = [];
@@ -1935,7 +1919,7 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
       }
       ctx.stroke();
       // ランダムな星（瞬きつき。サイン波で星ごとに位相をずらす）
-      var slim = Math.floor(stars.length * starQ);
+      var slim = stars.length;
       for (i = 0; i < slim; i++) {
         st = stars[i];
         a = st.a + rot;
@@ -2507,333 +2491,6 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
       orsz = setTimeout(place, 300);
     }, false);
   }
-})();
-</script>
-<script>
-/* ================================================================
-   隠し演出の魔法使い（Ver.20261128.2.23 で追加）
-   ・ページを開いてから（または最後の操作から）1分間
-     なにも操作がないと、箒に乗った魔法使いが空を
-     横切り、ロゴ（月）の前をシルエットで通過する
-     （本人のアイデア）。箒の後ろには小さな猫も乗る
-   ・飛ぶ高さはロゴの円盤の中心。ロゴが画面の外に
-     ある時（下までスクロールした時など）は飛ばず、
-     次の機会を待つ
-   ・向きは出番ごとに交互（最初だけランダム）。
-     通過は数秒で終わり、終わったらまた1分の放置で
-     次の出番が来る
-   ・操作（マウス・タッチ・キー・スクロール）が
-     あったら1分を数え直す。タブが見えていない間は
-     数えないので、戻ってきた直後にいきなり飛ぶ
-     こともない
-   ・「動きを減らす」設定の端末では飛ばない
-   ・飛んでいない間はタイマ1つだけで負荷はほぼ
-     ゼロ。描画（requestAnimationFrame）は飛行中だけ
-   ・星空だけモードでも飛ぶ（空の演出の一部）。
-     黒猫は右下で、場所が違うので喧嘩しない
-   ・canvas が使えない環境では何も出ない
-   【直し方】
-   ・放置の秒数 …… WITCH_IDLE_MS（ミリ秒。60000＝1分）
-   ・速さ …………… startFlight() の dur の計算
-     （220 の数字。大きくすると速くなる）
-   ・大きさ ………… WITCH_SCALE（1で今の大きさ）
-   ・絵 ……………… drawWitch() の中のパス
-   ・消す時 ……… #witchcv の要素と、この script を外す
-   【試験用の窓口】window.__witch
-   ・__witch.flyNow() ………… いますぐ飛ばす
-   ・__witch.state() ………… 'waiting' か 'flying'
-   ・__witch.setIdleMs(ms) … 放置の秒数を変える
-   ================================================================ */
-(function () {
-  var cv = document.getElementById('witchcv');
-  if (!cv || !window.requestAnimationFrame) return;
-  var ctx = null;
-  try { ctx = cv.getContext ? cv.getContext('2d') : null; } catch (e) {}
-  if (!ctx) { cv.style.display = 'none'; return; }
-
-  var WITCH_IDLE_MS = 60000; // 放置とみなす時間（ミリ秒）
-  var WITCH_SCALE = 1;       // 魔法使いの大きさ（1で今の大きさ）
-  var idleMs = WITCH_IDLE_MS;
-  var reduce = window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  var timer = null;          // 放置を数えるタイマ
-  var lastAct = new Date().getTime(); // 最後に操作があった時刻
-  var flying = false;        // 飛行中かどうか
-  var fly = null;            // 飛行中の状態一式
-  var dirNext = Math.random() < 0.5 ? 1 : -1; // 最初の向きはランダム、以後は交互
-
-  function now() { return new Date().getTime(); }
-
-  /* ---- 放置の数え直し ---- */
-  // タイマを張り直す（残り時間は lastAct から計算する）
-  function arm() {
-    if (timer) clearTimeout(timer);
-    timer = null;
-    if (reduce || document.hidden) return;
-    var wait = idleMs - (now() - lastAct);
-    timer = setTimeout(onIdle, wait > 0 ? wait : 0);
-  }
-  // 操作があったら、その時刻を覚えて数え直す。
-  // マウス移動のように頻繁な操作では、タイマの
-  // 張り直しは0.5秒に1回までに抑える（onIdle 側で
-  // 「本当に放置か」を lastAct で判定するので安全）
-  function onActivity() {
-    var t = now();
-    if (timer && t - lastAct < 500) { lastAct = t; return; }
-    lastAct = t;
-    arm();
-  }
-  // 放置の時間が来た時の処理
-  function onIdle() {
-    timer = null;
-    if (document.hidden) return; // 戻った時に visibilitychange が数え直す
-    var remain = idleMs - (now() - lastAct);
-    if (remain > 0) { // まだ操作の途中だったら、残りを待つ
-      timer = setTimeout(onIdle, remain);
-      return;
-    }
-    if (flying) { // 飛行中なら、終わる頃にもう一度確かめる
-      timer = setTimeout(onIdle, 2000);
-      return;
-    }
-    startFlight();
-  }
-
-  /* ---- 飛行 ---- */
-  function startFlight() {
-    var img = document.getElementById('logoimg');
-    var W = window.innerWidth || document.documentElement.clientWidth;
-    var H = window.innerHeight || document.documentElement.clientHeight;
-    var cy = null;
-    if (img && img.getBoundingClientRect) {
-      var r = img.getBoundingClientRect();
-      if (r.height > 0) cy = r.top + r.height / 2;
-    }
-    if (cy === null || cy < 30 || cy > H - 10) {
-      // ロゴが画面に見えていない時は飛ばない（次の機会に）
-      lastAct = now();
-      arm();
-      return;
-    }
-    cv.width = W;
-    cv.height = H;
-    cv.style.display = 'block';
-    var dir = dirNext;
-    dirNext = -dirNext; // 次の出番は反対向き
-    var dist = W + 380;                    // 画面の端から端まで＋余白
-    var dur = dist / 220 * 1000;           // 速さの目安（約220px/秒）
-    if (dur < 5000) dur = 5000;
-    if (dur > 9000) dur = 9000;
-    fly = { t0: now(), dur: dur, dir: dir, y: cy, W: W, H: H,
-            sparks: [], lastSpark: 0 };
-    flying = true;
-    window.requestAnimationFrame(step);
-  }
-
-  function step() {
-    if (!fly) return;
-    var t = now() - fly.t0;
-    var p = t / fly.dur;
-    if (p >= 1) { endFlight(); return; }
-    // 横位置（中心）。向きで進み方が逆になる
-    var x = fly.dir > 0 ? -190 + (fly.W + 380) * p
-                        : fly.W + 190 - (fly.W + 380) * p;
-    // 上下のふわり（約1.9秒周期で±4px）
-    var y = fly.y + Math.sin(t / 300) * 4;
-    // 箒の後ろに、きらめきを少しずつ残す
-    if (t - fly.lastSpark > 90) {
-      fly.lastSpark = t;
-      fly.sparks.push({
-        x: x - fly.dir * 82 * WITCH_SCALE,
-        y: y + 24 * WITCH_SCALE,
-        t0: t, life: 750,
-        gold: Math.random() < 0.35,
-        s: 2 + Math.random() * 2.4,
-        vy: 6 + Math.random() * 8
-      });
-    }
-    draw(x, y, t);
-    window.requestAnimationFrame(step);
-  }
-
-  function endFlight() {
-    flying = false;
-    fly = null;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    cv.style.display = 'none';
-    lastAct = now(); // 飛び終わってから、また1分を数える
-    arm();
-  }
-
-  /* ---- 描画 ---- */
-  function draw(x, y, t) {
-    var i, s, age, a, sy, r;
-    ctx.clearRect(0, 0, fly.W, fly.H);
-    // きらめき（箒の後ろに残る小さな星。だんだん消える）
-    for (i = fly.sparks.length - 1; i >= 0; i--) {
-      s = fly.sparks[i];
-      age = t - s.t0;
-      if (age > s.life) { fly.sparks.splice(i, 1); continue; }
-      a = 1 - age / s.life;
-      sy = s.y + s.vy * age / 1000; // 少しずつ落ちる
-      r = s.s * (0.6 + 0.4 * a);
-      ctx.strokeStyle = s.gold
-        ? 'rgba(255,233,168,' + (0.75 * a).toFixed(3) + ')'
-        : 'rgba(190,210,255,' + (0.70 * a).toFixed(3) + ')';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(s.x - r, sy); ctx.lineTo(s.x + r, sy);
-      ctx.moveTo(s.x, sy - r); ctx.lineTo(s.x, sy + r);
-      ctx.stroke();
-    }
-    // 魔法使い本体（向きと大きさを合わせて描く）
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(fly.dir * WITCH_SCALE, WITCH_SCALE);
-    drawWitch();
-    ctx.restore();
-  }
-
-  /* 魔法使いのシルエット。ローカル座標（原点＝中心、
-     +x が進行方向、単位は px）。箒にまたがり、
-     ドレスの裾と髪が後ろへ流れるとんがり帽子の
-     姿。箒の後ろには小さな猫も乗っている */
-  function drawWitch() {
-    var body = '#04081f';               // シルエットの色（濃い紺黒）
-    var rim = 'rgba(170,195,255,0.30)';  // 月明かりの輪郭
-    var i;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    /* 箒の穂（後ろの扇） */
-    ctx.strokeStyle = body;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    var tips = [[-86, 2], [-90, 12], [-91, 22], [-88, 32], [-82, 41]];
-    for (i = 0; i < tips.length; i++) {
-      ctx.moveTo(-54, 21);
-      ctx.lineTo(tips[i][0], tips[i][1]);
-    }
-    ctx.stroke();
-    /* 箒の柄（少しだけ前上がり） */
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(-58, 23);
-    ctx.lineTo(66, 9);
-    ctx.stroke();
-
-    /* 猫（箒の後ろにちょこんと座る） */
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.arc(-37, 13, 6.8, 0, Math.PI * 2); ctx.fill(); // 体
-    ctx.beginPath(); ctx.arc(-37, 5, 4.4, 0, Math.PI * 2); ctx.fill();  // 頭
-    ctx.beginPath();                                                     // 耳
-    ctx.moveTo(-41.5, 3); ctx.lineTo(-40.5, -2.5); ctx.lineTo(-37.5, 1.8);
-    ctx.moveTo(-34, 1.8); ctx.lineTo(-32.5, -2.5); ctx.lineTo(-30, 3);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = body;                                              // 尾（くるんと上に）
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-43.5, 15);
-    ctx.quadraticCurveTo(-50, 10, -48, 0);
-    ctx.stroke();
-
-    /* ドレスと体（裾は後ろへ流れる。頭とくっつく
-       よう、肩と髪の流れは頭のすぐ下まで届かせる） */
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(26, 15);                             // 前の裾（膝のあたり）
-    ctx.quadraticCurveTo(2, 20, -34, 25);           // 裾が後ろへ流れる
-    ctx.quadraticCurveTo(-41, 25, -38, 18);         // 裾の先
-    ctx.quadraticCurveTo(-25, 7, -15, -1);          // 背中へ上がる
-    ctx.quadraticCurveTo(-21, -11, -7, -13.5);      // 髪の流れ
-    ctx.quadraticCurveTo(1, -16, 11, -14.5);        // 肩へ
-    ctx.quadraticCurveTo(19, -10, 19, -1);          // 胸の前
-    ctx.quadraticCurveTo(23, 7, 26, 15);            // 前へ戻る
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = rim;                          // 月明かりの輪郭
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    /* 頭（肩にしっかりめり込ませて、体とつなげる。
-       かすかに触れるだけだと、離れて見える） */
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.arc(19, -15.5, 7, 0, Math.PI * 2); ctx.fill();
-    /* とんがり帽子（先は後ろへ少し垂れる） */
-    ctx.beginPath();
-    ctx.moveTo(10, -20.2);
-    ctx.quadraticCurveTo(14, -33, 18.5, -43);
-    ctx.quadraticCurveTo(21, -31, 30.5, -21);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = body;                         // 帽子のつば
-    ctx.lineWidth = 3.6;
-    ctx.beginPath();
-    ctx.moveTo(6.5, -19.8);
-    ctx.lineTo(33, -21.2);
-    ctx.stroke();
-
-    /* 腕（前の箒をつかむ） */
-    ctx.strokeStyle = body;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(16, -6);
-    ctx.quadraticCurveTo(24, 0, 33, 5.5);
-    ctx.stroke();
-    /* 脚とブーツ（裾から前下へ垂らす。箒の柄と
-       重ならないので、形が読める） */
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(21, 13);
-    ctx.quadraticCurveTo(29, 18, 37, 21.5);
-    ctx.stroke();
-    ctx.fillStyle = body;                           // ブーツのつま先
-    ctx.beginPath();
-    ctx.moveTo(35, 17.5);
-    ctx.lineTo(47.5, 22);
-    ctx.lineTo(36, 26.5);
-    ctx.closePath(); ctx.fill();
-  }
-
-  /* ---- 操作の検知（あったら1分を数え直す） ---- */
-  if (window.addEventListener) {
-    var evts = ['mousedown', 'mousemove', 'keydown', 'touchstart',
-                'touchmove', 'scroll', 'wheel', 'click'];
-    var ei;
-    for (ei = 0; ei < evts.length; ei++) {
-      window.addEventListener(evts[ei], onActivity, false);
-    }
-    // 画面サイズが変わったら、飛行中なら canvas を合わせ直す
-    window.addEventListener('resize', function () {
-      if (!flying || !fly) return;
-      fly.W = window.innerWidth || document.documentElement.clientWidth;
-      fly.H = window.innerHeight || document.documentElement.clientHeight;
-      cv.width = fly.W;
-      cv.height = fly.H;
-    }, false);
-  }
-  /* タブの表示／非表示。見えていない間は数えず、
-     戻ってきたら、そこから1分を数え直す */
-  if (document.addEventListener) {
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) {
-        if (timer) { clearTimeout(timer); timer = null; }
-      } else {
-        lastAct = now();
-        arm();
-      }
-    }, false);
-  }
-
-  /* 試験用の窓口（星空の __shootStar と同じ流儀） */
-  window.__witch = {
-    flyNow: function () { if (!flying && !reduce) startFlight(); },
-    state: function () { return flying ? 'flying' : 'waiting'; },
-    setIdleMs: function (ms) { idleMs = ms; lastAct = now(); arm(); }
-  };
-
-  lastAct = now();
-  arm();
 })();
 </script>
 <script>
