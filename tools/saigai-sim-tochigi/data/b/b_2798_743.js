@@ -1,0 +1,1 @@
+window.SAIGAI=window.SAIGAI||{};SAIGAI.buildings=SAIGAI.buildings||{};SAIGAI.buildings["2798_743"]=[["",[13991702,3719058,18,-6,-3,-6,-18,6,3,6]]];
