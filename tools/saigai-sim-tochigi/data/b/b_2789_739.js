@@ -1,0 +1,1 @@
+window.SAIGAI=window.SAIGAI||{};SAIGAI.buildings=SAIGAI.buildings||{};SAIGAI.buildings["2789_739"]=[["弘法大師堂",[13947871,3697449,9,0,1,-11,-10,0,0,11]],["",[13945842,3696388,-4,-8,6,-2,4,8,-6,2]]];

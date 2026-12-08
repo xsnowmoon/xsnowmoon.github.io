@@ -1,0 +1,1 @@
+window.SAIGAI=window.SAIGAI||{};SAIGAI.buildings=SAIGAI.buildings||{};SAIGAI.buildings["2791_737"]=[["開運の湯",[13958363,3686508,14,3,7,-25,-13,-2,-8,24]]];

@@ -1,0 +1,1 @@
+window.SAIGAI=window.SAIGAI||{};SAIGAI.buildings=SAIGAI.buildings||{};SAIGAI.buildings["2790_735"]=[["志津行屋 避難小屋",[13950037,3678276,-5,-2,6,-7,5,2,-6,7]],["",[13950740,3679473,0,-7,8,0,0,7,-8,0]]];

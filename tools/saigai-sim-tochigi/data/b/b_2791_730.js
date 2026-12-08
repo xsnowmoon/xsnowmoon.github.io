@@ -1,0 +1,1 @@
+window.SAIGAI=window.SAIGAI||{};SAIGAI.buildings=SAIGAI.buildings||{};SAIGAI.buildings["2791_730"]=[["森公民館",[13959637,3652315,-3,-9,15,-3,3,9,-15,3]],["粕尾保育所",[13959924,3652332,-10,-13,29,-14,10,13,-29,14]]];
