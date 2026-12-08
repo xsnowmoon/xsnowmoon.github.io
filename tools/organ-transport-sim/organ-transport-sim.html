@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- 保冷職人 Ver.20261207-23 / Snow Moon
+<!-- 保冷職人 Ver.20261207-24 / Snow Moon
      臓器・血液製剤 輸送ケース内部温度シミュレーター（単一HTML・完全オフライン）
      壁:面ごと1次元非定常熱伝導(有限体積・陰解法) / 内気:15ノード / PCM:エンタルピー法 -->
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>保冷職人 Ver.20261207-23 | Snow Moon</title>
+<title>保冷職人 Ver.20261207-24 | Snow Moon</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:#eef2f5;color:#1c2b33;font-size:14px}
 header{background:#0d4d66;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
@@ -53,7 +53,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 #animReadout{overflow-x:auto}
 #animReadout table{min-width:520px}
 </style></head><body>
-<header><h1>保冷職人</h1><span class="ver">血液・臓器輸送用BOXの温度試験シミュレーション Ver.20261207-23</span><span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span></header>
+<header><h1>保冷職人</h1><span class="ver">血液・臓器輸送用BOXの温度試験シミュレーション Ver.20261207-24</span><span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span></header>
 <main>
 <p class="note">血液・臓器輸送用BOXの温度試験を、恒温槽試験機に入れる前に計算で予測するソフトです。各項目は折りたたまれています。見出しをクリック／タップすると開閉できます。必要な項目を開いて設定し、「シミュレーション実行」を押してください（実行すると結果が自動で開きます）。保存された設定がない初回起動時と「初期設定に戻す」では、温度変化が分かりやすいデモ構成（2℃まで冷えた約20Lクーラーボックス、予冷-1℃の0℃蓄冷材を上下に各2枚、4℃の赤血球バッグ10個、外部35℃で30時間。保冷が切れる様子を見るための構成で、推奨梱包ではありません）を読み込みます。実行後のアニメーションで、青い低温状態から蓄冷材が融け終わって内気と疑似検体が赤く温まる様子を確認できます。材料・製品の数値は代表値です。実製品の値に合わせて編集してください（すべて編集できます）。</p>
 <div id="runBar"><button class="big" id="runBtn">シミュレーション実行</button><button class="sub" id="openAllBtn">全部開く</button><button class="sub" id="closeAllBtn">全部閉じる</button><label style="flex-direction:row;align-items:center;gap:6px">計算モード
@@ -190,10 +190,10 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 <label>許容温度帯プリセット<select id="bandPreset"></select></label>
 <label>下限 [℃]<input type="number" id="bandLo" step="0.5" value="2"></label>
 <label>上限 [℃]<input type="number" id="bandHi" step="0.5" value="6"></label>
-<label>温度の記録間隔<input type="number" id="recordIntervalInput" step="0.5" min="0" value="1" style="width:80px"><select id="recordIntervalUnit"><option value="min" selected>分</option><option value="sec">秒</option></select></label>
+<label>温度の記録間隔<input type="number" id="recordIntervalInput" step="0.5" min="0" value="15" style="width:80px"><select id="recordIntervalUnit"><option value="min" selected>分</option><option value="sec">秒</option></select></label>
 <span class="note" id="recordIntervalInfo"></span>
 </div>
-<p class="note">「温度の記録間隔」は、温度計が記録するタイミングの間隔です（既定1分＝60秒。分でも秒でも入力でき、0.5分＝30秒のような小数も可。換算して1〜86,400秒の範囲で記録します）。測定点・疑似検体・内容物・相変化率の時系列はこの間隔で記録され、グラフ表示・CSV出力・HTML／PDFレポートのデータの細かさに反映されます。計算の内部タイムステップ（計算刻み）とは別で、記録時刻の値は前後の計算ステップ間を補間して求めます。記録点数は最大20,000点までとし、長時間試験でこれを超える場合は、実効間隔を自動で広げて間引きます（その場合はここに実効間隔を表示します）。</p>
+<p class="note">「温度の記録間隔」は、温度計が記録するタイミングの間隔です（既定15分＝900秒。分でも秒でも入力でき、0.5分＝30秒のような小数も可。換算して1〜86,400秒の範囲で記録します）。測定点・疑似検体・内容物・相変化率の時系列はこの間隔で記録され、グラフ表示・CSV出力・HTML／PDFレポートのデータの細かさに反映されます。計算の内部タイムステップ（計算刻み）とは別で、記録時刻の値は前後の計算ステップ間を補間して求めます。記録点数は最大20,000点までとし、長時間試験でこれを超える場合は、実効間隔を自動で広げて間引きます（その場合はここに実効間隔を表示します）。</p>
 <p class="note" id="bandNote"></p>
 <h3 class="small">グラフに表示する測定点（内15点：上部・中央・下部 × 四隅＋中央／外14点：中央層の中央は箱の内側のため除外）</h3>
 <div class="chkgrid" id="pointChecks"></div>
@@ -309,7 +309,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 </div></section>
 <section id="s7" class="closed"><h2>ヘルプ・計算方法<span class="arrow">▶</span></h2><div class="secbody">
 <h3>使い方</h3>
-<p class="note">画面の各項目は最初は全部折りたたまれています。見出しをクリック／タップすると開閉でき、上部の「全部開く」「全部閉じる」で一括操作もできます。「シミュレーション実行」ボタンは画面上部に常時表示され、実行すると「6. 結果」が自動で開きます。ボックス模式図は独立したセクションで、開いたまま設定を変更すると即時に反映されます。1. ボックスの内寸と疑似検体（臓器・血液バッグ・試験管・飲料・食料品など）を決める → 2. 面ごとに壁の層（外側の生地〜断熱材〜内側の生地）を重ねる → 3. 冷媒・蓄冷材・蓄熱材（ドライアイス・ブロック氷・板氷を含む）を場所と重ね順で配置する → 4. 恒温槽の温度プロファイルを作る → 5. 許容温度帯と測定点、温度の記録間隔（既定1分）を選ぶ → 6. 実行。グラフの帯（緑）が許容温度帯です。「保冷保持時間（輸送可能時間）」は、内側の全測定点が許容帯の中に収まっていた時間です。温度グラフと相変化率グラフは、ホイールで拡大縮小、ドラッグで区間を選んで拡大、ダブルクリックまたは「全体に戻す」で全区間に戻せます。「拡大表示」ボタンで画面いっぱいに大きく表示できます（Escキーで閉じます）。「6. 結果」の「ボックス内 温度分布アニメーション」では、計算結果を再生して、内気・冷媒／蓄冷材／蓄熱材・疑似検体・壁内面の温度変化を、正面断面と上面断面の2D表示に加え、ボックス模式図のような3D立体表示（内気15点の球・冷媒の配置層・疑似検体・半透明の壁内面）でも確認できます。2D＋3D並列／2Dのみ／3Dのみを切り替えられ、3Dはドラッグ／タッチで回転、マウスホイール／ピンチで拡大縮小、自動回転のON/OFF、視点リセットができます。再生／一時停止、時間スライダー、再生速度（0.25〜8倍）、ループ再生、カラースケールの自動／固定切替は2Dと3Dで共通です。冷媒の帯の斜線は相変化（融解／昇華）が進んだ割合です。内気の色は15ノード間を補間した表示で、実際の温度分布そのものではありません。HTMLレポートには、ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）、温度グラフ、相変化率グラフ、外部温度プロファイル図、ボックス内温度分布アニメーションが全部入ります。グラフは出力したファイルの中で同じ操作（ホイール／ドラッグ区間拡大／ダブルクリック／拡大表示）ができ、アニメーションも出力したファイルの中で再生・スクラブ・3D回転・拡大縮小ができます（グラフの初期表示は全区間。データと描画コードを埋め込んだ単体ファイルで、オフラインで開けます。アニメーションのデータは最大約1200フレームに間引きます）。PDF（印刷→PDFに保存）には、模式図と全グラフが全区間の高解像度画像として入るほか、温度分布のキーフレーム4枚（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了。各2D＋3D）が入ります。HTMLレポートを印刷した場合も、グラフは全区間画像に、温度分布はキーフレーム4枚に置き換わって出ます。CSVは従来どおり全区間の数値です。</p>
+<p class="note">画面の各項目は最初は全部折りたたまれています。見出しをクリック／タップすると開閉でき、上部の「全部開く」「全部閉じる」で一括操作もできます。「シミュレーション実行」ボタンは画面上部に常時表示され、実行すると「6. 結果」が自動で開きます。ボックス模式図は独立したセクションで、開いたまま設定を変更すると即時に反映されます。1. ボックスの内寸と疑似検体（臓器・血液バッグ・試験管・飲料・食料品など）を決める → 2. 面ごとに壁の層（外側の生地〜断熱材〜内側の生地）を重ねる → 3. 冷媒・蓄冷材・蓄熱材（ドライアイス・ブロック氷・板氷を含む）を場所と重ね順で配置する → 4. 恒温槽の温度プロファイルを作る → 5. 許容温度帯と測定点、温度の記録間隔（既定15分）を選ぶ → 6. 実行。グラフの帯（緑）が許容温度帯です。「保冷保持時間（輸送可能時間）」は、内側の全測定点が許容帯の中に収まっていた時間です。温度グラフと相変化率グラフは、ホイールで拡大縮小、ドラッグで区間を選んで拡大、ダブルクリックまたは「全体に戻す」で全区間に戻せます。「拡大表示」ボタンで画面いっぱいに大きく表示できます（Escキーで閉じます）。「6. 結果」の「ボックス内 温度分布アニメーション」では、計算結果を再生して、内気・冷媒／蓄冷材／蓄熱材・疑似検体・壁内面の温度変化を、正面断面と上面断面の2D表示に加え、ボックス模式図のような3D立体表示（内気15点の球・冷媒の配置層・疑似検体・半透明の壁内面）でも確認できます。2D＋3D並列／2Dのみ／3Dのみを切り替えられ、3Dはドラッグ／タッチで回転、マウスホイール／ピンチで拡大縮小、自動回転のON/OFF、視点リセットができます。再生／一時停止、時間スライダー、再生速度（0.25〜8倍）、ループ再生、カラースケールの自動／固定切替は2Dと3Dで共通です。冷媒の帯の斜線は相変化（融解／昇華）が進んだ割合です。内気の色は15ノード間を補間した表示で、実際の温度分布そのものではありません。HTMLレポートには、ボックス模式図（寸法・壁層・パック配置・疑似検体・測定点）、温度グラフ、相変化率グラフ、外部温度プロファイル図、ボックス内温度分布アニメーションが全部入ります。グラフは出力したファイルの中で同じ操作（ホイール／ドラッグ区間拡大／ダブルクリック／拡大表示）ができ、アニメーションも出力したファイルの中で再生・スクラブ・3D回転・拡大縮小ができます（グラフの初期表示は全区間。データと描画コードを埋め込んだ単体ファイルで、オフラインで開けます。アニメーションのデータは最大約1200フレームに間引きます）。PDF（印刷→PDFに保存）には、模式図と全グラフが全区間の高解像度画像として入るほか、温度分布のキーフレーム4枚（開始／許容帯を外れた時点／冷媒が融け終わった時点／終了。各2D＋3D）が入ります。HTMLレポートを印刷した場合も、グラフは全区間画像に、温度分布はキーフレーム4枚に置き換わって出ます。CSVは従来どおり全区間の数値です。</p>
 <p class="note"><b>設定の保存・読込</b>：「0. 設定の保存・読込」で、設定一式（BOXプリセット・寸法・面ごとの壁層・材料／冷媒カタログの編集値・冷媒配置と重ね順・予冷温度・疑似検体・測定点・外部温度プロファイル・試験開始時のBOX温度・対流・許容温度帯・温度の記録間隔など）を保存・読込できます。名前を付けてこのブラウザに複数保存する方法と、JSONファイルに書き出して別PCへ持ち運ぶ方法があります。設定は自動でも保存され、次回開いたときに前回の設定が復元されます。さらに計算実行時・名前付き保存時・ページを閉じる時などの区切りで、過去の設定が履歴として最大10件まで自動で残り（同じ設定は重複しません。11件目が入ると古いものから消えます）、一覧から選んで復元・削除できます。履歴は名前付き保存とは別枠で、履歴が名前付き保存を押し出すことはありません。古い版の設定ファイルでも、欠けた項目は既定値で補って読み込めます。「初期設定に戻す」で初期デモ構成に戻せます。セクションの開閉状態は保存対象ではなく、開くたびに全部折りたたまれた状態から始まります。</p>
 <h3>計算方法</h3>
 <p class="note">
@@ -319,7 +319,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 <b>疑似検体（内容物）</b>：臓器（心臓・肺・肝臓・腎臓・膵臓・小腸）、血液バッグ（赤血球・血小板・血漿・全血の各サイズ）、試験管と試験管立て、飲料（缶・瓶・ペットボトル・紙パック）、食料品（野菜・肉・魚介・冷凍食品・アイスクリーム）をプリセットから複数組み合わせて入れられます。飲料は容量とサイズを指定でき、容量を変えると容器込み質量が追従します。各検体は質量×比熱の熱容量ノードとして、置き場所（上部／中央／下部）の内気と熱交換します。質量は保存液・容器込みの代表値です。食品自体の凍結・融解の潜熱は表していません。<br>
 <b>初期条件</b>：試験開始時のBOX温度で、壁の全層と内気15ノードを初期化します。初期デモでは2℃まで冷えたBOX、予冷-1℃・凍結率100%の蓄冷材、4℃の赤血球バッグから始めます。常温24℃などのプリセットや指定温度での開始もできます。蓄冷材の予冷温度・凍結率と、疑似検体の初期温度は独立に設定します。常温の定義は分野で異なります（JIS Z 8703では常温5〜35℃・標準状態の温度20℃／23℃／25℃、日本薬局方では常温15〜25℃・標準温度20℃）。<br>
 <b>温度分布アニメーション</b>：「6. 結果」で、記録した時系列を再生し、正面断面（左右×高さ）と上面断面（左右×前後・中央層の高さ）の2D表示と、立体表示（3D）で、内気・冷媒／蓄冷材／蓄熱材（温度と相変化率）・疑似検体・壁内面（各面の最内層ノード）の温度をCAE風カラースケール（青→水色→緑→黄→赤）で表示します。3Dでは内気15点を球、冷媒の配置層を板、疑似検体を箱、壁内面を半透明の面で表し、ドラッグ／タッチで回転、マウスホイール／ピンチで拡大縮小できます。自動回転のON/OFFと視点リセット（回転・拡大率）もあり、表示は2D＋3D並列／2Dのみ／3Dのみを切り替えられ、再生操作とカラースケールは共通です。内気の色は15ノードからの逆距離加重補間による表示用の簡略化で、CFDのような連続分布を解いたものではありません。カラースケールは全期間の最小〜最大（自動）と固定指定を切り替えられ、許容温度帯の範囲もカラーバー上に表示します。相変化中（融解・昇華のプラトー）は冷媒の温度がほぼ一定のため色もほぼ変わらず、斜線の割合と相変化率の数値で進行が分かります。<br>
-<b>温度の記録間隔</b>：測定点・疑似検体・内容物・相変化率に加え、冷媒／蓄冷材／蓄熱材の温度と壁内面温度も、指定した記録間隔（既定1分＝60秒。分・秒のどちらでも入力可）で記録します（CSVでは従来の列の末尾に追加されます）。内部の計算刻みは試験時間に応じて自動調整されたままで、記録時刻が計算ステップの間にある場合は前後の状態を直線補間します。グラフ・CSV・レポートの時系列はこの記録間隔になります。記録点数は最大20,000点で、超える場合は実効間隔を自動で広げて間引き、画面・結果・レポートに実効間隔を表示します。<br>
+<b>温度の記録間隔</b>：測定点・疑似検体・内容物・相変化率に加え、冷媒／蓄冷材／蓄熱材の温度と壁内面温度も、指定した記録間隔（既定15分＝900秒。分・秒のどちらでも入力可）で記録します（CSVでは従来の列の末尾に追加されます）。内部の計算刻みは試験時間に応じて自動調整されたままで、記録時刻が計算ステップの間にある場合は前後の状態を直線補間します。グラフ・CSV・レポートの時系列はこの記録間隔になります。記録点数は最大20,000点で、超える場合は実効間隔を自動で広げて間引き、画面・結果・レポートに実効間隔を表示します。<br>
 <b>外部の測定点</b>：恒温槽の空気温度に、近くの壁外表面温度の影響を少し加えた値です（中央層の中央は箱の内側になるため除外）。<br>
 <b>放射（アルミ蒸着シート）</b>：アルミ蒸着フィルム・エアキャップシート・両面アルミ断熱シート・ザクロスFM-7・ネオマフォームFなどは放射率0.05の代表値で収録しています。最外層に貼ると外部との放射の出入りが、最内層に貼ると内気・検体との放射交換が減る簡易モデルです（表面熱伝達のうち放射分を外面25%・内面50%と仮定し、放射率に比例して割り引きます）。中間の層に入れた場合は放射の効果はなく、熱伝導だけが効きます。空気層を挟まないと反射の効果は小さい点も実物と同じです。<br>
 <b>限界</b>：角部・縁部の2次元的な熱の回り込み、蓋の隙間からの漏気、パックの接触ムラ、内容物の形状、放射は上記の簡易モデルです。実測との差が出る場合は、h<sub>out</sub>・内気の混合倍率・上下混合倍率・h<sub>in</sub>・材料物性を実測に合わせて調整してください。本ソフトは試験の代替ではなく、条件検討のための予測ツールです。</p>
@@ -351,7 +351,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#0d6e8f;font-weight:bold}
 臓器保存：単純冷却保存（保存液 UW液・HTK液・ET-Kyoto液などに浸し氷温付近で輸送）と虚血許容時間の目安（心臓4時間・肺8時間・肝臓12時間・小腸12時間・膵臓24時間・腎臓24時間、日本臓器移植ネットワーク）。<br>
 ・常温・標準温度の定義：JIS Z 8703「試験場所の標準状態」（常温は20±15℃＝5〜35℃、標準状態の温度は試験目的に応じて20℃・23℃・25℃）、日本薬局方 通則16（標準温度20℃、常温15〜25℃、室温1〜30℃）。常温24℃プリセットは、常温で保管されたBOXから試験を始める想定の代表値です（初期デモは温度変化を見せるため2℃開始です）。<br>
 ・試験の考え方：ISTA 7D/7E（夏・冬の温度プロファイルで72〜120時間の輸送試験）、WHO PQS（ワクチンキャリアの保冷時間試験、高温環境での保持時間評価）、GDP（医薬品適正流通：温度マッピングで最悪条件の測定点を押さえる考え方。本ソフトの15点配置はこの考え方に沿います）。プロファイルプリセットの「参考例」は公式プロファイルの転載ではありません。<br>
-クレジット：Snow Moon ／ 保冷職人 Ver.20261207-23</p>
+クレジット：Snow Moon ／ 保冷職人 Ver.20261207-24</p>
 </div></section>
 </main>
 <div id="chartOverlay"><div class="bar"><b id="overlayTitle"></b>
@@ -679,7 +679,7 @@ function simulate(cfg){
     記録点数が上限を超える場合は実効間隔を広げて自動で間引く */
  const MAX_RECORD_POINTS=20000;
  const requestedRecordIntervalSec=Number.isFinite(+cfg.recordIntervalSec)
-  ?Math.max(1,Math.min(86400,Math.round(+cfg.recordIntervalSec))):60;
+  ?Math.max(1,Math.min(86400,Math.round(+cfg.recordIntervalSec))):900;
  const effectiveRecordIntervalSec=totalSec>0
   ?Math.max(requestedRecordIntervalSec,Math.ceil(totalSec/(MAX_RECORD_POINTS-1)))
   :requestedRecordIntervalSec;
@@ -1001,7 +1001,7 @@ async function simulateCFD(cfg,opts,onProgress){
  const nSteps=Math.max(1,Math.ceil(totalSec/dt));dt=totalSec/nSteps;
  const MAX_RECORD_POINTS=20000;
  const requestedRecordIntervalSec=Number.isFinite(+cfg.recordIntervalSec)
-  ?Math.max(1,Math.min(86400,Math.round(+cfg.recordIntervalSec))):60;
+  ?Math.max(1,Math.min(86400,Math.round(+cfg.recordIntervalSec))):900;
  const effectiveRecordIntervalSec=totalSec>0
   ?Math.max(requestedRecordIntervalSec,Math.ceil(totalSec/(MAX_RECORD_POINTS-1)))
   :requestedRecordIntervalSec;
@@ -1797,11 +1797,11 @@ $("addPcm").onclick=()=>{const name=$("newPcmName").value.trim();if(!name){alert
  state.pcm.push(p);
  try{const saved=JSON.parse(localStorage.getItem("horei_custom_pcm")||"[]");saved.push(p);localStorage.setItem("horei_custom_pcm",JSON.stringify(saved));}catch(e){}
  renderPcmCatalog();renderStacks();};
-/* 温度の記録間隔（分・秒のどちらでも入力可、既定1分＝60秒） */
+/* 温度の記録間隔（分・秒のどちらでも入力可、既定15分＝900秒） */
 const MAX_RECORD_POINTS_UI=20000;
 function recordIntervalUnitValue(){return $("recordIntervalUnit").value==="sec"?"sec":"min";}
 function recordIntervalInputValue(){const v=+$("recordIntervalInput").value;
- return Number.isFinite(v)&&v>0?v:(recordIntervalUnitValue()==="sec"?60:1);}
+ return Number.isFinite(v)&&v>0?v:(recordIntervalUnitValue()==="sec"?900:15);}
 function recordIntervalValue(){ /* 秒に換算した記録間隔 */
  const sec=recordIntervalInputValue()*(recordIntervalUnitValue()==="min"?60:1);
  return Math.max(1,Math.min(86400,Math.round(sec)));}
@@ -3001,7 +3001,7 @@ canvas{max-width:100%;height:auto;border:1px solid #b9c9d2;touch-action:pan-y;cu
  .graphBlock h3{margin:6px 0 2px;font-size:14px}
  .graphBlock img{width:100%;display:block}
  .printImg{display:block;width:100%;page-break-inside:avoid}}</style></head><body>
-<h1>保冷職人 血液・臓器輸送用BOX 温度試験結果レポート</h1><p>作成日 ${date} ／ 保冷職人 Ver.20261207-23 ／ Snow Moon</p>
+<h1>保冷職人 血液・臓器輸送用BOX 温度試験結果レポート</h1><p>作成日 ${date} ／ 保冷職人 Ver.20261207-24 ／ Snow Moon</p>
 <h2>試験条件</h2><p>${r.cond}<br>疑似検体（内容物）<br>${r.specimens}<br>試験開始時のBOX温度（壁・内気の初期温度） ${$("airT0").value}℃<br>${r.convection}<br>${r.modeNote}<br>
 壁構成<br>${r.walls}<br>冷媒・蓄冷材・蓄熱材<br>${r.stacks}<br>予冷 ${$("pcmT0").value}℃・凍結率 ${$("pcmFrozen").value}%<br>
 外部温度 ${r.prof}<br>${r.recording}<br>許容温度帯 ${r.band.lo}〜${r.band.hi}℃</p>
@@ -3076,7 +3076,7 @@ $("printBtn").onclick=()=>{if(!state.result){alert("先にシミュレーショ�
  ${keyframeBlocksHTML(r.keyframes)}
  ${r.cfdKeyframes?cfdKeyframeBlocksHTML(r.cfdKeyframes):""}
  ${r.measHTML}
- ${r.summary}<h3>解析</h3>${r.analysis}<p class="note">保冷職人 Ver.20261207-23 ／ Snow Moon。代表値を含むシミュレーション結果です。</p></div>`;
+ ${r.summary}<h3>解析</h3>${r.analysis}<p class="note">保冷職人 Ver.20261207-24 ／ Snow Moon。代表値を含むシミュレーション結果です。</p></div>`;
  window.print();};
 const printStyle=document.createElement("style");
 printStyle.textContent=`@page{margin:14mm}
@@ -4053,7 +4053,7 @@ function collectSettings(name){
  ui.bandNote=$("bandNote").textContent;ui.boxPresetNote=$("boxPresetNote").textContent;ui.specHint=$("specHint").textContent;
  ui.pointsIn=[...document.querySelectorAll(".ptIn:checked")].map(c=>+c.value);
  ui.pointsOut=[...document.querySelectorAll(".ptOut:checked")].map(c=>+c.value);
- return{format:"horei-settings",formatVersion:1,app:"保冷職人",appVersion:"Ver.20261207-23",
+ return{format:"horei-settings",formatVersion:1,app:"保冷職人",appVersion:"Ver.20261207-24",
   name:name||"",savedAt:new Date().toISOString(),
   state:JSON.parse(JSON.stringify({inner:state.inner,walls:state.walls,stacks:state.stacks,
    materials:state.materials,pcm:state.pcm,segments:state.segments,repeat:state.repeat,
