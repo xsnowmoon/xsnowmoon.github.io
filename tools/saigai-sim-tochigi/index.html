@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>災害シミュレーション 栃木県版 Ver.20261207.1.00</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--navy:#0f2c52;--blue:#1565c0;--bg:#eef2f7;--panel:#ffffff;--line:#c9d4e2;--txt:#1a2733;--mut:#5a6b7d}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--navy);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{font-weight:700;font-size:18px;letter-spacing:.02em}
+header .logo a{color:#fff;text-decoration:none}
+header .logo span{color:#7db3ec}
+header h1{font-size:17px;font-weight:700}
+header .ver{font-size:12px;background:#1d4e89;border:1px solid #3a6ea8;border-radius:10px;padding:2px 9px}
+header .sub{font-size:11px;color:#b9cfe6}
+#main{flex:1;display:flex;min-height:0}
+#panel{width:308px;flex:0 0 308px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px 12px 20px}
+#mapwrap{flex:1;position:relative;min-width:0;background:#dfe9d8}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{flex:1;padding:8px 2px;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#f2f6fb;border-radius:6px;cursor:pointer;color:var(--navy)}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sec{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+.sec>h2{font-size:13px;background:#e8eef7;color:var(--navy);padding:6px 10px;border-bottom:1px solid var(--line)}
+.sec .body{padding:8px 10px}
+.row{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:13px}
+.row label{flex:1;cursor:pointer}
+.row input[type=range]{flex:1}
+.row .val{font-size:11px;color:var(--mut);width:30px;text-align:right}
+select,input[type=text]{font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:#fff;max-width:100%}
+.btn{display:inline-block;padding:6px 12px;font-size:13px;font-weight:700;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:6px;cursor:pointer}
+.btn.sub{background:#fff;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:11.5px;color:var(--mut);line-height:1.55;margin-top:6px}
+.warnbox{font-size:11.5px;background:#fff7e6;border:1px solid #e8c87a;border-radius:6px;padding:6px 8px;line-height:1.55;margin-top:6px}
+.legend{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.legend .li{display:flex;align-items:center;gap:7px}
+.sw{width:18px;height:12px;border:1px solid rgba(0,0,0,.25);border-radius:2px;flex:0 0 18px}
+#zoomctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:5px;z-index:5}
+#zoomctl button{width:38px;height:38px;font-size:19px;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.94);border-radius:7px;cursor:pointer;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+#scalebar{position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:5px;padding:3px 8px;font-size:11.5px;color:var(--navy)}
+#coordbar{position:absolute;right:10px;bottom:10px;z-index:5;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:5px;padding:3px 8px;font-size:11.5px;color:var(--navy)}
+#card{position:absolute;left:10px;top:10px;z-index:6;width:320px;max-width:calc(100% - 70px);max-height:calc(100% - 70px);overflow-y:auto;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 18px rgba(15,44,82,.25);padding:12px 14px;display:none}
+#card h3{font-size:15px;color:var(--navy);margin-bottom:4px;padding-right:22px}
+#card .x{position:absolute;right:8px;top:6px;border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
+#card table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+#card th,#card td{border:1px solid var(--line);padding:3px 7px;text-align:left}
+#card th{background:#e8eef7;color:var(--navy);font-weight:700;white-space:nowrap}
+#card .src{font-size:10.5px;color:var(--mut);line-height:1.5;margin-top:6px}
+#animbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:9px;box-shadow:0 3px 12px rgba(15,44,82,.22);padding:8px 12px;display:none;align-items:center;gap:9px;width:min(680px,calc(100% - 20px))}
+#animbar .clock{font-size:14px;font-weight:700;color:var(--navy);white-space:nowrap;min-width:118px;text-align:center}
+#animbar input[type=range]{flex:1}
+#evlog{font-size:12px;line-height:1.5}
+#evlog .ev{border-left:3px solid var(--blue);padding:3px 0 3px 8px;margin:5px 0;background:#f4f8fd}
+#evlog .ev b{color:var(--navy)}
+.kv{font-size:12.5px;line-height:1.6}
+.kv b{color:var(--navy)}
+@media (max-width:760px){
+  #panel{position:absolute;z-index:8;left:0;top:0;bottom:0;width:280px;flex-basis:280px;box-shadow:3px 0 12px rgba(0,0,0,.2);transition:transform .25s}
+  #panel.hide{transform:translateX(-105%)}
+  #main{position:relative}
+}
+#menubtn{display:none}
+@media (max-width:760px){#menubtn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button id="menubtn" class="btn sub" style="padding:4px 10px">☰</button>
+  <div class="logo"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow <span>Moon</span></a></div>
+  <h1>災害シミュレーション 栃木県版</h1>
+  <span class="ver">Ver.20261207.1.00</span>
+  <span class="sub">公表データに基づくハザード確認・過去災害の再現・想定シナリオ表示（完全オフライン動作）</span>
+</header>
+<div id="main">
+  <div id="panel">
+    <div class="tabs">
+      <button id="tab-hazard" class="on">ハザード</button>
+      <button id="tab-past">過去の災害</button>
+      <button id="tab-sim">シミュレーション</button>
+    </div>
+
+    <div id="pane-hazard">
+      <div class="sec"><h2>洪水浸水想定区域（国土数値情報 A31）</h2><div class="body">
+        <div class="row"><input type="checkbox" id="ly-flood" checked><label for="ly-flood">浸水想定区域を表示</label></div>
+        <div class="row"><label style="flex:0 0 52px">規模</label>
+          <select id="flood-scale" style="flex:1">
+            <option value="max" selected>想定最大規模</option>
+            <option value="plan">計画規模</option>
+          </select></div>
+        <div class="row"><label style="flex:0 0 52px">透明度</label><input type="range" id="op-flood" min="10" max="100" value="75"><span class="val" id="op-flood-v">75%</span></div>
+        <div class="row"><input type="checkbox" id="ly-floodold"><label for="ly-floodold">旧公示の区域（鬼怒川・渡良瀬川ほか／深さ区分なし）</label></div>
+        <div class="note">想定最大規模は那珂川・利根川両水系の県管理河川等、計画規模はその一部河川が対象です。鬼怒川・渡良瀬川は国管理河川のため、旧公示データ（深さ区分なし）を別レイヤで表示します。</div>
+      </div></div>
+      <div class="sec"><h2>土砂災害警戒区域（栃木県公表）</h2><div class="body">
+        <div class="row"><input type="checkbox" id="ly-dosha"><label for="ly-dosha">警戒区域を表示</label></div>
+        <div class="row"><input type="checkbox" id="ds-slope" checked><label for="ds-slope">急傾斜地の崩壊（7,709区域）</label></div>
+        <div class="row"><input type="checkbox" id="ds-debris" checked><label for="ds-debris">土石流（3,927区域）</label></div>
+        <div class="row"><input type="checkbox" id="ds-slide" checked><label for="ds-slide">地すべり（255区域）</label></div>
+        <div class="row"><label style="flex:0 0 52px">透明度</label><input type="range" id="op-dosha" min="10" max="100" value="70"><span class="val" id="op-dosha-v">70%</span></div>
+        <div class="warnbox">本データには特別警戒区域（レッドゾーン）の区別が含まれていません。区域内の内訳は栃木県「とちまるマップ」等で確認してください。</div>
+      </div></div>
+      <div class="sec"><h2>那須岳 火山ハザード</h2><div class="body">
+        <div class="row"><input type="checkbox" id="ly-nasu"><label for="ly-nasu">噴石到達範囲の目安（模式図）を表示</label></div>
+        <div class="note">気象庁の噴火警戒レベル判定基準と那須岳火山防災マップに基づく模式表示です。公式ハザードマップそのものではありません。</div>
+      </div></div>
+      <div class="sec"><h2>凡例（浸水深）</h2><div class="body"><div class="legend" id="legend-flood"></div></div></div>
+    </div>
+
+    <div id="pane-past" style="display:none">
+      <div class="sec"><h2>再現する災害</h2><div class="body">
+        <div class="row"><select id="past-event" style="flex:1">
+          <option value="ty2019">2019年 令和元年東日本台風（台風第19号）</option>
+          <option value="eq2011">2011年 東北地方太平洋沖地震</option>
+        </select></div>
+        <div id="past-desc" class="kv"></div>
+        <div class="note">「想定」ではなく、実際に起きた災害の公表記録（実績）を表示します。</div>
+      </div></div>
+      <div class="sec" id="sec-evlog"><h2>経過（2019年台風第19号）</h2><div class="body"><div id="evlog"></div></div></div>
+      <div class="sec"><h2>凡例</h2><div class="body"><div class="legend" id="legend-past"></div></div></div>
+    </div>
+
+    <div id="pane-sim" style="display:none">
+      <div class="sec"><h2>洪水シナリオ（浸水想定の切替）</h2><div class="body">
+        <div class="row"><label style="flex:0 0 52px">水系</label>
+          <select id="sim-system" style="flex:1">
+            <option value="all">全水系</option>
+            <option value="naka">那珂川水系</option>
+            <option value="tone">利根川水系</option>
+          </select></div>
+        <div class="row"><label style="flex:0 0 52px">規模</label>
+          <select id="sim-scale" style="flex:1">
+            <option value="max" selected>想定最大規模（概ね1000年に1回程度）</option>
+            <option value="plan">計画規模</option>
+          </select></div>
+        <div class="note">公表されている浸水想定区域図の規模・水系を切り替えて表示します。本アプリが独自に氾濫計算を行うものではありません。</div>
+      </div></div>
+      <div class="sec"><h2>地震シナリオ（栃木県地震被害想定調査）</h2><div class="body">
+        <div class="row"><select id="sim-eq" style="flex:1"></select></div>
+        <div class="row"><label style="flex:0 0 74px">表示指標</label>
+          <select id="sim-eq-metric" style="flex:1">
+            <option value="total">建物全壊＋半壊（合計）</option>
+            <option value="shake">揺れによる全壊</option>
+            <option value="liq">液状化による全壊</option>
+          </select></div>
+        <div id="sim-eq-desc" class="kv"></div>
+        <div class="note">令和7・8年度 栃木県地震被害想定調査（県公表）の市町別総括表より。ケースは各シナリオの標準ケース（深谷断層帯のみ被害最大ケース）を表示します。</div>
+      </div></div>
+      <div class="sec"><h2>凡例</h2><div class="body"><div class="legend" id="legend-sim"></div></div></div>
+    </div>
+
+    <div class="sec"><h2>地図の表示</h2><div class="body">
+      <div class="row"><input type="checkbox" id="ly-labels" checked><label for="ly-labels">地名・河川名・駅名ラベル</label></div>
+      <div class="row"><input type="checkbox" id="ly-buildings" checked><label for="ly-buildings">建物（拡大時）</label></div>
+      <div class="row"><button class="btn sub" id="btn-home" style="flex:1">栃木県全体に戻る</button></div>
+      <div class="row"><button class="btn sub" id="btn-otawara" style="flex:1">大田原市中心部へ</button></div>
+      <div class="note">地図をクリック／タップすると、その地点のハザード情報（浸水深の区分・土砂災害警戒区域・2011年実績震度など）を表示します。ドラッグで移動、ホイール／ピンチ／＋−ボタンで拡大・縮小できます。</div>
+    </div></div>
+    <div class="note" style="padding:0 2px">データ出典：国土数値情報（国土交通省）／栃木県オープンデータ（BODIK）／栃木県地震被害想定調査／気象庁／OpenStreetMap contributors（ODbL）。本アプリは防災学習・確認用です。実際の避難判断は自治体のハザードマップと気象庁・自治体の発表に従ってください。</div>
+  </div>
+
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <div id="zoomctl">
+      <button id="zin" title="拡大">＋</button>
+      <button id="zout" title="縮小">−</button>
+      <button id="zhome" title="県全体">⌂</button>
+    </div>
+    <div id="card"><button class="x" id="card-x">✕</button><div id="card-body"></div></div>
+    <div id="animbar">
+      <button class="btn" id="anim-play">▶ 再生</button>
+      <span class="clock" id="anim-clock">10/11 12:00</span>
+      <input type="range" id="anim-range" min="0" max="2880" value="0" step="5">
+      <select id="anim-speed"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select>
+    </div>
+    <div id="scalebar">—</div>
+    <div id="coordbar">—</div>
+  </div>
+</div>
+<script src="data/data_boundaries.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

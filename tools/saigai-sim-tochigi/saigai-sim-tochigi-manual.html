@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>災害シミュレーション 栃木県版 取扱説明書 Ver.20261207.1.00</title>
+<style>
+@page{size:A4;margin:18mm 16mm 20mm 16mm;@bottom-center{content:"災害シミュレーション 栃木県版 取扱説明書 Ver.20261207.1.00";font-size:8.5pt;color:#8a97a5}}
+@page{@bottom-right{content:counter(page) " / " counter(pages);font-size:8.5pt;color:#8a97a5}}
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#1a2733;line-height:1.75;font-size:10.5pt}
+.cover{background:#0a1220;color:#fff;padding:56px 44px 44px;border-radius:6px;page-break-after:always}
+.cover .band{background:#1565c0;height:6px;margin:26px -44px 30px}
+.cover .logo{font-size:15pt;font-weight:700;letter-spacing:.04em}
+.cover .logo span{color:#7db3ec}
+.cover h1{font-size:27pt;line-height:1.35;margin:10px 0 6px;color:#fff;border:none;padding:0}
+.cover .sub{font-size:13pt;color:#b9cfe6}
+.cover .badge{display:inline-block;background:#1d4e89;border:1px solid #3a6ea8;border-radius:12px;padding:3px 14px;font-size:10.5pt;margin-top:18px}
+.cover table{margin-top:34px;color:#dbe7f5;font-size:10.5pt}
+.cover td{padding:3px 18px 3px 0;vertical-align:top}
+h1.chap{font-size:17pt;color:#0f2c52;border-bottom:3px solid #1565c0;padding-bottom:5px;margin:30px 0 14px;page-break-after:avoid}
+h1.chap .no{color:#1565c0;margin-right:10px}
+h2{font-size:13pt;color:#0f2c52;border-bottom:1.5px solid #b9cfe6;padding-bottom:3px;margin:22px 0 10px;page-break-after:avoid}
+h3{font-size:11.5pt;color:#0f2c52;border-left:4px solid #1565c0;padding-left:9px;margin:17px 0 8px;page-break-after:avoid}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:9.8pt}
+th,td{border:1px solid #c9d4e2;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#e8eef7;color:#0f2c52}
+td.num,th.num{text-align:right}
+.note{background:#eef4fb;border-left:4px solid #1565c0;padding:9px 13px;margin:11px 0;font-size:10pt}
+.warn{background:#fff7e6;border-left:4px solid #e8a33d;padding:9px 13px;margin:11px 0;font-size:10pt}
+ul,ol{margin:6px 0 6px 20px}
+li{margin:3px 0}
+.small{font-size:9pt;color:#5a6b7d}
+code{background:#eef2f7;padding:1px 5px;border-radius:3px;font-size:9.5pt}
+.kv{font-weight:700;color:#0f2c52}
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="logo">Snow <span>Moon</span></div>
+  <div class="band"></div>
+  <h1>災害シミュレーション<br>栃木県版</h1>
+  <div class="sub">取扱説明書 ― 公表データで見る、栃木県のハザード・過去の災害・想定シナリオ</div>
+  <div class="badge">Ver.20261207.1.00</div>
+  <table>
+    <tr><td>発行</td><td>Snow Moon（https://xsnowmoon.github.io/）</td></tr>
+    <tr><td>動作環境</td><td>Windows 11 PC／Android 14 タブレット／Android 15 スマートフォン（モダンブラウザ）</td></tr>
+    <tr><td>動作方式</td><td>完全オフライン（外部サーバーへの通信なし）</td></tr>
+    <tr><td>利用料</td><td>無料</td></tr>
+  </table>
+  <div class="warn" style="margin-top:36px;color:#1a2733">本アプリは、防災学習と事前の確認を目的とした参考ツールです。表示される区域・数値は公表データの加工・集計によるもので、実際の災害の状況を保証するものではありません。避難の判断は、自治体が公表するハザードマップと、気象庁・自治体からの発表に従ってください。</div>
+</div>
+
+<h1 class="chap"><span class="no">1</span>本アプリについて</h1>
+<p>『災害シミュレーション 栃木県版』は、栃木県に関する公表データ（国・県・市町・気象庁等が公開した資料）を1つの地図アプリに集約し、<span class="kv">「ハザード（想定）」「過去の災害（実績）」「シミュレーション（想定シナリオの切替表示）」</span>の3つのモードで確認できるようにしたものです。地図は栃木県全域から市街地の街路・建物レベルまで拡大でき、任意の地点をクリックすると、その地点に重なるハザード情報をまとめて表示します。</p>
+<h2>1.1 3つのモード</h2>
+<table>
+<tr><th style="width:22%">モード</th><th>内容</th><th style="width:30%">データの性質</th></tr>
+<tr><td>ハザード</td><td>洪水浸水想定区域、土砂災害警戒区域、那須岳の火山ハザード（模式図）を重ねて表示</td><td>公表された「想定」</td></tr>
+<tr><td>過去の災害</td><td>2019年令和元年東日本台風（台風第19号）と2011年東北地方太平洋沖地震について、実際に記録された被害・震度・経過を再現</td><td>公表された「実績」</td></tr>
+<tr><td>シミュレーション</td><td>洪水は水系・規模（計画規模／想定最大規模）の切替、地震は県の被害想定調査のシナリオ別・市町別の建物被害を表示</td><td>公表された「想定」（本アプリ独自の計算ではない）</td></tr>
+</table>
+<div class="note">「過去の災害」と「想定」は性質がまったく異なります。本アプリではモードを分離し、画面上でも常にどちらを表示しているかが分かるようにしています。</div>
+<h2>1.2 完全オフライン動作</h2>
+<p>地図データ・ハザードデータはすべてアプリのフォルダ内に同梱されています。タイルサーバー等の外部サーバーへは一切アクセスしません（検証済み：第8章）。</p>
+
+<h1 class="chap"><span class="no">2</span>画面と操作</h1>
+<h2>2.1 地図操作</h2>
+<ul>
+<li><span class="kv">移動</span>：ドラッグ（マウス／指）</li>
+<li><span class="kv">拡大・縮小</span>：ホイール、ピンチ、右上の＋／−ボタン。県全域（約1:500,000相当）から街路・建物レベルまで連続して拡大できます。拡大するにつれて、細い道路・小河川・建物が段階的に現れます。</li>
+<li><span class="kv">地点情報</span>：地図をクリック／タップすると、その地点の情報カードを表示します（第2.2節）。</li>
+<li><span class="kv">左パネル</span>：モード切替タブと各モードの設定。スマートフォンでは左上の「☰」で開閉します。</li>
+</ul>
+<h2>2.2 地点情報カードの内容</h2>
+<table>
+<tr><th style="width:34%">項目</th><th>内容</th></tr>
+<tr><td>浸水想定（想定最大規模／計画規模）</td><td>その地点が浸水想定区域内であれば、河川名と浸水深の区分（0.5m未満〜5.0m以上）を表示</td></tr>
+<tr><td>旧公示の浸水想定区域</td><td>鬼怒川・渡良瀬川など旧公示データの区域内かどうか（深さ区分なし）</td></tr>
+<tr><td>土砂災害警戒区域</td><td>急傾斜地の崩壊／土石流／地すべりの警戒区域内かどうか</td></tr>
+<tr><td>那須岳（模式）</td><td>茶臼岳山頂からの距離と、模式リングの範囲内かどうか</td></tr>
+<tr><td>2011年地震の実績震度</td><td>その地点の属する市町で観測された最大震度（気象庁発表地点の集計）</td></tr>
+<tr><td>2019年台風19号の住家被害</td><td>その市町の全壊・半壊・一部損壊棟数（県公表）</td></tr>
+<tr><td>地震シナリオ被害（シミュレーションモード時）</td><td>選択中シナリオにおけるその市町の建物被害</td></tr>
+</table>
+<h2>2.3 過去モードのアニメーション（2019年台風19号）</h2>
+<p>画面下部の再生バーで、2019年10月11日12時から13日12時までの経過を再生できます。再生に連動して、県の対応記録（警報・氾濫情報の発表など）が時系列でハイライトされ、氾濫発生情報の発表後は秋山川が赤く強調されます。スライダーを直接動かして任意の時刻に移動することもできます。速度は0.5／1／2／4倍から選べます。市町別の住家被害（結果）は、13日0時以降に色が濃くなっていきます。</p>
+
+<h1 class="chap"><span class="no">3</span>データと出典・加工方法</h1>
+<h2>3.1 使用データの一覧</h2>
+<table>
+<tr><th style="width:26%">データ</th><th style="width:30%">出典</th><th>本アプリでの加工</th></tr>
+<tr><td>行政区域（県・市町界）</td><td>国土数値情報 N03-2024（国土交通省）</td><td>輪郭を約40m精度に簡素化。市町は25市町（データ上28ポリゴン群を市町単位に整理）</td></tr>
+<tr><td>洪水浸水想定区域</td><td>国土数値情報 A31-21_09（国土交通省）。原典は栃木県等が水防法に基づき指定・公表した浸水想定区域</td><td>第3.2節の方法でラスタ化して同梱</td></tr>
+<tr><td>旧公示の浸水想定区域</td><td>国土数値情報 A31-12_09（国土交通省）</td><td>河川別の区域外形ポリゴンを約30m精度に簡素化。深さ区分は含まれない</td></tr>
+<tr><td>土砂災害警戒区域</td><td>栃木県オープンデータ（BODIK）「土砂災害警戒区域」シェープファイル（2026年3月末時点）：急傾斜地の崩壊7,709区域・土石流3,927区域・地すべり255区域</td><td>輪郭を約30m精度に簡素化し、座標を差分符号化して同梱</td></tr>
+<tr><td>道路・河川・建物・地名</td><td>OpenStreetMap（Geofabrik関東地方抽出データ）© OpenStreetMap contributors（ODbL）</td><td>栃木県周辺を抽出。道路は階層別（主要／中位／細部）に分け、拡大レベルに応じて表示。建物は0.05度格子に分割し、表示範囲のみ随時読み込み</td></tr>
+<tr><td>地震シナリオ別被害</td><td>栃木県「令和7・8年度栃木県地震被害想定調査」参考資料1（市町別総括表）</td><td>建物被害表（第6章）を市町別に転記</td></tr>
+<tr><td>2011年実績震度</td><td>気象庁「東北地方太平洋沖地震」震度データ／消防庁資料</td><td>気象庁の震度観測点（発表地点）の最大震度を市町ごとに集計（第5.2節）</td></tr>
+<tr><td>2019年被害・経過・雨量</td><td>栃木県「令和元年東日本台風による被害について」（令和2年10月1日現在）、栃木県県土整備部河川課の対応記録・降雨状況資料、気象庁・宇都宮地方気象台資料</td><td>市町別住家被害、対応時系列、観測地点の雨量を転記（第5.1節）</td></tr>
+<tr><td>那須岳火山ハザード</td><td>気象庁「那須岳の噴火警戒レベル判定基準」、那須岳火山防災マップ（平成26年、黒磯市・那須町・栃木県）</td><td>公表された到達範囲の数値から模式円を描画（第4.3節）</td></tr>
+</table>
+<h2>3.2 浸水想定区域のラスタ化について</h2>
+<p>A31の浸水想定区域は、経度0.0000625度×緯度約0.0000417度（約5.7m×約4.6m）の微小な格子ポリゴンの集合として提供されています。そのままでは容量・描画ともに過大なため、本アプリでは<span class="kv">2×2格子を1セル（約11.4m×約9.3m）に集約し、セル内の最大の浸水深ランクを採用</span>したうえで、河川ごとにランレングス符号化したラスタデータとして同梱しています。表示はこのラスタをそのまま描くため、区域の縁は最大で約11m程度、原典とずれる場合があります。地点情報カードの判定も同じラスタで行います。</p>
+<div class="warn">浸水深ランクは国土数値情報の区分です：1＝0.5m未満、2＝0.5〜1.0m、3＝1.0〜2.0m、4＝2.0〜5.0m、5＝5.0m以上。</div>
+<h2>3.3 地図データの簡素化</h2>
+<p>道路・河川・区域ポリゴンは、表示速度のため階層ごとに約10〜80mの許容誤差で形状を簡素化しています。測量や権利関係の確認には使用できません。建物データはOpenStreetMapの登録状況に依存し、すべての建物が含まれているわけではありません（特に山間部・新築建物）。</p>
+
+<h1 class="chap"><span class="no">4</span>ハザードレイヤの解説</h1>
+<h2>4.1 洪水浸水想定区域</h2>
+<p>水防法に基づき、河川管理者（国・県）が指定・公表した浸水想定区域です。本アプリのA31-21データに含まれる河川は次のとおりです。</p>
+<table>
+<tr><th style="width:24%">水系</th><th>想定最大規模</th><th>計画規模</th></tr>
+<tr><td>那珂川水系</td><td>那珂川、逆川、荒川、内川、箒川、蛇尾川</td><td>逆川、荒川、内川、箒川、蛇尾川</td></tr>
+<tr><td>利根川水系</td><td>田川、思川、姿川、黒川、小貝川、巴波川、永野川、秋山川、旗川、袋川</td><td>田川、巴波川、永野川、秋山川、旗川、袋川</td></tr>
+</table>
+<ul>
+<li><span class="kv">想定最大規模</span>：想定し得る最大規模の降雨（概ね1000年に1回程度）に伴う氾濫を想定した区域。</li>
+<li><span class="kv">計画規模</span>：河川整備の基本となる降雨（河川により概ね100〜150年に1回程度）を想定した区域。</li>
+</ul>
+<div class="warn">鬼怒川・渡良瀬川は国管理河川であり、A31-21（県分）には含まれていません。本アプリでは旧公示データ（A31-12、平成18〜24年頃の公示）による区域外形を「旧公示の区域」レイヤとして別途表示します。このレイヤには浸水深の区分がなく、現在の想定最大規模の区域とは範囲が異なります。最新の区域は国土交通省・県の公表図で確認してください。また、利根川本川・小貝川の国管理区間など、本アプリに含まれない河川・区間があります。</div>
+<h2>4.2 土砂災害警戒区域</h2>
+<p>土砂災害防止法に基づき栃木県が指定した警戒区域（いわゆるイエローゾーン）です。急傾斜地の崩壊7,709区域、土石流3,927区域、地すべり255区域（2026年3月末時点の県オープンデータ）を収録しています。</p>
+<div class="warn">本アプリに収録した県オープンデータには、<span class="kv">特別警戒区域（レッドゾーン）の区別が含まれていません</span>。表示される区域の中に特別警戒区域が含まれる場合があります。区域の種別は、栃木県「とちまるマップ」や各市町のハザードマップで確認してください。</div>
+<h2>4.3 那須岳 火山ハザード（模式図）</h2>
+<p>気象庁「那須岳の噴火警戒レベル判定基準」では、想定火口域は茶臼岳山頂から半径500m（標高1,750m以上の範囲）とされ、大きな噴石の到達範囲は、小規模な噴火では火口域内、中規模の水蒸気噴火で山頂から約1.5km、マグマ噴火で約4kmが目安とされています。本アプリではこの数値を模式円として描いています。</p>
+<div class="warn">これは模式表示であり、那須岳火山防災マップ（平成26年）の公式図そのものではありません。火砕流・融雪型火山泥流は谷地形に沿って流れ、居住地域まで到達し得ることが防災マップで示されています。本アプリの円表示はこれらを表していません。実際の範囲は公式の火山防災マップで確認してください。</div>
+
+<h1 class="chap"><span class="no">5</span>過去の災害（実績の再現）</h1>
+<h2>5.1 2019年 令和元年東日本台風（台風第19号）</h2>
+<p>2019年10月12日に伊豆半島に上陸し関東を通過した台風第19号により、栃木県では死者4名・負傷者23名、住家被害14,079棟（全壊83・半壊5,252・一部損壊8,744）、非住家被害4,569棟、河川の決壊・越水19河川39箇所、土砂崩れ99箇所の被害が発生しました（栃木県「令和元年東日本台風による被害について」令和2年10月1日現在）。</p>
+<h3>雨量（気象庁観測地点の公表値）</h3>
+<table>
+<tr><th>観測地点</th><th class="num">日降水量（10月12日）</th><th class="num">総降水量（10月11日0時〜13日9時）</th></tr>
+<tr><td>奥日光</td><td class="num">481 mm</td><td class="num">512.5 mm</td></tr>
+<tr><td>足尾</td><td class="num">424 mm</td><td class="num">438.5 mm</td></tr>
+<tr><td>土呂部</td><td class="num">—</td><td class="num">424.5 mm</td></tr>
+<tr><td>塩谷</td><td class="num">413.5 mm</td><td class="num">—</td></tr>
+<tr><td>葛生</td><td class="num">410 mm</td><td class="num">—</td></tr>
+<tr><td>宇都宮</td><td class="num">325.5 mm（観測史上最大）</td><td class="num">—</td></tr>
+</table>
+<p>県内19の雨量観測地点すべてで日降水量が200mm以上となりました。また秋山川では、流域平均の24時間雨量が350.8mm（昭和53年以降最大）、秋山台観測所で24時間雨量471mm・時間最大57mmを記録しました（栃木県河川課）。</p>
+<h3>再現の方法と限界</h3>
+<ul>
+<li>市町別の色分けは、県公表の市町別住家被害棟数（全壊＋半壊＋一部損壊）によるものです。付録Aに全市町の数値を掲載します。</li>
+<li>時系列アニメーションは、栃木県県土整備部の対応記録（警報・土砂災害警戒情報・氾濫情報の発表時刻など）に基づきます。</li>
+<li><span class="kv">実際の浸水範囲（実績浸水区域）を示す公表GISデータは得られなかったため、本アプリでは浸水範囲そのものは再現していません。</span>被害棟数・発表経過・雨量の再現に留めています。</li>
+</ul>
+<h2>5.2 2011年 東北地方太平洋沖地震</h2>
+<p>2011年3月11日14時46分、三陸沖を震源とするMw9.0の地震が発生しました。栃木県では全市町で震度5弱以上を観測し、最大は震度6強でした。本アプリの市町別震度は、気象庁の震度観測点（発表地点）で観測された最大震度を市町ごとに集計したものです（付録B）。</p>
+<div class="note">芳賀町では、防災科学技術研究所の強震観測網K-NET芳賀で計測震度6.51（震度7相当）が記録されていますが、気象庁の発表地点ではないため、本アプリの集計（気象庁の公式発表に基づく市町最大）では芳賀町は6弱（祖母井）となります。</div>
+<h2>5.3 再現していない過去災害について</h2>
+<table>
+<tr><th style="width:30%">災害</th><th>再現しない理由</th></tr>
+<tr><td>1949年 今市地震（M6.4）</td><td>被害の中心は今市市（現・日光市）で、震度分布や市町別被害の機械可読な公表データが得られませんでした。当時の記録は気象庁・地震調査研究推進本部の資料等で文章として公表されています。</td></tr>
+<tr><td>1947年 カスリーン台風</td><td>渡良瀬川の決壊等で関東一円に大きな被害がありましたが、栃木県内の市町別浸水範囲を示す公表GISデータが得られませんでした。</td></tr>
+<tr><td>1986年 茂木水害（台風10号）</td><td>那珂川の氾濫で茂木町などに死者6名の被害がありましたが、市町別被害の公表数値を本アプリの形式で確認できませんでした。</td></tr>
+<tr><td>2015年 関東・東北豪雨</td><td>栃木市（巴波川：床上732戸・床下988戸）など一部市町の数値は公表資料で確認できますが、全市町そろった公表表が得られず、部分的な再現は誤解を招くため収録していません。</td></tr>
+</table>
+<p>推測で範囲や数値を作ることはせず、公表データで裏付けられるものだけを収録する方針です。</p>
+
+<h1 class="chap"><span class="no">6</span>地震シナリオ（被害想定）</h1>
+<p>栃木県が令和7・8年度に実施した「栃木県地震被害想定調査」（2026年公表）の想定地震のうち、市町別総括表（建物被害）が公表されている9シナリオを収録しました。各シナリオの標準ケース（発生時刻・季節・風速の組合せ）を表示します。深谷断層帯・綾瀬川断層のみ、市町別表が被害最大ケース（冬18時・最大風速）で公表されているため、そのケースを表示し、画面上にも明記しています。</p>
+<table>
+<tr><th>シナリオ</th><th style="width:14%">規模</th><th style="width:22%">本アプリ表示ケース</th><th class="num" style="width:20%">県全体 全壊＋半壊（表示ケース）</th></tr>
+<tr><td>栃木県庁直下地震（M7.3）</td><td>M7.3</td><td>冬５時・平均風速</td><td class="num">166,325</td></tr>
+<tr><td>日本海溝・千島海溝周辺海溝型地震</td><td>Mw9.0</td><td>冬５時・平均風速</td><td class="num">34,702</td></tr>
+<tr><td>茨城県南部地震</td><td>M7.3</td><td>冬５時・平均風速</td><td class="num">17,911</td></tr>
+<tr><td>関谷断層</td><td>M7.5</td><td>冬５時・平均風速</td><td class="num">23,988</td></tr>
+<tr><td>大久保断層</td><td>M7.0</td><td>冬５時・平均風速</td><td class="num">23,723</td></tr>
+<tr><td>内ノ籠断層</td><td>M6.8</td><td>冬５時・平均風速</td><td class="num">7,234</td></tr>
+<tr><td>片品川左岸断層</td><td>M6.8</td><td>冬５時・平均風速</td><td class="num">1,028</td></tr>
+<tr><td>白河西方断層帯</td><td>M7.0</td><td>冬５時・平均風速</td><td class="num">1,091</td></tr>
+<tr><td>深谷断層帯・綾瀬川断層（関東平野北西縁断層帯）</td><td>M7.9</td><td>冬 18 時・最大風速（被害最大ケース）</td><td class="num">328</td></tr>
+</table>
+<p class="small">※県全体の数値は、本アプリに収録した市町別表の合計です。県の概要版では、各シナリオの最大ケースとして、例えば栃木県庁直下地震（M7.3）で建物全壊・全焼70,968棟・死者3,692人と公表されています（ケースが異なるため本表の合計とは一致しません）。</p>
+<h3>被害の内訳（表示指標）</h3>
+<ul>
+<li><span class="kv">建物全壊＋半壊（合計）</span>：液状化・揺れ・急傾斜地崩壊・火災（焼失）を含む合計。</li>
+<li><span class="kv">揺れによる全壊</span>：地震動そのものによる全壊棟数。</li>
+<li><span class="kv">液状化による全壊</span>：液状化による全壊棟数。</li>
+</ul>
+<p>収録しなかったもの：栃木県庁直下地震のM8.0バリエーション、各市町直下地震（市町ごとに震源を設定するケース群）については、市町別表の形式が本アプリの収録対象と異なる／膨大なため、本バージョンでは収録していません（調査自体は県が公表しています）。また、本アプリは地震動そのもの（震度分布）を計算・表示するものではなく、県が算出した市町別被害棟数の表示に限ります。調査の250mメッシュ震度分布は、機械可読な形式では公表されていません。</p>
+
+<h1 class="chap"><span class="no">7</span>限界と注意事項</h1>
+<ul>
+<li>本アプリは公表データの表示・集計ツールであり、氾濫・地震動などの物理シミュレーションを独自に行うものではありません。</li>
+<li>浸水想定区域は約11mセルへの集約（最大ランク採用）のため、区域の縁は原典と最大で約11m程度ずれる場合があります（第3.2節）。</li>
+<li>土砂災害警戒区域には特別警戒区域の区別が含まれていません（第4.2節）。</li>
+<li>那須岳の表示は公表数値に基づく模式円であり、公式ハザードマップではありません（第4.3節）。</li>
+<li>鬼怒川・渡良瀬川等の浸水想定は旧公示の区域外形のみで、浸水深の区分がありません（第4.1節）。</li>
+<li>2019年台風19号の実際の浸水範囲は再現していません（第5.1節）。</li>
+<li>OpenStreetMapの建物・道路は登録状況に依存し、欠けや誤りがあり得ます。</li>
+<li>地点情報カードの「区域内／外」の判定は、本アプリに同梱した加工データに基づく参考情報です。土地の購入・建築・保険等の判断には、必ず公式のハザードマップと自治体への確認を行ってください。</li>
+</ul>
+
+<h1 class="chap"><span class="no">8</span>検証について</h1>
+<p>本バージョンでは次の検証を行いました。</p>
+<ul>
+<li>実ブラウザ（Chromium）での起動・全モード切替・全コントロールの操作確認。ページエラー0件。</li>
+<li>アプリ動作中の外部ネットワークリクエスト0件（完全オフラインの確認）。</li>
+<li>大田原市中心部まで拡大し、街路・建物が表示されること、地点情報カードで浸水想定・土砂災害の判定が表示されることを確認。</li>
+<li>2019年アニメーションの再生・スライダー操作・速度切替の確認。</li>
+<li>収録数値の照合：地震シナリオの市町別表は県公表PDFの表と照合。2019年被害は県公表表の合計（全壊83・半壊5,252・一部損壊8,744）と一致することを確認。</li>
+</ul>
+<p class="small">検証環境の数値は検証用PC上のものであり、実機（タブレット等）での描画速度を保証するものではありません。</p>
+
+<h1 class="chap"><span class="no">9</span>バージョン情報</h1>
+<table>
+<tr><th style="width:22%">バージョン</th><th style="width:16%">日付</th><th>内容</th></tr>
+<tr><td>Ver.20261207.1.00</td><td>2026-12-07</td><td>初版。栃木県全域のベクトル地図（道路・河川・建物）、洪水浸水想定区域（A31）、土砂災害警戒区域、那須岳模式ハザード、過去再現2件（2019年台風第19号・2011年東北地方太平洋沖地震）、地震シナリオ9件を収録。</td></tr>
+</table>
+<p>制作：Snow Moon（https://xsnowmoon.github.io/）／地図データ © OpenStreetMap contributors（ODbL）／国土数値情報（国土交通省）／栃木県オープンデータ。</p>
+
+<h1 class="chap"><span class="no">付録A</span>2019年台風第19号 市町別住家被害（栃木県公表）</h1>
+<table>
+<tr><th>市町</th><th class="num">全壊（棟）</th><th class="num">半壊（棟）</th><th class="num">一部損壊（棟）</th><th class="num">合計（棟）</th></tr>
+<tr><td>宇都宮市</td><td class="num">2</td><td class="num">429</td><td class="num">725</td><td class="num">1,156</td></tr>
+<tr><td>足利市</td><td class="num">0</td><td class="num">433</td><td class="num">412</td><td class="num">845</td></tr>
+<tr><td>栃木市</td><td class="num">14</td><td class="num">2,847</td><td class="num">5,141</td><td class="num">8,002</td></tr>
+<tr><td>佐野市</td><td class="num">8</td><td class="num">1,045</td><td class="num">1,332</td><td class="num">2,385</td></tr>
+<tr><td>鹿沼市</td><td class="num">9</td><td class="num">77</td><td class="num">573</td><td class="num">659</td></tr>
+<tr><td>日光市</td><td class="num">0</td><td class="num">9</td><td class="num">19</td><td class="num">28</td></tr>
+<tr><td>小山市</td><td class="num">0</td><td class="num">248</td><td class="num">316</td><td class="num">564</td></tr>
+<tr><td>真岡市</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">6</td></tr>
+<tr><td>大田原市</td><td class="num">0</td><td class="num">0</td><td class="num">24</td><td class="num">24</td></tr>
+<tr><td>矢板市</td><td class="num">0</td><td class="num">7</td><td class="num">9</td><td class="num">16</td></tr>
+<tr><td>那須塩原市</td><td class="num">0</td><td class="num">0</td><td class="num">16</td><td class="num">16</td></tr>
+<tr><td>さくら市</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">3</td></tr>
+<tr><td>那須烏山市</td><td class="num">41</td><td class="num">119</td><td class="num">59</td><td class="num">219</td></tr>
+<tr><td>下野市</td><td class="num">0</td><td class="num">8</td><td class="num">23</td><td class="num">31</td></tr>
+<tr><td>上三川町</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">6</td></tr>
+<tr><td>益子町</td><td class="num">0</td><td class="num">0</td><td class="num">7</td><td class="num">7</td></tr>
+<tr><td>茂木町</td><td class="num">8</td><td class="num">20</td><td class="num">14</td><td class="num">42</td></tr>
+<tr><td>市貝町</td><td class="num">0</td><td class="num">0</td><td class="num">5</td><td class="num">5</td></tr>
+<tr><td>芳賀町</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>壬生町</td><td class="num">0</td><td class="num">3</td><td class="num">8</td><td class="num">11</td></tr>
+<tr><td>野木町</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>塩谷町</td><td class="num">0</td><td class="num">1</td><td class="num">9</td><td class="num">10</td></tr>
+<tr><td>高根沢町</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td class="num">2</td></tr>
+<tr><td>那須町</td><td class="num">0</td><td class="num">6</td><td class="num">32</td><td class="num">38</td></tr>
+<tr><td>那珂川町</td><td class="num">1</td><td class="num">0</td><td class="num">3</td><td class="num">4</td></tr>
+<tr><th>県合計</th><th class="num">83</th><th class="num">5,252</th><th class="num">8,744</th><th class="num">14,079</th></tr>
+</table>
+<p class="small">出典：栃木県「令和元年東日本台風による被害について」（令和2年10月1日現在）。このほか非住家被害4,569棟、死者4名・負傷者23名。</p>
+
+<h1 class="chap"><span class="no">付録B</span>2011年東北地方太平洋沖地震 市町別最大震度（気象庁発表地点の集計）</h1>
+<table>
+<tr><th style="width:20%">震度</th><th>市町</th></tr>
+<tr><td>6強</td><td>宇都宮市、真岡市、大田原市、市貝町、高根沢町</td></tr>
+<tr><td>6弱</td><td>那須塩原市、那須烏山市、那須町、那珂川町、芳賀町</td></tr>
+<tr><td>5強</td><td>足利市、栃木市、佐野市、鹿沼市、日光市、小山市、矢板市、さくら市、下野市、上三川町、益子町、茂木町</td></tr>
+<tr><td>5弱</td><td>壬生町、野木町、塩谷町</td></tr>
+</table>
+<p class="small">気象庁の震度観測点（発表地点）の最大値を市町ごとに集計。芳賀町のK-NET観測（計測震度6.51）については第5.2節の注記を参照。</p>
+</body>
+</html>
