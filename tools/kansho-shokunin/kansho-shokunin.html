@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>緩衝職人 Ver.20261207.1.02 | Snow Moon</title>
+<title>緩衝職人 Ver.20261207.1.06 | Snow Moon</title>
 <style>
 :root{--bg:#0e1319;--panel:#18202b;--panel2:#1f2937;--ink:#e8edf3;--muted:#9aa7b5;--line:#2c3949;--accent:#4da3ff;--accent2:#ffb454;--ok:#3ecf6f;--warn:#ffc44d;--bad:#ff6b5e;--radius:12px}
 *{box-sizing:border-box}
@@ -47,6 +47,11 @@ td.l,th.l{text-align:left}
 .banner.ok{background:#12351f;border:1px solid var(--ok)}
 .banner.warn{background:#3a2f10;border:1px solid var(--warn)}
 .banner.bad{background:#3d1712;border:1px solid var(--bad)}
+.banner.bt{background:#4a0d16;border:2px dashed #ff5252;color:#ffd7d7}
+.gradbar{display:inline-block;width:170px;height:10px;border-radius:5px;vertical-align:middle;background:linear-gradient(90deg,hsl(240,95%,50%),hsl(180,95%,50%),hsl(120,95%,50%),hsl(60,95%,50%),hsl(0,95%,50%))}
+.gradbar.dmg{background:linear-gradient(90deg,hsl(120,95%,50%),hsl(60,95%,50%),hsl(0,95%,50%))}
+#dmgBadge:empty{display:none}
+#freeAngleBox{border:1px solid var(--line,#2c3949);border-radius:10px;padding:8px 12px;margin:8px 0}
 #view3d{width:100%;height:440px;background:#0a0e13;border-radius:10px;touch-action:none;position:relative}
 #view3d canvas{display:block}
 .chartbox{background:#0b0f14;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0}
@@ -84,7 +89,7 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
 </head>
 <body>
 <header>
-  <h1>🧸 緩衝職人</h1><span class="ver">Ver.20261207.1.02</span>
+  <h1>🧸 緩衝職人</h1><span class="ver">Ver.20261207.1.06</span>
   <span class="note">緩衝包装設計シミュレーター（完全オフライン）| <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:var(--accent)">Snow Moon</a></span>
   <span class="sp"></span>
   <button id="btnHelp">？ ヘルプ・計算方法</button>
@@ -106,6 +111,7 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
       <input type="number" id="pH" value="200" min="1" step="1" style="width:5.2em"></div>
     <div class="row"><label>許容加速度 (G)</label><input type="number" id="pAllowG" value="60" min="1" step="1">
       <span class="note">製品の脆弱性（壊れ始める衝撃加速度）</span></div>
+    <div class="row"><label>製品の形状</label><select id="shapeSel"><option value="box" selected>汎用（直方体）</option><optgroup label="パネル・IT機器"><option value="tv">テレビ</option><option value="monitor">PCモニター</option><option value="hdd">HDD／SSD</option><option value="laptop">ノートPC</option><option value="pctower">デスクトップPC（タワー）</option><option value="minipc">ミニPC</option><option value="server">サーバー（ラック型）</option><option value="nas">NAS</option><option value="ups">UPS</option><option value="printer">プリンター</option><option value="printerMfp">プリンター（複合機）</option><option value="scanner">スキャナー</option><option value="projector">プロジェクター</option><option value="console">ゲーム機</option><option value="router">Wi-Fiルーター</option><option value="solar">太陽光パネル</option></optgroup><optgroup label="家電"><option value="fridge">冷蔵庫</option><option value="washerV">洗濯機（縦型）</option><option value="washerD">洗濯機（ドラム式）</option><option value="microwave">電子レンジ／オーブンレンジ</option><option value="vacuum">掃除機（キャニスター）</option><option value="robotvac">ロボット掃除機</option><option value="acIn">エアコン室内機</option><option value="acOut">エアコン室外機</option><option value="purifier">空気清浄機</option><option value="ricecooker">炊飯器</option><option value="dishwasher">食器洗い乾燥機</option><option value="waterserver">ウォーターサーバー</option><option value="sewing">ミシン</option></optgroup><optgroup label="精密・医療"><option value="emscope">電子顕微鏡</option><option value="microscope">光学顕微鏡</option><option value="endoscope">内視鏡システム</option><option value="usport">超音波診断装置（ポータブル）</option><option value="uscart">超音波診断装置（据置）</option><option value="spectro">分光光度計</option><option value="scope">オシロスコープ</option><option value="balance">精密電子天秤</option><option value="centrifuge">遠心分離機</option><option value="incubator">インキュベーター</option><option value="ecg">心電計</option><option value="medpump">輸液ポンプ</option></optgroup><optgroup label="楽器"><option value="pianoU">アップライトピアノ</option><option value="pianoG">グランドピアノ</option><option value="guitar">アコースティックギター</option><option value="violin">バイオリン</option><option value="cello">チェロ</option><option value="trumpet">トランペット</option><option value="drum">ドラムセット</option><option value="keyboard">電子キーボード</option></optgroup><optgroup label="ガラス・陶器・酒類・美術"><option value="wine6">ワインボトル 6本ケース</option><option value="wine12">ワインボトル 12本ケース</option><option value="sake6">日本酒 一升瓶 6本ケース</option><option value="glasses">グラスセット</option><option value="dishes">陶器 食器セット</option><option value="vase">花瓶</option><option value="aquarium">ガラス水槽</option><option value="chandelier">シャンデリア</option><option value="mirror">姿見（鏡）</option><option value="picture">額装絵画</option><option value="scroll">掛軸</option><option value="sculpture">ブロンズ彫刻</option></optgroup><optgroup label="工業製品"><option value="motor">モーター</option><option value="pump">ポンプ</option><option value="die">金型</option><option value="reducer">減速機</option><option value="compressor">エアコンプレッサー</option><option value="panel">制御盤</option><option value="spindle">主軸ユニット</option><option value="valves">油圧バルブセット</option><option value="bearing">ベアリング</option></optgroup><optgroup label="車両・スポーツ・その他"><option value="car">乗用車</option><option value="kei">軽自動車</option><option value="bike">バイク</option><option value="scooter">スクーター</option><option value="bicycle">自転車</option><option value="drone">産業用ドローン</option><option value="printer3d">3Dプリンター</option><option value="powerstation">ポータブル電源</option><option value="tent">キャンプテント</option><option value="rodcase">釣竿ケース</option><option value="golfbag">ゴルフバッグ</option><option value="ski">スキー板</option><option value="surfboard">サーフボード</option></optgroup></select><span class="note">3D 表示・落下アニメーション・レポートで使う製品の形です。プリセット適用で自動設定されます。外形寸法は寸法欄のまま変わりません</span></div>
     <div class="row"><label>3Dモデル読込</label>
       <button id="btnImpFile">OBJ / STL を開く</button>
       <input type="file" id="fileImp" accept=".obj,.stl" style="display:none">
@@ -233,10 +239,38 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
       <button id="btnRewind">⏮ 最初から</button>
       <button id="btnViewReset">🎥 視点リセット</button>
       <label style="min-width:0">姿勢</label>
-      <select id="animOri"><option value="face">面落下</option><option value="edge">陵落下</option><option value="corner">角落下</option></select>
+      <select id="animOri"><option value="face">面落下</option><option value="edge">陵落下</option><option value="corner">角落下</option><option value="free">自由角度</option></select>
       <label style="min-width:0">速度</label>
       <select id="animSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
       <span class="note" id="animState">ドラッグで回転、ホイール／ピンチでズーム（再生中も操作できます）。衝撃の瞬間はスローモーション表示です。</span>
+    </div>
+    <div class="row">
+      <label style="min-width:0"><input type="checkbox" id="contourOn" checked> コンター表示（緩衝材のひずみ）</label>
+      <span class="note" id="contourLegend">ひずみ ε <span class="gradbar"></span> 0（青）→ 0.90（赤）</span>
+      <label style="min-width:0"><input type="checkbox" id="dmgOn" checked> 製品ダメージ表示</label>
+      <span class="note" id="dmgLegend">最大G／許容G <span class="gradbar dmg"></span> 小（緑）→ 1.0（赤）</span>
+    </div>
+    <div id="dmgBadge"></div>
+    <div id="freeAngleBox" style="display:none">
+      <div class="row"><b style="color:var(--accent)">自由角度</b>
+        <span class="note">落下姿勢を角度で直接指定します。姿勢プリセットのボタンで面・稜・角の角度を一発設定できます。</span></div>
+      <div class="row"><label>姿勢プリセット</label>
+        <button id="btnPoseFace" type="button">面（0°）</button>
+        <button id="btnPoseEdge" type="button">稜</button>
+        <button id="btnPoseCorner" type="button">角</button></div>
+      <div class="row"><label>方位角（°）</label>
+        <input type="range" id="freeAzR" min="0" max="360" step="1" value="0" style="width:180px">
+        <input type="number" id="freeAz" value="0" min="0" max="360" step="1">
+        <span class="note">鉛直軸まわりの回転（向き）</span></div>
+      <div class="row"><label>傾きX（°）</label>
+        <input type="range" id="freeTxR" min="-90" max="90" step="1" value="0" style="width:180px">
+        <input type="number" id="freeTx" value="0" min="-90" max="90" step="1">
+        <span class="note">X軸まわりの傾き（前後）</span></div>
+      <div class="row"><label>傾きZ（°）</label>
+        <input type="range" id="freeTzR" min="-90" max="90" step="1" value="0" style="width:180px">
+        <input type="number" id="freeTz" value="0" min="-90" max="90" step="1">
+        <span class="note">Z軸まわりの傾き（左右）</span></div>
+      <div class="note" id="freeBasis"></div>
     </div>
   </div></section>
 
@@ -56574,6 +56608,7 @@ const PRESETS = [
 const PRESET_H = {"冷蔵庫（小型 150L級）": 20, "冷蔵庫（大型 500L級）": 15, "洗濯機（ドラム式）": 15, "エアコン室外機": 20, "電子顕微鏡": 20, "超音波診断装置（据置）": 15, "アップライトピアノ": 15, "グランドピアノ（脚・ペダル別梱）": 15, "中型モーター（5kW級）": 15, "金型（プレス用・小型）": 15, "乗用車（通常輸送・衝撃評価）": 15, "軽自動車（通常輸送・衝撃評価）": 15, "大型バイク（クレート梱包）": 15, "中型バイク（クレート梱包）": 15, "スクーター（クレート梱包）": 15}; // 規格区分による推奨落下高さ(cm)
 const PRESET_FW = {"ノートPC 13型": 40, "ノートPC 15型": 40, "アップライトピアノ": 40, "グランドピアノ（脚・ペダル別梱）": 40, "姿見（大型鏡）": 40, "大型バイク（クレート梱包）": 40, "中型バイク（クレート梱包）": 40, "スクーター（クレート梱包）": 40, "自転車（輪行箱）": 40, "太陽光パネル（1枚）": 40}; // フレーム幅(mm)
 /* 車両パラシュート投下は特殊パターンとして別枠（applyPreset で分岐） */
+const SHAPE_OF = {"テレビ 24型": "tv", "テレビ 32型": "tv", "テレビ 40型": "tv", "テレビ 43型": "tv", "テレビ 50型": "tv", "テレビ 55型": "tv", "テレビ 65型": "tv", "テレビ 75型": "tv", "PCモニター 24型": "monitor", "PCモニター 27型": "monitor", "PCモニター 32型": "monitor", "冷蔵庫（小型 150L級）": "fridge", "冷蔵庫（大型 500L級）": "fridge", "洗濯機（縦型）": "washerV", "洗濯機（ドラム式）": "washerD", "電子レンジ": "microwave", "オーブンレンジ": "microwave", "掃除機（キャニスター）": "vacuum", "ロボット掃除機": "robotvac", "エアコン室内機": "acIn", "エアコン室外機": "acOut", "空気清浄機": "purifier", "炊飯器（5.5合）": "ricecooker", "食器洗い乾燥機（卓上）": "dishwasher", "ウォーターサーバー": "waterserver", "ミシン": "sewing", "HDD 3.5インチ（単体）": "hdd", "HDD 2.5インチ（単体）": "hdd", "SSD（2.5インチ）": "hdd", "ノートPC 13型": "laptop", "ノートPC 15型": "laptop", "デスクトップPC（タワー）": "pctower", "ミニPC": "minipc", "サーバー 1U ラック型": "server", "サーバー タワー型": "pctower", "NAS（4ベイ・HDD搭載）": "nas", "UPS（小型無停電電源）": "ups", "プリンター（インクジェット）": "printer", "プリンター（レーザー複合機）": "printerMfp", "スキャナー（フラットベッド）": "scanner", "プロジェクター": "projector", "家庭用ゲーム機": "console", "Wi-Fiルーター": "router", "電子顕微鏡": "emscope", "光学顕微鏡（研究用）": "microscope", "内視鏡システム（スコープ）": "endoscope", "超音波診断装置（ポータブル）": "usport", "超音波診断装置（据置）": "uscart", "分光光度計": "spectro", "オシロスコープ": "scope", "精密電子天秤": "balance", "遠心分離機（卓上）": "centrifuge", "インキュベーター（小型）": "incubator", "心電計": "ecg", "輸液ポンプ": "medpump", "アップライトピアノ": "pianoU", "グランドピアノ（脚・ペダル別梱）": "pianoG", "アコースティックギター": "guitar", "バイオリン": "violin", "チェロ": "cello", "トランペット": "trumpet", "ドラムセット（分割梱包・1箱）": "drum", "電子キーボード（61鍵）": "keyboard", "ワインボトル 6本ケース": "wine6", "ワインボトル 12本ケース": "wine12", "日本酒 一升瓶 6本ケース": "sake6", "ガラス器セット（コップ類）": "glasses", "陶器 食器セット": "dishes", "花瓶（大型・陶磁器）": "vase", "ガラス水槽（60cm）": "aquarium", "シャンデリア（照明器具）": "chandelier", "姿見（大型鏡）": "mirror", "小型モーター（0.75kW級）": "motor", "中型モーター（5kW級）": "motor", "ポンプ（渦巻き）": "pump", "金型（プレス用・小型）": "die", "減速機": "reducer", "エアコンプレッサー（小型）": "compressor", "制御盤（小型）": "panel", "主軸ユニット（工作機械部品）": "spindle", "油圧バルブセット（箱）": "valves", "ベアリング（大型・単体）": "bearing", "乗用車（通常輸送・衝撃評価）": "car", "軽自動車（通常輸送・衝撃評価）": "kei", "大型バイク（クレート梱包）": "bike", "中型バイク（クレート梱包）": "bike", "スクーター（クレート梱包）": "scooter", "自転車（輪行箱）": "bicycle", "絵画（額装・中型）": "picture", "絵画（額装・大型）": "picture", "掛軸（桐箱入り）": "scroll", "ブロンズ彫刻（中型）": "sculpture", "ゴルフバッグ（クラブ一式）": "golfbag", "スキー板（ペア）": "ski", "サーフボード": "surfboard", "キャンプテント（一式）": "tent", "釣竿（ロッドケース）": "rodcase", "産業用ドローン（大型）": "drone", "3Dプリンター": "printer3d", "太陽光パネル（1枚）": "solar", "ポータブル電源（蓄電池）": "powerstation"}; // プリセット名 → 製品形状（1.04）
 const AIRDROP_PRESET = {name:'車両 パラシュート投下（空挺投下）', m:1800, L:4200, W:1900, H:1600, G:12, place:'corner', mat:'honeyL', t:600, pa:800, pb:600,
   note:'投下プラットフォーム＋紙ハニカム緩衝の代表シナリオ。入力は降下速度（標準 7.5 m/s）。緩衝材は全面ではなく要所のパッド配置（800×600 mm×4）とし、姿勢は底面のみで評価します。値は公開資料の代表値。'};
 
@@ -56702,11 +56737,12 @@ function readState(){
   else if(place==='corner') areaFace = 4*num('padA',100)*num('padB',100)/100;
   else { const fw=num('frameW',60); areaFace = Math.max(10,(L*W-(L-2*fw)*(W-2*fw))/100); }
   return {
-    name:$('pName').value, mass:num('pMass',10), L, W, H, allowG:num('pAllowG',60),
+    name:$('pName').value, shape:($('shapeSel') ? $('shapeSel').value : 'box'), mass:num('pMass',10), L, W, H, allowG:num('pAllowG',60),
     mode, vel, Hcm, mat, place, t,
     areaFace, fEdge:num('fEdge',0.5), fCorner:num('fCorner',0.25),
     nDrops:Math.max(1,Math.round(num('nDrops',1))), kTemp:num('kTemp',1), kHum:num('kHum',1),
     ori:{face:$('oriFace').checked, edge:$('oriEdge').checked, corner:$('oriCorner').checked},
+    free:{az:num('freeAz',0), tx:num('freeTx',0), tz:num('freeTz',0)},
     zeta:num('vibZeta',0.08), creepDays:num('creepDays',30),
   };
 }
@@ -56735,6 +56771,27 @@ function evalAll(st){
   return out;
 }
 function worstOf(res){ let w=null; for(const k in res) if(!w || res[k].Gc>w.Gc) w=res[k]; return w; }
+
+/* ================= 自由角度の評価（近似） =================
+   合成傾き θ（製品底面の法線と鉛直のなす角）に対し、有効受圧面積係数 f を
+   標準姿勢のアンカー（θ=0°→面 f=1、θ=24.07°→稜 f=fEdge、θ=54.74°→角 f=fCorner）で
+   線形補間して評価する近似モデル。θ は方位角に依らず cosθ = cos(tx)・cos(tz)。
+   54.74°（体対角線方向）以上は角係数で頭打ち。厳密な解析ではなく近似である旨を UI とマニュアルに明記する。 */
+let lastFree = null;
+function freeAngleEval(st){
+  const tx = st.free.tx*Math.PI/180, tz = st.free.tz*Math.PI/180;
+  const cosT = Math.min(1, Math.max(-1, Math.cos(tx)*Math.cos(tz)));
+  const theta = Math.acos(cosT)*180/Math.PI;
+  const A2 = 24.07, A3 = 54.7356;
+  let f, seg;
+  if(theta <= 0.01){ f = 1; seg = '面そのもの'; }
+  else if(theta < A2){ f = 1 + (st.fEdge - 1)*(theta/A2); seg = '面〜稜の間'; }
+  else if(Math.abs(theta - A2) <= 0.01){ f = st.fEdge; seg = '稜そのもの'; }
+  else if(theta < A3){ f = st.fEdge + (st.fCorner - st.fEdge)*((theta - A2)/(A3 - A2)); seg = '稜〜角の間'; }
+  else { f = st.fCorner; seg = theta < A3 + 0.01 ? '角そのもの' : '角（係数は角で頭打ち）'; }
+  const r = evalArea(st, st.areaFace*f);
+  return {...r, theta, f, seg, az: st.free.az, txDeg: st.free.tx, tzDeg: st.free.tz};
+}
 
 /* 振動：静的たわみ・固有振動数・伝達率 */
 function vibAnalysis(st){
@@ -56925,6 +56982,11 @@ function renderResults(st, res){
   $('kRepVal').textContent = '×'+fmt(repFactor(st.mat, st.nDrops),2);
   $('dVelEq').textContent = fmt((num('dVel',3)*100)**2/(2*981),0);
   if(!worst){ $('resBanner').innerHTML=''; $('resTable').innerHTML='<div class="note">評価する姿勢が選択されていません。</div>'; $('seqTable').innerHTML=''; return; }
+  if($('freeBasis')){
+    $('freeBasis').textContent = lastFree
+      ? `評価方法（近似）：方位 ${fmt(lastFree.az,0)}°／傾きX ${fmt(lastFree.txDeg,0)}°／傾きZ ${fmt(lastFree.tzDeg,0)}° → 合成傾き θ=${fmt(lastFree.theta,1)}°。有効受圧面積係数 f=${fmt(lastFree.f,3)}（面 1.0／稜 ${fmt(st.fEdge,2)}／角 ${fmt(st.fCorner,2)} を θ で線形補間、「${lastFree.seg}」として評価）。任意角度の厳密な評価ではなく近似です。`
+      : '';
+  }
   const cls = worst.judge==='ok'?'ok':(worst.judge==='warn'?'warn':'bad');
   $('resBanner').innerHTML = `<div class="banner ${cls}">最悪ケース：${ORI_LABEL[worst.ori]} 最大加速度 ${fmt(worst.Gc,1)} G（許容 ${st.allowG} G）／ 余裕率 ${fmt(worst.margin,0)}% ${worst.bottoming?'／ ⚠ 底づき（緩衝材が潰れきっています）':''} — ${JUDGE_TXT[worst.judge]}</div>`;
   let h = `<table><tr><th class="l">姿勢</th><th>受圧面積<br>(cm²)</th><th>静的応力<br>(kgf/cm²)</th><th>最大ひずみ</th><th>圧縮量<br>(mm)</th><th>衝撃後<br>残存厚さ(mm)</th><th>最大G<br>(補正前)</th><th>補正<br>係数</th><th>最大G<br>(補正後)</th><th>余裕率</th><th>判定</th></tr>`;
@@ -56933,6 +56995,13 @@ function renderResults(st, res){
   }
   h += '</table>';
   h += `<div class="note">衝撃パルス持続時間（最悪姿勢・半正弦波近似）：約 ${fmt(worst.pulseT,1)} ms ／ 衝突速度 ${fmt(Math.sqrt(2*9.81*st.Hcm/100),2)} m/s ／ 補正係数内訳：繰り返し ×${fmt(worst.kRep,2)}・温度 ×${fmt(st.kTemp,2)}・温湿度 ×${fmt(st.kHum,2)}</div>`;
+  if(lastFree){
+    const fr = lastFree;
+    h += `<h3 style="margin:12px 0 4px;color:var(--accent)">自由角度の評価（近似）</h3>`;
+    h += `<table><tr><th class="l">姿勢</th><th>合成傾き<br>θ</th><th>有効面積<br>係数 f</th><th>受圧面積<br>(cm²)</th><th>静的応力<br>(kgf/cm²)</th><th>最大ひずみ</th><th>最大G<br>(補正後)</th><th>余裕率</th><th>判定</th></tr>`;
+    h += `<tr><td class="l">自由角度（方位 ${fmt(fr.az,0)}°／傾きX ${fmt(fr.txDeg,0)}°／傾きZ ${fmt(fr.tzDeg,0)}°）</td><td>${fmt(fr.theta,1)}°</td><td>${fmt(fr.f,3)}</td><td>${fmt(fr.A,0)}</td><td>${fmt(fr.ss,3)}</td><td>${fmt(fr.eps,2)}${fr.bottoming?'（底づき）':''}</td><td><b>${fmt(fr.Gc,1)}</b></td><td>${fmt(fr.margin,0)}%</td><td>${JUDGE_TXT[fr.judge]}</td></tr></table>`;
+    h += `<div class="note">自由角度の評価方法：合成傾き θ に対し、有効受圧面積係数を標準姿勢のアンカー（θ=0°→面 f=1、θ=24.07°→稜 f=${fmt(st.fEdge,2)}、θ=54.74°→角 f=${fmt(st.fCorner,2)}）で線形補間し、「${fr.seg}」として評価した近似値です。任意角度の衝撃を厳密に解いたものではありません。${fr.Gc > worst.Gc ? `なお、この自由角度の最大 G（${fmt(fr.Gc,1)}）は標準姿勢の最悪（${fmt(worst.Gc,1)} G）を上回っています。` : ''}</div>`;
+  }
   $('resTable').innerHTML = h;
   // 系列評価
   const seqMode = $('seqSel').value;
@@ -56975,9 +57044,889 @@ function boxMesh(w,h,d,color,opts={}){
 }
 function disposeGroup(g){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material && o.material.dispose) o.material.dispose(); }); }
 
+let boxGroup = null, boxShell = null, boxEdges = null;
+/* 外箱の表示（表示／透明／非表示）を、再構築を待たず現在のシーンへ直接反映する */
+function applyBoxMode(){
+  if(!boxGroup) return;
+  const mode = $('boxMode') ? $('boxMode').value : 'show';
+  boxGroup.visible = mode !== 'hide';
+  if(boxShell) boxShell.material.opacity = mode==='ghost' ? 0.06 : 0.30;
+  if(boxEdges){ boxEdges.material.transparent = mode==='ghost'; boxEdges.material.opacity = mode==='ghost' ? 0.35 : 1; boxEdges.material.needsUpdate = true; }
+}
+/* 組立外形（製品 ∪ 緩衝材）の外接範囲 [mm]。緩衝材は製品表面に密着して配置される前提で、箱はこの外側に置く */
+function assemblyExtents(st){
+  const t = st.t;
+  let x0=-st.L/2, x1=st.L/2, z0=-st.W/2, z1=st.W/2, y1=t+st.H; // 製品本体（上面まで）
+  if(st.place==='free'){
+    let topMax = 0;
+    for(const b of freeBlocks){
+      if(b.f==='bottom'){ x0=Math.min(x0,b.u-b.a/2); x1=Math.max(x1,b.u+b.a/2); z0=Math.min(z0,b.v-b.b/2); z1=Math.max(z1,b.v+b.b/2); }
+      else if(b.f==='top'){ x0=Math.min(x0,b.u-b.a/2); x1=Math.max(x1,b.u+b.a/2); z0=Math.min(z0,b.v-b.b/2); z1=Math.max(z1,b.v+b.b/2); topMax=Math.max(topMax,b.t); }
+      else if(b.f==='sideXp'){ x1=Math.max(x1, st.L/2+b.t); z0=Math.min(z0,b.u-b.a/2); z1=Math.max(z1,b.u+b.a/2); }
+      else if(b.f==='sideXn'){ x0=Math.min(x0,-st.L/2-b.t); z0=Math.min(z0,b.u-b.a/2); z1=Math.max(z1,b.u+b.a/2); }
+      else if(b.f==='sideZp'){ z1=Math.max(z1, st.W/2+b.t); x0=Math.min(x0,b.u-b.a/2); x1=Math.max(x1,b.u+b.a/2); }
+      else if(b.f==='sideZn'){ z0=Math.min(z0,-st.W/2-b.t); x0=Math.min(x0,b.u-b.a/2); x1=Math.max(x1,b.u+b.a/2); }
+    }
+    y1 = t + st.H + topMax;
+  } else {
+    y1 = t + st.H + t; // 上面パッド（厚さ t）が製品に密着
+  }
+  return {x0, x1, z0, z1, y0:0, y1};
+}
+
+/* ================================================================
+   製品形状ビルダー（Ver.20261207.1.05）
+   buildProductShape(kind, L, W, H) — L,W,H はメートル。
+   原点＝製品中心、x:[-L/2,L/2]（長さ）, y:[-H/2,H/2]（高さ）, z:[-W/2,W/2]（奥行）。
+   正面は +Z。外形寸法（バウンディングボックス）が L×W×H に一致するよう
+   各形状を組み立てる。THREE のみを参照する自己完結関数
+   （レポート出力時に toString() で埋め込むため、外部参照は禁止）。
+   ================================================================ */
+function buildProductShape(kind, L, W, H){
+  const g = new THREE.Group();
+  const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({color, roughness:0.55, metalness:0.15}, o||{}));
+  const MAT = {
+    body:  std(0x7fb2e5, {roughness:0.45, metalness:0.2}),
+    body2: std(0x5b93d6, {roughness:0.5, metalness:0.2}),
+    dark:  std(0x232a33, {roughness:0.6, metalness:0.2}),
+    panel: std(0x3a4552, {roughness:0.5, metalness:0.3}),
+    screen:std(0x0a1a29, {roughness:0.18, metalness:0.55}),
+    glass: std(0x9fd8ef, {roughness:0.08, metalness:0.1, transparent:true, opacity:0.38}),
+    water: std(0x3f8fd2, {roughness:0.15, transparent:true, opacity:0.55}),
+    metal: std(0xb8c1cb, {roughness:0.32, metalness:0.7}),
+    steel: std(0x87919d, {roughness:0.4, metalness:0.65}),
+    black: std(0x14171b, {roughness:0.7, metalness:0.1}),
+    rubber:std(0x1d2126, {roughness:0.95, metalness:0}),
+    white: std(0xf0f3f6, {roughness:0.5, metalness:0.05}),
+    cream: std(0xf5efe0, {roughness:0.65, metalness:0}),
+    wood:  std(0xa5713d, {roughness:0.7, metalness:0}),
+    woodL: std(0xdbbd8d, {roughness:0.7, metalness:0}),
+    green: std(0x1e5631, {roughness:0.25, metalness:0.1}),
+    amber: std(0x8a5410, {roughness:0.25, metalness:0.1}),
+    bronze:std(0x96742f, {roughness:0.35, metalness:0.85}),
+    red:   std(0xc44536, {roughness:0.45, metalness:0.2}),
+    orange:std(0xe07b39, {roughness:0.5, metalness:0.15}),
+    teal:  std(0x2e7f86, {roughness:0.5, metalness:0.2}),
+    navy:  std(0x27354d, {roughness:0.4, metalness:0.3}),
+  };
+  const B = (w,h,d,mat,x,y,z,o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001,w),Math.max(0.001,h),Math.max(0.001,d)), mat);
+    m.position.set(x||0,y||0,z||0); if(o){ if(o.rx)m.rotation.x=o.rx; if(o.ry)m.rotation.y=o.ry; if(o.rz)m.rotation.z=o.rz; } g.add(m); return m; };
+  const CY = (rt,rb,h,mat,x,y,z,o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.001,rt),Math.max(0.001,rb),Math.max(0.001,h), (o&&o.seg)||28), mat);
+    m.position.set(x||0,y||0,z||0); if(o){ if(o.rx)m.rotation.x=o.rx; if(o.ry)m.rotation.y=o.ry; if(o.rz)m.rotation.z=o.rz; } g.add(m); return m; };
+  const SP = (r,mat,x,y,z,sx,sy,sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), mat);
+    m.position.set(x||0,y||0,z||0); m.scale.set(sx||1, sy||1, sz||1); g.add(m); return m; };
+  const TO = (r,t,mat,x,y,z,o) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 12, 36, (o&&o.arc)||Math.PI*2), mat);
+    m.position.set(x||0,y||0,z||0); if(o){ if(o.rx)m.rotation.x=o.rx; if(o.ry)m.rotation.y=o.ry; if(o.rz)m.rotation.z=o.rz; } g.add(m); return m; };
+  const LA = (pts,mat,x,y,z) => { const v = pts.map(p=>new THREE.Vector2(Math.max(0.0001,p[0]), p[1]));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(v, 30), mat); m.position.set(x||0,y||0,z||0); g.add(m); return m; };
+  // 側面シルエット（x-y 平面の [fx,fy] 列、fy は -0.5..0.5）を z 方向へ押し出し
+  const EXS = (pts, depth, mat, zc) => { const sh = new THREE.Shape();
+    pts.forEach((p,i)=>{ const px=p[0]*L, py=p[1]*H; i? sh.lineTo(px,py) : sh.moveTo(px,py); });
+    const geo = new THREE.ExtrudeGeometry(sh, {depth:Math.max(0.001,depth), bevelEnabled:false});
+    const m = new THREE.Mesh(geo, mat); m.position.z = (zc||0) - depth/2; g.add(m); return m; };
+  // 平面シルエット（x-z 平面の [fx,fz] 列）を y 方向へ押し出し（厚さ thick、中心 y=yc）
+  const EXP = (pts, thick, mat, yc) => { const sh = new THREE.Shape();
+    pts.forEach((p,i)=>{ const px=p[0]*L, py=-p[1]*W; i? sh.lineTo(px,py) : sh.moveTo(px,py); });
+    const geo = new THREE.ExtrudeGeometry(sh, {depth:Math.max(0.001,thick), bevelEnabled:false});
+    geo.rotateX(-Math.PI/2);
+    const m = new THREE.Mesh(geo, mat); m.position.y = (yc||0) - thick/2; g.add(m); return m; };
+  // 2点間チューブ
+  const TB = (p1, p2, r, mat) => { const a = new THREE.Vector3(p1[0],p1[1],p1[2]), b = new THREE.Vector3(p2[0],p2[1],p2[2]);
+    const d = b.clone().sub(a), len = d.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize()); g.add(m); return m; };
+  const x0=-L/2, x1=L/2, y0=-H/2, y1=H/2, z0=-W/2, z1=W/2;
+  const minD = Math.min(L, W, H);
+
+  switch(kind){
+  /* ---------- パネル系 ---------- */
+  case 'tv': { // 液晶テレビ（梱包姿勢＝パネル横置き、画面は上面）
+    B(L*0.34, H*0.40, W*0.36, MAT.dark, 0, -H*0.30, -W*0.08);       // 背面の電子部ハウジング
+    B(L, H*0.60, W, MAT.dark, 0, H*0.20, 0);                        // パネル本体
+    B(L*0.93, H*0.14, W*0.88, MAT.screen, 0, H*0.43, 0);            // 画面（上面）
+    CY(H*0.09, H*0.09, W*0.03, MAT.red, L*0.40, -H*0.05, z1-W*0.015, {rx:Math.PI/2}); // 電源ランプ（前面）
+    break; }
+  case 'monitor': { // PCモニター（パネル横置き＋スタンド台座を下に）
+    B(L*0.46, H*0.12, W*0.54, MAT.dark, 0, -H*0.44, 0);             // スタンド台座
+    B(L*0.14, H*0.30, W*0.16, MAT.metal, 0, -H*0.26, -W*0.05);      // スタンド支柱
+    B(L, H*0.56, W, MAT.dark, 0, H*0.22, 0);                        // パネル本体
+    B(L*0.92, H*0.13, W*0.88, MAT.screen, 0, H*0.435, 0);           // 画面（上面）
+    break; }
+  case 'hdd': { // HDD / SSD（スリム筐体＋ラベル＋端子）
+    B(L, H, W, MAT.metal, 0, 0, 0);
+    B(L*0.72, H*0.14, W*0.72, MAT.white, -L*0.06, H*0.43, 0);       // ラベル
+    B(L*0.10, H*0.30, W*0.40, MAT.dark, x1-L*0.05, 0, 0);           // コネクタ部
+    break; }
+  case 'laptop': { // ノートPC（閉じたクラムシェル）
+    B(L, H*0.50, W, MAT.navy, 0, -H*0.25, 0);                       // 本体（キーボード側）
+    B(L, H*0.50, W, MAT.panel, 0, H*0.25, 0);                       // 蓋
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, H*0.08, MAT.metal, 0, H*0.46, 0); // ロゴ
+    B(L*0.20, H*0.16, 0.004, MAT.dark, 0, -H*0.05, z1-0.002);       // 前面ラッチ溝
+    B(L*0.30, H*0.30, 0.004, MAT.dark, x1-0.002, -H*0.1, 0, {ry:Math.PI/2}); // 側面ポート
+    break; }
+  case 'console': { // 家庭用ゲーム機（縦置き型を横倒し梱包）
+    B(L, H, W, MAT.black, 0, 0, 0);
+    B(L*0.86, H*0.80, W*0.99, MAT.panel, 0, 0, 0);                  // 光沢センターストリップ
+    B(L*0.86, H*0.10, W*0.02, MAT.screen, 0, H*0.18, z1-W*0.0085);  // ディスクスロット
+    CY(H*0.09, H*0.09, W*0.02, MAT.teal, L*0.36, -H*0.2, z1-W*0.0085, {rx:Math.PI/2}); // 電源ボタン
+    break; }
+  case 'router': { // Wi-Fiルーター（アンテナは上面に倒した梱包姿勢）
+    B(L, H*0.62, W, MAT.white, 0, -H*0.19, 0);
+    const aL = Math.min(W*0.88, L*0.6);
+    for(const ax of [-0.30, 0, 0.30]){ CY(H*0.10, H*0.13, aL, MAT.dark, L*ax, H*0.25, -W*0.02, {rx:Math.PI/2}); }
+    for(let i=0;i<4;i++) CY(H*0.07, H*0.07, 0.003, MAT.orange, -L*0.18+i*L*0.12, -H*0.1, z1+0.001, {rx:Math.PI/2});
+    break; }
+  case 'solar': { // 太陽光パネル
+    B(L, H, W, MAT.metal, 0, 0, 0);
+    B(L*0.96, H*0.30, W*0.94, MAT.navy, 0, H*0.30, 0);
+    for(let i=1;i<6;i++) B(L*0.004, H*0.32, W*0.94, MAT.metal, -L*0.48+i*L*0.16, H*0.31, 0);
+    for(let i=1;i<3;i++) B(L*0.96, H*0.32, W*0.004, MAT.metal, 0, H*0.31, -W*0.47+i*W*0.313);
+    break; }
+  case 'picture': { // 額装絵画
+    B(L, H, W, MAT.wood, 0, 0, 0);
+    B(L*0.88, H*0.88, W*0.20, MAT.cream, 0, 0, z1-W*0.10);          // マット
+    B(L*0.68, H*0.68, W*0.12, MAT.teal, 0, 0, z1-W*0.06);           // 画布
+    break; }
+  case 'mirror': { // 姿見（大型鏡）
+    B(L, H, W, MAT.wood, 0, 0, 0);
+    B(L*0.84, H*0.92, W*0.30, std(0xcfe6ef,{roughness:0.05, metalness:0.6}), 0, H*0.01, z1-W*0.15); // 鏡面
+    B(L*0.30, H*0.025, W*0.9, MAT.wood, 0, y0+H*0.012, 0);          // 下部レール
+    break; }
+  case 'scroll': { // 掛軸（巻物）
+    CY(H*0.32, H*0.32, L*0.86, MAT.cream, 0, 0, 0, {rz:Math.PI/2});
+    CY(H*0.40, H*0.40, L*0.05, MAT.wood, -L*0.455, 0, 0, {rz:Math.PI/2});
+    CY(H*0.40, H*0.40, L*0.05, MAT.wood,  L*0.455, 0, 0, {rz:Math.PI/2});
+    TO(H*0.33, H*0.045, MAT.red, -L*0.2, 0, 0, {ry:Math.PI/2});
+    break; }
+
+  /* ---------- 家電 ---------- */
+  case 'fridge': { // 冷蔵庫（観音開き＋引出の表現、前面 +Z）
+    B(L, H, W, MAT.white, 0, 0, 0);
+    const zs = z1 - W*0.008;
+    B(L*0.012, H*0.52, W*0.02, MAT.dark, 0, H*0.20, zs);            // 縦のドア分割線
+    B(L*0.94, H*0.012, W*0.02, MAT.dark, 0, -H*0.08, zs);           // 横の分割線（引出）
+    B(L*0.03, H*0.30, W*0.05, MAT.metal, -L*0.06, H*0.22, z1-W*0.02); // ハンドル左
+    B(L*0.03, H*0.30, W*0.05, MAT.metal,  L*0.06, H*0.22, z1-W*0.02); // ハンドル右
+    B(L*0.20, H*0.10, W*0.02, MAT.screen, -L*0.28, H*0.28, zs);     // 操作パネル
+    break; }
+  case 'washerV': { // 洗濯機（縦型）
+    B(L, H*0.96, W, MAT.white, 0, -H*0.02, 0);
+    CY(Math.min(L,W)*0.36, Math.min(L,W)*0.36, H*0.08, MAT.panel, 0, H*0.44, 0); // 蓋
+    CY(Math.min(L,W)*0.30, Math.min(L,W)*0.30, H*0.085, MAT.glass, 0, H*0.445, 0); // 蓋窓
+    B(L*0.80, H*0.12, W*0.16, MAT.panel, 0, H*0.44, -z1+W*0.10);    // 操作パネル（背面コンソール）
+    CY(H*0.02, H*0.02, 0.004, MAT.orange, L*0.22, H*0.44, -z1+W*0.185, {rx:Math.PI/2});
+    break; }
+  case 'washerD': { // 洗濯機（ドラム式）
+    B(L, H, W, MAT.white, 0, 0, 0);
+    const fr = Math.min(L,H)*0.34;
+    TO(fr, Math.min(L,H)*0.045, MAT.metal, 0, -H*0.04, z1+0.0015-Math.min(L,H)*0.045, {});  // ドアリング
+    CY(fr*0.92, fr*0.92, W*0.03, MAT.glass, 0, -H*0.04, z1-W*0.014, {rx:Math.PI/2}); // ドアガラス
+    B(L*0.86, H*0.13, W*0.03, MAT.panel, 0, H*0.40, z1-W*0.0135);   // 操作パネル
+    CY(H*0.045, H*0.045, W*0.04, MAT.dark, -L*0.32, H*0.40, z1-W*0.0185, {rx:Math.PI/2}); // ダイヤル
+    B(L*0.22, H*0.06, W*0.02, MAT.screen, L*0.18, H*0.40, z1-W*0.0085); // 表示
+    break; }
+  case 'microwave': { // 電子レンジ／オーブンレンジ
+    B(L, H, W, MAT.white, 0, 0, 0);
+    B(L*0.62, H*0.66, W*0.03, MAT.screen, -L*0.14, -H*0.02, z1-W*0.0135); // ドア窓
+    B(L*0.66, H*0.74, W*0.015, MAT.panel, -L*0.14, -H*0.02, z1-W*0.024);
+    B(L*0.05, H*0.10, W*0.06, MAT.metal, -L*0.14, H*0.40, z1-W*0.026);   // ドアハンドル
+    B(L*0.20, H*0.16, W*0.02, MAT.screen, L*0.33, H*0.22, z1-W*0.0085); // 表示
+    CY(H*0.07, H*0.07, W*0.03, MAT.dark, L*0.33, -H*0.18, z1-W*0.0135, {rx:Math.PI/2}); // ダイヤル
+    break; }
+  case 'vacuum': { // 掃除機（キャニスター）
+    const r = Math.min(H, W)*0.42;
+    CY(r, r, L*0.62, MAT.red, -L*0.08, -H*0.05, 0, {rz:Math.PI/2});  // 本体（横円筒）
+    SP(r, MAT.red, -L*0.36, -H*0.05, 0, 0.5, 1, 1);                  // 後部
+    CY(r*0.45, r*0.45, H*0.16, MAT.dark, L*0.05, H*0.28, 0);          // 上部ボタン台
+    CY(Math.min(H,W)*0.16, Math.min(H,W)*0.16, W*0.06, MAT.rubber, -L*0.28, y0+Math.min(H,W)*0.16, W*0.30, {rx:Math.PI/2}); // 車輪
+    CY(Math.min(H,W)*0.16, Math.min(H,W)*0.16, W*0.06, MAT.rubber, -L*0.28, y0+Math.min(H,W)*0.16, -W*0.30, {rx:Math.PI/2});
+    TB([L*0.20,-H*0.02,W*0.10],[L*0.46,H*0.30,W*0.28], Math.min(L,H)*0.035, MAT.dark); // ホース
+    TB([L*0.46,H*0.30,W*0.28],[L*0.30,H*0.44,W*0.05], Math.min(L,H)*0.028, MAT.metal); // ハンドル管
+    break; }
+  case 'robotvac': { // ロボット掃除機
+    const r = Math.min(L,W)*0.48;
+    CY(r, r, H*0.72, MAT.white, 0, -H*0.10, 0);
+    CY(r*0.30, r*0.30, H*0.30, MAT.panel, L*0.10, H*0.32, 0);        // LiDARタレット
+    CY(r*0.10, r*0.10, H*0.06, MAT.teal, -L*0.18, H*0.28, W*0.10);   // ボタン
+    B(L*0.30, H*0.20, W*0.04, MAT.dark, 0, -H*0.1, z1-W*0.03);       // 前面センサー窓
+    break; }
+  case 'acIn': { // エアコン室内機
+    B(L, H*0.91, W, MAT.white, 0, -H*0.045, 0);
+    B(L*0.96, H*0.30, W*0.30, MAT.white, 0, -H*0.28, z1-W*0.13);       // 前面パネル（膨らみ）
+    for(let i=0;i<3;i++) B(L*0.92, H*0.035, W*0.02, MAT.panel, 0, -H*0.16-i*H*0.10, z1-W*0.0085); // ルーバー
+    CY(H*0.05, H*0.05, 0.004, MAT.teal, L*0.40, H*0.18, z1-W*0.01, {rx:Math.PI/2});
+    break; }
+  case 'acOut': { // エアコン室外機
+    B(L, H, W, MAT.cream, 0, 0, 0);
+    const fr = Math.min(L,H)*0.36;
+    TO(fr, Math.min(L,H)*0.02, MAT.panel, -L*0.08, 0, z1-W*0.02, {});
+    TO(fr*0.66, Math.min(L,H)*0.015, MAT.panel, -L*0.08, 0, z1-W*0.02, {});
+    TO(fr*0.33, Math.min(L,H)*0.015, MAT.panel, -L*0.08, 0, z1-W*0.02, {});
+    CY(fr*0.16, fr*0.16, W*0.03, MAT.dark, -L*0.08, 0, z1-W*0.0135, {rx:Math.PI/2});
+    B(L*0.20, H*0.70, W*0.02, MAT.panel, L*0.34, 0, z1-W*0.0085);    // サービスパネル
+    break; }
+  case 'purifier': { // 空気清浄機
+    B(L, H, W, MAT.white, 0, 0, 0);
+    B(L*0.78, H*0.62, W*0.03, MAT.panel, 0, -H*0.08, z1-W*0.0135);   // 吸気パネル
+    for(let i=0;i<4;i++) B(L*0.70, H*0.02, W*0.035, MAT.dark, 0, -H*0.30+i*H*0.15, z1-W*0.016);
+    B(L*0.60, H*0.06, W*0.60, MAT.dark, 0, H*0.44, 0);               // 吹出口
+    break; }
+  case 'ricecooker': { // 炊飯器
+    const r = Math.min(L,W)*0.46;
+    CY(r, r*0.94, H*0.62, MAT.white, 0, -H*0.16, 0);
+    SP(r, MAT.white, 0, H*0.15, 0, 1, 0.55, 1);                      // 蓋（ドーム）
+    B(L*0.34, H*0.16, W*0.03, MAT.screen, 0, -H*0.05, r*0.97);       // 表示窓
+    B(L*0.20, H*0.05, W*0.05, MAT.dark, 0, H*0.02, r*0.94);           // 開閉ボタン
+    break; }
+  case 'dishwasher': { // 食器洗い乾燥機（卓上）
+    B(L, H, W, MAT.white, 0, 0, 0);
+    B(L*0.92, H*0.80, W*0.02, MAT.panel, 0, -H*0.04, z1-W*0.0085);   // ドア
+    CY(H*0.022, H*0.022, L*0.70, MAT.metal, 0, H*0.36, z1-0.0025, {rz:Math.PI/2}); // ハンドル
+    B(L*0.30, H*0.08, W*0.02, MAT.screen, 0, H*0.22, z1-W*0.0085);   // 操作部
+    break; }
+  case 'waterserver': { // ウォーターサーバー（ボトル込み）
+    B(L*0.92, H*0.66, W*0.92, MAT.white, 0, -H*0.17, 0);             // 本体
+    const br = Math.min(L,W)*0.34;
+    CY(br, br, H*0.26, MAT.water, 0, H*0.36, 0);                     // ボトル
+    CY(br*0.45, br*0.45, H*0.06, MAT.glass, 0, H*0.47, 0);           // ボトル口
+    B(L*0.56, H*0.30, W*0.10, MAT.panel, 0, H*0.02, z1-W*0.045);     // 給水部
+    B(L*0.12, H*0.05, W*0.06, MAT.red, -L*0.13, -H*0.06, z1-W*0.03); // 温水タップ
+    B(L*0.12, H*0.05, W*0.06, MAT.teal, L*0.13, -H*0.06, z1-W*0.03); // 冷水タップ
+    break; }
+  case 'sewing': { // ミシン（側面シルエット押出）
+    EXS([[-0.5,-0.5],[0.5,-0.5],[0.5,0.42],[0.32,0.5],[-0.30,0.5],[-0.42,0.40],[-0.42,-0.05],[-0.30,-0.12],[-0.30,-0.5]], W*0.9, MAT.white);
+    B(L*0.10, H*0.16, W*0.94, MAT.panel, -L*0.40, -H*0.02, 0);       // 針側フェイスプレート
+    CY(Math.min(L,H)*0.09, Math.min(L,H)*0.09, W*0.96, MAT.dark, L*0.30, H*0.18, 0, {rx:Math.PI/2}); // はずみ車
+    B(L*0.05, H*0.30, W*0.10, MAT.metal, -L*0.40, -H*0.32, 0);       // 針棒
+    break; }
+
+  /* ---------- IT・精密 ---------- */
+  case 'pctower': { // デスクトップPC（タワー）／サーバータワー
+    B(L, H, W, MAT.dark, 0, 0, 0);
+    B(L*0.94, H*0.90, W*0.02, MAT.panel, 0, 0, z1-W*0.012);          // 側面パネル
+    for(let i=0;i<4;i++) B(L*0.5, H*0.015, W*0.025, MAT.dark, -L*0.1, H*0.25-i*H*0.07, z1-W*0.012); // 通気スリット
+    B(L*0.05, H*0.86, W*0.94, MAT.panel, x1-L*0.025, 0, 0);          // 前面ベゼル
+    CY(H*0.05, H*0.05, L*0.02, MAT.teal, x1-L*0.01, H*0.28, W*0.2, {rz:Math.PI/2}); // 電源ボタン
+    B(L*0.02, H*0.10, W*0.5, MAT.screen, x1-L*0.01, H*0.05, 0);      // 前面表示
+    break; }
+  case 'minipc': { // ミニPC
+    B(L, H*0.86, W, MAT.dark, 0, -H*0.04, 0);
+    B(L*0.96, H*0.10, W*0.96, MAT.panel, 0, H*0.40, 0);               // 天板
+    CY(H*0.10, H*0.10, W*0.04, MAT.teal, -L*0.32, 0, z1-W*0.02, {rx:Math.PI/2}); // 電源ボタン
+    B(L*0.30, H*0.16, W*0.02, MAT.screen, L*0.15, 0, z1-W*0.0085);   // 前面ポート部
+    break; }
+  case 'server': { // サーバー 1U ラック型
+    B(L, H, W, MAT.metal, 0, 0, 0);
+    B(L*0.90, H*0.5, W*0.02, MAT.dark, 0, 0, z1-W*0.008);             // 前面ベゼル
+    for(let i=0;i<8;i++) B(L*0.02, H*0.34, W*0.025, MAT.panel, -L*0.38+i*L*0.055, 0, z1-W*0.011); // 通気孔列
+    B(L*0.05, H*0.60, W*0.06, MAT.dark, -L*0.44, 0, z1-W*0.02);       // ハンドル左
+    B(L*0.05, H*0.60, W*0.06, MAT.dark,  L*0.44, 0, z1-W*0.02);      // ハンドル右
+    CY(H*0.09, H*0.09, W*0.03, MAT.teal, L*0.30, 0, z1-W*0.0135, {rx:Math.PI/2});
+    break; }
+  case 'nas': { // NAS（4ベイ）
+    B(L, H, W, MAT.dark, 0, 0, 0);
+    for(let i=0;i<4;i++){ const bx0 = -L*0.375 + i*L*0.25;
+      B(L*0.20, H*0.78, W*0.03, MAT.panel, bx0, -H*0.04, z1-W*0.0135); // ドライブベイ
+      CY(H*0.03, H*0.03, W*0.02, MAT.teal, bx0, H*0.28, z1-W*0.0085, {rx:Math.PI/2}); }
+    B(L*0.5, H*0.05, W*0.02, MAT.screen, 0, H*0.42, z1-W*0.0085);
+    break; }
+  case 'ups': { // UPS（小型無停電電源）
+    B(L, H, W, MAT.panel, 0, 0, 0);
+    B(L*0.94, H*0.80, W*0.02, MAT.dark, 0, 0, z1-W*0.008);            // 前面パネル
+    for(let i=0;i<3;i++) B(L*0.14, H*0.20, W*0.02, MAT.black, -L*0.28+i*L*0.22, -H*0.12, z1-W*0.0085); // コンセント
+    B(L*0.26, H*0.18, W*0.02, MAT.screen, L*0.05, H*0.22, z1-W*0.0085); // 液晶
+    CY(H*0.05, H*0.05, W*0.03, MAT.orange, L*0.36, H*0.22, z1-W*0.0135, {rx:Math.PI/2});
+    break; }
+  case 'printer': { // プリンター（インクジェット）
+    B(L, H*0.80, W, MAT.white, 0, -H*0.10, 0);
+    B(L*0.86, H*0.10, W*0.80, MAT.panel, 0, H*0.42, 0);               // スキャナ兼カバー
+    B(L*0.70, H*0.34, 0.006, MAT.white, 0, H*0.26, W*0.40, {rx:-0.30}); // 給紙（用紙）
+    B(L*0.80, H*0.05, W*0.30, MAT.dark, 0, H*0.05, z1-W*0.15);       // 排紙口
+    B(L*0.24, H*0.08, W*0.02, MAT.screen, L*0.26, H*0.30, z1-W*0.20); // 操作パネル
+    break; }
+  case 'printerMfp': { // プリンター（レーザー複合機）
+    B(L, H*0.66, W, MAT.white, 0, -H*0.17, 0);
+    B(L*0.96, H*0.16, W*0.96, MAT.panel, 0, H*0.36, 0);               // スキャナ部
+    B(L*0.60, H*0.12, W*0.50, MAT.dark, 0, H*0.44, -W*0.05);          // ADF
+    B(L*0.70, H*0.06, W*0.02, MAT.screen, 0, H*0.10, z1-W*0.012);     // 排紙トレイ口
+    B(L*0.26, H*0.10, W*0.02, MAT.screen, L*0.28, H*0.30, z1-W*0.05); // 操作パネル
+    break; }
+  case 'scanner': { // スキャナー（フラットベッド）
+    B(L, H*0.55, W, MAT.panel, 0, -H*0.22, 0);
+    B(L*0.94, H*0.40, W*0.94, MAT.white, 0, H*0.26, 0);               // 蓋
+    B(L*0.80, H*0.06, W*0.80, MAT.glass, 0, H*0.46, 0);               // ガラス面（蓋上面の表現）
+    CY(H*0.06, H*0.06, W*0.03, MAT.teal, L*0.38, -H*0.2, z1-W*0.015, {rx:Math.PI/2});
+    break; }
+  case 'projector': { // プロジェクター
+    B(L, H*0.84, W, MAT.white, 0, -H*0.06, 0);
+    const lr = Math.min(H,W)*0.30;
+    CY(lr, lr, W*0.10, MAT.dark, -L*0.22, 0, z1-W*0.06, {rx:Math.PI/2});   // レンズ外筒
+    CY(lr*0.62, lr*0.62, W*0.11, MAT.glass, -L*0.22, 0, z1-W*0.06, {rx:Math.PI/2}); // レンズ
+    CY(H*0.10, H*0.10, H*0.05, MAT.panel, L*0.22, H*0.40, 0);        // ズームリング台
+    for(let i=0;i<3;i++) CY(H*0.045, H*0.045, H*0.04, MAT.dark, -L*0.05+i*L*0.14, H*0.40, -W*0.2);
+    break; }
+  case 'emscope': { // 電子顕微鏡
+    B(L*0.98, H*0.30, W*0.98, MAT.panel, 0, -H*0.35, 0);              // ベース
+    CY(Math.min(L,W)*0.20, Math.min(L,W)*0.23, H*0.52, MAT.metal, -L*0.10, H*0.06, 0); // 試料室（円筒）
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, H*0.42, MAT.dark, -L*0.10, H*0.28, 0);   // 電子銃カラム
+    B(L*0.34, H*0.20, W*0.40, MAT.dark, L*0.26, -H*0.22, 0);          // 制御部
+    B(L*0.26, H*0.12, W*0.02, MAT.screen, L*0.26, -H*0.16, z1-W*0.05);
+    break; }
+  case 'microscope': { // 光学顕微鏡
+    B(L*0.92, H*0.10, W*0.92, MAT.dark, 0, -H*0.45, 0);               // ベース
+    TB([L*0.18,-H*0.40,-W*0.1],[L*0.18,H*0.30,-W*0.1], Math.min(L,W)*0.055, MAT.dark); // アーム
+    CY(Math.min(L,W)*0.075, Math.min(L,W)*0.075, H*0.56, MAT.metal, L*0.02, H*0.20, -W*0.02, {rz:0.5}); // 鏡筒
+    CY(Math.min(L,W)*0.11, Math.min(L,W)*0.11, H*0.10, MAT.dark, -L*0.13, H*0.375, 0); // 双眼部
+    B(L*0.60, H*0.04, W*0.60, MAT.metal, -L*0.02, -H*0.10, 0);        // ステージ
+    CY(Math.min(L,W)*0.05, Math.min(L,W)*0.05, H*0.14, MAT.metal, -L*0.02, -H*0.20, 0); // 対物レボルバ
+    break; }
+  case 'endoscope': { // 内視鏡システム（光源・プロセッサ＋スコープ）
+    B(L, H*0.80, W, MAT.white, 0, -H*0.10, 0);
+    TO(Math.min(L,W)*0.30, Math.min(L,W)*0.045, MAT.dark, -L*0.18, H*0.40, 0, {rx:Math.PI/2}); // 巻いたスコープ
+    CY(Math.min(L,W)*0.07, Math.min(L,W)*0.07, H*0.16, MAT.dark, L*0.30, H*0.38, 0); // コネクタ
+    B(L*0.30, H*0.34, W*0.02, MAT.screen, L*0.22, -H*0.05, z1-W*0.0085); // モニタ窓
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, W*0.03, MAT.glass, -L*0.28, -H*0.05, z1-W*0.0135, {rx:Math.PI/2}); // 光源レンズ
+    break; }
+  case 'usport': { // 超音波診断装置（ポータブル）
+    B(L, H*0.55, W, MAT.white, 0, -H*0.22, 0);
+    B(L*0.96, H*0.30, W*0.96, MAT.panel, 0, H*0.24, 0);               // 画面部（閉）
+    B(L*0.80, H*0.05, W*0.78, MAT.screen, 0, H*0.40, 0);
+    B(L*0.05, H*0.14, W*0.06, MAT.dark, -L*0.16, H*0.40, -W*0.30);  // ハンドル脚
+    B(L*0.05, H*0.14, W*0.06, MAT.dark,  L*0.16, H*0.40, -W*0.30);
+    CY(H*0.04, H*0.04, L*0.36, MAT.dark, 0, H*0.46, -W*0.30, {rz:Math.PI/2}); // ハンドル
+    B(L*0.16, H*0.20, W*0.10, MAT.dark, L*0.40, -H*0.1, 0);           // プローブ
+    break; }
+  case 'uscart': { // 超音波診断装置（据置・カート型）
+    B(L*0.90, H*0.34, W*0.86, MAT.white, 0, -H*0.30, 0);              // コンソール
+    B(L*0.80, H*0.12, W*0.04, MAT.screen, 0, -H*0.14, z1-W*0.055, {rx:-0.25}); // 操作パネル面
+    CY(Math.min(L,W)*0.09, Math.min(L,W)*0.09, H*0.30, MAT.metal, 0, H*0.02, -W*0.1); // 支柱
+    B(L*0.84, H*0.46, W*0.05, MAT.dark, 0, H*0.22, -W*0.08, {rx:-0.12}); // モニタ背面
+    B(L*0.76, H*0.38, W*0.02, MAT.screen, 0, H*0.22, -W*0.045, {rx:-0.12}); // 画面
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, W*0.08, MAT.rubber, -L*0.32, y0+Math.min(L,W)*0.10, W*0.2, {rx:Math.PI/2}); // キャスター
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, W*0.08, MAT.rubber,  L*0.32, y0+Math.min(L,W)*0.10, W*0.2, {rx:Math.PI/2});
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, W*0.08, MAT.rubber, -L*0.32, y0+Math.min(L,W)*0.10, -W*0.2, {rx:Math.PI/2});
+    CY(Math.min(L,W)*0.10, Math.min(L,W)*0.10, W*0.08, MAT.rubber,  L*0.32, y0+Math.min(L,W)*0.10, -W*0.2, {rx:Math.PI/2});
+    break; }
+  case 'spectro': { // 分光光度計
+    B(L, H*0.78, W, MAT.white, 0, -H*0.11, 0);
+    B(L*0.44, H*0.20, W*0.06, MAT.panel, -L*0.18, H*0.40, -W*0.28);   // 表示パネル（背面立て）
+    B(L*0.36, H*0.13, W*0.02, MAT.screen, -L*0.18, H*0.40, -W*0.245); // 画面
+    B(L*0.34, H*0.10, W*0.60, MAT.dark, L*0.24, H*0.30, 0);           // 試料室蓋
+    break; }
+  case 'scope': { // オシロスコープ
+    B(L, H, W, MAT.panel, 0, 0, 0);
+    B(L*0.44, H*0.60, W*0.02, MAT.screen, -L*0.22, H*0.02, z1-W*0.0085); // 画面
+    for(let rI=0;rI<2;rI++) for(let cI=0;cI<3;cI++)
+      CY(H*0.05, H*0.05, W*0.03, MAT.dark, L*0.14+cI*L*0.13, H*0.18-rI*H*0.30, z1-W*0.0135, {rx:Math.PI/2}); // ノブ
+    B(L*0.30, H*0.05, W*0.02, MAT.dark, L*0.24, -H*0.38, z1-W*0.0085); // BNC列
+    break; }
+  case 'balance': { // 精密電子天秤（風防付き）
+    B(L*0.94, H*0.30, W*0.94, MAT.white, 0, -H*0.35, 0);              // 本体
+    B(L*0.88, H*0.66, W*0.88, MAT.glass, 0, H*0.14, 0);               // ガラス風防
+    CY(Math.min(L,W)*0.20, Math.min(L,W)*0.20, H*0.04, MAT.metal, 0, -H*0.16, 0); // 計量皿
+    B(L*0.50, H*0.10, W*0.02, MAT.screen, 0, -H*0.32, z1-W*0.008);    // 表示
+    break; }
+  case 'centrifuge': { // 遠心分離機（卓上）
+    const r = Math.min(L,W)*0.44;
+    CY(r, r*0.96, H*0.66, MAT.white, 0, -H*0.17, 0);
+    CY(r*0.96, r*0.96, H*0.14, MAT.panel, 0, H*0.23, 0);              // 蓋
+    CY(r*0.20, r*0.20, H*0.06, MAT.dark, 0, H*0.335, 0);              // 蓋ノブ
+    B(L*0.44, H*0.14, W*0.02, MAT.screen, 0, -H*0.18, r*0.94);        // 表示
+    break; }
+  case 'incubator': { // インキュベーター（小型）
+    B(L, H, W, MAT.white, 0, 0, 0);
+    B(L*0.80, H*0.78, W*0.02, MAT.glass, -L*0.03, -H*0.03, z1-W*0.0085); // ガラスドア
+    B(L*0.03, H*0.50, W*0.05, MAT.metal, L*0.40, -H*0.03, z1-W*0.02);   // ハンドル
+    B(L*0.24, H*0.10, W*0.02, MAT.screen, L*0.24, H*0.40, z1-W*0.0085); // 表示
+    break; }
+  case 'ecg': { // 心電計
+    B(L, H*0.60, W, MAT.white, 0, -H*0.20, 0);
+    B(L*0.52, H*0.06, W*0.55, MAT.screen, -L*0.16, H*0.22, 0, {rz:0.10}); // 画面（上面）
+    B(L*0.30, H*0.30, W*0.02, MAT.cream, L*0.28, 0, z1-W*0.0085);     // 記録紙スロット
+    B(L*0.05, H*0.16, W*0.06, MAT.dark, -L*0.16, H*0.36, -W*0.28);  // ハンドル脚
+    B(L*0.05, H*0.16, W*0.06, MAT.dark,  L*0.16, H*0.36, -W*0.28);
+    CY(H*0.045, H*0.045, L*0.36, MAT.dark, 0, H*0.455, -W*0.28, {rz:Math.PI/2}); // ハンドル
+    break; }
+  case 'medpump': { // 輸液ポンプ
+    B(L, H, W, MAT.white, 0, 0, 0);
+    B(L*0.78, H*0.80, W*0.02, MAT.panel, 0, -H*0.03, z1-W*0.0085);    // 前面ドア
+    B(L*0.50, H*0.16, W*0.02, MAT.screen, 0, H*0.24, z1-W*0.0085);    // 表示
+    B(L*0.60, H*0.05, W*0.30, MAT.dark, 0, H*0.44, 0);                // 上部レール
+    CY(H*0.05, H*0.05, W*0.03, MAT.orange, L*0.28, -H*0.2, z1-W*0.015, {rx:Math.PI/2});
+    break; }
+
+  /* ---------- 楽器 ---------- */
+  case 'pianoU': { // アップライトピアノ
+    B(L, H*0.86, W*0.92, MAT.navy, 0, H*0.05, -W*0.03);               // 本体
+    B(L*0.98, H*0.10, W*0.96, MAT.dark, 0, H*0.45, 0);                 // 天板
+    B(L*0.96, H*0.10, W*0.30, MAT.dark, 0, -H*0.16, z1-W*0.16);       // 鍵盤蓋（鍵盤台）
+    B(L*0.88, H*0.035, W*0.20, MAT.white, 0, -H*0.115, z1-W*0.13);    // 白鍵
+    for(let i=0;i<12;i++) B(L*0.018, H*0.045, W*0.11, MAT.black, -L*0.40+i*L*0.072, -H*0.10, z1-W*0.10); // 黒鍵
+    B(L*0.90, H*0.30, W*0.02, MAT.panel, 0, H*0.22, z1-W*0.06);       // 前板
+    B(L*0.06, H*0.10, W*0.10, MAT.bronze, -L*0.1, -H*0.44, z1-W*0.1); // ペダル
+    B(L*0.06, H*0.10, W*0.10, MAT.bronze, L*0.02, -H*0.44, z1-W*0.1);
+    break; }
+  case 'pianoG': { // グランドピアノ（平面シルエット押出）
+    EXP([[-0.5,-0.44],[-0.5,0.28],[-0.38,0.44],[0.05,0.48],[0.38,0.38],[0.50,0.08],[0.46,-0.24],[0.20,-0.42],[-0.10,-0.48]], H*0.80, MAT.black, 0);
+    EXP([[-0.5,-0.44],[-0.5,0.28],[-0.38,0.44],[0.05,0.48],[0.38,0.38],[0.50,0.08],[0.46,-0.24],[0.20,-0.42],[-0.10,-0.48]], H*0.10, MAT.dark, H*0.44);
+    B(L*0.26, H*0.08, W*0.16, MAT.white, -L*0.37, -H*0.40, 0);         // 鍵盤部
+    break; }
+  case 'guitar': { // アコースティックギター（平面シルエット）
+    EXP([[-0.50,0],[-0.46,0.16],[-0.34,0.30],[-0.16,0.26],[-0.06,0.34],[0.02,0.48],[0.16,0.46],[0.24,0.28],[0.26,0.10],[0.30,0.02],[0.30,-0.02],[0.26,-0.10],[0.24,-0.28],[0.16,-0.46],[0.02,-0.48],[-0.06,-0.34],[-0.16,-0.26],[-0.34,-0.30],[-0.46,-0.16]], H*0.72, MAT.wood, -H*0.14);
+    B(L*0.24, H*0.20, W*0.14, MAT.wood, L*0.38, H*0.05, 0);           // ネック
+    B(L*0.07, H*0.22, W*0.10, MAT.dark, L*0.46, H*0.05, 0);            // ヘッド
+    CY(Math.min(L,W)*0.13, Math.min(L,W)*0.13, H*0.06, MAT.black, -L*0.02, H*0.25, 0); // サウンドホール
+    B(L*0.10, H*0.05, W*0.16, MAT.dark, L*0.14, H*0.245, 0);          // ブリッジ
+    break; }
+  case 'violin': case 'cello': { // バイオリン／チェロ（平面シルエット）
+    const cello = kind==='cello';
+    EXP([[-0.50,0],[-0.44,0.20],[-0.30,0.34],[-0.14,0.26],[-0.05,0.30],[0.03,0.44],[0.15,0.42],[0.22,0.24],[0.24,0.05],[0.24,-0.05],[0.22,-0.24],[0.15,-0.42],[0.03,-0.44],[-0.05,-0.30],[-0.14,-0.26],[-0.30,-0.34],[-0.44,-0.20]], H*0.62, MAT.wood, -H*0.19);
+    B(L*0.20, H*0.16, W*0.05, MAT.dark, L*0.36, H*0.02, 0);            // ネック
+    CY(Math.min(L,W)*0.07, Math.min(L,W)*0.07, H*0.18, MAT.dark, L*0.475, H*0.02, 0); // スクロール
+    if(cello) CY(0.006, 0.006, H*0.30, MAT.metal, -L*0.30, -H*0.30, 0); // エンドピン
+    B(L*0.08, H*0.05, W*0.14, MAT.dark, L*0.10, H*0.145, 0);          // 駒
+    break; }
+  case 'trumpet': { // トランペット
+    CY(Math.min(H,W)*0.055, Math.min(H,W)*0.055, L*0.52, MAT.bronze, -L*0.10, -H*0.05, 0, {rz:Math.PI/2}); // 管
+    const bR = Math.min(H,W)*0.32, bL = L*0.32;
+    const bell = LA([[bR*0.14,0],[bR*0.18,bL*0.35],[bR*0.28,bL*0.62],[bR*0.58,bL*0.85],[bR,bL]], MAT.bronze, L*0.14, 0, 0);
+    bell.rotation.z = -Math.PI/2; bell.position.y = -H*0.05;          // ベル（横向き）
+    for(let i=0;i<3;i++) CY(Math.min(H,W)*0.075, Math.min(H,W)*0.075, H*0.38, MAT.bronze, -L*0.02+i*L*0.09, H*0.10, 0); // バルブ
+    CY(Math.min(H,W)*0.045, Math.min(H,W)*0.045, L*0.10, MAT.metal, -L*0.44, -H*0.05, 0, {rz:Math.PI/2}); // マウスピース側
+    CY(Math.min(H,W)*0.16, Math.min(H,W)*0.16, L*0.30, MAT.bronze, L*0.02, -H*0.30, 0, {rz:Math.PI/2}); // 下部ループ管
+    break; }
+  case 'drum': { // ドラムセット（1箱梱包の代表形）
+    const br = Math.min(L,W,H)*0.40;
+    CY(br, br, W*0.52, MAT.navy, -L*0.08, -H*0.10, 0, {rx:Math.PI/2}); // バスドラム
+    CY(br*0.97, br*0.97, W*0.02, MAT.white, -L*0.08, -H*0.10, W*0.27, {rx:Math.PI/2}); // 打面
+    CY(br*0.52, br*0.52, W*0.30, MAT.red, -L*0.20, H*0.28, 0, {rx:Math.PI/2}); // タム1
+    CY(br*0.58, br*0.58, W*0.30, MAT.red, L*0.12, H*0.26, 0, {rx:Math.PI/2});  // タム2
+    CY(br*0.45, br*0.45, 0.006, MAT.bronze, L*0.28, H*0.40, -W*0.15, {rz:0.15}); // シンバル
+    TB([L*0.30,H*0.05,-W*0.15],[L*0.30,H*0.38,-W*0.15], 0.008, MAT.metal); // スタンド
+    break; }
+  case 'keyboard': { // 電子キーボード（61鍵）
+    B(L, H*0.62, W, MAT.dark, 0, -H*0.19, 0);
+    B(L*0.86, H*0.10, W*0.52, MAT.white, 0, H*0.16, W*0.16);           // 白鍵
+    for(let i=0;i<14;i++) B(L*0.016, H*0.12, W*0.30, MAT.black, -L*0.40+i*L*0.058, H*0.17, W*0.02); // 黒鍵
+    B(L*0.30, H*0.06, W*0.30, MAT.screen, 0, H*0.30, -W*0.28);        // 表示部
+    break; }
+  /* ---------- ガラス・陶器・酒類 ---------- */
+  case 'wine6': case 'wine12': case 'sake6': { // ボトルケース（木箱＋ボトル）
+    const n = kind==='wine6' ? [3,2] : kind==='wine12' ? [4,3] : [3,2];
+    const sake = kind==='sake6';
+    B(L, H*0.52, W, MAT.wood, 0, -H*0.24, 0);                          // 木箱
+    B(L*0.97, H*0.06, W*0.97, MAT.woodL, 0, H*0.02, 0);                // 箱の縁
+    const br = Math.min(L/n[0], W/n[1])*0.30;
+    for(let i=0;i<n[0];i++) for(let j=0;j<n[1];j++){
+      const bx0 = -L/2 + (i+0.5)*L/n[0], bz0 = -W/2 + (j+0.5)*W/n[1];
+      CY(br, br, H*0.62, sake?MAT.amber:MAT.green, bx0, -H*0.16, bz0); // ボトル胴
+      CY(br*0.38, br*0.95, H*0.16, sake?MAT.amber:MAT.green, bx0, H*0.22, bz0); // 肩
+      CY(br*0.36, br*0.36, H*0.14, sake?MAT.amber:MAT.green, bx0, H*0.36, bz0); // 首
+      CY(br*0.38, br*0.38, H*0.03, MAT.woodL, bx0, H*0.445, bz0);      // 栓
+    }
+    break; }
+  case 'glasses': { // ガラス器セット（コップ類）
+    B(L, H*0.50, W, MAT.woodL, 0, -H*0.25, 0);
+    for(let i=0;i<3;i++) for(let j=0;j<2;j++){
+      const bx0 = -L/2 + (i+0.5)*L/3, bz0 = -W/2 + (j+0.5)*W/2;
+      CY(Math.min(L/3,W/2)*0.30, Math.min(L/3,W/2)*0.24, H*0.52, MAT.glass, bx0, H*0.10, bz0);
+    }
+    break; }
+  case 'dishes': { // 陶器 食器セット
+    B(L, H*0.46, W, MAT.woodL, 0, -H*0.27, 0);
+    for(let i=0;i<5;i++) CY(Math.min(L,W)*0.30, Math.min(L,W)*0.30, H*0.045, MAT.white, -L*0.18, H*0.06+i*H*0.055, 0); // 皿の積み重ね
+    const bwR = Math.min(L,W)*0.17;
+    LA([[0.004,0],[bwR*0.7,H*0.03],[bwR,H*0.08],[bwR*1.05,H*0.11]], MAT.teal, L*0.22, H*0.0, 0); // 鉢
+    break; }
+  case 'vase': { // 花瓶（大型・陶磁器）
+    const r = Math.min(L,W)*0.42;
+    LA([[0.001,-H*0.5],[r*0.72,-H*0.48],[r*1.0,-H*0.22],[r*0.92,H*0.02],[r*0.42,H*0.26],[r*0.40,H*0.44],[r*0.52,H*0.5]], MAT.teal, 0, 0, 0);
+    break; }
+  case 'aquarium': { // ガラス水槽（60cm）
+    B(L, H, W, MAT.glass, 0, 0, 0);
+    B(L*0.94, H*0.72, W*0.92, MAT.water, 0, -H*0.10, 0);              // 水
+    B(L*1.0, H*0.06, W*1.0, MAT.dark, 0, H*0.47, 0);                  // 上部フレーム
+    B(L*0.98, H*0.05, W*0.98, MAT.dark, 0, -H*0.475, 0);              // 底砂
+    break; }
+  case 'chandelier': { // シャンデリア
+    CY(0.012, 0.012, H*0.30, MAT.bronze, 0, H*0.35, 0);               // 吊り棒
+    SP(Math.min(L,W)*0.09, MAT.bronze, 0, H*0.16, 0, 1, 1.3, 1);      // 中央球
+    for(let i=0;i<6;i++){ const a = i/6*Math.PI*2, ax = Math.cos(a), az = Math.sin(a);
+      TB([0,H*0.10,0],[ax*L*0.34,H*0.02,az*W*0.34], 0.010, MAT.bronze);
+      TB([ax*L*0.34,H*0.02,az*W*0.34],[ax*L*0.42,H*0.16,az*W*0.42], 0.010, MAT.bronze);
+      CY(0.014, 0.018, H*0.14, MAT.cream, ax*L*0.42, H*0.22, az*W*0.42); // ローソク
+      SP(0.016, MAT.orange, ax*L*0.42, H*0.32, az*W*0.42);           // 炎
+    }
+    SP(Math.min(L,W)*0.05, MAT.glass, 0, -H*0.05, 0, 1, 1.6, 1);      // 垂れ飾り
+    B(L*0.5, H*0.02, W*0.5, MAT.dark, 0, -H*0.49, 0);                 // 受け台（梱包底板の表現ではなく本体下端）
+    break; }
+
+  /* ---------- 工業製品 ---------- */
+  case 'motor': { // モーター（小型・中型）
+    const r = Math.min(H, W)*0.36;
+    CY(r, r, L*0.56, MAT.teal, -L*0.06, H*0.02, 0, {rz:Math.PI/2});   // 本体
+    for(let i=0;i<5;i++) B(L*0.03, H*0.06, W*0.06, MAT.teal, -L*0.30+i*L*0.12, H*0.02+r+H*0.02, 0); // 冷却フィン（上）
+    B(L*0.30, H*0.20, W*0.36, MAT.dark, -L*0.06, H*0.30, 0);          // 端子箱
+    CY(r*0.28, r*0.28, L*0.16, MAT.metal, L*0.30, H*0.02, 0, {rz:Math.PI/2}); // シャフト
+    CY(r*0.55, r*0.55, L*0.05, MAT.dark, L*0.20, H*0.02, 0, {rz:Math.PI/2});  // フランジ
+    B(L*0.14, H*0.16, W*0.60, MAT.dark, -L*0.22, -H*0.40, 0);         // 脚
+    B(L*0.14, H*0.16, W*0.60, MAT.dark, L*0.10, -H*0.40, 0);
+    break; }
+  case 'pump': { // ポンプ（渦巻き）
+    const r = Math.min(H,W)*0.30;
+    CY(r, r, L*0.40, MAT.teal, L*0.17, H*0.05, 0, {rz:Math.PI/2});     // モーター部
+    CY(Math.min(H,W)*0.34, Math.min(H,W)*0.34, L*0.22, MAT.navy, -L*0.28, H*0.02, 0, {rz:Math.PI/2}); // 渦巻きケーシング
+    CY(Math.min(H,W)*0.13, Math.min(H,W)*0.13, H*0.24, MAT.metal, -L*0.28, H*0.30, 0); // 吐出口（上）
+    CY(Math.min(H,W)*0.15, Math.min(H,W)*0.15, L*0.12, MAT.metal, -L*0.44, H*0.02, 0, {rz:Math.PI/2}); // 吸込口
+    B(L*0.16, H*0.24, W*0.40, MAT.dark, L*0.17, -H*0.26, 0);          // モーター脚
+    B(L*0.16, H*0.24, W*0.40, MAT.dark, -L*0.28, -H*0.26, 0);         // ケーシング脚
+    B(L*0.80, H*0.10, W*0.70, MAT.dark, L*0.03, -H*0.43, 0);          // ベース
+    break; }
+  case 'die': { // 金型（プレス用）
+    B(L, H*0.34, W, MAT.steel, 0, -H*0.33, 0);                        // 下型
+    B(L, H*0.30, W, MAT.steel, 0, H*0.35, 0);                         // 上型
+    for(const sx of [-1,1]) for(const sz of [-1,1])
+      CY(Math.min(L,W)*0.055, Math.min(L,W)*0.055, H*0.40, MAT.metal, sx*(L/2-Math.min(L,W)*0.10), 0, sz*(W/2-Math.min(L,W)*0.10)); // ガイドポスト
+    B(L*0.5, H*0.16, W*0.5, MAT.dark, 0, -H*0.12, 0);                 // キャビティ部
+    break; }
+  case 'reducer': { // 減速機
+    B(L*0.78, H*0.72, W*0.80, MAT.navy, 0, -H*0.06, 0);               // ハウジング
+    CY(Math.min(H,W)*0.26, Math.min(H,W)*0.26, L*0.16, MAT.steel, L*0.42, -H*0.05, 0, {rz:Math.PI/2}); // 出力軸
+    CY(Math.min(H,W)*0.13, Math.min(H,W)*0.13, L*0.14, MAT.metal, -L*0.10, H*0.38, 0, {rz:Math.PI/2}); // 入力軸（上）
+    CY(Math.min(H,W)*0.30, Math.min(H,W)*0.30, W*0.06, MAT.dark, 0, -H*0.05, z1-W*0.05, {rx:Math.PI/2}); // 点検蓋
+    B(L*0.9, H*0.12, W*0.95, MAT.dark, 0, -H*0.44, 0);                // 脚台
+    break; }
+  case 'compressor': { // エアコンプレッサー（小型）
+    const r = Math.min(H,W)*0.30;
+    CY(r, r, L*0.80, MAT.red, -L*0.02, -H*0.16, 0, {rz:Math.PI/2});  // タンク
+    B(L*0.34, H*0.34, W*0.44, MAT.dark, -L*0.05, H*0.16, 0);          // モーター・圧縮機
+    CY(Math.min(H,W)*0.16, Math.min(H,W)*0.16, W*0.08, MAT.rubber, L*0.30, y0+Math.min(H,W)*0.16, W*0.22, {rx:Math.PI/2}); // 車輪
+    CY(Math.min(H,W)*0.16, Math.min(H,W)*0.16, W*0.08, MAT.rubber, L*0.30, y0+Math.min(H,W)*0.16, -W*0.22, {rx:Math.PI/2});
+    TB([L*0.34,-H*0.05,W*0.2],[L*0.47,H*0.30,W*0.2], 0.012, MAT.metal); // ハンドル
+    TB([L*0.34,-H*0.05,-W*0.2],[L*0.47,H*0.30,-W*0.2], 0.012, MAT.metal);
+    TB([L*0.47,H*0.30,W*0.2],[L*0.47,H*0.30,-W*0.2], 0.012, MAT.metal);
+    B(L*0.10, H*0.18, W*0.50, MAT.dark, -L*0.20, -H*0.40, 0);         // 脚
+    B(L*0.10, H*0.18, W*0.50, MAT.dark, -L*0.02, -H*0.40, 0);
+    break; }
+  case 'panel': { // 制御盤（小型）
+    B(L, H, W, MAT.metal, 0, 0, 0);
+    B(L*0.94, H*0.94, W*0.02, MAT.steel, 0, 0, z1-W*0.008);            // 扉
+    B(L*0.02, H*0.30, W*0.04, MAT.dark, L*0.38, 0, z1-W*0.01);        // ハンドル
+    B(L*0.20, H*0.12, W*0.02, MAT.screen, -L*0.22, H*0.24, z1-W*0.0085); // 表示
+    for(let i=0;i<3;i++) CY(H*0.03, H*0.03, W*0.02, i? MAT.dark:MAT.red, -L*0.22+i*L*0.12, H*0.02, z1-W*0.0085, {rx:Math.PI/2});
+    break; }
+  case 'spindle': { // 主軸ユニット（工作機械部品）
+    CY(Math.min(H,W)*0.30, Math.min(H,W)*0.30, L*0.52, MAT.steel, L*0.06, 0, 0, {rz:Math.PI/2}); // 主軸ハウジング
+    CY(Math.min(H,W)*0.36, Math.min(H,W)*0.36, L*0.06, MAT.dark, -L*0.16, 0, 0, {rz:Math.PI/2}); // フランジ
+    CY(Math.min(H,W)*0.13, Math.min(H,W)*0.13, L*0.20, MAT.metal, L*0.40, 0, 0, {rz:Math.PI/2}); // 軸端
+    B(L*0.30, H*0.30, W*0.50, MAT.panel, -L*0.32, 0, 0);              // モーター接続部
+    break; }
+  case 'valves': { // 油圧バルブセット
+    B(L, H*0.44, W, MAT.steel, 0, -H*0.28, 0);                        // マニホールドブロック
+    for(let i=0;i<4;i++){ const vx = -L*0.36 + i*L*0.24;
+      CY(Math.min(L,W)*0.09, Math.min(L,W)*0.09, H*0.30, MAT.metal, vx, H*0.10, 0);   // バルブ
+      B(L*0.10, H*0.16, W*0.30, MAT.dark, vx, H*0.32, 0);             // ソレノイド
+    }
+    break; }
+  case 'bearing': { // ベアリング（大型・単体）
+    const tube = H*0.5, R = Math.min(L,W)/2 - tube;
+    TO(R, tube, MAT.steel, 0, 0, 0, {rx:Math.PI/2});                  // 外輪＋転動体（横置きリング）
+    TO(R, tube*0.45, MAT.dark, 0, 0, 0, {rx:Math.PI/2});             // 内輪の影
+    break; }
+  /* ---------- 車両 ---------- */
+  case 'car': { // 乗用車（側面シルエット押出＋ホイール）
+    EXS([[-0.50,-0.28],[-0.49,-0.02],[-0.44,0.06],[-0.30,0.10],[-0.18,0.34],[-0.02,0.44],[0.16,0.46],[0.26,0.30],[0.34,0.12],[0.48,0.08],[0.50,-0.02],[0.50,-0.28],[0.36,-0.28],[0.36,-0.42],[0.20,-0.42],[0.20,-0.28],[-0.22,-0.28],[-0.22,-0.42],[-0.38,-0.42],[-0.38,-0.28]], W*0.94, MAT.body2);
+    EXS([[-0.155,0.135],[-0.075,0.315],[0.02,0.415],[0.145,0.425],[0.225,0.295],[0.175,0.135]], W*0.97, MAT.screen); // キャビン窓
+    const wr = H*0.21;
+    for(const wx of [-0.30, 0.28]) for(const wz of [-1,1]){
+      CY(wr, wr, W*0.08, MAT.rubber, L*wx, -H*0.5+wr, wz*(W/2-W*0.045), {rx:Math.PI/2});
+      CY(wr*0.55, wr*0.55, W*0.085, MAT.metal, L*wx, -H*0.5+wr, wz*(W/2-W*0.045), {rx:Math.PI/2});
+    }
+    break; }
+  case 'kei': { // 軽自動車（トールワゴン・シルエット）
+    EXS([[-0.50,-0.30],[-0.50,0.10],[-0.46,0.30],[-0.34,0.44],[0.30,0.46],[0.44,0.40],[0.50,0.16],[0.50,-0.30],[0.36,-0.30],[0.36,-0.44],[0.20,-0.44],[0.20,-0.30],[-0.22,-0.30],[-0.22,-0.44],[-0.38,-0.44],[-0.38,-0.30]], W*0.94, MAT.body2);
+    EXS([[-0.44,0.13],[-0.38,0.28],[-0.28,0.40],[0.26,0.415],[0.36,0.36],[0.40,0.15]], W*0.97, MAT.screen);
+    B(L*0.035, H*0.29, W*0.975, MAT.body2, L*0.03, H*0.27, 0);       // Bピラー
+    const wr = H*0.20;
+    for(const wx of [-0.30, 0.28]) for(const wz of [-1,1]){
+      CY(wr, wr, W*0.08, MAT.rubber, L*wx, -H*0.5+wr, wz*(W/2-W*0.045), {rx:Math.PI/2});
+      CY(wr*0.55, wr*0.55, W*0.085, MAT.metal, L*wx, -H*0.5+wr, wz*(W/2-W*0.045), {rx:Math.PI/2});
+    }
+    break; }
+  case 'bike': { // バイク（大型・中型、クレート梱包の車体）
+    const wr = H*0.27;
+    for(const wx of [-0.33, 0.33]) for(const wz of [0]){
+      TO(wr, H*0.045, MAT.rubber, L*wx, -H*0.5+wr+H*0.045, 0, {});
+      CY(wr*0.45, wr*0.45, W*0.08, MAT.metal, L*wx, -H*0.5+wr+H*0.045, 0, {rx:Math.PI/2});
+      for(let s=0;s<3;s++) TB([L*wx,-H*0.5+wr+H*0.045,-W*0.02],[L*wx+Math.cos(s*2.1)*wr*0.85, -H*0.5+wr+H*0.045+Math.sin(s*2.1)*wr*0.85, -W*0.02], 0.008, MAT.metal);
+    }
+    EXS([[-0.42,-0.05],[-0.30,0.02],[-0.12,0.30],[0.02,0.36],[0.10,0.22],[0.16,0.05],[0.30,0.02],[0.40,0.10],[0.44,0.28],[0.38,0.34],[0.30,0.30],[0.34,0.05],[0.30,-0.10],[0.05,-0.12],[-0.20,-0.10],[-0.38,-0.14]], W*0.30, MAT.red);
+    TB([L*0.36,H*0.30,0],[L*0.33,-H*0.5+wr+H*0.045,0], 0.016, MAT.metal); // フロントフォーク
+    CY(0.014, 0.014, W*0.92, MAT.dark, L*0.35, H*0.36, 0, {rx:Math.PI/2}); // ハンドルバー
+    B(L*0.16, H*0.05, W*0.16, MAT.black, -L*0.28, H*0.10, 0);         // シート
+    break; }
+  case 'scooter': { // スクーター
+    const wr = H*0.22;
+    for(const wx of [-0.34, 0.34]){
+      TO(wr, H*0.05, MAT.rubber, L*wx, -H*0.5+wr+H*0.05, 0, {});
+      CY(wr*0.45, wr*0.45, W*0.08, MAT.metal, L*wx, -H*0.5+wr+H*0.05, 0, {rx:Math.PI/2});
+    }
+    EXS([[-0.44,-0.20],[-0.40,0.05],[-0.28,0.10],[-0.10,0.02],[0.05,-0.02],[0.16,0.05],[0.24,0.30],[0.30,0.44],[0.36,0.46],[0.38,0.30],[0.34,0.05],[0.40,-0.05],[0.42,-0.22],[0.20,-0.26],[-0.10,-0.28],[-0.36,-0.26]], W*0.34, MAT.teal);
+    CY(0.013, 0.013, W*0.80, MAT.dark, L*0.315, H*0.47, 0, {rx:Math.PI/2}); // ハンドル
+    B(L*0.24, H*0.06, W*0.20, MAT.black, -L*0.16, H*0.10, 0);         // シート
+    break; }
+  case 'bicycle': { // 自転車（フレームチューブ＋ホイール）
+    const wr = Math.min(H*0.46, L*0.155);
+    const axleY = -H*0.5 + wr + Math.min(L,H)*0.016;
+    for(const wx of [-0.335, 0.335]){
+      TO(wr, Math.min(L,H)*0.016, MAT.rubber, L*wx, axleY, 0, {});
+      CY(wr*0.06, wr*0.06, W*0.06, MAT.metal, L*wx, axleY, 0, {rx:Math.PI/2});
+    }
+    const bb = [-0.03, axleY + H*0.16], stp = [-0.17, axleY + H*0.52], ht = [0.22, axleY + H*0.56], dt = [0.26, axleY + H*0.44];
+    const RA = [-0.335*L, axleY], FA = [0.335*L, axleY];
+    const PP = p => [L*p[0], p[1], 0];
+    TB(PP(bb), PP(stp), 0.016, MAT.red); TB(PP(stp), PP(dt), 0.016, MAT.red);
+    TB(PP(bb), PP(dt), 0.016, MAT.red); TB(PP(bb), PP(ht), 0.014, MAT.red);
+    TB(PP(dt), PP(ht), 0.014, MAT.red);
+    TB(PP(stp), [RA[0], RA[1], 0], 0.012, MAT.red);
+    TB(PP(ht), [FA[0], FA[1], 0], 0.012, MAT.red);
+    TB(PP(stp), [L*stp[0]-0.015*L, stp[1]+H*0.09, 0], 0.013, MAT.metal); // シートポスト
+    B(L*0.13, H*0.035, W*0.30, MAT.black, L*stp[0]-0.03*L, stp[1]+H*0.105, 0); // サドル
+    TB(PP(ht), [L*ht[0]+0.01*L, ht[1]+H*0.05, 0], 0.012, MAT.metal); // ステム
+    CY(0.012, 0.012, W*0.85, MAT.dark, L*ht[0]+0.01*L, ht[1]+H*0.05, 0, {rx:Math.PI/2}); // ハンドルバー
+    CY(Math.min(L,H)*0.07, Math.min(L,H)*0.07, W*0.05, MAT.dark, L*bb[0], bb[1], 0, {rx:Math.PI/2}); // クランク
+    break; }
+
+  /* ---------- その他 ---------- */
+  case 'drone': { // 産業用ドローン（大型・クアッドコプター）
+    B(L*0.34, H*0.34, W*0.34, MAT.dark, 0, -H*0.05, 0);                // 本体
+    SP(Math.min(L,W)*0.09, MAT.glass, 0, -H*0.24, W*0.10);            // ジンバルカメラ
+    for(const sx of [-1,1]) for(const sz of [-1,1]){
+      TB([sx*L*0.10,-H*0.02,sz*W*0.10],[sx*L*0.36,H*0.10,sz*W*0.36], Math.min(L,W)*0.022, MAT.panel); // アーム
+      CY(Math.min(L,W)*0.05, Math.min(L,W)*0.05, H*0.16, MAT.dark, sx*L*0.38, H*0.16, sz*W*0.38); // モーター
+      CY(L*0.115, L*0.115, H*0.025, MAT.panel, sx*L*0.38, H*0.26, sz*W*0.38); // ローター
+      TB([sx*L*0.12,-H*0.20,sz*W*0.08],[sx*L*0.12,-H*0.47,sz*W*0.08], 0.010, MAT.metal); // 脚
+      TB([sx*L*0.12,-H*0.47,sz*W*0.08],[sx*L*0.20,-H*0.47,sz*W*0.08], 0.008, MAT.metal); // スキッド
+    }
+    break; }
+  case 'printer3d': { // 3Dプリンター（フレーム型）
+    const px = L/2-Math.min(L,W)*0.05, pz = W/2-Math.min(L,W)*0.05, pw = Math.min(L,W)*0.07;
+    for(const sx of [-1,1]) for(const sz of [-1,1]) B(pw, H*0.92, pw, MAT.dark, sx*px, 0, sz*pz); // 支柱
+    B(L*0.96, H*0.07, W*0.96, MAT.dark, 0, H*0.44, 0);                 // 天フレーム
+    B(L*0.96, H*0.07, W*0.96, MAT.dark, 0, -H*0.44, 0);                // 底フレーム
+    B(L*0.70, H*0.04, W*0.70, MAT.metal, 0, -H*0.28, 0);               // ビルドプレート
+    B(L*0.90, H*0.06, W*0.08, MAT.panel, 0, H*0.16, 0);                 // ガントリ
+    B(L*0.14, H*0.16, W*0.16, MAT.orange, -L*0.1, H*0.05, 0);          // エクストルーダ
+    CY(Math.min(L,W)*0.16, Math.min(L,W)*0.16, W*0.05, MAT.orange, L*0.30, H*0.10, -pz, {rx:Math.PI/2}); // フィラメントスプール
+    break; }
+  case 'powerstation': { // ポータブル電源（蓄電池）
+    B(L, H*0.88, W, MAT.panel, 0, -H*0.06, 0);
+    B(L*0.05, H*0.12, W*0.06, MAT.dark, -L*0.14, H*0.41, 0);        // ハンドル脚
+    B(L*0.05, H*0.12, W*0.06, MAT.dark,  L*0.14, H*0.41, 0);
+    CY(H*0.035, H*0.035, L*0.32, MAT.dark, 0, H*0.465, 0, {rz:Math.PI/2}); // ハンドル
+    B(L*0.80, H*0.52, W*0.02, MAT.dark, 0, -H*0.08, z1-W*0.015);      // 前面パネル
+    for(let i=0;i<2;i++) CY(Math.min(H,W)*0.09, Math.min(H,W)*0.09, W*0.02, MAT.black, -L*0.22+i*L*0.20, -H*0.14, z1-W*0.018, {rx:Math.PI/2}); // コンセント
+    B(L*0.24, H*0.16, W*0.02, MAT.screen, L*0.24, H*0.10, z1-W*0.018); // 液晶
+    break; }
+  case 'tent': { // キャンプテント（一式・ダッフルバッグ）
+    const r = Math.min(W,H)*0.44;
+    CY(r, r, L*0.78, MAT.teal, 0, 0, 0, {rz:Math.PI/2});
+    SP(r, MAT.teal, -L*0.39, 0, 0, 0.45, 1, 1);
+    SP(r, MAT.teal,  L*0.39, 0, 0, 0.45, 1, 1);
+    TO(r*1.01, 0.012, MAT.dark, -L*0.18, 0, 0, {ry:Math.PI/2});       // ストラップ
+    TO(r*1.01, 0.012, MAT.dark,  L*0.18, 0, 0, {ry:Math.PI/2});
+    break; }
+  case 'rodcase': { // 釣竿（ロッドケース）
+    const r = Math.min(W,H)*0.42;
+    CY(r, r, L*0.94, MAT.navy, 0, 0, 0, {rz:Math.PI/2});
+    TO(r, 0.008, MAT.metal, -L*0.30, 0, 0, {ry:Math.PI/2});
+    TO(r, 0.008, MAT.metal,  L*0.30, 0, 0, {ry:Math.PI/2});
+    B(L*0.16, H*0.14, W*0.30, MAT.dark, 0, H*0.30, 0);                 // ハンドル台
+    break; }
+  case 'golfbag': { // ゴルフバッグ（クラブ一式、横置き）
+    const r = Math.min(W,H)*0.42;
+    CY(r*0.92, r, L*0.78, MAT.navy, -L*0.08, 0, 0, {rz:Math.PI/2});   // バッグ本体
+    CY(r*1.02, r*1.02, L*0.06, MAT.dark, -L*0.44, 0, 0, {rz:Math.PI/2}); // 底
+    for(let i=0;i<4;i++){ const a = i/4*Math.PI*2;
+      TB([L*0.28, Math.cos(a)*r*0.4, Math.sin(a)*r*0.4],[L*0.435, Math.cos(a)*r*0.45, Math.sin(a)*r*0.45], 0.007, MAT.metal); // シャフト
+      SP(0.020, MAT.metal, L*0.445, Math.cos(a)*r*0.45, Math.sin(a)*r*0.45, 1.4, 0.8, 0.8); // ヘッド
+    }
+    B(L*0.20, H*0.30, W*0.06, MAT.red, -L*0.05, 0, z1-W*0.05);        // ポケット
+    break; }
+  case 'ski': { // スキー板（ペア）
+    for(const sz of [-1,1]){
+      B(L*0.86, H*0.30, W*0.26, MAT.red, -L*0.05, -H*0.35, sz*W*0.20);
+      B(L*0.07, H*0.30, W*0.26, MAT.red, L*0.43, -H*0.10, sz*W*0.20, {rz:0.35}); // トップ（反り）
+      B(L*0.16, H*0.34, W*0.30, MAT.dark, -L*0.02, -H*0.03, sz*W*0.20); // ビンディング
+    }
+    break; }
+  case 'surfboard': { // サーフボード
+    EXP([[-0.50,0],[-0.42,0.30],[-0.15,0.48],[0.15,0.48],[0.40,0.32],[0.50,0.02],[0.40,-0.32],[0.15,-0.48],[-0.15,-0.48],[-0.42,-0.30]], H*0.34, MAT.white, H*0.14);
+    B(L*0.30, H*0.10, W*0.02, MAT.teal, 0, H*0.33, 0);                 // デッキパッド
+    EXP([[-0.02,-0.10],[0.10,-0.02],[0.10,0.02],[-0.02,0.10]], H*0.55, MAT.teal, -H*0.20); // フィン（下向き）
+    break; }
+  case 'sculpture': { // ブロンズ彫刻（中型）
+    CY(Math.min(L,W)*0.30, Math.min(L,W)*0.34, H*0.30, MAT.dark, 0, -H*0.35, 0); // 台座
+    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(Math.min(L,W)*0.23, Math.min(L,W)*0.072, 90, 12), MAT.bronze);
+    knot.position.set(0, H*0.08, 0); knot.rotation.set(0.6, 0.4, 0); g.add(knot);
+    SP(Math.min(L,W)*0.10, MAT.bronze, L*0.10, H*0.36, 0);            // 球
+    break; }
+  default: { // 'box' 汎用（直方体）＋未定義kind
+    B(L, H, W, MAT.body, 0, 0, 0);
+    break; }
+  }
+  return g;
+}
+
+/* ================================================================
+   緩衝材の接触配置（Ver.20261207.1.05）
+   製品の実表面へレイキャストして下面・上面プロファイルを作り、
+   パッドを外接枠ではなく実表面に接するよう配置するための関数群。
+   THREE のみを参照する自己完結関数（レポート出力時に toString() で埋め込む）。
+   座標系は組立座標（メートル）：製品外接枠は x:[-L/2,L/2]、z:[-W/2,W/2]、
+   下面 y=T、上面 y=T+H。プロファイル値は製品下面を 0 とする相対値で保持し、
+   setBase(T) で基準を合わせ直す（T が変わっても再計算は不要）。
+   ================================================================ */
+function makeContactProfile(prod, L, W, H, T){
+  const NX = 44, NZ = 44, N = NX*NZ;
+  const botR = new Float32Array(N), topR = new Float32Array(N);
+  const has = new Uint8Array(N);
+  prod.updateMatrixWorld(true);
+  let tri = 0;
+  prod.traverse(o=>{ if(o.isMesh && o.geometry){ const p = o.geometry.getAttribute('position'); if(p) tri += (o.geometry.index ? o.geometry.index.count : p.count)/3; } });
+  if(tri > 60000){
+    // 三角形数の多い読み込みモデルは頂点サンプリングで近似する（全レイでは重すぎるため）
+    const v = new THREE.Vector3();
+    prod.traverse(o=>{
+      if(!o.isMesh || !o.geometry) return;
+      const p = o.geometry.getAttribute('position'); if(!p) return;
+      for(let k=0;k<p.count;k++){
+        v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld);
+        const i = Math.floor((v.x + L/2)/L*NX), j = Math.floor((v.z + W/2)/W*NZ);
+        if(i<0 || j<0 || i>=NX || j>=NZ) continue;
+        const idx = j*NX + i, y = v.y - T;
+        if(!has[idx]){ has[idx] = 1; botR[idx] = y; topR[idx] = y; }
+        else { if(y < botR[idx]) botR[idx] = y; if(y > topR[idx]) topR[idx] = y; }
+      }
+    });
+  } else {
+    const rc = new THREE.Raycaster();
+    const dir = new THREE.Vector3(0,-1,0), org = new THREE.Vector3();
+    const yTop = T + H + Math.max(0.05, H*0.1);
+    for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+      org.set(-L/2 + (i+0.5)*L/NX, yTop, -W/2 + (j+0.5)*W/NZ);
+      rc.set(org, dir);
+      const hits = rc.intersectObject(prod, true);
+      if(!hits.length) continue;
+      let mn = Infinity, mx = -Infinity;
+      for(const h of hits){ const y = h.point.y - T; if(y < mn) mn = y; if(y > mx) mx = y; }
+      const idx = j*NX + i; has[idx] = 1; botR[idx] = mn; topR[idx] = mx;
+    }
+  }
+  const prof = { _T: T,
+    setBase(T2){ this._T = T2; },
+    _stat(cx, cz, sx, sz, isTop){
+      const i0 = Math.max(0, Math.floor((cx - sx/2 + L/2)/L*NX)), i1 = Math.min(NX-1, Math.floor((cx + sx/2 + L/2)/L*NX));
+      const j0 = Math.max(0, Math.floor((cz - sz/2 + W/2)/W*NZ)), j1 = Math.min(NZ-1, Math.floor((cz + sz/2 + W/2)/W*NZ));
+      let hit = 0, tot = 0, val = isTop ? -Infinity : Infinity;
+      for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+        tot++;
+        const idx = j*NX + i; if(!has[idx]) continue;
+        hit++;
+        const y = isTop ? topR[idx] : botR[idx];
+        if(isTop ? (y > val) : (y < val)) val = y;
+      }
+      if(!hit || !tot) return null;
+      return {cover: hit/tot, y: val + this._T};
+    },
+    botAt(cx, cz, sx, sz){ return this._stat(cx, cz, sx, sz, false); },
+    topAt(cx, cz, sx, sz){ return this._stat(cx, cz, sx, sz, true); },
+    _slide(cx, cz, sx, sz, isTop){
+      let best = null;
+      for(let s=0; s<=10; s++){
+        const f = s/10, x = cx*(1-f), z = cz*(1-f);
+        const r = this._stat(x, z, sx, sz, isTop);
+        if(r && (!best || r.cover > best.cover)) best = {x, z, cover: r.cover, y: r.y};
+        if(r && r.cover >= 0.25) return {x, z, cover: r.cover, y: r.y};
+      }
+      return best;
+    },
+    slideBot(cx, cz, sx, sz){ return this._slide(cx, cz, sx, sz, false); },
+    slideTop(cx, cz, sx, sz){ return this._slide(cx, cz, sx, sz, true); },
+    /* 任意点の製品下面・上面の高さ（組立座標 y）。製品が無ければ null。繰り抜き加工に使う */
+    botY(x, z){ const i = Math.floor((x + L/2)/L*NX), j = Math.floor((z + W/2)/W*NZ);
+      if(i<0 || j<0 || i>=NX || j>=NZ) return null; const idx = j*NX + i; return has[idx] ? this._T + botR[idx] : null; },
+    topY(x, z){ const i = Math.floor((x + L/2)/L*NX), j = Math.floor((z + W/2)/W*NZ);
+      if(i<0 || j<0 || i>=NX || j>=NZ) return null; const idx = j*NX + i; return has[idx] ? this._T + topR[idx] : null; },
+  };
+  return prof;
+}
+/* 箱ジオメトリの頂点を fn(x,y,z) の戻り値（[x,y,z] または null）で変位させる。
+   緩衝材ブロックが製品にめり込む部分を、製品表面に沿って繰り抜くために使う（自己完結・レポート埋め込み可）。 */
+function carvedBoxGeo(sx, sy, sz, segX, segY, segZ, fn){
+  const g = new THREE.BoxGeometry(sx, sy, sz, Math.max(1, segX|0), Math.max(1, segY|0), Math.max(1, segZ|0));
+  const pos = g.getAttribute('position');
+  for(let i=0;i<pos.count;i++){
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const r = fn(x, y, z);
+    if(r) pos.setXYZ(i, r[0], r[1], r[2]);
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+/* 側面ブロック用：その面の前にある製品の実表面の位置をレイで探す（自己完結・レポート埋め込み可）。
+   axis:'x'|'z'、sign:+1|-1、cu:面に沿う中心オフセット、cv:高さ中心オフセット（製品中心基準）、
+   sa:面に沿う大きさ、sb:高さ方向の大きさ。戻り値は表面の座標（x または z）。面が無ければ null */
+function contactSideSurface(prod, L, W, H, T, axis, sign, cu, cv, sa, sb){
+  prod.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster();
+  const org = new THREE.Vector3(), dir = new THREE.Vector3();
+  const yc = T + H/2 + cv;
+  let best = null;
+  for(const fu of [-0.35, 0, 0.35]) for(const fv of [-0.35, 0, 0.35]){
+    if(axis === 'x'){ org.set(sign*(L/2 + 0.05), yc + fv*sb, cu + fu*sa); dir.set(-sign, 0, 0); }
+    else { org.set(cu + fu*sa, yc + fv*sb, sign*(W/2 + 0.05)); dir.set(0, 0, -sign); }
+    rc.set(org, dir);
+    const hits = rc.intersectObject(prod, true);
+    if(!hits.length) continue;
+    const p = axis === 'x' ? hits[0].point.x : hits[0].point.z;
+    if(best === null || p*sign > best*sign) best = p;
+  }
+  return best;
+}
+/* 接触プロファイルのキャッシュ（製品が同じ間は再計算しない） */
+let _profCache = {key: null, geo: null, prof: null};
+function contactProfileFor(st, L, W, H, t){
+  const key = (st.shape || 'box') + '|' + st.L + '|' + st.W + '|' + st.H;
+  if(_profCache.key === key && _profCache.geo === importedGeo && _profCache.prof){ _profCache.prof.setBase(t); return _profCache.prof; }
+  const prof = makeContactProfile(prodMesh, L, W, H, t);
+  _profCache = {key, geo: importedGeo, prof};
+  return prof;
+}
+/* 雛形・初期ブロック生成時：底面・上面ブロックを、製品の実表面に触れる位置まで内側へ寄せる */
+function slideBlocksToContact(blocks, st){
+  if(importedGeo || !blocks || !blocks.length) return;
+  if(!blocks.some(b=>b.f==='bottom' || b.f==='top')) return;
+  const L = M(st.L), W = M(st.W), H = M(st.H);
+  const g = buildProductShape(st.shape || 'box', L, W, H);
+  g.position.y = H/2; // 製品下面を y=0 とするローカル枠で測る
+  const prof = makeContactProfile(g, L, W, H, 0);
+  for(const b of blocks){
+    const isTop = b.f === 'top'; if(b.f !== 'bottom' && !isTop) continue;
+    const at = isTop ? prof.topAt(M(b.u), M(b.v), M(b.a), M(b.b)) : prof.botAt(M(b.u), M(b.v), M(b.a), M(b.b));
+    if(at && at.cover >= 0.25) continue;
+    const r = isTop ? prof.slideTop(M(b.u), M(b.v), M(b.a), M(b.b)) : prof.slideBot(M(b.u), M(b.v), M(b.a), M(b.b));
+    if(r && r.cover > (at ? at.cover : 0)){ b.u = Math.round(r.x*1000); b.v = Math.round(r.z*1000); }
+  }
+  disposeGroup(g);
+}
+
 function buildAssembly(st){
   if(asm){ scene.remove(asm); disposeGroup(asm); }
-  asm = new THREE.Group(); botCushions=[]; topCushions=[]; sideCushions=[];
+  asm = new THREE.Group(); asm.rotation.order = 'YXZ'; // 方位（Y）→傾き（X・Z）の順で姿勢を付ける
+  botCushions=[]; topCushions=[]; sideCushions=[];
   const L=M(st.L), W=M(st.W), H=M(st.H), t=M(st.t);
   // 製品
   if(importedGeo){
@@ -56989,58 +57938,208 @@ function buildAssembly(st){
     prodMesh.scale.setScalar(0.001);
     prodMesh.userData.baseY = prodMesh.position.y; prodMesh.userData.isImport = true;
   } else {
-    prodMesh = boxMesh(L,H,W,0x7fb2e5,{roughness:0.45, metalness:0.2});
+    prodMesh = buildProductShape(st.shape || 'box', L, W, H);
     prodMesh.position.y = t + H/2; prodMesh.userData.baseY = prodMesh.position.y;
   }
-  asm.add(prodMesh);
-  // 緩衝材
+asm.add(prodMesh);
+  // 外箱寸法と壁・天井の位置（緩衝材の接触配置に使う）
+  const ex = assemblyExtents(st);
+  const bl = M(num('boxL',520)), bw = M(num('boxW',420)), bh = M(num('boxH',340));
+  const bcx = M((ex.x0+ex.x1)/2), bcz = M((ex.z0+ex.z1)/2);
+  const lidY = bh, wallXp = bcx + bl/2, wallXn = bcx - bl/2, wallZp = bcz + bw/2, wallZn = bcz - bw/2;
+  // 緩衝材：外接枠ではなく製品の実表面に接するよう配置する（1.05）
   const cmat = st.mat.color;
-  const addCush = (mesh, top)=>{ mesh.userData.top = top; if(top) mesh.userData.topBaseY = mesh.position.y; (top?topCushions:botCushions).push(mesh); asm.add(mesh); };
+  const prof = st.place === 'full' ? null : contactProfileFor(st, L, W, H, t);
+  /* 繰り抜き（1.06）：ブロックが製品にめり込む部分を製品表面に沿って削り、製品を受ける窪みを作る。
+     表示と接触の整合のためであり、計算に使う受圧面積・厚さは入力値のまま変えない。 */
+  const cell = Math.max(0.01, L/44);
+  const segFor = s => Math.max(2, Math.min(22, Math.round(s/cell)));
+  function botMeshCarved(sx, sz, cy, px, pz){
+    if(prof){
+      const segX = segFor(sx), segZ = segFor(sz);
+      let need = false;
+      outer: for(let i=0;i<=segX;i++) for(let j=0;j<=segZ;j++){
+        const uy = prof.botY(px - sx/2 + sx*i/segX, pz - sz/2 + sz*j/segZ);
+        if(uy !== null && uy < cy - 0.0005){ need = true; break outer; }
+      }
+      if(need){
+        const geo = carvedBoxGeo(sx, cy, sz, segX, 1, segZ, (x,y,z)=>{
+          if(y < cy/2 - 1e-6) return null;
+          const uy = prof.botY(x + px, z + pz);
+          if(uy === null) return null;
+          return [x, Math.min(cy, Math.max(0.004, uy)) - cy/2, z];
+        });
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:cmat, roughness:0.75, metalness:0.05}));
+        m.position.set(px, cy/2, pz); return m;
+      }
+    }
+    const m = boxMesh(sx, cy, sz, cmat); m.position.set(px, cy/2, pz); return m;
+  }
+  function topMeshCarved(sx, sz, cy, hh, px, pz){
+    if(prof){
+      const segX = segFor(sx), segZ = segFor(sz);
+      let need = false;
+      outer: for(let i=0;i<=segX;i++) for(let j=0;j<=segZ;j++){
+        const ty = prof.topY(px - sx/2 + sx*i/segX, pz - sz/2 + sz*j/segZ);
+        if(ty !== null && ty > cy + 0.0005){ need = true; break outer; }
+      }
+      if(need){
+        const geo = carvedBoxGeo(sx, hh, sz, segX, 1, segZ, (x,y,z)=>{
+          if(y > -hh/2 + 1e-6) return null;
+          const ty = prof.topY(x + px, z + pz);
+          if(ty === null) return null;
+          return [x, Math.max(cy, Math.min(cy + hh - 0.004, ty)) - (cy + hh/2), z];
+        });
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:cmat, roughness:0.75, metalness:0.05}));
+        m.position.set(px, cy + hh/2, pz); return m;
+      }
+    }
+    const m = boxMesh(sx, hh, sz, cmat); m.position.set(px, cy + hh/2, pz); return m;
+  }
+  /* 側面ブロック用：任意点の製品表面（面に垂直なレイの最初のヒット）。重い読み込みモデルでは繰り抜きを省略する */
+  let heavyProd = false;
+  { let tri = 0; prodMesh.traverse(o=>{ if(o.isMesh && o.geometry){ const p = o.geometry.getAttribute('position'); if(p) tri += (o.geometry.index ? o.geometry.index.count : p.count)/3; } }); heavyProd = tri > 60000; }
+  function sideSurfPoint(axis, sign, along, yAsm){
+    if(heavyProd) return null;
+    prodMesh.updateMatrixWorld(true);
+    const rc = new THREE.Raycaster(); const org = new THREE.Vector3(), dir = new THREE.Vector3();
+    if(axis === 'x'){
+      org.set(sign*(Math.max(L/2, Math.abs(sign > 0 ? wallXp : wallXn)) + 0.05), yAsm, along); dir.set(-sign, 0, 0);
+    } else {
+      org.set(along, yAsm, sign*(Math.max(W/2, Math.abs(sign > 0 ? wallZp : wallZn)) + 0.05)); dir.set(0, 0, -sign);
+    }
+    rc.set(org, dir);
+    const hits = rc.intersectObject(prodMesh, true);
+    if(!hits.length) return null;
+    return axis === 'x' ? hits[0].point.x : hits[0].point.z;
+  }
+  function sideMeshCarvedX(len, d, a, cxp, yc, zc, sgn){
+    const segY = Math.max(2, Math.min(10, Math.round(d/0.02))), segZ = Math.max(2, Math.min(10, Math.round(a/0.02)));
+    const inner = cxp - sgn*len/2;
+    let need = false;
+    outer: for(let i=0;i<=segZ;i++) for(let j=0;j<=segY;j++){
+      const s = sideSurfPoint('x', sgn, zc - a/2 + a*i/segZ, yc - d/2 + d*j/segY);
+      if(s !== null && (s - inner)*sgn > 0.0005){ need = true; break outer; }
+    }
+    if(need){
+      const geo = carvedBoxGeo(len, d, a, 1, segY, segZ, (x,y,z)=>{
+        if(Math.abs(x - (-sgn*len/2)) > 1e-6) return null;
+        const s = sideSurfPoint('x', sgn, z + zc, y + yc);
+        if(s === null) return null;
+        const pen = (s - inner)*sgn; if(pen <= 0) return null;
+        return [inner + sgn*Math.min(pen, len - 0.004) - cxp, y, z];
+      });
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:cmat, roughness:0.75, metalness:0.05}));
+      m.position.set(cxp, yc, zc); return m;
+    }
+    const m = boxMesh(len, d, a, cmat); m.position.set(cxp, yc, zc); return m;
+  }
+  function sideMeshCarvedZ(a, d, len, xc, yc, czp, sgn){
+    const segX = Math.max(2, Math.min(10, Math.round(a/0.02))), segY = Math.max(2, Math.min(10, Math.round(d/0.02)));
+    const inner = czp - sgn*len/2;
+    let need = false;
+    outer: for(let i=0;i<=segX;i++) for(let j=0;j<=segY;j++){
+      const s = sideSurfPoint('z', sgn, xc - a/2 + a*i/segX, yc - d/2 + d*j/segY);
+      if(s !== null && (s - inner)*sgn > 0.0005){ need = true; break outer; }
+    }
+    if(need){
+      const geo = carvedBoxGeo(a, d, len, segX, segY, 1, (x,y,z)=>{
+        if(Math.abs(z - (-sgn*len/2)) > 1e-6) return null;
+        const s = sideSurfPoint('z', sgn, x + xc, y + yc);
+        if(s === null) return null;
+        const pen = (s - inner)*sgn; if(pen <= 0) return null;
+        return [x, y, inner + sgn*Math.min(pen, len - 0.004) - czp];
+      });
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:cmat, roughness:0.75, metalness:0.05}));
+      m.position.set(xc, yc, czp); return m;
+    }
+    const m = boxMesh(a, d, len, cmat); m.position.set(xc, yc, czp); return m;
+  }
+  const addBot = m => { m.userData.t0 = m.geometry.parameters.height; botCushions.push(m); asm.add(m); };
+  const addTop = m => { m.userData.topBaseY = m.position.y; topCushions.push(m); asm.add(m); };
+  // 底パッド：床（y=0）から製品の実下面まで伸ばす。slideIt のときは製品に触れる位置まで内側へ寄せる
+  const botPad = (cx, cz, sx, sz, slideIt) => {
+    let px = cx, pz = cz, cy = t;
+    const r = slideIt ? prof.slideBot(cx, cz, sx, sz) : prof.botAt(cx, cz, sx, sz);
+    if(r){ if(slideIt){ px = r.x; pz = r.z; } cy = Math.max(t, r.y); }
+    const m = botMeshCarved(sx, sz, cy, px, pz); addBot(m); return m;
+  };
+  // 天パッド：製品の実上面から外箱の天井（lidY）まで伸ばす
+  const topPad = (cx, cz, sx, sz, slideIt) => {
+    let px = cx, pz = cz, cy = t + H;
+    const r = slideIt ? prof.slideTop(cx, cz, sx, sz) : prof.topAt(cx, cz, sx, sz);
+    if(r){ if(slideIt){ px = r.x; pz = r.z; } cy = Math.min(t + H, r.y); }
+    const hh = Math.max(0.005, lidY - cy);
+    const m = topMeshCarved(sx, sz, cy, hh, px, pz); addTop(m); return m;
+  };
   if(st.place==='full'){
-    const b = boxMesh(L,t,W,cmat); b.position.y=t/2; addCush(b,false);
-    const tp = boxMesh(L,t,W,cmat); tp.position.y=t+H+t/2; addCush(tp,true);
+    const b = boxMesh(L, t, W, cmat); b.position.y = t/2; addBot(b);
+    const hhT = Math.max(0.005, lidY - (t + H));
+    const tp = boxMesh(L, hhT, W, cmat); tp.position.y = (t + H) + hhT/2; addTop(tp);
   } else if(st.place==='corner'){
-    const pa=M(num('padA',100)), pb=M(num('padB',100));
+    const pa = M(num('padA',100)), pb = M(num('padB',100));
     for(const sx of [-1,1]) for(const sz of [-1,1]){
-      const b = boxMesh(pa,t,pb,cmat); b.position.set(sx*(L/2-pa/2), t/2, sz*(W/2-pb/2)); addCush(b,false);
-      const tp = boxMesh(pa,t,pb,cmat); tp.position.set(sx*(L/2-pa/2), t+H+t/2, sz*(W/2-pb/2)); addCush(tp,true);
+      botPad(sx*(L/2-pa/2), sz*(W/2-pb/2), pa, pb, true);
+      topPad(sx*(L/2-pa/2), sz*(W/2-pb/2), pa, pb, true);
     }
   } else if(st.place==='free'){
     for(let bi=0; bi<freeBlocks.length; bi++){
       const b = freeBlocks[bi];
-      const a=M(b.a), d=M(b.b), tt=M(b.t), u=M(b.u), v=M(b.v);
+      const a = M(b.a), d = M(b.b), tt = M(b.t), u = M(b.u), v = M(b.v);
       let m;
-      if(b.f==='bottom'){ m = boxMesh(a,tt,d,cmat); m.position.set(u, t - tt/2, v); m.userData.freeBot = true; m.userData.t0 = tt; m.userData.blockIdx = bi; botCushions.push(m); asm.add(m); }
-      else if(b.f==='top'){ m = boxMesh(a,tt,d,cmat); m.position.set(u, t+H+tt/2, v); m.userData.topBaseY = m.position.y; m.userData.blockIdx = bi; topCushions.push(m); asm.add(m); }
-      else if(b.f==='sideXp' || b.f==='sideXn'){ const sgn = b.f==='sideXp' ? 1 : -1; m = boxMesh(tt,d,a,cmat); m.position.set(sgn*(L/2+tt/2), t+H/2+v, u); m.userData.sideBaseY = m.position.y; m.userData.blockIdx = bi; sideCushions.push(m); asm.add(m); }
-      else { const sgn = b.f==='sideZp' ? 1 : -1; m = boxMesh(a,d,tt,cmat); m.position.set(u, t+H/2+v, sgn*(W/2+tt/2)); m.userData.sideBaseY = m.position.y; m.userData.blockIdx = bi; sideCushions.push(m); asm.add(m); }
+      if(b.f==='bottom'){
+        const r = prof.botAt(u, v, a, d);
+        const hh = r ? Math.max(tt, r.y) : tt; // 製品の実下面まで伸ばす（真上に製品が無い場合は従来どおり）
+        m = botMeshCarved(a, d, hh, u, v);
+        m.userData.freeBot = true; m.userData.blockIdx = bi; addBot(m);
+      }
+      else if(b.f==='top'){
+        const r = prof.topAt(u, v, a, d);
+        const cy = r ? Math.min(t + H, r.y) : t + H;
+        const hh = Math.max(tt, lidY - cy); // 製品の実上面から天井まで伸ばす
+        m = topMeshCarved(a, d, cy, hh, u, v);
+        m.userData.blockIdx = bi; addTop(m);
+      }
+      else if(b.f==='sideXp' || b.f==='sideXn'){
+        const sgn = b.f==='sideXp' ? 1 : -1;
+        const surf = contactSideSurface(prodMesh, L, W, H, t, 'x', sgn, u, v, a, d);
+        const wall = sgn > 0 ? wallXp : wallXn;
+        let cxp, len;
+        if(surf !== null && (wall - surf)*sgn > 0.005){ len = Math.abs(wall - surf); cxp = (surf + wall)/2; }
+        else { len = tt; cxp = sgn*(L/2 + tt/2); }
+        m = sideMeshCarvedX(len, d, a, cxp, t + H/2 + v, u, sgn);
+        m.userData.sideBaseY = m.position.y; m.userData.blockIdx = bi; sideCushions.push(m); asm.add(m);
+      }
+      else {
+        const sgn = b.f==='sideZp' ? 1 : -1;
+        const surf = contactSideSurface(prodMesh, L, W, H, t, 'z', sgn, u, v, a, d);
+        const wall = sgn > 0 ? wallZp : wallZn;
+        let czp, len;
+        if(surf !== null && (wall - surf)*sgn > 0.005){ len = Math.abs(wall - surf); czp = (surf + wall)/2; }
+        else { len = tt; czp = sgn*(W/2 + tt/2); }
+        m = sideMeshCarvedZ(a, d, len, u, t + H/2 + v, czp, sgn);
+        m.userData.sideBaseY = m.position.y; m.userData.blockIdx = bi; sideCushions.push(m); asm.add(m);
+      }
       if(bi===selectedBlock && m) m.material.emissive.setHex(0x1c4d8f);
     }
   } else {
-    const fw=M(num('frameW',60));
-    const mk=(top)=>{
-      const y = top? t+H+t/2 : t/2;
-      const b1=boxMesh(L,t,fw,cmat); b1.position.set(0,y, (W/2-fw/2)); addCush(b1,top);
-      const b2=boxMesh(L,t,fw,cmat); b2.position.set(0,y,-(W/2-fw/2)); addCush(b2,top);
-      const b3=boxMesh(fw,t,Math.max(0.01,W-2*fw),cmat); b3.position.set( (L/2-fw/2),y,0); addCush(b3,top);
-      const b4=boxMesh(fw,t,Math.max(0.01,W-2*fw),cmat); b4.position.set(-(L/2-fw/2),y,0); addCush(b4,top);
-    };
-    mk(false); mk(true);
+    const fw = M(num('frameW',60));
+    botPad(0, (W/2-fw/2), L, fw, true); botPad(0, -(W/2-fw/2), L, fw, true);
+    botPad((L/2-fw/2), 0, fw, Math.max(0.01, W-2*fw), true); botPad(-(L/2-fw/2), 0, fw, Math.max(0.01, W-2*fw), true);
+    topPad(0, (W/2-fw/2), L, fw, true); topPad(0, -(W/2-fw/2), L, fw, true);
+    topPad((L/2-fw/2), 0, fw, Math.max(0.01, W-2*fw), true); topPad(-(L/2-fw/2), 0, fw, Math.max(0.01, W-2*fw), true);
   }
-  // 外箱（表示／透明／非表示の3状態）
-  const boxMode = $('boxMode') ? $('boxMode').value : 'show';
-  if(boxMode!=='hide'){
-    const ghost = boxMode==='ghost';
-    const bl=M(num('boxL',520)), bw=M(num('boxW',420)), bh=M(num('boxH',340));
-    const boxG = new THREE.Group();
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(bl,bh,bw),
-      new THREE.MeshStandardMaterial({color:0xd9a066, transparent:true, opacity:ghost?0.06:0.30, roughness:0.9, side:THREE.DoubleSide, depthWrite:false}));
-    shell.position.y = bh/2; boxG.add(shell);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry),
-      new THREE.LineBasicMaterial({color:0xd9a066, transparent:ghost, opacity:ghost?0.35:1}));
-    edges.position.y = bh/2; boxG.add(edges);
-    asm.add(boxG);
-  }
+  // 外箱：製品＋緩衝材（組立外形）の外側に置き、中心を組立外形に揃える
+  boxGroup = new THREE.Group();
+  boxShell = new THREE.Mesh(new THREE.BoxGeometry(bl,bh,bw),
+    new THREE.MeshStandardMaterial({color:0xd9a066, transparent:true, opacity:0.30, roughness:0.9, side:THREE.DoubleSide, depthWrite:false}));
+  boxShell.position.y = bh/2; boxGroup.add(boxShell);
+  boxEdges = new THREE.LineSegments(new THREE.EdgesGeometry(boxShell.geometry),
+    new THREE.LineBasicMaterial({color:0xd9a066, transparent:true, opacity:1}));
+  boxEdges.position.y = bh/2; boxGroup.add(boxEdges);
+  boxGroup.position.set(bcx, 0, bcz);
+  asm.add(boxGroup);
+  applyBoxMode();
   scene.add(asm);
   // カメラのフレーミング（対象サイズが大きく変わったら合わせ直す）
   const maxDim = Math.max(L, W, H);
@@ -57061,50 +58160,110 @@ new ResizeObserver(resize).observe(view);
 const anim = {playing:false, time:0, dur:3};
 function animPose(st, res, rot){
   const ori = $('animOri').value;
-  const r = (rot && rot.r) ? rot.r : (res[ori] || worstOf(res)); if(!r) return null;
-  const rotZ = rot ? rot.rz : (ori==='edge' ? -0.42 : ori==='corner' ? -0.30 : 0);
-  const rotX = rot ? rot.rx : (ori==='corner' ? 0.30 : 0);
+  let r = null, rotZ = 0, rotX = 0, rotY = 0;
+  if(rot && rot.r){ r = rot.r; rotZ = rot.rz; rotX = rot.rx; rotY = rot.ry || 0; }
+  else if(ori === 'free'){
+    if(!lastFree) return null;
+    r = lastFree;
+    rotZ = st.free.tz*Math.PI/180; rotX = st.free.tx*Math.PI/180; rotY = st.free.az*Math.PI/180;
+  } else {
+    r = res[ori] || worstOf(res);
+    rotZ = (ori==='edge' ? -0.42 : ori==='corner' ? -0.30 : 0);
+    rotX = (ori==='corner' ? 0.30 : 0);
+  }
+  if(!r) return null;
   const t = st.t/1000, H = st.H/1000;
   const tFall = Math.sqrt(2*(st.Hcm/100)/9.81)*1.6; // ゆっくり目に
   const tImp = Math.max(0.8, Math.min(2.2, (r.pulseT||10)/1000*14));
   const tSettle = 0.9;
   const dur = tFall + tImp + tSettle;
   const epsMax = r.eps, residT = (st.t - (r.delta*st.mat.set))/1000;
-  return {r, t, H, tFall, tImp, tSettle, dur, epsMax, residT, rotZ, rotX,
+  return {r, t, H, tFall, tImp, tSettle, dur, epsMax, residT, rotZ, rotX, rotY,
     pose(time){
-      let drop = st.Hcm/1000, comp = 0, tilt = 0; // drop: 製品群の追加高さ, comp: 底緩衝材の現厚さ
+      let drop = st.Hcm/1000, comp = 0, tilt = 0, gFrac = 0; // drop: 製品群の追加高さ, comp: 底緩衝材の現厚さ, gFrac: 衝撃Gの瞬時比（ピーク=1）
       let curT = t;
       if(time < tFall){
         const u = time/tFall; drop = (st.Hcm/1000)*(1-u*u); tilt = u;
       } else if(time < tFall+tImp){
-        const u = (time-tFall)/tImp; drop = 0; comp = Math.sin(Math.PI*u)*epsMax; curT = t*(1-comp); tilt = 1;
+        const u = (time-tFall)/tImp; drop = 0; comp = Math.sin(Math.PI*u)*epsMax; curT = t*(1-comp); tilt = 1; gFrac = Math.sin(Math.PI*u);
       } else {
         const u = Math.min(1,(time-tFall-tImp)/tSettle);
         drop = 0; curT = residT + (t-residT)*0; // 衝撃後は残存厚さで静止
-        curT = residT; tilt = 1;
+        curT = residT; tilt = 1; gFrac = 1; // 判定表示のためピークを保持
         // 小さな跳ね返り
         drop = Math.sin(u*Math.PI)*0.01*(1-u);
       }
-      return {drop, curT, tilt, rotZ, rotX};
+      return {drop, curT, tilt, rotZ, rotX, rotY, gFrac};
     }};
 }
 let curPose = null;
+/* ================= CAE風カラー表示（コンター／製品ダメージ） =================
+   どちらも計算モデルの実数値（ひずみ ε・最大 G・許容 G・底づきフラグ）に紐づく表示であり、
+   FEM の応力分布や破損シミュレーションではない（マニュアル第6章に明記）。 */
+const _cTmp = new THREE.Color();
+function strainColor(eps){ const x = Math.min(1, Math.max(0, eps/0.9)); return _cTmp.setHSL((1-x)*0.6667, 0.95, 0.5); }
+function dmgColor(ratio){ const x = Math.min(1, Math.max(0, ratio/1.1)); return _cTmp.setHSL(0.3333*(1-x), 0.95, 0.5); }
+function tintProduct(target, strength, emissiveScale){
+  if(!prodMesh) return;
+  prodMesh.traverse(o=>{
+    if(!o.isMesh || !o.material || !o.material.color) return;
+    if(o.userData._oc === undefined){ o.userData._oc = o.material.color.getHex(); o.userData._oe = o.material.emissive ? o.material.emissive.getHex() : 0; }
+    o.material.color.setHex(o.userData._oc).lerp(target, strength);
+    if(o.material.emissive) o.material.emissive.copy(target).multiplyScalar(emissiveScale);
+  });
+}
+function restoreProduct(){
+  if(!prodMesh) return;
+  prodMesh.traverse(o=>{
+    if(!o.isMesh || !o.material || o.userData._oc === undefined) return;
+    o.material.color.setHex(o.userData._oc);
+    if(o.material.emissive) o.material.emissive.setHex(o.userData._oe);
+    if(o.material.emissiveIntensity !== undefined) o.material.emissiveIntensity = 1;
+  });
+}
+let dmgPulse = false; // 底づき時に製品を点滅させるフラグ（レンダーループで使用）
+function updateDamage(st, p){
+  const badge = $('dmgBadge'); if(!badge) return;
+  if(!curPose || !curPose.r || !prodMesh){ badge.innerHTML = ''; dmgPulse = false; return; }
+  const r = curPose.r, rho = r.Gc/st.allowG, gf = p.gFrac || 0, live = rho*gf;
+  const bottoming = !!r.bottoming;
+  const dmgChk = $('dmgOn');
+  const dmgEnabled = !dmgChk || dmgChk.checked;
+  dmgPulse = bottoming && gf > 0 && dmgEnabled;
+  if(!dmgEnabled || gf <= 0) restoreProduct();
+  else if(bottoming) tintProduct(dmgColor(1.2), Math.min(1, gf*1.5), 0.8);
+  else tintProduct(dmgColor(live), Math.min(1, gf*1.2)*0.85, 0.35*gf);
+  const j = rho <= 0.85 ? ['ok','◎ 安全'] : (rho <= 1 ? ['warn','△ 注意'] : ['bad','× 破損のおそれ']);
+  if(bottoming){
+    badge.className = 'banner bt';
+    badge.innerHTML = gf > 0
+      ? `⚠ 底づき発生 — 緩衝材が潰れきり、衝撃が製品へ直接伝わる危険があります（最大 ${fmt(r.Gc,1)} G ／ 許容 ${st.allowG} G）。厚さ・受圧面積・材料の見直しが必要です。`
+      : `衝撃判定（この姿勢の予測）：⚠ 底づき — 緩衝材が潰れきり、衝撃が製品へ直接伝わる危険があります（最大 ${fmt(r.Gc,1)} G ／ 許容 ${st.allowG} G）`;
+  } else if(gf <= 0){
+    badge.className = 'banner ' + j[0];
+    badge.innerHTML = `衝撃判定（この姿勢の予測）：${j[1]} — 最大 ${fmt(r.Gc,1)} G ／ 許容 ${st.allowG} G（${fmt(rho*100,0)}%）`;
+  } else if(gf < 1){
+    badge.className = 'banner ' + j[0];
+    badge.innerHTML = `衝撃中：現在 ${fmt(r.Gc*gf,1)} G（許容の ${fmt(live*100,0)}%）／ ピーク判定 ${j[1]}（最大 ${fmt(r.Gc,1)} G）`;
+  } else {
+    badge.className = 'banner ' + j[0];
+    badge.innerHTML = `衝撃判定：${j[1]} — 最大 ${fmt(r.Gc,1)} G ／ 許容 ${st.allowG} G（${fmt(rho*100,0)}%）`;
+  }
+}
 function applyPose(st, p){
   if(!asm || !p) return;
   const H = st.H/1000, t = st.t/1000;
   const lift = p.drop + (p.curT - t);
   for(const c of botCushions){
-    if(c.userData.freeBot){
-      const t0 = c.userData.t0, nt = t0 * (p.curT/t);
-      c.scale.y = nt/t0; c.position.y = (p.drop + p.curT) - nt/2;
-    } else { c.scale.y = p.curT/t; c.position.y = p.curT/2; }
+    // 底緩衝材は上面が製品の実下面に接したまま、設計厚さと同じ絶対量だけ圧縮する
+    const t0 = c.userData.t0 ?? t;
+    const nt = Math.max(0.02*t0, t0 + p.curT - t);
+    c.scale.y = nt/t0; c.position.y = p.drop + nt/2;
   }
   if(prodMesh) prodMesh.position.y = prodMesh.userData.baseY + lift;
   for(const c of topCushions) c.position.y = (c.userData.topBaseY ?? (t + H + t/2)) + lift;
   for(const c of sideCushions) c.position.y = c.userData.sideBaseY + lift;
-  asm.rotation.set(0,0,0);
-  asm.rotation.z = (p.rotZ||0) * p.tilt;
-  asm.rotation.x = (p.rotX||0) * p.tilt;
+  asm.rotation.set((p.rotX||0) * p.tilt, p.rotY || 0, (p.rotZ||0) * p.tilt);
   asm.position.y = 0;
   // 回転姿勢では、回転後の最下点が床（y=0）より下にめり込まないよう姿勢ごとに持ち上げる
   if(p.tilt > 0 && ((p.rotZ||0) !== 0 || (p.rotX||0) !== 0)){
@@ -57112,6 +58271,17 @@ function applyPose(st, p){
     const bb = new THREE.Box3().setFromObject(asm);
     if(bb.min.y < 0) asm.position.y = -bb.min.y;
   }
+  // コンター表示：底緩衝材は現在のひずみで、その他の緩衝材は ε=0（本モデルでは圧縮しない）で色付けする
+  const cChk = $('contourOn');
+  if(cChk && cChk.checked){
+    const epsNow = Math.min(0.92, Math.max(0, 1 - p.curT/t));
+    const cBot = strainColor(epsNow).clone();
+    for(const m of botCushions) m.material.color.copy(cBot);
+    const c0 = strainColor(0).clone();
+    for(const m of topCushions) m.material.color.copy(c0);
+    for(const m of sideCushions) m.material.color.copy(c0);
+  }
+  updateDamage(st, p);
 }
 let lastRes = null, lastSt = null;
 const clock = new THREE.Clock();
@@ -57182,6 +58352,10 @@ renderer.setAnimationLoop(()=>{
       applyPose(lastSt, curPose.pose(Math.min(anim.time, curPose.dur)));
       if(!seqPlay.active) $('animState').textContent = `再生中 ${fmt(anim.time,1)} / ${fmt(curPose.dur,1)} 秒（衝撃の瞬間はスローモーション）`;
     }
+  }
+  if(dmgPulse && prodMesh){
+    const k = 0.55 + 0.45*Math.sin(performance.now()/90);
+    prodMesh.traverse(o=>{ if(o.isMesh && o.material && o.material.emissiveIntensity !== undefined) o.material.emissiveIntensity = k; });
   }
   controls.update();
   renderer.render(scene, camera);
@@ -57315,7 +58489,8 @@ function applyPreset(p){
   const wasHimpact = $('dMode').value==='himpact';
   $('dMode').value = 'drop';
   if(wasHimpact && !PRESET_H[p.name]){ $('dH').value = 60; $('dHRange').value = 60; }
-  $('pName').value = p.name; $('pMass').value = p.m; $('pL').value = p.L; $('pW').value = p.W; $('pH').value = p.H;
+  $('pName').value = p.name; $('pMass').value = p.m;
+  $('shapeSel').value = SHAPE_OF[p.name] || 'box'; $('pL').value = p.L; $('pW').value = p.W; $('pH').value = p.H;
   $('pAllowG').value = p.G; $('matSel').value = p.mat; $('placeSel').value = p.place;
   $('cushT').value = p.t; $('cushTRange').value = Math.min(120,p.t);
   if(p.place==='corner'){ $('padA').value = p.pa||120; $('padB').value = p.pb||120; }
@@ -57328,7 +58503,8 @@ function applyPreset(p){
 }
 function applyAirdrop(){
   const p = AIRDROP_PRESET;
-  $('pName').value = p.name; $('pMass').value = p.m; $('pL').value = p.L; $('pW').value = p.W; $('pH').value = p.H;
+  $('pName').value = p.name;
+  $('shapeSel').value = 'car'; $('pMass').value = p.m; $('pL').value = p.L; $('pW').value = p.W; $('pH').value = p.H;
   $('pAllowG').value = p.G; $('matSel').value = p.mat; $('placeSel').value = p.place;
   $('cushT').value = p.t; $('cushTRange').value = 120;
   $('padA').value = p.pa; $('padB').value = p.pb;
@@ -57340,7 +58516,7 @@ function applyAirdrop(){
 }
 
 /* ================= ケース保存 ================= */
-const INPUT_IDS = ['pName','pMass','pL','pW','pH','pAllowG','dMode','dH','dVel','presetSel','seqSel','oriFace','oriEdge','oriCorner','fEdge','fCorner','nDrops','kTemp','kHum','matSel','cushT','placeSel','padA','padB','frameW','boxMode','boxL','boxW','boxH','fluteSel','ectIn','calIn','vibZeta','creepDays','grossMass','stackN','sfStack','kRHb','kTimeB'];
+const INPUT_IDS = ['pName','shapeSel','pMass','pL','pW','pH','pAllowG','dMode','dH','dVel','presetSel','seqSel','oriFace','oriEdge','oriCorner','fEdge','fCorner','nDrops','kTemp','kHum','matSel','cushT','placeSel','padA','padB','frameW','boxMode','boxL','boxW','boxH','fluteSel','ectIn','calIn','vibZeta','creepDays','grossMass','stackN','sfStack','kRHb','kTimeB','animOri','freeAz','freeTx','freeTz','contourOn','dmgOn'];
 function gatherInputs(){ const o={}; for(const id of INPUT_IDS){ const el=$(id); if(!el) continue; o[id] = el.type==='checkbox' ? el.checked : el.value; } return o; }
 function applyInputs(o){ for(const id of INPUT_IDS){ const el=$(id); if(!el || !(id in o)) continue; if(el.type==='checkbox') el.checked = !!o[id]; else el.value = o[id]; }
   if(!('boxMode' in o) && ('boxUse' in o)){ const bm=$('boxMode'); if(bm) bm.value = o.boxUse ? 'show' : 'hide'; } }
@@ -57371,11 +58547,18 @@ function resultsTableHTML(st, res){
     h += `<tr><td>${ORI_LABEL[o]}</td><td>${fmt(r.A,0)}</td><td>${fmt(r.ss,3)}</td><td>${fmt(r.eps,2)}</td><td>${fmt(r.delta,1)}</td><td>${fmt(r.Gc,1)}</td><td>${fmt(r.margin,0)}%</td></tr>`; }
   return h + '</table>';
 }
+function freeResultsHTML(st, fr){
+  if(!fr) return '';
+  return `<h2>自由角度の評価（近似）</h2><table><tr><th>姿勢</th><th>合成傾きθ</th><th>有効面積係数 f</th><th>受圧面積(cm²)</th><th>最大G(補正後)</th><th>余裕率</th><th>判定</th></tr>
+  <tr><td>自由角度（方位 ${fmt(fr.az,0)}°／傾きX ${fmt(fr.txDeg,0)}°／傾きZ ${fmt(fr.tzDeg,0)}°）</td><td>${fmt(fr.theta,1)}°</td><td>${fmt(fr.f,3)}</td><td>${fmt(fr.A,0)}</td><td>${fmt(fr.Gc,1)}</td><td>${fmt(fr.margin,0)}%</td><td>${fr.bottoming ? '× 底づき' : (fr.Gc <= st.allowG ? '○ 合格' : '× 不合格')}</td></tr></table>
+  <p class="note">評価方法：合成傾き θ に対し、有効受圧面積係数を標準姿勢のアンカー（θ=0°→面 f=1、θ=24.07°→稜 f=${fmt(st.fEdge,2)}、θ=54.74°→角 f=${fmt(st.fCorner,2)}）で線形補間し、「${fr.seg}」として評価した近似値です。任意角度の衝撃を厳密に解いたものではありません。</p>`;
+}
 function reportViewerScript(st, res){
   const worst = worstOf(res);
   const params = {L:st.L, W:st.W, H:st.H, t:st.t, place:st.place, padA:num('padA',100), padB:num('padB',100), frameW:num('frameW',60),
     matColor:'#'+st.mat.color.toString(16).padStart(6,'0'), Hcm:st.Hcm, eps:worst?worst.eps:0.3, set:st.mat.set, delta:worst?worst.delta:10,
-    geoB64: null, free: st.place==='free' ? freeBlocks.map(b=>({...b})) : null};
+    Gc:worst?worst.Gc:0, allowG:st.allowG, bottoming:worst?!!worst.bottoming:false,
+    shape: st.shape || 'box', geoB64: null, free: st.place==='free' ? freeBlocks.map(b=>({...b})) : null};
   if(importedGeo){
     const pos = importedGeo.getAttribute('position');
     if(pos.count*3*4 < 3_000_000){
@@ -57384,7 +58567,7 @@ function reportViewerScript(st, res){
       params.geoB64 = btoa(bin);
     }
   }
-  const js = 'const P=' + JSON.stringify(params) + ';\n' +
+  const js = 'const P=' + JSON.stringify(params) + ';\n' + buildProductShape.toString() + '\n' + makeContactProfile.toString() + '\n' + contactSideSurface.toString() + '\n' + carvedBoxGeo.toString() + '\n' +
 `const cvs=document.getElementById("v3d"); const r=new THREE.WebGLRenderer({canvas:cvs,antialias:true});
 const sc=new THREE.Scene(); sc.background=new THREE.Color(0x0a0e13);
 const cam=new THREE.PerspectiveCamera(45, 16/10, 0.01, 200);
@@ -57400,18 +58583,31 @@ if(P.geoB64){ const bin=atob(P.geoB64); const buf=new Uint8Array(bin.length); fo
   const g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(buf.buffer),3)); g.computeVertexNormals(); g.computeBoundingBox();
   prod=new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0x7fb2e5,roughness:0.5})); prod.scale.setScalar(0.001);
   const bb=g.boundingBox; prod.position.set(-(bb.min.x+bb.max.x)/2000, -bb.min.y/1000+T, -(bb.min.z+bb.max.z)/2000); grp.add(prod); prod.userData.y=prod.position.y;
-} else { prod=bx(L,H,W,0x7fb2e5,0,T+H/2,0); prod.userData.y=T+H/2; }
-const bots=[];
-function cush(w,d,x,z,top){ const m=bx(w,T,d,P.matColor,x, top? T+H+T/2 : T/2, z); if(!top) bots.push(m); else m.userData.topY=T+H+T/2, m.userData.top=true, tops.push(m); }
-const tops=[]; const sides=[];
-if(P.free){ /* 自由設計ブロックは下で追加 */ } else if(P.place==="full"){ cush(L,W,0,0,false); cush(L,W,0,0,true); }
-else if(P.place==="corner"){ const pa=M(P.padA),pb=M(P.padB); for(const sx of [-1,1]) for(const sz of [-1,1]){ cush(pa,pb,sx*(L/2-pa/2),sz*(W/2-pb/2),false); cush(pa,pb,sx*(L/2-pa/2),sz*(W/2-pb/2),true); } }
-else { const fw=M(P.frameW); const fr=(top)=>{ cush(L,fw,0,(W/2-fw/2),top); cush(L,fw,0,-(W/2-fw/2),top); cush(fw,Math.max(0.01,W-2*fw),(L/2-fw/2),0,top); cush(fw,Math.max(0.01,W-2*fw),-(L/2-fw/2),0,top); }; fr(false); fr(true); }
+} else { prod=buildProductShape(P.shape||"box",L,W,H); prod.position.set(0,T+H/2,0); grp.add(prod); prod.userData.y=T+H/2; }
+const prof = makeContactProfile(prod, L, W, H, T); prof.setBase(T);
+function rampC(eps){ const x=Math.min(1,Math.max(0,eps/0.9)); return new THREE.Color().setHSL((1-x)*0.6667,0.95,0.5); }
+function rampD(ratio){ const x=Math.min(1,Math.max(0,ratio/1.1)); return new THREE.Color().setHSL(0.3333*(1-x),0.95,0.5); }
+function bxBot(sx,cy,sz,px,pz){ const cell=Math.max(0.01,L/44); const segX=Math.max(2,Math.min(22,Math.round(sx/cell))), segZ=Math.max(2,Math.min(22,Math.round(sz/cell))); let need=false;
+  for(let i=0;i<=segX && !need;i++) for(let j=0;j<=segZ;j++){ const uy=prof.botY(px-sx/2+sx*i/segX, pz-sz/2+sz*j/segZ); if(uy!==null && uy<cy-0.0005){ need=true; break; } }
+  let geo=null;
+  if(need) geo=carvedBoxGeo(sx,cy,sz,segX,1,segZ,(x,y,z)=>{ if(y<cy/2-1e-6) return null; const uy=prof.botY(x+px,z+pz); if(uy===null) return null; return [x, Math.min(cy,Math.max(0.004,uy))-cy/2, z]; });
+  const m=new THREE.Mesh(geo||new THREE.BoxGeometry(sx,cy,sz), new THREE.MeshStandardMaterial({color:P.matColor,roughness:0.7})); m.position.set(px,cy/2,pz); grp.add(m); return m; }
+function bxTop(sx,cy,hh,sz,px,pz){ const cell=Math.max(0.01,L/44); const segX=Math.max(2,Math.min(22,Math.round(sx/cell))), segZ=Math.max(2,Math.min(22,Math.round(sz/cell))); let need=false;
+  for(let i=0;i<=segX && !need;i++) for(let j=0;j<=segZ;j++){ const ty=prof.topY(px-sx/2+sx*i/segX, pz-sz/2+sz*j/segZ); if(ty!==null && ty>cy+0.0005){ need=true; break; } }
+  let geo=null;
+  if(need) geo=carvedBoxGeo(sx,hh,sz,segX,1,segZ,(x,y,z)=>{ if(y>-hh/2+1e-6) return null; const ty=prof.topY(x+px,z+pz); if(ty===null) return null; return [x, Math.max(cy,Math.min(cy+hh-0.004,ty))-(cy+hh/2), z]; });
+  const m=new THREE.Mesh(geo||new THREE.BoxGeometry(sx,hh,sz), new THREE.MeshStandardMaterial({color:P.matColor,roughness:0.7})); m.position.set(px,cy+hh/2,pz); grp.add(m); return m; }
+const bots=[]; const tops=[]; const sides=[];
+function botPad(cx,cz,sx,sz,sl){ let px=cx,pz=cz,cy=T; const r=sl?prof.slideBot(cx,cz,sx,sz):prof.botAt(cx,cz,sx,sz); if(r){ if(sl){px=r.x;pz=r.z;} cy=Math.max(T,r.y); } const m=bxBot(sx,cy,sz,px,pz); m.userData.t0=cy; bots.push(m); return m; }
+function topPad(cx,cz,sx,sz,sl){ let px=cx,pz=cz,cy=T+H; const r=sl?prof.slideTop(cx,cz,sx,sz):prof.topAt(cx,cz,sx,sz); if(r){ if(sl){px=r.x;pz=r.z;} cy=Math.min(T+H,r.y); } const hh=Math.max(0.005,(T+H+T)-cy); const m=bxTop(sx,cy,hh,sz,px,pz); m.userData.topY=cy+hh/2; m.userData.top=true; tops.push(m); return m; }
 if(P.free){ for(const b of P.free){ const a=M(b.a), d=M(b.b), tt=M(b.t), u=M(b.u), v=M(b.v);
-  if(b.f==="bottom"){ const m=bx(a,tt,d,P.matColor,u,tt/2,v); m.userData.t0=tt; bots.push(m); }
-  else if(b.f==="top"){ const m=bx(a,tt,d,P.matColor,u,T+H+tt/2,v); m.userData.topY=T+H+tt/2; m.userData.top=true; tops.push(m); }
-  else if(b.f==="sideXp"||b.f==="sideXn"){ const sg=b.f==="sideXp"?1:-1; const m=bx(tt,d,a,P.matColor,sg*(L/2+tt/2),T+H/2+v,u); m.userData.sideY=T+H/2+v; sides.push(m); }
-  else { const sg=b.f==="sideZp"?1:-1; const m=bx(a,d,tt,P.matColor,u,T+H/2+v,sg*(W/2+tt/2)); m.userData.sideY=T+H/2+v; sides.push(m); } } }
+  if(b.f==="bottom"){ let hh=tt; const r=prof.botAt(u,v,a,d); if(r) hh=Math.max(tt,r.y); const m=bxBot(a,hh,d,u,v); m.userData.t0=hh; bots.push(m); }
+  else if(b.f==="top"){ let cy=T+H; const r=prof.topAt(u,v,a,d); if(r) cy=Math.min(T+H,r.y); const hh=Math.max(tt,(T+H+T)-cy); const m=bxTop(a,cy,hh,d,u,v); m.userData.topY=cy+hh/2; m.userData.top=true; tops.push(m); }
+  else if(b.f==="sideXp"||b.f==="sideXn"){ const sg=b.f==="sideXp"?1:-1; const surf=contactSideSurface(prod,L,W,H,T,"x",sg,u,v,a,d); const wall=sg*(L/2+tt); let cxp,len; if(surf!==null && (wall-surf)*sg>0.005){ len=Math.abs(wall-surf); cxp=(surf+wall)/2; } else { len=tt; cxp=sg*(L/2+tt/2); } const m=bx(len,d,a,P.matColor,cxp,T+H/2+v,u); m.userData.sideY=T+H/2+v; sides.push(m); }
+  else { const sg=b.f==="sideZp"?1:-1; const surf=contactSideSurface(prod,L,W,H,T,"z",sg,u,v,a,d); const wall=sg*(W/2+tt); let czp,len; if(surf!==null && (wall-surf)*sg>0.005){ len=Math.abs(wall-surf); czp=(surf+wall)/2; } else { len=tt; czp=sg*(W/2+tt/2); } const m=bx(a,d,len,P.matColor,u,T+H/2+v,czp); m.userData.sideY=T+H/2+v; sides.push(m); } } }
+else if(P.place==="full"){ const m1=bx(L,T,W,P.matColor,0,T/2,0); m1.userData.t0=T; bots.push(m1); const m2=bx(L,T,W,P.matColor,0,T+H+T/2,0); m2.userData.topY=T+H+T/2; m2.userData.top=true; tops.push(m2); }
+else if(P.place==="corner"){ const pa=M(P.padA),pb=M(P.padB); for(const sx of [-1,1]) for(const sz of [-1,1]){ botPad(sx*(L/2-pa/2),sz*(W/2-pb/2),pa,pb,true); topPad(sx*(L/2-pa/2),sz*(W/2-pb/2),pa,pb,true); } }
+else { const fw=M(P.frameW); botPad(0,(W/2-fw/2),L,fw,true); botPad(0,-(W/2-fw/2),L,fw,true); botPad((L/2-fw/2),0,fw,Math.max(0.01,W-2*fw),true); botPad(-(L/2-fw/2),0,fw,Math.max(0.01,W-2*fw),true); topPad(0,(W/2-fw/2),L,fw,true); topPad(0,-(W/2-fw/2),L,fw,true); topPad((L/2-fw/2),0,fw,Math.max(0.01,W-2*fw),true); topPad(-(L/2-fw/2),0,fw,Math.max(0.01,W-2*fw),true); }
 const dist=Math.max(L,W,H)*2.6+0.6; cam.position.set(dist*0.9,dist*0.7,dist*0.9); ct.target.set(0,(2*T+H)/2,0);
 let playing=false, t0=0;
 const tFall=Math.sqrt(2*(P.Hcm/100)/9.81)*1.6, tImp=1.2, tSet=0.9, dur=tFall+tImp+tSet;
@@ -57419,10 +58615,19 @@ function pose(time){ let drop=P.Hcm/1000, curT=T;
   if(time<tFall){ const u=time/tFall; drop=(P.Hcm/1000)*(1-u*u); }
   else if(time<tFall+tImp){ const u=(time-tFall)/tImp; drop=0; curT=T*(1-Math.sin(Math.PI*u)*P.eps); }
   else { drop=0; curT=M(P.t-P.delta*P.set); }
-  for(const b of bots){ const t0=b.userData.t0||T; const nt=t0*curT/T; b.scale.y=nt/t0; b.position.y=nt/2; }
+  for(const b of bots){ const t0=b.userData.t0||T; const nt=Math.max(0.02*t0,t0+curT-T); b.scale.y=nt/t0; b.position.y=drop+nt/2; }
   const lift=drop+(curT-T); prod.position.y=prod.userData.y+lift;
   for(const tp of tops) tp.position.y=tp.userData.topY+lift;
-  for(const sd of sides) sd.position.y=sd.userData.sideY+lift; }
+  for(const sd of sides) sd.position.y=sd.userData.sideY+lift;
+  const comp=T>0?Math.max(0,1-curT/T):0;
+  const gf=time<tFall?0:(time<tFall+tImp?Math.sin(Math.PI*(time-tFall)/tImp):1);
+  for(const b of bots) b.material.color.copy(rampC(comp));
+  const c0=rampC(0); for(const tp of tops) tp.material.color.copy(c0); for(const sd of sides) sd.material.color.copy(c0);
+  const rho=P.allowG>0?P.Gc/P.allowG:0;
+  prod.traverse(o=>{ if(!o.isMesh || !o.material || !o.material.color) return; if(o.userData._oc===undefined){ o.userData._oc=o.material.color.getHex(); o.userData._oe=o.material.emissive?o.material.emissive.getHex():0; }
+    if(gf<=0){ o.material.color.setHex(o.userData._oc); if(o.material.emissive) o.material.emissive.setHex(o.userData._oe); }
+    else { const tc=P.bottoming?rampD(1.2):rampD(rho*gf); o.material.color.setHex(o.userData._oc).lerp(tc, P.bottoming?Math.min(1,gf*1.5):Math.min(1,gf*1.2)*0.85); if(o.material.emissive) o.material.emissive.copy(tc).multiplyScalar(P.bottoming?0.8:0.35*gf); } });
+  const di=document.getElementById("dmgInfo"); if(di){ di.textContent = P.bottoming ? (gf>0 ? "⚠ 底づき発生 — 直接ダメージの危険（最大 " + P.Gc.toFixed(1) + " G ／ 許容 " + P.allowG + " G）" : "衝撃判定（予測）：⚠ 底づき — 直接ダメージの危険（最大 " + P.Gc.toFixed(1) + " G ／ 許容 " + P.allowG + " G）") : ("衝撃判定：" + (rho<=0.85?"◎ 安全":rho<=1?"△ 注意":"× 破損のおそれ") + " — 最大 " + P.Gc.toFixed(1) + " G ／ 許容 " + P.allowG + " G（" + Math.round(rho*100) + "%）"); } }
 document.getElementById("playBtn").addEventListener("click",()=>{ playing=!playing; if(anim>=dur) anim=0; document.getElementById("playBtn").textContent=playing?"⏸ 一時停止":"▶ 再生"; });
 let anim=0, last=performance.now();
 function loop(now){ requestAnimationFrame(loop); const dt=Math.min(0.05,(now-last)/1000); last=now;
@@ -57439,15 +58644,16 @@ function buildReportHTML(){
   const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>緩衝包装設計レポート ' + st.name + '</title>' +
   '<style>body{font-family:sans-serif;background:#0e1319;color:#e8edf3;margin:24px;line-height:1.6}table{border-collapse:collapse;margin:10px 0}th,td{border:1px solid #2c3949;padding:5px 8px}h1{font-size:20px}h2{color:#4da3ff;font-size:16px;margin-top:26px}img{max-width:48%}canvas{width:100%;max-width:760px;background:#0a0e13}.note{color:#9aa7b5;font-size:12px}</style>' +
   '<script type="importmap">{"imports":{"three":"data:text/javascript;base64,' + window.__THREE_B64__ + '","three/addons/OrbitControls.js":"data:text/javascript;base64,' + window.__OC_B64__ + '"}}<\/script></head><body>' +
-  '<h1>緩衝包装設計レポート：' + st.name + '</h1><p class="note">緩衝職人 Ver.20261207.1.02 ／ Snow Moon ／ ' + new Date().toLocaleString('ja-JP') + '</p>' +
+  '<h1>緩衝包装設計レポート：' + st.name + '</h1><p class="note">緩衝職人 Ver.20261207.1.06 ／ Snow Moon ／ ' + new Date().toLocaleString('ja-JP') + '</p>' +
   '<h2>設計条件</h2>' + conditionsTable(st) +
-  '<h2>計算結果</h2>' + resultsTableHTML(st, res) +
+  '<h2>計算結果</h2>' + resultsTableHTML(st, res) + freeResultsHTML(st, lastFree) +
   ($('seqTable').innerHTML ? '<h2>落下系列の評価</h2>' + $('seqTable').innerHTML : '') +
   '<h2>グラフ</h2>' + chartCache.pulse + chartCache.se + chartCache.cushion +
   '<h2>振動・クリープ</h2>' + chartCache.vib + chartCache.creep +
-  '<h2>3D（回転・ズーム・再生可能）</h2><canvas id="v3d"></canvas><br><button id="playBtn">▶ 再生</button>' +
+  '<h2>3D（回転・ズーム・再生可能）</h2><canvas id="v3d"></canvas><br><button id="playBtn">▶ 再生</button><span id="dmgInfo" style="margin-left:10px;font-weight:700"></span>' +
+  '<p class="note">コンター表示：緩衝材の色はひずみ ε（青 0 → 赤 0.90）、製品の色は最大G／許容G の比によるダメージ判定（◎ 安全／△ 注意／× 破損のおそれ、底づきは「直接ダメージの危険」として区別）を表します。いずれも計算モデルの実数値に基づく可視化であり、FEM の応力分布や破損シミュレーションではありません。緩衝材が製品にめり込む部分は、製品の形に沿って繰り抜かれて表示されます（レポート内ビューアでは底面・上面ブロックのみ、側面ブロックの繰り抜きは本体アプリのみ）。</p>' +
   '<h2>落下キーフレーム</h2>' + frames.map(u=>'<img src="'+u+'">').join(' ') +
-  '<h2>計算方法と限界</h2><p class="note">エネルギー収支に基づく緩衝計算（緩衝曲線法）。材料の σ–ε 特性は公開資料の代表値であり、個別製品の最終確認には実機落下試験（JIS Z 0200／Z 0202）が必要です。詳細はマニュアル参照。</p>' +
+  '<h2>計算方法と限界</h2><p class="note">エネルギー収支に基づく緩衝計算（緩衝曲線法）。材料の σ–ε 特性は公開資料の代表値であり、個別製品の最終確認には実機落下試験（JIS Z 0200／Z 0202）が必要です。自由角度の評価は、合成傾きに対する有効受圧面積係数のアンカー補間による近似です。詳細はマニュアル参照。</p>' +
   '<script type="module">import * as THREE from "three"; import { OrbitControls } from "three/addons/OrbitControls.js"; window.THREE=THREE; window.OrbitControls=OrbitControls;<\/script>' +
   '<script type="module">' + viewer + '<\/script></body></html>';
   return html;
@@ -57458,12 +58664,24 @@ const HELP_HTML = `
 <h2>緩衝職人 ヘルプ・計算方法</h2>
 <h3>使い方</h3>
 <p>製品（寸法または OBJ／STL モデル）・落下条件・緩衝材を設定すると、姿勢ごとの最大衝撃加速度 G を計算します。入力を変えると 3D 表示・グラフ・結果が即時に更新されます。「緩衝材を自動作成」は許容 G を満たす材料・厚さ・パッド寸法を探索して自動設定します。設計は「ケース保存」で名前を付けて保存・復元できます。</p>
+<h3>製品の形状</h3>
+<p>製品プリセットを適用すると、その製品の形（テレビ、冷蔵庫、洗濯機、顕微鏡、ギター、乗用車、自転車など 83 種の形状タイプ）が 3D 表示に反映されます。「製品の形状」プルダウンで手動で切り替えることもできます。形状は見た目と外形寸法のためのもので、外接寸法は寸法欄の L×W×H と一致し、緩衝計算（受圧面積・最大 G など）の結果は変わりません。落下アニメーションと HTML レポート内の 3D ビューアにも同じ形状が表示されます。OBJ／STL を読み込んだ場合はそちらが優先されます。</p>
+<h3>緩衝材の接触配置</h3>
+<p>緩衝材は製品の外接枠（寸法欄の直方体）ではなく、製品の実際の表面に接するよう自動で配置されます。角パッドと額縁フレームは、製品に触れる位置まで内側へ寄せて置かれます。底パッドは床から製品の下面まで、天パッドは製品の上面から外箱の天井まで、側面ブロックは製品の表面から外箱の内壁まで、それぞれ伸ばして描かれます。これは表示上の配置で、計算に使う受圧面積・厚さは入力値のまま変わりません。自由設計で、製品の真上・真下に何もない位置へ置いたブロックは、伸ばしても製品に届かないため従来どおりの厚さで描かれます。</p>
 <h3>自由設計（ブロック編集）</h3>
 <p>配置スタイルで「自由設計」を選ぶと、直方体の緩衝材ブロックを面（底面・上面・側面）ごとに自由に追加・削除・編集できます。各ブロックは位置（中心オフセット）・縦×横・厚さを数値とスライダーで変更でき、3D 上ではドラッグで位置を動かせます。「レイアウト雛形」を適用すると典型パターンが自動配置され、そこから編集を始められます。計算では、落下する面に付いたブロックの受圧面積の合計と、その面の最大の厚さを使います（ブロックの分布・偏りの効果までは見ない簡易モデルです）。</p>
 <h3>外箱の表示（3状態）</h3>
-<p>「表示」は箱の形がはっきり分かる表示、「透明」は箱を透かして中身（製品と緩衝材）の動きが見える表示、「非表示」は箱を消して中身だけを確認する表示です。落下アニメーション中も選んだ状態が維持されます。</p>
+<p>「表示」は箱の形がはっきり分かる表示、「透明」は箱を透かして中身（製品と緩衝材）の動きが見える表示、「非表示」は箱を消して中身だけを確認する表示です。選んだ瞬間に表示へ反映されます（他のボタンを押す必要はありません）。落下アニメーション中も選んだ状態が維持されます。外箱は緩衝材を付けた製品（組立全体）の外側に置かれ、自動寸法では組立の外形に沿います。</p>
 <h3>落下系列の連続再生</h3>
 <p>落下系列（ISTA 1A／JIS Z 0202）を選んだ状態で再生ボタンを押すと、系列の各落下（角・稜・面の全10回）が順番に自動再生されます。再生中は「何回目／全何回・姿勢・その回の最大 G と合否」が表示され、最後に系列全体の最悪ケースと合否が表示されます。姿勢セレクタでの単発再生は、系列を選んでいないときに従来どおり使えます。</p>
+<h3>自由角度</h3>
+<p>姿勢プルダウンで「自由角度」を選ぶと、方位角（鉛直軸まわりの回転 0〜360°）と傾きX・傾きZ（各 −90〜+90°）をスライダーと数値で指定して、任意の向きで落下させることができます。「面／稜／角」ボタンは標準姿勢の角度を一発で設定するショートカットです。計算は近似です：合成傾き θ（製品底面の法線と鉛直のなす角、cosθ＝cos(傾きX)・cos(傾きZ)）に対し、有効受圧面積係数を標準姿勢のアンカー（θ=0°→面 1.0、θ=24.07°→稜係数、θ=54.74°→角係数）で線形補間して評価します。結果表には使用した係数と「面〜稜の間」等の評価根拠が表示されます。任意角度の厳密な評価ではありません。</p>
+<h3>コンター表示（緩衝材のひずみ）</h3>
+<p>CAE 解析のように、緩衝材の色が圧縮率（ひずみ ε）で変わります（青 0 → 赤 0.90 の固定スケール）。アニメーションに追随し、一時停止すれば最大圧縮の瞬間の色も確認できます。本モデルの圧縮は底面の緩衝材で代表するため、色が変わるのは主に底緩衝材で、上面・側面の緩衝材は ε=0（青）のままです。これは緩衝材ごとのひずみ値の可視化であり、FEM の応力分布ではありません。</p>
+<h3>製品ダメージ表示</h3>
+<p>製品の色が、衝撃 G と許容 G の比で変わります（緑→黄→赤）。衝突の瞬間にダメージ判定（◎ 安全 ＝比 0.85 以下／△ 注意 ＝1.0 以下／× 破損のおそれ ＝1.0 超）がバッジにも表示されます。底づきした場合は色と点滅で区別し、「直接ダメージの危険」と表示します。すべて計算モデルの実数値（最大 G・許容 G・底づきフラグ）に基づく表示で、製品内部の破損シミュレーションではありません。</p>
+<h3>緩衝材の繰り抜き</h3>
+<p>自由設計などで緩衝材ブロックが製品にめり込む配置になった場合、めり込んだ部分が製品の表面に沿って自動で繰り抜かれ、製品を受ける窪みができます（底面・上面は製品の上面／下面プロファイル、側面は面ごとの表面形状に沿います）。これは表示と接触の整合のための加工で、計算に使う受圧面積・厚さは入力値のまま変わりません。プロファイルの解像度（製品外形の約 1/44 グリッド）の都合で、窪みの形は表面形状の近似です。</p>
 <h3>計算方法（概要）</h3>
 <p>静的応力 σs＝W/A（W：製品重量 kgf、A：受圧面積 cm²）。落下で緩衝材が吸収すべきエネルギーの収支
 ∫₀^εmax (σ(ε)−σs) dε ＝ σs・H/t（H：落下高さ、t：緩衝材厚さ）を材料の σ–ε 曲線上で解き、最大ひずみ εmax とピーク応力 σ(εmax) を得て、最大加速度 G＝σ(εmax)/σs とします。これは緩衝曲線法と等価なエネルギー法です。G–時間波形は半正弦波パルスを仮定し、持続時間は運動量保存から決めています。導出の詳細・出典はマニュアルに記載しています。</p>
@@ -57487,15 +58705,22 @@ function refresh(){
   if($('placeSel').value==='free' && freeBlocks.length===0){
     freeBlocks = [..._corners('bottom', num('pL',400), num('pW',300), num('padA',100), num('padB',100), num('cushT',50)),
                   ..._corners('top', num('pL',400), num('pW',300), num('padA',100), num('padB',100), num('cushT',50))];
+    slideBlocksToContact(freeBlocks, {shape: ($('shapeSel') ? $('shapeSel').value : 'box'), L: num('pL',400), W: num('pW',300), H: num('pH',200)});
     selectedBlock = 0;
     renderFreeList();
   }
   updateFreeInfo();
   const st = readState();
-  if(boxAuto){ $('boxL').value = Math.round(st.L+40); $('boxW').value = Math.round(st.W+40); $('boxH').value = Math.round(st.H+2*st.t); }
+  if(boxAuto){ const ex = assemblyExtents(st); $('boxL').value = Math.round(ex.x1-ex.x0); $('boxW').value = Math.round(ex.z1-ex.z0); $('boxH').value = Math.round(ex.y1-ex.y0); }
   if(grossAuto){ $('grossMass').value = Math.round(st.mass*1.1*10)/10; }
   const res = evalAll(st);
+  lastFree = ($('animOri').value === 'free') ? freeAngleEval(st) : null;
   lastSt = st; lastRes = res;
+  // 自由角度 UI の表示とスライダー同期、凡例の表示切替
+  $('freeAngleBox').style.display = $('animOri').value === 'free' ? '' : 'none';
+  $('freeAzR').value = st.free.az; $('freeTxR').value = st.free.tx; $('freeTzR').value = st.free.tz;
+  $('contourLegend').style.display = $('contourOn').checked ? '' : 'none';
+  $('dmgLegend').style.display = $('dmgOn').checked ? '' : 'none';
   renderResults(st, res);
   buildAssembly(st);
   curPose = animPose(st, res);
@@ -57517,6 +58742,9 @@ function init(){
     h.addEventListener('click', ()=>{ const sec=h.parentElement; sec.classList.toggle('closed'); h.querySelector('.arrow').textContent = sec.classList.contains('closed')?'▶':'▼'; });
   });
   const rerun = ()=>refresh();
+  // 手入力した最初のキー入力が自動寸法で上書きされないよう、自動フラグの解除は全体の再計算より先に登録する
+  for(const id of ['boxL','boxW','boxH']) $(id).addEventListener('input', ()=>{ boxAuto=false; });
+  $('grossMass').addEventListener('input', ()=>{ grossAuto=false; });
   document.querySelectorAll('input,select,textarea').forEach(el=>{
     if(el.id==='custPts'||el.id==='custName'||el.id==='caseName') return;
     el.addEventListener('input', rerun); el.addEventListener('change', rerun);
@@ -57536,9 +58764,23 @@ function init(){
   $('padB').addEventListener('input', ()=>{ $('padBRange').value = Math.min(400, Math.max(20, num('padB',100))); });
   $('frameWRange').addEventListener('input', ()=>{ $('frameW').value = $('frameWRange').value; refresh(); });
   $('frameW').addEventListener('input', ()=>{ $('frameWRange').value = Math.min(200, Math.max(20, num('frameW',60))); });
+  // 自由角度：スライダーと数値入力の相互同期＋姿勢プリセットボタン
+  $('freeAzR').addEventListener('input', ()=>{ $('freeAz').value = $('freeAzR').value; refresh(); });
+  $('freeAz').addEventListener('input', ()=>{ $('freeAzR').value = Math.min(360, Math.max(0, num('freeAz',0))); });
+  $('freeTxR').addEventListener('input', ()=>{ $('freeTx').value = $('freeTxR').value; refresh(); });
+  $('freeTx').addEventListener('input', ()=>{ $('freeTxR').value = Math.min(90, Math.max(-90, num('freeTx',0))); });
+  $('freeTzR').addEventListener('input', ()=>{ $('freeTz').value = $('freeTzR').value; refresh(); });
+  $('freeTz').addEventListener('input', ()=>{ $('freeTzR').value = Math.min(90, Math.max(-90, num('freeTz',0))); });
+  const setFreeAngles = (az, tx, tz)=>{ $('freeAz').value = az; $('freeTx').value = tx; $('freeTz').value = tz; refresh(); };
+  $('btnPoseFace').addEventListener('click', ()=>setFreeAngles(0, 0, 0));
+  $('btnPoseEdge').addEventListener('click', ()=>setFreeAngles(0, 0, -24));
+  $('btnPoseCorner').addEventListener('click', ()=>setFreeAngles(0, 17, -17));
   for(const id of ['boxL','boxW','boxH']) $(id).addEventListener('input', ()=>{ boxAuto=false; });
   $('grossMass').addEventListener('input', ()=>{ grossAuto=false; });
   $('btnBoxAuto').addEventListener('click', ()=>{ boxAuto=true; refresh(); });
+  // 外箱の表示は選択した瞬間にシーンへ直接反映する（他ボタンの押下は不要）
+  $('boxMode').addEventListener('change', applyBoxMode);
+  $('boxMode').addEventListener('input', applyBoxMode);
   // 試験水準プリセット
   $('presetSel').addEventListener('change', ()=>{
     const v = $('presetSel').value; if(v==='manual') return;
@@ -57650,6 +58892,7 @@ function init(){
     const tp = TEMPLATES[parseInt($('tplSel').value, 10)]; if(!tp) return;
     const st = readState();
     freeBlocks = tp.pat.gen(st.L, st.W, st.H, Math.max(10, Math.round(num('cushT',50)*tp.cat.tMul/5)*5), tp.cat).map(b=>({...b}));
+    slideBlocksToContact(freeBlocks, st); // 底・天ブロックを製品の実表面に触れる位置へ寄せる
     selectedBlock = freeBlocks.length ? 0 : -1;
     renderFreeList(); refresh();
   });
@@ -57725,7 +58968,7 @@ function init(){
       ($('seqTable').innerHTML ? `<h2>落下系列</h2>${$('seqTable').innerHTML}` : '') +
       `<h2>グラフ</h2>${chartCache.pulse||''}${chartCache.se||''}${chartCache.cushion||''}${chartCache.vib||''}${chartCache.creep||''}` +
       `<h2>落下キーフレーム</h2>${frames.map(u=>`<img src="${u}" style="width:48%">`).join(' ')}` +
-      `<p>緩衝職人 Ver.20261207.1.02 ／ Snow Moon。エネルギー法（緩衝曲線法）による推定値です。最終確認には実機落下試験が必要です。</p>`;
+      `<p>緩衝職人 Ver.20261207.1.06 ／ Snow Moon。エネルギー法（緩衝曲線法）による推定値です。最終確認には実機落下試験が必要です。</p>`;
     window.print();
   });
   $('btnHelp').addEventListener('click', ()=>{ $('helpBody').innerHTML = HELP_HTML; $('helpModal').classList.add('open'); });
