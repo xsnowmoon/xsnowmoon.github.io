@@ -473,6 +473,10 @@
       <div class="fld"><label>日付1</label><input type="date" id="ddA"></div>
       <div class="fld"><label>日付2</label><input type="date" id="ddB"></div>
     </div>
+    <div class="seg" id="ddMode">
+      <button class="on" data-dm="kata">片落（片方を数えない）</button>
+      <button data-dm="ryou">両入（両端を含める）</button>
+    </div>
     <div class="card"><span class="tag">間の日数</span><div class="value" id="ddRes">―</div></div>
 
     <div class="secT">日付の加減</div>
@@ -505,10 +509,28 @@
       <div class="fld"><label>日</label><input type="number" step="1" inputmode="numeric" id="wgDay" value="9"></div>
     </div>
     <div class="card"><span class="tag">西暦</span><div class="value" id="wgRes">―</div></div>
+
+    <div class="secT">時間計算（時・分・秒の加減）</div>
+    <div class="frow">
+      <div class="fld"><label>時間A・時</label><input type="number" step="1" inputmode="numeric" id="hA" value="4"></div>
+      <div class="fld"><label>分</label><input type="number" step="1" inputmode="numeric" id="mA" value="15"></div>
+      <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sA" value="20"></div>
+    </div>
+    <div class="seg" id="hmsOp">
+      <button class="on" data-ho="plus">＋（足す）</button>
+      <button data-ho="minus">−（引く）</button>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>時間B・時</label><input type="number" step="1" inputmode="numeric" id="hB" value="3"></div>
+      <div class="fld"><label>分</label><input type="number" step="1" inputmode="numeric" id="mB" value="50"></div>
+      <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sB" value="18"></div>
+    </div>
+    <div class="card"><span class="tag">計算した時間</span><div class="value" id="hmsRes">―</div></div>
+    <p class="note">分・秒に60以上を入れると自動で繰り上がります。結果が24時間を超える場合は時間の合計で表示します。</p>
     <div class="msg" id="dateMsg"></div>
   </section>
 
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261209.1.5</footer>
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261209.1.6</footer>
 </div>
 
 <script>
@@ -945,11 +967,15 @@ function fmtEntryStr(entry) { /* 入力中文字列へ桁区切りを付ける *
 function createBasicCalc() {
   const st = {
     entry: "", entering: false, acc: null, op: null,
-    lastOp: null, lastOperand: null,
+    konst: null,      /* 定数計算: {op, v}。+−÷では v=第2オペランド、×では v=被乗数（第1オペランド） */
     gt: 0, mem: 0, taxRate: 0.10, pctMode: "sharp",
     result: 0, ceStage: 0, hist: [],
     decSel: "F",      /* 小数点セレクター: "F"=浮動 | 0〜4=固定桁数 | "A"=アドモード */
-    roundMode: "round" /* 端数処理: "cut"=切捨て | "round"=四捨五入 | "up"=切上げ */
+    roundMode: "round", /* 端数処理: "cut"=切捨て | "round"=四捨五入 | "up"=切上げ | "ans"=アンサーチェック */
+    taxShow: null,    /* 税込/税抜の交互表示の状態: {kind, base, tax, total, showing} */
+    rateEdit: false, rateEntry: "", /* 任意税率の設定中かどうかと入力中の税率文字列 */
+    ansChk: null, ansMatch: null,   /* アンサーチェック: 前回の結果と直近の照合結果 */
+    rmFresh: false    /* RM・履歴で呼び出した直後（次の数字は新規入力にする） */
   };
   const OPSYM = { "+": "+", "-": "−", "*": "×", "/": "÷" };
   /* 小数点セレクターと端数処理スイッチに従って計算結果を丸める（実機のスライダー再現） */
@@ -959,9 +985,10 @@ function createBasicCalc() {
     const f = Math.pow(10, places);
     const x = v * f;
     const eps = Math.max(1e-9, Math.abs(x) * 1e-12); /* 浮動小数の誤差よけ */
+    const mode = st.roundMode === "ans" ? "round" : st.roundMode; /* 照合位置では端数は自動的に四捨五入（実機仕様） */
     let r;
-    if (st.roundMode === "cut") r = Math.trunc(x + Math.sign(x) * eps);
-    else if (st.roundMode === "up") r = Math.sign(x) * Math.ceil(Math.abs(x) - eps);
+    if (mode === "cut") r = Math.trunc(x + Math.sign(x) * eps);
+    else if (mode === "up") r = Math.sign(x) * Math.ceil(Math.abs(x) - eps);
     else r = Math.sign(x) * Math.round(Math.abs(x) + eps);
     return r / f;
   }
@@ -985,12 +1012,57 @@ function createBasicCalc() {
     if (st.entering) st.entry = fmtPlain(v);
     else st.result = v;
   }
+  /* アンサーチェック: ＝で確定した結果を前回の結果と照合する（実機は＝・％の答が対象。
+     ここでは＝の確定結果を対象にする）。戻り値は表示メッセージ（一致時のみ） */
+  function ansCheck(r) {
+    let msg = null;
+    if (st.roundMode === "ans" && st.ansChk !== null && r === st.ansChk) {
+      st.ansMatch = true;
+      msg = "✓ 前回の計算結果と一致しました（アンサーチェック）";
+    } else {
+      st.ansMatch = st.ansChk === null ? null : false;
+    }
+    st.ansChk = r;
+    return msg;
+  }
   function press(key) {
+    /* 税率の設定中はキー入力を税率の入力として受け付ける */
+    if (st.rateEdit) {
+      if (/^[0-9]$/.test(key)) {
+        if (st.rateEntry.replace(/[^0-9]/g, "").length >= 4) return "税率は4桁までです（小数点は数えません）";
+        st.rateEntry = (st.rateEntry === "0") ? key : st.rateEntry + key;
+        return null;
+      }
+      if (key === ".") {
+        if (st.rateEntry.includes(".")) return null;
+        st.rateEntry = (st.rateEntry === "" ? "0" : st.rateEntry) + ".";
+        return null;
+      }
+      if (key === "bk") { st.rateEntry = st.rateEntry.slice(0, -1); return null; }
+      if (key === "rateSet" || key === "eq" || key === "taxIn" || key === "taxEx") {
+        const v = parseFloat(st.rateEntry);
+        if (!(v > 0)) return "税率は0より大きい数を入力してください";
+        st.taxRate = v / 100;
+        st.rateEdit = false; st.rateEntry = "";
+        return "税率を " + (Math.round(v * 100) / 100) + "% に設定しました";
+      }
+      if (key === "CA" || key === "C" || key === "CE") {
+        st.rateEdit = false; st.rateEntry = "";
+        return "税率の設定を取り消しました";
+      }
+      return "税率の設定中です（数字キーで入力し、「設定」でもう一度押すと確定）";
+    }
+    /* 税キー以外を押したら税込/税抜の交互表示は終わる */
+    if (key !== "taxIn" && key !== "taxEx") st.taxShow = null;
+    /* RM・履歴で呼び出した値の後に数字を打ったら新規入力にする（実機の動作） */
+    const isDigitKey = /^[0-9]$/.test(key) || key === "00" || key === ".";
+    if (!isDigitKey) st.rmFresh = false;
     if (/^[0-9]$/.test(key) || key === "00" || key === ".") {
       st.ceStage = 0;
+      if (st.rmFresh) { st.entry = ""; st.rmFresh = false; }
       if (!st.entering) {
         st.entry = ""; st.entering = true;
-        if (st.op === null) { st.acc = null; st.lastOp = null; st.lastOperand = null; }
+        if (st.op === null) st.acc = null; /* 定数（konst）は残す：新しい数を打って＝で定数計算になる */
       }
       if (key === ".") {
         if (st.entry.includes(".")) return null;
@@ -1039,17 +1111,30 @@ function createBasicCalc() {
           if (st.decSel === "A" && st.entering && (st.op === "+" || st.op === "-")) v = v / 100;
           const r = roundVal(basicApplyOp(st.acc, st.op, v));
           pushHist(fmtVal(st.acc) + " " + OPSYM[st.op] + " " + fmtVal(v) + " =", r);
-          st.gt += r;
-          st.lastOp = st.op; st.lastOperand = v;
+          if (st.roundMode !== "ans") st.gt += r; /* 照合位置ではGTメモリーに加算しない（実機仕様） */
+          /* 定数を設定する: +−÷は第2オペランド、×は被乗数（第1オペランド）が定数になる（実機仕様） */
+          st.konst = st.op === "*" ? { op: "*", v: st.acc } : { op: st.op, v };
+          const msg = ansCheck(r);
           st.acc = null; st.op = null;
           st.result = r; st.entering = false; st.entry = "";
-          return null;
+          return msg;
         }
-        if (st.lastOp) { /* ＝の繰り返し（実務電卓式） */
-          const r = roundVal(basicApplyOp(st.result, st.lastOp, st.lastOperand));
-          pushHist(fmtVal(st.result) + " " + OPSYM[st.lastOp] + " " + fmtVal(st.lastOperand) + " =", r);
-          st.gt += r; st.result = r; st.entering = false; st.entry = "";
-          return null;
+        if (st.konst) { /* 定数計算: 新しい数を打って＝、または＝の繰り返し */
+          let base = curVal(); /* 入力中ならその数、そうでなければ現在の結果 */
+          if (st.decSel === "A" && st.entering && (st.konst.op === "+" || st.konst.op === "-")) base = base / 100;
+          let r, flow;
+          if (st.konst.op === "*") { /* 被乗数が定数: 定数 × 対象の数 */
+            r = roundVal(basicApplyOp(st.konst.v, "*", base));
+            flow = fmtVal(st.konst.v) + " × " + fmtVal(base) + " =";
+          } else {
+            r = roundVal(basicApplyOp(base, st.konst.op, st.konst.v));
+            flow = fmtVal(base) + " " + OPSYM[st.konst.op] + " " + fmtVal(st.konst.v) + " =";
+          }
+          pushHist(flow, r);
+          if (st.roundMode !== "ans") st.gt += r;
+          const msg = ansCheck(r);
+          st.result = r; st.entering = false; st.entry = "";
+          return msg;
         }
         if (st.entering) { st.result = curVal(); st.entering = false; st.entry = ""; return null; }
         return "計算する演算がありません";
@@ -1091,19 +1176,36 @@ function createBasicCalc() {
         }
         return "消せる入力がありません";
       }
-      case "taxIn": {
+      case "taxIn": { /* 税込キー: 押すたびに税込額⇔税額を交互に表示する（実機仕様） */
         st.ceStage = 0;
-        setValue(taxCalc(curVal(), st.taxRate, "ex").total);
+        if (st.taxShow && st.taxShow.kind === "in") {
+          const t = st.taxShow;
+          t.showing = t.showing === "total" ? "tax" : "total";
+          setValue(t.showing === "total" ? t.total : t.tax);
+          return t.showing === "total" ? "税込額を表示しています" : "税額を表示しています";
+        }
+        const r = taxCalc(curVal(), st.taxRate, "ex");
+        st.taxShow = { kind: "in", base: r.base, tax: r.tax, total: r.total, showing: "total" };
+        setValue(r.total);
         return null;
       }
-      case "taxEx": {
+      case "taxEx": { /* 税抜キー: 押すたびに税抜額⇔税額を交互に表示する（実機仕様） */
         st.ceStage = 0;
-        setValue(taxCalc(curVal(), st.taxRate, "in").base);
+        if (st.taxShow && st.taxShow.kind === "ex") {
+          const t = st.taxShow;
+          t.showing = t.showing === "base" ? "tax" : "base";
+          setValue(t.showing === "base" ? t.base : t.tax);
+          return t.showing === "base" ? "税抜額を表示しています" : "税額を表示しています";
+        }
+        const r = taxCalc(curVal(), st.taxRate, "in");
+        st.taxShow = { kind: "ex", base: r.base, tax: r.tax, total: r.total, showing: "base" };
+        setValue(r.base);
         return null;
       }
-      case "taxRate": {
-        st.taxRate = st.taxRate === 0.10 ? 0.08 : 0.10;
-        return null;
+      case "rateSet": { /* 税率の設定を開始する（設定中にもう一度押すと確定。press冒頭で処理） */
+        st.ceStage = 0;
+        st.rateEdit = true; st.rateEntry = "";
+        return "現在の税率は " + (Math.round(st.taxRate * 10000) / 100) + "% です。新しい税率を数字キーで入力してください（4桁まで・小数可）";
       }
       case "GT": {
         st.ceStage = 0;
@@ -1114,6 +1216,7 @@ function createBasicCalc() {
       case "RM": {
         st.ceStage = 0;
         st.entry = fmtPlain(st.mem); st.entering = true;
+        st.rmFresh = true; /* 呼び出した値に続けて数字を打ったら新規入力にする（実機の動作） */
         return null;
       }
       case "mplus": {
@@ -1128,10 +1231,11 @@ function createBasicCalc() {
         st.mem -= v; st.result = v; st.entering = false; st.entry = "";
         return null;
       }
-      case "CA": { /* GTも含めて全クリア（メモリーだけ残す） */
+      case "CA": { /* GTも含めて全クリア（メモリーだけ残す）。照合用の前回結果もクリアする（実機仕様） */
         st.entry = ""; st.entering = false; st.acc = null; st.op = null;
-        st.lastOp = null; st.lastOperand = null;
+        st.konst = null;
         st.gt = 0; st.result = 0; st.ceStage = 0;
+        st.ansChk = null; st.ansMatch = null; st.taxShow = null;
         return null;
       }
       case "CE": { /* 入力クリアのみ（実機のCEキー） */
@@ -1144,14 +1248,22 @@ function createBasicCalc() {
       }
       case "C": { /* 計算クリア（GTとメモリーは残す。実機のCキー） */
         st.entry = ""; st.entering = false; st.acc = null; st.op = null;
-        st.lastOp = null; st.lastOperand = null;
-        st.result = 0; st.ceStage = 0;
+        st.konst = null;
+        st.result = 0; st.ceStage = 0; st.taxShow = null;
         return "計算をクリアしました（GTとメモリーは残ります）";
       }
     }
     return null;
   }
   function display() {
+    if (st.rateEdit) { /* 税率の設定中は入力中の税率を大きく見せる */
+      return {
+        main: (st.rateEntry === "" ? "0" : st.rateEntry) + " %",
+        sub: "税率を設定中（4桁まで・小数可）",
+        memOn: st.mem !== 0, gt: st.gt, taxRate: st.taxRate, decSel: st.decSel, roundMode: st.roundMode,
+        rateEdit: true
+      };
+    }
     /* 固定小数（セレクター 0〜4 / A）のときは結果をその桁数で表示する */
     const main = st.entering ? fmtEntryStr(st.entry)
       : st.decSel === "F" ? fmtVal(st.result)
@@ -1162,7 +1274,7 @@ function createBasicCalc() {
     } else if (st.hist.length) {
       sub = st.hist[0].flow + " " + fmtVal(st.hist[0].val);
     }
-    return { main, sub, memOn: st.mem !== 0, gt: st.gt, taxRate: st.taxRate, decSel: st.decSel, roundMode: st.roundMode };
+    return { main, sub, memOn: st.mem !== 0, gt: st.gt, taxRate: st.taxRate, decSel: st.decSel, roundMode: st.roundMode, rateEdit: false };
   }
   return { st, press, display, curVal };
 }
@@ -1372,20 +1484,32 @@ function basicRender() {
   $("basicVal").textContent = d.main;
   $("basicSub").textContent = d.sub;
   const st = basicCalc.st;
+  const ratePct = Math.round(st.taxRate * 10000) / 100; /* 10 → "10%"、0.085 → "8.5%" のように見せる */
   $("basicStat").innerHTML =
     (d.memOn ? "<span>Ｍ <b>" + fmtVal(st.mem) + "</b></span>" : "") +
     "<span>GT <b>" + fmtVal(st.gt) + "</b></span>" +
-    "<span>税率 <b>" + (st.taxRate === 0.1 ? "10%" : "8%") + "</b></span>" +
-    "<span>％ <b>" + (pctMode === "sharp" ? "SHARP" : "CASIO") + "</b></span>";
+    "<span>税率 <b>" + ratePct + "%</b></span>" +
+    (st.roundMode === "ans"
+      ? "<span>照合 <b>" + (st.ansMatch ? "✓ 一致" : "待機中") + "</b></span>"
+      : "<span>％ <b>" + (pctMode === "sharp" ? "SHARP" : "CASIO") + "</b></span>");
   /* スライダー代わりのセグメントの選択状態をコアの状態に合わせる */
   $$("#decSeg button").forEach(b => b.classList.toggle("on", String(st.decSel) === b.dataset.d));
   $$("#roundSeg button").forEach(b => b.classList.toggle("on", st.roundMode === b.dataset.r));
-  $$("#taxSeg button").forEach(b => b.classList.toggle("on", (st.taxRate === 0.1 ? "10" : "8") === b.dataset.tr));
+  $$("#taxSeg button").forEach(b => {
+    if (b.dataset.tr === "set") {
+      /* 任意税率が設定されている間は「設定」側を選択状態にし、編集中は「確定」と出す */
+      const custom = st.taxRate !== 0.1 && st.taxRate !== 0.08;
+      b.classList.toggle("on", st.rateEdit || custom);
+      b.textContent = st.rateEdit ? "確定" : "設定";
+    } else {
+      b.classList.toggle("on", !st.rateEdit && String(Math.round(st.taxRate * 100)) === b.dataset.tr);
+    }
+  });
   $("basicHist").innerHTML = st.hist.map((h, i) =>
     `<div class="h" data-i="${i}"><span class="he">${h.flow}</span><span class="hr">${fmtVal(h.val)}</span></div>`).join("");
   $$("#basicHist .h").forEach(el => el.addEventListener("click", () => {
     const h = st.hist[+el.dataset.i];
-    st.entry = fmtPlain(h.val); st.entering = true;
+    st.entry = fmtPlain(h.val); st.entering = true; st.rmFresh = true;
     basicMsg("");
     basicRender();
   }));
@@ -1447,18 +1571,24 @@ function basicRender() {
   /* 実機ではこのスイッチに「片落／両入／片落」「5/4・アンサーチェック」と印刷されている */
   setRound.innerHTML = "<span class=\"cap\">端数<small style=\"display:block;font-size:9px;color:#7e8fd0\">5/4・アンサーチェック</small></span>";
   setRound.appendChild(mkSeg("roundSeg",
-    [["cut", "切捨"], ["round", "5/4"], ["up", "切上"]],
+    [["cut", "切捨"], ["round", "5/4"], ["ans", "照合"], ["up", "切上"]],
     val => {
       basicCalc.st.roundMode = val;
-      basicMsg("端数処理を " + ({ cut: "切捨て", round: "四捨五入（5/4）", up: "切上げ" })[val] + " にしました", true);
+      if (val === "ans") { /* 照合に入るときは前回の結果をリセットしてから始める */
+        basicCalc.st.ansChk = null; basicCalc.st.ansMatch = null;
+        basicMsg("アンサーチェック（照合）にしました。同じ計算を2回行うと結果を照合します（端数は四捨五入・GTには加算しません）", true);
+      } else {
+        basicMsg("端数処理を " + ({ cut: "切捨て", round: "四捨五入（5/4）", up: "切上げ" })[val] + " にしました", true);
+      }
       basicRender();
     }));
   const setTax = document.createElement("div");
   setTax.className = "bset";
   setTax.innerHTML = "<span class=\"cap\">税率</span>";
   setTax.appendChild(mkSeg("taxSeg",
-    [["10", "10%"], ["8", "8%"]],
+    [["10", "10%"], ["8", "8%"], ["set", "設定"]],
     val => {
+      if (val === "set") { pressKey("rateSet"); return; } /* 任意税率の設定（コア側で入力を受ける） */
       basicCalc.st.taxRate = val === "10" ? 0.10 : 0.08;
       basicMsg("税率を " + val + "% にしました", true);
       basicRender();
@@ -1489,13 +1619,14 @@ const S = {
   tab: "F", tabWait: false,
   mem: 0,
   mode: "norm",           /* norm | cplx | stat | hex */
+  konst: null,            /* 定数計算: {kind:'right', op, expr} | {kind:'left', expr}（×は被乗数が定数） */
   pend: null,             /* {type:'ncr'|'npr'|'rtheta'|'xy', v} */
   frac: null,             /* {segs:[..], idx} */
   showFrac: false, fracShowVal: null,
   dmsShow: null, baseShow: null, polarShow: null,
   hexStr: "",
-  cplx: null,             /* {reS, imS, focus, acc, op, fresh} */
-  stat: [], statEntry: ""
+  cplx: null,             /* {reS, imS, focus, acc, op, freshRe, freshIm} */
+  stat: [], statEntry: "", statFresh: false /* 統計量の呼び出し直後（次の数字は新規入力にする） */
 };
 function sciMsg(t, ok) {
   const m = $("sciMsg");
@@ -1589,6 +1720,68 @@ function sciUnaryDo(name, dispName) {
   const r = sciUnary(name, v, S.angle);
   const label = name === "fact" ? fmtVal(v) + "!" : dispName + "(" + fmtVal(v) + ")";
   sciSetResult(r, label);
+}
+/* 関数キーは「入力中の数」に効かせる（実機の動作）。式の末尾にある数値・π・括弧グループを
+   切り出して関数を適用し、結果と置き換える。保留中の演算はそのまま保たれる。
+   例: 49 → √ → 7、その後 − 81 → √ → 7−9、＝ で −2 */
+function sciApplyUnaryToCurrent(name, dispName) {
+  if (S.frac || S.justEq || !S.expr) { sciUnaryDo(name, dispName); return; }
+  const ex = S.expr;
+  let start = -1, tokStr = null, wasParen = false;
+  if (ex.endsWith(")")) { /* 末尾の括弧グループ（関数呼び出しを含む）を切り出す */
+    let depth = 0;
+    for (let i = ex.length - 1; i >= 0; i--) {
+      if (ex[i] === ")") depth++;
+      else if (ex[i] === "(") { depth--; if (depth === 0) { start = i; break; } }
+    }
+    if (start < 0) { sciMsg("式の書き方を確認してください"); return; }
+    tokStr = ex.slice(start);
+    wasParen = true;
+    const fm = ex.slice(0, start).match(/(asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sqrt|cbrt|log10|log2|sin|cos|tan|log|ln|exp|abs)$/);
+    if (fm) { start -= fm[1].length; tokStr = ex.slice(start); }
+  } else {
+    const m = ex.match(/(π|\d+\.?\d*(?:E[+-]?\d+)?%?)$/);
+    if (!m) { sciMsg("関数は数値の後で使ってください"); return; }
+    start = ex.length - m[1].length;
+    tokStr = m[1];
+  }
+  const tv = evaluateExpression(tokStr, sciEvalOpts());
+  const r = sciUnary(name, tv, S.angle);
+  if (!isFinite(r)) { sciMsg("計算できませんでした"); return; }
+  const rep = fmtPlain(r);
+  const prefix = ex.slice(0, start);
+  const prevCh = prefix.slice(-1);
+  let ins = rep;
+  /* 置換で意味が変わらないよう、必要なときだけ × や括弧を補う */
+  if (rep.startsWith("-") && /[\d.)π]/.test(prevCh)) ins = "×(" + rep + ")";
+  else if (wasParen && /[\d.π]/.test(prevCh)) ins = "×" + rep;
+  S.expr = prefix + ins;
+  S.showFrac = false;
+}
+/* 定数計算（関数電卓）: ＝で確定した式から定数を取り出す。
+   +−÷^ は右辺が定数、×は左辺（被乗数）が定数になる（実機仕様） */
+function sciExtractKonst(exprStr) {
+  let depth = 0;
+  for (let i = exprStr.length - 1; i >= 1; i--) {
+    const c = exprStr[i];
+    if (c === ")") depth++;
+    else if (c === "(") depth--;
+    else if (depth === 0 && (c === "+" || c === "−" || c === "×" || c === "÷" || c === "^")) {
+      const prev = exprStr[i - 1];
+      if (/[+\-−×÷^(E]/.test(prev)) continue; /* 単項マイナスや指数部の符号は演算子ではない */
+      const left = exprStr.slice(0, i), right = exprStr.slice(i + 1);
+      if (!left || !right) return null;
+      if (c === "×") return { kind: "left", expr: left };
+      return { kind: "right", op: c, expr: right };
+    }
+  }
+  return null;
+}
+function sciApplyKonst(n) { /* 定数を数 n に適用して結果にする */
+  const k = S.konst;
+  const newExpr = k.kind === "left" ? k.expr + "×" + fmtPlain(n) : fmtPlain(n) + k.op + k.expr;
+  const v = evaluateExpression(newExpr, sciEvalOpts());
+  sciSetResult(v, newExpr, newExpr);
 }
 function resolvePend() {
   const p = S.pend;
@@ -1736,7 +1929,7 @@ function sciRender() {
     sub = "複素数モード ｜ 入力先: " + (S.cplx.focus === "re" ? "実部" : "虚部") +
       (S.cplx.op ? " ｜ " + S.cplx.op + " を計算中" : "");
   } else if (S.mode === "stat") {
-    sub = "統計モード ｜ DATAで登録、CDで取消、STATで終了";
+    sub = "統計モード ｜ DATAで登録（データ×度数も可）、CDで取消（値指定も可）、STATで終了";
   } else if (S.mode === "hex") {
     sub = "16進入力中 ｜ 桁キー: A=Exp B=yˣ C=√ D=→DEG E=ln F=log ｜ ＝で確定";
   } else {
@@ -1800,7 +1993,7 @@ function sciPressInner(k, hadBase) {
     S.expr = ""; S.justEq = false; S.ans = 0; S.mem = 0;
     S.stat = []; S.statEntry = "";
     S.mode = "norm"; S.angle = "deg"; S.notation = false; S.tab = "F"; S.tabWait = false;
-    S.hyp = false; S.arcHyp = false; S.pend = null; S.frac = null;
+    S.hyp = false; S.arcHyp = false; S.pend = null; S.frac = null; S.konst = null;
     S.showFrac = false; S.fracShowVal = null;
     S.dmsShow = null; S.baseShow = null; S.polarShow = null; S.hexStr = ""; S.cplx = null;
     sciMsg("リセットしました", true);
@@ -1870,6 +2063,11 @@ function sciNormKey(eff, hadBase) {
     }
     case "neg": {
       if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      if (S.justEq) { /* 結果表示中の +/− は結果の符号だけを変える。justEq は保ち、次の数字は新規入力になる（実機の動作） */
+        S.ans = -S.ans;
+        S.expr = fmtPlain(S.ans);
+        return;
+      }
       if (/^-?[\d.]+$/.test(S.expr)) {
         S.expr = S.expr.startsWith("-") ? S.expr.slice(1) : "-" + S.expr;
       } else if (!S.expr) S.expr = "-";
@@ -1881,7 +2079,14 @@ function sciNormKey(eff, hadBase) {
       if (S.pend) { resolvePend(); return; }
       if (S.frac) commitFrac();
       if (!S.expr) { sciMsg("式を入力してください"); return; }
+      if (S.konst && S.justEq) { sciApplyKonst(S.ans); return; } /* ＝の繰り返しでも定数が効く */
+      if (S.konst && !S.justEq && /^-?[\d.]+(E[+-]?\d+)?$/.test(S.expr)) {
+        sciApplyKonst(parseFloat(S.expr)); /* 新しい数を打って＝ → 定数計算 */
+        return;
+      }
       const v = evaluateExpression(S.expr, sciEvalOpts());
+      const k = sciExtractKonst(S.expr);
+      if (k) S.konst = k;
       sciSetResult(v, S.expr, S.expr);
       return;
     }
@@ -1904,7 +2109,7 @@ function sciNormKey(eff, hadBase) {
       return;
     }
     case "onc": {
-      S.expr = ""; S.justEq = false; S.pend = null; S.frac = null;
+      S.expr = ""; S.justEq = false; S.pend = null; S.frac = null; S.konst = null;
       S.showFrac = false; S.hyp = false; S.arcHyp = false; S.baseShow = null;
       sciMsg("クリアしました", true);
       return;
@@ -1924,7 +2129,7 @@ function sciNormKey(eff, hadBase) {
     case "off": { /* OFF（2ndF ON/C）: メモリー・統計も含めて全クリア */
       S.expr = ""; S.justEq = false; S.ans = 0; S.mem = 0;
       S.stat = []; S.statEntry = "";
-      S.pend = null; S.frac = null; S.showFrac = false; S.fracShowVal = null;
+      S.pend = null; S.frac = null; S.konst = null; S.showFrac = false; S.fracShowVal = null;
       S.hyp = false; S.arcHyp = false; S.baseShow = null; S.polarShow = null; S.dmsShow = null;
       sciMsg("全てクリアしました（電源オフ相当）", true);
       return;
@@ -1938,22 +2143,22 @@ function sciNormKey(eff, hadBase) {
       if (S.arcHyp) name = "a" + eff + "h";
       else if (S.hyp) name = eff + "h";
       S.hyp = false; S.arcHyp = false;
-      sciUnaryDo(name, eff);
+      sciApplyUnaryToCurrent(name, eff);
       return;
     }
     case "asin": case "acos": case "atan":
-      sciUnaryDo(eff, eff.replace("a", "") + "⁻¹");
+      sciApplyUnaryToCurrent(eff, eff.replace("a", "") + "⁻¹");
       return;
-    case "ln": sciUnaryDo("ln", "ln"); return;
-    case "log": sciUnaryDo("log", "log"); return;
-    case "ex": sciUnaryDo("ex", "e^"); return;
-    case "p10": sciUnaryDo("p10", "10^"); return;
-    case "sqrt": sciUnaryDo("sqrt", "√"); return;
-    case "cbrt": sciUnaryDo("cbrt", "³√"); return;
-    case "sq": sciUnaryDo("sq", "sq"); return;
-    case "cube": sciUnaryDo("cube", "x³"); return;
-    case "inv": sciUnaryDo("inv", "1/"); return;
-    case "fact": sciUnaryDo("fact", ""); return;
+    case "ln": sciApplyUnaryToCurrent("ln", "ln"); return;
+    case "log": sciApplyUnaryToCurrent("log", "log"); return;
+    case "ex": sciApplyUnaryToCurrent("ex", "e^"); return;
+    case "p10": sciApplyUnaryToCurrent("p10", "10^"); return;
+    case "sqrt": sciApplyUnaryToCurrent("sqrt", "√"); return;
+    case "cbrt": sciApplyUnaryToCurrent("cbrt", "³√"); return;
+    case "sq": sciApplyUnaryToCurrent("sq", "sq"); return;
+    case "cube": sciApplyUnaryToCurrent("cube", "x³"); return;
+    case "inv": sciApplyUnaryToCurrent("inv", "1/"); return;
+    case "fact": sciApplyUnaryToCurrent("fact", ""); return;
     case "dms": {
       const v = sciCurVal();
       S.dmsShow = toDMSString(v);
@@ -2067,24 +2272,25 @@ function sciNormKey(eff, hadBase) {
     }
     case "cplx": {
       const v = S.expr || S.frac ? sciCurVal() : S.ans;
-      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "re", acc: null, op: null, fresh: true };
+      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "re", acc: null, op: null, freshRe: true, freshIm: true };
       S.mode = "cplx"; S.frac = null; S.pend = null;
       sciMsg("複素数モード： aで実部、bで虚部を入力", true);
       return;
     }
     case "arrow": { /* →キー: いまの値を実部として複素数入力へ（虚部の入力から始める） */
       const v = S.expr || S.frac ? sciCurVal() : S.ans;
-      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "im", acc: null, op: null, fresh: true };
+      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "im", acc: null, op: null, freshRe: true, freshIm: true };
       S.mode = "cplx"; S.frac = null; S.pend = null;
       sciMsg("複素数入力： 実部=" + fmtVal(v) + "、虚部を入力してください", true);
       return;
     }
-    case "mdf": { /* MDF（0の2ndF）: メモリーの値を表示・呼び出す */
+    case "mdf": { /* MDF（0の2ndF）: 内部の計算結果を「表示されている値」に丸める（実機仕様）。
+                    例: TAB=1 で 5÷9=0.6 と表示されているとき、MDF後に ×9 すると 0.6×9=5.4 になる */
       if (S.frac) { sciMsg("分数入力中は使えません"); return; }
-      if (S.justEq) { S.expr = fmtPlain(S.mem); S.justEq = false; }
-      else if (!S.expr || /[+\-×÷^(]$/.test(S.expr)) S.expr += fmtPlain(S.mem);
-      else { sciMsg("メモリーの呼び出しは演算子の後で使ってください"); return; }
-      sciMsg("メモリー M = " + fmtVal(S.mem), true);
+      const v = sciCurVal();
+      const r = S.tab !== "F" ? parseFloat(v.toFixed(S.tab)) : parseFloat(fmtPlain(v));
+      sciSetResult(r, "MDF(" + fmtVal(v) + ")", fmtPlain(r));
+      sciMsg("表示値 " + sciFmt(r) + " に丸めました（MDF）", true);
       return;
     }
     case "sigmax": case "sumx2": case "sumx": {
@@ -2115,7 +2321,14 @@ function sciNormKey(eff, hadBase) {
       return;
     }
     case "dec": {
-      if (hadBase) sciMsg("10進表示に戻しました", true);
+      if (hadBase) { /* 押した時点で基数表示を解除し、10進の値をその場で表示する（実機の動作） */
+        const v = sciCurVal();
+        S.baseShow = null;
+        S.expr = fmtPlain(v);
+        S.ans = v;
+        S.justEq = true;
+        sciMsg("10進表示に戻しました", true);
+      }
       else sciMsg("いまは10進表示です");
       return;
     }
@@ -2153,9 +2366,13 @@ function sciHexKey(eff) {
 function sciCplxKey(eff) {
   const c = S.cplx;
   const curOf = () => ({ re: parseFloat(c.reS) || 0, im: parseFloat(c.imS) || 0 });
+  /* 「新規入力」フラグは実部・虚部で別々に持つ。共有すると、演算子の後に虚部へ
+     切り替えて打った数字が累積値の虚部に連結されてしまう（照合で見つかった不具合） */
+  const fkeyOf = () => c.focus === "re" ? "freshRe" : "freshIm";
   if (/^[0-9]$/.test(eff) || eff === ".") {
     const key = c.focus === "re" ? "reS" : "imS";
-    if (c.fresh) { c[key] = ""; c.fresh = false; }
+    const fk = fkeyOf();
+    if (c[fk]) { c[key] = ""; c[fk] = false; }
     if (eff === ".") { if (!c[key].includes(".")) c[key] = (c[key] || "0") + "."; }
     else c[key] = (c[key] === "0") ? eff : c[key] + eff;
     return;
@@ -2164,6 +2381,7 @@ function sciCplxKey(eff) {
     case "neg": {
       const key = c.focus === "re" ? "reS" : "imS";
       c[key] = c[key].startsWith("-") ? c[key].slice(1) : "-" + (c[key] || "0");
+      c[fkeyOf()] = false; /* 表示中の値を符号反転して取り込んだので、続く数字は連結する */
       return;
     }
     case "fraca": c.focus = "re"; return;
@@ -2178,7 +2396,7 @@ function sciCplxKey(eff) {
       }
       c.op = eff;
       c.reS = fmtPlain(c.acc.re); c.imS = fmtPlain(c.acc.im);
-      c.focus = "re"; c.fresh = true;
+      c.focus = "re"; c.freshRe = true; c.freshIm = true; /* 両方とも次の入力で置き換わる */
       return;
     }
     case "eq": {
@@ -2188,12 +2406,13 @@ function sciCplxKey(eff) {
       sciPushHist("(" + cplxString(c.acc) + ") " + c.op + " (" + cplxString(cur) + ")", cplxString(res), null, true);
       c.acc = null; c.op = null;
       c.reS = fmtPlain(res.re); c.imS = fmtPlain(res.im);
-      c.focus = "re"; c.fresh = true;
+      c.focus = "re"; c.freshRe = true; c.freshIm = true;
       return;
     }
     case "ce": {
       const key = c.focus === "re" ? "reS" : "imS";
       c[key] = "";
+      c[fkeyOf()] = false;
       return;
     }
     case "cplx": {
@@ -2216,22 +2435,54 @@ function sciCplxKey(eff) {
   sciMsg("複素数モードでは使えません");
 }
 
+/* 統計の入力文字列「値」または「値×度数」を {v, freq} に読む。読めなければ null */
+function parseStatEntry(s) {
+  if (!s) return null;
+  const parts = s.split("×");
+  if (parts.length > 2) return null;
+  const v = parseFloat(parts[0]);
+  if (parts[0] === "" || isNaN(v)) return null;
+  if (parts.length === 1) return { v, freq: 1 };
+  const f = parseInt(parts[1], 10);
+  if (!Number.isInteger(f) || f < 1 || String(f) !== parts[1]) return null;
+  return { v, freq: f };
+}
 function sciStatKey(eff) {
   if (/^[0-9]$/.test(eff) || eff === ".") {
-    if (eff === ".") { if (!S.statEntry.includes(".")) S.statEntry = (S.statEntry || "0") + "."; }
+    if (S.statFresh) { S.statEntry = ""; S.statFresh = false; } /* 統計量の呼び出し直後の数字は新規入力 */
+    if (eff === ".") {
+      if (S.statEntry.includes("×")) { sciMsg("度数は整数で入力してください"); return; }
+      if (!S.statEntry.includes(".")) S.statEntry = (S.statEntry || "0") + ".";
+    }
     else S.statEntry = (S.statEntry === "0") ? eff : S.statEntry + eff;
     return;
   }
   switch (eff) {
-    case "neg":
-      S.statEntry = S.statEntry.startsWith("-") ? S.statEntry.slice(1) : "-" + (S.statEntry || "0");
+    case "neg": {
+      S.statFresh = false; /* 呼び出した値を取り込んで符号を変える */
+      /* 「値×度数」の形のときは値の符号を変える */
+      const xi = S.statEntry.indexOf("×");
+      if (xi >= 0) {
+        const head = S.statEntry.slice(0, xi), tail = S.statEntry.slice(xi);
+        S.statEntry = (head.startsWith("-") ? head.slice(1) : "-" + (head || "0")) + tail;
+      } else {
+        S.statEntry = S.statEntry.startsWith("-") ? S.statEntry.slice(1) : "-" + (S.statEntry || "0");
+      }
       return;
+    }
+    case "*": { /* 度数入力の区切り（データ × 度数） */
+      S.statFresh = false; /* 呼び出した値をデータとして度数を続ける */
+      if (S.statEntry === "" || S.statEntry.includes("×")) { sciMsg("度数は「データ × 度数」の形で入力してください"); return; }
+      S.statEntry += "×";
+      return;
+    }
     case "data": case "mplus": { /* STATモードでは M+ キーが DATA として働く（写真のラベル通り） */
-      const v = parseFloat(S.statEntry);
-      if (S.statEntry === "" || isNaN(v)) { sciMsg("数値を入力してからDATA（M+）を押してください"); return; }
-      S.stat.push(v);
+      S.statFresh = false;
+      const pe = parseStatEntry(S.statEntry);
+      if (!pe) { sciMsg("数値（または データ × 度数）を入力してからDATA（M+）を押してください"); return; }
+      for (let i = 0; i < pe.freq; i++) S.stat.push(pe.v);
       S.statEntry = "";
-      sciMsg(fmtVal(v) + " を登録しました（n=" + S.stat.length + "）", true);
+      sciMsg(fmtVal(pe.v) + (pe.freq > 1 ? " を " + pe.freq + " 件" : "") + " 登録しました（n=" + S.stat.length + "）", true);
       return;
     }
     case "rcl": case "sigmax": case "sto": case "sumx2": case "sumx": {
@@ -2249,6 +2500,7 @@ function sciStatKey(eff) {
       else if (eff === "sumx2") { name = "Σx²"; v = sm.sum2; }
       else { name = "Σx"; v = sm.sum; }
       S.statEntry = fmtPlain(v);
+      S.statFresh = true; /* 呼び出し値に続けて数字を打ったら新規入力にする */
       sciMsg(name + " = " + fmtVal(v), true);
       return;
     }
@@ -2257,7 +2509,20 @@ function sciStatKey(eff) {
       return;
     }
     case "cd": {
+      S.statFresh = false; /* 表示中の値を削除対象として取り込む */
       if (!S.stat.length) { sciMsg("データがありません"); return; }
+      if (S.statEntry !== "") { /* 値指定の削除: 消したいデータを入力してCD（実機仕様） */
+        const pe = parseStatEntry(S.statEntry);
+        if (!pe) { sciMsg("消したいデータを入力してからCDを押してください"); return; }
+        let removed = 0;
+        for (let i = S.stat.length - 1; i >= 0 && removed < pe.freq; i--) {
+          if (S.stat[i] === pe.v) { S.stat.splice(i, 1); removed++; }
+        }
+        S.statEntry = "";
+        if (!removed) { sciMsg(fmtVal(pe.v) + " というデータはありません"); return; }
+        sciMsg(fmtVal(pe.v) + " を " + removed + " 件取り消しました（n=" + S.stat.length + "）", true);
+        return;
+      }
       const removed = S.stat.pop();
       sciMsg(fmtVal(removed) + " を取り消しました", true);
       return;
@@ -2705,11 +2970,25 @@ function todayStr() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+let ddModeV = "kata"; /* 日数の数え方: "kata"=片落（実カレンダーの差） | "ryou"=両入（両端を含める） */
+segWire("ddMode", "dm", v => { ddModeV = v; dateCalc(); });
+let hmsOpV = "plus";
+segWire("hmsOp", "ho", v => { hmsOpV = v; dateCalc(); });
+function hmsToSec(h, m, s) { return h * 3600 + m * 60 + s; }
+function hmsFormat(totalSec) { /* 秒 → 「H時間MM分SS秒」（時間は24を超えても合計で出す） */
+  const sign = totalSec < 0 ? "−" : "";
+  let t = Math.abs(Math.round(totalSec));
+  const h = Math.floor(t / 3600); t -= h * 3600;
+  const m = Math.floor(t / 60); const s = t - m * 60;
+  return sign + h + "時間" + String(m).padStart(2, "0") + "分" + String(s).padStart(2, "0") + "秒";
+}
 function dateCalc() {
   const a = parseDateStr($("ddA").value), b = parseDateStr($("ddB").value);
   if (a && b) {
-    const abs = Math.abs(daysBetween(a, b));
-    $("ddRes").textContent = fmtVal(abs) + " 日" + (abs >= 7 ? "（" + Math.floor(abs / 7) + "週と" + (abs % 7) + "日）" : "");
+    const base = Math.abs(daysBetween(a, b));
+    const abs = ddModeV === "ryou" ? base + 1 : base; /* 両入は始日と終日の両方を数える */
+    $("ddRes").textContent = fmtVal(abs) + " 日" + (ddModeV === "ryou" ? "（両入）" : "") +
+      (abs >= 7 ? "（" + Math.floor(abs / 7) + "週と" + (abs % 7) + "日）" : "");
   } else $("ddRes").textContent = "日付を選んでください";
   const base = parseDateStr($("daBase").value);
   const dn = parseInt($("daDays").value, 10);
@@ -2723,8 +3002,17 @@ function dateCalc() {
   const g = warekiToGregorian($("wgEra").value, parseInt($("wgYear").value, 10), parseInt($("wgMonth").value, 10), parseInt($("wgDay").value, 10));
   if (g.error) { $("wgRes").textContent = "―"; $("dateMsg").textContent = g.error; }
   else { $("wgRes").textContent = fmtDateJP(g.date); $("dateMsg").textContent = ""; }
+  /* 時間計算（時分秒の加減） */
+  const hmsIds = ["hA", "mA", "sA", "hB", "mB", "sB"];
+  const hv = hmsIds.map(id => parseInt($(id).value, 10));
+  if (hv.every(v => !isNaN(v))) {
+    const ta = hmsToSec(hv[0], hv[1], hv[2]), tb = hmsToSec(hv[3], hv[4], hv[5]);
+    const tr = hmsOpV === "plus" ? ta + tb : ta - tb;
+    $("hmsRes").textContent = hmsFormat(tr) + "（" + fmtVal(tr / 3600) + " 時間）";
+  } else $("hmsRes").textContent = "時・分・秒を入れてください";
 }
-["ddA", "ddB", "daBase", "daDays", "waDate", "wgEra", "wgYear", "wgMonth", "wgDay"].forEach(id => {
+["ddA", "ddB", "daBase", "daDays", "waDate", "wgEra", "wgYear", "wgMonth", "wgDay",
+ "hA", "mA", "sA", "hB", "mB", "sB"].forEach(id => {
   $(id).addEventListener("input", dateCalc);
   $(id).addEventListener("change", dateCalc);
 });

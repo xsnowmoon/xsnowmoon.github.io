@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>計算職人 操作マニュアル</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "計算職人 操作マニュアル"; font-size: 7.5pt; color: #8a94a6; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6; }
+    @bottom-center { content: "作成：2026年12月9日"; font-size: 7.5pt; color: #8a94a6; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } }
+  html { font-size: 10pt; }
+  body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; background: #0a1220; color: #e8edf4; position: relative; }
+  .cover .band { background: #1565c0; height: 10mm; }
+  .cover .inner { padding: 30mm 20mm 0 20mm; }
+  .cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+  .cover .logo span { color: #4da3ff; }
+  .cover .brandrow { display: flex; align-items: center; gap: 7mm; margin-bottom: 2mm; }
+  .cover .cover-logo { width: 30mm; height: 30mm; flex: none; }
+  .cover .badge { display: inline-block; background: #1f6fd0; color: #fff; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff; }
+  .cover .sub { font-size: 13pt; color: #aebdd1; }
+  .cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #aebdd1; border-top: 0.3mm solid #39445a; padding-top: 5mm; line-height: 1.9; }
+  .cover .meta b { color: #e8edf4; }
+  .cover .cover-note { font-size: 8.8pt; line-height: 1.7; margin-top: 4mm; }
+  h1.chap, h2 { font-size: 17pt; color: #0f2c52; border-bottom: 1mm solid #1565c0; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid; }
+  h1.chap .no, h2 .no { color: #1565c0; margin-right: 3mm; }
+  h2 { page-break-before: always; }
+  h3 { font-size: 12.5pt; color: #14365f; border-left: 1.6mm solid #1565c0; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto; }
+  th { background: #e8eef7; color: #14365f; border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; text-align: left; font-weight: bold; }
+  td { border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .small-table { font-size: 8.2pt; }
+  .small-table th, .small-table td { padding: 1.1mm 1.6mm; }
+  .note { background: #f2f6fb; border-left: 1.2mm solid #1565c0; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  code, .mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1mm; border-radius: 0.8mm; }
+  .btn { font-weight: bold; color: #14365f; }
+  .ex { background: #f7f9fc; border: 0.25mm solid #b9c6da; border-radius: 1.5mm; padding: 2.8mm 4mm; margin: 2.5mm 0 4mm 0; page-break-inside: avoid; }
+  .ex .ext { display: inline-block; background: #1565c0; color: #fff; font-size: 8pt; font-weight: bold; padding: 0.4mm 2mm; border-radius: 1mm; margin-bottom: 1.6mm; }
+  .ex .prob { font-weight: bold; margin-bottom: 1.2mm; }
+  .ex .seq { margin: 0.6mm 0; }
+  .ex .ans { margin-top: 1.2mm; }
+  .ex .ans b { color: #0f2c52; }
+  .toc { margin-top: 4mm; }
+  .toc a { color: #1d2733; text-decoration: none; }
+  .toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0; }
+  .toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a; }
+  .toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61; }
+  .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
+  .small { font-size: 8.8pt; color: #55617a; }
+  td, p, li { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="brandrow">
+      <img class="cover-logo" src="data:image/png;base64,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" alt="Snow Moon ロゴ">
+      <div class="logo">SNOW <span>MOON</span></div>
+    </div>
+    <div class="badge">Ver.20261209.1.6 対応</div>
+    <h1>計算職人</h1>
+    <div class="sub">高性能・多機能電卓　操作マニュアル</div>
+    <p class="cover-note">本書は、ブラウザで動く多機能電卓「計算職人」の操作手順をまとめたものです。基本電卓・関数電卓・16進数電卓・ノート式・換算・日付の6つのモードについて、キーの説明と、キー操作の順番と答えをセットにした例題で解説します。初めて電卓ソフトを使う方でも、手順通りに押していけば同じ答えにたどり着けるように書いてあります。</p>
+    <div class="meta">
+      対象バージョン：<b>Ver.20261209.1.6</b><br>
+      作成：<b>2026年12月9日</b><br>
+      作成者：<b>Snow Moon</b><br>
+      動作環境：モダンブラウザ（Chrome / Edge / Firefox / Safari）／単一HTMLファイル・オフライン動作
+    </div>
+  </div>
+</div>
+
+<div class="toc">
+  <h1 class="chap">目次</h1>
+  <div class="lv1"><a href="#ch1">第1章　はじめに</a></div>
+  <div class="lv2"><a href="#ch1-1">1.1　計算職人について</a></div>
+  <div class="lv2"><a href="#ch1-2">1.2　6つのモード</a></div>
+  <div class="lv2"><a href="#ch1-3">1.3　画面の見方とモードの切り替え</a></div>
+  <div class="lv2"><a href="#ch1-4">1.4　どのモードにも共通の約束</a></div>
+  <div class="lv1"><a href="#ch2">第2章　基本電卓</a></div>
+  <div class="lv2"><a href="#ch2-1">2.1　画面と設定（小数点セレクター／端数処理／税率）</a></div>
+  <div class="lv2"><a href="#ch2-2">2.2　計算の進み方（押した順に計算します）</a></div>
+  <div class="lv2"><a href="#ch2-3">2.3　キーの説明</a></div>
+  <div class="lv2"><a href="#ch2-4">2.4　定数計算</a></div>
+  <div class="lv2"><a href="#ch2-5">2.5　メモリーとGT（総計）</a></div>
+  <div class="lv2"><a href="#ch2-6">2.6　税込・税抜と税率の設定</a></div>
+  <div class="lv2"><a href="#ch2-7">2.7　アンサーチェック（照合）</a></div>
+  <div class="lv2"><a href="#ch2-8">2.8　例題</a></div>
+  <div class="lv1"><a href="#ch3">第3章　関数電卓</a></div>
+  <div class="lv2"><a href="#ch3-1">3.1　画面と式の入力</a></div>
+  <div class="lv2"><a href="#ch3-2">3.2　2nd F の使い方</a></div>
+  <div class="lv2"><a href="#ch3-3">3.3　キーの説明</a></div>
+  <div class="lv2"><a href="#ch3-4">3.4　分数の入力</a></div>
+  <div class="lv2"><a href="#ch3-5">3.5　角度の単位と表示の設定</a></div>
+  <div class="lv2"><a href="#ch3-6">3.6　メモリー（STO／RCL／M+／MDF）</a></div>
+  <div class="lv2"><a href="#ch3-7">3.7　複素数モード</a></div>
+  <div class="lv2"><a href="#ch3-8">3.8　統計モード</a></div>
+  <div class="lv2"><a href="#ch3-9">3.9　16進入力と基数の変換</a></div>
+  <div class="lv2"><a href="#ch3-10">3.10　例題</a></div>
+  <div class="lv1"><a href="#ch4">第4章　16進数電卓</a></div>
+  <div class="lv2"><a href="#ch4-1">4.1　画面の見方</a></div>
+  <div class="lv2"><a href="#ch4-2">4.2　基数の切り替えとワード長</a></div>
+  <div class="lv2"><a href="#ch4-3">4.3　ビット表示</a></div>
+  <div class="lv2"><a href="#ch4-4">4.4　キーの説明</a></div>
+  <div class="lv2"><a href="#ch4-5">4.5　例題</a></div>
+  <div class="lv1"><a href="#ch5">第5章　ノート式</a></div>
+  <div class="lv2"><a href="#ch5-1">5.1　使い方</a></div>
+  <div class="lv2"><a href="#ch5-2">5.2　ans の使い方</a></div>
+  <div class="lv2"><a href="#ch5-3">5.3　例題</a></div>
+  <div class="lv1"><a href="#ch6">第6章　換算</a></div>
+  <div class="lv2"><a href="#ch6-1">6.1　単位の変換</a></div>
+  <div class="lv2"><a href="#ch6-2">6.2　通貨の換算</a></div>
+  <div class="lv2"><a href="#ch6-3">6.3　消費税</a></div>
+  <div class="lv2"><a href="#ch6-4">6.4　割引</a></div>
+  <div class="lv2"><a href="#ch6-5">6.5　パーセント</a></div>
+  <div class="lv2"><a href="#ch6-6">6.6　単価比較</a></div>
+  <div class="lv2"><a href="#ch6-7">6.7　例題</a></div>
+  <div class="lv1"><a href="#ch7">第7章　日付</a></div>
+  <div class="lv2"><a href="#ch7-1">7.1　日数の差</a></div>
+  <div class="lv2"><a href="#ch7-2">7.2　日付の加減</a></div>
+  <div class="lv2"><a href="#ch7-3">7.3　和暦変換</a></div>
+  <div class="lv2"><a href="#ch7-4">7.4　例題</a></div>
+  <div class="lv1"><a href="#ch8">第8章　SHARPとCASIOの％計算の違い</a></div>
+  <div class="lv2"><a href="#ch8-1">8.1　切り替え方</a></div>
+  <div class="lv2"><a href="#ch8-2">8.2　何が違うのか</a></div>
+  <div class="lv2"><a href="#ch8-3">8.3　例題で比べる</a></div>
+  <div class="lv1"><a href="#ch9">第9章　こまったときは</a></div>
+  <div class="lv2"><a href="#ch9-1">9.1　メッセージが出たとき</a></div>
+  <div class="lv2"><a href="#ch9-2">9.2　よくある質問</a></div>
+  <div class="lv1"><a href="#appA">付録　改訂履歴</a></div>
+</div>
+
+<h2 id="ch1"><span class="no">第1章</span>はじめに</h2>
+
+<h3 id="ch1-1">1.1　計算職人について</h3>
+<p>計算職人は、ブラウザで動く高性能・多機能電卓です。ファイルは1つのHTMLだけでできていて、インストールは要りません。ファイルを開けばそのまま使え、インターネットにつながっていなくても動きます（通貨の換算レートだけは、使う人が自分で入力する方式です）。</p>
+<p>ふだんの買い物や仕事の計算に使う「基本電卓」、式をそのまま打てる「関数電卓」、コンピューターの計算に使う「16進数電卓」、計算を並べて書ける「ノート式」、単位やお金の換算をする「換算」、日付の計算をする「日付」の、6つの道具が1つに入っています。</p>
+<p>基本電卓は、お店や事務所で使われる実務電卓のキー配置と計算の進み方を手本にしています。関数電卓は、工業高校や大学で使われる標準的な関数電卓のキー配置を手本にしています。どちらも、キーを押せば必ずそのキーの働きをするように作ってあります。飾りだけのキーはありません。</p>
+
+<h3 id="ch1-2">1.2　6つのモード</h3>
+<table>
+<thead><tr><th style="width:22%">モード</th><th>何に使うか</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">基本</span></td><td>四則計算、税込・税抜、メモリー、総計（GT）、定数計算、アンサーチェック（照合）など、実務の計算全般。</td></tr>
+<tr><td><span class="btn">関数</span></td><td>式をそのまま入力する関数電卓。三角関数・対数・累乗・分数・複素数・統計・基数変換まで扱います。</td></tr>
+<tr><td><span class="btn">16進</span></td><td>16進数・10進数・8進数・2進数の計算と変換。論理演算（AND／OR／XOR／NOT）やビット操作ができます。</td></tr>
+<tr><td><span class="btn">ノート</span></td><td>1行に1つの式を書くと、右に結果が出ます。行の下に合計も出ます。買い物の明細計算などに。</td></tr>
+<tr><td><span class="btn">換算</span></td><td>単位の変換（17分類）、通貨の換算、消費税、割引、パーセント、単価比較。</td></tr>
+<tr><td><span class="btn">日付</span></td><td>2つの日付の間の日数、日付に日数を足す・引く、和暦と西暦の変換。</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch1-3">1.3　画面の見方とモードの切り替え</h3>
+<p>画面の一番上には、左から「計算職人」の題名、％方式の切り替え（<span class="btn">SHARP</span>／<span class="btn">CASIO</span>）、そして右端に <span class="btn">☰</span> ボタンがあります。</p>
+<p>モードを切り替える手順は、次の通りです。</p>
+<ol>
+<li>画面右上の <span class="btn">☰</span> ボタンを押します。</li>
+<li>メニューが開いて、6つのモード（基本／関数／16進／ノート／換算／日付）が並びます。</li>
+<li>使いたいモードを押します。画面がそのモードに切り替わります。</li>
+</ol>
+<p>もう一度 <span class="btn">☰</span> ボタンを押すと、メニューは閉じます。メニューは、普段は閉じたままになっています。</p>
+<p>各モードの画面は、上から「計算の途中や設定を示す小さい行」「大きな表示部」「メッセージの行」「キーの並び」の順にできています。キーを押した結果や、できない操作の理由は、メッセージの行に言葉で表示されます。</p>
+
+<h3 id="ch1-4">1.4　どのモードにも共通の約束</h3>
+<ul>
+<li><b>できない操作は、理由が表示されます。</b>たとえば負の数に√を使おうとすると、「負の数の√は計算できません」と出ます。黙って無視されることはありません。</li>
+<li><b>履歴が残ります。</b>基本と関数では、計算の履歴が画面の下に残ります。履歴を押すと、その式や結果をもう一度使うことができます。</li>
+<li><b>入力内容は自動で保存されます。</b>ノート式の行や、％方式の設定などは、ブラウザに保存され、次に開いたときも残っています。</li>
+<li><b>表示の桁数。</b>大きな数は3桁ごとに「,」で区切って表示します。入力できる桁数には上限があり、上限を超えるとメッセージが出ます。</li>
+</ul>
+
+<h2 id="ch2"><span class="no">第2章</span>基本電卓</h2>
+<p>基本電卓は、実務電卓（お店や事務所で使う、キーの大きな電卓）と同じ考え方で作ってあります。税込・税抜の計算、メモリー、総計（GT）、小数点セレクター、端数処理の切り替えまで、実務電卓の主な働きをそろえています。</p>
+
+<h3 id="ch2-1">2.1　画面と設定（小数点セレクター／端数処理／税率）</h3>
+<p>キーの並びの上に、3つの設定があります。</p>
+<table>
+<thead><tr><th style="width:24%">設定</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">小数点セレクター</span><br>（F／4／3／2／1／0／A）</td><td>答えの小数を何桁まで表示するかを決めます。<b>F</b> は「浮動」で、必要なだけ桁が出ます。<b>4〜0</b> は、その桁数に固定します（足りない桁は0で埋めます）。<b>A</b> は「アドモード」で、加減算のとき、打った数の下2桁が自動で小数になります（例題2-10）。</td></tr>
+<tr><td><span class="btn">端数</span><br>（切捨／5/4／照合／切上）</td><td>小数点セレクターで決めた桁より下の端数をどうするかを決めます。<b>切捨</b>は切り捨て、<b>5/4</b>は四捨五入、<b>切上</b>は切り上げです。<b>照合</b>はアンサーチェックの位置で、端数は四捨五入になり、計算結果の照合が働きます（2.7）。</td></tr>
+<tr><td><span class="btn">税率</span><br>（10%／8%／設定）</td><td>税込・税抜キーで使う消費税の税率を切り替えます。<span class="btn">設定</span> を押すと、10%と8%以外の税率も入れることができます（2.6）。</td></tr>
+</tbody>
+</table>
+<p>表示部の下には、いまの状態（メモリーの内容、GTの合計、税率、％方式）がいつも出ています。</p>
+
+<h3 id="ch2-2">2.2　計算の進み方（押した順に計算します）</h3>
+<p>基本電卓は、<b>キーを押した順に計算します</b>。式の優先順位（×や÷を先に計算する決まり）はありません。たとえば「2 + 3 × 4」は、先に 2 + 3 が計算されて 5 になり、次に 5 × 4 で <b>20</b> になります。関数電卓（第3章）の答え（14）とは違いますので、注意してください。これは実務電卓の標準の進み方です。</p>
+<div class="ex">
+<span class="ext">例題 2-1</span>
+<div class="prob">23 × (−2) ÷ 4 を計算する</div>
+<div class="seq">操作： <span class="btn">2</span> <span class="btn">3</span> → <span class="btn">×</span> → <span class="btn">2</span> → <span class="btn">+/−</span> → <span class="btn">÷</span> → <span class="btn">4</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>−11.5</b>（途中で 23 × −2 = −46 になり、−46 ÷ 4 で −11.5 になります）</div>
+</div>
+
+<h3 id="ch2-3">2.3　キーの説明</h3>
+<table>
+<thead><tr><th style="width:18%">キー</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">0〜9</span>、<span class="btn">00</span>、<span class="btn">.</span></td><td>数を打ちます。<span class="btn">00</span> は一度に「00」の2桁が入ります。小数点は <span class="btn">.</span> です。最大16桁まで打てます。</td></tr>
+<tr><td><span class="btn">＋</span>、<span class="btn">−</span>、<span class="btn">×</span>、<span class="btn">÷</span></td><td>四則のキーです。押すと、そこまでの計算が実行されて結果が出ます（押した順の計算）。</td></tr>
+<tr><td><span class="btn">＝</span></td><td>計算を確定します。もう一度押すと、直前の演算をもう一度繰り返します（定数計算、2.4）。結果はGTに自動で加算されます。</td></tr>
+<tr><td><span class="btn">％</span></td><td>パーセントの計算をします。働きは％方式（SHARP／CASIO）で変わります（第8章）。</td></tr>
+<tr><td><span class="btn">+/−</span></td><td>表示している数の符号を逆にします（正の数は負に、負の数は正に）。</td></tr>
+<tr><td><span class="btn">√</span></td><td>表示している数の平方根を求めます。負の数には使えません（理由が表示されます）。</td></tr>
+<tr><td><span class="btn">→</span></td><td>打った数を1桁消します。押し間違えたときの訂正に使います。</td></tr>
+<tr><td><span class="btn">税込</span></td><td>表示している数を税込額に変えます。もう一度押すと「税額だけ」の表示に切り替わり、押すたびに税込額と税額が交互に出ます（2.6）。</td></tr>
+<tr><td><span class="btn">税抜</span></td><td>表示している数を税抜額に変えます。もう一度押すと「税額だけ」の表示に切り替わり、押すたびに税抜額と税額が交互に出ます（2.6）。いまの税率は、表示部の下の状態表示にいつも出ています。</td></tr>
+<tr><td><span class="btn">GT</span></td><td>グランドトータル（総計）を表示します。<span class="btn">＝</span> で出した結果は、自動でGTにたまっていきます（2.5）。</td></tr>
+<tr><td><span class="btn">CM</span></td><td>メモリーの中身を消します。</td></tr>
+<tr><td><span class="btn">RM</span></td><td>メモリーの中身を呼び出して表示します。</td></tr>
+<tr><td><span class="btn">M+</span></td><td>表示している数をメモリーに足します。</td></tr>
+<tr><td><span class="btn">M−</span></td><td>表示している数をメモリーから引きます。</td></tr>
+<tr><td><span class="btn">C</span></td><td>いまの計算だけを消します。GTとメモリーは残ります。</td></tr>
+<tr><td><span class="btn">CE</span></td><td>打っている最中の数だけを消します。計算の途中経過は残ります。</td></tr>
+<tr><td><span class="btn">CA</span></td><td>GTも含めて、全部消します。メモリーだけは残ります（メモリーを消すのは <span class="btn">CM</span> です）。</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch2-4">2.4　定数計算</h3>
+<p>定数計算は、<b>同じ演算を、数を変えて繰り返す</b>ための働きです。いちど計算したあと、<b>新しい数を打って <span class="btn">＝</span> を押すだけ</b>で、前の演算がそのまま使われます。たとえば「34 + 57 = 91」のあとに「45」を打って <span class="btn">＝</span> を押すと、「45 + 57」の答え 102 が出ます。「+ 57」が定数として残っているからです。</p>
+<div class="ex">
+<span class="ext">例題 2-2</span>
+<div class="prob">定数計算（4つの演算）</div>
+<div class="seq">足し算： <span class="btn">3</span> <span class="btn">4</span> → <span class="btn">＋</span> → <span class="btn">5</span> <span class="btn">7</span> → <span class="btn">＝</span> で 91。続けて <span class="btn">4</span> <span class="btn">5</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>102</b>（45 + 57）</div>
+<div class="seq">引き算： <span class="btn">7</span> <span class="btn">9</span> → <span class="btn">−</span> → <span class="btn">5</span> <span class="btn">9</span> → <span class="btn">＝</span> で 20。続けて <span class="btn">5</span> <span class="btn">6</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>−3</b>（56 − 59）</div>
+<div class="seq">掛け算： <span class="btn">6</span> <span class="btn">8</span> → <span class="btn">×</span> → <span class="btn">2</span> <span class="btn">5</span> → <span class="btn">＝</span> で 1,700。続けて <span class="btn">4</span> <span class="btn">0</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>2,720</b>（68 × 40。掛け算では、前の数 68 が定数になります）</div>
+<div class="seq">割り算： <span class="btn">5</span> <span class="btn">6</span> → <span class="btn">÷</span> → <span class="btn">8</span> → <span class="btn">＝</span> で 7。続けて <span class="btn">9</span> <span class="btn">2</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>11.5</b>（92 ÷ 8）</div>
+</div>
+<p>関数電卓（第3章）でも、同じやり方で定数計算ができます（例題3-25）。</p>
+
+<h3 id="ch2-5">2.5　メモリーとGT（総計）</h3>
+<p><b>メモリー</b>は、計算の途中の答えをためておく場所です。<span class="btn">M+</span> で表示中の数を足し、<span class="btn">M−</span> で表示中の数を引き、<span class="btn">RM</span> でためた合計を呼び出します。<span class="btn">C</span> や <span class="btn">CA</span> を押してもメモリーは消えません。消すのは <span class="btn">CM</span> です。</p>
+<div class="ex">
+<span class="ext">例題 2-3</span>
+<div class="prob">メモリー計算： 25 × 5 から 84 ÷ 3 を引いて、68 + 17 を足した合計は？</div>
+<div class="seq">操作： <span class="btn">CM</span>（メモリーを空にする）→ <span class="btn">2</span> <span class="btn">5</span> → <span class="btn">×</span> → <span class="btn">5</span> → <span class="btn">＝</span> → <span class="btn">M+</span>（125 をメモリーへ）→ <span class="btn">8</span> <span class="btn">4</span> → <span class="btn">÷</span> → <span class="btn">3</span> → <span class="btn">＝</span> → <span class="btn">M−</span>（28 をメモリーから引く）→ <span class="btn">6</span> <span class="btn">8</span> → <span class="btn">＋</span> → <span class="btn">1</span> <span class="btn">7</span> → <span class="btn">＝</span> → <span class="btn">M+</span>（85 をメモリーへ）→ <span class="btn">RM</span></div>
+<div class="ans">答え： <b>182</b>（125 − 28 + 85）</div>
+</div>
+<p><b>GT（グランドトータル）</b>は、<span class="btn">＝</span> で出した答えを全部ためていく合計です。レジの合計のように、計算するたびに自動でたまります。<span class="btn">GT</span> キーを押すと合計が見られます。ため直すときは <span class="btn">CA</span> を押します（<span class="btn">C</span> では消えません）。</p>
+<div class="ex">
+<span class="ext">例題 2-4</span>
+<div class="prob">GT： 120 + 80 と、50 × 3 の答えの合計は？</div>
+<div class="seq">操作： <span class="btn">CA</span>（GTを空にする）→ <span class="btn">1</span> <span class="btn">2</span> <span class="btn">0</span> → <span class="btn">＋</span> → <span class="btn">8</span> <span class="btn">0</span> → <span class="btn">＝</span>（200）→ <span class="btn">5</span> <span class="btn">0</span> → <span class="btn">×</span> → <span class="btn">3</span> → <span class="btn">＝</span>（150）→ <span class="btn">GT</span></div>
+<div class="ans">答え： <b>350</b>（200 + 150）</div>
+</div>
+
+<h3 id="ch2-6">2.6　税込・税抜と税率の設定</h3>
+<p>税率の設定（2.1）で選んだ税率を使って、税込額と税抜額を出します。</p>
+<ul>
+<li><span class="btn">税込</span>： 税抜の金額を表示して押すと、税込額になります。もう一度押すと税額だけの表示になり、押すたびに「税込額」と「税額」が交互に出ます。</li>
+<li><span class="btn">税抜</span>： 税込の金額を表示して押すと、税抜額になります。もう一度押すと税額だけの表示になり、押すたびに「税抜額」と「税額」が交互に出ます。</li>
+</ul>
+<div class="ex">
+<span class="ext">例題 2-5</span>
+<div class="prob">税率10%で、1,000円の税込額と税額は？</div>
+<div class="seq">操作： 税率の設定を <span class="btn">10%</span> にする → <span class="btn">1</span> <span class="btn">0</span> <span class="btn">0</span> <span class="btn">0</span> → <span class="btn">税込</span></div>
+<div class="ans">答え： 税込額 <b>1,100円</b>。もう一度 <span class="btn">税込</span> を押すと税額 <b>100円</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 2-6</span>
+<div class="prob">税率10%で、税込1,100円の税抜額と税額は？</div>
+<div class="seq">操作： <span class="btn">1</span> <span class="btn">1</span> <span class="btn">0</span> <span class="btn">0</span> → <span class="btn">税抜</span></div>
+<div class="ans">答え： 税抜額 <b>1,000円</b>。もう一度 <span class="btn">税抜</span> を押すと税額 <b>100円</b></div>
+</div>
+<p><b>税率の設定（任意の税率）</b>： 10%と8%以外の税率も設定できます。設定の「税率」にある <span class="btn">設定</span> ボタンを使います。手順は次の通りです。</p>
+<ol>
+<li><span class="btn">設定</span> ボタンを押します。画面に「現在の税率は ○% です」と出て、入力中の税率が表示部に大きく出ます（ボタンの表示は「確定」に変わります）。</li>
+<li>数字キーで税率を打ちます（たとえば5%なら <span class="btn">5</span>、8.5%なら <span class="btn">8</span> <span class="btn">.</span> <span class="btn">5</span>）。打てるのは4桁までで、小数点は桁数に数えません。税率は0より大きい数を入れてください。打ち間違えたときは <span class="btn">→</span> で1桁消せます。</li>
+<li><span class="btn">確定</span>（設定ボタン）をもう一度押すと、税率が設定されます。<span class="btn">＝</span>、<span class="btn">税込</span>、<span class="btn">税抜</span> のどれかを押しても確定します。</li>
+<li>設定をやめるときは、<span class="btn">CA</span>、<span class="btn">C</span>、<span class="btn">CE</span> のどれかを押します（設定は取り消されます）。</li>
+<li>設定した税率は、表示部の下の状態表示にいつも出ています。任意の税率を設定している間は、<span class="btn">設定</span> ボタンが選ばれた状態のままになります。10%や8%に戻すときは、そのボタンを押します。</li>
+</ol>
+<div class="ex">
+<span class="ext">例題 2-7</span>
+<div class="prob">税率を5%に設定して、800円の税込額と税額を求める</div>
+<div class="seq">操作： 税率の <span class="btn">設定</span> → <span class="btn">5</span> → <span class="btn">設定</span> をもう一度押す（ボタンは「確定」と出ています。税率が5%に設定される）→ <span class="btn">8</span> <span class="btn">0</span> <span class="btn">0</span> → <span class="btn">税込</span></div>
+<div class="ans">答え： 税込額 <b>840円</b>。もう一度 <span class="btn">税込</span> を押すと税額 <b>40円</b></div>
+</div>
+
+<h3 id="ch2-7">2.7　アンサーチェック（照合）</h3>
+<p>アンサーチェックは、<b>同じ計算を2回行って、答えが一致するかどうかを確かめる</b>働きです。打ち間違いを見つけるために使います。</p>
+<p>使い方は次の通りです。</p>
+<ol>
+<li>端数の設定を <span class="btn">照合</span> に合わせます。</li>
+<li>1回目の計算を普通に行い、<span class="btn">＝</span> で答えを出します。この答えが記憶されます。</li>
+<li>もう一度、同じ計算を行います。答えが1回目と一致すれば、画面に「✓ 一致」と表示されます。一致しなかったときは表示は出ません（その答えが、次の照合の基準になります）。</li>
+<li>3回目を行うと、2回目の答えと照合されます。</li>
+</ol>
+<p>照合の位置では、次の決まりがあります。</p>
+<ul>
+<li>照合した計算の結果は、<b>GTには加算されません</b>。</li>
+<li>端数は<b>自動で四捨五入</b>になります。</li>
+<li><span class="btn">CA</span> を押すと、記憶した答えが消えて照合できなくなります（<span class="btn">C</span> では消えません）。</li>
+<li>メモリー計算の値や、計算の途中の数は照合できません。</li>
+</ul>
+<div class="ex">
+<span class="ext">例題 2-8</span>
+<div class="prob">120 × 3652 + 670 − 258 の計算を照合する</div>
+<div class="seq">操作： 端数を <span class="btn">照合</span> にする → <span class="btn">1</span> <span class="btn">2</span> <span class="btn">0</span> → <span class="btn">×</span> → <span class="btn">3</span> <span class="btn">6</span> <span class="btn">5</span> <span class="btn">2</span> → <span class="btn">＋</span> → <span class="btn">6</span> <span class="btn">7</span> <span class="btn">0</span> → <span class="btn">−</span> → <span class="btn">2</span> <span class="btn">5</span> <span class="btn">8</span> → <span class="btn">＝</span>（1回目： 438,652）→ もう一度、同じ操作を繰り返す</div>
+<div class="ans">答え： <b>438,652</b>。2回目も同じ答えなら「✓ 一致」と表示されます</div>
+</div>
+
+<h3 id="ch2-8">2.8　例題</h3>
+<div class="ex">
+<span class="ext">例題 2-9</span>
+<div class="prob">小数点セレクターと端数処理： セレクターを「2」にして、割り算の答えを比べる</div>
+<div class="seq">操作： セレクターを <span class="btn">2</span> にする → <span class="btn">1</span> → <span class="btn">÷</span> → <span class="btn">3</span> → <span class="btn">＝</span>、および <span class="btn">2</span> → <span class="btn">÷</span> → <span class="btn">3</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： 1 ÷ 3 は、切捨 <b>0.33</b>／5/4 <b>0.33</b>／切上 <b>0.34</b>。2 ÷ 3 は、切捨 <b>0.66</b>／5/4 <b>0.67</b>／切上 <b>0.67</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 2-10</span>
+<div class="prob">アドモード： 123円と456円の合計を、セレクター「A」で計算する</div>
+<div class="seq">操作： セレクターを <span class="btn">A</span> にする → <span class="btn">1</span> <span class="btn">2</span> <span class="btn">3</span> → <span class="btn">＋</span> → <span class="btn">4</span> <span class="btn">5</span> <span class="btn">6</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>5.79</b>（123 は 1.23、456 は 4.56 として扱われます。金額を下2桁＝銭の単位で打つときに便利です）</div>
+</div>
+
+<h2 id="ch3"><span class="no">第3章</span>関数電卓</h2>
+<p>関数電卓は、式をそのまま打って計算する電卓です。三角関数や対数などの関数キーに加えて、分数、複素数、統計、基数変換の働きを持っています。キーの配置は、工業高校や大学で使われる標準的な関数電卓を手本にしています。</p>
+
+<h3 id="ch3-1">3.1　画面と式の入力</h3>
+<p>表示部の上の小さい行には、いまの状態（角度の単位、小数桁数の設定、メモリーの有無、％方式など）が出ます。大きな表示部には、打っている式が出ます。式を打っている途中でも、答えの見当（プレビュー）が下に出ます。</p>
+<p>基本電卓との一番の違いは、<b>式の優先順位が効く</b>ことです。「2 + 3 × 4」は、×が先に計算されて <b>14</b> になります。計算の順番を変えたいときは、カッコ <span class="btn">(</span> <span class="btn">)</span> で囲みます。</p>
+<p>関数キー（sin、√、x² など）は、<b>いま打っている数にだけ効きます</b>。たとえば「49」を打って <span class="btn">√</span> を押すと、その数が 7 になります。式の途中でも、同じように使えます（例題3-17）。</p>
+<p><span class="btn">＝</span> を押すと計算が実行され、答えが履歴に残ります。答えが出たあとに演算キー（＋など）を押すと、その答えから計算を続けられます。答えが出たあとに新しい数を打って <span class="btn">＝</span> を押すと、定数計算になります（例題3-25）。</p>
+
+<h3 id="ch3-2">3.2　2nd F の使い方</h3>
+<p>キーの上には、橙色でもう1つの機能名が書かれています。これが「裏の機能」です。裏の機能を使うときは、先に <span class="btn">2nd F</span> を押してから、そのキーを押します。</p>
+<ol>
+<li><span class="btn">2nd F</span> を押します。表示部の小さい行に「2ndF」と出ます。</li>
+<li>使いたいキーを押します。キーの上に書かれた機能が働きます。</li>
+<li>キーを押すと、2ndFの状態は自動で元に戻ります。</li>
+</ol>
+<p>たとえば <span class="btn">√</span> の上には「³√」と書かれています。<span class="btn">2nd F</span> → <span class="btn">√</span> の順に押すと、立方根が計算できます。</p>
+
+<h3 id="ch3-3">3.3　キーの説明</h3>
+<table class="small-table">
+<thead><tr><th style="width:14%">キー</th><th style="width:43%">主な機能</th><th>2nd F（裏の機能）</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">2nd F</span></td><td>次に押すキーを、キーの上に書かれた裏の機能に切り替えます。</td><td>―</td></tr>
+<tr><td><span class="btn">DRG</span></td><td>角度の単位を、DEG（度）→ RAD（ラジアン）→ GRAD（グラード）の順に切り替えます。</td><td><b>DRG▶</b>： 表示している数を、次の角度の単位に換算して切り替えます（3.5）。</td></tr>
+<tr><td><span class="btn">F↔E</span></td><td>指数表示（1.234567 E+6 のような形）のオン・オフを切り替えます。</td><td><b>TAB</b>： 小数桁数を指定します。続けて数字キー（0〜9）を押してください。もう一度TABを押すと浮動（F）に戻ります（3.5）。</td></tr>
+<tr><td><span class="btn">ON/C</span></td><td>式と入力を消します。</td><td><b>OFF</b>： メモリーや統計データも含めて、全部消します。</td></tr>
+<tr><td><span class="btn">hyp</span></td><td>押してから sin／cos／tan を押すと、双曲線関数（sinh／cosh／tanh）になります。</td><td><b>arc hyp</b>： 押してから sin／cos／tan を押すと、逆双曲線関数になります。</td></tr>
+<tr><td><span class="btn">sin</span> <span class="btn">cos</span> <span class="btn">tan</span></td><td>三角関数です。いま打っている数に効きます。角度の単位はDRGの設定に従います。</td><td><b>sin⁻¹／cos⁻¹／tan⁻¹</b>： 逆三角関数です。</td></tr>
+<tr><td><span class="btn">→</span></td><td>複素数モードで、入力先（実部／虚部）を切り替えます。</td><td><b>CPLX</b>： 複素数モードに入ります。もう一度押すと出ます（3.7）。</td></tr>
+<tr><td><span class="btn">CE</span></td><td>入力中の数を消します。答えが出ているときに押すと、全体が消えます。</td><td><b>STAT</b>： 統計モードに入ります。もう一度押すと出ます（3.8）。</td></tr>
+<tr><td><span class="btn">→DEG</span></td><td>度分秒の形で書いた数（1.3045 ＝ 1度30分45秒）を、小数の度（1.5125）に直します。</td><td><b>D°M'S</b>： 小数の度を、度分秒の表示（1°30′0″）に直します（3.5）。</td></tr>
+<tr><td><span class="btn">ln</span></td><td>自然対数（底が e の対数）を求めます。</td><td><b>eˣ</b>： e の累乗を求めます。</td></tr>
+<tr><td><span class="btn">log</span></td><td>常用対数（底が10の対数）を求めます。</td><td><b>10ˣ</b>： 10の累乗を求めます。</td></tr>
+<tr><td><span class="btn">a</span></td><td>分数を入力します（3.4）。複素数モードでは、入力先を実部にします。</td><td><b>→rθ</b>： 直交座標（x, y）を極座標（r, θ）に変換します。</td></tr>
+<tr><td><span class="btn">b</span></td><td>分数の表示と小数の表示を切り替えます。複素数モードでは、入力先を虚部にします。</td><td><b>→xy</b>： 極座標（r, θ）を直交座標（x, y）に変換します。</td></tr>
+<tr><td><span class="btn">x²</span></td><td>いまの数を2乗します。</td><td><b>x³</b>： いまの数を3乗します。</td></tr>
+<tr><td><span class="btn">Exp</span></td><td>指数部を入力します（2 → Exp → 3 で 2×10³ ＝ 2000）。</td><td><b>π</b>： 円周率を入力します。</td></tr>
+<tr><td><span class="btn">yˣ</span></td><td>累乗です。「数 → yˣ → 指数 → ＝」の順に押します。</td><td><b>ˣ√y</b>： 累乗根です。「数 → ˣ√y → 根の数 → ＝」の順に押します。</td></tr>
+<tr><td><span class="btn">√</span></td><td>平方根を求めます。</td><td><b>³√</b>： 立方根を求めます。</td></tr>
+<tr><td><span class="btn">RCL</span></td><td>メモリーの内容を呼び出します。統計モードでは標本標準偏差 sx を表示します。</td><td><b>σx</b>： 統計モードで、母標準偏差を表示します。</td></tr>
+<tr><td><span class="btn">STO</span></td><td>表示している数をメモリーに保存します。統計モードでは平均 x̄ を表示します。</td><td><b>Σx²</b>： 統計モードで、データの2乗の和を表示します。</td></tr>
+<tr><td><span class="btn">M+</span></td><td>表示している数をメモリーに足します。統計モードでは DATA（データの登録）になります。</td><td><b>CD</b>： 統計モードで、指定したデータを取り消します（3.8）。</td></tr>
+<tr><td><span class="btn">7</span></td><td>数字の7です。</td><td><b>1/x</b>： 逆数（1 ÷ その数）を求めます。</td></tr>
+<tr><td><span class="btn">4</span></td><td>数字の4です。</td><td><b>n!</b>： 階乗を求めます。</td></tr>
+<tr><td><span class="btn">5</span></td><td>数字の5です。</td><td><b>nCr</b>： 組み合わせの数です。「全体の数 → nCr → 選ぶ数 → ＝」の順に押します。</td></tr>
+<tr><td><span class="btn">6</span></td><td>数字の6です。</td><td><b>nPr</b>： 順列の数です。「全体の数 → nPr → 選ぶ数 → ＝」の順に押します。</td></tr>
+<tr><td><span class="btn">(</span></td><td>左カッコです。計算の順番を指定します。</td><td><b>↕</b>： 分数の表示と小数の表示を切り替えます。</td></tr>
+<tr><td><span class="btn">)</span></td><td>右カッコです。統計モードでは n（データの個数）を表示します。</td><td><b>Σx</b>： 統計モードで、データの合計を表示します。</td></tr>
+<tr><td><span class="btn">×</span></td><td>掛け算です。</td><td><b>→OCT</b>： 表示している数を8進数で表示します（3.9）。</td></tr>
+<tr><td><span class="btn">÷</span></td><td>割り算です。</td><td><b>→BIN</b>： 表示している数を2進数で表示します（3.9）。</td></tr>
+<tr><td><span class="btn">＋</span></td><td>足し算です。</td><td><b>→DEC</b>： 基数変換の表示を10進数に戻します（3.9）。</td></tr>
+<tr><td><span class="btn">−</span></td><td>引き算です。</td><td><b>→HEX</b>： 16進入力モードに入ります（3.9）。</td></tr>
+<tr><td><span class="btn">0</span></td><td>数字の0です。</td><td><b>MDF</b>： 表示している値に、内部の値を切りそろえます（3.6）。</td></tr>
+<tr><td><span class="btn">.</span></td><td>小数点です。</td><td><b>RANDOM</b>： 0以上1未満の乱数を入力します。</td></tr>
+<tr><td><span class="btn">+/−</span></td><td>いま打っている数の符号を逆にします。</td><td>―</td></tr>
+<tr><td><span class="btn">＝</span></td><td>式を計算して答えを出します。</td><td><b>％</b>： パーセントです。式の中で使います。働きは％方式（SHARP／CASIO）で変わります（第8章）。</td></tr>
+<tr><td>数字キー全般</td><td>16進入力モードでは、Exp／yˣ／√／→DEG／ln／log のキーが、それぞれ A／B／C／D／E／F の桁キーになります（3.9）。</td><td>―</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch3-4">3.4　分数の入力</h3>
+<p>分数は <span class="btn">a</span> キーで入力します。押すたびに、入力する場所が「分子 → 分母」と進みます。帯分数は「整数部 → 分子 → 分母」の順です。</p>
+<ul>
+<li>分数： 分子を打つ → <span class="btn">a</span> → 分母を打つ</li>
+<li>帯分数： 整数部を打つ → <span class="btn">a</span> → 分子を打つ → <span class="btn">a</span> → 分母を打つ</li>
+</ul>
+<p>分数を打ち終えたら、演算キーや <span class="btn">＝</span> を押して計算します。答えが出たあと、<span class="btn">b</span> キーを押すと、答えを分数の形と小数の形で切り替えて見ることができます。</p>
+<div class="ex">
+<span class="ext">例題 3-1</span>
+<div class="prob">1/2 + 1/3 を計算する</div>
+<div class="seq">操作： <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">2</span> → <span class="btn">＋</span> → <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">3</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>0.833333333333</b>。<span class="btn">b</span> を押すと、分数の形 <b>5/6</b> でも表示できます</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-2</span>
+<div class="prob">帯分数どうしの計算： 3 1/2 + 1 1/4</div>
+<div class="seq">操作： <span class="btn">3</span> → <span class="btn">a</span> → <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">2</span> → <span class="btn">＋</span> → <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">4</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>4.75</b>。<span class="btn">b</span> を押すと <b>4 3/4</b> の形でも表示できます</div>
+</div>
+
+<h3 id="ch3-5">3.5　角度の単位と表示の設定</h3>
+<table>
+<thead><tr><th style="width:22%">設定</th><th>働きと操作</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">DRG</span></td><td>三角関数で使う角度の単位を切り替えます。押すたびに DEG（度）→ RAD（ラジアン）→ GRAD（グラード）と変わります。計算の前に、問題の単位に合わせておきます。</td></tr>
+<tr><td><span class="btn">DRG▶</span>（2nd F）</td><td>表示している数を、次の単位に換算します。たとえば90（度）で押すと、ラジアンに換算された 1.570796327 になり、単位もRADに切り替わります。</td></tr>
+<tr><td><span class="btn">F↔E</span></td><td>指数表示のオン・オフです。オンにすると、大きな数や小さな数が「1.234567 E+6」の形で出ます。</td></tr>
+<tr><td><span class="btn">TAB</span>（2nd F）</td><td>答えの小数を何桁で表示するかを指定します。<span class="btn">2nd F</span> → <span class="btn">F↔E</span> の順に押してから、桁数の数字キー（0〜9）を押します。もう一度TABの操作をすると、浮動（F）に戻ります。</td></tr>
+<tr><td><span class="btn">→DEG</span>／<span class="btn">D°M'S</span></td><td>角度を「度分秒」と「小数の度」で行き来します。<span class="btn">→DEG</span> は、1.3045 のように書かれた度分秒（1度30分45秒）を、小数の 1.5125 に直します。<span class="btn">D°M'S</span>（2nd F）は、その逆で、小数の度を度分秒の形に直します。</td></tr>
+</tbody>
+</table>
+<div class="ex">
+<span class="ext">例題 3-3</span>
+<div class="prob">90度を、ラジアンとグラードに換算する</div>
+<div class="seq">操作： 単位をDEGにしておく → <span class="btn">9</span> <span class="btn">0</span> → <span class="btn">2nd F</span> → <span class="btn">DRG</span>（DRG▶）→ もう一度 <span class="btn">2nd F</span> → <span class="btn">DRG</span>（DRG▶）→ もう一度同じ操作</div>
+<div class="ans">答え： 1回目で <b>1.570796327</b>（ラジアン）、2回目で <b>100</b>（グラード）、3回目で <b>90</b>（度）に戻ります</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-4</span>
+<div class="prob">度分秒への変換と、その逆</div>
+<div class="seq">操作： <span class="btn">1</span> → <span class="btn">.</span> → <span class="btn">5</span> → <span class="btn">2nd F</span> → <span class="btn">→DEG</span>（D°M'S）</div>
+<div class="ans">答え： <b>1°30′0″</b>（1.5度は、1度30分0秒）</div>
+<div class="seq">操作： <span class="btn">1</span> → <span class="btn">.</span> → <span class="btn">3</span> <span class="btn">0</span> <span class="btn">4</span> <span class="btn">5</span> → <span class="btn">→DEG</span></div>
+<div class="ans">答え： <b>1.5125</b>（1.3045 は「1度30分45秒」の意味で、度に直すと 1.5125度）</div>
+</div>
+
+<h3 id="ch3-6">3.6　メモリー（STO／RCL／M+／MDF）</h3>
+<ul>
+<li><span class="btn">STO</span>： 表示している数をメモリーに保存します（前の内容は上書きされます）。</li>
+<li><span class="btn">RCL</span>： メモリーの内容を呼び出して、式に入れます。</li>
+<li><span class="btn">M+</span>： 表示している数をメモリーに足します。</li>
+<li>メモリーに数が入っているときは、表示部の小さい行に「M」が出ます。メモリーを消すときは、0を <span class="btn">STO</span> するか、<span class="btn">2nd F</span> → <span class="btn">ON/C</span>（OFF）で全部消します。</li>
+</ul>
+<p><b>MDF（表示値への丸め）</b>は、<span class="btn">0</span> キーの裏の機能です。TABで小数の桁数を指定していると、表示は丸められますが、電卓の内部では丸めていない値のまま計算が続きます。<span class="btn">MDF</span> を押すと、内部の値も「表示されている値」に切りそろえられます。表示通りの値で続きを計算したいときに使います。</p>
+<div class="ex">
+<span class="ext">例題 3-5</span>
+<div class="prob">MDFの働き： 5 ÷ 9 の答えを使って、続きを計算する</div>
+<div class="seq">操作： TABを1桁に設定する → <span class="btn">5</span> → <span class="btn">÷</span> → <span class="btn">9</span> → <span class="btn">＝</span>（表示は 0.6）→ <span class="btn">×</span> → <span class="btn">9</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>5</b>（内部では 0.5555… のまま計算されるため、0.5555… × 9 ＝ 5 になります）</div>
+<div class="seq">操作： <span class="btn">5</span> → <span class="btn">÷</span> → <span class="btn">9</span> → <span class="btn">＝</span>（表示は 0.6）→ <span class="btn">2nd F</span> → <span class="btn">0</span>（MDF）→ <span class="btn">×</span> → <span class="btn">9</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>5.4</b>（MDFで内部の値が 0.6 にそろえられたため、0.6 × 9 ＝ 5.4 になります）</div>
+</div>
+
+<h3 id="ch3-7">3.7　複素数モード</h3>
+<p>複素数（a + bi の形の数）の足し算・引き算・掛け算・割り算ができます。</p>
+<ol>
+<li><span class="btn">2nd F</span> → <span class="btn">→</span>（CPLX）の順に押して、複素数モードに入ります。</li>
+<li>実部の数を打って <span class="btn">a</span> を押し、虚部の数を打って <span class="btn">b</span> を押します。これで1つの複素数が入ります（虚部が負のときは、数を打つ前に <span class="btn">+/−</span> で符号を変えます）。</li>
+<li>演算キー（＋ − × ÷）を押して、次の複素数を同じように入れます。</li>
+<li><span class="btn">＝</span> を押すと答えが出ます。答えの実部と虚部は、それぞれ <span class="btn">a</span> と <span class="btn">b</span> で確かめられます。</li>
+<li>終わるときは、もう一度 CPLX の操作を押します。虚部が残っているときは通常のモードに戻れません（メッセージが出ます）。そのときは <span class="btn">ON/C</span> で消してから戻ります。</li>
+</ol>
+<div class="ex">
+<span class="ext">例題 3-6</span>
+<div class="prob">(12 − 6i) + (7 + 15i) − (11 + 4i) を計算する</div>
+<div class="seq">操作： CPLXで複素数モードに入る → <span class="btn">1</span> <span class="btn">2</span> → <span class="btn">a</span> → <span class="btn">6</span> → <span class="btn">+/−</span> → <span class="btn">b</span> → <span class="btn">＋</span> → <span class="btn">7</span> → <span class="btn">a</span> → <span class="btn">1</span> <span class="btn">5</span> → <span class="btn">b</span> → <span class="btn">−</span> → <span class="btn">1</span> <span class="btn">1</span> → <span class="btn">a</span> → <span class="btn">4</span> → <span class="btn">b</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>8 + 5i</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-7</span>
+<div class="prob">6 × (7 − 9i) × (−5 + 8i) を計算する</div>
+<div class="seq">操作： CPLXで複素数モードに入る → <span class="btn">6</span> → <span class="btn">a</span> → <span class="btn">×</span> → <span class="btn">7</span> → <span class="btn">a</span> → <span class="btn">9</span> → <span class="btn">+/−</span> → <span class="btn">b</span> → <span class="btn">×</span> → <span class="btn">5</span> → <span class="btn">+/−</span> → <span class="btn">a</span> → <span class="btn">8</span> → <span class="btn">b</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>222 + 606i</b></div>
+</div>
+
+<h3 id="ch3-8">3.8　統計モード</h3>
+<p>データの平均や標準偏差を求めるモードです。</p>
+<ol>
+<li><span class="btn">2nd F</span> → <span class="btn">CE</span>（STAT）の順に押して、統計モードに入ります。</li>
+<li>データを打って、<span class="btn">M+</span>（DATA）を押すと、データが1件登録されます。</li>
+<li>同じデータが何個もあるときは、頻度（個数）を使ってまとめて登録できます。「データ → <span class="btn">×</span> → 個数 → <span class="btn">M+</span>（DATA）」の順に押します。</li>
+<li>登録を間違えたときは、消したいデータを打ってから <span class="btn">2nd F</span> → <span class="btn">M+</span>（CD）を押すと、そのデータを取り消せます。何も打たずに CD を押すと、最後に登録したデータを取り消します。</li>
+<li>登録が終わると、画面に統計の結果（n、Σx、Σx²、x̄、σ、s）と、登録したデータの一覧が出ます。各キーを押しても、個別に確かめられます。</li>
+<li>終わるときは、もう一度 STAT の操作を押します。データは保持されます。データを消すときは <span class="btn">2nd F</span> → <span class="btn">ON/C</span>（OFF）で全部消します。</li>
+</ol>
+<table>
+<thead><tr><th style="width:20%">キー</th><th>表示されるもの</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">)</span></td><td>n： データの個数</td></tr>
+<tr><td><span class="btn">Σx</span>（2nd F の <span class="btn">)</span>）</td><td>Σx： データの合計</td></tr>
+<tr><td><span class="btn">Σx²</span>（2nd F の <span class="btn">STO</span>）</td><td>Σx²： データの2乗の合計</td></tr>
+<tr><td><span class="btn">STO</span></td><td>x̄： 平均</td></tr>
+<tr><td><span class="btn">RCL</span></td><td>sx： 標本標準偏差（データ全体の散らばり。分母は n−1）</td></tr>
+<tr><td><span class="btn">σx</span>（2nd F の <span class="btn">RCL</span>）</td><td>σx： 母標準偏差（分母は n）</td></tr>
+</tbody>
+</table>
+<div class="ex">
+<span class="ext">例題 3-8</span>
+<div class="prob">テストの点数（95点が1人、80点が2人、75点が3人、50点が1人）の平均と標準偏差を求める</div>
+<div class="seq">操作： STATで統計モードに入る → <span class="btn">9</span> <span class="btn">5</span> → <span class="btn">M+</span>（DATA）→ <span class="btn">8</span> <span class="btn">0</span> → <span class="btn">×</span> → <span class="btn">2</span> → <span class="btn">M+</span>（DATA）→ <span class="btn">7</span> <span class="btn">5</span> → <span class="btn">×</span> → <span class="btn">3</span> → <span class="btn">M+</span>（DATA）→ <span class="btn">5</span> <span class="btn">0</span> → <span class="btn">M+</span>（DATA）</div>
+<div class="ans">答え： n ＝ <b>7</b>、Σx ＝ <b>530</b>、Σx² ＝ <b>41,200</b>、平均 x̄ ＝ <b>75.71428571</b>、σx ＝ <b>12.37179148</b>、sx ＝ <b>13.3630621</b></div>
+</div>
+
+<h3 id="ch3-9">3.9　16進入力と基数の変換</h3>
+<p>関数モードのまま、数の基数（2進数・8進数・10進数・16進数）を変換したり、16進数で入力したりできます。</p>
+<ul>
+<li><b>表示の変換</b>： 数を表示して、<span class="btn">2nd F</span> → <span class="btn">÷</span>（→BIN）で2進数、<span class="btn">2nd F</span> → <span class="btn">×</span>（→OCT）で8進数の表示になります。<span class="btn">2nd F</span> → <span class="btn">＋</span>（→DEC）で10進数の表示に戻ります。</li>
+<li><b>16進入力モード</b>： <span class="btn">2nd F</span> → <span class="btn">−</span>（→HEX）で入ります。この間は、<span class="btn">Exp</span> が A、<span class="btn">yˣ</span> が B、<span class="btn">√</span> が C、<span class="btn">→DEG</span> が D、<span class="btn">ln</span> が E、<span class="btn">log</span> が F の桁キーになります。打ち終えたら <span class="btn">＝</span> を押して確定します（10進数の値として式に入ります）。やめるときは <span class="btn">ON/C</span> を押します。</li>
+</ul>
+<div class="ex">
+<span class="ext">例題 3-9</span>
+<div class="prob">10進数の25を2進数に直す／16進数の1ACを、10進数・8進数・2進数に直す</div>
+<div class="seq">操作： <span class="btn">2</span> <span class="btn">5</span> → <span class="btn">2nd F</span> → <span class="btn">÷</span>（→BIN）</div>
+<div class="ans">答え： <b>11001</b>（2進数）</div>
+<div class="seq">操作： <span class="btn">2nd F</span> → <span class="btn">−</span>（→HEX）→ <span class="btn">1</span> → <span class="btn">Exp</span>（A）→ <span class="btn">√</span>（C）→ <span class="btn">＝</span></div>
+<div class="ans">答え： <b>428</b>（10進数）。続けて <span class="btn">2nd F</span> → <span class="btn">×</span>（→OCT）で <b>654</b>（8進数）、<span class="btn">2nd F</span> → <span class="btn">÷</span>（→BIN）で <b>110101100</b>（2進数）</div>
+</div>
+
+<h3 id="ch3-10">3.10　例題</h3>
+<div class="ex">
+<span class="ext">例題 3-10</span>
+<div class="prob">45 + 285 ÷ 3（式の優先順位）</div>
+<div class="seq">操作： <span class="btn">4</span> <span class="btn">5</span> → <span class="btn">＋</span> → <span class="btn">2</span> <span class="btn">8</span> <span class="btn">5</span> → <span class="btn">÷</span> → <span class="btn">3</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>140</b>（÷が先に計算され、45 + 95 になります）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-11</span>
+<div class="prob">42 × (−5) + 120</div>
+<div class="seq">操作： <span class="btn">4</span> <span class="btn">2</span> → <span class="btn">×</span> → <span class="btn">5</span> → <span class="btn">+/−</span> → <span class="btn">＋</span> → <span class="btn">1</span> <span class="btn">2</span> <span class="btn">0</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>−90</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-12</span>
+<div class="prob">sin 60°（単位はDEG）</div>
+<div class="seq">操作： <span class="btn">6</span> <span class="btn">0</span> → <span class="btn">sin</span></div>
+<div class="ans">答え： <b>0.866025403</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-13</span>
+<div class="prob">cos(π/4)（単位はRAD）</div>
+<div class="seq">操作： <span class="btn">DRG</span> で単位をRADにする → <span class="btn">(</span> → <span class="btn">2nd F</span> → <span class="btn">Exp</span>（π）→ <span class="btn">÷</span> → <span class="btn">4</span> → <span class="btn">)</span> → <span class="btn">cos</span></div>
+<div class="ans">答え： <b>0.707106781</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-14</span>
+<div class="prob">sin⁻¹ 0.8（単位はDEG）</div>
+<div class="seq">操作： <span class="btn">0</span> → <span class="btn">.</span> → <span class="btn">8</span> → <span class="btn">2nd F</span> → <span class="btn">sin</span>（sin⁻¹）</div>
+<div class="ans">答え： <b>53.13010235</b>（度）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-15</span>
+<div class="prob">対数： ln 20 と log 50</div>
+<div class="seq">操作： <span class="btn">2</span> <span class="btn">0</span> → <span class="btn">ln</span>／<span class="btn">5</span> <span class="btn">0</span> → <span class="btn">log</span></div>
+<div class="ans">答え： ln 20 ＝ <b>2.995732274</b>、log 50 ＝ <b>1.698970004</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-16</span>
+<div class="prob">e³ と 10^1.7</div>
+<div class="seq">操作： <span class="btn">3</span> → <span class="btn">2nd F</span> → <span class="btn">ln</span>（eˣ）／<span class="btn">1</span> → <span class="btn">.</span> → <span class="btn">7</span> → <span class="btn">2nd F</span> → <span class="btn">log</span>（10ˣ）</div>
+<div class="ans">答え： e³ ＝ <b>20.08553692</b>、10^1.7 ＝ <b>50.11872336</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-17</span>
+<div class="prob">√49 − √81（関数キーは、いま打っている数に効きます）</div>
+<div class="seq">操作： <span class="btn">4</span> <span class="btn">9</span> → <span class="btn">√</span> → <span class="btn">−</span> → <span class="btn">8</span> <span class="btn">1</span> → <span class="btn">√</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>−2</b>（7 − 9）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-18</span>
+<div class="prob">1/6 + 1/7（逆数キー 1/x を使う）</div>
+<div class="seq">操作： <span class="btn">6</span> → <span class="btn">2nd F</span> → <span class="btn">7</span>（1/x）→ <span class="btn">＋</span> → <span class="btn">7</span> → <span class="btn">2nd F</span> → <span class="btn">7</span>（1/x）→ <span class="btn">＝</span></div>
+<div class="ans">答え： <b>0.309523809</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-19</span>
+<div class="prob">8⁻² − 3⁴ × 5²（累乗キー yˣ を使う）</div>
+<div class="seq">操作： <span class="btn">8</span> → <span class="btn">yˣ</span> → <span class="btn">2</span> → <span class="btn">+/−</span> → <span class="btn">−</span> → <span class="btn">3</span> → <span class="btn">yˣ</span> → <span class="btn">4</span> → <span class="btn">×</span> → <span class="btn">5</span> → <span class="btn">yˣ</span> → <span class="btn">2</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>−2,024.984375</b>（0.015625 − 2,025）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-20</span>
+<div class="prob">∛27（立方根）</div>
+<div class="seq">操作： <span class="btn">2</span> <span class="btn">7</span> → <span class="btn">2nd F</span> → <span class="btn">√</span>（³√）</div>
+<div class="ans">答え： <b>3</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-21</span>
+<div class="prob">4!（階乗）</div>
+<div class="seq">操作： <span class="btn">4</span> → <span class="btn">2nd F</span> → <span class="btn">4</span>（n!）</div>
+<div class="ans">答え： <b>24</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-22</span>
+<div class="prob">順列と組み合わせ： 10P3 と 5C2</div>
+<div class="seq">操作： <span class="btn">1</span> <span class="btn">0</span> → <span class="btn">2nd F</span> → <span class="btn">6</span>（nPr）→ <span class="btn">3</span> → <span class="btn">＝</span>／<span class="btn">5</span> → <span class="btn">2nd F</span> → <span class="btn">5</span>（nCr）→ <span class="btn">2</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： 10P3 ＝ <b>720</b>、5C2 ＝ <b>10</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-23</span>
+<div class="prob">座標変換（直交座標 → 極座標）： x ＝ 6、y ＝ 4 のときの r と θ</div>
+<div class="seq">操作： <span class="btn">6</span> → <span class="btn">2nd F</span> → <span class="btn">a</span>（→rθ）→ <span class="btn">4</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： r ＝ <b>7.211102551</b>。θ ＝ <b>33.69006753</b>（度）は、表示部の小さい行に出ます</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-24</span>
+<div class="prob">座標変換（極座標 → 直交座標）： r ＝ 14、θ ＝ 36° のときの x と y</div>
+<div class="seq">操作： <span class="btn">1</span> <span class="btn">4</span> → <span class="btn">2nd F</span> → <span class="btn">b</span>（→xy）→ <span class="btn">3</span> <span class="btn">6</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： x ＝ <b>11.32623792</b>。y ＝ <b>8.228993532</b> は、表示部の小さい行に出ます</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-25</span>
+<div class="prob">定数計算： 34 + 57 のあと、数を変えて繰り返す</div>
+<div class="seq">操作： <span class="btn">3</span> <span class="btn">4</span> → <span class="btn">＋</span> → <span class="btn">5</span> <span class="btn">7</span> → <span class="btn">＝</span>（91）→ <span class="btn">4</span> <span class="btn">5</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>102</b>（45 + 57。前の演算「+ 57」がそのまま使われます）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-26</span>
+<div class="prob">半径5cmの円の面積（π と x² を使う）</div>
+<div class="seq">操作： <span class="btn">2nd F</span> → <span class="btn">Exp</span>（π）→ <span class="btn">×</span> → <span class="btn">5</span> → <span class="btn">x²</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>78.5398163397</b>（cm²）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 3-27</span>
+<div class="prob">Expキー： 2 × 10³ を入力する</div>
+<div class="seq">操作： <span class="btn">2</span> → <span class="btn">Exp</span> → <span class="btn">3</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>2,000</b></div>
+</div>
+
+<h2 id="ch4"><span class="no">第4章</span>16進数電卓</h2>
+<p>16進数電卓は、コンピューター関係の計算のためのモードです。16進数（HEX）、10進数（DEC）、8進数（OCT）、2進数（BIN）の4つの基数を同時に表示し、切り替えながら計算できます。DECの表示は、負の数を「2の補数」で表す符号付きです（C言語や組み込みの勉強にも、そのまま使えます）。</p>
+
+<h3 id="ch4-1">4.1　画面の見方</h3>
+<ul>
+<li>画面の上に、HEX／DEC／OCT／BIN の4行が出ます。いまの数が、4つの基数で同時に表示されます。</li>
+<li>その下に、ワード長（8bit／16bit／32bit／64bit）の切り替えがあります。</li>
+<li>さらに下に、ビット表示（0と1の並び）が出ます。ビットは押して反転できます（4.3）。</li>
+<li>入力中の基数の行が、選ばれている基数です。行を押すと、入力する基数が切り替わります。</li>
+</ul>
+
+<h3 id="ch4-2">4.2　基数の切り替えとワード長</h3>
+<p><b>基数の切り替え</b>： HEX／DEC／OCT／BIN の行を押すと、その基数で数を打てるようになります。たとえば、DECで打った数をHEXの行に切り替えると、同じ数が16進数で表示され、そのまま16進数で打ち直したり、計算を続けたりできます。選んだ基数で打てない桁（たとえばBINでの「2」）は押せなくなり、理由が表示されます。</p>
+<p><b>ワード長</b>： 8bit／16bit／32bit／64bit を切り替えます。数はワード長の範囲に収められます。範囲を超える数を打とうとすると、「○bitに収まりません」と表示されます。DECの表示は符号付きなので、たとえば8bitでは、255 は −1 と表示されます。</p>
+
+<h3 id="ch4-3">4.3　ビット表示</h3>
+<p>ビット表示は、いまの数を2進数の桁（ビット）ごとに並べたものです。各ビットを押すと、そのビットが 0 と 1 で反転し、数もそれに合わせて変わります。ビットの様子を見ながら数を組み立てるときに使います。</p>
+
+<h3 id="ch4-4">4.4　キーの説明</h3>
+<table>
+<thead><tr><th style="width:20%">キー</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><span class="btn">0〜9</span>、<span class="btn">A〜F</span>、<span class="btn">00</span></td><td>桁を打ちます。A〜F は16進数の桁（10〜15）です。いまの基数で使えない桁は押せません。</td></tr>
+<tr><td><span class="btn">＋</span>、<span class="btn">−</span>、<span class="btn">×</span>、<span class="btn">÷</span></td><td>四則計算です。割り算は整数の割り算になります（余りは切り捨て）。</td></tr>
+<tr><td><span class="btn">AND</span>、<span class="btn">OR</span>、<span class="btn">XOR</span></td><td>ビットごとの論理演算です。ANDは「両方1なら1」、ORは「どちらか1なら1」、XORは「違えば1」です。</td></tr>
+<tr><td><span class="btn">NOT</span></td><td>全ビットを反転します（0は1に、1は0に）。</td></tr>
+<tr><td><span class="btn">&lt;&lt;</span>、<span class="btn">&gt;&gt;</span></td><td>ビットの並びを、左（&lt;&lt;）や右（&gt;&gt;）へずらします（シフト）。「数 → &lt;&lt; → ずらす桁数 → ＝」の順に押します。</td></tr>
+<tr><td><span class="btn">±</span></td><td>DECで入力中の数の符号を変えます。それ以外のときは、表示中の数の符号を変えます。</td></tr>
+<tr><td><span class="btn">⌫</span></td><td>打った桁を1つ消します。</td></tr>
+<tr><td><span class="btn">C</span></td><td>全部消します。</td></tr>
+<tr><td><span class="btn">＝</span></td><td>計算を実行します。</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch4-5">4.5　例題</h3>
+<div class="ex">
+<span class="ext">例題 4-1</span>
+<div class="prob">16進数の計算： FF + 1</div>
+<div class="seq">操作： HEXの行を押して基数をHEXにする → <span class="btn">F</span> → <span class="btn">F</span> → <span class="btn">＋</span> → <span class="btn">1</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： HEXでは <b>100</b>。同じ数が、DECの行では <b>256</b> と表示されます</div>
+</div>
+<div class="ex">
+<span class="ext">例題 4-2</span>
+<div class="prob">10進数の25を、2進数で見る</div>
+<div class="seq">操作： DECの行を押す → <span class="btn">2</span> → <span class="btn">5</span></div>
+<div class="ans">答え： BINの行に <b>11001</b> と表示されます（4つの基数が同時に見られます）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 4-3</span>
+<div class="prob">論理演算： 10 AND 12、10 OR 12、10 XOR 12（DECで計算）</div>
+<div class="seq">操作： <span class="btn">1</span> <span class="btn">0</span> → <span class="btn">AND</span> → <span class="btn">1</span> <span class="btn">2</span> → <span class="btn">＝</span>。OR、XORも同じ手順です</div>
+<div class="ans">答え： AND ＝ <b>8</b>、OR ＝ <b>14</b>、XOR ＝ <b>6</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 4-4</span>
+<div class="prob">シフト： 1 を左へ4桁ずらす</div>
+<div class="seq">操作： <span class="btn">1</span> → <span class="btn">&lt;&lt;</span> → <span class="btn">4</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： <b>16</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 4-5</span>
+<div class="prob">NOT： 0 の全ビットを反転する（ワード長32bit）</div>
+<div class="seq">操作： <span class="btn">0</span> → <span class="btn">NOT</span></div>
+<div class="ans">答え： DECでは <b>−1</b>、HEXでは <b>FFFF FFFF</b> と表示されます（全ビットが1の数は、符号付きでは −1 です）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 4-6</span>
+<div class="prob">ワード長8bitで、255 を見る</div>
+<div class="seq">操作： ワード長を <span class="btn">8bit</span> にする → DECの行で <span class="btn">2</span> → <span class="btn">5</span> → <span class="btn">5</span> を表示する（またはHEXで FF を入力する）</div>
+<div class="ans">答え： DECでは <b>−1</b> と表示されます（8bitの符号付きでは、255 は −1 を表します）</div>
+</div>
+
+<h2 id="ch5"><span class="no">第5章</span>ノート式</h2>
+
+<h3 id="ch5-1">5.1　使い方</h3>
+<p>ノート式は、計算をノートに書くように、1行に1つの式を書くモードです。</p>
+<ol>
+<li>行の入力欄に式を書きます（例： <code>1200×3</code>）。書いたそばから、右に結果が出ます。</li>
+<li>キーボードの Enter を押すか、<span class="btn">＋ 行を追加</span> ボタンを押すと、次の行が増えます。</li>
+<li>行の右端の <span class="btn">×</span> を押すと、その行が消えます。</li>
+<li>全部の行の結果を合計した数が、下の「合計」に出ます。</li>
+<li><span class="btn">全消去</span> ボタンを押すと、全部の行が消えます。</li>
+</ol>
+<p>書いた内容は自動で保存されます。ページを開き直しても残っています。式には、関数電卓と同じ書き方（カッコや関数の名前など）も使えます。式が間違っている行は、結果の代わりに「エラー」と出ます。</p>
+
+<h3 id="ch5-2">5.2　ans の使い方</h3>
+<p>式の中では、<code>ans</code> という言葉が使えます。<code>ans</code> は、<b>直前の行の結果</b>のことです。「前の行の答えに消費税を掛ける」のような、つながった計算に便利です。</p>
+
+<h3 id="ch5-3">5.3　例題</h3>
+<div class="ex">
+<span class="ext">例題 5-1</span>
+<div class="prob">買い物の明細： 1,080円を2個と、5,400円を4個買った合計は？</div>
+<div class="seq">操作： 1行目に <code>1080×2</code>、2行目に <code>5400×4</code> と書く</div>
+<div class="ans">答え： 1行目 <b>2,160</b>、2行目 <b>21,600</b>、合計 <b>23,760</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 5-2</span>
+<div class="prob">ans： 1,200円 × 3個 の税込額（税率10%）を求める</div>
+<div class="seq">操作： 1行目に <code>1200×3</code>、2行目に <code>ans×1.1</code> と書く</div>
+<div class="ans">答え： 1行目 <b>3,600</b>、2行目 <b>3,960</b>（ans が1行目の 3,600 になります）</div>
+</div>
+
+<h2 id="ch6"><span class="no">第6章</span>換算</h2>
+<p>換算モードには、画面の上のボタン（チップ）で切り替える、6つの道具があります。「単位」「通貨」「消費税」「割引」「パーセント」「単価比較」です。どの道具も、数を入れると、その場で結果が出ます。</p>
+
+<h3 id="ch6-1">6.1　単位の変換</h3>
+<ol>
+<li><span class="btn">単位</span> のチップを押します。</li>
+<li>分類を選びます。分類は17種類あります： 長さ、重さ、力、面積、体積、温度、速度、時間、圧力、エネルギー、電力、トルク、燃費、データ量、角度、周波数、繊維。</li>
+<li>「値」に数を入れ、「変換元」と「変換先」の単位を選びます。結果がその場で出ます。</li>
+<li><span class="btn">⇄</span> ボタンを押すと、変換元と変換先が入れ替わります。</li>
+</ol>
+<p>長さの分類には、ミリメートルやキロメートルはもちろん、クエクトメートル（qm）からクエタメートル（Qm）まで、SI接頭辞の付いたメートルの単位が全部入っています。面積には坪、電力には馬力（PS）と英馬力（HP）、データ量には KB（1000進）と KiB（1024進）の両方、繊維にはデニールとテックスが入っています。</p>
+
+<h3 id="ch6-2">6.2　通貨の換算</h3>
+<ol>
+<li><span class="btn">通貨</span> のチップを押します。</li>
+<li>「金額」に数を入れ、「変換元」と「変換先」の通貨を選びます。</li>
+<li>為替レートは、「レート設定」の欄で、1単位が何円かを自分で入力します。入力したレートは保存されます。</li>
+</ol>
+<div class="note">通貨の換算は、オフラインで使えるように、レートを自動では取りに行きません。その日のレートを自分で入れて使う方式です。</div>
+
+<h3 id="ch6-3">6.3　消費税</h3>
+<ol>
+<li><span class="btn">消費税</span> のチップを押します。</li>
+<li>「税抜から計算」か「税込から計算」かを選び、税率（10%／8%）を選びます。</li>
+<li>「金額（円）」に数を入れると、税抜価格・消費税・税込価格の3つが出ます。</li>
+</ol>
+
+<h3 id="ch6-4">6.4　割引</h3>
+<ol>
+<li><span class="btn">割引</span> のチップを押します。</li>
+<li>「元の価格（円）」を入れます。</li>
+<li>「％引き」か「円引き」かを選んで、割引率（％）または割引額（円）を入れます。10%引・20%引・30%引・半額のボタンでも選べます。</li>
+<li>割引額と支払額が出ます。</li>
+</ol>
+
+<h3 id="ch6-5">6.5　パーセント</h3>
+<p>パーセントの道具には、3つの計算があります。それぞれ、2つの数を入れると答えが出ます。</p>
+<ul>
+<li>「A の B％ はいくつ？」： 割合の大きさを求めます。</li>
+<li>「A は B の何％？」： 割合を求めます。</li>
+<li>「A から B への増減率は？」： 増えた・減った割合を求めます。</li>
+</ul>
+
+<h3 id="ch6-6">6.6　単価比較</h3>
+<ol>
+<li><span class="btn">単価比較</span> のチップを押します。</li>
+<li>商品1と商品2について、「値段（円）」と「内容量」を入れます。内容量の単位（g、mL、個など）は、2つの商品で同じ単位にそろえてください。</li>
+<li>100あたりの値段と、どちらがお得かが出ます。</li>
+</ol>
+
+<h3 id="ch6-7">6.7　例題</h3>
+<div class="ex">
+<span class="ext">例題 6-1</span>
+<div class="prob">単位・長さ： 1 km は何 m？／1 m は何 pm（ピコメートル）？</div>
+<div class="seq">操作： 分類「長さ」で、値を 1 にし、変換元と変換先を選ぶ</div>
+<div class="ans">答え： 1 km ＝ <b>1,000 m</b>。1 m ＝ <b>1,000,000,000,000 pm</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-2</span>
+<div class="prob">単位・温度： 100 ℃ は何 °F？</div>
+<div class="seq">操作： 分類「温度」で、100 を ℃ から °F へ変換する</div>
+<div class="ans">答え： <b>212 °F</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-3</span>
+<div class="prob">単位・電力： 100 PS は何 kW？</div>
+<div class="seq">操作： 分類「電力」で、100 を PS から kW へ変換する</div>
+<div class="ans">答え： <b>73.549875 kW</b>（1 PS ＝ 735.49875 W です）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-4</span>
+<div class="prob">単位・速度： 時速100 km は、秒速何 m？</div>
+<div class="seq">操作： 分類「速度」で、100 を km/h から m/s へ変換する</div>
+<div class="ans">答え： 約 <b>27.7778 m/s</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-5</span>
+<div class="prob">単位・データ量： 1 GiB は何 MiB？</div>
+<div class="seq">操作： 分類「データ量」で、1 を GiB から MiB へ変換する</div>
+<div class="ans">答え： <b>1,024 MiB</b>（GiB や MiB は1024進です。1000進の GB や MB とは数が違います）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-6</span>
+<div class="prob">単位・繊維： 9 デニールは何テックス？</div>
+<div class="seq">操作： 分類「繊維」で、9 を デニール から テックス へ変換する</div>
+<div class="ans">答え： <b>1 テックス</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-7</span>
+<div class="prob">通貨： レートを「1ドル ＝ 150円」に設定して、100ドルを円に換算する</div>
+<div class="seq">操作： レート設定で米ドルのレートに 150 を入れる → 金額に 100、変換元を米ドル、変換先を円にする</div>
+<div class="ans">答え： <b>15,000円</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-8</span>
+<div class="prob">消費税： 税抜1,000円（税率10%）の税込価格は？</div>
+<div class="seq">操作： 「税抜から計算」を選び、税率 10% で、金額に 1000 を入れる</div>
+<div class="ans">答え： 税込価格 <b>1,100円</b>（消費税は <b>100円</b>）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-9</span>
+<div class="prob">割引： 1,000円の20%引きでは、いくら払う？</div>
+<div class="seq">操作： 元の価格に 1000、「％引き」で割引率に 20 を入れる（または「20%引」ボタンを押す）</div>
+<div class="ans">答え： 支払額 <b>800円</b>（割引額は <b>200円</b>）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-10</span>
+<div class="prob">パーセント： 3つの計算</div>
+<div class="seq">操作と答え： 「5,000 の 10％」→ <b>500</b>。「250 は 1,000 の何％」→ <b>25％</b>。「800 から 1,000 への増減率」→ <b>25％増</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 6-11</span>
+<div class="prob">単価比較： 300円で200gの商品と、500円で400gの商品は、どちらがお得？</div>
+<div class="seq">操作： 商品1に値段 300・内容量 200、商品2に値段 500・内容量 400 を入れる</div>
+<div class="ans">答え： 100gあたりの値段は、商品1が <b>150円</b>、商品2が <b>125円</b>。お得なのは <b>商品2</b></div>
+</div>
+
+<h2 id="ch7"><span class="no">第7章</span>日付</h2>
+
+<h3 id="ch7-1">7.1　日数の差</h3>
+<p>「日付1」と「日付2」を入れると、間の日数が出ます。何週間と何日かも、あわせて表示されます。</p>
+
+<h3 id="ch7-2">7.2　日付の加減</h3>
+<p>「基準日」と「日数」を入れると、その日数だけ先（または前）の日付が出ます。日数にマイナスの数を入れると、過去の日付になります。</p>
+
+<h3 id="ch7-3">7.3　和暦変換</h3>
+<p>西暦の日付を入れると、和暦（令和・平成・昭和・大正・明治）で表示されます。逆に、元号と年月日を入れると、西暦に変換できます。元号が切り替わる境界の日付（平成31年4月30日の翌日は令和元年5月1日など）も、正しく判定されます。存在しない日付や、元号の範囲から外れた日付を入れると、理由が表示されます。</p>
+
+<h3 id="ch7-4">7.4　例題</h3>
+<div class="ex">
+<span class="ext">例題 7-1</span>
+<div class="prob">2026年12月9日から、2027年1月1日まで何日ある？</div>
+<div class="seq">操作： 日付1に 2026年12月9日、日付2に 2027年1月1日を入れる</div>
+<div class="ans">答え： <b>23日</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 7-2</span>
+<div class="prob">2026年12月9日の、30日後の日付は？</div>
+<div class="seq">操作： 基準日に 2026年12月9日、日数に 30 を入れる</div>
+<div class="ans">答え： <b>2027年1月8日</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 7-3</span>
+<div class="prob">2026年12月9日は、和暦では？</div>
+<div class="seq">操作： 「西暦の日付」に 2026年12月9日を入れる</div>
+<div class="ans">答え： <b>令和8年12月9日</b></div>
+</div>
+<div class="ex">
+<span class="ext">例題 7-4</span>
+<div class="prob">令和8年12月9日は、西暦では？</div>
+<div class="seq">操作： 元号に「令和」、年に 8、月に 12、日に 9 を入れる</div>
+<div class="ans">答え： <b>2026年12月9日</b>（例題7-3の逆の変換です）</div>
+</div>
+
+<h2 id="ch8"><span class="no">第8章</span>SHARPとCASIOの％計算の違い</h2>
+<p>電卓の％計算には、メーカーによって2つの流儀があります。計算職人では、この2つを切り替えて使うことができます。基本電卓でも関数電卓でも、同じ設定が効きます。</p>
+
+<h3 id="ch8-1">8.1　切り替え方</h3>
+<ol>
+<li>画面の一番上、題名の右にある <span class="btn">SHARP</span> と <span class="btn">CASIO</span> のボタンを押して切り替えます。</li>
+<li>選んだ方式は保存され、次に開いたときもそのままです。</li>
+<li>現在の方式は、各モードの表示部にも出ています。</li>
+</ol>
+
+<h3 id="ch8-2">8.2　何が違うのか</h3>
+<p>違いが出るのは、<b>足し算と引き算で％を使うときだけ</b>です。掛け算と割り算では、どちらの方式でも同じ答えになります。</p>
+<table>
+<thead><tr><th style="width:34%">計算</th><th style="width:33%">SHARP方式</th><th>CASIO方式</th></tr></thead>
+<tbody>
+<tr><td>100 + 10%</td><td><b>110</b>（100 の10%＝10 を足す）</td><td><b>100.1</b>（10%＝0.1 として足す）</td></tr>
+<tr><td>100 − 10%</td><td><b>90</b>（100 の10%＝10 を引く）</td><td><b>99.9</b>（10%＝0.1 として引く）</td></tr>
+<tr><td>100 × 10%</td><td><b>10</b></td><td><b>10</b>（同じ）</td></tr>
+</tbody>
+</table>
+<p>SHARP方式は、「元の数の何％か」を足したり引いたりする考え方で、割引や割増の計算にそのまま使えます。CASIO方式は、「％を100で割った数（10% ＝ 0.1）」として扱う考え方です。どちらの電卓に慣れているかで選んでください。</p>
+
+<h3 id="ch8-3">8.3　例題で比べる</h3>
+<div class="ex">
+<span class="ext">例題 8-1</span>
+<div class="prob">基本電卓： 200 + 10%（基本電卓では、％のあとに ＝ を押して確定します）</div>
+<div class="seq">操作： <span class="btn">2</span> <span class="btn">0</span> <span class="btn">0</span> → <span class="btn">＋</span> → <span class="btn">1</span> <span class="btn">0</span> → <span class="btn">％</span> → <span class="btn">＝</span></div>
+<div class="ans">答え： SHARP方式では <b>220</b>（200 の10%＝20 を足す）。CASIO方式では <b>200.1</b>（0.1 を足す）</div>
+</div>
+<div class="ex">
+<span class="ext">例題 8-2</span>
+<div class="prob">関数電卓： 500 + 25%（関数電卓では、％ は ＝ キーの裏の機能です）</div>
+<div class="seq">操作： <span class="btn">5</span> <span class="btn">0</span> <span class="btn">0</span> → <span class="btn">＋</span> → <span class="btn">2</span> <span class="btn">5</span> → <span class="btn">2nd F</span> → <span class="btn">＝</span>（％）→ <span class="btn">＝</span></div>
+<div class="ans">答え： SHARP方式では <b>625</b>（500 の25%＝125 を足す）。CASIO方式では <b>500.25</b>（0.25 を足す）</div>
+</div>
+
+<h2 id="ch9"><span class="no">第9章</span>こまったときは</h2>
+
+<h3 id="ch9-1">9.1　メッセージが出たとき</h3>
+<p>計算職人は、できない操作をすると、黙って無視せずに、理由を言葉で表示します。よくある例を挙げます。</p>
+<table>
+<thead><tr><th style="width:36%">メッセージの例</th><th>意味と対処</th></tr></thead>
+<tbody>
+<tr><td>負の数の√は計算できません</td><td>√や対数など、数によっては計算できないものがあります。数の符号や大きさを確認してください。</td></tr>
+<tr><td>16桁までです</td><td>基本電卓で打てる桁数の上限です。</td></tr>
+<tr><td>消せる入力がありません</td><td>→ や CE を押しましたが、消す対象の入力がありません。</td></tr>
+<tr><td>計算する演算がありません</td><td>＝ を押しましたが、計算する演算がありません。</td></tr>
+<tr><td>分数入力中は使えません</td><td>関数電卓で、分数を打っている途中には使えないキーがあります。分数を確定させてから押してください。</td></tr>
+<tr><td>○bitに収まりません</td><td>16進数電卓で、ワード長の範囲を超える数を打とうとしました。ワード長を大きくしてください。</td></tr>
+<tr><td>その基数では使えない桁です（キーが押せません）</td><td>16進数電卓で、いまの基数では使えない桁のキーは、押せない状態で表示されます。</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch9-2">9.2　よくある質問</h3>
+<p><b>Q. 基本電卓で「2 + 3 × 4」が 20 になるのは、間違いですか？</b></p>
+<p>A. 間違いではありません。基本電卓は実務電卓と同じく、押した順に計算します（2.2）。式の優先順位で計算したいときは、関数電卓を使ってください（答えは 14 になります）。</p>
+<p><b>Q. ％の答えが、手持ちの電卓と違います。</b></p>
+<p>A. ％方式の違いです。画面上の SHARP／CASIO を切り替えてください（第8章）。</p>
+<p><b>Q. 税率を 10% と 8% 以外にしたいです。</b></p>
+<p>A. 基本電卓の税率設定で、任意の税率を設定できます（2.6）。換算モードの消費税は、10%と8%の2択です。</p>
+<p><b>Q. 通貨のレートが古いようです。</b></p>
+<p>A. 通貨のレートは自動では更新されません。レート設定で、その日のレートを入力してください（6.2）。</p>
+<p><b>Q. メモリーが消えてしまいました。</b></p>
+<p>A. 基本電卓のメモリーは、CM を押したときだけ消えます。関数電卓のメモリーは、OFF（2nd F の ON/C）で全部消したときや、0を STO したときに消えます。</p>
+<p><b>Q. 画面がスクロールしてしまいます。</b></p>
+<p>A. 基本と関数の画面は、スマートフォンの画面（下のバー分を除いた高さ）に収まるように作ってあります。ブラウザの表示倍率を上げている場合は、標準に戻すと収まります。</p>
+
+<h2 id="appA"><span class="no">付録</span>改訂履歴</h2>
+<table>
+<thead><tr><th style="width:24%">日付</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>2026年12月9日</td><td>初版。計算職人 Ver.20261209.1.6 に対応して作成。</td></tr>
+</tbody>
+</table>
+<p class="small">計算職人 操作マニュアル／Snow Moon</p>
+
+</body>
+</html>
