@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>地図職人オンライン 〜全国3D〜 Ver.20261209-03</title>
+<title>地図職人オンライン 〜全国3D〜 Ver.20261209-05</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -78,7 +78,7 @@
   <div id="menuHead">
     <div class="brand">SNOW MOON</div>
     <h1>地図職人オンライン 〜全国3D〜</h1>
-    <div class="ver">Ver.20261209-03 ／ オンライン版（全国対応）</div>
+    <div class="ver">Ver.20261209-05 ／ オンライン版（全国対応）</div>
   </div>
   <div id="menuBody">
     <div id="searchBox">
@@ -98,9 +98,9 @@
             <option value="photo">地理院 全国最新写真（シームレス）</option>
           </select>
         </label>
-        <label><input type="checkbox" id="chk3d" checked>3D表示（傾斜）</label>
-        <label><input type="checkbox" id="chkTerrain" checked>地形（標高で起伏表示）</label>
-        <label><input type="checkbox" id="chkBuilding" checked>建物3D（近づくと表示）</label>
+        <label><input type="checkbox" id="chk3d">3D表示（傾斜）</label>
+        <label><input type="checkbox" id="chkTerrain">地形（標高で起伏表示）</label>
+        <label><input type="checkbox" id="chkBuilding">建物3D（近づくと表示）</label>
         <label><input type="checkbox" id="chkHillshade">陰影起伏</label>
         <label>地形の誇張 <span id="exagVal">1.2倍</span>
           <input type="range" id="exag" min="0" max="3" step="0.1" value="1.2">
@@ -626,7 +626,7 @@
         ・左ドラッグ／1本指：移動<br>
         ・右ドラッグ、Ctrl（⌘）＋左ドラッグ、2本指ひねり：360度回転・傾斜<br>
         ・ホイール／ピンチ：ズーム（カーソル中心）<br>
-        ・🏡：大田原に戻り、表示中の情報を全部削除してリセット<br>
+        ・🏡：大田原に戻り、表示中の情報を全部削除してリセット（メニューの項目も全部畳みます）。起動時も読み込み完了後に同じリセット状態で開きます<br>
         ・地図クリック：その地点の住所・標高<br><br>
         <b>出典・ライセンス</b><br>
         ・地図表示：MapLibre GL JS（BSD）／OpenFreeMap・OpenMapTiles（© OpenStreetMap contributors）<br>
@@ -652,7 +652,7 @@
   <button id="showMenuBtn" style="display:none">メニュー表示</button>
   <button id="rotL" title="左へ15度回転">⟲</button>
   <button id="rotR" title="右へ15度回転">⟳</button>
-  <button id="homeBtn" title="大田原に戻って全部リセット">🏡</button>
+  <button id="homeBtn" title="大田原に戻って全部リセット（メニューの項目も全部畳む）">🏡</button>
 </div>
 <div id="guide">左ドラッグ：移動　｜　右ドラッグ／Ctrl＋ドラッグ：回転・傾斜　｜　ホイール：ズーム　｜　タブレット：2本指ひねりで回転</div>
 <div id="centerInfo">—</div>
@@ -694,7 +694,7 @@ function initMap(){
   map = new maplibregl.Map({
     container:"map",
     style:"https://tiles.openfreemap.org/styles/liberty",
-    center:HOME.center, zoom:HOME.zoom, pitch:HOME.pitch, bearing:0,
+    center:HOME.center, zoom:HOME.zoom, pitch:0, bearing:0,
     maxPitch:75, maxZoom:19, minZoom:4,
     attributionControl:{compact:true},
     maxTileCacheSize:300, fadeDuration:100
@@ -718,7 +718,7 @@ function initMap(){
       attribution:"地形: AWS Terrain Tiles"});
     map.addLayer({id:"hillshade", type:"hillshade", source:"dem",
       layout:{visibility:"none"}, paint:{"hillshade-exaggeration":0.5}}, firstLabel);
-    map.setTerrain({source:"dem", exaggeration:parseFloat($("exag").value)});
+    // 地形は初期状態ではOFF（「地形」チェックを入れたときに有効化する）。demソースだけ用意する
     map.setSky({});
 
     // ベース地図（地理院ラスタ）
@@ -997,20 +997,25 @@ function applyBase(){
 }
 function resetAll(){
   if(window.__extraReset)window.__extraReset();
-  // 🏡 大田原に戻り、表示中の情報を全部削除してリセット
+  // 🏡 大田原に戻り、表示中の情報を全部削除してリセット（メニューの全項目も畳む）
   document.querySelectorAll(".hazard").forEach(function(cb){ cb.checked=false; setVis(cb.dataset.layer,false); });
+  ["hz-flood","hz-flood-plan"].forEach(function(id){
+    if(map.getLayer(id)) map.setPaintProperty(id,"raster-opacity",0.72); });
   $("chkRain").checked=false; setVis("rain",false);
+  clearInterval(rainTimer); rainTimer=null;
   $("chkEvac").checked=false; setVis("evac",false);
   if(map.getSource("evac")) map.getSource("evac").setData({type:"FeatureCollection",features:[]});
   if(map.getSource("quake")) map.getSource("quake").setData({type:"FeatureCollection",features:[]});
-  $("chk3d").checked=true; $("chkTerrain").checked=true; $("chkBuilding").checked=true; $("chkHillshade").checked=false;
+  // 3D表示・地形・建物3D・陰影起伏はリセット状態ではすべてOFF（ピュアな平面地図）
+  $("chk3d").checked=false; $("chkTerrain").checked=false; $("chkBuilding").checked=false; $("chkHillshade").checked=false;
   $("baseSel").value="vector"; $("exag").value="1.2"; $("exagVal").textContent="1.2倍";
   $("searchInput").value=""; $("searchResults").innerHTML="";
   if(currentPopup) currentPopup.remove();
   applyBase(); setVis("hillshade",false);
-  map.setTerrain({source:"dem",exaggeration:1.2});
+  map.setTerrain(null);
+  document.querySelectorAll("#menuBody details").forEach(function(d){ d.open=false; });
   lastRegionKey="";
-  map.flyTo({center:HOME.center,zoom:HOME.zoom,pitch:HOME.pitch,bearing:0,duration:1200});
+  map.flyTo({center:HOME.center,zoom:HOME.zoom,pitch:0,bearing:0,duration:1200});
 }
 function bindUi(){
   var presetBox=$("presets");
@@ -1998,14 +2003,41 @@ window.__extraMove=function(){
     if(key!==rainCenterKey){rainCenterKey=key;showRainFrame(rainIdx);}}};
 window.__extraReset=function(){
   hideRainAll();
+  rainFrames=[];rainIdx=0;
+  $("rainSlider").value=0;$("rainSlider").max=0;$("rainSlider").disabled=true;
+  $("rainTimeLabel").textContent="未取得";
+  $("thunderInfo").textContent="雷・落雷・ひょう・強風・冠水：未取得です。雷ナウキャストの活動度が高い所では稲妻（落雷の表現）が光ります。\nひょうの直接の公開データはありません。道路の冠水は地点ごとの公開APIが無いため公式リンクと手動登録（種類「冠水」）で対応します。";
   typhoonPts=[];typhoonGroup3=clearGroup(typhoonGroup3);
   if(typhoonTimer){clearInterval(typhoonTimer);typhoonTimer=null;}
   $("typhoonInfo").textContent="台風3D：未取得";
+  $("typhoonPlay").textContent="🌀 台風の動きを再生";
+  $("typhoonPlay").disabled=true;$("typhoonFly").disabled=true;
   map.getSource("quake-stations").setData({type:"FeatureCollection",features:[]});
   map.getSource("quake-epi").setData({type:"FeatureCollection",features:[]});
-  clearCourse();measurePts=[];measureOn=false;drawMeasure();
+  quakeList2=[];quakeCurrent2=null;
+  $("quakeSelect").innerHTML="";$("quakeFly").disabled=true;
+  $("quakeMapInfo").textContent="未取得です。震源（×）と各地の観測地点を震度の色で表示します。";
+  $("amedasInfo").textContent="アメダス：未取得";
+  $("airInfo").textContent="PM2.5：未取得（Open-Meteo Air Quality、表示地域に合わせて自動更新）";
+  clearCourse();measurePts=[];measureOn=false;$("measureLoop").checked=false;drawMeasure();
   $("measureStart").textContent="距離計測を開始";
+  $("measureInfo").textContent="「距離計測を開始」を押してから地図をクリックすると点が打てます。点を増やすと折れ線になり、道路に沿って曲げて測れます。2点だけなら直線距離です。";
+  clearInterval(simTimer);simTimer=null;
+  $("simType").value="flood";$("simFlood").hidden=false;$("simQuake").hidden=true;$("simPast").hidden=true;
+  $("simFloodScale").value="max";$("simSpeed").value="900";$("simTime").textContent="";
+  var scSel=$("simScenario");
+  if(scSel.options.length){scSel.value="1";scSel.dispatchEvent(new Event("change"));}
   $("simLevel").value=0;updateSim();
+  $("tourSelect").value="";$("bashoSelect").value="";
+  $("poiInfo").textContent="観光地・句碑は大田原市内の収録データです（OpenStreetMap／大田原市公式句碑一覧、一部位置は目安）。";
+  $("chkBasho").checked=false;setVis("basho",false);setVis("basho-label",false);
+  $("chkFacilities").checked=false;setVis("facilities",false);setVis("facilities-label",false);
+  $("chkVolcano").checked=false;setVis("volcano",false);
+  $("chkLabels").checked=true;labelLayerIds.forEach(function(id){setVis(id,true);});
+  wildAddMode=false;$("wildAddMode").textContent="📍 登録モード（地図をクリック）";
+  $("wildType").value="熊";$("wildMemo").value="";$("wildInfo").textContent="未取得です。";
+  $("evacInfo").textContent="地図をクリックすると、その地点の近い避難場所（読み込み済み範囲）を表示します。避難場所レイヤーをONにすると表示範囲分を自動読み込みします。";
+  $("stockInfo").innerHTML="";
   $("chkWildPast").checked=false;drawWild();};
 var extraInitTimer=setInterval(function(){
   if(typeof THREE!=="undefined")initExtra();
@@ -2138,8 +2170,60 @@ function clearSim03All() {
   ["sim03-met","sim03-metpt","sim03-tytrack","sim03-tyw","sim03-tyc","sim03-vol","sim03-jma",
    "sim03-past","sim03-pastepi","sim03-tsu","sim03-chibatsu","sim03-pref"].forEach(function(id){ s3set(id, []); });
   clearFloodLayer();
+  // コントロールの状態も初期状態にそろえる（消した表示が次の操作で勝手に戻らないように）
+  SIM3.pick = null; SIM3.pointQuery = false;
+  SIM3.metPoint = null; SIM3.tyCentre = null; SIM3.floodSrcPoint = null; SIM3.floodGrid = null;
+  $("s3metPick").textContent = "📍 地図をクリックして落下地点を指定";
+  $("s3tyPick").textContent = "📍 地図をクリックして中心を指定";
+  $("s3tyPlay").textContent = "▶ 再生";
+  $("s3pastPlay").textContent = "▶ 時系列を再生";
+  $("s3pqToggle").textContent = "📍 地点クエリ：OFF";
+  $("s3pqInfo").textContent = "地点クエリはOFFです。";
+  $("s3metPreset").value = "custom";
+  $("s3metD").value = 200; $("s3metV").value = 17; $("s3metA").value = 45; $("s3metRho").value = "2700";
+  $("s3metInfo").textContent = "落下地点：未指定（初期値は地図の中心）。「計算して表示」で、クレーター・熱放射・爆風・地震動・津波（海の場合）の影響範囲の目安と、各範囲内の人口（曝露人口）を表示します。";
+  $("s3tyMode").value = "replay";
+  $("s3tyReplay").hidden = false; $("s3tyScenario").hidden = true;
+  $("s3tySel").value = "1919"; $("s3tySpeed").value = "800";
+  $("s3tyTime").value = 0; $("s3tyTime").max = 10; $("s3tyTimeVal").textContent = "—";
+  $("s3tyInfo").textContent = "台風を選ぶと経路を表示します。再生すると中心位置・中心気圧・最大風速と、暴風域・強風域（ベストトラック公表値の長半径を円で近似）が時刻とともに動きます。";
+  $("s3tyPc").value = 950; $("s3tyRm").value = 60;
+  $("s3tyPcVal").textContent = "950"; $("s3tyRmVal").textContent = "60";
+  $("s3tyScInfo").textContent = "中心気圧から最大風速を推定し、簡易的な風速分布（中心付近で最大、外側で減衰）で暴風域（25m/s以上）・強風域（15m/s以上）の目安を表示します。";
+  $("s3voSel").selectedIndex = 0;
+  $("s3voH").value = 8000; $("s3voDir").value = 90; $("s3voWind").value = 15; $("s3voDur").value = 3;
+  $("s3voHVal").textContent = "8,000"; $("s3voDirVal").textContent = "90（東へ）";
+  $("s3voWindVal").textContent = "15"; $("s3voDurVal").textContent = "3";
+  $("s3voInfo").textContent = "火山と条件を設定すると、風下側へ灰が広がる範囲の目安（多い／中程度／少ない）を模式的に表示します。";
+  $("s3flSrc").value = "auto";
+  $("s3flLv").value = 5; $("s3flLvVal").textContent = "5";
+  $("s3flInfo").textContent = "「この範囲で計算」を押すと、現在の表示範囲の標高データを読み込んで浸水範囲を計算します。";
+  $("s3pastSel").value = "tohoku2011"; $("s3pastSpeed").value = "1000";
+  $("s3pastStep").value = 0; $("s3pastStep").max = 0; $("s3pastStepVal").textContent = "—";
+  $("s3pastTsu").checked = false; $("s3pastChibaTsu").checked = false;
+  $("s3pastQuakeOpts").style.display = "";
+  $("s3pastInfo").textContent = "災害を選ぶと、本震（と主な余震）の震度分布を気象庁の観測記録そのままで表示します。再生すると余震の経過を時系列で追えます。";
+  $("s3pfSel").value = "tochigi";
+  s3pfFillScenarios();
+  $("s3pfInfo").textContent = "県を選ぶと、その県の公表被害想定シナリオ、市町村別の2011年実績震度・2019年台風被害、火山の想定範囲（気象庁基準）を表示できます。";
+  $("s3pfList").textContent = "市町村の一覧はここに出ます（行を押すとその場所へ飛びます）。";
 }
 var s3initTimer = setInterval(function() { initSim03(); if (SIM3.inited) clearInterval(s3initTimer); }, 400);
+
+/* 起動直後も🏡リセットと同じ状態で開く（-05）
+   別の初期化を書かず、🏡と同じ resetAll() を起動の最終ステップとして1回だけ実行する。
+   これにより、起動直後の自動表示（台風ベストトラック・2011年震度分布など）も含め、
+   起動状態とリセット状態が将来もずれない。 */
+var s3startupResetDone = false, s3startupTries = 0;
+var s3startupTimer = setInterval(function() {
+  if (s3startupResetDone || ++s3startupTries > 800) { clearInterval(s3startupTimer); return; }
+  if (typeof map === "undefined" || !map || !map.getSource || !map.getSource("dem")) return;
+  if (typeof extraInited === "undefined" || !extraInited) return;
+  if (!SIM3.inited) return;
+  s3startupResetDone = true;
+  clearInterval(s3startupTimer);
+  resetAll();
+}, 150);
 
 /* ================= ☄ 隕石 ================= */
 function s3popAt(lng, lat, radii) {
