@@ -10,25 +10,52 @@
   body {
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
     color: #eef1ff;
-    background:
-      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px),
-      linear-gradient(180deg, #0a1147 0%, #060b41 100%);
-    background-size: 28px 28px, 28px 28px, 100% 100%;
+    background: linear-gradient(180deg, #0a1147 0%, #060b41 100%);
     background-attachment: fixed;
     min-height: 100vh;
   }
   /* スマホ縦画面が基準。広い画面では幅を絞って中央寄せ */
-  .wrap { max-width: 560px; margin: 0 auto; padding: 10px 10px 116px; }
-  header.site { display: flex; align-items: baseline; gap: 10px; margin: 2px 2px 10px; }
-  header.site h1 { font-size: 21px; font-weight: 600; letter-spacing: .14em; }
-  header.site .sub { font-size: 12px; color: #9fb0e8; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 8px 10px 24px; }
+  /* ヘッダーは小さい文字の1行バー（タイトル・副題・％方式切替を同じ行に収める） */
+  header.site { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
+  header.site h1 { font-size: 13px; font-weight: 600; letter-spacing: .1em; white-space: nowrap; }
+  header.site .sub { font-size: 12px; color: #9fb0e8; white-space: nowrap; }
+  .pctHead { margin-left: auto; display: flex; background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px; overflow: hidden; }
+  .pctHead button { background: none; border: none; color: #cdd6ff; font-size: 12px;
+    padding: 5px 9px; min-height: 30px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .pctHead button.on { background: rgba(127,212,255,.25); color: #fff; font-weight: 700; }
   footer { text-align: center; margin-top: 30px; font-size: 13px; color: #9fb0e8; }
   footer a { color: #cdd6ff; }
 
   /* ===== モード画面 ===== */
   .pane { display: none; }
   .pane.on { display: block; }
+
+  /* ===== フィットレイアウト（基本・関数をスマホ画面にスクロールなしで収める） =====
+     実効の画面高さ（100dvh＝OSバー・ブラウザUIを差し引いた高さ）に全体を固定し、
+     キーの段が余りの高さを分け合う。履歴は枠の中でだけスクロールする */
+  body.fit { height: 100vh; height: 100dvh; overflow: hidden; }
+  body.fit .wrap { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 8px; }
+  body.fit .pane.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.fit footer { display: none; }
+  body.fit .hist { min-height: 0; max-height: 15vh; overflow-y: auto; }
+  /* 関数: 低い画面でも段が収まるよう、フィット時は表示部とラベル行を詰める */
+  body.fit #pane-sci .disp { min-height: 0; padding: 9px 12px; }
+  body.fit #pane-sci .expr { min-height: 30px; }
+  body.fit #pane-sci .preview { min-height: 20px; }
+  body.fit .slabrow { margin-top: 3px; }
+  body.fit .slab { min-height: 13px; }
+  /* 基本: パッド全体を縦フレックスにし、キーグリッドが余りの高さを受け持つ */
+  #basicPad { display: flex; flex-direction: column; }
+  body.fit #basicPad { flex: 1; min-height: 0; }
+  .bgrid.keys { grid-auto-rows: 1fr; }
+  body.fit .bgrid.keys { flex: 1; min-height: 0; }
+  body.fit .bgrid.keys .key { min-height: 0; }
+  /* 関数: パッドを縦フレックスにし、キーの段が余りの高さを分け合う */
+  body.fit #sciPad { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.fit #sciPad .sfgrid:not(.slabrow), body.fit #sciPad .sdgrid:not(.slabrow) { flex: 1 1 0; min-height: 0; }
+  body.fit #sciPad .skey2 { min-height: 0; }
 
   /* 表示切替（キーパッド⇔一覧） */
   .seg { display: flex; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.2);
@@ -58,7 +85,7 @@
 
   /* ===== キーパッド（親指基準・大きめ） ===== */
   .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-  .key { min-height: 57px; font-size: 20px; border-radius: 10px; border: 1px solid rgba(255,255,255,.22);
+  .key { min-height: 50px; font-size: 20px; border-radius: 10px; border: 1px solid rgba(255,255,255,.22);
     background: rgba(255,255,255,.07); color: #eef1ff; cursor: pointer; font-family: inherit;
     touch-action: manipulation; padding: 4px 1px; line-height: 1.1; }
   .key:active { background: rgba(127,212,255,.32); }
@@ -144,52 +171,22 @@
   .card .formula { text-align: center; font-size: 18px; font-family: "Times New Roman", serif;
     font-style: italic; padding: 4px 0 2px; }
   .card .value { text-align: center; font-size: 20px; margin-top: 6px; color: #ffe27a; }
-  .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 2px; }
-  .frac .top { display: block; border-bottom: 1.4px solid #eef1ff; padding: 0 5px 1px; }
-  .frac .bot { display: block; padding: 1px 5px 0; }
 
-  /* ===== 幾何学 ===== */
-  .ggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.14); }
-  .gcell { background: rgba(6,11,65,.72); padding: 12px 10px 10px; cursor: pointer;
-    position: relative; min-height: 128px; }
-  .gcell:active { background: rgba(30,45,140,.85); }
-  .gcell .nm { position: absolute; top: 6px; right: 10px; font-size: 13px; color: #cdd6ff; }
-  .gcell svg { display: block; margin: 8px auto 2px; max-width: 100%; }
-  .figbox { text-align: center; padding: 8px 0 2px; max-height: 210px; overflow: hidden;
-    transition: max-height .25s ease; }
-  .figbox svg { transition: transform .25s ease; transform-origin: top center; }
-  /* キーボード表示中は図形を小さくして入力欄とボタンを視界に入れる */
-  body.kb .figbox { max-height: 92px; }
-  body.kb .figbox svg { transform: scale(.55); }
-  .gback { display: inline-block; background: none; border: none; color: #aee3ff; font-size: 15px;
-    cursor: pointer; padding: 8px 4px; min-height: 44px; font-family: inherit; }
-  .gmodes { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-  .gmode { border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 10px 12px;
-    cursor: pointer; font-size: 14px; line-height: 1.5; background: rgba(255,255,255,.05); }
-  .gmode.sel { border-color: #7fd4ff; background: rgba(127,212,255,.14); }
-  .gmode b { color: #ffe27a; font-weight: 600; }
-  .ginputs { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; }
-  .ginp { flex: 1 1 96px; }
-  .ginp label { display: block; font-size: 14px; color: #cdd6ff; margin-bottom: 4px; }
-  .ginp input { width: 100%; padding: 11px 10px; font-size: 17px; border-radius: 10px;
-    border: 1.5px solid rgba(255,255,255,.55); background: rgba(70,110,230,.35); color: #fff; outline: none; }
-  .ginp input:focus { border-color: #7fd4ff; }
-  .calcBtn { display: block; width: 100%; margin: 12px 0 4px; padding: 14px; font-size: 17px;
-    letter-spacing: .2em; border: none; border-radius: 10px; background: #2f6df6; color: #fff;
-    cursor: pointer; min-height: 52px; font-family: inherit; touch-action: manipulation; }
-  .calcBtn:active { background: #2459d6; }
-  .err { color: #ffb3b3; font-size: 14px; min-height: 20px; margin: 4px 2px; }
-
-  /* ===== 下部タブバー（親指操作） ===== */
-  #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex;
-    background: rgba(4,8,36,.97); border-top: 1px solid rgba(255,255,255,.2);
-    padding-bottom: env(safe-area-inset-bottom); }
-  #tabbar button { flex: 1; background: none; border: none; color: #8fa1de; cursor: pointer;
-    padding: 6px 0 9px; font-size: 11px; font-family: inherit; min-height: 56px;
-    border-top: 3px solid transparent; touch-action: manipulation; }
-  #tabbar button .ic { display: block; font-size: 19px; line-height: 1.25; }
-  #tabbar button.on { color: #fff; border-top-color: #7fd4ff; background: rgba(127,212,255,.1); }
+  /* ===== モード切替メニュー（ヘッダー右上の☰からプルダウン） ===== */
+  header.site { position: relative; }
+  #menuBtn { flex: 0 0 auto; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 8px; color: #eef1ff; font-size: 15px; min-width: 38px; min-height: 30px;
+    cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  #menuBtn:active { background: rgba(127,212,255,.3); }
+  #modeMenu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 80; min-width: 176px;
+    background: rgba(4,8,36,.98); border: 1px solid rgba(255,255,255,.3); border-radius: 12px;
+    padding: 5px; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+  #modeMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: none; color: #cdd6ff; font-size: 15px; padding: 10px 12px;
+    min-height: 48px; border-radius: 8px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  #modeMenu button .ic { font-size: 17px; }
+  #modeMenu button.on { background: rgba(127,212,255,.2); color: #fff; }
+  #modeMenu button:active { background: rgba(127,212,255,.3); }
 
   /* ===== 基本電卓（実務電卓風） ===== */
   .dispB { min-height: 110px; }
@@ -198,7 +195,7 @@
   .bstat b { color: #ffe27a; font-weight: 600; }
   /* 基本電卓は写真通り5列の厳密グリッドで組む（キー幅・余白を均一に保つ） */
   .bgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
-  .bgrid .key { min-height: 57px; min-width: 0; }
+  .bgrid .key { min-height: 50px; min-width: 0; }
   .bgrid .key.tall { grid-row: span 2; }
   .blab { margin-top: 8px; }
   .blab span { font-size: 11px; color: #b3c2f5; text-align: center; line-height: 1.25; }
@@ -219,24 +216,6 @@
   .bset .segmini { flex: 1; }
   .bset .segmini button { min-height: 38px; font-size: 12px; }
 
-  /* ===== ％方式の切替（SHARP/CASIO） ===== */
-  .pctRow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-  .pctRow .cap { font-size: 12.5px; color: #9fb0e8; flex: 0 0 auto; }
-  .pctRow .seg { flex: 1; margin-bottom: 0; }
-  .pctRow .seg button { min-height: 40px; padding: 6px 4px; font-size: 13.5px; }
-  /* 基本電卓: 実機のソーラーパネルの位置（フェイス上部・表示の右）に置く切替 */
-  .faceTop { display: flex; gap: 8px; align-items: stretch; }
-  .faceTop .disp { flex: 1; min-width: 0; }
-  .solar { flex: 0 0 98px; border-radius: 12px; border: 1px solid rgba(255,180,150,.35); cursor: pointer;
-    font-family: inherit; touch-action: manipulation; color: #ffe9c9;
-    background:
-      repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 2px, transparent 2px 25px),
-      linear-gradient(160deg, #6e2b26 0%, #4a1712 55%, #33100c 100%);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 4px; }
-  .solar:active { filter: brightness(1.35); }
-  .solar .solarCap { font-size: 10.5px; letter-spacing: .1em; color: #f5c9a0; }
-  .solar .solarVal { font-size: 16.5px; font-weight: 700; letter-spacing: .05em; }
-
   /* ===== 関数電卓（関数電卓の実機風） ===== */
   /* 機能段は6列、数字段は「広い3列＋狭い2列」の厳密グリッド。2ndF等の小ラベルは
      写真通りキーの真上のラベル行に置く（キー内には入れない） */
@@ -252,10 +231,10 @@
   .slab .labW { color: #dde5ff; }
   .slab .labBox { background: #f59b23; color: #231303; border-radius: 3px; padding: 1px 5px; font-weight: 700; }
   .slab.span2 { grid-column: span 2; }
-  .skey2 { min-height: 46px; min-width: 0; border-radius: 9px; border: 1px solid rgba(255,255,255,.22);
+  .skey2 { min-height: 43px; min-width: 0; border-radius: 9px; border: 1px solid rgba(255,255,255,.22);
     background: rgba(255,255,255,.07); color: #eef1ff; cursor: pointer; font-family: inherit;
     touch-action: manipulation; font-size: 15px; line-height: 1.1; padding: 3px 1px; white-space: nowrap; margin-top: 2px; }
-  .sdgrid .skey2 { min-height: 58px; font-size: 21px; }
+  .sdgrid .skey2 { min-height: 50px; font-size: 21px; }
   .skey2:active { background: rgba(127,212,255,.32); }
   .skey2.op { background: rgba(70,110,230,.34); }
   .skey2.eq { background: #2f6df6; font-weight: 700; }
@@ -265,22 +244,13 @@
   .skey2.span2 { grid-column: span 2; }
   #sciPad.f2mode .slab .labR, #sciPad.f2mode .slab .labC { color: #ffd9a8; font-weight: 700; }
   #sciPad.f2mode .skey2.has2 { border-color: #ffb066; box-shadow: 0 0 0 1px rgba(255,176,102,.45); }
-  /* 関数電卓 1段目: F↔E と ON/C の境目にある RESET のピンホール */
-  .r1wrap { position: relative; }
-  .resetTxt { position: absolute; left: 66.666%; top: -2px; transform: translateX(-50%);
-    font-size: 10.5px; color: #dde5ff; letter-spacing: .08em; }
-  .resetHole { position: absolute; left: 66.666%; top: 62%; transform: translate(-50%, -50%);
-    width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4);
-    background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.28), rgba(0,0,0,.55));
-    cursor: pointer; touch-action: manipulation; z-index: 2; }
   .statline { margin-top: 8px; padding: 9px 12px; border: 1px solid rgba(127,212,255,.4); border-radius: 10px;
     background: rgba(127,212,255,.08); font-size: 14.5px; line-height: 1.55; word-break: break-all; }
   .statline b { color: #ffe27a; font-weight: 600; }
 
   @media (min-width: 700px) {
     .wrap { max-width: 600px; }
-    .key { min-height: 62px; font-size: 21px; }
-    .ggrid { grid-template-columns: repeat(3, 1fr); }
+    .key { min-height: 54px; font-size: 21px; }
     .expr { font-size: 30px; }
   }
 </style>
@@ -290,21 +260,27 @@
   <header class="site">
     <h1>計算職人</h1>
     <span class="sub">高性能・多機能電卓</span>
+    <span class="pctHead" id="pctHead">
+      <button data-pct="sharp" class="on">SHARP</button>
+      <button data-pct="casio">CASIO</button>
+    </span>
+    <button id="menuBtn" title="モード切替">☰</button>
+    <div id="modeMenu" style="display:none">
+      <button data-mode="basic"><span class="ic">🔢</span>基本</button>
+      <button data-mode="sci"><span class="ic">🧮</span>関数</button>
+      <button data-mode="prog"><span class="ic">💻</span>16進</button>
+      <button data-mode="note"><span class="ic">📝</span>ノート</button>
+      <button data-mode="conv"><span class="ic">🔄</span>換算</button>
+      <button data-mode="date"><span class="ic">📅</span>日付</button>
+    </div>
   </header>
 
   <!-- ===== 基本電卓 ===== -->
   <section class="pane" id="pane-basic">
-    <div class="faceTop">
-      <div class="disp dispB">
-        <div class="subline" id="basicSub"></div>
-        <div class="bval" id="basicVal">0</div>
-        <div class="bstat" id="basicStat"></div>
-      </div>
-      <button class="solar" id="solarPct" title="％方式の切替（SHARP/CASIO）">
-        <span class="solarCap">％方式</span>
-        <span class="solarVal" id="solarPctVal">SHARP</span>
-        <span class="solarCap">タップで切替</span>
-      </button>
+    <div class="disp dispB">
+      <div class="subline" id="basicSub"></div>
+      <div class="bval" id="basicVal">0</div>
+      <div class="bstat" id="basicStat"></div>
     </div>
     <div class="msg" id="basicMsg"></div>
     <div id="basicPad"></div>
@@ -320,12 +296,6 @@
       <div class="preview" id="sciPrev"></div>
     </div>
     <div class="statline" id="sciStatLine" style="display:none"></div>
-    <div class="pctRow"><span class="cap">％方式</span>
-      <div class="seg" id="sciPctSeg">
-        <button data-pct="sharp" class="on">SHARP</button>
-        <button data-pct="casio">CASIO</button>
-      </div>
-    </div>
     <div class="msg" id="sciMsg"></div>
     <div id="sciPad"></div>
     <div class="histT">履歴（タップで再利用）</div>
@@ -535,36 +505,11 @@
     <div class="msg" id="dateMsg"></div>
   </section>
 
-  <!-- ===== 幾何学 ===== -->
-  <section class="pane" id="pane-geo">
-    <div id="geoHome">
-      <div class="ggrid" id="geoGrid"></div>
-    </div>
-    <div id="geoCalc" style="display:none">
-      <button class="gback" id="geoBack">← 図形の一覧へ</button>
-      <div class="figbox" id="geoFig"></div>
-      <div class="gmodes" id="geoModes"></div>
-      <div class="ginputs" id="geoInputs"></div>
-      <button class="calcBtn" id="geoBtn">計算する</button>
-      <div class="err" id="geoErr"></div>
-      <div id="geoResult"></div>
-    </div>
-  </section>
-
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261209.1.3</footer>
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261209.1.4</footer>
 </div>
 
-<nav id="tabbar">
-  <button data-mode="basic" class="on"><span class="ic">🔢</span>基本</button>
-  <button data-mode="sci"><span class="ic">🧮</span>関数</button>
-  <button data-mode="prog"><span class="ic">💻</span>16進</button>
-  <button data-mode="note"><span class="ic">📝</span>ノート</button>
-  <button data-mode="conv"><span class="ic">🔄</span>換算</button>
-  <button data-mode="date"><span class="ic">📅</span>日付</button>
-  <button data-mode="geo"><span class="ic">📐</span>幾何</button>
-</nav>
-
 <script>
+
 "use strict";
 const $ = id => document.getElementById(id);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -591,12 +536,6 @@ function fmtPlain(v) { /* 計算継続用（カンマなし） */
   if (v === 0) return "0";
   return String(Number(v.toPrecision(12)));
 }
-const geoFmt = x => {
-  if (!isFinite(x)) return "―";
-  const v = Math.abs(x) >= 1e12 || (Math.abs(x) < 1e-6 && x !== 0) ? x.toExponential(5) : Math.round(x * 10000) / 10000;
-  return String(v);
-};
-const F = (t, b) => `<span class="frac"><span class="top">${t}</span><span class="bot">${b}</span></span>`;
 
 /* ---------- 式の評価（evalを使わない自前の字句解析＋再帰下降パーサ） ---------- */
 class CalcError extends Error {
@@ -979,132 +918,6 @@ function progFormat(v, W) {
   return { hex, dec: progSigned(v, W).toString(), oct, bin };
 }
 
-/* ---------- 幾何学ソルバー（試作から統合） ---------- */
-const GEO_D = Math.PI / 180;
-function solveTriangle(v, mode) {
-  let a, b, c, al, be, ga;
-  if (mode === 0) { // a,b,c
-    [a, b, c] = [v.a, v.b, v.c];
-    if (a + b <= c || b + c <= a || c + a <= b) return null;
-    al = Math.acos((a * a + b * b - c * c) / (2 * a * b)) / GEO_D;
-    be = Math.acos((b * b + c * c - a * a) / (2 * b * c)) / GEO_D;
-    ga = 180 - al - be;
-  } else if (mode === 1) { // a, β, γ
-    a = v.a; be = v.be; ga = v.ga;
-    if (be + ga >= 180) return null;
-    al = 180 - be - ga;
-    b = a * Math.sin(be * GEO_D) / Math.sin(al * GEO_D);
-    c = a * Math.sin(ga * GEO_D) / Math.sin(al * GEO_D);
-  } else { // a, b, α（αは a と b の間の角）
-    a = v.a; b = v.b; al = v.al;
-    if (al >= 180) return null;
-    c = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(al * GEO_D));
-    be = Math.acos((b * b + c * c - a * a) / (2 * b * c)) / GEO_D;
-    ga = 180 - al - be;
-  }
-  const p = (a + b + c) / 2;
-  const S = Math.sqrt(p * (p - a) * (p - b) * (p - c));
-  const P = a + b + c;
-  const h = 2 * S / a;
-  const L = 2 * Math.sqrt(a * b * p * (p - c)) / (a + b);
-  const m = Math.sqrt(2 * a * a + 2 * c * c - b * b) / 2;
-  return { a, b, c, al, be, ga, S, P, h, L, m };
-}
-const GEO_SHAPES = [
-  {
-    id: "tri", name: "三角形",
-    modes: [
-      { label: "<b>a, b, c</b> | S=? P=? α=? β=? γ=? h=? L=? m=?", fields: [["a", "a"], ["b", "b"], ["c", "c"]] },
-      { label: "<b>a, β°, γ°</b> | α=? b=? c=? S=? P=? h=? L=? m=?", fields: [["a", "a"], ["be", "β°"], ["ga", "γ°"]] },
-      { label: "<b>a, b, α°</b> | S=? P=? c=? β=? γ=? h=? L=? m=?", fields: [["a", "a"], ["b", "b"], ["al", "α°"]] }
-    ],
-    solve(v, mode) {
-      const t = solveTriangle(v, mode);
-      if (!t) return null;
-      return [
-        ["面積", `p = ${F("a + b + c", "2")}　S = √ p×(p−a)×(p−b)×(p−c)`, `S = ${geoFmt(t.S)}`],
-        ["周長", `P = a + b + c`, `P = ${geoFmt(t.P)}`],
-        ["α°", `α = arccos ${F("a² + b² − c²", "2×a×b")}`, `α = ${geoFmt(t.al)}°`],
-        ["β°", `β = arccos ${F("b² + c² − a²", "2×b×c")}`, `β = ${geoFmt(t.be)}°`],
-        ["γ°", `γ = arccos ${F("a² + c² − b²", "2×a×c")}`, `γ = ${geoFmt(t.ga)}°`],
-        ["高さ", `h = 2×${F("√ p×(p−a)×(p−b)×(p−c)", "a")}`, `h = ${geoFmt(t.h)}`],
-        ["二等分線", `L = 2×${F("√ a×b×p×(p−c)", "a + b")}`, `L = ${geoFmt(t.L)}`],
-        ["中央値", `m = ${F("√ 2×a² + 2×c² − b²", "2")}`, `m = ${geoFmt(t.m)}`],
-        ["辺", `a, b, c`, `a = ${geoFmt(t.a)}　b = ${geoFmt(t.b)}　c = ${geoFmt(t.c)}`]
-      ];
-    }
-  },
-  {
-    id: "sq", name: "正方形",
-    modes: [{ label: "<b>a</b> | S=? P=? 対角線=?", fields: [["a", "a"]] }],
-    solve(v) {
-      const a = v.a;
-      return [
-        ["面積", `S = a²`, `S = ${geoFmt(a * a)}`],
-        ["周長", `P = 4×a`, `P = ${geoFmt(4 * a)}`],
-        ["対角線", `d = a×√2`, `d = ${geoFmt(a * Math.SQRT2)}`]
-      ];
-    }
-  },
-  {
-    id: "rect", name: "長方形",
-    modes: [{ label: "<b>a, b</b> | S=? P=? 対角線=?", fields: [["a", "a"], ["b", "b"]] }],
-    solve(v) {
-      const { a, b } = v;
-      return [
-        ["面積", `S = a×b`, `S = ${geoFmt(a * b)}`],
-        ["周長", `P = 2×(a + b)`, `P = ${geoFmt(2 * (a + b))}`],
-        ["対角線", `d = √ a² + b²`, `d = ${geoFmt(Math.hypot(a, b))}`]
-      ];
-    }
-  },
-  {
-    id: "cir", name: "円板",
-    modes: [{ label: "<b>r</b> | S=? 円周=? 直径=?", fields: [["r", "r"]] }],
-    solve(v) {
-      const r = v.r;
-      return [
-        ["面積", `S = π×r²`, `S = ${geoFmt(Math.PI * r * r)}`],
-        ["円周", `C = 2×π×r`, `C = ${geoFmt(2 * Math.PI * r)}`],
-        ["直径", `d = 2×r`, `d = ${geoFmt(2 * r)}`]
-      ];
-    }
-  },
-  {
-    id: "cube", name: "正六面体",
-    modes: [{ label: "<b>a</b> | V=? 表面積=? 対角線=?", fields: [["a", "a"]] }],
-    solve(v) {
-      const a = v.a;
-      return [
-        ["体積", `V = a³`, `V = ${geoFmt(a ** 3)}`],
-        ["表面積", `S = 6×a²`, `S = ${geoFmt(6 * a * a)}`],
-        ["対角線", `d = a×√3`, `d = ${geoFmt(a * Math.sqrt(3))}`]
-      ];
-    }
-  },
-  {
-    id: "cyl", name: "円柱",
-    modes: [{ label: "<b>r, h</b> | V=? 表面積=?", fields: [["r", "r"], ["h", "h"]] }],
-    solve(v) {
-      const { r, h } = v;
-      return [
-        ["体積", `V = π×r²×h`, `V = ${geoFmt(Math.PI * r * r * h)}`],
-        ["表面積", `S = 2×π×r×(r + h)`, `S = ${geoFmt(2 * Math.PI * r * (r + h))}`]
-      ];
-    }
-  },
-  {
-    id: "sph", name: "球面",
-    modes: [{ label: "<b>R</b> | V=? 表面積=?", fields: [["R", "R"]] }],
-    solve(v) {
-      const R = v.R;
-      return [
-        ["体積", `V = ${F("4", "3")}×π×R³`, `V = ${geoFmt(4 / 3 * Math.PI * R ** 3)}`],
-        ["表面積", `S = 4×π×R²`, `S = ${geoFmt(4 * Math.PI * R * R)}`]
-      ];
-    }
-  }
-];
 /* ---------- 基本電卓のコア（実務電卓式＝演算子を押すたびに順次計算する加算器式） ---------- */
 function basicApplyOp(a, op, b) {
   switch (op) {
@@ -1493,36 +1306,45 @@ function cplxString(z) {
 /* === CORE END === */
 
 /* ================= 画面制御 ================= */
+const MODES = ["basic", "sci", "prog", "note", "conv", "date"];
 function showMode(mode) {
-  $$("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  if (!MODES.includes(mode)) mode = "basic"; /* 廃止したモードが保存されていても基本に戻す */
+  $$("#modeMenu button[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + mode));
+  /* 基本・関数はスマホ画面にスクロールなしで収めるフィットレイアウトにする */
+  document.body.classList.toggle("fit", mode === "basic" || mode === "sci");
   lsSet("keisan_mode_v1", mode);
   window.scrollTo(0, 0);
 }
-$$("#tabbar button").forEach(b => b.addEventListener("click", () => showMode(b.dataset.mode)));
+/* ---------- モード切替メニュー（ヘッダー右上の☰ → プルダウン） ---------- */
+const modeMenuEl = $("modeMenu");
+function closeModeMenu() { modeMenuEl.style.display = "none"; }
+$("menuBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  modeMenuEl.style.display = modeMenuEl.style.display === "block" ? "none" : "block";
+});
+$$("#modeMenu button[data-mode]").forEach(b => b.addEventListener("click", () => {
+  showMode(b.dataset.mode);
+  closeModeMenu();
+}));
+document.addEventListener("click", e => {
+  if (modeMenuEl.style.display === "block" && !modeMenuEl.contains(e.target)) closeModeMenu();
+});
 /* ---------- ％方式（SHARP/CASIO）の共有設定 ---------- */
 let pctMode = lsGet("keisan_pct_v1", "sharp");
 if (pctMode !== "casio") pctMode = "sharp";
 function renderPctSegs() {
-  $$("#sciPctSeg button").forEach(b =>
+  /* 切替は共通ヘッダーの小さいボタン（SHARP / CASIO）。基本・関数どちらでも見える */
+  $$("#pctHead button").forEach(b =>
     b.classList.toggle("on", b.dataset.pct === pctMode));
-  /* 基本電卓は実機のソーラーパネルの位置にある切替に現在の方式を表示する */
-  const sv = $("solarPctVal");
-  if (sv) sv.textContent = pctMode === "sharp" ? "SHARP" : "CASIO";
 }
-$$("#sciPctSeg button").forEach(b => b.addEventListener("click", () => {
+$$("#pctHead button").forEach(b => b.addEventListener("click", () => {
   pctMode = b.dataset.pct;
-  lsSet("keisan_pct_v1", pctMode);
-  renderPctSegs();
-  basicRender(); sciRender();
-}));
-$("solarPct").addEventListener("click", () => {
-  pctMode = pctMode === "sharp" ? "casio" : "sharp";
   lsSet("keisan_pct_v1", pctMode);
   renderPctSegs();
   basicMsg("％方式を " + (pctMode === "sharp" ? "SHARP" : "CASIO") + " に切り替えました", true);
   basicRender(); sciRender();
-});
+}));
 renderPctSegs();
 
 /* ---------- 基本電卓（実務電卓式） ---------- */
@@ -1643,7 +1465,7 @@ function basicRender() {
   pad.appendChild(srow);
   /* キー本体: 写真通りの5列グリッド（＋は2段分の縦長） */
   const grid = document.createElement("div");
-  grid.className = "bgrid";
+  grid.className = "bgrid keys";
   BASIC_KEYS.forEach(k => grid.appendChild(mkKey(k)));
   pad.appendChild(grid);
   /* 小数点キーの下に印刷されている「続行」の細字（写真通り） */
@@ -1886,26 +1708,8 @@ function buildSciPad() {
   pad.className = S.f2 ? "f2mode" : "";
   pad.innerHTML = "";
   SCI_FUNC_ROWS.forEach((row, ri) => {
-    if (ri === 0) {
-      /* 1段目: RESETのピンホール（F↔EとON/Cの境目）を重ねるためラップする */
-      const w = document.createElement("div");
-      w.className = "r1wrap";
-      w.appendChild(sciLabRow(row, "sfgrid", true));
-      w.appendChild(sciKeyRow(row, "sfgrid"));
-      const t = document.createElement("span");
-      t.className = "resetTxt";
-      t.textContent = "RESET";
-      w.appendChild(t);
-      const h = document.createElement("button");
-      h.className = "resetHole";
-      h.title = "リセット（全消去）";
-      h.addEventListener("click", () => sciPressKey({ act: "reset" }));
-      w.appendChild(h);
-      pad.appendChild(w);
-    } else {
-      pad.appendChild(sciLabRow(row, "sfgrid", false));
-      pad.appendChild(sciKeyRow(row, "sfgrid"));
-    }
+    pad.appendChild(sciLabRow(row, "sfgrid", ri === 0));
+    pad.appendChild(sciKeyRow(row, "sfgrid"));
   });
   SCI_DIG_ROWS.forEach(row => {
     pad.appendChild(sciLabRow(row, "sdgrid", false));
@@ -2926,78 +2730,6 @@ $("ddB").value = todayStr();
 $("daBase").value = todayStr();
 $("waDate").value = todayStr();
 dateCalc();
-
-/* ---------- 幾何学モード（試作を統合） ---------- */
-const GSTROKE = 'stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"';
-const GEO_SVGS = {
-  tri: `<svg width="150" height="118" viewBox="0 0 150 118"><path d="M75 8 L138 104 L12 104 Z" ${GSTROKE}/><path d="M75 8 L75 104" stroke="#fff" stroke-width="1.6"/><path d="M75 104 h10 v-10" stroke="#fff" stroke-width="1.4" fill="none"/><path d="M28 104 A16 16 0 0 1 40 92" stroke="#fff" stroke-width="1.4" fill="none"/><text x="52" y="98" fill="#ffe27a" font-size="14" font-style="italic">α</text><text x="82" y="30" fill="#ffe27a" font-size="14" font-style="italic">β</text><text x="112" y="98" fill="#ffe27a" font-size="14" font-style="italic">γ</text><text x="34" y="52" fill="#fff" font-size="16" font-style="italic">b</text><text x="122" y="52" fill="#fff" font-size="16" font-style="italic">c</text><text x="70" y="116" fill="#fff" font-size="16" font-style="italic">a</text><text x="80" y="80" fill="#fff" font-size="13" font-style="italic">h</text></svg>`,
-  sq: `<svg width="110" height="110" viewBox="0 0 110 110"><rect x="18" y="14" width="76" height="76" ${GSTROKE}/><path d="M18 90 h9 v-9" stroke="#fff" stroke-width="1.4" fill="none"/><text x="2" y="58" fill="#fff" font-size="15" font-style="italic">a</text><text x="50" y="106" fill="#fff" font-size="15" font-style="italic">a</text></svg>`,
-  rect: `<svg width="150" height="100" viewBox="0 0 150 100"><rect x="16" y="14" width="118" height="64" ${GSTROKE}/><path d="M16 78 h9 v-9" stroke="#fff" stroke-width="1.4" fill="none"/><text x="2" y="52" fill="#fff" font-size="15" font-style="italic">a</text><text x="70" y="95" fill="#fff" font-size="15" font-style="italic">b</text></svg>`,
-  cir: `<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="52" r="40" ${GSTROKE}/><path d="M55 52 L95 52" stroke="#fff" stroke-width="1.6"/><text x="70" y="46" fill="#fff" font-size="15" font-style="italic">r</text></svg>`,
-  cube: `<svg width="120" height="110" viewBox="0 0 120 110"><path d="M28 34 h64 v58 H28 Z M28 34 l18 -16 h64 l-18 16 M110 18 v58 l-18 16" ${GSTROKE}/><text x="54" y="106" fill="#fff" font-size="15" font-style="italic">a</text></svg>`,
-  cyl: `<svg width="110" height="118" viewBox="0 0 110 118"><ellipse cx="55" cy="24" rx="36" ry="10" ${GSTROKE}/><path d="M19 24 v66 a36 10 0 0 0 72 0 V24" ${GSTROKE}/><path d="M55 24 v66" stroke="#fff" stroke-width="1.3" stroke-dasharray="4 3"/><text x="60" y="62" fill="#fff" font-size="14" font-style="italic">h</text><path d="M55 90 L88 90" stroke="#fff" stroke-width="1.4"/><text x="66" y="104" fill="#fff" font-size="14" font-style="italic">r</text></svg>`,
-  sph: `<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="54" r="42" ${GSTROKE}/><ellipse cx="55" cy="54" rx="42" ry="13" stroke="#fff" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M55 54 L90 40" stroke="#fff" stroke-width="1.5"/><text x="74" y="38" fill="#fff" font-size="15" font-style="italic">R</text></svg>`
-};
-let geoCur = null, geoModeIdx = 0;
-GEO_SHAPES.forEach(sh => {
-  const d = document.createElement("div");
-  d.className = "gcell";
-  d.innerHTML = `<span class="nm">${sh.name}</span>${GEO_SVGS[sh.id]}`;
-  d.addEventListener("click", () => openGeoShape(sh));
-  $("geoGrid").appendChild(d);
-});
-function openGeoShape(sh) {
-  geoCur = sh; geoModeIdx = 0;
-  $("geoHome").style.display = "none";
-  $("geoCalc").style.display = "block";
-  $("geoFig").innerHTML = GEO_SVGS[sh.id];
-  renderGeoModes(); renderGeoInputs();
-  $("geoResult").innerHTML = ""; $("geoErr").textContent = "";
-  window.scrollTo(0, 0);
-}
-$("geoBack").addEventListener("click", () => {
-  $("geoHome").style.display = "block";
-  $("geoCalc").style.display = "none";
-  window.scrollTo(0, 0);
-});
-function renderGeoModes() {
-  const box = $("geoModes");
-  box.innerHTML = "";
-  if (geoCur.modes.length <= 1) return;
-  geoCur.modes.forEach((md, i) => {
-    const d = document.createElement("div");
-    d.className = "gmode" + (i === geoModeIdx ? " sel" : "");
-    d.innerHTML = md.label;
-    d.addEventListener("click", () => { geoModeIdx = i; renderGeoModes(); renderGeoInputs(); $("geoResult").innerHTML = ""; });
-    box.appendChild(d);
-  });
-}
-function renderGeoInputs() {
-  const box = $("geoInputs");
-  box.innerHTML = "";
-  geoCur.modes[geoModeIdx].fields.forEach(([key, lab]) => {
-    const d = document.createElement("div");
-    d.className = "ginp";
-    d.innerHTML = `<label>${lab}:</label><input type="number" step="any" inputmode="decimal" id="gin_${key}">`;
-    box.appendChild(d);
-  });
-}
-$("geoBtn").addEventListener("click", () => {
-  const v = {};
-  for (const [key] of geoCur.modes[geoModeIdx].fields) {
-    const raw = $("gin_" + key).value;
-    const n = parseFloat(raw);
-    if (raw === "" || isNaN(n) || n <= 0) { $("geoErr").textContent = "正の数をすべて入力してください。"; return; }
-    v[key] = n;
-  }
-  const rows = geoCur.solve(v, geoModeIdx);
-  if (!rows) { $("geoErr").textContent = "その組み合わせでは図形が成立しません（三角形の条件を確認してください）。"; return; }
-  $("geoErr").textContent = "";
-  $("geoResult").innerHTML = rows.map(([tag, f, val]) =>
-    `<div class="card"><span class="tag">${tag}</span><div class="formula">${f}</div><div class="value">${val}</div></div>`
-  ).join("");
-  setTimeout(() => { const c = $("geoResult").querySelector(".card"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
-});
 
 /* ---------- 入力時のキーボード配慮（全モード共通） ---------- */
 document.addEventListener("focusin", e => {
