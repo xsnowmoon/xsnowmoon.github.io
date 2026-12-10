@@ -202,6 +202,23 @@
   .card .formula { text-align: center; font-size: 18px; font-family: "Times New Roman", serif;
     font-style: italic; padding: 4px 0 2px; }
   .card .value { text-align: center; font-size: 20px; margin-top: 6px; color: var(--res); }
+  /* バイオリズム（生年月日から。色はテーマ変数で連動） */
+  .card .row .k.bioP { color: var(--err); font-weight: 600; }
+  .card .row .k.bioE { color: var(--lab2); font-weight: 600; }
+  .card .row .k.bioI { color: var(--accent); font-weight: 600; }
+  .bioGraph { margin-top: 8px; }
+  .bioGraph svg { width: 100%; height: auto; display: block; }
+  .bioGrid { stroke: var(--line); stroke-width: 1; }
+  .bioZero { stroke: var(--border); stroke-width: 1; }
+  .bioToday { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 3; }
+  .bioLine { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .bioLine.bioP { stroke: var(--err); }
+  .bioLine.bioE { stroke: var(--lab2); }
+  .bioLine.bioI { stroke: var(--accent); }
+  .bioDot.bioP { fill: var(--err); }
+  .bioDot.bioE { fill: var(--lab2); }
+  .bioDot.bioI { fill: var(--accent); }
+  .bioText { fill: var(--faint); font-size: 9px; }
 
   /* ===== モード切替メニュー（ヘッダー右上の☰からプルダウン） ===== */
   header.site { position: relative; }
@@ -249,6 +266,7 @@
   .upDel { flex: 0 0 auto; border: 1px solid var(--keybd); background: var(--panel); color: var(--err);
     border-radius: 8px; font-size: 12.5px; padding: 6px 10px; min-height: 36px;
     cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .upDel:disabled { opacity: .35; cursor: default; }
   /* 入力欄は「商品名｜値段（円）｜容量｜単位｜入数」をスマホでも1行に収める */
   .upRow { display: flex; gap: 6px; align-items: flex-end; }
   .upRow .fld label { font-size: 11.5px; white-space: nowrap; overflow: hidden; margin-bottom: 3px; }
@@ -265,6 +283,10 @@
   #upResults .row { font-size: 17px; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
   #upResults .row.best .k { font-weight: 700; }
   #upResults .row.best .v { font-size: 19px; }
+  /* ランキング行は数値の途中で改行させない（.card .row .v の break-all を打ち消し、
+     金額や「（約○％お得）」は .nw でひと塊にする） */
+  #upResults .row .v, .upBestRow .v { word-break: normal; }
+  .nw { white-space: nowrap; }
   .upBestRow { margin-top: 8px; padding-top: 10px; border-top: 2px solid var(--accent); }
   .upBestRow .k { font-size: 17px; font-weight: 700; color: var(--ink); }
   .upBestRow .v { font-size: 22px; font-weight: 800; }
@@ -554,7 +576,7 @@
       <div id="upResults"></div>
       <div class="row upBestRow"><span class="k">お得な方</span><span class="v" id="upBest">―</span></div>
     </div>
-    <p class="note">商品名・値段（円）・容量・単位・入数を1行ずつ入れると、総量（入数×容量）と「100あたり」の値段が各商品の下に出ます。下の「比べた結果」には、単位のグループ（重さ・かさ・個数）ごとに、安い順のランキング（1位・2位・…）と最安との差が出ます。比べるのはグループが同じ商品どうしだけです。商品は「＋ 商品を追加」で増やせます（3つ以上あるときは各商品の「✕ 削除」で減らせます）。</p>
+    <p class="note">商品名・値段（円）・容量・単位・入数を1行ずつ入れると、総量（入数×容量）と「100あたり」の値段が各商品の下に出ます。下の「比べた結果」には、単位のグループ（重さ・かさ・個数）ごとに、安い順のランキング（1位・2位・…）と最安との差が出ます。比べるのはグループが同じ商品どうしだけです。商品は「＋ 商品を追加」で増やせます（各商品の「✕ 削除」で減らせます。最後の1つは消せません）。</p>
   </section>
 
   <!-- ===== 日付 ===== -->
@@ -601,6 +623,24 @@
     </div>
     <div class="card"><span class="tag">西暦</span><div class="value" id="wgRes">―</div></div>
 
+    <div class="secT">年齢・干支・誕生石・星座</div>
+    <div class="frow">
+      <div class="fld"><label>生年月日</label><input type="date" id="birthDate"></div>
+    </div>
+    <div class="card"><span class="tag">生年月日の結果</span>
+      <div class="row"><span class="k">年齢（今日現在）</span><span class="v" id="birthAge">―</span></div>
+      <div class="row"><span class="k">干支</span><span class="v" id="birthEto">―</span></div>
+      <div class="row"><span class="k">誕生石</span><span class="v" id="birthStone">―</span></div>
+      <div class="row"><span class="k">星座</span><span class="v" id="birthZodiac">―</span></div>
+    </div>
+    <div class="card"><span class="tag">バイオリズム（今日）</span>
+      <div class="row"><span class="k bioP">身体（23日周期）</span><span class="v" id="bioPhysical">―</span></div>
+      <div class="row"><span class="k bioE">感情（28日周期）</span><span class="v" id="bioEmotional">―</span></div>
+      <div class="row"><span class="k bioI">知性（33日周期）</span><span class="v" id="bioIntellectual">―</span></div>
+      <div class="bioGraph" id="bioGraph"></div>
+    </div>
+    <p class="note">干支は1月1日で切り替わる暦年の基準です。バイオリズムは生まれた日からの日数で計算した目安で、グラフは今日を中心に前後14日分です。</p>
+
     <div class="secT">時間計算（時・分・秒の加減）</div>
     <div class="frow">
       <div class="fld"><label>時間A・時</label><input type="number" step="1" inputmode="numeric" id="hA" value="4"></div>
@@ -631,7 +671,7 @@
     </div>
   </div>
 
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261210.1.14</footer>
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261210.1.16</footer>
 </div>
 
 <script>
@@ -1023,6 +1063,56 @@ function warekiToGregorian(eraName, y, m, dd) {
     if (d >= nextStart) return { error: "その日付は " + prev.name + " になっています" };
   }
   return { date: d };
+}
+
+/* ---------- 生年月日（年齢・干支・誕生石・星座・バイオリズム） ---------- */
+const ETO = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+function etoOf(year) { /* 暦年基準（2020年＝子年） */
+  return ETO[(((year - 2020) % 12) + 12) % 12];
+}
+const BIRTHSTONES = ["ガーネット", "アメジスト", "アクアマリン", "ダイヤモンド",
+  "エメラルド", "パール", "ルビー", "ペリドット", "サファイア", "オパール",
+  "トパーズ", "ターコイズ"];
+function birthstoneOf(month) { return BIRTHSTONES[month - 1] || ""; }
+const ZODIAC_STARTS = [ /* [開始月, 開始日, 星座] */
+  [1, 20, "水瓶座"], [2, 19, "魚座"], [3, 21, "牡羊座"], [4, 20, "牡牛座"],
+  [5, 21, "双子座"], [6, 22, "蟹座"], [7, 23, "獅子座"], [8, 23, "乙女座"],
+  [9, 23, "天秤座"], [10, 24, "蠍座"], [11, 23, "射手座"], [12, 22, "山羊座"]
+];
+function zodiacOf(month, day) {
+  let name = "山羊座"; /* 1月19日までは前年12月22日から続く山羊座 */
+  for (const [m, d, n] of ZODIAC_STARTS) {
+    if (month > m || (month === m && day >= d)) name = n;
+  }
+  return name;
+}
+function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+function ageYMD(birth, today) { /* 満年齢を○歳○か月○日で。未来の生年月日は null */
+  if (!birth || !today || birth > today) return null;
+  const bm = birth.getUTCMonth(), bd = birth.getUTCDate();
+  /* その年の誕生日（2月29日生まれは、うるう年でない年は3月1日） */
+  const anniversary = y => (bm === 1 && bd === 29 && !isLeapYear(y))
+    ? new Date(Date.UTC(y, 2, 1)) : new Date(Date.UTC(y, bm, bd));
+  let years = today.getUTCFullYear() - birth.getUTCFullYear();
+  if (today < anniversary(today.getUTCFullYear())) years--;
+  const base = anniversary(birth.getUTCFullYear() + years);
+  /* base に月を足す（月末に無い日はその月の末日に寄せる） */
+  const addMonths = n => {
+    const y = base.getUTCFullYear(), m = base.getUTCMonth() + n;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(base.getUTCDate(), last)));
+  };
+  let months = 0;
+  while (months < 11 && addMonths(months + 1) <= today) months++;
+  return { years, months, days: daysBetween(addMonths(months), today) };
+}
+const BIORHYTHM_CYCLES = [23, 28, 33]; /* 身体・感情・知性 */
+function biorhythmValue(days, cycle) { /* 生まれた日からの日数→ -1〜+1 */
+  return Math.sin(2 * Math.PI * days / cycle);
+}
+function biorhythmAt(birth, target) {
+  const days = daysBetween(birth, target);
+  return BIORHYTHM_CYCLES.map(c => biorhythmValue(days, c));
 }
 
 /* ---------- 通貨（1単位＝何円か） ---------- */
@@ -3318,7 +3408,7 @@ function upUnitOptions(sel) {
 function upRenderList() {
   $("upList").innerHTML = upItems.map((it, i) => `
     <div class="upItem">
-      <div class="secT upHead"><span>${escAttr(upNameOf(it, i))}</span>${upItems.length > 2 ? `<button class="upDel" data-i="${i}">✕ 削除</button>` : ""}</div>
+      <div class="secT upHead"><span>${escAttr(upNameOf(it, i))}</span><button class="upDel" data-i="${i}"${upItems.length <= 1 ? " disabled" : ""}>✕ 削除</button></div>
       <div class="upRow">
         <div class="fld upFName"><label>商品名</label><input type="text" data-f="name" data-i="${i}" value="${escAttr(it.name)}" placeholder="商品${i + 1}"></div>
         <div class="fld upFPrice"><label>値段（円）</label><input type="number" step="any" inputmode="decimal" data-f="price" data-i="${i}" value="${escAttr(it.price)}"></div>
@@ -3342,6 +3432,7 @@ function upRenderList() {
     upRenderResults();
   }));
   $$("#upList .upDel").forEach(b => b.addEventListener("click", () => {
+    if (upItems.length <= 1) return; /* 最後の1つは消せない（ボタン自体は常時表示） */
     upItems.splice(+b.dataset.i, 1);
     upRenderList();
     upRenderResults();
@@ -3406,16 +3497,16 @@ function upRenderSummary(a) {
     idx.forEach((i, pos) => {
       if (pos === 0 || Math.abs(a.ups[i] - a.ups[idx[pos - 1]]) >= 1e-9) rank = pos + 1; /* 同額は同順位 */
       const isBest = a.best.includes(i);
-      let v = upYenStr(a.ups[i]);
+      let v = `<span class="nw">${upYenStr(a.ups[i])}</span>`;
       if (idx.length >= 2) {
         if (isBest) {
           v += " ・ 最安";
-          if (max > a.ups[i]) v += "（約" + upPctStr((max - a.ups[i]) / max * 100) + "%お得）";
+          if (max > a.ups[i]) v += `<span class="nw">（約${upPctStr((max - a.ups[i]) / max * 100)}%お得）</span>`;
         } else if (a.ups[i] > min) {
-          v += "（最安より約" + upPctStr((a.ups[i] - min) / min * 100) + "%高い）";
+          v += `<span class="nw">（最安より約${upPctStr((a.ups[i] - min) / min * 100)}%高い）</span>`;
         }
       }
-      const k = rank + "位 " + escAttr(upNameOf(upItems[i], i)) + (multi ? "" : "（100" + base + "あたり）");
+      const k = rank + "位 " + escAttr(upNameOf(upItems[i], i)) + (multi ? "" : `<span class="nw">（100${base}あたり）</span>`);
       html += `<div class="row${isBest ? " best" : ""}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
     });
   });
@@ -3437,7 +3528,7 @@ function upRenderSummary(a) {
     const min = a.ups[a.best[0]];
     if (Math.abs(max - min) < 1e-9) { bestEl.textContent = "同じ単価です"; return; }
     if (a.best.length === 1) {
-      bestEl.textContent = names[0] + "（約" + upPctStr((max - min) / max * 100) + "%お得）";
+      bestEl.innerHTML = escAttr(names[0]) + `<span class="nw">（約${upPctStr((max - min) / max * 100)}%お得）</span>`;
       return;
     }
   }
@@ -3469,6 +3560,71 @@ function hmsFormat(totalSec) { /* 秒 → 「H時間MM分SS秒」（時間は24�
   const m = Math.floor(t / 60); const s = t - m * 60;
   return sign + h + "時間" + String(m).padStart(2, "0") + "分" + String(s).padStart(2, "0") + "秒";
 }
+function bioPctStr(v) { /* バイオリズムの値を「+72%」の形に */
+  const n = Math.round(v * 100);
+  return (n > 0 ? "+" : "") + n + "%";
+}
+function renderBioGraph(birth, today) { /* 今日を中心に前後14日の折れ線（SVG） */
+  const W = 320, H = 118, x0 = 34, x1 = 306, cy = 54, amp = 38, span = 14;
+  const x = off => x0 + (off + span) / (span * 2) * (x1 - x0);
+  const y = v => cy - v * amp;
+  const classes = ["bioP", "bioE", "bioI"];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="バイオリズムのグラフ（今日を中心に前後14日）">`;
+  s += `<line class="bioGrid" x1="${x0}" y1="${y(1)}" x2="${x1}" y2="${y(1)}"/>`;
+  s += `<line class="bioZero" x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}"/>`;
+  s += `<line class="bioGrid" x1="${x0}" y1="${y(-1)}" x2="${x1}" y2="${y(-1)}"/>`;
+  s += `<line class="bioToday" x1="${x(0)}" y1="${y(1)}" x2="${x(0)}" y2="${y(-1)}"/>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${y(1) + 3}" text-anchor="end">+100</text>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${cy + 3}" text-anchor="end">0</text>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${y(-1) + 3}" text-anchor="end">-100</text>`;
+  s += `<text class="bioText" x="${x0}" y="${H - 4}">14日前</text>`;
+  s += `<text class="bioText" x="${x(0)}" y="${H - 4}" text-anchor="middle">今日</text>`;
+  s += `<text class="bioText" x="${x1}" y="${H - 4}" text-anchor="end">14日後</text>`;
+  BIORHYTHM_CYCLES.forEach((cycle, i) => {
+    const pts = [];
+    for (let off = -span; off <= span; off++) {
+      const v = biorhythmValue(daysBetween(birth, today) + off, cycle);
+      pts.push(x(off).toFixed(1) + "," + y(v).toFixed(1));
+    }
+    s += `<polyline class="bioLine ${classes[i]}" points="${pts.join(" ")}"/>`;
+    s += `<circle class="bioDot ${classes[i]}" cx="${x(0)}" cy="${y(biorhythmValue(daysBetween(birth, today), cycle)).toFixed(1)}" r="3"/>`;
+  });
+  s += "</svg>";
+  $("bioGraph").innerHTML = s;
+}
+function birthCalc() {
+  const raw = $("birthDate").value;
+  const birth = parseDateStr(raw);
+  const ids = ["birthAge", "birthEto", "birthStone", "birthZodiac",
+    "bioPhysical", "bioEmotional", "bioIntellectual"];
+  /* 存在しない日付（2月31日など）は弾く */
+  const valid = birth && raw ===
+    birth.getUTCFullYear() + "-" + String(birth.getUTCMonth() + 1).padStart(2, "0") +
+    "-" + String(birth.getUTCDate()).padStart(2, "0");
+  if (!valid) {
+    ids.forEach(id => { $(id).textContent = "―"; });
+    $("bioGraph").innerHTML = "";
+    return;
+  }
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const age = ageYMD(birth, today);
+  $("birthAge").textContent = age
+    ? age.years + "歳" + age.months + "か月" + age.days + "日" : "まだ生まれていません";
+  $("birthEto").textContent = etoOf(birth.getUTCFullYear()) + "年";
+  $("birthStone").textContent = birthstoneOf(birth.getUTCMonth() + 1);
+  $("birthZodiac").textContent = zodiacOf(birth.getUTCMonth() + 1, birth.getUTCDate());
+  if (age) {
+    const bio = biorhythmAt(birth, today);
+    $("bioPhysical").textContent = bioPctStr(bio[0]);
+    $("bioEmotional").textContent = bioPctStr(bio[1]);
+    $("bioIntellectual").textContent = bioPctStr(bio[2]);
+    renderBioGraph(birth, today);
+  } else {
+    ["bioPhysical", "bioEmotional", "bioIntellectual"].forEach(id => { $(id).textContent = "―"; });
+    $("bioGraph").innerHTML = "";
+  }
+}
 function dateCalc() {
   const a = parseDateStr($("ddA").value), b = parseDateStr($("ddB").value);
   if (a && b) {
@@ -3497,9 +3653,10 @@ function dateCalc() {
     const tr = hmsOpV === "plus" ? ta + tb : ta - tb;
     $("hmsRes").textContent = hmsFormat(tr) + "（" + fmtVal(tr / 3600) + " 時間）";
   } else $("hmsRes").textContent = "時・分・秒を入れてください";
+  birthCalc();
 }
 ["ddA", "ddB", "daBase", "daDays", "waDate", "wgEra", "wgYear", "wgMonth", "wgDay",
- "hA", "mA", "sA", "hB", "mB", "sB"].forEach(id => {
+ "birthDate", "hA", "mA", "sA", "hB", "mB", "sB"].forEach(id => {
   $(id).addEventListener("input", dateCalc);
   $(id).addEventListener("change", dateCalc);
 });
