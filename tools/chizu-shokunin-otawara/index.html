@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地図職人 〜大田原3D〜 Ver.20261210-12</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <header id="titlebar">
+    <div>
+      <h1>地図職人 <span>〜大田原3D〜</span></h1>
+      <p>栃木県大田原市 オフライン3D地図・防災対応 Ver.20261210-12</p>
+    </div>
+    <div id="modeBtns">
+      <button id="mode3d" type="button" class="active">3D</button>
+      <button id="mode2d" type="button">平面（2D）</button>
+      <button id="panelToggle" type="button" title="左メニューの表示／非表示">メニュー非表示</button>
+    </div>
+  </header>
+
+  <aside id="panel">
+    <button type="button" id="panelHide" title="メニューを隠して地図を広く見る">✕ 隠す</button>
+    <details>
+      <summary>災害情報レイヤー</summary>
+      <div class="body">
+        <label><input type="checkbox" id="lyFloodMax"> 洪水浸水想定（想定最大規模）</label>
+        <label><input type="checkbox" id="lyFloodPlan"> 洪水浸水想定（計画規模）</label>
+        <label><input type="checkbox" id="lyDosha"> 土砂災害警戒区域・特別警戒区域</label>
+        <label><input type="checkbox" id="lyShelters"> 避難場所・避難所</label>
+        <label><input type="checkbox" id="lyFacilities"> 企業・お店・公共施設・学校の名前</label>
+        <label><input type="checkbox" id="lyBasho"> 芭蕉の句碑（10か所）</label>
+        <label><input type="checkbox" id="lyVolcano"> 那須岳火山ハザード（模式図）</label>
+        <div class="legend" id="floodLegend">
+          <strong>浸水深の目安</strong>
+          <span><i style="background:#f7f5a9"></i>0.5m未満</span>
+          <span><i style="background:#ffd8c0"></i>0.5〜3.0m</span>
+          <span><i style="background:#ffb7b7"></i>3.0〜5.0m</span>
+          <span><i style="background:#ff9191"></i>5.0〜10.0m</span>
+          <span><i style="background:#f285c9"></i>10.0〜20.0m</span>
+          <span><i style="background:#dc7adc"></i>20.0m以上</span>
+        </div>
+        <div class="legend">
+          <strong>土砂災害</strong>
+          <span><i style="background:#fae600"></i>急傾斜 警戒</span>
+          <span><i style="background:#fa2800"></i>急傾斜 特別警戒</span>
+          <span><i style="background:#e6c832"></i>土石流 警戒</span>
+          <span><i style="background:#a50021"></i>土石流 特別警戒</span>
+          <span><i style="background:#ff9900"></i>地すべり 警戒</span>
+        </div>
+        <p class="small warn">表示は公表データに基づく目安です。実際の避難判断は、大田原市・気象庁の公式情報と避難指示に従ってください。</p>
+      </div>
+    </details>
+    <details>
+      <summary>災害シミュレーション</summary>
+      <div class="body">
+        <label>種類
+          <select id="simType">
+            <option value="flood">洪水浸水シミュレーション</option>
+            <option value="quake">地震被害想定（栃木県調査）</option>
+            <option value="past">過去の災害（2011地震・2019台風）</option>
+          </select>
+        </label>
+        <div id="simFlood">
+          <label>規模
+            <select id="simFloodScale">
+              <option value="max">想定最大規模</option>
+              <option value="plan">計画規模</option>
+            </select>
+          </label>
+          <label class="slider">浸水の進み具合 <span id="simLevelVal">表示なし</span>
+            <input type="range" id="simLevel" min="0" max="6" step="1" value="0">
+          </label>
+          <div class="btnrow">
+            <button type="button" id="simPlay">再生</button>
+            <button type="button" id="simPause">一時停止</button>
+            <button type="button" id="simStop">停止・消去</button>
+          </div>
+          <label>再生速度
+            <select id="simSpeed">
+              <option value="1600">ゆっくり</option>
+              <option value="900" selected>標準</option>
+              <option value="450">速い</option>
+            </select>
+          </label>
+          <div id="simTime" class="small"></div>
+          <p class="small">川の水が増えて氾濫し、浸水が広がる様子の目安アニメーションです。浸水深の浅い区域から順に色が付きます。実際の浸水の時間経過・到達時刻を示すものではありません。避難判断は自治体・気象庁の公式情報に従ってください。</p>
+        </div>
+        <div id="simQuake" hidden>
+          <label>想定地震
+            <select id="simScenario"></select>
+          </label>
+          <div id="scenarioInfo" class="small"></div>
+        </div>
+        <div id="simPast" hidden>
+          <div id="pastInfo" class="small"></div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>最新情報（オンライン取得・公式リンク）</summary>
+      <div class="body">
+        <p class="small">この地図はオフラインで動きます。最新情報の取得と公式リンクは、インターネット接続時のみ使えます。更新ボタンを押したときだけ通信します。取得できないときは古い情報を現在の警報として表示しません。</p>
+        <div class="btnrow">
+          <button type="button" id="fetchAll">🔄 最新情報に更新（天気・地震・台風・大雨洪水・アメダス・雨雲・熊/不審者）</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" id="fetchQuake">地震情報</button>
+          <button type="button" id="fetchTyphoon">台風情報</button>
+          <button type="button" id="fetchWarning">大雨・洪水の警報注意報</button>
+          <button type="button" id="fetchForecast">天気予報（栃木県）</button>
+          <button type="button" id="fetchAmedas">アメダス観測値</button>
+          <button type="button" id="fetchNowcast">雨雲レーダー</button>
+        </div>
+        <p class="small">緊急地震速報は、気象庁の電文を中継する非公式サービス（Wolfx）から取得します。遅延・欠損があり得るため、身を守る判断は気象庁・NHK・自治体の公式発表で行ってください。河川水位は無料の公式公開データで安定取得できなかったため、下の「川の防災情報」リンクで確認してください。</p>
+        <h3>雨雲レーダー（気象庁ナウキャスト）</h3>
+        <div id="nowcastBox" class="small">
+          <div style="border:1px solid #999;background:#eef4fb;padding:10px;max-width:256px;box-sizing:border-box">未取得です。上の「雨雲レーダー」ボタン、または「🔄 最新情報に更新」を押すと、大田原市中心（約55km四方）の雨雲画像を取得してここに表示します（インターネット接続時のみ）。色が付いた所が雨雲です。雨雲が無いときは地図だけが表示され、「雨雲はありません」と出ます。</div>
+        </div>
+        <div id="onlineInfo" class="small">未取得です。</div>
+        <h3>雨雲・台風を3D表示</h3>
+        <p class="small">気象庁の雨雲（ナウキャスト：過去1時間〜1時間先を5分ごと、降水短時間予報：15時間先まで1時間ごと）を3D地図の上空に重ねて、アニメーション再生できます。台風があるときは現在位置・予報円・進路も表示します。出典：気象庁（取得時刻・対象時刻を表示）。</p>
+        <div class="btnrow">
+          <button type="button" id="fetchRain3d">🌧 雨雲・台風を3D表示（取得）</button>
+          <button type="button" id="rainPlay" disabled>▶ 再生</button>
+          <button type="button" id="rainHide" disabled>消す</button>
+        </div>
+        <label class="small">時刻 <input type="range" id="rainSlider" min="0" max="0" value="0" disabled style="width:100%"></label>
+        <div id="rainInfo" class="small">未取得です。上のボタンで取得してください（インターネット接続時のみ）。</div>
+        <div class="btnrow">
+          <button type="button" id="typhoonPlay" disabled>🌀 台風の動きを再生</button>
+          <button type="button" id="typhoonFly" disabled>台風の位置へ移動</button>
+        </div>
+        <div id="typhoonInfo" class="small"></div>
+        <h3>地震を震度の色で表示</h3>
+        <p class="small">気象庁の最近の地震を、震源（×印）と各地の観測地点を震度の色で地図に表示します。更新ボタンを押すたびに最新を取り込みます。</p>
+        <div class="btnrow">
+          <button type="button" id="fetchQuakeMap">地震を震度の色で表示（取得）</button>
+          <button type="button" id="quakeFly" disabled>震源へ移動</button>
+        </div>
+        <label class="small">地震を選ぶ <select id="quakeSelect" style="width:100%"></select></label>
+        <div id="quakeLegend" class="small"></div>
+        <div id="quakeMapInfo" class="small">未取得です。</div>
+        <h3>熊・イノシシ・不審者情報</h3>
+        <p class="small">公式の公開データ形式（API）が無いため、更新ボタンでは取得を試み、取れない場合は公式リンク案内と手動登録で対応します。情報の時点・出典を必ず確認してください。古い目撃情報を現在の出没として扱わないでください。</p>
+        <div class="btnrow">
+          <button type="button" id="fetchWild">熊・イノシシ・不審者情報を更新（取得を試みる）</button>
+        </div>
+        <div id="wildInfo" class="small">未取得です。</div>
+        <div class="linklist">
+          <a href="https://www.pref.tochigi.lg.jp/keisatu/n11/seikatu/mailsystem.html" target="_blank" rel="noopener">栃木県警察 ルリちゃん安全メール（不審者・熊情報の配信登録）</a>
+          <a href="https://www.pref.tochigi.lg.jp/keisatu/n11/hanyoku/20250123.html" target="_blank" rel="noopener">栃木県警察防犯アプリ「とちぎポリス」（不審者・アニマル情報マップ）</a>
+          <a href="https://www.city.ohtawara.tochigi.jp/" target="_blank" rel="noopener">大田原市公式ホームページ（お知らせ）</a>
+          <a href="https://www.shimotsuke.co.jp/feature/special/town-accident/%E5%A4%A7%E7%94%B0%E5%8E%9F%E5%B8%82" target="_blank" rel="noopener">下野新聞デジタル 大田原市の事件事故・地域安全情報</a>
+        </div>
+        <label class="small"><input type="checkbox" id="lyWild"> 熊・イノシシ・不審者・冠水ピンを地図に表示</label>
+        <label class="small"><input type="checkbox" id="wildPast"> 過去の目撃情報（参考・出典付き）を表示</label>
+        <h4>手動登録（この端末に保存）</h4>
+        <p class="small">種類とメモを入れて「登録モード」を押し、地図をクリックするとその場所にピンを登録できます。</p>
+        <label class="small">種類 <select id="wildType">
+          <option value="熊">🐻 熊</option><option value="イノシシ">🐗 イノシシ</option>
+          <option value="不審者">⚠ 不審者</option><option value="冠水">🌊 冠水（道路）</option><option value="その他">その他</option>
+        </select></label>
+        <label class="small">メモ <input type="text" id="wildMemo" placeholder="例：12/9 朝 目撃" style="width:100%"></label>
+        <div class="btnrow">
+          <button type="button" id="wildAddMode">📍 登録モード（地図をクリック）</button>
+          <button type="button" id="wildClear">手動ピンを全部消す</button>
+        </div>
+        <div id="wildList" class="small"></div>
+        <h3>雷・落雷・ひょう・強風・冠水</h3>
+        <p class="small">雷ナウキャスト（雷活動度、現在〜1時間先）を地図に重ね、雷注意報・強風注意報などは警報・注意報から取り込みます。ひょう（降雹）の直接の公開データは無いため、雷・大雨の情報と公式リンクで確認してください。道路の冠水も地点ごとの公開APIが無いため、公式リンク＋上の手動登録（種類「冠水」）で対応します。</p>
+        <div class="btnrow">
+          <button type="button" id="fetchThunder">⚡ 雷ナウキャスト表示／消す</button>
+          <button type="button" id="fetchWindHail">雷・強風・ひょう注意情報を取得</button>
+        </div>
+        <div id="thunderInfo" class="small">未取得です。</div>
+        <div class="linklist">
+          <a href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener">気象庁 雨雲・雷の動き（ナウキャスト）</a>
+          <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁 警報・注意報（雷・強風・竜巻）</a>
+          <a href="https://www.river.go.jp/" target="_blank" rel="noopener">国土交通省 川の防災情報（河川・冠水の目安）</a>
+          <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">国土交通省 ハザードマップポータル（浸水想定）</a>
+          <a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター（通行止め等）</a>
+        </div>
+        <div class="linklist">
+          <a href="https://www.jma.go.jp/bosai/map.html" target="_blank" rel="noopener">気象庁 防災情報（警報・キキクル・雨雲レーダー）</a>
+          <a href="https://www.jma.go.jp/bosai/quake/" target="_blank" rel="noopener">気象庁 地震情報</a>
+          <a href="https://www.jma.go.jp/bosai/typhoon/" target="_blank" rel="noopener">気象庁 台風情報</a>
+          <a href="https://www.river.go.jp/" target="_blank" rel="noopener">国土交通省 川の防災情報（河川水位・雨量）</a>
+          <a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">国土交通省 ハザードマップポータルサイト</a>
+          <a href="https://www.city.ohtawara.tochigi.jp/docs/2013082770929/" target="_blank" rel="noopener">大田原市 防災情報</a>
+          <a href="https://www.city.ohtawara.tochigi.jp/docs/2013082767868/" target="_blank" rel="noopener">大田原市 指定緊急避難場所・指定避難所一覧</a>
+          <a href="https://www.pref.tochigi.lg.jp/bousai/" target="_blank" rel="noopener">栃木県 防災ポータル</a>
+          <a href="https://www.fdma.go.jp/" target="_blank" rel="noopener">消防庁</a>
+          <a href="https://www.bousai.go.jp/" target="_blank" rel="noopener">内閣府 防災情報</a>
+          <a href="https://www.bosai.go.jp/" target="_blank" rel="noopener">防災科学技術研究所</a>
+          <a href="https://teideninfo.tepco.co.jp/" target="_blank" rel="noopener">東京電力 停電情報</a>
+          <a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター</a>
+          <a href="https://www.jreast.co.jp/unkou/" target="_blank" rel="noopener">JR東日本 運行情報</a>
+          <a href="https://www.jma.go.jp/bosai/volcano/" target="_blank" rel="noopener">気象庁 火山情報（那須岳）</a>
+          <a href="https://www.wbgt.env.go.jp/" target="_blank" rel="noopener">環境省 熱中症予防情報</a>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>PM2.5・花粉</summary>
+      <div class="body">
+        <label><input type="checkbox" id="lyAir"> PM2.5地点を地図に表示</label>
+        <div id="airInfo" class="small">読み込み中…</div>
+        <div class="btnrow">
+          <button type="button" id="fetchAir">最新のPM2.5予測を取得（オンライン）</button>
+        </div>
+        <div class="small">
+          <strong>花粉の季節の目安</strong>：スギ（2〜4月）、ヒノキ（3〜5月）、イネ科（5〜8月）、ブタクサ・ヨモギ（8〜10月）。<br>
+          花粉の実測・予測は日本向け無料APIで取得できなかったため、公式・専門サイトで確認してください。
+        </div>
+        <div class="linklist">
+          <a href="https://soramame.env.go.jp/" target="_blank" rel="noopener">環境省 大気汚染物質広域監視システム（そらまめくん）</a>
+          <a href="https://tenki.jp/pollen/" target="_blank" rel="noopener">tenki.jp 花粉情報</a>
+          <a href="https://weathernews.jp/s/pollen/" target="_blank" rel="noopener">ウェザーニュース 花粉情報</a>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>避難支援・備え</summary>
+      <div class="body">
+        <div class="btnrow">
+          <button type="button" id="locateBtn">現在地を表示</button>
+          <button type="button" id="nearestBtn">中心から近い避難場所</button>
+        </div>
+        <div id="evacInfo" class="small">地図をクリックすると、その地点の災害リスクと近い避難場所を表示します。</div>
+        <label>移動方法
+          <select id="moveSpeed">
+            <option value="80">徒歩（分速80m）</option>
+            <option value="50">高齢者・子供連れ（分速50m）</option>
+            <option value="40">車いす（分速40m）</option>
+            <option value="250">自転車（分速250m）</option>
+          </select>
+        </label>
+        <hr>
+        <strong>避難所までの道路ルート再生</strong>
+        <p class="small">地図をクリックした地点（または現在地・地図中心）から、近い避難場所まで、同梱の道路ネットワークで経路探索した道路沿いのルートを表示します。再生ボタンでピンがルート上を移動し、ピンのところに移動距離と時間を表示します（オフライン動作。一方通行・通行規制・道路状況は未反映の目安です）。</p>
+        <label>移動手段（速度は目安・一定速度で計算）
+          <select id="evacMode">
+            <option value="walk">🚶 徒歩（約4km/h）</option>
+            <option value="bike">🚲 自転車（約15km/h）</option>
+            <option value="car">🚗 自動車（約35km/h）</option>
+          </select>
+        </label>
+        <div class="btnrow">
+          <button type="button" id="evacPlay" disabled>▶ 再生</button>
+          <button type="button" id="evacStop" disabled>■ 停止</button>
+          <select id="evacPlaySpeed" title="再生速度" style="flex:1">
+            <option value="10">再生速度 10倍</option>
+            <option value="30">再生速度 30倍</option>
+            <option value="60" selected>再生速度 60倍</option>
+            <option value="120">再生速度 120倍</option>
+            <option value="300">再生速度 300倍</option>
+            <option value="600">再生速度 600倍</option>
+          </select>
+        </div>
+        <label><input type="checkbox" id="evacFollow" checked> ピンに地図を追従させる</label>
+        <input type="range" id="evacSeek" min="0" max="1000" value="0" step="1" style="width:100%" disabled title="ルートの位置">
+        <div id="evacPlayInfo" class="small">地図をクリックすると、近い避難場所への道路ルートを表示します。</div>
+        <hr>
+        <strong>備蓄の目安計算</strong>
+        <label>家族人数 <input id="stockPeople" type="number" min="1" max="20" value="4"></label>
+        <label>日数
+          <select id="stockDays"><option>3</option><option selected>7</option><option>14</option></select>
+        </label>
+        <button type="button" id="stockCalc">計算する</button>
+        <div id="stockInfo" class="small"></div>
+        <hr>
+        <strong>非常持ち出し・備蓄チェック</strong>
+        <div id="checklist" class="checklist"></div>
+        <hr>
+        <strong>家族の避難メモ（この端末に保存）</strong>
+        <label>集合場所 <input id="memoPlace" type="text" placeholder="例：○○小学校 校庭"></label>
+        <label>避難先 <input id="memoShelter" type="text" placeholder="例：○○公民館"></label>
+        <label>緊急連絡先 <input id="memoContact" type="text" placeholder="例：家族 090-xxxx-xxxx"></label>
+        <label>メモ <input id="memoNote" type="text" placeholder="持病・薬・ペットなど"></label>
+        <button type="button" id="memoSave">保存する</button>
+        <p class="small">災害用伝言ダイヤル <strong>171</strong>／Web171（https://www.web171.jp/）も家族で確認しておきましょう。</p>
+      </div>
+    </details>
+    <details>
+      <summary>災害別の行動・用語解説</summary>
+      <div class="body small" id="guideBox"></div>
+    </details>
+    <details>
+      <summary>表示レイヤー</summary>
+      <div class="body">
+        <label><input type="checkbox" id="lyTerrain" checked> 地形（標高の起伏）</label>
+        <label><input type="checkbox" id="lyBuildings" checked> 家・建物（3D）</label>
+        <label><input type="checkbox" id="lyAddress"> 家の住所ラベル</label>
+        <label><input type="checkbox" id="lyBanchi"> 建物の番地（拡大時）</label>
+        <label><input type="checkbox" id="lyRoadNames"> 道路の名前</label>
+        <label><input type="checkbox" id="lyRiverNames"> 川の名前</label>
+        <label><input type="checkbox" id="lyDistricts" checked> 地区の名前</label>
+        <label><input type="checkbox" id="lyRoads" checked> 道路</label>
+        <label><input type="checkbox" id="lyRivers" checked> 川・水面</label>
+        <label><input type="checkbox" id="lyBoundary" checked> 大田原市の境界</label>
+      </div>
+    </details>
+    <details>
+      <summary>見え方・表示設定</summary>
+      <div class="body">
+        <label class="slider">高低差の強調 <span id="exVal">1.6倍</span>
+          <input type="range" id="exaggeration" min="0.5" max="4" step="0.1" value="1.6">
+        </label>
+        <label class="slider">建物の高さ <span id="bhVal">1.0倍</span>
+          <input type="range" id="buildingHeight" min="0.5" max="3" step="0.1" value="1">
+        </label>
+        <div class="btnrow">
+          <button type="button" data-view="city">市街地</button>
+          <button type="button" data-view="all">市全体</button>
+          <button type="button" data-view="kurobane">黒羽</button>
+          <button type="button" data-view="yuzukami">湯津上</button>
+          <button type="button" data-view="east">東部・八溝山系</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" id="northBtn">北を上にする</button>
+          <button type="button" id="topBtn">真上から見る</button>
+          <button type="button" id="fullBtn">全画面</button>
+        </div>
+        <label><input type="checkbox" id="darkMode"> ダークモード（パネル）</label>
+        <label><input type="checkbox" id="bigText"> 文字を大きく</label>
+        <label><input type="checkbox" id="contrastMode"> 高コントラスト</label>
+        <div class="btnrow">
+          <button type="button" id="exportCsv">避難場所CSV出力</button>
+          <button type="button" id="exportJson">災害情報JSON出力</button>
+          <button type="button" id="printBtn">印刷・PDF</button>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>観光地・芭蕉の句碑へ飛ぶ</summary>
+      <div class="body">
+        <label>観光地
+          <select id="tourSelect"><option value="">選ぶとその場所へ飛びます</option></select>
+        </label>
+        <label>芭蕉の句碑（10か所）
+          <select id="bashoSelect"><option value="">選ぶとその場所へ飛びます</option></select>
+        </label>
+        <p class="small">観光地はOpenStreetMapに登録された市内の観光施設・博物館・公園・神社寺院等です。位置は登録情報のため、現況と異なる場合があります。</p>
+      </div>
+    </details>
+    <details>
+      <summary>コース（サイクリング・ドライブ・観光・散歩）</summary>
+      <div class="body">
+        <label>コースを選ぶとルートを表示して飛びます
+          <select id="courseSelect"><option value="">コースを選んでください</option></select>
+        </label>
+        <div class="btnrow"><button type="button" id="courseClear">コース表示を消す</button></div>
+        <div id="courseInfo" class="small">公開情報の経由地を道路沿いに結んだ近似再現です。出典はコースごとに表示します。</div>
+        <label>移動手段（速度は目安・一定速度で計算）
+          <select id="courseMode">
+            <option value="walk">🚶 徒歩（約4km/h）</option>
+            <option value="bike">🚲 自転車（約15km/h）</option>
+            <option value="car">🚗 自動車（約35km/h）</option>
+          </select>
+        </label>
+        <div class="btnrow">
+          <button type="button" id="coursePlay" disabled>▶ 再生</button>
+          <button type="button" id="courseStop" disabled>■ 停止</button>
+          <select id="coursePlaySpeed" title="再生速度" style="flex:1">
+            <option value="10">再生速度 10倍</option>
+            <option value="30">再生速度 30倍</option>
+            <option value="60">再生速度 60倍</option>
+            <option value="120" selected>再生速度 120倍</option>
+            <option value="300">再生速度 300倍</option>
+            <option value="600">再生速度 600倍</option>
+          </select>
+        </div>
+        <label><input type="checkbox" id="courseFollow" checked> ピンに地図を追従させる</label>
+        <input type="range" id="courseSeek" min="0" max="1000" value="0" step="1" style="width:100%" disabled title="コースの位置">
+        <div id="coursePlayInfo" class="small">コースを選ぶと、再生ボタンで目印のピンがルート上を移動します。移動距離と経過時間（残り距離・残り時間も）を表示します。</div>
+        <canvas id="courseProfile" width="320" height="96" style="width:100%;background:#f4f8fc;border:1px solid #c9d8e8;border-radius:6px;display:none"></canvas>
+      </div>
+    </details>
+    <details>
+      <summary>距離を測る</summary>
+      <div class="body">
+        <div class="btnrow">
+          <button type="button" id="measureBtn">距離計測を開始</button>
+          <button type="button" id="measureUndo">最後の点を消す</button>
+          <button type="button" id="measureClear">全部消す</button>
+        </div>
+        <label><input type="checkbox" id="measureClose"> 最初の点と最後の点をつなぐ（周回）</label>
+        <div id="measureInfo" class="small">「距離計測を開始」を押してから地図をクリックすると点が打てます。点を増やすと折れ線になり、道路に沿って曲げて測れます。2点だけなら直線距離です。</div>
+      </div>
+    </details>
+    <details>
+      <summary>場所を検索</summary>
+      <div class="body">
+        <input id="search" type="search" placeholder="地区名・住所・建物名・避難場所名" autocomplete="off">
+        <div id="searchResults"></div>
+      </div>
+    </details>
+    <details>
+      <summary>選択した場所</summary>
+      <div class="body" id="info">地図をクリックすると、住所・標高・災害リスク・近い避難場所を表示します。</div>
+    </details>
+
+    <details>
+      <summary>写真地図・淡色地図・ハザードタイル（オンライン時のみ）</summary>
+      <div class="body">
+        <p class="small">基本の地図はオフラインで動きます。航空写真・淡色地図・重ねるハザードマップのタイルは、インターネット接続時のみ取得して重ねます。取得できないときはその旨を表示し、地図自体はオフラインのまま使えます。</p>
+        <label><input type="checkbox" id="ptPhoto"> 航空写真（地理院 全国最新写真）</label>
+        <label><input type="checkbox" id="ptPale"> 淡色地図（地理院タイル）</label>
+        <label>ハザードタイル（重ねるハザードマップ）
+          <select id="ptHazardTile">
+            <option value="floodL2">洪水浸水想定（想定最大規模）</option>
+            <option value="floodL1">洪水浸水想定（計画規模）</option>
+            <option value="hightide">高潮浸水想定</option>
+            <option value="tsunami">津波浸水想定</option>
+            <option value="dosekiryu">土砂災害警戒区域（土石流）</option>
+            <option value="kyukeisha">土砂災害警戒区域（急傾斜地）</option>
+            <option value="jisuberi">土砂災害警戒区域（地すべり）</option>
+          </select>
+        </label>
+        <div class="btnrow">
+          <button type="button" id="ptHazardTileBtn">ハザードタイルを表示</button>
+          <button type="button" id="ptTileClear">タイル表示を消す</button>
+        </div>
+        <label class="slider">同梱ハザードの透明度 <span id="ptHzOpacityVal">80%</span>
+          <input type="range" id="ptHzOpacity" min="0.1" max="1" step="0.05" value="0.8">
+        </label>
+        <div id="ptTileInfo" class="small">未取得です。上のチェック／ボタンを押すと取得します（オンライン時のみ）。色が付かない地域は、データ未掲載の場合があります（安全を意味しません）。</div>
+      </div>
+    </details>
+    <details>
+      <summary>海の情報（沿岸・海上／オンライン時のみ）</summary>
+      <div class="body">
+        <label>対象の沿岸地点
+          <select id="ptSeaPoint">
+            <option value="36.94,140.90">いわき沖（福島県）</option>
+            <option value="36.34,140.61">日立沖（茨城県）</option>
+            <option value="35.61,140.87">銚子沖（千葉県）</option>
+            <option value="35.44,139.64">横浜沖（神奈川県）</option>
+          </select>
+        </label>
+        <div class="btnrow"><button type="button" id="ptSeaBtn">海の情報を取得</button></div>
+        <div id="ptSeaInfo" class="small">未取得です。ボタンを押すと津波警報・注意報と波浪・海面水温を取得します（オンライン時のみ）。大田原市は内陸のため参考用です。</div>
+        <p class="small"><a href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/index.php" target="_blank" rel="noopener">気象庁 潮位表</a>（満潮・干潮）</p>
+      </div>
+    </details>
+    <details>
+      <summary>☄ 隕石衝突シミュレーション（天体職人連携）</summary>
+      <div class="body">
+        <label>プリセット
+          <select id="ptMetPreset">
+            <option value="">カスタム（下の数値を自分で設定）</option>
+            <option value="tokyo">東京湾・直径200m級（仮想）</option>
+            <option value="chelyabinsk">チェリャビンスク隕石（2013年・直径約19m）</option>
+            <option value="tunguska">ツングースカ大爆発（1908年・直径約60m）</option>
+            <option value="chicxulub">チクシュルーブ衝突（約6600万年前・直径約10km）</option>
+          </select>
+        </label>
+        <label>隕石の直径（m）<input type="number" id="ptMetD" value="200" min="1"></label>
+        <label>速度（km/s）<input type="number" id="ptMetV" value="17" min="1"></label>
+        <label>衝突角度（度・地表面から）<input type="number" id="ptMetA" value="45" min="1" max="90"></label>
+        <label>隕石の密度
+          <select id="ptMetRho">
+            <option value="1000">氷・彗星核（1,000 kg/m³）</option>
+            <option value="2700" selected>石質（2,700 kg/m³）</option>
+            <option value="3500">石質（高密度・3,500 kg/m³）</option>
+            <option value="7800">鉄質（7,800 kg/m³）</option>
+          </select>
+        </label>
+        <div class="btnrow">
+          <button type="button" id="ptMetPick">📍 地図をクリックして落下地点を指定</button>
+          <button type="button" id="ptMetRun">計算して表示</button>
+          <button type="button" id="ptMetClear">消去</button>
+        </div>
+        <div id="ptMetInfo" class="small">落下地点：未指定（初期値は大田原市の中心）。オフラインで計算できます。</div>
+      </div>
+    </details>
+    <details>
+      <summary>🌀 台風シミュレーション（過去の再現・想定）</summary>
+      <div class="body">
+        <label>過去の台風（気象庁ベストトラック）
+          <select id="ptTySel"></select>
+        </label>
+        <label class="slider">時刻 <input type="range" id="ptTyStep" min="0" max="0" value="0"></label>
+        <div class="btnrow">
+          <button type="button" id="ptTyPlay">▶ 再生</button>
+          <button type="button" id="ptTyClear">停止・消去</button>
+        </div>
+        <div id="ptTyInfo" class="small">台風を選ぶと経路を表示します（オフライン）。</div>
+        <label>想定台風：中心気圧（hPa）<input type="number" id="ptTyPres" value="950" min="870" max="1010"></label>
+        <label>最大風速域の半径（km）<input type="number" id="ptTyRmax" value="60" min="10" max="200"></label>
+        <div class="btnrow">
+          <button type="button" id="ptTyHypoPick">📍 地図をクリックして中心を指定</button>
+          <button type="button" id="ptTyHypoRun">風の範囲を表示</button>
+        </div>
+        <div id="ptTyHypoInfo" class="small">中心気圧から最大風速を推定し、暴風域・強風域の目安を表示します。</div>
+      </div>
+    </details>
+    <details>
+      <summary>🌋 火山噴火シミュレーション（降灰の簡易モデル）</summary>
+      <div class="body">
+        <label>火山<select id="ptVoSel"></select></label>
+        <label>噴煙柱の高さ（m）<input type="number" id="ptVoH" value="8000" min="500" step="500"></label>
+        <label>風向（灰が流れる向き・方位角°）<input type="number" id="ptVoDir" value="90" min="0" max="360"></label>
+        <label>風速（m/s）<input type="number" id="ptVoWind" value="15" min="0"></label>
+        <label>噴火の継続時間（時間）<input type="number" id="ptVoDur" value="3" min="0.5" step="0.5"></label>
+        <div class="btnrow">
+          <button type="button" id="ptVoPlay">▶ 降灰の広がりを再生</button>
+          <button type="button" id="ptVoRun">最終形を表示</button>
+          <button type="button" id="ptVoClear">消去</button>
+        </div>
+        <div id="ptVoInfo" class="small">火山と条件を設定すると、風下側へ灰が広がる範囲の目安を模式的に表示します（オフライン）。</div>
+      </div>
+    </details>
+    <details>
+      <summary>🌊 大洪水シミュレーション（地形から計算）</summary>
+      <div class="body">
+        <p class="small">同梱の標高データを使い、水位（標高）を上げたときに低地とつながっている範囲がどこまで浸かるかをその場で計算します（バスタブモデル＋連結性、オフライン）。</p>
+        <label>水の出どころ
+          <select id="ptFlSrc">
+            <option value="river">河川・低地（市内の最低標高付近）から</option>
+            <option value="point">地図をクリックした地点から</option>
+          </select>
+        </label>
+        <label>水位（標高 m）<input type="number" id="ptFlLevel" value="150" min="90" max="400"></label>
+        <div class="btnrow">
+          <button type="button" id="ptFlPick">📍 地図をクリックして出どころを指定</button>
+          <button type="button" id="ptFlRun">この水位で計算</button>
+          <button type="button" id="ptFlPlay">▶ 水位上昇を再生</button>
+          <button type="button" id="ptFlClear">消去</button>
+        </div>
+        <div id="ptFlInfo" class="small">「この水位で計算」を押すと浸水範囲を計算します。</div>
+      </div>
+    </details>
+    <details>
+      <summary>🗾 過去の災害再現カタログ</summary>
+      <div class="body">
+        <label>災害
+          <select id="ptPastSel">
+            <option value="tohoku2011">2011年 東日本大震災（東北地方太平洋沖地震）</option>
+            <option value="noto2024">2024年 能登半島地震</option>
+            <option value="kumamoto2016">2016年 熊本地震</option>
+            <option value="hanshin1995">1995年 阪神・淡路大震災</option>
+            <option value="ty1959">1959年 伊勢湾台風（台風シミュレーションで再現）</option>
+            <option value="ty2019">2019年 台風19号（台風シミュレーションで再現）</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="ptPastTsu" checked> 2011年：福島県沿岸の津波浸水範囲も表示</label>
+        <label class="slider">経過 <input type="range" id="ptPastStep" min="0" max="0" value="0"></label>
+        <div class="btnrow">
+          <button type="button" id="ptPastPlay">▶ 時系列を再生</button>
+          <button type="button" id="ptPastClear">停止・消去</button>
+        </div>
+        <div id="ptPastInfo" class="small">災害を選ぶと、本震と主な余震の震度分布を気象庁の観測記録そのままで表示します（オフライン）。</div>
+      </div>
+    </details>
+    <details>
+      <summary>📍 地点クエリ総括・県版データ（関東＋福島・栃木）</summary>
+      <div class="body">
+        <div class="btnrow"><button type="button" id="ptQueryBtn">📍 地点クエリ：OFF</button></div>
+        <div id="ptQueryInfo" class="small">地点クエリをONにして地図をクリックすると、その地点のハザード総括カードを表示します（オフライン）。</div>
+        <label>県（県版データ収録の8県）
+          <select id="ptPrefSel">
+            <option value="tochigi">栃木県</option>
+            <option value="ibaraki">茨城県</option>
+            <option value="fukushima">福島県</option>
+            <option value="gunma">群馬県</option>
+            <option value="saitama">埼玉県</option>
+            <option value="chiba">千葉県</option>
+            <option value="tokyo">東京都</option>
+            <option value="kanagawa">神奈川県</option>
+          </select>
+        </label>
+        <label>地震被害想定シナリオ<select id="ptPrefScen"></select></label>
+        <div class="btnrow">
+          <button type="button" id="ptPref2011">2011年 実績震度（市町村別）を表示</button>
+          <button type="button" id="ptPref2019">2019年 台風19号 被害（市町村別）を表示</button>
+          <button type="button" id="ptPrefVol">火山の想定範囲を表示</button>
+          <button type="button" id="ptPrefClear">表示を消す</button>
+        </div>
+        <div id="ptPrefInfo" class="small"></div>
+      </div>
+    </details>
+    <details>
+      <summary>災害シミュレーション栃木県版のデータ</summary>
+      <div class="body">
+        <p class="small">栃木県全域の公表データ（地震被害想定の市町別内訳、2011年実績震度、2019年台風被害の経過、県全域ハザード概要）を取り込んでいます（オフライン）。</p>
+        <label>想定地震（栃木県調査）<select id="ptSaigaiScen"></select></label>
+        <div class="btnrow">
+          <button type="button" id="ptSaigaiScenBtn">市町別建物被害の内訳を表示</button>
+          <button type="button" id="ptSaigaiEq">2011年 市町別実績震度</button>
+          <button type="button" id="ptSaigaiTy">2019年 台風19号 被害・経過</button>
+          <button type="button" id="ptSaigaiHz">県全域ハザードの概要</button>
+        </div>
+        <div id="ptSaigaiInfo" class="small"></div>
+      </div>
+    </details>
+    <details>
+      <summary>全国住所検索・自動更新（オンライン時のみ）</summary>
+      <div class="body">
+        <label>住所・地名（全国）<input type="text" id="ptSearchInput" placeholder="例：宇都宮市"></label>
+        <div class="btnrow"><button type="button" id="ptSearchBtn">検索</button></div>
+        <div id="ptSearchResults" class="small">国土地理院の住所検索を使います（オンライン時のみ）。大田原市外は地図データ範囲外のため座標のみ表示します。</div>
+        <label><input type="checkbox" id="ptAutoUpdate"> 最新情報を10分ごとに自動更新（オンライン時のみ）</label>
+        <div id="ptAutoInfo" class="small">自動更新OFF：更新ボタンを押したときだけ通信します。</div>
+      </div>
+    </details>
+    <details>
+      <summary>操作方法・出典・データ時点</summary>
+      <div class="body small">
+        <p>左ドラッグ：地図をつかんで移動／右ドラッグ・中ドラッグ・Shift（またはAlt・Ctrl）+左ドラッグ：360度回転・傾斜（3D）。右の⟲⟳ボタン、キーボード←→（回転）↑↓（傾斜）でも回せます。左メニューは右端ドラッグで幅調整、✕隠す／メニュー表示で出し入れできます<br>
+        ホイール：マウス位置を中心にズーム（家レベル〜広域）／右の＋－ボタン、キーボードの＋－でもズーム<br>
+        ダブルクリック：その場所を中心に拡大（Shift+ダブルクリックで縮小）<br>
+        平面（2D）は災害シミュレーション栃木県版のような普通の地図表示（淡い地面・白い道路・水色の川）です。ズームは家・建物の形がはっきり分かるレベル（カメラ距離約12m）まで拡大できます。スマホ・タブレット：1本指でつかんで移動、2本指ピンチでズーム、2本指をひねって360度回転、2本指上下スワイプで傾斜（3D）。右の⟲⟳（回転）・⤴⤵（傾斜）ボタンでも操作できます</p>
+        <p id="dataDates"></p>
+        <p>出典：国土地理院「地理院タイル（標高タイル・実験的ベクトルタイル）」を加工して作成／© OpenStreetMap contributors（ODbL）／国土交通省「位置参照情報」を加工して作成／国土交通省ハザードマップポータルサイト配信データ（洪水浸水想定区域・土砂災害警戒区域）を加工して作成／国土地理院「指定緊急避難場所・指定避難所データ」を加工して作成／栃木県「地震被害想定調査」／気象庁・栃木県公表値。</p>
+        <p>建物の高さは推定値です。住所は最寄りの街区代表点から付けた目安です。ハザード表示は約32m格子に変換した目安で、公式ハザードマップと境界がずれる場合があります。避難場所の開設状況・収容人数・設備は表示できません。実際の避難判断は自治体の公式情報・避難指示に従ってください。</p>
+      </div>
+    </details>
+  </aside>
+  <div id="panelResize" title="ドラッグでメニュー幅を調整（ダブルクリックで初期幅）"></div>
+
+  <div id="pinLabel" hidden></div>
+  <button type="button" id="compass" title="北を上にする"><span id="needle">▲<span>北</span></span></button>
+  <button type="button" id="homeBtn" title="初期位置に戻る">🏡</button>
+  <div id="zoomBtns">
+    <button type="button" id="zoomIn" title="拡大（家レベルまで）">＋</button>
+    <button type="button" id="zoomOut" title="縮小（広域まで）">－</button>
+    <button type="button" id="rotL" title="左へ15度回転（3D・360度回転可）">⟲</button>
+    <button type="button" id="rotR" title="右へ15度回転（3D・360度回転可）">⟳</button>
+    <button type="button" id="tiltUp" title="傾斜を浅く（真上に近づく）">⤴</button>
+    <button type="button" id="tiltDown" title="傾斜を深く（横から見る）">⤵</button>
+  </div>
+  <div id="opHint">左ドラッグ：移動 ／ <strong>右ドラッグ・Shift+左ドラッグ：回転・傾斜（3D）</strong> ／ ホイール：ズーム ／ タブレット：1本指 移動、2本指ひねり 回転、ピンチ ズーム、2本指上下 傾斜</div>
+  <div id="scalebar"><div id="scaleLine"></div><span id="scaleText"></span></div>
+  <div id="status"></div>
+  <footer id="credit">
+    <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
+    <span>2026年12月10日</span>
+    <span>出典：国土地理院・OpenStreetMap・国土交通省（加工して作成）</span>
+    <span class="warn">避難判断は自治体の公式情報に従ってください</span>
+  </footer>
+  <div id="rainBar" hidden>
+    <button type="button" id="rainPlayBottom" title="再生／一時停止">▶</button>
+    <div class="rainBarMain">
+      <div id="rainTimeLabel">雨雲 未取得</div>
+      <input type="range" id="rainSliderBottom" min="0" max="0" value="0">
+      <div class="rainScale"><span>60分前</span><span>現在</span><span>+1時間</span><span>+15時間</span></div>
+    </div>
+    <button type="button" id="rainCloseBottom" title="雨雲表示を消す">✖</button>
+  </div>
+  <div id="rainLegend" hidden>
+    <div><span style="background:#a21caf"></span>80 猛雨</div>
+    <div><span style="background:#dc2626"></span>50 豪雨</div>
+    <div><span style="background:#f97316"></span>30</div>
+    <div><span style="background:#facc15"></span>10 強雨</div>
+    <div><span style="background:#2563eb"></span>5</div>
+    <div><span style="background:#7dd3fc"></span>1 雨</div>
+    <div class="small">(mm/h)</div>
+  </div>
+  <div id="loading">地図データを読み込んでいます…</div>
+</div>
+<script src="js/three.min.js"></script>
+<script src="data/mapdata.js"></script>
+<script src="data/disasterdata.js"></script>
+<script src="data/poidata.js"></script>
+<script src="data/airdata.js"></script>
+<script src="data/coursedata.js"></script>
+<script src="data/porteddata.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ported.js"></script>
+</body>
+</html>
