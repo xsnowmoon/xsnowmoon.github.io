@@ -625,7 +625,9 @@ function overlayTexture(kind,level){
     var o=idx*4;img.data[o]=col[0];img.data[o+1]=col[1];img.data[o+2]=col[2];img.data[o+3]=alpha;
   }
   ctx.putImageData(img,0,0);
-  var tex=new THREE.CanvasTexture(cv);tex.flipY=false;return tex;
+  // グリッドの行0＝北（キャンバス先頭行＝北）。平面の北端（v=1）がキャンバス先頭行を
+  // サンプルするには flipY=true（Three.js既定）が必要。false だと南北が反転する。
+  var tex=new THREE.CanvasTexture(cv);tex.flipY=true;return tex;
 }
 function buildOverlay(kind,level,yOff){
   var key=kind+(level!==undefined?'_sim':'');
@@ -1483,8 +1485,8 @@ function buildRainVoxels(frame){
       var sgeo=new THREE.BufferGeometry();
       sgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(rainDrops.length*6),3));
       var scol=new Float32Array(rainDrops.length*6),scc=new THREE.Color();
-      rainDrops.forEach(function(d,i){ // 白を基調に、強さの色をほんのり混ぜる
-        scc.setHex(RAIN_LEVELS[d.lv].c).lerp(new THREE.Color(0xffffff),0.78);
+      rainDrops.forEach(function(d,i){ // グレーを基調に、強さの色をほんのり混ぜる（明るい地図上でも見えるよう）
+        scc.setHex(RAIN_LEVELS[d.lv].c).lerp(new THREE.Color(0x808080),0.78);
         scol.set([scc.r,scc.g,scc.b,scc.r,scc.g,scc.b],i*6);
       });
       sgeo.setAttribute('color',new THREE.BufferAttribute(scol,3));
