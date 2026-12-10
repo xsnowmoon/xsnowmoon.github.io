@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>地図職人オンライン 〜全国3D〜 Ver.20261209-05</title>
+<title>地図職人オンライン 〜全国3D〜 Ver.20261210-06</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -78,7 +78,7 @@
   <div id="menuHead">
     <div class="brand">SNOW MOON</div>
     <h1>地図職人オンライン 〜全国3D〜</h1>
-    <div class="ver">Ver.20261209-05 ／ オンライン版（全国対応）</div>
+    <div class="ver">Ver.20261210-06 ／ オンライン版（全国対応）</div>
   </div>
   <div id="menuBody">
     <div id="searchBox">
@@ -396,6 +396,7 @@
         <div class="row">
           <button id="s3pastPlay" class="primary">▶ 時系列を再生</button>
           <button id="s3pastStop">停止・消去</button>
+          <button id="s3pastWave">◎ 波の広がりを見る</button>
           <select id="s3pastSpeed" style="width:auto">
             <option value="1600">ゆっくり</option>
             <option value="1000" selected>標準</option>
@@ -409,8 +410,8 @@
           <label><input type="checkbox" id="s3pastTsu">2011年：福島県沿岸の津波浸水範囲（国土地理院の調査メッシュ中心点・間引き表示）も表示</label>
           <label><input type="checkbox" id="s3pastChibaTsu">2011年：千葉県の津波の記録（市町村別の最大浸水深・遡上高）も表示</label>
         </div>
-        <div class="infoBox" id="s3pastInfo">災害を選ぶと、本震（と主な余震）の震度分布を気象庁の観測記録そのままで表示します。再生すると余震の経過を時系列で追えます。</div>
-        <div class="small">これは公式記録の<b>表示（再現）</b>であり、本アプリの独自計算ではありません。震度は気象庁「震度データ」（観測点ごとの記録）に基づきます。観測点の密度は年代により異なります（1995年は観測点が少ない時代です）。</div>
+        <div class="infoBox" id="s3pastInfo">災害を選ぶと、本震（と主な余震）の震度分布を気象庁の観測記録そのままで表示します。地震ごとに波面が広がり、観測点が到達順に点灯します。再生すると余震の経過を時系列で追えます。</div>
+        <div class="small">これは公式記録の<b>表示（再現）</b>であり、震度は気象庁「震度データ」（観測点ごとの記録）そのものです。表示時は震源から広がる波面（青＝P波 約6km/秒、赤＝S波 約3.5km/秒の概算。震源の深さを含む直線距離で到達時刻を近似）を描き、波面の到達に合わせて観測点を点灯します。再生は時間圧縮表示で、点灯の順序と間隔は目安です（実際の到達時刻の観測記録ではありません）。観測点の密度は年代により異なります（1995年は観測点が少ない時代です）。</div>
       </div>
     </details>
 
@@ -2080,13 +2081,14 @@ function s3feat(geom, props) { return {type:"Feature", geometry:geom, properties
 function s3set(id, feats) { var s = map && map.getSource(id); if (s) s.setData({type:"FeatureCollection", features:feats}); }
 function s3fmt(n) { return Math.round(n).toLocaleString("ja-JP"); }
 function s3timer(name, fn, ms) { s3stopTimer(name); SIM3.timers[name] = setInterval(fn, ms); }
-function s3stopTimer(name) { if (SIM3.timers[name]) { clearInterval(SIM3.timers[name]); SIM3.timers[name] = null; } }
+function s3stopTimer(name) { if (SIM3.timers[name]) { clearInterval(SIM3.timers[name]); SIM3.timers[name] = null; }
+  if (name === "past") { SIM3.pastPlaying = false; if (typeof s3pastCancelAnim === "function") s3pastCancelAnim(); } }
 
 function initSim03() {
   if (SIM3.inited || !map || !map.getSource || !map.getSource("dem")) return;
   SIM3.inited = true;
   ["sim03-met","sim03-metpt","sim03-tytrack","sim03-tyw","sim03-tyc","sim03-vol","sim03-jma",
-   "sim03-past","sim03-pastepi","sim03-tsu","sim03-chibatsu","sim03-pref"].forEach(function(id){
+   "sim03-past","sim03-pastwave","sim03-pastwavelab","sim03-pastepi","sim03-tsu","sim03-chibatsu","sim03-pref"].forEach(function(id){
     map.addSource(id, {type:"geojson", data:{type:"FeatureCollection", features:[]}});
   });
   map.addLayer({id:"sim03-met", type:"fill", source:"sim03-met",
@@ -2114,9 +2116,14 @@ function initSim03() {
     paint:{"fill-color":["get","color"], "fill-opacity":["get","op"]}});
   map.addLayer({id:"sim03-jma-l", type:"line", source:"sim03-jma",
     paint:{"line-color":"#bf360c", "line-width":1.4, "line-dasharray":[3,2]}});
+  map.addLayer({id:"sim03-pastwave", type:"line", source:"sim03-pastwave",
+    paint:{"line-color":["get","color"], "line-width":["get","w"], "line-opacity":0.85}});
+  map.addLayer({id:"sim03-pastwavelab", type:"symbol", source:"sim03-pastwavelab",
+    layout:{"text-field":["get","label"], "text-size":13, "text-allow-overlap":true},
+    paint:{"text-color":["get","color"], "text-halo-color":"#fff", "text-halo-width":2}});
   map.addLayer({id:"sim03-past", type:"circle", source:"sim03-past",
     paint:{"circle-radius":["interpolate",["linear"],["get","iv"],1,4,4,6,5.1,8,6.1,10,7,13],
-      "circle-color":["get","color"], "circle-opacity":0.82,
+      "circle-color":["get","color"], "circle-opacity":["coalesce",["get","op"],0.82],
       "circle-stroke-color":"#fff", "circle-stroke-width":0.7}});
   map.addLayer({id:"sim03-pastepi", type:"symbol", source:"sim03-pastepi",
     layout:{"text-field":["get","label"], "text-size":30, "text-allow-overlap":true},
@@ -2168,7 +2175,7 @@ function initSim03() {
 function clearSim03All() {
   ["met","ty","vol","past","fl","pq"].forEach(s3stopTimer);
   ["sim03-met","sim03-metpt","sim03-tytrack","sim03-tyw","sim03-tyc","sim03-vol","sim03-jma",
-   "sim03-past","sim03-pastepi","sim03-tsu","sim03-chibatsu","sim03-pref"].forEach(function(id){ s3set(id, []); });
+   "sim03-past","sim03-pastwave","sim03-pastwavelab","sim03-pastepi","sim03-tsu","sim03-chibatsu","sim03-pref"].forEach(function(id){ s3set(id, []); });
   clearFloodLayer();
   // コントロールの状態も初期状態にそろえる（消した表示が次の操作で勝手に戻らないように）
   SIM3.pick = null; SIM3.pointQuery = false;
@@ -2202,7 +2209,7 @@ function clearSim03All() {
   $("s3pastStep").value = 0; $("s3pastStep").max = 0; $("s3pastStepVal").textContent = "—";
   $("s3pastTsu").checked = false; $("s3pastChibaTsu").checked = false;
   $("s3pastQuakeOpts").style.display = "";
-  $("s3pastInfo").textContent = "災害を選ぶと、本震（と主な余震）の震度分布を気象庁の観測記録そのままで表示します。再生すると余震の経過を時系列で追えます。";
+  $("s3pastInfo").textContent = "災害を選ぶと、本震（と主な余震）の震度分布を気象庁の観測記録そのままで表示します。地震ごとに波面が広がり、観測点が到達順に点灯します。再生すると余震の経過を時系列で追えます。";
   $("s3pfSel").value = "tochigi";
   s3pfFillScenarios();
   $("s3pfInfo").textContent = "県を選ぶと、その県の公表被害想定シナリオ、市町村別の2011年実績震度・2019年台風被害、火山の想定範囲（気象庁基準）を表示できます。";
@@ -2527,7 +2534,9 @@ function drawFlood(level) {
   var srcIdx = null;
   if (SIM3.floodSrcPoint && $("s3flSrc").value === "point") {
     var b = G.bounds, w = b[0][0], e = b[1][0], s = b[0][1], n = b[1][1];
-    var fx = (SIM3.floodSrcPoint[0] - w) / (e - w), fy = (n - SIM3.floodSrcPoint[1]) / (n - s);
+    var fx = (SIM3.floodSrcPoint[0] - w) / (e - w);
+    function mercFrac(lat) { var r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; }
+    var fy = (mercFrac(SIM3.floodSrcPoint[1]) - mercFrac(n)) / (mercFrac(s) - mercFrac(n));
     if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) srcIdx = Math.floor(fy * G.H) * G.W + Math.floor(fx * G.W);
   }
   var flooded = floodCompute(level, srcIdx); if (!flooded) return;
@@ -2574,17 +2583,72 @@ function s3intColor(v) {
             v >= 4 ? "4" : v >= 3 ? "3" : v >= 2 ? "2" : "1";
   return (typeof QUAKE_COLORS !== "undefined" && QUAKE_COLORS[key]) || "#999";
 }
-function s3pastShow(idx) {
+var S3_PAST_ANIM = {token:0, raf:null};
+function s3pastCancelAnim() {
+  S3_PAST_ANIM.token++;
+  if (S3_PAST_ANIM.raf) { cancelAnimationFrame(S3_PAST_ANIM.raf); S3_PAST_ANIM.raf = null; }
+}
+function s3distKm(lng1, lat1, lng2, lat2) {
+  var R = 6371, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lng2 - lng1) * Math.PI / 180;
+  var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+function s3pastGapText(cat, idx) {
+  if (idx <= 0) return "";
+  var t0 = Date.parse(cat[idx - 1].t), t1 = Date.parse(cat[idx].t);
+  if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return "";
+  var min = (t1 - t0) / 60000;
+  var txt = min < 90 ? "約" + Math.round(min) + "分" :
+    min < 60 * 36 ? "約" + (min / 60).toFixed(1) + "時間" : "約" + (min / 1440).toFixed(1) + "日";
+  return "／前の地震から" + txt + "後";
+}
+function s3pastShow(idx, animate, onDone) {
   var key = $("s3pastSel").value, cat = S3_QUAKES && S3_QUAKES.events[key];
-  if (!cat || !cat.length) return;
+  if (!cat || !cat.length) { if (onDone) onDone(); return; }
   idx = Math.max(0, Math.min(cat.length - 1, idx));
   var ev = cat[idx];
-  var feats = ev.st.map(function(s) {
+  s3pastCancelAnim();
+  var token = S3_PAST_ANIM.token;
+  // 観測点ごとの震源距離と到達時刻の概算（P波 約6km/秒・S波 約3.5km/秒、深さを含む直線距離）
+  var dep = ev.dep || 0;
+  var recs = ev.st.map(function(s) {
     var st = S3_QUAKES.stations[s[0]];
-    return s3feat({type:"Point", coordinates:[st[1], st[0]]},
-      {iv:s[1], color:s3intColor(s[1]), name:st[2], label:s3intLabel(s[1])});
-  });
-  s3set("sim03-past", feats);
+    var dEpi = s3distKm(ev.lon, ev.lat, st[1], st[0]);
+    var dHyp = Math.sqrt(dEpi * dEpi + dep * dep);
+    return {lng:st[1], lat:st[0], iv:s[1], name:st[2], tP:dHyp / 6.0, tS:dHyp / 3.5};
+  }).sort(function(a, b) { return a.tP - b.tP; });
+  var tMax = recs.reduce(function(a, r) { return Math.max(a, r.tS); }, 0);
+  var maxEpi = recs.reduce(function(a, r) { return Math.max(a, s3distKm(ev.lon, ev.lat, r.lng, r.lat)); }, 0);
+  function featOf(r, op) {
+    return s3feat({type:"Point", coordinates:[r.lng, r.lat]},
+      {iv:r.iv, color:s3intColor(r.iv), name:r.name, label:s3intLabel(r.iv), op:op});
+  }
+  function drawStations(simT) {
+    var feats = [];
+    for (var i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      if (simT < r.tP) break;
+      feats.push(featOf(r, simT >= r.tS ? 0.9 : 0.28));
+    }
+    s3set("sim03-past", feats);
+    return feats.length;
+  }
+  function drawWaves(simT) {
+    var waves = [], labs = [];
+    [["P波", 6.0, "#1565c0", 2], ["S波", 3.5, "#c62828", 3.2]].forEach(function(w) {
+      var hyp = w[1] * simT;
+      if (hyp <= dep) return;
+      var rKm = Math.sqrt(hyp * hyp - dep * dep);
+      if (rKm > maxEpi + 80) return;
+      waves.push(s3feat({type:"LineString", coordinates:s3circle(ev.lon, ev.lat, rKm, 96)},
+        {color:w[2], w:w[3]}));
+      labs.push(s3feat({type:"Point", coordinates:[ev.lon, ev.lat + rKm / 111.32]},
+        {label:w[0], color:w[2]}));
+    });
+    s3set("sim03-pastwave", waves);
+    s3set("sim03-pastwavelab", labs);
+  }
   s3set("sim03-pastepi", [s3feat({type:"Point", coordinates:[ev.lon, ev.lat]}, {label:"×"})]);
   $("s3pastStep").max = cat.length - 1; $("s3pastStep").value = idx;
   $("s3pastStepVal").textContent = (idx + 1) + " / " + cat.length + " 件目";
@@ -2593,7 +2657,36 @@ function s3pastShow(idx) {
   $("s3pastInfo").innerHTML = "<b>" + escapeHtml(ev.name || "地震") + "</b><br>" + escapeHtml(ev.t.replace("T", " ")) +
     " 発生／" + magTxt + "／深さ " + ev.dep + "km／最大震度 " + s3intLabel(stMax) +
     "／震度を観測した地点 " + ev.st.length + " 地点" + (ev.main ? "（本震）" : "（余震）") +
-    "<br><span class='small'>気象庁「震度データ」の観測記録そのものの表示です（独自計算ではありません）。×印が震央です。</span>";
+    s3pastGapText(cat, idx) +
+    "<br><span id='s3pastClock'></span>" +
+    "<br><span class='small'>震度は気象庁「震度データ」の観測記録そのものです。波面（青＝P波 約6km/秒、赤＝S波 約3.5km/秒）と観測点の点灯順は、震源の深さを含む直線距離による到達時刻の概算で、時間圧縮して表示しています。×印が震央です。</span>";
+  var clock = $("s3pastClock");
+  function finish() {
+    drawStations(Infinity);
+    s3set("sim03-pastwave", []); s3set("sim03-pastwavelab", []);
+    if (clock) clock.textContent = "波面は全観測点に到達（発生から約" + Math.round(tMax) + "秒で最遠の観測点まで・概算）";
+    if (onDone) onDone();
+  }
+  if (animate === false || !tMax) { finish(); return; }
+  var speed = parseInt($("s3pastSpeed").value);
+  var dur = speed >= 1600 ? 5200 : speed <= 550 ? 2200 : 3600;
+  var t0 = null, lastDraw = 0;
+  drawStations(0); drawWaves(0);
+  function frame(ts) {
+    if (token !== S3_PAST_ANIM.token) return;
+    if (t0 == null) t0 = ts;
+    var p = Math.max(0, Math.min(1, (ts - t0 - 600) / dur)); // 視点移動の間は波面を止めておく
+    var simT = tMax * p;
+    drawWaves(simT);
+    if (ts - lastDraw > 70 || p >= 1) {
+      lastDraw = ts;
+      var lit = drawStations(simT);
+      if (clock) clock.textContent = "発生から約" + Math.round(simT) + "秒（概算・時間圧縮表示）／点灯 " + lit + " / " + recs.length + " 地点";
+    }
+    if (p < 1) { S3_PAST_ANIM.raf = requestAnimationFrame(frame); }
+    else { S3_PAST_ANIM.raf = null; finish(); }
+  }
+  S3_PAST_ANIM.raf = requestAnimationFrame(frame);
 }
 function s3pastFit() {
   var key = $("s3pastSel").value, cat = S3_QUAKES && S3_QUAKES.events[key];
@@ -2922,21 +3015,45 @@ function bindSim03Ui() {
     var mi4 = cat4.findIndex(function(e) { return e.main; });
     s3pastShow(mi4 >= 0 ? mi4 : 0); s3pastFit(); s3pastToggles();
   });
-  $("s3pastStep").addEventListener("input", function() { s3stopTimer("past"); $("s3pastPlay").textContent = "▶ 時系列を再生"; s3pastShow(parseInt(this.value)); });
+  $("s3pastStep").addEventListener("input", function() { s3stopTimer("past"); $("s3pastPlay").textContent = "▶ 時系列を再生"; s3pastShow(parseInt(this.value), false); });
   $("s3pastPlay").addEventListener("click", function() {
     var key = $("s3pastSel").value;
     if (key === "ise1959" || key === "hagibis2019") { $("s3tyPlay").click(); return; }
-    if (SIM3.timers.past) { s3stopTimer("past"); this.textContent = "▶ 時系列を再生"; return; }
-    var btn = this; btn.textContent = "⏸ 一時停止";
-    s3timer("past", function() {
-      var sl = $("s3pastStep"), i = parseInt(sl.value) + 1;
-      if (i > parseInt(sl.max)) { s3stopTimer("past"); btn.textContent = "▶ 時系列を再生"; return; }
-      s3pastShow(i);
-    }, parseInt($("s3pastSpeed").value));
+    var btn = this;
+    if (SIM3.pastPlaying) {
+      s3stopTimer("past"); btn.textContent = "▶ 時系列を再生";
+      s3pastShow(parseInt($("s3pastStep").value), false);
+      return;
+    }
+    var cat = S3_QUAKES && S3_QUAKES.events[key];
+    if (!cat || !cat.length) return;
+    SIM3.pastPlaying = true;
+    btn.textContent = "⏸ 一時停止";
+    var next = function() {
+      if (!SIM3.pastPlaying) return;
+      var i = parseInt($("s3pastStep").value) + 1;
+      if (i > cat.length - 1) { SIM3.pastPlaying = false; btn.textContent = "▶ 時系列を再生"; return; }
+      s3pastShow(i, true, function() {
+        if (!SIM3.pastPlaying) return;
+        var gap = parseInt($("s3pastSpeed").value) >= 1600 ? 700 : parseInt($("s3pastSpeed").value) <= 550 ? 250 : 450;
+        SIM3.timers.past = setTimeout(next, gap);
+      });
+    };
+    // 現在の地震の波の広がりを見せてから、次へ進む
+    s3pastShow(parseInt($("s3pastStep").value), true, function() {
+      if (!SIM3.pastPlaying) return;
+      SIM3.timers.past = setTimeout(next, 450);
+    });
+  });
+  $("s3pastWave").addEventListener("click", function() {
+    var key = $("s3pastSel").value;
+    if (key === "ise1959" || key === "hagibis2019") return;
+    s3stopTimer("past"); $("s3pastPlay").textContent = "▶ 時系列を再生";
+    s3pastShow(parseInt($("s3pastStep").value), true);
   });
   $("s3pastStop").addEventListener("click", function() {
     s3stopTimer("past"); $("s3pastPlay").textContent = "▶ 時系列を再生";
-    s3set("sim03-past", []); s3set("sim03-pastepi", []); s3set("sim03-tsu", []); s3set("sim03-chibatsu", []);
+    s3set("sim03-past", []); s3set("sim03-pastwave", []); s3set("sim03-pastwavelab", []); s3set("sim03-pastepi", []); s3set("sim03-tsu", []); s3set("sim03-chibatsu", []);
   });
   $("s3pastTsu").addEventListener("change", s3pastToggles);
   $("s3pastChibaTsu").addEventListener("change", s3pastToggles);
