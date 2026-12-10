@@ -1,0 +1,612 @@
+
+  /* =====================================================================
+     CSS：画面の見た目を設定する場所
+     色、余白、文字サイズ、ボタン、プログラム入力枠などを定義します。
+     ===================================================================== */
+  /* =====================================================================
+     デザイン（Ver.20261201-01 で変更）：色替え機能は廃止し、OS／ブラウザの
+     システム設定（prefers-color-scheme）に追従する、メモ帳のような
+     白・グレー基調のシンプルな業務用デザインにしました。
+     色はすべて下の CSS 変数で一元管理します。チェック結果の赤／黄など
+     「意味のある色」だけは専用の変数で残してあります。
+     ===================================================================== */
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --surface2: #ececec;
+    --header-bg: #e8e8e8;
+    --text: #1f1f1f;
+    --text-sub: #5f5f5f;
+    --border: #c4c4c4;
+    --border-strong: #9a9a9a;
+    --btn-bg: #e9e9e9;
+    --accent: #4f4f4f;
+    --console-bg: #f0f0f0;
+    --modal-bg: rgba(0, 0, 0, .45);
+    --err-bg: #fdecea;  --err-border: #e0a3a3;  --err-text: #b71c1c;
+    --warn-bg: #fff8e1; --warn-border: #e3cf8f; --warn-text: #8d6e00;
+    --ok-bg: #eef5ee;   --ok-border: #b9d2b9;   --ok-text: #2e7d32;
+    --info-bg: #eef2f7; --info-border: #b6c6d8; --info-text: #205a9e;
+    --line-err: #ffd9d9; --line-warn: #fff0bf; --line-dbg: #d8ecd8;
+    --diff-add: #e0f0e0; --diff-del: #f9e2e2; --diff-chg: #fdf0c0;
+    /* シンタックスハイライトの文字色（ライト用）。ダーク用は下の
+       prefers-color-scheme 側で同じ変数を上書きします。「⚙ 設定」で
+       色を変えたときは、設定用スクリプトが文書ルートへ直接この変数を
+       立てて上書きします（Ver.20261201-04） */
+    --tk-kw: #205a9e; --tk-str: #a31515; --tk-com: #6a9955;
+    --tk-num: #e65100; --tk-fn: #00695c; --tk-type: #4527a0;
+    --tk-pre: #795548; --tk-tag: #205a9e; --tk-attr: #00838f;
+    /* エディターの背景色（Ver.20261201-07）。標準は --surface と同じ
+       色（＝今までどおり）で、ダーク時も --surface の切替にそのまま
+       追従します。「⚙ 設定」で色を変えたときは、設定用スクリプトが
+       文書ルートへこの変数を直接立てて上書きします（--tk-○○ と同じ
+       やり方）。効く先は .editor-wrap と .txt-editor-wrap の背景です */
+    --editor-bg: var(--surface);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1e;
+      --surface: #252526;
+      --surface2: #2d2d30;
+      --header-bg: #2d2d30;
+      --text: #e8e8e8;
+      --text-sub: #a8a8a8;
+      --border: #4c4c4c;
+      --border-strong: #6e6e6e;
+      --btn-bg: #3a3a3c;
+      --accent: #c8c8c8;
+      --console-bg: #252526;
+      --modal-bg: rgba(0, 0, 0, .6);
+      --err-bg: #4a2626;  --err-border: #8a4a4a;  --err-text: #ff9d9d;
+      --warn-bg: #4a3f1e; --warn-border: #8a7a3a; --warn-text: #ffd970;
+      --ok-bg: #26402a;   --ok-border: #4a7a52;   --ok-text: #9ed3a5;
+      --info-bg: #26374a; --info-border: #4a6a8a; --info-text: #9dc3ff;
+      --line-err: #5a2d2d; --line-warn: #5a4a1e; --line-dbg: #2d4a2d;
+      --diff-add: #274a2c; --diff-del: #54292b; --diff-chg: #57491d;
+      /* ダーク時のシンタックスハイライト色（文字の色だけを明るくします）。
+         以前は .tk-○○ の規則をここで書き直していましたが、
+         Ver.20261201-04 からは変数の上書きに一本化しました */
+      --tk-kw: #7db4f0; --tk-str: #e8a09a; --tk-com: #8fbf7f;
+      --tk-num: #f0b27a; --tk-fn: #7fd4c9; --tk-type: #b39df0;
+      --tk-pre: #c9a68a; --tk-tag: #7db4f0; --tk-attr: #7fd4dc;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+  /* ヘッダー（タイトルバー＋リボン＋開いたパネル一式）は、ページ全体と
+     一緒にスクロールさせます。以前は position: sticky で画面上部に固定
+     していましたが、問題集のような縦に長いパネルを開くとヘッダーが
+     画面の高さより大きくなり、はみ出した下の部分がスクロールしても
+     二度と見られなくなる不具合があったため、Ver.20261201-06 で
+     固定をやめました */
+  header { background: var(--header-bg); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .titlebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 14px; }
+  header h1 { margin: 0; font-size: 16.5px; white-space: nowrap; }
+  header p { margin: 4px 0 0; font-size: 12.5px; opacity: .9; }
+  /* 下側に余白を多めに取り、一番下の欄（チェック結果・実行結果など）まで
+     きちんとスクロールして見られるようにします */
+  main { padding: 14px 14px 48px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row label { font-size: 13px; font-weight: 700; }
+  #titleInput { font-size: 14px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; width: 260px; }
+  button { font-size: 14px; font-weight: 700; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; color: var(--text); }
+  button:active { transform: translateY(2px) scale(.98); filter: brightness(.92); box-shadow: inset 0 2px 5px rgba(0,0,0,.3); }
+  button:disabled { opacity: .45; cursor: wait; transform: none; }
+  #btnCheck { background: var(--btn-bg); }
+  #btnFix { background: var(--btn-bg); }
+  #btnSave { background: var(--btn-bg); }
+  #btnRun { background: var(--btn-bg); }
+  #btnSample { background: var(--btn-bg); }
+  #btnApiSample { background: var(--btn-bg); }
+  .genbox { display: flex; gap: 8px; margin-top: 10px; }
+  #genText { flex: 1; padding: 9px 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; font-family: inherit; min-width: 0; }
+  #btnGenerate { background: var(--btn-bg); }
+  .genouts { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .genouts label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+  #btnUndo, #btnRedo { background: var(--btn-bg); }
+  /* テキスト側の戻る／進むボタン（Ver.20261128-16）：コード側と色をそろえます */
+  #btnTxtUndo, #btnTxtRedo { background: var(--btn-bg); }
+  #btnReset { background: var(--btn-bg); }
+  #checkStatus { font-size: 12.5px; color: var(--text); }
+  #pyStatus { font-size: 12.5px; color: var(--text-sub); }
+  /* エディタ本体：左の行番号欄と右の入力欄を横並びにします。
+     背景は --editor-bg（Ver.20261201-07）：入力欄（#editor）と背景表示
+     （#backdrop）は透明なので、この枠の色がそのまま編集エリアの
+     背景になります。行番号欄（#gutter）は --surface2 で別に塗るため、
+     背景を変えても帯の色は変わりません */
+  .editor-wrap { display: flex; height: 340px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--editor-bg); }
+  /* 行番号欄の幅は、作業枠の文字サイズ（--gengo-work-font）に比例させます
+     （14px のとき今までどおり 52px）。文字を大きくしても、3〜4桁の
+     行番号が欠けないようにするためです。
+     font-size の var() 参照は、この後の設定まわりのコメントも参照のこと */
+  #gutter { flex: 0 0 calc(var(--gengo-work-font, 14px) * 3.714); background: var(--surface2); color: var(--text-sub); text-align: right; padding: 12px 8px 12px 0; font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace; font-size: var(--gengo-work-font, 14px); white-space: pre; overflow: hidden; user-select: none; }
+  #gutter .gerr { color: var(--err-text); font-weight: 700; }
+  #gutter .gwarn { color: var(--warn-text); font-weight: 700; }
+  .code-area { position: relative; flex: 1; min-width: 0; height: 100%; }
+  #backdrop, #editor { font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace; font-size: var(--gengo-work-font, 14px); padding: 12px; margin: 0; white-space: pre; overflow: auto; tab-size: 4; }
+  #backdrop { position: absolute; inset: 0; pointer-events: none; color: transparent; overflow: hidden; }
+  #backdrop .line { display: block; min-height: 1.6em; white-space: pre; }
+  .code-area.wrap-on #editor { white-space: pre-wrap; }
+  .code-area.wrap-on #backdrop { white-space: pre-wrap; }
+  .code-area.wrap-on #backdrop .line { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #gutter.wrap-on { white-space: normal; }
+  #gutter.wrap-on span { display: block; min-height: 1.6em; }
+  #backdrop .line.err { background: var(--line-err); }
+  #backdrop .line.warn { background: var(--line-warn); }
+  #backdrop .line.dbg { background: var(--line-dbg); }
+  /* ===== シンタックスハイライト（Ver.20261128-08） =====
+     プログラム系4モード（Python／C／Web／Kotlin）で、単語の「意味」ごとに
+     色を変えて表示します。仕組みは、入力欄（#editor）の文字を透明にして、
+     背景表示（#backdrop）側に色付きの同じ文字を重ねる、というものです。
+     そのため色分けが ON のとき（.code-area に hl-on が付いたとき）だけ、
+     入力欄の文字色を透明にし、背景側の文字色を通常色にします。
+     【ずれないための決まり】色分けで変えるのは「文字の色だけ」です。
+     太字・斜体・字間は変えません（変えると背景と入力欄で文字の幅が
+     ずれて、二重に見えてしまいます）。色は :root の --tk-○○ 変数で
+     持ち、「⚙ 設定」からも変えられます（Ver.20261201-04）。
+     分類（クラス名）：
+       tk-kw   予約語（if／for／def／int など、言語の決まり文句）
+       tk-str  文字列（"…" や '…' の中身。引用符も含みます）
+       tk-com  コメント（#… や //… や /* … */ の部分）
+       tk-num  数値（123、3.14、0xFF など）
+       tk-fn   関数名（呼び出し・定義の名前）
+       tk-type 型名（Int、String、クラス名など）
+       tk-pre  プリプロセッサ（C の #include 行など）
+       tk-tag  HTML のタグ名（div、p など。Webモード）
+       tk-attr HTML の属性名・CSS のプロパティ名（Webモード） */
+  .code-area.hl-on #editor { color: transparent; }
+  .code-area.hl-on #backdrop { color: var(--text); }
+  /* 色そのものは :root の --tk-○○ 変数で持ちます（ライト／ダークで
+     切り替わります）。「⚙ 設定」で色を変えると、設定用スクリプトが
+     文書ルートへ変数を直接立てて上書きします（Ver.20261201-04） */
+  #backdrop .tk-kw { color: var(--tk-kw); }
+  #backdrop .tk-str { color: var(--tk-str); }
+  #backdrop .tk-com { color: var(--tk-com); }
+  #backdrop .tk-num { color: var(--tk-num); }
+  #backdrop .tk-fn { color: var(--tk-fn); }
+  #backdrop .tk-type { color: var(--tk-type); }
+  #backdrop .tk-pre { color: var(--tk-pre); }
+  #backdrop .tk-tag { color: var(--tk-tag); }
+  #backdrop .tk-attr { color: var(--tk-attr); }
+  /* ===== 色分けの文字がずれて二重に見える直し（Ver.20261128-14） =====
+     入力欄（textarea）と背景表示（pre）は、ブラウザの中で別の仕組みで
+     文字が並びます。カーニングや合字などの「字形の調整」が効くと、
+     1文字ごとの幅の差が長い行で積み重なり、行の途中から色分けの文字と
+     入力欄の文字位置が離れて二重に見えます（本人の報告：長い行で発生）。
+     そこで両方の層（と背景の各行・色分け span）で、字形の調整を切り、
+     字間・単語間を 0 にし、文字サイズの自動調整も止めて、文字の並び方
+     の条件をそろえます。あわせて、英字と日本語を1つのフォントで
+     まかなえる候補（Noto Sans Mono CJK JP）をフォント指定に足し、
+     層ごとに別のフォントへ落ちて幅が変わる余地を減らしました。
+     色そのもの（上の .tk-○○）は変えていません */
+  #backdrop, #editor, #backdrop .line, #backdrop .line span {
+    letter-spacing: 0; word-spacing: 0;
+    font-kerning: none; font-variant-ligatures: none;
+    font-feature-settings: "kern" 0, "liga" 0, "calt" 0, "halt" 0;
+    text-size-adjust: none; -webkit-text-size-adjust: none;
+  }
+  #backdrop .line { line-height: 1.6; }
+  #gutter span { cursor: pointer; }
+  #gutter .bp { color: var(--err-text); font-weight: 700; }
+  #gutter .bp::before { content: '●'; color: var(--err-text); font-size: 9px; margin-right: 1px; }
+  #dbgVars, #cDbgVars { border-collapse: collapse; font: 13px Consolas, "Courier New", monospace; }
+  #dbgVars th, #dbgVars td, #cDbgVars th, #cDbgVars td { border: 1px solid var(--border); padding: 3px 10px; text-align: left; }
+  #dbgVars th, #cDbgVars th { background: var(--surface2); font-family: sans-serif; }
+  #dbgOut, #cDbgOut { background: var(--console-bg); color: var(--text); border-radius: 8px; padding: 10px 12px; font: 13.5px/1.65 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all; min-height: 40px; }
+  #editor { position: relative; width: 100%; height: 100%; border: none; outline: none; resize: none; background: transparent; color: var(--text); caret-color: var(--accent); }
+  #tabBar { display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; margin: 4px 0 0; }
+  #tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .ftab { display: inline-flex; align-items: center; gap: 5px; padding: 5px 6px 5px 11px; background: var(--surface2); color: var(--text); border-radius: 8px 8px 0 0; font-size: 13px; cursor: pointer; user-select: none; border: 1px solid var(--border); border-bottom: none; }
+  .ftab.active { background: var(--surface); color: var(--accent); font-weight: 700; box-shadow: inset 0 2px 0 var(--border-strong); }
+  .ftab button { border: none; background: transparent; color: inherit; font-size: 12px; line-height: 1; padding: 2px 3px; border-radius: 4px; cursor: pointer; }
+  .ftab button:hover { background: rgba(0,0,0,.12); }
+  #btnTabAdd { background: var(--btn-bg); color: var(--text); border: none; border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; margin-bottom: 2px; }
+  #btnResetCode { background: var(--btn-bg); color: var(--text); border: none; border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; margin-bottom: 2px; margin-left: 6px; }
+  h2.sec { font-size: 15px; margin: 16px 0 8px; color: var(--accent); }
+  #issues { display: flex; flex-direction: column; gap: 8px; }
+  .issue { border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.6; }
+  .issue.err { background: var(--err-bg); border: 1px solid var(--err-border); }
+  .issue.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
+  .issue.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); }
+  .issue .where { font-weight: 700; }
+  .issue.err .where { color: var(--err-text); }
+  .issue.warn .where { color: var(--warn-text); }
+  .issue .hint { color: var(--text-sub); }
+  .issue code, #console code { font-family: Consolas, "Courier New", monospace; background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 3px; }
+  #fixLog { font-size: 13px; background: var(--surface2); border: 1px solid var(--ok-border); border-radius: 8px; padding: 9px 12px; display: none; line-height: 1.7; }
+  #console { background: var(--console-bg); color: var(--text); border-radius: 8px; padding: 12px 14px; font: 13.5px/1.65 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all; min-height: 90px; max-height: 300px; overflow: auto; }
+  #console .cerr { color: var(--err-text); }
+  #console .csys { color: var(--ok-text); }
+  .note { font-size: 12px; color: var(--text-sub); margin-top: 6px; }
+  header .note { color: var(--text-sub); }
+  #typeSelect { flex: 1; min-width: 240px; padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; color: var(--text); background: var(--surface); }
+  /* APIカタログ画面のカード・検索欄のデザイン */
+  #apiCatalogPanel { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  #apiCatalogPanel h2 { margin:0 0 8px; color:var(--accent); font-size:17px; }
+  .api-tools { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .api-tools input,.api-tools select { min-width:150px; flex:1; padding:9px; border:1px solid var(--border); border-radius:6px; font:inherit; }
+  #apiCount { font-size:12px; color:var(--text-sub); margin:5px 0 10px; }
+  #apiList { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:9px; }
+  .api-card { border:1px solid var(--border); border-radius:8px; padding:10px; min-width:0; }
+  .api-card h3 { font-size:14px; margin:0 0 5px; color:var(--text); }
+  .api-card p { font-size:12px; line-height:1.5; margin:4px 0; color:var(--text-sub); }
+  .api-meta { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  .api-tag { background:var(--surface2); color:var(--text-sub); border-radius:12px; padding:2px 7px; font-size:11px; }
+  .api-badge { color:var(--text); border-radius:12px; padding:2px 8px; font-size:11px; font-weight:bold; }
+  .api-card .api-url { font:11px/1.4 Consolas,monospace; overflow-wrap:anywhere; color:var(--text-sub); max-height:55px; overflow:auto; }
+  .api-card button { font-size:12px; padding:6px 9px; margin:5px 5px 0 0; }
+  .api-card button:disabled { background:var(--border) !important; cursor:not-allowed; }
+  #apiTestResult { background:var(--console-bg); color:var(--text); padding:10px; border-radius:7px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; font:12px/1.5 Consolas,monospace; margin-top:10px; }
+  #apiTestResult .ok { color:var(--ok-text); } #apiTestResult .err { color:var(--err-text); }
+  /* 入力補助（候補表示）のデザイン */
+  #completionList { margin-top: 6px; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 8px; overflow: hidden; max-width: 760px; }
+  .cmp-item { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; cursor: pointer; font-size: 13.5px; }
+  .cmp-item.sel { background: var(--ok-bg); }
+  .cmp-word { font-family: Consolas, "Courier New", monospace; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .cmp-cat { flex: 0 0 auto; font-size: 11px; background: var(--surface2); color: var(--text-sub); border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
+  .cmp-desc { color: var(--text-sub); font-size: 12.5px; }
+  #btnCompletion { background: var(--btn-bg); }
+  #btnExplain { background: var(--btn-bg); }
+  /* リボン式タブ（Excelのリボン風）：タイトルバーのタブを押すと、真下の帯に中身が開きます。同時に開くのは1つだけで、開いているタブは色で分かります */
+  .ribbon-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .panel-head { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; background: var(--border); border: 1.5px solid var(--border); border-radius: 8px; font-size: 14.5px; font-weight: 700; color: var(--text); cursor: pointer; }
+  .panel-head:hover { background: var(--surface2); }
+  .panel-head.active { background: var(--surface); color: var(--text); box-shadow: inset 0 3px 0 var(--border-strong); }
+  .ribbon-band { background: var(--surface); }
+  .panel-body { padding: 10px 14px 6px; border-top: 1.5px solid var(--border); }
+  /* ===== ボード対応パネル用（Ver.20261128-10）：レジスタ表・ピン配置表の見た目 =====
+     表は横に長いので、.board-tbl-wrap で包んで横スクロールできるようにします。
+     <details> の見出し（.board-det > summary）は、グループごとの開閉に使います */
+  .board-tbl-wrap { overflow-x: auto; margin: 4px 0 8px; }
+  table.board-tbl { border-collapse: collapse; font-size: 12.5px; background: var(--surface); }
+  table.board-tbl th, table.board-tbl td { border: 1px solid var(--border); padding: 3px 7px; text-align: left; white-space: nowrap; }
+  table.board-tbl th { background: var(--surface2); color: var(--text); }
+  table.board-tbl td.board-addr { font-family: Consolas, 'Courier New', monospace; }
+  details.board-det { margin: 6px 0; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); }
+  details.board-det > summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--text); padding: 6px 10px; }
+  details.board-det > div { padding: 2px 10px 8px; }
+  .board-sec-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin: 10px 0 4px; }
+  .board-warn { background: var(--warn-bg); border: 1.5px solid var(--warn-border); border-radius: 6px; padding: 7px 10px; font-size: 12.5px; color: var(--warn-text); margin: 6px 0; line-height: 1.65; }
+  pre.board-code { background: var(--surface2); border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.55; overflow-x: auto; margin: 4px 0 8px; }
+  #apiCatalogPanel { scroll-margin-top: 170px; }
+  @media (max-width: 640px) {
+    header h1 { font-size: 15px; }
+    main { padding: 10px 10px 48px; }
+    #typeSelect { min-width: 0; }
+    #titleInput { width: 100%; max-width: 260px; }
+    .panel-head { padding: 8px 10px; font-size: 13px; }
+  }
+
+  /* C言語モード（Ver.20261128-01）：モード切替ボタン・情報表示・C用ボタンの色 */
+  .mode-switch { display: inline-flex; border: 1.5px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: var(--surface2); }
+  .mode-btn { border: 0; background: transparent; padding: 7px 14px; font-size: 13.5px; font-weight: 700; color: var(--text); cursor: pointer; min-height: 40px; }
+  .mode-btn.active { background: var(--text); color: var(--bg); }
+  .issue.info { background: var(--info-bg); border: 1px solid var(--info-border); }
+  .issue.info .where { color: var(--info-text); }
+  #btnCCheck { background: var(--btn-bg); }
+  #btnCExplain { background: var(--btn-bg); }
+  #btnCCompletion { background: var(--btn-bg); }
+  .manual-btn { border: 1.5px solid var(--border-strong); background: var(--btn-bg); color: var(--text); border-radius: 8px; padding: 7px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; min-height: 40px; }
+  #manualModal { position: fixed; inset: 0; background: var(--modal-bg); z-index: 1000; align-items: flex-start; justify-content: center; overflow: auto; padding: 26px 12px; }
+  .manual-card { background: var(--surface); border-radius: 12px; max-width: 880px; width: 100%; padding: 18px 22px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+  .manual-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+  .manual-title { font-size: 17px; font-weight: 700; color: var(--text); }
+  .manual-close { background: var(--btn-bg); border: none; border-radius: 6px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .manual-body { font-size: 14px; line-height: 1.75; color: var(--text); }
+  .manual-body h3 { color: var(--text); margin: 18px 0 6px; font-size: 15.5px; border-left: 5px solid var(--border-strong); padding-left: 8px; }
+  .manual-body h4 { margin: 12px 0 4px; font-size: 14.5px; color: var(--text); }
+  .manual-body ul { margin: 4px 0 8px; padding-left: 20px; }
+  .manual-body li { margin: 2px 0; }
+  .manual-body code { font-family: Consolas, "Courier New", monospace; background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 3px; }
+
+  /* Webモード（Ver.20261128-02）：プレビュー枠・JS実行の出力・Web用ボタンの色 */
+  #btnWebCheck { background: var(--btn-bg); }
+  #btnWebExplain { background: var(--btn-bg); }
+  #btnWebFormat { background: var(--btn-bg); }
+  #btnWebSaveHtml { background: var(--btn-bg); }
+  #btnWebCompletion { background: var(--btn-bg); }
+  #webPreviewFrame { width: 100%; height: 340px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); box-sizing: border-box; }
+  #webRunOutput { background: #263238; color: #eceff1; padding: 10px; border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; font: 12.5px/1.5 Consolas, monospace; margin: 8px 0 4px; min-height: 40px; }
+
+  /* Kotlinモード（Ver.20261128-04）：ボタンの色 */
+  #btnKtCheck { background: var(--btn-bg); }
+  #btnKtExplain { background: var(--btn-bg); }
+  #btnKtCompletion { background: var(--btn-bg); }
+  /* テキストモード（Ver.20261128-04）：編集欄と入力欄 */
+  /* Ver.20261128-14：テキスト編集欄にも行番号の帯（#txtGutter）を付けました。
+     コード側の .editor-wrap／#gutter と同じ流儀です（枠は外側の
+     .txt-editor-wrap が持ち、帯と本文は横並び。本文の字間計算も
+     コード側と同じく 0 にそろえ、番号と行がずれないようにします）。 */
+  /* Ver.20261128-15：「桁番号と中身が連動していない」直し。
+     -14 では枠（.txt-editor-wrap）に高さの指定が無く、帯（#txtGutter）が
+     中身の行数ぶんの高さに伸びきってしまい、帯の scrollTop が物理的に
+     動かせなかった（本文だけがスクロールし、番号が付いてこない）。
+     あわせて本文（textarea）は既定の折り返しが効いていて、長い行が
+     複数行の高さになり、帯の番号と下へ行くほどずれていた。
+     そこでコード側（.editor-wrap）とまったく同じ作りにそろえた：
+     ・帯と本文は height:100%（border-box）で枠に収める。枠の高さは
+       ⚙設定「テキストの表示行数」が決める（applyTxtRows が本文では
+       なく枠に高さを付けるよう変更。CSS の 340px は設定が効くまでの
+       仮の値）→ 帯がスクロールできるようになり、scroll イベントの
+       同期（gengoTxtGutterSync）が実ブラウザでも効く。
+     ・本文は折り返しを切る（HTML の wrap="off" と white-space: pre）。
+       長い行はコード側と同じく横スクロールで見る。1論理行＝1行の
+       高さになるので、番号が常に行の真横に来る。
+     ・本文をドラッグで伸縮する指定（resize）はやめた（高さは枠＝
+       設定の表示行数で決まるため）。 */
+  /* 背景はコード側と同じ --editor-bg（Ver.20261201-07）。本文
+     （#txtEditor）は透明なので、この枠の色が編集エリアの背景に
+     なります。行番号の帯（#txtGutter）は --surface2 で別に塗ります */
+  .txt-editor-wrap { display: flex; align-items: stretch; height: 340px; overflow: hidden; border: 1.5px solid var(--border); border-radius: 8px; background: var(--editor-bg); }
+  #txtGutter { flex: 0 0 calc(var(--gengo-work-font, 14px) * 3.714); height: 100%; box-sizing: border-box; background: var(--surface2); color: var(--text-sub); text-align: right; padding: 10px 8px 10px 0; margin: 0; font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace; font-size: var(--gengo-work-font, 14px); white-space: pre; overflow: hidden; user-select: none; border-radius: 7px 0 0 7px; letter-spacing: 0; word-spacing: 0; font-kerning: none; font-variant-ligatures: none; }
+  #txtEditor { flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; font: 14px/1.6 "SFMono-Regular", Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace; font-size: var(--gengo-work-font, 14px); padding: 10px 12px; border: none; background: transparent; color: var(--text); resize: none; outline: none; white-space: pre; overflow: auto; letter-spacing: 0; word-spacing: 0; font-kerning: none; font-variant-ligatures: none; }
+  .bin-input { padding: 7px 9px; border: 1.5px solid var(--border-strong); border-radius: 6px; font-size: 13.5px; color: var(--text); background: var(--surface); }
+  /* バイナリモード（Ver.20261128-04）：16進ダンプとプレビュー */
+  #binDump { background: #263238; color: #eceff1; padding: 12px 14px; border-radius: 8px; font: 13.5px/1.75 Consolas, "Courier New", monospace; font-size: var(--gengo-work-font, 13.5px); white-space: pre; overflow: auto; max-height: 480px; outline: none; }
+  #binDump:focus { box-shadow: 0 0 0 2px var(--border-strong); }
+  /* バイナリの固定ヘッダー（Ver.20261128-05）：バイナリエディタの定番（Stirling風）の
+     列見出しです。ダンプをスクロールしても常に上に残ります（position: sticky）。
+     中身は「ADDRESS ／ 00 01 … 0F ／ 0123456789ABCDEF」で、ダンプの行と
+     同じ並び（オフセット8桁＋空白2つ＋16バイト＋空白＋ASCII）でそろえてあります。
+     上下の padding（12px／14px）の分だけ負の位置に貼り付けて、端まで覆います */
+  .bin-head { position: sticky; top: -12px; z-index: 2; display: inline-block; min-width: 100%;
+    margin: -12px -14px 0; padding: 14px 14px 4px; background: var(--btn-bg); color: var(--text); font-weight: 700; }
+  /* オフセット列（.bin-off）は横スクロール時に左端へ固定します。
+     幅は8桁分（8ch）で固定し、背景色で後ろのバイトを隠します。
+     色分け（Ver.20261128-05）：領域ごとに「すこーし」だけ色味を分けます。
+     アドレス列＝灰系（文字 var(--border)／背景は本体より少し明るい灰みの紺） */
+  .bin-off { color: #9fb4c0; display: inline-block; width: 8ch; position: sticky; left: -14px; z-index: 1; background: #2f3e46; }
+  /* ヘッダーの左端セル（ADDRESS）は、ヘッダーの背景色のまま左端にも固定します */
+  .bin-head .bin-off { background: var(--btn-bg); color: var(--text); z-index: 3; }
+  /* 見出し行のセル（Ver.20261128-06）：見出しの「00」〜「0F」も、データ行と
+     同じ .bin-byte の span で作ります。セルの幅（2文字＋左右のパディング）が
+     どこでも同じになるので、見出しとデータの桁がずれることがありません。
+     ここでは色とマウス反応だけを見出し用（地の色・反応なし）に戻します */
+  .bin-head .bin-byte { color: inherit; cursor: default; }
+  .bin-head .bin-byte:hover { background: transparent; }
+  .bin-head .bin-ascii { color: inherit; }
+  /* 行の後ろの空きセル（データが無い位置）：同じ幅の span で作り、
+     文字欄の開始位置を満タンの行とそろえます。クリック対象にはしません */
+  .bin-byte.bin-blank { cursor: default; }
+  .bin-byte.bin-blank:hover { background: transparent; }
+  /* クレジットのリンク（Ver.20261128-06）：「Snow Moon」をクリックすると
+     ホームページ（Snow Moon工房）へ飛びます。普段はクレジットの雰囲気を
+     壊さないよう下線なし・親要素の色のままにし、ホバーでだけ下線を出します */
+  #appVersion a { color: inherit; text-decoration: none; }
+  #appVersion a:hover { text-decoration: underline; }
+  /* 16進エリア＝淡い青系の文字色（変更バイトの橙・太字とは重なりません） */
+  .bin-byte { cursor: pointer; padding: 0 1px; border-radius: 3px; color: #c9e6fb; }
+  .bin-byte:hover { background: var(--text-sub); }
+  .bin-byte.chg { color: #ffb300; font-weight: 700; }
+  .bin-byte.sel { background: var(--info-text); color: var(--surface); }
+  .bin-byte.sel.chg { color: #ffe082; }
+  /* 文字（ASCII）エリア＝淡いピンク系の文字色 */
+  .bin-ascii { color: #f4c7ce; }
+  #binPreview { background: var(--console-bg); color: var(--text); border-radius: 8px; padding: 10px 12px; font: 13px/1.6 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow: auto; }
+  /* 絵文字・顔文字パレット（Ver.20261128-04、Ver.20261209-02 で表示方式を変更）：
+     「❓ 使い方」と同じく、一番左のメニューの隣（2列目の縦長パネル）に
+     開くのが基本。タイトルバーをドラッグするとパネルから切り離して
+     好きな場所へ動かせる浮動ウィンドウになり、「↩ パネルに戻す」で
+     元の2列目に戻る（閉じるは✖ボタン／Esc／😊 絵文字ボタンの再押し） */
+  .emoji-drag-head { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; flex-wrap: wrap; }
+  .emoji-drag-head:active { cursor: grabbing; }
+  .emoji-drag-hint { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-sub); margin-top: 2px; }
+  #emojiCard .manual-title { font-size: 15.5px; flex: 1 1 auto; min-width: 0; }
+  #emojiCard .manual-close { flex: 0 0 auto; }
+  #btnEmoji.active { background: var(--text); color: var(--bg); }
+  /* パネル内（2列目・幅276px）では検索・カテゴリ・一覧を縦に積む */
+  #panelBody-emoji .emoji-tools { flex-direction: column; align-items: stretch; gap: 6px; }
+  #panelBody-emoji #emojiSearch { min-width: 0; width: 100%; box-sizing: border-box; }
+  #panelBody-emoji .emoji-cats { gap: 5px; }
+  #panelBody-emoji .emoji-cat { padding: 5px 10px; font-size: 12.5px; }
+  #panelBody-emoji .emoji-grid { max-height: calc(100vh - 360px); min-height: 160px; }
+  /* 切り離した浮動ウィンドウ（ドラッグ移動中・移動後） */
+  #emojiCard.emoji-floating { position: fixed; z-index: 1002; box-sizing: border-box;
+    background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 12px;
+    padding: 14px 16px 16px; box-shadow: 0 8px 32px rgba(0,0,0,.3);
+    max-height: calc(100vh - 16px); overflow: auto; }
+  /* 設定モーダル（Ver.20261128-05）：タイトルバーの「⚙ 設定」ボタンで開きます。
+     表示行数などの設定をここに集約します（マニュアルと同じ作りのモーダル） */
+  #settingsModal { position: fixed; inset: 0; background: var(--modal-bg); z-index: 1002; align-items: flex-start; justify-content: center; overflow: auto; padding: 26px 12px; }
+  .settings-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 2px; }
+  .settings-row label { font-size: 14px; font-weight: 700; color: var(--text); }
+  /* 表示行数の入力欄：候補（datalist）から選ぶことも、直接数値を打つこともできる
+     コンボボックス形式です */
+  .rows-input { width: 96px; padding: 7px 9px; border: 1.5px solid var(--border-strong); border-radius: 6px; font-size: 14px; color: var(--text); background: var(--surface); }
+  .settings-note { font-size: 12.5px; color: var(--err-text); min-height: 1em; }
+  /* 作業枠の文字サイズ（Ver.20261128-07）：⚙ 設定のスライダーで変えます。
+     実体は CSS 変数 --gengo-work-font で、設定側の JS が文書ルート
+     （<html>）の style に立てます。参照しているのは作業枠だけです：
+       ・プログラム作成枠（#editor／#backdrop）と行番号欄（#gutter）… var(--gengo-work-font, 14px)
+       ・テキストの編集欄（#txtEditor）…………………………………… var(--gengo-work-font, 14px)
+       ・バイナリのダンプ（#binDump）……………………………………… var(--gengo-work-font, 13.5px)
+     var() の第2引数は「変数が立っていないときの値」で、各エリアの
+     今までの大きさそのものです。つまり未設定の間は見た目が一切
+     変わりません。スライダーを動かした時点で変数が立ち、3つの
+     作業枠に同じ大きさが一括で効きます。
+     バイナリの見出しと行は同じ組み立て（Ver.20261128-06）なので、
+     文字サイズが変わっても桁はずれません（全部が同じ font-size で
+     一様に伸縮します）。行の高さ（line-height）は倍率指定なので
+     文字に追従します */
+  .font-range { flex: 0 1 280px; min-width: 150px; accent-color: var(--accent); height: 28px; cursor: pointer; }
+  .font-size-val { font-size: 14px; font-weight: 700; color: var(--text); min-width: 52px; }
+  /* 色分けの文字色の設定（Ver.20261201-04）：⚙ 設定の中の、文字の種類
+     ごとのカラーピッカーの並びです。実体は :root の --tk-○○ 変数で、
+     設定側の JS が文書ルート（<html>）の style に立てて上書きします
+     （作業枠の文字サイズ --gengo-work-font と同じやり方） */
+  .tk-colors { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 4px 0 2px; }
+  .tk-colors label { font-size: 13px; font-weight: 400; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .tk-colors input[type="color"] { width: 36px; height: 26px; padding: 0; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); cursor: pointer; }
+  /* 設定行の中のカラーピッカー（エディターの背景色用。Ver.20261201-07）：
+     色分けの文字色のピッカーと大きさ・見た目をそろえます */
+  .settings-row input[type="color"] { width: 36px; height: 26px; padding: 0; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); cursor: pointer; }
+  #btnTkReset { background: var(--btn-bg); font-size: 13px; padding: 6px 12px; }
+  .emoji-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  #emojiSearch { flex: 1; min-width: 200px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; }
+  .emoji-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .emoji-cat { background: var(--btn-bg); border-radius: 16px; padding: 6px 14px; font-size: 13.5px; }
+  .emoji-cat.active { background: var(--text); color: var(--bg); }
+  .emoji-grid { display: flex; flex-wrap: wrap; gap: 5px; max-height: 46vh; overflow: auto; padding: 4px; }
+  .emoji-item { font-size: 21px; line-height: 1.2; padding: 7px 6px; min-width: 46px; min-height: 46px; background: var(--surface2); border: 1px solid #c5d6c0; border-radius: 8px; }
+  .emoji-item:hover { background: var(--btn-bg); }
+  .emoji-item.kao { font-size: 14px; min-width: 0; padding: 8px 10px; }
+  /* ===== 部品リスト（Ver.20261128-12） ===== */
+  .h8part-name { width: 120px; padding: 5px 8px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text); box-sizing: border-box; }
+  #h8PartsTable select { padding: 5px 6px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text); }
+  #h8PartsTable input[type="checkbox"] { width: 18px; height: 18px; }
+  #h8Template { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--surface); color: var(--text); }
+  /* ===== 部品リスト（他ボード分、Ver.20261128-13） ===== */
+  .parts-name { width: 110px; padding: 5px 6px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text); }
+  #roverH8PartsTable select, #roverArmPartsTable select, #raspiPartsTable select { padding: 5px 6px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 13.5px; background: var(--surface); color: var(--text); }
+  #roverH8PartsTable input[type="checkbox"], #roverArmPartsTable input[type="checkbox"], #raspiPartsTable input[type="checkbox"] { width: 18px; height: 18px; }
+  #roverH8Template, #roverArmTemplate, #raspiTemplate { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--surface); color: var(--text); }
+  /* ===== 問題集パネル用（Ver.20261128-11） ===== */
+  .cprob-pre { background: var(--surface); border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: Consolas, 'Courier New', monospace; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; margin: 4px 0 8px; }
+  .cprob-lines { white-space: normal; }
+  .cprob-lines span { display: block; white-space: pre-wrap; padding: 0 4px; border-radius: 3px; min-height: 1.2em; }
+  .cprob-lines .cprob-diff { background: var(--err-bg); }
+  .cprob-judge { border-radius: 6px; padding: 8px 10px; font-size: 13.5px; line-height: 1.6; }
+  .cprob-judge-ok { background: var(--ok-bg); border: 1.5px solid var(--ok-border); }
+  .cprob-judge-ng { background: var(--err-bg); border: 1.5px solid var(--err-border); }
+  #cProbList button.cprob-solved { background: var(--btn-bg); }
+  #cProbList button.cprob-active { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #cProbExplainList code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+
+  /* ===== プログラム比較（Ver.20261201-01） =====
+     一番左のタブ（親）と他のタブを行単位で比べ、変わった行に色を付けます。
+     赤系＝削除（親にだけある行）、緑系＝追加（比較先にだけある行）、
+     黄系＝変更（両方にあるが中身が違う行）です */
+  #backdrop .line.diff-add { background: var(--diff-add); }
+  #backdrop .line.diff-del { background: var(--diff-del); }
+  #backdrop .line.diff-chg { background: var(--diff-chg); }
+  #backdrop .line.err.diff-add, #backdrop .line.err.diff-del, #backdrop .line.err.diff-chg,
+  #backdrop .line.warn.diff-add, #backdrop .line.warn.diff-del, #backdrop .line.warn.diff-chg {
+    box-shadow: inset 4px 0 0 var(--border-strong);
+  }
+  #gutter .gdiff-add { color: var(--ok-text); font-weight: 700; }
+  #gutter .gdiff-del { color: var(--err-text); font-weight: 700; }
+  #gutter .gdiff-chg { color: var(--warn-text); font-weight: 700; }
+  #cmpPanel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  #cmpPanel h3 { margin: 2px 0 8px; font-size: 14px; color: var(--text); }
+  .cmp-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
+  .cmp-row { display: flex; gap: 8px; align-items: baseline; text-align: left; width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; font-weight: 400; cursor: pointer; }
+  .cmp-row.current { outline: 2px solid var(--accent); outline-offset: 0; }
+  .cmp-badge { flex: 0 0 auto; font-weight: 700; border-radius: 10px; padding: 0 8px; font-size: 11.5px; }
+  .cmp-badge.add { background: var(--diff-add); color: var(--ok-text); }
+  .cmp-badge.del { background: var(--diff-del); color: var(--err-text); }
+  .cmp-badge.chg { background: var(--diff-chg); color: var(--warn-text); }
+  .cmp-lines { flex: 0 0 auto; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .cmp-texts { min-width: 0; color: var(--text-sub); font-family: Consolas, "Courier New", monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== Ver.20261204 左サイドバー化（幅900px以上）：言語切替・メニュー・共通ツールを左の縦メニューに集約し、
+     開いたパネルは「左のドロワー」に出す。作業枠は残りの右側を広く使う。幅900px未満は従来の上部レイアウトのまま ===== */
+  .drawer-bar { display: none; }
+  #gengoZoomBadge { position: fixed; right: 16px; bottom: 16px; z-index: 2000; background: var(--text); color: var(--bg); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #gengoZoomBadge.show { opacity: .92; }
+  @media all {
+    :root { --sbw: 208px; --drw: 276px; }
+    body { padding-left: var(--sbw); }
+    body.panel-open { padding-left: calc(var(--sbw) + var(--drw)); }
+    body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px, 62vw); }
+    header { background: none; box-shadow: none; }
+    .titlebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sbw); box-sizing: border-box; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 12px 10px; overflow-y: auto; background: var(--header-bg); box-shadow: 1px 0 5px rgba(0,0,0,.18); z-index: 60; }
+    .titlebar h1 { order: 0; font-size: 18px; } #appVersion { order: 0; }
+    .mode-switch { order: 1; flex-direction: column; gap: 4px; border: none; background: none; overflow: visible; }
+    /* Ver.20261210-11：学習ノート・便利機能はモード（バイナリ）の下にこの順で置く */
+    #btnLearn { order: 2; text-align: left; min-height: 36px; }
+    #btnTools { order: 3; text-align: left; min-height: 36px; }
+    .ribbon-tabs { order: 4; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+    .mode-switch::before, .ribbon-tabs::before { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin: 8px 2px 2px; }
+    .mode-switch::before { content: "言語・モード"; } .ribbon-tabs::before { content: "メニュー"; }
+    .mode-btn { text-align: left; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--btn-bg); min-height: 38px; }
+    .mode-btn.active { background: var(--text); color: var(--bg); }
+    #btnManual, #btnEmoji, #btnSettings { order: 5; text-align: left; min-height: 36px; }
+    #btnManual { margin-top: auto; }
+    .panel-head { width: 100%; box-sizing: border-box; min-height: 38px; padding: 6px 10px; font-size: 14px; }
+    [data-panel-head="gen"], [data-cpanel-head="csample"], [data-webpanel-head="websample"], [data-ktpanel-head="ktsample"] { order: 1; }
+    [data-panel-head="edit"], [data-cpanel-head="cedit"], [data-webpanel-head="webedit"], [data-ktpanel-head="ktedit"] { order: 2; }
+    [data-panel-head="run"], [data-cpanel-head="crun"], [data-webpanel-head="webpreview"] { order: 3; }
+    [data-panel-head="api"], [data-cpanel-head="board"], [data-cpanel-head="cprob"], [data-txtpanel-head], [data-binpanel-head] { order: 4; }
+    .ribbon-band { display: none; position: fixed; left: var(--sbw); top: 0; bottom: 0; width: var(--drw); overflow: auto; box-sizing: border-box; background: var(--surface); box-shadow: 3px 0 10px rgba(0,0,0,.2); z-index: 55; }
+    body.panel-open .ribbon-band { display: block; }
+    .drawer-bar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 6px 10px; background: var(--surface2); border-bottom: 1.5px solid var(--border); }
+    .drawer-bar span { flex: 1; min-width: 0; font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-bar button { flex: 0 0 auto; }
+    .drawer-bar button { padding: 4px 10px; font-size: 12.5px; background: var(--btn-bg); }
+    .panel-body { border-top: none; }
+    #binDump { max-height: max(300px, calc(100vh - 230px)); }
+    /* ===== Ver.20261209-01 2列目メニューの縦長化（全モード共通）：
+       左メニューの隣に開くパネル（プログラム自動作成／チェックと編集／
+       実行／サンプルなど）は、幅の広い横並びをやめ、一番左のメニューと
+       同じ「縦に1つずつ並ぶ」形に統一する。ボタンは全幅・左寄せ・
+       同じ高さでそろえ、入力欄とプルダウンも全幅にする。説明文は
+       ボタンの下に小さく置く。ボード対応・問題集・Webプレビューの
+       ような資料系パネルは、開いたときに自動で広い幅になる
+       （drawer-auto-wide。手動の「↔ 広げる」も従来どおり使える） ===== */
+    .ribbon-band .panel-body { padding: 12px 12px 12px; }
+    .ribbon-band .panel-body .note { line-height: 1.65; }
+    .ribbon-band .row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+    .ribbon-band .row > button,
+    .ribbon-band .genbox > button,
+    #panelBody-gen .genouts > select,
+    #panelBody-edit > div > button, #panelBody-cedit > div > button,
+    #panelBody-webedit > div > button, #panelBody-ktedit > div > button {
+      width: 100%; box-sizing: border-box; text-align: left;
+      min-height: 38px; padding: 7px 12px; font-size: 14px;
+      border: 1.5px solid var(--border-strong); border-radius: 8px;
+      background: var(--btn-bg);
+    }
+    .ribbon-band .row > button:hover,
+    .ribbon-band .genbox > button:hover { background: var(--surface2); }
+    .ribbon-band .row > label { font-weight: 700; font-size: 13.5px; }
+    .ribbon-band .row > input[type="text"], .ribbon-band .row > select,
+    .ribbon-band .genbox > input[type="text"] {
+      width: 100%; max-width: none; min-width: 0; box-sizing: border-box;
+      min-height: 38px; padding: 7px 10px;
+    }
+    .ribbon-band .row > span { overflow-wrap: anywhere; }
+    .ribbon-band .genbox { flex-direction: column; gap: 6px; margin-top: 0; }
+    .ribbon-band .genbox > input[type="text"] { min-height: 44px; }
+    .ribbon-band .genouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; align-items: center; }
+    .ribbon-band .genouts > span, .ribbon-band .genouts > select { grid-column: 1 / -1; }
+    .ribbon-band .genouts > span:first-child { font-weight: 700; }
+    /* インライン style の横並び行（ライブラリ追加・補助表示など）も縦積みにそろえる */
+    #panelBody-edit > div[style], #panelBody-cedit > div[style],
+    #panelBody-webedit > div[style], #panelBody-ktedit > div[style] {
+      flex-direction: column !important; align-items: stretch !important; gap: 6px !important;
+    }
+    #panelBody-edit input[type="text"] { width: 100%; box-sizing: border-box; min-height: 38px; }
+    /* サンプル一覧のボタンも左メニューと同じ縦並び（生成されるボタン全般） */
+    /* サンプルメニュー（C／Web／Kotlin）も同じ縦長メニューに統一：
+       テーマ選択は全幅、サンプルは1つずつ全幅ボタンで縦に並ぶ */
+    #cSampleList, #webSampleList, #ktSampleList { gap: 6px; margin-top: 2px; }
+    #cSampleList > button, #webSampleList > button, #ktSampleList > button {
+      white-space: normal; line-height: 1.45; min-height: 40px; padding-left: 14px;
+    }
+    #panelBody-csample .note, #panelBody-websample .note, #panelBody-ktsample .note { margin-top: 2px; }
+  }
+
+  /* ===== Ver.20261204-02 スマホ・タブレット（幅900px未満）：メニューは左からスライドで出し、パネルは全面表示 ===== */
+  #gengoNavBtn, #gengoNavBack { display: none; }
+  .editor-wrap, .txt-editor-wrap, #binDump { touch-action: pan-x pan-y; }
+  @media (max-width: 899px) {
+    body, body.panel-open { padding-left: 0; padding-top: 52px; }
+    body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 48px; background: var(--header-bg); box-shadow: 0 1px 4px rgba(0,0,0,.2); z-index: 59; }
+    #gengoNavBtn { display: block; position: fixed; left: 6px; top: 4px; z-index: 70; min-height: 40px; padding: 6px 14px; background: var(--btn-bg); border: 1.5px solid var(--border-strong); border-radius: 8px; }
+    .titlebar { width: min(82vw, 290px); transform: translateX(-105%); transition: transform .2s; z-index: 80; padding-top: 14px; }
+    body.nav-open .titlebar { transform: none; }
+    body.nav-open #gengoNavBack { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 75; }
+    .ribbon-band { left: 0; right: auto; top: 48px; width: min(88vw, 320px); z-index: 65; }
+    body.drawer-wide .ribbon-band, body.drawer-auto-wide .ribbon-band { right: 0; width: auto; }
+    .mode-btn, .panel-head, .manual-btn { min-height: 46px; font-size: 15px; }
+    main { padding-left: 8px; padding-right: 8px; }
+    input, select, textarea { font-size: 16px; }
+    #tabBar .note { display: none; }
+  }
+  @media (pointer: coarse) { button { min-height: 42px; } }
+
+  /* ===== インデントの縦線（Ver.20261204）：字下げの段ごとに薄い縦線。#backdrop の各行（.line）に --ind（字下げの桁数）を付け、::before で描く ===== */
+  :root { --guide-c: rgba(110,120,140,.55); }
+  #backdrop .line { position: relative; }
+  #backdrop:not(.guides-off) .line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--ind, 0) * 1ch); background-image: linear-gradient(to right, var(--guide-c) 0, var(--guide-c) 1px, transparent 1px); background-size: calc(var(--step, 4) * 1ch) 100%; pointer-events: none; }

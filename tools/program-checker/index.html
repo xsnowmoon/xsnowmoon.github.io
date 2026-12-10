@@ -1,0 +1,1682 @@
+<!--
+=============================================================================
+【このHTMLファイルの読み方】（VS Codeで開いたときの案内）
+=============================================================================
+このファイルは、画面（HTML）・見た目（CSS）・動作（JavaScript）を1つにまとめた
+プログラム学習サポートソフト『言語職人』です。PythonとC言語とWeb（HTML／CSS／JavaScript）とKotlinのプログラムをチェックでき、テキスト／バイナリのファイル編集もできます。
+
+■ 大きな構成
+  1. <style>                 : 画面の色・配置・文字サイズなど（CSS）
+  2. <body>                  : ボタン、入力欄、プログラム作成枠など（HTML）
+  3. <script id="logic">     : Pythonコードの簡易チェック、自動訂正、コード生成
+  4. <script type="text/plain" id="pyhelpers">
+                             : Pyodide上で動く、Pythonコードの検査用プログラム
+  5. <script type="text/plain" id="pyrunprelude">
+                             : Python実行時に最初に読み込む補助コード
+  6. <script type="text/plain" id="sampleFullSystem">
+                             : 「完全版サンプル」ボタンで読み込むPythonサンプル
+  7. 最後の通常の<script>    : ボタン操作、エディタ、実行、保存など画面全体の制御
+  8. APIカタログ用<script>  : APIの一覧データと検索・表示処理
+  9. タブ管理用JavaScript    : 複数ファイルの追加・切替・保存
+  10. リボン開閉用<script>    : タイトルバーのタブ（リボン）の開閉と、開閉状態の保存
+  11. C言語モード用<script>  : Python／C言語のモード切替と、C言語のチェック・自動訂正・解説・入力補助・サンプル集・ボード対応
+  12. Webモード用<script>   : Webモード（HTML／CSS／JavaScript）のチェック・自動訂正・解説・入力補助・サンプル・プレビュー・JS実行と、Acorn（JavaScript文法チェック用ライブラリ）
+  13. Kotlin／テキスト／バイナリ／絵文字用<script>
+                             : Kotlinモードのチェック・自動訂正・解説・入力補助・サンプル、テキストエディタ、バイナリエディタ、絵文字・顔文字パレット
+  14. 設定＆指定位置へ移動用<script>（Ver.20261128-05）
+                             : 「⚙ 設定」モーダル（表示行数の集約・保存）と、全モードの「🧭 行／アドレスへ移動」
+  15. シンタックスハイライト用<script>（Ver.20261128-08）
+                             : プログラム系4モード（Python／C／Web／Kotlin）の編集枠で、単語の意味ごとに色分け表示する処理。既存の背景表示（#backdrop）へ色付き文字を重ねる方式で、設定は「⚙ 設定」の ON／OFF（14. の保存に相乗り）
+  16. C実行用<script>と埋め込みデータ（Ver.20261128-09）
+  17. ボード対応の拡張（Ver.20261128-10）：「🔌 ボード対応」パネルの中身を4ボード分（AKI-H8/3052F のレジスタ全表174件／ビュートローバーH8／ビュートローバーARM／ラズベリーパイの40ピン表・機種差・Pico系）に広げた。パネルの HTML は <body> 内（panelBody-board）、ボード切替の処理は 11. の C言語モード用<script> の C-8 節。ローバーH8 用のライントレース理論サンプル2本は C-6 節の GENGO_C_SAMPLES の rover テーマ
+                             : Cモードの「▶ 実行する」。Cインタプリタ PicoC を WebAssembly 化して base64 で埋め込み（<script type="text/plain" id="gengoPicocWasmB64">）、Worker 用コード（<script type="text/plain" id="gengoCWorkerSrc">、WASI の最小実装＋メモリ内ファイル付き）を Blob 化して Web Worker で実行する。標準入力は入力欄からまとめて渡し、5秒でタイムアウトさせる
+  18. C言語 問題集（Ver.20261128-11）：「📝 問題集」パネル（panelBody-cprob）を追加。問題データ（GENGO_C_PROBLEMS＝9テーマ×5問＝45問、全問オリジナル・模範解答は gcc 検証済み）と判定の処理は、C実行用<script>の直前にある「C言語 問題集用<script>」に入っている。判定は C実行の完了通知（window.gengoCOnRunDone）を受けて、出力と「期待する出力」の一致を見る。解いた問題の記録は localStorage の pychecker_cprob_solved
+  19. 部品リスト＋テンプレート生成（Ver.20261128-12）：AKI-H8/3052F パネルに「🧩 部品を選んでコードを作る」を追加。ポート一覧（全10ポート）の各行にチェック欄・役割・ビット・名前欄を付け、名前と設定は localStorage の pychecker_h8parts に保存する。「動きの型」（スイッチ→LED点灯／スイッチ→7セグ カウントアップ／スイッチ→LEDトグル／LED点滅）を選んで「🧩 コードを作る」を押すと、選んだ部品を使った完成プログラムが新しいタブに入る。処理は 11. の C-8b 節で、共通の仕組み（gengoParts○○：保存・収集・役割の取り出し）とボード固有の部分（gengoH8○○：番地表と生成）に分けてある（他ボードへ広げるときは固有部分を足す形）。あわせてボード名の表記を「AKI-H8/3052F」に統一した（（実習ボード）を外した）
+  20. 部品リストの他ボード展開＋生成まわりの改善＋コードのリセット（Ver.20261128-13）：「🧩 部品を選んでコードを作る」を、ビュートローバーH8（モーター／LED／ブザー／スイッチ／赤外線センサー×2、型5種）・ビュートローバーARM（ブザーはピン未確認のため対象外、型4種）・ラズベリーパイ（GPIO ピン12本へ LED／スイッチ／ブザー／PWM LED を名前付け、Python／gpiozero を生成、型5種）へ広げた。保存キーは pychecker_roverh8parts／pychecker_roverarmparts／pychecker_raspiparts。処理は C-8c 節（共通の gengoParts○○ に各ボードの固有部分をつなぐ形）。あわせて本人の試用フィードバック3点：(1) 生成後はボードパネルを閉じてエディタへスクロールし、生成が見えるようにした（gengoPartsShowEditor、H8 の生成にも適用）。(2) 部品一覧に「概要」列を足し（H8 の一覧にも後付け）、「動きの型」に生成プログラムの1行概要（desc）を表示。(3) AKI-H8/3052F の役割にブザーを追加し、型「スイッチを押すとブザーが鳴る」「スイッチを押すたびにブザーが短く鳴る」を gengoH8BuzzerGenerate で生成（C-8b の生成関数のラッパー経由）。さらに、タブバーの「＋ 新規」の隣に「🗑 コードを全部消す」ボタン（btnResetCode）を追加：確認のうえで、全モードのタブとコード、テキストエディタの内容、自動保存された作業状態を空のタブ1つに戻す（設定・問題集の記録・部品の名前は消さない。処理は C-8d 節）
+  21. 生成後の画面移動と色分けのずれの直し（Ver.20261128-14）：本人の試用報告2件への対応。(1)「LED点灯コードを作る（を押すと）へんなところ飛ぶ」：生成後の画面移動を gengoScrollToEditorHead（C-8c 節）に一本化。パネルを切り替えてから、エディタの先頭（スクロール位置・キャレット）を戻し、フォーカスは preventScroll で当て、レイアウトが落ち着いた次の描画で「タブバーが sticky ヘッダーのすぐ下に来る位置」へ window.scrollTo 1回（滑らか）で移動する。LED 点灯コード作成も部品生成と同じ落ち着き方にそろえ、部品生成の手前で走っていた focus() も取り除いた。(2)「文字色分け…なんかへん」（長い行で色分けの文字がずれて二重に見える）：入力欄と背景表示で文字の並び方の条件をそろえた。両層と背景の各行・色分け span に、字形の調整オフ（font-kerning: none、合字オフ、font-feature-settings で kern／liga／calt／halt を 0）、字間・単語間 0、文字サイズの自動調整オフを指定。フォント指定には英字と日本語を1つのフォントでまかなえる「Noto Sans Mono CJK JP」を追加。色付けの最後に背景のスクロール位置を入力欄へ合わせ直すようにもした。色そのもの（9分類の配色）は変更なし。(3) テキストモードの編集欄に行番号の帯を追加（本人の追加依頼「テキストのコード枠、桁番号（行番号）ないけど付けて」）：コード側の行番号欄（#gutter）と同じ見た目・流儀で、#txtGutter を新設。行数の増減は gengoTxtUpdateStats（値が変わる全経路が通る場所）から追随させ、スクロールは本文の scroll イベントで同期。行数が変わったときだけ作り直し、上限は 20000 行
+  22. 行番号と本文の連動の直し（Ver.20261128-15）：本人の試用報告「桁番号と中身連動してない」への対応。実ブラウザ（Chromium）で実測して原因を3つ特定した。(1) テキスト側：枠（.txt-editor-wrap）に高さの指定が無く、帯（#txtGutter）が中身の行数ぶんの高さ（実測では80行で1811px）に伸びきって、帯の scrollTop が物理的に動かせなかった（本文だけスクロールし番号が付いてこない）。(2) テキスト側：本文（textarea）の折り返しが既定のまま効いていて、長い行が複数行の高さになり番号とずれていた。(3) コード側・テキスト側の両方：入力欄に横スクロールバーが出ると、その高さ（実測15px）ぶん一番下のスクロール量が食い違い、番号・色分けが一番下で15px遅れた。直し方は、本人のイメージどおり「Python の枠と同じ作り」に統一：テキスト枠は、⚙設定「テキストの表示行数」で決まる枠の高さに帯と本文を収める形にし（applyTxtRows の効き先を本文から枠へ変更し、本文のドラッグ伸縮（resize）は廃止）、本文の折り返しを切り（wrap="off"、長い行は横スクロール）、さらに両エディタの同期処理（syncScroll／gengoTxtGutterSync）で、横スクロールバーの高さぶんを行番号欄・背景表示の下パディングに足してスクロール量をそろえた。検証は jsdom（test15、回帰192項目＋新規）と、実ブラウザでの座標実測・スクリーンショットの両方で行った
+  23. 戻る／進むボタンの共通化とタブ別履歴（Ver.20261128-16）：本人の希望「言語職人、共通項目。戻ると進むボタン欲しい」への対応。(1) コード側の履歴をタブごとに分けた。従来は全タブ共通の履歴1本だったため、タブを切り替えてから「戻る」を押すと別タブの内容が出る混ざり方があった。各タブに永続ID（hid）を付け、履歴は Map（gengoHistMap）で保持し、タブ切替・モード切替・タブ追加／削除の箇所で gengoHistLoad が履歴を入れ替える。ID はタブの保存データにも残るので、モード切替でタブが保存データから作り直されても、同じタブの履歴を引き継げる。pushHistory と「進む」の入口では gengoHistSync が表示中タブとのずれを直すので、入れ替えを経ない経路でも混ざらない。(2) テキストモードにも「⏪ 戻る／⏩ 進む」ボタン（btnTxtUndo／btnTxtRedo）を新設し、専用の履歴（gengoTxtHist）を持たせた。値が変わる経路は gengoTxtUpdateStats を全部通るので、そこから記録（gengoTxtHistNote、入力のまとめ取り用に遅延付き）を呼ぶ。(3) コード側の戻る／進むの有効／無効を、C／Web／Kotlin 各パネルのボタンにも連動させた（updateUndoButtons）。コード側の処理は JavaScript② の「履歴（戻る／進む）」の節、テキスト側は 13. の T-1 節
+  24. 整形＆プログラム比較＆デザイン変更（Ver.20261201-01）：(1)「🧹 整形」：インデントと演算子の前後の空白をそろえる（文字列・コメントの中身は不変）。(2)「🔍 プログラム比較」：一番左のタブ（親）と他のタブを行単位で比べ、変更行に色付け＋一覧から行へ移動。処理は最後の<script>（整形＆プログラム比較用）。(3) デザイン：色替え機能を廃止し、システム設定（prefers-color-scheme）追従の白・グレー基調に変更。色は <style> 先頭の CSS 変数で一元管理。(4) Cサンプル集の先頭テーマ名を「まずはじめに」に変更。(5) 著作権表示の C マークを外し「Snow Moon」だけの表示に変更。
+  25. 全指定・複写・貼付ボタン（Ver.20261201-02）：コードをコピーしやすくするため、整形＆比較の行の下に全モード共通の行（#clipRow）を追加し、「🔲 全指定」「📋 複写」「📥 貼付」の3ボタンを置いた。対象エディタはモードで切替（コード系4モード＝#editor、テキスト＝#txtEditor、バイナリ＝#binDump と内部バイト列）。複写は選択部分があればその部分、無ければ全体。貼付はカーソル位置へ挿入（選択部分は置換）し、通常の入力時処理（自動チェック・保存）が働くよう input イベントを発火させる。バイナリモードは、複写＝表示中ページのダンプ文、貼付＝16進テキストをバイト列として選択位置へ挿入（ファイル未オープン時は新規データにする）。処理は最後の<script>（全指定・複写・貼付用）。
+  26. コメント一括削除ボタン（提出用コピー）（Ver.20261201-03）：開発用と顧客提出用を分けるため、共通行（#clipRow）に「🗑 コメント削除」ボタンを追加。押すと、現在のタブの内容からコメントを一括削除したものを「元のタブ名_提出用」という新しいタブとして開き、元のタブは一切変更しない。対象はコード系4モード（Python／C／Web／Kotlin）で、テキスト／バイナリでは無効。削除は整形と同じトークン単位の切り分け（gengoScanLine 等）を使うので、文字列の中の # や // は消さない。Python の shebang（1行目の #!）とエンコーディング宣言、ドキュメント文字列（文字列なのでコメントではない）は残す。コメントだけの行は行ごと削除し、行末コメントはコメント部分だけを削除。削除後に空行が3行以上続く場合は2行までに詰める。処理は最後の<script>（コメント一括削除用）。
+  27. 色分けの文字色の設定（Ver.20261201-04）：「⚙ 設定」モーダルに、シンタックスハイライトの文字の種類（9分類：予約語／文字列／コメント／数値／関数名／型名／プリプロセッサ／HTMLタグ名／属性名・CSSプロパティ名）ごとのカラーピッカーと「標準に戻す」ボタンを追加。色の実体は CSS 変数 --tk-○○ に一本化し（従来はライト側が固定値、ダーク側が規則の書き直しだったものを、変数の標準値をライト／ダークで切り替える形に整理。標準の見た目は不変）、設定用スクリプトが文書ルートへ変数を立てて上書きする（作業枠の文字サイズと同じやり方）。変えた色はライト／ダーク両方に同じ色が効き、変えていない種類は標準色のまま自動で切り替わる。値は pychecker_settings の tk に、変えた種類だけを保存。不正な値は読み込み時に捨てて標準色に落とす。
+  28. WebモードのHTML出力（Ver.20261201-05）：プレビューパネルに「📄 HTML出力」ボタンを追加。プレビューとまったく同じ組み立て（gengoWebBuildPreviewDoc）で完成形のHTMLを作り、共通の保存の仕組み（__saveBlob）で「タブ名＋.html」として保存する。CSSだけ・JSだけの内容も、プレビューと同じ見本ページ／実行ページの形で単体で開けるHTMLになる。既存の「🌐 HTMLで保存」（編集中の内容そのままを保存）とは別物として併存させ、プレビュー行の注記で違いを明示した。別タブで開いて最終確認する手段は、既存の「↗ 別タブで開く」が同じ組み立てで担う。
+  29. レイアウト修正（Ver.20261201-06）：「画面下の方が見えなくなる」不具合を修正。全パネル（問題集など）を含むヘッダー全体に付いていた position: sticky（画面上部への固定）を取りやめ、ページ全体がそのままスクロールする形に統一した。固定した要素が画面の高さより大きくなると、はみ出した部分はスクロールしても表示できなくなるのが原因だった。あわせて main の下側余白を広げ、一番下の欄まで見やすくした。
+  30. エディターの背景色の設定（Ver.20261201-07）：本人の希望「設定に追加。エディター内の背景の色、変えられるといいね」への対応。「⚙ 設定」モーダルに「🖍 エディターの背景色」のカラーピッカーと「標準に戻す」ボタンを追加した。実体は CSS 変数 --editor-bg に一本化し、標準値は var(--surface)（＝今までどおりの色で、ライト／ダークの自動切替もそのまま）。効くのはプログラム作成枠（.editor-wrap）とテキスト編集枠（.txt-editor-wrap）の背景で、入力欄・背景表示はもともと透明なので、そのまま色が変わる。行番号の帯（#gutter／#txtGutter）は対象外、バイナリのダンプ表示（#binDump）も機能色のため対象外。やり方は色分けの文字色（27.）と同じで、設定用スクリプトが文書ルートへ変数を立てて上書きし、値は pychecker_settings の editorBg に保存する。リセットは文字色とは独立。行の色帯（エラー／注意／デバッグ／比較）は背景表示（#backdrop）の行に帯側の色で描かれるため、背景を変えても帯はそのまま見える。不正な保存値は #rrggbb 形式チェックで捨てて標準色に落とす。
+  31. C言語 問題集の問題1-1を1行だけに変更（Ver.20261201-08）：本人の指摘「最初から2行出力は難しい」を受けて、テーマ「はじめに」の問題1-1を「Hello, World!」の1行だけを表示する問題にした。あわせてタイトルを「2行のあいさつ」から「はじめのあいさつ」に変更し、問題文・期待する出力・模範解答（printf は1つだけ）・一行ずつ解説（2行目に関する説明行を削除し、残りも1行前提に修正）をすべて1行前提にそろえた。他の問題（全45問の構成）と、解いた問題の記録（問題ID「1-1」で保存）の互換は変えていない。
+  32. C実行まわりの改善（Ver.20261201-09）：本人の報告「実行結果が見えない」「Pythonみたいにステップ実行もほしい」「メニューバーに実行ボタンほしい」と、方針「共通操作は各モードで同じ場所・同じ並び・同じ名前に」への対応。(1) Cモードでも「🖥 実行結果」の見出しとコンソールを表示するようにした（従来はモード切替の処理が Python 以外では一律に隠していたため、C の実行結果が画面に出なかったのが原因）。あわせて実行開始時にコンソールの場所までスクロールする（問題集の判定中は除く）。(2) 実行ボタンと標準入力欄を「✔ チェックと編集」パネルから独立した「▶ 実行」タブへ移し、Python の「▶ 実行」タブと同じ場所・並び・名前にした（ボタン自体は同じ #btnCRun なので、問題集の「実行して判定」との連携は不変）。(3) C のステップ実行を追加：ソースの文の先頭へ記録用の呼び出しを差し込む計装（instrumentation）方式で、PicoC で一度実行して「行番号・変数・出力」を記録し、Python と同じ場所・操作（⏮◀▶⏭・ブレークポイント・現在行の色付け）で再生する。記録できるのは int／char／double／float の変数とその配列・文字列で、ポインタ・構造体・配列の引数は対象外。処理は最後の<script>（Cステップ実行用）。
+  33. コメント削除で作るタブの名前を変更（Ver.20261201-10）：本人の希望で、コメント一括削除（26.）が作る新しいタブの名前の末尾を「_提出用」から「_Clean」に変更した（同名がある場合の連番も「_Clean2」の形）。あわせてボタンの説明文（title）も「元のタブ名_Clean」というタブ名が分かる文言にそろえた。機能の説明としての「提出用コピー」という一般的な言い方や、26. の当時の記録はそのまま残している。
+  34. ダークモードでの読みやすさの修正（Ver.20261201-11）：背景監査で見つけた、ダークモードで文字が読めなくなる箇所を直した。(1) APIカタログの状態バッジ：淡いパステルのベタ指定（API_STATUS_COLOR）をやめ、意味ごとの CSS 変数（ok→--ok-bg、未確認・ポータル型→--surface2、ブラウザ制限・利用制限あり→--warn-bg、キー必要→--info-bg、提供終了→--err-bg）に置き換えた（バッジの文字色は従来どおり --text）。(2) カタログのボタン類（「キーについて」「接続テスト」「サンプルをエディタへ」「自動作成で使用」タグ）：淡色のベタ指定を外し、全体規則（background: var(--btn-bg); color: var(--text)）に統一した（タグは .api-tag の規則＝--surface2 に戻した）。(3) 接続テスト後のバッジの塗り替え（成功／失敗）も同じ変数に置き換えた。(4) C／Web／Kotlin のサンプル一覧ボタン：淡色のベタ指定を外し、全体規則に統一した。(5) バイナリのオフセット列（.bin-off）：文字色を var(--border) から #9fb4c0 に変更（固定背景 #2f3e46 に対して 5.14:1）。生成プログラム内のSVG背景・株価レポート用テンプレート・PDF生成用の隠しdiv・コンソール表示・Web見本プログラム内の色は、監査で問題なしのため触っていない。
+  35. 自動訂正で文字の隙間（空白）もそろえる（Ver.20261204-04）：本人の希望「各言語共通で、自動訂正でインデントが入るように。文字の隙間も自動で訂正（int n=42; → int n = 42; のように）」への対応。(1) 自動訂正の仕上げ処理 gengoWithIndent（字下げだけ付け直し）を gengoWithFormat へ拡張し、全言語共通で「字下げ＋演算子・代入（=）などの前後の空白そろえ」まで行う（空白そろえの中身は「🧹 整形」と同じ gengoFormatCode。文字列・コメントの中身は変えない。訂正ログには、字下げと空白のどちらを直したか分けて出す）。(2) Webモード用に gengoWebCorrect（W-10.6 節）を新設：gengoWebFormat で字下げを付け直したうえで、<style> の中と CSS だけの文書には CSS の空白の決まり（{ の前後・宣言の「:」の後・; の後・, の後へ空白。文字列・コメント・カッコの中は変えない）、<script> の中と JS だけの文書には JS の空白そろえ（既存の gengoScanLine／gengoSpaceLine を再利用）をかける。HTML のタグや属性には触らない。(3) 共通の「🧹 整形」ボタンも、Web モードでは gengoWebCorrect を使うよう変更（Webパネル側の「🧹 整形」（btnWebFormat）は、ボタン説明どおり従来どおり字下げだけ）。
+
+  36. 2列目メニューの縦長化（Ver.20261209-01）：本人の希望「メニューが見づらい。すべて共通で。一番左のメニューの隣がすべて幅が広くて見づらい。プログラム自動作成やチェックと編集、実行のメニュー内容を、縦長にして一番左のメニューみたいに綺麗に整理して」への対応。左メニューの隣に開くパネル（全モード共通：プログラム自動作成／チェックと編集／実行／サンプル／APIカタログ／使い方）を、幅340〜520pxの横並びボタン配置から、幅276pxの縦長メニューに変更した。ボタンは一番左のメニューと同じく全幅・左寄せ・同じ高さ（38px）・枠付きで1つずつ縦に並び、タイトル欄・概要入力欄・プルダウンも全幅、出力チェックは3列グリッド、説明文と状態表示はボタンの下に置く。サンプル集（C／Web／Kotlin）も同じ形で、テーマ選択は全幅、サンプルは1つずつ全幅ボタンで縦に並ぶ。共通操作の場所・名前・順序は従来どおり全モードで統一。ボード対応・問題集・Webプレビューのような表や画面表示が主役の資料系パネルは、開いたときに自動で広い幅（最大880px）になり、手動の「↔ 広げる／狭く」も従来どおり使える。スマホ・タブレット（幅900px未満）でもパネルは細い縦長ドロワー（最大320px）で開き、資料系だけ全面表示になる。あわせて、絵文字・顔文字パレットの枠をタイトルバーのドラッグで好きな場所へ動かせるようにした（動かすと背景の暗幕が消えて、後ろのエディタも触れる浮動ウィンドウになる。画面外へ出過ぎない制限付き）。あわせて本人の希望「顔文字の種類少なすぎる。100倍くらい増やして」への対応として、顔文字を定番約95種から約1万種（約100倍）へ増やした。目・口・腕・飾りの部品を感情カテゴリ（喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）ごとに組み合わせて生成する方式で、データの書き並べではないためファイルはほとんど大きくならない。カテゴリ切替と名前検索（「喜び」「泣き」「わーい」など）に対応。さらに、本人の最新版（Ver.20261204-04、左サイドバー化・インデント縦線・自動訂正の空白そろえ・整形バグ修正Ver.20261205-01入り）を正本に同期した。
+
+  37. 絵文字・顔文字パレットを2列目パネル表示に変更（Ver.20261209-02）：本人の希望「表示方法は、？使い方と同じように左側のメニューの隣に表示する方式に変えて」への対応。😊 絵文字ボタンを押すと、「❓ 使い方」と同じく一番左のメニューの隣の2列目パネル（幅276pxの縦長）に開くようになった（画面中央のモーダル表示は廃止。開いている他の機能パネルは閉じて、2列目は1つだけ。😊ボタンの再押し・✖・Esc・パネル見出しの✖で閉じる。他のパネルやモード切替でも場所を譲る）。先の希望のドラッグ移動とも両立させ、タイトルバーをドラッグするとパネルから切り離して浮動ウィンドウになり好きな場所へ動かせる（後ろのエディタも触れる。画面外へ出過ぎない制限付き）。「↩ パネルに戻す」ボタンで2列目へ戻り、閉じて開き直すとパネル表示から始まる。絵文字・顔文字の挿入、カテゴリ切替、名前検索、顔文字約1万種は従来どおり。スマホ・タブレットでも2列目ドロワーに開く。
+
+
+  38. Webサンプル集を約1,200個に増量（Ver.20261209-04）：本人の希望「WEBのサンプル集、これ1000個くらい欲しいね」への対応。定番7個に加え、顔文字と同じ「部品×組み合わせ」生成方式（色テーマ10種×カテゴリ別テンプレート）で、レイアウト／フォーム／ボタン・UI部品／アニメーション／ゲーム／グラフ・可視化／計算ツール／時計・カレンダー／画像・Canvas／テキスト効果の10カテゴリ・約1,200個の単一ファイルHTMLサンプルを起動時に生成する（W-11b節。全部実際に開いて動くページで、選ぶと新しいタブに入りプレビューで確認できる従来の流れは不変）。サンプルパネルにカテゴリ切替と名前検索、件数表示を追加し、一覧の表示は最大300件まで（重くならないように）。配布ファイル名は本人の新ルールで program-checker-20261209-3.html。
+  39. Webサンプル集の色違い水増しを廃止（Ver.20261209-04）：本人の指摘「サンプル、色違いで増やすのはズル。意味ない、やめて」への対応。色テーマ10種との組み合わせで同じ作りのサンプルを増やす方式をやめ、機能・仕組みが実際に異なるサンプルだけを残した。データや数値だけが違う繰り返し（グリッドの列数、数当ての上限、タイマーの分数、九九の段、グラフのデータセット違いなど）も1つに絞り、代わりに仕組みの異なる新しいサンプル（ドラッグ＆ドロップ、localStorage保存、CSV読み込み、ライフゲーム、ソート可視化など）を追加した。件数は水増しなしの実数で全部で299個（定番7／レイアウト33／フォーム27／ボタン・UI部品33／アニメーション28／ゲーム32／グラフ・可視化23／計算ツール38／時計・カレンダー17／画像・Canvas37／テキスト効果24）。カテゴリ切替・名前検索・件数表示は従来どおり。配布ファイル名は program-checker-20261209-4.html。
+  40. 学習型エラー診断拡張を-04土台へ移植（Ver.20261210-06）：チェック結果の各問題に「なぜエラーになる？／どう直せばいい？／修正例・確認ポイント／次から間違えないために」を学べる診断カード（explainIssue、診断用スタイル、「この行へ移動」ボタン、最初に確認バッジ）を、Webサンプル299個のVer.20261209-04へ移植した。冒頭案内コメント内へHTMLコメント記号を入れるとコメントが途中で閉じて白画面になるため、記号は入れていない。配布ファイル名は program-checker-20261210-2.html。
+  41. 学習支援拡張（Ver.20261210-06）：PDF改善提案の未実装・部分実装分を追加。診断の説明3段階（かんたん／詳しい／技術者向け）、原因候補3件、修正候補3種類と安全度、エラー単位のワンクリック修正と副作用確認、ほかの直し方、関連知識（用語辞典リンク）、修正前後の色分け差分、列位置、連鎖解析、重要度順表示、英語メッセージ日本語化、言語別新規検査（Python：None・ファイル閉じ忘れ・再帰終了条件・戻り値型／C：ポインタ・NULL・malloc/free・配列範囲・バッファ・printf型・ゼロ除算・宣言不一致・オーバーフロー／Web：id不一致・CSS無効値・await・Promise・イベント二重登録／Kotlin：val/var・null安全・!!・when・コルーチン・suspend等）、学習記録（傾向・苦手・エラー履歴・学習ノート、端末内保存と削除可）、類似問題、理解度チェック、用語辞典、実行結果・Traceback解析。配布ファイル名は program-checker-20261210-6.html。
+  42. 完全オフライン便利機能（Ver.20261210-07）：上部の「🧰 便利機能」パネルを新設し、整形強化（タブ・カンマ後空白・空行・行末空白・末尾改行・字下げ幅2/4、既存🧹整形にも相乗り）、実行結果の数値グラフ（折れ線・棒、コンソール下へ自動表示）、ステップ実行の変数変化グラフ、テストケース自動判定（入力と期待出力を登録してPython/Cを一括判定、端末内保存）、コードの複雑さ表示（行数・分岐・ネスト・循環的複雑度の目安）、似たコード検索（サンプル集から類似度順）、キーボードショートカット一覧とカスタム（端末内保存）、印刷用レイアウト（コード＋解説、PDF保存可）、学習進捗の記録（問題集正答率・理解度正答率・連続学習日数、端末内保存と削除可）、音声読み上げ（端末の音声合成でエラー解説）を追加。外部読み込みは追加していない。配布ファイル名は program-checker-20261210-7.html。
+  43. 完全オフライン化（Ver.20261210-08）：外部CDNから読み込んでいたライブラリ（Pyodide 0.26.4、html2canvas、jsPDF、SheetJS xlsx、JSZip）をすべてファイル内に取り込み、Python実行・ステップ実行・テスト判定・PDF/Excel/ZIP出力までネット接続なしで動くようにした。Pyodide本体（WASM・標準ライブラリ・micropip・packaging・tzdata・pyflakes）はgzip圧縮して埋め込み、取得要求をファイル内データで応答する方式。Acornは従来から同梱済み。同梱外のPythonライブラリ追加とAPIカタログの接続テスト・APIを使うサンプルプログラムだけは、性質上ネット接続が必要。配布ファイル名は program-checker-20261210-8.html。
+  44. 外部評価PDFの改善5項目（Ver.20261210-09）：(1) Pythonテスト判定で差し替えた builtins.input を finally で必ず元に戻す。(2) 学習日数は起動・進捗表示では記録せず、実行・チェック・問題・理解度チェック・テスト判定など実際に学習したときにだけ記録する。(3) Cテスト判定に出力一致だけでなく終了ステータス（正常終了／終了コード／実行エラー／タイムアウト）を記録し、正常終了でなければ合格にしない（Pythonも例外時は不合格として状態表示）。(4) 実行結果グラフはコンソールの診断・システムメッセージを除き、プログラムの標準出力だけから数値を抽出する。(5) 整形は言語と元の字下げ幅（2/3/4/8・タブ混在）を判定して変換し、本格整形は変換前後の差分を表示してから適用する。完全オフライン維持。配布ファイル名は program-checker-20261210-9.html。
+  45. フォルダ分割（Ver.20261210-10）：保守しやすいよう単一HTMLからフォルダ形式へ分割した。index.html（画面）＋css/（見た目）＋js/（動作）＋lib/（同梱ライブラリ：Pyodide・html2canvas・jsPDF・SheetJS・JSZip・Acorn）＋data/（Python補助・サンプル・PicoC等の埋め込みデータ）。index.html をダブルクリックすれば file:// で完全オフライン起動する（外部読み込みなし）。今後はこのフォルダ版を正とし、単一HTML版は Ver.20261210-09 で残す（旧版）。配布は program-checker-20261210-10.zip（一式）。
+  46. メニュー順の変更（Ver.20261210-11）：左メニューの並びを、言語・モード（Python／C言語／Web／Kotlin／テキスト／バイナリ）の下に「📚 学習ノート」、その下に「🧰 便利機能」の順にした。配布は program-checker-20261210-11.zip（一式）。
+  47. 言語違い検出（Ver.20261210-12）：別の言語のコードを貼り付けたとき（例：PythonモードにKotlinの fun main() { println(...) }）に、自動訂正を押しても治らないまま無反応になる問題を修正。全モード共通で言語らしさ（fun・println・#include・printf・console.log・def 〜: など）を判定し、チェック結果の先頭に「言語が違うかもしれません」の案内と、コードを持ったまま正しいモードへ切り替えるボタン、今の言語へ書き換えるボタン（Kotlin/C/Web→Python、Python→Kotlinの簡単な変換。println→print、mainの囲み除去、閉じカッコ不足の補完など）を表示する。自動訂正ボタンでも、書き換えできる場合は書き換えを実行し、できない組み合わせでは案内を表示する。あわせてPythonの自動訂正で閉じカッコ「)」・「]」の不足を補えるようにし、記号・見間違えやすい文字の共通チェック（js/punct-check.js）を全言語共通で追加した（; : ' \" , . の取り違え、1/l/|/I・0/o/O、\\ と /、カッコの種類、- と _、= と ==、比較記号の向き、全角記号。文字列・コメント・HTML本文の中は誤検出しない。診断と自動訂正が効く）。配布は program-checker-20261210-12.zip（一式）。
+
+■ 読み進めるおすすめ順
+  ① <body> を見て、画面に何が表示されるか確認
+  ② <style> を見て、画面デザインを確認
+  ③ 最後の通常の<script>で、ボタンを押したときの処理を確認
+  ④ <script id="logic">で、チェックや自動訂正の仕組みを確認
+  ⑤ 必要に応じてPython補助コードやAPIカタログを確認
+
+■ コメントについて
+  HTMLコメントは画面に表示されない説明文、/* */ と // はJavaScriptのコメント、
+  # は埋め込みPythonコードのコメントです。コメントは説明用で、通常は実行されません。
+
+■ 注意
+  このファイルは外部ライブラリ（Pyodide等）をインターネット経由で読み込みます。
+  そのため、初回起動やPython実行にはインターネット接続が必要な機能があります。
+  （Cモードの実行は、内蔵の PicoC（WebAssembly）で動くためオフラインで使えます）
+  コメント追加は説明だけを目的としており、プログラムの処理内容は変更していません。
+=============================================================================
+  34. 整形のバグ修正（Ver.20261205-01）：(1) JavaScript の正規表現リテラル /ab+c/g を壊さない。(2) Kotlin のジェネリクス listOf<Int>() / fun <T> を比較演算子と間違えない。(3) Python の -1・**kwargs・キーワード引数 f(a=1)・戻り値注釈 ->。(4) C の (int)*p・三項演算子の -1・}else の空白。
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>言語職人</title>
+<link rel="stylesheet" href="css/style.css">
+
+<link rel="stylesheet" href="css/diagnostic.css" id="diagnostic-learning-style">
+</head>
+<body>
+<!-- ===== タイトルバー＋リボン：タイトル・版表示・4つのタブが1行に並び、タブを押すと真下の帯に中身が開きます。バー全体が sticky で常時表示され、開いた帯も一緒に残ります ===== -->
+<header>
+  <div class="titlebar">
+    <h1>言語職人</h1>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261210-12</span></p>
+    <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
+      <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
+      <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
+      <button type="button" id="modeBtnWeb" class="mode-btn">🌐 Web</button>
+      <button type="button" id="modeBtnKt" class="mode-btn">🟣 Kotlin</button>
+      <button type="button" id="modeBtnTxt" class="mode-btn">📄 テキスト</button>
+      <button type="button" id="modeBtnBin" class="mode-btn">🔢 バイナリ</button>
+    </div>
+    <button type="button" id="btnManual" class="manual-btn" title="このツールの使い方（マニュアル）を開きます">📖 マニュアル</button>
+    <button type="button" id="btnEmoji" class="manual-btn" aria-expanded="false" aria-controls="panelBody-emoji" title="絵文字・顔文字のパレットを、左メニューの隣のパネルに開きます（もう一度押すと閉じます）">😊 絵文字</button>
+    <button type="button" id="btnSettings" class="manual-btn" title="表示行数などの設定を開きます">⚙ 設定</button>
+    <nav class="ribbon-tabs" aria-label="機能パネルの切り替え">
+      <button type="button" class="panel-head" data-panel-head="gen" aria-expanded="false" aria-controls="panelBody-gen"><span>🤖 プログラム自動作成</span></button>
+      <button type="button" class="panel-head" data-panel-head="edit" aria-expanded="false" aria-controls="panelBody-edit"><span>✔ チェックと編集</span></button>
+      <button type="button" class="panel-head" data-panel-head="run" aria-expanded="false" aria-controls="panelBody-run"><span>▶ 実行</span></button>
+      <button type="button" class="panel-head" data-panel-head="api" aria-expanded="false" aria-controls="panelBody-api"><span>🌐 APIカタログ</span></button>
+      <button type="button" class="panel-head" data-cpanel-head="csample" aria-expanded="false" aria-controls="panelBody-csample" style="display:none"><span>📚 サンプル</span></button>
+      <button type="button" class="panel-head" data-cpanel-head="cedit" aria-expanded="false" aria-controls="panelBody-cedit" style="display:none"><span>✔ チェックと編集</span></button>
+      <button type="button" class="panel-head" data-cpanel-head="crun" aria-expanded="false" aria-controls="panelBody-crun" style="display:none"><span>▶ 実行</span></button>
+      <button type="button" class="panel-head" data-cpanel-head="board" aria-expanded="false" aria-controls="panelBody-board" style="display:none"><span>🔌 ボード対応</span></button>
+      <button type="button" class="panel-head" data-cpanel-head="cprob" aria-expanded="false" aria-controls="panelBody-cprob" style="display:none"><span>📝 問題集</span></button>
+      <button type="button" class="panel-head" data-webpanel-head="websample" aria-expanded="false" aria-controls="panelBody-websample" style="display:none"><span>📚 サンプル</span></button>
+      <button type="button" class="panel-head" data-webpanel-head="webedit" aria-expanded="false" aria-controls="panelBody-webedit" style="display:none"><span>✔ チェックと編集</span></button>
+      <button type="button" class="panel-head" data-webpanel-head="webpreview" aria-expanded="false" aria-controls="panelBody-webpreview" style="display:none"><span>▶ プレビューと実行</span></button>
+      <button type="button" class="panel-head" data-ktpanel-head="ktsample" aria-expanded="false" aria-controls="panelBody-ktsample" style="display:none"><span>📚 サンプル</span></button>
+      <button type="button" class="panel-head" data-ktpanel-head="ktedit" aria-expanded="false" aria-controls="panelBody-ktedit" style="display:none"><span>✔ チェックと編集</span></button>
+      <button type="button" class="panel-head" data-txtpanel-head="txthelp" aria-expanded="false" aria-controls="panelBody-txthelp" style="display:none"><span>❓ 使い方</span></button>
+      <button type="button" class="panel-head" data-binpanel-head="binhelp" aria-expanded="false" aria-controls="panelBody-binhelp" style="display:none"><span>❓ 使い方</span></button>
+    </nav>
+  </div>
+  <div class="ribbon-band">
+    <div class="panel-body" id="panelBody-gen" style="display:none">
+  <div class="genbox">
+    <input type="text" id="genText" placeholder="例：宇都宮の3日間の天気予報を集計して、HTMLファイルに出力して">
+    <button id="btnGenerate">🤖 プログラム自動作成</button>
+  </div>
+  <div class="genouts">
+    <span>出力（複数選択可）：</span>
+    <label><input type="checkbox" id="outHtml"> HTML</label>
+    <label><input type="checkbox" id="outTxt"> TXT</label>
+    <label><input type="checkbox" id="outCsv"> CSV</label>
+    <label><input type="checkbox" id="outPdf"> PDF</label>
+    <label><input type="checkbox" id="outWord"> Word</label>
+    <label><input type="checkbox" id="outExcel"> Excel</label>
+    <span class="note">※チェックが無いときは、概要の言葉（「PDFにして」など）から自動判定します</span>
+  </div>
+  <div class="genouts" style="margin-top:8px;">
+    <span>対応タイプ（全26種類）：</span>
+    <select id="typeSelect">
+      <option value="">― プルダウンで選ぶと、例文が上の入力欄に入ります ―</option>
+      <option value="宇都宮の3日間の天気予報を集計して">🌦 天気予報（Open-Meteo）</option>
+      <option value="宇都宮の過去１年間の平均気温をグラフにして">📅 過去の天気（Open-Meteo アーカイブ）</option>
+      <option value="郵便番号 320-0851 の住所">📮 郵便番号・日本（zipcloud）</option>
+      <option value="アメリカの郵便番号 90210 を調べて">📮 郵便番号・米国（Zippopotam.us）</option>
+      <option value="緯度 36.55 経度 139.88 の住所を調べて">📍 緯度経度→住所（BigDataCloud）</option>
+      <option value="100ドルを円に換算して">💱 為替（Frankfurter）</option>
+      <option value="ドル円の為替の推移を過去3か月">💱 為替履歴（Frankfurter）</option>
+      <option value="ビットコインの価格を調べて">🪙 暗号資産（CoinGecko）</option>
+      <option value="エヌビディアの株価を調べて">📈 証券（Yahoo Finance）</option>
+      <option value="トヨタの株価をテクニカル分析して">📊 株価テクニカル分析（Yahoo Finance）</option>
+      <option value="今年の祝日を教えて">🎌 祝日・日本（holidays-jp）</option>
+      <option value="アメリカの祝日を教えて">🌍 祝日・世界（Nager.at）</option>
+      <option value="最近の地震情報を教えて">🌋 地震（P2P地震情報）</option>
+      <option value="夏目漱石の本を検索して">📚 本の検索（Open Library）</option>
+      <option value="黒部ダムとは">🔍 調べ物（Wikipedia）</option>
+      <option value="今の時刻を教えて">🕐 時刻（timeapi.io）</option>
+      <option value="ISSの現在位置を教えて">🛰 ISSの位置（Where the ISS at?）</option>
+      <option value="猫の豆知識を教えて">🐱 猫の豆知識（Cat Fact）</option>
+      <option value="犬の画像を見せて">🐶 犬の画像（Dog CEO）</option>
+      <option value="ピカチュウのポケモンを調べて">⚡ ポケモン（PokéAPI）</option>
+      <option value="ナルトのアニメを検索">🎬 アニメ検索（Jikan）</option>
+      <option value="チキンのレシピを教えて">🍳 レシピ（TheMealDB）</option>
+      <option value="英単語 apple の意味を教えて">📖 英単語の意味（Free Dictionary）</option>
+      <option value="taro の名前から年齢を推定して">🔮 名前から年齢・性別推定（Agify／Genderize）</option>
+      <option value="QRコード https://example.com を作って">🔳 QRコード作成（QRServer）</option>
+      <option value="仮の人物データをください">👤 仮の人物データ（Random User）</option>
+    </select>
+    <span class="note">選ぶと、そのまま自動でプログラムが作られます（例文は上の入力欄で書き換えて、「🤖」ボタンでも作れます）</span>
+  </div>
+  <p class="note">概要を書いて「プログラム自動作成」を押すと、プログラムを自動で作ります。対応タイプは上のプルダウンの通り（全26種類・すべて無料API／登録不要）。出力は上のチェックで選ぶか、概要に「PDF」「CSV」などと書くとファイル保存もできます。</p>
+    </div>
+    <div class="panel-body" id="panelBody-edit" style="display:none">
+  <p class="note" style="margin-top:0">プログラムを貼り付けると、不具合の場所を赤くして、直し方のヒントを出します。名前のつづり間違い（print → prin など）も見つけます。自動訂正・txt保存・ブラウザ上での実行もできます。</p>
+  <!-- プログラム名（保存時のファイル名にも利用） -->
+  <div class="row">
+    <label for="titleInput">タイトル：</label>
+    <input id="titleInput" type="text" value="python_program" placeholder="ファイル名のもとになります">
+    <span class="note">txt保存のファイル名は「タイトル_年月日_時分秒.txt」になります</span>
+  </div>
+  <div class="row">
+    <button id="btnCheck">🔍 チェックする</button>
+    <button id="btnFix">🪄 自動訂正</button>
+    <button id="btnSave">💾 内容をtxt保存</button>
+    <button id="btnSample">サンプルを入れる</button>
+    <button id="btnApiSample">APIサンプル</button>
+    <button id="btnFullSample" style="background:var(--btn-bg)">📚 完全版サンプル</button>
+    <button id="btnOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button id="btnFolder" style="background:var(--btn-bg)">📁 保存先フォルダ</button>
+    <span id="folderName" style="font-size:12.5px;color:var(--text-sub);"></span>
+    <button id="btnShare" style="background:var(--btn-bg)">🔗 共有リンク</button>
+    <button id="btnWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
+    <button id="btnUndo">⏪ 戻る</button>
+    <button id="btnRedo">⏩ 進む</button>
+    <button id="btnReset">🗑 リセット</button>
+    <span id="pyStatus">Python（Pyodide）を読み込み中…</span>
+    <span id="checkStatus"></span>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px;">
+    <span style="font-size:13.5px;font-weight:700;color:var(--text);">📦 ライブラリ追加：</span>
+    <input id="libName" type="text" placeholder="PyPIの名前（例：jaconv）" style="flex:0 1 220px;padding:7px 9px;border:1.5px solid var(--border-strong);border-radius:6px;font-size:13.5px;color:var(--text);">
+    <button id="btnLibAdd" style="background:var(--btn-bg);">追加</button>
+    <button class="libQuick" data-pkg="numpy" style="background:var(--btn-bg);">numpy を入れる</button>
+    <button class="libQuick" data-pkg="pandas" style="background:var(--btn-bg);">pandas を入れる</button>
+    <span id="libStatus" style="font-size:12.5px;color:var(--text);"></span>
+  </div>
+  <div id="libList" style="font-size:12.5px;color:var(--text-sub);margin:0 0 8px;"></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;">
+    <span class="note">📏 表示行数はタイトルバーの「⚙ 設定」から変更できます（全モード共通）。</span>
+    <button id="btnCompletion" type="button" title="コード入力中の候補表示（入力補助）の ON／OFF を切り替えます">補助表示：ON</button>
+    <button id="btnExplain" type="button" title="プログラムの各行の上に、その行が何をしているかの説明（コメント行）を差し込みます">📖 解説</button>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-run" style="display:none">
+  <div class="row">
+    <button id="btnRun">▶ 実行する</button>
+    <button id="btnDebug" style="background:var(--btn-bg)">🐞 ステップ実行</button>
+    <span class="note">実行結果は下の「🖥 実行結果」に出ます（ステップ実行のパネルも下に出ます）。</span>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-api" style="display:none">
+  <div class="row">
+    <button id="btnCatalog" style="background:var(--btn-bg)">🌐 APIカタログ</button>
+    <span class="note">外部APIの一覧・検索・接続テストは、画面の下のほうに開きます。</span>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-csample" style="display:none">
+  <div class="row">
+    <label for="cChapSelect">📚 サンプル集：</label>
+    <select id="cChapSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+      <option value="chap01">まずはじめに</option>
+      <option value="chap02">演算と型</option>
+      <option value="chap03">分岐</option>
+      <option value="chap04">繰り返し</option>
+      <option value="chap05">配列</option>
+      <option value="chap06">関数</option>
+      <option value="chap07">基本型</option>
+      <option value="chap08">プログラムの作成</option>
+      <option value="chap09">文字列の基本</option>
+      <option value="chap10">ポインタ</option>
+      <option value="chap11">文字列とポインタ</option>
+      <option value="chap12">構造体</option>
+      <option value="chap13">ファイル入出力</option>
+      <option value="linetrace">🏎 ライントレース（段階別）</option>
+      <option value="rover">🤖 ビュートローバーH8（ライントレース理論）</option>
+    </select>
+    <span class="note">テーマを選ぶと、そのテーマのサンプルが下に出ます。ボタンを押すと新しいタブに入ります。サンプルはこのツール用に新しく書いた短いコードです。scanf を使うサンプルは、Visual Studio の作法に合わせて先頭に #define _CRT_SECURE_NO_WARNINGS を入れてあります。</span>
+  </div>
+  <div id="cSampleList" class="row"></div>
+    </div>
+    <div class="panel-body" id="panelBody-cedit" style="display:none">
+  <p class="note" style="margin-top:0">C言語のプログラムを貼り付けると、不具合の場所を赤くして、直し方のヒントを出します。コンパイルする前に気づける間違い（全角文字・カッコの対応・セミコロン忘れなど）と、「コンパイルは通るけど多分間違い」（if の直後の余計な ；、条件の中の = 、printf の数の不一致、scanf の & 忘れ、switch の break 忘れ）を拾います。チェックは入力するたびに自動でも行われます。「▶ 実行」タブの「▶ 実行する」を押すと、その場でプログラムを動かして結果を確認することもできます（ブラウザ内蔵の小さな C インタプリタで実行するので、インターネット接続は不要です）。</p>
+  <div class="row">
+    <button id="btnCCheck">🔍 チェックする</button>
+    <button id="btnCFix">🪄 自動訂正</button>
+    <button id="btnCExplain" type="button" title="プログラムの各行の上に、その行が何をしているかの説明（// 📖 コメント行）を差し込みます">📖 解説</button>
+    <button id="btnCSave">💾 内容をtxt保存</button>
+    <button id="btnCOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button id="btnCWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
+    <button id="btnCUndo">⏪ 戻る</button>
+    <button id="btnCRedo">⏩ 進む</button>
+    <button id="btnCReset">🗑 リセット</button>
+    <span id="cCheckStatus"></span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;">
+    <span class="note">📏 表示行数はタイトルバーの「⚙ 設定」から変更できます（全モード共通）。</span>
+    <button id="btnCCompletion" type="button" title="コード入力中の候補表示（入力補助）の ON／OFF を切り替えます（Pythonモードと共通の設定です）">補助表示：ON</button>
+  </div>
+  <p class="note">📌 Visual Studio の作法：scanf などを使うときは、ファイルの先頭（#include より前）に <code>#define _CRT_SECURE_NO_WARNINGS</code> と書きます。付けていない場合は、チェック結果の下に「ℹ 情報」として案内が出ます（エラーではありません）。「🪄 自動訂正」で自動で付けることもできます。</p>
+    </div>
+    <!-- C の実行（Ver.20261128-09 で追加、Ver.20261201-09 で「✔ チェックと編集」から独立したタブへ移動）：
+         Pythonモードの「▶ 実行」タブと同じ場所・並び・名前にするため、
+         実行ボタンと標準入力欄はここに置く -->
+    <div class="panel-body" id="panelBody-crun" style="display:none">
+  <div class="row">
+    <button id="btnCRun" type="button" title="C のプログラムをその場で実行します（ブラウザ内蔵の C インタプリタ PicoC で動かすので、インターネット接続は不要です）">▶ 実行する</button>
+    <button id="btnCDebug" type="button" style="background:var(--btn-bg)" title="C のプログラムをステップ実行します（まず最後まで動かして記録し、それを1行ずつ再生します）">🐞 ステップ実行</button>
+    <span id="cRunStatus" class="note" role="status"></span>
+    <span class="note">実行結果は下の「🖥 実行結果」に出ます（ステップ実行のパネルも下に出ます）。</span>
+  </div>
+  <div style="margin:0 0 8px;">
+    <label for="cStdin" style="font-size:13px;font-weight:700;">⌨ 標準入力（scanf で読み取る内容）</label>
+    <textarea id="cStdin" rows="3" style="width:100%;box-sizing:border-box;font-family:Consolas,'Courier New',monospace;font-size:13.5px;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);" placeholder="scanf を使うときは、入力したい値をここに書いてから「▶ 実行する」を押してください（数値は1行に1つずつ書くのが基本です）"></textarea>
+    <p class="note" style="margin:2px 0 0;">入力は対話式ではなく、<b>この欄の内容をまとめて</b>プログラムへ渡します。実行は5秒で自動的に止まります（無限ループ対策）。ファイル入出力（fopen など）は、このツールの中だけの仮のファイルに読み書きします（実行をまたいで残りますが、ページを閉じると消えます）。</p>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-board" style="display:none">
+  <!-- ===== ボード対応（Ver.20261128-10 で4ボード対応に拡張）=====
+       ボードを選ぶと、下の節（boardSec-h8／boardSec-roverh8／boardSec-roverarm／
+       boardSec-raspi）が切り替わります（切替処理は C-8 節）。
+       番地・ピン割り当ては、公式マニュアル／公式ドキュメントで裏が取れた
+       物だけを載せています。裏の取れていない物は「未確認」と明記するか、
+       載せていません -->
+  <div class="row">
+    <label for="boardSelect">🔌 ボード：</label>
+    <select id="boardSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+      <option value="h8">AKI-H8/3052F</option>
+      <option value="roverh8">ビュートローバーH8（VS-WRC003LV）</option>
+      <option value="roverarm">ビュートローバーARM（VS-WRC103LV）</option>
+      <option value="raspi">ラズベリーパイ</option>
+    </select>
+    <span class="note">Cモードでは、APIカタログの代わりにボード対応を置いています。</span>
+  </div>
+
+  <!-- ================= AKI-H8/3052F ================= -->
+  <div id="boardSec-h8">
+  <div class="row">
+    <span style="font-size:13.5px;font-weight:700;color:var(--text);">💡 LED点灯コードの作成（H8/3052F）：</span>
+    <label for="h8Port">ポート：</label>
+    <select id="h8Port" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+      <option value="P1">P1</option>
+      <option value="P2">P2</option>
+      <option value="P3" selected>P3</option>
+      <option value="P4">P4</option>
+      <option value="P5">P5</option>
+      <option value="P6">P6</option>
+      <option value="P8">P8</option>
+      <option value="P9">P9</option>
+      <option value="PA">PA</option>
+      <option value="PB">PB</option>
+    </select>
+    <label for="h8Bit">ビット：</label>
+    <select id="h8Bit" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+      <option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      <option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+    </select>
+    <button id="btnH8Gen" style="background:var(--btn-bg)">💡 LED点灯コードを作る</button>
+    <span class="note">押すと、新しいタブに点灯プログラムが入ります。番地は公式マニュアルの値です（ポート7は入力専用で DDR が無いため対象外）。P3 については、下の注意を必ず読んでください。</span>
+  </div>
+  <div class="board-warn">⚠️ <b>P3 の番地についての注意（大事）</b>：公式マニュアルでは <b>P3DDR＝0xFFFC4／P3DR＝0xFFFC6</b> です。一方、授業の最初の LED プログラムで使った <b>0xFFFC8／0xFFFCA</b> は、マニュアルでは <b>P5DDR／P5DR（ポート5）</b> の番地です。授業で LED が点いたのは、ボード側の LED が P5 側に配線されている等の理由が考えられますが、原因はまだ確認中です。このツールの表と LED コード作成は<b>マニュアルの値を正</b>として作ってあります。授業と同じ番地で試したいときは、ポートに <b>P5</b> を選んでください（0xFFFC8／0xFFFCA がそのまま出ます）。</div>
+  <p class="note" style="margin:0 0 6px">🧷 ジャンパーの手順（実習で確認済み）：<b>書き込み</b>のときはジャンパーは <b>MD2 だけ</b>付ける／<b>実行</b>のときはジャンパーは<b>全部外す</b>（モード7）。ジャンパーは<b>電源を入れる前に</b>セットすること。</p>
+    <p class="board-sec-title">🧩 部品を選んでコードを作る（AKI-H8/3052F）</p>
+  <p class="note" style="margin:0 0 4px">使いたい部品（ポート）にチェックを入れて、役割・ビット・名前（SW1・LED1 など自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、選んだ部品を使った完成プログラムが新しいタブに入ります。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl" id="h8PartsTable">
+    <tr><th>使う</th><th>ポート</th><th>DDR／DR 番地</th><th>役割</th><th>ビット</th><th>概要</th><th>名前（自分の呼び名）</th></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P1"></td><td><b>P1</b></td><td class="board-addr">0xFFFC0／0xFFFC2</td><td><select id="h8part-role-P1"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P1"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P1" placeholder="例：LED1"></td><td>汎用の入出力ポート</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P2"></td><td><b>P2</b></td><td class="board-addr">0xFFFC1／0xFFFC3</td><td><select id="h8part-role-P2"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P2"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P2" placeholder="例：LED1"></td><td>汎用の入出力ポート（プルアップ設定あり）</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P3" checked></td><td><b>P3</b></td><td class="board-addr">0xFFFC4／0xFFFC6</td><td><select id="h8part-role-P3"><option value="led">LED（出力）</option><option value="sw" selected>スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P3"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P3" value="SW1" placeholder="例：SW1"></td><td>汎用の入出力ポート（初期設定はスイッチ用）</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P4"></td><td><b>P4</b></td><td class="board-addr">0xFFFC5／0xFFFC7</td><td><select id="h8part-role-P4"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P4"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P4" placeholder="例：LED1"></td><td>汎用の入出力ポート（プルアップ設定あり）</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P5" checked></td><td><b>P5</b></td><td class="board-addr">0xFFFC8／0xFFFCA</td><td><select id="h8part-role-P5"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P5"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P5" value="LED1" placeholder="例：LED1"></td><td>授業の LED プログラムで使ったポート（初期設定は LED 用）</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P6"></td><td><b>P6</b></td><td class="board-addr">0xFFFC9／0xFFFCB</td><td><select id="h8part-role-P6"><option value="led">LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg" selected>7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P6"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P6" value="SEG1" placeholder="例：SEG1"></td><td>汎用の入出力ポート（初期設定は 7セグ用）</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P8"></td><td><b>P8</b></td><td class="board-addr">0xFFFCD／0xFFFCF</td><td><select id="h8part-role-P8"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P8"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P8" placeholder="例：LED1"></td><td>汎用の入出力ポート</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-P9"></td><td><b>P9</b></td><td class="board-addr">0xFFFD0／0xFFFD2</td><td><select id="h8part-role-P9"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-P9"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-P9" placeholder="例：LED1"></td><td>汎用の入出力ポート</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-PA"></td><td><b>PA</b></td><td class="board-addr">0xFFFD1／0xFFFD3</td><td><select id="h8part-role-PA"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-PA"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-PA" placeholder="例：LED1"></td><td>汎用の入出力ポート</td></tr>
+    <tr><td><input type="checkbox" id="h8part-use-PB"></td><td><b>PB</b></td><td class="board-addr">0xFFFD4／0xFFFD6</td><td><select id="h8part-role-PB"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="seg">7セグLED（出力）</option><option value="buzzer">ブザー（出力）</option></select></td><td><select id="h8part-bit-PB"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td><td><input type="text" class="h8part-name" id="h8part-name-PB" placeholder="例：LED1"></td><td>汎用の入出力ポート</td></tr>
+  </table></div>
+  <div class="row">
+    <label for="h8Template">動きの型：</label>
+    <select id="h8Template">
+      <option value="sw_led" selected>スイッチを押すと LED が点く</option>
+      <option value="sw_seg">スイッチを押すたびに 7セグがカウントアップ（0〜9）</option>
+      <option value="sw_toggle">スイッチを押すたびに LED が点いたり消えたり（トグル）</option>
+      <option value="blink">LED を点滅させる</option>
+      <option value="sw_buzzer">スイッチを押すとブザーが鳴る</option>
+      <option value="buzzer_beep">スイッチを押すたびにブザーが短く鳴る</option>
+    </select>
+    <button id="btnH8PartsGen" style="background:var(--btn-bg)">🧩 コードを作る</button>
+    <span id="h8PartsMsg" class="note" role="status"></span>
+  </div>
+  <p class="note" id="h8TemplateDesc" style="margin:0 0 4px"></p>
+  <p class="note" style="margin:0 0 6px">7セグは、選んだポートのビット0〜6に a〜g のセグメントがつながっている前提でコードを作ります（配線が違う場合は、生成コードの SEG_PATTERN 表とポート指定を直してください）。スイッチは「押したときに 0 が読める」配線を標準にしています。押すと 1 になる配線のときは、生成コードの先頭にある ○○_PRESSED の値を変えてください。ポート7は入力専用で DDR が無いため、このリストには入れていません。</p>
+  <p class="board-sec-title">📋 H8/3052F レジスタ全表（公式マニュアルで裏取り済みの全174件）</p>
+  <p class="note" style="margin:0 0 4px">番地はモード7（シングルチップモード）で C のポインタに書くフルアドレスです。出典：ルネサス公式『H8/3052F ハードウェアマニュアル』。DDR はすべて書き込み専用（W）で、読み出すと全部1が返ります。フラッシュメモリ関係など、番地だけ判明して読み書き属性が未確認の物は載せていません。</p>
+  <details class="board-det">
+    <summary>I/Oポート（24件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th></tr>
+      <tr><td>ポート1 データディレクションレジスタ</td><td>P1DDR</td><td class="board-addr">0xFFFC0</td><td>W</td></tr>
+      <tr><td>ポート2 データディレクションレジスタ</td><td>P2DDR</td><td class="board-addr">0xFFFC1</td><td>W</td></tr>
+      <tr><td>ポート1 データレジスタ</td><td>P1DR</td><td class="board-addr">0xFFFC2</td><td>R/W</td></tr>
+      <tr><td>ポート2 データレジスタ</td><td>P2DR</td><td class="board-addr">0xFFFC3</td><td>R/W</td></tr>
+      <tr><td>ポート3 データディレクションレジスタ</td><td>P3DDR</td><td class="board-addr"><b>0xFFFC4</b></td><td>W</td></tr>
+      <tr><td>ポート4 データディレクションレジスタ</td><td>P4DDR</td><td class="board-addr">0xFFFC5</td><td>W</td></tr>
+      <tr><td>ポート3 データレジスタ</td><td>P3DR</td><td class="board-addr"><b>0xFFFC6</b></td><td>R/W</td></tr>
+      <tr><td>ポート4 データレジスタ</td><td>P4DR</td><td class="board-addr">0xFFFC7</td><td>R/W</td></tr>
+      <tr><td>ポート5 データディレクションレジスタ</td><td>P5DDR</td><td class="board-addr">0xFFFC8</td><td>W</td></tr>
+      <tr><td>ポート6 データディレクションレジスタ</td><td>P6DDR</td><td class="board-addr">0xFFFC9</td><td>W</td></tr>
+      <tr><td>ポート5 データレジスタ</td><td>P5DR</td><td class="board-addr">0xFFFCA</td><td>R/W</td></tr>
+      <tr><td>ポート6 データレジスタ</td><td>P6DR</td><td class="board-addr">0xFFFCB</td><td>R/W</td></tr>
+      <tr><td>ポート8 データディレクションレジスタ</td><td>P8DDR</td><td class="board-addr">0xFFFCD</td><td>W</td></tr>
+      <tr><td>ポート7 データレジスタ</td><td>P7DR</td><td class="board-addr">0xFFFCE</td><td>R（入力専用）</td></tr>
+      <tr><td>ポート8 データレジスタ</td><td>P8DR</td><td class="board-addr">0xFFFCF</td><td>R/W</td></tr>
+      <tr><td>ポート9 データディレクションレジスタ</td><td>P9DDR</td><td class="board-addr">0xFFFD0</td><td>W</td></tr>
+      <tr><td>ポートA データディレクションレジスタ</td><td>PADDR</td><td class="board-addr">0xFFFD1</td><td>W</td></tr>
+      <tr><td>ポート9 データレジスタ</td><td>P9DR</td><td class="board-addr">0xFFFD2</td><td>R/W</td></tr>
+      <tr><td>ポートA データレジスタ</td><td>PADR</td><td class="board-addr">0xFFFD3</td><td>R/W</td></tr>
+      <tr><td>ポートB データディレクションレジスタ</td><td>PBDDR</td><td class="board-addr">0xFFFD4</td><td>W</td></tr>
+      <tr><td>ポートB データレジスタ</td><td>PBDR</td><td class="board-addr">0xFFFD6</td><td>R/W</td></tr>
+      <tr><td>ポート2 プルアップコントロールレジスタ</td><td>P2PCR</td><td class="board-addr">0xFFFD8</td><td>R/W</td></tr>
+      <tr><td>ポート4 プルアップコントロールレジスタ</td><td>P4PCR</td><td class="board-addr">0xFFFDA</td><td>R/W</td></tr>
+      <tr><td>ポート5 プルアップコントロールレジスタ</td><td>P5PCR</td><td class="board-addr">0xFFFDB</td><td>R/W</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">ポート7は入力専用ポートで、DDR 自体がありません。PADR／PBDR は TPC 出力に使っているビットは書き込めません。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>ITU 16ビットタイマ（64件）</summary>
+    <div><p class="note" style="margin:0 0 4px">共通レジスタ：</p>
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th></tr>
+      <tr><td>タイマスタートレジスタ</td><td>TSTR</td><td class="board-addr">0xFFF60</td><td>R/W</td></tr>
+      <tr><td>タイマシンクロレジスタ</td><td>TSNC</td><td class="board-addr">0xFFF61</td><td>R/W</td></tr>
+      <tr><td>タイマモードレジスタ</td><td>TMDR</td><td class="board-addr">0xFFF62</td><td>R/W</td></tr>
+      <tr><td>タイマファンクションコントロールレジスタ</td><td>TFCR</td><td class="board-addr">0xFFF63</td><td>R/W</td></tr>
+      <tr><td>タイマアウトプットマスタイネーブルレジスタ</td><td>TOER</td><td class="board-addr">0xFFF90</td><td>R/W</td></tr>
+      <tr><td>タイマアウトプットコントロールレジスタ</td><td>TOCR</td><td class="board-addr">0xFFF91</td><td>R/W</td></tr>
+    </table></div>
+    <p class="note" style="margin:0 0 4px">チャネル別（TCR／TIOR／TIER は R/W、TSR はフラグクリアの0ライトのみ、TCNT／GRA／GRB／BRA／BRB は16ビット R/W で上位バイト・下位バイトの順）：</p>
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>チャネル</th><th>TCR</th><th>TIOR</th><th>TIER</th><th>TSR</th><th>TCNT（H/L）</th><th>GRA（H/L）</th><th>GRB（H/L）</th><th>BRA（H/L）</th><th>BRB（H/L）</th></tr>
+      <tr><td>0</td><td class="board-addr">0xFFF64</td><td class="board-addr">0xFFF65</td><td class="board-addr">0xFFF66</td><td class="board-addr">0xFFF67</td><td class="board-addr">0xFFF68/69</td><td class="board-addr">0xFFF6A/6B</td><td class="board-addr">0xFFF6C/6D</td><td>―</td><td>―</td></tr>
+      <tr><td>1</td><td class="board-addr">0xFFF6E</td><td class="board-addr">0xFFF6F</td><td class="board-addr">0xFFF70</td><td class="board-addr">0xFFF71</td><td class="board-addr">0xFFF72/73</td><td class="board-addr">0xFFF74/75</td><td class="board-addr">0xFFF76/77</td><td>―</td><td>―</td></tr>
+      <tr><td>2</td><td class="board-addr">0xFFF78</td><td class="board-addr">0xFFF79</td><td class="board-addr">0xFFF7A</td><td class="board-addr">0xFFF7B</td><td class="board-addr">0xFFF7C/7D</td><td class="board-addr">0xFFF7E/7F</td><td class="board-addr">0xFFF80/81</td><td>―</td><td>―</td></tr>
+      <tr><td>3</td><td class="board-addr">0xFFF82</td><td class="board-addr">0xFFF83</td><td class="board-addr">0xFFF84</td><td class="board-addr">0xFFF85</td><td class="board-addr">0xFFF86/87</td><td class="board-addr">0xFFF88/89</td><td class="board-addr">0xFFF8A/8B</td><td class="board-addr">0xFFF8C/8D</td><td class="board-addr">0xFFF8E/8F</td></tr>
+      <tr><td>4</td><td class="board-addr">0xFFF92</td><td class="board-addr">0xFFF93</td><td class="board-addr">0xFFF94</td><td class="board-addr">0xFFF95</td><td class="board-addr">0xFFF96/97</td><td class="board-addr">0xFFF98/99</td><td class="board-addr">0xFFF9A/9B</td><td class="board-addr">0xFFF9C/9D</td><td class="board-addr">0xFFF9E/9F</td></tr>
+    </table></div></div>
+  </details>
+  <details class="board-det">
+    <summary>SCI シリアル通信（13件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>SCI0 番地</th><th>SCI1 番地</th><th>読み書き</th></tr>
+      <tr><td>シリアルモードレジスタ</td><td>SMR</td><td class="board-addr">0xFFFB0</td><td class="board-addr">0xFFFB8</td><td>R/W</td></tr>
+      <tr><td>ビットレートレジスタ</td><td>BRR</td><td class="board-addr">0xFFFB1</td><td class="board-addr">0xFFFB9</td><td>R/W</td></tr>
+      <tr><td>シリアルコントロールレジスタ</td><td>SCR</td><td class="board-addr">0xFFFB2</td><td class="board-addr">0xFFFBA</td><td>R/W</td></tr>
+      <tr><td>トランスミットデータレジスタ</td><td>TDR</td><td class="board-addr">0xFFFB3</td><td class="board-addr">0xFFFBB</td><td>R/W</td></tr>
+      <tr><td>シリアルステータスレジスタ</td><td>SSR</td><td class="board-addr">0xFFFB4</td><td class="board-addr">0xFFFBC</td><td>フラグクリアの0ライトのみ</td></tr>
+      <tr><td>レシーブデータレジスタ</td><td>RDR</td><td class="board-addr">0xFFFB5</td><td class="board-addr">0xFFFBD</td><td>R</td></tr>
+      <tr><td>スマートカードモードレジスタ</td><td>SCMR</td><td class="board-addr">0xFFFB6</td><td>（未確認）</td><td>R/W</td></tr>
+    </table></div></div>
+  </details>
+  <details class="board-det">
+    <summary>A/D 変換器（10件）・D/A 変換器（4件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th></tr>
+      <tr><td>A/D データレジスタ A（上位/下位）</td><td>ADDRAH／ADDRAL</td><td class="board-addr">0xFFFE0／0xFFFE1</td><td>R</td></tr>
+      <tr><td>A/D データレジスタ B（上位/下位）</td><td>ADDRBH／ADDRBL</td><td class="board-addr">0xFFFE2／0xFFFE3</td><td>R</td></tr>
+      <tr><td>A/D データレジスタ C（上位/下位）</td><td>ADDRCH／ADDRCL</td><td class="board-addr">0xFFFE4／0xFFFE5</td><td>R</td></tr>
+      <tr><td>A/D データレジスタ D（上位/下位）</td><td>ADDRDH／ADDRDL</td><td class="board-addr">0xFFFE6／0xFFFE7</td><td>R</td></tr>
+      <tr><td>A/D コントロール／ステータスレジスタ</td><td>ADCSR</td><td class="board-addr">0xFFFE8</td><td>R/(W)（bit7 ADF のみ0ライトクリア可）</td></tr>
+      <tr><td>A/D コントロールレジスタ</td><td>ADCR</td><td class="board-addr">0xFFFE9</td><td>R/W</td></tr>
+      <tr><td>D/A データレジスタ 0</td><td>DADR0</td><td class="board-addr">0xFFFDC</td><td>R/W</td></tr>
+      <tr><td>D/A データレジスタ 1</td><td>DADR1</td><td class="board-addr">0xFFFDD</td><td>R/W</td></tr>
+      <tr><td>D/A コントロールレジスタ</td><td>DACR</td><td class="board-addr">0xFFFDE</td><td>R/W</td></tr>
+      <tr><td>D/A スタンバイコントロールレジスタ</td><td>DASTCR</td><td class="board-addr">0xFFF5C</td><td>R/W</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">ADDR は16ビットで読むのが原則です（上位バイト→下位バイトの順にリード）。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>ウォッチドッグタイマ（3件）・割り込みコントローラ（6件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th><th>備考</th></tr>
+      <tr><td>タイマコントロール／ステータスレジスタ</td><td>TCSR（WDT）</td><td class="board-addr">0xFFFA8</td><td>R/(W)</td><td>ライトは 0xFFFA8 へのワードアクセス（上位バイト H'A5）でのみ有効。OVF は0ライトクリアのみ</td></tr>
+      <tr><td>タイマカウンタ</td><td>TCNT（WDT）</td><td class="board-addr">0xFFFA9</td><td>R/W</td><td>ライトは 0xFFFA8 へのワードアクセス（上位バイト H'5A）</td></tr>
+      <tr><td>リセットコントロール／ステータスレジスタ</td><td>RSTCSR</td><td class="board-addr">0xFFFAB</td><td>R/(W)</td><td>ライトは 0xFFFAA へのワードアクセス（上位バイト H'A5）</td></tr>
+      <tr><td>システムコントロールレジスタ</td><td>SYSCR</td><td class="board-addr">0xFFFF2</td><td>R/W</td><td>内蔵RAM有効/無効（RAME）、スタンバイ制御、NMIエッジ</td></tr>
+      <tr><td>IRQ センスコントロールレジスタ</td><td>ISCR</td><td class="board-addr">0xFFFF4</td><td>R/W</td><td></td></tr>
+      <tr><td>IRQ イネーブルレジスタ</td><td>IER</td><td class="board-addr">0xFFFF5</td><td>R/W</td><td></td></tr>
+      <tr><td>IRQ ステータスレジスタ</td><td>ISR</td><td class="board-addr">0xFFFF6</td><td>R/(W)</td><td>フラグクリアの0ライトのみ</td></tr>
+      <tr><td>インタラプトプライオリティレジスタ A</td><td>IPRA</td><td class="board-addr">0xFFFF8</td><td>R/W</td><td></td></tr>
+      <tr><td>インタラプトプライオリティレジスタ B</td><td>IPRB</td><td class="board-addr">0xFFFF9</td><td>R/W</td><td></td></tr>
+    </table></div>
+    <p class="note" style="margin:0">WDT のライトは誤動作防止のため特殊な手順になっています（番地と書き込む値の組み合わせに注意）。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>バスコントローラ／システム（9件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th><th>備考</th></tr>
+      <tr><td>バス幅コントロールレジスタ</td><td>ABWCR</td><td class="board-addr">0xFFFEC</td><td>R/W</td><td>モード7では設定に意味なし（内蔵のみ）</td></tr>
+      <tr><td>アクセスステートコントロールレジスタ</td><td>ASTCR</td><td class="board-addr">0xFFFED</td><td>R/W</td><td>モード7では意味なし</td></tr>
+      <tr><td>ウェイトコントロールレジスタ</td><td>WCR</td><td class="board-addr">0xFFFEE</td><td>R/W</td><td>モード7では意味なし</td></tr>
+      <tr><td>ウェイトステートコントローライネーブルレジスタ</td><td>WCER</td><td class="board-addr">0xFFFEF</td><td>R/W</td><td>モード7では意味なし</td></tr>
+      <tr><td>バスリリースコントロールレジスタ</td><td>BRCR</td><td class="board-addr">0xFFFF3</td><td>R/W</td><td></td></tr>
+      <tr><td>チップセレクトコントロールレジスタ</td><td>CSCR</td><td class="board-addr">0xFFF5F</td><td>R/W</td><td>モード7ではライト不可</td></tr>
+      <tr><td>モードコントロールレジスタ</td><td>MDCR</td><td class="board-addr">0xFFFF1</td><td>R</td><td>モード端子の状態を反映（読み専用）</td></tr>
+      <tr><td>システムコントロールレジスタ</td><td>SYSCR</td><td class="board-addr">0xFFFF2</td><td>R/W</td><td>割り込みの節と重複（数では1回だけ数えています）</td></tr>
+      <tr><td>モジュールスタンバイコントロールレジスタ</td><td>MSTCR</td><td class="board-addr">0xFFF5E</td><td>R/W</td><td>ITU／SCI／DMAC／リフレッシュ／A-D の個別スタンバイ</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">メモリマップ要点（モード7）：内蔵フラッシュメモリ 512KB、内蔵 RAM 8KB は 0xFDF10〜0xFFF0F。外部メモリを付けないモード7では、バスコントローラの設定は実質使いません。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>DMAC（32件）</summary>
+    <div><p class="note" style="margin:0 0 4px">各チャネルとも同じ8レジスタ構成で、すべて R/W です。</p>
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>チャネル</th><th>MAR（R/E/H/L）</th><th>ETCR（H/L）</th><th>IOAR</th><th>DTCR</th></tr>
+      <tr><td>0A</td><td class="board-addr">0xFFF20/21/22/23</td><td class="board-addr">0xFFF24/25</td><td class="board-addr">0xFFF26</td><td class="board-addr">0xFFF27</td></tr>
+      <tr><td>0B</td><td class="board-addr">0xFFF28/29/2A/2B</td><td class="board-addr">0xFFF2C/2D</td><td class="board-addr">0xFFF2E</td><td class="board-addr">0xFFF2F</td></tr>
+      <tr><td>1A</td><td class="board-addr">0xFFF30/31/32/33</td><td class="board-addr">0xFFF34/35</td><td class="board-addr">0xFFF36</td><td class="board-addr">0xFFF37</td></tr>
+      <tr><td>1B</td><td class="board-addr">0xFFF38/39/3A/3B</td><td class="board-addr">0xFFF3C/3D</td><td class="board-addr">0xFFF3E</td><td class="board-addr">0xFFF3F</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">MAR の R バイトはリザーブです（リード値は不定、ライト無効）。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>TPC タイミングパターンコントローラ（6件）・リフレッシュコントローラ（4件）</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>レジスタ名</th><th>略称</th><th>番地</th><th>読み書き</th></tr>
+      <tr><td>TPC 出力モードレジスタ</td><td>TPMR</td><td class="board-addr">0xFFFA0</td><td>R/W</td></tr>
+      <tr><td>TPC 出力コントロールレジスタ</td><td>TPCR</td><td class="board-addr">0xFFFA1</td><td>R/W</td></tr>
+      <tr><td>ネクストデータイネーブルレジスタ B</td><td>NDERB</td><td class="board-addr">0xFFFA2</td><td>R/W</td></tr>
+      <tr><td>ネクストデータイネーブルレジスタ A</td><td>NDERA</td><td class="board-addr">0xFFFA3</td><td>R/W</td></tr>
+      <tr><td>ネクストデータレジスタ B</td><td>NDRB</td><td class="board-addr">0xFFFA4 または 0xFFFA6</td><td>R/W</td></tr>
+      <tr><td>ネクストデータレジスタ A</td><td>NDRA</td><td class="board-addr">0xFFFA5 または 0xFFFA7</td><td>R/W</td></tr>
+      <tr><td>リフレッシュコントロールレジスタ</td><td>RFSHCR</td><td class="board-addr">0xFFFAC</td><td>R/W</td></tr>
+      <tr><td>リフレッシュタイマコントロール／ステータスレジスタ</td><td>RTMCSR</td><td class="board-addr">0xFFFAD</td><td>R/W（CMF ビットは0ライトクリアのみ）</td></tr>
+      <tr><td>リフレッシュタイマカウンタ</td><td>RTCNT</td><td class="board-addr">0xFFFAE</td><td>R/W</td></tr>
+      <tr><td>リフレッシュタイムコンスタントレジスタ</td><td>RTCOR</td><td class="board-addr">0xFFFAF</td><td>R/W</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">NDRA／NDRB の番地は TPCR のグループトリガ設定により入れ替わります。リフレッシュは DRAM を付けない使い方ではインターバルタイマとして使えます（AKI-H8/3052F では通常未使用）。</p></div>
+  </details>
+  </div>
+
+  <!-- ================= ビュートローバーH8 ================= -->
+  <div id="boardSec-roverh8" style="display:none">
+  <p class="note" style="margin-top:0">ヴイストンのライントレース実習ロボット。CPU ボードは <b>VS-WRC003LV</b>、搭載 CPU は <b>H8/36064G</b>（H8/300H Tiny）で、<b>実習の H8/3052F とは別チップ</b>です。レジスタ番地は全面的に違うので、3052F の番地感覚は一切通用しません（例：3052F の P3DDR に当たる物は無く、方向レジスタは「PCR（書き込み専用）」です）。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>項目</th><th>内容</th></tr>
+    <tr><td>CPU ボード</td><td>VS-WRC003LV（56×46mm）</td></tr>
+    <tr><td>搭載 CPU</td><td>ルネサス H8/36064G（HD64F36064G）</td></tr>
+    <tr><td>動作クロック</td><td>12MHz</td></tr>
+    <tr><td>フラッシュ／RAM</td><td>32KB（H'0000〜H'7FFF）／2KB（H'FB80〜H'FF7F）</td></tr>
+    <tr><td>電源</td><td>DC 2〜4V（単三アルカリ×2本、またはニッケル水素×2〜3本）。ロジックは 3.3V 系</td></tr>
+    <tr><td>モーター出力</td><td>DC モーター×2（連続最大 2A）。拡張ボード VS-WRC004LV で最大6ch</td></tr>
+    <tr><td>アナログ入力</td><td>4ch（拡張ボードで +3ch）</td></tr>
+    <tr><td>その他</td><td>圧電ブザー×1、LED×2、プッシュスイッチ×1、USB（HID 方式、ドライバ不要）</td></tr>
+  </table></div>
+  <div class="board-warn">⚠️ ビュートローバーH8 は<b>生産終了</b>です（ヴイストン公式：主要構成部品の生産終了に伴い生産終了、在庫限りの販売）。後継として公式が推奨しているのは<b>ビュートローバーARM</b>（このパネルの次のボード）です。学校が所有している個体を使う分には問題ありません。</div>
+  <p class="board-sec-title">🎛 周辺の割り当て</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>対象</th><th>コネクタ</th><th>方向・制御ピン</th><th>PWM・その他</th></tr>
+    <tr><td>モーター M1（右）※</td><td>CN3</td><td>P30／P31</td><td>P61（FTIOB0、タイマZ）</td></tr>
+    <tr><td>モーター M2（左）※</td><td>CN4</td><td>P32／P33</td><td>P62（FTIOC0、タイマZ）</td></tr>
+    <tr><td>LED1（オレンジ）</td><td>―</td><td>P60</td><td><b>負論理：LOW で点灯</b></td></tr>
+    <tr><td>LED2（グリーン）</td><td>―</td><td>P64</td><td><b>負論理：LOW で点灯</b></td></tr>
+    <tr><td>圧電ブザー</td><td>―</td><td>P76／TMOV</td><td>タイマV の出力で PWM 駆動</td></tr>
+    <tr><td>プッシュスイッチ SW1</td><td>―</td><td>P74</td><td>Beauto Builder2 では開始ボタン兼用</td></tr>
+    <tr><td>アナログ入力（ラインセンサー等）</td><td>CN6〜CN9</td><td>AN0／AN1（＝PB0／PB1）に付属の赤外線光センサー2個</td><td>10ビット（0〜1023）。結果は ADDRA／ADDRB のビット15〜6</td></tr>
+  </table></div>
+  <p class="note" style="margin:0 0 4px">※ 左右の対応（M1＝右、M2＝左）は二次資料の実習コードによるものです（ヴイストン公式マニュアルは M1／M2 表記のみ）。PWM はタイマZ で作ります：周期は GRA_0、デューティは GRB_0（M1側）／GRC_0（M2側）。方向は Hブリッジ制御で、前進＝方向ピン（1, 0）、後退＝（0, 1）、停止（ブレーキ）＝（1, 1）です。</p>
+  <p class="board-sec-title">📋 レジスタ早見（H8/36064G、実習で使う範囲）</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>レジスタ</th><th>番地</th><th>使い道</th></tr>
+    <tr><td>PDR3</td><td class="board-addr">H'FFD6</td><td>モーター方向 P30〜P33 はビット0〜3</td></tr>
+    <tr><td>PDR6</td><td class="board-addr">H'FFD9</td><td>LED P60／P64、PWM P61／P62</td></tr>
+    <tr><td>PDR7</td><td class="board-addr">H'FFDA</td><td>ブザー P76、スイッチ P74</td></tr>
+    <tr><td>PDRB</td><td class="board-addr">H'FFDD</td><td>PB7〜PB0（＝AN7〜AN0）</td></tr>
+    <tr><td>PCR3</td><td class="board-addr">H'FFE6</td><td>ポート3 の方向（<b>書き込み専用</b>。1＝出力、0＝入力）</td></tr>
+    <tr><td>PCR6</td><td class="board-addr">H'FFE9</td><td>ポート6 の方向（書き込み専用）</td></tr>
+    <tr><td>PCR7</td><td class="board-addr">H'FFEA</td><td>ポート7 の方向（書き込み専用）</td></tr>
+    <tr><td>タイマZ GRA_0／GRB_0／GRC_0</td><td class="board-addr">H'F708／H'F70A／H'F70C</td><td>PWM の周期／M1のデューティ／M2のデューティ</td></tr>
+    <tr><td>タイマZ TSTR／TPMR／TOER</td><td class="board-addr">H'F720／H'F722／H'F724</td><td>カウント開始／PWM モード／出力許可</td></tr>
+    <tr><td>ADDRA／ADDRB</td><td class="board-addr">H'FFB0／H'FFB2</td><td>AN0／AN1 の変換結果（<b>>>6 して 0〜1023 で読む</b>）</td></tr>
+    <tr><td>ADCSR</td><td class="board-addr">H'FFB8</td><td>A/D のコントロール／ステータス（CH 選択・ADST・ADF）</td></tr>
+  </table></div>
+  <p class="board-sec-title">🛠 開発の作法</p>
+  <ol class="note" style="margin:0 0 6px;line-height:1.7">
+    <li>開発環境はルネサス <b>HEW</b>＋「H8SX,H8S,H8ファミリ用 C/C++コンパイラパッケージ V.7.00」評価版（無償）。プロジェクトは H8/36064 用に作ります。</li>
+    <li>ヘッダは HEW が生成する <b>36064s.h</b> を使い、<b>生成されたヘッダの1行目をコメントアウトしないとビルドエラー</b>になります（ヴイストン公式の注意書き）。</li>
+    <li>ビルドすると <b>.mot</b>（モトローラSフォーマット）が出力されます。</li>
+    <li>書き込みはヴイストン提供の <b>H8Writer</b> で USB 経由。接続は USB HID モード（ドライバ不要）が基本で、<b>ルネサスの FDT は使用不可</b>です。一部の Windows 11 環境ではシリアル書き込みが不安定なため、<b>USB HID モードのまま使うのが安全</b>です（ヴイストン公式）。</li>
+    <li>ブロックプログラミングの <b>Beauto Builder2</b>（無償、フローチャート式）でも作れます。</li>
+    <li>モーターの電源は電池側から取るため、<b>電池を入れて電池スイッチを ON にしないとモーターは回りません</b>（USB 給電だけでは回りません）。</li>
+  </ol>
+  <p class="board-sec-title">📚 ライブラリを使う型（VS-WRC003LV.h）の主な関数</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>関数</th><th>意味</th></tr>
+    <tr><td><code>Init(周期)</code></td><td>ボード初期化（制御周期[Hz]を指定）</td></tr>
+    <tr><td><code>LED(n)</code></td><td>0＝両方消灯、1＝グリーンのみ、2＝オレンジのみ、3＝両方点灯</td></tr>
+    <tr><td><code>getSW()</code></td><td>スイッチ読み。0＝OFF、1＝ON</td></tr>
+    <tr><td><code>AdRead(ch)</code></td><td>A/D 読み。ch＝0〜7、戻り値 0〜1023（10ビット）</td></tr>
+    <tr><td><code>Mtr_Run_lv(m1, …, m6)</code></td><td>モーター制御。0 または 0x8000＝フリー（ブレーキ）、0x7FFF＝時計回り最大、0x8001＝反時計回り最大。次の指示まで状態維持</td></tr>
+    <tr><td><code>BuzzerSet(音程, 音量)</code>／<code>BuzzerStart()</code>／<code>BuzzerStop()</code></td><td>ブザーの音程（0〜255、大きいほど低音）と音量（0〜128）の設定、開始／停止</td></tr>
+    <tr><td><code>Wait(msec)</code></td><td>ミリ秒待ち</td></tr>
+  </table></div>
+  <p class="note" style="margin:0">🏎 サンプル：「📚 サンプル」パネルの「🤖 ビュートローバーH8（ライントレース理論）」に、<b>公道最速理論</b>（最速重視）と<b>ゼロ理論</b>（滑らかさ重視）の2本があります。どちらもレジスタを直接叩く実機専用コードで、このツールの「▶ 実行する」（PC側の実行）では動きません。</p>
+  <p class="board-sec-title">🧩 部品を選んでコードを作る（ビュートローバーH8）</p>
+  <p class="note" style="margin:0 0 4px">ボードに載っている部品から、使う物にチェックを入れて、役割と名前（自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、選んだ部品を使った完成プログラム（レジスタを直接叩く型）が新しいタブに入り、コードの画面に切り替わります。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl" id="roverH8PartsTable">
+    <tr><th>使う</th><th>部品</th><th>接続先</th><th>概要</th><th>役割</th><th>名前（自分の呼び名）</th></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-m1" checked></td><td><b>モーター M1</b></td><td>CN3（方向 P30／P31、PWM P61）</td><td>車輪を回す DC モーター</td><td><select id="rvh8part-role-m1"><option value="motor_r" selected>右モーター</option><option value="motor_l">左モーター</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-m1" value="M1" placeholder="例：M1"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-m2" checked></td><td><b>モーター M2</b></td><td>CN4（方向 P32／P33、PWM P62）</td><td>車輪を回す DC モーター</td><td><select id="rvh8part-role-m2"><option value="motor_l" selected>左モーター</option><option value="motor_r">右モーター</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-m2" value="M2" placeholder="例：M2"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-led1" checked></td><td><b>LED1（オレンジ）</b></td><td>P60（負論理：LOW で点灯）</td><td>合図や状態表示に使う小さなランプ</td><td><select id="rvh8part-role-led1"><option value="led" selected>LED（出力）</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-led1" value="LED1" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-led2"></td><td><b>LED2（グリーン）</b></td><td>P64（負論理：LOW で点灯）</td><td>合図や状態表示に使う小さなランプ</td><td><select id="rvh8part-role-led2"><option value="led" selected>LED（出力）</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-led2" value="LED2" placeholder="例：LED2"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-buzzer"></td><td><b>圧電ブザー</b></td><td>P76／TMOV（タイマV の出力）</td><td>音で合図する部品</td><td><select id="rvh8part-role-buzzer"><option value="buzzer" selected>ブザー（出力）</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-buzzer" value="BUZZER" placeholder="例：BUZZER"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-sw1" checked></td><td><b>プッシュスイッチ SW1</b></td><td>P74</td><td>押してロボットに合図を送るボタン</td><td><select id="rvh8part-role-sw1"><option value="sw" selected>スイッチ（入力）</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-sw1" value="SW1" placeholder="例：SW1"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-sen1" checked></td><td><b>赤外線センサー1</b></td><td>AN0（＝PB0、ADDRA）</td><td>床のラインの白黒を読み取るセンサー</td><td><select id="rvh8part-role-sen1"><option value="sen_r" selected>右センサー</option><option value="sen_l">左センサー</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-sen1" value="SEN1" placeholder="例：SEN1"></td></tr>
+    <tr><td><input type="checkbox" id="rvh8part-use-sen2" checked></td><td><b>赤外線センサー2</b></td><td>AN1（＝PB1、ADDRB）</td><td>床のラインの白黒を読み取るセンサー</td><td><select id="rvh8part-role-sen2"><option value="sen_l" selected>左センサー</option><option value="sen_r">右センサー</option></select></td><td><input type="text" class="parts-name" id="rvh8part-name-sen2" value="SEN2" placeholder="例：SEN2"></td></tr>
+  </table></div>
+  <div class="row">
+    <label for="roverH8Template">動きの型：</label>
+    <select id="roverH8Template">
+      <option value="sw_fwd" selected>スイッチを押している間、前進する</option>
+      <option value="blink">LED を点滅させる</option>
+      <option value="sw_buzzer">スイッチを押すとブザーが鳴る</option>
+      <option value="sensor_stop">センサーが黒いラインを見たら止まる</option>
+      <option value="line_trace">簡単なライントレース（左右のセンサーで曲がる）</option>
+    </select>
+    <button id="btnRoverH8PartsGen" style="background:var(--btn-bg)">🧩 コードを作る</button>
+    <span id="roverH8PartsMsg" class="note" role="status"></span>
+  </div>
+  <p class="note" id="roverH8TemplateDesc" style="margin:0 0 4px"></p>
+  <p class="note" style="margin:0 0 6px">左右の対応（M1＝右モーター、M2＝左モーター、AN0＝右センサー、AN1＝左センサー）は、実習資料とこのツールの理論サンプルの作法に合わせた初期値です。実機で逆だったら、役割を入れ替えてください。スイッチは「押したときに 0 が読める」前提で、生成コードの先頭にある ○○_PRESSED で逆にできます。ブザーは本来タイマV（TMOV）で鳴らす部品ですが、この型では P76 を普通の出力として細かく切り替える簡単な方法で鳴らします。</p>
+  </div>
+
+  <!-- ================= ビュートローバーARM ================= -->
+  <div id="boardSec-roverarm" style="display:none">
+  <p class="note" style="margin-top:0">ビュートローバーH8 の後継系統です（<b>H8 の後継として公式が推奨</b>）。CPU ボードは <b>VS-WRC103LV</b> で、H8 版と同サイズ（56×46mm）のため、オプション部品（拡張ボード VS-WRC004LV、VS-C1 等）は両ボード共通で使えます。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>項目</th><th>内容</th></tr>
+    <tr><td>CPU ボード</td><td>VS-WRC103LV（56×46mm）</td></tr>
+    <tr><td>搭載 CPU</td><td>NXP LPC1343（ARM Cortex-M3、32ビット、72MHz）</td></tr>
+    <tr><td>フラッシュ／RAM</td><td>32KB／8KB</td></tr>
+    <tr><td>電源</td><td>単三電池 2 本（DC 2〜4V、昇圧回路内蔵）。PC 接続は USB（HID 準拠、ドライバ不要）</td></tr>
+    <tr><td>モーター出力</td><td>DC モーター×2（連続電流 2A まで）</td></tr>
+    <tr><td>その他</td><td>LED×2（オレンジ・緑）、圧電ブザー×1、アナログセンサ入力×2（最大4まで増設可能）</td></tr>
+  </table></div>
+  <p class="board-sec-title">🛠 開発の作法（H8 版と大きく違う所）</p>
+  <ol class="note" style="margin:0 0 6px;line-height:1.7">
+    <li>C 言語の開発環境は無償の <b>LPCXpresso</b>（NXP 製）。CMSIS（LPC13xx.h）の構造体でレジスタを叩くのが実習の標準形です。フローチャートの <b>Beauto Builder2</b> は H8 版と共通です。</li>
+    <li>書き込みに専用ソフトは要りません。CPU ボードの<b>ボタンを押しながら PC に接続</b>すると「<b>CRP DISABLE</b>」というドライブとして認識されるので、中身を削除して、ビルドした <b>.bin</b> ファイルをコピーします。</li>
+    <li>レジスタの叩き方も全面入れ替えです：H8 の「番地を直接」ではなく、<code>LPC_GPIO0-&gt;DIR</code> のような構造体経由で、GPIO は 0x5000xxxx 帯のマスクアクセスを使います。</li>
+  </ol>
+  <p class="board-sec-title">🎛 周辺の割り当て</p>
+  <div class="board-tbl-wrap"><table class="board-tbl">
+    <tr><th>対象</th><th>コネクタ</th><th>割り当て</th><th>備考</th></tr>
+    <tr><td>左モーター</td><td>CN3</td><td>方向 PIO2_0／PIO2_1、速度 PIO0_8</td><td>方向ピンと速度ピンが分かれる（H8 版との違い）</td></tr>
+    <tr><td>右モーター</td><td>CN4</td><td>方向 PIO2_2／PIO2_3、速度 PIO1_9</td><td>速度ピンはタイマ PWM の出力に割り当て可能</td></tr>
+    <tr><td>LED（緑）</td><td>―</td><td>PIO0_3</td><td><b>負論理：出力 0 で点灯</b>（H8 版と同じ作法）</td></tr>
+    <tr><td>LED（橙）</td><td>―</td><td>PIO0_7</td><td><b>負論理：出力 0 で点灯</b></td></tr>
+    <tr><td>プッシュスイッチ SW1（黒）</td><td>―</td><td>PIO0_1</td><td>プルアップあり。押下＝LOW（0）。チャタリング防止回路は無し</td></tr>
+    <tr><td>アナログ入力</td><td>CN6〜CN9</td><td>AD0＝PIO0_11、AD1＝PIO1_0、AD2＝PIO1_1、AD3＝PIO1_2</td><td>10ビット（0〜1023）。CN と AD の1対1対応は未確認</td></tr>
+    <tr><td>シリアル（UART）</td><td>―</td><td>RxD＝PIO1_6、TxD＝PIO1_7</td><td>printf デバッグが実習の標準作法</td></tr>
+    <tr><td>圧電ブザー</td><td>―</td><td>（接続ピンは未確認）</td><td>搭載自体は公式仕様で確定。ピンは取扱説明書で要確認</td></tr>
+  </table></div>
+  <p class="note" style="margin:0 0 4px">モーターの Hブリッジ真理表（方向ピン IN1, IN2 と速度ピンの組み合わせ）：正転＝（H, L）＋速度ピン H または PWM／逆転＝（L, H）／ブレーキ＝（H, H）＋速度ピン H／フリー（空転）＝（L, L）。</p>
+  <p class="board-sec-title">💡 LED 点滅の最小コード（レジスタ直接型）</p>
+  <pre class="board-code">#define GPIO0_DIR  (*(volatile unsigned int *)0x50008000)
+#define GPIO0_DATA (*(volatile unsigned int *)0x50003FFC)
+
+int main(void)
+{
+    volatile unsigned int wait = 0;
+    GPIO0_DIR = 0x08;   /* PIO0_3（緑LED）を出力に */
+    while (1) {
+        GPIO0_DATA = 0x08;   /* 消灯（負論理なので 1 で消える） */
+        for (wait = 0; wait &lt; 1000000; wait++) { }
+        GPIO0_DATA = 0x00;   /* 点灯 */
+        for (wait = 0; wait &lt; 1000000; wait++) { }
+    }
+    return 0;
+}</pre>
+  <p class="note" style="margin:0">スイッチ読みは、PIO0_1 を入力にして <code>(LPC_GPIO0-&gt;DATA &amp; 0x0002) == 0</code> で押下を判定します。参考テキスト：『ARMマイコンによる組込みプログラミング入門 ロボットで学ぶC言語（改訂2版）』（オーム社）。</p>
+  <p class="board-sec-title">🧩 部品を選んでコードを作る（ビュートローバーARM）</p>
+  <p class="note" style="margin:0 0 4px">ボードに載っている部品から、使う物にチェックを入れて、役割と名前（自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、選んだ部品を使った完成プログラム（CMSIS＋レジスタ直接型）が新しいタブに入り、コードの画面に切り替わります。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl" id="roverArmPartsTable">
+    <tr><th>使う</th><th>部品</th><th>接続先</th><th>概要</th><th>役割</th><th>名前（自分の呼び名）</th></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-ml" checked></td><td><b>左モーター</b></td><td>CN3（方向 PIO2_0／PIO2_1、速度 PIO0_8）</td><td>車輪を回す DC モーター</td><td><select id="rvarmpart-role-ml"><option value="motor_l" selected>左モーター</option><option value="motor_r">右モーター</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-ml" value="LMOTOR" placeholder="例：LMOTOR"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-mr" checked></td><td><b>右モーター</b></td><td>CN4（方向 PIO2_2／PIO2_3、速度 PIO1_9）</td><td>車輪を回す DC モーター</td><td><select id="rvarmpart-role-mr"><option value="motor_r" selected>右モーター</option><option value="motor_l">左モーター</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-mr" value="RMOTOR" placeholder="例：RMOTOR"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-led1" checked></td><td><b>LED（緑）</b></td><td>PIO0_3（負論理：出力 0 で点灯）</td><td>合図や状態表示に使う小さなランプ</td><td><select id="rvarmpart-role-led1"><option value="led" selected>LED（出力）</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-led1" value="LED1" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-led2"></td><td><b>LED（橙）</b></td><td>PIO0_7（負論理：出力 0 で点灯）</td><td>合図や状態表示に使う小さなランプ</td><td><select id="rvarmpart-role-led2"><option value="led" selected>LED（出力）</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-led2" value="LED2" placeholder="例：LED2"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-sw1" checked></td><td><b>プッシュスイッチ SW1（黒）</b></td><td>PIO0_1（プルアップあり、押下＝LOW）</td><td>押してロボットに合図を送るボタン</td><td><select id="rvarmpart-role-sw1"><option value="sw" selected>スイッチ（入力）</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-sw1" value="SW1" placeholder="例：SW1"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-sen1" checked></td><td><b>赤外線センサー1</b></td><td>AD0（PIO0_11、アナログ入力 CN6〜CN9 のどれか）</td><td>床のラインの白黒を読み取るセンサー</td><td><select id="rvarmpart-role-sen1"><option value="sen_l" selected>左センサー</option><option value="sen_r">右センサー</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-sen1" value="SEN1" placeholder="例：SEN1"></td></tr>
+    <tr><td><input type="checkbox" id="rvarmpart-use-sen2" checked></td><td><b>赤外線センサー2</b></td><td>AD1（PIO1_0、アナログ入力 CN6〜CN9 のどれか）</td><td>床のラインの白黒を読み取るセンサー</td><td><select id="rvarmpart-role-sen2"><option value="sen_r" selected>右センサー</option><option value="sen_l">左センサー</option></select></td><td><input type="text" class="parts-name" id="rvarmpart-name-sen2" value="SEN2" placeholder="例：SEN2"></td></tr>
+  </table></div>
+  <div class="row">
+    <label for="roverArmTemplate">動きの型：</label>
+    <select id="roverArmTemplate">
+      <option value="sw_fwd" selected>スイッチを押している間、前進する</option>
+      <option value="blink">LED を点滅させる</option>
+      <option value="sw_led">スイッチを押すと LED が点く</option>
+      <option value="sensor_stop">センサーが黒いラインを見たら止まる</option>
+    </select>
+    <button id="btnRoverArmPartsGen" style="background:var(--btn-bg)">🧩 コードを作る</button>
+    <span id="roverArmPartsMsg" class="note" role="status"></span>
+  </div>
+  <p class="note" id="roverArmTemplateDesc" style="margin:0 0 4px"></p>
+  <p class="note" style="margin:0">圧電ブザーは、接続先のピンが未確認のため、このリストには入れていません（取扱説明書で確認が取れたら追加します）。モーターの速さは、まず速度ピンを ON（全速）にする形で出します。PWM で速さを変えるのはタイマの応用編です。左右の役割は、実機で逆だったら入れ替えてください。</p>
+  </div>
+
+  <!-- ================= ラズベリーパイ ================= -->
+  <div id="boardSec-raspi" style="display:none">
+  <p class="note" style="margin-top:0">40ピンヘッダの配置は、現行の全 SBC（Pi 5／4／3 系、Zero 系、キーボードモデル）で共通です。<b>物理ピン番号</b>（基板上の位置、1〜40）と、コードで使う <b>BCM 番号</b>（GPIO 番号）は別物なので、混同に注意してください。1番ピンは基板の隅に近い四角いランドのピンです。Raspberry Pi OS では端末で <code>pinout</code> と打つと、その機種のピン配置が見られます。</p>
+  <details class="board-det">
+    <summary>40ピンヘッダ 全ピン表</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>物理ピン</th><th>BCM</th><th>種別</th><th>名称・主な機能</th></tr>
+      <tr><td>1</td><td>―</td><td>電源</td><td>3.3V 電源出力</td></tr>
+      <tr><td>2</td><td>―</td><td>電源</td><td>5V 電源（出力／HAT 等からの給電入力も可）</td></tr>
+      <tr><td>3</td><td>GPIO2</td><td>GPIO</td><td>I2C1 SDA（データ）※基板上に 1.8kΩ プルアップ抵抗あり（固定）</td></tr>
+      <tr><td>4</td><td>―</td><td>電源</td><td>5V 電源</td></tr>
+      <tr><td>5</td><td>GPIO3</td><td>GPIO</td><td>I2C1 SCL（クロック）※基板上に 1.8kΩ プルアップ抵抗あり（固定）</td></tr>
+      <tr><td>6</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>7</td><td>GPIO4</td><td>GPIO</td><td>汎用入出力（GPCLK0 汎用クロック出力も可）</td></tr>
+      <tr><td>8</td><td>GPIO14</td><td>GPIO</td><td>UART0 TXD（送信）</td></tr>
+      <tr><td>9</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>10</td><td>GPIO15</td><td>GPIO</td><td>UART0 RXD（受信）</td></tr>
+      <tr><td>11</td><td>GPIO17</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>12</td><td>GPIO18</td><td>GPIO</td><td>PCM クロック（PWM0／SPI1 CE0 も可）</td></tr>
+      <tr><td>13</td><td>GPIO27</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>14</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>15</td><td>GPIO22</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>16</td><td>GPIO23</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>17</td><td>―</td><td>電源</td><td>3.3V 電源出力</td></tr>
+      <tr><td>18</td><td>GPIO24</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>19</td><td>GPIO10</td><td>GPIO</td><td>SPI0 MOSI（マスタ→スレーブ データ）</td></tr>
+      <tr><td>20</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>21</td><td>GPIO9</td><td>GPIO</td><td>SPI0 MISO（スレーブ→マスタ データ）</td></tr>
+      <tr><td>22</td><td>GPIO25</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>23</td><td>GPIO11</td><td>GPIO</td><td>SPI0 SCLK（クロック）</td></tr>
+      <tr><td>24</td><td>GPIO8</td><td>GPIO</td><td>SPI0 CE0（チップイネーブル0）</td></tr>
+      <tr><td>25</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>26</td><td>GPIO7</td><td>GPIO</td><td>SPI0 CE1（チップイネーブル1）</td></tr>
+      <tr><td>27</td><td>GPIO0</td><td>ID EEPROM</td><td>ID_SD（HAT 識別 EEPROM 用 I2C）※通常の入出力に使わない</td></tr>
+      <tr><td>28</td><td>GPIO1</td><td>ID EEPROM</td><td>ID_SC（HAT 識別 EEPROM 用 I2C）※通常の入出力に使わない</td></tr>
+      <tr><td>29</td><td>GPIO5</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>30</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>31</td><td>GPIO6</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>32</td><td>GPIO12</td><td>GPIO</td><td>汎用入出力（PWM0 も可）</td></tr>
+      <tr><td>33</td><td>GPIO13</td><td>GPIO</td><td>汎用入出力（PWM1 も可）</td></tr>
+      <tr><td>34</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>35</td><td>GPIO19</td><td>GPIO</td><td>PCM フレーム同期（PWM1／SPI1 MISO も可）</td></tr>
+      <tr><td>36</td><td>GPIO16</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>37</td><td>GPIO26</td><td>GPIO</td><td>汎用入出力</td></tr>
+      <tr><td>38</td><td>GPIO20</td><td>GPIO</td><td>PCM データ入力（SPI1 MOSI も可）</td></tr>
+      <tr><td>39</td><td>―</td><td>GND</td><td>グラウンド</td></tr>
+      <tr><td>40</td><td>GPIO21</td><td>GPIO</td><td>PCM データ出力（SPI1 SCLK も可）</td></tr>
+    </table></div>
+    <p class="note" style="margin:0">ピンの内訳：電源4本（3.3V×2、5V×2）、GND 8本、GPIO 26本（GPIO2〜GPIO27）、ID EEPROM 用2本（GPIO0／GPIO1）。</p></div>
+  </details>
+  <details class="board-det">
+    <summary>機能ごとの早見表</summary>
+    <div><div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>機能</th><th>BCM</th><th>物理ピン</th></tr>
+      <tr><td>I2C1 SDA / SCL</td><td>GPIO2 / GPIO3</td><td>3 / 5</td></tr>
+      <tr><td>SPI0 MOSI / MISO / SCLK / CE0 / CE1</td><td>GPIO10 / 9 / 11 / 8 / 7</td><td>19 / 21 / 23 / 24 / 26</td></tr>
+      <tr><td>SPI1 MOSI / MISO / SCLK / CE0 / CE1 / CE2</td><td>GPIO20 / 19 / 21 / 18 / 17 / 16</td><td>38 / 35 / 40 / 12 / 11 / 36</td></tr>
+      <tr><td>UART0 TXD / RXD</td><td>GPIO14 / GPIO15</td><td>8 / 10</td></tr>
+      <tr><td>ハードウェア PWM0</td><td>GPIO12 / GPIO18</td><td>32 / 12</td></tr>
+      <tr><td>ハードウェア PWM1</td><td>GPIO13 / GPIO19</td><td>33 / 35</td></tr>
+      <tr><td>PCM（I2S）CLK / FS / DIN / DOUT</td><td>GPIO18 / 19 / 20 / 21</td><td>12 / 35 / 38 / 40</td></tr>
+      <tr><td>3.3V 電源</td><td>―</td><td>1 / 17</td></tr>
+      <tr><td>5V 電源</td><td>―</td><td>2 / 4</td></tr>
+      <tr><td>GND</td><td>―</td><td>6 / 9 / 14 / 20 / 25 / 30 / 34 / 39</td></tr>
+    </table></div></div>
+  </details>
+  <p class="board-sec-title">🐍 GPIO の作法（gpiozero が教育現場の標準）</p>
+  <p class="note" style="margin:0 0 4px">新規のコードは <b>gpiozero</b> で書くのが現行の作法です（Raspberry Pi OS 標準搭載）。番号は BCM 番号で指定します。次の例は Python のコードなので、使うときは Python モードか、ラズベリーパイ本体の上で実行してください。</p>
+  <pre class="board-code">from gpiozero import LED, Button
+from time import sleep
+
+led = LED(17)          # GPIO17（物理ピン11）に LED
+button = Button(2)     # GPIO2（物理ピン3）にボタン
+
+while True:
+    if button.is_pressed:
+        led.on()
+    else:
+        led.off()
+    sleep(0.1)</pre>
+  <pre class="board-code">from gpiozero import PWMLED
+from time import sleep
+
+led = PWMLED(17)       # 明るさを 0.0〜1.0 で変えられる LED
+led.value = 0.5        # 半分の明るさ
+sleep(1)
+led.value = 1.0        # 全力
+</pre>
+  <p class="board-sec-title">⚙ 周辺機能の有効化とカメラ</p>
+  <ul class="note" style="margin:0 0 6px;line-height:1.7">
+    <li>I2C／SPI／シリアル等は、設定ツール <b>raspi-config</b> か、設定ファイル（Bookworm 以降は <code>/boot/firmware/config.txt</code>）の <code>dtparam=i2c_arm=on</code>／<code>dtparam=spi=on</code>／<code>enable_uart=1</code> で有効化します。</li>
+    <li>カメラの現行作法は <b>libcamera</b> スタック：コマンドは <code>rpicam-hello</code>／<code>rpicam-jpeg</code> 等、Python からは <b>picamera2</b> ライブラリです。古い <code>raspistill</code> や旧 Picamera の解説は、公式に非推奨・サポート対象外なので注意してください。</li>
+    <li>カメラの自動検出は <code>camera_auto_detect</code> が担います（現行 OS では概ね自動）。</li>
+  </ul>
+  <div class="board-warn">⚠️ <b>電気的な注意</b>：GPIO は <b>3.3V ロジックで、5V を直接つなぐと壊れます</b>。物理ピン27・28（GPIO0／GPIO1）は HAT 識別 EEPROM 用に予約されているので、通常の入出力には使わないでください。</div>
+  <p class="board-sec-title">🔀 機種ごとの違い</p>
+  <div class="row">
+    <label for="raspiModelSelect">機種：</label>
+    <select id="raspiModelSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+      <option value="pi5" selected>Pi 5</option>
+      <option value="pi4">Pi 4／Pi 3（従来型）</option>
+      <option value="zero2w">Zero 2 W</option>
+      <option value="pico">Pico／Pico W</option>
+      <option value="pico2">Pico 2／Pico 2 W</option>
+    </select>
+    <span class="note">機種を選ぶと、その機種で困りやすい違いが出ます。</span>
+  </div>
+  <div class="raspi-card" id="raspiCard-pi5">
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>位置づけ</td><td>Linux ボード（現行フラッグシップ）。SoC は BCM2712＋<b>RP1</b>（I/O 専用チップ）、CPU は 2.4GHz Cortex-A76、RAM 1〜16GB</td></tr>
+      <tr><td>GPIO の作法</td><td><b>gpiozero（裏側は lgpio）が唯一の無難な道</b>。本家 RPi.GPIO は Pi 5 では動きません（<code>RuntimeError: Cannot determine SOC peripheral base address</code> で落ちます）。pigpio も Pi 5 非対応。配線・ピン配置は Pi 4 と同一で、困るのはソフト側だけです</td></tr>
+      <tr><td>シリアル</td><td>ヘッダの UART は RP1 提供のフル UART（mini UART の妥協なし）。基板上に専用の3ピンデバッグ UART 端子があり、コンソールはそちらに出ます</td></tr>
+      <tr><td>カメラ端子</td><td>CSI/DSI 兼用の<b>ミニ22ピン×2</b>（各4レーン、カメラ2台可）。カメラ側は15ピンなので <b>Standard-Mini 変換ケーブルが必要</b></td></tr>
+      <tr><td>電源</td><td><b>5V/5A（25W）対応の電源を推奨</b>。5V/3A でも動きますが、USB 周辺機器への供給電流が 600mA に制限されます。電源ボタン・RTC・PCIe 端子も搭載</td></tr>
+    </table></div>
+  </div>
+  <div class="raspi-card" id="raspiCard-pi4" style="display:none">
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>位置づけ</td><td>Linux ボード。Pi 4B は BCM2711／1.8GHz Cortex-A72／RAM 1〜8GB で、教室・教材で最も普及している「従来型」の基準。Pi 3B+ は BCM2837B0／1.4GHz／1GB で、作法は Pi 4 と同じ側</td></tr>
+      <tr><td>GPIO の作法</td><td>gpiozero 推奨。本家 RPi.GPIO も従来どおり動きます</td></tr>
+      <tr><td>シリアル</td><td>Bluetooth 搭載機（Pi 3／Pi 4 等）では、デフォルトで高機能な PL011 が Bluetooth に取られ、GPIO14/15 には mini UART が来ます。安定したシリアルが欲しい場合は <code>dtoverlay=disable-bt</code> 等を使い、コードからは <code>/dev/serial0</code> を開くのが機種差を吸収する作法です</td></tr>
+      <tr><td>カメラ端子</td><td>CSI 15ピン×1（2レーン）＋DSI 15ピン×1。カメラ付属の標準ケーブルがそのまま使えます</td></tr>
+      <tr><td>電源</td><td>Pi 4 は USB-C で 5V/3A 級、Pi 3 系は micro-USB</td></tr>
+    </table></div>
+  </div>
+  <div class="raspi-card" id="raspiCard-zero2w" style="display:none">
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>位置づけ</td><td>Linux ボード（小型・低消費電力）。SoC は RP3A0（SiP）、1GHz Cortex-A53、RAM 512MB、無線は Wi-Fi（2.4GHz）＋Bluetooth 4.2</td></tr>
+      <tr><td>GPIO の作法</td><td>40ピンの配置は他機種と共通。ただし<b>ピンヘッダは未実装（穴だけ）が標準</b>で、はんだ付けするか「with headers」版を選びます。ライブラリの作法は Pi 4／3 と同じ側</td></tr>
+      <tr><td>カメラ端子</td><td>CSI ミニ22ピン×1（2レーン）。<b>Standard-Mini 変換ケーブルが必要</b></td></tr>
+      <tr><td>電源</td><td>micro-USB。小型なので消費電力は小さめ</td></tr>
+    </table></div>
+  </div>
+  <div class="raspi-card" id="raspiCard-pico" style="display:none">
+    <p class="note" style="margin:0 0 4px">Pico 系は Linux が動かない<b>マイコン</b>で、40ピンも SBC のヘッダとは全くの別物です。プログラムは基板上のフラッシュメモリに書き込みます（UF2）。</p>
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>素性</td><td>チップは RP2040（デュアル Cortex-M0+、最大133MHz、SRAM 264kB、フラッシュ 2MB）。Pico W は無線（Wi-Fi＋Bluetooth）つき</td></tr>
+      <tr><td>ピン</td><td>番号は「物理ピン（1〜40）」と「GP 番号」の2系統。ヘッダに出ている GPIO は GP0〜GP22 と GP26〜GP28 の26本。アナログ入力は <b>GP26＝ADC0、GP27＝ADC1、GP28＝ADC2</b>。3.3V ロジックで 5V 非耐圧</td></tr>
+      <tr><td>基板 LED</td><td>無線なし Pico は <b>GP25</b>。ただし <b>Pico W の LED は無線チップ側（WL_GPIO0）</b>で GP25 ではありません（下のコード参照）</td></tr>
+      <tr><td>プログラムの書き方</td><td>2つの作法：① <b>MicroPython</b>（本体の UF2 を入れて、Thonny 等から .py を送る。教育現場の定番）② <b>C/C++ SDK</b>（公式 pico-sdk＋VS Code 拡張でビルドし、.uf2 を書き込む）</td></tr>
+    </table></div>
+    <p class="note" style="margin:0 0 4px">UF2 の書き込み手順（全機種共通）：</p>
+    <ol class="note" style="margin:0 0 6px;line-height:1.7">
+      <li>基板の <b>BOOTSEL ボタンを押しながら</b> USB ケーブルをつなぐ。</li>
+      <li>PC に USB ドライブとして現れる。</li>
+      <li>機種に合った <b>.uf2 ファイルをドライブへコピー</b>する。</li>
+      <li>自動で再起動し、書き込んだプログラムが動き出す。書き込みに失敗しても、この手順でいつでもやり直せます。</li>
+    </ol>
+    <pre class="board-code"># MicroPython：基板 LED を点滅（Pico／Pico W 共通の書き方）
+from machine import Pin
+from time import sleep
+
+led = Pin("LED", Pin.OUT)   # W では名前で指定するのが作法
+while True:
+    led.toggle()
+    sleep(0.5)</pre>
+  </div>
+  <div class="raspi-card" id="raspiCard-pico2" style="display:none">
+    <p class="note" style="margin:0 0 4px">Pico 2 系も Linux が動かない<b>マイコン</b>です。基板のピン配置・外形は Pico と共通ですが、<b>ファームウェア（UF2）は機種ごとに別物</b>で、Pico 用の UF2 は使えません。</p>
+    <div class="board-tbl-wrap"><table class="board-tbl">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>素性</td><td>チップは RP2350（デュアル Cortex-M33 または デュアル RISC-V、最大150MHz、SRAM 520kB、フラッシュ 4MB）。Pico 2 W は無線つき</td></tr>
+      <tr><td>ピン</td><td>Pico と同じ配置。GP0〜GP22 と GP26〜GP28 の26本、アナログは GP26／27／28＝ADC0／1／2</td></tr>
+      <tr><td>基板 LED</td><td>無線なし Pico 2 は GP25。<b>Pico 2 W の LED は無線チップ側</b>なので、MicroPython では <code>Pin("LED")</code> と名前で指定します（Pico W と同じ落とし穴）</td></tr>
+      <tr><td>プログラムの書き方</td><td>MicroPython と C/C++ SDK の2作法、書き込みは BOOTSEL＋UF2 のドラッグ＆ドロップ。手順は Pico／Pico W のカードと同じです</td></tr>
+    </table></div>
+  </div>
+  <p class="board-sec-title">🧩 部品を選んでコードを作る（ラズベリーパイ）</p>
+  <p class="note" style="margin:0 0 4px">GPIO ピンから、部品をつなぐピンを選んでチェックを入れ、役割と名前（自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、<b>Python（gpiozero）の完成プログラム</b>が作られ、Python モードに切り替わって新しいタブに入ります。実際に GPIO を動かすのは、ラズベリーパイ本体の上です。</p>
+  <div class="board-tbl-wrap"><table class="board-tbl" id="raspiPartsTable">
+    <tr><th>使う</th><th>GPIO（BCM）</th><th>物理ピン</th><th>概要</th><th>役割</th><th>名前（自分の呼び名）</th></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-4"></td><td><b>GPIO4</b></td><td>7</td><td>汎用入出力ピン</td><td><select id="raspipart-role-4"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-4" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-17" checked></td><td><b>GPIO17</b></td><td>11</td><td>汎用入出力ピン（LED の接続先の定番）</td><td><select id="raspipart-role-17"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-17" value="LED1" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-27"></td><td><b>GPIO27</b></td><td>13</td><td>汎用入出力ピン</td><td><select id="raspipart-role-27"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-27" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-22" checked></td><td><b>GPIO22</b></td><td>15</td><td>汎用入出力ピン（ボタンの接続先の定番）</td><td><select id="raspipart-role-22"><option value="led">LED（出力）</option><option value="sw" selected>スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-22" value="SW1" placeholder="例：SW1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-23"></td><td><b>GPIO23</b></td><td>16</td><td>汎用入出力ピン</td><td><select id="raspipart-role-23"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-23" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-24"></td><td><b>GPIO24</b></td><td>18</td><td>汎用入出力ピン</td><td><select id="raspipart-role-24"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-24" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-25"></td><td><b>GPIO25</b></td><td>22</td><td>汎用入出力ピン</td><td><select id="raspipart-role-25"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-25" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-5"></td><td><b>GPIO5</b></td><td>29</td><td>汎用入出力ピン</td><td><select id="raspipart-role-5"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-5" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-6"></td><td><b>GPIO6</b></td><td>31</td><td>汎用入出力ピン</td><td><select id="raspipart-role-6"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-6" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-12"></td><td><b>GPIO12</b></td><td>32</td><td>ハードウェア PWM が使えるピン（調光向き）</td><td><select id="raspipart-role-12"><option value="led">LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm" selected>PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-12" value="LED2" placeholder="例：LED2"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-13"></td><td><b>GPIO13</b></td><td>33</td><td>ハードウェア PWM が使えるピン（調光向き）</td><td><select id="raspipart-role-13"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-13" placeholder="例：LED1"></td></tr>
+    <tr><td><input type="checkbox" id="raspipart-use-26"></td><td><b>GPIO26</b></td><td>37</td><td>汎用入出力ピン</td><td><select id="raspipart-role-26"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-26" placeholder="例：LED1"></td></tr>
+  </table></div>
+  <div class="row">
+    <label for="raspiTemplate">動きの型：</label>
+    <select id="raspiTemplate">
+      <option value="blink" selected>LED を点滅させる</option>
+      <option value="sw_led">ボタンを押すと LED が点く</option>
+      <option value="sw_toggle">ボタンを押すたびに LED が点いたり消えたり（トグル）</option>
+      <option value="sw_buzzer">ボタンを押すとブザーが鳴る</option>
+      <option value="pwm_fade">PWM LED がふわっと明滅する</option>
+    </select>
+    <button id="btnRaspiPartsGen" style="background:var(--btn-bg)">🧩 コードを作る</button>
+    <span id="raspiPartsMsg" class="note" role="status"></span>
+  </div>
+  <p class="note" id="raspiTemplateDesc" style="margin:0 0 4px"></p>
+  <p class="note" style="margin:0">生成コードのコメントには、上の「🔀 機種ごとの違い」で選んだ機種名が入ります。GPIO0／GPIO1（物理ピン27・28）は HAT 識別 EEPROM 用に予約されているので、このリストには入れていません。スイッチ（ボタン）は、ピンの反対側を GND につなぐ配線を前提にしています（gpiozero の Button はプルアップが標準です）。</p>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-cprob" style="display:none">
+  <!-- ===== C言語 問題集（Ver.20261128-11 で追加）=====
+       テーマを選んで問題を開き、プログラムを書いて実行すると、
+       出力が「期待する出力」と一致するか判定します。
+       問題データと処理は「C言語 問題集用<script>」（GENGO_C_PROBLEMS）側です -->
+  <p class="note" style="margin-top:0">C言語の問題集です。テーマごとに、同じ型を繰り返す<b>基本問題3問</b>と、少し広げた<b>応用問題2問</b>があります。問題を選ぶとエディタに問題用のタブが開くので、プログラムを書いて「▶ 実行して判定」を押してください。出力が「期待する出力」と一致すれば正解です。scanf を使う問題は、検証用の入力が「⌨ 標準入力」欄へ自動で入ります。</p>
+  <div class="row">
+    <label for="cProbTheme">📝 テーマ：</label>
+    <select id="cProbTheme" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);"></select>
+    <span id="cProbProgress" class="note"></span>
+  </div>
+  <div id="cProbList" class="row"></div>
+  <div id="cProbDetail" style="display:none;margin-top:4px;">
+    <div id="cProbTitle" style="font-weight:700;font-size:15px;margin:6px 0;"></div>
+    <div id="cProbStatement" style="white-space:pre-wrap;font-size:14px;line-height:1.7;background:var(--surface);border:1.5px solid var(--border);border-radius:6px;padding:8px 10px;"></div>
+    <div style="font-weight:700;font-size:13px;margin-top:8px;">🎯 期待する出力</div>
+    <pre id="cProbExpected" class="cprob-pre"></pre>
+    <div class="row">
+      <button id="btnCProbRun" type="button" style="background:var(--btn-bg)" title="編集枠のプログラムを実行して、出力を判定します">▶ 実行して判定</button>
+      <button id="btnCProbAnswer" type="button">💡 模範解答を見る</button>
+      <button id="btnCProbExplain" type="button">📖 一行ずつ解説</button>
+      <button id="btnCProbClose" type="button">✖ 問題を閉じる</button>
+    </div>
+    <div id="cProbJudge" class="cprob-judge" style="display:none"></div>
+    <div id="cProbAnswerBox" style="display:none;margin-top:6px;">
+      <div style="font-weight:700;font-size:13px;">💡 模範解答</div>
+      <pre id="cProbAnswerCode" class="cprob-pre"></pre>
+      <p class="note" id="cProbPitfall" style="margin:2px 0 6px;"></p>
+      <div class="row"><button id="btnCProbAnswerRun" type="button" title="模範解答を新しいタブに入れます。そのまま実行して判定もできます">模範解答をタブに入れる</button></div>
+    </div>
+    <div id="cProbExplainBox" style="display:none;margin-top:6px;">
+      <div style="font-weight:700;font-size:13px;">📖 一行ずつ解説</div>
+      <ul id="cProbExplainList" style="margin:4px 0;padding-left:20px;font-size:13.5px;line-height:1.7;"></ul>
+    </div>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-websample" style="display:none">
+  <div class="row">
+    <span style="font-size:13.5px;font-weight:700;color:var(--text);">📚 サンプル集（単一ファイルHTML）：</span>
+    <span class="note">ボタンを押すと新しいタブに入ります。定番7個＋生成サンプル約1,200個（カテゴリ10種）があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。</span>
+  </div>
+  <div class="row">
+    <select id="webSampleCat" aria-label="サンプルのカテゴリ"></select>
+    <input id="webSampleSearch" type="text" placeholder="名前で探す（例：時計、ゲーム、グラフ）">
+    <span class="note" id="webSampleCount"></span>
+  </div>
+  <div id="webSampleList" class="row"></div>
+    </div>
+    <div class="panel-body" id="panelBody-webedit" style="display:none">
+  <p class="note" style="margin-top:0">HTML文書を貼り付けると、HTML／CSS（styleタグの中）／JavaScript（scriptタグの中）に分けてチェックします。CSSだけ・JavaScriptだけの貼り付けも判定して扱います。チェックは入力するたびに自動でも行われます。JavaScriptは本物の文法チェック（Acorn使用）で、エラーは行・列つきで出ます。</p>
+  <div class="row">
+    <button id="btnWebCheck">🔍 チェックする</button>
+    <button id="btnWebFix">🪄 自動訂正</button>
+    <button id="btnWebExplain" type="button" title="各行の上に、その行が何をしているかの説明（コメント行）を差し込みます">📖 解説</button>
+    <button id="btnWebFormat" type="button" title="行の中身は変えず、先頭の字下げ（インデント）だけを深さに合わせて付け直します">🧹 整形</button>
+    <button id="btnWebSave">💾 内容をtxt保存</button>
+    <button id="btnWebSaveHtml" type="button" title="タブの名前＋.html で、そのままブラウザで開けるファイルとして保存します">🌐 HTMLで保存</button>
+    <button id="btnWebOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button id="btnWebWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
+    <button id="btnWebUndo">⏪ 戻る</button>
+    <button id="btnWebRedo">⏩ 進む</button>
+    <button id="btnWebReset">🗑 リセット</button>
+    <span id="webCheckStatus"></span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;">
+    <span class="note">📏 表示行数はタイトルバーの「⚙ 設定」から変更できます（全モード共通）。</span>
+    <button id="btnWebCompletion" type="button" title="コード入力中の候補表示（入力補助）の ON／OFF を切り替えます（Pythonモードと共通の設定です）">補助表示：ON</button>
+  </div>
+    </div>
+    <div class="panel-body" id="panelBody-webpreview" style="display:none">
+  <div class="row">
+    <button id="btnWebPreview" style="background:var(--btn-bg)">🖥 プレビュー</button>
+    <button id="btnWebPreviewOpen" style="background:var(--btn-bg)">↗ 別タブで開く</button>
+    <button id="btnWebExportHtml" type="button" style="background:var(--btn-bg)" title="プレビューで表示される完成形のHTMLを、単体で開けるファイルとして保存します（CSSだけ・JSだけの内容も、プレビューと同じ組み立てで完全なHTMLになります）">📄 HTML出力</button>
+    <button id="btnWebAutoPreview" style="background:var(--btn-bg)">🔄 自動更新：OFF</button>
+    <button id="btnWebRunJs" style="background:var(--btn-bg)">▶ JSだけ実行</button>
+    <span id="webExportInfo" style="font-size:12.5px;"></span>
+    <span class="note">プレビューは、貼ったHTMLをその場で動かして表示します（sandbox つきの枠なので安全です）。「🔄 自動更新」を ON にすると、入力が落ち着くたびにプレビューが作り直されます。「↗ 別タブで開く」は大きな画面で確認したいときに。「📄 HTML出力」は、プレビューと同じ完成形のHTMLをファイルに保存します（編集パネルの「🌐 HTMLで保存」は、編集中の内容そのままを保存するものです）。「JSだけ実行」は JavaScript の部分だけを Worker で実行し、console.log の出力を下に集めます。無限ループは3秒で止めます。DOM（document など）を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</span>
+  </div>
+  <iframe id="webPreviewFrame" title="Webプレビュー" sandbox="allow-scripts"></iframe>
+  <pre id="webRunOutput">「JSだけ実行」を押すと、ここに console.log の出力が出ます。</pre>
+    </div>
+    <div class="panel-body" id="panelBody-ktsample" style="display:none">
+  <div class="row">
+    <span style="font-size:13.5px;font-weight:700;color:var(--text);">📚 サンプル集：</span>
+    <span class="note">ボタンを押すと新しいタブに入ります。サンプルはこのツール用に新しく書いた短いコードで、基礎から順に並んでいます。</span>
+  </div>
+  <div id="ktSampleList" class="row"></div>
+    </div>
+    <div class="panel-body" id="panelBody-ktedit" style="display:none">
+  <p class="note" style="margin-top:0">Kotlin のプログラムを貼り付けると、不具合の場所を色で知らせて、直し方のヒントを出します。チェックは入力するたびに自動でも行われます。<b>Kotlin の実行はブラウザの中ではできません</b>（動かすには JVM という仕組みが必要です）。実行して確かめたいときは、公式の <a href="https://play.kotlinlang.org/" target="_blank" rel="noopener">Kotlin Playground</a> に貼り付けてください。</p>
+  <div class="row">
+    <button id="btnKtCheck">🔍 チェックする</button>
+    <button id="btnKtFix">🪄 自動訂正</button>
+    <button id="btnKtExplain" type="button" title="プログラムの各行の上に、その行が何をしているかの説明（// 📖 コメント行）を差し込みます">📖 解説</button>
+    <button id="btnKtSave">💾 内容をtxt保存</button>
+    <button id="btnKtOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button id="btnKtWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
+    <button id="btnKtUndo">⏪ 戻る</button>
+    <button id="btnKtRedo">⏩ 進む</button>
+    <button id="btnKtReset">🗑 リセット</button>
+    <span id="ktCheckStatus"></span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;">
+    <span class="note">📏 表示行数はタイトルバーの「⚙ 設定」から変更できます（全モード共通）。</span>
+    <button id="btnKtCompletion" type="button" title="コード入力中の候補表示（入力補助）の ON／OFF を切り替えます（他のモードと共通の設定です）">補助表示：ON</button>
+  </div>
+  <p class="note">📌 チェックの内容：🔴 全角文字／カッコの対応／文字列・コメントの閉じ忘れ／Java式の書き方（型を前に書く宣言・new・void・instanceof）。🟡 Java式の表示（System.out.println）・static・extends／implements・条件の中の「=」。ℹ 行末のセミコロン（Kotlinでは不要）／文字列どうしの ==（Kotlinでは中身の比較になります）。</p>
+    </div>
+    <div class="panel-body" id="panelBody-txthelp" style="display:none">
+  <p class="note" style="margin:0">📄 テキストモードは、テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。開くときは、編集エリアの上の「文字コード」で UTF-8／Shift_JIS を選んでから開いてください。文字化けしたら、文字コードを切り替えると読み直せます（編集した後で切り替える場合は確認が出ます）。保存はダウンロードで、文字コードは UTF-8 になります。内容は自動でブラウザに保存され、次に開いたときも残っています（言語モードのタブとは別の保存です）。</p>
+    </div>
+    <div class="panel-body" id="panelBody-binhelp" style="display:none">
+  <p class="note" style="margin:0 0 6px">🔢 バイナリモードは、ファイルの中身をバイト（16進数）で見て、書き換える場所です。バイトをクリックして選び、16進2桁で書き換えたり、バイトを挿入・削除したりできます。「💾 保存」を押すまで、元のファイルは変わりません。</p>
+  <p class="note" style="margin:0">🔌 組込みの勉強とのつながり：H8 のプログラムを書き込むファイル（モトローラSレコード形式の .mot や、.bin ファイル）の中身の確認、文字コード（UTF-8 と Shift_JIS でバイトがどう違うか）の確認などに使えます。「テキストとして読む」欄では、文字コードを切り替えて読み比べもできます。開ける大きさの目安は16MBまでで、表示はページ分け（1ページの行数は「⚙ 設定」で変更できます）なので、大きなファイルでも固まりません。ダンプの上には列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示され、アドレス列・16進・文字の3領域は薄い色分けになっています。「🧭 アドレスへ移動」で、16進（1F00 など）や10進のアドレスへ直接飛べます。</p>
+    </div>
+    <!-- ===== 絵文字・顔文字パレット（Ver.20261209-02）：「❓ 使い方」と同じく
+         左メニューの隣の2列目パネルに開く（全モード共通）。タイトルバーを
+         ドラッグすると切り離して浮動ウィンドウになり、↩でここへ戻る ===== -->
+    <div class="panel-body" id="panelBody-emoji" style="display:none" role="dialog" aria-label="絵文字・顔文字パレット">
+      <div id="emojiCard">
+        <div class="manual-head emoji-drag-head" id="emojiDragHead" title="タイトルバーをドラッグすると、パネルから切り離して好きな場所へ動かせます">
+          <span class="manual-title">😊 絵文字・顔文字パレット<span class="emoji-drag-hint">（タイトルバーをドラッグで切り離して移動）</span></span>
+          <button type="button" id="btnEmojiDock" class="manual-close" style="display:none" title="左メニューの隣のパネルに戻します">↩ パネルに戻す</button>
+          <button type="button" id="btnEmojiClose" class="manual-close">✖ 閉じる</button>
+        </div>
+        <div class="emoji-tools">
+          <input id="emojiSearch" type="text" placeholder="名前で探す（例：笑、猫、桜、OK、泣き）">
+          <span id="emojiNote" class="note">クリックすると、今開いているエディタのカーソル位置に入ります（バイナリモードではコピーします）。</span>
+        </div>
+        <div id="emojiCats" class="emoji-cats"></div>
+        <div id="emojiGrid" class="emoji-grid"></div>
+      </div>
+    </div>
+
+  </div>
+</header>
+<!-- ===== 設定（タイトルバーの「⚙ 設定」ボタンで開く画面内パネル。Ver.20261128-05） =====
+     表示行数の設定をここに集約しました。入力欄はコンボボックス形式で、
+     候補（datalist）から選ぶことも、候補に無い数値を直接打つこともできます。
+     設定値は localStorage（pychecker_settings）に保存され、次回も使われます
+     Ver.20261128-07 で「作業枠の文字サイズ」（スライダー）もここに追加しました
+     Ver.20261128-08 で「コードの色分け」の ON／OFF もここに追加しました
+     Ver.20261201-04 で「色分けの文字色」（9分類ごとのカラーピッカー）もここに追加しました -->
+<div id="settingsModal" style="display:none" role="dialog" aria-modal="true" aria-label="設定">
+  <div class="manual-card">
+    <div class="manual-head">
+      <span class="manual-title">⚙ 設定</span>
+      <button type="button" id="btnSettingsClose" class="manual-close">✖ 閉じる</button>
+    </div>
+    <div class="settings-row">
+      <label for="editorRows">📏 プログラム作成枠の表示行数：</label>
+      <input id="editorRows" class="rows-input" type="text" list="rowsCandProg" value="10" inputmode="numeric">
+      <datalist id="rowsCandProg">
+        <option value="10"></option><option value="15"></option><option value="20"></option>
+        <option value="25"></option><option value="30"></option><option value="40"></option>
+        <option value="自動"></option><option value="50"></option><option value="ALL"></option>
+      </datalist>
+      <span class="note">候補から選ぶか、直接数値を打てます（5〜200）。「自動」は画面の高さに合わせて枠を自動調整します（標準）。「ALL」はプログラムの行数に合わせて調整します。</span>
+    </div>
+    <div class="settings-note" id="setProgNote"></div>
+    <div class="settings-row">
+      <label for="txtRowsInput">📏 テキストの表示行数：</label>
+      <input id="txtRowsInput" class="rows-input" type="text" list="rowsCandNum" value="20" inputmode="numeric">
+      <span class="note">候補から選ぶか、直接数値を打てます（5〜200）。</span>
+    </div>
+    <div class="settings-note" id="setTxtNote"></div>
+    <div class="settings-row">
+      <label for="binRowsInput">📏 バイナリの表示行数：</label>
+      <input id="binRowsInput" class="rows-input" type="text" list="rowsCandNum" value="32" inputmode="numeric">
+      <datalist id="rowsCandNum">
+        <option value="10"></option><option value="15"></option><option value="20"></option>
+        <option value="25"></option><option value="30"></option><option value="40"></option>
+        <option value="50"></option>
+      </datalist>
+      <span class="note">候補から選ぶか、直接数値を打てます（8〜128）。1ページの行数で、1行＝16バイトです。</span>
+    </div>
+    <div class="settings-note" id="setBinNote"></div>
+    <!-- 作業枠の文字サイズ（Ver.20261128-07）：全モード共通の1つの設定です。
+         段階を多くするため、スライダー（10〜28px を1px刻み＝19段階）にし、
+         現在値は右の数値表示でも分かるようにしました。スライダーは
+         キーボードの ← → でも調整できます（標準の range の操作） -->
+    <div class="settings-row">
+      <label for="fontSizeRange">🔤 作業枠の文字サイズ：</label>
+      <input id="fontSizeRange" class="font-range" type="range" min="10" max="28" step="1" value="14" aria-label="作業枠の文字サイズ（10〜28ピクセル）">
+      <span class="font-size-val" id="fontSizeVal">14px</span>
+      <span class="note">プログラム作成枠／テキスト／バイナリの作業枠すべてに効きます。</span>
+    </div>
+    <div class="settings-note" id="setFontNote"></div>
+    <!-- コードの色分け（シンタックスハイライト。Ver.20261128-08）：
+         プログラム系4モード（Python／C／Web／Kotlin）の編集枠で、単語の
+         意味ごとに色を付ける表示の ON／OFF です。既定は ON で、値は
+         他の設定と同じ pychecker_settings に保存されます。実際の色付けは
+         末尾のハイライト用スクリプトが行い、ここは入口（チェックボックス）
+         だけを用意します。チェックの付け外しは、設定用スクリプト内の
+         applyHl が受け取ります -->
+    <div class="settings-row">
+      <label for="hlToggle">🎨 コードの色分け（意味ごとに色を変える）：</label>
+      <input id="hlToggle" type="checkbox" checked aria-label="コードの色分けの ON／OFF">
+      <span class="note">ON にすると、予約語・文字列・コメント・数値などが色分けされて見やすくなります（Python／C／Web／Kotlin の編集枠だけに効きます）。</span>
+    </div>
+    <div class="settings-row">
+      <label for="guideToggle">📏 インデントの縦線：</label>
+      <input id="guideToggle" type="checkbox" checked aria-label="インデントの縦線の ON／OFF">
+      <span class="note">ON にすると、字下げの段ごとに薄い縦線が入り、ブロックの深さが分かりやすくなります（Python／C／Web／Kotlin の編集枠だけに効きます）。</span>
+    </div>
+    <!-- 色分けの文字色（Ver.20261201-04）：文字の種類（9分類）ごとに
+         カラーピッカーで色を変えられます。実体は CSS 変数 --tk-○○ で、
+         設定用スクリプトが文書ルートへ立てて上書きします。変えた色は
+         ライト／ダークの両方に同じ色が効きます（標準の色は、変えて
+         いない間はライト／ダークそれぞれの色で自動で切り替わります）。
+         値は他の設定と同じ pychecker_settings に保存されます -->
+    <div class="settings-row">
+      <label>🖍 色分けの文字色：</label>
+      <button type="button" id="btnTkReset">標準に戻す</button>
+      <span class="note">文字の種類ごとに色を選べます。変えた色はライト／ダーク両方に効きます（標準の色は、変えていない間はライト／ダークで自動で切り替わります）。</span>
+    </div>
+    <div class="tk-colors" id="tkColors">
+      <label>予約語 <input type="color" id="tkColor-kw" value="#205a9e" aria-label="予約語の色"></label>
+      <label>文字列 <input type="color" id="tkColor-str" value="#a31515" aria-label="文字列の色"></label>
+      <label>コメント <input type="color" id="tkColor-com" value="#6a9955" aria-label="コメントの色"></label>
+      <label>数値 <input type="color" id="tkColor-num" value="#e65100" aria-label="数値の色"></label>
+      <label>関数名 <input type="color" id="tkColor-fn" value="#00695c" aria-label="関数名の色"></label>
+      <label>型名 <input type="color" id="tkColor-type" value="#4527a0" aria-label="型名の色"></label>
+      <label>プリプロセッサ <input type="color" id="tkColor-pre" value="#795548" aria-label="プリプロセッサの色"></label>
+      <label>HTMLタグ名 <input type="color" id="tkColor-tag" value="#205a9e" aria-label="HTMLタグ名の色"></label>
+      <label>属性名・CSSプロパティ名 <input type="color" id="tkColor-attr" value="#00838f" aria-label="属性名・CSSプロパティ名の色"></label>
+    </div>
+    <div class="settings-note" id="setTkNote"></div>
+    <!-- エディターの背景色（Ver.20261201-07）：プログラム作成枠と
+         テキスト編集枠の背景色を変えるカラーピッカーです。実体は
+         CSS 変数 --editor-bg で、標準は今までどおり --surface と
+         同じ色（ライト／ダークで自動で切り替わります）。設定用
+         スクリプトが文書ルートへ変数を立てて上書きします（色分けの
+         文字色と同じやり方）。行番号の帯とバイナリ表示は対象外です。
+         値は他の設定と同じ pychecker_settings に保存されます -->
+    <div class="settings-row">
+      <label for="editorBgColor">🖍 エディターの背景色：</label>
+      <input type="color" id="editorBgColor" value="#ffffff" aria-label="エディターの背景色">
+      <button type="button" id="btnEditorBgReset">標準に戻す</button>
+      <span class="note">プログラム作成枠とテキスト編集枠の背景に効きます（行番号の帯とバイナリ表示は変わりません）。変えた色はライト／ダーク両方に効きます。</span>
+    </div>
+    <div class="settings-note" id="setEditorBgNote"></div>
+    <p class="note" style="margin-top:14px">設定はこのブラウザに保存され、次に開いたときも使われます。数値でない入力や範囲外の数値は、自動で妥当な値に直して、その旨を赤字でお知らせします。</p>
+  </div>
+</div>
+<!-- ===== メイン画面：タブ、エディタ、チェック結果、実行結果 ===== -->
+<main>
+  <!-- 複数ファイルを切り替えるタブ一覧 -->
+  <div id="tabBar">
+    <div id="tabs"></div>
+    <button id="btnTabAdd" title="新しいファイル（タブ）を追加します">＋ 新規</button>
+    <button id="btnResetCode" title="開いているタブのコードを全部消して、空のタブ1つだけの最初の状態に戻します（設定や記録は消えません）">🗑 コードを全部消す</button>
+    <span class="note">タブで複数のプログラムを切り替えて編集できます（自動でブラウザに保存されます）。実行すると他のタブも読み込まれるので、<code>import タブ名</code> で別タブのプログラムを使えます。</span>
+  </div>
+  <!-- 指定行へ移動（Ver.20261128-05）：全モード共通の「🧭 行へ移動」欄です。
+       テキスト／バイナリモードでは隠れます（そちらには各エリア内に同じ流儀の欄があります） -->
+  <div class="row" id="jumpRowCode" style="margin:6px 0;">
+    <label for="jumpLineInput" style="font-size:13.5px;font-weight:700;color:var(--text);">🧭 行へ移動：</label>
+    <input id="jumpLineInput" type="text" class="bin-input" placeholder="行番号" style="width:90px">
+    <button id="btnJumpLine" style="background:var(--btn-bg)">移動</button>
+    <span id="jumpLineInfo" style="font-size:12.5px;color:var(--text);"></span>
+  </div>
+  <!-- 整形＆プログラム比較（Ver.20261201-01）：全モード共通の行です。
+       整形＝インデントと演算子の前後の空白をそろえます。
+       比較＝一番左のタブ（親）と、選んだタブを行単位で比べて色を付けます -->
+  <div class="row" id="fmtCmpRow" style="margin:6px 0;">
+    <button id="btnFormat" title="インデント（字下げ）と演算子の前後の空白をそろえて、プログラムを見やすく整えます。文字列とコメントの中身は変えません">🧹 整形</button>
+    <span style="border-left:1px solid var(--border);height:22px;"></span>
+    <label for="cmpTargetSel" style="font-size:13.5px;font-weight:700;">🔍 プログラム比較：</label>
+    <select id="cmpTargetSel" class="bin-input" title="一番左のタブ（親）と比べる相手のタブを選びます"></select>
+    <button id="btnCmpRun">比較する</button>
+    <button id="btnCmpPrev" title="前の変更箇所へ移動します">⬆ 前の変更</button>
+    <button id="btnCmpNext" title="次の変更箇所へ移動します">⬇ 次の変更</button>
+    <button id="btnCmpClear">✖ 比較を消す</button>
+    <span id="cmpInfo" style="font-size:12.5px;"></span>
+  </div>
+  <!-- 全指定・複写・貼付（Ver.20261201-02）：全モード共通の行です。
+       整形＆比較の行と違い、テキスト／バイナリモードでも隠れません。
+       対象のエディタはモードで切り替えます（コード系＝#editor、
+       テキスト＝#txtEditor、バイナリ＝#binDump と内部のバイト列）。
+       処理は最後の<script>（全指定・複写・貼付用）に入っています -->
+  <!-- コメント削除（Ver.20261201-03）：同じ行の4つ目のボタンです。
+       押すとコメントを消した提出用コピーを新しいタブで開きます
+       （元のタブは変更しません）。コード系4モード専用で、
+       テキスト／バイナリモードでは押せなくなります。
+       処理は最後の<script>（コメント一括削除用）に入っています -->
+  <div class="row" id="clipRow" style="margin:6px 0;">
+    <button id="btnSelAll" title="表示中のエディタの内容をすべて選択します">🔲 全指定</button>
+    <button id="btnCopyCode" title="選択している部分があればその部分を、なければコード全体をクリップボードへコピーします">📋 複写</button>
+    <button id="btnPasteCode" title="クリップボードのテキストを、カーソルの位置へ貼り付けます（選択している部分があれば置き換えます）。バイナリモードでは16進テキスト（例：4D 5A）をバイトとして貼り付けます">📥 貼付</button>
+    <button id="btnStripComments" title="現在のタブのコメントをすべて削除したコピーを、「元のタブ名_Clean」という新しいタブとして開きます。元のタブはそのまま残ります（コード系4モード専用）">🗑 コメント削除</button>
+    <span id="clipInfo" style="font-size:12.5px;"></span>
+  </div>
+  <!-- プログラム編集欄：行番号（gutter）＋入力欄（editor） -->
+  <div class="editor-wrap">
+    <div id="gutter">1</div>
+    <div class="code-area">
+      <pre id="backdrop" aria-hidden="true"></pre>
+      <textarea id="editor" spellcheck="false" wrap="off" placeholder="ここにPythonのプログラムを貼り付けるか、書き込んでください"></textarea>
+    </div>
+  </div>
+  <!-- 入力補助の候補一覧（入力中の単語の前方一致でここに出ます） -->
+  <div id="completionList" role="listbox" aria-label="入力補助の候補" style="display:none"></div>
+  <p class="note">赤い行＝エラー（動かない原因）、黄色い行＝注意（直したほうがよい所）です。チェックは入力するたびに自動でも行われます。入力補助：コードを打つ途中、候補が下に出ます。クリックか ↑↓＋Enter で選ぶと、その言葉が入力されます（「補助表示」ボタンで消すこともできます）。</p>
+
+  <!-- プログラム比較の結果一覧（Ver.20261201-01）：行を押すとその場所へ移動します -->
+  <div id="cmpPanel" style="display:none">
+    <h3 id="cmpPanelTitle">🔍 比較結果</h3>
+    <div class="cmp-list" id="cmpList"></div>
+    <p class="note">色の意味：<span class="cmp-badge add">追加</span> 比較先にだけある行 ／ <span class="cmp-badge del">削除</span> 親にだけある行 ／ <span class="cmp-badge chg">変更</span> 両方にあるが中身が違う行。エディタの行にも同じ色が付きます。</p>
+  </div>
+
+  <!-- チェックで見つかったエラー・注意点を表示 -->
+  <h2 class="sec">💡 チェック結果・ヒント</h2>
+  <div id="fixLog"></div>
+  <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
+
+  <!-- Pythonプログラムの実行結果・print出力を表示 -->
+  <h2 class="sec">🖥 実行結果</h2>
+  <div id="console"><span class="csys">「実行する」を押すと、ここに結果が表示されます。</span></div>
+  <p class="note">実行はブラウザの中で行われます（Pyodide使用）。実行のたびに、変数や関数はまっさらな状態から始まります（前回の実行結果は残りません）。input() を使うと、入力用の小さい窓が出ます。APIを使うときは <code>data = await api_get("アドレス")</code> のほか、<code>urllib.request.urlopen(アドレス)</code> や <code>requests.get(アドレス)</code> も使えます（API側がブラウザからのアクセスを許可していない場合はエラーになります）。長い時間終わらないプログラム（無限ループなど）はブラウザが固まるので注意してください。通信を使うプログラム（urllib.request / requests）では、応答が戻るまで画面の操作が止まることがあります。また、知らない人からもらったプログラムなど、信頼できないコードは実行しないでください。</p>
+
+  <!-- ステップ実行時だけ表示する、変数確認・実行位置のパネル -->
+  <section id="debugPanel" style="display:none">
+    <h2 class="sec">🐞 ステップ実行（記録を再生）</h2>
+    <div class="row">
+      <button id="dbgFirst" style="background:var(--btn-bg)">⏮ 最初</button>
+      <button id="dbgPrev" style="background:var(--btn-bg)">◀ 前へ</button>
+      <button id="dbgNext" style="background:var(--btn-bg)">次へ ▶</button>
+      <button id="dbgLast" style="background:var(--btn-bg)">⏭ 最後</button>
+      <button id="dbgNextBp" style="background:var(--btn-bg)">🔴 次のブレークポイントまで</button>
+      <span id="dbgInfo" style="font-weight:700"></span>
+      <button id="dbgClose" style="background:var(--btn-bg)">✖ 閉じる</button>
+    </div>
+    <p id="dbgNote" style="color:var(--err-text);font-weight:700;margin:6px 0"></p>
+    <h3 style="margin:10px 0 4px;font-size:14px">変数の値（この行を実行する直前の状態）</h3>
+    <table id="dbgVars"></table>
+    <h3 style="margin:10px 0 4px;font-size:14px">ここまでの出力</h3>
+    <div id="dbgOut"></div>
+    <p class="note">エディタ左の行番号をクリックするとブレークポイント（🔴）を付け外しできます。「🔴 次のブレークポイントまで」で、その行のステップへ進みます。ステップ実行は、まずプログラムを最後まで動かして記録し、それを再生する方式です（最大3,000ステップまで記録）。</p>
+  </section>
+  <!-- C言語のステップ実行時だけ表示する、変数確認・実行位置のパネル（Ver.20261201-09）：
+       Python のステップ実行パネルと同じ場所・並び・名前でそろえてある -->
+  <section id="cDebugPanel" style="display:none">
+    <h2 class="sec">🐞 ステップ実行（記録を再生）</h2>
+    <div class="row">
+      <button id="cDbgFirst" style="background:var(--btn-bg)">⏮ 最初</button>
+      <button id="cDbgPrev" style="background:var(--btn-bg)">◀ 前へ</button>
+      <button id="cDbgNext" style="background:var(--btn-bg)">次へ ▶</button>
+      <button id="cDbgLast" style="background:var(--btn-bg)">⏭ 最後</button>
+      <button id="cDbgNextBp" style="background:var(--btn-bg)">🔴 次のブレークポイントまで</button>
+      <span id="cDbgInfo" style="font-weight:700"></span>
+      <button id="cDbgClose" style="background:var(--btn-bg)">✖ 閉じる</button>
+    </div>
+    <p id="cDbgNote" style="color:var(--err-text);font-weight:700;margin:6px 0"></p>
+    <h3 style="margin:10px 0 4px;font-size:14px">変数の値（この行を実行する直前の状態）</h3>
+    <table id="cDbgVars"></table>
+    <h3 style="margin:10px 0 4px;font-size:14px">ここまでの出力</h3>
+    <div id="cDbgOut"></div>
+    <p class="note">エディタ左の行番号をクリックするとブレークポイント（🔴）を付け外しできます。「🔴 次のブレークポイントまで」で、その行のステップへ進みます。ステップ実行は、まずプログラムを最後まで動かして記録し、それを再生する方式です（最大3,000ステップまで記録）。C で記録できるのは、int／char／double／float の変数と、その配列・文字列（char の配列）です。ポインタ・構造体・共用体の変数と、配列の引数は記録されません。</p>
+  </section>
+  <!-- テキストモード専用の作業エリア（テキストモードのときだけ表示） -->
+  <section id="txtArea" style="display:none">
+    <h2 class="sec">📄 テキストエディタ</h2>
+    <div class="row">
+      <button id="btnTxtOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+      <input type="file" id="txtFileInput" accept=".txt,.md,.csv,.log,.kt,.kts,.py,.c,.h,.html,.css,.js,text/plain" style="display:none">
+      <label for="txtEnc" style="font-size:13.5px;font-weight:700;color:var(--text);">文字コード：</label>
+      <select id="txtEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+        <option value="utf8" selected>UTF-8</option>
+        <option value="sjis">Shift_JIS</option>
+      </select>
+      <button id="btnTxtSave" style="background:var(--btn-bg)">💾 保存（ダウンロード）</button>
+      <button id="btnTxtUndo" title="直前の状態に戻します">⏪ 戻る</button>
+      <button id="btnTxtRedo" title="戻した状態をやり直します">⏩ 進む</button>
+      <span class="note">保存の文字コードは UTF-8 です。ファイルをこの画面へドラッグ＆ドロップしても開けます。</span>
+    </div>
+    <div class="row">
+      <label for="txtFind" style="font-size:13.5px;font-weight:700;color:var(--text);">検索：</label>
+      <input id="txtFind" type="text" class="bin-input" style="flex:0 1 220px">
+      <button id="btnTxtFind" style="background:var(--btn-bg)">🔍 次を検索</button>
+      <label for="txtReplace" style="font-size:13.5px;font-weight:700;color:var(--text);">置換：</label>
+      <input id="txtReplace" type="text" class="bin-input" style="flex:0 1 220px">
+      <button id="btnTxtReplace" style="background:var(--btn-bg)">🔁 すべて置換</button>
+      <span id="txtFindInfo" style="font-size:12.5px;color:var(--text);"></span>
+    </div>
+    <p class="note" id="txtStatus" style="margin-top:0">ファイルを開くか、そのまま書き始められます。内容は自動でブラウザに保存されます。</p>
+    <div class="row">
+      <label for="txtJumpInput" style="font-size:13.5px;font-weight:700;color:var(--text);">🧭 行へ移動：</label>
+      <input id="txtJumpInput" type="text" class="bin-input" placeholder="行番号" style="width:90px">
+      <button id="btnTxtJump" style="background:var(--btn-bg)">移動</button>
+      <span id="txtJumpInfo" style="font-size:12.5px;color:var(--text);"></span>
+    </div>
+    <div class="txt-editor-wrap">
+      <pre id="txtGutter" aria-hidden="true"><span>1</span></pre>
+      <textarea id="txtEditor" wrap="off" spellcheck="false" placeholder="ここにテキストを書くか、ファイルを開いてください"></textarea>
+    </div>
+  </section>
+
+  <!-- バイナリモード専用の作業エリア（バイナリモードのときだけ表示） -->
+  <section id="binArea" style="display:none">
+    <h2 class="sec">🔢 バイナリエディタ</h2>
+    <div class="row">
+      <button id="btnBinOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+      <input type="file" id="binFileInput" style="display:none">
+      <button id="btnBinSave" style="background:var(--btn-bg)">💾 保存（ダウンロード）</button>
+      <button id="btnBinRevert" style="background:var(--btn-bg)">↩ 元の内容に戻す</button>
+      <span class="note">ファイルをこの画面へドラッグ＆ドロップしても開けます。「💾 保存」を押すまで、元のファイルは変わりません。</span>
+    </div>
+    <p class="note" id="binStatus" style="margin-top:0">ファイルを開くと、名前・サイズ・変更状況がここに出ます。開ける大きさの目安は16MBまでです。</p>
+    <div id="binDump" tabindex="0">まだファイルを開いていません。</div>
+    <div class="row" style="margin-top:8px;">
+      <button id="btnBinPrevPage" style="background:var(--btn-bg)">◀ 前のページ</button>
+      <button id="btnBinNextPage" style="background:var(--btn-bg)">次のページ ▶</button>
+      <span id="binPageInfo" style="font-size:12.5px;color:var(--text);"></span>
+      <label for="binGotoInput" style="font-size:13.5px;font-weight:700;color:var(--text);">🧭 アドレスへ移動：</label>
+      <input id="binGotoInput" type="text" class="bin-input" placeholder="例：1F00（16進）や 256（10進）" style="width:190px">
+      <button id="btnBinGoto" style="background:var(--btn-bg)">移動</button>
+      <span class="note">0x付きか A〜F を含む入力は16進数、それ以外は10進数として扱います。</span>
+    </div>
+    <div class="row">
+      <span id="binSelInfo" style="font-size:13.5px;font-weight:700;color:var(--text);">バイトをクリックすると選択できます</span>
+      <label for="binHexInput" style="font-size:13.5px;font-weight:700;color:var(--text);">16進2桁：</label>
+      <input id="binHexInput" type="text" class="bin-input" maxlength="2" placeholder="例：4D" style="width:70px">
+      <button id="btnBinApply" style="background:var(--btn-bg)">✏ 書き換え</button>
+      <button id="btnBinInsert" style="background:var(--btn-bg)">＋ バイトを挿入（00）</button>
+      <button id="btnBinDelete" style="background:var(--btn-bg)">🗑 バイトを削除</button>
+      <span class="note">ダンプの上で16進のキー（0-9、A-F）を2桁打っても書き換えられます。</span>
+    </div>
+    <div class="row">
+      <label for="binSearchHex" style="font-size:13.5px;font-weight:700;color:var(--text);">16進検索：</label>
+      <input id="binSearchHex" type="text" class="bin-input" placeholder="例：4D 5A" style="width:150px">
+      <button id="btnBinSearchHex" style="background:var(--btn-bg)">🔍 検索</button>
+      <label for="binSearchText" style="font-size:13.5px;font-weight:700;color:var(--text);">テキスト検索：</label>
+      <input id="binSearchText" type="text" class="bin-input" style="width:150px">
+      <select id="binTextEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+        <option value="utf8" selected>UTF-8</option>
+        <option value="sjis">Shift_JIS</option>
+      </select>
+      <button id="btnBinSearchText" style="background:var(--btn-bg)">🔍 検索</button>
+      <button id="btnBinSearchNext" style="background:var(--btn-bg)">次を検索 ▶</button>
+      <span id="binSearchInfo" style="font-size:12.5px;color:var(--text);"></span>
+    </div>
+    <h3 style="margin:12px 0 4px;font-size:14px">テキストとして読む</h3>
+    <div class="row">
+      <label for="binPreviewEnc" style="font-size:13.5px;font-weight:700;color:var(--text);">文字コード：</label>
+      <select id="binPreviewEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+        <option value="utf8" selected>UTF-8</option>
+        <option value="sjis">Shift_JIS</option>
+      </select>
+      <span class="note">文字コードの勉強用：同じバイト列でも、読み方で文字がどう変わるか見比べられます。</span>
+    </div>
+    <pre id="binPreview">ファイルを開くと、テキストとして読んだ結果がここに出ます。</pre>
+  </section>
+</main>
+
+<!-- ===== JavaScript①：入力されたPythonコードの検査・自動訂正・自動生成 ===== -->
+<script src="js/logic.js" id="logic"></script>
+<script src="js/punct-check.js"></script>
+
+<!-- ===== Python補助コード①：Pyodide内で構文・静的チェックを行うPythonコード ===== -->
+<script src="data/pyhelpers.js"></script>
+<!-- ===== Python補助コード②：実行前に読み込む通信・入出力などの共通処理 ===== -->
+<script src="data/pyrunprelude.js"></script>
+<!-- ===== Pythonサンプル：完全版サンプルボタンでエディタに読み込む見本 ===== -->
+<script src="data/sample-full-system.js"></script>
+
+<!-- ===== 同梱ライブラリ（完全オフライン版 Ver.20261210-08） =====
+  Pyodide 0.26.4 (MPL-2.0) / html2canvas 1.4.1 (MIT) / jsPDF 2.5.1 (MIT) /
+  SheetJS xlsx 0.18.5 (Apache-2.0) / JSZip 3.10.1 (MIT or GPLv3) /
+  Acorn 8.14.1 (MIT, 既存同梱) / micropip 0.6.0 (MPL-2.0) / packaging 23.2 (Apache-2.0/BSD) /
+  tzdata 2024.1 (Apache-2.0) / pyflakes 4.1.0 (MIT)
+  外部CDNからは読み込まず、すべてこのファイル内に取り込んでいます。 -->
+<script src="lib/offline-data.js"></script>
+<script src="lib/pyodide.js"></script>
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+
+<!-- ===== JavaScript②：画面操作の中心部分（ボタン、実行、保存、エディタ制御） ===== -->
+<script src="js/app.js"></script>
+  <section id="apiCatalogPanel" style="display:none">
+    <h2>🌐 外部APIカタログ・接続テスト</h2>
+    <p class="note">APIを検索して、Python用サンプルコードをエディタへ挿入できます。接続テストはブラウザのfetchで実際に接続し、結果を正直に表示します（応答がない場合は「応答なし」と表示し、成功扱いにはしません）。「検証OK」は2026-11-25〜26に実測で接続とCORSを確認したものです。APIキーが必要なものは、キー未設定でも他の機能に影響しません。</p>
+    <div class="api-tools">
+      <input id="apiSearch" type="search" placeholder="API名・用途・キーワードで検索">
+      <select id="apiCategory"><option value="">すべてのカテゴリ</option></select>
+      <select id="apiAuth"><option value="">認証条件すべて</option><option>不要</option><option>条件付き</option><option>必要</option><option>要確認</option><option>提供終了</option></select>
+      <select id="apiStatusFilter"><option value="">状態すべて</option><option value="ok">検証OK</option><option value="unverified">未確認</option><option value="cors">ブラウザ制限</option><option value="limited">利用制限あり</option><option value="key">キー必要</option><option value="ended">提供終了</option><option value="na">ポータル型</option></select>
+    </div>
+    <div id="apiCount"></div>
+    <div id="apiList"></div>
+    <h2 style="margin-top:16px">接続テスト結果</h2>
+    <div id="apiTestResult">APIカードの「接続テスト」を押すと結果を表示します。</div>
+  </section>
+
+<!-- ===== APIカタログのデータ：API名、用途、URLなどの一覧 ===== -->
+<script src="js/api-catalog-data.js" id="apiCatalogData"></script>
+<!-- ===== JavaScript③：APIカタログの検索・表示・接続テスト ===== -->
+<script src="js/api-catalog.js"></script>
+
+<!-- ===== JavaScript（追加）：入力補助（候補表示） ===== -->
+<script src="js/input-assist.js"></script>
+
+<!-- ===== JavaScript（追加）：解説ボタン（各行への説明コメント差し込み） ===== -->
+<script src="js/explain.js"></script>
+<!-- ===== JavaScript⑩：リボン（タイトルバーのタブ）の開閉と、開閉状態の保存 ===== -->
+<script src="js/ribbon.js"></script>
+<!-- ===== JavaScript（追加）：C言語モード（Ver.20261128-01 で追加） ===== -->
+<!-- ===== マニュアル（タイトルバーの「📖 マニュアル」ボタンで開く画面内パネル） ===== -->
+<div id="manualModal" style="display:none" role="dialog" aria-modal="true" aria-label="言語職人マニュアル">
+  <div class="manual-card">
+    <div class="manual-head">
+      <span class="manual-title">📖 言語職人 マニュアル</span>
+      <button type="button" id="btnManualClose" class="manual-close">✖ 閉じる</button>
+    </div>
+    <div class="manual-body" id="manualBody">
+      <p>「言語職人」は、プログラムを書く・直す・学ぶための学習サポートソフトです。間違いのある行を色で知らせて、直し方のヒントを日本語で出します。Python はその場で実行もできます。</p>
+      <h3>共通の使い方</h3>
+      <h4>モード切替（Python／C言語／Web／Kotlin／テキスト／バイナリ）</h4>
+      <ul>
+        <li>タイトルバーの「🐍 Python」「🅒 C言語」「🌐 Web」「🟣 Kotlin」「📄 テキスト」「🔢 バイナリ」ボタンで切り替えます。今どちらのモードかは、ボタンの色（濃い緑＝選択中）で分かります。</li>
+        <li>言語モード（Python／C／Web／Kotlin）は、モードごとにタブ（プログラムの内容）が別々に保存されるので、切り替えても内容が混ざることはありません。</li>
+        <li>テキスト／バイナリは、ファイルを開いて編集する場所です。言語モードから移ってもタブの内容はそのまま残っていて、言語モードに戻ると続きが編集できます。</li>
+      </ul>
+      <h4>😊 絵文字・顔文字パレット</h4>
+      <ul>
+        <li>タイトルバーの「😊 絵文字」ボタンを押すと、絵文字と顔文字のパレットが開きます（どのモードからでも開けます）。</li>
+        <li>カテゴリ（顔／手と体／自然と動物／食べ物／物と道具／仕事と学校／記号とマーク／顔文字・定番／顔文字・喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）で選ぶか、上の検索窓で名前から探せます。顔文字は定番約95種に加え、部品の組み合わせで自動生成した約1万種（約100倍）があります。パレットは「❓ 使い方」と同じく一番左のメニューの隣（2列目のパネル）に開きます。タイトルバーをドラッグするとパネルから切り離して好きな場所へ動かせ、「↩ パネルに戻す」で元の場所に戻ります。</li>
+        <li>クリックすると、今開いているエディタのカーソル位置に入ります。バイナリモードでは挿入先が無いので、クリップボードへコピーします。</li>
+      </ul>
+      <h4>⚙ 設定（表示行数・文字サイズ・色分け）</h4>
+      <ul>
+        <li>タイトルバーの「⚙ 設定」ボタンを押すと、表示行数と文字サイズの設定がまとめて変更できます（プログラム作成枠／テキスト／バイナリの3つ）。</li>
+        <li>「🎨 コードの色分け」は、プログラムの単語を意味ごとに色分けする表示の ON／OFF です（詳しくは次の「コードの色分け」の節を見てください）。</li>
+        <li>表示行数の入力欄は、候補（10／15／20／25／30／40／50 など）から選ぶことも、候補に無い数値を直接打つこともできます。プログラム作成枠は「ALL」（行数に合わせて自動調整）も選べます。</li>
+        <li>「🔤 作業枠の文字サイズ」は、プログラム作成枠・テキストの編集欄・バイナリのダンプ表示すべての文字の大きさを、まとめて変える設定です。スライダーを動かすとその場で大きさが変わり、右の数値が現在の大きさです。範囲は10〜28px を1px刻み（19段階）で、キーボードの ← → でも調整できます。行番号欄やバイナリの見出しも文字に合わせて伸縮するので、桁がずれることはありません。</li>
+        <li>数値でない入力や範囲外の数値は、自動で妥当な値に直して、その旨をお知らせします。設定はブラウザに保存され、次に開いたときも使われます。</li>
+      </ul>
+      <h4>🎨 コードの色分け（シンタックスハイライト）</h4>
+      <ul>
+        <li>Python／C／Web／Kotlin の編集枠では、プログラムの単語が「意味」ごとに色分けされて表示されます。色の意味は次のとおりです。<b>青＝予約語</b>（if・for・def など言語の決まり文句）、<b>赤＝文字列</b>、<b>緑＝コメント</b>、<b>オレンジ＝数値</b>、<b>青緑＝関数名</b>、<b>紫＝型名</b>、<b>茶色＝プリプロセッサ</b>（C の #include など）。Web ではタグ名が青、属性名が水色になります。</li>
+        <li>文字列やコメントの中の単語は、その色のままです（たとえばコメントの中に if と書いても、予約語の青にはなりません）。</li>
+        <li>色分けは見た目だけの機能で、チェックや実行の結果は変わりません。エラー行・注意行の背景色（赤・黄色）も今までどおり付きます。</li>
+        <li>見づらいときは「⚙ 設定」の「🎨 コードの色分け」を OFF にすると、今までどおりの単色表示に戻ります。設定は保存されます。</li>
+      </ul>
+      <h4>🧭 指定位置へ移動</h4>
+      <ul>
+        <li>プログラム系（Python／C／Web／Kotlin）とテキストには「🧭 行へ移動」があります。行番号を入れて「移動」を押すと、その行へカーソルが移って行が選択されます。範囲外の行番号は、最後の行へ移動します。</li>
+        <li>バイナリには「🧭 アドレスへ移動」があります。16進（1F00、0x1F00 など）と10進の両方に対応し、範囲外は末尾へ移動します。</li>
+      </ul>
+      <h4>画面の見方（リボン）</h4>
+      <ul>
+        <li>タイトルバーの見出し（タブ）を押すと、真下に帯（パネル）が開きます。同時に開くのは1つだけです。もう一度押すと閉じます。</li>
+        <li>全部閉じると、プログラム作成枠が一番広く使えます。開閉状態はブラウザに保存されます。</li>
+      </ul>
+      <h4>チェック結果の見方</h4>
+      <ul>
+        <li>🔴 <b>赤い行＝エラー</b>：このままだと動きません。まずここを直します。</li>
+        <li>🟡 <b>黄色い行＝注意</b>：動くけれど、間違いの可能性があります。</li>
+        <li>ℹ <b>情報</b>：エラーではありません。環境に合わせた作法などの案内です（例：Visual Studio で scanf を使うときの作法）。</li>
+        <li>チェックは、入力するたびに自動で行われます。エラーが複数あるときは、2つ目以降は最初のエラーの影響で出ていることもあるので、<b>まず最初のエラーを直す</b>のがおすすめです。</li>
+      </ul>
+      <h4>タブ（複数のプログラム）</h4>
+      <ul>
+        <li>「＋ 新規」でタブを増やせます。タブを押して切り替え、✎ で名前変更、× で閉じます。</li>
+        <li>内容は自動でブラウザに保存され、次に開いたときも残っています。</li>
+      </ul>
+      <h4>ファイルを開く・保存する</h4>
+      <ul>
+        <li>開く：「📂 ファイルを開く」ボタン、またはファイルを画面へドラッグ＆ドロップします。文字コードは自動判定（UTF-8／Shift_JIS）します。</li>
+        <li>保存：「💾 内容をtxt保存」で、テキストファイルとして保存します。ファイル名は「タイトル_年月日_時刻.txt」になります。</li>
+      </ul>
+      <h4>戻る／進む</h4>
+      <ul>
+        <li>「⏪ 戻る」「⏩ 進む」で編集を取り消したり、やり直したりできます（100回分まで）。自動訂正・📖解説・リセットも「戻る」で取り消せます。</li>
+      </ul>
+      <section id="manualPy">
+        <h3>🐍 Python編</h3>
+        <h4>基本の流れ</h4>
+        <ul>
+          <li>プログラムを書く（貼り付ける）→ 自動でチェックされる → 「🪄 自動訂正」で直せる所は直す → 「▶ 実行」で動かして結果を確認します。</li>
+          <li>実行はブラウザの中で行われます（Pyodide を使用するため、読み込みにインターネット接続が必要です）。</li>
+        </ul>
+        <h4>📖 解説ボタン</h4>
+        <ul>
+          <li>「✔ チェックと編集」パネルの「📖 解説」を押すと、各行の上に、その行が何をしているかの説明（コメント行）が入ります。プログラムの動きは変わりません。</li>
+          <li>もう一度押しても二重には入りません。「⏪ 戻る」で取り消せます。</li>
+        </ul>
+        <h4>入力補助（補助表示）</h4>
+        <ul>
+          <li>コードを打ち始めると、下に候補（言葉＋分類＋短い意味）が出ます。クリックか、↑↓で選んで Enter で入力できます。</li>
+          <li>「補助表示：ON／OFF」ボタンで表示・非表示を切り替えます（設定は保存されます）。</li>
+        </ul>
+        <h4>プログラム自動作成とサンプル</h4>
+        <ul>
+          <li>「🤖 プログラム自動作成」パネルに概要（例：宇都宮の3日間の天気予報を集計して）を書いてボタンを押すと、プログラムを作ります。プルダウンから例文を選ぶこともできます。学習用のひな形として使うのがおすすめです。</li>
+          <li>「サンプルを入れる」「APIサンプル」「📚 完全版サンプル」では、練習用のプログラムを読み込めます。</li>
+        </ul>
+        <h4>ステップ実行とAPIカタログ</h4>
+        <ul>
+          <li>「🐞 ステップ実行」では、プログラムを1行ずつ再生して変数の変化を確認できます。行番号をクリックするとブレークポイント（🔴）を付けられます。</li>
+          <li>「🌐 APIカタログ」では、外部APIの一覧・検索・接続テストができます。</li>
+        </ul>
+      </section>
+      <section id="manualC">
+        <h3>🅒 C言語編</h3>
+        <h4>基本の流れ</h4>
+        <ul>
+          <li>プログラムを書く（貼り付ける）→ 自動でチェックされる → 「🪄 自動訂正」で直せる所は直す、という流れは Python と同じです。</li>
+          <li>C のチェックは「コンパイルする前に間違いに気づける」ことが目的です。さらに「▶ 実行する」で、その場で動かして結果を確認することもできます（次の節）。</li>
+        </ul>
+        <h4>▶ C の実行（Ver.20261128-09 で追加）</h4>
+        <ul>
+          <li>「▶ 実行」パネルの「▶ 実行する」を押すと、編集枠のプログラムを実行して、結果（標準出力）を下の「🖥 実行結果」コンソールに表示します。実行エンジンは、このファイルに内蔵した小さな C インタプリタ「PicoC」（WebAssembly 版）です。<b>インターネット接続は不要</b>で、初回だけエンジンの読み込みに少し時間がかかります。</li>
+          <li>「▶ 実行」パネルの「🐞 ステップ実行」を押すと、プログラムをまず最後まで動かして記録し、1行ずつ再生できます（Python のステップ実行と同じ操作です）。変数の値と、そこまでの出力を見ながら読み進められます。記録できるのは int／char／double／float の変数と、その配列・文字列です（ポインタや構造体の変数は記録されません）。</li>
+          <li><b>標準入力（scanf など）</b>：対話式ではなく、「⌨ 標準入力」欄に書いた内容を<b>まとめて</b>プログラムへ渡します。数値は1行に1つずつ書くのが基本です。入力が足りないと、scanf は失敗したまま先へ進むので、必要な分だけ書いてください。</li>
+          <li><b>無限ループ対策</b>：実行は裏側（Web Worker）で行うので画面は固まりません。5秒を超えたら自動で止めて、その旨を表示します（途中までの出力は残ります）。ライントレースのサンプルのように止まらない作りのプログラムは、この仕組みで止まります。</li>
+          <li><b>エラー表示</b>：文法の間違いなどは、該当行と「main.c:（行番号） …」の形のメッセージで表示されます。まず「🔍 チェックする」のヒントと合わせて直してください。</li>
+          <li><b>ファイル入出力</b>：fopen／fprintf／fscanf などは、このツールの中だけの仮のファイルに読み書きします。実行をまたいで残るので、「ファイルへ書き込む」サンプルのあとに「ファイルから読み込む」サンプルを実行すると、書いた内容が読み込めます。ページを閉じると消えます。</li>
+          <li><b>制限事項</b>（インタプリタ方式のため）：対応するのは学習レベルの C（printf／scanf／四則演算／分岐／繰り返し／配列／関数／ポインタ／文字列／構造体／ファイル入出力）です。unistd.h の POSIX 関数（fork など）、system()、tmpfile() は使えません。ポインタに表示されるアドレスは仮の値で、実行ごとに変わります。H8 のレジスタ番地（0xFFFC8 など）への書き込みは、パソコン側の実行では動きません（実機専用です）。</li>
+          <li>実行エンジン PicoC について：Zik Saleeba 氏のオープンソース（New BSD License）です。言語職人では、学習用に必要な範囲（const／volatile、(void) キャスト、構造体の波カッコ初期化など）を拡張し、WebAssembly 化して内蔵しています。</li>
+        </ul>
+        <h4>C のチェック内容</h4>
+        <ul>
+          <li>🔴 エラー：全角文字・全角記号の混入、カッコの対応、文字列・文字リテラルの閉じ忘れ、コメントの閉じ忘れ、#include の &lt; &gt; 忘れ、セミコロン忘れ。</li>
+          <li>🟡 注意（コンパイルは通るけど多分間違い）：if／for／while の直後の余計な「；」、条件の中の「=」（代入と比較の間違い）、printf の書式と引数の数の不一致、scanf の「&amp;」付け忘れ、switch の break 忘れ。</li>
+          <li>ℹ 情報：scanf などを使うとき、Visual Studio の作法として、ファイルの先頭（#include より前）に <code>#define _CRT_SECURE_NO_WARNINGS</code> を書く案内が出ます。エラーではないので、そのままでも構いません。「🪄 自動訂正」で自動で付けることもできます。</li>
+        </ul>
+        <h4>📖 解説ボタンと入力補助</h4>
+        <ul>
+          <li>「✔ チェックと編集」パネルの「📖 解説」を押すと、各行の上に <code>// 📖</code> の説明コメントが入ります。もう一度押しても二重には入りません。</li>
+          <li>入力補助は C 用の候補（キーワード・型・標準ライブラリ関数・プリプロセッサ・ヘッダ）が出ます。「補助表示」ボタンで ON／OFF できます（Python と共通の設定です）。</li>
+        </ul>
+        <h4>サンプルの開き方</h4>
+        <ul>
+          <li>「📚 サンプル」パネルでテーマ（演算と型／分岐／繰り返し／配列／関数／ポインタ／構造体など、Cの内容ごとの分類）を選ぶと、そのテーマのサンプルが出ます。ボタンを押すと新しいタブに入ります。</li>
+          <li>「🏎 ライントレース（段階別）」には、入門（ON/OFF）→ P制御 → PID制御 → 最速理論メモ の順に、実習向けのサンプルがあります。</li>
+          <li>scanf を使うサンプルは、Visual Studio の作法に合わせて先頭に <code>#define _CRT_SECURE_NO_WARNINGS</code> を入れてあります。</li>
+        </ul>
+        <h4>🔌 ボード対応の使い方</h4>
+        <ul>
+          <li>「🔌 ボード対応」パネルでは、4つのボード（AKI-H8/3052F／ビュートローバーH8／ビュートローバーARM／ラズベリーパイ）を選んで、レジスタ表やピン割り当てを調べられます。番地や割り当ては、公式マニュアル・公式ドキュメントで裏が取れた物だけを載せています。</li>
+          <li>AKI-H8/3052F では、LED をつなぐポート・ビットを選んで「💡 LED点灯コードを作る」を押すと、点灯プログラムが新しいタブに入ります（番地は公式マニュアルの値）。レジスタ全表（174件）も引けます。</li>
+          <li>AKI-H8/3052F の「🧩 部品を選んでコードを作る」では、ポート一覧で使う部品にチェックを入れて、役割と名前（SW1・LED1 など）を付け、「動きの型」を選んでボタンを押すと、完成プログラムが新しいタブに入ります。名前と設定はブラウザに保存されます。7セグは、選んだポートに 7セグLED がつながっている前提のコードになります（配線が違う場合は、生成コードの SEG_PATTERN 表を直してください）。</li>
+          <li>生成したプログラムは、ボードパネルが閉じてコードの画面に切り替わります。部品一覧の「概要」欄と、「動きの型」の下に出る1行概要で、どんな部品・どんな動きかを確認できます。AKI-H8/3052F では、役割に「ブザー」も選べます（スイッチを押すと鳴る型と、押すたびに短く鳴る型）。</li>
+          <li>ビュートローバーH8／ビュートローバーARM／ラズベリーパイにも、同じ「🧩 部品を選んでコードを作る」があります（ボード切替で切り替わります）。ラズベリーパイは Python（gpiozero）のプログラムが作られ、Python モードに切り替わります。ビュートローバーARM のブザーは、接続ピンが未確認のため対象外です。</li>
+          <li>タブバーの「🗑 コードを全部消す」を押すと、確認のうえで、全モードのタブとコード、テキストエディタの内容、自動保存された作業内容が消えて、空のタブ1つだけの最初の状態に戻ります。設定（フォント・ハイライトなど）、問題集の解いた記録、ボードの部品の名前は消えません。</li>
+          <li>⚠️ P3 の番地：公式マニュアルでは P3DDR＝0xFFFC4／P3DR＝0xFFFC6 です。授業の最初の LED プログラムで使った 0xFFFC8／0xFFFCA は、マニュアルでは P5DDR／P5DR（ポート5）の番地です。授業と同じ番地で試したいときは、ポートに P5 を選んでください。</li>
+          <li>ジャンパーの手順（H8/3052F）：書き込み＝MD2 だけ付ける／実行＝全部外す（モード7）。ジャンパーは電源を入れる前にセットします。</li>
+          <li>ビュートローバーH8 向けのライントレースサンプル「公道最速理論」「ゼロ理論」は、「📚 サンプル」の「🤖 ビュートローバーH8（ライントレース理論）」にあります。どちらも実機専用コードで、このツールの「▶ 実行する」（PC側の実行）では動きません。</li>
+          <li>ラズベリーパイは、40ピン表に加えて、機種ごとの違い（Pi 5 で RPi.GPIO が動かない注意、Pico 系の UF2 書き込み等）も引けます。</li>
+        </ul>
+        <h4>📝 問題集の使い方（Ver.20261128-11 で追加）</h4>
+        <ul>
+          <li>「📝 問題集」パネルでテーマ（はじめに／演算と型／分岐／繰り返し／配列／関数／ポインタ／文字列／構造体）を選ぶと、そのテーマの問題（基本3問＋応用2問）が出ます。問題を選ぶと、問題文と「期待する出力」が表示され、エディタに問題用のタブが開きます。</li>
+          <li>プログラムを書いて「▶ 実行して判定」（または「▶ 実行」パネルの「▶ 実行する」）を押すと、出力が「期待する出力」と一致するか判定します。一致すれば「🎉 正解です！」と表示され、一覧に ✓ が付きます（記録はブラウザに保存されます）。違っていたら、期待する出力とあなたの出力を並べて、違う行に色を付けて見比べられます。</li>
+          <li>scanf を使う問題（3-1／3-2／3-4）は、検証用の入力が「⌨ 標準入力」欄へ自動で入ります。入力を変えて試すこともできますが、判定は問題文どおりの入力を前提にした「期待する出力」と比べます。</li>
+          <li>「💡 模範解答を見る」と「📖 一行ずつ解説」は、ボタンを押したときだけ開きます。まず自分の力で書いてから、答え合わせに使うのがおすすめです。模範解答は「模範解答をタブに入れる」でエディタへ入れて、そのまま実行して判定もできます。</li>
+          <li>判定で比べるのは表示された文字だけです。行末の空白と、最後の改行の有無は違いとして数えません。</li>
+        </ul>
+      <section id="manualWeb">
+        <h3>🌐 Web編（HTML／CSS／JavaScript）</h3>
+        <h4>基本の流れ</h4>
+        <ul>
+          <li>単一ファイルHTMLの道具をそのまま貼り付けると、HTML／CSS（styleタグの中）／JavaScript（scriptタグの中）に分けて自動でチェックします。CSSだけ・JavaScriptだけの貼り付けも、見た目で判定して扱います。</li>
+          <li>「🖥 プレビュー」でその場で動かして見る、「▶ JSだけ実行」で JavaScript の動きだけを確かめる、という使い分けができます。</li>
+        </ul>
+        <h4>Web のチェック内容</h4>
+        <ul>
+          <li>HTML：タグの開閉の対応（閉じ忘れ）、属性の引用符、タグの中の全角文字、id の重複。</li>
+          <li>CSS：波カッコの対応、プロパティ名のつづり、コロン・セミコロンの抜け、全角文字。</li>
+          <li>JavaScript：本物の文法チェック（Acorn という実績あるパーサを内蔵）で、エラーは行・列つきで出ます。== と === の注意は「ℹ 情報」として出ます。</li>
+          <li>文字列やコメントの中の日本語は、間違いとして数えません。</li>
+        </ul>
+        <h4>📖 解説ボタンと入力補助</h4>
+        <ul>
+          <li>「✔ チェックと編集」パネルの「📖 解説」を押すと、各行の上に説明のコメントが入ります（HTMLは &lt;!-- 📖 --&gt;、CSSは /* 📖 */、JavaScriptは // 📖 の形）。もう一度押しても二重には入りません。</li>
+          <li>入力補助は Web 用の候補（HTMLタグ・属性、CSSプロパティ、JavaScriptのキーワード・組み込み）が出ます。「補助表示」ボタンで ON／OFF できます（Python と共通の設定です）。</li>
+        </ul>
+        <h4>サンプルの開き方</h4>
+        <ul>
+          <li>「📚 サンプル」パネルに、単一ファイルHTMLの小さなサンプル（ボタンカウンター、デジタル時計、色変えページ、HTMLのひな形、おみくじ、メモリスト、動くボタン）があります。ボタンを押すと新しいタブに入ります。</li>
+        </ul>
+        <h4>編集の小技</h4>
+        <ul>
+          <li>「🧹 整形」：行の中身は変えず、先頭の字下げ（インデント）だけを深さに合わせて付け直します。文字列やコメントの中身、&lt;pre&gt; の中身には触りません。気に入らなければ「⏪ 戻る」で元に戻せます。</li>
+          <li>「🌐 HTMLで保存」：タブの名前＋.html の名前で、そのままブラウザで開けるファイルとして保存します（txt保存と違い、ダブルクリックでページとして開けます）。</li>
+          <li>チェック結果の欄には、問題の件数のほかに、文書の種類と行数・文字数も出ます。</li>
+          <li>チェックの追加項目：img の alt（代替テキスト）がない場合は「ℹ 情報」で知らせます。JavaScript で document.write を使っている場合は「注意」として出ます。</li>
+        </ul>
+        <h4>プレビューと「JSだけ実行」</h4>
+        <ul>
+          <li>「🖥 プレビュー」：貼ったHTMLを、sandbox つきの枠の中でその場で動かして表示します。CSSだけの場合は、見本のページに当てて表示します。</li>
+          <li>「🔄 自動更新」：ON にすると、入力が落ち着くたび（約0.8秒後）にプレビューが自動で作り直されます。設定は覚えられます。</li>
+          <li>「↗ 別タブで開く」：プレビューを別タブで大きく開きます。画面の広さを確認したいときに。</li>
+          <li>「▶ JSだけ実行」：JavaScript の部分だけを裏側（Worker）で実行し、console.log の出力を集めて表示します。無限ループになっても3秒で止まります。document など画面の部品を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</li>
+        </ul>
+      </section>
+      </section>
+      <section id="manualKt">
+        <h3>🟣 Kotlin編</h3>
+        <h4>基本の流れ</h4>
+        <ul>
+          <li>プログラムを書く（貼り付ける）→ 自動でチェックされる → 「🪄 自動訂正」で直せる所は直す、という流れは他のモードと同じです。</li>
+          <li><b>Kotlin の実行はブラウザの中ではできません</b>（動かすには JVM という仕組みが必要です）。実行ボタンは置いていません。実行して確かめたいときは、公式の Kotlin Playground（https://play.kotlinlang.org/）に貼り付けてください。</li>
+        </ul>
+        <h4>Kotlin のチェック内容</h4>
+        <ul>
+          <li>🔴 エラー：全角文字・全角記号の混入、カッコの対応、文字列・文字リテラル・生文字列（"""）・コメントの閉じ忘れ、Java式の書き方（型を前に書く宣言 int x = 〜、new、void、instanceof）。</li>
+          <li>🟡 注意：System.out.println（Kotlin では println と書けます）、static、extends／implements、if／while の条件の中の「=」。</li>
+          <li>ℹ 情報：行末のセミコロン（Kotlin では不要です）、文字列どうしの ==（Kotlin では中身の比較になります。Java の equals と同じ働きで、参照そのものの比較は === です）。</li>
+          <li>文字列やコメントの中の日本語は、間違いとして数えません。ブロックコメントの入れ子や、文字列テンプレート（${ }）の中身も正しく読み飛ばします。</li>
+        </ul>
+        <h4>📖 解説ボタンと入力補助</h4>
+        <ul>
+          <li>「✔ チェックと編集」パネルの「📖 解説」を押すと、各行の上に <code>// 📖</code> の説明コメントが入ります。もう一度押しても二重には入りません。</li>
+          <li>入力補助は Kotlin 用の候補（キーワード・型・よく使う関数とメンバー）が出ます。「補助表示」ボタンで ON／OFF できます（他のモードと共通の設定です）。</li>
+        </ul>
+        <h4>サンプルの開き方</h4>
+        <ul>
+          <li>「📚 サンプル」パネルに、基礎から順に進むオリジナルサンプル20本（あいさつ、val と var、型と計算、文字列テンプレート、if式、when式、for と範囲、while、関数、デフォルト引数、リスト、マップ、配列、クラス、data class、null安全、例外、文字列の操作、ラムダ、成績判定）があります。ボタンを押すと新しいタブに入ります。</li>
+        </ul>
+      </section>
+      <section id="manualTxt">
+        <h3>📄 テキスト編</h3>
+        <ul>
+          <li>テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。言語モードのエディタとは別物で、保存も別（専用の保存キー）です。</li>
+          <li>開くときは「文字コード」で UTF-8／Shift_JIS を選んでから「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。文字化けしたら、文字コードを切り替えて読み直せます（編集した後で切り替える場合は、確認が出ます）。</li>
+          <li>「💾 保存（ダウンロード）」で保存します。保存の文字コードは UTF-8 です（ブラウザ標準の機能では Shift_JIS への変換保存ができないため）。</li>
+          <li>文字数・行数・UTF-8 でのバイト数が表示されます。「🔍 次を検索」と「🔁 すべて置換」が使えます。</li>
+          <li>「🧭 行へ移動」で行番号を指定して飛べます（範囲外は末尾の行へ移動します）。編集欄の高さは「⚙ 設定」の「テキストの表示行数」で変更できます。</li>
+          <li>内容は自動でブラウザに保存され、次に開いたときも残っています。</li>
+        </ul>
+      </section>
+      <section id="manualBin">
+        <h3>🔢 バイナリ編</h3>
+        <ul>
+          <li>ファイルの中身をバイト（16進数）で見て、書き換える場所です。「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。</li>
+          <li>表示はページ分けです（1ページの行数は「⚙ 設定」の「バイナリの表示行数」で変更でき、1行＝16バイトです）。「◀ 前のページ／次のページ ▶」と「🧭 アドレスへ移動」で移動できます。開ける大きさの目安は16MBまでです。</li>
+          <li>ダンプの一番上には、列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示されます。スクロールしても見出しとアドレス列は残るので、列の意味を見失いません。アドレス列＝灰系、16進＝淡い青、文字＝淡いピンクと、領域ごとに薄く色分けしてあります（変更したバイトは従来どおり橙色・太字です）。</li>
+          <li>「🧭 アドレスへ移動」は、16進（例：1F00、0x1F00）と10進（例：256）の両方に対応します。0x 付きか A〜F を含む入力は16進数として扱います。範囲外のアドレスは末尾へ移動して、その旨が表示されます。</li>
+          <li>バイトをクリックして選び、「16進2桁」＋「✏ 書き換え」で書き換えます（ダンプの上で16進のキーを2桁打っても書き換えられます）。「＋ バイトを挿入（00）」「🗑 バイトを削除」もできます。変更したバイトは色が変わります。</li>
+          <li>「💾 保存（ダウンロード）」を押すまで、元のファイルは変わりません。「↩ 元の内容に戻す」で編集をすべて取り消せます。</li>
+          <li>検索は、16進パターン（例：4D 5A）とテキスト（UTF-8／Shift_JIS）の両方が使えます。</li>
+          <li>「テキストとして読む」では、文字コードを切り替えて読み比べられます。文字コードの勉強や、H8 のプログラムファイル（モトローラSレコード形式の .mot、.bin）の中身の確認に使えます。</li>
+        </ul>
+      </section>
+      <p>困ったときは：直したはずなのに古い動きをするときは、最新のファイルを開き直して Ctrl+F5 で再読み込みしてください。</p>
+    </div>
+  </div>
+</div>
+<script src="js/c-mode.js"></script>
+
+<script src="js/c-correct.js"></script>
+
+<script src="js/c-input-assist.js"></script>
+
+<script src="js/c-samples.js"></script>
+
+<script src="js/c-check.js"></script>
+<script src="lib/acorn.js"></script>
+<script src="js/web-mode.js"></script>
+<script src="js/kotlin-binary.js"></script>
+<script src="js/settings-goto.js"></script>
+<script src="js/syntax-highlight.js"></script>
+<!-- ===== C実行用データ（Ver.20261128-09）：PicoC の WebAssembly 本体（base64）と Worker 用コード =====
+     PicoC（Zik Saleeba 氏作、New BSD License）を WebAssembly 化したもの。
+     改変点などの詳細は、ファイル末尾の C実行用<script> の冒頭コメントを参照。 -->
+<script src="data/picoc-wasm.js"></script>
+<script src="data/c-worker-src.js"></script>
+<script src="js/c-problems.js"></script>
+<script src="js/c-run.js"></script>
+<script src="js/format-compare.js"></script>
+<script src="js/clipboard.js"></script>
+<script src="js/comment-delete.js"></script>
+<script src="js/c-step.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/indent-guides.js"></script>
+<link rel="stylesheet" href="css/learn-ext.css" id="learn-ext-style">
+<script src="js/learn-ext.js"></script>
+
+<link rel="stylesheet" href="css/tools.css">
+<script src="js/tools.js"></script>
+<script src="js/lang-detect.js"></script>
+
+</body>
+
+</html>
