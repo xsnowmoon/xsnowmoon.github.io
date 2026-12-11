@@ -364,7 +364,7 @@
 <div class="wrap">
   <header class="site">
     <h1>計算職人</h1>
-    <a class="smlink" href="https://xsnowmoon.github.io/">Snow Moon</a>
+    <a class="smlink" href="https://xsnowmoon.github.io/">Snow Moon Ver.20261211.1.18</a>
     <span class="pctHead" id="pctHead">
       <button data-pct="a" class="on">方式A</button>
       <button data-pct="b">方式B</button>
@@ -671,7 +671,7 @@
     </div>
   </div>
 
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.17<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.18<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
 </div>
 
 <script>
@@ -2016,7 +2016,7 @@ const SCI_FUNC_ROWS = [
     { l: "2nd F", act: "f2", cls: "f2k", span: 2 },
     { l: "DRG", act: "drg", act2: "drgconv", sub: "DRG▶" },
     { l: "F↔E", act: "fe", act2: "tab", sub: "TAB" },
-    { l: "ON/C", act: "onc", act2: "off", sub: "OFF", cls: "onc", span: 2 }
+    { l: "C", act: "onc", cls: "onc", span: 2 }
   ]},
   { keys: [
     { l: "hyp", act: "hyp", act2: "archyp", sub: "arc hyp" },
@@ -2332,14 +2332,6 @@ function sciNormKey(eff, hadBase) {
       sciSetResult(nv, "DRG▶(" + fmtVal(v) + ")");
       return;
     }
-    case "off": { /* OFF（2ndF ON/C）: メモリー・統計も含めて全クリア */
-      S.expr = ""; S.justEq = false; S.ans = 0; S.mem = 0;
-      S.stat = []; S.statEntry = "";
-      S.pend = null; S.frac = null; S.konst = null; S.showFrac = false; S.fracShowVal = null;
-      S.hyp = false; S.arcHyp = false; S.baseShow = null; S.polarShow = null; S.dmsShow = null;
-      sciMsg("全てクリアしました（電源オフ相当）", true);
-      return;
-    }
     case "fe": S.notation = !S.notation; return;
     case "tab": S.tabWait = true; sciMsg("小数桁数を数字キー（0〜9）で指定。TABもう一度で浮動（F）"); return;
     case "hyp": S.hyp = true; return;
@@ -2566,7 +2558,7 @@ function sciHexKey(eff) {
     sciMsg("16進入力を取り消しました", true);
     return;
   }
-  sciMsg("16進入力中です（＝で確定、ON/Cで取消）");
+  sciMsg("16進入力中です（＝で確定、Cで取消）");
 }
 
 function sciCplxKey(eff) {
@@ -2629,7 +2621,7 @@ function sciCplxKey(eff) {
         sciMsg("通常モードに戻りました", true);
         return;
       }
-      sciMsg("虚数部があるため通常モードへ戻れません（ON/Cで消去）");
+      sciMsg("虚数部があるため通常モードへ戻れません（Cで消去）");
       return;
     }
     case "onc": {
