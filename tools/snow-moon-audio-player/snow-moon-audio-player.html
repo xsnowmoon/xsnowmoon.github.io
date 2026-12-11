@@ -38,6 +38,18 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261211.1.79（2026-12-11）… 本人の実機報告
+  （PC・Chrome・ローカルファイルfile://）「選ぶを
+  押してもブラウザの出力先選択画面が出ない」への
+  修正。原因は、Chromeには出力先選択画面
+  （selectAudioOutput）自体が無く、現行コードは
+  その場合に一覧更新へ回すだけで終わっていたこと。
+  Chromeでは「選ぶ」でマイク許可を取り（録音は
+  せず、許可後すぐ止める）、デバイス名と選択肢を
+  表示してプルダウンで選ぶ代替経路にした。
+  file://で許可が取れない場合の案内（サーバー上の
+  https URLで開く）も状態表示に入れた。押したら
+  必ず何が起きているか・エラー名を表示する。
   Ver.20261211.1.78（2026-12-11）… 本人の実機報告
   （PC環境）「同時出力 デバイス一覧更新 押しても
   反応無い」への修正。原因は、押しても画面が
@@ -132,7 +144,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261211.1.78</title>
+<title>Snow Moon Audio Player Ver.20261211.1.79</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -387,7 +399,7 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261211.1.78 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
+    <span class="ver">Ver.20261211.1.79 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
     
     
   </header>
@@ -609,7 +621,7 @@
     空間の種類：オフ＝残響なし（素の音）／コンサートホール＝残響 約3.2秒、長く深い響き／ライブハウス＝残響 約1.4秒、壁の反響が近く生々しい／クラブ＝残響 約2.2秒、暗めの響きで低音がうねる／多目的ホール＝残響 約2.0秒、中間くらいの広がり／スタジオ＝残響 約0.4秒、ほぼ残響なし／リビング＝残響 約0.8秒、軽い響き／伝統建築＝残響 約3.0秒、木の建物の暗く深い響き／大聖堂＝残響 約6.0秒、一番長く深い残響／野外＝遠くの反響が数回返るエコーだけ／空間オーディオ＝左右を混ぜて広がりを作る（モノラル音源では残響ぶんだけ効く）。<br>
     VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。<br>
     再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。<br>
-    複数同時出力：設定の一番下で、最大4系統まで出力先（アナログ／Bluetooth／USBスピーカー等）を増やして同時再生できます（Chrome系ブラウザのみ。Firefox／Safariや一部Androidでは使えず、通常の単一出力になります）。「デバイス一覧更新」を押すと、見つかった出力デバイスの件数と更新時刻が表示されます。名前が出ない時はまだ許可されていない状態なので、各系統の「選ぶ」ボタンからブラウザの選択画面で出力先を許可してください。許可すると名前が表示され、プルダウンからも選べるようになります。デバイスを選んでいない系統は鳴らず、同じデバイスを複数系統に選んでも最初の1系統だけが鳴ります（音の二重・反響防止）。Bluetoothは音が遅れるので、遅延ツマミ（タップして押し込んでから調整、0〜500ms）で有線・USB側を遅らせて合わせます。遅延ツマミの隣の音量ツマミ（0〜100％）で、系統ごとの音量も調整できます。<br>
+    複数同時出力：設定の一番下で、最大4系統まで出力先（アナログ／Bluetooth／USBスピーカー等）を増やして同時再生できます（Chrome系ブラウザのみ。Firefox／Safariや一部Androidでは使えず、通常の単一出力になります）。「デバイス一覧更新」を押すと、見つかった出力デバイスの件数と更新時刻が表示されます。名前が出ない時はまだ許可されていない状態です。各系統の「選ぶ」を押してください。Chromeには出力先の選択画面が無いため、マイク許可の画面が出ます（録音はしません。許可後すぐ止めます）。許可すると名前と選択肢が表示され、プルダウンで選べるようになります。ローカルファイル（file://）で許可が取れない場合は、サーバー上のURL（https）で開き直してください。デバイスを選んでいない系統は鳴らず、同じデバイスを複数系統に選んでも最初の1系統だけが鳴ります（音の二重・反響防止）。Bluetoothは音が遅れるので、遅延ツマミ（タップして押し込んでから調整、0〜500ms）で有線・USB側を遅らせて合わせます。遅延ツマミの隣の音量ツマミ（0〜100％）で、系統ごとの音量も調整できます。<br>
     『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。
   </div>
 </div>
@@ -1739,6 +1751,30 @@ function setOutputStatus(msg){
   var el = $("output-status");
   if(el) el.textContent = msg || "";
 }
+/* 開き方の判定と案内（1.79）。
+   ローカルファイル（file://）やhttpsでないページでは、
+   デバイス名の表示・許可まわりがブラウザに止められる
+   場合がある。その時は理由と対処を状態表示に出す。 */
+function outputIsFile(){
+  try { return !!(typeof location !== "undefined" && location.protocol === "file:"); }
+  catch(e){ return false; }
+}
+function outputAdvice(){
+  if(outputIsFile()){
+    return "現在はローカルファイル（file://）で開いています。" +
+      "許可が取れない場合は、サーバー上のURL（https）で" +
+      "開き直して試してください。";
+  }
+  if(typeof isSecureContext !== "undefined" && !isSecureContext){
+    return "このページはhttpsではないため、デバイスの許可が" +
+      "止められる場合があります。httpsのURLで開き直してください。";
+  }
+  return "";
+}
+function outputErrText(err){
+  return ((err && err.name) || "エラー") +
+    ((err && err.message) ? "：" + err.message : "");
+}
 function saveOutputState(){
   try { localStorage.setItem("sakuraBgmOutputs", JSON.stringify(outputState)); } catch(e){}
 }
@@ -1873,7 +1909,7 @@ function renderOutputRows(){
     var btnChoose = document.createElement("button");
     btnChoose.type = "button"; btnChoose.className = "out-btn";
     btnChoose.textContent = "選ぶ";
-    btnChoose.title = "ブラウザのデバイス選択画面で出力先を許可して選びます";
+    btnChoose.title = "出力先の許可を取ります（Chromeではマイク許可の画面が出ます。録音はしません）";
     btnChoose.addEventListener("click", function(){ chooseOutputDevice(i); });
     row.appendChild(btnChoose);
     function makeOutputKnob(labelText, title){
@@ -1989,6 +2025,7 @@ function refreshOutputDevices(){
     renderOutputRows();
     setOutputStatus("このブラウザ／開き方ではデバイス一覧を取得できません" +
       "（Chrome系ブラウザで、httpsのページから開いてください）。" +
+      outputAdvice() +
       "通常の単一出力で再生します。［" + outputNowTime() + "確認］");
     done();
     return Promise.resolve([]);
@@ -2013,13 +2050,16 @@ function refreshOutputDevices(){
     } else if(selectable === 0 || labeled === 0){
       setOutputStatus("出力デバイスは" + total + "件見つかりましたが、" +
         "まだ許可されていないため名前と選択肢を表示できません。" +
-        "各系統の「選ぶ」ボタンを押して、ブラウザの選択画面で" +
-        "出力先を選んで許可してください。許可すると名前が表示され、" +
-        "プルダウンからも選べるようになります。" + t);
+        "次に、各系統の「選ぶ」を押してください。" +
+        "Chromeには出力先の選択画面が無いため、マイク許可の" +
+        "画面が出ます（録音はしません）。許可すると名前と" +
+        "選択肢が表示され、プルダウンで選べるようになります。" +
+        outputAdvice() + t);
     } else if(labeled < selectable){
       setOutputStatus("出力デバイス" + total + "件を取得しました" +
         "（名前表示あり" + labeled + "件）。名前が出ていないデバイスは、" +
-        "各系統の「選ぶ」ボタンで許可すると表示されます。" + t);
+        "各系統の「選ぶ」を押して許可すると表示されます。" +
+        outputAdvice() + t);
     } else {
       setOutputStatus("出力デバイス" + total + "件を取得しました。" +
         "各系統のプルダウンから選べます。Bluetoothは音が遅れるので、" +
@@ -2029,9 +2069,9 @@ function refreshOutputDevices(){
   }).catch(function(err){
     renderOutputRows();
     setOutputStatus("デバイス一覧を取得できませんでした（" +
-      ((err && err.name) || "エラー") + "）。各系統の「選ぶ」ボタンから" +
-      "許可するか、ブラウザのサイト設定でデバイスの許可を" +
-      "確認してください。［" + outputNowTime() + "確認］");
+      outputErrText(err) + "）。各系統の「選ぶ」を押して許可するか、" +
+      "ブラウザのサイト設定でマイクの許可を確認してください。" +
+      outputAdvice() + "［" + outputNowTime() + "確認］");
     return [];
   }).then(function(r){
     outputRefreshing = null;
@@ -2040,39 +2080,91 @@ function refreshOutputDevices(){
   });
   return outputRefreshing;
 }
+/* 「選ぶ」ボタン（1.79で作り直し）。
+   本人の実機報告（PC・Chrome・file://）「選ぶを押しても
+   ブラウザの出力先選択画面が出ない」への対策。
+   原因は、Chromeには出力先選択画面（selectAudioOutput）
+   自体が無く、旧コードはその場合に一覧更新へ回すだけで
+   終わっていたこと（画面上は無反応に見えた）。
+   Chromeでは、マイク許可を取るとデバイス名と選択肢が
+   表示されるようになるため、「選ぶ」でマイク許可を取り
+   （録音はせず、許可後すぐ止める）、プルダウンで選ぶ
+   代替経路にした。選択画面があるブラウザでは従来通り
+   その画面を使う。どちらでも、押したら必ず何が起きて
+   いるかを表示し、失敗時はエラー名と対処を出す。 */
 function chooseOutputDevice(i){
-  if(!navigator.mediaDevices || !navigator.mediaDevices.selectAudioOutput){
-    setOutputStatus("このブラウザにはデバイス選択画面がありません。" +
-      "「デバイス一覧更新」で一覧を取り直して、プルダウンから" +
-      "選んでください（Chrome系ブラウザで使えます）。");
-    refreshOutputDevices();
+  var md = (typeof navigator !== "undefined") ? navigator.mediaDevices : null;
+  if(md && md.selectAudioOutput){
+    setOutputStatus("系統" + (i + 1) + "の出力先選択画面を開いています。" +
+      "画面が出たら、使いたい出力先を選んで許可してください。");
+    var opts = {};
+    if(outputState.rows[i] && outputState.rows[i].deviceId) opts.deviceId = outputState.rows[i].deviceId;
+    function pick(o){ return md.selectAudioOutput(o); }
+    pick(opts).catch(function(err){
+      /* 保存済みデバイスが未許可・未接続だと弾かれることがあるので、
+         指定なしでもう一度だけ選択画面を出す */
+      if(opts.deviceId && err && err.name === "NotFoundError") return pick({});
+      throw err;
+    }).then(function(info){
+      if(info && info.deviceId){
+        outputState.rows[i].deviceId = info.deviceId;
+        saveOutputState();
+      }
+      return refreshOutputDevices().then(function(){ return info; });
+    }).then(function(info){
+      applyOutputDevice(i);
+      setOutputStatus("系統" + (i + 1) + "の出力先を許可しました" +
+        (info && info.label ? "（" + info.label + "）" : "") +
+        "。名前が表示されるようになりました。" +
+        "他の系統も「選ぶ」で許可すると名前が出ます。");
+    }).catch(function(err){
+      setOutputStatus("デバイス選択がキャンセルされたか、許可されませんでした（" +
+        outputErrText(err) + "）。もう一度「選ぶ」を押して、" +
+        "選択画面で出力先を選んでください。" + outputAdvice());
+    });
     return;
   }
-  var opts = {};
-  if(outputState.rows[i] && outputState.rows[i].deviceId) opts.deviceId = outputState.rows[i].deviceId;
-  function pick(o){ return navigator.mediaDevices.selectAudioOutput(o); }
-  pick(opts).catch(function(err){
-    /* 保存済みデバイスが未許可・未接続だと弾かれることがあるので、
-       指定なしでもう一度だけ選択画面を出す */
-    if(opts.deviceId && err && err.name === "NotFoundError") return pick({});
-    throw err;
-  }).then(function(info){
-    if(info && info.deviceId){
-      outputState.rows[i].deviceId = info.deviceId;
-      saveOutputState();
-    }
-    return refreshOutputDevices().then(function(){ return info; });
-  }).then(function(info){
-    applyOutputDevice(i);
-    setOutputStatus("系統" + (i + 1) + "の出力先を許可しました" +
-      (info && info.label ? "（" + info.label + "）" : "") +
-      "。名前が表示されるようになりました。" +
-      "他の系統も「選ぶ」で許可すると名前が出ます。");
-  }).catch(function(err){
-    setOutputStatus("デバイス選択がキャンセルされたか、許可されませんでした（" +
-      ((err && err.name) || "エラー") + "）。もう一度「選ぶ」を押して、" +
-      "選択画面で出力先を選んでください。");
-  });
+  if(md && md.getUserMedia){
+    /* Chrome向け代替経路：マイク許可でデバイス名・選択肢を出す。
+       呼び出しはクリック直後（ユーザー操作起点）に行う。 */
+    setOutputStatus("Chromeには出力先の選択画面が無いため、" +
+      "マイク許可の画面を出します。録音はしません" +
+      "（許可後すぐ止めます）。許可してください。");
+    md.getUserMedia({ audio: true }).then(function(stream){
+      try {
+        (stream.getTracks ? stream.getTracks() : []).forEach(function(tr){
+          try { tr.stop(); } catch(e){}
+        });
+      } catch(e){}
+      return refreshOutputDevices();
+    }).then(function(){
+      var selectable = outputDevices.filter(function(d){
+        return d.deviceId && d.deviceId !== "default";
+      }).length;
+      var labeled = outputDevices.filter(function(d){ return !!d.label; }).length;
+      if(selectable > 0){
+        setOutputStatus("許可されました。出力デバイスの名前と選択肢を" +
+          "表示しました（選択できるデバイス" + selectable + "件" +
+          (labeled ? "、名前表示あり" + labeled + "件" : "") + "）。" +
+          "系統" + (i + 1) + "のプルダウンから使いたい出力先を" +
+          "選んでください。他の系統も同じプルダウンで選べます。");
+      } else {
+        setOutputStatus("許可は取れましたが、選択できる出力デバイスが" +
+          "まだ表示されません。スピーカーやBluetooth機器の接続・" +
+          "電源を確認して、「デバイス一覧更新」を押してください。" +
+          outputAdvice());
+      }
+    }).catch(function(err){
+      setOutputStatus("マイクの許可を取得できませんでした（" +
+        outputErrText(err) + "）。許可画面で「許可」を選ぶか、" +
+        "アドレスバー左のサイト設定でマイクを許可してから、" +
+        "もう一度「選ぶ」を押してください。" + outputAdvice());
+    });
+    return;
+  }
+  setOutputStatus("このブラウザ／開き方ではデバイスの許可を取得できません。" +
+    "Chrome系ブラウザで開いてください。" + outputAdvice() +
+    "通常の単一出力で再生します。");
 }
 function ensureOutputChannels(){
   if(!AC || !AC.createMediaStreamDestination) return false;
@@ -2192,8 +2284,9 @@ $("btn-multi-output").addEventListener("click", function(){
     refreshOutputDevices().then(function(){
       if(outputState.enabled && !activeOutputRows().length){
         setOutputStatus("複数同時出力オン。まだ出力先が選ばれていないので、" +
-          "通常の単一出力で再生しています。各系統の「選ぶ」でデバイスを" +
-          "許可・選択すると同時出力が始まります（未選択の系統は鳴りません）。");
+          "通常の単一出力で再生しています。各系統の「選ぶ」を押して" +
+          "許可し、プルダウンでデバイスを選ぶと同時出力が始まります" +
+          "（未選択の系統は鳴りません）。" + outputAdvice());
       }
     });
   }
