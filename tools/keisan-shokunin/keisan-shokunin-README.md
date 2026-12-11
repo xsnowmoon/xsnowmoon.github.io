@@ -461,5 +461,5 @@ gal/100mi）、
 - Ver.20261209.1.0
 　初版。全7モードを収録。
 
-Snow Moon Ver.20261210.1.11
+Snow Moon Ver.20261210.1.16
 https://xsnowmoon.github.io/
