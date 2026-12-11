@@ -38,6 +38,45 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261211.1.77（2026-12-11）… EQの横スライド
+  （バンド列スクロール）がロック中に動かない不具合と、
+  タップ解除が指操作で失敗しやすい問題を修正（本人の
+  実機報告）。ロック中のtouch-actionをpan-x pan-yに
+  して横・縦スクロールを通し、タップ判定を1000ms・
+  移動24px以内に緩和、離した場所を問わずwindowで
+  受け、pointercancelでも小さな動きなら解除する。
+  長押しの文字選択・コールアウトも無効化。ツマミ類と
+  空間の強さも同じ判定に統一。押し込みガード自体は維持。
+  Ver.20261211.1.76（2026-12-11）… 複数同時出力の
+  各系統に左右バランスツマミ（左100〜右100、
+  中央0、押し込みガード付き）を追加。音量・遅延
+  ツマミと並べ、系統ごとのStereoPannerNodeで
+  制御する。設定は既存のsakuraBgmOutputsに保存
+  し、旧保存データでは中央（0）として読み込む。
+  Ver.20261211.1.75（2026-12-11）… 複数同時出力の
+  各系統に音量ツマミ（0〜100％、押し込みガード付き）
+  を追加。遅延ツマミの隣に置き、系統ごとの
+  GainNodeで音量を調整する。設定は既存の
+  sakuraBgmOutputsに保存し、旧保存データでは
+  音量100％として読み込む。
+  Ver.20261211.1.74（2026-12-11）… グラフィックEQの
+  調整範囲を±12dBから±24dBへ拡大（本人の指示）。
+  EQ値はlocalStorage（sakuraBgmEQ）に保存し、旧±12
+  範囲の値もそのまま読み込む。+12dBを超えるブースト
+  分はEQ直後のヘッドルーム用ゲインで自動的に下げ、
+  音割れを抑える（±12dB以内では音量感は不変）。
+  トーンツマミ（SUB/BASS/MID/TREBLE）は±12dBのまま。
+  Ver.20261211.1.73（2026-12-11）… 複数同時出力を追加。
+  最大4系統まで増減でき、系統ごとにデバイス選択と
+  0〜500msの遅延ツマミ（押し込みガード付き）を持つ。
+  処理済み信号を出力バスで分け、MediaStream＋
+  <audio>要素の setSinkId で各デバイスへ送る
+  （Chrome系のみ。非対応環境では通常の単一出力）。
+  あわせて繰り入れ事項を記録：本人のスマホレイアウト
+  調整（1.70〜1.71）と音量デフォルト50％変更
+  （2026-11-29採用）。使い方のLocal表記は1.72で
+  統一済み、EQ注記の英語訳は1.72の英語廃止により
+  不要化したため追加しない。
   Ver.20261202.1.72（2026-12-02）… 本人の指示による変更。
   ①画面の中の説明文を全部外し、最後の「使い方・説明」に
   集めた（オーディオ機器に説明はあちこち無い、の考え方）
@@ -79,7 +118,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261202.1.72</title>
+<title>Snow Moon Audio Player Ver.20261211.1.77</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -294,19 +333,39 @@
   }
   /* ===== 音色ツマミの誤操作ガード（全画面共通） =====
      ロック中は薄く表示し、縦スクロールも通す。押し込むと光る。 */
-  .volrow .knob-unit.k-locked .knob { opacity: .45; touch-action: pan-y; }
+  .volrow .knob-unit.k-locked .knob { opacity: .45; touch-action: pan-x pan-y; }
   .volrow .knob-unit.k-active .knob { filter: drop-shadow(0 0 7px var(--accent)); }
-  /* EQバンド／空間の強さの誤操作ガード＋微調整ボタン（全画面共通） */
-  .band.k-locked { touch-action: pan-y; }
+  /* EQバンド／空間の強さの誤操作ガード＋微調整ボタン（全画面共通）
+     ロック中もバンド列の横スクロールと画面の縦スクロールは通す
+     （pan-yだけだと横スライドがブラウザに渡らず動かなかった。1.77）。
+     長押しで文字選択・コールアウトが出ないようにもする。 */
+  .bands, .knob-unit, #space-gain-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .band.k-locked { touch-action: pan-x pan-y; }
   .band.k-locked input[type="range"] { opacity: .45; pointer-events: none; }
   .band.k-active { background: rgba(255,179,92,.10); border-radius: 8px; }
-  .band.k-active input[type="range"] { filter: drop-shadow(0 0 5px var(--accent)); }
+  .band.k-active input[type="range"] { filter: drop-shadow(0 0 5px var(--accent)); touch-action: pan-x; }
   .band-btn { display: block; margin: 2px auto; width: 38px; min-height: 28px; font-size: 15px; line-height: 1; background: var(--btn); color: var(--btn-ink); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-family: inherit; }
   .band-btn:active { background: var(--on-bg); color: var(--on-ink); }
-  #space-gain-row.k-locked { touch-action: pan-y; }
+  #space-gain-row.k-locked { touch-action: pan-x pan-y; }
   #space-gain-row.k-locked #space-gain { opacity: .45; pointer-events: none; }
-  #space-gain-row.k-active #space-gain { filter: drop-shadow(0 0 5px var(--accent)); }
+  #space-gain-row.k-active #space-gain { filter: drop-shadow(0 0 5px var(--accent)); touch-action: pan-y; }
   #btn-space-reset { font-size: 11px; padding: 6px 10px; border-radius: 8px; background: var(--btn); color: var(--btn-ink); border: 1px solid var(--border); cursor: pointer; font-family: inherit; min-height: 32px; }
+  /* ===== 複数同時出力（1.73。設定デッキ末尾のコンパクトな枠） ===== */
+  .output-panel { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .output-panel .modes { justify-content: flex-start; }
+  .output-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px dashed var(--border); }
+  .output-row .out-lab { font-size: 12px; font-weight: bold; color: var(--head); flex: none; min-width: 44px; }
+  .output-row select { flex: 1 1 180px; min-width: 0; min-height: 40px; background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 13px; font-family: inherit; }
+  .output-row .out-btn { font-size: 12px; padding: 7px 10px; border-radius: 999px; cursor: pointer; background: var(--btn); color: var(--btn-ink); border: 2px solid var(--border); min-height: 40px; font-family: inherit; flex: none; }
+  .output-row .out-btn:disabled { opacity: .45; cursor: default; }
+  .output-row .knob-unit { flex: none; }
+  .output-knobs { display: flex; align-items: flex-start; gap: 8px; flex: none; flex-wrap: wrap; }
+  .output-status { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 4px; }
+  #output-panel .knob-unit.k-locked .knob { opacity: .45; touch-action: pan-x pan-y; }
+  #output-panel .knob-unit.k-active .knob { filter: drop-shadow(0 0 7px var(--accent)); }
+  @media (max-width: 640px) {
+    .output-row select { flex-basis: calc(100% - 130px); }
+  }
 </style>
 </head>
 <body>
@@ -314,7 +373,7 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261202.1.72 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
+    <span class="ver">Ver.20261211.1.77 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
     
     
   </header>
@@ -402,7 +461,7 @@
         <div class="knob-lab">BALANCE <span id="bal-val">C</span></div>
       </div>
       <div class="knob-unit">
-        <div id="knob" class="knob" tabindex="0" title="音量つまみ（上下にドラッグ／ホイール／ダブルクリックで80%）">
+        <div id="knob" class="knob" tabindex="0" title="音量つまみ（上下にドラッグ／ホイール／ダブルクリックで50%）">
           <svg id="knob-ticks" viewBox="0 0 100 100" aria-hidden="true"></svg>
           <div id="vol-body" class="knob-body"><div class="knob-ptr"></div></div>
         </div>
@@ -460,7 +519,7 @@
     <div id="fmtinfo" style="font-size:11px;color:#8fa3b8;margin-top:4px;font-variant-numeric:tabular-nums;">OUTPUT: --</div>
   </div>
   <div class="deck eq">
-    <h2>🎚️ グラフィックイコライザー（31バンド 1/3オクターブ／単位：Hz・kHz）</h2>
+    <h2>🎚️ グラフィックイコライザー（31バンド 1/3オクターブ／±24dB／単位：Hz・kHz）</h2>
     
     <canvas id="spec" width="480" height="56"></canvas>
     <div class="bands" id="bands"></div>
@@ -514,18 +573,29 @@
       <button type="button" data-theme-btn="sakura">🌸 桜色</button>
       <button type="button" data-theme-btn="black">🪶 ブラック</button>
     </div>
+    <div id="output-panel" class="output-panel">
+      <div class="modes">
+        <span class="lab">🔊 同時出力</span>
+        <button id="btn-multi-output" type="button">複数同時出力：オフ</button>
+        <button id="btn-output-refresh" type="button">デバイス一覧更新</button>
+        <button id="btn-output-add" type="button">＋系統追加</button>
+      </div>
+      <div id="output-rows"></div>
+      <div id="output-status" class="output-status"></div>
+    </div>
   </div>
   <div class="hint">
     <div style="font-weight:700;margin-bottom:6px;">📖 使い方・説明</div>
     使い方：曲をタップすると再生。「連続再生」ONで曲が終わると次の曲へ、「ランダム」ONでシャッフル再生します。<br>
-    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「📂」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。<br>
+    標準では音源をゲームサーバーから読みます（ネット接続時）。「📁 フォルダを選ぶ」から読み込むと、その中の音声ファイル（MP3／FLAC／WAV等）が曲リストの「📂（Local）」タブに入ります。「下位フォルダも含める」にチェックを入れると、下位フォルダの曲も読み込みます。<br>
     ツマミは、一度タップして押し込んでから調整します（誤操作防止）。EQのスライダーと空間の強さスライダーも同じです。<br>
-    EQのバンドは左右にスライドできます。＋／−ボタンで1dBずつ微調整できます。<br>
+    EQのバンドは左右にスライドできます（±24dB）。＋／−ボタンで1dBずつ微調整できます。設定は自動で保存されます。+12dBを超えて上げた分は、音割れ防止のため全体が自動で少し下がります。<br>
     URLで追加した曲は曲リストの「URL」タブに入ります。対応形式：MP3／FLAC／WAV／OGG／Opus／M4A／AAC（ブラウザが再生できる形式のみ）。サイトによっては音が出ない場合があります（その時は「Pure Direct」を押してください）。<br>
     ヘッドホン補正：ヘッドホンの音の癖を消す設定ファイルを「🎧 ヘッドホン補正を読む」から読み込むとONになります。<br>
     空間の種類：オフ＝残響なし（素の音）／コンサートホール＝残響 約3.2秒、長く深い響き／ライブハウス＝残響 約1.4秒、壁の反響が近く生々しい／クラブ＝残響 約2.2秒、暗めの響きで低音がうねる／多目的ホール＝残響 約2.0秒、中間くらいの広がり／スタジオ＝残響 約0.4秒、ほぼ残響なし／リビング＝残響 約0.8秒、軽い響き／伝統建築＝残響 約3.0秒、木の建物の暗く深い響き／大聖堂＝残響 約6.0秒、一番長く深い残響／野外＝遠くの反響が数回返るエコーだけ／空間オーディオ＝左右を混ぜて広がりを作る（モノラル音源では残響ぶんだけ効く）。<br>
     VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。<br>
     再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。<br>
+    複数同時出力：設定の一番下で、最大4系統まで出力先（アナログ／Bluetooth／USBスピーカー等）を増やして同時再生できます（Chrome系ブラウザのみ。Firefox／Safariや一部Androidでは使えず、通常の単一出力になります）。デバイス名が出ない時は、各系統の「選ぶ」ボタンから許可してください。Bluetoothは音が遅れるので、遅延ツマミ（タップして押し込んでから調整、0〜500ms）で有線・USB側を遅らせて合わせます。遅延ツマミの隣の音量ツマミ（0〜100％）で、系統ごとの音量も調整できます。<br>
     『桜色メモリアル 〜ときめき学園物語〜』（Snow Moon Games）の推奨BGM専用プレイヤーです。曲データはゲームサーバーから読み込みます。
   </div>
 </div>
@@ -783,11 +853,12 @@ function reloadCurrentSrc(){
 /* ===== WebAudio（VU・スペクトラム・EQ） ===== */
 var AC = null, anFFT = null, anL = null, anR = null, gainNode = null, eqFilters = [], srcNode = null, bypass = false;
 var srcB = null, fadeA = null, fadeB = null, normGain = null, hpFilters = [], hpPre = null;
+var outputBus = null; /* 最終出力バス（1.73）。通常はAC.destinationへ、複数同時出力時は系統ごとの遅延＋MediaStreamへ分ける */
 function routeSources(){
   if(!AC || !fadeA) return;
   try { fadeA.disconnect(); } catch(e){}
   try { fadeB.disconnect(); } catch(e){}
-  if(bypass){ try { fadeOf(audio).connect(AC.destination); } catch(e){} return; }
+  if(bypass){ try { fadeOf(audio).connect(outputBus || AC.destination); } catch(e){} return; }
   var dest = (karaLevel > 0 && karaSplit) ? karaSplit : (graphIn || eqFilters[0]);
   try { fadeA.connect(dest); fadeB.connect(dest); } catch(e){}
 }
@@ -811,6 +882,33 @@ var EQ_TYPES = ["lowshelf",
   "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking",
   "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking",
   "highshelf"];
+/* EQ各バンドの現在値（dB、±24）。1.74で保存対応：
+   localStorage sakuraBgmEQ に31バンド分を保存する。
+   旧版の±12範囲の値が入っていてもそのまま読める。 */
+var EQ_MAX_DB = 24;
+var eqVals = EQ_FREQS.map(function(){ return 0; });
+try {
+  var eqSaved = JSON.parse(localStorage.getItem("sakuraBgmEQ") || "null");
+  if(eqSaved && eqSaved.length === EQ_FREQS.length){
+    eqVals = eqSaved.map(function(v){
+      v = Number(v);
+      if(!isFinite(v)) v = 0;
+      return Math.max(-EQ_MAX_DB, Math.min(EQ_MAX_DB, v));
+    });
+  }
+} catch(e){}
+function saveEqVals(){ try { localStorage.setItem("sakuraBgmEQ", JSON.stringify(eqVals)); } catch(e){} }
+var eqHeadroom = null; /* EQ直後の音割れ防止ゲイン（1.74） */
+function eqHeadroomDb(){
+  var mx = 0;
+  for(var i = 0; i < eqVals.length; i++) if(eqVals[i] > mx) mx = eqVals[i];
+  /* +12dBまでは今まで通り。超えた分だけ全体を下げて相殺する（最大-12dB） */
+  return -Math.max(0, Math.min(12, mx - 12));
+}
+function updateEqHeadroom(){
+  if(!eqHeadroom || !AC) return;
+  eqHeadroom.gain.setTargetAtTime(Math.pow(10, eqHeadroomDb() / 20), AC.currentTime, 0.03);
+}
 function initAudioGraph(){
   if(AC) return true;
   try {
@@ -821,6 +919,7 @@ function initAudioGraph(){
     srcNode = src;
     srcB = AC.createMediaElementSource(elB);
     fadeA = AC.createGain(); fadeB = AC.createGain(); fadeB.gain.value = 0;
+    outputBus = AC.createGain(); outputBus.connect(AC.destination);
     src.connect(fadeA); srcB.connect(fadeB);
     /* トーンコントロール＋ラウドネスをEQの前に（SUB→BASS→MID→TREBLE→LOUDNESS） */
     subFilter = AC.createBiquadFilter(); subFilter.type = "lowshelf"; subFilter.frequency.value = 60; subFilter.gain.value = subVal;
@@ -847,7 +946,7 @@ function initAudioGraph(){
     var last = loudTrebleFilter;
     eqFilters = EQ_FREQS.map(function(f, i){
       var bi = AC.createBiquadFilter();
-      bi.type = EQ_TYPES[i]; bi.frequency.value = f; bi.gain.value = 0;
+      bi.type = EQ_TYPES[i]; bi.frequency.value = f; bi.gain.value = eqVals[i];
       if(EQ_TYPES[i] === "peaking") bi.Q.value = 4.0; /* 1/3オクターブ帯域 */
       last.connect(bi); last = bi;
       return bi;
@@ -860,6 +959,11 @@ function initAudioGraph(){
     for(var hi = 0; hi < 10; hi++){ var hf = AC.createBiquadFilter(); hf.type = "peaking"; hf.frequency.value = 1000; hf.Q.value = 1; hf.gain.value = 0; hlast.connect(hf); hlast = hf; hpFilters.push(hf); }
     last = hlast;
     if(hpData) applyHpCorrection(hpData);
+    /* EQ直後のヘッドルーム（1.74）：+12dB超のブースト分だけ全体を下げる */
+    eqHeadroom = AC.createGain();
+    eqHeadroom.gain.value = Math.pow(10, eqHeadroomDb() / 20);
+    last.connect(eqHeadroom);
+    last = eqHeadroom;
     gainNode = AC.createGain();
     gainNode.gain.value = volVal / 100;
     normGain = AC.createGain();
@@ -893,7 +997,7 @@ function initAudioGraph(){
     cfG.lr.connect(cfMerge, 0, 1); cfG.rr.connect(cfMerge, 0, 1);
     gainNode.connect(pannerNode); pannerNode.connect(cfSplit);
     cfMerge.connect(anFFT);
-    anFFT.connect(AC.destination);
+    anFFT.connect(outputBus);
     var split = AC.createChannelSplitter(2);
     cfMerge.connect(split);
     anL = AC.createAnalyser(); anL.fftSize = 4096;
@@ -903,6 +1007,7 @@ function initAudioGraph(){
     updateLoudness();
     applySpace();
     applyNorm();
+    applyOutputRouting();
     requestAnimationFrame(drawMeters);
     return true;
   } catch(e){ AC = null; return false; }
@@ -940,6 +1045,7 @@ function playCore(i){
     fo.gain.cancelScheduledValues(t0); fo.gain.setValueAtTime(0, t0);
   }
   if(AC && AC.state === "suspended") AC.resume();
+  ensureOutputPlayback();
   applyCors();
   audio.src = srcFor(i);
   applySpeed();
@@ -1573,11 +1679,427 @@ attachKnob($("knob-bass"), { get: function(){ return bassVal; }, set: setBass, p
 attachKnob($("knob-mid"), { get: function(){ return midVal; }, set: setMid, perPx: 0.12, step: 1, reset: 0 });
 attachKnob($("knob-treble"), { get: function(){ return trebleVal; }, set: setTreble, perPx: 0.12, step: 1, reset: 0 });
 attachKnob($("knob-bal"), { get: function(){ return balVal; }, set: setBalance, perPx: 0.01, step: 0.1, reset: 0 });
-audio.volume = 0.8;
+
+/* ===== 複数同時出力（Ver.1.73、音量は1.75、バランスは1.76） =====
+   最大4系統。各系統は「デバイス選択＋音量ツマミ（0〜100％）
+   ＋左右バランスツマミ（左100〜右100）＋遅延ツマミ
+   （0〜500ms）」。処理済み信号の最終段
+   outputBus から系統ごとに分け、DelayNode → GainNode →
+   StereoPannerNode → MediaStreamAudioDestinationNode →
+   <audio>要素
+   （setSinkIdで出力先指定）へ送る。Pure Direct時も fade が
+   outputBus に入るので同時出力は効く（音響処理は通らない）。
+   setSinkId非対応環境では通常の単一出力のまま（止まらない）。 */
+var OUTPUT_MAX = 4;
+var outputState = { enabled: false, rows: [
+  { deviceId: "", delayMs: 0, volumePct: 100, balance: 0 },
+  { deviceId: "", delayMs: 200, volumePct: 100, balance: 0 }
+] };
+try {
+  var os0 = JSON.parse(localStorage.getItem("sakuraBgmOutputs") || "null");
+  if(os0 && Array.isArray(os0.rows) && os0.rows.length){
+    outputState.enabled = !!os0.enabled;
+    outputState.rows = os0.rows.slice(0, OUTPUT_MAX).map(function(r){
+      var volumePct = Number(r && r.volumePct);
+      if(!isFinite(volumePct)) volumePct = 100; /* 1.74以前の保存データ互換 */
+      var balance = Number(r && r.balance);
+      if(!isFinite(balance)) balance = 0; /* 1.75以前の保存データ互換 */
+      return { deviceId: String((r && r.deviceId) || ""),
+               delayMs: Math.max(0, Math.min(500, Math.round(Number(r && r.delayMs) || 0))),
+               volumePct: Math.max(0, Math.min(100, Math.round(volumePct))),
+               balance: Math.max(-100, Math.min(100, Math.round(balance))) };
+    });
+  }
+} catch(e){}
+var outputDevices = [];
+var outputChannels = []; /* { delayNode, gainNode, panNode, destNode, el } */
+var outputRowEls = [];   /* { body, label, volumeBody, volumeLabel, balanceBody, balanceLabel, select } */
+var outputRouted = false;
+function outputSupported(){
+  return !!(typeof navigator !== "undefined" && navigator.mediaDevices &&
+    navigator.mediaDevices.enumerateDevices &&
+    typeof HTMLMediaElement !== "undefined" &&
+    HTMLMediaElement.prototype && HTMLMediaElement.prototype.setSinkId);
+}
+function setOutputStatus(msg){
+  var el = $("output-status");
+  if(el) el.textContent = msg || "";
+}
+function saveOutputState(){
+  try { localStorage.setItem("sakuraBgmOutputs", JSON.stringify(outputState)); } catch(e){}
+}
+function renderOutputValue(i){
+  var r = outputState.rows[i], els = outputRowEls[i];
+  if(!r || !els) return;
+  if(els.body) els.body.style.transform = "rotate(" + (-135 + r.delayMs / 500 * 270) + "deg)";
+  if(els.label) els.label.textContent = r.delayMs + "ms";
+  if(els.volumeBody) els.volumeBody.style.transform = "rotate(" + (-135 + r.volumePct / 100 * 270) + "deg)";
+  if(els.volumeLabel) els.volumeLabel.textContent = r.volumePct + "%";
+  var bal = (typeof r.balance === "number" && isFinite(r.balance)) ? r.balance : 0;
+  if(els.balanceBody) els.balanceBody.style.transform = "rotate(" + (bal / 100 * 135) + "deg)";
+  if(els.balanceLabel) els.balanceLabel.textContent = bal === 0 ? "C" : (bal < 0 ? "L" + (-bal) : "R" + bal);
+}
+function setOutputDelay(i, v){
+  var r = outputState.rows[i];
+  if(!r) return;
+  v = Math.max(0, Math.min(500, Math.round(v / 5) * 5));
+  if(v < 8) v = 0; /* 0付近のクリック感 */
+  r.delayMs = v;
+  var ch = outputChannels[i];
+  if(ch && ch.delayNode) ch.delayNode.delayTime.value = v / 1000;
+  renderOutputValue(i);
+  saveOutputState();
+}
+function setOutputVolume(i, v){
+  var r = outputState.rows[i];
+  if(!r) return;
+  v = Number(v);
+  if(!isFinite(v)) v = 100;
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  r.volumePct = v;
+  var ch = outputChannels[i];
+  if(ch && ch.gainNode) ch.gainNode.gain.value = v / 100;
+  renderOutputValue(i);
+  saveOutputState();
+}
+function setOutputBalance(i, v){
+  var r = outputState.rows[i];
+  if(!r) return;
+  v = Number(v);
+  if(!isFinite(v)) v = 0;
+  v = Math.max(-100, Math.min(100, Math.round(v / 5) * 5));
+  if(Math.abs(v) < 8) v = 0; /* 中央のクリック感（マスターBALANCEと同じ流儀） */
+  r.balance = v;
+  var ch = outputChannels[i];
+  if(ch && ch.panNode) ch.panNode.pan.value = v / 100;
+  renderOutputValue(i);
+  saveOutputState();
+}
+/* 音量・バランス・遅延ツマミの押し込みガード（既存ツマミと同じ流儀）
+   タップ判定は指操作に合わせて緩める（1.77）：1000ms以内・移動24px
+   以内なら解除。離した場所は問わず（windowで受ける）、ブラウザが
+   スクロールに切り替えてpointercancelになっても、小さな動きなら
+   タップとして解除する。大きく動いたスワイプでは解除しない。 */
+function guardOutputKnob(unit){
+  unit.classList.add("k-locked");
+  var tap = null, timer = null;
+  function lock(){
+    unit.classList.add("k-locked"); unit.classList.remove("k-active");
+    if(timer){ clearTimeout(timer); timer = null; }
+  }
+  function arm(){ if(timer) clearTimeout(timer); timer = setTimeout(lock, 5000); }
+  unit.addEventListener("pointerdown", function(e){
+    if(unit.classList.contains("k-locked")){
+      e.stopPropagation();
+      tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
+    } else arm();
+  }, true);
+  function tapEnd(e){
+    if(!tap || e.pointerId !== tap.id) return;
+    var ok = (Date.now() - tap.t) <= 1000 &&
+      Math.abs(e.clientX - tap.x) <= 24 && Math.abs(e.clientY - tap.y) <= 24;
+    tap = null;
+    if(unit.classList.contains("k-locked") && ok){
+      unit.classList.remove("k-locked"); unit.classList.add("k-active"); arm();
+    }
+  }
+  window.addEventListener("pointerup", tapEnd, true);
+  window.addEventListener("pointercancel", tapEnd, true);
+  unit.addEventListener("wheel", function(e){
+    if(unit.classList.contains("k-locked")){ e.stopPropagation(); e.preventDefault(); }
+    else arm();
+  }, { capture: true, passive: false });
+  unit.addEventListener("dblclick", function(e){
+    if(unit.classList.contains("k-locked")){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
+function renderOutputRows(){
+  var box = $("output-rows");
+  if(!box) return;
+  box.innerHTML = "";
+  outputRowEls = [];
+  outputState.rows.forEach(function(r, i){
+    var row = document.createElement("div");
+    row.className = "output-row";
+    var lab = document.createElement("span");
+    lab.className = "out-lab";
+    lab.textContent = "系統" + (i + 1);
+    row.appendChild(lab);
+    var sel = document.createElement("select");
+    sel.setAttribute("aria-label", "系統" + (i + 1) + "の出力デバイス");
+    var opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = "既定の出力";
+    sel.appendChild(opt0);
+    var found = !r.deviceId;
+    outputDevices.forEach(function(d, di){
+      if(!d.deviceId || d.deviceId === "default") return;
+      var o = document.createElement("option");
+      o.value = d.deviceId;
+      o.textContent = d.label || ("出力デバイス" + (di + 1) + "（名前は許可後に表示）");
+      sel.appendChild(o);
+      if(d.deviceId === r.deviceId) found = true;
+    });
+    if(!found){
+      var om = document.createElement("option");
+      om.value = r.deviceId;
+      om.textContent = "保存済みデバイス（未検出・未許可）";
+      sel.appendChild(om);
+    }
+    sel.value = r.deviceId;
+    sel.addEventListener("change", function(){
+      outputState.rows[i].deviceId = sel.value;
+      saveOutputState();
+      applyOutputDevice(i);
+    });
+    row.appendChild(sel);
+    var btnChoose = document.createElement("button");
+    btnChoose.type = "button"; btnChoose.className = "out-btn";
+    btnChoose.textContent = "選ぶ";
+    btnChoose.title = "ブラウザのデバイス選択画面で出力先を許可して選びます";
+    btnChoose.addEventListener("click", function(){ chooseOutputDevice(i); });
+    row.appendChild(btnChoose);
+    function makeOutputKnob(labelText, title){
+      var unit = document.createElement("div");
+      unit.className = "knob-unit";
+      var knob = document.createElement("div");
+      knob.className = "knob small"; knob.tabIndex = 0;
+      knob.title = title;
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("aria-hidden", "true");
+      knob.appendChild(svg);
+      var body = document.createElement("div");
+      body.className = "knob-body";
+      var ptr = document.createElement("div");
+      ptr.className = "knob-ptr";
+      body.appendChild(ptr);
+      knob.appendChild(body);
+      unit.appendChild(knob);
+      var klab = document.createElement("div");
+      klab.className = "knob-lab";
+      klab.innerHTML = labelText + " ";
+      var kval = document.createElement("span");
+      klab.appendChild(kval);
+      unit.appendChild(klab);
+      return { unit: unit, knob: knob, svg: svg, body: body, value: kval };
+    }
+    var volumeKnob = makeOutputKnob("VOLUME",
+      "系統" + (i + 1) + "の音量ツマミ（タップして押し込んでから上下にドラッグ／ダブルクリックで100％）");
+    var balanceKnob = makeOutputKnob("BALANCE",
+      "系統" + (i + 1) + "の左右バランスツマミ（タップして押し込んでから上下にドラッグ／ダブルクリックで中央）");
+    var delayKnob = makeOutputKnob("DELAY",
+      "系統" + (i + 1) + "の遅延ツマミ（タップして押し込んでから上下にドラッグ／ダブルクリックで0ms）");
+    var knobs = document.createElement("div");
+    knobs.className = "output-knobs";
+    knobs.appendChild(volumeKnob.unit);
+    knobs.appendChild(balanceKnob.unit);
+    knobs.appendChild(delayKnob.unit);
+    row.appendChild(knobs);
+    var btnDel = document.createElement("button");
+    btnDel.type = "button"; btnDel.className = "out-btn";
+    btnDel.textContent = "削除";
+    btnDel.disabled = outputState.rows.length <= 1;
+    btnDel.addEventListener("click", function(){
+      if(outputState.rows.length <= 1) return;
+      outputState.rows.splice(i, 1);
+      saveOutputState();
+      renderOutputRows();
+      applyOutputRouting();
+    });
+    row.appendChild(btnDel);
+    box.appendChild(row);
+    buildTicks(volumeKnob.svg, { 0: "0", 5: "50", 10: "100" });
+    buildTicks(balanceKnob.svg, { 0: "L", 5: "C", 10: "R" });
+    buildTicks(delayKnob.svg, { 0: "0", 5: "250", 10: "500" });
+    outputRowEls[i] = { body: delayKnob.body, label: delayKnob.value,
+                        volumeBody: volumeKnob.body, volumeLabel: volumeKnob.value,
+                        balanceBody: balanceKnob.body, balanceLabel: balanceKnob.value,
+                        select: sel };
+    renderOutputValue(i);
+    attachKnob(volumeKnob.knob, {
+      get: function(){ return outputState.rows[i].volumePct; },
+      set: function(v){ setOutputVolume(i, v); },
+      perPx: 0.45, step: 5, reset: 100
+    });
+    guardOutputKnob(volumeKnob.unit);
+    attachKnob(balanceKnob.knob, {
+      get: function(){ return outputState.rows[i].balance; },
+      set: function(v){ setOutputBalance(i, v); },
+      perPx: 0.9, step: 10, reset: 0
+    });
+    guardOutputKnob(balanceKnob.unit);
+    attachKnob(delayKnob.knob, {
+      get: function(){ return outputState.rows[i].delayMs; },
+      set: function(v){ setOutputDelay(i, v); },
+      perPx: 2, step: 10, reset: 0
+    });
+    guardOutputKnob(delayKnob.unit);
+  });
+  var tgl = $("btn-multi-output");
+  if(tgl){
+    tgl.textContent = "複数同時出力：" + (outputState.enabled ? "オン" : "オフ");
+    tgl.classList.toggle("on", outputState.enabled);
+  }
+  var add = $("btn-output-add");
+  if(add) add.disabled = outputState.rows.length >= OUTPUT_MAX;
+  if(!outputSupported()){
+    setOutputStatus("このブラウザでは複数同時出力は使えません（Chrome系で使えます）。通常の単一出力で再生します。");
+  }
+}
+function refreshOutputDevices(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices){
+    renderOutputRows();
+    return Promise.resolve([]);
+  }
+  return navigator.mediaDevices.enumerateDevices().then(function(list){
+    outputDevices = (list || []).filter(function(d){ return d.kind === "audiooutput"; });
+    renderOutputRows();
+    if(!outputSupported()){
+      setOutputStatus("このブラウザでは複数同時出力は使えません（Chrome系で使えます）。通常の単一出力で再生します。");
+    } else if(outputDevices.length &&
+       !outputDevices.some(function(d){ return d.label; })){
+      setOutputStatus("デバイス名がまだ表示できません。各系統の「選ぶ」ボタンから出力先を許可してください。");
+    } else if(outputSupported()){
+      setOutputStatus("Bluetoothは音が遅れるので、有線・USB側の遅延ツマミを上げて合わせてください。");
+    }
+    return outputDevices;
+  }).catch(function(){
+    renderOutputRows();
+    setOutputStatus("デバイス一覧を取得できませんでした。「選ぶ」ボタンから許可するか、ブラウザのサイト設定を確認してください。");
+    return [];
+  });
+}
+function chooseOutputDevice(i){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.selectAudioOutput){
+    setOutputStatus("このブラウザにはデバイス選択画面がありません。一覧から選んでください（Chrome系で使えます）。");
+    refreshOutputDevices();
+    return;
+  }
+  var opts = {};
+  if(outputState.rows[i] && outputState.rows[i].deviceId) opts.deviceId = outputState.rows[i].deviceId;
+  navigator.mediaDevices.selectAudioOutput(opts).then(function(info){
+    if(info && info.deviceId){
+      outputState.rows[i].deviceId = info.deviceId;
+      saveOutputState();
+    }
+    return refreshOutputDevices();
+  }).then(function(){
+    applyOutputDevice(i);
+  }).catch(function(){
+    setOutputStatus("デバイス選択がキャンセルされたか、許可されませんでした。");
+  });
+}
+function ensureOutputChannels(){
+  if(!AC || !AC.createMediaStreamDestination) return false;
+  while(outputChannels.length < outputState.rows.length){
+    var delayNode = AC.createDelay(0.5);
+    var gainNode = AC.createGain();
+    var panNode = AC.createStereoPanner ? AC.createStereoPanner() : null;
+    var destNode = AC.createMediaStreamDestination();
+    delayNode.connect(gainNode);
+    if(panNode){ gainNode.connect(panNode); panNode.connect(destNode); }
+    else gainNode.connect(destNode);
+    var el = document.createElement("audio");
+    el.autoplay = true;
+    try { el.playsInline = true; } catch(e){}
+    el.srcObject = destNode.stream;
+    outputChannels.push({ delayNode: delayNode, gainNode: gainNode, panNode: panNode, destNode: destNode, el: el });
+  }
+  while(outputChannels.length > outputState.rows.length){
+    var ch = outputChannels.pop();
+    try { ch.delayNode.disconnect(); } catch(e){}
+    try { if(ch.gainNode) ch.gainNode.disconnect(); } catch(e){}
+    try { if(ch.panNode) ch.panNode.disconnect(); } catch(e){}
+    try { ch.el.pause(); ch.el.srcObject = null; } catch(e){}
+  }
+  outputState.rows.forEach(function(r, i){
+    if(outputChannels[i]){
+      outputChannels[i].delayNode.delayTime.value = r.delayMs / 1000;
+      if(outputChannels[i].gainNode) outputChannels[i].gainNode.gain.value = r.volumePct / 100;
+      if(outputChannels[i].panNode) outputChannels[i].panNode.pan.value =
+        ((typeof r.balance === "number" && isFinite(r.balance)) ? r.balance : 0) / 100;
+    }
+  });
+  return true;
+}
+function playOutputElements(){
+  outputChannels.slice(0, outputState.rows.length).forEach(function(ch){
+    try {
+      var p = ch.el.play();
+      if(p && p.catch) p.catch(function(){
+        setOutputStatus("同時出力の再生開始がブラウザに止められました。再生ボタンを押すと開始します。");
+      });
+    } catch(e){}
+  });
+}
+function applyOutputDevice(i){
+  var ch = outputChannels[i], r = outputState.rows[i];
+  if(!outputState.enabled || !ch || !r || !ch.el.setSinkId) return;
+  try {
+    var p = ch.el.setSinkId(r.deviceId || "");
+    if(p && p.catch) p.catch(function(){
+      setOutputStatus("系統" + (i + 1) + "の出力先を設定できませんでした。デバイスの接続と許可を確認してください。");
+    });
+  } catch(e){
+    setOutputStatus("系統" + (i + 1) + "の出力先を設定できませんでした。デバイスの接続と許可を確認してください。");
+  }
+  playOutputElements();
+}
+function applyOutputRouting(){
+  if(!AC || !outputBus) return false;
+  try { outputBus.disconnect(); } catch(e){}
+  if(outputState.enabled && outputSupported() && ensureOutputChannels()){
+    outputState.rows.forEach(function(r, i){
+      try { outputBus.connect(outputChannels[i].delayNode); } catch(e){}
+      applyOutputDevice(i);
+    });
+    playOutputElements();
+    outputRouted = true;
+    return true;
+  }
+  try { outputBus.connect(AC.destination); } catch(e){}
+  outputChannels.forEach(function(ch){ try { ch.el.pause(); } catch(e){} });
+  outputRouted = false;
+  return false;
+}
+function ensureOutputPlayback(){
+  if(!outputState.enabled || !AC || !outputBus) return;
+  if(!outputRouted || outputChannels.length !== outputState.rows.length) applyOutputRouting();
+  else playOutputElements();
+}
+$("btn-multi-output").addEventListener("click", function(){
+  if(!outputSupported() && !outputState.enabled){
+    setOutputStatus("このブラウザでは複数同時出力は使えません（Chrome系で使えます）。通常の単一出力で再生します。");
+    return;
+  }
+  outputState.enabled = !outputState.enabled;
+  saveOutputState();
+  renderOutputRows();
+  if(outputState.enabled){
+    initAudioGraph();
+    if(AC && AC.state === "suspended") AC.resume();
+    refreshOutputDevices();
+  }
+  applyOutputRouting();
+});
+$("btn-output-refresh").addEventListener("click", function(){ refreshOutputDevices(); });
+$("btn-output-add").addEventListener("click", function(){
+  if(outputState.rows.length >= OUTPUT_MAX) return;
+  outputState.rows.push({ deviceId: "", delayMs: 0, volumePct: 100, balance: 0 });
+  saveOutputState();
+  renderOutputRows();
+  applyOutputRouting();
+});
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+  try { navigator.mediaDevices.addEventListener("devicechange", function(){ refreshOutputDevices(); }); } catch(e){}
+}
+renderOutputRows();
+refreshOutputDevices();
+
+audio.volume = 0.5;
 
 elPlay.addEventListener("click", function(){
   if(playing) pause();
-  else if(idx >= 0){ initAudioGraph(); if(AC && AC.state === "suspended") AC.resume(); var p = audio.play(); if(p && p.catch) p.catch(function(){}); playing = true; refreshNow(); }
+  else if(idx >= 0){ initAudioGraph(); if(AC && AC.state === "suspended") AC.resume(); ensureOutputPlayback(); var p = audio.play(); if(p && p.catch) p.catch(function(){}); playing = true; refreshNow(); }
   else { var v = visibleIndexes(); if(v.length) play(v[0]); }
 });
 $("btn-stop").addEventListener("click", stopAll);
@@ -1674,15 +2196,18 @@ var sliders = EQ_FREQS.map(function(f, i){
   var d = document.createElement("div");
   d.className = "band";
   d.innerHTML = '<button type="button" class="band-btn" data-step="1" title="+1dB">＋</button>' +
-    '<input type="range" min="-12" max="12" step="1" value="0" data-band="' + i + '">' +
+    '<input type="range" min="-24" max="24" step="1" value="' + eqVals[i] + '" data-band="' + i + '">' +
     '<button type="button" class="band-btn" data-step="-1" title="-1dB">−</button>' +
-    '<div class="db">0dB</div><div class="f">' + (f >= 1000 ? (f / 1000) + "k" : "" + f) + "</div>";
+    '<div class="db">' + (eqVals[i] > 0 ? "+" : "") + eqVals[i] + 'dB</div><div class="f">' + (f >= 1000 ? (f / 1000) + "k" : "" + f) + "</div>";
   bandsEl.appendChild(d);
   var inp = d.querySelector("input");
   var db = d.querySelector(".db");
   inp.addEventListener("input", function(){
     db.textContent = (inp.value > 0 ? "+" : "") + inp.value + "dB";
-    if(eqFilters[i]) eqFilters[i].gain.value = Number(inp.value);
+    eqVals[i] = Number(inp.value);
+    if(eqFilters[i]) eqFilters[i].gain.value = eqVals[i];
+    saveEqVals();
+    updateEqHeadroom();
   });
   return { inp: inp, db: db };
 });
@@ -1720,8 +2245,11 @@ document.querySelectorAll(".presets button").forEach(function(b){
     p.forEach(function(v, i){
       sliders[i].inp.value = v;
       sliders[i].db.textContent = (v > 0 ? "+" : "") + v + "dB";
+      eqVals[i] = v;
       if(eqFilters[i]) eqFilters[i].gain.value = v;
     });
+    saveEqVals();
+    updateEqHeadroom();
   });
 });
 
@@ -2126,6 +2654,18 @@ window.__player = {
   get theme(){ return document.body.getAttribute("data-theme"); },
   get src(){ return audio.src; },
   get includeSub(){ return includeSub; },
+  get eqVals(){ return eqVals.slice(); },
+  get eqHeadroomDb(){ return eqHeadroomDb(); },
+  get multiOutput(){ return outputState.enabled; },
+  get outputCount(){ return outputState.rows.length; },
+  get outputDelays(){ return outputState.rows.map(function(r){ return r.delayMs; }); },
+  get outputChannelDelays(){ return outputChannels.map(function(c){ return c.delayNode.delayTime.value; }); },
+  get outputBalances(){ return outputState.rows.map(function(r){ return r.balance; }); },
+  get outputChannelPans(){ return outputChannels.map(function(c){ return c.panNode ? c.panNode.pan.value : null; }); },
+  setOutputDelay: setOutputDelay,
+  setOutputVolume: setOutputVolume,
+  setOutputBalance: setOutputBalance,
+  applyOutputRouting: applyOutputRouting,
   get localCount(){ return folderList ? folderList.length : 0; }
 };
 
@@ -2177,21 +2717,22 @@ window.__player = {
     if(!u) return;
     if(u.classList.contains("k-locked")){
       e.stopPropagation();
-      tapInfo = { u: u, x: e.clientX, y: e.clientY, t: Date.now() };
+      tapInfo = { u: u, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
     } else if(u === activeTone){ armToneTimer(); }
   }, true);
-  decks[0].addEventListener("pointerup", function(e){
-    if(!tapInfo) return;
-    var u = toneUnitOf(e.target);
-    var ok = u === tapInfo.u && (Date.now() - tapInfo.t) < 600 &&
-      Math.abs(e.clientX - tapInfo.x) < 8 && Math.abs(e.clientY - tapInfo.y) < 8;
+  /* タップ判定（1.77で緩和）：1000ms以内・移動24px以内、離した
+     場所は問わない。pointercancel（スクロール切替）でも小さな
+     動きなら解除する。 */
+  function toneTapEnd(e){
+    if(!tapInfo || e.pointerId !== tapInfo.id) return;
+    var u = tapInfo.u;
+    var ok = (Date.now() - tapInfo.t) <= 1000 &&
+      Math.abs(e.clientX - tapInfo.x) <= 24 && Math.abs(e.clientY - tapInfo.y) <= 24;
     tapInfo = null;
-    if(u && u.classList.contains("k-locked")){
-      e.stopPropagation();
-      if(ok) unlockTone(u);
-    }
-  }, true);
-  decks[0].addEventListener("pointercancel", function(){ tapInfo = null; }, true);
+    if(ok && u.classList.contains("k-locked")) unlockTone(u);
+  }
+  window.addEventListener("pointerup", toneTapEnd, true);
+  window.addEventListener("pointercancel", toneTapEnd, true);
   decks[0].addEventListener("wheel", function(e){
     var u = toneUnitOf(e.target);
     if(u && u.classList.contains("k-locked")){ e.stopPropagation(); e.preventDefault(); }
@@ -2226,30 +2767,39 @@ window.__player = {
     }
     return null;
   }
+  var bandUnlockAt = 0;
   if(bandsBox){
     bandsBox.addEventListener("pointerdown", function(e){
       var b = bandOf(e.target);
       if(!b) return;
       if(b.classList.contains("k-locked")){
         e.preventDefault(); e.stopPropagation();
-        bandTap = { b: b, x: e.clientX, y: e.clientY, t: Date.now() };
+        bandTap = { b: b, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
       } else if(b === activeBand){ armBandTimer(); }
     }, true);
-    bandsBox.addEventListener("pointerup", function(e){
-      if(!bandTap) return;
-      var b = bandOf(e.target);
-      var ok = b === bandTap.b && (Date.now() - bandTap.t) < 600 &&
-        Math.abs(e.clientX - bandTap.x) < 8 && Math.abs(e.clientY - bandTap.y) < 8;
+    /* タップ判定（1.77で緩和）：1000ms以内・移動24px以内、離した
+       場所は問わない。横スワイプ（バンド列スクロール）や縦スワイプ
+       では移動が大きいので解除しない。pointercancelでも小さな
+       動きならタップとして解除する。 */
+    function bandTapEnd(e){
+      if(!bandTap || e.pointerId !== bandTap.id) return;
+      var b = bandTap.b;
+      var ok = (Date.now() - bandTap.t) <= 1000 &&
+        Math.abs(e.clientX - bandTap.x) <= 24 && Math.abs(e.clientY - bandTap.y) <= 24;
       bandTap = null;
-      if(b && b.classList.contains("k-locked")){
-        e.preventDefault(); e.stopPropagation();
-        if(ok) activateBand(b);
+      if(ok && b.classList.contains("k-locked")){
+        activateBand(b);
+        bandUnlockAt = Date.now();
       }
-    }, true);
-    bandsBox.addEventListener("pointercancel", function(){ bandTap = null; }, true);
+    }
+    window.addEventListener("pointerup", bandTapEnd, true);
+    window.addEventListener("pointercancel", bandTapEnd, true);
     bandsBox.addEventListener("click", function(e){
       var b = bandOf(e.target);
-      if(b && b.classList.contains("k-locked")){ e.preventDefault(); e.stopPropagation(); }
+      /* 解除したタップ直後のclickで＋／−が誤って効かないように */
+      if(b && (b.classList.contains("k-locked") || Date.now() - bandUnlockAt < 400)){
+        e.preventDefault(); e.stopPropagation();
+      }
     }, true);
     bandsBox.addEventListener("wheel", function(e){
       var b = bandOf(e.target);
@@ -2263,7 +2813,7 @@ window.__player = {
         if(!b || b !== activeBand) return;
         var inp = b.querySelector("input[type=range]");
         if(!inp) return;
-        var v = Math.max(-12, Math.min(12, Number(inp.value) + Number(btn.getAttribute("data-step"))));
+        var v = Math.max(-24, Math.min(24, Number(inp.value) + Number(btn.getAttribute("data-step")))); /* EQ範囲±24dB（1.74） */
         inp.value = v;
         inp.dispatchEvent(new Event("input", { bubbles: true }));
         armBandTimer();
@@ -2285,24 +2835,23 @@ window.__player = {
       if(e.target && e.target.id === "btn-space-reset") return;
       if(spaceRow.classList.contains("k-locked")){
         e.preventDefault(); e.stopPropagation();
-        spaceTap = { x: e.clientX, y: e.clientY, t: Date.now() };
+        spaceTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
       } else if(spaceActive){ armSpaceTimer(); }
     }, true);
-    spaceRow.addEventListener("pointerup", function(e){
-      if(!spaceTap) return;
-      var ok = (Date.now() - spaceTap.t) < 600 &&
-        Math.abs(e.clientX - spaceTap.x) < 8 && Math.abs(e.clientY - spaceTap.y) < 8;
+    /* タップ判定はEQバンドと同じ緩和（1.77） */
+    function spaceTapEnd(e){
+      if(!spaceTap || e.pointerId !== spaceTap.id) return;
+      var ok = (Date.now() - spaceTap.t) <= 1000 &&
+        Math.abs(e.clientX - spaceTap.x) <= 24 && Math.abs(e.clientY - spaceTap.y) <= 24;
       spaceTap = null;
-      if(spaceRow.classList.contains("k-locked")){
-        e.preventDefault(); e.stopPropagation();
-        if(ok){
-          spaceActive = true;
-          spaceRow.classList.remove("k-locked"); spaceRow.classList.add("k-active");
-          armSpaceTimer();
-        }
+      if(ok && spaceRow.classList.contains("k-locked")){
+        spaceActive = true;
+        spaceRow.classList.remove("k-locked"); spaceRow.classList.add("k-active");
+        armSpaceTimer();
       }
-    }, true);
-    spaceRow.addEventListener("pointercancel", function(){ spaceTap = null; }, true);
+    }
+    window.addEventListener("pointerup", spaceTapEnd, true);
+    window.addEventListener("pointercancel", spaceTapEnd, true);
     spaceRow.addEventListener("wheel", function(e){
       if(spaceRow.classList.contains("k-locked")){ e.preventDefault(); e.stopPropagation(); }
       else if(spaceActive){ armSpaceTimer(); }
