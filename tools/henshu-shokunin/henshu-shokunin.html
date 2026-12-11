@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>編集職人</title>
+<!--
+編集職人 Ver.20261211.1.2
+HTMLをWordのように見たまま編集する、単一ファイル・
+完全オフラインのエディタです。
+
+
+・開いたHTMLは「body開始タグまで」「bodyの中身」
+「body終了タグから」の3つに分けて持ちます。
+・保存時はhead側と末尾を元の文字列のまま使い、
+bodyの中身だけを編集結果に差し替えます。
+そのためCSS、GA、head内script、末尾のscriptは
+元のまま残ります。
+・本文編集はiframeの中で行います。開いたページの
+CSSが編集ツールの画面へ漏れず、逆もありません。
+・iframeへはhead内のstyleだけを写します。scriptは
+編集画面では実行しません。ページの仕掛けで
+編集内容が書き換わる事故を防ぐためです。
+・CSSタブの編集はiframeへすぐ反映します。
+JavaScriptタブの編集は保存結果へ反映します。
+-->
+<style>
+/* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
+* { box-sizing: border-box;}
+html, body { height: 100%;}
+body {
+margin: 0;
+background: #060b41;
+color: #dfe6f5;
+font-family: sans-serif;
+display: flex;
+flex-direction: column;
+height: 100dvh;
+overflow: hidden;
+}
+header {
+display: flex;
+flex-wrap: wrap;
+align-items: baseline;
+gap: 4px 14px;
+padding: 8px 12px 4px;
+}
+header h1 {
+margin: 0;
+font-family: serif;
+font-size: 24px;
+letter-spacing: 2px;
+color: #ffffff;
+}
+.credit { font-size: 13px; color: #93a3c8;}
+.credit a { color: #a8c4ff; text-decoration: none;}
+#fileName { font-size: 14px; color: #ffd98a; word-break: break-all;}
+#status { font-size: 13px; color: #93a3c8;}
+
+/* ===== タブ（本文／HTMLソース／CSS／JavaScript） ===== */
+.tabs {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+padding: 6px 12px 0;
+}
+.tabs button {
+background: #0a1147;
+color: #a8c4ff;
+border: 1px solid #2a3570;
+border-bottom: none;
+border-radius: 8px 8px 0 0;
+padding: 8px 16px;
+font-size: 15px;
+cursor: pointer;
+white-space: nowrap;
+}
+.tabs button[aria-selected="true"] {
+background: #16205e;
+color: #ffffff;
+border-color: #46579f;
+font-weight: bold;
+}
+
+/* ===== ツールバー ===== */
+.toolbar {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px;
+padding: 8px 12px;
+background: #16205e;
+border-top: 1px solid #46579f;
+border-bottom: 1px solid #2a3570;
+}
+.toolbar .sep {
+width: 1px;
+align-self: stretch;
+background: #2a3570;
+margin: 2px 2px;
+}
+.toolbar button,
+.toolbar select,
+.panel-head button,
+.panel-head select {
+background: #0a1147;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 7px 11px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+.toolbar button:hover,
+.panel-head button:hover { background: #1b2870;}
+.toolbar button:disabled,
+.toolbar select:disabled,
+.toolbar input:disabled { opacity: 0.38; cursor: default;}
+.toolbar label {
+display: inline-flex;
+align-items: center;
+gap: 4px;
+font-size: 13px;
+color: #b9c4de;
+white-space: nowrap;
+}
+.toolbar input[type="color"] {
+width: 36px;
+height: 32px;
+padding: 1px;
+background: #0a1147;
+border: 1px solid #46579f;
+border-radius: 7px;
+cursor: pointer;
+}
+.toolbar .wide, #sideMenu .wide { font-weight: bold; color: #ffd98a;}
+
+/* ===== リンク情報バー ===== */
+#linkBar {
+display: none;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 10px;
+padding: 6px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+#linkBar.show { display: flex;}
+#linkBar .url {
+color: #a8c4ff;
+word-break: break-all;
+max-width: 100%;
+}
+#linkBar button {
+background: #16205e;
+color: #ffd98a;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 5px 12px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+
+/* ===== 画像操作バー ===== */
+#imageBar {
+display: none;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 14px;
+padding: 6px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+#imageBar.show { display: flex;}
+#imageBar .group {
+display: inline-flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 5px;
+}
+#imageBar button,
+#imageBar select {
+background: #16205e;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 5px 10px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+#imageBar button:hover { background: #1b2870;}
+#imageBar label {
+display: inline-flex;
+align-items: center;
+gap: 4px;
+color: #b9c4de;
+white-space: nowrap;
+}
+#imageBar input[type="text"] {
+background: #060b41;
+color: #ffffff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 6px 9px;
+font-size: 14px;
+width: 150px;
+}
+#imageBar input[type="color"] {
+width: 34px;
+height: 30px;
+padding: 1px;
+background: #0a1147;
+border: 1px solid #46579f;
+border-radius: 7px;
+cursor: pointer;
+}
+#imageBar input[type="range"] { width: 110px;}
+
+/* ===== 表操作バー ===== */
+#tableBar {
+display: none;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 10px;
+padding: 6px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+#tableBar.show { display: flex;}
+#tableBar button {
+background: #16205e;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 5px 10px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+#tableBar button:hover { background: #1b2870;}
+#tableBar label {
+display: inline-flex;
+align-items: center;
+gap: 4px;
+color: #b9c4de;
+white-space: nowrap;
+}
+#tableBar input[type="color"] {
+width: 34px;
+height: 30px;
+padding: 1px;
+background: #0a1147;
+border: 1px solid #46579f;
+border-radius: 7px;
+cursor: pointer;
+}
+
+/* ===== 検索・置換バー／パレット／文字数 ===== */
+#searchBar {
+display: none;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 8px;
+padding: 6px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+#searchBar.show { display: flex;}
+#searchBar input[type="text"] {
+background: #060b41;
+color: #ffffff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 6px 9px;
+font-size: 14px;
+width: 150px;
+}
+#searchBar button {
+background: #16205e;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 5px 10px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+#searchInfo { color: #ffd98a; font-size: 13px;}
+#palette {
+display: inline-flex;
+flex-wrap: wrap;
+gap: 3px;
+align-items: center;
+}
+#palette button {
+width: 22px;
+height: 22px;
+padding: 0;
+border: 1px solid #46579f;
+border-radius: 5px;
+cursor: pointer;
+}
+#charCount { color: #93a3c8; font-size: 13px; white-space: nowrap;}
+
+/* ===== 編集エリア ===== */
+main {
+flex: 1;
+min-height: 0;
+display: flex;
+flex-direction: column;
+position: relative;
+}
+.panel {
+flex: 1;
+min-height: 0;
+display: none;
+flex-direction: column;
+}
+.panel.active { display: flex;}
+#editorFrame {
+flex: 1;
+width: 100%;
+min-height: 0;
+border: 0;
+background: #ffffff;
+}
+.panel-head {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 10px;
+padding: 8px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+.panel-head select { max-width: 100%;}
+.panel-head .note { color: #93a3c8; font-size: 13px;}
+textarea.code {
+flex: 1;
+min-height: 0;
+width: 100%;
+resize: none;
+border: 0;
+outline: none;
+background: #04072c;
+color: #dfe6f5;
+font-family: Consolas, "Courier New", monospace;
+font-size: 14px;
+line-height: 1.55;
+padding: 12px;
+white-space: pre;
+overflow: auto;
+}
+#dropOverlay {
+position: absolute;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+background: rgba(6, 11, 65, 0.88);
+color: #ffd98a;
+font-size: 22px;
+z-index: 20;
+pointer-events: none;
+text-align: center;
+padding: 20px;
+}
+#dropOverlay.show { display: flex;}
+
+/* ===== リンク編集モーダル ===== */
+#modalBack, #pageModalBack {
+position: fixed;
+inset: 0;
+display: none;
+align-items: center;
+justify-content: center;
+background: rgba(3, 6, 24, 0.62);
+z-index: 50;
+padding: 16px;
+}
+#modalBack.show, #pageModalBack.show { display: flex;}
+.modal {
+width: 100%;
+max-width: 560px;
+background: #0a1147;
+border: 1px solid #46579f;
+border-radius: 12px;
+padding: 18px;
+box-shadow: 0 10px 44px rgba(0, 0, 0, 0.55);
+}
+.modal h2 { margin: 0 0 14px; font-size: 19px; color: #ffffff;}
+.modal label {
+display: block;
+font-size: 14px;
+color: #b9c4de;
+margin: 0 0 12px;
+}
+.modal input {
+display: block;
+width: 100%;
+margin-top: 5px;
+background: #060b41;
+color: #ffffff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 9px 10px;
+font-size: 16px;
+}
+.modal .note { font-size: 13px; color: #93a3c8; margin: 0 0 12px;}
+.modal .row {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+justify-content: flex-end;
+}
+.modal button {
+background: #16205e;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 8px 16px;
+font-size: 15px;
+cursor: pointer;
+white-space: nowrap;
+}
+.modal button.primary { color: #ffd98a; font-weight: bold;}
+.modal button.danger { color: #ffb3b3; margin-right: auto;}
+
+@media (max-width: 640px) {
+header h1 { font-size: 20px;}
+.tabs button { padding: 7px 10px; font-size: 14px;}
+.toolbar button,.toolbar select { padding: 6px 8px; font-size: 13px;}
+}
+
+/* ===== 言語職人風レイアウト（左メニュー＋アイコンツールバー） ===== */
+#menuBtn {
+display: none;
+background: #0a1147; color: #ffd98a;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 6px 12px; font-size: 16px; cursor: pointer;
+}
+#layout { flex: 1; min-height: 0; display: flex; }
+#sideMenu {
+width: 224px; flex: none; overflow-y: auto;
+background: #0a1147; border-right: 1px solid #2a3570;
+padding: 10px 10px 18px;
+}
+#sideMenu .menu-group { margin-bottom: 16px; }
+#sideMenu .menu-title {
+font-size: 12px; font-weight: bold; letter-spacing: 2px;
+color: #ffd98a; border-bottom: 1px solid #2a3570;
+padding: 2px 4px 5px; margin-bottom: 7px;
+}
+#sideMenu button, #sideMenu select {
+display: block; width: 100%; text-align: left;
+background: #16205e; color: #eaf0ff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 8px 10px; font-size: 14px; cursor: pointer;
+margin-bottom: 6px; white-space: nowrap;
+}
+#sideMenu button:hover { background: #1b2870; }
+#sideMenu button:disabled, #sideMenu select:disabled { opacity: 0.38; cursor: default; }
+#sideMenu .menu-label {
+display: block; font-size: 12px; color: #93a3c8; margin: 8px 2px 3px;
+}
+#sideMenu .tabs { flex-direction: column; padding: 0; gap: 6px; }
+#sideMenu .tabs button {
+border: 1px solid #46579f; border-radius: 7px;
+padding: 8px 10px; font-size: 14px; margin-bottom: 0;
+}
+#sideMenu .tabs button[aria-selected="true"] {
+background: #2a3570; color: #ffd98a; font-weight: bold;
+}
+#toolbar2 {
+flex-direction: column; align-items: stretch;
+background: transparent; border: 0; padding: 0; gap: 0;
+}
+#toolbar2 .sep { display: none; }
+#palette { margin: 4px 0 6px; }
+#charCount { display: block; margin-top: 2px; }
+#stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* アイコンツールバー */
+#toolbar.iconbar { gap: 4px; padding: 6px 8px; }
+#toolbar.iconbar button {
+display: inline-flex; flex-direction: column; align-items: center;
+gap: 1px; min-width: 50px; padding: 5px 6px 4px;
+}
+#toolbar.iconbar .ic { font-size: 17px; line-height: 1.15; }
+#toolbar.iconbar .lb { font-size: 10px; color: #b9c4de; line-height: 1.1; }
+#toolbar.iconbar select { padding: 8px 6px; }
+#toolbar.iconbar label { flex-direction: column; gap: 1px; font-size: 10px; }
+
+@media (max-width: 820px) {
+#menuBtn { display: inline-block; }
+#sideMenu {
+position: fixed; top: 0; left: 0; bottom: 0; z-index: 40;
+transform: translateX(-105%); transition: transform 0.2s;
+box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
+}
+#layout.menu-open #sideMenu { transform: translateX(0); }
+#toolbar.iconbar button { min-width: 44px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+<button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
+<h1>編集職人</h1>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.2</span>
+<span id="fileName">新しいページ</span>
+<span id="status" role="status"></span>
+</header>
+
+<div id="layout">
+<aside id="sideMenu" aria-label="メニュー">
+
+<div class="menu-group">
+<div class="menu-title">📁 ファイル</div>
+<button type="button" id="openBtn" class="wide">📂 開く</button>
+<button type="button" id="newBtn">📄 新規作成</button>
+<button type="button" id="saveBtn" class="wide">💾 保存</button>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">🧭 編集タブ</div>
+<nav class="tabs" aria-label="編集タブ">
+<button type="button" data-tab="body" aria-selected="true">📝 本文（見たまま編集）</button>
+<button type="button" data-tab="source" aria-selected="false">‹/› HTMLソース</button>
+<button type="button" data-tab="css" aria-selected="false">🎨 CSS</button>
+<button type="button" data-tab="js" aria-selected="false">⚙ JavaScript</button>
+</nav>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">🧩 部品・テンプレート</div>
+<label class="menu-label" for="partsSelect">部品を挿入</label>
+<select id="partsSelect" title="部品を挿入">
+<option value="">部品を選ぶ</option>
+<option value="button">ボタン風リンク</option>
+<option value="heading">見出し飾り</option>
+<option value="divider">区切り線（飾り）</option>
+<option value="infobox">お知らせ枠</option>
+<option value="twocol">2カラム</option>
+<option value="roundbox">角丸ボックス</option>
+<option value="shadowbox">影付きボックス</option>
+<option value="quote">引用ブロック</option>
+<option value="code">コードブロック</option>
+<option value="checklist">チェックリスト</option>
+<option value="fold">折りたたみ</option>
+</select>
+<label class="menu-label" for="templateSelect">テンプレートを挿入</label>
+<select id="templateSelect" title="テンプレートを挿入">
+<option value="">テンプレートを選ぶ</option>
+<option value="notice">お知らせ</option>
+<option value="profile">プロフィール</option>
+<option value="links">リンク集</option>
+<option value="event">イベント案内</option>
+</select>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">📄 ページ</div>
+<button type="button" id="pageBtn">⚙ ページ設定</button>
+<label class="menu-label" for="previewSelect">プレビュー幅</label>
+<select id="previewSelect" title="プレビュー幅">
+<option value="">プレビュー：全幅</option>
+<option value="1280">PC（1280px）</option>
+<option value="768">タブレット（768px）</option>
+<option value="375">スマホ（375px）</option>
+</select>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">🔍 検索・印刷</div>
+<button type="button" id="searchBtn">🔍 検索・置換</button>
+<button type="button" id="printBtn">🖨 印刷用表示</button>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">✨ 文字の飾り・挿入</div>
+<button type="button" id="moreBtn" title="文字の飾り・挿入を表示／隠す">文字の飾り▴</button>
+<div class="toolbar" id="toolbar2" style="display:flex;">
+<button type="button" id="shadowBtn" title="選択文字に影を付ける／外す">文字の影</button>
+<button type="button" id="outlineBtn" title="選択文字に縁取りを付ける／外す">文字の縁取り</button>
+<label class="menu-label" for="lineHeightSelect">行間</label>
+<select id="lineHeightSelect" title="行間">
+<option value="">行間を選ぶ</option>
+<option value="1">1.0</option>
+<option value="1.4">1.4</option>
+<option value="1.7">1.7</option>
+<option value="2">2.0</option>
+<option value="2.4">2.4</option>
+</select>
+<label class="menu-label" for="letterSpacingSelect">字間</label>
+<select id="letterSpacingSelect" title="字間">
+<option value="">字間を選ぶ</option>
+<option value="0">標準</option>
+<option value="0.05em">少し広い</option>
+<option value="0.1em">広い</option>
+<option value="0.2em">とても広い</option>
+</select>
+<label class="menu-label" for="emojiSelect">絵文字を挿入</label>
+<select id="emojiSelect" title="絵文字を挿入">
+<option value="">絵文字を選ぶ</option>
+<option>😀</option><option>😊</option><option>🎉</option><option>🌸</option>
+<option>⭐</option><option>❤️</option><option>👍</option><option>🙏</option>
+<option>📢</option><option>📌</option><option>🔗</option><option>📷</option>
+<option>🎵</option><option>🏠</option><option>🚗</option><option>🍰</option>
+</select>
+<label class="menu-label" for="symbolSelect">特殊文字を挿入</label>
+<select id="symbolSelect" title="特殊文字を挿入">
+<option value="">特殊文字を選ぶ</option>
+<option>★</option><option>☆</option><option>●</option><option>◆</option>
+<option>▲</option><option>■</option><option>♥</option><option>♪</option>
+<option>→</option><option>⇒</option><option>※</option><option>℃</option>
+<option>¥</option><option>©</option><option>①</option><option>②</option>
+<option>③</option><option>…</option><option>〜</option><option>・</option>
+</select>
+<button type="button" id="dateBtn">📅 日付を挿入</button>
+<label class="menu-label">カラーパレット（文字色）</label>
+<span id="palette" title="カラーパレット（文字色）"></span>
+<span id="charCount" title="本文の文字数"></span>
+</div>
+</div>
+
+</aside>
+
+<div id="stage">
+<div class="toolbar iconbar" id="toolbar">
+<button type="button" data-cmd="undo" title="元に戻す"><span class="ic">↩</span><span class="lb">戻す</span></button>
+<button type="button" data-cmd="redo" title="やり直す"><span class="ic">↪</span><span class="lb">やり直す</span></button>
+<span class="sep"></span>
+<button type="button" data-cmd="bold" title="太字"><span class="ic"><b>B</b></span><span class="lb">太字</span></button>
+<button type="button" data-cmd="italic" title="斜体"><span class="ic"><i>I</i></span><span class="lb">斜体</span></button>
+<button type="button" data-cmd="underline" title="下線"><span class="ic"><u>U</u></span><span class="lb">下線</span></button>
+<select id="headingSelect" title="見出し">
+<option value="">見出し</option>
+<option value="h1">見出し1</option>
+<option value="h2">見出し2</option>
+<option value="h3">見出し3</option>
+<option value="p">通常の文章</option>
+</select>
+<select id="fontSizeSelect" title="文字サイズ">
+<option value="">文字サイズ</option>
+<option value="12px">12</option>
+<option value="14px">14</option>
+<option value="16px">16</option>
+<option value="18px">18</option>
+<option value="20px">20</option>
+<option value="24px">24</option>
+<option value="28px">28</option>
+<option value="32px">32</option>
+</select>
+<label>文字色 <input type="color" id="foreColor" value="#ffffff"></label>
+<label>背景色 <input type="color" id="backColor" value="#16205e"></label>
+<span class="sep"></span>
+<button type="button" data-cmd="insertUnorderedList" title="箇条書き"><span class="ic">•≡</span><span class="lb">箇条書き</span></button>
+<button type="button" data-cmd="insertOrderedList" title="番号付きリスト"><span class="ic">1≡</span><span class="lb">番号付き</span></button>
+<span class="sep"></span>
+<button type="button" data-align="left" title="左揃え"><span class="ic">⬅</span><span class="lb">左揃え</span></button>
+<button type="button" data-align="center" title="中央揃え"><span class="ic">↔</span><span class="lb">中央</span></button>
+<button type="button" data-align="right" title="右揃え"><span class="ic">➡</span><span class="lb">右揃え</span></button>
+<button type="button" data-align="justify" title="両端揃え"><span class="ic">☰</span><span class="lb">両端</span></button>
+<button type="button" data-indent="-1" title="字下げを減らす"><span class="ic">⇤</span><span class="lb">字下げ−</span></button>
+<button type="button" data-indent="1" title="字下げを増やす"><span class="ic">⇥</span><span class="lb">字下げ＋</span></button>
+<span class="sep"></span>
+<button type="button" id="tableBtn" title="表を挿入"><span class="ic">▦</span><span class="lb">表</span></button>
+<button type="button" id="imageBtn" title="画像を挿入"><span class="ic">🖼</span><span class="lb">画像</span></button>
+<button type="button" id="linkBtn" title="リンクを挿入・編集"><span class="ic">🔗</span><span class="lb">リンク</span></button>
+<button type="button" id="hrBtn" title="水平線を挿入"><span class="ic">―</span><span class="lb">水平線</span></button>
+<button type="button" id="foldBtn" title="折りたたみを挿入"><span class="ic">▸</span><span class="lb">折りたたみ</span></button>
+</div>
+
+<div id="searchBar">
+<span>検索:</span>
+<input type="text" id="searchInput" placeholder="探す文字">
+<input type="text" id="replaceInput" placeholder="置き換える文字">
+<button type="button" id="searchNextBtn">次を検索</button>
+<button type="button" id="replaceOneBtn">置換</button>
+<button type="button" id="replaceAllBtn">すべて置換</button>
+<span id="searchInfo"></span>
+<button type="button" id="searchCloseBtn">閉じる</button>
+</div>
+
+<div id="linkBar">
+<span>リンク:</span>
+<span class="url" id="linkBarUrl"></span>
+<button type="button" id="linkBarEdit">リンクを編集</button>
+</div>
+
+<div id="imageBar">
+<span>画像:</span>
+<span class="group">配置
+<button type="button" data-place="left">左</button>
+<button type="button" data-place="center">中央</button>
+<button type="button" data-place="right">右</button>
+<button type="button" data-place="float-left">左回り込み</button>
+<button type="button" data-place="float-right">右回り込み</button>
+</span>
+<label>サイズ
+<input type="range" id="imageSize" min="10" max="100" value="100">
+<span id="imageSizeVal">100%</span>
+</label>
+<span class="group">重ね文字
+<input type="text" id="overlayText" placeholder="画像の上の文字">
+<select id="overlayPos" title="重ね文字の位置">
+<option value="top">上</option>
+<option value="center" selected>中央</option>
+<option value="bottom">下</option>
+</select>
+<input type="color" id="overlayColor" value="#ffffff" title="重ね文字の色">
+<input type="range" id="overlaySize" min="12" max="72" value="24" title="重ね文字のサイズ">
+<span id="overlaySizeVal">24px</span>
+<button type="button" id="overlayRemoveBtn">重ね文字を外す</button>
+</span>
+<span class="group">背景透明化
+<label>許容範囲
+<input type="range" id="transparentTol" min="0" max="100" value="20">
+<span id="transparentTolVal">20</span>
+</label>
+<button type="button" id="transparentBtn">白背景を透明化</button>
+</span>
+</div>
+
+<div id="tableBar">
+<span>表:</span>
+<button type="button" id="rowAddBtn">行を追加</button>
+<button type="button" id="rowDelBtn">行を削除</button>
+<button type="button" id="colAddBtn">列を追加</button>
+<button type="button" id="colDelBtn">列を削除</button>
+<label>セル背景色 <input type="color" id="cellColor" value="#16205e"></label>
+<button type="button" id="cellColorClearBtn">背景色を消す</button>
+<button type="button" id="tableBorderBtn">枠線の有無</button>
+</div>
+
+<main id="workspace">
+<section class="panel active" id="panel-body">
+<iframe id="editorFrame" title="本文編集"></iframe>
+</section>
+
+<section class="panel" id="panel-source">
+<div class="panel-head">
+<span>HTML全体を直接編集できます。本文タブへ戻ると反映されます。</span>
+</div>
+<textarea class="code" id="sourceText" spellcheck="false" aria-label="HTMLソース"></textarea>
+</section>
+
+<section class="panel" id="panel-css">
+<div class="panel-head">
+<label>style要素
+<select id="cssSelect" aria-label="編集するstyle要素"></select>
+</label>
+<button type="button" id="addCssBtn">styleを追加</button>
+<span class="note">編集は本文プレビューへすぐ反映されます。</span>
+</div>
+<textarea class="code" id="cssText" spellcheck="false" aria-label="CSS"></textarea>
+</section>
+
+<section class="panel" id="panel-js">
+<div class="panel-head">
+<label>script要素
+<select id="jsSelect" aria-label="編集するscript要素"></select>
+</label>
+<button type="button" id="addJsBtn">scriptを追加</button>
+<span class="note">編集は保存結果へ反映されます。編集中は実行しません。</span>
+</div>
+<textarea class="code" id="jsText" spellcheck="false" aria-label="JavaScript"></textarea>
+</section>
+
+<div id="dropOverlay">HTMLファイルをここへ落としてください</div>
+</main>
+</div><!-- /stage -->
+</div><!-- /layout -->
+
+<div id="modalBack" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+<div class="modal">
+<h2 id="linkModalTitle">リンクを編集</h2>
+<label>表示文字
+<input type="text" id="linkTextInput" autocomplete="off">
+</label>
+<label>URL
+<input type="text" id="linkUrlInput" autocomplete="off" placeholder="URLを入力">
+</label>
+<p class="note" id="linkModalNote"></p>
+<div class="row">
+<button type="button" class="danger" id="linkRemoveBtn">リンクを外す</button>
+<button type="button" id="linkCancelBtn">キャンセル</button>
+<button type="button" class="primary" id="linkApplyBtn">反映する</button>
+</div>
+</div>
+</div>
+
+<div id="pageModalBack" role="dialog" aria-modal="true" aria-labelledby="pageModalTitle">
+<div class="modal">
+<h2 id="pageModalTitle">ページ設定</h2>
+<label>ページのタイトル
+<input type="text" id="pageTitleInput" autocomplete="off">
+</label>
+<label>背景色
+<input type="color" id="pageBgColor" value="#ffffff" style="height:38px;padding:2px;">
+</label>
+<label>グラデーション背景
+<select id="pageGradient" style="display:block;width:100%;margin-top:5px;background:#060b41;color:#ffffff;border:1px solid #46579f;border-radius:7px;padding:9px 10px;font-size:15px;">
+<option value="">なし</option>
+<option value="linear-gradient(180deg,#060b41,#16205e)">紺のグラデーション</option>
+<option value="linear-gradient(180deg,#ffeef5,#ffd6e7)">桜色グラデーション</option>
+<option value="linear-gradient(180deg,#e8f6ff,#bfe3ff)">空色グラデーション</option>
+<option value="linear-gradient(180deg,#fff7e0,#ffe3a3)">夕焼けグラデーション</option>
+<option value="linear-gradient(135deg,#0f2027,#2c5364)">深海グラデーション</option>
+</select>
+</label>
+<p class="note">背景画像はファイルから選んで埋め込めます。</p>
+<div class="row">
+<button type="button" class="danger" id="pageBgClearBtn">背景を消す</button>
+<button type="button" id="pageBgImageBtn">背景画像を選ぶ</button>
+<button type="button" id="pageCancelBtn">キャンセル</button>
+<button type="button" class="primary" id="pageApplyBtn">反映する</button>
+</div>
+</div>
+</div>
+
+<input type="file" id="fileInput" accept=".html,.htm,text/html" hidden>
+<input type="file" id="imageInput" accept="image/*" hidden>
+<input type="file" id="bgImageInput" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* ================================================================
+編集職人 本体
+================================================================
+状態は次の3つで持ちます。
+state.prefix … <!DOCTYPE> から <body...> まで
+state.suffix … </body> から最後まで
+iframeのbody … 編集中の本文（保存時に取り出す）
+CSSタブは prefix 内の <style> の中身を書き換えます。
+JavaScriptタブは prefix / 本文 / suffix の <script> の
+中身を書き換えます。
+================================================================ */
+
+var LS_KEY = 'henshu-shokunin-draft-v1';
+var VERSION = 'Ver.20261211.1.2';
+
+var state = {
+fileName: 'index.html',
+prefix: '',
+suffix: '',
+tab: 'body',
+dirty: false,
+cssIndex: 0,
+jsKey: ''
+};
+
+var frame = document.getElementById('editorFrame');
+var editorWin = null;
+var editorDoc = null;
+var savedRange = null;
+var currentAnchor = null;
+var currentLabelNode = null;
+var modalLabelIndex = -1;
+var modalAnchor = null;
+var autosaveTimer = null;
+var restoring = false;
+
+var BLANK_PREFIX =
+'<!DOCTYPE html>\n' +
+'<html lang="ja">\n' +
+'<head>\n' +
+'<meta charset="utf-8">\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+'<title>新しいページ</title>\n' +
+'<style>\n' +
+'body { font-family: sans-serif; line-height: 1.7; margin: 24px; color: #222222;}\n' +
+'h1 { font-size: 28px;}\n' +
+'a { color: #2456c8;}\n' +
+'table { border-collapse: collapse;}\n' +
+'td, th { border: 1px solid #999999; padding: 6px 10px;}\n' +
+'</style>\n' +
+'</head>\n' +
+'<body>\n';
+var BLANK_BODY =
+'<h1>新しいページ</h1>\n' +
+'<p>ここに文章を書きます。</p>\n';
+var BLANK_SUFFIX = '\n</body>\n</html>\n';
+
+/* 編集画面だけに付けるCSS。保存結果には入りません。
+・detailsの開閉ボタンの見た目
+・canvasがクリックを邪魔しないようにする
+（ポータルの星空・黒猫canvas対策） */
+var EDITOR_CSS =
+'body { outline: none; min-height: 100vh;}\n' +
+'a { cursor: text;}\n' +
+'summary { cursor: text;}\n' +
+'canvas { pointer-events: none!important;}\n' +
+'script, style { display: none!important;}\n' +
+'img { max-width: 100%; cursor: pointer;}\n' +
+'.henshu-selected { outline: 3px solid #ffd98a; outline-offset: 2px;}\n' +
+'.henshu-overlay-text { cursor: text;}\n' +
+'.henshu-toggle {\n' +
+' display: inline-block; width: 26px; height: 26px;\n' +
+' margin-right: 6px; padding: 0; vertical-align: middle;\n' +
+' background: rgba(70, 87, 159, 0.25); color: inherit;\n' +
+' border: 1px solid rgba(125, 148, 216, 0.8);\n' +
+' border-radius: 6px; font-size: 14px; line-height: 1;\n' +
+' cursor: pointer;\n' +
+'}\n';
+
+/* ------------------------------------------------------------
+小さな道具
+------------------------------------------------------------ */
+function $(id) { return document.getElementById(id);}
+
+function setStatus(text) {
+$('status').textContent = text || '';
+}
+
+function markDirty() {
+state.dirty = true;
+setStatus('編集中（下書きは自動保存されます）');
+scheduleAutosave();
+}
+
+function escapeHtml(text) {
+return String(text)
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+
+/* ------------------------------------------------------------
+HTML文字列の走査
+コメントと script/style の中身を飛ばしながら、
+目的のタグの位置を探します。ポータルの冒頭コメントに
+<details> や <style> という文字が入っていても
+誤認しないための仕組みです。
+------------------------------------------------------------ */
+
+/* 開始タグの終わり（> の次）の位置を返す。属性値の中の
+> を避けるため、引用符の中は飛ばします。 */
+function findTagEnd(html, start) {
+var quote = '';
+for (var i = start; i < html.length; i++) {
+var ch = html.charAt(i);
+if (quote) {
+if (ch === quote) quote = '';
+} else if (ch === '"' || ch === "'") {
+quote = ch;
+} else if (ch === '>') {
+return i + 1;
+}
+}
+return html.length;
+}
+
+/* start位置が <tagname の形かどうか（単語境界つき） */
+function startsWithTag(html, start, tagName) {
+var head = '<' + tagName;
+if (html.substr(start, head.length).toLowerCase()!== head) return false;
+var next = html.charAt(start + head.length);
+return next === '' || /[\s>/]/.test(next);
+}
+
+/* script/style/textarea/title の要素を1つ読み飛ばす。
+戻り値は要素全体の終わりの位置。 */
+function skipRawElement(html, start, tagName) {
+var openEnd = findTagEnd(html, start);
+var close = '</' + tagName;
+var idx = html.toLowerCase().indexOf(close, openEnd);
+if (idx < 0) return html.length;
+return findTagEnd(html, idx);
+}
+
+var RAW_TAGS = ['script', 'style', 'textarea', 'title'];
+
+/* html の中から tagName 要素を全部集める。
+各要素について、開始位置・中身の範囲・属性文字列・
+中身そのものを返します。 */
+function findElements(html, tagName) {
+var results = [];
+var lower = html.toLowerCase();
+var i = 0;
+while (i < html.length) {
+var lt = html.indexOf('<', i);
+if (lt < 0) break;
+if (html.substr(lt, 4) === '<!--') {
+var commentEnd = html.indexOf('-->', lt + 4);
+i = commentEnd < 0? html.length: commentEnd + 3;
+continue;
+}
+var matchedRaw = null;
+for (var r = 0; r < RAW_TAGS.length; r++) {
+if (startsWithTag(html, lt, RAW_TAGS[r])) { matchedRaw = RAW_TAGS[r]; break;}
+}
+if (matchedRaw) {
+var openEnd = findTagEnd(html, lt);
+var closeIdx = lower.indexOf('</' + matchedRaw, openEnd);
+var elemEnd = closeIdx < 0? html.length: findTagEnd(html, closeIdx);
+if (matchedRaw === tagName) {
+results.push({
+start: lt,
+innerStart: openEnd,
+innerEnd: closeIdx < 0? html.length: closeIdx,
+end: elemEnd,
+attrs: html.substring(lt + matchedRaw.length + 1, Math.max(lt + matchedRaw.length + 1, openEnd - 1)),
+inner: html.substring(openEnd, closeIdx < 0? html.length: closeIdx)
+});
+}
+i = elemEnd;
+continue;
+}
+i = lt + 1;
+}
+return results;
+}
+
+/* HTML全体を prefix（body開始タグまで）／bodyの中身／
+suffix（body終了タグから）に分ける。 */
+function splitHTML(text) {
+var i = 0;
+var bodyOpenStart = -1;
+var bodyOpenEnd = -1;
+while (i < text.length) {
+var lt = text.indexOf('<', i);
+if (lt < 0) break;
+if (text.substr(lt, 4) === '<!--') {
+var commentEnd = text.indexOf('-->', lt + 4);
+i = commentEnd < 0? text.length: commentEnd + 3;
+continue;
+}
+var raw = null;
+for (var r = 0; r < RAW_TAGS.length; r++) {
+if (startsWithTag(text, lt, RAW_TAGS[r])) { raw = RAW_TAGS[r]; break;}
+}
+if (raw) { i = skipRawElement(text, lt, raw); continue;}
+if (startsWithTag(text, lt, 'body')) {
+bodyOpenStart = lt;
+bodyOpenEnd = findTagEnd(text, lt);
+break;
+}
+i = lt + 1;
+}
+if (bodyOpenStart < 0) {
+/* bodyタグが無い断片は、白紙の型に入れる */
+return { prefix: BLANK_PREFIX, body: text, suffix: BLANK_SUFFIX};
+}
+/* body終了タグを探す（script等の中身は飛ばす） */
+var j = bodyOpenEnd;
+var bodyCloseStart = -1;
+while (j < text.length) {
+var lt2 = text.indexOf('<', j);
+if (lt2 < 0) break;
+if (text.substr(lt2, 4) === '<!--') {
+var ce = text.indexOf('-->', lt2 + 4);
+j = ce < 0? text.length: ce + 3;
+continue;
+}
+var raw2 = null;
+for (var r2 = 0; r2 < RAW_TAGS.length; r2++) {
+if (startsWithTag(text, lt2, RAW_TAGS[r2])) { raw2 = RAW_TAGS[r2]; break;}
+}
+if (raw2) { j = skipRawElement(text, lt2, raw2); continue;}
+if (text.substr(lt2, 7).toLowerCase() === '</body>') {
+bodyCloseStart = lt2;
+break;
+}
+j = lt2 + 1;
+}
+if (bodyCloseStart < 0) {
+return {
+prefix: text.substring(0, bodyOpenEnd),
+body: text.substring(bodyOpenEnd),
+suffix: '\n</body>\n</html>\n'
+};
+}
+return {
+prefix: text.substring(0, bodyOpenEnd),
+body: text.substring(bodyOpenEnd, bodyCloseStart),
+suffix: text.substring(bodyCloseStart)
+};
+}
+
+/* 開始タグの属性文字列を {名前: 値} にする */
+function parseAttrs(attrText) {
+var attrs = {};
+var re = /([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+var m;
+while ((m = re.exec(attrText))!== null) {
+var value = m[2]!== undefined? m[2]
+: (m[3]!== undefined? m[3]
+: (m[4]!== undefined? m[4]: ''));
+attrs[m[1].toLowerCase()] = value;
+}
+return attrs;
+}
+
+/* prefix から <html...> と <body...> の属性を取り出す */
+function extractTagAttrs(prefix, tagName) {
+var i = 0;
+while (i < prefix.length) {
+var lt = prefix.indexOf('<', i);
+if (lt < 0) break;
+if (prefix.substr(lt, 4) === '<!--') {
+var ce = prefix.indexOf('-->', lt + 4);
+i = ce < 0? prefix.length: ce + 3;
+continue;
+}
+if (startsWithTag(prefix, lt, tagName)) {
+var end = findTagEnd(prefix, lt);
+return parseAttrs(prefix.substring(lt + tagName.length + 1, Math.max(lt + tagName.length + 1, end - 1)));
+}
+i = lt + 1;
+}
+return {};
+}
+
+/* ------------------------------------------------------------
+iframe（本文編集画面）の初期化
+------------------------------------------------------------ */
+function initEditor() {
+editorWin = frame.contentWindow;
+editorDoc = frame.contentDocument;
+editorDoc.open();
+editorDoc.write(
+'<!DOCTYPE html>\n<html lang="ja"><head><meta charset="utf-8">' +
+'<style id="henshu-page-style"></style>' +
+'<style id="henshu-editor-style">' + EDITOR_CSS + '</style>' +
+'</head><body></body></html>'
+);
+editorDoc.close();
+editorDoc.body.setAttribute('contenteditable', 'true');
+editorDoc.body.setAttribute('spellcheck', 'false');
+
+editorDoc.addEventListener('input', function (event) {
+decorateDetails();
+updateCharCount();
+var t = event.target;
+if (t && t.classList && t.classList.contains('henshu-overlay-text')) {
+$('overlayText').value = t.textContent;
+}
+markDirty();
+});
+editorDoc.addEventListener('click', onEditorClick, true);
+editorDoc.addEventListener('keyup', function () { saveRange(); updateLinkBar(); updateTableBar();});
+editorDoc.addEventListener('mouseup', function () { saveRange(); updateLinkBar(); updateTableBar();});
+if (editorDoc.addEventListener) {
+editorDoc.addEventListener('selectionchange', function () {
+saveRange();
+updateLinkBar();
+updateTableBar();
+});
+}
+}
+
+/* 開いたページのCSSをiframeへ写す。CSSタブで編集する
+たびに呼ぶので、プレビューへすぐ反映されます。 */
+function applyPreviewStyles() {
+if (!editorDoc) return;
+var styles = findElements(state.prefix, 'style');
+var css = styles.map(function (s) { return s.inner;}).join('\n');
+var el = editorDoc.getElementById('henshu-page-style');
+if (el) el.textContent = css;
+}
+
+/* html/body の属性（class・style等）をiframe側へ写す */
+function applyTagAttrs() {
+if (!editorDoc) return;
+var htmlAttrs = extractTagAttrs(state.prefix, 'html');
+var bodyAttrs = extractTagAttrs(state.prefix, 'body');
+var root = editorDoc.documentElement;
+var body = editorDoc.body;
+['class', 'id', 'style', 'lang', 'dir'].forEach(function (name) {
+if (htmlAttrs[name]) root.setAttribute(name, htmlAttrs[name]);
+else root.removeAttribute(name);
+});
+['class', 'id', 'style', 'lang', 'dir'].forEach(function (name) {
+if (bodyAttrs[name]) body.setAttribute(name, bodyAttrs[name]);
+else body.removeAttribute(name);
+});
+body.setAttribute('contenteditable', 'true');
+body.setAttribute('spellcheck', 'false');
+}
+
+/* details の summary に開閉ボタンを付ける。
+ボタンは編集画面だけのもので、保存時に取り除きます。
+元の open 状態は data 属性に覚えておき、保存時に
+元へ戻します（編集画面で開いただけでは、保存結果が
+「開いた状態」になりません）。 */
+function decorateDetails() {
+if (!editorDoc) return;
+var list = editorDoc.querySelectorAll('details');
+Array.prototype.forEach.call(list, function (details) {
+if (!details.hasAttribute('data-henshu-original-open')) {
+details.setAttribute('data-henshu-original-open', details.open? '1': '0');
+}
+var summary = null;
+for (var i = 0; i < details.children.length; i++) {
+if (details.children[i].tagName.toLowerCase() === 'summary') {
+summary = details.children[i];
+break;
+}
+}
+if (!summary) return;
+var btn = summary.querySelector('.henshu-toggle');
+if (!btn) {
+btn = editorDoc.createElement('button');
+btn.type = 'button';
+btn.className = 'henshu-ui henshu-toggle';
+btn.setAttribute('contenteditable', 'false');
+btn.title = '開く／閉じる';
+summary.insertBefore(btn, summary.firstChild);
+}
+btn.textContent = details.open? '▾': '▸';
+});
+}
+
+/* 保存用にbodyの中身を取り出す。
+編集画面だけのボタンと覚え書き属性を取り除き、
+details の open を元の状態へ戻します。 */
+function cleanBodyHTML() {
+if (!editorDoc) return '';
+var clone = editorDoc.body.cloneNode(true);
+var selected = clone.querySelectorAll('.henshu-selected');
+Array.prototype.forEach.call(selected, function (el) {
+el.classList.remove('henshu-selected');
+if (!el.className) el.removeAttribute('class');
+});
+var ui = clone.querySelectorAll('.henshu-ui');
+Array.prototype.forEach.call(ui, function (el) {
+if (el.parentNode) el.parentNode.removeChild(el);
+});
+var list = clone.querySelectorAll('details');
+Array.prototype.forEach.call(list, function (details) {
+var original = details.getAttribute('data-henshu-original-open');
+if (original!== null) {
+if (original === '1') details.setAttribute('open', '');
+else details.removeAttribute('open');
+details.removeAttribute('data-henshu-original-open');
+}
+});
+return clone.innerHTML;
+}
+
+function assembleHTML() {
+return state.prefix + cleanBodyHTML() + state.suffix;
+}
+
+/* ------------------------------------------------------------
+ファイルの読み込み・新規・保存
+------------------------------------------------------------ */
+function loadHTMLText(text, fileName) {
+var parts = splitHTML(text);
+state.prefix = parts.prefix;
+state.suffix = parts.suffix;
+state.fileName = fileName || 'index.html';
+state.cssIndex = 0;
+state.jsKey = '';
+applyTagAttrs();
+applyPreviewStyles();
+editorDoc.body.innerHTML = parts.body;
+decorateDetails();
+currentAnchor = null;
+currentImage = null;
+currentCell = null;
+$('imageBar').className = '';
+$('tableBar').className = '';
+updateLinkBar();
+updateCharCount();
+$('fileName').textContent = state.fileName;
+if (!restoring) {
+state.dirty = false;
+setStatus('開きました');
+scheduleAutosave();
+}
+}
+
+function newDocument() {
+if (state.dirty &&!window.confirm('編集中の内容があります。新規作成してよいですか？')) return;
+loadHTMLText(BLANK_PREFIX + BLANK_BODY + BLANK_SUFFIX, 'index.html');
+switchTab('body');
+setStatus('新しいページです');
+}
+
+function openFile(file) {
+if (!file) return;
+if (state.dirty &&!window.confirm('編集中の内容があります。別のファイルを開いてよいですか？')) return;
+var reader = new FileReader();
+reader.onload = function () {
+loadHTMLText(String(reader.result || ''), file.name);
+switchTab('body');
+};
+reader.onerror = function () {
+setStatus('ファイルを開けませんでした');
+};
+reader.readAsText(file);
+}
+
+function saveDocument() {
+var text;
+if (state.tab === 'source') {
+text = $('sourceText').value;
+/* 保存と同時に、編集画面側へも反映しておく */
+loadHTMLText(text, state.fileName);
+$('sourceText').value = text;
+} else {
+text = assembleHTML();
+}
+var blob = new Blob([text], { type: 'text/html;charset=utf-8'});
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = state.fileName || 'index.html';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(function () { URL.revokeObjectURL(url);}, 1000);
+state.dirty = false;
+setStatus('保存しました（' + state.fileName + '）');
+scheduleAutosave();
+}
+
+/* ------------------------------------------------------------
+下書きの自動保存（localStorage）
+------------------------------------------------------------ */
+function scheduleAutosave() {
+if (restoring) return;
+if (autosaveTimer) clearTimeout(autosaveTimer);
+autosaveTimer = setTimeout(saveDraft, 600);
+}
+
+function saveDraft() {
+try {
+var draft = {
+fileName: state.fileName,
+tab: state.tab,
+prefix: state.prefix,
+body: cleanBodyHTML(),
+suffix: state.suffix,
+sourceText: state.tab === 'source'? $('sourceText').value: null
+};
+localStorage.setItem(LS_KEY, JSON.stringify(draft));
+} catch (e) {
+/* 容量不足などでは黙って諦める（編集自体は続く） */
+}
+}
+
+function restoreDraft() {
+try {
+var raw = localStorage.getItem(LS_KEY);
+if (!raw) return false;
+var draft = JSON.parse(raw);
+if (!draft || typeof draft.prefix!== 'string') return false;
+restoring = true;
+if (draft.sourceText) {
+loadHTMLText(draft.sourceText, draft.fileName || 'index.html');
+$('sourceText').value = draft.sourceText;
+} else {
+loadHTMLText(
+draft.prefix + (draft.body || '') + (draft.suffix || ''),
+draft.fileName || 'index.html'
+);
+}
+restoring = false;
+state.dirty = false;
+switchTab(draft.tab || 'body');
+setStatus('前回の下書きを開きました');
+return true;
+} catch (e) {
+restoring = false;
+return false;
+}
+}
+
+/* ------------------------------------------------------------
+選択範囲の保持（ツールバーを押しても選択が消えない用）
+------------------------------------------------------------ */
+function saveRange() {
+if (!editorWin ||!editorDoc) return;
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0) {
+var range = sel.getRangeAt(0);
+if (editorDoc.body.contains(range.commonAncestorContainer)) {
+savedRange = range.cloneRange();
+}
+}
+}
+
+function restoreRange() {
+if (!editorWin ||!savedRange) return false;
+editorWin.focus();
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+try {
+sel.addRange(savedRange);
+return true;
+} catch (e) {
+return false;
+}
+}
+
+function exec(command, value) {
+restoreRange();
+var ok = false;
+try {
+if (editorDoc.execCommand) {
+try { editorDoc.execCommand('styleWithCSS', false, true);} catch (e) {}
+ok = editorDoc.execCommand(command, false, value);
+}
+} catch (e) {
+ok = false;
+}
+saveRange();
+if (ok) markDirty();
+return ok;
+}
+
+/* 選択範囲へHTMLを差し込む（表・画像・リンク用） */
+function insertHTMLAtSelection(html) {
+restoreRange();
+var ok = false;
+try {
+if (editorDoc.execCommand) {
+ok = editorDoc.execCommand('insertHTML', false, html);
+}
+} catch (e) {
+ok = false;
+}
+if (!ok) {
+var sel = editorWin.getSelection();
+if (!sel || sel.rangeCount === 0) return false;
+var range = sel.getRangeAt(0);
+range.deleteContents();
+var fragment = range.createContextualFragment
+? range.createContextualFragment(html)
+: null;
+if (!fragment) return false;
+var last = fragment.lastChild;
+range.insertNode(fragment);
+if (last) {
+range.setStartAfter(last);
+range.collapse(true);
+sel.removeAllRanges();
+sel.addRange(range);
+}
+}
+saveRange();
+markDirty();
+return true;
+}
+
+/* ------------------------------------------------------------
+リンク編集
+------------------------------------------------------------ */
+function anchorOf(node) {
+var el = node && node.nodeType === 1? node: (node? node.parentNode: null);
+while (el && el!== editorDoc.body) {
+if (el.tagName && el.tagName.toLowerCase() === 'a') return el;
+el = el.parentNode;
+}
+return null;
+}
+
+/* リンクの「表示文字」として編集するテキストノードを探す。
+ポータルの項目リンクは <a><b>題名</b><br><span>説明</span></a>
+の形なので、最初の太字（無ければ最初の文字）だけを
+書き換え、説明文などの構造は壊しません。 */
+function labelTextNode(anchor, preferredNode) {
+var strong = null;
+if (preferredNode && anchor.contains(preferredNode)) {
+var el = preferredNode.nodeType === 1 ? preferredNode : preferredNode.parentNode;
+while (el && el !== anchor) {
+if (el.tagName && /^(B|STRONG)$/.test(el.tagName)) { strong = el; break; }
+el = el.parentNode;
+}
+}
+if (!strong) strong = anchor.querySelector('b, strong');
+var root = strong || anchor;
+var walker = editorDoc.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+var node;
+while ((node = walker.nextNode())!== null) {
+if (node.nodeValue && node.nodeValue.trim()!== '') return node;
+}
+return null;
+}
+
+function updateLinkBar() {
+var bar = $('linkBar');
+var anchor = null;
+if (editorWin) {
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0) {
+anchor = anchorOf(sel.getRangeAt(0).commonAncestorContainer);
+}
+}
+if (!anchor && currentAnchor && editorDoc && editorDoc.body.contains(currentAnchor)) {
+anchor = currentAnchor;
+}
+currentAnchor = anchor;
+if (anchor && state.tab === 'body') {
+$('linkBarUrl').textContent = anchor.getAttribute('href') || '(URLなし)';
+bar.className = 'show';
+} else {
+bar.className = '';
+}
+}
+
+function onEditorClick(event) {
+var toggle = event.target && event.target.closest
+? event.target.closest('.henshu-toggle')
+: null;
+if (toggle) {
+event.preventDefault();
+event.stopPropagation();
+var details = toggle.closest('details');
+if (details) {
+details.open =!details.open;
+toggle.textContent = details.open? '▾': '▸';
+}
+return;
+}
+var overlayEl = event.target && event.target.closest
+? event.target.closest('.henshu-overlay-text')
+: null;
+if (overlayEl) {
+var wrapEl = overlayEl.parentNode;
+var wrapImg = wrapEl ? wrapEl.querySelector('img') : null;
+if (wrapImg) selectImage(wrapImg);
+setTimeout(updateTableBar, 0);
+return;
+}
+var imgEl = event.target && event.target.closest
+? event.target.closest('img')
+: null;
+if (imgEl) {
+event.preventDefault();
+selectImage(imgEl);
+setTimeout(updateTableBar, 0);
+return;
+}
+selectImage(null);
+var anchor = anchorOf(event.target);
+if (anchor) {
+/* リンクを押しても遷移させない。本文の文字は
+そのまま編集でき、URL変更はリンクバーから行う。 */
+event.preventDefault();
+currentAnchor = anchor;
+currentLabelNode = event.target;
+updateLinkBar();
+setTimeout(function () { updateLinkBar(); updateTableBar(); }, 0);
+} else {
+currentAnchor = null;
+currentLabelNode = null;
+setTimeout(function () { updateLinkBar(); updateTableBar(); }, 0);
+}
+}
+
+function openLinkModal(anchor, preferredNode) {
+saveRange();
+modalAnchor = anchor || null;
+var textInput = $('linkTextInput');
+var urlInput = $('linkUrlInput');
+var note = $('linkModalNote');
+if (anchor) {
+var node = labelTextNode(anchor, preferredNode || currentLabelNode);
+modalLabelIndex = -1;
+if (node) {
+var allWalker = editorDoc.createTreeWalker(anchor, NodeFilter.SHOW_TEXT, null);
+var idx = 0;
+var tn;
+while ((tn = allWalker.nextNode()) !== null) {
+if (tn === node) { modalLabelIndex = idx; break; }
+idx++;
+}
+}
+textInput.value = node? node.nodeValue.trim(): '';
+urlInput.value = anchor.getAttribute('href') || '';
+note.textContent = anchor.querySelector('b, strong')
+? '題名の文字とURLを変更します。説明文はそのまま残ります。'
+: '表示文字とURLを変更します。';
+$('linkRemoveBtn').style.display = '';
+} else {
+var sel = editorWin.getSelection();
+textInput.value = sel? String(sel.toString() || ''): '';
+urlInput.value = '';
+note.textContent = '選択中の文字にリンクを付けます。選択が無ければ新しいリンクを入れます。';
+$('linkRemoveBtn').style.display = 'none';
+}
+$('modalBack').className = 'show';
+urlInput.focus();
+}
+
+function closeLinkModal() {
+$('modalBack').className = '';
+modalAnchor = null;
+if (editorWin) editorWin.focus();
+}
+
+function applyLinkModal() {
+var text = $('linkTextInput').value;
+var url = $('linkUrlInput').value.trim();
+if (modalAnchor) {
+var clone = modalAnchor.cloneNode(true);
+if (url) clone.setAttribute('href', url);
+else clone.removeAttribute('href');
+/* 表示文字は、元の前後の空白（字下げ）を残して置き換える */
+var walkerDoc = clone.ownerDocument;
+var walker = walkerDoc.createTreeWalker(clone, NodeFilter.SHOW_TEXT, null);
+var node = null;
+var found;
+var textIndex = 0;
+while ((found = walker.nextNode()) !== null) {
+if (modalLabelIndex >= 0 && textIndex === modalLabelIndex) { node = found; break; }
+if (modalLabelIndex < 0 && !node && found.nodeValue && found.nodeValue.trim() !== '') node = found;
+textIndex++;
+}
+if (node) {
+var m = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+node.nodeValue = (m? m[1]: '') + text + (m? m[3]: '');
+} else if (text) {
+clone.insertBefore(walkerDoc.createTextNode(text), clone.firstChild);
+}
+/* 元に戻す（undo）が効くよう、差し替えはinsertHTMLで行う */
+var range = editorDoc.createRange();
+range.selectNode(modalAnchor);
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+savedRange = range.cloneRange();
+var replaced = false;
+try {
+if (editorDoc.execCommand) {
+replaced = editorDoc.execCommand('insertHTML', false, clone.outerHTML);
+}
+} catch (e) {
+replaced = false;
+}
+if (!replaced && modalAnchor.parentNode) {
+modalAnchor.parentNode.replaceChild(clone, modalAnchor);
+}
+markDirty();
+} else {
+if (!url) {
+setStatus('URLを入れてください');
+return;
+}
+restoreRange();
+var sel2 = editorWin.getSelection();
+var selected = sel2? String(sel2.toString() || ''): '';
+if (selected && (!text || text === selected)) {
+if (!exec('createLink', url)) {
+insertHTMLAtSelection(
+'<a href="' + escapeHtml(url) + '">' + escapeHtml(selected) + '</a>'
+);
+}
+} else {
+insertHTMLAtSelection(
+'<a href="' + escapeHtml(url) + '">' +
+escapeHtml(text || url) + '</a>'
+);
+}
+}
+closeLinkModal();
+updateLinkBar();
+}
+
+function removeLink() {
+if (!modalAnchor ||!modalAnchor.parentNode) {
+closeLinkModal();
+return;
+}
+var parent = modalAnchor.parentNode;
+while (modalAnchor.firstChild) {
+parent.insertBefore(modalAnchor.firstChild, modalAnchor);
+}
+parent.removeChild(modalAnchor);
+markDirty();
+closeLinkModal();
+updateLinkBar();
+}
+
+/* ------------------------------------------------------------
+タブ切替（本文／HTMLソース／CSS／JavaScript）
+------------------------------------------------------------ */
+function switchTab(tab) {
+if (state.tab === 'source' && tab!== 'source') {
+/* ソースの編集を本文側へ反映してから移る */
+loadHTMLText($('sourceText').value, state.fileName);
+}
+state.tab = tab;
+var buttons = document.querySelectorAll('.tabs button');
+Array.prototype.forEach.call(buttons, function (btn) {
+btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab? 'true': 'false');
+});
+['body', 'source', 'css', 'js'].forEach(function (name) {
+$('panel-' + name).className = 'panel' + (name === tab? ' active': '');
+});
+/* 書式ボタンは本文タブでだけ使う */
+var formatControls = document.querySelectorAll(
+'#toolbar [data-cmd], #toolbar [data-align], #toolbar [data-indent], ' +
+'#headingSelect, #fontSizeSelect, ' +
+'#foreColor, #backColor, #tableBtn, #imageBtn, #linkBtn, ' +
+'#hrBtn, #foldBtn, #partsSelect, #pageBtn, #toolbar2 button, #toolbar2 select'
+);
+if (tab !== 'body') {
+$('imageBar').className = '';
+$('tableBar').className = '';
+}
+Array.prototype.forEach.call(formatControls, function (el) {
+el.disabled = tab!== 'body';
+});
+if (tab === 'source') {
+$('sourceText').value = assembleHTML();
+} else if (tab === 'css') {
+renderCssList();
+} else if (tab === 'js') {
+renderJsList();
+}
+updateLinkBar();
+scheduleAutosave();
+}
+
+/* ------------------------------------------------------------
+CSSタブ（head内のstyle要素）
+------------------------------------------------------------ */
+function renderCssList() {
+var styles = findElements(state.prefix, 'style');
+var select = $('cssSelect');
+select.innerHTML = '';
+if (styles.length === 0) {
+var opt = document.createElement('option');
+opt.value = '';
+opt.textContent = '（style要素がありません）';
+select.appendChild(opt);
+$('cssText').value = '';
+$('cssText').disabled = true;
+return;
+}
+$('cssText').disabled = false;
+styles.forEach(function (style, index) {
+var opt = document.createElement('option');
+opt.value = String(index);
+opt.textContent = 'style ' + (index + 1) + '（head内・' + style.inner.length + '文字）';
+select.appendChild(opt);
+});
+if (state.cssIndex >= styles.length) state.cssIndex = styles.length - 1;
+select.value = String(state.cssIndex);
+$('cssText').value = styles[state.cssIndex].inner;
+}
+
+function applyCssEdit() {
+var styles = findElements(state.prefix, 'style');
+var style = styles[state.cssIndex];
+if (!style) return;
+var value = $('cssText').value;
+if (/<\/style/i.test(value)) {
+setStatus('CSSの中に </style> は書けません');
+return;
+}
+state.prefix =
+state.prefix.substring(0, style.innerStart) +
+value +
+state.prefix.substring(style.innerEnd);
+applyPreviewStyles();
+markDirty();
+}
+
+function addCss() {
+var insertAt = state.prefix.toLowerCase().lastIndexOf('</head>');
+var snippet = '<style>\n/* 新しいCSS */\n</style>\n';
+if (insertAt >= 0) {
+state.prefix = state.prefix.substring(0, insertAt) + snippet + state.prefix.substring(insertAt);
+} else {
+/* </head> が無ければ body開始タグの直前へ */
+var bodyAt = state.prefix.toLowerCase().lastIndexOf('<body');
+if (bodyAt >= 0) {
+state.prefix = state.prefix.substring(0, bodyAt) + snippet + state.prefix.substring(bodyAt);
+} else {
+state.prefix += snippet;
+}
+}
+state.cssIndex = findElements(state.prefix, 'style').length - 1;
+applyPreviewStyles();
+renderCssList();
+markDirty();
+}
+
+/* ------------------------------------------------------------
+JavaScriptタブ（script要素の一覧）
+head内・本文内・末尾のscriptを全部並べます。
+------------------------------------------------------------ */
+function collectScripts() {
+var list = [];
+findElements(state.prefix, 'script').forEach(function (script, index) {
+list.push({
+key: 'head:' + index,
+loc: 'head',
+index: index,
+attrs: parseAttrs(script.attrs),
+inner: script.inner
+});
+});
+if (editorDoc) {
+var bodyScripts = editorDoc.querySelectorAll('script');
+Array.prototype.forEach.call(bodyScripts, function (script, index) {
+list.push({
+key: 'body:' + index,
+loc: 'body',
+index: index,
+attrs: {
+src: script.getAttribute('src') || '',
+type: script.getAttribute('type') || ''
+},
+inner: script.textContent || ''
+});
+});
+}
+findElements(state.suffix, 'script').forEach(function (script, index) {
+list.push({
+key: 'suffix:' + index,
+loc: 'suffix',
+index: index,
+attrs: parseAttrs(script.attrs),
+inner: script.inner
+});
+});
+return list;
+}
+
+function scriptLabel(script, number) {
+var where = script.loc === 'head'? 'head内'
+: (script.loc === 'body'? '本文内': '末尾');
+var detail = '';
+if (script.attrs.src) detail = 'src=' + script.attrs.src;
+else if (script.attrs.type) detail = 'type=' + script.attrs.type;
+else detail = script.inner.length + '文字';
+return 'script ' + number + '（' + where + '・' + detail + '）';
+}
+
+function renderJsList() {
+var scripts = collectScripts();
+var select = $('jsSelect');
+select.innerHTML = '';
+if (scripts.length === 0) {
+var opt = document.createElement('option');
+opt.value = '';
+opt.textContent = '（script要素がありません）';
+select.appendChild(opt);
+$('jsText').value = '';
+$('jsText').disabled = true;
+state.jsKey = '';
+return;
+}
+$('jsText').disabled = false;
+scripts.forEach(function (script, i) {
+var opt = document.createElement('option');
+opt.value = script.key;
+opt.textContent = scriptLabel(script, i + 1);
+select.appendChild(opt);
+});
+var current = null;
+scripts.forEach(function (script) {
+if (script.key === state.jsKey) current = script;
+});
+if (!current) {
+current = scripts[0];
+state.jsKey = current.key;
+}
+select.value = current.key;
+$('jsText').value = current.inner;
+if (current.attrs.src) {
+setStatus('外部ファイルを読み込むscriptです。中身を書いても実行されません');
+}
+}
+
+function applyJsEdit() {
+var value = $('jsText').value;
+if (/<\/script/i.test(value)) {
+    setStatus('JavaScriptの中に <\/script> は書けません');
+return;
+}
+var parts = state.jsKey.split(':');
+var loc = parts[0];
+var index = parseInt(parts[1], 10);
+if (loc === 'head' || loc === 'suffix') {
+var target = loc === 'head'? state.prefix: state.suffix;
+var scripts = findElements(target, 'script');
+var script = scripts[index];
+if (!script) return;
+target =
+target.substring(0, script.innerStart) +
+value +
+target.substring(script.innerEnd);
+if (loc === 'head') state.prefix = target;
+else state.suffix = target;
+} else if (loc === 'body' && editorDoc) {
+var bodyScripts = editorDoc.querySelectorAll('script');
+if (!bodyScripts[index]) return;
+bodyScripts[index].textContent = value;
+} else {
+return;
+}
+markDirty();
+}
+
+function addJs() {
+if (!editorDoc) return;
+var script = editorDoc.createElement('script');
+script.textContent = '\n// 新しいJavaScript\n';
+editorDoc.body.appendChild(script);
+state.jsKey = 'body:' + (editorDoc.querySelectorAll('script').length - 1);
+renderJsList();
+markDirty();
+}
+
+/* ------------------------------------------------------------
+ツールバーの操作
+------------------------------------------------------------ */
+function applyFontSize(px) {
+restoreRange();
+var sel = editorWin.getSelection();
+if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+setStatus('文字を選択してからサイズを選んでください');
+return;
+}
+/* styleWithCSS付きのfontSizeをまず試す */
+if (exec('fontSize', px)) return;
+/* 駄目ならspanで包む */
+var range = sel.getRangeAt(0);
+var span = editorDoc.createElement('span');
+span.style.fontSize = px;
+try {
+range.surroundContents(span);
+} catch (e) {
+span.appendChild(range.extractContents());
+range.insertNode(span);
+}
+saveRange();
+markDirty();
+}
+
+function insertTable() {
+var html = '<table border="1" style="border-collapse:collapse;">';
+for (var r = 0; r < 3; r++) {
+html += '<tr>';
+for (var c = 0; c < 3; c++) {
+html += '<td style="border:1px solid #999999;padding:6px 10px;">' +
+(r === 0 && c === 0? '表': '　') + '</td>';
+}
+html += '</tr>';
+}
+html += '</table><p>　</p>';
+insertHTMLAtSelection(html);
+}
+
+function insertImageFile(file) {
+if (!file) return;
+var reader = new FileReader();
+reader.onload = function () {
+var alt = file.name.replace(/\.[^.]+$/, '');
+insertHTMLAtSelection(
+'<img src="' + reader.result + '" alt="' + escapeHtml(alt) +
+'" style="max-width:100%;height:auto;">'
+);
+};
+reader.readAsDataURL(file);
+}
+
+/* ------------------------------------------------------------
+配置（左・中央・右・両端）と字下げ
+選択範囲にかかる段落（ブロック要素）へ適用します。
+------------------------------------------------------------ */
+var BLOCK_SELECTOR = 'p, div, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, summary, figcaption, pre, section, article, header, footer, main, nav, aside';
+
+function blockAncestor(node) {
+var el = node && node.nodeType === 1 ? node : (node ? node.parentNode : null);
+while (el && el !== editorDoc.body) {
+if (el.matches && el.matches(BLOCK_SELECTOR)) return el;
+el = el.parentNode;
+}
+return null;
+}
+
+function selectedBlocks() {
+var sel = editorWin.getSelection();
+var range = null;
+if (sel && sel.rangeCount > 0) {
+var live = sel.getRangeAt(0);
+if (editorDoc.body.contains(live.commonAncestorContainer)) range = live;
+}
+if (!range) {
+restoreRange();
+sel = editorWin.getSelection();
+if (!sel || sel.rangeCount === 0) return [];
+range = sel.getRangeAt(0);
+}
+var blocks = [];
+var all = editorDoc.body.querySelectorAll(BLOCK_SELECTOR);
+Array.prototype.forEach.call(all, function (el) {
+var intersects = false;
+try { intersects = range.intersectsNode(el); } catch (e) { intersects = false; }
+if (intersects) blocks.push(el);
+});
+/* 入れ子では内側の段落だけに適用する */
+blocks = blocks.filter(function (el) {
+return !blocks.some(function (other) {
+return other !== el && el.contains(other);
+});
+});
+if (blocks.length === 0) {
+var single = blockAncestor(range.commonAncestorContainer);
+if (single) blocks.push(single);
+}
+return blocks;
+}
+
+function applyAlignment(align) {
+var blocks = selectedBlocks();
+if (blocks.length === 0) {
+setStatus('配置を変える段落にカーソルを置いてください');
+return false;
+}
+blocks.forEach(function (el) { el.style.textAlign = align; });
+saveRange();
+markDirty();
+return true;
+}
+
+function applyIndent(delta) {
+var blocks = selectedBlocks();
+if (blocks.length === 0) {
+setStatus('字下げする段落にカーソルを置いてください');
+return false;
+}
+blocks.forEach(function (el) {
+var current = parseFloat(el.style.marginLeft) || 0;
+var next = Math.max(0, Math.min(240, current + delta * 24));
+el.style.marginLeft = next ? next + 'px' : '';
+});
+saveRange();
+markDirty();
+return true;
+}
+
+function applyBlockStyle(prop, value) {
+var blocks = selectedBlocks();
+if (blocks.length === 0) {
+setStatus('段落にカーソルを置いてください');
+return false;
+}
+blocks.forEach(function (el) { el.style[prop] = value; });
+saveRange();
+markDirty();
+return true;
+}
+
+/* 選択文字をspanで包んで装飾する（影・縁取り用） */
+function wrapSelectionStyle(styleText, toggleProp) {
+restoreRange();
+var sel = editorWin.getSelection();
+if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+setStatus('装飾する文字を選択してください');
+return false;
+}
+var range = sel.getRangeAt(0);
+/* 既に同じ装飾のspan内なら外す */
+var parent = range.commonAncestorContainer;
+var el = parent.nodeType === 1 ? parent : parent.parentNode;
+while (el && el !== editorDoc.body) {
+if (el.tagName === 'SPAN' && el.style && el.style[toggleProp]) {
+el.style[toggleProp] = '';
+if (!el.getAttribute('style')) {
+var p = el.parentNode;
+while (el.firstChild) p.insertBefore(el.firstChild, el);
+p.removeChild(el);
+}
+markDirty();
+return true;
+}
+el = el.parentNode;
+}
+var span = editorDoc.createElement('span');
+span.setAttribute('style', styleText);
+try {
+range.surroundContents(span);
+} catch (e) {
+span.appendChild(range.extractContents());
+range.insertNode(span);
+}
+saveRange();
+markDirty();
+return true;
+}
+
+/* ------------------------------------------------------------
+画像の選択・配置・サイズ・重ね文字・背景透明化
+------------------------------------------------------------ */
+var currentImage = null;
+
+function overlayWrapOf(img) {
+var p = img && img.parentNode;
+if (p && p.classList && p.classList.contains('henshu-overlay-wrap')) return p;
+return null;
+}
+
+function imageTarget(img) {
+return overlayWrapOf(img) || img;
+}
+
+function overlayTextEl(img) {
+var wrap = overlayWrapOf(img);
+return wrap ? wrap.querySelector('.henshu-overlay-text') : null;
+}
+
+function syncImageBar() {
+if (!currentImage) return;
+var target = imageTarget(currentImage);
+var width = parseFloat(target.style.width);
+if (!width || target.style.width.indexOf('%') < 0) width = 100;
+$('imageSize').value = String(Math.round(width));
+$('imageSizeVal').textContent = Math.round(width) + '%';
+var textEl = overlayTextEl(currentImage);
+if (textEl) {
+$('overlayText').value = textEl.textContent;
+$('overlayPos').value = textEl.getAttribute('data-henshu-pos') || 'center';
+var size = parseFloat(textEl.style.fontSize) || 24;
+$('overlaySize').value = String(size);
+$('overlaySizeVal').textContent = size + 'px';
+if (textEl.style.color) {
+var rgb = textEl.style.color.match(/\d+/g);
+if (rgb && rgb.length >= 3) {
+$('overlayColor').value = '#' + rgb.slice(0, 3).map(function (n) {
+return ('0' + Number(n).toString(16)).slice(-2);
+}).join('');
+}
+}
+} else {
+$('overlayText').value = '';
+}
+}
+
+function selectImage(img) {
+if (editorDoc) {
+var prev = editorDoc.querySelectorAll('.henshu-selected');
+Array.prototype.forEach.call(prev, function (el) {
+el.classList.remove('henshu-selected');
+});
+}
+currentImage = img || null;
+if (currentImage && state.tab === 'body') {
+currentImage.classList.add('henshu-selected');
+$('imageBar').className = 'show';
+syncImageBar();
+} else {
+$('imageBar').className = '';
+}
+}
+
+function setImagePlacement(mode) {
+if (!currentImage) return false;
+var s = imageTarget(currentImage).style;
+s.margin = '';
+s.cssFloat = 'none';
+if (mode === 'left') {
+s.display = 'block'; s.marginLeft = '0'; s.marginRight = 'auto';
+} else if (mode === 'center') {
+s.display = 'block'; s.marginLeft = 'auto'; s.marginRight = 'auto';
+} else if (mode === 'right') {
+s.display = 'block'; s.marginLeft = 'auto'; s.marginRight = '0';
+} else if (mode === 'float-left') {
+s.display = ''; s.cssFloat = 'left'; s.margin = '0 12px 8px 0';
+} else if (mode === 'float-right') {
+s.display = ''; s.cssFloat = 'right'; s.margin = '0 0 8px 12px';
+} else {
+return false;
+}
+markDirty();
+return true;
+}
+
+function setImageSize(pct) {
+if (!currentImage) return false;
+pct = Math.max(10, Math.min(100, Number(pct) || 100));
+var target = imageTarget(currentImage);
+target.style.width = pct + '%';
+currentImage.style.height = 'auto';
+if (overlayWrapOf(currentImage)) {
+currentImage.style.width = '100%';
+currentImage.style.display = 'block';
+}
+$('imageSizeVal').textContent = Math.round(pct) + '%';
+markDirty();
+return true;
+}
+
+/* 画像をコンテナで包み、重ね文字用のspanを用意する。
+保存HTML単体でも再現できるよう、見た目は全部
+インラインスタイルで持ちます。 */
+function ensureOverlay() {
+if (!currentImage) return null;
+var wrap = overlayWrapOf(currentImage);
+if (wrap) {
+var existing = wrap.querySelector('.henshu-overlay-text');
+if (existing) return existing;
+} else {
+wrap = editorDoc.createElement('span');
+wrap.className = 'henshu-overlay-wrap';
+wrap.setAttribute('style',
+'position:relative;display:inline-block;max-width:100%;vertical-align:top;');
+/* 画像に付いていた幅・配置はコンテナへ移す */
+var imgStyle = currentImage.style;
+if (imgStyle.width && imgStyle.width.indexOf('%') >= 0) {
+wrap.style.width = imgStyle.width;
+}
+if (imgStyle.cssFloat && imgStyle.cssFloat !== 'none') {
+wrap.style.cssFloat = imgStyle.cssFloat;
+wrap.style.margin = imgStyle.margin;
+} else if (imgStyle.display === 'block') {
+wrap.style.display = 'block';
+wrap.style.marginLeft = imgStyle.marginLeft;
+wrap.style.marginRight = imgStyle.marginRight;
+}
+currentImage.parentNode.insertBefore(wrap, currentImage);
+wrap.appendChild(currentImage);
+currentImage.style.width = '100%';
+currentImage.style.height = 'auto';
+currentImage.style.display = 'block';
+currentImage.style.cssFloat = 'none';
+currentImage.style.margin = '';
+}
+var textEl = editorDoc.createElement('span');
+textEl.className = 'henshu-overlay-text';
+textEl.setAttribute('contenteditable', 'true');
+wrap.appendChild(textEl);
+return textEl;
+}
+
+function applyOverlayFromControls() {
+if (!currentImage) return false;
+var text = $('overlayText').value;
+if (!text && !overlayTextEl(currentImage)) return false;
+var textEl = ensureOverlay();
+if (!textEl) return false;
+if (textEl.textContent !== text) textEl.textContent = text;
+var pos = $('overlayPos').value;
+var size = Number($('overlaySize').value) || 24;
+textEl.setAttribute('data-henshu-pos', pos);
+var style =
+'position:absolute;left:0;right:0;text-align:center;' +
+'padding:4px 8px;box-sizing:border-box;font-weight:bold;' +
+'line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,0.65);' +
+'color:' + $('overlayColor').value + ';' +
+'font-size:' + size + 'px;';
+if (pos === 'top') style += 'top:0;';
+else if (pos === 'bottom') style += 'bottom:0;';
+else style += 'top:50%;transform:translateY(-50%);';
+textEl.setAttribute('style', style);
+$('overlaySizeVal').textContent = size + 'px';
+markDirty();
+return true;
+}
+
+function removeOverlay() {
+if (!currentImage) return false;
+var wrap = overlayWrapOf(currentImage);
+if (!wrap) return false;
+/* コンテナの幅・配置を画像へ戻してから包みを外す */
+var img = currentImage;
+img.style.width = wrap.style.width || '';
+img.style.display = wrap.style.display === 'block' ? 'block' : '';
+img.style.cssFloat = wrap.style.cssFloat || 'none';
+img.style.margin = wrap.style.margin || '';
+img.style.marginLeft = wrap.style.marginLeft || '';
+img.style.marginRight = wrap.style.marginRight || '';
+wrap.parentNode.insertBefore(img, wrap);
+wrap.parentNode.removeChild(wrap);
+$('overlayText').value = '';
+selectImage(img);
+markDirty();
+return true;
+}
+
+/* 白に近い画素を透明化する（RGBA配列を直接書き換える）。
+tolerance が大きいほど、薄い灰色まで透明になります。
+境界はなめらかにぼかします。 */
+function processWhiteTransparent(data, tolerance) {
+var cutoff = 255 - Math.max(0, Math.min(100, Number(tolerance) || 0));
+for (var i = 0; i + 3 < data.length; i += 4) {
+var w = Math.min(data[i], data[i + 1], data[i + 2]);
+if (w >= cutoff) {
+var f = cutoff >= 255 ? 0 : (255 - w) / (255 - cutoff);
+f = Math.max(0, Math.min(1, f));
+data[i + 3] = Math.round(data[i + 3] * f);
+}
+}
+return data;
+}
+
+function makeBackgroundTransparent() {
+if (!currentImage) return;
+var tolerance = Number($('transparentTol').value) || 0;
+var img = new Image();
+img.onload = function () {
+try {
+var scale = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+var canvas = document.createElement('canvas');
+canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+var ctx = canvas.getContext('2d');
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+processWhiteTransparent(imageData.data, tolerance);
+ctx.putImageData(imageData, 0, 0);
+currentImage.src = canvas.toDataURL('image/png');
+markDirty();
+setStatus('白背景を透明化しました（PNGとして埋め込み）');
+} catch (e) {
+setStatus('この画像は透明化できませんでした（外部画像の制限など）');
+}
+};
+img.onerror = function () {
+setStatus('画像を読み込めませんでした');
+};
+img.src = currentImage.src;
+}
+
+/* ------------------------------------------------------------
+表の編集（行・列の追加削除、セル背景色、枠線）
+------------------------------------------------------------ */
+var currentCell = null;
+
+function cellOf(node) {
+var el = node && node.nodeType === 1 ? node : (node ? node.parentNode : null);
+while (el && el !== editorDoc.body) {
+if (el.tagName === 'TD' || el.tagName === 'TH') return el;
+el = el.parentNode;
+}
+return null;
+}
+
+function updateTableBar() {
+var cell = null;
+if (editorWin && state.tab === 'body') {
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0) {
+cell = cellOf(sel.getRangeAt(0).commonAncestorContainer);
+}
+}
+if (!cell && currentCell && editorDoc && editorDoc.body.contains(currentCell)) {
+cell = currentCell;
+}
+currentCell = cell;
+$('tableBar').className = cell ? 'show' : '';
+}
+
+function tableOf(cell) {
+var el = cell;
+while (el && el.tagName !== 'TABLE') el = el.parentNode;
+return el;
+}
+
+function addTableRow() {
+if (!currentCell) return false;
+var row = currentCell.parentNode;
+var table = tableOf(currentCell);
+if (!row || !table) return false;
+var newRow = editorDoc.createElement('tr');
+var count = row.children.length;
+for (var i = 0; i < count; i++) {
+var td = editorDoc.createElement('td');
+td.setAttribute('style', row.children[i].getAttribute('style') || '');
+td.textContent = '　';
+newRow.appendChild(td);
+}
+if (row.nextSibling) row.parentNode.insertBefore(newRow, row.nextSibling);
+else row.parentNode.appendChild(newRow);
+markDirty();
+return true;
+}
+
+function deleteTableRow() {
+if (!currentCell) return false;
+var row = currentCell.parentNode;
+var table = tableOf(currentCell);
+if (!row || !table || table.rows.length <= 1) {
+setStatus('最後の1行は削除できません');
+return false;
+}
+var next = row.nextElementSibling || row.previousElementSibling;
+row.parentNode.removeChild(row);
+currentCell = next ? next.children[0] : null;
+updateTableBar();
+markDirty();
+return true;
+}
+
+function addTableColumn() {
+if (!currentCell) return false;
+var table = tableOf(currentCell);
+if (!table) return false;
+var index = Array.prototype.indexOf.call(currentCell.parentNode.children, currentCell);
+Array.prototype.forEach.call(table.rows, function (row) {
+var ref = row.children[index];
+var td = editorDoc.createElement(ref && ref.tagName === 'TH' ? 'th' : 'td');
+td.setAttribute('style', ref ? (ref.getAttribute('style') || '') : '');
+td.textContent = '　';
+if (ref && ref.nextSibling) row.insertBefore(td, ref.nextSibling);
+else row.appendChild(td);
+});
+markDirty();
+return true;
+}
+
+function deleteTableColumn() {
+if (!currentCell) return false;
+var table = tableOf(currentCell);
+if (!table) return false;
+var index = Array.prototype.indexOf.call(currentCell.parentNode.children, currentCell);
+if (table.rows[0] && table.rows[0].children.length <= 1) {
+setStatus('最後の1列は削除できません');
+return false;
+}
+var rowEl = currentCell.parentNode;
+Array.prototype.forEach.call(table.rows, function (row) {
+if (row.children[index]) row.removeChild(row.children[index]);
+});
+currentCell = rowEl.children[Math.min(index, rowEl.children.length - 1)] || null;
+updateTableBar();
+markDirty();
+return true;
+}
+
+function toggleTableBorder() {
+if (!currentCell) return false;
+var table = tableOf(currentCell);
+if (!table) return false;
+var hasBorder = table.style.borderStyle !== 'none' &&
+table.getAttribute('border') !== '0';
+if (hasBorder) {
+table.setAttribute('border', '0');
+table.style.border = 'none';
+Array.prototype.forEach.call(table.querySelectorAll('td, th'), function (c) {
+c.style.border = 'none';
+});
+} else {
+table.setAttribute('border', '1');
+table.style.borderCollapse = 'collapse';
+table.style.border = '';
+Array.prototype.forEach.call(table.querySelectorAll('td, th'), function (c) {
+c.style.border = '1px solid #999999';
+});
+}
+markDirty();
+return true;
+}
+
+/* ------------------------------------------------------------
+ページ設定（タイトル・背景色・背景画像・グラデーション）
+------------------------------------------------------------ */
+function getPageTitle() {
+var titles = findElements(state.prefix, 'title');
+return titles.length ? titles[0].inner : '';
+}
+
+function setPageTitle(title) {
+var titles = findElements(state.prefix, 'title');
+if (titles.length) {
+var t = titles[0];
+state.prefix = state.prefix.substring(0, t.innerStart) +
+escapeHtml(title) + state.prefix.substring(t.innerEnd);
+} else {
+var at = state.prefix.toLowerCase().indexOf('</head>');
+var snippet = '<title>' + escapeHtml(title) + '</title>\n';
+if (at >= 0) {
+state.prefix = state.prefix.substring(0, at) + snippet + state.prefix.substring(at);
+}
+}
+}
+
+/* prefix内のbody開始タグのstyle属性を書き換える */
+function setBodyStyle(styleText) {
+var i = 0;
+while (i < state.prefix.length) {
+var lt = state.prefix.indexOf('<', i);
+if (lt < 0) break;
+if (state.prefix.substr(lt, 4) === '<!--') {
+var ce = state.prefix.indexOf('-->', lt + 4);
+i = ce < 0 ? state.prefix.length : ce + 3;
+continue;
+}
+var raw = null;
+for (var r = 0; r < RAW_TAGS.length; r++) {
+if (startsWithTag(state.prefix, lt, RAW_TAGS[r])) { raw = RAW_TAGS[r]; break; }
+}
+if (raw) { i = skipRawElement(state.prefix, lt, raw); continue; }
+if (startsWithTag(state.prefix, lt, 'body')) {
+var end = findTagEnd(state.prefix, lt);
+var attrs = parseAttrs(state.prefix.substring(
+lt + 5, Math.max(lt + 5, end - 1)));
+if (styleText) attrs.style = styleText;
+else delete attrs.style;
+var tag = '<body';
+Object.keys(attrs).forEach(function (name) {
+tag += ' ' + name + '="' + escapeHtml(attrs[name]) + '"';
+});
+tag += '>';
+state.prefix = state.prefix.substring(0, lt) + tag + state.prefix.substring(end);
+applyTagAttrs();
+return true;
+}
+i = lt + 1;
+}
+return false;
+}
+
+function getBodyStyle() {
+return extractTagAttrs(state.prefix, 'body').style || '';
+}
+
+function styleProp(styleText, prop) {
+var m = styleText.match(new RegExp(prop + '\\s*:\\s*([^;]+)'));
+return m ? m[1].trim() : '';
+}
+
+function setStyleProp(styleText, prop, value) {
+var parts = styleText.split(';').map(function (s) { return s.trim(); })
+.filter(function (s) { return s && s.indexOf(prop + ':') !== 0; });
+if (value) parts.push(prop + ':' + value);
+return parts.join(';') + (parts.length ? ';' : '');
+}
+
+var pendingBgImage = null;
+
+function openPageModal() {
+$('pageTitleInput').value = getPageTitle();
+var style = getBodyStyle();
+var bg = styleProp(style, 'background-color');
+if (/^#[0-9a-fA-F]{6}$/.test(bg)) $('pageBgColor').value = bg;
+$('pageGradient').value = '';
+pendingBgImage = null;
+$('pageModalBack').className = 'show';
+}
+
+function closePageModal() {
+$('pageModalBack').className = '';
+pendingBgImage = null;
+}
+
+function applyPageModal() {
+setPageTitle($('pageTitleInput').value);
+var style = getBodyStyle();
+var gradient = $('pageGradient').value;
+if (pendingBgImage) {
+style = setStyleProp(style, 'background-image', 'url(' + pendingBgImage + ')');
+style = setStyleProp(style, 'background-size', 'cover');
+style = setStyleProp(style, 'background-position', 'center');
+style = setStyleProp(style, 'background-attachment', 'fixed');
+} else if (gradient) {
+style = setStyleProp(style, 'background-image', gradient);
+style = setStyleProp(style, 'background-size', '');
+style = setStyleProp(style, 'background-attachment', '');
+} else {
+style = setStyleProp(style, 'background-color', $('pageBgColor').value);
+}
+setBodyStyle(style);
+markDirty();
+closePageModal();
+setStatus('ページ設定を反映しました');
+}
+
+function clearPageBackground() {
+var style = getBodyStyle();
+['background-color', 'background-image', 'background-size',
+'background-position', 'background-attachment'].forEach(function (prop) {
+style = setStyleProp(style, prop, '');
+});
+setBodyStyle(style);
+markDirty();
+closePageModal();
+setStatus('背景を消しました');
+}
+
+/* ------------------------------------------------------------
+部品・テンプレートの挿入
+------------------------------------------------------------ */
+var PARTS = {
+button: '<p style="text-align:center;"><a href="#" style="display:inline-block;' +
+'background:#2456c8;color:#ffffff;text-decoration:none;font-weight:bold;' +
+'padding:12px 28px;border-radius:999px;">ボタン</a></p><p>　</p>',
+heading: '<h2 style="border-left:8px solid #2456c8;background:rgba(36,86,200,0.08);' +
+'padding:8px 12px;">見出し</h2><p>　</p>',
+divider: '<p style="text-align:center;color:#888888;letter-spacing:8px;">◆ ◆ ◆</p><p>　</p>',
+infobox: '<div style="border:2px solid #f0b429;background:#fff8e1;color:#5b4a00;' +
+'border-radius:10px;padding:14px 16px;margin:12px 0;">' +
+'<b>お知らせ</b><br>ここにお知らせを書きます。</div><p>　</p>',
+twocol: '<div style="display:flex;flex-wrap:wrap;gap:16px;">' +
+'<div style="flex:1 1 240px;">左の内容</div>' +
+'<div style="flex:1 1 240px;">右の内容</div></div><p>　</p>',
+roundbox: '<div style="border:2px solid #46579f;border-radius:16px;' +
+'padding:16px;margin:12px 0;">角丸ボックスの中身</div><p>　</p>',
+shadowbox: '<div style="border-radius:12px;padding:16px;margin:12px 0;' +
+'box-shadow:0 6px 20px rgba(0,0,0,0.25);">影付きボックスの中身</div><p>　</p>',
+quote: '<blockquote style="border-left:5px solid #999999;margin:12px 0;' +
+'padding:6px 14px;color:#555555;font-style:italic;">引用文をここに書きます。</blockquote><p>　</p>',
+code: '<pre style="background:#1e1e2e;color:#d6deeb;border-radius:10px;' +
+'padding:14px 16px;overflow:auto;font-family:Consolas,monospace;">// コードをここに書きます</pre><p>　</p>',
+checklist: '<ul style="list-style:none;padding-left:4px;">' +
+'<li><input type="checkbox"> 項目1</li>' +
+'<li><input type="checkbox"> 項目2</li>' +
+'<li><input type="checkbox"> 項目3</li></ul><p>　</p>',
+fold: '<details><summary>見出し（押すと開きます）</summary>' +
+'<p>ここに中身を書きます。</p></details><p>　</p>'
+};
+
+var TEMPLATES = {
+notice: '<h2 style="border-left:8px solid #2456c8;padding:6px 12px;">お知らせ</h2>' +
+'<p>いつもご覧いただきありがとうございます。</p>' +
+'<p>ここにお知らせの内容を書きます。</p><p>　</p>',
+profile: '<h2 style="text-align:center;">プロフィール</h2>' +
+'<table border="1" style="border-collapse:collapse;margin:0 auto;">' +
+'<tr><th style="border:1px solid #999999;padding:8px 14px;">名前</th>' +
+'<td style="border:1px solid #999999;padding:8px 14px;">　</td></tr>' +
+'<tr><th style="border:1px solid #999999;padding:8px 14px;">趣味</th>' +
+'<td style="border:1px solid #999999;padding:8px 14px;">　</td></tr>' +
+'<tr><th style="border:1px solid #999999;padding:8px 14px;">ひとこと</th>' +
+'<td style="border:1px solid #999999;padding:8px 14px;">　</td></tr></table><p>　</p>',
+links: '<h2 style="border-left:8px solid #2456c8;padding:6px 12px;">リンク集</h2>' +
+'<ul><li><a href="#">リンク1</a></li>' +
+'<li><a href="#">リンク2</a></li>' +
+'<li><a href="#">リンク3</a></li></ul><p>　</p>',
+event: '<h2 style="text-align:center;">イベント案内</h2>' +
+'<div style="border:2px solid #46579f;border-radius:16px;padding:16px;margin:12px 0;">' +
+'<p><b>日時：</b></p><p><b>場所：</b></p><p><b>内容：</b></p></div><p>　</p>'
+};
+
+/* ------------------------------------------------------------
+検索・置換／文字数／印刷用表示
+------------------------------------------------------------ */
+function bodyTextNodes() {
+var nodes = [];
+var walker = editorDoc.createTreeWalker(editorDoc.body, NodeFilter.SHOW_TEXT, {
+acceptNode: function (node) {
+var el = node.parentNode;
+while (el && el !== editorDoc.body) {
+var tag = el.tagName ? el.tagName.toLowerCase() : '';
+if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
+if (el.classList && el.classList.contains('henshu-ui')) {
+return NodeFilter.FILTER_REJECT;
+}
+el = el.parentNode;
+}
+return NodeFilter.FILTER_ACCEPT;
+}
+});
+var node;
+while ((node = walker.nextNode()) !== null) nodes.push(node);
+return nodes;
+}
+
+function updateCharCount() {
+if (!editorDoc) return;
+var text = bodyTextNodes().map(function (n) { return n.nodeValue; }).join('');
+var count = text.replace(/\s+/g, '').length;
+$('charCount').textContent = '文字数：' + count;
+}
+
+var searchState = { nodeIndex: 0, offset: 0 };
+
+function searchNext() {
+var query = $('searchInput').value;
+if (!query) return;
+var nodes = bodyTextNodes();
+var total = 0;
+nodes.forEach(function (n) {
+var idx = 0;
+while ((idx = n.nodeValue.indexOf(query, idx)) >= 0) { total++; idx += query.length; }
+});
+for (var pass = 0; pass < 2; pass++) {
+for (var i = pass === 0 ? searchState.nodeIndex : 0; i < nodes.length; i++) {
+var from = (pass === 0 && i === searchState.nodeIndex) ? searchState.offset : 0;
+var at = nodes[i].nodeValue.indexOf(query, from);
+if (at >= 0) {
+var range = editorDoc.createRange();
+range.setStart(nodes[i], at);
+range.setEnd(nodes[i], at + query.length);
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+savedRange = range.cloneRange();
+searchState.nodeIndex = i;
+searchState.offset = at + query.length;
+if (nodes[i].parentNode && nodes[i].parentNode.scrollIntoView) {
+nodes[i].parentNode.scrollIntoView({ block: 'center' });
+}
+$('searchInfo').textContent = '見つかりました（全体で' + total + '件）';
+return;
+}
+}
+}
+$('searchInfo').textContent = total ? '最後まで探しました' : '見つかりませんでした';
+searchState = { nodeIndex: 0, offset: 0 };
+}
+
+function replaceAllText() {
+var query = $('searchInput').value;
+var replacement = $('replaceInput').value;
+if (!query) return 0;
+var count = 0;
+bodyTextNodes().forEach(function (node) {
+if (node.nodeValue.indexOf(query) >= 0) {
+var parts = node.nodeValue.split(query);
+count += parts.length - 1;
+node.nodeValue = parts.join(replacement);
+}
+});
+if (count) markDirty();
+updateCharCount();
+$('searchInfo').textContent = count + '件を置き換えました';
+return count;
+}
+
+function replaceOneText() {
+var query = $('searchInput').value;
+var replacement = $('replaceInput').value;
+if (!query) return;
+restoreRange();
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0 && String(sel.toString()) === query) {
+var range = sel.getRangeAt(0);
+range.deleteContents();
+range.insertNode(editorDoc.createTextNode(replacement));
+markDirty();
+updateCharCount();
+}
+searchNext();
+}
+
+function openPrintView() {
+var text = state.tab === 'source' ? $('sourceText').value : assembleHTML();
+try {
+var blob = new Blob([text], { type: 'text/html;charset=utf-8' });
+var url = URL.createObjectURL(blob);
+var win = window.open(url, '_blank');
+if (!win) {
+setStatus('印刷用表示を開けませんでした（ポップアップ許可が必要です）');
+return;
+}
+win.addEventListener('load', function () {
+setTimeout(function () { win.print(); }, 300);
+});
+} catch (e) {
+setStatus('印刷用表示を開けませんでした');
+}
+}
+
+var PALETTE_COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835',
+'#43a047', '#00acc1', '#2456c8', '#5e35b1', '#d81b60', '#6d4c41', '#757575'];
+
+function buildPalette() {
+var box = $('palette');
+box.innerHTML = '';
+PALETTE_COLORS.forEach(function (color) {
+var btn = document.createElement('button');
+btn.type = 'button';
+btn.title = '文字色 ' + color;
+btn.style.background = color;
+btn.addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+btn.addEventListener('click', function () {
+$('foreColor').value = color;
+exec('foreColor', color);
+});
+box.appendChild(btn);
+});
+}
+
+/* ------------------------------------------------------------
+画面の部品へ操作を割り当てる
+------------------------------------------------------------ */
+function bindUI() {
+var tabButtons = document.querySelectorAll('.tabs button');
+Array.prototype.forEach.call(tabButtons, function (btn) {
+btn.addEventListener('click', function () {
+switchTab(btn.getAttribute('data-tab'));
+});
+});
+
+$('openBtn').addEventListener('click', function () { $('fileInput').click();});
+$('fileInput').addEventListener('change', function (event) {
+openFile(event.target.files && event.target.files[0]);
+event.target.value = '';
+});
+$('newBtn').addEventListener('click', newDocument);
+$('saveBtn').addEventListener('click', saveDocument);
+
+/* 書式ボタンは、押しても本文の選択が消えないようにする */
+var cmdButtons = document.querySelectorAll('#toolbar [data-cmd]');
+Array.prototype.forEach.call(cmdButtons, function (btn) {
+btn.addEventListener('mousedown', function (event) {
+event.preventDefault();
+saveRange();
+});
+btn.addEventListener('click', function () {
+exec(btn.getAttribute('data-cmd'));
+});
+});
+
+$('headingSelect').addEventListener('mousedown', saveRange);
+$('headingSelect').addEventListener('change', function (event) {
+if (event.target.value) exec('formatBlock', event.target.value);
+event.target.value = '';
+});
+$('fontSizeSelect').addEventListener('mousedown', saveRange);
+$('fontSizeSelect').addEventListener('change', function (event) {
+if (event.target.value) applyFontSize(event.target.value);
+event.target.value = '';
+});
+$('foreColor').addEventListener('click', saveRange);
+$('foreColor').addEventListener('change', function (event) {
+exec('foreColor', event.target.value);
+});
+$('backColor').addEventListener('click', saveRange);
+$('backColor').addEventListener('change', function (event) {
+if (!exec('hiliteColor', event.target.value)) {
+exec('backColor', event.target.value);
+}
+});
+
+$('tableBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange();});
+$('tableBtn').addEventListener('click', insertTable);
+$('imageBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange();});
+$('imageBtn').addEventListener('click', function () { $('imageInput').click();});
+$('imageInput').addEventListener('change', function (event) {
+insertImageFile(event.target.files && event.target.files[0]);
+event.target.value = '';
+});
+$('linkBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange();});
+$('linkBtn').addEventListener('click', function () {
+restoreRange();
+var anchor = null;
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0) {
+anchor = anchorOf(sel.getRangeAt(0).commonAncestorContainer);
+}
+openLinkModal(anchor);
+});
+$('linkBarEdit').addEventListener('click', function () {
+if (currentAnchor) openLinkModal(currentAnchor, currentLabelNode);
+});
+$('linkApplyBtn').addEventListener('click', applyLinkModal);
+$('linkCancelBtn').addEventListener('click', closeLinkModal);
+$('linkRemoveBtn').addEventListener('click', removeLink);
+$('modalBack').addEventListener('click', function (event) {
+if (event.target === $('modalBack')) closeLinkModal();
+});
+document.addEventListener('keydown', function (event) {
+if (event.key === 'Escape' && $('modalBack').className === 'show') {
+closeLinkModal();
+}
+if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+event.preventDefault();
+saveDocument();
+}
+});
+
+$('sourceText').addEventListener('input', function () {
+state.dirty = true;
+setStatus('編集中（下書きは自動保存されます）');
+scheduleAutosave();
+});
+$('cssSelect').addEventListener('change', function (event) {
+state.cssIndex = parseInt(event.target.value, 10) || 0;
+renderCssList();
+});
+$('cssText').addEventListener('input', applyCssEdit);
+$('addCssBtn').addEventListener('click', addCss);
+$('jsSelect').addEventListener('change', function (event) {
+state.jsKey = event.target.value;
+renderJsList();
+});
+$('jsText').addEventListener('input', applyJsEdit);
+$('addJsBtn').addEventListener('click', addJs);
+
+/* 配置・字下げ */
+var alignButtons = document.querySelectorAll('#toolbar [data-align]');
+Array.prototype.forEach.call(alignButtons, function (btn) {
+btn.addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+btn.addEventListener('click', function () {
+applyAlignment(btn.getAttribute('data-align'));
+});
+});
+var indentButtons = document.querySelectorAll('#toolbar [data-indent]');
+Array.prototype.forEach.call(indentButtons, function (btn) {
+btn.addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+btn.addEventListener('click', function () {
+applyIndent(Number(btn.getAttribute('data-indent')));
+});
+});
+
+$('hrBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('hrBtn').addEventListener('click', function () {
+insertHTMLAtSelection('<hr><p>　</p>');
+});
+$('partsSelect').addEventListener('mousedown', saveRange);
+$('partsSelect').addEventListener('change', function (event) {
+var key = event.target.value;
+event.target.value = '';
+if (key && PARTS[key]) {
+insertHTMLAtSelection(PARTS[key]);
+decorateDetails();
+updateCharCount();
+}
+});
+$('moreBtn').addEventListener('click', function () {
+var bar = $('toolbar2');
+var show = bar.style.display === 'none';
+bar.style.display = show ? 'flex' : 'none';
+$('moreBtn').textContent = show ? '文字の飾り▴' : '文字の飾り▾';
+});
+
+/* 左メニューの開閉（狭い画面用） */
+$('menuBtn').addEventListener('click', function () {
+var layout = $('layout');
+layout.className = layout.className === 'menu-open' ? '' : 'menu-open';
+});
+Array.prototype.forEach.call(tabButtons, function (btn) {
+btn.addEventListener('click', function () {
+if (window.innerWidth <= 820) $('layout').className = '';
+});
+});
+
+/* 折りたたみ挿入（アイコンツールバー） */
+$('foldBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('foldBtn').addEventListener('click', function () {
+insertHTMLAtSelection(PARTS.fold);
+decorateDetails();
+updateCharCount();
+});
+
+/* プレビュー幅切替 */
+$('previewSelect').addEventListener('change', function (event) {
+var width = event.target.value;
+if (width) {
+frame.style.width = width + 'px';
+frame.style.maxWidth = '100%';
+frame.style.margin = '0 auto';
+frame.style.boxShadow = '0 0 0 1px #46579f';
+} else {
+frame.style.width = '100%';
+frame.style.maxWidth = '';
+frame.style.margin = '';
+frame.style.boxShadow = '';
+}
+});
+
+/* ページ設定 */
+$('pageBtn').addEventListener('click', openPageModal);
+$('pageApplyBtn').addEventListener('click', applyPageModal);
+$('pageCancelBtn').addEventListener('click', closePageModal);
+$('pageBgClearBtn').addEventListener('click', clearPageBackground);
+$('pageBgImageBtn').addEventListener('click', function () { $('bgImageInput').click(); });
+$('bgImageInput').addEventListener('change', function (event) {
+var file = event.target.files && event.target.files[0];
+event.target.value = '';
+if (!file) return;
+var reader = new FileReader();
+reader.onload = function () {
+pendingBgImage = String(reader.result || '');
+setStatus('背景画像を選びました。「反映する」で適用されます');
+};
+reader.readAsDataURL(file);
+});
+$('pageModalBack').addEventListener('click', function (event) {
+if (event.target === $('pageModalBack')) closePageModal();
+});
+
+/* 画像操作バー */
+var placeButtons = document.querySelectorAll('#imageBar [data-place]');
+Array.prototype.forEach.call(placeButtons, function (btn) {
+btn.addEventListener('click', function () {
+setImagePlacement(btn.getAttribute('data-place'));
+});
+});
+$('imageSize').addEventListener('input', function (event) {
+setImageSize(Number(event.target.value));
+});
+$('overlayText').addEventListener('input', applyOverlayFromControls);
+$('overlayPos').addEventListener('change', applyOverlayFromControls);
+$('overlayColor').addEventListener('input', applyOverlayFromControls);
+$('overlaySize').addEventListener('input', applyOverlayFromControls);
+$('overlayRemoveBtn').addEventListener('click', removeOverlay);
+$('transparentTol').addEventListener('input', function (event) {
+$('transparentTolVal').textContent = event.target.value;
+});
+$('transparentBtn').addEventListener('click', makeBackgroundTransparent);
+
+/* 表操作バー */
+$('rowAddBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('rowAddBtn').addEventListener('click', addTableRow);
+$('rowDelBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('rowDelBtn').addEventListener('click', deleteTableRow);
+$('colAddBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('colAddBtn').addEventListener('click', addTableColumn);
+$('colDelBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('colDelBtn').addEventListener('click', deleteTableColumn);
+$('cellColor').addEventListener('click', saveRange);
+$('cellColor').addEventListener('change', function (event) {
+if (currentCell) {
+currentCell.style.backgroundColor = event.target.value;
+markDirty();
+}
+});
+$('cellColorClearBtn').addEventListener('click', function () {
+if (currentCell) {
+currentCell.style.backgroundColor = '';
+markDirty();
+}
+});
+$('tableBorderBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('tableBorderBtn').addEventListener('click', toggleTableBorder);
+
+/* 追加ツールバー（テンコ盛り） */
+$('shadowBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('shadowBtn').addEventListener('click', function () {
+wrapSelectionStyle('text-shadow:2px 2px 4px rgba(0,0,0,0.45);', 'textShadow');
+});
+$('outlineBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('outlineBtn').addEventListener('click', function () {
+wrapSelectionStyle('-webkit-text-stroke:1px rgba(0,0,0,0.75);', 'webkitTextStroke');
+});
+$('lineHeightSelect').addEventListener('mousedown', saveRange);
+$('lineHeightSelect').addEventListener('change', function (event) {
+if (event.target.value) applyBlockStyle('lineHeight', event.target.value);
+event.target.value = '';
+});
+$('letterSpacingSelect').addEventListener('mousedown', saveRange);
+$('letterSpacingSelect').addEventListener('change', function (event) {
+if (event.target.value) applyBlockStyle('letterSpacing', event.target.value);
+event.target.value = '';
+});
+$('emojiSelect').addEventListener('mousedown', saveRange);
+$('emojiSelect').addEventListener('change', function (event) {
+if (event.target.value) insertHTMLAtSelection(escapeHtml(event.target.value));
+event.target.value = '';
+});
+$('symbolSelect').addEventListener('mousedown', saveRange);
+$('symbolSelect').addEventListener('change', function (event) {
+if (event.target.value) insertHTMLAtSelection(escapeHtml(event.target.value));
+event.target.value = '';
+});
+$('dateBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('dateBtn').addEventListener('click', function () {
+var now = new Date();
+var text = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+insertHTMLAtSelection(escapeHtml(text));
+});
+$('templateSelect').addEventListener('mousedown', saveRange);
+$('templateSelect').addEventListener('change', function (event) {
+var key = event.target.value;
+event.target.value = '';
+if (key && TEMPLATES[key]) {
+insertHTMLAtSelection(TEMPLATES[key]);
+decorateDetails();
+updateCharCount();
+}
+});
+$('searchBtn').addEventListener('click', function () {
+var bar = $('searchBar');
+bar.className = bar.className === 'show' ? '' : 'show';
+if (bar.className === 'show') $('searchInput').focus();
+});
+$('searchCloseBtn').addEventListener('click', function () {
+$('searchBar').className = '';
+});
+$('searchNextBtn').addEventListener('click', searchNext);
+$('replaceOneBtn').addEventListener('click', replaceOneText);
+$('replaceAllBtn').addEventListener('click', replaceAllText);
+$('printBtn').addEventListener('click', openPrintView);
+buildPalette();
+updateCharCount();
+
+/* ドラッグ＆ドロップで開く */
+var dragCount = 0;
+document.addEventListener('dragenter', function (event) {
+event.preventDefault();
+dragCount++;
+$('dropOverlay').className = 'show';
+});
+document.addEventListener('dragover', function (event) {
+event.preventDefault();
+});
+document.addEventListener('dragleave', function (event) {
+dragCount--;
+if (dragCount <= 0) {
+dragCount = 0;
+$('dropOverlay').className = '';
+}
+});
+document.addEventListener('drop', function (event) {
+event.preventDefault();
+dragCount = 0;
+$('dropOverlay').className = '';
+var files = event.dataTransfer && event.dataTransfer.files;
+if (files && files[0]) openFile(files[0]);
+});
+}
+
+/* ------------------------------------------------------------
+起動
+------------------------------------------------------------ */
+initEditor();
+bindUI();
+if (!restoreDraft()) {
+loadHTMLText(BLANK_PREFIX + BLANK_BODY + BLANK_SUFFIX, 'index.html');
+setStatus('「開く」からHTMLファイルを選んでください');
+}
+
+/* 自動検証用の窓口（通常の操作では使いません） */
+window.__henshu = {
+version: VERSION,
+loadHTMLText: loadHTMLText,
+getSavedHTML: assembleHTML,
+switchTab: switchTab,
+applyAlignment: applyAlignment,
+applyIndent: applyIndent,
+selectImage: selectImage,
+setImagePlacement: setImagePlacement,
+setImageSize: setImageSize,
+applyOverlayFromControls: applyOverlayFromControls,
+removeOverlay: removeOverlay,
+processWhiteTransparent: processWhiteTransparent,
+addTableRow: addTableRow,
+deleteTableRow: deleteTableRow,
+addTableColumn: addTableColumn,
+deleteTableColumn: deleteTableColumn,
+toggleTableBorder: toggleTableBorder,
+setPageTitle: setPageTitle,
+getPageTitle: getPageTitle,
+replaceAllText: replaceAllText,
+PARTS: PARTS,
+TEMPLATES: TEMPLATES,
+state: function () {
+return {
+fileName: state.fileName,
+tab: state.tab,
+dirty: state.dirty,
+prefix: state.prefix,
+suffix: state.suffix
+};
+}
+};
+</script>
+</body>
+</html>
