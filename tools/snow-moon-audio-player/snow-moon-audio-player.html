@@ -38,6 +38,8 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261211.1.80（2026-12-11）… 外部評価の改善5件：VU積分約300ms化／
+  正規化ゲーティング／ピーク・トゥルーピーク表示／シェルフQ明示／定番プリセット保存。
   Ver.20261211.1.79（2026-12-11）… 本人の実機報告
   （PC・Chrome・ローカルファイルfile://）「選ぶを
   押してもブラウザの出力先選択画面が出ない」への
@@ -144,7 +146,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261211.1.79</title>
+<title>Snow Moon Audio Player Ver.20261211.1.80</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -399,7 +401,7 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261211.1.79 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
+    <span class="ver">Ver.20261211.1.80 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
     
     
   </header>
@@ -422,6 +424,7 @@
       <div id="now-info">📄 ―</div>
     </div>
     <canvas id="vu" width="480" height="120"></canvas>
+    <div id="peakinfo" style="font-size:11px;color:#8fa3b8;margin-top:3px;font-variant-numeric:tabular-nums;">PEAK ― / TRUE PEAK ―</div>
     <canvas id="wave" width="480" height="40" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:6px;"></canvas>
     <div class="seekrow">
       <span class="t" id="t-cur">0:00</span>
@@ -609,6 +612,13 @@
       <div id="output-rows"></div>
       <div id="output-status" class="output-status"></div>
     </div>
+    <div id="tone-preset-panel" class="output-panel">
+      <div class="modes">
+        <span class="lab">💾 定番プリセット</span>
+      </div>
+      <div id="tone-preset-rows"></div>
+      <div id="tone-preset-status" class="output-status">ツマミ・LOUDNESS・EXCITER・カラオケ・空間・EQ・音量をまとめて保存できます。起動時は今まで通り素の状態から始まり、呼び出した時だけ適用されます。</div>
+    </div>
   </div>
   <div class="hint">
     <div style="font-weight:700;margin-bottom:6px;">📖 使い方・説明</div>
@@ -619,6 +629,7 @@
     URLで追加した曲は曲リストの「URL」タブに入ります。対応形式：MP3／FLAC／WAV／OGG／Opus／M4A／AAC（ブラウザが再生できる形式のみ）。サイトによっては音が出ない場合があります（その時は「Pure Direct」を押してください）。<br>
     ヘッドホン補正：ヘッドホンの音の癖を消す設定ファイルを「🎧 ヘッドホン補正を読む」から読み込むとONになります。<br>
     空間の種類：オフ＝残響なし（素の音）／コンサートホール＝残響 約3.2秒、長く深い響き／ライブハウス＝残響 約1.4秒、壁の反響が近く生々しい／クラブ＝残響 約2.2秒、暗めの響きで低音がうねる／多目的ホール＝残響 約2.0秒、中間くらいの広がり／スタジオ＝残響 約0.4秒、ほぼ残響なし／リビング＝残響 約0.8秒、軽い響き／伝統建築＝残響 約3.0秒、木の建物の暗く深い響き／大聖堂＝残響 約6.0秒、一番長く深い残響／野外＝遠くの反響が数回返るエコーだけ／空間オーディオ＝左右を混ぜて広がりを作る（モノラル音源では残響ぶんだけ効く）。<br>
+    VUメーターは約300msの積分特性（本来のVUに近い動き）で、0VU=−14dBFS（K-14）です。メーター下にサンプルピークとトゥルーピーク近似が出ます。0dBを超えると赤く警告します（音量をそろえるONで静かな曲を持ち上げた時の確認用）。定番プリセットは設定の一番下で4枠まで保存でき、呼び出した時だけ適用されます（起動時は素の状態から始まります）。<br>
     VUメーターとイコライザーは再生中だけ動きます。音源がMono（64kbpsMono）の曲は、左右の針が同じ動きになります。<br>
     再生しても音が出ない時は「Pure Direct」ボタンを押してください（全ての音響処理を経由しない直結再生に切り替わります）。<br>
     複数同時出力：設定の一番下で、最大4系統まで出力先（アナログ／Bluetooth／USBスピーカー等）を増やして同時再生できます（Chrome系ブラウザのみ。Firefox／Safariや一部Androidでは使えず、通常の単一出力になります）。「デバイス一覧更新」を押すと、見つかった出力デバイスの件数と更新時刻が表示されます。名前が出ない時はまだ許可されていない状態です。各系統の「選ぶ」を押してください。Chromeには出力先の選択画面が無いため、マイク許可の画面が出ます（録音はしません。許可後すぐ止めます）。許可すると名前と選択肢が表示され、プルダウンで選べるようになります。ローカルファイル（file://）で許可が取れない場合は、サーバー上のURL（https）で開き直してください。デバイスを選んでいない系統は鳴らず、同じデバイスを複数系統に選んでも最初の1系統だけが鳴ります（音の二重・反響防止）。Bluetoothは音が遅れるので、遅延ツマミ（タップして押し込んでから調整、0〜500ms）で有線・USB側を遅らせて合わせます。遅延ツマミの隣の音量ツマミ（0〜100％）で、系統ごとの音量も調整できます。<br>
@@ -701,7 +712,7 @@ function fadeOf(el){ return el === elA ? fadeA : fadeB; }
 /* 全部盛り（1.42〜）：正規化／クロスフェード／A-B／波形／ヘッドホン補正の状態 */
 var normOn = false, normTarget = -18, trackData = {}, trackBusy = {};
 var xfSec = 0, xfBusy = false, abA = null, abB = null, hpData = null;
-try { var td0 = localStorage.getItem("sakuraBgmTD"); if(td0) trackData = JSON.parse(td0) || {}; } catch(e){}
+try { var td0 = localStorage.getItem("sakuraBgmTD2"); if(td0) trackData = JSON.parse(td0) || {}; } catch(e){}
 try { var hd0 = localStorage.getItem("sakuraBgmHP"); if(hd0) hpData = JSON.parse(hd0); } catch(e){}
 /* サーバー音源の時だけCORSを付ける（ローカルファイルに付けると読めなくなるため） */
 function applyCors(){
@@ -948,12 +959,12 @@ function initAudioGraph(){
     outputBus = AC.createGain(); outputBus.connect(AC.destination);
     src.connect(fadeA); srcB.connect(fadeB);
     /* トーンコントロール＋ラウドネスをEQの前に（SUB→BASS→MID→TREBLE→LOUDNESS） */
-    subFilter = AC.createBiquadFilter(); subFilter.type = "lowshelf"; subFilter.frequency.value = 60; subFilter.gain.value = subVal;
-    bassFilter = AC.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 200; bassFilter.gain.value = bassVal;
+    subFilter = AC.createBiquadFilter(); subFilter.type = "lowshelf"; subFilter.frequency.value = 60; subFilter.Q.value = 0.7071; subFilter.gain.value = subVal;
+    bassFilter = AC.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 200; bassFilter.Q.value = 0.7071; bassFilter.gain.value = bassVal;
     midFilter = AC.createBiquadFilter(); midFilter.type = "peaking"; midFilter.frequency.value = 1000; midFilter.Q.value = 0.9; midFilter.gain.value = midVal;
-    trebleFilter = AC.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200; trebleFilter.gain.value = trebleVal;
-    loudBassFilter = AC.createBiquadFilter(); loudBassFilter.type = "lowshelf"; loudBassFilter.frequency.value = 120; loudBassFilter.gain.value = 0;
-    loudTrebleFilter = AC.createBiquadFilter(); loudTrebleFilter.type = "highshelf"; loudTrebleFilter.frequency.value = 8000; loudTrebleFilter.gain.value = 0;
+    trebleFilter = AC.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200; trebleFilter.Q.value = 0.7071; trebleFilter.gain.value = trebleVal;
+    loudBassFilter = AC.createBiquadFilter(); loudBassFilter.type = "lowshelf"; loudBassFilter.frequency.value = 120; loudBassFilter.Q.value = 0.7071; loudBassFilter.gain.value = 0;
+    loudTrebleFilter = AC.createBiquadFilter(); loudTrebleFilter.type = "highshelf"; loudTrebleFilter.frequency.value = 8000; loudTrebleFilter.Q.value = 0.7071; loudTrebleFilter.gain.value = 0;
     subFilter.connect(bassFilter); bassFilter.connect(midFilter); midFilter.connect(trebleFilter);
     trebleFilter.connect(loudBassFilter); loudBassFilter.connect(loudTrebleFilter);
     graphIn = subFilter;
@@ -973,7 +984,7 @@ function initAudioGraph(){
     eqFilters = EQ_FREQS.map(function(f, i){
       var bi = AC.createBiquadFilter();
       bi.type = EQ_TYPES[i]; bi.frequency.value = f; bi.gain.value = eqVals[i];
-      if(EQ_TYPES[i] === "peaking") bi.Q.value = 4.0; /* 1/3オクターブ帯域 */
+      bi.Q.value = (EQ_TYPES[i] === "peaking") ? 4.0 : 0.7071; /* 1.80: シェルフもQ明示（ブラウザ既定任せにしない） */
       last.connect(bi); last = bi;
       return bi;
     });
@@ -995,11 +1006,11 @@ function initAudioGraph(){
     normGain = AC.createGain();
     normGain.connect(gainNode);
     /* 高音補完エキサイター：高域だけ抜き出して歪ませ、倍音を作って混ぜる */
-    excHP = AC.createBiquadFilter(); excHP.type = "highpass"; excHP.frequency.value = 4200;
+    excHP = AC.createBiquadFilter(); excHP.type = "highpass"; excHP.frequency.value = 4200; excHP.Q.value = 0.7071;
     excShaper = AC.createWaveShaper();
     excShaper.curve = makeExcCurve();
     excShaper.oversample = "2x";
-    excLP = AC.createBiquadFilter(); excLP.type = "lowpass"; excLP.frequency.value = 16000;
+    excLP = AC.createBiquadFilter(); excLP.type = "lowpass"; excLP.frequency.value = 16000; excLP.Q.value = 0.7071;
     excWet = AC.createGain(); excWet.gain.value = [0, 0.15, 0.35][excLevel];
     last.connect(excHP); excHP.connect(excShaper); excShaper.connect(excLP); excLP.connect(excWet);
     excWet.connect(normGain);
@@ -1007,7 +1018,7 @@ function initAudioGraph(){
     /* 空間（残響）：原音に並列でコンボルバーを混ぜる */
     convolverNode = AC.createConvolver();
     wetGainNode = AC.createGain(); wetGainNode.gain.value = 0;
-    wetFilterNode = AC.createBiquadFilter(); wetFilterNode.type = "lowpass"; wetFilterNode.frequency.value = 18000;
+    wetFilterNode = AC.createBiquadFilter(); wetFilterNode.type = "lowpass"; wetFilterNode.frequency.value = 18000; wetFilterNode.Q.value = 0.7071;
     normGain.connect(wetGainNode); wetGainNode.connect(wetFilterNode); wetFilterNode.connect(convolverNode); convolverNode.connect(gainNode);
     if(spaceType !== "off") applySpace();
     anFFT = AC.createAnalyser(); anFFT.fftSize = 256;
@@ -1265,7 +1276,7 @@ elSeek.addEventListener("input", function(){
   if(audio.duration > 0) audio.currentTime = elSeek.value / 1000 * audio.duration;
 });
 /* ===== 全部盛り：正規化／波形／A-B／クロスフェード／ヘッドホン補正 ===== */
-function saveTrackData(){ try { localStorage.setItem("sakuraBgmTD", JSON.stringify(trackData)); } catch(e){} }
+function saveTrackData(){ try { localStorage.setItem("sakuraBgmTD2", JSON.stringify(trackData)); } catch(e){} }
 function computePeaks(ab){
   var N = 240, peaks = [], chs = [];
   for(var c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c));
@@ -1290,13 +1301,39 @@ function computeLufs(ab){
       s.connect(hp); hp.connect(sh); sh.connect(oc.destination);
       s.start(0);
       oc.startRendering().then(function(rb){
-        var sum = 0;
-        for(var c = 0; c < rb.numberOfChannels; c++){
-          var d = rb.getChannelData(c);
-          for(var i = 0; i < d.length; i++) sum += d[i] * d[i];
+        /* 1.80: BS.1770系ゲーティング。400msブロック（75%重なり=100ms刻み）ごとに
+           K特性後の平均二乗を求め、絶対ゲート-70LUFSと相対ゲート-10LUで
+           無音・静かな区間を除いてから平均する。短い曲は全体を1ブロック扱い。 */
+        var sr = rb.sampleRate, chans = [];
+        for(var c = 0; c < rb.numberOfChannels; c++) chans.push(rb.getChannelData(c));
+        var blockLen = Math.max(1, Math.round(sr * 0.4));
+        var hop = Math.max(1, Math.round(sr * 0.1));
+        var blocks = [];
+        if(rb.length <= blockLen){
+          var s0 = 0;
+          for(var c0 = 0; c0 < chans.length; c0++)
+            for(var i0 = 0; i0 < rb.length; i0++) s0 += chans[c0][i0] * chans[c0][i0];
+          if(rb.length > 0) blocks.push(s0 / rb.length);
+        } else {
+          for(var st = 0; st + blockLen <= rb.length; st += hop){
+            var sb = 0;
+            for(var cb = 0; cb < chans.length; cb++){
+              var db2 = chans[cb];
+              for(var ib = st; ib < st + blockLen; ib++) sb += db2[ib] * db2[ib];
+            }
+            blocks.push(sb / blockLen);
+          }
         }
-        var ms = sum / rb.length;
-        res(ms > 0 ? Math.round((-0.691 + 10 * Math.log10(ms)) * 100) / 100 : null);
+        function lufsOf(ms){ return ms > 0 ? -0.691 + 10 * Math.log10(ms) : -Infinity; }
+        var absGate = Math.pow(10, (-70 + 0.691) / 10);
+        var kept = blocks.filter(function(ms){ return ms > absGate; });
+        if(!kept.length){ res(null); return; }
+        var mean1 = kept.reduce(function(a, b){ return a + b; }, 0) / kept.length;
+        var relGate = Math.pow(10, (lufsOf(mean1) - 10 + 0.691) / 10);
+        var kept2 = kept.filter(function(ms){ return ms > relGate; });
+        if(kept2.length) kept = kept2;
+        var msF = kept.reduce(function(a, b){ return a + b; }, 0) / kept.length;
+        res(msF > 0 ? Math.round(lufsOf(msF) * 100) / 100 : null);
       }).catch(function(){ res(null); });
     } catch(e){ res(null); }
   });
@@ -2442,13 +2479,14 @@ var PRESETS = {
   mellow: presetFromAnchors([[20, 3], [250, 1], [1000, 0], [4000, -2], [10000, -4], [20000, -5]]),
   don:    presetFromAnchors([[20, 5], [250, 0], [1000, -1], [4000, 0], [10000, 4], [20000, 5]])
 };
-$("btn-exc").addEventListener("click", function(){
-  excLevel = (excLevel + 1) % 3;
+function setExciter(level){
+  excLevel = Math.max(0, Math.min(2, level | 0));
   var names = ["オフ", "弱", "強"];
   $("exc-lab").textContent = T("高音補完：", "Exciter: ") + names[excLevel];
   $("btn-exc").classList.toggle("on", excLevel > 0);
   if(excWet && AC) excWet.gain.setTargetAtTime([0, 0.15, 0.35][excLevel], AC.currentTime, 0.05);
-});
+}
+$("btn-exc").addEventListener("click", function(){ setExciter((excLevel + 1) % 3); });
 document.querySelectorAll(".presets button").forEach(function(b){
   b.addEventListener("click", function(){
     var p = PRESETS[b.getAttribute("data-preset")];
@@ -2565,12 +2603,156 @@ $("filepick").addEventListener("change", function(){
 });
 
 
+
+/* ===== 定番プリセット（1.80） =====
+   音の基準を変えるスイッチ類は起動時OFFのまま。保存した設定は
+   「呼出」を明示的に押した時だけ適用する。スロット4つ、名前付け可。 */
+var tonePresets = [null, null, null, null];
+try {
+  var tp0 = JSON.parse(localStorage.getItem("sakuraBgmTonePresets") || "null");
+  if(tp0 && tp0.length === 4) tonePresets = tp0;
+} catch(e){}
+function saveTonePresets(){ try { localStorage.setItem("sakuraBgmTonePresets", JSON.stringify(tonePresets)); } catch(e){} }
+function captureToneState(){
+  return {
+    vol: volVal, sub: subVal, bass: bassVal, mid: midVal, treble: trebleVal, bal: balVal,
+    loud: loudOn, exc: excLevel, kara: karaLevel,
+    space: spaceType, spaceGain: spaceGain,
+    norm: normOn,
+    eq: eqVals.slice()
+  };
+}
+function applyToneState(st){
+  if(!st) return;
+  setVolume(typeof st.vol === "number" ? st.vol : 50);
+  setSub(st.sub || 0); setBass(st.bass || 0); setMid(st.mid || 0); setTreble(st.treble || 0);
+  setBalance(st.bal || 0);
+  loudOn = !!st.loud;
+  $("btn-loud").classList.toggle("on", loudOn);
+  updateLoudness();
+  setExciter(st.exc || 0);
+  if(typeof st.kara === "number" && st.kara !== karaLevel) setKaraoke(st.kara);
+  if(st.space) setSpace(st.space);
+  if(typeof st.spaceGain === "number"){
+    spaceGain = Math.max(0.3, Math.min(2, st.spaceGain));
+    var sg = document.getElementById("space-gain");
+    if(sg) sg.value = Math.round(spaceGain * 100);
+    var sgv = document.getElementById("space-gain-val");
+    if(sgv) sgv.textContent = Math.round(spaceGain * 100) + "%";
+    applySpace();
+  }
+  if(typeof st.norm === "boolean" && st.norm !== normOn) $("btn-norm").click();
+  if(st.eq && st.eq.length === EQ_FREQS.length){
+    st.eq.forEach(function(v, i){
+      v = Math.max(-EQ_MAX_DB, Math.min(EQ_MAX_DB, Number(v) || 0));
+      eqVals[i] = v;
+      if(sliders[i]){ sliders[i].inp.value = v; sliders[i].db.textContent = (v > 0 ? "+" : "") + v + "dB"; }
+      if(eqFilters[i]) eqFilters[i].gain.value = v;
+    });
+    saveEqVals();
+    updateEqHeadroom();
+  }
+}
+function renderTonePresets(){
+  var box = $("tone-preset-rows");
+  if(!box) return;
+  box.innerHTML = "";
+  tonePresets.forEach(function(pr, i){
+    var row = document.createElement("div");
+    row.className = "output-row";
+    var lab = document.createElement("span");
+    lab.className = "out-lab";
+    lab.textContent = "枠" + (i + 1);
+    var name = document.createElement("input");
+    name.type = "text";
+    name.placeholder = "プリセット名（例：夜の小音量）";
+    name.value = pr && pr.name ? pr.name : "";
+    name.style.cssText = "flex:1 1 160px;min-width:0;min-height:40px;background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:13px;font-family:inherit;";
+    function mkBtn(txt, fn){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "out-btn"; b.textContent = txt;
+      b.addEventListener("click", fn);
+      return b;
+    }
+    var bSave = mkBtn("保存", function(){
+      tonePresets[i] = { name: name.value.trim() || ("プリセット" + (i + 1)), state: captureToneState() };
+      saveTonePresets(); renderTonePresets();
+      $("tone-preset-status").textContent = "枠" + (i + 1) + "「" + tonePresets[i].name + "」に現在の設定を保存しました。";
+    });
+    var bLoad = mkBtn("呼出", function(){
+      if(!tonePresets[i]){ $("tone-preset-status").textContent = "枠" + (i + 1) + "は空です。先に保存してください。"; return; }
+      applyToneState(tonePresets[i].state);
+      $("tone-preset-status").textContent = "枠" + (i + 1) + "「" + tonePresets[i].name + "」を呼び出しました。";
+    });
+    var bDel = mkBtn("消去", function(){
+      tonePresets[i] = null;
+      saveTonePresets(); renderTonePresets();
+      $("tone-preset-status").textContent = "枠" + (i + 1) + "を消去しました。";
+    });
+    if(!pr){ bLoad.disabled = true; bDel.disabled = true; }
+    row.appendChild(lab); row.appendChild(name);
+    row.appendChild(bSave); row.appendChild(bLoad); row.appendChild(bDel);
+    box.appendChild(row);
+  });
+}
+renderTonePresets();
+
 /* ===== VUメーター＆スペクトラム描画 ===== */
 var vuCtx = $("vu").getContext("2d");
 var specCtx = $("spec").getContext("2d");
 var needleL = -34, needleR = -34; /* dB */
-var buf = new Float32Array(512);
-function rmsOf(an){
+var buf = new Float32Array(4096);
+/* 1.80: VU積分特性。平均二乗を時定数約100msの指数平均で積分し、
+   定常音で約300ms（3τ）かけてほぼ指示値へ達する本来のVUに寄せる。
+   同じ走査でサンプルピークとトゥルーピーク近似（4倍補間）も測る。 */
+var vuState = { L: { ms: 0, t: 0 }, R: { ms: 0, t: 0 } };
+var peakHold = { sp: 0, tp: 0, spDb: -Infinity, tpDb: -Infinity, t: 0 };
+function truePeakOf(buf, n, sp){
+  /* 窓付きsinc補間（4倍）でサンプル間ピークを近似。
+     計算量を抑えるため、最大値の7割を超えるサンプルの近傍だけ補間する。 */
+  var m = sp || 0;
+  if(m <= 0) return 0;
+  var thresh = m * 0.7;
+  for(var i = 8; i < n - 8; i++){
+    if(Math.abs(buf[i]) < thresh) continue;
+    for(var k = 1; k < 4; k++){
+      var t = k / 4, sum = 0;
+      for(var j = -7; j <= 8; j++){
+        var x = t - j;
+        var sinc = Math.sin(Math.PI * x) / (Math.PI * x);
+        var win = 0.5 + 0.5 * Math.cos(Math.PI * x / 8);
+        sum += buf[i + j] * sinc * win;
+      }
+      var av = Math.abs(sum);
+      if(av > m) m = av;
+    }
+  }
+  return m;
+}
+function measureChannel(an, st, nowMs){
+  if(!an) return 0;
+  an.getFloatTimeDomainData(buf);
+  var s = 0, sp = 0;
+  for(var i = 0; i < buf.length; i++){
+    var v = buf[i];
+    s += v * v;
+    var av = Math.abs(v);
+    if(av > sp) sp = av;
+  }
+  var ms = s / buf.length;
+  var dt = st.t ? Math.min(0.25, Math.max(0.001, (nowMs - st.t) / 1000)) : 0.016;
+  st.t = nowMs;
+  var alpha = 1 - Math.exp(-dt / 0.1); /* τ=100ms → 約300msで99%到達が目安 */
+  st.ms += (ms - st.ms) * alpha;
+  if(sp > 0){
+    var tp = truePeakOf(buf, buf.length, sp);
+    if(sp > peakHold.sp) peakHold.sp = sp;
+    if(tp > peakHold.tp) peakHold.tp = tp;
+    peakHold.t = nowMs;
+  }
+  return Math.sqrt(Math.max(0, st.ms));
+}
+function rmsOf(an){ /* 互換用（瞬時RMS） */
   if(!an) return 0;
   an.getFloatTimeDomainData(buf);
   var s = 0;
@@ -2652,12 +2834,27 @@ function drawMeters(){
     elSeek.value = Math.round(rp / revDur * 1000);
   }
   vuCtx.clearRect(0, 0, 480, 120);
-  var tL = playing ? vuDb(rmsOf(anL)) : -40;
-  var tR = playing ? vuDb(rmsOf(anR)) : -40;
-  if(tR <= -39.5 && tL > -39.5) tR = tL; /* Mono音源は右信号が無いので左右同じ針にする */
-  needleL += (tL - needleL) * (tL > needleL ? 0.45 : 0.07);
-  needleR += (tR - needleR) * (tR > needleR ? 0.45 : 0.07);
   var nowMs = performance.now();
+  var tL = playing ? vuDb(measureChannel(anL, vuState.L, nowMs)) : -40;
+  var tR = playing ? vuDb(measureChannel(anR, vuState.R, nowMs)) : -40;
+  if(!playing){ vuState.L.ms *= 0.9; vuState.R.ms *= 0.9; }
+  if(tR <= -39.5 && tL > -39.5) tR = tL; /* Mono音源は右信号が無いので左右同じ針にする */
+  /* 積分側で約300ms特性を作ったので、針自体の平滑化は軽くする */
+  needleL += (tL - needleL) * (tL > needleL ? 0.6 : 0.25);
+  needleR += (tR - needleR) * (tR > needleR ? 0.6 : 0.25);
+  /* ピーク表示（1.80）：保持値、3秒無信号でゆっくり減衰。曲が変わるとリセット */
+  if(peakHold.idx !== idx){ peakHold.idx = idx; peakHold.sp = 0; peakHold.tp = 0; }
+  if(nowMs - peakHold.t > 3000){ peakHold.sp *= 0.98; peakHold.tp *= 0.98; }
+  var pkEl = $("peakinfo");
+  if(pkEl){
+    function pkDb(v){ return v > 0.0001 ? (20 * Math.log(v) / Math.LN10) : null; }
+    var spDb = pkDb(peakHold.sp), tpDb = pkDb(peakHold.tp);
+    var over = (tpDb != null && tpDb >= 0);
+    pkEl.textContent = "PEAK " + (spDb == null ? "―" : spDb.toFixed(1) + " dBFS") +
+      " / TRUE PEAK " + (tpDb == null ? "―" : tpDb.toFixed(1) + " dBTP") +
+      (over ? " ⚠ 0dB超過（音割れ注意）" : "");
+    pkEl.style.color = over ? "#ff7a6b" : "";
+  }
   if(needleL >= 0) peakTL = nowMs; /* 0VU以上でピークランプ点灯（1.2秒保持、超えるたびに点き直す） */
   if(needleR >= 0) peakTR = nowMs;
   drawMeter(8, needleL, "LEFT", needleL, nowMs - peakTL < 1200);
