@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261211.1.2
+編集職人 Ver.20261211.1.3
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -23,6 +23,10 @@ CSSが編集ツールの画面へ漏れず、逆もありません。
 編集内容が書き換わる事故を防ぐためです。
 ・CSSタブの編集はiframeへすぐ反映します。
 JavaScriptタブの編集は保存結果へ反映します。
+・「▶ 再生」ボタンで、編集内容を組み立てたHTMLを
+別のiframe（srcdoc）で実際に実行表示します。
+星の動きなどのアニメーションやscriptが動く状態を
+表示専用で確認でき、「編集に戻る」で戻れます。
 -->
 <style>
 /* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
@@ -324,7 +328,7 @@ display: none;
 flex-direction: column;
 }
 .panel.active { display: flex;}
-#editorFrame {
+#editorFrame, #playFrame {
 flex: 1;
 width: 100%;
 min-height: 0;
@@ -516,7 +520,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.2</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.3</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -570,6 +574,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 
 <div class="menu-group">
 <div class="menu-title">📄 ページ</div>
+<button type="button" id="playBtn" class="wide" title="編集内容を実際に動かして表示します（星の動きなど）">▶ 再生</button>
 <button type="button" id="pageBtn">⚙ ページ設定</button>
 <label class="menu-label" for="previewSelect">プレビュー幅</label>
 <select id="previewSelect" title="プレビュー幅">
@@ -772,9 +777,18 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <select id="jsSelect" aria-label="編集するscript要素"></select>
 </label>
 <button type="button" id="addJsBtn">scriptを追加</button>
-<span class="note">編集は保存結果へ反映されます。編集中は実行しません。</span>
+<span class="note">編集は保存結果へ反映されます。編集中は実行しません。動きの確認は「▶ 再生」でできます。</span>
 </div>
 <textarea class="code" id="jsText" spellcheck="false" aria-label="JavaScript"></textarea>
+</section>
+
+<section class="panel" id="panel-play">
+<div class="panel-head">
+<span>▶ 再生中（表示専用）。星の動きなどの仕掛けが動きます。</span>
+<button type="button" id="playBackBtn">⏹ 編集に戻る</button>
+<button type="button" id="playReloadBtn" title="アニメーションを最初から見直します">↻ 最初から再生</button>
+</div>
+<iframe id="playFrame" title="再生プレビュー"></iframe>
 </section>
 
 <div id="dropOverlay">HTMLファイルをここへ落としてください</div>
@@ -848,13 +862,14 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261211.1.2';
+var VERSION = 'Ver.20261211.1.3';
 
 var state = {
 fileName: 'index.html',
 prefix: '',
 suffix: '',
 tab: 'body',
+prevTab: 'body',
 dirty: false,
 cssIndex: 0,
 jsKey: ''
@@ -1341,7 +1356,8 @@ function saveDraft() {
 try {
 var draft = {
 fileName: state.fileName,
-tab: state.tab,
+/* 再生中に閉じても、開き直しは編集画面からにする */
+tab: state.tab === 'play'? state.prevTab: state.tab,
 prefix: state.prefix,
 body: cleanBodyHTML(),
 suffix: state.suffix,
@@ -1700,9 +1716,16 @@ var buttons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(buttons, function (btn) {
 btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab? 'true': 'false');
 });
-['body', 'source', 'css', 'js'].forEach(function (name) {
+['body', 'source', 'css', 'js', 'play'].forEach(function (name) {
 $('panel-' + name).className = 'panel' + (name === tab? ' active': '');
 });
+if (tab !== 'play') {
+/* 再生を止める（アニメーションやscriptを止めて、
+ボタンの表示を「▶ 再生」に戻す） */
+var playFrame = $('playFrame');
+if (playFrame.getAttribute('srcdoc') !== null) playFrame.removeAttribute('srcdoc');
+$('playBtn').textContent = '▶ 再生';
+}
 /* 書式ボタンは本文タブでだけ使う */
 var formatControls = document.querySelectorAll(
 '#toolbar [data-cmd], #toolbar [data-align], #toolbar [data-indent], ' +
@@ -1726,6 +1749,62 @@ renderJsList();
 }
 updateLinkBar();
 scheduleAutosave();
+}
+
+/* ------------------------------------------------------------
+再生（プレビュー実行）
+編集内容を組み立てたHTMLをsrcdocのiframeで実際に
+実行表示します。星の動きなどのアニメーションや
+scriptが動く状態を表示専用で確認できます。
+編集側の状態には触らないので、「編集に戻る」で
+戻っても編集内容はそのまま残ります。
+------------------------------------------------------------ */
+function startPlay() {
+if (state.tab === 'play') {
+stopPlay();
+return;
+}
+state.prevTab = state.tab;
+/* ソースタブからの場合は、switchTabの中で
+ソースの編集が本文側へ反映されてから再生します */
+switchTab('play');
+$('playFrame').srcdoc = assembleHTML();
+applyPreviewWidth();
+$('playBtn').textContent = '⏹ 編集に戻る';
+setStatus('再生中です（表示専用）');
+}
+
+function stopPlay() {
+switchTab(state.prevTab || 'body');
+setStatus('編集に戻りました');
+}
+
+/* プレビュー幅切替（編集画面と再生画面の両方に効く） */
+function applyPreviewWidth() {
+var width = $('previewSelect').value;
+[frame, $('playFrame')].forEach(function (f) {
+if (width) {
+f.style.width = width + 'px';
+f.style.maxWidth = '100%';
+f.style.margin = '0 auto';
+f.style.boxShadow = '0 0 0 1px #46579f';
+} else {
+f.style.width = '100%';
+f.style.maxWidth = '';
+f.style.margin = '';
+f.style.boxShadow = '';
+}
+});
+}
+
+/* アニメーションを最初から見直す */
+function reloadPlay() {
+if (state.tab !== 'play') return;
+var playFrame = $('playFrame');
+playFrame.removeAttribute('srcdoc');
+setTimeout(function () {
+if (state.tab === 'play') playFrame.srcdoc = assembleHTML();
+}, 30);
 }
 
 /* ------------------------------------------------------------
@@ -2944,21 +3023,13 @@ decorateDetails();
 updateCharCount();
 });
 
-/* プレビュー幅切替 */
-$('previewSelect').addEventListener('change', function (event) {
-var width = event.target.value;
-if (width) {
-frame.style.width = width + 'px';
-frame.style.maxWidth = '100%';
-frame.style.margin = '0 auto';
-frame.style.boxShadow = '0 0 0 1px #46579f';
-} else {
-frame.style.width = '100%';
-frame.style.maxWidth = '';
-frame.style.margin = '';
-frame.style.boxShadow = '';
-}
-});
+/* プレビュー幅切替（定義は再生処理の近くにあります） */
+$('previewSelect').addEventListener('change', applyPreviewWidth);
+
+/* 再生ボタン */
+$('playBtn').addEventListener('click', startPlay);
+$('playBackBtn').addEventListener('click', stopPlay);
+$('playReloadBtn').addEventListener('click', reloadPlay);
 
 /* ページ設定 */
 $('pageBtn').addEventListener('click', openPageModal);
@@ -3128,6 +3199,8 @@ version: VERSION,
 loadHTMLText: loadHTMLText,
 getSavedHTML: assembleHTML,
 switchTab: switchTab,
+startPlay: startPlay,
+stopPlay: stopPlay,
 applyAlignment: applyAlignment,
 applyIndent: applyIndent,
 selectImage: selectImage,
