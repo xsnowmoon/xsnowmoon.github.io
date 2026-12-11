@@ -1,0 +1,3928 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>計算職人</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* ===== テーマ（配色はCSS変数で一元管理。標準テーマ＝白ベース） =====
+     テーマ切替はJSが documentElement の style に変数を上書きする。
+     :root の値は標準テーマ（Ver.1.7の白ベース）そのもの */
+  :root {
+    --bg: #f2f4f7; --ink: #171a21; --sub: #3d4451; --faint: #4a5160; --lab: #33373d;
+    --link: #0056a8; --res: #0056a8;
+    --panel: #ffffff; --disp: #ffffff; --track: #e9edf2; --border: #a7b1bf; --keybd: #8b96a5;
+    --op: #d8e7fb; --fn: #e8ecf1; --tax: #d7f0e0; --pink: #fbd9e2;
+    --sel: #1976d2; --selink: #ffffff; --eq: #2f6df6; --eqink: #ffffff; --accent: #1976d2;
+    --err: #b3261e; --ok: #146c2e; --line: #d3d9e0;
+    --press: #cfe2fa; --hover: #e3edfb; --onbg: #eaf2fd; --togbg: #dce9f9;
+    --ph: #5f6875; --dispbd: #7c8798;
+    --lab2: #c2510a; --f2bg: #ffe2bd; --f2ink: #6e3400; --f2bd: #c2510a; --f2shadow: rgba(197,81,10,.4);
+    --boxbg: #f59b23; --boxink: #231303; --oncb: #fadcdc;
+    --shadow: rgba(23,32,52,.18); --mshadow: rgba(15,23,42,.22);
+  }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+  /* スマホ縦画面が基準。広い画面では幅を絞って中央寄せ */
+  .wrap { max-width: 560px; margin: 0 auto; padding: 8px 10px 24px; }
+  /* ヘッダーは小さい文字の1行バー（タイトル・％方式切替・☰を同じ行に収める） */
+  header.site { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; }
+  header.site h1 { font-size: 13px; font-weight: 600; letter-spacing: .1em; white-space: nowrap; }
+  /* ヘッダーの Snow Moon ホームリンク（小さい文字で1行に収める） */
+  header.site .smlink { font-size: 12px; color: var(--link); white-space: nowrap; }
+  .pctHead { margin-left: auto; flex: 0 0 auto; display: flex; background: var(--track);
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pctHead button { background: none; border: none; color: var(--ink); font-size: 12px; white-space: nowrap;
+    padding: 5px 7px; min-height: 30px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .pctHead button.on { background: var(--sel); color: var(--selink); font-weight: 700; }
+  footer { text-align: center; margin-top: 30px; font-size: 13px; color: var(--sub); }
+  footer a { color: var(--link); }
+
+  /* ===== モード画面 ===== */
+  .pane { display: none; }
+  .pane.on { display: block; }
+
+  /* ===== フィットレイアウト（基本・関数をスマホ画面にスクロールなしで収める） =====
+     実効の画面高さ（100dvh＝OSバー・ブラウザUIを差し引いた高さ）に全体を固定し、
+     キーの段が余りの高さを分け合う。履歴は枠の中でだけスクロールする */
+  body.fit { height: 100vh; height: 100dvh; overflow: hidden; }
+  body.fit .wrap { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 8px; }
+  body.fit .pane.on { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.fit footer { display: none; }
+  body.fit .hist { min-height: 0; max-height: 15vh; overflow-y: auto; }
+  /* 関数: 低い画面でも段が収まるよう、フィット時は表示部とラベル行を詰める */
+  body.fit #pane-sci .disp { min-height: 0; padding: 9px 12px; }
+  body.fit #pane-sci .expr { min-height: 30px; }
+  body.fit #pane-sci .preview { min-height: 20px; }
+  body.fit .slabrow { margin-top: 3px; }
+  body.fit .slab { min-height: 13px; }
+  /* 基本: パッド全体を縦フレックスにし、キーグリッドが余りの高さを受け持つ */
+  #basicPad { display: flex; flex-direction: column; }
+  body.fit #basicPad { flex: 1; min-height: 0; }
+  .bgrid.keys { grid-auto-rows: 1fr; }
+  body.fit .bgrid.keys { flex: 1; min-height: 0; }
+  body.fit .bgrid.keys .key { min-height: 0; }
+  /* 関数: パッドを縦フレックスにし、キーの段が余りの高さを分け合う */
+  body.fit #sciPad { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.fit #sciPad .sfgrid:not(.slabrow), body.fit #sciPad .sdgrid:not(.slabrow) { flex: 1 1 0; min-height: 0; }
+  body.fit #sciPad .skey2 { min-height: 0; }
+
+  /* 表示切替（キーパッド⇔一覧） */
+  .seg { display: flex; background: var(--track); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+  .seg button { flex: 1; padding: 10px 4px; background: none; border: none; color: var(--ink);
+    font-size: 14px; cursor: pointer; min-height: 46px; font-family: inherit; touch-action: manipulation; }
+  .seg button.on { background: var(--sel); color: var(--selink); font-weight: 700; }
+
+  /* ===== 電卓ディスプレイ ===== */
+  .disp { background: var(--disp); border: 1.5px solid var(--dispbd); border-radius: 12px;
+    padding: 12px 14px; min-height: 94px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .subline { text-align: right; color: var(--sub); font-size: 14px; min-height: 19px; word-break: break-all; }
+  .expr { font-size: 27px; text-align: right; word-break: break-all; line-height: 1.3; min-height: 36px; }
+  .expr .ph { color: var(--ph); }
+  .preview { text-align: right; color: var(--res); font-size: 19px; min-height: 24px; word-break: break-all; }
+  .msg { color: var(--err); font-size: 13px; min-height: 18px; margin: 6px 2px 0; }
+  .msg.ok { color: var(--ok); }
+
+  /* 履歴 */
+  .hist { margin: 6px 0 2px; }
+  .hist .h { display: flex; justify-content: space-between; gap: 12px; padding: 9px 8px;
+    border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+  .hist .h:active { background: var(--hover); }
+  .hist .he { color: var(--sub); word-break: break-all; }
+  .hist .hr { color: var(--res); white-space: nowrap; }
+  .histT { font-size: 12px; color: var(--faint); margin: 8px 2px 0; }
+
+  /* ===== キーパッド（親指基準・大きめ） ===== */
+  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .key { min-height: 50px; font-size: 20px; border-radius: 10px; border: 1px solid var(--keybd);
+    background: var(--panel); color: var(--ink); cursor: pointer; font-family: inherit;
+    box-shadow: 0 1px 2px var(--shadow);
+    touch-action: manipulation; padding: 4px 1px; line-height: 1.1; }
+  .key:active { background: var(--press); }
+  .key.op { background: var(--op); }
+  .key.fn { background: var(--fn); font-size: 15px; }
+  .key.eq { background: var(--eq); color: var(--eqink); font-weight: 700; }
+  .key.danger { color: var(--err); }
+  .key.off { opacity: .35; }
+  .key.tog { border-color: var(--accent); color: var(--link); background: var(--togbg); }
+  .key.span2 { grid-column: span 2; }
+
+  /* ===== 16進数モード ===== */
+  .bases { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+  .brow { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 12px; border: 1px solid var(--keybd); border-radius: 10px;
+    background: var(--panel); cursor: pointer; min-height: 48px; }
+  .brow.on { border-color: var(--accent); background: var(--onbg); box-shadow: 0 0 0 1px var(--accent); }
+  .brow .bl { font-size: 12px; color: var(--sub); letter-spacing: .1em; flex: 0 0 38px; }
+  .brow .bv { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px;
+    word-break: break-all; text-align: right; }
+  .bitsCap { font-size: 12px; color: var(--faint); margin: 10px 2px 4px; }
+  .bits { display: grid; gap: 3px; }
+  .bit { padding: 7px 0; text-align: center; font-size: 13px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--sub);
+    font-family: ui-monospace, monospace; touch-action: manipulation; }
+  .bit.on { background: var(--sel); color: var(--selink); border-color: var(--sel); }
+
+  /* ===== ノート式 ===== */
+  .nline { display: flex; gap: 6px; align-items: flex-start; padding: 7px 0;
+    border-bottom: 1px solid var(--line); }
+  .nno { width: 22px; text-align: right; color: var(--err); font-size: 14px; padding-top: 12px; flex: 0 0 22px; }
+  .nline input { flex: 1; min-width: 0; padding: 10px; font-size: 17px; border-radius: 9px;
+    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink); outline: none; }
+  .nline input:focus { border-color: var(--accent); }
+  .nres { min-width: 84px; max-width: 40%; text-align: right; color: var(--res); font-size: 16px;
+    padding-top: 11px; word-break: break-all; }
+  .nres.err { color: var(--err); font-size: 13px; }
+  .ndel { flex: 0 0 40px; min-height: 44px; border-radius: 9px; border: 1px solid var(--keybd);
+    background: var(--panel); color: var(--err); font-size: 16px; cursor: pointer; touch-action: manipulation; }
+  .noteTotal { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 4px 4px; font-size: 17px; }
+  .noteTotal b { color: var(--res); font-size: 21px; }
+  /* ノートはフィットレイアウト（行リストだけが枠の中でスクロールし、合計とキーパッドは下に固定） */
+  body.fit #noteScroll { flex: 1; min-height: 0; overflow-y: auto; }
+  /* ノート用キーパッド（CalcNote風 6列×4段。右3列が演算・編集系） */
+  .npad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+  .npad .key { min-height: 54px; min-width: 0; position: relative; }
+  .npad .key .nsub { position: absolute; top: 2px; left: 0; right: 0; text-align: center;
+    font-size: 10px; font-weight: 400; color: var(--sub); pointer-events: none; }
+  /* 換算: 項目のまとまりに薄い背景色を付けて区切りを見せる（テーマ色から導く薄さに留める） */
+  .grp { background: var(--onbg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 10px 2px; margin-bottom: 12px; }
+  .grp .card { background: var(--panel); }
+  .grp .card .tag { background: var(--onbg); }
+  #fxRates { background: var(--onbg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 10px 2px; }
+  .btnRow { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { flex: 1; padding: 12px; font-size: 15px; border-radius: 10px; border: 1px solid var(--keybd);
+    background: var(--panel); color: var(--ink); cursor: pointer; min-height: 48px;
+    font-family: inherit; touch-action: manipulation; }
+  .btn.pri { background: var(--eq); color: var(--eqink); border: none; }
+  .btn:active { filter: brightness(.94); }
+
+  /* ===== 換算・日付フォーム ===== */
+  /* チップ列は横スクロールにせず折り返して全件見せる
+     （スクロールバー無しの横スクロールだと、端のチップが画面外に隠れて「消えた」ように見えるため）
+     ※1.10で換算の種類と単位カテゴリはプルダウン化し、チップは割引の金額チップだけに残した */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 8px; }
+  .chip { flex: 0 0 auto; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--keybd);
+    background: var(--panel); color: var(--ink); font-size: 14px; cursor: pointer;
+    min-height: 43px; font-family: inherit; touch-action: manipulation; }
+  .chip.on { background: var(--sel); color: var(--selink); border-color: var(--sel); font-weight: 700; }
+  .subpane { display: none; }
+  .subpane.on { display: block; }
+  .secT { font-size: 16px; color: var(--link); margin: 18px 0 8px; font-weight: 600; }
+  .secT:first-child { margin-top: 4px; }
+  .frow { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+  .fld { flex: 1; min-width: 0; }
+  .fld label { display: block; font-size: 13px; color: var(--lab); margin-bottom: 4px; }
+  .fld input, .fld select { width: 100%; padding: 11px 10px; font-size: 17px; border-radius: 10px;
+    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink);
+    outline: none; font-family: inherit; }
+  .fld select { background: var(--panel); }
+  .fld input:focus, .fld select:focus { border-color: var(--accent); }
+  .swapBtn { flex: 0 0 48px; min-height: 48px; border-radius: 10px; border: 1px solid var(--keybd);
+    background: var(--track); color: var(--ink); font-size: 18px; cursor: pointer; touch-action: manipulation; }
+  .note { font-size: 12px; color: var(--faint); margin-top: 6px; line-height: 1.5; }
+
+  /* 結果カード（試作の意匠） */
+  .card { border: 1.6px dashed var(--keybd); border-radius: 12px; padding: 16px 12px 12px;
+    margin: 18px 0; position: relative; background: var(--panel); }
+  .card .tag { position: absolute; top: -11px; left: 14px; padding: 0 8px; background: var(--bg);
+    font-size: 15px; color: var(--link); font-weight: 600; }
+  .card .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 2px; font-size: 16px; }
+  .card .row .k { color: var(--lab); }
+  .card .row .v { color: var(--res); text-align: right; word-break: break-all; }
+  .card .row.best .v { font-weight: 700; }
+  .card .formula { text-align: center; font-size: 18px; font-family: "Times New Roman", serif;
+    font-style: italic; padding: 4px 0 2px; }
+  .card .value { text-align: center; font-size: 20px; margin-top: 6px; color: var(--res); }
+  /* バイオリズム（生年月日から。色はテーマ変数で連動） */
+  .card .row .k.bioP { color: var(--err); font-weight: 600; }
+  .card .row .k.bioE { color: var(--lab2); font-weight: 600; }
+  .card .row .k.bioI { color: var(--accent); font-weight: 600; }
+  .bioGraph { margin-top: 8px; }
+  .bioGraph svg { width: 100%; height: auto; display: block; }
+  .bioGrid { stroke: var(--line); stroke-width: 1; }
+  .bioZero { stroke: var(--border); stroke-width: 1; }
+  .bioToday { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 3; }
+  .bioLine { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .bioLine.bioP { stroke: var(--err); }
+  .bioLine.bioE { stroke: var(--lab2); }
+  .bioLine.bioI { stroke: var(--accent); }
+  .bioDot.bioP { fill: var(--err); }
+  .bioDot.bioE { fill: var(--lab2); }
+  .bioDot.bioI { fill: var(--accent); }
+  .bioText { fill: var(--faint); font-size: 9px; }
+
+  /* ===== モード切替メニュー（ヘッダー右上の☰からプルダウン） ===== */
+  header.site { position: relative; }
+  #menuBtn { flex: 0 0 auto; background: var(--panel); border: 1px solid var(--keybd);
+    border-radius: 8px; color: var(--ink); font-size: 15px; min-width: 38px; min-height: 30px;
+    cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  #menuBtn:active { background: var(--press); }
+  #modeMenu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 80; min-width: 176px;
+    background: var(--panel); border: 1px solid var(--keybd); border-radius: 12px;
+    padding: 5px; box-shadow: 0 10px 28px var(--mshadow); }
+  #modeMenu button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: none; color: var(--ink); font-size: 15px; padding: 10px 12px;
+    min-height: 48px; border-radius: 8px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  #modeMenu button .ic { font-size: 17px; }
+  #modeMenu button.on { background: var(--togbg); color: var(--link); font-weight: 700; }
+  #modeMenu button:active { background: var(--press); }
+  #modeMenu .mdiv { border-top: 1px solid var(--line); margin: 4px 2px; }
+
+  /* ===== 設定パネル（テーマ選択） ===== */
+  #setOverlay { position: fixed; inset: 0; z-index: 200; background: rgba(10,14,24,.5); display: none; }
+  #setOverlay.open { display: block; }
+  #setPanel { width: calc(100% - 24px); max-width: 560px; margin: 4vh auto 0; max-height: 90vh; max-height: 90dvh;
+    overflow-y: auto; background: var(--panel); color: var(--ink); border-radius: 14px;
+    padding: 14px 14px 18px; box-shadow: 0 14px 40px var(--mshadow); }
+  .setHead { display: flex; align-items: center; justify-content: space-between;
+    font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  #setClose { flex: 0 0 auto; min-width: 44px; min-height: 40px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  #themeList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .thBtn { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px;
+    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 13.5px; cursor: pointer; min-height: 46px; font-family: inherit;
+    text-align: left; touch-action: manipulation; }
+  .thBtn.on { border-color: var(--accent); background: var(--onbg); font-weight: 700; }
+  .thChips { display: flex; flex: 0 0 auto; }
+  .thChips i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); margin-left: -4px; }
+  .thChips i:first-child { margin-left: 0; }
+  .thName { white-space: nowrap; overflow: hidden; }
+
+  /* ===== 値段比較の商品 ===== */
+  .upItem { background: var(--onbg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 6px 10px 4px; margin-bottom: 12px; }
+  .upHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .upDel { flex: 0 0 auto; border: 1px solid var(--keybd); background: var(--panel); color: var(--err);
+    border-radius: 8px; font-size: 12.5px; padding: 6px 10px; min-height: 36px;
+    cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .upDel:disabled { opacity: .35; cursor: default; }
+  /* 入力欄は「商品名｜値段（円）｜容量｜単位｜入数」をスマホでも1行に収める */
+  .upRow { display: flex; gap: 6px; align-items: flex-end; }
+  .upRow .fld label { font-size: 11.5px; white-space: nowrap; overflow: hidden; margin-bottom: 3px; }
+  .upRow .fld input, .upRow .fld select { padding: 10px 5px; font-size: 15.5px; }
+  .upFName { flex: 1.9; } .upFPrice { flex: 1.1; } .upFQty { flex: 0.92; }
+  .upFUnit { flex: 0.92; } .upFCnt { flex: 0.7; }
+  /* 商品ごとの小さな結果行（合計と100あたりの値段） */
+  .upRes { font-size: 12.5px; color: var(--sub); padding: 4px 2px 2px; min-height: 19px; line-height: 1.4; }
+  .upRes.best { color: var(--res); font-weight: 700; }
+  /* ===== 比べた結果（このソフトの売り。目立つ大きさで出す） ===== */
+  .upSummary { border: 2.4px solid var(--accent); background: var(--onbg); margin-top: 6px; }
+  .upSummary .tag { font-size: 15px; font-weight: 700; }
+  .upRankGrp { font-size: 14px; font-weight: 700; color: var(--lab); padding: 10px 2px 2px; }
+  #upResults .row { font-size: 17px; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
+  #upResults .row.best .k { font-weight: 700; }
+  #upResults .row.best .v { font-size: 19px; }
+  /* ランキング行は数値の途中で改行させない（.card .row .v の break-all を打ち消し、
+     金額や「（約○％お得）」は .nw でひと塊にする） */
+  #upResults .row .v, .upBestRow .v { word-break: normal; }
+  .nw { white-space: nowrap; }
+  .upBestRow { margin-top: 8px; padding-top: 10px; border-top: 2px solid var(--accent); }
+  .upBestRow .k { font-size: 17px; font-weight: 700; color: var(--ink); }
+  .upBestRow .v { font-size: 22px; font-weight: 800; }
+
+  /* ===== 基本電卓（実務電卓風） ===== */
+  .dispB { min-height: 110px; }
+  .bval { font-size: 44px; font-weight: 600; text-align: right; line-height: 1.15; word-break: break-all; letter-spacing: .01em; }
+  .bstat { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--sub); min-height: 18px; margin-top: 4px; }
+  .bstat b { color: var(--res); font-weight: 600; }
+  /* 基本電卓は一般的な5列の厳密グリッドで組む（キー幅・余白を均一に保つ） */
+  .bgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+  .bgrid .key { min-height: 50px; min-width: 0; }
+  .bgrid .key.tall { grid-row: span 2; }
+  .blab { margin-top: 8px; }
+  .blab span { font-size: 11px; color: var(--sub); text-align: center; line-height: 1.25; }
+  .blab .span3 { grid-column: span 3; text-align: left; padding-left: 2px; }
+  .span3 { grid-column: span 3; }
+  .key.tax { background: var(--tax); }
+  .key.mem { background: var(--fn); font-size: 16px; }
+  .key.pink { background: var(--pink); }
+  /* スライダースイッチ代わりの小さいセグメント（小数点・端数・税率） */
+  .segmini { display: flex; background: var(--track); border: 1px solid var(--border);
+    border-radius: 9px; overflow: hidden; }
+  .segmini button { flex: 1; background: none; border: none; color: var(--ink); font-size: 12.5px;
+    min-height: 44px; cursor: pointer; font-family: inherit; touch-action: manipulation; padding: 2px 0; }
+  .segmini button.on { background: var(--sel); color: var(--selink); font-weight: 700; }
+  .bsetrow { display: flex; gap: 10px; margin-top: 8px; }
+  .bset { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+  .bset .cap { font-size: 11.5px; color: var(--sub); flex: 0 0 auto; }
+  .bset .segmini { flex: 1; }
+  .bset .segmini button { min-height: 38px; font-size: 12px; }
+
+  /* ===== 関数電卓（標準的な関数電卓風） ===== */
+  /* 機能段は6列、数字段は「広い3列＋狭い2列」の厳密グリッド。2ndF等の小ラベルは
+     キーの真上のラベル行に置く（キー内には入れない） */
+  .sfgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .sdgrid { display: grid; grid-template-columns: 1.31fr 1.31fr 1.31fr 1fr 1fr; gap: 5px; }
+  .slabrow { margin-top: 8px; }
+  .slabrow.first { margin-top: 0; }
+  .slab { display: flex; justify-content: center; align-items: flex-end; font-size: 10.5px;
+    min-height: 15px; line-height: 1.2; color: var(--lab2); white-space: nowrap; overflow: hidden; }
+  .slab.lr { justify-content: space-between; }
+  .slab .labL { color: var(--ink); }
+  .slab .labR { color: var(--lab2); }
+  .slab .labW { color: var(--ink); }
+  .slab .labBox { background: var(--boxbg); color: var(--boxink); border-radius: 3px; padding: 1px 5px; font-weight: 700; }
+  .slab.span2 { grid-column: span 2; }
+  .skey2 { min-height: 43px; min-width: 0; border-radius: 9px; border: 1px solid var(--keybd);
+    background: var(--panel); color: var(--ink); cursor: pointer; font-family: inherit;
+    box-shadow: 0 1px 2px var(--shadow);
+    touch-action: manipulation; font-size: 15px; line-height: 1.1; padding: 3px 1px; white-space: nowrap; margin-top: 2px; }
+  .sdgrid .skey2 { min-height: 50px; font-size: 21px; }
+  .skey2:active { background: var(--press); }
+  .skey2.op { background: var(--op); }
+  .skey2.eq { background: var(--eq); color: var(--eqink); font-weight: 700; }
+  .skey2.f2k { background: var(--f2bg); border-color: var(--f2bd); color: var(--f2ink); }
+  .skey2.onc { background: var(--oncb); color: var(--err); }
+  .skey2.danger { color: var(--err); }
+  .skey2.span2 { grid-column: span 2; }
+  #sciPad.f2mode .slab .labR, #sciPad.f2mode .slab .labC { color: var(--lab2); font-weight: 700; }
+  #sciPad.f2mode .skey2.has2 { border-color: var(--f2bd); box-shadow: 0 0 0 1px var(--f2shadow); }
+  .statline { margin-top: 8px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 10px;
+    background: var(--onbg); font-size: 14.5px; line-height: 1.55; word-break: break-all; }
+  .statline b { color: var(--link); font-weight: 600; }
+
+  @media (min-width: 700px) {
+    .wrap { max-width: 600px; }
+    .key { min-height: 54px; font-size: 21px; }
+    .expr { font-size: 30px; }
+  }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <h1>計算職人</h1>
+    <a class="smlink" href="https://xsnowmoon.github.io/">Snow Moon</a>
+    <span class="pctHead" id="pctHead">
+      <button data-pct="a" class="on">方式A</button>
+      <button data-pct="b">方式B</button>
+    </span>
+    <button id="menuBtn" title="モード切替">☰</button>
+    <div id="modeMenu" style="display:none">
+      <button data-mode="basic"><span class="ic">🔢</span>基本</button>
+      <button data-mode="sci"><span class="ic">🧮</span>関数</button>
+      <button data-mode="prog"><span class="ic">💻</span>16進</button>
+      <button data-mode="note"><span class="ic">📝</span>ノート</button>
+      <button data-mode="conv"><span class="ic">🔄</span>換算</button>
+      <button data-mode="price"><span class="ic">🏷️</span>値段比較</button>
+      <button data-mode="date"><span class="ic">📅</span>日付</button>
+      <div class="mdiv"></div>
+      <button id="menuSettings"><span class="ic">⚙️</span>設定</button>
+    </div>
+  </header>
+
+  <!-- ===== 基本電卓 ===== -->
+  <section class="pane" id="pane-basic">
+    <div class="disp dispB">
+      <div class="subline" id="basicSub"></div>
+      <div class="bval" id="basicVal">0</div>
+      <div class="bstat" id="basicStat"></div>
+    </div>
+    <div class="msg" id="basicMsg"></div>
+    <div id="basicPad"></div>
+    <div class="histT">履歴（タップで結果を再利用）</div>
+    <div class="hist" id="basicHist"></div>
+  </section>
+
+  <!-- ===== 関数電卓 ===== -->
+  <section class="pane" id="pane-sci">
+    <div class="disp">
+      <div class="subline" id="sciSub">DEG</div>
+      <div class="expr" id="sciExpr"><span class="ph">0</span></div>
+      <div class="preview" id="sciPrev"></div>
+    </div>
+    <div class="statline" id="sciStatLine" style="display:none"></div>
+    <div class="msg" id="sciMsg"></div>
+    <div id="sciPad"></div>
+    <div class="histT">履歴（タップで再利用）</div>
+    <div class="hist" id="sciHist"></div>
+  </section>
+
+  <!-- ===== 16進数電卓 ===== -->
+  <section class="pane" id="pane-prog">
+    <div class="bases" id="progBases">
+      <div class="brow" data-base="16"><span class="bl">HEX</span><span class="bv" id="pvHex">0</span></div>
+      <div class="brow" data-base="10"><span class="bl">DEC</span><span class="bv" id="pvDec">0</span></div>
+      <div class="brow" data-base="8"><span class="bl">OCT</span><span class="bv" id="pvOct">0</span></div>
+      <div class="brow" data-base="2"><span class="bl">BIN</span><span class="bv" id="pvBin">0</span></div>
+    </div>
+    <div class="seg" id="progWord">
+      <button data-w="8">8bit</button>
+      <button data-w="16">16bit</button>
+      <button data-w="32" class="on">32bit</button>
+      <button data-w="64">64bit</button>
+    </div>
+    <div class="subline" id="progSub" style="text-align:left"></div>
+    <div class="msg" id="progMsg"></div>
+    <div class="bitsCap">ビット表示（タップで反転）</div>
+    <div class="bits" id="bitGrid"></div>
+    <div class="pad" id="progPad"></div>
+  </section>
+
+  <!-- ===== ノート式（一覧表示） ===== -->
+  <section class="pane" id="pane-note">
+    <div id="noteScroll">
+      <div id="noteLines"></div>
+      <p class="note">行ごとに式を書くと右に結果が出ます。ans は直前の行の結果です。内容は自動で保存されます。下のキーパッドでも入力できます（÷キーの長押しで mod、．キーの長押しでカンマ）。</p>
+    </div>
+    <div class="noteTotal"><span>合計</span><b id="noteSum">0</b></div>
+    <div class="msg" id="noteMsg"></div>
+    <div class="btnRow">
+      <button class="btn pri" id="noteAdd">＋ 行を追加</button>
+      <button class="btn" id="noteClear">全消去</button>
+    </div>
+    <div class="npad" id="notePad"></div>
+  </section>
+
+  <!-- ===== 換算 ===== -->
+  <section class="pane" id="pane-conv">
+    <div class="frow">
+      <div class="fld"><label>換算の種類</label>
+        <select id="convMode">
+          <option value="unit" selected>単位</option>
+          <option value="fx">通貨</option>
+          <option value="tax">消費税</option>
+          <option value="disc">割引</option>
+          <option value="pct">パーセント</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 単位変換 -->
+    <div class="subpane on" id="conv-unit">
+      <div class="frow">
+        <div class="fld"><label>カテゴリ</label><select id="unitCatSel"></select></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label>値</label><input type="number" step="any" inputmode="decimal" id="unitVal" value="1"></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label>変換元</label><select id="unitFrom"></select></div>
+        <button class="swapBtn" id="unitSwap" title="入れ替え">⇄</button>
+        <div class="fld"><label>変換先</label><select id="unitTo"></select></div>
+      </div>
+      <div class="card"><span class="tag">結果</span><div class="value" id="unitRes">―</div></div>
+    </div>
+
+    <!-- 通貨換算 -->
+    <div class="subpane" id="conv-fx">
+      <div class="frow">
+        <div class="fld"><label>金額</label><input type="number" step="any" inputmode="decimal" id="fxVal" value="100"></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label>変換元</label><select id="fxFrom"></select></div>
+        <button class="swapBtn" id="fxSwap" title="入れ替え">⇄</button>
+        <div class="fld"><label>変換先</label><select id="fxTo"></select></div>
+      </div>
+      <div class="card"><span class="tag">結果</span><div class="value" id="fxRes">―</div></div>
+      <div class="secT">レート設定（1単位＝何円か・手入力）</div>
+      <div id="fxRates"></div>
+      <p class="note">オフラインで使うため、為替レートは手入力です。入力したレートは保存されます。</p>
+    </div>
+
+    <!-- 消費税 -->
+    <div class="subpane" id="conv-tax">
+      <div class="seg" id="taxMode">
+        <button class="on" data-tm="ex">税抜から計算</button>
+        <button data-tm="in">税込から計算</button>
+      </div>
+      <div class="seg" id="taxRate">
+        <button class="on" data-tr="0.1">税率 10%</button>
+        <button data-tr="0.08">税率 8%（軽減）</button>
+      </div>
+      <div class="frow">
+        <div class="fld"><label>金額（円）</label><input type="number" step="any" inputmode="decimal" id="taxVal" value="1000"></div>
+      </div>
+      <div class="card"><span class="tag">結果</span>
+        <div class="row"><span class="k">税抜価格</span><span class="v" id="taxBase">―</span></div>
+        <div class="row"><span class="k">消費税</span><span class="v" id="taxAmt">―</span></div>
+        <div class="row"><span class="k">税込価格</span><span class="v" id="taxTotal">―</span></div>
+      </div>
+    </div>
+
+    <!-- 割引 -->
+    <div class="subpane" id="conv-disc">
+      <div class="frow">
+        <div class="fld"><label>元の価格（円）</label><input type="number" step="any" inputmode="decimal" id="discVal" value="1000"></div>
+      </div>
+      <div class="seg" id="discMode">
+        <button class="on" data-dm="pct">％引き</button>
+        <button data-dm="yen">円引き</button>
+      </div>
+      <div class="frow">
+        <div class="fld"><label id="discLab">割引率（％）</label><input type="number" step="any" inputmode="decimal" id="discAmt" value="20"></div>
+      </div>
+      <div class="chips" id="discChips">
+        <button class="chip" data-d="10">10%引</button>
+        <button class="chip" data-d="20">20%引</button>
+        <button class="chip" data-d="30">30%引</button>
+        <button class="chip" data-d="50">半額</button>
+      </div>
+      <div class="card"><span class="tag">結果</span>
+        <div class="row"><span class="k">割引額</span><span class="v" id="discOff">―</span></div>
+        <div class="row"><span class="k">支払額</span><span class="v" id="discPay">―</span></div>
+      </div>
+    </div>
+
+    <!-- パーセント -->
+    <div class="subpane" id="conv-pct">
+      <div class="grp">
+        <div class="secT">A の B％ はいくつ？</div>
+        <div class="frow">
+          <div class="fld"><label>A</label><input type="number" step="any" inputmode="decimal" id="pct1a" value="5000"></div>
+          <div class="fld"><label>B（％）</label><input type="number" step="any" inputmode="decimal" id="pct1b" value="10"></div>
+        </div>
+        <div class="card"><span class="tag">結果</span><div class="value" id="pct1r">―</div></div>
+      </div>
+      <div class="grp">
+        <div class="secT">A は B の何％？</div>
+        <div class="frow">
+          <div class="fld"><label>A</label><input type="number" step="any" inputmode="decimal" id="pct2a" value="250"></div>
+          <div class="fld"><label>B</label><input type="number" step="any" inputmode="decimal" id="pct2b" value="1000"></div>
+        </div>
+        <div class="card"><span class="tag">結果</span><div class="value" id="pct2r">―</div></div>
+      </div>
+      <div class="grp">
+        <div class="secT">A から B への増減率は？</div>
+        <div class="frow">
+          <div class="fld"><label>A（前）</label><input type="number" step="any" inputmode="decimal" id="pct3a" value="800"></div>
+          <div class="fld"><label>B（後）</label><input type="number" step="any" inputmode="decimal" id="pct3b" value="1000"></div>
+        </div>
+        <div class="card"><span class="tag">結果</span><div class="value" id="pct3r">―</div></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== 値段比較 ===== -->
+  <section class="pane" id="pane-price">
+    <div id="upList"></div>
+    <div class="btnRow">
+      <button class="btn" id="upAdd">＋ 商品を追加</button>
+    </div>
+    <div class="card upSummary"><span class="tag">比べた結果</span>
+      <div id="upResults"></div>
+      <div class="row upBestRow"><span class="k">お得な方</span><span class="v" id="upBest">―</span></div>
+    </div>
+    <p class="note">商品名・値段（円）・容量・単位・入数を1行ずつ入れると、総量（入数×容量）と「100あたり」の値段が各商品の下に出ます。下の「比べた結果」には、単位のグループ（重さ・かさ・個数）ごとに、安い順のランキング（1位・2位・…）と最安との差が出ます。比べるのはグループが同じ商品どうしだけです。商品は「＋ 商品を追加」で増やせます（各商品の「✕ 削除」で減らせます。最後の1つは消せません）。</p>
+  </section>
+
+  <!-- ===== 日付 ===== -->
+  <section class="pane" id="pane-date">
+    <div class="secT">日数の差</div>
+    <div class="frow">
+      <div class="fld"><label>日付1</label><input type="date" id="ddA"></div>
+      <div class="fld"><label>日付2</label><input type="date" id="ddB"></div>
+    </div>
+    <div class="seg" id="ddMode">
+      <button class="on" data-dm="kata">片落（片方を数えない）</button>
+      <button data-dm="ryou">両入（両端を含める）</button>
+    </div>
+    <div class="card"><span class="tag">間の日数</span><div class="value" id="ddRes">―</div></div>
+
+    <div class="secT">日付の加減</div>
+    <div class="frow">
+      <div class="fld"><label>基準日</label><input type="date" id="daBase"></div>
+      <div class="fld"><label>日数（−で過去）</label><input type="number" step="1" inputmode="numeric" id="daDays" value="30"></div>
+    </div>
+    <div class="card"><span class="tag">計算した日付</span><div class="value" id="daRes">―</div></div>
+
+    <div class="secT">和暦変換</div>
+    <div class="frow">
+      <div class="fld"><label>西暦の日付</label><input type="date" id="waDate"></div>
+    </div>
+    <div class="card"><span class="tag">和暦</span><div class="value" id="waRes">―</div></div>
+    <div class="secT">和暦 → 西暦</div>
+    <div class="frow">
+      <div class="fld"><label>元号</label>
+        <select id="wgEra">
+          <option value="令和">令和</option>
+          <option value="平成">平成</option>
+          <option value="昭和">昭和</option>
+          <option value="大正">大正</option>
+          <option value="明治">明治</option>
+        </select>
+      </div>
+      <div class="fld"><label>年（元年は1）</label><input type="number" step="1" inputmode="numeric" id="wgYear" value="8"></div>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>月</label><input type="number" step="1" inputmode="numeric" id="wgMonth" value="12"></div>
+      <div class="fld"><label>日</label><input type="number" step="1" inputmode="numeric" id="wgDay" value="9"></div>
+    </div>
+    <div class="card"><span class="tag">西暦</span><div class="value" id="wgRes">―</div></div>
+
+    <div class="secT">年齢・干支・誕生石・星座</div>
+    <div class="frow">
+      <div class="fld"><label>生年月日</label><input type="date" id="birthDate"></div>
+    </div>
+    <div class="card"><span class="tag">生年月日の結果</span>
+      <div class="row"><span class="k">年齢（今日現在）</span><span class="v" id="birthAge">―</span></div>
+      <div class="row"><span class="k">干支</span><span class="v" id="birthEto">―</span></div>
+      <div class="row"><span class="k">誕生石</span><span class="v" id="birthStone">―</span></div>
+      <div class="row"><span class="k">星座</span><span class="v" id="birthZodiac">―</span></div>
+    </div>
+    <div class="card"><span class="tag">バイオリズム（今日）</span>
+      <div class="row"><span class="k bioP">身体（23日周期）</span><span class="v" id="bioPhysical">―</span></div>
+      <div class="row"><span class="k bioE">感情（28日周期）</span><span class="v" id="bioEmotional">―</span></div>
+      <div class="row"><span class="k bioI">知性（33日周期）</span><span class="v" id="bioIntellectual">―</span></div>
+      <div class="bioGraph" id="bioGraph"></div>
+    </div>
+    <p class="note">干支は1月1日で切り替わる暦年の基準です。バイオリズムは生まれた日からの日数で計算した目安で、グラフは今日を中心に前後14日分です。</p>
+
+    <div class="secT">時間計算（時・分・秒の加減）</div>
+    <div class="frow">
+      <div class="fld"><label>時間A・時</label><input type="number" step="1" inputmode="numeric" id="hA" value="4"></div>
+      <div class="fld"><label>分</label><input type="number" step="1" inputmode="numeric" id="mA" value="15"></div>
+      <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sA" value="20"></div>
+    </div>
+    <div class="seg" id="hmsOp">
+      <button class="on" data-ho="plus">＋（足す）</button>
+      <button data-ho="minus">−（引く）</button>
+    </div>
+    <div class="frow">
+      <div class="fld"><label>時間B・時</label><input type="number" step="1" inputmode="numeric" id="hB" value="3"></div>
+      <div class="fld"><label>分</label><input type="number" step="1" inputmode="numeric" id="mB" value="50"></div>
+      <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sB" value="18"></div>
+    </div>
+    <div class="card"><span class="tag">計算した時間</span><div class="value" id="hmsRes">―</div></div>
+    <p class="note">分・秒に60以上を入れると自動で繰り上がります。結果が24時間を超える場合は時間の合計で表示します。</p>
+    <div class="msg" id="dateMsg"></div>
+  </section>
+
+  <!-- ===== 設定（テーマ） ===== -->
+  <div id="setOverlay">
+    <div id="setPanel">
+      <div class="setHead"><span>設定</span><button id="setClose" title="閉じる">✕</button></div>
+      <div class="secT">デザイン（テーマ）</div>
+      <div id="themeList"></div>
+      <p class="note">テーマは画面の色だけを変えます。計算の内容は変わりません。選んだテーマは保存され、次回もそのまま使えます。</p>
+    </div>
+  </div>
+
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.17<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
+</div>
+
+<script>
+
+"use strict";
+const $ = id => document.getElementById(id);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無効 */ } }
+
+/* === CORE START === */
+/* ---------- 数値の表示 ---------- */
+function fmtVal(v) {
+  if (typeof v !== "number" || !isFinite(v)) return "エラー";
+  if (v === 0) return "0";
+  const r = Number(v.toPrecision(12)); /* 0.30000000000000004 のような表示を防ぐ */
+  if (!isFinite(r)) return "エラー";
+  const a = Math.abs(r);
+  if (a >= 1e16 || a < 1e-9) return r.toExponential(7);
+  const s = String(r);
+  if (s.includes("e") || s.includes("E")) return s;
+  const parts = s.split(".");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.join(".");
+}
+function fmtPlain(v) { /* 計算継続用（カンマなし） */
+  if (typeof v !== "number" || !isFinite(v)) return "0";
+  if (v === 0) return "0";
+  return String(Number(v.toPrecision(12)));
+}
+
+/* ---------- 式の評価（evalを使わない自前の字句解析＋再帰下降パーサ） ---------- */
+class CalcError extends Error {
+  constructor(msg, pos) { super(msg); this.name = "CalcError"; this.pos = (typeof pos === "number") ? pos : -1; }
+}
+const FUNC_NAMES = ["asin","acos","atan","asinh","acosh","atanh","sinh","cosh","tanh","sin","cos","tan","sqrt","cbrt","ln","log2","log10","log","exp","abs"];
+function tokenize(src) {
+  const s = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, "");
+  const toks = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === " " || c === "　" || c === "\t" || c === "\n") { i++; continue; }
+    if ((c >= "0" && c <= "9") || c === ".") {
+      let j = i, dot = false;
+      while (j < s.length && ((s[j] >= "0" && s[j] <= "9") || s[j] === ".")) {
+        if (s[j] === ".") { if (dot) break; dot = true; }
+        j++;
+      }
+      if (j < s.length && (s[j] === "e" || s[j] === "E")) { /* 指数表記（2e3 など） */
+        let k = j + 1;
+        if (s[k] === "+" || s[k] === "-") k++;
+        if (k < s.length && s[k] >= "0" && s[k] <= "9") {
+          while (k < s.length && s[k] >= "0" && s[k] <= "9") k++;
+          j = k;
+        }
+      }
+      const v = parseFloat(s.slice(i, j));
+      if (isNaN(v)) throw new CalcError("数値の読み取りに失敗しました", i);
+      toks.push({ t: "num", v, pos: i });
+      i = j; continue;
+    }
+    if (c === "π") { toks.push({ t: "const", v: Math.PI, pos: i }); i++; continue; }
+    if (c === "τ") { toks.push({ t: "const", v: Math.PI * 2, pos: i }); i++; continue; }
+    if (/[a-zA-Z]/.test(c)) {
+      let j = i;
+      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
+      const name = s.slice(i, j).toLowerCase();
+      if (name === "pi") toks.push({ t: "const", v: Math.PI, pos: i });
+      else if (name === "e") toks.push({ t: "const", v: Math.E, pos: i });
+      else if (name === "ans") toks.push({ t: "ans", pos: i });
+      else if (name === "mod") toks.push({ t: "op", v: "mod", pos: i }); /* 剰余（CalcNote風キーパッド用に追加。従来は名前エラーだったので既存の計算は変わらない） */
+      else if (FUNC_NAMES.includes(name)) toks.push({ t: "func", name, pos: i });
+      else throw new CalcError("「" + name + "」は分からない名前です", i);
+      i = j; continue;
+    }
+    if ("+-*/^!%()".includes(c)) { toks.push({ t: "op", v: c, pos: i }); i++; continue; }
+    throw new CalcError("「" + c + "」は使えない文字です", i);
+  }
+  return toks;
+}
+function gammaLanczos(z) {
+  const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gammaLanczos(1 - z));
+  z -= 1;
+  let x = p[0];
+  for (let i = 1; i < p.length; i++) x += p[i] / (z + i);
+  const t = z + p.length - 1.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+function factorial(v) {
+  if (v < 0) throw new CalcError("階乗は0以上の数で計算します");
+  if (Number.isInteger(v)) {
+    if (v > 170) throw new CalcError("階乗が大きすぎます（170まで）");
+    let r = 1;
+    for (let i = 2; i <= v; i++) r *= i;
+    return r;
+  }
+  const r = gammaLanczos(v + 1);
+  if (!isFinite(r)) throw new CalcError("階乗が大きすぎます");
+  return r;
+}
+function evaluateExpression(src, opts) {
+  opts = opts || {};
+  const angle = opts.angle || "deg";
+  const ans = (typeof opts.ans === "number") ? opts.ans : 0;
+  const toks = tokenize(src);
+  if (!toks.length) throw new CalcError("式が空です");
+  let idx = 0;
+  const peek = () => toks[idx];
+  const next = () => toks[idx++];
+  const isOp = (tk, v) => !!tk && tk.t === "op" && tk.v === v;
+
+  function applyFunc(name, x) {
+    const toA = v => angleToRad(v, angle);
+    const frA = v => angleFromRad(v, angle);
+    switch (name) {
+      case "sin": return Math.sin(toA(x));
+      case "cos": return Math.cos(toA(x));
+      case "tan": { const r = Math.tan(toA(x)); if (!isFinite(r) || Math.abs(r) > 1e15) throw new CalcError("tanの値が定まりません"); return r; }
+      case "asin": if (x < -1 || x > 1) throw new CalcError("asinは−1〜1の範囲で計算します"); return frA(Math.asin(x));
+      case "acos": if (x < -1 || x > 1) throw new CalcError("acosは−1〜1の範囲で計算します"); return frA(Math.acos(x));
+      case "atan": return frA(Math.atan(x));
+      case "sinh": return Math.sinh(x);
+      case "cosh": return Math.cosh(x);
+      case "tanh": return Math.tanh(x);
+      case "asinh": return Math.asinh(x);
+      case "acosh": if (x < 1) throw new CalcError("acoshは1以上で計算します"); return Math.acosh(x);
+      case "atanh": if (x <= -1 || x >= 1) throw new CalcError("atanhは−1〜1の間で計算します"); return Math.atanh(x);
+      case "ln": if (x <= 0) throw new CalcError("lnは正の数で計算します"); return Math.log(x);
+      case "log": case "log10": if (x <= 0) throw new CalcError("logは正の数で計算します"); return Math.log10(x);
+      case "log2": if (x <= 0) throw new CalcError("log2は正の数で計算します"); return Math.log2(x);
+      case "sqrt": if (x < 0) throw new CalcError("√の中は0以上にしてください"); return Math.sqrt(x);
+      case "cbrt": return Math.cbrt(x);
+      case "exp": return Math.exp(x);
+      case "abs": return Math.abs(x);
+    }
+    throw new CalcError("「" + name + "」は分からない関数です");
+  }
+  function parseExpr() {
+    const left = parseTerm();
+    let val = left.pct ? left.v / 100 : left.v;
+    for (;;) {
+      const tk = peek();
+      if (isOp(tk, "+") || isOp(tk, "-")) {
+        next();
+        const right = parseTerm();
+        if (right.pct) { /* 方式A: 100+10% = 110 ／ 方式B: 100+10% = 100.1（opts.pctMode で切替） */
+          const contrib = opts.pctMode === "b" ? right.v / 100 : val * right.v / 100;
+          val = tk.v === "+" ? val + contrib : val - contrib;
+        } else {
+          val = tk.v === "+" ? val + right.v : val - right.v;
+        }
+      } else break;
+    }
+    return val;
+  }
+  function parseTerm() {
+    const f = parseUnary();
+    let val = f.v, singlePct = f.pct;
+    for (;;) {
+      const tk = peek();
+      let op = null;
+      if (isOp(tk, "*") || isOp(tk, "/") || isOp(tk, "mod")) { op = tk.v; next(); }
+      else if (tk && (tk.t === "num" || tk.t === "const" || tk.t === "ans" || tk.t === "func" || isOp(tk, "("))) op = "*"; /* 暗黙の掛け算 */
+      else break;
+      if (singlePct) { val = val / 100; singlePct = false; }
+      const g = parseUnary();
+      const gv = g.pct ? g.v / 100 : g.v;
+      if (op === "*") val = val * gv;
+      else { if (gv === 0) throw new CalcError("0では割れません", tk ? tk.pos : -1); val = (op === "/") ? val / gv : val % gv; }
+    }
+    return { v: val, pct: singlePct };
+  }
+  function parseUnary() {
+    const tk = peek();
+    if (isOp(tk, "-")) { next(); const r = parseUnary(); return { v: -r.v, pct: r.pct }; }
+    if (isOp(tk, "+")) { next(); return parseUnary(); }
+    return parsePower();
+  }
+  function parsePower() {
+    const base = parsePostfix();
+    const tk = peek();
+    if (isOp(tk, "^")) {
+      next();
+      const ex = parseUnary();
+      const b = base.pct ? base.v / 100 : base.v;
+      const e = ex.pct ? ex.v / 100 : ex.v;
+      const r = Math.pow(b, e);
+      if (isNaN(r)) throw new CalcError("累乗の値が定まりません", tk.pos);
+      return { v: r, pct: false };
+    }
+    return base;
+  }
+  function parsePostfix() {
+    let v = parsePrimary(), pct = false;
+    for (;;) {
+      const tk = peek();
+      if (isOp(tk, "!")) { next(); v = factorial(v); }
+      else if (isOp(tk, "%")) { next(); pct = true; }
+      else break;
+    }
+    return { v, pct };
+  }
+  function parsePrimary() {
+    const tk = next();
+    if (!tk) throw new CalcError("式の途中で終わっています");
+    if (tk.t === "num" || tk.t === "const") return tk.v;
+    if (tk.t === "ans") return ans;
+    if (tk.t === "func") {
+      const open = next();
+      if (!isOp(open, "(")) throw new CalcError("関数の後には（ が必要です", tk.pos);
+      const arg = parseExpr();
+      if (!isOp(next(), ")")) throw new CalcError("括弧が閉じていません", tk.pos);
+      return applyFunc(tk.name, arg);
+    }
+    if (isOp(tk, "(")) {
+      const v = parseExpr();
+      if (!isOp(next(), ")")) throw new CalcError("括弧が閉じていません", tk.pos);
+      return v;
+    }
+    throw new CalcError("式の書き方を確認してください", tk.pos);
+  }
+  const result = parseExpr();
+  if (idx < toks.length) {
+    const tk = toks[idx];
+    if (isOp(tk, ")")) throw new CalcError("括弧の対応が合いません", tk.pos);
+    throw new CalcError("式の書き方を確認してください", tk.pos);
+  }
+  if (typeof result !== "number" || isNaN(result)) throw new CalcError("計算できませんでした");
+  return result;
+}
+
+/* ---------- 単位変換 ----------
+   データ駆動の表形式：units の数値は「基準単位で何倍か」。
+   単位を足すときは該当カテゴリに1行追加するだけでよい。
+   温度と燃費だけは式が違うので convertUnit 内で専用計算する。 */
+const UNITS = {
+  len: { name: "長さ", units: { /* 基準: m。SI接頭辞のメートル全系列＋従来単位 */
+    "qm（クエクトメートル）": 1e-30, "rm（ロントメートル）": 1e-27, "ym（ヨクトメートル）": 1e-24,
+    "zm（ゼプトメートル）": 1e-21, "am（アトメートル）": 1e-18, "fm（フェムトメートル）": 1e-15,
+    "pm（ピコメートル）": 1e-12, "nm（ナノメートル）": 1e-9, "μm（マイクロメートル）": 1e-6,
+    "mm": 0.001, "cm": 0.01, "dm（デシメートル）": 0.1, "m": 1,
+    "dam（デカメートル）": 10, "hm（ヘクトメートル）": 100, "km": 1000,
+    "Mm（メガメートル）": 1e6, "Gm（ギガメートル）": 1e9, "Tm（テラメートル）": 1e12,
+    "Pm（ペタメートル）": 1e15, "Em（エクサメートル）": 1e18, "Zm（ゼタメートル）": 1e21,
+    "Ym（ヨタメートル）": 1e24, "Rm（ロナメートル）": 1e27, "Qm（クエタメートル）": 1e30,
+    "インチ": 0.0254, "フィート": 0.3048, "ヤード": 0.9144, "マイル": 1609.344, "海里": 1852,
+    "寸": 1 / 33, "尺": 10 / 33, "間": 60 / 33, "町": 3600 / 33, "里": 129600 / 33,
+    "天文単位": 149597870700, "光年": 9460730472580800, "パーセク": 30856775814913673 } },
+  weight: { name: "重さ", units: { /* 基準: g */
+    "mg": 0.001, "g": 1, "kg": 1000, "t": 1000000,
+    "オンス": 28.349523125, "ポンド": 453.59237,
+    "匁": 3.75, "斤": 600, "貫": 3750,
+    "カラット": 0.2, "グレーン": 0.06479891, "ストーン": 6350.29318,
+    "ショートトン（米）": 907184.74, "ロングトン（英）": 1016046.9088 } },
+  force: { name: "力", units: { /* 基準: N */
+    "N": 1, "kN": 1000, "dyn": 0.00001, "kgf": 9.80665, "lbf": 4.4482216152605,
+    "pdl（パウンダル）": 0.138254954376 } },
+  area: { name: "面積", units: { /* 基準: m² */
+    "mm²": 0.000001, "cm²": 0.0001, "m²": 1, "a（アール）": 100, "ha": 10000, "km²": 1000000,
+    "坪": 400 / 121, "畳": 1.62, "エーカー": 4046.8564224,
+    "平方インチ": 0.00064516, "平方フィート": 0.09290304, "平方ヤード": 0.83612736, "平方マイル": 2589988.110336 } },
+  vol: { name: "体積", units: { /* 基準: L */
+    "mL": 0.001, "cc": 0.001, "L": 1, "m³": 1000,
+    "合": 0.18039, "升": 1.8039, "斗": 18.039, "石": 180.39,
+    "ガロン（米）": 3.785411784, "ガロン（英）": 4.54609,
+    "クォート（米）": 0.946352946, "クォート（英）": 1.1365225,
+    "パイント（米）": 0.473176473, "パイント（英）": 0.56826125,
+    "バレル": 158.987294928, "液量オンス": 0.0295735295625, "液量オンス（英）": 0.0284130625,
+    "大さじ": 0.015, "小さじ": 0.005, "カップ": 0.2, "カップ（米）": 0.2365882365,
+    "立方インチ": 0.016387064, "立方フィート": 28.316846592, "立方ヤード": 764.554857984 } },
+  temp: { name: "温度", units: { "℃": 1, "°F": 1, "K": 1 } },
+  speed: { name: "速度", units: { /* 基準: m/s */
+    "m/s": 1, "km/h": 1 / 3.6, "mph": 0.44704, "フィート/秒": 0.3048, "ノット": 1852 / 3600, "マッハ": 340.29 } },
+  time: { name: "時間", units: { /* 基準: 秒 */
+    "ナノ秒": 1e-9, "マイクロ秒": 1e-6, "ミリ秒": 0.001, "秒": 1, "分": 60, "時間": 3600, "日": 86400, "週": 604800, "年（365日）": 31536000 } },
+  pressure: { name: "圧力", units: { /* 基準: Pa */
+    "Pa": 1, "hPa": 100, "kPa": 1000, "MPa": 1000000,
+    "bar": 100000, "atm": 101325, "mmHg": 133.322387415, "Torr（トール）": 101325 / 760, "psi": 6894.757293168, "kgf/cm²": 98066.5 } },
+  energy: { name: "エネルギー", units: { /* 基準: J */
+    "J": 1, "kJ": 1000, "MJ": 1000000, "cal": 4.184, "kcal": 4184,
+    "Wh": 3600, "kWh": 3600000, "BTU": 1055.05585262, "ft·lbf（フートポンド）": 1.3558179483314004, "eV": 1.602176634e-19 } },
+  power: { name: "電力", units: { /* 基準: W */
+    "W": 1, "kW": 1000, "MW": 1000000, "PS（仏馬力）": 735.49875, "HP（英馬力）": 745.6998715822702,
+    "BTU/min": 1055.05585262 / 60, "BTU/h": 1055.05585262 / 3600 } },
+  torque: { name: "トルク", units: { /* 基準: N·m */
+    "N·m": 1, "kgf·m": 9.80665, "kgf·cm": 0.0980665, "lbf·ft": 1.3558179483314004, "lbf·in": 0.1129848290276167 } },
+  fuel: { name: "燃費", units: { /* 逆数関係のため係数は使わない（convertUnitで専用計算） */
+    "km/L": 1, "L/100km": 1, "mpg（米）": 1, "mpg（英）": 1, "gal/100mi（米）": 1 } },
+  data: { name: "データ量", units: { /* 基準: Byte。KB系は1000進、KiB系は1024進 */
+    "bit": 0.125, "Byte": 1,
+    "KB": 1000, "MB": 1000000, "GB": 1000000000, "TB": 1000000000000, "PB": 1000000000000000,
+    "KiB": 1024, "MiB": 1048576, "GiB": 1073741824, "TiB": 1099511627776, "PiB": 1125899906842624 } },
+  angle: { name: "角度", units: { /* 基準: 度 */
+    "度": 1, "分": 1 / 60, "秒": 1 / 3600, "ミリ秒角": 1 / 3600000,
+    "ラジアン": 180 / Math.PI, "ミリラジアン": 180 / Math.PI / 1000, "グラード": 0.9, "回転": 360 } },
+  freq: { name: "周波数", units: { /* 基準: Hz */
+    "Hz": 1, "kHz": 1000, "MHz": 1000000, "GHz": 1000000000, "rpm": 1 / 60 } },
+  flow: { name: "流量", units: { /* 基準: m³/s */
+    "m³/s": 1, "m³/分": 1 / 60, "m³/時": 1 / 3600,
+    "L/s": 0.001, "L/分": 0.001 / 60, "L/時": 0.001 / 3600,
+    "ガロン/分（米）": 3.785411784 / 60000 } },
+  density: { name: "密度", units: { /* 基準: kg/m³ */
+    "kg/m³": 1, "g/cm³": 1000, "kg/L": 1000, "g/L": 1,
+    "ポンド/ft³": 16.01846337396014, "ポンド/ガロン（米）": 119.82642731689665 } },
+  textile: { name: "繊維", units: { /* 基準: テックス（1000mあたりg）。デニールは9000mあたりg */
+    "テックス": 1, "dtex": 0.1, "デニール": 1 / 9 } }
+};
+function convertUnit(cat, from, to, v) {
+  if (cat === "temp") {
+    let c;
+    if (from === "℃") c = v; else if (from === "°F") c = (v - 32) * 5 / 9; else c = v - 273.15;
+    if (to === "℃") return c;
+    if (to === "°F") return c * 9 / 5 + 32;
+    return c + 273.15;
+  }
+  if (cat === "fuel") { /* 燃費は km/L を経由して変換する（L/100km・mpg・gal/100mi は逆数関係） */
+    const GAL = { "mpg（米）": 3.785411784, "mpg（英）": 4.54609 };
+    const MILE_KM = 1.609344;
+    /* 「○○あたり」型の単位: [固定する距離(km), その距離で使う燃料1単位のL数]。km/L = 距離 ÷ (値 × L数) */
+    const PER100 = { "L/100km": [100, 1], "gal/100mi（米）": [100 * MILE_KM, GAL["mpg（米）"]] };
+    const toKmL = u => u === "km/L" ? v : PER100[u] ? PER100[u][0] / (v * PER100[u][1]) : v * MILE_KM / GAL[u];
+    const fromKmL = (u, k) => u === "km/L" ? k : PER100[u] ? PER100[u][0] / (k * PER100[u][1]) : k * GAL[u] / MILE_KM;
+    return fromKmL(to, toKmL(from));
+  }
+  const u = UNITS[cat].units;
+  return v * u[from] / u[to];
+}
+
+/* ---------- 消費税 ---------- */
+function taxCalc(amount, rate, mode) {
+  if (mode === "ex") { /* 税抜から（1e-9は浮動小数の誤差よけ） */
+    const tax = Math.floor(amount * rate + 1e-9);
+    return { base: amount, tax, total: amount + tax };
+  }
+  const base = Math.floor(amount / (1 + rate) + 1e-9); /* 税込から */
+  return { base, tax: amount - base, total: amount };
+}
+
+/* ---------- 日付 ---------- */
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+function parseDateStr(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+  if (!m) return null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+}
+function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+function addDays(d, n) { const r = new Date(d.getTime()); r.setUTCDate(r.getUTCDate() + n); return r; }
+function fmtDateJP(d) {
+  return d.getUTCFullYear() + "年" + (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日（" + WD[d.getUTCDay()] + "）";
+}
+const ERAS = [
+  { name: "令和", y: 2019, start: [2019, 5, 1] },
+  { name: "平成", y: 1989, start: [1989, 1, 8] },
+  { name: "昭和", y: 1926, start: [1926, 12, 25] },
+  { name: "大正", y: 1912, start: [1912, 7, 30] },
+  { name: "明治", y: 1868, start: [1868, 1, 25] }
+];
+function toWareki(d) {
+  try {
+    const parts = new Intl.DateTimeFormat("ja-JP-u-ca-japanese", { era: "long", year: "numeric", timeZone: "UTC" }).formatToParts(d);
+    let era = "", year = "";
+    for (const p of parts) {
+      if (p.type === "era") era = p.value;
+      else if (p.type === "year") year = p.value;
+    }
+    if (!era || !year) return null;
+    const ys = (year === "1") ? "元年" : year + "年";
+    return era + ys + (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日";
+  } catch (e) { return null; }
+}
+function warekiToGregorian(eraName, y, m, dd) {
+  const i = ERAS.findIndex(e => e.name === eraName);
+  if (i < 0) return { error: "元号が選ばれていません" };
+  const era = ERAS[i];
+  if (!(y >= 1)) return { error: "年は1以上で入れてください" };
+  if (!(m >= 1 && m <= 12)) return { error: "月は1〜12で入れてください" };
+  if (!(dd >= 1 && dd <= 31)) return { error: "日は1〜31で入れてください" };
+  const gy = era.y + y - 1;
+  const d = new Date(Date.UTC(gy, m - 1, dd));
+  if (d.getUTCFullYear() !== gy || d.getUTCMonth() !== m - 1 || d.getUTCDate() !== dd)
+    return { error: "その日付は存在しません" };
+  const start = new Date(Date.UTC(era.start[0], era.start[1] - 1, era.start[2]));
+  if (d < start) return { error: eraName + y + "年は " + fmtDateJP(start) + " からです" };
+  if (i > 0) {
+    const prev = ERAS[i - 1];
+    const nextStart = new Date(Date.UTC(prev.start[0], prev.start[1] - 1, prev.start[2]));
+    if (d >= nextStart) return { error: "その日付は " + prev.name + " になっています" };
+  }
+  return { date: d };
+}
+
+/* ---------- 生年月日（年齢・干支・誕生石・星座・バイオリズム） ---------- */
+const ETO = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+function etoOf(year) { /* 暦年基準（2020年＝子年） */
+  return ETO[(((year - 2020) % 12) + 12) % 12];
+}
+const BIRTHSTONES = ["ガーネット", "アメジスト", "アクアマリン", "ダイヤモンド",
+  "エメラルド", "パール", "ルビー", "ペリドット", "サファイア", "オパール",
+  "トパーズ", "ターコイズ"];
+function birthstoneOf(month) { return BIRTHSTONES[month - 1] || ""; }
+const ZODIAC_STARTS = [ /* [開始月, 開始日, 星座] */
+  [1, 20, "水瓶座"], [2, 19, "魚座"], [3, 21, "牡羊座"], [4, 20, "牡牛座"],
+  [5, 21, "双子座"], [6, 22, "蟹座"], [7, 23, "獅子座"], [8, 23, "乙女座"],
+  [9, 23, "天秤座"], [10, 24, "蠍座"], [11, 23, "射手座"], [12, 22, "山羊座"]
+];
+function zodiacOf(month, day) {
+  let name = "山羊座"; /* 1月19日までは前年12月22日から続く山羊座 */
+  for (const [m, d, n] of ZODIAC_STARTS) {
+    if (month > m || (month === m && day >= d)) name = n;
+  }
+  return name;
+}
+function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+function ageYMD(birth, today) { /* 満年齢を○歳○か月○日で。未来の生年月日は null */
+  if (!birth || !today || birth > today) return null;
+  const bm = birth.getUTCMonth(), bd = birth.getUTCDate();
+  /* その年の誕生日（2月29日生まれは、うるう年でない年は3月1日） */
+  const anniversary = y => (bm === 1 && bd === 29 && !isLeapYear(y))
+    ? new Date(Date.UTC(y, 2, 1)) : new Date(Date.UTC(y, bm, bd));
+  let years = today.getUTCFullYear() - birth.getUTCFullYear();
+  if (today < anniversary(today.getUTCFullYear())) years--;
+  const base = anniversary(birth.getUTCFullYear() + years);
+  /* base に月を足す（月末に無い日はその月の末日に寄せる） */
+  const addMonths = n => {
+    const y = base.getUTCFullYear(), m = base.getUTCMonth() + n;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(base.getUTCDate(), last)));
+  };
+  let months = 0;
+  while (months < 11 && addMonths(months + 1) <= today) months++;
+  return { years, months, days: daysBetween(addMonths(months), today) };
+}
+const BIORHYTHM_CYCLES = [23, 28, 33]; /* 身体・感情・知性 */
+function biorhythmValue(days, cycle) { /* 生まれた日からの日数→ -1〜+1 */
+  return Math.sin(2 * Math.PI * days / cycle);
+}
+function biorhythmAt(birth, target) {
+  const days = daysBetween(birth, target);
+  return BIORHYTHM_CYCLES.map(c => biorhythmValue(days, c));
+}
+
+/* ---------- 通貨（1単位＝何円か） ---------- */
+const FX_DEFAULT = {
+  "円（JPY）": 1, "米ドル（USD）": 150, "ユーロ（EUR）": 162, "英ポンド（GBP）": 190,
+  "豪ドル（AUD）": 97, "カナダドル（CAD）": 110, "スイスフラン（CHF）": 171,
+  "中国元（CNY）": 20.7, "韓国ウォン（KRW）": 0.11, "台湾ドル（TWD）": 4.7,
+  "香港ドル（HKD）": 19.2, "シンガポールドル（SGD）": 111
+};
+
+/* ---------- 16進数電卓のコア（BigInt） ---------- */
+function progMask(W) { return (1n << BigInt(W)) - 1n; }
+function progApply(op, a, b, W) {
+  const mask = progMask(W);
+  switch (op) {
+    case "+": return (a + b) & mask;
+    case "-": return (a - b) & mask;
+    case "*": return (a * b) & mask;
+    case "/": if (b === 0n) throw new CalcError("0では割れません"); return (a / b) & mask;
+    case "AND": return a & b;
+    case "OR": return a | b;
+    case "XOR": return a ^ b;
+    case "<<": return (a << (b % BigInt(W))) & mask;
+    case ">>": return (a >> (b % BigInt(W))) & mask;
+  }
+  throw new CalcError("演算子が不明です");
+}
+function progSigned(v, W) { /* 2の補数として符号付き表示 */
+  const half = 1n << BigInt(W - 1);
+  return v >= half ? v - (1n << BigInt(W)) : v;
+}
+function progFormat(v, W) {
+  const hex = v.toString(16).toUpperCase().padStart(W / 4, "0");
+  const oct = v.toString(8).padStart(Math.ceil(W / 3), "0");
+  const binRaw = v.toString(2).padStart(W, "0");
+  const bin = binRaw.replace(/(.{4})/g, "$1 ").trim();
+  return { hex, dec: progSigned(v, W).toString(), oct, bin };
+}
+
+/* ---------- 基本電卓のコア（実務電卓式＝演算子を押すたびに順次計算する加算器式） ---------- */
+function basicApplyOp(a, op, b) {
+  switch (op) {
+    case "+": return a + b;
+    case "-": return a - b;
+    case "*": return a * b;
+    case "/": if (b === 0) throw new CalcError("0では割れません"); return a / b;
+  }
+  throw new CalcError("演算子が不明です");
+}
+function fmtEntryStr(entry) { /* 入力中文字列へ桁区切りを付ける */
+  if (!entry) return "0";
+  let s = entry, sign = "";
+  if (s.startsWith("-")) { sign = "-"; s = s.slice(1); }
+  const parts = s.split(".");
+  parts[0] = (parts[0] || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return sign + parts.join(".");
+}
+/* 状態機械。press(key) は表示すべきメッセージ文字列か null を返す。
+   除算0などは CalcError を投げるので、呼び出し側で捕まえること。
+   ％方式は st.pctMode（"a" | "b"）で切り替える。 */
+function createBasicCalc() {
+  const st = {
+    entry: "", entering: false, acc: null, op: null,
+    konst: null,      /* 定数計算: {op, v}。+−÷では v=第2オペランド、×では v=被乗数（第1オペランド） */
+    gt: 0, mem: 0, taxRate: 0.10, pctMode: "a",
+    result: 0, ceStage: 0, hist: [],
+    decSel: "F",      /* 小数点セレクター: "F"=浮動 | 0〜4=固定桁数 | "A"=アドモード */
+    roundMode: "round", /* 端数処理: "cut"=切捨て | "round"=四捨五入 | "up"=切上げ | "ans"=アンサーチェック */
+    taxShow: null,    /* 税込/税抜の交互表示の状態: {kind, base, tax, total, showing} */
+    rateEdit: false, rateEntry: "", /* 任意税率の設定中かどうかと入力中の税率文字列 */
+    ansChk: null, ansMatch: null,   /* アンサーチェック: 前回の結果と直近の照合結果 */
+    rmFresh: false    /* RM・履歴で呼び出した直後（次の数字は新規入力にする） */
+  };
+  const OPSYM = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+  /* 小数点セレクターと端数処理スイッチに従って計算結果を丸める（スライダースイッチの動作） */
+  function roundVal(v) {
+    if (st.decSel === "F" || !isFinite(v)) return v;
+    const places = st.decSel === "A" ? 2 : st.decSel;
+    const f = Math.pow(10, places);
+    const x = v * f;
+    const eps = Math.max(1e-9, Math.abs(x) * 1e-12); /* 浮動小数の誤差よけ */
+    const mode = st.roundMode === "ans" ? "round" : st.roundMode; /* 照合位置では端数は自動的に四捨五入（一般的な電卓の仕様） */
+    let r;
+    if (mode === "cut") r = Math.trunc(x + Math.sign(x) * eps);
+    else if (mode === "up") r = Math.sign(x) * Math.ceil(Math.abs(x) - eps);
+    else r = Math.sign(x) * Math.round(Math.abs(x) + eps);
+    return r / f;
+  }
+  function fmtFixed(v, places) { /* 固定小数表示（末尾の0も出す） */
+    if (!isFinite(v) || Math.abs(v) >= 1e16) return fmtVal(v);
+    const s = v.toFixed(places);
+    const parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+  function curVal() {
+    if (!st.entering) return st.result;
+    const v = parseFloat(st.entry);
+    return isNaN(v) ? 0 : v;
+  }
+  function pushHist(flow, val) {
+    st.hist.unshift({ flow, val });
+    if (st.hist.length > 30) st.hist.pop();
+  }
+  function setValue(v) { /* 税込・√・RMなど：いま表示している値を差し替える */
+    if (st.entering) st.entry = fmtPlain(v);
+    else st.result = v;
+  }
+  /* アンサーチェック: ＝で確定した結果を前回の結果と照合する（一般的な電卓では＝・％の答が対象。
+     ここでは＝の確定結果を対象にする）。戻り値は表示メッセージ（一致時のみ） */
+  function ansCheck(r) {
+    let msg = null;
+    if (st.roundMode === "ans" && st.ansChk !== null && r === st.ansChk) {
+      st.ansMatch = true;
+      msg = "✓ 前回の計算結果と一致しました（アンサーチェック）";
+    } else {
+      st.ansMatch = st.ansChk === null ? null : false;
+    }
+    st.ansChk = r;
+    return msg;
+  }
+  function press(key) {
+    /* 税率の設定中はキー入力を税率の入力として受け付ける */
+    if (st.rateEdit) {
+      if (/^[0-9]$/.test(key)) {
+        if (st.rateEntry.replace(/[^0-9]/g, "").length >= 4) return "税率は4桁までです（小数点は数えません）";
+        st.rateEntry = (st.rateEntry === "0") ? key : st.rateEntry + key;
+        return null;
+      }
+      if (key === ".") {
+        if (st.rateEntry.includes(".")) return null;
+        st.rateEntry = (st.rateEntry === "" ? "0" : st.rateEntry) + ".";
+        return null;
+      }
+      if (key === "bk") { st.rateEntry = st.rateEntry.slice(0, -1); return null; }
+      if (key === "rateSet" || key === "eq" || key === "taxIn" || key === "taxEx") {
+        const v = parseFloat(st.rateEntry);
+        if (!(v > 0)) return "税率は0より大きい数を入力してください";
+        st.taxRate = v / 100;
+        st.rateEdit = false; st.rateEntry = "";
+        return "税率を " + (Math.round(v * 100) / 100) + "% に設定しました";
+      }
+      if (key === "CA" || key === "C" || key === "CE") {
+        st.rateEdit = false; st.rateEntry = "";
+        return "税率の設定を取り消しました";
+      }
+      return "税率の設定中です（数字キーで入力し、「設定」でもう一度押すと確定）";
+    }
+    /* 税キー以外を押したら税込/税抜の交互表示は終わる */
+    if (key !== "taxIn" && key !== "taxEx") st.taxShow = null;
+    /* RM・履歴で呼び出した値の後に数字を打ったら新規入力にする（一般的な電卓の動作） */
+    const isDigitKey = /^[0-9]$/.test(key) || key === "00" || key === ".";
+    if (!isDigitKey) st.rmFresh = false;
+    if (/^[0-9]$/.test(key) || key === "00" || key === ".") {
+      st.ceStage = 0;
+      if (st.rmFresh) { st.entry = ""; st.rmFresh = false; }
+      if (!st.entering) {
+        st.entry = ""; st.entering = true;
+        if (st.op === null) st.acc = null; /* 定数（konst）は残す：新しい数を打って＝で定数計算になる */
+      }
+      if (key === ".") {
+        if (st.entry.includes(".")) return null;
+        st.entry = (st.entry === "" || st.entry === "-") ? st.entry + "0." : st.entry + ".";
+        return null;
+      }
+      const digitCount = st.entry.replace(/[^0-9]/g, "").length;
+      if (digitCount + (key === "00" ? 2 : 1) > 16) return "16桁までです";
+      if (key === "00") {
+        if (st.entry === "") st.entry = "0";
+        else if (st.entry !== "0" && st.entry !== "-0") st.entry += "00";
+      } else {
+        if (st.entry === "0") st.entry = key;
+        else if (st.entry === "-0") st.entry = "-" + key;
+        else if (st.entry === "-") st.entry = "-" + key;
+        else st.entry += key;
+      }
+      return null;
+    }
+    switch (key) {
+      case "op+": case "op-": case "op*": case "op/": {
+        st.ceStage = 0;
+        const o = key.slice(2);
+        if (st.entering || st.acc === null) {
+          let v = curVal();
+          /* アドモード(A): 加減算の入力は下2桁を小数として扱う（123＋ → 1.23＋） */
+          if (st.decSel === "A" && st.entering &&
+              ((st.op === "+" || st.op === "-") || (st.op === null && (o === "+" || o === "-")))) v = v / 100;
+          if (st.acc !== null && st.op) {
+            const r = roundVal(basicApplyOp(st.acc, st.op, v));
+            pushHist(fmtVal(st.acc) + " " + OPSYM[st.op] + " " + fmtVal(v) + " =", r);
+            st.acc = r;
+          } else {
+            st.acc = v;
+          }
+          st.result = st.acc;
+          st.entering = false; st.entry = "";
+        }
+        st.op = o;
+        return null;
+      }
+      case "eq": {
+        st.ceStage = 0;
+        if (st.op !== null && st.acc !== null) {
+          let v = curVal();
+          if (st.decSel === "A" && st.entering && (st.op === "+" || st.op === "-")) v = v / 100;
+          const r = roundVal(basicApplyOp(st.acc, st.op, v));
+          pushHist(fmtVal(st.acc) + " " + OPSYM[st.op] + " " + fmtVal(v) + " =", r);
+          if (st.roundMode !== "ans") st.gt += r; /* 照合位置ではGTメモリーに加算しない（一般的な電卓の仕様） */
+          /* 定数を設定する: +−÷は第2オペランド、×は被乗数（第1オペランド）が定数になる（一般的な電卓の仕様） */
+          st.konst = st.op === "*" ? { op: "*", v: st.acc } : { op: st.op, v };
+          const msg = ansCheck(r);
+          st.acc = null; st.op = null;
+          st.result = r; st.entering = false; st.entry = "";
+          return msg;
+        }
+        if (st.konst) { /* 定数計算: 新しい数を打って＝、または＝の繰り返し */
+          let base = curVal(); /* 入力中ならその数、そうでなければ現在の結果 */
+          if (st.decSel === "A" && st.entering && (st.konst.op === "+" || st.konst.op === "-")) base = base / 100;
+          let r, flow;
+          if (st.konst.op === "*") { /* 被乗数が定数: 定数 × 対象の数 */
+            r = roundVal(basicApplyOp(st.konst.v, "*", base));
+            flow = fmtVal(st.konst.v) + " × " + fmtVal(base) + " =";
+          } else {
+            r = roundVal(basicApplyOp(base, st.konst.op, st.konst.v));
+            flow = fmtVal(base) + " " + OPSYM[st.konst.op] + " " + fmtVal(st.konst.v) + " =";
+          }
+          pushHist(flow, r);
+          if (st.roundMode !== "ans") st.gt += r;
+          const msg = ansCheck(r);
+          st.result = r; st.entering = false; st.entry = "";
+          return msg;
+        }
+        if (st.entering) { st.result = curVal(); st.entering = false; st.entry = ""; return null; }
+        return "計算する演算がありません";
+      }
+      case "pct": {
+        st.ceStage = 0;
+        const v = curVal();
+        let t;
+        if ((st.op === "+" || st.op === "-") && st.acc !== null && st.pctMode === "a") {
+          t = st.acc * v / 100; /* 方式A: 基準値の○％を加減する */
+        } else {
+          t = v / 100; /* 方式B、および×÷では両方式共通 */
+        }
+        st.entry = fmtPlain(roundVal(t)); st.entering = true;
+        return null;
+      }
+      case "neg": {
+        st.ceStage = 0;
+        if (st.entering && st.entry) {
+          st.entry = st.entry.startsWith("-") ? st.entry.slice(1) : "-" + st.entry;
+        } else if (!st.entering) {
+          st.result = -st.result;
+        }
+        return null;
+      }
+      case "sqrt": {
+        st.ceStage = 0;
+        const v = curVal();
+        if (v < 0) return "負の数の√は計算できません";
+        setValue(roundVal(Math.sqrt(v)));
+        return null;
+      }
+      case "bk": {
+        st.ceStage = 0;
+        if (st.entering && st.entry) {
+          st.entry = st.entry.slice(0, -1);
+          if (st.entry === "" || st.entry === "-") { st.entry = ""; st.entering = false; }
+          return null;
+        }
+        return "消せる入力がありません";
+      }
+      case "taxIn": { /* 税込キー: 押すたびに税込額⇔税額を交互に表示する（一般的な電卓の仕様） */
+        st.ceStage = 0;
+        if (st.taxShow && st.taxShow.kind === "in") {
+          const t = st.taxShow;
+          t.showing = t.showing === "total" ? "tax" : "total";
+          setValue(t.showing === "total" ? t.total : t.tax);
+          return t.showing === "total" ? "税込額を表示しています" : "税額を表示しています";
+        }
+        const r = taxCalc(curVal(), st.taxRate, "ex");
+        st.taxShow = { kind: "in", base: r.base, tax: r.tax, total: r.total, showing: "total" };
+        setValue(r.total);
+        return null;
+      }
+      case "taxEx": { /* 税抜キー: 押すたびに税抜額⇔税額を交互に表示する（一般的な電卓の仕様） */
+        st.ceStage = 0;
+        if (st.taxShow && st.taxShow.kind === "ex") {
+          const t = st.taxShow;
+          t.showing = t.showing === "base" ? "tax" : "base";
+          setValue(t.showing === "base" ? t.base : t.tax);
+          return t.showing === "base" ? "税抜額を表示しています" : "税額を表示しています";
+        }
+        const r = taxCalc(curVal(), st.taxRate, "in");
+        st.taxShow = { kind: "ex", base: r.base, tax: r.tax, total: r.total, showing: "base" };
+        setValue(r.base);
+        return null;
+      }
+      case "rateSet": { /* 税率の設定を開始する（設定中にもう一度押すと確定。press冒頭で処理） */
+        st.ceStage = 0;
+        st.rateEdit = true; st.rateEntry = "";
+        return "現在の税率は " + (Math.round(st.taxRate * 10000) / 100) + "% です。新しい税率を数字キーで入力してください（4桁まで・小数可）";
+      }
+      case "GT": {
+        st.ceStage = 0;
+        if (!st.entering) st.result = st.gt;
+        return "GT（総計）= " + fmtVal(st.gt);
+      }
+      case "CM": st.mem = 0; st.ceStage = 0; return "メモリーを消去しました";
+      case "RM": {
+        st.ceStage = 0;
+        st.entry = fmtPlain(st.mem); st.entering = true;
+        st.rmFresh = true; /* 呼び出した値に続けて数字を打ったら新規入力にする（一般的な電卓の動作） */
+        return null;
+      }
+      case "mplus": {
+        st.ceStage = 0;
+        const v = curVal();
+        st.mem += v; st.result = v; st.entering = false; st.entry = "";
+        return null;
+      }
+      case "mminus": {
+        st.ceStage = 0;
+        const v = curVal();
+        st.mem -= v; st.result = v; st.entering = false; st.entry = "";
+        return null;
+      }
+      case "CA": { /* GTも含めて全クリア（メモリーだけ残す）。照合用の前回結果もクリアする（一般的な電卓の仕様） */
+        st.entry = ""; st.entering = false; st.acc = null; st.op = null;
+        st.konst = null;
+        st.gt = 0; st.result = 0; st.ceStage = 0;
+        st.ansChk = null; st.ansMatch = null; st.taxShow = null;
+        return null;
+      }
+      case "CE": { /* 入力クリアのみ（一般的なCEキー） */
+        st.ceStage = 0;
+        if (st.entering && st.entry) {
+          st.entry = ""; st.entering = false;
+          return "入力をクリアしました";
+        }
+        return "消せる入力がありません";
+      }
+      case "C": { /* 計算クリア（GTとメモリーは残す） */
+        st.entry = ""; st.entering = false; st.acc = null; st.op = null;
+        st.konst = null;
+        st.result = 0; st.ceStage = 0; st.taxShow = null;
+        return "計算をクリアしました（GTとメモリーは残ります）";
+      }
+    }
+    return null;
+  }
+  function display() {
+    if (st.rateEdit) { /* 税率の設定中は入力中の税率を大きく見せる */
+      return {
+        main: (st.rateEntry === "" ? "0" : st.rateEntry) + " %",
+        sub: "税率を設定中（4桁まで・小数可）",
+        memOn: st.mem !== 0, gt: st.gt, taxRate: st.taxRate, decSel: st.decSel, roundMode: st.roundMode,
+        rateEdit: true
+      };
+    }
+    /* 固定小数（セレクター 0〜4 / A）のときは結果をその桁数で表示する */
+    const main = st.entering ? fmtEntryStr(st.entry)
+      : st.decSel === "F" ? fmtVal(st.result)
+      : fmtFixed(st.result, st.decSel === "A" ? 2 : st.decSel);
+    let sub = "";
+    if (st.acc !== null && st.op) {
+      sub = fmtVal(st.acc) + " " + OPSYM[st.op] + (st.entering ? " " + fmtEntryStr(st.entry) : " …");
+    } else if (st.hist.length) {
+      sub = st.hist[0].flow + " " + fmtVal(st.hist[0].val);
+    }
+    return { main, sub, memOn: st.mem !== 0, gt: st.gt, taxRate: st.taxRate, decSel: st.decSel, roundMode: st.roundMode, rateEdit: false };
+  }
+  return { st, press, display, curVal };
+}
+
+/* ---------- 関数電卓のコア ---------- */
+function angleToRad(v, mode) { return mode === "deg" ? v * Math.PI / 180 : mode === "grad" ? v * Math.PI / 200 : v; }
+function angleFromRad(v, mode) { return mode === "deg" ? v * 180 / Math.PI : mode === "grad" ? v * 200 / Math.PI : v; }
+function sciUnary(name, x, angle) {
+  switch (name) {
+    case "sin": return Math.sin(angleToRad(x, angle));
+    case "cos": return Math.cos(angleToRad(x, angle));
+    case "tan": {
+      const r = Math.tan(angleToRad(x, angle));
+      if (!isFinite(r) || Math.abs(r) > 1e15) throw new CalcError("tanの値が定まりません");
+      return r;
+    }
+    case "asin": if (x < -1 || x > 1) throw new CalcError("sin⁻¹は−1〜1の範囲で計算します"); return angleFromRad(Math.asin(x), angle);
+    case "acos": if (x < -1 || x > 1) throw new CalcError("cos⁻¹は−1〜1の範囲で計算します"); return angleFromRad(Math.acos(x), angle);
+    case "atan": return angleFromRad(Math.atan(x), angle);
+    case "sinh": return Math.sinh(x);
+    case "cosh": return Math.cosh(x);
+    case "tanh": return Math.tanh(x);
+    case "asinh": return Math.asinh(x);
+    case "acosh": if (x < 1) throw new CalcError("cosh⁻¹は1以上で計算します"); return Math.acosh(x);
+    case "atanh": if (x <= -1 || x >= 1) throw new CalcError("tanh⁻¹は−1〜1の間で計算します"); return Math.atanh(x);
+    case "ln": if (x <= 0) throw new CalcError("lnは正の数で計算します"); return Math.log(x);
+    case "log": if (x <= 0) throw new CalcError("logは正の数で計算します"); return Math.log10(x);
+    case "ex": return Math.exp(x);
+    case "p10": return Math.pow(10, x);
+    case "sqrt": if (x < 0) throw new CalcError("√の中は0以上にしてください"); return Math.sqrt(x);
+    case "cbrt": return Math.cbrt(x);
+    case "sq": return x * x;
+    case "cube": return x * x * x;
+    case "inv": if (x === 0) throw new CalcError("0の逆数はありません"); return 1 / x;
+    case "fact": return factorial(x);
+    case "abs": return Math.abs(x);
+  }
+  throw new CalcError("分からない関数です");
+}
+function combCalc(n, r) {
+  if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n)
+    throw new CalcError("nCrは 0≦r≦n の整数で計算します");
+  r = Math.min(r, n - r);
+  let res = 1;
+  for (let i = 0; i < r; i++) res = res * (n - i) / (i + 1);
+  return res;
+}
+function permCalc(n, r) {
+  if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n)
+    throw new CalcError("nPrは 0≦r≦n の整数で計算します");
+  let res = 1;
+  for (let i = 0; i < r; i++) res *= (n - i);
+  return res;
+}
+function toDMSString(v) { /* 度（小数）→ 度分秒の文字列 */
+  const sign = v < 0 ? "-" : "";
+  const a = Math.abs(v);
+  let d = Math.floor(a);
+  let m = Math.floor((a - d) * 60);
+  let s = ((a - d) * 60 - m) * 60;
+  s = Math.round(s * 100) / 100;
+  if (s >= 60) { s = 0; m++; }
+  if (m >= 60) { m = 0; d++; }
+  return sign + d + "°" + m + "′" + s + "″";
+}
+function fromDMSValue(v) { /* 12.3045 を 12°30′45″ として解釈し、度（小数）へ */
+  const sign = v < 0 ? -1 : 1;
+  const a = Math.abs(v);
+  const d = Math.floor(a);
+  const mm = (a - d) * 100;
+  const m = Math.floor(mm + 1e-9);
+  const s = (mm - m) * 100;
+  if (m >= 60 || s >= 60.000001) throw new CalcError("分・秒は60未満で入力してください（例: 12.3045 = 12°30′45″）");
+  return sign * (d + m / 60 + s / 3600);
+}
+function polarRTheta(x, y, angle) {
+  return { r: Math.hypot(x, y), th: angleFromRad(Math.atan2(y, x), angle) };
+}
+function polarXY(r, th, angle) {
+  const rad = angleToRad(th, angle);
+  return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+}
+function statSummary(a) {
+  const n = a.length;
+  if (!n) return null;
+  const sum = a.reduce((p, c) => p + c, 0);
+  const sum2 = a.reduce((p, c) => p + c * c, 0);
+  const mean = sum / n;
+  const popVar = Math.max(0, sum2 / n - mean * mean);
+  return {
+    n, sum, sum2, mean,
+    popSd: Math.sqrt(popVar),
+    sampleSd: n > 1 ? Math.sqrt(Math.max(0, (sum2 - sum * sum / n) / (n - 1))) : null
+  };
+}
+function fracApprox(v, maxDen) { /* 連分数で有理数近似 {n, d} を返す */
+  maxDen = maxDen || 9999;
+  const sign = v < 0 ? -1 : 1;
+  let x = Math.abs(v);
+  let n0 = 0, d0 = 1, n1 = 1, d1 = 0;
+  while (x !== 0) {
+    const a = Math.floor(x);
+    const n2 = a * n1 + n0, d2 = a * d1 + d0;
+    if (d2 > maxDen) break;
+    n0 = n1; d0 = d1; n1 = n2; d1 = d2;
+    const fr = x - a;
+    if (fr < 1e-12) break;
+    x = 1 / fr;
+    if (!isFinite(x)) break;
+  }
+  return { n: sign * n1, d: d1 };
+}
+function fracString(v) { /* 小数 → 分数（帯分数）表示 */
+  if (!isFinite(v)) return "エラー";
+  if (Number.isInteger(v)) return String(v);
+  const f = fracApprox(v);
+  if (f.d === 1) return String(f.n);
+  const sign = f.n < 0 ? "-" : "";
+  const an = Math.abs(f.n);
+  const whole = Math.floor(an / f.d), rem = an % f.d;
+  if (whole > 0 && rem > 0) return sign + whole + " " + rem + "/" + f.d;
+  return sign + an + "/" + f.d;
+}
+function cplxApply(op, a, b) {
+  switch (op) {
+    case "+": return { re: a.re + b.re, im: a.im + b.im };
+    case "-": return { re: a.re - b.re, im: a.im - b.im };
+    case "*": return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+    case "/": {
+      const den = b.re * b.re + b.im * b.im;
+      if (den === 0) throw new CalcError("0では割れません");
+      return { re: (a.re * b.re + a.im * b.im) / den, im: (a.im * b.re - a.re * b.im) / den };
+    }
+  }
+  throw new CalcError("演算子が不明です");
+}
+function cplxString(z) {
+  const re = fmtPlain(z.re), im = fmtPlain(Math.abs(z.im));
+  if (z.im === 0) return re;
+  if (z.re === 0) return (z.im < 0 ? "-" : "") + im + "i";
+  return re + (z.im < 0 ? " − " : " + ") + im + "i";
+}
+
+/* === CORE END === */
+
+/* ================= 画面制御 ================= */
+const MODES = ["basic", "sci", "prog", "note", "conv", "price", "date"];
+function showMode(mode) {
+  if (!MODES.includes(mode)) mode = "basic"; /* 廃止したモードが保存されていても基本に戻す */
+  $$("#modeMenu button[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + mode));
+  /* 基本・関数はスマホ画面にスクロールなしで収めるフィットレイアウトにする。
+     ノートもフィットにし、行リストだけを枠内スクロールにして合計とキーパッドを下に固定する */
+  document.body.classList.toggle("fit", mode === "basic" || mode === "sci" || mode === "note");
+  lsSet("keisan_mode_v1", mode);
+  window.scrollTo(0, 0);
+}
+/* ---------- モード切替メニュー（ヘッダー右上の☰ → プルダウン） ---------- */
+const modeMenuEl = $("modeMenu");
+function closeModeMenu() { modeMenuEl.style.display = "none"; }
+$("menuBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  modeMenuEl.style.display = modeMenuEl.style.display === "block" ? "none" : "block";
+});
+$$("#modeMenu button[data-mode]").forEach(b => b.addEventListener("click", () => {
+  showMode(b.dataset.mode);
+  closeModeMenu();
+}));
+document.addEventListener("click", e => {
+  if (modeMenuEl.style.display === "block" && !modeMenuEl.contains(e.target)) closeModeMenu();
+});
+/* ---------- ％方式（方式A/方式B）の共有設定 ---------- */
+let pctMode = lsGet("keisan_pct_v1", "a");
+if (pctMode === "sharp") pctMode = "a"; /* 旧バージョンの保存値の読み替え */
+if (pctMode === "casio") pctMode = "b"; /* 旧バージョンの保存値の読み替え */
+if (pctMode !== "b") pctMode = "a";
+function renderPctSegs() {
+  /* 切替は共通ヘッダーの小さいボタン（方式A / 方式B）。基本・関数どちらでも見える */
+  $$("#pctHead button").forEach(b =>
+    b.classList.toggle("on", b.dataset.pct === pctMode));
+}
+$$("#pctHead button").forEach(b => b.addEventListener("click", () => {
+  pctMode = b.dataset.pct;
+  lsSet("keisan_pct_v1", pctMode);
+  renderPctSegs();
+  basicMsg("％方式を " + (pctMode === "a" ? "方式A" : "方式B") + " に切り替えました", true);
+  basicRender(); sciRender();
+}));
+renderPctSegs();
+
+/* ---------- 基本電卓（実務電卓式） ---------- */
+const basicCalc = createBasicCalc();
+/* 一般的な5列グリッドの並び。＋は2段分の縦長キー */
+const BASIC_KEYS = [
+  { l: "GT", t: "GT", c: "mem" }, { l: "+/−", t: "neg" }, { l: "√", t: "sqrt" }, { l: "→", t: "bk" }, { l: "CA", t: "CA", c: "danger" },
+  { l: "CM", t: "CM", c: "mem" }, { l: "RM", t: "RM", c: "mem" }, { l: "M−", t: "mminus", c: "mem" }, { l: "M+", t: "mplus", c: "mem" }, { l: "C", t: "C", c: "pink" },
+  { l: "7", t: "7" }, { l: "8", t: "8" }, { l: "9", t: "9" }, { l: "%", t: "pct", c: "op" }, { l: "CE", t: "CE", c: "danger" },
+  { l: "4", t: "4" }, { l: "5", t: "5" }, { l: "6", t: "6" }, { l: "×", t: "op*", c: "op" }, { l: "÷", t: "op/", c: "op" },
+  { l: "1", t: "1" }, { l: "2", t: "2" }, { l: "3", t: "3" }, { l: "+", t: "op+", c: "op tall" }, { l: "−", t: "op-", c: "op" },
+  { l: "0", t: "0" }, { l: "00", t: "00" }, { l: ".", t: "." }, { l: "=", t: "eq", c: "eq" }
+];
+function basicMsg(t, ok) {
+  const m = $("basicMsg");
+  m.textContent = t || "";
+  m.className = "msg" + (ok ? " ok" : "");
+}
+function basicRender() {
+  basicCalc.st.pctMode = pctMode;
+  const d = basicCalc.display();
+  $("basicVal").textContent = d.main;
+  $("basicSub").textContent = d.sub;
+  const st = basicCalc.st;
+  const ratePct = Math.round(st.taxRate * 10000) / 100; /* 10 → "10%"、0.085 → "8.5%" のように見せる */
+  $("basicStat").innerHTML =
+    (d.memOn ? "<span>Ｍ <b>" + fmtVal(st.mem) + "</b></span>" : "") +
+    "<span>GT <b>" + fmtVal(st.gt) + "</b></span>" +
+    "<span>税率 <b>" + ratePct + "%</b></span>" +
+    (st.roundMode === "ans"
+      ? "<span>照合 <b>" + (st.ansMatch ? "✓ 一致" : "待機中") + "</b></span>"
+      : "<span>％ <b>" + (pctMode === "a" ? "方式A" : "方式B") + "</b></span>");
+  /* スライダー代わりのセグメントの選択状態をコアの状態に合わせる */
+  $$("#decSeg button").forEach(b => b.classList.toggle("on", String(st.decSel) === b.dataset.d));
+  $$("#roundSeg button").forEach(b => b.classList.toggle("on", st.roundMode === b.dataset.r));
+  $$("#taxSeg button").forEach(b => {
+    if (b.dataset.tr === "set") {
+      /* 任意税率が設定されている間は「設定」側を選択状態にし、編集中は「確定」と出す */
+      const custom = st.taxRate !== 0.1 && st.taxRate !== 0.08;
+      b.classList.toggle("on", st.rateEdit || custom);
+      b.textContent = st.rateEdit ? "確定" : "設定";
+    } else {
+      b.classList.toggle("on", !st.rateEdit && String(Math.round(st.taxRate * 100)) === b.dataset.tr);
+    }
+  });
+  $("basicHist").innerHTML = st.hist.map((h, i) =>
+    `<div class="h" data-i="${i}"><span class="he">${h.flow}</span><span class="hr">${fmtVal(h.val)}</span></div>`).join("");
+  $$("#basicHist .h").forEach(el => el.addEventListener("click", () => {
+    const h = st.hist[+el.dataset.i];
+    st.entry = fmtPlain(h.val); st.entering = true; st.rmFresh = true;
+    basicMsg("");
+    basicRender();
+  }));
+}
+(function buildBasicPad() {
+  const pad = $("basicPad");
+  function pressKey(t) {
+    basicCalc.st.pctMode = pctMode;
+    try { basicMsg(basicCalc.press(t) || ""); }
+    catch (e) { basicMsg(e.message); }
+    basicRender();
+  }
+  function mkKey(k) {
+    const b = document.createElement("button");
+    b.className = "key" + (k.c ? " " + k.c : "");
+    b.textContent = k.l;
+    b.addEventListener("click", () => pressKey(k.t));
+    return b;
+  }
+  function mkSeg(id, items, onPick) {
+    const seg = document.createElement("div");
+    seg.className = "segmini";
+    seg.id = id;
+    items.forEach(([val, lab]) => {
+      const b = document.createElement("button");
+      b.textContent = lab;
+      b.dataset.d = val; b.dataset.r = val; b.dataset.tr = val;
+      b.addEventListener("click", () => onPick(val));
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+  /* 税込・税抜の上の小ラベル（「税率設定」「税率確認」）と小数点セレクターの見出し */
+  const lab = document.createElement("div");
+  lab.className = "bgrid blab";
+  lab.innerHTML = "<span>税率設定</span><span>税率確認</span><span class=\"span3\">小数点セレクター</span>";
+  pad.appendChild(lab);
+  /* 税行: 税込 | 税抜 | 小数点セレクター（スライダーの位置） */
+  const trow = document.createElement("div");
+  trow.className = "bgrid";
+  trow.appendChild(mkKey({ l: "税込", t: "taxIn", c: "tax" }));
+  trow.appendChild(mkKey({ l: "税抜", t: "taxEx", c: "tax" }));
+  const decSeg = mkSeg("decSeg",
+    [["F", "F"], ["4", "4"], ["3", "3"], ["2", "2"], ["1", "1"], ["0", "0"], ["A", "A"]],
+    val => {
+      basicCalc.st.decSel = (val === "F" || val === "A") ? val : parseInt(val, 10);
+      basicMsg("小数点セレクターを " +
+        (val === "F" ? "F（浮動）" : val === "A" ? "A（アドモード）" : val + "桁固定") + " にしました", true);
+      basicRender();
+    });
+  decSeg.classList.add("span3");
+  trow.appendChild(decSeg);
+  pad.appendChild(trow);
+  /* 設定行: 端数処理スイッチ（切捨て/四捨五入/切上げ）と税率の切替 */
+  const srow = document.createElement("div");
+  srow.className = "bsetrow";
+  const setRound = document.createElement("div");
+  setRound.className = "bset";
+  /* 一般的な電卓ではこのスイッチに「片落／両入／片落」「5/4・アンサーチェック」と印刷されている */
+  setRound.innerHTML = "<span class=\"cap\">端数<small style=\"display:block;font-size:9px;color:var(--faint)\">5/4・アンサーチェック</small></span>";
+  setRound.appendChild(mkSeg("roundSeg",
+    [["cut", "切捨"], ["round", "5/4"], ["ans", "照合"], ["up", "切上"]],
+    val => {
+      basicCalc.st.roundMode = val;
+      if (val === "ans") { /* 照合に入るときは前回の結果をリセットしてから始める */
+        basicCalc.st.ansChk = null; basicCalc.st.ansMatch = null;
+        basicMsg("アンサーチェック（照合）にしました。同じ計算を2回行うと結果を照合します（端数は四捨五入・GTには加算しません）", true);
+      } else {
+        basicMsg("端数処理を " + ({ cut: "切捨て", round: "四捨五入（5/4）", up: "切上げ" })[val] + " にしました", true);
+      }
+      basicRender();
+    }));
+  const setTax = document.createElement("div");
+  setTax.className = "bset";
+  setTax.innerHTML = "<span class=\"cap\">税率</span>";
+  setTax.appendChild(mkSeg("taxSeg",
+    [["10", "10%"], ["8", "8%"], ["set", "設定"]],
+    val => {
+      if (val === "set") { pressKey("rateSet"); return; } /* 任意税率の設定（コア側で入力を受ける） */
+      basicCalc.st.taxRate = val === "10" ? 0.10 : 0.08;
+      basicMsg("税率を " + val + "% にしました", true);
+      basicRender();
+    }));
+  srow.appendChild(setRound);
+  srow.appendChild(setTax);
+  pad.appendChild(srow);
+  /* キー本体: 5列グリッド（＋は2段分の縦長） */
+  const grid = document.createElement("div");
+  grid.className = "bgrid keys";
+  BASIC_KEYS.forEach(k => grid.appendChild(mkKey(k)));
+  pad.appendChild(grid);
+})();
+basicRender();
+
+/* ---------- 関数電卓（標準的な関数電卓風） ---------- */
+const S = {
+  expr: "", justEq: false, ans: 0, hist: [],
+  angle: "deg",           /* deg | rad | grad */
+  f2: false, hyp: false, arcHyp: false,
+  notation: false,        /* F←→E: 指数表示 */
+  tab: "F", tabWait: false,
+  mem: 0,
+  mode: "norm",           /* norm | cplx | stat | hex */
+  konst: null,            /* 定数計算: {kind:'right', op, expr} | {kind:'left', expr}（×は被乗数が定数） */
+  pend: null,             /* {type:'ncr'|'npr'|'rtheta'|'xy', v} */
+  frac: null,             /* {segs:[..], idx} */
+  showFrac: false, fracShowVal: null,
+  dmsShow: null, baseShow: null, polarShow: null,
+  hexStr: "",
+  cplx: null,             /* {reS, imS, focus, acc, op, freshRe, freshIm} */
+  stat: [], statEntry: "", statFresh: false /* 統計量の呼び出し直後（次の数字は新規入力にする） */
+};
+function sciMsg(t, ok) {
+  const m = $("sciMsg");
+  m.textContent = t || "";
+  m.className = "msg" + (ok ? " ok" : "");
+}
+function sciFmt(v) { /* TAB・F←→E設定を反映した表示 */
+  if (typeof v !== "number" || !isFinite(v)) return "エラー";
+  if (S.notation) {
+    const d = S.tab === "F" ? 6 : S.tab;
+    return v.toExponential(d).replace("e", " E");
+  }
+  if (S.tab !== "F") {
+    if (v !== 0 && (Math.abs(v) >= 1e16 || Math.abs(v) < Math.pow(10, -S.tab - 2))) return fmtVal(v);
+    const s = v.toFixed(S.tab);
+    const parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+  return fmtVal(v);
+}
+function sciEvalOpts() { return { angle: S.angle, ans: S.ans, pctMode }; }
+function fracValue() {
+  const segs = S.frac.segs;
+  const pv = s => (s === "" || s === "-" ? null : parseFloat(s));
+  if (segs.length === 1) {
+    const v = pv(segs[0]);
+    return v === null ? 0 : v;
+  }
+  if (segs.length === 2) {
+    const n = pv(segs[0]), d = pv(segs[1]);
+    if (d === null) throw new CalcError("分母を入力してください");
+    if (d === 0) throw new CalcError("分母は0にできません");
+    return (n === null ? 0 : n) / d;
+  }
+  const w = pv(segs[0]), n = pv(segs[1]), d = pv(segs[2]);
+  if (d === null) throw new CalcError("分母を入力してください");
+  if (d === 0) throw new CalcError("分母は0にできません");
+  const frac = (n === null ? 0 : n) / d;
+  const whole = w === null ? 0 : w;
+  return whole < 0 ? whole - frac : whole + frac;
+}
+function fracDisplay() {
+  const segs = S.frac.segs.slice();
+  while (segs.length <= S.frac.idx) segs.push("");
+  const cur = segs.map((s, i) => (s === "" && i === S.frac.idx) ? "_" : s);
+  if (cur.length === 1) return cur[0];
+  if (cur.length === 2) return (cur[0] || "0") + "/" + (cur[1] || "_");
+  return (cur[0] || "0") + " " + (cur[1] || "0") + "/" + (cur[2] || "_");
+}
+function commitFrac() {
+  const v = fracValue();
+  S.expr = fmtPlain(v);
+  S.frac = null;
+  S.justEq = false;
+  return v;
+}
+function sciCurVal() {
+  if (S.frac) return fracValue();
+  if (!S.expr) return S.ans;
+  return evaluateExpression(S.expr, sciEvalOpts());
+}
+function sciPushHist(expr, val, reuse, raw) {
+  S.hist.unshift({ expr, val, reuse: reuse || null, raw: !!raw });
+  if (S.hist.length > 30) S.hist.pop();
+  renderSciHist();
+}
+function renderSciHist() {
+  $("sciHist").innerHTML = S.hist.map((h, i) =>
+    `<div class="h" data-i="${i}"><span class="he">${String(h.expr).replace(/</g, "&lt;")}</span><span class="hr">= ${h.raw ? h.val : fmtVal(h.val)}</span></div>`).join("");
+  $$("#sciHist .h").forEach(el => el.addEventListener("click", () => {
+    const h = S.hist[+el.dataset.i];
+    if (h.raw) { sciMsg("この履歴は再利用できません"); return; }
+    S.mode = "norm"; S.frac = null; S.pend = null; S.showFrac = false;
+    S.expr = h.reuse || h.expr;
+    S.justEq = false;
+    sciMsg("");
+    sciRender();
+  }));
+}
+function sciSetResult(v, label, reuse) {
+  if (label) sciPushHist(label, v, reuse || fmtPlain(v));
+  S.ans = v;
+  S.expr = fmtPlain(v);
+  S.justEq = true;
+  S.frac = null;
+  S.showFrac = false;
+}
+function sciUnaryDo(name, dispName) {
+  const v = sciCurVal();
+  const r = sciUnary(name, v, S.angle);
+  const label = name === "fact" ? fmtVal(v) + "!" : dispName + "(" + fmtVal(v) + ")";
+  sciSetResult(r, label);
+}
+/* 関数キーは「入力中の数」に効かせる（一般的な電卓の動作）。式の末尾にある数値・π・括弧グループを
+   切り出して関数を適用し、結果と置き換える。保留中の演算はそのまま保たれる。
+   例: 49 → √ → 7、その後 − 81 → √ → 7−9、＝ で −2 */
+function sciApplyUnaryToCurrent(name, dispName) {
+  if (S.frac || S.justEq || !S.expr) { sciUnaryDo(name, dispName); return; }
+  const ex = S.expr;
+  let start = -1, tokStr = null, wasParen = false;
+  if (ex.endsWith(")")) { /* 末尾の括弧グループ（関数呼び出しを含む）を切り出す */
+    let depth = 0;
+    for (let i = ex.length - 1; i >= 0; i--) {
+      if (ex[i] === ")") depth++;
+      else if (ex[i] === "(") { depth--; if (depth === 0) { start = i; break; } }
+    }
+    if (start < 0) { sciMsg("式の書き方を確認してください"); return; }
+    tokStr = ex.slice(start);
+    wasParen = true;
+    const fm = ex.slice(0, start).match(/(asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sqrt|cbrt|log10|log2|sin|cos|tan|log|ln|exp|abs)$/);
+    if (fm) { start -= fm[1].length; tokStr = ex.slice(start); }
+  } else {
+    const m = ex.match(/(π|\d+\.?\d*(?:E[+-]?\d+)?%?)$/);
+    if (!m) { sciMsg("関数は数値の後で使ってください"); return; }
+    start = ex.length - m[1].length;
+    tokStr = m[1];
+  }
+  const tv = evaluateExpression(tokStr, sciEvalOpts());
+  const r = sciUnary(name, tv, S.angle);
+  if (!isFinite(r)) { sciMsg("計算できませんでした"); return; }
+  const rep = fmtPlain(r);
+  const prefix = ex.slice(0, start);
+  const prevCh = prefix.slice(-1);
+  let ins = rep;
+  /* 置換で意味が変わらないよう、必要なときだけ × や括弧を補う */
+  if (rep.startsWith("-") && /[\d.)π]/.test(prevCh)) ins = "×(" + rep + ")";
+  else if (wasParen && /[\d.π]/.test(prevCh)) ins = "×" + rep;
+  S.expr = prefix + ins;
+  S.showFrac = false;
+}
+/* 定数計算（関数電卓）: ＝で確定した式から定数を取り出す。
+   +−÷^ は右辺が定数、×は左辺（被乗数）が定数になる（一般的な電卓の仕様） */
+function sciExtractKonst(exprStr) {
+  let depth = 0;
+  for (let i = exprStr.length - 1; i >= 1; i--) {
+    const c = exprStr[i];
+    if (c === ")") depth++;
+    else if (c === "(") depth--;
+    else if (depth === 0 && (c === "+" || c === "−" || c === "×" || c === "÷" || c === "^")) {
+      const prev = exprStr[i - 1];
+      if (/[+\-−×÷^(E]/.test(prev)) continue; /* 単項マイナスや指数部の符号は演算子ではない */
+      const left = exprStr.slice(0, i), right = exprStr.slice(i + 1);
+      if (!left || !right) return null;
+      if (c === "×") return { kind: "left", expr: left };
+      return { kind: "right", op: c, expr: right };
+    }
+  }
+  return null;
+}
+function sciApplyKonst(n) { /* 定数を数 n に適用して結果にする */
+  const k = S.konst;
+  const newExpr = k.kind === "left" ? k.expr + "×" + fmtPlain(n) : fmtPlain(n) + k.op + k.expr;
+  const v = evaluateExpression(newExpr, sciEvalOpts());
+  sciSetResult(v, newExpr, newExpr);
+}
+function resolvePend() {
+  const p = S.pend;
+  const operand = S.expr ? evaluateExpression(S.expr, sciEvalOpts()) : S.ans;
+  S.pend = null;
+  if (p.type === "ncr") sciSetResult(combCalc(p.v, operand), fmtVal(p.v) + " nCr " + fmtVal(operand));
+  else if (p.type === "npr") sciSetResult(permCalc(p.v, operand), fmtVal(p.v) + " nPr " + fmtVal(operand));
+  else if (p.type === "rtheta") {
+    const z = polarRTheta(p.v, operand, S.angle);
+    S.polarShow = "θ = " + fmtVal(z.th);
+    sciSetResult(z.r, "→rθ(x=" + fmtVal(p.v) + ", y=" + fmtVal(operand) + ")");
+  } else if (p.type === "xy") {
+    const z = polarXY(p.v, operand, S.angle);
+    S.polarShow = "y = " + fmtVal(z.y);
+    sciSetResult(z.x, "→xy(r=" + fmtVal(p.v) + ", θ=" + fmtVal(operand) + ")");
+  }
+}
+
+/* キー定義（標準的な関数電卓の配列）:
+   l=主ラベル, act=主動作, act2=2ndF動作,
+   sub=キーの真上に置く2ndFラベル（橙）, subW=trueで白ラベル,
+   subL/subR=真上に左右2つ並ぶラベル（左=白のモード機能名, 右=橙の2ndF）,
+   box=trueで橙色ボックスラベル, span=グリッドの列スパン */
+const SCI_FUNC_ROWS = [
+  { keys: [
+    { l: "2nd F", act: "f2", cls: "f2k", span: 2 },
+    { l: "DRG", act: "drg", act2: "drgconv", sub: "DRG▶" },
+    { l: "F↔E", act: "fe", act2: "tab", sub: "TAB" },
+    { l: "ON/C", act: "onc", act2: "off", sub: "OFF", cls: "onc", span: 2 }
+  ]},
+  { keys: [
+    { l: "hyp", act: "hyp", act2: "archyp", sub: "arc hyp" },
+    { l: "sin", act: "sin", act2: "asin", sub: "sin⁻¹" },
+    { l: "cos", act: "cos", act2: "acos", sub: "cos⁻¹" },
+    { l: "tan", act: "tan", act2: "atan", sub: "tan⁻¹" },
+    { l: "→", act: "arrow", act2: "cplx", sub: "CPLX", box: true },
+    { l: "CE", act: "ce", act2: "stat", sub: "STAT", box: true, cls: "danger" }
+  ]},
+  { keys: [
+    { l: "→DEG", act: "todeg", act2: "dms", sub: "D°M'S", subW: true },
+    { l: "ln", act: "ln", act2: "ex", subL: "E", subR: "eˣ" },
+    { l: "log", act: "log", act2: "p10", subL: "F", subR: "10ˣ" },
+    { l: "a", act: "fraca", act2: "rtheta", sub: "→rθ" },
+    { l: "b", act: "fracb", act2: "xyconv", sub: "→xy" },
+    { l: "x²", act: "sq", act2: "cube", sub: "x³" }
+  ]},
+  { keys: [
+    { l: "Exp", act: "ee", act2: "pi", subL: "A", subR: "π" },
+    { l: "yˣ", act: "yx", act2: "xroot", subL: "B", subR: "ˣ√y" },
+    { l: "√", act: "sqrt", act2: "cbrt", subL: "C", subR: "³√" },
+    { l: "RCL", act: "rcl", act2: "sigmax", subL: "sx", subR: "σx" },
+    { l: "STO", act: "sto", act2: "sumx2", subL: "x̄", subR: "Σx²" },
+    { l: "M+", act: "mplus", act2: "cd", subL: "DATA", subR: "CD" }
+  ]}
+];
+const SCI_DIG_ROWS = [
+  { keys: [
+    { l: "7", act: "7", act2: "inv", sub: "1/x" },
+    { l: "8", act: "8" },
+    { l: "9", act: "9" },
+    { l: "(", act: "(", act2: "fracb", sub: "↕" },
+    { l: ")", act: ")", act2: "sumx", subL: "n", subR: "Σx" }
+  ]},
+  { keys: [
+    { l: "4", act: "4", act2: "fact", sub: "n!" },
+    { l: "5", act: "5", act2: "ncr", sub: "nCr" },
+    { l: "6", act: "6", act2: "npr", sub: "nPr" },
+    { l: "×", act: "*", act2: "oct", sub: "→OCT", box: true, cls: "op" },
+    { l: "÷", act: "/", act2: "bin", sub: "→BIN", box: true, cls: "op" }
+  ]},
+  { keys: [
+    { l: "1", act: "1" },
+    { l: "2", act: "2" },
+    { l: "3", act: "3" },
+    { l: "+", act: "+", act2: "dec", sub: "→DEC", box: true, cls: "op" },
+    { l: "−", act: "-", act2: "hex", sub: "→HEX", box: true, cls: "op" }
+  ]},
+  { keys: [
+    { l: "0", act: "0", act2: "mdf", sub: "MDF" },
+    { l: ".", act: ".", act2: "rand", sub: "RANDOM" },
+    { l: "+/−", act: "neg" },
+    { l: "=", act: "eq", act2: "%", sub: "%", cls: "eq", span: 2 }
+  ]}
+];
+/* 16進入力モードで桁キーになるキー（A〜F のラベルが真上にあるキー） */
+const HEX_LABELS = { ee: "A", yx: "B", sqrt: "C", todeg: "D", ln: "E", log: "F" };
+function sciLabRow(row, gridCls, first) {
+  const r = document.createElement("div");
+  r.className = gridCls + " slabrow" + (first ? " first" : "");
+  row.keys.forEach(k => {
+    const c = document.createElement("div");
+    c.className = "slab" + (k.span ? " span" + k.span : "");
+    if (S.mode !== "hex") {
+      if (k.subL || k.subR) {
+        c.classList.add("lr");
+        c.innerHTML = `<span class="labL">${k.subL || ""}</span><span class="labR">${k.subR || ""}</span>`;
+      } else if (k.sub) {
+        c.innerHTML = k.box ? `<span class="labBox">${k.sub}</span>`
+          : `<span class="${k.subW ? "labW" : "labC"}">${k.sub}</span>`;
+      }
+    }
+    r.appendChild(c);
+  });
+  return r;
+}
+function sciKeyRow(row, gridCls) {
+  const r = document.createElement("div");
+  r.className = gridCls;
+  row.keys.forEach(k => {
+    const b = document.createElement("button");
+    b.className = "skey2" + (k.cls ? " " + k.cls : "") + (k.act2 ? " has2" : "") + (k.span ? " span" + k.span : "");
+    b.textContent = (S.mode === "hex" && HEX_LABELS[k.act]) ? HEX_LABELS[k.act] : k.l;
+    b.addEventListener("click", () => sciPressKey(k));
+    r.appendChild(b);
+  });
+  return r;
+}
+function buildSciPad() {
+  const pad = $("sciPad");
+  pad.className = S.f2 ? "f2mode" : "";
+  pad.innerHTML = "";
+  SCI_FUNC_ROWS.forEach((row, ri) => {
+    pad.appendChild(sciLabRow(row, "sfgrid", ri === 0));
+    pad.appendChild(sciKeyRow(row, "sfgrid"));
+  });
+  SCI_DIG_ROWS.forEach(row => {
+    pad.appendChild(sciLabRow(row, "sdgrid", false));
+    pad.appendChild(sciKeyRow(row, "sdgrid"));
+  });
+}
+function statLineHtml() {
+  const sm = statSummary(S.stat);
+  if (!sm) return "データなし： 数値を入力して <b>DATA</b> で登録します";
+  return "n=<b>" + sm.n + "</b>　Σx=<b>" + fmtVal(sm.sum) + "</b>　Σx²=<b>" + fmtVal(sm.sum2) + "</b>　" +
+    "x̄=<b>" + fmtVal(sm.mean) + "</b>　σ=<b>" + fmtVal(sm.popSd) + "</b>　s=<b>" +
+    (sm.sampleSd === null ? "―" : fmtVal(sm.sampleSd)) + "</b>" +
+    "<br>データ: " + S.stat.map(fmtVal).join(", ");
+}
+function sciRender() {
+  const angL = { deg: "DEG", rad: "RAD", grad: "GRAD" }[S.angle];
+  let sub = angL + " ｜ TAB:" + (S.tabWait ? "?" : S.tab) +
+    (S.notation ? " ｜ 指数表示" : "") + (S.mem !== 0 ? " ｜ M" : "") +
+    " ｜ ％:" + (pctMode === "a" ? "方式A" : "方式B");
+  if (S.mode === "cplx") {
+    sub = "複素数モード ｜ 入力先: " + (S.cplx.focus === "re" ? "実部" : "虚部") +
+      (S.cplx.op ? " ｜ " + S.cplx.op + " を計算中" : "");
+  } else if (S.mode === "stat") {
+    sub = "統計モード ｜ DATAで登録（データ×度数も可）、CDで取消（値指定も可）、STATで終了";
+  } else if (S.mode === "hex") {
+    sub = "16進入力中 ｜ 桁キー: A=Exp B=yˣ C=√ D=→DEG E=ln F=log ｜ ＝で確定";
+  } else {
+    if (S.pend) {
+      const p = S.pend;
+      sub += " ｜ " + (p.type === "ncr" ? fmtVal(p.v) + " nCr □ = で計算"
+        : p.type === "npr" ? fmtVal(p.v) + " nPr □ = で計算"
+        : p.type === "rtheta" ? "x=" + fmtVal(p.v) + " →rθ: yを入力して ="
+        : "r=" + fmtVal(p.v) + " →xy: θを入力して =");
+    }
+    if (S.hyp) sub += " ｜ hyp";
+    if (S.arcHyp) sub += " ｜ arc hyp";
+    if (S.f2) sub += " ｜ 2ndF";
+    if (S.polarShow) sub += " ｜ " + S.polarShow;
+    if (S.baseShow) sub += " ｜ " + S.baseShow.label + "表示";
+  }
+  $("sciSub").textContent = sub;
+  let main;
+  if (S.mode === "hex") main = S.hexStr || "0";
+  else if (S.mode === "cplx") {
+    const c = S.cplx;
+    main = cplxString({ re: parseFloat(c.reS) || 0, im: parseFloat(c.imS) || 0 });
+  }
+  else if (S.mode === "stat") main = S.statEntry || "0";
+  else if (S.dmsShow) main = S.dmsShow;
+  else if (S.baseShow) main = S.baseShow.str;
+  else if (S.frac) main = fracDisplay();
+  else if (S.showFrac && S.fracShowVal !== null) main = fracString(S.fracShowVal);
+  else if (S.justEq) main = sciFmt(S.ans);
+  else main = S.expr || "";
+  $("sciExpr").innerHTML = main ? String(main).replace(/</g, "&lt;") : '<span class="ph">0</span>';
+  let pv = "";
+  if (S.mode === "norm" && !S.frac && !S.pend && S.expr && !S.justEq) {
+    try { pv = "= " + sciFmt(evaluateExpression(S.expr, sciEvalOpts())); }
+    catch (e) { pv = ""; }
+  }
+  $("sciPrev").textContent = pv;
+  const sl = $("sciStatLine");
+  if (S.mode === "stat") { sl.style.display = ""; sl.innerHTML = statLineHtml(); }
+  else sl.style.display = "none";
+  buildSciPad();
+}
+
+/* --- 関数電卓のキー処理 --- */
+function sciPressKey(k) {
+  sciMsg("");
+  const hadBase = !!S.baseShow;
+  try {
+    sciPressInner(k, hadBase);
+  } catch (e) {
+    sciMsg(e.message || "計算できませんでした");
+  }
+  sciRender();
+}
+function sciPressInner(k, hadBase) {
+  const act = k.act;
+  if (act === "f2") { S.f2 = !S.f2; return; }
+  const eff = (S.f2 && k.act2) ? k.act2 : act;
+  S.f2 = false;
+  if (eff === "reset") { /* RESETピンホール: メモリー・統計も含めて全リセット */
+    S.expr = ""; S.justEq = false; S.ans = 0; S.mem = 0;
+    S.stat = []; S.statEntry = "";
+    S.mode = "norm"; S.angle = "deg"; S.notation = false; S.tab = "F"; S.tabWait = false;
+    S.hyp = false; S.arcHyp = false; S.pend = null; S.frac = null; S.konst = null;
+    S.showFrac = false; S.fracShowVal = null;
+    S.dmsShow = null; S.baseShow = null; S.polarShow = null; S.hexStr = ""; S.cplx = null;
+    sciMsg("リセットしました", true);
+    return;
+  }
+  if (eff !== "dms") S.dmsShow = null;
+  if (eff !== "rtheta" && eff !== "xyconv" && eff !== "eq") S.polarShow = null;
+  if (S.tabWait && S.mode === "norm") {
+    if (/^[0-9]$/.test(eff)) { S.tab = +eff; S.tabWait = false; sciMsg("小数桁数を " + eff + " にしました", true); return; }
+    if (eff === "tab") { S.tab = "F"; S.tabWait = false; sciMsg("小数桁数を浮動（F）にしました", true); return; }
+    S.tabWait = false;
+  }
+  if (S.mode === "norm" && eff !== "bin" && eff !== "oct" && eff !== "dec") S.baseShow = null;
+  if (S.mode === "hex") { sciHexKey(eff); return; }
+  if (S.mode === "cplx") { sciCplxKey(eff); return; }
+  if (S.mode === "stat") { sciStatKey(eff); return; }
+  sciNormKey(eff, hadBase);
+}
+
+function sciNormKey(eff, hadBase) {
+  if (/^[0-9]$/.test(eff)) {
+    if (hadBase && !S.frac) { S.expr = ""; S.justEq = false; }
+    if (S.frac) {
+      const seg = S.frac.segs[S.frac.idx];
+      if (seg.replace(/[^0-9]/g, "").length >= 10) { sciMsg("分数の各部は10桁までです"); return; }
+      S.frac.segs[S.frac.idx] = seg + eff;
+      return;
+    }
+    S.showFrac = false;
+    if (S.justEq) { S.expr = ""; S.justEq = false; }
+    S.expr += eff;
+    return;
+  }
+  switch (eff) {
+    case ".": {
+      if (S.frac) { sciMsg("分数に小数点は使えません"); return; }
+      if (hadBase) { S.expr = ""; S.justEq = false; }
+      S.showFrac = false;
+      if (S.justEq) { S.expr = ""; S.justEq = false; }
+      if (S.expr === "" || /[+\-×÷^(]$/.test(S.expr)) S.expr += "0.";
+      else if (!/[\d.]$/.test(S.expr)) S.expr += "0.";
+      else S.expr += ".";
+      return;
+    }
+    case "+": case "-": case "*": case "/": {
+      if (S.frac) commitFrac();
+      if (S.pend) resolvePend();
+      S.showFrac = false;
+      if (!S.expr) S.expr = fmtPlain(S.ans);
+      S.justEq = false;
+      const glyph = { "+": "+", "-": "−", "*": "×", "/": "÷" }[eff];
+      if (S.expr.length > 1 && /[+−×÷^]$/.test(S.expr)) S.expr = S.expr.slice(0, -1) + glyph; /* 演算子の押し直しは置き換え */
+      else S.expr += glyph;
+      return;
+    }
+    case "(": {
+      S.showFrac = false;
+      if (S.justEq) { S.expr = ""; S.justEq = false; }
+      S.expr += "(";
+      return;
+    }
+    case ")": S.expr += ")"; return;
+    case "%": {
+      if (S.frac) commitFrac();
+      S.expr += "%";
+      return;
+    }
+    case "neg": {
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      if (S.justEq) { /* 結果表示中の +/− は結果の符号だけを変える。justEq は保ち、次の数字は新規入力になる（一般的な電卓の動作） */
+        S.ans = -S.ans;
+        S.expr = fmtPlain(S.ans);
+        return;
+      }
+      if (/^-?[\d.]+$/.test(S.expr)) {
+        S.expr = S.expr.startsWith("-") ? S.expr.slice(1) : "-" + S.expr;
+      } else if (!S.expr) S.expr = "-";
+      else S.expr = "-(" + S.expr + ")";
+      S.justEq = false;
+      return;
+    }
+    case "eq": {
+      if (S.pend) { resolvePend(); return; }
+      if (S.frac) commitFrac();
+      if (!S.expr) { sciMsg("式を入力してください"); return; }
+      if (S.konst && S.justEq) { sciApplyKonst(S.ans); return; } /* ＝の繰り返しでも定数が効く */
+      if (S.konst && !S.justEq && /^-?[\d.]+(E[+-]?\d+)?$/.test(S.expr)) {
+        sciApplyKonst(parseFloat(S.expr)); /* 新しい数を打って＝ → 定数計算 */
+        return;
+      }
+      const v = evaluateExpression(S.expr, sciEvalOpts());
+      const k = sciExtractKonst(S.expr);
+      if (k) S.konst = k;
+      sciSetResult(v, S.expr, S.expr);
+      return;
+    }
+    case "ce": {
+      if (S.frac) {
+        const seg = S.frac.segs[S.frac.idx];
+        if (seg) S.frac.segs[S.frac.idx] = seg.slice(0, -1);
+        else if (S.frac.idx > 0) { S.frac.idx--; S.frac.segs.pop(); }
+        else { S.frac = null; S.expr = ""; }
+        return;
+      }
+      if (S.justEq) { S.expr = ""; S.justEq = false; return; }
+      if (S.expr) {
+        const m = S.expr.match(/[\d.]+$/);
+        S.expr = m ? S.expr.slice(0, -m[0].length) : S.expr.slice(0, -1);
+        if (S.expr === "-") S.expr = "";
+        return;
+      }
+      sciMsg("消せる入力がありません");
+      return;
+    }
+    case "onc": {
+      S.expr = ""; S.justEq = false; S.pend = null; S.frac = null; S.konst = null;
+      S.showFrac = false; S.hyp = false; S.arcHyp = false; S.baseShow = null;
+      sciMsg("クリアしました", true);
+      return;
+    }
+    case "drg": {
+      S.angle = S.angle === "deg" ? "rad" : S.angle === "rad" ? "grad" : "deg";
+      return;
+    }
+    case "drgconv": { /* DRG▶: いまの値を次の角度単位へ換算して切り替える */
+      const v = sciCurVal();
+      const next = S.angle === "deg" ? "rad" : S.angle === "rad" ? "grad" : "deg";
+      const nv = angleFromRad(angleToRad(v, S.angle), next);
+      S.angle = next;
+      sciSetResult(nv, "DRG▶(" + fmtVal(v) + ")");
+      return;
+    }
+    case "off": { /* OFF（2ndF ON/C）: メモリー・統計も含めて全クリア */
+      S.expr = ""; S.justEq = false; S.ans = 0; S.mem = 0;
+      S.stat = []; S.statEntry = "";
+      S.pend = null; S.frac = null; S.konst = null; S.showFrac = false; S.fracShowVal = null;
+      S.hyp = false; S.arcHyp = false; S.baseShow = null; S.polarShow = null; S.dmsShow = null;
+      sciMsg("全てクリアしました（電源オフ相当）", true);
+      return;
+    }
+    case "fe": S.notation = !S.notation; return;
+    case "tab": S.tabWait = true; sciMsg("小数桁数を数字キー（0〜9）で指定。TABもう一度で浮動（F）"); return;
+    case "hyp": S.hyp = true; return;
+    case "archyp": S.arcHyp = true; return;
+    case "sin": case "cos": case "tan": {
+      let name = eff;
+      if (S.arcHyp) name = "a" + eff + "h";
+      else if (S.hyp) name = eff + "h";
+      S.hyp = false; S.arcHyp = false;
+      sciApplyUnaryToCurrent(name, eff);
+      return;
+    }
+    case "asin": case "acos": case "atan":
+      sciApplyUnaryToCurrent(eff, eff.replace("a", "") + "⁻¹");
+      return;
+    case "ln": sciApplyUnaryToCurrent("ln", "ln"); return;
+    case "log": sciApplyUnaryToCurrent("log", "log"); return;
+    case "ex": sciApplyUnaryToCurrent("ex", "e^"); return;
+    case "p10": sciApplyUnaryToCurrent("p10", "10^"); return;
+    case "sqrt": sciApplyUnaryToCurrent("sqrt", "√"); return;
+    case "cbrt": sciApplyUnaryToCurrent("cbrt", "³√"); return;
+    case "sq": sciApplyUnaryToCurrent("sq", "sq"); return;
+    case "cube": sciApplyUnaryToCurrent("cube", "x³"); return;
+    case "inv": sciApplyUnaryToCurrent("inv", "1/"); return;
+    case "fact": sciApplyUnaryToCurrent("fact", ""); return;
+    case "dms": {
+      const v = sciCurVal();
+      S.dmsShow = toDMSString(v);
+      S.ans = v;
+      return;
+    }
+    case "todeg": {
+      const v = sciCurVal();
+      const r = fromDMSValue(v);
+      sciSetResult(r, "→DEG(" + fmtVal(v) + ")");
+      return;
+    }
+    case "yx": {
+      if (S.frac) commitFrac();
+      if (!S.expr) S.expr = fmtPlain(S.ans);
+      S.justEq = false;
+      S.expr += "^";
+      return;
+    }
+    case "xroot": {
+      if (S.frac) commitFrac();
+      if (!S.expr) S.expr = fmtPlain(S.ans);
+      S.justEq = false;
+      S.expr += "^(1/";
+      sciMsg("根の次数を入力し、）を閉じて = を押してください");
+      return;
+    }
+    case "ee": {
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      if (/[\d.]$/.test(S.expr)) { S.expr += "E"; S.justEq = false; return; }
+      sciMsg("指数部（E）は数値の直後に入力します");
+      return;
+    }
+    case "pi": {
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      S.showFrac = false;
+      if (S.justEq) { S.expr = ""; S.justEq = false; }
+      S.expr += "π";
+      return;
+    }
+    case "rand": {
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      if (!S.expr || /[+\-×÷^(]$/.test(S.expr)) {
+        S.expr += fmtPlain(Math.random());
+        S.justEq = false;
+        return;
+      }
+      sciMsg("乱数は演算子の後で入力してください");
+      return;
+    }
+    case "ncr": case "npr": {
+      const v = sciCurVal();
+      S.pend = { type: eff, v };
+      S.expr = ""; S.frac = null; S.justEq = false;
+      return;
+    }
+    case "rtheta": {
+      const v = sciCurVal();
+      S.pend = { type: "rtheta", v };
+      S.expr = ""; S.frac = null; S.justEq = false;
+      return;
+    }
+    case "xyconv": {
+      const v = sciCurVal();
+      S.pend = { type: "xy", v };
+      S.expr = ""; S.frac = null; S.justEq = false;
+      return;
+    }
+    case "sto": {
+      S.mem = sciCurVal();
+      sciMsg("メモリーに保存しました", true);
+      return;
+    }
+    case "rcl": {
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      if (S.justEq) { S.expr = fmtPlain(S.mem); S.justEq = false; return; }
+      if (!S.expr || /[+\-×÷^(]$/.test(S.expr)) { S.expr += fmtPlain(S.mem); return; }
+      sciMsg("メモリーの呼び出しは演算子の後で使ってください");
+      return;
+    }
+    case "mplus": {
+      S.mem += sciCurVal();
+      sciMsg("メモリーに加えました（M = " + fmtVal(S.mem) + "）", true);
+      return;
+    }
+    case "fraca": {
+      if (!S.frac) {
+        let first = "";
+        if (/^-?\d+$/.test(S.expr)) first = S.expr;
+        else if (S.justEq && Number.isInteger(S.ans)) first = fmtPlain(S.ans);
+        else if (!S.expr) first = "";
+        else { sciMsg("分数入力は整数の後で使ってください"); return; }
+        S.frac = { segs: [first], idx: 0 };
+        S.expr = ""; S.justEq = false; S.showFrac = false;
+        return;
+      }
+      if (S.frac.idx < 2) { S.frac.segs.push(""); S.frac.idx++; return; }
+      const label = fracDisplay();
+      const v = fracValue();
+      S.frac = null;
+      sciSetResult(v, label, fmtPlain(v));
+      S.showFrac = true; S.fracShowVal = v;
+      return;
+    }
+    case "fracb": {
+      if (S.frac) commitFrac();
+      const v = sciCurVal();
+      if (S.showFrac) { S.showFrac = false; S.fracShowVal = null; }
+      else { S.showFrac = true; S.fracShowVal = v; }
+      return;
+    }
+    case "cplx": {
+      const v = S.expr || S.frac ? sciCurVal() : S.ans;
+      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "re", acc: null, op: null, freshRe: true, freshIm: true };
+      S.mode = "cplx"; S.frac = null; S.pend = null;
+      sciMsg("複素数モード： aで実部、bで虚部を入力", true);
+      return;
+    }
+    case "arrow": { /* →キー: いまの値を実部として複素数入力へ（虚部の入力から始める） */
+      const v = S.expr || S.frac ? sciCurVal() : S.ans;
+      S.cplx = { reS: fmtPlain(v), imS: "0", focus: "im", acc: null, op: null, freshRe: true, freshIm: true };
+      S.mode = "cplx"; S.frac = null; S.pend = null;
+      sciMsg("複素数入力： 実部=" + fmtVal(v) + "、虚部を入力してください", true);
+      return;
+    }
+    case "mdf": { /* MDF（0の2ndF）: 内部の計算結果を「表示されている値」に丸める（一般的な電卓の仕様）。
+                    例: TAB=1 で 5÷9=0.6 と表示されているとき、MDF後に ×9 すると 0.6×9=5.4 になる */
+      if (S.frac) { sciMsg("分数入力中は使えません"); return; }
+      const v = sciCurVal();
+      const r = S.tab !== "F" ? parseFloat(v.toFixed(S.tab)) : parseFloat(fmtPlain(v));
+      sciSetResult(r, "MDF(" + fmtVal(v) + ")", fmtPlain(r));
+      sciMsg("表示値 " + sciFmt(r) + " に丸めました（MDF）", true);
+      return;
+    }
+    case "sigmax": case "sumx2": case "sumx": {
+      sciMsg("STATモードで使うキーです（CEの2ndF＝STATで切り替えます）");
+      return;
+    }
+    case "stat": {
+      S.mode = "stat"; S.statEntry = "";
+      sciMsg("統計モード： 数値を入力して DATA で登録", true);
+      return;
+    }
+    case "data": case "cd": {
+      sciMsg((eff === "data" ? "DATA" : "CD") + "はSTATモードで使います（STATキーで切替）");
+      return;
+    }
+    case "hex": {
+      const v = sciCurVal();
+      if (v < 0 || !Number.isInteger(v)) { sciMsg("基数変換は0以上の整数で使います"); return; }
+      S.hexStr = v.toString(16).toUpperCase();
+      S.mode = "hex"; S.frac = null;
+      return;
+    }
+    case "bin": case "oct": {
+      const v = sciCurVal();
+      if (v < 0 || !Number.isInteger(v)) { sciMsg("基数変換は0以上の整数で使います"); return; }
+      S.baseShow = { str: v.toString(eff === "bin" ? 2 : 8), label: eff === "bin" ? "BIN" : "OCT" };
+      S.justEq = true;
+      return;
+    }
+    case "dec": {
+      if (hadBase) { /* 押した時点で基数表示を解除し、10進の値をその場で表示する（一般的な電卓の動作） */
+        const v = sciCurVal();
+        S.baseShow = null;
+        S.expr = fmtPlain(v);
+        S.ans = v;
+        S.justEq = true;
+        sciMsg("10進表示に戻しました", true);
+      }
+      else sciMsg("いまは10進表示です");
+      return;
+    }
+  }
+  sciMsg("そのキーは現在の状態では使えません");
+}
+
+function sciHexKey(eff) {
+  if (/^[0-9]$/.test(eff)) {
+    if (S.hexStr.length >= 16) { sciMsg("16桁までです"); return; }
+    S.hexStr = (S.hexStr === "0") ? eff : S.hexStr + eff;
+    return;
+  }
+  const digitMap = { ee: "A", yx: "B", sqrt: "C", todeg: "D", ln: "E", log: "F" };
+  if (digitMap[eff]) {
+    if (S.hexStr.length >= 16) { sciMsg("16桁までです"); return; }
+    S.hexStr = (S.hexStr === "0") ? digitMap[eff] : S.hexStr + digitMap[eff];
+    return;
+  }
+  if (eff === "eq" || eff === "dec") {
+    const v = parseInt(S.hexStr || "0", 16);
+    const label = "HEX " + (S.hexStr || "0");
+    S.mode = "norm"; S.hexStr = "";
+    sciSetResult(v, label);
+    return;
+  }
+  if (eff === "onc") {
+    S.mode = "norm"; S.hexStr = ""; S.expr = ""; S.justEq = false;
+    sciMsg("16進入力を取り消しました", true);
+    return;
+  }
+  sciMsg("16進入力中です（＝で確定、ON/Cで取消）");
+}
+
+function sciCplxKey(eff) {
+  const c = S.cplx;
+  const curOf = () => ({ re: parseFloat(c.reS) || 0, im: parseFloat(c.imS) || 0 });
+  /* 「新規入力」フラグは実部・虚部で別々に持つ。共有すると、演算子の後に虚部へ
+     切り替えて打った数字が累積値の虚部に連結されてしまう（照合で見つかった不具合） */
+  const fkeyOf = () => c.focus === "re" ? "freshRe" : "freshIm";
+  if (/^[0-9]$/.test(eff) || eff === ".") {
+    const key = c.focus === "re" ? "reS" : "imS";
+    const fk = fkeyOf();
+    if (c[fk]) { c[key] = ""; c[fk] = false; }
+    if (eff === ".") { if (!c[key].includes(".")) c[key] = (c[key] || "0") + "."; }
+    else c[key] = (c[key] === "0") ? eff : c[key] + eff;
+    return;
+  }
+  switch (eff) {
+    case "neg": {
+      const key = c.focus === "re" ? "reS" : "imS";
+      c[key] = c[key].startsWith("-") ? c[key].slice(1) : "-" + (c[key] || "0");
+      c[fkeyOf()] = false; /* 表示中の値を符号反転して取り込んだので、続く数字は連結する */
+      return;
+    }
+    case "fraca": c.focus = "re"; return;
+    case "fracb": c.focus = "im"; return;
+    case "arrow": c.focus = c.focus === "re" ? "im" : "re"; return;
+    case "+": case "-": case "*": case "/": {
+      const cur = curOf();
+      if (c.acc !== null && c.op) {
+        c.acc = cplxApply(c.op, c.acc, cur);
+      } else {
+        c.acc = cur;
+      }
+      c.op = eff;
+      c.reS = fmtPlain(c.acc.re); c.imS = fmtPlain(c.acc.im);
+      c.focus = "re"; c.freshRe = true; c.freshIm = true; /* 両方とも次の入力で置き換わる */
+      return;
+    }
+    case "eq": {
+      if (c.acc === null || !c.op) { sciMsg("計算する演算がありません"); return; }
+      const cur = curOf();
+      const res = cplxApply(c.op, c.acc, cur);
+      sciPushHist("(" + cplxString(c.acc) + ") " + c.op + " (" + cplxString(cur) + ")", cplxString(res), null, true);
+      c.acc = null; c.op = null;
+      c.reS = fmtPlain(res.re); c.imS = fmtPlain(res.im);
+      c.focus = "re"; c.freshRe = true; c.freshIm = true;
+      return;
+    }
+    case "ce": {
+      const key = c.focus === "re" ? "reS" : "imS";
+      c[key] = "";
+      c[fkeyOf()] = false;
+      return;
+    }
+    case "cplx": {
+      const cur = curOf();
+      if (cur.im === 0) {
+        S.mode = "norm"; S.cplx = null;
+        S.expr = fmtPlain(cur.re); S.ans = cur.re; S.justEq = true;
+        sciMsg("通常モードに戻りました", true);
+        return;
+      }
+      sciMsg("虚数部があるため通常モードへ戻れません（ON/Cで消去）");
+      return;
+    }
+    case "onc": {
+      S.mode = "norm"; S.cplx = null; S.expr = ""; S.justEq = false;
+      sciMsg("複素数モードを終了しました", true);
+      return;
+    }
+  }
+  sciMsg("複素数モードでは使えません");
+}
+
+/* 統計の入力文字列「値」または「値×度数」を {v, freq} に読む。読めなければ null */
+function parseStatEntry(s) {
+  if (!s) return null;
+  const parts = s.split("×");
+  if (parts.length > 2) return null;
+  const v = parseFloat(parts[0]);
+  if (parts[0] === "" || isNaN(v)) return null;
+  if (parts.length === 1) return { v, freq: 1 };
+  const f = parseInt(parts[1], 10);
+  if (!Number.isInteger(f) || f < 1 || String(f) !== parts[1]) return null;
+  return { v, freq: f };
+}
+function sciStatKey(eff) {
+  if (/^[0-9]$/.test(eff) || eff === ".") {
+    if (S.statFresh) { S.statEntry = ""; S.statFresh = false; } /* 統計量の呼び出し直後の数字は新規入力 */
+    if (eff === ".") {
+      if (S.statEntry.includes("×")) { sciMsg("度数は整数で入力してください"); return; }
+      if (!S.statEntry.includes(".")) S.statEntry = (S.statEntry || "0") + ".";
+    }
+    else S.statEntry = (S.statEntry === "0") ? eff : S.statEntry + eff;
+    return;
+  }
+  switch (eff) {
+    case "neg": {
+      S.statFresh = false; /* 呼び出した値を取り込んで符号を変える */
+      /* 「値×度数」の形のときは値の符号を変える */
+      const xi = S.statEntry.indexOf("×");
+      if (xi >= 0) {
+        const head = S.statEntry.slice(0, xi), tail = S.statEntry.slice(xi);
+        S.statEntry = (head.startsWith("-") ? head.slice(1) : "-" + (head || "0")) + tail;
+      } else {
+        S.statEntry = S.statEntry.startsWith("-") ? S.statEntry.slice(1) : "-" + (S.statEntry || "0");
+      }
+      return;
+    }
+    case "*": { /* 度数入力の区切り（データ × 度数） */
+      S.statFresh = false; /* 呼び出した値をデータとして度数を続ける */
+      if (S.statEntry === "" || S.statEntry.includes("×")) { sciMsg("度数は「データ × 度数」の形で入力してください"); return; }
+      S.statEntry += "×";
+      return;
+    }
+    case "data": case "mplus": { /* STATモードでは M+ キーが DATA として働く */
+      S.statFresh = false;
+      const pe = parseStatEntry(S.statEntry);
+      if (!pe) { sciMsg("数値（または データ × 度数）を入力してからDATA（M+）を押してください"); return; }
+      for (let i = 0; i < pe.freq; i++) S.stat.push(pe.v);
+      S.statEntry = "";
+      sciMsg(fmtVal(pe.v) + (pe.freq > 1 ? " を " + pe.freq + " 件" : "") + " 登録しました（n=" + S.stat.length + "）", true);
+      return;
+    }
+    case "rcl": case "sigmax": case "sto": case "sumx2": case "sumx": {
+      /* RCL=sx / 2ndF=σx、STO=x̄ / 2ndF=Σx²、)の2ndF=Σx（細字ラベルの機能） */
+      const sm = statSummary(S.stat);
+      if (!sm) { sciMsg("データがありません"); return; }
+      let v, name;
+      if (eff === "rcl") {
+        name = "sx（標本標準偏差）";
+        if (sm.sampleSd === null) { sciMsg("sxはデータ2件以上で計算します"); return; }
+        v = sm.sampleSd;
+      }
+      else if (eff === "sigmax") { name = "σx（母標準偏差）"; v = sm.popSd; }
+      else if (eff === "sto") { name = "x̄（平均）"; v = sm.mean; }
+      else if (eff === "sumx2") { name = "Σx²"; v = sm.sum2; }
+      else { name = "Σx"; v = sm.sum; }
+      S.statEntry = fmtPlain(v);
+      S.statFresh = true; /* 呼び出し値に続けて数字を打ったら新規入力にする */
+      sciMsg(name + " = " + fmtVal(v), true);
+      return;
+    }
+    case ")": {
+      sciMsg("n（データ数） = " + S.stat.length, true);
+      return;
+    }
+    case "cd": {
+      S.statFresh = false; /* 表示中の値を削除対象として取り込む */
+      if (!S.stat.length) { sciMsg("データがありません"); return; }
+      if (S.statEntry !== "") { /* 値指定の削除: 消したいデータを入力してCD（一般的な電卓の仕様） */
+        const pe = parseStatEntry(S.statEntry);
+        if (!pe) { sciMsg("消したいデータを入力してからCDを押してください"); return; }
+        let removed = 0;
+        for (let i = S.stat.length - 1; i >= 0 && removed < pe.freq; i--) {
+          if (S.stat[i] === pe.v) { S.stat.splice(i, 1); removed++; }
+        }
+        S.statEntry = "";
+        if (!removed) { sciMsg(fmtVal(pe.v) + " というデータはありません"); return; }
+        sciMsg(fmtVal(pe.v) + " を " + removed + " 件取り消しました（n=" + S.stat.length + "）", true);
+        return;
+      }
+      const removed = S.stat.pop();
+      sciMsg(fmtVal(removed) + " を取り消しました", true);
+      return;
+    }
+    case "ce": S.statEntry = ""; return;
+    case "stat":
+      S.mode = "norm";
+      sciMsg("統計モードを終了しました（データは保持）", true);
+      return;
+    case "onc":
+      S.mode = "norm"; S.statEntry = "";
+      sciMsg("統計モードを終了しました（データは保持）", true);
+      return;
+  }
+  sciMsg("統計モード中です（DATAで登録、CDで取消、STATで終了）");
+}
+buildSciPad();
+renderSciHist();
+sciRender();
+
+/* ---------- 16進数電卓 ---------- */
+const P = { W: 32, base: 10, val: 0n, acc: null, op: null, entering: false, entry: "" };
+function pmsg(t) { $("progMsg").textContent = t || ""; }
+function entryFromValue(v) {
+  if (P.base === 16) return v.toString(16).toUpperCase();
+  if (P.base === 8) return v.toString(8);
+  if (P.base === 2) return v.toString(2);
+  return progSigned(v, P.W).toString();
+}
+function parseEntry() {
+  if (!P.entry || P.entry === "-") return 0n;
+  let s = P.entry, neg = false;
+  if (s.startsWith("-")) { neg = true; s = s.slice(1); }
+  if (!s) return 0n;
+  let v;
+  if (P.base === 16) v = BigInt("0x" + s);
+  else if (P.base === 8) v = BigInt("0o" + s);
+  else if (P.base === 2) v = BigInt("0b" + s);
+  else v = BigInt(s);
+  if (neg) v = -v;
+  return v & progMask(P.W);
+}
+function progDisplayVal() { return P.entering ? parseEntry() : P.val; }
+function progDigitValid(tok) {
+  const t = tok === "00" ? "0" : tok;
+  if (/^[A-F]$/.test(t)) return P.base === 16;
+  const d = parseInt(t, 10);
+  if (P.base === 2) return d <= 1;
+  if (P.base === 8) return d <= 7;
+  return true;
+}
+const progKeyEls = [];
+function renderProg() {
+  const dv = progDisplayVal();
+  const f = progFormat(dv, P.W);
+  $("pvHex").textContent = f.hex.replace(/(.{4})/g, "$1 ").trim();
+  $("pvDec").textContent = f.dec.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  $("pvOct").textContent = f.oct;
+  $("pvBin").textContent = f.bin;
+  $$("#progBases .brow").forEach(r => r.classList.toggle("on", +r.dataset.base === P.base));
+  const baseName = { 16: "HEX", 10: "DEC", 8: "OCT", 2: "BIN" }[P.base];
+  let sub = "入力 " + baseName + " / " + P.W + "bit";
+  if (P.acc !== null && P.op) sub += "　|　" + entryFromValue(P.acc) + " " + P.op + " …";
+  if (P.entering) sub += "　|　入力中: " + (P.entry || "0");
+  $("progSub").textContent = sub;
+  const bg = $("bitGrid");
+  bg.style.gridTemplateColumns = "repeat(" + Math.min(P.W, 16) + ", 1fr)";
+  bg.innerHTML = "";
+  for (let i = P.W - 1; i >= 0; i--) {
+    const bit = (dv >> BigInt(i)) & 1n;
+    const d = document.createElement("button");
+    d.className = "bit" + (bit ? " on" : "");
+    d.textContent = bit ? "1" : "0";
+    d.title = "ビット" + i;
+    d.addEventListener("click", () => {
+      const nv = progDisplayVal() ^ (1n << BigInt(i));
+      P.val = nv & progMask(P.W);
+      P.entering = false; P.entry = "";
+      pmsg("");
+      renderProg();
+    });
+    bg.appendChild(d);
+  }
+  progKeyEls.forEach(({ el, tok }) => {
+    if (/^[0-9A-F]$/.test(tok) || tok === "00") el.classList.toggle("off", !progDigitValid(tok));
+  });
+}
+function progPressDigit(tok) {
+  pmsg("");
+  if (!progDigitValid(tok)) {
+    pmsg({ 16: "16進数", 10: "10進数", 8: "8進数", 2: "2進数" }[P.base] + "入力では「" + tok + "」は使えません");
+    return;
+  }
+  if (!P.entering) { P.entry = ""; P.entering = true; }
+  const cand = P.entry + tok;
+  /* 収まる範囲か確認（DECの負数入力は除く） */
+  if (!(P.base === 10 && cand.startsWith("-"))) {
+    try {
+      let s = cand, v;
+      if (P.base === 16) v = BigInt("0x" + s);
+      else if (P.base === 8) v = BigInt("0o" + s);
+      else if (P.base === 2) v = BigInt("0b" + s);
+      else v = BigInt(s);
+      if (v > progMask(P.W)) { pmsg(P.W + "bitに収まりません"); return; }
+    } catch (e) { return; }
+  }
+  P.entry = cand;
+  renderProg();
+}
+function progPressOp(op) {
+  pmsg("");
+  const cur = progDisplayVal();
+  if (P.entering) {
+    if (P.acc !== null && P.op) {
+      try { P.acc = progApply(P.op, P.acc, cur, P.W); }
+      catch (e) { pmsg(e.message); P.acc = null; P.op = null; P.entering = false; P.val = 0n; renderProg(); return; }
+    } else {
+      P.acc = cur;
+    }
+    P.entering = false;
+  } else if (P.acc === null) {
+    P.acc = cur;
+  }
+  P.op = op;
+  P.val = P.acc;
+  renderProg();
+}
+function progPress(tok) {
+  if (/^[0-9A-F]$/.test(tok) || tok === "00") { progPressDigit(tok); return; }
+  if (["+", "-", "*", "/", "AND", "OR", "XOR", "<<", ">>"].includes(tok)) { progPressOp(tok); return; }
+  pmsg("");
+  if (tok === "clr") { P.val = 0n; P.acc = null; P.op = null; P.entering = false; P.entry = ""; }
+  else if (tok === "bk") {
+    if (P.entering && P.entry) { P.entry = P.entry.slice(0, -1); if (P.entry === "-") P.entry = ""; }
+    else pmsg("消せる入力がありません");
+  }
+  else if (tok === "NOT") {
+    const nv = progMask(P.W) ^ progDisplayVal();
+    if (P.entering) { P.entry = entryFromValue(nv); }
+    else P.val = nv;
+  }
+  else if (tok === "neg") {
+    if (P.base === 10 && P.entering) {
+      P.entry = P.entry.startsWith("-") ? P.entry.slice(1) : "-" + P.entry;
+    } else {
+      P.val = (-progDisplayVal()) & progMask(P.W);
+      P.entering = false;
+    }
+  }
+  else if (tok === "eq") {
+    if (P.acc !== null && P.op) {
+      try {
+        P.val = progApply(P.op, P.acc, progDisplayVal(), P.W);
+        P.acc = null; P.op = null; P.entering = false; P.entry = "";
+      } catch (e) { pmsg(e.message); P.acc = null; P.op = null; P.entering = false; }
+    } else {
+      pmsg("計算する演算がありません");
+    }
+  }
+  renderProg();
+}
+const PROG_KEYS = [
+  ["A", "A", "fn"], ["B", "B", "fn"], ["C", "C", "fn"], ["D", "D", "fn"],
+  ["E", "E", "fn"], ["F", "F", "fn"], ["⌫", "bk", "op"], ["C", "clr", "danger"],
+  ["AND", "AND", "fn"], ["OR", "OR", "fn"], ["XOR", "XOR", "fn"], ["NOT", "NOT", "fn"],
+  ["<<", "<<", "op"], [">>", ">>", "op"], ["÷", "/", "op"], ["×", "*", "op"],
+  ["7", "7"], ["8", "8"], ["9", "9"], ["−", "-", "op"],
+  ["4", "4"], ["5", "5"], ["6", "6"], ["+", "+", "op"],
+  ["1", "1"], ["2", "2"], ["3", "3"], ["±", "neg", "op"],
+  ["0", "0", "span2"], ["00", "00"], ["=", "eq", "eq"]
+];
+(function buildProgPad() {
+  const el = $("progPad");
+  PROG_KEYS.forEach(([label, tok, cls]) => {
+    const b = document.createElement("button");
+    b.className = "key" + (cls ? " " + cls : "");
+    b.textContent = label;
+    b.addEventListener("click", () => progPress(tok));
+    el.appendChild(b);
+    progKeyEls.push({ el: b, tok });
+  });
+})();
+$$("#progBases .brow").forEach(r => r.addEventListener("click", () => {
+  const nb = +r.dataset.base;
+  if (nb === P.base) return;
+  if (P.entering) {
+    const v = progDisplayVal();
+    P.base = nb;
+    P.entry = entryFromValue(v);
+  } else {
+    P.base = nb;
+  }
+  pmsg("");
+  renderProg();
+}));
+$$("#progWord button").forEach(b => b.addEventListener("click", () => {
+  P.W = +b.dataset.w;
+  P.val &= progMask(P.W);
+  if (P.acc !== null) P.acc &= progMask(P.W);
+  P.entering = false; P.entry = "";
+  $$("#progWord button").forEach(x => x.classList.toggle("on", x === b));
+  pmsg("");
+  renderProg();
+}));
+renderProg();
+
+/* ---------- ノート式（一覧表示） ---------- */
+let noteData = lsGet("keisan_note_v1", ["1080×2", "5400×4"]);
+if (!Array.isArray(noteData) || !noteData.length) noteData = [""];
+function noteSave() { lsSet("keisan_note_v1", noteData); }
+/* 式の見た目を CalcNote 風に整える: 二項演算子の前後にスペースを入れ、
+   （ の後と ） の前には入れない。数字の中のカンマ・小数点と単項マイナスはそのまま残す */
+function noteFmtExpr(src) {
+  const s = String(src == null ? "" : src).replace(/−/g, "-");
+  const toks = []; /* k: num | word | op | minus | post | lp | rp */
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === " " || c === "　" || c === "\t") { i++; continue; }
+    if ((c >= "0" && c <= "9") || c === "." || c === ",") {
+      let j = i;
+      while (j < s.length && /[0-9.,]/.test(s[j])) j++;
+      toks.push({ k: "num", t: s.slice(i, j) }); i = j; continue;
+    }
+    if (/[a-zA-Z]/.test(c)) {
+      let j = i;
+      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
+      let w = s.slice(i, j);
+      /* キーパッドで mod の直後に数字を打つと "mod3" とつながるので、先頭の mod を切り分ける */
+      while (w.length > 3 && w.toLowerCase().startsWith("mod")) { toks.push({ k: "op", t: "mod" }); w = w.slice(3); }
+      if (w) {
+        if (/^[0-9]/.test(w)) toks.push({ k: "num", t: w });
+        else if (w.toLowerCase() === "mod") toks.push({ k: "op", t: "mod" });
+        else toks.push({ k: "word", t: w });
+      }
+      i = j; continue;
+    }
+    if (c === "+" || c === "×" || c === "*" || c === "÷" || c === "/" || c === "^") { toks.push({ k: "op", t: c }); i++; continue; }
+    if (c === "-") { toks.push({ k: "minus", t: "-" }); i++; continue; }
+    if (c === "%" || c === "!") { toks.push({ k: "post", t: c }); i++; continue; }
+    if (c === "(") { toks.push({ k: "lp", t: "(" }); i++; continue; }
+    if (c === ")") { toks.push({ k: "rp", t: ")" }); i++; continue; }
+    toks.push({ k: "word", t: c }); i++; /* π・τ などはそのまま残す */
+  }
+  let out = "", prev = null; /* prev: 直前に出したトークンの種別（単項マイナスは minusU） */
+  for (const raw of toks) {
+    let tk = raw;
+    if (tk.k === "minus" && (!prev || prev === "lp" || prev === "op")) tk = { k: "minusU", t: "-" };
+    let space = false;
+    if (prev) {
+      if (tk.k === "op") space = true;
+      else if (tk.k === "minus") space = (prev !== "lp");
+      else if (tk.k === "minusU") space = (prev === "op"); /* 演算子の後の単項マイナスは離す（3 × -5） */
+      else if (tk.k === "num" || tk.k === "word" || tk.k === "lp") space = (prev !== "lp" && prev !== "minusU");
+      /* rp / post の前にはスペースを入れない */
+    }
+    out += (space ? " " : "") + tk.t;
+    prev = tk.k;
+  }
+  return out;
+}
+/* カーソル位置の対応付け（空白以外の文字数で数える） */
+function noteSigCount(str, pos) {
+  let n = 0;
+  const s = String(str).slice(0, Math.max(0, pos));
+  for (const ch of s) if (ch !== " " && ch !== "　") n++;
+  return n;
+}
+function notePosForSig(str, sig) {
+  if (sig <= 0) return 0;
+  let n = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] !== " " && str[i] !== "　") { n++; if (n === sig) return i + 1; }
+  }
+  return str.length;
+}
+let noteActiveIdx = -1; /* キーパッドの入力先（最後に触った行）。未指定なら最終行に入る */
+let noteComposing = false; /* IME変換中は整形しない */
+function noteInputs() { return $$("#noteLines .nline input"); }
+function noteTarget() {
+  const inps = noteInputs();
+  if (!inps.length) return null;
+  let idx = noteActiveIdx;
+  if (idx < 0 || idx >= inps.length) idx = inps.length - 1;
+  return { inp: inps[idx], idx };
+}
+/* 入力欄の現在値を整形し、保存と再計算まで行う（カーソルは空白以外の文字数で維持） */
+function noteSyncLine(inp, idx) {
+  const raw = inp.value;
+  if (!noteComposing) {
+    const sig = noteSigCount(raw, typeof inp.selectionStart === "number" ? inp.selectionStart : raw.length);
+    const fmt = noteFmtExpr(raw);
+    if (fmt !== raw) {
+      inp.value = fmt;
+      const pos = notePosForSig(fmt, sig);
+      try { inp.setSelectionRange(pos, pos); } catch (e) { /* 選択を持てない環境では無視 */ }
+    }
+  }
+  noteData[idx] = inp.value;
+  noteSave();
+  noteCompute();
+}
+function noteCompute() {
+  let prev = 0, sum = 0;
+  $$("#noteLines .nline").forEach(row => {
+    const inp = row.querySelector("input");
+    const res = row.querySelector(".nres");
+    const expr = inp.value;
+    let val = null;
+    if (expr.trim()) {
+      try {
+        val = evaluateExpression(expr, { angle: "deg", ans: prev });
+        res.textContent = fmtVal(val);
+        res.classList.remove("err");
+        res.title = "";
+      } catch (e) {
+        res.textContent = "エラー";
+        res.classList.add("err");
+        res.title = e.message;
+      }
+    } else { res.textContent = ""; res.classList.remove("err"); }
+    if (val !== null && isFinite(val)) { prev = val; sum += val; }
+  });
+  $("noteSum").textContent = fmtVal(sum);
+}
+function noteBuild(focusIdx) {
+  const box = $("noteLines");
+  box.innerHTML = "";
+  let dirty = false;
+  noteData.forEach((expr, i) => {
+    const fmt = noteFmtExpr(expr); /* 保存済みの式も CalcNote 風の見た目にそろえる */
+    if (fmt !== expr) { noteData[i] = fmt; dirty = true; }
+    const row = document.createElement("div");
+    row.className = "nline";
+    const no = document.createElement("div");
+    no.className = "nno"; no.textContent = i + 1;
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.value = fmt; inp.placeholder = "例: 1200 × 3";
+    inp.setAttribute("autocomplete", "off");
+    inp.addEventListener("input", () => { noteActiveIdx = i; noteSyncLine(inp, i); });
+    inp.addEventListener("focus", () => { noteActiveIdx = i; });
+    inp.addEventListener("compositionstart", () => { noteComposing = true; });
+    inp.addEventListener("compositionend", () => { noteComposing = false; noteSyncLine(inp, i); });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); noteData.splice(i + 1, 0, ""); noteSave(); noteBuild(i + 1); }
+    });
+    const res = document.createElement("div");
+    res.className = "nres";
+    const del = document.createElement("button");
+    del.className = "ndel"; del.textContent = "×"; del.title = "行を削除";
+    del.addEventListener("click", () => {
+      noteData.splice(i, 1);
+      if (!noteData.length) noteData = [""];
+      if (noteActiveIdx > i) noteActiveIdx--;
+      noteSave(); noteBuild();
+    });
+    row.appendChild(no); row.appendChild(inp); row.appendChild(res); row.appendChild(del);
+    box.appendChild(row);
+    if (focusIdx === i) setTimeout(() => { inp.focus(); inp.scrollIntoView({ block: "nearest" }); }, 30);
+  });
+  if (dirty) noteSave();
+  if (typeof focusIdx === "number" && focusIdx >= 0) noteActiveIdx = focusIdx;
+  noteCompute();
+}
+$("noteAdd").addEventListener("click", () => { noteData.push(""); noteSave(); noteBuild(noteData.length - 1); });
+$("noteClear").addEventListener("click", () => { noteData = [""]; noteActiveIdx = 0; noteSave(); noteBuild(); $("noteMsg").textContent = "全消去しました"; });
+noteBuild();
+
+/* ---------- ノート用キーパッド（CalcNote風 6列×4段、右3列が演算・編集系） ---------- */
+/* [表示, 動作, クラス, 長押しで入れる文字（キーの上の細字）] */
+const NOTE_KEYS = [
+  ["7", "7"], ["8", "8"], ["9", "9"], ["(", "(", "op"], ["⌫", "bk", "fn"], ["↵", "enter", "eq"],
+  ["4", "4"], ["5", "5"], ["6", "6"], [")", ")", "op"], ["×", "×", "op"], ["÷", "÷", "op", "mod"],
+  ["1", "1"], ["2", "2"], ["3", "3"], ["Ans", "ans", "fn"], ["+", "+", "op"], ["-", "-", "op"],
+  ["0", "0"], ["00", "00"], [".", ".", "", ","], ["%", "%", "op"], ["←", "left", "fn"], ["→", "right", "fn"]
+];
+function notePadInsert(text) {
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  const st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const en = typeof inp.selectionEnd === "number" ? inp.selectionEnd : st;
+  inp.value = inp.value.slice(0, st) + text + inp.value.slice(en);
+  try { inp.setSelectionRange(st + text.length, st + text.length); } catch (e) { /* 無視 */ }
+  noteActiveIdx = t.idx;
+  noteSyncLine(inp, t.idx);
+}
+function notePadBackspace() {
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  let st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const en = typeof inp.selectionEnd === "number" ? inp.selectionEnd : st;
+  if (st === en) { if (st <= 0) return; st--; }
+  inp.value = inp.value.slice(0, st) + inp.value.slice(en);
+  try { inp.setSelectionRange(st, st); } catch (e) { /* 無視 */ }
+  noteActiveIdx = t.idx;
+  noteSyncLine(inp, t.idx);
+}
+function notePadCursor(dir) {
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  noteActiveIdx = t.idx;
+  if (typeof inp.selectionStart !== "number") return;
+  const pos = (inp.selectionStart === inp.selectionEnd)
+    ? Math.max(0, Math.min(inp.value.length, inp.selectionStart + dir))
+    : (dir < 0 ? inp.selectionStart : inp.selectionEnd);
+  try { inp.setSelectionRange(pos, pos); } catch (e) { /* 無視 */ }
+}
+function notePadEnter() {
+  const t = noteTarget(); if (!t) return;
+  const wasFocused = document.activeElement === t.inp;
+  noteData.splice(t.idx + 1, 0, "");
+  noteSave();
+  noteActiveIdx = t.idx + 1;
+  noteBuild(wasFocused ? t.idx + 1 : -1); /* キーパッド使用中は端末キーボードを出さない */
+  const inps = noteInputs();
+  if (inps[t.idx + 1]) inps[t.idx + 1].scrollIntoView({ block: "nearest" });
+}
+(function buildNotePad() {
+  const el = $("notePad");
+  let lastPtrAct = 0; /* ポインターで処理済みの click を二重に処理しないため */
+  NOTE_KEYS.forEach(([label, tok, cls, sub]) => {
+    const b = document.createElement("button");
+    b.className = "key" + (cls ? " " + cls : "");
+    if (sub) {
+      const sm = document.createElement("span");
+      sm.className = "nsub"; sm.textContent = sub;
+      b.appendChild(sm);
+    }
+    b.appendChild(document.createTextNode(label));
+    const act = tk => {
+      lastPtrAct = Date.now();
+      if (tk === "bk") notePadBackspace();
+      else if (tk === "enter") notePadEnter();
+      else if (tk === "left") notePadCursor(-1);
+      else if (tk === "right") notePadCursor(1);
+      else notePadInsert(tk);
+    };
+    let timer = null, longFired = false;
+    b.addEventListener("pointerdown", e => {
+      e.preventDefault(); /* 入力欄のフォーカスとカーソル位置を保つ */
+      longFired = false;
+      if (sub) { /* 細字つきキーは長押しで細字の文字を入れる（÷→mod、．→カンマ） */
+        timer = setTimeout(() => { longFired = true; act(sub); }, 450);
+      } else {
+        act(tok);
+      }
+    });
+    if (sub) {
+      b.addEventListener("pointerup", () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!longFired) act(tok);
+        longFired = false;
+      });
+      b.addEventListener("pointercancel", () => { if (timer) { clearTimeout(timer); timer = null; } longFired = false; });
+      b.addEventListener("pointerleave", () => { if (timer) { clearTimeout(timer); timer = null; } });
+    }
+    b.addEventListener("click", () => { /* キーボード操作で押された場合のみ */
+      if (Date.now() - lastPtrAct < 700) return;
+      act(tok);
+    });
+    el.appendChild(b);
+  });
+})();
+
+/* ---------- 換算モード共通 ---------- */
+/* 換算の種類はプルダウンで切り替える（チップを並べるとごちゃごちゃして見づらいため） */
+$("convMode").addEventListener("change", () => {
+  const c = $("convMode").value;
+  $$("#pane-conv .subpane").forEach(p => p.classList.toggle("on", p.id === "conv-" + c));
+});
+function segWire(id, key, fn) {
+  $$("#" + id + " button").forEach(b => b.addEventListener("click", () => {
+    $$("#" + id + " button").forEach(x => x.classList.toggle("on", x === b));
+    fn(b.dataset[key]);
+  }));
+}
+function num(id) { const v = parseFloat($(id).value); return isNaN(v) ? null : v; }
+
+/* 単位変換 */
+let unitCat = "len";
+function unitFillCats() {
+  const sel = $("unitCatSel");
+  sel.innerHTML = Object.keys(UNITS).map(k => `<option value="${k}">${UNITS[k].name}</option>`).join("");
+  sel.value = unitCat;
+}
+$("unitCatSel").addEventListener("change", () => { unitCat = $("unitCatSel").value; unitFillUnits(); unitCalc(); });
+function unitFillUnits() {
+  const names = Object.keys(UNITS[unitCat].units);
+  $("unitFrom").innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  $("unitTo").innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  $("unitFrom").value = names[0];
+  $("unitTo").value = names[Math.min(2, names.length - 1)];
+  if (names.includes("m") && names.includes("km")) { /* 長さは m→km を初期値にする */
+    $("unitFrom").value = "m";
+    $("unitTo").value = "km";
+  }
+}
+function unitCalc() {
+  const v = num("unitVal");
+  if (v === null) { $("unitRes").textContent = "値を入力してください"; return; }
+  const r = convertUnit(unitCat, $("unitFrom").value, $("unitTo").value, v);
+  if (typeof r !== "number" || !isFinite(r)) { $("unitRes").textContent = "変換できません（燃費は0では計算できません）"; return; }
+  $("unitRes").textContent = fmtVal(v) + " " + $("unitFrom").value + " = " + fmtVal(r) + " " + $("unitTo").value;
+}
+["unitVal"].forEach(id => $(id).addEventListener("input", unitCalc));
+["unitFrom", "unitTo"].forEach(id => $(id).addEventListener("change", unitCalc));
+$("unitSwap").addEventListener("click", () => {
+  const a = $("unitFrom").value;
+  $("unitFrom").value = $("unitTo").value;
+  $("unitTo").value = a;
+  unitCalc();
+});
+unitFillCats(); unitFillUnits(); unitCalc();
+
+/* 通貨換算 */
+let fxRates = Object.assign({}, FX_DEFAULT, lsGet("keisan_fx_v1", {}));
+function fxCalc() {
+  const v = num("fxVal");
+  if (v === null) { $("fxRes").textContent = "金額を入力してください"; return; }
+  const rf = fxRates[$("fxFrom").value], rt = fxRates[$("fxTo").value];
+  if (!rf || !rt) { $("fxRes").textContent = "レートを確認してください"; return; }
+  const r = v * rf / rt;
+  $("fxRes").textContent = fmtVal(v) + " " + $("fxFrom").value + " ＝ " + fmtVal(r) + " " + $("fxTo").value;
+}
+(function fxInit() {
+  const names = Object.keys(FX_DEFAULT);
+  $("fxFrom").innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  $("fxTo").innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  $("fxFrom").value = "米ドル（USD）";
+  $("fxTo").value = "円（JPY）";
+  const box = $("fxRates");
+  names.filter(n => n !== "円（JPY）").forEach(n => {
+    const row = document.createElement("div");
+    row.className = "frow";
+    const fld = document.createElement("div");
+    fld.className = "fld";
+    const lab = document.createElement("label");
+    lab.textContent = n + "（1単位＝何円）";
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.step = "any"; inp.inputMode = "decimal";
+    inp.value = fxRates[n];
+    inp.addEventListener("input", () => {
+      const v = parseFloat(inp.value);
+      if (v > 0) { fxRates[n] = v; lsSet("keisan_fx_v1", fxRates); fxCalc(); }
+    });
+    fld.appendChild(lab); fld.appendChild(inp);
+    row.appendChild(fld);
+    box.appendChild(row);
+  });
+  $("fxVal").addEventListener("input", fxCalc);
+  $("fxFrom").addEventListener("change", fxCalc);
+  $("fxTo").addEventListener("change", fxCalc);
+  $("fxSwap").addEventListener("click", () => {
+    const a = $("fxFrom").value;
+    $("fxFrom").value = $("fxTo").value;
+    $("fxTo").value = a;
+    fxCalc();
+  });
+  fxCalc();
+})();
+
+/* 消費税 */
+let taxModeV = "ex", taxRateV = 0.1;
+segWire("taxMode", "tm", v => { taxModeV = v; taxCalcUI(); });
+segWire("taxRate", "tr", v => { taxRateV = parseFloat(v); taxCalcUI(); });
+function taxCalcUI() {
+  const v = num("taxVal");
+  if (v === null) { $("taxBase").textContent = $("taxAmt").textContent = $("taxTotal").textContent = "金額を入力してください"; return; }
+  const r = taxCalc(v, taxRateV, taxModeV);
+  $("taxBase").textContent = fmtVal(r.base) + " 円";
+  $("taxAmt").textContent = fmtVal(r.tax) + " 円";
+  $("taxTotal").textContent = fmtVal(r.total) + " 円";
+}
+$("taxVal").addEventListener("input", taxCalcUI);
+taxCalcUI();
+
+/* 割引 */
+let discModeV = "pct";
+segWire("discMode", "dm", v => {
+  discModeV = v;
+  $("discLab").textContent = v === "pct" ? "割引率（％）" : "割引額（円）";
+  $("discChips").style.display = v === "pct" ? "" : "none";
+  discCalcUI();
+});
+$$("#discChips .chip").forEach(ch => ch.addEventListener("click", () => { $("discAmt").value = ch.dataset.d; discCalcUI(); }));
+function discCalcUI() {
+  const price = num("discVal"), amt = num("discAmt");
+  if (price === null || amt === null) { $("discOff").textContent = $("discPay").textContent = "値を入力してください"; return; }
+  let off;
+  if (discModeV === "pct") off = Math.floor(price * amt / 100);
+  else off = Math.min(amt, price);
+  $("discOff").textContent = fmtVal(off) + " 円";
+  $("discPay").textContent = fmtVal(price - off) + " 円";
+}
+["discVal", "discAmt"].forEach(id => $(id).addEventListener("input", discCalcUI));
+discCalcUI();
+
+/* パーセント */
+function pctCalcUI() {
+  const a1 = num("pct1a"), b1 = num("pct1b");
+  $("pct1r").textContent = (a1 === null || b1 === null) ? "値を入力してください" : fmtVal(a1 * b1 / 100);
+  const a2 = num("pct2a"), b2 = num("pct2b");
+  $("pct2r").textContent = (a2 === null || b2 === null) ? "値を入力してください"
+    : (b2 === 0 ? "Bが0では計算できません" : fmtVal(a2 / b2 * 100) + " ％");
+  const a3 = num("pct3a"), b3 = num("pct3b");
+  $("pct3r").textContent = (a3 === null || b3 === null) ? "値を入力してください"
+    : (a3 === 0 ? "Aが0では計算できません" : fmtVal((b3 - a3) / a3 * 100) + " ％" + (b3 >= a3 ? "（増加）" : "（減少）"));
+}
+["pct1a", "pct1b", "pct2a", "pct2b", "pct3a", "pct3b"].forEach(id => $(id).addEventListener("input", pctCalcUI));
+pctCalcUI();
+
+/* 値段比較（商品は追加・削除できる） */
+/* === UP START === */
+/* 単位の定義: g=グループ（weight=重さ／volume=かさ／count=個数）、
+   f=基準単位（g・mL・個）への換算倍率、base=基準単位の表示名 */
+const UP_UNITS = {
+  "g":  { g: "weight", f: 1,    base: "g" },
+  "kg": { g: "weight", f: 1000, base: "g" },
+  "mL": { g: "volume", f: 1,    base: "mL" },
+  "L":  { g: "volume", f: 1000, base: "mL" },
+  "個": { g: "count",  f: 1,    base: "個" },
+  "本": { g: "count",  f: 1,    base: "個" },
+  "枚": { g: "count",  f: 1,    base: "個" },
+  "錠": { g: "count",  f: 1,    base: "個" }
+};
+/* 総量（入数×容量）を基準単位で返す。計算できないときは null */
+function upTotalBase(it) {
+  const u = UP_UNITS[it.unit];
+  const c = parseFloat(it.count), q = parseFloat(it.qty);
+  if (!u || !isFinite(c) || !isFinite(q) || c <= 0 || q <= 0) return null;
+  return c * q * u.f;
+}
+/* 「100単位あたり」の値段。計算できないときは null */
+function upUnitPrice(it) {
+  const p = parseFloat(it.price), t = upTotalBase(it);
+  if (!isFinite(p) || t === null) return null;
+  return p / t * 100;
+}
+/* 全商品の100あたり価格と、グループごとに一番安い商品の番号を返す。
+   グループが違う商品どうしは比べない */
+function upAnalyze(items) {
+  const ups = items.map(upUnitPrice);
+  const groups = {};
+  items.forEach((it, i) => {
+    if (ups[i] === null) return;
+    const g = UP_UNITS[it.unit].g;
+    (groups[g] = groups[g] || []).push(i);
+  });
+  const best = [];
+  Object.keys(groups).forEach(g => {
+    const idx = groups[g];
+    if (idx.length < 2) return;
+    let min = Infinity;
+    idx.forEach(i => { if (ups[i] < min) min = ups[i]; });
+    idx.forEach(i => { if (Math.abs(ups[i] - min) < 1e-9) best.push(i); });
+  });
+  return { ups: ups, best: best, groups: groups };
+}
+/* === UP END === */
+function escAttr(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+let upItems = [
+  { name: "", price: "300", unit: "g", count: "1", qty: "200" },
+  { name: "", price: "500", unit: "g", count: "1", qty: "400" }
+];
+function upNameOf(it, i) {
+  const n = String(it.name || "").trim();
+  return n ? n : "商品" + (i + 1);
+}
+/* 単位プルダウンの選択肢（グループ見出し付き） */
+function upUnitOptions(sel) {
+  const grps = [["重さ", ["g", "kg"]], ["かさ", ["mL", "L"]], ["個数", ["個", "本", "枚", "錠"]]];
+  return grps.map(([lab, us]) =>
+    `<optgroup label="${lab}">` +
+    us.map(u => `<option value="${u}"${u === sel ? " selected" : ""}>${u}</option>`).join("") +
+    `</optgroup>`).join("");
+}
+function upRenderList() {
+  $("upList").innerHTML = upItems.map((it, i) => `
+    <div class="upItem">
+      <div class="secT upHead"><span>${escAttr(upNameOf(it, i))}</span><button class="upDel" data-i="${i}"${upItems.length <= 1 ? " disabled" : ""}>✕ 削除</button></div>
+      <div class="upRow">
+        <div class="fld upFName"><label>商品名</label><input type="text" data-f="name" data-i="${i}" value="${escAttr(it.name)}" placeholder="商品${i + 1}"></div>
+        <div class="fld upFPrice"><label>値段（円）</label><input type="number" step="any" inputmode="decimal" data-f="price" data-i="${i}" value="${escAttr(it.price)}"></div>
+        <div class="fld upFQty"><label>容量</label><input type="number" step="any" inputmode="decimal" data-f="qty" data-i="${i}" value="${escAttr(it.qty)}"></div>
+        <div class="fld upFUnit"><label>単位</label><select data-f="unit" data-i="${i}">${upUnitOptions(it.unit)}</select></div>
+        <div class="fld upFCnt"><label>入数</label><input type="number" step="any" inputmode="decimal" data-f="count" data-i="${i}" value="${escAttr(it.count)}"></div>
+      </div>
+      <div class="upRes" data-i="${i}"></div>
+    </div>`).join("");
+  $$("#upList input").forEach(inp => inp.addEventListener("input", () => {
+    const it = upItems[+inp.dataset.i];
+    it[inp.dataset.f] = inp.value;
+    if (inp.dataset.f === "name") {
+      const head = inp.closest(".upItem").querySelector(".upHead span");
+      if (head) head.textContent = upNameOf(it, +inp.dataset.i);
+    }
+    upRenderResults();
+  }));
+  $$("#upList select").forEach(sel => sel.addEventListener("change", () => {
+    upItems[+sel.dataset.i][sel.dataset.f] = sel.value;
+    upRenderResults();
+  }));
+  $$("#upList .upDel").forEach(b => b.addEventListener("click", () => {
+    if (upItems.length <= 1) return; /* 最後の1つは消せない（ボタン自体は常時表示） */
+    upItems.splice(+b.dataset.i, 1);
+    upRenderList();
+    upRenderResults();
+  }));
+}
+/* ％表示は小数第1位まで（1.12で直した丸め方） */
+function upPctStr(x) { return fmtVal(Math.round(x * 10) / 10); }
+/* 100あたり価格の表示。整数でないときは丸めて「約」を付ける（10円以上は整数、小さい値は小数第1位まで） */
+function upYenStr(v) {
+  const r = Math.round(v);
+  if (Math.abs(v - r) < 1e-9) return fmtVal(r) + "円";
+  if (v >= 10) return "約" + fmtVal(r) + "円";
+  return "約" + fmtVal(Math.round(v * 10) / 10) + "円";
+}
+/* 結果は各商品の入力欄の下の小さな行に出す（リストは作り直さず、その場で書き換える） */
+function upRenderResults() {
+  const a = upAnalyze(upItems);
+  $$("#upList .upRes").forEach(el => {
+    const i = +el.dataset.i, it = upItems[i];
+    const u = UP_UNITS[it.unit];
+    if (!u || a.ups[i] === null) {
+      el.textContent = "値を入れてください";
+      el.className = "upRes";
+      return;
+    }
+    let s = "合計" + fmtVal(upTotalBase(it)) + u.base + " ・ 100" + u.base + "あたり" + upYenStr(a.ups[i]);
+    const g = a.groups[u.g] || [];
+    const isBest = a.best.includes(i);
+    if (isBest) {
+      let max = 0;
+      g.forEach(j => { if (a.ups[j] > max) max = a.ups[j]; });
+      s += " ・ 最安";
+      if (max > a.ups[i]) s += "（約" + upPctStr((max - a.ups[i]) / max * 100) + "%お得）";
+    } else if (g.length >= 2) {
+      let min = Infinity;
+      g.forEach(j => { if (a.ups[j] < min) min = a.ups[j]; });
+      if (a.ups[i] > min) s += "（最安より約" + upPctStr((a.ups[i] - min) / min * 100) + "%高い）";
+    }
+    el.textContent = s;
+    el.className = "upRes" + (isBest ? " best" : "");
+  });
+  upRenderSummary(a);
+}
+/* 「比べた結果」のまとめ（このソフトの売り）。
+   単位グループごとに、100あたり価格の安い順に1位・2位・…と順位を付けて並べる。
+   1位には「最安（約○%お得）」、他には「最安より約○%高い」を付け、
+   最後に「お得な方」の行で一番安い商品を大きく出す（形式は旧版の結果カードに寄せた） */
+function upRenderSummary(a) {
+  const box = $("upResults"), bestEl = $("upBest");
+  if (!box || !bestEl) return;
+  const GNAMES = { weight: "重さ", volume: "かさ", count: "個数" };
+  const gkeys = Object.keys(a.groups).filter(g => (a.groups[g] || []).length > 0);
+  const multi = gkeys.length > 1;
+  let html = "";
+  gkeys.forEach(g => {
+    const idx = (a.groups[g] || []).slice().sort((x, y) => a.ups[x] - a.ups[y]);
+    const base = UP_UNITS[upItems[idx[0]].unit].base;
+    if (multi) html += `<div class="upRankGrp">${GNAMES[g]}（100${base}あたり）</div>`;
+    let min = Infinity, max = 0;
+    idx.forEach(j => { if (a.ups[j] < min) min = a.ups[j]; if (a.ups[j] > max) max = a.ups[j]; });
+    let rank = 0;
+    idx.forEach((i, pos) => {
+      if (pos === 0 || Math.abs(a.ups[i] - a.ups[idx[pos - 1]]) >= 1e-9) rank = pos + 1; /* 同額は同順位 */
+      const isBest = a.best.includes(i);
+      let v = `<span class="nw">${upYenStr(a.ups[i])}</span>`;
+      if (idx.length >= 2) {
+        if (isBest) {
+          v += " ・ 最安";
+          if (max > a.ups[i]) v += `<span class="nw">（約${upPctStr((max - a.ups[i]) / max * 100)}%お得）</span>`;
+        } else if (a.ups[i] > min) {
+          v += `<span class="nw">（最安より約${upPctStr((a.ups[i] - min) / min * 100)}%高い）</span>`;
+        }
+      }
+      const k = rank + "位 " + escAttr(upNameOf(upItems[i], i)) + (multi ? "" : `<span class="nw">（100${base}あたり）</span>`);
+      html += `<div class="row${isBest ? " best" : ""}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+    });
+  });
+  /* 値が入っていない商品は順位なしで最後に出す */
+  upItems.forEach((it, i) => {
+    if (a.ups[i] === null)
+      html += `<div class="row"><span class="k">${escAttr(upNameOf(it, i))}</span><span class="v">値を入力してください</span></div>`;
+  });
+  box.innerHTML = html;
+  /* お得な方（旧版と同じ文言の決め方） */
+  const valid = a.ups.filter(x => x !== null).length;
+  if (valid < 2) { bestEl.textContent = "比べるには2つ以上の商品に値を入れてください"; return; }
+  if (!a.best.length) { bestEl.textContent = "単位のグループが同じ商品が2つ以上あると比べられます"; return; }
+  const names = a.best.map(i => upNameOf(upItems[i], i));
+  if (gkeys.length === 1) {
+    const g = a.groups[gkeys[0]];
+    let max = 0;
+    g.forEach(i => { if (a.ups[i] > max) max = a.ups[i]; });
+    const min = a.ups[a.best[0]];
+    if (Math.abs(max - min) < 1e-9) { bestEl.textContent = "同じ単価です"; return; }
+    if (a.best.length === 1) {
+      bestEl.innerHTML = escAttr(names[0]) + `<span class="nw">（約${upPctStr((max - min) / max * 100)}%お得）</span>`;
+      return;
+    }
+  }
+  bestEl.textContent = names.join("、") + " が一番安いです";
+}
+$("upAdd").addEventListener("click", () => {
+  const last = upItems[upItems.length - 1];
+  upItems.push({ name: "", price: "", unit: last ? last.unit : "g", count: "1", qty: "" });
+  upRenderList();
+  upRenderResults();
+});
+upRenderList();
+upRenderResults();
+
+/* ---------- 日付モード ---------- */
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+let ddModeV = "kata"; /* 日数の数え方: "kata"=片落（実カレンダーの差） | "ryou"=両入（両端を含める） */
+segWire("ddMode", "dm", v => { ddModeV = v; dateCalc(); });
+let hmsOpV = "plus";
+segWire("hmsOp", "ho", v => { hmsOpV = v; dateCalc(); });
+function hmsToSec(h, m, s) { return h * 3600 + m * 60 + s; }
+function hmsFormat(totalSec) { /* 秒 → 「H時間MM分SS秒」（時間は24を超えても合計で出す） */
+  const sign = totalSec < 0 ? "−" : "";
+  let t = Math.abs(Math.round(totalSec));
+  const h = Math.floor(t / 3600); t -= h * 3600;
+  const m = Math.floor(t / 60); const s = t - m * 60;
+  return sign + h + "時間" + String(m).padStart(2, "0") + "分" + String(s).padStart(2, "0") + "秒";
+}
+function bioPctStr(v) { /* バイオリズムの値を「+72%」の形に */
+  const n = Math.round(v * 100);
+  return (n > 0 ? "+" : "") + n + "%";
+}
+function renderBioGraph(birth, today) { /* 今日を中心に前後14日の折れ線（SVG） */
+  const W = 320, H = 118, x0 = 34, x1 = 306, cy = 54, amp = 38, span = 14;
+  const x = off => x0 + (off + span) / (span * 2) * (x1 - x0);
+  const y = v => cy - v * amp;
+  const classes = ["bioP", "bioE", "bioI"];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="バイオリズムのグラフ（今日を中心に前後14日）">`;
+  s += `<line class="bioGrid" x1="${x0}" y1="${y(1)}" x2="${x1}" y2="${y(1)}"/>`;
+  s += `<line class="bioZero" x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}"/>`;
+  s += `<line class="bioGrid" x1="${x0}" y1="${y(-1)}" x2="${x1}" y2="${y(-1)}"/>`;
+  s += `<line class="bioToday" x1="${x(0)}" y1="${y(1)}" x2="${x(0)}" y2="${y(-1)}"/>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${y(1) + 3}" text-anchor="end">+100</text>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${cy + 3}" text-anchor="end">0</text>`;
+  s += `<text class="bioText" x="${x0 - 4}" y="${y(-1) + 3}" text-anchor="end">-100</text>`;
+  s += `<text class="bioText" x="${x0}" y="${H - 4}">14日前</text>`;
+  s += `<text class="bioText" x="${x(0)}" y="${H - 4}" text-anchor="middle">今日</text>`;
+  s += `<text class="bioText" x="${x1}" y="${H - 4}" text-anchor="end">14日後</text>`;
+  BIORHYTHM_CYCLES.forEach((cycle, i) => {
+    const pts = [];
+    for (let off = -span; off <= span; off++) {
+      const v = biorhythmValue(daysBetween(birth, today) + off, cycle);
+      pts.push(x(off).toFixed(1) + "," + y(v).toFixed(1));
+    }
+    s += `<polyline class="bioLine ${classes[i]}" points="${pts.join(" ")}"/>`;
+    s += `<circle class="bioDot ${classes[i]}" cx="${x(0)}" cy="${y(biorhythmValue(daysBetween(birth, today), cycle)).toFixed(1)}" r="3"/>`;
+  });
+  s += "</svg>";
+  $("bioGraph").innerHTML = s;
+}
+function birthCalc() {
+  const raw = $("birthDate").value;
+  const birth = parseDateStr(raw);
+  const ids = ["birthAge", "birthEto", "birthStone", "birthZodiac",
+    "bioPhysical", "bioEmotional", "bioIntellectual"];
+  /* 存在しない日付（2月31日など）は弾く */
+  const valid = birth && raw ===
+    birth.getUTCFullYear() + "-" + String(birth.getUTCMonth() + 1).padStart(2, "0") +
+    "-" + String(birth.getUTCDate()).padStart(2, "0");
+  if (!valid) {
+    ids.forEach(id => { $(id).textContent = "―"; });
+    $("bioGraph").innerHTML = "";
+    return;
+  }
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const age = ageYMD(birth, today);
+  $("birthAge").textContent = age
+    ? age.years + "歳" + age.months + "か月" + age.days + "日" : "まだ生まれていません";
+  $("birthEto").textContent = etoOf(birth.getUTCFullYear()) + "年";
+  $("birthStone").textContent = birthstoneOf(birth.getUTCMonth() + 1);
+  $("birthZodiac").textContent = zodiacOf(birth.getUTCMonth() + 1, birth.getUTCDate());
+  if (age) {
+    const bio = biorhythmAt(birth, today);
+    $("bioPhysical").textContent = bioPctStr(bio[0]);
+    $("bioEmotional").textContent = bioPctStr(bio[1]);
+    $("bioIntellectual").textContent = bioPctStr(bio[2]);
+    renderBioGraph(birth, today);
+  } else {
+    ["bioPhysical", "bioEmotional", "bioIntellectual"].forEach(id => { $(id).textContent = "―"; });
+    $("bioGraph").innerHTML = "";
+  }
+}
+function dateCalc() {
+  const a = parseDateStr($("ddA").value), b = parseDateStr($("ddB").value);
+  if (a && b) {
+    const base = Math.abs(daysBetween(a, b));
+    const abs = ddModeV === "ryou" ? base + 1 : base; /* 両入は始日と終日の両方を数える */
+    $("ddRes").textContent = fmtVal(abs) + " 日" + (ddModeV === "ryou" ? "（両入）" : "") +
+      (abs >= 7 ? "（" + Math.floor(abs / 7) + "週と" + (abs % 7) + "日）" : "");
+  } else $("ddRes").textContent = "日付を選んでください";
+  const base = parseDateStr($("daBase").value);
+  const dn = parseInt($("daDays").value, 10);
+  if (base && !isNaN(dn)) $("daRes").textContent = fmtDateJP(addDays(base, dn));
+  else $("daRes").textContent = "基準日と日数を入れてください";
+  const wd = parseDateStr($("waDate").value);
+  if (wd) {
+    const w = toWareki(wd);
+    $("waRes").textContent = w ? w : "変換できませんでした";
+  } else $("waRes").textContent = "日付を選んでください";
+  const g = warekiToGregorian($("wgEra").value, parseInt($("wgYear").value, 10), parseInt($("wgMonth").value, 10), parseInt($("wgDay").value, 10));
+  if (g.error) { $("wgRes").textContent = "―"; $("dateMsg").textContent = g.error; }
+  else { $("wgRes").textContent = fmtDateJP(g.date); $("dateMsg").textContent = ""; }
+  /* 時間計算（時分秒の加減） */
+  const hmsIds = ["hA", "mA", "sA", "hB", "mB", "sB"];
+  const hv = hmsIds.map(id => parseInt($(id).value, 10));
+  if (hv.every(v => !isNaN(v))) {
+    const ta = hmsToSec(hv[0], hv[1], hv[2]), tb = hmsToSec(hv[3], hv[4], hv[5]);
+    const tr = hmsOpV === "plus" ? ta + tb : ta - tb;
+    $("hmsRes").textContent = hmsFormat(tr) + "（" + fmtVal(tr / 3600) + " 時間）";
+  } else $("hmsRes").textContent = "時・分・秒を入れてください";
+  birthCalc();
+}
+["ddA", "ddB", "daBase", "daDays", "waDate", "wgEra", "wgYear", "wgMonth", "wgDay",
+ "birthDate", "hA", "mA", "sA", "hB", "mB", "sB"].forEach(id => {
+  $(id).addEventListener("input", dateCalc);
+  $(id).addEventListener("change", dateCalc);
+});
+$("ddA").value = todayStr();
+$("ddB").value = todayStr();
+$("daBase").value = todayStr();
+$("waDate").value = todayStr();
+dateCalc();
+
+/* ---------- 入力時のキーボード配慮（全モード共通） ---------- */
+document.addEventListener("focusin", e => {
+  const t = e.target;
+  if (t && t.matches && t.matches("input, select, textarea")) {
+    document.body.classList.add("kb");
+    setTimeout(() => { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) { /* 未対応環境では何もしない */ } }, 380);
+  }
+});
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || !(a.matches && a.matches("input, select, textarea"))) document.body.classList.remove("kb");
+  }, 60);
+});
+if (window.visualViewport) {
+  let vvBase = window.visualViewport.height;
+  window.visualViewport.addEventListener("resize", () => {
+    const h = window.visualViewport.height;
+    if (h > vvBase) vvBase = h;
+    if (h < vvBase * 0.78) document.body.classList.add("kb");
+    else {
+      const a = document.activeElement;
+      if (!a || !(a.matches && a.matches("input, select, textarea"))) document.body.classList.remove("kb");
+    }
+  });
+}
+
+/* === THEME START === */
+/* ---------- テーマ（配色）の色ユーティリティ ---------- */
+function _hx(c) {
+  c = String(c).replace("#", "");
+  if (c.length === 3) c = c.split("").map(x => x + x).join("");
+  const n = parseInt(c, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function _hxs(r, g, b) {
+  const t = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return "#" + t(r) + t(g) + t(b);
+}
+function _mix(a, b, t) {
+  const x = _hx(a), y = _hx(b);
+  return _hxs(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
+}
+function _lum(c) {
+  const v = _hx(c).map(s => { s /= 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function _rgba(c, a) { const v = _hx(c); return "rgba(" + v[0] + "," + v[1] + "," + v[2] + "," + a + ")"; }
+function _hsl(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return _hxs(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+/* テーマが必ず持つ色キー（CSS変数 --キー名 に対応） */
+const THEME_KEYS = ["bg", "ink", "sub", "faint", "lab", "link", "res", "panel", "disp", "track",
+  "border", "keybd", "op", "fn", "tax", "pink", "sel", "selink", "eq", "eqink", "accent",
+  "err", "ok", "line", "press", "hover", "onbg", "togbg", "ph", "dispbd",
+  "lab2", "f2bg", "f2ink", "f2bd", "f2shadow", "boxbg", "boxink", "oncb", "shadow", "mshadow"];
+/* コントラスト比（WCAGの相対輝度比） */
+function _cr(a, b) {
+  const x = _lum(a), y = _lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/* 文字色を、指定した面すべてに対してコントラスト比が target 以上になるまで
+   黒（明るい画面）／白（暗い画面）方向へ少しずつ寄せる。届かない組み合わせを作らないための要 */
+function _fixText(color, faces, target, dark) {
+  const end = dark ? "#ffffff" : "#000000";
+  let c = color, i = 0;
+  while (faces.some(f => _cr(c, f) < target) && i < 60) { c = _mix(c, end, 0.10); i++; }
+  return c;
+}
+/* 面色を panel から hue 方向へ tDes まで寄せたいが、載る文字とのコントラストが
+   目標を割る手前で止める。pairs は [文字色, 目標] の組。どのペアも割らない最大の寄せ具合を返す */
+function _tint(panel, hue, pairs, tDes) {
+  for (let t = tDes; t > 0.001; t -= 0.02) {
+    const c = _mix(panel, hue, t);
+    if (pairs.every(([txt, target]) => _cr(c, txt) >= target)) return c;
+  }
+  return panel;
+}
+/* 面に対してコントラストが最大になる黒か白（どちらかは必ず約4.58以上になる） */
+function _bw(face) { return _cr(face, "#000000") >= _cr(face, "#ffffff") ? "#000000" : "#ffffff"; }
+/* 基本の4色（背景・面・文字・アクセント）から全色を導く。
+   導出は「UIで実際に載る面×文字のペア」でコントラストを保証する方式（Ver.1.11〜）:
+   ・文字色は、載る面すべてに対して原則4.5以上（注記などの小さな補助文字は3.0以上）になるまで寄せる
+   ・色付きの面（演算キー・選択中など）は、載る文字との比が目標を割らない範囲でだけ panel から寄せる
+   ・アクセント面の文字は黒／白のうち比が大きい方を自動で選ぶ
+   旧方式は fn（メモリ・GT系キーの面）を文字色から混色していたため面と文字が同色になり、
+   演算キー等の面も文字との比を未検証だったので、テーマによってキーが読めなくなっていた */
+function pal(o) {
+  const dark = _lum(o.bg) < 0.45;
+  const ac = o.ac;
+  const bg = o.bg, panel = o.panel;
+  const faces = [bg, panel]; /* pal系テーマでは disp = panel なので、文字の載る面はこの2つが基本 */
+  const ink = _fixText(o.ink, faces, 4.5, dark);
+  const sub = _fixText(_mix(ink, bg, 0.30), faces, 4.5, dark);
+  const lab = _fixText(_mix(ink, bg, 0.12), faces, 4.5, dark);
+  const faint = _fixText(_mix(ink, bg, 0.45), [bg], 3.0, dark);
+  const err = _fixText(o.err || (dark ? "#ff9d97" : "#b3261e"), faces, 4.5, dark);
+  const ok = _fixText(o.ok || (dark ? "#8fe3a5" : "#146c2e"), [bg], 4.5, dark);
+  const lab2 = _fixText(o.lab2 || (dark ? "#ffb066" : "#c2510a"), [bg], 4.5, dark);
+  const link = _fixText(o.link || (dark ? _mix(ac, "#ffffff", 0.32) : _mix(ac, "#000000", 0.30)), faces, 4.5, dark);
+  const res = _fixText(o.res || link, faces, 4.5, dark);
+  const ph = _fixText(_mix(ink, panel, 0.50), [panel], 3.0, dark);
+  const eq = o.eq || _mix(ac, "#1b3fae", 0.30);
+  /* 2ndFキーは、まず文字色の素を決め、面はその文字と4.5以上を保てる範囲でだけ寄せる
+     （面を先に明るくすると、白方向へ寄せる文字色では届かなくなるため） */
+  const f2inkBase = dark ? _mix(lab2, "#ffffff", 0.30) : _mix(lab2, "#000000", 0.38);
+  const f2bg = _tint(panel, lab2, [[f2inkBase, 4.5]], dark ? 0.55 : 0.30);
+  const f2ink = _fixText(f2inkBase, [f2bg], 4.5, dark);
+  return {
+    bg: bg, ink: ink,
+    sub: sub, faint: faint, lab: lab,
+    link: link, res: res,
+    panel: panel, disp: panel,
+    track: _mix(panel, bg, 0.5),
+    border: _mix(ink, panel, 0.35), keybd: _mix(ink, panel, 0.42),
+    op: _tint(panel, ac, [[ink, 4.5]], dark ? 0.45 : 0.30),
+    fn: _mix(panel, ink, 0.07),
+    tax: o.tax || _tint(panel, "#2e9e5b", [[ink, 4.5]], dark ? 0.55 : 0.35),
+    pink: o.pink || _tint(panel, "#e75480", [[ink, 4.5]], dark ? 0.55 : 0.35),
+    sel: ac, selink: _bw(ac),
+    eq: eq, eqink: _bw(eq),
+    accent: ac, err: err, ok: ok,
+    line: _mix(ink, bg, 0.16),
+    press: _tint(panel, ac, [[ink, 4.5], [err, 3.0]], dark ? 0.50 : 0.30),
+    hover: _tint(panel, ac, [[sub, 3.0], [res, 3.0]], dark ? 0.35 : 0.20),
+    onbg: _tint(panel, ac, [[ink, 4.5], [sub, 4.5], [link, 4.5]], dark ? 0.30 : 0.14),
+    togbg: _tint(panel, ac, [[link, 4.5]], dark ? 0.38 : 0.20),
+    ph: ph, dispbd: _mix(ink, panel, 0.48),
+    lab2: lab2, f2bg: f2bg,
+    f2ink: f2ink,
+    f2bd: lab2, f2shadow: _rgba(lab2, 0.4),
+    boxbg: "#f59b23", boxink: "#231303",
+    oncb: _tint(panel, err, [[err, 4.5]], dark ? 0.55 : 0.30),
+    shadow: dark ? "rgba(0,0,0,.45)" : "rgba(23,32,52,.18)",
+    mshadow: dark ? "rgba(0,0,0,.55)" : "rgba(15,23,42,.22)"
+  };
+}
+/* ---------- テーマ一覧（全100種類） ---------- */
+const THEMES = [
+  /* 標準テーマ（白ベース。:root の初期値と同じ全色指定） */
+  { id: "white", name: "標準（白）", vars: {
+    bg: "#f2f4f7", ink: "#171a21", sub: "#3d4451", faint: "#4a5160", lab: "#33373d",
+    link: "#0056a8", res: "#0056a8",
+    panel: "#ffffff", disp: "#ffffff", track: "#e9edf2", border: "#a7b1bf", keybd: "#8b96a5",
+    op: "#d8e7fb", fn: "#e8ecf1", tax: "#d7f0e0", pink: "#fbd9e2",
+    sel: "#1976d2", selink: "#ffffff", eq: "#2f6df6", eqink: "#ffffff", accent: "#1976d2",
+    err: "#b3261e", ok: "#146c2e", line: "#d3d9e0",
+    press: "#cfe2fa", hover: "#e3edfb", onbg: "#eaf2fd", togbg: "#dce9f9",
+    ph: "#5f6875", dispbd: "#7c8798",
+    lab2: "#c2510a", f2bg: "#ffe2bd", f2ink: "#6e3400", f2bd: "#c2510a", f2shadow: "rgba(197,81,10,.4)",
+    boxbg: "#f59b23", boxink: "#231303", oncb: "#fadcdc",
+    shadow: "rgba(23,32,52,.18)", mshadow: "rgba(15,23,42,.22)" } },
+  /* 旧デザイン（Ver.1.6までの紺ベース） */
+  { id: "navy", name: "旧デザイン（紺）", vars: {
+    bg: "#060b41", ink: "#eef1ff", sub: "#9fb0e8", faint: "#7e8fd0", lab: "#cdd6ff",
+    link: "#cdd6ff", res: "#ffe27a",
+    panel: "#171c4e", disp: "#04072a", track: "#171c4e", border: "#383c67", keybd: "#3d4170",
+    op: "#1c2d79", fn: "#262b5a", tax: "#123849", pink: "#5c3461",
+    sel: "#243d70", selink: "#ffffff", eq: "#2f6df6", eqink: "#ffffff", accent: "#7fd4ff",
+    err: "#ffb3b3", ok: "#9fe8b0", line: "#232757",
+    press: "#385787", hover: "#152358", onbg: "#16255a", togbg: "#21376b",
+    ph: "#5f6fb8", dispbd: "#3d4170",
+    lab2: "#ffb066", f2bg: "#51353d", f2ink: "#eef1ff", f2bd: "#a87659", f2shadow: "rgba(255,176,102,.4)",
+    boxbg: "#f59b23", boxink: "#231303", oncb: "#4a1c3f",
+    shadow: "rgba(0,0,0,.4)", mshadow: "rgba(0,0,0,.5)" } },
+  /* 音響職人のテーマ（同作の5色セットを移植） */
+  { id: "au-retro", name: "音響・レトロ", vars: pal({ bg: "#17130f", panel: "#2e2620", ink: "#f0e6d2", ac: "#ffb35c" }) },
+  { id: "au-light", name: "音響・ライト", vars: pal({ bg: "#f4f1ea", panel: "#ffffff", ink: "#2b2119", ac: "#d98a2b" }) },
+  { id: "au-dark", name: "音響・ダーク", vars: pal({ bg: "#0c0c0e", panel: "#1a1a1e", ink: "#e8e8ea", ac: "#a0a4b8" }) },
+  { id: "au-sakura", name: "音響・桜色", vars: pal({ bg: "#fdf3f0", panel: "#ffffff", ink: "#2c2430", ac: "#e75480" }) },
+  { id: "au-black", name: "音響・ブラック", vars: pal({ bg: "#000000", panel: "#0d0d0d", ink: "#d8d8d8", ac: "#ff3b30" }) }
+];
+/* パステル系（10種類） */
+[["パステル青", 217], ["パステル緑", 140], ["パステル桃", 340], ["パステル黄", 48], ["パステル紫", 265],
+ ["パステル水色", 195], ["パステル橙", 28], ["パステル薔薇", 320], ["パステル若芽", 95], ["パステル藤", 285]
+].forEach(([n, h]) => THEMES.push({
+  id: "pastel-" + h, name: n,
+  vars: pal({ bg: _hsl(h, 70, 94), panel: "#ffffff", ink: _hsl(h, 40, 18), ac: _hsl(h, 65, 52) })
+}));
+/* 色相系（12色相×淡・鮮・深・灯＝48種類） */
+[[0, "赤"], [30, "橙"], [55, "黄"], [90, "黄緑"], [130, "緑"], [165, "青緑"],
+ [195, "水色"], [225, "青"], [255, "紺"], [285, "紫"], [315, "桃"], [340, "紅"]
+].forEach(([h, n]) => {
+  THEMES.push({ id: "lt1-" + h, name: n + "・淡",
+    vars: pal({ bg: _hsl(h, 60, 93), panel: "#ffffff", ink: _hsl(h, 45, 16), ac: _hsl(h, 55, 50) }) });
+  THEMES.push({ id: "lt2-" + h, name: n + "・鮮",
+    vars: pal({ bg: _hsl(h, 75, 86), panel: "#ffffff", ink: _hsl(h, 50, 13), ac: _hsl(h, 85, 42) }) });
+  THEMES.push({ id: "dk1-" + h, name: n + "・深",
+    vars: pal({ bg: _hsl(h, 45, 9), panel: _hsl(h, 35, 16), ink: _hsl(h, 25, 92), ac: _hsl(h, 70, 62) }) });
+  THEMES.push({ id: "dk2-" + h, name: n + "・灯",
+    vars: pal({ bg: _hsl(h, 55, 13), panel: _hsl(h, 40, 20), ink: _hsl(h, 20, 95), ac: _hsl(h, 90, 58) }) });
+});
+/* 和色・自然系（20種類） */
+[
+  ["藍", "#eef1f6", "#ffffff", "#1d2a4a", "#2a4d8f"], ["群青", "#0d1b3d", "#16264f", "#e6ecff", "#4d7dd8"],
+  ["浅葱", "#e8f6f7", "#ffffff", "#173a3d", "#2a9db0"], ["萌葱", "#f0f7e6", "#ffffff", "#2c421c", "#6aa84f"],
+  ["山吹", "#fdf6e0", "#ffffff", "#4a3410", "#e8a812"], ["柿", "#fdf0e6", "#ffffff", "#4a2410", "#e06a2c"],
+  ["蘇芳", "#f9ecec", "#ffffff", "#452224", "#a83a44"], ["葡萄", "#f3eef8", "#ffffff", "#33224a", "#7a4da8"],
+  ["鼠", "#efefef", "#ffffff", "#2e2e2e", "#6a6a72"], ["生成り", "#faf6ec", "#fffdf6", "#3a3428", "#a8894d"],
+  ["抹茶", "#f2f4e4", "#ffffff", "#33381e", "#7a8c3d"], ["空", "#e8f3fd", "#ffffff", "#17334d", "#2f8fe0"],
+  ["海", "#0a2436", "#12334a", "#e2f2fc", "#35a3d8"], ["森", "#0f2417", "#1a3826", "#e6f5e9", "#4db56a"],
+  ["砂", "#f7f0dd", "#fffdf4", "#463a22", "#b08d3f"], ["夕焼け", "#2a1428", "#3d1e33", "#ffe9d9", "#ff7a45"],
+  ["雪", "#f7f9fb", "#ffffff", "#232a33", "#5a7a9c"], ["墨", "#101012", "#1d1d20", "#ececec", "#9aa0ab"],
+  ["金", "#171204", "#2a2008", "#f7ead0", "#d8a812"], ["銀", "#eceff2", "#ffffff", "#26292e", "#7d8794"]
+].forEach(([n, bg, panel, ink, ac], i) => THEMES.push({
+  id: "wa-" + (i + 1), name: n, vars: pal({ bg: bg, panel: panel, ink: ink, ac: ac })
+}));
+/* 特殊系（15種類） */
+[
+  ["モノクロ白", "#f4f4f4", "#ffffff", "#161616", "#444444"], ["モノクロ黒", "#000000", "#101010", "#f2f2f2", "#c8c8c8"],
+  ["セピア", "#f3ead9", "#fffaf0", "#3d2f1e", "#a06a35"], ["ミッドナイト", "#050914", "#0d1526", "#dfe8ff", "#5a86e8"],
+  ["深海", "#02141f", "#07293d", "#dcf2fc", "#2fa8c8"], ["森林", "#12240f", "#1f3a1a", "#ecf6e2", "#7ab648"],
+  ["砂漠", "#f6ecd7", "#fffaf0", "#4a3517", "#c07f2e"], ["ラベンダー", "#f1eefb", "#ffffff", "#322448", "#8a6fd8"],
+  ["ミント", "#e7faf1", "#ffffff", "#173d2c", "#1fa87a"], ["チョコ", "#1d110a", "#2e1c12", "#f3e4d3", "#d88a4d"],
+  ["コーヒー", "#f4ece2", "#fffdf8", "#33241a", "#8a5a34"], ["ワイン", "#26060f", "#3d0f1e", "#f9e6ec", "#c23a5e"],
+  ["オリーブ", "#f4f4e6", "#ffffff", "#33331c", "#7a7d26"], ["スチール", "#e8ecef", "#ffffff", "#22262b", "#4d6a86"],
+  ["紙", "#faf7ef", "#ffffff", "#2c2c28", "#96762f"]
+].forEach(([n, bg, panel, ink, ac], i) => THEMES.push({
+  id: "sp-" + (i + 1), name: n, vars: pal({ bg: bg, panel: panel, ink: ink, ac: ac })
+}));
+/* === THEME END === */
+/* ---------- 設定（テーマ切替） ---------- */
+let themeId = lsGet("keisan_theme_v1", "white");
+function themeById(id) { return THEMES.find(t => t.id === id) || THEMES[0]; }
+function applyTheme(id, save) {
+  const t = themeById(id);
+  themeId = t.id;
+  const rootStyle = document.documentElement.style;
+  THEME_KEYS.forEach(k => rootStyle.setProperty("--" + k, t.vars[k]));
+  if (save) lsSet("keisan_theme_v1", t.id);
+  $$("#themeList .thBtn").forEach(b => b.classList.toggle("on", b.dataset.tid === t.id));
+}
+function buildThemeList() {
+  $("themeList").innerHTML = THEMES.map(t =>
+    `<button class="thBtn" data-tid="${t.id}"><span class="thChips"><i style="background:${t.vars.bg}"></i><i style="background:${t.vars.panel}"></i><i style="background:${t.vars.sel}"></i></span><span class="thName">${t.name}</span></button>`).join("");
+  $$("#themeList .thBtn").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.tid, true)));
+}
+buildThemeList();
+applyTheme(themeId, false);
+/* 設定パネルは☰メニューの「設定」から開く */
+const setOverlay = $("setOverlay");
+$("menuSettings").addEventListener("click", () => {
+  closeModeMenu();
+  setOverlay.classList.add("open");
+});
+$("setClose").addEventListener("click", () => setOverlay.classList.remove("open"));
+setOverlay.addEventListener("click", e => {
+  if (e.target === setOverlay) setOverlay.classList.remove("open");
+});
+/* ---------- 初期表示 ---------- */
+showMode(lsGet("keisan_mode_v1", "basic"));
+</script>
+</body>
+</html>
