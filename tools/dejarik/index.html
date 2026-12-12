@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>デジャリック ホロチェス Ver.20261212.1.03</title>
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-title">デジャリック <span>ホロチェス</span></div>
+    <div class="brand-sub">DEJARIK HOLOCHESS ・ Ver.20261212.1.03 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></div>
+  </div>
+  <nav class="top-actions">
+    <button id="btnRulesTop" type="button">ルール</button>
+    <button id="btnHelpTop" type="button">操作説明</button>
+    <button id="btnRecordsTop" type="button">戦績</button>
+    <button id="btnSettingsTop" type="button">設定</button>
+    <a class="button-link" href="manual/manual.html" target="_blank" rel="noopener">マニュアル</a>
+  </nav>
+</header>
+
+<main id="layout">
+  <aside id="panelP0" class="side-panel player-blue">
+    <h2 id="nameP0">プレイヤー1</h2>
+    <div class="side-status" id="statusP0"></div>
+    <div class="piece-list" id="listP0"></div>
+  </aside>
+
+  <section id="stageWrap">
+    <div id="turnBanner">タイトル画面から開始してください</div>
+    <div id="canvasWrap">
+      <div id="skillBanner" class="hidden" aria-live="polite"></div>
+      <div id="fxHint" class="hidden">戦闘演出中：画面クリック／タップで早送り</div>
+      <button id="btnSkipFx" type="button" class="hidden">▶▶ 早送り</button>
+    </div>
+    <div id="dicePanel" class="hidden"></div>
+    <div id="actionBar">
+      <div id="selectedInfo">駒を選択してください</div>
+      <div class="action-buttons">
+        <button id="btnStand" type="button" disabled>起き上がる</button>
+        <button id="btnEndTurn" type="button" disabled>ターン終了</button>
+        <button id="btnSave" type="button">保存</button>
+        <button id="btnExport" type="button">書き出し</button>
+        <button id="btnImport" type="button">読み込み</button>
+        <button id="btnRestart" type="button">最初から</button>
+        <button id="btnTitle" type="button">タイトルへ</button>
+      </div>
+    </div>
+    <div id="logBox" aria-live="polite"></div>
+  </section>
+
+  <aside id="panelP1" class="side-panel player-red">
+    <h2 id="nameP1">プレイヤー2</h2>
+    <div class="side-status" id="statusP1"></div>
+    <div class="piece-list" id="listP1"></div>
+  </aside>
+</main>
+
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<!-- タイトル画面 -->
+<div id="titleScreen" class="overlay">
+  <div class="dialog title-dialog">
+    <div class="holo-kicker">HOLOGRAPHIC MONSTER CHESS</div>
+    <h1>デジャリック<br><span>ホロチェス</span></h1>
+    <p class="lead">円形のホログラム盤で、8種類のクリーチャーを操るターン制ストラテジー。</p>
+    <div class="mode-grid" role="radiogroup" aria-label="対戦モード">
+      <button id="modeCpu" type="button" class="mode-card selected">
+        <strong>CPU対戦</strong><small>コンピュータと対戦</small>
+      </button>
+      <button id="mode2p" type="button" class="mode-card">
+        <strong>2人対戦</strong><small>同じ画面で交互に操作</small>
+      </button>
+    </div>
+    <label class="field-row">CPU難易度
+      <select id="difficultySelect">
+        <option value="easy">EASY</option>
+        <option value="normal" selected>NORMAL</option>
+        <option value="hard">HARD</option>
+        <option value="expert">EXPERT</option>
+      </select>
+    </label>
+    <div class="title-buttons">
+      <button id="btnToSelect" type="button" class="primary">駒を選んで開始</button>
+      <button id="btnContinue" type="button">つづきから</button>
+      <button id="btnRecordsTitle" type="button">戦績</button>
+      <button id="btnSettingsTitle" type="button">設定</button>
+      <button id="btnRulesTitle" type="button">ルール説明</button>
+      <button id="btnHelpTitle" type="button">操作説明</button>
+      <a class="button-link" href="manual/manual.html" target="_blank" rel="noopener">マニュアル</a>
+    </div>
+    <p class="fineprint">非公式ファンメイド作品です。映画の完全再現ではなく、Print &amp; Play版ルールを基準に再構築しています。</p>
+    <p class="fineprint">Ver.20261212.1.03 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></p>
+  </div>
+</div>
+
+<!-- 駒選択画面 -->
+<div id="selectScreen" class="overlay hidden">
+  <div class="dialog wide-dialog">
+    <h2>クリーチャー選択</h2>
+    <p>各プレイヤーは Power / Offense / Defense / Mobile の4分類から1体ずつ選びます。数字は 攻撃 / 防御 / 移動 です。</p>
+    <div id="selectionGrid"></div>
+    <div class="dialog-buttons">
+      <button id="btnDefaultSelect" type="button">標準編成</button>
+      <button id="btnRandomSelect" type="button">ランダム編成</button>
+      <button id="btnBackTitle" type="button">戻る</button>
+      <button id="btnStartBattle" type="button" class="primary">対局開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div id="settingsModal" class="overlay hidden">
+  <div class="dialog">
+    <h2>設定</h2>
+    <label class="field-row">音量 <input id="settingVolume" type="range" min="0" max="100" step="1"> <span id="volumeValue"></span></label>
+    <label class="field-row">画質
+      <select id="settingQuality">
+        <option value="low">低（軽量）</option>
+        <option value="medium">中</option>
+        <option value="high">高</option>
+        <option value="ultra">最高</option>
+      </select>
+    </label>
+    <label class="field-row">アニメーション速度
+      <select id="settingAnimSpeed">
+        <option value="0.6">ゆっくり</option>
+        <option value="1">標準</option>
+        <option value="1.6">速い</option>
+        <option value="2.5">とても速い</option>
+      </select>
+    </label>
+    <label class="field-row">CPU難易度
+      <select id="settingDifficulty">
+        <option value="easy">EASY</option>
+        <option value="normal">NORMAL</option>
+        <option value="hard">HARD</option>
+        <option value="expert">EXPERT</option>
+      </select>
+    </label>
+    <p class="note">設定はこの端末に自動保存されます。画質は解像度・光粒子・走査線・ホログラム発光に反映されます。初期値は端末性能に合わせて自動選択されます。</p>
+    <div class="dialog-buttons"><button type="button" class="close-modal primary">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 戦績 -->
+<div id="recordsModal" class="overlay hidden">
+  <div class="dialog wide-dialog">
+    <h2>戦績</h2>
+    <div id="recordsBody"></div>
+    <div class="dialog-buttons">
+      <button id="btnResetRecords" type="button">戦績をリセット</button>
+      <button type="button" class="close-modal primary">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ルール -->
+<div id="rulesModal" class="overlay hidden">
+  <div class="dialog wide-dialog scroll-dialog">
+    <h2>ルール説明</h2>
+    <div class="doc">
+      <h3>目的</h3>
+      <p>相手のクリーチャーを全て倒すと勝利です。各プレイヤーは4体を操り、1ターンに2アクションを使えます。同じ駒に2回使っても、2体に分けてもかまいません。</p>
+      <h3>盤面と移動</h3>
+      <p>盤面は中央1マス・中間12マス・外側12マスの合計25マスです。移動は上下左右にあたる直交方向のみで、駒ごとの移動能力まで進めます。駒のいるマスは通過も着地もできません。</p>
+      <h3>攻撃とダイス</h3>
+      <p>隣接する敵を攻撃できます。攻撃側は攻撃力の個数、防御側は防御力の個数の6面ダイスを振り、合計を比べます。</p>
+      <table>
+        <tr><th>結果</th><th>処理</th></tr>
+        <tr><td>攻撃側が5以上上回る</td><td>防御側が死亡</td></tr>
+        <tr><td>攻撃側が1〜4上回る</td><td>防御側を押し出す</td></tr>
+        <tr><td>同点</td><td>攻撃側を押し出す</td></tr>
+        <tr><td>防御側が1〜4上回る</td><td>攻撃側を押し出す</td></tr>
+        <tr><td>防御側が5以上上回る</td><td>攻撃側が死亡</td></tr>
+      </table>
+      <p>押し出し先の空きマスがない場合は転倒（Prone）します。転倒中は移動・攻撃できず、防御ダイスが1個減ります。「起き上がる」で復帰できます。</p>
+      <h3>特殊ルール</h3>
+      <ul>
+        <li><b>Flanking（包囲）</b>：攻撃側の駒が攻撃者を含め2体以上、対象に隣接していると攻撃ダイス+1。</li>
+        <li><b>Reinforced（支援）</b>：防御側に味方が隣接していると防御ダイス+1。</li>
+        <li><b>Sudden Death</b>：双方とも最後の1体になると中央で決着戦に入ります。移動はできず、押し出し結果は転倒になり、転倒中に再び押し出し結果を受けると死亡します。</li>
+      </ul>
+      <h3>クリーチャー</h3>
+      <div id="rulesCreatures"></div>
+    </div>
+    <div class="dialog-buttons"><button type="button" class="close-modal primary">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 操作説明 -->
+<div id="helpModal" class="overlay hidden">
+  <div class="dialog wide-dialog scroll-dialog">
+    <h2>操作説明</h2>
+    <div class="doc">
+      <h3>PC</h3>
+      <ul>
+        <li>自分の駒をクリックして選択します。緑のマスが移動先、赤い輪が攻撃できる敵です。</li>
+        <li>移動先のマス、または攻撃する敵をクリックすると実行します。</li>
+        <li>盤面をドラッグするとカメラが回転します。クリックとドラッグは移動量で区別されます。</li>
+        <li>マウスホイールで拡大・縮小します。</li>
+        <li>戦闘時はクリーチャーごとの得意技（持ち上げ投げ、殴りの連打、噛みつき等）が再生されます。画面クリック、または右下の「▶▶ 早送り」で演出を早送りできます。速度は設定のアニメーション速度でも変わります。</li>
+      </ul>
+      <h3>Android / タブレット</h3>
+      <ul>
+        <li>駒をタップして選択し、移動先や敵をタップします。</li>
+        <li>1本指スワイプでカメラ回転、2本指ピンチで拡大・縮小します。</li>
+        <li>戦闘演出中は画面タップ、または「▶▶ 早送り」で演出を早送りできます。</li>
+      </ul>
+      <h3>保存</h3>
+      <p>対局は自動保存されます。「保存」で明示保存、「書き出し」でJSONファイル保存、「読み込み」でJSONから復元できます。戦績と設定も端末内に保存されます。</p>
+    </div>
+    <div class="dialog-buttons"><button type="button" class="close-modal primary">閉じる</button></div>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div id="resultModal" class="overlay hidden">
+  <div class="dialog">
+    <div class="holo-kicker">BATTLE RESULT</div>
+    <h2 id="resultTitle">勝利</h2>
+    <p id="resultBody"></p>
+    <div class="dialog-buttons">
+      <button id="btnResultRematch" type="button" class="primary">同じ編成で再戦</button>
+      <button id="btnResultSelect" type="button">駒を選び直す</button>
+      <button id="btnResultTitle" type="button">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

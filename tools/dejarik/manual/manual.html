@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>デジャリック ホロチェス マニュアル Ver.20261212.1.03</title>
+<style>
+body{margin:0;background:#071426;color:#e8f6ff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Yu Gothic",sans-serif;line-height:1.8}
+main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:34px;text-shadow:0 0 18px rgba(53,200,255,.8)}h1 span{color:#35c8ff}
+h2{border-bottom:1px solid rgba(96,200,255,.4);padding-bottom:6px;margin-top:36px;color:#8fe6ff}
+table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid rgba(96,200,255,.35);padding:8px 10px;text-align:left}th{background:rgba(20,70,110,.8)}
+a{color:#8fe6ff}.note{background:rgba(13,32,58,.9);border:1px solid rgba(96,200,255,.35);border-radius:12px;padding:14px 18px}
+code{background:#0a1c33;padding:2px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+<h1>デジャリック <span>ホロチェス</span> マニュアル</h1>
+<p>Ver.20261212.1.03 ・ <a href="https://xsnowmoon.github.io/">Snow Moon</a></p>
+
+<h2>1. はじめに</h2>
+<p>円形のホログラム盤でクリーチャーを操る、ターン制の対戦ゲームです。2人対戦とCPU対戦（EASY / NORMAL / HARD / EXPERT）に対応しています。インターネット接続は不要で、<code>index.html</code> を開くだけで遊べます。</p>
+
+<h2>2. ゲームの目的</h2>
+<p>相手のクリーチャーを全て倒すと勝利です。各プレイヤーは4体を所有し、1ターンに2アクションを使えます。同じ駒に2回使っても、2体に1回ずつ分けてもかまいません。</p>
+
+<h2>3. 盤面と駒</h2>
+<p>盤面は中央1マス・中間12マス・外側12マスの合計25マスです。各プレイヤーは Power / Offense / Defense / Mobile の4分類から1体ずつ選びます。</p>
+<table>
+<tr><th>名前</th><th>分類</th><th>攻撃</th><th>防御</th><th>移動</th></tr>
+<tr><td>Mantellian Savrip</td><td>Power</td><td>2</td><td>3</td><td>2</td></tr>
+<tr><td>Monnok</td><td>Power</td><td>3</td><td>2</td><td>2</td></tr>
+<tr><td>Ghhhk</td><td>Offense</td><td>3</td><td>2</td><td>1</td></tr>
+<tr><td>Houjix</td><td>Offense</td><td>3</td><td>1</td><td>2</td></tr>
+<tr><td>Kintan Strider</td><td>Defense</td><td>1</td><td>3</td><td>2</td></tr>
+<tr><td>Ng'ok</td><td>Defense</td><td>2</td><td>3</td><td>1</td></tr>
+<tr><td>K'lor'slug</td><td>Mobile</td><td>2</td><td>1</td><td>3</td></tr>
+<tr><td>Grimtaash the Molator</td><td>Mobile</td><td>1</td><td>2</td><td>3</td></tr>
+</table>
+
+<h2>4. 移動</h2>
+<p>移動は直交方向のみで、駒の移動能力のマス数まで進めます。駒のいるマスは通過も着地もできません。自分の駒を選ぶと、移動できるマスが緑色に光ります。</p>
+
+<h2>5. 攻撃とダイス</h2>
+<p>隣接する敵を攻撃できます。攻撃側は攻撃力の個数、防御側は防御力の個数の6面ダイスを振り、合計を比べます。</p>
+<table>
+<tr><th>結果</th><th>処理</th></tr>
+<tr><td>攻撃側が5以上上回る</td><td>防御側が死亡</td></tr>
+<tr><td>攻撃側が1〜4上回る</td><td>防御側を押し出す</td></tr>
+<tr><td>同点</td><td>攻撃側を押し出す</td></tr>
+<tr><td>防御側が1〜4上回る</td><td>攻撃側を押し出す</td></tr>
+<tr><td>防御側が5以上上回る</td><td>攻撃側が死亡</td></tr>
+</table>
+<p>押し出しは、相手から離れる方向の空きマスへ1マス移動します。空きマスがなければ転倒（Prone）します。</p>
+
+<h2>6. 特殊ルール</h2>
+<ul>
+<li><b>Flanking（包囲）</b>：攻撃側の駒が攻撃者を含め2体以上、対象に隣接していると攻撃ダイス+1。</li>
+<li><b>Reinforced（支援）</b>：防御側に味方が隣接していると防御ダイス+1。</li>
+<li><b>Prone（転倒）</b>：移動・攻撃ができず、防御ダイスが1個減ります（最小1個）。「起き上がる」アクションで復帰できます。</li>
+<li><b>Sudden Death</b>：双方とも最後の1体になると、中央で決着戦に入ります。移動はできず、押し出し結果は転倒になり、転倒中に再び押し出し結果を受けると死亡します。</li>
+</ul>
+
+<h2>7. 戦闘演出（得意技）</h2>
+<p>攻撃が成立すると、両者が少し浮かび上がり、カメラが寄って、勝った側の得意技アニメーションが再生されます。結果はダイスで先に確定しており、演出はその結果に追随します。</p>
+<table>
+<tr><th>クリーチャー</th><th>得意技</th></tr>
+<tr><td>Mantellian Savrip</td><td>持ち上げ投げ（相手を持ち上げて投げ飛ばす／叩きつける）</td></tr>
+<tr><td>Monnok</td><td>骨杖乱打（骨の杖を振り回して連続打撃）</td></tr>
+<tr><td>Ghhhk</td><td>前脚蹴り連打（多関節の前脚で連続キック）</td></tr>
+<tr><td>Houjix</td><td>大顎突進（地面を掻いてから巨大な顎で突進）</td></tr>
+<tr><td>Kintan Strider</td><td>棍棒乱打（岩の棍棒を振り回して連続打撃）</td></tr>
+<tr><td>Ng'ok</td><td>腕口ビンタ（腕先の口で左右連続ビンタ）</td></tr>
+<tr><td>K'lor'slug</td><td>首振り跳ね上げ（太い首を振って相手を空へ跳ね上げる）</td></tr>
+<tr><td>Grimtaash the Molator</td><td>噛みつき＆振り回し（噛んで振り回し、回転して叩きつける）</td></tr>
+</table>
+<ul>
+<li>撃破時はとどめ技のあと相手がホログラムとして崩れて消えます。</li>
+<li>押し出し時は相手が押し出し先のマスまで吹き飛びます。押し出し先がなく転倒する場合は、その場に叩きつけられます。</li>
+<li>同点や防御側が勝った場合は、防御側が反撃として自分の得意技を繰り出します。</li>
+<li>演出中は画面クリック／タップ、または右下の「▶▶ 早送り」ボタンで早送りできます。設定のアニメーション速度でも速さが変わります。</li>
+</ul>
+
+<h2>8. 操作方法</h2>
+<h3>PC</h3>
+<ul>
+<li>自分の駒をクリックして選択し、緑の移動先または赤い輪の敵をクリックします。</li>
+<li>ドラッグでカメラ回転、マウスホイールで拡大・縮小します。クリックとドラッグは移動量で区別されます。</li>
+<li>戦闘演出中は画面クリック、または右下の「▶▶ 早送り」で演出を早送りできます。</li>
+</ul>
+<h3>Android / タブレット</h3>
+<ul>
+<li>タップで駒の選択と移動先・攻撃対象の決定を行います。</li>
+<li>1本指スワイプでカメラ回転、2本指ピンチで拡大・縮小します。</li>
+<li>戦闘演出中は画面タップ、または「▶▶ 早送り」で演出を早送りできます。</li>
+</ul>
+
+<h2>9. 保存・戦績・設定</h2>
+<p>対局状態・戦績・設定はブラウザのLocalStorageに保存されます。対局は自動保存され、タイトル画面の「つづきから」で再開できます。「書き出し」でJSONファイルに保存し、「読み込み」で復元することもできます。</p>
+<p>設定では音量・画質（解像度、光粒子、走査線）・アニメーション速度・CPU難易度を変更できます。</p>
+
+<h2>10. CPUについて</h2>
+<ul>
+<li><b>EASY</b>：合法手からランダムに選びます（攻撃を少し優遇）。</li>
+<li><b>NORMAL</b>：ダイス結果の確率を考慮して1手先を評価します。</li>
+<li><b>HARD</b>：数手先まで探索します。</li>
+<li><b>EXPERT</b>：相手の応手・戦闘確率・陣形まで含めて深く探索します。</li>
+</ul>
+
+<h2>11. 正直な限界について</h2>
+<div class="note">
+<p>本作は非公式のファンメイド作品です。映画の完全再現ではなく、Print &amp; Play版ルールを基準にした再構築です。映画ではルールの全てが明かされていないため、細部は本作の解釈を含みます。</p>
+<p>3Dクリーチャーはプログラムで生成した独自のローポリ造形であり、映画のモデルそのものではありません。効果音はWeb Audio APIによる合成音です。</p>
+</div>
+
+<h2>12. 動作環境</h2>
+<p>WebGL対応ブラウザ（PC / Android）で動作します。Three.jsは同梱されており、外部通信は行いません。</p>
+<h2>13. 改訂履歴</h2>
+<ul>
+<li>Ver.20261212.1.03：モンスター8種をフィギュア写真を参考に作り直し、異形で不気味な宇宙生物らしい造形に変更（不釣り合いな体型、異様な頭部・口・目、節・棘・装甲、武器を持つ種は棍棒・骨杖付き）。高画質ホログラム表現・得意技アニメーション・演出は1.02の水準を維持し、得意技は新しい姿に合わせて変更。ルール・CPU・セーブ形式は変更なし。</li>
+<li>Ver.20261212.1.02：モンスター造形とホログラム画質を高品質化。クリーチャー8種の細部（牙・爪・歯・指・耳・角・棘・甲板・体節）と二次モーション（尾・耳・触角・顎の遅れ揺れ）を追加し、カスタムシェーダーでフレネル発光・走査線・投影バンド・微フリッカーを表現。盤面の発光グリッド、投影コーン、光粒子も強化。画質設定は低／中／高／最高の4段階で、初期値は端末性能に合わせて自動選択されます。動作が重い場合は画質を下げてください。ルール・CPU・セーブ形式は変更なし。</li>
+<li>Ver.20261212.1.01：戦闘アニメーションを豪華化。クリーチャー8種ごとの得意技、撃破・押し出し・転倒・反撃に連動した演出、戦闘中のカメラ寄り、クリック／ボタンでの早送り、技に合わせた効果音を追加。ルール・CPU・セーブ形式は変更なし。</li>
+<li>Ver.20261212.1.00：初版。</li>
+</ul>
+</main>
+</body>
+</html>
