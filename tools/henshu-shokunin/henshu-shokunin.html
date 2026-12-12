@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.5
+編集職人 Ver.20261212.1.6
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -479,35 +479,62 @@ padding: 8px 10px; font-size: 14px;
 }
 #sitemapWarn { color: #ffb3b3; font-size: 13px; font-weight: bold; }
 #sitemapList { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; }
+/* 見出し行と各行で同じグリッド列定義を共有し、列位置を一致させる。
+   （以前はflexで、行側だけにある↑↓削除ボタンの分だけ
+   URL欄の幅が見出しと食い違い、見出しがずれていた） */
+.sitemap-labels, .sitemap-row {
+display: grid; align-items: center; gap: 6px;
+grid-template-columns: 34px minmax(240px, 1fr) 118px 104px 64px 34px 34px 74px;
+}
 .sitemap-row {
-display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
 background: #0a1147; border: 1px solid #2a3570; border-radius: 9px;
 padding: 7px 9px; margin-bottom: 6px;
 }
 .sitemap-row.dup { border-color: #c85a5a; background: #2a1030; }
 .sitemap-row.empty { border-color: #c8a35a; }
-.sitemap-row .no { color: #93a3c8; font-size: 12px; width: 34px; text-align: right; flex: none; }
+.sitemap-labels .no, .sitemap-row .no { text-align: right; }
+.sitemap-row .no { color: #93a3c8; font-size: 12px; }
 .sitemap-row input, .sitemap-row select {
+width: 100%; min-width: 0;
 background: #060b41; color: #ffffff;
 border: 1px solid #46579f; border-radius: 6px;
-padding: 6px 8px; font-size: 13px; min-width: 0;
+padding: 6px 8px; font-size: 13px;
 }
-.sitemap-row .loc { flex: 1 1 320px; font-family: Consolas, "Courier New", monospace; }
-.sitemap-row .lastmod { width: 118px; flex: none; }
-.sitemap-row .changefreq { width: 104px; flex: none; }
-.sitemap-row .priority { width: 64px; flex: none; }
+.sitemap-row .loc { font-family: Consolas, "Courier New", monospace; }
 .sitemap-row button {
+width: 100%;
 background: #16205e; color: #eaf0ff;
 border: 1px solid #46579f; border-radius: 6px;
-padding: 6px 9px; font-size: 13px; cursor: pointer; white-space: nowrap;
+padding: 6px 4px; font-size: 13px; cursor: pointer; white-space: nowrap;
 }
 .sitemap-row button:hover { background: #1b2870; }
 .sitemap-row button:disabled { opacity: 0.35; cursor: default; }
 .sitemap-row button.del { color: #ffb3b3; }
-.sitemap-row .others { flex-basis: 100%; color: #93a3c8; font-size: 12px; }
+.sitemap-row .others { grid-column: 1 / -1; color: #93a3c8; font-size: 12px; }
 .sitemap-labels {
-display: flex; flex-wrap: wrap; gap: 6px;
-color: #93a3c8; font-size: 12px; padding: 8px 9px 2px;
+color: #93a3c8; font-size: 12px;
+/* 行側は枠線1px＋余白9px＝10px。見出しも10pxにして列の頭をそろえる */
+padding: 8px 10px 2px;
+}
+/* スマホ・タブレット幅: 2段組み。見出し行も同じ配置にして列位置を保つ。
+   1段組みには内容幅768px以上が要り、左メニュー分を引くと
+   画面幅1000px以下では足りないため、切替は1000pxにする */
+@media (max-width: 1000px) {
+.sitemap-labels, .sitemap-row {
+grid-template-columns: 30px minmax(0, 1.2fr) minmax(0, 1fr) 56px 32px 32px;
+grid-template-areas:
+"no loc loc loc loc loc"
+". lastmod changefreq priority up down"
+". del del del del del";
+}
+.sitemap-labels .no, .sitemap-row .no { grid-area: no; }
+.sitemap-labels .loc, .sitemap-row .loc { grid-area: loc; }
+.sitemap-labels .lastmod, .sitemap-row .lastmod { grid-area: lastmod; }
+.sitemap-labels .changefreq, .sitemap-row .changefreq { grid-area: changefreq; }
+.sitemap-labels .priority, .sitemap-row .priority { grid-area: priority; }
+.sitemap-labels .up, .sitemap-row .up { grid-area: up; }
+.sitemap-labels .down, .sitemap-row .down { grid-area: down; }
+.sitemap-labels .del, .sitemap-row .del { grid-area: del; }
 }
 
 @media (max-width: 640px) {
@@ -592,7 +619,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.5</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.6</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -954,7 +981,7 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.5';
+var VERSION = 'Ver.20261212.1.6';
 
 var state = {
 mode: 'html',
@@ -1542,11 +1569,14 @@ var list = $('sitemapList');
 list.innerHTML = '';
 var labels = document.createElement('div');
 labels.className = 'sitemap-labels';
-labels.innerHTML = '<span style="width:34px;text-align:right;">番号</span>' +
-'<span style="flex:1 1 320px;">URL（loc）</span>' +
-'<span style="width:118px;">lastmod</span>' +
-'<span style="width:104px;">changefreq</span>' +
-'<span style="width:64px;">priority</span>';
+/* 見出しは行と同じ列クラスを持ち、ボタン列は空欄で場所を確保する */
+labels.innerHTML = '<span class="no">番号</span>' +
+'<span class="loc">URL（loc）</span>' +
+'<span class="lastmod">lastmod</span>' +
+'<span class="changefreq">changefreq</span>' +
+'<span class="priority">priority</span>' +
+'<span class="up"></span><span class="down"></span>' +
+'<span class="del"></span>';
 list.appendChild(labels);
 var freqs = ['', 'always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'];
 state.sitemap.entries.forEach(function (entry, index) {
