@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.4
+編集職人 Ver.20261212.1.5
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -27,6 +27,9 @@ JavaScriptタブの編集は保存結果へ反映します。
 別のiframe（srcdoc）で実際に実行表示します。
 星の動きなどのアニメーションやscriptが動く状態を
 表示専用で確認でき、「編集に戻る」で戻れます。
+・sitemap.xmlを開くとURL一覧画面に切り替わり、
+追加・削除・並び替え・重複チェックができます。
+保存は正しいsitemap.xml形式で書き出します。
 -->
 <style>
 /* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
@@ -465,6 +468,48 @@ font-size: 26px; line-height: 1.3; padding: 4px 0; cursor: pointer;
 #emojiGrid button:hover { background: #1b2870; }
 #emojiInfo { font-size: 13px; color: #93a3c8; margin: 0 0 10px; }
 
+/* ===== sitemap.xml 一覧画面 ===== */
+#sitemapHead { flex-wrap: wrap; }
+#sitemapCount { color: #ffd98a; font-weight: bold; white-space: nowrap; }
+#sitemapAddInput {
+flex: 1 1 260px; min-width: 0;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 8px 10px; font-size: 14px;
+}
+#sitemapWarn { color: #ffb3b3; font-size: 13px; font-weight: bold; }
+#sitemapList { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; }
+.sitemap-row {
+display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+background: #0a1147; border: 1px solid #2a3570; border-radius: 9px;
+padding: 7px 9px; margin-bottom: 6px;
+}
+.sitemap-row.dup { border-color: #c85a5a; background: #2a1030; }
+.sitemap-row.empty { border-color: #c8a35a; }
+.sitemap-row .no { color: #93a3c8; font-size: 12px; width: 34px; text-align: right; flex: none; }
+.sitemap-row input, .sitemap-row select {
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 6px;
+padding: 6px 8px; font-size: 13px; min-width: 0;
+}
+.sitemap-row .loc { flex: 1 1 320px; font-family: Consolas, "Courier New", monospace; }
+.sitemap-row .lastmod { width: 118px; flex: none; }
+.sitemap-row .changefreq { width: 104px; flex: none; }
+.sitemap-row .priority { width: 64px; flex: none; }
+.sitemap-row button {
+background: #16205e; color: #eaf0ff;
+border: 1px solid #46579f; border-radius: 6px;
+padding: 6px 9px; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.sitemap-row button:hover { background: #1b2870; }
+.sitemap-row button:disabled { opacity: 0.35; cursor: default; }
+.sitemap-row button.del { color: #ffb3b3; }
+.sitemap-row .others { flex-basis: 100%; color: #93a3c8; font-size: 12px; }
+.sitemap-labels {
+display: flex; flex-wrap: wrap; gap: 6px;
+color: #93a3c8; font-size: 12px; padding: 8px 9px 2px;
+}
+
 @media (max-width: 640px) {
 header h1 { font-size: 20px;}
 .tabs button { padding: 7px 10px; font-size: 14px;}
@@ -547,7 +592,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.4</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.5</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -802,6 +847,18 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <textarea class="code" id="jsText" spellcheck="false" aria-label="JavaScript"></textarea>
 </section>
 
+<section class="panel" id="panel-sitemap">
+<div class="panel-head" id="sitemapHead">
+<span id="sitemapCount"></span>
+<input type="text" id="sitemapAddInput" autocomplete="off"
+placeholder="追加するURLを入力（空のまま追加で空行）" aria-label="追加するURL">
+<button type="button" id="sitemapAddBtn">＋ URLを追加</button>
+<span id="sitemapWarn" role="alert"></span>
+<span class="note">↑↓で並び替え、✕で削除。lastmod・changefreq・priorityは空欄でも構いません。</span>
+</div>
+<div id="sitemapList" aria-label="sitemapのURL一覧"></div>
+</section>
+
 <section class="panel" id="panel-play">
 <div class="panel-head">
 <span>▶ 再生中（表示専用）。星の動きなどの仕掛けが動きます。</span>
@@ -811,7 +868,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <iframe id="playFrame" title="再生プレビュー"></iframe>
 </section>
 
-<div id="dropOverlay">HTMLファイルをここへ落としてください</div>
+<div id="dropOverlay">HTML／sitemap.xmlファイルをここへ落としてください</div>
 </main>
 </div><!-- /stage -->
 </div><!-- /layout -->
@@ -878,7 +935,7 @@ placeholder="検索（例：さくら、ねこ、cat、heart）" aria-label="絵
 </div>
 </div>
 
-<input type="file" id="fileInput" accept=".html,.htm,text/html" hidden>
+<input type="file" id="fileInput" accept=".html,.htm,.xml,text/html,application/xml,text/xml" hidden>
 <input type="file" id="imageInput" accept="image/*" hidden>
 <input type="file" id="bgImageInput" accept="image/*" hidden>
 
@@ -897,9 +954,11 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.4';
+var VERSION = 'Ver.20261212.1.5';
 
 var state = {
+mode: 'html',
+sitemap: { fileName: 'sitemap.xml', rootTag: 'urlset', rootAttrs: {}, entries: [] },
 fileName: 'index.html',
 prefix: '',
 suffix: '',
@@ -1308,6 +1367,8 @@ return state.prefix + cleanBodyHTML() + state.suffix;
 ファイルの読み込み・新規・保存
 ------------------------------------------------------------ */
 function loadHTMLText(text, fileName) {
+state.mode = 'html';
+updateModeUI();
 var parts = splitHTML(text);
 state.prefix = parts.prefix;
 state.suffix = parts.suffix;
@@ -1340,12 +1401,332 @@ switchTab('body');
 setStatus('新しいページです');
 }
 
+/* ------------------------------------------------------------
+sitemap.xml の編集
+開くとURL一覧画面に切り替わります。HTMLを開き直すと
+従来の編集画面へ戻ります。未知の子要素（画像sitemap等）
+はそのまま保持して書き出します。
+------------------------------------------------------------ */
+function updateModeUI() {
+var isSitemap = state.mode === 'sitemap';
+var tabButtons = document.querySelectorAll('.tabs button');
+Array.prototype.forEach.call(tabButtons, function (btn) {
+btn.disabled = isSitemap;
+});
+['playBtn', 'templateSelect', 'previewSelect', 'searchBtn', 'printBtn'].forEach(function (id) {
+var el = $(id);
+if (el) el.disabled = isSitemap;
+});
+}
+
+/* sitemap.xml文字列を解析する。sitemapでなければnull。 */
+function parseSitemap(text) {
+var doc;
+try {
+doc = new DOMParser().parseFromString(text, 'application/xml');
+} catch (e) {
+return null;
+}
+if (!doc || !doc.documentElement) return null;
+if (doc.getElementsByTagName('parsererror').length > 0) return null;
+var root = doc.documentElement;
+var rootTag = root.localName;
+if (rootTag !== 'urlset' && rootTag !== 'sitemapindex') return null;
+var rootAttrs = {};
+Array.prototype.forEach.call(root.attributes, function (attr) {
+rootAttrs[attr.name] = attr.value;
+});
+var itemTag = rootTag === 'sitemapindex' ? 'sitemap' : 'url';
+var entries = [];
+Array.prototype.forEach.call(root.children, function (item) {
+if (item.localName !== itemTag) return;
+var entry = { loc: '', lastmod: '', changefreq: '', priority: '', others: [] };
+Array.prototype.forEach.call(item.children, function (child) {
+var name = child.localName;
+if (name === 'loc' || name === 'lastmod' ||
+name === 'changefreq' || name === 'priority') {
+entry[name] = (child.textContent || '').trim();
+} else {
+entry.others.push({
+tag: child.tagName,
+raw: new XMLSerializer().serializeToString(child)
+});
+}
+});
+entries.push(entry);
+});
+return { rootTag: rootTag, rootAttrs: rootAttrs, entries: entries };
+}
+
+function escapeXml(text) {
+return String(text)
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+
+/* 一覧から正しいsitemap.xml形式の文字列を作る */
+function serializeSitemap() {
+var sm = state.sitemap;
+var attrs = {};
+Object.keys(sm.rootAttrs || {}).forEach(function (k) { attrs[k] = sm.rootAttrs[k]; });
+if (!attrs.xmlns) attrs.xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+var attrText = Object.keys(attrs).map(function (k) {
+return ' ' + k + '="' + escapeXml(attrs[k]) + '"';
+}).join('');
+var itemTag = sm.rootTag === 'sitemapindex' ? 'sitemap' : 'url';
+var lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+'<' + sm.rootTag + attrText + '>'];
+sm.entries.forEach(function (entry) {
+lines.push('  <' + itemTag + '>');
+lines.push('    <loc>' + escapeXml(entry.loc.trim()) + '</loc>');
+if (entry.lastmod.trim()) {
+lines.push('    <lastmod>' + escapeXml(entry.lastmod.trim()) + '</lastmod>');
+}
+if (sm.rootTag !== 'sitemapindex') {
+if (entry.changefreq.trim()) {
+lines.push('    <changefreq>' + escapeXml(entry.changefreq.trim()) + '</changefreq>');
+}
+if (entry.priority.trim()) {
+lines.push('    <priority>' + escapeXml(entry.priority.trim()) + '</priority>');
+}
+}
+(entry.others || []).forEach(function (other) {
+lines.push('    ' + other.raw);
+});
+lines.push('  </' + itemTag + '>');
+});
+lines.push('</' + sm.rootTag + '>');
+return lines.join('\n') + '\n';
+}
+
+/* 重複と空欄を調べ、警告表示と行の色付けをする */
+function checkSitemap() {
+var counts = {};
+state.sitemap.entries.forEach(function (entry) {
+var loc = entry.loc.trim();
+if (loc) counts[loc] = (counts[loc] || 0) + 1;
+});
+var dupCount = 0;
+var emptyCount = 0;
+var rows = $('sitemapList').querySelectorAll('.sitemap-row');
+state.sitemap.entries.forEach(function (entry, i) {
+var loc = entry.loc.trim();
+var row = rows[i];
+if (!loc) emptyCount++;
+else if (counts[loc] > 1) dupCount++;
+if (row) {
+row.className = 'sitemap-row' + (!loc ? ' empty' : (counts[loc] > 1 ? ' dup' : ''));
+}
+});
+var warn = [];
+if (dupCount > 0) warn.push('⚠ 重複しているURLが' + dupCount + '件あります');
+if (emptyCount > 0) warn.push('⚠ URLが空の行が' + emptyCount + '件あります');
+$('sitemapWarn').textContent = warn.join('　');
+$('sitemapCount').textContent =
+'🗺 ' + state.sitemap.fileName + '（' + state.sitemap.entries.length + '件）';
+return { dup: dupCount, empty: emptyCount };
+}
+
+function sitemapChanged() {
+state.dirty = true;
+setStatus('編集中（下書きは自動保存されます）');
+checkSitemap();
+scheduleAutosave();
+}
+
+/* 一覧画面を描き直す（追加・削除・並び替えの時） */
+function renderSitemap() {
+var list = $('sitemapList');
+list.innerHTML = '';
+var labels = document.createElement('div');
+labels.className = 'sitemap-labels';
+labels.innerHTML = '<span style="width:34px;text-align:right;">番号</span>' +
+'<span style="flex:1 1 320px;">URL（loc）</span>' +
+'<span style="width:118px;">lastmod</span>' +
+'<span style="width:104px;">changefreq</span>' +
+'<span style="width:64px;">priority</span>';
+list.appendChild(labels);
+var freqs = ['', 'always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'];
+state.sitemap.entries.forEach(function (entry, index) {
+var row = document.createElement('div');
+row.className = 'sitemap-row';
+var no = document.createElement('span');
+no.className = 'no';
+no.textContent = String(index + 1);
+row.appendChild(no);
+function makeInput(cls, value, placeholder, label) {
+var input = document.createElement('input');
+input.type = 'text';
+input.className = cls;
+input.value = value || '';
+input.placeholder = placeholder;
+input.setAttribute('aria-label', label);
+input.addEventListener('input', function () {
+entry[cls] = input.value;
+sitemapChanged();
+});
+return input;
+}
+row.appendChild(makeInput('loc', entry.loc, 'https://…', 'URL'));
+row.appendChild(makeInput('lastmod', entry.lastmod, '2026-12-12', 'lastmod'));
+var freq = document.createElement('select');
+freq.className = 'changefreq';
+freq.setAttribute('aria-label', 'changefreq');
+freqs.forEach(function (f) {
+var opt = document.createElement('option');
+opt.value = f;
+opt.textContent = f || '（なし）';
+freq.appendChild(opt);
+});
+if (freqs.indexOf(entry.changefreq) < 0 && entry.changefreq) {
+var extra = document.createElement('option');
+extra.value = entry.changefreq;
+extra.textContent = entry.changefreq;
+freq.appendChild(extra);
+}
+freq.value = entry.changefreq || '';
+freq.addEventListener('change', function () {
+entry.changefreq = freq.value;
+sitemapChanged();
+});
+row.appendChild(freq);
+var pri = makeInput('priority', entry.priority, '0.5', 'priority');
+pri.setAttribute('inputmode', 'decimal');
+row.appendChild(pri);
+function makeButton(text, title, cls, fn) {
+var btn = document.createElement('button');
+btn.type = 'button';
+btn.textContent = text;
+btn.title = title;
+if (cls) btn.className = cls;
+btn.addEventListener('click', fn);
+return btn;
+}
+var upBtn = makeButton('↑', '上へ移動', 'up', function () {
+moveSitemapEntry(index, -1);
+});
+upBtn.disabled = index === 0;
+var downBtn = makeButton('↓', '下へ移動', 'down', function () {
+moveSitemapEntry(index, 1);
+});
+downBtn.disabled = index === state.sitemap.entries.length - 1;
+row.appendChild(upBtn);
+row.appendChild(downBtn);
+row.appendChild(makeButton('✕ 削除', 'このURLを削除', 'del', function () {
+deleteSitemapEntry(index);
+}));
+if (entry.others && entry.others.length > 0) {
+var others = document.createElement('div');
+others.className = 'others';
+others.textContent = 'その他の項目（そのまま保持）: ' +
+entry.others.map(function (o) { return o.tag; }).join('、');
+row.appendChild(others);
+}
+list.appendChild(row);
+});
+checkSitemap();
+}
+
+function loadSitemap(parsed, fileName) {
+state.mode = 'sitemap';
+state.sitemap = {
+fileName: fileName || 'sitemap.xml',
+rootTag: parsed.rootTag,
+rootAttrs: parsed.rootAttrs || {},
+entries: parsed.entries
+};
+$('fileName').textContent = state.sitemap.fileName;
+updateModeUI();
+renderSitemap();
+switchTab('sitemap');
+state.dirty = false;
+setStatus('開きました（' + state.sitemap.entries.length + '件）');
+scheduleAutosave();
+}
+
+function addSitemapEntry(url) {
+var loc = (url || '').trim();
+if (loc) {
+var exists = state.sitemap.entries.some(function (entry) {
+return entry.loc.trim() === loc;
+});
+if (exists) {
+setStatus('⚠ そのURLは既に登録されています');
+checkSitemap();
+return false;
+}
+}
+state.sitemap.entries.push({
+loc: loc, lastmod: '', changefreq: '', priority: '', others: []
+});
+renderSitemap();
+sitemapChanged();
+setStatus('URLを追加しました（' + state.sitemap.entries.length + '件）');
+var rows = $('sitemapList').querySelectorAll('.sitemap-row');
+var last = rows[rows.length - 1];
+if (last) {
+last.scrollIntoView({ block: 'nearest' });
+var input = last.querySelector('.loc');
+if (input && !loc) input.focus();
+}
+return true;
+}
+
+function deleteSitemapEntry(index) {
+var entry = state.sitemap.entries[index];
+if (!entry) return false;
+if (!window.confirm('このURLを削除しますか？\n' + (entry.loc || '（空欄）'))) return false;
+state.sitemap.entries.splice(index, 1);
+renderSitemap();
+sitemapChanged();
+setStatus('削除しました（' + state.sitemap.entries.length + '件）');
+return true;
+}
+
+function moveSitemapEntry(index, delta) {
+var target = index + delta;
+var entries = state.sitemap.entries;
+if (index < 0 || index >= entries.length || target < 0 || target >= entries.length) {
+return false;
+}
+var tmp = entries[index];
+entries[index] = entries[target];
+entries[target] = tmp;
+renderSitemap();
+sitemapChanged();
+var rows = $('sitemapList').querySelectorAll('.sitemap-row');
+var row = rows[target];
+if (row) {
+row.scrollIntoView({ block: 'nearest' });
+var btn = row.querySelector(delta < 0 ? '.up' : '.down');
+if (btn && !btn.disabled) btn.focus();
+}
+return true;
+}
+
 function openFile(file) {
 if (!file) return;
-if (state.dirty &&!window.confirm('編集中の内容があります。別のファイルを開いてよいですか？')) return;
 var reader = new FileReader();
 reader.onload = function () {
-loadHTMLText(String(reader.result || ''), file.name);
+var text = String(reader.result || '');
+var isXml = /\.xml$/i.test(file.name) ||
+(!/\.html?$/i.test(file.name) &&
+(/^\s*<\?xml/.test(text) || /<urlset[\s>]/.test(text) ||
+/<sitemapindex[\s>]/.test(text)));
+if (isXml) {
+var parsed = parseSitemap(text);
+if (!parsed) {
+setStatus('sitemap.xmlとして開けませんでした（urlsetが見つかりません）');
+return;
+}
+if (state.dirty &&!window.confirm('編集中の内容があります。別のファイルを開いてよいですか？')) return;
+loadSitemap(parsed, file.name);
+return;
+}
+if (state.dirty &&!window.confirm('編集中の内容があります。別のファイルを開いてよいですか？')) return;
+loadHTMLText(text, file.name);
 switchTab('body');
 };
 reader.onerror = function () {
@@ -1355,6 +1736,38 @@ reader.readAsText(file);
 }
 
 function saveDocument() {
+if (state.mode === 'sitemap') {
+var check = checkSitemap();
+if (check.empty > 0) {
+setStatus('⚠ URLが空の行があるため保存できません');
+return;
+}
+var badPriority = state.sitemap.entries.some(function (entry) {
+var v = entry.priority.trim();
+return v !== '' && (!/^\d+(\.\d+)?$/.test(v) || Number(v) < 0 || Number(v) > 1);
+});
+if (badPriority) {
+setStatus('⚠ priorityは0.0〜1.0の数値で入力してください');
+return;
+}
+if (check.dup > 0 &&
+!window.confirm('重複しているURLが' + check.dup + '件あります。このまま保存しますか？')) {
+return;
+}
+var xmlBlob = new Blob([serializeSitemap()], { type: 'application/xml;charset=utf-8'});
+var xmlUrl = URL.createObjectURL(xmlBlob);
+var xmlLink = document.createElement('a');
+xmlLink.href = xmlUrl;
+xmlLink.download = state.sitemap.fileName || 'sitemap.xml';
+document.body.appendChild(xmlLink);
+xmlLink.click();
+document.body.removeChild(xmlLink);
+setTimeout(function () { URL.revokeObjectURL(xmlUrl);}, 1000);
+state.dirty = false;
+setStatus('保存しました（' + state.sitemap.fileName + '）');
+scheduleAutosave();
+return;
+}
 var text;
 if (state.tab === 'source') {
 text = $('sourceText').value;
@@ -1390,9 +1803,12 @@ autosaveTimer = setTimeout(saveDraft, 600);
 function saveDraft() {
 try {
 var draft = {
+mode: state.mode,
+sitemap: state.sitemap,
 fileName: state.fileName,
 /* 再生中に閉じても、開き直しは編集画面からにする */
-tab: state.tab === 'play'? state.prevTab: state.tab,
+tab: state.mode === 'sitemap' ? 'sitemap' :
+(state.tab === 'play'? state.prevTab: state.tab),
 prefix: state.prefix,
 body: cleanBodyHTML(),
 suffix: state.suffix,
@@ -1421,6 +1837,14 @@ draft.fileName || 'index.html'
 );
 }
 restoring = false;
+if (draft.mode === 'sitemap' && draft.sitemap &&
+Array.isArray(draft.sitemap.entries)) {
+loadSitemap({
+rootTag: draft.sitemap.rootTag || 'urlset',
+rootAttrs: draft.sitemap.rootAttrs || {},
+entries: draft.sitemap.entries
+}, draft.sitemap.fileName || 'sitemap.xml');
+}
 state.dirty = false;
 switchTab(draft.tab || 'body');
 setStatus('前回の下書きを開きました');
@@ -1742,6 +2166,8 @@ updateLinkBar();
 タブ切替（本文／HTMLソース／CSS／JavaScript）
 ------------------------------------------------------------ */
 function switchTab(tab) {
+if (state.mode === 'sitemap' && tab !== 'sitemap') return;
+if (state.mode !== 'sitemap' && tab === 'sitemap') return;
 if (state.tab === 'source' && tab!== 'source') {
 /* ソースの編集を本文側へ反映してから移る */
 loadHTMLText($('sourceText').value, state.fileName);
@@ -1751,7 +2177,7 @@ var buttons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(buttons, function (btn) {
 btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab? 'true': 'false');
 });
-['body', 'source', 'css', 'js', 'play'].forEach(function (name) {
+['body', 'source', 'css', 'js', 'play', 'sitemap'].forEach(function (name) {
 $('panel-' + name).className = 'panel' + (name === tab? ' active': '');
 });
 if (tab !== 'play') {
@@ -1795,6 +2221,7 @@ scriptが動く状態を表示専用で確認できます。
 戻っても編集内容はそのまま残ります。
 ------------------------------------------------------------ */
 function startPlay() {
+if (state.mode === 'sitemap') return;
 if (state.tab === 'play') {
 stopPlay();
 return;
@@ -3016,6 +3443,17 @@ event.target.value = '';
 });
 $('newBtn').addEventListener('click', newDocument);
 $('saveBtn').addEventListener('click', saveDocument);
+$('sitemapAddBtn').addEventListener('click', function () {
+if (addSitemapEntry($('sitemapAddInput').value)) {
+$('sitemapAddInput').value = '';
+}
+});
+$('sitemapAddInput').addEventListener('keydown', function (event) {
+if (event.key === 'Enter') {
+event.preventDefault();
+$('sitemapAddBtn').click();
+}
+});
 
 /* 書式ボタンは、押しても本文の選択が消えないようにする */
 var cmdButtons = document.querySelectorAll('#toolbar [data-cmd]');
@@ -3335,7 +3773,7 @@ initEditor();
 bindUI();
 if (!restoreDraft()) {
 loadHTMLText(BLANK_PREFIX + BLANK_BODY + BLANK_SUFFIX, 'index.html');
-setStatus('「開く」からHTMLファイルを選んでください');
+setStatus('「開く」からHTML／sitemap.xmlファイルを選んでください');
 }
 
 /* 自動検証用の窓口（通常の操作では使いません） */
@@ -3345,6 +3783,20 @@ loadHTMLText: loadHTMLText,
 getSavedHTML: assembleHTML,
 switchTab: switchTab,
 startPlay: startPlay,
+loadSitemapText: function (text, fileName) {
+var parsed = parseSitemap(text);
+if (!parsed) return false;
+loadSitemap(parsed, fileName || 'sitemap.xml');
+return true;
+},
+getSitemapXML: serializeSitemap,
+sitemapEntries: function () {
+return JSON.parse(JSON.stringify(state.sitemap.entries));
+},
+addSitemapEntry: addSitemapEntry,
+deleteSitemapEntry: deleteSitemapEntry,
+moveSitemapEntry: moveSitemapEntry,
+saveDocument: saveDocument,
 openEmojiPicker: openEmojiPicker,
 closeEmojiPicker: closeEmojiPicker,
 insertEmoji: insertEmoji,
@@ -3370,7 +3822,8 @@ PARTS: PARTS,
 TEMPLATES: TEMPLATES,
 state: function () {
 return {
-fileName: state.fileName,
+mode: state.mode,
+fileName: state.mode === 'sitemap' ? state.sitemap.fileName : state.fileName,
 tab: state.tab,
 dirty: state.dirty,
 prefix: state.prefix,
