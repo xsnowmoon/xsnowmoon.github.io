@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>緩衝職人 Ver.20261207.1.06 | Snow Moon</title>
+<title>緩衝職人 Ver.20261207.1.07 | Snow Moon</title>
 <style>
 :root{--bg:#0e1319;--panel:#18202b;--panel2:#1f2937;--ink:#e8edf3;--muted:#9aa7b5;--line:#2c3949;--accent:#4da3ff;--accent2:#ffb454;--ok:#3ecf6f;--warn:#ffc44d;--bad:#ff6b5e;--radius:12px}
 *{box-sizing:border-box}
@@ -54,6 +54,10 @@ td.l,th.l{text-align:left}
 #freeAngleBox{border:1px solid var(--line,#2c3949);border-radius:10px;padding:8px 12px;margin:8px 0}
 #view3d{width:100%;height:440px;background:#0a0e13;border-radius:10px;touch-action:none;position:relative}
 #view3d canvas{display:block}
+#dragModeBadge{position:absolute;top:10px;left:10px;z-index:5;pointer-events:none;background:rgba(10,16,24,.85);border:2px solid var(--accent);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;font-size:13px}
+#dragModeBadge.pose{border-color:var(--accent2);color:var(--accent2)}
+button.modebtn[aria-pressed="true"]{background:var(--accent);color:#06121f;border-color:var(--accent);font-weight:700}
+button.modebtn.pose[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2)}
 .chartbox{background:#0b0f14;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0}
 .chartbox h3{margin:2px 0 6px;font-size:13px;color:var(--muted);font-weight:600}
 svg text{fill:var(--muted);font-size:10px}
@@ -89,7 +93,7 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
 </head>
 <body>
 <header>
-  <h1>🧸 緩衝職人</h1><span class="ver">Ver.20261207.1.06</span>
+  <h1>🧸 緩衝職人</h1><span class="ver">Ver.20261207.1.07</span>
   <span class="note">緩衝包装設計シミュレーター（完全オフライン）| <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:var(--accent)">Snow Moon</a></span>
   <span class="sp"></span>
   <button id="btnHelp">？ ヘルプ・計算方法</button>
@@ -233,7 +237,11 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
 
 <div id="results">
   <section id="s7"><h2>7. 3D 表示・落下アニメーション <span class="arrow">▼</span></h2><div class="secbody">
-    <div id="view3d"></div>
+    <div id="view3d"><div id="dragModeBadge">🎥 カメラ回転モード：ドラッグで画面全体が回ります</div></div>
+    <div class="row"><label style="min-width:0">ドラッグ操作</label>
+      <button id="btnModeCamera" type="button" class="modebtn" aria-pressed="true">🎥 カメラ回転</button>
+      <button id="btnModePose" type="button" class="modebtn pose" aria-pressed="false">🧸 製品の姿勢（自由落下）</button>
+      <span class="note" id="dragModeNote">いまはカメラ回転モードです。3D表示をドラッグすると画面全体（視点）が回り、製品の姿勢は変わりません。</span></div>
     <div class="row">
       <button id="btnPlay" class="primary">▶ 落下アニメーション再生</button>
       <button id="btnRewind">⏮ 最初から</button>
@@ -242,7 +250,7 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
       <select id="animOri"><option value="face">面落下</option><option value="edge">陵落下</option><option value="corner">角落下</option><option value="free">自由角度</option></select>
       <label style="min-width:0">速度</label>
       <select id="animSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-      <span class="note" id="animState">ドラッグで回転、ホイール／ピンチでズーム（再生中も操作できます）。衝撃の瞬間はスローモーション表示です。</span>
+      <span class="note" id="animState">ドラッグ操作は上の切替ボタンで「🎥 カメラ回転（画面全体）」と「🧸 製品の姿勢（自由落下）」を選べます。ホイール／ピンチでズーム（再生中も操作できます）。衝撃の瞬間はスローモーション表示です。</span>
     </div>
     <div class="row">
       <label style="min-width:0"><input type="checkbox" id="contourOn" checked> コンター表示（緩衝材のひずみ）</label>
@@ -253,7 +261,7 @@ window.__OC_B64__="aW1wb3J0IHsKCUNvbnRyb2xzLAoJTU9VU0UsCglRdWF0ZXJuaW9uLAoJU3BoZ
     <div id="dmgBadge"></div>
     <div id="freeAngleBox" style="display:none">
       <div class="row"><b style="color:var(--accent)">自由角度</b>
-        <span class="note">落下姿勢を角度で直接指定します。姿勢プリセットのボタンで面・稜・角の角度を一発設定できます。</span></div>
+        <span class="note">落下姿勢を角度で直接指定します。スライダー・数値入力のほか、「🧸 製品の姿勢（自由落下）」モードで3D表示をマウス／指でドラッグしても傾きを変えられます（左右ドラッグ＝傾きZ、上下ドラッグ＝傾きX）。「🎥 カメラ回転」モードでは画面全体（視点）が回ります。現在のモードは3D表示左上の表示で確認できます。姿勢プリセットのボタンで面・稜・角の角度を一発設定できます。</span></div>
       <div class="row"><label>姿勢プリセット</label>
         <button id="btnPoseFace" type="button">面（0°）</button>
         <button id="btnPoseEdge" type="button">稜</button>
@@ -58644,7 +58652,7 @@ function buildReportHTML(){
   const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>緩衝包装設計レポート ' + st.name + '</title>' +
   '<style>body{font-family:sans-serif;background:#0e1319;color:#e8edf3;margin:24px;line-height:1.6}table{border-collapse:collapse;margin:10px 0}th,td{border:1px solid #2c3949;padding:5px 8px}h1{font-size:20px}h2{color:#4da3ff;font-size:16px;margin-top:26px}img{max-width:48%}canvas{width:100%;max-width:760px;background:#0a0e13}.note{color:#9aa7b5;font-size:12px}</style>' +
   '<script type="importmap">{"imports":{"three":"data:text/javascript;base64,' + window.__THREE_B64__ + '","three/addons/OrbitControls.js":"data:text/javascript;base64,' + window.__OC_B64__ + '"}}<\/script></head><body>' +
-  '<h1>緩衝包装設計レポート：' + st.name + '</h1><p class="note">緩衝職人 Ver.20261207.1.06 ／ Snow Moon ／ ' + new Date().toLocaleString('ja-JP') + '</p>' +
+  '<h1>緩衝包装設計レポート：' + st.name + '</h1><p class="note">緩衝職人 Ver.20261207.1.07 ／ Snow Moon ／ ' + new Date().toLocaleString('ja-JP') + '</p>' +
   '<h2>設計条件</h2>' + conditionsTable(st) +
   '<h2>計算結果</h2>' + resultsTableHTML(st, res) + freeResultsHTML(st, lastFree) +
   ($('seqTable').innerHTML ? '<h2>落下系列の評価</h2>' + $('seqTable').innerHTML : '') +
@@ -58675,7 +58683,7 @@ const HELP_HTML = `
 <h3>落下系列の連続再生</h3>
 <p>落下系列（ISTA 1A／JIS Z 0202）を選んだ状態で再生ボタンを押すと、系列の各落下（角・稜・面の全10回）が順番に自動再生されます。再生中は「何回目／全何回・姿勢・その回の最大 G と合否」が表示され、最後に系列全体の最悪ケースと合否が表示されます。姿勢セレクタでの単発再生は、系列を選んでいないときに従来どおり使えます。</p>
 <h3>自由角度</h3>
-<p>姿勢プルダウンで「自由角度」を選ぶと、方位角（鉛直軸まわりの回転 0〜360°）と傾きX・傾きZ（各 −90〜+90°）をスライダーと数値で指定して、任意の向きで落下させることができます。「面／稜／角」ボタンは標準姿勢の角度を一発で設定するショートカットです。計算は近似です：合成傾き θ（製品底面の法線と鉛直のなす角、cosθ＝cos(傾きX)・cos(傾きZ)）に対し、有効受圧面積係数を標準姿勢のアンカー（θ=0°→面 1.0、θ=24.07°→稜係数、θ=54.74°→角係数）で線形補間して評価します。結果表には使用した係数と「面〜稜の間」等の評価根拠が表示されます。任意角度の厳密な評価ではありません。</p>
+<p>姿勢プルダウンで「自由角度」を選ぶと、方位角（鉛直軸まわりの回転 0〜360°）と傾きX・傾きZ（各 −90〜+90°）をスライダーと数値で指定して、任意の向きで落下させることができます。ドラッグ操作の切替ボタンで「🧸 製品の姿勢（自由落下）」モードにすると、3D表示をマウス／指でドラッグして傾きを変えられます（左右＝傾きZ、上下＝傾きX。スライダー・数値欄に同期します）。「🎥 カメラ回転」モードではドラッグで画面全体（視点）が回り、姿勢は変わりません。現在のモードは3D表示左上に常時表示されます。姿勢で「自由角度」を選ぶと自動で姿勢変更モードになります。「面／稜／角」ボタンは標準姿勢の角度を一発で設定するショートカットです。計算は近似です：合成傾き θ（製品底面の法線と鉛直のなす角、cosθ＝cos(傾きX)・cos(傾きZ)）に対し、有効受圧面積係数を標準姿勢のアンカー（θ=0°→面 1.0、θ=24.07°→稜係数、θ=54.74°→角係数）で線形補間して評価します。結果表には使用した係数と「面〜稜の間」等の評価根拠が表示されます。任意角度の厳密な評価ではありません。</p>
 <h3>コンター表示（緩衝材のひずみ）</h3>
 <p>CAE 解析のように、緩衝材の色が圧縮率（ひずみ ε）で変わります（青 0 → 赤 0.90 の固定スケール）。アニメーションに追随し、一時停止すれば最大圧縮の瞬間の色も確認できます。本モデルの圧縮は底面の緩衝材で代表するため、色が変わるのは主に底緩衝材で、上面・側面の緩衝材は ε=0（青）のままです。これは緩衝材ごとのひずみ値の可視化であり、FEM の応力分布ではありません。</p>
 <h3>製品ダメージ表示</h3>
@@ -58692,6 +58700,28 @@ const HELP_HTML = `
 
 /* ================= 全体更新 ================= */
 let boxAuto = true, grossAuto = true;
+/* ドラッグ操作モード：'camera'=画面全体（視点）の回転 / 'pose'=製品だけの姿勢変更（自由落下） */
+let dragMode = 'camera';
+function setDragMode(m){
+  dragMode = (m === 'pose') ? 'pose' : 'camera';
+  const pose = dragMode === 'pose';
+  $('btnModeCamera').setAttribute('aria-pressed', String(!pose));
+  $('btnModePose').setAttribute('aria-pressed', String(pose));
+  const badge = $('dragModeBadge');
+  badge.textContent = pose ? '🧸 姿勢変更モード：ドラッグで製品だけが傾きます（自由落下）'
+                           : '🎥 カメラ回転モード：ドラッグで画面全体が回ります';
+  badge.classList.toggle('pose', pose);
+  $('dragModeNote').textContent = pose
+    ? 'いまは姿勢変更モードです。3D表示をドラッグすると製品だけが傾き、傾きX・Zのスライダー／数値に同期します（左右＝傾きZ、上下＝傾きX）。視点は回りません。'
+    : 'いまはカメラ回転モードです。3D表示をドラッグすると画面全体（視点）が回り、製品の姿勢は変わりません。';
+  renderer.domElement.style.cursor = pose ? 'move' : 'grab';
+}
+function applyPreviewPose(){
+  if(!lastSt || !curPose) return;
+  const p = curPose.pose(0);
+  if($('animOri').value === 'free') p.tilt = 1;
+  applyPose(lastSt, p);
+}
 function refresh(){
   $('dHVal').textContent = $('dH').value + ' cm';
   $('cushTVal').textContent = $('cushT').value + ' mm';
@@ -58718,14 +58748,18 @@ function refresh(){
   lastSt = st; lastRes = res;
   // 自由角度 UI の表示とスライダー同期、凡例の表示切替
   $('freeAngleBox').style.display = $('animOri').value === 'free' ? '' : 'none';
-  $('freeAzR').value = st.free.az; $('freeTxR').value = st.free.tx; $('freeTzR').value = st.free.tz;
+  if(dragMode === 'pose' && $('animOri').value !== 'free') setDragMode('camera');
+  // 操作中のスライダーは上書きしない（全体再計算が先に走ると、つまみが旧値へ戻って動かせなくなるため）
+  if(document.activeElement !== $('freeAzR')) $('freeAzR').value = st.free.az;
+  if(document.activeElement !== $('freeTxR')) $('freeTxR').value = st.free.tx;
+  if(document.activeElement !== $('freeTzR')) $('freeTzR').value = st.free.tz;
   $('contourLegend').style.display = $('contourOn').checked ? '' : 'none';
   $('dmgLegend').style.display = $('dmgOn').checked ? '' : 'none';
   renderResults(st, res);
   buildAssembly(st);
   curPose = animPose(st, res);
   anim.time = 0;
-  if(curPose) applyPose(st, curPose.pose(0));
+  if(curPose) applyPreviewPose();
 }
 
 /* ================= 初期化・イベント ================= */
@@ -58765,11 +58799,11 @@ function init(){
   $('frameWRange').addEventListener('input', ()=>{ $('frameW').value = $('frameWRange').value; refresh(); });
   $('frameW').addEventListener('input', ()=>{ $('frameWRange').value = Math.min(200, Math.max(20, num('frameW',60))); });
   // 自由角度：スライダーと数値入力の相互同期＋姿勢プリセットボタン
-  $('freeAzR').addEventListener('input', ()=>{ $('freeAz').value = $('freeAzR').value; refresh(); });
+  $('freeAzR').addEventListener('input', e=>{ $('freeAz').value = e.target.value; refresh(); });
   $('freeAz').addEventListener('input', ()=>{ $('freeAzR').value = Math.min(360, Math.max(0, num('freeAz',0))); });
-  $('freeTxR').addEventListener('input', ()=>{ $('freeTx').value = $('freeTxR').value; refresh(); });
+  $('freeTxR').addEventListener('input', e=>{ $('freeTx').value = e.target.value; refresh(); });
   $('freeTx').addEventListener('input', ()=>{ $('freeTxR').value = Math.min(90, Math.max(-90, num('freeTx',0))); });
-  $('freeTzR').addEventListener('input', ()=>{ $('freeTz').value = $('freeTzR').value; refresh(); });
+  $('freeTzR').addEventListener('input', e=>{ $('freeTz').value = e.target.value; refresh(); });
   $('freeTz').addEventListener('input', ()=>{ $('freeTzR').value = Math.min(90, Math.max(-90, num('freeTz',0))); });
   const setFreeAngles = (az, tx, tz)=>{ $('freeAz').value = az; $('freeTx').value = tx; $('freeTz').value = tz; refresh(); };
   $('btnPoseFace').addEventListener('click', ()=>setFreeAngles(0, 0, 0));
@@ -58834,9 +58868,15 @@ function init(){
     anim.playing = !anim.playing;
     $('btnPlay').textContent = anim.playing ? '⏸ 一時停止' : '▶ 落下アニメーション再生';
   });
-  $('btnRewind').addEventListener('click', ()=>{ stopSequence(); anim.time=0; if(lastSt&&lastRes){ curPose = animPose(lastSt, lastRes); if(curPose) applyPose(lastSt, curPose.pose(0)); } $('animState').textContent='ドラッグで回転、ホイール／ピンチでズーム（再生中も操作できます）。衝撃の瞬間はスローモーション表示です。'; });
+  $('btnRewind').addEventListener('click', ()=>{ stopSequence(); anim.time=0; if(lastSt&&lastRes){ curPose = animPose(lastSt, lastRes); if(curPose) applyPreviewPose(); } $('animState').textContent='ドラッグ操作は上の切替ボタンで「🎥 カメラ回転（画面全体）」と「🧸 製品の姿勢（自由落下）」を選べます。ホイール／ピンチでズーム（再生中も操作できます）。衝撃の瞬間はスローモーション表示です。'; });
   $('btnViewReset').addEventListener('click', ()=>{ buildAssembly.framed = undefined; refresh(); });
-  $('animOri').addEventListener('change', ()=>{ stopSequence(); if(lastSt&&lastRes){ curPose = animPose(lastSt, lastRes); anim.time=0; if(curPose) applyPose(lastSt, curPose.pose(0)); } });
+  $('animOri').addEventListener('change', ()=>{ stopSequence(); setDragMode($('animOri').value==='free' ? 'pose' : 'camera'); if(lastSt&&lastRes){ curPose = animPose(lastSt, lastRes); anim.time=0; if(curPose) applyPreviewPose(); } });
+  $('btnModeCamera').addEventListener('click', ()=>setDragMode('camera'));
+  $('btnModePose').addEventListener('click', ()=>{
+    if($('animOri').value !== 'free'){ $('animOri').value = 'free'; }
+    setDragMode('pose'); refresh();
+  });
+  setDragMode('camera');
   // 読込
   $('btnImpFile').addEventListener('click', ()=>$('fileImp').click());
   $('fileImp').addEventListener('change', async e=>{ if(e.target.files[0]){ try{ await loadModelFile(e.target.files[0]); }catch(err){ $('impInfo').textContent='読込エラー：'+err.message; } } });
@@ -58915,13 +58955,24 @@ function init(){
   // 3D 上でブロックをクリック選択／ドラッグ移動
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   let dragBlk = null;
+  /* 自由角度：製品（梱包）をドラッグして落下姿勢の傾きを変える。
+     製品の外側（背景）のドラッグは従来どおりカメラ回転（OrbitControls）。
+     自由設計のブロックドラッグが優先。タッチ（指）でも同じ操作。 */
+  let dragPose = null, poseRaf = 0;
+  const clampDeg = v => Math.max(-90, Math.min(90, Math.round(v)));
+  const queuePoseRefresh = ()=>{
+    if(poseRaf) return;
+    poseRaf = requestAnimationFrame(()=>{ poseRaf = 0; refresh(); });
+  };
   const setPtr = e=>{ const r = renderer.domElement.getBoundingClientRect(); ptr.x = ((e.clientX - r.left)/r.width)*2 - 1; ptr.y = -((e.clientY - r.top)/r.height)*2 + 1; };
   renderer.domElement.addEventListener('pointerdown', e=>{
-    if($('placeSel').value!=='free' || !asm) return;
+    if(!asm) return;
+    if(dragPose){ dragPose = null; controls.enabled = true; return; } // 2本目の指はピンチズームへ譲る
     setPtr(e); ray.setFromCamera(ptr, camera);
+    if(dragMode !== 'pose' && $('placeSel').value==='free'){
     const hits = ray.intersectObjects(asm.children, false);
     const hit = hits.find(h=>h.object.userData && h.object.userData.blockIdx!==undefined);
-    if(!hit) return;
+    if(hit){
     const i = hit.object.userData.blockIdx;
     selectedBlock = i;
     document.querySelectorAll('.free-row').forEach(rw=>rw.classList.toggle('sel', parseInt(rw.dataset.idx,10)===i));
@@ -58933,8 +58984,29 @@ function init(){
     dragBlk = {i, plane, start: hit.point.clone(), u0: b.u, v0: b.v};
     controls.enabled = false;
     try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err) {}
+    return;
+    }
+    }
+    // 姿勢変更モードのときだけ姿勢ドラッグ開始（カメラ回転モードでは視点移動のまま）
+    if(dragMode !== 'pose' || $('animOri').value !== 'free') return;
+    dragPose = {id: e.pointerId, x: e.clientX, y: e.clientY,
+                tx: num('freeTx',0), tz: num('freeTz',0)};
+    controls.enabled = false;
+    renderer.domElement.style.cursor = 'grabbing';
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err) {}
   });
   renderer.domElement.addEventListener('pointermove', e=>{
+    if(dragPose && e.pointerId === dragPose.id){
+      const dx = e.clientX - dragPose.x, dy = e.clientY - dragPose.y;
+      // 左右ドラッグ＝傾きZ（右へ倒す）、上下ドラッグ＝傾きX（手前へ倒す）。0.4°/px
+      const tz = clampDeg(dragPose.tz - dx*0.4), tx = clampDeg(dragPose.tx + dy*0.4);
+      if(tx !== num('freeTx',0) || tz !== num('freeTz',0)){
+        $('freeTx').value = tx; $('freeTz').value = tz;
+        $('freeTxR').value = tx; $('freeTzR').value = tz;
+        queuePoseRefresh();
+      }
+      return;
+    }
     if(!dragBlk) return;
     setPtr(e); ray.setFromCamera(ptr, camera);
     const pt = new THREE.Vector3();
@@ -58948,7 +59020,15 @@ function init(){
     if(row){ row.querySelector('.fb-u').value = b.u; row.querySelector('.fb-v').value = b.v; }
     if(lastSt){ buildAssembly(lastSt); if(curPose) applyPose(lastSt, curPose.pose(anim.time)); }
   });
-  const endDrag = ()=>{ if(dragBlk){ dragBlk = null; controls.enabled = true; refresh(); } };
+  const endDrag = e=>{
+    if(dragPose && (!e || e.pointerId === dragPose.id)){
+      dragPose = null; controls.enabled = true;
+      renderer.domElement.style.cursor = dragMode === 'pose' ? 'move' : 'grab';
+      if(poseRaf){ cancelAnimationFrame(poseRaf); poseRaf = 0; }
+      refresh();
+    }
+    if(dragBlk){ dragBlk = null; controls.enabled = true; refresh(); }
+  };
   renderer.domElement.addEventListener('pointerup', endDrag);
   renderer.domElement.addEventListener('pointercancel', endDrag);
   // レポート・印刷・ヘルプ
@@ -58968,7 +59048,7 @@ function init(){
       ($('seqTable').innerHTML ? `<h2>落下系列</h2>${$('seqTable').innerHTML}` : '') +
       `<h2>グラフ</h2>${chartCache.pulse||''}${chartCache.se||''}${chartCache.cushion||''}${chartCache.vib||''}${chartCache.creep||''}` +
       `<h2>落下キーフレーム</h2>${frames.map(u=>`<img src="${u}" style="width:48%">`).join(' ')}` +
-      `<p>緩衝職人 Ver.20261207.1.06 ／ Snow Moon。エネルギー法（緩衝曲線法）による推定値です。最終確認には実機落下試験が必要です。</p>`;
+      `<p>緩衝職人 Ver.20261207.1.07 ／ Snow Moon。エネルギー法（緩衝曲線法）による推定値です。最終確認には実機落下試験が必要です。</p>`;
     window.print();
   });
   $('btnHelp').addEventListener('click', ()=>{ $('helpBody').innerHTML = HELP_HTML; $('helpModal').classList.add('open'); });
