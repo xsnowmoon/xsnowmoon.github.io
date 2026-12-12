@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.7
+編集職人 Ver.20261212.1.8
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -39,6 +39,9 @@ JavaScriptタブの編集は保存結果へ反映します。
 できます。非表示の要素も編集画面では破線枠で
 表示するので、レイアウト全体を触れます。
 （表示用の印は保存結果には入りません）
+・本文タブのカーソル位置は、HTMLソースタブを
+開くとその場所が選択表示されます。逆にソースの
+カーソル位置へ、本文へ戻った時にカーソルが置かれます。
 -->
 <style>
 /* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
@@ -643,7 +646,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.7</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.8</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -822,14 +825,36 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 </select>
 <select id="fontSizeSelect" title="文字サイズ">
 <option value="">文字サイズ</option>
+<option value="4px">4</option>
+<option value="5px">5</option>
+<option value="6px">6</option>
+<option value="7px">7</option>
+<option value="8px">8</option>
+<option value="9px">9</option>
+<option value="10px">10</option>
+<option value="11px">11</option>
 <option value="12px">12</option>
+<option value="13px">13</option>
 <option value="14px">14</option>
+<option value="15px">15</option>
 <option value="16px">16</option>
+<option value="17px">17</option>
 <option value="18px">18</option>
+<option value="19px">19</option>
 <option value="20px">20</option>
+<option value="22px">22</option>
 <option value="24px">24</option>
+<option value="26px">26</option>
 <option value="28px">28</option>
 <option value="32px">32</option>
+<option value="36px">36</option>
+<option value="40px">40</option>
+<option value="48px">48</option>
+<option value="56px">56</option>
+<option value="64px">64</option>
+<option value="72px">72</option>
+<option value="84px">84</option>
+<option value="96px">96</option>
 </select>
 <label>文字色 <input type="color" id="foreColor" value="#ffffff"></label>
 <label>背景色 <input type="color" id="backColor" value="#16205e"></label>
@@ -889,7 +914,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option value="bottom">下</option>
 </select>
 <input type="color" id="overlayColor" value="#ffffff" title="重ね文字の色">
-<input type="range" id="overlaySize" min="12" max="72" value="24" title="重ね文字のサイズ">
+<input type="range" id="overlaySize" min="6" max="72" value="24" title="重ね文字のサイズ">
 <span id="overlaySizeVal">24px</span>
 <button type="button" id="overlayRemoveBtn">重ね文字を外す</button>
 </span>
@@ -920,7 +945,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 
 <section class="panel" id="panel-source">
 <div class="panel-head">
-<span>HTML全体を直接編集できます。本文タブへ戻ると反映されます。</span>
+<span>HTML全体を直接編集できます。本文タブへ戻ると反映されます。本文のカーソル位置が選択表示されます。</span>
 </div>
 <textarea class="code" id="sourceText" spellcheck="false" aria-label="HTMLソース"></textarea>
 </section>
@@ -1054,7 +1079,7 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.7';
+var VERSION = 'Ver.20261212.1.8';
 
 var state = {
 mode: 'html',
@@ -1538,7 +1563,11 @@ to.setAttribute('value', from.value);
 details の open を元の状態へ戻します。 */
 function cleanBodyHTML() {
 if (!editorDoc) return '';
-var clone = editorDoc.body.cloneNode(true);
+return cleanCloneBody(editorDoc.body.cloneNode(true));
+}
+
+/* bodyの複製から編集画面だけの印を取り除いて文字列にする */
+function cleanCloneBody(clone) {
 stripEditorMarks(clone);
 syncFormValues(editorDoc.body, clone);
 var ui = clone.querySelectorAll('.henshu-ui');
@@ -1559,6 +1588,239 @@ return clone.innerHTML;
 
 function assembleHTML() {
 return state.prefix + cleanBodyHTML() + state.suffix;
+}
+
+/* ------------------------------------------------------------
+本文のカーソル位置とHTMLソースの対応付け
+本文タブでカーソルがある場所を、HTMLソースタブを
+開いた時にそのまま表示・選択します。ソースを探す
+手間を省くためです。逆に、ソースでカーソルがある
+場所へ、本文タブへ戻った時にカーソルを置きます。
+仕組みは2つです。
+・本文→ソース: 組み立て用の複製に目印の文字を入れ、
+  組み立て後の文字列の中で目印の位置を測ります。
+・ソース→本文: ソース文字列に目印の要素を入れて
+  読み込み、その場所へカーソルを置いて目印を消します。
+目印は保存結果には入りません。
+------------------------------------------------------------ */
+var CURSOR_MARK_START = '\uE000henshu-cursor-start\uE001';
+var CURSOR_MARK_END = '\uE000henshu-cursor-end\uE001';
+
+/* bodyから見た子ノード番号の道順。
+複製側で同じ場所のノードを指すために使います */
+function pathFromBody(node) {
+var path = [];
+var cur = node;
+while (cur && cur !== editorDoc.body) {
+var parent = cur.parentNode;
+if (!parent) return null;
+var index = -1;
+for (var i = 0; i < parent.childNodes.length; i++) {
+if (parent.childNodes[i] === cur) { index = i; break; }
+}
+if (index < 0) return null;
+path.unshift(index);
+cur = parent;
+}
+return cur === editorDoc.body? path: null;
+}
+
+function nodeAtPath(root, path) {
+var cur = root;
+for (var i = 0; i < path.length; i++) {
+if (!cur.childNodes || !cur.childNodes[path[i]]) return null;
+cur = cur.childNodes[path[i]];
+}
+return cur;
+}
+
+/* 複製側の指定位置へ目印の文字を入れる */
+function insertMarkAtNode(node, offset, mark) {
+if (node.nodeType === 3) {
+var pos = Math.max(0, Math.min(offset, node.nodeValue.length));
+var rest = node.splitText(pos);
+rest.parentNode.insertBefore(editorDoc.createTextNode(mark), rest);
+return true;
+}
+if (node.nodeType === 1) {
+var ref = node.childNodes[offset] || null;
+node.insertBefore(editorDoc.createTextNode(mark), ref);
+return true;
+}
+return false;
+}
+
+/* 本文の選択範囲に対応する、組み立て後HTML内の位置を測る。
+戻り値は { html, start, end }。測れない時は null です
+（その場合は通常どおりソースを開くだけになります） */
+function assembleHTMLWithCursor(range) {
+if (!editorDoc || !range) return null;
+if (!editorDoc.body.contains(range.startContainer) ||
+!editorDoc.body.contains(range.endContainer)) return null;
+var startPath = pathFromBody(range.startContainer);
+var endPath = pathFromBody(range.endContainer);
+if (!startPath || !endPath) return null;
+var clone = editorDoc.body.cloneNode(true);
+if (clone.innerHTML.indexOf(CURSOR_MARK_START) >= 0 ||
+clone.innerHTML.indexOf(CURSOR_MARK_END) >= 0) return null;
+var startNode = nodeAtPath(clone, startPath);
+var endNode = nodeAtPath(clone, endPath);
+if (!startNode || !endNode) return null;
+/* 終わり側から入れると、始め側の位置がずれません */
+if (!insertMarkAtNode(endNode, range.endOffset, CURSOR_MARK_END)) return null;
+if (!insertMarkAtNode(startNode, range.startOffset, CURSOR_MARK_START)) return null;
+var html = state.prefix + cleanCloneBody(clone) + state.suffix;
+var start = html.indexOf(CURSOR_MARK_START);
+if (start < 0) return null;
+html = html.substring(0, start) +
+html.substring(start + CURSOR_MARK_START.length);
+var end = html.indexOf(CURSOR_MARK_END);
+if (end < 0) return null;
+html = html.substring(0, end) +
+html.substring(end + CURSOR_MARK_END.length);
+if (end < start) end = start;
+return { html: html, start: start, end: end };
+}
+
+/* 本文タブで今カーソルがある範囲。
+選択が無ければ、選んでいるブロック全体を対象にします */
+function currentBodyRange() {
+if (!editorWin || !editorDoc) return null;
+var sel = editorWin.getSelection();
+if (sel && sel.rangeCount > 0) {
+var range = sel.getRangeAt(0);
+if (editorDoc.body.contains(range.startContainer) &&
+editorDoc.body.contains(range.endContainer)) {
+return range.cloneRange();
+}
+}
+if (savedRange && editorDoc.body.contains(savedRange.startContainer) &&
+editorDoc.body.contains(savedRange.endContainer)) {
+return savedRange.cloneRange();
+}
+if (typeof currentBlock !== 'undefined' && currentBlock &&
+editorDoc.body.contains(currentBlock)) {
+var blockRange = editorDoc.createRange();
+blockRange.selectNodeContents(currentBlock);
+return blockRange;
+}
+return null;
+}
+
+/* ソース表示で指定範囲を選択し、見える位置まで送る */
+function revealSourceSelection(start, end) {
+var area = $('sourceText');
+area.focus();
+try { area.setSelectionRange(start, end); } catch (e) {}
+var line = area.value.substring(0, start).split('\n').length - 1;
+var lineHeight = 18;
+try {
+var lh = parseFloat(window.getComputedStyle(area).lineHeight);
+if (lh > 0) lineHeight = lh;
+} catch (e) {}
+area.scrollTop = Math.max(0,
+line * lineHeight - area.clientHeight / 3);
+}
+
+/* ソース文字列の指定位置が、bodyの中の通常の文字位置か調べる。
+head側・タグの中・コメントの中・script/style等の中では
+false を返し、その場合はカーソル移動をしません */
+function isBodyTextPosition(text, pos) {
+var parts = splitHTML(text);
+var bodyStart = 0;
+var bodyEnd = text.length;
+if (text.substring(0, parts.prefix.length) === parts.prefix) {
+bodyStart = parts.prefix.length;
+}
+if (parts.suffix &&
+text.substring(text.length - parts.suffix.length) === parts.suffix) {
+bodyEnd = text.length - parts.suffix.length;
+}
+if (pos < bodyStart || pos > bodyEnd) return false;
+var i = bodyStart;
+while (i < pos) {
+var lt = text.indexOf('<', i);
+if (lt < 0 || lt >= pos) break;
+if (text.substr(lt, 4) === '<!--') {
+var commentEnd = text.indexOf('-->', lt + 4);
+var afterComment = commentEnd < 0? text.length: commentEnd + 3;
+if (pos < afterComment) return false;
+i = afterComment;
+continue;
+}
+var raw = null;
+for (var r = 0; r < RAW_TAGS.length; r++) {
+if (startsWithTag(text, lt, RAW_TAGS[r])) { raw = RAW_TAGS[r]; break; }
+}
+if (raw) {
+var afterRaw = skipRawElement(text, lt, raw);
+if (pos < afterRaw) return false;
+i = afterRaw;
+continue;
+}
+var tagEnd = findTagEnd(text, lt);
+if (pos < tagEnd) return false;
+i = tagEnd;
+}
+return true;
+}
+
+var CURSOR_SPAN_START = '<span data-henshu-cursor="start"></span>';
+var CURSOR_SPAN_END = '<span data-henshu-cursor="end"></span>';
+
+/* ソースのカーソル位置に目印を入れて本文へ読み込み、
+その場所へカーソルを置きます。置けたら true。
+目印は読み込み直後に取り除くので、保存結果や
+下書きには残りません */
+function loadSourceWithCursor(text, start, end) {
+if (start > end) { var tmp = start; start = end; end = tmp; }
+if (!isBodyTextPosition(text, start) ||
+!isBodyTextPosition(text, end)) {
+loadHTMLText(text, state.fileName);
+return false;
+}
+var marked = text.substring(0, start) + CURSOR_SPAN_START +
+text.substring(start, end) + CURSOR_SPAN_END +
+text.substring(end);
+loadHTMLText(marked, state.fileName);
+var startMark = editorDoc.querySelector('[data-henshu-cursor="start"]');
+var endMark = editorDoc.querySelector('[data-henshu-cursor="end"]');
+if (!startMark || !endMark || !startMark.parentNode || !endMark.parentNode) {
+if (startMark && startMark.parentNode) {
+startMark.parentNode.removeChild(startMark);
+}
+if (endMark && endMark.parentNode) {
+endMark.parentNode.removeChild(endMark);
+}
+return false;
+}
+var parent = startMark.parentNode;
+/* 閉じた折りたたみの中なら、編集画面では開いて見せる
+（保存時の開閉は元の状態のままです） */
+var ancestor = parent;
+while (ancestor && ancestor !== editorDoc.body) {
+if (ancestor.tagName &&
+ancestor.tagName.toLowerCase() === 'details') {
+ancestor.open = true;
+}
+ancestor = ancestor.parentNode;
+}
+decorateDetails();
+var range = editorDoc.createRange();
+range.setStartAfter(startMark);
+range.setEndBefore(endMark);
+startMark.parentNode.removeChild(startMark);
+endMark.parentNode.removeChild(endMark);
+editorWin.focus();
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+saveRange();
+if (parent && parent.scrollIntoView) {
+try { parent.scrollIntoView({ block: 'center' }); }
+catch (e) { parent.scrollIntoView(); }
+}
+return true;
 }
 
 /* ------------------------------------------------------------
@@ -2399,9 +2661,24 @@ updateLinkBar();
 function switchTab(tab) {
 if (state.mode === 'sitemap' && tab !== 'sitemap') return;
 if (state.mode !== 'sitemap' && tab === 'sitemap') return;
+/* 本文→ソース: カーソル位置に対応するソース位置を測っておく */
+var pendingSource = null;
+var wasSource = state.tab === 'source';
+if (tab === 'source' && state.tab === 'body') {
+pendingSource = assembleHTMLWithCursor(currentBodyRange());
+}
 if (state.tab === 'source' && tab!== 'source') {
-/* ソースの編集を本文側へ反映してから移る */
+/* ソースの編集を本文側へ反映してから移る。
+本文へ戻る時は、ソースのカーソル位置へ
+本文のカーソルも置きます */
+if (tab === 'body') {
+var sourceArea = $('sourceText');
+loadSourceWithCursor(sourceArea.value,
+sourceArea.selectionStart || 0,
+sourceArea.selectionEnd || 0);
+} else {
 loadHTMLText($('sourceText').value, state.fileName);
+}
 }
 state.tab = tab;
 var buttons = document.querySelectorAll('.tabs button');
@@ -2444,7 +2721,13 @@ decorateDetails();
 decorateEditor();
 }
 if (tab === 'source') {
+if (pendingSource) {
+$('sourceText').value = pendingSource.html;
+} else if (!wasSource) {
+/* ソース表示中にもう一度押した時は、
+編集中のソースをそのまま残します */
 $('sourceText').value = assembleHTML();
+}
 } else if (tab === 'css') {
 renderCssList();
 } else if (tab === 'js') {
@@ -2452,6 +2735,10 @@ renderJsList();
 }
 updateLinkBar();
 scheduleAutosave();
+if (tab === 'source' && pendingSource) {
+revealSourceSelection(pendingSource.start, pendingSource.end);
+setStatus('本文のカーソル位置を表示しています');
+}
 }
 
 /* ------------------------------------------------------------
