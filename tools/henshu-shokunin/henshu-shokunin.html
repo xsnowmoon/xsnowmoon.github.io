@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.19
+編集職人 Ver.20261212.1.21
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -27,6 +27,13 @@ JavaScriptタブの編集は保存結果へ反映します。
 別のiframe（srcdoc）で実際に実行表示します。
 星の動きなどのアニメーションやscriptが動く状態を
 表示専用で確認でき、「編集に戻る」で戻れます。
+再生画面では時間の速さを変えられます（1倍・
+10倍・60倍・3600倍・10000倍・任意倍率・
+一時停止）。指定した日時へ飛ぶこともできます。
+再生用iframeへ入れる仮想時計が Date と
+タイマーを差し替え、時計などを早送りします。
+仮想時計は再生画面だけのもので、保存される
+ファイルには入りません。
 ・sitemap.xmlを開くとURL一覧画面に切り替わり、
 追加・削除・並び替え・重複チェックができます。
 保存は正しいsitemap.xml形式で書き出します。
@@ -378,6 +385,127 @@ font-size: 14px;
 }
 .panel-head select { max-width: 100%;}
 .panel-head .note { color: #93a3c8; font-size: 13px;}
+/* ===== 再生の時間の速さバー（Ver.20261212.1.21） =====
+再生画面の上部に出す、仮想時刻の速さの操作欄です。
+ボタン類は .panel-head と同じ見た目にそろえ、
+選んでいる倍率だけ色を変えて分かるようにします。
+スマホ幅では折り返して2段になっても構いません。 */
+#playSpeedBar {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 6px 8px;
+padding: 8px 12px;
+background: #0a1147;
+border-bottom: 1px solid #2a3570;
+font-size: 14px;
+}
+#playSpeedBar button {
+background: #0a1147;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 7px 11px;
+font-size: 14px;
+cursor: pointer;
+white-space: nowrap;
+}
+#playSpeedBar button:hover { background: #1b2870;}
+#playSpeedBar button.on {
+background: #2b7bbb;
+border-color: #7cc4ff;
+font-weight: 700;
+}
+#playSpeedBar input[type="number"] {
+width: 84px;
+background: #04072c;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 7px 8px;
+font-size: 14px;
+}
+#playSpeedBar input[type="datetime-local"] {
+background: #04072c;
+color: #eaf0ff;
+border: 1px solid #46579f;
+border-radius: 7px;
+padding: 7px 8px;
+font-size: 14px;
+}
+#playSpeedStatus {
+color: #ffd166;
+font-variant-numeric: tabular-nums;
+white-space: nowrap;
+}
+#playSpeedBar .note { color: #93a3c8; font-size: 13px;}
+/* ===== コード欄の色分け・行番号（Ver.20261212.1.20） =====
+仕組みは言語職人と同じです。入力欄（textarea）の文字を
+透明にし、背後に重ねた表示（pre.code-hl）の同じ文字を
+色付きで見せます。左端の行番号（.code-gutter）も
+同じ文字の並びにそろえて置きます。
+色を変えるのは文字の色だけです。太字や斜体を使うと
+背後と入力欄で文字幅がずれて二重に見えるため、
+使いません。カーニングや合字も切ってあります。
+入力欄の文字が透明でも、カーソル（赤）と選択範囲
+（黄色）は入力欄側に残るので、操作感は変わりません。
+色分けや行番号は表示だけのもので、入力欄の文字
+そのものには触らないため、保存結果には残りません。
+文字数が多すぎる時（20万文字超）は、入力が重く
+ならないよう色分けを止めて単色表示に落とします。
+行番号だけはその時も表示されます。 */
+.code-wrap {
+flex: 1;
+min-height: 0;
+display: flex;
+background: #04072c;
+}
+.code-gutter {
+flex: 0 0 auto;
+width: 40px;
+overflow: hidden;
+background: #060b41;
+color: #7c8ab5;
+text-align: right;
+padding: 12px 8px 12px 4px;
+font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
+font-size: 14px;
+line-height: 1.55;
+white-space: pre;
+user-select: none;
+}
+.code-gutter div {
+line-height: 1.55;
+min-height: 1.55em;
+}
+.code-area {
+position: relative;
+flex: 1;
+min-width: 0;
+display: flex;
+}
+pre.code-hl {
+position: absolute;
+inset: 0;
+margin: 0;
+padding: 12px;
+overflow: hidden;
+pointer-events: none;
+background: #04072c;
+color: #dfe6f5;
+font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
+font-size: 14px;
+line-height: 1.55;
+white-space: pre;
+tab-size: 4;
+}
+textarea.code, pre.code-hl, .code-gutter {
+letter-spacing: 0;
+word-spacing: 0;
+font-kerning: none;
+font-variant-ligatures: none;
+font-feature-settings: "kern" 0, "liga" 0, "calt" 0;
+}
 textarea.code {
 flex: 1;
 min-height: 0;
@@ -389,18 +517,46 @@ background: #04072c;
 color: #dfe6f5;
 /* カーソルは赤。白い細い線だと見えにくいため */
 caret-color: #ff2b2b;
-font-family: Consolas, "Courier New", monospace;
+font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
 font-size: 14px;
 line-height: 1.55;
 padding: 12px;
 white-space: pre;
 overflow: auto;
+tab-size: 4;
+}
+/* 色分けが付いている時は、入力欄の文字を透明にして
+背後の色付き表示を見せます。入力欄の背景も透明にし、
+背後の背景色を使います */
+.code-wrap.hl-on textarea.code {
+color: transparent;
+background: transparent;
 }
 /* 選択範囲は黄色地に黒文字で、はっきり分かるように */
 textarea.code::selection {
 background: #ffcf3f;
 color: #1a1000;
 }
+/* 色分け表示の時は、選択の黄色を少し透かします。
+下の色付き文字が透けて見えるため、選んだ文字が
+読めるまま黄色く表示されます */
+.code-wrap.hl-on textarea.code::selection {
+background: rgba(255, 207, 63, 0.55);
+color: transparent;
+}
+/* 色の分類は言語職人と同じです。
+kw＝予約語、str＝文字列、com＝コメント、num＝数値、
+fn＝関数名、type＝型名、pre＝宣言行、
+tag＝HTMLタグ名、attr＝属性名・CSSプロパティ名 */
+.code-hl .tk-kw { color: #7db4f0; }
+.code-hl .tk-str { color: #e8a09a; }
+.code-hl .tk-com { color: #8fbf7f; }
+.code-hl .tk-num { color: #f0b27a; }
+.code-hl .tk-fn { color: #7fd4c9; }
+.code-hl .tk-type { color: #b39df0; }
+.code-hl .tk-pre { color: #c9a68a; }
+.code-hl .tk-tag { color: #7db4f0; }
+.code-hl .tk-attr { color: #7fd4dc; }
 /* 本文からジャンプした直後だけ、枠を赤く光らせる */
 textarea.code.jump-flash {
 box-shadow: inset 0 0 0 3px #ff2b2b;
@@ -801,7 +957,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.19</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.21</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -1152,9 +1308,16 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <section class="panel" id="panel-source">
 <div class="panel-head">
 <span>HTML全体を直接編集できます。本文タブへ戻ると反映されます。本文のカーソル位置が選択表示されます。</span>
+<span class="note">行番号と色分け付きです。</span>
 <button type="button" class="code-search-open">🔍 コード内検索・置換</button>
 </div>
+<div class="code-wrap" data-hl="web">
+<div class="code-gutter" id="sourceLn" aria-hidden="true"></div>
+<div class="code-area">
+<pre class="code-hl" aria-hidden="true"><code id="sourceHl"></code></pre>
 <textarea class="code" id="sourceText" spellcheck="false" aria-label="HTMLソース"></textarea>
+</div>
+</div>
 </section>
 
 <section class="panel" id="panel-css">
@@ -1163,10 +1326,16 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <select id="cssSelect" aria-label="編集するstyle要素"></select>
 </label>
 <button type="button" id="addCssBtn">styleを追加</button>
-<span class="note">編集は本文プレビューへすぐ反映されます。</span>
+<span class="note">編集は本文プレビューへすぐ反映されます。行番号と色分け付きです。</span>
 <button type="button" class="code-search-open">🔍 コード内検索・置換</button>
 </div>
+<div class="code-wrap" data-hl="css">
+<div class="code-gutter" id="cssLn" aria-hidden="true"></div>
+<div class="code-area">
+<pre class="code-hl" aria-hidden="true"><code id="cssHl"></code></pre>
 <textarea class="code" id="cssText" spellcheck="false" aria-label="CSS"></textarea>
+</div>
+</div>
 </section>
 
 <section class="panel" id="panel-js">
@@ -1175,10 +1344,16 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <select id="jsSelect" aria-label="編集するscript要素"></select>
 </label>
 <button type="button" id="addJsBtn">scriptを追加</button>
-<span class="note">編集は保存結果へ反映されます。編集中は実行しません。動きの確認は「▶ 再生」でできます。</span>
+<span class="note">編集は保存結果へ反映されます。編集中は実行しません。動きの確認は「▶ 再生」でできます。行番号と色分け付きです。</span>
 <button type="button" class="code-search-open">🔍 コード内検索・置換</button>
 </div>
+<div class="code-wrap" data-hl="js">
+<div class="code-gutter" id="jsLn" aria-hidden="true"></div>
+<div class="code-area">
+<pre class="code-hl" aria-hidden="true"><code id="jsHl"></code></pre>
 <textarea class="code" id="jsText" spellcheck="false" aria-label="JavaScript"></textarea>
+</div>
+</div>
 </section>
 
 <section class="panel" id="panel-sitemap">
@@ -1198,6 +1373,30 @@ placeholder="追加するURLを入力（空のまま追加で空行）" aria-lab
 <span>▶ 再生中（表示専用）。星の動きなどの仕掛けが動きます。</span>
 <button type="button" id="playBackBtn">⏹ 編集に戻る</button>
 <button type="button" id="playReloadBtn" title="アニメーションを最初から見直します">↻ 最初から再生</button>
+</div>
+<div id="playSpeedBar" aria-label="再生の時間の速さ">
+<span>⏱ 時間の速さ</span>
+<button type="button" data-play-speed="1" class="on" title="ふつうの速さで進みます">1倍</button>
+<button type="button" data-play-speed="10" title="1秒で10秒進みます">10倍</button>
+<button type="button" data-play-speed="60" title="1秒で1分進みます">60倍</button>
+<button type="button" data-play-speed="3600" title="1秒で1時間進みます">3600倍</button>
+<button type="button" data-play-speed="10000" title="1秒で約2時間46分進みます">10000倍</button>
+<label>任意
+<input type="number" id="playSpeedNum" min="0.1" max="10000" step="0.1" value="1" aria-label="任意の倍率">
+倍
+</label>
+<button type="button" id="playSpeedApplyBtn" title="入力した倍率で進みます">適用</button>
+<button type="button" id="playPauseBtn" title="仮想の時計を止めます。もう一度押すと続きから進みます">⏸ 一時停止</button>
+<button type="button" id="playSpeedResetBtn" title="1倍に戻し、一時停止も解きます">1倍に戻す</button>
+<button type="button" id="playJumpHourBtn" title="仮想時刻を1時間進めて表示し直します">＋1時間</button>
+<button type="button" id="playJumpDayBtn" title="仮想時刻を1日進めて表示し直します">＋1日</button>
+<label>指定日時
+<input type="datetime-local" id="playJumpDateTime" aria-label="飛ぶ日時">
+</label>
+<button type="button" id="playJumpSetBtn" title="仮想時刻を指定した日時にして表示し直します">指定日時へ</button>
+<button type="button" id="playJumpNowBtn" title="今の仮想時刻を日時欄へ入れます">現在時刻を入れる</button>
+<span id="playSpeedStatus" role="status"></span>
+<span class="note">再生画面だけの仮想時刻です。保存されるファイルには影響しません。</span>
 </div>
 <iframe id="playFrame" title="再生プレビュー"></iframe>
 </section>
@@ -1513,7 +1712,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.19';
+var VERSION = 'Ver.20261212.1.21';
 
 var state = {
 mode: 'html',
@@ -1618,6 +1817,397 @@ return String(text)
 .replace(/</g, '&lt;')
 .replace(/>/g, '&gt;')
 .replace(/"/g, '&quot;');
+}
+
+/* ------------------------------------------------------------
+コードの色分けと行番号（Ver.20261212.1.20）
+言語職人と同じ仕組みです。入力欄の文字を透明にし、
+背後の表示へ色付きの同じ文字を重ねます。行番号は
+左端の欄へ1行ずつ並べ、入力欄のスクロールに合わせて
+動かします。色分けも行番号も表示だけのもので、
+入力欄の文字そのものには触りません。保存する時に
+使うのは入力欄の文字だけなので、色や行番号の情報は
+保存結果へ残りません。
+色の分類（CSSの tk-○○ と対応）：
+kw＝予約語、str＝文字列、com＝コメント、num＝数値、
+fn＝関数名、type＝型名、pre＝宣言行、
+tag＝HTMLタグ名、attr＝属性名・CSSプロパティ名
+正確さの考え方：色付けは字句解析（トークンへの
+切り分け）で行います。文字列やコメントを先に
+ひとかたまりとして切り取るので、その中にある
+if や for が予約語として誤って塗られることは
+ありません。ただし本格的な文法解析ではないため、
+珍しい書き方では色の付け方が実態とずれることが
+あります（あくまで見た目の補助です）。
+------------------------------------------------------------ */
+var HL_MAX_CHARS = 200000;
+function hlPush(toks, type, text) {
+if (!text) return;
+var last = toks[toks.length - 1];
+if (last && last.t === type) last.s += text;
+else toks.push({ t: type, s: text });
+}
+function hlIsIdStart(ch) {
+if (!ch) return false;
+return /[A-Za-z_$]/.test(ch) || ch.charCodeAt(0) > 127;
+}
+function hlIsIdChar(ch) {
+if (!ch) return false;
+return /[A-Za-z0-9_$]/.test(ch) || ch.charCodeAt(0) > 127;
+}
+function hlWordSet(list) {
+var o = {};
+list.split(' ').forEach(function (w) { if (w) o[w] = 1; });
+return o;
+}
+function hlScanNumber(code, i, toks) {
+var n = code.length, j = i;
+while (j < n) {
+var ch = code[j];
+if (/[0-9A-Za-z._]/.test(ch)) { j++; continue; }
+if ((ch === '+' || ch === '-') && j > i &&
+(code[j - 1] === 'e' || code[j - 1] === 'E')) { j++; continue; }
+break;
+}
+hlPush(toks, 'num', code.slice(i, j));
+return j;
+}
+function hlScanQuoted(code, i, toks, quote, multiLine) {
+var n = code.length, j = i + 1;
+while (j < n) {
+var ch = code[j];
+if (ch === '\\') { j += 2; continue; }
+if (ch === quote) { j++; break; }
+if (ch === '\n' && !multiLine) break;
+j++;
+}
+hlPush(toks, 'str', code.slice(i, j));
+return j;
+}
+function hlScanRegex(code, i, toks) {
+var n = code.length, j = i + 1, inClass = false;
+while (j < n) {
+var ch = code[j];
+if (ch === '\\') { j += 2; continue; }
+if (ch === '\n') break;
+if (ch === '[') inClass = true;
+else if (ch === ']') inClass = false;
+else if (ch === '/' && !inClass) { j++; break; }
+j++;
+}
+while (j < n && /[a-z]/.test(code[j])) j++;
+hlPush(toks, 'str', code.slice(i, j));
+return j;
+}
+var HL_JS_KW = hlWordSet('break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof new return super switch this throw try typeof var void while with yield let static await async of get set null undefined true false');
+var HL_JS_OPT = { kw: HL_JS_KW, charLit: true, tplStr: true, regex: true };
+function hlScanWord(code, i, toks, opt, holder) {
+var n = code.length, j = i;
+while (j < n && hlIsIdChar(code[j])) j++;
+var word = code.slice(i, j);
+var type = '';
+if (opt.kw && opt.kw[word]) type = 'kw';
+else if (opt.type && opt.type[word]) type = 'type';
+else if (opt.builtin && opt.builtin[word]) type = 'fn';
+else {
+var k = j;
+while (k < n && (code[k] === ' ' || code[k] === '\t')) k++;
+if (code[k] === '(') type = 'fn';
+else if (/[A-Z]/.test(word.charAt(0))) type = 'type';
+}
+hlPush(toks, type, word);
+if (holder) { holder.word = word; holder.type = type; }
+return j;
+}
+/* JavaScriptの字句解析。行コメント・ブロックコメント・
+文字列・テンプレート文字列・正規表現・数値・単語を
+切り分けます。文字列の中の // や、割り算の / を
+コメントや正規表現と取り違えないようにします */
+function hlScanCStyle(code, opt) {
+var toks = [];
+var i = 0, n = code.length;
+var onlyWs = true;
+var prevWord = '';
+var prevKind = 'start';
+while (i < n) {
+var c = code[i];
+if (c === '\n') { hlPush(toks, '', '\n'); i++; onlyWs = true; prevKind = 'nl'; prevWord = ''; continue; }
+if (c === ' ' || c === '\t' || c === '\r') { hlPush(toks, '', c); i++; continue; }
+if (opt.preproc && c === '#' && onlyWs) {
+var e1 = code.indexOf('\n', i); if (e1 < 0) e1 = n;
+hlPush(toks, 'pre', code.slice(i, e1));
+i = e1; onlyWs = false; prevKind = 'val'; prevWord = '';
+continue;
+}
+onlyWs = false;
+if (c === '/' && code[i + 1] === '/') {
+var e2 = code.indexOf('\n', i); if (e2 < 0) e2 = n;
+hlPush(toks, 'com', code.slice(i, e2));
+i = e2;
+continue;
+}
+if (c === '/' && code[i + 1] === '*') {
+var depth = 1, j = i + 2;
+while (j < n && depth > 0) {
+if (code[j] === '/' && code[j + 1] === '*') { if (opt.nestBlock) depth++; j += 2; }
+else if (code[j] === '*' && code[j + 1] === '/') { depth--; j += 2; }
+else j++;
+}
+hlPush(toks, 'com', code.slice(i, j));
+i = j;
+continue;
+}
+if (c === '"') { i = hlScanQuoted(code, i, toks, '"', false); prevKind = 'val'; prevWord = ''; continue; }
+if (c === '\'' && opt.charLit) { i = hlScanQuoted(code, i, toks, '\'', false); prevKind = 'val'; prevWord = ''; continue; }
+if (c === '`' && opt.tplStr) { i = hlScanQuoted(code, i, toks, '`', true); prevKind = 'val'; prevWord = ''; continue; }
+if (opt.regex && c === '/') {
+var canRe = prevKind === 'start' || prevKind === 'nl' || prevKind === 'op' ||
+(prevKind === 'word' && /^(return|typeof|case|in|of|new|delete|void)$/.test(prevWord));
+if (canRe) { i = hlScanRegex(code, i, toks); prevKind = 'val'; prevWord = ''; continue; }
+}
+if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(code[i + 1] || ''))) {
+i = hlScanNumber(code, i, toks);
+prevKind = 'val'; prevWord = '';
+continue;
+}
+if (hlIsIdStart(c)) {
+var holder = {};
+i = hlScanWord(code, i, toks, opt, holder);
+prevKind = 'word'; prevWord = holder.word || '';
+continue;
+}
+hlPush(toks, '', c);
+prevKind = (c === ')' || c === ']' || c === '}') ? 'val' : 'op';
+prevWord = '';
+i++;
+}
+return toks;
+}
+/* CSSの字句解析。コメント・文字列・プロパティ名・
+値の中の数値や色コード・関数名・@規則を分けます。
+セレクタ部分は基本的に通常の文字のままです */
+function hlScanCSS(code) {
+var toks = [];
+var i = 0, n = code.length;
+var depth = 0;
+var expectProp = false;
+var inValue = false;
+while (i < n) {
+var c = code[i];
+if (c === '/' && code[i + 1] === '*') {
+var e = code.indexOf('*/', i + 2); if (e < 0) e = n; else e += 2;
+hlPush(toks, 'com', code.slice(i, e));
+i = e; continue;
+}
+if (c === '"' || c === '\'') { i = hlScanQuoted(code, i, toks, c, false); continue; }
+if (c === '{') { depth++; expectProp = depth > 0; inValue = false; hlPush(toks, '', c); i++; continue; }
+if (c === '}') { depth--; expectProp = false; inValue = false; hlPush(toks, '', c); i++; continue; }
+if (c === ';') { if (depth > 0) { expectProp = true; inValue = false; } hlPush(toks, '', c); i++; continue; }
+if (c === ':') { if (expectProp) { inValue = true; expectProp = false; } hlPush(toks, '', c); i++; continue; }
+if (c === '@' && hlIsIdStart(code[i + 1])) {
+var j1 = i + 1;
+while (j1 < n && (hlIsIdChar(code[j1]) || code[j1] === '-')) j1++;
+hlPush(toks, 'kw', code.slice(i, j1));
+i = j1; continue;
+}
+if (c === '#' && inValue) {
+var j2 = i + 1;
+while (j2 < n && /[0-9A-Fa-f]/.test(code[j2])) j2++;
+if (j2 > i + 1) { hlPush(toks, 'num', code.slice(i, j2)); i = j2; continue; }
+}
+if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(code[i + 1] || ''))) {
+var j3 = i;
+while (j3 < n && /[0-9A-Za-z._%]/.test(code[j3])) j3++;
+hlPush(toks, 'num', code.slice(i, j3));
+i = j3; continue;
+}
+if (hlIsIdStart(c) || (c === '-' && hlIsIdStart(code[i + 1]))) {
+var j4 = i;
+if (code[j4] === '-') j4++;
+while (j4 < n && (hlIsIdChar(code[j4]) || code[j4] === '-')) j4++;
+var word = code.slice(i, j4);
+var type = '';
+if (expectProp) {
+var k = j4;
+while (k < n && (code[k] === ' ' || code[k] === '\t')) k++;
+if (code[k] === ':') type = 'attr';
+} else if (inValue && code[j4] === '(') type = 'fn';
+hlPush(toks, type, word);
+i = j4; continue;
+}
+hlPush(toks, '', c); i++;
+}
+return toks;
+}
+/* 1つのタグ（< から > まで）の読み取り。タグ名・
+属性名・属性値を分類します。戻り値の opened は、
+閉じタグでなく自分で閉じてもいない開始タグの時、
+そのタグ名（小文字）です */
+function hlScanTag(code, i, toks) {
+var n = code.length, j = i;
+hlPush(toks, '', '<'); j++;
+var closing = false;
+if (code[j] === '/') { hlPush(toks, '', '/'); j++; closing = true; }
+var nameStart = j;
+while (j < n && /[A-Za-z0-9-]/.test(code[j])) j++;
+var name = code.slice(nameStart, j);
+hlPush(toks, 'tag', name);
+var selfClose = false;
+var afterEq = false;
+while (j < n) {
+var c = code[j];
+if (c === '>') { hlPush(toks, '', '>'); j++; break; }
+if (c === '/' && code[j + 1] === '>') { hlPush(toks, '', '/>'); j += 2; selfClose = true; break; }
+if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { hlPush(toks, '', c); j++; continue; }
+if (c === '=') { hlPush(toks, '', '='); j++; afterEq = true; continue; }
+if (c === '"' || c === '\'') { j = hlScanQuoted(code, j, toks, c, false); afterEq = false; continue; }
+var a0 = j;
+while (j < n && /[^\s=>\/]/.test(code[j])) j++;
+if (j === a0) { hlPush(toks, '', c); j++; continue; }
+hlPush(toks, afterEq ? 'str' : 'attr', code.slice(a0, j));
+afterEq = false;
+}
+return { next: j, opened: (!closing && !selfClose) ? name.toLowerCase() : null };
+}
+/* HTMLの字句解析。タグ名・属性名・属性値・コメントを
+分けます。style の中身はCSSとして、script の中身は
+JavaScriptとして、それぞれの字句解析に渡します。
+閉じタグの文字列は組み立てて作ります。直書きすると
+このスクリプト自体がそこで終わりと誤解されるためです */
+function hlScanWeb(code) {
+var toks = [];
+var lower = code.toLowerCase();
+var i = 0, n = code.length;
+var inner = null;
+while (i < n) {
+if (inner) {
+var closeTag = '<' + '/' + (inner === 'css' ? 'style' : 'script');
+var idx = lower.indexOf(closeTag, i);
+var end = idx < 0 ? n : idx;
+var chunk = code.slice(i, end);
+var sub = inner === 'css' ? hlScanCSS(chunk) : hlScanCStyle(chunk, HL_JS_OPT);
+for (var s = 0; s < sub.length; s++) hlPush(toks, sub[s].t, sub[s].s);
+i = end;
+inner = null;
+continue;
+}
+var c = code[i];
+if (c === '<' && code[i + 1] === '!' && code[i + 2] === '-' && code[i + 3] === '-') {
+var e = code.indexOf('--' + '>', i + 4); if (e < 0) e = n; else e += 3;
+hlPush(toks, 'com', code.slice(i, e));
+i = e; continue;
+}
+if (c === '<' && code[i + 1] === '!') {
+var e2 = code.indexOf('>', i); if (e2 < 0) e2 = n; else e2 += 1;
+hlPush(toks, 'pre', code.slice(i, e2));
+i = e2; continue;
+}
+var nx = code[i + 1] === '/' ? code[i + 2] : code[i + 1];
+if (c === '<' && nx && /[A-Za-z]/.test(nx)) {
+var res = hlScanTag(code, i, toks);
+i = res.next;
+if (res.opened === 'style') inner = 'css';
+else if (res.opened === 'script') inner = 'js';
+continue;
+}
+hlPush(toks, '', c); i++;
+}
+return toks;
+}
+function hlTokenize(code, mode) {
+if (mode === 'css') return hlScanCSS(code);
+if (mode === 'js') return hlScanCStyle(code, HL_JS_OPT);
+return hlScanWeb(code);
+}
+function hlTokensHtml(toks) {
+var html = '';
+for (var a = 0; a < toks.length; a++) {
+var esc = escapeHtml(toks[a].s);
+html += toks[a].t ? '<span class="tk-' + toks[a].t + '">' + esc + '</span>' : esc;
+}
+if (html === '') html = ' ';
+return html;
+}
+/* ------------------------------------------------------------
+色分け表示と行番号の描き直し
+・入力のたびに描き直します（inputイベント）。
+・タブ切替や検索・置換など、入力欄の文字をプログラム
+  から書き換える場面では input が飛ばないこともある
+  ため、0.35秒ごとの見回りでも文字の変化を拾います。
+・スクロールは入力欄に合わせて、背後の色付き表示と
+  行番号欄を同じ位置へ動かします。
+・描き直しに失敗した時は、色分けを外して単色表示に
+  落とします（文字が見えなくなる事故を防ぐため）。
+  行番号だけは失敗しても描き直します。
+------------------------------------------------------------ */
+var HL_EDITORS = [
+{ areaId: 'sourceText', hlId: 'sourceHl', lnId: 'sourceLn', mode: 'web' },
+{ areaId: 'cssText', hlId: 'cssHl', lnId: 'cssLn', mode: 'css' },
+{ areaId: 'jsText', hlId: 'jsHl', lnId: 'jsLn', mode: 'js' }
+];
+var hlLastValue = {};
+function hlPaintOne(ed) {
+var area = $(ed.areaId);
+if (!area) return;
+var wrap = area.parentNode && area.parentNode.parentNode;
+var code = $(ed.hlId);
+var gutter = $(ed.lnId);
+var text = area.value;
+/* 行番号：1行ずつ div を並べます。空の行も1つ分
+数えるので、入力欄の行数と必ず一致します。
+桁数で欄の幅を変えます（3桁まで40px、4桁52px、
+5桁以上68px）。幅が変わっても、入力欄の文字位置は
+動きません（欄は入力欄の外側にあるため） */
+if (gutter) {
+var count = text.split('\n').length;
+var ghtml = '';
+for (var i = 1; i <= count; i++) ghtml += '<div>' + i + '</div>';
+gutter.innerHTML = ghtml;
+gutter.style.width = count >= 10000 ? '68px' : count >= 1000 ? '52px' : '40px';
+}
+if (!code) { hlLastValue[ed.areaId] = text; return; }
+if (text.length > HL_MAX_CHARS) {
+if (wrap) wrap.classList.remove('hl-on');
+code.innerHTML = '';
+hlLastValue[ed.areaId] = text;
+return;
+}
+try {
+code.innerHTML = hlTokensHtml(hlTokenize(text, ed.mode));
+if (wrap) wrap.classList.add('hl-on');
+} catch (e) {
+if (wrap) wrap.classList.remove('hl-on');
+code.innerHTML = '';
+}
+hlLastValue[ed.areaId] = text;
+hlSyncScroll(area);
+}
+function hlSyncScroll(area) {
+var wrap = area.parentNode && area.parentNode.parentNode;
+if (!wrap) return;
+var pre = wrap.querySelector('.code-hl');
+var gutter = wrap.querySelector('.code-gutter');
+if (pre) { pre.scrollTop = area.scrollTop; pre.scrollLeft = area.scrollLeft; }
+if (gutter) gutter.scrollTop = area.scrollTop;
+}
+function hlPaintAll() {
+HL_EDITORS.forEach(function (ed) { hlPaintOne(ed); });
+}
+function hlInitCodeEditors() {
+HL_EDITORS.forEach(function (ed) {
+var area = $(ed.areaId);
+if (!area) return;
+hlLastValue[ed.areaId] = '\u0000';
+area.addEventListener('input', function () { hlPaintOne(ed); });
+area.addEventListener('scroll', function () { hlSyncScroll(area); });
+hlPaintOne(ed);
+});
+setInterval(function () {
+HL_EDITORS.forEach(function (ed) {
+var area = $(ed.areaId);
+if (area && area.value !== hlLastValue[ed.areaId]) hlPaintOne(ed);
+});
+}, 350);
 }
 
 /* ------------------------------------------------------------
@@ -2630,6 +3220,7 @@ if (lh > 0) lineHeight = lh;
 } catch (e) {}
 area.scrollTop = Math.max(0,
 line * lineHeight - area.clientHeight / 3);
+hlSyncScroll(area);
 }
 
 
@@ -4155,7 +4746,9 @@ $('panel-' + name).className = 'panel' + (name === tab? ' active': '');
 });
 if (tab !== 'play') {
 /* 再生を止める（アニメーションやscriptを止めて、
-ボタンの表示を「▶ 再生」に戻す） */
+ボタンの表示を「▶ 再生」に戻す）。
+速度も1倍・停止なしに戻します */
+resetPlayState();
 var playFrame = $('playFrame');
 if (playFrame.getAttribute('srcdoc') !== null) playFrame.removeAttribute('srcdoc');
 $('playBtn').textContent = '▶ 再生';
@@ -4206,6 +4799,7 @@ renderJsList();
 updateLinkBar();
 updateCodeSearchTarget();
 scheduleAutosave();
+hlPaintAll();
 if (tab === 'source' && pendingSource) {
 revealSourceSelection(pendingSource.start, pendingSource.end);
 setStatus(pendingSource.label ?
@@ -4223,6 +4817,411 @@ scriptが動く状態を表示専用で確認できます。
 編集側の状態には触らないので、「編集に戻る」で
 戻っても編集内容はそのまま残ります。
 ------------------------------------------------------------ */
+
+/* 再生の時間の速さ（Ver.20261212.1.21）
+再生を止めるとここは1倍・停止なしに戻ります。
+保存するファイルには仮想時計は入りません。
+playSpeed … 今の倍率（0.1〜10000）
+playPaused … 一時停止中かどうか
+playVirtualStart … 次に開く再生の仮想時刻
+（ミリ秒。0の時は開いた時の現実の時刻） */
+var playSpeed = 1;
+var playPaused = false;
+var playVirtualStart = 0;
+var playStatusTimer = null;
+
+/* 再生用iframeへ入れる仮想時計のscriptを作る。
+仕組み：iframeの中で Date / Date.now /
+performance.now / setTimeout / setInterval /
+requestAnimationFrame を、仮想時刻で動く
+差し替え版に取り替えます。ページ側のscriptは
+頭（<head>の最初）に入れるので、ページの
+scriptが動く前に差し替えが済んでいます。
+・new Date() と Date.now() は仮想時刻を返す
+・setTimeout / setInterval の待ち時間は
+　倍率で割る（60倍なら60分の1の待ち時間）。
+　ただし忙しくなりすぎないよう最短16ms。
+　一時停止中は、intervalは空振りし、
+　timeoutは止まっている間だけ先送りする
+・performance.now() は再生開始からの
+　仮想の経過ミリ秒を返す
+・__henshuVirtual で外（編集職人本体）から
+　速度・停止・今の仮想時刻を操作できる
+引数で渡す値（__PLAY_SPEED__ 等）は
+組み立て時に数字へ置き換えます。 */
+function buildPlayShimScript() {
+var lines = [
+'(function () {',
+'var RealDate = window.Date;',
+'var realNow = RealDate.now;',
+'var realSetTimeout = window.setTimeout.bind(window);',
+'var realSetInterval = window.setInterval.bind(window);',
+'var realClearTimeout = window.clearTimeout.bind(window);',
+'var realClearInterval = window.clearInterval.bind(window);',
+'var realRAF = window.requestAnimationFrame ?',
+'window.requestAnimationFrame.bind(window) : null;',
+'var realCancelRAF = window.cancelAnimationFrame ?',
+'window.cancelAnimationFrame.bind(window) : null;',
+'var speed = __PLAY_SPEED__;',
+'var paused = __PLAY_PAUSED__;',
+'var baseReal = realNow();',
+'var baseVirtual = __PLAY_START__;',
+'var frozenAt = baseVirtual;',
+'function virtualNowMs() {',
+'if (paused) return frozenAt;',
+'return baseVirtual + (realNow() - baseReal) * speed;',
+'}',
+'function virtualPerfMs() {',
+'return virtualNowMs() - baseVirtual;',
+'}',
+'function reanchor() {',
+'baseVirtual = virtualNowMs();',
+'baseReal = realNow();',
+'}',
+'/* new Date() は仮想時刻、引数付きはそのまま */',
+'function VirtualDate(y, mo, d, h, mi, s, ms) {',
+'var inst;',
+'if (arguments.length === 0) inst = new RealDate(virtualNowMs());',
+'else if (arguments.length === 1) inst = new RealDate(y);',
+'else if (arguments.length === 2) inst = new RealDate(y, mo);',
+'else if (arguments.length === 3) inst = new RealDate(y, mo, d);',
+'else if (arguments.length === 4) inst = new RealDate(y, mo, d, h);',
+'else if (arguments.length === 5) inst = new RealDate(y, mo, d, h, mi);',
+'else if (arguments.length === 6) inst = new RealDate(y, mo, d, h, mi, s);',
+'else inst = new RealDate(y, mo, d, h, mi, s, ms);',
+'if (!(this instanceof VirtualDate)) return inst.toString();',
+'return inst;',
+'}',
+'VirtualDate.prototype = RealDate.prototype;',
+'VirtualDate.now = function () { return virtualNowMs(); };',
+'VirtualDate.parse = RealDate.parse;',
+'VirtualDate.UTC = RealDate.UTC;',
+'window.Date = VirtualDate;',
+'try {',
+'if (window.performance) {',
+'window.performance.now = function () { return virtualPerfMs(); };',
+'}',
+'} catch (e) {}',
+'/* 待ち時間を倍率で割る。最短16ms、上限は約24日 */',
+'function scaledDelay(d) {',
+'d = Number(d) || 0;',
+'if (d < 0) d = 0;',
+'var v = d / speed;',
+'if (speed > 1 && v > 0 && v < 16) v = 16;',
+'if (v > 2147483647) v = 2147483647;',
+'return v;',
+'}',
+'/* タイマーの管理。速度変更時に作り直せるよう、',
+'元の関数と待ち時間を覚えておきます。',
+'返す番号は編集職人側の管理番号で、',
+'clearTimeout / clearInterval はその番号で',
+'今の本物の番号を引いて止めます */',
+'var timerSeq = 0;',
+'var timers = {};',
+'function makeFire(entry) {',
+'return function () {',
+'if (entry.kind === "timeout") {',
+'if (paused) {',
+'entry.realId = realSetTimeout(makeFire(entry), 100);',
+'return;',
+'}',
+'delete timers[entry.token];',
+'entry.fn.apply(window, entry.args);',
+'} else {',
+'if (paused) return;',
+'entry.fn.apply(window, entry.args);',
+'}',
+'};',
+'}',
+'function scheduleEntry(entry) {',
+'entry.realId = entry.kind === "timeout" ?',
+'realSetTimeout(makeFire(entry), scaledDelay(entry.delay)) :',
+'realSetInterval(makeFire(entry), scaledDelay(entry.delay));',
+'}',
+'function rescheduleAll() {',
+'Object.keys(timers).forEach(function (k) {',
+'var e = timers[k];',
+'if (e.kind === "timeout") realClearTimeout(e.realId);',
+'else realClearInterval(e.realId);',
+'scheduleEntry(e);',
+'});',
+'}',
+'window.setTimeout = function (fn, delay) {',
+'var args = Array.prototype.slice.call(arguments, 2);',
+'if (typeof fn !== "function") {',
+'return realSetTimeout(fn, scaledDelay(delay));',
+'}',
+'var entry = { kind: "timeout", fn: fn, delay: delay,',
+'args: args, token: ++timerSeq };',
+'timers[entry.token] = entry;',
+'scheduleEntry(entry);',
+'return entry.token;',
+'};',
+'window.setInterval = function (fn, delay) {',
+'var args = Array.prototype.slice.call(arguments, 2);',
+'if (typeof fn !== "function") {',
+'return realSetInterval(fn, scaledDelay(delay));',
+'}',
+'var entry = { kind: "interval", fn: fn, delay: delay,',
+'args: args, token: ++timerSeq };',
+'timers[entry.token] = entry;',
+'scheduleEntry(entry);',
+'return entry.token;',
+'};',
+'function clearVirtualTimer(token) {',
+'var e = timers[token];',
+'if (e) {',
+'if (e.kind === "timeout") realClearTimeout(e.realId);',
+'else realClearInterval(e.realId);',
+'delete timers[token];',
+'return;',
+'}',
+'realClearTimeout(token);',
+'realClearInterval(token);',
+'}',
+'window.clearTimeout = clearVirtualTimer;',
+'window.clearInterval = clearVirtualTimer;',
+'/* requestAnimationFrame は一時停止中は',
+'コールバックを呼ばずに次枠へ回します */',
+'var rafSeq = 0;',
+'var rafMap = {};',
+'if (realRAF) {',
+'window.requestAnimationFrame = function (cb) {',
+'var token = ++rafSeq;',
+'function frame() {',
+'if (paused) { rafMap[token] = realRAF(frame); return; }',
+'delete rafMap[token];',
+'cb(virtualPerfMs());',
+'}',
+'rafMap[token] = realRAF(frame);',
+'return token;',
+'};',
+'window.cancelAnimationFrame = function (token) {',
+'if (rafMap[token] !== undefined) {',
+'realCancelRAF(rafMap[token]);',
+'delete rafMap[token];',
+'return;',
+'}',
+'realCancelRAF(token);',
+'};',
+'}',
+'/* 外（編集職人本体）からの操作口 */',
+'window.__henshuVirtual = {',
+'now: function () { return virtualNowMs(); },',
+'getSpeed: function () { return speed; },',
+'isPaused: function () { return paused; },',
+'setSpeed: function (v) {',
+'v = Number(v);',
+'if (!isFinite(v) || v <= 0) v = 1;',
+'v = Math.min(10000, Math.max(0.1, v));',
+'reanchor();',
+'speed = v;',
+'rescheduleAll();',
+'return speed;',
+'},',
+'pause: function () {',
+'if (!paused) { frozenAt = virtualNowMs(); paused = true; }',
+'},',
+'resume: function () {',
+'if (paused) {',
+'paused = false;',
+'baseVirtual = frozenAt;',
+'baseReal = realNow();',
+'rescheduleAll();',
+'}',
+'},',
+'jump: function (ms) {',
+'reanchor();',
+'baseVirtual += ms;',
+'frozenAt = baseVirtual;',
+'}',
+'};',
+'})();'
+];
+var code = lines.join('\n');
+code = code.replace(/__PLAY_SPEED__/g, String(playSpeed));
+code = code.replace(/__PLAY_PAUSED__/g, playPaused ? 'true' : 'false');
+code = code.replace(/__PLAY_START__/g,
+String(playVirtualStart > 0 ? playVirtualStart : Date.now()));
+return '<scr' + 'ipt>\n' + code + '\n</scr' + 'ipt>';
+}
+
+/* 再生用のHTMLを組み立てる。保存用の
+assembleHTML() とは別で、こちらだけ
+<head>の最初へ仮想時計を差し込みます。
+保存されるファイルへ仮想時計は入りません */
+function assemblePlayHTML() {
+var html = assembleHTML();
+var shim = buildPlayShimScript();
+var head = html.match(/<head[^>]*>/i);
+if (head) {
+var at = html.indexOf(head[0]) + head[0].length;
+return html.slice(0, at) + '\n' + shim + html.slice(at);
+}
+var tag = html.match(/<html[^>]*>/i);
+if (tag) {
+var pos = html.indexOf(tag[0]) + tag[0].length;
+return html.slice(0, pos) + '\n' + shim + html.slice(pos);
+}
+return shim + '\n' + html;
+}
+
+/* 再生中iframeの仮想時計（なければ null）。
+srcdocは同一生成元なので直接読めます */
+function playFrameVirtual() {
+try {
+var f = $('playFrame');
+var w = f && f.contentWindow;
+return (w && w.__henshuVirtual) || null;
+} catch (e) {
+return null;
+}
+}
+
+/* 今の仮想時刻（ミリ秒）。読めなければ現実の時刻 */
+function readPlayVirtualNow() {
+var v = playFrameVirtual();
+if (v) {
+try { return v.now(); } catch (e) {}
+}
+return Date.now();
+}
+
+/* 速度バーの表示（選んだ倍率の色・入力欄・
+一時停止ボタンの文字・仮想時刻の表示）を整える */
+function updatePlaySpeedUI() {
+var btns = document.querySelectorAll(
+'#playSpeedBar [data-play-speed]');
+Array.prototype.forEach.call(btns, function (b) {
+b.classList.toggle('on',
+!playPaused &&
+Number(b.getAttribute('data-play-speed')) === playSpeed);
+});
+var num = $('playSpeedNum');
+if (num) num.value = String(playSpeed);
+var pb = $('playPauseBtn');
+if (pb) pb.textContent = playPaused ? '▶ 再開' : '⏸ 一時停止';
+updatePlaySpeedStatus();
+}
+
+/* 仮想時刻の表示を更新する */
+function updatePlaySpeedStatus() {
+var el = $('playSpeedStatus');
+if (!el) return;
+if (state.tab !== 'play') {
+el.textContent = '';
+return;
+}
+var v = playFrameVirtual();
+var label;
+if (playPaused) label = '一時停止中';
+else if (playSpeed === 1) label = '通常速度';
+else label = playSpeed + '倍で早送り中';
+var nowMs = v ? v.now() : (playVirtualStart || Date.now());
+var d = new Date(nowMs);
+el.textContent = '仮想時刻 ' + d.toLocaleString('ja-JP') +
+'（' + label + '）';
+}
+
+function startPlayStatusTimer() {
+stopPlayStatusTimer();
+playStatusTimer = setInterval(updatePlaySpeedStatus, 250);
+}
+
+function stopPlayStatusTimer() {
+if (playStatusTimer) {
+clearInterval(playStatusTimer);
+playStatusTimer = null;
+}
+}
+
+/* 速度・停止を1倍・停止なしに戻し、表示も整える。
+再生を止める時（編集に戻る時）に呼ぶので、
+次に再生を開く時は必ず通常速度から始まります */
+function resetPlayState() {
+playSpeed = 1;
+playPaused = false;
+playVirtualStart = 0;
+stopPlayStatusTimer();
+updatePlaySpeedUI();
+}
+
+/* 倍率を変える。再生中ならiframeの仮想時計へ
+その場で伝え、開き直さずに速さが変わります */
+function setPlaySpeed(v) {
+v = Number(v);
+if (!isFinite(v) || v <= 0) v = 1;
+v = Math.min(10000, Math.max(0.1, v));
+playSpeed = Math.round(v * 10) / 10;
+playPaused = false;
+var virt = playFrameVirtual();
+if (virt) {
+try {
+virt.setSpeed(playSpeed);
+virt.resume();
+} catch (e) {}
+}
+updatePlaySpeedUI();
+setStatus(playSpeed === 1 ?
+'通常速度で再生中です' :
+'仮想時刻を' + playSpeed + '倍で進めています');
+}
+
+/* 一時停止／再開を切り替える */
+function togglePlayPause() {
+playPaused = !playPaused;
+var virt = playFrameVirtual();
+if (virt) {
+try {
+if (playPaused) virt.pause();
+else virt.resume();
+} catch (e) {}
+}
+updatePlaySpeedUI();
+setStatus(playPaused ?
+'一時停止中です（仮想の時計が止まっています）' :
+'再生を再開しました');
+}
+
+/* 仮想時刻だけを指定ミリ秒進めて表示し直す。
+カレンダーなど読み込み時に1回だけ時刻を
+読む部品も、進んだ日付で見られます */
+function jumpPlayTime(ms) {
+if (state.tab !== 'play') return;
+reloadPlay(readPlayVirtualNow() + ms);
+}
+
+/* datetime-local欄用の「YYYY-MM-DDTHH:mm」を作る。
+現地時刻で作るので、欄に入れた日時と
+表示される仮想時刻がずれません */
+function toLocalInputValue(ms) {
+var d = new Date(ms);
+function p(n) { return (n < 10 ? '0' : '') + n; }
+return d.getFullYear() + '-' + p(d.getMonth() + 1) +
+'-' + p(d.getDate()) + 'T' + p(d.getHours()) +
+':' + p(d.getMinutes());
+}
+
+/* 指定した日時へ仮想時刻を飛ばして表示し直す。
+カレンダーや誕生日・季節の表示など、
+特定の日付で見たい時の確認に使います。
+一時停止中なら、飛んだ時刻で止まったままです */
+function jumpPlayToDateTime() {
+if (state.tab !== 'play') return;
+var input = $('playJumpDateTime');
+var value = input ? input.value : '';
+if (!value) {
+setStatus('飛ぶ日時を入れてください');
+return;
+}
+var ms = new Date(value).getTime();
+if (!isFinite(ms)) {
+setStatus('日時の読み取りができませんでした');
+return;
+}
+reloadPlay(ms);
+}
+
 function startPlay() {
 if (state.mode === 'sitemap') return;
 if (state.tab === 'play') {
@@ -4230,16 +5229,21 @@ stopPlay();
 return;
 }
 state.prevTab = state.tab;
+resetPlayState();
+playVirtualStart = Date.now();
 /* ソースタブからの場合は、switchTabの中で
 ソースの編集が本文側へ反映されてから再生します */
 switchTab('play');
-$('playFrame').srcdoc = assembleHTML();
+$('playFrame').srcdoc = assemblePlayHTML();
 applyPreviewWidth();
 $('playBtn').textContent = '⏹ 編集に戻る';
+startPlayStatusTimer();
+updatePlaySpeedUI();
 setStatus('再生中です（表示専用）');
 }
 
 function stopPlay() {
+resetPlayState();
 switchTab(state.prevTab || 'body');
 setStatus('編集に戻りました');
 }
@@ -4263,13 +5267,18 @@ f.style.boxShadow = '';
 });
 }
 
-/* アニメーションを最初から見直す */
-function reloadPlay() {
+/* アニメーションを最初から見直す。
+仮想時刻は今の進んだ時刻を引き継ぐので、
+早送りで進んだ日付のまま見直せます。
+jumpPlayTime からは進めた時刻を渡します */
+function reloadPlay(explicitStart) {
 if (state.tab !== 'play') return;
+playVirtualStart = explicitStart ||
+readPlayVirtualNow() || Date.now();
 var playFrame = $('playFrame');
 playFrame.removeAttribute('srcdoc');
 setTimeout(function () {
-if (state.tab === 'play') playFrame.srcdoc = assembleHTML();
+if (state.tab === 'play') playFrame.srcdoc = assemblePlayHTML();
 }, 30);
 }
 
@@ -8414,6 +9423,7 @@ return ok;
 }
 
 function bindUI() {
+hlInitCodeEditors();
 var tabButtons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(tabButtons, function (btn) {
 btn.addEventListener('click', function () {
@@ -8800,7 +9810,40 @@ applyPreviewWidth();
 /* 再生ボタン */
 $('playBtn').addEventListener('click', startPlay);
 $('playBackBtn').addEventListener('click', stopPlay);
-$('playReloadBtn').addEventListener('click', reloadPlay);
+$('playReloadBtn').addEventListener('click', function () { reloadPlay(); });
+
+/* 再生の時間の速さ（Ver.20261212.1.21） */
+Array.prototype.forEach.call(
+document.querySelectorAll('#playSpeedBar [data-play-speed]'),
+function (btn) {
+btn.addEventListener('click', function () {
+setPlaySpeed(btn.getAttribute('data-play-speed'));
+});
+});
+$('playSpeedApplyBtn').addEventListener('click', function () {
+setPlaySpeed($('playSpeedNum').value);
+});
+$('playSpeedNum').addEventListener('keydown', function (e) {
+if (e.key === 'Enter') setPlaySpeed($('playSpeedNum').value);
+});
+$('playPauseBtn').addEventListener('click', togglePlayPause);
+$('playSpeedResetBtn').addEventListener('click', function () {
+setPlaySpeed(1);
+});
+$('playJumpHourBtn').addEventListener('click', function () {
+jumpPlayTime(3600 * 1000);
+});
+$('playJumpDayBtn').addEventListener('click', function () {
+jumpPlayTime(24 * 3600 * 1000);
+});
+$('playJumpSetBtn').addEventListener('click', jumpPlayToDateTime);
+$('playJumpDateTime').addEventListener('keydown', function (e) {
+if (e.key === 'Enter') jumpPlayToDateTime();
+});
+$('playJumpNowBtn').addEventListener('click', function () {
+var input = $('playJumpDateTime');
+if (input) input.value = toLocalInputValue(readPlayVirtualNow());
+});
 
 /* ページ設定 */
 $('pageBtn').addEventListener('click', openPageModal);
@@ -10448,6 +11491,7 @@ version: VERSION,
 loadHTMLText: loadHTMLText,
 getSavedHTML: assembleHTML,
 switchTab: switchTab,
+refreshCodeHighlight: hlPaintAll,
 startPlay: startPlay,
 loadSitemapText: function (text, fileName) {
 var parsed = parseSitemap(text);
