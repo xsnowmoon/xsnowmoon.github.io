@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.8
+編集職人 Ver.20261212.1.9
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -646,7 +646,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.8</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.9</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -825,6 +825,9 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 </select>
 <select id="fontSizeSelect" title="文字サイズ">
 <option value="">文字サイズ</option>
+<option value="1px">1</option>
+<option value="2px">2</option>
+<option value="3px">3</option>
 <option value="4px">4</option>
 <option value="5px">5</option>
 <option value="6px">6</option>
@@ -1079,7 +1082,7 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.8';
+var VERSION = 'Ver.20261212.1.9';
 
 var state = {
 mode: 'html',
@@ -3001,19 +3004,54 @@ if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
 setStatus('文字を選択してからサイズを選んでください');
 return;
 }
-/* styleWithCSS付きのfontSizeをまず試す */
-if (exec('fontSize', px)) return;
-/* 駄目ならspanで包む */
+/* execCommand('fontSize')は1〜7の段階指定しか受け付けず、
+   '4px'のような値を渡すと段階4（大きめ）になってしまうため使わない。
+   選択範囲をfont-size付きspanで包んで差し替える（insertHTMLなので
+   ブラウザのundoも効く）。リンクの中の文字にもそのまま効く。 */
 var range = sel.getRangeAt(0);
-var span = editorDoc.createElement('span');
-span.style.fontSize = px;
-try {
-range.surroundContents(span);
-} catch (e) {
-span.appendChild(range.extractContents());
-range.insertNode(span);
-}
+/* 既にサイズ指定span全体を選択している時は、そのspanの
+   サイズを書き換えるだけにする（spanが入れ子に増えない） */
+var anc = range.commonAncestorContainer;
+var ancEl = anc.nodeType === 1 ? anc : anc.parentNode;
+while (ancEl && ancEl !== editorDoc.body) {
+if (ancEl.tagName === 'SPAN' && ancEl.style &&
+ancEl.style.fontSize &&
+ancEl.textContent === range.toString()) {
+ancEl.style.fontSize = px;
 saveRange();
+markDirty();
+return;
+}
+ancEl = ancEl.parentNode;
+}
+var box = editorDoc.createElement('div');
+box.appendChild(range.cloneContents());
+/* 中に残っている古い文字サイズ指定を外し、新しいサイズを効かせる */
+Array.prototype.forEach.call(box.querySelectorAll('*'), function (el) {
+if (el.style) el.style.fontSize = '';
+if (el.tagName === 'FONT') el.removeAttribute('size');
+if (el.getAttribute && el.getAttribute('style') === '') {
+el.removeAttribute('style');
+}
+});
+var marker = 'henshu-fontsize-' + Date.now();
+var html = '<span data-henshu-marker="' + marker +
+'" style="font-size:' + px + '">' + box.innerHTML + '</span>';
+if (!insertHTMLAtSelection(html)) {
+setStatus('文字サイズを適用できませんでした');
+return;
+}
+/* 差し替えた範囲を選択し直し、続けてサイズを変えられるようにする */
+var span = editorDoc.querySelector(
+'[data-henshu-marker="' + marker + '"]');
+if (span) {
+span.removeAttribute('data-henshu-marker');
+var newRange = editorDoc.createRange();
+newRange.selectNodeContents(span);
+sel.removeAllRanges();
+sel.addRange(newRange);
+saveRange();
+}
 markDirty();
 }
 
