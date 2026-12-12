@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.6
+編集職人 Ver.20261212.1.7
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -30,6 +30,15 @@ JavaScriptタブの編集は保存結果へ反映します。
 ・sitemap.xmlを開くとURL一覧画面に切り替わり、
 追加・削除・並び替え・重複チェックができます。
 保存は正しいsitemap.xml形式で書き出します。
+・選択範囲（見出しから中身まで）を details の
+折りたたみに変換／解除できます。見出しだけを
+押して実行すると、次の見出しの手前までを
+自動で対象にします。
+・ブロック（区分・項目・ボタン等）を選んで
+移動・複製・削除・幅・余白・色・文字の変更が
+できます。非表示の要素も編集画面では破線枠で
+表示するので、レイアウト全体を触れます。
+（表示用の印は保存結果には入りません）
 -->
 <style>
 /* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
@@ -574,6 +583,21 @@ margin-bottom: 6px; white-space: nowrap;
 #sideMenu .menu-label {
 display: block; font-size: 12px; color: #93a3c8; margin: 8px 2px 3px;
 }
+#sideMenu input[type="text"] {
+display: block; width: 100%; box-sizing: border-box;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 8px 10px; font-size: 14px; margin-bottom: 6px;
+}
+#sideMenu input[type="color"] {
+width: 46px; height: 28px; padding: 1px; vertical-align: middle;
+background: #0a1147; border: 1px solid #46579f;
+border-radius: 7px; cursor: pointer; margin-left: 6px;
+}
+#blockTargetLabel {
+font-size: 12px; color: #ffd98a; margin: 0 2px 7px;
+word-break: break-all; line-height: 1.5;
+}
 #sideMenu .tabs { flex-direction: column; padding: 0; gap: 6px; }
 #sideMenu .tabs button {
 border: 1px solid #46579f; border-radius: 7px;
@@ -619,7 +643,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.6</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.7</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -669,6 +693,55 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option value="links">リンク集</option>
 <option value="event">イベント案内</option>
 </select>
+<button type="button" id="foldSelectionBtn" title="見出しから中身までを選択して押すと、折りたたみにします">▶ 折りたたみ化</button>
+<button type="button" id="unfoldBtn" title="カーソルがある折りたたみを解除します">▽ 折りたたみ解除</button>
+</div>
+
+<div class="menu-group">
+<div class="menu-title">🧱 ブロック・レイアウト</div>
+<div id="blockTargetLabel">対象：未選択（本文を押す）</div>
+<button type="button" id="blockParentBtn" title="対象を1つ外側のブロックに広げます">⬆ 親ブロックを選ぶ</button>
+<button type="button" id="blockChildBtn" title="対象を広げる前のブロックに戻します">⬇ 子ブロックに戻る</button>
+<button type="button" id="blockUpBtn" title="対象ブロックを1つ上へ移動します">↑ ブロックを上へ</button>
+<button type="button" id="blockDownBtn" title="対象ブロックを1つ下へ移動します">↓ ブロックを下へ</button>
+<button type="button" id="blockDupBtn" title="対象ブロックを複製します（idは外します）">⧉ ブロックを複製</button>
+<button type="button" id="blockDelBtn" title="対象ブロックを削除します">🗑 ブロックを削除</button>
+<button type="button" id="sectionAddBtn" title="対象ブロックの下に新しい区分を追加します">＋ 区分を追加</button>
+<button type="button" id="detailsSaveOpenBtn" title="カーソルの折りたたみを、保存時に開いた状態／閉じた状態のどちらにするか切り替えます">▶ 保存時の開閉を切替</button>
+<label class="menu-label" for="blockWidthSelect">ブロックの幅</label>
+<select id="blockWidthSelect" title="ブロックの幅">
+<option value="">幅：自動</option>
+<option value="25%">25%</option>
+<option value="50%">50%</option>
+<option value="75%">75%</option>
+<option value="100%">100%</option>
+</select>
+<label class="menu-label" for="blockPaddingSelect">内側の余白</label>
+<select id="blockPaddingSelect" title="内側の余白">
+<option value="">余白：変えない</option>
+<option value="0px">なし</option>
+<option value="4px">4px</option>
+<option value="8px">8px</option>
+<option value="16px">16px</option>
+<option value="24px">24px</option>
+<option value="32px">32px</option>
+</select>
+<label class="menu-label" for="blockMarginSelect">外側の余白</label>
+<select id="blockMarginSelect" title="外側の余白">
+<option value="">余白：変えない</option>
+<option value="0px">なし</option>
+<option value="4px">4px</option>
+<option value="8px">8px</option>
+<option value="16px">16px</option>
+<option value="24px">24px</option>
+<option value="32px">32px</option>
+</select>
+<label class="menu-label">背景色<input type="color" id="blockBgColor" value="#16205e" title="ブロックの背景色"></label>
+<button type="button" id="blockBgClearBtn" title="ブロックの背景色を消します">背景色を消す</button>
+<label class="menu-label">文字色<input type="color" id="blockTextColor" value="#ffffff" title="ブロックの文字色"></label>
+<label class="menu-label" for="blockTextInput">ブロックの文字</label>
+<input type="text" id="blockTextInput" autocomplete="off" title="ブロックの文字">
+<button type="button" id="blockTextBtn" title="入力した文字を対象ブロックへ反映します">文字を反映</button>
 </div>
 
 <div class="menu-group">
@@ -981,7 +1054,7 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.6';
+var VERSION = 'Ver.20261212.1.7';
 
 var state = {
 mode: 'html',
@@ -1030,13 +1103,15 @@ var BLANK_SUFFIX = '\n</body>\n</html>\n';
 
 /* 編集画面だけに付けるCSS。保存結果には入りません。
 ・detailsの開閉ボタンの見た目
-・canvasがクリックを邪魔しないようにする
-（ポータルの星空・黒猫canvas対策） */
+・canvasも押して選べるようにする
+（ポータルの星空・黒猫canvasも対象にできる）
+・普段は非表示の要素（モーダル・バー・パネル等）は
+破線枠で表示し、レイアウト全体を触れるようにする */
 var EDITOR_CSS =
 'body { outline: none; min-height: 100vh;}\n' +
 'a { cursor: text;}\n' +
 'summary { cursor: text;}\n' +
-'canvas { pointer-events: none!important;}\n' +
+'canvas { pointer-events: auto!important;}\n' +
 'script, style { display: none!important;}\n' +
 'img { max-width: 100%; cursor: pointer;}\n' +
 '.henshu-selected { outline: 3px solid #ffd98a; outline-offset: 2px;}\n' +
@@ -1048,7 +1123,20 @@ var EDITOR_CSS =
 ' border: 1px solid rgba(125, 148, 216, 0.8);\n' +
 ' border-radius: 6px; font-size: 14px; line-height: 1;\n' +
 ' cursor: pointer;\n' +
-'}\n';
+'}\n' +
+'.henshu-revealed {\n' +
+' display: block!important; position: static!important;\n' +
+' visibility: visible!important; opacity: 1!important;\n' +
+' pointer-events: auto!important;\n' +
+' outline: 2px dashed rgba(255, 180, 84, 0.8);\n' +
+' outline-offset: -2px;\n' +
+'}\n' +
+'.henshu-touchable { pointer-events: auto!important;}\n' +
+'summary > h1, summary > h2, summary > h3,\n' +
+'summary > h4, summary > h5, summary > h6 {\n' +
+' display: inline-block; vertical-align: middle;\n' +
+'}\n' +
+'iframe { min-height: 60px;}\n';
 
 /* ------------------------------------------------------------
 小さな道具
@@ -1286,6 +1374,16 @@ $('overlayText').value = t.textContent;
 markDirty();
 });
 editorDoc.addEventListener('click', onEditorClick, true);
+editorDoc.addEventListener('mousedown', function (event) {
+/* selectは開かずに、レイアウト部品として選ぶだけにする
+（選択肢の文字は見たまま編集では変えられません） */
+var selectEl = event.target && event.target.closest ?
+event.target.closest('select') : null;
+if (selectEl) {
+event.preventDefault();
+setBlockTarget(selectEl);
+}
+}, true);
 editorDoc.addEventListener('keyup', function () { saveRange(); updateLinkBar(); updateTableBar();});
 editorDoc.addEventListener('mouseup', function () { saveRange(); updateLinkBar(); updateTableBar();});
 if (editorDoc.addEventListener) {
@@ -1359,17 +1457,90 @@ btn.textContent = details.open? '▾': '▸';
 });
 }
 
+/* 編集画面だけの印（選択枠・非表示要素の表示・
+ボタン文字編集用のcontenteditable）を要素から外す。
+保存結果や移動・複製のHTMLに混ぜないための掃除です。 */
+function stripEditorMarks(root) {
+var marked = root.querySelectorAll ?
+root.querySelectorAll(
+'.henshu-selected, .henshu-revealed, .henshu-touchable') : [];
+Array.prototype.forEach.call(marked, function (el) {
+el.classList.remove('henshu-selected');
+el.classList.remove('henshu-revealed');
+el.classList.remove('henshu-touchable');
+if (!el.className) el.removeAttribute('class');
+});
+if (root.classList) {
+root.classList.remove('henshu-selected');
+root.classList.remove('henshu-revealed');
+root.classList.remove('henshu-touchable');
+if (!root.className) root.removeAttribute('class');
+}
+var ceList = root.querySelectorAll ?
+root.querySelectorAll('[data-henshu-ce]') : [];
+Array.prototype.forEach.call(ceList, function (el) {
+el.removeAttribute('contenteditable');
+el.removeAttribute('data-henshu-ce');
+});
+if (root.getAttribute && root.getAttribute('data-henshu-ce')) {
+root.removeAttribute('contenteditable');
+root.removeAttribute('data-henshu-ce');
+}
+}
+
+/* フォーム部品の「今の入力値」を複製側の属性へ写す。
+input／textarea／select／チェックボックスは、打った
+文字が属性ではなく値（プロパティ）に入るため、
+そのまま保存すると入力が消えてしまいます。 */
+function syncFormValues(originalRoot, cloneRoot) {
+if (!originalRoot.querySelectorAll || !cloneRoot.querySelectorAll) return;
+var originals = originalRoot.querySelectorAll('input, textarea, select');
+var clones = cloneRoot.querySelectorAll('input, textarea, select');
+var count = Math.min(originals.length, clones.length);
+for (var i = 0; i < count; i++) {
+var from = originals[i];
+var to = clones[i];
+var tag = from.tagName.toLowerCase();
+if (tag === 'textarea') {
+if (from.value !== from.textContent) to.textContent = from.value;
+} else if (tag === 'select') {
+var fromOptions = from.querySelectorAll('option');
+var toOptions = to.querySelectorAll('option');
+var mismatch = false;
+for (var j = 0; j < fromOptions.length; j++) {
+if (!!fromOptions[j].selected !==
+fromOptions[j].hasAttribute('selected')) mismatch = true;
+}
+if (mismatch) {
+for (var k = 0; k < toOptions.length; k++) {
+if (fromOptions[k] && fromOptions[k].selected) {
+toOptions[k].setAttribute('selected', '');
+} else {
+toOptions[k].removeAttribute('selected');
+}
+}
+}
+} else if (from.type === 'checkbox' || from.type === 'radio') {
+if (!!from.checked !== from.hasAttribute('checked')) {
+if (from.checked) to.setAttribute('checked', '');
+else to.removeAttribute('checked');
+}
+} else if (from.type !== 'file') {
+if (from.value !== (from.getAttribute('value') || '')) {
+to.setAttribute('value', from.value);
+}
+}
+}
+}
+
 /* 保存用にbodyの中身を取り出す。
 編集画面だけのボタンと覚え書き属性を取り除き、
 details の open を元の状態へ戻します。 */
 function cleanBodyHTML() {
 if (!editorDoc) return '';
 var clone = editorDoc.body.cloneNode(true);
-var selected = clone.querySelectorAll('.henshu-selected');
-Array.prototype.forEach.call(selected, function (el) {
-el.classList.remove('henshu-selected');
-if (!el.className) el.removeAttribute('class');
-});
+stripEditorMarks(clone);
+syncFormValues(editorDoc.body, clone);
 var ui = clone.querySelectorAll('.henshu-ui');
 Array.prototype.forEach.call(ui, function (el) {
 if (el.parentNode) el.parentNode.removeChild(el);
@@ -1406,6 +1577,10 @@ applyTagAttrs();
 applyPreviewStyles();
 editorDoc.body.innerHTML = parts.body;
 decorateDetails();
+decorateEditor();
+currentBlock = null;
+blockHistory = [];
+updateBlockTargetLabel();
 currentAnchor = null;
 currentImage = null;
 currentCell = null;
@@ -2029,6 +2204,7 @@ var details = toggle.closest('details');
 if (details) {
 details.open =!details.open;
 toggle.textContent = details.open? '▾': '▸';
+if (details.open) decorateEditor();
 }
 return;
 }
@@ -2039,6 +2215,7 @@ if (overlayEl) {
 var wrapEl = overlayEl.parentNode;
 var wrapImg = wrapEl ? wrapEl.querySelector('img') : null;
 if (wrapImg) selectImage(wrapImg);
+setBlockTarget(overlayEl);
 setTimeout(updateTableBar, 0);
 return;
 }
@@ -2048,6 +2225,28 @@ var imgEl = event.target && event.target.closest
 if (imgEl) {
 event.preventDefault();
 selectImage(imgEl);
+setBlockTarget(imgEl);
+setTimeout(updateTableBar, 0);
+return;
+}
+/* ボタン・入力欄・canvas等の部品も、押せば
+ブロック操作の対象として選べるようにする。
+ボタンの実行やフォーム送信はさせません
+（編集中はスクリプトも動きません）。 */
+var partEl = event.target && event.target.closest ?
+event.target.closest(
+'button, select, input, textarea, label, canvas, video') : null;
+if (partEl && !partEl.classList.contains('henshu-toggle')) {
+var partTag = partEl.tagName.toLowerCase();
+if (partTag === 'button' || partTag === 'label' ||
+partTag === 'canvas') {
+event.preventDefault();
+}
+selectImage(null);
+setBlockTarget(layoutAncestor(event.target) || partEl);
+currentAnchor = null;
+currentLabelNode = null;
+updateLinkBar();
 setTimeout(updateTableBar, 0);
 return;
 }
@@ -2060,10 +2259,12 @@ event.preventDefault();
 currentAnchor = anchor;
 currentLabelNode = event.target;
 updateLinkBar();
+setBlockTarget(layoutAncestor(event.target) || anchor);
 setTimeout(function () { updateLinkBar(); updateTableBar(); }, 0);
 } else {
 currentAnchor = null;
 currentLabelNode = null;
+setBlockTarget(layoutAncestor(event.target));
 setTimeout(function () { updateLinkBar(); updateTableBar(); }, 0);
 }
 }
@@ -2222,7 +2423,14 @@ var formatControls = document.querySelectorAll(
 '#toolbar [data-cmd], #toolbar [data-align], #toolbar [data-indent], ' +
 '#headingSelect, #fontSizeSelect, ' +
 '#foreColor, #backColor, #tableBtn, #imageBtn, #linkBtn, ' +
-'#hrBtn, #foldBtn, #partsSelect, #pageBtn, #emojiBtn, #toolbar2 button, #toolbar2 select'
+'#hrBtn, #foldBtn, #partsSelect, #templateSelect, #pageBtn, #emojiBtn, ' +
+'#foldSelectionBtn, #unfoldBtn, ' +
+'#blockParentBtn, #blockChildBtn, #blockUpBtn, #blockDownBtn, ' +
+'#blockDupBtn, #blockDelBtn, #sectionAddBtn, #detailsSaveOpenBtn, ' +
+'#blockWidthSelect, #blockPaddingSelect, #blockMarginSelect, ' +
+'#blockBgColor, #blockBgClearBtn, #blockTextColor, ' +
+'#blockTextInput, #blockTextBtn, ' +
+'#toolbar2 button, #toolbar2 select'
 );
 if (tab !== 'body') {
 $('imageBar').className = '';
@@ -2231,6 +2439,10 @@ $('tableBar').className = '';
 Array.prototype.forEach.call(formatControls, function (el) {
 el.disabled = tab!== 'body';
 });
+if (tab === 'body') {
+decorateDetails();
+decorateEditor();
+}
 if (tab === 'source') {
 $('sourceText').value = assembleHTML();
 } else if (tab === 'css') {
@@ -2668,6 +2880,939 @@ range.insertNode(span);
 }
 saveRange();
 markDirty();
+return true;
+}
+
+/* ------------------------------------------------------------
+折りたたみ化／解除とブロック・レイアウト操作
+------------------------------------------------------------
+・見出しから中身までを選択して「▶ 折りたたみ化」を
+押すと、最初のブロックが見出し（summary）になり、
+残りが details の中身になります。
+・見出しだけを押して実行した時は、次の見出しの
+手前までを自動で対象にします（区分を1つずつ
+折りたたむ使い方を想定）。
+・差し替えは insertHTML で行うので、ブラウザの
+「元に戻す（undo）」が効きます。
+・ブロック操作の対象は、本文を押した場所の
+一番近いレイアウト要素です。「親ブロックを選ぶ」で
+外側へ広げられます（区分全体を動かす時など）。
+------------------------------------------------------------ */
+var currentBlock = null;
+var blockHistory = [];
+
+var LAYOUT_SELECTOR =
+'div, section, article, header, footer, main, nav, aside, ' +
+'figure, figcaption, blockquote, pre, address, details, summary, ' +
+'h1, h2, h3, h4, h5, h6, p, li, ul, ol, table, form, fieldset, ' +
+'button, select, input, textarea, iframe, img, video, canvas, ' +
+'a, label, span, hr';
+
+function isProtectedTag(el) {
+if (!el || !el.tagName) return true;
+return /^(SCRIPT|STYLE|LINK|META|TITLE|BASE|TEMPLATE)$/
+.test(el.tagName);
+}
+
+/* 見出しらしい要素かどうか。
+h1〜h6 のほか、classに title / heading / head 等を
+含む区分見出し（menu-title、ghead など）も見出し扱い。 */
+function isHeadingLike(el) {
+if (!el || !el.tagName) return false;
+if (/^H[1-6]$/.test(el.tagName)) return true;
+if (el.tagName === 'LEGEND' || el.tagName === 'CAPTION') return true;
+var cls = ' ' + (el.className || '') + ' ';
+return /[-_ ](title|heading|head|ghead)[-_ ]/i.test(cls);
+}
+
+function headingLevel(el) {
+var m = el && el.tagName ? el.tagName.match(/^H([1-6])$/) : null;
+return m ? Number(m[1]) : 99;
+}
+
+/* 押した場所から一番近いレイアウト要素を探す */
+function layoutAncestor(node) {
+var el = node && node.nodeType === 1 ? node :
+(node ? node.parentNode : null);
+while (el && editorDoc && el !== editorDoc.body) {
+if (el.classList && el.classList.contains('henshu-toggle')) {
+return el.parentNode;
+}
+if (el.matches && el.matches(LAYOUT_SELECTOR) &&
+!isProtectedTag(el)) return el;
+el = el.parentNode;
+}
+return null;
+}
+
+function blockLabelText(el) {
+if (!el) return '対象：未選択（本文を押す）';
+var text = '対象：<' + el.tagName.toLowerCase() + '>';
+if (el.id) text += ' #' + el.id;
+if (el.className) {
+var cls = String(el.className).replace(/henshu-[a-z-]+/g, '').trim();
+if (cls) text += ' .' + cls.split(/\s+/).join('.');
+}
+var body = (el.textContent || '').replace(/\s+/g, ' ').trim();
+if (body) text += '「' + body.slice(0, 24) + '」';
+return text;
+}
+
+function rgbToHex(rgb) {
+var m = String(rgb || '').match(/\d+/g);
+if (!m || m.length < 3) return '';
+if (m.length >= 4 && Number(m[3]) === 0) return '';
+return '#' + m.slice(0, 3).map(function (n) {
+return ('0' + Number(n).toString(16)).slice(-2);
+}).join('');
+}
+
+/* ブロック操作の対象を決め、枠と左メニュー表示を更新する */
+function setBlockTarget(el) {
+if (!editorDoc) return null;
+if (el && (!editorDoc.body.contains(el) ||
+el === editorDoc.body || isProtectedTag(el))) el = null;
+currentBlock = el || null;
+var keepImage = !!(currentImage && currentBlock &&
+currentBlock !== currentImage && overlayWrapOf(currentImage) &&
+overlayWrapOf(currentImage).contains(currentBlock));
+if (currentBlock && currentBlock.tagName === 'IMG') {
+selectImage(currentBlock);
+} else if (!keepImage) {
+selectImage(null);
+}
+var selected = editorDoc.querySelectorAll('.henshu-selected');
+Array.prototype.forEach.call(selected, function (node) {
+if (node !== currentBlock && node !== currentImage) {
+node.classList.remove('henshu-selected');
+}
+});
+if (currentBlock) currentBlock.classList.add('henshu-selected');
+updateBlockTargetLabel();
+syncBlockControls();
+return currentBlock;
+}
+
+function updateBlockTargetLabel() {
+var label = $('blockTargetLabel');
+if (label) label.textContent = blockLabelText(currentBlock);
+}
+
+/* 対象ブロックの今の幅・余白・色・文字を左メニューへ写す */
+function syncBlockControls() {
+var el = currentBlock;
+var width = $('blockWidthSelect');
+var padding = $('blockPaddingSelect');
+var margin = $('blockMarginSelect');
+if (!width) return;
+function pick(select, value) {
+var found = false;
+Array.prototype.forEach.call(select.options, function (opt) {
+if (opt.value === value) found = true;
+});
+select.value = found ? value : '';
+}
+pick(width, el ? (el.style.width || '') : '');
+pick(padding, el ? (el.style.padding || '') : '');
+pick(margin, el ? (el.style.margin || '') : '');
+if (el && editorWin && editorWin.getComputedStyle) {
+try {
+var style = editorWin.getComputedStyle(el);
+var bg = rgbToHex(style.backgroundColor);
+if (bg) $('blockBgColor').value = bg;
+var fg = rgbToHex(style.color);
+if (fg) $('blockTextColor').value = fg;
+} catch (e) { /* 色が取れなくても操作は続けられる */ }
+}
+var textInput = $('blockTextInput');
+if (textInput) {
+if (!el) {
+textInput.value = '';
+} else if (el.tagName === 'INPUT') {
+textInput.value = el.value || '';
+} else if (el.tagName === 'IMG') {
+textInput.value = el.getAttribute('alt') || '';
+} else if (/^(SELECT|IFRAME|CANVAS|VIDEO|HR)$/.test(el.tagName)) {
+textInput.value = '';
+} else {
+var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+textInput.value = text.length <= 200 ? text : '';
+}
+}
+}
+
+/* 対象ブロックを取り出す。無ければカーソル位置から探す */
+function targetBlock() {
+if (currentBlock && editorDoc &&
+editorDoc.body.contains(currentBlock)) return currentBlock;
+restoreRange();
+var sel = editorWin ? editorWin.getSelection() : null;
+if (sel && sel.rangeCount > 0) {
+var el = layoutAncestor(sel.getRangeAt(0).commonAncestorContainer);
+if (el) return setBlockTarget(el);
+}
+setStatus('対象のブロックを本文で押して選んでください');
+return null;
+}
+
+/* ボタンの文字をその場で直せるようにし、
+普段は非表示の要素を破線枠で表示する。
+どちらも編集画面だけの印で、保存時には外れます。 */
+function decorateEditor() {
+if (!editorDoc) return;
+var buttons = editorDoc.querySelectorAll('button');
+Array.prototype.forEach.call(buttons, function (btn) {
+if (btn.classList.contains('henshu-ui')) return;
+if (!btn.hasAttribute('contenteditable')) {
+btn.setAttribute('contenteditable', 'true');
+btn.setAttribute('data-henshu-ce', '1');
+}
+});
+revealHiddenElements();
+}
+
+function revealHiddenElements() {
+if (!editorDoc || !editorWin || !editorWin.getComputedStyle) return;
+function walk(parent, inClosedDetails) {
+var children = Array.prototype.slice.call(parent.children || []);
+children.forEach(function (child) {
+var tag = child.tagName.toLowerCase();
+if (isProtectedTag(child) ||
+child.classList.contains('henshu-ui')) return;
+var childInClosed = inClosedDetails ||
+(tag === 'details' && !child.open);
+if (!inClosedDetails) {
+var style = null;
+try { style = editorWin.getComputedStyle(child); }
+catch (e) { style = null; }
+if (style) {
+var animated = style.animationName &&
+style.animationName !== 'none';
+if (style.display === 'none') {
+child.classList.add('henshu-revealed');
+} else if (!animated &&
+(style.visibility === 'hidden' ||
+style.visibility === 'collapse' ||
+style.opacity === '0')) {
+child.classList.add('henshu-revealed');
+} else if (style.pointerEvents === 'none' &&
+tag !== 'canvas') {
+child.classList.add('henshu-touchable');
+}
+}
+}
+walk(child, childInClosed);
+});
+}
+walk(editorDoc.body, false);
+}
+
+/* ノードを、編集画面だけの印を外したHTML文字列にする。
+移動・複製・折りたたみ化で中身を運ぶ時に使います。
+フォームの入力値も一緒に運びます。 */
+function serializeNodeClean(node, options) {
+options = options || {};
+if (node.nodeType === 3) return escapeHtml(node.nodeValue);
+if (node.nodeType === 8) return '<!--' + node.nodeValue + '-->';
+if (node.nodeType !== 1) return '';
+var clone = node.cloneNode(true);
+stripEditorMarks(clone);
+var ui = clone.querySelectorAll('.henshu-ui');
+Array.prototype.forEach.call(ui, function (el) {
+if (el.parentNode) el.parentNode.removeChild(el);
+});
+syncFormValues(node, clone);
+if (options.stripIds) {
+clone.removeAttribute('id');
+var withId = clone.querySelectorAll('[id]');
+Array.prototype.forEach.call(withId, function (el) {
+el.removeAttribute('id');
+});
+}
+if (options.stripOriginalOpen) {
+clone.removeAttribute('data-henshu-original-open');
+var detailsList = clone.querySelectorAll('details');
+Array.prototype.forEach.call(detailsList, function (el) {
+el.removeAttribute('data-henshu-original-open');
+});
+}
+return clone.outerHTML;
+}
+
+function serializeNodesClean(nodes, options) {
+return nodes.map(function (node) {
+return serializeNodeClean(node, options);
+}).join('');
+}
+
+/* 要素の属性を文字列にする（summaryへ見出しの
+class・style等を移す時に使う） */
+function attrsString(el, exclude) {
+exclude = exclude || {};
+var parts = [];
+Array.prototype.forEach.call(el.attributes || [], function (attr) {
+var name = attr.name.toLowerCase();
+if (exclude[name]) return;
+if (name === 'data-henshu-ce' ||
+name === 'data-henshu-original-open') return;
+if (name === 'contenteditable' &&
+el.getAttribute('data-henshu-ce')) return;
+var value = attr.value;
+if (name === 'class') {
+value = value.replace(/henshu-[a-z-]+/g, '')
+.replace(/\s+/g, ' ').trim();
+if (!value) return;
+}
+parts.push(' ' + name + '="' + escapeHtml(value) + '"');
+});
+return parts.join('');
+}
+
+function innerHTMLClean(el) {
+var clone = el.cloneNode(true);
+stripEditorMarks(clone);
+var ui = clone.querySelectorAll('.henshu-ui');
+Array.prototype.forEach.call(ui, function (node) {
+if (node.parentNode) node.parentNode.removeChild(node);
+});
+syncFormValues(el, clone);
+return clone.innerHTML;
+}
+
+/* 範囲（連続した兄弟ノード）をHTMLへ差し替える。
+insertHTMLを使うので undo が効きます。
+戻り値は差し替え先の親と位置（新しい要素を探す用）。 */
+function replaceNodesWithHTML(nodes, html) {
+if (!nodes.length || !nodes[0].parentNode) return null;
+var parent = nodes[0].parentNode;
+var index = Array.prototype.indexOf.call(parent.childNodes, nodes[0]);
+var range = editorDoc.createRange();
+range.setStartBefore(nodes[0]);
+range.setEndAfter(nodes[nodes.length - 1]);
+editorWin.focus();
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+var ok = false;
+try {
+if (editorDoc.execCommand) {
+ok = editorDoc.execCommand('insertHTML', false, html);
+}
+} catch (e) { ok = false; }
+if (!ok) {
+range.deleteContents();
+if (html) {
+var fragment = range.createContextualFragment ?
+range.createContextualFragment(html) : null;
+if (fragment) range.insertNode(fragment);
+}
+}
+saveRange();
+return { parent: parent, index: index };
+}
+
+function findInsertedElement(place, tagName) {
+if (!place || !place.parent) return null;
+var nodes = place.parent.childNodes;
+var i;
+for (i = Math.max(0, place.index - 1);
+i < Math.min(nodes.length, place.index + 5); i++) {
+if (nodes[i].nodeType === 1 &&
+(!tagName || nodes[i].tagName.toLowerCase() === tagName)) {
+return nodes[i];
+}
+}
+for (i = Math.max(0, place.index); i < nodes.length; i++) {
+if (nodes[i].nodeType === 1) return nodes[i];
+}
+return null;
+}
+
+function afterStructuralChange(message) {
+decorateDetails();
+decorateEditor();
+updateCharCount();
+markDirty();
+if (message) setStatus(message);
+}
+
+function isWhitespaceText(node) {
+return node.nodeType === 3 && !node.nodeValue.trim();
+}
+
+function trimNodeList(nodes) {
+while (nodes.length && (isWhitespaceText(nodes[0]) ||
+(nodes[0].nodeType === 1 &&
+nodes[0].tagName.toLowerCase() === 'br'))) {
+nodes.shift();
+}
+while (nodes.length && isWhitespaceText(nodes[nodes.length - 1])) {
+nodes.pop();
+}
+return nodes;
+}
+
+/* 見出しの次の兄弟から、次の見出しの手前までを集める */
+function sectionNodesFromHeading(heading) {
+var nodes = [heading];
+var level = headingLevel(heading);
+var node = heading.nextSibling;
+while (node) {
+if (node.nodeType === 1) {
+var tag = node.tagName.toLowerCase();
+if (tag === 'script' || tag === 'style' || tag === 'summary') break;
+/* 区分見出し（div等）の場合は、隣の折りたたみ区分を
+巻き込まないよう details の手前で止める */
+if (level === 99 && tag === 'details') break;
+if (isHeadingLike(node) &&
+(level === 99 || headingLevel(node) <= level)) break;
+}
+nodes.push(node);
+node = node.nextSibling;
+}
+nodes = trimNodeList(nodes);
+/* 区切り線が末尾に残る場合は外に出す */
+while (nodes.length > 1 &&
+nodes[nodes.length - 1].nodeType === 1 &&
+nodes[nodes.length - 1].tagName.toLowerCase() === 'hr') {
+nodes.pop();
+nodes = trimNodeList(nodes);
+}
+return nodes;
+}
+
+function headingAncestorOf(node) {
+var el = node && node.nodeType === 1 ? node :
+(node ? node.parentNode : null);
+while (el && editorDoc && el !== editorDoc.body) {
+if (isHeadingLike(el)) return el;
+if (el.tagName && el.tagName.toLowerCase() === 'summary') return null;
+el = el.parentNode;
+}
+return null;
+}
+
+function isBlockNode(node) {
+if (!node || node.nodeType !== 1) return false;
+var tag = node.tagName.toLowerCase();
+if (/^(details|table|ul|ol|form|fieldset|hr|figure)$/.test(tag)) {
+return true;
+}
+return !!(node.matches && node.matches(BLOCK_SELECTOR));
+}
+
+/* 選択範囲／カーソル位置から、折りたたむ対象の
+兄弟ノード一覧を決める。駄目な場合は理由を返す。 */
+function foldTargetNodes() {
+restoreRange();
+var sel = editorWin ? editorWin.getSelection() : null;
+var range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+if (!range || !editorDoc.body.contains(range.commonAncestorContainer)) {
+if (currentBlock && isHeadingLike(currentBlock)) {
+return { nodes: sectionNodesFromHeading(currentBlock) };
+}
+return { error: '見出しから中身までを選択してください' };
+}
+var startEl = range.startContainer.nodeType === 1 ?
+range.startContainer : range.startContainer.parentNode;
+if (startEl && startEl.closest &&
+startEl.closest('summary')) {
+return { error: '既に折りたたみです。解除は「▽ 折りたたみ解除」です' };
+}
+/* 見出しの中だけを選んでいる／カーソルが見出しにある
+場合は、次の見出しの手前までを自動で対象にする */
+var heading = headingAncestorOf(range.startContainer);
+if (heading && (range.collapsed ||
+heading.contains(range.endContainer) ||
+range.endContainer === heading)) {
+return { nodes: sectionNodesFromHeading(heading) };
+}
+if (range.collapsed) {
+return {
+error: '見出しから中身までを選択するか、見出しを押してください'
+};
+}
+var common = range.commonAncestorContainer;
+if (common.nodeType !== 1) common = common.parentNode;
+if (!common || common === editorDoc.body) {
+common = editorDoc.body;
+}
+var commonTag = common.tagName ? common.tagName.toLowerCase() : '';
+if (/^(a|b|strong|span|em|i|u|small|code|label|button)$/
+.test(commonTag)) {
+return { error: '選択範囲が小さすぎます。見出しから中身まで選択してください' };
+}
+function childContaining(parent, node, offset, isEnd) {
+/* 範囲の端が親要素自身を指す場合（要素全体の選択など）は
+位置番号から子ノードを決める */
+if (node === parent) {
+var index = isEnd ? offset - 1 : offset;
+return parent.childNodes[Math.max(0,
+Math.min(parent.childNodes.length - 1, index))];
+}
+var current = node;
+while (current && current.parentNode !== parent) {
+current = current.parentNode;
+}
+return current;
+}
+var first = childContaining(common, range.startContainer,
+range.startOffset, false);
+var last = childContaining(common, range.endContainer,
+range.endOffset, true);
+if (!first || !last) {
+return { error: '見出しから中身までを選択してください' };
+}
+if (first === last) {
+var el = first.nodeType === 1 ? first : null;
+if (!el) {
+return { error: '選択範囲が小さすぎます。見出しから中身まで選択してください' };
+}
+if (el.tagName.toLowerCase() === 'details') {
+return { error: '既に折りたたみです。解除は「▽ 折りたたみ解除」です' };
+}
+if (isHeadingLike(el)) {
+return { nodes: sectionNodesFromHeading(el) };
+}
+/* 区分の入れ物全体を選んだ場合は、その中身を折りたたむ */
+var children = trimNodeList(
+Array.prototype.slice.call(el.childNodes));
+var meaningful = children.filter(function (node) {
+return !isWhitespaceText(node);
+});
+if (meaningful.length >= 2 &&
+meaningful.some(function (node) { return isBlockNode(node); })) {
+return { nodes: children, parent: el };
+}
+return { error: '選択範囲が小さすぎます。見出しから中身まで選択してください' };
+}
+var nodes = [];
+var node = first;
+while (node) {
+nodes.push(node);
+if (node === last) break;
+node = node.nextSibling;
+}
+return { nodes: trimNodeList(nodes), parent: common };
+}
+
+/* 選択範囲を折りたたみ（details/summary）に変換する */
+function foldSelection() {
+if (state.mode !== 'html' || state.tab !== 'body' || !editorDoc) {
+return false;
+}
+var target = foldTargetNodes();
+if (target.error) {
+setStatus(target.error);
+return false;
+}
+var nodes = target.nodes;
+var parent = target.parent ||
+(nodes.length ? nodes[0].parentNode : null);
+if (!parent || nodes.length < 2) {
+setStatus('見出しの下に中身がありません');
+return false;
+}
+var parentTag = parent.tagName ? parent.tagName.toLowerCase() : '';
+if (/^(ul|ol|table|thead|tbody|tfoot|tr|select|head|html)$/
+.test(parentTag)) {
+setStatus('リスト／表の中だけでは折りたためません。全体を選択してください');
+return false;
+}
+var hasScript = nodes.some(function (node) {
+return node.nodeType === 1 &&
+/^(script|style|summary)$/.test(node.tagName.toLowerCase());
+});
+if (hasScript) {
+setStatus('script／style／既存の見出しを含む範囲は折りたためません');
+return false;
+}
+if (nodes[0].nodeType === 1 &&
+nodes[0].tagName.toLowerCase() === 'details') {
+setStatus('最初の項目が既に折りたたみです。見出しから選択してください');
+return false;
+}
+/* 最初のブロック（無ければ最初の行）を見出しにする */
+var first = nodes[0];
+var summaryHTML = '';
+var rest = [];
+if (first.nodeType === 1 && isBlockNode(first)) {
+var tag = first.tagName.toLowerCase();
+if (/^h[1-6]$/.test(tag)) {
+/* 見出し要素はそのまま summary の中へ（見た目を保つ） */
+summaryHTML = '<summary>' + serializeNodeClean(first) + '</summary>';
+} else {
+/* 区分見出し等は class・style を summary へ移す。
+元のタグは解除時に戻せるよう覚えておく（div以外） */
+var foldTag = tag !== 'div' ?
+' data-henshu-fold-tag="' + tag + '"' : '';
+summaryHTML = '<summary' + attrsString(first) + foldTag + '>' +
+innerHTMLClean(first) + '</summary>';
+}
+rest = nodes.slice(1);
+} else if (first.nodeType === 1 &&
+/^(a|button|label|img|table|ul|ol|form|fieldset|figure)$/
+.test(first.tagName.toLowerCase())) {
+summaryHTML = '<summary>' + serializeNodeClean(first) + '</summary>';
+rest = nodes.slice(1);
+} else {
+/* 文章の途中から始まる場合は、最初の行（<br>まで）が見出し */
+var lineNodes = [];
+var i = 0;
+while (i < nodes.length) {
+var current = nodes[i];
+if (current.nodeType === 1 &&
+current.tagName.toLowerCase() === 'br') {
+i++;
+break;
+}
+if (current.nodeType === 1 && isBlockNode(current)) break;
+lineNodes.push(current);
+i++;
+}
+if (!lineNodes.length || i >= nodes.length) {
+setStatus('見出しと中身の両方が入るよう選択してください');
+return false;
+}
+summaryHTML = '<summary>' +
+serializeNodesClean(lineNodes) + '</summary>';
+rest = nodes.slice(i);
+}
+rest = trimNodeList(rest.slice());
+if (!rest.length) {
+setStatus('見出しの下に中身がありません');
+return false;
+}
+/* 編集画面では開いて中身を直せるようにし、
+保存結果は閉じた状態にする */
+var html = '<details open data-henshu-original-open="0">' +
+summaryHTML + serializeNodesClean(rest) + '</details>';
+var place = replaceNodesWithHTML(nodes, html);
+afterStructuralChange('折りたたみにしました（保存結果は閉じた状態です）');
+var details = findInsertedElement(place, 'details');
+if (details) {
+setBlockTarget(details);
+var summary = details.querySelector('summary');
+if (summary) {
+var range = editorDoc.createRange();
+range.setStart(summary, summary.childNodes.length);
+range.collapse(true);
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+saveRange();
+}
+}
+return true;
+}
+
+/* カーソルがある折りたたみを解除し、元の並びに戻す */
+function unfoldDetails() {
+if (state.mode !== 'html' || state.tab !== 'body' || !editorDoc) {
+return false;
+}
+restoreRange();
+var details = null;
+var sel = editorWin ? editorWin.getSelection() : null;
+if (sel && sel.rangeCount > 0) {
+var start = sel.getRangeAt(0).startContainer;
+var el = start.nodeType === 1 ? start : start.parentNode;
+if (el && el.closest) details = el.closest('details');
+}
+if (!details && currentBlock) {
+details = currentBlock.tagName &&
+currentBlock.tagName.toLowerCase() === 'details' ?
+currentBlock :
+(currentBlock.closest ? currentBlock.closest('details') : null);
+}
+if (!details) {
+setStatus('解除する折りたたみの中にカーソルを置いてください');
+return false;
+}
+var summary = null;
+var bodyNodes = [];
+Array.prototype.forEach.call(details.childNodes, function (node) {
+if (!summary && node.nodeType === 1 &&
+node.tagName.toLowerCase() === 'summary') {
+summary = node;
+} else {
+bodyNodes.push(node);
+}
+});
+var headHTML = '';
+if (summary) {
+var elementChildren = Array.prototype.filter.call(
+summary.children, function (child) {
+return !child.classList.contains('henshu-ui');
+});
+var onlyHeading = elementChildren.length === 1 &&
+/^H[1-6]$/.test(elementChildren[0].tagName) &&
+!Array.prototype.some.call(summary.childNodes, function (node) {
+return node.nodeType === 3 && node.nodeValue.trim();
+});
+if (onlyHeading) {
+headHTML = serializeNodeClean(elementChildren[0]);
+} else {
+var inner = innerHTMLClean(summary);
+var foldTag = summary.getAttribute('data-henshu-fold-tag');
+var attrs = attrsString(summary,
+{ 'data-henshu-fold-tag': true });
+if (inner.trim() || attrs) {
+var tag = foldTag ||
+(attrs ? 'div' : 'p');
+headHTML = '<' + tag + attrs + '>' + inner + '</' + tag + '>';
+}
+}
+}
+var html = headHTML + serializeNodesClean(bodyNodes);
+var place = replaceNodesWithHTML([details], html);
+afterStructuralChange('折りたたみを解除しました');
+var restored = findInsertedElement(place, null);
+if (restored) setBlockTarget(restored);
+return true;
+}
+
+/* 保存時に開いた状態にするかどうかを切り替える。
+編集画面での開閉（▸／▾）とは別に決められます。 */
+function toggleDetailsSaveOpen() {
+var el = targetBlock();
+if (!el) return false;
+var details = el.tagName.toLowerCase() === 'details' ? el :
+(el.closest ? el.closest('details') : null);
+if (!details) {
+setStatus('折りたたみの中にカーソルを置いてください');
+return false;
+}
+decorateDetails();
+var current = details.getAttribute('data-henshu-original-open');
+var next = current === '1' ? '0' : '1';
+details.setAttribute('data-henshu-original-open', next);
+markDirty();
+setStatus(next === '1' ?
+'保存時は開いた状態になります' :
+'保存時は閉じた状態になります');
+return true;
+}
+
+/* ------------------------------------------------------------
+ブロック操作（移動・複製・削除・区分追加・幅・余白・色・文字）
+------------------------------------------------------------ */
+function blockParent() {
+var el = targetBlock();
+if (!el) return false;
+var parent = el.parentElement;
+if (!parent || parent === editorDoc.body ||
+parent === editorDoc.documentElement) {
+setStatus('これ以上外側へは広げられません');
+return false;
+}
+blockHistory.push(el);
+setBlockTarget(parent);
+setStatus(blockLabelText(parent) + ' を対象にしました');
+return true;
+}
+
+function blockChild() {
+while (blockHistory.length) {
+var el = blockHistory.pop();
+if (el && editorDoc.body.contains(el)) {
+setBlockTarget(el);
+setStatus(blockLabelText(el) + ' を対象にしました');
+return true;
+}
+}
+setStatus('戻る子ブロックがありません');
+return false;
+}
+
+function guardBlockOperation(el) {
+if (!el) return false;
+if (isProtectedTag(el)) {
+setStatus('script／styleは見たまま編集では動かせません');
+return false;
+}
+if (el.tagName.toLowerCase() === 'summary') {
+setStatus('折りたたみの見出しは単独では操作できません。解除してからどうぞ');
+return false;
+}
+return true;
+}
+
+function moveBlock(delta) {
+var el = targetBlock();
+if (!guardBlockOperation(el)) return false;
+var sibling = delta < 0 ?
+el.previousElementSibling : el.nextElementSibling;
+if (!sibling) {
+setStatus(delta < 0 ? 'これ以上上へは移動できません' :
+'これ以上下へは移動できません');
+return false;
+}
+if (isProtectedTag(sibling) ||
+sibling.tagName.toLowerCase() === 'summary') {
+setStatus('これ以上は移動できません');
+return false;
+}
+var earlier = delta < 0 ? sibling : el;
+var later = delta < 0 ? el : sibling;
+var nodes = [];
+var node = earlier;
+while (node) {
+nodes.push(node);
+if (node === later) break;
+node = node.nextSibling;
+}
+var middle = nodes.slice(1, nodes.length - 1);
+var html = serializeNodeClean(later) +
+serializeNodesClean(middle) + serializeNodeClean(earlier);
+var place = replaceNodesWithHTML(nodes, html);
+afterStructuralChange(delta < 0 ?
+'ブロックを上へ移動しました' : 'ブロックを下へ移動しました');
+/* 入れ替え後の2要素のうち、対象の側を選び直す */
+var moved = null;
+if (place && place.parent) {
+var inserted = [];
+var all = place.parent.childNodes;
+for (var i = Math.max(0, place.index);
+i < all.length && inserted.length < 2; i++) {
+if (all[i].nodeType === 1) inserted.push(all[i]);
+}
+moved = delta < 0 ? inserted[0] : inserted[1];
+}
+if (moved) setBlockTarget(moved);
+return true;
+}
+
+function duplicateBlock() {
+var el = targetBlock();
+if (!guardBlockOperation(el)) return false;
+var idCount = (el.id ? 1 : 0) +
+el.querySelectorAll('[id]').length;
+var html = serializeNodeClean(el) +
+serializeNodeClean(el,
+{ stripIds: true, stripOriginalOpen: true });
+var place = replaceNodesWithHTML([el], html);
+afterStructuralChange(idCount ?
+'ブロックを複製しました（重なるidは外しました）' :
+'ブロックを複製しました');
+var first = findInsertedElement(place, el.tagName.toLowerCase());
+var copy = first && first.nextElementSibling &&
+first.nextElementSibling.tagName === el.tagName ?
+first.nextElementSibling : first;
+if (copy) setBlockTarget(copy);
+return true;
+}
+
+function deleteBlock() {
+var el = targetBlock();
+if (!guardBlockOperation(el)) return false;
+var big = el.querySelectorAll('*').length > 20 ||
+(el.textContent || '').length > 500;
+if (big && !window.confirm(
+'大きなブロックです。削除してよいですか？\n' +
+blockLabelText(el))) {
+return false;
+}
+replaceNodesWithHTML([el], '');
+currentBlock = null;
+blockHistory = [];
+afterStructuralChange('ブロックを削除しました（元に戻すで戻せます）');
+updateBlockTargetLabel();
+syncBlockControls();
+return true;
+}
+
+function addSection() {
+if (state.mode !== 'html' || state.tab !== 'body') return false;
+var html = '<div><h2>新しい区分</h2>' +
+'<p>ここに書きます。</p></div>';
+var el = currentBlock && editorDoc.body.contains(currentBlock) &&
+!isProtectedTag(currentBlock) ? currentBlock : null;
+if (el && el.tagName.toLowerCase() !== 'summary') {
+var place = replaceNodesWithHTML([el],
+serializeNodeClean(el) + html);
+afterStructuralChange('区分を追加しました');
+var first = findInsertedElement(place,
+el.tagName.toLowerCase());
+var added = first && first.nextElementSibling ?
+first.nextElementSibling : null;
+if (added) setBlockTarget(added);
+return true;
+}
+insertHTMLAtSelection(html);
+afterStructuralChange('区分を追加しました');
+return true;
+}
+
+function applyBlockStyleValue(prop, value, message) {
+var el = targetBlock();
+if (!el) return false;
+el.style[prop] = value;
+if (prop === 'width' && value &&
+/^(A|SPAN|LABEL)$/.test(el.tagName) && !el.style.display) {
+el.style.display = 'inline-block';
+}
+markDirty();
+setStatus(message);
+syncBlockControls();
+return true;
+}
+
+function applyBlockText() {
+var el = targetBlock();
+if (!el) return false;
+var text = $('blockTextInput').value;
+var tag = el.tagName.toLowerCase();
+if (tag === 'select') {
+setStatus('選択肢の文字は見たまま編集では変えられません');
+return false;
+}
+if (/^(iframe|canvas|video|hr)$/.test(tag)) {
+setStatus('このブロックには文字がありません');
+return false;
+}
+if (tag === 'img') {
+el.setAttribute('alt', text);
+markDirty();
+setStatus('画像の説明（alt）を変えました');
+return true;
+}
+if (tag === 'input') {
+if (/^(file|color|range|checkbox|radio)$/.test(el.type)) {
+setStatus('この入力欄の値はここでは変えられません');
+return false;
+}
+el.value = text;
+el.setAttribute('value', text);
+markDirty();
+setStatus('入力欄の値を変えました');
+return true;
+}
+if (tag === 'textarea') {
+el.value = text;
+el.textContent = text;
+markDirty();
+setStatus('入力欄の文字を変えました');
+return true;
+}
+var elementChildren = Array.prototype.filter.call(
+el.children, function (child) {
+return !child.classList.contains('henshu-ui') &&
+child.tagName.toLowerCase() !== 'br';
+});
+if (elementChildren.length &&
+(el.textContent || '').replace(/\s+/g, ' ').trim() !==
+text.replace(/\s+/g, ' ').trim() &&
+!window.confirm(
+'中のリンクや飾りが消えて、文字だけになります。よいですか？')) {
+return false;
+}
+el.textContent = text;
+decorateDetails();
+decorateEditor();
+markDirty();
+setStatus('ブロックの文字を変えました');
+syncBlockControls();
 return true;
 }
 
@@ -3621,6 +4766,68 @@ if (window.innerWidth <= 820) $('layout').className = '';
 });
 });
 
+/* 折りたたみ化／解除とブロック・レイアウト操作 */
+[
+['foldSelectionBtn', foldSelection],
+['unfoldBtn', unfoldDetails],
+['blockParentBtn', blockParent],
+['blockChildBtn', blockChild],
+['blockUpBtn', function () { moveBlock(-1); }],
+['blockDownBtn', function () { moveBlock(1); }],
+['blockDupBtn', duplicateBlock],
+['blockDelBtn', deleteBlock],
+['sectionAddBtn', addSection],
+['detailsSaveOpenBtn', toggleDetailsSaveOpen],
+['blockTextBtn', applyBlockText]
+].forEach(function (pair) {
+$(pair[0]).addEventListener('mousedown',
+function (e) { e.preventDefault(); saveRange(); });
+$(pair[0]).addEventListener('click', pair[1]);
+});
+$('blockWidthSelect').addEventListener('mousedown', saveRange);
+$('blockWidthSelect').addEventListener('change', function (event) {
+applyBlockStyleValue('width', event.target.value,
+event.target.value ?
+'ブロックの幅を ' + event.target.value + ' にしました' :
+'ブロックの幅を自動に戻しました');
+});
+$('blockPaddingSelect').addEventListener('mousedown', saveRange);
+$('blockPaddingSelect').addEventListener('change', function (event) {
+if (event.target.value) {
+applyBlockStyleValue('padding', event.target.value,
+'内側の余白を ' + event.target.value + ' にしました');
+}
+});
+$('blockMarginSelect').addEventListener('mousedown', saveRange);
+$('blockMarginSelect').addEventListener('change', function (event) {
+if (event.target.value) {
+applyBlockStyleValue('margin', event.target.value,
+'外側の余白を ' + event.target.value + ' にしました');
+}
+});
+$('blockBgColor').addEventListener('click', saveRange);
+$('blockBgColor').addEventListener('change', function (event) {
+applyBlockStyleValue('backgroundColor', event.target.value,
+'ブロックの背景色を変えました');
+});
+$('blockBgClearBtn').addEventListener('mousedown',
+function (e) { e.preventDefault(); saveRange(); });
+$('blockBgClearBtn').addEventListener('click', function () {
+applyBlockStyleValue('backgroundColor', '',
+'ブロックの背景色を消しました');
+});
+$('blockTextColor').addEventListener('click', saveRange);
+$('blockTextColor').addEventListener('change', function (event) {
+applyBlockStyleValue('color', event.target.value,
+'ブロックの文字色を変えました');
+});
+$('blockTextInput').addEventListener('keydown', function (event) {
+if (event.key === 'Enter') {
+event.preventDefault();
+applyBlockText();
+}
+});
+
 /* 折りたたみ挿入（アイコンツールバー） */
 $('foldBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
 $('foldBtn').addEventListener('click', function () {
@@ -3848,6 +5055,28 @@ toggleTableBorder: toggleTableBorder,
 setPageTitle: setPageTitle,
 getPageTitle: getPageTitle,
 replaceAllText: replaceAllText,
+foldSelection: foldSelection,
+unfoldDetails: unfoldDetails,
+toggleDetailsSaveOpen: toggleDetailsSaveOpen,
+setBlockTarget: setBlockTarget,
+blockParent: blockParent,
+blockChild: blockChild,
+moveBlock: moveBlock,
+duplicateBlock: duplicateBlock,
+deleteBlock: deleteBlock,
+addSection: addSection,
+applyBlockText: applyBlockText,
+applyBlockStyleValue: applyBlockStyleValue,
+decorateEditor: decorateEditor,
+currentBlockInfo: function () {
+return currentBlock ? {
+tag: currentBlock.tagName.toLowerCase(),
+id: currentBlock.id || '',
+className: currentBlock.className || '',
+text: (currentBlock.textContent || '')
+.replace(/\s+/g, ' ').trim().slice(0, 80)
+} : null;
+},
 PARTS: PARTS,
 TEMPLATES: TEMPLATES,
 state: function () {
