@@ -823,7 +823,8 @@ body.skyonly .head > :not(#logoclock) { display: none; }
    （2.21 で通常時と揃えて、外側に淡い光も1枚足した） */
 body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
         drop-shadow(0 0 44px rgba(150,180,255,0.28)); }
-/* ロゴ時計（Ver.20261212.2.82 で追加）。
+/* ロゴ時計（Ver.20261212.2.82 で追加、針の形は
+   2.84 で細身の葉形ドーフィン風に変更）。
    ロゴマークの上に白い時針・分針と赤い細い秒針を
    重ね、現在時刻でスムーズに動くアナログ時計。
    針は SVG で、回転は一番下の script が行う。
@@ -832,7 +833,12 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
 #logoclock { position: relative; display: inline-block;
 width: 140px; height: 140px; line-height: 0; }
 #logoclock svg { position: absolute; left: 0; top: 0;
-width: 140px; height: 140px; pointer-events: none; }
+width: 140px; height: 140px; pointer-events: none;
+transition: opacity 0.45s ease; }
+/* 星空だけ表示の間は時計の針を消す（2.83、本人の指示）。
+   戻すと再び表示される */
+body.skyfade #logoclock svg,
+body.skyonly #logoclock svg { opacity: 0; }
 body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 @media (prefers-reduced-motion: reduce) {
   .wrap > *, .head > * { transition: none; }
@@ -865,7 +871,7 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <div class="wrap">
 
 <div class="head">
-<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><svg viewBox="0 0 140 140" aria-hidden="true"><g id="clockhands"><line id="handh" x1="70" y1="78" x2="70" y2="34" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/><line id="handm" x1="70" y1="80" x2="70" y2="20" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/><line id="hands" x1="70" y1="86" x2="70" y2="14" stroke="#ff3b30" stroke-width="1.4" stroke-linecap="round"/><circle cx="70" cy="70" r="4" fill="#ffffff"/><circle cx="70" cy="70" r="1.8" fill="#ff3b30"/></g></svg></span>
+<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><svg viewBox="0 0 140 140" aria-hidden="true"><g id="clockhands"><!-- 針の形は細身で先の尖った葉形（ドーフィン風、2.84）。時針・分針は白、秒針は赤い細い直線に小さな尾 --><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#ffffff" stroke="rgba(10,17,71,0.35)" stroke-width="0.6" stroke-linejoin="round"/><line x1="70" y1="34" x2="70" y2="76" stroke="#c9d6f2" stroke-width="0.7"/></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#ffffff" stroke="rgba(10,17,71,0.35)" stroke-width="0.6" stroke-linejoin="round"/><line x1="70" y1="20" x2="70" y2="78" stroke="#c9d6f2" stroke-width="0.6"/></g><g id="hands"><line x1="70" y1="86" x2="70" y2="14" stroke="#ff3b30" stroke-width="1.4" stroke-linecap="round"/><circle cx="70" cy="82" r="2.3" fill="#ff3b30"/></g><circle cx="70" cy="70" r="4" fill="#ffffff"/><circle cx="70" cy="70" r="1.8" fill="#ff3b30"/></g></svg></span>
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">思いついたものをブラウザで形にする個人工房<br> 
@@ -1068,7 +1074,7 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.82</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.84</p>
 </div>
 
 </div>
