@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.9
+編集職人 Ver.20261212.1.11
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -39,6 +39,11 @@ JavaScriptタブの編集は保存結果へ反映します。
 できます。非表示の要素も編集画面では破線枠で
 表示するので、レイアウト全体を触れます。
 （表示用の印は保存結果には入りません）
+・調整系（行間・字間・幅・余白・サイズ等）は
+スライダーと数値入力の併用で、最小単位
+（1px、0.01等）から細かく調整できます。
+・下書き自動保存は10世代保持し、日時を選んで
+過去の世代から復元できます。
 ・本文タブのカーソル位置は、HTMLソースタブを
 開くとその場所が選択表示されます。逆にソースの
 カーソル位置へ、本文へ戻った時にカーソルが置かれます。
@@ -568,12 +573,24 @@ width: 224px; flex: none; overflow-y: auto;
 background: #0a1147; border-right: 1px solid #2a3570;
 padding: 10px 10px 18px;
 }
-#sideMenu .menu-group { margin-bottom: 16px; }
+#sideMenu .menu-group { margin-bottom: 8px; }
+#sideMenu .menu-group[open] { margin-bottom: 14px; }
 #sideMenu .menu-title {
-font-size: 12px; font-weight: bold; letter-spacing: 2px;
+display: block; cursor: pointer; list-style: none;
+font-size: 13px; font-weight: bold; letter-spacing: 1px;
 color: #ffd98a; border-bottom: 1px solid #2a3570;
-padding: 2px 4px 5px; margin-bottom: 7px;
+padding: 7px 4px; margin-bottom: 0;
 }
+#sideMenu .menu-title::-webkit-details-marker { display: none; }
+#sideMenu .menu-title::after {
+content: "▸"; float: right; color: #93a3c8; letter-spacing: 0;
+}
+#sideMenu .menu-group[open] > .menu-title::after { content: "▾"; }
+#sideMenu .menu-title:hover { color: #ffffff; }
+#sideMenu .menu-title:focus-visible {
+outline: 2px solid #ffd98a; outline-offset: 2px;
+}
+#sideMenu .menu-body { padding-top: 7px; }
 #sideMenu button, #sideMenu select {
 display: block; width: 100%; text-align: left;
 background: #16205e; color: #eaf0ff;
@@ -609,13 +626,31 @@ padding: 8px 10px; font-size: 14px; margin-bottom: 0;
 #sideMenu .tabs button[aria-selected="true"] {
 background: #2a3570; color: #ffd98a; font-weight: bold;
 }
-#toolbar2 {
-flex-direction: column; align-items: stretch;
-background: transparent; border: 0; padding: 0; gap: 0;
-}
-#toolbar2 .sep { display: none; }
 #palette { margin: 4px 0 6px; }
 #charCount { display: block; margin-top: 2px; }
+/* 細かい調整用（スライダー＋数値入力） */
+.fine-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.fine-row input[type="range"] { flex: 1; min-width: 0; }
+.fine-row input[type="number"] {
+width: 72px; flex: none; box-sizing: border-box;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 6px 7px; font-size: 14px;
+}
+.fine-row .unit { font-size: 12px; color: #93a3c8; flex: none; }
+.fine-row button { width: auto !important; margin-bottom: 0 !important; padding: 6px 8px !important; }
+#toolbar .fine-num {
+width: 58px; box-sizing: border-box;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 7px 6px; font-size: 14px;
+}
+#imageBar input[type="number"] {
+width: 64px; box-sizing: border-box;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 5px 6px; font-size: 14px;
+}
 #stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 /* アイコンツールバー */
@@ -646,7 +681,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.9</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.11</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -654,15 +689,21 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <div id="layout">
 <aside id="sideMenu" aria-label="メニュー">
 
-<div class="menu-group">
-<div class="menu-title">📁 ファイル</div>
+<details class="menu-group" data-menu-group="file" open>
+<summary class="menu-title">📁 ファイル</summary>
+<div class="menu-body">
 <button type="button" id="openBtn" class="wide">📂 開く</button>
 <button type="button" id="newBtn">📄 新規作成</button>
 <button type="button" id="saveBtn" class="wide">💾 保存</button>
+<label class="menu-label" for="draftHistorySelect">自動保存（10世代）</label>
+<select id="draftHistorySelect" title="自動保存の世代"></select>
+<button type="button" id="draftRestoreBtn" title="選んだ世代の下書きを復元します">↩ この世代に戻す</button>
 </div>
+</details>
 
-<div class="menu-group">
-<div class="menu-title">🧭 編集タブ</div>
+<details class="menu-group" data-menu-group="tabs" open>
+<summary class="menu-title">🧭 編集タブ</summary>
+<div class="menu-body">
 <nav class="tabs" aria-label="編集タブ">
 <button type="button" data-tab="body" aria-selected="true">📝 本文（見たまま編集）</button>
 <button type="button" data-tab="source" aria-selected="false">‹/› HTMLソース</button>
@@ -670,9 +711,11 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <button type="button" data-tab="js" aria-selected="false">⚙ JavaScript</button>
 </nav>
 </div>
+</details>
 
-<div class="menu-group">
-<div class="menu-title">🧩 部品・テンプレート</div>
+<details class="menu-group" data-menu-group="insert">
+<summary class="menu-title">🧩 入れる・作る</summary>
+<div class="menu-body">
 <label class="menu-label" for="partsSelect">部品を挿入</label>
 <select id="partsSelect" title="部品を挿入">
 <option value="">部品を選ぶ</option>
@@ -696,100 +739,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option value="links">リンク集</option>
 <option value="event">イベント案内</option>
 </select>
-<button type="button" id="foldSelectionBtn" title="見出しから中身までを選択して押すと、折りたたみにします">▶ 折りたたみ化</button>
-<button type="button" id="unfoldBtn" title="カーソルがある折りたたみを解除します">▽ 折りたたみ解除</button>
-</div>
-
-<div class="menu-group">
-<div class="menu-title">🧱 ブロック・レイアウト</div>
-<div id="blockTargetLabel">対象：未選択（本文を押す）</div>
-<button type="button" id="blockParentBtn" title="対象を1つ外側のブロックに広げます">⬆ 親ブロックを選ぶ</button>
-<button type="button" id="blockChildBtn" title="対象を広げる前のブロックに戻します">⬇ 子ブロックに戻る</button>
-<button type="button" id="blockUpBtn" title="対象ブロックを1つ上へ移動します">↑ ブロックを上へ</button>
-<button type="button" id="blockDownBtn" title="対象ブロックを1つ下へ移動します">↓ ブロックを下へ</button>
-<button type="button" id="blockDupBtn" title="対象ブロックを複製します（idは外します）">⧉ ブロックを複製</button>
-<button type="button" id="blockDelBtn" title="対象ブロックを削除します">🗑 ブロックを削除</button>
-<button type="button" id="sectionAddBtn" title="対象ブロックの下に新しい区分を追加します">＋ 区分を追加</button>
-<button type="button" id="detailsSaveOpenBtn" title="カーソルの折りたたみを、保存時に開いた状態／閉じた状態のどちらにするか切り替えます">▶ 保存時の開閉を切替</button>
-<label class="menu-label" for="blockWidthSelect">ブロックの幅</label>
-<select id="blockWidthSelect" title="ブロックの幅">
-<option value="">幅：自動</option>
-<option value="25%">25%</option>
-<option value="50%">50%</option>
-<option value="75%">75%</option>
-<option value="100%">100%</option>
-</select>
-<label class="menu-label" for="blockPaddingSelect">内側の余白</label>
-<select id="blockPaddingSelect" title="内側の余白">
-<option value="">余白：変えない</option>
-<option value="0px">なし</option>
-<option value="4px">4px</option>
-<option value="8px">8px</option>
-<option value="16px">16px</option>
-<option value="24px">24px</option>
-<option value="32px">32px</option>
-</select>
-<label class="menu-label" for="blockMarginSelect">外側の余白</label>
-<select id="blockMarginSelect" title="外側の余白">
-<option value="">余白：変えない</option>
-<option value="0px">なし</option>
-<option value="4px">4px</option>
-<option value="8px">8px</option>
-<option value="16px">16px</option>
-<option value="24px">24px</option>
-<option value="32px">32px</option>
-</select>
-<label class="menu-label">背景色<input type="color" id="blockBgColor" value="#16205e" title="ブロックの背景色"></label>
-<button type="button" id="blockBgClearBtn" title="ブロックの背景色を消します">背景色を消す</button>
-<label class="menu-label">文字色<input type="color" id="blockTextColor" value="#ffffff" title="ブロックの文字色"></label>
-<label class="menu-label" for="blockTextInput">ブロックの文字</label>
-<input type="text" id="blockTextInput" autocomplete="off" title="ブロックの文字">
-<button type="button" id="blockTextBtn" title="入力した文字を対象ブロックへ反映します">文字を反映</button>
-</div>
-
-<div class="menu-group">
-<div class="menu-title">📄 ページ</div>
-<button type="button" id="playBtn" class="wide" title="編集内容を実際に動かして表示します（星の動きなど）">▶ 再生</button>
-<button type="button" id="pageBtn">⚙ ページ設定</button>
-<label class="menu-label" for="previewSelect">プレビュー幅</label>
-<select id="previewSelect" title="プレビュー幅">
-<option value="">プレビュー：全幅</option>
-<option value="1280">PC（1280px）</option>
-<option value="768">タブレット（768px）</option>
-<option value="375">スマホ（375px）</option>
-</select>
-</div>
-
-<div class="menu-group">
-<div class="menu-title">🔍 検索・印刷</div>
-<button type="button" id="searchBtn">🔍 検索・置換</button>
-<button type="button" id="printBtn">🖨 印刷用表示</button>
-</div>
-
-<div class="menu-group">
-<div class="menu-title">✨ 文字の飾り・挿入</div>
 <button type="button" id="emojiBtn" title="絵文字の一覧から選んで挿入">😀 絵文字</button>
-<button type="button" id="moreBtn" title="文字の飾り・挿入を表示／隠す">文字の飾り▴</button>
-<div class="toolbar" id="toolbar2" style="display:flex;">
-<button type="button" id="shadowBtn" title="選択文字に影を付ける／外す">文字の影</button>
-<button type="button" id="outlineBtn" title="選択文字に縁取りを付ける／外す">文字の縁取り</button>
-<label class="menu-label" for="lineHeightSelect">行間</label>
-<select id="lineHeightSelect" title="行間">
-<option value="">行間を選ぶ</option>
-<option value="1">1.0</option>
-<option value="1.4">1.4</option>
-<option value="1.7">1.7</option>
-<option value="2">2.0</option>
-<option value="2.4">2.4</option>
-</select>
-<label class="menu-label" for="letterSpacingSelect">字間</label>
-<select id="letterSpacingSelect" title="字間">
-<option value="">字間を選ぶ</option>
-<option value="0">標準</option>
-<option value="0.05em">少し広い</option>
-<option value="0.1em">広い</option>
-<option value="0.2em">とても広い</option>
-</select>
 <label class="menu-label" for="symbolSelect">特殊文字を挿入</label>
 <select id="symbolSelect" title="特殊文字を挿入">
 <option value="">特殊文字を選ぶ</option>
@@ -800,11 +750,106 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option>③</option><option>…</option><option>〜</option><option>・</option>
 </select>
 <button type="button" id="dateBtn">📅 日付を挿入</button>
+</div>
+</details>
+
+<details class="menu-group" data-menu-group="text">
+<summary class="menu-title">✨ 文字の飾り</summary>
+<div class="menu-body">
+<button type="button" id="shadowBtn" title="選択文字に影を付ける／外す">文字の影</button>
+<button type="button" id="outlineBtn" title="選択文字に縁取りを付ける／外す">文字の縁取り</button>
+<label class="menu-label" for="lineHeightNum">行間</label>
+<div class="fine-row">
+<input type="range" id="lineHeightRange" min="0.5" max="3" step="0.01" value="1.7" title="行間">
+<input type="number" id="lineHeightNum" min="0" max="10" step="0.01" placeholder="行間" title="行間">
+</div>
+<label class="menu-label" for="letterSpacingNum">字間</label>
+<div class="fine-row">
+<input type="range" id="letterSpacingRange" min="-0.2" max="0.5" step="0.01" value="0" title="字間（em）">
+<input type="number" id="letterSpacingNum" min="-1" max="2" step="0.01" placeholder="字間" title="字間（em）">
+<span class="unit">em</span>
+</div>
+<label class="menu-label" for="indentStepNum">字下げの幅</label>
+<div class="fine-row">
+<input type="range" id="indentStepRange" min="1" max="96" step="1" value="24" title="字下げの幅（px）">
+<input type="number" id="indentStepNum" min="1" max="500" step="1" value="24" title="字下げの幅（px）">
+<span class="unit">px</span>
+</div>
 <label class="menu-label">カラーパレット（文字色）</label>
 <span id="palette" title="カラーパレット（文字色）"></span>
 <span id="charCount" title="本文の文字数"></span>
 </div>
+</details>
+
+<details class="menu-group" data-menu-group="block">
+<summary class="menu-title">🧱 ブロック・レイアウト</summary>
+<div class="menu-body">
+<div id="blockTargetLabel">対象：未選択（本文を押す）</div>
+<button type="button" id="blockParentBtn" title="対象を1つ外側のブロックに広げます">⬆ 親ブロックを選ぶ</button>
+<button type="button" id="blockChildBtn" title="対象を広げる前のブロックに戻します">⬇ 子ブロックに戻る</button>
+<button type="button" id="blockUpBtn" title="対象ブロックを1つ上へ移動します">↑ ブロックを上へ</button>
+<button type="button" id="blockDownBtn" title="対象ブロックを1つ下へ移動します">↓ ブロックを下へ</button>
+<button type="button" id="blockDupBtn" title="対象ブロックを複製します（idは外します）">⧉ ブロックを複製</button>
+<button type="button" id="blockDelBtn" title="対象ブロックを削除します">🗑 ブロックを削除</button>
+<button type="button" id="sectionAddBtn" title="対象ブロックの下に新しい区分を追加します">＋ 区分を追加</button>
+<button type="button" id="foldSelectionBtn" title="見出しから中身までを選択して押すと、折りたたみにします">▶ 折りたたみ化</button>
+<button type="button" id="unfoldBtn" title="カーソルがある折りたたみを解除します">▽ 折りたたみ解除</button>
+<button type="button" id="detailsSaveOpenBtn" title="カーソルの折りたたみを、保存時に開いた状態／閉じた状態のどちらにするか切り替えます">▶ 保存時の開閉を切替</button>
+<label class="menu-label" for="blockWidthNum">ブロックの幅</label>
+<div class="fine-row">
+<input type="range" id="blockWidthRange" min="1" max="100" step="1" value="100" title="ブロックの幅（%）">
+<input type="number" id="blockWidthNum" min="1" max="100" step="1" placeholder="自動" title="ブロックの幅（%）">
+<span class="unit">%</span>
+<button type="button" id="blockWidthAutoBtn" title="幅を自動に戻します">自動</button>
 </div>
+<label class="menu-label" for="blockPaddingNum">内側の余白</label>
+<div class="fine-row">
+<input type="range" id="blockPaddingRange" min="0" max="64" step="1" value="0" title="内側の余白（px）">
+<input type="number" id="blockPaddingNum" min="0" max="500" step="1" placeholder="なし" title="内側の余白（px）">
+<span class="unit">px</span>
+</div>
+<label class="menu-label" for="blockMarginNum">外側の余白</label>
+<div class="fine-row">
+<input type="range" id="blockMarginRange" min="-32" max="64" step="1" value="0" title="外側の余白（px）">
+<input type="number" id="blockMarginNum" min="-500" max="500" step="1" placeholder="なし" title="外側の余白（px）">
+<span class="unit">px</span>
+</div>
+<label class="menu-label">背景色<input type="color" id="blockBgColor" value="#16205e" title="ブロックの背景色"></label>
+<button type="button" id="blockBgClearBtn" title="ブロックの背景色を消します">背景色を消す</button>
+<label class="menu-label">文字色<input type="color" id="blockTextColor" value="#ffffff" title="ブロックの文字色"></label>
+<label class="menu-label" for="blockTextInput">ブロックの文字</label>
+<input type="text" id="blockTextInput" autocomplete="off" title="ブロックの文字">
+<button type="button" id="blockTextBtn" title="入力した文字を対象ブロックへ反映します">文字を反映</button>
+</div>
+</details>
+
+<details class="menu-group" data-menu-group="page">
+<summary class="menu-title">📄 ページ・表示</summary>
+<div class="menu-body">
+<button type="button" id="playBtn" class="wide" title="編集内容を実際に動かして表示します（星の動きなど）">▶ 再生</button>
+<button type="button" id="pageBtn">⚙ ページ設定</button>
+<label class="menu-label" for="previewSelect">プレビュー幅</label>
+<select id="previewSelect" title="プレビュー幅">
+<option value="">プレビュー：全幅</option>
+<option value="1280">PC（1280px）</option>
+<option value="768">タブレット（768px）</option>
+<option value="375">スマホ（375px）</option>
+</select>
+<div class="fine-row">
+<input type="range" id="previewRange" min="240" max="1920" step="1" value="1280" title="プレビュー幅（px）">
+<input type="number" id="previewNum" min="1" max="4000" step="1" placeholder="全幅" title="プレビュー幅（px）">
+<span class="unit">px</span>
+</div>
+</div>
+</details>
+
+<details class="menu-group" data-menu-group="search">
+<summary class="menu-title">🔍 検索・印刷</summary>
+<div class="menu-body">
+<button type="button" id="searchBtn">🔍 検索・置換</button>
+<button type="button" id="printBtn">🖨 印刷用表示</button>
+</div>
+</details>
 
 </aside>
 
@@ -859,6 +904,7 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option value="84px">84</option>
 <option value="96px">96</option>
 </select>
+<input type="number" id="fontSizeNum" class="fine-num" min="1" max="500" step="1" placeholder="px" title="文字サイズ（px、1px刻み）">
 <label>文字色 <input type="color" id="foreColor" value="#ffffff"></label>
 <label>背景色 <input type="color" id="backColor" value="#16205e"></label>
 <span class="sep"></span>
@@ -906,8 +952,8 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <button type="button" data-place="float-right">右回り込み</button>
 </span>
 <label>サイズ
-<input type="range" id="imageSize" min="10" max="100" value="100">
-<span id="imageSizeVal">100%</span>
+<input type="range" id="imageSize" min="1" max="200" step="1" value="100">
+<input type="number" id="imageSizeNum" min="1" max="500" step="1" value="100" title="画像サイズ（%）">%
 </label>
 <span class="group">重ね文字
 <input type="text" id="overlayText" placeholder="画像の上の文字">
@@ -917,14 +963,14 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 <option value="bottom">下</option>
 </select>
 <input type="color" id="overlayColor" value="#ffffff" title="重ね文字の色">
-<input type="range" id="overlaySize" min="6" max="72" value="24" title="重ね文字のサイズ">
-<span id="overlaySizeVal">24px</span>
+<input type="range" id="overlaySize" min="1" max="200" step="1" value="24" title="重ね文字のサイズ">
+<input type="number" id="overlaySizeNum" min="1" max="500" step="1" value="24" title="重ね文字のサイズ（px）">px
 <button type="button" id="overlayRemoveBtn">重ね文字を外す</button>
 </span>
 <span class="group">背景透明化
 <label>許容範囲
-<input type="range" id="transparentTol" min="0" max="100" value="20">
-<span id="transparentTolVal">20</span>
+<input type="range" id="transparentTol" min="0" max="100" step="1" value="20">
+<input type="number" id="transparentTolNum" min="0" max="100" step="1" value="20" title="許容範囲">
 </label>
 <button type="button" id="transparentBtn">白背景を透明化</button>
 </span>
@@ -1082,7 +1128,10 @@ JavaScriptタブは prefix / 本文 / suffix の <script> の
 ================================================================ */
 
 var LS_KEY = 'henshu-shokunin-draft-v1';
-var VERSION = 'Ver.20261212.1.9';
+var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
+var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
+var DRAFT_GENERATIONS = 10;
+var VERSION = 'Ver.20261212.1.11';
 
 var state = {
 mode: 'html',
@@ -2063,6 +2112,8 @@ sitemapChanged();
 });
 row.appendChild(freq);
 var pri = makeInput('priority', entry.priority, '0.5', 'priority');
+pri.type = 'number';
+pri.min = '0'; pri.max = '1'; pri.step = '0.01';
 pri.setAttribute('inputmode', 'decimal');
 row.appendChild(pri);
 function makeButton(text, title, cls, fn) {
@@ -2270,9 +2321,8 @@ if (autosaveTimer) clearTimeout(autosaveTimer);
 autosaveTimer = setTimeout(saveDraft, 600);
 }
 
-function saveDraft() {
-try {
-var draft = {
+function currentDraft() {
+return {
 mode: state.mode,
 sitemap: state.sitemap,
 fileName: state.fileName,
@@ -2284,17 +2334,101 @@ body: cleanBodyHTML(),
 suffix: state.suffix,
 sourceText: state.tab === 'source'? $('sourceText').value: null
 };
+}
+
+/* 自動保存の履歴（10世代）を読み書きします。
+容量に注意し、古い世代から捨てます。 */
+function loadDraftHistory() {
+try {
+var raw = localStorage.getItem(LS_HISTORY_KEY);
+var list = raw ? JSON.parse(raw) : [];
+return Array.isArray(list) ? list : [];
+} catch (e) { return []; }
+}
+
+function storeDraftHistory(list) {
+list = list.slice(0, DRAFT_GENERATIONS);
+/* 合計が大きすぎる時は古い世代から捨てる */
+while (list.length > 1 &&
+JSON.stringify(list).length > 3500000) {
+list.pop();
+}
+while (list.length > 0) {
+try {
+localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(list));
+return list;
+} catch (e) {
+list.pop(); /* 容量不足なら古い世代を捨てて再試行 */
+}
+}
+return list;
+}
+
+function formatDraftTime(ts) {
+var d = new Date(ts);
+function z(n) { return ('0' + n).slice(-2); }
+return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' +
+z(d.getDate()) + ' ' + z(d.getHours()) + ':' +
+z(d.getMinutes()) + ':' + z(d.getSeconds());
+}
+
+function refreshDraftHistoryUI() {
+var select = $('draftHistorySelect');
+if (!select) return;
+var list = loadDraftHistory();
+var keep = select.value;
+select.innerHTML = '';
+if (list.length === 0) {
+var none = document.createElement('option');
+none.value = '';
+none.textContent = '自動保存はまだありません';
+select.appendChild(none);
+return;
+}
+list.forEach(function (gen, i) {
+var opt = document.createElement('option');
+opt.value = String(i);
+opt.textContent = (i === 0 ? '最新 ' : (i + 1) + '世代前 ') +
+formatDraftTime(gen.savedAt) + ' ' +
+((gen.draft && gen.draft.fileName) || '');
+select.appendChild(opt);
+});
+if (keep !== '' && Number(keep) < list.length) {
+select.value = keep;
+}
+}
+
+function saveDraft() {
+try {
+var draft = currentDraft();
 localStorage.setItem(LS_KEY, JSON.stringify(draft));
+var list = loadDraftHistory();
+var now = Date.now();
+var head = list[0];
+var sameFile = head && head.draft &&
+head.draft.fileName === draft.fileName &&
+head.draft.mode === draft.mode;
+if (head && JSON.stringify(head.draft) ===
+JSON.stringify(draft)) {
+refreshDraftHistoryUI();
+return; /* 同じ内容は世代を増やさない */
+}
+if (sameFile && now - head.savedAt < 5000) {
+/* 短時間の連続編集は最新世代を上書きし、
+世代が一瞬で流れてしまわないようにする */
+head.savedAt = now;
+head.draft = draft;
+} else {
+list.unshift({ savedAt: now, draft: draft });
+}
+storeDraftHistory(list);
+refreshDraftHistoryUI();
 } catch (e) {
 /* 容量不足などでは黙って諦める（編集自体は続く） */
 }
 }
 
-function restoreDraft() {
-try {
-var raw = localStorage.getItem(LS_KEY);
-if (!raw) return false;
-var draft = JSON.parse(raw);
+function applyDraft(draft, message) {
 if (!draft || typeof draft.prefix!== 'string') return false;
 restoring = true;
 if (draft.sourceText) {
@@ -2317,12 +2451,51 @@ entries: draft.sitemap.entries
 }
 state.dirty = false;
 switchTab(draft.tab || 'body');
-setStatus('前回の下書きを開きました');
+setStatus(message);
 return true;
+}
+
+function restoreDraft() {
+try {
+var list = loadDraftHistory();
+if (list.length > 0) {
+refreshDraftHistoryUI();
+return applyDraft(list[0].draft, '前回の下書きを開きました');
+}
+var raw = localStorage.getItem(LS_KEY);
+if (!raw) { refreshDraftHistoryUI(); return false; }
+var draft = JSON.parse(raw);
+/* 旧形式（1世代だけ）の下書きを履歴へ移す */
+storeDraftHistory([{ savedAt: Date.now(), draft: draft }]);
+refreshDraftHistoryUI();
+return applyDraft(draft, '前回の下書きを開きました');
 } catch (e) {
 restoring = false;
 return false;
 }
+}
+
+function restoreDraftGeneration(index) {
+var list = loadDraftHistory();
+var gen = list[index];
+if (!gen) {
+setStatus('その世代の自動保存はありません');
+return false;
+}
+if (!window.confirm(formatDraftTime(gen.savedAt) +
+' の世代に戻します。今の編集内容は自動保存の' +
+'最新世代に残ります。よいですか？')) return false;
+var headBefore = list[0] ?
+JSON.stringify(list[0].draft) : '';
+saveDraft(); /* 今の状態を最新世代へ残してから戻す */
+list = loadDraftHistory();
+var pushed = list.length > 0 &&
+JSON.stringify(list[0].draft) !== headBefore;
+gen = list[index + (pushed ? 1 : 0)] || gen;
+var ok = applyDraft(gen.draft,
+formatDraftTime(gen.savedAt) + ' の世代に戻しました');
+refreshDraftHistoryUI();
+return ok;
 }
 
 /* ------------------------------------------------------------
@@ -2701,16 +2874,20 @@ $('playBtn').textContent = '▶ 再生';
 /* 書式ボタンは本文タブでだけ使う */
 var formatControls = document.querySelectorAll(
 '#toolbar [data-cmd], #toolbar [data-align], #toolbar [data-indent], ' +
-'#headingSelect, #fontSizeSelect, ' +
+'#headingSelect, #fontSizeSelect, #fontSizeNum, ' +
 '#foreColor, #backColor, #tableBtn, #imageBtn, #linkBtn, ' +
 '#hrBtn, #foldBtn, #partsSelect, #templateSelect, #pageBtn, #emojiBtn, ' +
 '#foldSelectionBtn, #unfoldBtn, ' +
 '#blockParentBtn, #blockChildBtn, #blockUpBtn, #blockDownBtn, ' +
 '#blockDupBtn, #blockDelBtn, #sectionAddBtn, #detailsSaveOpenBtn, ' +
-'#blockWidthSelect, #blockPaddingSelect, #blockMarginSelect, ' +
+'#blockWidthRange, #blockWidthNum, #blockWidthAutoBtn, ' +
+'#blockPaddingRange, #blockPaddingNum, ' +
+'#blockMarginRange, #blockMarginNum, ' +
 '#blockBgColor, #blockBgClearBtn, #blockTextColor, ' +
 '#blockTextInput, #blockTextBtn, ' +
-'#toolbar2 button, #toolbar2 select'
+'#shadowBtn, #outlineBtn, #lineHeightRange, #lineHeightNum, ' +
+'#letterSpacingRange, #letterSpacingNum, ' +
+'#indentStepRange, #indentStepNum, #symbolSelect, #dateBtn, #palette button'
 );
 if (tab !== 'body') {
 $('imageBar').className = '';
@@ -2775,7 +2952,8 @@ setStatus('編集に戻りました');
 
 /* プレビュー幅切替（編集画面と再生画面の両方に効く） */
 function applyPreviewWidth() {
-var width = $('previewSelect').value;
+var custom = $('previewNum') ? $('previewNum').value : '';
+var width = custom !== '' ? custom : $('previewSelect').value;
 [frame, $('playFrame')].forEach(function (f) {
 if (width) {
 f.style.width = width + 'px';
@@ -3150,7 +3328,9 @@ return false;
 }
 blocks.forEach(function (el) {
 var current = parseFloat(el.style.marginLeft) || 0;
-var next = Math.max(0, Math.min(240, current + delta * 24));
+var stepEl = $('indentStepNum');
+var step = stepEl ? (parseFloat(stepEl.value) || 24) : 24;
+var next = Math.max(0, Math.min(2000, current + delta * step));
 el.style.marginLeft = next ? next + 'px' : '';
 });
 saveRange();
@@ -3326,20 +3506,22 @@ if (label) label.textContent = blockLabelText(currentBlock);
 /* 対象ブロックの今の幅・余白・色・文字を左メニューへ写す */
 function syncBlockControls() {
 var el = currentBlock;
-var width = $('blockWidthSelect');
-var padding = $('blockPaddingSelect');
-var margin = $('blockMarginSelect');
-if (!width) return;
-function pick(select, value) {
-var found = false;
-Array.prototype.forEach.call(select.options, function (opt) {
-if (opt.value === value) found = true;
-});
-select.value = found ? value : '';
+if (!$('blockWidthNum')) return;
+function numOf(v, unit) {
+if (!v || v.indexOf(unit) < 0) return '';
+var n = parseFloat(v);
+return isNaN(n) ? '' : String(n);
 }
-pick(width, el ? (el.style.width || '') : '');
-pick(padding, el ? (el.style.padding || '') : '');
-pick(margin, el ? (el.style.margin || '') : '');
+function setPair(rangeId, numId, value) {
+$(numId).value = value;
+if (value !== '') $(rangeId).value = value;
+}
+setPair('blockWidthRange', 'blockWidthNum',
+el ? numOf(el.style.width, '%') : '');
+setPair('blockPaddingRange', 'blockPaddingNum',
+el ? numOf(el.style.padding, 'px') : '');
+setPair('blockMarginRange', 'blockMarginNum',
+el ? numOf(el.style.margin, 'px') : '');
 if (el && editorWin && editorWin.getComputedStyle) {
 try {
 var style = editorWin.getComputedStyle(el);
@@ -4167,14 +4349,14 @@ var target = imageTarget(currentImage);
 var width = parseFloat(target.style.width);
 if (!width || target.style.width.indexOf('%') < 0) width = 100;
 $('imageSize').value = String(Math.round(width));
-$('imageSizeVal').textContent = Math.round(width) + '%';
+$('imageSizeNum').value = String(Math.round(width));
 var textEl = overlayTextEl(currentImage);
 if (textEl) {
 $('overlayText').value = textEl.textContent;
 $('overlayPos').value = textEl.getAttribute('data-henshu-pos') || 'center';
 var size = parseFloat(textEl.style.fontSize) || 24;
-$('overlaySize').value = String(size);
-$('overlaySizeVal').textContent = size + 'px';
+$('overlaySize').value = String(Math.min(200, size));
+$('overlaySizeNum').value = String(size);
 if (textEl.style.color) {
 var rgb = textEl.style.color.match(/\d+/g);
 if (rgb && rgb.length >= 3) {
@@ -4229,7 +4411,7 @@ return true;
 
 function setImageSize(pct) {
 if (!currentImage) return false;
-pct = Math.max(10, Math.min(100, Number(pct) || 100));
+pct = Math.max(1, Math.min(500, Number(pct) || 100));
 var target = imageTarget(currentImage);
 target.style.width = pct + '%';
 currentImage.style.height = 'auto';
@@ -4237,7 +4419,8 @@ if (overlayWrapOf(currentImage)) {
 currentImage.style.width = '100%';
 currentImage.style.display = 'block';
 }
-$('imageSizeVal').textContent = Math.round(pct) + '%';
+$('imageSize').value = String(Math.min(200, Math.round(pct)));
+$('imageSizeNum').value = String(Math.round(pct));
 markDirty();
 return true;
 }
@@ -4292,7 +4475,8 @@ var textEl = ensureOverlay();
 if (!textEl) return false;
 if (textEl.textContent !== text) textEl.textContent = text;
 var pos = $('overlayPos').value;
-var size = Number($('overlaySize').value) || 24;
+var size = Number($('overlaySizeNum').value) ||
+Number($('overlaySize').value) || 24;
 textEl.setAttribute('data-henshu-pos', pos);
 var style =
 'position:absolute;left:0;right:0;text-align:center;' +
@@ -4304,7 +4488,7 @@ if (pos === 'top') style += 'top:0;';
 else if (pos === 'bottom') style += 'bottom:0;';
 else style += 'top:50%;transform:translateY(-50%);';
 textEl.setAttribute('style', style);
-$('overlaySizeVal').textContent = size + 'px';
+$('overlaySizeNum').value = String(size);
 markDirty();
 return true;
 }
@@ -4943,6 +5127,11 @@ event.target.value = '';
 });
 $('newBtn').addEventListener('click', newDocument);
 $('saveBtn').addEventListener('click', saveDocument);
+$('draftRestoreBtn').addEventListener('click', function () {
+var v = $('draftHistorySelect').value;
+if (v !== '') restoreDraftGeneration(Number(v));
+});
+refreshDraftHistoryUI();
 $('sitemapAddBtn').addEventListener('click', function () {
 if (addSitemapEntry($('sitemapAddInput').value)) {
 $('sitemapAddInput').value = '';
@@ -4974,8 +5163,16 @@ event.target.value = '';
 });
 $('fontSizeSelect').addEventListener('mousedown', saveRange);
 $('fontSizeSelect').addEventListener('change', function (event) {
-if (event.target.value) applyFontSize(event.target.value);
+if (event.target.value) {
+$('fontSizeNum').value = parseFloat(event.target.value);
+applyFontSize(event.target.value);
+}
 event.target.value = '';
+});
+$('fontSizeNum').addEventListener('mousedown', saveRange);
+$('fontSizeNum').addEventListener('change', function (event) {
+var v = parseFloat(event.target.value);
+if (!isNaN(v) && v > 0) applyFontSize(v + 'px');
 });
 $('foreColor').addEventListener('click', saveRange);
 $('foreColor').addEventListener('change', function (event) {
@@ -5073,12 +5270,36 @@ decorateDetails();
 updateCharCount();
 }
 });
-$('moreBtn').addEventListener('click', function () {
-var bar = $('toolbar2');
-var show = bar.style.display === 'none';
-bar.style.display = show ? 'flex' : 'none';
-$('moreBtn').textContent = show ? '文字の飾り▴' : '文字の飾り▾';
+/* 左メニューの区分開閉。
+デフォルトは、よく使う「ファイル」と
+「編集タブ」だけ開き、他は折り畳みます。
+開閉状態はlocalStorageに覚え、次回も
+同じ状態で開きます。 */
+function setupMenuGroups() {
+var groups = document.querySelectorAll(
+'#sideMenu .menu-group[data-menu-group]');
+var saved = {};
+try {
+saved = JSON.parse(
+localStorage.getItem(LS_MENU_KEY) || '{}') || {};
+if (typeof saved !== 'object' || Array.isArray(saved)) {
+saved = {};
+}
+} catch (e) { saved = {}; }
+Array.prototype.forEach.call(groups, function (group) {
+var key = group.getAttribute('data-menu-group');
+if (Object.prototype.hasOwnProperty.call(saved, key)) {
+group.open = !!saved[key];
+}
+group.addEventListener('toggle', function () {
+saved[key] = group.open;
+try {
+localStorage.setItem(LS_MENU_KEY, JSON.stringify(saved));
+} catch (e) { /* 保存できない環境ではそのまま使う */ }
 });
+});
+}
+setupMenuGroups();
 
 /* 左メニューの開閉（狭い画面用） */
 $('menuBtn').addEventListener('click', function () {
@@ -5109,26 +5330,44 @@ $(pair[0]).addEventListener('mousedown',
 function (e) { e.preventDefault(); saveRange(); });
 $(pair[0]).addEventListener('click', pair[1]);
 });
-$('blockWidthSelect').addEventListener('mousedown', saveRange);
-$('blockWidthSelect').addEventListener('change', function (event) {
-applyBlockStyleValue('width', event.target.value,
-event.target.value ?
-'ブロックの幅を ' + event.target.value + ' にしました' :
-'ブロックの幅を自動に戻しました');
+/* 細かい調整（スライダー＋数値入力の併用）。
+どちらを動かしても相手に写し、最小単位
+（1px、0.01等）でそのまま適用します。 */
+function bindFinePair(rangeId, numId, apply) {
+var range = $(rangeId), num = $(numId);
+if (!range || !num) return;
+range.addEventListener('mousedown', saveRange);
+num.addEventListener('mousedown', saveRange);
+range.addEventListener('input', function () {
+num.value = range.value;
+apply(range.value);
 });
-$('blockPaddingSelect').addEventListener('mousedown', saveRange);
-$('blockPaddingSelect').addEventListener('change', function (event) {
-if (event.target.value) {
-applyBlockStyleValue('padding', event.target.value,
-'内側の余白を ' + event.target.value + ' にしました');
-}
+num.addEventListener('input', function () {
+if (num.value === '') { apply(''); return; }
+var v = parseFloat(num.value);
+if (isNaN(v)) return;
+range.value = String(v);
+apply(num.value);
 });
-$('blockMarginSelect').addEventListener('mousedown', saveRange);
-$('blockMarginSelect').addEventListener('change', function (event) {
-if (event.target.value) {
-applyBlockStyleValue('margin', event.target.value,
-'外側の余白を ' + event.target.value + ' にしました');
 }
+bindFinePair('blockWidthRange', 'blockWidthNum', function (v) {
+applyBlockStyleValue('width', v === '' ? '' : v + '%',
+v === '' ? 'ブロックの幅を自動に戻しました' :
+'ブロックの幅を ' + v + '% にしました');
+});
+$('blockWidthAutoBtn').addEventListener('mousedown',
+function (e) { e.preventDefault(); saveRange(); });
+$('blockWidthAutoBtn').addEventListener('click', function () {
+$('blockWidthNum').value = '';
+applyBlockStyleValue('width', '', 'ブロックの幅を自動に戻しました');
+});
+bindFinePair('blockPaddingRange', 'blockPaddingNum', function (v) {
+if (v !== '') applyBlockStyleValue('padding', v + 'px',
+'内側の余白を ' + v + 'px にしました');
+});
+bindFinePair('blockMarginRange', 'blockMarginNum', function (v) {
+if (v !== '') applyBlockStyleValue('margin', v + 'px',
+'外側の余白を ' + v + 'px にしました');
 });
 $('blockBgColor').addEventListener('click', saveRange);
 $('blockBgColor').addEventListener('change', function (event) {
@@ -5162,7 +5401,16 @@ updateCharCount();
 });
 
 /* プレビュー幅切替（定義は再生処理の近くにあります） */
-$('previewSelect').addEventListener('change', applyPreviewWidth);
+$('previewSelect').addEventListener('change', function () {
+$('previewNum').value = $('previewSelect').value;
+if ($('previewSelect').value) {
+$('previewRange').value = $('previewSelect').value;
+}
+applyPreviewWidth();
+});
+bindFinePair('previewRange', 'previewNum', function () {
+applyPreviewWidth();
+});
 
 /* 再生ボタン */
 $('playBtn').addEventListener('click', startPlay);
@@ -5200,13 +5448,33 @@ setImagePlacement(btn.getAttribute('data-place'));
 $('imageSize').addEventListener('input', function (event) {
 setImageSize(Number(event.target.value));
 });
+$('imageSizeNum').addEventListener('input', function (event) {
+if (event.target.value !== '') {
+setImageSize(Number(event.target.value));
+}
+});
 $('overlayText').addEventListener('input', applyOverlayFromControls);
 $('overlayPos').addEventListener('change', applyOverlayFromControls);
 $('overlayColor').addEventListener('input', applyOverlayFromControls);
-$('overlaySize').addEventListener('input', applyOverlayFromControls);
+$('overlaySize').addEventListener('input', function () {
+$('overlaySizeNum').value = $('overlaySize').value;
+applyOverlayFromControls();
+});
+$('overlaySizeNum').addEventListener('input', function () {
+if ($('overlaySizeNum').value !== '') {
+$('overlaySize').value = String(Math.min(200,
+Number($('overlaySizeNum').value) || 24));
+applyOverlayFromControls();
+}
+});
 $('overlayRemoveBtn').addEventListener('click', removeOverlay);
 $('transparentTol').addEventListener('input', function (event) {
-$('transparentTolVal').textContent = event.target.value;
+$('transparentTolNum').value = event.target.value;
+});
+$('transparentTolNum').addEventListener('input', function (event) {
+if (event.target.value !== '') {
+$('transparentTol').value = event.target.value;
+}
 });
 $('transparentBtn').addEventListener('click', makeBackgroundTransparent);
 
@@ -5244,16 +5512,13 @@ $('outlineBtn').addEventListener('mousedown', function (e) { e.preventDefault();
 $('outlineBtn').addEventListener('click', function () {
 wrapSelectionStyle('-webkit-text-stroke:1px rgba(0,0,0,0.75);', 'webkitTextStroke');
 });
-$('lineHeightSelect').addEventListener('mousedown', saveRange);
-$('lineHeightSelect').addEventListener('change', function (event) {
-if (event.target.value) applyBlockStyle('lineHeight', event.target.value);
-event.target.value = '';
+bindFinePair('lineHeightRange', 'lineHeightNum', function (v) {
+if (v !== '') applyBlockStyle('lineHeight', v);
 });
-$('letterSpacingSelect').addEventListener('mousedown', saveRange);
-$('letterSpacingSelect').addEventListener('change', function (event) {
-if (event.target.value) applyBlockStyle('letterSpacing', event.target.value);
-event.target.value = '';
+bindFinePair('letterSpacingRange', 'letterSpacingNum', function (v) {
+if (v !== '') applyBlockStyle('letterSpacing', v + 'em');
 });
+bindFinePair('indentStepRange', 'indentStepNum', function () {});
 $('emojiBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
 $('emojiBtn').addEventListener('click', openEmojiPicker);
 $('emojiCloseBtn').addEventListener('click', closeEmojiPicker);
@@ -5392,6 +5657,11 @@ deleteBlock: deleteBlock,
 addSection: addSection,
 applyBlockText: applyBlockText,
 applyBlockStyleValue: applyBlockStyleValue,
+applyBlockStyle: applyBlockStyle,
+saveDraft: saveDraft,
+loadDraftHistory: loadDraftHistory,
+restoreDraftGeneration: restoreDraftGeneration,
+refreshDraftHistoryUI: refreshDraftHistoryUI,
 decorateEditor: decorateEditor,
 currentBlockInfo: function () {
 return currentBlock ? {
