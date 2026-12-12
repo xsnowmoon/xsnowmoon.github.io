@@ -698,11 +698,18 @@ script、クレジットの id（creditlink）を外す。
     })(window, document, "clarity", "script", "zkh17rff6d");
 </script>
 <style>
+/* ページ全体の基本（ここを変えると全体が変わる）。
+   背景は濃い紺、文字は薄い青白。font-size は本文の
+   大きさ。margin/padding を動かすと余白が変わる */
 body { background: #060b41; color: #dfe6f5; font-family: sans-serif;
 font-size: 17px; line-height: 1.7; margin: 0; padding: 16px 12px 32px;}
+/* 本文の幅（640px）。広げると1行が長くなり、
+   スマホで横スクロールが出るので注意 */
 .wrap { max-width: 640px; margin: 0 auto;}
 .head { text-align: center; padding: 12px 0 4px;}
 .head img { width: 140px; height: 140px;}
+/* 工房名の見出し。letter-spacing を変えると
+   文字の間隔が変わる。色は白 */
 h1 { font-family: serif; font-size: 30px; color: #ffffff; margin: 8px 0 2px; letter-spacing: 2px;}
 .catch { color: #a8c4ff; font-size: 15px; margin: 2px 0 6px;}
 .intro { font-size: 14px; color: #b9c4de;}
@@ -710,6 +717,10 @@ hr { border: 0; border-top: 1px solid #2a3570; margin: 18px 0;}
 h2 { font-size: 20px; color: #ffffff; border-left: 6px solid #7d94d8;
 padding-left: 8px; margin: 20px 0 6px;}
 .room-note { font-size: 13px; color: #93a3c8; margin: 0 0 8px;}
+/* 作品1つ分の枠（ここを変えると全ての作品枠が変わる）。
+   href を変えると飛び先が変わる。中の <b> が作品名、
+   .d が紹介文。紹介文の行頭は全角スペース2つで揃える
+   （ポータルは「顔」なので字下げを崩さないこと） */
 a.item { display: block; color: #a8c4ff; text-decoration: none;
 padding: 11px 10px; border: 1px solid #2a3570; background: #0a1147;
 margin: 0 0 8px;}
@@ -718,17 +729,27 @@ a.item b { font-size: 19px; color: #eaf0ff;}
 div.item { display: block; padding: 11px 10px; border: 1px solid #2a3570; background: #0a1147; margin: 0 0 8px; }
 div.item b { font-size: 19px; color: #eaf0ff; }
 div.item .ttl { color: #a8c4ff; text-decoration: none; }
+/* マニュアル・教科書の丸枠ボタン。
+   緑＝マニュアル、橙＝教科書（下の :has(textbook) が
+   教科書だけ橙に変える）。HTMLとPDFの間に「/」は入れない
+   （本人の指示）。リンク先はサーバーの tools/ 配下 */
 .mlinks { margin-top: 8px; font-size: 14px; }
 .mlinks a { display: inline-block; border: 1.5px solid #3fae7a; border-radius: 10px; background: rgba(20,60,45,.35); padding: 4px 14px; margin: 0 8px 4px 0; color: #a8e6c3; text-decoration: none; }
 .mlinks a:hover { background: rgba(63,174,122,.25); }
 .mlinks:has(a[href*="textbook"]) a { border-color: #e08a4c; background: rgba(70,40,15,.35); color: #f5c39a; }
 .mlinks:has(a[href*="textbook"]) a:hover { background: rgba(224,138,76,.25); }
+/* 教科書の折りたたみ（言語職人の全6巻）。
+   summary が見出し、開くと各巻のHTML・PDFリンクが並ぶ。
+   巻を増やす時はここの <div class="mlinks"> を1行足す */
 .tbk { margin-top: 6px; font-size: 14px; }
 .tbk summary { cursor: pointer; }
 .soon { display: block; padding: 11px 10px; border: 1px dashed #2a3570;
 color: #6d7ca3; margin: 0 0 8px;}
 .soon b { font-size: 19px;}
 .soon .d { display: block; font-size: 13px;}
+/* 折りたたみ枠（殿堂入り・道具箱・物置・その他）。
+   summary が見出し、開閉はブラウザまかせ。
+   枠を消すと中身が全部常時表示になる */
 details { border: 1px solid #2a3570; background: #0a1147;
 margin: 0 0 8px; padding: 0 10px 4px;}
 .ghead { font-size: 16px; font-weight: bold; color: #ffd98a; margin: 16px 2px 8px; }
@@ -834,8 +855,13 @@ body.skyonly #logoimg { filter: drop-shadow(0 0 18px rgba(190,208,255,0.55))
    ロゴのクリック（星空だけ表示）は従来どおり */
 #logoclock { position: relative; display: inline-block;
 width: 140px; height: 140px; line-height: 0; }
+/* 重なり順（2.93、下から上へ）。
+   ロゴマーク（img）→ 日付窓 → 時針 → 分針 → 秒針。
+   針は SVG 内で時針・分針・秒針の順に描く */
+#logoimg { position: relative; z-index: 1; }
 #logoclock svg { position: absolute; left: 0; top: 0;
 width: 140px; height: 140px; pointer-events: none;
+z-index: 3;
 transition: opacity 0.45s ease; }
 /* 日付窓（2.89、位置と数字の書体は2.90で調整）。
    ロゴ内の Snow Moon の下に、腕時計の日付窓のように
@@ -843,6 +869,7 @@ transition: opacity 0.45s ease; }
    数字は Old Standard 風のセリフ体にする（外部フォント
    は読み込まず、端末にある近いセリフ書体を使う） */
 #logodate { position: absolute; left: 50%; top: 115px;
+z-index: 2; /* ロゴの上、針の下（2.93） */
 transform: translateX(-50%); box-sizing: border-box;
 min-width: 19px; height: 12px; padding: 0 3px;
 border: 1px solid rgba(122,96,48,0.9); border-radius: 2px;
@@ -871,31 +898,29 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 </style>
 </head>
 <body>
+<!-- 本文の始まり。ここから下が画面に出る部分。
+   starsky＝背景の星空、owlcv＝黒猫、trickpanel＝
+   「このページの仕掛け」パネル。順番を変えると
+   重なりが変わるので、並びは動かさないこと -->
 <canvas id="starsky"></canvas>
 <canvas id="owlcv" width="76" height="76"></canvas>
 <div id="owlmsg"><span class="dt" id="owldate"></span><br><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
 <div id="trickpanel">
-<div id="trickbox">
+<div id="trickbox" class="">
 <img src="snowmoon-card.png" alt="Snow Moon工房の名刺画像（ロゴとQRコード）" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 10px;">
 
-<p class="trickintro"><b>✨ Snow Moon工房へようこそ！</b></p>
-<ul>
-<li><b>手作りのゲームと道具を公開する、小さな工房です。</b></li>
-<li><b>公開している作品は、すべて無料です。</b></li>
-<li><b>インストールは不要で、ブラウザですぐに動きます。</b></li>
-<li><b>パソコン、タブレット、スマートフォンでも使えます。</b></li>
-<li><b>OSに依存しない道具が欲しい。そんな思いで作り始めました。</b></li>
-<li><b>不具合の修正と機能の追加は、少しずつ続けています。</b></li>
-<li><b>栃木県大田原市・黒羽を舞台にした作品もあります。</b></li>
-<li><b>どうぞゆっくりと、見ていってください。</b></li>
-</ul>
+<p class="trickintro" style="line-height: 1.03;"><b>✨ Snow Moon工房へようこそ！</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　手作りのゲームと道具を公開する、小さな工房です。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　公開している作品は、すべて無料です。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　インストールは不要で、ブラウザですぐに動きます。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　パソコン、タブレット、スマートフォンでも使えます。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　OSに依存しない道具が欲しい。そんな思いで作り始めました。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　不具合の修正と機能の追加は、少しずつ続けています。</b></p><p class="trickintro" style="line-height: 1.03;"><b style="color: rgb(223, 230, 245);">　　どうぞゆっくりと、見ていってください。</b></p>
 <p class="trickclose-row"><button id="trickclose" type="button">閉じる</button></p>
 </div>
 </div>
 <div class="wrap">
 
+<!-- ページ上部：ロゴ時計＋工房名＋紹介文。
+   ロゴ（#logoclock）の中身は下から ロゴマーク→日付窓→
+   時針→分針→秒針 の順（2.93）。順番を変えると針が
+   日付の下に隠れる。ロゴを押すと星空だけ表示になる -->
 <div class="head">
-<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><!-- 針の形は細身で先の尖った葉形（ドーフィン風、2.84）。色は腕時計写真に合わせて青（2.85）。紺地でも見える明るい青 --><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><!-- 秒針は細い直線＋先端に小さく細い三日月形の飾り（2.87、腕時計写真のように小さく細く。丸い輪にしない。2.88で直線の先端を三日月の中に収め、内側へ突起が出ないようにした） --><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg><span id="logodate" aria-hidden="true"></span></span>
+<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><span id="logodate" aria-hidden="true"></span><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><!-- 針の形は細身で先の尖った葉形（ドーフィン風、2.84）。色は腕時計写真に合わせて青（2.85）。紺地でも見える明るい青 --><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><!-- 秒針は細い直線＋先端に小さく細い三日月形の飾り（2.87、腕時計写真のように小さく細く。丸い輪にしない。2.88で直線の先端を三日月の中に収め、内側へ突起が出ないようにした） --><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg></span>
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">思いついたものをブラウザで形にする個人工房<br> 
@@ -905,25 +930,31 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 
 
+<!-- 👑 殿堂入り：毎日使う・代表する6作品。
+   並びは本人の指定どおり（玩具→音響→計算→造形→
+   言語→天体）。順番を変える時はこの中の <div class="item">
+   ごと入れ替える。1行増やす時は同じ形をコピーする -->
 <details>
 <summary class="">👑 殿堂入り</summary>
 
 
 <a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/" title="桜色メモリアル 〜ときめき学園物語〜：栃木県大田原市・黒羽が舞台の恋愛アドベンチャー（フリーゲーム、町めぐり要素つき）"><b>🎮 玩具職人</b>
 
-<br><b>　　🌸桜色メモリアル 〜ときめき学園物語〜</b>
-<br><span class="d">　　　春と恋を育む学園恋愛シミュレーション　栃木県大田原市・黒羽が舞台</span></a>
+<br><b>　</b><span style="font-size: 14px;">　🌸桜色メモリアル 〜ときめき学園物語〜</span><br><span class="d">　　　春と恋を育む学園恋愛シミュレーション　栃木県大田原市・黒羽が舞台</span></a>
 <div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html" title="音響職人：31バンドEQの高音質音楽プレイヤー"><b>🎛️音響職人</b></a>
 <br>　　Audio Player　<span class="d">　　音楽を極める多機能プレイヤー</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player-manual.pdf">PDF</a></div></div>
 <div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin.html" title="計算職人：基本・関数・16進数・ノート・単位換算・日付まで1つにまとめた高性能・多機能電卓"><b>🔢計算職人</b></a>
 <br><span class="d">　　高性能・多機能電卓</span>
-<div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.pdf">PDF</a>　</div><div class="mlinks">　　✏️教科書　<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/oekaki-cad/" title="造形職人 お絵かきCAD 2Dも3Dも、これひとつ"><b>🎨造形職人 お絵かきCAD</b></a> <br><span class="d">　　お絵かき感覚で描けるCAD　2Dも3Dも、これひとつ</span></div>
+<div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.pdf">PDF</a>　</div><div class="mlinks">　　✏️教科書　&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.pdf">PDF</a></div></div>
+<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/oekaki-cad/" title="造形職人 お絵かきCAD 2Dも3Dも、これひとつ"><b>🎨造形職人</b></a><br><span class="d">　　お絵かきCAD　2Dも3Dも、これひとつ</span></div>
 <div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/program-checker/index.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b></a>
 <br><span class="d">　　プログラムを作って直して動かす</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-shokunin_manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-shokunin_manual.pdf">PDF</a></div>
-<details class="tbk"><summary>　　✏️教科書　全6巻</summary>
+<!-- 言語職人の教科書（全6巻）。リンク先は本体と同じ
+   tools/program-checker/ 直下（textbook/ ではない）。
+   ファイルを置く場所を変える時は12件まとめて直す -->
+<details class="tbk"><summary class="">　　✏️教科書　全6巻</summary>
 <div class="mlinks">　　第1巻 Python編&nbsp; &nbsp; &nbsp;&nbsp;<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-01-python.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-01-python.pdf">PDF</a></div>
 <div class="mlinks">　　第2巻 C言語編&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-02-c.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-02-c.pdf">PDF</a></div>
 <div class="mlinks">　　第3巻 Web編&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-03-web.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-03-web.pdf">PDF</a></div>
@@ -939,8 +970,11 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 </details>
 
+<!-- 🔧 職人の道具箱：ジャンル別の折りたたみ。
+   ジャンルを増やす時は <details class="genre"> ごと足す。
+   項目を増やす時はそのジャンルの中に <a class="item"> を足す -->
 <details>
-<summary class="">🔧 職人の道具箱</summary>
+<summary>🔧 職人の道具箱</summary>
 
 <details class="genre">
 <summary class="ghead">🎵 音・音楽</summary>
@@ -1027,6 +1061,8 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 
 
+<!-- 📦 職人の物置：ゲーム・お楽しみ系の置き場。
+   殿堂入り・道具箱とは別枠。ジャンル分けは上の道具箱と同じ形 -->
 <details>
 <summary>📦 職人の物置</summary>
 
@@ -1090,6 +1126,8 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 <hr>
 
+<!-- 🔗 その他：ブログ・YouTube・TikTok・GitHubなど
+   外部リンクだけの欄。作品ではないので mlinks は付けない -->
 <details>
 <summary>🔗 その他</summary>
 
@@ -1104,9 +1142,12 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <a class="item" href="https://github.com/xsnowmoon"><b>🐱GitHub</b>　　xsnowmoon<span class="d">　公開ファイル置場</span></a>
 </details>
 
+<!-- ページ下部：免責事項リンクとクレジット。
+   「Snow Moon」を押すと「このページの仕掛け」パネルが開く。
+   Ver. は版を上げるたびに必ず書き換える（更新の目印） -->
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.92</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.94</p>
 </div>
 
 </div>
