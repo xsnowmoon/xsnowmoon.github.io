@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.23
+編集職人 Ver.20261212.1.24
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -51,6 +51,10 @@ JavaScriptタブの編集は保存結果へ反映します。
 （1px、0.01等）から細かく調整できます。
 ・下書き自動保存は10世代保持し、日時を選んで
 過去の世代から復元できます。
+・ポータルの項目を押すと詳細モーダルが開き、
+モーダルの題名・説明・概要・マニュアル・画像も
+その場で直せます。直した内容は元の項目へ戻り、
+モーダルの中身は保存結果には残りません。
 ・本文タブのカーソル位置は、HTMLソースタブを
 開くとその場所が選択表示されます。逆にソースの
 カーソル位置へ、本文へ戻った時にカーソルが置かれます。
@@ -1018,7 +1022,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.23</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.24</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -1090,6 +1094,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <input type="text" id="treeOverviewInput" autocomplete="off" placeholder="概要の文章" title="data-overview属性の値（モーダル等で使う説明文）">
 <div id="treeAttrExtra"></div>
 <button type="button" id="treeAttrApplyBtn" title="上の画像・概要を選んだ部品へ反映します">属性を反映</button>
+<span class="note">ポータルの項目を押すと詳細モーダルが開き、中身もその場で直せます。直した内容は元の項目へ戻ります。</span>
 </div>
 </div>
 </details>
@@ -1819,7 +1824,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.23';
+var VERSION = 'Ver.20261212.1.24';
 
 var state = {
 mode: 'html',
@@ -1842,6 +1847,7 @@ var currentAnchor = null;
 var currentLabelNode = null;
 var modalLabelIndex = -1;
 var modalAnchor = null;
+var detailSource = null;
 var autosaveTimer = null;
 var restoring = false;
 
@@ -2524,6 +2530,8 @@ editorDoc.addEventListener('input', function (event) {
 decorateDetails();
 updateCharCount();
 var t = event.target;
+/* 詳細モーダルの中で打った文字は、元の項目へ戻す */
+if (t && t.closest && t.closest('#itemModal')) syncDetailModalToSource();
 if (t && t.classList && t.classList.contains('henshu-overlay-text')) {
 $('overlayText').value = t.textContent;
 }
@@ -2543,6 +2551,14 @@ setBlockTarget(selectEl);
 }, true);
 editorDoc.addEventListener('keyup', function () { saveRange(); updateLinkBar(); updateTableBar();});
 editorDoc.addEventListener('mouseup', function () { saveRange(); updateLinkBar(); updateTableBar();});
+/* 詳細モーダルが開いている時のEscはモーダルを閉じる */
+editorDoc.addEventListener('keydown', function (event) {
+if (event.key === 'Escape' && detailModalShown()) {
+event.preventDefault();
+event.stopPropagation();
+closeDetailModal();
+}
+}, true);
 if (editorDoc.addEventListener) {
 editorDoc.addEventListener('selectionchange', function () {
 saveRange();
@@ -3129,6 +3145,11 @@ return cleanCloneBody(editorDoc.body.cloneNode(true));
 function cleanCloneBody(clone) {
 stripEditorMarks(clone);
 syncFormValues(editorDoc.body, clone);
+/* 詳細モーダルの中身は編集画面だけの写しなので、
+保存用の複製では空の殻へ戻します */
+var detailModal = clone.querySelector ?
+clone.querySelector('#itemModal') : null;
+if (detailModal) emptyDetailModalEl(detailModal);
 var ui = clone.querySelectorAll('.henshu-ui');
 Array.prototype.forEach.call(ui, function (el) {
 if (el.parentNode) el.parentNode.removeChild(el);
@@ -3146,6 +3167,7 @@ return clone.innerHTML;
 }
 
 function assembleHTML() {
+syncDetailModalToSource();
 syncResponsiveToPrefix();
 return state.prefix + cleanBodyHTML() + state.suffix;
 }
@@ -3229,6 +3251,7 @@ if (!startNode || !endNode) return null;
 /* 終わり側から入れると、始め側の位置がずれません */
 if (!insertMarkAtNode(endNode, range.endOffset, CURSOR_MARK_END)) return null;
 if (!insertMarkAtNode(startNode, range.startOffset, CURSOR_MARK_START)) return null;
+syncDetailModalToSource();
 syncResponsiveToPrefix();
 var html = state.prefix + cleanCloneBody(clone) + state.suffix;
 var start = html.indexOf(CURSOR_MARK_START);
@@ -3264,6 +3287,7 @@ parent.insertBefore(editorDoc.createTextNode(CURSOR_MARK_END),
 node.nextSibling);
 parent.insertBefore(editorDoc.createTextNode(CURSOR_MARK_START),
 node);
+syncDetailModalToSource();
 syncResponsiveToPrefix();
 var html = state.prefix + cleanCloneBody(clone) + state.suffix;
 var start = html.indexOf(CURSOR_MARK_START);
@@ -3864,6 +3888,7 @@ editorDoc.body.innerHTML = parts.body;
 decorateDetails();
 decorateEditor();
 currentBlock = null;
+detailSource = null;
 blockHistory = [];
 updateBlockTargetLabel();
 currentAnchor = null;
@@ -4606,7 +4631,275 @@ bar.className = '';
 }
 }
 
+/* ------------------------------------------------------------
+ポータルの詳細モーダル（#itemModal）の見たまま編集
+（Ver.20261212.1.24）
+------------------------------------------------------------
+・編集画面ではページのscriptは実行しないので、
+  ポータル本体のモーダル開閉の仕掛けは動きません。
+  その代わり編集職人が同じ手順でモーダルを開きます。
+  項目（a.item / div.item）を押すと、その項目の
+  題名・短い説明・概要・マニュアル関連・画像・
+  行き先をモーダルへ写して開きます。
+・モーダルは編集画面では破線枠のまま下の方に
+  出ます（非表示要素と同じ扱い）。重なって
+  他の部分をふさぐことはないので、モーダルを
+  開いたまま一覧の他の項目も触れます。
+・モーダル内の題名・説明・概要・マニュアルの
+  文字はその場で打ち替えられます。打つたびに
+  元の項目へ戻します（題名→<b>、説明→.d、
+  概要→data-overview、マニュアル→元の
+  .mlinks／.tbkの中身、行き先→href）。
+  画像はモーダル内の絵を押して画像バー・
+  画像編集で差し替えると、data-imgへ戻ります。
+・閉じる時は「閉じる」ボタンか、モーダルの
+  空いた場所を押すか、Escキーです。閉じる時も
+  内容を元の項目へ戻してから空にします。
+・モーダルの中身は編集画面だけの写しです。
+  保存時は空の殻へ戻すので、保存結果の
+  #itemModal は元の空のまま残ります。
+------------------------------------------------------------ */
+function detailModalEl() {
+if (!editorDoc) return null;
+return editorDoc.getElementById('itemModal');
+}
+
+function detailModalShown() {
+var modal = detailModalEl();
+return !!(modal && modal.classList.contains('show'));
+}
+
+/* ポータルと同じ決まり：div.item の中の
+マニュアル／教科書リンクは、モーダルを開かずに
+そのままリンクとして扱います */
+function isDetailManualLink(node) {
+var el = node;
+while (el && el !== editorDoc.body) {
+if (el.classList && (el.classList.contains('mlinks') ||
+el.classList.contains('tbk'))) return true;
+el = el.parentNode;
+}
+return false;
+}
+
+/* モーダルの殻（編集画面のものも、保存用の複製も
+同じ）を空にします。元の殻は中身が空なので、
+保存結果は開く前と同じ空のままになります */
+function emptyDetailModalEl(modal) {
+if (!modal) return;
+var media = modal.querySelector('#itemMedia');
+if (media) media.innerHTML = '';
+var titleEl = modal.querySelector('#itemTitle');
+if (titleEl) titleEl.textContent = '';
+var descEl = modal.querySelector('#itemDesc');
+if (descEl) descEl.textContent = '';
+var ovEl = modal.querySelector('#itemOverview');
+if (ovEl) { ovEl.textContent = ''; ovEl.style.display = ''; }
+var manEl = modal.querySelector('#itemManuals');
+if (manEl) manEl.innerHTML = '';
+var goEl = modal.querySelector('#itemGo');
+if (goEl) { goEl.setAttribute('href', '#'); goEl.style.display = ''; }
+modal.classList.remove('show');
+}
+
+/* 元の項目からモーダルの中身を作ります。
+ポータル本体の開く手順と同じ写し方です */
+function fillDetailModal(el) {
+var modal = detailModalEl();
+if (!modal) return false;
+var media = editorDoc.getElementById('itemMedia');
+var titleEl = editorDoc.getElementById('itemTitle');
+var descEl = editorDoc.getElementById('itemDesc');
+var ovEl = editorDoc.getElementById('itemOverview');
+var manEl = editorDoc.getElementById('itemManuals');
+var goEl = editorDoc.getElementById('itemGo');
+if (!media || !titleEl || !descEl || !ovEl || !manEl || !goEl) return false;
+var title = '';
+var bList = el.querySelectorAll('b');
+for (var i = 0; i < bList.length; i++) {
+var s = bList[i].textContent.replace(/\u3000/g, ' ').trim();
+if (s) title += (title ? ' ' : '') + s;
+}
+var d = el.querySelector('.d');
+var desc = d ? d.textContent.replace(/\u3000/g, ' ').trim() : '';
+var href = '';
+if (el.tagName === 'A') href = el.getAttribute('href') || '';
+else { var ttl = el.querySelector('a.ttl'); if (ttl) href = ttl.getAttribute('href') || ''; }
+media.innerHTML = '';
+var img = el.getAttribute('data-img');
+if (img) {
+var im = editorDoc.createElement('img');
+im.className = 'im-img'; im.src = img; im.alt = title;
+media.appendChild(im);
+} else {
+var ph = editorDoc.createElement('div');
+ph.className = 'im-ph';
+ph.textContent = title ? Array.from(title.trim())[0] : '✦';
+media.appendChild(ph);
+}
+titleEl.textContent = title;
+descEl.textContent = desc;
+var ov = el.getAttribute('data-overview');
+if (ov && ov.trim() !== desc) { ovEl.textContent = ov; ovEl.style.display = ''; }
+else { ovEl.textContent = ''; ovEl.style.display = 'none'; }
+manEl.innerHTML = '';
+var mans = el.querySelectorAll(':scope > .mlinks, :scope > .tbk');
+for (var j = 0; j < mans.length; j++) manEl.appendChild(mans[j].cloneNode(true));
+if (href) { goEl.style.display = ''; goEl.setAttribute('href', href); }
+else goEl.style.display = 'none';
+return true;
+}
+
+/* モーダルの中身を元の項目へ戻します。
+題名・説明・概要・マニュアル・画像・行き先を、
+それぞれ元の場所へ写します */
+function syncDetailModalToSource() {
+if (!detailSource || !editorDoc ||
+!editorDoc.body.contains(detailSource)) return false;
+var modal = detailModalEl();
+if (!modal || !modal.classList.contains('show')) return false;
+var titleEl = editorDoc.getElementById('itemTitle');
+var descEl = editorDoc.getElementById('itemDesc');
+var ovEl = editorDoc.getElementById('itemOverview');
+var manEl = editorDoc.getElementById('itemManuals');
+var media = editorDoc.getElementById('itemMedia');
+var goEl = editorDoc.getElementById('itemGo');
+if (!titleEl || !descEl || !ovEl || !manEl || !media || !goEl) return false;
+var el = detailSource;
+var title = titleEl.textContent.replace(/\u3000/g, ' ').trim();
+var bList = el.querySelectorAll('b');
+if (bList.length === 1) {
+bList[0].textContent = title;
+} else if (bList.length > 1) {
+bList[0].textContent = title;
+for (var i = 1; i < bList.length; i++) bList[i].textContent = '';
+} else if (title) {
+var b = editorDoc.createElement('b');
+b.textContent = title;
+el.insertBefore(b, el.firstChild);
+}
+var desc = descEl.textContent.replace(/\u3000/g, ' ').trim();
+var d = el.querySelector('.d');
+if (d) {
+var lead = (d.textContent.match(/^\s*/) || [''])[0];
+d.textContent = desc ? lead + desc : '';
+} else if (desc) {
+var span = editorDoc.createElement('span');
+span.className = 'd';
+span.textContent = '　　' + desc;
+el.appendChild(span);
+}
+var ov = ovEl.textContent.trim();
+if (ov) el.setAttribute('data-overview', ov);
+else el.removeAttribute('data-overview');
+var img = media.querySelector('img');
+if (img && img.getAttribute('src')) {
+el.setAttribute('data-img', img.getAttribute('src'));
+img.setAttribute('alt', title);
+var phs = media.querySelectorAll('.im-ph');
+Array.prototype.forEach.call(phs, function (ph) {
+if (ph.parentNode) ph.parentNode.removeChild(ph);
+});
+} else {
+el.removeAttribute('data-img');
+if (!media.querySelector('.im-ph') && title) {
+var ph2 = editorDoc.createElement('div');
+ph2.className = 'im-ph';
+ph2.textContent = Array.from(title.trim())[0];
+media.appendChild(ph2);
+}
+}
+var srcMans = el.querySelectorAll(':scope > .mlinks, :scope > .tbk');
+var dstMans = manEl.querySelectorAll(':scope > .mlinks, :scope > .tbk');
+var count = Math.min(srcMans.length, dstMans.length);
+for (var k = 0; k < count; k++) {
+var tmp = editorDoc.createElement('div');
+tmp.innerHTML = dstMans[k].innerHTML;
+var uiBits = tmp.querySelectorAll('.henshu-ui');
+Array.prototype.forEach.call(uiBits, function (node) {
+if (node.parentNode) node.parentNode.removeChild(node);
+});
+srcMans[k].innerHTML = tmp.innerHTML;
+}
+var href = goEl.getAttribute('href') || '';
+if (href && href !== '#') {
+if (el.tagName === 'A') el.setAttribute('href', href);
+else { var ttl = el.querySelector('a.ttl'); if (ttl) ttl.setAttribute('href', href); }
+}
+if (currentBlock === el) showTreeAttrs(el);
+return true;
+}
+
+function openDetailModal(el) {
+if (!el || !editorDoc || !editorDoc.body.contains(el)) return false;
+if (!detailModalEl()) return false;
+if (detailSource && detailSource !== el) syncDetailModalToSource();
+detailSource = el;
+if (!fillDetailModal(el)) { detailSource = null; return false; }
+detailModalEl().classList.add('show');
+setBlockTarget(el);
+try { detailModalEl().scrollIntoView({ block: 'nearest' }); }
+catch (e) { /* スクロールできなくても構いません */ }
+setStatus('詳細モーダルを開きました。中身もその場で直せます');
+return true;
+}
+
+/* 属性欄で直した値を、開いているモーダルへ
+写し直します（モーダル→元へ戻す逆方向です） */
+function refreshDetailModalFromSource() {
+if (!detailSource || !detailModalShown()) return false;
+return fillDetailModal(detailSource);
+}
+
+function closeDetailModal() {
+if (!detailSource) return false;
+syncDetailModalToSource();
+var modal = detailModalEl();
+if (modal) emptyDetailModalEl(modal);
+detailSource = null;
+currentAnchor = null;
+currentLabelNode = null;
+updateLinkBar();
+if (editorWin) editorWin.focus();
+setStatus('詳細モーダルを閉じました');
+return true;
+}
+
 function onEditorClick(event) {
+/* 詳細モーダル（ポータル）の橋渡し。
+モーダル内の「閉じる」・空いた場所はここで閉じ、
+モーダル内の文字・画像・リンクは下の既存の処理へ
+渡してそのまま編集できます。項目そのものは
+モーダルを開きます（マニュアル関連のリンクは除く） */
+var detailModal = detailModalEl();
+if (detailModal) {
+var inDetailModal = event.target && event.target.closest ?
+event.target.closest('#itemModal') : null;
+if (inDetailModal) {
+var detailClose = event.target.closest('#itemClose');
+if (detailClose) {
+event.preventDefault();
+event.stopPropagation();
+closeDetailModal();
+return;
+}
+if (event.target === detailModal) {
+event.preventDefault();
+event.stopPropagation();
+closeDetailModal();
+return;
+}
+} else {
+var detailItem = event.target && event.target.closest ?
+event.target.closest('a.item, div.item') : null;
+if (detailItem && !isDetailManualLink(event.target)) {
+event.preventDefault();
+event.stopPropagation();
+openDetailModal(detailItem);
+return;
+}
+}
+}
 var toggle = event.target && event.target.closest
 ? event.target.closest('.henshu-toggle')
 : null;
@@ -4789,6 +5082,7 @@ escapeHtml(text || url) + '</a>'
 }
 closeLinkModal();
 updateLinkBar();
+syncDetailModalToSource();
 }
 
 function removeLink() {
@@ -4804,6 +5098,7 @@ parent.removeChild(modalAnchor);
 markDirty();
 closeLinkModal();
 updateLinkBar();
+syncDetailModalToSource();
 }
 
 /* ------------------------------------------------------------
@@ -5687,6 +5982,7 @@ insertHTMLAtSelection(
 '<img src="' + reader.result + '" alt="' + escapeHtml(alt) +
 '" style="max-width:100%;height:auto;">'
 );
+syncDetailModalToSource();
 };
 reader.readAsDataURL(file);
 }
@@ -6423,6 +6719,7 @@ if (ovValue) el.setAttribute('data-overview', ovValue);
 else el.removeAttribute('data-overview');
 markDirty();
 buildTree();
+refreshDetailModalFromSource();
 setStatus('属性を反映しました');
 }
 
@@ -11427,6 +11724,7 @@ return false;
 if (ie.insertNew || !ie.targetImg) {
 insertHTMLAtSelection('<img src="' + url + '" alt="飾り文字・画像" style="max-width:100%;">');
 ieClose(); markDirty();
+syncDetailModalToSource();
 setStatus('画像を本文へ入れました');
 return true;
 }
@@ -11451,6 +11749,7 @@ if (im.getAttribute('src') === url) found = im;
 ieClose();
 if (found) selectImage(found);
 markDirty();
+syncDetailModalToSource();
 setStatus('画像編集を反映しました（元に戻すで戻せます）');
 return true;
 }
