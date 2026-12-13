@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.24
+編集職人 Ver.20261212.1.25
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -1022,7 +1022,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.24</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.25</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -1036,6 +1036,8 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <button type="button" id="openBtn" class="wide">📂 開く</button>
 <button type="button" id="newBtn">📄 新規作成</button>
 <button type="button" id="saveBtn" class="wide">💾 保存</button>
+<button type="button" id="assetFolderBtn" class="wide" title="画像の入ったフォルダを選ぶと、相対パスの画像が表示できるようになります">🖼 画像フォルダを選ぶ</button>
+<span class="note" id="assetFolderStatus">画像フォルダ：未選択です</span>
 <label class="menu-label" for="draftHistorySelect">自動保存（10世代）</label>
 <select id="draftHistorySelect" title="自動保存の世代"></select>
 <button type="button" id="draftRestoreBtn" title="選んだ世代の下書きを復元します">↩ この世代に戻す</button>
@@ -1803,6 +1805,7 @@ placeholder="検索（名前や言葉で探せます）" aria-label="サンプ�
 </div>
 
 <input type="file" id="fileInput" accept=".html,.htm,.xml,text/html,application/xml,text/xml" hidden>
+<input type="file" id="assetFolderInput" webkitdirectory multiple hidden>
 <input type="file" id="imageInput" accept="image/*" hidden>
 <input type="file" id="bgImageInput" accept="image/*" hidden>
 
@@ -1824,7 +1827,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.24';
+var VERSION = 'Ver.20261212.1.25';
 
 var state = {
 mode: 'html',
@@ -1886,6 +1889,7 @@ var EDITOR_CSS =
 'script, style { display: none!important;}\n' +
 'img { max-width: 100%; cursor: pointer;}\n' +
 '.henshu-selected { outline: 3px solid #ffd98a; outline-offset: 2px;}\n' +
+'img[data-henshu-unresolved] { outline: 2px dashed #ff9f43; outline-offset: 2px;}\n' +
 '.henshu-overlay-text { cursor: text;}\n' +
 '.henshu-toggle {\n' +
 ' display: inline-block; width: 26px; height: 26px;\n' +
@@ -3143,6 +3147,7 @@ return cleanCloneBody(editorDoc.body.cloneNode(true));
 
 /* bodyの複製から編集画面だけの印を取り除いて文字列にする */
 function cleanCloneBody(clone) {
+restoreAssetImages(clone);
 stripEditorMarks(clone);
 syncFormValues(editorDoc.body, clone);
 /* 詳細モーダルの中身は編集画面だけの写しなので、
@@ -3885,6 +3890,7 @@ parseResponsiveFromPrefix();
 applyTagAttrs();
 applyPreviewStyles();
 editorDoc.body.innerHTML = parts.body;
+applyAssetImages(editorDoc.body);
 decorateDetails();
 decorateEditor();
 currentBlock = null;
@@ -3903,6 +3909,10 @@ $('fileName').textContent = state.fileName;
 if (!restoring) {
 state.dirty = false;
 setStatus('開きました');
+if (assetLastUnresolved > 0) {
+setStatus('開きました。画像が' + assetLastUnresolved +
+'件表示できていません。「🖼 画像フォルダを選ぶ」でフォルダを選ぶと表示できます');
+}
 scheduleAutosave();
 }
 }
@@ -4632,8 +4642,272 @@ bar.className = '';
 }
 
 /* ------------------------------------------------------------
+画像フォルダ（相対パス画像の表示）
+（Ver.20261212.1.25）
+------------------------------------------------------------
+・編集画面のiframeは document.write で作るため、
+  相対パスの画像（img/sakumemo.webp など）は
+  編集職人本体のある場所で解決されてしまい、
+  開いたHTMLだけでは表示できません。
+  （サーバー上のポータルでは img/ が横にあるので
+  表示できますが、index.html だけを開いた時は
+  img/ が一緒に開かれていないためです）
+・「🖼 画像フォルダを選ぶ」で、画像の入った
+  フォルダ（img/ そのもの、または index.html の
+  あるフォルダ）を選ぶと、その中の画像を
+  読み込んで表示できるようになります。
+  選んだフォルダの中身はブラウザの中だけにあり、
+  サーバーへ送ることはありません。
+・表示のために img の src を一時的に blob URL
+  へ書き換えますが、元の相対パスは
+  data-henshu-orig-src に覚えておき、保存時には
+  元の相対パスへ戻します。保存結果に blob URL
+  や案内用の画像が残ることはありません。
+・フォルダを選んでいない時は、相対パスの画像の
+  場所に「画像フォルダを選ぶと表示できます」と
+  書いた案内画像を出します。
+------------------------------------------------------------ */
+var assetFileMap = {};
+var assetBaseMap = {};
+var assetUrlMap = {};
+var assetFolderLabel = '';
+var assetFolderCount = 0;
+var assetLastUnresolved = 0;
+
+/* パスの書き方をそろえます。./ や ../ や
+URLエンコード（%20など）の違いを吸収します */
+function normalizeAssetPath(p) {
+var s = String(p || '');
+try { s = decodeURIComponent(s); } catch (e) { /* 変換できなくても元のまま使います */ }
+s = s.replace(/\\/g, '/');
+var q = s.indexOf('?'); if (q >= 0) s = s.substring(0, q);
+var h = s.indexOf('#'); if (h >= 0) s = s.substring(0, h);
+var parts = s.split('/');
+var out = [];
+for (var i = 0; i < parts.length; i++) {
+var seg = parts[i];
+if (seg === '' || seg === '.') continue;
+if (seg === '..') { out.pop(); continue; }
+out.push(seg);
+}
+return out.join('/');
+}
+
+/* data: や http(s): や blob: ではない、
+フォルダから探せる相対パスかどうか */
+function isRelativeAssetPath(src) {
+if (!src) return false;
+var s = String(src).trim();
+if (!s) return false;
+var low = s.toLowerCase();
+if (low.indexOf('data:') === 0 || low.indexOf('blob:') === 0 ||
+low.indexOf('http://') === 0 || low.indexOf('https://') === 0 ||
+low.indexOf('//') === 0 || low.indexOf('#') === 0) return false;
+return true;
+}
+
+/* 相対パスに合う画像ファイルを探して、
+表示用の blob URL を返します。無ければ null です。
+・img/ を選んだ時は「sakumemo.webp」、
+・HTMLのあるフォルダを選んだ時は
+  「img/sakumemo.webp」、
+・その親フォルダを選んだ時は
+  「…/img/sakumemo.webp」の形で入るので、
+  完全一致→末尾一致→ファイル名一致の順で探します */
+function resolveAssetUrl(src) {
+var norm = normalizeAssetPath(src);
+if (!norm) return null;
+var file = assetFileMap[norm];
+if (!file) {
+var keys = Object.keys(assetFileMap);
+for (var i = 0; i < keys.length; i++) {
+if (keys[i].length > norm.length &&
+keys[i].slice(keys[i].length - norm.length - 1) === '/' + norm) {
+file = assetFileMap[keys[i]]; break;
+}
+}
+}
+if (!file) {
+var base = norm.split('/').pop().toLowerCase();
+file = assetBaseMap[base] || null;
+}
+if (!file) return null;
+if (!assetUrlMap[norm]) {
+try { assetUrlMap[norm] = URL.createObjectURL(file); }
+catch (e) { return null; }
+}
+return assetUrlMap[norm];
+}
+
+/* フォルダ未選択の時に、画像の場所へ出す案内画像です。
+SVGを data: にして作るので、外部ファイルは要りません */
+function assetPlaceholderDataUri(src) {
+function esc(t) {
+return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+.replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450">' +
+'<rect width="800" height="450" fill="#1b2a5e"/>' +
+'<rect x="6" y="6" width="788" height="438" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="14 10"/>' +
+'<text x="400" y="195" font-size="30" fill="#ffffff" text-anchor="middle">画像フォルダを選ぶと表示できます</text>' +
+'<text x="400" y="245" font-size="22" fill="#a8c0ff" text-anchor="middle">' + esc(src) + '</text>' +
+'<text x="400" y="290" font-size="22" fill="#a8c0ff" text-anchor="middle">左メニュー「📁 ファイル」の「🖼 画像フォルダを選ぶ」を押してください</text></svg>';
+return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* 画像の覚え書き（元のパス）を外します。
+画像編集で data: の画像へ差し替えた時に使います */
+function clearImgAssetMark(img) {
+if (!img) return;
+img.removeAttribute('data-henshu-orig-src');
+img.removeAttribute('data-henshu-unresolved');
+img.removeAttribute('data-henshu-orig-srcset');
+}
+
+/* img へ表示用の src を付けます。元の相対パスは
+data-henshu-orig-src に覚えておきます。
+フォルダに無ければ案内画像を出します */
+function setEditorImgSrc(img, origSrc) {
+if (!img || !origSrc) return;
+img.setAttribute('data-henshu-orig-src', origSrc);
+var url = resolveAssetUrl(origSrc);
+if (url) {
+img.setAttribute('src', url);
+img.removeAttribute('data-henshu-unresolved');
+} else {
+img.setAttribute('src', assetPlaceholderDataUri(origSrc));
+img.setAttribute('data-henshu-unresolved', '1');
+}
+}
+
+/* 指定した範囲の img をすべて表示用に直します。
+戻り値は { resolved, unresolved } の件数です */
+function applyAssetImages(root) {
+if (!root) return { resolved: 0, unresolved: 0 };
+var counts = { resolved: 0, unresolved: 0 };
+var list = [];
+if (root.tagName === 'IMG') list.push(root);
+var found = root.querySelectorAll ? root.querySelectorAll('img') : [];
+Array.prototype.forEach.call(found, function (im) { list.push(im); });
+list.forEach(function (img) {
+var orig = img.getAttribute('data-henshu-orig-src');
+var cur = img.getAttribute('src') || '';
+if (!orig) {
+if (!isRelativeAssetPath(cur)) return;
+orig = cur;
+}
+if (cur && cur.toLowerCase().indexOf('data:') === 0 &&
+!img.hasAttribute('data-henshu-unresolved')) {
+/* 画像編集で差し替えた画像（data:）はそのまま残し、
+元のパスの覚え書きは外します */
+clearImgAssetMark(img);
+return;
+}
+if (img.getAttribute('srcset') &&
+!img.getAttribute('data-henshu-orig-srcset')) {
+img.setAttribute('data-henshu-orig-srcset', img.getAttribute('srcset'));
+img.removeAttribute('srcset');
+}
+setEditorImgSrc(img, orig);
+if (img.hasAttribute('data-henshu-unresolved')) counts.unresolved++;
+else counts.resolved++;
+});
+assetLastUnresolved = counts.unresolved;
+return counts;
+}
+
+/* 保存用の複製から、表示用の書き換えを元へ戻します。
+blob URL と案内画像は元の相対パスへ戻ります。
+data: の画像は画像編集で差し替えたものなので、
+そのまま残します。覚え書きの属性は外します */
+function restoreAssetImages(root) {
+if (!root || !root.querySelectorAll) return;
+var list = root.querySelectorAll('img');
+Array.prototype.forEach.call(list, function (img) {
+if (!img.hasAttribute('data-henshu-orig-src')) return;
+var orig = img.getAttribute('data-henshu-orig-src');
+var cur = img.getAttribute('src') || '';
+var unresolved = img.hasAttribute('data-henshu-unresolved');
+if (unresolved || cur.toLowerCase().indexOf('blob:') === 0) {
+img.setAttribute('src', orig);
+}
+img.removeAttribute('data-henshu-orig-src');
+img.removeAttribute('data-henshu-unresolved');
+var origSet = img.getAttribute('data-henshu-orig-srcset');
+if (origSet !== null) {
+img.setAttribute('srcset', origSet);
+img.removeAttribute('data-henshu-orig-srcset');
+}
+});
+}
+
+/* 画像フォルダの表示（メニュー下の状態表示）を直します */
+function updateAssetFolderStatus() {
+var el = $('assetFolderStatus');
+if (!el) return;
+if (!assetFolderLabel) {
+el.textContent = '画像フォルダ：未選択です';
+return;
+}
+el.textContent = '画像フォルダ：' + assetFolderLabel +
+'（画像' + assetFolderCount + '枚）';
+}
+
+/* 選んだフォルダの中身を覚え、開いているページの
+画像を表示し直します。古い blob URL は捨てます */
+function registerAssetFolder(files) {
+Object.keys(assetUrlMap).forEach(function (k) {
+try { URL.revokeObjectURL(assetUrlMap[k]); } catch (e) {}
+});
+assetFileMap = {}; assetBaseMap = {}; assetUrlMap = {};
+assetFolderLabel = ''; assetFolderCount = 0;
+var list = files ? Array.prototype.slice.call(files) : [];
+var imageCount = 0;
+var folderName = '';
+list.forEach(function (f) {
+var rel = f.webkitRelativePath || f.name || '';
+if (!folderName && rel.indexOf('/') >= 0) folderName = rel.split('/')[0];
+var norm = normalizeAssetPath(rel);
+if (!norm) return;
+if (!assetFileMap[norm]) assetFileMap[norm] = f;
+var base = norm.split('/').pop().toLowerCase();
+if (!assetBaseMap[base]) assetBaseMap[base] = f;
+if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(norm)) imageCount++;
+});
+assetFolderLabel = folderName || (list.length ? '選んだ画像' : '');
+assetFolderCount = imageCount;
+updateAssetFolderStatus();
+if (!editorDoc) return;
+var counts = applyAssetImages(editorDoc.body);
+if (detailModalShown()) refreshDetailModalFromSource();
+if (list.length === 0) { setStatus('画像フォルダが選ばれませんでした'); return; }
+if (counts.unresolved > 0) {
+setStatus('画像フォルダを読み込みました（画像' + imageCount +
+'枚）。まだ表示できない画像が' + counts.unresolved + '件あります');
+} else {
+setStatus('画像フォルダを読み込みました（画像' + imageCount +
+'枚）。相対パスの画像が表示できるようになりました');
+}
+}
+
+/* モーダル内の img から、元の項目へ戻す画像の指定を
+取り出します。表示用の blob URL や案内画像ではなく、
+元の相対パス（または画像編集で差し替えた data:）
+を返します */
+function modalImgEffectiveSrc(img) {
+if (!img) return '';
+var orig = img.getAttribute('data-henshu-orig-src');
+var src = img.getAttribute('src') || '';
+if (img.hasAttribute('data-henshu-unresolved')) return orig || src;
+if (orig && src.toLowerCase().indexOf('blob:') === 0) return orig;
+if (src.toLowerCase().indexOf('data:') === 0) return src;
+return orig || src;
+}
+
+/* ------------------------------------------------------------ */
+/* ------------------------------------------------------------
 ポータルの詳細モーダル（#itemModal）の見たまま編集
-（Ver.20261212.1.24）
+（Ver.20261212.1.25）
 ------------------------------------------------------------
 ・編集画面ではページのscriptは実行しないので、
   ポータル本体のモーダル開閉の仕掛けは動きません。
@@ -4729,7 +5003,8 @@ media.innerHTML = '';
 var img = el.getAttribute('data-img');
 if (img) {
 var im = editorDoc.createElement('img');
-im.className = 'im-img'; im.src = img; im.alt = title;
+im.className = 'im-img'; im.alt = title;
+setEditorImgSrc(im, img);
 media.appendChild(im);
 } else {
 var ph = editorDoc.createElement('div');
@@ -4793,8 +5068,9 @@ var ov = ovEl.textContent.trim();
 if (ov) el.setAttribute('data-overview', ov);
 else el.removeAttribute('data-overview');
 var img = media.querySelector('img');
-if (img && img.getAttribute('src')) {
-el.setAttribute('data-img', img.getAttribute('src'));
+var effSrc = modalImgEffectiveSrc(img);
+if (img && effSrc) {
+el.setAttribute('data-img', effSrc);
 img.setAttribute('alt', title);
 var phs = media.querySelectorAll('.im-ph');
 Array.prototype.forEach.call(phs, function (ph) {
@@ -7824,6 +8100,7 @@ var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 processWhiteTransparent(imageData.data, tolerance);
 ctx.putImageData(imageData, 0, 0);
 currentImage.src = canvas.toDataURL('image/png');
+clearImgAssetMark(currentImage);
 markDirty();
 setStatus('白背景を透明化しました（PNGとして埋め込み）');
 } catch (e) {
@@ -10306,6 +10583,11 @@ $('fileInput').addEventListener('change', function (event) {
 openFile(event.target.files && event.target.files[0]);
 event.target.value = '';
 });
+$('assetFolderBtn').addEventListener('click', function () { $('assetFolderInput').click();});
+$('assetFolderInput').addEventListener('change', function (event) {
+registerAssetFolder(event.target.files);
+event.target.value = '';
+});
 $('newBtn').addEventListener('click', newDocument);
 $('saveBtn').addEventListener('click', saveDocument);
 $('draftRestoreBtn').addEventListener('click', function () {
@@ -10313,6 +10595,7 @@ var v = $('draftHistorySelect').value;
 if (v !== '') restoreDraftGeneration(Number(v));
 });
 refreshDraftHistoryUI();
+updateAssetFolderStatus();
 initTreeUI();
 $('sitemapAddBtn').addEventListener('click', function () {
 if (addSitemapEntry($('sitemapAddInput').value)) {
@@ -11731,7 +12014,7 @@ return true;
 var target = imageTarget(ie.targetImg);
 var clone = target.cloneNode(true);
 var cimg = clone.tagName === 'IMG' ? clone : clone.querySelector('img');
-if (cimg) cimg.setAttribute('src', url);
+if (cimg) { cimg.setAttribute('src', url); clearImgAssetMark(cimg); }
 var sel = editorWin.getSelection();
 var range = editorDoc.createRange();
 range.selectNode(target);
