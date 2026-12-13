@@ -550,7 +550,7 @@ sitemap.xml にも同じURLを追加した。
 ■ この版（Ver.20261205.2.46）の変更点
 ・2026-12-05 「🔧 職人の道具箱」の一番下に
 変換職人を追加した（本人の指示）。
-PDFや画像をテキストやExcelに変換する
+PDFや画像をテキストに変換する
 ツール（PDFの文字取り出し・画像取り出し・
 OCR対応、処理はブラウザ内で完結）。
 リンク先は
@@ -602,6 +602,32 @@ RPG・冒険／アクション・シューティング／
 職人の遊び場の🏯 3D・立体視の一番上に
 追加（リンク先 tools/dejarik/、Ver.1.03
 はサーバーへ入れ済み）。
+
+■ この版（Ver.20261212.2.98）の変更点
+・2026-12-13 2.97の実機報告への対応。
+殿堂入り6作のイメージ画とロゴを data URI
+で index.html に埋め込み、index.html 1
+ファイルだけ開いても画像が出るようにした。
+概要が短い説明と同じ文言の時は、概要の
+行を出さないようにした（説明の重複解消）。
+
+■ この版（Ver.20261212.2.97）の変更点
+・2026-12-13 項目を押すと詳細表示が出るように
+した（小さなイメージ画＋概要＋マニュアル関連＋
+本体へ行くボタン。閉じ方は×／外側／Esc）。
+対象は殿堂入り・道具箱・遊び場の全項目。
+短い説明は15文字以内を目安に短くした。
+殿堂入り6作だけAI生成のイメージ画つき。
+他は絵文字のプレースホルダ。区分けは変更なし。
+
+■ この版（Ver.20261212.2.99）の変更点
+・2026-12-13 全52項目に小さなイメージ画を
+付けた（殿堂入り6作＋残り46件）。画像は
+AIで作ったシートを切り分けたもの。
+・画像の data URI 埋め込みをやめ、img/
+フォルダ参照に戻した（HTMLが重くなる
+ため）。ロゴも snow-moon-logo-s.webp
+参照に戻した。
 
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
@@ -909,6 +935,47 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
   .wrap > *, .head > * { transition: none; }
   #logoimg, #logoclock { animation: none; }
 }
+
+/* 項目の詳細表示（Ver.20261212.2.97 で追加）。
+   項目（a.item / div.item）を押すと開くモーダル。
+   小さなイメージ画＋概要＋マニュアル関連＋本体へ行く
+   ボタンを出す。閉じ方は「×」／外側を押す／Esc の
+   3通り。色は黒猫の吹き出し（#owlmsg）と揃えてある */
+a.item, div.item { cursor: pointer; }
+#itemModal { position: fixed; left: 0; top: 0; width: 100%;
+height: 100%; z-index: 20; display: none;
+background: rgba(3,6,24,0.65); }
+#itemModal.show { display: flex; align-items: center;
+justify-content: center; }
+#itemBox { background: rgba(6,12,48,0.97);
+border: 1px solid #46579f; border-radius: 12px;
+width: calc(100% - 40px); max-width: 520px;
+max-height: 88%; overflow: auto;
+padding: 16px 18px 14px; color: #dfe6f5;
+font-size: 14px; line-height: 1.7;
+box-shadow: 0 10px 44px rgba(0,0,0,0.55); }
+#itemBox img.im-img { display: block; width: 100%;
+height: auto; border-radius: 10px; margin: 0 0 10px; }
+#itemBox .im-ph { display: flex; align-items: center;
+justify-content: center; height: 120px; font-size: 56px;
+border: 1px solid #2a3570; border-radius: 10px;
+background: #0a1147; margin: 0 0 10px; }
+#itemTitle { font-size: 19px; color: #eaf0ff; margin: 0 0 2px; }
+#itemDesc { font-size: 13px; color: #93a3c8; margin: 0 0 8px; }
+#itemOverview { margin: 0 0 10px; }
+#itemBox .mlinks { margin: 6px 0; }
+#itemBox .tbk { margin: 6px 0; }
+#itemGo { display: block; text-align: center;
+background: #1a2a6b; color: #eaf0ff; text-decoration: none;
+border: 1px solid #7d94d8; border-radius: 10px;
+font-size: 16px; font-weight: bold;
+padding: 10px 14px; margin: 10px 0 4px; }
+#itemGo:hover { background: #24387f; }
+.im-close-row { text-align: center; margin: 8px 0 2px; }
+#itemClose { background: #0a1147; color: #eaf0ff;
+border: 1px solid #46579f; border-radius: 8px;
+font-size: 14px; padding: 7px 22px; cursor: pointer; }
+#itemClose:hover { background: #111c5c; }
 </style>
 </head>
 <body>
@@ -934,7 +1001,7 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
    時針→分針→秒針 の順（2.93）。順番を変えると針が
    日付の下に隠れる。ロゴを押すと星空だけ表示になる -->
 <div class="head">
-<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp?b=20261128" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><span id="logodate" aria-hidden="true"></span><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><!-- 針の形は細身で先の尖った葉形（ドーフィン風、2.84）。色は腕時計写真に合わせて青（2.85）。紺地でも見える明るい青 --><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><!-- 秒針は細い直線＋先端に小さく細い三日月形の飾り（2.87、腕時計写真のように小さく細く。丸い輪にしない。2.88で直線の先端を三日月の中に収め、内側へ突起が出ないようにした） --><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg></span>
+<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><span id="logodate" aria-hidden="true"></span><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><!-- 針の形は細身で先の尖った葉形（ドーフィン風、2.84）。色は腕時計写真に合わせて青（2.85）。紺地でも見える明るい青 --><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><!-- 秒針は細い直線＋先端に小さく細い三日月形の飾り（2.87、腕時計写真のように小さく細く。丸い輪にしない。2.88で直線の先端を三日月の中に収め、内側へ突起が出ないようにした） --><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg></span>
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">思いついたものをブラウザで形にする個人工房<br> 
@@ -952,17 +1019,17 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <summary class="">👑 殿堂入り</summary>
 
 
-<a class="item" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/" title="桜色メモリアル 〜ときめき学園物語〜：栃木県大田原市・黒羽が舞台の恋愛アドベンチャー（フリーゲーム、町めぐり要素つき）"><b>🎮 玩具職人</b>
+<a class="item" data-img="img/sakumemo.webp" data-overview="栃木県大田原市・黒羽が舞台の学園恋愛シミュレーション。好感度を育てて144週を過ごす。聖地巡礼ではゲームの中から実際の町へ出かけられる。" href="https://xsnowmoon.github.io/sakurairo-memorial-kurobane/" title="桜色メモリアル 〜ときめき学園物語〜：栃木県大田原市・黒羽が舞台の恋愛アドベンチャー（フリーゲーム、町めぐり要素つき）"><b>🎮 玩具職人</b>
 
-<br><b>　</b><span style="font-size: 14px;">　🌸桜色メモリアル 〜ときめき学園物語〜</span><br><span class="d">　　　春と恋を育む学園恋愛シミュレーション　栃木県大田原市・黒羽が舞台</span></a>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html" title="音響職人：31バンドEQの高音質音楽プレイヤー"><b>🎛️音響職人</b></a>
+<br><b>　</b><span style="font-size: 14px;">　🌸桜色メモリアル 〜ときめき学園物語〜</span><br><span class="d">　　　春と恋を育む学園恋愛ゲーム</span></a>
+<div class="item" data-img="img/audio.webp" data-overview="31バンドEQやアナライザー、VUメーターを備えた高音質音楽プレイヤー。桜色メモリアルのBGM75曲も聴ける。"><a class="ttl" href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player.html" title="音響職人：31バンドEQの高音質音楽プレイヤー"><b>🎛️音響職人</b></a>
 <br>　　Audio Player　<span class="d">　　音楽を極める多機能プレイヤー</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/snow-moon-audio-player/snow-moon-audio-player-manual.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin.html" title="計算職人：基本・関数・16進数・ノート・単位換算・日付まで1つにまとめた高性能・多機能電卓"><b>🔢計算職人</b></a>
+<div class="item" data-img="img/calc.webp" data-overview="基本・関数・16進数・ノート・単位換算・値段比較・日付まで1つにまとめた高性能・多機能電卓。"><a class="ttl" href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin.html" title="計算職人：基本・関数・16進数・ノート・単位換算・日付まで1つにまとめた高性能・多機能電卓"><b>🔢計算職人</b></a>
 <br><span class="d">　　高性能・多機能電卓</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-manual.pdf">PDF</a>　</div><div class="mlinks">　　✏️教科書　&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;<a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.html">HTML</a><a href="https://xsnowmoon.github.io/tools/keisan-shokunin/keisan-shokunin-textbook.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/oekaki-cad/" title="造形職人 お絵かきCAD 2Dも3Dも、これひとつ"><b>🎨造形職人</b></a><br><span class="d">　　お絵かきCAD　2Dも3Dも、これひとつ</span></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/program-checker/index.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b></a>
+<div class="item" data-img="img/cad.webp" data-overview="お絵かき感覚で描けるCAD。2Dも3Dもこれひとつで、入門用の玩具として気軽に使える。"><a class="ttl" href="https://xsnowmoon.github.io/tools/oekaki-cad/" title="造形職人 お絵かきCAD 2Dも3Dも、これひとつ"><b>🎨造形職人</b></a><br><span class="d">　　お絵かき感覚で描けるCAD</span></div>
+<div class="item" data-img="img/language.webp" data-overview="C言語・Python・Webのプログラムを書いて、チェックして、動かす学習サポートソフト。H8マイコンやラズベリーパイにも対応。"><a class="ttl" href="https://xsnowmoon.github.io/tools/program-checker/index.html" title="言語職人：C言語・Python・組込みのプログラム学習（チェックと実行、H8マイコン・ラズベリーパイ対応、問題集つき）"><b>⌨️言語職人</b></a>
 <br><span class="d">　　プログラムを作って直して動かす</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-shokunin_manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-shokunin_manual.pdf">PDF</a></div>
 <!-- 言語職人の教科書（全6巻）。リンク先は本体と同じ
@@ -976,8 +1043,8 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <div class="mlinks">　　第5巻 テキスト編&nbsp; &nbsp;<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-05-text.html">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-05-text.pdf">PDF</a></div>
 <div class="mlinks">　　第6巻 バイナリ編&nbsp; &nbsp;<a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-06-binary.html" class="">HTML</a><a href="https://xsnowmoon.github.io/tools/program-checker/gengo-textbook-06-binary.pdf">PDF</a></div>
 </details></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/earth-sim/" title="天体職人：宇宙と地球を操る3Dシミュレーター"><b>🪐天体職人</b></a>
-<br><span class="d">　　宇宙と地球を操る3Dシミュレーター</span>
+<div class="item" data-img="img/astro.webp" data-overview="宇宙と地球の3Dシミュレーター。星空や惑星の動きを眺められる。"><a class="ttl" href="https://xsnowmoon.github.io/tools/earth-sim/" title="天体職人：宇宙と地球の3Dシミュレーター"><b>🪐天体職人</b></a>
+<br><span class="d">　　宇宙と地球の3Dシミュレーター</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/earth-sim/earth-sim-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/earth-sim/earth-sim-manual.pdf">PDF</a></div></div>
 
 
@@ -992,11 +1059,11 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 <details class="genre">
 <summary class="ghead">🎵 音・音楽</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/voice-to-text/voice-to-text.html" title="言霊職人：録音・文字起こし・翻訳・読み上げの音声道具"><b>🎙️言霊職人</b>
+<a class="item" data-img="img/kotodama.webp" href="https://xsnowmoon.github.io/tools/voice-to-text/voice-to-text.html" title="言霊職人：録音・文字起こし・翻訳・読み上げの音声道具"><b>🎙️言霊職人</b>
 <br><span class="d">　　声を文字に変える音声認識ツール</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/shoki-shokunin/shoki-shokunin.html" title="書記職人：録音ファイルをブラウザ内で文字起こしするPC用ツール（Whisper系AI内蔵・モデル3段階・音声は外部送信なし）"><b>✍️書記職人</b>
-<br><span class="d">　　録音ファイルを文字起こし（PC用）</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/gakufu-shokunin/gakufu-shokunin.html" title="楽譜職人：音楽ファイルを楽譜に変換するツール（AIが音を聞き取って五線譜に変換、MIDI・MusicXMLで保存対応、処理はブラウザ内で完結し外部送信なし）"><b>🎼楽譜職人</b>
+<a class="item" data-img="img/shoki.webp" href="https://xsnowmoon.github.io/tools/shoki-shokunin/shoki-shokunin.html" title="書記職人：録音ファイルをブラウザ内で文字起こしするPC用ツール（Whisper系AI内蔵・モデル3段階・音声は外部送信なし）"><b>✍️書記職人</b>
+<br><span class="d">　　録音ファイルを文字起こし</span></a>
+<a class="item" data-img="img/gakufu.webp" href="https://xsnowmoon.github.io/tools/gakufu-shokunin/gakufu-shokunin.html" title="楽譜職人：音楽ファイルを楽譜に変換するツール（AIが音を聞き取って五線譜に変換、MIDI・MusicXMLで保存対応、処理はブラウザ内で完結し外部送信なし）"><b>🎼楽譜職人</b>
 <br><span class="d">　　音楽ファイルを楽譜に変換</span></a>
 
 </details>
@@ -1004,68 +1071,68 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <details class="genre">
 <summary class="ghead">📝 文章・文字</summary>
 
-<a class="item" href="https://xsnowmoon.github.io/tools/henkan-shokunin/henkan-shokunin.html" title="変換職人：PDFや画像をテキストやExcelに変換するツール（PDFの文字取り出し・埋め込み画像の取り出し・画像OCR対応、処理はブラウザ内で完結し外部送信なし）"><b>🔄変換職人</b>
-<br><span class="d">　　PDFや画像をテキストやExcelに変換</span></a>
+<a class="item" data-img="img/henkan.webp" href="https://xsnowmoon.github.io/tools/henkan-shokunin/henkan-shokunin.html" title="変換職人：PDFや画像をテキストやExcelに変換するツール（PDFの文字取り出し・埋め込み画像の取り出し・画像OCR対応、処理はブラウザ内で完結し外部送信なし）"><b>🔄変換職人</b>
+<br><span class="d">　　PDFや画像をテキストに変換</span></a>
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🖼️ 画像</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/image-grid-splitter/image-grid-splitter.html" title="切貼職人：画像加工の道具（切り分け・切り抜き・つなぎ合わせ・背景透明動画作成）"><b>🎬切貼職人</b>
-<br><span class="d">　　画像を自由に分割・切り出し・合成</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/jumon-shokunin/jumon-shokunin.html" title="呪文職人：画像生成AI用プロンプト（呪文）を作る道具"><b>🪄呪文職人</b>
+<a class="item" data-img="img/kirihari.webp" href="https://xsnowmoon.github.io/tools/image-grid-splitter/image-grid-splitter.html" title="切貼職人：画像加工の道具（切り分け・切り抜き・つなぎ合わせ・背景透明動画作成）"><b>🎬切貼職人</b>
+<br><span class="d">　　画像を分割・切り出し・合成</span></a>
+<a class="item" data-img="img/jumon.webp" href="https://xsnowmoon.github.io/tools/jumon-shokunin/jumon-shokunin.html" title="呪文職人：画像生成AI用プロンプト（呪文）を作る道具"><b>🪄呪文職人</b>
 <br><span class="d">　　言葉を組み合わせて魔法を創る</span></a>
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🧰 便利道具</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/viewport-sim/viewport-sim.html" title="窓枠職人：画面サイズの確認・変更シミュレータ"><b>📐窓枠職人</b>
+<a class="item" data-img="img/madowaku.webp" href="https://xsnowmoon.github.io/tools/viewport-sim/viewport-sim.html" title="窓枠職人：画面サイズの確認・変更シミュレータ"><b>📐窓枠職人</b>
 <br><span class="d">　　スマホ画面をPCで再現・検証</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/henshu-shokunin/henshu-shokunin.html" title="編集職人：HTMLを見たまま編集できるホームページ作成ソフト"><b>✏️編集職人</b>
-<br><span class="d">　　HTMLを見たまま編集できるホームページ作成ソフト</span></a>
+<a class="item" data-img="img/henshu.webp" href="https://xsnowmoon.github.io/tools/henshu-shokunin/henshu-shokunin.html" title="編集職人：HTMLを見たまま編集できる"><b>✏️編集職人</b>
+<br><span class="d">　　HTMLを見たまま編集できる</span></a>
 
 </details>
 <details class="genre">
 <summary class="ghead">📋 記録・集計</summary>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/ground-golf-score-card/" title="珠玉職人 グラウンド・ゴルフ スコアカード記録：スコアを簡単に記録する道具"><b>⛳珠玉職人 グラウンド・ゴルフ スコアカード記録</b></a>
-<br><span class="d">　　スコア入力から順位集計まで簡単管理</span>
+<div class="item" data-img="img/shudama-record.webp"><a class="ttl" href="https://xsnowmoon.github.io/ground-golf-score-card/" title="珠玉職人 グラウンド・ゴルフ スコアカード記録：スコアを簡単に記録する道具"><b>⛳珠玉職人 グラウンド・ゴルフ スコアカード記録</b></a>
+<br><span class="d">　　スコア入力から順位集計</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-card_manual.html">HTML</a><a href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-card_manual.pdf">PDF</a></div></div>
 
-<a class="item" href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-manager.xlsx"><b>📊珠玉職人 グラウンド・ゴルフ スコアカード集計Excel</b>
-<br><span class="d">　　スコア集計を簡単にする管理シート</span></a>
+<a class="item" data-img="img/shudama-excel.webp" href="https://xsnowmoon.github.io/ground-golf-score-card/ground-golf-score-manager.xlsx"><b>📊珠玉職人 グラウンド・ゴルフ スコアカード集計Excel</b>
+<br><span class="d">　　スコア集計を簡単にする</span></a>
 
 </details>
 <details class="genre">
 <summary class="ghead">🧮 シミュレーター</summary>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim.html" title="保冷職人：血液・臓器輸送用BOXの温度試験シミュレーター"><b>🌡️保冷職人</b></a>
-<br><span class="d">　　保冷BOX恒温槽試験シミュレーター</span>
+<div class="item" data-img="img/horei.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim.html" title="保冷職人：血液・臓器輸送用BOXの温度試験シミュレーター"><b>🌡️保冷職人</b></a>
+<br><span class="d">　　保冷BOX恒温槽シミュレーター</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/organ-transport-sim/organ-transport-sim-manual.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/kansho-shokunin/kansho-shokunin.html" title="緩衝職人：落下衝撃に対する緩衝包装の設計シミュレーター"><b>🧸緩衝職人</b></a>
+<div class="item" data-img="img/kansho.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/kansho-shokunin/kansho-shokunin.html" title="緩衝職人：落下衝撃に対する緩衝包装の設計シミュレーター"><b>🧸緩衝職人</b></a>
 <br><span class="d">　　緩衝包装設計シミュレーター</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/kansho-shokunin/kansho-shokunin-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/kansho-shokunin/kansho-shokunin-manual.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/chizu-shokunin-online/" title="地図職人オンライン全国版：全国3D地図と災害シミュレーション"><b>🗺️地図職人　オンライン　全国版</b></a>
-<br><span class="d">　　3D地図と災害シミュレーション　完全オンライン</span>
+<div class="item" data-img="img/chizu-online.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/chizu-shokunin-online/" title="地図職人オンライン全国版：全国3D地図と災害シミュレーション"><b>🗺️地図職人　オンライン　全国版</b></a>
+<br><span class="d">　　3D地図と災害シミュレーション</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/chizu-shokunin-online/chizu-shokunin-online-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/chizu-shokunin-online/chizu-shokunin-online-manual.pdf">PDF</a></div></div>
 
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/chizu-shokunin-otawara/" title="地図職人オンライン大田原版：3D地図と災害シミュレーション（一部オンライン）"><b>🗺️地図職人　大田原版</b></a>
-<br><span class="d">　　3D地図と災害シミュレーション　一部オンライン</span>
+<div class="item" data-img="img/chizu-otawara.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/chizu-shokunin-otawara/" title="地図職人オンライン大田原版：3D地図と災害シミュレーション（一部オンライン）"><b>🗺️地図職人　大田原版</b></a>
+<br><span class="d">　　3D地図と災害シミュレーション</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/chizu-shokunin-otawara/chizu-shokunin-otawara-manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/chizu-shokunin-otawara/chizu-shokunin-otawara-manual.pdf">PDF</a></div></div>
 </details>
 
 <details class="genre">
 <summary class="ghead">📊 分析の部屋</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/analysis/" title="分析の部屋：データを集めて比べる分析コンテンツの置き場"><b>📊分析の部屋</b>
-<br><span class="d">　　データを集めて比べる分析の置き場</span></a>
+<a class="item" data-img="img/analysis.webp" href="https://xsnowmoon.github.io/tools/analysis/" title="分析の部屋：データを集めて比べる分析コンテンツの置き場"><b>📊分析の部屋</b>
+<br><span class="d">　　データを集めて比べる</span></a>
 
 </details>
 <!--
 <details class="genre">
 <summary class="ghead">📐 作図</summary>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/SELENE_3D_CAD/" title="SELENE 3D CAD"><b>🧊造形職人 3D CAD</b></a>
+<div class="item" data-img="img/selene-3d.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/SELENE_3D_CAD/" title="SELENE 3D CAD"><b>🧊造形職人 3D CAD</b></a>
 <br><span class="d">　　SELENE 3D CAD<br>　　設計から構造解析まで3Dで実現</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/SELENE_3D_CAD/SELENE_3D_CAD_manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/SELENE_3D_CAD/SELENE_3D_CAD_manual.pdf">PDF</a></div></div>
-<div class="item"><a class="ttl" href="https://xsnowmoon.github.io/tools/SELENE_2D_CAD/" title="SELENE 2D CAD"><b>📐造形職人 2D CAD</b></a>
+<div class="item" data-img="img/selene-2d.webp"><a class="ttl" href="https://xsnowmoon.github.io/tools/SELENE_2D_CAD/" title="SELENE 2D CAD"><b>📐造形職人 2D CAD</b></a>
 <br><span class="d">　　SELENE 2D CAD<br>　　直感操作で図面を描く2D CAD</span>
 <div class="mlinks">　　📕マニュアル　<a href="https://xsnowmoon.github.io/tools/SELENE_2D_CAD/SELENE_2D_CAD_manual.html">HTML</a><a href="https://xsnowmoon.github.io/tools/SELENE_2D_CAD/SELENE_2D_CAD_manual.pdf">PDF</a></div></div>
 </details>
@@ -1082,57 +1149,57 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 
 <details class="genre">
 <summary class="ghead">⚔️ RPG・冒険</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/dot-battle/dot-battle.html"><b>👾ドットモンスターバトル</b><span class="d">　ドット絵のモンスターバトル</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/yusha/yusha.html"><b>⚔️ドットゆうしゃの冒険</b><span class="d">　小さなRPG・セーブつき</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/kiri-no-yakata/kiri-no-yakata.html"><b>🏚️霧の館</b><span class="d">　ドット絵サウンドノベル</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/itsumo-tonari/index.html"><b>💌いつも隣にいた君</b><span class="d">　BL長編ノベル</span></a>
+<a class="item" data-img="img/dot-battle.webp" href="https://xsnowmoon.github.io/tools/dot-battle/dot-battle.html"><b>👾ドットモンスターバトル</b><span class="d">　ドット絵のモンスターバトル</span></a>
+<a class="item" data-img="img/yusha.webp" href="https://xsnowmoon.github.io/tools/yusha/yusha.html"><b>⚔️ドットゆうしゃの冒険</b><span class="d">　小さなRPG・セーブつき</span></a>
+<a class="item" data-img="img/kiri-no-yakata.webp" href="https://xsnowmoon.github.io/tools/kiri-no-yakata/kiri-no-yakata.html"><b>🏚️霧の館</b><span class="d">　ドット絵サウンドノベル</span></a>
+<a class="item" data-img="img/itsumo-tonari.webp" href="https://xsnowmoon.github.io/tools/itsumo-tonari/index.html"><b>💌いつも隣にいた君</b><span class="d">　BL長編ノベル</span></a>
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🕹️ アクション・シューティング</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/platformer/platformer.html"><b>🕹️ミニ・プラットフォーマー</b><span class="d">　マリオ風横スクロール</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/block/block.html"><b>🧱ドットブロック崩し</b><span class="d">　ドット絵のブロック崩し</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/invader/invader.html"><b>🛸ドットインベーダー</b><span class="d">　ドット絵のインベーダー</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/barrel/barrel.html"><b>🛢️ドットバレルクライム</b><span class="d">　ドット絵の樽よけ登り</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/fighter/fighter.html"><b>🥊ミニ格闘ゲーム</b><span class="d">　 </span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/habu-vs-mongoose/habu-vs-mongoose.html"><b>🐍ハブ vs マングース</b><span class="d">　</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/syringe-darts/syringe-darts.html"><b>💉注射器ダーツ</b><span class="d">　</span></a>
+<a class="item" data-img="img/platformer.webp" href="https://xsnowmoon.github.io/tools/platformer/platformer.html"><b>🕹️ミニ・プラットフォーマー</b><span class="d">　マリオ風横スクロール</span></a>
+<a class="item" data-img="img/block.webp" href="https://xsnowmoon.github.io/tools/block/block.html"><b>🧱ドットブロック崩し</b><span class="d">　ドット絵のブロック崩し</span></a>
+<a class="item" data-img="img/invader.webp" href="https://xsnowmoon.github.io/tools/invader/invader.html"><b>🛸ドットインベーダー</b><span class="d">　ドット絵のインベーダー</span></a>
+<a class="item" data-img="img/barrel.webp" href="https://xsnowmoon.github.io/tools/barrel/barrel.html"><b>🛢️ドットバレルクライム</b><span class="d">　ドット絵の樽よけ登り</span></a>
+<a class="item" data-img="img/fighter.webp" href="https://xsnowmoon.github.io/tools/fighter/fighter.html"><b>🥊ミニ格闘ゲーム</b><span class="d">　 </span></a>
+<a class="item" data-img="img/habu.webp" href="https://xsnowmoon.github.io/tools/habu-vs-mongoose/habu-vs-mongoose.html"><b>🐍ハブ vs マングース</b><span class="d">　</span></a>
+<a class="item" data-img="img/syringe-darts.webp" href="https://xsnowmoon.github.io/tools/syringe-darts/syringe-darts.html"><b>💉注射器ダーツ</b><span class="d">　</span></a>
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🚗 峠・ドライブ</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/kinkon-touge/kinkon-touge.html"><b>🚗キンコン峠ドリフト</b><span class="d">　</span></a>
+<a class="item" data-img="img/kinkon.webp" href="https://xsnowmoon.github.io/tools/kinkon-touge/kinkon-touge.html"><b>🚗キンコン峠ドリフト</b><span class="d">　</span></a>
 
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🎓 クイズ・学習・カード</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/karuta/karuta.html"><b>🎴かるた読上ゲーム</b><span class="d">　小倉百人一首・読み上げつき</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/quiz/quiz.html"><b>🎓期末テストクイズ</b><span class="d">　学園もの・黒羽ご当地問題つき</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/memory/memory.html"><b>🃏図書室の神経衰弱</b><span class="d">　学園もの・月島ゆき対戦モード</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/recipe/recipe.html"><b>🍳調理実習・手順おぼえ</b><span class="d">　学園もの・記憶ゲーム</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/takoyaki/takoyaki.html"><b>🐙文化祭たこ焼き屋</b><span class="d">　学園もの</span></a>
+<a class="item" data-img="img/karuta.webp" href="https://xsnowmoon.github.io/tools/karuta/karuta.html"><b>🎴かるた読上ゲーム</b><span class="d">　小倉百人一首・読み上げつき</span></a>
+<a class="item" data-img="img/quiz.webp" href="https://xsnowmoon.github.io/tools/quiz/quiz.html"><b>🎓期末テストクイズ</b><span class="d">　学園もの・黒羽ご当地問題つき</span></a>
+<a class="item" data-img="img/memory.webp" href="https://xsnowmoon.github.io/tools/memory/memory.html"><b>🃏図書室の神経衰弱</b><span class="d">　学園もの・月島ゆき対戦モード</span></a>
+<a class="item" data-img="img/recipe.webp" href="https://xsnowmoon.github.io/tools/recipe/recipe.html"><b>🍳調理実習・手順おぼえ</b><span class="d">　学園もの・記憶ゲーム</span></a>
+<a class="item" data-img="img/takoyaki.webp" href="https://xsnowmoon.github.io/tools/takoyaki/takoyaki.html"><b>🐙文化祭たこ焼き屋</b><span class="d">　学園もの</span></a>
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🎰 お楽しみ・占い</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/uranai-shokunin/uranai-shokunin.html"><b>🔮占い職人</b><span class="d">　統計・計算系の占い42種類、入力一度で総合結果</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/pachislot/pachislot.html"><b>🎰ドットパチスロ</b><span class="d">　ドット絵のパチスロ</span></a>
+<a class="item" data-img="img/uranai.webp" href="https://xsnowmoon.github.io/tools/uranai-shokunin/uranai-shokunin.html"><b>🔮占い職人</b><span class="d">　統計・計算系の占い42種</span></a>
+<a class="item" data-img="img/pachislot.webp" href="https://xsnowmoon.github.io/tools/pachislot/pachislot.html"><b>🎰ドットパチスロ</b><span class="d">　ドット絵のパチスロ</span></a>
 
 
 </details>
 
 <details class="genre">
 <summary class="ghead">🏯 3D・立体視</summary>
-<a class="item" href="https://xsnowmoon.github.io/tools/dejarik/"><b>🛸デジャリック ホロチェス</b><span class="d">　円形のホログラム盤で8種類のクリーチャーを操るターン制3D対戦ゲーム</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/block-hakoniwa/block-hakoniwa.html"><b>🏡3Dブロック箱庭サンプル</b><span class="d">　箱庭サンプル</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/kurobane-hakoniwa/kurobane-hakoniwa.html"><b>🏯3D黒羽の箱庭</b><span class="d">　黒羽箱庭試作版</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/block-sakura-viewer/block-sakura-viewer.html"><b>💮ブロックさくら 3Dビューア</b><span class="d">　桜の3Dビューア</span></a>
-<a class="item" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html"><b>👁️立体職人</b><span class="d">　文字や絵を立体視変換する道具</span></a>
+<a class="item" data-img="img/dejarik.webp" href="https://xsnowmoon.github.io/tools/dejarik/"><b>🛸デジャリック ホロチェス</b><span class="d">　ホログラム盤の3D対戦ゲーム</span></a>
+<a class="item" data-img="img/block-hakoniwa.webp" href="https://xsnowmoon.github.io/tools/block-hakoniwa/block-hakoniwa.html"><b>🏡3Dブロック箱庭サンプル</b><span class="d">　箱庭サンプル</span></a>
+<a class="item" data-img="img/kurobane-hakoniwa.webp" href="https://xsnowmoon.github.io/tools/kurobane-hakoniwa/kurobane-hakoniwa.html"><b>🏯3D黒羽の箱庭</b><span class="d">　黒羽箱庭試作版</span></a>
+<a class="item" data-img="img/block-sakura.webp" href="https://xsnowmoon.github.io/tools/block-sakura-viewer/block-sakura-viewer.html"><b>💮ブロックさくら 3Dビューア</b><span class="d">　桜の3Dビューア</span></a>
+<a class="item" data-img="img/rittai.webp" href="https://xsnowmoon.github.io/tools/rittai-shokunin/rittai-shokunin.html"><b>👁️立体職人</b><span class="d">　文字や絵を立体視変換する道具</span></a>
 
 </details>
 
@@ -1146,15 +1213,15 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
 <details>
 <summary>🔗 その他</summary>
 
-<a class="item" href="https://xsnowmoon.blogspot.com/"><b>📝ブログ「らぶあげ」</b><span class="d">　　制作の記録とお知らせ</span></a>
+<a class="item" data-img="img/blog.webp" href="https://xsnowmoon.blogspot.com/"><b>📝ブログ「らぶあげ」</b><span class="d">　　制作の記録とお知らせ</span></a>
 
-<a class="item" href="https://www.youtube.com/@snow.moon2025"><b>▶️YouTube</b><span class="d">　　ノンジャンル動画</span></a>
+<a class="item" data-img="img/youtube.webp" href="https://www.youtube.com/@snow.moon2025"><b>▶️YouTube</b><span class="d">　　ノンジャンル動画</span></a>
 
-<a class="item" href="https://www.youtube.com/@SnowMoon-Music"><b>🎵YouTube Music</b><span class="d">　オリジナルソング</span></a>
+<a class="item" data-img="img/youtube-music.webp" href="https://www.youtube.com/@SnowMoon-Music"><b>🎵YouTube Music</b><span class="d">　オリジナルソング</span></a>
 
-<a class="item" href="https://www.tiktok.com/@snow.moon2025"><b>🎶TikTok</b><span class="d">　　オリジナルソング</span></a>
+<a class="item" data-img="img/tiktok.webp" href="https://www.tiktok.com/@snow.moon2025"><b>🎶TikTok</b><span class="d">　　オリジナルソング</span></a>
 
-<a class="item" href="https://github.com/xsnowmoon"><b>🐱GitHub</b>　　xsnowmoon<span class="d">　公開ファイル置場</span></a>
+<a class="item" data-img="img/github.webp" href="https://github.com/xsnowmoon"><b>🐱GitHub</b>　　xsnowmoon<span class="d">　公開ファイル置場</span></a>
 </details>
 
 <!-- ページ下部：免責事項リンクとクレジット。
@@ -1162,7 +1229,7 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
    Ver. は版を上げるたびに必ず書き換える（更新の目印） -->
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.96</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.99</p>
 </div>
 
 </div>
@@ -2831,6 +2898,120 @@ body:not(.skyonly) #logoclock { animation: logorise 1.4s ease-out 1; }
   } else {
     setInterval(draw, 50);
   }
+})();
+</script>
+
+<!-- 項目の詳細表示（Ver.20261212.2.97 で追加）。
+   中身は一番下の script（itemdetail）が、押された
+   項目から作る。普段は消えている -->
+<div id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+<div id="itemBox">
+<div id="itemMedia"></div>
+<h2 id="itemTitle"></h2>
+<p id="itemDesc"></p>
+<p id="itemOverview"></p>
+<div id="itemManuals"></div>
+<a id="itemGo" href="#" target="_blank" rel="noopener">本体へ行く　▶</a>
+<p class="im-close-row"><button id="itemClose" type="button">閉じる</button></p>
+</div>
+</div>
+
+<script>
+/* ================================================================
+   項目の詳細表示（Ver.20261212.2.97 で追加）
+   ・a.item / div.item を押すと、その項目の詳細モーダルを開く
+     （a.item はそのままでは本体へ飛ぶので、ここで止める）
+   ・モーダルの中身：小さなイメージ画（data-img が無い項目は
+     絵文字のプレースホルダ）＋短い説明＋概要（data-overview
+     が無い項目は短い説明をそのまま使う）＋マニュアル関連
+     （項目の中の .mlinks / .tbk をそのまま写す）＋本体へ行く
+   ・div.item の中のマニュアル／教科書リンクを押した時は、
+     モーダルを開かずにそのまま飛ぶ
+   ・閉じ方：×ボタン／外側を押す／Esc。星空・黒猫・ロゴ時計・
+     折りたたみには触らない
+   ================================================================ */
+(function () {
+  var modal = document.getElementById('itemModal');
+  var box = document.getElementById('itemBox');
+  var media = document.getElementById('itemMedia');
+  var titleEl = document.getElementById('itemTitle');
+  var descEl = document.getElementById('itemDesc');
+  var ovEl = document.getElementById('itemOverview');
+  var manEl = document.getElementById('itemManuals');
+  var goEl = document.getElementById('itemGo');
+  var closeEl = document.getElementById('itemClose');
+  var lastFocus = null;
+  function openDetail(el) {
+    var title = '';
+    var b = el.querySelectorAll('b');
+    for (var i = 0; i < b.length; i++) {
+      var s = b[i].textContent.replace(/\u3000/g, ' ').trim();
+      if (s) title += (title ? ' ' : '') + s;
+    }
+    var d = el.querySelector('.d');
+    var desc = d ? d.textContent.replace(/\u3000/g, ' ').trim() : '';
+    var href = '';
+    if (el.tagName === 'A') href = el.getAttribute('href') || '';
+    else { var ttl = el.querySelector('a.ttl'); if (ttl) href = ttl.getAttribute('href') || ''; }
+    media.innerHTML = '';
+    var img = el.getAttribute('data-img');
+    if (img) {
+      var im = document.createElement('img');
+      im.className = 'im-img'; im.src = img; im.alt = title;
+      media.appendChild(im);
+    } else {
+      var ph = document.createElement('div');
+      ph.className = 'im-ph';
+      ph.textContent = title ? Array.from(title.trim())[0] : '✦';
+      media.appendChild(ph);
+    }
+    titleEl.textContent = title;
+    descEl.textContent = desc;
+    var ov = el.getAttribute('data-overview');
+    if (ov && ov.trim() !== desc) { ovEl.textContent = ov; ovEl.style.display = ''; }
+    else { ovEl.textContent = ''; ovEl.style.display = 'none'; }
+    manEl.innerHTML = '';
+    var mans = el.querySelectorAll(':scope > .mlinks, :scope > .tbk');
+    for (var j = 0; j < mans.length; j++) manEl.appendChild(mans[j].cloneNode(true));
+    if (href) { goEl.style.display = ''; goEl.href = href; }
+    else goEl.style.display = 'none';
+    lastFocus = document.activeElement;
+    modal.classList.add('show');
+    closeEl.focus();
+  }
+  function closeDetail() {
+    modal.classList.remove('show');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function isManualLink(node) {
+    while (node && node !== document.body) {
+      if (node.classList && (node.classList.contains('mlinks') || node.classList.contains('tbk'))) return true;
+      node = node.parentNode;
+    }
+    return false;
+  }
+  var items = document.querySelectorAll('a.item, div.item');
+  for (var k = 0; k < items.length; k++) {
+    (function (el) {
+      if (el.tagName === 'DIV') { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); }
+      el.addEventListener('click', function (ev) {
+        if (el.tagName === 'DIV' && isManualLink(ev.target)) return;
+        ev.preventDefault();
+        openDetail(el);
+      });
+      el.addEventListener('keydown', function (ev) {
+        if ((ev.key === 'Enter' || ev.key === ' ') && el.tagName === 'DIV') {
+          ev.preventDefault();
+          openDetail(el);
+        }
+      });
+    })(items[k]);
+  }
+  closeEl.addEventListener('click', closeDetail);
+  modal.addEventListener('click', function (ev) { if (ev.target === modal) closeDetail(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && modal.classList.contains('show')) closeDetail();
+  });
 })();
 </script>
 </body>
