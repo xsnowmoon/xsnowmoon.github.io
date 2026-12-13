@@ -629,6 +629,14 @@ AIで作ったシートを切り分けたもの。
 ため）。ロゴも snow-moon-logo-s.webp
 参照に戻した。
 
+■ この版（Ver.20261212.3.00）の変更点
+・2026-12-13 一覧ではマニュアル・教科書の
+表示をやめた。項目は職人名と短い説明の
+2行だけ。マニュアル・教科書は項目を押した
+詳細モーダルの、概要の枠の下に出る。
+・一覧の並び・区分け・画像・モーダルの
+他の部分は変更なし。
+
 ■ 仕分けについて（★今夜にゃん吉さんが決める所）
 この版の振り分けは「管理一覧の状態」からの仮置き。
 ・夢の島 … 状態「終了」の7件だけは確定（本人が終了判定済み）。
@@ -783,6 +791,14 @@ div.item .ttl { color: #a8c4ff; text-decoration: none; }
    巻を増やす時はここの <div class="mlinks"> を1行足す */
 .tbk { margin-top: 6px; font-size: 14px; }
 .tbk summary { cursor: pointer; }
+/* 一覧ではマニュアル・教科書を出さない（3.00）。
+   項目は職人名と短い説明の2行だけ。マニュアル・
+   教科書は項目を押した詳細モーダルで、概要の
+   下に出る（モーダル側が .mlinks / .tbk を写す）。
+   display:none でも要素自体は残るので、モーダル
+   への写しと編集職人での編集には影響しない */
+.item .mlinks, .item .tbk { display: none; }
+#itemBox .mlinks, #itemBox .tbk { display: block; }
 .soon { display: block; padding: 11px 10px; border: 1px dashed #2a3570;
 color: #6d7ca3; margin: 0 0 8px;}
 .soon b { font-size: 19px;}
@@ -1229,7 +1245,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
    Ver. は版を上げるたびに必ず書き換える（更新の目印） -->
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.2.99</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261212.3.00</p>
 </div>
 
 </div>
@@ -2925,6 +2941,8 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
      絵文字のプレースホルダ）＋短い説明＋概要（data-overview
      が無い項目は短い説明をそのまま使う）＋マニュアル関連
      （項目の中の .mlinks / .tbk をそのまま写す）＋本体へ行く
+     （3.00で一覧側は .mlinks / .tbk を出さない。モーダル
+     で出すので、ここの写しはそのまま残すこと）
    ・div.item の中のマニュアル／教科書リンクを押した時は、
      モーダルを開かずにそのまま飛ぶ
    ・閉じ方：×ボタン／外側を押す／Esc。星空・黒猫・ロゴ時計・
