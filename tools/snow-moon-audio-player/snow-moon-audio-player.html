@@ -38,6 +38,10 @@
   ・テーマ …………… 🎨テーマ切替の定義（空間デッキの一番下）。
 
 ■ 版について
+  Ver.20261213.1.81（2026-12-13）… 1.80の見直し4件：トゥルーピーク計算を高レベル時のみに
+  （スマホの負荷軽減）／旧保存キーsakuraBgmTDの掃除／定番プリセット呼出で音量を
+  上げない安全化／シェルフのQ指定を撤去（Web Audioのシェルフは傾斜固定でQ無効）、
+  LP/HPのQはdB単位に是正（−3.01dB＝バターワース）。
   Ver.20261211.1.80（2026-12-11）… 外部評価の改善5件：VU積分約300ms化／
   正規化ゲーティング／ピーク・トゥルーピーク表示／シェルフQ明示／定番プリセット保存。
   Ver.20261211.1.79（2026-12-11）… 本人の実機報告
@@ -146,7 +150,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snow Moon Audio Player Ver.20261211.1.80</title>
+<title>Snow Moon Audio Player Ver.20261213.1.81</title>
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -401,7 +405,7 @@
 <div id="wrap">
   <header class="top">
     <h1>🎵 Snow Moon Audio Player</h1>
-    <span class="ver">Ver.20261211.1.80 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
+    <span class="ver">Ver.20261213.1.81 / <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a></span>
     
     
   </header>
@@ -617,7 +621,7 @@
         <span class="lab">💾 定番プリセット</span>
       </div>
       <div id="tone-preset-rows"></div>
-      <div id="tone-preset-status" class="output-status">ツマミ・LOUDNESS・EXCITER・カラオケ・空間・EQ・音量をまとめて保存できます。起動時は今まで通り素の状態から始まり、呼び出した時だけ適用されます。</div>
+      <div id="tone-preset-status" class="output-status">ツマミ・LOUDNESS・EXCITER・カラオケ・空間・EQ・音量をまとめて保存できます。起動時は今まで通り素の状態から始まり、呼び出した時だけ適用されます。音量は、呼出で今より大きくなることはありません（小さい側だけ復元）。</div>
     </div>
   </div>
   <div class="hint">
@@ -712,6 +716,7 @@ function fadeOf(el){ return el === elA ? fadeA : fadeB; }
 /* 全部盛り（1.42〜）：正規化／クロスフェード／A-B／波形／ヘッドホン補正の状態 */
 var normOn = false, normTarget = -18, trackData = {}, trackBusy = {};
 var xfSec = 0, xfBusy = false, abA = null, abB = null, hpData = null;
+try { localStorage.removeItem("sakuraBgmTD"); /* 1.81: 旧キー掃除 */ } catch(e){}
 try { var td0 = localStorage.getItem("sakuraBgmTD2"); if(td0) trackData = JSON.parse(td0) || {}; } catch(e){}
 try { var hd0 = localStorage.getItem("sakuraBgmHP"); if(hd0) hpData = JSON.parse(hd0); } catch(e){}
 /* サーバー音源の時だけCORSを付ける（ローカルファイルに付けると読めなくなるため） */
@@ -959,12 +964,12 @@ function initAudioGraph(){
     outputBus = AC.createGain(); outputBus.connect(AC.destination);
     src.connect(fadeA); srcB.connect(fadeB);
     /* トーンコントロール＋ラウドネスをEQの前に（SUB→BASS→MID→TREBLE→LOUDNESS） */
-    subFilter = AC.createBiquadFilter(); subFilter.type = "lowshelf"; subFilter.frequency.value = 60; subFilter.Q.value = 0.7071; subFilter.gain.value = subVal;
-    bassFilter = AC.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 200; bassFilter.Q.value = 0.7071; bassFilter.gain.value = bassVal;
+    subFilter = AC.createBiquadFilter(); subFilter.type = "lowshelf"; subFilter.frequency.value = 60; subFilter.gain.value = subVal;
+    bassFilter = AC.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 200; bassFilter.gain.value = bassVal;
     midFilter = AC.createBiquadFilter(); midFilter.type = "peaking"; midFilter.frequency.value = 1000; midFilter.Q.value = 0.9; midFilter.gain.value = midVal;
-    trebleFilter = AC.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200; trebleFilter.Q.value = 0.7071; trebleFilter.gain.value = trebleVal;
-    loudBassFilter = AC.createBiquadFilter(); loudBassFilter.type = "lowshelf"; loudBassFilter.frequency.value = 120; loudBassFilter.Q.value = 0.7071; loudBassFilter.gain.value = 0;
-    loudTrebleFilter = AC.createBiquadFilter(); loudTrebleFilter.type = "highshelf"; loudTrebleFilter.frequency.value = 8000; loudTrebleFilter.Q.value = 0.7071; loudTrebleFilter.gain.value = 0;
+    trebleFilter = AC.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200; trebleFilter.gain.value = trebleVal;
+    loudBassFilter = AC.createBiquadFilter(); loudBassFilter.type = "lowshelf"; loudBassFilter.frequency.value = 120; loudBassFilter.gain.value = 0;
+    loudTrebleFilter = AC.createBiquadFilter(); loudTrebleFilter.type = "highshelf"; loudTrebleFilter.frequency.value = 8000; loudTrebleFilter.gain.value = 0;
     subFilter.connect(bassFilter); bassFilter.connect(midFilter); midFilter.connect(trebleFilter);
     trebleFilter.connect(loudBassFilter); loudBassFilter.connect(loudTrebleFilter);
     graphIn = subFilter;
@@ -984,7 +989,7 @@ function initAudioGraph(){
     eqFilters = EQ_FREQS.map(function(f, i){
       var bi = AC.createBiquadFilter();
       bi.type = EQ_TYPES[i]; bi.frequency.value = f; bi.gain.value = eqVals[i];
-      bi.Q.value = (EQ_TYPES[i] === "peaking") ? 4.0 : 0.7071; /* 1.80: シェルフもQ明示（ブラウザ既定任せにしない） */
+      if(EQ_TYPES[i] === "peaking") bi.Q.value = 4.0; /* 1/3オクターブ帯域。シェルフはWeb Audio仕様でQ無効（傾斜固定）のため指定しない */
       last.connect(bi); last = bi;
       return bi;
     });
@@ -1006,11 +1011,11 @@ function initAudioGraph(){
     normGain = AC.createGain();
     normGain.connect(gainNode);
     /* 高音補完エキサイター：高域だけ抜き出して歪ませ、倍音を作って混ぜる */
-    excHP = AC.createBiquadFilter(); excHP.type = "highpass"; excHP.frequency.value = 4200; excHP.Q.value = 0.7071;
+    excHP = AC.createBiquadFilter(); excHP.type = "highpass"; excHP.frequency.value = 4200; excHP.Q.value = -3.01; /* LP/HPのQはdB単位。−3.01dB＝バターワース */
     excShaper = AC.createWaveShaper();
     excShaper.curve = makeExcCurve();
     excShaper.oversample = "2x";
-    excLP = AC.createBiquadFilter(); excLP.type = "lowpass"; excLP.frequency.value = 16000; excLP.Q.value = 0.7071;
+    excLP = AC.createBiquadFilter(); excLP.type = "lowpass"; excLP.frequency.value = 16000; excLP.Q.value = -3.01; /* LP/HPのQはdB単位。−3.01dB＝バターワース */
     excWet = AC.createGain(); excWet.gain.value = [0, 0.15, 0.35][excLevel];
     last.connect(excHP); excHP.connect(excShaper); excShaper.connect(excLP); excLP.connect(excWet);
     excWet.connect(normGain);
@@ -1018,7 +1023,7 @@ function initAudioGraph(){
     /* 空間（残響）：原音に並列でコンボルバーを混ぜる */
     convolverNode = AC.createConvolver();
     wetGainNode = AC.createGain(); wetGainNode.gain.value = 0;
-    wetFilterNode = AC.createBiquadFilter(); wetFilterNode.type = "lowpass"; wetFilterNode.frequency.value = 18000; wetFilterNode.Q.value = 0.7071;
+    wetFilterNode = AC.createBiquadFilter(); wetFilterNode.type = "lowpass"; wetFilterNode.frequency.value = 18000; wetFilterNode.Q.value = -3.01; /* LP/HPのQはdB単位。−3.01dB＝バターワース */
     normGain.connect(wetGainNode); wetGainNode.connect(wetFilterNode); wetFilterNode.connect(convolverNode); convolverNode.connect(gainNode);
     if(spaceType !== "off") applySpace();
     anFFT = AC.createAnalyser(); anFFT.fftSize = 256;
@@ -2624,7 +2629,12 @@ function captureToneState(){
 }
 function applyToneState(st){
   if(!st) return;
-  setVolume(typeof st.vol === "number" ? st.vol : 50);
+  /* 1.81: 音量は現在より大きくしない（急な大音量防止）。小さい側だけ復元 */
+  var volCapped = false;
+  if(typeof st.vol === "number"){
+    if(st.vol <= volVal) setVolume(st.vol); else volCapped = true;
+  }
+  applyToneState.lastCapped = volCapped;
   setSub(st.sub || 0); setBass(st.bass || 0); setMid(st.mid || 0); setTreble(st.treble || 0);
   setBalance(st.bal || 0);
   loudOn = !!st.loud;
@@ -2682,7 +2692,8 @@ function renderTonePresets(){
     var bLoad = mkBtn("呼出", function(){
       if(!tonePresets[i]){ $("tone-preset-status").textContent = "枠" + (i + 1) + "は空です。先に保存してください。"; return; }
       applyToneState(tonePresets[i].state);
-      $("tone-preset-status").textContent = "枠" + (i + 1) + "「" + tonePresets[i].name + "」を呼び出しました。";
+      $("tone-preset-status").textContent = "枠" + (i + 1) + "「" + tonePresets[i].name + "」を呼び出しました。" +
+        (applyToneState.lastCapped ? "（音量は現在より大きくならないよう、そのままにしました）" : "");
     });
     var bDel = mkBtn("消去", function(){
       tonePresets[i] = null;
@@ -2742,10 +2753,10 @@ function measureChannel(an, st, nowMs){
   var ms = s / buf.length;
   var dt = st.t ? Math.min(0.25, Math.max(0.001, (nowMs - st.t) / 1000)) : 0.016;
   st.t = nowMs;
-  var alpha = 1 - Math.exp(-dt / 0.1); /* τ=100ms → 約300msで99%到達が目安 */
+  var alpha = 1 - Math.exp(-dt / 0.1); /* τ=100ms → 約300msでほぼ到達（97.5%） */
   st.ms += (ms - st.ms) * alpha;
   if(sp > 0){
-    var tp = truePeakOf(buf, buf.length, sp);
+    var tp = sp >= 0.5 ? truePeakOf(buf, buf.length, sp) : sp; /* 1.81: −6dBFS未満は補間不要（負荷軽減） */
     if(sp > peakHold.sp) peakHold.sp = sp;
     if(tp > peakHold.tp) peakHold.tp = tp;
     peakHold.t = nowMs;
