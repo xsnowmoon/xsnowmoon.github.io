@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.21
+編集職人 Ver.20261212.1.22
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -860,6 +860,56 @@ line-height: 1.5;
 font-size: 12px; color: #ffd98a; margin: 0 2px 7px;
 word-break: break-all; line-height: 1.5;
 }
+/* ===== 構造ツリー（Ver.20261212.1.22） ===== */
+#treeInfo {
+font-size: 12px; color: #93a3c8; margin: 0 2px 7px; line-height: 1.5;
+}
+#treeFilter {
+display: block; width: 100%; box-sizing: border-box;
+background: #060b41; color: #ffffff;
+border: 1px solid #46579f; border-radius: 7px;
+padding: 8px 10px; font-size: 14px; margin-bottom: 6px;
+}
+#treeView {
+max-height: 46vh; overflow-y: auto; overflow-x: hidden;
+background: #060b41; border: 1px solid #2a3570; border-radius: 7px;
+padding: 4px 2px; margin-bottom: 6px; font-size: 13px; line-height: 1.5;
+}
+.tree-row {
+display: flex; align-items: baseline; gap: 2px;
+padding: 2px 4px; border-radius: 5px; cursor: pointer;
+white-space: nowrap;
+}
+.tree-row:hover { background: #16205e; }
+.tree-row.sel { background: #2a3570; outline: 1px solid #ffd98a; }
+.tree-toggle {
+flex: none; width: 16px; text-align: center; color: #93a3c8;
+cursor: pointer; background: none; border: none; padding: 0;
+font-size: 12px;
+}
+#sideMenu .tree-toggle { display: inline-block; width: 16px; margin-bottom: 0; padding: 0; }
+.tree-tag { color: #8fd3ff; flex: none; }
+.tree-id { color: #ffd98a; flex: none; }
+.tree-text { color: #eaf0ff; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tree-attr {
+color: #9fd6a8; font-size: 12px; overflow: hidden;
+text-overflow: ellipsis; padding-left: 18px; white-space: nowrap;
+}
+.tree-kids { margin-left: 14px; border-left: 1px solid #2a3570; padding-left: 2px; }
+.tree-more {
+display: block; width: 100%; text-align: left; font-size: 12px;
+color: #93a3c8; background: none; border: none; cursor: pointer;
+padding: 3px 4px 3px 18px;
+}
+#sideMenu .tree-more { display: block; width: 100%; margin-bottom: 0; }
+.tree-note { color: #93a3c8; font-size: 12px; padding: 4px 6px; }
+#treeAttrBox {
+border: 1px solid #2a3570; border-radius: 7px; padding: 6px 8px;
+background: #060b41; font-size: 12px; color: #b9c4de; line-height: 1.6;
+}
+#treeAttrBox .menu-label { margin-top: 4px; }
+#treeAttrBox input[type="text"] { font-size: 13px; padding: 6px 8px; }
+#treeAttrTarget { color: #ffd98a; word-break: break-all; }
 #sideMenu .tabs { flex-direction: column; padding: 0; gap: 6px; }
 #sideMenu .tabs button {
 border: 1px solid #46579f; border-radius: 7px;
@@ -957,7 +1007,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.21</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.22</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -986,6 +1036,29 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <button type="button" data-tab="css" aria-selected="false">🎨 CSS</button>
 <button type="button" data-tab="js" aria-selected="false">⚙ JavaScript</button>
 </nav>
+</div>
+</details>
+
+<details class="menu-group" data-menu-group="tree" open>
+<summary class="menu-title">🌳 構造ツリー</summary>
+<div class="menu-body">
+<div id="treeInfo">まだページを開いていません</div>
+<input type="text" id="treeFilter" autocomplete="off" placeholder="絞り込み（文字・タグ名・属性）" title="文字・タグ名・属性でツリーを絞り込みます">
+<div class="fine-row">
+<button type="button" id="treeRefreshBtn" title="ツリーを作り直します">🌳 更新</button>
+<button type="button" id="treeExpandAllBtn" title="ツリーをすべて開きます">すべて開く</button>
+<button type="button" id="treeCollapseAllBtn" title="ツリーをすべて閉じます">すべて閉じる</button>
+</div>
+<div id="treeView" aria-label="ページの構造ツリー"></div>
+<div id="treeAttrBox">
+<div id="treeAttrTarget">対象：未選択</div>
+<label class="menu-label" for="treeImgInput">🖼 画像（data-img）</label>
+<input type="text" id="treeImgInput" autocomplete="off" placeholder="例：img/audio.webp" title="data-img属性の値（モーダル等で使う画像）">
+<label class="menu-label" for="treeOverviewInput">📝 概要（data-overview）</label>
+<input type="text" id="treeOverviewInput" autocomplete="off" placeholder="概要の文章" title="data-overview属性の値（モーダル等で使う説明文）">
+<div id="treeAttrExtra"></div>
+<button type="button" id="treeAttrApplyBtn" title="上の画像・概要を選んだ部品へ反映します">属性を反映</button>
+</div>
 </div>
 </details>
 
@@ -1712,7 +1785,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.21';
+var VERSION = 'Ver.20261212.1.22';
 
 var state = {
 mode: 'html',
@@ -2421,6 +2494,7 @@ if (t && t.classList && t.classList.contains('henshu-overlay-text')) {
 $('overlayText').value = t.textContent;
 }
 markDirty();
+scheduleTreeRefresh();
 });
 editorDoc.addEventListener('click', onEditorClick, true);
 editorDoc.addEventListener('mousedown', function (event) {
@@ -3765,6 +3839,7 @@ $('imageBar').className = '';
 $('tableBar').className = '';
 updateLinkBar();
 updateCharCount();
+buildTree();
 $('fileName').textContent = state.fileName;
 if (!restoring) {
 state.dirty = false;
@@ -5887,6 +5962,7 @@ node.classList.remove('henshu-selected');
 });
 if (currentBlock) currentBlock.classList.add('henshu-selected');
 updateBlockTargetLabel();
+if (typeof syncTreeSelection === 'function') syncTreeSelection(false);
 if (typeof updateRelatedButton === 'function') updateRelatedButton();
 syncBlockControls();
 return currentBlock;
@@ -5895,6 +5971,469 @@ return currentBlock;
 function updateBlockTargetLabel() {
 var label = $('blockTargetLabel');
 if (label) label.textContent = blockLabelText(currentBlock);
+}
+
+/* ------------------------------------------------------------
+構造ツリー（Ver.20261212.1.22）
+開いているHTMLの body の要素を、左メニューに
+親子関係のツリーで並べます。モーダルの中身など、
+見たまま編集では押しにくい場所も、ここから
+選べるようにするためのものです。
+・行にはタグ名（div / a / img / h2 等）と、
+  その要素自身の短い文字を出します。
+・行を押すと編集画面でその部品が選ばれ、
+  金色の枠が付きます。文字ならすぐ打ち替えられ、
+  画像なら画像バー、ブロックなら左メニューの
+  ブロック操作がそのまま使えます。
+・親の ▸／▾ で開閉できます。子の表示は
+  開いた時に作るので、要素が多くても
+  最初から全部を描きません（遅延表示）。
+  1つの親の子が40件を超える時は、40件ずつ
+  「＋ 残り○件を表示」で増やします。
+・data-img / data-overview 属性がある要素は、
+  行の下に属性値を出し、下の属性欄でも
+  書き換えられます。
+・要素の場所は pathFromBody の道順（子ノード番号の
+  並び）で覚えます。構造が変わると道順がずれる
+  ことがあるので、その時は「🌳 更新」を押します。
+------------------------------------------------------------ */
+var treeExpanded = {};
+var treeShown = {};
+var treeFilterText = '';
+var treeTotalCount = 0;
+var treeRefreshTimer = null;
+var TREE_CHILD_CHUNK = 40;
+var TREE_MAX_ROWS = 1500;
+
+function treePathKey(path) {
+return (path || []).join(',');
+}
+
+function treeSkipElement(el) {
+if (!el || !el.tagName) return true;
+if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName)) return true;
+if (el.classList && el.classList.contains('henshu-toggle')) return true;
+return false;
+}
+
+/* ツリーに出す子要素だけを並べます */
+function treeChildElements(el) {
+var out = [];
+if (!el || !el.children) return out;
+for (var i = 0; i < el.children.length; i++) {
+if (!treeSkipElement(el.children[i])) out.push(el.children[i]);
+}
+return out;
+}
+
+/* 要素自身の短い文字。子要素の中の文字は含めません
+（親の行が子の文章で長くならないようにするため）。
+img は alt かファイル名、input は値かヒントを出します */
+function treeOwnText(el) {
+if (!el) return '';
+var tag = el.tagName.toLowerCase();
+if (tag === 'img') {
+var alt = el.getAttribute('alt') || '';
+if (alt) return alt;
+var src = el.getAttribute('src') || '';
+return src.split('/').pop().split('?')[0];
+}
+if (tag === 'input' || tag === 'textarea') {
+return el.value || el.getAttribute('placeholder') || el.getAttribute('value') || '';
+}
+if (tag === 'select') {
+var sel = el.options && el.selectedIndex >= 0 ?
+el.options[el.selectedIndex] : null;
+return sel ? sel.textContent : '';
+}
+var text = '';
+for (var i = 0; i < el.childNodes.length; i++) {
+var node = el.childNodes[i];
+if (node.nodeType === 3) text += node.nodeValue;
+}
+text = text.replace(/\s+/g, ' ').trim();
+if (text) return text;
+if (tag === 'a') return el.getAttribute('title') || '';
+return '';
+}
+
+/* 行に表示するラベル（検索対象にもなります） */
+function treeLabelText(el) {
+var label = '<' + el.tagName.toLowerCase() + '>';
+if (el.id) label += ' #' + el.id;
+var cls = el.getAttribute ? (el.getAttribute('class') || '') : '';
+cls = String(cls).replace(/henshu-[a-z-]+/g, '').replace(/\s+/g, ' ').trim();
+if (cls) label += ' .' + cls.split(' ').slice(0, 2).join('.');
+var text = treeOwnText(el);
+if (text) label += '「' + text.slice(0, 18) + '」';
+var img = el.getAttribute ? el.getAttribute('data-img') : '';
+if (img) label += ' 🖼' + img;
+var ov = el.getAttribute ? el.getAttribute('data-overview') : '';
+if (ov) label += ' 📝' + ov.slice(0, 20);
+var src = el.tagName === 'IMG' ?
+(el.getAttribute('src') || '') : '';
+if (src && !img) label += ' ' + src.split('/').pop();
+return label;
+}
+
+/* bodyの中の要素を全部数えます（表示件数のため） */
+function treeCountElements() {
+if (!editorDoc || !editorDoc.body) return 0;
+var count = 0;
+var walker = editorDoc.createTreeWalker(
+editorDoc.body, editorDoc.defaultView.NodeFilter.SHOW_ELEMENT, null);
+var node;
+while ((node = walker.nextNode()) !== null) {
+if (!treeSkipElement(node)) count++;
+}
+return count;
+}
+
+/* ツリー全体を作り直します。開閉状態と
+「もっと表示」の進み具合は残します。
+スクロール位置も残します */
+function buildTree() {
+var view = $('treeView');
+if (!view || !editorDoc || !editorDoc.body) return;
+var scrollTop = view.scrollTop;
+treeTotalCount = treeCountElements();
+var filter = (treeFilterText || '').trim().toLowerCase();
+var matchPaths = null;
+var matchAncestors = null;
+if (filter) {
+matchPaths = {};
+matchAncestors = {};
+(function walk(el, path) {
+var key = treePathKey(path);
+if (treeLabelText(el).toLowerCase().indexOf(filter) >= 0) {
+matchPaths[key] = true;
+for (var d = 1; d <= path.length; d++) {
+matchAncestors[treePathKey(path.slice(0, d))] = true;
+}
+}
+treeChildElements(el).forEach(function (child) {
+var childPath = path.concat([treeChildIndex(el, child)]);
+walk(child, childPath);
+});
+})(editorDoc.body, []);
+}
+var rows = { count: 0 };
+var frag = document.createDocumentFragment();
+renderTreeChildren(editorDoc.body, [], frag, rows,
+filter ? matchPaths : null, filter ? matchAncestors : null);
+view.innerHTML = '';
+view.appendChild(frag);
+if (rows.count >= TREE_MAX_ROWS) {
+var note = document.createElement('div');
+note.className = 'tree-note';
+note.textContent = '表示は' + TREE_MAX_ROWS +
+'件までです。絞り込みで探してください。';
+view.appendChild(note);
+}
+if (!treeChildElements(editorDoc.body).length) {
+var empty = document.createElement('div');
+empty.className = 'tree-note';
+empty.textContent = '要素がありません。';
+view.appendChild(empty);
+}
+view.scrollTop = scrollTop;
+var info = $('treeInfo');
+if (info) {
+info.textContent = filter ?
+'全' + treeTotalCount + '個中、絞り込み「' +
+treeFilterText.trim() + '」に合うものを表示中' :
+'全' + treeTotalCount + '個の要素。行を押すと' +
+'編集画面でその部品が選ばれます。';
+}
+syncTreeSelection(false);
+}
+
+/* bodyの中での子ノード番号（pathFromBodyと同じ数え方） */
+function treeChildIndex(parent, child) {
+for (var i = 0; i < parent.childNodes.length; i++) {
+if (parent.childNodes[i] === child) return i;
+}
+return -1;
+}
+
+/* 親の下の子を描きます。開いていない親の子は描かず、
+開いた時に作ります（遅延表示）。
+filter中は、合う要素とその先祖だけを描きます */
+function renderTreeChildren(parent, parentPath, holder, rows, matchPaths, matchAncestors) {
+var children = treeChildElements(parent);
+var key = treePathKey(parentPath);
+var shown = treeShown[key] || TREE_CHILD_CHUNK;
+var filtering = !!matchPaths;
+var list = filtering ? children.filter(function (child) {
+var childKey = treePathKey(parentPath.concat(
+[treeChildIndex(parent, child)]));
+return matchPaths[childKey] || matchAncestors[childKey];
+}) : children.slice(0, shown);
+list.forEach(function (child) {
+if (rows.count >= TREE_MAX_ROWS) return;
+rows.count++;
+var childPath = parentPath.concat([treeChildIndex(parent, child)]);
+holder.appendChild(renderTreeRow(child, childPath, rows, matchPaths, matchAncestors));
+});
+if (!filtering && children.length > shown) {
+var more = document.createElement('button');
+more.type = 'button';
+more.className = 'tree-more';
+more.textContent = '＋ 残り' + (children.length - shown) + '件を表示';
+more.addEventListener('click', function () {
+treeShown[key] = shown + TREE_CHILD_CHUNK;
+buildTree();
+});
+holder.appendChild(more);
+}
+}
+
+/* 1行（＋開いていればその子）を描きます */
+function renderTreeRow(el, path, rows, matchPaths, matchAncestors) {
+var wrap = document.createElement('div');
+var row = document.createElement('div');
+row.className = 'tree-row';
+row.setAttribute('data-tree-path', treePathKey(path));
+var kids = treeChildElements(el);
+var filtering = !!matchPaths;
+var isOpen = filtering ||
+!!treeExpanded[treePathKey(path)] ||
+path.length <= 1;
+var toggle = document.createElement('button');
+toggle.type = 'button';
+toggle.className = 'tree-toggle';
+toggle.textContent = kids.length ? (isOpen ? '▾' : '▸') : '・';
+toggle.title = kids.length ? '開く／閉じる' : '';
+toggle.addEventListener('click', function (event) {
+event.stopPropagation();
+var k = treePathKey(path);
+if (treeExpanded[k]) delete treeExpanded[k];
+else treeExpanded[k] = true;
+buildTree();
+});
+row.appendChild(toggle);
+var tag = document.createElement('span');
+tag.className = 'tree-tag';
+tag.textContent = '<' + el.tagName.toLowerCase() + '>';
+row.appendChild(tag);
+if (el.id) {
+var idEl = document.createElement('span');
+idEl.className = 'tree-id';
+idEl.textContent = '#' + el.id;
+row.appendChild(idEl);
+}
+var text = treeOwnText(el);
+if (text) {
+var textEl = document.createElement('span');
+textEl.className = 'tree-text';
+textEl.textContent = '「' + text.slice(0, 18) + '」';
+row.appendChild(textEl);
+}
+row.addEventListener('click', function () {
+selectTreeElement(el);
+});
+wrap.appendChild(row);
+/* data-img / data-overview がある時は、
+行の下に属性値を出します */
+var imgAttr = el.getAttribute ? el.getAttribute('data-img') : '';
+var ovAttr = el.getAttribute ? el.getAttribute('data-overview') : '';
+if (imgAttr || ovAttr) {
+var attr = document.createElement('div');
+attr.className = 'tree-attr';
+var parts = [];
+if (imgAttr) parts.push('🖼 ' + imgAttr);
+if (ovAttr) parts.push('📝 ' + ovAttr.slice(0, 28));
+attr.textContent = parts.join('　');
+wrap.appendChild(attr);
+}
+if (kids.length && isOpen) {
+var kidsBox = document.createElement('div');
+kidsBox.className = 'tree-kids';
+renderTreeChildren(el, path, kidsBox, rows, matchPaths, matchAncestors);
+wrap.appendChild(kidsBox);
+}
+return wrap;
+}
+
+/* ツリーの行を押した時の選択。
+本文タブでなければ本文タブへ戻り、閉じた
+details の中の要素なら開いてから選びます。
+選んだ部品は金色の枠で示し、文字なら
+カーソルを置くのでそのまま打ち替えられます */
+function selectTreeElement(el) {
+if (!editorDoc || !el || !editorDoc.body.contains(el)) return;
+if (state.tab !== 'body') switchTab('body');
+var ancestor = el.parentNode;
+while (ancestor && ancestor !== editorDoc.body) {
+if (ancestor.tagName === 'DETAILS' && !ancestor.open) {
+ancestor.open = true;
+}
+ancestor = ancestor.parentNode;
+}
+decorateDetails();
+setBlockTarget(el);
+try {
+if (el.tagName === 'IMG') {
+if (editorWin) editorWin.focus();
+} else if (editorWin && editorWin.getSelection) {
+var range = editorDoc.createRange();
+range.selectNodeContents(el);
+range.collapse(true);
+var sel = editorWin.getSelection();
+sel.removeAllRanges();
+sel.addRange(range);
+saveRange();
+}
+} catch (e) { /* カーソルが置けなくても選択は残ります */ }
+try {
+el.scrollIntoView({ block: 'nearest' });
+} catch (e) { /* スクロールできなくても構いません */ }
+syncTreeSelection(true);
+}
+
+/* 道順（「0,3,1」の形）でツリーから選びます。
+自動検証用の窓口からも使います */
+function selectTreeElementByPath(pathText) {
+if (!editorDoc) return false;
+var path = String(pathText || '').split(',')
+.map(function (n) { return Number(n); });
+if (!path.length || path.some(isNaN)) return false;
+var el = nodeAtPath(editorDoc.body, path);
+if (!el || el.nodeType !== 1) return false;
+selectTreeElement(el);
+return true;
+}
+
+/* 本文で選んだ部品をツリー側でも光らせます。
+先祖が閉じていれば開いてから光らせます。
+scrollが真の時だけツリー内をスクロールします */
+function syncTreeSelection(scroll) {
+var view = $('treeView');
+if (!view) return;
+var rows = view.querySelectorAll('.tree-row.sel');
+Array.prototype.forEach.call(rows, function (row) {
+row.classList.remove('sel');
+});
+showTreeAttrs(currentBlock);
+if (!currentBlock || !editorDoc ||
+!editorDoc.body.contains(currentBlock)) return;
+var path = pathFromBody(currentBlock);
+if (!path) return;
+var opened = false;
+for (var d = 1; d < path.length; d++) {
+var ancestorKey = treePathKey(path.slice(0, d));
+if (!treeExpanded[ancestorKey]) {
+treeExpanded[ancestorKey] = true;
+opened = true;
+}
+}
+if (opened) buildTree();
+var row = view.querySelector(
+'.tree-row[data-tree-path="' + treePathKey(path) + '"]');
+if (row) {
+row.classList.add('sel');
+if (scroll) {
+try {
+row.scrollIntoView({ block: 'nearest' });
+} catch (e) { /* スクロールできなくても構いません */ }
+}
+}
+}
+
+/* 選んだ部品の属性を下の欄へ出します。
+data-img / data-overview が無ければ空欄のまま
+表示し、入れれば新しく付けられます。
+img なら src、a なら href も参考に表示します */
+function showTreeAttrs(el) {
+var target = $('treeAttrTarget');
+var imgInput = $('treeImgInput');
+var ovInput = $('treeOverviewInput');
+var extra = $('treeAttrExtra');
+if (!target || !imgInput || !ovInput || !extra) return;
+if (!el) {
+target.textContent = '対象：未選択';
+imgInput.value = '';
+ovInput.value = '';
+extra.textContent = 'ツリーか本文で部品を選んでください。';
+return;
+}
+target.textContent = blockLabelText(el);
+imgInput.value = el.getAttribute ? (el.getAttribute('data-img') || '') : '';
+ovInput.value = el.getAttribute ? (el.getAttribute('data-overview') || '') : '';
+var bits = [];
+if (el.tagName === 'IMG') {
+bits.push('src：' + (el.getAttribute('src') || ''));
+}
+if (el.tagName === 'A') {
+bits.push('href：' + (el.getAttribute('href') || ''));
+}
+if (el.tagName === 'IMG' && el.getAttribute('alt')) {
+bits.push('alt：' + el.getAttribute('alt'));
+}
+extra.textContent = bits.length ? bits.join(' ／ ') :
+'この部品に data-img / data-overview はありません。';
+}
+
+/* 属性欄の値を選んだ部品へ反映します */
+function applyTreeAttrs() {
+var el = currentBlock;
+if (!el || !editorDoc || !editorDoc.body.contains(el)) {
+setStatus('ツリーか本文で部品を選んでください');
+return;
+}
+var imgValue = $('treeImgInput').value.trim();
+var ovValue = $('treeOverviewInput').value.trim();
+if (imgValue) el.setAttribute('data-img', imgValue);
+else el.removeAttribute('data-img');
+if (ovValue) el.setAttribute('data-overview', ovValue);
+else el.removeAttribute('data-overview');
+markDirty();
+buildTree();
+setStatus('属性を反映しました');
+}
+
+/* 文字を打つたびにツリーを作り直すと重いので、
+少し待ってから行の文字だけを作り直します */
+function scheduleTreeRefresh() {
+if (treeRefreshTimer) clearTimeout(treeRefreshTimer);
+treeRefreshTimer = setTimeout(function () {
+treeRefreshTimer = null;
+if (state.tab === 'body') buildTree();
+}, 1000);
+}
+
+/* ツリーのボタンをつなぎます */
+function initTreeUI() {
+var refreshBtn = $('treeRefreshBtn');
+if (refreshBtn) refreshBtn.addEventListener('click', function () {
+buildTree();
+setStatus('ツリーを更新しました');
+});
+var expandBtn = $('treeExpandAllBtn');
+if (expandBtn) expandBtn.addEventListener('click', function () {
+if (!editorDoc) return;
+(function walk(el, path) {
+var kids = treeChildElements(el);
+if (kids.length) treeExpanded[treePathKey(path)] = true;
+kids.forEach(function (child) {
+walk(child, path.concat([treeChildIndex(el, child)]));
+});
+})(editorDoc.body, []);
+buildTree();
+});
+var collapseBtn = $('treeCollapseAllBtn');
+if (collapseBtn) collapseBtn.addEventListener('click', function () {
+treeExpanded = {};
+treeShown = {};
+buildTree();
+});
+var filterInput = $('treeFilter');
+if (filterInput) filterInput.addEventListener('input', function () {
+treeFilterText = filterInput.value;
+buildTree();
+});
+var applyBtn = $('treeAttrApplyBtn');
+if (applyBtn) applyBtn.addEventListener('click', applyTreeAttrs);
 }
 
 /* 対象ブロックの今の幅・余白・色・文字を左メニューへ写す */
@@ -9443,6 +9982,7 @@ var v = $('draftHistorySelect').value;
 if (v !== '') restoreDraftGeneration(Number(v));
 });
 refreshDraftHistoryUI();
+initTreeUI();
 $('sitemapAddBtn').addEventListener('click', function () {
 if (addSitemapEntry($('sitemapAddInput').value)) {
 $('sitemapAddInput').value = '';
@@ -11522,6 +12062,14 @@ stopPlay: stopPlay,
 applyAlignment: applyAlignment,
 applyIndent: applyIndent,
 selectImage: selectImage,
+buildTree: buildTree,
+treeElementCount: function () { return treeTotalCount; },
+treeSelectByPath: selectTreeElementByPath,
+treeSelectedPath: function () {
+return currentBlock ?
+(treePathKey(pathFromBody(currentBlock)) || '') : '';
+},
+treeSelectElement: selectTreeElement,
 setImagePlacement: setImagePlacement,
 setImageSize: setImageSize,
 applyOverlayFromControls: applyOverlayFromControls,
