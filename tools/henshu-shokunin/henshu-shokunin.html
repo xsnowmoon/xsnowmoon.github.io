@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.25
+編集職人 Ver.20261212.1.26
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -1022,7 +1022,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.25</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.26</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -1827,7 +1827,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.25';
+var VERSION = 'Ver.20261212.1.26';
 
 var state = {
 mode: 'html',
@@ -5087,16 +5087,32 @@ media.appendChild(ph2);
 }
 var srcMans = el.querySelectorAll(':scope > .mlinks, :scope > .tbk');
 var dstMans = manEl.querySelectorAll(':scope > .mlinks, :scope > .tbk');
-var count = Math.min(srcMans.length, dstMans.length);
-for (var k = 0; k < count; k++) {
+/* マニュアル関連は種類（.mlinks／.tbk）と順番で対応付けます。
+モーダル側で枠ごと消されたものは、元の項目からも外します。
+（Ver.20261212.1.26：今までは番号だけで対応付けていたため、
+モーダルで消した枠が元に残ってしまい、開き直すと復活していました。
+中身の書き換えは今までどおり innerHTML を写します） */
+var usedDst = [];
+Array.prototype.forEach.call(srcMans, function (srcMan) {
+var cls = srcMan.classList.contains('tbk') ? 'tbk' : 'mlinks';
+var dstMan = null;
+for (var m = 0; m < dstMans.length; m++) {
+if (usedDst.indexOf(dstMans[m]) >= 0) continue;
+if (dstMans[m].classList.contains(cls)) { dstMan = dstMans[m]; break; }
+}
+if (!dstMan) {
+if (srcMan.parentNode) srcMan.parentNode.removeChild(srcMan);
+return;
+}
+usedDst.push(dstMan);
 var tmp = editorDoc.createElement('div');
-tmp.innerHTML = dstMans[k].innerHTML;
+tmp.innerHTML = dstMan.innerHTML;
 var uiBits = tmp.querySelectorAll('.henshu-ui');
 Array.prototype.forEach.call(uiBits, function (node) {
 if (node.parentNode) node.parentNode.removeChild(node);
 });
-srcMans[k].innerHTML = tmp.innerHTML;
-}
+srcMan.innerHTML = tmp.innerHTML;
+});
 var href = goEl.getAttribute('href') || '';
 if (href && href !== '#') {
 if (el.tagName === 'A') el.setAttribute('href', href);
@@ -7692,6 +7708,10 @@ if (isProtectedTag(el)) {
 setStatus('script／styleは見たまま編集では動かせません');
 return false;
 }
+if (el.id === 'itemModal' || el.id === 'itemBox') {
+setStatus('詳細モーダルの枠自体は動かせません。中身だけ編集できます');
+return false;
+}
 if (el.tagName.toLowerCase() === 'summary') {
 setStatus('折りたたみの見出しは単独では操作できません。解除してからどうぞ');
 return false;
@@ -7766,6 +7786,22 @@ return true;
 
 function deleteBlock() {
 var el = targetBlock();
+if (!el) return false;
+/* 折りたたみの見出し（summary）を押して選んだ時は、
+見出しだけでは消せないので、枠全体（details）を
+消す対象にします。見出しは枠の顔だからです。
+（Ver.20261212.1.26） */
+if (el.tagName.toLowerCase() === 'summary') {
+var detailsEl = el.parentElement &&
+el.parentElement.tagName.toLowerCase() === 'details' ?
+el.parentElement : null;
+if (!detailsEl) {
+setStatus('折りたたみの見出しは単独では操作できません。解除してからどうぞ');
+return false;
+}
+el = detailsEl;
+setBlockTarget(el);
+}
 if (!guardBlockOperation(el)) return false;
 var big = el.querySelectorAll('*').length > 20 ||
 (el.textContent || '').length > 500;
@@ -7774,9 +7810,17 @@ if (big && !window.confirm(
 blockLabelText(el))) {
 return false;
 }
+/* 詳細モーダルの中の写しを消した時は、元の項目へ
+すぐ戻します。閉じる時まで待つと、属性欄の
+更新などで写し直されて復活してしまうためです。
+（Ver.20261212.1.26） */
+var inDetailModal = false;
+var modal = detailModalEl();
+if (modal && modal.contains(el)) inDetailModal = true;
 replaceNodesWithHTML([el], '');
 currentBlock = null;
 blockHistory = [];
+if (inDetailModal) syncDetailModalToSource();
 afterStructuralChange('ブロックを削除しました（元に戻すで戻せます）');
 updateBlockTargetLabel();
 syncBlockControls();
