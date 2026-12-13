@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.22
+編集職人 Ver.20261212.1.23
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -811,6 +811,13 @@ width: 224px; flex: none; overflow-y: auto;
 background: #0a1147; border-right: 1px solid #2a3570;
 padding: 10px 10px 18px;
 }
+/* ===== 左メニューの幅変更（Ver.20261212.1.23） ===== */
+#sideResize {
+width: 8px; flex: none; cursor: ew-resize; touch-action: none;
+background: #1b2870; border-right: 1px solid #2a3570;
+}
+#sideResize:hover, #sideResize.dragging { background: #ffd98a; }
+#sideResize:focus-visible { outline: 2px solid #ffd98a; outline-offset: -2px; }
 #sideMenu .menu-group { margin-bottom: 8px; }
 #sideMenu .menu-group[open] { margin-bottom: 14px; }
 #sideMenu .menu-title {
@@ -871,7 +878,8 @@ border: 1px solid #46579f; border-radius: 7px;
 padding: 8px 10px; font-size: 14px; margin-bottom: 6px;
 }
 #treeView {
-max-height: 46vh; overflow-y: auto; overflow-x: hidden;
+max-height: 46vh; overflow-y: auto; overflow-x: auto;
+resize: horizontal; box-sizing: border-box;
 background: #060b41; border: 1px solid #2a3570; border-radius: 7px;
 padding: 4px 2px; margin-bottom: 6px; font-size: 13px; line-height: 1.5;
 }
@@ -966,6 +974,9 @@ box-shadow: 6px 0 24px rgba(0,0,0,0.5); padding-top: 14px;
 #layout.menu-open #sideMenu { transform: translateX(0); }
 #toolbar.iconbar button { min-width: 44px; }
 }
+@media (max-width: 820px) {
+#sideResize { display: none; }
+}
 
 /* ===== 画像編集パネル（レイヤー・マスク・飾り文字） ===== */
 #imgEditBack { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(3,6,24,.72); z-index: 60; padding: 10px; }
@@ -1007,7 +1018,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.22</span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.23</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
 </header>
@@ -1039,6 +1050,20 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 </div>
 </details>
 
+<details class="menu-group" data-menu-group="sidewidth" open>
+<summary class="menu-title">📐 メニューの幅</summary>
+<div class="menu-body">
+<label class="menu-label" for="sideWidthRange">メニュー全体の幅</label>
+<div class="fine-row">
+<input type="range" id="sideWidthRange" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
+<input type="number" id="sideWidthNum" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
+<span class="unit">px</span>
+</div>
+<div class="fine-row"><button type="button" id="sideWidthResetBtn" title="メニューの幅を初期値（224px）に戻します">↩ 224pxに戻す</button></div>
+<p id="responsiveNote">境目の縦線を横へ引いても変えられます。幅は次回も覚えています。</p>
+</div>
+</details>
+
 <details class="menu-group" data-menu-group="tree" open>
 <summary class="menu-title">🌳 構造ツリー</summary>
 <div class="menu-body">
@@ -1049,6 +1074,13 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <button type="button" id="treeExpandAllBtn" title="ツリーをすべて開きます">すべて開く</button>
 <button type="button" id="treeCollapseAllBtn" title="ツリーをすべて閉じます">すべて閉じる</button>
 </div>
+<label class="menu-label" for="treeWidthRange">ツリーの幅（メニューより広くできます）</label>
+<div class="fine-row">
+<input type="range" id="treeWidthRange" min="200" max="800" step="1" value="224" title="ツリーの幅（px）">
+<input type="number" id="treeWidthNum" min="200" max="800" step="1" value="224" title="ツリーの幅（px）">
+<span class="unit">px</span>
+</div>
+<div class="fine-row"><button type="button" id="treeWidthAutoBtn" title="ツリーの幅をメニューに合わせます">↩ メニュー幅に合わせる</button></div>
 <div id="treeView" aria-label="ページの構造ツリー"></div>
 <div id="treeAttrBox">
 <div id="treeAttrTarget">対象：未選択</div>
@@ -1224,6 +1256,8 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 </details>
 
 </aside>
+
+<div id="sideResize" role="separator" aria-orientation="vertical" aria-label="メニューの幅を変える" tabindex="0" title="ドラッグでメニューの幅を変えます。←→キーでも変えられます"></div>
 
 <div id="stage">
 <div class="toolbar iconbar" id="toolbar">
@@ -1785,7 +1819,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.22';
+var VERSION = 'Ver.20261212.1.23';
 
 var state = {
 mode: 'html',
@@ -10149,6 +10183,123 @@ localStorage.setItem(LS_MENU_KEY, JSON.stringify(saved));
 });
 }
 setupMenuGroups();
+
+/* ------------------------------------------------------------
+左メニューの幅変更（Ver.20261212.1.23）
+左メニュー全体と、ツリー表示の部分の幅を、
+ドラッグ・スライダー・数値入力で変えられます。
+幅はlocalStorageに覚え、次回も同じ幅で開きます。
+ツリー幅は「自動」（メニュー幅に合わせる）か、
+200〜800pxの指定かを選べます。 */
+var LS_SIDE_WIDTH_KEY = 'henshu-shokunin-side-width-v1';
+var LS_TREE_WIDTH_KEY = 'henshu-shokunin-tree-width-v1';
+var SIDE_WIDTH_MIN = 200, SIDE_WIDTH_MAX = 600, SIDE_WIDTH_DEF = 224;
+var TREE_WIDTH_MIN = 200, TREE_WIDTH_MAX = 800;
+var treeWidthVal = null; /* null = 自動（メニュー幅に合わせる） */
+function clampWidthNum(v, lo, hi, def) {
+var n = parseInt(v, 10);
+if (isNaN(n)) return def;
+return Math.max(lo, Math.min(hi, n));
+}
+function treeEffectiveWidth() {
+if (treeWidthVal == null) {
+var m = Math.round($('sideMenu').getBoundingClientRect().width) - 20;
+return Math.max(TREE_WIDTH_MIN, m);
+}
+return treeWidthVal;
+}
+function applyTreeWidth(v, save) {
+var tv = $('treeView');
+if (!tv) return;
+treeWidthVal = v;
+if (v == null) { tv.style.width = ''; }
+else { tv.style.width = clampWidthNum(v, TREE_WIDTH_MIN, TREE_WIDTH_MAX, SIDE_WIDTH_DEF) + 'px'; }
+var eff = treeEffectiveWidth();
+var r = $('treeWidthRange'), n = $('treeWidthNum');
+if (r) r.value = String(eff);
+if (n) n.value = String(eff);
+if (save) {
+try { localStorage.setItem(LS_TREE_WIDTH_KEY, v == null ? '' : String(clampWidthNum(v, TREE_WIDTH_MIN, TREE_WIDTH_MAX, SIDE_WIDTH_DEF))); } catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+}
+function applySideWidth(w, save) {
+w = clampWidthNum(w, SIDE_WIDTH_MIN, SIDE_WIDTH_MAX, SIDE_WIDTH_DEF);
+var cap = Math.max(SIDE_WIDTH_MIN, window.innerWidth - 40);
+if (w > cap) w = cap;
+$('sideMenu').style.width = w + 'px';
+var r = $('sideWidthRange'), n = $('sideWidthNum');
+if (r) r.value = String(w);
+if (n) n.value = String(w);
+if (save) {
+try { localStorage.setItem(LS_SIDE_WIDTH_KEY, String(w)); } catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+applyTreeWidth(treeWidthVal, false);
+return w;
+}
+function setupSideWidth() {
+var w = SIDE_WIDTH_DEF;
+try {
+var raw = localStorage.getItem(LS_SIDE_WIDTH_KEY);
+if (raw != null && raw !== '') w = clampWidthNum(raw, SIDE_WIDTH_MIN, SIDE_WIDTH_MAX, SIDE_WIDTH_DEF);
+} catch (e) { /* 保存を読めない時は初期値 */ }
+try {
+var traw = localStorage.getItem(LS_TREE_WIDTH_KEY);
+treeWidthVal = (traw == null || traw === '') ? null : clampWidthNum(traw, TREE_WIDTH_MIN, TREE_WIDTH_MAX, SIDE_WIDTH_DEF);
+} catch (e) { treeWidthVal = null; }
+applySideWidth(w, false);
+applyTreeWidth(treeWidthVal, false);
+var r = $('sideWidthRange'), n = $('sideWidthNum');
+if (r) r.addEventListener('input', function () { applySideWidth(r.value, false); });
+if (r) r.addEventListener('change', function () { applySideWidth(r.value, true); });
+if (n) n.addEventListener('change', function () { applySideWidth(n.value, true); });
+var rb = $('sideWidthResetBtn');
+if (rb) rb.addEventListener('click', function () { applySideWidth(SIDE_WIDTH_DEF, true); });
+var tr = $('treeWidthRange'), tn = $('treeWidthNum');
+if (tr) tr.addEventListener('input', function () { applyTreeWidth(tr.value, false); });
+if (tr) tr.addEventListener('change', function () { applyTreeWidth(tr.value, true); });
+if (tn) tn.addEventListener('change', function () { applyTreeWidth(tn.value, true); });
+var tb = $('treeWidthAutoBtn');
+if (tb) tb.addEventListener('click', function () { applyTreeWidth(null, true); });
+var tv = $('treeView');
+if (tv) {
+/* ツリー右下の角ドラッグ（CSSのresize）で幅を
+変えた時も、数値欄へ反映して保存します。 */
+tv.addEventListener('pointerup', function () {
+var rw = Math.round(tv.getBoundingClientRect().width);
+applyTreeWidth(rw, true);
+});
+}
+var handle = $('sideResize');
+if (handle) {
+handle.addEventListener('pointerdown', function (ev) {
+ev.preventDefault();
+try { handle.setPointerCapture(ev.pointerId); } catch (e) { /* 対応しない環境ではそのまま */ }
+handle.classList.add('dragging');
+var startX = ev.clientX;
+var startW = $('sideMenu').getBoundingClientRect().width;
+function onMove(e2) { applySideWidth(startW + (e2.clientX - startX), false); }
+function onUp() {
+handle.classList.remove('dragging');
+handle.removeEventListener('pointermove', onMove);
+handle.removeEventListener('pointerup', onUp);
+handle.removeEventListener('pointercancel', onUp);
+applySideWidth($('sideMenu').getBoundingClientRect().width, true);
+}
+handle.addEventListener('pointermove', onMove);
+handle.addEventListener('pointerup', onUp);
+handle.addEventListener('pointercancel', onUp);
+});
+handle.addEventListener('keydown', function (ev) {
+var cur = $('sideMenu').getBoundingClientRect().width;
+if (ev.key === 'ArrowLeft') { applySideWidth(cur - 10, true); ev.preventDefault(); }
+if (ev.key === 'ArrowRight') { applySideWidth(cur + 10, true); ev.preventDefault(); }
+});
+}
+window.addEventListener('resize', function () {
+applySideWidth($('sideMenu').getBoundingClientRect().width, false);
+});
+}
+setupSideWidth();
 
 /* 左メニューの開閉（狭い画面用） */
 $('menuBtn').addEventListener('click', function () {
