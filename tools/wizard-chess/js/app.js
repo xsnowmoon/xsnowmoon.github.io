@@ -28,8 +28,8 @@ function updateCamera(){
     camTarget.z+camDist*Math.sin(camPhi)*Math.cos(camTheta));
   camera.lookAt(camTarget);
 }
-scene.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2f22,0.85));
-var sun=new THREE.DirectionalLight(0xfff2d8,1.5);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2f22,0.55));
+var sun=new THREE.DirectionalLight(0xfff2d8,1.05);
 sun.position.set(6,11,4);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;
@@ -47,8 +47,21 @@ var boardGroup=new THREE.Group();scene.add(boardGroup);
 boardGroup.add(Models.createPedestal());
 var squareMeshes=[];
 (function buildSquares(){
-  var light=new THREE.MeshStandardMaterial({color:0xdfe6ee,roughness:0.18,metalness:0.55});
-  var dark=new THREE.MeshStandardMaterial({color:0x2c3e63,roughness:0.22,metalness:0.5});
+  function stoneTexture(base,speckle){
+    var c=document.createElement('canvas');c.width=c.height=128;
+    var g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+    for(var i=0;i<2600;i++){
+      g.fillStyle=speckle[Math.floor(Math.random()*speckle.length)];
+      g.globalAlpha=0.12+Math.random()*0.3;
+      g.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*2.4,1+Math.random()*2.4);
+    }
+    g.globalAlpha=0.16;g.strokeStyle=speckle[0];
+    for(var j=0;j<7;j++){g.beginPath();var x=Math.random()*128,y=Math.random()*128;g.moveTo(x,y);
+      for(var k=0;k<4;k++){x+=(Math.random()-0.5)*36;y+=(Math.random()-0.5)*36;g.lineTo(x,y)}g.stroke()}
+    var tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
+  }
+  var light=new THREE.MeshStandardMaterial({map:stoneTexture('#9fa4ac',['#8f939c','#d6d9de','#767b85']),roughness:0.42,metalness:0.35});
+  var dark=new THREE.MeshStandardMaterial({map:stoneTexture('#0d4a7d',['#0b3a66','#2a7ab8','#0e6ea8']),roughness:0.3,metalness:0.3});
   var geo=new THREE.BoxGeometry(0.98,0.07,0.98);
   for(var i=0;i<64;i++){
     var f=i%8,r=Math.floor(i/8);
@@ -110,7 +123,7 @@ function updateHud(){
   var goldTurn=state.turn==='w';
   var banner=$('turnBanner');
   if(gameOver)banner.textContent='対局終了';
-  else banner.textContent=(goldTurn?'🟡 金軍':'⚪ 銀軍')+'のターン'+(mode==='demo'?'（CPU）':(isHumanTurn()?'':'（CPU思考中…）'));
+  else banner.textContent=(goldTurn?'⚪ 白軍':'⚫ 黒軍')+'のターン'+(mode==='demo'?'（CPU）':(isHumanTurn()?'':'（CPU思考中…）'));
   banner.classList.toggle('silver',!goldTurn);
   $('checkBanner').classList.toggle('hidden',!(state.check&&!gameOver));
   var counts={w:{},b:{}};
@@ -306,8 +319,8 @@ function endGame(winner,reason){
   if(winner==='draw'){title='🤝 引き分け';text=reason+'で対局が終わりました。'}
   else{
     var goldWin=winner==='w';
-    title=goldWin?'🟡 金軍の勝利！':'⚪ 銀軍の勝利！';
-    text=reason+' '+(goldWin?'金軍':'銀軍')+'の王が盤面を制しました。';
+    title=goldWin?'⚪ 白軍の勝利！':'⚫ 黒軍の勝利！';
+    text=reason+' '+(goldWin?'白軍':'黒軍')+'の王が盤面を制しました。';
     if(mode==='cpu')audio.play(winner===humanSide?'win':'lose');
     else audio.play('win');
     var kingSq=state.board.findIndex(function(pc){return pc&&pc.type==='k'&&pc.color===winner});
@@ -345,7 +358,7 @@ function startGame(){
   camTheta=(mode==='cpu'&&humanSide==='b')?Math.PI:0;
   camPhi=0.92;camDist=11.5;updateCamera();
   syncPieces(true);clearHighlights();noteActivity();
-  toast(mode==='demo'?'デモ対戦を開始します':'対局開始！ '+(state.turn==='w'?'金軍':'銀軍')+'の先手です');
+  toast(mode==='demo'?'デモ対戦を開始します':'対局開始！ '+(state.turn==='w'?'白軍':'黒軍')+'の先手です');
   maybeCpuTurn();
 }
 function toTitle(){
@@ -647,7 +660,7 @@ function openPreview(type){
     stage.appendChild(r.domElement);
     var sc=new THREE.Scene();
     sc.add(new THREE.HemisphereLight(0xdfe8ff,0x3a2f22,0.95));
-    var dl=new THREE.DirectionalLight(0xfff2d8,1.5);dl.position.set(3,5,4);sc.add(dl);
+    var dl=new THREE.DirectionalLight(0xfff2d8,1.05);dl.position.set(3,5,4);sc.add(dl);
     var ring=new THREE.Mesh(new THREE.RingGeometry(0.55,0.68,48),
       new THREE.MeshBasicMaterial({color:0xe6c65c,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.y=0.02;sc.add(ring);
@@ -681,7 +694,7 @@ function openPreview(type){
   var gold=Math.random()<0.5;
   previewCtx.piece=Models.createPiece(type,gold?'w':'b');
   previewCtx.scene.add(previewCtx.piece);
-  previewCtx.open=true;previewCtx.auto=true;previewCtx.theta=0.5;previewCtx.dist=2.05;
+  previewCtx.open=true;previewCtx.auto=true;previewCtx.theta=0.5;previewCtx.dist=(type==='q'||type==='k')?2.7:2.2;
   resizePreview();
   audio.play('select');
 }
