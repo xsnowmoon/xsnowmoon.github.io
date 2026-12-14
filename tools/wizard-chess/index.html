@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>魔法チェス Ver.20261214.1.00</title>
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="titleBox">
+      <span id="gameTitle">♞ 魔法チェス</span>
+      <span id="versionLabel">Ver.20261214.1.00</span>
+    </div>
+    <div id="turnBanner">金軍のターン</div>
+    <div id="topButtons">
+      <button id="btnCatalog" class="icon-btn" title="駒図鑑">📖</button>
+      <button id="btnHelp" class="icon-btn" title="遊び方">？</button>
+      <button id="btnSound" class="icon-btn" title="音量">🔊</button>
+    </div>
+  </header>
+
+  <div id="capturedBar">
+    <div class="captured-side"><span class="captured-label gold">金軍の戦利品</span><span id="capturedByGold"></span></div>
+    <div class="captured-side"><span class="captured-label silver">銀軍の戦利品</span><span id="capturedBySilver"></span></div>
+  </div>
+
+  <main id="stage">
+    <div id="canvasWrap"></div>
+    <div id="demoBanner" class="hidden">🎬 デモ対戦中（CPU vs CPU）</div>
+    <div id="idleBanner" class="hidden">💤 駒たちが自由にしています… 画面をタップすると戻ります</div>
+    <div id="checkBanner" class="hidden">⚠ チェック！</div>
+  </main>
+
+  <footer id="actionBar">
+    <button id="btnUndo">↩ 待った</button>
+    <button id="btnResign">🏳 投了</button>
+    <button id="btnStopDemo" class="hidden">🎬 デモ終了</button>
+    <button id="btnToTitle">タイトルへ</button>
+    <span id="moveLog"></span>
+  </footer>
+</div>
+
+<div id="titleScreen" class="overlay">
+  <div class="dialog title-dialog">
+    <h1>♞ 魔法チェス</h1>
+    <p class="subtitle">石像の駒たちが戦う、魔法のチェス盤</p>
+    <div class="mode-cards">
+      <button id="modeCpu" class="mode-card selected"><span class="mode-icon">🤖</span><span class="mode-name">CPU対戦</span><span class="mode-desc">魔法使いCPUと対戦</span></button>
+      <button id="mode2p" class="mode-card"><span class="mode-icon">👥</span><span class="mode-name">2人対戦</span><span class="mode-desc">同じ画面で対戦</span></button>
+      <button id="modeDemo" class="mode-card"><span class="mode-icon">🎬</span><span class="mode-name">デモ</span><span class="mode-desc">CPU同士の対戦を眺める</span></button>
+    </div>
+    <div id="cpuOptions">
+      <div class="option-row">
+        <span class="option-label">難易度</span>
+        <button class="diff-btn" data-diff="easy">EASY</button>
+        <button class="diff-btn selected" data-diff="normal">NORMAL</button>
+        <button class="diff-btn" data-diff="hard">HARD</button>
+      </div>
+      <div class="option-row">
+        <span class="option-label">あなたの軍</span>
+        <button class="side-btn selected" data-side="w">🟡 金軍（先手）</button>
+        <button class="side-btn" data-side="b">⚪ 銀軍（後手）</button>
+      </div>
+    </div>
+    <button id="btnStart" class="primary-btn">対局開始</button>
+    <p class="title-note">駒を取るとき、石像同士が本気で戦います</p>
+    <button id="btnCatalogTitle" class="diff-btn" style="margin-top:12px">📖 駒図鑑を見る</button>
+  </div>
+</div>
+
+<div id="promoModal" class="overlay hidden">
+  <div class="dialog">
+    <h2>✨ 昇格</h2>
+    <p>歩兵が魔法で生まれ変わります。どの駒にしますか？</p>
+    <div class="promo-buttons">
+      <button data-promo="q">♛ 女王</button>
+      <button data-promo="r">♜ 塔の騎士</button>
+      <button data-promo="b">♝ 司教</button>
+      <button data-promo="n">♞ 騎馬騎士</button>
+    </div>
+  </div>
+</div>
+
+<div id="catalogModal" class="overlay hidden">
+  <div class="dialog">
+    <h2>📖 駒図鑑</h2>
+    <p>駒の名前を押すと、回転する姿と動きが見られます。</p>
+    <div id="catalogList"></div>
+    <button id="btnCatalogClose" class="primary-btn">閉じる</button>
+  </div>
+</div>
+
+<div id="previewModal" class="overlay hidden">
+  <div class="dialog preview-dialog">
+    <h2 id="previewName"></h2>
+    <div id="previewStage"></div>
+    <p class="preview-hint">ドラッグで回転 ／ ホイール・ピンチでズーム</p>
+    <div id="previewStats"></div>
+    <button id="btnPreviewClose" class="primary-btn">閉じる</button>
+  </div>
+</div>
+
+<div id="helpModal" class="overlay hidden">
+  <div class="dialog">
+    <h2>遊び方</h2>
+    <ul class="help-list">
+      <li>自分の駒を押すと、動けるマスが光ります。光ったマスを押して移動します。</li>
+      <li>相手の駒を取るときは、石像同士が戦って相手を粉砕します。</li>
+      <li>キャスリング・アンパッサン・昇格など、チェスのルールどおりに遊べます。</li>
+      <li>盤面をドラッグすると視点が回り、ホイール／ピンチでズームできます。</li>
+      <li>📖 駒図鑑で、各駒の姿と動きを確認できます。</li>
+      <li>対局中に30秒操作しないと、駒たちが自由に動き出します。画面をタップすると慌てて戻ります。</li>
+    </ul>
+    <button id="btnHelpClose" class="primary-btn">閉じる</button>
+  </div>
+</div>
+
+<div id="resultModal" class="overlay hidden">
+  <div class="dialog">
+    <h2 id="resultTitle"></h2>
+    <p id="resultText"></p>
+    <div class="result-buttons">
+      <button id="btnRematch" class="primary-btn">もう一局</button>
+      <button id="btnResultTitle">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
