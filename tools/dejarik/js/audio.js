@@ -19,7 +19,9 @@
                      'click', 'spawn',
                      // battle special-move sounds (Ver.20261212.1.01)
                      'roar', 'counter', 'grab', 'lift', 'throw', 'slam',
-                     'slash', 'slap', 'bite', 'kick', 'horn', 'charge'];
+                     'slash', 'slap', 'bite', 'kick', 'horn', 'charge',
+                     'victoryRoar', 'frustrated', 'run', 'stomp', 'weaponSlam',
+                     'tailSlam', 'armSlam', 'snore', 'yawn', 'scuffle', 'trip'];
 
   function createAudioManager() {
     var ctx = null;
@@ -300,6 +302,75 @@
         tone({ type: 'sine', f0: 70, f1: 130, dur: 0.7, gain: 0.22 });
         [0, 0.16, 0.32].forEach(function (at) {
           tone({ type: 'sine', f0: 130, f1: 55, at: at, dur: 0.12, gain: 0.20 });
+        });
+      },
+      victoryRoar: function () {
+        [0, 0.28, 0.58].forEach(function (at, i) {
+          tone({ type: 'sawtooth', f0: 180 + i * 60, f1: 90 + i * 30, at: at, dur: 0.42, gain: 0.22 });
+          tone({ type: 'sawtooth', f0: 191 + i * 64, f1: 96 + i * 32, at: at, dur: 0.42, gain: 0.15 });
+          noise({ at: at, dur: 0.4, gain: 0.10, filter: 'lowpass', f0: 1600, f1: 400 });
+        });
+        tone({ type: 'sine', f0: 98, f1: 49, at: 0.58, dur: 0.7, gain: 0.28 });
+      },
+      frustrated: function () {
+        [0, 0.18, 0.36].forEach(function (at, i) {
+          tone({ type: 'square', f0: 420 - i * 70, f1: 300 - i * 55, at: at, dur: 0.14, gain: 0.13 });
+          noise({ at: at, dur: 0.12, gain: 0.07, filter: 'bandpass', f0: 1100, f1: 600, q: 2 });
+        });
+        tone({ type: 'sawtooth', f0: 260, f1: 110, at: 0.55, dur: 0.4, gain: 0.12 });
+      },
+      run: function () {
+        [0, 0.11, 0.22, 0.33, 0.44].forEach(function (at, i) {
+          tone({ type: 'sine', f0: 150 - i * 8, f1: 60, at: at, dur: 0.09, gain: 0.20 });
+          noise({ at: at, dur: 0.07, gain: 0.10, filter: 'lowpass', f0: 900, f1: 300 });
+        });
+      },
+      stomp: function () {
+        tone({ type: 'sine', f0: 170, f1: 42, dur: 0.34, gain: 0.5 });
+        noise({ dur: 0.2, gain: 0.24, filter: 'lowpass', f0: 1800, f1: 250 });
+        tone({ type: 'square', f0: 340, f1: 90, dur: 0.12, gain: 0.09 });
+      },
+      weaponSlam: function () {
+        noise({ dur: 0.22, gain: 0.14, filter: 'bandpass', f0: 500, f1: 2600, q: 1.6 });
+        tone({ type: 'triangle', f0: 1250, at: 0.18, dur: 0.4, gain: 0.13 });
+        tone({ type: 'square', f0: 1875, at: 0.18, dur: 0.28, gain: 0.05 });
+        tone({ type: 'sine', f0: 180, f1: 45, at: 0.18, dur: 0.4, gain: 0.42 });
+        noise({ at: 0.18, dur: 0.26, gain: 0.22, filter: 'lowpass', f0: 2600, f1: 300 });
+      },
+      tailSlam: function () {
+        noise({ dur: 0.28, gain: 0.16, filter: 'bandpass', f0: 300, f1: 1500, q: 1.3 });
+        tone({ type: 'sine', f0: 140, f1: 40, at: 0.24, dur: 0.45, gain: 0.48 });
+        noise({ at: 0.24, dur: 0.3, gain: 0.26, filter: 'lowpass', f0: 1400, f1: 200 });
+        tone({ type: 'triangle', f0: 90, f1: 50, at: 0.3, dur: 0.35, gain: 0.2 });
+      },
+      armSlam: function () {
+        tone({ type: 'sine', f0: 200, f1: 50, dur: 0.36, gain: 0.46 });
+        noise({ dur: 0.18, gain: 0.2, filter: 'bandpass', f0: 800, f1: 300, q: 1.1 });
+        tone({ type: 'square', f0: 260, f1: 80, at: 0.03, dur: 0.16, gain: 0.12 });
+      },
+      snore: function () {
+        tone({ type: 'sawtooth', f0: 82, f1: 64, dur: 0.55, gain: 0.10 });
+        noise({ dur: 0.55, gain: 0.08, filter: 'lowpass', f0: 500, f1: 240 });
+        tone({ type: 'sine', f0: 164, f1: 128, dur: 0.55, gain: 0.06 });
+      },
+      yawn: function () {
+        tone({ type: 'triangle', f0: 320, f1: 640, dur: 0.45, gain: 0.12 });
+        tone({ type: 'triangle', f0: 640, f1: 280, at: 0.45, dur: 0.55, gain: 0.12 });
+        noise({ dur: 1.0, gain: 0.05, filter: 'bandpass', f0: 700, f1: 1200, q: 2 });
+      },
+      scuffle: function () {
+        [0, 0.13, 0.27, 0.42].forEach(function (at, i) {
+          noise({ at: at, dur: 0.1, gain: 0.16, filter: 'bandpass', f0: 900 + i * 250, f1: 500, q: 1.4 });
+          tone({ type: 'square', f0: 300 + i * 60, f1: 180, at: at, dur: 0.09, gain: 0.07 });
+        });
+        tone({ type: 'sawtooth', f0: 210, f1: 100, at: 0.2, dur: 0.3, gain: 0.10 });
+      },
+      trip: function () {
+        tone({ type: 'sine', f0: 700, f1: 160, dur: 0.32, gain: 0.16 });
+        tone({ type: 'sine', f0: 160, f1: 48, at: 0.3, dur: 0.34, gain: 0.42 });
+        noise({ at: 0.3, dur: 0.22, gain: 0.2, filter: 'lowpass', f0: 1200, f1: 220 });
+        [0.42, 0.52].forEach(function (at) {
+          tone({ type: 'square', f0: 520, f1: 340, at: at, dur: 0.07, gain: 0.07 });
         });
       }
     };

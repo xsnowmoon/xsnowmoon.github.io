@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>デジャリック ホロチェス Ver.20261212.1.03</title>
+<title>デジャリック ホロチェス Ver.20261214.1.04</title>
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
 <header id="topbar">
   <div class="brand">
     <div class="brand-title">デジャリック <span>ホロチェス</span></div>
-    <div class="brand-sub">DEJARIK HOLOCHESS ・ Ver.20261212.1.03 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></div>
+    <div class="brand-sub">DEJARIK HOLOCHESS ・ Ver.20261214.1.04 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></div>
   </div>
   <nav class="top-actions">
     <button id="btnRulesTop" type="button">ルール</button>
@@ -33,6 +33,8 @@
     <div id="canvasWrap">
       <div id="skillBanner" class="hidden" aria-live="polite"></div>
       <div id="fxHint" class="hidden">戦闘演出中：画面クリック／タップで早送り</div>
+      <div id="demoBanner" class="hidden">🎬 デモ対戦中（CPU vs CPU）</div>
+      <div id="idleBanner" class="hidden">💤 モンスターたちが自由にしています… 画面をタップすると戻ります</div>
       <button id="btnSkipFx" type="button" class="hidden">▶▶ 早送り</button>
     </div>
     <div id="dicePanel" class="hidden"></div>
@@ -46,6 +48,7 @@
         <button id="btnImport" type="button">読み込み</button>
         <button id="btnRestart" type="button">最初から</button>
         <button id="btnTitle" type="button">タイトルへ</button>
+        <button id="btnStopDemo" type="button" class="hidden">🎬 デモ終了</button>
       </div>
     </div>
     <div id="logBox" aria-live="polite"></div>
@@ -73,6 +76,9 @@
       <button id="mode2p" type="button" class="mode-card">
         <strong>2人対戦</strong><small>同じ画面で交互に操作</small>
       </button>
+      <button id="modeDemo" type="button" class="mode-card">
+        <strong>🎬 デモ</strong><small>CPU同士の対戦を眺める</small>
+      </button>
     </div>
     <label class="field-row">CPU難易度
       <select id="difficultySelect">
@@ -92,7 +98,7 @@
       <a class="button-link" href="manual/manual.html" target="_blank" rel="noopener">マニュアル</a>
     </div>
     <p class="fineprint">非公式ファンメイド作品です。映画の完全再現ではなく、Print &amp; Play版ルールを基準に再構築しています。</p>
-    <p class="fineprint">Ver.20261212.1.03 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></p>
+    <p class="fineprint">Ver.20261214.1.04 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></p>
   </div>
 </div>
 
@@ -100,13 +106,29 @@
 <div id="selectScreen" class="overlay hidden">
   <div class="dialog wide-dialog">
     <h2>クリーチャー選択</h2>
-    <p>各プレイヤーは Power / Offense / Defense / Mobile の4分類から1体ずつ選びます。数字は 攻撃 / 防御 / 移動 です。</p>
+    <p>各プレイヤーは Power / Offense / Defense / Mobile の4分類から1体ずつ選びます。モンスターの名前を押すと、回転するホログラムとステータスが見られます。</p>
     <div id="selectionGrid"></div>
     <div class="dialog-buttons">
       <button id="btnDefaultSelect" type="button">標準編成</button>
       <button id="btnRandomSelect" type="button">ランダム編成</button>
       <button id="btnBackTitle" type="button">戻る</button>
       <button id="btnStartBattle" type="button" class="primary">対局開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- モンスター詳細プレビュー -->
+<div id="previewModal" class="overlay hidden">
+  <div class="dialog preview-dialog">
+    <div class="holo-kicker">HOLOGRAM PREVIEW</div>
+    <h2 id="previewName">モンスター</h2>
+    <div id="previewStage">
+      <div id="previewHint">ドラッグで360°回転 ・ ホイール／ピンチでズーム</div>
+    </div>
+    <div id="previewStats"></div>
+    <div class="dialog-buttons">
+      <button id="btnPreviewClose" type="button">閉じる</button>
+      <button id="btnPreviewPick" type="button" class="primary">このモンスターを選ぶ</button>
     </div>
   </div>
 </div>
@@ -202,6 +224,9 @@
         <li>盤面をドラッグするとカメラが回転します。クリックとドラッグは移動量で区別されます。</li>
         <li>マウスホイールで拡大・縮小します。</li>
         <li>戦闘時はクリーチャーごとの得意技（持ち上げ投げ、殴りの連打、噛みつき等）が再生されます。画面クリック、または右下の「▶▶ 早送り」で演出を早送りできます。速度は設定のアニメーション速度でも変わります。</li>
+        <li>タイトル画面の「🎬 デモ」では、CPU同士の対戦を眺められます。決着後は自動で次のデモが始まります。</li>
+        <li>駒選択画面でモンスターの名前を押すと、ホログラムの3Dプレビューとステータスが表示されます。ドラッグで回転、ホイール／ピンチでズームできます。</li>
+        <li>対局中に30秒操作しないと、モンスターたちが昼寝や喧嘩など自由な行動を始めます。画面をタップすると慌てて元の場所へ戻ります。</li>
       </ul>
       <h3>Android / タブレット</h3>
       <ul>

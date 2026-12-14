@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VERSION='Ver.20261212.1.03';
+var VERSION='Ver.20261214.1.04';
 var LS_SETTINGS='dejarik.settings.v1';
 var LS_RECORDS='dejarik.records.v1';
 var LS_SAVE='dejarik.save.v1';
@@ -37,6 +37,16 @@ var busy=false;
 var gameId=null;
 var recorded=false;
 var audio=null;
+var demoRunning=false;
+var demoTimer=null;
+var lastActivity=Date.now();
+var idleActive=false;
+var idleReturning=false;
+var idlePlans={};
+var idleSoundAt=0;
+var IDLE_MS=30000;
+try{var idleParam=parseFloat(new URLSearchParams(location.search).get('idle'));if(idleParam>0)IDLE_MS=idleParam*1000;}catch(e){}
+var previewCtx=null;
 try{audio=window.DejarikAudio&&DejarikAudio.createAudioManager();}catch(e){audio=null;}
 function play(name){if(audio){try{audio.setVolume(settings.volume);audio.play(name);}catch(e){}}}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast._timer);toast._timer=setTimeout(function(){t.classList.add('hidden');},2400);}
@@ -174,7 +184,7 @@ function resize(){
   if(!renderer)return;var wrap=$('canvasWrap');var w=wrap.clientWidth||800,h=wrap.clientHeight||520;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
 }
-window.addEventListener('resize',resize);
+window.addEventListener('resize',function(){resize();resizePreview();});
 function applyQuality(){
   if(window.DejarikModels&&DejarikModels.setQuality){try{DejarikModels.setQuality(settings.quality);}catch(e){}}
   if(!renderer)return;
@@ -262,7 +272,9 @@ function renderLoop(now){
     if(window.DejarikModels&&DejarikModels.animateCreature){try{DejarikModels.animateCreature(rec.model,t+rec.phase,{moving:!!rec.moving,prone:!!rec.prone,pose:rec.poseFn||null});}catch(e){}}
     if(rec.selectionRing.visible){var sc=1+Math.sin(t*6)*0.08;rec.selectionRing.scale.set(sc,sc,sc);}
   });
+  checkIdle(now);updateIdle(t);
   renderer.render(scene,camera);
+  renderPreview(t);
 }
 
 /* ---------- pieces ---------- */
@@ -339,10 +351,11 @@ async function spawnAnimation(){
 
 /* ---------- UI ---------- */
 function playerName(owner){
+  if(mode==='demo')return owner===0?'CPU青':'CPU赤';
   if(mode==='cpu')return owner===0?'あなた':'CPU（'+difficulty.toUpperCase()+'）';
   return owner===0?'プレイヤー1（青）':'プレイヤー2（赤）';
 }
-function isHumanTurn(){return !!state&&state.winner==null&&(mode==='2p'||state.current===0);}
+function isHumanTurn(){return !!state&&state.winner==null&&mode!=='demo'&&(mode==='2p'||state.current===0);}
 function legalActions(){return state?DejarikEngine.legalActions(state,state.current):[];}
 function updateHUD(){
   $('nameP0').textContent=playerName(0);$('nameP1').textContent=playerName(1);
@@ -369,12 +382,15 @@ function updateHUD(){
     var sp=state.pieces.filter(function(p){return p.uid===selectedPieceId;})[0];
     if(sp){var sc=creature(sp.creatureId);info=sc.name+' を選択中（攻撃'+sc.attack+' 防御'+sc.defense+' 移動'+sc.move+(sp.prone?'・転倒中':'')+'）';}
   }else if(state.winner!=null)info='対局終了';
+  else if(mode==='demo')info='🎬 デモ対戦中：CPU同士が戦っています';
   else if(!isHumanTurn())info='CPUが考えています…';
   $('selectedInfo').textContent=info;
   var acts=legalActions();
   $('btnStand').disabled=!(isHumanTurn()&&!busy&&selectedPieceId&&acts.some(function(a){return a.type==='stand'&&a.pieceId===selectedPieceId;}));
   $('btnEndTurn').disabled=!(isHumanTurn()&&!busy);
-  $('btnSave').disabled=!state;$('btnExport').disabled=!state;$('btnRestart').disabled=!state;
+  $('btnSave').disabled=!state||mode==='demo';$('btnExport').disabled=!state||mode==='demo';$('btnRestart').disabled=!state;
+  var db=$('demoBanner');if(db)db.classList.toggle('hidden',mode!=='demo');
+  var sb=$('btnStopDemo');if(sb)sb.classList.toggle('hidden',mode!=='demo');
   var log=$('logBox');log.innerHTML=(state.log||[]).slice(-30).map(function(x){return '<div>'+esc(x)+'</div>';}).join('');
   log.scrollTop=log.scrollHeight;
   updateDicePanel();
@@ -421,14 +437,14 @@ function selectPiece(uid){
   selectedPieceId=uid;play('select');updateHUD();showHighlights();
 }
 function saveGame(silent){
-  if(!state)return;
+  if(!state||mode==='demo')return;
   saveJSON(LS_SAVE,{app:'dejarik',version:VERSION,state:state,selections:selections,mode:mode,difficulty:difficulty,gameId:gameId,recorded:recorded,savedAt:new Date().toISOString()});
   $('btnContinue').disabled=false;
   if(!silent)toast('対局を保存しました');
 }
 function hasSave(){try{return !!localStorage.getItem(LS_SAVE);}catch(e){return false;}}
 function recordResult(){
-  if(!state||state.winner==null||recorded)return;
+  if(!state||state.winner==null||recorded||mode==='demo')return;
   recorded=true;records.games++;
   if(state.winner===0)records.p0Wins++;else records.p1Wins++;
   if(mode==='cpu'){if(state.winner===0)records.playerWins++;else records.cpuWins++;}
@@ -868,6 +884,7 @@ async function battleChoreography(prev,action,next){
     // winner performs its special move; loser fate is resolved inside
     var strike=STRIKES[move.kind]||strikeCharge;
     await strike(ctx);
+    play({savrip:'armSlam',monnok:'weaponSlam',ghhhk:'stomp',houjix:'stomp',kintan:'weaponSlam',ngok:'armSlam',klor:'tailSlam',grimtaash:'tailSlam'}[winnerPiece.creatureId]||'slam');
     // winner returns to its (possibly sudden-death) destination
     wRec.poseFn=null;lRec.poseFn=null;
     if(winnerNext.alive){
@@ -886,7 +903,7 @@ async function battleChoreography(prev,action,next){
       lRec.wrapper.position.copy(lFinal);
       if(loserNext.prone)await fxProneTilt(lRec);
     }
-    if(fate==='death')play('roar');
+    if(fate==='death'){play('victoryRoar');setTimeout(function(){play('frustrated');},650);}
     await wait(320);
   }finally{
     atkRec.poseFn=null;defRec.poseFn=null;
@@ -918,7 +935,7 @@ async function animateAction(prev,action,next){
       jobs.push(addTween(760,function(k){setOpacity(rec,0.8*(1-k));rec.wrapper.position.y=k*0.8;rec.wrapper.scale.setScalar(1-k*0.55);rec.model.rotation.y=k*2.4;}).then(function(){rec.wrapper.visible=false;rec.wrapper.scale.setScalar(1);rec.model.rotation.y=0;setOpacity(rec,0.8);}));
     }else if(piece.alive&&(before.cell!==piece.cell)){
       var from=rec.wrapper.position.clone();rec.moving=true;
-      if(action.type==='move')play('move');else play('push');
+      if(action.type==='move'){play('run');play('move');}else play('push');
       jobs.push(addTween(action.type==='move'?620:520,function(k){
         rec.wrapper.position.lerpVectors(from,dest,k);
         rec.wrapper.position.y=Math.sin(k*Math.PI)*(action.type==='move'?0.55:0.22);
@@ -938,6 +955,7 @@ async function animateAction(prev,action,next){
 }
 async function executeAction(action){
   if(busy||!state||state.winner!=null)return false;
+  noteActivity();
   busy=true;clearHighlights();
   var prev=clone(state);
   var result;
@@ -950,13 +968,14 @@ async function executeAction(action){
   selectedPieceId=null;busy=false;
   updateHUD();saveGame(true);
   if(state.winner!=null){
-    recordResult();play(mode==='cpu'&&state.winner!==0?'lose':'win');
+    recordResult();play(mode==='cpu'&&state.winner!==0?'lose':'win');play('victoryRoar');setTimeout(function(){play('frustrated');},900);
     await wait(450);showResult();return true;
   }
   maybeCpuTurn();
   return true;
 }
 async function maybeCpuTurn(){
+  if(mode==='demo'){runDemoLoop();return;}
   if(mode!=='cpu'||!state||state.winner!=null||state.current!==1||busy)return;
   busy=true;updateHUD();
   await wait(520);
@@ -969,6 +988,37 @@ async function maybeCpuTurn(){
     if(!ok)break;
     if(state&&state.current===1&&state.winner==null)await wait(420);
   }
+}
+async function runDemoLoop(){
+  if(demoRunning)return;
+  demoRunning=true;
+  try{
+    while(mode==='demo'&&state&&state.winner==null){
+      if(busy){await wait(300);continue;}
+      var action;
+      try{action=DejarikAI.chooseAction(state,state.current,difficulty);}catch(e){action={type:'end'};}
+      if(!action)action={type:'end'};
+      var ok=await executeAction(action);
+      if(!ok)break;
+      await wait(650);
+    }
+  }finally{demoRunning=false;}
+}
+function randomSelections(){
+  var sel={};
+  [0,1].forEach(function(owner){sel[owner]=CATEGORIES.map(function(cat){var opts=DejarikEngine.CREATURES.filter(function(c){return c.category===cat;});return opts[Math.floor(Math.random()*opts.length)].id;});});
+  return sel;
+}
+function startDemo(){
+  settings.mode='demo';mode='demo';difficulty=settings.difficulty;
+  persistSettings();
+  startGame(randomSelections());
+  toast('🎬 デモ対戦を開始します');
+}
+function stopDemo(toTitle){
+  if(demoTimer){clearTimeout(demoTimer);demoTimer=null;}
+  settings.mode='cpu';mode='cpu';persistSettings();
+  if(toTitle){hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();}
 }
 function startGame(useSelections){
   if(useSelections)selections=clone(useSelections);
@@ -991,8 +1041,12 @@ function loadSaved(data){
 }
 function showResult(){
   $('resultTitle').textContent=playerName(state.winner)+' の勝利！';
-  $('resultBody').textContent='ターン数 '+state.turn+' ／ '+(mode==='cpu'?'CPU難易度 '+difficulty.toUpperCase():'2人対戦');
+  $('resultBody').textContent='ターン数 '+state.turn+' ／ '+(mode==='demo'?'デモ対戦（まもなく次のデモが始まります）':mode==='cpu'?'CPU難易度 '+difficulty.toUpperCase():'2人対戦');
   $('resultModal').classList.remove('hidden');
+  if(mode==='demo'){
+    if(demoTimer)clearTimeout(demoTimer);
+    demoTimer=setTimeout(function(){demoTimer=null;if(mode==='demo')startDemo();},5000);
+  }
 }
 
 /* ---------- pointer controls ---------- */
@@ -1031,6 +1085,7 @@ function bindPointer(){
   el.addEventListener('wheel',function(e){e.preventDefault();camRadius=clamp(camRadius+(e.deltaY>0?0.8:-0.8),7,17);},{passive:false});
 }
 function handleCanvasClick(e){
+  if(idleActive||idleReturning)return;
   if(busy||!state||!isHumanTurn())return;
   var rect=renderer.domElement.getBoundingClientRect();
   var mouse=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
@@ -1073,7 +1128,7 @@ function buildSelection(){
         var btn=document.createElement('button');btn.type='button';
         btn.className='creature-option'+(selections[owner][catIdx]===c.id?' selected':'');
         btn.innerHTML='<strong>'+esc(c.name)+'</strong><small>攻撃'+c.attack+' 防御'+c.defense+' 移動'+c.move+(c.description?'<br>'+esc(c.description):'')+'</small>';
-        btn.addEventListener('click',function(){selections[owner][catIdx]=c.id;play('click');buildSelection();});
+        btn.addEventListener('click',function(){openPreview(owner,catIdx,c);});
         opts.appendChild(btn);
       });
       row.appendChild(opts);col.appendChild(row);
@@ -1108,9 +1163,251 @@ function syncSettingsUI(){
   $('settingDifficulty').value=settings.difficulty;$('difficultySelect').value=settings.difficulty;
   $('modeCpu').classList.toggle('selected',settings.mode==='cpu');
   $('mode2p').classList.toggle('selected',settings.mode==='2p');
+  var md=$('modeDemo');if(md)md.classList.toggle('selected',settings.mode==='demo');
+  var bs=$('btnToSelect');if(bs)bs.textContent=settings.mode==='demo'?'🎬 デモ開始':'駒を選んで開始';
   $('btnContinue').disabled=!hasSave();
 }
 function persistSettings(){saveJSON(LS_SETTINGS,settings);syncSettingsUI();applyQuality();if(audio)audio.setVolume(settings.volume);}
+
+/* ---------- creature preview ---------- */
+var CREATURE_INFO={
+  savrip:{desc:'巨大な腕と顎を持つ力自慢。相手を持ち上げて投げ飛ばす。',trait:'怪力で盤面を制圧するPower型'},
+  monnok:{desc:'骨の杖を振り回す一本眼の戦士。攻撃の手数が多い。',trait:'杖の乱打で押し切るPower型'},
+  ghhhk:{desc:'長い首と前脚で蹴り続ける攻撃型。近づかれたら危険。',trait:'前脚の連打が得意なOffense型'},
+  houjix:{desc:'大きな顎で突進する獰猛なハンター。',trait:'大顎突進で仕留めるOffense型'},
+  kintan:{desc:'棍棒を構えた守りの要。打たれ強く粘り強い。',trait:'高い防御で耐えるDefense型'},
+  ngok:{desc:'腕の先の口でビンタする異形の守護者。',trait:'防御と反撃に優れるDefense型'},
+  klor:{desc:'首を振って相手を跳ね上げる、すばしっこい軟体生物。',trait:'移動3の機動力で翻弄するMobile型'},
+  grimtaash:{desc:'牙で噛みつき振り回す俊足の捕食者。',trait:'移動3で一気に距離を詰めるMobile型'}
+};
+function openPreview(owner,catIdx,c){
+  play('select');
+  var modal=$('previewModal');
+  $('previewName').textContent=c.name;
+  var info=CREATURE_INFO[c.id]||{desc:'',trait:''};
+  var move=SPECIAL_MOVES[c.id]||{name:'体当たり'};
+  $('previewStats').innerHTML=
+    '<div class="stat-grid">'+
+    '<div class="stat-box"><span>分類</span><b style="font-size:16px">'+esc(c.category)+'</b></div>'+
+    '<div class="stat-box"><span>攻撃</span><b>'+c.attack+'</b></div>'+
+    '<div class="stat-box"><span>防御</span><b>'+c.defense+'</b></div>'+
+    '<div class="stat-box"><span>移動</span><b>'+c.move+'</b></div></div>'+
+    '<div>得意技：<span class="skill">'+esc(move.name)+'</span></div>'+
+    '<div>'+esc(info.trait)+'</div><div>'+esc(info.desc)+'</div>';
+  modal.classList.remove('hidden');
+  initPreview(c,owner);
+  $('btnPreviewPick').onclick=function(){
+    selections[owner][catIdx]=c.id;
+    closePreview();buildSelection();play('click');
+    toast(c.name+' を選びました');
+  };
+  $('btnPreviewClose').onclick=function(){closePreview();play('click');};
+}
+function closePreview(){
+  $('previewModal').classList.add('hidden');
+  if(previewCtx)previewCtx.open=false;
+}
+function initPreview(c,owner){
+  var stage=$('previewStage');
+  if(!previewCtx){
+    var renderer2=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    renderer2.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    stage.appendChild(renderer2.domElement);
+    var scene2=new THREE.Scene();
+    var camera2=new THREE.PerspectiveCamera(42,1,0.1,100);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.035,10,64),new THREE.MeshBasicMaterial({color:0x35c8ff,transparent:true,opacity:0.9,depthWrite:false}));
+    ring.rotation.x=Math.PI/2;ring.position.y=0.04;scene2.add(ring);
+    var glow=new THREE.Mesh(new THREE.CircleGeometry(1.05,48),new THREE.MeshBasicMaterial({color:0x35c8ff,transparent:true,opacity:0.14,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.rotation.x=-Math.PI/2;glow.position.y=0.03;scene2.add(glow);
+    previewCtx={renderer:renderer2,scene:scene2,camera:camera2,model:null,theta:0.4,phi:1.05,radius:4.2,open:false,autoRotate:true,pointers:{},pinch:0,ring:ring,glow:glow};
+    var el=renderer2.domElement;
+    el.addEventListener('pointerdown',function(e){
+      el.setPointerCapture(e.pointerId);
+      previewCtx.pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      previewCtx.autoRotate=false;
+      var pts=Object.values(previewCtx.pointers);
+      if(pts.length===2)previewCtx.pinch=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    });
+    el.addEventListener('pointermove',function(e){
+      var prev=previewCtx.pointers[e.pointerId];if(!prev)return;
+      previewCtx.pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      var pts=Object.values(previewCtx.pointers);
+      if(pts.length===2){
+        var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        if(previewCtx.pinch>0)previewCtx.radius=clamp(previewCtx.radius*previewCtx.pinch/Math.max(20,d),2.2,8);
+        previewCtx.pinch=d;return;
+      }
+      previewCtx.theta-=(e.clientX-prev.x)*0.012;
+      previewCtx.phi=clamp(previewCtx.phi-(e.clientY-prev.y)*0.008,0.25,1.5);
+    });
+    function pup(e){delete previewCtx.pointers[e.pointerId];}
+    el.addEventListener('pointerup',pup);el.addEventListener('pointercancel',pup);
+    el.addEventListener('wheel',function(e){e.preventDefault();previewCtx.radius=clamp(previewCtx.radius+(e.deltaY>0?0.45:-0.45),2.2,8);},{passive:false});
+  }
+  if(previewCtx.model)previewCtx.scene.remove(previewCtx.model);
+  var model=DejarikModels.createCreature(c.id,PLAYER_COLORS[owner]);
+  model.scale.setScalar(1.15);
+  previewCtx.scene.add(model);
+  previewCtx.model=model;
+  previewCtx.ring.material.color.setHex(PLAYER_COLORS[owner]);
+  previewCtx.glow.material.color.setHex(PLAYER_COLORS[owner]);
+  previewCtx.theta=0.4;previewCtx.phi=1.05;previewCtx.radius=4.2;
+  previewCtx.autoRotate=true;previewCtx.open=true;
+  resizePreview();
+}
+function resizePreview(){
+  if(!previewCtx)return;
+  var stage=$('previewStage');
+  var w=stage.clientWidth||400,h=stage.clientHeight||300;
+  previewCtx.renderer.setSize(w,h);
+  previewCtx.camera.aspect=w/h;
+  previewCtx.camera.updateProjectionMatrix();
+}
+function renderPreview(t){
+  if(!previewCtx||!previewCtx.open)return;
+  if(previewCtx.autoRotate)previewCtx.theta+=0.012;
+  var r=previewCtx.radius,phi=previewCtx.phi,theta=previewCtx.theta;
+  previewCtx.camera.position.set(r*Math.sin(phi)*Math.sin(theta),r*Math.cos(phi)+0.55,r*Math.sin(phi)*Math.cos(theta));
+  previewCtx.camera.lookAt(0,0.72,0);
+  if(previewCtx.model&&window.DejarikModels&&DejarikModels.animateCreature){
+    try{DejarikModels.animateCreature(previewCtx.model,t,{moving:false,prone:false,pose:null});}catch(e){}
+  }
+  previewCtx.ring.rotation.z=t*0.6;
+  previewCtx.renderer.render(previewCtx.scene,previewCtx.camera);
+}
+
+/* ---------- idle free behavior ---------- */
+function noteActivity(){
+  lastActivity=Date.now();
+}
+function anyOverlayOpen(){
+  return Array.prototype.some.call(document.querySelectorAll('.overlay'),function(o){return !o.classList.contains('hidden');});
+}
+function checkIdle(now){
+  if(idleActive||idleReturning)return;
+  if(!state||state.winner!=null||busy||combatFx.active||mode==='demo')return;
+  if(anyOverlayOpen())return;
+  if(Date.now()-lastActivity<IDLE_MS)return;
+  startIdle();
+}
+function startIdle(){
+  idleActive=true;idlePlans={};
+  var alive=state.pieces.filter(function(p){return p.alive;});
+  var behaviors=['nap','wander','dance','slam','nap','wander','dance','chase'];
+  alive.forEach(function(piece,i){
+    var rec=pieceMeshes[piece.uid];if(!rec)return;
+    idlePlans[piece.uid]={
+      type:behaviors[i%behaviors.length],
+      home:rec.wrapper.position.clone(),
+      homeRotY:rec.wrapper.rotation.y,
+      phase:Math.random()*Math.PI*2,
+      angle:Math.random()*Math.PI*2,
+      partner:null
+    };
+  });
+  if(alive.length>=2){
+    var a=alive[Math.floor(Math.random()*alive.length)];
+    var others=alive.filter(function(p){return p.uid!==a.uid;});
+    var b=others[Math.floor(Math.random()*others.length)];
+    if(idlePlans[a.uid]&&idlePlans[b.uid]){
+      idlePlans[a.uid].type='fight';idlePlans[a.uid].partner=b.uid;
+      idlePlans[b.uid].type='fight';idlePlans[b.uid].partner=a.uid;
+    }
+  }
+  $('idleBanner').classList.remove('hidden');
+  play('yawn');
+  toast('💤 モンスターたちが自由にしています…');
+}
+function updateIdle(t){
+  if(!idleActive)return;
+  Object.keys(idlePlans).forEach(function(uid){
+    var plan=idlePlans[uid],rec=pieceMeshes[uid];
+    if(!rec||!rec.wrapper.visible)return;
+    var ph=t*1.6+plan.phase;
+    if(plan.type==='nap'){
+      rec.wrapper.position.copy(plan.home);
+      rec.model.rotation.z=1.05+Math.sin(ph*0.7)*0.06;
+      rec.model.position.y=0.3;
+      rec.wrapper.scale.setScalar(1+Math.sin(ph*0.7)*0.02);
+    }else if(plan.type==='wander'||plan.type==='chase'){
+      var rad=plan.type==='chase'?0.85:0.55;
+      var a=plan.angle+t*(plan.type==='chase'?0.9:0.45);
+      rec.wrapper.position.set(plan.home.x+Math.cos(a)*rad,Math.abs(Math.sin(ph*2.2))*0.14,plan.home.z+Math.sin(a)*rad);
+      rec.wrapper.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a))+(plan.type==='chase'?0:Math.PI/2);
+      rec.model.rotation.z=Math.sin(ph*2.2)*0.08;
+      rec.model.position.y=0;
+    }else if(plan.type==='dance'){
+      rec.wrapper.position.copy(plan.home);
+      rec.wrapper.position.y=Math.abs(Math.sin(ph*2.4))*0.22;
+      rec.wrapper.rotation.y=plan.homeRotY+Math.sin(ph*1.2)*0.9;
+      rec.model.rotation.z=Math.sin(ph*2.4)*0.14;
+      rec.model.position.y=0;
+    }else if(plan.type==='slam'){
+      var cycle=(t*0.55+plan.phase)%1;
+      rec.wrapper.position.copy(plan.home);
+      rec.wrapper.position.y=cycle<0.45?Math.sin(cycle/0.45*Math.PI)*0.5:0;
+      rec.model.rotation.x=cycle<0.45?-0.25:0.18;
+      if(cycle>0.45&&cycle<0.52&&!plan.slammed){
+        plan.slammed=true;
+        play(['stomp','armSlam','tailSlam','weaponSlam'][Math.floor(Math.random()*4)]);
+        shockwave(rec.wrapper.position.clone(),0x8fe6ff);
+      }
+      if(cycle<0.2)plan.slammed=false;
+    }else if(plan.type==='fight'){
+      var partnerPlan=idlePlans[plan.partner];
+      if(partnerPlan){
+        var mid=plan.home.clone().add(partnerPlan.home).multiplyScalar(0.5);
+        var toward=mid.clone().sub(plan.home);toward.y=0;
+        var dist=toward.length();toward.normalize();
+        var lunge=0.45+Math.sin(ph*3.1)*0.3;
+        rec.wrapper.position.copy(plan.home).add(toward.multiplyScalar(Math.min(dist*0.42,lunge)));
+        rec.wrapper.position.y=Math.abs(Math.sin(ph*3.1))*0.18;
+        rec.wrapper.rotation.y=Math.atan2(toward.x,toward.z);
+        rec.model.rotation.z=Math.sin(ph*3.1)*0.16;
+      }
+    }
+  });
+  if(Date.now()-idleSoundAt>2600){
+    idleSoundAt=Date.now();
+    play(['snore','scuffle','yawn','roar','stomp'][Math.floor(Math.random()*5)]);
+  }
+}
+async function endIdle(){
+  if(!idleActive||idleReturning)return;
+  idleActive=false;idleReturning=true;
+  $('idleBanner').classList.add('hidden');
+  play('run');play('roar');
+  toast('😲 モンスターたちが慌てて戻ります！');
+  var uids=Object.keys(idlePlans);
+  var tripUid=uids.length?uids[Math.floor(Math.random()*uids.length)]:null;
+  var jobs=uids.map(function(uid){
+    var plan=idlePlans[uid],rec=pieceMeshes[uid];
+    if(!rec)return Promise.resolve();
+    var from=rec.wrapper.position.clone();
+    var fromRotZ=rec.model.rotation.z,fromRotX=rec.model.rotation.x,fromY=rec.model.position.y;
+    var isTrip=uid===tripUid;
+    return addTween(isTrip?1150:620,function(k){
+      var runK=isTrip?Math.min(1,k*1.45):k;
+      rec.wrapper.position.lerpVectors(from,plan.home,runK);
+      rec.wrapper.position.y=Math.abs(Math.sin(runK*Math.PI*4))*0.12*(1-runK);
+      rec.wrapper.rotation.y=plan.homeRotY;
+      rec.wrapper.scale.setScalar(1);
+      if(isTrip&&k>0.62&&k<0.88){
+        var fall=Math.sin((k-0.62)/0.26*Math.PI);
+        rec.model.rotation.z=fall*1.15;
+        rec.model.position.y=fall*0.3;
+        if(!plan.tripped){plan.tripped=true;play('trip');}
+      }else{
+        rec.model.rotation.z=fromRotZ*(1-k);
+        rec.model.rotation.x=fromRotX*(1-k);
+        rec.model.position.y=fromY*(1-k);
+      }
+    });
+  });
+  await Promise.all(jobs);
+  idlePlans={};idleReturning=false;noteActivity();
+  syncAllPieces(true);updateHUD();
+}
 
 function bindUI(){
   function open(id){return function(){play('click');if(id==='recordsModal')renderRecords();showOverlay(id);};}
@@ -1128,8 +1425,10 @@ function bindUI(){
   });
   $('modeCpu').addEventListener('click',function(){settings.mode='cpu';mode='cpu';persistSettings();play('click');});
   $('mode2p').addEventListener('click',function(){settings.mode='2p';mode='2p';persistSettings();play('click');});
+  $('modeDemo').addEventListener('click',function(){settings.mode='demo';mode='demo';persistSettings();play('roar');});
   $('difficultySelect').addEventListener('change',function(){settings.difficulty=this.value;difficulty=this.value;persistSettings();});
-  $('btnToSelect').addEventListener('click',function(){mode=settings.mode;difficulty=settings.difficulty;buildSelection();hideAllOverlays();showOverlay('selectScreen');play('click');});
+  $('btnToSelect').addEventListener('click',function(){mode=settings.mode;difficulty=settings.difficulty;if(mode==='demo'){startDemo();return;}buildSelection();hideAllOverlays();showOverlay('selectScreen');play('click');});
+  $('btnStopDemo').addEventListener('click',function(){stopDemo(true);play('click');});
   $('btnBackTitle').addEventListener('click',function(){hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();});
   $('btnStartBattle').addEventListener('click',function(){startGame(selections);});
   $('btnDefaultSelect').addEventListener('click',function(){selections={0:['savrip','ghhhk','kintan','klor'],1:['monnok','houjix','ngok','grimtaash']};buildSelection();play('click');});
@@ -1162,10 +1461,10 @@ function bindUI(){
     reader.readAsText(file);
   });
   $('btnRestart').addEventListener('click',function(){if(state)startGame(selections);});
-  $('btnTitle').addEventListener('click',function(){saveGame(true);hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();});
-  $('btnResultRematch').addEventListener('click',function(){startGame(selections);});
-  $('btnResultSelect').addEventListener('click',function(){hideAllOverlays();buildSelection();showOverlay('selectScreen');});
-  $('btnResultTitle').addEventListener('click',function(){hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();});
+  $('btnTitle').addEventListener('click',function(){if(mode==='demo'){stopDemo(true);}else{saveGame(true);hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();}});
+  $('btnResultRematch').addEventListener('click',function(){if(mode==='demo')startDemo();else startGame(selections);});
+  $('btnResultSelect').addEventListener('click',function(){if(mode==='demo')stopDemo(false);hideAllOverlays();buildSelection();showOverlay('selectScreen');});
+  $('btnResultTitle').addEventListener('click',function(){if(mode==='demo'){stopDemo(true);}else{hideAllOverlays();showOverlay('titleScreen');syncSettingsUI();}});
   $('btnResetRecords').addEventListener('click',function(){
     records={games:0,playerWins:0,cpuWins:0,p0Wins:0,p1Wins:0,history:[]};saveJSON(LS_RECORDS,records);renderRecords();toast('戦績をリセットしました');
   });
@@ -1178,6 +1477,12 @@ function bindUI(){
 
 function init(){
   initThree();bindUI();buildRulesCreatures();syncSettingsUI();updateHUD();
+  ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+    window.addEventListener(ev,function(){
+      if(idleActive){endIdle();}
+      noteActivity();
+    },{passive:true});
+  });
   // attract mode: default pieces behind title
   state=DejarikEngine.createGame({mode:mode,difficulty:difficulty,selections:selections});
   syncAllPieces(true);state.pieces.forEach(function(p){var rec=pieceMeshes[p.uid];setOpacity(rec,0.55);});
