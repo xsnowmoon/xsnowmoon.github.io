@@ -1,22 +1,5 @@
-/* ================================================================
-   Cステップ実行＆Cモードの実行結果表示（Ver.20261201-09 で追加）
-   ---------------------------------------------------------------------
-   役割は3つです。
-   (1) Cモードでも「🖥 実行結果」の見出しとコンソール（#console）を
-       表示する。モード切替の処理（gengoApplyModeUI）は、Python 以外
-       のモードでは実行結果まわりを一律に隠す作りで、そのせいで
-       C の実行結果が画面に出なかった。ここで包み直し、Cモードの
-       ときだけ見出しとコンソールを元に戻す（Python 用の注釈文と
-       Python のステップ実行パネルは隠れたまま）。
-   (2) C のステップ実行。ソースの文の先頭へ記録用の呼び出しを
-       差し込む「計装（instrumentation）」方式で、内蔵 PicoC で
-       一度実行して「行番号・変数の値・そこまでの出力」を記録し、
-       Python のステップ実行と同じ場所・操作で再生する。
-       実行には C実行用<script> と同じ Worker の仕組みを使うが、
-       問題集の判定（window.gengoCOnRunDone）には触れない。
-   (3) 計装と記録の読み出し（gengoCInstrument／gengoCParseTrace）。
-       テスト・保守用に window へも公開する。
-   ================================================================ */
+
+
 (function () {
   'use strict';
 
@@ -25,7 +8,7 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  /* ---------- (1) Cモードでの実行結果コンソールの表示 ---------- */
+  
   function applyCModeVis() {
     var isC = window.__gengoMode === 'c';
     if (isC) {
@@ -43,7 +26,7 @@
     gengoApplyModeUI = function () { prevApplyModeUI(); applyCModeVis(); };
   }
 
-  /* ---------- (2) ステップ実行の再生 ---------- */
+  
   var cDbgSteps = [], cDbgIdx = -1, cDbgOutText = '', cDbgRunning = false;
 
   function showCDbgStep(i) {
@@ -77,9 +60,8 @@
     }
   }
 
-  /* 計装したプログラムを Worker で実行し、生の出力を返す。
-     通常実行（gengoCRunExec）とは別経路で、判定には触れない。
-     ファイル入出力は空の仮ファイルから始める（通常実行と共有しない） */
+  
+
   function gengoCStepRun(code, stdin, cb) {
     var worker = null, url = null, finished = false, raw = '';
     var decoder = new TextDecoder('utf-8');
@@ -114,8 +96,8 @@
     worker.postMessage({ cmd: 'run', code: code, stdin: stdin, files: {} });
   }
 
-  /* PicoC のエラーメッセージ（main.c:行:列）の行番号は、計装で
-     先頭に1行足したぶんずれるので、表示時に差し引く */
+  
+
   function adjustErrLines(text) {
     return String(text).replace(/main\.c:(\d+):/g, function (w, n) {
       var v = parseInt(n, 10) - 1;
@@ -195,32 +177,13 @@
   });
   on('cDbgClose', function () { hideCDebug(); });
 
-  /* テスト・保守用に公開する入口 */
+  
   window.gengoCInstrument = gengoCInstrument;
   window.gengoCParseTrace = gengoCParseTrace;
 
   applyCModeVis();
 })();
 
-/* =====================================================================
-   言語職人 Cステップ実行：ソース計装（instrumentation）
-   ---------------------------------------------------------------------
-   ・元の C ソースをトークンに分け、文の先頭へ「記録用の呼び出し」
-     { __gt_begin(行番号); __gt_v○("変数名", 変数); ... } を差し込む。
-   ・差し込んだプログラムを PicoC で一度実行すると、標準出力の中に
-     制御文字 \001 で始まる記録行（STEP／V）が混ざって出てくる。
-     本体側はそれを取り出してステップ列にし、再生する。
-   ・意味を変えないための工夫：
-     - 差し込みは「ブロック内の文の先頭」と「波括弧の無い制御文の
-       本体を { } で包んだ内側」だけに行う（if の直後など、文が
-       切り離される場所には差し込まない）。
-     - 文字列・文字リテラル・コメント・プリプロセッサ行の中は
-       トークン化の段階で対象外。
-     - 記録用関数の宣言（1行）だけを先頭に足し、本体は末尾に足す
-       ので、行番号はずれにくい（エラー表示では 1 行ぶん差し引く）。
-   ===================================================================== */
-
-/* ---------- トークン化 ---------- */
 function gengoCTokenize(src) {
   var toks = [];
   var i = 0, line = 1, n = src.length;
@@ -239,7 +202,7 @@ function gengoCTokenize(src) {
     }
     var start = i, startLine = line;
     if (c === '#') {
-      /* 行頭（空白だけが前にある）の # はプリプロセッサ行として丸ごと1トークン */
+      
       var j = i - 1, onlyWs = true;
       while (j >= 0 && src[j] !== '\n') {
         if (src[j] !== ' ' && src[j] !== '\t' && src[j] !== '\r') { onlyWs = false; break; }
@@ -298,7 +261,6 @@ function gengoCTokenize(src) {
   return toks;
 }
 
-/* ---------- 記録用関数の宣言（先頭に1行）と本体（末尾） ---------- */
 var GENGO_GT_PROTO =
   'static void __gt_begin(int); static void __gt_vi(const char *, int);' +
   ' static void __gt_vc(const char *, int); static void __gt_vd(const char *, double);' +
@@ -364,7 +326,6 @@ var GENGO_GT_DEFS = [
   ''
 ].join('\n');
 
-/* ---------- 計装本体 ---------- */
 function gengoCInstrument(src) {
   var toks = gengoCTokenize(src);
   var edits = [];
@@ -378,7 +339,7 @@ function gengoCInstrument(src) {
   function tt(i) { return i >= 0 && i < toks.length ? toks[i].t : ''; }
   function bump() { if (++guard > GUARD_MAX) throw new Error('guard'); }
 
-  /* ----- スコープ（変数の一覧） ----- */
+  
   var scopes = [];
   function pushScope() { scopes.push([]); }
   function popScope() { scopes.pop(); }
@@ -408,7 +369,7 @@ function gengoCInstrument(src) {
     return s + ' }';
   }
 
-  /* ----- トークン走査の道具 ----- */
+  
   function matchFwd(i, open, close) {
     var d = 0;
     while (i < toks.length) {
@@ -442,7 +403,7 @@ function gengoCInstrument(src) {
       else if (v === '[') dB++; else if (v === ']') dB--;
       else if (v === '{') dK++;
       else if (v === '}') {
-        if (dK === 0 && dP === 0 && dB === 0) return i; /* 文の終わりが無い */
+        if (dK === 0 && dP === 0 && dB === 0) return i; 
         dK--;
       }
       else if (v === ';' && dP === 0 && dB === 0 && dK === 0) return i + 1;
@@ -451,7 +412,7 @@ function gengoCInstrument(src) {
     return i;
   }
 
-  /* ----- 宣言の解析 ----- */
+  
   var QUALS = { 'const': 1, 'volatile': 1, 'static': 1, 'extern': 1, 'register': 1,
                 'auto': 1, 'typedef': 1, 'inline': 1, 'restrict': 1 };
   var TYPEWORDS = { 'int': 1, 'char': 1, 'double': 1, 'float': 1, 'long': 1, 'short': 1,
@@ -463,12 +424,12 @@ function gengoCInstrument(src) {
     if (!t || t.t !== 'id') return false;
     if (QUALS[t.v] || TYPEWORDS[t.v] || t.v === 'struct' || t.v === 'union' || t.v === 'enum') return true;
     var nx = toks[i + 1];
-    if (nx && (nx.t === 'id' || nx.v === '*')) return true; /* typedef 名で始まる宣言 */
+    if (nx && (nx.t === 'id' || nx.v === '*')) return true; 
     return false;
   }
 
-  /* 宣言 toks[a..b) を解析し、記録できる変数の一覧を返す。
-     関数宣言子があれば funcName／params も返す */
+  
+
   function parseDecl(a, b) {
     var res = { vars: [], isDecl: false, funcName: null, params: null };
     var i = a;
@@ -484,8 +445,8 @@ function gengoCInstrument(src) {
     if (t0.t === 'id' && (t0.v === 'struct' || t0.v === 'union' || t0.v === 'enum')) {
       base = (t0.v === 'enum') ? 'int' : 'struct';
       i++;
-      if (i < b && toks[i].t === 'id') i++; /* 型名 */
-      if (i < b && toks[i].v === '{') i = matchFwd(i, '{', '}'); /* 型の定義本体 */
+      if (i < b && toks[i].t === 'id') i++; 
+      if (i < b && toks[i].v === '{') i = matchFwd(i, '{', '}'); 
     } else if (t0.t === 'id' && TYPEWORDS[t0.v]) {
       var hasDbl = false, hasChr = false, hasVoid = false;
       while (i < b && toks[i].t === 'id' && TYPEWORDS[toks[i].v]) {
@@ -496,13 +457,13 @@ function gengoCInstrument(src) {
       }
       base = hasDbl ? 'dbl' : hasChr ? 'chr' : hasVoid ? 'void' : 'int';
     } else if (t0.t === 'id' && i + 1 < b && (toks[i + 1].t === 'id' || toks[i + 1].v === '*')) {
-      base = 'unknown'; /* typedef 名 */
+      base = 'unknown'; 
       i++;
     } else {
       return res;
     }
     res.isDecl = true;
-    if (isTypedef || isExtern) return res; /* typedef は型、extern は実体が別なので記録しない */
+    if (isTypedef || isExtern) return res; 
     while (i < b) {
       bump();
       var ptr = 0;
@@ -511,7 +472,7 @@ function gengoCInstrument(src) {
         while (i < b && toks[i].t === 'id' && QUALS[toks[i].v]) i++;
       }
       if (i < b && toks[i].v === '(') {
-        /* 関数ポインタ等：この宣言子は飛ばす */
+        
         i = matchFwd(i, '(', ')');
         i = skipToCommaOrEnd(i, b);
         if (tv(i) === ',') { i++; continue; }
@@ -531,7 +492,7 @@ function gengoCInstrument(src) {
         isArr = true;
       }
       if (i < b && toks[i].v === '(') {
-        /* 関数宣言子（プロトタイプ／定義の頭） */
+        
         res.funcName = name;
         res.params = parseParams(i);
         break;
@@ -542,7 +503,7 @@ function gengoCInstrument(src) {
         else if (base === 'chr') res.vars.push({ name: name, kind: 'chr' });
         else if (base === 'dbl') res.vars.push({ name: name, kind: isArr ? 'arrdbl' : 'dbl', count: cntExpr });
         else if (base === 'int') res.vars.push({ name: name, kind: isArr ? 'arrint' : 'int', count: cntExpr });
-        /* struct／void／typedef 名の変数は記録しない */
+        
       }
       i = skipToCommaOrEnd(i, b);
       if (tv(i) === ',') { i++; continue; }
@@ -551,8 +512,8 @@ function gengoCInstrument(src) {
     return res;
   }
 
-  /* 関数の引数リスト（'(' のトークン位置）から記録できる引数を返す。
-     配列引数（ポインタに化ける）とポインタ引数は対象外 */
+  
+
   function parseParams(parenIdx) {
     var end = matchFwd(parenIdx, '(', ')') - 1;
     var start = parenIdx + 1;
@@ -570,14 +531,14 @@ function gengoCInstrument(src) {
       if (a >= b) return;
       if (b - a === 1 && toks[a].v === 'void') return;
       if (toks[a].v === '...') return;
-      for (k = a; k < b; k++) if (toks[k].v === '[') return; /* 配列引数は対象外 */
+      for (k = a; k < b; k++) if (toks[k].v === '[') return; 
       var d = parseDecl(a, b);
       d.vars.forEach(function (v) { params.push(v); });
     });
     return params;
   }
 
-  /* ----- 文の走査 ----- */
+  
   function declStatement(i) {
     var end = scanToSemi(i);
     var segEnd = (end > i && toks[end - 1].v === ';') ? end - 1 : end;
@@ -587,7 +548,7 @@ function gengoCInstrument(src) {
   }
 
   function walkBody(j) {
-    /* 制御文の本体。波括弧があればそのまま、無ければ { 記録; 本体 } で包む */
+    
     if (j >= toks.length) return j;
     if (toks[j].v === '{') return walkBlock(j);
     if (toks[j].v === '}') return j;
@@ -614,7 +575,7 @@ function gengoCInstrument(src) {
           if (tv(j) === 'else') j = walkBody(j + 1);
           return j;
         case 'for': {
-          pushScope(); /* for の初期化で宣言した変数は for 文の間だけ見える */
+          pushScope(); 
           var hp = i + 1, ret;
           if (tv(hp) === '(') {
             var hEnd = matchFwd(hp, '(', ')');
@@ -667,7 +628,7 @@ function gengoCInstrument(src) {
       var t = toks[i];
       if (t.t === 'pre') { i++; continue; }
       if (t.v === ';') { i++; continue; }
-      /* ラベル（case／default／goto 用）は読み飛ばし、その先の文に記録を付ける */
+      
       var skipped = true;
       while (skipped && i < toks.length) {
         skipped = false;
@@ -695,14 +656,14 @@ function gengoCInstrument(src) {
       addEdit(toks[i].start, traceText(toks[i].line));
       var before = i;
       i = walkStatement(i);
-      if (i <= before) i = before + 1; /* 念のための無限ループ防止 */
+      if (i <= before) i = before + 1; 
     }
     popScope();
     return i < toks.length ? i + 1 : i;
   }
 
   function walkFile() {
-    pushScope(); /* 大域スコープ */
+    pushScope(); 
     var i = 0;
     while (i < toks.length) {
       bump();
@@ -741,7 +702,7 @@ function gengoCInstrument(src) {
           i = endB;
           continue;
         }
-        /* 型の定義か、大域変数の初期化：宣言の頭だけ変数を拾い、残りは読み飛ばす */
+        
         if (segHasEq) parseDecl(i, braceAt).vars.forEach(addVar);
         i = scanToSemi(i);
         continue;
@@ -776,10 +737,6 @@ function gengoCInstrument(src) {
   return { ok: true, code: out, points: tracePoints };
 }
 
-/* ---------- 記録の読み出し ---------- */
-/* PicoC の生の出力から、\001 の記録行を取り除いて
-   ステップ列（行番号・変数・その時点までの出力の長さ）と、
-   記録を除いた本来の出力を作る */
 function gengoCParseTrace(raw) {
   var steps = [];
   var out = '';

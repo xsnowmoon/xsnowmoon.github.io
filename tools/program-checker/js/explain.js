@@ -1,22 +1,13 @@
-/* ============================================================
-   解説ボタン：Ver.20261127-03 で追加
-   役割：「📖 解説」ボタンを押すと、エディタ内のプログラムの各行に
-   ついて、その行が何をしているかの日本語の説明を、コメント行
-   （# 📖 〜）として「その行の直前」に差し込みます。コメントなので
-   プログラムの動作は変わらず、そのまま実行できます。
-   説明はルールベースで生成し、当てはまらない行には付けません。
-   既存の解説行（# 📖）は先に取り除いてから付け直すので、二重には
-   入りません。反映は履歴（戻る／進む）に乗せ、自動チェックも
-   通常どおり走らせます。
-   ============================================================ */
+
+
 (function () {
   "use strict";
   var editor = document.getElementById('editor');
   var btn = document.getElementById('btnExplain');
   if (!editor || !btn) return;
 
-  /* 文字列リテラルの中身とコメントを伏せた「骨格」を作ります
-     （分類とカッコの深さ数え用）。三重クォートが開いたままなら返す */
+  
+
   function skeleton(line) {
     var out = '', i = 0, q = null;
     while (i < line.length) {
@@ -43,8 +34,8 @@
 
   function trunc(s, n) { s = String(s).trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
 
-  /* 1行分の説明を作ります（骨格 skel・元の行 raw の trim 済み文字列を受け取る）。
-     当てはまらなければ null（説明なし） */
+  
+
   function explainLine(skel, raw) {
     var t = skel, m;
     if (!t || t.charAt(0) === '#') return null;
@@ -76,12 +67,12 @@
     if (m = raw.match(/^assert\s+(.+)$/)) return '条件「' + trunc(m[1], 30) + '」が成り立つことを確かめています';
     if (/^await\s/.test(t)) return '処理の結果が届くのを待っています';
     if (/^yield\s/.test(t) || /^yield$/.test(t)) return '値を1つ返して、いったん止まります';
-    /* 代入（+= など） */
+    
     if (m = t.match(/^([A-Za-z_][\w.]*)\s*(\+=|-=|\*=|\/=|%=)/)) {
       var ops = { '+=': 'に値を足して', '-=': 'から値を引いて', '*=': 'に値を掛けて', '/=': 'を値で割って', '%=': 'の余りを取って' };
       return '変数 ' + m[1] + (ops[m[2]] || 'の値を') + '更新しています';
     }
-    /* 代入（=） */
+    
     m = t.match(/^(.+?)\s*=(?![=<>])\s*(.+)$/);
     if (m && m[1].indexOf('=') < 0) {
       var lhs = m[1].trim(), rhs = m[2].trim(), call;
@@ -104,16 +95,16 @@
       if (m = lhs.match(/^([A-Za-z_]\w*)\.(\w+)$/)) return m[1] + ' の ' + m[2] + ' を設定しています';
       return '値を代入しています';
     }
-    /* print */
+    
     if (m = raw.match(/^print\s*\((.*)\)\s*$/)) {
       var inner = m[1].trim();
       if (/^[A-Za-z_]\w*$/.test(inner)) return inner + ' の中身を画面に表示しています';
       if (/^f?["']/.test(inner)) return '文字を画面に表示しています';
       return '内容を画面に表示しています';
     }
-    /* ツール専用の保存関数 */
+    
     if (m = t.match(/^(save_\w+)\s*\(/)) return m[1] + ' でファイルを保存しています';
-    /* メソッド呼び出し */
+    
     if (m = t.match(/^([A-Za-z_]\w*)\.(\w+)\s*\(/)) {
       var specials = {
         append: m[1] + ' に要素を追加しています', add: m[1] + ' に要素を追加しています',
@@ -124,12 +115,12 @@
       };
       return specials[m[2]] || (m[1] + ' の ' + m[2] + ' を呼び出しています');
     }
-    /* 関数呼び出し */
+    
     if (m = t.match(/^([A-Za-z_][\w.]*)\s*\(/)) return m[1] + ' を呼び出しています';
     return null;
   }
 
-  /* プログラム全体へ解説行を差し込みます */
+  
   function buildExplained(code) {
     var lines = code.split('\n').filter(function (l) { return !/^\s*# 📖/.test(l); });
     var out = [], depth = 0, triple = null, cont = false;
@@ -168,7 +159,7 @@
     if (!before.trim()) return;
     var after = buildExplained(before);
     if (after === before) return;
-    /* 自動訂正（btnFix）と同じ流儀：履歴に乗せてから差し替え、チェックを走らせる */
+    
     if (typeof pushHistory === 'function') { pushHistory(before); }
     editor.value = after;
     if (typeof pushHistory === 'function') { pushHistory(after); }

@@ -1,23 +1,5 @@
-/* ================================================================
-   全指定・複写・貼付（Ver.20261201-02 で追加）
-   役割：コードをコピーしやすくする、全モード共通の3ボタンです。
-   ・🔲 全指定：表示中のエディタの内容をすべて選択します。
-   ・📋 複写：選択している部分があればその部分を、無ければ全体を
-     クリップボードへコピーします。
-   ・📥 貼付：クリップボードのテキストをカーソル位置へ挿入します
-     （選択している部分があれば置き換えます）。貼った後は input
-     イベントを起こして、通常の入力時処理（自動チェック・タブや
-     テキストの保存・履歴）も働くようにします。
-   対象のエディタはモードで切り替えます：
-     コード系4モード（Python／C／Web／Kotlin）＝ #editor
-     テキストモード ＝ #txtEditor
-     バイナリモード ＝ #binDump と内部のバイト列（gengoBinData）。
-       複写は「表示中のページのダンプ文」、貼付は「16進テキスト
-       （例：4D 5A 90）をバイト列として選択位置へ挿入」です。
-   クリップボードは navigator.clipboard を優先し、書けない環境では
-   document.execCommand('copy') に切り替えます。読み取りできない
-   環境では、Ctrl+V で貼るよう案内を出します。
-   ================================================================ */
+
+
 (function () {
   var btnSelAll = document.getElementById('btnSelAll');
   var btnCopy = document.getElementById('btnCopyCode');
@@ -28,7 +10,7 @@
   function mode() { return window.__gengoMode || 'python'; }
   function info(msg) { if (clipInfo) clipInfo.textContent = msg; }
 
-  /* 現在のモードで編集中のテキストエリア（バイナリモードでは null） */
+  
   function targetEditor() {
     var m = mode();
     if (m === 'text') return document.getElementById('txtEditor');
@@ -36,8 +18,8 @@
     return document.getElementById('editor');
   }
 
-  /* プログラム側から値を変えたときも、通常の入力時処理（自動チェック・
-     保存・履歴）が働くよう、input イベントを起こします */
+  
+
   function fireInput(el) {
     var ev;
     try { ev = new Event('input', { bubbles: true }); }
@@ -48,7 +30,7 @@
     el.dispatchEvent(ev);
   }
 
-  /* ---------- クリップボードへ書く（Clipboard API優先、失敗時は旧方式） ---------- */
+  
   function copyTextToClipboard(text, done) {
     function fallback() {
       var ta = document.createElement('textarea');
@@ -67,7 +49,7 @@
     } else fallback();
   }
 
-  /* ---------- バイナリ：表示中ページのダンプ文（画面と同じ並び）を作る ---------- */
+  
   function binPageDumpText() {
     if (typeof gengoBinData === 'undefined' || !gengoBinData) return null;
     var start = gengoBinPage * GENGO_BIN_PAGE_SIZE;
@@ -87,7 +69,7 @@
     return lines.join('\n');
   }
 
-  /* ---------- バイナリ：16進テキストをバイト列として貼り付ける ---------- */
+  
   function pasteBinary(text) {
     var hex = String(text).replace(/[\s,]+/g, '');
     if (!hex || hex.length % 2 !== 0 || /[^0-9a-fA-F]/.test(hex)) {
@@ -98,7 +80,7 @@
     for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
     if (typeof gengoBinData === 'undefined') { info('バイナリ編集の準備ができていません。'); return; }
     if (!gengoBinData) {
-      /* ファイルが開かれていないときは、貼った内容を新規データにします */
+      
       if (typeof gengoBinLoadBytes === 'function' && gengoBinLoadBytes('clipboard.bin', bytes)) {
         info('📥 貼り付けました（' + bytes.length + ' バイトの新規データ）。「💾 保存」でファイルにできます。');
       } else info('貼り付けできませんでした。');
@@ -120,7 +102,7 @@
     info('📥 ' + at + ' バイト目へ ' + bytes.length + ' バイトを貼り付けました。');
   }
 
-  /* ---------- 🔲 全指定 ---------- */
+  
   btnSelAll.addEventListener('click', function () {
     if (mode() === 'binary') {
       var dump = document.getElementById('binDump');
@@ -145,7 +127,7 @@
     info('すべて選択しました（' + el.value.length + ' 文字）。「📋 複写」でコピーできます。');
   });
 
-  /* ---------- 📋 複写（選択部分があればその部分、無ければ全体） ---------- */
+  
   btnCopy.addEventListener('click', function () {
     if (mode() === 'binary') {
       var dumpText = binPageDumpText();
@@ -170,7 +152,7 @@
     });
   });
 
-  /* ---------- 📥 貼付（カーソル位置へ挿入／選択部分は置換） ---------- */
+  
   btnPaste.addEventListener('click', function () {
     var m = mode();
     function fail() {

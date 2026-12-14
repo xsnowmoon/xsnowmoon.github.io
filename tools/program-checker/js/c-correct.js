@@ -1,9 +1,5 @@
-/* ================================================================
-   C-3. 自動訂正（安全なものだけ）
-   ・コード部分（文字列・コメント以外）の全角記号→半角
-   ・scanf 等を使っていて #define _CRT_SECURE_NO_WARNINGS が
-     無ければ、先頭に追加（Visual Studio の作法）
-   ================================================================ */
+
+
 function gengoCFix(code) {
   var log = [];
   var out = '', state = 'code', fwCount = 0;
@@ -45,15 +41,12 @@ function gengoCFix(code) {
   return { code: out, log: log };
 }
 
-/* ================================================================
-   C-4. 📖 解説（各行の直前に // 📖 の説明コメントを差し込む）
-   ================================================================ */
 function gengoCTrunc(s, n) { s = String(s).trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
 
 function gengoCExplainLine(t, raw, nextStartsBrace) {
   var m;
   if (!t) return null;
-  /* プリプロセッサ */
+  
   if (t.charAt(0) === '#') {
     if (m = raw.match(/^#\s*include\s*[<"]([^>"]+)[>"]/)) return 'ライブラリ「' + m[1] + '」を読み込んでいます';
     if (m = raw.match(/^#\s*define\s+([A-Za-z_]\w*)/)) return 'マクロ ' + m[1] + ' を定義しています（この名前は右側の内容に置き換わります）';
@@ -64,10 +57,10 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
     return null;
   }
   if (t === '{' || t === '}' || t === '};') return null;
-  /* 構造体の定義 */
+  
   if (m = t.match(/^struct\s+([A-Za-z_]\w*)\s*\{?$/)) return '構造体 ' + m[1] + ' の形を定義しています';
   if (/^typedef\b/.test(t)) return '型に別名（短い名前）を付けています';
-  /* 関数定義（次の行が { か、この行で { が開く） */
+  
   if ((nextStartsBrace || /\{\s*$/.test(t)) && !/;\s*$/.test(t)) {
     m = t.match(/^[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{?\s*$/);
     if (m && !/^(if|for|while|switch|return|sizeof|else|do)$/.test(m[1])) {
@@ -76,7 +69,7 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
         : '関数 ' + m[1] + ' を定義しています';
     }
   }
-  /* 制御文 */
+  
   if (m = raw.match(/^else\s+if\s*\((.*)\)\s*\{?\s*$/)) return 'そうでなく、条件「' + gengoCTrunc(m[1], 30) + '」が成り立つかどうかを判定しています';
   if (m = raw.match(/^if\s*\((.*)\)\s*\{?\s*$/)) return '条件「' + gengoCTrunc(m[1], 30) + '」が成り立つかどうかを判定しています';
   if (/^else\b/.test(t)) return 'そうでない場合の処理です';
@@ -96,7 +89,7 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
   if (/^continue\s*;\s*$/.test(t)) return '次の繰り返しへ進みます';
   if (/^return\s*;\s*$/.test(t)) return '関数の処理を終えて戻ります';
   if (m = raw.match(/^return\s+(.+?)\s*;\s*$/)) return '結果として「' + gengoCTrunc(m[1], 30) + '」を返しています';
-  /* 変数・配列・ポインタの宣言 */
+  
   m = t.match(/^(?:const\s+|static\s+|extern\s+|register\s+|volatile\s+|unsigned\s+|signed\s+)*(int|double|float|char|long|short|void|size_t|FILE|struct\s+[A-Za-z_]\w*|enum\s+[A-Za-z_]\w*)\s+(.+?)\s*;\s*$/);
   if (m && m[2].indexOf('(') < 0) {
     var d0 = m[2].split(',')[0].trim();
@@ -108,15 +101,15 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
       return '変数 ' + nm[1] + ' を宣言しています' + (hasInit ? '（最初に値を入れています）' : '');
     }
   }
-  /* 増減（x++; など） */
+  
   if (m = t.match(/^([A-Za-z_][\w.\[\]\->]*)\s*(\+\+|--)\s*;\s*$/)) return m[1] + ' を1' + (m[2] === '++' ? '増やして' : '減らして') + 'います';
   if (m = t.match(/^(\+\+|--)\s*([A-Za-z_][\w.\[\]\->]*)\s*;\s*$/)) return m[2] + ' を1' + (m[1] === '++' ? '増やして' : '減らして') + 'います';
-  /* 複合代入（+= など） */
+  
   if (m = t.match(/^([A-Za-z_][\w.\[\]\->]*)\s*(\+=|-=|\*=|\/=|%=)/)) {
     var ops = { '+=': 'に値を足して', '-=': 'から値を引いて', '*=': 'に値を掛けて', '/=': 'を値で割って', '%=': 'の余りを取って' };
     return m[1] + (ops[m[2]] || 'の値を') + '更新しています';
   }
-  /* 代入（=） */
+  
   var eqIdx = -1, dd2 = 0;
   for (var ci = 0; ci < t.length; ci++) {
     var ch2 = t[ci];
@@ -143,7 +136,7 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
     if (/[+\-*\/%]/.test(rhs)) return lhsDisp + ' に計算した結果を入れています';
     return lhsDisp + ' に値を入れています';
   }
-  /* 入出力・関数呼び出し（文として） */
+  
   if (/^printf\s*\(/.test(t)) return '文字や値を画面に表示しています';
   if (/^fprintf\s*\(/.test(t)) return 'ファイルへ文字や値を書き込んでいます';
   if (/^sprintf\s*\(/.test(t)) return '文字や値を文字列の中に書き込んでいます';
@@ -162,7 +155,6 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
   return null;
 }
 
-/* プログラム全体へ解説行を差し込みます（既存の解説行は先に除く） */
 function gengoCBuildExplained(code) {
   var lines = code.split('\n').filter(function (l) { return !/^\s*\/\/ 📖/.test(l); });
   var scan = gengoCScan(lines.join('\n'));
@@ -173,7 +165,7 @@ function gengoCBuildExplained(code) {
     var line = lines[i], trimmed = line.trim();
     var sk = (skel[i] || '').trim();
     if (!trimmed || !sk) { out.push(line); continue; }
-    /* ブロックコメントの中・カッコの途中（続きの行）・マクロ継続行には付けない */
+    
     var prevBackslash = i > 0 && /\\\s*$/.test(lines[i - 1]);
     if (scan.blockStart[i] || prevBackslash || depths.paren[i] > 0) { out.push(line); continue; }
     var nxt = null;

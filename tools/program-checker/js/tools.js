@@ -1,10 +1,5 @@
-/* ================================================================
-   Ver.20261210-07 完全オフライン便利機能
-   整形強化／実行結果グラフ／変数変化グラフ／テストケース判定／
-   複雑さ表示／似たコード検索／ショートカット一覧・カスタム／
-   印刷レイアウト／学習進捗記録／音声読み上げ。
-   外部読み込みは追加せず、記録は端末内（localStorage）のみ。
-   ================================================================ */
+
+
 (function () {
   'use strict';
   function $(id) { return document.getElementById(id); }
@@ -14,12 +9,12 @@
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  /* ---------- 1. コード整形の強化 ---------- */
-  // 既存整形の後段：タブ→空白、行末空白、空行の詰め、カンマ後の空白、
-  // コメント記号の後の空白、末尾改行、字下げ幅（2/4）の変換。
-  // 文字列・コメントの中身は gengoScanLine の切り分けで守る。
-  // 元の字下げ幅を判定する（2/3/4/8）。行頭空白の幅の差分で最も多いものを採用。
-  // 判定できない場合は言語の慣習（Python/C/Kotlin=4、Web=2）を使う。
+  
+  
+  
+  
+  
+  
   function detectIndentUnit(code, lang) {
     var widths = {}, prev = 0, votes = {};
     String(code).split('\n').forEach(function (line) {
@@ -62,7 +57,7 @@
       } else {
         s = line;
       }
-      // 行頭タブ→判定した字下げ幅ぶんの空白、字下げ幅変換（元の単位→指定幅）
+      
       var m = s.match(/^[\t ]*/)[0];
       var rest = s.slice(m.length);
       var cols = 0;
@@ -75,7 +70,7 @@
       ind += ' '.repeat(Math.max(0, rem));
       return (ind + rest).replace(/\s+$/, '');
     });
-    // 空行を最大2行（Python）／1行（その他）に詰める
+    
     var maxBlank = (lang === 'python') ? 2 : 1;
     var res = [], blank = 0;
     out.forEach(function (l) {
@@ -114,7 +109,7 @@
     applyFormat(r.after);
     return '🧹 本格整形しました（字下げ' + r.width + '・演算子とカンマの空白・空行・行末空白・末尾改行をそろえました）。';
   }
-  // 変換前後の差分を表示してから適用する（意図しない変換を防ぐ）
+  
   function previewFormat() {
     var box = $('toolFormatDiff'), msg = $('toolFormatMsg');
     var r = computeFormat();
@@ -152,7 +147,7 @@
       if (msg) msg.textContent = '整形をやめました（プログラムは変更していません）。';
     });
   }
-  // 既存🧹整形ボタンにも後段整形を相乗りさせる
+  
   var btnFormat = $('btnFormat');
   if (btnFormat) btnFormat.addEventListener('click', function () {
     setTimeout(function () {
@@ -169,7 +164,7 @@
     }, 0);
   });
 
-  /* ---------- グラフ描画（SVG、外部ライブラリなし） ---------- */
+  
   function drawChart(el, values, kind, label) {
     if (!el) return;
     if (!values || values.length < 2) { el.innerHTML = '<p class="tool-note">数値が2個以上あるとグラフを表示します。</p>'; return; }
@@ -207,9 +202,9 @@
     return m ? m.map(Number).filter(function (v) { return isFinite(v); }) : [];
   }
 
-  /* ---------- 2. 実行結果のグラフ表示 ---------- */
+  
   var outGraphKind = 'line';
-  // プログラムの標準出力だけを取り出す（システム表示 .csys とエラー .cerr は除く）
+  
   function stdoutOnlyText() {
     var con = $('console'); if (!con) return '';
     var parts = [];
@@ -238,7 +233,7 @@
       .observe(con, { childList: true, characterData: true, subtree: true });
   })();
 
-  /* ---------- 3. 変数の変化グラフ ---------- */
+  
   function dbgStepList() {
     try { if (typeof dbgSteps !== 'undefined' && dbgSteps && dbgSteps.length) return dbgSteps; } catch (e) {}
     return [];
@@ -273,7 +268,7 @@
     drawChart(box, series, 'line', '📈 変数「' + sel.value + '」の推移（横軸＝ステップ）');
   }
 
-  /* ---------- 4. テストケース自動判定 ---------- */
+  
   var TC_KEY = 'gengo_testcases_v1';
   function loadCases() { return lsGet(TC_KEY, []); }
   function saveCases(c) { lsSet(TC_KEY, c); }
@@ -372,7 +367,7 @@
     });
   }
 
-  /* ---------- 5. コードの複雑さ表示 ---------- */
+  
   function complexity(code, lang) {
     var lines = String(code || '').split('\n');
     var codeLines = 0, commentLines = 0, blank = 0, branches = 0, loops = 0, funcs = 0, maxNest = 0, longLines = 0;
@@ -428,7 +423,7 @@
       '<p class="tool-note">目安です。10以下なら読みやすく、20を超えたら関数に分けることを考えましょう。</p>';
   }
 
-  /* ---------- 6. 似たコード検索 ---------- */
+  
   var PY_SAMPLES = [
     { name: '合計と平均', code: 'scores = [80, 90, 70]\ntotal = sum(scores)\nprint(total, total / len(scores))\n' },
     { name: 'forで繰り返し', code: 'for i in range(1, 6):\n    print(i * i)\n' },
@@ -441,8 +436,15 @@
     var out = [];
     PY_SAMPLES.forEach(function (s) { out.push({ mode: 'python', name: s.name, code: s.code }); });
     try {
+      if (typeof GENGO_PY_SAMPLES !== 'undefined') Object.keys(GENGO_PY_SAMPLES).forEach(function (k) {
+        (GENGO_PY_SAMPLES[k].items || []).forEach(function (s) { out.push({ mode: 'python', name: s.name, code: s.code }); });
+      });
+    } catch (e) {}
+    try {
       if (typeof GENGO_C_SAMPLES !== 'undefined') Object.keys(GENGO_C_SAMPLES).forEach(function (k) {
-        (GENGO_C_SAMPLES[k] || []).forEach(function (s) { out.push({ mode: 'c', name: s.name, code: s.code }); });
+        (GENGO_C_SAMPLES[k] || []).forEach(function (s) {
+          out.push({ mode: 'c', name: s.name, code: s.code || (s.files || []).map(function (f) { return f.code; }).join('\n') });
+        });
       });
     } catch (e) {}
     try {
@@ -493,7 +495,7 @@
     });
   }
 
-  /* ---------- 7. キーボードショートカット一覧とカスタム ---------- */
+  
   var SC_KEY = 'gengo_shortcuts_v1';
   var SC_ACTIONS = [
     { id: 'check', label: 'チェックする', def: 'Ctrl+Shift+K', run: function () { var b = $('btnCheck'); if (b) b.click(); } },
@@ -565,7 +567,7 @@
     if (reset) reset.addEventListener('click', function () { try { localStorage.removeItem(SC_KEY); } catch (e) {} renderShortcuts(); });
   }
 
-  /* ---------- 8. 印刷用レイアウト ---------- */
+  
   function printLayout() {
     var area = $('printArea');
     if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
@@ -580,7 +582,7 @@
     window.print();
   }
 
-  /* ---------- 9. 学習進捗の記録 ---------- */
+  
   var PROG_KEY = 'gengo_progress_v1';
   function todayStr(d) {
     d = d || new Date();
@@ -603,7 +605,7 @@
   }
   function renderProgress() {
     var box = $('toolProgress'); if (!box) return;
-    // 進捗の表示だけでは学習日に数えない（実際に学習したときに記録する）
+    
     var p = lsGet(PROG_KEY, { days: [] });
     var solved = lsGet('pychecker_cprob_solved', []);
     var total = 45;
@@ -628,7 +630,7 @@
     if (b) b.addEventListener('click', recordStudyDay);
   });
 
-  /* ---------- 10. 音声読み上げ ---------- */
+  
   var speaking = false;
   function speakText(text) {
     if (!('speechSynthesis' in window)) { alert('このブラウザは音声読み上げに対応していません。'); return; }
@@ -658,7 +660,7 @@
     speakText(text);
   }
 
-  /* ---------- パネル ---------- */
+  
   function closePanel() { var m = $('toolModal'); if (m) m.style.display = 'none'; }
   function togglePanel() {
     var m = $('toolModal'); if (!m) return;
@@ -796,7 +798,7 @@
     $('toolSpeakBtn').addEventListener('click', toggleSpeak);
   }
   ensurePanel();
-  // 起動しただけでは学習日に数えない
+  
   window.__gengoRecordStudyDay = recordStudyDay;
   window.__toolExt = {
     extraFormat: extraFormat, strongFormat: strongFormat, complexity: complexity,

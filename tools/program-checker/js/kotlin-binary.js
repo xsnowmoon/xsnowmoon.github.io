@@ -1,31 +1,7 @@
-/* ============================================================
-   Kotlinモード＋バイナリエディタ：Ver.20261128-04 で追加
-   役割：タイトルバーの「🟣 Kotlin」切替で、Kotlin の
-   チェック・自動訂正・📖解説・入力補助・サンプル集を提供し、
-   「🔢 バイナリ」切替で、バイナリエディタ（16進ダンプの
-   表示・編集・検索・テキストプレビュー）を表示します。
-   他モードと同じく、タブの内容はモードごとに別々に保持します
-   （Kotlin: pychecker_ktfiles。バイナリはタブを使いません）。
-   Kotlin の実行はブラウザ内ではできません（JVM が必要なため）。
-   実行ボタンは置かず、パネルとマニュアルにその旨を明記します。
-   ============================================================ */
+
+
 "use strict";
 
-/* ================================================================
-   K-1. 字句スキャナ
-   コード全体を読み、コメントと文字列・文字リテラルの中身を
-   取り除いた「骨格（skel）」を行ごとに作ります。
-   Kotlin の事情に合わせた点：
-   ・ブロックコメントは入れ子（ネスト）に対応する
-   ・文字列テンプレート ${ } の中は、対応する } まで読み飛ばす
-   ・生文字列 """ 〜 """ は行をまたげるので状態を持ち越す
-   あわせて、閉じていない文字列・文字・コメント・生文字列も
-   検出します（lexErrors）。
-   ================================================================ */
-/* 文字列テンプレート ${ の中身を読み飛ばします。
-   i は '${' の直後の位置。対応する '}' の直後の位置を返します
-   （行内で閉じなければ行末の位置を返します）。テンプレートの中に
-   文字列やコメントがあっても、入れ子として正しく読み飛ばします */
 function gengoKtSkipTemplate(line, i) {
   var depth = 1;
   while (i < line.length) {
@@ -68,15 +44,15 @@ function gengoKtSkipTemplate(line, i) {
 }
 
 function gengoKtScan(code) {
-  if (code.charCodeAt(0) === 0xFEFF) code = code.slice(1); // BOMは読み飛ばす
+  if (code.charCodeAt(0) === 0xFEFF) code = code.slice(1); 
   var rawLines = code.split('\n');
   var skelLines = [], blockStart = [];
   var lexErrors = [];
-  var state = 'code'; // code | block | raw（行をまたぐのはこの2つだけ）
+  var state = 'code'; 
   var blockDepth = 0, blockStartLine = 0, rawStartLine = 0;
   for (var li = 0; li < rawLines.length; li++) {
     var line = rawLines[li];
-    blockStart.push(state !== 'code'); // 行頭がコメント・生文字列の中かどうか
+    blockStart.push(state !== 'code'); 
     var skel = '', i = 0;
     while (i < line.length) {
       if (state === 'block') {
@@ -90,13 +66,13 @@ function gengoKtScan(code) {
         else i++;
         continue;
       }
-      /* 通常のコード */
+      
       var c = line[i], n = (i + 1 < line.length) ? line[i + 1] : '';
       if (c === '/' && n === '/') { i = line.length; break; }
       if (c === '/' && n === '*') { state = 'block'; blockDepth = 1; blockStartLine = li + 1; skel += ' '; i += 2; continue; }
       if (c === '"' && line.substr(i, 3) === '"""') { state = 'raw'; rawStartLine = li + 1; skel += '""'; i += 3; continue; }
       if (c === '"') {
-        /* 通常の文字列：行の中で閉じる。${ } の中身は読み飛ばす */
+        
         skel += '""'; i++;
         var closed = false;
         while (i < line.length) {
@@ -116,7 +92,7 @@ function gengoKtScan(code) {
         continue;
       }
       if (c === "'") {
-        /* 文字リテラル：行の中で閉じる */
+        
         skel += "''"; i++;
         var cclosed = false;
         while (i < line.length) {
@@ -155,7 +131,6 @@ function gengoKtScan(code) {
   return { skelLines: skelLines, blockStart: blockStart, lexErrors: lexErrors };
 }
 
-/* 文字列の位置→行番号の変換表を作ります（Cモードと同じ作り） */
 function gengoKtLineStarts(lines) {
   var starts = [0];
   for (var i = 0; i < lines.length; i++) starts.push(starts[i] + lines[i].length + 1);
@@ -167,15 +142,6 @@ function gengoKtLineOf(starts, idx) {
   return lo + 1;
 }
 
-/* ================================================================
-   K-2. チェック本体
-   戻り値： {issues:[{line, level, kind, title, hint}], infos:[...]}
-   issues は赤（err）・黄（warn）。infos は「直さなくても動く」
-   案内で、赤・黄には数えません。
-   誤検出ゼロを最優先にしているため、判定はすべて骨格（文字列・
-   コメントを伏せ字にした文章）に対して行い、怪しい書き方は
-   なるべく「情報」か「注意」に落としています。
-   ================================================================ */
 function gengoKtCheck(code) {
   var issues = [], infos = [];
   if (!code || !code.trim()) return { issues: issues, infos: infos };
@@ -186,7 +152,7 @@ function gengoKtCheck(code) {
   var starts = gengoKtLineStarts(skelLines);
   var m;
 
-  /* ---- 赤：全角文字（コード部分だけ。文字列・コメントの中は除く） ---- */
+  
   for (var li = 0; li < skelLines.length; li++) {
     var s = skelLines[li];
     for (var ci = 0; ci < s.length; ci++) {
@@ -198,14 +164,14 @@ function gengoKtCheck(code) {
           title: '全角文字「' + s[ci] + '」が混ざっています',
           hint: 'プログラムの記号や英数字は半角で書きます。「🪄 自動訂正」で半角に直せます（文字列とコメントの中身は変わりません）。'
         });
-        break; // 1行につき1件まで
+        break; 
       }
     }
   }
 
-  /* ---- 赤：カッコの対応（ ( ) [ ] { } ） ---- */
+  
   (function () {
-    var stack = []; // {ch, line}
+    var stack = []; 
     var pairs = { ')': '(', ']': '[', '}': '{' };
     for (var idx = 0; idx < skelText.length; idx++) {
       var ch = skelText[idx];
@@ -240,10 +206,9 @@ function gengoKtCheck(code) {
     }
   })();
 
-  /* ---- Java式の書き方の混入検出 ---- */
-  /* 型を前に書く宣言（int x = 〜 など）。Kotlin では val x: Int = 〜 と書く。
-     修飾子（public など）が前に付いた形も拾う。関数の仮引数（x: Int の形）は
-     コロンを使うので、この形には当てはまらない */
+  
+  
+
   var javaType = '(?:int|long|short|byte|double|float|boolean|char|String)';
   var declRe = new RegExp('(^|[;{}(\\n])\\s*(?:(?:public|private|protected|static|final)\\s+)*' + javaType + '\\s+([A-Za-z_]\\w*)\\s*(=|;|,)', 'g');
   while ((m = declRe.exec(skelText))) {
@@ -253,7 +218,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin では「val ' + m[2] + ': 型 = 値」のように、名前の後ろに型を書きます。型は値から推測できることが多く、その場合は「val ' + m[2] + ' = 値」だけで書けます。'
     });
   }
-  /* 配列の Java 式（int[] a など）。Kotlin では IntArray／Array<Int> を使う */
+  
   var arrRe = new RegExp('\\b' + javaType + '\\s*\\[\\s*\\]\\s*([A-Za-z_]\\w*)', 'g');
   while ((m = arrRe.exec(skelText))) {
     issues.push({
@@ -262,7 +227,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin では IntArray（整数の配列）や Array<String> のように書きます。変数 ' + m[1] + ' なら「val ' + m[1] + ': IntArray = intArrayOf(...)」のような形になります。'
     });
   }
-  /* new による生成。Kotlin に new はない */
+  
   var newRe = /\bnew\s+([A-Za-z_][\w.]*)\s*\(/g;
   while ((m = newRe.exec(skelText))) {
     issues.push({
@@ -271,7 +236,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin に new はありません。' + m[1] + '(...) のように、クラス名だけを書いて作ります。'
     });
   }
-  /* void。Kotlin では Unit（省略可） */
+  
   var voidRe = /\bvoid\s+[A-Za-z_]\w*\s*\(|\)\s*:\s*void\b/g;
   while ((m = voidRe.exec(skelText))) {
     issues.push({
@@ -280,7 +245,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin に void はありません。戻り値のない関数は、型を書かないか「: Unit」と書きます。'
     });
   }
-  /* instanceof。Kotlin では is を使う */
+  
   var instRe = /\binstanceof\b/g;
   while ((m = instRe.exec(skelText))) {
     issues.push({
@@ -289,7 +254,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin では「x is String」のように is で型を調べます。'
     });
   }
-  /* System.out.println 系。Kotlin でも動くが、println が普通の書き方 */
+  
   var sysRe = /\bSystem\s*\.\s*out\s*\.\s*print(ln)?\s*\(/g;
   while ((m = sysRe.exec(skelText))) {
     issues.push({
@@ -298,7 +263,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin では print' + (m[1] || '') + '(...) と短く書けます。'
     });
   }
-  /* static 修飾子。Kotlin にはない */
+  
   var staticRe = /\bstatic\b/g;
   while ((m = staticRe.exec(skelText))) {
     issues.push({
@@ -307,7 +272,7 @@ function gengoKtCheck(code) {
       hint: 'Kotlin に static はありません。クラスに属する値は companion object の中に書きます。'
     });
   }
-  /* extends／implements。Kotlin では : の後ろに書く */
+  
   var extRe = /\b(extends|implements)\b/g;
   while ((m = extRe.exec(skelText))) {
     issues.push({
@@ -317,10 +282,8 @@ function gengoKtCheck(code) {
     });
   }
 
-  /* ---- 黄：if／while の条件の中の「=」（代入と比較の間違い） ----
-     条件の丸カッコの直下（深さ0）にある裸の = だけを対象にする。
-     関数呼び出しの名前付き引数（ f(x = 1) ）はカッコの内側（深さ1以上）
-     にあるので、対象にならない */
+  
+
   (function () {
     var condRe = /\b(if|while)\s*\(/g;
     var cm;
@@ -352,7 +315,7 @@ function gengoKtCheck(code) {
     }
   })();
 
-  /* ---- 情報：行末のセミコロン（Kotlin では不要） ---- */
+  
   var semiLines = [];
   for (var sl = 0; sl < skelLines.length; sl++) {
     if (/;\s*$/.test(skelLines[sl]) && skelLines[sl].trim().length > 1) semiLines.push(sl + 1);
@@ -371,7 +334,7 @@ function gengoKtCheck(code) {
     });
   }
 
-  /* ---- 情報：文字列どうしの == 比較（Kotlin では中身の比較になる） ---- */
+  
   var eqStr = /""\s*(==|!=)|(==|!=)\s*""/.exec(skelText);
   if (eqStr) {
     infos.push({
@@ -381,7 +344,7 @@ function gengoKtCheck(code) {
     });
   }
 
-  /* 記号・見間違えやすい文字の共通チェック（; : ' " , . 1 l | 0 O \ など） */
+  
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(code, 'kotlin').forEach(function (pi) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
@@ -392,7 +355,6 @@ function gengoKtCheck(code) {
   return { issues: issues, infos: infos };
 }
 
-/* チェックを実行して、結果欄と状態表示を更新します（Cモードと同じ流儀） */
 async function gengoKtRunCheck() {
   var res = gengoKtCheck(editor.value);
   renderIssues(res.issues);
@@ -413,14 +375,10 @@ async function gengoKtRunCheck() {
   return res.issues;
 }
 
-/* ================================================================
-   K-3. 自動訂正（コード部分の全角記号→半角だけ。文字列・コメント
-   の中身には触りません。Cモードの自動訂正と同じ考え方）
-   ================================================================ */
 function gengoKtFix(code) {
   var log = [];
   var out = '', fwCount = 0;
-  var state = 'code'; // code | line | block | str | chr | raw
+  var state = 'code'; 
   var blockDepth = 0;
   for (var i = 0; i < code.length; i++) {
     var c = code[i], n = (i + 1 < code.length) ? code[i + 1] : '';
@@ -440,8 +398,8 @@ function gengoKtFix(code) {
       out += c;
       if (c === '\\') { if (i + 1 < code.length) { out += code[i + 1]; i++; } continue; }
       if (state === 'str' && c === '$' && n === '{') {
-        /* テンプレートの中はコードとして扱いたいが、訂正対象の全角が
-           あることは稀で、壊す危険の方が大きいので丸ごと写す */
+        
+
         var end = gengoKtSkipTemplate(code, i + 2);
         out += code.slice(i + 1, end); i = end - 1;
         continue;
@@ -449,7 +407,7 @@ function gengoKtFix(code) {
       if ((state === 'str' && c === '"') || (state === 'chr' && c === "'")) state = 'code';
       continue;
     }
-    /* 通常のコード */
+    
     if (c === '/' && n === '/') { state = 'line'; out += c; continue; }
     if (c === '/' && n === '*') { state = 'block'; blockDepth = 1; out += c; continue; }
     if (c === '"' && code.substr(i, 3) === '"""') { state = 'raw'; out += c; continue; }
@@ -468,9 +426,6 @@ function gengoKtFix(code) {
   return { code: out, log: log };
 }
 
-/* ================================================================
-   K-4. 📖 解説（各行の直前に // 📖 の説明コメントを差し込む）
-   ================================================================ */
 function gengoKtTrunc(s, n) { s = String(s).trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
 
 function gengoKtExplainLine(t, raw) {
@@ -479,7 +434,7 @@ function gengoKtExplainLine(t, raw) {
   if (/^package\b/.test(t)) return 'このファイルが属するパッケージ（グループ）の宣言です';
   if (m = raw.match(/^import\s+([\w.]+)/)) return 'ライブラリ「' + m[1] + '」を使えるように読み込んでいます';
   if (t === '{' || t === '}' || t === '};') return null;
-  /* クラス・オブジェクト */
+  
   if (m = t.match(/^(?:data\s+|sealed\s+|open\s+|abstract\s+)*class\s+([A-Za-z_]\w*)/)) {
     return (t.indexOf('data class') === 0 || /^data\s/.test(t))
       ? 'データクラス ' + m[1] + ' を定義しています（値の保持が中心のクラスで、toString や equals が自動で用意されます）'
@@ -487,7 +442,7 @@ function gengoKtExplainLine(t, raw) {
   }
   if (m = t.match(/^object\s+([A-Za-z_]\w*)/)) return 'オブジェクト ' + m[1] + ' を定義しています（インスタンスは1つだけ作られます）';
   if (m = t.match(/^interface\s+([A-Za-z_]\w*)/)) return 'インターフェース ' + m[1] + ' を定義しています（処理の約束ごとを決めます）';
-  /* 関数定義 */
+  
   if (m = t.match(/^(?:(?:public|private|protected|internal|open|final|abstract|override|suspend)\s+)*fun\s+(?:<[^>]*>\s*)?([A-Za-z_]\w*)\s*\(/)) {
     return (m[1] === 'main')
       ? '関数 main を定義しています（プログラムはここから始まります）'
@@ -496,7 +451,7 @@ function gengoKtExplainLine(t, raw) {
   if (m = t.match(/^(?:(?:public|private|protected|internal|open|final|abstract|override)\s+)*fun\s+(?:<[^>]*>\s*)?[A-Za-z_][\w.<>?]*\.([A-Za-z_]\w*)\s*\(/)) {
     return '拡張関数 ' + m[1] + ' を定義しています（既存の型に後から関数を足します）';
   }
-  /* 制御文 */
+  
   if (m = raw.match(/^else\s+if\s*\((.*)\)\s*\{?\s*$/)) return 'そうでなく、条件「' + gengoKtTrunc(m[1], 30) + '」が成り立つかどうかを判定しています';
   if (m = raw.match(/^if\s*\((.*)\)/)) return '条件「' + gengoKtTrunc(m[1], 30) + '」が成り立つかどうかを判定しています（if は式としても使え、値を返せます）';
   if (/^else\b/.test(t)) return 'そうでない場合の処理です';
@@ -516,7 +471,7 @@ function gengoKtExplainLine(t, raw) {
   if (/^return\s*$/.test(t)) return '関数の処理を終えて戻ります';
   if (m = raw.match(/^return\s+(.+?)\s*$/)) return '結果として「' + gengoKtTrunc(m[1], 30) + '」を返しています';
   if (m = raw.match(/^throw\s+(.+?)\s*$/)) return '例外「' + gengoKtTrunc(m[1], 26) + '」を投げています';
-  /* 変数の宣言（val は変更不可、var は変更可） */
+  
   if (m = t.match(/^(val|var)\s+(?:\(|[A-Za-z_]\w*)/)) {
     var isVal = m[1] === 'val';
     var declRest = t.replace(/^(val|var)\s+/, '');
@@ -526,13 +481,13 @@ function gengoKtExplainLine(t, raw) {
     return (isVal ? '変更できない変数（val）' : '変更できる変数（var）') + ' ' + nm + ' を用意しています' +
       (declRest.indexOf('=') >= 0 ? '（最初に値を入れています）' : '');
   }
-  /* 増減・複合代入 */
+  
   if (m = t.match(/^([A-Za-z_][\w.\[\]]*)\s*(\+\+|--)\s*$/)) return m[1] + ' を1' + (m[2] === '++' ? '増やして' : '減らして') + 'います';
   if (m = t.match(/^([A-Za-z_][\w.\[\]]*)\s*(\+=|-=|\*=|\/=|%=)/)) {
     var ops = { '+=': 'に値を足して', '-=': 'から値を引いて', '*=': 'に値を掛けて', '/=': 'を値で割って', '%=': 'の余りを取って' };
     return m[1] + (ops[m[2]] || 'の値を') + '更新しています';
   }
-  /* 代入（=） */
+  
   var eqIdx = -1, dd = 0;
   for (var ci = 0; ci < t.length; ci++) {
     var ch = t[ci];
@@ -555,7 +510,7 @@ function gengoKtExplainLine(t, raw) {
     if (/[+\-*\/%]/.test(rhs)) return lhsDisp + ' に計算した結果を入れています';
     return lhsDisp + ' に値を入れています';
   }
-  /* 表示・入力・呼び出し */
+  
   if (/^println\s*\(/.test(t)) return '文字や値を画面に表示して、改行しています';
   if (/^print\s*\(/.test(t)) return '文字や値を画面に表示しています（改行しません）';
   if (m = t.match(/^([A-Za-z_][\w.]*)\s*\(/)) return m[1] + ' を呼び出しています';
@@ -563,8 +518,6 @@ function gengoKtExplainLine(t, raw) {
   return null;
 }
 
-/* プログラム全体へ解説行を差し込みます（既存の解説行は先に除く。
-   コメント・生文字列の中の行には付けません） */
 function gengoKtBuildExplained(code) {
   var lines = code.split('\n').filter(function (l) { return !/^\s*\/\/ 📖/.test(l); });
   var scan = gengoKtScan(lines.join('\n'));
@@ -584,13 +537,8 @@ function gengoKtBuildExplained(code) {
   return out.join('\n');
 }
 
-/* ================================================================
-   K-5. 入力補助（Kotlin 用の候補データと表示処理。
-   仕組みは Cモードと共通：打ち始めた単語の前方一致で候補を出し、
-   分類＋短い意味を添えて表示します）
-   ================================================================ */
 var GENGO_KT_COMPLETION_DATA = [
-  /* ---- キーワード ---- */
+  
   ['val', 'キーワード', '変更できない変数の宣言（読み取り専用）'],
   ['var', 'キーワード', '変更できる変数の宣言'],
   ['fun', 'キーワード', '関数の定義'],
@@ -648,7 +596,7 @@ var GENGO_KT_COMPLETION_DATA = [
   ['enum', 'キーワード', '列挙クラス（enum class）'],
   ['get', 'キーワード', 'プロパティの読み取り処理'],
   ['set', 'キーワード', 'プロパティの書き込み処理'],
-  /* ---- 型 ---- */
+  
   ['Int', '型', '整数の型'],
   ['Long', '型', '大きい整数の型'],
   ['Short', '型', '小さい整数の型'],
@@ -674,7 +622,7 @@ var GENGO_KT_COMPLETION_DATA = [
   ['MutableMap', '型', '変更できるマップ（キーと値）'],
   ['Pair', '型', '2つの値の組'],
   ['Triple', '型', '3つの値の組'],
-  /* ---- よく使う関数・メンバー ---- */
+  
   ['println', '関数', '表示して改行する'],
   ['print', '関数', '表示する（改行しない）'],
   ['readLine', '関数', '入力から1行読み取る（String? を返す）'],
@@ -734,7 +682,7 @@ var GENGO_KT_COMPLETION_DATA = [
   var btn = document.getElementById('btnKtCompletion');
   if (!listEl || !btn) return;
   var current = [], sel = 0, suppress = false;
-  /* 補助表示の設定は他モードと共通のキーで、押すたびに読み直す */
+  
   function enabledNow() {
     try { return localStorage.getItem('pychecker_completion') !== 'off'; } catch (e) { return true; }
   }
@@ -820,11 +768,6 @@ var GENGO_KT_COMPLETION_DATA = [
   renderBtn();
 })();
 
-/* ================================================================
-   K-6. サンプル集（このツール用に新しく書いた短いオリジナルコード。
-   基礎から段階的に進む並びにしてあります。全サンプルとも、
-   自前チェックで指摘・情報がゼロになることを確認済みです）
-   ================================================================ */
 var GENGO_KT_SAMPLES = [
   { name: 'あいさつを表示', code:
 'fun main() {\n    println("こんにちは、Kotlin！")\n    println("プログラムの勉強をはじめます。")\n}\n' },
@@ -868,23 +811,15 @@ var GENGO_KT_SAMPLES = [
 '// 点数から評価の文字を返す関数\nfun rankOf(score: Int): String {\n    return when (score) {\n        in 90..100 -> "A"\n        in 80..89 -> "B"\n        in 60..79 -> "C"\n        else -> "D"\n    }\n}\n\nfun main() {\n    val scores = listOf(95, 72, 58, 84)\n\n    for (score in scores) {\n        println(score.toString() + " 点は " + rankOf(score) + " 評価です")\n    }\n}\n' }
 ];
 
-/* ================================================================
-   B-1. バイナリエディタ
-   ファイルをバイト列として開き、16進ダンプで表示・編集します。
-   ・表示はページ分け（1ページ＝「⚙ 設定」の表示行数×16バイト。大きなファイルでも固まらない）
-   ・編集（書き換え・挿入・削除）は作業用コピーに対して行い、
-     「保存」でダウンロードするまで元のファイルは変わりません
-   ・変更したバイトは元の内容と比べて色を付けます
-   ================================================================ */
-var GENGO_BIN_MAX = 16 * 1024 * 1024;   // 開ける大きさの上限（16MB）
-var GENGO_BIN_PAGE_SIZE = 512;          // 1ページに表示するバイト数（初期値。⚙ 設定の「バイナリの表示行数」×16 で変わります）
-var gengoBinData = null;   // 作業中のバイト列（Uint8Array）
-var gengoBinOrig = null;   // 開いたときのバイト列（変更箇所の判定用）
-var gengoBinName = '';     // ファイル名（保存時の名前にも使う）
-var gengoBinSel = -1;      // 選択中のバイト位置（-1は未選択）
-var gengoBinPage = 0;      // 表示中のページ番号
-var gengoBinHits = [];     // 検索のヒット位置の一覧
-var gengoBinHitPos = -1;   // 検索ヒットの現在位置
+var GENGO_BIN_MAX = 16 * 1024 * 1024;   
+var GENGO_BIN_PAGE_SIZE = 512;          
+var gengoBinData = null;   
+var gengoBinOrig = null;   
+var gengoBinName = '';     
+var gengoBinSel = -1;      
+var gengoBinPage = 0;      
+var gengoBinHits = [];     
+var gengoBinHitPos = -1;   
 
 function gengoBinHex(n, w) {
   var s = n.toString(16).toUpperCase();
@@ -892,8 +827,6 @@ function gengoBinHex(n, w) {
   return s;
 }
 
-/* ファイルを読み込んだときの入口（ファイル選択・ドラッグ＆ドロップ・
-   テストから共通で使います）。bytes は Uint8Array です */
 function gengoBinLoadBytes(name, bytes) {
   if (bytes.length > GENGO_BIN_MAX) {
     document.getElementById('binStatus').textContent =
@@ -911,7 +844,6 @@ function gengoBinLoadBytes(name, bytes) {
   return true;
 }
 
-/* 変更したバイトの数を数えます（元の長さとの差も含む） */
 function gengoBinChangedCount() {
   if (!gengoBinData || !gengoBinOrig) return 0;
   var n = Math.abs(gengoBinData.length - gengoBinOrig.length);
@@ -920,22 +852,11 @@ function gengoBinChangedCount() {
   return n;
 }
 
-/* 指定位置が「変更済み」かどうか */
 function gengoBinIsChanged(i) {
   if (!gengoBinOrig || i >= gengoBinOrig.length) return true;
   return gengoBinData[i] !== gengoBinOrig[i];
 }
 
-/* ダンプの16進エリアの「1セル分」の HTML を作ります（Ver.20261128-06）。
-   見出し行の「00」〜「0F」も、データ行のバイトも、行の後ろの空きセルも、
-   すべてこの関数で <span class="bin-byte"> にして作ります。
-   以前は見出しだけ素の <span>（パディングなし）で作っていたため、
-   データ行のセル（左右1pxのパディング付き）と1列ごとに2pxずつずれが
-   たまって、右へ行くほど見出しと列がずれていました。組み立てを1本化し、
-   セルの幅がどこでも同じになることで、桁が必ずそろう構造にしています。
-   text が null のときは空きセル（空白2文字、クラス bin-blank、
-   data-off は付けないのでクリック対象になりません）。
-   extraCls は ' chg' や ' sel'、dataOff はデータ行の位置（クリック用）です */
 function gengoBinCellHtml(text, extraCls, dataOff) {
   if (text === null) return '<span class="bin-byte bin-blank">  </span> ';
   var h = '<span class="bin-byte' + (extraCls || '') + '"';
@@ -943,39 +864,26 @@ function gengoBinCellHtml(text, extraCls, dataOff) {
   return h + '>' + text + '</span> ';
 }
 
-/* ダンプの「1行分」の HTML を組み立てます（Ver.20261128-06）。
-   見出し行もデータ行も、この関数でまったく同じ組み立てにします：
-   オフセット欄（.bin-off、8桁）＋空白2つ＋16セル＋空白＋文字欄（.bin-ascii）。
-   offLabel は、見出し行では 'ADDRESS '（ADDRESS は7文字なので、
-   オフセット欄の幅＝8桁に合わせて末尾に空白を1つ入れて8文字にします）、
-   データ行では8桁の16進数です。
-   ascii は文字欄の中身で、エスケープ済みの文字列を渡します */
 function gengoBinLineHtml(offLabel, cells, ascii) {
   var h = '<span class="bin-off">' + offLabel + '</span>  ';
   for (var i = 0; i < 16; i++) h += cells[i];
   return h + ' <span class="bin-ascii">' + ascii + '</span>';
 }
 
-/* ダンプの列見出し（固定ヘッダー）を作ります（Ver.20261128-05、組み立て統一は -06）。
-   バイナリエディタの定番（Stirling風）の形で、左に「ADDRESS」、
-   16進列に「00 01 … 0F」、文字欄に「0123456789ABCDEF」を置きます。
-   .bin-head は position: sticky で、スクロールしても上に残ります */
 function gengoBinHeaderHtml() {
   var cells = [];
   for (var i = 0; i < 16; i++) cells.push(gengoBinCellHtml(gengoBinHex(i, 2), '', null));
   return '<div class="bin-head">' + gengoBinLineHtml('ADDRESS ', cells, '0123456789ABCDEF') + '</div>\n';
 }
 
-/* ダンプ（16進＋ASCII）を表示中のページ分だけ描きます */
 function gengoBinRenderDump() {
   var dump = document.getElementById('binDump');
   if (!gengoBinData) {
     dump.textContent = 'まだファイルを開いていません。「📂 ファイルを開く」か、この画面へのドラッグ＆ドロップで開けます。';
     return;
   }
-  /* ダンプ枠の高さは「⚙ 設定」の表示行数に合わせます（行数が多いときは
-     50行分で頭打ちにして、枠の中でスクロールさせます。そのときも
-     固定ヘッダーが上部に残ります） */
+  
+
   var rowsPerPage = GENGO_BIN_PAGE_SIZE / 16;
   var viewRows = Math.min(rowsPerPage, 50);
   dump.style.maxHeight = Math.ceil(viewRows * 23.7) + 76 + 'px';
@@ -983,9 +891,8 @@ function gengoBinRenderDump() {
   var end = Math.min(gengoBinData.length, start + GENGO_BIN_PAGE_SIZE);
   var html = gengoBinHeaderHtml();
   for (var row = start; row < end; row += 16) {
-    /* セルと行の組み立ては見出し行と共通の関数（gengoBinCellHtml／
-       gengoBinLineHtml）を使います。データの無い位置も、素の空白ではなく
-       同じ幅の空きセル（bin-blank）にして、文字欄の開始位置をそろえます */
+    
+
     var cells = [];
     var ascii = '';
     for (var i = row; i < row + 16; i++) {
@@ -1007,7 +914,6 @@ function gengoBinRenderDump() {
     (gengoBinPage + 1) + ' / ' + pages + ' ページ（' + gengoBinHex(start, 4) + ' 〜 ' + gengoBinHex(Math.max(start, end - 1), 4) + '）';
 }
 
-/* ファイル情報・選択位置・変更数を表示します */
 function gengoBinRenderStatus() {
   var st = document.getElementById('binStatus');
   if (!gengoBinData) {
@@ -1031,7 +937,6 @@ function gengoBinRenderStatus() {
   }
 }
 
-/* テキストとして読むプレビュー（先頭64KBまで。文字コード切替つき） */
 function gengoBinRenderPreview() {
   var pre = document.getElementById('binPreview');
   if (!gengoBinData) { pre.textContent = 'ファイルを開くと、テキストとして読んだ結果がここに出ます。'; return; }
@@ -1043,7 +948,7 @@ function gengoBinRenderPreview() {
   } catch (e) {
     text = '（このブラウザでは、その文字コードで読めませんでした）';
   }
-  /* 制御文字（改行・タブ以外）は「·」にして見やすくする */
+  
   text = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '·');
   if (gengoBinData.length > part.length) text += '\n…（先頭64KBだけを表示しています）';
   pre.textContent = text;
@@ -1055,7 +960,6 @@ function gengoBinRenderAll() {
   gengoBinRenderPreview();
 }
 
-/* 指定位置が見えるページへ移動して選択します */
 function gengoBinGotoOffset(off) {
   if (!gengoBinData || off < 0 || off >= gengoBinData.length) return;
   gengoBinSel = off;
@@ -1066,7 +970,6 @@ function gengoBinGotoOffset(off) {
   if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
 }
 
-/* バイトの書き換え・挿入・削除（保存するまで実ファイルは変わりません） */
 function gengoBinSetByte(off, val) {
   if (!gengoBinData || off < 0 || off >= gengoBinData.length) return false;
   gengoBinData[off] = val & 0xFF;
@@ -1095,7 +998,6 @@ function gengoBinDeleteByte(off) {
   return true;
 }
 
-/* バイト列のパターン検索（ヒット位置の一覧を返します） */
 function gengoBinFindBytes(pattern, cap) {
   var hits = [];
   if (!gengoBinData || !pattern.length || pattern.length > gengoBinData.length) return hits;
@@ -1112,8 +1014,6 @@ function gengoBinFindBytes(pattern, cap) {
   return hits;
 }
 
-/* テキスト検索：UTF-8 はバイト列化して検索。Shift_JIS は文字列として
-   読んでから探し、文字位置→バイト位置の対応表で変換します */
 function gengoBinFindText(text, enc) {
   if (!gengoBinData || !text) return [];
   if (enc !== 'sjis') {
@@ -1122,7 +1022,7 @@ function gengoBinFindText(text, enc) {
   var decoded;
   try { decoded = new TextDecoder('shift_jis').decode(gengoBinData); }
   catch (e) { return []; }
-  /* バイト位置→文字位置の対応を、Shift_JIS のバイト長で歩いて作る */
+  
   var charToByte = [];
   var pos = 0;
   while (pos < gengoBinData.length && charToByte.length <= decoded.length) {
@@ -1142,7 +1042,6 @@ function gengoBinFindText(text, enc) {
   return hits;
 }
 
-/* 編集結果をダウンロード保存します（元のファイル名のまま） */
 function gengoBinSave() {
   if (!gengoBinData) return;
   var blob = new Blob([gengoBinData], { type: 'application/octet-stream' });
@@ -1153,7 +1052,6 @@ function gengoBinSave() {
   setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
 }
 
-/* ファイルを開く処理（input の change とドロップから使います） */
 function gengoBinOpenFile(file) {
   if (!file) return;
   file.arrayBuffer().then(function (buf) {
@@ -1163,26 +1061,13 @@ function gengoBinOpenFile(file) {
   });
 }
 
-/* ================================================================
-   T-1. テキストエディタ（バイナリエディタと対になる、ファイル
-   編集の面）。メモ帳の上位互換くらいの素直な作りです。
-   ・開く：UTF-8／Shift_JIS を切り替えてデコードできる
-     （開いたときのバイト列を覚えておくので、文字コードを
-     切り替えると読み直せます。編集した後は確認してから読み直し）
-   ・保存：ダウンロードで保存します（文字コードは UTF-8 です。
-     ブラウザ標準の機能では Shift_JIS への変換保存ができないため）
-   ・文字数・行数の表示、検索、置換（すべて置換）
-   ・内容は専用キー pychecker_texteditor に自動保存します
-     （言語モードのタブとは混ざりません）
-   ================================================================ */
 var GENGO_TXT_KEY = 'pychecker_texteditor';
-var gengoTxtBytes = null;    // 開いたときのバイト列（読み直し用）
-var gengoTxtName = '';       // ファイル名（保存時の名前にも使う）
-var gengoTxtDecoded = '';    // 最後にデコードした内容（編集有無の判定用）
+var gengoTxtBytes = null;    
+var gengoTxtName = '';       
+var gengoTxtDecoded = '';    
 
 function gengoTxtEditor() { return document.getElementById('txtEditor'); }
 
-/* バイト列を、指定の文字コードで文字列に直します */
 function gengoTxtDecode(bytes, enc) {
   try {
     return new TextDecoder(enc === 'sjis' ? 'shift_jis' : 'utf-8').decode(bytes);
@@ -1191,8 +1076,6 @@ function gengoTxtDecode(bytes, enc) {
   }
 }
 
-/* ファイルを読み込んだときの入口（ファイル選択・ドロップ・テスト共通）。
-   bytes は Uint8Array、enc は 'utf8' か 'sjis' です */
 function gengoTxtLoadBytes(name, bytes, enc) {
   gengoTxtName = name || 'memo.txt';
   gengoTxtBytes = new Uint8Array(bytes);
@@ -1206,18 +1089,6 @@ function gengoTxtLoadBytes(name, bytes, enc) {
   return true;
 }
 
-/* テキスト編集欄の行番号の帯（Ver.20261128-14で追加）。
-   コード側の行番号欄（#gutter）と同じ流儀で、行数ぶんの番号を
-   並べます。行数が変わったときだけ中身を作り直し（入力のたびに
-   作り直すと重いため）、スクロール位置は本文に合わせて写します。
-   巨大なログでも固まらないよう、上限は 20000 行にしています。
-   【Ver.20261128-15 の注意】帯がスクロールできるのは、外側の枠
-   （.txt-editor-wrap）に決まった高さ（⚙設定の表示行数ぶん）があり、
-   帯が枠に収まっているときだけです。枠の高さを外すと帯が中身ぶんに
-   伸びて scrollTop が動かなくなり、番号が本文に付いてこなくなります
-   （-14 の不具合）。
-   あわせて本文の折り返しを切ってある（wrap="off"）ので、長い行でも
-   1論理行＝1行の高さでそろいます。 */
 var GENGO_TXT_GUTTER_MAX = 20000;
 function gengoTxtGutterRender() {
   var ta = gengoTxtEditor();
@@ -1233,10 +1104,7 @@ function gengoTxtGutterRender() {
   }
   gengoTxtGutterSync();
 }
-/* 帯のスクロール位置を本文に合わせます（本文のスクロールで呼ばれます）。
-   コード側の syncScroll と同じく、本文に横スクロールバーが出ている
-   ときは、その高さぶん帯の下パディングを増やして、スクロールできる
-   量（一番下の位置）を本文とそろえます（Ver.20261128-15） */
+
 function gengoTxtGutterSync() {
   var ta = gengoTxtEditor();
   var g = document.getElementById('txtGutter');
@@ -1246,7 +1114,6 @@ function gengoTxtGutterSync() {
   g.scrollTop = ta.scrollTop;
 }
 
-/* 文字数・行数・ファイル名を表示します */
 function gengoTxtUpdateStats() {
   var v = gengoTxtEditor().value;
   var lines = v === '' ? 0 : v.split('\n').length;
@@ -1256,15 +1123,14 @@ function gengoTxtUpdateStats() {
       '／' + v.length + ' 文字／' + lines + ' 行' +
       '／UTF-8 で ' + new TextEncoder().encode(v).length + ' バイト';
   }
-  /* 行番号の帯もここで追随させます（開く・復元・入力・置換・
-     文字コード切替・全消しなど、値が変わる経路は全部ここを通ります） */
+  
+
   if (typeof gengoTxtGutterRender === 'function') gengoTxtGutterRender();
-  /* 戻る／進むの履歴にも記録します（Ver.20261128-16。値が変わる
-     経路は全部ここを通るので、記録の入口をここに集約しています） */
+  
+
   gengoTxtHistNote();
 }
 
-/* 内容を専用キーへ自動保存します（言語モードのタブとは別） */
 function gengoTxtSaveState() {
   try {
     localStorage.setItem(GENGO_TXT_KEY, JSON.stringify({
@@ -1273,28 +1139,16 @@ function gengoTxtSaveState() {
   } catch (e) {}
 }
 
-/* ================================================================
-   T-1b. テキスト側の履歴（戻る／進む。Ver.20261128-16）
-   コード側と同じ作法で、内容の控え（スナップショット）を積みます。
-   ・記録の入口は gengoTxtHistNote() です。値が変わる経路は全部
-     gengoTxtUpdateStats を通るので、そこから呼んでいます。入力の
-     たびに即座に積むと1文字ごとの履歴になってしまうため、
-     0.4秒の遅延でまとめ取りします。
-   ・開く・置換・文字コード切替などのプログラム変更も、同じ入口を
-     通るので履歴に残ります。
-   ・「戻る／進む」を押したときは、遅延中の記録を先に確定させて
-     から1つ前／次へ移ります。
-   ================================================================ */
 var gengoTxtHist = { stack: [''], idx: 0 };
 var gengoTxtHistTimer = null;
-/* ボタンの有効／無効を、履歴の位置に合わせます */
+
 function gengoTxtHistUpdateBtns() {
   var u = document.getElementById('btnTxtUndo');
   var r = document.getElementById('btnTxtRedo');
   if (u) u.disabled = gengoTxtHist.idx <= 0;
   if (r) r.disabled = gengoTxtHist.idx >= gengoTxtHist.stack.length - 1;
 }
-/* 内容を履歴へ追加します（最新と同じなら何もしません） */
+
 function gengoTxtHistPush(v) {
   if (gengoTxtHist.stack[gengoTxtHist.idx] === v) { gengoTxtHistUpdateBtns(); return; }
   gengoTxtHist.stack = gengoTxtHist.stack.slice(0, gengoTxtHist.idx + 1);
@@ -1303,7 +1157,7 @@ function gengoTxtHistPush(v) {
   gengoTxtHist.idx = gengoTxtHist.stack.length - 1;
   gengoTxtHistUpdateBtns();
 }
-/* 記録の入口：少し待ってから今の内容を積みます（入力のまとめ取り） */
+
 function gengoTxtHistNote() {
   if (typeof gengoTxtHist === 'undefined') return;
   if (gengoTxtHistTimer) clearTimeout(gengoTxtHistTimer);
@@ -1312,7 +1166,7 @@ function gengoTxtHistNote() {
     gengoTxtHistPush(gengoTxtEditor().value);
   }, 400);
 }
-/* 遅延中の記録があれば、今すぐ確定させます */
+
 function gengoTxtHistFlush() {
   if (gengoTxtHistTimer) {
     clearTimeout(gengoTxtHistTimer);
@@ -1320,7 +1174,7 @@ function gengoTxtHistFlush() {
     gengoTxtHistPush(gengoTxtEditor().value);
   }
 }
-/* 履歴の内容をエディタへ戻し、表示と自動保存を追随させます */
+
 function gengoTxtHistApply() {
   var ta = gengoTxtEditor();
   ta.value = gengoTxtHist.stack[gengoTxtHist.idx];
@@ -1337,7 +1191,7 @@ function gengoTxtHistRedo() {
   gengoTxtHistFlush();
   if (gengoTxtHist.idx < gengoTxtHist.stack.length - 1) { gengoTxtHist.idx++; gengoTxtHistApply(); }
 }
-/* 履歴を今の内容だけに初期化します（起動時と「コードを全部消す」用） */
+
 function gengoTxtHistReset() {
   if (gengoTxtHistTimer) { clearTimeout(gengoTxtHistTimer); gengoTxtHistTimer = null; }
   gengoTxtHist.stack = [gengoTxtEditor().value];
@@ -1345,7 +1199,6 @@ function gengoTxtHistReset() {
   gengoTxtHistUpdateBtns();
 }
 
-/* 前回の内容を復元します（起動時に1回だけ） */
 function gengoTxtRestore() {
   try {
     var raw = localStorage.getItem(GENGO_TXT_KEY);
@@ -1360,7 +1213,6 @@ function gengoTxtRestore() {
   } catch (e) {}
 }
 
-/* 次を検索：見つけたら選択状態にして見せます */
 function gengoTxtFindNext() {
   var ta = gengoTxtEditor();
   var word = document.getElementById('txtFind').value;
@@ -1368,7 +1220,7 @@ function gengoTxtFindNext() {
   if (!word) { info.textContent = '検索する文字を入れてください。'; return false; }
   var start = (ta.selectionEnd || 0);
   var idx = ta.value.indexOf(word, start);
-  if (idx < 0) idx = ta.value.indexOf(word, 0); // 末尾まで行ったら先頭から
+  if (idx < 0) idx = ta.value.indexOf(word, 0); 
   if (idx < 0) { info.textContent = '「' + word + '」は見つかりませんでした。'; return false; }
   ta.focus();
   ta.setSelectionRange(idx, idx + word.length);
@@ -1376,7 +1228,6 @@ function gengoTxtFindNext() {
   return true;
 }
 
-/* すべて置換：置換した件数を返します */
 function gengoTxtReplaceAll() {
   var ta = gengoTxtEditor();
   var word = document.getElementById('txtFind').value;
@@ -1393,7 +1244,6 @@ function gengoTxtReplaceAll() {
   return count;
 }
 
-/* ダウンロード保存（UTF-8）します */
 function gengoTxtSave() {
   var name = (gengoTxtName || 'memo.txt').replace(/[\\/:*?"<>|]/g, '_');
   var blob = new Blob([gengoTxtEditor().value], { type: 'text/plain;charset=utf-8' });
@@ -1404,7 +1254,6 @@ function gengoTxtSave() {
   setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
 }
 
-/* ファイルを開く処理（input の change とドロップから使います） */
 function gengoTxtOpenFile(file) {
   if (!file) return;
   file.arrayBuffer().then(function (buf) {
@@ -1415,14 +1264,6 @@ function gengoTxtOpenFile(file) {
   });
 }
 
-/* ================================================================
-   E-1. 絵文字・顔文字パレット
-   タイトルバーの「😊 絵文字」ボタンから開きます（全モード共通）。
-   クリックすると、今開いているエディタのカーソル位置に挿入します。
-   バイナリモードだけは挿入先が無いので、クリップボードへコピー
-   します。データは [文字, 名前] の組で、名前で検索もできます。
-   パレットの DOM は開くときに作るので、普段は重くなりません。
-   ================================================================ */
 var GENGO_EMOJI_CATS = [
   { name: '顔', items: [
     ['😀','にっこり'],['😁','にやり'],['😂','泣き笑い'],['🤣','大笑い'],['😊','ほほえみ'],
@@ -1531,15 +1372,7 @@ var GENGO_EMOJI_CATS = [
     ['(´∀｀)ﾉﾞ ﾊﾞｲﾊﾞｲ','バイバイ'],['(ﾉ∀`)ｱﾁｬｰ','あちゃー'],['(つд⊂)ｺﾞｼｺﾞｼ','目をこする'],['(´∀｀)σ)∀`)','ツッコミ'],['(σ´∀｀)σ','それそれ']
   ] }
 ];
-/* ===== 顔文字の大量生成（Ver.20261209-01） =====
-   本人の希望「顔文字の種類少なすぎる。100倍くらい増やして」への対応。
-   定番の顔文字（上の「顔文字」カテゴリ約95種）に加え、目・口・腕・
-   飾りの部品を感情カテゴリごとに組み合わせて自動生成する。
-   データを1万件書き並べるのではなく生成式で作るので、ファイルは
-   ほとんど大きくならない。生成は決定的（毎回同じ並び）で、重複は除く。
-   各カテゴリ最大1100種、9カテゴリで合計約1万種（定番の約100倍）。
-   名前にはカテゴリ名と決め台詞を入れるので、検索窓で「喜び」
-   「泣き」「わーい」などから探せる */
+
 (function () {
   var ARMS = [['',''],['ヽ(',' )ノ'],['＼(',' )／'],['(',' )ﾉ'],['(ﾉ',')'],['ᕕ(',' )ᕗ'],['٩(',' )۶'],['(ง',')ง'],['〜(',' )〜'],['✿(',' )✿']];
   var CATS = [
@@ -1593,14 +1426,14 @@ var GENGO_EMOJI_CATS = [
       cat.mouths.forEach(function (mouth) {
         cat.arms.forEach(function (arm) {
           var face = arm[0] + eye[0] + mouth + eye[1] + arm[1];
-          /* 腕の形によっては括弧が二重になるので、顔部分だけの形も混ぜる */
+          
           [face, '(' + eye[0] + mouth + eye[1] + ')'].forEach(function (f) {
             if (!seen[f]) { seen[f] = 1; all.push(f); }
           });
         });
       });
     });
-    /* 決定的な並び替え（毎回同じ順序で、似た顔が固まらないように） */
+    
     var seed = 1234567;
     for (var i = all.length - 1; i > 0; i--) {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -1614,7 +1447,7 @@ var GENGO_EMOJI_CATS = [
   });
 })();
 
-var gengoEmojiCat = 0; // 表示中のカテゴリ番号
+var gengoEmojiCat = 0; 
 
 function gengoEmojiRenderCats() {
   var box = document.getElementById('emojiCats');
@@ -1640,7 +1473,7 @@ function gengoEmojiRenderGrid() {
   grid.innerHTML = '';
   var list = [];
   if (q) {
-    /* 検索中は全カテゴリから名前で探す */
+    
     GENGO_EMOJI_CATS.forEach(function (cat) {
       cat.items.forEach(function (item) {
         if (item[1].indexOf(q) >= 0 || item[0] === q) list.push({ item: item, kao: !!cat.kao });
@@ -1665,8 +1498,6 @@ function gengoEmojiRenderGrid() {
   });
 }
 
-/* 選んだ文字を、今開いているエディタのカーソル位置に入れます。
-   バイナリモードは挿入先が無いので、クリップボードへコピーします */
 function gengoEmojiInsert(str) {
   if (gengoMode === 'binary') { gengoEmojiCopy(str); return; }
   var ta = (gengoMode === 'text') ? gengoTxtEditor() : editor;
@@ -1676,8 +1507,8 @@ function gengoEmojiInsert(str) {
   ta.selectionStart = ta.selectionEnd = s + str.length;
   ta.focus();
   ta.dispatchEvent(new Event('input', { bubbles: true }));
-  /* Ver.20261209-02：2列目パネル表示になったので、挿入しても閉じずに
-     続けて入れられる（閉じるのは✖／Esc／😊再押し） */
+  
+
 }
 
 function gengoEmojiCopy(str) {
@@ -1701,12 +1532,6 @@ function gengoEmojiCopy(str) {
   }
 }
 
-/* 絵文字パレットの表示（Ver.20261209-02）：「❓ 使い方」と同じく
-   左メニューの隣の2列目パネル（#panelBody-emoji）に開くのが基本。
-   他の機能パネルが開いていたらそちらを閉じて、2列目は1つだけにする。
-   タイトルバーのドラッグで切り離すと浮動ウィンドウになり、その間は
-   2列目を他のパネルに明け渡す。「↩ パネルに戻す」で2列目へ戻る。
-   😊 絵文字ボタンは開閉トグル（開いているときにもう一度押すと閉じる） */
 function gengoEmojiPanel() { return document.getElementById('panelBody-emoji'); }
 function gengoEmojiCard() { return document.getElementById('emojiCard'); }
 function gengoEmojiIsFloating() {
@@ -1725,7 +1550,7 @@ function gengoEmojiSyncBtn() {
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 function gengoEmojiCloseOtherPanels() {
-  /* 表示中のモードで開いている機能パネルを閉じる（2列目は1つだけ） */
+  
   var act = Array.prototype.filter.call(document.querySelectorAll('.panel-head.active'),
     function (h) { return getComputedStyle(h).display !== 'none'; })[0];
   if (act) act.click();
@@ -1754,7 +1579,7 @@ function gengoEmojiClose() {
   var panel = gengoEmojiPanel(), card = gengoEmojiCard();
   if (panel) panel.style.display = 'none';
   if (card && card.classList.contains('emoji-floating')) {
-    /* 浮動ウィンドウを閉じたら、次回はパネル表示から始まるよう戻しておく */
+    
     card.classList.remove('emoji-floating');
     card.style.cssText = '';
     if (panel && card.parentNode !== panel) panel.appendChild(card);
@@ -1764,16 +1589,6 @@ function gengoEmojiClose() {
   gengoEmojiSyncBtn();
 }
 
-/* ================================================================
-   M-1. モード切替（Python／C／Web／Kotlin／テキスト／バイナリ）
-   Webモードまでの gengoSetMode／gengoApplyModeUI／saveTabs／
-   runFullCheck を、Kotlin とファイル系モード（テキスト／
-   バイナリ）にも対応する形に差し替えます。
-   ・Kotlin のタブ内容は専用キー pychecker_ktfiles で保持
-   ・テキスト／バイナリはエディタのタブを使わない「ファイル系
-     モード」。入るときは今のコードモードを覚えておき、コード
-     モードへ戻るときは、そのモードを経由して切り替えます
-   ================================================================ */
 var GENGO_KTFILES_KEY = 'pychecker_ktfiles';
 var GENGO_KTRIBBON_KEY = 'pychecker_ribbon_kt';
 var GENGO_TXTRIBBON_KEY = 'pychecker_ribbon_txt';
@@ -1788,8 +1603,8 @@ if (gengoTxtOpen !== 'txthelp') gengoTxtOpen = '';
 var gengoBinOpen = '';
 try { gengoBinOpen = localStorage.getItem(GENGO_BINRIBBON_KEY) || ''; } catch (e) {}
 if (gengoBinOpen !== 'binhelp') gengoBinOpen = '';
-var gengoTxtEnc = 'utf8';       // テキストモードで最後に使った文字コード
-var gengoFileBackMode = 'python'; // ファイル系モードから戻る先のコードモード
+var gengoTxtEnc = 'utf8';       
+var gengoFileBackMode = 'python'; 
 
 function gengoKtLoadState() {
   try {
@@ -1830,8 +1645,6 @@ function gengoBinApplyRibbon() {
   if (head) { head.setAttribute('aria-expanded', open ? 'true' : 'false'); head.classList.toggle('active', open); }
 }
 
-/* ファイル系モードで隠す、エディタまわりの要素の一覧
-   （元の表示状態を覚えておいて、コードモードで元に戻します） */
 var gengoFileHideEls = null;
 function gengoFileAreaEls() {
   if (gengoFileHideEls) return gengoFileHideEls;
@@ -1845,7 +1658,7 @@ function gengoFileAreaEls() {
   push(document.querySelector('.editor-wrap'));
   var cl = document.getElementById('completionList');
   push(cl);
-  if (cl) push(cl.nextElementSibling); // 入力補助の説明文
+  if (cl) push(cl.nextElementSibling); 
   document.querySelectorAll('h2.sec').forEach(function (h) {
     if (h.textContent.indexOf('チェック結果') >= 0) push(h);
   });
@@ -1863,7 +1676,7 @@ saveTabs = function () {
       localStorage.setItem(GENGO_KTFILES_KEY, JSON.stringify({ tabs: fileTabs, active: activeTab }));
     } catch (e) {}
   } else if (gengoMode === 'text' || gengoMode === 'binary') {
-    /* ファイル系モードでは、言語モードのタブは保存しません */
+    
   } else {
     gengoKtPrevSaveTabs();
   }
@@ -1917,14 +1730,14 @@ gengoSetMode = function (m) {
   var nextIsFile = (m === 'text' || m === 'binary');
   if (curIsFile) {
     if (nextIsFile) {
-      /* ファイル系モードどうしの移動（テキスト⇔バイナリ） */
+      
       gengoMode = m; window.__gengoMode = m;
       try { localStorage.setItem(GENGO_MODE_KEY, m); } catch (e) {}
       gengoApplyModeUI();
       return;
     }
-    /* コードモードへ戻る：覚えておいたモードの状態に戻してから、
-       必要なら目的のモードへ通常の切替を行う */
+    
+
     var back = gengoFileBackMode || 'python';
     gengoMode = back; window.__gengoMode = back;
     if (m === back) { gengoApplyModeUI(); runFullCheck(); return; }
@@ -1932,8 +1745,8 @@ gengoSetMode = function (m) {
     return;
   }
   if (nextIsFile) {
-    /* コードモード→ファイル系モード：今のタブを保存して移る
-       （タブの中身自体は切り替えず、そのまま残しておく） */
+    
+
     fileTabs[activeTab].code = editor.value;
     saveTabs();
     gengoFileBackMode = gengoMode;
@@ -1943,14 +1756,14 @@ gengoSetMode = function (m) {
     return;
   }
   if (m === 'kotlin' || gengoMode === 'kotlin') {
-    /* Webモードの切替手順に Kotlin を足したもの */
+    
     fileTabs[activeTab].code = editor.value;
     if (gengoMode === 'python') {
       gengoOrigSaveTabs();
       gengoPyTabs = fileTabs; gengoPyActive = activeTab;
       gengoPyRibbon = gengoCurrentPyRibbon();
     } else {
-      saveTabs(); /* この時点ではまだ元のモードなので、そのモードの保存先に書かれる */
+      saveTabs(); 
     }
     if (m === 'python') {
       fileTabs = gengoPyTabs || [{ name: 'python_program', code: '' }];
@@ -1983,15 +1796,10 @@ gengoSetMode = function (m) {
   gengoKtPrevSetMode(m);
 };
 
-/* ================================================================
-   M-2. 画面の配線（ボタン類）と初期化
-   ================================================================ */
-/* --- モード切替ボタン --- */
 document.getElementById('modeBtnKt').addEventListener('click', function () { gengoSetMode('kotlin'); });
 document.getElementById('modeBtnTxt').addEventListener('click', function () { gengoSetMode('text'); });
 document.getElementById('modeBtnBin').addEventListener('click', function () { gengoSetMode('binary'); });
 
-/* --- Kotlin のリボン見出し --- */
 document.querySelectorAll('[data-ktpanel-head]').forEach(function (head) {
   head.addEventListener('click', function () {
     var name = head.getAttribute('data-ktpanel-head');
@@ -2015,7 +1823,6 @@ document.querySelectorAll('[data-binpanel-head]').forEach(function (head) {
   });
 });
 
-/* --- Kotlin のサンプル一覧 --- */
 function gengoRenderKtSampleList() {
   var box = document.getElementById('ktSampleList');
   if (!box) return;
@@ -2035,7 +1842,6 @@ function gengoRenderKtSampleList() {
 }
 gengoRenderKtSampleList();
 
-/* --- Kotlin の編集ボタン --- */
 document.getElementById('btnKtCheck').addEventListener('click', function () { gengoKtRunCheck(); });
 document.getElementById('btnKtFix').addEventListener('click', function () {
   var before = editor.value;
@@ -2074,7 +1880,6 @@ document.getElementById('btnKtUndo').addEventListener('click', function () { doc
 document.getElementById('btnKtRedo').addEventListener('click', function () { document.getElementById('btnRedo').click(); });
 document.getElementById('btnKtReset').addEventListener('click', function () { document.getElementById('btnReset').click(); });
 
-/* --- テキストモードの配線 --- */
 document.getElementById('btnTxtOpen').addEventListener('click', function () {
   document.getElementById('txtFileInput').click();
 });
@@ -2102,7 +1907,7 @@ gengoTxtEditor().addEventListener('input', function () {
   gengoTxtUpdateStats();
   gengoTxtSaveState();
 });
-/* 行番号の帯のスクロール同期と、最初の描画（Ver.20261128-14） */
+
 gengoTxtEditor().addEventListener('scroll', function () { gengoTxtGutterSync(); });
 gengoTxtGutterRender();
 document.getElementById('btnTxtFind').addEventListener('click', function () { gengoTxtFindNext(); });
@@ -2114,7 +1919,6 @@ gengoTxtRestore();
 gengoTxtUpdateStats();
 gengoTxtHistReset();
 
-/* --- バイナリモードの配線 --- */
 document.getElementById('btnBinOpen').addEventListener('click', function () {
   document.getElementById('binFileInput').click();
 });
@@ -2137,7 +1941,7 @@ document.getElementById('binDump').addEventListener('click', function (e) {
     document.getElementById('binDump').focus();
   }
 });
-/* ダンプの上で16進のキーを打つと、選択中のバイトにそのまま書けます */
+
 var gengoBinNibble = '';
 document.getElementById('binDump').addEventListener('keydown', function (e) {
   if (!gengoBinData || gengoBinSel < 0) return;
@@ -2194,10 +1998,7 @@ document.getElementById('btnBinNextPage').addEventListener('click', function () 
   gengoBinPage++;
   gengoBinRenderDump();
 });
-/* 「🧭 アドレスへ移動」（Ver.20261128-05 で明確化）：
-   入力の解釈は、0x 付きか A〜F を含むものは16進数、それ以外は10進数。
-   範囲外はファイル末尾（最後のバイト）へ丸めて、その旨を表示します。
-   飛んだ先のバイトは選択状態（青いハイライト）になります */
+
 function gengoBinJumpAddress() {
   var v = document.getElementById('binGotoInput').value.trim();
   if (!gengoBinData || !gengoBinData.length) {
@@ -2265,9 +2066,6 @@ document.getElementById('btnBinSearchNext').addEventListener('click', function (
 document.getElementById('binPreviewEnc').addEventListener('change', function () { gengoBinRenderPreview(); });
 gengoBinRenderAll();
 
-/* --- ドラッグ＆ドロップ：ファイル系モードでは、そのモードの
-   読み込み方で開く（通常の drop は本文の読み込みになるため、
-   キャプチャ段階で先に処理します） --- */
 document.addEventListener('drop', function (e) {
   if (gengoMode !== 'text' && gengoMode !== 'binary') return;
   if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files[0]) return;
@@ -2278,7 +2076,6 @@ document.addEventListener('drop', function (e) {
   else gengoBinOpenFile(file);
 }, true);
 
-/* --- 絵文字パレットの配線（Ver.20261209-02：2列目パネル表示＋ドラッグ切り離し） --- */
 document.getElementById('btnEmoji').addEventListener('click', gengoEmojiOpen);
 document.getElementById('btnEmojiClose').addEventListener('click', gengoEmojiClose);
 document.getElementById('btnEmojiDock').addEventListener('click', gengoEmojiDock);
@@ -2286,8 +2083,7 @@ document.getElementById('emojiSearch').addEventListener('input', function () { g
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && gengoEmojiIsOpen()) gengoEmojiClose();
 });
-/* 他の機能パネルやモード切替で2列目を使うときは、パネル表示中の
-   絵文字パレットを閉じて場所を譲る（切り離した浮動ウィンドウはそのまま） */
+
 document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
   h.addEventListener('click', function () {
     var p = gengoEmojiPanel();
@@ -2295,12 +2091,6 @@ document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
   });
 });
 
-/* --- 絵文字パレットのドラッグ移動（Ver.20261209-01／-02） ---
-   タイトルバー（#emojiDragHead）をつかんで少し動かすと、2列目パネルから
-   切り離して浮動ウィンドウ（#emojiCard.emoji-floating）になり、好きな
-   場所へ動かせる。後ろのエディタもそのまま触れる。「↩ パネルに戻す」で
-   2列目へ戻り、✖／Esc／😊再押しで閉じると次回はパネル表示から始まる。
-   画面外へ出過ぎないよう、タイトルバーが必ず見える範囲に制限する */
 (function () {
   var card = document.getElementById('emojiCard');
   var head = document.getElementById('emojiDragHead');
@@ -2310,8 +2100,8 @@ document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
   var startX = 0, startY = 0, origLeft = 0, origTop = 0, origRect = null;
   function clampPos(left, top) {
     var w = card.offsetWidth || 320;
-    var minLeft = -(w - 120);              /* 右端120pxは必ず画面内に残す */
-    var maxLeft = window.innerWidth - 120; /* 左端120pxは必ず画面内に残す */
+    var minLeft = -(w - 120);              
+    var maxLeft = window.innerWidth - 120; 
     var maxTop = Math.max(0, window.innerHeight - 48);
     return {
       left: Math.min(Math.max(left, minLeft), Math.max(minLeft, maxLeft)),
@@ -2333,7 +2123,7 @@ document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
     applyPos(r.left, r.top);
     origLeft = parseFloat(card.style.left) || 0;
     origTop = parseFloat(card.style.top) || 0;
-    panel.style.display = 'none';   /* 2列目は他のパネルに明け渡す */
+    panel.style.display = 'none';   
     var dock = document.getElementById('btnEmojiDock');
     if (dock) dock.style.display = '';
     detached = true;
@@ -2355,7 +2145,7 @@ document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
     if (!dragging) return;
     var dx = e.clientX - startX, dy = e.clientY - startY;
     if (!detached) {
-      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;  /* クリックと区別 */
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;  
       detach();
     }
     applyPos(origLeft + dx, origTop + dy);
@@ -2373,8 +2163,6 @@ document.querySelectorAll('.panel-head, .mode-btn').forEach(function (h) {
   });
 })();
 
-/* --- マニュアル：今いるモードの編を先頭にする
-   （既存の処理の後に続けて動きます） --- */
 document.getElementById('btnManual').addEventListener('click', function () {
   var body = document.getElementById('manualBody');
   if (!body) return;
@@ -2387,10 +2175,6 @@ document.getElementById('btnManual').addEventListener('click', function () {
   if (cur && firstSec && cur !== firstSec) body.insertBefore(cur, firstSec);
 });
 
-/* 起動時：前回のモードが Kotlin／テキスト／バイナリだった場合は復元する
-   （C・Web 側の初期化は先に済んでいて、その時点では Python として
-   扱われています。ファイル系モードから復元した場合は、戻り先を
-   Python としておきます） */
 (function () {
   var saved = 'python';
   try { saved = localStorage.getItem(GENGO_MODE_KEY) || 'python'; } catch (e) {}

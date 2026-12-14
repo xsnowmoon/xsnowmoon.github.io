@@ -1,4 +1,4 @@
-/* Ver.20261204：左サイドバー＋ドロワーの制御（パネルの開閉に合わせた body クラス、閉じる／広げるボタン、自動高さの再計算） */
+
 (function () {
   var band = document.querySelector('.ribbon-band'); if (!band) return;
   var bar = document.createElement('div'); bar.className = 'drawer-bar';
@@ -9,15 +9,14 @@
   function refit() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (window.gengoRefit) window.gengoRefit(); }); }
   function sync() {
     var open = isOpen(); document.body.classList.toggle('panel-open', open);
-    /* 表示中のモードの active を拾う（他モードの active が残っているため） */
+    
     var act = Array.prototype.filter.call(document.querySelectorAll('.panel-head.active'), function (h) { return getComputedStyle(h).display !== 'none'; })[0];
-    /* Ver.20261209-02：絵文字パレットも2列目パネルの1つとして見出しを出す */
+    
     var ep = document.getElementById('panelBody-emoji');
     var emojiOpen = !!(ep && getComputedStyle(ep).display !== 'none');
     document.getElementById('drawerTitle').textContent = emojiOpen ? '😊 絵文字' : (act ? act.textContent.trim() : '');
-    /* Ver.20261209-01：資料系パネル（ボード対応・問題集・Webプレビュー）は
-       表や画面表示が主役なので、開いたら自動で広い幅にする。
-       メニュー系パネルは縦長の細い幅のまま（手動の「↔ 広げる」も可） */
+    
+
     var key = act ? (act.getAttribute('data-cpanel-head') || act.getAttribute('data-webpanel-head') || '') : '';
     document.body.classList.toggle('drawer-auto-wide', open && (key === 'board' || key === 'cprob' || key === 'webpreview'));
     refit();

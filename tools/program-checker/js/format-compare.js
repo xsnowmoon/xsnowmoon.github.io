@@ -1,29 +1,5 @@
-/* ================================================================
-   整形＆プログラム比較（Ver.20261201-01 で追加）
-   役割：全モード共通の「🧹 整形」（インデントと演算子の前後の空白を
-   そろえる）と「🔍 プログラム比較」（一番左のタブを親として、他の
-   タブと行単位で比べ、変更行に色を付けて一覧から飛べるようにする）。
-   ================================================================ */
-/* ================================================================
-整形（②）と比較（①）の中核ロジック（画面に依存しない純粋関数）
-Ver.20261201-01 で追加。
 
-・文字列リテラルとコメントの中身は絶対に変えません。まず行ごとに
-「コード／文字列／コメント」へ切り分け（スキャン）、コード部分
-だけをトークン単位で組み直します。
-・演算子の前後へ空白を入れ、行末の空白を消します。
-・インデントは、Python はブロック構造（行末のコロンと元の字下げ幅）
-から、C／Kotlin／JavaScript は波括弧の深さから付け直します。
 
-・行単位の LCS（最長共通部分列）で差分を取り、連続した変更を
-「変更／追加／削除」にまとめます。
-================================================================ */
-
-/* ---------- 行のスキャン：コード／文字列／コメントへ切り分け ---------- */
-/* st（状態）は行をまたぐ情報：{ block:ブロックコメント内か,
-tri:三重引用符の文字（Python／Kotlin）, tpl:テンプレート文字列内か}
-戻り値：{ segs:[{t:'code'|'str'|'com', s}], masked:コード以外を空白にした文字列,
-inert:行全体が文字列の続きでそのまま出すべきか} */
 function gengoScanLine(line, st, lang) {
 var segs = [], masked = '', i = 0, n = line.length;
 function push(t, txt) {
@@ -33,7 +9,7 @@ if (last && last.t === t && t === 'code') last.s += txt;
 else segs.push({ t: t, s: txt});
 masked += (t === 'code')? txt: txt.replace(/[^\n]/g, ' ');
 }
-/* 文字列・コメントの続きの行 */
+
 if (st.tri) {
 var q3 = st.tri + st.tri + st.tri;
 var e3 = line.indexOf(q3);
@@ -67,10 +43,10 @@ var ebc = line.indexOf('*/', i + 2);
 if (ebc < 0) { push('com', line.slice(i)); st.block = true; i = n; break;}
 push('com', line.slice(i, ebc + 2)); i = ebc + 2; continue;
 }
-/* 三重引用符（Python／Kotlin） */
+
 if ((lang === 'python' && (ch === '"' || ch === "'") && nx === ch && nx2 === ch) ||
 (lang === 'kotlin' && ch === '"' && nx === '"' && nx2 === '"')) {
-/* 接頭辞（r/b/f/u）を文字列側へ寄せる */
+
 var pm = codeBuf.match(/(^|[^A-Za-z0-9_.])([rRbBfFuU]{1,2})$/);
 var pre = '';
 if (lang === 'python' && pm) { pre = pm[2]; codeBuf = codeBuf.slice(0, codeBuf.length - pre.length);}
@@ -79,7 +55,7 @@ var close = line.indexOf(ch + ch + ch, i + 3);
 if (close < 0) { push('str', pre + line.slice(i)); st.tri = ch; i = n; break;}
 push('str', pre + line.slice(i, close + 3)); i = close + 3; continue;
 }
-/* 通常の文字列・文字リテラル */
+
 if (ch === '"' || ch === "'" || (ch!== "'" && ch === '`')) {
 var pm2 = codeBuf.match(/(^|[^A-Za-z0-9_.])([rRbBfFuU]{1,2})$/);
 var pre2 = '', raw = false;
@@ -98,7 +74,7 @@ i = n; break;
 }
 push('str', pre2 + line.slice(i, j + 1)); i = j + 1; continue;
 }
-/* JavaScript の正規表現リテラル /.../flags は文字列と同じく中身を変えない */
+
 if (lang === 'js' && ch === '/') {
 var cbr = codeBuf.replace(/\s+$/, ''), isRe = false;
 if (cbr === '') { var lsg = segs[segs.length - 1]; isRe = (!lsg || lsg.t === 'com');}
@@ -127,7 +103,6 @@ flushCode();
 return { segs: segs, masked: masked, inert: false};
 }
 
-/* ---------- コード部分の字句解析 ---------- */
 var GENGO_OPS = ['**=', '//=', '<<=', '>>=', '...', '**', '//', '==', '!=', '>=', '<=',
 '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '&&', '||', '++', '--', '->', '::', '<<', '>>'];
 function gengoLexCode(text) {
@@ -158,24 +133,22 @@ sp = false;
 return toks;
 }
 
-/* 演算子が「単項（前置）」かどうか：直前のトークンで判断します */
 function gengoIsUnaryCtx(t, prev) {
 if (!t || t.k!== 'op') return false;
 if (t.s!== '+' && t.s!== '-' && t.s!== '*' && t.s!== '&' && t.s!== '!' && t.s!== '~' && t.s!== '**') return false;
 if (!prev) return true;
 if (prev.k === 'op') return true;
 if (prev.s === '(' || prev.s === '[' || prev.s === '{' || prev.s === ',' || prev.s === ';') return true;
-if (prev.s === ':' || prev.s === '?') return true; /* 辞書の値・スライス・三項演算子の直後（例 {"a": -1}、x[:-1]、c ? -1 : 1） */
+if (prev.s === ':' || prev.s === '?') return true; 
 if (prev.k === 'w' && /^(return|case|else|and|or|not|in|is|if|elif|while|yield|lambda|assert|print)$/.test(prev.s) && prev.s !== 'print') return true;
 return false;
 }
 var GENGO_C_TYPES = { 'int': 1, 'char': 1, 'float': 1, 'double': 1, 'long': 1, 'short': 1, 'unsigned': 1, 'signed': 1, 'void': 1, 'bool': 1, 'size_t': 1, 'struct': 1, 'enum': 1, 'const': 1 };
 var GENGO_KW_PAREN = { 'if': 1, 'for': 1, 'while': 1, 'switch': 1, 'catch': 1, 'elif': 1, 'with': 1, 'when': 1, 'sizeof': 1};
 
-/* トークン列を、空白を整えて1行へ組み直します */
 function gengoJoinTokens(toks, lang) {
 var out = '', prev = null, prevUnary = false;
-/* --- 下準備1（C）：キャスト `(int)` の閉じ括弧に印を付ける（直後の * & - は単項） --- */
+
 if (lang === 'c') {
 var cst = [];
 for (var ci = 0; ci < toks.length; ci++) {
@@ -191,7 +164,7 @@ if (allTy && (!cb || cb.k !== 'w' || cb.s === 'return' || cb.s === 'case')) toks
 }
 }
 }
-/* --- 下準備2（Kotlin）：ジェネリクスの < > に印を付ける（比較演算子と区別） --- */
+
 if (lang === 'kotlin') {
 for (var gi = 0; gi < toks.length; gi++) {
 var gt = toks[gi];
@@ -217,7 +190,7 @@ if (gd === 0 && gj > gi) { gclose = gj; break;}
 if (gclose > 0 && gpd === 0) { gt.gen = 'open'; toks[gclose].gen = 'close';}
 }
 }
-var pstack = []; /* Python：丸括弧の中でキーワード引数の = を判定 */
+var pstack = []; 
 for (var idx = 0; idx < toks.length; idx++) {
 var t = toks[idx];
 t.tightEq = (lang === 'python' && t.k === 'op' && t.s === '=' && pstack.length > 0 && !pstack[pstack.length - 1].annot);
@@ -227,8 +200,8 @@ if (!unary && lang === 'c' && (t.s === '*' || t.s === '&') && prev && prev.k ===
 if (prev) {
 var space = false;
 if (t.k === 'com') space = true;
-else if (t.tightEq || prev.tightEq) space = false; /* Python のキーワード引数 f(a=1) */
-else if (t.gen === 'open') space = (prev.s === 'fun'); /* listOf<Int> は詰め、fun <T> は空ける */
+else if (t.tightEq || prev.tightEq) space = false; 
+else if (t.gen === 'open') space = (prev.s === 'fun'); 
 else if (prev.gen === 'open' || t.gen === 'close') space = false;
 else if (prev.gen === 'close' && (t.s === '(' || t.s === '::')) space = false;
 else if (t.s === ')' || t.s === ']') space = false;
@@ -251,11 +224,11 @@ else if (lang === 'python' && (prev.s === '{' || t.s === '}')) space = false;
 else if (lang!== 'python' && t.s === '{') space =!(prev.s === '(' || prev.s === '[' || prev.s === '{');
 else if (lang!== 'python' && prev.s === '{') space = (t.s!== '}');
 else if (lang!== 'python' && t.s === '}') space = (prev.s!== '{');
-else if (lang!== 'python' && prev.s === '}' && t.k === 'w') space = true; /* }else → } else */
-else if (prev.k === 'op' &&!prevUnary) space = true; /* 二項演算子の後 */
-else if (t.k === 'op' &&!unary) space = true; /* 二項演算子の前 */
-else if (prev.k === 'op' && prevUnary) space = false; /* 単項演算子の直後 */
-else if (t.k === 'op' && unary) space = (prev.k === 'w'); /* return -1 など */
+else if (lang!== 'python' && prev.s === '}' && t.k === 'w') space = true; 
+else if (prev.k === 'op' &&!prevUnary) space = true; 
+else if (t.k === 'op' &&!unary) space = true; 
+else if (prev.k === 'op' && prevUnary) space = false; 
+else if (t.k === 'op' && unary) space = (prev.k === 'w'); 
 else space = t.sp;
 if (space) out += ' ';
 }
@@ -272,7 +245,6 @@ prev = t;
 return out;
 }
 
-/* 1行ぶん：切り分け→コード部分だけ空白を整える */
 function gengoSpaceLine(scanned, lang) {
 var toks = [];
 for (var i = 0; i < scanned.segs.length; i++) {
@@ -301,7 +273,6 @@ else if (masked[i] === close) d--;
 return d;
 }
 
-/* ---------- 整形の本体 ---------- */
 function gengoFormatCode(code, lang, indentOnly) {
 var lines = String(code).split('\n');
 var st = { block: false, tri: null, tpl: false};
@@ -349,7 +320,7 @@ var raw2 = lines[i];
 if (raw2.trim() === '') { out.push(''); continue;}
 if (sc.inert) { out.push(raw2.replace(/\s+$/, '')); continue;}
 var stripped2 = sc.masked.trim();
-if (/^#/.test(stripped2)) { out.push(raw2.trim()); continue;} /* プリプロセッサ行は中身を変えず字下げなし */
+if (/^#/.test(stripped2)) { out.push(raw2.trim()); continue;} 
 var startsCloseBrace = stripped2.charAt(0) === '}';
 var startsCloser = /^[\)\]]/.test(stripped2);
 var lv = depth - (startsCloseBrace? 1: 0);
@@ -363,9 +334,6 @@ out.push(' '.repeat(lv * 4) + (indentOnly ? raw2.trim() : gengoSpaceLine(sc, lan
 return out.join('\n');
 }
 
-/* 自動訂正のあとに、インデント（字下げ）と文字の隙間（空白）をそろえる
-   （Ver.20261204 で字下げを追加、Ver.20261204-04 で空白も対象に拡張）。
-   r は { code, log }。中身（空白以外）は変えません。整形できない場合は何もしません */
 function gengoWithFormat(r, lang) {
   try {
     var indented = (lang === 'web' && typeof gengoWebFormat === 'function') ? gengoWebFormat(r.code) : gengoFormatCode(r.code, lang, true);
@@ -381,9 +349,6 @@ function gengoWithFormat(r, lang) {
   return r;
 }
 
-/* ---------- 比較：行単位 LCS diff ---------- */
-/* 戻り値：{ entries:[{type:'chg'|'add'|'del', parentLine, targetLine, parentText, targetText}],
-bands:{ parent:{行番号:クラス名}, target:{行番号:クラス名}}} */
 function gengoDiffLines(aLines, bLines) {
 var a = aLines, b = bLines, n = a.length, m = b.length, ops = [];
 var tooBig = (n + 1) * (m + 1) > 2500000;
@@ -405,7 +370,7 @@ else { ops.push({ t: 'add', bi: y}); y++;}
 while (x < n) { ops.push({ t: 'del', ai: x}); x++;}
 while (y < m) { ops.push({ t: 'add', bi: y}); y++;}
 } else {
-/* 大きすぎる場合は集合ベースの簡易比較（順序の情報は粗くなります） */
+
 var inB = {}, inA = {}, k3;
 for (k3 = 0; k3 < m; k3++) inB[b[k3]] = true;
 for (k3 = 0; k3 < n; k3++) inA[a[k3]] = true;
@@ -418,7 +383,7 @@ var addOps = [];
 for (var y2 = 0; y2 < m; y2++) if (!inA[b[y2]]) addOps.push({ t: 'add', bi: y2});
 ops = ops.concat(addOps);
 }
-/* 連続した変更ブロックを、変更／追加／削除へまとめる */
+
 var entries = [], bandsP = {}, bandsT = {}, p = 0;
 while (p < ops.length) {
 if (ops[p].t === 'eq') { p++; continue;}
@@ -444,14 +409,6 @@ bandsT[adds[k2] + 1] = 'diff-add';
 return { entries: entries, bands: { parent: bandsP, target: bandsT}};
 }
 
-/* ================================================================
-   整形＆プログラム比較の画面配線（Ver.20261201-01）
-   ・🧹 整形ボタン：表示中のコードを整形します（Webモードは
-     gengoWebCorrect（字下げ＋CSS／JSの空白そろえ）に任せます。
-     Ver.20261204-04 で変更）。
-   ・🔍 プログラム比較：一番左のタブ（親）と選んだタブを比べ、
-     変更行に色を付け、一覧から行番号へ飛べるようにします。
-   ================================================================ */
 (function () {
   var editorEl = document.getElementById('editor');
   var backdropEl = document.getElementById('backdrop');
@@ -466,7 +423,7 @@ return { entries: entries, bands: { parent: bandsP, target: bandsT}};
   function mode() { return window.__gengoMode || 'python'; }
   function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-  /* ---------- 指定行へ移動（既存の🧭行へ移動と同じやり方） ---------- */
+  
   function gotoLine(n) {
     var lines = editorEl.value.split('\n');
     var total = lines.length;
@@ -480,7 +437,7 @@ return { entries: entries, bands: { parent: bandsP, target: bandsT}};
     editorEl.scrollTop = Math.max(0, (n - 3) * lh);
   }
 
-  /* ---------- ② 整形 ---------- */
+  
   document.getElementById('btnFormat').addEventListener('click', function () {
     var m = mode();
     if (m === 'text' || m === 'binary') return;
@@ -501,8 +458,8 @@ return { entries: entries, bands: { parent: bandsP, target: bandsT}};
     cmpInfo.textContent = '🧹 整形しました（インデントと演算子の前後の空白をそろえました）。';
   });
 
-  /* ---------- ① 比較 ---------- */
-  var cmpState = null; /* { target, entries, pos, bands } */
+  
+  var cmpState = null; 
 
   function syncActiveTab() {
     if (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) fileTabs[activeTab].code = editorEl.value;
@@ -619,7 +576,7 @@ return { entries: entries, bands: { parent: bandsP, target: bandsT}};
   });
   document.getElementById('btnCmpClear').addEventListener('click', function () { clearCompare(true); });
 
-  /* コードが編集されたら、古い比較結果は消します */
+  
   editorEl.addEventListener('input', function () {
     if (cmpState) {
       cmpState = null;
@@ -628,8 +585,8 @@ return { entries: entries, bands: { parent: bandsP, target: bandsT}};
     }
   });
 
-  /* テキスト／バイナリモードでは、この行と比較パネルを隠します
-     （既存の🧭行へ移動と同じやり方で gengoApplyModeUI を包みます） */
+  
+
   function applyVis() {
     var hide = (mode() === 'text' || mode() === 'binary');
     var row = document.getElementById('fmtCmpRow');

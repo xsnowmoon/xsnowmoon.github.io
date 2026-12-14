@@ -1,4 +1,4 @@
-/* Ver.20261204：インデントの縦線。描き直し（renderEditor）のあとに、各行の字下げ桁数を --ind に入れるだけ */
+
 (function () {
   var KEY = 'gengo_indent_guides', on = true;
   try { if (localStorage.getItem(KEY) === '0') on = false; } catch (e) {}

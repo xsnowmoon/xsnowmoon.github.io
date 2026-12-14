@@ -1,30 +1,13 @@
-/* ============================================================
-   C言語モード：Ver.20261128-01 で追加
-   役割：タイトルバーの「Python／C言語」切替で、C言語用の
-   チェック・自動訂正・📖解説・入力補助・サンプル集・ボード対応を
-   提供します。Pythonモードの部品（エディタ・タブ・履歴・結果欄）を
-   そのまま共用し、モードごとにタブの内容を別々に保持します。
-   チェックの合格条件は、検証用に用意したCのサンプル
-   244件すべてに赤・黄の指摘がゼロであることです。
-   Visual Studio の作法として、scanf 等を使う場合は先頭に
-   #define _CRT_SECURE_NO_WARNINGS を書くことを「情報」として
-   案内します（赤・黄の指摘には数えません）。
-   ============================================================ */
+
+
 "use strict";
 
-/* ================================================================
-   C-1. 字句スキャナ
-   コード全体を1文字ずつ読み、コメントと文字列・文字リテラルの
-   中身を取り除いた「骨格（skel）」と、コメントだけを取り除いた
-   文章（nc：printf/scanf の解析用）を、行ごとに作ります。
-   あわせて、閉じていない文字列・文字・コメントも検出します。
-   ================================================================ */
 function gengoCScan(code) {
-  if (code.charCodeAt(0) === 0xFEFF) code = code.slice(1); // BOMは読み飛ばす
+  if (code.charCodeAt(0) === 0xFEFF) code = code.slice(1); 
   var rawLines = code.split('\n');
   var skelLines = [], ncLines = [], blockStart = [];
   var lexErrors = [];
-  var state = 'code'; // code | line | block | str | chr
+  var state = 'code'; 
   var blockStartLine = 0;
   var skel = '', nc = '';
   for (var li = 0; li < rawLines.length; li++) {
@@ -48,7 +31,7 @@ function gengoCScan(code) {
         if (c === q) { skel += q; nc += c; state = 'code'; i++; continue; }
         nc += c; i++; continue;
       }
-      /* 通常のコード */
+      
       if (c === '/' && n === '/') { state = 'line'; nc += ' '; i = line.length; break; }
       if (c === '/' && n === '*') { state = 'block'; blockStartLine = li + 1; nc += ' '; i += 2; continue; }
       if (c === '"') { skel += '"'; nc += c; state = 'str'; i++; continue; }
@@ -79,7 +62,6 @@ function gengoCScan(code) {
   return { skelLines: skelLines, ncLines: ncLines, blockStart: blockStart, lexErrors: lexErrors };
 }
 
-/* 行ごとのカッコの深さ（行頭時点）を数えます */
 function gengoCDepths(skelLines) {
   var startP = [], startB = [], startBr = [];
   var p = 0, b = 0, br = 0;
@@ -97,7 +79,6 @@ function gengoCDepths(skelLines) {
   return { paren: startP, brack: startB, brace: startBr };
 }
 
-/* 文字列の位置→行番号の変換表を作ります */
 function gengoCLineStarts(lines) {
   var starts = [0];
   for (var i = 0; i < lines.length; i++) starts.push(starts[i] + lines[i].length + 1);
@@ -109,7 +90,6 @@ function gengoCLineOf(starts, idx) {
   return lo + 1;
 }
 
-/* 対応する閉じカッコの位置を探します（骨格テキスト用） */
 function gengoCMatchDelim(text, openIdx, open, close) {
   var depth = 0;
   for (var i = openIdx; i < text.length; i++) {
@@ -119,7 +99,6 @@ function gengoCMatchDelim(text, openIdx, open, close) {
   return -1;
 }
 
-/* カンマ区切りの分割（カッコ・波カッコの中のカンマは区切らない） */
 function gengoCSplitTop(text) {
   var out = [], depth = 0, cur = '';
   var state = 'code';
@@ -142,8 +121,6 @@ function gengoCSplitTop(text) {
   return out;
 }
 
-/* 関数呼び出しの引数を取り出します（nc テキスト用）。
-   openIdx は '(' の位置。戻り値は {args:[...], end:位置} か null */
 function gengoCParseArgs(text, openIdx) {
   var depth = 0, state = 'code', start = openIdx + 1;
   for (var i = openIdx; i < text.length; i++) {
@@ -167,15 +144,12 @@ function gengoCParseArgs(text, openIdx) {
   return null;
 }
 
-/* 文字列リテラルの中身だけを取り出します（連結リテラル対応）。
-   リテラル以外の物が混ざっていたら null（判定しない） */
 function gengoCLiteralText(arg) {
   var lits = [], rest = arg.replace(/"((?:\\.|[^"\\])*)"/g, function (_, c) { lits.push(c); return ''; });
   if (!lits.length || rest.trim() !== '') return null;
   return lits.join('');
 }
 
-/* printf 書式が必要とする引数の数（数えられなければ -1） */
 function gengoCPrintfNeed(fmt) {
   var need = 0, i = 0;
   while (i < fmt.length) {
@@ -199,7 +173,6 @@ function gengoCPrintfNeed(fmt) {
   return need;
 }
 
-/* scanf 書式の変換指定の一覧（[{suppressed}]、数えられなければ null） */
 function gengoCScanfSpecs(fmt) {
   var specs = [], i = 0;
   while (i < fmt.length) {
@@ -218,7 +191,7 @@ function gengoCScanfSpecs(fmt) {
       while (j < fmt.length && fmt[j] !== ']') j++;
       if (j >= fmt.length) return null;
       j++;
-      conv = 's'; // 読み込み先は文字列として扱う
+      conv = 's'; 
     } else if (!conv || 'diuoxXfFeEgGaAcsp'.indexOf(conv) < 0) return null;
     else j++;
     specs.push({ suppressed: suppressed, conv: conv });
@@ -227,15 +200,13 @@ function gengoCScanfSpecs(fmt) {
   return specs;
 }
 
-/* 変数の宣言を集めて、名前→種類（scalar/array/pointer）の表を作ります。
-   scanf の & 忘れ判定に使います（分からない名前は判定しません） */
 function gengoCDeclMap(skelText) {
   var map = {};
   function regDeclarators(listText) {
     gengoCSplitTop(listText).forEach(function (piece) {
       var eq = piece.indexOf('=');
       var head = (eq >= 0 ? piece.slice(0, eq) : piece).trim();
-      if (!head || head.indexOf('(') >= 0) return; // 関数宣言などは除く
+      if (!head || head.indexOf('(') >= 0) return; 
       var m = head.match(/^[*\s]*([A-Za-z_]\w*)/);
       if (!m) return;
       var name = m[1];
@@ -249,7 +220,7 @@ function gengoCDeclMap(skelText) {
   var declRe = new RegExp('(^|[;{}()])\\s*(?:const\\s+|static\\s+|extern\\s+|register\\s+|volatile\\s+)*(?:' + type + ')\\s+([^;{}]*);', 'g');
   var m;
   while ((m = declRe.exec(skelText))) regDeclarators(m[2]);
-  /* 関数定義の引数も変数として登録する */
+  
   var fnRe = /(?:^|[;{}])\s*[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\(([^()]*)\)\s*\{/g;
   while ((m = fnRe.exec(skelText))) {
     if (/^(if|for|while|switch|return|sizeof)$/.test(m[1])) continue;
@@ -266,12 +237,6 @@ function gengoCDeclMap(skelText) {
   return map;
 }
 
-/* ================================================================
-   C-2. チェック本体
-   戻り値： {issues:[{line, level, kind, title, hint, srcline?}], infos:[...]}
-   issues は赤（err）・黄（warn）。infos は Visual Studio 作法の
-   案内で、赤・黄には数えません。
-   ================================================================ */
 function gengoCCheck(code) {
   var issues = [], infos = [];
   if (!code || !code.trim()) return { issues: issues, infos: infos };
@@ -290,12 +255,12 @@ function gengoCCheck(code) {
     issues.push(o);
   }
 
-  /* --- 字句エラー（閉じていない文字列・文字・コメント） --- */
+  
   scan.lexErrors.forEach(function (e) { issues.push(e); });
   var lexErrLines = {};
   scan.lexErrors.forEach(function (e) { lexErrLines[e.line] = true; });
 
-  /* --- プリプロセッサ行と、その継続行を印付け --- */
+  
   var isPre = [], preCont = false;
   for (var i = 0; i < skel.length; i++) {
     var rawT = rawLines[i].trim();
@@ -304,7 +269,7 @@ function gengoCCheck(code) {
     preCont = isP && /\\\s*$/.test(rawLines[i]);
   }
 
-  /* --- 赤：全角文字・全角記号の混入（コード部分だけ） --- */
+  
   var fwRe = /[\uFF01-\uFF5E\u3000]/;
   for (i = 0; i < skel.length; i++) {
     var fm = skel[i].match(fwRe);
@@ -318,7 +283,7 @@ function gengoCCheck(code) {
     }
   }
 
-  /* --- 赤：#include の < > 忘れ --- */
+  
   for (i = 0; i < rawLines.length; i++) {
     var im = rawLines[i].trim().match(/^#\s*include\b(.*)$/);
     if (!im) continue;
@@ -338,7 +303,7 @@ function gengoCCheck(code) {
     }
   }
 
-  /* --- 赤：カッコの対応（全体を通して数える） --- */
+  
   (function () {
     var stack = [];
     var pairs = { ')': '(', ']': '[', '}': '{' };
@@ -370,7 +335,7 @@ function gengoCCheck(code) {
     }
   })();
 
-  /* --- 黄：if／for／while の直後の余計な「；」と、条件の中の「=」 --- */
+  
   function headerInfo(line) {
     var m = line.match(/^\s*(else\s+if|if|for|while)\b/);
     if (!m) return null;
@@ -391,9 +356,9 @@ function gengoCCheck(code) {
         '「；」だけの文（空文）があると、' + hi.kw + ' の効き目がそこで切れてしまいます。次のブロックは条件と関係なく実行されます。本当に必要でなければ消してください。',
         rawLines[i]);
     }
-    /* 注：本体が空の繰り返し（次の行に「；」だけを書く形）は、文字列コピーや
-       番兵探索などでも使う正しい書き方なので、指摘しません */
-    /* 条件の中の「=」（代入と比較の間違い）。for は対象外 */
+    
+
+    
     if (hi.kw === 'if' || hi.kw === 'else if' || hi.kw === 'while') {
       var cond = hi.cond, d = 0, eqPos = -1, hasCmp = false;
       for (var ci2 = 0; ci2 < cond.length; ci2++) {
@@ -419,7 +384,7 @@ function gengoCCheck(code) {
     }
   }
 
-  /* --- 黄：switch の break 忘れ --- */
+  
   (function () {
     var re = /\bswitch\s*\(/g, m;
     while ((m = re.exec(skelText))) {
@@ -454,10 +419,9 @@ function gengoCCheck(code) {
       }
       for (var li2 = 0; li2 < labels.length - 1; li2++) {
         var seg = skelText.slice(labels[li2].colon + 1, labels[li2 + 1].start);
-        if (seg.trim() === '') continue; // ラベルを重ねただけなら落ちない
-        /* 深さを数えながら break / return / goto と文の数を探す。
-           文が1つだけの case は、グループ化のための意図的なフォールスルー
-           （switch の動作確認リストなど）とみなして指摘しない */
+        if (seg.trim() === '') continue; 
+        
+
         var dd = 0, hasExit = false, stmts = 0;
         for (var si = 0; si < seg.length; si++) {
           var sc = seg[si];
@@ -480,7 +444,7 @@ function gengoCCheck(code) {
     }
   })();
 
-  /* --- 赤：セミコロン忘れ（無理のない範囲） --- */
+  
   for (i = 0; i < skel.length; i++) {
     if (isPre[i]) continue;
     var t = skel[i].trim();
@@ -493,7 +457,7 @@ function gengoCCheck(code) {
     if (/(\+\+|--)$/.test(t)) endsOp = false;
     if (endsOp) continue;
     if (depths.paren[i] > 0 || depths.brack[i] > 0) continue;
-    /* 次のコード行を探す */
+    
     var nxt = null;
     for (var ni = i + 1; ni < skel.length; ni++) { if (skel[ni].trim() !== '') { nxt = skel[ni].trim(); break; } }
     if (nxt !== null) {
@@ -506,7 +470,7 @@ function gengoCCheck(code) {
       rawLines[i]);
   }
 
-  /* --- 黄：printf の書式と引数の数／scanf の & 忘れ --- */
+  
   var declMap = gengoCDeclMap(skelText);
   (function () {
     var callRe = /\b(printf|fprintf|sprintf|snprintf|scanf|fscanf|sscanf)\s*\(/g, m;
@@ -523,7 +487,7 @@ function gengoCCheck(code) {
         var need = gengoCPrintfNeed(fmt);
         if (need < 0) continue;
         var given = parsed.args.length - fmtIdx[name] - 1;
-        /* 値が余る分には動作するので、足りない場合だけ指摘する */
+        
         if (need > given) {
           push(line, 'warn', 'c-printfargs',
             name + ' の書式に対して引数が足りません',
@@ -557,7 +521,7 @@ function gengoCCheck(code) {
             continue;
           }
           if (/^[A-Za-z_]\w*\s*\[/.test(a) && specs[si2].conv !== 's') {
-            /* %s で s[i] のような形（文字列の配列の要素）は、そのままポインタになるので対象外 */
+            
             push(line, 'warn', 'c-scanfamp',
               name + ' の引数に & がありません',
               '配列の要素に読み込むときも、前に & を付けます（例：&' + a.replace(/\s+/g, '') + '）。',
@@ -568,7 +532,7 @@ function gengoCCheck(code) {
     }
   })();
 
-  /* --- 情報：Visual Studio の scanf 作法（赤・黄には数えない） --- */
+  
   if (/\b(scanf|fscanf|sscanf|gets|strcpy|strcat|sprintf)\s*\(/.test(skelText) &&
       src.indexOf('_CRT_SECURE_NO_WARNINGS') < 0) {
     infos.push({
@@ -577,7 +541,7 @@ function gengoCCheck(code) {
     });
   }
 
-  /* 記号・見間違えやすい文字の共通チェック（; : ' " , . 1 l | 0 O \ など） */
+  
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(src, 'c').forEach(function (pi) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;

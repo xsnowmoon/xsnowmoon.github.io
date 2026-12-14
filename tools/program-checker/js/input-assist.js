@@ -1,20 +1,11 @@
-/* ============================================================
-   入力補助（候補表示）：Ver.20261127-03 で追加
-   役割：エディタでコードを手入力している途中、カーソル直前の単語の
-   前方一致で候補をエディタの下に表示し、選ぶとその単語で入力中の
-   部分を置き換えます。候補には分類と短い日本語説明が付きます。
-   「補助表示」ボタンで ON／OFF を切り替えでき、設定は
-   localStorage（pychecker_completion）に保存されます。
-   既存の入力ハンドラ（自動チェック・戻る/進む履歴・タブ保存）には
-   触れず、'input' イベントへ相乗りするだけの追加実装です。
-   ============================================================ */
+
+
 (function () {
   "use strict";
-  /* 候補データ：[単語, 分類, 短い日本語説明]
-     「用語」は Python 公式用語集（https://docs.python.org/ja/3/glossary.html）の
-     見出し語（英語）を中心に収録しています。 */
+  
+
   var COMPLETION_DATA = [
-    /* ---- 用語（公式用語集） ---- */
+    
     ['annotation', '用語', 'アノテーション：変数や引数・戻り値に付ける型などの注釈'],
     ['argument', '用語', '実引数：関数を呼び出すときに渡す値'],
     ['attribute', '用語', '属性：オブジェクトに属する値（obj.x の x）'],
@@ -63,7 +54,7 @@
     ['subscript', '用語', '添字：[ ] の中に書く要素の指定'],
     ['t-string', '用語', 't文字列：t"..." と書くテンプレート文字列（3.14〜）'],
     ['token', '用語', 'トークン：字句解析で生まれるソースコードの最小単位'],
-    /* ---- キーワード ---- */
+    
     ['False', 'キーワード', '偽を表す真偽値'],
     ['None', 'キーワード', '値がないことを表す'],
     ['True', 'キーワード', '真を表す真偽値'],
@@ -99,7 +90,7 @@
     ['while', 'キーワード', '条件が真の間繰り返す'],
     ['with', 'キーワード', '後片付け付きで使う（ファイルなど）'],
     ['yield', 'キーワード', 'ジェネレータで値を1つ返す'],
-    /* ---- 組み込み関数 ---- */
+    
     ['abs', '関数', '絶対値を返す'],
     ['all', '関数', 'すべて真なら True を返す'],
     ['any', '関数', 'どれか1つでも真なら True を返す'],
@@ -144,7 +135,7 @@
     ['super', '関数', '親クラスを参照する'],
     ['vars', '関数', '属性の辞書を返す'],
     ['zip', '関数', '複数の並びを組にして取り出す'],
-    /* ---- 型 ---- */
+    
     ['bool', '型', '真偽値の型（True／False）'],
     ['bytearray', '型', '変更できるバイト列の型'],
     ['bytes', '型', 'バイト列の型'],
@@ -161,7 +152,7 @@
     ['str', '型', '文字列の型'],
     ['tuple', '型', 'タプルの型（変更できない並び）'],
     ['type', '型', '型そのものを表す型'],
-    /* ---- 例外 ---- */
+    
     ['AttributeError', '例外', '属性がないときに起きる'],
     ['Exception', '例外', '全ての例外のもとになる型'],
     ['FileNotFoundError', '例外', 'ファイルが見つからないときに起きる'],
@@ -182,7 +173,7 @@
     ['UnicodeError', '例外', '文字コードの変換に失敗したときに起きる'],
     ['ValueError', '例外', '値が不適切なときに起きる'],
     ['ZeroDivisionError', '例外', '0で割ったときに起きる'],
-    /* ---- モジュール（標準ライブラリ） ---- */
+    
     ['asyncio', 'モジュール', '非同期処理のための標準ライブラリ'],
     ['collections', 'モジュール', '便利なコンテナ（Counter・defaultdict など）'],
     ['copy', 'モジュール', 'オブジェクトのコピーを作る'],
@@ -206,7 +197,7 @@
     ['time', 'モジュール', '時刻の取得や待機（sleep）'],
     ['typing', 'モジュール', '型ヒントのための道具'],
     ['urllib', 'モジュール', 'ネットワーク通信（URLを開く）'],
-    /* ---- 特殊メソッド ---- */
+    
     ['__add__', '特殊メソッド', '+ の計算を決める'],
     ['__bool__', '特殊メソッド', '真偽値への変換を決める'],
     ['__call__', '特殊メソッド', '() で呼び出したときの動作を決める'],
@@ -230,7 +221,7 @@
     ['__str__', '特殊メソッド', '表示用の文字列を決める'],
     ['__sub__', '特殊メソッド', '- の計算を決める'],
     ['__truediv__', '特殊メソッド', '/ の計算を決める'],
-    /* ---- ツール専用関数 ---- */
+    
     ['api_get', '専用', 'APIからデータを取る（await を付けて使う・このツール専用）'],
     ['save_csv', '専用', 'CSVファイルを保存する（このツール専用）'],
     ['save_excel', '専用', 'Excelファイルを保存する（このツール専用）'],
@@ -248,16 +239,16 @@
 
   var LS_KEY = 'pychecker_completion';
   var enabled = true;
-  try { enabled = localStorage.getItem(LS_KEY) !== 'off'; } catch (e) { /* 保存が使えない環境では初期値ON */ }
-  var current = [];   // 表示中の候補
-  var sel = 0;        // 選択中の候補の位置
-  var suppress = false; // 挿入直後の input では候補を出し直さない
+  try { enabled = localStorage.getItem(LS_KEY) !== 'off'; } catch (e) {  }
+  var current = [];   
+  var sel = 0;        
+  var suppress = false; 
 
   function renderBtn() { btn.textContent = '補助表示：' + (enabled ? 'ON' : 'OFF'); }
   function hide() { current = []; listEl.style.display = 'none'; listEl.innerHTML = ''; }
   function isShown() { return listEl.style.display !== 'none' && current.length > 0; }
 
-  /* カーソル直前の単語（[A-Za-z_] で始まる部分）を取り出します */
+  
   function currentWord() {
     var pos = editor.selectionStart;
     if (pos == null) return null;
@@ -268,7 +259,7 @@
     return { word: w, start: s, end: pos };
   }
 
-  /* 前方一致する候補を最大12件（完全一致した単語自身は除く） */
+  
   function matches(prefix) {
     var p = prefix.toLowerCase();
     var out = [];
@@ -298,7 +289,7 @@
       var c = document.createElement('span'); c.className = 'cmp-cat'; c.textContent = item[1];
       var d = document.createElement('span'); d.className = 'cmp-desc'; d.textContent = item[2];
       row.appendChild(w); row.appendChild(c); row.appendChild(d);
-      /* click だとエディタの blur が先に起きるため、mousedown で受けます */
+      
       row.addEventListener('mousedown', function (ev) { ev.preventDefault(); confirm(item); });
       row.addEventListener('mousemove', function () { if (sel !== idx) { sel = idx; markSel(); } });
       listEl.appendChild(row);
@@ -318,7 +309,7 @@
     render();
   }
 
-  /* 候補で入力中の単語を置き換え、既存の自動チェックが走るよう input を発火します */
+  
   function confirm(item) {
     var cw = currentWord();
     if (!cw) { hide(); return; }
@@ -336,7 +327,7 @@
   editor.addEventListener('click', refresh);
   editor.addEventListener('blur', function () { setTimeout(hide, 150); });
   editor.addEventListener('keydown', function (e) {
-    if (window.__gengoMode !== 'python' || !enabled || !isShown()) return; // 候補が出ているときだけキーを横取りします
+    if (window.__gengoMode !== 'python' || !enabled || !isShown()) return; 
     if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, current.length - 1); markSel(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); markSel(); }
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); confirm(current[sel]); }
@@ -345,7 +336,7 @@
 
   btn.addEventListener('click', function () {
     enabled = !enabled;
-    try { localStorage.setItem(LS_KEY, enabled ? 'on' : 'off'); } catch (e) { /* 保存できなくても切替自体は有効 */ }
+    try { localStorage.setItem(LS_KEY, enabled ? 'on' : 'off'); } catch (e) {  }
     renderBtn();
     if (!enabled) hide(); else refresh();
   });

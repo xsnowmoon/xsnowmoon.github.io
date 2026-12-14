@@ -1,20 +1,12 @@
-/* ================================================================
-   記号・見間違えやすい文字の共通チェック（Ver.20261210-12）
-   ; : ' " , . 1 l | I 0 o O \ / () [] {} - _ = == < > など、
-   よく間違える組み合わせを全言語（Python／C／Web／Kotlin）共通で
-   検出し、診断と自動訂正を行います。
-   文字列・コメントの中身は伏せ字にしてから判定するので、
-   文字列やコメントの中の記号は誤検出しません。
-   ================================================================ */
+
+
 'use strict';
 
-/* 文字列・コメントを空白に置き換えた行（長さは元のまま）と、
-   行末で閉じていない引用符の情報を返します */
 function gengoPunctScan(code, lang) {
   var src = String(code || '');
   var chars = src.split('');
-  var unclosed = {}; /* 行番号(1始まり) -> 引用符 */
-  var i = 0, line = 1, state = null; /* null|'line'|'block'|quote char|'triple'|'template' */
+  var unclosed = {}; 
+  var i = 0, line = 1, state = null; 
   var quoteStartLine = 0;
   function blank(j) { if (chars[j] !== '\n') chars[j] = ' '; }
   while (i < src.length) {
@@ -40,13 +32,13 @@ function gengoPunctScan(code, lang) {
       if (state === 'template' && c === '`') { chars[i] = '`'; i++; state = null; continue; }
       i++; continue;
     }
-    if (state) { /* 文字列の中 */
+    if (state) { 
       var closeMap = { "'": "'", '"': '"', '＇': '＇', '＂': '＂', '“': '”', '‘': '’' };
       if (c === '\\') { blank(i); if (i + 1 < src.length) blank(i + 1); i += 2; continue; }
       if (c === closeMap[state]) { i++; state = null; continue; }
       blank(i); i++; continue;
     }
-    /* コード部分 */
+    
     if (lang === 'python' && c === '#') { state = 'line'; blank(i); i++; continue; }
     if (lang !== 'python' && c === '/' && n === '/') { state = 'line'; blank(i); blank(i + 1); i += 2; continue; }
     if (lang !== 'python' && c === '/' && n === '*') { state = 'block'; blank(i); blank(i + 1); i += 2; continue; }
@@ -67,7 +59,6 @@ function gengoPunctScan(code, lang) {
 
 var GENGO_PUNCT_LABEL = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', css: 'CSS' };
 
-/* 1行分の解析。actions に {line,level,kind,title,hint,apply,log} を積む */
 function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
   var t = masked.trim();
   if (!t) return;
@@ -78,7 +69,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
   var isPy = lang === 'python', isC = lang === 'c', isKt = lang === 'kotlin',
       isJs = lang === 'web', isCss = lang === 'css';
 
-  /* ---- 全角・スマートな記号（; : , . ' " \ と 、。￥） ---- */
+  
   var fwMap = { '；': ';', '：': ':', '，': ',', '．': '.', '＇': "'", '＂': '"', '“': '"', '”': '"', '‘': "'", '’': "'", '￥': '\\' };
   var fwFound = [];
   for (var fi = 0; fi < masked.length; fi++) {
@@ -94,7 +85,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
         return out.join('');
       }, no + '行目：全角の記号を半角に直しました');
   }
-  /* 、と 。（日本語の句読点）がコード部分にある */
+  
   if (/[、。]/.test(masked)) {
     push('err', 'punct-japanese',
       '日本語の句読点「、」「。」がコードに入っています',
@@ -106,15 +97,15 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
           else if (mline[j] === '。') {
             var rest = mline.slice(j + 1).trim();
             var prev = mline.slice(0, j).trimEnd();
-            if (rest && /[\w)\]]$/.test(prev)) out[j] = '.';       /* obj。method() */
-            else out[j] = (isC || isJs) ? ';' : ' ';              /* 文末の。 */
+            if (rest && /[\w)\]]$/.test(prev)) out[j] = '.';       
+            else out[j] = (isC || isJs) ? ';' : ' ';              
           }
         }
         return out.join('').replace(/\s+$/, '');
       }, no + '行目：日本語の句読点を半角の記号に直しました');
   }
 
-  /* ---- ; と : の取り違え ---- */
+  
   var pyHeader = /^\s*(if|elif|else|for|while|def|class|try|except|finally|with|match|case)\b/.test(masked);
   if (isPy && pyHeader && /;\s*$/.test(masked) && masked.indexOf(':') < 0) {
     push('err', 'punct-colon-semicolon',
@@ -161,7 +152,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/^(\s*(?:val|var)\s+\w+)\s*;/, '$1:'); },
       no + '行目：型の前の「;」を「:」に直しました');
   }
-  /* for の区切りがコロンになっている（C / JS） */
+  
   if ((isC || isJs) && /\bfor\s*\([^)]*:[^)]*:[^)]*\)/.test(masked) && masked.indexOf(';') < 0) {
     push('err', 'punct-colon-semicolon',
       'for の区切りがコロン「:」になっています（セミコロン「;」の間違い）',
@@ -172,7 +163,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
         });
       }, no + '行目：for の区切りを「;」に直しました');
   }
-  /* CSS：宣言の区切り取り違え */
+  
   if (isCss && /(?:^|[{;])\s*[a-z-]+\s*;\s*\S/.test(masked)) {
     push('err', 'punct-colon-semicolon',
       'プロパティ名の後がセミコロン「;」になっています（コロン「:」の間違い）',
@@ -187,7 +178,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/:(\s*}|\s*)$/, ';$1'); },
       no + '行目：宣言の終わりの「:」を「;」に直しました');
   }
-  /* オブジェクトの中身がセミコロン区切り（JS） */
+  
   if (isJs && /\{\s*[\w"']+\s*;\s*[^}]+\}/.test(masked) && masked.indexOf(':') < 0) {
     push('warn', 'punct-colon-semicolon',
       'オブジェクトの名前と値の間がセミコロン「;」かもしれません',
@@ -196,7 +187,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       no + '行目：オブジェクトの区切りを「:」に直しました');
   }
 
-  /* ---- クォート ' " の取り違え ---- */
+  
   var mm;
   if ((mm = raw.match(/"([^"\n]*)'(\s*[)\],;]?\s*)$/)) && (masked.match(/"/g) || []).length % 2 === 1) {
     push('err', 'punct-quote-mismatch',
@@ -211,7 +202,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/"(\s*[)\],;]?\s*)$/, "'$1"); },
       no + '行目：文字列の終わりの引用符を「\'」にそろえました');
   }
-  /* 'it's' のようなアポストロフィ */
+  
   if (isPy && /'[A-Za-z]+'[a-z]+(?: [^']*)?'/.test(raw)) {
     push('err', 'punct-quote-apostrophe',
       '文字列の中の「\'」で文字列が途中で終わっています',
@@ -220,7 +211,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
         return line.replace(/'([A-Za-z]+'[a-z]+(?: [^']*)?)'/g, '"$1"');
       }, no + '行目：文字列の囲みを「"」に変えました');
   }
-  /* C / Kotlin：文字と文字列の引用符取り違え */
+  
   if ((isC || isKt) && /\bchar\b[^=]*=\s*"[^"\n]"\s*;?\s*$/.test(raw) ||
       (isKt && /:\s*Char\s*=\s*"[^"\n]"/.test(raw))) {
     push('err', 'punct-quote-char',
@@ -238,8 +229,8 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       no + '行目：文字列の囲みを「"」に直しました');
   }
 
-  /* ---- , と . の取り違え ---- */
-  /* 小数点のカンマ（型付き宣言・代入の右辺が 数字,数字 だけ） */
+  
+  
   if ((isC && /^\s*(double|float)\s+\w+\s*=\s*\d+,\d+\s*;/.test(masked)) ||
       (isKt && /^\s*(val|var)\s+\w+\s*(?::\s*(Double|Float)\s*)?=\s*\d+,\d+\s*$/.test(masked)) ||
       (isJs && /^\s*(const|let|var)\s+\w+\s*=\s*\d+,\d+\s*;?\s*$/.test(masked))) {
@@ -249,7 +240,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/(\d+),(\d+)/, '$1.$2'); },
       no + '行目：小数点のカンマをピリオドに直しました');
   }
-  /* 並びの区切りがピリオド（1. 2. 3 のように . の後に空白） */
+  
   if (/[\[(]\s*\d+\.\s+\d+(\.\s+\d+)*\s*[\])]/.test(masked) ||
       /\b\w+\s*\(\s*\d+\.\s+\d+\s*\)/.test(masked)) {
     push('warn', 'punct-comma-period',
@@ -263,9 +254,9 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
         return out.join('');
       }, no + '行目：並びの区切りをカンマに直しました');
   }
-  /* メソッド呼び出しがカンマ（obj,method()）は曖昧なので対象外 */
+  
 
-  /* ---- 1 / l / | / I、0 / o / O の見間違え ---- */
+  
   if (/\bOx[0-9A-Fa-f]+\b/.test(masked)) {
     push('err', 'punct-lookalike',
       '16進数の先頭が「Ox」（大文字オー）になっています',
@@ -297,7 +288,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/\|\|\|+/g, '||'); },
       no + '行目：「|||」を「||」に直しました');
   }
-  /* 条件の中の単独 | / &（|| / && の間違いかもしれません） */
+  
   if ((isC || isKt || isJs) && /^\s*(if|while)\s*\(/.test(masked) &&
       /[^|]\|[^|]/.test(masked) && masked.indexOf('||') < 0) {
     push('warn', 'punct-lookalike',
@@ -305,7 +296,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       '「または」は縦棒2本の「||」です。1本の「|」はビット演算という別の意味になります。',
       null, '');
   }
-  /* 変数名が l / I / O の1文字（見間違えやすい） */
+  
   var nameM = masked.match(/^\s*(?:val|var|const|let|int|char|float|double|long|short|unsigned)?\s*([lIO])\s*(?::[^=]+)?=[^=]/);
   if (nameM && (isPy || isKt || isJs || /^\s*(val|var|const|let|int|char|float|double|long|short|unsigned)\b/.test(masked))) {
     var nm = nameM[1];
@@ -317,7 +308,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       desc + '見間違えやすいので、意味の分かる名前に変えるのがおすすめです（自動では直しません）。',
       null, '');
   }
-  /* l0 のような「エル＋数字」（10 の間違いかもしれません） */
+  
   if (/(?<![\w.])l\d+\b/.test(masked) && /[=+\-*/(<,]/.test(masked)) {
     push('warn', 'punct-lookalike',
       '「l' + (masked.match(/(?<![\w.])l(\d+)\b/) || [])[1] + '」は数字の「1' + (masked.match(/(?<![\w.])l(\d+)\b/) || [])[1] + '」の間違いかもしれません',
@@ -325,7 +316,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       null, '');
   }
 
-  /* ---- \ と / の取り違え ---- */
+  
   if (/[\w)\]]\s+\\\s+[\w(]/.test(masked) || /=\s*\w+\s*\\\s*\w+/.test(masked)) {
     push('err', 'punct-backslash',
       '割り算の記号がバックスラッシュ「\\」になっています',
@@ -337,7 +328,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       }, no + '行目：割り算の「\\」を「/」に直しました');
   }
 
-  /* ---- - と _ の取り違え（変数名の中のハイフン） ---- */
+  
   var hyph = null;
   if (isPy) hyph = masked.match(/^\s*([A-Za-z_]\w*-[A-Za-z_]\w*)\s*=[^=]/);
   else if (isKt || isJs) hyph = masked.match(/^\s*(?:val|var|const|let)\s+([A-Za-z_]\w*-[A-Za-z_]\w*)\s*(?::[^=]+)?=/);
@@ -351,7 +342,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       }, no + '行目：変数名の「-」を「_」に直しました');
   }
 
-  /* ---- = と ==、< > の向き ---- */
+  
   if ((isC || isJs) && /^\s*(if|while)\s*\(/.test(masked) &&
       /(^|[^=!<>+\-*\/%&|:])=([^=]|$)/.test(masked.replace(/^\s*(if|while)\s*\(/, ''))) {
     push('warn', 'punct-assign-cond',
@@ -377,7 +368,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
         no + '行目：比較の記号を「' + cf[1] + '」に直しました');
     }
   });
-  /* Pythonの ^（べき乗のつもりかもしれません） */
+  
   if (isPy && /\d\s*\^\s*\d/.test(masked)) {
     push('warn', 'punct-caret',
       '「^」はべき乗ではありません',
@@ -385,7 +376,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       null, '');
   }
 
-  /* ---- カッコの種類の取り違え (] [) {) など ---- */
+  
   var stack = [], pair = { ')': '(', ']': '[', '}': '{' }, closeFor = { '(': ')', '[': ']', '{': '}' };
   var mismatch = null;
   for (var bi = 0; bi < masked.length; bi++) {
@@ -413,7 +404,6 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
   }
 }
 
-/* Webモード用：<script> / <style> の中だけを対象にする */
 function gengoPunctWebSegments(code) {
   var src = String(code || '');
   if (!/<(script|style|html|body|div|p)[\s>]/i.test(src)) {
@@ -443,7 +433,7 @@ function gengoPunctAnalyze(code, lang) {
     rawLines.forEach(function (raw, idx) {
       gengoPunctAnalyzeLine(raw, scan.lines[idx] || '', seg.startLine + idx, seg.lang, actions);
     });
-    /* 引用符の閉じ忘れ */
+    
     Object.keys(scan.unclosed).forEach(function (lnStr) {
       var ln = Number(lnStr);
       var q = scan.unclosed[lnStr];
@@ -473,9 +463,8 @@ function gengoPunctIssues(code, lang) {
   });
 }
 
-/* 自動訂正：検出したうち直せるものを適用する */
 function gengoPunctFix(code, lang) {
-  /* HTML文書では script / style の中だけを直し、本文には触らない */
+  
   if (lang === 'web' && /<(script|style)\b/i.test(code)) {
     var allLog = [];
     var outHtml = String(code).replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi,
@@ -494,8 +483,8 @@ function gengoPunctFix(code, lang) {
   if (!actions.length) return { code: code, log: [] };
   var lines = String(code).split('\n');
   var log = [], doneKindLine = {};
-  /* 同じ行に複数ある場合は、後ろの行から適用して位置ずれを避ける。
-     同じ行の中では検出順に適用し、masked は毎回作り直す */
+  
+
   actions.forEach(function (a) {
     var key = a.kind + '@' + a.line;
     if (doneKindLine[key]) return;

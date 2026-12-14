@@ -1,6 +1,5 @@
-/* ================================================================
-   C-7. チェックの実行（結果欄への表示は Python版と共通の部品を使う）
-   ================================================================ */
+
+
 async function gengoCRunCheck() {
   var res = gengoCCheck(editor.value);
   renderIssues(res.issues);
@@ -21,18 +20,6 @@ async function gengoCRunCheck() {
   return res.issues;
 }
 
-/* ================================================================
-   C-8. ボード対応（Ver.20261128-10 で4ボード対応に拡張）
-   ・AKI-H8/3052F：レジスタ全表（公式マニュアルで裏取り済みの174件）は
-     パネル側の HTML に置いてあります。ここでは LED 点灯コードの作成と、
-     ボード切替（boardSelect／raspiModelSelect）の表示切替を扱います。
-   ・H8 の LED コード作成は、全ポート（P7 は入力専用で DDR が無いため
-     除外）に対応しました。番地は公式マニュアルの値です。
-     ⚠️ P3 について：マニュアルでは P3DDR=0xFFFC4／P3DR=0xFFFC6 です。
-     授業の最初の LED プログラムで使った 0xFFFC8／0xFFFCA は、マニュアル
-     では P5DDR／P5DR（ポート5）の番地なので、生成コードとパネルの両方に
-     その注記を残してあります（どちらも消さない方針）。
-   ================================================================ */
 var GENGO_H8_PORTS = {
   P1: ['0xFFFC0', '0xFFFC2'],
   P2: ['0xFFFC1', '0xFFFC3'],
@@ -78,33 +65,16 @@ function gengoCGenerateH8(port, bit) {
     '}\n';
 }
 
-/* ================================================================
-   C-8b. 部品リスト＋テンプレート生成（Ver.20261128-12 で追加）
-   ----------------------------------------------------------------
-   【仕組みの分け方】「同じ考え方を他のボードにも」という本人の意向で、
-   次の版で他のボード（ローバーH8／ローバーARM／ラズベリーパイ）へ
-   広げられるよう、2層に分けてあります。
-   ・共通の仕組み（gengoParts○○）：部品リストの状態の保存／復元
-     （localStorage）、画面からの収集、役割ごとの部品の取り出し、
-     名前の整形。どのボードでもそのまま使えます。
-   ・ボード固有の部分（AKI-H8/3052F は gengoH8○○ と GENGO_H8_○○）：
-     ポートと番地の表（C-8 の GENGO_H8_PORTS を流用）、テンプレートの
-     定義、テンプレートから C コードを組み立てる処理。
-   他ボードへ広げるときは、そのボードの「固有の部分」を足して、
-   共通の仕組み（保存・収集・取り出し）につなぐだけで済みます。
-   生成はテンプレート組み立て方式です（学習・AI生成ではありません）。
-   ================================================================ */
 var GENGO_PARTS_ROLES = {
   led: 'LED（出力）',
   sw: 'スイッチ（入力）',
   seg: '7セグLED（出力）'
 };
 
-/* 状態の保存（共通）：key はボードごとの localStorage キー */
 function gengoPartsSave(key, state) {
   try { localStorage.setItem(key, JSON.stringify(state)); } catch (e) {}
 }
-/* 状態の復元（共通）：無ければ null */
+
 function gengoPartsLoad(key) {
   try {
     var raw = localStorage.getItem(key);
@@ -115,7 +85,7 @@ function gengoPartsLoad(key) {
   } catch (e) {}
   return null;
 }
-/* 収集結果（配列）を、保存用の「ポート→行」オブジェクトに直す（共通） */
+
 function gengoPartsToRows(parts) {
   var rows = {};
   parts.forEach(function (p) {
@@ -123,10 +93,7 @@ function gengoPartsToRows(parts) {
   });
   return rows;
 }
-/* 画面の部品リストから状態を読む（共通）
-   prefix はボードごとの接頭辞（H8 は 'h8part'）で、各行の要素IDは
-   「prefix-use-ポート」「prefix-role-ポート」「prefix-bit-ポート」
-   「prefix-name-ポート」の形にそろえます */
+
 function gengoPartsCollect(prefix, ports) {
   var parts = [];
   ports.forEach(function (port) {
@@ -145,7 +112,7 @@ function gengoPartsCollect(prefix, ports) {
   });
   return parts;
 }
-/* 保存済みの状態を画面の部品リストへ反映する（共通） */
+
 function gengoPartsApply(prefix, state) {
   if (!state || !state.rows) return;
   Object.keys(state.rows).forEach(function (port) {
@@ -160,21 +127,19 @@ function gengoPartsApply(prefix, state) {
     if (nameEl && row.name != null) nameEl.value = row.name;
   });
 }
-/* チェック済みの部品から、役割の最初の1つを取り出す（共通） */
+
 function gengoPartsPick(parts, role) {
   for (var i = 0; i < parts.length; i++) {
     if (parts[i].use && parts[i].role === role) return parts[i];
   }
   return null;
 }
-/* 表示用の名前（共通）：名前が空なら、役割ごとの標準名にする */
+
 function gengoPartsDispName(part, defaults) {
   if (part.name) return part.name;
   return (defaults && defaults[part.role]) || part.role;
 }
-/* C の識別子として使える名前に整える（共通）：
-   英数字と _ 以外は _ に置き換える。英字が1つも無い名前
-   （日本語だけの名前など）は標準名（fallback）に倒す */
+
 function gengoPartsIdent(name, fallback) {
   var s = String(name || '').replace(/[^A-Za-z0-9_]/g, '_');
   if (!/[A-Za-z]/.test(s)) return fallback;
@@ -182,18 +147,17 @@ function gengoPartsIdent(name, fallback) {
   return s;
 }
 
-/* ----- ここから AKI-H8/3052F 固有の部分 ----- */
 var GENGO_H8_PARTS_KEY = 'pychecker_h8parts';
 var GENGO_H8_PARTS_PREFIX = 'h8part';
 var GENGO_H8_PARTS_DEFAULTS = { led: 'LED1', sw: 'SW1', seg: 'SEG1' };
-/* テンプレートの定義：label は表示名、need は必要な役割の一覧 */
+
 var GENGO_H8_TEMPLATES = {
   sw_led: { label: 'スイッチを押すと LED が点く', need: ['sw', 'led'] },
   sw_seg: { label: 'スイッチを押すたびに 7セグがカウントアップ（0〜9）', need: ['sw', 'seg'] },
   sw_toggle: { label: 'スイッチを押すたびに LED が点いたり消えたり（トグル）', need: ['sw', 'led'] },
   blink: { label: 'LED を点滅させる', need: ['led'] }
 };
-/* スイッチのプルアップコントロールレジスタがあるポートと、その番地 */
+
 var GENGO_H8_PCR = { P2: '0xFFFD8', P4: '0xFFFDA', P5: '0xFFFDB' };
 
 function gengoH8Mask(bit) {
@@ -202,7 +166,7 @@ function gengoH8Mask(bit) {
 function gengoH8Byte(v) {
   return '0x' + ('0' + v.toString(16).toUpperCase()).slice(-2);
 }
-/* ポートについての注記（C-8 の LED 生成と同じ文面の方針） */
+
 function gengoH8PortNote(port) {
   if (port === 'P3') {
     return '   ※P3 の番地は公式マニュアルの値です。授業の最初の LED プログラムで\n' +
@@ -216,8 +180,6 @@ function gengoH8PortNote(port) {
   return '';
 }
 
-/* 部品リスト＋テンプレートから完成プログラムを組み立てる（H8 固有）
-   戻り値：成功なら { code: '...' }、部品が足りない等なら { error: '...' } */
 function gengoH8PartsGenerate(templateId, parts) {
   var tpl = GENGO_H8_TEMPLATES[templateId] || GENGO_H8_TEMPLATES.sw_led;
   var picked = {};
@@ -246,7 +208,7 @@ function gengoH8PartsGenerate(templateId, parts) {
   var ledId = led ? gengoPartsIdent(ledName, 'LED_' + led.port) : '';
   var swId = sw ? gengoPartsIdent(swName, 'SW_' + sw.port) : '';
 
-  /* 使うポートの一覧（GENGO_H8_PORTS の並び順）と、ポートごとの DDR 値 */
+  
   var usedPorts = [];
   Object.keys(GENGO_H8_PORTS).forEach(function (port) {
     var ddr = 0, has = false;
@@ -256,7 +218,7 @@ function gengoH8PartsGenerate(templateId, parts) {
     if (has) usedPorts.push({ port: port, ddr: ddr });
   });
 
-  /* ----- 頭のコメント ----- */
+  
   var head = '/* AKI-H8/3052F：部品リストから作ったプログラム\n' +
     '   動き：' + tpl.label + '\n';
   var partLines = [];
@@ -274,7 +236,7 @@ function gengoH8PartsGenerate(templateId, parts) {
   }
   head += '   */\n';
 
-  /* ----- レジスタの #define ----- */
+  
   var defs = '';
   usedPorts.forEach(function (u) {
     var addr = GENGO_H8_PORTS[u.port];
@@ -299,7 +261,7 @@ function gengoH8PartsGenerate(templateId, parts) {
       'const unsigned char SEG_PATTERN[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };\n';
   }
 
-  /* ----- 待ち時間の関数（点滅・トグル・カウントアップで使う） ----- */
+  
   var needWait = (templateId === 'blink' || templateId === 'sw_toggle' || templateId === 'sw_seg');
   var waitFn = '';
   if (needWait) {
@@ -314,7 +276,7 @@ function gengoH8PartsGenerate(templateId, parts) {
       '}\n';
   }
 
-  /* ----- main の組み立て ----- */
+  
   var decl = '';
   if (templateId === 'sw_toggle') decl += '    unsigned char led_on = 0;   /* ' + ledName + ' の今の状態（0＝消灯、1＝点灯） */\n';
   if (templateId === 'sw_seg') decl += '    unsigned char num = 0;   /* 今表示している数字（0〜9） */\n';
@@ -399,7 +361,6 @@ function gengoH8PartsGenerate(templateId, parts) {
   return { code: head + defs + waitFn + mainFn };
 }
 
-/* 部品リストの状態を保存する（H8） */
 function gengoH8PartsSave() {
   var parts = gengoPartsCollect(GENGO_H8_PARTS_PREFIX, Object.keys(GENGO_H8_PORTS));
   var tplEl = document.getElementById('h8Template');
@@ -408,7 +369,7 @@ function gengoH8PartsSave() {
     rows: gengoPartsToRows(parts)
   });
 }
-/* 「🧩 コードを作る」ボタンの処理（H8） */
+
 function gengoH8PartsRun() {
   var parts = gengoPartsCollect(GENGO_H8_PARTS_PREFIX, Object.keys(GENGO_H8_PORTS));
   var tplEl = document.getElementById('h8Template');
@@ -422,12 +383,10 @@ function gengoH8PartsRun() {
   if (msg) msg.textContent = '新しいタブにプログラムを入れました。';
   addTab('h8_parts_' + tplId, r.code);
   if (gengoMode === 'c') gengoCRunCheck();
-  /* 生成後の画面移動は、C-8c のラッパー（gengoPartsShowEditor →
-     gengoScrollToEditorHead）が一手に引き受けるので、ここでは
-     focus() を呼ばない（Ver.20261128-14。以前はここでも focus() が
-     ブラウザ任せのスクロールを起こし、画面移動が競合していました） */
+  
+
 }
-/* 部品リストの初期化（H8）：保存済みの状態を反映し、変更を保存する */
+
 function gengoH8PartsInit() {
   var saved = gengoPartsLoad(GENGO_H8_PARTS_KEY);
   if (saved) {
@@ -446,29 +405,6 @@ function gengoH8PartsInit() {
   if (btn) btn.addEventListener('click', gengoH8PartsRun);
 }
 
-/* ================================================================
-   C-8c. 部品リスト＋テンプレート生成の他ボード展開（Ver.20261128-13 で追加）
-   ----------------------------------------------------------------
-   -12 で AKI-H8/3052F に作った「部品を選んで名前を付けて、ボタン
-   1つで完成プログラムを生成する」仕組み（C-8b）を、残り3ボード
-   （ビュートローバーH8／ビュートローバーARM／ラズベリーパイ）へ
-   広げたもの。共通の仕組み（gengoParts○○）はそのまま使い、
-   ボード固有の部分（gengoRoverH8○○／gengoRoverArm○○／
-   gengoRaspi○○）を足してある。
-   あわせて、本人が -12 を試して見つけた直し3点も入れてある：
-   1. 生成後は gengoPartsShowEditor() で、ボードパネルを閉じて
-      「✔ チェックと編集」を開き、エディタへスクロールして、
-      生成されたことが目で見て分かるようにする（H8 の生成ボタン
-      にも、ラッパー経由で同じ動きを付けた）。
-   2. 部品一覧に「概要」列を足し（H8 の一覧にも後付け）、
-      「動きの型」には生成プログラムの1行概要（desc）を
-      セレクタの下に表示する。
-   3. AKI-H8/3052F の役割に「ブザー」を足し、ブザーの型
-      （スイッチを押すと鳴る／押すたびに短く鳴る）を
-      gengoH8BuzzerGenerate() で生成する（生成関数のラッパー
-      経由で、C-8b の gengoH8PartsGenerate へつないである）。
-   ================================================================ */
-/* 役割の表示名の追加（C-8b の GENGO_PARTS_ROLES へ足す） */
 GENGO_PARTS_ROLES.motor_r = '右モーター';
 GENGO_PARTS_ROLES.motor_l = '左モーター';
 GENGO_PARTS_ROLES.sen_r = '右センサー';
@@ -477,22 +413,19 @@ GENGO_PARTS_ROLES.sen = 'ラインセンサー';
 GENGO_PARTS_ROLES.buzzer = 'ブザー';
 GENGO_PARTS_ROLES.pwm = 'PWM LED';
 
-/* チェック済みで、その役割の部品を全部返す（共通） */
 function gengoPartsPickAll(parts, role) {
   var out = [];
   parts.forEach(function (p) { if (p.use && p.role === role) out.push(p); });
   return out;
 }
-/* 部品が足りないときの案内文（共通） */
+
 function gengoPartsMissingMsg(label, missingRoles) {
   var names = [];
   missingRoles.forEach(function (r) { names.push(GENGO_PARTS_ROLES[r] || r); });
   return '「' + label + '」には ' + names.join(' と ') +
     ' の部品が必要です。部品リストで、その役割の行にチェックを入れてください。';
 }
-/* 生成したコードを確実に見せる（共通）：Cモードではボードパネルを
-   閉じて「✔ チェックと編集」を開き、生成コードの頭が見える位置へ
-   移動する（移動の仕方は gengoScrollToEditorHead にまとめました） */
+
 function gengoPartsShowEditor() {
   if (gengoMode === 'c' && typeof gengoCApplyRibbon === 'function') {
     gengoCOpen = 'cedit';
@@ -501,18 +434,7 @@ function gengoPartsShowEditor() {
   }
   gengoScrollToEditorHead();
 }
-/* 生成後に「へんなところへ飛ぶ」直し（Ver.20261128-14）：
-   以前は、部品生成の直前に editor.focus()（ブラウザ任せのスクロール）、
-   パネルを閉じる大きなレイアウト変化、scrollIntoView（sticky ヘッダーの
-   高さを差し引かないので、エディタの頭がヘッダーの裏に隠れる）、
-   もう一度の focus() と、スクロールが最大4回競合していました。
-   LED 点灯コード作成に至っては focus() 1回だけで、着地点はブラウザの
-   判断任せでした。そこで、画面移動はこの関数に一本化します。
-   手順：①エディタの中身は先頭に戻す（スクロール位置もキャレットも）
-        ②フォーカスは preventScroll で当て、ブラウザ任せの移動を止める
-        ③パネル開閉のレイアウトが落ち着いた次の描画で、タブバーが
-          sticky ヘッダーのすぐ下に来る位置を計算し、window.scrollTo
-          1回だけ（滑らかに）で移動する */
+
 function gengoScrollToEditorHead() {
   if (!editor) return;
   try { editor.scrollTop = 0; editor.scrollLeft = 0; } catch (e) {}
@@ -534,7 +456,7 @@ function gengoScrollToEditorHead() {
   if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(doScroll);
   else doScroll();
 }
-/* 「動きの型」の1行概要（desc）をセレクタの下に出す（共通） */
+
 function gengoPartsShowTemplateDesc(selectId, descId, templates) {
   var sel = document.getElementById(selectId);
   var desc = document.getElementById(descId);
@@ -543,7 +465,6 @@ function gengoPartsShowTemplateDesc(selectId, descId, templates) {
   desc.textContent = (tpl && tpl.desc) ? '💡 ' + tpl.desc : '';
 }
 
-/* ----- AKI-H8/3052F への追加（直し2・3）：型の概要とブザー ----- */
 GENGO_H8_PARTS_DEFAULTS.buzzer = 'BUZZER1';
 GENGO_H8_TEMPLATES.sw_led.desc = 'スイッチを押している間だけ LED が点く、入力と出力の基本形です';
 GENGO_H8_TEMPLATES.sw_seg.desc = 'スイッチを押すたびに、7セグの数字が 0→1→…→9→0 と進みます';
@@ -552,8 +473,6 @@ GENGO_H8_TEMPLATES.blink.desc = 'LED が点いては消える、を繰り返し�
 GENGO_H8_TEMPLATES.sw_buzzer = { label: 'スイッチを押すとブザーが鳴る', need: ['sw', 'buzzer'], desc: 'スイッチを押している間、ブザーが鳴り続けます' };
 GENGO_H8_TEMPLATES.buzzer_beep = { label: 'スイッチを押すたびにブザーが短く鳴る', need: ['sw', 'buzzer'], desc: 'スイッチを押すたびに、ブザーが「ピッ」と短く1回鳴ります' };
 
-/* ブザーの型の生成（H8 固有の追加分）。C-8b の生成と同じ作法で、
-   使うポートの #define と、ピンを細かく ON／OFF して音を出す関数を出す */
 function gengoH8BuzzerGenerate(templateId, parts) {
   var tpl = GENGO_H8_TEMPLATES[templateId];
   var sw = gengoPartsPick(parts, 'sw');
@@ -662,7 +581,6 @@ function gengoH8BuzzerGenerate(templateId, parts) {
   return { code: head + defs + soundFn + waitFn + '\nint main(void)\n{\n' + setup + '\n' + body + '\n    return 0;\n}\n' };
 }
 
-/* C-8b の生成・実行へ、ブザーの型と「生成後にエディタを見せる」をつなぐ */
 var gengoH8PartsGenerateBase13 = gengoH8PartsGenerate;
 gengoH8PartsGenerate = function (templateId, parts) {
   if (templateId === 'sw_buzzer' || templateId === 'buzzer_beep') {
@@ -676,7 +594,7 @@ gengoH8PartsRun = function () {
   gengoH8PartsRunBase13();
   if (fileTabs.length > before) gengoPartsShowEditor();
 };
-/* H8 の「動きの型」の概要表示（初期化の続き。gengoH8PartsInit の後に呼ばれる） */
+
 function gengoH8Parts13Init() {
   var sel = document.getElementById('h8Template');
   if (sel) {
@@ -687,7 +605,6 @@ function gengoH8Parts13Init() {
   gengoPartsShowTemplateDesc('h8Template', 'h8TemplateDesc', GENGO_H8_TEMPLATES);
 }
 
-/* ----- ビュートローバーH8（VS-WRC003LV） ----- */
 var GENGO_RVH8_PARTS_KEY = 'pychecker_roverh8parts';
 var GENGO_RVH8_PART_KEYS = ['m1', 'm2', 'led1', 'led2', 'buzzer', 'sw1', 'sen1', 'sen2'];
 var GENGO_RVH8_PARTS_DEFAULTS = { motor_r: 'M1', motor_l: 'M2', led: 'LED1', buzzer: 'BUZZER', sw: 'SW1', sen_r: 'SEN1', sen_l: 'SEN2' };
@@ -710,7 +627,6 @@ function gengoRoverH8PartsSave() {
   });
 }
 
-/* 生成本体（レジスタを直接叩く型。理論サンプルの作法に合わせた） */
 function gengoRoverH8PartsGenerate(templateId, parts) {
   var tpl = GENGO_RVH8_TEMPLATES[templateId] || GENGO_RVH8_TEMPLATES.sw_fwd;
   var motorR = gengoPartsPick(parts, 'motor_r');
@@ -751,7 +667,7 @@ function gengoRoverH8PartsGenerate(templateId, parts) {
     else if (p.role === 'led' && useLeds) usedParts.push(p);
     else if ((p.role === 'sen_r' || p.role === 'sen_l') && useSensors) usedParts.push(p);
   });
-  /* 部品の説明は固定文で出す（表の見出しと対応） */
+  
   var partDesc = {
     m1: 'モーター M1（CN3）', m2: 'モーター M2（CN4）',
     led1: 'LED1（オレンジ、P60）', led2: 'LED2（グリーン、P64）',
@@ -783,7 +699,7 @@ function gengoRoverH8PartsGenerate(templateId, parts) {
       ' を押したときに P74 の読みがなる値。押すと 1 になる配線なら 1 に変える */\n';
   }
 
-  /* board_init */
+  
   var initLines = '/* ボードの用意：ウォッチドッグタイマ停止と、ポートの向きの設定 */\n' +
     'static void board_init(void)\n' +
     '{\n' +
@@ -1005,7 +921,6 @@ function gengoRoverH8PartsInit() {
   gengoPartsShowTemplateDesc('roverH8Template', 'roverH8TemplateDesc', GENGO_RVH8_TEMPLATES);
 }
 
-/* ----- ビュートローバーARM（VS-WRC103LV） ----- */
 var GENGO_RVARM_PARTS_KEY = 'pychecker_roverarmparts';
 var GENGO_RVARM_PART_KEYS = ['ml', 'mr', 'led1', 'led2', 'sw1', 'sen1', 'sen2'];
 var GENGO_RVARM_PARTS_DEFAULTS = { motor_l: 'LMOTOR', motor_r: 'RMOTOR', led: 'LED1', sw: 'SW1', sen_l: 'SEN1', sen_r: 'SEN2' };
@@ -1027,7 +942,6 @@ function gengoRoverArmPartsSave() {
   });
 }
 
-/* 生成本体（CMSIS＋レジスタ直接型。GPIO は #define で読みやすくしてある） */
 function gengoRoverArmPartsGenerate(templateId, parts) {
   var tpl = GENGO_RVARM_TEMPLATES[templateId] || GENGO_RVARM_TEMPLATES.sw_fwd;
   var motorR = gengoPartsPick(parts, 'motor_r');
@@ -1078,7 +992,7 @@ function gengoRoverArmPartsGenerate(templateId, parts) {
     '   「🔌 ボード対応」のビュートローバーARM の節を見てください。\n' +
     '   */\n#include "LPC13xx.h"\n';
 
-  /* GPIO の番地の #define（使うポートだけ） */
+  
   var needGpio0 = useMotors || useLeds || useSw;
   var needGpio1 = useMotors;
   var needGpio2 = useMotors;
@@ -1247,7 +1161,6 @@ function gengoRoverArmPartsInit() {
   gengoPartsShowTemplateDesc('roverArmTemplate', 'roverArmTemplateDesc', GENGO_RVARM_TEMPLATES);
 }
 
-/* ----- ラズベリーパイ（Python／gpiozero を生成） ----- */
 var GENGO_RASPI_PARTS_KEY = 'pychecker_raspiparts';
 var GENGO_RASPI_PART_KEYS = ['4', '17', '27', '22', '23', '24', '25', '5', '6', '12', '13', '26'];
 var GENGO_RASPI_PHYS = { '4': 7, '17': 11, '27': 13, '22': 15, '23': 16, '24': 18, '25': 22, '5': 29, '6': 31, '12': 32, '13': 33, '26': 37 };
@@ -1275,7 +1188,6 @@ function gengoRaspiPartsSave() {
   });
 }
 
-/* 生成本体（Python／gpiozero）。model は機種セレクタの値で、コメントに反映する */
 function gengoRaspiPartsGenerate(templateId, parts, model) {
   var tpl = GENGO_RASPI_TEMPLATES[templateId] || GENGO_RASPI_TEMPLATES.blink;
   var leds = gengoPartsPickAll(parts, 'led');
@@ -1291,7 +1203,7 @@ function gengoRaspiPartsGenerate(templateId, parts, model) {
   });
   if (missing.length) return { error: gengoPartsMissingMsg(tpl.label, missing) };
 
-  /* この型で使う部品だけを対象にする */
+  
   var rel = { led: [], sw: [], buzzer: [], pwm: [] };
   if (tpl.need.indexOf('led') >= 0) rel.led = leds;
   if (tpl.need.indexOf('sw') >= 0) rel.sw = sws;
@@ -1299,7 +1211,7 @@ function gengoRaspiPartsGenerate(templateId, parts, model) {
   if (tpl.need.indexOf('pwm') >= 0) rel.pwm = pwms;
   var sw = rel.sw.length ? rel.sw[0] : null;
 
-  /* 変数名の割り当て（名前が被ったら GPIO 番号を付けて分ける） */
+  
   var usedIdents = {};
   function identFor(part) {
     var nm = gengoPartsDispName(part, GENGO_RASPI_PARTS_DEFAULTS);
@@ -1406,7 +1318,7 @@ function gengoRaspiPartsRun() {
   if (res.error) { if (msg) msg.textContent = res.error; return; }
   gengoRaspiPartsSave();
   if (msg) msg.textContent = 'Python のプログラムを作りました。Python モードの新しいタブに入っています。';
-  /* 生成物は Python なので、Python モードへ切り替えてからタブへ入れる */
+  
   gengoSetMode('python');
   addTab('raspi_' + templateId, res.code);
   gengoOrigRunFullCheck();
@@ -1436,16 +1348,6 @@ function gengoRaspiPartsInit() {
   gengoPartsShowTemplateDesc('raspiTemplate', 'raspiTemplateDesc', GENGO_RASPI_TEMPLATES);
 }
 
-/* ================================================================
-   C-8d. コードのリセットボタン（Ver.20261128-13 で追加）
-   ----------------------------------------------------------------
-   「中に色々コードが残っているから」という本人の希望で追加。
-   開いているタブ全部とエディタの内容、自動保存された作業状態を、
-   空のタブ1つだけの最初の状態に戻す。押すと確認を出す。
-   消さないもの：設定（フォント・ハイライト等）、問題集の解いた
-   記録、ボードの部品の名前（コードではないため）。
-   ボタンはタブバーの「＋ 新規」の隣（btnResetCode）に置いてある。
-   ================================================================ */
 var GENGO_RESET_CODE_KEYS = ['pychecker_files', 'pychecker_cfiles', 'pychecker_webfiles', 'pychecker_ktfiles', 'pychecker_texteditor'];
 var GENGO_RESET_TAB_NAMES = { python: 'python_program', c: 'c_program', web: 'web_page', kotlin: 'kotlin_program' };
 function gengoResetAllCode() {
@@ -1454,20 +1356,20 @@ function gengoResetAllCode() {
     '消えないもの：設定（フォント・ハイライトなど）、問題集の解いた記録、ボードの部品の名前\n\n' +
     '本当にコードを全部消しますか？';
   if (!window.confirm(text)) return;
-  /* 自動保存されたコード類を消す */
+  
   GENGO_RESET_CODE_KEYS.forEach(function (k) {
     try { localStorage.removeItem(k); } catch (e) {}
   });
-  /* Python タブの控え（モード切替用）も空に戻す */
+  
   gengoPyTabs = [{ name: 'python_program', code: '' }];
   gengoPyActive = 0;
-  /* テキストエディタの中身を空にする */
+  
   var txt = document.getElementById('txtEditor');
   if (txt) txt.value = '';
   try { gengoTxtBytes = null; gengoTxtName = ''; gengoTxtDecoded = ''; } catch (e) {}
   if (typeof gengoTxtUpdateStats === 'function') gengoTxtUpdateStats();
   if (typeof gengoTxtHistReset === 'function') gengoTxtHistReset();
-  /* バイナリエディタで開いているデータも空にする（自動保存はされていない） */
+  
   try {
     if (gengoBinData) {
       gengoBinData = null;
@@ -1475,7 +1377,7 @@ function gengoResetAllCode() {
       if (typeof gengoBinRenderAll === 'function') gengoBinRenderAll();
     }
   } catch (e) {}
-  /* 今の（または戻り先の）ファイルモードのタブを、空の1つに戻す */
+  
   var mode = gengoMode;
   if (mode !== 'python' && mode !== 'c' && mode !== 'web' && mode !== 'kotlin') {
     mode = (typeof gengoFileBackMode !== 'undefined' && gengoFileBackMode) ? gengoFileBackMode : 'python';
@@ -1485,14 +1387,14 @@ function gengoResetAllCode() {
   activeTab = 0;
   editor.value = '';
   if (titleInput) titleInput.value = tabName;
-  /* 履歴も全部捨てて、新しいタブの履歴だけにする（Ver.20261128-16） */
+  
   gengoHistMap.clear();
   gengoHistTab = null;
   gengoHistLoad(fileTabs[0]);
   renderTabs();
   renderEditor();
   try { saveTabs(); } catch (e) {}
-  /* 結果表示も今のモードのチェックで綺麗にし直す */
+  
   if (gengoMode === 'c') gengoCRunCheck();
   else if (gengoMode === 'web' && typeof gengoWebRunCheck === 'function') gengoWebRunCheck();
   else if (gengoMode === 'kotlin' && typeof gengoKtRunCheck === 'function') gengoKtRunCheck();
@@ -1504,7 +1406,6 @@ function gengoResetAllCode() {
   if (btnReset) btnReset.addEventListener('click', gengoResetAllCode);
 })();
 
-/* ボード切替：boardSelect の値に合わせて、節（boardSec-○○）を出し分ける */
 function gengoBoardShow() {
   var sel = document.getElementById('boardSelect');
   var v = sel ? sel.value : 'h8';
@@ -1513,7 +1414,7 @@ function gengoBoardShow() {
     if (el) el.style.display = (k === v) ? '' : 'none';
   });
 }
-/* ラズベリーパイの機種切替：raspiModelSelect の値に合わせてカードを出し分ける */
+
 function gengoRaspiModelShow() {
   var sel = document.getElementById('raspiModelSelect');
   var v = sel ? sel.value : 'pi5';
@@ -1523,17 +1424,10 @@ function gengoRaspiModelShow() {
   });
 }
 
-/* ================================================================
-   C-9. モード切替（Python／C言語）
-   ・タブ一式はモードごとに別々に保持する
-     （Python: pychecker_files、C: pychecker_cfiles）
-   ・runFullCheck と saveTabs は、モードで振り分ける形に差し替える
-     （既存の呼び出し側はそのまま使える）
-   ================================================================ */
 var GENGO_MODE_KEY = 'pychecker_mode';
 var GENGO_CFILES_KEY = 'pychecker_cfiles';
 var GENGO_CRIBBON_KEY = 'pychecker_ribbon_c';
-var GENGO_PY_PANELS = ['gen', 'edit', 'run', 'api'];
+var GENGO_PY_PANELS = ['gen', 'edit', 'run', 'api', 'pysample'];
 var GENGO_C_PANELS = ['csample', 'cedit', 'crun', 'board', 'cprob'];
 var gengoMode = 'python';
 window.__gengoMode = 'python';
@@ -1600,8 +1494,7 @@ function gengoCApplyRibbon() {
     if (head) { head.setAttribute('aria-expanded', open ? 'true' : 'false'); head.classList.toggle('active', open); }
   });
 }
-/* 補助表示の設定は Python版と共通。C側で切り替えた場合に、
-   Python側のボタンの表示も合わせておく */
+
 function gengoSyncPyCompletionBtn() {
   var stored = 'on';
   try { stored = localStorage.getItem('pychecker_completion') || 'on'; } catch (e) {}
@@ -1625,9 +1518,8 @@ function gengoApplyModeUI() {
     ? 'ここにCのプログラムを貼り付けるか、書き込んでください'
     : 'ここにPythonのプログラムを貼り付けるか、書き込んでください';
   if (!gengoRunEls) {
-    /* 各要素の「元の表示状態」を覚えておき、Pythonモードではそれに戻す
-       （debugPanel や apiCatalogPanel は元々 display:none なので、
-       安易に '' に戻すと勝手に開いてしまうため） */
+    
+
     gengoRunEls = [];
     document.querySelectorAll('h2.sec').forEach(function (h) {
       if (h.textContent.indexOf('実行結果') >= 0) gengoRunEls.push({ el: h, disp: h.style.display });
@@ -1670,7 +1562,7 @@ function gengoSetMode(m) {
     var cs = gengoCLoadState();
     fileTabs = cs.tabs; activeTab = cs.active;
   } else {
-    saveTabs(); /* この時点ではまだCモードなので、C側の保存先に書かれる */
+    saveTabs(); 
     fileTabs = gengoPyTabs || [{ name: 'python_program', code: '' }];
     activeTab = Math.min(gengoPyActive || 0, fileTabs.length - 1);
   }
@@ -1687,9 +1579,6 @@ function gengoSetMode(m) {
   else { gengoCRunCheck(); }
 }
 
-/* ================================================================
-   C-10. 画面の配線（ボタン類）と初期化
-   ================================================================ */
 function gengoRenderSampleList() {
   var sel = document.getElementById('cChapSelect');
   var box = document.getElementById('cSampleList');
@@ -1702,7 +1591,16 @@ function gengoRenderSampleList() {
     b.textContent = '📄 ' + s.name;
     b.style.background = 'var(--btn-bg)';
     b.addEventListener('click', function () {
-      addTab(s.name, s.code);
+      if (Array.isArray(s.files) && s.files.length) {
+        var ordered = s.files.slice().sort(function (a, b2) {
+          var am = /main|\.c$/i.test(a.name) ? 1 : 0;
+          var bm = /main|\.c$/i.test(b2.name) ? 1 : 0;
+          return am - bm;
+        });
+        ordered.forEach(function (f) { addTab(f.name, f.code); });
+      } else {
+        addTab(s.name, s.code);
+      }
       if (gengoMode === 'c') gengoCRunCheck();
       editor.focus();
     });
@@ -1713,7 +1611,7 @@ function gengoRenderSampleList() {
 
 document.getElementById('modeBtnPy').addEventListener('click', function () { gengoSetMode('python'); });
 document.getElementById('modeBtnC').addEventListener('click', function () { gengoSetMode('c'); });
-/* マニュアルの開閉（今いるモードの編を先に表示する。エディタの状態には触れない） */
+
 var gengoManualModal = document.getElementById('manualModal');
 function gengoOpenManual() {
   var body = document.getElementById('manualBody');
@@ -1786,9 +1684,8 @@ document.getElementById('btnH8Gen').addEventListener('click', function () {
   var bit = parseInt(document.getElementById('h8Bit').value, 10) || 0;
   addTab('h8_led_' + port.toLowerCase() + '_' + bit, gengoCGenerateH8(port, bit));
   if (gengoMode === 'c') gengoCRunCheck();
-  /* 生成後の画面移動は部品生成と同じ落ち着き方にそろえる
-     （Ver.20261128-14。以前は focus() だけで、画面がブラウザ任せに
-     飛んでいました） */
+  
+
   gengoPartsShowEditor();
 });
 document.getElementById('boardSelect').addEventListener('change', gengoBoardShow);
@@ -1802,7 +1699,6 @@ gengoRaspiPartsInit();
 gengoRaspiModelShow();
 gengoRenderSampleList();
 
-/* 起動時：前回のモードを復元する */
 (function () {
   var saved = 'python';
   try { saved = localStorage.getItem(GENGO_MODE_KEY) || 'python'; } catch (e) {}

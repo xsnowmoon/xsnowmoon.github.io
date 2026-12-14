@@ -1,13 +1,10 @@
 "use strict";
-// アプリのバージョン表示。更新時はこの値も変更します。
-const APP_VERSION = 'Ver.20261210-12';
-/* バージョン表示の行は「Snow Moon　Ver.……」の形です（Ver.20261128-06 から
-   全ソフト共通のルール）。「Snow Moon」の部分は HTML 側でホームページ
-   （https://xsnowmoon.github.io/）へのリンクにしてあるので、ここでは
-   版番号の <span id="appVerNum"> だけを書き換えます */
+
+const APP_VERSION = 'Ver.20261214-01';
+
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
-// HTML上の各部品を取得しておき、以降の処理から操作できるようにします。
+
 const editor = document.getElementById('editor');
 const backdrop = document.getElementById('backdrop');
 const gutter = document.getElementById('gutter');
@@ -20,32 +17,15 @@ editor.setAttribute('wrap', 'off');
 
 let pyodide = null, pyReady = false, currentIssues = [];
 
-/* ---------- 履歴（戻る／進む） ---------- */
 let historyStack = [''], hIndex = 0;
 const btnUndo = document.getElementById('btnUndo');
 const btnRedo = document.getElementById('btnRedo');
 const checkStatus = document.getElementById('checkStatus');
-/* 【Ver.20261128-16】履歴はタブごとに持つようにしました。
-   従来は全タブ共通の履歴1本だったので、タブを切り替えてから
-   「戻る」を押すと、別タブで編集した内容が今のタブに出てしまう
-   （履歴の混ざり）がありました。仕組みは次のとおりです。
-   ・各タブに永続ID（タブの hid プロパティ）を付けます。ID は
-     タブの保存データ（localStorage）にも一緒に残るので、
-     モード切替でタブが保存データから作り直されても、同じタブの
-     履歴を引き継げます。
-   ・履歴そのものは gengoHistMap（ID → {stack, idx}）に置きます。
-   ・画面に出ているタブの履歴は、これまでどおり historyStack と
-     hIndex が持ちます（pushHistory など既存の呼び出しをそのまま
-     生かすため）。タブが切り替わる箇所では gengoHistLoad(タブ) が
-     「今のタブの履歴を Map へしまい、切り替え先の履歴を出す」
-     入れ替えをします。
-   ・pushHistory と「進む」の入口では、表示中タブと履歴の持ち主が
-     ずれていないかを gengoHistSync で確かめるので、入れ替えを
-     経ない経路でタブが変わっても履歴は混ざりません。 */
+
 const gengoHistMap = new Map();
-let gengoHistTab = null;   /* いま historyStack が履歴を持っているタブ */
+let gengoHistTab = null;   
 let gengoHistSeq = 0;
-// 役割：タブの永続IDを返します（まだ無ければ付けてから返します）。
+
 function gengoTabHid(tab) {
   if (!tab) return '';
   if (!tab.hid) {
@@ -55,14 +35,12 @@ function gengoTabHid(tab) {
   }
   return tab.hid;
 }
-// 役割：いま historyStack が持っている履歴を、そのタブの分として Map へしまいます。
+
 function gengoHistStore() {
   if (!gengoHistTab) return;
   gengoHistMap.set(gengoTabHid(gengoHistTab), { stack: historyStack, idx: hIndex });
 }
-// 役割：指定タブの履歴を historyStack／hIndex へ出します。
-// タブ切替・モード切替・タブ追加／削除・起動の直後に、そのタブの内容が
-// エディタへ入った後で呼んでください。
+
 function gengoHistLoad(tab) {
   if (!tab) return;
   if (gengoHistTab !== tab) {
@@ -77,26 +55,23 @@ function gengoHistLoad(tab) {
     }
     gengoHistTab = tab;
   }
-  /* 表示内容と履歴の最新状態がずれていたら、表示内容を最新として記録します
-     （生成・読込など、pushHistory を経ない変更を取りこぼさないため） */
+  
+
   if (historyStack[hIndex] !== editor.value) pushHistory(editor.value);
   updateUndoButtons();
 }
-// 役割：閉じたタブの履歴を捨てます。
+
 function gengoHistForget(tab) {
   if (tab && tab.hid) gengoHistMap.delete(tab.hid);
 }
-// 役割：表示中タブと履歴の持ち主がずれていたら、履歴を入れ替えます。
+
 function gengoHistSync() {
   try {
     const tab = fileTabs[activeTab];
     if (tab && tab !== gengoHistTab) gengoHistLoad(tab);
   } catch (e) {}
 }
-// 役割：戻る・進むボタンを、履歴の有無に応じて有効／無効にします。
-// Python のボタンだけでなく、C／Web／Kotlin の各パネルにある同じ役割の
-// ボタン（押すと Python のボタンを押す作り）にも連動させます
-// （Ver.20261128-16）。
+
 function updateUndoButtons() {
   const cantUndo = hIndex <= 0;
   const cantRedo = hIndex >= historyStack.length - 1;
@@ -110,7 +85,7 @@ function updateUndoButtons() {
     if (r) r.disabled = cantRedo;
   }
 }
-// 役割：編集内容を履歴へ追加し、取り消し・やり直しに備えます。
+
 function pushHistory(code) {
   gengoHistSync();
   if (historyStack[hIndex] === code) return;
@@ -120,7 +95,7 @@ function pushHistory(code) {
   hIndex = historyStack.length - 1;
   updateUndoButtons();
 }
-// 役割：履歴から選んだコードをエディタへ戻して画面を更新します。
+
 async function applyHistory() {
   editor.value = historyStack[hIndex];
   updateUndoButtons();
@@ -131,7 +106,6 @@ async function applyHistory() {
 btnUndo.addEventListener('click', () => { pushHistory(editor.value); if (hIndex > 0) { hIndex--; applyHistory(); } });
 btnRedo.addEventListener('click', () => { gengoHistSync(); if (hIndex < historyStack.length - 1) { hIndex++; applyHistory(); } });
 
-/* ---------- リセット ---------- */
 document.getElementById('btnReset').addEventListener('click', () => {
   if (!editor.value) return;
   pushHistory(editor.value);
@@ -147,15 +121,11 @@ document.getElementById('btnReset').addEventListener('click', () => {
   editor.focus();
 });
 
-// 役割：HTMLとして意味を持つ記号を無害化し、文字として安全に表示できるようにします。
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-/* ---------- ハイライト・行番号の描画 ---------- */
-/* ---------- ステップ実行デバッガーの状態 ---------- */
 const dbgBreakpoints = new Set();
 window.__debugLine = 0;
 
-// 役割：行番号、エラー行の色付け、エディタ表示を現在のコードに合わせて描き直します。
 function renderEditor() {
   const code = editor.value;
   const lines = code.split('\n');
@@ -180,16 +150,10 @@ function renderEditor() {
   applyWrapHeights();
   fitEditorHeight(lines.length);
 }
-// 役割：コード欄をスクロールしたとき、行番号欄や背景表示の位置を同期します。
+
 function syncScroll() {
-  /* 横スクロールバーぶんの下パディング補正（Ver.20261128-15）：
-     入力欄（textarea）に横スクロールバーが出ると、その高さ（実測15px）
-     ぶん入力欄の見える高さが減り、一番下までスクロールしたときの
-     最大値が、行番号欄・背景表示より大きくなる。補正しないと一番下で
-     番号と色分けがスクロールバー1本ぶん（15px）遅れてずれる。
-     そこで、入力欄の「外側の高さ−内側の高さ」（＝横スクロールバーの
-     高さ。出ていなければ0）を、行番号欄と背景表示の下パディングに
-     足して、スクロールできる量をそろえる。 */
+  
+
   var extra = Math.max(0, editor.offsetHeight - editor.clientHeight);
   backdrop.style.paddingBottom = (12 + extra) + 'px';
   gutter.style.paddingBottom = (12 + extra) + 'px';
@@ -199,7 +163,6 @@ function syncScroll() {
 }
 editor.addEventListener('scroll', syncScroll);
 
-/* 行番号クリックでブレークポイントを付け外し */
 gutter.addEventListener('click', (e) => {
   const t = e.target;
   if (!t || !t.dataset || !t.dataset.line) return;
@@ -209,20 +172,18 @@ gutter.addEventListener('click', (e) => {
   renderEditor();
 });
 
-/* ---------- 折り返し表示の切り替え ---------- */
 let wrapMode = false;
-// 役割：折り返し表示の状態に合わせて、行番号欄などの高さを調整します。
+
 function applyWrapHeights() {
   const spans = gutter.querySelectorAll('span');
   if (!wrapMode) { spans.forEach(s => { s.style.height = ''; }); return; }
   const lines = backdrop.querySelectorAll('.line');
   spans.forEach((s, i) => { if (lines[i]) s.style.height = lines[i].offsetHeight + 'px'; });
 }
-/* 表示行数に合わせて、入力欄・行番号欄・外枠をまとめて変更 */
-// 表示行数プルダウン。選択値に応じて入力枠の高さを変えます。
+
 const editorRowsSelect = document.getElementById('editorRows');
 let editorRowsMode = '10';
-// 役割：選択された表示行数に合わせて、プログラム入力枠の高さを変更します。
+
 function fitEditorHeight(lineCount) {
   const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22.4;
   let targetHeight;
@@ -232,7 +193,7 @@ function fitEditorHeight(lineCount) {
     const r = ew.getBoundingClientRect();
     targetHeight = Math.max(180, Math.floor((window.visualViewport ? window.visualViewport.height : window.innerHeight) - (r.top + window.scrollY) - 16));
   } else if (editorRowsMode !== 'ALL') {
-    // 指定行数分だけ外枠そのものを縮める。残りは入力欄内でスクロール。
+    
     targetHeight = Math.ceil(lineHeight * Number(editorRowsMode)) + 24;
   } else {
     let contentH = 24;
@@ -260,8 +221,6 @@ document.getElementById('btnWrap').addEventListener('click', () => {
 });
 window.addEventListener('resize', () => { if (wrapMode) renderEditor(); });
 
-/* ---------- 結果表示 ---------- */
-// 役割：カーソル位置が何行目かを計算します。
 function caretLine(srcline, offset) {
   if (!srcline || !offset) return '';
   let width = 0;
@@ -273,7 +232,7 @@ function caretLine(srcline, offset) {
   }
   return ' '.repeat(width) + '^ ここ';
 }
-// 役割：エラーの種類・言語に応じて、原因、直し方、再発防止を具体的に組み立てます。
+
 function explainIssue(iss) {
   const mode = window.__gengoMode || 'python';
   const kind = String(iss.kind || '').toLowerCase();
@@ -377,7 +336,6 @@ function explainIssue(iss) {
   return out;
 }
 
-// 役割：エラーを直す順番を示します。後続エラーが最初のエラーから派生する場合があるためです。
 function renderIssues(issues) {
   currentIssues = issues;
   if (!issues.length) {
@@ -414,7 +372,6 @@ function renderIssues(issues) {
   renderEditor();
 }
 
-// 診断カードの「この行へ移動」から、エディタの該当行へカーソルを移します。
 issuesBox.addEventListener('click', function (e) {
   const btn = e.target && e.target.closest ? e.target.closest('[data-goto-line]') : null;
   if (!btn) return;
@@ -431,8 +388,6 @@ issuesBox.addEventListener('click', function (e) {
   syncScroll();
 });
 
-/* ---------- Python（Pyodide）読み込み ---------- */
-// 役割：ブラウザ内でPythonを動かすPyodideを読み込み、実行環境を初期化します。
 async function initPyodide() {
   try {
     if (typeof _createPyodideModule !== 'function') {
@@ -461,7 +416,6 @@ async function initPyodide() {
 }
 initPyodide();
 
-// 役割：PyodideのPython構文解析機能で、文法エラーの行や内容を調べます。
 async function pythonSyntaxIssues(code) {
   if (!pyReady) return [];
   try {
@@ -478,9 +432,8 @@ async function pythonSyntaxIssues(code) {
   } catch (e) { return []; }
 }
 
-/* ---------- 名前チェック（未定義の名前・つづり間違い） ---------- */
 let lastNameFixes = [];
-// 役割：未定義の名前や名前の誤りなどを調べます。
+
 async function pythonNameIssues(code) {
   if (!pyReady) { lastNameFixes = []; return []; }
   try {
@@ -497,8 +450,6 @@ async function pythonNameIssues(code) {
   } catch (e) { return []; }
 }
 
-/* ---------- 深いチェック（compile検査＋ASTチェック） ---------- */
-// 役割：追加の解析処理を使い、通常の簡易チェックより詳しく問題を調べます。
 async function pythonDeepIssues(code) {
   if (!pyReady) return [];
   try {
@@ -519,25 +470,24 @@ async function pythonDeepIssues(code) {
   } catch (e) { return []; }
 }
 
-/* ---------- ライブラリ追加（micropip / 組み込みパッケージ） ---------- */
 const LIB_KEY = 'pychecker_libs';
 let libBusy = false;
-// 役割：以前に追加したPythonライブラリ名の一覧をブラウザから読み込みます。
+
 function loadSavedLibs() {
   try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch (e) { return []; }
 }
-// 役割：追加済みPythonライブラリの一覧をブラウザへ保存します。
+
 function saveLibs(list) {
   try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch (e) {}
 }
-// 役割：追加済みライブラリを画面に一覧表示します。
+
 function renderLibList() {
   const names = loadSavedLibs().map(x => x.name);
   document.getElementById('libList').textContent = names.length ? '追加済みライブラリ：' + names.join('、') + '（import して使えます）' : '';
 }
-// 役割：libStatusMsg の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function libStatusMsg(t) { document.getElementById('libStatus').textContent = t; }
-// 役割：指定されたPythonライブラリをPyodide環境へインストールします。
+
 async function installLib(name, builtin) {
   name = (name || '').trim();
   if (!name) { libStatusMsg('ライブラリ名を入力してください。'); return false; }
@@ -564,7 +514,7 @@ async function installLib(name, builtin) {
     return false;
   } finally { libBusy = false; }
 }
-// 役割：保存済みのPythonライブラリを起動時に復元します。
+
 async function restoreLibs() {
   const list = loadSavedLibs();
   if (!list.length) return;
@@ -582,9 +532,8 @@ document.getElementById('btnLibAdd').addEventListener('click', async () => {
 document.querySelectorAll('.libQuick').forEach(b => b.addEventListener('click', () => installLib(b.dataset.pkg, true)));
 renderLibList();
 
-/* ---------- pyflakes（高精度チェック） ---------- */
 let pyflakesState = 'idle';
-// 役割：Pythonコード解析用のpyflakesを利用できる状態に準備します。
+
 async function ensurePyflakes() {
   if (pyflakesState !== 'idle') return;
   pyflakesState = 'loading';
@@ -593,7 +542,7 @@ async function ensurePyflakes() {
     pyflakesState = 'ready';
   } catch (e) { pyflakesState = 'failed'; }
 }
-// 役割：pyflakesで未使用変数などの静的な問題を調べます。
+
 async function pythonPyflakesIssues(code) {
   if (!pyReady || pyflakesState !== 'ready') return [];
   try {
@@ -619,7 +568,7 @@ async function pythonPyflakesIssues(code) {
       } else if (/redefinition of unused/.test(m)) {
         out.push({ line: d.line, level: 'warn', kind: 'pyflakes', title: '同じ名前が再定義されています', hint: '前に作った同名の定義が、使われないまま上書きされています。意図したものか確認しましょう。' });
       } else if (/unable to detect undefined names/.test(m)) {
-        // 判定不能の通知は表示しない
+        
       } else {
         out.push({ line: d.line, level: 'warn', kind: 'pyflakes', title: '高精度チェック（pyflakes）からの指摘です', hint: 'エラーメッセージ：' + m });
       }
@@ -628,9 +577,8 @@ async function pythonPyflakesIssues(code) {
   } catch (e) { return []; }
 }
 
-/* ---------- チェック実行 ---------- */
 let checkSeq = 0;
-// 役割：簡易チェックとPython本体の解析をまとめて実行し、結果を表示します。
+
 async function runFullCheck() {
   const mySeq = ++checkSeq;
   const code = editor.value;
@@ -650,7 +598,7 @@ async function runFullCheck() {
     else issues.push(pf);
   }
   issues.sort((a, b) => a.line - b.line);
-  if (mySeq !== checkSeq) return issues; // 後から始まった新しいチェックがある場合は、古い結果で画面を上書きしない
+  if (mySeq !== checkSeq) return issues; 
   renderIssues(issues);
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
@@ -668,7 +616,6 @@ editor.addEventListener('input', () => {
 });
 document.getElementById('btnCheck').addEventListener('click', runFullCheck);
 
-/* ---------- 自動訂正 ---------- */
 document.getElementById('btnFix').addEventListener('click', async () => {
   const before = editor.value;
   if (pyReady) { await pythonNameIssues(before); }
@@ -693,7 +640,6 @@ document.getElementById('btnFix').addEventListener('click', async () => {
   await runFullCheck();
 });
 
-/* ---------- txt出力 ---------- */
 document.getElementById('btnSave').addEventListener('click', () => {
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
@@ -705,11 +651,8 @@ document.getElementById('btnSave').addEventListener('click', () => {
   window.__saveBlob(title + '_' + stamp + '.txt', blob);
 });
 
-/* ---------- 実行 ---------- */
-// API呼び出し用の道具（ユーザーコードの前に、同じ実行環境へ読み込む）
-// Python実行前に読み込む共通コードをHTML内の専用領域から取得します。
 const PY_RUN_PRELUDE = document.getElementById('pyrunprelude').textContent;
-// 役割：実行結果欄へ文字列を追加し、必要に応じてエラー用の表示形式を付けます。
+
 function outAppend(text, cls) {
   const span = document.createElement('span');
   if (cls) span.className = cls;
@@ -723,14 +666,14 @@ document.getElementById('btnRun').addEventListener('click', async () => {
   outAppend('▶ 実行中…\n', 'csys');
   pyodide.setStdout({ batched: s => outAppend(s + '\n') });
   pyodide.setStderr({ batched: s => outAppend(s + '\n', 'cerr') });
-  // zoneinfo（タイムゾーン）を使うプログラムのために tzdata を読み込む
+  
   if (/zoneinfo/.test(editor.value) && !window.__tzLoaded) {
     try { await pyodide.loadPackage('tzdata'); window.__tzLoaded = true; outAppend('（タイムゾーンデータを読み込みました）\n', 'csys'); } catch (e) {}
   }
-  // 複数ファイル版：全タブを仮想ファイルシステムに書き出し、タブ間 import を可能にする
+  
   try { await writeTabsToFS(); } catch (e) {}
   try {
-    // 前回の実行で作った変数・関数が残らないよう、毎回まっさらな実行環境で実行する
+    
     const freshGlobals = pyodide.toPy({ __name__: '__main__' });
     try {
       try { await pyodide.runPythonAsync(PY_RUN_PRELUDE, { globals: freshGlobals }); } catch (e) {}
@@ -749,8 +692,6 @@ document.getElementById('btnRun').addEventListener('click', async () => {
   }
 });
 
-/* ---------- ステップ実行デバッガー（記録して再生する方式） ---------- */
-// ブラウザ実行は途中で止められないので、sys.settrace で全ステップを記録し、あとから再生する
 const PY_DEBUG_HARNESS = `
 import sys as _dbg_sys
 import io as _dbg_io
@@ -842,7 +783,6 @@ _dbg_result_json = _dbg_json.dumps(_dbg_result, ensure_ascii=False)
 
 let dbgSteps = [], dbgIdx = -1, dbgOutText = '';
 
-// 役割：記録されたステップ実行データから、指定位置の変数や出力を表示します。
 function showDbgStep(i) {
   if (!dbgSteps.length) return;
   dbgIdx = Math.max(0, Math.min(i, dbgSteps.length - 1));
@@ -915,7 +855,6 @@ document.getElementById('dbgClose').addEventListener('click', () => {
   renderEditor();
 });
 
-/* ---------- サンプル ---------- */
 document.getElementById('btnSample').addEventListener('click', async () => {
   pushHistory(editor.value);
   editor.value = [
@@ -936,7 +875,6 @@ document.getElementById('btnSample').addEventListener('click', async () => {
   await runFullCheck();
 });
 
-/* ---------- APIサンプル ---------- */
 document.getElementById('btnApiSample').addEventListener('click', async () => {
   pushHistory(editor.value);
   editor.value = [
@@ -957,7 +895,6 @@ document.getElementById('btnApiSample').addEventListener('click', async () => {
   await runFullCheck();
 });
 
-/* ---------- 完全版サンプル（日本株 総合分析システム【統合完全版】） ---------- */
 document.getElementById('btnFullSample').addEventListener('click', async () => {
   pushHistory(editor.value);
   editor.value = document.getElementById('sampleFullSystem').textContent;
@@ -967,8 +904,6 @@ document.getElementById('btnFullSample').addEventListener('click', async () => {
   await runFullCheck();
 });
 
-/* ---------- PDF生成（Python側の save_pdf から呼ばれる） ---------- */
-/* ---------- 保存先フォルダ（File System Access API） ---------- */
 window.__saveDirHandle = null;
 window.__downloadBlob = function (filename, blob) {
   const url = URL.createObjectURL(blob);
@@ -998,7 +933,7 @@ window.__saveBlob = async function (filename, blob) {
   if (!ok) window.__downloadBlob(filename, blob);
   return ok;
 };
-// 役割：ブラウザのIndexedDB（保存領域）を開きます。
+
 function __idbOpen() {
   return new Promise((res, rej) => {
     const req = indexedDB.open('pychecker', 1);
@@ -1007,14 +942,14 @@ function __idbOpen() {
     req.onerror = () => rej(req.error);
   });
 }
-// 役割：IndexedDBへ値を保存します。
+
 async function __idbSet(key, value) {
   try {
     const db = await __idbOpen();
     db.transaction('kv', 'readwrite').objectStore('kv').put(value, key);
   } catch (e) {}
 }
-// 役割：IndexedDBから保存済みの値を読み込みます。
+
 async function __idbGet(key) {
   try {
     const db = await __idbOpen();
@@ -1025,7 +960,7 @@ async function __idbGet(key) {
     });
   } catch (e) { return null; }
 }
-// 役割：選択中の保存先フォルダ名を画面表示用に整えます。
+
 function __folderLabel() {
   const el = document.getElementById('folderName');
   if (el) el.textContent = window.__saveDirHandle ? '保存先フォルダ：' + window.__saveDirHandle.name : '';
@@ -1046,14 +981,13 @@ document.getElementById('btnFolder').addEventListener('click', async () => {
     window.__saveDirHandle = handle;
     __idbSet('saveDir', handle);
     __folderLabel();
-  } catch (e) { /* フォルダ選択がキャンセルされた場合は何もしない */ }
+  } catch (e) {  }
 });
 (async () => {
   const saved = await __idbGet('saveDir');
   if (saved) { window.__saveDirHandle = saved; __folderLabel(); }
 })();
 
-/* 代替形式で保存したことを、実行結果コンソールへ明示する（Python側の完了表示と食い違わないように） */
 window.__noteSaveFormat = function (wantFormat, actualFormat, filename) {
   try { outAppend('📄 ' + wantFormat + 'を作成できなかったため、' + actualFormat + '形式で保存しました（' + filename + '）\n', 'csys'); } catch (e) {}
 };
@@ -1083,7 +1017,7 @@ window.__makePdf = async function (htmlText, filename) {
     await window.__saveBlob(filename, pdf.output('blob'));
     return true;
   } catch (e) {
-    // PDF化できないときは、代わりにHTMLファイルとして保存する
+    
     const altName = String(filename).replace(/\.pdf$/i, '.html');
     try {
       const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
@@ -1094,7 +1028,6 @@ window.__makePdf = async function (htmlText, filename) {
   }
 };
 
-/* ---------- Excel生成（Python側の save_excel から呼ばれる） ---------- */
 window.__makeExcel = async function (table, filename) {
   try {
     if (!window.XLSX) throw new Error('xlsx lib not loaded');
@@ -1105,7 +1038,7 @@ window.__makeExcel = async function (table, filename) {
     await window.__saveBlob(filename, new Blob([xlarr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     return true;
   } catch (e) {
-    // Excel化できないときは、代わりにCSVファイルとして保存する
+    
     const altName = String(filename).replace(/\.xlsx$/i, '.csv');
     try {
       const csv = table.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
@@ -1117,11 +1050,10 @@ window.__makeExcel = async function (table, filename) {
   }
 };
 
-/* ---------- Word生成（Python側の save_word から呼ばれる） ---------- */
 window.__makeWord = function (filename, title, rows) {
   const escXml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const para = (text, bold, size) => '<w:p><w:r><w:rPr>' + (bold ? '<w:b/>' : '') + '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/></w:rPr><w:t xml:space="preserve">' + escXml(text) + '</w:t></w:r></w:p>';
-  // Word形式（docx）にできないときは、Wordで開けるHTML形式（.doc）で保存し、その旨をコンソールに明示する
+  
   const fallbackDoc = () => {
     const altName = String(filename).replace(/\.docx$/i, '.doc');
     try {
@@ -1149,7 +1081,6 @@ window.__makeWord = function (filename, title, rows) {
   }
 };
 
-/* ---------- プログラム自動作成 ---------- */
 document.getElementById('btnGenerate').addEventListener('click', async () => {
   const input = document.getElementById('genText').value.trim();
   const spec = input || '宇都宮の3日間の天気予報を集計して、HTMLファイルに出力して';
@@ -1179,17 +1110,13 @@ document.getElementById('typeSelect').addEventListener('change', (e) => {
   }
 });
 
-
-
-/* ---------- 共有リンク（コード入りURL） ---------- */
-// 役割：共有データのバイト列をBase64文字列へ変換します。
 function shareBytesToB64(bytes) {
   let bin = '';
   const CH = 0x8000;
   for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-// 役割：Base64文字列を元のバイト列へ戻します。
+
 function shareB64ToBytes(s) {
   s = s.replace(/-/g, '+').replace(/_/g, '/');
   while (s.length % 4) s += '=';
@@ -1198,23 +1125,23 @@ function shareB64ToBytes(s) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
 }
-// 役割：データをストリーム経由で順番に受け渡します。
+
 async function shareStreamThrough(bytes, stream) {
   const buf = await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer();
   return new Uint8Array(buf);
 }
-// 役割：タイトルとプログラム本文を共有用データへ変換します。
+
 async function encodeShareData(title, code) {
   const raw = new TextEncoder().encode(JSON.stringify({ t: title, c: code }));
   if (typeof CompressionStream !== 'undefined') {
     try {
       const packed = await shareStreamThrough(raw, new CompressionStream('gzip'));
       if (packed.length < raw.length) return 'z' + shareBytesToB64(packed);
-    } catch (e) { /* 圧縮できなければ無圧縮にフォールバック */ }
+    } catch (e) {  }
   }
   return 'p' + shareBytesToB64(raw);
 }
-// 役割：共有用データを読み取り、タイトルとプログラム本文へ戻します。
+
 async function decodeShareData(data) {
   const marker = data.charAt(0);
   let bytes = shareB64ToBytes(data.slice(1));
@@ -1238,7 +1165,7 @@ document.getElementById('btnShare').addEventListener('click', async () => {
   if (copied) alert('共有リンクをコピーしました。このリンクを開くと、今のプログラムがそのまま読み込まれます。');
   else window.prompt('共有リンクです（コピーして使ってください）', url);
 });
-// 役割：loadFromShareHash の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 async function loadFromShareHash() {
   const m = location.hash.match(/^#c=([A-Za-z0-9\-_]+)$/);
   if (!m) return;
@@ -1249,7 +1176,7 @@ async function loadFromShareHash() {
     pushHistory(data.code);
     renderEditor();
     await runFullCheck();
-  } catch (e) { /* 壊れた共有データは無視して通常起動 */ }
+  } catch (e) {  }
 }
 window.__encodeShareData = encodeShareData;
 window.__decodeShareData = decodeShareData;

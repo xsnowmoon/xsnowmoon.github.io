@@ -1,89 +1,5 @@
-<!--
-=============================================================================
-【このHTMLファイルの読み方】（VS Codeで開いたときの案内）
-=============================================================================
-このファイルは、画面（HTML）・見た目（CSS）・動作（JavaScript）を1つにまとめた
-プログラム学習サポートソフト『言語職人』です。PythonとC言語とWeb（HTML／CSS／JavaScript）とKotlinのプログラムをチェックでき、テキスト／バイナリのファイル編集もできます。
-
-■ 大きな構成
-  1. <style>                 : 画面の色・配置・文字サイズなど（CSS）
-  2. <body>                  : ボタン、入力欄、プログラム作成枠など（HTML）
-  3. <script id="logic">     : Pythonコードの簡易チェック、自動訂正、コード生成
-  4. <script type="text/plain" id="pyhelpers">
-                             : Pyodide上で動く、Pythonコードの検査用プログラム
-  5. <script type="text/plain" id="pyrunprelude">
-                             : Python実行時に最初に読み込む補助コード
-  6. <script type="text/plain" id="sampleFullSystem">
-                             : 「完全版サンプル」ボタンで読み込むPythonサンプル
-  7. 最後の通常の<script>    : ボタン操作、エディタ、実行、保存など画面全体の制御
-  8. APIカタログ用<script>  : APIの一覧データと検索・表示処理
-  9. タブ管理用JavaScript    : 複数ファイルの追加・切替・保存
-  10. リボン開閉用<script>    : タイトルバーのタブ（リボン）の開閉と、開閉状態の保存
-  11. C言語モード用<script>  : Python／C言語のモード切替と、C言語のチェック・自動訂正・解説・入力補助・サンプル集・ボード対応
-  12. Webモード用<script>   : Webモード（HTML／CSS／JavaScript）のチェック・自動訂正・解説・入力補助・サンプル・プレビュー・JS実行と、Acorn（JavaScript文法チェック用ライブラリ）
-  13. Kotlin／テキスト／バイナリ／絵文字用<script>
-                             : Kotlinモードのチェック・自動訂正・解説・入力補助・サンプル、テキストエディタ、バイナリエディタ、絵文字・顔文字パレット
-  14. 設定＆指定位置へ移動用<script>（Ver.20261128-05）
-                             : 「⚙ 設定」モーダル（表示行数の集約・保存）と、全モードの「🧭 行／アドレスへ移動」
-  15. シンタックスハイライト用<script>（Ver.20261128-08）
-                             : プログラム系4モード（Python／C／Web／Kotlin）の編集枠で、単語の意味ごとに色分け表示する処理。既存の背景表示（#backdrop）へ色付き文字を重ねる方式で、設定は「⚙ 設定」の ON／OFF（14. の保存に相乗り）
-  16. C実行用<script>と埋め込みデータ（Ver.20261128-09）
-  17. ボード対応の拡張（Ver.20261128-10）：「🔌 ボード対応」パネルの中身を4ボード分（AKI-H8/3052F のレジスタ全表174件／ビュートローバーH8／ビュートローバーARM／ラズベリーパイの40ピン表・機種差・Pico系）に広げた。パネルの HTML は <body> 内（panelBody-board）、ボード切替の処理は 11. の C言語モード用<script> の C-8 節。ローバーH8 用のライントレース理論サンプル2本は C-6 節の GENGO_C_SAMPLES の rover テーマ
-                             : Cモードの「▶ 実行する」。Cインタプリタ PicoC を WebAssembly 化して base64 で埋め込み（<script type="text/plain" id="gengoPicocWasmB64">）、Worker 用コード（<script type="text/plain" id="gengoCWorkerSrc">、WASI の最小実装＋メモリ内ファイル付き）を Blob 化して Web Worker で実行する。標準入力は入力欄からまとめて渡し、5秒でタイムアウトさせる
-  18. C言語 問題集（Ver.20261128-11）：「📝 問題集」パネル（panelBody-cprob）を追加。問題データ（GENGO_C_PROBLEMS＝9テーマ×5問＝45問、全問オリジナル・模範解答は gcc 検証済み）と判定の処理は、C実行用<script>の直前にある「C言語 問題集用<script>」に入っている。判定は C実行の完了通知（window.gengoCOnRunDone）を受けて、出力と「期待する出力」の一致を見る。解いた問題の記録は localStorage の pychecker_cprob_solved
-  19. 部品リスト＋テンプレート生成（Ver.20261128-12）：AKI-H8/3052F パネルに「🧩 部品を選んでコードを作る」を追加。ポート一覧（全10ポート）の各行にチェック欄・役割・ビット・名前欄を付け、名前と設定は localStorage の pychecker_h8parts に保存する。「動きの型」（スイッチ→LED点灯／スイッチ→7セグ カウントアップ／スイッチ→LEDトグル／LED点滅）を選んで「🧩 コードを作る」を押すと、選んだ部品を使った完成プログラムが新しいタブに入る。処理は 11. の C-8b 節で、共通の仕組み（gengoParts○○：保存・収集・役割の取り出し）とボード固有の部分（gengoH8○○：番地表と生成）に分けてある（他ボードへ広げるときは固有部分を足す形）。あわせてボード名の表記を「AKI-H8/3052F」に統一した（（実習ボード）を外した）
-  20. 部品リストの他ボード展開＋生成まわりの改善＋コードのリセット（Ver.20261128-13）：「🧩 部品を選んでコードを作る」を、ビュートローバーH8（モーター／LED／ブザー／スイッチ／赤外線センサー×2、型5種）・ビュートローバーARM（ブザーはピン未確認のため対象外、型4種）・ラズベリーパイ（GPIO ピン12本へ LED／スイッチ／ブザー／PWM LED を名前付け、Python／gpiozero を生成、型5種）へ広げた。保存キーは pychecker_roverh8parts／pychecker_roverarmparts／pychecker_raspiparts。処理は C-8c 節（共通の gengoParts○○ に各ボードの固有部分をつなぐ形）。あわせて本人の試用フィードバック3点：(1) 生成後はボードパネルを閉じてエディタへスクロールし、生成が見えるようにした（gengoPartsShowEditor、H8 の生成にも適用）。(2) 部品一覧に「概要」列を足し（H8 の一覧にも後付け）、「動きの型」に生成プログラムの1行概要（desc）を表示。(3) AKI-H8/3052F の役割にブザーを追加し、型「スイッチを押すとブザーが鳴る」「スイッチを押すたびにブザーが短く鳴る」を gengoH8BuzzerGenerate で生成（C-8b の生成関数のラッパー経由）。さらに、タブバーの「＋ 新規」の隣に「🗑 コードを全部消す」ボタン（btnResetCode）を追加：確認のうえで、全モードのタブとコード、テキストエディタの内容、自動保存された作業状態を空のタブ1つに戻す（設定・問題集の記録・部品の名前は消さない。処理は C-8d 節）
-  21. 生成後の画面移動と色分けのずれの直し（Ver.20261128-14）：本人の試用報告2件への対応。(1)「LED点灯コードを作る（を押すと）へんなところ飛ぶ」：生成後の画面移動を gengoScrollToEditorHead（C-8c 節）に一本化。パネルを切り替えてから、エディタの先頭（スクロール位置・キャレット）を戻し、フォーカスは preventScroll で当て、レイアウトが落ち着いた次の描画で「タブバーが sticky ヘッダーのすぐ下に来る位置」へ window.scrollTo 1回（滑らか）で移動する。LED 点灯コード作成も部品生成と同じ落ち着き方にそろえ、部品生成の手前で走っていた focus() も取り除いた。(2)「文字色分け…なんかへん」（長い行で色分けの文字がずれて二重に見える）：入力欄と背景表示で文字の並び方の条件をそろえた。両層と背景の各行・色分け span に、字形の調整オフ（font-kerning: none、合字オフ、font-feature-settings で kern／liga／calt／halt を 0）、字間・単語間 0、文字サイズの自動調整オフを指定。フォント指定には英字と日本語を1つのフォントでまかなえる「Noto Sans Mono CJK JP」を追加。色付けの最後に背景のスクロール位置を入力欄へ合わせ直すようにもした。色そのもの（9分類の配色）は変更なし。(3) テキストモードの編集欄に行番号の帯を追加（本人の追加依頼「テキストのコード枠、桁番号（行番号）ないけど付けて」）：コード側の行番号欄（#gutter）と同じ見た目・流儀で、#txtGutter を新設。行数の増減は gengoTxtUpdateStats（値が変わる全経路が通る場所）から追随させ、スクロールは本文の scroll イベントで同期。行数が変わったときだけ作り直し、上限は 20000 行
-  22. 行番号と本文の連動の直し（Ver.20261128-15）：本人の試用報告「桁番号と中身連動してない」への対応。実ブラウザ（Chromium）で実測して原因を3つ特定した。(1) テキスト側：枠（.txt-editor-wrap）に高さの指定が無く、帯（#txtGutter）が中身の行数ぶんの高さ（実測では80行で1811px）に伸びきって、帯の scrollTop が物理的に動かせなかった（本文だけスクロールし番号が付いてこない）。(2) テキスト側：本文（textarea）の折り返しが既定のまま効いていて、長い行が複数行の高さになり番号とずれていた。(3) コード側・テキスト側の両方：入力欄に横スクロールバーが出ると、その高さ（実測15px）ぶん一番下のスクロール量が食い違い、番号・色分けが一番下で15px遅れた。直し方は、本人のイメージどおり「Python の枠と同じ作り」に統一：テキスト枠は、⚙設定「テキストの表示行数」で決まる枠の高さに帯と本文を収める形にし（applyTxtRows の効き先を本文から枠へ変更し、本文のドラッグ伸縮（resize）は廃止）、本文の折り返しを切り（wrap="off"、長い行は横スクロール）、さらに両エディタの同期処理（syncScroll／gengoTxtGutterSync）で、横スクロールバーの高さぶんを行番号欄・背景表示の下パディングに足してスクロール量をそろえた。検証は jsdom（test15、回帰192項目＋新規）と、実ブラウザでの座標実測・スクリーンショットの両方で行った
-  23. 戻る／進むボタンの共通化とタブ別履歴（Ver.20261128-16）：本人の希望「言語職人、共通項目。戻ると進むボタン欲しい」への対応。(1) コード側の履歴をタブごとに分けた。従来は全タブ共通の履歴1本だったため、タブを切り替えてから「戻る」を押すと別タブの内容が出る混ざり方があった。各タブに永続ID（hid）を付け、履歴は Map（gengoHistMap）で保持し、タブ切替・モード切替・タブ追加／削除の箇所で gengoHistLoad が履歴を入れ替える。ID はタブの保存データにも残るので、モード切替でタブが保存データから作り直されても、同じタブの履歴を引き継げる。pushHistory と「進む」の入口では gengoHistSync が表示中タブとのずれを直すので、入れ替えを経ない経路でも混ざらない。(2) テキストモードにも「⏪ 戻る／⏩ 進む」ボタン（btnTxtUndo／btnTxtRedo）を新設し、専用の履歴（gengoTxtHist）を持たせた。値が変わる経路は gengoTxtUpdateStats を全部通るので、そこから記録（gengoTxtHistNote、入力のまとめ取り用に遅延付き）を呼ぶ。(3) コード側の戻る／進むの有効／無効を、C／Web／Kotlin 各パネルのボタンにも連動させた（updateUndoButtons）。コード側の処理は JavaScript② の「履歴（戻る／進む）」の節、テキスト側は 13. の T-1 節
-  24. 整形＆プログラム比較＆デザイン変更（Ver.20261201-01）：(1)「🧹 整形」：インデントと演算子の前後の空白をそろえる（文字列・コメントの中身は不変）。(2)「🔍 プログラム比較」：一番左のタブ（親）と他のタブを行単位で比べ、変更行に色付け＋一覧から行へ移動。処理は最後の<script>（整形＆プログラム比較用）。(3) デザイン：色替え機能を廃止し、システム設定（prefers-color-scheme）追従の白・グレー基調に変更。色は <style> 先頭の CSS 変数で一元管理。(4) Cサンプル集の先頭テーマ名を「まずはじめに」に変更。(5) 著作権表示の C マークを外し「Snow Moon」だけの表示に変更。
-  25. 全指定・複写・貼付ボタン（Ver.20261201-02）：コードをコピーしやすくするため、整形＆比較の行の下に全モード共通の行（#clipRow）を追加し、「🔲 全指定」「📋 複写」「📥 貼付」の3ボタンを置いた。対象エディタはモードで切替（コード系4モード＝#editor、テキスト＝#txtEditor、バイナリ＝#binDump と内部バイト列）。複写は選択部分があればその部分、無ければ全体。貼付はカーソル位置へ挿入（選択部分は置換）し、通常の入力時処理（自動チェック・保存）が働くよう input イベントを発火させる。バイナリモードは、複写＝表示中ページのダンプ文、貼付＝16進テキストをバイト列として選択位置へ挿入（ファイル未オープン時は新規データにする）。処理は最後の<script>（全指定・複写・貼付用）。
-  26. コメント一括削除ボタン（提出用コピー）（Ver.20261201-03）：開発用と顧客提出用を分けるため、共通行（#clipRow）に「🗑 コメント削除」ボタンを追加。押すと、現在のタブの内容からコメントを一括削除したものを「元のタブ名_提出用」という新しいタブとして開き、元のタブは一切変更しない。対象はコード系4モード（Python／C／Web／Kotlin）で、テキスト／バイナリでは無効。削除は整形と同じトークン単位の切り分け（gengoScanLine 等）を使うので、文字列の中の # や // は消さない。Python の shebang（1行目の #!）とエンコーディング宣言、ドキュメント文字列（文字列なのでコメントではない）は残す。コメントだけの行は行ごと削除し、行末コメントはコメント部分だけを削除。削除後に空行が3行以上続く場合は2行までに詰める。処理は最後の<script>（コメント一括削除用）。
-  27. 色分けの文字色の設定（Ver.20261201-04）：「⚙ 設定」モーダルに、シンタックスハイライトの文字の種類（9分類：予約語／文字列／コメント／数値／関数名／型名／プリプロセッサ／HTMLタグ名／属性名・CSSプロパティ名）ごとのカラーピッカーと「標準に戻す」ボタンを追加。色の実体は CSS 変数 --tk-○○ に一本化し（従来はライト側が固定値、ダーク側が規則の書き直しだったものを、変数の標準値をライト／ダークで切り替える形に整理。標準の見た目は不変）、設定用スクリプトが文書ルートへ変数を立てて上書きする（作業枠の文字サイズと同じやり方）。変えた色はライト／ダーク両方に同じ色が効き、変えていない種類は標準色のまま自動で切り替わる。値は pychecker_settings の tk に、変えた種類だけを保存。不正な値は読み込み時に捨てて標準色に落とす。
-  28. WebモードのHTML出力（Ver.20261201-05）：プレビューパネルに「📄 HTML出力」ボタンを追加。プレビューとまったく同じ組み立て（gengoWebBuildPreviewDoc）で完成形のHTMLを作り、共通の保存の仕組み（__saveBlob）で「タブ名＋.html」として保存する。CSSだけ・JSだけの内容も、プレビューと同じ見本ページ／実行ページの形で単体で開けるHTMLになる。既存の「🌐 HTMLで保存」（編集中の内容そのままを保存）とは別物として併存させ、プレビュー行の注記で違いを明示した。別タブで開いて最終確認する手段は、既存の「↗ 別タブで開く」が同じ組み立てで担う。
-  29. レイアウト修正（Ver.20261201-06）：「画面下の方が見えなくなる」不具合を修正。全パネル（問題集など）を含むヘッダー全体に付いていた position: sticky（画面上部への固定）を取りやめ、ページ全体がそのままスクロールする形に統一した。固定した要素が画面の高さより大きくなると、はみ出した部分はスクロールしても表示できなくなるのが原因だった。あわせて main の下側余白を広げ、一番下の欄まで見やすくした。
-  30. エディターの背景色の設定（Ver.20261201-07）：本人の希望「設定に追加。エディター内の背景の色、変えられるといいね」への対応。「⚙ 設定」モーダルに「🖍 エディターの背景色」のカラーピッカーと「標準に戻す」ボタンを追加した。実体は CSS 変数 --editor-bg に一本化し、標準値は var(--surface)（＝今までどおりの色で、ライト／ダークの自動切替もそのまま）。効くのはプログラム作成枠（.editor-wrap）とテキスト編集枠（.txt-editor-wrap）の背景で、入力欄・背景表示はもともと透明なので、そのまま色が変わる。行番号の帯（#gutter／#txtGutter）は対象外、バイナリのダンプ表示（#binDump）も機能色のため対象外。やり方は色分けの文字色（27.）と同じで、設定用スクリプトが文書ルートへ変数を立てて上書きし、値は pychecker_settings の editorBg に保存する。リセットは文字色とは独立。行の色帯（エラー／注意／デバッグ／比較）は背景表示（#backdrop）の行に帯側の色で描かれるため、背景を変えても帯はそのまま見える。不正な保存値は #rrggbb 形式チェックで捨てて標準色に落とす。
-  31. C言語 問題集の問題1-1を1行だけに変更（Ver.20261201-08）：本人の指摘「最初から2行出力は難しい」を受けて、テーマ「はじめに」の問題1-1を「Hello, World!」の1行だけを表示する問題にした。あわせてタイトルを「2行のあいさつ」から「はじめのあいさつ」に変更し、問題文・期待する出力・模範解答（printf は1つだけ）・一行ずつ解説（2行目に関する説明行を削除し、残りも1行前提に修正）をすべて1行前提にそろえた。他の問題（全45問の構成）と、解いた問題の記録（問題ID「1-1」で保存）の互換は変えていない。
-  32. C実行まわりの改善（Ver.20261201-09）：本人の報告「実行結果が見えない」「Pythonみたいにステップ実行もほしい」「メニューバーに実行ボタンほしい」と、方針「共通操作は各モードで同じ場所・同じ並び・同じ名前に」への対応。(1) Cモードでも「🖥 実行結果」の見出しとコンソールを表示するようにした（従来はモード切替の処理が Python 以外では一律に隠していたため、C の実行結果が画面に出なかったのが原因）。あわせて実行開始時にコンソールの場所までスクロールする（問題集の判定中は除く）。(2) 実行ボタンと標準入力欄を「✔ チェックと編集」パネルから独立した「▶ 実行」タブへ移し、Python の「▶ 実行」タブと同じ場所・並び・名前にした（ボタン自体は同じ #btnCRun なので、問題集の「実行して判定」との連携は不変）。(3) C のステップ実行を追加：ソースの文の先頭へ記録用の呼び出しを差し込む計装（instrumentation）方式で、PicoC で一度実行して「行番号・変数・出力」を記録し、Python と同じ場所・操作（⏮◀▶⏭・ブレークポイント・現在行の色付け）で再生する。記録できるのは int／char／double／float の変数とその配列・文字列で、ポインタ・構造体・配列の引数は対象外。処理は最後の<script>（Cステップ実行用）。
-  33. コメント削除で作るタブの名前を変更（Ver.20261201-10）：本人の希望で、コメント一括削除（26.）が作る新しいタブの名前の末尾を「_提出用」から「_Clean」に変更した（同名がある場合の連番も「_Clean2」の形）。あわせてボタンの説明文（title）も「元のタブ名_Clean」というタブ名が分かる文言にそろえた。機能の説明としての「提出用コピー」という一般的な言い方や、26. の当時の記録はそのまま残している。
-  34. ダークモードでの読みやすさの修正（Ver.20261201-11）：背景監査で見つけた、ダークモードで文字が読めなくなる箇所を直した。(1) APIカタログの状態バッジ：淡いパステルのベタ指定（API_STATUS_COLOR）をやめ、意味ごとの CSS 変数（ok→--ok-bg、未確認・ポータル型→--surface2、ブラウザ制限・利用制限あり→--warn-bg、キー必要→--info-bg、提供終了→--err-bg）に置き換えた（バッジの文字色は従来どおり --text）。(2) カタログのボタン類（「キーについて」「接続テスト」「サンプルをエディタへ」「自動作成で使用」タグ）：淡色のベタ指定を外し、全体規則（background: var(--btn-bg); color: var(--text)）に統一した（タグは .api-tag の規則＝--surface2 に戻した）。(3) 接続テスト後のバッジの塗り替え（成功／失敗）も同じ変数に置き換えた。(4) C／Web／Kotlin のサンプル一覧ボタン：淡色のベタ指定を外し、全体規則に統一した。(5) バイナリのオフセット列（.bin-off）：文字色を var(--border) から #9fb4c0 に変更（固定背景 #2f3e46 に対して 5.14:1）。生成プログラム内のSVG背景・株価レポート用テンプレート・PDF生成用の隠しdiv・コンソール表示・Web見本プログラム内の色は、監査で問題なしのため触っていない。
-  35. 自動訂正で文字の隙間（空白）もそろえる（Ver.20261204-04）：本人の希望「各言語共通で、自動訂正でインデントが入るように。文字の隙間も自動で訂正（int n=42; → int n = 42; のように）」への対応。(1) 自動訂正の仕上げ処理 gengoWithIndent（字下げだけ付け直し）を gengoWithFormat へ拡張し、全言語共通で「字下げ＋演算子・代入（=）などの前後の空白そろえ」まで行う（空白そろえの中身は「🧹 整形」と同じ gengoFormatCode。文字列・コメントの中身は変えない。訂正ログには、字下げと空白のどちらを直したか分けて出す）。(2) Webモード用に gengoWebCorrect（W-10.6 節）を新設：gengoWebFormat で字下げを付け直したうえで、<style> の中と CSS だけの文書には CSS の空白の決まり（{ の前後・宣言の「:」の後・; の後・, の後へ空白。文字列・コメント・カッコの中は変えない）、<script> の中と JS だけの文書には JS の空白そろえ（既存の gengoScanLine／gengoSpaceLine を再利用）をかける。HTML のタグや属性には触らない。(3) 共通の「🧹 整形」ボタンも、Web モードでは gengoWebCorrect を使うよう変更（Webパネル側の「🧹 整形」（btnWebFormat）は、ボタン説明どおり従来どおり字下げだけ）。
-
-  36. 2列目メニューの縦長化（Ver.20261209-01）：本人の希望「メニューが見づらい。すべて共通で。一番左のメニューの隣がすべて幅が広くて見づらい。プログラム自動作成やチェックと編集、実行のメニュー内容を、縦長にして一番左のメニューみたいに綺麗に整理して」への対応。左メニューの隣に開くパネル（全モード共通：プログラム自動作成／チェックと編集／実行／サンプル／APIカタログ／使い方）を、幅340〜520pxの横並びボタン配置から、幅276pxの縦長メニューに変更した。ボタンは一番左のメニューと同じく全幅・左寄せ・同じ高さ（38px）・枠付きで1つずつ縦に並び、タイトル欄・概要入力欄・プルダウンも全幅、出力チェックは3列グリッド、説明文と状態表示はボタンの下に置く。サンプル集（C／Web／Kotlin）も同じ形で、テーマ選択は全幅、サンプルは1つずつ全幅ボタンで縦に並ぶ。共通操作の場所・名前・順序は従来どおり全モードで統一。ボード対応・問題集・Webプレビューのような表や画面表示が主役の資料系パネルは、開いたときに自動で広い幅（最大880px）になり、手動の「↔ 広げる／狭く」も従来どおり使える。スマホ・タブレット（幅900px未満）でもパネルは細い縦長ドロワー（最大320px）で開き、資料系だけ全面表示になる。あわせて、絵文字・顔文字パレットの枠をタイトルバーのドラッグで好きな場所へ動かせるようにした（動かすと背景の暗幕が消えて、後ろのエディタも触れる浮動ウィンドウになる。画面外へ出過ぎない制限付き）。あわせて本人の希望「顔文字の種類少なすぎる。100倍くらい増やして」への対応として、顔文字を定番約95種から約1万種（約100倍）へ増やした。目・口・腕・飾りの部品を感情カテゴリ（喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）ごとに組み合わせて生成する方式で、データの書き並べではないためファイルはほとんど大きくならない。カテゴリ切替と名前検索（「喜び」「泣き」「わーい」など）に対応。さらに、本人の最新版（Ver.20261204-04、左サイドバー化・インデント縦線・自動訂正の空白そろえ・整形バグ修正Ver.20261205-01入り）を正本に同期した。
-
-  37. 絵文字・顔文字パレットを2列目パネル表示に変更（Ver.20261209-02）：本人の希望「表示方法は、？使い方と同じように左側のメニューの隣に表示する方式に変えて」への対応。😊 絵文字ボタンを押すと、「❓ 使い方」と同じく一番左のメニューの隣の2列目パネル（幅276pxの縦長）に開くようになった（画面中央のモーダル表示は廃止。開いている他の機能パネルは閉じて、2列目は1つだけ。😊ボタンの再押し・✖・Esc・パネル見出しの✖で閉じる。他のパネルやモード切替でも場所を譲る）。先の希望のドラッグ移動とも両立させ、タイトルバーをドラッグするとパネルから切り離して浮動ウィンドウになり好きな場所へ動かせる（後ろのエディタも触れる。画面外へ出過ぎない制限付き）。「↩ パネルに戻す」ボタンで2列目へ戻り、閉じて開き直すとパネル表示から始まる。絵文字・顔文字の挿入、カテゴリ切替、名前検索、顔文字約1万種は従来どおり。スマホ・タブレットでも2列目ドロワーに開く。
 
 
-  38. Webサンプル集を約1,200個に増量（Ver.20261209-04）：本人の希望「WEBのサンプル集、これ1000個くらい欲しいね」への対応。定番7個に加え、顔文字と同じ「部品×組み合わせ」生成方式（色テーマ10種×カテゴリ別テンプレート）で、レイアウト／フォーム／ボタン・UI部品／アニメーション／ゲーム／グラフ・可視化／計算ツール／時計・カレンダー／画像・Canvas／テキスト効果の10カテゴリ・約1,200個の単一ファイルHTMLサンプルを起動時に生成する（W-11b節。全部実際に開いて動くページで、選ぶと新しいタブに入りプレビューで確認できる従来の流れは不変）。サンプルパネルにカテゴリ切替と名前検索、件数表示を追加し、一覧の表示は最大300件まで（重くならないように）。配布ファイル名は本人の新ルールで program-checker-20261209-3.html。
-  39. Webサンプル集の色違い水増しを廃止（Ver.20261209-04）：本人の指摘「サンプル、色違いで増やすのはズル。意味ない、やめて」への対応。色テーマ10種との組み合わせで同じ作りのサンプルを増やす方式をやめ、機能・仕組みが実際に異なるサンプルだけを残した。データや数値だけが違う繰り返し（グリッドの列数、数当ての上限、タイマーの分数、九九の段、グラフのデータセット違いなど）も1つに絞り、代わりに仕組みの異なる新しいサンプル（ドラッグ＆ドロップ、localStorage保存、CSV読み込み、ライフゲーム、ソート可視化など）を追加した。件数は水増しなしの実数で全部で299個（定番7／レイアウト33／フォーム27／ボタン・UI部品33／アニメーション28／ゲーム32／グラフ・可視化23／計算ツール38／時計・カレンダー17／画像・Canvas37／テキスト効果24）。カテゴリ切替・名前検索・件数表示は従来どおり。配布ファイル名は program-checker-20261209-4.html。
-  40. 学習型エラー診断拡張を-04土台へ移植（Ver.20261210-06）：チェック結果の各問題に「なぜエラーになる？／どう直せばいい？／修正例・確認ポイント／次から間違えないために」を学べる診断カード（explainIssue、診断用スタイル、「この行へ移動」ボタン、最初に確認バッジ）を、Webサンプル299個のVer.20261209-04へ移植した。冒頭案内コメント内へHTMLコメント記号を入れるとコメントが途中で閉じて白画面になるため、記号は入れていない。配布ファイル名は program-checker-20261210-2.html。
-  41. 学習支援拡張（Ver.20261210-06）：PDF改善提案の未実装・部分実装分を追加。診断の説明3段階（かんたん／詳しい／技術者向け）、原因候補3件、修正候補3種類と安全度、エラー単位のワンクリック修正と副作用確認、ほかの直し方、関連知識（用語辞典リンク）、修正前後の色分け差分、列位置、連鎖解析、重要度順表示、英語メッセージ日本語化、言語別新規検査（Python：None・ファイル閉じ忘れ・再帰終了条件・戻り値型／C：ポインタ・NULL・malloc/free・配列範囲・バッファ・printf型・ゼロ除算・宣言不一致・オーバーフロー／Web：id不一致・CSS無効値・await・Promise・イベント二重登録／Kotlin：val/var・null安全・!!・when・コルーチン・suspend等）、学習記録（傾向・苦手・エラー履歴・学習ノート、端末内保存と削除可）、類似問題、理解度チェック、用語辞典、実行結果・Traceback解析。配布ファイル名は program-checker-20261210-6.html。
-  42. 完全オフライン便利機能（Ver.20261210-07）：上部の「🧰 便利機能」パネルを新設し、整形強化（タブ・カンマ後空白・空行・行末空白・末尾改行・字下げ幅2/4、既存🧹整形にも相乗り）、実行結果の数値グラフ（折れ線・棒、コンソール下へ自動表示）、ステップ実行の変数変化グラフ、テストケース自動判定（入力と期待出力を登録してPython/Cを一括判定、端末内保存）、コードの複雑さ表示（行数・分岐・ネスト・循環的複雑度の目安）、似たコード検索（サンプル集から類似度順）、キーボードショートカット一覧とカスタム（端末内保存）、印刷用レイアウト（コード＋解説、PDF保存可）、学習進捗の記録（問題集正答率・理解度正答率・連続学習日数、端末内保存と削除可）、音声読み上げ（端末の音声合成でエラー解説）を追加。外部読み込みは追加していない。配布ファイル名は program-checker-20261210-7.html。
-  43. 完全オフライン化（Ver.20261210-08）：外部CDNから読み込んでいたライブラリ（Pyodide 0.26.4、html2canvas、jsPDF、SheetJS xlsx、JSZip）をすべてファイル内に取り込み、Python実行・ステップ実行・テスト判定・PDF/Excel/ZIP出力までネット接続なしで動くようにした。Pyodide本体（WASM・標準ライブラリ・micropip・packaging・tzdata・pyflakes）はgzip圧縮して埋め込み、取得要求をファイル内データで応答する方式。Acornは従来から同梱済み。同梱外のPythonライブラリ追加とAPIカタログの接続テスト・APIを使うサンプルプログラムだけは、性質上ネット接続が必要。配布ファイル名は program-checker-20261210-8.html。
-  44. 外部評価PDFの改善5項目（Ver.20261210-09）：(1) Pythonテスト判定で差し替えた builtins.input を finally で必ず元に戻す。(2) 学習日数は起動・進捗表示では記録せず、実行・チェック・問題・理解度チェック・テスト判定など実際に学習したときにだけ記録する。(3) Cテスト判定に出力一致だけでなく終了ステータス（正常終了／終了コード／実行エラー／タイムアウト）を記録し、正常終了でなければ合格にしない（Pythonも例外時は不合格として状態表示）。(4) 実行結果グラフはコンソールの診断・システムメッセージを除き、プログラムの標準出力だけから数値を抽出する。(5) 整形は言語と元の字下げ幅（2/3/4/8・タブ混在）を判定して変換し、本格整形は変換前後の差分を表示してから適用する。完全オフライン維持。配布ファイル名は program-checker-20261210-9.html。
-  45. フォルダ分割（Ver.20261210-10）：保守しやすいよう単一HTMLからフォルダ形式へ分割した。index.html（画面）＋css/（見た目）＋js/（動作）＋lib/（同梱ライブラリ：Pyodide・html2canvas・jsPDF・SheetJS・JSZip・Acorn）＋data/（Python補助・サンプル・PicoC等の埋め込みデータ）。index.html をダブルクリックすれば file:// で完全オフライン起動する（外部読み込みなし）。今後はこのフォルダ版を正とし、単一HTML版は Ver.20261210-09 で残す（旧版）。配布は program-checker-20261210-10.zip（一式）。
-  46. メニュー順の変更（Ver.20261210-11）：左メニューの並びを、言語・モード（Python／C言語／Web／Kotlin／テキスト／バイナリ）の下に「📚 学習ノート」、その下に「🧰 便利機能」の順にした。配布は program-checker-20261210-11.zip（一式）。
-  47. 言語違い検出（Ver.20261210-12）：別の言語のコードを貼り付けたとき（例：PythonモードにKotlinの fun main() { println(...) }）に、自動訂正を押しても治らないまま無反応になる問題を修正。全モード共通で言語らしさ（fun・println・#include・printf・console.log・def 〜: など）を判定し、チェック結果の先頭に「言語が違うかもしれません」の案内と、コードを持ったまま正しいモードへ切り替えるボタン、今の言語へ書き換えるボタン（Kotlin/C/Web→Python、Python→Kotlinの簡単な変換。println→print、mainの囲み除去、閉じカッコ不足の補完など）を表示する。自動訂正ボタンでも、書き換えできる場合は書き換えを実行し、できない組み合わせでは案内を表示する。あわせてPythonの自動訂正で閉じカッコ「)」・「]」の不足を補えるようにし、記号・見間違えやすい文字の共通チェック（js/punct-check.js）を全言語共通で追加した（; : ' \" , . の取り違え、1/l/|/I・0/o/O、\\ と /、カッコの種類、- と _、= と ==、比較記号の向き、全角記号。文字列・コメント・HTML本文の中は誤検出しない。診断と自動訂正が効く）。配布は program-checker-20261210-12.zip（一式）。
-
-■ 読み進めるおすすめ順
-  ① <body> を見て、画面に何が表示されるか確認
-  ② <style> を見て、画面デザインを確認
-  ③ 最後の通常の<script>で、ボタンを押したときの処理を確認
-  ④ <script id="logic">で、チェックや自動訂正の仕組みを確認
-  ⑤ 必要に応じてPython補助コードやAPIカタログを確認
-
-■ コメントについて
-  HTMLコメントは画面に表示されない説明文、/* */ と // はJavaScriptのコメント、
-  # は埋め込みPythonコードのコメントです。コメントは説明用で、通常は実行されません。
-
-■ 注意
-  このファイルは外部ライブラリ（Pyodide等）をインターネット経由で読み込みます。
-  そのため、初回起動やPython実行にはインターネット接続が必要な機能があります。
-  （Cモードの実行は、内蔵の PicoC（WebAssembly）で動くためオフラインで使えます）
-  コメント追加は説明だけを目的としており、プログラムの処理内容は変更していません。
-=============================================================================
-  34. 整形のバグ修正（Ver.20261205-01）：(1) JavaScript の正規表現リテラル /ab+c/g を壊さない。(2) Kotlin のジェネリクス listOf<Int>() / fun <T> を比較演算子と間違えない。(3) Python の -1・**kwargs・キーワード引数 f(a=1)・戻り値注釈 ->。(4) C の (int)*p・三項演算子の -1・}else の空白。
--->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -95,11 +11,11 @@
 <link rel="stylesheet" href="css/diagnostic.css" id="diagnostic-learning-style">
 </head>
 <body>
-<!-- ===== タイトルバー＋リボン：タイトル・版表示・4つのタブが1行に並び、タブを押すと真下の帯に中身が開きます。バー全体が sticky で常時表示され、開いた帯も一緒に残ります ===== -->
+
 <header>
   <div class="titlebar">
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261210-12</span></p>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261214-01</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
@@ -116,6 +32,7 @@
       <button type="button" class="panel-head" data-panel-head="edit" aria-expanded="false" aria-controls="panelBody-edit"><span>✔ チェックと編集</span></button>
       <button type="button" class="panel-head" data-panel-head="run" aria-expanded="false" aria-controls="panelBody-run"><span>▶ 実行</span></button>
       <button type="button" class="panel-head" data-panel-head="api" aria-expanded="false" aria-controls="panelBody-api"><span>🌐 APIカタログ</span></button>
+      <button type="button" class="panel-head" data-panel-head="pysample" aria-expanded="false" aria-controls="panelBody-pysample"><span>📚 サンプル</span></button>
       <button type="button" class="panel-head" data-cpanel-head="csample" aria-expanded="false" aria-controls="panelBody-csample" style="display:none"><span>📚 サンプル</span></button>
       <button type="button" class="panel-head" data-cpanel-head="cedit" aria-expanded="false" aria-controls="panelBody-cedit" style="display:none"><span>✔ チェックと編集</span></button>
       <button type="button" class="panel-head" data-cpanel-head="crun" aria-expanded="false" aria-controls="panelBody-crun" style="display:none"><span>▶ 実行</span></button>
@@ -183,7 +100,7 @@
     </div>
     <div class="panel-body" id="panelBody-edit" style="display:none">
   <p class="note" style="margin-top:0">プログラムを貼り付けると、不具合の場所を赤くして、直し方のヒントを出します。名前のつづり間違い（print → prin など）も見つけます。自動訂正・txt保存・ブラウザ上での実行もできます。</p>
-  <!-- プログラム名（保存時のファイル名にも利用） -->
+  
   <div class="row">
     <label for="titleInput">タイトル：</label>
     <input id="titleInput" type="text" value="python_program" placeholder="ファイル名のもとになります">
@@ -235,6 +152,16 @@
     <span class="note">外部APIの一覧・検索・接続テストは、画面の下のほうに開きます。</span>
   </div>
     </div>
+    <div class="panel-body" id="panelBody-pysample" style="display:none">
+  <div class="row">
+    <label for="pySampleSelect">📚 サンプル集：</label>
+    <select id="pySampleSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);"></select>
+    <input id="pySampleSearch" type="search" placeholder="名前で探す" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+    <span class="note" id="pySampleCount"></span>
+  </div>
+  <p class="note">テーマを選ぶか名前で探して、ボタンを押すと新しいタブに入ります。名前・数値・場面を変えたオリジナル例題です。「エラーを探す」と付いたものは、直し方の練習用に間違いを残しています。</p>
+  <div id="pySampleList" class="row"></div>
+    </div>
     <div class="panel-body" id="panelBody-csample" style="display:none">
   <div class="row">
     <label for="cChapSelect">📚 サンプル集：</label>
@@ -255,7 +182,7 @@
       <option value="linetrace">🏎 ライントレース（段階別）</option>
       <option value="rover">🤖 ビュートローバーH8（ライントレース理論）</option>
     </select>
-    <span class="note">テーマを選ぶと、そのテーマのサンプルが下に出ます。ボタンを押すと新しいタブに入ります。サンプルはこのツール用に新しく書いた短いコードです。scanf を使うサンプルは、Visual Studio の作法に合わせて先頭に #define _CRT_SECURE_NO_WARNINGS を入れてあります。</span>
+    <span class="note">テーマを選ぶと、そのテーマのサンプルが下に出ます。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。名前・数値・場面を変えたオリジナル例題です。</span>
   </div>
   <div id="cSampleList" class="row"></div>
     </div>
@@ -279,9 +206,8 @@
   </div>
   <p class="note">📌 Visual Studio の作法：scanf などを使うときは、ファイルの先頭（#include より前）に <code>#define _CRT_SECURE_NO_WARNINGS</code> と書きます。付けていない場合は、チェック結果の下に「ℹ 情報」として案内が出ます（エラーではありません）。「🪄 自動訂正」で自動で付けることもできます。</p>
     </div>
-    <!-- C の実行（Ver.20261128-09 で追加、Ver.20261201-09 で「✔ チェックと編集」から独立したタブへ移動）：
-         Pythonモードの「▶ 実行」タブと同じ場所・並び・名前にするため、
-         実行ボタンと標準入力欄はここに置く -->
+    
+
     <div class="panel-body" id="panelBody-crun" style="display:none">
   <div class="row">
     <button id="btnCRun" type="button" title="C のプログラムをその場で実行します（ブラウザ内蔵の C インタプリタ PicoC で動かすので、インターネット接続は不要です）">▶ 実行する</button>
@@ -296,12 +222,8 @@
   </div>
     </div>
     <div class="panel-body" id="panelBody-board" style="display:none">
-  <!-- ===== ボード対応（Ver.20261128-10 で4ボード対応に拡張）=====
-       ボードを選ぶと、下の節（boardSec-h8／boardSec-roverh8／boardSec-roverarm／
-       boardSec-raspi）が切り替わります（切替処理は C-8 節）。
-       番地・ピン割り当ては、公式マニュアル／公式ドキュメントで裏が取れた
-       物だけを載せています。裏の取れていない物は「未確認」と明記するか、
-       載せていません -->
+  
+
   <div class="row">
     <label for="boardSelect">🔌 ボード：</label>
     <select id="boardSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
@@ -313,7 +235,7 @@
     <span class="note">Cモードでは、APIカタログの代わりにボード対応を置いています。</span>
   </div>
 
-  <!-- ================= AKI-H8/3052F ================= -->
+  
   <div id="boardSec-h8">
   <div class="row">
     <span style="font-size:13.5px;font-weight:700;color:var(--text);">💡 LED点灯コードの作成（H8/3052F）：</span>
@@ -518,7 +440,7 @@
   </details>
   </div>
 
-  <!-- ================= ビュートローバーH8 ================= -->
+  
   <div id="boardSec-roverh8" style="display:none">
   <p class="note" style="margin-top:0">ヴイストンのライントレース実習ロボット。CPU ボードは <b>VS-WRC003LV</b>、搭載 CPU は <b>H8/36064G</b>（H8/300H Tiny）で、<b>実習の H8/3052F とは別チップ</b>です。レジスタ番地は全面的に違うので、3052F の番地感覚は一切通用しません（例：3052F の P3DDR に当たる物は無く、方向レジスタは「PCR（書き込み専用）」です）。</p>
   <div class="board-tbl-wrap"><table class="board-tbl">
@@ -610,7 +532,7 @@
   <p class="note" style="margin:0 0 6px">左右の対応（M1＝右モーター、M2＝左モーター、AN0＝右センサー、AN1＝左センサー）は、実習資料とこのツールの理論サンプルの作法に合わせた初期値です。実機で逆だったら、役割を入れ替えてください。スイッチは「押したときに 0 が読める」前提で、生成コードの先頭にある ○○_PRESSED で逆にできます。ブザーは本来タイマV（TMOV）で鳴らす部品ですが、この型では P76 を普通の出力として細かく切り替える簡単な方法で鳴らします。</p>
   </div>
 
-  <!-- ================= ビュートローバーARM ================= -->
+  
   <div id="boardSec-roverarm" style="display:none">
   <p class="note" style="margin-top:0">ビュートローバーH8 の後継系統です（<b>H8 の後継として公式が推奨</b>）。CPU ボードは <b>VS-WRC103LV</b> で、H8 版と同サイズ（56×46mm）のため、オプション部品（拡張ボード VS-WRC004LV、VS-C1 等）は両ボード共通で使えます。</p>
   <div class="board-tbl-wrap"><table class="board-tbl">
@@ -685,7 +607,7 @@ int main(void)
   <p class="note" style="margin:0">圧電ブザーは、接続先のピンが未確認のため、このリストには入れていません（取扱説明書で確認が取れたら追加します）。モーターの速さは、まず速度ピンを ON（全速）にする形で出します。PWM で速さを変えるのはタイマの応用編です。左右の役割は、実機で逆だったら入れ替えてください。</p>
   </div>
 
-  <!-- ================= ラズベリーパイ ================= -->
+  
   <div id="boardSec-raspi" style="display:none">
   <p class="note" style="margin-top:0">40ピンヘッダの配置は、現行の全 SBC（Pi 5／4／3 系、Zero 系、キーボードモデル）で共通です。<b>物理ピン番号</b>（基板上の位置、1〜40）と、コードで使う <b>BCM 番号</b>（GPIO 番号）は別物なので、混同に注意してください。1番ピンは基板の隅に近い四角いランドのピンです。Raspberry Pi OS では端末で <code>pinout</code> と打つと、その機種のピン配置が見られます。</p>
   <details class="board-det">
@@ -890,10 +812,8 @@ while True:
   </div>
     </div>
     <div class="panel-body" id="panelBody-cprob" style="display:none">
-  <!-- ===== C言語 問題集（Ver.20261128-11 で追加）=====
-       テーマを選んで問題を開き、プログラムを書いて実行すると、
-       出力が「期待する出力」と一致するか判定します。
-       問題データと処理は「C言語 問題集用<script>」（GENGO_C_PROBLEMS）側です -->
+  
+
   <p class="note" style="margin-top:0">C言語の問題集です。テーマごとに、同じ型を繰り返す<b>基本問題3問</b>と、少し広げた<b>応用問題2問</b>があります。問題を選ぶとエディタに問題用のタブが開くので、プログラムを書いて「▶ 実行して判定」を押してください。出力が「期待する出力」と一致すれば正解です。scanf を使う問題は、検証用の入力が「⌨ 標準入力」欄へ自動で入ります。</p>
   <div class="row">
     <label for="cProbTheme">📝 テーマ：</label>
@@ -1005,9 +925,8 @@ while True:
   <p class="note" style="margin:0 0 6px">🔢 バイナリモードは、ファイルの中身をバイト（16進数）で見て、書き換える場所です。バイトをクリックして選び、16進2桁で書き換えたり、バイトを挿入・削除したりできます。「💾 保存」を押すまで、元のファイルは変わりません。</p>
   <p class="note" style="margin:0">🔌 組込みの勉強とのつながり：H8 のプログラムを書き込むファイル（モトローラSレコード形式の .mot や、.bin ファイル）の中身の確認、文字コード（UTF-8 と Shift_JIS でバイトがどう違うか）の確認などに使えます。「テキストとして読む」欄では、文字コードを切り替えて読み比べもできます。開ける大きさの目安は16MBまでで、表示はページ分け（1ページの行数は「⚙ 設定」で変更できます）なので、大きなファイルでも固まりません。ダンプの上には列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示され、アドレス列・16進・文字の3領域は薄い色分けになっています。「🧭 アドレスへ移動」で、16進（1F00 など）や10進のアドレスへ直接飛べます。</p>
     </div>
-    <!-- ===== 絵文字・顔文字パレット（Ver.20261209-02）：「❓ 使い方」と同じく
-         左メニューの隣の2列目パネルに開く（全モード共通）。タイトルバーを
-         ドラッグすると切り離して浮動ウィンドウになり、↩でここへ戻る ===== -->
+    
+
     <div class="panel-body" id="panelBody-emoji" style="display:none" role="dialog" aria-label="絵文字・顔文字パレット">
       <div id="emojiCard">
         <div class="manual-head emoji-drag-head" id="emojiDragHead" title="タイトルバーをドラッグすると、パネルから切り離して好きな場所へ動かせます">
@@ -1026,13 +945,7 @@ while True:
 
   </div>
 </header>
-<!-- ===== 設定（タイトルバーの「⚙ 設定」ボタンで開く画面内パネル。Ver.20261128-05） =====
-     表示行数の設定をここに集約しました。入力欄はコンボボックス形式で、
-     候補（datalist）から選ぶことも、候補に無い数値を直接打つこともできます。
-     設定値は localStorage（pychecker_settings）に保存され、次回も使われます
-     Ver.20261128-07 で「作業枠の文字サイズ」（スライダー）もここに追加しました
-     Ver.20261128-08 で「コードの色分け」の ON／OFF もここに追加しました
-     Ver.20261201-04 で「色分けの文字色」（9分類ごとのカラーピッカー）もここに追加しました -->
+
 <div id="settingsModal" style="display:none" role="dialog" aria-modal="true" aria-label="設定">
   <div class="manual-card">
     <div class="manual-head">
@@ -1067,10 +980,8 @@ while True:
       <span class="note">候補から選ぶか、直接数値を打てます（8〜128）。1ページの行数で、1行＝16バイトです。</span>
     </div>
     <div class="settings-note" id="setBinNote"></div>
-    <!-- 作業枠の文字サイズ（Ver.20261128-07）：全モード共通の1つの設定です。
-         段階を多くするため、スライダー（10〜28px を1px刻み＝19段階）にし、
-         現在値は右の数値表示でも分かるようにしました。スライダーは
-         キーボードの ← → でも調整できます（標準の range の操作） -->
+    
+
     <div class="settings-row">
       <label for="fontSizeRange">🔤 作業枠の文字サイズ：</label>
       <input id="fontSizeRange" class="font-range" type="range" min="10" max="28" step="1" value="14" aria-label="作業枠の文字サイズ（10〜28ピクセル）">
@@ -1078,13 +989,8 @@ while True:
       <span class="note">プログラム作成枠／テキスト／バイナリの作業枠すべてに効きます。</span>
     </div>
     <div class="settings-note" id="setFontNote"></div>
-    <!-- コードの色分け（シンタックスハイライト。Ver.20261128-08）：
-         プログラム系4モード（Python／C／Web／Kotlin）の編集枠で、単語の
-         意味ごとに色を付ける表示の ON／OFF です。既定は ON で、値は
-         他の設定と同じ pychecker_settings に保存されます。実際の色付けは
-         末尾のハイライト用スクリプトが行い、ここは入口（チェックボックス）
-         だけを用意します。チェックの付け外しは、設定用スクリプト内の
-         applyHl が受け取ります -->
+    
+
     <div class="settings-row">
       <label for="hlToggle">🎨 コードの色分け（意味ごとに色を変える）：</label>
       <input id="hlToggle" type="checkbox" checked aria-label="コードの色分けの ON／OFF">
@@ -1095,12 +1001,8 @@ while True:
       <input id="guideToggle" type="checkbox" checked aria-label="インデントの縦線の ON／OFF">
       <span class="note">ON にすると、字下げの段ごとに薄い縦線が入り、ブロックの深さが分かりやすくなります（Python／C／Web／Kotlin の編集枠だけに効きます）。</span>
     </div>
-    <!-- 色分けの文字色（Ver.20261201-04）：文字の種類（9分類）ごとに
-         カラーピッカーで色を変えられます。実体は CSS 変数 --tk-○○ で、
-         設定用スクリプトが文書ルートへ立てて上書きします。変えた色は
-         ライト／ダークの両方に同じ色が効きます（標準の色は、変えて
-         いない間はライト／ダークそれぞれの色で自動で切り替わります）。
-         値は他の設定と同じ pychecker_settings に保存されます -->
+    
+
     <div class="settings-row">
       <label>🖍 色分けの文字色：</label>
       <button type="button" id="btnTkReset">標準に戻す</button>
@@ -1118,13 +1020,8 @@ while True:
       <label>属性名・CSSプロパティ名 <input type="color" id="tkColor-attr" value="#00838f" aria-label="属性名・CSSプロパティ名の色"></label>
     </div>
     <div class="settings-note" id="setTkNote"></div>
-    <!-- エディターの背景色（Ver.20261201-07）：プログラム作成枠と
-         テキスト編集枠の背景色を変えるカラーピッカーです。実体は
-         CSS 変数 --editor-bg で、標準は今までどおり --surface と
-         同じ色（ライト／ダークで自動で切り替わります）。設定用
-         スクリプトが文書ルートへ変数を立てて上書きします（色分けの
-         文字色と同じやり方）。行番号の帯とバイナリ表示は対象外です。
-         値は他の設定と同じ pychecker_settings に保存されます -->
+    
+
     <div class="settings-row">
       <label for="editorBgColor">🖍 エディターの背景色：</label>
       <input type="color" id="editorBgColor" value="#ffffff" aria-label="エディターの背景色">
@@ -1135,26 +1032,25 @@ while True:
     <p class="note" style="margin-top:14px">設定はこのブラウザに保存され、次に開いたときも使われます。数値でない入力や範囲外の数値は、自動で妥当な値に直して、その旨を赤字でお知らせします。</p>
   </div>
 </div>
-<!-- ===== メイン画面：タブ、エディタ、チェック結果、実行結果 ===== -->
+
 <main>
-  <!-- 複数ファイルを切り替えるタブ一覧 -->
+  
   <div id="tabBar">
     <div id="tabs"></div>
     <button id="btnTabAdd" title="新しいファイル（タブ）を追加します">＋ 新規</button>
     <button id="btnResetCode" title="開いているタブのコードを全部消して、空のタブ1つだけの最初の状態に戻します（設定や記録は消えません）">🗑 コードを全部消す</button>
     <span class="note">タブで複数のプログラムを切り替えて編集できます（自動でブラウザに保存されます）。実行すると他のタブも読み込まれるので、<code>import タブ名</code> で別タブのプログラムを使えます。</span>
   </div>
-  <!-- 指定行へ移動（Ver.20261128-05）：全モード共通の「🧭 行へ移動」欄です。
-       テキスト／バイナリモードでは隠れます（そちらには各エリア内に同じ流儀の欄があります） -->
+  
+
   <div class="row" id="jumpRowCode" style="margin:6px 0;">
     <label for="jumpLineInput" style="font-size:13.5px;font-weight:700;color:var(--text);">🧭 行へ移動：</label>
     <input id="jumpLineInput" type="text" class="bin-input" placeholder="行番号" style="width:90px">
     <button id="btnJumpLine" style="background:var(--btn-bg)">移動</button>
     <span id="jumpLineInfo" style="font-size:12.5px;color:var(--text);"></span>
   </div>
-  <!-- 整形＆プログラム比較（Ver.20261201-01）：全モード共通の行です。
-       整形＝インデントと演算子の前後の空白をそろえます。
-       比較＝一番左のタブ（親）と、選んだタブを行単位で比べて色を付けます -->
+  
+
   <div class="row" id="fmtCmpRow" style="margin:6px 0;">
     <button id="btnFormat" title="インデント（字下げ）と演算子の前後の空白をそろえて、プログラムを見やすく整えます。文字列とコメントの中身は変えません">🧹 整形</button>
     <span style="border-left:1px solid var(--border);height:22px;"></span>
@@ -1166,16 +1062,10 @@ while True:
     <button id="btnCmpClear">✖ 比較を消す</button>
     <span id="cmpInfo" style="font-size:12.5px;"></span>
   </div>
-  <!-- 全指定・複写・貼付（Ver.20261201-02）：全モード共通の行です。
-       整形＆比較の行と違い、テキスト／バイナリモードでも隠れません。
-       対象のエディタはモードで切り替えます（コード系＝#editor、
-       テキスト＝#txtEditor、バイナリ＝#binDump と内部のバイト列）。
-       処理は最後の<script>（全指定・複写・貼付用）に入っています -->
-  <!-- コメント削除（Ver.20261201-03）：同じ行の4つ目のボタンです。
-       押すとコメントを消した提出用コピーを新しいタブで開きます
-       （元のタブは変更しません）。コード系4モード専用で、
-       テキスト／バイナリモードでは押せなくなります。
-       処理は最後の<script>（コメント一括削除用）に入っています -->
+  
+
+  
+
   <div class="row" id="clipRow" style="margin:6px 0;">
     <button id="btnSelAll" title="表示中のエディタの内容をすべて選択します">🔲 全指定</button>
     <button id="btnCopyCode" title="選択している部分があればその部分を、なければコード全体をクリップボードへコピーします">📋 複写</button>
@@ -1183,7 +1073,7 @@ while True:
     <button id="btnStripComments" title="現在のタブのコメントをすべて削除したコピーを、「元のタブ名_Clean」という新しいタブとして開きます。元のタブはそのまま残ります（コード系4モード専用）">🗑 コメント削除</button>
     <span id="clipInfo" style="font-size:12.5px;"></span>
   </div>
-  <!-- プログラム編集欄：行番号（gutter）＋入力欄（editor） -->
+  
   <div class="editor-wrap">
     <div id="gutter">1</div>
     <div class="code-area">
@@ -1191,28 +1081,28 @@ while True:
       <textarea id="editor" spellcheck="false" wrap="off" placeholder="ここにPythonのプログラムを貼り付けるか、書き込んでください"></textarea>
     </div>
   </div>
-  <!-- 入力補助の候補一覧（入力中の単語の前方一致でここに出ます） -->
+  
   <div id="completionList" role="listbox" aria-label="入力補助の候補" style="display:none"></div>
   <p class="note">赤い行＝エラー（動かない原因）、黄色い行＝注意（直したほうがよい所）です。チェックは入力するたびに自動でも行われます。入力補助：コードを打つ途中、候補が下に出ます。クリックか ↑↓＋Enter で選ぶと、その言葉が入力されます（「補助表示」ボタンで消すこともできます）。</p>
 
-  <!-- プログラム比較の結果一覧（Ver.20261201-01）：行を押すとその場所へ移動します -->
+  
   <div id="cmpPanel" style="display:none">
     <h3 id="cmpPanelTitle">🔍 比較結果</h3>
     <div class="cmp-list" id="cmpList"></div>
     <p class="note">色の意味：<span class="cmp-badge add">追加</span> 比較先にだけある行 ／ <span class="cmp-badge del">削除</span> 親にだけある行 ／ <span class="cmp-badge chg">変更</span> 両方にあるが中身が違う行。エディタの行にも同じ色が付きます。</p>
   </div>
 
-  <!-- チェックで見つかったエラー・注意点を表示 -->
+  
   <h2 class="sec">💡 チェック結果・ヒント</h2>
   <div id="fixLog"></div>
   <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
 
-  <!-- Pythonプログラムの実行結果・print出力を表示 -->
+  
   <h2 class="sec">🖥 実行結果</h2>
   <div id="console"><span class="csys">「実行する」を押すと、ここに結果が表示されます。</span></div>
   <p class="note">実行はブラウザの中で行われます（Pyodide使用）。実行のたびに、変数や関数はまっさらな状態から始まります（前回の実行結果は残りません）。input() を使うと、入力用の小さい窓が出ます。APIを使うときは <code>data = await api_get("アドレス")</code> のほか、<code>urllib.request.urlopen(アドレス)</code> や <code>requests.get(アドレス)</code> も使えます（API側がブラウザからのアクセスを許可していない場合はエラーになります）。長い時間終わらないプログラム（無限ループなど）はブラウザが固まるので注意してください。通信を使うプログラム（urllib.request / requests）では、応答が戻るまで画面の操作が止まることがあります。また、知らない人からもらったプログラムなど、信頼できないコードは実行しないでください。</p>
 
-  <!-- ステップ実行時だけ表示する、変数確認・実行位置のパネル -->
+  
   <section id="debugPanel" style="display:none">
     <h2 class="sec">🐞 ステップ実行（記録を再生）</h2>
     <div class="row">
@@ -1231,8 +1121,8 @@ while True:
     <div id="dbgOut"></div>
     <p class="note">エディタ左の行番号をクリックするとブレークポイント（🔴）を付け外しできます。「🔴 次のブレークポイントまで」で、その行のステップへ進みます。ステップ実行は、まずプログラムを最後まで動かして記録し、それを再生する方式です（最大3,000ステップまで記録）。</p>
   </section>
-  <!-- C言語のステップ実行時だけ表示する、変数確認・実行位置のパネル（Ver.20261201-09）：
-       Python のステップ実行パネルと同じ場所・並び・名前でそろえてある -->
+  
+
   <section id="cDebugPanel" style="display:none">
     <h2 class="sec">🐞 ステップ実行（記録を再生）</h2>
     <div class="row">
@@ -1251,7 +1141,7 @@ while True:
     <div id="cDbgOut"></div>
     <p class="note">エディタ左の行番号をクリックするとブレークポイント（🔴）を付け外しできます。「🔴 次のブレークポイントまで」で、その行のステップへ進みます。ステップ実行は、まずプログラムを最後まで動かして記録し、それを再生する方式です（最大3,000ステップまで記録）。C で記録できるのは、int／char／double／float の変数と、その配列・文字列（char の配列）です。ポインタ・構造体・共用体の変数と、配列の引数は記録されません。</p>
   </section>
-  <!-- テキストモード専用の作業エリア（テキストモードのときだけ表示） -->
+  
   <section id="txtArea" style="display:none">
     <h2 class="sec">📄 テキストエディタ</h2>
     <div class="row">
@@ -1289,7 +1179,7 @@ while True:
     </div>
   </section>
 
-  <!-- バイナリモード専用の作業エリア（バイナリモードのときだけ表示） -->
+  
   <section id="binArea" style="display:none">
     <h2 class="sec">🔢 バイナリエディタ</h2>
     <div class="row">
@@ -1346,23 +1236,15 @@ while True:
   </section>
 </main>
 
-<!-- ===== JavaScript①：入力されたPythonコードの検査・自動訂正・自動生成 ===== -->
 <script src="js/logic.js" id="logic"></script>
 <script src="js/punct-check.js"></script>
 
-<!-- ===== Python補助コード①：Pyodide内で構文・静的チェックを行うPythonコード ===== -->
 <script src="data/pyhelpers.js"></script>
-<!-- ===== Python補助コード②：実行前に読み込む通信・入出力などの共通処理 ===== -->
+
 <script src="data/pyrunprelude.js"></script>
-<!-- ===== Pythonサンプル：完全版サンプルボタンでエディタに読み込む見本 ===== -->
+
 <script src="data/sample-full-system.js"></script>
 
-<!-- ===== 同梱ライブラリ（完全オフライン版 Ver.20261210-08） =====
-  Pyodide 0.26.4 (MPL-2.0) / html2canvas 1.4.1 (MIT) / jsPDF 2.5.1 (MIT) /
-  SheetJS xlsx 0.18.5 (Apache-2.0) / JSZip 3.10.1 (MIT or GPLv3) /
-  Acorn 8.14.1 (MIT, 既存同梱) / micropip 0.6.0 (MPL-2.0) / packaging 23.2 (Apache-2.0/BSD) /
-  tzdata 2024.1 (Apache-2.0) / pyflakes 4.1.0 (MIT)
-  外部CDNからは読み込まず、すべてこのファイル内に取り込んでいます。 -->
 <script src="lib/offline-data.js"></script>
 <script src="lib/pyodide.js"></script>
 <script src="lib/html2canvas.min.js"></script>
@@ -1370,7 +1252,6 @@ while True:
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/jszip.min.js"></script>
 
-<!-- ===== JavaScript②：画面操作の中心部分（ボタン、実行、保存、エディタ制御） ===== -->
 <script src="js/app.js"></script>
   <section id="apiCatalogPanel" style="display:none">
     <h2>🌐 外部APIカタログ・接続テスト</h2>
@@ -1387,20 +1268,16 @@ while True:
     <div id="apiTestResult">APIカードの「接続テスト」を押すと結果を表示します。</div>
   </section>
 
-<!-- ===== APIカタログのデータ：API名、用途、URLなどの一覧 ===== -->
 <script src="js/api-catalog-data.js" id="apiCatalogData"></script>
-<!-- ===== JavaScript③：APIカタログの検索・表示・接続テスト ===== -->
+
 <script src="js/api-catalog.js"></script>
 
-<!-- ===== JavaScript（追加）：入力補助（候補表示） ===== -->
 <script src="js/input-assist.js"></script>
 
-<!-- ===== JavaScript（追加）：解説ボタン（各行への説明コメント差し込み） ===== -->
 <script src="js/explain.js"></script>
-<!-- ===== JavaScript⑩：リボン（タイトルバーのタブ）の開閉と、開閉状態の保存 ===== -->
+
 <script src="js/ribbon.js"></script>
-<!-- ===== JavaScript（追加）：C言語モード（Ver.20261128-01 で追加） ===== -->
-<!-- ===== マニュアル（タイトルバーの「📖 マニュアル」ボタンで開く画面内パネル） ===== -->
+
 <div id="manualModal" style="display:none" role="dialog" aria-modal="true" aria-label="言語職人マニュアル">
   <div class="manual-card">
     <div class="manual-head">
@@ -1488,6 +1365,7 @@ while True:
         <h4>プログラム自動作成とサンプル</h4>
         <ul>
           <li>「🤖 プログラム自動作成」パネルに概要（例：宇都宮の3日間の天気予報を集計して）を書いてボタンを押すと、プログラムを作ります。プルダウンから例文を選ぶこともできます。学習用のひな形として使うのがおすすめです。</li>
+          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。「エラーを探す」と付いた例題は、間違いを直す練習用です。</li>
           <li>「サンプルを入れる」「APIサンプル」「📚 完全版サンプル」では、練習用のプログラムを読み込めます。</li>
         </ul>
         <h4>ステップ実行とAPIカタログ</h4>
@@ -1527,7 +1405,7 @@ while True:
         </ul>
         <h4>サンプルの開き方</h4>
         <ul>
-          <li>「📚 サンプル」パネルでテーマ（演算と型／分岐／繰り返し／配列／関数／ポインタ／構造体など、Cの内容ごとの分類）を選ぶと、そのテーマのサンプルが出ます。ボタンを押すと新しいタブに入ります。</li>
+          <li>「📚 サンプル」パネルでテーマを選ぶと、そのテーマのサンプルが出ます。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。</li>
           <li>「🏎 ライントレース（段階別）」には、入門（ON/OFF）→ P制御 → PID制御 → 最速理論メモ の順に、実習向けのサンプルがあります。</li>
           <li>scanf を使うサンプルは、Visual Studio の作法に合わせて先頭に <code>#define _CRT_SECURE_NO_WARNINGS</code> を入れてあります。</li>
         </ul>
@@ -1650,6 +1528,7 @@ while True:
 <script src="js/c-input-assist.js"></script>
 
 <script src="js/c-samples.js"></script>
+<script src="js/c-samples-extra.js"></script>
 
 <script src="js/c-check.js"></script>
 <script src="lib/acorn.js"></script>
@@ -1657,9 +1536,7 @@ while True:
 <script src="js/kotlin-binary.js"></script>
 <script src="js/settings-goto.js"></script>
 <script src="js/syntax-highlight.js"></script>
-<!-- ===== C実行用データ（Ver.20261128-09）：PicoC の WebAssembly 本体（base64）と Worker 用コード =====
-     PicoC（Zik Saleeba 氏作、New BSD License）を WebAssembly 化したもの。
-     改変点などの詳細は、ファイル末尾の C実行用<script> の冒頭コメントを参照。 -->
+
 <script src="data/picoc-wasm.js"></script>
 <script src="data/c-worker-src.js"></script>
 <script src="js/c-problems.js"></script>
@@ -1674,6 +1551,7 @@ while True:
 <script src="js/learn-ext.js"></script>
 
 <link rel="stylesheet" href="css/tools.css">
+<script src="js/python-samples.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/lang-detect.js"></script>
 

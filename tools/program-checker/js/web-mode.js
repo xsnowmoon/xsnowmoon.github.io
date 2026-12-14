@@ -1,19 +1,7 @@
-/* ============================================================
-   Webモード：Ver.20261128-02 で追加
-   役割：タイトルバーの「🌐 Web」切替で、HTML／CSS／JavaScript の
-   チェック・自動訂正・📖解説・入力補助・サンプル・プレビュー・
-   JSだけ実行を提供します。Python／Cモードと同じ部品（エディタ・
-   タブ・履歴・結果欄）を共用し、タブの内容はモードごとに別々に
-   保持します（Web: pychecker_webfiles）。
-   JavaScript の文法チェックには、MITライセンスの実績ある
-   小型パーサ「Acorn」をこのファイル内に同梱して使います
-   （読み込めなかった場合は new Function による確認に切り替えます）。
-   ============================================================ */
+
+
 "use strict";
 
-/* ================================================================
-   W-1. 状態と共通の小さな道具
-   ================================================================ */
 var GENGO_WEBFILES_KEY = 'pychecker_webfiles';
 var GENGO_WEBRIBBON_KEY = 'pychecker_ribbon_web';
 var GENGO_WEB_PANELS = ['websample', 'webedit', 'webpreview'];
@@ -21,7 +9,6 @@ var gengoWebOpen = '';
 try { gengoWebOpen = localStorage.getItem(GENGO_WEBRIBBON_KEY) || ''; } catch (e) {}
 if (GENGO_WEB_PANELS.indexOf(gengoWebOpen) < 0) gengoWebOpen = '';
 
-/* コード中の位置（0始まりの文字位置）から行番号（1始まり）を出すための表 */
 function gengoWebLineStarts(code) {
   var starts = [0];
   for (var i = 0; i < code.length; i++) if (code.charCodeAt(i) === 10) starts.push(i + 1);
@@ -35,9 +22,7 @@ function gengoWebLineAt(starts, idx) {
   }
   return ans + 1;
 }
-/* プログラムの記号として壊れる全角文字かどうか
-   （全角英数字記号 U+FF01〜FF5E と、コピペで化ける引用符。
-     日本語のひらがな・カタカナ・漢字は対象にしません） */
+
 function gengoWebIsBadFw(ch, includeIdeographicSpace) {
   var c = ch.charCodeAt(0);
   if (c >= 0xFF01 && c <= 0xFF5E) return true;
@@ -45,7 +30,7 @@ function gengoWebIsBadFw(ch, includeIdeographicSpace) {
   if (includeIdeographicSpace && c === 0x3000) return true;
   return false;
 }
-/* 全角記号→半角への変換（自動訂正用） */
+
 function gengoWebFwToHalf(ch) {
   var c = ch.charCodeAt(0);
   if (c >= 0xFF01 && c <= 0xFF5E) return String.fromCharCode(c - 0xFEE0);
@@ -55,10 +40,6 @@ function gengoWebFwToHalf(ch) {
   return ch;
 }
 
-/* ================================================================
-   W-2. CSSプロパティ辞書（つづりチェック・入力補助・解説で共用）
-   キーがプロパティ名、値が短い日本語の意味です。
-   ================================================================ */
 var GENGO_WEB_CSS_PROPS = {
   'color': '文字の色', 'background': '背景（まとめて指定）', 'background-color': '背景の色',
   'background-image': '背景の画像', 'background-size': '背景画像の大きさ', 'background-repeat': '背景画像の繰り返し',
@@ -114,7 +95,6 @@ var GENGO_WEB_CSS_PROPS = {
   'stroke': 'SVGの線の色', 'fill': 'SVGの塗りの色', 'stroke-width': 'SVGの線の太さ'
 };
 
-/* 辞書の追加分（実在する標準プロパティ：既存ツールへの検証で見つかった物＋関連） */
 Object.assign(GENGO_WEB_CSS_PROPS, {
   'scroll-margin': 'スクロール位置合わせの余白', 'scroll-margin-top': 'スクロール位置合わせの余白（上）',
   'scroll-margin-right': 'スクロール位置合わせの余白（右）', 'scroll-margin-bottom': 'スクロール位置合わせの余白（下）',
@@ -157,9 +137,6 @@ Object.assign(GENGO_WEB_CSS_PROPS, {
   'break-before': '前での分割', 'break-after': '後での分割', 'break-inside': '中での分割禁止', 'box-decoration-break': '分割時の飾りの扱い'
 });
 
-/* ================================================================
-   W-3. 入力補助の候補データ（分類＋短い意味つき）
-   ================================================================ */
 var GENGO_WEB_COMPLETION_DATA = (function () {
   var data = [];
   var tags = [
@@ -246,12 +223,6 @@ var GENGO_WEB_COMPLETION_DATA = (function () {
   return data;
 })();
 
-/* ================================================================
-   W-4. 分割：入力を HTML文書／CSSだけ／JSだけ に分け、
-   HTML文書なら <style> と <script> の中身を取り出す
-   ================================================================ */
-/* HTMLコメントの中身を伏せ字にした写し（長さと改行はそのまま）。
-   説明コメントの中に書かれたタグの例などを、本物と間違えないため */
 function gengoWebMaskHtmlComments(code) {
   var out = code.split('');
   var n = code.length, i = 0;
@@ -286,7 +257,7 @@ function gengoWebExtractBlocks(code) {
       var stv = st ? (st[1] || st[2] || '') : '';
       if (!stv || /^text\/css$/i.test(stv)) cssBlocks.push({ code: content, startLine: startLine });
     } else {
-      if (/\bsrc\s*=\s*["'][^"']+["']/i.test(attrs)) continue; /* 外部ファイルの script は中身を見ない */
+      if (/\bsrc\s*=\s*["'][^"']+["']/i.test(attrs)) continue; 
       var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(attrs);
       var tv = tp ? (tp[1] || tp[2] || '') : '';
       if (!tv || /^(module|text\/javascript|application\/javascript|text\/ecmascript|application\/ecmascript|text\/jscript)$/i.test(tv)) {
@@ -305,14 +276,13 @@ function gengoWebSplit(code) {
   var blocks = gengoWebExtractBlocks(code);
   if (looksHtml) return { kind: 'html', cssBlocks: blocks.cssBlocks, jsBlocks: blocks.jsBlocks };
   if (!code.trim()) return { kind: 'js', cssBlocks: [], jsBlocks: [] };
-  /* JSとして読めるか試す（Acorn があれば本物の判定ができる） */
+  
   if (window.acorn) {
     try { window.acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' }); return { kind: 'js', cssBlocks: [], jsBlocks: [] }; } catch (e) {}
     try { window.acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module' }); return { kind: 'js', cssBlocks: [], jsBlocks: [] }; } catch (e) {}
   }
-  /* CSSらしい見た目か（セレクタ＋波カッコ＋「名前: 値;」の形）。
-     波カッコが閉じていない書きかけでも、よく使うプロパティ名が
-     あれば CSS として扱います */
+  
+
   var noComment = code.replace(/\/\*[\s\S]*?\*\//g, '');
   if (/[^{}]+\{[^{}]*\}/.test(noComment) && /[a-z-]+\s*:\s*[^;{}]+;/.test(noComment)) {
     return { kind: 'css', cssBlocks: [], jsBlocks: [] };
@@ -323,12 +293,6 @@ function gengoWebSplit(code) {
   return { kind: 'js', cssBlocks: [], jsBlocks: [] };
 }
 
-/* ================================================================
-   W-5. HTMLチェック
-   タグの開閉対応（void要素と、閉じタグを省略できる要素は除く）、
-   引用符の閉じ忘れ、タグの中の全角文字、id の重複を見ます。
-   <script> と <style> の中身は文字として読み飛ばします。
-   ================================================================ */
 var GENGO_WEB_VOID_TAGS = { area: 1, base: 1, br: 1, col: 1, embed: 1, hr: 1, img: 1, input: 1, link: 1, meta: 1, param: 1, source: 1, track: 1, wbr: 1 };
 var GENGO_WEB_OPTIONAL_CLOSE = { html: 1, head: 1, body: 1, p: 1, li: 1, dt: 1, dd: 1, td: 1, th: 1, tr: 1, thead: 1, tbody: 1, tfoot: 1, option: 1, optgroup: 1, rt: 1, rp: 1, colgroup: 1 };
 var GENGO_WEB_IMPLIED_CLOSE = {
@@ -344,8 +308,8 @@ function gengoWebCheckHtml(code, infos) {
   var issues = [];
   var starts = gengoWebLineStarts(code);
   var lower = code.toLowerCase();
-  var stack = []; /* {name, line} */
-  var ids = {};   /* id の値 -> 最初に出た行 */
+  var stack = []; 
+  var ids = {};   
   var n = code.length, i = 0;
   var CMT_OPEN = '<' + '!--', CMT_CLOSE = '--' + '>';
   while (i < n) {
@@ -364,11 +328,11 @@ function gengoWebCheckHtml(code, infos) {
       i = dEnd + 1; continue;
     }
     var m = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/.exec(code.slice(i, i + 90));
-    if (!m) { i++; continue; } /* 「<」はただの文字として扱う */
+    if (!m) { i++; continue; } 
     var isClose = m[1] === '/';
     var name = m[2].toLowerCase();
     var tagLine = gengoWebLineAt(starts, i);
-    /* タグの終わり（>）までを、引用符の中を除いて走査する */
+    
     var j = i + m[0].length;
     var quote = null, quoteStart = -1, selfClose = false, badFw = false, tagEnd = -1;
     while (j < n) {
@@ -400,7 +364,7 @@ function gengoWebCheckHtml(code, infos) {
     var attrText = code.slice(i + m[0].length, tagEnd);
     i = tagEnd + 1;
     if (!isClose) {
-      /* id の重複チェック */
+      
       var idm = /(?:^|\s)id\s*=\s*"([^"]*)"|(?:^|\s)id\s*=\s*'([^']*)'|(?:^|\s)id\s*=\s*([^\s>]+)/i.exec(attrText);
       if (idm) {
         var idv = idm[1] || idm[2] || idm[3] || '';
@@ -410,11 +374,11 @@ function gengoWebCheckHtml(code, infos) {
           } else { ids[idv] = tagLine; }
         }
       }
-      /* img の alt（代替テキスト）がない場合は情報レベルで知らせる */
+      
       if (name === 'img' && infos && !/(?:^|\s)alt\s*=/i.test(attrText)) {
         infos.push({ line: tagLine, title: 'img の alt（代替テキスト）について', hint: 'img には alt で画像の説明を書くと、画像が表示できないときや、読み上げのときに役立ちます。飾りだけの画像なら alt="" で構いません。' });
       }
-      /* 省略で閉じる関係（<li> の次に <li> が来たら前は閉じた扱い、など） */
+      
       var implied = GENGO_WEB_IMPLIED_CLOSE[name];
       if (implied) {
         while (stack.length && implied[stack[stack.length - 1].name]) stack.pop();
@@ -425,7 +389,7 @@ function gengoWebCheckHtml(code, infos) {
       if (GENGO_WEB_VOID_TAGS[name] || selfClose) continue;
       stack.push({ name: name, line: tagLine });
       if (name === 'script' || name === 'style') {
-        /* 中身は文字として読み飛ばし、閉じタグの所から再開する */
+        
         var closeIdx = lower.indexOf('</' + name, i);
         if (closeIdx < 0) { i = n; break; }
         i = closeIdx;
@@ -458,12 +422,6 @@ function gengoWebCheckHtml(code, infos) {
   return issues;
 }
 
-/* ================================================================
-   W-6. CSSチェック
-   コメント・文字列を伏せ字にしてから、波カッコの対応と
-   宣言（名前: 値;）を読み、プロパティ名のつづり、コロン・
-   セミコロンの抜け、全角混入を見ます。
-   ================================================================ */
 function gengoWebMaskCss(css, issues, startLine) {
   var starts = gengoWebLineStarts(css);
   var out = css.split('');
@@ -518,7 +476,7 @@ function gengoWebCheckCss(css, startLine) {
   var masked = gengoWebMaskCss(css, issues, startLine);
   var starts = gengoWebLineStarts(css);
   function lineOf(idx) { return startLine + gengoWebLineAt(starts, idx) - 1; }
-  /* 全角混入（コメント・文字列の中は伏せ字済みなので数えません） */
+  
   var fwLines = {};
   for (var i = 0; i < masked.length; i++) {
     if (gengoWebIsBadFw(masked.charAt(i), true)) {
@@ -534,7 +492,7 @@ function gengoWebCheckCss(css, startLine) {
     var trimmed = chunk.trim();
     if (!trimmed || trimmed.charAt(0) === '@') return;
     var firstNonWs = chunkStart + (chunk.length - chunk.replace(/^\s+/, '').length);
-    /* 最初の「:」を、カッコの外で探す */
+    
     var depth = 0, colon = -1;
     for (var i = 0; i < chunk.length; i++) {
       var c = chunk.charAt(i);
@@ -549,15 +507,15 @@ function gengoWebCheckCss(css, startLine) {
       return;
     }
     var prop = chunk.slice(0, colon).trim().toLowerCase();
-    if (!prop || prop.indexOf('--') === 0) return;         /* カスタムプロパティは自由 */
-    if (/^-[a-z]+-/.test(prop)) return;                    /* ベンダー接頭辞つきは対象外 */
-    if (!/^[a-z][a-z-]*$/.test(prop)) return;              /* 記号混じりは保守的に対象外 */
+    if (!prop || prop.indexOf('--') === 0) return;         
+    if (/^-[a-z]+-/.test(prop)) return;                    
+    if (!/^[a-z][a-z-]*$/.test(prop)) return;              
     if (!(prop in GENGO_WEB_CSS_PROPS)) {
       var sug = gengoWebCssSuggest(prop);
       issues.push({ line: lineOf(firstNonWs), level: 'warn', kind: 'css', title: '「' + prop + '」というCSSプロパティは見つかりません', hint: sug ? '名前のつづり間違いかもしれません。もしかして「' + sug + '」ですか？' : 'プロパティ名のつづりを確認してください。存在しない名前は、ブラウザに無視されてしまいます。' });
       return;
     }
-    /* 値の中に「既知のプロパティ名:」が続く＝セミコロン抜けの疑い */
+    
     var value = chunk.slice(colon + 1);
     var re = /\s(-?[a-zA-Z][a-zA-Z-]*)\s*:/g, mm;
     while ((mm = re.exec(value)) !== null) {
@@ -568,8 +526,8 @@ function gengoWebCheckCss(css, startLine) {
       }
     }
   }
-  /* ブロックの中身を読む（宣言と入れ子のルールが混ざる前提の共通処理）。
-     戻り値： '}' で閉じたら true、文書の終わりなら false */
+  
+
   function parseBlock(braceLine) {
     while (true) {
       var chunkStart = pos, depth = 0, term = null;
@@ -598,7 +556,7 @@ function gengoWebCheckCss(css, startLine) {
         }
         return true;
       }
-      /* term === '{' ：この塊はセレクタか @ルール。中へ入る */
+      
       var bl = lineOf(pos);
       pos++;
       parseBlock(bl);
@@ -609,16 +567,10 @@ function gengoWebCheckCss(css, startLine) {
   return issues;
 }
 
-/* ================================================================
-   W-7. JavaScriptチェック
-   文字列・コメント・テンプレート・正規表現を伏せ字にして全角を
-   見たうえで、Acorn で本物の文法チェックをします。
-   == と === の注意は「情報」として出します。
-   ================================================================ */
 function gengoWebMaskJs(code) {
   var out = code.split('');
   var n = code.length, i = 0;
-  var unterminated = null; /* {index, kind} */
+  var unterminated = null; 
   var lastWord = '', curWord = '';
   var prevSig = '';
   function mask(k) { if (out[k] !== '\n') out[k] = ' '; }
@@ -627,7 +579,7 @@ function gengoWebMaskJs(code) {
     if ('(,=:[!&|?{};+-*%~^<>'.indexOf(prevSig) >= 0) return true;
     return /^(return|typeof|case|delete|void|in|of|instanceof|new|yield|await|else|do)$/.test(lastWord);
   }
-  /* 状態スタック： {t:'tpl'} はテンプレート、{t:'brace', depth} は ${} の中 */
+  
   var stack = [];
   var state = 'code';
   var strStart = -1, strKind = '';
@@ -683,7 +635,7 @@ function gengoWebMaskJs(code) {
     }
     if (state === 'regex') {
       if (c === '\\') { mask(i); if (i + 1 < n) mask(i + 1); i += 2; continue; }
-      if (c === '\n') { state = 'code'; i++; continue; } /* 正規表現の見立て違いとして復帰 */
+      if (c === '\n') { state = 'code'; i++; continue; } 
       if (c === '[') { mask(i); i++; state = 'regexClass'; continue; }
       if (c === '/') {
         mask(i); i++;
@@ -790,7 +742,7 @@ function gengoWebCheckJs(js, startLine) {
       }
     });
   }
-  /* document.write は、読み込みが終わった後に使うと画面が消えてしまうので注意 */
+  
   var dwm = /\bdocument\s*\.\s*write\s*\(/.exec(masked);
   if (dwm) {
     issues.push({
@@ -802,9 +754,6 @@ function gengoWebCheckJs(js, startLine) {
   return { issues: issues, infos: infos };
 }
 
-/* ================================================================
-   W-8. Webチェックのまとめと実行
-   ================================================================ */
 function gengoWebCheck(code) {
   var split = gengoWebSplit(code);
   var issues = [], infos = [];
@@ -821,7 +770,7 @@ function gengoWebCheck(code) {
     var r2 = gengoWebCheckJs(code, 1);
     issues = issues.concat(r2.issues); infos = infos.concat(r2.infos);
   }
-  /* 記号・見間違えやすい文字の共通チェック（script/style の中だけ） */
+  
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(code, 'web').forEach(function (pi) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
@@ -855,11 +804,6 @@ async function gengoWebRunCheck() {
   return res.issues;
 }
 
-/* ================================================================
-   W-9. 自動訂正（安全なものだけ）
-   文字列・コメント・本文の日本語には触らず、コード部分の
-   全角記号だけを半角に直します。
-   ================================================================ */
 function gengoWebFixJsText(text) {
   var masked = gengoWebMaskJs(text).masked;
   var out = '', count = 0;
@@ -890,7 +834,7 @@ function gengoWebFixInner(code) {
     var rj = gengoWebFixJsText(code);
     return { code: rj.code, log: rj.count ? ['全角の記号を半角に直しました（' + rj.count + '件）'] : [] };
   }
-  /* HTML文書：タグの中（引用符の外）と、style／script の中身だけを直す */
+  
   var count = 0;
   var out = '';
   var n = code.length, i = 0;
@@ -934,7 +878,7 @@ function gengoWebFixInner(code) {
       var content = code.slice(i, contentEnd);
       if (tname === 'style') { var rs = gengoWebFixCssText(content); out += rs.code; count += rs.count; }
       else {
-        /* script の type を見て、JavaScript のものだけ直す */
+        
         var tagAll = code.slice(i - tagOut.length, i);
         var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(tagAll);
         var tv = tp ? (tp[1] || tp[2] || '') : '';
@@ -956,12 +900,6 @@ function gengoWebFix(code) {
   return r;
 }
 
-/* ================================================================
-   W-10. 📖 解説（行ごとに説明コメントを差し込む）
-   解説コメントの形は、HTMLは HTMLコメント、CSSは C言語と同じ
-   スラッシュ＋アスタリスクで囲む形、JSは // の形を使います。
-   既存の 📖 行は先に取り除いてから付け直すので、二重に入りません。
-   ================================================================ */
 var GENGO_WEB_TAG_INFO = {
   html: 'HTML文書の始まりです', head: 'ページの設定を書く部分の始まりです', body: '本文（画面に出る内容）の始まりです',
   title: 'ページの題名です（ブラウザのタブに出ます）', style: 'ここからCSS（見た目の指定）を書きます',
@@ -1078,8 +1016,6 @@ function gengoWebExplainJsLine(trimmed) {
   return null;
 }
 
-/* 行ごとの種類（html／css／js）と、解説を付けない行（文字列や
-   コメントの中など）を判定してから、解説を差し込みます */
 function gengoWebBuildExplained(code) {
   var CMT_OPEN = '<' + '!--', CMT_CLOSE = '--' + '>';
   var lines = code.split('\n').filter(function (l) { return !/^\s*(<\!--|\/\*|\/\/)\s*📖/.test(l); });
@@ -1089,7 +1025,7 @@ function gengoWebBuildExplained(code) {
   var idx;
   for (idx = 0; idx < lines.length; idx++) { kinds.push(split.kind === 'html' ? 'html' : split.kind); skips.push(false); }
   if (split.kind === 'html') {
-    /* style／script の中身の行を、その言語として扱う */
+    
     var allBlocks = [];
     split.cssBlocks.forEach(function (b) { allBlocks.push({ b: b, kind: 'css' }); });
     split.jsBlocks.forEach(function (b) { allBlocks.push({ b: b, kind: 'js' }); });
@@ -1099,12 +1035,12 @@ function gengoWebBuildExplained(code) {
         var li = rec.b.startLine - 1 + k;
         if (li < 0 || li >= lines.length) continue;
         var lt = lines[li];
-        if (k === 0 && /<(style|script)\b/i.test(lt)) continue;       /* 開きタグのある行はHTMLとして扱う */
-        if (/<\/(style|script)\s*>/i.test(lt)) continue;              /* 閉じタグのある行もHTMLとして扱う */
+        if (k === 0 && /<(style|script)\b/i.test(lt)) continue;       
+        if (/<\/(style|script)\s*>/i.test(lt)) continue;              
         kinds[li] = rec.kind;
       }
     });
-    /* HTMLコメントの中の行は付けない */
+    
     var inCmt = false;
     for (idx = 0; idx < lines.length; idx++) {
       if (kinds[idx] !== 'html') continue;
@@ -1117,7 +1053,7 @@ function gengoWebBuildExplained(code) {
       if (op >= 0 && lines[idx].indexOf(CMT_CLOSE, op) < 0) inCmt = true;
     }
   }
-  /* CSS／JS：文字列・コメントで伏せ字になった行（中身だけの行）は付けない */
+  
   function markMaskedSkips(text, kindName, blockStartLine) {
     var masked = kindName === 'css' ? gengoWebMaskCss(text, [], 1) : gengoWebMaskJs(text).masked;
     var ml = masked.split('\n'), ol = text.split('\n');
@@ -1154,13 +1090,6 @@ function gengoWebBuildExplained(code) {
   return out.join('\n');
 }
 
-/* ================================================================
-   W-10.5 整形（インデントの付け直し）
-   行の中身には触らず、先頭の字下げだけを深さに合わせて
-   付け直します。文字列・コメントの中身、<pre> の中身、
-   HTMLコメントの中身は、そのまま触りません。
-   間違えても「戻る」ボタンで元に戻せます。
-   ================================================================ */
 function gengoWebFormat(code) {
   var lines = code.split('\n');
   var split = gengoWebSplit(code);
@@ -1245,10 +1174,10 @@ function gengoWebFormat(code) {
       if (/<(pre|textarea)\b[^>]*>/i.test(line) && !/<\/(pre|textarea)\s*>/i.test(line)) inPre = true;
       continue;
     }
-    /* CSS／JS */
+    
     var ml = maskedByLine[idx] != null ? maskedByLine[idx] : line;
     if (skips[idx]) { out.push(line); continue; }
-    /* 行の頭が文字列・コメントの中にある行は触らない（深さだけ数える） */
+    
     var p = 0;
     while (p < line.length && (line.charAt(p) === ' ' || line.charAt(p) === '\t')) p++;
     var beginsMasked = p < line.length && p < ml.length && ml.charAt(p) === ' ' && line.charAt(p) !== ' ';
@@ -1265,28 +1194,16 @@ function gengoWebFormat(code) {
   return out.join('\n');
 }
 
-/* ================================================================
-   W-10.6 整形（字下げ＋文字の隙間）…… Ver.20261204-04 で追加
-   gengoWebFormat（字下げだけ）に加えて、CSS／JS の中身の空白も
-   そろえます。HTML のタグや属性、文字列・コメントの中身には
-   触りません。行の増減もしません（空白の出し入れだけ）。
-   ================================================================ */
-/* CSS の空白そろえ：マスク（文字列・コメントの中身を伏せ字にした
-   もの。長さは元のまま）を見ながら、元の文字列へ空白だけを出し入れ
-   します。ルールは、{ の前と後ろ・} の前、宣言の「名前:」の後、
-   ; の後、, の後、セレクタの > + ~ の前後へ空白を入れること。
-   カッコ（ ）と角カッコ [ ] の中身（url(...) や rgba(...)、
-   属性セレクタなど）には触りません */
 function gengoWebSpaceCssText(css) {
   var masked = gengoWebMaskCss(css, [], 1);
   var n = css.length, out = '';
   var brace = 0, paren = 0, bracket = 0;
-  var chunkStart = 0;      /* 直前の { ; } の直後の位置（マスク上） */
-  var needColon = false;   /* 宣言の「名前:」のコロンを探している途中か */
+  var chunkStart = 0;      
+  var needColon = false;   
   function isWs(ch) { return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r'; }
   function lastOut() { return out.charAt(out.length - 1); }
-  /* pos の「:」が宣言の区切りかどうか：先読みして、先に { が来れば
-     セレクタ（a:hover など）、; か } が来れば宣言と判断します */
+  
+
   function colonIsDecl(pos) {
     var d = 0;
     for (var j = pos + 1; j < n; j++) {
@@ -1350,10 +1267,6 @@ function gengoWebSpaceCssText(css) {
   return out;
 }
 
-/* JS の空白そろえ：行ごとに「コード／文字列／コメント」へ切り分け
-   （gengoScanLine、状態はブロック内を行またぎで持ち回り）、コード
-   部分だけ空白を組み直します（gengoSpaceLine）。行頭の字下げは
-   そのまま残します（字下げは gengoWebFormat の担当） */
 function gengoWebSpaceJsText(text) {
   var lines = String(text).split('\n');
   var st = { block: false, tri: null, tpl: false };
@@ -1369,9 +1282,6 @@ function gengoWebSpaceJsText(text) {
   return out.join('\n');
 }
 
-/* 字下げ（gengoWebFormat）＋空白そろえ。HTML文書のときは、
-   <style>／<script> の中身だけを対象に、文書の順番どおりに
-   置き換えてから、最後に字下げを付け直します */
 function gengoWebCorrect(code) {
   var split = gengoWebSplit(code);
   var spaced = code;
@@ -1402,9 +1312,6 @@ function gengoWebCorrect(code) {
   return gengoWebFormat(spaced);
 }
 
-/* ================================================================
-   W-11. サンプル（このツール用に新しく書いた単一ファイルHTML）
-   ================================================================ */
 var GENGO_WEB_SAMPLES = [
   { name: 'ボタンカウンター', code:
 '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n<title>ボタンカウンター</title>\n<style>\nbody { font-family: sans-serif; text-align: center; margin-top: 40px; }\n#num { font-size: 48px; font-weight: bold; color: #2e7d32; }\nbutton { font-size: 20px; padding: 10px 24px; }\n</style>\n</head>\n<body>\n<h1>ボタンカウンター</h1>\n<p id="num">0</p>\n<button id="btn" type="button">おしてね</button>\n<script>\nvar count = 0;\nvar num = document.getElementById(\'num\');\nvar btn = document.getElementById(\'btn\');\nbtn.addEventListener(\'click\', function () {\n  count = count + 1;\n  num.textContent = count;\n});\n</' + 'script>\n</body>\n</html>\n' },
@@ -1422,30 +1329,19 @@ var GENGO_WEB_SAMPLES = [
 '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n<title>動くボタン</title>\n<style>\nbody { font-family: sans-serif; text-align: center; margin-top: 40px; }\nbutton { font-size: 18px; padding: 12px 28px; transition: transform 0.2s; }\nbutton:hover { transform: scale(1.15); }\n#box { width: 60px; height: 60px; margin: 30px auto; background-color: #ef5350; animation: spin 3s linear infinite; }\n@keyframes spin {\n  from { transform: rotate(0deg); }\n  to { transform: rotate(360deg); }\n}\n</style>\n</head>\n<body>\n<h1>動くページ</h1>\n<div id="box"></div>\n<button type="button">マウスを乗せると大きくなります</button>\n</body>\n</html>\n' }
 ];
 
-/* ================================================================
-   W-11b. Webサンプル集（Ver.20261209-04で作り直し）
-   Ver.20261209-03では色テーマ10種との組み合わせで約1,200個に
-   増やしたが、本人の指摘「色違いで増やすのはズル。意味ない、
-   やめて」を受けて廃止した。ここにあるのは、機能・仕組みが
-   実際に異なるサンプルだけ。データや数値だけが違う繰り返しも
-   1つに絞ってある（例：グリッドギャラリーは3列だけ、数当て
-   ゲームは1〜100だけ）。色は1つのテーマで統一し、色を変えたい
-   人はサンプルのCSSを書き換えて学ぶ形にした。
-   生成は起動時に一度だけ行い、GENGO_WEB_SAMPLES の後ろへ足します。
-   ================================================================ */
 (function () {
-  /* 色テーマは1つだけ（色違いでサンプルを増やさない） */
+  
   var THEMES = [
     { name: 'みどり', main: '#2e7d32', sub: '#e8f5e9', bg: '#ffffff', text: '#263238' }
   ];
-  /* サンプル1個ぶんの完全なHTML文書を組み立てる */
+  
   function page(title, css, body, js) {
     return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
       '<title>' + title + '</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n' +
       body + (js ? '\n<script>\n' + js + '\n<' + '/script>' : '') + '\n</body>\n</html>\n';
   }
-  /* 全サンプル共通の土台CSS（テーマの色を使う） */
+  
   function base(t) {
     return 'body { font-family: sans-serif; margin: 20px; background: ' + t.bg + '; color: ' + t.text + '; }\n' +
       'h1 { color: ' + t.main + '; }\n' +
@@ -1456,11 +1352,11 @@ var GENGO_WEB_SAMPLES = [
   }
   var out = [];
   function add(cat, name, code) { out.push({ name: name, cat: cat, code: code }); }
-  /* サンプルを1つ作る（色違いの複製は作らない） */
+  
   function sample(cat, name, make) {
     add(cat, name, make(THEMES[0], name));
   }
-  /* データセット（グラフ・検索・ランキングなどで使い回す） */
+  
   var DATA_SETS = [
     { title: 'くだものの人気', unit: '票', items: [['りんご', 42], ['みかん', 35], ['ぶどう', 28], ['もも', 22], ['なし', 15]] },
     { title: '教科のテスト平均点', unit: '点', items: [['国語', 72], ['算数', 68], ['理科', 75], ['社会', 70], ['英語', 64]] },
@@ -1473,7 +1369,7 @@ var GENGO_WEB_SAMPLES = [
   ];
   var CHART_COLORS = ['#ef5350', '#42a5f5', '#66bb6a', '#ffa726', '#ab47bc', '#26a69a', '#ec407a'];
 
-  /* ================= レイアウト ================= */
+  
   var LAYOUT = '🧱 レイアウト';
   sample(LAYOUT, 'カードを横に並べる', function (t, name) {
     var cards = ['りんご', 'みかん', 'ぶどう'].map(function (f) {
@@ -1541,7 +1437,7 @@ var GENGO_WEB_SAMPLES = [
     });
   });
 
-  /* ================= フォーム ================= */
+  
   var FORM = '📝 フォーム';
   function formPage(t, name, title, fields, btnLabel) {
     var js = "document.getElementById('f').addEventListener('submit', function (e) {\n" +
@@ -1639,7 +1535,7 @@ var GENGO_WEB_SAMPLES = [
       '<h1>入力部品の見本</h1>\n<label>文字</label><input type="text" value="テキスト">\n<label>数字</label><input type="number" value="42">\n<label>日付</label><input type="date">\n<label>時刻</label><input type="time">\n<label>色</label><input type="color" value="' + t.main + '">\n<label>範囲</label><input type="range">\n<label style="font-weight:normal"><input type="checkbox" checked> チェックボックス</label>');
   });
 
-  /* ================= ボタン・UI部品 ================= */
+  
   var UI = '🔘 ボタン・UI部品';
   sample(UI, 'ボタンスタイル集', function (t, name) {
     return page(name, base(t) +
@@ -1731,7 +1627,7 @@ var GENGO_WEB_SAMPLES = [
     return page(name, base(t), '<h1>ステップ表示</h1>\n<div>' + dots + '</div>\n<p id="msg"></p>\n<button type="button" id="prev">もどる</button> <button type="button" id="next">つぎへ</button>', js);
   });
 
-  /* ================= アニメーション ================= */
+  
   var ANIM = '🎬 アニメーション';
   [['ほし型っぽく', 'clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)']].forEach(function (sh, si) {
     [THEMES[0]].forEach(function (t) {
@@ -1822,7 +1718,7 @@ var GENGO_WEB_SAMPLES = [
       '<h1 style="text-align:center">マウスを乗せてね</h1>\n<div class="scene"><div class="card3d"><div class="face front">おもて</div><div class="face back">うら！</div></div></div>');
   });
 
-  /* ================= ゲーム ================= */
+  
   var GAME = '🎮 ゲーム';
   [100].forEach(function (max, mi) {
     [THEMES[0]].forEach(function (t) {
@@ -1878,7 +1774,7 @@ var GENGO_WEB_SAMPLES = [
     var t2 = THEMES[0];
     var name2 = '神経衰弱（' + s[0] + '・4ペア・' + t2.name + '）';
     if (!out.some(function (o) { return o.name === name2; })) {
-      /* 上の2件とテーマが重なる場合の予備（名前の重複を避ける） */
+      
     }
   });
   var QUIZ_SETS = [
@@ -1961,7 +1857,7 @@ var GENGO_WEB_SAMPLES = [
       '<h1>色当てゲーム</h1>\n<p>この色の名前は？</p>\n<div id="box"></div>\n<div id="choices"></div>\n<p id="msg"></p>', js);
   });
 
-  /* ================= グラフ・可視化 ================= */
+  
   var CHART = '📊 グラフ・可視化';
   function barChart(t, name, ds, horizontal) {
     var max = Math.max.apply(null, ds.items.map(function (x) { return x[1]; }));
@@ -2059,7 +1955,7 @@ var GENGO_WEB_SAMPLES = [
     });
   });
 
-  /* ================= 計算ツール ================= */
+  
   var CALC = '🧮 計算ツール';
   sample(CALC, '電卓', function (t, name) {
     var js = "var disp = document.getElementById('disp');\nvar expr = '';\ndocument.querySelectorAll('.key').forEach(function (b) {\n  b.addEventListener('click', function () {\n    var k = b.textContent;\n    if (k === 'C') { expr = ''; }\n    else if (k === '=') {\n      try { expr = String(Function('return (' + expr + ')')()); }\n      catch (e) { expr = 'エラー'; }\n    } else { expr += k; }\n    disp.value = expr;\n  });\n});";
@@ -2197,7 +2093,7 @@ var GENGO_WEB_SAMPLES = [
       '  var v = ' + num('v') + ';\n  var prime = v >= 2;\n  for (var i = 2; i * i <= v; i++) { if (v % i === 0) { prime = false; break; } }\n  document.getElementById(\'msg\').textContent = v + (prime ? \' は素数です\' : \' は素数ではありません\');');
   });
 
-  /* ================= 時計・カレンダー ================= */
+  
   var CLOCK = '🕐 時計・カレンダー';
   sample(CLOCK, 'デジタル時計（日付・曜日付き）', function (t, name) {
     var js = "function tick() {\n  var now = new Date();\n  function pad(n) { return String(n).padStart(2, '0'); }\n  document.getElementById('clock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());\n  var days = ['日', '月', '火', '水', '木', '金', '土'];\n  document.getElementById('date').textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + days[now.getDay()] + '）';\n}\ntick();\nsetInterval(tick, 1000);";
@@ -2262,7 +2158,7 @@ var GENGO_WEB_SAMPLES = [
     });
   });
 
-  /* ================= 画像・Canvas ================= */
+  
   var CANVAS = '🎨 画像・Canvas';
   sample(CANVAS, 'お絵描きキャンバス', function (t, name) {
     var js = "var cv = document.getElementById('cv');\nvar ctx = cv.getContext('2d');\nctx.fillStyle = '#ffffff';\nctx.fillRect(0, 0, cv.width, cv.height);\nctx.lineCap = 'round';\nvar drawing = false;\nfunction pos(e) {\n  var r = cv.getBoundingClientRect();\n  var src = e.touches ? e.touches[0] : e;\n  return { x: (src.clientX - r.left) * cv.width / r.width, y: (src.clientY - r.top) * cv.height / r.height };\n}\ncv.addEventListener('pointerdown', function (e) {\n  drawing = true;\n  var p = pos(e);\n  ctx.beginPath();\n  ctx.moveTo(p.x, p.y);\n});\ncv.addEventListener('pointermove', function (e) {\n  if (!drawing) return;\n  var p = pos(e);\n  ctx.strokeStyle = document.getElementById('color').value;\n  ctx.lineWidth = Number(document.getElementById('width').value);\n  ctx.lineTo(p.x, p.y);\n  ctx.stroke();\n});\nwindow.addEventListener('pointerup', function () { drawing = false; });\ndocument.getElementById('clear').addEventListener('click', function () {\n  ctx.fillStyle = '#ffffff';\n  ctx.fillRect(0, 0, cv.width, cv.height);\n});";
@@ -2335,7 +2231,7 @@ var GENGO_WEB_SAMPLES = [
       '<h1>迷路</h1>\n<p>赤から緑まで行けるかな？開き直すと迷路が変わります。</p>\n<canvas id="cv" width="588" height="420"></canvas>', js);
   });
 
-  /* ================= テキスト効果 ================= */
+  
   var TEXT = '✏️ テキスト効果';
   var TYPE_TEXTS = [
     'プログラミングを始めよう。', '今日はいい天気ですね。', '桜の花が咲きました。',
@@ -2424,19 +2320,8 @@ var GENGO_WEB_SAMPLES = [
       '<h1>文字の飾り</h1>\n<p><b>太字</b>、<i>斜体</i>、<u>下線</u>、<s>取り消し線</s>、<small>小さい文字</small>、<span style="color:' + t.main + '">色付き文字</span>、<span style="letter-spacing:8px">字間ひろめ</span></p>');
   });
 
+  
 
-  /* ================================================================
-     W-11c. 仕組みの異なる追加サンプル（Ver.20261209-04）
-     色違いの水増しをやめた代わりに、機能・仕組みが実際に異なる
-     サンプルを追加した。ドラッグ＆ドロップ、localStorage保存、
-     CSV読み込み、ライフゲーム、ソート可視化などのアプリ・ゲーム・
-     エフェクト・UI部品、色見本・配色ツール（日本の伝統色など）、
-     会社サイト・店舗・ポートフォリオ等のページテンプレート。
-     題材のイメージは一般的なサンプル集を参考にしたが、コードと
-     文章はすべて自前の実装。色データは一般的な色名と代表的な
-     カラーコードを自前で構成した。
-     S(カテゴリ, 名前, 追加CSS, body, JS) で1サンプルを登録する。
-     ================================================================ */
   function S(cat, name, css, body, js) {
     add(cat, name, page(name, base(THEMES[0]) + css, body, js));
   }
@@ -7432,18 +7317,11 @@ function rcServ(btn,n){
 }
 `);
 
-  /* 定番7個にカテゴリを付け、生成ぶんを後ろへ足す */
+  
   GENGO_WEB_SAMPLES.forEach(function (s) { s.cat = '⭐ 定番'; });
   Array.prototype.push.apply(GENGO_WEB_SAMPLES, out);
 })();
 
-/* ================================================================
-   W-12. プレビューと「JSだけ実行」
-   プレビューは sandbox つき iframe（srcdoc）でその場で表示。
-   JSの実行は Web Worker の中で行い、console.log を集めます。
-   ================================================================ */
-/* プレビュー用の文書を組み立てる（HTML文書はそのまま、
-   CSSだけの時は見本ページに埋め込み、JSだけの時は実行ページに） */
 function gengoWebBuildPreviewDoc() {
   var code = editor.value;
   var split = gengoWebSplit(code);
@@ -7463,7 +7341,6 @@ function gengoWebUpdatePreview() {
   frame.srcdoc = gengoWebBuildPreviewDoc();
 }
 
-/* プレビューを別タブで大きく開く */
 function gengoWebOpenPreviewTab() {
   var doc = gengoWebBuildPreviewDoc();
   var blob = new Blob([doc], { type: 'text/html' });
@@ -7472,16 +7349,6 @@ function gengoWebOpenPreviewTab() {
   setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 10000);
 }
 
-/* 完成形のHTMLをファイルとして出力する（Ver.20261201-05 で追加）。
-   中身はプレビューとまったく同じ組み立て（gengoWebBuildPreviewDoc）を
-   使うので、プレビューで見たものと出力ファイルが食い違いません。
-   CSSだけ・JSだけの内容も、プレビューと同じ見本ページ／実行ページの
-   形で、単体で開ける完全なHTMLになります。
-   保存は画面共通の仕組み（window.__saveBlob：フォルダ指定があれば
-   そちらへ、無ければダウンロード）を使います。ファイル名は
-   「🌐 HTMLで保存」と同じ流儀で、タブの名前＋.html です。
-   なお最終確認用に別タブで開く手段は、既存の「↗ 別タブで開く」が
-   同じ組み立てで担っています */
 function gengoWebExportHtml() {
   var info = document.getElementById('webExportInfo');
   if (!editor.value || !editor.value.trim()) {
@@ -7504,7 +7371,6 @@ function gengoWebExportHtml() {
   if (info) info.textContent = '📄 「' + name + '」を出力しました（プレビューと同じ完成形です）。';
 }
 
-/* 入力に合わせてプレビューを自動で更新する設定 */
 var GENGO_WEB_AUTO_PREVIEW_KEY = 'pychecker_web_auto_preview';
 function gengoWebAutoPreviewEnabled() {
   try { return localStorage.getItem(GENGO_WEB_AUTO_PREVIEW_KEY) === 'on'; } catch (e) { return false; }
@@ -7578,11 +7444,6 @@ function gengoWebRunJs() {
   worker.postMessage(js);
 }
 
-/* ================================================================
-   W-13. 入力補助（Web用候補）
-   Python版・C版と同じ仕組みで、候補データだけWeb用に入れ替えた
-   もの。ON/OFF は共通の設定（localStorage の pychecker_completion）。
-   ================================================================ */
 (function () {
   var listEl = document.getElementById('completionList');
   var btn = document.getElementById('btnWebCompletion');
@@ -7674,14 +7535,6 @@ function gengoWebRunJs() {
   renderBtn();
 })();
 
-/* ================================================================
-   W-14. モード切替（Python／C言語／Web の3モード化）
-   Cモードで用意された gengoSetMode／gengoApplyModeUI／saveTabs／
-   runFullCheck を、Webにも対応する形に差し替えます（元のボタン
-   配線は名前で呼び出す作りなので、そのままこちらが使われます）。
-   タブ内容はモードごとに別キーで保持します
-   （Python: pychecker_files、C: pychecker_cfiles、Web: pychecker_webfiles）。
-   ================================================================ */
 function gengoWebLoadState() {
   try {
     var raw = localStorage.getItem(GENGO_WEBFILES_KEY);
@@ -7741,7 +7594,7 @@ gengoApplyModeUI = function () {
       ? 'ここにHTML（CSS・JavaScript）を貼り付けるか、書き込んでください'
       : 'ここにPythonのプログラムを貼り付けるか、書き込んでください';
   if (!gengoRunEls) {
-    /* 各要素の「元の表示状態」を覚えておき、Pythonモードではそれに戻す */
+    
     gengoRunEls = [];
     document.querySelectorAll('h2.sec').forEach(function (h) {
       if (h.textContent.indexOf('実行結果') >= 0) gengoRunEls.push({ el: h, disp: h.style.display });
@@ -7802,7 +7655,7 @@ gengoSetMode = function (m) {
     gengoPyTabs = fileTabs; gengoPyActive = activeTab;
     gengoPyRibbon = gengoCurrentPyRibbon();
   } else {
-    saveTabs(); /* この時点ではまだ元のモードなので、そのモードの保存先に書かれる */
+    saveTabs(); 
   }
   if (m === 'python') {
     fileTabs = gengoPyTabs || [{ name: 'python_program', code: '' }];
@@ -7828,11 +7681,6 @@ gengoSetMode = function (m) {
   else { gengoWebRunCheck(); }
 };
 
-/* ================================================================
-   W-15. 画面の配線（ボタン類）と初期化
-   ================================================================ */
-/* Webサンプル一覧（Ver.20261209-04）：約1,200個あるので、カテゴリ切替と
-   名前検索で絞り込み、表示は最大300件まで（重くならないように） */
 function gengoRenderWebSampleList() {
   var box = document.getElementById('webSampleList');
   if (!box) return;
@@ -7934,7 +7782,7 @@ document.getElementById('btnWebFormat').addEventListener('click', function () {
   gengoWebRunCheck();
   editor.focus();
 });
-/* HTMLとして保存（タブの名前＋.html でダウンロード） */
+
 function gengoWebSaveHtml() {
   var name = (titleInput.value || 'web_page').replace(/[\\/:*?"<>|]/g, '_');
   if (!/\.html?$/i.test(name)) name += '.html';
@@ -7965,7 +7813,7 @@ document.getElementById('btnWebAutoPreview').addEventListener('click', function 
   if (next === 'on') gengoWebUpdatePreview();
 });
 document.getElementById('btnWebRunJs').addEventListener('click', function () { gengoWebRunJs(); });
-/* プレビューの自動更新：入力が落ち着いたら（0.8秒）プレビューを作り直す */
+
 var gengoWebPreviewTimer = null;
 editor.addEventListener('input', function () {
   if (window.__gengoMode !== 'web' || !gengoWebAutoPreviewEnabled()) return;
@@ -7973,7 +7821,7 @@ editor.addEventListener('input', function () {
   gengoWebPreviewTimer = setTimeout(function () { gengoWebUpdatePreview(); }, 800);
 });
 gengoWebRenderAutoPreviewBtn();
-/* マニュアル：今いるモードの編を先頭にする（Cモード側の開閉処理の後に続けて動く） */
+
 document.getElementById('btnManual').addEventListener('click', function () {
   var body = document.getElementById('manualBody');
   if (!body) return;
@@ -7983,8 +7831,6 @@ document.getElementById('btnManual').addEventListener('click', function () {
 });
 gengoRenderWebSampleList();
 
-/* 起動時：前回のモードが Web だった場合は復元する
-   （C側の初期化は先に済んでいて、その時点では Python として扱われている） */
 (function () {
   var saved = 'python';
   try { saved = localStorage.getItem(GENGO_MODE_KEY) || 'python'; } catch (e) {}

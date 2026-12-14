@@ -1,10 +1,8 @@
 "use strict";
-/* ============ コード領域（文字列・コメントの外）の判定 ============ */
-// 文字列の中とコメントの中は「コードではない」として、文字チェックの対象から外す
-// 役割：文字列やコメントの中身を判定し、実際のPythonコード部分だけを見分けるためのマスクを作ります。
+
 function codeMask(code) {
   const mask = new Array(code.length).fill(true);
-  let i = 0, state = null; // null | "'" | '"' | "'''" | '"""' | 'comment'
+  let i = 0, state = null; 
   while (i < code.length) {
     const c = code[i], three = code.substr(i, 3);
     if (state === 'comment') {
@@ -31,14 +29,13 @@ function codeMask(code) {
   }
   return mask;
 }
-// 役割：各行がコード文字列の何文字目から始まるかを記録します。
+
 function lineStartOffsets(code) {
   const offs = [0];
   for (let i = 0; i < code.length; i++) if (code[i] === '\n') offs.push(i + 1);
   return offs;
 }
-// 行ごとに「コード部分だけの文字列」を作る（文字列・コメントは空白に置換、長さは同じ）
-// 役割：文字列・コメントを空白に置き換え、コード部分だけを行単位で取り出します。
+
 function codeOnlyLines(code) {
   const mask = codeMask(code);
   const chars = code.split('');
@@ -46,8 +43,6 @@ function codeOnlyLines(code) {
   return chars.join('').split('\n');
 }
 
-/* ============ 静的チェック（ブラウザだけで即チェック） ============ */
-// 役割：全角記号、コロン忘れ、条件式の=、括弧の不一致などを簡易チェックします。
 function staticChecks(code) {
   const issues = [];
   const lines = code.split('\n');
@@ -56,37 +51,37 @@ function staticChecks(code) {
 
   lines.forEach((raw, idx) => {
     const no = idx + 1, cl = clines[idx] || '';
-    // 1) 全角文字（コード部分）※；：，．＇＂ は記号チェック側で具体的に出す
+    
     if (/[\u3000\uff01-\uff5e]/.test(cl.replace(/[；：，．＇＂]/g, ''))) {
       push(no, 'err', 'zenkaku', '全角文字が入っています',
         '全角の記号（：や（）など）や全角スペースはPythonでは使えません。半角に直しましょう。「自動訂正」でまとめて直せます。');
     }
-    // 2) スマートクォートは記号チェック（punct-check.js）側で出します
-    // 3) タブとスペースの混在インデント
+    
+    
     const lead = (raw.match(/^[ \t]*/) || [''])[0];
     if (lead.includes('\t')) {
       push(no, 'warn', 'tab', 'インデント（字下げ）にタブが使われています',
         'タブとスペースが混ざると「インデントがそろっていない」エラーになります。スペース4つにそろえるのがおすすめです。「自動訂正」で直せます。');
     }
-    // 4) 行末コロン忘れ（if / for / def など）
+    
     const kw = cl.match(/^\s*(if|elif|else|for|while|def|class|try|except|finally|with)\b/);
     if (kw && !cl.includes(':') && !/;\s*$/.test(cl) && !cl.trimEnd().endsWith('\\')) {
       push(no, 'warn', 'colon', '行末のコロン「:」が足りないかもしれません',
         kw[1] + ' の行は、最後にコロン「:」を付けます。例：<code>' + kw[1] + ' ○○:</code>。「自動訂正」で付けられます。');
     }
-    // 5) if / while の条件で = を使っている（== の間違い）※代入式 := の「=」は対象外（直前の「:」で判定）
+    
     if (/^\s*(if|elif|while)\b/.test(cl) && /(^|[^=!<>+\-*\/%&|:])=([^=]|$)/.test(cl)) {
       push(no, 'warn', 'assign', '条件の中で「=」を使っているかもしれません',
         '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。条件の中では <code>==</code> を使いましょう。「自動訂正」で直せます。');
     }
-    // 6) print のカッコなし（Python2の書き方）※文字列マスク前の raw で判定（引数の文字列が消えてしまうため）
+    
     if (/^\s*print\s+[^(\s=]/.test(raw)) {
       push(no, 'warn', 'print2', 'print にカッコ ( ) がありません',
         '今のPythonでは <code>print(表示したいもの)</code> のようにカッコが必要です。「自動訂正」で付けられます。');
     }
   });
 
-  // 7) カッコの対応チェック（コード全体）
+  
   const mask = codeMask(code);
   const offs = lineStartOffsets(code);
   const stack = [];
@@ -113,7 +108,7 @@ function staticChecks(code) {
     push(ln, 'err', 'bracket', 'カッコ「' + first.c + '」の閉じ忘れかもしれません',
       '開いたカッコは必ず閉じましょう。行の終わりに足りない分の閉じカッコを付けます。');
   }
-  // 8) 記号・見間違えやすい文字の共通チェック（; : ' " , . 1 l | 0 O \ など）
+  
   if (typeof gengoPunctIssues === 'function') {
     for (const pi of gengoPunctIssues(code, 'python')) {
       if (!issues.some(i => i.line === pi.line && i.kind === pi.kind)) issues.push(pi);
@@ -122,8 +117,6 @@ function staticChecks(code) {
   return issues;
 }
 
-/* ============ Pythonのエラーメッセージ → 日本語ヒント ============ */
-// 役割：Pythonから返された文法エラーを、初心者向けの日本語説明に変換します。
 function syntaxHint(msg) {
   const table = [
     [/forgot a comma/, 'カンマ「,」の入れ忘れかもしれません。値と値の間（リストや引数）にはカンマが必要です。'],
@@ -151,7 +144,7 @@ function syntaxHint(msg) {
   for (const [re, hint] of table) if (re.test(msg)) return hint;
   return 'エラーメッセージ：' + msg;
 }
-// 役割：実行時エラーの種類に応じて、原因を推測する日本語ヒントを返します。
+
 function runtimeHint(lastLine) {
   const table = [
     [/NameError/, '名前のエラーです。変数や関数の名前のつづり間違いか、まだ作っていない名前を使っています。'],
@@ -167,8 +160,6 @@ function runtimeHint(lastLine) {
   return '';
 }
 
-/* ============ 自動訂正 ============ */
-// 役割：コード部分に含まれる全角英数字・記号・全角スペースを半角へ変換します。
 function convertZenkaku(code) {
   const mask = codeMask(code);
   const chars = code.split('');
@@ -181,7 +172,7 @@ function convertZenkaku(code) {
   }
   return { code: chars.join(''), count };
 }
-// 役割：曲がった引用符を、Pythonで使う通常の引用符に変換します。
+
 function fixSmartQuotes(code) {
   const mask = codeMask(code);
   const chars = code.split('');
@@ -193,22 +184,22 @@ function fixSmartQuotes(code) {
   }
   return { code: chars.join(''), count };
 }
-// 役割：検出できる範囲で全角文字、引用符、インデント、コロンなどを自動修正します。
+
 function autoFix(code) {
   const log = [];
   let cur = code;
-  // 記号・見間違えやすい文字の訂正（; : ' " , . など、全言語共通）
+  
   if (typeof gengoPunctFix === 'function') {
     const pr = gengoPunctFix(cur, 'python');
     if (pr.code !== cur) { cur = pr.code; for (const l of pr.log) log.push(l); }
   }
-  // 全角 → 半角（文字列・コメントの中は触らない）
+  
   let r = convertZenkaku(cur);
   if (r.count) { log.push('全角文字を半角に直しました（' + r.count + '文字）'); cur = r.code; }
-  // スマートクォート
+  
   r = fixSmartQuotes(cur);
   if (r.count) { log.push('曲がった引用符を半角に直しました（' + r.count + '文字）'); cur = r.code; }
-  // インデントのタブ → スペース4つ
+  
   {
     const lines = cur.split('\n');
     let n = 0;
@@ -219,7 +210,7 @@ function autoFix(code) {
     });
     if (n) { log.push('インデントのタブをスペース4つに直しました（' + n + '行）'); cur = fixed.join('\n'); }
   }
-  // 静的チェックに基づく行単位の訂正
+  
   {
     const issues = staticChecks(cur);
     const lines = cur.split('\n');
@@ -230,7 +221,7 @@ function autoFix(code) {
       const i = iss.line - 1;
       if (i < 0 || i >= lines.length) continue;
       if (iss.kind === 'colon') {
-        // コメントがある行は、コメントの直前にコロンを入れる（行末に入れるとコメント内に入って直らない）
+        
         const line = lines[i];
         let cut = -1, q = null;
         for (let k = 0; k < line.length; k++) {
@@ -259,9 +250,9 @@ function autoFix(code) {
     }
     cur = lines.join('\n');
   }
-  // 閉じカッコ「)」・「]」の不足を補う（Ver.20261210-12）
-  // 行の中で開きカッコが余っていて、行が演算子やカンマで終わっていない
-  // （＝次の行へ続く書き方ではない）場合だけ、行末に閉じカッコを足します。
+  
+  
+  
   {
     const lines = cur.split('\n');
     const clines = codeOnlyLines(cur);
@@ -286,10 +277,8 @@ function autoFix(code) {
   return { code: cur, log };
 }
 
-/* ---------- プログラム自動作成（天気予報） ---------- */
 const GEN_CITIES = ['札幌', '仙台', '東京', '横浜', '千葉', 'さいたま', '名古屋', '京都', '大阪', '神戸', '広島', '福岡', '北九州', '那覇', '静岡', '岡山', '新潟', '金沢', '長野', '岐阜', '松山', '高松', '鹿児島', '熊本', '長崎', '大分', '宮崎', '秋田', '山形', '福島', '水戸', '宇都宮', '前橋', '富山', '福井', '甲府', '松本', '大津', '奈良', '和歌山', '鳥取', '松江', '山口', '徳島', '高知', '佐賀', '栃木', '小山', '足利', '佐野', '鹿沼', '日光', '真岡', '大田原', '那須塩原', '下野'];
-/* 漢数字（一〜九十九）を数値に変換する共通関数。変換できなければ NaN を返す */
-// 役割：kanjiNum の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function kanjiNum(s) {
   const k = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
   if (s === '十') return 10;
@@ -303,7 +292,7 @@ function kanjiNum(s) {
   }
   return k[s] === undefined ? NaN : k[s];
 }
-// 役割：parseDays の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function parseDays(text) {
   const m = String(text).match(/([0-9０-９]+|[一二三四五六七八九十]+)\s*っ?\s*日間/);
   if (!m) return 3;
@@ -313,14 +302,14 @@ function parseDays(text) {
   else { const kn = kanjiNum(s); n = isNaN(kn) ? 3 : kn; }
   return Math.min(16, Math.max(1, n));
 }
-// 役割：findCity の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findCity(text) {
   for (const c of GEN_CITIES) if (text.includes(c)) return { city: c, found: true };
   const m = String(text).match(/^\s*([^\s、。の]+?)(?:の|、|。|\s|$)/);
   if (m && m[1] && m[1].length <= 6 && !/を|は|が/.test(m[1])) return { city: m[1].replace(/(市|県|町|村)$/, ''), found: true };
   return { city: '宇都宮', found: false };
 }
-// 役割：genWeatherPast の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genWeatherPast(text) {
   const fc = findCity(text);
   const city = fc.city;
@@ -492,7 +481,6 @@ function genWeatherPast(text) {
   return { code: L.join('\n'), summary };
 }
 
-// 役割：genUnsupported の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genUnsupported(text) {
   const L = [];
   genHead(L, text, []);
@@ -503,7 +491,6 @@ function genUnsupported(text) {
   return { code: L.join('\n'), summary: '対応していない内容です（案内を表示するプログラムを作成しました）' };
 }
 
-// 役割：genWeather の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genWeather(text) {
   text = String(text || '');
   if (/過去|昨年|去年|一昨年/.test(text) && !/天気|気温|予報|気候/.test(text)) return genUnsupported(text);
@@ -721,14 +708,13 @@ function genWeather(text) {
   return { code: L.join('\n'), summary };
 }
 
-/* ---------- 自動作成：共通部品 ---------- */
 let genOutOverride = null;
-// 役割：outFlags の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function outFlags(text) {
   if (genOutOverride) return { ...genOutOverride };
   return { html: /html/i.test(text), pdf: /pdf/i.test(text), csv: /csv/i.test(text), excel: /excel|エクセル/i.test(text), txt: /txt|テキスト/i.test(text), word: /ワード|word|docx/i.test(text) };
 }
-// 役割：outsSummary の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function outsSummary(flags) {
   const o = [];
   if (flags.html) o.push('HTML');
@@ -739,14 +725,14 @@ function outsSummary(flags) {
   if (flags.excel) o.push('Excel');
   return o.length ? o.join('・') + 'ファイルに出力' : '画面に表示';
 }
-// 役割：genHead の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genHead(L, text, imports) {
   L.push('# 自動作成されたプログラム');
   L.push('# 概要：' + (text || '（未入力）'));
   for (const imp of imports) L.push(imp);
   L.push('');
 }
-// 役割：pushPrintBlock の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function pushPrintBlock(L) {
   L.push('print("=" * 60)');
   L.push('print(title)');
@@ -755,7 +741,7 @@ function pushPrintBlock(L) {
   L.push('    print(row)');
   L.push('');
 }
-// 役割：pushOutputs の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function pushOutputs(L, fname, flags) {
   if (flags.html) {
     L.push('# HTMLファイルに出力する');
@@ -804,7 +790,7 @@ function pushOutputs(L, fname, flags) {
     L.push('');
   }
 }
-// 役割：extractTopic の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function extractTopic(text) {
   const q = text.match(/「(.+?)」/);
   if (q) return q[1];
@@ -814,7 +800,7 @@ function extractTopic(text) {
   return t ? t[1].replace(/(市|県|町|村)$/, '') : '';
 }
 const CURR_WORDS = [['ドル', 'USD'], ['ユーロ', 'EUR'], ['ポンド', 'GBP'], ['ウォン', 'KRW'], ['元', 'CNY'], ['円', 'JPY']];
-// 役割：findCurrencies の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findCurrencies(text) {
   const found = [];
   for (const [name, code] of CURR_WORDS) {
@@ -828,7 +814,7 @@ function findCurrencies(text) {
   const to = uniq.find(f => f.code !== from.code) || (from.code === 'JPY' ? { name: 'ドル', code: 'USD' } : { name: '円', code: 'JPY' });
   return { from, to };
 }
-// 役割：findAmount の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findAmount(text, currName) {
   const m = text.match(new RegExp('([0-9０-９][0-9０-９,，]*)\\s*' + currName));
   if (!m) return null;
@@ -836,7 +822,7 @@ function findAmount(text, currName) {
   const n = parseFloat(s);
   return isNaN(n) ? null : n;
 }
-// 役割：parsePeriodDays の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function parsePeriodDays(text) {
   const m = text.match(/([0-9０-９]+|[一二三四五六七八九十]+)\s*(日間|日|週間|か月|ヶ月|年)/);
   if (!m) return { days: 30, label: '30日間' };
@@ -849,8 +835,6 @@ function parsePeriodDays(text) {
   return { days: n * mult, label: n + unit };
 }
 
-/* ---------- 自動作成：郵便番号 ---------- */
-// 役割：genZip の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genZip(text) {
   if (/アメリカ|米国|海外/.test(text)) return genZipUs(text);
   const flags = outFlags(text);
@@ -877,8 +861,6 @@ function genZip(text) {
   return { code: L.join('\n'), summary: '郵便番号検索：' + (zm ? zm[1] + zm[2] : '実行時に入力') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：為替換算 ---------- */
-// 役割：genFx の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genFx(text) {
   const flags = outFlags(text);
   const { from, to } = findCurrencies(text);
@@ -904,8 +886,6 @@ function genFx(text) {
   return { code: L.join('\n'), summary: '為替換算：' + from.name + '→' + to.name + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：為替履歴 ---------- */
-// 役割：genFxHist の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genFxHist(text) {
   const flags = outFlags(text);
   if (!genOutOverride && !flags.csv && !flags.excel) flags.csv = true;
@@ -934,8 +914,6 @@ function genFxHist(text) {
   return { code: L.join('\n'), summary: '為替履歴：' + from.name + to.name + '／' + period.label + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：暗号資産 ---------- */
-// 役割：genCrypto の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genCrypto(text) {
   const flags = outFlags(text);
   const ids = [];
@@ -959,8 +937,6 @@ function genCrypto(text) {
   return { code: L.join('\n'), summary: '暗号資産：' + ids.join('・') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：祝日 ---------- */
-// 役割：genHoliday の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genHoliday(text) {
   if (findCountry(text)) return genHolidayWorld(text);
   const flags = outFlags(text);
@@ -985,8 +961,6 @@ function genHoliday(text) {
   return { code: L.join('\n'), summary: '祝日：' + (ym ? ym[1] + '年' : '今年') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：地震情報 ---------- */
-// 役割：genQuake の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genQuake(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1009,8 +983,6 @@ function genQuake(text) {
   return { code: L.join('\n'), summary: '地震情報：最新5件／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：調べ物（Wikipedia） ---------- */
-// 役割：genWiki の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genWiki(text) {
   const flags = outFlags(text);
   const topic = extractTopic(text);
@@ -1029,8 +1001,6 @@ function genWiki(text) {
   return { code: L.join('\n'), summary: '調べ物：' + (topic || '実行時に入力') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：時刻 ---------- */
-// 役割：genTime の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genTime(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1049,8 +1019,6 @@ function genTime(text) {
   return { code: L.join('\n'), summary: '現在時刻：東京／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：ISS ---------- */
-// 役割：genIss の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genIss(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1070,8 +1038,6 @@ function genIss(text) {
   return { code: L.join('\n'), summary: 'ISSの現在位置／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：本の検索 ---------- */
-// 役割：genBook の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genBook(text) {
   const flags = outFlags(text);
   const topic = extractTopic(text);
@@ -1096,8 +1062,6 @@ function genBook(text) {
   return { code: L.join('\n'), summary: '本の検索：' + (topic || '実行時に入力') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：猫の豆知識 ---------- */
-// 役割：genCat の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genCat(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1113,8 +1077,6 @@ function genCat(text) {
   return { code: L.join('\n'), summary: '猫の豆知識／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：犬の画像 ---------- */
-// 役割：genDog の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genDog(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1132,9 +1094,8 @@ function genDog(text) {
   return { code: L.join('\n'), summary: '犬の画像／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：証券（株価チャート） ---------- */
 const STOCK_NAMES = [['エヌビディア', 'NVDA', 'エヌビディア'], ['NVIDIA', 'NVDA', 'エヌビディア'], ['アップル', 'AAPL', 'アップル'], ['マイクロソフト', 'MSFT', 'マイクロソフト'], ['テスラ', 'TSLA', 'テスラ'], ['アマゾン', 'AMZN', 'アマゾン'], ['グーグル', 'GOOGL', 'グーグル'], ['アルファベット', 'GOOGL', 'グーグル'], ['メタ', 'META', 'メタ'], ['トヨタ', '7203.T', 'トヨタ自動車'], ['任天堂', '7974.T', '任天堂'], ['ソニー', '6758.T', 'ソニーグループ'], ['ソフトバンク', '9984.T', 'ソフトバンクグループ'], ['日経平均', '^N225', '日経平均株価'], ['ダウ', '^DJI', 'ダウ平均'], ['ナスダック', '^IXIC', 'ナスダック総合'], ['S&P', '^GSPC', 'S&P500']];
-// 役割：findStock の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findStock(text) {
   for (const [word, symbol, name] of STOCK_NAMES) if (text.includes(word)) return { symbol, name };
   const t = text.match(/\b([A-Z]{2,5})\b/);
@@ -1143,7 +1104,7 @@ function findStock(text) {
   if (j) return { symbol: j[1] + '.T', name: '銘柄コード' + j[1] };
   return null;
 }
-// 役割：findRange の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findRange(text) {
   const m = text.match(/([0-9０-９]+)\s*(か月|ヶ月|年)/);
   if (m) {
@@ -1155,7 +1116,7 @@ function findRange(text) {
   return { range: '3mo', label: '3か月' };
 }
 const JP_CODE_NAMES = { '7203': 'トヨタ自動車', '6758': 'ソニーグループ', '7974': '任天堂', '9984': 'ソフトバンクグループ', '9433': 'KDDI', '8306': '三菱UFJフィナンシャル・グループ', '6501': '日立製作所', '6861': 'キーエンス', '4063': '信越化学工業', '8035': '東京エレクトロン' };
-// 役割：findSymbols の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findSymbols(text) {
   const found = [];
   const add = (symbol, name) => { if (!found.some(f => f.symbol === symbol)) found.push({ symbol, name }); };
@@ -1168,7 +1129,7 @@ function findSymbols(text) {
   if (t && !['PDF', 'CSV', 'HTML', 'ISS', 'BTC', 'ETH', 'USD', 'JPY', 'RSI', 'MACD'].includes(t[1])) add(t[1], t[1]);
   return found.slice(0, 3);
 }
-// 役割：findHolding の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findHolding(text) {
   const norm = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/，/g, ',');
   const sh = norm.match(/([\d,]+)\s*株/);
@@ -1176,7 +1137,7 @@ function findHolding(text) {
   if (sh && co) return { shares: parseInt(sh[1].replace(/,/g, ''), 10), cost: parseInt(co[1].replace(/,/g, ''), 10) };
   return null;
 }
-// 役割：genStockTech の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genStockTech(text) {
   const flags = outFlags(text);
   const symbols = findSymbols(text);
@@ -1393,7 +1354,6 @@ function genStockTech(text) {
   return { code: L.join('\n'), summary: '株価テクニカル分析：' + names + '／' + rangeLabel + (holding ? '／保有株損益つき' : '') + '／' + outsSummary(flags) };
 }
 
-// 役割：genStock の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
 function genStock(text) {
   const flags = outFlags(text);
   const st = findStock(text);
@@ -1517,9 +1477,8 @@ function genStock(text) {
   return { code: L.join('\n'), summary: '証券情報：' + (st ? st.name + '（' + st.symbol + '）' : '実行時に銘柄入力') + '／' + rg.label + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：追加タイプ（無料・登録不要API） ---------- */
 const POKE_JP = [['ピカチュウ', 'pikachu'], ['イーブイ', 'eevee'], ['カビゴン', 'snorlax'], ['リザードン', 'charizard'], ['フシギダネ', 'bulbasaur'], ['ゼニガメ', 'squirtle'], ['ヒトカゲ', 'charmander'], ['ミュウツー', 'mewtwo'], ['ミュウ', 'mew'], ['ゲンガー', 'gengar'], ['カイリュー', 'dragonite'], ['ルカリオ', 'lucario'], ['ニンフィア', 'sylveon'], ['ガブリアス', 'garchomp'], ['メタモン', 'ditto'], ['コイキング', 'magikarp'], ['プリン', 'jigglypuff'], ['ニャース', 'meowth'], ['ロコン', 'vulpix'], ['ポニータ', 'ponyta']];
-// 役割：genPokemon の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genPokemon(text) {
   const flags = outFlags(text);
   let en = null, jp = null;
@@ -1549,7 +1508,7 @@ function genPokemon(text) {
   pushOutputs(L, 'pokemon', flags);
   return { code: L.join('\n'), summary: 'ポケモン：' + (jp || en || '実行時に名前入力') + '／' + outsSummary(flags) };
 }
-// 役割：genAnime の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genAnime(text) {
   const flags = outFlags(text);
   const q = text.replace(/アニメ/g, '').replace(/を検索|検索|調べて|教えて/g, '').replace(/(してください|してほしい|して下さい|して)$/, '').replace(/[。\s]+$/, '').replace(/の$/, '').replace(/を$/, '').trim();
@@ -1576,7 +1535,7 @@ function genAnime(text) {
   return { code: L.join('\n'), summary: 'アニメ検索：' + (q || '実行時にタイトル入力') + '／' + outsSummary(flags) };
 }
 const MEAL_JP = [['チキン', 'chicken'], ['ビーフ', 'beef'], ['ポーク', 'pork'], ['カレー', 'curry'], ['パスタ', 'pasta'], ['ピザ', 'pizza'], ['ケーキ', 'cake'], ['スープ', 'soup'], ['サラダ', 'salad'], ['ハンバーガー', 'burger'], ['エビ', 'shrimp']];
-// 役割：genRecipe の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genRecipe(text) {
   const flags = outFlags(text);
   let en = null, jp = null;
@@ -1608,7 +1567,7 @@ function genRecipe(text) {
   pushOutputs(L, 'recipe', flags);
   return { code: L.join('\n'), summary: 'レシピ検索：' + (jp || en || '実行時にキーワード入力') + '／' + outsSummary(flags) };
 }
-// 役割：genDict の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genDict(text) {
   const flags = outFlags(text);
   const m = text.match(/[a-zA-Z]{2,}/);
@@ -1636,7 +1595,7 @@ function genDict(text) {
   pushOutputs(L, 'dict', flags);
   return { code: L.join('\n'), summary: '英単語：' + (word || '実行時に入力') + '／' + outsSummary(flags) };
 }
-// 役割：genNameGuess の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genNameGuess(text) {
   const flags = outFlags(text);
   const m = text.match(/[a-zA-Z]{2,}/);
@@ -1661,9 +1620,9 @@ function genNameGuess(text) {
   return { code: L.join('\n'), summary: '名前推定：' + (name || '実行時に入力') + '／' + outsSummary(flags) };
 }
 const COUNTRY_JP = [['アメリカ', 'US', 'アメリカ'], ['米国', 'US', 'アメリカ'], ['イギリス', 'GB', 'イギリス'], ['韓国', 'KR', '韓国'], ['中国', 'CN', '中国'], ['フランス', 'FR', 'フランス'], ['ドイツ', 'DE', 'ドイツ'], ['イタリア', 'IT', 'イタリア'], ['スペイン', 'ES', 'スペイン'], ['カナダ', 'CA', 'カナダ'], ['オーストラリア', 'AU', 'オーストラリア'], ['インド', 'IN', 'インド'], ['ブラジル', 'BR', 'ブラジル'], ['台湾', 'TW', '台湾'], ['タイ', 'TH', 'タイ'], ['ベトナム', 'VN', 'ベトナム'], ['インドネシア', 'ID', 'インドネシア'], ['フィリピン', 'PH', 'フィリピン'], ['シンガポール', 'SG', 'シンガポール'], ['ニュージーランド', 'NZ', 'ニュージーランド'], ['ロシア', 'RU', 'ロシア']];
-// 役割：findCountry の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function findCountry(text) { for (const [w, code, name] of COUNTRY_JP) if (text.includes(w)) return { code, name }; return null; }
-// 役割：genHolidayWorld の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genHolidayWorld(text) {
   const c = findCountry(text);
   const flags = outFlags(text);
@@ -1688,7 +1647,7 @@ function genHolidayWorld(text) {
   pushOutputs(L, 'holidays_world', flags);
   return { code: L.join('\n'), summary: '世界の祝日：' + c.name + '／' + (ym ? ym[1] + '年' : '今年') + '／' + outsSummary(flags) };
 }
-// 役割：genZipUs の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genZipUs(text) {
   const flags = outFlags(text);
   const zm = text.match(/\d{5}/);
@@ -1715,7 +1674,7 @@ function genZipUs(text) {
   pushOutputs(L, 'zip_us', flags);
   return { code: L.join('\n'), summary: '郵便番号（米国）：' + (zm ? zm[0] : '実行時に入力') + '／' + outsSummary(flags) };
 }
-// 役割：genQr の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genQr(text) {
   const flags = outFlags(text);
   const um = text.match(/https?:\/\/[^\s、。]+/);
@@ -1742,7 +1701,7 @@ function genQr(text) {
   pushOutputs(L, 'qr', flags);
   return { code: L.join('\n'), summary: 'QRコード：' + (data || '実行時に入力') + '／QR画像HTMLに保存' + (outsSummary(flags) === '画面に表示' ? '' : '＋' + outsSummary(flags)) };
 }
-// 役割：genRandomUser の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genRandomUser(text) {
   const flags = outFlags(text);
   const L = [];
@@ -1762,7 +1721,7 @@ function genRandomUser(text) {
   pushOutputs(L, 'random_user', flags);
   return { code: L.join('\n'), summary: '仮の人物データ：5人分／' + outsSummary(flags) };
 }
-// 役割：genReverseGeo の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function genReverseGeo(text) {
   const flags = outFlags(text);
   const nums = text.match(/-?\d+\.\d+/g);
@@ -1786,8 +1745,6 @@ function genReverseGeo(text) {
   return { code: L.join('\n'), summary: '緯度経度→住所：' + (nums && nums.length >= 2 ? nums[0] + ', ' + nums[1] : '実行時に緯度経度を入力') + '／' + outsSummary(flags) };
 }
 
-/* ---------- 自動作成：振り分け ---------- */
-// 役割：入力された依頼文を判定し、対応するPythonサンプルプログラムを組み立てます。
 function generateProgram(text) {
   text = String(text || '');
   if (/QRコード|QR|ＱＲ/i.test(text)) return genQr(text);
@@ -1816,8 +1773,6 @@ function generateProgram(text) {
   return genWeather(text);
 }
 
-/* 名前のつづり間違いを、候補の名前に置き換える（文字列・コメントの中は触らない） */
-// 役割：指定された変数名・関数名などの修正候補をコードへ反映します。
 function applyNameFixes(code, fixes) {
   const log = [];
   let cur = code;

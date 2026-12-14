@@ -1,8 +1,5 @@
-/* =====================================================================
-   C言語 問題集用（Ver.20261128-11 で追加）：問題データと判定の処理
-   データ（GENGO_C_PROBLEMS）は c-problems-data-20261128.md から生成した物で、
-   処理の本体はデータの後ろの即時関数に入っています。
-   ===================================================================== */
+
+
 var GENGO_C_PROBLEMS = [
  {
   "theme": "はじめに",
@@ -1064,35 +1061,13 @@ var GENGO_C_PROBLEMS = [
  }
 ];
 
-/* =====================================================================
-C言語 問題集（Ver.20261128-11 で追加）
----------------------------------------------------------------------
-Cモードに「📝 問題集」パネルを足す処理です。仕組みは次の通りです。
-
-・問題データは GENGO_C_PROBLEMS（このスクリプトの前にあるデータ）。
-9テーマ × 5問（基本3問＋応用2問）＝45問で、全問オリジナル。
-模範解答は全問 gcc で検証済みの物です。
-・問題を選ぶと、問題文と「期待する出力」を見せ、エディタには
-「問題 ○-○」という名前のタブを（無ければ作って）開きます。
-scanf を使う3問（3-1／3-2／3-4）は、検証用の入力を
-「⌨ 標準入力」欄へ自動で入れます。
-・判定は、C実行（-09）の完了通知（window.gengoCOnRunDone）を
-受けて行います。実行結果の出力と「期待する出力」を、行末の
-空白と末尾の改行をそろえてから比べ、一致すれば「正解」です。
-問題のタブ以外で実行したときは判定しません。
-・解いた問題は localStorage（pychecker_cprob_solved）に記録し、
-一覧に ✓ を付けます。
-・模範解答と一行ずつ解説は、ボタンを押したときだけ開きます。
-===================================================================== */
 (function () {
 'use strict';
 
-/* 解いた問題の記録（localStorage のキー。既存の流儀で pychecker_ 接頭辞） */
 var GENGO_CPROB_SOLVED_KEY = 'pychecker_cprob_solved';
 
-/* 状態：選んでいるテーマの番号と、出題中の問題 */
 var probThemeIdx = 0;
-var probCurrent = null; /* { id, tabName, prob} */
+var probCurrent = null; 
 
 function $(id) { return document.getElementById(id);}
 
@@ -1100,7 +1075,6 @@ function escHtml(s) {
 return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/* ---------- 解いた問題の記録 ---------- */
 function loadSolved() {
 try {
 var raw = localStorage.getItem(GENGO_CPROB_SOLVED_KEY);
@@ -1117,7 +1091,6 @@ try { localStorage.setItem(GENGO_CPROB_SOLVED_KEY, JSON.stringify(probSolved));}
 }
 function isSolved(id) { return probSolved.indexOf(id) >= 0;}
 
-/* ---------- 問題データを引く ---------- */
 function findProblem(id) {
 for (var t = 0; t < GENGO_C_PROBLEMS.length; t++) {
 var list = GENGO_C_PROBLEMS[t].problems;
@@ -1133,7 +1106,6 @@ GENGO_C_PROBLEMS.forEach(function (t) { n += t.problems.length;});
 return n;
 }
 
-/* ---------- 一覧の描き直し ---------- */
 function renderProgress() {
 var el = $('cProbProgress');
 if (el) el.textContent = '✓ 解いた問題：' + probSolved.length + ' ／ ' + totalProblems() + ' 問';
@@ -1168,13 +1140,11 @@ sel.appendChild(o);
 sel.value = String(probThemeIdx);
 }
 
-/* ---------- 問題を開く ---------- */
-/* エディタの雛形。scanf の問題は Visual Studio の作法の行も付ける */
 function skeletonFor(p) {
 var head = p.input!== null? '#define _CRT_SECURE_NO_WARNINGS\n': '';
 return head + '#include <stdio.h>\n\nint main(void)\n{\n /* 問題 ' + p.id + '：ここにプログラムを書きましょう */\n\n return 0;\n}\n';
 }
-/* その名前のタブがあれば切り替え、無ければ作る */
+
 function openOrAddTab(name, code) {
 for (var i = 0; i < fileTabs.length; i++) {
 if (fileTabs[i].name === name) { switchTab(i); return;}
@@ -1191,7 +1161,6 @@ var sel = $('cProbTheme');
 if (sel) sel.value = String(probThemeIdx);
 probCurrent = { id: p.id, tabName: '問題 ' + p.id, prob: p};
 
-/* 問題文と期待する出力を出す */
 $('cProbDetail').style.display = '';
 $('cProbTitle').textContent = '問題 ' + p.id + '' + p.title + '（テーマ：' + found.theme + '）';
 $('cProbStatement').textContent = p.statement;
@@ -1202,13 +1171,11 @@ $('cProbExplainBox').style.display = 'none';
 $('btnCProbAnswer').textContent = '💡 模範解答を見る';
 $('btnCProbExplain').textContent = '📖 一行ずつ解説';
 
-/* scanf の問題は、検証用の入力を標準入力欄へ自動で入れる */
 if (p.input!== null) {
 var stdinEl = $('cStdin');
 if (stdinEl) stdinEl.value = p.input;
 }
 
-/* エディタに問題のタブを開く（既にあれば、そのまま切り替える） */
 openOrAddTab(probCurrent.tabName, skeletonFor(p));
 renderList();
 if (typeof editor!== 'undefined' && editor) editor.focus();
@@ -1220,9 +1187,9 @@ $('cProbDetail').style.display = 'none';
 renderList();
 }
 
-  /* ---------- 判定 ---------- */
-  /* 出力の比べ方：改行コードをそろえ、行末の空白と末尾の改行は
-     違いとして数えない（打ち間違いではなく作法の差のため） */
+  
+  
+
   function normalizeOut(s) {
     return String(s == null ? '' : s)
       .replace(/\r\n/g, '\n').replace(/\r/g, '\n')
@@ -1232,7 +1199,7 @@ renderList();
       .replace(/\n+$/, '');
   }
 
-  /* 判定エリアの表示を差し替える。kind: 'ok' | 'ng' | null */
+  
   function setJudge(html, kind) {
     var box = $('cProbJudge');
     if (!box) return;
@@ -1241,8 +1208,8 @@ renderList();
     box.style.display = html ? '' : 'none';
   }
 
-  /* 期待する出力と実際の出力を、行ごとに並べて見比べる表示を作る。
-     違う行は色を付け、最初の違いの行番号も返す */
+  
+
   function diffHtml(expected, actual) {
     var eLines = expected === '' ? [] : expected.split('\n');
     var aLines = actual === '' ? [] : actual.split('\n');
@@ -1270,7 +1237,7 @@ renderList();
     };
   }
 
-  /* コンソールにも判定結果を1行残す（パネルを閉じていても分かるように） */
+  
   function judgeToConsole(text, okFlag) {
     var box = $('console');
     if (!box) return;
@@ -1281,11 +1248,11 @@ renderList();
     box.scrollTop = box.scrollHeight;
   }
 
-  /* C実行の完了通知を受けて判定する（-09 の実行処理から呼ばれる） */
+  
   function judgeRun(result) {
     if (typeof gengoMode === 'undefined' || gengoMode !== 'c') return;
     if (!probCurrent) return;
-    /* 出題中の問題のタブ（または、その模範解答のタブ）で実行したときだけ判定する */
+    
     var activeName = '';
     try { activeName = fileTabs[activeTab].name || ''; } catch (e) {}
     if (activeName !== probCurrent.tabName && activeName !== probCurrent.tabName + '（模範解答）') return;
@@ -1319,7 +1286,7 @@ renderList();
   }
   window.gengoCOnRunDone = judgeRun;
 
-  /* ---------- 模範解答と解説の開閉 ---------- */
+  
   function toggleAnswer() {
     var box = $('cProbAnswerBox');
     if (!probCurrent || !box) return;
@@ -1356,7 +1323,7 @@ renderList();
     $('btnCProbExplain').textContent = open ? '📖 解説を閉じる' : '📖 一行ずつ解説';
   }
 
-  /* ---------- 配線と初期化 ---------- */
+  
   function init() {
     renderThemeOptions();
     renderList();
@@ -1385,7 +1352,7 @@ renderList();
   }
   init();
 
-  /* テスト・保守用に公開する入口 */
+  
   window.gengoCProbOpen = openProblem;
   window.gengoCProbSolved = function () { return probSolved.slice(); };
 })();

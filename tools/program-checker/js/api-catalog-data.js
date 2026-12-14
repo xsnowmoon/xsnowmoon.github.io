@@ -1,4 +1,4 @@
-// APIカタログの元データ。ここにAPIを追加すると一覧の候補が増えます。
+
 const API_CATALOG = [
   {"id":"open-meteo","name":"Open-Meteo","category":"天気・気象","description":"世界の現在天気・予報","url":"https://api.open-meteo.com/v1/forecast?latitude=35.68&longitude=139.69&current=temperature_2m,wind_speed_10m","auth":"不要","res":"JSON","status":"ok","notes":"座標を変更可能。非商用利用条件・出典表示を確認","builtin":true},
   {"id":"met-no","name":"MET Norway","category":"天気・気象","description":"世界の天気予報","url":"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=35.68&lon=139.69","auth":"不要","res":"JSON","status":"ok","notes":"User-Agent等の利用条件を確認"},

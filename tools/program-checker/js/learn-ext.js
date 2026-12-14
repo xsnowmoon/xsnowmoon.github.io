@@ -1,10 +1,5 @@
-/* ================================================================
-   Ver.20261210-06 学習支援拡張（PDF改善提案の未実装・部分実装分）
-   診断3段階／原因候補／修正候補3種＋安全度／代替案／関連知識／
-   色分け差分／列位置／連鎖解析／優先順位／学習記録・傾向・苦手／
-   類似問題／理解度チェック／用語辞典／学習ノート／言語別新規検査／
-   実行結果・Traceback解析。AIは使わずルールベース。
-   ================================================================ */
+
+
 (function () {
   'use strict';
   var LS_KEY = 'gengo_learn_v1';
@@ -13,15 +8,15 @@
   }
   function saveLearn(d) { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) {} }
   var learn = loadLearn();
-  learn.history = learn.history || [];      // エラー履歴
-  learn.counts = learn.counts || {};        // カテゴリ別回数（傾向・苦手）
-  learn.note = learn.note || '';            // 学習ノート
+  learn.history = learn.history || [];      
+  learn.counts = learn.counts || {};        
+  learn.note = learn.note || '';            
   learn.quiz = learn.quiz || { ok: 0, ng: 0 };
   function escL(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function mode() { return window.__gengoMode || 'python'; }
   function editorEl() { return document.getElementById('editor'); }
 
-  /* ---------- 用語辞典 ---------- */
+  
   var TERMS = {
     'インデント': '行頭の字下げ。Pythonでは処理のまとまり（ブロック）を表します。',
     'ブロック': 'まとめて実行される処理の範囲。Pythonはインデント、C/Web/Kotlinは { } で囲みます。',
@@ -66,7 +61,7 @@
     '連鎖エラー': '最初の1つのミスが原因で後続のエラーが次々に出ること。まず最初を直します。'
   };
 
-  /* ---------- カテゴリ判定（共通診断データ構造） ---------- */
+  
   function categorize(iss) {
     var t = (iss.title || '') + ' ' + (iss.hint || '') + ' ' + (iss.kind || '');
     var rules = [
@@ -95,7 +90,7 @@
     '非同期': ['await', 'Promise', 'コルーチン', 'suspend'], '文法エラー': ['連鎖エラー', 'ブロック'], 'その他': ['スコープ', '型']
   };
 
-  /* ---------- 英語メッセージの日本語化（pyflakes等） ---------- */
+  
   var EN_JP = [
     [/undefined name '([^']+)'/g, '「$1」という名前は定義されていません'],
     [/'([^']+)' imported but unused/g, '「$1」を読み込んでいますが使っていません'],
@@ -114,7 +109,7 @@
     return out;
   }
 
-  /* ---------- 言語別 新規検査（ルールベース） ---------- */
+  
   function stripCode(code, modeName) {
     var s = code.replace(/"""[\s\S]*?"""/g, '""').replace(/'''[\s\S]*?'''/g, "''");
     s = s.replace(/"(\\.|[^"\\])*"/g, '""').replace(/'(\\.|[^'\\])*'/g, "''").replace(/`(\\.|[^`\\])*`/g, '``');
@@ -131,18 +126,18 @@
     function add(line, level, kind, title, hint, cat) { issues.push(mkIssue(lines, line, level, kind, title, hint, cat)); }
     var i, m;
     if (modeName === 'python') {
-      // ファイル閉じ忘れ
+      
       for (i = 0; i < cl.length; i++) {
         if (/\bopen\s*\(/.test(cl[i]) && !/^\s*with\b/.test(cl[i]) && !/\.close\s*\(/.test(clean)) {
           add(i + 1, 'warn', 'py-file-close', 'ファイルの閉じ忘れの疑いがあります', 'open() で開いたファイルは close() で閉じるか、with open(...) as f: の形にすると自動で閉じます。', 'その他');
         }
         if (/==\s*None|!=\s*None/.test(cl[i])) add(i + 1, 'warn', 'py-none-cmp', 'Noneとの比較は is / is not を使いましょう', 'None は1つだけの特別な値なので、== ではなく is None / is not None と書くのが決まりです。', 'null安全');
-        if (/\.append\s*\(|\.extend\s*\(/.test(cl[i]) && /def\s+\w+\s*\([^)]*=\s*(\[\]|\{\})/.test(clean)) { /* 下で一括 */ }
+        if (/\.append\s*\(|\.extend\s*\(/.test(cl[i]) && /def\s+\w+\s*\([^)]*=\s*(\[\]|\{\})/.test(clean)) {  }
       }
-      // 可変デフォルト引数
+      
       for (i = 0; i < cl.length; i++) if (/def\s+\w+\s*\([^)]*=\s*(\[\]|\{\}|set\(\))/.test(cl[i]))
         add(i + 1, 'warn', 'py-mutable-default', 'デフォルト引数にリスト/辞書を使うと前回の値が残ります', 'def f(x=None): として、関数の中で if x is None: x = [] と作り直しましょう。', 'その他');
-      // None代入後の属性・添字・演算
+      
       var noneVars = {};
       for (i = 0; i < cl.length; i++) {
         m = /^\s*([A-Za-z_]\w*)\s*=\s*None\b/.exec(cl[i]); if (m) noneVars[m[1]] = i + 1;
@@ -151,7 +146,7 @@
             add(i + 1, 'err', 'py-none-use', 'Noneのまま「' + v + '」を使っている可能性があります', v + ' は ' + noneVars[v] + '行目で None が入っています。値が入る前に属性・添字・計算に使うと AttributeError / TypeError になります。if ' + v + ' is not None: で確認しましょう。', 'null安全');
         });
       }
-      // 再帰の終了条件
+      
       for (i = 0; i < cl.length; i++) {
         m = /^(\s*)def\s+([A-Za-z_]\w*)\s*\(/.exec(cl[i]);
         if (m) {
@@ -165,7 +160,7 @@
           var bodyText = body.join('\n');
           if (new RegExp('\\b' + m[2] + '\\s*\\(').test(bodyText) && !/\bif\b/.test(bodyText))
             add(i + 1, 'warn', 'py-recursion', '再帰関数「' + m[2] + '」に終了条件が見当たりません', '自分自身を呼ぶ関数は、止まる条件（if で return する分岐）がないと無限に呼び続けて RecursionError になります。', '無限ループ');
-          // 戻り値不一致：注釈と return リテラル
+          
           var ann = /->\s*(int|float|str|bool)/.exec(cl[i]);
           if (ann) body.forEach(function (b, bi) {
             var r = /return\s+(.+)/.exec(b);
@@ -175,7 +170,7 @@
               if (bad) add(i + 2 + bi, 'warn', 'py-return-type', '戻り値の型が注釈（' + ann[1] + '）と合っていない可能性があります', 'def の -> ' + ann[1] + ' は「この型を返す」という約束です。return する値の型をそろえましょう。', '戻り値');
             }
           });
-          // 値ありreturnと値なしreturnの混在
+          
           var hasVal = body.some(function (b) { return /return\s+\S/.test(b); });
           var hasBare = body.some(function (b) { return /^\s*return\s*$/.test(b); });
           if (hasVal && hasBare) add(i + 1, 'warn', 'py-return-mix', '関数「' + m[2] + '」で値を返す場合と返さない場合が混ざっています', '片方では値、片方では None が返るため、受け取る側で型エラーになりやすいです。返さない場合の値も決めておきましょう。', '戻り値');
@@ -190,9 +185,9 @@
         m = /\bfree\s*\(\s*([A-Za-z_]\w*)\s*\)/.exec(line); if (m) freedVars[m[1]] = i + 1;
         m = /^\s*(?:int|char|float|double|long|short|void|unsigned)\s*\*\s*([A-Za-z_]\w*)\s*;/.exec(line); if (m) ptrDecl[m[1]] = i + 1;
         m = /\b(?:int|char|float|double|long|short)\s+([A-Za-z_]\w*)\s*\[\s*(\d+)\s*\]/.exec(line); if (m) arrays[m[1]] = { size: +m[2], line: i + 1 };
-        // ゼロ除算（定数0）
+        
         if (/[/%]\s*0(?![\d.])/.test(line) && !/^\s*#/.test(line)) add(i + 1, 'err', 'c-div-zero', '0で割っています（ゼロ除算）', '0での割り算は実行時エラー（異常終了）になります。割る前に if (b != 0) で確認しましょう。これは実行時エラーです。', 'その他');
-        // printf型不一致
+        
         var pf = /printf\s*\(\s*"([^"]*)"/.exec(lines[i] || '');
         if (pf) {
           var specs = pf[1].match(/%[-+ 0#]*\d*(?:\.\d+)?[diufFeEgGxXosc%]/g) || [];
@@ -203,18 +198,18 @@
             if (/[di]$/.test(sp) && /,\s*-?\d+\.\d+/.test(argsPart)) add(i + 1, 'warn', 'c-printf-type', 'printfの書式 ' + sp + ' に小数を渡している可能性があります', '%d には整数、%f には小数を渡します。', '型の不一致');
           });
         }
-        // strcpy/strcat バッファオーバーフロー
+        
         if (/\b(strcpy|strcat|sprintf|gets)\s*\(/.test(line)) add(i + 1, 'warn', 'c-buffer', 'バッファオーバーフローの危険がある関数を使っています', 'strcpy 等はコピー先の大きさを確認しません。strncpy / snprintf など上限を指定できる関数を使いましょう。', 'メモリ関連');
-        // 整数オーバーフロー疑い（charに大きな定数）
+        
         m = /\bchar\s+([A-Za-z_]\w*)\s*=\s*(\d{3,})/.exec(line);
         if (m && +m[2] > 127) add(i + 1, 'warn', 'c-overflow', 'char型に大きな値（' + m[2] + '）を入れています', 'charはおおよそ -128〜127 までです。超えると値が回り込んで（オーバーフロー）意図と違う値になります。int を使いましょう。', '型の不一致');
-        // 配列範囲外（定数添字）
+        
         Object.keys(arrays).forEach(function (a) {
           var mm = new RegExp('\\b' + a + '\\s*\\[\\s*(\\d+)\\s*\\]').exec(line);
           if (mm && +mm[1] >= arrays[a].size && i + 1 !== arrays[a].line)
             add(i + 1, 'err', 'c-array-oob', '配列「' + a + '」の範囲外（添字' + mm[1] + '）を指定しています', a + ' は ' + arrays[a].size + '個（添字0〜' + (arrays[a].size - 1) + '）です。範囲外は隣のメモリを壊す実行時エラーです。', '配列の範囲');
         });
-        // 無限ループ
+        
         if (/\bwhile\s*\(\s*1\s*\)/.test(line) && !/\bbreak\b/.test(clean.slice(clean.indexOf(line))))
           add(i + 1, 'warn', 'c-inf-loop', 'while(1) に break が見当たりません', '終了条件がないと無限ループになります。抜ける条件で break しましょう。', '無限ループ');
       }
@@ -232,7 +227,7 @@
         var assigned = new RegExp('\\b' + v + '\\s*=').test(after);
         if (used && !assigned) add(ptrDecl[v], 'err', 'c-ptr-uninit', 'ポインタ「' + v + '」を初期化せずに使っています', '住所が入っていないポインタを使うと、でたらめな場所を読み書きして異常終了します。NULL か実在する変数の住所（&変数）・malloc の結果を入れてから使いましょう。', 'メモリ関連');
       });
-      // NULL参照
+      
       for (i = 0; i < cl.length; i++) {
         m = /\b([A-Za-z_]\w*)\s*=\s*NULL\b/.exec(cl[i]);
         if (m) {
@@ -241,7 +236,7 @@
             add(i + 1, 'err', 'c-null-deref', 'NULLの「' + m[1] + '」を参照している可能性があります', 'NULL（何も指していない）を * や -> で使うと異常終了します。if (' + m[1] + ' != NULL) で確認しましょう。', 'メモリ関連');
         }
       }
-      // 宣言と定義の不一致（プロトタイプと定義の引数個数）
+      
       var protos = {}, defs = {};
       for (i = 0; i < cl.length; i++) {
         m = /^\s*(?:int|void|char|float|double|long)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(;|\{)?/.exec(cl[i]);
@@ -281,22 +276,22 @@
           add(i + 1, 'warn', 'web-promise', 'fetch の結果（Promise）を待たずに使っている可能性があります', 'fetch は Promise を返します。await fetch(...) か .then(...)、失敗時の .catch(...) を付けましょう。', '非同期');
         if (/\.then\s*\(/.test(L) && !/\.catch\s*\(/.test(code))
           add(i + 1, 'warn', 'web-promise-catch', 'Promiseに .catch（失敗時の処理）がありません', '通信失敗などでエラーが握りつぶされます。.catch(...) で失敗時の表示を決めましょう。', '非同期');
-        // CSS無効な値
+        
         var cssBad = /(color|background-color)\s*:\s*(\d+(?:px|em|rem|%))\s*;/.exec(L) || /(width|height|margin|padding|font-size)\s*:\s*(red|blue|green|black|white)\s*;/.exec(L) || /display\s*:\s*(\w+)\s*;/.exec(L);
         if (cssBad && cssBad[1] === 'display' && !/^(block|inline|inline-block|flex|grid|none|contents|table|list-item)$/.test(cssBad[2]))
           add(i + 1, 'warn', 'web-css-value', 'CSSの display の値「' + cssBad[2] + '」は無効です', 'display には block / inline / flex / grid / none などを指定します。無効な値はブラウザに無視されます。', 'CSS');
         else if (cssBad && cssBad[1] !== 'display')
           add(i + 1, 'warn', 'web-css-value', 'CSSプロパティ「' + cssBad[1] + '」の値「' + cssBad[2] + '」が合っていません', '色には色名・#rrggbb、大きさには数値+単位を指定します。無効な値は無視されます。', 'CSS');
-        // CSSセレクタのid/class不在
+        
         var sel = /^\s*#([A-Za-z][\w-]*)\s*\{/.exec(L);
         if (sel && !ids[sel[1]]) add(i + 1, 'warn', 'web-css-selector', 'CSSの #'+sel[1]+' に対応するidの要素がありません', '存在しない要素へのCSS指定は効きません。HTML側の id とそろえましょう。', 'CSS');
         var selc = /^\s*\.([A-Za-z][\w-]*)\s*\{/.exec(L);
         if (selc && !classes[selc[1]]) add(i + 1, 'warn', 'web-css-selector', 'CSSの .'+selc[1]+' に対応するclassの要素がありません', '存在しない要素へのCSS指定は効きません。HTML側の class とそろえましょう。', 'CSS');
-        // JS未定義変数（簡易：宣言されていない識別子の代入なし使用は誤検出が多いため、よくある typo 対象のみ）
+        
         if (/\b(documnet|consloe|alret|getElementByID|querySelctor)\b/.test(L))
           add(i + 1, 'err', 'web-js-typo', 'JavaScriptの名前の綴り間違いの可能性があります', 'document / console / alert / getElementById / querySelector の綴りを確認しましょう。大文字小文字も区別されます。', '未定義の名前');
       }
-      // ボタンにイベント登録なし
+      
       Object.keys(ids).forEach(function (id) {
         if (/btn|button/i.test(id) && code.indexOf(id) >= 0 && !new RegExp(id + "[^\\n]*addEventListener|getElementById\\(['\"]" + id + "['\"]\\)[^\\n]*addEventListener|onclick").test(code) && new RegExp('<button[^>]*id="' + id + '"').test(code) && !new RegExp('<button[^>]*id="' + id + '"[^>]*onclick').test(code)) {
           var ln = lines.findIndex(function (x) { return x.indexOf('id="' + id + '"') >= 0; }) + 1;
@@ -331,7 +326,7 @@
           add(i + 1, 'warn', 'kt-coroutine', 'コルーチンを開始するスコープが見当たりません', 'launch / async は CoroutineScope の中で使います。runBlocking { } や coroutineScope { } で囲みましょう。', '非同期');
         if (/\.let\s*\{[^}]*\bit\./.test(K) || /\.apply\s*\{[^}]*\bthis\./.test(K))
           add(i + 1, 'warn', 'kt-scope-fn', 'スコープ関数の受け取り方を確認しましょう', 'let は it、apply/run は this で対象を受け取ります。混同すると名前が見つからずエラーになります。', 'その他');
-        // 型推論の説明（valに型注釈と初期値の両方）
+        
         if (/\b(val|var)\s+\w+\s*:\s*(Int|String|Double|Boolean)\s*=\s*(\d+|""|true|false)/.test(K))
           add(i + 1, 'warn', 'kt-type-infer', '型は初期値から推論できるので省略できます', 'val x: Int = 1 は val x = 1 と書けます（型推論）。nullを入れたい場合など、推論できないときだけ型を書きます。', '型の不一致');
       }
@@ -345,7 +340,7 @@
         var reassigned = cl.slice(varVars[v]).some(function (x) { return new RegExp('^\\s*' + v + '\\s*(=[^=]|\\+=|-=|\\+\\+|--)').test(x); });
         if (!reassigned) add(varVars[v], 'warn', 'kt-var-val', 'var「' + v + '」は再代入されていないので val で十分です', '変えない値は val にすると、うっかり書き換えるミスを防げます。', '型の不一致');
       });
-      // suspend呼び出し
+      
       var suspendFns = {};
       for (i = 0; i < cl.length; i++) { m = /suspend\s+fun\s+([A-Za-z_]\w*)/.exec(cl[i]); if (m) suspendFns[m[1]] = i + 1; }
       Object.keys(suspendFns).forEach(function (f) {
@@ -354,7 +349,7 @@
             add(j + 1, 'err', 'kt-suspend-call', 'suspend関数「' + f + '」を通常の場所から呼んでいます', 'suspend関数は、別のsuspend関数の中かコルーチン（launch / runBlocking など）の中でしか呼べません。', '非同期');
         }
       });
-      // nullable使用
+      
       var nullableVars = {};
       for (i = 0; i < cl.length; i++) { m = /\b(?:val|var)\s+([A-Za-z_]\w*)\s*:\s*\w+\?/.exec(cl[i]); if (m) nullableVars[m[1]] = i + 1; }
       Object.keys(nullableVars).forEach(function (v) {
@@ -364,7 +359,7 @@
         }
       });
     }
-    // 未使用変数（C/Kotlin/Web簡易）
+    
     if (modeName === 'c' || modeName === 'kotlin' || modeName === 'web') {
       var declRe = modeName === 'c' ? /^\s*(?:int|char|float|double|long|short)\s+([A-Za-z_]\w*)\s*(?:=[^;]*)?;/ : modeName === 'kotlin' ? /\b(?:val|var)\s+([A-Za-z_]\w*)/ : /\b(?:let|const|var)\s+([A-Za-z_$][\w$]*)/;
       for (i = 0; i < cl.length; i++) {
@@ -378,7 +373,7 @@
     return issues;
   }
 
-  /* ---------- 原因候補・修正候補・代替案 ---------- */
+  
   function causeCandidates(iss, diag) {
     var cat = iss.category || categorize(iss);
     var base = {
@@ -446,7 +441,7 @@
     return null;
   }
 
-  /* ---------- 類似問題・理解度チェック ---------- */
+  
   var SIMILAR = {
     'コロン忘れ': { q: '次のコードの間違いを直してください。\nfor i in range(3)\n    print(i)', a: 'for i in range(3): と行末にコロンを付けます。' },
     'セミコロン忘れ': { q: '次のCコードの間違いを直してください。\nint x = 5\nprintf("%d", x);', a: 'int x = 5; と文末にセミコロンを付けます。' },
@@ -466,7 +461,7 @@
     { q: 'await が使えるのはどこですか？', c: ['どこでも', 'async関数の中', 'CSSの中'], a: 1, cat: '非同期' }
   ];
 
-  /* ---------- 学習パネル（傾向・苦手・履歴・辞典・ノート・類似・理解度） ---------- */
+  
   function ensurePanel() {
     if (document.getElementById('learnModal')) return;
     var btn = document.createElement('button');
@@ -579,7 +574,7 @@
     return html;
   }
 
-  /* ---------- renderIssues の拡張 ---------- */
+  
   var lastSignature = '';
   function normalize(issues) {
     var ed = editorEl(), lines = ed ? ed.value.split('\n') : [];
@@ -711,7 +706,7 @@
         } catch (e) {}
       }
       normalize(all);
-      // 優先順位：重要度の高い順（同点は行順）。ただし最初の文法エラーは最優先
+      
       all.sort(function (a, b) { return (b.severity - a.severity) || (a.line - b.line); });
       recordHistory(all);
       var r = baseRender(all);

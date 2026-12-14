@@ -1,7 +1,5 @@
-/* ===== APIカタログ（検索・接続テスト・サンプル挿入） =====
-   APIの追加・削除は上の API_CATALOG 配列の行を編集するだけです。
-   status: ok=検証OK / unverified=未確認 / cors=ブラウザ制限(CORS) /
-           limited=利用制限あり / key=キー必要 / ended=提供終了 / na=ポータル型 */
+
+
 const API_STATUS_LABEL = { ok: '検証OK', unverified: '未確認', cors: 'ブラウザ制限', limited: '利用制限あり', key: 'キー必要', ended: '提供終了', na: 'ポータル型' };
 const API_STATUS_COLOR = { ok: 'var(--ok-bg)', unverified: 'var(--surface2)', cors: 'var(--warn-bg)', limited: 'var(--warn-bg)', key: 'var(--info-bg)', ended: 'var(--err-bg)', na: 'var(--surface2)' };
 const apiSearchEl = document.getElementById('apiSearch');
@@ -11,14 +9,14 @@ const apiStatusEl = document.getElementById('apiStatusFilter');
 const apiCountEl = document.getElementById('apiCount');
 const apiListEl = document.getElementById('apiList');
 const apiTestEl = document.getElementById('apiTestResult');
-// 役割：apiEsc の処理をまとめた関数です。引数と戻り値を確認すると、処理の流れを追いやすくなります。
+
 function apiEsc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 (function initApiCategory() {
   const seen = [];
   API_CATALOG.forEach(x => { if (!seen.includes(x.category)) seen.push(x.category); });
   seen.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; apiCategoryEl.appendChild(o); });
 })();
-// 役割：APIカタログの検索条件に合う項目を画面へ表示します。
+
 function renderApiCatalog() {
   const q = apiSearchEl.value.trim().toLowerCase(), cat = apiCategoryEl.value, auth = apiAuthEl.value, st = apiStatusEl.value;
   const found = API_CATALOG.filter(x => (!cat || x.category === cat) && (!auth || x.auth === auth) && (!st || x.status === st) && (!q || [x.name, x.category, x.description, x.notes, x.url].join(' ').toLowerCase().includes(q)));
@@ -37,7 +35,7 @@ function renderApiCatalog() {
       '<button type="button" data-api-action="sample" data-api-id="' + apiEsc(x.id) + '" style="background:var(--btn-bg)"' + (noSample ? ' disabled title="このAPIはサンプルを利用できません"' : '') + '>サンプルをエディタへ</button>' + testBtn + '</article>';
   }).join('') || '<div class="issue warn">該当するAPIがありません。</div>';
 }
-// 役割：選択したAPIを試すためのPythonサンプルコードを作ります。
+
 function apiSampleCode(api) {
   const head = '# ' + api.name + '：' + api.description;
   if (api.res === '画像') {
@@ -136,24 +134,18 @@ document.getElementById('btnCatalog').addEventListener('click', () => {
   if (show) { renderApiCatalog(); if (panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth" }); }
 });
 
-/*
- * ===== 複数ファイル（タブ＋ブラウザ内保存） =====
- * タブの追加・切替・名前変更・削除と、ブラウザ内への自動保存を担当します。
-   タブ＝{名前, コード}。全タブとアクティブ位置を localStorage に自動保存し、次回開いたときに復元する。
-   実行時は全タブを仮想ファイルシステムへ「<タブ名>.py」として書き出し、タブ間 import を可能にする。 */
-// タブ情報をブラウザ内に保存するときに使うキー名です。
 const FILES_KEY = 'pychecker_files';
 let fileTabs = [{ name: 'python_program', code: '' }];
 let activeTab = 0;
 const tabsEl = document.getElementById('tabs');
-// 役割：現在の複数タブの内容をブラウザ内へ保存します。
+
 function saveTabs() {
   try {
     fileTabs[activeTab].code = editor.value;
     localStorage.setItem(FILES_KEY, JSON.stringify({ tabs: fileTabs, active: activeTab }));
   } catch (e) {}
 }
-// 役割：ブラウザに保存されているタブ情報を読み込みます。
+
 function loadTabs() {
   try {
     const raw = localStorage.getItem(FILES_KEY);
@@ -167,9 +159,9 @@ function loadTabs() {
     return true;
   } catch (e) { return false; }
 }
-// 役割：タブ名をHTMLへ安全に表示できる文字列へ変換します。
+
 function escTab(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-// 役割：現在のタブ一覧を画面へ描画します。
+
 function renderTabs() {
   tabsEl.innerHTML = fileTabs.map((t, i) =>
     '<span class="ftab' + (i === activeTab ? ' active' : '') + '" data-i="' + i + '">' +
@@ -178,7 +170,7 @@ function renderTabs() {
     '<button class="ftab-close" data-i="' + i + '" title="このタブを閉じる">×</button></span>'
   ).join('');
 }
-// 役割：指定されたタブへ切り替え、対応するコードをエディタに表示します。
+
 function switchTab(i) {
   if (i < 0 || i >= fileTabs.length || i === activeTab) { if (i === activeTab) renderTabs(); return; }
   fileTabs[activeTab].code = editor.value;
@@ -191,13 +183,13 @@ function switchTab(i) {
   renderEditor();
   runFullCheck();
 }
-// 役割：他のタブと重複しない新しいタブ名を作ります。
+
 function uniqueTabName() {
   let n = fileTabs.length + 1, name;
   do { name = 'program' + n; n++; } while (fileTabs.some(t => t.name === name));
   return name;
 }
-// 役割：新しいプログラムタブを追加します。
+
 function addTab(name, code) {
   fileTabs[activeTab].code = editor.value;
   fileTabs.push({ name: name || uniqueTabName(), code: code || '' });
@@ -210,7 +202,7 @@ function addTab(name, code) {
   saveTabs();
   renderEditor();
 }
-// 役割：指定されたプログラムタブを閉じます。
+
 function closeTab(i) {
   fileTabs[activeTab].code = editor.value;
   const gengoClosedTab = fileTabs[i];
@@ -227,7 +219,7 @@ function closeTab(i) {
   renderEditor();
   runFullCheck();
 }
-// 役割：タブの名前を変更します。
+
 function renameTab(i) {
   const cur = fileTabs[i].name;
   const name = prompt('タブの名前を入力してください（実行時に「名前.py」として読み込まれ、import できます）', cur);
@@ -264,13 +256,12 @@ editor.addEventListener('input', () => {
   tabSaveTimer = setTimeout(saveTabs, 400);
 });
 window.addEventListener('beforeunload', saveTabs);
-/* タブ名 → 仮想FS上のファイル名の元（英数字・_・- に整形、不正なら fileN） */
-// 役割：保存ファイル名に使えるよう、タブ名を整えます。
+
 function tabBaseName(name, idx) {
   const base = String(name || '').replace(/[^A-Za-z0-9_-]/g, '_').replace(/^[-_]+|[-_]+$/g, '');
   return base || ('file' + (idx + 1));
 }
-// 役割：複数タブのプログラムをファイルシステムへ書き出します。
+
 async function writeTabsToFS() {
   if (!pyReady || !pyodide) return;
   fileTabs[activeTab].code = editor.value;
@@ -305,7 +296,7 @@ async function writeTabsToFS() {
     pyMods.destroy();
   }
 }
-/* 起動時：保存済みタブを復元（初回は従来通り1タブ） */
+
 if (loadTabs()) {
   editor.value = fileTabs[activeTab].code;
   titleInput.value = fileTabs[activeTab].name;
@@ -314,16 +305,12 @@ renderTabs();
 renderEditor();
 gengoHistLoad(fileTabs[activeTab]);
 
-/*
- * ===== プログラムファイルを開く（過去に保存したプログラムの読み込み） =====
- * ファイル選択やドラッグ＆ドロップで、保存済みのプログラムをエディタへ読み込みます。
-   文字コードは UTF-8 → Shift_JIS の順に自動判定します。ドラッグ＆ドロップでも開けます。 */
 const fileOpenEl = document.createElement('input');
 fileOpenEl.type = 'file';
 fileOpenEl.accept = '.txt,.py,text/plain';
 fileOpenEl.style.display = 'none';
 document.body.appendChild(fileOpenEl);
-// 役割：選択されたプログラムファイルを読み込み、エディタへ表示します。
+
 async function loadProgramFile(file) {
   if (!file) return;
   const buf = await file.arrayBuffer();
