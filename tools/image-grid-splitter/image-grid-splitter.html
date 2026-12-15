@@ -31,14 +31,14 @@
   ・書き出し形式 …… extOf() と各書き出し処理（WebP/GIF/APNG）。
 
 ■ 版について
-  Ver.20261127.4.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+  Ver.20261215.4.2（2026-11-27）… 解説コメント追加（動作の変更なし）。
 ====================================================================
 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>切貼職人 Ver.20261127.4.1</title>
+<title>切貼職人 Ver.20261215.4.2</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; padding: 12px; background: #f4f1ea; color: #222; }
@@ -82,7 +82,7 @@
 <body>
 <div class="wrap">
   <h1>✂ 切貼職人</h1>
-  <div class="sub">切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261127.4.1</div>
+  <div class="sub">切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261215.4.2</div>
   <div style="text-align:right;margin-top:6px"><button id="langBtn" class="sub2" type="button">🌐 English</button></div>
 
   <div class="card">
@@ -155,7 +155,7 @@
         <div class="fld"><label>マス間隔（マス同士のすき間 px）</label><input type="number" id="gap" value="0" min="0" max="1000"></div>
         <div class="fld"><label>　</label><button id="autoGrid" class="warn" style="width:100%">列・行を自動推定</button></div>
         <div class="fld"><label>　</label><button id="detectBtn" class="warn" style="width:100%">🪄 枠線を自動認識</button></div>
-        <div class="fld" style="grid-column:1/3"><span class="hint">枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は0に戻ります）。</span></div>
+        <div class="fld" style="grid-column:1/3"><span class="hint">枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は3pxになります）。</span></div>
       </div>
       <div class="hint" style="margin-top:6px">プレビューのマスをタップすると、そのマスを書き出しから外せます（もう一度タップで戻る）。失敗したマスだけ外す時にどうぞ。</div>
       <div class="row" style="margin-top:6px">
@@ -536,7 +536,7 @@ $('modeCrop').addEventListener('click', function(){ showMode('crop'); });
 </script>
 <script>
 // ---------- 言語切替 (EN/JP) ----------
-var I18N_EN = {"✂ 切貼職人": "✂ Seppaku Shokunin", "切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261127.4.1": "Seppaku Shokunin — grid-splitting sheets & fixed-frame cropping / Snow Moon Ver.20261127.4.1", "① 画像を読み込む": "1. Load an image", "ここに画像をドラッグ＆ドロップしても読み込めます（PCでは Ctrl+V の貼り付けも可）": "You can also drag & drop an image here (on PC, Ctrl+V paste works too).", "読み込める画像：PNG／JPG／WebP／GIF／BMP／AVIF／SVG（ブラウザが表示できる画像全般）。GIFは最初の1コマだけ使います。HEIC（iPhone写真）はAndroidのブラウザでは開けないことが多いです。": "Supported: PNG / JPG / WebP / GIF / BMP / AVIF / SVG (any image your browser can display). GIFs use only the first frame. HEIC (iPhone photos) often cannot be opened in Android browsers.", "まだ画像が読み込まれていません。": "No image loaded yet.", "② 共通設定（ファイル名と形式）": "2. Common settings (file name & format)", "頭文字（ファイル名の先頭）": "Prefix (start of file name)", "形式": "Format", "連番の桁数（ゼロ埋め）": "Number digits (zero-padded)", "開始番号": "Start number", "画質（WebP／JPG）": "Quality (WebP / JPG)", "出力できる形式：WebP／PNG／JPG／AVIF。AVIFは対応ブラウザのみで、未対応の環境では自動でPNG保存になります（拡張子もPNGに直ります）。": "Output formats: WebP / PNG / JPG / AVIF. AVIF works only in supported browsers; elsewhere files are saved as PNG automatically (extension corrected).", "🎨 背景透過（単色の背景を透明にする）": "🎨 Background removal (make a solid background transparent)", "透過：OFF": "Transparency: OFF", "透過：ON": "Transparency: ON", "抜く色": "Color to remove", "抜く色を直接選ぶこともできます": "You can also pick the color directly.", "🖊 スポイトで色を拾う": "🖊 Pick a color (eyedropper)", "ONにして画像をタップすると、その場所の色が「抜く色」になります（格子プレビュー／枠キャンバスの両方OK）。拾うと自動で透過ONになります。": "Turn it ON and tap the image to use that spot's color as the color to remove (works on the grid preview and the crop canvas). Picking a color turns removal ON automatically.", "許容範囲（大きいほど広い色を抜く）": "Tolerance (higher removes a wider range)", "透過の方式": "Removal mode", "外側から消す（線で囲まれた内側は残る・顔が消えない）": "From the outside (areas enclosed by lines stay — faces are safe)", "全体（同じ色を全部消す）": "Everywhere (remove all of that color)", "保存時に適用されます。JPG形式の時は透過できないのでPNGで保存されます。": "Applied when saving. JPG cannot store transparency, so files are saved as PNG.", "③ モード切替": "3. Mode", "🧩 格子分割": "🧩 Grid split", "✂ 枠で切り出し": "✂ Frame crop", "格子分割の設定": "Grid split settings", "横の分割数（列）": "Columns", "縦の分割数（行）": "Rows", "枠の幅（各マスの内側を切り取る量 px）": "Inset (px trimmed inside each cell)", "オフセット（外周の余白 px）": "Offset (outer margin, px)", "マス間隔（マス同士のすき間 px）": "Cell gap (space between cells, px)", "列・行を自動推定": "Auto-estimate columns/rows", "🪄 枠線を自動認識": "🪄 Auto-detect divider lines", "枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は0に戻ります）。": "Auto-detect: finds the gray divider lines and sets columns, rows, offset and gap automatically (inset resets to 0).", "プレビューのマスをタップすると、そのマスを書き出しから外せます（もう一度タップで戻る）。失敗したマスだけ外す時にどうぞ。": "Tap a cell in the preview to exclude it from export (tap again to restore). Handy for dropping only the failed cells.", "除外をすべて戻す": "Restore all excluded cells", "プレビュー（赤＝区切り、黄＝実際に残る範囲、✕＝除外）": "Preview (red = dividers, yellow = kept area, ✕ = excluded)", "分割してZIPで保存": "Split & save as ZIP", "1枚ずつ保存": "Save one by one", "枠の大きさ（＝保存サイズ）": "Frame size (= saved size)", "枠の幅 px": "Frame width (px)", "枠の高さ px": "Frame height (px)", "枠は固定で、中の画像を動かします。ドラッグで移動、ホイール／ピンチで拡大縮小できます。": "The frame stays fixed; you move the image inside it. Drag to move, wheel / pinch to zoom.", "位置と変形": "Position & transform", "拡大・縮小": "Zoom", "回転": "Rotation", "⇋ 左右反転": "⇋ Flip horizontal", "⇅ 上下反転": "⇅ Flip vertical", "位置リセット": "Reset position", "✂ この枠で切り出す（連番で置き場へ）": "✂ Crop with this frame (numbered, to the tray)", "📌 画像を固定する": "📌 Lock the image", "📌 固定中（タップで解除）": "📌 Locked (tap to unlock)", "固定中は、画面をスクロールしても画像が動きません。位置合わせが済んだら固定がおすすめです。": "While locked, the page scrolls without moving the image. Recommended once alignment is done.", "切り出し置き場": "Crop tray", "まだありません": "Nothing yet", "置き場をZIPで保存": "Save tray as ZIP", "置き場を空にする": "Clear the tray", "🎞 連番プレビュー再生（切り出した順に再生して確認）": "🎞 Sequence preview (plays frames in order)", "▶ 再生": "▶ Play", "⏸ 停止": "⏸ Stop", "0枚": "0 frames", "再生速度（1秒あたりの枚数）": "Playback speed (frames per second)", "アニメ：1枚の表示時間 ms": "Animation: time per frame (ms)", "アニメ：繰り返し": "Animation: looping", "無限ループ": "Loop forever", "1回だけ": "Play once", "🎬 アニメWebPを作る": "🎬 Make animated WebP", "🎞 アニメGIFも作る": "🎞 Also make animated GIF", "🎞 アニメPNG (APNG) も作る": "🎞 Also make animated PNG (APNG)", "GIFは色数が256色に減りますが、ほぼ全てのアプリで開けます。WebPが開けない時の確認用にもどうぞ。APNGは色も透過もそのままで、LINEのアニメーションスタンプと同じ形式です。": "GIF drops to 256 colors but opens in almost every app — handy for checking when WebP won't open. APNG keeps full color and transparency, and is the format LINE animated stamps use.", "プレビューに出ている連番（分割結果か置き場の画像）をつないで、パタパタアニメのWebPファイルを作ります。背景透過をONで切り出した素材なら、背景が透明なアニメになります。": "Connects the numbered frames in the preview (split results or tray images) into a flip-book animated WebP. Frames cut with background removal ON give a transparent-background animation.", "アニメ素材（この並び順でアニメになります。分割・置き場を取り込むと置き換わります）": "Animation frames (they animate in this order; importing a split/tray replaces the list)", "素材を全部消す": "Clear all frames", "ファイルから後から足すこともできます（複数選択可）。✕で1枚ずつ消せます。": "You can also add files later (multiple selection OK). Use ✕ to remove one frame.", "コマ合わせ（サムネイルをタップで選択、ドラッグで1コマずつ位置を直せます。赤枠が出力サイズで、はみ出た部分は切り落とされます）": "Frame alignment (tap a thumbnail to select it, drag to adjust each frame; the red frame is the output size and overflow is clipped)", "出力の幅 px": "Output width (px)", "出力の高さ px": "Output height (px)", "選択中のコマ：横ずれ px": "Selected frame: X offset (px)", "選択中のコマ：縦ずれ px": "Selected frame: Y offset (px)", "← 前コマ": "← Prev frame", "次コマ →": "Next frame →", "中央に置く": "Center it", "前コマを半透明で重ねる": "Overlay previous frame (onion skin)", "🔄 更新（キャッシュを消して読み直す）": "🔄 Update (clear cache & reload)", "新しい版に入れ替えたのに画面が古い時はこれを押してください。": "If the screen stays old after replacing the file with a new version, press this.", "保存ファイル名：": "File name: ", " … 全": " … of ", "枚": " items", "（全": " (of ", "枚）": ")", "除外中：": "Excluded: ", "マス": " cells", "推定しました：": "Estimated: ", "列 × ": " cols × ", "行（マスがなるべく正方形になる組み合わせ）。違う時は数字を直してください。": " rows (the combination making cells closest to square). Edit the numbers if it differs.", "枠線を検出できませんでした。線が細すぎる／色がグレーでない／間隔が不揃い、の可能性があります。手動設定をお使いください。": "Could not detect divider lines. The lines may be too thin, not gray, or unevenly spaced. Please use manual settings.", "列": " cols", "行": " rows", "自動認識しました：": "Auto-detected: ", "、オフセット ": ", offset ", "px、マス間隔 ": " px, gap ", "px（枠の幅は0に戻しました）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。": " px (inset was reset to 0). The yellow lines in the preview show the kept area. Fine-tune the numbers if it is off.", "分割しています…": "Splitting…", "書き出すマスがありません（全部除外？　枠の幅が大きすぎ？）。": "No cells to export (all excluded? inset too large?).", "変換に失敗しました": "Conversion failed", "完了：": "Done: ", "枚をZIPにまとめました。": " files packed into a ZIP.", "うまくいきませんでした：": "Something went wrong: ", "枚を保存しました（ブラウザの許可が必要な場合があります）。": " files saved (your browser may ask for permission).", "切り出しに失敗しました。": "Crop failed.", "切り出しました：": "Cropped: ", "（置き場 ": " (tray: ", "✕ 消す": "✕ Remove", "置き場が空です。": "The tray is empty.", "ZIPを作っています…": "Building ZIP…", "置き場を空にしました。": "Tray cleared.", "枚目": "", " 枚目": "", "枚（": " frames (", "枚（1/": " frames (1/", "出力の幅・高さが決まっていません": "Output width/height is not set", "まず分割・切り出しをするか、ファイルから素材を追加してください。": "First split or crop something, or add frame files.", "アニメWebPを作っています…（": "Building animated WebP… (", "WebPへの変換に失敗しました": "WebP conversion failed", "このブラウザではWebP書き出しに未対応のようです": "This browser does not seem to support WebP export", "枚のアニメWebP（": "-frame animated WebP (", "、1枚 ": ", ", "ms）を保存しました。": " ms per frame) saved.", "アニメGIFを作っています…（": "Building animated GIF… (", "枚、少し時間がかかります）": " frames; this takes a moment)", "枚のアニメGIF（": "-frame animated GIF (", "アニメPNGを作っています…（": "Building animated PNG… (", "枚のアニメPNG（": "-frame animated PNG (", "PNGへの変換に失敗しました": "PNG conversion failed", "このファイルは画像として読み込めませんでした。": "This file could not be read as an image.", "読み込みました：": "Loaded: ", "色を拾いました：": "Picked color: "};
+var I18N_EN = {"✂ 切貼職人": "✂ Seppaku Shokunin", "切貼職人 ― シート画像の格子分割と、固定枠での切り出し　／　Snow Moon　Ver.20261215.4.2": "Seppaku Shokunin — grid-splitting sheets & fixed-frame cropping / Snow Moon Ver.20261215.4.2", "① 画像を読み込む": "1. Load an image", "ここに画像をドラッグ＆ドロップしても読み込めます（PCでは Ctrl+V の貼り付けも可）": "You can also drag & drop an image here (on PC, Ctrl+V paste works too).", "読み込める画像：PNG／JPG／WebP／GIF／BMP／AVIF／SVG（ブラウザが表示できる画像全般）。GIFは最初の1コマだけ使います。HEIC（iPhone写真）はAndroidのブラウザでは開けないことが多いです。": "Supported: PNG / JPG / WebP / GIF / BMP / AVIF / SVG (any image your browser can display). GIFs use only the first frame. HEIC (iPhone photos) often cannot be opened in Android browsers.", "まだ画像が読み込まれていません。": "No image loaded yet.", "② 共通設定（ファイル名と形式）": "2. Common settings (file name & format)", "頭文字（ファイル名の先頭）": "Prefix (start of file name)", "形式": "Format", "連番の桁数（ゼロ埋め）": "Number digits (zero-padded)", "開始番号": "Start number", "画質（WebP／JPG）": "Quality (WebP / JPG)", "出力できる形式：WebP／PNG／JPG／AVIF。AVIFは対応ブラウザのみで、未対応の環境では自動でPNG保存になります（拡張子もPNGに直ります）。": "Output formats: WebP / PNG / JPG / AVIF. AVIF works only in supported browsers; elsewhere files are saved as PNG automatically (extension corrected).", "🎨 背景透過（単色の背景を透明にする）": "🎨 Background removal (make a solid background transparent)", "透過：OFF": "Transparency: OFF", "透過：ON": "Transparency: ON", "抜く色": "Color to remove", "抜く色を直接選ぶこともできます": "You can also pick the color directly.", "🖊 スポイトで色を拾う": "🖊 Pick a color (eyedropper)", "ONにして画像をタップすると、その場所の色が「抜く色」になります（格子プレビュー／枠キャンバスの両方OK）。拾うと自動で透過ONになります。": "Turn it ON and tap the image to use that spot's color as the color to remove (works on the grid preview and the crop canvas). Picking a color turns removal ON automatically.", "許容範囲（大きいほど広い色を抜く）": "Tolerance (higher removes a wider range)", "透過の方式": "Removal mode", "外側から消す（線で囲まれた内側は残る・顔が消えない）": "From the outside (areas enclosed by lines stay — faces are safe)", "全体（同じ色を全部消す）": "Everywhere (remove all of that color)", "保存時に適用されます。JPG形式の時は透過できないのでPNGで保存されます。": "Applied when saving. JPG cannot store transparency, so files are saved as PNG.", "③ モード切替": "3. Mode", "🧩 格子分割": "🧩 Grid split", "✂ 枠で切り出し": "✂ Frame crop", "格子分割の設定": "Grid split settings", "横の分割数（列）": "Columns", "縦の分割数（行）": "Rows", "枠の幅（各マスの内側を切り取る量 px）": "Inset (px trimmed inside each cell)", "オフセット（外周の余白 px）": "Offset (outer margin, px)", "マス間隔（マス同士のすき間 px）": "Cell gap (space between cells, px)", "列・行を自動推定": "Auto-estimate columns/rows", "🪄 枠線を自動認識": "🪄 Auto-detect divider lines", "枠線を自動認識：シートのグレーの線を検出して、列・行・オフセット・マス間隔を自動で設定します（枠の幅は3pxになります）。": "Auto-detect: finds the gray divider lines and sets columns, rows, offset and gap automatically (inset becomes 3px).", "プレビューのマスをタップすると、そのマスを書き出しから外せます（もう一度タップで戻る）。失敗したマスだけ外す時にどうぞ。": "Tap a cell in the preview to exclude it from export (tap again to restore). Handy for dropping only the failed cells.", "除外をすべて戻す": "Restore all excluded cells", "プレビュー（赤＝区切り、黄＝実際に残る範囲、✕＝除外）": "Preview (red = dividers, yellow = kept area, ✕ = excluded)", "分割してZIPで保存": "Split & save as ZIP", "1枚ずつ保存": "Save one by one", "枠の大きさ（＝保存サイズ）": "Frame size (= saved size)", "枠の幅 px": "Frame width (px)", "枠の高さ px": "Frame height (px)", "枠は固定で、中の画像を動かします。ドラッグで移動、ホイール／ピンチで拡大縮小できます。": "The frame stays fixed; you move the image inside it. Drag to move, wheel / pinch to zoom.", "位置と変形": "Position & transform", "拡大・縮小": "Zoom", "回転": "Rotation", "⇋ 左右反転": "⇋ Flip horizontal", "⇅ 上下反転": "⇅ Flip vertical", "位置リセット": "Reset position", "✂ この枠で切り出す（連番で置き場へ）": "✂ Crop with this frame (numbered, to the tray)", "📌 画像を固定する": "📌 Lock the image", "📌 固定中（タップで解除）": "📌 Locked (tap to unlock)", "固定中は、画面をスクロールしても画像が動きません。位置合わせが済んだら固定がおすすめです。": "While locked, the page scrolls without moving the image. Recommended once alignment is done.", "切り出し置き場": "Crop tray", "まだありません": "Nothing yet", "置き場をZIPで保存": "Save tray as ZIP", "置き場を空にする": "Clear the tray", "🎞 連番プレビュー再生（切り出した順に再生して確認）": "🎞 Sequence preview (plays frames in order)", "▶ 再生": "▶ Play", "⏸ 停止": "⏸ Stop", "0枚": "0 frames", "再生速度（1秒あたりの枚数）": "Playback speed (frames per second)", "アニメ：1枚の表示時間 ms": "Animation: time per frame (ms)", "アニメ：繰り返し": "Animation: looping", "無限ループ": "Loop forever", "1回だけ": "Play once", "🎬 アニメWebPを作る": "🎬 Make animated WebP", "🎞 アニメGIFも作る": "🎞 Also make animated GIF", "🎞 アニメPNG (APNG) も作る": "🎞 Also make animated PNG (APNG)", "GIFは色数が256色に減りますが、ほぼ全てのアプリで開けます。WebPが開けない時の確認用にもどうぞ。APNGは色も透過もそのままで、LINEのアニメーションスタンプと同じ形式です。": "GIF drops to 256 colors but opens in almost every app — handy for checking when WebP won't open. APNG keeps full color and transparency, and is the format LINE animated stamps use.", "プレビューに出ている連番（分割結果か置き場の画像）をつないで、パタパタアニメのWebPファイルを作ります。背景透過をONで切り出した素材なら、背景が透明なアニメになります。": "Connects the numbered frames in the preview (split results or tray images) into a flip-book animated WebP. Frames cut with background removal ON give a transparent-background animation.", "アニメ素材（この並び順でアニメになります。分割・置き場を取り込むと置き換わります）": "Animation frames (they animate in this order; importing a split/tray replaces the list)", "素材を全部消す": "Clear all frames", "ファイルから後から足すこともできます（複数選択可）。✕で1枚ずつ消せます。": "You can also add files later (multiple selection OK). Use ✕ to remove one frame.", "コマ合わせ（サムネイルをタップで選択、ドラッグで1コマずつ位置を直せます。赤枠が出力サイズで、はみ出た部分は切り落とされます）": "Frame alignment (tap a thumbnail to select it, drag to adjust each frame; the red frame is the output size and overflow is clipped)", "出力の幅 px": "Output width (px)", "出力の高さ px": "Output height (px)", "選択中のコマ：横ずれ px": "Selected frame: X offset (px)", "選択中のコマ：縦ずれ px": "Selected frame: Y offset (px)", "← 前コマ": "← Prev frame", "次コマ →": "Next frame →", "中央に置く": "Center it", "前コマを半透明で重ねる": "Overlay previous frame (onion skin)", "🔄 更新（キャッシュを消して読み直す）": "🔄 Update (clear cache & reload)", "新しい版に入れ替えたのに画面が古い時はこれを押してください。": "If the screen stays old after replacing the file with a new version, press this.", "保存ファイル名：": "File name: ", " … 全": " … of ", "枚": " items", "（全": " (of ", "枚）": ")", "除外中：": "Excluded: ", "マス": " cells", "推定しました：": "Estimated: ", "列 × ": " cols × ", "行（マスがなるべく正方形になる組み合わせ）。違う時は数字を直してください。": " rows (the combination making cells closest to square). Edit the numbers if it differs.", "枠線を検出できませんでした。線が細すぎる／色がグレーでない／間隔が不揃い、の可能性があります。手動設定をお使いください。": "Could not detect divider lines. The lines may be too thin, not gray, or unevenly spaced. Please use manual settings.", "列": " cols", "行": " rows", "自動認識しました：": "Auto-detected: ", "、オフセット ": ", offset ", "px、マス間隔 ": " px, gap ", "px（枠の幅は3pxにして角の白も落とします）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。": " px (inset set to 3px to trim white corners). The yellow lines in the preview show the kept area. Fine-tune the numbers if it is off.", "分割しています…": "Splitting…", "書き出すマスがありません（全部除外？　枠の幅が大きすぎ？）。": "No cells to export (all excluded? inset too large?).", "変換に失敗しました": "Conversion failed", "完了：": "Done: ", "枚をZIPにまとめました。": " files packed into a ZIP.", "うまくいきませんでした：": "Something went wrong: ", "枚を保存しました（ブラウザの許可が必要な場合があります）。": " files saved (your browser may ask for permission).", "切り出しに失敗しました。": "Crop failed.", "切り出しました：": "Cropped: ", "（置き場 ": " (tray: ", "✕ 消す": "✕ Remove", "置き場が空です。": "The tray is empty.", "ZIPを作っています…": "Building ZIP…", "置き場を空にしました。": "Tray cleared.", "枚目": "", " 枚目": "", "枚（": " frames (", "枚（1/": " frames (1/", "出力の幅・高さが決まっていません": "Output width/height is not set", "まず分割・切り出しをするか、ファイルから素材を追加してください。": "First split or crop something, or add frame files.", "アニメWebPを作っています…（": "Building animated WebP… (", "WebPへの変換に失敗しました": "WebP conversion failed", "このブラウザではWebP書き出しに未対応のようです": "This browser does not seem to support WebP export", "枚のアニメWebP（": "-frame animated WebP (", "、1枚 ": ", ", "ms）を保存しました。": " ms per frame) saved.", "アニメGIFを作っています…（": "Building animated GIF… (", "枚、少し時間がかかります）": " frames; this takes a moment)", "枚のアニメGIF（": "-frame animated GIF (", "アニメPNGを作っています…（": "Building animated PNG… (", "枚のアニメPNG（": "-frame animated PNG (", "PNGへの変換に失敗しました": "PNG conversion failed", "このファイルは画像として読み込めませんでした。": "This file could not be read as an image.", "読み込みました：": "Loaded: ", "色を拾いました：": "Picked color: "};
 var LANG = 'ja';
 try{ LANG = localStorage.getItem('seppaku-lang') || 'ja'; }catch(e){}
 if(LANG !== 'en') LANG = 'ja';
@@ -756,6 +756,26 @@ function detectBandsFromPixels(data, sw, sh, vertical){
   }
   return bands;
 }
+function detectWhiteBands(data, sw, sh, vertical){
+  var axisLen = vertical ? sw : sh;
+  var crossLen = vertical ? sh : sw;
+  var bands = [], start = -1;
+  for(var a=0; a<=axisLen; a++){
+    var isWhite = false;
+    if(a < axisLen){
+      var ok = 0, n = 0;
+      for(var b=0; b<crossLen; b+=2){
+        var idx = vertical ? ((b * sw) + a) * 4 : ((a * sw) + b) * 4;
+        if(data[idx] > 235 && data[idx+1] > 235 && data[idx+2] > 235) ok++;
+        n++;
+      }
+      isWhite = n > 0 && (ok / n) >= 0.98;
+    }
+    if(isWhite){ if(start < 0) start = a; }
+    else if(start >= 0){ bands.push({ start:start, end:a }); start = -1; }
+  }
+  return bands;
+}
 function deriveAxis(bands, axisLen){
   var maxT = Math.max(24, axisLen * 0.03);
   bands = bands.filter(function(b){ return (b.end - b.start) <= maxT; });
@@ -773,10 +793,10 @@ function deriveAxis(bands, axisLen){
   var edgeR = bands[bands.length - 1].end >= axisLen - 3 ? bands[bands.length - 1] : null;
   var inner = bands.filter(function(b){ return b !== edgeL && b !== edgeR; });
   var off = 0, gap = 0, ths = [];
-  if(edgeL) ths.push(Math.min(edgeL.end - edgeL.start, 16));
-  if(edgeR) ths.push(Math.min(edgeR.end - edgeR.start, 16));
+  if(edgeL) ths.push(edgeL.end - edgeL.start);
+  if(edgeR) ths.push(edgeR.end - edgeR.start);
   if(ths.length) off = Math.round(ths.reduce(function(a, b){ return a + b; }, 0) / ths.length) + 1;
-  if(inner.length) gap = Math.round(inner.reduce(function(a, b){ return a + Math.min(b.end - b.start, 16); }, 0) / inner.length) + 2;
+  if(inner.length) gap = Math.round(inner.reduce(function(a, b){ return a + (b.end - b.start); }, 0) / inner.length) + 2;
   return { cells: inner.length + 1, off: off, gap: gap };
 }
 $('detectBtn').addEventListener('click', function(){
@@ -792,6 +812,8 @@ $('detectBtn').addEventListener('click', function(){
   function toNat(b){ return { start: b.start / s, end: b.end / s }; }
   var v = deriveAxis(detectEdgeBands(data, cv.width, cv.height, true).map(toNat), W);
   var h = deriveAxis(detectEdgeBands(data, cv.width, cv.height, false).map(toNat), H);
+  if(!v) v = deriveAxis(detectWhiteBands(data, cv.width, cv.height, true).map(toNat), W);
+  if(!h) h = deriveAxis(detectWhiteBands(data, cv.width, cv.height, false).map(toNat), H);
   if(!v || !h){
     if(!v) v = deriveAxis(detectBandsFromPixels(data, cv.width, cv.height, true).map(toNat), W);
     if(!h) h = deriveAxis(detectBandsFromPixels(data, cv.width, cv.height, false).map(toNat), H);
@@ -806,13 +828,13 @@ $('detectBtn').addEventListener('click', function(){
   var offs = [], gaps = [];
   if(v){ offs.push(v.off); gaps.push(v.gap); }
   if(h){ offs.push(h.off); gaps.push(h.gap); }
-  var offV = Math.round(offs.reduce(function(a, b){ return a + b; }, 0) / offs.length);
-  var gapV = Math.round(gaps.reduce(function(a, b){ return a + b; }, 0) / gaps.length);
+  var offV = Math.max.apply(null, offs);
+  var gapV = Math.max.apply(null, gaps);
   $('off').value = offV;
   $('gap').value = gapV;
-  $('inset').value = 0;
+  $('inset').value = 3;
   drawPreview();
-  $('gridMsg').textContent = tt('自動認識しました：') + parts.join(' × ') + tt('、オフセット ') + offV + tt('px、マス間隔 ') + gapV + tt('px（枠の幅は0に戻しました）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。');
+  $('gridMsg').textContent = tt('自動認識しました：') + parts.join(' × ') + tt('、オフセット ') + offV + tt('px、マス間隔 ') + gapV + tt('px（枠の幅は3pxにして角の白も落とします）。プレビューの黄色い線が残る範囲です。ズレていたら数字を微調整してください。');
 });
 ['cols','rows','inset','off','gap'].forEach(function(id){
   $(id).addEventListener('input', drawPreview);
