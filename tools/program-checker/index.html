@@ -9,13 +9,15 @@
 <link rel="stylesheet" href="css/style.css">
 
 <link rel="stylesheet" href="css/diagnostic.css" id="diagnostic-learning-style">
+<link rel="stylesheet" href="css/vscode-ext.css">
+<link rel="stylesheet" href="css/remote-ssh.css">
 </head>
 <body>
 
 <header>
   <div class="titlebar">
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261214-01</span></p>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261215-01</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
@@ -1003,6 +1005,22 @@ while True:
     </div>
     
 
+
+    <div class="settings-row">
+      <label for="vscRainbowToggle">🌈 インデントの虹色表示（indent-rainbow）：</label>
+      <input id="vscRainbowToggle" type="checkbox" checked aria-label="インデントの虹色表示の ON／OFF">
+      <span class="note">字下げの段ごとに色の帯が付きます。4の倍数でない字下げは警告色になります（Python／C／Web／Kotlin）。</span>
+    </div>
+    <div class="settings-row">
+      <label for="vscIndentToggle">↹ 自動インデント（Python Indent）：</label>
+      <input id="vscIndentToggle" type="checkbox" checked aria-label="自動インデントの ON／OFF">
+      <span class="note">Enterで字下げを引き継ぎ、コロンや波括弧の後は1段深くなります。elif／else などは自動で1段戻ります。括弧やクォートの自動クローズも含みます。</span>
+    </div>
+    <div class="settings-row">
+      <label for="vscPep8Toggle">🐍 PEP 8 自動チェック：</label>
+      <input id="vscPep8Toggle" type="checkbox" checked aria-label="PEP 8 自動チェックの ON／OFF">
+      <span class="note">Pythonモードで、PEP 8とPythonの暗黙の作法（命名規則など）を入力のたびに数えます。</span>
+    </div>
     <div class="settings-row">
       <label>🖍 色分けの文字色：</label>
       <button type="button" id="btnTkReset">標準に戻す</button>
@@ -1074,6 +1092,15 @@ while True:
     <span id="clipInfo" style="font-size:12.5px;"></span>
   </div>
   
+
+  <div class="row" id="vscRow" style="margin:6px 0;">
+    <button id="btnPep8Check" title="PEP 8とPythonの暗黙の作法に沿っているか検査します（Pythonモード）">🐍 PEP 8チェック</button>
+    <button id="btnPep8Fix" title="行末の空白やコメントまわりなど、安全に直せる所だけ自動で整えます">🧹 PEP 8整形</button>
+    <span id="pep8Summary" style="font-size:12.5px;"></span>
+    <button id="btnSshToggle" title="Raspberry PiなどへSSHでつなぐための接続先登録とコマンド生成を開きます">🔌 Remote-SSH</button>
+    <span id="vscStatus" style="font-size:12.5px;margin-left:auto;"></span>
+  </div>
+
   <div class="editor-wrap">
     <div id="gutter">1</div>
     <div class="code-area">
@@ -1083,6 +1110,39 @@ while True:
   </div>
   
   <div id="completionList" role="listbox" aria-label="入力補助の候補" style="display:none"></div>
+
+  <div id="pep8Panel" style="display:none">
+    <h3>🐍 PEP 8／Pythonの作法チェック</h3>
+    <div id="pep8List"></div>
+  </div>
+
+  <section id="sshPanel" style="display:none">
+    <h2 class="sec">🔌 Remote-SSH（Raspberry Piなどへの接続支援）</h2>
+    <p class="note">ブラウザ単体ではSSH接続そのものはできないため、接続先の登録と、ターミナルやVS Codeで使うコマンド・設定の生成を行います。パスワードは保存しません。</p>
+    <div class="row">
+      <label>接続先：<select id="sshProfileSel" class="bin-input"></select></label>
+      <button id="btnSshPresetPi" title="raspberrypi.local / pi の初期値を入れます">🍓 ラズパイ初期値</button>
+      <button id="btnSshSave">💾 接続先を保存</button>
+      <button id="btnSshDelete">🗑 削除</button>
+      <span id="sshStatus" style="font-size:12.5px;"></span>
+    </div>
+    <div class="ssh-form">
+      <label>名前<input id="sshName" type="text" placeholder="例：ラズパイ" class="bin-input"></label>
+      <label>ホスト<input id="sshHost" type="text" placeholder="raspberrypi.local" class="bin-input"></label>
+      <label>ユーザー<input id="sshUser" type="text" placeholder="pi" class="bin-input"></label>
+      <label>ポート<input id="sshPort" type="text" value="22" inputmode="numeric" class="bin-input"></label>
+      <label>秘密鍵パス（任意）<input id="sshKeyPath" type="text" placeholder="~/.ssh/id_ed25519" class="bin-input"></label>
+      <label>リモート作業フォルダ<input id="sshRemoteDir" type="text" value="~/work" class="bin-input"></label>
+      <label>送るファイル名<input id="sshFileName" type="text" value="main.py" class="bin-input"></label>
+    </div>
+    <div class="row">
+      <button id="btnSshUploadCmd" title="現在のプログラムを送って実行するコマンドを生成します">📤 送信・実行コマンド</button>
+      <button id="btnSshCopyCmd">📋 コマンドを複写</button>
+      <button id="btnSshDownloadConfig" title="VS CodeのRemote-SSHで使う ~/.ssh/config の断片を保存します">⬇ SSH設定を保存</button>
+    </div>
+    <pre id="sshCommands"></pre>
+    <div id="sshGuide"></div>
+  </section>
   <p class="note">赤い行＝エラー（動かない原因）、黄色い行＝注意（直したほうがよい所）です。チェックは入力するたびに自動でも行われます。入力補助：コードを打つ途中、候補が下に出ます。クリックか ↑↓＋Enter で選ぶと、その言葉が入力されます（「補助表示」ボタンで消すこともできます）。</p>
 
   
@@ -1313,6 +1373,14 @@ while True:
         <li>文字列やコメントの中の単語は、その色のままです（たとえばコメントの中に if と書いても、予約語の青にはなりません）。</li>
         <li>色分けは見た目だけの機能で、チェックや実行の結果は変わりません。エラー行・注意行の背景色（赤・黄色）も今までどおり付きます。</li>
         <li>見づらいときは「⚙ 設定」の「🎨 コードの色分け」を OFF にすると、今までどおりの単色表示に戻ります。設定は保存されます。</li>
+      </ul>
+
+      <h4>🌈 編集支援（VS Code拡張風の機能）</h4>
+      <ul>
+        <li><b>indent-rainbow（インデントの虹色表示）</b>：字下げの段ごとに色の帯が付きます。4の倍数でない字下げは警告色になるので、段のずれにすぐ気づけます。Python／C／Web／Kotlin のすべてで使えます。「⚙ 設定」で ON／OFF できます。</li>
+        <li><b>Python Indent（自動インデント）</b>：Enterを押すと字下げを引き継ぎ、Pythonのコロン（:）やC／Web／Kotlinの波括弧（{）の後は自動で1段深くなります。elif／else／except／finally を打つと自動で1段戻ります。Tabで字下げ、Shift+Tabで戻し、括弧やクォートは自動で閉じます。Webでは開始タグの後も1段深くなります。</li>
+        <li><b>PEP 8チェック</b>：編集枠の上の「🐍 PEP 8チェック」で、PEP 8（行の長さ、空白の使い方、空行の数、importの書き方など）とPythonの暗黙の作法（変数・関数は snake_case、クラスは PascalCase、定数は UPPER_SNAKE、== None ではなく is None、素の except: を避ける、など）を検査します。一覧の項目を押すとその行へ移動します。「🧹 PEP 8整形」は行末の空白など安全に直せる所だけ自動で整えます。</li>
+        <li><b>Remote-SSH</b>：「🔌 Remote-SSH」ボタンで、Raspberry Piなどへの接続先を登録できます。ブラウザ単体ではSSH接続そのものはできないため、ターミナルで使う接続・送信・実行コマンドと、VS CodeのRemote-SSH拡張で使う設定（~/.ssh/config）の生成を行います。ラズパイ側でSSHを有効にする手順も表示されます。</li>
       </ul>
       <h4>🧭 指定位置へ移動</h4>
       <ul>
@@ -1554,6 +1622,9 @@ while True:
 <script src="js/python-samples.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/lang-detect.js"></script>
+<script src="js/vscode-ext.js"></script>
+<script src="js/remote-ssh.js"></script>
+<script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 </body>
 

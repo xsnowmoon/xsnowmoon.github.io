@@ -1,0 +1,145 @@
+#sshPanel {
+  background: var(--surface, #fff);
+  color: var(--text, #222);
+  border: 1px solid var(--border, #ccc);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+
+#sshPanel h2,
+#sshPanel h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+#sshPanel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text-sub, #555);
+}
+
+#sshPanel input,
+#sshPanel select {
+  background: var(--editor-bg, var(--surface2, #f6f6f6));
+  color: var(--text, #222);
+  border: 1px solid var(--border, #ccc);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 0.95rem;
+  min-width: 0;
+}
+
+#sshPanel input:focus,
+#sshPanel select:focus {
+  outline: 2px solid var(--accent, #3a7bd5);
+  outline-offset: 1px;
+}
+
+#sshPanel .ssh-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+#sshPanel .ssh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+#sshPanel button {
+  background: var(--btn-bg, var(--surface2, #eee));
+  color: var(--text, #222);
+  border: 1px solid var(--border-strong, var(--border, #bbb));
+  border-radius: 7px;
+  padding: 7px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+#sshPanel button:hover {
+  border-color: var(--accent, #3a7bd5);
+  color: var(--accent, #3a7bd5);
+}
+
+#sshCommands {
+  background: var(--console-bg, #1c1e26);
+  color: var(--text, #e8e8e8);
+  border: 1px solid var(--border, #444);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-x: auto;
+  min-height: 3em;
+  margin: 10px 0;
+}
+
+#sshStatus {
+  display: inline-block;
+  font-size: 0.88rem;
+  margin-left: 6px;
+}
+
+#sshStatus.ssh-status-error {
+  color: var(--err-text, #c0392b);
+}
+
+#sshStatus.ssh-status-ok {
+  color: var(--ok-text, #1e8449);
+}
+
+#sshGuide {
+  background: var(--info-bg, var(--surface2, #f2f6fb));
+  border: 1px solid var(--info-border, var(--border, #ccd));
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+#sshGuide h3 {
+  margin: 14px 0 6px;
+  font-size: 0.98rem;
+}
+
+#sshGuide h3:first-child {
+  margin-top: 0;
+}
+
+#sshGuide ul {
+  margin: 4px 0 8px;
+  padding-left: 1.3em;
+}
+
+#sshGuide code {
+  background: var(--console-bg, rgba(0, 0, 0, 0.08));
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  word-break: break-all;
+}
+
+@media (max-width: 640px) {
+  #sshPanel {
+    padding: 12px;
+  }
+
+  #sshPanel .ssh-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #sshCommands {
+    font-size: 0.8rem;
+  }
+}
