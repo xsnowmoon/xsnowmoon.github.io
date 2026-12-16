@@ -61,6 +61,16 @@
       try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
     gengoCOutBuffer = '';
+    var tabName = '';
+    try { tabName = (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) ? fileTabs[activeTab].name : ''; } catch (e) {}
+    var nonC = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(code, tabName) : null;
+    if (nonC) {
+      gengoCOut(nonC === 'makefile'
+        ? 'これは Makefile なので、C のプログラムとしては実行できません。\nmain のある .c タブを開いて「▶ 実行する」を押してください（Makefile の手順は、このツールが代わりに行います）。\n'
+        : 'これはシェルスクリプトなので、C のプログラムとしては実行できません。\nmain のある .c タブを開いて「▶ 実行する」を押してください。\n', 'cerr');
+      gengoCNotify({ status: 'error', exitCode: null, output: gengoCOutBuffer });
+      return;
+    }
     if (!code || !code.replace(/\s+/g, '')) {
       gengoCOut('プログラムが空です。まず C のプログラムを書いてから実行してください。\n', 'cerr');
       return;
@@ -128,6 +138,7 @@
           if (m.files) {
             gengoCFiles = {};
             Object.keys(m.files).forEach(function (name) {
+              if (/\.(c|h)$/i.test(name) || name === 'Makefile' || /\.sh$/i.test(name)) return;
               gengoCFiles[name] = new Uint8Array(m.files[name]);
             });
           }
@@ -150,11 +161,21 @@
       finish();
     };
 
+    /* 全タブを仮想ファイルシステムへ渡す（#include "helper.h" などを読めるように）。
+       前回実行でプログラムが書いたファイル（note.txt など）も残し、タブの内容を優先する。 */
+    var collected = (typeof gengoCCollectTabFiles === 'function')
+      ? gengoCCollectTabFiles(code) : { code: code, files: {}, linked: [] };
+    var sendFiles = {};
+    Object.keys(gengoCFiles).forEach(function (name) { sendFiles[name] = gengoCFiles[name]; });
+    Object.keys(collected.files).forEach(function (name) { sendFiles[name] = collected.files[name]; });
+    if (collected.linked.length) {
+      gengoCOut('（別タブの ' + collected.linked.join('、') + ' も一緒に実行します）\n', 'csys');
+    }
     worker.postMessage({
       cmd: 'run',
-      code: code,
+      code: collected.code,
       stdin: ($('cStdin') ? $('cStdin').value : ''),
-      files: gengoCFiles
+      files: sendFiles
     });
   }
 

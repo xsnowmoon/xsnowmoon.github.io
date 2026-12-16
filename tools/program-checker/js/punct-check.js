@@ -3,20 +3,39 @@
 'use strict';
 
 function gengoPunctScan(code, lang) {
+  // 文字列・コメント・正規表現リテラル・テンプレート文字列の中身を空白に置き換えた
+  // 「マスク済み」コードを返す。記号チェックと自動訂正はこのマスクだけを見て判定するので、
+  // 文字列やコメント、正規表現の中の記号を誤って直すことはない。
+  // lang: 'python' | 'c' | 'web'(JavaScript) | 'kotlin' | 'css'
   var src = String(code || '');
   var chars = src.split('');
-  var unclosed = {}; 
-  var i = 0, line = 1, state = null; 
+  var unclosed = {};
+  var i = 0, line = 1;
+  // state: null | 'line' | 'block' | 'triple' | 'template' | 'regex' | 'regexClass' | 引用符1文字
+  var state = null;
   var quoteStartLine = 0;
-  function blank(j) { if (chars[j] !== '\n') chars[j] = ' '; }
+  var tripleQuote = '"""';
+  var tplStack = []; // テンプレート文字列の ${ } の入れ子（波カッコの深さ）
+  // 直前の有意トークン（正規表現リテラルと割り算の見分け用）
+  var prevSig = '', lastWord = '', curWord = '';
+  function blank(j) { if (j < chars.length && chars[j] !== '\n') chars[j] = ' '; }
+  function isRegexStart() {
+    if (lang !== 'web') return false;
+    if (!prevSig) return true;
+    if ('(,=:[!&|?{};+-*%~^<>'.indexOf(prevSig) >= 0) return true;
+    return /^(return|typeof|case|delete|void|in|of|instanceof|new|yield|await|else|do|throw)$/.test(lastWord);
+  }
+  var closeMap = { "'": "'", '"': '"', '＇': '＇', '＂': '＂', '“': '”', '‘': '’' };
   while (i < src.length) {
     var c = src[i], n = src[i + 1] || '';
     if (c === '\n') {
-      if (state === 'line') state = null;
-      else if (state === "'" || state === '"' || state === '＇' || state === '＂' || state === '“' || state === '‘') {
+      if (state === 'line' || state === 'regex' || state === 'regexClass') state = null;
+      else if (state && closeMap[state]) {
+        // 行末まで閉じなかった引用符（次の行へは持ち越さない）
         unclosed[quoteStartLine] = state;
         state = null;
       }
+      if (curWord) { lastWord = curWord; curWord = ''; }
       line++; i++; continue;
     }
     if (state === 'line') { blank(i); i++; continue; }
@@ -25,46 +44,132 @@ function gengoPunctScan(code, lang) {
       if (c === '*' && n === '/') { blank(i + 1); i += 2; state = null; } else i++;
       continue;
     }
-    if (state === 'triple' || state === 'template') {
+    if (state === 'triple') {
       blank(i);
-      if (c === '\\') { if (i + 1 < src.length) blank(i + 1); i += 2; continue; }
-      if (state === 'triple' && src.substr(i, 3) === '"""') { blank(i + 1); blank(i + 2); i += 3; state = null; continue; }
-      if (state === 'template' && c === '`') { chars[i] = '`'; i++; state = null; continue; }
+      if (c === '\\' && lang === 'python') { blank(i + 1); i += 2; continue; }
+      if (src.substr(i, 3) === tripleQuote) { blank(i + 1); blank(i + 2); i += 3; state = null; prevSig = '"'; continue; }
       i++; continue;
     }
-    if (state) { 
-      var closeMap = { "'": "'", '"': '"', '＇': '＇', '＂': '＂', '“': '”', '‘': '’' };
-      if (c === '\\') { blank(i); if (i + 1 < src.length) blank(i + 1); i += 2; continue; }
-      if (c === closeMap[state]) { i++; state = null; continue; }
+    if (state === 'template') {
+      if (c === '\\') { blank(i); blank(i + 1); i += 2; continue; }
+      if (c === '`') { i++; state = null; prevSig = '"'; lastWord = ''; continue; }
+      if (c === '$' && n === '{') {
+        // ${ ... } の中は本物のコードなのでマスクしない（入れ子は tplStack で数える）
+        blank(i); blank(i + 1); i += 2;
+        tplStack.push(1); state = null; prevSig = '{'; lastWord = ''; curWord = '';
+        continue;
+      }
       blank(i); i++; continue;
     }
-    
+    if (state === 'regex' || state === 'regexClass') {
+      blank(i);
+      if (c === '\\') { blank(i + 1); i += 2; continue; }
+      if (state === 'regex' && c === '[') { state = 'regexClass'; i++; continue; }
+      if (state === 'regexClass' && c === ']') { state = 'regex'; i++; continue; }
+      if (state === 'regex' && c === '/') {
+        i++;
+        while (i < src.length && /[a-z]/i.test(src[i])) { blank(i); i++; }
+        state = null; prevSig = '"'; lastWord = ''; curWord = '';
+        continue;
+      }
+      i++; continue;
+    }
+    if (state) { // 通常の引用符の中
+      if (c === '\\') { blank(i); blank(i + 1); i += 2; continue; }
+      if (c === closeMap[state]) { i++; state = null; prevSig = '"'; lastWord = ''; curWord = ''; continue; }
+      blank(i); i++; continue;
+    }
+
+    // ---- ここから通常コード ----
+    if (tplStack.length && (c === '{' || c === '}')) {
+      if (c === '{') tplStack[tplStack.length - 1]++;
+      else {
+        tplStack[tplStack.length - 1]--;
+        if (tplStack[tplStack.length - 1] === 0) {
+          tplStack.pop(); blank(i); i++; state = 'template'; continue;
+        }
+      }
+      prevSig = c; if (curWord) { lastWord = curWord; curWord = ''; }
+      i++; continue;
+    }
     if (lang === 'python' && c === '#') { state = 'line'; blank(i); i++; continue; }
-    if (lang !== 'python' && c === '/' && n === '/') { state = 'line'; blank(i); blank(i + 1); i += 2; continue; }
+    if (lang !== 'python' && lang !== 'css' && c === '/' && n === '/') { state = 'line'; blank(i); blank(i + 1); i += 2; continue; }
     if (lang !== 'python' && c === '/' && n === '*') { state = 'block'; blank(i); blank(i + 1); i += 2; continue; }
-    if ((lang === 'python' || lang === 'kotlin') && src.substr(i, 3) === '"""') {
-      state = 'triple'; i += 3; continue;
+    if (lang === 'python' && (src.substr(i, 3) === '"""' || src.substr(i, 3) === "''" + "'")) {
+      state = 'triple'; tripleQuote = src.substr(i, 3); i += 3; continue;
+    }
+    if (lang === 'kotlin' && src.substr(i, 3) === '"""') {
+      state = 'triple'; tripleQuote = '"""'; i += 3; continue;
     }
     if (lang === 'web' && c === '`') { state = 'template'; i++; continue; }
+    if (lang === 'web' && c === '/' && isRegexStart()) { state = 'regex'; blank(i); i++; continue; }
     if (c === "'" || c === '"' || c === '＇' || c === '＂' || c === '“' || c === '‘') {
+      // Kotlin の文字リテラルや C の 'a' も同じ扱い。CSS の文字列もここ。
       state = c; quoteStartLine = line; i++; continue;
+    }
+    if (/[A-Za-z0-9_$]/.test(c)) { curWord += c; prevSig = c; }
+    else if (/\s/.test(c)) { if (curWord) { lastWord = curWord; curWord = ''; } }
+    else {
+      if (curWord) { lastWord = curWord; curWord = ''; }
+      // ++ / -- の後ろの / は割り算（正規表現ではない）
+      if ((c === '+' || c === '-') && n === c) { prevSig = c + c; i += 2; continue; }
+      prevSig = c;
     }
     i++;
   }
-  if (state && state !== 'line' && state !== 'block' && state !== 'triple' && state !== 'template') {
-    unclosed[quoteStartLine] = state;
-  }
+  if (state && closeMap[state]) unclosed[quoteStartLine] = state;
   return { lines: chars.join('').split('\n'), unclosed: unclosed };
 }
 
 var GENGO_PUNCT_LABEL = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', css: 'CSS' };
 
-function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
+// マスク済み行から if (...) / while (...) の条件部分だけを取り出す。
+// 条件の後ろの本文（{ i = i + 1; } など）の代入を「条件の中の代入」と
+// 誤判定しないための要。返り値: [{ start: 条件の開始位置, text: 条件文字列 }]
+function gengoPunctConditions(masked) {
+  var out = [], re = /\b(if|while)\s*\(/g, m;
+  while ((m = re.exec(masked))) {
+    var open = m.index + m[0].length - 1, depth = 0, end = -1;
+    for (var j = open; j < masked.length; j++) {
+      if (masked[j] === '(') depth++;
+      else if (masked[j] === ')') { depth--; if (depth === 0) { end = j; break; } }
+    }
+    if (end < 0) end = masked.length;
+    out.push({ start: open + 1, text: masked.slice(open + 1, end) });
+    re.lastIndex = Math.max(re.lastIndex, end);
+  }
+  return out;
+}
+
+// 条件文字列の中の「単独の =」（代入）位置を返す。== === != <= >= => += などは除く。
+// ネストしたカッコの中（((x = read())) のような意図的な代入や引数の既定値）は対象外。
+function gengoPunctAssignInCondition(cond) {
+  var depth = 0, hits = [];
+  for (var j = 0; j < cond.length; j++) {
+    var c = cond[j];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    else if (c === '=' && depth === 0) {
+      var prev = cond.slice(0, j).replace(/\s+$/, '').slice(-1);
+      var next = cond[j + 1] || '';
+      if (next === '=' || next === '>') continue;               // == === =>
+      if ('=!<>+-*/%&|^'.indexOf(prev) >= 0) continue;          // != <= >= += など
+      hits.push(j);
+    }
+  }
+  return hits;
+}
+
+function gengoPunctAnalyzeLine(raw, masked, no, lang, actions, definedNames) {
   var t = masked.trim();
   if (!t) return;
   if (/^#\s*(include|define|pragma)\b/.test(t)) return;
-  function push(level, kind, title, hint, apply, log) {
-    actions.push({ line: no, level: level, kind: kind, title: title, hint: hint, apply: apply || null, log: log || '' });
+  function push(level, kind, title, hint, apply, log, pos) {
+    actions.push({ line: no, level: level, kind: kind, title: title, hint: hint, apply: apply || null, log: log || '', pos: (typeof pos === 'number' ? pos : -1) });
+  }
+  // raw の中で見つけた箇所が、文字列・コメント・正規表現の中（マスクで空白）でないか
+  function visibleAt(idx) {
+    return idx >= 0 && idx < masked.length && masked[idx] !== ' ' && masked[idx] === raw[idx];
   }
   var isPy = lang === 'python', isC = lang === 'c', isKt = lang === 'kotlin',
       isJs = lang === 'web', isCss = lang === 'css';
@@ -131,6 +236,7 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
   }
   if ((isC || isJs) && /:\s*$/.test(masked) &&
       !/^\s*(case\b|default\b|[A-Za-z_]\w*\s*:|public\s*:|private\s*:|protected\s*:)/.test(masked) &&
+      !/[{,]\s*[\w"']+\s*:\s*$/.test(masked) &&
       masked.indexOf('?') < 0 && !/\{\s*$/.test(masked)) {
     push('err', 'punct-semicolon-colon',
       '文の終わりがコロン「:」になっています（セミコロン「;」の間違い）',
@@ -138,7 +244,8 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       function (line) { return line.replace(/:(\s*(\/\/.*)?)$/, ';$1'); },
       no + '行目：行末の「:」を「;」に直しました');
   }
-  if (isKt && /:\s*$/.test(masked) && !/^\s*(val|var)\s+\w+\s*:\s*$/.test(masked)) {
+  if (isKt && /:\s*$/.test(masked) && !/^\s*(val|var)\s+\w+\s*:\s*$/.test(masked) &&
+      !/\b(class|interface|object|fun)\b[^=]*:\s*$/.test(masked) && !/[(,]\s*\w+\s*:\s*$/.test(masked)) {
     push('err', 'punct-colon-extra',
       '行末のコロン「:」が余分かもしれません',
       'Kotlinでは文の終わりにコロン「:」は付けません（Pythonの書き方です）。型を書くときの「名前: 型」のコロンとは別です。「自動訂正」で取り除けます。',
@@ -157,10 +264,16 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
     push('err', 'punct-colon-semicolon',
       'for の区切りがコロン「:」になっています（セミコロン「;」の間違い）',
       'for (初期化; 条件; 更新) の区切りはセミコロン「;」です。「自動訂正」で直せます。',
-      function (line) {
-        return line.replace(/\bfor\s*\(([^)]*)\)/, function (all, inner) {
-          return 'for (' + inner.replace(/:/g, ';') + ')';
-        });
+      function (line, mline) {
+        var fm = /\bfor\s*\(/.exec(mline);
+        if (!fm) return line;
+        var open = fm.index + fm[0].length - 1, depth = 0, out = line.split('');
+        for (var j = open; j < mline.length; j++) {
+          if (mline[j] === '(') depth++;
+          else if (mline[j] === ')') { depth--; if (depth === 0) break; }
+          else if (mline[j] === ':' && depth === 1) out[j] = ';';
+        }
+        return out.join('');
       }, no + '行目：for の区切りを「;」に直しました');
   }
   
@@ -179,23 +292,36 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       no + '行目：宣言の終わりの「:」を「;」に直しました');
   }
   
-  if (isJs && /\{\s*[\w"']+\s*;\s*[^}]+\}/.test(masked) && masked.indexOf(':') < 0) {
-    push('warn', 'punct-colon-semicolon',
-      'オブジェクトの名前と値の間がセミコロン「;」かもしれません',
-      'JavaScriptのオブジェクトは { 名前: 値 } のようにコロン「:」で区切ります。「自動訂正」で直せます。',
-      function (line) { return line.replace(/(\{\s*[\w"']+)\s*;/, '$1:'); },
-      no + '行目：オブジェクトの区切りを「:」に直しました');
+  // { 名前; 値 } 形式。ただし { return; } のようなブロック文は対象外。
+  // オブジェクトらしい文脈（= ( , : [ return の直後）で、名前が文のキーワードでないときだけ指摘する。
+  var objM = /([=(:,\[]|\breturn)\s*\{\s*([A-Za-z_$][\w$]*|"[^"]*"|'[^']*')\s*;\s*[^}\s][^}]*\}/.exec(masked);
+  if (isJs && objM && masked.indexOf(':') < 0 &&
+      !/^(return|if|else|for|while|do|switch|var|let|const|function|throw|break|continue|try|catch|finally|new|delete|typeof|void|yield|await)$/.test(objM[2])) {
+    (function (semiPos) {
+      push('warn', 'punct-colon-semicolon',
+        'オブジェクトの名前と値の間がセミコロン「;」かもしれません',
+        'JavaScriptのオブジェクトは { 名前: 値 } のようにコロン「:」で区切ります。「自動訂正」で直せます。',
+        function (line, mline) {
+          var m2 = /([=(:,\[]|\breturn)\s*\{\s*([A-Za-z_$][\w$]*|"[^"]*"|'[^']*')\s*;/.exec(mline);
+          if (!m2) return line;
+          var at = m2.index + m2[0].length - 1;
+          return line.slice(0, at) + ':' + line.slice(at + 1);
+        },
+        no + '行目：オブジェクトの区切りを「:」に直しました', semiPos);
+    })(objM.index + objM[0].indexOf(';'));
   }
 
   
   var mm;
-  if ((mm = raw.match(/"([^"\n]*)'(\s*[)\],;]?\s*)$/)) && (masked.match(/"/g) || []).length % 2 === 1) {
+  if ((mm = raw.match(/"([^"\n]*)'(\s*[)\],;]?\s*)$/)) && (masked.match(/"/g) || []).length % 2 === 1 &&
+      visibleAt(mm.index)) {
     push('err', 'punct-quote-mismatch',
       '文字列の囲みが「"」で始まって「\'」で終わっています',
       '文字列は同じ引用符で囲みます。始まりが「"」なら終わりも「"」、始まりが「\'」なら終わりも「\'」です。「自動訂正」で直せます。',
       function (line) { return line.replace(/'(\s*[)\],;]?\s*)$/, '"$1'); },
       no + '行目：文字列の終わりの引用符を「"」にそろえました');
-  } else if ((mm = raw.match(/'([^'\n]*)"(\s*[)\],;]?\s*)$/)) && (masked.match(/'/g) || []).length % 2 === 1) {
+  } else if ((mm = raw.match(/'([^'\n]*)"(\s*[)\],;]?\s*)$/)) && (masked.match(/'/g) || []).length % 2 === 1 &&
+      visibleAt(mm.index)) {
     push('err', 'punct-quote-mismatch',
       '文字列の囲みが「\'」で始まって「"」で終わっています',
       '文字列は同じ引用符で囲みます。始まりが「\'」なら終わりも「\'」、始まりが「"」なら終わりも「"」です。「自動訂正」で直せます。',
@@ -203,7 +329,8 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       no + '行目：文字列の終わりの引用符を「\'」にそろえました');
   }
   
-  if (isPy && /'[A-Za-z]+'[a-z]+(?: [^']*)?'/.test(raw)) {
+  var apoM = isPy ? /'[A-Za-z]+'[a-z]+(?: [^']*)?'/.exec(raw) : null;
+  if (apoM && visibleAt(apoM.index)) {
     push('err', 'punct-quote-apostrophe',
       '文字列の中の「\'」で文字列が途中で終わっています',
       'it\'s のような「\'」を含む文字列は、全体を「"」で囲むと書けます。「自動訂正」で直せます。',
@@ -212,16 +339,18 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       }, no + '行目：文字列の囲みを「"」に変えました');
   }
   
-  if ((isC || isKt) && /\bchar\b[^=]*=\s*"[^"\n]"\s*;?\s*$/.test(raw) ||
-      (isKt && /:\s*Char\s*=\s*"[^"\n]"/.test(raw))) {
+  var charM = ((isC || isKt) && /\bchar\b[^=]*=\s*"[^"\n]"\s*;?\s*$/.exec(raw)) ||
+      (isKt && /:\s*Char\s*=\s*"[^"\n]"/.exec(raw));
+  if (charM && visibleAt(charM.index)) {
     push('err', 'punct-quote-char',
       '1文字を「"」で囲んでいます（「\'」の間違い）',
       '1文字（char / Char）は「\'a\'」のようにシングルクォートで囲みます。「"a"」は文字列です。「自動訂正」で直せます。',
       function (line) { return line.replace(/"([^"\n])"/, "'$1'"); },
       no + '行目：1文字の囲みを「\'」に直しました');
   }
-  if ((isC && /\b(printf|scanf|puts|fprintf|sprintf)\s*\(\s*'[^'\n]{2,}'/.test(raw)) ||
-      (isKt && /\bprintln\s*\(\s*'[^'\n]{2,}'/.test(raw))) {
+  var strM = (isC && /\b(printf|scanf|puts|fprintf|sprintf)\s*\(\s*'[^'\n]{2,}'/.exec(raw)) ||
+      (isKt && /\bprintln\s*\(\s*'[^'\n]{2,}'/.exec(raw));
+  if (strM && visibleAt(strM.index)) {
     push('err', 'punct-quote-string',
       '文字列を「\'」で囲んでいます（「"」の間違い）',
       '文字列は「"..."」のようにダブルクォートで囲みます。「\'...\'」は1文字用です。「自動訂正」で直せます。',
@@ -289,8 +418,9 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       no + '行目：「|||」を「||」に直しました');
   }
   
-  if ((isC || isKt || isJs) && /^\s*(if|while)\s*\(/.test(masked) &&
-      /[^|]\|[^|]/.test(masked) && masked.indexOf('||') < 0) {
+  if ((isC || isKt || isJs) && gengoPunctConditions(masked).some(function (cd) {
+        return /[^|]\|[^|]/.test(cd.text) && cd.text.indexOf('||') < 0;
+      })) {
     push('warn', 'punct-lookalike',
       '条件の中の「|」は「||」（または）の間違いかもしれません',
       '「または」は縦棒2本の「||」です。1本の「|」はビット演算という別の意味になります。',
@@ -309,9 +439,10 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
       null, '');
   }
   
-  if (/(?<![\w.])l\d+\b/.test(masked) && /[=+\-*/(<,]/.test(masked)) {
+  var lNumM = /(?<![\w.])l(\d+)\b/.exec(masked);
+  if (lNumM && !(definedNames && definedNames['l' + lNumM[1]]) && /[=+\-*/(<,]/.test(masked)) {
     push('warn', 'punct-lookalike',
-      '「l' + (masked.match(/(?<![\w.])l(\d+)\b/) || [])[1] + '」は数字の「1' + (masked.match(/(?<![\w.])l(\d+)\b/) || [])[1] + '」の間違いかもしれません',
+      '「l' + lNumM[1] + '」は数字の「1' + lNumM[1] + '」の間違いかもしれません',
       '小文字の「l」（エル）と数字の「1」は見間違えやすい文字です。数値のつもりなら「1」に直しましょう。変数名ならこのままで大丈夫です。',
       null, '');
   }
@@ -337,38 +468,77 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
     push('err', 'punct-hyphen',
       '変数名「' + hyph[1] + '」にハイフン「-」が入っています',
       '変数名にハイフン「-」は使えません（引き算と読まれます）。単語をつなぐときはアンダースコア「_」を使います。「自動訂正」で直せます。',
-      function (line) {
-        return line.replace(hyph[1], hyph[1].replace(/-/g, '_'));
-      }, no + '行目：変数名の「-」を「_」に直しました');
+      function (line, mline) {
+        var at = mline.indexOf(hyph[1]);
+        if (at < 0) return line;
+        return line.slice(0, at) + hyph[1].replace(/-/g, '_') + line.slice(at + hyph[1].length);
+      }, no + '行目：変数名の「-」を「_」に直しました', hyph.index);
   }
 
   
-  if ((isC || isJs) && /^\s*(if|while)\s*\(/.test(masked) &&
-      /(^|[^=!<>+\-*\/%&|:])=([^=]|$)/.test(masked.replace(/^\s*(if|while)\s*\(/, ''))) {
-    push('warn', 'punct-assign-cond',
-      '条件の中で「=」を使っています（「==」の間違いかもしれません）',
-      '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。比べたいときは「==」にしましょう。「自動訂正」で直せます。',
-      function (line) {
-        return line.replace(/(^\s*(?:if|while)\s*\([^=]*?)(^|[^=!<>+\-*\/%&|:])=([^=]|$)/, '$1$2==$3');
-      }, no + '行目：条件の「=」を「==」に直しました');
+  // 条件の中の単独の「=」。条件のカッコの中だけを見るので、
+  // while (i < 3) { i = i + 1; } の本文の代入は対象にならない。
+  // 自動訂正は「変数 = 値」だけの単純な形のときだけ（関数呼び出しの結果を
+  // 入れる while (line = read()) のような意図的な書き方を壊さない）。
+  if (isC || isJs) {
+    gengoPunctConditions(masked).forEach(function (cd) {
+      var hits = gengoPunctAssignInCondition(cd.text);
+      hits.forEach(function (rel) {
+        var at = cd.start + rel;
+        var rawCond = raw.slice(cd.start, cd.start + cd.text.length);
+        var simple = /^\s*[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*|\s*\[[^\]]*\])*\s*=\s*(?:-?\d[\w.]*|true|false|null|undefined|[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*|'[^']*'|"[^"]*")\s*$/.test(rawCond);
+        push('warn', 'punct-assign-cond',
+          '条件の中で「=」を使っています（「==」の間違いかもしれません）',
+          '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。比べたいときは「==」にしましょう。' +
+            (simple ? '「自動訂正」で直せます。' : 'わざと代入している場合はそのままで構いません（自動では直しません）。'),
+          simple ? function (line, mline) {
+            var found = -1;
+            gengoPunctConditions(mline).forEach(function (cd2) {
+              if (found >= 0) return;
+              var h2 = gengoPunctAssignInCondition(cd2.text);
+              if (h2.length) found = cd2.start + h2[0];
+            });
+            if (found < 0 || line[found] !== '=') return line;
+            return line.slice(0, found) + '==' + line.slice(found + 1);
+          } : null,
+          simple ? no + '行目：条件の「=」を「==」に直しました' : '', at);
+      });
+    });
   }
+  // 比較記号の書き間違い。いずれも「正しいコードには現れない並び」だけを対象にする。
+  // 特に「=!」は btn.disabled = !same; のような正しい代入（否定を入れる）なので対象外。
   var cmpFixes = [
-    [/=</, '<=', '「=<」は「<=」（以下）の間違いです。小さい側を先に書きます。'],
-    [/<>|><(?![=>])/, '!=', '「<>」は「!=」（等しくない）の間違いかもしれません。'],
-    [/=!(?!=)/, '!=', '「=!」は「!=」（等しくない）の間違いです。'],
-    [/==>/, '>=', '「==>」は「>=」（以上）の間違いかもしれません。']
+    { re: /[\w)\]]\s*(=<)\s*[\w(]/, to: '<=', msg: '「=<」は「<=」（以下）の間違いです。小さい側を先に書きます。' },
+    { re: /[\w)\]]\s*(<>)\s*[\w(]/, to: '!=', msg: '「<>」は「!=」（等しくない）の間違いかもしれません。' },
+    { re: /[\w)\]]\s*(><)(?![=>])\s*[\w(]/, to: '!=', msg: '「><」は「!=」（等しくない）の間違いかもしれません。' },
+    { re: /[\w)\]]\s*(==>)\s*[\w(]/, to: '>=', msg: '「==>」は「>=」（以上）の間違いかもしれません。' }
   ];
-  if (!isJs) cmpFixes.push([/=>/, '>=', '「=>」は「>=」（以上）の間違いかもしれません。大きい側を先に書きます。']);
+  if (!isJs && !isCss) {
+    // JS の => はアロー関数なので対象外。それ以外の言語では現れない並び。
+    cmpFixes.push({ re: /[\w)\]]\s*(=>)\s*[\w(]/, to: '>=', msg: '「=>」は「>=」（以上）の間違いかもしれません。大きい側を先に書きます。' });
+  }
+  var cmpUsedPos = [];
   cmpFixes.forEach(function (cf) {
-    if (cf[0].test(masked)) {
+    var m3 = cf.re.exec(masked);
+    if (!m3) return;
+    var at = m3.index + m3[0].indexOf(m3[1]);
+    // ==> の中の => のように、同じ場所を二重に指摘しない
+    if (cmpUsedPos.some(function (u) { return at < u.end && at + m3[1].length > u.start; })) return;
+    cmpUsedPos.push({ start: at, end: at + m3[1].length });
+    (function (cf2, at2, len2) {
       push('err', 'punct-compare',
         '比較の記号の書き方が間違っています',
-        cf[2] + '「自動訂正」で直せます。',
-        function (line) { return line.replace(cf[0], cf[1]); },
-        no + '行目：比較の記号を「' + cf[1] + '」に直しました');
-    }
+        cf2.msg + '「自動訂正」で直せます。',
+        function (line, mline) {
+          var mm4 = cf2.re.exec(mline);
+          if (!mm4) return line;
+          var a2 = mm4.index + mm4[0].indexOf(mm4[1]);
+          return line.slice(0, a2) + cf2.to + line.slice(a2 + mm4[1].length);
+        },
+        no + '行目：比較の記号を「' + cf2.to + '」に直しました', at2);
+    })(cf, at, m3[1].length);
   });
-  
+
   if (isPy && /\d\s*\^\s*\d/.test(masked)) {
     push('warn', 'punct-caret',
       '「^」はべき乗ではありません',
@@ -404,22 +574,51 @@ function gengoPunctAnalyzeLine(raw, masked, no, lang, actions) {
   }
 }
 
+function gengoPunctSegLang(tag, attrs) {
+  var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(attrs || '');
+  var tv = tp ? (tp[1] || tp[2] || '') : '';
+  if (tag === 'style') return (!tv || /^text\/css$/i.test(tv)) ? 'css' : null;
+  if (/\bsrc\s*=\s*["'][^"']+["']/i.test(attrs || '')) return null; // 外部ファイル読み込みは中身なし
+  return (!tv || /^(module|text\/javascript|application\/javascript|text\/ecmascript|application\/ecmascript|text\/jscript)$/i.test(tv)) ? 'web' : null;
+}
+
 function gengoPunctWebSegments(code) {
   var src = String(code || '');
-  if (!/<(script|style|html|body|div|p)[\s>]/i.test(src)) {
+  var trimmed = src.replace(/^\s+/, '');
+  var looksHtml = /^</.test(trimmed) || /<(!doctype|html|head|body|script|style)[\s>]/i.test(src);
+  if (!looksHtml) {
     var isCss = /^[.#]?[\w-]+\s*\{[^}]*[a-z-]+\s*:/ms.test(src) && !/\b(console|function|const|let|var)\b/.test(src);
     return [{ text: src, startLine: 1, lang: isCss ? 'css' : 'web' }];
   }
-  var segs = [], re = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, m;
+  var segs = [], re = /<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, m;
   while ((m = re.exec(src))) {
-    var before = src.slice(0, m.index + m[0].indexOf(m[2]));
+    var segLang = gengoPunctSegLang(m[1].toLowerCase(), m[2]);
+    if (!segLang) continue;
+    var before = src.slice(0, m.index + m[0].indexOf(m[3]));
     segs.push({
-      text: m[2],
+      text: m[3],
       startLine: before.split('\n').length,
-      lang: m[1].toLowerCase() === 'style' ? 'css' : 'web'
+      lang: segLang
     });
   }
   return segs;
+}
+
+// セグメント内で定義されている名前（l1 のような変数を数字の間違いと誤判定しないため）
+function gengoPunctDefinedNames(maskedText) {
+  var names = {}, m;
+  var re1 = /\b(?:var|let|const|function|class|val|int|char|float|double|long|short|unsigned)\s+([A-Za-z_$][\w$]*)/g;
+  while ((m = re1.exec(maskedText))) names[m[1]] = 1;
+  var re2 = /(?:^|[;{(\n])\s*([A-Za-z_$][\w$]*)\s*=(?![=>])/gm;
+  while ((m = re2.exec(maskedText))) names[m[1]] = 1;
+  var re3 = /\bfunction\s*[A-Za-z_$]*\s*\(([^)]*)\)/g;
+  while ((m = re3.exec(maskedText))) {
+    m[1].split(',').forEach(function (part) {
+      var pm = /([A-Za-z_$][\w$]*)/.exec(part);
+      if (pm) names[pm[1]] = 1;
+    });
+  }
+  return names;
 }
 
 function gengoPunctAnalyze(code, lang) {
@@ -428,17 +627,22 @@ function gengoPunctAnalyze(code, lang) {
     ? gengoPunctWebSegments(code)
     : [{ text: String(code || ''), startLine: 1, lang: lang }];
   segments.forEach(function (seg) {
-    var scan = gengoPunctScan(seg.text, seg.lang === 'css' ? 'web' : seg.lang);
+    var scan = gengoPunctScan(seg.text, seg.lang);
+    var definedNames = gengoPunctDefinedNames(scan.lines.join('\n'));
     var rawLines = seg.text.split('\n');
     rawLines.forEach(function (raw, idx) {
-      gengoPunctAnalyzeLine(raw, scan.lines[idx] || '', seg.startLine + idx, seg.lang, actions);
+      gengoPunctAnalyzeLine(raw, scan.lines[idx] || '', seg.startLine + idx, seg.lang, actions, definedNames);
     });
     
     Object.keys(scan.unclosed).forEach(function (lnStr) {
       var ln = Number(lnStr);
       var q = scan.unclosed[lnStr];
       var closeQ = { "'": "'", '"': '"', '＇': "'", '＂': '"', '“': '"', '‘': "'" }[q] || q;
-      if (actions.some(function (a) { return a.line === seg.startLine + ln - 1 && a.kind.indexOf('punct-quote-') === 0; })) return;
+      // 同じ行の引用符まわりの指摘（取り違え・全角引用符など）と二重に出さない
+      if (actions.some(function (a) {
+        return a.line === seg.startLine + ln - 1 &&
+          (a.kind.indexOf('punct-quote-') === 0 || a.kind === 'punct-fullwidth');
+      })) return;
       actions.push({
         line: seg.startLine + ln - 1, level: 'err', kind: 'punct-quote-unclosed',
         title: '文字列の引用符「' + q + '」の閉じ忘れです',
@@ -453,8 +657,16 @@ function gengoPunctAnalyze(code, lang) {
       });
     });
   });
-  actions.sort(function (a, b) { return a.line - b.line; });
-  return actions;
+  // 同一原因の重複（同じ行・同じ種類・同じ位置／同じ題名）を1件にまとめる
+  var seen = {}, deduped = [];
+  actions.forEach(function (a) {
+    var key = a.line + '|' + a.kind + '|' + (a.pos >= 0 ? a.pos : a.title);
+    if (seen[key]) return;
+    seen[key] = 1;
+    deduped.push(a);
+  });
+  deduped.sort(function (a, b) { return a.line - b.line || a.pos - b.pos; });
+  return deduped;
 }
 
 function gengoPunctIssues(code, lang) {
@@ -463,13 +675,24 @@ function gengoPunctIssues(code, lang) {
   });
 }
 
+function gengoPunctJsParses(code) {
+  var ac = (typeof acorn !== 'undefined' && acorn) ||
+    (typeof window !== 'undefined' && window.acorn) || null;
+  if (!ac) return null; // 判定できない環境では null（安全装置なし）
+  try { ac.parse(code, { ecmaVersion: 'latest', sourceType: 'script' }); return true; } catch (e) {}
+  try { ac.parse(code, { ecmaVersion: 'latest', sourceType: 'module' }); return true; } catch (e) {}
+  return false;
+}
+
 function gengoPunctFix(code, lang) {
-  
+  // HTML文書のときは script / style の中だけを直す（本文や属性値は書き換えない）。
+  // type="application/json" のような JS でない script の中身も書き換えない。
   if (lang === 'web' && /<(script|style)\b/i.test(code)) {
     var allLog = [];
     var outHtml = String(code).replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi,
       function (all, tag, attrs, content, offset, whole) {
-        var segLang = tag.toLowerCase() === 'style' ? 'css' : 'web';
+        var segLang = gengoPunctSegLang(tag.toLowerCase(), attrs);
+        if (!segLang) return all;
         var r = gengoPunctFix(content, segLang);
         var startLine = whole.slice(0, offset).split('\n').length;
         r.log.forEach(function (l) {
@@ -482,22 +705,27 @@ function gengoPunctFix(code, lang) {
   var actions = gengoPunctAnalyze(code, lang).filter(function (a) { return a.apply; });
   if (!actions.length) return { code: code, log: [] };
   var lines = String(code).split('\n');
-  var log = [], doneKindLine = {};
-  
+  var log = [], doneKey = {};
+  // 元が文法的に正しいJSなら、訂正の結果が文法エラーになるものは1件ずつ取り消す。
+  // （文字列・コメント・正規表現の中身はマスク済み判定なので触らないが、二重の安全装置）
+  var guardJs = (lang === 'web') && gengoPunctJsParses(String(code)) === true;
 
   actions.forEach(function (a) {
-    var key = a.kind + '@' + a.line;
-    if (doneKindLine[key]) return;
-    doneKindLine[key] = 1;
+    var key = a.kind + '@' + a.line + '@' + (a.pos >= 0 ? a.pos : a.title);
+    if (doneKey[key]) return;
+    doneKey[key] = 1;
     var idx = a.line - 1;
     if (idx < 0 || idx >= lines.length) return;
-    var segLang = lang === 'web' ? 'web' : lang;
-    var maskedLine = gengoPunctScan(lines[idx], segLang).lines[0] || '';
+    var maskedLine = gengoPunctScan(lines[idx], lang).lines[0] || '';
     var after = a.apply(lines[idx], maskedLine);
-    if (after !== lines[idx]) {
-      lines[idx] = after;
-      if (a.log && log.indexOf(a.log) < 0) log.push(a.log);
+    if (after === lines[idx]) return;
+    if (guardJs) {
+      var trial = lines.slice();
+      trial[idx] = after;
+      if (gengoPunctJsParses(trial.join('\n')) === false) return; // 壊れる訂正はしない
     }
+    lines[idx] = after;
+    if (a.log && log.indexOf(a.log) < 0) log.push(a.log);
   });
   return { code: lines.join('\n'), log: log };
 }

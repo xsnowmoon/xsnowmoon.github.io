@@ -137,6 +137,115 @@ Object.assign(GENGO_WEB_CSS_PROPS, {
   'break-before': '前での分割', 'break-after': '後での分割', 'break-inside': '中での分割禁止', 'box-decoration-break': '分割時の飾りの扱い'
 });
 
+
+// 3D・グリッド・アニメーション・印刷・SVG などで不足していたプロパティ
+// （正しいCSSに「見つかりません」と警告を出さないため）
+Object.assign(GENGO_WEB_CSS_PROPS, {
+  'perspective': '3D表示の遠近感（奥行き）', 'perspective-origin': '3D表示の視点の位置',
+  'transform-style': '子要素の3D表示のしかた', 'backface-visibility': '裏返った面を見せるかどうか',
+  'transform-box': '変形の基準の箱', 'transform-origin': '変形の中心',
+  'grid-template-areas': 'グリッドのエリア配置図', 'grid-template': 'グリッド（まとめて指定）',
+  'grid-auto-flow': 'グリッドの自動配置の向き', 'grid-auto-columns': '自動で増える列の幅',
+  'grid-auto-rows': '自動で増える行の高さ',
+  'grid-column-start': 'グリッドの列の開始位置', 'grid-column-end': 'グリッドの列の終了位置',
+  'grid-row-start': 'グリッドの行の開始位置', 'grid-row-end': 'グリッドの行の終了位置',
+  'transition-property': '変化させるプロパティ', 'transition-duration': '変化にかかる時間',
+  'transition-delay': '変化の開始待ち時間', 'transition-timing-function': '変化の速さの変化',
+  'transition-behavior': '変化のしかた（離散値など）',
+  'animation-fill-mode': 'アニメーション前後の状態', 'animation-direction': 'アニメーションの向き',
+  'animation-play-state': 'アニメーションの再生・停止', 'animation-composition': 'アニメーションの合成',
+  'animation-range': 'アニメーションの進行範囲', 'animation-timeline': 'アニメーションの時間軸',
+  'font-feature-settings': 'フォントの詳細機能', 'font-variation-settings': '可変フォントの軸の値',
+  'font-language-override': 'フォントの言語指定', 'font-palette': 'カラーフォントの配色',
+  'font-synthesis': '太字・斜体の合成の可否', 'font-size-adjust': 'フォントの大きさの調整',
+  'unicode-range': 'フォントを使う文字の範囲', 'font-family': 'フォントの種類',
+  'text-wrap': '文字の折り返しのしかた', 'text-wrap-mode': '折り返しの有無',
+  'text-wrap-style': '折り返しのバランス', 'text-spacing-trim': '約物の詰め方',
+  'text-autospace': '文字間の自動空き', 'text-decoration-skip-ink': '下線と文字の重なり方',
+  'text-emphasis-style': '圏点の形', 'text-emphasis-position': '圏点の位置',
+  'text-underline-position': '下線の位置', 'text-orientation': '縦書きでの文字の向き',
+  'text-combine-upright': '縦書きでの横並び数字', 'text-rendering': '文字描画の最適化',
+  'text-shadow': '文字の影', 'text-stroke': '文字の縁取り', 'text-size-adjust': '文字の自動拡大の調整',
+  'hanging-punctuation': '句読点のぶら下げ', 'ruby-align': 'ルビのそろえ方',
+  'line-height-step': '行の高さの刻み', 'initial-letter': '頭文字の大きさ',
+  'border-image': '枠線の画像（まとめて指定）', 'border-image-source': '枠線の画像',
+  'border-image-slice': '枠線画像の切り分け', 'border-image-width': '枠線画像の太さ',
+  'border-image-outset': '枠線画像のはみ出し', 'border-image-repeat': '枠線画像の繰り返し',
+  'border-block': '段方向の枠線（まとめて指定）', 'border-inline': '行方向の枠線（まとめて指定）',
+  'border-block-start': '段方向の始まり側の枠線', 'border-block-end': '段方向の終わり側の枠線',
+  'border-inline-start': '行方向の始まり側の枠線', 'border-inline-end': '行方向の終わり側の枠線',
+  'border-block-color': '段方向の枠線の色', 'border-inline-color': '行方向の枠線の色',
+  'border-block-style': '段方向の枠線の形', 'border-inline-style': '行方向の枠線の形',
+  'border-block-width': '段方向の枠線の太さ', 'border-inline-width': '行方向の枠線の太さ',
+  'border-start-start-radius': '角の丸み（始まり・始まり）', 'border-start-end-radius': '角の丸み（始まり・終わり）',
+  'border-end-start-radius': '角の丸み（終わり・始まり）', 'border-end-end-radius': '角の丸み（終わり・終わり）',
+  'margin-trim': '余白の切り取り', 'padding-block': '段方向の内側余白',
+  'background-position-x': '背景画像の横位置', 'background-position-y': '背景画像の縦位置',
+  'object-view-box': '画像の表示範囲', 'image-orientation': '画像の向き', 'image-resolution': '画像の解像度',
+  'contain': '描画の影響範囲の限定', 'contain-intrinsic-size': '中身の想定サイズ',
+  'contain-intrinsic-width': '中身の想定の幅', 'contain-intrinsic-height': '中身の想定の高さ',
+  'content-visibility': '画面外の描画の省略', 'container-type': 'コンテナクエリの種類',
+  'container-name': 'コンテナの名前', 'container': 'コンテナ（まとめて指定）',
+  'view-transition-name': '画面遷移アニメーションの名前', 'view-transition-class': '画面遷移の分類',
+  'field-sizing': '入力欄の大きさの決め方', 'interpolate-size': '大きさの補間のしかた',
+  'position-anchor': 'アンカー配置の基準', 'anchor-name': 'アンカーの名前',
+  'position-area': 'アンカーに対する配置場所', 'position-try-fallbacks': '配置の代替案',
+  'timeline-scope': '時間軸の範囲', 'scroll-timeline': 'スクロール時間軸',
+  'scroll-timeline-name': 'スクロール時間軸の名前', 'scroll-timeline-axis': 'スクロール時間軸の向き',
+  'view-timeline': '表示時間軸', 'view-timeline-name': '表示時間軸の名前', 'view-timeline-axis': '表示時間軸の向き',
+  'scrollbar-gutter': 'スクロールバーの溝', 'forced-color-adjust': '強制カラーモードでの調整',
+  'print-color-adjust': '印刷時の色の扱い', 'color-adjust': '印刷時の色の扱い（古い名前）',
+  'page': '印刷ページの名前', 'size': '印刷用紙の大きさ', 'marks': '印刷のトンボ',
+  'bleed': '印刷の塗り足し', 'orphans': '改ページ時の最低行数', 'widows': '改ページ時の最低行数',
+  'shape-rendering': 'SVGの図形描画', 'shape-margin': '回り込みの形の余白', 'shape-image-threshold': '回り込み画像のしきい値',
+  'stroke-dasharray': 'SVGの線の破線パターン', 'stroke-dashoffset': 'SVGの破線のずれ',
+  'stroke-linecap': 'SVGの線の端の形', 'stroke-linejoin': 'SVGの線の角の形',
+  'stroke-miterlimit': 'SVGの角のとがり制限', 'stroke-opacity': 'SVGの線の透明さ',
+  'fill-opacity': 'SVGの塗りの透明さ', 'fill-rule': 'SVGの塗りの規則', 'clip-rule': 'SVGの切り抜きの規則',
+  'stop-color': 'SVGグラデーションの色', 'stop-opacity': 'SVGグラデーションの透明さ',
+  'flood-color': 'SVGフィルターの色', 'flood-opacity': 'SVGフィルターの透明さ',
+  'lighting-color': 'SVGの光の色', 'marker': 'SVGのマーカー', 'marker-start': 'SVGの始点マーカー',
+  'marker-mid': 'SVGの中間マーカー', 'marker-end': 'SVGの終点マーカー',
+  'dominant-baseline': 'SVGの文字の基準線', 'alignment-baseline': 'SVGの文字のそろえ',
+  'baseline-shift': 'SVGの基準線のずれ', 'glyph-orientation-vertical': 'SVGの縦書き文字の向き',
+  'vector-effect': 'SVGの拡大時の線の扱い', 'paint-order': 'SVGの塗りと線の順序',
+  'math-depth': '数式の深さ', 'math-shift': '数式のずらし', 'math-style': '数式の表示形式',
+  'speak': '読み上げのしかた', 'azimuth': '音の方向（古い指定）', 'elevation': '音の高さ（古い指定）',
+  'cue': '音の合図（古い指定）', 'pause': '読み上げの間（古い指定）', 'pitch': '声の高さ（古い指定）',
+  'richness': '声の豊かさ（古い指定）', 'stress': '声の強さ（古い指定）', 'volume': '音量（古い指定）',
+  'dynamic-range-limit': 'HDRの明るさの制限', 'color-interpolation': '色の補間方法',
+  'color-interpolation-filters': 'フィルターの色補間', 'color-rendering': '色描画の最適化',
+  'overlay': '最上位レイヤーの表示', 'inert': '操作の無効化', 'popover': 'ポップオーバーの種類',
+  'scroll-initial-target': 'スクロールの初期位置', 'overflow-clip-margin': '切り抜きの余白',
+  'overflow-block': '段方向のはみ出し', 'overflow-inline': '行方向のはみ出し',
+  'overscroll-behavior-block': '段方向のスクロールのはみ出し', 'overscroll-behavior-inline': '行方向のスクロールのはみ出し',
+  'scroll-margin-block': 'スクロール位置合わせの余白（段方向）', 'scroll-margin-inline': 'スクロール位置合わせの余白（行方向）',
+  'scroll-padding-block': 'スクロール側の内側余白（段方向）', 'scroll-padding-inline': 'スクロール側の内側余白（行方向）',
+  'column-rule-break': '段組み区切り線の分割', 'row-rule': '行の区切り線', 'column-height': '段の高さ',
+  'gap': '要素の間隔', 'inset-area': 'アンカー配置場所（古い名前）',
+  'position-visibility': 'アンカー配置の表示条件', 'anchor-scope': 'アンカーの範囲',
+  'font-width': 'フォントの幅', 'font-variation-settings': '可変フォントの軸の値',
+  'letter-spacing': '文字の間隔', 'word-spacing': '単語の間隔', 'line-break': '改行の規則',
+  'overflow-wrap': '長い単語の折り返し', 'tab-size': 'タブの幅', 'hyphens': 'ハイフンでの改行',
+  'hyphenate-character': 'ハイフンの文字', 'hyphenate-limit-chars': 'ハイフンの制限',
+  'list-style-type': 'リストの印の種類', 'counter-increment': 'カウンタの増加',
+  'quotes': '引用符の形', 'caption-side': '表の題名の位置', 'empty-cells': '空のセルの枠線',
+  'table-layout': '表の幅の決め方', 'border-collapse': '表の枠線の重ね方', 'border-spacing': '表のセルの間隔',
+  'vertical-align': '縦方向の位置', 'direction': '文字の進む方向', 'unicode-bidi': '文字方向の埋め込み',
+  'writing-mode': '文字の書く方向', 'text-orientation': '縦書きでの文字の向き',
+  'all': 'すべてのプロパティのリセット', 'src': 'フォントの読み込み先',
+  'font-display': 'フォント読み込み中の表示', 'font-named-instance': 'フォントの名前付きインスタンス',
+  'font-feature-settings': 'フォントの詳細機能', 'ascent-override': 'フォントの上部の上書き',
+  'descent-override': 'フォントの下部の上書き', 'line-gap-override': 'フォントの行間の上書き',
+  'size-adjust': 'フォントの大きさの倍率', 'font-kerning': '文字詰め',
+  'font-optical-sizing': 'フォントの光学サイズ調整', 'font-palette': 'カラーフォントの配色',
+  'font-variant-alternates': '代替字形', 'font-variant-emoji': '絵文字の字形',
+  'font-variant-east-asian': '東アジア文字の字形', 'font-variant-ligatures': '合字の使い方',
+  'font-variant-numeric': '数字の字形', 'font-variant-position': '上付き・下付きの字形',
+  'font-variant-caps': '大文字の字形', 'font-variant': 'フォントの字形バリエーション',
+  'font-stretch': 'フォントの幅', 'font-style': '文字のスタイル', 'font-weight': '文字の太さ'
+});
+
 var GENGO_WEB_COMPLETION_DATA = (function () {
   var data = [];
   var tags = [
@@ -304,12 +413,24 @@ var GENGO_WEB_IMPLIED_CLOSE = {
 };
 var GENGO_WEB_BLOCK_CLOSES_P = { address: 1, article: 1, aside: 1, blockquote: 1, details: 1, div: 1, dl: 1, fieldset: 1, figure: 1, footer: 1, form: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, header: 1, hr: 1, main: 1, nav: 1, ol: 1, pre: 1, section: 1, table: 1, ul: 1 };
 
+var GENGO_WEB_KNOWN_TAGS = {};
+('html head title base link meta style body article section nav aside h1 h2 h3 h4 h5 h6 hgroup ' +
+ 'header footer address p hr pre blockquote ol ul menu li dl dt dd figure figcaption main search div ' +
+ 'a em strong small s cite q dfn abbr ruby rt rp data time code var samp kbd sub sup i b u mark bdi bdo span br wbr ' +
+ 'ins del picture source img iframe embed object video audio track map area table caption colgroup col tbody thead tfoot tr td th ' +
+ 'form label input button select datalist optgroup option textarea output progress meter fieldset legend details summary dialog script noscript template slot canvas ' +
+ 'svg math path circle rect line polyline polygon ellipse text g defs use symbol lineargradient radialgradient stop clippath mask pattern image foreignobject animate animatetransform animatemotion mpath desc metadata switch view cursor filter feblend fecolormatrix fecomponenttransfer fecomposite feconvolvematrix fediffuselighting fedisplacementmap fedistantlight feflood fefunca fefuncb fefuncg fefuncr fegaussianblur feimage femerge femergenode femorphology feoffset fepointlight fespecularlighting fespotlight fetile feturbulence textpath tref tspan altglyph altglyphdef altglyphitem glyph glyphref hkern vkern color-profile font-face font-face-src font-face-uri font-face-format font-face-name missing-glyph ' +
+ 'mi mo mn ms mtext mrow mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mspace mpadded mphantom maction annotation semantics merror menclose mfenced mmultiscripts mprescripts none maligngroup malignmark mlongdiv mscarries mscarry msgroup msline msrow mstack ' +
+ 'center font marquee frame frameset noframes applet basefont bgsound blink dir isindex keygen listing menuitem nextid nobr noembed plaintext rb rtc spacer strike tt xmp acronym big').split(' ')
+  .forEach(function (t) { GENGO_WEB_KNOWN_TAGS[t] = 1; });
+
 function gengoWebCheckHtml(code, infos) {
   var issues = [];
   var starts = gengoWebLineStarts(code);
   var lower = code.toLowerCase();
-  var stack = []; 
-  var ids = {};   
+  var stack = [];
+  var ids = {};
+  var warnedTags = {};
   var n = code.length, i = 0;
   var CMT_OPEN = '<' + '!--', CMT_CLOSE = '--' + '>';
   while (i < n) {
@@ -360,6 +481,23 @@ function gengoWebCheckHtml(code, infos) {
     }
     if (badFw) {
       issues.push({ line: tagLine, level: 'err', kind: 'html', title: 'タグの中に全角文字（全角の記号）が入っています', hint: 'タグ名や属性名は半角で書きます。日本語は、引用符の中（属性の値）や本文に書くのは大丈夫です。' });
+    }
+    // 知らないタグ名（つづり間違いの可能性）。ハイフン入りのカスタム要素は正しい書き方なので対象外。
+    if (!isClose && !GENGO_WEB_KNOWN_TAGS[name] && name.indexOf('-') < 0 && !warnedTags[name]) {
+      warnedTags[name] = 1;
+      var bestTag = null, bestTagD = 3;
+      Object.keys(GENGO_WEB_KNOWN_TAGS).forEach(function (known) {
+        if (Math.abs(known.length - name.length) > 2) return;
+        var d = gengoWebLevenshtein(name, known);
+        if (d < bestTagD) { bestTagD = d; bestTag = known; }
+      });
+      issues.push({
+        line: tagLine, level: 'warn', kind: 'html',
+        title: '「<' + name + '>」というタグは見つかりません',
+        hint: bestTag
+          ? 'タグ名のつづり間違いかもしれません。もしかして「<' + bestTag + '>」ですか？知らないタグは、ブラウザにただの箱として扱われてしまいます。'
+          : 'タグ名のつづりを確認してください。知らないタグは、ブラウザにただの箱として扱われてしまいます（自分で作るカスタム要素は my-card のようにハイフンを入れます）。'
+      });
     }
     var attrText = code.slice(i + m[0].length, tagEnd);
     i = tagEnd + 1;
@@ -674,7 +812,340 @@ function gengoWebWalkAst(node, cb) {
   }
 }
 
-function gengoWebCheckJs(js, startLine) {
+
+// ---- JavaScript の未定義変数チェック（スコープ解析） ----
+// 宣言されていない名前を使っている所を警告する。var / function の巻き上げ、
+// let / const / class のブロック範囲、引数、分割代入、catch の変数、
+// ブラウザの組み込み（document など）と id 名（window のプロパティになる）を考慮し、
+// 正しいコードに警告を出さないことを優先する。with / eval がある場合は判定をやめる。
+var GENGO_WEB_JS_GLOBALS = {};
+(('window document navigator location history console localStorage sessionStorage fetch alert confirm prompt ' +
+ 'setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame ' +
+ 'getComputedStyle matchMedia addEventListener removeEventListener dispatchEvent postMessage ' +
+ 'innerWidth innerHeight outerWidth outerHeight devicePixelRatio scrollX scrollY pageXOffset pageYOffset ' +
+ 'screen performance crypto event name status top parent frames opener closed origin ' +
+ 'Math JSON Number String Boolean Array Object Date Promise Map Set WeakMap WeakSet WeakRef Symbol BigInt ' +
+ 'RegExp Error TypeError RangeError SyntaxError ReferenceError EvalError URIError AggregateError ' +
+ 'parseInt parseFloat isNaN isFinite encodeURI encodeURIComponent decodeURI decodeURIComponent ' +
+ 'undefined NaN Infinity globalThis Reflect Proxy Intl ArrayBuffer SharedArrayBuffer DataView ' +
+ 'Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array Float32Array Float64Array ' +
+ 'BigInt64Array BigUint64Array URL URLSearchParams Blob File FileReader FormData Headers Request Response ' +
+ 'Worker Image Audio Option DOMParser XMLSerializer MutationObserver IntersectionObserver ResizeObserver ' +
+ 'CustomEvent Event KeyboardEvent MouseEvent PointerEvent TouchEvent WheelEvent FocusEvent InputEvent ' +
+ 'HTMLElement HTMLCanvasElement Element Node NodeList HTMLCollection DocumentFragment Text Comment ' +
+ 'CanvasRenderingContext2D Path2D AudioContext webkitAudioContext speechSynthesis SpeechSynthesisUtterance ' +
+ 'Notification btoa atob queueMicrotask structuredClone getSelection print open close focus blur scrollTo scrollBy ' +
+ 'moveTo moveBy resizeTo resizeBy stop find caches indexedDB customElements visualViewport ' +
+ 'CSS FontFace MediaQueryList AbortController AbortSignal TextEncoder TextDecoder ReadableStream WritableStream ' +
+ 'TransformStream MessageChannel BroadcastChannel WebSocket EventSource XMLHttpRequest RTCPeerConnection ' +
+ 'MediaStream MediaRecorder OffscreenCanvas ImageBitmap createImageBitmap ImageData OffscreenCanvasRenderingContext2D ' +
+ 'webkitURL webkitRequestAnimationFrame mozRequestAnimationFrame msRequestAnimationFrame ' +
+ 'showOpenFilePicker showSaveFilePicker showDirectoryPicker requestIdleCallback cancelIdleCallback ' +
+ 'reportError originAgentCluster isSecureContext crossOriginIsolated credentialless ' +
+ 'escape unescape eval Function GeneratorFunction AsyncFunction').split(' '))
+  .forEach(function (t) { GENGO_WEB_JS_GLOBALS[t] = 1; });
+
+function gengoWebPatternNames(pattern, out) {
+  if (!pattern) return out;
+  if (pattern.type === 'Identifier') out.push(pattern.name);
+  else if (pattern.type === 'ObjectPattern') {
+    pattern.properties.forEach(function (pr) {
+      gengoWebPatternNames(pr.type === 'RestElement' ? pr.argument : pr.value, out);
+    });
+  } else if (pattern.type === 'ArrayPattern') {
+    pattern.elements.forEach(function (el) { gengoWebPatternNames(el, out); });
+  } else if (pattern.type === 'RestElement') gengoWebPatternNames(pattern.argument, out);
+  else if (pattern.type === 'AssignmentPattern') gengoWebPatternNames(pattern.left, out);
+  return out;
+}
+
+function gengoWebUndefinedIssues(ast, startLine, extraGlobals) {
+  var declared = [];
+  function newScope(parent) { return { parent: parent || null, names: Object.create(null) }; }
+  var globalScope = newScope(null);
+  Object.keys(GENGO_WEB_JS_GLOBALS).forEach(function (g) { globalScope.names[g] = 1; });
+  (extraGlobals || []).forEach(function (g) { if (g) { globalScope.names[g] = 1; declared.push(g); } });
+  var refs = {}; // 名前 -> {line, assign}
+  var refOrder = [];
+
+  function addName(scope, name) {
+    if (!name) return;
+    if (!scope.names[name]) { scope.names[name] = 1; declared.push(name); }
+  }
+  function addPattern(scope, pattern) {
+    gengoWebPatternNames(pattern, []).forEach(function (nm) { addName(scope, nm); });
+  }
+  function collectBlockDecls(stmts, scope) {
+    (stmts || []).forEach(function (st) {
+      if (!st) return;
+      if (st.type === 'VariableDeclaration' && st.kind !== 'var') {
+        st.declarations.forEach(function (d) { addPattern(scope, d.id); });
+      } else if (st.type === 'ClassDeclaration' && st.id) addName(scope, st.id.name);
+      else if (st.type === 'FunctionDeclaration' && st.id) addName(scope, st.id.name);
+      else if (st.type === 'ImportDeclaration') {
+        st.specifiers.forEach(function (sp) { addName(scope, sp.local.name); });
+      }
+    });
+  }
+  function collectHoisted(node, scope) {
+    if (!node || typeof node.type !== 'string') return;
+    if (/^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression|ClassDeclaration|ClassExpression|StaticBlock)$/.test(node.type)) {
+      if (node.type === 'FunctionDeclaration' && node.id) addName(scope, node.id.name);
+      return;
+    }
+    if (node.type === 'VariableDeclaration' && node.kind === 'var') {
+      node.declarations.forEach(function (d) { addPattern(scope, d.id); });
+    }
+    for (var k in node) {
+      if (k === 'loc' || k === 'range' || k === 'start' || k === 'end') continue;
+      var v = node[k];
+      if (Array.isArray(v)) v.forEach(function (c) { if (c && typeof c.type === 'string') collectHoisted(c, scope); });
+      else if (v && typeof v.type === 'string') collectHoisted(v, scope);
+    }
+  }
+  function resolve(scope, name) {
+    for (var sc = scope; sc; sc = sc.parent) if (sc.names[name]) return true;
+    return false;
+  }
+  function reference(node, scope, isAssign) {
+    if (resolve(scope, node.name)) return;
+    if (!refs[node.name]) {
+      refs[node.name] = {
+        line: startLine + (node.loc ? node.loc.start.line - 1 : 0),
+        assign: !!isAssign
+      };
+      refOrder.push(node.name);
+    }
+  }
+  function walkPatternDefaults(pattern, scope) {
+    if (!pattern) return;
+    if (pattern.type === 'AssignmentPattern') { walkPatternDefaults(pattern.left, scope); walk(pattern.right, scope); }
+    else if (pattern.type === 'ObjectPattern') {
+      pattern.properties.forEach(function (pr) {
+        if (pr.type === 'RestElement') walkPatternDefaults(pr.argument, scope);
+        else { if (pr.computed) walk(pr.key, scope); walkPatternDefaults(pr.value, scope); }
+      });
+    } else if (pattern.type === 'ArrayPattern') {
+      pattern.elements.forEach(function (el) { walkPatternDefaults(el, scope); });
+    } else if (pattern.type === 'RestElement') walkPatternDefaults(pattern.argument, scope);
+  }
+  function walkPatternAssign(pattern, scope) {
+    if (!pattern) return;
+    if (pattern.type === 'Identifier') reference(pattern, scope, true);
+    else if (pattern.type === 'MemberExpression') walk(pattern, scope);
+    else if (pattern.type === 'AssignmentPattern') { walkPatternAssign(pattern.left, scope); walk(pattern.right, scope); }
+    else if (pattern.type === 'ObjectPattern') {
+      pattern.properties.forEach(function (pr) {
+        if (pr.type === 'RestElement') walkPatternAssign(pr.argument, scope);
+        else { if (pr.computed) walk(pr.key, scope); walkPatternAssign(pr.value, scope); }
+      });
+    } else if (pattern.type === 'ArrayPattern') {
+      pattern.elements.forEach(function (el) { walkPatternAssign(el, scope); });
+    } else if (pattern.type === 'RestElement') walkPatternAssign(pattern.argument, scope);
+  }
+  function walkFunction(node, scope) {
+    var fnScope = newScope(scope);
+    if (node.type === 'FunctionExpression' && node.id) addName(fnScope, node.id.name);
+    if (node.type !== 'ArrowFunctionExpression') addName(fnScope, 'arguments');
+    node.params.forEach(function (pr) { addPattern(fnScope, pr); });
+    node.params.forEach(function (pr) { walkPatternDefaults(pr, fnScope); });
+    if (node.body && node.body.type === 'BlockStatement') {
+      collectHoisted(node.body, fnScope);
+      collectBlockDecls(node.body.body, fnScope);
+      node.body.body.forEach(function (st) { walk(st, fnScope); });
+    } else if (node.body) walk(node.body, fnScope);
+  }
+  function walk(node, scope) {
+    if (!node || typeof node.type !== 'string') return;
+    switch (node.type) {
+      case 'Program':
+        collectHoisted(node, scope);
+        collectBlockDecls(node.body, scope);
+        node.body.forEach(function (st) { walk(st, scope); });
+        return;
+      case 'FunctionDeclaration':
+        if (node.id) addName(scope, node.id.name);
+        walkFunction(node, scope);
+        return;
+      case 'FunctionExpression':
+      case 'ArrowFunctionExpression':
+        walkFunction(node, scope);
+        return;
+      case 'BlockStatement': {
+        var bs = newScope(scope);
+        collectBlockDecls(node.body, bs);
+        node.body.forEach(function (st) { walk(st, bs); });
+        return;
+      }
+      case 'StaticBlock': {
+        var ss = newScope(scope);
+        collectHoisted(node, ss);
+        collectBlockDecls(node.body, ss);
+        node.body.forEach(function (st) { walk(st, ss); });
+        return;
+      }
+      case 'CatchClause': {
+        var cs = newScope(scope);
+        if (node.param) { addPattern(cs, node.param); walkPatternDefaults(node.param, cs); }
+        walk(node.body, cs);
+        return;
+      }
+      case 'ForStatement':
+      case 'ForInStatement':
+      case 'ForOfStatement': {
+        var fs = scope;
+        var init = node.init || node.left;
+        if (init && init.type === 'VariableDeclaration' && init.kind !== 'var') {
+          fs = newScope(scope);
+          init.declarations.forEach(function (d) { addPattern(fs, d.id); });
+        }
+        if (node.init) walk(node.init, fs);
+        if (node.left && node.type !== 'ForStatement') {
+          if (node.left.type === 'VariableDeclaration') walk(node.left, fs);
+          else walkPatternAssign(node.left, fs);
+        }
+        if (node.test) walk(node.test, fs);
+        if (node.update) walk(node.update, fs);
+        if (node.right) walk(node.right, fs);
+        walk(node.body, fs);
+        return;
+      }
+      case 'SwitchStatement': {
+        var sws = newScope(scope);
+        node.cases.forEach(function (c) { collectBlockDecls(c.consequent, sws); });
+        walk(node.discriminant, scope);
+        node.cases.forEach(function (c) {
+          if (c.test) walk(c.test, sws);
+          c.consequent.forEach(function (st) { walk(st, sws); });
+        });
+        return;
+      }
+      case 'ClassDeclaration':
+      case 'ClassExpression': {
+        if (node.type === 'ClassDeclaration' && node.id) addName(scope, node.id.name);
+        var cls = newScope(scope);
+        if (node.id) addName(cls, node.id.name);
+        if (node.superClass) walk(node.superClass, scope);
+        (node.body.body || []).forEach(function (el) {
+          if (el.computed) walk(el.key, cls);
+          if (el.type === 'StaticBlock') walk(el, cls);
+          else if (el.value) walk(el.value, cls);
+        });
+        return;
+      }
+      case 'VariableDeclaration':
+        node.declarations.forEach(function (d) {
+          addPattern(scope, d.id);
+          walkPatternDefaults(d.id, scope);
+          if (d.init) walk(d.init, scope);
+        });
+        return;
+      case 'ImportDeclaration':
+        node.specifiers.forEach(function (sp) { addName(globalScope, sp.local.name); });
+        return;
+      case 'ExportNamedDeclaration':
+        if (node.declaration) walk(node.declaration, scope);
+        else if (!node.source) node.specifiers.forEach(function (sp) {
+          if (sp.local && sp.local.type === 'Identifier') reference(sp.local, scope, false);
+        });
+        return;
+      case 'ExportDefaultDeclaration':
+        walk(node.declaration, scope);
+        return;
+      case 'ExportAllDeclaration':
+        return;
+      case 'AssignmentExpression':
+        walkPatternAssign(node.left, scope);
+        walk(node.right, scope);
+        return;
+      case 'UpdateExpression':
+        if (node.argument.type === 'Identifier') reference(node.argument, scope, false);
+        else walk(node.argument, scope);
+        return;
+      case 'UnaryExpression':
+        if ((node.operator === 'typeof' || node.operator === 'delete') &&
+            node.argument.type === 'Identifier') return;
+        walk(node.argument, scope);
+        return;
+      case 'Identifier':
+        reference(node, scope, false);
+        return;
+      case 'MemberExpression':
+        walk(node.object, scope);
+        if (node.computed) walk(node.property, scope);
+        return;
+      case 'Property':
+        if (node.computed) walk(node.key, scope);
+        walk(node.value, scope);
+        return;
+      case 'MethodDefinition':
+      case 'PropertyDefinition':
+        if (node.computed) walk(node.key, scope);
+        if (node.value) walk(node.value, scope);
+        return;
+      case 'LabeledStatement':
+        walk(node.body, scope);
+        return;
+      case 'BreakStatement':
+      case 'ContinueStatement':
+      case 'MetaProperty':
+      case 'ThisExpression':
+      case 'Super':
+      case 'Literal':
+      case 'PrivateIdentifier':
+      case 'TemplateElement':
+        return;
+      default:
+        for (var k in node) {
+          if (k === 'loc' || k === 'range' || k === 'start' || k === 'end' || k === 'label') continue;
+          var v = node[k];
+          if (Array.isArray(v)) v.forEach(function (c) { if (c && typeof c.type === 'string') walk(c, scope); });
+          else if (v && typeof v.type === 'string') walk(v, scope);
+        }
+        return;
+    }
+  }
+  walk(ast, globalScope);
+  return refOrder.slice(0, 20).map(function (name) {
+    var r = refs[name];
+    var sug = null;
+    declared.forEach(function (d) {
+      if (sug || d === name) return;
+      if (d.toLowerCase() === name.toLowerCase()) sug = d;
+      else if (name.length >= 3 && Math.abs(d.length - name.length) <= 2 &&
+               gengoWebLevenshtein(name, d) <= 2) sug = d;
+    });
+    return {
+      line: r.line, level: 'warn', kind: 'js',
+      title: r.assign
+        ? '宣言されていない変数「' + name + '」に代入しています'
+        : '「' + name + '」という名前は定義されていません',
+      hint: (sug ? '名前のつづり間違いかもしれません。もしかして「' + sug + '」ですか？' : '') +
+        (r.assign
+          ? 'let や const、var で宣言してから使いましょう。宣言なしの代入は、思わぬ場所の変数を書き換えてしまうことがあります。'
+          : '変数や関数の名前のつづりと、宣言（let・const・var・function）があるかを確認してください。このまま実行するとエラーになります。')
+    };
+  });
+}
+
+function gengoWebTopNames(js) {
+  if (!window.acorn) return [];
+  var ast = null;
+  try { ast = window.acorn.parse(js, { ecmaVersion: 'latest', sourceType: 'script' }); } catch (e) {}
+  if (!ast) { try { ast = window.acorn.parse(js, { ecmaVersion: 'latest', sourceType: 'module' }); } catch (e) {} }
+  if (!ast) return [];
+  var names = [];
+  ast.body.forEach(function (st) {
+    if (st.type === 'VariableDeclaration') {
+      st.declarations.forEach(function (d) { gengoWebPatternNames(d.id, names); });
+    } else if ((st.type === 'FunctionDeclaration' || st.type === 'ClassDeclaration') && st.id) {
+      names.push(st.id.name);
+    }
+  });
+  return names;
+}
+
+function gengoWebCheckJs(js, startLine, extraGlobals) {
   var issues = [], infos = [];
   var starts = gengoWebLineStarts(js);
   function lineOf(idx) { return startLine + gengoWebLineAt(starts, idx) - 1; }
@@ -729,10 +1200,12 @@ function gengoWebCheckJs(js, startLine) {
       });
     }
   } else if (ast) {
-    var eqCount = 0;
+    var eqCount = 0, eqLines = {};
     gengoWebWalkAst(ast, function (node) {
       if (eqCount >= 3) return;
-      if (node.type === 'BinaryExpression' && (node.operator === '==' || node.operator === '!=') && node.loc) {
+      if (node.type === 'BinaryExpression' && (node.operator === '==' || node.operator === '!=') && node.loc &&
+          !eqLines[node.loc.start.line]) {
+        eqLines[node.loc.start.line] = 1;
         eqCount++;
         infos.push({
           line: startLine + node.loc.start.line - 1,
@@ -743,6 +1216,11 @@ function gengoWebCheckJs(js, startLine) {
     });
   }
   
+  if (ast && !syntaxErr && !/\b(with|eval)\s*\(/.test(masked)) {
+    try {
+      issues = issues.concat(gengoWebUndefinedIssues(ast, startLine, extraGlobals || []));
+    } catch (e) {}
+  }
   var dwm = /\bdocument\s*\.\s*write\s*\(/.exec(masked);
   if (dwm) {
     issues.push({
@@ -754,29 +1232,104 @@ function gengoWebCheckJs(js, startLine) {
   return { issues: issues, infos: infos };
 }
 
+// 同一原因の重複指摘を1件にまとめる（件数の水増し防止）
+function gengoWebDedupeIssues(issues) {
+  var out = [], seen = {}, fwLine = {}, undefTitle = {}, tagTitle = {};
+  // 記号チェックのエラーがある行の「文法エラーです」は同じ原因の可能性が高いので落とす
+  var punctErrLine = {};
+  issues.forEach(function (x) {
+    if (x.kind && x.kind.indexOf('punct-') === 0 && x.level === 'err') punctErrLine[x.line] = 1;
+  });
+  issues.forEach(function (x) {
+    var key = x.line + '|' + x.title;
+    if (seen[key]) return;
+    if (/全角/.test(x.title)) {
+      if (fwLine[x.line]) return;
+      fwLine[x.line] = 1;
+    }
+    if (x.kind === 'syntax' && x.title === '文法エラーです' && punctErrLine[x.line]) return;
+    if (x.kind === 'syntax' && /が閉じていません$/.test(x.title) &&
+        issues.some(function (y) { return y.line === x.line && y.kind === 'punct-quote-unclosed'; })) return;
+    if (/定義されていません$|に代入しています$/.test(x.title)) {
+      if (undefTitle[x.title]) return;
+      undefTitle[x.title] = 1;
+    }
+    if (/というタグは見つかりません$/.test(x.title)) {
+      if (tagTitle[x.title]) return;
+      tagTitle[x.title] = 1;
+    }
+    seen[key] = 1;
+    out.push(x);
+  });
+  return out;
+}
+
 function gengoWebCheck(code) {
   var split = gengoWebSplit(code);
   var issues = [], infos = [];
   if (split.kind === 'html') {
+    // id / name は window のプロパティになり、他の script のトップレベル宣言も共有される。
+    // 未定義変数チェックで誤って警告しないよう、先に集めて渡す。
+    var shared = [];
+    var idRe = /\b(?:id|name)\s*=\s*"([^"]*)"|\b(?:id|name)\s*=\s*'([^']*)'/gi, idm;
+    var noScript = gengoWebMaskHtmlComments(code)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, function (all) {
+        return all.replace(/[^\n]/g, ' ');
+      });
+    while ((idm = idRe.exec(noScript))) {
+      var idv = idm[1] || idm[2] || '';
+      if (/^[A-Za-z_$][\w$]*$/.test(idv)) shared.push(idv);
+    }
+    split.jsBlocks.forEach(function (b) {
+      shared = shared.concat(gengoWebTopNames(b.code));
+    });
     issues = issues.concat(gengoWebCheckHtml(code, infos));
     split.cssBlocks.forEach(function (b) { issues = issues.concat(gengoWebCheckCss(b.code, b.startLine)); });
     split.jsBlocks.forEach(function (b) {
-      var r = gengoWebCheckJs(b.code, b.startLine);
+      var r = gengoWebCheckJs(b.code, b.startLine, shared);
       issues = issues.concat(r.issues); infos = infos.concat(r.infos);
     });
+    // onclick="..." の中の未定義の名前も調べる
+    if (window.acorn) {
+      var starts = gengoWebLineStarts(code);
+      var hRe = /\son[a-z]+\s*=\s*"([^"]*)"|\son[a-z]+\s*=\s*'([^']*)'/gi, hm;
+      while ((hm = hRe.exec(noScript))) {
+        var handlerCode = (hm[1] || hm[2] || '')
+          .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+        if (!handlerCode.trim()) continue;
+        var hLine = gengoWebLineAt(starts, hm.index);
+        var hAst = null;
+        try {
+          hAst = window.acorn.parse('function __handler(event) {\n' + handlerCode + '\n}',
+            { ecmaVersion: 'latest', sourceType: 'script', locations: true });
+        } catch (e) { hAst = null; }
+        if (hAst && !/\b(with|eval)\s*\(/.test(handlerCode)) {
+          try {
+            // 1行目に包みを足した分、行番号を戻す
+            issues = issues.concat(gengoWebUndefinedIssues(hAst, hLine - 1, shared.concat(['event'])));
+          } catch (e) {}
+        }
+      }
+    }
   } else if (split.kind === 'css') {
     issues = issues.concat(gengoWebCheckCss(code, 1));
   } else {
-    var r2 = gengoWebCheckJs(code, 1);
+    var r2 = gengoWebCheckJs(code, 1, []);
     issues = issues.concat(r2.issues); infos = infos.concat(r2.infos);
   }
-  
+
   if (typeof gengoPunctIssues === 'function') {
-    gengoPunctIssues(code, 'web').forEach(function (pi) {
-      if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
-      if (!issues.some(function (x) { return x.line === pi.line && x.kind === pi.kind; })) issues.push(pi);
-    });
+    gengoPunctIssues(code, 'web').forEach(function (pi) { issues.push(pi); });
   }
+  issues = gengoWebDedupeIssues(issues);
+  var seenInfo = {};
+  infos = infos.filter(function (inf) {
+    var k = inf.line + '|' + inf.title;
+    if (seenInfo[k]) return false;
+    seenInfo[k] = 1;
+    return true;
+  });
   issues.sort(function (a, b) { return a.line - b.line; });
   return { issues: issues, infos: infos, kind: split.kind };
 }
@@ -802,6 +1355,23 @@ async function gengoWebRunCheck() {
       '・' + lineCount + '行／' + editor.value.length + '文字）';
   }
   return res.issues;
+}
+
+// コード中のJavaScriptが全部文法的に正しいか（true / false / 判定不能は null）
+function gengoWebJsParses(code) {
+  if (!window.acorn) return null;
+  var split = gengoWebSplit(code);
+  var blocks = split.kind === 'html' ? split.jsBlocks.map(function (b) { return b.code; })
+    : split.kind === 'js' ? [code] : [];
+  for (var i = 0; i < blocks.length; i++) {
+    var ok = false;
+    try { window.acorn.parse(blocks[i], { ecmaVersion: 'latest', sourceType: 'script' }); ok = true; } catch (e) {}
+    if (!ok) {
+      try { window.acorn.parse(blocks[i], { ecmaVersion: 'latest', sourceType: 'module' }); ok = true; } catch (e) {}
+    }
+    if (!ok) return false;
+  }
+  return true;
 }
 
 function gengoWebFixJsText(text) {
@@ -876,8 +1446,16 @@ function gengoWebFixInner(code) {
       var closeIdx = lower.indexOf('</' + tname, i);
       var contentEnd = closeIdx < 0 ? n : closeIdx;
       var content = code.slice(i, contentEnd);
-      if (tname === 'style') { var rs = gengoWebFixCssText(content); out += rs.code; count += rs.count; }
-      else {
+      var tagAll0 = code.slice(i - tagOut.length, i);
+      var tp0 = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(tagAll0);
+      var tv0 = tp0 ? (tp0[1] || tp0[2] || '') : '';
+      if (tname === 'style') {
+        if (!tv0 || /^text\/css$/i.test(tv0)) {
+          var rs = gengoWebFixCssText(content); out += rs.code; count += rs.count;
+        } else { out += content; }
+      } else if (/\bsrc\s*=\s*["'][^"']+["']/i.test(tagAll0)) {
+        out += content;
+      } else {
         
         var tagAll = code.slice(i - tagOut.length, i);
         var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(tagAll);
@@ -895,7 +1473,11 @@ function gengoWebFix(code) {
   var r = gengoWebFixInner(code);
   if (typeof gengoPunctFix === 'function') {
     var pr = gengoPunctFix(r.code, 'web');
-    if (pr.code !== r.code) return { code: pr.code, log: r.log.concat(pr.log) };
+    if (pr.code !== r.code) r = { code: pr.code, log: r.log.concat(pr.log) };
+  }
+  // 安全装置：元が正しいJavaScriptなのに訂正で文法エラーになるなら、訂正を取り消す
+  if (r.code !== code && gengoWebJsParses(code) === true && gengoWebJsParses(r.code) === false) {
+    return { code: code, log: [] };
   }
   return r;
 }
@@ -1267,19 +1849,241 @@ function gengoWebSpaceCssText(css) {
   return out;
 }
 
-function gengoWebSpaceJsText(text) {
-  var lines = String(text).split('\n');
-  var st = { block: false, tri: null, tpl: false };
-  var out = [];
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (!line.trim()) { out.push(line); continue; }
-    var sc = gengoScanLine(line, st, 'js');
-    if (sc.inert) { out.push(line); continue; }
-    var indent = (/^\s*/.exec(line))[0];
-    out.push(indent + gengoSpaceLine(sc, 'js').replace(/^\s+/, ''));
+// JavaScript の空白整形（自動訂正・整形で使う）。
+// 文字列・テンプレート文字列・正規表現・コメントは中身を一切変えず、
+// === !== => ?. ?? ** ... などの複合演算子を1つの記号として扱う。
+// 改行を含む空白はそのまま残す（自動セミコロン挿入の意味を変えないため）。
+function gengoWebJsTokens(text) {
+  var toks = [], i = 0, n = text.length, gap = '';
+  function prevTok() { return toks.length ? toks[toks.length - 1] : null; }
+  function regexAllowed() {
+    var pv = prevTok();
+    if (!pv) return true;
+    if (pv.t === 'op') return !(pv.s === '++' || pv.s === '--');
+    if (pv.t === 'punct') return pv.s !== ')' && pv.s !== ']';
+    if (pv.t === 'word') return /^(return|typeof|case|delete|void|in|of|instanceof|new|yield|await|else|do|throw)$/.test(pv.s);
+    return false;
   }
-  return out.join('\n');
+  function scanString(q) {
+    var j = i + 1;
+    while (j < n) {
+      var c = text.charAt(j);
+      if (c === '\\') { j += 2; continue; }
+      if (c === q) return j + 1;
+      if (c === '\n') return j;
+      j++;
+    }
+    return n;
+  }
+  function scanTemplate() {
+    // ` ... ${ ... } ... ` 全体を1トークンとして読む（中身は書き換えない）
+    var j = i + 1, depth = 0;
+    while (j < n) {
+      var c = text.charAt(j), c2 = text.substr(j, 2);
+      if (depth === 0) {
+        if (c === '\\') { j += 2; continue; }
+        if (c === '`') return j + 1;
+        if (c2 === '${') { depth = 1; j += 2; continue; }
+        j++; continue;
+      }
+      // ${ } の中
+      if (c2 === '//') { var e1 = text.indexOf('\n', j); j = e1 < 0 ? n : e1; continue; }
+      if (c2 === '/*') { var e2 = text.indexOf('*/', j + 2); j = e2 < 0 ? n : e2 + 2; continue; }
+      if (c === "'" || c === '"') {
+        var save = i; i = j; j = scanString(c); i = save; continue;
+      }
+      if (c === '`') {
+        var save2 = i; i = j; j = scanTemplate(); i = save2; continue;
+      }
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      j++;
+    }
+    return n;
+  }
+  function scanRegex() {
+    var j = i + 1, inClass = false;
+    while (j < n) {
+      var c = text.charAt(j);
+      if (c === '\n') return -1;
+      if (c === '\\') { j += 2; continue; }
+      if (c === '[') inClass = true;
+      else if (c === ']') inClass = false;
+      else if (c === '/' && !inClass) {
+        j++;
+        while (j < n && /[a-z]/i.test(text.charAt(j))) j++;
+        return j;
+      }
+      j++;
+    }
+    return -1;
+  }
+  var OPS = ['>>>=', '**=', '&&=', '||=', '??=', '<<=', '>>=', '===', '!==', '>>>', '...',
+    '**', '==', '!=', '>=', '<=', '&&', '||', '??', '?.', '=>', '++', '--',
+    '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>'];
+  while (i < n) {
+    var c = text.charAt(i);
+    if (/\s/.test(c)) { gap += c; i++; continue; }
+    var start = i, type = null, end = -1;
+    var two = text.substr(i, 2);
+    if (two === '//' || text.substr(i, 4) === '<' + '!--' || (i === 0 && two === '#!')) {
+      var le = text.indexOf('\n', i);
+      end = le < 0 ? n : le; type = 'com';
+    } else if (two === '/*') {
+      var be = text.indexOf('*/', i + 2);
+      end = be < 0 ? n : be + 2; type = 'com';
+    } else if (c === "'" || c === '"') {
+      end = scanString(c); type = 'str';
+    } else if (c === '`') {
+      end = scanTemplate(); type = 'tpl';
+    } else if (c === '/' && regexAllowed()) {
+      end = scanRegex();
+      if (end > 0) type = 'regex'; else end = -1;
+    }
+    if (type) {
+      toks.push({ t: type, s: text.slice(start, end), gap: gap });
+      i = end; gap = ''; continue;
+    }
+    var rest = text.slice(i);
+    var mNum = /^(?:0[xX][0-9a-fA-F_]+n?|0[bB][01_]+n?|0[oO][0-7_]+n?|(?:\d[\d_]*)?\.\d[\d_]*(?:[eE][+-]?\d+)?|\d[\d_]*(?:\.(?!\.)[\d_]*)?(?:[eE][+-]?\d+)?n?)/.exec(rest);
+    if (mNum && /[0-9]/.test(c) || (mNum && c === '.' && /[0-9]/.test(text.charAt(i + 1)))) {
+      toks.push({ t: 'num', s: mNum[0], gap: gap });
+      i += mNum[0].length; gap = ''; continue;
+    }
+    var mWord = /^(?:#[A-Za-z_$][\w$]*|(?:[A-Za-z_$]|[^\x00-\x7F])(?:[A-Za-z0-9_$]|[^\x00-\x7F])*)/.exec(rest);
+    if (mWord && (/[A-Za-z_$#]/.test(c) || c.charCodeAt(0) > 127)) {
+      toks.push({ t: 'word', s: mWord[0], gap: gap });
+      i += mWord[0].length; gap = ''; continue;
+    }
+    var op = null;
+    for (var k = 0; k < OPS.length; k++) {
+      if (rest.substr(0, OPS[k].length) === OPS[k]) {
+        if (OPS[k] === '?.' && /[0-9]/.test(text.charAt(i + 2))) continue; // a?.5:b は三項演算子
+        op = OPS[k]; break;
+      }
+    }
+    if (op) {
+      toks.push({ t: 'op', s: op, gap: gap });
+      i += op.length; gap = ''; continue;
+    }
+    if ('=<>+-*/%&|^!~?'.indexOf(c) >= 0) {
+      toks.push({ t: 'op', s: c, gap: gap });
+      i++; gap = ''; continue;
+    }
+    toks.push({ t: 'punct', s: c, gap: gap });
+    i++; gap = '';
+  }
+  return { toks: toks, tail: gap };
+}
+
+function gengoWebSpaceJsText(text) {
+  var scanned = gengoWebJsTokens(String(text));
+  var toks = scanned.toks;
+  // Object.create(null) にしないと toString / constructor などがキーワード扱いになる
+  var KW_PAREN = Object.assign(Object.create(null),
+    { 'if': 1, 'for': 1, 'while': 1, 'switch': 1, 'catch': 1, 'with': 1, 'const': 1, 'let': 1, 'var': 1 });
+  var KW_VALUE = Object.assign(Object.create(null),
+    { 'return': 1, 'typeof': 1, 'delete': 1, 'void': 1, 'await': 1, 'yield': 1,
+      'throw': 1, 'case': 1, 'new': 1, 'in': 1, 'of': 1, 'instanceof': 1, 'else': 1, 'do': 1 });
+  function isValue(tok) {
+    return tok && (tok.t === 'word' || tok.t === 'num' || tok.t === 'str' ||
+      tok.t === 'tpl' || tok.t === 'regex' || tok.s === ')' || tok.s === ']');
+  }
+  // 各演算子が単項（前置）かどうかを決める
+  toks.forEach(function (tok, idx) {
+    var pv = idx > 0 ? toks[idx - 1] : null;
+    tok.unary = false; tok.postfix = false;
+    if (tok.t !== 'op') return;
+    if (tok.s === '++' || tok.s === '--') {
+      if (isValue(pv) && tok.gap.indexOf('\n') < 0 && !(pv.t === 'word' && KW_VALUE[pv.s])) tok.postfix = true;
+      else tok.unary = true;
+      return;
+    }
+    if ('!~+-'.indexOf(tok.s) >= 0 && tok.s.length === 1) {
+      tok.unary = !pv || (pv.t === 'op' && !pv.postfix) ||
+        (pv.t === 'punct' && '([{,;:?'.indexOf(pv.s) >= 0) ||
+        (pv.t === 'word' && !!KW_VALUE[pv.s]);
+    }
+    if (tok.s === '...') tok.unary = true;
+  });
+  var out = '';
+  var bracketDepth = 0, ternaryDepths = [];
+  toks.forEach(function (tok, idx) {
+    var depthBefore = bracketDepth;
+    if ('([{'.indexOf(tok.s) >= 0 && tok.t === 'punct') bracketDepth++;
+    else if (')]}'.indexOf(tok.s) >= 0 && tok.t === 'punct') bracketDepth = Math.max(0, bracketDepth - 1);
+    if (idx === 0) { out += tok.gap.replace(/[^\n]/g, function (ch) { return ch; }); out += tok.s; return; }
+    var pv = toks[idx - 1];
+    var next = toks[idx + 1] || null;
+    if (tok.gap.indexOf('\n') >= 0) { out += tok.gap + tok.s; return; } // 改行は意味を持つので残す
+    var space = null; // null = 元の空白の有無を残す
+    // くっつけると別の記号になってしまう組み合わせは必ず空ける
+    if ((pv.s.slice(-1) === '+' && tok.s.charAt(0) === '+') ||
+        (pv.s.slice(-1) === '-' && tok.s.charAt(0) === '-') ||
+        (pv.s.slice(-1) === '/' && (tok.s.charAt(0) === '/' || tok.s.charAt(0) === '*'))) {
+      space = true;
+    } else if (tok.t === 'com' || pv.t === 'com') {
+      space = true;
+    } else if (tok.s === ')' || tok.s === ']' || tok.s === ',' || tok.s === ';') {
+      space = false;
+    } else if (tok.s === '.') {
+      // 1 .toString() の空白を消すと壊れる。1..toString() はそのまま。
+      space = (pv.t === 'num' && !/\.$/.test(pv.s) && !(next && next.s === '.'));
+    } else if (tok.s === '?.') {
+      space = false;
+    } else if (pv.s === '.' || pv.s === '?.') {
+      space = false;
+    } else if (pv.s === '(' || pv.s === '[') {
+      space = false;
+    } else if (tok.s === '(' || tok.s === '[') {
+      if (pv.t === 'word') space = !!(KW_PAREN[pv.s] || KW_VALUE[pv.s] || pv.s === 'function');
+      else if (pv.t === 'op') space = !pv.unary;
+      else if (pv.s === ')' || pv.s === ']' || pv.s === '}' || pv.t === 'str' || pv.t === 'tpl' || pv.t === 'regex' || pv.t === 'num') space = false;
+      else space = true; // , ; : ? { の後
+    } else if (tok.s === '{') {
+      space = !(pv.s === '(' || pv.s === '[' || pv.s === '{' || (pv.t === 'op' && pv.unary));
+    } else if (tok.s === '}') {
+      space = pv.s !== '{';
+    } else if (pv.s === '{') {
+      space = tok.s !== '}';
+    } else if (pv.s === ',' || pv.s === ';' || pv.s === ':') {
+      space = true;
+    } else if (tok.s === ':') {
+      // 三項演算子の : だけ前にも空白。オブジェクト／ラベル／case の : は元のまま
+      if (ternaryDepths.length && ternaryDepths[ternaryDepths.length - 1] === depthBefore) {
+        ternaryDepths.pop(); space = true;
+      } else space = null;
+    } else if (tok.t === 'op' && (tok.s === '++' || tok.s === '--')) {
+      space = !tok.postfix && pv.t !== 'op' && '([{,;:?'.indexOf(pv.s) < 0;
+    } else if (pv.t === 'op' && (pv.s === '++' || pv.s === '--')) {
+      space = pv.postfix ? !(tok.s === '(' || tok.s === '[') : false;
+    } else if (tok.s === '*' && pv.t === 'word' && (pv.s === 'function' || pv.s === 'yield')) {
+      space = null; // function* / yield* は元のまま
+    } else if (pv.s === '*' && pv.t === 'op' && next && tok.t === 'word' &&
+               idx >= 2 && (toks[idx - 2].s === 'function' || toks[idx - 2].s === 'yield')) {
+      space = true;
+    } else if (tok.t === 'op') {
+      if (tok.unary) {
+        space = pv.t === 'word' || pv.t === 'num' || pv.s === ')' || pv.s === ']' ||
+          (pv.t === 'op' && !pv.unary);
+      } else {
+        space = !(pv.s === '(' || pv.s === '[' || pv.s === '{' || pv.s === ',' || pv.s === ';');
+      }
+    } else if (pv.t === 'op') {
+      space = !pv.unary;
+    } else if (pv.t === 'word' && KW_VALUE[pv.s]) {
+      space = true;
+    } else if (isValue(pv) && isValue(tok)) {
+      space = true;
+    } else if (pv.s === ')' || pv.s === ']' || pv.s === '}') {
+      space = !(tok.s === '(' || tok.s === '[');
+    }
+    if (space === null) space = tok.gap.length > 0;
+    out += (space ? ' ' : '') + tok.s;
+    if (tok.t === 'op' && tok.s === '?') ternaryDepths.push(depthBefore);
+  });
+  out += scanned.tail;
+  return out;
 }
 
 function gengoWebCorrect(code) {
@@ -1309,7 +2113,12 @@ function gengoWebCorrect(code) {
     result += spaced.slice(cursor);
     spaced = result;
   }
-  return gengoWebFormat(spaced);
+  var formatted = gengoWebFormat(spaced);
+  // 安全装置：元が正しいJavaScriptなのに整形で文法エラーになるなら、元のまま返す
+  if (formatted !== code && gengoWebJsParses(code) === true && gengoWebJsParses(formatted) === false) {
+    return code;
+  }
+  return formatted;
 }
 
 var GENGO_WEB_SAMPLES = [
@@ -7320,6 +8129,7 @@ function rcServ(btn,n){
   
   GENGO_WEB_SAMPLES.forEach(function (s) { s.cat = '⭐ 定番'; });
   Array.prototype.push.apply(GENGO_WEB_SAMPLES, out);
+  if (window.GENGO_WEB_SAMPLES_EXTRA) Array.prototype.push.apply(GENGO_WEB_SAMPLES, window.GENGO_WEB_SAMPLES_EXTRA);
 })();
 
 function gengoWebBuildPreviewDoc() {
@@ -7380,14 +8190,120 @@ function gengoWebRenderAutoPreviewBtn() {
   if (b) b.textContent = '🔄 自動更新：' + (gengoWebAutoPreviewEnabled() ? 'ON' : 'OFF');
 }
 
-var GENGO_WEB_WORKER_SRC =
-  'function __fmt(v){ if (typeof v === "string") return v; try { return JSON.stringify(v); } catch (e) { return String(v); } }\n' +
-  'function __send(level, args){ var parts = []; for (var i = 0; i < args.length; i++) parts.push(__fmt(args[i])); postMessage({ type: "log", level: level, text: parts.join(" ") }); }\n' +
-  'var console = { log: function(){ __send("log", arguments); }, info: function(){ __send("info", arguments); }, warn: function(){ __send("warn", arguments); }, error: function(){ __send("error", arguments); }, debug: function(){ __send("log", arguments); } };\n' +
-  'onmessage = function (e) {\n' +
-  '  try { (0, eval)(e.data); postMessage({ type: "done" }); }\n' +
-  '  catch (err) { postMessage({ type: "error", text: String((err && err.message) || err) }); }\n' +
-  '};\n';
+// 「JSだけ実行」の Worker 本体。関数を文字列化して Worker に渡す。
+// setTimeout / setInterval / Promise / fetch の後始末が終わるまで待ってから
+// 完了を通知するので、非同期の console.log が消えない。
+function gengoWebWorkerMain() {
+  var __post = function (msg) { postMessage(msg); };
+  var __setTimeout = setTimeout, __clearTimeout = clearTimeout;
+  var __setInterval = setInterval, __clearInterval = clearInterval;
+  var __pending = {}, __pendingCount = 0;
+  function __track(id) { if (!__pending[id]) { __pending[id] = 1; __pendingCount++; } }
+  function __untrack(id) { if (__pending[id]) { delete __pending[id]; __pendingCount--; } }
+  function __fmt(v) {
+    if (typeof v === 'string') return v;
+    if (v === undefined) return 'undefined';
+    if (typeof v === 'function') return '[関数 ' + (v.name || '無名') + ']';
+    if (typeof v === 'symbol' || typeof v === 'bigint') return String(v);
+    if (v instanceof Error) return v.name + ': ' + v.message;
+    try {
+      var out = JSON.stringify(v);
+      return out === undefined ? String(v) : out;
+    } catch (e) { return String(v); }
+  }
+  function __send(level, args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) parts.push(__fmt(args[i]));
+    __post({ type: 'log', level: level, text: parts.join(' ') });
+  }
+  var __counts = {}, __times = {};
+  var console = {
+    log: function () { __send('log', arguments); },
+    info: function () { __send('info', arguments); },
+    warn: function () { __send('warn', arguments); },
+    error: function () { __send('error', arguments); },
+    debug: function () { __send('log', arguments); },
+    dir: function () { __send('log', arguments); },
+    table: function () { __send('log', arguments); },
+    count: function (label) {
+      var k = String(label || 'default');
+      __counts[k] = (__counts[k] || 0) + 1;
+      __send('log', [k + ': ' + __counts[k]]);
+    },
+    countReset: function (label) { __counts[String(label || 'default')] = 0; },
+    time: function (label) { __times[String(label || 'default')] = Date.now(); },
+    timeEnd: function (label) {
+      var k = String(label || 'default');
+      var t = __times[k];
+      __send('log', [k + ': ' + (t == null ? '?' : (Date.now() - t) + 'ms')]);
+      delete __times[k];
+    },
+    assert: function (cond) {
+      if (!cond) __send('error', ['Assertion failed'].concat(Array.prototype.slice.call(arguments, 1)));
+    },
+    group: function () { if (arguments.length) __send('log', arguments); },
+    groupEnd: function () {},
+    clear: function () {}
+  };
+  self.console = console;
+  function __wrapTimer(orig, isInterval) {
+    return function (fn, delay) {
+      var args = Array.prototype.slice.call(arguments, 2);
+      if (typeof fn !== 'function') return orig.apply(self, arguments);
+      var id = orig(function () {
+        if (!isInterval) __untrack(id);
+        try { fn.apply(self, args); }
+        catch (err) { __post({ type: 'error', fatal: false, text: String((err && err.message) || err) }); }
+      }, delay);
+      __track(id);
+      return id;
+    };
+  }
+  self.setTimeout = __wrapTimer(__setTimeout, false);
+  self.setInterval = __wrapTimer(__setInterval, true);
+  self.clearTimeout = function (id) { __untrack(id); return __clearTimeout(id); };
+  self.clearInterval = function (id) { __untrack(id); return __clearInterval(id); };
+  if (typeof fetch === 'function') {
+    var __fetch = fetch;
+    self.fetch = function () {
+      var token = 'fetch' + Math.random();
+      __track(token);
+      var pr;
+      try { pr = __fetch.apply(self, arguments); }
+      catch (e) { __untrack(token); throw e; }
+      return Promise.resolve(pr).then(
+        function (v) { __untrack(token); return v; },
+        function (e) { __untrack(token); throw e; });
+    };
+  }
+  self.addEventListener('unhandledrejection', function (e) {
+    var reason = e && e.reason;
+    __post({ type: 'error', fatal: false, text: String((reason && reason.message) || reason) });
+    if (e && e.preventDefault) e.preventDefault();
+  });
+  self.addEventListener('error', function (e) {
+    __post({ type: 'error', fatal: false, text: String((e && e.message) || '実行時エラー') });
+  });
+  onmessage = function (e) {
+    var syncDoneAt = 0;
+    function checkDone() {
+      if (__pendingCount > 0) { __setTimeout(checkDone, 25); return; }
+      // Promise の続き（マイクロタスク）や短い非同期処理を取りこぼさないよう少し待つ
+      if (Date.now() - syncDoneAt < 200) { __setTimeout(checkDone, 25); return; }
+      __post({ type: 'done' });
+    }
+    try {
+      (0, eval)(e.data);
+      syncDoneAt = Date.now();
+      __post({ type: 'sync-done' });
+      __setTimeout(checkDone, 25);
+    } catch (err) {
+      __post({ type: 'error', fatal: true, text: String((err && err.message) || err) });
+    }
+  };
+}
+var GENGO_WEB_WORKER_SRC = '(' + gengoWebWorkerMain.toString() + ')();';
+var gengoWebRunCurrent = null;
 
 function gengoWebRunJs() {
   var out = document.getElementById('webRunOutput');
@@ -7411,11 +8327,12 @@ function gengoWebRunJs() {
     out.textContent = 'この環境では Worker が使えないため、JSの実行はできません。';
     return;
   }
+  if (gengoWebRunCurrent) gengoWebRunCurrent.stop();
   out.textContent = '実行中…';
-  var worker;
+  var worker, url;
   try {
     var blob = new Blob([GENGO_WEB_WORKER_SRC], { type: 'text/javascript' });
-    var url = URL.createObjectURL(blob);
+    url = URL.createObjectURL(blob);
     worker = new Worker(url);
   } catch (e) {
     out.textContent = 'この環境では Worker が使えないため、JSの実行はできません。';
@@ -7423,24 +8340,56 @@ function gengoWebRunJs() {
   }
   var lines = [];
   var finished = false;
+  var mine = { stop: null };
+  function render() {
+    out.textContent = lines.length ? lines.join('\n') : '実行中…';
+  }
   function finish(msg) {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
+    if (gengoWebRunCurrent === mine) gengoWebRunCurrent = null;
     try { worker.terminate(); } catch (e) {}
     try { URL.revokeObjectURL(url); } catch (e) {}
     out.textContent = msg;
   }
+  mine.stop = function () { finish(lines.length ? lines.join('\n') : '（停止しました）'); };
+  gengoWebRunCurrent = mine;
+  // 同期実行が3秒を超えたら無限ループとして止める。
+  // 同期実行が終わった後は、非同期の続きを最大5秒待つ。
   var timer = setTimeout(function () {
-    finish((lines.length ? lines.join('\n') + '\n' : '') + '⏱ タイムアウトしました（3秒で止めました）。無限ループになっているかもしれません。');
+    finish((lines.length ? lines.join('\n') + '\n' : '') +
+      '⏱ タイムアウトしました（3秒で止めました）。無限ループになっているかもしれません。');
   }, 3000);
   worker.onmessage = function (e) {
+    if (finished || gengoWebRunCurrent !== mine) return;
     var d = e.data || {};
-    if (d.type === 'log') lines.push((d.level === 'error' ? '🔴 ' : (d.level === 'warn' ? '🟡 ' : '')) + d.text);
-    else if (d.type === 'error') lines.push('🔴 エラー：' + d.text);
-    else if (d.type === 'done') finish(lines.length ? lines.join('\n') : '（出力はありませんでした）');
+    if (d.type === 'log') {
+      lines.push((d.level === 'error' ? '🔴 ' : (d.level === 'warn' ? '🟡 ' : '')) + d.text);
+      render();
+    } else if (d.type === 'sync-done') {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        finish((lines.length ? lines.join('\n') + '\n' : '') +
+          '⏱ 5秒たったので止めました（setInterval などが動き続けている場合はここまでです）。');
+      }, 5000);
+    } else if (d.type === 'error') {
+      var hint = /\b(document|window) is not defined/.test(d.text)
+        ? '\n（document や window は「JSだけ実行」では使えません。画面を動かすコードは「プレビュー」で確認してください）' : '';
+      if (d.fatal) {
+        finish((lines.length ? lines.join('\n') + '\n' : '') + '🔴 エラー：' + d.text + hint);
+      } else {
+        lines.push('🔴 エラー：' + d.text + hint);
+        render();
+      }
+    } else if (d.type === 'done') {
+      finish(lines.length ? lines.join('\n') : '（出力はありませんでした）');
+    }
   };
-  worker.onerror = function (e) { finish('🔴 エラー：' + (e.message || '実行できませんでした')); };
+  worker.onerror = function (e) {
+    if (gengoWebRunCurrent !== mine) return;
+    finish((lines.length ? lines.join('\n') + '\n' : '') + '🔴 エラー：' + (e.message || '実行できませんでした'));
+  };
   worker.postMessage(js);
 }
 
@@ -7471,6 +8420,11 @@ function gengoWebRunJs() {
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p && !seen[w]) { seen[w] = 1; out.push(GENGO_WEB_COMPLETION_DATA[i]); }
     }
     out.sort(function (a, b) { var x = a[0].toLowerCase(), y = b[0].toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+    // 最近使った単語を先頭に（1文字目から出る）
+    var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
+    var seenW = {};
+    recent.forEach(function (it) { seenW[it[0]] = 1; });
+    out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
     return out.slice(0, 12);
   }
   function markSel() {
@@ -7684,6 +8638,20 @@ gengoSetMode = function (m) {
 function gengoRenderWebSampleList() {
   var box = document.getElementById('webSampleList');
   if (!box) return;
+  var samplePanel = document.getElementById('panelBody-websample');
+  var sampleNote = samplePanel ? samplePanel.querySelector('.note') : null;
+  if (sampleNote) {
+    var catCount = {};
+    var teiban = 0;
+    GENGO_WEB_SAMPLES.forEach(function (sm) {
+      catCount[sm.cat] = 1;
+      if (sm.cat.indexOf('定番') >= 0) teiban++;
+    });
+    var noteText = 'ボタンを押すと新しいタブに入ります。定番' + teiban + '個＋生成サンプル' +
+      (GENGO_WEB_SAMPLES.length - teiban) + '個（全' + GENGO_WEB_SAMPLES.length + '個、カテゴリ' +
+      Object.keys(catCount).length + '種）があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。';
+    if (sampleNote.textContent !== noteText) sampleNote.textContent = noteText;
+  }
   var catSel = document.getElementById('webSampleCat');
   var searchBox = document.getElementById('webSampleSearch');
   var countEl = document.getElementById('webSampleCount');
@@ -7703,17 +8671,53 @@ function gengoRenderWebSampleList() {
       op.textContent = c + '（' + n + '個）';
       catSel.appendChild(op);
     });
-    catSel.addEventListener('change', gengoRenderWebSampleList);
-    if (searchBox) searchBox.addEventListener('input', gengoRenderWebSampleList);
+    catSel.addEventListener('change', function () {
+      if (searchBox) searchBox.value = '';
+      gengoRenderWebSampleList();
+    });
+    if (searchBox) searchBox.addEventListener('input', function () {
+      gengoWebSampleShown = window.GengoSampleSearch.PAGE_SIZE;
+      gengoRenderWebSampleList();
+    });
   }
   var cat = catSel ? catSel.value : '';
   var q = searchBox ? searchBox.value.trim() : '';
+  box.innerHTML = '';
+  if (q) {
+    /* 名前・カテゴリだけでなく、コードの中の文字でも探す（全カテゴリ・関連度順） */
+    var pool = GENGO_WEB_SAMPLES.map(function (sm) {
+      return { name: sm.name, category: sm.cat, code: sm.code, ref: sm };
+    });
+    var results = window.GengoSampleSearch.searchSamples(q, pool);
+    if (countEl) {
+      countEl.textContent = '「' + q + '」：' + results.length + '個見つかりました（関連度順）' +
+        (results.length > gengoWebSampleShown
+          ? '／' + Math.min(gengoWebSampleShown, results.length) + '個を表示中' : '');
+    }
+    if (!results.length) {
+      box.innerHTML = '<span class="note">「' + esc(q) + '」に合うサンプルはありませんでした。' +
+        '別の言葉（例：時計、canvas、ゲーム）で探すか、検索欄を空にするとカテゴリごとに選べます。</span>';
+      return;
+    }
+    results.slice(0, gengoWebSampleShown).forEach(function (result) {
+      box.appendChild(window.GengoSampleSearch.resultElement(result, function () {
+        addTab(result.ref.name, result.ref.code);
+        if (gengoMode === 'web') gengoWebRunCheck();
+        editor.focus();
+      }));
+    });
+    var more = window.GengoSampleSearch.moreButton(
+      Math.min(gengoWebSampleShown, results.length), results.length, function () {
+        gengoWebSampleShown += window.GengoSampleSearch.PAGE_SIZE;
+        gengoRenderWebSampleList();
+      });
+    if (more) box.appendChild(more);
+    return;
+  }
   var hits = GENGO_WEB_SAMPLES.filter(function (s) {
     if (cat && s.cat !== cat) return false;
-    if (q && (s.name + ' ' + s.cat).indexOf(q) < 0) return false;
     return true;
   });
-  box.innerHTML = '';
   hits.slice(0, 300).forEach(function (s) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -7732,6 +8736,7 @@ function gengoRenderWebSampleList() {
       (hits.length > 300 ? '（最初の300個を表示中。カテゴリや検索で絞ってください）' : '');
   }
 }
+var gengoWebSampleShown = 50;
 
 document.getElementById('modeBtnWeb').addEventListener('click', function () { gengoSetMode('web'); });
 document.querySelectorAll('[data-webpanel-head]').forEach(function (head) {

@@ -155,6 +155,11 @@ var GENGO_C_COMPLETION_DATA = [
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p) out.push(GENGO_C_COMPLETION_DATA[i]);
     }
     out.sort(function (a, b) { var x = a[0].toLowerCase(), y = b[0].toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+    // 最近使った単語を先頭に（1文字目から出る）
+    var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
+    var seenW = {};
+    recent.forEach(function (it) { seenW[it[0]] = 1; });
+    out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
     return out.slice(0, 12);
   }
   function markSel() {
@@ -179,6 +184,9 @@ var GENGO_C_COMPLETION_DATA = [
   }
   function refresh() {
     if (window.__gengoMode !== 'c') return;
+    var tabName = '';
+    try { tabName = (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) ? fileTabs[activeTab].name : ''; } catch (e) {}
+    if (typeof gengoCDetectNonC === 'function' && gengoCDetectNonC(editor.value, tabName)) { hide(); return; }
     if (!enabled) { hide(); return; }
     if (suppress) { suppress = false; hide(); return; }
     var cw = currentWord();

@@ -11,6 +11,29 @@ const apiListEl = document.getElementById('apiList');
 const apiTestEl = document.getElementById('apiTestResult');
 
 function apiEsc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// 認証表記のゆれ（「要」など）をフィルタの選択肢にそろえる
+function apiAuthNorm(a) { return a === '要' ? '必要' : a; }
+// 画像として扱う応答形式（SVGも画像。JSONとして解析しない）
+function apiIsImage(api) { return api.res === '画像' || api.res === 'SVG'; }
+// キーの置き場所はAPIごとに違う。URLの形に合わせた案内を返す。
+function apiKeyGuidance(api) {
+  const url = api.url || '';
+  const ph = url.match(/YOUR_[A-Z_]+/);
+  if (ph) return { kind: 'placeholder', text: 'URLの中の ' + ph[0] + ' を、自分のキー（ID）に置き換えてください。' };
+  if (/DEMO_KEY/.test(url)) return { kind: 'demo', text: 'URLの DEMO_KEY は試用枠のキーで、そのままでも試せますが回数制限があります。本格的に使うときは自分のキーに置き換えてください。' };
+  return { kind: 'header', text: 'このAPIはURLの中にキーの置き場所がありません。キーはHTTPヘッダー（または公式仕様で指定されたパラメータ）で送る方式です。公式ドキュメントでヘッダー名・パラメータ名を確認してから、サンプルのコメント部分を有効にしてください（URLの YOUR_API_KEY を置き換える方式ではありません）。' };
+}
+(function initApiAuthOptions() {
+  // データ側にあって選択肢に無い認証区分があれば足す（フィルタから漏れるAPIを作らない）
+  const have = Array.from(apiAuthEl.options).map(o => o.value || o.textContent);
+  API_CATALOG.forEach(x => {
+    const a = apiAuthNorm(x.auth);
+    if (a && !have.includes(a)) {
+      const o = document.createElement('option'); o.value = a; o.textContent = a;
+      apiAuthEl.appendChild(o); have.push(a);
+    }
+  });
+})();
 (function initApiCategory() {
   const seen = [];
   API_CATALOG.forEach(x => { if (!seen.includes(x.category)) seen.push(x.category); });
@@ -19,7 +42,7 @@ function apiEsc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', 
 
 function renderApiCatalog() {
   const q = apiSearchEl.value.trim().toLowerCase(), cat = apiCategoryEl.value, auth = apiAuthEl.value, st = apiStatusEl.value;
-  const found = API_CATALOG.filter(x => (!cat || x.category === cat) && (!auth || x.auth === auth) && (!st || x.status === st) && (!q || [x.name, x.category, x.description, x.notes, x.url].join(' ').toLowerCase().includes(q)));
+  const found = API_CATALOG.filter(x => (!cat || x.category === cat) && (!auth || apiAuthNorm(x.auth) === auth) && (!st || x.status === st) && (!q || [x.name, x.category, x.description, x.notes, x.url].join(' ').toLowerCase().includes(q)));
   apiCountEl.textContent = '登録API：' + API_CATALOG.length + '件 ／ 表示：' + found.length + '件（状態は2026-11-25時点の実測ベース。最終確認は接続テストで）';
   apiListEl.innerHTML = found.map(x => {
     const noSample = (x.status === 'ended' || x.status === 'na');
@@ -28,7 +51,7 @@ function renderApiCatalog() {
       : (x.status === 'ended' || x.status === 'na' ? '' : '<button type="button" data-api-action="test" data-api-id="' + apiEsc(x.id) + '" style="background:var(--btn-bg)">接続テスト</button>');
     return '<article class="api-card"><h3>' + apiEsc(x.name) + '</h3><p>' + apiEsc(x.description) + '</p>' +
       '<div class="api-meta"><span class="api-badge" data-badge-for="' + apiEsc(x.id) + '" style="background:' + API_STATUS_COLOR[x.status] + '">' + API_STATUS_LABEL[x.status] + '</span>' +
-      '<span class="api-tag">' + apiEsc(x.category) + '</span><span class="api-tag">認証：' + apiEsc(x.auth) + '</span><span class="api-tag">' + apiEsc(x.res) + '</span>' +
+      '<span class="api-tag">' + apiEsc(x.category) + '</span><span class="api-tag">認証：' + apiEsc(apiAuthNorm(x.auth)) + '</span><span class="api-tag">' + apiEsc(x.res) + '</span>' +
       (x.builtin ? '<span class="api-tag">自動作成で使用</span>' : '') + '</div>' +
       '<div class="api-url">' + apiEsc(x.url) + '</div>' +
       (x.notes ? '<p>' + apiEsc(x.notes) + '</p>' : '') +
@@ -38,7 +61,7 @@ function renderApiCatalog() {
 
 function apiSampleCode(api) {
   const head = '# ' + api.name + '：' + api.description;
-  if (api.res === '画像') {
+  if (apiIsImage(api)) {
     return [head, '# 画像を返すAPIです（JSONではありません）。HTMLに埋め込んで保存します。',
       'url = ' + JSON.stringify(api.url), '',
       'html = "<img src=\'" + url + "\' alt=\'api image\'>"',
@@ -53,7 +76,15 @@ function apiSampleCode(api) {
       'print(res.text[:1000])'].join('\n');
   }
   const lines = [head];
-  if (api.status === 'key') lines.push('# ※このAPIはAPIキーが必要です。URLの中の YOUR_API_KEY などを自分のキーに置き換えてください。');
+  if (api.status === 'key') {
+    const g = apiKeyGuidance(api);
+    lines.push('# ※このAPIはAPIキーが必要です。' + g.text);
+    if (g.kind === 'header') {
+      lines.push('# キーの送り方は公式仕様を確認してください（下は書き方の例で、ヘッダー名はAPIごとに違います）。',
+        '# headers = {"Authorization": "Bearer YOUR_API_KEY"}  # 例：公式仕様のヘッダー名に直す',
+        '# ※api_get() はヘッダーを付けられないため、requests 等でヘッダー付きで取得してください。');
+    }
+  }
   lines.push('url = ' + JSON.stringify(api.url), '',
     'try:', '    data = await api_get(url)', '    print("取得成功")', '    print(data)',
     'except Exception as e:', '    print("API接続エラー:", e)');
@@ -69,14 +100,22 @@ apiListEl.addEventListener('click', async (ev) => {
   const api = API_CATALOG.find(x => x.id === b.dataset.apiId);
   if (!api) return;
   if (b.dataset.apiAction === 'keyinfo') {
-    apiTestEl.innerHTML = '<span class="err">APIキーが必要です</span>\nAPI：' + apiEsc(api.name) + '\nこのAPIは利用登録とAPIキーが必要なため、キー未設定では接続テストを行いません。\nキーを取得したら、サンプルコードのURLに含まれる YOUR_API_KEY などを自分のキーに置き換えて実行してください。\n（キーをこのHTMLファイルに直接書き込むと、ファイルを渡した相手にも見えてしまうので注意してください）';
+    apiTestEl.innerHTML = '<span class="err">APIキーが必要です</span>\nAPI：' + apiEsc(api.name) + '\nこのAPIは利用登録とAPIキーが必要なため、キー未設定では接続テストを行いません。\n' + apiEsc(apiKeyGuidance(api).text) + '\n（キーをこのHTMLファイルに直接書き込むと、ファイルを渡した相手にも見えてしまうので注意してください）';
     if (apiTestEl.scrollIntoView) apiTestEl.scrollIntoView({ block: "nearest" });
     return;
   }
   if (b.dataset.apiAction === 'sample') {
-    pushHistory(editor.value);
-    editor.value = apiSampleCode(api);
-    pushHistory(editor.value);
+    // サンプルはPythonコード。今のタブを上書きせず、新しいタブに入れる。
+    // Python以外のモードでは、勝手に移動せず確認する。
+    const curMode = window.__gengoMode || 'python';
+    if (curMode !== 'python') {
+      const ok = window.confirm('このサンプルはPythonのコードです。Pythonモードに切り替えて、新しいタブに入れますか？\n（今のタブの内容は消えません）');
+      if (!ok) return;
+      if (typeof gengoSetMode === 'function') gengoSetMode('python');
+    }
+    let tabName = api.id.replace(/[^A-Za-z0-9_]/g, '_') + '_sample';
+    if (fileTabs.some(t => t.name === tabName)) { let n = 2; while (fileTabs.some(t => t.name === tabName + '_' + n)) n++; tabName = tabName + '_' + n; }
+    addTab(tabName, apiSampleCode(api));
     await runFullCheck();
     editor.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -90,14 +129,14 @@ apiListEl.addEventListener('click', async (ev) => {
     const timer = setTimeout(() => controller.abort(), 12000);
     let verdict, cls, extra = '';
     try {
-      const response = await fetch(api.url, { method: 'GET', headers: { 'Accept': 'application/json' }, signal: controller.signal, cache: 'no-store' });
+      const response = await fetch(api.url, { method: 'GET', headers: { 'Accept': apiIsImage(api) ? 'image/*' : api.res === 'XML' ? 'application/xml, text/xml' : 'application/json' }, signal: controller.signal, cache: 'no-store' });
       clearTimeout(timer);
       const elapsed = Math.round(performance.now() - started);
       const ct = response.headers.get('content-type') || '不明';
       if (!response.ok) {
         verdict = 'API側エラー（サーバーは応答しましたが、エラーが返りました）'; cls = 'err';
-      } else if (api.res === '画像') {
-        verdict = '接続成功（画像データを取得できます）'; cls = 'ok';
+      } else if (apiIsImage(api)) {
+        verdict = '接続成功（' + (api.res === 'SVG' ? 'SVG画像' : '画像') + 'データを取得できます。JSONではありません）'; cls = 'ok';
       } else if (api.res === 'XML') {
         verdict = '接続成功（XMLデータ）'; cls = 'ok';
       } else {

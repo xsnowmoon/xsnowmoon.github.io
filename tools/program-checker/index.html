@@ -17,7 +17,7 @@
 <header>
   <div class="titlebar">
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261215-01</span></p>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261216-14</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
@@ -116,7 +116,8 @@
     <button id="btnApiSample">APIサンプル</button>
     <button id="btnFullSample" style="background:var(--btn-bg)">📚 完全版サンプル</button>
     <button id="btnOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
-    <button id="btnFolder" style="background:var(--btn-bg)">📁 保存先フォルダ</button>
+    <button id="btnFolder" style="background:var(--btn-bg)" title="保存先フォルダを選ぶ／変更します。選んだフォルダへ、コード・テキスト・バイナリ・SSH設定などの保存が入ります">📁 保存先フォルダ</button>
+    <button id="btnFolderClear" style="background:var(--btn-bg);display:none" title="保存先フォルダの指定を解除し、通常のダウンロード保存に戻します">✖ フォルダ解除</button>
     <span id="folderName" style="font-size:12.5px;color:var(--text-sub);"></span>
     <button id="btnShare" style="background:var(--btn-bg)">🔗 共有リンク</button>
     <button id="btnWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
@@ -158,10 +159,10 @@
   <div class="row">
     <label for="pySampleSelect">📚 サンプル集：</label>
     <select id="pySampleSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);"></select>
-    <input id="pySampleSearch" type="search" placeholder="名前で探す" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+    <input id="pySampleSearch" type="search" placeholder="名前・コードで探す（例：print、p）" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
     <span class="note" id="pySampleCount"></span>
   </div>
-  <p class="note">テーマを選ぶか名前で探して、ボタンを押すと新しいタブに入ります。名前・数値・場面を変えたオリジナル例題です。「エラーを探す」と付いたものは、直し方の練習用に間違いを残しています。</p>
+  <p class="note">テーマを選ぶか、名前・コードの中の文字で探して（例：print と入れると print を使っているサンプルが関連度順に出ます。p のような1文字でも探せます）、ボタンを押すと新しいタブに入ります。名前・数値・場面を変えたオリジナル例題です。「エラーを探す」と付いたものは、直し方の練習用に間違いを残しています。</p>
   <div id="pySampleList" class="row"></div>
     </div>
     <div class="panel-body" id="panelBody-csample" style="display:none">
@@ -184,7 +185,9 @@
       <option value="linetrace">🏎 ライントレース（段階別）</option>
       <option value="rover">🤖 ビュートローバーH8（ライントレース理論）</option>
     </select>
-    <span class="note">テーマを選ぶと、そのテーマのサンプルが下に出ます。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。名前・数値・場面を変えたオリジナル例題です。</span>
+    <input id="cSampleSearch" type="search" placeholder="名前・コードで探す（例：printf、p）" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+    <span class="note" id="cSampleCount"></span>
+    <span class="note">テーマを選ぶと、そのテーマのサンプルが下に出ます。名前・コードの中の文字でも探せます（例：printf と入れると printf を使っているサンプルが関連度順に出ます。p のような1文字でも探せます）。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。名前・数値・場面を変えたオリジナル例題です。</span>
   </div>
   <div id="cSampleList" class="row"></div>
     </div>
@@ -196,6 +199,7 @@
     <button id="btnCExplain" type="button" title="プログラムの各行の上に、その行が何をしているかの説明（// 📖 コメント行）を差し込みます">📖 解説</button>
     <button id="btnCSave">💾 内容をtxt保存</button>
     <button id="btnCOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button type="button" class="btnShareMode" style="background:var(--btn-bg)" title="今のタブの内容とモードを埋め込んだ共有リンクをコピーします">🔗 共有リンク</button>
     <button id="btnCWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
     <button id="btnCUndo">⏪ 戻る</button>
     <button id="btnCRedo">⏩ 進む</button>
@@ -781,7 +785,7 @@ while True:
     </table></div>
   </div>
   <p class="board-sec-title">🧩 部品を選んでコードを作る（ラズベリーパイ）</p>
-  <p class="note" style="margin:0 0 4px">GPIO ピンから、部品をつなぐピンを選んでチェックを入れ、役割と名前（自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、<b>Python（gpiozero）の完成プログラム</b>が作られ、Python モードに切り替わって新しいタブに入ります。実際に GPIO を動かすのは、ラズベリーパイ本体の上です。</p>
+  <p class="note" style="margin:0 0 4px">GPIO ピンから、部品をつなぐピンを選んでチェックを入れ、役割と名前（自分の呼び名）を決めてください。名前と設定はこのブラウザに保存されます。「動きの型」を選んで「🧩 コードを作る」を押すと、<b>完成プログラム</b>が作られます（Raspberry Piはgpiozero、Pico／Pico 2はMicroPython）。移動するか保存だけするか選べます。実際に GPIO を動かすのは、ラズベリーパイ本体の上です。</p>
   <div class="board-tbl-wrap"><table class="board-tbl" id="raspiPartsTable">
     <tr><th>使う</th><th>GPIO（BCM）</th><th>物理ピン</th><th>概要</th><th>役割</th><th>名前（自分の呼び名）</th></tr>
     <tr><td><input type="checkbox" id="raspipart-use-4"></td><td><b>GPIO4</b></td><td>7</td><td>汎用入出力ピン</td><td><select id="raspipart-role-4"><option value="led" selected>LED（出力）</option><option value="sw">スイッチ（入力）</option><option value="buzzer">ブザー（出力）</option><option value="pwm">PWM LED（調光）</option></select></td><td><input type="text" class="parts-name" id="raspipart-name-4" placeholder="例：LED1"></td></tr>
@@ -850,11 +854,11 @@ while True:
     <div class="panel-body" id="panelBody-websample" style="display:none">
   <div class="row">
     <span style="font-size:13.5px;font-weight:700;color:var(--text);">📚 サンプル集（単一ファイルHTML）：</span>
-    <span class="note">ボタンを押すと新しいタブに入ります。定番7個＋生成サンプル約1,200個（カテゴリ10種）があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。</span>
+    <span class="note">ボタンを押すと新しいタブに入ります。定番7個＋生成サンプル292個＋追加サンプル1,000個（全1,299個）があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。</span>
   </div>
   <div class="row">
     <select id="webSampleCat" aria-label="サンプルのカテゴリ"></select>
-    <input id="webSampleSearch" type="text" placeholder="名前で探す（例：時計、ゲーム、グラフ）">
+    <input id="webSampleSearch" type="search" placeholder="名前・コードで探す（例：時計、canvas、p）">
     <span class="note" id="webSampleCount"></span>
   </div>
   <div id="webSampleList" class="row"></div>
@@ -869,6 +873,7 @@ while True:
     <button id="btnWebSave">💾 内容をtxt保存</button>
     <button id="btnWebSaveHtml" type="button" title="タブの名前＋.html で、そのままブラウザで開けるファイルとして保存します">🌐 HTMLで保存</button>
     <button id="btnWebOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button type="button" class="btnShareMode" style="background:var(--btn-bg)" title="今のタブの内容とモードを埋め込んだ共有リンクをコピーします">🔗 共有リンク</button>
     <button id="btnWebWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
     <button id="btnWebUndo">⏪ 戻る</button>
     <button id="btnWebRedo">⏩ 進む</button>
@@ -896,7 +901,11 @@ while True:
     <div class="panel-body" id="panelBody-ktsample" style="display:none">
   <div class="row">
     <span style="font-size:13.5px;font-weight:700;color:var(--text);">📚 サンプル集：</span>
-    <span class="note">ボタンを押すと新しいタブに入ります。サンプルはこのツール用に新しく書いた短いコードで、基礎から順に並んでいます。</span>
+    <span class="note">ボタンを押すと新しいタブに入ります。サンプルはこのツール用に新しく書いた短いコードで、基礎から順に並んでいます。名前・コードの中の文字でも探せます（例：println、p）。</span>
+  </div>
+  <div class="row">
+    <input id="ktSampleSearch" type="search" placeholder="名前・コードで探す（例：println、p）" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+    <span class="note" id="ktSampleCount"></span>
   </div>
   <div id="ktSampleList" class="row"></div>
     </div>
@@ -908,6 +917,7 @@ while True:
     <button id="btnKtExplain" type="button" title="プログラムの各行の上に、その行が何をしているかの説明（// 📖 コメント行）を差し込みます">📖 解説</button>
     <button id="btnKtSave">💾 内容をtxt保存</button>
     <button id="btnKtOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
+    <button type="button" class="btnShareMode" style="background:var(--btn-bg)" title="今のタブの内容とモードを埋め込んだ共有リンクをコピーします">🔗 共有リンク</button>
     <button id="btnKtWrap" style="background:var(--btn-bg)">↩ 折り返し：OFF</button>
     <button id="btnKtUndo">⏪ 戻る</button>
     <button id="btnKtRedo">⏩ 進む</button>
@@ -921,7 +931,7 @@ while True:
   <p class="note">📌 チェックの内容：🔴 全角文字／カッコの対応／文字列・コメントの閉じ忘れ／Java式の書き方（型を前に書く宣言・new・void・instanceof）。🟡 Java式の表示（System.out.println）・static・extends／implements・条件の中の「=」。ℹ 行末のセミコロン（Kotlinでは不要）／文字列どうしの ==（Kotlinでは中身の比較になります）。</p>
     </div>
     <div class="panel-body" id="panelBody-txthelp" style="display:none">
-  <p class="note" style="margin:0">📄 テキストモードは、テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。開くときは、編集エリアの上の「文字コード」で UTF-8／Shift_JIS を選んでから開いてください。文字化けしたら、文字コードを切り替えると読み直せます（編集した後で切り替える場合は確認が出ます）。保存はダウンロードで、文字コードは UTF-8 になります。内容は自動でブラウザに保存され、次に開いたときも残っています（言語モードのタブとは別の保存です）。</p>
+  <p class="note" style="margin:0">📄 テキストモードは、テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。開くときは、編集エリアの上の「文字コード」で UTF-8／Shift_JIS を選んでから開いてください。文字化けしたら、文字コードを切り替えると読み直せます（編集した後で切り替える場合は確認が出ます）。保存は、保存先フォルダが指定されていればそのフォルダへ、なければダウンロードで保存され、文字コードは UTF-8 になります。内容は自動でブラウザに保存され、次に開いたときも残っています（言語モードのタブとは別の保存です）。</p>
     </div>
     <div class="panel-body" id="panelBody-binhelp" style="display:none">
   <p class="note" style="margin:0 0 6px">🔢 バイナリモードは、ファイルの中身をバイト（16進数）で見て、書き換える場所です。バイトをクリックして選び、16進2桁で書き換えたり、バイトを挿入・削除したりできます。「💾 保存」を押すまで、元のファイルは変わりません。</p>
@@ -1020,6 +1030,36 @@ while True:
       <label for="vscPep8Toggle">🐍 PEP 8 自動チェック：</label>
       <input id="vscPep8Toggle" type="checkbox" checked aria-label="PEP 8 自動チェックの ON／OFF">
       <span class="note">Pythonモードで、PEP 8とPythonの暗黙の作法（命名規則など）を入力のたびに数えます。</span>
+    </div>
+    <div class="settings-row">
+      <label for="recentWordsToggle">🕘 最近使った単語の候補：</label>
+      <input id="recentWordsToggle" type="checkbox" checked aria-label="最近使った単語の候補の ON／OFF">
+      <span class="note">入力中に、コード内で使われている単語（変数名・関数名など）を直近で使われた順に候補の先頭へ出します。1文字目から出ます（例：s と打つと scores）。Python／C／Web／Kotlin 共通で、↑↓で選んで Tab／Enter で確定、Esc で閉じます。</span>
+    </div>
+    <div class="settings-row">
+      <label for="recentWordsCount">🕘 最近使った単語の表示件数：</label>
+      <select id="recentWordsCount" aria-label="最近使った単語の表示件数">
+        <option value="4">4件</option><option value="6">6件</option><option value="8" selected>8件</option>
+        <option value="10">10件</option><option value="12">12件</option>
+      </select>
+      <span class="note">候補リスト（最大12件）のうち、最近使った単語を何件まで先頭に出すかです。</span>
+    </div>
+    <div class="settings-row">
+      <label for="completionPosMode">🪟 入力候補の表示位置：</label>
+      <select id="completionPosMode" aria-label="入力候補の表示位置">
+        <option value="cursor" selected>カーソルのすぐ下（ポップアップ）</option>
+        <option value="below">エディタの下（従来）</option>
+      </select>
+      <span class="note">入力中の候補（最近使った単語・関数候補）を、別ウィンドウ風のポップアップでカーソルのすぐ下に出すか、従来どおりエディタの下に出すかを選べます。画面端でははみ出さないよう位置を調整し、下に入らないときはカーソルの上に出ます。Python／C／Web／Kotlin 共通で、設定は保存されます。</span>
+    </div>
+    <div class="settings-row">
+      <label for="fullwidthGuardMode">⚠ 全角入力の対策：</label>
+      <select id="fullwidthGuardMode" aria-label="全角入力の対策">
+        <option value="warn" selected>メッセージで知らせる</option>
+        <option value="auto">自動で半角に直す</option>
+        <option value="off">何もしない</option>
+      </select>
+      <span class="note">コメントや文字列を書いたあと、全角のままコードを書いてしまったときに知らせます（例：ＡＢＣ、１２３、（）、＝、：、；、”’、全角スペース）。「自動で半角に直す」にすると、入力した全角をその場で半角に変換します。文字列・コメントの中の全角（日本語コメントや表示文）は対象外です。Python／C／Web／Kotlin 共通で、設定は保存されます。</span>
     </div>
     <div class="settings-row">
       <label>🖍 色分けの文字色：</label>
@@ -1215,7 +1255,7 @@ while True:
       <button id="btnTxtSave" style="background:var(--btn-bg)">💾 保存（ダウンロード）</button>
       <button id="btnTxtUndo" title="直前の状態に戻します">⏪ 戻る</button>
       <button id="btnTxtRedo" title="戻した状態をやり直します">⏩ 進む</button>
-      <span class="note">保存の文字コードは UTF-8 です。ファイルをこの画面へドラッグ＆ドロップしても開けます。</span>
+      <span class="note">保存時は元の文字コード・改行・BOMを保持します。ファイルをこの画面へドラッグ＆ドロップしても開けます。</span>
     </div>
     <div class="row">
       <label for="txtFind" style="font-size:13.5px;font-weight:700;color:var(--text);">検索：</label>
@@ -1332,6 +1372,9 @@ while True:
 
 <script src="js/api-catalog.js"></script>
 
+<script src="js/recent-words.js"></script>
+<script src="js/fullwidth-guard.js"></script>
+<script src="js/completion-popup.js"></script>
 <script src="js/input-assist.js"></script>
 
 <script src="js/explain.js"></script>
@@ -1379,7 +1422,7 @@ while True:
       <ul>
         <li><b>indent-rainbow（インデントの虹色表示）</b>：字下げの段ごとに色の帯が付きます。4の倍数でない字下げは警告色になるので、段のずれにすぐ気づけます。Python／C／Web／Kotlin のすべてで使えます。「⚙ 設定」で ON／OFF できます。</li>
         <li><b>Python Indent（自動インデント）</b>：Enterを押すと字下げを引き継ぎ、Pythonのコロン（:）やC／Web／Kotlinの波括弧（{）の後は自動で1段深くなります。elif／else／except／finally を打つと自動で1段戻ります。Tabで字下げ、Shift+Tabで戻し、括弧やクォートは自動で閉じます。Webでは開始タグの後も1段深くなります。</li>
-        <li><b>PEP 8チェック</b>：編集枠の上の「🐍 PEP 8チェック」で、PEP 8（行の長さ、空白の使い方、空行の数、importの書き方など）とPythonの暗黙の作法（変数・関数は snake_case、クラスは PascalCase、定数は UPPER_SNAKE、== None ではなく is None、素の except: を避ける、など）を検査します。一覧の項目を押すとその行へ移動します。「🧹 PEP 8整形」は行末の空白など安全に直せる所だけ自動で整えます。</li>
+        <li><b>PEP 8チェック</b>：編集枠の上の「🐍 PEP 8チェック」で、PEP 8（行の長さ、空白の使い方、空行の数、importの書き方など）とPythonの暗黙の作法を検査します。命名規則は、変数・関数・引数・属性は snake_case、クラスは PascalCase、定数は UPPER_SNAKE（_MAX のような非公開定数も可）で、タプル代入・多重代入・for／with／except の変数・内包表記・lambda引数・セイウチ演算子・import別名・self の属性・複数行の関数定義まで見ます。定数らしい名前や Final 注釈の付いた名前には UPPER_SNAKE を勧め、大文字の定数の再代入、例外クラス名の Error 終わり、型変数名、日本語などの非ASCII名、予約語、組み込み名の上書き、紛らわしい1文字（l／I／O）も指摘します。一覧の項目を押すとその行へ移動します。「🧹 PEP 8整形」は行末の空白などに加え、安全に直せる命名（参照箇所も含めて書き換えられるもの）だけ自動で整えます。文字列・コメントの中身は書き換えません。</li>
         <li><b>Remote-SSH</b>：「🔌 Remote-SSH」ボタンで、Raspberry Piなどへの接続先を登録できます。ブラウザ単体ではSSH接続そのものはできないため、ターミナルで使う接続・送信・実行コマンドと、VS CodeのRemote-SSH拡張で使う設定（~/.ssh/config）の生成を行います。ラズパイ側でSSHを有効にする手順も表示されます。</li>
       </ul>
       <h4>🧭 指定位置へ移動</h4>
@@ -1391,6 +1434,7 @@ while True:
       <ul>
         <li>タイトルバーの見出し（タブ）を押すと、真下に帯（パネル）が開きます。同時に開くのは1つだけです。もう一度押すと閉じます。</li>
         <li>全部閉じると、プログラム作成枠が一番広く使えます。開閉状態はブラウザに保存されます。</li>
+        <li>パネル（サンプルなど2列目の表示）の幅は、パネル右端の境界をマウスでドラッグして自由に変えられます。幅は保存され、次回も同じ幅で開きます。境界をダブルクリックすると既定の幅に戻ります。パネル上部の「↔ 広げる／狭く」ボタンでも切り替えられ、境界はパネルの右端に一緒に移動します。パネルが広いときは、サンプル一覧が2列に並んで表示されます。</li>
       </ul>
       <h4>チェック結果の見方</h4>
       <ul>
@@ -1408,6 +1452,8 @@ while True:
       <ul>
         <li>開く：「📂 ファイルを開く」ボタン、またはファイルを画面へドラッグ＆ドロップします。文字コードは自動判定（UTF-8／Shift_JIS）します。</li>
         <li>保存：「💾 内容をtxt保存」で、テキストファイルとして保存します。ファイル名は「タイトル_年月日_時刻.txt」になります。</li>
+        <li>保存先フォルダ：「📁 保存先フォルダ」でフォルダを選ぶと、コード・テキスト・バイナリ・SSH設定などの保存がそのフォルダに入ります（Chrome／Edge）。もう一度押すと変更でき、「✖ フォルダ解除」で通常のダウンロード保存に戻ります。フォルダへ保存できなかったときは、その旨を表示してダウンロードで保存します。</li>
+        <li>共有リンク：「🔗 共有リンク」で、今のタブの内容とモードを埋め込んだリンクをコピーできます。リンクを開くと、確認のうえでそのモードに切り替えて内容を読み込みます（現在のタブは置き換わりますが、「⏪ 戻る」で戻せます）。</li>
       </ul>
       <h4>戻る／進む</h4>
       <ul>
@@ -1418,7 +1464,7 @@ while True:
         <h4>基本の流れ</h4>
         <ul>
           <li>プログラムを書く（貼り付ける）→ 自動でチェックされる → 「🪄 自動訂正」で直せる所は直す → 「▶ 実行」で動かして結果を確認します。</li>
-          <li>実行はブラウザの中で行われます（Pyodide を使用するため、読み込みにインターネット接続が必要です）。</li>
+          <li>実行はブラウザの中で行われます（Pyodide は同梱されているため、通常の実行にインターネット接続は不要です。外部APIを使うプログラムの実行には接続が必要です）。</li>
         </ul>
         <h4>📖 解説ボタン</h4>
         <ul>
@@ -1427,13 +1473,16 @@ while True:
         </ul>
         <h4>入力補助（補助表示）</h4>
         <ul>
-          <li>コードを打ち始めると、下に候補（言葉＋分類＋短い意味）が出ます。クリックか、↑↓で選んで Enter で入力できます。</li>
+          <li>コードを打ち始めると、候補（言葉＋分類＋短い意味）が出ます。クリックか、↑↓で選んで Enter で入力できます。「⚙ 設定」の「🪟 入力候補の表示位置」で、カーソルのすぐ下（ポップアップ）／エディタの下（従来）を選べます。</li>
           <li>「補助表示：ON／OFF」ボタンで表示・非表示を切り替えます（設定は保存されます）。</li>
+          <li>候補の先頭には、このコードで使われている単語（変数名・関数名など）が直近で使われた順に出ます。1文字目から出るので、例えば scores と書いたあと s と打つと scores がリストに出ます（Python／C／Web／Kotlin 共通）。「⚙ 設定」で ON／OFF と表示件数を変えられます。</li>
+          <li>コメントや文字列を書いたあと、全角のままコードを書いてしまうと、画面下に「⚠ 全角のままコードを書いています」とメッセージが出ます（「半角に直す」ボタン付き）。「⚙ 設定」の「⚠ 全角入力の対策」で、自動で半角に直す／何もしない、にも変えられます。文字列・コメントの中の日本語は対象外です。</li>
         </ul>
         <h4>プログラム自動作成とサンプル</h4>
         <ul>
           <li>「🤖 プログラム自動作成」パネルに概要（例：宇都宮の3日間の天気予報を集計して）を書いてボタンを押すと、プログラムを作ります。プルダウンから例文を選ぶこともできます。学習用のひな形として使うのがおすすめです。</li>
-          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。「エラーを探す」と付いた例題は、間違いを直す練習用です。</li>
+          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。Pythonは1,302件で、計算・変換・電卓、図鑑、無料API、スクレイピング整理、予想・占いなどの実用系が約6割、残りはゲーム、ドット絵ゲーム、フラクタル（マンデルブロ集合など）などの面白い実例です。「エラーを探す」と付いた例題は、間違いを直す練習用です。予想・占い・図鑑は作例データの参考例で、的中保証はありません。</li>
+          <li>サンプルの検索欄では、名前だけでなくコードの中の文字でも探せます。例えば print と入れると print を使っているサンプルが関連度順に出て、p のような1文字でも探せます。全角（ｐｒｉｎｔ）で入れても大丈夫です。スペースで区切ると、すべての言葉を含むものだけに絞ります。C／Web／Kotlin のサンプルでも同じように探せます。</li>
           <li>「サンプルを入れる」「APIサンプル」「📚 完全版サンプル」では、練習用のプログラムを読み込めます。</li>
         </ul>
         <h4>ステップ実行とAPIカタログ</h4>
@@ -1473,7 +1522,7 @@ while True:
         </ul>
         <h4>サンプルの開き方</h4>
         <ul>
-          <li>「📚 サンプル」パネルでテーマを選ぶと、そのテーマのサンプルが出ます。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。</li>
+          <li>「📚 サンプル」パネルでテーマを選ぶと、そのテーマのサンプルが出ます。ボタンを押すと新しいタブに入ります。複数ファイルのサンプルは、必要なファイルがまとめてタブに入ります。検索欄では名前・コードの中の文字で探せます（例：printf、p）。</li>
           <li>「🏎 ライントレース（段階別）」には、入門（ON/OFF）→ P制御 → PID制御 → 最速理論メモ の順に、実習向けのサンプルがあります。</li>
           <li>scanf を使うサンプルは、Visual Studio の作法に合わせて先頭に <code>#define _CRT_SECURE_NO_WARNINGS</code> を入れてあります。</li>
         </ul>
@@ -1483,7 +1532,7 @@ while True:
           <li>AKI-H8/3052F では、LED をつなぐポート・ビットを選んで「💡 LED点灯コードを作る」を押すと、点灯プログラムが新しいタブに入ります（番地は公式マニュアルの値）。レジスタ全表（174件）も引けます。</li>
           <li>AKI-H8/3052F の「🧩 部品を選んでコードを作る」では、ポート一覧で使う部品にチェックを入れて、役割と名前（SW1・LED1 など）を付け、「動きの型」を選んでボタンを押すと、完成プログラムが新しいタブに入ります。名前と設定はブラウザに保存されます。7セグは、選んだポートに 7セグLED がつながっている前提のコードになります（配線が違う場合は、生成コードの SEG_PATTERN 表を直してください）。</li>
           <li>生成したプログラムは、ボードパネルが閉じてコードの画面に切り替わります。部品一覧の「概要」欄と、「動きの型」の下に出る1行概要で、どんな部品・どんな動きかを確認できます。AKI-H8/3052F では、役割に「ブザー」も選べます（スイッチを押すと鳴る型と、押すたびに短く鳴る型）。</li>
-          <li>ビュートローバーH8／ビュートローバーARM／ラズベリーパイにも、同じ「🧩 部品を選んでコードを作る」があります（ボード切替で切り替わります）。ラズベリーパイは Python（gpiozero）のプログラムが作られ、Python モードに切り替わります。ビュートローバーARM のブザーは、接続ピンが未確認のため対象外です。</li>
+          <li>ビュートローバーH8／ビュートローバーARM／ラズベリーパイにも、同じ「🧩 部品を選んでコードを作る」があります（ボード切替で切り替わります）。ラズベリーパイは Python（gpiozero）、Pico／Pico 2は MicroPython のプログラムが作られ、移動するか保存だけするか選べます。ビュートローバーARM のブザーは、接続ピンが未確認のため対象外です。</li>
           <li>タブバーの「🗑 コードを全部消す」を押すと、確認のうえで、全モードのタブとコード、テキストエディタの内容、自動保存された作業内容が消えて、空のタブ1つだけの最初の状態に戻ります。設定（フォント・ハイライトなど）、問題集の解いた記録、ボードの部品の名前は消えません。</li>
           <li>⚠️ P3 の番地：公式マニュアルでは P3DDR＝0xFFFC4／P3DR＝0xFFFC6 です。授業の最初の LED プログラムで使った 0xFFFC8／0xFFFCA は、マニュアルでは P5DDR／P5DR（ポート5）の番地です。授業と同じ番地で試したいときは、ポートに P5 を選んでください。</li>
           <li>ジャンパーの手順（H8/3052F）：書き込み＝MD2 だけ付ける／実行＝全部外す（モード7）。ジャンパーは電源を入れる前にセットします。</li>
@@ -1498,6 +1547,7 @@ while True:
           <li>「💡 模範解答を見る」と「📖 一行ずつ解説」は、ボタンを押したときだけ開きます。まず自分の力で書いてから、答え合わせに使うのがおすすめです。模範解答は「模範解答をタブに入れる」でエディタへ入れて、そのまま実行して判定もできます。</li>
           <li>判定で比べるのは表示された文字だけです。行末の空白と、最後の改行の有無は違いとして数えません。</li>
         </ul>
+      </section>
       <section id="manualWeb">
         <h3>🌐 Web編（HTML／CSS／JavaScript）</h3>
         <h4>基本の流れ</h4>
@@ -1519,7 +1569,7 @@ while True:
         </ul>
         <h4>サンプルの開き方</h4>
         <ul>
-          <li>「📚 サンプル」パネルに、単一ファイルHTMLの小さなサンプル（ボタンカウンター、デジタル時計、色変えページ、HTMLのひな形、おみくじ、メモリスト、動くボタン）があります。ボタンを押すと新しいタブに入ります。</li>
+          <li>「📚 サンプル」パネルに、単一ファイルHTMLのサンプルが1,299個あります（定番・生成299個＋追加1,000個）。実用系（電卓・変換・図鑑・予想・占い・無料API・スクレイピング整理など）が多めで、ゲーム、ドット絵、フラクタル・マンデルブロなども入っています。ボタンを押すと新しいタブに入ります。検索欄では名前・コードの中の文字で探せます（例：canvas、p、電卓、図鑑）。</li>
         </ul>
         <h4>編集の小技</h4>
         <ul>
@@ -1535,7 +1585,6 @@ while True:
           <li>「↗ 別タブで開く」：プレビューを別タブで大きく開きます。画面の広さを確認したいときに。</li>
           <li>「▶ JSだけ実行」：JavaScript の部分だけを裏側（Worker）で実行し、console.log の出力を集めて表示します。無限ループになっても3秒で止まります。document など画面の部品を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</li>
         </ul>
-      </section>
       </section>
       <section id="manualKt">
         <h3>🟣 Kotlin編</h3>
@@ -1558,7 +1607,7 @@ while True:
         </ul>
         <h4>サンプルの開き方</h4>
         <ul>
-          <li>「📚 サンプル」パネルに、基礎から順に進むオリジナルサンプル20本（あいさつ、val と var、型と計算、文字列テンプレート、if式、when式、for と範囲、while、関数、デフォルト引数、リスト、マップ、配列、クラス、data class、null安全、例外、文字列の操作、ラムダ、成績判定）があります。ボタンを押すと新しいタブに入ります。</li>
+          <li>「📚 サンプル」パネルに、基礎から順に進むオリジナルサンプル20本（あいさつ、val と var、型と計算、文字列テンプレート、if式、when式、for と範囲、while、関数、デフォルト引数、リスト、マップ、配列、クラス、data class、null安全、例外、文字列の操作、ラムダ、成績判定）があります。ボタンを押すと新しいタブに入ります。検索欄では名前・コードの中の文字で探せます（例：println、p）。</li>
         </ul>
       </section>
       <section id="manualTxt">
@@ -1566,7 +1615,7 @@ while True:
         <ul>
           <li>テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。言語モードのエディタとは別物で、保存も別（専用の保存キー）です。</li>
           <li>開くときは「文字コード」で UTF-8／Shift_JIS を選んでから「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。文字化けしたら、文字コードを切り替えて読み直せます（編集した後で切り替える場合は、確認が出ます）。</li>
-          <li>「💾 保存（ダウンロード）」で保存します。保存の文字コードは UTF-8 です（ブラウザ標準の機能では Shift_JIS への変換保存ができないため）。</li>
+          <li>「💾 保存」で保存します（保存先フォルダ指定時はそのフォルダへ、未指定時はダウンロード）。保存時は元の文字コード・改行・BOMを保持します（Shift_JISへの変換保存にも対応）。</li>
           <li>文字数・行数・UTF-8 でのバイト数が表示されます。「🔍 次を検索」と「🔁 すべて置換」が使えます。</li>
           <li>「🧭 行へ移動」で行番号を指定して飛べます（範囲外は末尾の行へ移動します）。編集欄の高さは「⚙ 設定」の「テキストの表示行数」で変更できます。</li>
           <li>内容は自動でブラウザに保存され、次に開いたときも残っています。</li>
@@ -1580,7 +1629,7 @@ while True:
           <li>ダンプの一番上には、列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示されます。スクロールしても見出しとアドレス列は残るので、列の意味を見失いません。アドレス列＝灰系、16進＝淡い青、文字＝淡いピンクと、領域ごとに薄く色分けしてあります（変更したバイトは従来どおり橙色・太字です）。</li>
           <li>「🧭 アドレスへ移動」は、16進（例：1F00、0x1F00）と10進（例：256）の両方に対応します。0x 付きか A〜F を含む入力は16進数として扱います。範囲外のアドレスは末尾へ移動して、その旨が表示されます。</li>
           <li>バイトをクリックして選び、「16進2桁」＋「✏ 書き換え」で書き換えます（ダンプの上で16進のキーを2桁打っても書き換えられます）。「＋ バイトを挿入（00）」「🗑 バイトを削除」もできます。変更したバイトは色が変わります。</li>
-          <li>「💾 保存（ダウンロード）」を押すまで、元のファイルは変わりません。「↩ 元の内容に戻す」で編集をすべて取り消せます。</li>
+          <li>「💾 保存」（保存先フォルダ指定時はそのフォルダへ、未指定時はダウンロード）を押すまで、元のファイルは変わりません。「↩ 元の内容に戻す」で編集をすべて取り消せます。</li>
           <li>検索は、16進パターン（例：4D 5A）とテキスト（UTF-8／Shift_JIS）の両方が使えます。</li>
           <li>「テキストとして読む」では、文字コードを切り替えて読み比べられます。文字コードの勉強や、H8 のプログラムファイル（モトローラSレコード形式の .mot、.bin）の中身の確認に使えます。</li>
         </ul>
@@ -1595,11 +1644,13 @@ while True:
 
 <script src="js/c-input-assist.js"></script>
 
+<script src="js/sample-search.js"></script>
 <script src="js/c-samples.js"></script>
 <script src="js/c-samples-extra.js"></script>
 
 <script src="js/c-check.js"></script>
 <script src="lib/acorn.js"></script>
+<script src="js/web-samples-extra.js"></script>
 <script src="js/web-mode.js"></script>
 <script src="js/kotlin-binary.js"></script>
 <script src="js/settings-goto.js"></script>
@@ -1624,6 +1675,7 @@ while True:
 <script src="js/lang-detect.js"></script>
 <script src="js/vscode-ext.js"></script>
 <script src="js/remote-ssh.js"></script>
+<script src="js/split-pane.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 </body>

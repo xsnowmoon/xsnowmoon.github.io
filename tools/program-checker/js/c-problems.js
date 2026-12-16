@@ -1171,10 +1171,8 @@ $('cProbExplainBox').style.display = 'none';
 $('btnCProbAnswer').textContent = '💡 模範解答を見る';
 $('btnCProbExplain').textContent = '📖 一行ずつ解説';
 
-if (p.input!== null) {
 var stdinEl = $('cStdin');
-if (stdinEl) stdinEl.value = p.input;
-}
+if (stdinEl) stdinEl.value = (p.input!== null && p.input!== undefined) ? p.input : '';
 
 openOrAddTab(probCurrent.tabName, skeletonFor(p));
 renderList();
@@ -1183,6 +1181,8 @@ if (typeof editor!== 'undefined' && editor) editor.focus();
 
 function closeProblem() {
 probCurrent = null;
+var stdinEl2 = $('cStdin');
+if (stdinEl2) stdinEl2.value = '';
 $('cProbDetail').style.display = 'none';
 renderList();
 }

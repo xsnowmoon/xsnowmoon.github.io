@@ -93,7 +93,9 @@
       }
     };
     worker.onerror = function () { finish({ status: 'error', raw: raw }); };
-    worker.postMessage({ cmd: 'run', code: code, stdin: stdin, files: {} });
+    var collected = (typeof gengoCCollectTabFiles === 'function')
+      ? gengoCCollectTabFiles(code) : { code: code, files: {}, linked: [] };
+    worker.postMessage({ cmd: 'run', code: collected.code, stdin: stdin, files: collected.files });
   }
 
   
@@ -121,6 +123,15 @@
     if (!code || !code.replace(/\s+/g, '')) {
       $('cDbgInfo').textContent = '0 ステップ';
       $('cDbgNote').textContent = 'プログラムが空です。まず C のプログラムを書いてから押してください。';
+      return;
+    }
+    var stepTabName = '';
+    try { stepTabName = (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) ? fileTabs[activeTab].name : ''; } catch (e) {}
+    var stepNonC = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(code, stepTabName) : null;
+    if (stepNonC) {
+      $('cDbgInfo').textContent = '0 ステップ';
+      $('cDbgNote').textContent = (stepNonC === 'makefile' ? 'これは Makefile なので' : 'これはシェルスクリプトなので') +
+        '、ステップ実行はできません。main のある .c タブを開いてください。';
       return;
     }
     var inst = null;

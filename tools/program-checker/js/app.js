@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261215-01';
+const APP_VERSION = 'Ver.20261216-14';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
@@ -915,11 +915,28 @@ window.__downloadBlob = function (filename, blob) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 };
+window.__saveNotice = function (msg) {
+  let el = document.getElementById('gengoSaveNotice');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'gengoSaveNotice';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10001;max-width:min(92vw,640px);padding:10px 16px;border-radius:8px;background:var(--surface);color:var(--text);border:1.5px solid var(--border-strong);box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:13.5px;line-height:1.6;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.display = '';
+  clearTimeout(window.__saveNoticeTimer);
+  window.__saveNoticeTimer = setTimeout(() => { el.style.display = 'none'; }, 7000);
+};
 window.__saveBlobToFolder = async function (filename, blob) {
   const handle = window.__saveDirHandle;
   if (!handle) return false;
   try {
-    const perm = await handle.queryPermission({ mode: 'readwrite' });
+    let perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted' && handle.requestPermission) {
+      try { perm = await handle.requestPermission({ mode: 'readwrite' }); } catch (e) { /* ユーザー操作外では許可を求められない */ }
+    }
     if (perm !== 'granted') return false;
     const fh = await handle.getFileHandle(filename, { create: true });
     const writable = await fh.createWritable();
@@ -929,8 +946,17 @@ window.__saveBlobToFolder = async function (filename, blob) {
   } catch (e) { return false; }
 };
 window.__saveBlob = async function (filename, blob) {
+  const hadFolder = !!window.__saveDirHandle;
   const ok = await window.__saveBlobToFolder(filename, blob);
-  if (!ok) window.__downloadBlob(filename, blob);
+  if (!ok) {
+    window.__downloadBlob(filename, blob);
+    if (hadFolder) {
+      window.__saveNotice('⚠ 保存先フォルダ「' + window.__saveDirHandle.name + '」へ保存できなかったため、通常のダウンロードで保存しました（' + filename + '）。フォルダの許可を再確認するか、「📁 保存先フォルダ」で選び直してください。');
+      __folderLabel(true);
+    }
+  } else {
+    __folderLabel(false);
+  }
   return ok;
 };
 
@@ -961,27 +987,47 @@ async function __idbGet(key) {
   } catch (e) { return null; }
 }
 
-function __folderLabel() {
-  const el = document.getElementById('folderName');
-  if (el) el.textContent = window.__saveDirHandle ? '保存先フォルダ：' + window.__saveDirHandle.name : '';
+async function __idbDel(key) {
+  try {
+    const db = await __idbOpen();
+    db.transaction('kv', 'readwrite').objectStore('kv').delete(key);
+  } catch (e) {}
 }
+function __folderLabel(failed) {
+  const el = document.getElementById('folderName');
+  const btn = document.getElementById('btnFolder');
+  const clearBtn = document.getElementById('btnFolderClear');
+  if (el) {
+    el.textContent = window.__saveDirHandle
+      ? (failed ? '⚠ フォルダへ保存できませんでした（ダウンロード保存）：' : '保存先フォルダ：') + window.__saveDirHandle.name
+      : '';
+  }
+  if (btn) btn.textContent = window.__saveDirHandle ? '📁 保存先フォルダを変更' : '📁 保存先フォルダ';
+  if (clearBtn) clearBtn.style.display = window.__saveDirHandle ? '' : 'none';
+  if (window.__gengoSyncSaveButtons) window.__gengoSyncSaveButtons();
+}
+window.__folderLabel = __folderLabel;
 document.getElementById('btnFolder').addEventListener('click', async () => {
   if (!window.showDirectoryPicker) {
     alert('このブラウザではフォルダ指定に対応していません（Chrome／Edgeで開いてください）。指定がない場合は通常のダウンロードで保存されます。');
     return;
   }
   try {
-    if (window.__saveDirHandle) {
-      const perm = await window.__saveDirHandle.requestPermission({ mode: 'readwrite' });
-      if (perm === 'granted') { __folderLabel(); return; }
-    }
     const handle = await window.showDirectoryPicker();
     const perm = await handle.requestPermission({ mode: 'readwrite' });
-    if (perm !== 'granted') { alert('フォルダへの書き込みが許可されませんでした。'); return; }
+    if (perm !== 'granted') { alert('フォルダへの書き込みが許可されませんでした。保存先は変更していません。'); return; }
     window.__saveDirHandle = handle;
     __idbSet('saveDir', handle);
-    __folderLabel();
-  } catch (e) {  }
+    __folderLabel(false);
+    window.__saveNotice('📁 保存先フォルダを「' + handle.name + '」にしました。コード・テキスト・バイナリ・SSH設定などの保存がこのフォルダに入ります。');
+  } catch (e) { /* 選択をキャンセルした場合は何もしない */ }
+});
+const __btnFolderClear = document.getElementById('btnFolderClear');
+if (__btnFolderClear) __btnFolderClear.addEventListener('click', () => {
+  window.__saveDirHandle = null;
+  __idbDel('saveDir');
+  __folderLabel(false);
+  window.__saveNotice('📁 保存先フォルダの指定を解除しました。今後は通常のダウンロードで保存されます。');
 });
 (async () => {
   const saved = await __idbGet('saveDir');
@@ -1099,7 +1145,7 @@ document.getElementById('btnGenerate').addEventListener('click', async () => {
   editor.value = code;
   pushHistory(editor.value);
   fixLogBox.style.display = 'block';
-  fixLogBox.innerHTML = '🤖 自動作成しました：' + esc(summary) + '<br>そのまま「▶ 実行」できます。直したいところがあれば、手で直すか、概要を変えて作り直してください。';
+  fixLogBox.innerHTML = (summary.indexOf('⚠')===0 ? '🤖 ' : '🤖 自動作成しました：') + esc(summary) + (summary.indexOf('⚠')===0 ? '' : '<br>そのまま「▶ 実行」できます。直したいところがあれば、手で直すか、概要を変えて作り直してください。');
   await runFullCheck();
 });
 
@@ -1131,8 +1177,11 @@ async function shareStreamThrough(bytes, stream) {
   return new Uint8Array(buf);
 }
 
-async function encodeShareData(title, code) {
-  const raw = new TextEncoder().encode(JSON.stringify({ t: title, c: code }));
+const SHARE_MODES = ['python', 'c', 'web', 'kotlin'];
+const SHARE_MODE_LABELS = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin' };
+async function encodeShareData(title, code, mode) {
+  const m = SHARE_MODES.indexOf(mode) >= 0 ? mode : 'python';
+  const raw = new TextEncoder().encode(JSON.stringify({ t: title, c: code, m: m }));
   if (typeof CompressionStream !== 'undefined') {
     try {
       const packed = await shareStreamThrough(raw, new CompressionStream('gzip'));
@@ -1152,35 +1201,66 @@ async function decodeShareData(data) {
   }
   const obj = JSON.parse(new TextDecoder().decode(bytes));
   if (typeof obj.c !== 'string') throw new Error('bad payload');
-  return { title: typeof obj.t === 'string' ? obj.t : '', code: obj.c };
+  return { title: typeof obj.t === 'string' ? obj.t : '', code: obj.c, mode: SHARE_MODES.indexOf(obj.m) >= 0 ? obj.m : 'python' };
 }
-document.getElementById('btnShare').addEventListener('click', async () => {
-  const data = await encodeShareData(titleInput.value, editor.value);
+async function makeShareLink() {
+  const mode = window.__gengoMode || 'python';
+  if (SHARE_MODES.indexOf(mode) < 0) { alert('共有リンクは、プログラム系のモード（Python／C言語／Web／Kotlin）で使えます。'); return; }
+  const data = await encodeShareData(titleInput.value, editor.value, mode);
   const url = location.href.split('#')[0] + '#c=' + data;
   if (url.length > 8000) alert('⚠ リンクが長くなります（約' + url.length + '文字）。ブラウザや送り先によっては開けない場合があります。');
   let copied = false;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
   }
-  if (copied) alert('共有リンクをコピーしました。このリンクを開くと、今のプログラムがそのまま読み込まれます。');
+  if (copied) alert('共有リンクをコピーしました。このリンクを開くと、確認のうえで' + SHARE_MODE_LABELS[mode] + 'モードに切り替えて、今のプログラムが読み込まれます。');
   else window.prompt('共有リンクです（コピーして使ってください）', url);
-});
+}
+document.getElementById('btnShare').addEventListener('click', makeShareLink);
+document.querySelectorAll('.btnShareMode').forEach(b => b.addEventListener('click', makeShareLink));
 
+let shareLoadBusy = false;
 async function loadFromShareHash() {
   const m = location.hash.match(/^#c=([A-Za-z0-9\-_]+)$/);
-  if (!m) return;
+  if (!m || shareLoadBusy) return;
+  shareLoadBusy = true;
   try {
     const data = await decodeShareData(m[1]);
-    if (data.title) titleInput.value = data.title;
+    const curMode = window.__gengoMode || 'python';
+    const modeDiff = curMode !== data.mode;
+    const overwrite = editor.value.trim() !== '' && editor.value !== data.code;
+    if (modeDiff || overwrite) {
+      const msg = '共有リンクの内容（' + SHARE_MODE_LABELS[data.mode] + 'モード' +
+        (data.title ? '「' + data.title + '」' : '') + '）を開きますか？' +
+        (modeDiff ? '\n現在の' + (SHARE_MODE_LABELS[curMode] || curMode) + 'モードから切り替えます。' : '') +
+        '\n現在のタブの内容は置き換わります（「⏪ 戻る」で元に戻せます）。';
+      if (!window.confirm(msg)) {
+        try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+        return;
+      }
+    }
+    if (modeDiff && typeof gengoSetMode === 'function') gengoSetMode(data.mode);
+    pushHistory(editor.value);
     editor.value = data.code;
+    if (data.title) {
+      titleInput.value = data.title;
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     pushHistory(data.code);
+    if (typeof renderTabs === 'function') renderTabs();
+    if (typeof saveTabs === 'function') saveTabs();
     renderEditor();
     await runFullCheck();
-  } catch (e) {  }
+  } catch (e) {
+    alert('共有リンクを読み込めませんでした。リンクが途中で切れていないか確認してください。');
+  } finally { shareLoadBusy = false; }
 }
 window.__encodeShareData = encodeShareData;
 window.__decodeShareData = decodeShareData;
-loadFromShareHash();
+/* 保存モードの復元（後続スクリプト）で上書きされないよう、全スクリプト実行後に読み込む */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFromShareHash);
+else loadFromShareHash();
+window.addEventListener('hashchange', loadFromShareHash);
 
 updateUndoButtons();
 renderEditor();

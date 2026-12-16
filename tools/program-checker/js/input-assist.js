@@ -271,6 +271,11 @@
       var x = a[0].toLowerCase(), y = b[0].toLowerCase();
       return x < y ? -1 : (x > y ? 1 : 0);
     });
+    // 最近使った単語を先頭に（1文字目から出る）
+    var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
+    var seenW = {};
+    recent.forEach(function (it) { seenW[it[0]] = 1; });
+    out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
     return out.slice(0, 12);
   }
 
@@ -297,12 +302,38 @@
     listEl.style.display = current.length ? 'block' : 'none';
   }
 
+  // Inside a string or comment, completion must not pop up (Enter/Tab
+  // would rewrite the string/comment content instead of inserting text).
+  function inStringOrComment(pos) {
+    var v = editor.value, state = null;
+    for (var i = 0; i < pos; i++) {
+      var c = v[i], three = v.substr(i, 3);
+      if (state === 'comment') { if (c === '\n') state = null; continue; }
+      if (state === "'''" || state === '"""') {
+        if (c === '\\') { i++; continue; }
+        if (three === state) { state = null; i += 2; }
+        continue;
+      }
+      if (state) {
+        if (c === '\\') { i++; continue; }
+        if (c === state || c === '\n') state = null;
+        continue;
+      }
+      if (c === '#') state = 'comment';
+      else if (three === "'''" || three === '"""') { state = three; i += 2; }
+      else if (c === "'" || c === '"') state = c;
+    }
+    return state !== null;
+  }
+
   function refresh() {
     if (window.__gengoMode !== 'python') { hide(); return; }
+    if (editor.selectionStart != null && inStringOrComment(editor.selectionStart)) { hide(); return; }
     if (!enabled) { hide(); return; }
     if (suppress) { suppress = false; hide(); return; }
     var cw = currentWord();
     if (!cw) { hide(); return; }
+    if (editor.value[cw.start - 1] === '.') { hide(); return; }
     current = matches(cw.word);
     if (!current.length) { hide(); return; }
     sel = 0;

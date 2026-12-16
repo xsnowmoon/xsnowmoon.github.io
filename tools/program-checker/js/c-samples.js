@@ -77,7 +77,7 @@ var GENGO_C_SAMPLES = {
     { name: 'ファイルに書き出す', code:
 '#include <stdio.h>\n\nint main(void)\n{\n    FILE *fp = fopen("note.txt", "w");\n\n    if (fp == NULL) {\n        printf("ファイルを開けませんでした。\\n");\n        return 1;\n    }\n    fprintf(fp, "買い物メモ\\n");\n    fprintf(fp, "りんご：%d個\\n", 6);\n    fclose(fp);\n\n    printf("ファイルに書きました。\\n");\n\n    return 0;\n}\n' },
     { name: 'ファイルから読み込む', code:
-'#define _CRT_SECURE_NO_WARNINGS\n#include <stdio.h>\n\nint main(void)\n{\n    FILE *fp = fopen("note.txt", "r");\n    char word[128];\n\n    if (fp == NULL) {\n        printf("ファイルを開けませんでした。\\n");\n        return 1;\n    }\n    while (fscanf(fp, "%127s", word) == 1) {\n        printf("読み込んだ文字：%s\\n", word);\n    }\n    fclose(fp);\n\n    return 0;\n}\n' }
+'/* ⚠ 注記：先に「ファイルに書き出す」サンプルを実行して note.txt を作っておく必要があります。\n   作っていないと「ファイルを開けませんでした」と表示されます。 */\n#define _CRT_SECURE_NO_WARNINGS\n#include <stdio.h>\n\nint main(void)\n{\n    FILE *fp = fopen("note.txt", "r");\n    char word[128];\n\n    if (fp == NULL) {\n        printf("ファイルを開けませんでした。\\n");\n        return 1;\n    }\n    while (fscanf(fp, "%127s", word) == 1) {\n        printf("読み込んだ文字：%s\\n", word);\n    }\n    fclose(fp);\n\n    return 0;\n}\n' }
   ],
   linetrace: [
     { name: 'ライントレース入門（ON/OFF）', code:

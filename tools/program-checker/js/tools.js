@@ -87,10 +87,15 @@
     if (!before.trim()) return { error: '整形するプログラムがありません。' };
     var width = parseInt(($('toolIndentWidth') || {}).value || '4', 10) === 2 ? 2 : 4;
     var after;
-    if (m === 'web' && typeof gengoWebCorrect === 'function') after = gengoWebCorrect(before);
-    else if (typeof gengoFormatCode === 'function') after = gengoFormatCode(before, m);
-    else after = before;
+    // Kotlinの入れ子ブロックコメントと生文字列は、整形で壊れないよう退避してから整形する
+    var prot = (m === 'kotlin' && typeof window.__gengoKtProtect === 'function')
+      ? window.__gengoKtProtect(before) : null;
+    var srcForFormat = prot ? prot.code : before;
+    if (m === 'web' && typeof gengoWebCorrect === 'function') after = gengoWebCorrect(srcForFormat);
+    else if (typeof gengoFormatCode === 'function') after = gengoFormatCode(srcForFormat, m);
+    else after = srcForFormat;
     after = extraFormat(after, m, width);
+    if (prot) after = prot.restore(after);
     return { before: before, after: after, width: width, srcUnit: detectIndentUnit(before, m) };
   }
   function applyFormat(after) {
@@ -154,7 +159,10 @@
       var m = mode(), ed = editorEl();
       if (!ed || m === 'text' || m === 'binary' || !ed.value.trim()) return;
       var before = ed.value;
-      var after = extraFormat(before, m, 4);
+      var prot2 = (m === 'kotlin' && typeof window.__gengoKtProtect === 'function')
+        ? window.__gengoKtProtect(before) : null;
+      var after = extraFormat(prot2 ? prot2.code : before, m, 4);
+      if (prot2) after = prot2.restore(after);
       if (after !== before) {
         ed.value = after;
         if (typeof pushHistory === 'function') pushHistory(after);
@@ -216,6 +224,10 @@
   }
   function refreshOutGraph() {
     var box = $('outGraphBox'); if (!box) return;
+    /* 実行結果グラフは、実行結果コンソールが出る Python／C モード専用。
+       テキスト／バイナリ（および Web／Kotlin）では、前の実行結果が残っていても出さない */
+    var m = mode();
+    if (m !== 'python' && m !== 'c') { box.style.display = 'none'; return; }
     var vals = parseNumbers(stdoutOnlyText());
     if (vals.length >= 3) {
       box.style.display = 'block';
@@ -231,6 +243,13 @@
     var t = null;
     new MutationObserver(function () { clearTimeout(t); t = setTimeout(refreshOutGraph, 400); })
       .observe(con, { childList: true, characterData: true, subtree: true });
+    /* モード切替でも表示をそろえる（切替時はコンソールが変化しないため）。
+       Python／C に戻れば、残っている実行結果からグラフが再び出る */
+    if (typeof gengoApplyModeUI === 'function') {
+      var prevApplyModeUI = gengoApplyModeUI;
+      gengoApplyModeUI = function () { prevApplyModeUI(); refreshOutGraph(); };
+    }
+    refreshOutGraph();
   })();
 
   
@@ -455,47 +474,119 @@
     } catch (e) {}
     return out;
   }
-  function tokenSet(code) {
-    var set = {};
-    (String(code || '').toLowerCase().match(/[a-z_][a-z0-9_]*|#[a-z]+|<[a-z]+/g) || []).forEach(function (t) { set[t] = true; });
-    return set;
+  function tokenFreq(code) {
+    var freq = {};
+    (String(code || '').toLowerCase().match(/[a-z_][a-z0-9_]*|#[a-z]+|<[a-z]+/g) || [])
+      .forEach(function (t) { freq[t] = (freq[t] || 0) + 1; });
+    return freq;
+  }
+  // 似たコード検索：単語の珍しさ（IDF）で重み付けしたコサイン類似度。
+  // キーワードを入れた場合は、その単語を含むサンプルだけを対象にする
+  // （malloc で無関係なPythonサンプルが100%になる、といった誤判定を防ぐ）。
+  function scoreSimilar(samples, editorCode, keyword, curMode) {
+    var kwTokens = Object.keys(tokenFreq(keyword || ''));
+    var kwText = String(keyword || '').trim().toLowerCase();
+    var docs = samples.map(function (sm) {
+      return { s: sm, freq: tokenFreq(sm.code), nameLower: String(sm.name || '').toLowerCase() };
+    });
+    var df = {};
+    docs.forEach(function (d) {
+      Object.keys(d.freq).forEach(function (t) { df[t] = (df[t] || 0) + 1; });
+    });
+    var N = Math.max(1, docs.length);
+    function idf(t) { return Math.log(1 + N / (1 + (df[t] || 0))) + 0.1; }
+    // 検索側ベクトル：キーワードは強く、エディタのコードは弱く効かせる。
+    // キーワードがあるときはエディタ側の共通単語で薄まらないよう、さらに弱める。
+    var qFreq = tokenFreq(editorCode || '');
+    var q = {};
+    Object.keys(qFreq).forEach(function (t) {
+      q[t] = Math.min(3, qFreq[t]) * idf(t) * (kwTokens.length ? 0.25 : 1);
+    });
+    kwTokens.forEach(function (t) { q[t] = (q[t] || 0) + 6 * idf(t); });
+    var qNorm = Math.sqrt(Object.keys(q).reduce(function (a, t) { return a + q[t] * q[t]; }, 0));
+    if (!qNorm && !kwText) return [];
+    var scored = docs.map(function (d) {
+      var nameHit = kwText && d.nameLower.indexOf(kwText) >= 0;
+      if (kwTokens.length) {
+        var kwHit = kwTokens.filter(function (t) { return d.freq[t]; }).length;
+        // キーワードの単語を1つも含まず、名前にも無いサンプルは対象外
+        if (!kwHit && !nameHit) return null;
+        // 複数語キーワードは、半分以上含むものだけ
+        if (kwTokens.length > 1 && kwHit < Math.ceil(kwTokens.length / 2) && !nameHit) return null;
+      } else if (kwText && !nameHit) {
+        return null; // 日本語キーワード等はサンプル名との一致で探す
+      }
+      var dot = 0, dNormSq = 0;
+      Object.keys(d.freq).forEach(function (t) {
+        var w = Math.min(3, d.freq[t]) * idf(t);
+        dNormSq += w * w;
+        if (q[t]) dot += q[t] * w;
+      });
+      var score = (qNorm && dNormSq) ? dot / (qNorm * Math.sqrt(dNormSq)) : 0;
+      if (nameHit) score = Math.min(1, score + 0.25);
+      if (d.s.mode === curMode) score = Math.min(1, score * 1.1);
+      return { s: d.s, score: score };
+    }).filter(function (r) { return r && r.score > 0.02; })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 10);
+    return scored;
+  }
+  function insertSample(sample) {
+    // 現在タブを上書きせず、新しいタブに入れる。モードが違う場合は確認してから切り替える。
+    var cur = mode();
+    if (sample.mode && sample.mode !== cur) {
+      var labels = { python: 'Python', c: 'C', web: 'Web', kotlin: 'Kotlin', text: 'テキスト', binary: 'バイナリ' };
+      var ok = window.confirm('このサンプルは' + (labels[sample.mode] || sample.mode) + 'のコードです。' +
+        (labels[sample.mode] || sample.mode) + 'モードに切り替えて、新しいタブに入れますか？\n（今のタブの内容は消えません）');
+      if (!ok) return false;
+      if (typeof gengoSetMode === 'function') gengoSetMode(sample.mode);
+    }
+    var name = sample.name || 'sample';
+    try {
+      if (typeof fileTabs !== 'undefined' && fileTabs.some(function (t) { return t.name === name; })) {
+        var n = 2;
+        while (fileTabs.some(function (t) { return t.name === name + '_' + n; })) n++;
+        name = name + '_' + n;
+      }
+    } catch (e) {}
+    if (typeof addTab === 'function') addTab(name, sample.code);
+    else {
+      var ed = editorEl(); if (!ed) return false;
+      if (typeof pushHistory === 'function') pushHistory(ed.value);
+      ed.value = sample.code;
+      if (typeof pushHistory === 'function') pushHistory(ed.value);
+    }
+    if (typeof renderEditor === 'function') renderEditor();
+    if (typeof runFullCheck === 'function') runFullCheck();
+    return true;
   }
   function searchSimilar() {
     var box = $('toolSimilar'); if (!box) return;
     var ed = editorEl(), q = ($('toolSimilarQ') || {}).value || '';
-    var base = tokenSet((ed ? ed.value : '') + ' ' + q + ' ' + q + ' ' + q);
-    var baseKeys = Object.keys(base);
-    if (!baseKeys.length) { box.innerHTML = '<p class="tool-note">エディタにコードを書くか、キーワードを入れてください。</p>'; return; }
-    var m = mode();
-    var scored = collectSamples().map(function (s) {
-      var ts = tokenSet(s.name + ' ' + s.code);
-      var hit = baseKeys.filter(function (k) { return ts[k]; }).length;
-      var score = hit / Math.max(1, Math.min(baseKeys.length, Object.keys(ts).length));
-      if (s.mode === m) score *= 1.3;
-      return { s: s, score: score, hit: hit };
-    }).filter(function (r) { return r.hit > 0; })
-      .sort(function (a, b) { return b.score - a.score; }).slice(0, 10);
-    if (!scored.length) { box.innerHTML = '<p class="tool-note">似たサンプルが見つかりませんでした。</p>'; return; }
+    if (!q.trim() && !(ed && ed.value.trim())) {
+      box.innerHTML = '<p class="tool-note">エディタにコードを書くか、キーワードを入れてください。</p>';
+      return;
+    }
+    var scored = scoreSimilar(collectSamples(), ed ? ed.value : '', q, mode());
+    if (!scored.length) {
+      box.innerHTML = '<p class="tool-note">似たサンプルが見つかりませんでした' +
+        (q.trim() ? '（キーワード「' + esc(q.trim()) + '」を含むサンプルがありません）' : '') + '。</p>';
+      return;
+    }
     box.innerHTML = '<table><tr><th>似ている度</th><th>モード</th><th>サンプル名</th><th></th></tr>' +
       scored.map(function (r, i) {
         return '<tr><td>' + Math.round(Math.min(1, r.score) * 100) + '%</td><td>' + esc(r.s.mode) + '</td><td>' + esc(r.s.name) +
-          '</td><td><button type="button" class="tool-btn" data-similar="' + i + '">エディタへ入れる</button></td></tr>';
-      }).join('') + '</table>';
+          '</td><td><button type="button" class="tool-btn" data-similar="' + i + '">新しいタブへ入れる</button></td></tr>';
+      }).join('') + '</table>' +
+      '<p class="tool-note">似ている度は、単語の珍しさで重み付けした目安です。入れる先は新しいタブで、今のタブは上書きしません。モードが違うサンプルは、確認してから切り替えます。</p>';
     box.querySelectorAll('[data-similar]').forEach(function (b) {
       b.addEventListener('click', function () {
         var r = scored[parseInt(b.getAttribute('data-similar'), 10)];
-        var ed2 = editorEl(); if (!ed2 || !r) return;
-        if (typeof pushHistory === 'function') pushHistory(ed2.value);
-        ed2.value = r.s.code;
-        if (typeof pushHistory === 'function') pushHistory(ed2.value);
-        if (typeof renderEditor === 'function') renderEditor();
-        if (typeof runFullCheck === 'function') runFullCheck();
-        closePanel();
+        if (r && insertSample(r.s)) closePanel();
       });
     });
   }
 
-  
   var SC_KEY = 'gengo_shortcuts_v1';
   var SC_ACTIONS = [
     { id: 'check', label: 'チェックする', def: 'Ctrl+Shift+K', run: function () { var b = $('btnCheck'); if (b) b.click(); } },
@@ -797,6 +888,160 @@
     $('toolPrintBtn').addEventListener('click', printLayout);
     $('toolSpeakBtn').addEventListener('click', toggleSpeak);
   }
+
+  // ===== ラズベリーパイ部品コード生成の修正 =====
+  // 元の生成（c-check.js）は Pico 系を選んでも gpiozero コードを作り、
+  // 生成と同時に Python モードへ強制移動していた。ここで横取りして、
+  // Pico 系は MicroPython（machine.Pin）コードを作り、移動は確認してからにする。
+  function raspiPicoGenerate(templateId, parts, model) {
+    var templates = (typeof GENGO_RASPI_TEMPLATES !== 'undefined') ? GENGO_RASPI_TEMPLATES : {
+      blink: { label: 'LED を点滅させる', need: ['led'] },
+      sw_led: { label: 'ボタンを押すと LED が点く', need: ['sw', 'led'] },
+      sw_toggle: { label: 'ボタンを押すたびに LED が点いたり消えたり（トグル）', need: ['sw', 'led'] },
+      sw_buzzer: { label: 'ボタンを押すとブザーが鳴る', need: ['sw', 'buzzer'] },
+      pwm_fade: { label: 'PWM LED がふわっと明滅する', need: ['pwm'] }
+    };
+    var tpl = templates[templateId] || { label: templateId, need: [] };
+    function pick(role) {
+      return (typeof gengoPartsPickAll === 'function') ? gengoPartsPickAll(parts, role)
+        : parts.filter(function (x) { return x.use && x.role === role; });
+    }
+    var leds = pick('led'), sws = pick('sw'), buzzers = pick('buzzer'), pwms = pick('pwm');
+    var byRole = { led: leds, sw: sws, buzzer: buzzers, pwm: pwms };
+    var missing = (tpl.need || []).filter(function (r) { return !byRole[r] || !byRole[r].length; });
+    if (missing.length) {
+      return { error: (typeof gengoPartsMissingMsg === 'function')
+        ? gengoPartsMissingMsg(tpl.label, missing)
+        : '必要な部品が選ばれていません。' };
+    }
+    var rel = { led: [], sw: [], buzzer: [], pwm: [] };
+    (tpl.need || []).forEach(function (r) { rel[r] = byRole[r]; });
+    var used = rel.led.concat(rel.sw, rel.buzzer, rel.pwm);
+    // GP23/24/25 は Pico の外部ピンではない（内部用途）
+    var badPin = used.filter(function (x) { return ['23', '24', '25'].indexOf(String(x.port)) >= 0; })[0];
+    if (badPin) {
+      return { error: 'Pico 系では GPIO' + badPin.port + ' は外部ピンとして使えません（内部用途のピンです）。' +
+        '部品リストで別のピン（GP4・GP5・GP6・GP12・GP13・GP17・GP22・GP26・GP27 など）に付け替えてください。' };
+    }
+    var defaults = (typeof GENGO_RASPI_PARTS_DEFAULTS !== 'undefined') ? GENGO_RASPI_PARTS_DEFAULTS : {};
+    var usedIdents = {};
+    function identFor(part) {
+      var nm = (typeof gengoPartsDispName === 'function') ? gengoPartsDispName(part, defaults) : (part.name || part.role);
+      var id = (typeof gengoPartsIdent === 'function') ? gengoPartsIdent(nm, 'PART_GP' + part.port) : ('PART_GP' + part.port);
+      if (usedIdents[id]) id = id + '_GP' + part.port;
+      if (usedIdents[id]) id = id + '_2';
+      usedIdents[id] = true;
+      return { part: part, name: nm, id: id };
+    }
+    var vLeds = rel.led.map(identFor), vBuzzers = rel.buzzer.map(identFor),
+        vPwms = rel.pwm.map(identFor), vSw = rel.sw.length ? identFor(rel.sw[0]) : null;
+    var modelLabel = model === 'pico2' ? 'Pico 2／Pico 2 W' : 'Pico／Pico W';
+    var allUsed = vLeds.concat(vBuzzers, vPwms); if (vSw) allUsed.push(vSw);
+    var head = '# ' + modelLabel + '：部品リストから作った MicroPython プログラム\n' +
+      '# 動き：' + tpl.label + '\n' +
+      '# 部品：\n' + allUsed.map(function (v) {
+        return '#   ' + v.name + '＝GP' + v.part.port;
+      }).join('\n') + '\n' +
+      '# ※Pico 系は Linux ボードではないので gpiozero は使えません。MicroPython 用のコードです。\n' +
+      '#   Thonny などで Pico に MicroPython の UF2 を入れてから、このファイルを送って実行してください。\n' +
+      '#   ピン番号は GP 番号として読み替えています。配線は Pico のピン配置図で確認してください。\n' +
+      '#   スイッチは、ピンの反対側を GND につなぐ配線（内部プルアップ）を前提にしています。\n\n';
+    var code = head + 'from machine import Pin' + (vPwms.length ? ', PWM' : '') + '\nfrom time import sleep\n\n';
+    vLeds.forEach(function (v) { code += v.id + ' = Pin(' + v.part.port + ', Pin.OUT)  # ' + v.name + '\n'; });
+    if (vSw) code += vSw.id + ' = Pin(' + vSw.part.port + ', Pin.IN, Pin.PULL_UP)  # ' + vSw.name + '（もう一方の端子は GND へ）\n';
+    vBuzzers.forEach(function (v) { code += v.id + ' = Pin(' + v.part.port + ', Pin.OUT)  # ' + v.name + '\n'; });
+    vPwms.forEach(function (v) {
+      code += v.id + ' = PWM(Pin(' + v.part.port + '))  # ' + v.name + '\n' + v.id + '.freq(1000)\n';
+    });
+    code += '\n';
+    function setLines(list, val, indent) {
+      return list.map(function (v) { return indent + v.id + '.value(' + val + ')'; }).join('\n');
+    }
+    var body = '';
+    if (templateId === 'blink') {
+      body = 'while True:\n' + setLines(vLeds, 1, '    ') + '\n    sleep(0.5)\n' +
+        setLines(vLeds, 0, '    ') + '\n    sleep(0.5)\n';
+    } else if (templateId === 'sw_led' || templateId === 'sw_buzzer') {
+      var targets = templateId === 'sw_led' ? vLeds : vBuzzers;
+      body = 'while True:\n' +
+        '    if ' + vSw.id + '.value() == 0:  # 押されている（GNDにつながる）\n' +
+        setLines(targets, 1, '        ') + '\n    else:\n' +
+        setLines(targets, 0, '        ') + '\n    sleep(0.1)\n';
+    } else if (templateId === 'sw_toggle') {
+      body = 'state = 0\nprev = 1\nwhile True:\n' +
+        '    now = ' + vSw.id + '.value()\n' +
+        '    if prev == 1 and now == 0:  # 押された瞬間だけ切り替える\n' +
+        '        state = 1 - state\n' +
+        vLeds.map(function (v) { return '        ' + v.id + '.value(state)'; }).join('\n') + '\n' +
+        '    prev = now\n    sleep(0.05)\n';
+    } else if (templateId === 'pwm_fade') {
+      var up = vPwms.map(function (v) { return '        ' + v.id + '.duty_u16(v * 65535 // 100)'; }).join('\n');
+      body = 'while True:\n    for v in range(0, 101, 5):\n' + up + '\n        sleep(0.05)\n' +
+        '    for v in range(100, -1, -5):\n' + up + '\n        sleep(0.05)\n';
+    }
+    return { code: code + body };
+  }
+  function raspiSaveToPythonTabs(name, code) {
+    // Pythonモードへ移動せず、Python側のタブ保存領域に新しいタブとして入れる
+    var data = lsGet('pychecker_files', null);
+    var tabs = (data && Array.isArray(data.tabs) && data.tabs.length) ? data.tabs : [{ name: 'python_program', code: '' }];
+    var tabName = name, n = 2;
+    while (tabs.some(function (t) { return t.name === tabName; })) { tabName = name + '_' + n; n++; }
+    tabs.push({ name: tabName, code: code });
+    lsSet('pychecker_files', { tabs: tabs, active: tabs.length - 1 });
+    return tabName;
+  }
+  function raspiGenerateFixed() {
+    var sel = $('raspiTemplate'), msg = $('raspiPartsMsg');
+    var templateId = sel ? sel.value : 'blink';
+    var modelSel = $('raspiModelSelect');
+    var model = modelSel ? modelSel.value : 'pi4';
+    var isPico = (model === 'pico' || model === 'pico2');
+    if (typeof gengoRaspiPartsCollect !== 'function') return;
+    var parts = gengoRaspiPartsCollect();
+    var res = isPico ? raspiPicoGenerate(templateId, parts, model)
+      : (typeof gengoRaspiPartsGenerate === 'function' ? gengoRaspiPartsGenerate(templateId, parts, model) : { error: '生成できませんでした。' });
+    if (res.error) { if (msg) msg.textContent = res.error; return; }
+    if (typeof gengoRaspiPartsSave === 'function') gengoRaspiPartsSave();
+    var tabBase = (isPico ? 'pico_' : 'raspi_') + templateId;
+    var kindLabel = isPico ? 'MicroPython（Pico用）' : 'Python（gpiozero）';
+    if (mode() === 'python') {
+      var name0 = tabBase;
+      try {
+        if (typeof fileTabs !== 'undefined' && fileTabs.some(function (t) { return t.name === name0; })) {
+          var nn = 2; while (fileTabs.some(function (t) { return t.name === tabBase + '_' + nn; })) nn++;
+          name0 = tabBase + '_' + nn;
+        }
+      } catch (e) {}
+      if (typeof addTab === 'function') addTab(name0, res.code);
+      if (msg) msg.textContent = kindLabel + 'のプログラムを作り、新しいタブ「' + name0 + '」に入れました。';
+      if (typeof runFullCheck === 'function') runFullCheck();
+      return;
+    }
+    var move = window.confirm(kindLabel + 'のプログラムを作りました。\n' +
+      'Pythonモードに切り替えて、新しいタブに入れますか？\n' +
+      '「キャンセル」を選ぶと、今のモードのまま Python 側のタブに保存だけします（あとでPythonモードを開くと入っています）。');
+    if (move) {
+      if (typeof gengoSetMode === 'function') gengoSetMode('python');
+      if (typeof addTab === 'function') addTab(tabBase, res.code);
+      if (msg) msg.textContent = kindLabel + 'のプログラムを作り、Pythonモードの新しいタブに入れました。';
+      if (typeof gengoOrigRunFullCheck === 'function') gengoOrigRunFullCheck();
+      else if (typeof runFullCheck === 'function') runFullCheck();
+    } else {
+      var savedName = raspiSaveToPythonTabs(tabBase, res.code);
+      if (msg) msg.textContent = kindLabel + 'のプログラムを作り、Python側の新しいタブ「' + savedName +
+        '」に保存しました（モードは切り替えていません）。Pythonモードを開くと確認できます。';
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#btnRaspiPartsGen') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    raspiGenerateFixed();
+  }, true);
+
   ensurePanel();
   
   window.__gengoRecordStudyDay = recordStudyDay;
@@ -806,6 +1051,8 @@
     renderVarGraph: renderVarGraph, runAllCases: runAllCases, printLayout: printLayout,
     toggleSpeak: toggleSpeak, togglePanel: togglePanel, streakDays: streakDays,
     detectIndentUnit: detectIndentUnit, previewFormat: previewFormat,
-    stdoutOnlyText: stdoutOnlyText, recordStudyDay: recordStudyDay
+    stdoutOnlyText: stdoutOnlyText, recordStudyDay: recordStudyDay,
+    collectSamples: collectSamples, scoreSimilar: scoreSimilar, insertSample: insertSample,
+    raspiPicoGenerate: raspiPicoGenerate, raspiGenerateFixed: raspiGenerateFixed
   };
 })();

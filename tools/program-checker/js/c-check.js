@@ -1,8 +1,52 @@
 
 
+function gengoCCurrentTabName() {
+  try { return (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) ? fileTabs[activeTab].name : ''; } catch (e) { return ''; }
+}
+
+/* 他のタブで定義されている関数・変数の名前（未定義チェックの誤検出防止） */
+function gengoCKnownNamesFromTabs() {
+  var names = [];
+  try {
+    fileTabs.forEach(function (t, i) {
+      if (i === activeTab) return;
+      var code = String(t.code || '');
+      var m, re = /(?:^|[;{}])\s*[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*(?:\{|;)/g;
+      while ((m = re.exec(code))) names.push(m[1]);
+      var re2 = /^\s*(?:extern\s+)?(?:const\s+|static\s+)?(?:unsigned\s+|signed\s+)?(?:int|long|short|char|double|float|void|size_t|bool)\s+\*?\s*([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:=[^;]*)?;/gm;
+      while ((m = re2.exec(code))) names.push(m[1]);
+    });
+  } catch (e) {}
+  return names;
+}
+
+/* 同名タブがあれば増やさずに切り替える。update=true なら内容も置き換える */
+function gengoCOpenOrAddTab(name, code, update) {
+  for (var i = 0; i < fileTabs.length; i++) {
+    if (fileTabs[i].name === name) {
+      if (update && fileTabs[i].code !== code) {
+        fileTabs[i].code = code;
+        if (i === activeTab) { editor.value = code; renderEditor(); }
+      }
+      switchTab(i);
+      return i;
+    }
+  }
+  addTab(name, code);
+  return fileTabs.length - 1;
+}
+
 async function gengoCRunCheck() {
-  var res = gengoCCheck(editor.value);
+  var res = gengoCCheck(editor.value, gengoCCurrentTabName(), gengoCKnownNamesFromTabs());
   renderIssues(res.issues);
+  if (!res.issues.length && editor.value.trim() !== '') {
+    /* 「問題なし。このまま実行できそうです」と言い切らない */
+    issuesBox.innerHTML = res.nonC
+      ? '<div class="issue ok">ℹ ' + (res.nonC === 'makefile' ? 'Makefile' : 'シェルスクリプト') +
+        'として表示しています。C のチェック対象ではありません。</div>'
+      : '<div class="issue ok">✅ チェックで問題は見つかりませんでした。ただし、このチェックは一部の書き方だけを見ています。' +
+        '「▶ 実行する」で実際に動かして、結果も確認してください。</div>';
+  }
   if (res.infos.length) {
     var html = res.infos.map(function (inf) {
       return '<div class="issue info"><span class="where">ℹ ' + esc(inf.title) + '</span><br>' +
@@ -15,10 +59,85 @@ async function gengoCRunCheck() {
   var st = document.getElementById('cCheckStatus');
   if (st) {
     st.textContent = '（最終チェック ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) +
-      '：' + (res.issues.length ? res.issues.length + '件の問題' : '問題なし') + '）';
+      '：' + (res.issues.length ? res.issues.length + '件の指摘' : '指摘なし') + '）';
   }
   return res.issues;
 }
+
+/* C モード専用のファイルを開く（複数選択可・拡張子を落とさない） */
+var gengoCFileInput = document.createElement('input');
+gengoCFileInput.type = 'file';
+gengoCFileInput.multiple = true;
+gengoCFileInput.accept = '.c,.h,.txt,.sh,.mk,.cpp,.hpp,text/plain';
+gengoCFileInput.style.display = 'none';
+document.body.appendChild(gengoCFileInput);
+
+async function gengoCLoadExternalFiles(fileList) {
+  var files = Array.prototype.slice.call(fileList || []);
+  if (!files.length) return;
+  var loaded = [];
+  for (var fi = 0; fi < files.length; fi++) {
+    var file = files[fi];
+    var buf = await file.arrayBuffer();
+    var text, enc = 'UTF-8';
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { text = new TextDecoder('shift_jis').decode(buf); enc = 'Shift_JIS'; }
+    text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    loaded.push({ name: file.name, code: text, enc: enc });
+  }
+  var differing = loaded.filter(function (f) {
+    return fileTabs.some(function (t) { return t.name === f.name && t.code !== f.code; });
+  });
+  var update = true;
+  if (differing.length && typeof confirm === 'function') {
+    update = confirm('タブ「' + differing.map(function (f) { return f.name; }).join('、') +
+      '」はすでにあります。開いたファイルの内容で置き換えますか？\n（キャンセルすると、今のタブの内容のまま開きます）');
+  }
+  loaded.forEach(function (f) { gengoCOpenOrAddTab(f.name, f.code, update); });
+  /* main のあるファイルを最後に表示する */
+  var pick = null;
+  loaded.forEach(function (f) { if (f.name === 'main.c') pick = f; });
+  if (!pick) loaded.forEach(function (f) { if (/\.c$/i.test(f.name) && /\bint\s+main\s*\(/.test(f.code)) pick = f; });
+  if (pick) {
+    for (var i = 0; i < fileTabs.length; i++) {
+      if (fileTabs[i].name === pick.name) { switchTab(i); break; }
+    }
+  }
+  saveTabs();
+  fixLogBox.style.display = 'block';
+  fixLogBox.innerHTML = '📂 ファイル「' + loaded.map(function (f) { return esc(f.name); }).join('、') +
+    '」を開きました（文字コード：' + loaded[0].enc + '）。' +
+    (loaded.length > 1 ? '複数ファイルはタブに分かれて入っています。#include "..." で読み込めます。' : 'そのまま「▶ 実行する」で動かせます。');
+  if (typeof gengoMode !== 'undefined' && gengoMode === 'c') gengoCRunCheck();
+  editor.focus();
+}
+gengoCFileInput.addEventListener('change', function () {
+  gengoCLoadExternalFiles(gengoCFileInput.files);
+  gengoCFileInput.value = '';
+});
+document.addEventListener('drop', function (e) {
+  if (typeof gengoMode === 'undefined' || gengoMode !== 'c') return;
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    e.preventDefault();
+    e.stopPropagation();
+    gengoCLoadExternalFiles(e.dataTransfer.files);
+  }
+}, true);
+
+/* Makefile / シェルスクリプトを整形・コメント削除で壊さない */
+document.addEventListener('click', function (e) {
+  if (typeof gengoMode === 'undefined' || gengoMode !== 'c') return;
+  var id = e.target && e.target.id;
+  if (id !== 'btnFormat' && id !== 'toolFormatBtn' && id !== 'btnStripComments') return;
+  var nonC = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(editor.value, gengoCCurrentTabName()) : null;
+  if (!nonC) return;
+  e.preventDefault();
+  e.stopPropagation();
+  fixLogBox.style.display = 'block';
+  fixLogBox.innerHTML = (nonC === 'makefile'
+    ? 'ℹ これは Makefile なので、整形・コメント削除は行いませんでした（レシピ行の先頭のタブが消えると壊れてしまうためです）。'
+    : 'ℹ これはシェルスクリプトなので、整形・コメント削除は行いませんでした。');
+}, true);
 
 var GENGO_H8_PORTS = {
   P1: ['0xFFFC0', '0xFFFC2'],
@@ -381,7 +500,7 @@ function gengoH8PartsRun() {
     return;
   }
   if (msg) msg.textContent = '新しいタブにプログラムを入れました。';
-  addTab('h8_parts_' + tplId, r.code);
+  gengoCOpenOrAddTab('h8_parts_' + tplId, r.code, true);
   if (gengoMode === 'c') gengoCRunCheck();
   
 
@@ -892,7 +1011,7 @@ function gengoRoverH8PartsRun() {
   var res = gengoRoverH8PartsGenerate(templateId, gengoRoverH8PartsCollect());
   if (res.error) { if (msg) msg.textContent = res.error; return; }
   gengoRoverH8PartsSave();
-  addTab('roverh8_' + templateId, res.code);
+  gengoCOpenOrAddTab('roverh8_' + templateId, res.code, true);
   if (msg) msg.textContent = '新しいタブ「' + fileTabs[activeTab].name + '」にプログラムを入れました。';
   gengoCRunCheck();
   gengoPartsShowEditor();
@@ -1132,7 +1251,7 @@ function gengoRoverArmPartsRun() {
   var res = gengoRoverArmPartsGenerate(templateId, gengoRoverArmPartsCollect());
   if (res.error) { if (msg) msg.textContent = res.error; return; }
   gengoRoverArmPartsSave();
-  addTab('roverarm_' + templateId, res.code);
+  gengoCOpenOrAddTab('roverarm_' + templateId, res.code, true);
   if (msg) msg.textContent = '新しいタブ「' + fileTabs[activeTab].name + '」にプログラムを入れました。';
   gengoCRunCheck();
   gengoPartsShowEditor();
@@ -1320,7 +1439,7 @@ function gengoRaspiPartsRun() {
   if (msg) msg.textContent = 'Python のプログラムを作りました。Python モードの新しいタブに入っています。';
   
   gengoSetMode('python');
-  addTab('raspi_' + templateId, res.code);
+  gengoCOpenOrAddTab('raspi_' + templateId, res.code, true);
   gengoOrigRunFullCheck();
   gengoPartsShowEditor();
 }
@@ -1579,31 +1698,96 @@ function gengoSetMode(m) {
   else { gengoCRunCheck(); }
 }
 
+var gengoCSampleShown = 50;
+function gengoCOpenSample(s) {
+      if (Array.isArray(s.files) && s.files.length > 1) {
+        /* 複数ファイルは正確なファイル名のタブで開く。同名タブは増やさない。
+           内容が違う同名タブがあるときだけ、置き換えるか確認する */
+        var differing = s.files.filter(function (f) {
+          return fileTabs.some(function (t) { return t.name === f.name && t.code !== f.code; });
+        });
+        var update = true;
+        if (differing.length && typeof confirm === 'function') {
+          update = confirm('タブ「' + differing.map(function (f) { return f.name; }).join('、') +
+            '」はすでにあります。サンプルの内容で置き換えますか？\n（キャンセルすると、今のタブの内容のまま開きます）');
+        }
+        var ordered = s.files.slice().sort(function (a, b2) {
+          function rank(f) {
+            if (f.name === 'main.c') return 3;
+            if (/\.c$/i.test(f.name) && /\bint\s+main\s*\(/.test(f.code)) return 2;
+            if (/\.c$/i.test(f.name)) return 1;
+            return 0;
+          }
+          return rank(a) - rank(b2);
+        });
+        ordered.forEach(function (f) { gengoCOpenOrAddTab(f.name, f.code, update); });
+      } else if (Array.isArray(s.files) && s.files.length === 1) {
+        /* 1ファイルだけのサンプルはサンプル名のタブで開く（main.c タブの重複防止） */
+        gengoCOpenOrAddTab(s.name, s.files[0].code, false);
+      } else {
+        gengoCOpenOrAddTab(s.name, s.code, false);
+      }
+      if (gengoMode === 'c') gengoCRunCheck();
+      editor.focus();
+}
+
+function gengoCSampleCode(s) {
+  if (Array.isArray(s.files) && s.files.length) {
+    return s.files.map(function (f) { return f.name + '\n' + f.code; }).join('\n');
+  }
+  return s.code || '';
+}
+
 function gengoRenderSampleList() {
   var sel = document.getElementById('cChapSelect');
   var box = document.getElementById('cSampleList');
   if (!sel || !box) return;
-  var list = GENGO_C_SAMPLES[sel.value] || [];
+  var search = document.getElementById('cSampleSearch');
+  var count = document.getElementById('cSampleCount');
+  var word = search ? search.value.trim() : '';
   box.innerHTML = '';
-  list.forEach(function (s, idx) {
+  if (word) {
+    /* 名前・テーマだけでなく、コードの中の文字でも探す（関連度順） */
+    var pool = [];
+    Object.keys(GENGO_C_SAMPLES).forEach(function (key) {
+      var opt = sel.querySelector('option[value="' + key + '"]');
+      var label = opt ? opt.textContent.replace(/（\d+）$/, '') : key;
+      (GENGO_C_SAMPLES[key] || []).forEach(function (sample) {
+        pool.push({ name: sample.name, category: label, code: gengoCSampleCode(sample), ref: sample });
+      });
+    });
+    var results = window.GengoSampleSearch.searchSamples(word, pool);
+    if (count) {
+      count.textContent = '「' + word + '」：' + results.length + '件（関連度順）' +
+        (results.length > gengoCSampleShown
+          ? '／' + Math.min(gengoCSampleShown, results.length) + '件を表示中' : '');
+    }
+    if (!results.length) {
+      box.innerHTML = '<span class="note">「' + esc(word) + '」に合うサンプルはありませんでした。' +
+        '別の言葉（例：printf、scanf、ポインタ）で探すか、検索欄を空にするとテーマごとに選べます。</span>';
+      return;
+    }
+    results.slice(0, gengoCSampleShown).forEach(function (result) {
+      box.appendChild(window.GengoSampleSearch.resultElement(result, function () {
+        gengoCOpenSample(result.ref);
+      }));
+    });
+    var more = window.GengoSampleSearch.moreButton(
+      Math.min(gengoCSampleShown, results.length), results.length, function () {
+        gengoCSampleShown += window.GengoSampleSearch.PAGE_SIZE;
+        gengoRenderSampleList();
+      });
+    if (more) box.appendChild(more);
+    return;
+  }
+  if (count) count.textContent = '';
+  var list = GENGO_C_SAMPLES[sel.value] || [];
+  list.forEach(function (s) {
     var b = document.createElement('button');
     b.type = 'button';
     b.textContent = '📄 ' + s.name;
     b.style.background = 'var(--btn-bg)';
-    b.addEventListener('click', function () {
-      if (Array.isArray(s.files) && s.files.length) {
-        var ordered = s.files.slice().sort(function (a, b2) {
-          var am = /main|\.c$/i.test(a.name) ? 1 : 0;
-          var bm = /main|\.c$/i.test(b2.name) ? 1 : 0;
-          return am - bm;
-        });
-        ordered.forEach(function (f) { addTab(f.name, f.code); });
-      } else {
-        addTab(s.name, s.code);
-      }
-      if (gengoMode === 'c') gengoCRunCheck();
-      editor.focus();
-    });
+    b.addEventListener('click', function () { gengoCOpenSample(s); });
     box.appendChild(b);
   });
   if (!list.length) box.innerHTML = '<span class="note">このテーマのサンプルは準備中です。</span>';
@@ -1641,7 +1825,9 @@ document.querySelectorAll('[data-cpanel-head]').forEach(function (head) {
 document.getElementById('btnCCheck').addEventListener('click', function () { gengoCRunCheck(); });
 document.getElementById('btnCFix').addEventListener('click', function () {
   var before = editor.value;
-  var r = gengoWithFormat(gengoCFix(before), 'c');
+  var tabName = gengoCCurrentTabName();
+  var nonC = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(before, tabName) : null;
+  var r = nonC ? gengoCFix(before, tabName) : gengoWithFormat(gengoCFix(before, tabName), 'c');
   if (r.code !== before) {
     pushHistory(before);
     editor.value = r.code;
@@ -1660,8 +1846,16 @@ document.getElementById('btnCFix').addEventListener('click', function () {
 document.getElementById('btnCExplain').addEventListener('click', function () {
   var before = editor.value;
   if (!before.trim()) return;
-  var after = gengoCBuildExplained(before);
-  if (after === before) return;
+  var after = gengoCBuildExplained(before, gengoCCurrentTabName());
+  if (after === before) {
+    var nonC2 = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(before, gengoCCurrentTabName()) : null;
+    if (nonC2) {
+      fixLogBox.style.display = 'block';
+      fixLogBox.innerHTML = 'ℹ これは' + (nonC2 === 'makefile' ? ' Makefile' : 'シェルスクリプト') +
+        'なので、C の解説コメントは付けませんでした。';
+    }
+    return;
+  }
   pushHistory(before);
   editor.value = after;
   pushHistory(after);
@@ -1670,7 +1864,7 @@ document.getElementById('btnCExplain').addEventListener('click', function () {
   editor.focus();
 });
 document.getElementById('btnCSave').addEventListener('click', function () { document.getElementById('btnSave').click(); });
-document.getElementById('btnCOpen').addEventListener('click', function () { document.getElementById('btnOpen').click(); });
+document.getElementById('btnCOpen').addEventListener('click', function () { gengoCFileInput.click(); });
 document.getElementById('btnCWrap').addEventListener('click', function () {
   document.getElementById('btnWrap').click();
   document.getElementById('btnCWrap').textContent = document.getElementById('btnWrap').textContent;
@@ -1678,11 +1872,22 @@ document.getElementById('btnCWrap').addEventListener('click', function () {
 document.getElementById('btnCUndo').addEventListener('click', function () { document.getElementById('btnUndo').click(); });
 document.getElementById('btnCRedo').addEventListener('click', function () { document.getElementById('btnRedo').click(); });
 document.getElementById('btnCReset').addEventListener('click', function () { document.getElementById('btnReset').click(); });
-document.getElementById('cChapSelect').addEventListener('change', gengoRenderSampleList);
+document.getElementById('cChapSelect').addEventListener('change', function () {
+  var search = document.getElementById('cSampleSearch');
+  if (search) search.value = '';
+  gengoRenderSampleList();
+});
+(function () {
+  var search = document.getElementById('cSampleSearch');
+  if (search) search.addEventListener('input', function () {
+    gengoCSampleShown = window.GengoSampleSearch.PAGE_SIZE;
+    gengoRenderSampleList();
+  });
+})();
 document.getElementById('btnH8Gen').addEventListener('click', function () {
   var port = document.getElementById('h8Port').value || 'P3';
   var bit = parseInt(document.getElementById('h8Bit').value, 10) || 0;
-  addTab('h8_led_' + port.toLowerCase() + '_' + bit, gengoCGenerateH8(port, bit));
+  gengoCOpenOrAddTab('h8_led_' + port.toLowerCase() + '_' + bit, gengoCGenerateH8(port, bit), true);
   if (gengoMode === 'c') gengoCRunCheck();
   
 

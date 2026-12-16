@@ -1,6 +1,12 @@
 
 
-function gengoCFix(code) {
+function gengoCFix(code, tabName) {
+  var nonC = (typeof gengoCDetectNonC === 'function') ? gengoCDetectNonC(code, tabName) : null;
+  if (nonC) {
+    return { code: code, log: [(nonC === 'makefile'
+      ? 'これは Makefile なので、C の自動訂正は行いませんでした（レシピ行の先頭のタブや「gcc -o」などが壊れてしまうためです）。'
+      : 'これはシェルスクリプトなので、C の自動訂正は行いませんでした（「gcc -o」などが壊れてしまうためです）。')] };
+  }
   var log = [];
   var out = '', state = 'code', fwCount = 0;
   var src = code;
@@ -155,7 +161,8 @@ function gengoCExplainLine(t, raw, nextStartsBrace) {
   return null;
 }
 
-function gengoCBuildExplained(code) {
+function gengoCBuildExplained(code, tabName) {
+  if (typeof gengoCDetectNonC === 'function' && gengoCDetectNonC(code, tabName)) return code;
   var lines = code.split('\n').filter(function (l) { return !/^\s*\/\/ 📖/.test(l); });
   var scan = gengoCScan(lines.join('\n'));
   var skel = scan.skelLines;

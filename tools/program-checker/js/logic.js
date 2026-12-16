@@ -43,11 +43,135 @@ function codeOnlyLines(code) {
   return chars.join('').split('\n');
 }
 
+// Per-line facts from a real scan (strings/comments understood):
+// commentCol = column where a real comment starts (-1 = none),
+// startsInString / endsInString = line begins/ends inside a string.
+// Auto-correct uses these so it never rewrites string/comment interiors.
+function pythonLineInfo(code) {
+  const lines = code.split('\n');
+  const info = lines.map(() => ({ commentCol: -1, startsInString: false, endsInString: false }));
+  let i = 0, line = 0, lineStart = 0, state = null;
+  while (i < code.length) {
+    const c = code[i], three = code.substr(i, 3);
+    if (c === '\n') {
+      if (state && state !== 'comment') info[line].endsInString = true;
+      if (state === 'comment' || state === "'" || state === '"') state = null;
+      line++; i++; lineStart = i;
+      if (state && info[line]) info[line].startsInString = true;
+      continue;
+    }
+    if (state === 'comment') { i++; continue; }
+    if (state === "'''" || state === '"""') {
+      if (c === '\\') { i += 2; continue; }
+      if (three === state) { state = null; i += 3; continue; }
+      i++; continue;
+    }
+    if (state === "'" || state === '"') {
+      if (c === '\\') { i += 2; continue; }
+      if (c === state) state = null;
+      i++; continue;
+    }
+    if (c === '#') { info[line].commentCol = i - lineStart; state = 'comment'; i++; continue; }
+    if (three === "'''" || three === '"""') { state = three; i += 3; continue; }
+    if (c === "'" || c === '"') { state = c; i++; continue; }
+    i++;
+  }
+  if (state && state !== 'comment' && info[line]) info[line].endsInString = true;
+  return info;
+}
+
+// Names that differ only by letter case from a defined name (X vs x).
+// Python treats them as different names, so this is a common beginner trap
+// that edit-distance suggestions miss (x and X have similarity ratio 0).
+const CASE_BUILTINS = ['print', 'input', 'len', 'range', 'int', 'float', 'str',
+  'bool', 'list', 'dict', 'set', 'tuple', 'type', 'sum', 'min', 'max', 'abs',
+  'round', 'sorted', 'enumerate', 'zip', 'open', 'True', 'False', 'None',
+  'Exception', 'ValueError', 'TypeError', 'NameError', 'IndexError', 'KeyError',
+  'AttributeError', 'RuntimeError', 'ZeroDivisionError', 'FileNotFoundError',
+  'ImportError', 'StopIteration', 'IndentationError', 'SyntaxError'];
+function caseNameFixes(code) {
+  const clines = codeOnlyLines(code);
+  const defined = new Map();
+  const addDef = (name, ln) => { if (name && !defined.has(name)) defined.set(name, ln); };
+  clines.forEach((cl, idx) => {
+    const ln = idx + 1;
+    let m;
+    if ((m = cl.match(/^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)/))) addDef(m[1], ln);
+    if ((m = cl.match(/^\s*import\s+(.+)$/))) {
+      m[1].split(',').forEach(part => {
+        const mm = part.trim().match(/^([\w.]+)(?:\s+as\s+([A-Za-z_]\w*))?/);
+        if (mm) addDef(mm[2] || mm[1].split('.')[0], ln);
+      });
+    }
+    if ((m = cl.match(/^\s*from\s+[\w.]+\s+import\s+(.+)$/))) {
+      m[1].replace(/[()]/g, '').split(',').forEach(part => {
+        const mm = part.trim().match(/^([A-Za-z_]\w*)(?:\s+as\s+([A-Za-z_]\w*))?/);
+        if (mm && mm[1] !== '*') addDef(mm[2] || mm[1], ln);
+      });
+    }
+    if ((m = cl.match(/^\s*([A-Za-z_][\w\s,]*?)\s*(?::[^=]+)?=(?!=)/)) &&
+        !/^\s*(if|elif|while|return)\b/.test(cl)) {
+      m[1].split(',').forEach(n => addDef(n.trim(), ln));
+    }
+    const forM = cl.match(/\bfor\s+([A-Za-z_][\w\s,]*?)\s+in\b/);
+    if (forM) forM[1].split(',').forEach(n => addDef(n.trim(), ln));
+    let am;
+    const asRe = /\bas\s+([A-Za-z_]\w*)/g;
+    while ((am = asRe.exec(cl))) addDef(am[1], ln);
+    const walRe = /([A-Za-z_]\w*)\s*:=/g;
+    while ((am = walRe.exec(cl))) addDef(am[1], ln);
+    const defM = cl.match(/^\s*(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(([^)]*)\)/);
+    if (defM) defM[1].split(',').forEach(param => {
+      const pm = param.trim().match(/^\*{0,2}([A-Za-z_]\w*)/);
+      if (pm) addDef(pm[1], ln);
+    });
+    const lamM = cl.match(/\blambda\s+([^:]*):/);
+    if (lamM) lamM[1].split(',').forEach(param => {
+      const pm = param.trim().match(/^\*{0,2}([A-Za-z_]\w*)/);
+      if (pm) addDef(pm[1], ln);
+    });
+  });
+  const byLower = new Map();
+  defined.forEach((ln, name) => {
+    const key = name.toLowerCase();
+    if (!byLower.has(key)) byLower.set(key, []);
+    byLower.get(key).push(name);
+  });
+  CASE_BUILTINS.forEach(name => {
+    const key = name.toLowerCase();
+    if (!byLower.has(key)) byLower.set(key, [name]);
+  });
+  const keywords = new Set(['if', 'elif', 'else', 'for', 'while', 'def', 'class',
+    'return', 'import', 'from', 'as', 'with', 'try', 'except', 'finally', 'pass',
+    'break', 'continue', 'raise', 'lambda', 'and', 'or', 'not', 'in', 'is',
+    'global', 'nonlocal', 'assert', 'del', 'yield', 'await', 'async', 'match', 'case']);
+  const fixes = [];
+  const seen = new Set();
+  clines.forEach((cl, idx) => {
+    const re = /[A-Za-z_]\w*/g;
+    let m;
+    while ((m = re.exec(cl))) {
+      const name = m[0];
+      if (defined.has(name) || keywords.has(name) || seen.has(name)) continue;
+      if (cl[m.index - 1] === '.') continue;
+      const after = cl.slice(m.index + name.length);
+      if (/^\s*=(?!=)/.test(after) && /[(,]/.test(cl.slice(0, m.index))) continue;
+      const cands = (byLower.get(name.toLowerCase()) || []).filter(c => c !== name);
+      if (cands.length === 1) {
+        seen.add(name);
+        fixes.push({ name, suggestion: cands[0], line: idx + 1 });
+      }
+    }
+  });
+  return fixes;
+}
+
 function staticChecks(code) {
   const issues = [];
   const lines = code.split('\n');
   const clines = codeOnlyLines(code);
   const push = (line, level, kind, title, hint) => issues.push({ line, level, kind, title, hint });
+  const lineInfo = pythonLineInfo(code);
 
   lines.forEach((raw, idx) => {
     const no = idx + 1, cl = clines[idx] || '';
@@ -59,7 +183,7 @@ function staticChecks(code) {
     
     
     const lead = (raw.match(/^[ \t]*/) || [''])[0];
-    if (lead.includes('\t')) {
+    if (lead.includes('\t') && !lineInfo[idx].startsInString) {
       push(no, 'warn', 'tab', 'インデント（字下げ）にタブが使われています',
         'タブとスペースが混ざると「インデントがそろっていない」エラーになります。スペース4つにそろえるのがおすすめです。「自動訂正」で直せます。');
     }
@@ -75,7 +199,7 @@ function staticChecks(code) {
         '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。条件の中では <code>==</code> を使いましょう。「自動訂正」で直せます。');
     }
     
-    if (/^\s*print\s+[^(\s=]/.test(raw)) {
+    if (/^\s*print\s+[^(\s=]/.test(raw) && !lineInfo[idx].startsInString) {
       push(no, 'warn', 'print2', 'print にカッコ ( ) がありません',
         '今のPythonでは <code>print(表示したいもの)</code> のようにカッコが必要です。「自動訂正」で付けられます。');
     }
@@ -109,6 +233,12 @@ function staticChecks(code) {
       '開いたカッコは必ず閉じましょう。行の終わりに足りない分の閉じカッコを付けます。');
   }
   
+  for (const f of caseNameFixes(code)) {
+    push(f.line, 'err', 'name',
+      '「' + f.name + '」という名前は定義されていません（大文字・小文字違い？）',
+      'もしかして「' + f.suggestion + '」ですか？ Pythonでは大文字と小文字は別の名前として扱われます。「' +
+      f.suggestion + '」と「' + f.name + '」は違う名前です。「自動訂正」で「' + f.suggestion + '」に直せます。');
+  }
   if (typeof gengoPunctIssues === 'function') {
     for (const pi of gengoPunctIssues(code, 'python')) {
       if (!issues.some(i => i.line === pi.line && i.kind === pi.kind)) issues.push(pi);
@@ -188,48 +318,57 @@ function fixSmartQuotes(code) {
 function autoFix(code) {
   const log = [];
   let cur = code;
-  
+
   if (typeof gengoPunctFix === 'function') {
     const pr = gengoPunctFix(cur, 'python');
     if (pr.code !== cur) { cur = pr.code; for (const l of pr.log) log.push(l); }
   }
-  
+
   let r = convertZenkaku(cur);
   if (r.count) { log.push('全角文字を半角に直しました（' + r.count + '文字）'); cur = r.code; }
-  
+
   r = fixSmartQuotes(cur);
   if (r.count) { log.push('曲がった引用符を半角に直しました（' + r.count + '文字）'); cur = r.code; }
-  
+
+  // Case-only name mistakes (X defined, x used): rename the uses.
   {
+    const fixes = caseNameFixes(cur);
+    if (fixes.length) {
+      const applied = applyNameFixes(cur, fixes);
+      if (applied.code !== cur) { cur = applied.code; for (const l of applied.log) log.push(l); }
+    }
+  }
+
+  // Leading tabs -> spaces. Lines starting inside a multi-line string are
+  // string content and must not be touched.
+  {
+    const info = pythonLineInfo(cur);
     const lines = cur.split('\n');
     let n = 0;
-    const fixed = lines.map(ln => {
+    const fixed = lines.map((ln, idx) => {
+      if (info[idx] && info[idx].startsInString) return ln;
       const m = ln.match(/^[ \t]*/);
       if (m && m[0].includes('\t')) { n++; return m[0].replace(/\t/g, '    ') + ln.slice(m[0].length); }
       return ln;
     });
     if (n) { log.push('インデントのタブをスペース4つに直しました（' + n + '行）'); cur = fixed.join('\n'); }
   }
-  
+
   {
     const issues = staticChecks(cur);
     const lines = cur.split('\n');
+    const clines = codeOnlyLines(cur);
+    const info = pythonLineInfo(cur);
     const done = new Set();
     for (const iss of issues) {
       const key = iss.kind + '@' + iss.line;
       if (done.has(key)) continue;
       const i = iss.line - 1;
       if (i < 0 || i >= lines.length) continue;
+      if (info[i].endsInString) continue; // never edit inside an open string
+      const cut = info[i].commentCol; // real comment start, -1 = none
       if (iss.kind === 'colon') {
-        
         const line = lines[i];
-        let cut = -1, q = null;
-        for (let k = 0; k < line.length; k++) {
-          const c = line[k];
-          if (q) { if (c === '\\') k++; else if (c === q) q = null; }
-          else if (c === "'" || c === '"') q = c;
-          else if (c === '#') { cut = k; break; }
-        }
         if (cut >= 0) {
           const head = line.slice(0, cut);
           const trimmed = head.trimEnd();
@@ -240,24 +379,42 @@ function autoFix(code) {
         log.push(iss.line + '行目：コロン「:」を付けました');
         done.add(key);
       } else if (iss.kind === 'assign') {
-        const before = lines[i];
-        const after = before.replace(/(^|[^=!<>+\-*\/%&|:])=([^=]|$)/, '$1==$2');
-        if (after !== before) { lines[i] = after; log.push(iss.line + '行目：条件の「=」を「==」に直しました'); done.add(key); }
+        // Find the '=' on the masked line so one inside a string/comment
+        // is never the one rewritten.
+        const cl = clines[i] || '';
+        const m = cl.match(/(^|[^=!<>+\-*\/%&|:])=([^=]|$)/);
+        if (m) {
+          const pos = m.index + m[1].length;
+          if (lines[i][pos] === '=') {
+            lines[i] = lines[i].slice(0, pos) + '==' + lines[i].slice(pos + 1);
+            log.push(iss.line + '行目：条件の「=」を「==」に直しました');
+            done.add(key);
+          }
+        }
       } else if (iss.kind === 'print2') {
-        const m = lines[i].match(/^(\s*)print\s+(.+?)\s*$/);
-        if (m) { lines[i] = m[1] + 'print(' + m[2] + ')'; log.push(iss.line + '行目：print にカッコを付けました'); done.add(key); }
+        const line = lines[i];
+        const head = cut >= 0 ? line.slice(0, cut) : line;
+        const tail = cut >= 0 ? '  ' + line.slice(cut) : '';
+        const m = head.match(/^(\s*)print\s+(.+?)\s*$/);
+        if (m) {
+          lines[i] = m[1] + 'print(' + m[2] + ')' + tail;
+          log.push(iss.line + '行目：print にカッコを付けました');
+          done.add(key);
+        }
       }
     }
     cur = lines.join('\n');
   }
-  
-  
-  
+
+  // Missing closing brackets: append before any trailing comment, and
+  // never on a line that ends inside a string.
   {
     const lines = cur.split('\n');
     const clines = codeOnlyLines(cur);
+    const info = pythonLineInfo(cur);
     let changed = false;
     for (let i = 0; i < lines.length; i++) {
+      if (info[i].endsInString || info[i].startsInString) continue;
       const cl = clines[i] || '';
       if (/[,+\-*/=([{:]\s*$/.test(cl.trimEnd())) continue;
       const count = ch => cl.split(ch).length - 1;
@@ -267,12 +424,42 @@ function autoFix(code) {
       if (lackBracket > 0 && lackBracket <= 3) add += ']'.repeat(lackBracket);
       if (lackParen > 0 && lackParen <= 3) add += ')'.repeat(lackParen);
       if (add) {
-        lines[i] = lines[i].trimEnd() + add;
+        const cut = info[i].commentCol;
+        if (cut >= 0) {
+          const head = lines[i].slice(0, cut).trimEnd();
+          lines[i] = head + add + '  ' + lines[i].slice(cut);
+        } else {
+          lines[i] = lines[i].trimEnd() + add;
+        }
         log.push((i + 1) + '行目：閉じカッコ「' + add + '」を付けました');
         changed = true;
       }
     }
     if (changed) cur = lines.join('\n');
+  }
+
+  // Inline-comment spacing (PEP 8 E261/E262): at least 2 spaces before a
+  // real comment, 1 space after '#'. String interiors are never touched
+  // because the comment position comes from the scanner.
+  {
+    const info = pythonLineInfo(cur);
+    const lines = cur.split('\n');
+    let n = 0;
+    lines.forEach((line, idx) => {
+      const cut = info[idx].commentCol;
+      if (cut < 0) return;
+      let out = line;
+      const before = out.slice(0, cut);
+      if (before.trim() !== '' && /[ \t]*$/.exec(before)[0].length < 2)
+        out = before.replace(/[ \t]*$/, '  ') + out.slice(cut);
+      const hashPos = out.indexOf('#', before.replace(/[ \t]*$/, '').length);
+      const after = out.slice(hashPos + 1);
+      if (after !== '' && after[0] !== ' ' && after[0] !== '\t' &&
+          after[0] !== '#' && after[0] !== '!' && !/^-{2,}/.test(after))
+        out = out.slice(0, hashPos + 1) + ' ' + after;
+      if (out !== line) { lines[idx] = out; n++; }
+    });
+    if (n) { log.push('コメントの前後の空白をそろえました（' + n + '行）'); cur = lines.join('\n'); }
   }
   return { code: cur, log };
 }
@@ -487,8 +674,14 @@ function genUnsupported(text) {
   L.push('# この内容は、型紙方式の自動作成では対応していません');
   L.push('print("この内容は、型紙方式の自動作成では対応していません。")');
   L.push('print("概要の言い方を変えるか、下の対応種類の中から選んで試してください。")');
-  L.push('print("対応している種類：天気（予報・過去）／郵便番号（日米）／緯度経度→住所／為替／暗号資産／証券／祝日（日本・世界）／地震／本／調べ物／時刻／ISS／猫／犬／ポケモン／アニメ／レシピ／英単語／名前推定／QRコード／仮の人物")');
-  return { code: L.join('\n'), summary: '対応していない内容です（案内を表示するプログラムを作成しました）' };
+  L.push('print("対応しているのは次の26種類です：")');
+  L.push('print("1.天気予報 2.過去の天気 3.郵便番号（日本） 4.郵便番号（米国） 5.緯度経度→住所")');
+  L.push('print("6.為替 7.為替履歴 8.暗号資産 9.証券（株価） 10.株価テクニカル分析")');
+  L.push('print("11.祝日（日本） 12.祝日（世界） 13.地震 14.本の検索 15.調べ物（Wikipedia）")');
+  L.push('print("16.時刻 17.ISSの位置 18.猫の豆知識 19.犬の画像 20.ポケモン")');
+  L.push('print("21.アニメ検索 22.レシピ 23.英単語 24.名前から年齢・性別推定 25.QRコード 26.仮の人物データ")');
+  L.push('print("例：「宇都宮の3日間の天気予報」「100ドルを円に換算して」「郵便番号 320-0851 の住所」")');
+  return { code: L.join('\n'), summary: '⚠ この内容は自動作成の対応26種類に当てはまらないため、天気予報など別のプログラムは作らず、対応種類の案内を表示するプログラムを作成しました' };
 }
 
 function genWeather(text) {
@@ -1768,9 +1961,9 @@ function generateProgram(text) {
   if (/ダミー|仮の人物|架空の人物|ランダムな人|サンプル人物/.test(text)) return genRandomUser(text);
   if (/書籍|小説|著者|の本|本を検索/.test(text)) return genBook(text);
   if (/時刻|何時|時計/.test(text)) return genTime(text);
-  if (/天気|予報/.test(text)) return genWeather(text);
+  if (/天気|予報|気温|気候/.test(text)) return genWeather(text);
   if (/とは|調べ|ウィキ|wikipedia|意味/i.test(text)) return genWiki(text);
-  return genWeather(text);
+  return genUnsupported(text);
 }
 
 function applyNameFixes(code, fixes) {
@@ -1783,6 +1976,12 @@ function applyNameFixes(code, fixes) {
     let count = 0, out = '', last = 0, m;
     while ((m = re.exec(cur)) !== null) {
       if (!mask[m.index]) continue;
+      if (cur[m.index - 1] === '.') continue; // attribute name
+      const afterName = cur.slice(m.index + f.name.length);
+      const beforeName = cur.slice(0, m.index);
+      if (/^\s*=(?!=)/.test(afterName) && /[(,]/.test(beforeName) &&
+          !/[\n;]/.test(beforeName.slice(Math.max(beforeName.lastIndexOf('('), beforeName.lastIndexOf(',')))))
+        continue; // keyword argument name
       out += cur.slice(last, m.index) + f.suggestion;
       last = m.index + f.name.length;
       count++;

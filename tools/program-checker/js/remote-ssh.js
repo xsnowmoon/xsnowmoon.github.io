@@ -41,35 +41,76 @@
     return f.replace(/[\\/:*?"<>|]/g, '_');
   }
 
-  function buildCommands(profile, fileName) {
+  // ファイル名（またはモード）から、リモート側の実行コマンドを作る。
+  // file はリモート上での相対パスとして引用済みの形で渡す。
+  function runCommandFor(fileName, lang) {
+    var file = safeFileName(fileName);
+    var q = shQuote(file);
+    var ext = (file.match(/\.([A-Za-z0-9]+)$/) || [])[1];
+    ext = ext ? ext.toLowerCase() : '';
+    var byLang = {
+      python: 'python3 ' + q,
+      c: 'gcc -Wall -o ' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out') + ' ' + q +
+        ' && ./' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out'),
+      kotlin: 'kotlinc ' + q + ' -include-runtime -d app.jar && java -jar app.jar',
+      web: 'python3 -m http.server 8000  # ブラウザで http://<ホスト>:8000/' + file + ' を開く（Ctrl+Cで終了）'
+    };
+    if (lang && byLang[lang]) return byLang[lang];
+    switch (ext) {
+      case 'py': return 'python3 ' + q;
+      case 'c': return byLang.c;
+      case 'cpp': case 'cc': case 'cxx':
+        return 'g++ -Wall -o ' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out') + ' ' + q +
+          ' && ./' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out');
+      case 'kt': return byLang.kotlin;
+      case 'kts': return 'kotlinc -script ' + q;
+      case 'js': case 'mjs': return 'node ' + q;
+      case 'sh': case 'bash': return 'bash ' + q;
+      case 'rb': return 'ruby ' + q;
+      case 'pl': return 'perl ' + q;
+      case 'php': return 'php ' + q;
+      case 'go': return 'go run ' + q;
+      case 'rs': return 'rustc ' + q + ' -o ' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out') +
+        ' && ./' + shQuote(file.replace(/\.[^.]+$/, '') || 'a.out');
+      case 'java': return 'javac ' + q + ' && java ' + shQuote(file.replace(/\.[^.]+$/, ''));
+      case 'html': case 'htm': return byLang.web;
+      default: return '# 実行方法はファイルの種類に合わせて書いてください（例: python3 ' + q + '）';
+    }
+  }
+
+  // コマンドだけを返す。~/.ssh/config の断片は含めない
+  // （ターミナルに貼ると config 行がエラーになるため。設定は buildConfig / 保存ボタンで別に渡す）。
+  function buildCommands(profile, fileName, lang) {
     var p = normalize(profile);
     var file = safeFileName(fileName);
     var target = p.user + '@' + p.host;
     var sshOpts = (p.keyPath ? ' -i ' + shQuote(p.keyPath) : '') + (p.port !== 22 ? ' -p ' + p.port : '');
     var scpOpts = (p.keyPath ? ' -i ' + shQuote(p.keyPath) : '') + (p.port !== 22 ? ' -P ' + p.port : '');
     var dir = p.remoteDir.replace(/\/+$/, '');
-    var remoteFile = dir + '/' + shQuote(file);
+    // 空白入りファイル名でも壊れないよう、リモート側パス全体を1つの引数として引用する
+    var remoteDest = shQuote(target + ':' + dir + '/');
+    var remoteFile = shQuote(target + ':' + dir + '/' + file);
     var lines = [
       '# 接続（ターミナルで実行）',
       'ssh' + sshOpts + ' ' + target,
       '',
       '# リモートに作業フォルダを作る',
-      'ssh' + sshOpts + ' ' + target + ' ' + shQuote('mkdir -p ' + dir),
+      'ssh' + sshOpts + ' ' + target + ' ' + shQuote('mkdir -p ' + shQuote(dir)),
       '',
-      '# ファイルを送る（アップロード）',
-      'scp' + scpOpts + ' ' + shQuote(file) + ' ' + target + ':' + dir + '/',
+      '# ファイルを送る（アップロード）※送るファイルがあるフォルダで実行',
+      'scp' + scpOpts + ' ' + shQuote(file) + ' ' + remoteDest,
       '',
       '# リモートで実行する',
-      'ssh' + sshOpts + ' ' + target + ' ' + shQuote('cd ' + dir + ' && python3 ' + file),
+      'ssh' + sshOpts + ' ' + target + ' ' + shQuote('cd ' + shQuote(dir) + ' && ' + runCommandFor(file, lang)),
       '',
       '# 結果ファイルを持ち帰る（ダウンロード）',
-      'scp' + scpOpts + ' ' + target + ':' + remoteFile + ' ./',
+      'scp' + scpOpts + ' ' + remoteFile + ' ./',
       '',
       '# フォルダごと同期する（rsync）',
-      'rsync -avz' + (p.port !== 22 || p.keyPath ? ' -e ' + shQuote('ssh' + sshOpts) : '') + ' ./ ' + target + ':' + dir + '/',
+      'rsync -avz' + (p.port !== 22 || p.keyPath ? ' -e ' + shQuote('ssh' + sshOpts) : '') + ' ./ ' + remoteDest,
       '',
-      '# VS Code Remote-SSH 用 ~/.ssh/config（下のボタンで保存できます）',
-      buildConfig(p)
+      '# VS Code Remote-SSH 用の設定（~/.ssh/config）は「⬇ SSH設定を保存」ボタンで別に保存してください',
+      '# （設定行をターミナルに貼るとエラーになるため、このコマンド集には含めていません）'
     ];
     return lines.join('\n');
   }
@@ -87,7 +128,7 @@
     return lines.join('\n');
   }
 
-  var api = { buildCommands: buildCommands, buildConfig: buildConfig, validate: validate };
+  var api = { buildCommands: buildCommands, buildConfig: buildConfig, validate: validate, runCommandFor: runCommandFor, shQuote: shQuote, safeFileName: safeFileName };
   global.GengoRemoteSsh = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
@@ -125,7 +166,7 @@
     '<h3>3. VS Code Remote-SSH で接続する</h3>',
     '<ul>',
     '<li>VS Codeの拡張機能で「Remote - SSH」をインストールする</li>',
-    '<li>下のボタンで保存した設定を <code>~/.ssh/config</code> に追記する</li>',
+    '<li>下の「⬇ SSH設定を保存」ボタンで保存した設定を <code>~/.ssh/config</code> に追記する（設定行はターミナル用コマンドとは分けてあります。ターミナルに貼らないでください）</li>',
     '<li>コマンドパレット（Ctrl+Shift+P）で「Remote-SSH: Connect to Host」を選び、ホスト名を選ぶ</li>',
     '<li>接続できたら「フォルダーを開く」でリモート作業フォルダを開く</li>',
     '</ul>',
@@ -194,6 +235,47 @@
       els.status.classList.toggle('ssh-status-ok', !!msg && !isError);
     }
 
+    function currentMode() { return window.__gengoMode || 'python'; }
+    function modeExt(m) {
+      return { python: '.py', c: '.c', web: '.html', kotlin: '.kt', text: '.txt' }[m] || '.txt';
+    }
+    // 現在のタブ名＋モードから、送るファイル名の候補を作る
+    function suggestedFileName() {
+      var titleEl = document.getElementById('titleInput');
+      var base = titleEl ? String(titleEl.value || '').trim() : '';
+      var m = currentMode();
+      if (m === 'text') {
+        var st = document.getElementById('txtStatus');
+        var mm = st ? /📄\s*([^／]+)／/.exec(st.textContent || '') : null;
+        if (mm && mm[1] && mm[1] !== '（無題）') return safeFileName(mm[1].trim());
+        return 'memo.txt';
+      }
+      if (!base) base = 'main';
+      if (/\.[A-Za-z0-9]+$/.test(base)) return safeFileName(base);
+      return safeFileName(base + modeExt(m));
+    }
+    // ファイル名欄が初期値のままなら、現在のモード・タブに合わせて付け替える
+    function syncFileName() {
+      if (!els.fileName) return suggestedFileName();
+      var v = els.fileName.value.trim();
+      if (!v || v === 'main.py') {
+        var sug = suggestedFileName();
+        if (sug !== v) els.fileName.value = sug;
+        return sug;
+      }
+      return safeFileName(v);
+    }
+    function currentEditorContent() {
+      var m = currentMode();
+      if (m === 'binary') return null;
+      if (m === 'text') {
+        var ta = document.getElementById('txtEditor');
+        return ta ? ta.value : '';
+      }
+      var ed = document.getElementById('editor');
+      return ed ? ed.value : '';
+    }
+
     function update() {
       var result = validate(readForm());
       if (!result.ok) {
@@ -201,8 +283,8 @@
         setStatus(result.errors[0], true);
         return null;
       }
-      var file = els.fileName ? els.fileName.value : 'main.py';
-      if (els.commands) els.commands.textContent = buildCommands(result.profile, file);
+      var file = syncFileName();
+      if (els.commands) els.commands.textContent = buildCommands(result.profile, file, currentMode());
       setStatus('', false);
       return result.profile;
     }
@@ -254,7 +336,7 @@
       var p = update();
       if (!p) return;
       var text = els.commands ? els.commands.textContent : '';
-      function done() { setStatus('コマンドをコピーしました。ターミナルに貼り付けて実行してください', false); }
+      function done() { setStatus('コマンドだけをコピーしました（SSH設定行は含まれていません）。ターミナルに貼り付けて実行してください', false); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, function () { setStatus('コピーできませんでした。表示中のコマンドを選択してコピーしてください', true); });
       } else {
@@ -287,13 +369,29 @@
     if (btnUpload) btnUpload.addEventListener('click', function () {
       var p = update();
       if (!p) return;
-      var file = safeFileName(els.fileName ? els.fileName.value : '');
-      var scpOpts = (p.keyPath ? ' -i ' + shQuote(p.keyPath) : '') + (p.port !== 22 ? ' -P ' + p.port : '');
-      var cmd = 'scp' + scpOpts + ' ' + shQuote(file) + ' ' + p.user + '@' + p.host + ':' + p.remoteDir.replace(/\/+$/, '') + '/';
-      if (els.commands) {
-        els.commands.textContent = '# 現在のファイルを送る（ターミナルで実行）\n' + cmd + '\n\n' + buildCommands(p, file);
+      var file = syncFileName();
+      var content = currentEditorContent();
+      if (content === null) {
+        setStatus('バイナリモードの内容はこのボタンでは送れません。先に「💾 保存」でファイルにしてから、scpコマンドで送ってください', true);
+        return;
       }
-      setStatus('アップロード用コマンドを先頭に表示しました', false);
+      if (!content) {
+        setStatus('エディタが空です。送るプログラムを書いてから押してください', true);
+        return;
+      }
+      // 現在のエディタ内容を、そのファイル名で保存（ダウンロード）する。
+      // これで「手元に無いファイル名だけのscpコマンド」にならない。
+      var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = file;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (els.commands) els.commands.textContent = buildCommands(p, file, currentMode());
+      setStatus('現在のエディタ内容を「' + file + '」として保存しました。ダウンロード先のフォルダでターミナルを開き、上の「ファイルを送る」→「リモートで実行する」の順に実行してください', false);
     });
 
     refreshSelect('');

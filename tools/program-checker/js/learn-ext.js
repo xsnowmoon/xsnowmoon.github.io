@@ -476,8 +476,16 @@
     modal.innerHTML = '<div class="box"><button type="button" class="diag-btn" id="learnClose" style="float:right">✕ 閉じる</button>' +
       '<h2>📚 学習ノート・傾向分析</h2><div id="learnBody"></div></div>';
     document.body.appendChild(modal);
-    btn.addEventListener('click', function () { renderPanel(); modal.style.display = 'flex'; });
-    modal.addEventListener('click', function (e) { if (e.target === modal || e.target.id === 'learnClose') modal.style.display = 'none'; });
+    btn.addEventListener('click', function () { if (typeof window.__gengoSaveLearnNote === 'function') window.__gengoSaveLearnNote(); renderPanel(); modal.style.display = 'flex'; });
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal || e.target.id === 'learnClose') {
+        if (typeof window.__gengoSaveLearnNote === 'function') window.__gengoSaveLearnNote();
+        modal.style.display = 'none';
+      }
+    });
+    window.addEventListener('beforeunload', function () {
+      if (typeof window.__gengoSaveLearnNote === 'function') window.__gengoSaveLearnNote();
+    });
   }
   function renderPanel() {
     var body = document.getElementById('learnBody'); if (!body) return;
@@ -494,11 +502,8 @@
       html += '<h3>類似問題（苦手分野から出題）</h3><pre>' + escL(sim.q) + '</pre>' +
         '<details><summary>答えを見る</summary><p>' + escL(sim.a) + '</p></details>';
     }
-    var quiz = QUIZ[Math.floor(Math.random() * QUIZ.length)];
-    html += '<h3>理解度チェック</h3><p>' + escL(quiz.q) + '</p>' + quiz.c.map(function (c, i) {
-      return '<button type="button" class="diag-btn quiz-choice" data-ok="' + (i === quiz.a ? '1' : '0') + '">' + escL(c) + '</button> ';
-    }).join('') + '<span id="quizResult"></span>' +
-      '<p style="font-size:12px">これまでの成績：正解 ' + learn.quiz.ok + ' / 不正解 ' + learn.quiz.ng + '</p>';
+    html += '<h3>理解度チェック</h3><div id="quizBox"></div>' +
+      '<p style="font-size:12px" id="quizScore">これまでの成績：正解 ' + learn.quiz.ok + ' / 不正解 ' + learn.quiz.ng + '</p>';
     html += '<h3>エラー履歴（直近20件）</h3>';
     if (!learn.history.length) html += '<p>履歴はまだありません。</p>';
     else html += '<table><tr><th>日時</th><th>モード</th><th>内容</th></tr>' + learn.history.slice(-20).reverse().map(function (h) {
@@ -508,7 +513,7 @@
     html += '<h3>エラー学習ノート</h3><textarea id="learnNote" placeholder="間違えた理由や覚えたことを書いておきましょう（この端末に保存されます）">' + escL(learn.note) + '</textarea>' +
       '<p><button type="button" class="diag-btn" id="noteSave">💾 ノートを保存</button> ' +
       '<button type="button" class="diag-btn" id="learnClear">🗑 学習記録をすべて削除</button></p>' +
-      '<h3>実行結果から原因を探す</h3><p>実行結果欄のエラー（Traceback等）を解析します。</p>' +
+      '<h3>実行結果から原因を探す</h3><p>現在のモードの実行結果（Python／C は実行結果欄、Web はJS実行結果）を解析します。</p>' +
       '<button type="button" class="diag-btn" id="analyzeOutput">🔍 実行結果を解析</button><div id="outputAnalysis"></div>';
     body.innerHTML = html;
     function renderTerms(q) {
@@ -519,22 +524,56 @@
     }
     renderTerms('');
     document.getElementById('termSearch').addEventListener('input', function (e) { renderTerms(e.target.value.trim()); });
-    body.querySelectorAll('.quiz-choice').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var ok = b.getAttribute('data-ok') === '1';
-        if (ok) learn.quiz.ok++; else learn.quiz.ng++;
-        saveLearn(learn);
-        if (typeof window.__gengoRecordStudyDay === 'function') window.__gengoRecordStudyDay();
-        document.getElementById('quizResult').textContent = ok ? ' ✅ 正解です！' : ' ❌ 残念。正解は「' + quiz.c[quiz.a] + '」です。';
+    // 理解度チェック：1問につき1回だけ数える（同じ問題を何度押しても加算しない）
+    var quizIdx = -1;
+    function renderQuiz() {
+      var next;
+      do { next = Math.floor(Math.random() * QUIZ.length); } while (QUIZ.length > 1 && next === quizIdx);
+      quizIdx = next;
+      var quiz = QUIZ[quizIdx];
+      var answered = false;
+      var box = document.getElementById('quizBox');
+      box.innerHTML = '<p>' + escL(quiz.q) + '</p>' + quiz.c.map(function (c, i) {
+        return '<button type="button" class="diag-btn quiz-choice" data-i="' + i + '">' + escL(c) + '</button> ';
+      }).join('') + '<span id="quizResult"></span> ' +
+        '<button type="button" class="diag-btn" id="quizNext" style="display:none">次の問題 ▶</button>';
+      box.querySelectorAll('.quiz-choice').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (answered) return;
+          answered = true;
+          var ok = Number(b.getAttribute('data-i')) === quiz.a;
+          if (ok) learn.quiz.ok++; else learn.quiz.ng++;
+          saveLearn(learn);
+          if (typeof window.__gengoRecordStudyDay === 'function') window.__gengoRecordStudyDay();
+          box.querySelectorAll('.quiz-choice').forEach(function (x) { x.disabled = true; });
+          document.getElementById('quizResult').textContent = ok ? ' ✅ 正解です！' : ' ❌ 残念。正解は「' + quiz.c[quiz.a] + '」です。';
+          var score = document.getElementById('quizScore');
+          if (score) score.textContent = 'これまでの成績：正解 ' + learn.quiz.ok + ' / 不正解 ' + learn.quiz.ng;
+          document.getElementById('quizNext').style.display = '';
+        });
       });
+      document.getElementById('quizNext').addEventListener('click', renderQuiz);
+    }
+    renderQuiz();
+    // ノートは入力のたびに自動保存する（保存せず閉じても消えない）
+    var noteEl = document.getElementById('learnNote');
+    var noteTimer = null;
+    function saveNoteNow() {
+      if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; }
+      if (noteEl && learn.note !== noteEl.value) { learn.note = noteEl.value; saveLearn(learn); }
+    }
+    if (noteEl) noteEl.addEventListener('input', function () {
+      if (noteTimer) clearTimeout(noteTimer);
+      noteTimer = setTimeout(saveNoteNow, 300);
     });
+    window.__gengoSaveLearnNote = saveNoteNow;
     document.getElementById('noteSave').addEventListener('click', function () {
-      learn.note = document.getElementById('learnNote').value; saveLearn(learn);
-      alert('学習ノートを保存しました。');
+      saveNoteNow();
+      alert('学習ノートを保存しました（入力中も自動で保存されています）。');
     });
     document.getElementById('learnClear').addEventListener('click', function () {
       if (!confirm('学習記録（履歴・傾向・ノート・成績）をすべて削除しますか？')) return;
-      learn = { history: [], counts: {}, note: '', quiz: { ok: 0, ng: 0 } };
+      learn = { history: [], counts: {}, note: '', quiz: { ok: 0, ng: 0 }, prevCounts: {} };
       saveLearn(learn); renderPanel();
     });
     document.getElementById('analyzeOutput').addEventListener('click', function () {
@@ -542,40 +581,69 @@
     });
   }
   function analyzeConsole() {
-    var box = document.getElementById('console');
+    var m = mode();
+    // 実行結果の置き場所はモードで違う：Python/C は #console、Web は #webRunOutput。
+    // Kotlin には実行エンジンがないので、その旨とチェック結果の見方を案内する。
+    if (m === 'kotlin') {
+      return '<p>Kotlinモードには実行エンジンがないため、実行結果の解析はできません。' +
+        '「✔ チェックする」の指摘と、Kotlin Playground での実行結果（エラーメッセージ）を照らし合わせてください。' +
+        'よくあるのは、未定義の名前（Unresolved reference）、val への再代入（Val cannot be reassigned）、' +
+        '型の不一致（Type mismatch）です。</p>';
+    }
+    var box = document.getElementById(m === 'web' ? 'webRunOutput' : 'console');
     var text = box ? box.textContent : '';
-    if (!text.trim()) return '<p>実行結果がまだありません。先にプログラムを実行してください。</p>';
-    var html = '';
+    if (!text.trim() || /「実行する」を押すと|「JSだけ実行」を押すと/.test(text)) {
+      return '<p>実行結果がまだありません。先にプログラムを実行してください（' +
+        (m === 'web' ? 'Webモードは「JSだけ実行」の出力' : m === 'c' ? 'Cモードの実行結果' : 'Pythonの実行結果') + 'を解析します）。</p>';
+    }
+    var html = '<p style="font-size:12px">解析対象：' +
+      (m === 'web' ? 'WebモードのJS実行結果' : m === 'c' ? 'Cモードの実行結果' : 'Pythonの実行結果') + '</p>';
     var frames = [];
-    var re = /File "([^"]+)", line (\d+)(?:, in (\S+))?/g, m;
-    while ((m = re.exec(text))) frames.push(m);
+    var re = /File "([^"]+)", line (\d+)(?:, in (\S+))?/g, mm;
+    while ((mm = re.exec(text))) frames.push(mm);
     if (frames.length) {
       html += '<p><b>Tracebackの発生経路</b>（上から呼ばれた順、下が直接の発生場所）:</p><ol>' +
         frames.map(function (f) { return '<li>' + escL(f[1]) + ' の ' + f[2] + '行目' + (f[3] ? '（' + escL(f[3]) + ' の中）' : '') + '</li>'; }).join('') + '</ol>';
     }
-    var exc = /(ZeroDivisionError|NameError|TypeError|ValueError|IndexError|KeyError|AttributeError|RecursionError|SyntaxError|IndentationError|FileNotFoundError|ModuleNotFoundError)[:\s]*([^\n]*)/.exec(text);
+    var exc = /(ZeroDivisionError|NameError|TypeError|ValueError|IndexError|KeyError|AttributeError|RecursionError|SyntaxError|IndentationError|FileNotFoundError|ModuleNotFoundError|ReferenceError|RangeError)[:\s]*([^\n]*)/.exec(text);
     var hints = {
       ZeroDivisionError: '0で割っています。割る前に値が0でないか確認しましょう。',
       NameError: '定義されていない名前を使っています。綴りと定義の順序を確認しましょう。',
-      TypeError: '型が合っていません。文字列と数値の計算、引数の個数を確認しましょう。',
+      ReferenceError: '定義されていない名前を使っています（JavaScript）。綴りと、宣言（let/const）の位置を確認しましょう。',
+      RangeError: '範囲を超えています。再帰の終了条件や配列の長さを確認しましょう。',
+      TypeError: '型が合っていません。文字列と数値の計算、引数の個数、null/undefined の操作を確認しましょう。',
       ValueError: '値の内容が不適切です。int() への変換など、入力値を確認しましょう。',
       IndexError: '配列・リストの範囲外を指定しています。添字と要素数を確認しましょう。',
       KeyError: '辞書にないキーを指定しています。キーの綴りと存在確認をしましょう。',
       AttributeError: 'その型にない属性・メソッドを使っています。None になっていないかも確認しましょう。',
       RecursionError: '再帰が止まっていません。終了条件を確認しましょう。',
-      SyntaxError: '文法エラーです。指摘行と直前の行の記号を確認しましょう。',
+      SyntaxError: '文法エラーです。指摘行と直前の行の記号（カッコ・引用符・コロン／セミコロン）を確認しましょう。',
       IndentationError: 'インデントが崩れています。字下げの深さをそろえましょう。',
       FileNotFoundError: 'ファイルが見つかりません。名前と場所を確認しましょう。',
       ModuleNotFoundError: 'モジュールが見つかりません。import名の綴りを確認しましょう。'
     };
     if (exc) html += '<p><b>' + escL(exc[1]) + '</b>：' + escL(hints[exc[1]] || '') + '</p>';
-    if (/inf|nan/i.test(text)) html += '<p>⚠ 実行結果に inf / nan（無限大・非数）が含まれています。ゼロ除算や計算の発散が疑われます（実行結果の異常検査）。</p>';
-    if (!html) html = '<p>エラーらしい表示は見つかりませんでした。正常に実行できた可能性があります。</p>';
+    // JavaScript特有の言い回し
+    if (/is not defined/.test(text) && !exc) html += '<p><b>未定義の名前</b>：使っている名前が宣言されていません。綴りと宣言位置を確認しましょう。</p>';
+    if (/Cannot read propert(?:y|ies) of (?:null|undefined)/.test(text))
+      html += '<p><b>null / undefined の操作</b>：要素が見つからない（idの綴り違い）か、値が入る前に使っています。getElementById の id とHTML側を照らし合わせましょう。</p>';
+    if (/Unexpected token|Unexpected end of input/.test(text))
+      html += '<p><b>文法エラー</b>：カッコ・引用符の閉じ忘れや、記号の取り違えが疑われます。指摘箇所の直前も確認しましょう。</p>';
+    // C特有の言い回し
+    if (/segmentation fault|segfault|bus error|core dumped/i.test(text))
+      html += '<p><b>異常終了（メモリ参照の誤り）</b>：NULLや初期化していないポインタ、配列の範囲外アクセスが疑われます。ポインタの初期化と添字の範囲を確認しましょう。</p>';
+    if (/division by zero|floating point exception/i.test(text))
+      html += '<p><b>ゼロ除算</b>：0で割っています。割る前に値が0でないか確認しましょう。</p>';
+    var exitM = /(?:終了コード|exit code|exit status)[:：\s]*(-?\d+)/i.exec(text);
+    if (exitM && Number(exitM[1]) !== 0)
+      html += '<p><b>終了コード ' + escL(exitM[1]) + '</b>：正常終了ではありません。直前の出力と、return の値・異常終了の有無を確認しましょう。</p>';
+    var cLine = /([\w.]+\.[ch])[:：](\d+)[:：]/.exec(text);
+    if (cLine) html += '<p>エラー箇所の目安：' + escL(cLine[1]) + ' の ' + cLine[2] + '行目付近です。その行と直前を確認しましょう。</p>';
+    if (/\binf\b|\bnan\b/i.test(text)) html += '<p>⚠ 実行結果に inf / nan（無限大・非数）が含まれています。ゼロ除算や計算の発散が疑われます（実行結果の異常検査）。</p>';
+    if (html.indexOf('<p><b>') < 0 && !frames.length) html += '<p>エラーらしい表示は見つかりませんでした。正常に実行できた可能性があります。</p>';
     return html;
   }
 
-  
-  var lastSignature = '';
   function normalize(issues) {
     var ed = editorEl(), lines = ed ? ed.value.split('\n') : [];
     issues.forEach(function (iss) {
@@ -592,19 +660,31 @@
     });
     return issues;
   }
+  // 傾向カウントは「前回のチェックから増えた分」だけを数える。
+  // 自動チェックが何度走っても、同じ問題が残っている間は増えない。
+  // 問題が消えてから再び出たときは、あらためて1回数える。
+  learn.prevCounts = learn.prevCounts || {};
   function recordHistory(issues) {
-    if (!issues.length) return;
-    var sig = mode() + '|' + issues.map(function (i) { return i.line + ':' + i.title; }).join('|');
-    if (sig === lastSignature) return;
-    lastSignature = sig;
+    var m = mode();
+    var cur = {};
+    issues.forEach(function (i) { cur[i.category] = (cur[i.category] || 0) + 1; });
+    var prev = learn.prevCounts[m] || {};
+    var fresh = [];
+    var seenInCat = {};
+    issues.forEach(function (i) {
+      seenInCat[i.category] = (seenInCat[i.category] || 0) + 1;
+      if (seenInCat[i.category] > (prev[i.category] || 0)) fresh.push(i);
+    });
+    learn.prevCounts[m] = cur;
+    if (!fresh.length) { saveLearn(learn); return; }
     var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
     learn.history.push({
       time: now.getFullYear() + '/' + pad(now.getMonth() + 1) + '/' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()),
-      mode: mode(),
-      summary: issues.slice(0, 3).map(function (i) { return i.line + '行目 ' + i.title; }).join(' / ') + (issues.length > 3 ? ' ほか' + (issues.length - 3) + '件' : '')
+      mode: m,
+      summary: fresh.slice(0, 3).map(function (i) { return i.line + '行目 ' + i.title; }).join(' / ') + (fresh.length > 3 ? ' ほか' + (fresh.length - 3) + '件' : '')
     });
     if (learn.history.length > 200) learn.history = learn.history.slice(-200);
-    issues.forEach(function (i) { learn.counts[i.category] = (learn.counts[i.category] || 0) + 1; });
+    fresh.forEach(function (i) { learn.counts[i.category] = (learn.counts[i.category] || 0) + 1; });
     saveLearn(learn);
   }
   function enrichDom(issues) {
@@ -701,7 +781,7 @@
       if (ed && (m === 'python' || m === 'c' || m === 'web' || m === 'kotlin')) {
         try {
           extraChecks(ed.value, m).forEach(function (x) {
-            if (!all.some(function (y) { return y.line === x.line && y.title === x.title; })) all.push(x);
+            if (!all.some(function (y) { return y.line === x.line && (y.title === x.title || (x.kind && y.kind === x.kind)); })) all.push(x);
           });
         } catch (e) {}
       }
@@ -715,5 +795,5 @@
     };
   }
   ensurePanel();
-  window.__learnExt = { extraChecks: extraChecks, terms: TERMS, analyzeConsole: analyzeConsole };
+  window.__learnExt = { extraChecks: extraChecks, terms: TERMS, analyzeConsole: analyzeConsole, recordHistory: recordHistory, getLearn: function () { return learn; } };
 })();

@@ -142,7 +142,315 @@ function gengoKtLineOf(starts, idx) {
   return lo + 1;
 }
 
-function gengoKtCheck(code) {
+
+// ===== Kotlin意味チェック（未定義の名前・val再代入・型の不一致） =====
+// 文字列・コメントを伏せた骨格（skelText）に対して行う。完全なコンパイラではないため、
+// 未定義の名前は「別のファイル・親クラスにある場合は問題なし」と添えて注意として出す。
+var GENGO_KT_KNOWN = {};
+('println print readLine readln readlnOrNull listOf mutableListOf arrayListOf setOf mutableSetOf ' +
+ 'mapOf mutableMapOf hashMapOf hashSetOf arrayOf intArrayOf longArrayOf doubleArrayOf floatArrayOf ' +
+ 'booleanArrayOf charArrayOf byteArrayOf emptyList emptySet emptyMap listOfNotNull setOfNotNull ' +
+ 'TODO check checkNotNull require requireNotNull assert error repeat runBlocking launch async delay ' +
+ 'withContext coroutineScope supervisorScope flow flowOf emit collect let run apply also with lazy ' +
+ 'synchronized toString hashCode equals compareTo copy component1 component2 component3 component4 component5 ' +
+ 'true false null this super it field backing value name length size indices first last ' +
+ 'setContentView findViewById startActivity finish getString getDrawable intent resources ' +
+ 'applicationContext baseContext contentResolver layoutInflater supportFragmentManager lifecycleScope viewModelScope ' +
+ 'remember mutableStateOf derivedStateOf rememberCoroutineScope collectAsState collectAsStateWithLifecycle ' +
+ 'assertEquals assertTrue assertFalse assertNull assertNotNull assertThrows fail ' +
+ 'minOf maxOf abs sqrt pow sin cos tan floor ceil round random shuffled sorted reversed ' +
+ 'joinToString split trim uppercase lowercase replace contains startsWith endsWith substring indexOf ' +
+ 'toInt toLong toDouble toFloat toStringOrNull toIntOrNull toDoubleOrNull isEmpty isNotEmpty isBlank isNotBlank ' +
+ 'forEach map filter reduce fold sum average count any all none find firstOrNull lastOrNull getOrNull ' +
+ 'unitOf Pair Triple downTo step until to shl shr ushr and or xor inv rangeTo rangeUntil')
+ .split(/\s+/).forEach(function (w) { GENGO_KT_KNOWN[w] = true; });
+var GENGO_KT_KEYWORDS = {};
+('as break class continue do else false for fun if in interface is null object package return super ' +
+ 'this throw true try typealias typeof val var when while by catch constructor delegate dynamic field ' +
+ 'finally get import init param property receiver set setparam where actual abstract annotation companion ' +
+ 'const crossinline data enum expect external final infix inline inner internal lateinit noinline open ' +
+ 'operator out override private protected public reified sealed suspend tailrec vararg it')
+ .split(/\s+/).forEach(function (w) { GENGO_KT_KEYWORDS[w] = true; });
+
+function gengoKtCollectDecls(skelText) {
+  var declared = {}, valDecls = {}, varNames = {}, typedDecls = {}, inferredDecls = {};
+  var wildcardImport = false;
+  var m;
+  var importRe = /^[ \t]*import[ \t]+([\w.]+)(\.\*)?(?:[ \t]+as[ \t]+([A-Za-z_]\w*))?/gm;
+  while ((m = importRe.exec(skelText))) {
+    if (m[2]) wildcardImport = true;
+    var last = m[1].split('.').pop();
+    if (last) declared[last] = true;
+    if (m[3]) declared[m[3]] = true;
+  }
+  var declRe = /\b(?:class|interface|object|typealias|enum\s+class|data\s+class|sealed\s+class|sealed\s+interface|annotation\s+class|value\s+class)\s+([A-Za-z_]\w*)/g;
+  while ((m = declRe.exec(skelText))) declared[m[1]] = true;
+  var funRe = /\bfun\s+(?:<[^>]*>\s*)?(?:[A-Za-z_][\w.<>?]*\.)?([A-Za-z_]\w*)\s*\(/g;
+  while ((m = funRe.exec(skelText))) declared[m[1]] = true;
+  var typeParamRe = /\b(?:fun|class|interface)\s*<([^>]*)>/g;
+  while ((m = typeParamRe.exec(skelText))) {
+    m[1].split(',').forEach(function (part) {
+      var nm = part.trim().match(/^(?:in|out|reified)?\s*([A-Za-z_]\w*)/);
+      if (nm) declared[nm[1]] = true;
+    });
+  }
+  // val / var（型付き・型推論・分解宣言）
+  var varRe = /\b(val|var)\s+(?:\(\s*([^)]*)\)|([A-Za-z_]\w*)\s*(?::\s*([A-Za-z_][\w.]*\??))?\s*(?:=|by\b)?)/g;
+  while ((m = varRe.exec(skelText))) {
+    if (m[2]) {
+      m[2].split(',').forEach(function (part) {
+        var nm = part.trim().match(/^([A-Za-z_]\w*)/);
+        if (nm) declared[nm[1]] = true;
+      });
+      continue;
+    }
+    if (!m[3]) continue;
+    declared[m[3]] = true;
+    if (m[1] === 'val' && !(m[3] in valDecls)) valDecls[m[3]] = m.index;
+    if (m[1] === 'var') varNames[m[3]] = true;
+    if (m[4] && !(m[3] in typedDecls)) typedDecls[m[3]] = m[4];
+  }
+  // 引数（関数・コンストラクタ・catch）の名前： (名前: 型, ...) の形
+  var parenRe = /\(([^()]*)\)/g;
+  while ((m = parenRe.exec(skelText))) {
+    if (m[1].indexOf(':') < 0) continue;
+    m[1].split(',').forEach(function (part) {
+      var nm = part.trim().match(/^(?:val\s+|var\s+|vararg\s+)?([A-Za-z_]\w*)\s*:/);
+      if (nm) declared[nm[1]] = true;
+    });
+  }
+  var forRe = /\bfor\s*\(\s*(?:\(\s*([^)]*)\)|([A-Za-z_]\w*))\s+in\b/g;
+  while ((m = forRe.exec(skelText))) {
+    if (m[2]) declared[m[2]] = true;
+    if (m[1]) m[1].split(',').forEach(function (part) {
+      var nm = part.trim().match(/^([A-Za-z_]\w*)/);
+      if (nm) declared[nm[1]] = true;
+    });
+  }
+  var lambdaRe = /\{\s*([A-Za-z_][\w\s,:<>?.]*?)\s*->/g;
+  while ((m = lambdaRe.exec(skelText))) {
+    m[1].split(',').forEach(function (part) {
+      var nm = part.trim().match(/^([A-Za-z_]\w*)/);
+      if (nm) declared[nm[1]] = true;
+    });
+  }
+  return {
+    declared: declared, valDecls: valDecls, varNames: varNames,
+    typedDecls: typedDecls, wildcardImport: wildcardImport
+  };
+}
+
+function gengoKtLiteralKind(rhs) {
+  var t = String(rhs || '').trim().replace(/;$/, '').trim();
+  if (t === '""') return 'String';
+  if (t === "''") return 'Char';
+  if (t === 'true' || t === 'false') return 'Boolean';
+  if (t === 'null') return 'null';
+  if (/^-?\d[\d_]*[lL]$/.test(t)) return 'Long';
+  if (/^-?\d[\d_]*$/.test(t)) return 'Int';
+  if (/^-?(?:\d[\d_]*)?\.\d[\d_]*(?:[eE][+-]?\d+)?[fF]$/.test(t) || /^-?\d[\d_]*[eE][+-]?\d+[fF]$/.test(t)) return 'Float';
+  if (/^-?(?:\d[\d_]*)?\.\d[\d_]*(?:[eE][+-]?\d+)?$/.test(t) || /^-?\d[\d_]*[eE][+-]?\d+$/.test(t)) return 'Double';
+  return null;
+}
+// 宣言型にそのリテラルを入れられるか。判定できない型は true（指摘しない）。
+function gengoKtLiteralFits(typeName, kind) {
+  if (!kind) return true;
+  var nullable = /\?$/.test(typeName);
+  var base = typeName.replace(/\?$/, '').split('.').pop();
+  if (kind === 'null') return nullable;
+  switch (base) {
+    case 'Int': case 'Short': case 'Byte': return kind === 'Int';
+    case 'Long': return kind === 'Int' || kind === 'Long';
+    case 'Double': return kind === 'Double';
+    case 'Float': return kind === 'Float';
+    case 'String': return kind === 'String';
+    case 'Char': return kind === 'Char';
+    case 'Boolean': return kind === 'Boolean';
+    default: return true;
+  }
+}
+function gengoKtKindLabel(kind) {
+  return { Int: '整数', Long: 'Longの整数（末尾L）', Double: '小数（Double）', Float: 'Floatの小数（末尾f）',
+    String: '文字列', Char: '1文字（Char）', Boolean: '真偽値（true/false）', null: 'null' }[kind] || kind;
+}
+
+function gengoKtSemanticIssues(skelLines, skelText, starts, otherSkelText) {
+  var issues = [];
+  var info = gengoKtCollectDecls(skelText);
+  var declared = info.declared;
+  if (otherSkelText) {
+    var other = gengoKtCollectDecls(otherSkelText);
+    Object.keys(other.declared).forEach(function (k) { declared[k] = true; });
+    if (other.wildcardImport) info.wildcardImport = true;
+  }
+  var m;
+  // カッコの深さ（名前付き引数の判定用）
+  var depthAt = new Array(skelText.length + 1);
+  var depth = 0;
+  for (var di = 0; di < skelText.length; di++) {
+    depthAt[di] = depth;
+    if (skelText[di] === '(') depth++;
+    else if (skelText[di] === ')') depth = Math.max(0, depth - 1);
+  }
+  depthAt[skelText.length] = depth;
+  function prevNonSpace(idx) {
+    var j = idx - 1;
+    while (j >= 0 && /\s/.test(skelText[j])) j--;
+    return j >= 0 ? skelText[j] : '';
+  }
+  function nextNonSpace(idx) {
+    var j = idx;
+    while (j < skelText.length && /\s/.test(skelText[j])) j++;
+    return j < skelText.length ? skelText[j] : '';
+  }
+
+  // ---- val への再代入 ----
+  Object.keys(info.valDecls).forEach(function (name) {
+    if (info.varNames[name]) return; // 同名の var がある場合はシャドーイングの可能性があり指摘しない
+    var re = new RegExp('\\b' + name + '\\s*(\\+\\+|--|\\+=|-=|\\*=|\\/=|%=|=(?![=>]))', 'g');
+    var mm;
+    while ((mm = re.exec(skelText))) {
+      var before = skelText.slice(Math.max(0, mm.index - 60), mm.index);
+      if (/\b(?:val|var)\s+$/.test(before)) continue; // 宣言そのもの（val x = ...）
+      if (prevNonSpace(mm.index) === '.') continue; // プロパティ
+      if (mm[1] === '=' && depthAt[mm.index] > 0 && (prevNonSpace(mm.index) === '(' || prevNonSpace(mm.index) === ',')) continue; // 名前付き引数
+      issues.push({
+        line: gengoKtLineOf(starts, mm.index), level: 'err', kind: 'kt-val-reassign',
+        title: 'val「' + name + '」に再代入しています',
+        hint: 'val は読み取り専用で、あとから値を変えられません。値を変えたいなら宣言を var に変えてください。変えない値は val のままが安全です。'
+      });
+      break;
+    }
+    var preRe = new RegExp('(\\+\\+|--)\\s*' + name + '\\b', 'g');
+    if (preRe.test(skelText) && !issues.some(function (x) { return x.kind === 'kt-val-reassign' && x.title.indexOf(name) >= 0; })) {
+      issues.push({
+        line: gengoKtLineOf(starts, preRe.lastIndex), level: 'err', kind: 'kt-val-reassign',
+        title: 'val「' + name + '」に再代入しています',
+        hint: 'val は読み取り専用で、++ / -- でも値を変えられません。値を変えたいなら宣言を var に変えてください。'
+      });
+    }
+  });
+
+  // ---- 型の不一致（宣言時・再代入時・return時） ----
+  var declInitRe = /\b(val|var)\s+([A-Za-z_]\w*)\s*:\s*([A-Za-z_][\w.]*\??)\s*=\s*([^\n;]+)/g;
+  while ((m = declInitRe.exec(skelText))) {
+    var kind = gengoKtLiteralKind(m[4]);
+    if (kind && !gengoKtLiteralFits(m[3], kind)) {
+      issues.push({
+        line: gengoKtLineOf(starts, m.index), level: 'err', kind: 'kt-type-mismatch',
+        title: '型が合いません（' + m[2] + ' は ' + m[3] + ' 型なのに、' + gengoKtKindLabel(kind) + 'を入れています）',
+        hint: 'Kotlin では宣言した型と違う型の値は入れられません。型を値に合わせるか、値を ' + m[3].replace(/\?$/, '') +
+          ' 型に変換してください（例：数値なら toInt() / toDouble()、文字列なら toString()）。null を入れたい場合は型に ? を付けます。'
+      });
+    }
+  }
+  // 型推論された var への、違う型のリテラルの再代入
+  var inferRe = /\bvar\s+([A-Za-z_]\w*)\s*=\s*([^\n;]+)/g;
+  var inferred = {};
+  while ((m = inferRe.exec(skelText))) {
+    var k0 = gengoKtLiteralKind(m[2]);
+    if (k0 && !(m[1] in inferred)) inferred[m[1]] = k0;
+  }
+  Object.keys(inferred).forEach(function (name) {
+    var re2 = new RegExp('^\\s*' + name + '\\s*=\\s*([^\\n;]+)', 'gm');
+    var mm2;
+    while ((mm2 = re2.exec(skelText))) {
+      var k1 = gengoKtLiteralKind(mm2[1]);
+      if (!k1) continue;
+      var fits = (inferred[name] === 'Long' && (k1 === 'Int' || k1 === 'Long'))
+        ? false // Int を Long 変数へは暗黙変換されない
+        : k1 === inferred[name];
+      if (inferred[name] === 'Long' && k1 === 'Long') fits = true;
+      if (!fits) {
+        issues.push({
+          line: gengoKtLineOf(starts, mm2.index), level: 'err', kind: 'kt-type-mismatch',
+          title: '型が合いません（' + name + ' は ' + inferred[name] + ' 型なのに、' + gengoKtKindLabel(k1) + 'を入れています）',
+          hint: '最初に入れた値で型が決まっています（型推論）。あとから違う型の値は入れられません。変換するか、別の変数を使ってください。'
+        });
+        break;
+      }
+    }
+  });
+  // 型付き var への再代入
+  Object.keys(info.typedDecls).forEach(function (name) {
+    if (!(name in info.varNames)) return;
+    var re3 = new RegExp('^\\s*' + name + '\\s*=\\s*([^\\n;]+)', 'gm');
+    var mm3;
+    while ((mm3 = re3.exec(skelText))) {
+      var k2 = gengoKtLiteralKind(mm3[1]);
+      if (k2 && !gengoKtLiteralFits(info.typedDecls[name], k2)) {
+        issues.push({
+          line: gengoKtLineOf(starts, mm3.index), level: 'err', kind: 'kt-type-mismatch',
+          title: '型が合いません（' + name + ' は ' + info.typedDecls[name] + ' 型なのに、' + gengoKtKindLabel(k2) + 'を入れています）',
+          hint: '宣言した型と違う型の値は入れられません。値を変換するか、宣言の型を見直してください。'
+        });
+        break;
+      }
+    }
+  });
+  // return の型
+  var funRetRe = /\bfun\s+(?:[A-Za-z_][\w.<>?]*\.)?([A-Za-z_]\w*)\s*\([^)]*\)\s*:\s*([A-Za-z_][\w.]*\??)/g;
+  while ((m = funRetRe.exec(skelText))) {
+    var rest = skelText.slice(m.index, m.index + 2000);
+    var nextFun = rest.slice(10).search(/\bfun\s/);
+    if (nextFun >= 0) rest = rest.slice(0, nextFun + 10);
+    var rm = /\breturn\s+([^\n;}]+)/.exec(rest);
+    if (rm) {
+      var rk = gengoKtLiteralKind(rm[1]);
+      if (rk && !gengoKtLiteralFits(m[2], rk)) {
+        issues.push({
+          line: gengoKtLineOf(starts, m.index + rm.index), level: 'err', kind: 'kt-return-type',
+          title: '関数「' + m[1] + '」の戻り値の型（' + m[2] + '）と return の値が合いません',
+          hint: '宣言した戻り値の型と、実際に return する値の型をそろえてください。'
+        });
+      }
+    }
+  }
+
+  // ---- 未定義の名前 ----
+  if (!info.wildcardImport) {
+    var reported = {};
+    var tokenRe = /[A-Za-z_]\w*/g;
+    var tm;
+    while ((tm = tokenRe.exec(skelText))) {
+      var name2 = tm[0];
+      if (reported[name2] || declared[name2] || GENGO_KT_KNOWN[name2] || GENGO_KT_KEYWORDS[name2]) continue;
+      if (/^[A-Z]/.test(name2)) continue; // 型・クラス名は対象外（import先の型が多い）
+      var prev = prevNonSpace(tm.index);
+      if (prev === '.' || prev === '@') continue; // メンバー・アノテーション
+      if (skelText.slice(Math.max(0, tm.index - 2), tm.index) === '::') continue;
+      var afterIdx = tm.index + name2.length;
+      var nxt = nextNonSpace(afterIdx);
+      if (nxt === '@') continue; // ラベル
+      // 名前付き引数 name = value
+      if (nxt === '=' && skelText[afterIdx + (skelText.slice(afterIdx).match(/^\s*/) || [''])[0].length + 1] !== '=' &&
+          depthAt[tm.index] > 0 && (prev === '(' || prev === ',')) continue;
+      // import / package 行
+      var lineStart = skelText.lastIndexOf('\n', tm.index) + 1;
+      if (/^\s*(import|package)\b/.test(skelText.slice(lineStart, tm.index))) continue;
+      // 宣言位置（val/var/fun/class の直後）は宣言収集済みのはずだが念のため
+      var beforeText = skelText.slice(Math.max(0, tm.index - 30), tm.index);
+      if (/\b(val|var|fun|class|object|interface|typealias)\s+$/.test(beforeText)) continue;
+      if (/\b(is|as)\s+$/.test(beforeText)) continue;
+      reported[name2] = true;
+      // 似た名前の候補
+      var cand = null;
+      Object.keys(declared).forEach(function (d) {
+        if (d.toLowerCase() === name2.toLowerCase() && d !== name2) cand = d;
+      });
+      issues.push({
+        line: gengoKtLineOf(starts, tm.index), level: 'warn', kind: 'kt-undefined',
+        title: '「' + name2 + '」という名前の定義が見当たりません',
+        hint: (cand ? 'もしかして「' + cand + '」ですか？大文字・小文字も区別されます。' : '綴り違いか、定義する前に使っている可能性があります。') +
+          'このファイルと他のタブの中では定義が見つかりませんでした（別のファイルや親クラス、ライブラリにある場合は問題ありません）。'
+      });
+      if (Object.keys(reported).length >= 10) break;
+    }
+  }
+  return issues;
+}
+
+function gengoKtCheck(code, otherCode) {
   var issues = [], infos = [];
   if (!code || !code.trim()) return { issues: issues, infos: infos };
   var scan = gengoKtScan(code);
@@ -345,6 +653,13 @@ function gengoKtCheck(code) {
   }
 
   
+  try {
+    var otherSkel = otherCode ? gengoKtScan(otherCode).skelLines.join('\n') : '';
+    gengoKtSemanticIssues(skelLines, skelText, starts, otherSkel).forEach(function (si) {
+      if (!issues.some(function (x) { return x.line === si.line && x.kind === si.kind && x.title === si.title; })) issues.push(si);
+    });
+  } catch (e) {}
+
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(code, 'kotlin').forEach(function (pi) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
@@ -356,7 +671,14 @@ function gengoKtCheck(code) {
 }
 
 async function gengoKtRunCheck() {
-  var res = gengoKtCheck(editor.value);
+  var otherCode = '';
+  try {
+    if (typeof fileTabs !== 'undefined' && Array.isArray(fileTabs)) {
+      otherCode = fileTabs.filter(function (t, i) { return i !== activeTab; })
+        .map(function (t) { return t.code || ''; }).join('\n');
+    }
+  } catch (e) {}
+  var res = gengoKtCheck(editor.value, otherCode);
   renderIssues(res.issues);
   if (res.infos.length) {
     var html = res.infos.map(function (inf) {
@@ -365,15 +687,116 @@ async function gengoKtRunCheck() {
     }).join('');
     issuesBox.insertAdjacentHTML('beforeend', html);
   }
+  // 表示されている指摘の件数で数える（学習ノート側の追加指摘も含める）
+  var shown = 0;
+  try { shown = Math.max(issuesBox.querySelectorAll('.issue:not(.ok):not(.info)').length, res.issues.length); } catch (e) { shown = res.issues.length; }
+  if (!shown && editor.value.trim()) {
+    var okEl = issuesBox.querySelector('.issue.ok');
+    if (okEl) {
+      okEl.textContent = '✅ このチェックでは問題が見つかりませんでした。ただし完全なコンパイル確認ではないため、' +
+        '見つけられない誤り（型の不一致や未定義の名前など）が残っている場合があります。';
+    }
+  }
   var now = new Date();
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var st = document.getElementById('ktCheckStatus');
   if (st) {
     st.textContent = '（最終チェック ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) +
-      '：' + (res.issues.length ? res.issues.length + '件の問題' : '問題なし') + '）';
+      '：' + (shown ? shown + '件の指摘' : '問題は見つかりませんでした（完全な確認ではありません）') + '）';
   }
   return res.issues;
 }
+
+
+// 入れ子ブロックコメントと生文字列を、整形・自動訂正で壊れないよう
+// プレースホルダに退避する。restore() で元に戻す。
+var gengoKtProtectSeq = 0;
+function gengoKtProtect(code) {
+  code = String(code == null ? '' : code);
+  // 呼び出しごとに一意な接頭辞にする（文字列テンプレート内の再帰保護と衝突させない）
+  var prefix = '__GENGO_KT_PROTECTED_' + (++gengoKtProtectSeq) + '_';
+  while (code.indexOf(prefix) >= 0) prefix = '__GENGO_KT_PROTECTED_' + (++gengoKtProtectSeq) + '_';
+  var saved = [];
+  var out = '';
+  var i = 0;
+  while (i < code.length) {
+    var c = code[i], n = code[i + 1] || '';
+    if (c === '/' && n === '/') {
+      var eol = code.indexOf('\n', i);
+      if (eol < 0) eol = code.length;
+      out += code.slice(i, eol); i = eol; continue;
+    }
+    if (c === '/' && n === '*') {
+      var depth = 0, maxDepth = 0, j = i;
+      while (j < code.length) {
+        if (code.substr(j, 2) === '/*') { depth++; if (depth > maxDepth) maxDepth = depth; j += 2; }
+        else if (code.substr(j, 2) === '*/') { depth--; j += 2; if (depth === 0) break; }
+        else j++;
+      }
+      var comment = code.slice(i, j);
+      if (maxDepth > 1) {
+        var ph1 = '/*' + prefix + saved.length + '*/';
+        saved.push({ ph: ph1, orig: comment });
+        out += ph1;
+      } else {
+        out += comment;
+      }
+      i = j; continue;
+    }
+    if (c === '"' && code.substr(i, 3) === '"""') {
+      var endRaw = code.indexOf('"""', i + 3);
+      var rawEnd = (endRaw < 0) ? code.length : endRaw + 3;
+      var raw = code.slice(i, rawEnd);
+      var ph2 = '"' + prefix + saved.length + '"';
+      saved.push({ ph: ph2, orig: raw });
+      out += ph2;
+      i = rawEnd; continue;
+    }
+    if (c === '"') {
+      // 通常の文字列はそのまま。ただし ${...} の中は再帰的に保護する
+      var k = i + 1, seg = '"';
+      while (k < code.length) {
+        if (code[k] === '\\') { seg += code.substr(k, 2); k += 2; continue; }
+        if (code[k] === '"') { seg += '"'; k++; break; }
+        if (code[k] === '$' && code[k + 1] === '{') {
+          var tplEnd = gengoKtSkipTemplate(code, k + 2);
+          var inner = code.slice(k + 2, Math.max(k + 2, tplEnd - 1));
+          var innerProt = gengoKtProtect(inner);
+          seg += '${' + innerProt.code + '}';
+          saved.push({ ph: null, restoreFn: innerProt.restore });
+          k = tplEnd; continue;
+        }
+        seg += code[k]; k++;
+      }
+      out += seg; i = k; continue;
+    }
+    if (c === "'") {
+      var k2 = i + 1;
+      while (k2 < code.length) {
+        if (code[k2] === '\\') { k2 += 2; continue; }
+        if (code[k2] === "'") { k2++; break; }
+        k2++;
+      }
+      out += code.slice(i, k2); i = k2; continue;
+    }
+    out += c; i++;
+  }
+  return {
+    code: out,
+    prefix: prefix,
+    saved: saved,
+    restore: function (text) {
+      var result = String(text == null ? '' : text);
+      for (var idx = saved.length - 1; idx >= 0; idx--) {
+        var sv = saved[idx];
+        if (sv.ph) result = result.split(sv.ph).join(sv.orig);
+        else if (sv.restoreFn) result = sv.restoreFn(result);
+      }
+      return result;
+    }
+  };
+}
+if (typeof window !== 'undefined') window.__gengoKtProtect = gengoKtProtect;
 
 function gengoKtFix(code) {
   var log = [];
@@ -420,8 +843,11 @@ function gengoKtFix(code) {
   }
   if (fwCount) log.push('全角の記号を半角に直しました（' + fwCount + 'か所）');
   if (typeof gengoPunctFix === 'function') {
-    var pr = gengoPunctFix(out, 'kotlin');
-    if (pr.code !== out) { out = pr.code; log = log.concat(pr.log); }
+    // 入れ子コメント・生文字列の中身を記号訂正で壊さないよう退避する
+    var prot = gengoKtProtect(out);
+    var pr = gengoPunctFix(prot.code, 'kotlin');
+    var restored = prot.restore(pr.code);
+    if (restored !== out) { out = restored; log = log.concat(pr.log); }
   }
   return { code: out, log: log };
 }
@@ -705,6 +1131,11 @@ var GENGO_KT_COMPLETION_DATA = [
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p) out.push(GENGO_KT_COMPLETION_DATA[i]);
     }
     out.sort(function (a, b) { var x = a[0].toLowerCase(), y = b[0].toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+    // 最近使った単語を先頭に（1文字目から出る）
+    var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
+    var seenW = {};
+    recent.forEach(function (it) { seenW[it[0]] = 1; });
+    out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
     return out.slice(0, 12);
   }
   function markSel() {
@@ -820,6 +1251,7 @@ var gengoBinSel = -1;
 var gengoBinPage = 0;      
 var gengoBinHits = [];     
 var gengoBinHitPos = -1;   
+var gengoBinSearchTruncated = false; // 検索が上限で打ち切られたか
 
 function gengoBinHex(n, w) {
   var s = n.toString(16).toUpperCase();
@@ -828,6 +1260,11 @@ function gengoBinHex(n, w) {
 }
 
 function gengoBinLoadBytes(name, bytes) {
+  if (gengoBinData && gengoBinChangedCount() > 0) {
+    var okLoad = window.confirm('「' + gengoBinName + '」に未保存の変更が ' + gengoBinChangedCount() +
+      ' バイトあります。保存せずに「' + (name || 'noname.bin') + '」を開くと、変更は消えます。よろしいですか？');
+    if (!okLoad) return false;
+  }
   if (bytes.length > GENGO_BIN_MAX) {
     document.getElementById('binStatus').textContent =
       '⚠ ' + name + ' は ' + bytes.length + ' バイトで、上限（16MB）を超えているため開けません。';
@@ -836,7 +1273,7 @@ function gengoBinLoadBytes(name, bytes) {
   gengoBinName = name || 'noname.bin';
   gengoBinOrig = new Uint8Array(bytes);
   gengoBinData = new Uint8Array(bytes);
-  gengoBinSel = gengoBinData.length ? 0 : -1;
+  gengoBinSel = 0; // 空ファイルでも末尾（EOF）を選択した状態にする
   gengoBinPage = 0;
   gengoBinHits = []; gengoBinHitPos = -1;
   document.getElementById('binSearchInfo').textContent = '';
@@ -882,25 +1319,30 @@ function gengoBinRenderDump() {
     dump.textContent = 'まだファイルを開いていません。「📂 ファイルを開く」か、この画面へのドラッグ＆ドロップで開けます。';
     return;
   }
-  
-
   var rowsPerPage = GENGO_BIN_PAGE_SIZE / 16;
   var viewRows = Math.min(rowsPerPage, 50);
   dump.style.maxHeight = Math.ceil(viewRows * 23.7) + 76 + 'px';
+  // 末尾（EOF）も選択できるよう、ページ数は「長さ+1」位置分で数える
+  var pages = Math.max(1, Math.ceil((gengoBinData.length + 1) / GENGO_BIN_PAGE_SIZE));
+  if (gengoBinPage >= pages) gengoBinPage = pages - 1;
+  if (gengoBinPage < 0) gengoBinPage = 0;
   var start = gengoBinPage * GENGO_BIN_PAGE_SIZE;
   var end = Math.min(gengoBinData.length, start + GENGO_BIN_PAGE_SIZE);
   var html = gengoBinHeaderHtml();
-  for (var row = start; row < end; row += 16) {
-    
-
+  var lastRow = Math.min(gengoBinData.length, start + GENGO_BIN_PAGE_SIZE - 1);
+  for (var row = start; row <= lastRow; row += 16) {
     var cells = [];
     var ascii = '';
     for (var i = row; i < row + 16; i++) {
-      if (i < end) {
+      if (i < gengoBinData.length && i < start + GENGO_BIN_PAGE_SIZE) {
         var b = gengoBinData[i];
         cells.push(gengoBinCellHtml(gengoBinHex(b, 2),
           (gengoBinIsChanged(i) ? ' chg' : '') + (i === gengoBinSel ? ' sel' : ''), i));
         ascii += (b >= 0x20 && b <= 0x7E) ? String.fromCharCode(b) : '·';
+      } else if (i === gengoBinData.length && i < start + GENGO_BIN_PAGE_SIZE) {
+        // 末尾（EOF）：クリックして選ぶと、ここにバイトを追加できる
+        cells.push(gengoBinCellHtml('＋', ' bin-eof' + (i === gengoBinSel ? ' sel' : ''), i));
+        ascii += ' ';
       } else {
         cells.push(gengoBinCellHtml(null));
         ascii += ' ';
@@ -908,10 +1350,11 @@ function gengoBinRenderDump() {
     }
     html += gengoBinLineHtml(gengoBinHex(row, 8), cells, esc(ascii)) + '\n';
   }
-  dump.innerHTML = html || '（0バイトのファイルです）';
-  var pages = Math.max(1, Math.ceil(gengoBinData.length / GENGO_BIN_PAGE_SIZE));
+  dump.innerHTML = html;
   document.getElementById('binPageInfo').textContent =
-    (gengoBinPage + 1) + ' / ' + pages + ' ページ（' + gengoBinHex(start, 4) + ' 〜 ' + gengoBinHex(Math.max(start, end - 1), 4) + '）';
+    (gengoBinPage + 1) + ' / ' + pages + ' ページ（' + gengoBinHex(start, 4) + ' 〜 ' +
+    gengoBinHex(Math.max(start, Math.min(gengoBinData.length, end)), 4) +
+    (end >= gengoBinData.length ? '・末尾（＋）を含む' : '') + '）';
 }
 
 function gengoBinRenderStatus() {
@@ -926,14 +1369,18 @@ function gengoBinRenderStatus() {
       var b = gengoBinData[gengoBinSel];
       txt += '／選択中：位置 ' + gengoBinSel + '（0x' + gengoBinHex(gengoBinSel, 4) + '）＝ 0x' + gengoBinHex(b, 2) +
         '（10進数 ' + b + (b >= 0x20 && b <= 0x7E ? '、文字「' + String.fromCharCode(b) + '」' : '') + '）';
+    } else if (gengoBinSel === gengoBinData.length) {
+      txt += '／選択中：末尾（EOF）位置 ' + gengoBinSel + '（16進数を打つか「書き換え」で、末尾にバイトを追加できます）';
     }
     st.textContent = txt;
   }
   var info = document.getElementById('binSelInfo');
   if (info) {
-    info.textContent = (gengoBinSel >= 0)
-      ? '選択中：' + gengoBinSel + '（0x' + gengoBinHex(gengoBinSel, 4) + '）'
-      : 'バイトをクリックすると選択できます';
+    info.textContent = (gengoBinData && gengoBinSel === gengoBinData.length)
+      ? '選択中：末尾（EOF）' + gengoBinSel + '（0x' + gengoBinHex(gengoBinSel, 4) + '）'
+      : (gengoBinSel >= 0)
+        ? '選択中：' + gengoBinSel + '（0x' + gengoBinHex(gengoBinSel, 4) + '）'
+        : 'バイトをクリックすると選択できます';
   }
 }
 
@@ -961,7 +1408,7 @@ function gengoBinRenderAll() {
 }
 
 function gengoBinGotoOffset(off) {
-  if (!gengoBinData || off < 0 || off >= gengoBinData.length) return;
+  if (!gengoBinData || off < 0 || off > gengoBinData.length) return;
   gengoBinSel = off;
   gengoBinPage = Math.floor(off / GENGO_BIN_PAGE_SIZE);
   gengoBinRenderDump();
@@ -971,10 +1418,30 @@ function gengoBinGotoOffset(off) {
 }
 
 function gengoBinSetByte(off, val) {
-  if (!gengoBinData || off < 0 || off >= gengoBinData.length) return false;
-  gengoBinData[off] = val & 0xFF;
+  if (!gengoBinData || off < 0 || off > gengoBinData.length) return false;
+  if (off === gengoBinData.length) {
+    // 末尾（EOF）への書き込みは追加として扱う
+    var next = new Uint8Array(gengoBinData.length + 1);
+    next.set(gengoBinData, 0);
+    next[off] = val & 0xFF;
+    gengoBinData = next;
+  } else {
+    gengoBinData[off] = val & 0xFF;
+  }
+  gengoBinSel = off;
+  gengoBinPage = Math.floor(off / GENGO_BIN_PAGE_SIZE);
   gengoBinRenderDump(); gengoBinRenderStatus(); gengoBinRenderPreview();
   return true;
+}
+// 選択中のバイトが今のページに見えているか。見えていなければ移動して知らせる（書き換えはしない）。
+function gengoBinSelVisibleOrJump() {
+  if (!gengoBinData || gengoBinSel < 0) return false;
+  var page = Math.floor(gengoBinSel / GENGO_BIN_PAGE_SIZE);
+  if (page === gengoBinPage) return true;
+  gengoBinGotoOffset(gengoBinSel);
+  document.getElementById('binStatus').textContent =
+    '⚠ 選択中の位置 ' + gengoBinSel + ' は表示中のページの外だったため、そのページへ移動しました。書き換えはしていません。もう一度入力してください。';
+  return false;
 }
 function gengoBinInsertByte(off) {
   if (!gengoBinData || off < 0 || off > gengoBinData.length) return false;
@@ -984,6 +1451,7 @@ function gengoBinInsertByte(off) {
   next.set(gengoBinData.subarray(off), off + 1);
   gengoBinData = next;
   gengoBinSel = off;
+  gengoBinPage = Math.floor(off / GENGO_BIN_PAGE_SIZE);
   gengoBinRenderAll();
   return true;
 }
@@ -993,23 +1461,30 @@ function gengoBinDeleteByte(off) {
   next.set(gengoBinData.subarray(0, off), 0);
   next.set(gengoBinData.subarray(off + 1), off);
   gengoBinData = next;
-  if (gengoBinSel >= gengoBinData.length) gengoBinSel = gengoBinData.length - 1;
+  if (gengoBinSel > gengoBinData.length) gengoBinSel = gengoBinData.length;
+  gengoBinPage = Math.floor(Math.max(0, gengoBinSel) / GENGO_BIN_PAGE_SIZE);
   gengoBinRenderAll();
   return true;
 }
 
 function gengoBinFindBytes(pattern, cap) {
   var hits = [];
+  gengoBinSearchTruncated = false;
   if (!gengoBinData || !pattern.length || pattern.length > gengoBinData.length) return hits;
   var limit = cap || 2000;
   var first = pattern[0];
-  for (var i = 0; i + pattern.length <= gengoBinData.length && hits.length < limit; i++) {
+  // 上限+1件まで探して、打ち切ったかどうかを判定する
+  for (var i = 0; i + pattern.length <= gengoBinData.length && hits.length <= limit; i++) {
     if (gengoBinData[i] !== first) continue;
     var ok = true;
     for (var j = 1; j < pattern.length; j++) {
       if (gengoBinData[i + j] !== pattern[j]) { ok = false; break; }
     }
     if (ok) hits.push(i);
+  }
+  if (hits.length > limit) {
+    gengoBinSearchTruncated = true;
+    hits = hits.slice(0, limit);
   }
   return hits;
 }
@@ -1033,11 +1508,16 @@ function gengoBinFindText(text, enc) {
     pos += len;
   }
   var hits = [], idx = 0;
-  while (hits.length < 2000) {
+  gengoBinSearchTruncated = false;
+  while (hits.length <= 2000) {
     var found = decoded.indexOf(text, idx);
     if (found < 0) break;
     if (found < charToByte.length) hits.push(charToByte[found]);
     idx = found + 1;
+  }
+  if (hits.length > 2000) {
+    gengoBinSearchTruncated = true;
+    hits = hits.slice(0, 2000);
   }
   return hits;
 }
@@ -1045,11 +1525,13 @@ function gengoBinFindText(text, enc) {
 function gengoBinSave() {
   if (!gengoBinData) return;
   var blob = new Blob([gengoBinData], { type: 'application/octet-stream' });
+  gengoBinOrig = new Uint8Array(gengoBinData); // 保存した内容を新しい「元の内容」にする
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url; a.download = gengoBinName || 'edited.bin';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+  gengoBinRenderStatus();
 }
 
 function gengoBinOpenFile(file) {
@@ -1062,11 +1544,121 @@ function gengoBinOpenFile(file) {
 }
 
 var GENGO_TXT_KEY = 'pychecker_texteditor';
-var gengoTxtBytes = null;    
-var gengoTxtName = '';       
-var gengoTxtDecoded = '';    
+var GENGO_TXT_BYTES_KEY = 'pychecker_texteditor_bytes';
+var gengoTxtBytes = null;
+var gengoTxtName = '';
+var gengoTxtDecoded = '';    // 開いた直後の内容（改行はLFにそろえた形）
+var gengoTxtBaseline = '';   // 未編集判定の基準（保存・読み直しのたびに更新）
+var gengoTxtNewline = '\n';  // 元ファイルの改行（'\n' か '\r\n'）。保存時に戻す
+var gengoTxtBom = false;     // 元ファイルにUTF-8 BOMがあったか。保存時に戻す
+var gengoTxtHasFile = false; // ファイルを開いた／保存した状態か
 
 function gengoTxtEditor() { return document.getElementById('txtEditor'); }
+
+
+function gengoTxtNormalizeNewlines(t) {
+  return String(t == null ? '' : t).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+function gengoTxtDetectFormat(bytes, decodedRaw) {
+  gengoTxtBom = !!(bytes && bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF);
+  var crlf = (String(decodedRaw).match(/\r\n/g) || []).length;
+  var lfOnly = (String(decodedRaw).replace(/\r\n/g, '').match(/\n/g) || []).length;
+  gengoTxtNewline = (crlf > 0 && crlf >= lfOnly) ? '\r\n' : '\n';
+}
+function gengoTxtIsDirty() {
+  var ta = gengoTxtEditor();
+  return !!ta && ta.value !== gengoTxtBaseline;
+}
+function gengoTxtConfirmDiscard(nextName) {
+  if (!gengoTxtIsDirty()) return true;
+  return window.confirm('「' + (gengoTxtName || '（無題）') + '」に未保存の編集があります。' +
+    '保存せずに「' + nextName + '」を開くと、編集は消えます。よろしいですか？');
+}
+function gengoTxtFormatLabel() {
+  var encLabel = (typeof gengoTxtEnc !== 'undefined' && gengoTxtEnc === 'sjis') ? 'Shift_JIS' : 'UTF-8';
+  return encLabel + '／改行' + (gengoTxtNewline === '\r\n' ? 'CRLF' : 'LF') +
+    (gengoTxtBom && encLabel === 'UTF-8' ? '／BOMあり' : '');
+}
+// Shift_JISエンコーダ（TextEncoderはUTF-8専用のため、復号表を逆引きして作る）
+var gengoSjisMap = null;
+function gengoTxtSjisEncode(text) {
+  if (!gengoSjisMap) {
+    gengoSjisMap = {};
+    var dec;
+    try { dec = new TextDecoder('shift_jis'); } catch (e) { return null; }
+    var lead, trail, ch;
+    for (lead = 0x81; lead <= 0xFC; lead++) {
+      if (lead > 0x9F && lead < 0xE0) continue;
+      for (trail = 0x40; trail <= 0xFC; trail++) {
+        if (trail === 0x7F) continue;
+        ch = dec.decode(new Uint8Array([lead, trail]));
+        if (ch.length === 1 && ch !== '\uFFFD' && !(ch in gengoSjisMap)) {
+          gengoSjisMap[ch] = [lead, trail];
+        }
+      }
+    }
+    for (var b = 0x00; b <= 0xFF; b++) {
+      ch = dec.decode(new Uint8Array([b]));
+      if (ch.length === 1 && ch !== '\uFFFD' && !(ch in gengoSjisMap)) gengoSjisMap[ch] = [b];
+    }
+  }
+  var out = [], unmappable = [];
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    var code = c.charCodeAt(0);
+    if (code < 0x80) { out.push(code); continue; }
+    var bytes = gengoSjisMap[c];
+    if (bytes) { for (var j = 0; j < bytes.length; j++) out.push(bytes[j]); }
+    else {
+      if (unmappable.indexOf(c) < 0) unmappable.push(c);
+      out.push(0x3F); // '?'
+    }
+  }
+  return { bytes: new Uint8Array(out), unmappable: unmappable };
+}
+function gengoTxtEncodeForSave(text) {
+  var withNewline = (gengoTxtNewline === '\r\n')
+    ? gengoTxtNormalizeNewlines(text).replace(/\n/g, '\r\n')
+    : gengoTxtNormalizeNewlines(text);
+  var enc = (typeof gengoTxtEnc !== 'undefined') ? gengoTxtEnc : 'utf8';
+  if (enc === 'sjis') {
+    var r = gengoTxtSjisEncode(withNewline);
+    if (r) return r;
+  }
+  var body = new TextEncoder().encode(withNewline);
+  if (gengoTxtBom) {
+    var withBom = new Uint8Array(body.length + 3);
+    withBom.set([0xEF, 0xBB, 0xBF], 0);
+    withBom.set(body, 3);
+    return { bytes: withBom, unmappable: [] };
+  }
+  return { bytes: body, unmappable: [] };
+}
+function gengoTxtPersistBytes() {
+  try {
+    if (!gengoTxtBytes || gengoTxtBytes.length > 1500000) {
+      localStorage.removeItem(GENGO_TXT_BYTES_KEY);
+      return;
+    }
+    var bin = '';
+    for (var i = 0; i < gengoTxtBytes.length; i += 32768) {
+      bin += String.fromCharCode.apply(null, gengoTxtBytes.subarray(i, i + 32768));
+    }
+    localStorage.setItem(GENGO_TXT_BYTES_KEY, btoa(bin));
+  } catch (e) {
+    try { localStorage.removeItem(GENGO_TXT_BYTES_KEY); } catch (e2) {}
+  }
+}
+function gengoTxtRestoreBytes() {
+  try {
+    var raw = localStorage.getItem(GENGO_TXT_BYTES_KEY);
+    if (!raw) return null;
+    var bin = atob(raw);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  } catch (e) { return null; }
+}
 
 function gengoTxtDecode(bytes, enc) {
   try {
@@ -1077,15 +1669,23 @@ function gengoTxtDecode(bytes, enc) {
 }
 
 function gengoTxtLoadBytes(name, bytes, enc) {
+  if (!gengoTxtConfirmDiscard(name || 'memo.txt')) return false;
   gengoTxtName = name || 'memo.txt';
   gengoTxtBytes = new Uint8Array(bytes);
   var sel = document.getElementById('txtEnc');
   if (enc && sel) sel.value = enc;
   gengoTxtEnc = sel ? sel.value : (enc || 'utf8');
-  gengoTxtDecoded = gengoTxtDecode(gengoTxtBytes, sel ? sel.value : 'utf8');
+  var decodedRaw = gengoTxtDecode(gengoTxtBytes, gengoTxtEnc);
+  gengoTxtDetectFormat(gengoTxtBytes, decodedRaw);
+  // textareaは改行をLFにそろえるため、基準もLF形で持つ（CRLFファイルで未編集でも編集扱いにならない）
+  gengoTxtDecoded = gengoTxtNormalizeNewlines(decodedRaw);
+  gengoTxtBaseline = gengoTxtDecoded;
+  gengoTxtHasFile = true;
   gengoTxtEditor().value = gengoTxtDecoded;
   gengoTxtUpdateStats();
   gengoTxtSaveState();
+  gengoTxtPersistBytes();
+  gengoTxtHistReset(); // 別の文書の履歴を持ち越さない（「戻る」で前の文書が復活しない）
   return true;
 }
 
@@ -1121,7 +1721,8 @@ function gengoTxtUpdateStats() {
   if (st) {
     st.textContent = '📄 ' + (gengoTxtName || '（無題）') +
       '／' + v.length + ' 文字／' + lines + ' 行' +
-      '／UTF-8 で ' + new TextEncoder().encode(v).length + ' バイト';
+      '／' + gengoTxtFormatLabel() + ' で保存' +
+      (gengoTxtIsDirty() ? '／未保存の編集あり' : '／変更なし');
   }
   
 
@@ -1134,7 +1735,10 @@ function gengoTxtUpdateStats() {
 function gengoTxtSaveState() {
   try {
     localStorage.setItem(GENGO_TXT_KEY, JSON.stringify({
-      name: gengoTxtName, text: gengoTxtEditor().value
+      name: gengoTxtName, text: gengoTxtEditor().value,
+      enc: (typeof gengoTxtEnc !== 'undefined' ? gengoTxtEnc : 'utf8'),
+      newline: gengoTxtNewline, bom: gengoTxtBom,
+      baseline: gengoTxtBaseline, hasFile: gengoTxtHasFile
     }));
   } catch (e) {}
 }
@@ -1167,6 +1771,10 @@ function gengoTxtHistNote() {
   }, 400);
 }
 
+function gengoTxtHistCommit(v) {
+  if (gengoTxtHistTimer) { clearTimeout(gengoTxtHistTimer); gengoTxtHistTimer = null; }
+  gengoTxtHistPush(v);
+}
 function gengoTxtHistFlush() {
   if (gengoTxtHistTimer) {
     clearTimeout(gengoTxtHistTimer);
@@ -1207,6 +1815,17 @@ function gengoTxtRestore() {
     if (data && typeof data.text === 'string') {
       gengoTxtName = data.name || '';
       gengoTxtDecoded = data.text;
+      gengoTxtBaseline = (typeof data.baseline === 'string') ? data.baseline : data.text;
+      gengoTxtNewline = (data.newline === '\r\n') ? '\r\n' : '\n';
+      gengoTxtBom = !!data.bom;
+      gengoTxtHasFile = !!data.hasFile;
+      if (data.enc === 'sjis' || data.enc === 'utf8') {
+        gengoTxtEnc = data.enc;
+        var sel = document.getElementById('txtEnc');
+        if (sel) sel.value = data.enc;
+      }
+      // 元バイトも復元する（再読込後も文字コード切替で読み直せる）
+      gengoTxtBytes = gengoTxtRestoreBytes();
       gengoTxtEditor().value = data.text;
       gengoTxtUpdateStats();
     }
@@ -1237,21 +1856,43 @@ function gengoTxtReplaceAll() {
   var parts = ta.value.split(word);
   var count = parts.length - 1;
   if (count === 0) { info.textContent = '「' + word + '」は見つかりませんでした。'; return 0; }
+  gengoTxtHistCommit(ta.value); // 置換前の状態を履歴に確定させる
   ta.value = parts.join(repl);
   info.textContent = count + ' 件を置換しました。';
   gengoTxtUpdateStats();
+  gengoTxtHistCommit(ta.value); // 置換後も即確定（直後の「戻る」で空にならない）
   gengoTxtSaveState();
   return count;
 }
 
 function gengoTxtSave() {
   var name = (gengoTxtName || 'memo.txt').replace(/[\\/:*?"<>|]/g, '_');
-  var blob = new Blob([gengoTxtEditor().value], { type: 'text/plain;charset=utf-8' });
+  var text = gengoTxtEditor().value;
+  // 元ファイルの文字コード・改行・BOMを保って保存する（無言でUTF-8/LFに変えない）
+  var encResult = gengoTxtEncodeForSave(text);
+  if (encResult.unmappable && encResult.unmappable.length) {
+    var okSave = window.confirm('Shift_JISで表せない文字が含まれています：' +
+      encResult.unmappable.slice(0, 10).join(' ') +
+      '\nそのまま保存すると、その文字は「?」になります。よろしいですか？' +
+      '\n（キャンセルすると保存しません。文字コードをUTF-8に切り替えるとそのまま保存できます）');
+    if (!okSave) return;
+  }
+  var blob = new Blob([encResult.bytes], { type: 'text/plain' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+  gengoTxtBytes = new Uint8Array(encResult.bytes);
+  gengoTxtBaseline = text;
+  gengoTxtDecoded = text;
+  gengoTxtHasFile = true;
+  if (!gengoTxtName) gengoTxtName = name;
+  gengoTxtUpdateStats();
+  gengoTxtSaveState();
+  gengoTxtPersistBytes();
+  var st = document.getElementById('txtStatus');
+  if (st) st.textContent += '／保存しました（' + gengoTxtFormatLabel() + '）';
 }
 
 function gengoTxtOpenFile(file) {
@@ -1823,10 +2464,46 @@ document.querySelectorAll('[data-binpanel-head]').forEach(function (head) {
   });
 });
 
+var gengoKtSampleShown = 50;
 function gengoRenderKtSampleList() {
   var box = document.getElementById('ktSampleList');
   if (!box) return;
+  var search = document.getElementById('ktSampleSearch');
+  var count = document.getElementById('ktSampleCount');
+  var word = search ? search.value.trim() : '';
   box.innerHTML = '';
+  if (word) {
+    /* 名前だけでなく、コードの中の文字でも探す（関連度順） */
+    var pool = GENGO_KT_SAMPLES.map(function (sm) {
+      return { name: sm.name, category: 'Kotlin', code: sm.code, ref: sm };
+    });
+    var results = window.GengoSampleSearch.searchSamples(word, pool);
+    if (count) {
+      count.textContent = '「' + word + '」：' + results.length + '件（関連度順）' +
+        (results.length > gengoKtSampleShown
+          ? '／' + Math.min(gengoKtSampleShown, results.length) + '件を表示中' : '');
+    }
+    if (!results.length) {
+      box.innerHTML = '<span class="note">「' + esc(word) + '」に合うサンプルはありませんでした。' +
+        '別の言葉（例：println、when、リスト）で探すか、検索欄を空にすると全部出ます。</span>';
+      return;
+    }
+    results.slice(0, gengoKtSampleShown).forEach(function (result) {
+      box.appendChild(window.GengoSampleSearch.resultElement(result, function () {
+        addTab(result.ref.name, result.ref.code);
+        if (gengoMode === 'kotlin') gengoKtRunCheck();
+        editor.focus();
+      }));
+    });
+    var more = window.GengoSampleSearch.moreButton(
+      Math.min(gengoKtSampleShown, results.length), results.length, function () {
+        gengoKtSampleShown += window.GengoSampleSearch.PAGE_SIZE;
+        gengoRenderKtSampleList();
+      });
+    if (more) box.appendChild(more);
+    return;
+  }
+  if (count) count.textContent = GENGO_KT_SAMPLES.length + '件';
   GENGO_KT_SAMPLES.forEach(function (s) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -1840,12 +2517,22 @@ function gengoRenderKtSampleList() {
     box.appendChild(b);
   });
 }
+(function () {
+  var search = document.getElementById('ktSampleSearch');
+  if (search) search.addEventListener('input', function () {
+    gengoKtSampleShown = window.GengoSampleSearch.PAGE_SIZE;
+    gengoRenderKtSampleList();
+  });
+})();
 gengoRenderKtSampleList();
 
 document.getElementById('btnKtCheck').addEventListener('click', function () { gengoKtRunCheck(); });
 document.getElementById('btnKtFix').addEventListener('click', function () {
   var before = editor.value;
-  var r = gengoWithFormat(gengoKtFix(before), 'kotlin');
+  var fixed = gengoKtFix(before);
+  var protFix = gengoKtProtect(fixed.code);
+  var r = gengoWithFormat({ code: protFix.code, log: fixed.log }, 'kotlin');
+  r = { code: protFix.restore(r.code), log: r.log };
   if (r.code !== before) {
     pushHistory(before);
     editor.value = r.code;
@@ -1891,17 +2578,31 @@ document.getElementById('btnTxtSave').addEventListener('click', function () { ge
 document.getElementById('btnTxtUndo').addEventListener('click', function () { gengoTxtHistUndo(); });
 document.getElementById('btnTxtRedo').addEventListener('click', function () { gengoTxtHistRedo(); });
 document.getElementById('txtEnc').addEventListener('change', function () {
-  if (!gengoTxtBytes) { gengoTxtEnc = this.value; return; }
+  var st = document.getElementById('txtStatus');
+  if (!gengoTxtBytes) {
+    // 元バイトが無い（新規作成・旧形式の復元など）場合は、保存時の文字コードとして効かせ、無言にしない
+    gengoTxtEnc = this.value;
+    gengoTxtSaveState();
+    gengoTxtUpdateStats();
+    if (st) st.textContent += '／文字コードを' + (this.value === 'sjis' ? 'Shift_JIS' : 'UTF-8') +
+      'に切り替えました（元のファイルのバイトが残っていないため読み直しはせず、保存時と次に開くファイルに適用します）';
+    return;
+  }
   var ta = gengoTxtEditor();
-  if (ta.value !== gengoTxtDecoded) {
+  if (gengoTxtIsDirty()) {
     var ok = window.confirm('編集した内容があります。文字コードを切り替えると、開いたときの内容で読み直します（編集は消えます）。よろしいですか？');
     if (!ok) { this.value = gengoTxtEnc; return; }
   }
   gengoTxtEnc = this.value;
-  gengoTxtDecoded = gengoTxtDecode(gengoTxtBytes, this.value);
+  var decodedRaw = gengoTxtDecode(gengoTxtBytes, this.value);
+  gengoTxtDetectFormat(gengoTxtBytes, decodedRaw);
+  gengoTxtDecoded = gengoTxtNormalizeNewlines(decodedRaw);
+  gengoTxtBaseline = gengoTxtDecoded;
   ta.value = gengoTxtDecoded;
   gengoTxtUpdateStats();
   gengoTxtSaveState();
+  gengoTxtHistReset();
+  if (st) st.textContent += '／' + (this.value === 'sjis' ? 'Shift_JIS' : 'UTF-8') + 'で読み直しました';
 });
 gengoTxtEditor().addEventListener('input', function () {
   gengoTxtUpdateStats();
@@ -1929,8 +2630,10 @@ document.getElementById('binFileInput').addEventListener('change', function () {
 document.getElementById('btnBinSave').addEventListener('click', function () { gengoBinSave(); });
 document.getElementById('btnBinRevert').addEventListener('click', function () {
   if (!gengoBinOrig) return;
+  var chg = gengoBinChangedCount();
+  if (chg > 0 && !window.confirm('未保存の変更が ' + chg + ' バイトあります。「元の内容に戻す」と変更は消えます。よろしいですか？')) return;
   gengoBinData = new Uint8Array(gengoBinOrig);
-  gengoBinSel = gengoBinData.length ? 0 : -1;
+  gengoBinSel = 0; // 空ファイルでも末尾（EOF）を選択した状態にする
   gengoBinPage = 0;
   gengoBinRenderAll();
 });
@@ -1946,6 +2649,7 @@ var gengoBinNibble = '';
 document.getElementById('binDump').addEventListener('keydown', function (e) {
   if (!gengoBinData || gengoBinSel < 0) return;
   if (/^[0-9a-fA-F]$/.test(e.key)) {
+    if (!gengoBinSelVisibleOrJump()) { gengoBinNibble = ''; return; }
     e.preventDefault();
     if (gengoBinNibble === '') {
       gengoBinNibble = e.key.toUpperCase();
@@ -1954,8 +2658,10 @@ document.getElementById('binDump').addEventListener('keydown', function (e) {
     } else {
       var val = parseInt(gengoBinNibble + e.key, 16);
       gengoBinNibble = '';
+      var wasEof = (gengoBinSel === gengoBinData.length);
       gengoBinSetByte(gengoBinSel, val);
-      if (gengoBinSel + 1 < gengoBinData.length) gengoBinGotoOffset(gengoBinSel + 1);
+      // 末尾に追加した場合は新しい末尾（EOF）へ進み、続けて追加できるようにする
+      gengoBinGotoOffset(wasEof ? gengoBinData.length : Math.min(gengoBinSel + 1, gengoBinData.length));
     }
   } else if (e.key === 'Escape') {
     gengoBinNibble = '';
@@ -1968,11 +2674,14 @@ document.getElementById('btnBinApply').addEventListener('click', function () {
     document.getElementById('binStatus').textContent = '⚠ 16進数2桁（例：4D）で入れてください。';
     return;
   }
-  if (gengoBinSel < 0) {
-    document.getElementById('binStatus').textContent = '⚠ 先に、書き換えたいバイトをクリックして選んでください。';
+  if (gengoBinSel < 0 || !gengoBinData) {
+    document.getElementById('binStatus').textContent = '⚠ 先に、書き換えたいバイト（または末尾の＋）をクリックして選んでください。';
     return;
   }
+  if (!gengoBinSelVisibleOrJump()) return;
+  var wasEofApply = (gengoBinSel === gengoBinData.length);
   gengoBinSetByte(gengoBinSel, parseInt(v, 16));
+  if (wasEofApply) gengoBinGotoOffset(gengoBinData.length);
 });
 document.getElementById('binHexInput').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnBinApply').click(); }
@@ -1984,24 +2693,36 @@ document.getElementById('btnBinInsert').addEventListener('click', function () {
 });
 document.getElementById('btnBinDelete').addEventListener('click', function () {
   if (!gengoBinData || gengoBinSel < 0) return;
+  if (gengoBinSel >= gengoBinData.length) {
+    document.getElementById('binStatus').textContent = '⚠ 末尾（EOF）が選択されています。削除するバイトをクリックして選んでください。';
+    return;
+  }
+  if (!gengoBinSelVisibleOrJump()) return;
   gengoBinDeleteByte(gengoBinSel);
 });
 document.getElementById('btnBinPrevPage').addEventListener('click', function () {
   if (!gengoBinData || gengoBinPage <= 0) return;
   gengoBinPage--;
+  // 見えていないバイトを書き換えないよう、選択もそのページの先頭へ移す
+  gengoBinSel = Math.min(gengoBinPage * GENGO_BIN_PAGE_SIZE, gengoBinData.length);
+  gengoBinNibble = '';
   gengoBinRenderDump();
+  gengoBinRenderStatus();
 });
 document.getElementById('btnBinNextPage').addEventListener('click', function () {
   if (!gengoBinData) return;
-  var pages = Math.ceil(gengoBinData.length / GENGO_BIN_PAGE_SIZE);
+  var pages = Math.ceil((gengoBinData.length + 1) / GENGO_BIN_PAGE_SIZE);
   if (gengoBinPage + 1 >= pages) return;
   gengoBinPage++;
+  gengoBinSel = Math.min(gengoBinPage * GENGO_BIN_PAGE_SIZE, gengoBinData.length);
+  gengoBinNibble = '';
   gengoBinRenderDump();
+  gengoBinRenderStatus();
 });
 
 function gengoBinJumpAddress() {
   var v = document.getElementById('binGotoInput').value.trim();
-  if (!gengoBinData || !gengoBinData.length) {
+  if (!gengoBinData) {
     document.getElementById('binStatus').textContent = '⚠ 先にファイルを開いてください。';
     return;
   }
@@ -2014,11 +2735,11 @@ function gengoBinJumpAddress() {
     return;
   }
   var clamped = false;
-  if (off >= gengoBinData.length) { off = gengoBinData.length - 1; clamped = true; }
+  if (off > gengoBinData.length) { off = gengoBinData.length; clamped = true; }
   gengoBinGotoOffset(off);
   if (clamped) {
     document.getElementById('binStatus').textContent +=
-      '（⚠ 入力したアドレスが範囲外のため、末尾の位置 ' + off + '（0x' + gengoBinHex(off, 4) + '）へ移動しました）';
+      '（⚠ 入力したアドレスが範囲外のため、末尾（EOF）の位置 ' + off + '（0x' + gengoBinHex(off, 4) + '）へ移動しました）';
   }
 }
 document.getElementById('btnBinGoto').addEventListener('click', gengoBinJumpAddress);
@@ -2034,7 +2755,9 @@ function gengoBinShowHits(hits, label) {
     return;
   }
   gengoBinHitPos = 0;
-  info.textContent = label + ' が ' + hits.length + ' 件見つかりました（1件目：位置 ' + hits[0] + '）。「次を検索」で移動します。';
+  info.textContent = label + ' が ' + hits.length + ' 件見つかりました' +
+    (gengoBinSearchTruncated ? '（上限2000件で打ち切りました。実際はもっとあります）' : '') +
+    '（1件目：位置 ' + hits[0] + '）。「次を検索」で移動します。';
   gengoBinGotoOffset(hits[0]);
 }
 document.getElementById('btnBinSearchHex').addEventListener('click', function () {
@@ -2060,7 +2783,8 @@ document.getElementById('btnBinSearchNext').addEventListener('click', function (
   if (!gengoBinHits.length) return;
   gengoBinHitPos = (gengoBinHitPos + 1) % gengoBinHits.length;
   document.getElementById('binSearchInfo').textContent =
-    (gengoBinHitPos + 1) + ' / ' + gengoBinHits.length + ' 件目（位置 ' + gengoBinHits[gengoBinHitPos] + '）';
+    (gengoBinHitPos + 1) + ' / ' + gengoBinHits.length + ' 件目（位置 ' + gengoBinHits[gengoBinHitPos] + '）' +
+    (gengoBinSearchTruncated ? '（上限2000件で打ち切り。実際はもっとあります）' : '');
   gengoBinGotoOffset(gengoBinHits[gengoBinHitPos]);
 });
 document.getElementById('binPreviewEnc').addEventListener('change', function () { gengoBinRenderPreview(); });

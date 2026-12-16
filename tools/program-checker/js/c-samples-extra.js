@@ -539,10 +539,10 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { SUNNY, CLOUDY, RAINY, SNOWY };\n    srand((unsigned)time(NULL));\n    for (int day = 0; day < 8; day++) {\n        int forecast = rand() % 4;\n        switch (forecast) {\n        case SUNNY: printf(\"O \"); break;\n        case CLOUDY: printf(\"- \"); break;\n        case RAINY: printf(\"/ \"); break;\n        default: printf(\"* \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：関数の中で enum を定義する書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です。実行したい場合は enum の定義を main の外へ移してください。 */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { SUNNY, CLOUDY, RAINY, SNOWY };\n    srand((unsigned)time(NULL));\n    for (int day = 0; day < 8; day++) {\n        int forecast = rand() % 4;\n        switch (forecast) {\n        case SUNNY: printf(\"O \"); break;\n        case CLOUDY: printf(\"- \"); break;\n        case RAINY: printf(\"/ \"); break;\n        default: printf(\"* \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { SUNNY, CLOUDY, RAINY, SNOWY };\n    srand((unsigned)time(NULL));\n    for (int day = 0; day < 8; day++) {\n        int forecast = rand() % 4;\n        switch (forecast) {\n        case SUNNY: printf(\"O \"); break;\n        case CLOUDY: printf(\"- \"); break;\n        case RAINY: printf(\"/ \"); break;\n        default: printf(\"* \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：関数の中で enum を定義する書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です。実行したい場合は enum の定義を main の外へ移してください。 */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { SUNNY, CLOUDY, RAINY, SNOWY };\n    srand((unsigned)time(NULL));\n    for (int day = 0; day < 8; day++) {\n        int forecast = rand() % 4;\n        switch (forecast) {\n        case SUNNY: printf(\"O \"); break;\n        case CLOUDY: printf(\"- \"); break;\n        case RAINY: printf(\"/ \"); break;\n        default: printf(\"* \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
   },
   {
    "name": "配列の要素へ代入する",
@@ -589,10 +589,10 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { APPLE, PEAR, GRAPE, MELON };\n    int fruitKinds[9];\n    srand((unsigned)time(NULL));\n    for (int i = 0; i < 9; i++) {\n        fruitKinds[i] = rand() % 4;\n    }\n    for (int i = 0; i < 9; i++) {\n        switch (fruitKinds[i]) {\n        case APPLE: printf(\"A \"); break;\n        case PEAR: printf(\"P \"); break;\n        case GRAPE: printf(\"G \"); break;\n        default: printf(\"M \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：関数の中で enum を定義する書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です。実行したい場合は enum の定義を main の外へ移してください。 */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { APPLE, PEAR, GRAPE, MELON };\n    int fruitKinds[9];\n    srand((unsigned)time(NULL));\n    for (int i = 0; i < 9; i++) {\n        fruitKinds[i] = rand() % 4;\n    }\n    for (int i = 0; i < 9; i++) {\n        switch (fruitKinds[i]) {\n        case APPLE: printf(\"A \"); break;\n        case PEAR: printf(\"P \"); break;\n        case GRAPE: printf(\"G \"); break;\n        default: printf(\"M \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { APPLE, PEAR, GRAPE, MELON };\n    int fruitKinds[9];\n    srand((unsigned)time(NULL));\n    for (int i = 0; i < 9; i++) {\n        fruitKinds[i] = rand() % 4;\n    }\n    for (int i = 0; i < 9; i++) {\n        switch (fruitKinds[i]) {\n        case APPLE: printf(\"A \"); break;\n        case PEAR: printf(\"P \"); break;\n        case GRAPE: printf(\"G \"); break;\n        default: printf(\"M \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：関数の中で enum を定義する書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です。実行したい場合は enum の定義を main の外へ移してください。 */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    enum { APPLE, PEAR, GRAPE, MELON };\n    int fruitKinds[9];\n    srand((unsigned)time(NULL));\n    for (int i = 0; i < 9; i++) {\n        fruitKinds[i] = rand() % 4;\n    }\n    for (int i = 0; i < 9; i++) {\n        switch (fruitKinds[i]) {\n        case APPLE: printf(\"A \"); break;\n        case PEAR: printf(\"P \"); break;\n        case GRAPE: printf(\"G \"); break;\n        default: printf(\"M \"); break;\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
   },
   {
    "name": "文字の対応表を使う",
@@ -1075,10 +1075,10 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n\n#define FEATURE_LEVEL 2\n\nint main(void)\n{\n#ifdef FEATURE_LEVEL\n    printf(\"機能レベルが設定されています\\n\");\n#endif\n#if FEATURE_LEVEL >= 3\n    printf(\"拡張表示\\n\");\n#elif FEATURE_LEVEL == 2\n    printf(\"標準表示\\n\");\n#else\n    printf(\"簡易表示\\n\");\n#endif\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：#if で数値を比べる書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です（#ifdef / #ifndef はこのツールでも使えます）。 */\n#include <stdio.h>\n\n#define FEATURE_LEVEL 2\n\nint main(void)\n{\n#ifdef FEATURE_LEVEL\n    printf(\"機能レベルが設定されています\\n\");\n#endif\n#if FEATURE_LEVEL >= 3\n    printf(\"拡張表示\\n\");\n#elif FEATURE_LEVEL == 2\n    printf(\"標準表示\\n\");\n#else\n    printf(\"簡易表示\\n\");\n#endif\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n\n#define FEATURE_LEVEL 2\n\nint main(void)\n{\n#ifdef FEATURE_LEVEL\n    printf(\"機能レベルが設定されています\\n\");\n#endif\n#if FEATURE_LEVEL >= 3\n    printf(\"拡張表示\\n\");\n#elif FEATURE_LEVEL == 2\n    printf(\"標準表示\\n\");\n#else\n    printf(\"簡易表示\\n\");\n#endif\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：#if で数値を比べる書き方は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方です（#ifdef / #ifndef はこのツールでも使えます）。 */\n#include <stdio.h>\n\n#define FEATURE_LEVEL 2\n\nint main(void)\n{\n#ifdef FEATURE_LEVEL\n    printf(\"機能レベルが設定されています\\n\");\n#endif\n#if FEATURE_LEVEL >= 3\n    printf(\"拡張表示\\n\");\n#elif FEATURE_LEVEL == 2\n    printf(\"標準表示\\n\");\n#else\n    printf(\"簡易表示\\n\");\n#endif\n    return 0;\n}\n"
   }
  ],
  "複数ファイル": [
@@ -1100,17 +1100,17 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "message.c",
-     "code": "#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
+     "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   #include \"message.c\" で取り込む側のプログラムから使います。 */\n#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
     }
    ],
-   "code": "#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
+   "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   #include \"message.c\" で取り込む側のプログラムから使います。 */\n#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
   },
   {
    "name": "ガード付きソースを取り込む",
    "files": [
     {
      "name": "message.c",
-     "code": "#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
+     "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   #include \"message.c\" で取り込む側のプログラムから使います。 */\n#include <stdio.h>\n\n#ifndef MESSAGE_C_INCLUDED\n#define MESSAGE_C_INCLUDED\n\nvoid show_message(void)\n{\n    printf(\"点検が終わりました\\n\");\n}\n\n#endif\n"
     },
     {
      "name": "main.c",
@@ -1140,11 +1140,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1193,10 +1193,10 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *text = \"notebook\";\n    FILE *fp = fopen(\"word.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (size_t i = 0; i < strlen(text); i++) {\n        fputc(text[i], fp);\n    }\n    fclose(fp);\n\n    fp = fopen(\"word.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    int ch;\n    while ((ch = fgetc(fp)) != EOF) {\n        putchar(ch);\n    }\n    putchar('\\n');\n    fclose(fp);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *text = \"notebook\";\n    FILE *fp = fopen(\"word.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (size_t i = 0; i < strlen(text); i++) {\n        fputc(text[i], fp);\n    }\n    fclose(fp);\n\n    fp = fopen(\"word.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    int ch;\n    while ((ch = fgetc(fp)) != EOF) {\n        putchar(ch);\n    }\n    putchar('\\n');\n    fclose(fp);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *text = \"notebook\";\n    FILE *fp = fopen(\"word.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (size_t i = 0; i < strlen(text); i++) {\n        fputc(text[i], fp);\n    }\n    fclose(fp);\n\n    fp = fopen(\"word.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    int ch;\n    while ((ch = fgetc(fp)) != EOF) {\n        putchar(ch);\n    }\n    putchar('\\n');\n    fclose(fp);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *text = \"notebook\";\n    FILE *fp = fopen(\"word.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (size_t i = 0; i < strlen(text); i++) {\n        fputc(text[i], fp);\n    }\n    fclose(fp);\n\n    fp = fopen(\"word.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    int ch;\n    while ((ch = fgetc(fp)) != EOF) {\n        putchar(ch);\n    }\n    putchar('\\n');\n    fclose(fp);\n    return 0;\n}\n"
   },
   {
    "name": "行単位で書いて読む",
@@ -1223,20 +1223,20 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char saved[] = \"blue-42\";\n    char loaded[16] = {0};\n    FILE *fp = fopen(\"label.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(saved, 1, strlen(saved), fp);\n    fclose(fp);\n\n    fp = fopen(\"label.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(loaded, 1, sizeof(loaded) - 1, fp);\n    fclose(fp);\n    printf(\"%zu bytes: %s\\n\", count, loaded);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char saved[] = \"blue-42\";\n    char loaded[16] = {0};\n    FILE *fp = fopen(\"label.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(saved, 1, strlen(saved), fp);\n    fclose(fp);\n\n    fp = fopen(\"label.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(loaded, 1, sizeof(loaded) - 1, fp);\n    fclose(fp);\n    printf(\"%zu bytes: %s\\n\", count, loaded);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char saved[] = \"blue-42\";\n    char loaded[16] = {0};\n    FILE *fp = fopen(\"label.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(saved, 1, strlen(saved), fp);\n    fclose(fp);\n\n    fp = fopen(\"label.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(loaded, 1, sizeof(loaded) - 1, fp);\n    fclose(fp);\n    printf(\"%zu bytes: %s\\n\", count, loaded);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char saved[] = \"blue-42\";\n    char loaded[16] = {0};\n    FILE *fp = fopen(\"label.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(saved, 1, strlen(saved), fp);\n    fclose(fp);\n\n    fp = fopen(\"label.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(loaded, 1, sizeof(loaded) - 1, fp);\n    fclose(fp);\n    printf(\"%zu bytes: %s\\n\", count, loaded);\n    return 0;\n}\n"
   },
   {
    "name": "整数をバイナリで保存する",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n\nint main(void)\n{\n    int saved = 731;\n    int loaded = 0;\n    FILE *fp = fopen(\"score.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(&saved, sizeof(saved), 1, fp);\n    fclose(fp);\n\n    fp = fopen(\"score.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(&loaded, sizeof(loaded), 1, fp);\n    fclose(fp);\n    printf(\"read=%zu value=%d\\n\", count, loaded);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n\nint main(void)\n{\n    int saved = 731;\n    int loaded = 0;\n    FILE *fp = fopen(\"score.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(&saved, sizeof(saved), 1, fp);\n    fclose(fp);\n\n    fp = fopen(\"score.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(&loaded, sizeof(loaded), 1, fp);\n    fclose(fp);\n    printf(\"read=%zu value=%d\\n\", count, loaded);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n\nint main(void)\n{\n    int saved = 731;\n    int loaded = 0;\n    FILE *fp = fopen(\"score.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(&saved, sizeof(saved), 1, fp);\n    fclose(fp);\n\n    fp = fopen(\"score.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(&loaded, sizeof(loaded), 1, fp);\n    fclose(fp);\n    printf(\"read=%zu value=%d\\n\", count, loaded);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：size_t という型名は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は size_t を int に置き換えてください。 */\n#include <stdio.h>\n\nint main(void)\n{\n    int saved = 731;\n    int loaded = 0;\n    FILE *fp = fopen(\"score.bin\", \"wb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    fwrite(&saved, sizeof(saved), 1, fp);\n    fclose(fp);\n\n    fp = fopen(\"score.bin\", \"rb\");\n    if (fp == NULL) {\n        return 1;\n    }\n    size_t count = fread(&loaded, sizeof(loaded), 1, fp);\n    fclose(fp);\n    printf(\"read=%zu value=%d\\n\", count, loaded);\n    return 0;\n}\n"
   }
  ],
  "ヘッダーファイル": [
@@ -1245,21 +1245,21 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     }
    ],
-   "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+   "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
   },
   {
    "name": "宣言と実装をそろえる",
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     }
    ]
   }
@@ -1283,11 +1283,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1304,7 +1304,7 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
@@ -1327,11 +1327,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1348,11 +1348,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1369,11 +1369,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1390,11 +1390,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1411,11 +1411,11 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "notice.h",
-     "code": "#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
+     "code": "/* ⚠ 注記：これはヘッダーファイル（宣言だけ）の例です。このファイルだけでは実行できません。 */\n#ifndef NOTICE_H\n#define NOTICE_H\n\nvoid show_notice(void);\n\n#endif\n"
     },
     {
      "name": "notice.c",
-     "code": "#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
+     "code": "/* ⚠ 注記：これは宣言（notice.h）と実装（notice.c）の組の例です。main が無いため、\n   この組だけでは実行できません。main のあるファイルから使います。 */\n#include <stdio.h>\n#include \"notice.h\"\n\nvoid show_notice(void)\n{\n    printf(\"掲示板を更新しました\\n\");\n}\n"
     },
     {
      "name": "main.c",
@@ -1481,10 +1481,10 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <assert.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int quotient = 17 / 5;\n    int remainder = 17 % 5;\n    assert(quotient == 3);\n    assert(remainder == 2);\n    printf(\"商 %d、余り %d\\n\", quotient, remainder);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：assert.h は、このツールの実行エンジン（PicoC）には入っていないため実行できません。\n   C としては正しい書き方で、普通のコンパイラ（gcc など）ではそのまま動きます。 */\n#include <assert.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int quotient = 17 / 5;\n    int remainder = 17 % 5;\n    assert(quotient == 3);\n    assert(remainder == 2);\n    printf(\"商 %d、余り %d\\n\", quotient, remainder);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <assert.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int quotient = 17 / 5;\n    int remainder = 17 % 5;\n    assert(quotient == 3);\n    assert(remainder == 2);\n    printf(\"商 %d、余り %d\\n\", quotient, remainder);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：assert.h は、このツールの実行エンジン（PicoC）には入っていないため実行できません。\n   C としては正しい書き方で、普通のコンパイラ（gcc など）ではそのまま動きます。 */\n#include <assert.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int quotient = 17 / 5;\n    int remainder = 17 % 5;\n    assert(quotient == 3);\n    assert(remainder == 2);\n    printf(\"商 %d、余り %d\\n\", quotient, remainder);\n    return 0;\n}\n"
   }
  ],
  "デバッグとテスト": [
@@ -1508,40 +1508,40 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <sqlite3.h>\n#include <stdio.h>\n\nint main(void)\n{\n    sqlite3 *db = NULL;\n    char *error = NULL;\n    if (sqlite3_open(\"garden.db\", &db) != SQLITE_OK) {\n        printf(\"データベースを開けません\\n\");\n        sqlite3_close(db);\n        return 1;\n    }\n    const char *sql =\n        \"CREATE TABLE IF NOT EXISTS plants(code TEXT, name TEXT);\"\n        \"INSERT INTO plants VALUES('P-204', 'mint');\";\n    if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {\n        printf(\"SQLエラー: %s\\n\", error);\n        sqlite3_free(error);\n        sqlite3_close(db);\n        return 1;\n    }\n    sqlite3_close(db);\n    printf(\"登録しました\\n\");\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：SQLite は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには SQLite の開発用ライブラリを入れて、\n   gcc main.c -lsqlite3 のようにリンクする必要があります。 */\n#include <sqlite3.h>\n#include <stdio.h>\n\nint main(void)\n{\n    sqlite3 *db = NULL;\n    char *error = NULL;\n    if (sqlite3_open(\"garden.db\", &db) != SQLITE_OK) {\n        printf(\"データベースを開けません\\n\");\n        sqlite3_close(db);\n        return 1;\n    }\n    const char *sql =\n        \"CREATE TABLE IF NOT EXISTS plants(code TEXT, name TEXT);\"\n        \"INSERT INTO plants VALUES('P-204', 'mint');\";\n    if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {\n        printf(\"SQLエラー: %s\\n\", error);\n        sqlite3_free(error);\n        sqlite3_close(db);\n        return 1;\n    }\n    sqlite3_close(db);\n    printf(\"登録しました\\n\");\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <sqlite3.h>\n#include <stdio.h>\n\nint main(void)\n{\n    sqlite3 *db = NULL;\n    char *error = NULL;\n    if (sqlite3_open(\"garden.db\", &db) != SQLITE_OK) {\n        printf(\"データベースを開けません\\n\");\n        sqlite3_close(db);\n        return 1;\n    }\n    const char *sql =\n        \"CREATE TABLE IF NOT EXISTS plants(code TEXT, name TEXT);\"\n        \"INSERT INTO plants VALUES('P-204', 'mint');\";\n    if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {\n        printf(\"SQLエラー: %s\\n\", error);\n        sqlite3_free(error);\n        sqlite3_close(db);\n        return 1;\n    }\n    sqlite3_close(db);\n    printf(\"登録しました\\n\");\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：SQLite は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには SQLite の開発用ライブラリを入れて、\n   gcc main.c -lsqlite3 のようにリンクする必要があります。 */\n#include <sqlite3.h>\n#include <stdio.h>\n\nint main(void)\n{\n    sqlite3 *db = NULL;\n    char *error = NULL;\n    if (sqlite3_open(\"garden.db\", &db) != SQLITE_OK) {\n        printf(\"データベースを開けません\\n\");\n        sqlite3_close(db);\n        return 1;\n    }\n    const char *sql =\n        \"CREATE TABLE IF NOT EXISTS plants(code TEXT, name TEXT);\"\n        \"INSERT INTO plants VALUES('P-204', 'mint');\";\n    if (sqlite3_exec(db, sql, NULL, NULL, &error) != SQLITE_OK) {\n        printf(\"SQLエラー: %s\\n\", error);\n        sqlite3_free(error);\n        sqlite3_close(db);\n        return 1;\n    }\n    sqlite3_close(db);\n    printf(\"登録しました\\n\");\n    return 0;\n}\n"
   },
   {
    "name": "GTKでボタンの回数を数える",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <gtk/gtk.h>\n\nstatic int press_count = 0;\n\nstatic void on_button_clicked(GtkButton *button, gpointer label)\n{\n    press_count++;\n    char text[64];\n    g_snprintf(text, sizeof(text), \"%d 回押しました\", press_count);\n    gtk_label_set_text(GTK_LABEL(label), text);\n    (void)button;\n}\n\nint main(int argc, char **argv)\n{\n    gtk_init(&argc, &argv);\n    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);\n    GtkWidget *label = gtk_label_new(\"まだ押していません\");\n    GtkWidget *button = gtk_button_new_with_label(\"数える\");\n\n    gtk_window_set_title(GTK_WINDOW(window), \"回数カウンター\");\n    gtk_window_set_default_size(GTK_WINDOW(window), 260, 140);\n    g_signal_connect(window, \"destroy\", G_CALLBACK(gtk_main_quit), NULL);\n    g_signal_connect(button, \"clicked\", G_CALLBACK(on_button_clicked), label);\n    gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);\n    gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);\n    gtk_container_add(GTK_CONTAINER(window), box);\n    gtk_widget_show_all(window);\n    gtk_main();\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：GTK は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには GTK の開発用ライブラリを入れて、\n   gcc main.c $(pkg-config --cflags --libs gtk+-3.0) のようにリンクする必要があります。 */\n#include <gtk/gtk.h>\n\nstatic int press_count = 0;\n\nstatic void on_button_clicked(GtkButton *button, gpointer label)\n{\n    press_count++;\n    char text[64];\n    g_snprintf(text, sizeof(text), \"%d 回押しました\", press_count);\n    gtk_label_set_text(GTK_LABEL(label), text);\n    (void)button;\n}\n\nint main(int argc, char **argv)\n{\n    gtk_init(&argc, &argv);\n    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);\n    GtkWidget *label = gtk_label_new(\"まだ押していません\");\n    GtkWidget *button = gtk_button_new_with_label(\"数える\");\n\n    gtk_window_set_title(GTK_WINDOW(window), \"回数カウンター\");\n    gtk_window_set_default_size(GTK_WINDOW(window), 260, 140);\n    g_signal_connect(window, \"destroy\", G_CALLBACK(gtk_main_quit), NULL);\n    g_signal_connect(button, \"clicked\", G_CALLBACK(on_button_clicked), label);\n    gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);\n    gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);\n    gtk_container_add(GTK_CONTAINER(window), box);\n    gtk_widget_show_all(window);\n    gtk_main();\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <gtk/gtk.h>\n\nstatic int press_count = 0;\n\nstatic void on_button_clicked(GtkButton *button, gpointer label)\n{\n    press_count++;\n    char text[64];\n    g_snprintf(text, sizeof(text), \"%d 回押しました\", press_count);\n    gtk_label_set_text(GTK_LABEL(label), text);\n    (void)button;\n}\n\nint main(int argc, char **argv)\n{\n    gtk_init(&argc, &argv);\n    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);\n    GtkWidget *label = gtk_label_new(\"まだ押していません\");\n    GtkWidget *button = gtk_button_new_with_label(\"数える\");\n\n    gtk_window_set_title(GTK_WINDOW(window), \"回数カウンター\");\n    gtk_window_set_default_size(GTK_WINDOW(window), 260, 140);\n    g_signal_connect(window, \"destroy\", G_CALLBACK(gtk_main_quit), NULL);\n    g_signal_connect(button, \"clicked\", G_CALLBACK(on_button_clicked), label);\n    gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);\n    gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);\n    gtk_container_add(GTK_CONTAINER(window), box);\n    gtk_widget_show_all(window);\n    gtk_main();\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：GTK は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには GTK の開発用ライブラリを入れて、\n   gcc main.c $(pkg-config --cflags --libs gtk+-3.0) のようにリンクする必要があります。 */\n#include <gtk/gtk.h>\n\nstatic int press_count = 0;\n\nstatic void on_button_clicked(GtkButton *button, gpointer label)\n{\n    press_count++;\n    char text[64];\n    g_snprintf(text, sizeof(text), \"%d 回押しました\", press_count);\n    gtk_label_set_text(GTK_LABEL(label), text);\n    (void)button;\n}\n\nint main(int argc, char **argv)\n{\n    gtk_init(&argc, &argv);\n    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);\n    GtkWidget *label = gtk_label_new(\"まだ押していません\");\n    GtkWidget *button = gtk_button_new_with_label(\"数える\");\n\n    gtk_window_set_title(GTK_WINDOW(window), \"回数カウンター\");\n    gtk_window_set_default_size(GTK_WINDOW(window), 260, 140);\n    g_signal_connect(window, \"destroy\", G_CALLBACK(gtk_main_quit), NULL);\n    g_signal_connect(button, \"clicked\", G_CALLBACK(on_button_clicked), label);\n    gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);\n    gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);\n    gtk_container_add(GTK_CONTAINER(window), box);\n    gtk_widget_show_all(window);\n    gtk_main();\n    return 0;\n}\n"
   },
   {
    "name": "libcurlでページを取得する",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <curl/curl.h>\n#include <stdio.h>\n\nint main(void)\n{\n    CURL *curl = curl_easy_init();\n    if (curl == NULL) {\n        return 1;\n    }\n    curl_easy_setopt(curl, CURLOPT_URL, \"https://example.org/\");\n    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);\n    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);\n    CURLcode result = curl_easy_perform(curl);\n    if (result != CURLE_OK) {\n        fprintf(stderr, \"取得できません: %s\\n\", curl_easy_strerror(result));\n        curl_easy_cleanup(curl);\n        return 1;\n    }\n    curl_easy_cleanup(curl);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：libcurl は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには libcurl の開発用ライブラリを入れて、\n   gcc main.c -lcurl のようにリンクする必要があります。 */\n#include <curl/curl.h>\n#include <stdio.h>\n\nint main(void)\n{\n    CURL *curl = curl_easy_init();\n    if (curl == NULL) {\n        return 1;\n    }\n    curl_easy_setopt(curl, CURLOPT_URL, \"https://example.org/\");\n    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);\n    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);\n    CURLcode result = curl_easy_perform(curl);\n    if (result != CURLE_OK) {\n        fprintf(stderr, \"取得できません: %s\\n\", curl_easy_strerror(result));\n        curl_easy_cleanup(curl);\n        return 1;\n    }\n    curl_easy_cleanup(curl);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <curl/curl.h>\n#include <stdio.h>\n\nint main(void)\n{\n    CURL *curl = curl_easy_init();\n    if (curl == NULL) {\n        return 1;\n    }\n    curl_easy_setopt(curl, CURLOPT_URL, \"https://example.org/\");\n    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);\n    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);\n    CURLcode result = curl_easy_perform(curl);\n    if (result != CURLE_OK) {\n        fprintf(stderr, \"取得できません: %s\\n\", curl_easy_strerror(result));\n        curl_easy_cleanup(curl);\n        return 1;\n    }\n    curl_easy_cleanup(curl);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：libcurl は外部ライブラリのため、このツールでは実行できません。\n   自分のパソコンで動かすには libcurl の開発用ライブラリを入れて、\n   gcc main.c -lcurl のようにリンクする必要があります。 */\n#include <curl/curl.h>\n#include <stdio.h>\n\nint main(void)\n{\n    CURL *curl = curl_easy_init();\n    if (curl == NULL) {\n        return 1;\n    }\n    curl_easy_setopt(curl, CURLOPT_URL, \"https://example.org/\");\n    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);\n    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);\n    CURLcode result = curl_easy_perform(curl);\n    if (result != CURLE_OK) {\n        fprintf(stderr, \"取得できません: %s\\n\", curl_easy_strerror(result));\n        curl_easy_cleanup(curl);\n        return 1;\n    }\n    curl_easy_cleanup(curl);\n    return 0;\n}\n"
   },
   {
    "name": "現在時刻をHTMLで出す",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    char stamp[64] = \"時刻を取得できません\";\n    if (local != NULL) {\n        strftime(stamp, sizeof(stamp), \"%Y-%m-%d %H:%M:%S\", local);\n    }\n    printf(\"Content-Type: text/html; charset=UTF-8\\n\\n\");\n    printf(\"<!DOCTYPE html>\\n<html lang=\\\"ja\\\">\\n<body>\\n\");\n    printf(\"<p>現在の時刻: %s</p>\\n\", stamp);\n    printf(\"</body>\\n</html>\\n\");\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：このツールの実行エンジン（PicoC）では localtime が日時を返さないため、\n   「時刻を取得できません」と表示されます。C としては正しい書き方です。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    char stamp[64] = \"時刻を取得できません\";\n    if (local != NULL) {\n        strftime(stamp, sizeof(stamp), \"%Y-%m-%d %H:%M:%S\", local);\n    }\n    printf(\"Content-Type: text/html; charset=UTF-8\\n\\n\");\n    printf(\"<!DOCTYPE html>\\n<html lang=\\\"ja\\\">\\n<body>\\n\");\n    printf(\"<p>現在の時刻: %s</p>\\n\", stamp);\n    printf(\"</body>\\n</html>\\n\");\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    char stamp[64] = \"時刻を取得できません\";\n    if (local != NULL) {\n        strftime(stamp, sizeof(stamp), \"%Y-%m-%d %H:%M:%S\", local);\n    }\n    printf(\"Content-Type: text/html; charset=UTF-8\\n\\n\");\n    printf(\"<!DOCTYPE html>\\n<html lang=\\\"ja\\\">\\n<body>\\n\");\n    printf(\"<p>現在の時刻: %s</p>\\n\", stamp);\n    printf(\"</body>\\n</html>\\n\");\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：このツールの実行エンジン（PicoC）では localtime が日時を返さないため、\n   「時刻を取得できません」と表示されます。C としては正しい書き方です。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    char stamp[64] = \"時刻を取得できません\";\n    if (local != NULL) {\n        strftime(stamp, sizeof(stamp), \"%Y-%m-%d %H:%M:%S\", local);\n    }\n    printf(\"Content-Type: text/html; charset=UTF-8\\n\\n\");\n    printf(\"<!DOCTYPE html>\\n<html lang=\\\"ja\\\">\\n<body>\\n\");\n    printf(\"<p>現在の時刻: %s</p>\\n\", stamp);\n    printf(\"</body>\\n</html>\\n\");\n    return 0;\n}\n"
   }
  ],
  "ビット演算": [
@@ -1562,20 +1562,20 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n\nint main(void)\n{\n    void *address = (void *)main;\n    printf(\"main のアドレス: %p\\n\", address);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：関数のアドレスを void* に入れる書き方は、このツールの実行エンジン（PicoC）では動きません。\n   環境依存の書き方で、普通のコンパイラでは動く場合があります。 */\n#include <stdio.h>\n\nint main(void)\n{\n    void *address = (void *)main;\n    printf(\"main のアドレス: %p\\n\", address);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n\nint main(void)\n{\n    void *address = (void *)main;\n    printf(\"main のアドレス: %p\\n\", address);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：関数のアドレスを void* に入れる書き方は、このツールの実行エンジン（PicoC）では動きません。\n   環境依存の書き方で、普通のコンパイラでは動く場合があります。 */\n#include <stdio.h>\n\nint main(void)\n{\n    void *address = (void *)main;\n    printf(\"main のアドレス: %p\\n\", address);\n    return 0;\n}\n"
   },
   {
    "name": "関数ポインタから呼び出す",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n\nstatic double ratio(int part, int whole)\n{\n    return (double)part / whole;\n}\n\nint main(void)\n{\n    double (*calculate)(int, int) = ratio;\n    printf(\"割合は %.2f です\\n\", calculate(7, 8));\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：関数ポインタの宣言は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方で、普通のコンパイラ（gcc など）ではそのまま動きます。 */\n#include <stdio.h>\n\nstatic double ratio(int part, int whole)\n{\n    return (double)part / whole;\n}\n\nint main(void)\n{\n    double (*calculate)(int, int) = ratio;\n    printf(\"割合は %.2f です\\n\", calculate(7, 8));\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n\nstatic double ratio(int part, int whole)\n{\n    return (double)part / whole;\n}\n\nint main(void)\n{\n    double (*calculate)(int, int) = ratio;\n    printf(\"割合は %.2f です\\n\", calculate(7, 8));\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：関数ポインタの宣言は、このツールの実行エンジン（PicoC）では動きません。\n   C としては正しい書き方で、普通のコンパイラ（gcc など）ではそのまま動きます。 */\n#include <stdio.h>\n\nstatic double ratio(int part, int whole)\n{\n    return (double)part / whole;\n}\n\nint main(void)\n{\n    double (*calculate)(int, int) = ratio;\n    printf(\"割合は %.2f です\\n\", calculate(7, 8));\n    return 0;\n}\n"
   }
  ],
  "時刻": [
@@ -1584,20 +1584,20 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    printf(\"time の値: %lld\\n\", (long long)now);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：long long は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は long に置き換えてください。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    printf(\"time の値: %lld\\n\", (long long)now);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    printf(\"time の値: %lld\\n\", (long long)now);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：long long は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は long に置き換えてください。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t now = time(NULL);\n    printf(\"time の値: %lld\\n\", (long long)now);\n    return 0;\n}\n"
   },
   {
    "name": "日時を読みやすく表示する",
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    const char *weekdays[] = {\"日\", \"月\", \"火\", \"水\", \"木\", \"金\", \"土\"};\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    if (local == NULL) {\n        return 1;\n    }\n    printf(\"%04d/%02d/%02d (%s) %02d:%02d:%02d\\n\",\n           local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,\n           weekdays[local->tm_wday], local->tm_hour, local->tm_min,\n           local->tm_sec);\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：このツールの実行エンジン（PicoC）では localtime が日時を返さないため、\n   このサンプルは表示されずに終了します。C としては正しい書き方です。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    const char *weekdays[] = {\"日\", \"月\", \"火\", \"水\", \"木\", \"金\", \"土\"};\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    if (local == NULL) {\n        return 1;\n    }\n    printf(\"%04d/%02d/%02d (%s) %02d:%02d:%02d\\n\",\n           local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,\n           weekdays[local->tm_wday], local->tm_hour, local->tm_min,\n           local->tm_sec);\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    const char *weekdays[] = {\"日\", \"月\", \"火\", \"水\", \"木\", \"金\", \"土\"};\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    if (local == NULL) {\n        return 1;\n    }\n    printf(\"%04d/%02d/%02d (%s) %02d:%02d:%02d\\n\",\n           local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,\n           weekdays[local->tm_wday], local->tm_hour, local->tm_min,\n           local->tm_sec);\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：このツールの実行エンジン（PicoC）では localtime が日時を返さないため、\n   このサンプルは表示されずに終了します。C としては正しい書き方です。 */\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    const char *weekdays[] = {\"日\", \"月\", \"火\", \"水\", \"木\", \"金\", \"土\"};\n    time_t now = time(NULL);\n    struct tm *local = localtime(&now);\n    if (local == NULL) {\n        return 1;\n    }\n    printf(\"%04d/%02d/%02d (%s) %02d:%02d:%02d\\n\",\n           local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,\n           weekdays[local->tm_wday], local->tm_hour, local->tm_min,\n           local->tm_sec);\n    return 0;\n}\n"
   }
  ],
  "static": [
@@ -1628,17 +1628,17 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "shared.c",
-     "code": "int shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
+     "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   「externで別ファイルの変数を使う」のサンプルと組で見てください。 */\nint shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
     }
    ],
-   "code": "int shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
+   "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   「externで別ファイルの変数を使う」のサンプルと組で見てください。 */\nint shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
   },
   {
    "name": "externで別ファイルの変数を使う",
    "files": [
     {
      "name": "shared.c",
-     "code": "int shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
+     "code": "/* ⚠ 注記：これは main の無い部品ファイルの例です。このファイルだけでは実行できません。\n   「externで別ファイルの変数を使う」のサンプルと組で見てください。 */\nint shared_total;\n\nvoid store_total(int first, int second)\n{\n    shared_total = first + second;\n}\n"
     },
     {
      "name": "main.c",
@@ -1651,10 +1651,528 @@ window.GENGO_C_EXTRA_SAMPLES = {
    "files": [
     {
      "name": "main.c",
-     "code": "#include <stdio.h>\n\nstatic inline int triple(int value)\n{\n    return value * 3;\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", triple(14));\n    return 0;\n}\n"
+     "code": "/* ⚠ 注記：inline 関数は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は inline を外してください。 */\n#include <stdio.h>\n\nstatic inline int triple(int value)\n{\n    return value * 3;\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", triple(14));\n    return 0;\n}\n"
     }
    ],
-   "code": "#include <stdio.h>\n\nstatic inline int triple(int value)\n{\n    return value * 3;\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", triple(14));\n    return 0;\n}\n"
+   "code": "/* ⚠ 注記：inline 関数は、このツールの実行エンジン（PicoC）では使えません。\n   C としては正しい書き方です。実行したい場合は inline を外してください。 */\n#include <stdio.h>\n\nstatic inline int triple(int value)\n{\n    return value * 3;\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", triple(14));\n    return 0;\n}\n"
+  }
+ ],
+ "演算子と型の応用": [
+  {
+   "name": "割り勘と端数の計算",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 食事代を割り勘し、1人分と端数を求める */\n#include <stdio.h>\nint main(void) {\n    int total = 7350;\n    int people = 4;\n    int each = total / people;\n    int rest = total % people;\n    printf(\"合計 %d 円を %d 人で分けます\\n\", total, people);\n    printf(\"1人分は %d 円、端数は %d 円です\\n\", each, rest);\n    printf(\"端数を最初の人が払うと %d 円です\\n\", each + rest);\n    printf(\"検算: %d x %d + %d = %d\\n\", each, people, rest,\n           each * people + rest);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 食事代を割り勘し、1人分と端数を求める */\n#include <stdio.h>\nint main(void) {\n    int total = 7350;\n    int people = 4;\n    int each = total / people;\n    int rest = total % people;\n    printf(\"合計 %d 円を %d 人で分けます\\n\", total, people);\n    printf(\"1人分は %d 円、端数は %d 円です\\n\", each, rest);\n    printf(\"端数を最初の人が払うと %d 円です\\n\", each + rest);\n    printf(\"検算: %d x %d + %d = %d\\n\", each, people, rest,\n           each * people + rest);\n    return 0;\n}\n"
+  },
+  {
+   "name": "摂氏と華氏の型変換",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 摂氏を華氏へ変換し、整数への切り捨ても見る */\n#include <stdio.h>\nint main(void) {\n    double celsius = 26.5;\n    double fahrenheit = celsius * 9.0 / 5.0 + 32.0;\n    int rounded = (int)(fahrenheit + 0.5);\n    int cut = (int)fahrenheit;\n    printf(\"摂氏 %.1f 度は華氏 %.2f 度です\\n\", celsius, fahrenheit);\n    printf(\"四捨五入すると %d 度、切り捨てると %d 度です\\n\", rounded, cut);\n    printf(\"整数同士の 9/5 は %d、小数の 9.0/5.0 は %.2f です\\n\",\n           9 / 5, 9.0 / 5.0);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 摂氏を華氏へ変換し、整数への切り捨ても見る */\n#include <stdio.h>\nint main(void) {\n    double celsius = 26.5;\n    double fahrenheit = celsius * 9.0 / 5.0 + 32.0;\n    int rounded = (int)(fahrenheit + 0.5);\n    int cut = (int)fahrenheit;\n    printf(\"摂氏 %.1f 度は華氏 %.2f 度です\\n\", celsius, fahrenheit);\n    printf(\"四捨五入すると %d 度、切り捨てると %d 度です\\n\", rounded, cut);\n    printf(\"整数同士の 9/5 は %d、小数の 9.0/5.0 は %.2f です\\n\",\n           9 / 5, 9.0 / 5.0);\n    return 0;\n}\n"
+  },
+  {
+   "name": "文字コードで大文字に変換",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 小文字の単語を文字コードの差を使って大文字にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char word[] = \"sakura\";\n    int i;\n    int len = (int)strlen(word);\n    printf(\"変換前: %s\\n\", word);\n    for (i = 0; i < len; i++) {\n        if (word[i] >= 'a' && word[i] <= 'z') {\n            word[i] = (char)(word[i] - 'a' + 'A');\n        }\n    }\n    printf(\"変換後: %s\\n\", word);\n    printf(\"'A' のコードは %d、'a' のコードは %d です\\n\", 'A', 'a');\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 小文字の単語を文字コードの差を使って大文字にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char word[] = \"sakura\";\n    int i;\n    int len = (int)strlen(word);\n    printf(\"変換前: %s\\n\", word);\n    for (i = 0; i < len; i++) {\n        if (word[i] >= 'a' && word[i] <= 'z') {\n            word[i] = (char)(word[i] - 'a' + 'A');\n        }\n    }\n    printf(\"変換後: %s\\n\", word);\n    printf(\"'A' のコードは %d、'a' のコードは %d です\\n\", 'A', 'a');\n    return 0;\n}\n"
+  },
+  {
+   "name": "ビット演算で照明スイッチ管理",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 4つの照明のON/OFFをビットで管理する */\n#include <stdio.h>\nint main(void) {\n    unsigned int lights = 0;\n    int i;\n    lights = lights | (1u << 0);   /* 玄関をつける */\n    lights = lights | (1u << 2);   /* 台所をつける */\n    lights = lights ^ (1u << 0);   /* 玄関を反転して消す */\n    lights = lights | (1u << 3);   /* 庭をつける */\n    for (i = 0; i < 4; i++) {\n        int on = (int)((lights >> i) & 1u);\n        printf(\"照明%d: %s\\n\", i + 1, on ? \"ON\" : \"OFF\");\n    }\n    printf(\"ビット列の数値表現は %u です\\n\", lights);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 4つの照明のON/OFFをビットで管理する */\n#include <stdio.h>\nint main(void) {\n    unsigned int lights = 0;\n    int i;\n    lights = lights | (1u << 0);   /* 玄関をつける */\n    lights = lights | (1u << 2);   /* 台所をつける */\n    lights = lights ^ (1u << 0);   /* 玄関を反転して消す */\n    lights = lights | (1u << 3);   /* 庭をつける */\n    for (i = 0; i < 4; i++) {\n        int on = (int)((lights >> i) & 1u);\n        printf(\"照明%d: %s\\n\", i + 1, on ? \"ON\" : \"OFF\");\n    }\n    printf(\"ビット列の数値表現は %u です\\n\", lights);\n    return 0;\n}\n"
+  },
+  {
+   "name": "列挙体で曜日を表す",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 列挙体で曜日を表し、週末かどうか判定する */\n#include <stdio.h>\nenum Weekday { MON, TUE, WED, THU, FRI, SAT, SUN };\nint main(void) {\n    enum Weekday today = SAT;\n    const char *names[] = {\"月\", \"火\", \"水\", \"木\", \"金\", \"土\", \"日\"};\n    int i;\n    printf(\"今日は%s曜日です\\n\", names[today]);\n    if (today == SAT || today == SUN) {\n        printf(\"週末なので園芸の予定を入れます\\n\");\n    } else {\n        printf(\"平日なので仕事の予定を入れます\\n\");\n    }\n    for (i = MON; i <= SUN; i++) {\n        printf(\"%s \", names[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 列挙体で曜日を表し、週末かどうか判定する */\n#include <stdio.h>\nenum Weekday { MON, TUE, WED, THU, FRI, SAT, SUN };\nint main(void) {\n    enum Weekday today = SAT;\n    const char *names[] = {\"月\", \"火\", \"水\", \"木\", \"金\", \"土\", \"日\"};\n    int i;\n    printf(\"今日は%s曜日です\\n\", names[today]);\n    if (today == SAT || today == SUN) {\n        printf(\"週末なので園芸の予定を入れます\\n\");\n    } else {\n        printf(\"平日なので仕事の予定を入れます\\n\");\n    }\n    for (i = MON; i <= SUN; i++) {\n        printf(\"%s \", names[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "増減演算子で在庫を数える",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 前置・後置の増減と複合代入で在庫を管理する */\n#include <stdio.h>\nint main(void) {\n    int stock = 12;\n    int shipped;\n    stock += 8;            /* 入荷 */\n    printf(\"入荷後の在庫: %d 個\\n\", stock);\n    shipped = stock--;     /* 出荷してから減る */\n    printf(\"出荷時の在庫表示: %d 個、現在: %d 個\\n\", shipped, stock);\n    printf(\"先に増やすと %d 個です\\n\", ++stock);\n    stock -= 5;\n    stock *= 2;\n    printf(\"棚卸し調整後の在庫: %d 個\\n\", stock);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 前置・後置の増減と複合代入で在庫を管理する */\n#include <stdio.h>\nint main(void) {\n    int stock = 12;\n    int shipped;\n    stock += 8;            /* 入荷 */\n    printf(\"入荷後の在庫: %d 個\\n\", stock);\n    shipped = stock--;     /* 出荷してから減る */\n    printf(\"出荷時の在庫表示: %d 個、現在: %d 個\\n\", shipped, stock);\n    printf(\"先に増やすと %d 個です\\n\", ++stock);\n    stock -= 5;\n    stock *= 2;\n    printf(\"棚卸し調整後の在庫: %d 個\\n\", stock);\n    return 0;\n}\n"
+  },
+  {
+   "name": "論理演算で割引を判定する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 会員かどうかと金額から割引率を決める */\n#include <stdio.h>\nint main(void) {\n    int price = 4200;\n    int isMember = 1;\n    int hasCoupon = 0;\n    int rate = 0;\n    if (isMember && price >= 3000) {\n        rate = 10;\n    }\n    if (hasCoupon || price >= 10000) {\n        rate += 5;\n    }\n    printf(\"定価 %d 円、割引率 %d%%\\n\", price, rate);\n    printf(\"支払額は %d 円です\\n\", price - price * rate / 100);\n    printf(\"割引対象ですか: %s\\n\", rate > 0 ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 会員かどうかと金額から割引率を決める */\n#include <stdio.h>\nint main(void) {\n    int price = 4200;\n    int isMember = 1;\n    int hasCoupon = 0;\n    int rate = 0;\n    if (isMember && price >= 3000) {\n        rate = 10;\n    }\n    if (hasCoupon || price >= 10000) {\n        rate += 5;\n    }\n    printf(\"定価 %d 円、割引率 %d%%\\n\", price, rate);\n    printf(\"支払額は %d 円です\\n\", price - price * rate / 100);\n    printf(\"割引対象ですか: %s\\n\", rate > 0 ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "型の大きさと定数",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 各型のバイト数と定数の使い方を確認する */\n#include <stdio.h>\nint main(void) {\n    const int DAYS_IN_WEEK = 7;\n    char letter = 'M';\n    int count = 300;\n    double height = 172.4;\n    unsigned int score = 95000u;\n    printf(\"char は %d バイト、int は %d バイトです\\n\",\n           (int)sizeof(letter), (int)sizeof(count));\n    printf(\"double は %d バイトです\\n\", (int)sizeof(height));\n    printf(\"1週間は %d 日、得点は %u 点です\\n\", DAYS_IN_WEEK, score);\n    printf(\"身長 %.1f cm の人の記録です\\n\", height);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 各型のバイト数と定数の使い方を確認する */\n#include <stdio.h>\nint main(void) {\n    const int DAYS_IN_WEEK = 7;\n    char letter = 'M';\n    int count = 300;\n    double height = 172.4;\n    unsigned int score = 95000u;\n    printf(\"char は %d バイト、int は %d バイトです\\n\",\n           (int)sizeof(letter), (int)sizeof(count));\n    printf(\"double は %d バイトです\\n\", (int)sizeof(height));\n    printf(\"1週間は %d 日、得点は %u 点です\\n\", DAYS_IN_WEEK, score);\n    printf(\"身長 %.1f cm の人の記録です\\n\", height);\n    return 0;\n}\n"
+  }
+ ],
+ "文字列と多次元配列": [
+  {
+   "name": "文字列を逆順に表示する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 駅名の文字列を後ろから表示して逆順にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char station[] = \"kurobane\";\n    int len = (int)strlen(station);\n    int i;\n    printf(\"元の文字列: %s（%d 文字）\\n\", station, len);\n    printf(\"逆順: \");\n    for (i = len - 1; i >= 0; i--) {\n        printf(\"%c\", station[i]);\n    }\n    printf(\"\\n\");\n    printf(\"最初の文字は %c、最後の文字は %c です\\n\",\n           station[0], station[len - 1]);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 駅名の文字列を後ろから表示して逆順にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char station[] = \"kurobane\";\n    int len = (int)strlen(station);\n    int i;\n    printf(\"元の文字列: %s（%d 文字）\\n\", station, len);\n    printf(\"逆順: \");\n    for (i = len - 1; i >= 0; i--) {\n        printf(\"%c\", station[i]);\n    }\n    printf(\"\\n\");\n    printf(\"最初の文字は %c、最後の文字は %c です\\n\",\n           station[0], station[len - 1]);\n    return 0;\n}\n"
+  },
+  {
+   "name": "文字列のコピーと連結",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 店名と案内文をコピー・連結して1文にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char message[64];\n    char shop[] = \"パン工房\";\n    strcpy(message, shop);\n    strcat(message, \"は朝7時に開店します\");\n    printf(\"%s\\n\", message);\n    printf(\"文字数は %d バイトです\\n\", (int)strlen(message));\n    strcpy(message, \"本日は定休日です\");\n    printf(\"差し替え後: %s\\n\", message);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 店名と案内文をコピー・連結して1文にする */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char message[64];\n    char shop[] = \"パン工房\";\n    strcpy(message, shop);\n    strcat(message, \"は朝7時に開店します\");\n    printf(\"%s\\n\", message);\n    printf(\"文字数は %d バイトです\\n\", (int)strlen(message));\n    strcpy(message, \"本日は定休日です\");\n    printf(\"差し替え後: %s\\n\", message);\n    return 0;\n}\n"
+  },
+  {
+   "name": "合言葉の文字列比較",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 入力された想定の合言葉が正しいか比較する */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char answer1[] = \"himawari\";\n    char answer2[] = \"asagao\";\n    char secret[] = \"himawari\";\n    if (strcmp(answer1, secret) == 0) {\n        printf(\"1つ目の合言葉は正解です\\n\");\n    } else {\n        printf(\"1つ目の合言葉は違います\\n\");\n    }\n    if (strcmp(answer2, secret) == 0) {\n        printf(\"2つ目の合言葉は正解です\\n\");\n    } else {\n        printf(\"2つ目の合言葉は違います\\n\");\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 入力された想定の合言葉が正しいか比較する */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char answer1[] = \"himawari\";\n    char answer2[] = \"asagao\";\n    char secret[] = \"himawari\";\n    if (strcmp(answer1, secret) == 0) {\n        printf(\"1つ目の合言葉は正解です\\n\");\n    } else {\n        printf(\"1つ目の合言葉は違います\\n\");\n    }\n    if (strcmp(answer2, secret) == 0) {\n        printf(\"2つ目の合言葉は正解です\\n\");\n    } else {\n        printf(\"2つ目の合言葉は違います\\n\");\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "文字の出現回数を数える",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 英文の中に母音が何個あるか数える */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char text[] = \"music festival in the park\";\n    int i;\n    int vowels = 0;\n    int spaces = 0;\n    for (i = 0; text[i] != '\\0'; i++) {\n        char c = text[i];\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {\n            vowels++;\n        }\n        if (c == ' ') {\n            spaces++;\n        }\n    }\n    printf(\"文章: %s\\n\", text);\n    printf(\"母音は %d 個、空白は %d 個です\\n\", vowels, spaces);\n    printf(\"単語の数はおよそ %d 個です\\n\", spaces + 1);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 英文の中に母音が何個あるか数える */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char text[] = \"music festival in the park\";\n    int i;\n    int vowels = 0;\n    int spaces = 0;\n    for (i = 0; text[i] != '\\0'; i++) {\n        char c = text[i];\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {\n            vowels++;\n        }\n        if (c == ' ') {\n            spaces++;\n        }\n    }\n    printf(\"文章: %s\\n\", text);\n    printf(\"母音は %d 個、空白は %d 個です\\n\", vowels, spaces);\n    printf(\"単語の数はおよそ %d 個です\\n\", spaces + 1);\n    return 0;\n}\n"
+  },
+  {
+   "name": "週間気温表の集計",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 3地点×4日の気温表から地点ごとの平均を求める */\n#include <stdio.h>\nint main(void) {\n    int temp[3][4] = {{21, 23, 22, 24}, {18, 19, 20, 19}, {25, 27, 26, 28}};\n    const char *place[] = {\"山の町\", \"湖の村\", \"海の市\"};\n    int i, j;\n    for (i = 0; i < 3; i++) {\n        int sum = 0;\n        for (j = 0; j < 4; j++) {\n            sum += temp[i][j];\n        }\n        printf(\"%s の平均気温は %.1f 度です\\n\", place[i], sum / 4.0);\n    }\n    printf(\"2日目の海の市は %d 度でした\\n\", temp[2][1]);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 3地点×4日の気温表から地点ごとの平均を求める */\n#include <stdio.h>\nint main(void) {\n    int temp[3][4] = {{21, 23, 22, 24}, {18, 19, 20, 19}, {25, 27, 26, 28}};\n    const char *place[] = {\"山の町\", \"湖の村\", \"海の市\"};\n    int i, j;\n    for (i = 0; i < 3; i++) {\n        int sum = 0;\n        for (j = 0; j < 4; j++) {\n            sum += temp[i][j];\n        }\n        printf(\"%s の平均気温は %.1f 度です\\n\", place[i], sum / 4.0);\n    }\n    printf(\"2日目の海の市は %d 度でした\\n\", temp[2][1]);\n    return 0;\n}\n"
+  },
+  {
+   "name": "映画館の座席表と空席数",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 座席表（1=予約済み）から空席の数を数える */\n#include <stdio.h>\nint main(void) {\n    int seats[3][5] = {{1, 0, 0, 1, 0}, {0, 0, 1, 1, 1}, {1, 1, 0, 0, 0}};\n    int i, j;\n    int empty = 0;\n    for (i = 0; i < 3; i++) {\n        for (j = 0; j < 5; j++) {\n            printf(\"%s \", seats[i][j] ? \"■\" : \"□\");\n            if (seats[i][j] == 0) {\n                empty++;\n            }\n        }\n        printf(\"\\n\");\n    }\n    printf(\"空席は %d 席、予約済みは %d 席です\\n\", empty, 15 - empty);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 座席表（1=予約済み）から空席の数を数える */\n#include <stdio.h>\nint main(void) {\n    int seats[3][5] = {{1, 0, 0, 1, 0}, {0, 0, 1, 1, 1}, {1, 1, 0, 0, 0}};\n    int i, j;\n    int empty = 0;\n    for (i = 0; i < 3; i++) {\n        for (j = 0; j < 5; j++) {\n            printf(\"%s \", seats[i][j] ? \"■\" : \"□\");\n            if (seats[i][j] == 0) {\n                empty++;\n            }\n        }\n        printf(\"\\n\");\n    }\n    printf(\"空席は %d 席、予約済みは %d 席です\\n\", empty, 15 - empty);\n    return 0;\n}\n"
+  },
+  {
+   "name": "店舗別・月別売上の集計",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 2店舗×3か月の売上から店舗別と月別の合計を求める */\n#include <stdio.h>\nint main(void) {\n    int sales[2][3] = {{120, 135, 128}, {98, 110, 104}};\n    int i, j;\n    for (i = 0; i < 2; i++) {\n        int sum = 0;\n        for (j = 0; j < 3; j++) {\n            sum += sales[i][j];\n        }\n        printf(\"店舗%d の3か月合計は %d 万円です\\n\", i + 1, sum);\n    }\n    for (j = 0; j < 3; j++) {\n        printf(\"%dか月目の全店合計は %d 万円です\\n\",\n               j + 1, sales[0][j] + sales[1][j]);\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 2店舗×3か月の売上から店舗別と月別の合計を求める */\n#include <stdio.h>\nint main(void) {\n    int sales[2][3] = {{120, 135, 128}, {98, 110, 104}};\n    int i, j;\n    for (i = 0; i < 2; i++) {\n        int sum = 0;\n        for (j = 0; j < 3; j++) {\n            sum += sales[i][j];\n        }\n        printf(\"店舗%d の3か月合計は %d 万円です\\n\", i + 1, sum);\n    }\n    for (j = 0; j < 3; j++) {\n        printf(\"%dか月目の全店合計は %d 万円です\\n\",\n               j + 1, sales[0][j] + sales[1][j]);\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "果物名を辞書順に並べ替える",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 文字列の配列を比較して辞書順に並べ替える */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    const char *fruits[] = {\"pear\", \"apple\", \"melon\", \"banana\", \"grape\"};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        for (j = i + 1; j < n; j++) {\n            if (strcmp(fruits[i], fruits[j]) > 0) {\n                const char *tmp = fruits[i];\n                fruits[i] = fruits[j];\n                fruits[j] = tmp;\n            }\n        }\n    }\n    for (i = 0; i < n; i++) {\n        printf(\"%d. %s\\n\", i + 1, fruits[i]);\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 文字列の配列を比較して辞書順に並べ替える */\n#include <stdio.h>\n#include <string.h>\nint main(void) {\n    const char *fruits[] = {\"pear\", \"apple\", \"melon\", \"banana\", \"grape\"};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        for (j = i + 1; j < n; j++) {\n            if (strcmp(fruits[i], fruits[j]) > 0) {\n                const char *tmp = fruits[i];\n                fruits[i] = fruits[j];\n                fruits[j] = tmp;\n            }\n        }\n    }\n    for (i = 0; i < n; i++) {\n        printf(\"%d. %s\\n\", i + 1, fruits[i]);\n    }\n    return 0;\n}\n"
+  }
+ ],
+ "ポインタの応用": [
+  {
+   "name": "アドレスと値を確認する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 変数のアドレスとポインタ経由の値を表示する */\n#include <stdio.h>\nint main(void) {\n    int score = 86;\n    int *p = &score;\n    printf(\"score の値は %d です\\n\", score);\n    printf(\"ポインタ経由の値も %d です\\n\", *p);\n    *p = 92;\n    printf(\"ポインタで書き換えた後の score は %d です\\n\", score);\n    printf(\"アドレスが一致するか: %s\\n\", p == &score ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 変数のアドレスとポインタ経由の値を表示する */\n#include <stdio.h>\nint main(void) {\n    int score = 86;\n    int *p = &score;\n    printf(\"score の値は %d です\\n\", score);\n    printf(\"ポインタ経由の値も %d です\\n\", *p);\n    *p = 92;\n    printf(\"ポインタで書き換えた後の score は %d です\\n\", score);\n    printf(\"アドレスが一致するか: %s\\n\", p == &score ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "ポインタで2つの値を交換する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 関数にアドレスを渡して2つの記録を交換する */\n#include <stdio.h>\nvoid swapValues(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\nint main(void) {\n    int first = 45;\n    int second = 78;\n    printf(\"交換前: %d と %d\\n\", first, second);\n    swapValues(&first, &second);\n    printf(\"交換後: %d と %d\\n\", first, second);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 関数にアドレスを渡して2つの記録を交換する */\n#include <stdio.h>\nvoid swapValues(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\nint main(void) {\n    int first = 45;\n    int second = 78;\n    printf(\"交換前: %d と %d\\n\", first, second);\n    swapValues(&first, &second);\n    printf(\"交換後: %d と %d\\n\", first, second);\n    return 0;\n}\n"
+  },
+  {
+   "name": "ポインタで配列を走査する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* ポインタを進めながら得点配列の合計を求める */\n#include <stdio.h>\nint main(void) {\n    int scores[] = {72, 85, 90, 64, 88};\n    int *p = scores;\n    int sum = 0;\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d人目: %d 点\\n\", i + 1, *p);\n        sum += *p;\n        p++;\n    }\n    printf(\"合計 %d 点、平均 %.1f 点です\\n\", sum, sum / 5.0);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* ポインタを進めながら得点配列の合計を求める */\n#include <stdio.h>\nint main(void) {\n    int scores[] = {72, 85, 90, 64, 88};\n    int *p = scores;\n    int sum = 0;\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d人目: %d 点\\n\", i + 1, *p);\n        sum += *p;\n        p++;\n    }\n    printf(\"合計 %d 点、平均 %.1f 点です\\n\", sum, sum / 5.0);\n    return 0;\n}\n"
+  },
+  {
+   "name": "ポインタ演算で逆順に読む",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 配列の末尾からポインタを戻して逆順に表示する */\n#include <stdio.h>\nint main(void) {\n    int stops[] = {101, 205, 312, 418, 530};\n    int *p = stops + 4;\n    int i;\n    printf(\"バスの停留所番号を逆順に表示します\\n\");\n    for (i = 0; i < 5; i++) {\n        printf(\"%d \", *p);\n        p--;\n    }\n    printf(\"\\n先頭と末尾の差は %d です\\n\", stops[4] - stops[0]);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 配列の末尾からポインタを戻して逆順に表示する */\n#include <stdio.h>\nint main(void) {\n    int stops[] = {101, 205, 312, 418, 530};\n    int *p = stops + 4;\n    int i;\n    printf(\"バスの停留所番号を逆順に表示します\\n\");\n    for (i = 0; i < 5; i++) {\n        printf(\"%d \", *p);\n        p--;\n    }\n    printf(\"\\n先頭と末尾の差は %d です\\n\", stops[4] - stops[0]);\n    return 0;\n}\n"
+  },
+  {
+   "name": "文字列ポインタで母音を数える",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* charポインタを進めて英文の母音を数える */\n#include <stdio.h>\nint main(void) {\n    const char *text = \"garden railway\";\n    const char *p = text;\n    int count = 0;\n    while (*p != '\\0') {\n        if (*p == 'a' || *p == 'e' || *p == 'i' ||\n            *p == 'o' || *p == 'u') {\n            count++;\n        }\n        p++;\n    }\n    printf(\"「%s」の母音は %d 個です\\n\", text, count);\n    printf(\"文字数は %d 文字です\\n\", (int)(p - text));\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* charポインタを進めて英文の母音を数える */\n#include <stdio.h>\nint main(void) {\n    const char *text = \"garden railway\";\n    const char *p = text;\n    int count = 0;\n    while (*p != '\\0') {\n        if (*p == 'a' || *p == 'e' || *p == 'i' ||\n            *p == 'o' || *p == 'u') {\n            count++;\n        }\n        p++;\n    }\n    printf(\"「%s」の母音は %d 個です\\n\", text, count);\n    printf(\"文字数は %d 文字です\\n\", (int)(p - text));\n    return 0;\n}\n"
+  },
+  {
+   "name": "構造体ポインタで本の情報を扱う",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 構造体へのポインタで図書の情報を更新する */\n#include <stdio.h>\n#include <string.h>\nstruct Book {\n    char title[32];\n    int pages;\n    int borrowed;\n};\nint main(void) {\n    struct Book book;\n    struct Book *p = &book;\n    strcpy(p->title, \"山歩き入門\");\n    p->pages = 214;\n    p->borrowed = 0;\n    p->borrowed = 1;\n    printf(\"『%s』は %d ページです\\n\", p->title, p->pages);\n    printf(\"貸出中ですか: %s\\n\", p->borrowed ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 構造体へのポインタで図書の情報を更新する */\n#include <stdio.h>\n#include <string.h>\nstruct Book {\n    char title[32];\n    int pages;\n    int borrowed;\n};\nint main(void) {\n    struct Book book;\n    struct Book *p = &book;\n    strcpy(p->title, \"山歩き入門\");\n    p->pages = 214;\n    p->borrowed = 0;\n    p->borrowed = 1;\n    printf(\"『%s』は %d ページです\\n\", p->title, p->pages);\n    printf(\"貸出中ですか: %s\\n\", p->borrowed ? \"はい\" : \"いいえ\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "mallocで動的に配列を作る",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 実行時に人数分の領域を確保して平均身長を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int n = 4;\n    int i;\n    double sum = 0.0;\n    double *heights = (double *)malloc(sizeof(double) * n);\n    if (heights == NULL) {\n        printf(\"メモリを確保できませんでした\\n\");\n        return 1;\n    }\n    heights[0] = 158.2;\n    heights[1] = 167.5;\n    heights[2] = 172.0;\n    heights[3] = 161.8;\n    for (i = 0; i < n; i++) {\n        sum += heights[i];\n    }\n    printf(\"%d 人の平均身長は %.1f cm です\\n\", n, sum / n);\n    free(heights);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 実行時に人数分の領域を確保して平均身長を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int n = 4;\n    int i;\n    double sum = 0.0;\n    double *heights = (double *)malloc(sizeof(double) * n);\n    if (heights == NULL) {\n        printf(\"メモリを確保できませんでした\\n\");\n        return 1;\n    }\n    heights[0] = 158.2;\n    heights[1] = 167.5;\n    heights[2] = 172.0;\n    heights[3] = 161.8;\n    for (i = 0; i < n; i++) {\n        sum += heights[i];\n    }\n    printf(\"%d 人の平均身長は %.1f cm です\\n\", n, sum / n);\n    free(heights);\n    return 0;\n}\n"
+  },
+  {
+   "name": "ポインタのポインタで指し先を変える",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 二重ポインタで、どの変数を指すか切り替える */\n#include <stdio.h>\nint main(void) {\n    int morning = 18;\n    int noon = 27;\n    int *selected = &morning;\n    int **pp = &selected;\n    printf(\"朝の気温を選んでいます: %d 度\\n\", **pp);\n    *pp = &noon;\n    printf(\"昼の気温に切り替えました: %d 度\\n\", **pp);\n    **pp = 29;\n    printf(\"書き換え後の昼の気温は %d 度です\\n\", noon);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 二重ポインタで、どの変数を指すか切り替える */\n#include <stdio.h>\nint main(void) {\n    int morning = 18;\n    int noon = 27;\n    int *selected = &morning;\n    int **pp = &selected;\n    printf(\"朝の気温を選んでいます: %d 度\\n\", **pp);\n    *pp = &noon;\n    printf(\"昼の気温に切り替えました: %d 度\\n\", **pp);\n    **pp = 29;\n    printf(\"書き換え後の昼の気温は %d 度です\\n\", noon);\n    return 0;\n}\n"
+  },
+  {
+   "name": "関数に配列を渡して最大値を探す",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 配列の先頭ポインタと個数を渡して最高記録を探す */\n#include <stdio.h>\nint findMax(const int *data, int n) {\n    int max = data[0];\n    int i;\n    for (i = 1; i < n; i++) {\n        if (data[i] > max) {\n            max = data[i];\n        }\n    }\n    return max;\n}\nint main(void) {\n    int jumps[] = {412, 438, 425, 451, 430};\n    int best = findMax(jumps, 5);\n    printf(\"幅跳びの最高記録は %d cm です\\n\", best);\n    printf(\"最初の記録は %d cm でした\\n\", jumps[0]);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 配列の先頭ポインタと個数を渡して最高記録を探す */\n#include <stdio.h>\nint findMax(const int *data, int n) {\n    int max = data[0];\n    int i;\n    for (i = 1; i < n; i++) {\n        if (data[i] > max) {\n            max = data[i];\n        }\n    }\n    return max;\n}\nint main(void) {\n    int jumps[] = {412, 438, 425, 451, 430};\n    int best = findMax(jumps, 5);\n    printf(\"幅跳びの最高記録は %d cm です\\n\", best);\n    printf(\"最初の記録は %d cm でした\\n\", jumps[0]);\n    return 0;\n}\n"
+  },
+  {
+   "name": "ポインタ配列で献立を表示する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 文字列へのポインタの配列で1週間の献立を表示する */\n#include <stdio.h>\nint main(void) {\n    const char *menu[] = {\"味噌汁と焼き魚\", \"カレー\", \"うどん\",\n                          \"野菜炒め\", \"オムライス\"};\n    const char **p = menu;\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d日目の夕食: %s\\n\", i + 1, *p);\n        p++;\n    }\n    printf(\"初日の献立は %s です\\n\", menu[0]);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 文字列へのポインタの配列で1週間の献立を表示する */\n#include <stdio.h>\nint main(void) {\n    const char *menu[] = {\"味噌汁と焼き魚\", \"カレー\", \"うどん\",\n                          \"野菜炒め\", \"オムライス\"};\n    const char **p = menu;\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d日目の夕食: %s\\n\", i + 1, *p);\n        p++;\n    }\n    printf(\"初日の献立は %s です\\n\", menu[0]);\n    return 0;\n}\n"
+  }
+ ],
+ "アルゴリズム入門": [
+  {
+   "name": "線形探索で商品を探す",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 先頭から順に探して商品コードの位置を見つける */\n#include <stdio.h>\nint main(void) {\n    int codes[] = {310, 425, 518, 642, 730, 855};\n    int target = 642;\n    int found = -1;\n    int i;\n    for (i = 0; i < 6; i++) {\n        if (codes[i] == target) {\n            found = i;\n            break;\n        }\n    }\n    if (found >= 0) {\n        printf(\"商品 %d は %d 番目にあります\\n\", target, found + 1);\n    } else {\n        printf(\"商品 %d は見つかりませんでした\\n\", target);\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 先頭から順に探して商品コードの位置を見つける */\n#include <stdio.h>\nint main(void) {\n    int codes[] = {310, 425, 518, 642, 730, 855};\n    int target = 642;\n    int found = -1;\n    int i;\n    for (i = 0; i < 6; i++) {\n        if (codes[i] == target) {\n            found = i;\n            break;\n        }\n    }\n    if (found >= 0) {\n        printf(\"商品 %d は %d 番目にあります\\n\", target, found + 1);\n    } else {\n        printf(\"商品 %d は見つかりませんでした\\n\", target);\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "二分探索でページを探す",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 整列済みの数列を半分ずつ絞って探す */\n#include <stdio.h>\nint main(void) {\n    int pages[] = {12, 25, 38, 47, 59, 66, 74, 88, 95, 110};\n    int target = 74;\n    int low = 0;\n    int high = 9;\n    int found = -1;\n    int steps = 0;\n    while (low <= high) {\n        int mid = (low + high) / 2;\n        steps++;\n        if (pages[mid] == target) {\n            found = mid;\n            break;\n        } else if (pages[mid] < target) {\n            low = mid + 1;\n        } else {\n            high = mid - 1;\n        }\n    }\n    printf(\"%d ページは %d 番目、比較は %d 回でした\\n\",\n           target, found + 1, steps);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 整列済みの数列を半分ずつ絞って探す */\n#include <stdio.h>\nint main(void) {\n    int pages[] = {12, 25, 38, 47, 59, 66, 74, 88, 95, 110};\n    int target = 74;\n    int low = 0;\n    int high = 9;\n    int found = -1;\n    int steps = 0;\n    while (low <= high) {\n        int mid = (low + high) / 2;\n        steps++;\n        if (pages[mid] == target) {\n            found = mid;\n            break;\n        } else if (pages[mid] < target) {\n            low = mid + 1;\n        } else {\n            high = mid - 1;\n        }\n    }\n    printf(\"%d ページは %d 番目、比較は %d 回でした\\n\",\n           target, found + 1, steps);\n    return 0;\n}\n"
+  },
+  {
+   "name": "バブルソートで記録を並べる",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 隣同士を比べて交換するバブルソート */\n#include <stdio.h>\nint main(void) {\n    int times[] = {58, 47, 63, 52, 49};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        for (j = 0; j < n - 1 - i; j++) {\n            if (times[j] > times[j + 1]) {\n                int tmp = times[j];\n                times[j] = times[j + 1];\n                times[j + 1] = tmp;\n            }\n        }\n    }\n    printf(\"短距離走の記録（秒）を速い順に並べました\\n\");\n    for (i = 0; i < n; i++) {\n        printf(\"%d \", times[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 隣同士を比べて交換するバブルソート */\n#include <stdio.h>\nint main(void) {\n    int times[] = {58, 47, 63, 52, 49};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        for (j = 0; j < n - 1 - i; j++) {\n            if (times[j] > times[j + 1]) {\n                int tmp = times[j];\n                times[j] = times[j + 1];\n                times[j + 1] = tmp;\n            }\n        }\n    }\n    printf(\"短距離走の記録（秒）を速い順に並べました\\n\");\n    for (i = 0; i < n; i++) {\n        printf(\"%d \", times[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "選択ソートで価格を並べる",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 最小値を選んで先頭と交換する選択ソート */\n#include <stdio.h>\nint main(void) {\n    int prices[] = {980, 450, 1200, 760, 620};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        int minIndex = i;\n        for (j = i + 1; j < n; j++) {\n            if (prices[j] < prices[minIndex]) {\n                minIndex = j;\n            }\n        }\n        if (minIndex != i) {\n            int tmp = prices[i];\n            prices[i] = prices[minIndex];\n            prices[minIndex] = tmp;\n        }\n    }\n    printf(\"価格を安い順に並べました: \");\n    for (i = 0; i < n; i++) {\n        printf(\"%d円 \", prices[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 最小値を選んで先頭と交換する選択ソート */\n#include <stdio.h>\nint main(void) {\n    int prices[] = {980, 450, 1200, 760, 620};\n    int n = 5;\n    int i, j;\n    for (i = 0; i < n - 1; i++) {\n        int minIndex = i;\n        for (j = i + 1; j < n; j++) {\n            if (prices[j] < prices[minIndex]) {\n                minIndex = j;\n            }\n        }\n        if (minIndex != i) {\n            int tmp = prices[i];\n            prices[i] = prices[minIndex];\n            prices[minIndex] = tmp;\n        }\n    }\n    printf(\"価格を安い順に並べました: \");\n    for (i = 0; i < n; i++) {\n        printf(\"%d円 \", prices[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "挿入ソートで身長を並べる",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 整列済み部分へ1つずつ差し込む挿入ソート */\n#include <stdio.h>\nint main(void) {\n    int heights[] = {162, 155, 170, 158, 166};\n    int n = 5;\n    int i, j;\n    for (i = 1; i < n; i++) {\n        int key = heights[i];\n        j = i - 1;\n        while (j >= 0 && heights[j] > key) {\n            heights[j + 1] = heights[j];\n            j--;\n        }\n        heights[j + 1] = key;\n    }\n    printf(\"身長を低い順に並べました: \");\n    for (i = 0; i < n; i++) {\n        printf(\"%dcm \", heights[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 整列済み部分へ1つずつ差し込む挿入ソート */\n#include <stdio.h>\nint main(void) {\n    int heights[] = {162, 155, 170, 158, 166};\n    int n = 5;\n    int i, j;\n    for (i = 1; i < n; i++) {\n        int key = heights[i];\n        j = i - 1;\n        while (j >= 0 && heights[j] > key) {\n            heights[j + 1] = heights[j];\n            j--;\n        }\n        heights[j + 1] = key;\n    }\n    printf(\"身長を低い順に並べました: \");\n    for (i = 0; i < n; i++) {\n        printf(\"%dcm \", heights[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "再帰で階乗を計算する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 自分自身を呼ぶ再帰で階乗を求める */\n#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}\nint main(void) {\n    int i;\n    for (i = 1; i <= 6; i++) {\n        printf(\"%d! = %d\\n\", i, factorial(i));\n    }\n    printf(\"6冊の本の並べ方は %d 通りです\\n\", factorial(6));\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 自分自身を呼ぶ再帰で階乗を求める */\n#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}\nint main(void) {\n    int i;\n    for (i = 1; i <= 6; i++) {\n        printf(\"%d! = %d\\n\", i, factorial(i));\n    }\n    printf(\"6冊の本の並べ方は %d 通りです\\n\", factorial(6));\n    return 0;\n}\n"
+  },
+  {
+   "name": "再帰でフィボナッチ数列",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 再帰でフィボナッチ数列の各項を求める */\n#include <stdio.h>\nint fib(int n) {\n    if (n < 2) {\n        return n;\n    }\n    return fib(n - 1) + fib(n - 2);\n}\nint main(void) {\n    int i;\n    printf(\"フィボナッチ数列の最初の10項:\\n\");\n    for (i = 0; i < 10; i++) {\n        printf(\"%d \", fib(i));\n    }\n    printf(\"\\n15番目の項は %d です\\n\", fib(15));\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 再帰でフィボナッチ数列の各項を求める */\n#include <stdio.h>\nint fib(int n) {\n    if (n < 2) {\n        return n;\n    }\n    return fib(n - 1) + fib(n - 2);\n}\nint main(void) {\n    int i;\n    printf(\"フィボナッチ数列の最初の10項:\\n\");\n    for (i = 0; i < 10; i++) {\n        printf(\"%d \", fib(i));\n    }\n    printf(\"\\n15番目の項は %d です\\n\", fib(15));\n    return 0;\n}\n"
+  },
+  {
+   "name": "スタックで積み重ねを管理する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 配列でスタックを作り、皿の積み下ろしを再現する */\n#include <stdio.h>\nint main(void) {\n    int stack[10];\n    int top = 0;\n    int i;\n    int plates[] = {101, 102, 103, 104};\n    for (i = 0; i < 4; i++) {\n        stack[top] = plates[i];\n        top++;\n        printf(\"皿 %d を積みました（高さ %d）\\n\", plates[i], top);\n    }\n    while (top > 0) {\n        top--;\n        printf(\"皿 %d を下ろしました（高さ %d）\\n\", stack[top], top);\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 配列でスタックを作り、皿の積み下ろしを再現する */\n#include <stdio.h>\nint main(void) {\n    int stack[10];\n    int top = 0;\n    int i;\n    int plates[] = {101, 102, 103, 104};\n    for (i = 0; i < 4; i++) {\n        stack[top] = plates[i];\n        top++;\n        printf(\"皿 %d を積みました（高さ %d）\\n\", plates[i], top);\n    }\n    while (top > 0) {\n        top--;\n        printf(\"皿 %d を下ろしました（高さ %d）\\n\", stack[top], top);\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "キューで順番待ちを管理する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 配列でキューを作り、窓口の順番待ちを再現する */\n#include <stdio.h>\nint main(void) {\n    int queue[10];\n    int head = 0;\n    int tail = 0;\n    int i;\n    int tickets[] = {21, 22, 23, 24, 25};\n    for (i = 0; i < 5; i++) {\n        queue[tail] = tickets[i];\n        tail++;\n    }\n    printf(\"待ち人数は %d 人です\\n\", tail - head);\n    while (head < tail) {\n        printf(\"整理券 %d 番の方を案内します\\n\", queue[head]);\n        head++;\n    }\n    printf(\"全員の案内が終わりました\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 配列でキューを作り、窓口の順番待ちを再現する */\n#include <stdio.h>\nint main(void) {\n    int queue[10];\n    int head = 0;\n    int tail = 0;\n    int i;\n    int tickets[] = {21, 22, 23, 24, 25};\n    for (i = 0; i < 5; i++) {\n        queue[tail] = tickets[i];\n        tail++;\n    }\n    printf(\"待ち人数は %d 人です\\n\", tail - head);\n    while (head < tail) {\n        printf(\"整理券 %d 番の方を案内します\\n\", queue[head]);\n        head++;\n    }\n    printf(\"全員の案内が終わりました\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "name": "連結リストで駅をつなぐ",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 構造体とポインタで連結リストを作ってたどる */\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstruct Station {\n    char name[24];\n    struct Station *next;\n};\nint main(void) {\n    struct Station *head = NULL;\n    struct Station *tail = NULL;\n    const char *names[] = {\"西口\", \"中央\", \"東口\"};\n    int i;\n    for (i = 0; i < 3; i++) {\n        struct Station *node = (struct Station *)malloc(sizeof(struct Station));\n        strcpy(node->name, names[i]);\n        node->next = NULL;\n        if (head == NULL) {\n            head = node;\n        } else {\n            tail->next = node;\n        }\n        tail = node;\n    }\n    struct Station *p = head;\n    while (p != NULL) {\n        printf(\"%s駅%s\", p->name, p->next != NULL ? \" → \" : \"\");\n        p = p->next;\n    }\n    printf(\"\\n\");\n    while (head != NULL) {\n        struct Station *next = head->next;\n        free(head);\n        head = next;\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 構造体とポインタで連結リストを作ってたどる */\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstruct Station {\n    char name[24];\n    struct Station *next;\n};\nint main(void) {\n    struct Station *head = NULL;\n    struct Station *tail = NULL;\n    const char *names[] = {\"西口\", \"中央\", \"東口\"};\n    int i;\n    for (i = 0; i < 3; i++) {\n        struct Station *node = (struct Station *)malloc(sizeof(struct Station));\n        strcpy(node->name, names[i]);\n        node->next = NULL;\n        if (head == NULL) {\n            head = node;\n        } else {\n            tail->next = node;\n        }\n        tail = node;\n    }\n    struct Station *p = head;\n    while (p != NULL) {\n        printf(\"%s駅%s\", p->name, p->next != NULL ? \" → \" : \"\");\n        p = p->next;\n    }\n    printf(\"\\n\");\n    while (head != NULL) {\n        struct Station *next = head->next;\n        free(head);\n        head = next;\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "度数分布で得点を集計する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 得点を10点刻みの階級に分けて人数を数える */\n#include <stdio.h>\nint main(void) {\n    int scores[] = {55, 72, 88, 64, 91, 77, 83, 69, 95, 74};\n    int bins[5] = {0, 0, 0, 0, 0};\n    int i, j;\n    for (i = 0; i < 10; i++) {\n        int index = (scores[i] - 50) / 10;\n        if (index >= 0 && index < 5) {\n            bins[index]++;\n        }\n    }\n    for (i = 0; i < 5; i++) {\n        printf(\"%d点台: \", 50 + i * 10);\n        for (j = 0; j < bins[i]; j++) {\n            printf(\"*\");\n        }\n        printf(\" %d人\\n\", bins[i]);\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 得点を10点刻みの階級に分けて人数を数える */\n#include <stdio.h>\nint main(void) {\n    int scores[] = {55, 72, 88, 64, 91, 77, 83, 69, 95, 74};\n    int bins[5] = {0, 0, 0, 0, 0};\n    int i, j;\n    for (i = 0; i < 10; i++) {\n        int index = (scores[i] - 50) / 10;\n        if (index >= 0 && index < 5) {\n            bins[index]++;\n        }\n    }\n    for (i = 0; i < 5; i++) {\n        printf(\"%d点台: \", 50 + i * 10);\n        for (j = 0; j < bins[i]; j++) {\n            printf(\"*\");\n        }\n        printf(\" %d人\\n\", bins[i]);\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "エラトステネスのふるいで素数",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* ふるい分けで50以下の素数をすべて求める */\n#include <stdio.h>\nint main(void) {\n    int limit = 50;\n    int isPrime[51];\n    int i, j;\n    int count = 0;\n    for (i = 0; i <= limit; i++) {\n        isPrime[i] = 1;\n    }\n    isPrime[0] = 0;\n    isPrime[1] = 0;\n    for (i = 2; i * i <= limit; i++) {\n        if (isPrime[i]) {\n            for (j = i * i; j <= limit; j += i) {\n                isPrime[j] = 0;\n            }\n        }\n    }\n    for (i = 2; i <= limit; i++) {\n        if (isPrime[i]) {\n            printf(\"%d \", i);\n            count++;\n        }\n    }\n    printf(\"\\n素数は全部で %d 個です\\n\", count);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* ふるい分けで50以下の素数をすべて求める */\n#include <stdio.h>\nint main(void) {\n    int limit = 50;\n    int isPrime[51];\n    int i, j;\n    int count = 0;\n    for (i = 0; i <= limit; i++) {\n        isPrime[i] = 1;\n    }\n    isPrime[0] = 0;\n    isPrime[1] = 0;\n    for (i = 2; i * i <= limit; i++) {\n        if (isPrime[i]) {\n            for (j = i * i; j <= limit; j += i) {\n                isPrime[j] = 0;\n            }\n        }\n    }\n    for (i = 2; i <= limit; i++) {\n        if (isPrime[i]) {\n            printf(\"%d \", i);\n            count++;\n        }\n    }\n    printf(\"\\n素数は全部で %d 個です\\n\", count);\n    return 0;\n}\n"
+  }
+ ],
+ "実用処理": [
+  {
+   "name": "ファイルに書いて読み戻す",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 買い物メモをファイルに書き、読み戻して表示する */\n#include <stdio.h>\nint main(void) {\n    FILE *fp = fopen(\"shopping_memo.txt\", \"w\");\n    char line[128];\n    if (fp == NULL) {\n        printf(\"ファイルを開けませんでした\\n\");\n        return 1;\n    }\n    fprintf(fp, \"牛乳 2本\\n\");\n    fprintf(fp, \"卵 1パック\\n\");\n    fprintf(fp, \"トマト 3個\\n\");\n    fclose(fp);\n    fp = fopen(\"shopping_memo.txt\", \"r\");\n    if (fp == NULL) {\n        printf(\"読み戻しに失敗しました\\n\");\n        return 1;\n    }\n    printf(\"買い物メモの内容:\\n\");\n    while (fgets(line, 128, fp) != NULL) {\n        printf(\"・%s\", line);\n    }\n    fclose(fp);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 買い物メモをファイルに書き、読み戻して表示する */\n#include <stdio.h>\nint main(void) {\n    FILE *fp = fopen(\"shopping_memo.txt\", \"w\");\n    char line[128];\n    if (fp == NULL) {\n        printf(\"ファイルを開けませんでした\\n\");\n        return 1;\n    }\n    fprintf(fp, \"牛乳 2本\\n\");\n    fprintf(fp, \"卵 1パック\\n\");\n    fprintf(fp, \"トマト 3個\\n\");\n    fclose(fp);\n    fp = fopen(\"shopping_memo.txt\", \"r\");\n    if (fp == NULL) {\n        printf(\"読み戻しに失敗しました\\n\");\n        return 1;\n    }\n    printf(\"買い物メモの内容:\\n\");\n    while (fgets(line, 128, fp) != NULL) {\n        printf(\"・%s\", line);\n    }\n    fclose(fp);\n    return 0;\n}\n"
+  },
+  {
+   "name": "数値をファイルに保存して集計",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 歩数をファイルに保存し、読み戻して合計を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int steps[] = {8200, 10450, 6300, 12100, 9800};\n    int i;\n    int sum = 0;\n    int count = 0;\n    char line[64];\n    FILE *fp = fopen(\"steps.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (i = 0; i < 5; i++) {\n        fprintf(fp, \"%d\\n\", steps[i]);\n    }\n    fclose(fp);\n    fp = fopen(\"steps.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    while (fgets(line, 64, fp) != NULL) {\n        sum += atoi(line);\n        count++;\n    }\n    fclose(fp);\n    printf(\"%d 日間の合計は %d 歩、平均は %d 歩です\\n\",\n           count, sum, sum / count);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 歩数をファイルに保存し、読み戻して合計を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int steps[] = {8200, 10450, 6300, 12100, 9800};\n    int i;\n    int sum = 0;\n    int count = 0;\n    char line[64];\n    FILE *fp = fopen(\"steps.txt\", \"w\");\n    if (fp == NULL) {\n        return 1;\n    }\n    for (i = 0; i < 5; i++) {\n        fprintf(fp, \"%d\\n\", steps[i]);\n    }\n    fclose(fp);\n    fp = fopen(\"steps.txt\", \"r\");\n    if (fp == NULL) {\n        return 1;\n    }\n    while (fgets(line, 64, fp) != NULL) {\n        sum += atoi(line);\n        count++;\n    }\n    fclose(fp);\n    printf(\"%d 日間の合計は %d 歩、平均は %d 歩です\\n\",\n           count, sum, sum / count);\n    return 0;\n}\n"
+  },
+  {
+   "name": "コマンドライン引数を表示する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 実行時に渡された引数の個数と内容を表示する */\n#include <stdio.h>\nint main(int argc, char *argv[]) {\n    int i;\n    printf(\"引数の個数は %d 個です\\n\", argc);\n    for (i = 0; i < argc; i++) {\n        printf(\"%d番目: %s\\n\", i, argv[i]);\n    }\n    if (argc < 2) {\n        printf(\"引数なしでも正常に終了します\\n\");\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 実行時に渡された引数の個数と内容を表示する */\n#include <stdio.h>\nint main(int argc, char *argv[]) {\n    int i;\n    printf(\"引数の個数は %d 個です\\n\", argc);\n    for (i = 0; i < argc; i++) {\n        printf(\"%d番目: %s\\n\", i, argv[i]);\n    }\n    if (argc < 2) {\n        printf(\"引数なしでも正常に終了します\\n\");\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "マクロで単位換算する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* マクロ定数と関数形式マクロで単位換算する */\n#include <stdio.h>\n#define KM_PER_MILE 1.60934\n#define SQUARE(x) ((x) * (x))\n#define MAX_VALUE(a, b) ((a) > (b) ? (a) : (b))\nint main(void) {\n    double miles = 26.2;\n    printf(\"マラソンの %.1f マイルは約 %.2f km です\\n\",\n           miles, miles * KM_PER_MILE);\n    printf(\"一辺 7 m の花壇の面積は %d 平方メートルです\\n\", SQUARE(7));\n    printf(\"2つの記録の大きい方は %d です\\n\", MAX_VALUE(84, 91));\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* マクロ定数と関数形式マクロで単位換算する */\n#include <stdio.h>\n#define KM_PER_MILE 1.60934\n#define SQUARE(x) ((x) * (x))\n#define MAX_VALUE(a, b) ((a) > (b) ? (a) : (b))\nint main(void) {\n    double miles = 26.2;\n    printf(\"マラソンの %.1f マイルは約 %.2f km です\\n\",\n           miles, miles * KM_PER_MILE);\n    printf(\"一辺 7 m の花壇の面積は %d 平方メートルです\\n\", SQUARE(7));\n    printf(\"2つの記録の大きい方は %d です\\n\", MAX_VALUE(84, 91));\n    return 0;\n}\n"
+  },
+  {
+   "name": "分割コンパイルで旅行費用を計算",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 分割コンパイル: 別ファイルの関数を使って旅行費用を計算する */\n#include <stdio.h>\n#include \"travel.h\"\n#include \"travel.c\"\nint main(void) {\n    int fare = roundTripFare(1480);\n    int hotel = stayCost(6800, 2);\n    printf(\"往復運賃は %d 円です\\n\", fare);\n    printf(\"宿泊費は %d 円です\\n\", hotel);\n    printf(\"合計は %d 円です\\n\", fare + hotel);\n    return 0;\n}\n"
+    },
+    {
+     "name": "travel.h",
+     "code": "/* 旅行費用の計算関数の宣言（ヘッダーファイル） */\n#ifndef TRAVEL_H\n#define TRAVEL_H\nint roundTripFare(int oneWay);\nint stayCost(int perNight, int nights);\n#endif\n"
+    },
+    {
+     "name": "travel.c",
+     "code": "/* 旅行費用の計算関数の実装 */\n#include \"travel.h\"\nint roundTripFare(int oneWay) {\n    return oneWay * 2;\n}\nint stayCost(int perNight, int nights) {\n    return perNight * nights;\n}\n"
+    }
+   ],
+   "code": "/* 分割コンパイル: 別ファイルの関数を使って旅行費用を計算する */\n#include <stdio.h>\n#include \"travel.h\"\n#include \"travel.c\"\nint main(void) {\n    int fare = roundTripFare(1480);\n    int hotel = stayCost(6800, 2);\n    printf(\"往復運賃は %d 円です\\n\", fare);\n    printf(\"宿泊費は %d 円です\\n\", hotel);\n    printf(\"合計は %d 円です\\n\", fare + hotel);\n    return 0;\n}\n"
+  },
+  {
+   "name": "構造体の配列で蔵書を管理する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 構造体の配列で図書の一覧と総ページ数を求める */\n#include <stdio.h>\nstruct BookInfo {\n    const char *title;\n    int pages;\n    int year;\n};\nint main(void) {\n    struct BookInfo books[] = {\n        {\"星空の観察\", 182, 2019},\n        {\"川辺の野鳥\", 240, 2021},\n        {\"手作りパンの本\", 128, 2023}\n    };\n    int i;\n    int total = 0;\n    for (i = 0; i < 3; i++) {\n        printf(\"『%s』%dページ（%d年）\\n\",\n               books[i].title, books[i].pages, books[i].year);\n        total += books[i].pages;\n    }\n    printf(\"総ページ数は %d ページです\\n\", total);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 構造体の配列で図書の一覧と総ページ数を求める */\n#include <stdio.h>\nstruct BookInfo {\n    const char *title;\n    int pages;\n    int year;\n};\nint main(void) {\n    struct BookInfo books[] = {\n        {\"星空の観察\", 182, 2019},\n        {\"川辺の野鳥\", 240, 2021},\n        {\"手作りパンの本\", 128, 2023}\n    };\n    int i;\n    int total = 0;\n    for (i = 0; i < 3; i++) {\n        printf(\"『%s』%dページ（%d年）\\n\",\n               books[i].title, books[i].pages, books[i].year);\n        total += books[i].pages;\n    }\n    printf(\"総ページ数は %d ページです\\n\", total);\n    return 0;\n}\n"
+  },
+  {
+   "name": "乱数でサイコロを振る",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 乱数でサイコロを10回振り、出目の合計を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int i;\n    int sum = 0;\n    srand(20261216);\n    printf(\"サイコロの出目: \");\n    for (i = 0; i < 10; i++) {\n        int dice = rand() % 6 + 1;\n        printf(\"%d \", dice);\n        sum += dice;\n    }\n    printf(\"\\n合計は %d、平均は %.1f です\\n\", sum, sum / 10.0);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 乱数でサイコロを10回振り、出目の合計を求める */\n#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int i;\n    int sum = 0;\n    srand(20261216);\n    printf(\"サイコロの出目: \");\n    for (i = 0; i < 10; i++) {\n        int dice = rand() % 6 + 1;\n        printf(\"%d \", dice);\n        sum += dice;\n    }\n    printf(\"\\n合計は %d、平均は %.1f です\\n\", sum, sum / 10.0);\n    return 0;\n}\n"
+  },
+  {
+   "name": "現在時刻を取得して表示する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 現在時刻を秒数で取得し、乱数の種にも使えることを示す */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\nint main(void) {\n    long now = (long)time(NULL);\n    int seed = (int)(now % 100000);\n    printf(\"1970年からの経過秒数は %ld 秒です\\n\", now);\n    printf(\"下5桁を乱数の種にすると %d です\\n\", seed);\n    srand((unsigned int)seed);\n    printf(\"今日のおすすめ番号は %d です\\n\", rand() % 100);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 現在時刻を秒数で取得し、乱数の種にも使えることを示す */\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\nint main(void) {\n    long now = (long)time(NULL);\n    int seed = (int)(now % 100000);\n    printf(\"1970年からの経過秒数は %ld 秒です\\n\", now);\n    printf(\"下5桁を乱数の種にすると %d です\\n\", seed);\n    srand((unsigned int)seed);\n    printf(\"今日のおすすめ番号は %d です\\n\", rand() % 100);\n    return 0;\n}\n"
+  },
+  {
+   "name": "カンマ区切りデータを分解する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* カンマ区切りの売上データを数値に分解して合計する */\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n    char data[] = \"1200,850,2400,640\";\n    char work[64];\n    char *p = work;\n    int sum = 0;\n    int count = 0;\n    strcpy(work, data);\n    while (1) {\n        char *comma = strchr(p, ',');\n        if (comma != NULL) {\n            *comma = '\\0';\n        }\n        sum += atoi(p);\n        count++;\n        printf(\"%d件目: %s 円\\n\", count, p);\n        if (comma == NULL) {\n            break;\n        }\n        p = comma + 1;\n    }\n    printf(\"合計は %d 円です\\n\", sum);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* カンマ区切りの売上データを数値に分解して合計する */\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n    char data[] = \"1200,850,2400,640\";\n    char work[64];\n    char *p = work;\n    int sum = 0;\n    int count = 0;\n    strcpy(work, data);\n    while (1) {\n        char *comma = strchr(p, ',');\n        if (comma != NULL) {\n            *comma = '\\0';\n        }\n        sum += atoi(p);\n        count++;\n        printf(\"%d件目: %s 円\\n\", count, p);\n        if (comma == NULL) {\n            break;\n        }\n        p = comma + 1;\n    }\n    printf(\"合計は %d 円です\\n\", sum);\n    return 0;\n}\n"
+  },
+  {
+   "name": "うるう年を判定する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 西暦年がうるう年かどうかを関数で判定する */\n#include <stdio.h>\nint isLeapYear(int year) {\n    if (year % 400 == 0) {\n        return 1;\n    }\n    if (year % 100 == 0) {\n        return 0;\n    }\n    return year % 4 == 0;\n}\nint main(void) {\n    int years[] = {2024, 2025, 2000, 1900, 2028};\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d年は%sです\\n\", years[i],\n               isLeapYear(years[i]) ? \"うるう年\" : \"平年\");\n    }\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 西暦年がうるう年かどうかを関数で判定する */\n#include <stdio.h>\nint isLeapYear(int year) {\n    if (year % 400 == 0) {\n        return 1;\n    }\n    if (year % 100 == 0) {\n        return 0;\n    }\n    return year % 4 == 0;\n}\nint main(void) {\n    int years[] = {2024, 2025, 2000, 1900, 2028};\n    int i;\n    for (i = 0; i < 5; i++) {\n        printf(\"%d年は%sです\\n\", years[i],\n               isLeapYear(years[i]) ? \"うるう年\" : \"平年\");\n    }\n    return 0;\n}\n"
+  },
+  {
+   "name": "sprintfでレシートを整形する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* sprintfで文字列に整形してからレシートを表示する */\n#include <stdio.h>\nint main(void) {\n    char receipt[256];\n    const char *item = \"りんご\";\n    int price = 180;\n    int count = 4;\n    int total = price * count;\n    sprintf(receipt, \"%s %d円 x %d個 = %d円\", item, price, count, total);\n    printf(\"--- レシート ---\\n\");\n    printf(\"%s\\n\", receipt);\n    sprintf(receipt, \"お預かり %d円、おつり %d円\", 1000, 1000 - total);\n    printf(\"%s\\n\", receipt);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* sprintfで文字列に整形してからレシートを表示する */\n#include <stdio.h>\nint main(void) {\n    char receipt[256];\n    const char *item = \"りんご\";\n    int price = 180;\n    int count = 4;\n    int total = price * count;\n    sprintf(receipt, \"%s %d円 x %d個 = %d円\", item, price, count, total);\n    printf(\"--- レシート ---\\n\");\n    printf(\"%s\\n\", receipt);\n    sprintf(receipt, \"お預かり %d円、おつり %d円\", 1000, 1000 - total);\n    printf(\"%s\\n\", receipt);\n    return 0;\n}\n"
+  },
+  {
+   "name": "関数で税込み価格を計算する",
+   "files": [
+    {
+     "name": "main.c",
+     "code": "/* 消費税率を引数で受け取る関数で税込み価格を求める */\n#include <stdio.h>\nint taxIncluded(int price, int ratePercent) {\n    return price + price * ratePercent / 100;\n}\nint main(void) {\n    int foods[] = {298, 450, 1200};\n    int i;\n    int sum = 0;\n    for (i = 0; i < 3; i++) {\n        int withTax = taxIncluded(foods[i], 8);\n        printf(\"食品%d: 税抜き %d 円 → 税込み %d 円\\n\",\n               i + 1, foods[i], withTax);\n        sum += withTax;\n    }\n    printf(\"税込み合計は %d 円です\\n\", sum);\n    return 0;\n}\n"
+    }
+   ],
+   "code": "/* 消費税率を引数で受け取る関数で税込み価格を求める */\n#include <stdio.h>\nint taxIncluded(int price, int ratePercent) {\n    return price + price * ratePercent / 100;\n}\nint main(void) {\n    int foods[] = {298, 450, 1200};\n    int i;\n    int sum = 0;\n    for (i = 0; i < 3; i++) {\n        int withTax = taxIncluded(foods[i], 8);\n        printf(\"食品%d: 税抜き %d 円 → 税込み %d 円\\n\",\n               i + 1, foods[i], withTax);\n        sum += withTax;\n    }\n    printf(\"税込み合計は %d 円です\\n\", sum);\n    return 0;\n}\n"
   }
  ]
 };
