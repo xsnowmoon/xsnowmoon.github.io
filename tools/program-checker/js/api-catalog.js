@@ -43,7 +43,7 @@ function apiKeyGuidance(api) {
 function renderApiCatalog() {
   const q = apiSearchEl.value.trim().toLowerCase(), cat = apiCategoryEl.value, auth = apiAuthEl.value, st = apiStatusEl.value;
   const found = API_CATALOG.filter(x => (!cat || x.category === cat) && (!auth || apiAuthNorm(x.auth) === auth) && (!st || x.status === st) && (!q || [x.name, x.category, x.description, x.notes, x.url].join(' ').toLowerCase().includes(q)));
-  apiCountEl.textContent = '登録API：' + API_CATALOG.length + '件 ／ 表示：' + found.length + '件（状態は2026-11-25時点の実測ベース。最終確認は接続テストで）';
+  apiCountEl.textContent = '登録API：' + API_CATALOG.length + '件 ／ 表示：' + found.length + '件（状態は2026-11-25〜26の実測ベース（その後の再確認で検証OKは99件）。最終確認は接続テストで）';
   apiListEl.innerHTML = found.map(x => {
     const noSample = (x.status === 'ended' || x.status === 'na');
     const testBtn = x.status === 'key'

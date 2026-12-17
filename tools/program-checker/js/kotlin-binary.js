@@ -1252,6 +1252,8 @@ var gengoBinPage = 0;
 var gengoBinHits = [];     
 var gengoBinHitPos = -1;   
 var gengoBinSearchTruncated = false; // 検索が上限で打ち切られたか
+var gengoBinRenderedPage = -1; // 直前に描いたページ（スクロール位置の保持判定用）
+var gengoBinScrollBottom = false; // 次の描画でダンプを一番下までスクロールする
 
 function gengoBinHex(n, w) {
   var s = n.toString(16).toUpperCase();
@@ -1317,11 +1319,16 @@ function gengoBinRenderDump() {
   var dump = document.getElementById('binDump');
   if (!gengoBinData) {
     dump.textContent = 'まだファイルを開いていません。「📂 ファイルを開く」か、この画面へのドラッグ＆ドロップで開けます。';
+    gengoBinRenderedPage = -1;
     return;
   }
-  var rowsPerPage = GENGO_BIN_PAGE_SIZE / 16;
-  var viewRows = Math.min(rowsPerPage, 50);
-  dump.style.maxHeight = Math.ceil(viewRows * 23.7) + 76 + 'px';
+  /* 同じページの描き直し（バイト選択・書き換えなど）では、
+     スクロール位置を保つ。描き直しのたびに一番上へ戻ると、
+     スクロールして見ていた場所を見失うため */
+  var keepTop = dump.scrollTop, keepLeft = dump.scrollLeft;
+  /* ダンプの高さは作業スペース（他の言語モードのエディタと同じ高さ）を
+     上部バー側でそろえるので、ここでは max-height を上書きしない。
+     1ページの行数はページ分けの単位としてだけ使う */
   // 末尾（EOF）も選択できるよう、ページ数は「長さ+1」位置分で数える
   var pages = Math.max(1, Math.ceil((gengoBinData.length + 1) / GENGO_BIN_PAGE_SIZE));
   if (gengoBinPage >= pages) gengoBinPage = pages - 1;
@@ -1351,6 +1358,16 @@ function gengoBinRenderDump() {
     html += gengoBinLineHtml(gengoBinHex(row, 8), cells, esc(ascii)) + '\n';
   }
   dump.innerHTML = html;
+  if (gengoBinRenderedPage === gengoBinPage) {
+    dump.scrollTop = keepTop;
+    dump.scrollLeft = keepLeft;
+  } else if (gengoBinScrollBottom) {
+    dump.scrollTop = dump.scrollHeight;
+  } else {
+    dump.scrollTop = 0;
+  }
+  gengoBinRenderedPage = gengoBinPage;
+  gengoBinScrollBottom = false;
   document.getElementById('binPageInfo').textContent =
     (gengoBinPage + 1) + ' / ' + pages + ' ページ（' + gengoBinHex(start, 4) + ' 〜 ' +
     gengoBinHex(Math.max(start, Math.min(gengoBinData.length, end)), 4) +
@@ -1391,7 +1408,7 @@ function gengoBinRenderPreview() {
   var part = gengoBinData.subarray(0, Math.min(gengoBinData.length, 65536));
   var text;
   try {
-    text = new TextDecoder(enc === 'sjis' ? 'shift_jis' : 'utf-8').decode(part);
+    text = window.GengoTextCodec ? GengoTextCodec.decode(part, enc) : new TextDecoder(enc === 'sjis' ? 'shift_jis' : 'utf-8').decode(part);
   } catch (e) {
     text = '（このブラウザでは、その文字コードで読めませんでした）';
   }
@@ -1491,37 +1508,11 @@ function gengoBinFindBytes(pattern, cap) {
 
 function gengoBinFindText(text, enc) {
   if (!gengoBinData || !text) return [];
-  if (enc !== 'sjis') {
-    return gengoBinFindBytes(new TextEncoder().encode(text));
-  }
-  var decoded;
-  try { decoded = new TextDecoder('shift_jis').decode(gengoBinData); }
-  catch (e) { return []; }
-  
-  var charToByte = [];
-  var pos = 0;
-  while (pos < gengoBinData.length && charToByte.length <= decoded.length) {
-    charToByte.push(pos);
-    var b = gengoBinData[pos];
-    var len = 1;
-    if ((b >= 0x81 && b <= 0x9F) || (b >= 0xE0 && b <= 0xFC)) len = 2;
-    pos += len;
-  }
-  var hits = [], idx = 0;
-  gengoBinSearchTruncated = false;
-  while (hits.length <= 2000) {
-    var found = decoded.indexOf(text, idx);
-    if (found < 0) break;
-    if (found < charToByte.length) hits.push(charToByte[found]);
-    idx = found + 1;
-  }
-  if (hits.length > 2000) {
-    gengoBinSearchTruncated = true;
-    hits = hits.slice(0, 2000);
-  }
-  return hits;
+  var bytes = window.GengoTextCodec
+    ? GengoTextCodec.encode(text, enc || 'utf8').bytes
+    : new TextEncoder().encode(text);
+  return gengoBinFindBytes(bytes);
 }
-
 function gengoBinSave() {
   if (!gengoBinData) return;
   var blob = new Blob([gengoBinData], { type: 'application/octet-stream' });
@@ -1560,10 +1551,24 @@ function gengoTxtNormalizeNewlines(t) {
   return String(t == null ? '' : t).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }
 function gengoTxtDetectFormat(bytes, decodedRaw) {
-  gengoTxtBom = !!(bytes && bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF);
-  var crlf = (String(decodedRaw).match(/\r\n/g) || []).length;
-  var lfOnly = (String(decodedRaw).replace(/\r\n/g, '').match(/\n/g) || []).length;
-  gengoTxtNewline = (crlf > 0 && crlf >= lfOnly) ? '\r\n' : '\n';
+  var enc = (typeof gengoTxtEnc !== 'undefined') ? gengoTxtEnc : 'utf8';
+  gengoTxtBom = !!(window.GengoTextCodec && bytes && GengoTextCodec.hasBom(bytes, enc));
+  var raw = String(decodedRaw);
+  var crlf = (raw.match(/\r\n/g) || []).length;
+  var rest = raw.replace(/\r\n/g, '');
+  var lfOnly = (rest.match(/\n/g) || []).length;
+  var crOnly = (rest.match(/\r/g) || []).length;
+  gengoTxtNewline = (crlf >= lfOnly && crlf >= crOnly && crlf > 0) ? '\r\n'
+    : (crOnly > lfOnly && crOnly > 0) ? '\r' : '\n';
+  gengoTxtSyncFormatUi();
+}
+function gengoTxtSyncFormatUi() {
+  var nl = document.getElementById('txtNewline');
+  if (nl) nl.value = gengoTxtNewline === '\r\n' ? 'crlf' : gengoTxtNewline === '\r' ? 'cr' : 'lf';
+  var bom = document.getElementById('txtBom');
+  if (bom) bom.checked = !!gengoTxtBom;
+  var sn = document.getElementById('txtSaveName');
+  if (sn && document.activeElement !== sn) sn.value = gengoTxtName || '';
 }
 function gengoTxtIsDirty() {
   var ta = gengoTxtEditor();
@@ -1575,9 +1580,10 @@ function gengoTxtConfirmDiscard(nextName) {
     '保存せずに「' + nextName + '」を開くと、編集は消えます。よろしいですか？');
 }
 function gengoTxtFormatLabel() {
-  var encLabel = (typeof gengoTxtEnc !== 'undefined' && gengoTxtEnc === 'sjis') ? 'Shift_JIS' : 'UTF-8';
-  return encLabel + '／改行' + (gengoTxtNewline === '\r\n' ? 'CRLF' : 'LF') +
-    (gengoTxtBom && encLabel === 'UTF-8' ? '／BOMあり' : '');
+  var enc = (typeof gengoTxtEnc !== 'undefined') ? gengoTxtEnc : 'utf8';
+  var encLabel = window.GengoTextCodec ? GengoTextCodec.label(enc) : enc;
+  return encLabel + '／改行' + (gengoTxtNewline === '\r\n' ? 'CRLF' : gengoTxtNewline === '\r' ? 'CR' : 'LF') +
+    (gengoTxtBom ? '／BOMあり' : '／BOMなし');
 }
 // Shift_JISエンコーダ（TextEncoderはUTF-8専用のため、復号表を逆引きして作る）
 var gengoSjisMap = null;
@@ -1617,22 +1623,22 @@ function gengoTxtSjisEncode(text) {
   return { bytes: new Uint8Array(out), unmappable: unmappable };
 }
 function gengoTxtEncodeForSave(text) {
-  var withNewline = (gengoTxtNewline === '\r\n')
-    ? gengoTxtNormalizeNewlines(text).replace(/\n/g, '\r\n')
-    : gengoTxtNormalizeNewlines(text);
+  var normalized = gengoTxtNormalizeNewlines(text);
+  var withNewline = gengoTxtNewline === '\r\n' ? normalized.replace(/\n/g, '\r\n')
+    : gengoTxtNewline === '\r' ? normalized.replace(/\n/g, '\r')
+    : normalized;
   var enc = (typeof gengoTxtEnc !== 'undefined') ? gengoTxtEnc : 'utf8';
-  if (enc === 'sjis') {
-    var r = gengoTxtSjisEncode(withNewline);
-    if (r) return r;
+  var r = window.GengoTextCodec
+    ? GengoTextCodec.encode(withNewline, enc)
+    : { bytes: new TextEncoder().encode(withNewline), unmappable: [] };
+  var bom = (gengoTxtBom && window.GengoTextCodec) ? GengoTextCodec.bomBytes(enc) : null;
+  if (bom) {
+    var withBom = new Uint8Array(r.bytes.length + bom.length);
+    withBom.set(bom, 0);
+    withBom.set(r.bytes, bom.length);
+    return { bytes: withBom, unmappable: r.unmappable || [] };
   }
-  var body = new TextEncoder().encode(withNewline);
-  if (gengoTxtBom) {
-    var withBom = new Uint8Array(body.length + 3);
-    withBom.set([0xEF, 0xBB, 0xBF], 0);
-    withBom.set(body, 3);
-    return { bytes: withBom, unmappable: [] };
-  }
-  return { bytes: body, unmappable: [] };
+  return r;
 }
 function gengoTxtPersistBytes() {
   try {
@@ -1661,6 +1667,7 @@ function gengoTxtRestoreBytes() {
 }
 
 function gengoTxtDecode(bytes, enc) {
+  if (window.GengoTextCodec) return GengoTextCodec.decode(bytes, enc || 'utf8');
   try {
     return new TextDecoder(enc === 'sjis' ? 'shift_jis' : 'utf-8').decode(bytes);
   } catch (e) {
@@ -1816,14 +1823,15 @@ function gengoTxtRestore() {
       gengoTxtName = data.name || '';
       gengoTxtDecoded = data.text;
       gengoTxtBaseline = (typeof data.baseline === 'string') ? data.baseline : data.text;
-      gengoTxtNewline = (data.newline === '\r\n') ? '\r\n' : '\n';
+      gengoTxtNewline = (data.newline === '\r\n' || data.newline === '\r') ? data.newline : '\n';
       gengoTxtBom = !!data.bom;
       gengoTxtHasFile = !!data.hasFile;
-      if (data.enc === 'sjis' || data.enc === 'utf8') {
+      if (typeof data.enc === 'string' && data.enc) {
         gengoTxtEnc = data.enc;
         var sel = document.getElementById('txtEnc');
-        if (sel) sel.value = data.enc;
+        if (sel) { sel.value = data.enc; if (sel.value !== data.enc) { gengoTxtEnc = 'utf8'; sel.value = 'utf8'; } }
       }
+      gengoTxtSyncFormatUi();
       // 元バイトも復元する（再読込後も文字コード切替で読み直せる）
       gengoTxtBytes = gengoTxtRestoreBytes();
       gengoTxtEditor().value = data.text;
@@ -1866,15 +1874,16 @@ function gengoTxtReplaceAll() {
 }
 
 function gengoTxtSave() {
-  var name = (gengoTxtName || 'memo.txt').replace(/[\\/:*?"<>|]/g, '_');
+  var nameInput = document.getElementById('txtSaveName');
+  var name = (((nameInput && nameInput.value.trim()) || gengoTxtName || 'memo.txt')).replace(/[\\/:*?"<>|]/g, '_');
   var text = gengoTxtEditor().value;
   // 元ファイルの文字コード・改行・BOMを保って保存する（無言でUTF-8/LFに変えない）
   var encResult = gengoTxtEncodeForSave(text);
   if (encResult.unmappable && encResult.unmappable.length) {
-    var okSave = window.confirm('Shift_JISで表せない文字が含まれています：' +
+    var okSave = window.confirm(gengoTxtFormatLabel().split('／')[0] + 'で表せない文字が含まれています：' +
       encResult.unmappable.slice(0, 10).join(' ') +
       '\nそのまま保存すると、その文字は「?」になります。よろしいですか？' +
-      '\n（キャンセルすると保存しません。文字コードをUTF-8に切り替えるとそのまま保存できます）');
+      '\n（キャンセルすると保存しません。文字コードをUTF-8などに切り替えるとそのまま保存できます）');
     if (!okSave) return;
   }
   var blob = new Blob([encResult.bytes], { type: 'text/plain' });
@@ -1887,7 +1896,8 @@ function gengoTxtSave() {
   gengoTxtBaseline = text;
   gengoTxtDecoded = text;
   gengoTxtHasFile = true;
-  if (!gengoTxtName) gengoTxtName = name;
+  gengoTxtName = name;
+  gengoTxtSyncFormatUi();
   gengoTxtUpdateStats();
   gengoTxtSaveState();
   gengoTxtPersistBytes();
@@ -1898,8 +1908,12 @@ function gengoTxtSave() {
 function gengoTxtOpenFile(file) {
   if (!file) return;
   file.arrayBuffer().then(function (buf) {
-    var sel = document.getElementById('txtEnc');
-    gengoTxtLoadBytes(file.name, new Uint8Array(buf), sel ? sel.value : 'utf8');
+    var bytes = new Uint8Array(buf);
+    var enc = window.GengoTextCodec ? GengoTextCodec.detect(bytes) : 'utf8';
+    if (gengoTxtLoadBytes(file.name, bytes, enc)) {
+      var st = document.getElementById('txtStatus');
+      if (st) st.textContent += '／文字コードを自動判別しました（' + gengoTxtFormatLabel() + '）';
+    }
   }).catch(function () {
     document.getElementById('txtStatus').textContent = '⚠ ファイルを読めませんでした。';
   });
@@ -2578,31 +2592,72 @@ document.getElementById('btnTxtSave').addEventListener('click', function () { ge
 document.getElementById('btnTxtUndo').addEventListener('click', function () { gengoTxtHistUndo(); });
 document.getElementById('btnTxtRedo').addEventListener('click', function () { gengoTxtHistRedo(); });
 document.getElementById('txtEnc').addEventListener('change', function () {
+  gengoTxtEnc = this.value;
+  var bomBox = document.getElementById('txtBom');
+  if (bomBox && window.GengoTextCodec && !GengoTextCodec.bomBytes(gengoTxtEnc)) {
+    bomBox.checked = false;
+    gengoTxtBom = false;
+  }
+  gengoTxtSaveState();
+  gengoTxtUpdateStats();
   var st = document.getElementById('txtStatus');
-  if (!gengoTxtBytes) {
-    // 元バイトが無い（新規作成・旧形式の復元など）場合は、保存時の文字コードとして効かせ、無言にしない
-    gengoTxtEnc = this.value;
-    gengoTxtSaveState();
-    gengoTxtUpdateStats();
-    if (st) st.textContent += '／文字コードを' + (this.value === 'sjis' ? 'Shift_JIS' : 'UTF-8') +
-      'に切り替えました（元のファイルのバイトが残っていないため読み直しはせず、保存時と次に開くファイルに適用します）';
+  if (st) st.textContent += '／保存形式を' + gengoTxtFormatLabel() + 'にしました（保存するとこの形式に変換されます。読み直す場合は「↻ この文字コードで読み直す」）';
+});
+var gengoTxtNewlineSel = document.getElementById('txtNewline');
+if (gengoTxtNewlineSel) gengoTxtNewlineSel.addEventListener('change', function () {
+  gengoTxtNewline = this.value === 'crlf' ? '\r\n' : this.value === 'cr' ? '\r' : '\n';
+  gengoTxtSaveState();
+  gengoTxtUpdateStats();
+});
+var gengoTxtBomBox = document.getElementById('txtBom');
+if (gengoTxtBomBox) gengoTxtBomBox.addEventListener('change', function () {
+  if (this.checked && window.GengoTextCodec && !GengoTextCodec.bomBytes(gengoTxtEnc)) {
+    this.checked = false;
+    var st = document.getElementById('txtStatus');
+    if (st) st.textContent += '／この文字コードにはBOMがありません';
     return;
   }
-  var ta = gengoTxtEditor();
-  if (gengoTxtIsDirty()) {
-    var ok = window.confirm('編集した内容があります。文字コードを切り替えると、開いたときの内容で読み直します（編集は消えます）。よろしいですか？');
-    if (!ok) { this.value = gengoTxtEnc; return; }
+  gengoTxtBom = this.checked;
+  gengoTxtSaveState();
+  gengoTxtUpdateStats();
+});
+var gengoTxtReopenBtn = document.getElementById('btnTxtReopen');
+if (gengoTxtReopenBtn) gengoTxtReopenBtn.addEventListener('click', function () {
+  var st = document.getElementById('txtStatus');
+  if (!gengoTxtBytes) {
+    if (st) st.textContent += '／元のファイルのバイト列が残っていないため読み直せません';
+    return;
   }
-  gengoTxtEnc = this.value;
-  var decodedRaw = gengoTxtDecode(gengoTxtBytes, this.value);
+  if (gengoTxtIsDirty()) {
+    var ok = window.confirm('編集した内容があります。読み直すと、開いたときの内容に戻ります（編集は消えます）。よろしいですか？');
+    if (!ok) return;
+  }
+  var sel = document.getElementById('txtEnc');
+  gengoTxtEnc = sel ? sel.value : gengoTxtEnc;
+  var decodedRaw = gengoTxtDecode(gengoTxtBytes, gengoTxtEnc);
   gengoTxtDetectFormat(gengoTxtBytes, decodedRaw);
   gengoTxtDecoded = gengoTxtNormalizeNewlines(decodedRaw);
   gengoTxtBaseline = gengoTxtDecoded;
-  ta.value = gengoTxtDecoded;
+  gengoTxtEditor().value = gengoTxtDecoded;
   gengoTxtUpdateStats();
   gengoTxtSaveState();
   gengoTxtHistReset();
-  if (st) st.textContent += '／' + (this.value === 'sjis' ? 'Shift_JIS' : 'UTF-8') + 'で読み直しました';
+  if (st) st.textContent += '／' + gengoTxtFormatLabel() + 'で読み直しました';
+});
+var gengoTxtNewBtn = document.getElementById('btnTxtNew');
+if (gengoTxtNewBtn) gengoTxtNewBtn.addEventListener('click', function () {
+  if (!gengoTxtConfirmDiscard('新規文書')) return;
+  gengoTxtName = '';
+  gengoTxtBytes = null;
+  gengoTxtDecoded = '';
+  gengoTxtBaseline = '';
+  gengoTxtHasFile = false;
+  gengoTxtEditor().value = '';
+  gengoTxtSyncFormatUi();
+  gengoTxtUpdateStats();
+  gengoTxtSaveState();
+  gengoTxtHistReset();
+  gengoTxtEditor().focus();
 });
 gengoTxtEditor().addEventListener('input', function () {
   gengoTxtUpdateStats();
@@ -2700,24 +2755,67 @@ document.getElementById('btnBinDelete').addEventListener('click', function () {
   if (!gengoBinSelVisibleOrJump()) return;
   gengoBinDeleteByte(gengoBinSel);
 });
-document.getElementById('btnBinPrevPage').addEventListener('click', function () {
-  if (!gengoBinData || gengoBinPage <= 0) return;
-  gengoBinPage--;
+/* ページ送り（ボタン・ホイール・PageUp／PageDown共通）。
+   dir>0 で次のページ、dir<0 で前のページ。送れたら true。
+   toBottom のときは、前のページの一番下から見えるようにする */
+function gengoBinTurnPage(dir, toBottom) {
+  if (!gengoBinData) return false;
+  var pages = Math.max(1, Math.ceil((gengoBinData.length + 1) / GENGO_BIN_PAGE_SIZE));
+  var next = gengoBinPage + (dir > 0 ? 1 : -1);
+  if (next < 0 || next >= pages) return false;
+  gengoBinPage = next;
   // 見えていないバイトを書き換えないよう、選択もそのページの先頭へ移す
   gengoBinSel = Math.min(gengoBinPage * GENGO_BIN_PAGE_SIZE, gengoBinData.length);
   gengoBinNibble = '';
+  gengoBinScrollBottom = !!toBottom;
   gengoBinRenderDump();
   gengoBinRenderStatus();
+  return true;
+}
+document.getElementById('btnBinPrevPage').addEventListener('click', function () {
+  gengoBinTurnPage(-1, false);
 });
 document.getElementById('btnBinNextPage').addEventListener('click', function () {
+  gengoBinTurnPage(1, false);
+});
+
+/* ダンプ上でのマウスホイールでスクロールできるようにする。
+   1ページ分（既定32行）が作業スペースの高さに収まってしまうと
+   スクロールバーが出ず、ホイールを回しても何も起きなかったため、
+   一番上／一番下まで来たところでさらに回すとページが送られる。
+   表示行数を増やしてダンプ内がスクロールできる場合は、
+   まずダンプ内をスクロールし、端まで来たらページ送りになる */
+var gengoBinWheelAcc = 0, gengoBinWheelAt = 0;
+document.getElementById('binDump').addEventListener('wheel', function (e) {
+  if (!gengoBinData || e.ctrlKey || e.shiftKey) return; // 拡大縮小・横スクロールはそのまま
+  var dump = this;
+  var dy = e.deltaY * (e.deltaMode === 1 ? 24 : (e.deltaMode === 2 ? dump.clientHeight : 1));
+  if (!dy) return;
+  var atTop = dump.scrollTop <= 0;
+  var atBottom = dump.scrollTop + dump.clientHeight >= dump.scrollHeight - 1;
+  var dir = (dy > 0 && atBottom) ? 1 : ((dy < 0 && atTop) ? -1 : 0);
+  if (!dir) { gengoBinWheelAcc = 0; return; } // ダンプ内スクロールに任せる
+  var now = Date.now();
+  if (now - gengoBinWheelAt > 300) gengoBinWheelAcc = 0;
+  gengoBinWheelAt = now;
+  gengoBinWheelAcc += dy;
+  if (Math.abs(gengoBinWheelAcc) < 40) return; // 小さな回転では送らない
+  gengoBinWheelAcc = 0;
+  if (gengoBinTurnPage(dir, dir < 0)) e.preventDefault();
+}, { passive: false });
+
+/* PageDown／PageUp でも同じように送れるようにする */
+document.getElementById('binDump').addEventListener('keydown', function (e) {
   if (!gengoBinData) return;
-  var pages = Math.ceil((gengoBinData.length + 1) / GENGO_BIN_PAGE_SIZE);
-  if (gengoBinPage + 1 >= pages) return;
-  gengoBinPage++;
-  gengoBinSel = Math.min(gengoBinPage * GENGO_BIN_PAGE_SIZE, gengoBinData.length);
-  gengoBinNibble = '';
-  gengoBinRenderDump();
-  gengoBinRenderStatus();
+  if (e.key !== 'PageDown' && e.key !== 'PageUp') return;
+  var dump = this;
+  var atTop = dump.scrollTop <= 0;
+  var atBottom = dump.scrollTop + dump.clientHeight >= dump.scrollHeight - 1;
+  if (e.key === 'PageDown' && atBottom) {
+    if (gengoBinTurnPage(1, false)) e.preventDefault();
+  } else if (e.key === 'PageUp' && atTop) {
+    if (gengoBinTurnPage(-1, true)) e.preventDefault();
+  }
 });
 
 function gengoBinJumpAddress() {

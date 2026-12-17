@@ -1467,7 +1467,7 @@ function gengoRaspiPartsInit() {
   gengoPartsShowTemplateDesc('raspiTemplate', 'raspiTemplateDesc', GENGO_RASPI_TEMPLATES);
 }
 
-var GENGO_RESET_CODE_KEYS = ['pychecker_files', 'pychecker_cfiles', 'pychecker_webfiles', 'pychecker_ktfiles', 'pychecker_texteditor'];
+var GENGO_RESET_CODE_KEYS = ['pychecker_files', 'pychecker_cfiles', 'pychecker_webfiles', 'pychecker_ktfiles', 'pychecker_texteditor', 'pychecker_texteditor_bytes', 'pychecker_texttabs', 'pychecker_bintabs'];
 var GENGO_RESET_TAB_NAMES = { python: 'python_program', c: 'c_program', web: 'web_page', kotlin: 'kotlin_program' };
 function gengoResetAllCode() {
   var text = '開いているタブのコードを全部消して、空のタブ1つだけの最初の状態に戻します。\n\n' +
@@ -1497,6 +1497,8 @@ function gengoResetAllCode() {
     }
   } catch (e) {}
   
+  if (typeof window.gengoClearFileTabs === 'function') window.gengoClearFileTabs();
+
   var mode = gengoMode;
   if (mode !== 'python' && mode !== 'c' && mode !== 'web' && mode !== 'kotlin') {
     mode = (typeof gengoFileBackMode !== 'undefined' && gengoFileBackMode) ? gengoFileBackMode : 'python';

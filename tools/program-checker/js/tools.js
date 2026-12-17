@@ -785,7 +785,7 @@
     var btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'btnTools'; btn.className = 'manual-btn';
     btn.textContent = '🧰 便利機能';
-    btn.title = '整形強化・グラフ・テスト判定・複雑さ・似たコード・ショートカット・印刷・学習進捗・読み上げ（完全オフライン）';
+    btn.title = '整形強化・グラフ・テスト判定・複雑さ・似たコード・ショートカット・印刷・学習進捗・読み上げ（オフラインで動作）';
     var anchor = $('btnLearn') || $('btnManual');
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
     else document.body.appendChild(btn);
@@ -793,7 +793,7 @@
     modal.id = 'toolModal';
     modal.innerHTML = '<div class="box">' +
       '<button type="button" class="tool-btn" id="toolClose" style="float:right">✕ 閉じる</button>' +
-      '<h2>🧰 便利機能（完全オフライン）</h2>' +
+      '<h2>🧰 便利機能（オフラインで動作）</h2>' +
 
       '<h3>1. コード整形の強化</h3>' +
       '<p class="tool-note">既存の🧹整形に加えて、タブ→空白・カンマ後の空白・空行の詰め・行末空白・末尾改行までそろえます。文字列とコメントの中身は変えません。</p>' +

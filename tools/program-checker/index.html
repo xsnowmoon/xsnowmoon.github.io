@@ -11,13 +11,15 @@
 <link rel="stylesheet" href="css/diagnostic.css" id="diagnostic-learning-style">
 <link rel="stylesheet" href="css/vscode-ext.css">
 <link rel="stylesheet" href="css/remote-ssh.css">
+<link rel="stylesheet" href="css/topbar.css">
+<link rel="stylesheet" href="css/flowchart.css">
 </head>
 <body>
 
 <header>
   <div class="titlebar">
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261216-16</span></p>
+    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261217-15</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
@@ -27,7 +29,7 @@
       <button type="button" id="modeBtnBin" class="mode-btn">🔢 バイナリ</button>
     </div>
     <button type="button" id="btnManual" class="manual-btn" title="このツールの使い方（マニュアル）を開きます">📖 マニュアル</button>
-    <button type="button" id="btnEmoji" class="manual-btn" aria-expanded="false" aria-controls="panelBody-emoji" title="絵文字・顔文字のパレットを、左メニューの隣のパネルに開きます（もう一度押すと閉じます）">😊 絵文字</button>
+    <button type="button" id="btnEmoji" class="manual-btn" aria-expanded="false" aria-controls="panelBody-emoji" title="絵文字・顔文字のパレットを、左側のパネルに開きます（もう一度押すと閉じます）">😊 絵文字</button>
     <button type="button" id="btnSettings" class="manual-btn" title="表示行数などの設定を開きます">⚙ 設定</button>
     <nav class="ribbon-tabs" aria-label="機能パネルの切り替え">
       <button type="button" class="panel-head" data-panel-head="gen" aria-expanded="false" aria-controls="panelBody-gen"><span>🤖 プログラム自動作成</span></button>
@@ -114,7 +116,7 @@
     <button id="btnSave">💾 内容をtxt保存</button>
     <button id="btnSample">サンプルを入れる</button>
     <button id="btnApiSample">APIサンプル</button>
-    <button id="btnFullSample" style="background:var(--btn-bg)">📚 完全版サンプル</button>
+    <button id="btnFullSample" style="background:var(--btn-bg)">📚 統合版サンプル</button>
     <button id="btnOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
     <button id="btnFolder" style="background:var(--btn-bg)" title="保存先フォルダを選ぶ／変更します。選んだフォルダへ、コード・テキスト・バイナリ・SSH設定などの保存が入ります">📁 保存先フォルダ</button>
     <button id="btnFolderClear" style="background:var(--btn-bg);display:none" title="保存先フォルダの指定を解除し、通常のダウンロード保存に戻します">✖ フォルダ解除</button>
@@ -298,7 +300,7 @@
   </div>
   <p class="note" id="h8TemplateDesc" style="margin:0 0 4px"></p>
   <p class="note" style="margin:0 0 6px">7セグは、選んだポートのビット0〜6に a〜g のセグメントがつながっている前提でコードを作ります（配線が違う場合は、生成コードの SEG_PATTERN 表とポート指定を直してください）。スイッチは「押したときに 0 が読める」配線を標準にしています。押すと 1 になる配線のときは、生成コードの先頭にある ○○_PRESSED の値を変えてください。ポート7は入力専用で DDR が無いため、このリストには入れていません。</p>
-  <p class="board-sec-title">📋 H8/3052F レジスタ全表（公式マニュアルで裏取り済みの全174件）</p>
+  <p class="board-sec-title">📋 H8/3052F レジスタ全表（公式マニュアルで裏取りした全174件（1件は番地未確認と明記））</p>
   <p class="note" style="margin:0 0 4px">番地はモード7（シングルチップモード）で C のポインタに書くフルアドレスです。出典：ルネサス公式『H8/3052F ハードウェアマニュアル』。DDR はすべて書き込み専用（W）で、読み出すと全部1が返ります。フラッシュメモリ関係など、番地だけ判明して読み書き属性が未確認の物は載せていません。</p>
   <details class="board-det">
     <summary>I/Oポート（24件）</summary>
@@ -854,7 +856,7 @@ while True:
     <div class="panel-body" id="panelBody-websample" style="display:none">
   <div class="row">
     <span style="font-size:13.5px;font-weight:700;color:var(--text);">📚 サンプル集（単一ファイルHTML）：</span>
-    <span class="note">ボタンを押すと新しいタブに入ります。定番7個＋生成サンプル292個＋追加サンプル1,000個（全1,299個）があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。</span>
+    <span class="note">ボタンを押すと新しいタブに入ります。定番・生成・追加を合わせて全1,535個があります。そのまま「▶ プレビューと実行」で動かして見ることもできます。</span>
   </div>
   <div class="row">
     <select id="webSampleCat" aria-label="サンプルのカテゴリ"></select>
@@ -889,11 +891,11 @@ while True:
   <div class="row">
     <button id="btnWebPreview" style="background:var(--btn-bg)">🖥 プレビュー</button>
     <button id="btnWebPreviewOpen" style="background:var(--btn-bg)">↗ 別タブで開く</button>
-    <button id="btnWebExportHtml" type="button" style="background:var(--btn-bg)" title="プレビューで表示される完成形のHTMLを、単体で開けるファイルとして保存します（CSSだけ・JSだけの内容も、プレビューと同じ組み立てで完全なHTMLになります）">📄 HTML出力</button>
+    <button id="btnWebExportHtml" type="button" style="background:var(--btn-bg)" title="プレビューで表示される完成形のHTMLを、単体で開けるファイルとして保存します（CSSだけ・JSだけの内容も、プレビューと同じ組み立てで単体で開けるHTMLになります）">📄 HTML出力</button>
     <button id="btnWebAutoPreview" style="background:var(--btn-bg)">🔄 自動更新：OFF</button>
     <button id="btnWebRunJs" style="background:var(--btn-bg)">▶ JSだけ実行</button>
     <span id="webExportInfo" style="font-size:12.5px;"></span>
-    <span class="note">プレビューは、貼ったHTMLをその場で動かして表示します（sandbox つきの枠なので安全です）。「🔄 自動更新」を ON にすると、入力が落ち着くたびにプレビューが作り直されます。「↗ 別タブで開く」は大きな画面で確認したいときに。「📄 HTML出力」は、プレビューと同じ完成形のHTMLをファイルに保存します（編集パネルの「🌐 HTMLで保存」は、編集中の内容そのままを保存するものです）。「JSだけ実行」は JavaScript の部分だけを Worker で実行し、console.log の出力を下に集めます。無限ループは3秒で止めます。DOM（document など）を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</span>
+    <span class="note">プレビューは、貼ったHTMLをその場で動かして表示します（sandbox つきの枠なので安全です）。「🔄 自動更新」を ON にすると、入力が落ち着くたびにプレビューが作り直されます。「↗ 別タブで開く」は大きな画面で確認したいときに。「📄 HTML出力」は、プレビューと同じ完成形のHTMLをファイルに保存します（編集パネルの「🌐 HTMLで保存」は、編集中の内容そのままを保存するものです）。「JSだけ実行」は JavaScript の部分だけを Worker で実行し、console.log の出力を下に集めます。無限ループは3秒で止めます（非同期の続きは最大5秒まで待ちます）。DOM（document など）を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</span>
   </div>
   <iframe id="webPreviewFrame" title="Webプレビュー" sandbox="allow-scripts"></iframe>
   <pre id="webRunOutput">「JSだけ実行」を押すと、ここに console.log の出力が出ます。</pre>
@@ -931,11 +933,11 @@ while True:
   <p class="note">📌 チェックの内容：🔴 全角文字／カッコの対応／文字列・コメントの閉じ忘れ／Java式の書き方（型を前に書く宣言・new・void・instanceof）。🟡 Java式の表示（System.out.println）・static・extends／implements・条件の中の「=」。ℹ 行末のセミコロン（Kotlinでは不要）／文字列どうしの ==（Kotlinでは中身の比較になります）。</p>
     </div>
     <div class="panel-body" id="panelBody-txthelp" style="display:none">
-  <p class="note" style="margin:0">📄 テキストモードは、テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。開くときは、編集エリアの上の「文字コード」で UTF-8／Shift_JIS を選んでから開いてください。文字化けしたら、文字コードを切り替えると読み直せます（編集した後で切り替える場合は確認が出ます）。保存は、保存先フォルダが指定されていればそのフォルダへ、なければダウンロードで保存され、文字コードは UTF-8 になります。内容は自動でブラウザに保存され、次に開いたときも残っています（言語モードのタブとは別の保存です）。</p>
+  <p class="note" style="margin:0">📄 テキストモードは、テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。開くときは文字コードを自動判別します（UTF-8／Shift_JIS／EUC-JP／ISO-2022-JP／UTF-16／UTF-32／Latin-1／Windows-1252／ASCII／CESU-8／UTF-7）。文字化けしたら、文字コードを選んで「↻ この文字コードで読み直す」を押してください。保存は、保存先フォルダが指定されていればそのフォルダへ、なければダウンロードで保存され、選んだ文字コード・改行コード・BOMの形式で書き出します（変換保存もできます）。検索・置換（正規表現対応）、行の並べ替え・重複削除、全角半角変換、ブックマーク、見出しの一覧、複数ファイルの横断検索、四角形の範囲選択（Alt+ドラッグ）なども使えます。内容は自動でブラウザに保存され、次に開いたときも残っています（言語モードのタブとは別の保存です）。</p>
     </div>
     <div class="panel-body" id="panelBody-binhelp" style="display:none">
   <p class="note" style="margin:0 0 6px">🔢 バイナリモードは、ファイルの中身をバイト（16進数）で見て、書き換える場所です。バイトをクリックして選び、16進2桁で書き換えたり、バイトを挿入・削除したりできます。「💾 保存」を押すまで、元のファイルは変わりません。</p>
-  <p class="note" style="margin:0">🔌 組込みの勉強とのつながり：H8 のプログラムを書き込むファイル（モトローラSレコード形式の .mot や、.bin ファイル）の中身の確認、文字コード（UTF-8 と Shift_JIS でバイトがどう違うか）の確認などに使えます。「テキストとして読む」欄では、文字コードを切り替えて読み比べもできます。開ける大きさの目安は16MBまでで、表示はページ分け（1ページの行数は「⚙ 設定」で変更できます）なので、大きなファイルでも固まりません。ダンプの上には列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示され、アドレス列・16進・文字の3領域は薄い色分けになっています。「🧭 アドレスへ移動」で、16進（1F00 など）や10進のアドレスへ直接飛べます。</p>
+  <p class="note" style="margin:0">🔌 組込みの勉強とのつながり：H8 のプログラムを書き込むファイル（モトローラSレコード形式の .mot や、.bin ファイル）の中身の確認、文字コード（UTF-8・Shift_JIS・EUC-JP など形式ごとにバイトがどう違うか）の確認などに使えます。「テキストとして読む」欄では、文字コードを切り替えて読み比べもできます。開ける大きさの目安は16MBまでで、表示はページ分け（1ページの行数は「⚙ 設定」で変更できます）なので、大きなファイルでも固まりません。ダンプの上には列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示され、アドレス列・16進・文字の3領域は薄い色分けになっています。「🧭 アドレスへ移動」で、16進（1F00 など）や10進のアドレスへ直接飛べます。</p>
     </div>
     
 
@@ -943,7 +945,7 @@ while True:
       <div id="emojiCard">
         <div class="manual-head emoji-drag-head" id="emojiDragHead" title="タイトルバーをドラッグすると、パネルから切り離して好きな場所へ動かせます">
           <span class="manual-title">😊 絵文字・顔文字パレット<span class="emoji-drag-hint">（タイトルバーをドラッグで切り離して移動）</span></span>
-          <button type="button" id="btnEmojiDock" class="manual-close" style="display:none" title="左メニューの隣のパネルに戻します">↩ パネルに戻す</button>
+          <button type="button" id="btnEmojiDock" class="manual-close" style="display:none" title="左側のパネルに戻します">↩ パネルに戻す</button>
           <button type="button" id="btnEmojiClose" class="manual-close">✖ 閉じる</button>
         </div>
         <div class="emoji-tools">
@@ -1246,25 +1248,110 @@ while True:
     <h2 class="sec">📄 テキストエディタ</h2>
     <div class="row">
       <button id="btnTxtOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
-      <input type="file" id="txtFileInput" accept=".txt,.md,.csv,.log,.kt,.kts,.py,.c,.h,.html,.css,.js,text/plain" style="display:none">
+      <input type="file" id="txtFileInput" style="display:none">
+      <button id="btnTxtNew" style="background:var(--btn-bg)">📄 新規</button>
       <label for="txtEnc" style="font-size:13.5px;font-weight:700;color:var(--text);">文字コード：</label>
       <select id="txtEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
         <option value="utf8" selected>UTF-8</option>
         <option value="sjis">Shift_JIS</option>
+        <option value="eucjp">EUC-JP</option>
+        <option value="jis">ISO-2022-JP (JIS)</option>
+        <option value="utf16le">UTF-16LE</option>
+        <option value="utf16be">UTF-16BE</option>
+        <option value="utf32le">UTF-32LE</option>
+        <option value="utf32be">UTF-32BE</option>
+        <option value="latin1">Latin-1 (ISO-8859-1)</option>
+        <option value="cp1252">Windows-1252</option>
+        <option value="ascii">ASCII</option>
+        <option value="cesu8">CESU-8</option>
+        <option value="utf7">UTF-7</option>
       </select>
+      <button id="btnTxtReopen" title="開いたファイルの元のバイト列を、選んだ文字コードで読み直します（文字化けしたとき用）">↻ この文字コードで読み直す</button>
+      <label for="txtNewline" style="font-size:13.5px;font-weight:700;color:var(--text);">改行コード：</label>
+      <select id="txtNewline" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
+        <option value="lf" selected>LF</option>
+        <option value="crlf">CRLF</option>
+        <option value="cr">CR</option>
+      </select>
+      <label style="font-size:13.5px;font-weight:700;color:var(--text);"><input type="checkbox" id="txtBom"> BOM</label>
       <button id="btnTxtSave" style="background:var(--btn-bg)">💾 保存（ダウンロード）</button>
-      <button id="btnTxtUndo" title="直前の状態に戻します">⏪ 戻る</button>
-      <button id="btnTxtRedo" title="戻した状態をやり直します">⏩ 進む</button>
-      <span class="note">保存時は元の文字コード・改行・BOMを保持します。ファイルをこの画面へドラッグ＆ドロップしても開けます。</span>
+      <label for="txtSaveName" style="font-size:13.5px;font-weight:700;color:var(--text);">保存名：</label>
+      <input id="txtSaveName" type="text" class="bin-input" placeholder="memo.txt" style="width:150px">
+      <button id="btnTxtUndo" title="直前の状態に戻します（Ctrl+Z）">⏪ 戻る</button>
+      <button id="btnTxtRedo" title="戻した状態をやり直します（Ctrl+Y）">⏩ 進む</button>
     </div>
+    <p class="note" style="margin:2px 0">ファイルを開くときは文字コードを自動判別します。この文字コード・改行コード・BOMは保存形式です（変えると変換して保存します）。文字化けしたときは文字コードを選んで「↻ この文字コードで読み直す」を押してください。ファイルをこの画面へドラッグ＆ドロップしても開けます。</p>
     <div class="row">
       <label for="txtFind" style="font-size:13.5px;font-weight:700;color:var(--text);">検索：</label>
-      <input id="txtFind" type="text" class="bin-input" style="flex:0 1 220px">
+      <input id="txtFind" type="text" class="bin-input" list="txtFindHistory" style="flex:0 1 220px">
+      <datalist id="txtFindHistory"></datalist>
+      <button id="btnTxtFindPrev" style="background:var(--btn-bg)">🔍 前を検索</button>
       <button id="btnTxtFind" style="background:var(--btn-bg)">🔍 次を検索</button>
       <label for="txtReplace" style="font-size:13.5px;font-weight:700;color:var(--text);">置換：</label>
       <input id="txtReplace" type="text" class="bin-input" style="flex:0 1 220px">
+      <button id="btnTxtReplaceOne" style="background:var(--btn-bg)">🔁 置換</button>
       <button id="btnTxtReplace" style="background:var(--btn-bg)">🔁 すべて置換</button>
+      <label style="font-size:13px;color:var(--text);"><input type="checkbox" id="txtFindRegex"> 正規表現</label>
+      <label style="font-size:13px;color:var(--text);"><input type="checkbox" id="txtFindCase"> 大文字/小文字を区別</label>
+      <label style="font-size:13px;color:var(--text);"><input type="checkbox" id="txtFindWord"> 単語単位</label>
+      <button id="btnTxtFindAll">一致した行を一覧</button>
       <span id="txtFindInfo" style="font-size:12.5px;color:var(--text);"></span>
+    </div>
+    <div id="txtFindList" style="display:none;max-height:180px;overflow:auto;border:1.5px solid var(--border);border-radius:6px;padding:6px 10px;margin:4px 0;font-size:13px"></div>
+    <div class="row" id="txtToolRow">
+      <label for="txtToolSelect" style="font-size:13.5px;font-weight:700;color:var(--text);">🛠 編集・変換：</label>
+      <select id="txtToolSelect" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);max-width:100%">
+        <option value="">（操作を選んで「実行」）</option>
+        <optgroup label="行の操作（選択範囲、なければ全体）">
+          <option value="sortAsc">行を昇順ソート</option>
+          <option value="sortDesc">行を降順ソート</option>
+          <option value="dedupe">重複行を削除（連続・非連続とも）</option>
+          <option value="dedupeConsec">連続する重複行だけ削除</option>
+          <option value="removeEmpty">空行を削除</option>
+          <option value="trimEnd">行末の空白を削除</option>
+          <option value="trimStart">行頭の空白を削除</option>
+          <option value="reverseLines">行の順番を逆にする</option>
+          <option value="numberLines">行番号を付ける</option>
+          <option value="removeNumberLines">行頭の行番号を取り除く</option>
+        </optgroup>
+        <optgroup label="文字の変換（選択範囲、なければ全体）">
+          <option value="upper">大文字にする</option>
+          <option value="lower">小文字にする</option>
+          <option value="title">単語の先頭を大文字にする</option>
+          <option value="toHalf">全角→半角（英数記号・カタカナ）</option>
+          <option value="toFull">半角→全角（英数記号・カタカナ）</option>
+          <option value="hiraToKata">ひらがな→カタカナ</option>
+          <option value="kataToHira">カタカナ→ひらがな</option>
+          <option value="tabToSpace">タブ→空白（4個）</option>
+          <option value="spaceToTab">行頭の空白4個→タブ</option>
+        </optgroup>
+        <optgroup label="カーソル行・挿入">
+          <option value="dupLine">行を複製（Ctrl+D）</option>
+          <option value="delLine">行を削除（Ctrl+Shift+K）</option>
+          <option value="moveLineUp">行を上へ移動（Alt+↑）</option>
+          <option value="moveLineDown">行を下へ移動（Alt+↓）</option>
+          <option value="insertDate">日付を挿入</option>
+          <option value="insertTime">時刻を挿入</option>
+          <option value="insertDateTime">日時を挿入</option>
+          <option value="insertFileName">ファイル名を挿入</option>
+        </optgroup>
+        <optgroup label="その他">
+          <option value="headings">見出しの一覧</option>
+          <option value="compare">別のファイルと比較（差分）</option>
+          <option value="searchFiles">複数ファイルをまとめて検索</option>
+          <option value="print">印刷</option>
+        </optgroup>
+      </select>
+      <button id="btnTxtToolRun" style="background:var(--btn-bg)">▶ 実行</button>
+      <input type="file" id="txtCompareInput" style="display:none">
+      <input type="file" id="txtMultiSearchInput" multiple style="display:none">
+      <button id="btnTxtWrap">↩ 折り返し：OFF</button>
+      <button id="btnTxtReadonly">🔒 読み取り専用：OFF</button>
+      <button id="btnTxtBookmark">🔖 ブックマーク（Ctrl+F2）</button>
+      <button id="btnTxtBookmarkNext">次へ（F2）</button>
+      <button id="btnTxtBookmarkClear">全解除</button>
+      <button id="btnTxtSplit">🪟 上下分割：OFF</button>
+      <span id="txtCursorInfo" style="font-size:12.5px;color:var(--text);"></span>
     </div>
     <p class="note" id="txtStatus" style="margin-top:0">ファイルを開くか、そのまま書き始められます。内容は自動でブラウザに保存されます。</p>
     <div class="row">
@@ -1272,15 +1359,18 @@ while True:
       <input id="txtJumpInput" type="text" class="bin-input" placeholder="行番号" style="width:90px">
       <button id="btnTxtJump" style="background:var(--btn-bg)">移動</button>
       <span id="txtJumpInfo" style="font-size:12.5px;color:var(--text);"></span>
+      <span class="note">Tab／Shift+Tab＝字下げ、Alt+ドラッグ＝四角形の範囲選択（コピー・削除・貼り付け）、Ctrl+F＝検索、Ctrl+S＝保存、Ctrl+G＝行へ移動</span>
     </div>
     <div class="txt-editor-wrap">
       <pre id="txtGutter" aria-hidden="true"><span>1</span></pre>
       <textarea id="txtEditor" wrap="off" spellcheck="false" placeholder="ここにテキストを書くか、ファイルを開いてください"></textarea>
     </div>
+    <div class="txt-editor-wrap" id="txtSplitWrap" style="display:none;margin-top:6px">
+      <textarea id="txtEditor2" wrap="off" spellcheck="false" placeholder="分割表示（同じ文書のもう1つの表示）" style="flex:1"></textarea>
+    </div>
   </section>
 
-  
-  <section id="binArea" style="display:none">
+    <section id="binArea" style="display:none">
     <h2 class="sec">🔢 バイナリエディタ</h2>
     <div class="row">
       <button id="btnBinOpen" style="background:var(--btn-bg)">📂 ファイルを開く</button>
@@ -1318,6 +1408,17 @@ while True:
       <select id="binTextEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
         <option value="utf8" selected>UTF-8</option>
         <option value="sjis">Shift_JIS</option>
+        <option value="eucjp">EUC-JP</option>
+        <option value="jis">ISO-2022-JP (JIS)</option>
+        <option value="utf16le">UTF-16LE</option>
+        <option value="utf16be">UTF-16BE</option>
+        <option value="utf32le">UTF-32LE</option>
+        <option value="utf32be">UTF-32BE</option>
+        <option value="latin1">Latin-1 (ISO-8859-1)</option>
+        <option value="cp1252">Windows-1252</option>
+        <option value="ascii">ASCII</option>
+        <option value="cesu8">CESU-8</option>
+        <option value="utf7">UTF-7</option>
       </select>
       <button id="btnBinSearchText" style="background:var(--btn-bg)">🔍 検索</button>
       <button id="btnBinSearchNext" style="background:var(--btn-bg)">次を検索 ▶</button>
@@ -1329,6 +1430,17 @@ while True:
       <select id="binPreviewEnc" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;background:var(--surface);color:var(--text);">
         <option value="utf8" selected>UTF-8</option>
         <option value="sjis">Shift_JIS</option>
+        <option value="eucjp">EUC-JP</option>
+        <option value="jis">ISO-2022-JP (JIS)</option>
+        <option value="utf16le">UTF-16LE</option>
+        <option value="utf16be">UTF-16BE</option>
+        <option value="utf32le">UTF-32LE</option>
+        <option value="utf32be">UTF-32BE</option>
+        <option value="latin1">Latin-1 (ISO-8859-1)</option>
+        <option value="cp1252">Windows-1252</option>
+        <option value="ascii">ASCII</option>
+        <option value="cesu8">CESU-8</option>
+        <option value="utf7">UTF-7</option>
       </select>
       <span class="note">文字コードの勉強用：同じバイト列でも、読み方で文字がどう変わるか見比べられます。</span>
     </div>
@@ -1355,7 +1467,7 @@ while True:
 <script src="js/app.js"></script>
   <section id="apiCatalogPanel" style="display:none">
     <h2>🌐 外部APIカタログ・接続テスト</h2>
-    <p class="note">APIを検索して、Python用サンプルコードをエディタへ挿入できます。接続テストはブラウザのfetchで実際に接続し、結果を正直に表示します（応答がない場合は「応答なし」と表示し、成功扱いにはしません）。「検証OK」は2026-11-25〜26に実測で接続とCORSを確認したものです。APIキーが必要なものは、キー未設定でも他の機能に影響しません。</p>
+    <p class="note">APIを検索して、Python用サンプルコードをエディタへ挿入できます。接続テストはブラウザのfetchで実際に接続し、結果を正直に表示します（応答がない場合は「応答なし」と表示し、成功扱いにはしません）。「検証OK」は2026-11-25〜26に実測（その後の再確認で検証OKは99件）で接続とCORSを確認したものです。APIキーが必要なものは、キー未設定でも他の機能に影響しません。</p>
     <div class="api-tools">
       <input id="apiSearch" type="search" placeholder="API名・用途・キーワードで検索">
       <select id="apiCategory"><option value="">すべてのカテゴリ</option></select>
@@ -1399,7 +1511,7 @@ while True:
       <h4>😊 絵文字・顔文字パレット</h4>
       <ul>
         <li>タイトルバーの「😊 絵文字」ボタンを押すと、絵文字と顔文字のパレットが開きます（どのモードからでも開けます）。</li>
-        <li>カテゴリ（顔／手と体／自然と動物／食べ物／物と道具／仕事と学校／記号とマーク／顔文字・定番／顔文字・喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）で選ぶか、上の検索窓で名前から探せます。顔文字は定番約95種に加え、部品の組み合わせで自動生成した約1万種（約100倍）があります。パレットは「❓ 使い方」と同じく一番左のメニューの隣（2列目のパネル）に開きます。タイトルバーをドラッグするとパネルから切り離して好きな場所へ動かせ、「↩ パネルに戻す」で元の場所に戻ります。</li>
+        <li>カテゴリ（顔／手と体／自然と動物／食べ物／物と道具／仕事と学校／記号とマーク／顔文字・定番／顔文字・喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）で選ぶか、上の検索窓で名前から探せます。顔文字は定番約95種に加え、部品の組み合わせで自動生成した約1万種（約100倍）があります。パレットは「❓ 使い方」と同じく画面左側のパネルに開きます。タイトルバーをドラッグするとパネルから切り離して好きな場所へ動かせ、「↩ パネルに戻す」で元の場所に戻ります。</li>
         <li>クリックすると、今開いているエディタのカーソル位置に入ります。バイナリモードでは挿入先が無いので、クリップボードへコピーします。</li>
       </ul>
       <h4>⚙ 設定（表示行数・文字サイズ・色分け）</h4>
@@ -1430,11 +1542,15 @@ while True:
         <li>プログラム系（Python／C／Web／Kotlin）とテキストには「🧭 行へ移動」があります。行番号を入れて「移動」を押すと、その行へカーソルが移って行が選択されます。範囲外の行番号は、最後の行へ移動します。</li>
         <li>バイナリには「🧭 アドレスへ移動」があります。16進（1F00、0x1F00 など）と10進の両方に対応し、範囲外は末尾へ移動します。</li>
       </ul>
-      <h4>画面の見方（リボン）</h4>
+      <h4>画面の見方（上部ツールバー）</h4>
       <ul>
-        <li>タイトルバーの見出し（タブ）を押すと、真下に帯（パネル）が開きます。同時に開くのは1つだけです。もう一度押すと閉じます。</li>
-        <li>全部閉じると、プログラム作成枠が一番広く使えます。開閉状態はブラウザに保存されます。</li>
-        <li>パネル（サンプルなど2列目の表示）の幅は、パネル右端の境界をマウスでドラッグして自由に変えられます。幅は保存され、次回も同じ幅で開きます。境界をダブルクリックすると既定の幅に戻ります。パネル上部の「↔ 広げる／狭く」ボタンでも切り替えられ、境界はパネルの右端に一緒に移動します。パネルが広いときは、サンプル一覧が2列に並んで表示されます。</li>
+        <li>画面上部のバーに、言語モードの切り替え（Python／C言語／Web／Kotlin／テキスト／バイナリ）と、メニュー（ファイル／編集／表示／移動／機能／フローチャート／ヘルプ）がまとまっています。</li>
+        <li>上部バーの2段目はシートタブです。プログラム系（Python／C／Web／Kotlin）ではタブと「＋ 新規」「🗑 コードを全部消す」が出ます。テキスト／バイナリでも、複数のファイルのシートタブと「＋ 新規」「🗑 全部消す」が出ます（未保存の変更があるタブには「●」が付きます）。タブごとに内容・文字コード・改行コード・BOM（テキスト）や、データ・選択位置・ページ（バイナリ）が保持され、自動でブラウザに保存されます。ファイルを開くとき、現在のタブに未保存の編集があれば、そのタブを残して新しいタブで開きます。大きなバイナリ（保存データの合計が約3.5MBを超える分）は、再読込時に保持されません（タブ名は残ります）。</li>
+        <li>「機能」メニューから、サンプル／プログラム自動作成／チェックと編集／実行／APIカタログ／ボード対応／問題集／プレビューと実行／使い方などのパネルを開けます（モードによって項目が変わります）。学習ノートと便利機能も「機能」の中です。開いているパネル名は「機能：サンプル」のようにバーに表示されます。</li>
+        <li>メニューバーの「フローチャート」を押すと、今のコードをフローチャートにして右側に表示します。図形は基本ルール（端子＝角丸、処理＝長方形、判断＝ひし形で「はい／いいえ」に分岐、入出力＝平行四辺形、定義済み処理＝両側に縦線、ループ端＝六角形、結合子＝小さい円、流れ線＝矢印）に準じています。図形をクリックすると、その図形が色付き、対応するコードの行へ飛んで行が色付きます。コード側をクリックすると対応する図形へ飛んで色付きます。図形を選ぶと編集欄が出て、内容変更・ステップ追加・条件分岐追加・削除ができ、差分を確認してからコードへ反映できます（図とコードの双方向）。Python／C言語／Web（&lt;script&gt;内のJavaScript）／Kotlinに対応します（簡易解析のため、複雑な式・例外の流れなどは処理として表示する場合があります。関数・分岐などの入れ物の図形は削除できず、switch／match／when の中への追加もできません）。パネル上部の「⬇ HTML出力」で、図形・流れ線・分岐ラベル・記号説明・元のコードを付けた単体HTMLを保存でき、出力したHTMLでは図形をクリックすると対応するコードが色付きで表示されます（コードの行をクリックすると図形へ戻ります）。「⬇ PDF出力」では、図と元のコードをA4のPDFに保存できます（長い図は図形の途中で切れないよう空白の所でページ分けします）。</li>
+        <li>「編集」メニューには整形・プログラム比較・全指定・複写・貼付・コメント削除・PEP 8チェック／整形・Remote-SSH、「移動」には行へ移動、「表示」には絵文字と設定、「ヘルプ」にはマニュアル、「ファイル」には新規タブとコードを全部消すが入っています。テキストモードでは、画面にあった操作が全部メニューの中に入っています。「ファイル」にファイルを開く・新規・文字コード・読み直す・改行コード・BOM・保存・保存名、「編集」に戻る／進む・検索置換・編集変換・ブックマーク・読み取り専用、「表示」に折り返し・上下分割、「移動」に行へ移動が入ります。バイナリモードでも同じで、「ファイル」にファイルを開く・保存・元の内容に戻す、「編集」にバイトの書き換え・挿入・削除と16進／テキスト検索、「表示」に「テキストとして読む」の文字コード、「移動」にアドレスへ移動とページ送りが入ります。入力欄・プルダウン・チェックボックスもメニューの中でそのまま使えます。画面にはエディタ本体だけが残り、作業スペースの位置・大きさは他の言語モードと同じです（バイナリは16進ダンプの表示のままです）。</li>
+        <li>パネルは画面左側に開きます。同時に開くのは1つだけです。パネル上部の「✖ 閉じる」か、同じ項目をもう一度選ぶと閉じます。全部閉じると、プログラム作成枠が一番広く使えます。開閉状態はブラウザに保存されます。</li>
+        <li>パネル（サンプルなど左側の表示）の幅は、パネル右端の境界をマウスでドラッグして自由に変えられます。幅は保存され、次回も同じ幅で開きます。境界をダブルクリックすると既定の幅に戻ります。パネル上部の「↔ 広げる／狭く」ボタンでも切り替えられ、境界はパネルの右端に一緒に移動します。パネルが広いときは、サンプル一覧が2列に並んで表示されます。</li>
       </ul>
       <h4>チェック結果の見方</h4>
       <ul>
@@ -1445,7 +1561,7 @@ while True:
       </ul>
       <h4>タブ（複数のプログラム）</h4>
       <ul>
-        <li>「＋ 新規」でタブを増やせます。タブを押して切り替え、✎ で名前変更、× で閉じます。</li>
+        <li>「＋ 新規」でタブを増やせます。タブを押して切り替え、✎ で名前変更、× で閉じます。テキスト／バイナリでも同じで、「ファイル」メニューの「＋ 新規タブ」「🗑 全部消す」からも操作できます。</li>
         <li>内容は自動でブラウザに保存され、次に開いたときも残っています。</li>
       </ul>
       <h4>ファイルを開く・保存する</h4>
@@ -1481,9 +1597,9 @@ while True:
         <h4>プログラム自動作成とサンプル</h4>
         <ul>
           <li>「🤖 プログラム自動作成」パネルに概要（例：宇都宮の3日間の天気予報を集計して）を書いてボタンを押すと、プログラムを作ります。プルダウンから例文を選ぶこともできます。学習用のひな形として使うのがおすすめです。</li>
-          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。Pythonは1,538件で、計算・変換・電卓、図鑑、無料API、スクレイピング整理、予想・占いなどの実用系が約6割、残りはゲーム、ドット絵ゲーム、フラクタル（マンデルブロ集合など）などの面白い実例です。「エラーを探す」と付いた例題は、間違いを直す練習用です。予想・占い・図鑑は作例データの参考例で、的中保証はありません。</li>
+          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。Pythonは1,539件で、計算・変換・電卓、図鑑、無料API、スクレイピング整理、予想・占いなどの実用系が約6割、残りはゲーム、ドット絵ゲーム、フラクタル（マンデルブロ集合など）などの面白い実例です。「エラーを探す」と付いた例題は、間違いを直す練習用です。予想・占い・図鑑は作例データの参考例で、的中保証はありません。</li>
           <li>サンプルの検索欄では、名前だけでなくコードの中の文字でも探せます。例えば print と入れると print を使っているサンプルが関連度順に出て、p のような1文字でも探せます。全角（ｐｒｉｎｔ）で入れても大丈夫です。スペースで区切ると、すべての言葉を含むものだけに絞ります。C／Web／Kotlin のサンプルでも同じように探せます。</li>
-          <li>「サンプルを入れる」「APIサンプル」「📚 完全版サンプル」では、練習用のプログラムを読み込めます。</li>
+          <li>「サンプルを入れる」「APIサンプル」「📚 統合版サンプル」では、練習用のプログラムを読み込めます。</li>
         </ul>
         <h4>ステップ実行とAPIカタログ</h4>
         <ul>
@@ -1528,7 +1644,7 @@ while True:
         </ul>
         <h4>🔌 ボード対応の使い方</h4>
         <ul>
-          <li>「🔌 ボード対応」パネルでは、4つのボード（AKI-H8/3052F／ビュートローバーH8／ビュートローバーARM／ラズベリーパイ）を選んで、レジスタ表やピン割り当てを調べられます。番地や割り当ては、公式マニュアル・公式ドキュメントで裏が取れた物だけを載せています。</li>
+          <li>「🔌 ボード対応」パネルでは、4つのボード（AKI-H8/3052F／ビュートローバーH8／ビュートローバーARM／ラズベリーパイ）を選んで、レジスタ表やピン割り当てを調べられます。番地や割り当ては、公式マニュアル・公式ドキュメントで裏が取れた物を載せ、未確認のものはその旨を明記しています。</li>
           <li>AKI-H8/3052F では、LED をつなぐポート・ビットを選んで「💡 LED点灯コードを作る」を押すと、点灯プログラムが新しいタブに入ります（番地は公式マニュアルの値）。レジスタ全表（174件）も引けます。</li>
           <li>AKI-H8/3052F の「🧩 部品を選んでコードを作る」では、ポート一覧で使う部品にチェックを入れて、役割と名前（SW1・LED1 など）を付け、「動きの型」を選んでボタンを押すと、完成プログラムが新しいタブに入ります。名前と設定はブラウザに保存されます。7セグは、選んだポートに 7セグLED がつながっている前提のコードになります（配線が違う場合は、生成コードの SEG_PATTERN 表を直してください）。</li>
           <li>生成したプログラムは、ボードパネルが閉じてコードの画面に切り替わります。部品一覧の「概要」欄と、「動きの型」の下に出る1行概要で、どんな部品・どんな動きかを確認できます。AKI-H8/3052F では、役割に「ブザー」も選べます（スイッチを押すと鳴る型と、押すたびに短く鳴る型）。</li>
@@ -1569,7 +1685,7 @@ while True:
         </ul>
         <h4>サンプルの開き方</h4>
         <ul>
-          <li>「📚 サンプル」パネルに、単一ファイルHTMLのサンプルが1,299個あります（定番・生成299個＋追加1,000個）。実用系（電卓・変換・図鑑・予想・占い・無料API・スクレイピング整理など）が多めで、ゲーム、ドット絵、フラクタル・マンデルブロなども入っています。ボタンを押すと新しいタブに入ります。検索欄では名前・コードの中の文字で探せます（例：canvas、p、電卓、図鑑）。</li>
+          <li>「📚 サンプル」パネルに、単一ファイルHTMLのサンプルが1,535個あります。実用系（電卓・変換・図鑑・予想・占い・無料API・スクレイピング整理など）が多めで、ゲーム、ドット絵、フラクタル・マンデルブロなども入っています。ボタンを押すと新しいタブに入ります。検索欄では名前・コードの中の文字で探せます（例：canvas、p、電卓、図鑑）。</li>
         </ul>
         <h4>編集の小技</h4>
         <ul>
@@ -1583,7 +1699,7 @@ while True:
           <li>「🖥 プレビュー」：貼ったHTMLを、sandbox つきの枠の中でその場で動かして表示します。CSSだけの場合は、見本のページに当てて表示します。</li>
           <li>「🔄 自動更新」：ON にすると、入力が落ち着くたび（約0.8秒後）にプレビューが自動で作り直されます。設定は覚えられます。</li>
           <li>「↗ 別タブで開く」：プレビューを別タブで大きく開きます。画面の広さを確認したいときに。</li>
-          <li>「▶ JSだけ実行」：JavaScript の部分だけを裏側（Worker）で実行し、console.log の出力を集めて表示します。無限ループになっても3秒で止まります。document など画面の部品を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</li>
+          <li>「▶ JSだけ実行」：JavaScript の部分だけを裏側（Worker）で実行し、console.log の出力を集めて表示します。無限ループになっても3秒で止まります（非同期の続きは最大5秒まで待ちます）。document など画面の部品を使うコードは Worker では動かないので、その場合はプレビューを使ってください。</li>
         </ul>
       </section>
       <section id="manualKt">
@@ -1613,19 +1729,23 @@ while True:
       <section id="manualTxt">
         <h3>📄 テキスト編</h3>
         <ul>
-          <li>テキストファイルをそのまま開いて編集する場所です（メモ帳の上位互換くらい）。言語モードのエディタとは別物で、保存も別（専用の保存キー）です。</li>
-          <li>開くときは「文字コード」で UTF-8／Shift_JIS を選んでから「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。文字化けしたら、文字コードを切り替えて読み直せます（編集した後で切り替える場合は、確認が出ます）。</li>
-          <li>「💾 保存」で保存します（保存先フォルダ指定時はそのフォルダへ、未指定時はダウンロード）。保存時は元の文字コード・改行・BOMを保持します（Shift_JISへの変換保存にも対応）。</li>
-          <li>文字数・行数・UTF-8 でのバイト数が表示されます。「🔍 次を検索」と「🔁 すべて置換」が使えます。</li>
+          <li>テキストファイルをそのまま開いて編集する場所です。言語モードのエディタとは別物で、保存も別（専用の保存キー）です。画面には入力欄だけが出て、操作は上部メニューの中です（ファイルを開く・保存・文字コードは「ファイル」、検索・置換・編集変換は「編集」、折り返し・上下分割は「表示」、行へ移動は「移動」）。Ctrl+F／Ctrl+H／Ctrl+G を押すと、対応するメニューが開いて入力欄へ移動します。</li>
+          <li>「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップすると、文字コードを自動判別して開きます。対応形式は UTF-8／Shift_JIS／EUC-JP／ISO-2022-JP（JIS）／UTF-16LE・BE／UTF-32LE・BE／Latin-1／Windows-1252／ASCII／CESU-8／UTF-7 です。自動判別は目安なので、文字化けしたら文字コードを選んで「↻ この文字コードで読み直す」を押してください（編集した後で読み直す場合は確認が出ます）。</li>
+          <li>「💾 保存」で保存します（保存先フォルダ指定時はそのフォルダへ、未指定時はダウンロード）。「ファイル」メニューの文字コード・改行コード（LF／CRLF／CR）・BOMの選択が保存形式で、開いたときの形式が最初に入っています。変えて保存すると、その形式に変換して書き出します。選んだ文字コードで表せない文字がある場合は、保存前に確認が出ます。</li>
+          <li>「ファイル」メニューのステータスにはファイル名・文字数・行数・保存形式が、「編集」メニューの編集・変換の行にはカーソルの行・列・選択文字数・保存時のバイト数が表示されます。</li>
+          <li>検索・置換は正規表現、大文字/小文字の区別、単語単位、前を検索、一致した行の一覧表示に対応します。置換の正規表現では $1 などで捕捉グループを使えます。</li>
+          <li>「🛠 編集・変換」では、行の並べ替え・重複行削除・空行削除・行末空白削除・行番号付け、大文字/小文字・全角半角・ひらがなカタカナ・タブと空白の変換、行の複製・削除・移動、日時やファイル名の挿入、見出しの一覧、別ファイルとの比較、複数ファイルをまとめた検索、印刷ができます。選択範囲があればその範囲、なければ全体が対象です。</li>
+          <li>ブックマーク（Ctrl+F2で付け外し、F2で次へ）、折り返し切替、読み取り専用、上下分割表示、四角形の範囲選択（Alt+ドラッグ、Ctrl+Cでコピー、Deleteで削除、Ctrl+Vで四角形のまま貼り付け）も使えます。</li>
+          <li>キー操作：Tab／Shift+Tab＝字下げ、Ctrl+F＝検索、Ctrl+H＝置換、Ctrl+G＝行へ移動、Ctrl+S＝保存、Ctrl+D＝行を複製、Alt+↑↓＝行を移動、Ctrl+Z／Ctrl+Y＝戻る／進む。</li>
           <li>「🧭 行へ移動」で行番号を指定して飛べます（範囲外は末尾の行へ移動します）。編集欄の高さは「⚙ 設定」の「テキストの表示行数」で変更できます。</li>
-          <li>内容は自動でブラウザに保存され、次に開いたときも残っています。</li>
+          <li>内容は自動でブラウザに保存され、次に開いたときも残っています。ブラウザの制約で、元のファイルへの直接の上書き保存（保存先フォルダ指定時を除く）、ファイルのフルパス取得、他アプリとの排他ロック、外部コマンド実行はできません。</li>
         </ul>
       </section>
       <section id="manualBin">
         <h3>🔢 バイナリ編</h3>
         <ul>
-          <li>ファイルの中身をバイト（16進数）で見て、書き換える場所です。「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。</li>
-          <li>表示はページ分けです（1ページの行数は「⚙ 設定」の「バイナリの表示行数」で変更でき、1行＝16バイトです）。「◀ 前のページ／次のページ ▶」と「🧭 アドレスへ移動」で移動できます。開ける大きさの目安は16MBまでです。</li>
+          <li>ファイルの中身をバイト（16進数）で見て、書き換える場所です。画面には16進ダンプと「テキストとして読む」の結果だけが出て、操作は上部メニューの中です（ファイルを開く・保存・元の内容に戻すは「ファイル」、バイトの書き換え・挿入・削除と検索は「編集」、アドレスへ移動とページ送りは「移動」、「テキストとして読む」の文字コードは「表示」）。「ファイル」メニューの「📂 ファイルを開く」か、ファイルを画面へドラッグ＆ドロップします。</li>
+          <li>表示はページ分けです（1ページの行数は「⚙ 設定」の「バイナリの表示行数」で変更でき、1行＝16バイトです）。「◀ 前のページ／次のページ ▶」と「🧭 アドレスへ移動」で移動できます。ダンプの上でマウスホイールを回してもスクロールでき、一番下／一番上まで来たところでさらに回すと次のページ／前のページへ送られます（PageDown／PageUpキーでも同じです）。開ける大きさの目安は16MBまでです。</li>
           <li>ダンプの一番上には、列見出し（ADDRESS／00〜0F／0123456789ABCDEF）が固定表示されます。スクロールしても見出しとアドレス列は残るので、列の意味を見失いません。アドレス列＝灰系、16進＝淡い青、文字＝淡いピンクと、領域ごとに薄く色分けしてあります（変更したバイトは従来どおり橙色・太字です）。</li>
           <li>「🧭 アドレスへ移動」は、16進（例：1F00、0x1F00）と10進（例：256）の両方に対応します。0x 付きか A〜F を含む入力は16進数として扱います。範囲外のアドレスは末尾へ移動して、その旨が表示されます。</li>
           <li>バイトをクリックして選び、「16進2桁」＋「✏ 書き換え」で書き換えます（ダンプの上で16進のキーを2桁打っても書き換えられます）。「＋ バイトを挿入（00）」「🗑 バイトを削除」もできます。変更したバイトは色が変わります。</li>
@@ -1653,6 +1773,7 @@ while True:
 <script src="js/web-samples-extra.js"></script>
 <script src="js/samples-mass.js"></script>
 <script src="js/web-mode.js"></script>
+<script src="js/text-codec.js"></script>
 <script src="js/kotlin-binary.js"></script>
 <script src="js/settings-goto.js"></script>
 <script src="js/syntax-highlight.js"></script>
@@ -1666,6 +1787,7 @@ while True:
 <script src="js/comment-delete.js"></script>
 <script src="js/c-step.js"></script>
 <script src="js/sidebar.js"></script>
+<script src="js/text-editor-ext.js"></script>
 <script src="js/indent-guides.js"></script>
 <link rel="stylesheet" href="css/learn-ext.css" id="learn-ext-style">
 <script src="js/learn-ext.js"></script>
@@ -1678,6 +1800,9 @@ while True:
 <script src="js/vscode-ext.js"></script>
 <script src="js/remote-ssh.js"></script>
 <script src="js/split-pane.js"></script>
+<script src="js/file-tabs.js"></script>
+<script src="js/topbar.js"></script>
+<script src="js/flowchart.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 </body>

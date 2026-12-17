@@ -52,7 +52,7 @@
   function clampDrawerW(w) {
     var mobile = window.innerWidth <= 899;
     var max = mobile ? Math.floor(window.innerWidth * 0.96)
-                     : Math.max(320, window.innerWidth - 208 - 260);
+                     : Math.max(320, window.innerWidth - 260);
     return Math.max(200, Math.min(Math.round(w), max));
   }
   function setDrawerW(w, save) {
@@ -340,9 +340,31 @@
       var ta = $('txtEditor');
       if (!ta) return;
       e.preventDefault(); e.stopPropagation();
-      var tname = ((typeof gengoTxtName !== 'undefined' && gengoTxtName) || 'memo.txt').replace(/[\\/:*?"<>|]/g, '_');
-      window.__saveBlob(tname, new Blob([ta.value], { type: 'text/plain;charset=utf-8' })).then(function (ok) {
-        if (ok) notice('💾 「' + tname + '」を保存先フォルダ「' + window.__saveDirHandle.name + '」へ保存しました。');
+      var nameInput = $('txtSaveName');
+      var tname = (((nameInput && nameInput.value.trim()) || (typeof gengoTxtName !== 'undefined' && gengoTxtName) || 'memo.txt')).replace(/[\\/:*?"<>|]/g, '_');
+      /* 表示中の文字コード・改行・BOMのまま保存する（無言でUTF-8にしない） */
+      var encResult = (typeof gengoTxtEncodeForSave === 'function')
+        ? gengoTxtEncodeForSave(ta.value)
+        : { bytes: new TextEncoder().encode(ta.value), unmappable: [] };
+      if (encResult.unmappable && encResult.unmappable.length) {
+        var okSave = window.confirm('選んだ文字コードで表せない文字が含まれています：' +
+          encResult.unmappable.slice(0, 10).join(' ') +
+          '\nそのまま保存すると、その文字は「?」になります。よろしいですか？');
+        if (!okSave) return;
+      }
+      window.__saveBlob(tname, new Blob([encResult.bytes], { type: 'application/octet-stream' })).then(function (ok) {
+        if (ok) {
+          if (typeof gengoTxtBytes !== 'undefined') gengoTxtBytes = new Uint8Array(encResult.bytes);
+          if (typeof gengoTxtBaseline !== 'undefined') gengoTxtBaseline = ta.value;
+          if (typeof gengoTxtDecoded !== 'undefined') gengoTxtDecoded = ta.value;
+          if (typeof gengoTxtHasFile !== 'undefined') gengoTxtHasFile = true;
+          if (typeof gengoTxtName !== 'undefined') gengoTxtName = tname;
+          if (typeof gengoTxtUpdateStats === 'function') gengoTxtUpdateStats();
+          if (typeof gengoTxtSaveState === 'function') gengoTxtSaveState();
+          if (typeof gengoTxtPersistBytes === 'function') gengoTxtPersistBytes();
+          notice('💾 「' + tname + '」を保存先フォルダ「' + window.__saveDirHandle.name + '」へ保存しました（' +
+            (typeof gengoTxtFormatLabel === 'function' ? gengoTxtFormatLabel() : '') + '）。');
+        }
       });
     } else if (btn.id === 'btnBinSave') {
       if (typeof gengoBinData === 'undefined' || !gengoBinData) return;

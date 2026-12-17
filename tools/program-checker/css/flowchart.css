@@ -1,0 +1,107 @@
+/* フローチャート（Ver.20261217-15）
+   メニューバー（上部バー）の「フローチャート」から右側に開くパネル。
+   図形をクリックすると、その図形が色付き、対応するコードの行へ
+   飛んで行が色付く。HTML／PDF出力ボタンもパネル上部にある。
+   既存の配置・メニューは変えない。 */
+#btnFlowchart { white-space: nowrap; }
+#btnFlowchart.active { background: var(--surface2); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+#flowchartPanel {
+  position: fixed; top: var(--mbh, 76px); right: 0; bottom: 0; z-index: 66;
+  width: min(680px, 94vw); box-sizing: border-box;
+  display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text);
+  border-left: 1.5px solid var(--border-strong);
+  box-shadow: -6px 0 24px rgba(0,0,0,.22);
+}
+#flowchartPanel[hidden] { display: none; }
+#fcResize {
+  position: absolute; left: -5px; top: 0; bottom: 0; width: 10px;
+  cursor: ew-resize; z-index: 2; touch-action: none;
+}
+.fc-head {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 10px; border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.fc-head strong { font-size: 14.5px; margin-right: auto; }
+.fc-head button {
+  min-height: 30px; padding: 4px 10px; font-size: 13px;
+  background: var(--btn-bg); border: 1.5px solid var(--border-strong);
+  border-radius: 6px; color: var(--text); cursor: pointer;
+}
+.fc-status { padding: 7px 12px 0; font-size: 12.5px; color: var(--text-sub); line-height: 1.6; }
+.fc-legend { padding: 4px 12px 8px; font-size: 12px; color: var(--text-sub); line-height: 1.7; border-bottom: 1px solid var(--border); }
+.fc-legend b { color: var(--text); }
+#fcViewport { flex: 1; overflow: auto; padding: 14px; background: var(--bg); }
+#fcViewport svg { display: block; margin: 0 auto; }
+.fc-empty { padding: 18px 14px; font-size: 13.5px; line-height: 1.8; color: var(--text-sub); }
+.fc-node { cursor: pointer; outline: none; }
+.fc-node .fc-shape { stroke: var(--border-strong); stroke-width: 1.6; }
+.fc-node text { fill: var(--text); font-size: 12.5px; font-family: inherit; pointer-events: none; }
+.fc-node .fc-kind { font-size: 10px; fill: var(--text-sub); font-weight: 700; }
+.fc-node:hover .fc-shape { stroke-width: 2.6; }
+.fc-node:focus .fc-shape { stroke: #1565c0; stroke-width: 2.8; }
+.fc-node.selected .fc-shape { stroke: #1565c0; stroke-width: 3.2; filter: brightness(1.12) saturate(1.5); }
+.fc-node.selected text { font-weight: 700; }
+.fc-k-start .fc-shape, .fc-k-end .fc-shape { fill: #d8ecd8; }
+.fc-k-process .fc-shape { fill: var(--surface); }
+.fc-k-io .fc-shape { fill: #e3f0fb; }
+.fc-k-decision .fc-shape { fill: #fff0bf; }
+.fc-k-loop .fc-shape { fill: #ffe3c2; }
+.fc-k-call .fc-shape { fill: #e8e2f7; }
+.fc-k-def .fc-shape { fill: #dff3ef; }
+.fc-k-jump .fc-shape { fill: #fde3e3; }
+@media (prefers-color-scheme: dark) {
+  .fc-k-start .fc-shape, .fc-k-end .fc-shape { fill: #2d4a2d; }
+  .fc-k-io .fc-shape { fill: #26374a; }
+  .fc-k-decision .fc-shape { fill: #4a3f1e; }
+  .fc-k-loop .fc-shape { fill: #4a341e; }
+  .fc-k-call .fc-shape { fill: #38304f; }
+  .fc-k-def .fc-shape { fill: #22423c; }
+  .fc-k-jump .fc-shape { fill: #4a2d2d; }
+  .fc-node.selected .fc-shape { stroke: #7db4f0; }
+  .fc-node:focus .fc-shape { stroke: #7db4f0; }
+}
+.fc-edge { fill: none; stroke: var(--text-sub); stroke-width: 1.6; }
+.fc-edge-label { fill: var(--text); font-size: 11.5px; font-weight: 700; }
+.fc-container { fill: none; stroke: var(--border-strong); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.fc-container-label { fill: var(--text-sub); font-size: 11px; font-weight: 700; }
+/* フロー選択時に対応するコード行の色（少し色付く） */
+#backdrop .line.fc-hl { background: rgba(21,101,192,.28); box-shadow: inset 3px 0 0 #1565c0; }
+#gutter span.fc-hl { background: rgba(21,101,192,.30); color: var(--text); font-weight: 700; }
+@media (max-width: 899px) {
+  #flowchartPanel { width: 96vw; }
+}
+
+/* 図形編集欄（双方向：図形編集→差分確認→コード反映） */
+#fcEdit {
+  padding: 9px 12px 10px; border-bottom: 1px solid var(--border);
+  background: var(--surface2); max-height: 46vh; overflow: auto;
+}
+#fcEdit[hidden] { display: none; }
+#fcEditTitle { font-size: 13px; font-weight: 700; margin-bottom: 7px; }
+.fc-edit-label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 7px; }
+.fc-edit-label textarea, .fc-edit-label input {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 3px;
+  padding: 6px 8px; font-size: 13px; font-family: ui-monospace, Consolas, monospace;
+  color: var(--text); background: var(--surface);
+  border: 1.5px solid var(--border-strong); border-radius: 6px;
+}
+.fc-edit-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.fc-edit-btns button {
+  min-height: 30px; padding: 4px 10px; font-size: 13px;
+  background: var(--btn-bg); border: 1.5px solid var(--border-strong);
+  border-radius: 6px; color: var(--text); cursor: pointer;
+}
+.fc-edit-btns button:disabled { opacity: .45; cursor: default; }
+#fcBtnApply { background: #1565c0; border-color: #1565c0; color: #fff; font-weight: 700; }
+#fcEditNote { font-size: 12px; color: var(--text-sub); line-height: 1.65; }
+#fcDiff { margin-top: 8px; border: 1.5px solid var(--border-strong); border-radius: 8px;
+  padding: 8px 10px; background: var(--surface); }
+#fcDiff[hidden] { display: none; }
+#fcDiffBody { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+  line-height: 1.65; white-space: pre-wrap; word-break: break-all; }
+.fc-diff-title { font-family: inherit; font-weight: 700; margin-bottom: 5px; }
+.fc-diff-del { background: rgba(198,40,40,.14); }
+.fc-diff-add { background: rgba(46,125,50,.16); }
+.fc-diff-ctx { color: var(--text-sub); }

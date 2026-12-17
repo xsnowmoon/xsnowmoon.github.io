@@ -5122,7 +5122,7 @@ window.GENGO_PY_SAMPLES = {
    },
    {
     "name": "音の高さの並びをまねる",
-    "code": "# ドレミの並びを聞いて、同じ順に鍵盤を押します\nmelody=[\"ド\",\"ミ\",\"ソ\",\"ミ\",\"ラ\",\"ソ\"]\nplayed=[\"ド\",\"ミ\",\"ソ\",\"ミ\",\"ソ\",\"ソ\"]\nfor i,(a,b) in enumerate(zip(melody,played),1):\n    print(i,\"音目 お手本\",a,\"演奏\",b,\"○\" if a==b else \"× ここで間違えた\")\nprint(\"完全再現:\",melody==played)\nprint(\"正しく演奏できた音:\",sum(a==b for a,b in zip(melody,played)),\"/\",len(melody))\n\nprint(\"間違えた位置から練習し直すのがコツ\")"
+    "code": "# ドレミの並びを聞いて、同じ順に鍵盤を押します\nmelody=[\"ド\",\"ミ\",\"ソ\",\"ミ\",\"ラ\",\"ソ\"]\nplayed=[\"ド\",\"ミ\",\"ソ\",\"ミ\",\"ソ\",\"ソ\"]\nfor i,(a,b) in enumerate(zip(melody,played),1):\n    print(i,\"音目 お手本\",a,\"演奏\",b,\"○\" if a==b else \"× ここで間違えた\")\nprint(\"お手本どおり:\",melody==played)\nprint(\"正しく演奏できた音:\",sum(a==b for a,b in zip(melody,played)),\"/\",len(melody))\n\nprint(\"間違えた位置から練習し直すのがコツ\")"
    },
    {
     "name": "打ち間違いを直しながら入力する",
@@ -5634,6 +5634,10 @@ window.GENGO_PY_SAMPLES = {
    {
     "name": "Python 3.14のt文字列とconcurrent.interpreters",
     "code": "# t文字列（テンプレート文字列）は Python 3.14 の新しい書き方です\n# 古い環境では文法エラーになるため、文字列として組み立てて確認します\nimport sys\n\nprint(\"今のPython:\", sys.version_info.major, \".\", sys.version_info.minor)\nif sys.version_info >= (3, 14):\n    from string.templatelib import Template\n    name = \"ミオ\"\n    template = eval('t\"こんにちは {name} さん\"')\n    print(\"t文字列の型:\", type(template).__name__, isinstance(template, Template))\nelse:\n    print(\"t文字列と string.templatelib は Python 3.14 から使えます\")\n    name = \"ミオ\"\n    print(\"今はf文字列で代用:\", f\"こんにちは {name} さん\")\n\ntry:\n    from concurrent import interpreters\n    print(\"concurrent.interpreters が使えます\")\nexcept ImportError:\n    print(\"concurrent.interpreters は Python 3.14 から使えます\")"
+   },
+   {
+    "name": "Python 3.15のfrozendictとsentinel",
+    "code": "# frozendict と sentinel は Python 3.15 の新しい組み込み関数です\n# このツールの実行環境（Pyodide、Python 3.12系）には無いため、\n# 有るかどうか確認してから使い、無い場合は代用で同じ考え方を示します\nimport sys\nfrom types import MappingProxyType\n\nprint(\"今のPython:\", sys.version_info.major, \".\", sys.version_info.minor)\n\n# frozendict: 変更できない辞書\nif sys.version_info >= (3, 15):\n    menu = frozendict({\"コーヒー\": 400, \"紅茶\": 350})\n    print(\"frozendict:\", dict(menu))\nelse:\n    menu = MappingProxyType({\"コーヒー\": 400, \"紅茶\": 350})\n    print(\"frozendict は Python 3.15 から使えます（今はMappingProxyTypeで代用）\")\n    print(\"変更できない辞書:\", dict(menu))\ntry:\n    menu[\"コーヒー\"] = 999\nexcept TypeError:\n    print(\"書き換えようとするとTypeErrorになります\")\n\n# sentinel: 「値が渡されなかった」ことを示す目印専用の値\nif sys.version_info >= (3, 15):\n    NOT_SET = sentinel(\"NOT_SET\")\nelse:\n    NOT_SET = object()\n    print(\"sentinel は Python 3.15 から使えます（今はobject()で代用）\")\n\ndef order(item, sugar=NOT_SET):\n    if sugar is NOT_SET:\n        print(item, \"（砂糖の指定なし）\")\n    else:\n        print(item, \"砂糖\", sugar, \"個\")\n\norder(\"コーヒー\")\norder(\"紅茶\", sugar=0)\n"
    }
   ]
  }

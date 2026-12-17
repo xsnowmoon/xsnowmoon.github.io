@@ -1,0 +1,178 @@
+/* 上部ツールバー／メニューバー（Ver.20261217-06）
+   旧・左サイドバー（.titlebar）を画面上部の横バーに変え、
+   言語モード切替と全メニューをここへまとめる。
+   既存のボタン・パネル・ドロワーはそのまま使い、配置だけを変える。 */
+:root { --mbh: 76px; } /* 1段目メニュー42px＋2段目シートタブ34px */
+html { scroll-padding-top: calc(var(--mbh) + 8px); }
+body { padding-left: 0; padding-top: var(--mbh); }
+body.panel-open { padding-left: var(--drw); }
+body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px, 62vw); }
+
+/* 上部バー本体 */
+.titlebar {
+  position: fixed; left: 0; right: 0; top: 0; bottom: auto;
+  width: auto; height: var(--mbh); box-sizing: border-box;
+  flex-direction: row; flex-wrap: wrap; align-items: center;
+  align-content: flex-start;
+  gap: 0 8px; padding: 5px 10px 0; overflow: visible;
+  background: var(--header-bg); box-shadow: 0 1px 5px rgba(0,0,0,.18); z-index: 70;
+}
+.titlebar h1 { order: 0; font-size: 16px; white-space: nowrap; }
+#appVersion { order: 3; margin: 0 0 0 auto !important; white-space: nowrap; }
+
+/* 言語モード切替（横並びのセグメント） */
+.mode-switch {
+  order: 1; flex-direction: row; gap: 0; flex: 0 1 auto;
+  border: 1.5px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface2); overflow: hidden;
+}
+.mode-switch::before, .ribbon-tabs::before { content: none; }
+.mode-btn {
+  text-align: center; border: 0; border-radius: 0; background: transparent;
+  min-height: 30px; padding: 4px 10px; font-size: 13px; white-space: nowrap;
+}
+.mode-btn.active { background: var(--text); color: var(--bg); }
+
+/* メニューバー（ファイル／編集／表示／移動／機能／ヘルプ） */
+.mb-menus { order: 2; display: flex; align-items: center; gap: 2px; flex: 0 1 auto; }
+.mb-menu { position: relative; }
+.mb-btn {
+  min-height: 30px; padding: 4px 10px; font-size: 13.5px; font-weight: 700;
+  background: transparent; border: none; border-radius: 6px; color: var(--text);
+  cursor: pointer; white-space: nowrap;
+}
+.mb-btn:hover, .mb-menu.open > .mb-btn { background: var(--surface2); }
+.mb-drop {
+  position: absolute; left: 0; top: calc(100% + 4px);
+  min-width: 300px; max-width: min(94vw, 580px);
+  max-height: calc(100vh - var(--mbh) - 14px); overflow: auto;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.25);
+  padding: 8px; z-index: 80;
+  visibility: hidden; opacity: 0; pointer-events: none;
+  transform: translateY(-4px); transition: opacity .12s, transform .12s, visibility .12s;
+}
+.mb-menu.open > .mb-drop {
+  visibility: visible; opacity: 1; pointer-events: auto; transform: none;
+}
+.mb-sep { border-top: 1px solid var(--border); margin: 8px 2px; }
+.mb-item {
+  display: block; width: 100%; box-sizing: border-box; text-align: left;
+  min-height: 36px; padding: 6px 10px; font-size: 14px; font-weight: 700;
+  background: var(--btn-bg); border: 1.5px solid var(--border-strong);
+  border-radius: 8px; color: var(--text); cursor: pointer; margin-bottom: 4px;
+}
+.mb-item:hover { background: var(--surface2); }
+
+/* ドロップダウン内へ移した既存部品の見た目 */
+.mb-drop .ribbon-tabs {
+  order: initial; flex-direction: column; flex-wrap: nowrap;
+  align-items: stretch; gap: 4px;
+}
+.mb-drop .panel-head { width: 100%; box-sizing: border-box; min-height: 36px; padding: 6px 10px; font-size: 14px; }
+.mb-drop .manual-btn {
+  display: block; width: 100%; box-sizing: border-box; text-align: left;
+  min-height: 36px; padding: 6px 10px; font-size: 14px; margin-bottom: 4px;
+}
+#btnManual, #btnEmoji, #btnSettings, #btnLearn, #btnTools { order: initial; margin-top: 0; }
+.mb-drop .row { margin: 0 0 8px !important; gap: 6px; }
+.mb-drop .row:last-child { margin-bottom: 0 !important; }
+.mb-drop .row > button { min-height: 34px; padding: 5px 10px; font-size: 13.5px; }
+.mb-drop input[type="text"], .mb-drop select { min-height: 34px; }
+
+
+/* テキスト／バイナリの操作欄（メニューの中へ移した実要素） */
+.mb-section { margin-top: 4px; }
+.mb-section .row { margin-bottom: 8px; }
+.mb-section .row:last-child { margin-bottom: 0; }
+.mb-drop h2.sec { margin: 2px 0 8px; font-size: 15px; }
+.mb-drop h3 { margin: 2px 0 8px; font-size: 14px; }
+.mb-drop .note { line-height: 1.6; margin: 4px 0 8px; }
+.mb-drop .note:last-child { margin-bottom: 0; }
+.mb-drop input[type="text"], .mb-drop select { max-width: 100%; box-sizing: border-box; }
+.mb-drop label { font-size: 13px; font-weight: 700; }
+#txtFindList { margin-bottom: 8px !important; }
+
+/* 作業スペースは他の言語モードと同じ位置・大きさにそろえる。
+   テキストは入力欄、バイナリは16進ダンプ（中身の表示は従来どおり。
+   見出し行・アドレス列の固定表示が崩れないよう、ダンプ自体の
+   書式・余白・スクロールは変えず、高さだけエディタとそろえる） */
+#txtArea, #binArea { margin: 0; }
+#binDump { box-sizing: border-box; }
+#binPreview { margin-top: 8px; }
+
+/* シートタブ行（上部バーの2段目） */
+.sheetbar {
+  order: 5; flex: 1 1 100%; height: 34px; box-sizing: border-box;
+  display: flex; align-items: flex-end; overflow: hidden;
+}
+.sheetbar #tabBar {
+  display: flex; align-items: flex-end; gap: 4px; flex-wrap: nowrap;
+  width: 100%; margin: 0; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.sheetbar #tabs, .sheetbar #fileTabs { display: flex; gap: 4px; flex-wrap: nowrap; }
+.sheetbar .ftab {
+  flex: 0 0 auto; max-width: 260px; white-space: nowrap;
+  padding: 4px 6px 4px 11px; line-height: 1.25;
+}
+.sheetbar .ftab > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sheetbar .file-sheet-tab { cursor: default; padding-right: 11px; }
+.sheetbar .file-sheet-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 「＋ 新規」「全部消す」はコード系・テキスト／バイナリとも同じ見た目にする。
+   コード系のボタンは style.css で個別指定されているが、テキスト／バイナリ用は
+   後から作られる要素のため、ここで全モード共通の指定にそろえる
+   （そろえないと汎用ボタンの余白・文字サイズ・背景色が効いて、
+   テキスト／バイナリだけ位置と色が微妙にずれる） */
+/* 高さは固定して下端をタブにそろえる。絵文字（🗑）の有無でボタンの
+   高さが変わると、「全部消す」だけ上へはみ出して見えるため。
+   以前のコード系モードくらいの位置になるよう、少し下げてある */
+.sheetbar #btnTabAdd, .sheetbar #btnResetCode, .sheetbar #btnFileTabAdd, .sheetbar #btnFileReset {
+  flex: 0 0 auto; white-space: nowrap; margin-bottom: 0;
+  height: 28px; box-sizing: border-box;
+  background: var(--btn-bg); color: var(--text);
+  border: none; border-radius: 6px; padding: 4px 10px;
+  font-size: 13px; line-height: 1.25; cursor: pointer;
+}
+.sheetbar #btnResetCode, .sheetbar #btnFileReset { margin-left: 6px; }
+.sheetbar #tabBar .note {
+  flex: 1 1 auto; min-width: 0; margin: 0 0 5px 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 機能パネル（ドロワー）は上部バーの下・左端に開く */
+.ribbon-band { left: 0; top: var(--mbh); bottom: 0; z-index: 55; }
+
+/* 旧モバイル用ハンバーガーは上部バーに置き換えたので出さない */
+#gengoNavBtn, #gengoNavBack { display: none !important; }
+
+@media (max-width: 1250px) {
+  #appVersion { display: none; }
+  .mode-btn { padding: 4px 7px; font-size: 12.5px; }
+  .mb-btn { padding: 4px 7px; }
+}
+@media (max-width: 899px) {
+  :root { --mbh: 114px; } /* メニュー＋言語モード＋シートタブの3段 */
+  body, body.panel-open { padding-left: 0; padding-top: var(--mbh); }
+  body::before { content: none; }
+  .titlebar {
+    width: auto; transform: none; padding: 4px 6px; gap: 4px;
+    flex-wrap: wrap; align-content: flex-start; overflow: visible;
+  }
+  .titlebar h1 { font-size: 14px; line-height: 32px; }
+  #appVersion { display: none; }
+  .mb-menus { order: 2; }
+  .mode-switch { order: 3; flex: 1 1 100%; }
+  .mode-btn { flex: 1; min-height: 32px; padding: 4px 2px; font-size: 12px; }
+  .mb-btn { min-height: 32px; padding: 4px 7px; font-size: 13px; }
+  .sheetbar { order: 4; }
+  .sheetbar #tabBar .note { display: none; }
+  .mb-drop { position: fixed; left: 6px; right: 6px; top: calc(var(--mbh) + 4px); min-width: 0; max-width: none; }
+  .ribbon-band { left: 0; right: auto; top: var(--mbh); width: var(--drw-custom, min(88vw, 320px)); max-width: 96vw; z-index: 65; }
+  body.drawer-wide .ribbon-band, body.drawer-auto-wide .ribbon-band { right: 0; width: auto; }
+  .panel-head, .manual-btn { min-height: 40px; font-size: 14.5px; }
+}
