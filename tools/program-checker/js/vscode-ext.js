@@ -1401,23 +1401,17 @@
   }
   function mode() { return window.__gengoMode || 'python'; }
   function unit() {
-    // Follow the code already in the editor: if its smallest indent step
-    // is 2 (or 3/8) spaces, keep using that instead of forcing 4.
-    var lines = editor.value.split('\n'), min = 99;
-    for (var i = 0; i < lines.length; i++) {
-      if (!lines[i].trim()) continue;
-      var m = /^ +/.exec(lines[i]);
-      if (m && m[0].length < min) min = m[0].length;
-    }
-    if (min === 2 || min === 3 || min === 8) return min;
-    return mode() === 'web' ? 2 : 4;
+    // Tab/indent is unified to 4 half-width spaces in every mode
+    // (including Web and text) - Ver.20261218-02.
+    return 4;
   }
   function unitStr() { return new Array(unit() + 1).join(' '); }
 
   function applyRainbow() {
     if (!settings.rainbow) return;
     var m = mode();
-    if (m !== 'python' && m !== 'c' && m !== 'web' && m !== 'kotlin') return;
+    if (m !== 'python' && m !== 'c' && m !== 'web' && m !== 'kotlin' &&
+        m !== 'java' && m !== 'javascript' && m !== 'sql' && m !== 'css') return;
     var u = unit();
     var srcLines = editor.value.split('\n');
     var kids = backdrop.children;
@@ -1594,7 +1588,8 @@
         if (tag && !VOID_TAGS[tag[1].toLowerCase()] && !/\/>$/.test(code)) extra = unitStr();
       }
     }
-    if ((m === 'c' || m === 'web' || m === 'kotlin') && lastCh === '{' && afterTrim[0] === '}') {
+    if ((m === 'c' || m === 'web' || m === 'kotlin' || m === 'java' ||
+         m === 'javascript' || m === 'css') && lastCh === '{' && afterTrim[0] === '}') {
       var ins = '\n' + indent + unitStr() + '\n' + indent;
       insertText(ins, pos + 1 + indent.length + unit());
       return;
@@ -1813,7 +1808,7 @@
   api.runPep8 = runPep8;
   api.jumpToLine = jumpToLine;
 
-  var MODE_LABEL = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', text: 'テキスト', binary: 'バイナリ' };
+  var MODE_LABEL = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', java: 'Java', javascript: 'JavaScript', sql: 'SQL', css: 'CSS', text: 'テキスト', binary: 'バイナリ' };
   function updateStatus() {
     var el = document.getElementById('vscStatus');
     if (!el) return;

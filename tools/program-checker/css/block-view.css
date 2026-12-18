@@ -1,0 +1,60 @@
+/* エディタ／ブロック切替（Ver.20261218-07）
+   連結職人のブロック画面を言語職人に結合する。
+   「言語職人」の文字のすぐ隣の切替ボタンと、ブロック画面の重ね表示。 */
+.view-switch {
+  display: inline-flex; gap: 0; flex: 0 0 auto; margin-right: 0;
+  border: 1.5px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface2); overflow: hidden;
+}
+.view-switch button {
+  font-family: inherit;
+  min-height: 30px; padding: 4px 9px; font-size: 12.5px; font-weight: 700;
+  background: transparent; border: 0; color: var(--text);
+  cursor: pointer; white-space: nowrap;
+}
+.view-switch button.active { background: var(--text); color: var(--bg); }
+#blockView {
+  position: fixed; left: 0; right: 0; bottom: 0; top: var(--mbh);
+  z-index: 60; display: none; background: var(--bg);
+}
+#blockView.open { display: block; }
+#blockView iframe { width: 100%; height: 100%; border: 0; display: block; }
+#blockNotice {
+  display: none; height: 100%; box-sizing: border-box;
+  align-items: center; justify-content: center; padding: 24px;
+}
+#blockNotice.show { display: flex; }
+#blockNotice .box {
+  max-width: 560px; background: var(--surface); color: var(--text);
+  border: 1.5px solid var(--border-strong); border-radius: 12px;
+  padding: 24px 28px; line-height: 1.8; font-size: 15px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18);
+}
+#blockNotice button {
+  min-height: 36px; padding: 6px 16px; font-size: 14px; font-weight: 700;
+  background: var(--btn-bg); border: 1.5px solid var(--border-strong);
+  border-radius: 8px; color: var(--text); cursor: pointer; margin-top: 8px;
+}
+
+/* 題名が一番左、切替は題名のすぐ隣、「Snow Moon　Ver.…」は右側の端 */
+.titlebar #appVersion { order: 4; margin-left: auto !important; }
+.titlebar h1 { order: 0; }
+.view-switch { order: 1; }
+.titlebar .mode-switch { order: 2; }
+.titlebar .mb-menus { order: 3; }
+/* ブロック画面では上のメニューは連結職人の1行だけにする：
+   言語職人のバー自体を出さず、ブロック画面を画面最上部から表示する。
+   題名「連結職人」のすぐ隣の切替はブロック画面側の1行の中にある。 */
+body.block-open { --mbh: 0px; }
+body.block-open .titlebar { display: none !important; }
+body.block-open #blockView { top: 0; }
+
+/* 指定したブロックに対応するコード行の色付け（エディタ側） */
+#backdrop .line.block-hl {
+  background: rgba(255, 193, 7, .38);
+  box-shadow: inset 4px 0 0 #f39c12;
+}
+#gutter span.block-hl {
+  background: rgba(255, 193, 7, .45);
+  color: var(--text); font-weight: 700;
+}

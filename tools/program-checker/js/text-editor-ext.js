@@ -628,11 +628,11 @@
           lineStart, lineStart + out.length);
       } else if (s !== en && ta.value.slice(s, en).indexOf('\n') >= 0) {
         var seg2 = ta.value.slice(lineStart, en);
-        var out2 = seg2.replace(/^/gm, '\t');
+        var out2 = seg2.replace(/^/gm, '    ');
         applyText(ta.value.slice(0, lineStart) + out2 + ta.value.slice(en),
           lineStart, lineStart + out2.length);
       } else {
-        insertAtCursor('\t');
+        insertAtCursor('    ');
       }
       return;
     }

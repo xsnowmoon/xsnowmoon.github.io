@@ -1100,7 +1100,48 @@ var GENGO_KT_COMPLETION_DATA = [
   ['copy', 'メンバー', 'データクラスの複製を作る（一部変更もできる）'],
   ['until', '中置関数', '終わりを含まない範囲（0 until 10）'],
   ['downTo', '中置関数', '減っていく範囲（10 downTo 1）'],
-  ['step', '中置関数', '範囲の間隔（1..10 step 2）']
+  ['step', '中置関数', '範囲の間隔（1..10 step 2）'],
+  ['print', '関数', '表示する（改行しない）'],
+  ['println', '関数', '表示して改行する'],
+  ['readln', '関数', '1行読む'],
+  ['readLine', '関数', '1行読む（nullの可能性あり）'],
+  ['until', 'キーワード', '範囲の終わりを含めない（0 until 10）'],
+  ['downTo', 'キーワード', '大きい方から数える'],
+  ['step', 'キーワード', '繰り返しの増やし方（step 2）'],
+  ['joinToString', 'メソッド', '区切り・前後付きで文字列につなげる'],
+  ['sorted', 'メソッド', '並び替えた新しいリスト'],
+  ['sortedDescending', 'メソッド', '大きい順に並び替える'],
+  ['sortedBy', 'メソッド', '基準を指定して並び替える'],
+  ['reversed', 'メソッド', '逆順のリスト'],
+  ['map', 'メソッド', '各要素を変換する'],
+  ['filter', 'メソッド', '条件に合う要素を残す'],
+  ['forEach', 'メソッド', '各要素に処理をする'],
+  ['find', 'メソッド', '条件に合う要素を探す'],
+  ['contains', 'メソッド', '含まれているか'],
+  ['indexOf', 'メソッド', '値がある位置を調べる'],
+  ['substring', 'メソッド', '部分文字列を取り出す'],
+  ['split', 'メソッド', '区切ってリストにする（回数指定可）'],
+  ['replace', 'メソッド', '文字列を置き換える'],
+  ['trim', 'メソッド', '前後の空白を除く'],
+  ['uppercase', 'メソッド', '大文字にする'],
+  ['lowercase', 'メソッド', '小文字にする'],
+  ['toInt', 'メソッド', '整数に変換する（基数指定可）'],
+  ['toIntOrNull', 'メソッド', '整数に変換する（失敗したらnull）'],
+  ['toDouble', 'メソッド', '小数に変換する'],
+  ['toString', 'メソッド', '文字列に変換する'],
+  ['separator', 'オプション', 'joinToStringの区切り文字'],
+  ['prefix', 'オプション', 'joinToStringの前に付ける文字'],
+  ['postfix', 'オプション', 'joinToStringの後に付ける文字'],
+  ['limit', 'オプション', 'joinToStringで出す最大個数'],
+  ['repeat', '関数', '指定回数繰り返す'],
+  ['require', '関数', '条件を満たさなければエラー'],
+  ['check', '関数', '状態を確かめる'],
+  ['TODO', '関数', '未実装の目印'],
+  ['listOf', '関数', '変更できないリストを作る'],
+  ['mutableListOf', '関数', '変更できるリストを作る'],
+  ['mapOf', '関数', '変更できない対応表を作る'],
+  ['mutableMapOf', '関数', '変更できる対応表を作る'],
+  ['setOf', '関数', '重複のない集合を作る']
 ];
 
 (function () {
@@ -1158,13 +1199,40 @@ var GENGO_KT_COMPLETION_DATA = [
     });
     listEl.style.display = current.length ? 'block' : 'none';
   }
+
+  // 文字列・コメントの中では候補を出さない（Enter/Tabで中身を書き換えないため）
+  function inStringOrComment(pos) {
+    var v = editor.value, state = null;
+    for (var i = 0; i < pos; i++) {
+      var c = v[i], n = v[i + 1] || '';
+      if (state === 'line') { if (c === '\n') state = null; continue; }
+      if (state === 'block') { if (c === '*' && n === '/') { state = null; i++; } continue; }
+      if (state === 'raw') { if (v.substr(i, 3) === '"""') { state = null; i += 2; } continue; }
+
+      if (state) {
+        if (c === '\\') { i++; continue; }
+        if (c === state || c === '\n') state = null;
+        continue;
+      }
+      if (c === '/' && n === '/') { state = 'line'; i++; }
+      else if (c === '/' && n === '*') { state = 'block'; i++; }
+      else if (v.substr(i, 3) === '"""') { state = 'raw'; i += 2; }
+      else if (c === '"' || c === "'") state = c;
+    }
+    return state !== null;
+  }
   function refresh() {
     if (window.__gengoMode !== 'kotlin') return;
+    if (editor.selectionStart != null && inStringOrComment(editor.selectionStart)) { hide(); return; }
     if (!enabledNow()) { hide(); return; }
     if (suppress) { suppress = false; hide(); return; }
     var cw = currentWord();
     if (!cw) { hide(); return; }
     current = matches(cw.word);
+    // . の後はメンバーだけ（print 等の関係ない候補を出さない）
+    if (editor.value[cw.start - 1] === '.') {
+      current = current.filter(function (it) { return it[1] === 'メンバー'; });
+    }
     if (!current.length) { hide(); return; }
     sel = 0;
     render();

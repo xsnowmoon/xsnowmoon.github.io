@@ -164,7 +164,7 @@
    テキスト／バイナリ／SSH設定のフォルダ保存をここでそろえる。 */
 (function () {
   'use strict';
-  var LABELS = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', text: 'テキスト', binary: 'バイナリ' };
+  var LABELS = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', java: 'Java', javascript: 'JavaScript', sql: 'SQL', css: 'CSS', text: 'テキスト', binary: 'バイナリ' };
   function mode() { return window.__gengoMode || 'python'; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -317,7 +317,7 @@
   if (manualBody && manualBtn) {
     var origOrder = Array.prototype.map.call(
       manualBody.querySelectorAll(':scope > section'), function (s) { return s.id; });
-    var MODE_SECTION = { python: 'manualPy', c: 'manualC', web: 'manualWeb', kotlin: 'manualKt', text: 'manualTxt', binary: 'manualBin' };
+    var MODE_SECTION = { python: 'manualPy', c: 'manualC', web: 'manualWeb', kotlin: 'manualKt', java: 'manualJava', javascript: 'manualJs', sql: 'manualSql', css: 'manualCss', text: 'manualTxt', binary: 'manualBin' };
     manualBtn.addEventListener('click', function () {
       setTimeout(function () {
         var cur = MODE_SECTION[mode()];
@@ -491,13 +491,18 @@
     var action = null;
     Object.keys(map).forEach(function (k) { if (map[k] === combo) action = k; });
     if (!action) return;
-    if (action === 'run' && (m === 'kotlin' || m === 'text' || m === 'binary')) {
+    if (action === 'run' && (m === 'kotlin' || m === 'java' || m === 'sql' ||
+        m === 'text' || m === 'binary')) {
       e.preventDefault(); e.stopPropagation();
       notice(m === 'kotlin'
         ? 'Kotlinの実行はブラウザの中ではできません（JVMが必要です）。公式の Kotlin Playground に貼り付けて実行してください。Pythonのプログラムは実行していません。'
-        : LABELS[m] + 'モードには実行機能がありません。Pythonのプログラムは実行していません。');
+        : m === 'java'
+          ? 'Javaの実行はブラウザの中ではできません（JDK／JVMが必要です）。「機能」→「▶ 実行のしかた」で手順を確認してください。Pythonのプログラムは実行していません。'
+          : m === 'sql'
+            ? 'SQLの実行はブラウザの中ではできません（データベースが必要です）。「機能」→「▶ 実行のしかた」で手順を確認してください。Pythonのプログラムは実行していません。'
+            : LABELS[m] + 'モードには実行機能がありません。Pythonのプログラムは実行していません。');
     } else if (action === 'check' && m !== 'python') {
-      var btnId = { c: 'btnCCheck', web: 'btnWebCheck', kotlin: 'btnKtCheck' }[m];
+      var btnId = { c: 'btnCCheck', web: 'btnWebCheck', kotlin: 'btnKtCheck', java: 'btnjavaCheck', javascript: 'btnjavascriptCheck', sql: 'btnsqlCheck', css: 'btncssCheck' }[m];
       e.preventDefault(); e.stopPropagation();
       if (btnId && $(btnId)) $(btnId).click();
       else notice(LABELS[m] + 'モードにはチェック機能がありません。');

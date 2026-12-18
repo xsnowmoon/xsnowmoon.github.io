@@ -125,7 +125,41 @@ var GENGO_C_COMPLETION_DATA = [
   ['stdbool.h', 'ヘッダ', 'bool・true・false を使う'],
   ['limits.h', 'ヘッダ', '整数型の最大値・最小値'],
   ['float.h', 'ヘッダ', '小数型の限界値'],
-  ['assert.h', 'ヘッダ', 'assert（表明）を使う']
+  ['assert.h', 'ヘッダ', 'assert（表明）を使う'],
+  ['%d', '書式', 'printfで整数を表示'],
+  ['%f', '書式', 'printfで小数（小数第6位まで）を表示'],
+  ['%.2f', '書式', 'printfで小数第2位まで表示'],
+  ['%5d', '書式', 'printfで幅5で右寄せ表示'],
+  ['%-5d', '書式', 'printfで幅5で左寄せ表示'],
+  ['%05d', '書式', 'printfで0埋め5桁表示'],
+  ['%s', '書式', 'printfで文字列を表示'],
+  ['%c', '書式', 'printfで1文字を表示'],
+  ['%x', '書式', 'printfで16進数表示'],
+  ['%o', '書式', 'printfで8進数表示'],
+  ['%e', '書式', 'printfで指数表示'],
+  ['%g', '書式', 'printfで短い形の小数表示'],
+  ['%%', '書式', 'printfで%そのものを表示'],
+  ['%lf', '書式', 'scanfでdoubleを読む'],
+  ['%zu', '書式', 'size_tを表示'],
+  ['strncpy', '関数', '文字数を指定してコピー'],
+  ['strncat', '関数', '文字数を指定してつなげる'],
+  ['strncmp', '関数', '文字数を指定して比べる'],
+  ['memcpy', '関数', 'メモリをコピーする'],
+  ['memset', '関数', 'メモリを指定値で埋める'],
+  ['qsort', '関数', '配列を並び替える（比べ方を指定）'],
+  ['bsearch', '関数', '並び替え済み配列を探す'],
+  ['strtol', '関数', '文字列を整数に（基数指定可）'],
+  ['strtod', '関数', '文字列を小数に'],
+  ['pow', '関数', 'べき乗'],
+  ['sqrt', '関数', '平方根'],
+  ['fabs', '関数', '小数の絶対値'],
+  ['floor', '関数', '切り下げ'],
+  ['ceil', '関数', '切り上げ'],
+  ['round', '関数', '四捨五入'],
+  ['fmin', '関数', '小さい方'],
+  ['fmax', '関数', '大きい方'],
+  ['fflush', '関数', '表示をすぐ反映させる'],
+  ['perror', '関数', 'エラーの理由を表示する']
 ];
 
 (function () {
@@ -182,8 +216,29 @@ var GENGO_C_COMPLETION_DATA = [
     });
     listEl.style.display = current.length ? 'block' : 'none';
   }
+
+  // 文字列・コメントの中では候補を出さない（Enter/Tabで中身を書き換えないため）
+  function inStringOrComment(pos) {
+    var v = editor.value, state = null;
+    for (var i = 0; i < pos; i++) {
+      var c = v[i], n = v[i + 1] || '';
+      if (state === 'line') { if (c === '\n') state = null; continue; }
+      if (state === 'block') { if (c === '*' && n === '/') { state = null; i++; } continue; }
+
+      if (state) {
+        if (c === '\\') { i++; continue; }
+        if (c === state || c === '\n') state = null;
+        continue;
+      }
+      if (c === '/' && n === '/') { state = 'line'; i++; }
+      else if (c === '/' && n === '*') { state = 'block'; i++; }
+      else if (c === '"' || c === "'") state = c;
+    }
+    return state !== null;
+  }
   function refresh() {
     if (window.__gengoMode !== 'c') return;
+    if (editor.selectionStart != null && inStringOrComment(editor.selectionStart)) { hide(); return; }
     var tabName = '';
     try { tabName = (typeof fileTabs !== 'undefined' && fileTabs[activeTab]) ? fileTabs[activeTab].name : ''; } catch (e) {}
     if (typeof gengoCDetectNonC === 'function' && gengoCDetectNonC(editor.value, tabName)) { hide(); return; }
@@ -191,6 +246,9 @@ var GENGO_C_COMPLETION_DATA = [
     if (suppress) { suppress = false; hide(); return; }
     var cw = currentWord();
     if (!cw) { hide(); return; }
+    // 構造体のメンバー名は分からないので、. や -> の後では候補を出さない
+    var before = editor.value.slice(Math.max(0, cw.start - 2), cw.start);
+    if (before.endsWith('.') || before.endsWith('->')) { hide(); return; }
     current = matches(cw.word);
     if (!current.length) { hide(); return; }
     sel = 0;

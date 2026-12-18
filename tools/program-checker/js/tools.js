@@ -471,6 +471,13 @@
     } catch (e) {}
     try {
       if (typeof GENGO_KT_SAMPLES !== 'undefined') GENGO_KT_SAMPLES.forEach(function (s) { out.push({ mode: 'kotlin', name: s.name, code: s.code }); });
+      [['java', 'GENGO_JAVA_SAMPLES'], ['javascript', 'GENGO_JS_SAMPLES'],
+       ['sql', 'GENGO_SQL_SAMPLES'], ['css', 'GENGO_CSS_SAMPLES']].forEach(function (pair) {
+        var arr = window[pair[1]];
+        if (Array.isArray(arr)) arr.forEach(function (s) {
+          out.push({ mode: pair[0], name: s.name, code: s.code });
+        });
+      });
     } catch (e) {}
     return out;
   }
@@ -535,7 +542,7 @@
     // 現在タブを上書きせず、新しいタブに入れる。モードが違う場合は確認してから切り替える。
     var cur = mode();
     if (sample.mode && sample.mode !== cur) {
-      var labels = { python: 'Python', c: 'C', web: 'Web', kotlin: 'Kotlin', text: 'テキスト', binary: 'バイナリ' };
+      var labels = { python: 'Python', c: 'C', web: 'Web', kotlin: 'Kotlin', java: 'Java', javascript: 'JavaScript', sql: 'SQL', css: 'CSS', text: 'テキスト', binary: 'バイナリ' };
       var ok = window.confirm('このサンプルは' + (labels[sample.mode] || sample.mode) + 'のコードです。' +
         (labels[sample.mode] || sample.mode) + 'モードに切り替えて、新しいタブに入れますか？\n（今のタブの内容は消えません）');
       if (!ok) return false;

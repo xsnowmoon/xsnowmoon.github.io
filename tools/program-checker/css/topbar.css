@@ -14,11 +14,17 @@ body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px
   width: auto; height: var(--mbh); box-sizing: border-box;
   flex-direction: row; flex-wrap: wrap; align-items: center;
   align-content: flex-start;
-  gap: 0 8px; padding: 5px 10px 0; overflow: visible;
+  gap: 0 6px; padding: 5px 10px 0; overflow: visible;
   background: var(--header-bg); box-shadow: 0 1px 5px rgba(0,0,0,.18); z-index: 70;
 }
 .titlebar h1 { order: 0; font-size: 16px; white-space: nowrap; }
-#appVersion { order: 3; margin: 0 0 0 auto !important; white-space: nowrap; }
+/* 「Snow Moon　Ver.…」は右側の端（ブロック画面と位置・大きさを合わせる） */
+#appVersion {
+  order: 4; flex: 0 0 auto; margin: 0 0 0 auto !important; white-space: nowrap;
+  font-size: 11px; line-height: 1.25; color: var(--text-sub);
+  transform: translateY(2px);
+}
+#appVersion a { color: inherit; font-weight: 700; text-decoration: none; }
 
 /* 言語モード切替（横並びのセグメント） */
 .mode-switch {
@@ -29,7 +35,7 @@ body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px
 .mode-switch::before, .ribbon-tabs::before { content: none; }
 .mode-btn {
   text-align: center; border: 0; border-radius: 0; background: transparent;
-  min-height: 30px; padding: 4px 10px; font-size: 13px; white-space: nowrap;
+  min-height: 30px; padding: 4px 7px; font-size: 12.5px; white-space: nowrap;
 }
 .mode-btn.active { background: var(--text); color: var(--bg); }
 
@@ -37,7 +43,7 @@ body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px
 .mb-menus { order: 2; display: flex; align-items: center; gap: 2px; flex: 0 1 auto; }
 .mb-menu { position: relative; }
 .mb-btn {
-  min-height: 30px; padding: 4px 10px; font-size: 13.5px; font-weight: 700;
+  min-height: 30px; padding: 4px 7px; font-size: 13px; font-weight: 700;
   background: transparent; border: none; border-radius: 6px; color: var(--text);
   cursor: pointer; white-space: nowrap;
 }
@@ -176,3 +182,14 @@ body.panel-open.drawer-wide, body.panel-open.drawer-auto-wide { --drw: min(880px
   body.drawer-wide .ribbon-band, body.drawer-auto-wide .ribbon-band { right: 0; width: auto; }
   .panel-head, .manual-btn { min-height: 40px; font-size: 14.5px; }
 }
+
+/* ===== メニューのフォントを連結職人（ブロック画面）と合わせる（Ver.20261218-17） =====
+   種類は本文と同じゴシック（Hiragino Kaku Gothic ProN／Yu Gothic／Meiryo）。
+   ボタンはブラウザ既定（Arial等）になっていたので、本文の書体を引き継ぐ。
+   大きさ・太さ：題名16px/700、切替と言語12.5px/700、メニュー13px/700、
+   シート13px（選択中700）、Snow Moon・バージョン11px。ブロック画面も同じ値。 */
+.titlebar, .titlebar button, .titlebar input, .titlebar select { font-family: inherit; }
+.titlebar h1 { font-weight: 700; }
+.mode-btn { font-weight: 700; }
+.sheetbar .ftab { font-size: 13px; }
+.sheetbar #btnTabAdd, .sheetbar #btnResetCode, .sheetbar #btnFileTabAdd, .sheetbar #btnFileReset { font-weight: 700; }

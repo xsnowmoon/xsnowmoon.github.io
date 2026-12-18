@@ -1,0 +1,43 @@
+/* Professional 品質・セキュリティ診断パネル
+   「機能」メニュー内の折りたたみ（details）でも、通常配置でも使える形にする */
+#proQualityPanel{margin:14px 0;padding:12px;border:1px solid var(--border,#c9d2e0);border-radius:10px;background:var(--surface,#fff);color:var(--text,#1c2733)}
+#proQualityPanel>summary{cursor:pointer;font-size:16px;font-weight:700;padding:2px 0;list-style-position:outside}
+#proQualityPanel>summary:hover{text-decoration:underline}
+#proQualityPanel h3{margin:0 0 8px;font-size:16px}
+#proQualityPanel .note{font-size:12.5px;line-height:1.6}
+.pq-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.pq-controls button{cursor:pointer}
+.pq-controls label{cursor:pointer;font-size:13px}
+.pq-summary{padding:10px;border-radius:8px;background:var(--surface-alt,var(--surface,#fff));border:1px solid var(--border,#c9d2e0);display:grid;gap:6px}
+.pq-summary>div{display:flex;gap:6px;flex-wrap:wrap}
+.pq-pill{font-size:12px;border:1px solid var(--border,#c9d2e0);border-radius:99px;padding:3px 8px}
+.pq-pill-critical{border-color:#d33;color:#c62828;font-weight:700}
+.pq-pill-warning{border-color:#d99a22;color:#9a6a00;font-weight:700}
+.pq-pill-info{border-color:#568bc7;color:#2f639e;font-weight:700}
+.pq-summary small,.pq-meta{color:var(--text-sub,#5a6a7a);font-size:12px;line-height:1.6}
+.pq-list{padding-left:26px;margin:10px 0;max-height:min(55vh,560px);overflow:auto}
+.pq-list li{margin:8px 0;padding:9px 11px;border:1px solid var(--border,#c9d2e0);border-left:4px solid var(--border,#c9d2e0);border-radius:7px;cursor:pointer}
+.pq-list li:hover{background:var(--surface-alt,rgba(86,139,199,.08))}
+.pq-list .pq-critical{border-left-color:#d33}
+.pq-list .pq-warning{border-left-color:#d99a22}
+.pq-list .pq-info{border-left-color:#568bc7}
+.pq-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pq-sev{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;flex:0 0 auto}
+.pq-sev-critical{background:#d33}
+.pq-sev-warning{background:#d99a22}
+.pq-sev-info{background:#568bc7}
+.pq-jump{margin-left:auto;flex:0 0 auto;cursor:pointer;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--border-strong,var(--border,#c9d2e0));background:var(--btn-bg,var(--surface,#fff));color:var(--text,#1c2733)}
+.pq-jump:hover{border-color:#568bc7}
+.pq-list p{margin:5px 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.pq-good{padding:10px;border-radius:7px;background:var(--surface,#fff);border:1px solid var(--border,#c9d2e0);line-height:1.6}
+.pq-more{font-size:12.5px;line-height:1.6;color:var(--text-sub,#5a6a7a)}
+.pq-events{margin-top:12px;font-size:12px}
+.pq-events summary{cursor:pointer}
+.pq-events li{overflow-wrap:anywhere;margin:4px 0}
+
+/* 指摘クリックで移動した行の色付け（編集や別のクリックで消える） */
+#backdrop .line.pq-hl{box-shadow:inset 4px 0 0 #568bc7}
+#backdrop .line.pq-hl-critical{background:rgba(221,51,51,.22);box-shadow:inset 4px 0 0 #d33}
+#backdrop .line.pq-hl-warning{background:rgba(255,193,7,.34);box-shadow:inset 4px 0 0 #d99a22}
+#backdrop .line.pq-hl-info{background:rgba(86,139,199,.24);box-shadow:inset 4px 0 0 #568bc7}
+#gutter span.pq-hl{background:rgba(86,139,199,.4);color:var(--text,#1c2733);font-weight:700}

@@ -40,7 +40,8 @@
   function editorEl() { return document.getElementById('editor'); }
   function currentMode() { return window.__gengoMode || 'python'; }
   function isCodeMode(m) {
-    return m === 'python' || m === 'c' || m === 'web' || m === 'kotlin';
+    return m === 'python' || m === 'c' || m === 'web' || m === 'kotlin' ||
+      m === 'java' || m === 'javascript' || m === 'sql' || m === 'css';
   }
 
   // Webモード：挿入位置が <script> / <style> の中か、HTMLのタグの中か、本文かを判定する。

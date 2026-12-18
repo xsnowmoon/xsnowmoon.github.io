@@ -8212,9 +8212,25 @@ function gengoWebWorkerMain() {
     } catch (e) { return String(v); }
   }
   function __send(level, args) {
-    var parts = [];
-    for (var i = 0; i < args.length; i++) parts.push(__fmt(args[i]));
-    __post({ type: 'log', level: level, text: parts.join(' ') });
+    var text;
+    if (args.length > 1 && typeof args[0] === 'string' && /%[sdifoO%]/.test(args[0])) {
+      var ai = 1;
+      text = args[0].replace(/%([sdifoO%])/g, function (m, t) {
+        if (t === '%') return '%';
+        var v = args[ai++];
+        if (t === 'd' || t === 'i') return String(Math.trunc(Number(v)));
+        if (t === 'f') return String(Number(v));
+        return __fmt(v);
+      });
+      var rest = [];
+      for (; ai < args.length; ai++) rest.push(__fmt(args[ai]));
+      if (rest.length) text += ' ' + rest.join(' ');
+    } else {
+      var parts = [];
+      for (var i = 0; i < args.length; i++) parts.push(__fmt(args[i]));
+      text = parts.join(' ');
+    }
+    __post({ type: 'log', level: level, text: text });
   }
   var __counts = {}, __times = {};
   var console = {
@@ -8447,14 +8463,79 @@ function gengoWebRunJs() {
     });
     listEl.style.display = current.length ? 'block' : 'none';
   }
+
+  // 文字列・コメント・本文テキストの中では候補を出さない
+  // （Enter/Tabで中身を書き換えないため）。タグの中・<script>・<style> では出す。
+  function inStringOrComment(pos) {
+    var v = editor.value.slice(0, pos);
+    var lower = v.toLowerCase();
+    var scriptAt = Math.max(lower.lastIndexOf('<script'), lower.lastIndexOf('<style'));
+    var scriptEnd = Math.max(lower.lastIndexOf('</script'), lower.lastIndexOf('</style'));
+    if (scriptAt > scriptEnd) {
+      var seg = v.slice(scriptAt), state = null;
+      var isStyle = lower.slice(scriptAt, scriptAt + 6) === '<style';
+      for (var i = 0; i < seg.length; i++) {
+        var c = seg[i], n = seg[i + 1] || '';
+        if (state === 'line') { if (c === '\n') state = null; continue; }
+        if (state === 'block') { if (c === '*' && n === '/') { state = null; i++; } continue; }
+        if (state) {
+          if (c === '\\') { i++; continue; }
+          if (c === state || (c === '\n' && state !== '`')) state = null;
+          continue;
+        }
+        if (!isStyle && c === '/' && n === '/') { state = 'line'; i++; }
+        else if (c === '/' && n === '*') { state = 'block'; i++; }
+        else if (c === '"' || c === "'" || c === '`') state = c;
+      }
+      return state !== null;
+    }
+    if (v.lastIndexOf('<!--') > v.lastIndexOf('-->')) return true;
+    var lt = v.lastIndexOf('<'), gt = v.lastIndexOf('>');
+    if (lt < gt) return true; // タグの外＝本文テキスト
+    var tag = v.slice(lt), q = null;
+    for (var j = 0; j < tag.length; j++) {
+      var ch = tag[j];
+      if (q) { if (ch === q) q = null; }
+      else if (ch === '"' || ch === "'") q = ch;
+    }
+    return q !== null; // 属性値の中
+  }
+  function memberMatches(prefix, receiver) {
+    var p = prefix.toLowerCase(), out = [], seen = {};
+    var generic = ['getElementById', 'querySelector', 'querySelectorAll', 'createElement',
+      'addEventListener', 'textContent', 'innerHTML', 'setAttribute', 'getAttribute', 'appendChild'];
+    GENGO_WEB_COMPLETION_DATA.forEach(function (it) {
+      var w = it[0], dot = w.lastIndexOf('.');
+      if (dot > 0) {
+        if (receiver && w.slice(0, dot) === receiver) {
+          var suf = w.slice(dot + 1);
+          if (suf.toLowerCase().indexOf(p) === 0 && suf.toLowerCase() !== p && !seen[suf]) {
+            seen[suf] = 1; out.push([suf, it[1], it[2]]);
+          }
+        }
+      } else if (generic.indexOf(w) >= 0) {
+        if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p && !seen[w]) {
+          seen[w] = 1; out.push(it);
+        }
+      }
+    });
+    out.sort(function (a, b) { return a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1; });
+    return out.slice(0, 12);
+  }
   function refresh() {
     if (window.__gengoMode !== 'web') return;
+    if (editor.selectionStart != null && inStringOrComment(editor.selectionStart)) { hide(); return; }
     renderBtn();
     if (!enabledNow()) { hide(); return; }
     if (suppress) { suppress = false; hide(); return; }
     var cw = currentWord();
     if (!cw) { hide(); return; }
-    current = matches(cw.word);
+    if (editor.value[cw.start - 1] === '.') {
+      var recv = (editor.value.slice(0, cw.start - 1).match(/[A-Za-z_$][A-Za-z0-9_$.]*$/) || [''])[0];
+      current = memberMatches(cw.word, recv);
+    } else {
+      current = matches(cw.word);
+    }
     if (!current.length) { hide(); return; }
     sel = 0;
     render();

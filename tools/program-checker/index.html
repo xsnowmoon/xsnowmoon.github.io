@@ -13,18 +13,24 @@
 <link rel="stylesheet" href="css/remote-ssh.css">
 <link rel="stylesheet" href="css/topbar.css">
 <link rel="stylesheet" href="css/flowchart.css">
+<link rel="stylesheet" href="css/block-view.css">
+<link rel="stylesheet" href="css/pro-quality.css">
 </head>
 <body>
 
 <header>
   <div class="titlebar">
+    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-17</span></p>
     <h1>言語職人</h1>
-    <p class="note" id="appVersion" style="margin:2px 0 0;font-size:12px;color:var(--text-sub);"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261217-15</span></p>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
       <button type="button" id="modeBtnC" class="mode-btn">🅒 C言語</button>
       <button type="button" id="modeBtnWeb" class="mode-btn">🌐 Web</button>
       <button type="button" id="modeBtnKt" class="mode-btn">🟣 Kotlin</button>
+      <button type="button" id="modeBtnJava" class="mode-btn">☕ Java</button>
+      <button type="button" id="modeBtnJs" class="mode-btn">🟨 JavaScript</button>
+      <button type="button" id="modeBtnSql" class="mode-btn">🗄 SQL</button>
+      <button type="button" id="modeBtnCss" class="mode-btn">🎨 CSS</button>
       <button type="button" id="modeBtnTxt" class="mode-btn">📄 テキスト</button>
       <button type="button" id="modeBtnBin" class="mode-btn">🔢 バイナリ</button>
     </div>
@@ -1199,10 +1205,22 @@ while True:
   <div id="fixLog"></div>
   <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
 
+  <details id="proQualityPanel">
+    <summary id="proQualityTitle">🛡 Professional 品質・セキュリティ診断</summary>
+    <p class="note">既存の文法チェックとは別に、保守性・危険な記述・入力処理・秘密情報らしき記述などを追加検査します。ルールベースの補助診断であり、専門的な監査や実行テストの代替ではありません。</p>
+    <div class="pq-controls">
+      <button type="button" id="btnProQualityScan">🔎 品質診断を実行</button>
+      <button type="button" id="btnProQualityExport">📄 診断レポート(JSON)</button>
+      <button type="button" id="btnProQualityClear">クリア</button>
+      <label><input type="checkbox" id="btnProQualityAuto"> 入力時に自動再診断</label>
+    </div>
+    <div id="proQualityResults" aria-live="polite"><p class="note">「品質診断を実行」を押すと、現在のコードを追加検査します。指摘をクリックすると、該当する行へ飛んで色付きます。</p></div>
+  </details>
+
   
   <h2 class="sec">🖥 実行結果</h2>
   <div id="console"><span class="csys">「実行する」を押すと、ここに結果が表示されます。</span></div>
-  <p class="note">実行はブラウザの中で行われます（Pyodide使用）。実行のたびに、変数や関数はまっさらな状態から始まります（前回の実行結果は残りません）。input() を使うと、入力用の小さい窓が出ます。APIを使うときは <code>data = await api_get("アドレス")</code> のほか、<code>urllib.request.urlopen(アドレス)</code> や <code>requests.get(アドレス)</code> も使えます（API側がブラウザからのアクセスを許可していない場合はエラーになります）。長い時間終わらないプログラム（無限ループなど）はブラウザが固まるので注意してください。通信を使うプログラム（urllib.request / requests）では、応答が戻るまで画面の操作が止まることがあります。また、知らない人からもらったプログラムなど、信頼できないコードは実行しないでください。</p>
+  <p class="note">実行はブラウザの中で行われます（Pyodide使用）。実行のたびに、変数や関数はまっさらな状態から始まります（前回の実行結果は残りません）。input() を使うと、入力用の小さい窓が出ます。APIを使うときは <code>data = await api_get("アドレス")</code> のほか、<code>urllib.request.urlopen(アドレス)</code> や <code>requests.get(アドレス)</code> も使えます（API側がブラウザからのアクセスを許可していない場合はエラーになります）。実行は画面とは別の場所（Web Worker）で行うため、無限ループでも画面は固まりません。終わらないときは「⏹ 強制停止」で止められます（一定時間を超えると自動でも止まります）。また、知らない人からもらったプログラムなど、信頼できないコードは実行しないでください。</p>
 
   
   <section id="debugPanel" style="display:none">
@@ -1464,6 +1482,7 @@ while True:
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/jszip.min.js"></script>
 
+<script src="js/py-run-worker.js"></script>
 <script src="js/app.js"></script>
   <section id="apiCatalogPanel" style="display:none">
     <h2>🌐 外部APIカタログ・接続テスト</h2>
@@ -1575,6 +1594,15 @@ while True:
       <ul>
         <li>「⏪ 戻る」「⏩ 進む」で編集を取り消したり、やり直したりできます（100回分まで）。自動訂正・📖解説・リセットも「戻る」で取り消せます。</li>
       </ul>
+            <section id="manualBlock">
+        <h3>🧩 ブロック画面（連結職人）</h3>
+        <ul>
+          <li>「言語職人」の文字のすぐ隣の「⌨ エディタ」「🧩 ブロック」ボタンで、コードを書く画面と、ブロックをつないで作る画面を切り替えます。ブロック画面では上のメニューは連結職人の1行だけになり（題名・切替・言語・操作ボタンが1行）、シートとガイドは左パネルの中に入るので、作業スペースが広くなります。</li>
+          <li>「🧩 ブロック」を押すと、今のモードのコードがブロックに変換されて表示されます。ブロック画面で編集して「⌨ エディタ」に戻ると、生成されたコードが関連する言語のエディタに引き継がれます。</li>
+          <li>対応言語は Python・C言語・Web・Kotlin・Java・JavaScript・SQL・CSS です。テキスト／バイナリはブロック対象外で、案内が表示されます。</li>
+          <li>ブロック画面の詳しい使い方は、ブロック画面上部の「📖 マニュアル」を開いてください。</li>
+        </ul>
+      </section>
       <section id="manualPy">
         <h3>🐍 Python編</h3>
         <h4>基本の流れ</h4>
@@ -1726,6 +1754,43 @@ while True:
           <li>「📚 サンプル」パネルに、基礎から順に進むオリジナルサンプル20本（あいさつ、val と var、型と計算、文字列テンプレート、if式、when式、for と範囲、while、関数、デフォルト引数、リスト、マップ、配列、クラス、data class、null安全、例外、文字列の操作、ラムダ、成績判定）があります。ボタンを押すと新しいタブに入ります。検索欄では名前・コードの中の文字で探せます（例：println、p）。</li>
         </ul>
       </section>
+      <section id="manualJava">
+        <h3>☕ Java編</h3>
+        <ul>
+          <li>画面構成はPythonモードと同じで、「📚 サンプル」「✔ チェックと編集」「▶ 実行のしかた」のパネルがあります。サンプルは24件で、名前・コードの中の文字で探せます。</li>
+          <li><b>Javaの実行はブラウザの中ではできません</b>（JDK／JVMが必要です）。「▶ 実行のしかた」で、javacとjavaコマンドの手順を表示します。ファイル名はpublic classの名前とそろえます。</li>
+          <li>チェック：全角文字、カッコの対応、文字列・コメントの閉じ忘れ、条件の中の「=」、mainメソッドやクラスの有無、文字列どうしの ==、セミコロン忘れの疑い。入力補助はJava用の候補（キーワード・型・System.out.printlnなど）が出ます。</li>
+          <li>フローチャートにも対応します（分岐・繰り返し・クラス・メソッド）。</li>
+        </ul>
+      </section>
+      <section id="manualJs">
+        <h3>🟨 JavaScript編</h3>
+        <ul>
+          <li>画面構成はPythonモードと同じで、「📚 サンプル」「✔ チェックと編集」「▶ 実行」のパネルがあります。サンプルは25件で、名前・コードの中の文字で探せます。</li>
+          <li>「▶ 実行する」で、console.logの出力とdocumentで作った要素をsandbox付きの枠で動かして確認できます。外部ファイルの読み込みや通信は、プレビューの枠の中では行われません。</li>
+          <li>チェック：文法エラー、全角文字、カッコの対応、文字列・コメントの閉じ忘れ、varの使用、== での比較、条件の中の「=」。入力補助はJavaScript用の候補（console.log、document.querySelector、配列のメソッドなど）が出ます。</li>
+          <li>フローチャートにも対応します（分岐・繰り返し・関数・クラス）。</li>
+        </ul>
+      </section>
+      <section id="manualSql">
+        <h3>🗄 SQL編</h3>
+        <ul>
+          <li>画面構成はPythonモードと同じで、「📚 サンプル」「✔ チェックと編集」「▶ 実行のしかた」のパネルがあります。サンプルは25件で、名前・コードの中の文字で探せます。</li>
+          <li><b>SQLの実行はブラウザの中ではできません</b>（データベースの仕組みが必要です）。「▶ 実行のしかた」で、SQLiteで試す手順を表示します。</li>
+          <li>チェック：全角文字、カッコの対応、文字列・コメントの閉じ忘れ、WHEREのないUPDATE／DELETE、SELECTのFROM忘れ、文末のセミコロン忘れ。入力補助はSQL用の候補（SELECT、WHERE、JOIN、集計関数など）が出ます。</li>
+          <li>フローチャートでは、文ごとに図形を作り、WHEREやCASEを判断の図形で表示します。</li>
+        </ul>
+      </section>
+      <section id="manualCss">
+        <h3>🎨 CSS編</h3>
+        <ul>
+          <li>画面構成はPythonモードと同じで、「📚 サンプル」「✔ チェックと編集」「▶ プレビュー」のパネルがあります。サンプルは24件で、名前・コードの中の文字で探せます。</li>
+          <li>「🖥 プレビュー」で、見本ページに今のCSSを適用して見た目を確認できます。クラス名が合う部分に効きます。</li>
+          <li>チェック：全角文字、波括弧の対応、コメントの閉じ忘れ、宣言のコロン忘れ・値の空欄、見慣れないプロパティ名。入力補助はCSS用の候補（プロパティ名、@media、疑似クラスなど）が出ます。</li>
+          <li>フローチャートでは、ルールごとに図形を作り、@mediaなどを判断の図形で表示します。</li>
+        </ul>
+      </section>
+
       <section id="manualTxt">
         <h3>📄 テキスト編</h3>
         <ul>
@@ -1775,6 +1840,8 @@ while True:
 <script src="js/web-mode.js"></script>
 <script src="js/text-codec.js"></script>
 <script src="js/kotlin-binary.js"></script>
+<script src="js/lang-samples.js"></script>
+<script src="js/lang-modes.js"></script>
 <script src="js/settings-goto.js"></script>
 <script src="js/syntax-highlight.js"></script>
 
@@ -1803,6 +1870,8 @@ while True:
 <script src="js/file-tabs.js"></script>
 <script src="js/topbar.js"></script>
 <script src="js/flowchart.js"></script>
+<script src="js/block-view.js"></script>
+<script src="js/pro-quality.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 </body>

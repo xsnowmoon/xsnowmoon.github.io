@@ -194,7 +194,20 @@ function staticChecks(code) {
         kw[1] + ' の行は、最後にコロン「:」を付けます。例：<code>' + kw[1] + ' ○○:</code>。「自動訂正」で付けられます。');
     }
     
-    if (/^\s*(if|elif|while)\b/.test(cl) && /(^|[^=!<>+\-*\/%&|:])=([^=]|$)/.test(cl)) {
+    if (/^\s*(if|elif|while)\b/.test(cl) && (function () {
+      // Only a bare '=' at bracket depth 0 is the mistake. Keyword arguments
+      // (sorted(xs, reverse=True)), lambda defaults and walrus := are fine
+      // and must never be flagged or auto-corrected.
+      var depth = 0;
+      for (var ci = 0; ci < cl.length; ci++) {
+        var ch = cl[ci];
+        if ('([{'.includes(ch)) depth++;
+        else if (')]}'.includes(ch)) depth--;
+        else if (ch === '=' && depth === 0 && cl[ci + 1] !== '=' &&
+                 !'<>!+-*/%&|:='.includes(cl[ci - 1] || '')) return true;
+      }
+      return false;
+    })()) {
       push(no, 'warn', 'assign', '条件の中で「=」を使っているかもしれません',
         '「=」は値を入れる記号、「==」が「等しいかどうか調べる」記号です。条件の中では <code>==</code> を使いましょう。「自動訂正」で直せます。');
     }
@@ -382,9 +395,16 @@ function autoFix(code) {
         // Find the '=' on the masked line so one inside a string/comment
         // is never the one rewritten.
         const cl = clines[i] || '';
-        const m = cl.match(/(^|[^=!<>+\-*\/%&|:])=([^=]|$)/);
-        if (m) {
-          const pos = m.index + m[1].length;
+        // Same depth rule as the check: never rewrite a keyword argument.
+        let pos = -1, depth = 0;
+        for (let ci = 0; ci < cl.length; ci++) {
+          const ch = cl[ci];
+          if ('([{'.includes(ch)) depth++;
+          else if (')]}'.includes(ch)) depth--;
+          else if (ch === '=' && depth === 0 && cl[ci + 1] !== '=' &&
+                   !'<>!+-*/%&|:='.includes(cl[ci - 1] || '')) { pos = ci; break; }
+        }
+        if (pos >= 0) {
           if (lines[i][pos] === '=') {
             lines[i] = lines[i].slice(0, pos) + '==' + lines[i].slice(pos + 1);
             log.push(iss.line + '行目：条件の「=」を「==」に直しました');

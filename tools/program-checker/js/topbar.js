@@ -277,22 +277,30 @@
   var binGoSec = menuSection(mGo, 'binary');
   moveNode(binGoSec, binPageRow);
 
-  /* 機能：言語モード別の機能パネル＋学習ノート＋便利機能 */
+  /* 機能：言語モード別の機能パネル＋学習ノート＋便利機能＋品質診断 */
   var mFunc = makeMenu('機能');
   moveInto(mFunc, bar.querySelector('.ribbon-tabs'));
   var sep = el('div', 'mb-sep');
   mFunc.drop.appendChild(sep);
   moveInto(mFunc, $('btnLearn'));
   moveInto(mFunc, $('btnTools'));
+  /* Professional品質・セキュリティ診断は「機能」メニューの中へ入れる。
+     折りたたみ（details）が既定で、テキスト／バイナリでは出さない。
+     診断・レポート出力・自動再診断の操作を続けて行えるよう
+     data-mb-keep の区画に入れる（指摘クリック時は診断側が
+     メニューを閉じてから該当行へ飛ぶ） */
+  var pqSec = menuSection(mFunc, 'code');
+  moveNode(pqSec, $('proQualityPanel'));
 
   /* ヘルプ：マニュアル */
   var mHelp = makeMenu('ヘルプ');
   moveInto(mHelp, $('btnManual'));
 
-  /* バーへ配置：題名 → 言語モード → メニュー → バージョン */
+  /* バーへ配置：題名・言語モード・メニューが並び、
+     「Snow Moon　Ver.…」は右側の端（ブロック画面と位置を合わせる） */
   var version = $('appVersion');
   bar.appendChild(menusWrap);
-  if (version) bar.appendChild(version);
+  if (version) bar.insertBefore(version, bar.firstChild);
 
   /* シートタブ行を上部バーの2段目へ移す（既存要素そのものを移すので
      タブの切替・追加・削除・保存などのイベントは従来どおり働く） */
@@ -452,7 +460,9 @@
      シートタブの名前と未保存マークを追従させる */
   document.addEventListener('click', function () { setTimeout(syncSheetTabs, 80); });
   document.addEventListener('input', function () { setTimeout(syncSheetTabs, 80); });
-  setInterval(syncSheetTabs, 600);
+  /* モード切替の取りこぼしでメニュー項目の出し分けがずれないよう、
+     シートタブと一緒に定期的にそろえる（診断パネル等） */
+  setInterval(function () { syncSheetTabs(); syncModeItems(); }, 600);
 
   /* テキストモードのショートカットで、メニュー内の入力欄を開く。
      Ctrl+F＝検索（編集メニュー）、Ctrl+H＝置換（編集メニュー）、

@@ -1467,11 +1467,11 @@ function gengoRaspiPartsInit() {
   gengoPartsShowTemplateDesc('raspiTemplate', 'raspiTemplateDesc', GENGO_RASPI_TEMPLATES);
 }
 
-var GENGO_RESET_CODE_KEYS = ['pychecker_files', 'pychecker_cfiles', 'pychecker_webfiles', 'pychecker_ktfiles', 'pychecker_texteditor', 'pychecker_texteditor_bytes', 'pychecker_texttabs', 'pychecker_bintabs'];
-var GENGO_RESET_TAB_NAMES = { python: 'python_program', c: 'c_program', web: 'web_page', kotlin: 'kotlin_program' };
+var GENGO_RESET_CODE_KEYS = ['pychecker_files', 'pychecker_cfiles', 'pychecker_webfiles', 'pychecker_ktfiles', 'pychecker_javafiles', 'pychecker_javascriptfiles', 'pychecker_sqlfiles', 'pychecker_cssfiles', 'pychecker_texteditor', 'pychecker_texteditor_bytes', 'pychecker_texttabs', 'pychecker_bintabs'];
+var GENGO_RESET_TAB_NAMES = { python: 'python_program', c: 'c_program', web: 'web_page', kotlin: 'kotlin_program', java: 'java_program', javascript: 'javascript_program', sql: 'sql_program', css: 'css_style' };
 function gengoResetAllCode() {
   var text = '開いているタブのコードを全部消して、空のタブ1つだけの最初の状態に戻します。\n\n' +
-    '消えるもの：Python／C／Web／Kotlin の各モードのタブとコード、テキストエディタの内容、自動保存された作業内容\n' +
+    '消えるもの：Python／C／Web／Kotlin／Java／JavaScript／SQL／CSS の各モードのタブとコード、テキストエディタの内容、自動保存された作業内容\n' +
     '消えないもの：設定（フォント・ハイライトなど）、問題集の解いた記録、ボードの部品の名前\n\n' +
     '本当にコードを全部消しますか？';
   if (!window.confirm(text)) return;
@@ -1500,7 +1500,7 @@ function gengoResetAllCode() {
   if (typeof window.gengoClearFileTabs === 'function') window.gengoClearFileTabs();
 
   var mode = gengoMode;
-  if (mode !== 'python' && mode !== 'c' && mode !== 'web' && mode !== 'kotlin') {
+  if (['python','c','web','kotlin','java','javascript','sql','css'].indexOf(mode) < 0) {
     mode = (typeof gengoFileBackMode !== 'undefined' && gengoFileBackMode) ? gengoFileBackMode : 'python';
   }
   var tabName = GENGO_RESET_TAB_NAMES[mode] || 'python_program';

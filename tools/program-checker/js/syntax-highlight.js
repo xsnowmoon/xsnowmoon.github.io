@@ -187,7 +187,11 @@
   
   var JS_KW = wordSet('break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof new return super switch this throw try typeof var void while with yield let static await async of get set null undefined true false');
 
+  var JAVA_KW = wordSet('abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try void volatile while var record sealed permits yield true false null');
+  var JAVA_TYPE = wordSet('boolean byte char short int long float double String Object Integer Long Double Boolean Character');
+  var SQL_KW = wordSet('SELECT FROM WHERE ORDER BY GROUP HAVING LIMIT OFFSET INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP INDEX VIEW PRIMARY KEY FOREIGN REFERENCES NOT NULL DEFAULT UNIQUE JOIN LEFT INNER RIGHT FULL OUTER ON AS DISTINCT CASE WHEN THEN ELSE END AND OR NOT IN BETWEEN LIKE IS ASC DESC UNION ALL BEGIN TRANSACTION COMMIT ROLLBACK WITH');
   var C_OPT = { kw: C_KW, type: C_TYPE, preproc: true, charLit: true };
+  var JAVA_OPT = { kw: JAVA_KW, type: JAVA_TYPE, charLit: true, rawStr: true };
   var KT_OPT = { kw: KT_KW, nestBlock: true, rawStr: true, charLit: true };
   var JS_OPT = { kw: JS_KW, charLit: true, tplStr: true, regex: true };
 
@@ -327,6 +331,40 @@
   
   
 
+
+  function scanSQL(code) {
+    var toks = [];
+    var i = 0, n = code.length;
+    while (i < n) {
+      var c = code[i];
+      if (c === '-' && code[i + 1] === '-') {
+        var e1 = code.indexOf('\n', i); if (e1 < 0) e1 = n;
+        pushTok(toks, 'com', code.slice(i, e1)); i = e1; continue;
+      }
+      if (c === '/' && code[i + 1] === '*') {
+        var e2 = code.indexOf('*/', i + 2); e2 = e2 < 0 ? n : e2 + 2;
+        pushTok(toks, 'com', code.slice(i, e2)); i = e2; continue;
+      }
+      if (c === "'" || c === '"') { i = scanQuoted(code, i, toks, c, false); continue; }
+      if (/[0-9]/.test(c)) { i = scanNumber(code, i, toks); continue; }
+      if (isIdStart(c)) {
+        var j = i;
+        while (j < n && isIdChar(code[j])) j++;
+        var word = code.slice(i, j);
+        var type = SQL_KW[word.toUpperCase()] ? 'kw' : '';
+        if (!type) {
+          var k = j;
+          while (k < n && (code[k] === ' ' || code[k] === '\t')) k++;
+          if (code[k] === '(') type = 'fn';
+        }
+        pushTok(toks, type, word);
+        i = j; continue;
+      }
+      pushTok(toks, '', c); i++;
+    }
+    return toks;
+  }
+
   function scanWeb(code) {
     var toks = [];
     var lower = code.toLowerCase();
@@ -406,6 +444,10 @@
   function gengoHlTokenize(code, mode) {
     if (mode === 'c') return scanCStyle(code, C_OPT);
     if (mode === 'kotlin') return scanCStyle(code, KT_OPT);
+    if (mode === 'java') return scanCStyle(code, JAVA_OPT);
+    if (mode === 'javascript') return scanCStyle(code, JS_OPT);
+    if (mode === 'css') return scanCSS(code);
+    if (mode === 'sql') return scanSQL(code);
     if (mode === 'python') return scanPython(code);
     if (mode === 'web') return scanWeb(code);
     return [{ t: '', s: code }];
@@ -435,7 +477,8 @@
     var area = document.querySelector('.code-area');
     var mode = window.__gengoMode;
     var on = window.__gengoHl !== false &&
-      (mode === 'python' || mode === 'c' || mode === 'web' || mode === 'kotlin');
+      (mode === 'python' || mode === 'c' || mode === 'web' || mode === 'kotlin' ||
+      mode === 'java' || mode === 'javascript' || mode === 'sql' || mode === 'css');
     var code = editor.value;
     if (on && code.length > HL_MAX_CHARS) on = false;
     if (!on) {

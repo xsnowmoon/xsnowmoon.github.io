@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261217-15';
+const APP_VERSION = 'Ver.20261218-17';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
@@ -660,24 +660,125 @@ function outAppend(text, cls) {
   consoleBox.appendChild(span);
   consoleBox.scrollTop = consoleBox.scrollHeight;
 }
-document.getElementById('btnRun').addEventListener('click', async () => {
-  if (!pyReady) { alert('Pythonの読み込みがまだ終わっていません。少し待ってから押してください。'); return; }
-  consoleBox.innerHTML = '';
-  outAppend('▶ 実行中…\n', 'csys');
+/* ===== Python実行のWorker分離（Ver.20261218-10） =====
+   「▶ 実行する」は画面とは別のWeb Worker内のPyodideで実行し、
+   無限ループでも画面が固まらないようにする。
+   - WorkerはBlob URL方式（file://のダブルクリック起動でも動く）。
+   - Pyodide本体のデータは同梱データ（window.__offlineFile / __offlineAsmB64）を
+     postMessageで渡すので、エンジン起動に外部通信は一切使わない（完全オフライン）。
+     loadPyodideのソースは js/py-run-worker.js が window.__gengoPyodideJsSrc に
+     用意する（無い場合は同一フォルダの lib/pyodide.js を読む。それも駄目なら
+     従来の画面側実行にフォールバックし、その旨を表示する）。
+   - 文法チェック等は従来どおり画面側のPyodideを使う（変更なし）。
+   - input() は同期入力のため、SharedArrayBufferが使える環境ではWorker内で
+     受け付け、使えない環境では従来方式（画面側）で実行する。
+     documentなど画面を直接使うプログラムも従来方式で実行する。
+   - save_file等の保存系はWorkerから画面側へ依頼して実行する。
+   - タイムアウトは「実行時間」30秒。入力待ち・API通信中・準備中は数えない。 */
+const PY_RUN_TIMEOUT_MS = 30000;
+const PY_RUN_INIT_TIMEOUT_MS = 60000;
+const PY_RUN_PREP_TIMEOUT_MS = 180000;
+const PY_RUN_NET_TIMEOUT_MS = 180000;
+const PY_RUN_OFFLINE_FILES = [
+  'pyodide.asm.wasm',
+  'python_stdlib.zip',
+  'pyodide-lock.json',
+  'tzdata-2024.1-py2.py3-none-any.whl',
+  'micropip-0.6.0-py3-none-any.whl',
+  'packaging-23.2-py3-none-any.whl',
+  'pyflakes-4.1.0-py2.py3-none-any.whl'
+];
+
+let pyRunBusy = false;
+let pyRunWorker = null;
+let pyRunWorkerUrl = null;
+let pyRunWorkerReady = false;
+let pyRunWorkerUnavailable = '';
+let pyRunSab = null;
+let pyRunSeq = 0;
+let pyRunCurrent = null;
+let pyodideJsSrcCache = null;
+
+const btnRunEl = document.getElementById('btnRun');
+let btnRunStopEl = null;
+
+function ensureRunStopButton() {
+  if (btnRunStopEl || !btnRunEl) return;
+  btnRunStopEl = document.createElement('button');
+  btnRunStopEl.type = 'button';
+  btnRunStopEl.id = 'btnRunStop';
+  btnRunStopEl.textContent = '⏹ 強制停止';
+  btnRunStopEl.title = '実行中のPythonプログラムを今すぐ止めます（無限ループのときなど）';
+  btnRunStopEl.style.cssText = 'display:none;background:#b71c1c;color:#fff;';
+  btnRunEl.parentNode.insertBefore(btnRunStopEl, btnRunEl.nextSibling);
+  btnRunStopEl.addEventListener('click', () => {
+    const cur = pyRunCurrent;
+    if (cur && !cur.finished) finishPyRun(cur, { kind: 'stopped' });
+  });
+}
+ensureRunStopButton();
+
+function setPyRunUi(running, canStop) {
+  if (btnRunEl) btnRunEl.disabled = !!running;
+  if (btnRunStopEl) {
+    btnRunStopEl.style.display = (running && canStop) ? '' : 'none';
+    btnRunStopEl.disabled = !(running && canStop);
+  }
+}
+
+function collectTabFilesForRun() {
+  const map = {};
+  let allCode = editor.value;
+  try {
+    if (typeof fileTabs !== 'undefined' && Array.isArray(fileTabs) && fileTabs.length) {
+      if (fileTabs[activeTab]) fileTabs[activeTab].code = editor.value;
+      const used = {};
+      fileTabs.forEach((t, i) => {
+        let base;
+        if (typeof tabBaseName === 'function') base = tabBaseName(t.name, i);
+        else base = String(t.name || '').replace(/[^A-Za-z0-9_-]/g, '_').replace(/^[-_]+|[-_]+$/g, '') || ('file' + (i + 1));
+        let fn = base + '.py', k = 2;
+        while (used[fn]) { fn = base + '_' + (k++) + '.py'; }
+        used[fn] = true;
+        map[fn] = t.code;
+        if (i !== activeTab) allCode += '\n' + t.code;
+      });
+    }
+  } catch (e) { /* タブ情報が取れなくても、現在のコードだけで実行する */ }
+  return { map: map, allCode: allCode };
+}
+
+function pyRunSabAvailable() {
+  return typeof SharedArrayBuffer !== 'undefined' && window.crossOriginIsolated === true;
+}
+
+/* Workerでは扱えないものを使うプログラムは、従来方式（画面側）で実行する */
+function pyRunNeedsMain(allCode) {
+  const reasons = [];
+  if (!pyRunSabAvailable() &&
+      (/\binput\s*\(/.test(allCode) || /sys\.stdin|stdin\s*\.\s*(read|readline)\s*\(/.test(allCode))) {
+    reasons.push('input()（入力の小さい窓）を使う');
+  }
+  if (/from\s+js\s+import\s+[^#\n]*\b(document|window|localStorage|sessionStorage|alert|prompt|confirm|location)\b/.test(allCode) ||
+      /\bjs\.(document|window|localStorage|sessionStorage|alert|prompt|confirm)\b/.test(allCode)) {
+    reasons.push('画面（documentなど）を直接使う');
+  }
+  return reasons;
+}
+
+/* 従来方式（画面側のPyodideで実行）。フォールバック用にそのまま残す */
+async function runPythonOnMain(code) {
   pyodide.setStdout({ batched: s => outAppend(s + '\n') });
   pyodide.setStderr({ batched: s => outAppend(s + '\n', 'cerr') });
-  
-  if (/zoneinfo/.test(editor.value) && !window.__tzLoaded) {
+  if (/zoneinfo/.test(code) && !window.__tzLoaded) {
     try { await pyodide.loadPackage('tzdata'); window.__tzLoaded = true; outAppend('（タイムゾーンデータを読み込みました）\n', 'csys'); } catch (e) {}
   }
-  
   try { await writeTabsToFS(); } catch (e) {}
   try {
-    
     const freshGlobals = pyodide.toPy({ __name__: '__main__' });
     try {
       try { await pyodide.runPythonAsync(PY_RUN_PRELUDE, { globals: freshGlobals }); } catch (e) {}
-      await pyodide.runPythonAsync(editor.value, { globals: freshGlobals });
+      await pyodide.runPythonAsync(code, { globals: freshGlobals });
     } finally {
       freshGlobals.destroy();
     }
@@ -689,6 +790,699 @@ document.getElementById('btnRun').addEventListener('click', async () => {
     const last = lines.length ? lines[lines.length - 1] : '';
     const hint = runtimeHint(last);
     if (hint) outAppend('💡 ' + hint, 'csys');
+  }
+}
+
+/* Workerの中で動くコード。外側の変数は一切参照しないこと（文字列化して渡す） */
+function gengoPyRunWorkerMain() {
+  var pyodide = null;
+  var preludeSrc = '';
+  var sabI32 = null;
+  var sabBytes = null;
+  var installedLibs = {};
+  var tzLoaded = false;
+  var pyflakesLoaded = false;
+  var currentRunId = 0;
+  var outBuf = '';
+  var outCls = null;
+  var outTimer = null;
+  var outLastFlush = 0;
+  var outTotal = 0;
+  var outTruncated = false;
+  var OUT_LIMIT = 500000;
+
+  function post(m) { self.postMessage(m); }
+
+  function flushOut() {
+    if (outTimer) { clearTimeout(outTimer); outTimer = null; }
+    outLastFlush = Date.now();
+    if (outBuf) {
+      post({ type: 'out', id: currentRunId, text: outBuf, cls: outCls });
+      outBuf = '';
+      outCls = null;
+    }
+  }
+
+  function appendOut(text, cls) {
+    if (outTotal >= OUT_LIMIT) { outTruncated = true; return; }
+    if (outTotal + text.length > OUT_LIMIT) {
+      text = text.slice(0, OUT_LIMIT - outTotal);
+      outTruncated = true;
+    }
+    outTotal += text.length;
+    if (outCls !== cls) flushOut();
+    outCls = cls;
+    outBuf += text;
+    /* 無限ループ中はWorkerのタイマーが動かないため、行の終わりでは
+       同期的に送る（途中までの出力が画面に残る）。大量出力のときは
+       50ms間隔に間引いて、画面側が詰まらないようにする */
+    if (outBuf.length >= 4096) flushOut();
+    else if (text.indexOf('\n') >= 0 && Date.now() - outLastFlush >= 50) flushOut();
+    else if (!outTimer) outTimer = setTimeout(flushOut, 60);
+  }
+
+  function note(text, cls) {
+    flushOut();
+    post({ type: 'note', id: currentRunId, text: text, cls: cls || 'csys' });
+  }
+
+  /* 保存系（save_fileなど）は画面側へ依頼する */
+  self.__gengoWorkerSave = function (kind, filename, payload, extra) {
+    flushOut();
+    post({ type: 'save', id: currentRunId, kind: kind, filename: filename, payload: payload, extra: extra });
+  };
+
+  /* API通信の開始／終了を画面側へ知らせる（通信中はタイムアウトを数えない） */
+  self.__gengoWorkerNet = function (delta) {
+    flushOut();
+    post({ type: 'net', id: currentRunId, delta: delta });
+  };
+
+  function jsInput(promptText) {
+    if (!sabI32) {
+      throw new Error('input() はこの実行方式では使えません。input() を使うプログラムは、画面側の従来方式で実行してください。');
+    }
+    flushOut();
+    Atomics.store(sabI32, 0, 0);
+    post({ type: 'input-request', id: currentRunId, prompt: promptText ? String(promptText) : '' });
+    Atomics.wait(sabI32, 0, 0);
+    var len = Atomics.load(sabI32, 1);
+    var bytes = sabBytes.slice(0, len);
+    Atomics.store(sabI32, 0, 0);
+    return new TextDecoder().decode(bytes);
+  }
+  self.__js_input = jsInput;
+
+  /* 実行前置き（PY_RUN_PRELUDE）のうち、画面（document）が無いWorkerでは
+     働かない部分を、画面側への依頼に置き換える追加コード */
+  var SUPPLEMENT = [
+    '# 出力を逐次表示する（無限ループでも途中までのprintが画面に残る）',
+    'try:',
+    '    import sys as _gw_sys0',
+    '    _gw_sys0.stdout.reconfigure(line_buffering=True)',
+    '    _gw_sys0.stderr.reconfigure(line_buffering=True)',
+    'except Exception:',
+    '    pass',
+    'try:',
+    '    import json as _gw_json',
+    '    import csv as _gw_csv',
+    '    import io as _gw_io',
+    '    import html as _gw_html',
+    '    import math as _gw_math',
+    '    from js import __gengoWorkerSave as _gw_save',
+    '',
+    '    def save_file(filename, text):',
+    "        _gw_save('file', str(filename), str(text), 'text/html;charset=utf-8')",
+    '',
+    '    def save_text(filename, text):',
+    "        _gw_save('file', str(filename), str(text), 'text/plain;charset=utf-8')",
+    '',
+    '    def save_csv(filename, header, rows):',
+    '        _buf = _gw_io.StringIO()',
+    '        _w = _gw_csv.writer(_buf)',
+    '        if header:',
+    '            _w.writerow(header)',
+    '        for _r in rows:',
+    '            _w.writerow(_r)',
+    "        _gw_save('file', str(filename), '\\ufeff' + _buf.getvalue(), 'text/csv;charset=utf-8')",
+    '',
+    '    def _gw_cell(_v):',
+    '        if _v is None or isinstance(_v, (str, bool, int)):',
+    '            return _v',
+    '        if isinstance(_v, float):',
+    '            return _v if _gw_math.isfinite(_v) else str(_v)',
+    '        return str(_v)',
+    '',
+    '    def save_excel(filename, table):',
+    '        _norm = [[_gw_cell(_c) for _c in _row] for _row in table]',
+    "        _gw_save('excel', str(filename), _gw_json.dumps(_norm, ensure_ascii=False), '')",
+    '',
+    '    def save_word(filename, title, rows):',
+    "        _gw_save('word', str(filename), str(title), _gw_json.dumps([str(_r) for _r in rows], ensure_ascii=False))",
+    '',
+    '    def save_pdf(filename, title, lines):',
+    "        _body = '<br>'.join(_gw_html.escape(str(_x)) for _x in lines)",
+    '        _html = \'<h1 style="font-size:20px;">\' + _gw_html.escape(str(title)) + \'</h1><div style="font-size:13px;line-height:1.8;">\' + _body + \'</div>\'',
+    "        _gw_save('pdf', str(filename), _html, '')",
+    '',
+    '    def save_pdf_html(filename, html_text):',
+    "        _gw_save('pdf', str(filename), str(html_text), '')",
+    'except Exception:',
+    '    pass',
+    '',
+    'try:',
+    '    from js import __gengoWorkerNet as _gw_net',
+    '    from js import XMLHttpRequest as _gw_XHR',
+    '',
+    '    def __fetch_sync(url, method=\'GET\', body=None, headers=None):',
+    '        _gw_net(1)',
+    '        try:',
+    '            _xhr = _gw_XHR.new()',
+    '            _xhr.open(method, url, False)',
+    '            if headers:',
+    '                for _hk, _hv in dict(headers).items():',
+    '                    try:',
+    '                        _xhr.setRequestHeader(str(_hk), str(_hv))',
+    '                    except Exception:',
+    '                        pass',
+    '            if body is None:',
+    '                _xhr.send()',
+    '            else:',
+    '                _xhr.send(body)',
+    '            _status = int(_xhr.status or 0)',
+    '            if _status == 0:',
+    "                raise OSError('APIに接続できませんでした（ネットワークエラー・時間切れの可能性、またはAPI側がブラウザからのアクセスを許可していない可能性があります）')",
+    '            return str(_xhr.responseText), _status',
+    '        finally:',
+    '            _gw_net(-1)',
+    'except Exception:',
+    '    pass',
+    '',
+    'try:',
+    '    _gw_orig_api_get = api_get',
+    '',
+    '    async def api_get(url):',
+    '        from js import __gengoWorkerNet as _gw_net2',
+    '        _gw_net2(1)',
+    '        try:',
+    '            return await _gw_orig_api_get(url)',
+    '        finally:',
+    '            _gw_net2(-1)',
+    'except Exception:',
+    '    pass',
+    ''
+  ].join('\n');
+
+  async function init(msg) {
+    preludeSrc = msg.prelude || '';
+    if (msg.sab) {
+      sabI32 = new Int32Array(msg.sab, 0, 2);
+      sabBytes = new Uint8Array(msg.sab, 8);
+    }
+    var files = {};
+    var types = {
+      'pyodide.asm.wasm': 'application/wasm',
+      'python_stdlib.zip': 'application/zip',
+      'pyodide-lock.json': 'application/json',
+      'pyodide.asm.js': 'text/javascript'
+    };
+    Object.keys(msg.files || {}).forEach(function (name) {
+      files[name] = new Uint8Array(msg.files[name]);
+    });
+
+    /* 同梱ファイルの取得を横取りして、渡されたデータで応答する（外部通信なし）。
+       それ以外の取得（ユーザーのAPI通信・追加ライブラリ取得）はそのまま通す。 */
+    var origFetch = self.fetch.bind(self);
+    self.fetch = async function (input, initOpt) {
+      var url = (typeof input === 'string') ? input : ((input && input.url) || String(input || ''));
+      var base = url.split('?')[0].split('/').pop();
+      if (files[base] && (url.indexOf('offline.local') >= 0 || url.indexOf('cdn.jsdelivr.net') >= 0)) {
+        return new Response(files[base].slice(), {
+          status: 200,
+          headers: { 'Content-Type': types[base] || 'application/octet-stream' }
+        });
+      }
+      return origFetch(input, initOpt);
+    };
+
+    var bin = atob(msg.asmB64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof DecompressionStream !== 'undefined') {
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    var asmText = new TextDecoder().decode(bytes);
+    files['pyodide.asm.js'] = new TextEncoder().encode(asmText);
+    (0, eval)(asmText);
+    (0, eval)(msg.pyodideJsSrc);
+    if (typeof self.loadPyodide !== 'function') throw new Error('loadPyodide を読み込めませんでした');
+    pyodide = await self.loadPyodide({
+      indexURL: 'https://offline.local/pyodide/',
+      stdin: function () {
+        var v = jsInput('');
+        return v ? v + '\n' : null;
+      }
+    });
+    pyodide.globals.set('__js_input', jsInput);
+    await pyodide.runPythonAsync("import builtins\nbuiltins.input = lambda prompt='': __js_input(prompt)\n");
+    post({ type: 'ready' });
+  }
+
+  async function ensureLibs(libs) {
+    var list = libs || [];
+    for (var i = 0; i < list.length; i++) {
+      var lib = list[i];
+      if (!lib || !lib.name || installedLibs[lib.name]) continue;
+      note('（追加ライブラリ「' + lib.name + '」を実行用エンジンにも入れています…）\n');
+      try {
+        if (lib.builtin) {
+          await pyodide.loadPackage(lib.name);
+        } else {
+          await pyodide.loadPackage('micropip');
+          var mp = pyodide.pyimport('micropip');
+          await mp.install(lib.name);
+        }
+        installedLibs[lib.name] = true;
+      } catch (e) {
+        note('⚠ 追加ライブラリ「' + lib.name + '」を実行用エンジンに入れられませんでした：' +
+          String((e && e.message) || e).slice(0, 160) +
+          '\n（このライブラリを import するとエラーになります。ネット接続とライブラリ名を確認してください）\n', 'cerr');
+      }
+    }
+  }
+
+  async function run(msg) {
+    currentRunId = msg.id;
+    outTotal = 0;
+    outTruncated = false;
+    outBuf = '';
+    outCls = null;
+    var outDecoder = new TextDecoder();
+    var errDecoder = new TextDecoder();
+    pyodide.setStdout({ write: function (buf) { appendOut(outDecoder.decode(buf, { stream: true }), null); return buf.length; } });
+    pyodide.setStderr({ write: function (buf) { appendOut(errDecoder.decode(buf, { stream: true }), 'cerr'); return buf.length; } });
+
+    await ensureLibs(msg.libs);
+    if (msg.needTz && !tzLoaded) {
+      try {
+        await pyodide.loadPackage('tzdata');
+        tzLoaded = true;
+        note('（タイムゾーンデータを読み込みました）\n');
+      } catch (e) {
+        note('⚠ タイムゾーンデータを読み込めませんでした。zoneinfo を使うとエラーになることがあります。\n', 'cerr');
+      }
+    }
+    if (msg.needPyflakes && !pyflakesLoaded) {
+      try {
+        await pyodide.loadPackage('https://offline.local/pyodide/pyflakes-4.1.0-py2.py3-none-any.whl');
+        pyflakesLoaded = true;
+      } catch (e) {
+        note('⚠ pyflakes を実行用エンジンに入れられませんでした。import pyflakes はエラーになります。\n', 'cerr');
+      }
+    }
+
+    /* 全タブを仮想ファイルシステムへ書く（別タブを import できるように） */
+    try {
+      var tabFiles = msg.tabFiles || {};
+      var mods = Object.keys(tabFiles).map(function (fn) { return fn.replace(/\.py$/, ''); });
+      var pyMap = pyodide.toPy(tabFiles);
+      var pyMods = pyodide.toPy(mods);
+      pyodide.globals.set('__tab_files__', pyMap);
+      pyodide.globals.set('__tab_mods__', pyMods);
+      try {
+        await pyodide.runPythonAsync([
+          'import os, sys',
+          'for __fn, __src in __tab_files__.items():',
+          '    with open(os.path.join(os.getcwd(), __fn), "w", encoding="utf-8") as __f:',
+          '        __f.write(__src)',
+          'for __m in __tab_mods__:',
+          '    sys.modules.pop(__m, None)',
+          'if "" not in sys.path:',
+          '    sys.path.insert(0, "")'
+        ].join('\n'));
+      } finally {
+        try { pyodide.globals.delete('__tab_files__'); } catch (e) {}
+        try { pyodide.globals.delete('__tab_mods__'); } catch (e) {}
+        pyMap.destroy();
+        pyMods.destroy();
+      }
+    } catch (e) { /* タブ書き込みに失敗しても、現在のコードの実行は続ける */ }
+
+    post({ type: 'exec-start', id: msg.id });
+    var freshGlobals = pyodide.toPy({ __name__: '__main__' });
+    try {
+      try { await pyodide.runPythonAsync(preludeSrc, { globals: freshGlobals }); } catch (e) {}
+      try { await pyodide.runPythonAsync(SUPPLEMENT, { globals: freshGlobals }); } catch (e) {}
+      await pyodide.runPythonAsync(msg.code, { globals: freshGlobals });
+      try { await pyodide.runPythonAsync('import sys as _gw_sys; _gw_sys.stdout.flush(); _gw_sys.stderr.flush()'); } catch (e) {}
+      flushOut();
+      post({ type: 'done', id: msg.id, ok: true, truncated: outTruncated });
+    } catch (e) {
+      try { await pyodide.runPythonAsync('import sys as _gw_sys; _gw_sys.stdout.flush(); _gw_sys.stderr.flush()'); } catch (e2) {}
+      flushOut();
+      post({ type: 'done', id: msg.id, ok: false, truncated: outTruncated, message: String((e && e.message) || e) });
+    } finally {
+      try { freshGlobals.destroy(); } catch (e) {}
+    }
+  }
+
+  self.onmessage = function (ev) {
+    var m = ev.data || {};
+    if (m.type === 'init') {
+      init(m).catch(function (e) {
+        post({ type: 'init-error', message: String((e && e.message) || e) });
+      });
+    } else if (m.type === 'run') {
+      run(m).catch(function (e) {
+        flushOut();
+        post({ type: 'done', id: m.id, ok: false, truncated: outTruncated, message: String((e && e.message) || e) });
+      });
+    }
+  };
+}
+
+async function getPyodideJsSrc() {
+  if (typeof window.__gengoPyodideJsSrc === 'string' && window.__gengoPyodideJsSrc) {
+    return window.__gengoPyodideJsSrc;
+  }
+  if (pyodideJsSrcCache) return pyodideJsSrcCache;
+  try {
+    const r = await fetch('lib/pyodide.js');
+    if (r && r.ok) {
+      const text = await r.text();
+      if (text && text.indexOf('loadPyodide') >= 0) {
+        pyodideJsSrcCache = text;
+        return text;
+      }
+    }
+  } catch (e) { /* file:// では読めないことがある。その場合はフォールバックする */ }
+  return null;
+}
+
+function destroyPyRunWorker(cur) {
+  if (cur && cur.worker) {
+    try { cur.worker.terminate(); } catch (e) {}
+    cur.worker = null;
+  }
+  if (cur && cur.workerUrl) {
+    try { URL.revokeObjectURL(cur.workerUrl); } catch (e) {}
+    cur.workerUrl = null;
+  }
+  if (pyRunWorker) {
+    try { pyRunWorker.terminate(); } catch (e) {}
+    pyRunWorker = null;
+  }
+  if (pyRunWorkerUrl) {
+    try { URL.revokeObjectURL(pyRunWorkerUrl); } catch (e) {}
+    pyRunWorkerUrl = null;
+  }
+  pyRunWorkerReady = false;
+  pyRunSab = null;
+}
+
+async function createPyRunWorker(cur) {
+  if (typeof Worker === 'undefined') throw new Error('このブラウザはWeb Workerに対応していません');
+  if (typeof window.__offlineFile !== 'function' || !window.__offlineAsmB64) {
+    throw new Error('同梱データ（lib/offline-data.js）を読み込めていません');
+  }
+  const src = await getPyodideJsSrc();
+  if (cur.finished || cur.id !== pyRunSeq) throw new Error('強制停止されました');
+  if (!src) throw new Error('実行エンジンの読み込み部品（js/py-run-worker.js）が見つかりません');
+
+  const files = {};
+  const transfer = [];
+  for (const name of PY_RUN_OFFLINE_FILES) {
+    const bytes = await window.__offlineFile(name);
+    const copy = bytes.slice();
+    files[name] = copy.buffer;
+    transfer.push(copy.buffer);
+  }
+  if (cur.finished || cur.id !== pyRunSeq) throw new Error('強制停止されました');
+  const sab = pyRunSabAvailable() ? new SharedArrayBuffer(8 + 65536) : null;
+  const workerSrc = '(' + gengoPyRunWorkerMain.toString() + ')();';
+  const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+  let worker;
+  try {
+    worker = new Worker(url);
+  } catch (e) {
+    try { URL.revokeObjectURL(url); } catch (e2) {}
+    throw new Error('Web Workerを起動できませんでした：' + String((e && e.message) || e));
+  }
+  cur.worker = worker;
+  cur.workerUrl = url;
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('実行用エンジンの準備が' + (PY_RUN_INIT_TIMEOUT_MS / 1000) + '秒以内に終わりませんでした'));
+    }, PY_RUN_INIT_TIMEOUT_MS);
+    worker.onmessage = (ev) => {
+      const m = ev.data || {};
+      if (m.type === 'ready') { clearTimeout(timer); resolve(); }
+      else if (m.type === 'init-error') { clearTimeout(timer); reject(new Error(m.message || '初期化に失敗しました')); }
+      else handlePyRunMessage(m);
+    };
+    worker.onerror = (e) => {
+      clearTimeout(timer);
+      reject(new Error((e && e.message) || 'Workerでエラーが発生しました'));
+    };
+    worker.postMessage({
+      type: 'init',
+      pyodideJsSrc: src,
+      asmB64: window.__offlineAsmB64,
+      prelude: PY_RUN_PRELUDE,
+      files: files,
+      sab: sab
+    }, transfer);
+  });
+
+  if (cur.finished || cur.id !== pyRunSeq) { /* 準備中に強制停止された */
+    try { worker.terminate(); } catch (e) {}
+    try { URL.revokeObjectURL(url); } catch (e) {}
+    cur.worker = null;
+    cur.workerUrl = null;
+    throw new Error('強制停止されました');
+  }
+  pyRunWorker = worker;
+  pyRunWorkerUrl = url;
+  pyRunSab = sab;
+  pyRunWorkerReady = true;
+  cur.worker = null;
+  cur.workerUrl = null;
+  worker.onmessage = (ev) => handlePyRunMessage(ev.data || {});
+  worker.onerror = (e) => handlePyRunWorkerError(e);
+}
+
+function pausePyRunExec(cur) {
+  if (cur.phase === 'exec' && cur.pauseCount === 0) {
+    cur.execActiveMs += Date.now() - cur.lastResume;
+  }
+  cur.pauseCount++;
+}
+
+function resumePyRunExec(cur) {
+  cur.pauseCount = Math.max(0, cur.pauseCount - 1);
+  if (cur.pauseCount === 0) cur.lastResume = Date.now();
+}
+
+function finishPyRun(cur, result) {
+  if (!cur || cur.finished) return;
+  cur.finished = true;
+  if (result.kind === 'timeout' || result.kind === 'stopped' ||
+      result.kind === 'net-timeout' || result.kind === 'prep-timeout' ||
+      result.kind === 'crash' || result.kind === 'crash-before-exec') {
+    destroyPyRunWorker(cur);
+  }
+  if (cur.resolve) cur.resolve(result);
+}
+
+function pyRunTick(cur) {
+  if (cur.finished) return;
+  const now = Date.now();
+  if (cur.phase === 'prep' && now > cur.prepDeadline) {
+    finishPyRun(cur, { kind: 'prep-timeout' });
+    return;
+  }
+  if (cur.phase === 'exec') {
+    if (cur.netCount > 0 && now - cur.netSince > PY_RUN_NET_TIMEOUT_MS) {
+      finishPyRun(cur, { kind: 'net-timeout' });
+      return;
+    }
+    const active = cur.execActiveMs + (cur.pauseCount > 0 ? 0 : now - cur.lastResume);
+    if (active > PY_RUN_TIMEOUT_MS) finishPyRun(cur, { kind: 'timeout' });
+  }
+}
+
+function handleWorkerSave(m) {
+  try {
+    if (m.kind === 'file') {
+      window.__saveBlob(m.filename, new Blob([m.payload], { type: m.extra || 'text/plain;charset=utf-8' }));
+    } else if (m.kind === 'excel') {
+      window.__makeExcel(JSON.parse(m.payload), m.filename);
+    } else if (m.kind === 'word') {
+      window.__makeWord(m.filename, m.payload, JSON.parse(m.extra || '[]'));
+    } else if (m.kind === 'pdf') {
+      window.__makePdf(m.payload, m.filename);
+    }
+  } catch (e) {
+    outAppend('⚠ ファイル保存に失敗しました：' + String((e && e.message) || e) + '\n', 'cerr');
+  }
+}
+
+function handlePyRunMessage(m) {
+  const cur = pyRunCurrent;
+  if (!cur || m.id !== cur.id) {
+    if (m.type === 'save') handleWorkerSave(m);
+    return;
+  }
+  if (m.type === 'out') {
+    outAppend(m.text, m.cls || undefined);
+  } else if (m.type === 'note') {
+    outAppend(m.text, m.cls || 'csys');
+  } else if (m.type === 'save') {
+    handleWorkerSave(m);
+  } else if (m.type === 'net') {
+    if (m.delta > 0) {
+      if (cur.netCount === 0) {
+        cur.netSince = Date.now();
+        pausePyRunExec(cur);
+        if (!cur.netNoted) {
+          cur.netNoted = true;
+          outAppend('（通信中です。応答を待っています。止める場合は「⏹ 強制停止」を押してください）\n', 'csys');
+        }
+      }
+      cur.netCount++;
+    } else {
+      cur.netCount = Math.max(0, cur.netCount - 1);
+      if (cur.netCount === 0) resumePyRunExec(cur);
+    }
+  } else if (m.type === 'input-request') {
+    pausePyRunExec(cur);
+    const v = window.prompt(m.prompt || '入力してください');
+    if (pyRunSab) {
+      const i32 = new Int32Array(pyRunSab, 0, 2);
+      const bytes = new TextEncoder().encode(v === null ? '' : v).slice(0, 65536);
+      new Uint8Array(pyRunSab, 8).set(bytes);
+      Atomics.store(i32, 1, bytes.length);
+      Atomics.store(i32, 0, 1);
+      Atomics.notify(i32, 0);
+    }
+    resumePyRunExec(cur);
+  } else if (m.type === 'exec-start') {
+    cur.phase = 'exec';
+    cur.execActiveMs = 0;
+    cur.pauseCount = 0;
+    cur.netCount = 0;
+    cur.lastResume = Date.now();
+  } else if (m.type === 'done') {
+    finishPyRun(cur, { kind: 'done', ok: !!m.ok, message: m.message || '', truncated: !!m.truncated });
+  }
+}
+
+function handlePyRunWorkerError(e) {
+  const cur = pyRunCurrent;
+  const message = String((e && e.message) || '不明なエラー');
+  if (cur && !cur.finished) {
+    if (cur.phase === 'exec') finishPyRun(cur, { kind: 'crash', message: message });
+    else finishPyRun(cur, { kind: 'crash-before-exec', message: message });
+  } else {
+    destroyPyRunWorker(null);
+  }
+}
+
+async function runPythonInWorker(code, tabInfo) {
+  const cur = {
+    id: ++pyRunSeq,
+    phase: 'init',
+    finished: false,
+    execActiveMs: 0,
+    lastResume: Date.now(),
+    pauseCount: 0,
+    netCount: 0,
+    netSince: 0,
+    netNoted: false,
+    prepDeadline: Date.now() + PY_RUN_PREP_TIMEOUT_MS,
+    timer: null,
+    resolve: null,
+    worker: null,
+    workerUrl: null
+  };
+  const donePromise = new Promise(r => { cur.resolve = r; });
+  pyRunCurrent = cur;
+  cur.timer = setInterval(() => pyRunTick(cur), 200);
+  try {
+    if (!pyRunWorkerReady) {
+      outAppend('（実行用エンジンを準備しています。初回だけ少し時間がかかります）\n', 'csys');
+      const created = createPyRunWorker(cur);
+      created.catch(() => {}); /* 強制停止と競合した場合の未処理エラーを防ぐ */
+      const race = await Promise.race([
+        created.then(() => 'created', err => ({ error: err })),
+        donePromise
+      ]);
+      if (race && race.kind) return race; /* 準備中に強制停止された */
+      if (race && race.error) throw race.error;
+    }
+    if (cur.finished) return await donePromise;
+    cur.phase = 'prep';
+    cur.prepDeadline = Date.now() + PY_RUN_PREP_TIMEOUT_MS;
+    pyRunWorker.postMessage({
+      type: 'run',
+      id: cur.id,
+      code: code,
+      tabFiles: tabInfo.map,
+      needTz: /zoneinfo/.test(tabInfo.allCode),
+      needPyflakes: /\bpyflakes\b/.test(tabInfo.allCode),
+      libs: loadSavedLibs()
+    });
+    return await donePromise;
+  } catch (e) {
+    if (cur.finished) return await donePromise;
+    destroyPyRunWorker(cur);
+    pyRunWorkerUnavailable = String((e && e.message) || e);
+    return { kind: 'init-failed', message: pyRunWorkerUnavailable };
+  } finally {
+    clearInterval(cur.timer);
+    if (pyRunCurrent === cur) pyRunCurrent = null;
+  }
+}
+
+btnRunEl.addEventListener('click', async () => {
+  if (pyRunBusy) return;
+  if (!pyReady) { alert('Pythonの読み込みがまだ終わっていません。少し待ってから押してください。'); return; }
+  pyRunBusy = true;
+  setPyRunUi(true, true);
+  consoleBox.innerHTML = '';
+  outAppend('▶ 実行中…\n', 'csys');
+  try {
+    const code = editor.value;
+    const tabInfo = collectTabFilesForRun();
+    const mainReasons = pyRunNeedsMain(tabInfo.allCode);
+    if (mainReasons.length) {
+      setPyRunUi(true, false);
+      outAppend('（' + mainReasons.join('・') + 'プログラムのため、従来方式（画面側）で実行します。無限ループの場合は画面が固まることがあります）\n', 'csys');
+      await runPythonOnMain(code);
+    } else if (pyRunWorkerUnavailable) {
+      setPyRunUi(true, false);
+      outAppend('（実行用エンジン（Worker）を起動できなかったため、従来方式で実行します。理由：' + pyRunWorkerUnavailable + '／無限ループの場合は画面が固まることがあります）\n', 'csys');
+      await runPythonOnMain(code);
+    } else {
+      const r = await runPythonInWorker(code, tabInfo);
+      if (r.kind === 'init-failed' || r.kind === 'crash-before-exec') {
+        setPyRunUi(true, false);
+        outAppend('⚠ 実行用エンジン（Worker）を起動できませんでした（' + r.message + '）。従来方式で実行します（無限ループの場合は画面が固まることがあります）。\n', 'cerr');
+        await runPythonOnMain(code);
+      } else if (r.kind === 'done') {
+        if (r.truncated) outAppend('\n（出力が多すぎるため、途中から表示を省略しました）\n', 'csys');
+        if (r.ok) {
+          outAppend('\n✅ 実行が終わりました', 'csys');
+        } else {
+          const msg = String(r.message || '');
+          outAppend('\n' + msg + '\n', 'cerr');
+          const lines = msg.split('\n').filter(l => l.trim());
+          const last = lines.length ? lines[lines.length - 1] : '';
+          const hint = runtimeHint(last);
+          if (hint) outAppend('💡 ' + hint, 'csys');
+        }
+      } else if (r.kind === 'timeout') {
+        outAppend('\n⏱ 実行時間が' + (PY_RUN_TIMEOUT_MS / 1000) + '秒を超えたので、自動で止めました（無限ループの可能性があります）。途中までの出力は上に残っています。\n', 'cerr');
+        outAppend('💡 繰り返しの条件や、変数を増やす書き忘れ（i += 1 など）を確認してください。次に「▶ 実行する」を押すと、エンジンを作り直して実行できます（プログラムが作った仮ファイルは消えます）。', 'csys');
+      } else if (r.kind === 'stopped') {
+        outAppend('\n⏹ 強制停止しました。途中までの出力は上に残っています。\n', 'cerr');
+        outAppend('次に「▶ 実行する」を押すと、エンジンを作り直して実行できます（プログラムが作った仮ファイルは消えます）。', 'csys');
+      } else if (r.kind === 'net-timeout') {
+        outAppend('\n⏱ 通信の応答が' + (PY_RUN_NET_TIMEOUT_MS / 1000) + '秒以上返ってこなかったので、実行を止めました。途中までの出力は上に残っています。\n', 'cerr');
+        outAppend('💡 ネット接続やAPIのアドレスを確認して、もう一度実行してください。', 'csys');
+      } else if (r.kind === 'prep-timeout') {
+        outAppend('\n⏱ 実行の準備（追加ライブラリの取得など）が' + (PY_RUN_PREP_TIMEOUT_MS / 1000) + '秒を超えたので、止めました。\n', 'cerr');
+        outAppend('💡 ネット接続を確認して、もう一度「▶ 実行する」を押してください。', 'csys');
+      } else if (r.kind === 'crash') {
+        outAppend('\n❌ 実行エンジンでエラーが発生したため、実行を止めました：' + r.message + '\n', 'cerr');
+        outAppend('もう一度「▶ 実行する」を押すと、エンジンを作り直して実行できます。', 'csys');
+      }
+    }
+  } finally {
+    pyRunBusy = false;
+    setPyRunUi(false, false);
   }
 });
 
@@ -1177,8 +1971,8 @@ async function shareStreamThrough(bytes, stream) {
   return new Uint8Array(buf);
 }
 
-const SHARE_MODES = ['python', 'c', 'web', 'kotlin'];
-const SHARE_MODE_LABELS = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin' };
+const SHARE_MODES = ['python', 'c', 'web', 'kotlin', 'java', 'javascript', 'sql', 'css'];
+const SHARE_MODE_LABELS = { python: 'Python', c: 'C言語', web: 'Web', kotlin: 'Kotlin', java: 'Java', javascript: 'JavaScript', sql: 'SQL', css: 'CSS' };
 async function encodeShareData(title, code, mode) {
   const m = SHARE_MODES.indexOf(mode) >= 0 ? mode : 'python';
   const raw = new TextEncoder().encode(JSON.stringify({ t: title, c: code, m: m }));
@@ -1205,7 +1999,7 @@ async function decodeShareData(data) {
 }
 async function makeShareLink() {
   const mode = window.__gengoMode || 'python';
-  if (SHARE_MODES.indexOf(mode) < 0) { alert('共有リンクは、プログラム系のモード（Python／C言語／Web／Kotlin）で使えます。'); return; }
+  if (SHARE_MODES.indexOf(mode) < 0) { alert('共有リンクは、プログラム系のモード（Python／C言語／Web／Kotlin／Java／JavaScript／SQL／CSS）で使えます。'); return; }
   const data = await encodeShareData(titleInput.value, editor.value, mode);
   const url = location.href.split('#')[0] + '#c=' + data;
   if (url.length > 8000) alert('⚠ リンクが長くなります（約' + url.length + '文字）。ブラウザや送り先によっては開けない場合があります。');

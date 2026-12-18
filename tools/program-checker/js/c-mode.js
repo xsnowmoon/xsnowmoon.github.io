@@ -898,7 +898,13 @@ function gengoCSemanticIssues(src, skel, isPre, rawLines, tabName, knownNames, p
     { re: /\(\s*void\s*\*\s*\)\s*[A-Za-z_]\w*\s*;/, title: '関数のアドレスを void* に入れる書き方は、このツールの実行エンジンでは動きません',
       hint: 'C としては環境依存の書き方で、内蔵の実行エンジン（PicoC）ではエラーになります。普通のコンパイラでは動く場合があります。' },
     { re: /^\s*#\s*(if|elif)\b[^\n]*(>=|<=|==|!=|>|<)/m, title: '#if で数値を比べる書き方は、このツールの実行エンジンでは動きません',
-      hint: 'C としては正しい書き方ですが、内蔵の実行エンジン（PicoC）は #if の比較式に対応していません（#ifdef / #ifndef は使えます）。普通のコンパイラではそのまま動きます。' }
+      hint: 'C としては正しい書き方ですが、内蔵の実行エンジン（PicoC）は #if の比較式に対応していません（#ifdef / #ifndef は使えます）。普通のコンパイラではそのまま動きます。' },
+    { re: /\b(qsort|bsearch)\s*\(/, title: '実行エンジン未対応の関数です',
+      hint: 'C としては正しい書き方ですが、内蔵の実行エンジン（PicoC）には qsort／bsearch が無いため、このツールでは実行できません。普通のコンパイラ（gcc など）ではそのまま動きます。' },
+    { re: /\b(printf|fprintf|sprintf|snprintf|scanf|fscanf|sscanf)\s*\(\s*"[^"]*%\*/, title: '実行エンジン未対応の書式です',
+      hint: '幅や精度を引数で渡す書式（%*d、%.*f など）は、内蔵の実行エンジン（PicoC）では正しく表示されません。幅を数字で書く（%8d、%.2f など）と実行できます。普通のコンパイラではそのまま動きます。' },
+    { re: /\b(printf|fprintf|sprintf|snprintf)\s*\(\s*"[^"]*%\d+\$/, title: '実行エンジン未対応の書式です',
+      hint: '位置指定の書式（%2$s など）は、内蔵の実行エンジン（PicoC）では正しく表示されません。引数の順番どおりに書くと実行できます。普通のコンパイラではそのまま動きます。' }
   ];
   picocNotes.forEach(function (note) {
     var lines2 = src.split('\n');
@@ -909,6 +915,22 @@ function gengoCSemanticIssues(src, skel, isPre, rawLines, tabName, knownNames, p
       }
     }
   });
+
+  /* ポインタをそのまま条件にする書き方（宣言がポインタの変数だけ） */
+  (function () {
+    var ptrNames = {};
+    var declRe = /\b(?:char|int|double|float|long|short|void|FILE|unsigned)\s*\*\s*([A-Za-z_]\w*)/g;
+    var dm;
+    while ((dm = declRe.exec(src)) !== null) ptrNames[dm[1]] = true;
+    src.split('\n').forEach(function (line, li) {
+      var cm = line.match(/\b(?:if|while)\s*\(\s*([A-Za-z_]\w*)\s*\)/);
+      if (cm && ptrNames[cm[1]]) {
+        push(li + 1, 'warn', 'c-picoc', 'ポインタの真偽判定は実行エンジン未対応です',
+          'if (' + cm[1] + ') のようにポインタをそのまま条件にする書き方は、内蔵の実行エンジン（PicoC）ではエラーになる場合があります。if (' + cm[1] + ' != NULL) と書くと実行できます。普通のコンパイラではそのまま動きます。',
+          rawLines[li]);
+      }
+    });
+  })();
 
   /* main が無い部品ファイルの案内 */
   if (!functions.main && funcDefs.length && !/\.h$/i.test(String(tabName || ''))) {

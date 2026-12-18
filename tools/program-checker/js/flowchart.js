@@ -1,4 +1,4 @@
-/* フローチャート（Ver.20261217-15）
+/* フローチャート（Ver.20261218-01）
    メニューバー（上部バー）の「フローチャート」から開く。
    メニューバーの並びは ファイル／編集／表示／移動／機能／
    フローチャート／ヘルプ（フローチャートはヘルプの前）。
@@ -13,7 +13,7 @@
    記号説明・元のコードを付けた単体HTMLと、A4に収まるPDFを保存できる。
    出力したHTMLでは図形をクリックすると対応するコード行が色付きで
    表示される（コード行クリックで図形へ戻ることもできる）。
-   対応：Python／C言語／Web（<script>内のJavaScript）／Kotlin。
+   対応：Python／C言語／Web（<script>内のJavaScript）／Kotlin／Java／JavaScript／SQL／CSS。
    簡易解析のため、複雑な式・例外の流れ・goto等は処理として表示する
    場合がある。その旨はパネル内にも表示する。 */
 (function () {
@@ -29,7 +29,7 @@
   var hlStart = 0, hlEnd = 0;
   var zoom = 1, baseW = 0, baseH = 0, userZoom = false;
   var lastChart = null; /* 出力用に最後に生成した図を保持 */
-  var MODE_LABEL = { python: 'Python', c: 'C言語', web: 'Web（JavaScript部分）', kotlin: 'Kotlin' };
+  var MODE_LABEL = { python: 'Python', c: 'C言語', web: 'Web（JavaScript部分）', kotlin: 'Kotlin', java: 'Java', javascript: 'JavaScript', sql: 'SQL', css: 'CSS' };
 
   function mode() { return window.__gengoMode || 'python'; }
   function esc(s) {
@@ -398,6 +398,53 @@
     return seq(parts);
   }
 
+
+  /* ============ SQL／CSS 解析（文・ルールごとに図形化） ============ */
+  function parseSimple(code, m) {
+    var lines = code.split('\n');
+    var items = [];
+    if (m === 'sql') {
+      var buf = [], bufLine = 1;
+      function flushSql(endLine) {
+        var text = buf.join(' ').replace(/\s+/g, ' ').trim();
+        buf = [];
+        if (!text) return;
+        var kind = 'process';
+        if (/\b(WHERE|CASE|HAVING)\b/i.test(text)) kind = 'decision';
+        else if (/^SELECT\b/i.test(text)) kind = 'io';
+        else if (/^(CREATE|ALTER|DROP)\b/i.test(text)) kind = 'def';
+        items.push(mkNode(kind, text, bufLine, endLine));
+      }
+      lines.forEach(function (line, idx) {
+        var t = line.trim();
+        if (!buf.length && t) bufLine = idx + 1;
+        if (t) buf.push(t);
+        if (/;\s*(--.*)?$/.test(t)) flushSql(idx + 1);
+      });
+      flushSql(lines.length);
+      return seq(items);
+    }
+    /* CSS: ルール（セレクタ { ... }）ごとに図形化。@media等は判断 */
+    var depth = 0, startLine = 1, selector = '';
+    lines.forEach(function (line, idx) {
+      var t = line.trim();
+      if (depth === 0 && t && t.indexOf('{') >= 0) {
+        selector = t.replace(/\{.*$/, '').trim();
+        startLine = idx + 1;
+        var kind = /^@(media|container|supports)\b/.test(selector) ? 'decision'
+          : /^@/.test(selector) ? 'def' : 'process';
+        items.push(mkNode(kind, selector || 'ルール', startLine, idx + 1,
+          kind === 'decision' ? 'header' : 'stmt'));
+      }
+      depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
+      if (depth < 0) depth = 0;
+    });
+    if (!items.length && code.trim()) {
+      items.push(mkNode('process', code.trim().split('\n')[0], 1, lines.length));
+    }
+    return seq(items);
+  }
+
   /* ============ 配置（レイアウト） ============ */
   var KIND_LABEL = { start: '端子', end: '端子', process: '処理', io: '入出力',
     decision: '判断', loop: 'ループ端', call: '定義済み処理', def: '定義済み処理', jump: '処理' };
@@ -753,7 +800,9 @@
   var diffBody = panel.querySelector('#fcDiffBody');
   var pending = null; /* {title, before, after, focusLine} */
   var STEP_DEFAULT = { python: 'print("新しい処理")', c: 'printf("新しい処理\\n");',
-    web: 'console.log("新しい処理");', kotlin: 'println("新しい処理")' };
+    web: 'console.log("新しい処理");', kotlin: 'println("新しい処理")',
+    java: 'System.out.println("新しい処理");', javascript: 'console.log("新しい処理");',
+    sql: "SELECT '新しい処理';", css: '.new-rule { color: #1565c0; }' };
 
   function selectedNode() {
     return nodes.filter(function (x) { return x.id === selectedId; })[0] || null;
@@ -910,7 +959,8 @@
   }
   function ensureStmt(text) {
     var t = text.trim();
-    if ((mode() === 'c' || mode() === 'web') && t && !/[;}]$/.test(t) && t[0] !== '#') t += ';';
+    if ((mode() === 'c' || mode() === 'web' || mode() === 'java' ||
+        mode() === 'javascript' || mode() === 'sql') && t && !/[;}]$/.test(t) && t[0] !== '#') t += ';';
     return t;
   }
   btnModify.addEventListener('click', function () {
@@ -962,6 +1012,12 @@
         inner + 'pass  # はいのときの処理',
         ind + 'else:',
         inner + 'pass  # いいえのときの処理'];
+    } else if (mode() === 'sql') {
+      block = [ind + "SELECT CASE WHEN 1 = 1 THEN 'はい' ELSE 'いいえ' END;  -- 条件を書き換えてください"];
+    } else if (mode() === 'css') {
+      block = [ind + '@media (max-width: 720px) {  /* 条件を書き換えてください */',
+        inner + '.new-rule { color: #1565c0; }',
+        ind + '}'];
     } else {
       var cond = mode() === 'c' ? '1' : 'true';
       block = [ind + 'if (' + cond + ') {  // 条件を書き換えてください',
@@ -1142,7 +1198,7 @@
     if (editEl) editEl.hidden = true;
     if (m === 'text' || m === 'binary') {
       viewport.innerHTML = '<div class="fc-empty">フローチャートはプログラム系モード' +
-        '（Python／C言語／Web／Kotlin）で使えます。今は' +
+        '（Python／C言語／Web／Kotlin／Java／JavaScript／SQL／CSS）で使えます。今は' +
         (m === 'text' ? 'テキスト' : 'バイナリ') + 'モードです。' +
         '上部バーで言語モードを切り替えてから開いてください。</div>';
       statusEl.textContent = '';
@@ -1159,6 +1215,7 @@
     try {
       if (m === 'python') body = parsePython(code);
       else if (m === 'web') body = parseWeb(code);
+      else if (m === 'sql' || m === 'css') body = parseSimple(code, m);
       else body = parseBrace(code, 0, m === 'kotlin');
     } catch (err) {
       viewport.innerHTML = '<div class="fc-empty">フローチャートを作れませんでした（' +
@@ -1421,7 +1478,7 @@
       '@page{size:A4 portrait;margin:12mm}}' +
       '\n</style>\n</head>\n<body>\n' +
       '<h1>🔀 ' + esc(title) + '</h1>\n' +
-      '<p class="meta">言語職人 Ver.20261217-15 ／ 図形' + lastChart.count + '個' +
+      '<p class="meta">言語職人 Ver.20261218-01 ／ 図形' + lastChart.count + '個' +
       (lastChart.truncated ? '（多いため先頭' + MAX_NODES + '個まで）' : '') +
       ' ／ 作成日 ' + exportDateStr() +
       ' ／ <a href="https://xsnowmoon.github.io/">Snow Moon</a></p>\n' +
@@ -1512,7 +1569,7 @@
       newPage();
       var mLabel = MODE_LABEL[lastChart.mode] || lastChart.mode;
       drawWrapped('🔀 フローチャート（' + mLabel + '）', '700 36px sans-serif', 48);
-      drawWrapped('言語職人 Ver.20261217-15 ／ 図形' + lastChart.count + '個' +
+      drawWrapped('言語職人 Ver.20261218-01 ／ 図形' + lastChart.count + '個' +
         (lastChart.truncated ? '（多いため先頭' + MAX_NODES + '個まで）' : '') +
         ' ／ 作成日 ' + exportDateStr() + ' ／ Snow Moon', '22px sans-serif', 34, '#555555');
       y += 6;
