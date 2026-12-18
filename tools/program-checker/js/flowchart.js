@@ -771,7 +771,9 @@
       var b = m.querySelector('.mb-btn');
       if (b && b.textContent.trim() === 'ヘルプ') helpMenu = m;
     });
-    if (helpMenu) menusWrap.insertBefore(menuBtn, helpMenu);
+    var checkBtn = document.getElementById('btnTopCheckEdit');
+    if (checkBtn && checkBtn.parentNode === menusWrap) menusWrap.insertBefore(menuBtn, checkBtn);
+    else if (helpMenu) menusWrap.insertBefore(menuBtn, helpMenu);
     else menusWrap.appendChild(menuBtn);
   } else {
     var bar = document.querySelector('.titlebar');

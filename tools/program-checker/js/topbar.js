@@ -292,9 +292,43 @@
   var pqSec = menuSection(mFunc, 'code');
   moveNode(pqSec, $('proQualityPanel'));
 
+  /* チェックと編集／実行：機能パネルを直接開くボタン（フローチャートとヘルプの間） */
+  function panelBtn(label, matchTexts) {
+    var b = el('button', 'mb-btn', label);
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      var heads = Array.prototype.filter.call(
+        document.querySelectorAll('.panel-head'),
+        function (h) {
+          return getComputedStyle(h).display !== 'none' &&
+            matchTexts.indexOf(h.textContent.trim()) >= 0;
+        });
+      if (heads[0]) heads[0].click();
+    });
+    b._matchTexts = matchTexts;
+    return b;
+  }
+  var btnTopCheck = panelBtn('チェックと編集', ['✔ チェックと編集']);
+  btnTopCheck.id = 'btnTopCheckEdit';
+  var btnTopRun = panelBtn('実行', ['▶ 実行', '▶ プレビューと実行']);
+  btnTopRun.id = 'btnTopRun';
+  function syncTopPanelBtns() {
+    [btnTopCheck, btnTopRun].forEach(function (b) {
+      var has = Array.prototype.some.call(
+        document.querySelectorAll('.panel-head'),
+        function (h) {
+          return getComputedStyle(h).display !== 'none' &&
+            b._matchTexts.indexOf(h.textContent.trim()) >= 0;
+        });
+      b.style.display = has ? '' : 'none';
+    });
+  }
+
   /* ヘルプ：マニュアル */
   var mHelp = makeMenu('ヘルプ');
   moveInto(mHelp, $('btnManual'));
+  menusWrap.insertBefore(btnTopCheck, mHelp.wrap);
+  menusWrap.insertBefore(btnTopRun, mHelp.wrap);
 
   /* バーへ配置：題名・言語モード・メニューが並び、
      「Snow Moon　Ver.…」は右側の端（ブロック画面と位置を合わせる） */
@@ -376,10 +410,12 @@
   if (modeSwitch) modeSwitch.addEventListener('click', function () {
     closeAll();
     setTimeout(syncFuncLabel, 60);
+    setTimeout(syncTopPanelBtns, 60);
     setTimeout(syncModeItems, 60);
     setTimeout(syncSheetTabs, 60);
   });
   syncFuncLabel();
+  syncTopPanelBtns();
 
   /* 作業スペース（エディタ本体）の大きさを他の言語モードとそろえる。
      表示行数が「自動（FIT）」のときは、コードエディタと同じ計算で
