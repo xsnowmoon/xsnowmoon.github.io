@@ -148,7 +148,8 @@
     lastSent = { lang: m, code: code };
     lastFromBlock = null;
     var msg = { type: 'gengo-load', lang: m, code: code };
-    if (blockLoaded) post(msg); else pendingLoad = msg;
+    pendingLoad = msg;
+    post(msg);
     blockHasCode = true;
   }
   function showNotice() {
@@ -162,7 +163,7 @@
   frame.addEventListener('load', function () {
     if (!frame.src) return;
     blockLoaded = true;
-    if (pendingLoad) { post(pendingLoad); pendingLoad = null; }
+    if (pendingLoad) post(pendingLoad);
   });
   function showFrame() {
     notice.classList.remove('show');
@@ -245,7 +246,9 @@
     var d = e.data || {};
     if (d.type === 'gengo-block-ready') {
       blockLoaded = true;
-      if (pendingLoad) { post(pendingLoad); pendingLoad = null; }
+      if (pendingLoad) post(pendingLoad);
+    } else if (d.type === 'gengo-loaded') {
+      pendingLoad = null;
     } else if (d.type === 'gengo-show-editor') {
       if (inBlock) closeBlock(true);
     } else if (d.type === 'gengo-code') {
@@ -253,6 +256,10 @@
       if (w) { delete getWaiters[d.id]; w(d); }
     }
   });
+
+  setInterval(function () {
+    if (inBlock && pendingLoad) post(pendingLoad);
+  }, 600);
 
   /* 検証用 */
   window.__gengoBlockView = {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>連結職人（言語職人ブロック画面）Ver.20261218-18</title>
+<title>連結職人（言語職人ブロック画面）Ver.20261218-20</title>
 <style>
 :root{--ink:#243044;--sub:#68758a;--line:#dbe3ef;--panel:#fff;--bg:#eef3fb;--accent:#6c5ce7;--accent2:#00a8a8;--shadow:0 10px 30px rgba(36,48,68,.12)}
 *{box-sizing:border-box}
@@ -407,7 +407,7 @@ body>#guideBar{background:#ececec;border-bottom:1px solid #c4c4c4;color:#5f5f5f}
 #leftMenuResizer:hover::after,#leftMenuResizer:focus-visible::after,#leftMenuResizer.dragging::after{background:#4f4f4f}
 #leftMenuResizer:focus-visible{box-shadow:0 0 0 2px #4f4f4f inset}
 
-/* ===== メニューのフォントを言語職人（エディタ画面）と合わせる（Ver.20261218-18） =====
+/* ===== メニューのフォントを言語職人（エディタ画面）と合わせる（Ver.20261218-17） =====
    種類は本文と同じゴシック（Hiragino Kaku Gothic ProN／Yu Gothic／Meiryo）。
    大きさ・太さ：題名16px/700、切替と言語12.5px/700、操作ボタン13px/700、
    シート13px（選択中700）、ガイド13px、Snow Moon・バージョン11px。
@@ -479,7 +479,7 @@ body>#guideBar b{font-weight:700}
   <button class="btn run" id="runBtn">▶ 実行</button>
   <button class="btn primary" id="sourceBtn">ソースを見る</button>
   <a class="btn" href="manual.html" target="_blank" style="text-decoration:none">📖 マニュアル</a>
-  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-18</p>
+  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-20</p>
 </header>
 <main id="blockView">
   <aside>
@@ -3947,7 +3947,7 @@ function parsePython(src){
     }
    }else if(/^(class|with|try|except|finally|else|match|case|async\s+with|async\s+for)\b.*:$/.test(cur.text)){
     const node=unknownNode(cur.text,"python");i++;node.children=parseBlock(cur.indent+1);out.push(node);
-   }else if(m=cur.text.match(/^(if|while)(?=[\s(])\s*(.+?):\s+(\S.*)$/)&&!/^if(?=[\s(]).*\belse\b/.test(cur.text)){
+   }else if((m=cur.text.match(/^(if|while)(?=[\s(])\s*(.+?):\s+(\S.*)$/))&&!/^if(?=[\s(]).*\belse\b/.test(cur.text)){
     i++;const one=classify(m[3],"python");
     out.push(makeNode(m[1],{cond:normExpr(m[2],"python")},one?[one]:[]));
    }else if(m=cur.text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+range\s*\((.*)\)\s*:\s+(\S.*)$/)){
@@ -5140,7 +5140,7 @@ $("#sampleLibClose").addEventListener("click",()=>$("#sampleLibModal").classList
 if(!loadSaved()){program=sampleGreeting();layoutProgram();}
 
 function flowData(name){
- return {app:"block-coder",version:"Ver.20261218-18",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
+ return {app:"block-coder",version:"Ver.20261218-20",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
 }
 function applyFlow(data){
  if(!data||!Array.isArray(data.program))throw new Error("bad flow");
@@ -7436,9 +7436,11 @@ window.__renketsu={
  loadCode:function(loadLang,code){
   var nodes=[];
   if(String(code||"").trim()){
-   var result=convertSource(String(code),loadLang);
-   nodes=result.nodes||[];
-   if(!nodes.length)nodes=[makeNode("code",{code:String(code).trim()})];
+   try{
+    var result=convertSource(String(code),loadLang);
+    nodes=result.nodes||[];
+   }catch(err){nodes=[];}
+   if(!nodes.length)nodes=[makeNode("code",{lang:loadLang,code:String(code).trim()})];
   }
   var sh=sheets.find(function(x){return x.gengo;});
   if(sh){

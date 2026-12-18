@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261218-18';
+const APP_VERSION = 'Ver.20261218-20';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
