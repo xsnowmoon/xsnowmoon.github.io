@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>進化職人 Ver.20261219-01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#10251c;color:#eef7ee}
+header{display:flex;gap:16px;align-items:center;padding:10px 16px;background:#173b2a;flex-wrap:wrap}
+header h1{margin:0;font-size:26px}header a{color:#bfe8ff}.spacer{flex:1}
+button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#2e7d52;color:#fff;font-weight:bold}
+button:hover{background:#3a9a66}
+main{display:grid;grid-template-columns:250px 1fr 250px;gap:10px;padding:10px}
+.panel{background:#183528;border:1px solid #2d5a40;border-radius:14px;padding:12px}
+.big{font-size:64px;text-align:center}.bar{height:10px;background:#0b1c13;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#7ed491}.stat{display:grid;grid-template-columns:64px 1fr 28px;gap:6px;align-items:center;margin:5px 0;font-size:13px}
+#map{width:100%;height:430px;background:#123a5c;border-radius:14px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 10px 10px}
+.card{background:#f4ecd2;color:#26301f;border-radius:14px;padding:14px;text-align:left;min-height:150px}
+.card:hover{background:#fff6d8}.card h3{margin:4px 0}.card p{font-size:13px;line-height:1.5}
+#news{margin:0 10px 12px;background:#0d2016;border-radius:12px;padding:10px 14px;min-height:64px;line-height:1.6}
+.overlay{position:fixed;inset:0;background:rgba(5,20,12,.92);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.box{background:#183528;border-radius:18px;padding:22px;max-width:980px;width:100%;max-height:92vh;overflow:auto}
+.species{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sp{background:#f4ecd2;color:#26301f;border-radius:14px;padding:14px;text-align:left}
+.sp.big{font-size:48px}.sp p{font-size:13px;line-height:1.5}
+.hidden{display:none!important}.rival{border-top:1px solid #2d5a40;padding:8px 0}
+#idleLayer{position:fixed;inset:0;pointer-events:none;z-index:5}
+.idleIcon{position:absolute;font-size:44px;transition:left 2.5s,top 2.5s}
+@media(max-width:900px){main{grid-template-columns:1fr}.species,#cards{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>🧬 進化職人</h1><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
+<span>Ver.20261219-01</span><span class="spacer"></span>
+<span id="clock">開始前</span><button id="demoBtn">🎬 デモモード</button><button id="zukanBtn">📖 図鑑・実績</button></header>
+<main>
+<section class="panel"><div class="big" id="myIcon">🥚</div><h2 id="myName">未選択</h2><div id="myStats"></div>
+<p id="myRes"></p><p id="myForm"></p></section>
+<section><canvas id="map" width="900" height="430"></canvas></section>
+<aside class="panel"><h2>ライバル種</h2><div id="rivals"></div></aside>
+</main>
+<div id="news">候補を選んで進化を始めよう。1ターン＝1万年。進化カードを1枚選ぶたびに世界が動く。</div>
+<section id="cards"></section>
+<div id="idleLayer"></div>
+<div class="overlay" id="start"><div class="box"><h2>頂点候補を選ぶ</h2>
+<p>人類がいなかった地球で、別の生き物を文明レベル10（宇宙進出）まで進化させよう。絶滅したら終わり。脳・体・繁殖にはエネルギーと時間の制約があり、全部盛りはできない。</p>
+<div class="species" id="species"></div></div></div>
+<div class="overlay hidden" id="end"><div class="box"><h2 id="endTitle"></h2><p id="endText"></p><p id="score"></p>
+<button id="again">もう一度遊ぶ</button></div></div>
+<div class="overlay hidden" id="zukan"><div class="box"><h2>📖 図鑑・実績</h2><div id="zukanBody"></div>
+<button id="zukanClose">閉じる</button></div></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const STATS=[["int","知能"],["dex","器用さ"],["soc","社会性"],["breed","繁殖力"],["size","体の大きさ"],["adapt","適応"]];
+const SPECIES=[
+{id:"octopus",name:"タコ",icon:"🐙",color:"#e06aa8",kind:"animal",desc:"触手と吸盤で器用さは抜群。ただし寿命が短く、学習したことを次世代へ渡しにくい。海では火が使えない。",stats:{int:55,dex:85,soc:25,breed:60,size:35,adapt:55}},
+{id:"crow",name:"カラス",icon:"🐦‍⬛",color:"#5b6ee1",kind:"animal",desc:"道具を作り、顔を覚える。飛べるが体が小さく、重い道具や火の管理には不利。",stats:{int:65,dex:60,soc:55,breed:45,size:25,adapt:70}},
+{id:"dolphin",name:"イルカ",icon:"🐬",color:"#35a7d9",kind:"animal",desc:"知能と社会性が高いが、手がない。水中では火も金属加工も難しい。",stats:{int:80,dex:20,soc:85,breed:30,size:55,adapt:50}},
+{id:"mouse",name:"ネズミ",icon:"🐭",color:"#c9a15a",kind:"animal",desc:"繁殖力と適応力で災害を生き残る。小さく短命で、知識の蓄積が課題。",stats:{int:35,dex:45,soc:40,breed:95,size:15,adapt:90}},
+{id:"tree",name:"世界樹",icon:"🌳",color:"#3fae5a",kind:"plant",desc:"根のネットワークと化学信号で森全体が情報を共有する。長寿命で記憶が残るが、移動と道具が課題。",stats:{int:45,dex:15,soc:80,breed:40,size:95,adapt:65}},
+{id:"flower",name:"花の民",icon:"🌸",color:"#ef8fc0",kind:"plant",desc:"花粉・香りの化学信号で会話し、虫や鳥と共生する。光合成で食料は安定するが、動物に食べられやすい。",stats:{int:50,dex:30,soc:75,breed:70,size:30,adapt:60}}
+];
+function C(name,icon,kind,desc,eff,req){return{name,icon,kind,desc,eff,req:req||null}}
+const CARDS=[
+C("脳を少し大きくする","🧠","common","学習能力は上がるが、脳はエネルギーを大量に消費し、出産と育児の負担も増える。",{int:8,breed:-4,food:-8,civ:4}),
+C("寿命を延ばす","⏳","common","長く生きれば学習と経験の蓄積が進む。ただし世代交代が遅くなり、進化の速度は落ちる。",{int:5,soc:4,breed:-5,civ:4}),
+C("子育てを長くする","🍼","animal","親から学ぶ期間が延びる。子ども数は減るが、技術が世代を超えて残る。",{int:6,soc:6,breed:-6,civ:5}),
+C("群れの連携","👥","common","役割分担で狩り・防衛・育児が効率化する。食料の分け合いが前提になる。",{soc:9,food:6,civ:4}),
+C("音声の信号を増やす","🔊","animal","鳴き声の種類が増え、危険や餌場を伝えられる。喉と脳の発達が必要。",{soc:7,int:4,civ:5}),
+C("化学信号の会話","🌿","plant","香り物質の組み合わせで情報を伝える。風向きに左右され、遠距離には弱い。",{soc:8,int:4,civ:5}),
+C("根のネットワーク","🕸️","plant","根と菌糸で栄養と危険信号を共有する。森全体が緩やかに連携できる。",{soc:10,int:5,territory:6,civ:6}),
+C("光合成の効率化","☀️","plant","葉の配置と色素を改良し、同じ光で多く作れる。曇天や冬には弱い。",{food:16,breed:4,civ:3}),
+C("種子を遠くへ","🌬️","plant","綿毛や翼で種子を風に乗せる。定着できる場所は運に左右される。",{territory:12,breed:5,civ:3}),
+C("果実で動物と共生","🍎","plant","動物に食べてもらい種子を運ばせる。実を作るエネルギーが必要。",{territory:8,soc:5,food:-4,civ:4}),
+C("毒と棘の防御","🌵","plant","食べられにくくなる。毒の合成にはエネルギーを使い、共生相手も減る。",{adapt:8,pop:6,civ:2}),
+C("生物発光の信号","✨","plant","発光する花や葉で夜に信号を送る。光を作る分、成長は遅くなる。",{soc:6,int:3,civ:4}),
+C("根で少しずつ移動","🦶","plant","歩くヤシのように新しい根を伸ばし古い根を枯らして、年単位で場所を移る。速くは動けない。",{adapt:6,territory:5,civ:3}),
+C("つるでよじ登る","🌱","plant","つるが支えに巻き付き、光の届く高さへ登る。幹を作るエネルギーを節約できる。",{adapt:6,food:8,civ:2}),
+C("葉を閉じて虫を捕る","🪤","plant","ハエトリグサ式に感覚毛で虫を感知し葉を閉じる。閉じる回数には限界がある。",{food:10,dex:4,civ:3}),
+C("落とし穴型の壺","🏺","plant","壺状の葉に虫を落として消化する。壺を作る材料と水が必要。",{food:12,adapt:3,civ:3},"葉を閉じて虫を捕る"),
+C("粘着トラップ","🍯","plant","粘る液で小虫を捕らえる。雨で流され、大型の獲物には効かない。",{food:8,dex:3,civ:2}),
+C("消化液で栄養吸収","🧪","plant","捕えた虫を分解して窒素を得る。痩せた土地でも育てるようになる。",{food:14,adapt:5,civ:4},"落とし穴型の壺"),
+C("つるの筋肉化","💪","plant","つるの細胞が伸縮し、ゆっくり巻き付く力が強くなる。動くにはエネルギー源が要る。",{dex:8,food:-6,civ:4},"つるでよじ登る"),
+C("茎の収縮運動","〰️","plant","茎が収縮して体を傾け、短距離を這える。光合成だけではエネルギーが足りない。",{dex:8,adapt:5,food:-10,civ:5},"つるの筋肉化"),
+C("根の歩行","🚶","plant","根を脚のように使って歩く。速く動く代わりに捕食や共生でエネルギーを補う必要がある。",{dex:10,territory:10,food:-14,civ:7},"茎の収縮運動"),
+C("大型の落とし穴","🕳️","plant","大きな壺と滑る縁で小動物も捕らえる。維持に大量の水と材料が要る。",{food:20,size:5,civ:5},"消化液で栄養吸収"),
+C("締め付けるつる","🐍","plant","獲物に巻き付いて締め付ける。大型動物相手は時間がかかり、傷つく危険もある。",{food:18,dex:6,civ:5},"つるの筋肉化"),
+C("消化の高速化","🔥","plant","消化液の酵素を強め、捕食を速く栄養に変える。自分の組織を守る仕組みも必要。",{food:16,int:2,civ:5},"大型の落とし穴"),
+C("食肉植物の森","🌲","plant","森全体が連携して大型動物を捕らえる。動物側には大きな脅威となり、反撃も招く。",{food:24,territory:8,pop:-4,civ:8},"消化の高速化"),
+C("触手の吸盤を強化","🐙","animal","物をつかむ力が上がる。筋肉の維持に餌が多く要る。",{dex:9,food:-5,civ:4}),
+C("くちばしで道具作り","🪶","animal","小枝を曲げて道具にする。手がない分、複雑な加工には限界がある。",{dex:7,int:4,civ:5}),
+C("前足を手に近づける","✋","animal","つかむ指が発達する。走る・登る能力とは両立しにくい。",{dex:10,adapt:-3,civ:6}),
+C("石器を使う","🪨","animal","石を割って刃を作る。器用さと学習期間が前提になる。",{dex:5,food:8,civ:7}),
+C("陸へ上がる","🏖️","animal","乾燥と重力に耐える体が必要。陸では火と道具の可能性が開ける。",{adapt:8,territory:8,civ:6}),
+C("火の管理","🔥","animal","陸上で乾燥した燃料があって初めて使える。火傷と山火事の危険を伴う。",{food:12,int:4,civ:9}),
+C("調理を覚える","🍲","animal","加熱で消化が楽になり、脳へ回すエネルギーが増える。燃料の確保が要る。",{int:6,food:10,civ:7},"火の管理"),
+C("狩りの連携","🏹","animal","追い込みと待ち伏せを分担する。社会性と信号の発達が前提。",{food:14,soc:5,civ:5}),
+C("罠を仕掛ける","🪢","animal","獲物の通り道を読む知恵が要る。材料と設置の器用さが必要。",{food:12,dex:4,civ:6}),
+C("家畜化の始まり","🐑","animal","おとなしい動物を囲って育てる。定住と餌の確保が前提になる。",{food:18,soc:4,civ:8}),
+C("農耕の始まり","🌾","common","種をまいて収穫を待つ。定住でき、保存の工夫も必要になる。",{food:20,territory:6,civ:9}),
+C("食料の保存","🏺","common","干す・塩漬け・貯蔵で飢饉に強くなる。容器作りの技術が要る。",{food:12,pop:8,civ:6}),
+C("文字の発明","✍️","common","記録が世代を超えて残る。記号を共有する社会と教育が必要。",{int:7,soc:5,civ:10}),
+C("数の概念","🔢","common","量を数えて分け合える。交易と暦の基礎になる。",{int:6,civ:7}),
+C("暦を作る","📅","common","季節の周期を読むことで農耕と移動が計画的になる。長年の観測記録が要る。",{food:10,int:4,civ:7}),
+C("交易の始まり","🤝","common","余った物と足りない物を交換する。信頼と共通の信号が前提。",{food:10,soc:7,civ:7}),
+C("定住と村","🏠","common","水と食料の近くに集まる。病気とごみの問題も生まれる。",{pop:14,territory:8,civ:8}),
+C("金属の加工","⚒️","common","高温の火と鉱石が必要。海中や湿った森では難しい。",{dex:7,civ:10},"火の管理"),
+C("車輪と運搬","🛞","common","重い物を遠くへ運べる。平らな道の整備が要る。",{territory:12,food:6,civ:8}),
+C("船を作る","⛵","common","水上を移動して新大陸へ渡れる。木材と航海の知識が必要。",{territory:16,civ:9}),
+C("病気への抵抗","🦠","common","免疫の多様性が疫病の被害を減らす。維持にはエネルギーを使う。",{adapt:8,pop:8,civ:4}),
+C("寒さへの適応","🧣","common","毛・脂肪・貯蔵で冬を越す。暑い地域では不利になる。",{adapt:9,food:-4,civ:3}),
+C("乾燥への適応","🏜️","common","水を蓄え、失いにくい体になる。成長は遅くなる。",{adapt:9,breed:-3,civ:3}),
+C("夜行性の目","👀","animal","暗闇で餌を探せる。昼の活動とは両立しにくい。",{adapt:6,food:8,civ:3}),
+C("記憶力を高める","💾","common","餌場や季節を覚える。脳のエネルギー消費が増える。",{int:7,food:-6,civ:5}),
+C("教える行動","🎓","common","大人が子どもに技術を見せて伝える。学習期間の長さが前提。",{int:6,soc:6,civ:8}),
+C("大きな体","🐘","common","天敵に強く、遠くまで移動できる。餌が大量に必要で繁殖は遅い。",{size:12,breed:-6,food:-12,civ:2}),
+C("小さな体","🐜","common","必要な餌が少なく、隠れやすい。大きな道具は扱いにくい。",{size:-8,breed:8,food:8,civ:2}),
+C("繁殖力を上げる","🥚","common","数が増えて災害から回復しやすい。1匹あたりの育児は薄くなる。",{breed:12,int:-3,pop:12,civ:2}),
+C("共生相手を増やす","🐝","common","虫・鳥・菌などと助け合う。相手が減ると自分も困る。",{soc:7,food:10,civ:5}),
+C("科学の方法","🔬","common","観察と実験で知識を積み上げる。文字と教育の土台が要る。",{int:9,civ:12},"文字の発明"),
+C("電気の利用","⚡","common","発電と絶縁の技術が必要。金属加工の土台が前提になる。",{civ:14,food:-6},"金属の加工"),
+C("機械化","🏭","common","動力で生産が増える。資源消費と汚染の問題が生まれる。",{food:16,civ:14,adapt:-4},"電気の利用"),
+C("飛行機械","✈️","common","軽い材料と強い動力が必要。失敗は命に関わる。",{territory:18,civ:13},"機械化"),
+C("コンピューター","💻","common","計算を機械に任せられる。電気と精密加工が前提。",{int:8,civ:15},"電気の利用"),
+C("ロケット開発","🚀","common","燃料・材料・計算のすべてが揃って初めて宇宙へ出られる。",{civ:20,food:-10},"コンピューター"),
+C("共存の約束","🕊️","common","ライバル種と領土と食料を分け合う。信頼を保つ仕組みが必要。",{soc:10,civ:8,coexist:1})
+];
+const EVENTS=[
+["氷河期が来た","寒さで食料が減る。寒さへの適応と貯蔵が被害を減らす。",{food:-22,pop:-10},"adapt"],
+["隕石が落ちた","塵で日光が遮られ、光合成も農耕も打撃を受ける。",{food:-28,pop:-14},"breed"],
+["疫病が広がった","集まって暮らすほど広がりやすい。抵抗力と分散が鍵になる。",{pop:-16},"adapt"],
+["大森林火災","森が燃え、植物文明は大打撃。動物側は開拓地を得ることもある。",{food:-18,territory:-8},"adapt"],
+["世界樹が目覚めた","根のネットワークが森全体に広がり、情報共有が進んだ。",{int:5,soc:5,civ:5},null],
+["花の民と鳥の契約","香りの信号で鳥と共生し、種子が遠くへ運ばれた。",{territory:12,soc:4,civ:4},null],
+["森が獣を食い始めた","食肉植物の森が大型動物を捕らえ、動物側のライバルが警戒を強めた。",{food:14,pop:-4},null],
+["豊かな雨の時代","水と食料が増え、人口が伸びた。",{food:20,pop:12},null],
+["大干ばつ","水不足で食料が減る。乾燥への適応が被害を減らす。",{food:-24,pop:-8},"adapt"],
+["新しい天敵","捕食者が増えた。防御・連携・隠れる能力が鍵になる。",{pop:-14},"soc"],
+["火山の噴火","灰が降り、土地が荒れた。やがて肥えた土にもなる。",{food:-16,territory:-6},"adapt"],
+["海面が上がった","低地が沈み、住処を移す必要が出た。",{territory:-10,pop:-6},"adapt"],
+["大陸がつながった","新しい土地とライバルが現れた。",{territory:10,pop:-4},null],
+["食料の大豊作","実りが多く、子どもがよく育った。",{food:22,pop:10},null],
+["群れの分裂","意見が分かれて一部が離れた。社会性が高いと収まりやすい。",{pop:-8,soc:-4},"soc"],
+["天才の誕生","新しい道具や方法を思いつく個体が現れた。",{int:6,civ:6},null],
+["記録の喪失","災害で蓄えた知識の一部が失われた。分散した記録が被害を減らす。",{civ:-6,int:-3},"soc"],
+["交易路が開けた","遠くの集団と物資を交換できるようになった。",{food:14,soc:4,civ:4},null],
+["川の氾濫","住処が流されたが、肥えた土が残った。",{pop:-8,food:8},"adapt"],
+["寒波と暖冬の繰り返し","気候が不安定で、適応力の高いものが残った。",{pop:-8,adapt:3},null],
+["虫の大発生","植物は葉を食われ、動物は餌が増えた。",{food:-10},null],
+["共生相手の減少","助け合っていた生き物が減り、暮らしが苦しくなった。",{food:-14,soc:-3},"soc"],
+["新しい餌場の発見","豊かな土地が見つかり、領土が広がった。",{territory:12,food:12},null],
+["ライバルとの衝突","領土を巡って争いが起きた。連携と数が鍵になる。",{pop:-10,territory:-6},"soc"],
+["平和な時代","争いが少なく、学習と子育てが進んだ。",{pop:10,int:3,civ:4},null],
+["星空の観測","季節と方角の知識が深まった。",{int:5,civ:5},null],
+["病原体の弱毒化","疫病が収まり、人口が回復した。",{pop:12},null],
+["土壌の疲弊","同じ土地を使い続け、実りが減った。休耕や移動が必要になる。",{food:-16},"int"],
+["種子の大散布","風と動物に乗って、遠くの土地へ広がった。",{territory:14,pop:6},null],
+["長い冬の終わり","暖かくなり、活動範囲が広がった。",{food:14,territory:8},null]
+];
+const ERAS=["原始時代","火の時代","農耕時代","都市時代","機械時代","宇宙時代"];
+let G=null,demoTimer=null,lastAction=Date.now(),idleOn=false;
+function eraOf(civ){return ERAS[Math.min(5,Math.floor((civ-1)/2))]}
+function civOf(p){return Math.max(1,Math.min(10,1+Math.floor(p.civ/22)))}
+function sound(type){try{const ctx=sound.ctx||(sound.ctx=new(window.AudioContext||window.webkitAudioContext)());
+const notes={evolve:[523,659,784],event:[392,330],win:[523,659,784,1046],lose:[330,262,196]}[type]||[440];
+notes.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type="sine";
+g.gain.setValueAtTime(.12,ctx.currentTime+i*.13);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.13+.25);
+o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*.13);o.stop(ctx.currentTime+i*.13+.3);});}catch(e){}}
+function newPlayer(sp){return{sp,stats:Object.assign({},sp.stats),pop:100,food:100,territory:10,civ:0,taken:[],coexist:0}}
+function startGame(sp,demo){
+const others=SPECIES.filter(s=>s.id!==sp.id).sort(()=>Math.random()-.5).slice(0,2);
+G={turn:0,player:newPlayer(sp),rivals:others.map(s=>({sp:s,civ:Math.random()*8,territory:10,pop:100})),demo:!!demo,over:false};
+$("#start").classList.add("hidden");$("#end").classList.add("hidden");
+news(sp.icon+" "+sp.name+"の進化が始まった。ライバルは"+others.map(s=>s.icon+s.name).join("と")+"。");
+drawCards();render();
+if(demo){clearInterval(demoTimer);demoTimer=setInterval(()=>{if(G&&!G.over)pickCard(Math.floor(Math.random()*3));else clearInterval(demoTimer);},900);}
+}
+function news(t){$("#news").textContent=t}
+function eligible(card){const p=G.player;
+if(card.kind!=="common"&&card.kind!==p.sp.kind)return false;
+if(card.req&&!p.taken.includes(card.req))return false;
+if(p.taken.includes(card.name)&&card.req)return false;
+return true}
+function drawCards(){const pool=CARDS.filter(eligible).sort(()=>Math.random()-.5);
+G.hand=pool.slice(0,3);
+$("#cards").innerHTML=G.hand.map((c,i)=>`<button class="card" data-i="${i}"><div style="font-size:30px">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p><p>${Object.entries(c.eff).map(([k,v])=>labelOf(k)+(v>0?"+":"")+v).join(" / ")}</p></button>`).join("");
+document.querySelectorAll(".card").forEach(b=>b.onclick=()=>pickCard(+b.dataset.i));}
+function labelOf(k){return{int:"知能",dex:"器用さ",soc:"社会性",breed:"繁殖力",size:"大きさ",adapt:"適応",pop:"人口",food:"食料",territory:"領土",civ:"文明",coexist:"共存"}[k]||k}
+function applyEff(p,eff,mitigate){
+for(const[k,v]of Object.entries(eff)){let val=v;
+if(val<0&&mitigate)val=Math.round(val*(1-Math.min(.6,(p.stats[mitigate]||0)/160)));
+if(k in p.stats)p.stats[k]=Math.max(0,Math.min(100,p.stats[k]+val));
+else if(k==="coexist")p.coexist+=val;
+else p[k]=Math.max(0,(p[k]||0)+val);}}
+function pickCard(i){if(!G||G.over||!G.hand[i])return;lastAction=Date.now();
+const card=G.hand[i],p=G.player;G.turn++;
+p.taken.push(card.name);applyEff(p,card.eff,null);
+p.food+=Math.round(p.stats.breed/8)-8;p.pop+=Math.round((p.food-60)/12)+Math.round(p.stats.breed/15)-4;
+p.territory+=Math.max(0,Math.round(p.stats.adapt/25)-1);
+p.civ+=Math.round((p.stats.int+p.stats.soc)/45);
+let msg=""+card.icon+"「"+card.name+"」を選んだ。";
+if(Math.random()<.75){const ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+applyEff(p,ev[2],ev[3]);msg+=" イベント："+ev[0]+"。"+ev[1];sound("event");}else sound("evolve");
+G.rivals.forEach(r=>{r.civ+=3+Math.random()*7;r.territory+=Math.random()*3;r.pop=Math.max(20,r.pop+(Math.random()*10-4));});
+news(msg);render();
+const civ=civOf(p),rivalCiv=Math.max(...G.rivals.map(r=>1+Math.floor(r.civ/22)));
+if(p.pop<=0||p.food<=0&&p.pop<25)endGame("lose");
+else if(civ>=10)endGame("win");
+else if(p.coexist>0&&civ>=7&&rivalCiv>=6)endGame("coexist");
+else if(rivalCiv>=10)endGame("rival");
+else drawCards();}
+function formName(p){const civ=civOf(p);
+return p.sp.name+"・"+["原始の姿","道具を使う者","火と村の民","都市の民","機械の民","星を目指す民"][Math.min(5,Math.floor((civ-1)/2))]+"（文明レベル"+civ+"）"}
+function render(){if(!G)return;const p=G.player,civ=civOf(p);
+$("#clock").textContent=G.turn+"万年目 / "+eraOf(civ)+" / 文明レベル"+civ;
+$("#myIcon").textContent=p.sp.icon;$("#myName").textContent=p.sp.name;
+$("#myStats").innerHTML=STATS.map(([k,l])=>`<div class="stat"><span>${l}</span><span class="bar"><i style="width:${p.stats[k]}%"></i></span><span>${p.stats[k]}</span></div>`).join("");
+$("#myRes").textContent="人口 "+Math.round(p.pop)+" / 食料 "+Math.round(p.food)+" / 領土 "+Math.round(p.territory);
+$("#myForm").textContent=formName(p);
+$("#rivals").innerHTML=G.rivals.map(r=>`<div class="rival"><div style="font-size:36px">${r.sp.icon}</div><b>${r.sp.name}</b><br>文明レベル${Math.min(10,1+Math.floor(r.civ/22))} / 領土${Math.round(r.territory)} / 人口${Math.round(r.pop)}</div>`).join("");
+drawMap();}
+function drawMap(){const cv=$("#map"),x=cv.getContext("2d");x.clearRect(0,0,900,430);
+x.fillStyle="#123a5c";x.fillRect(0,0,900,430);
+const lands=[[120,90,190,120],[390,70,230,140],[650,110,180,110],[230,260,210,120],[560,270,240,110]];
+x.fillStyle="#7fae62";lands.forEach(([a,b,w,h])=>{x.beginPath();x.ellipse(a+w/2,b+h/2,w/2,h/2,.3,0,7);x.fill();});
+if(!G)return;
+const spots=[[300,200],[620,150],[650,320]];
+const all=[G.player,...G.rivals];
+all.forEach((u,i)=>{const r=24+u.territory*2.2;x.globalAlpha=.55;x.fillStyle=u.sp.color;
+x.beginPath();x.arc(spots[i][0],spots[i][1],Math.min(150,r),0,7);x.fill();x.globalAlpha=1;
+x.font="42px sans-serif";x.fillText(u.sp.icon,spots[i][0]-21,spots[i][1]+14);});}
+function endGame(kind){G.over=true;clearInterval(demoTimer);const p=G.player,civ=civOf(p);
+const score=Math.round(civ*1000+p.pop*3+p.territory*10-G.turn*5);
+const titles={win:"🚀 宇宙進出！",lose:"💀 絶滅…",coexist:"🕊️ 共存エンド",rival:"🏳️ ライバルが先に宇宙へ"};
+const texts={win:p.sp.name+"は文明レベル10に到達し、宇宙へ進出した。",lose:p.sp.name+"は環境の変化に耐えられず絶滅した。",coexist:p.sp.name+"はライバル種と領土と食料を分け合い、共に生きる道を選んだ。",rival:"ライバル種が先に文明レベル10へ到達した。"};
+$("#endTitle").textContent=titles[kind];$("#endText").textContent=texts[kind];
+$("#score").textContent="スコア "+score+" / "+G.turn+"万年 / 文明レベル"+civ+" / 到達形態："+formName(p);
+$("#end").classList.remove("hidden");sound(kind==="win"||kind==="coexist"?"win":"lose");
+try{const z=JSON.parse(localStorage.getItem("shinka-zukan")||"[]");
+z.push({species:p.sp.name,form:formName(p),end:titles[kind],score,turn:G.turn});
+localStorage.setItem("shinka-zukan",JSON.stringify(z.slice(-50)));}catch(e){}}
+$("#species").innerHTML=SPECIES.map(s=>`<button class="sp" data-id="${s.id}"><div class="big">${s.icon}</div><h3>${s.name}</h3><p>${s.desc}</p><p>${STATS.map(([k,l])=>l+s.stats[k]).join(" / ")}</p></button>`).join("");
+document.querySelectorAll(".sp").forEach(b=>b.onclick=()=>startGame(SPECIES.find(s=>s.id===b.dataset.id),false));
+$("#demoBtn").onclick=()=>startGame(SPECIES[Math.floor(Math.random()*SPECIES.length)],true);
+$("#again").onclick=()=>{$("#end").classList.add("hidden");$("#start").classList.remove("hidden");};
+$("#zukanBtn").onclick=()=>{let z=[];try{z=JSON.parse(localStorage.getItem("shinka-zukan")||"[]")}catch(e){}
+const ach=[];if(z.some(r=>r.end.includes("宇宙")))ach.push("🚀 宇宙進出達成");
+if(z.some(r=>r.end.includes("共存")))ach.push("🕊️ 共存エンド達成");
+if(new Set(z.map(r=>r.species)).size>=3)ach.push("🧬 3種以上でプレイ");
+$("#zukanBody").innerHTML="<p>実績："+(ach.join(" / ")||"まだなし")+"</p>"+
+(z.length?z.slice().reverse().map(r=>`<p>${r.species}：${r.form} / ${r.end} / スコア${r.score} / ${r.turn}万年</p>`).join(""):"<p>まだ記録がありません。</p>");
+$("#zukan").classList.remove("hidden");};
+$("#zukanClose").onclick=()=>$("#zukan").classList.add("hidden");
+drawMap();
+const idleMs=(new URLSearchParams(location.search).get("idle")||30)*1000;
+setInterval(()=>{if(!G||G.over||idleOn)return;
+if(Date.now()-lastAction>idleMs){idleOn=true;const layer=$("#idleLayer");
+[G.player,...G.rivals].forEach((u,i)=>{const el=document.createElement("div");el.className="idleIcon";
+el.textContent=u.sp.icon;el.style.left=(20+i*25)+"%";el.style.top="60%";layer.appendChild(el);
+el._t=setInterval(()=>{el.style.left=(5+Math.random()*85)+"%";el.style.top=(10+Math.random()*75)+"%";},2600);});}},1000);
+document.addEventListener("pointerdown",()=>{lastAction=Date.now();
+if(idleOn){idleOn=false;document.querySelectorAll(".idleIcon").forEach(el=>{clearInterval(el._t);el.remove();});
+news("生き物たちが慌てて元の場所へ戻った。");}});
+window.__shinka={cards:()=>CARDS.length,events:()=>EVENTS.length,state:()=>G?{turn:G.turn,civ:civOf(G.player),over:G.over}:null};
+</script></body></html>
