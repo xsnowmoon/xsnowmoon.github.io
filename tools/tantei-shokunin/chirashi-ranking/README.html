@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地域チラシ価格ランキング Ver.20261210.1.04 | Snow Moon</title>
+<style>
+body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#1c2b3a;line-height:1.75;margin:0;background:#f4f8fb}
+.page{max-width:820px;margin:0 auto;background:#fff;padding:32px 38px 44px}
+h1{font-size:24px;border-bottom:3px double #0b6fa4;padding-bottom:10px}
+h2{border-left:6px solid #0b6fa4;padding-left:10px;margin-top:30px;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #d8e2ea;padding:6px 8px;text-align:left}
+th{background:#e8f3f9}
+code{background:#eef3f7;padding:1px 5px;border-radius:4px}
+a{color:#0b6fa4}
+footer{margin-top:40px;border-top:1px solid #d8e2ea;padding-top:12px;color:#5a6b7a;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>地域チラシ価格ランキング Ver.20261210.1.04</h1>
+
+<h2>プログラム名</h2>
+<p>地域チラシ価格ランキング（大田原市・那須塩原市・那須町）</p>
+
+<h2>内容</h2>
+<p>栃木県の大田原市・那須塩原市・那須町にある店舗のチラシ情報を自動収集し、
+商品別に「どこが安いか」のランキングを表示するHTMLツールです。</p>
+<ul>
+<li><code>chirashi-ranking.html</code> … ランキング表示画面（完全オンライン型。<code>chirashi-data.json</code> を読み込んで表示）</li>
+<li><code>chirashi-data.json</code> … 収集済みデータ（2026-12-10収集分を同梱）</li>
+<li><code>collector/chirashi-collect.py</code> … 収集プログラム（Python。実行するとデータを最新化）</li>
+<li><code>collector/update.bat</code> / <code>collector/update.command</code> … ワンクリック更新（Windows / Mac）</li>
+<li><code>python/</code> … Windows用同梱Python（embeddable版。WindowsではPythonのインストール不要）</li>
+<li><code>tools/</code> … Windows用同梱OCRツール（tesseract＋日本語データ、pdftoppm／poppler）</li>
+<li><code>manual/</code> … マニュアル（HTML / PDF）</li>
+</ul>
+<p>収集対象は、各チェーンの<strong>公式サイトに自社掲載されているチラシ</strong>だけです。現在の対象は次の5チェーン・34店舗です。</p>
+<table>
+<tr><th>チェーン</th><th>カテゴリ</th><th>店舗数</th><th>取得元</th></tr>
+<tr><td>薬王堂</td><td>ドラッグストア</td><td>10店</td><td>公式店舗ページのチラシPDF</td></tr>
+<tr><td>業務スーパー</td><td>スーパー</td><td>3店</td><td>公式サイト月間特売PDF（東日本）</td></tr>
+<tr><td>コメリ</td><td>ホームセンター</td><td>10店</td><td>公式サイト店舗別チラシ画像（画像が小さく価格抽出不可のためリンク表示のみ）</td></tr>
+<tr><td>トライアル</td><td>スーパー</td><td>3店</td><td>公式店舗ページのチラシPDF</td></tr>
+<tr><td>クスリのアオキ</td><td>ドラッグストア</td><td>8店</td><td>公式店舗・チラシ検索のチラシPDF</td></tr>
+</table>
+<p>商品名と価格は、チラシPDFをOCR（文字認識）で読み取って抽出しています（コメリはリンク表示のみ）。収集プログラムには <code>--quick</code> オプション（最新チラシ中心・低解像度OCRで高速化）もあります。</p>
+
+<h2>権利等</h2>
+<ul>
+<li>本ツールは Snow Moon の無料ソフトウェアです。</li>
+<li>チラシの著作権は各店舗・各チェーンに帰属します。本ツールは公式サイトで公開されているチラシへのリンクと、
+OCRで読み取った価格情報の表示のみを行います。チラシ画像・PDFそのものは再配布しません。</li>
+<li>トクバイ／シュフー／クラシルチラシ等の配信プラットフォーム経由の店は、
+各サービスの規約・仕組み上の理由で自動収集の対象外にしています。</li>
+</ul>
+
+<h2>ご利用時の注意</h2>
+<ul>
+<li><strong>価格はOCRの読み取り結果です。誤読の可能性があります。</strong>
+購入前に必ず「チラシ原文」リンクから原文をご確認ください。店頭表示が優先します。</li>
+<li>商品名もOCR結果のまま表示します。同じ商品でも店により表記が異なり、
+ランキングで同一商品としてまとまらない場合があります。検索も併用してください。</li>
+<li>セール期間が終了したチラシの価格が残る場合があります。期間表示をご確認ください。</li>
+<li>データ更新（収集プログラムの実行）にはインターネット接続が必要です。
+Windowsでは同梱Pythonを使うため、Pythonのインストールは不要です。Macではシステムの <code>python3</code> を使用します。
+価格抽出（OCR）用の tesseract（日本語データ）と pdftoppm（poppler）は同梱しているため、
+Windowsでは別途インストール不要です。Macでは同梱バイナリ（Windows用）が使えないため、tesseract と poppler の別途導入が必要です。
+OCRツールが使えない環境ではチラシ情報（店名・期間・リンク）のみ更新されます。</li>
+<li>収集プログラムはアクセス間隔を3秒以上あけ、公開情報のみを取得します。
+短時間に何度も実行しないでください。</li>
+<li>収集はチェーンごとに完了次第保存されます（逐次保存）。途中で止めても（Ctrl+Cや窓を閉じる等）、
+完了したチェーン分は保存済みで、そのままランキングに使えます。未収集のチェーンは前回データが残り、
+表示画面の上部に「部分更新」とチェーン別の収集日時が表示されます。</li>
+</ul>
+
+<h2>余談</h2>
+<p>対象地域のほとんどの店は、チラシをトクバイやシュフーなどの配信サービス経由で出しており、
+公式サイトに直接チラシを載せている店は少数派でした。
+「収集できない店」タブに、店ごとの理由を正直に一覧化してあります。</p>
+
+<h2>動作確認環境</h2>
+<ul>
+<li>Android 14 タブレット / Android 15 スマートフォン / Windows 11 PC（表示画面）</li>
+<li>収集プログラム：Windowsは同梱Python（Python 3.13 embeddable版、標準ライブラリのみ）＋同梱OCRツール（tesseract 5.4.0＋日本語データ、poppler 25.07.0 の pdftoppm）／Macはシステムのpython3＋別途導入の tesseract／poppler</li>
+</ul>
+
+<h2>リンク</h2>
+<ul>
+<li>Snow Moon ホームページ：<a href="https://xsnowmoon.github.io/">https://xsnowmoon.github.io/</a></li>
+<li>TikTok：@snow.moon2025</li>
+<li>YouTube：@SnowMoon-Music（音楽）／@snow.moon2025</li>
+<li>ブログ「らぶあげ」：<a href="https://xsnowmoon.blogspot.com/">https://xsnowmoon.blogspot.com/</a></li>
+<li>GitHub：xsnowmoon</li>
+</ul>
+
+<h2>改訂履歴</h2>
+<ul>
+<li>Ver.20261210.1.04（2026-12-10）：収集の逐次保存・部分更新対応。チェーンごとに完了次第 chirashi-data.json へ保存し、途中で止めても（Ctrl+C・窓を閉じる等）完了したチェーン分が使えるように。未収集チェーンは前回データを保持し、表示画面に「部分更新」とチェーン別収集日時を表示。</li>
+<li>Ver.20261210.1.03（2026-12-10）：update.bat の文字コード修正（UTF-8からShift_JIS＋CRLF改行に変換し、Windowsで文字化けして即終了する不具合を解消）。</li>
+<li>Ver.20261210.1.02（2026-12-10）：OCRツール一式（tesseract＋日本語データ、pdftoppm／poppler）を同梱。WindowsではPythonもOCRツールもインストール不要に（Macは引き続き別途導入が必要）。</li>
+<li>Ver.20261210.1.01（2026-12-10）：Windows用同梱Pythonを追加し、Python未インストールのWindowsでも収集プログラムを実行可能に。OCR外部ツールは引き続き別途必要。</li>
+<li>Ver.20261210.1.00（2026-12-10）：初版。公式サイト掲載チラシ5チェーン34店舗の自動収集と商品別最安ランキング表示。</li>
+</ul>
+
+<footer>地域チラシ価格ランキング Ver.20261210.1.04 ｜ <a href="https://xsnowmoon.github.io/">Snow Moon</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地域チラシ価格ランキング Ver.20261210.1.04 | Snow Moon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#1c2b3a;--sub:#5a6b7a;--line:#d8e2ea;--accent:#0b6fa4;--accent2:#e8f3f9;--warn:#fff7e6;--warnline:#e8c96a;--best:#0a7d42}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:var(--ink);background:#f4f8fb}
+header{background:linear-gradient(135deg,#0b3d5c,#0b6fa4);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:22px}
+header.meta{margin-top:6px;font-size:13px;opacity:.92}
+header a{color:#cfe9f7}
+.wrap{max-width:1080px;margin:0 auto;padding:14px}
+.warn{background:var(--warn);border:1px solid var(--warnline);border-radius:8px;padding:10px 12px;font-size:13px;margin:12px 0}
+.controls{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls input[type=search]{flex:1 1 220px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.controls select{padding:9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+.controls label{font-size:13px;color:var(--sub)}
+.tabs{display:flex;gap:6px;margin:14px 0 8px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.count{font-size:13px;color:var(--sub);margin:6px 2px}
+.group{background:#fff;border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:10px 12px}
+.group h3{margin:2px 0 8px;font-size:16px}
+.group h3.n{font-size:12px;color:var(--sub);font-weight:normal}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef3f7;vertical-align:top}
+th{color:var(--sub);font-size:12px;font-weight:normal}
+td.price{font-weight:bold;white-space:nowrap;font-size:16px}
+tr.best td.price{color:var(--best)}
+.badge{display:inline-block;background:var(--best);color:#fff;border-radius:4px;font-size:11px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.tax{font-size:11px;color:var(--sub);font-weight:normal}
+.conf{font-size:11px;color:var(--sub)}
+a{color:var(--accent)}
+.flyer,.unavail{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.flyer h3,.unavail h3{margin:2px 0 8px;font-size:16px}
+.small{font-size:12px;color:var(--sub)}
+footer{padding:22px 16px 34px;text-align:center;color:var(--sub);font-size:13px}
+.hidden{display:none}
+@media(max-width:640px){td.price{font-size:15px}th.hideS,td.hideS{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>地域チラシ価格ランキング</h1>
+<div class="meta">栃木県 大田原市・那須塩原市・那須町 ｜ Ver.20261210.1.04 ｜ <a href="https://xsnowmoon.github.io/">Snow Moon</a></div>
+<div class="meta" id="updated">データ読み込み中…</div>
+<div class="meta" id="chainUpdated"></div>
+</header>
+<div class="wrap">
+<div class="warn">
+⚠ 価格は各店の<strong>公式サイト掲載チラシをOCR（文字認識）で読み取ったもの</strong>です。誤読の可能性があるため、購入前に必ずチラシ原文をご確認ください。
+トクバイ／シュフー／クラシルチラシ等の配信サービス経由の店は、規約・仕組み上の理由で自動収集の対象外です（下部「収集できない店」参照）。
+</div>
+
+<div class="controls">
+<input type="search" id="q" placeholder="商品名で検索（例：ティッシュ、洗剤、卵）">
+<select id="cat"><option value="">カテゴリ：すべて</option></select>
+<select id="city"><option value="">市町：すべて</option></select>
+<select id="chain"><option value="">店：すべて</option></select>
+<label><input type="checkbox" id="onlyMulti"> 複数店にある商品だけ</label>
+</div>
+
+<div class="tabs">
+<button id="tabRank" class="on">🏆 商品別・最安ランキング</button>
+<button id="tabList">📋 価格一覧（安い順）</button>
+<button id="tabFlyer">📰 収集したチラシ</button>
+<button id="tabUnavail">🚫 収集できない店</button>
+</div>
+<div class="count" id="count"></div>
+<div id="view"></div>
+<div id="filepick" class="hidden warn">
+データ（chirashi-data.json）を自動で読み込めませんでした。ファイルを選んでください：
+<input type="file" id="file" accept=".json,application/json">
+</div>
+</div>
+<footer>
+地域チラシ価格ランキング Ver.20261210.1.04 ｜ <a href="https://xsnowmoon.github.io/">Snow Moon</a><br>
+価格・期間は各店公式サイト掲載チラシのOCR抽出結果です。正確な内容はチラシ原文・店頭表示が優先します。
+</footer>
+
+<script>
+"use strict";
+let DATA = null;
+let tab = "rank";
+const $ = id => document.getElementById(id);
+const esc = s => String(s?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const storeById = id => (DATA.stores || []).find(s => s.id === id);
+
+function normName(s){
+return String(s||"").normalize("NFKC").toLowerCase()
+.replace(/[\s　・、。,.!！?？\-―ー~〜()（）\[\]「」『』:：;；/／\\|｜*＊#＃@＠+＋=＝<>＜＞"'’‘]/g,"");
+}
+
+function filteredItems(){
+const q = $("q").value.trim(), cat = $("cat").value, city = $("city").value,
+chain = $("chain").value;
+return (DATA.items || []).filter(it => {
+if (cat && it.category!== cat) return false;
+if (chain && it.chain!== chain) return false;
+if (city &&!(it.store_ids||[]).some(id => storeById(id)?.city === city)) return false;
+if (q &&!normName(it.product).includes(normName(q))) return false;
+return true;
+});
+}
+
+function storeNames(it){
+const names = (it.store_ids||[]).map(id => storeById(id)?.name).filter(Boolean);
+if (names.length <= 2) return names.join("、");
+return names[0] + " ほか" + (names.length-1) + "店";
+}
+
+function itemRow(it, isBest){
+return `<tr class="${isBest? "best": ""}">
+<td class="price">${Number(it.price).toLocaleString()}円${isBest? '<span class="badge">最安</span>': ""}<br><span class="tax">${esc(it.tax)}</span></td>
+<td>${esc(it.product)}<br><span class="conf">OCR信頼度：${esc(it.confidence)}／原文「${esc(it.ocr_line||"")}」</span></td>
+<td>${esc(storeNames(it))}<br><span class="small">${esc(it.chain)}・${esc(it.category)}</span></td>
+<td class="hideS">${esc(it.period||"")}<br><a href="${esc(it.flyer_url)}" target="_blank" rel="noopener">チラシ原文</a></td>
+</tr>`;
+}
+
+function renderRank(){
+const items = filteredItems();
+const groups = new Map();
+for (const it of items){
+const k = normName(it.product);
+if (!groups.has(k)) groups.set(k, []);
+groups.get(k).push(it);
+}
+let arr = [...groups.values()].map(g => g.sort((a,b) => a.price - b.price));
+if ($("onlyMulti").checked) arr = arr.filter(g => new Set(g.map(i=>i.chain)).size > 1);
+arr.sort((a,b) => (new Set(b.map(i=>i.chain)).size - new Set(a.map(i=>i.chain)).size) || (a[0].price - b[0].price));
+$("count").textContent = `商品グループ ${arr.length}件 ／ 価格項目 ${items.length}件（同じ商品名でまとめて安い順）`;
+if (!arr.length){ $("view").innerHTML = "<div class='group'>該当する価格項目がありません。</div>"; return;}
+$("view").innerHTML = arr.slice(0, 300).map(g => `
+<div class="group">
+<h3>${esc(g[0].product)} <span class="n">${g.length}件・${new Set(g.map(i=>i.chain)).size}チェーン</span></h3>
+<table><tr><th>価格</th><th>商品名（OCR）</th><th>店</th><th class="hideS">期間・原文</th></tr>
+${g.map((it,i) => itemRow(it, i===0 && g.length>1)).join("")}
+</table>
+</div>`).join("") + (arr.length > 300? `<div class="count">先頭300グループのみ表示しています。検索で絞り込んでください。</div>`: "");
+}
+
+function renderList(){
+const items = filteredItems().sort((a,b) => a.price - b.price);
+$("count").textContent = `価格項目 ${items.length}件（安い順）`;
+if (!items.length){ $("view").innerHTML = "<div class='group'>該当する価格項目がありません。</div>"; return;}
+$("view").innerHTML = `<div class="group"><table>
+<tr><th>価格</th><th>商品名（OCR）</th><th>店</th><th class="hideS">期間・原文</th></tr>
+${items.slice(0, 500).map(it => itemRow(it, false)).join("")}</table></div>`
++ (items.length > 500? `<div class="count">先頭500件のみ表示しています。検索で絞り込んでください。</div>`: "");
+}
+
+function renderFlyers(){
+const fs = DATA.flyers || [];
+$("count").textContent = `収集したチラシ ${fs.length}件`;
+$("view").innerHTML = fs.map(f => `
+<div class="flyer"><h3>${esc(f.title)}</h3>
+<div>${esc(f.chain)}（${esc(f.category)}）／期間：${esc(f.period)}／取得元：${esc(f.source)}${f.collected_at? `／収集日時：${esc(f.collected_at)}`:""}</div>
+<div class="small">対象店舗：${(f.store_ids||[]).map(id => esc(storeById(id)?.name||id)).join("、")}</div>
+${f.note? `<div class="small">※${esc(f.note)}</div>`:""}
+<div><a href="${esc(f.url)}" target="_blank" rel="noopener">チラシ原文を開く</a></div>
+</div>`).join("") || "<div class='group'>チラシがありません。</div>";
+}
+
+function renderUnavail(){
+const us = DATA.unavailable || [];
+$("count").textContent = `自動収集できないチェーン ${us.length}件（理由つき）`;
+$("view").innerHTML = `<div class="unavail"><h3>自動収集できない店と理由</h3>
+<p class="small">チラシ配信プラットフォーム（トクバイ／シュフー／クラシルチラシ等）経由の店は、各サービスの規約・仕組み上の理由で収集対象外にしています。
+公式サイト自社掲載でも、アクセスブロックやJS描画で取得できない店も含みます。</p>
+<table><tr><th>チェーン</th><th>カテゴリ</th><th>対象店舗</th><th>収集できない理由</th></tr>
+${us.map(u => `<tr><td>${esc(u.chain)}</td><td>${esc(u.category)}</td><td>${esc(u.stores)}</td><td>${esc(u.reason)}</td></tr>`).join("")}
+</table></div>`;
+}
+
+function render(){
+if (!DATA) return;
+({rank: renderRank, list: renderList, flyer: renderFlyers, unavail: renderUnavail})[tab]();
+}
+
+function setTab(t){
+tab = t;
+for (const [id, key] of [["tabRank","rank"],["tabList","list"],["tabFlyer","flyer"],["tabUnavail","unavail"]])
+$(id).classList.toggle("on", key === t);
+render();
+}
+
+function init(data){
+DATA = data;
+let upd =
+`最終更新：${data.generated_at} ／ 収集店舗 ${(data.stores||[]).length}店 ／ チラシ ${(data.flyers||[]).length}件 ／ 価格項目 ${(data.items||[]).length}件`;
+if (data.partial){
+const col = data.collection || {};
+upd += col.interrupted
+? " ／ ⚠ 部分更新（収集を途中で止めたため、未収集のチェーンは前回データです）"
+: " ／ ⚠ 部分更新（未更新のチェーンは前回データです）";
+}
+$("updated").textContent = upd;
+const cu = data.chain_updated_at || {};
+const cuparts = Object.entries(cu).filter(([,v]) => v).map(([k,v]) => `${k} ${v}`);
+$("chainUpdated").textContent = cuparts.length
+? "チェーン別収集日時：" + cuparts.join(" ／ ") : "";
+const fill = (id, vals, label) => {
+const sel = $(id);
+sel.innerHTML = `<option value="">${label}：すべて</option>` +
+vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+};
+fill("cat", [...new Set((data.stores||[]).map(s => s.category))], "カテゴリ");
+fill("city", [...new Set((data.stores||[]).map(s => s.city))], "市町");
+fill("chain", [...new Set((data.stores||[]).map(s => s.chain))], "店");
+render();
+}
+
+for (const id of ["q","cat","city","chain","onlyMulti"])
+$(id).addEventListener("input", render);
+$("tabRank").onclick = () => setTab("rank");
+$("tabList").onclick = () => setTab("list");
+$("tabFlyer").onclick = () => setTab("flyer");
+$("tabUnavail").onclick = () => setTab("unavail");
+$("file").addEventListener("change", e => {
+const f = e.target.files[0];
+if (!f) return;
+f.text().then(t => { init(JSON.parse(t)); $("filepick").classList.add("hidden");});
+});
+
+fetch("chirashi-data.json", {cache: "no-store"})
+.then(r => { if (!r.ok) throw new Error(r.status); return r.json();})
+.then(init)
+.catch(() => {
+$("updated").textContent = "データを読み込めませんでした";
+$("filepick").classList.remove("hidden");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地域チラシ価格ランキング マニュアル Ver.20261210.1.04</title>
+<style>
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#1c2b3a;line-height:1.75;margin:0;background:#f4f8fb}
+  .page{max-width:860px;margin:0 auto;background:#fff;padding:36px 42px 48px}
+  .cover{text-align:center;padding:64px 0 40px;border-bottom:3px double #0b6fa4}
+  .cover .brand{font-size:15px;letter-spacing:.35em;color:#0b6fa4}
+  .cover h1{font-size:30px;margin:14px 0 6px}
+  .cover .sub{color:#5a6b7a}
+  .cover .ver{margin-top:26px;font-size:15px}
+  h2{border-left:6px solid #0b6fa4;padding-left:10px;margin-top:38px;font-size:20px;break-after:avoid}
+  h3{margin-top:26px;font-size:16px;break-after:avoid}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}
+  th,td{border:1px solid #d8e2ea;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#e8f3f9}
+  tr{break-inside:avoid}
+  .warn{background:#fff7e6;border:1px solid #e8c96a;border-radius:8px;padding:10px 14px;margin:14px 0}
+  .note{background:#eef6fb;border:1px solid #bcd9ea;border-radius:8px;padding:10px 14px;margin:14px 0}
+  code{background:#eef3f7;padding:1px 5px;border-radius:4px;font-size:13px}
+  pre{background:#0f2733;color:#e6f2f8;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:13px;break-inside:avoid}
+  ul,ol{padding-left:1.4em}
+  .toc li{margin:3px 0}
+  footer{margin-top:48px;border-top:1px solid #d8e2ea;padding-top:14px;color:#5a6b7a;font-size:13px;text-align:center}
+  a{color:#0b6fa4}
+  @media print{body{background:#fff}.page{padding:0}h2{break-before:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="cover">
+  <div class="brand">S N O W &nbsp; M O O N</div>
+  <h1>地域チラシ価格ランキング</h1>
+  <div class="sub">大田原市・那須塩原市・那須町 ― 公式サイト掲載チラシの自動収集と商品別最安ランキング</div>
+  <div class="ver">マニュアル<br>Ver.20261210.1.04<br>2026年12月10日</div>
+</div>
+
+<h2>目次</h2>
+<ol class="toc">
+  <li>このツールについて</li>
+  <li>表示画面の使い方</li>
+  <li>データの更新方法（収集プログラム）</li>
+  <li>収集の仕組み（チェーン別の取得方法）</li>
+  <li>価格抽出の方法と精度の限界</li>
+  <li>自動収集できない店と理由</li>
+  <li>トラブルシューティング</li>
+  <li>改訂履歴</li>
+</ol>
+
+<h2>1. このツールについて</h2>
+<p>「地域チラシ価格ランキング」は、栃木県の大田原市・那須塩原市・那須町にある店舗のチラシ情報を自動収集し、
+商品別に「どこが安いか」のランキングを表示するHTMLツールです。</p>
+<p>収集対象は、各チェーンの<strong>公式サイトに自社掲載されているチラシ</strong>のみです。
+現在の対象は、薬王堂（10店）・業務スーパー（3店）・コメリ（10店）・トライアル（3店）・クスリのアオキ（8店）の
+5チェーン34店舗です。商品名と価格は、チラシPDFをOCR（文字認識）で読み取って抽出しています。
+コメリは公式チラシ画像が小さく価格抽出ができないため、チラシ情報と原文リンクの表示のみです。</p>
+<div class="warn"><strong>最初にお読みください。</strong>
+価格はOCRの読み取り結果であり、誤読の可能性があります。購入前に必ずチラシ原文をご確認ください。
+また、対象地域の多くの店はチラシ配信サービス（トクバイ／シュフー／クラシルチラシ等）経由でチラシを出しており、
+それらの店は規約・仕組み上の理由で自動収集の対象外です。対象外の店と理由は第6章に一覧化しています。</div>
+
+<h2>2. 表示画面の使い方</h2>
+<p><code>chirashi-ranking.html</code> をブラウザで開くと、同じ場所にある <code>chirashi-data.json</code> を読み込んで表示します。
+Webサーバーに置く場合は、HTMLとJSONを同じフォルダに置いてください（完全オンライン型）。
+ローカルファイルとして開いてJSONを自動で読めない場合は、画面の案内からJSONファイルを選んでください。</p>
+<h3>2.1 商品別・最安ランキング</h3>
+<p>同じ商品名（表記ゆれを正規化したもの）で価格項目をまとめ、安い順に並べます。
+複数店にある商品は「最安」バッジが付きます。「複数店にある商品だけ」にチェックすると、
+2チェーン以上で見つかった商品だけに絞れます。</p>
+<h3>2.2 価格一覧（安い順）</h3>
+<p>収集した全価格項目を価格の安い順に一覧表示します。</p>
+<h3>2.3 検索と絞り込み</h3>
+<ul>
+  <li>商品名検索：商品名の一部（例「ティッシュ」「洗剤」）で絞り込みます。OCR結果の表記のまま検索するため、
+      見つからない場合は短い言葉で試してください。</li>
+  <li>カテゴリ／市町／店のプルダウンで絞り込めます。</li>
+</ul>
+<h3>2.4 収集したチラシ／収集できない店</h3>
+<p>「収集したチラシ」タブでは、取得したチラシのタイトル・期間・対象店舗と原文リンクを確認できます。
+「収集できない店」タブでは、自動収集の対象外になったチェーンと理由を一覧表示します。</p>
+<p>各価格項目には「OCR信頼度」と「原文」（OCRが読み取った行そのもの）を併記しています。
+信頼度は、税込表記と商品名の読み取り状態から機械的に付けた目安です。</p>
+
+<h2>3. データの更新方法（収集プログラム）</h2>
+<p>同梱の <code>chirashi-data.json</code> は2026年12月10日の収集結果です。最新化するには収集プログラムを実行します。</p>
+<h3>3.1 ワンクリック更新</h3>
+<ul>
+  <li>Windows：<code>collector/update.bat</code> をダブルクリック（同梱Pythonを使うため、Pythonのインストールは不要です）</li>
+  <li>Mac：<code>collector/update.command</code> をダブルクリック（システムの <code>python3</code> を使用します）</li>
+</ul>
+<h3>3.2 手動実行</h3>
+<pre>Windows: python\python.exe collector\chirashi-collect.py
+Mac:     python3 collector/chirashi-collect.py
+         python3 collector/chirashi-collect.py --quick  # 最新チラシ中心・低解像度OCRで高速化（価格項目は少なめ）</pre>
+<p>収集プログラムはPythonの標準ライブラリのみで動作します。Windows版にはPython（embeddable版）を同梱しているため、
+Pythonを別途インストールする必要はありません。Macではシステムの <code>python3</code> を使用します。
+価格抽出（OCR）には <strong>tesseract</strong>（日本語データ <code>jpn</code>／<code>jpn_vert</code>）と
+<strong>pdftoppm</strong>（poppler）を使います。Windows用バイナリ一式を <code>tools/</code> フォルダに同梱しているため、
+<strong>Windowsでは別途インストール不要</strong>です（収集プログラムが同梱ツールを優先して使います）。
+同梱ツールが使えない場合はシステムにインストールされた tesseract／pdftoppm に自動で切り替わり、
+どちらも無い環境では、チラシ情報（店名・期間・原文リンク）のみが更新され、価格項目は空になります。</p>
+<ul>
+  <li>Macでは同梱バイナリ（Windows用）が使えないため、別途導入が必要です：
+      <code>brew install tesseract tesseract-lang poppler</code></li>
+  <li>Linuxでの導入例：<code>apt install tesseract-ocr tesseract-ocr-jpn poppler-utils</code></li>
+  <li>同梱物の出典・バージョン・ライセンスは <code>tools/同梱ツールについて.txt</code> をご覧ください
+      （tesseract／日本語データ：Apache License 2.0、poppler：GPL）。
+      なお poppler 公式ビルドは Microsoft Visual C++ ランタイム（MSVCP140.dll）を必要とします
+      （多くのWindows 11 PCには入っています）。無い環境では同梱pdftoppmが起動できず、
+      自動でシステムのpdftoppm、無ければチラシ情報のみの更新に切り替わります。</li>
+</ul>
+<div class="note">収集プログラムはアクセス間隔を3秒以上あけ、各チェーン公式サイトの公開情報のみを取得します。
+短時間に何度も実行しないでください。取得したチラシPDF・画像は <code>collector/cache/</code> に保存されます（再配布はしないでください）。</div>
+
+<h3>3.3 途中で止めた場合（逐次保存・部分更新）</h3>
+<p>収集はチェーン（薬王堂→業務スーパー→コメリ→トライアル→クスリのアオキの順）ごとに、
+完了した時点で <code>chirashi-data.json</code> へ保存されます（逐次保存）。
+そのため、収集の途中で止めても、<strong>完了したチェーン分は保存済みで、そのままランキングに使えます</strong>。</p>
+<ul>
+  <li><strong>Ctrl+C で止めた場合</strong>：その時点までの分を保存して「途中まで保存しました」と表示し、正常に終了します。</li>
+  <li><strong>窓を閉じる等で強制終了した場合</strong>：直近に完了したチェーンまでの保存分が残ります
+      （収集中だったチェーンの分は、前回データのままです）。
+      保存は一時ファイル経由で行うため、書き込み途中で止めてもデータファイルは壊れません。</li>
+  <li><strong>未収集のチェーン</strong>は前回収集したデータがそのまま残ります（部分更新）。
+      表示画面の上部に「⚠ 部分更新」と表示され、チェーン別の収集日時も表示されるので、
+      どの店が最新でどの店が前回分かを確認できます。「収集したチラシ」タブでも各チラシの収集日時を確認できます。</li>
+  <li>あるチェーンの収集に失敗した場合（チラシが1件も取れない等）も、そのチェーンは前回データを保持して
+      次のチェーンへ進みます。</li>
+  <li>続きを最新化したい場合は、もう一度収集プログラムを実行してください（最初から全チェーンを収集し直します）。</li>
+</ul>
+
+<h2>4. 収集の仕組み（チェーン別の取得方法）</h2>
+<table>
+<tr><th>チェーン</th><th>取得元（公式サイト）</th><th>形式</th><th>備考</th></tr>
+<tr><td>薬王堂</td><td>各店舗ページ（yakuodo.co.jp/shop/）掲載のチラシPDF</td><td>PDF（画像）</td>
+    <td>店舗共通のPDFは重複排除し、対象店舗をまとめて表示。新しい順に最大4件</td></tr>
+<tr><td>業務スーパー</td><td>公式サイト月間特売ページ（gyomusuper.jp/bargain/）の東日本エリアPDF</td><td>PDF（画像・A1判）</td>
+    <td>月間特売と爆弾価格の2種。エリア共通チラシのため対象3店共通</td></tr>
+<tr><td>コメリ</td><td>公式サイト店舗別チラシデータ（komeri.com）からチラシ画像</td><td>JPG画像</td>
+    <td>画像が小さく（427×600）価格をOCR抽出できないため、チラシ情報と原文リンクの表示のみ。期間終了チラシは除外</td></tr>
+<tr><td>トライアル</td><td>公式店舗ページ（trial-net.co.jp/shops/）掲載のチラシPDF</td><td>PDF（画像）</td>
+    <td>店舗ごとに新しい順に最大3件（--quick時は2件）</td></tr>
+<tr><td>クスリのアオキ</td><td>公式店舗・チラシ検索（kusuri-aoki-shop-info.com）のチラシPDF</td><td>PDF（画像）</td>
+    <td>検索結果データ内のチラシPDFリンクを取得。同一PDFは重複排除</td></tr>
+</table>
+<p>いずれも、公式サイトで一般公開されているページ・ファイルを取得する方式です。
+ログインが必要な情報、配信プラットフォーム（トクバイ／シュフー／クラシルチラシ／LINEチラシ等）のデータ、
+アクセスブロックの回避は行っていません。</p>
+
+<h2>5. 価格抽出の方法と精度の限界</h2>
+<h3>5.1 方法</h3>
+<ol>
+  <li>チラシPDFは pdftoppm で200dpiの画像に変換します（コメリの画像はそのまま、必要に応じて拡大）。</li>
+  <li>tesseract（日本語、レイアウト解析モード）でOCRし、行単位にテキストを復元します。</li>
+  <li>「税込○○円」「○○円」形式の価格パターンを検出し、同じ行の価格より前の部分、
+      または直前の行を商品名候補として対応付けます。</li>
+  <li>価格が10円未満・100万円以上のもの、日本語を含まない商品名候補は除外します。</li>
+</ol>
+<h3>5.2 精度の限界（正直な注意）</h3>
+<ul>
+  <li>チラシは装飾文字・写真・色地が多く、OCRの誤読が起こります。数字の読み違い（例：1と7、3と8）もあり得ます。</li>
+  <li>商品名と価格の対応付けは行単位の近接による推定です。隣の商品の名前を拾う場合があります。</li>
+  <li>「各○○円」「100g当り○○円」などの単位表記は、価格のみ抽出し単位は原文表示に残ります。</li>
+  <li>税込・税別の区別はOCRで読めた場合のみ表示し、読めない場合は「不明」とします。</li>
+  <li>抽出できなかった商品（価格が画像として埋め込まれ読めない等）は表示されません。
+      「載っていない＝売っていない」ではありません。</li>
+</ul>
+<p>このため本ツールの価格は「チラシ原文を確認するための索引」としてお使いください。</p>
+
+<h2>6. 自動収集できない店と理由</h2>
+<p>2026年12月10日の調査時点で、対象3市町にある主なチェーンのうち自動収集できないものは次のとおりです。
+表示画面の「収集できない店」タブにも同じ一覧を表示します。</p>
+<table>
+<tr><th>チェーン</th><th>カテゴリ</th><th>理由</th></tr>
+<tr><td>ヨークベニマル</td><td>スーパー</td><td>公式チラシサイトが自動アクセスを403でブロック。他はトクバイ掲載</td></tr>
+<tr><td>たいらや</td><td>スーパー</td><td>トクバイ／クラシル／チラシプラス掲載で公式から静的取得不可</td></tr>
+<tr><td>リオン・ドール／ダイユー</td><td>スーパー</td><td>公式サイトのチラシはクラシルチラシへのリンク（ダイユー旧公式PDFはリンク切れ）</td></tr>
+<tr><td>ベイシア</td><td>スーパー</td><td>シュフー（公式連携）／トクバイ／クラシル掲載</td></tr>
+<tr><td>スーパーオータニ等</td><td>スーパー</td><td>公式チラシはグループAPI経由のJS表示で静的取得不可</td></tr>
+<tr><td>生鮮市場TOP</td><td>スーパー</td><td>公式サイトのチラシ導線はシュフー／トクバイへのリンク</td></tr>
+<tr><td>カワチ薬品</td><td>ドラッグストア</td><td>シュフー／トクバイ掲載、公式サイトにチラシ掲載なし</td></tr>
+<tr><td>ウエルシア</td><td>ドラッグストア</td><td>公式デジタルチラシはLINEチラシ埋め込み、他はシュフー／トクバイ</td></tr>
+<tr><td>サンドラッグ</td><td>ドラッグストア</td><td>シュフー／トクバイ／チラシプラス掲載</td></tr>
+<tr><td>ツルハドラッグ</td><td>ドラッグストア</td><td>公式店舗ページからシュフーへのリンク</td></tr>
+<tr><td>クスリのコスモス</td><td>ドラッグストア</td><td>シュフー掲載のみ、公式サイトにチラシ掲載なし</td></tr>
+<tr><td>マツモトキヨシ</td><td>ドラッグストア</td><td>公式チラシページが自動アクセスを403でブロック</td></tr>
+<tr><td>カインズ</td><td>ホームセンター</td><td>シュフー掲載中心、公式店舗ページにチラシ掲載なし</td></tr>
+<tr><td>スーパービバホーム</td><td>ホームセンター</td><td>公式チラシページはクラシルチラシへのリンク</td></tr>
+<tr><td>ダイユーエイト</td><td>ホームセンター</td><td>トクバイ／クラシル掲載、公式チラシページを特定できず</td></tr>
+<tr><td>しまむら／アベイル／バースデイ</td><td>衣料</td><td>公式チラシPDFはあるがサイトが自動アクセスを403でブロック</td></tr>
+<tr><td>西松屋／ユニクロ</td><td>衣料</td><td>デジタルチラシがJS描画で静的取得不可（全国共通）</td></tr>
+<tr><td>GU</td><td>衣料</td><td>チラシ公開を確認できず</td></tr>
+<tr><td>ケーズデンキ</td><td>家電</td><td>公式サイトに検証環境から接続できず、シュフー／トクバイにも掲載</td></tr>
+<tr><td>ヤマダデンキ</td><td>家電</td><td>トクバイ掲載中心</td></tr>
+<tr><td>ドン・キホーテ</td><td>その他</td><td>公式WEBチラシはシュフー埋め込み表示</td></tr>
+<tr><td>ダイソー／セリア</td><td>その他</td><td>チラシ未公開</td></tr>
+<tr><td>カスミ／スギ薬局／DCM／ジョイフル本田／エディオン／ノジマ／パシオス</td><td>その他</td><td>対象3市町に店舗なし</td></tr>
+</table>
+
+<h2>7. トラブルシューティング</h2>
+<table>
+<tr><th>症状</th><th>対処</th></tr>
+<tr><td>画面に「データを読み込めませんでした」</td>
+    <td>HTMLと同じフォルダに <code>chirashi-data.json</code> があるか確認。ローカルで開く場合はファイル選択でJSONを指定</td></tr>
+<tr><td>価格項目が0件</td>
+    <td>OCRツールが使えていない可能性。Windowsでは <code>tools/</code> フォルダが展開されているか、Macでは第3章の導入方法を確認</td></tr>
+<tr><td>収集プログラムが途中で止まる／途中で止めたい</td>
+    <td>アクセス間隔3秒＋OCR処理のため、全体で数分〜十数分かかります。Ctrl+Cで止めても、
+    完了したチェーン分は保存済みでランキングに使えます（第3.3節参照）</td></tr>
+<tr><td>画面上部に「部分更新」と出る</td>
+    <td>前回の収集が途中停止・一部失敗した状態です。未更新のチェーンは前回データが表示されています。
+    チェーン別収集日時を確認し、必要なら収集プログラムを再実行してください</td></tr>
+<tr><td>価格が原文と違う</td>
+    <td>OCR誤読です。チラシ原文リンクでご確認ください（仕様上の限界です）</td></tr>
+<tr><td>目当ての店が出てこない</td>
+    <td>「収集できない店」タブを確認。配信サービス経由の店は対象外です</td></tr>
+</table>
+
+<h2>8. 改訂履歴</h2>
+<table>
+<tr><th>バージョン</th><th>日付</th><th>内容</th></tr>
+<tr><td>Ver.20261210.1.04</td><td>2026-12-10</td>
+    <td>収集の逐次保存・部分更新対応。チェーンごとに完了次第 chirashi-data.json へ保存し、途中で止めても（Ctrl+C・窓を閉じる等）完了したチェーン分が使えるように。未収集チェーンは前回データを保持し、表示画面に「部分更新」とチェーン別収集日時を表示。</td></tr>
+<tr><td>Ver.20261210.1.03</td><td>2026-12-10</td>
+    <td>update.bat の文字コード修正（UTF-8からShift_JIS＋CRLF改行に変換し、
+    Windowsで文字化けして即終了する不具合を解消）</td></tr>
+<tr><td>Ver.20261210.1.02</td><td>2026-12-10</td>
+    <td>OCRツール一式（tesseract 5.4.0＋日本語データ jpn／jpn_vert、poppler 25.07.0 の pdftoppm）を同梱。
+    WindowsではPythonもOCRツールもインストール不要に。Macは引き続き別途導入が必要</td></tr>
+<tr><td>Ver.20261210.1.01</td><td>2026-12-10</td>
+    <td>Windows用同梱Pythonを追加。Python未インストールのWindowsでも収集プログラムを実行可能に。
+    OCR外部ツール（tesseract／pdftoppm）は引き続き別途必要</td></tr>
+<tr><td>Ver.20261210.1.00</td><td>2026-12-10</td>
+    <td>初版。公式サイト掲載チラシ5チェーン34店舗の自動収集（Python＋OCR）と商品別最安ランキング表示。
+    収集できない店の一覧と理由を明記</td></tr>
+</table>
+
+<footer>
+地域チラシ価格ランキング Ver.20261210.1.04 ｜ <a href="https://xsnowmoon.github.io/">Snow Moon</a><br>
+チラシの著作権は各店舗・各チェーンに帰属します。価格・期間は公式サイト掲載チラシのOCR抽出結果であり、店頭表示が優先します。
+</footer>
+</div>
+</body>
+</html>
