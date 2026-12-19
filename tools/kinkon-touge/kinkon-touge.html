@@ -5,37 +5,55 @@
 ====================================================================
 ■ このゲームについて
   峠を走る疑似3Dレース（ゴミゲーNo.3）。学校のチャイム
-  （キンコン）がモチーフで、走行中にチャイムや実況テロップが
-  入る。単体HTML・外部ファイルなし。状態：終了（保管）。
+  （キンコン）がモチーフで、走行中にチャイムが入る。単体HTML・外部ファイルなし。状態：終了（保管）。
 
 ■ ファイルの地図（3部作共通のエンジン）
   1) <head> の CSS …… 画面、計器、テロップの見た目。
   2) <body> ………… Canvas、速度やタイムの表示、実況テロップ。
-  3) <script> ……… 音（チャイム・BGM）→ コース生成（addRoad で
-     区間をつなぐ）→ レース状態 → update（走行と判定）→
+  3) <script> ……… 音（チャイム・BGM）→ コース生成（地図トレースから
+     カーブを生成）→ レース状態 → update（走行と判定）→
      project / polygon による疑似3D描画。
   ※「暴走族撃沈！」「煽り運転撃沈！」と骨格は同じで、テーマと
     テロップ、登場車両が違う。
 
 ■ 変更ポイント
-  ・コース ……………… addRoad(入り, 直線, 出, カーブ, 高さ) の
-    並び。ここを足し引きするとコースが変わる。
+  ・コース ……………… MAP_TRACE（コース図のトレース点列）。
+    ここを変えるとコース形状とミニマップが一緒に変わる。
   ・最高速 ……………… MAX_SPEED と kmh() の換算（186km/h表示）。
   ・実況テロップ ……… setCaption() に渡している文章。
   ・チャイムやBGM …… chime() / bgmStart() の音の並び。
 
 ■ 版について
-  Ver.20261127.1.2（2026-11-27）… 解説コメント追加（動作の変更なし）。
+  Ver.20261219.2.00（2026-12-19）… 超リアル・超高画質化（1440x810描画、
+  メーター回り・車・道路・夜景を全面描き直し。操作・ゲーム性は従来どおり）。
+  Ver.20261219.2.01（2026-12-19）… メーターを参考デザインに変更（中央に白文字盤
+  タコメーター、左に黒文字盤スピードメーター、右にBRAKE／ACCELの2連小メーター）。
+  Ver.20261219.2.02（2026-12-19）… コースを全長7552m・4区間の下り峠
+  レイアウトに全面変更（コース図の形をトレースして生成、下り勾配で
+  速度が乗る）。右下にコース図そのままのミニマップを追加し、赤い点で
+  現在地が動く（走破区間・チェックポイント3か所表示）。
+  Ver.20261219.2.03（2026-12-19）… 「大きく流れた」等の余計な演出表示
+  （走行中の実況テロップ、画面中央の大きな文字、画面の揺れ）を削除。
+  速度・タイム・区間・水残量など必要な情報表示はそのまま。
+  Ver.20261219.2.04（2026-12-19）… ドリフト・スピン時に車両や視界が
+  大きく傾く演出を削除。傾きは自然な範囲の小さな動きだけにした。
+  Ver.20261219.2.05（2026-12-19）… ゴール時に結果パネルを画面中央へ
+  大きく表示（タイム・称号・区間タイム・歴代ランキング10位まで。
+  今回の順位をハイライト）。歴代タイムレコードは端末に記憶する。
+  Ver.20261219.2.06（2026-12-19）… BGMを音楽ファイルなしのWeb Audio
+  合成で全面作り直し（和音パッド・オクターブベース・ドラム・
+  メロディ＋リバーブ／ディレイ。ビープ音ではなく楽曲として鳴る）。
+  効果音も角を丸めて聞きやすくした。
 ====================================================================
 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>キンコン峠ドリフト Ver.20261127.1.2</title>
+<title>キンコン峠ドリフト Ver.20261219.2.06</title>
 <style>
   html, body { margin:0; padding:0; }
-  body { background:#14181e; color:#e8ecf1; font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  body { background:radial-gradient(1200px 600px at 50% -10%,#24344d 0%,#14181e 55%,#0a0d12 100%); color:#e8ecf1; font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     padding:10px; box-sizing:border-box; }
   #wrap { max-width:min(760px, max(300px, calc((100vh - 460px) * 1.778))); width:96vw; margin:0 auto; }
   header { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
@@ -48,7 +66,7 @@
   button:active { transform:translateY(1px); }
   button.small { min-height:40px; min-width:40px; font-size:13px; padding:6px 10px; }
   canvas { width:100%; height:auto; display:block; background:#050914; border:3px solid #4a6076;
-    border-radius:8px; touch-action:none; box-sizing:border-box; }
+    border-radius:8px; box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.05),0 0 34px rgba(70,120,200,.18); touch-action:none; box-sizing:border-box; }
   #info { margin-top:8px; font-size:15px; background:#20242c; border-radius:8px; padding:8px 12px; }
   #caption { margin-top:8px; font-size:15px; min-height:42px; background:#20242c; border-radius:8px;
     padding:8px 12px; white-space:pre-line; }
@@ -73,13 +91,14 @@
 <div id="wrap">
   <header>
     <h1>🏔️ キンコン峠ドリフト 🌙</h1>
-    <span class="ver">Ver.20261127.1.2 / Snow Moon</span>
+    <span class="ver">Ver.20261219.2.06 / Snow Moon</span>
     <span class="sp">
+      <button class="small" id="viewBtn">🚗 車両視点</button>
       <button class="small" id="muteBtn">🔊 音ON</button>
     </span>
   </header>
 
-  <canvas id="cv" width="480" height="270"></canvas>
+  <canvas id="cv" width="1440" height="810"></canvas>
   <div id="info">―</div>
   <div id="caption"></div>
 
@@ -100,9 +119,13 @@
   </div>
 
   <div class="hint">遊び方：夜の峠を下り切るタイムアタック。STARTで発車（3・2・1・GO）。<br>
-  操作：十字キー左右＝ハンドル ／ A＝アクセル ／ B・十字キー下＝ブレーキ ／ START＝開始・ポーズ ／ RESET＝更新。キーボード：←→・Z（A）・X（B）・Enter（START）でもOK。<br>
-  コーナーで速度を出してハンドルを切るとドリフト！ 長く流すほどドリフト点が増えますが、流し過ぎるとスピンします（DRIFT表示が赤くなったら警告）。路肩は減速、ガードレールに当たると大きく減速。一般車も走っているので追い越しボーナスを狙おう。<br>
-  ※100km/hを超えると懐かしの速度警報「キンコン♪」が鳴ります。</div>
+  操作：十字キー左右＝ハンドル ／ A＝アクセル ／ B・十字キー下＝ブレーキ ／ START＝開始・ポーズ ／ RESET＝更新。キーボード：←→・Z（A）・X（B）・Enter（START）・C（視点切替）でもOK。<br>
+  コース：全長7552m・4区間の下り峠道。連続ヘアピンと高速区間があり、下り勾配で速度が乗ります。画面右下のミニマップ（コース図）で赤い点が現在地を示します。区間の境目にチェックポイントが3か所あります。<br>
+  溝落とし：カーブ内側の側溝にタイヤを落とすとグリップが増して速く曲がれます。慣性ドリフト：高速で逆に切ってから切り返す／ブレーキを踏みながら切ると深くドリフトできます（点数1.5倍）。<br>
+  車内は右ハンドルで、紙コップは中央のセンターコンソールに置いてあります。急なハンドル・加減速で水が揺れてこぼれます。こぼさずゴールでボーナス！<br>
+  コーナーで速度を出してハンドルを切るとドリフト！ 長く流すほどドリフト点が増えますが、流し過ぎると速度が落ちます（DRIFT表示が赤くなったら警告。カウンターで立て直せます）。路肩は減速、ガードレールに当たると大きく減速。一般車も走っているので追い越しボーナスを狙おう。<br>
+  ゴールすると結果パネルが大きく表示されます（タイム・称号・区間タイム・歴代ランキング10位まで。今回の順位が光ります）。歴代タイムレコードはこの端末に記憶されます。<br>
+  ※100km/hを超えると懐かしの速度警報「キンコン♪」が鳴ります。BGMは音楽ファイルなしで、その場で合成して演奏しています（右上の音ON／OFFで切替）。</div>
 </div>
 
 <script>
@@ -112,45 +135,277 @@
    疑似3Dの峠道を運転席視点で下る。100km超えでキンコン警報。
    ================================================================ */
 var VW = 480, VH = 270;
+var RSCALE = 3; /* 1440x810 高解像度描画 */
 var cv = document.getElementById("cv");
 var ctx = cv.getContext("2d");
 var info = document.getElementById("info");
 
-/* ===== 音（WebAudio・ビープ） ===== */
+/* ===== 音（Web Audio合成・音楽ファイルなし） =====
+   BGMは楽曲としてその場で合成演奏する：和音パッド＋オクターブ
+   ベース＋ドラム（キック／スネア／ハット）＋メロディ（プラック）
+   ＋リバーブ／ディレイの空間系。効果音は別バスで鳴らし、
+   マスターのコンプレッサーで音量の暴れを抑える。 */
 var AC = null, muted = false;
+var masterGain = null, bgmBus = null, sfxBus = null;
+var revSend = null, dlySend = null, noiseBuf = null, analyser = null;
+function makeImpulse(dur, decay){
+  var rate = AC.sampleRate, len = Math.floor(rate * dur);
+  var buf = AC.createBuffer(2, len, rate);
+  for(var ch = 0; ch < 2; ch++){
+    var d = buf.getChannelData(ch);
+    for(var n = 0; n < len; n++)
+      d[n] = (Math.random() * 2 - 1) * Math.pow(1 - n / len, decay);
+  }
+  return buf;
+}
 function audioInit(){
-  if(!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } }
+  if(!AC){
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e){ AC = null; }
+    if(AC){
+      /* マスター：ゲイン→アナライザ→コンプレッサー→出力 */
+      masterGain = AC.createGain();
+      masterGain.gain.value = muted ? 0 : 0.9;
+      analyser = AC.createAnalyser(); analyser.fftSize = 512;
+      var comp = AC.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 18;
+      comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
+      masterGain.connect(analyser); analyser.connect(comp); comp.connect(AC.destination);
+      bgmBus = AC.createGain(); bgmBus.gain.value = 0.8; bgmBus.connect(masterGain);
+      sfxBus = AC.createGain(); sfxBus.gain.value = 1.0; sfxBus.connect(masterGain);
+      /* リバーブ（生成した残響） */
+      var conv = AC.createConvolver(); conv.buffer = makeImpulse(1.9, 2.6);
+      var revGain = AC.createGain(); revGain.gain.value = 0.5;
+      revSend = AC.createGain(); revSend.gain.value = 1.0;
+      revSend.connect(conv); conv.connect(revGain); revGain.connect(bgmBus);
+      /* ディレイ（付点8分・フィードバック付き） */
+      var dly = AC.createDelay(1.0); dly.delayTime.value = 60 / 148 * 0.75;
+      var fb = AC.createGain(); fb.gain.value = 0.34;
+      var fbFilt = AC.createBiquadFilter(); fbFilt.type = "lowpass"; fbFilt.frequency.value = 2600;
+      var dlyGain = AC.createGain(); dlyGain.gain.value = 0.30;
+      dlySend = AC.createGain(); dlySend.gain.value = 1.0;
+      dlySend.connect(dly); dly.connect(fbFilt); fbFilt.connect(fb); fb.connect(dly);
+      dly.connect(dlyGain); dlyGain.connect(bgmBus);
+      /* ノイズ（ドラム用） */
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+      var nd = noiseBuf.getChannelData(0);
+      for(var n2 = 0; n2 < nd.length; n2++) nd[n2] = Math.random() * 2 - 1;
+    }
+  }
   if(AC && AC.state === "suspended") AC.resume();
 }
+function setMuted(m){
+  muted = m;
+  if(AC && masterGain)
+    masterGain.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.03);
+}
+/* 効果音：角を丸めた短い音（チャイム・警告・ファンファーレ等） */
 function beep(freq, dur, type, vol, delay, slideTo){
   if(!AC || muted) return;
   var t = AC.currentTime + (delay || 0);
   var o = AC.createOscillator(), g = AC.createGain();
+  var f = AC.createBiquadFilter();
+  f.type = "lowpass"; f.frequency.value = (type === "sine") ? 9000 : 5200;
   o.type = type || "square";
   o.frequency.setValueAtTime(freq, t);
   if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
-  g.gain.setValueAtTime(vol || 0.05, t);
+  var v = vol || 0.05;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.006);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AC.destination);
+  o.connect(f); f.connect(g); g.connect(sfxBus || AC.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
-/* 速度警報キンコン：2音を交互に */
+/* 速度警報キンコン：倍音を重ねた鐘のような2音 */
 function chime(hi){
-  beep(hi ? 1568 : 1175, 0.16, "sine", 0.055);
+  var f0 = hi ? 1568 : 1175;
+  beep(f0, 0.22, "sine", 0.055);
+  beep(f0 * 2, 0.12, "sine", 0.016);
+  beep(f0 * 3, 0.06, "sine", 0.006);
 }
-/* BGM：ユーロビート風ベースライン */
-var BASS = [110,0,110,0, 131,0,110,0, 98,0,98,0, 165,0,147,0,
-            110,0,110,0, 131,0,110,0, 196,0,165,0, 147,0,131,0];
-var bgmTimer = null, bgmStep = 0;
+/* ===== BGM：ユーロビート風の楽曲を合成演奏（8小節ループ） =====
+   コード進行 Am→F→C→G→Am→F→Dm→E（Aマイナー）。 */
+var BGM_BPM = 148;
+var BGM_STEP = 60 / BGM_BPM / 4; /* 16分音符 */
+var CHORDS = [
+  { root: 45, pad: [57, 60, 64] }, /* Am */
+  { root: 41, pad: [53, 57, 60] }, /* F  */
+  { root: 48, pad: [55, 60, 64] }, /* C  */
+  { root: 43, pad: [55, 59, 62] }, /* G  */
+  { root: 45, pad: [57, 60, 64] }, /* Am */
+  { root: 41, pad: [53, 57, 60] }, /* F  */
+  { root: 50, pad: [57, 62, 65] }, /* Dm */
+  { root: 40, pad: [56, 59, 64] }  /* E  */
+];
+/* メロディ（8小節×16ステップ、0＝休符、数字はMIDIノート） */
+var MELODY = [
+  69,0,72,0, 76,0,74,0, 72,0,71,0, 69,0,0,0,
+  69,0,72,0, 77,0,76,0, 74,0,72,0, 69,0,0,0,
+  67,0,72,0, 76,0,79,0, 76,0,74,0, 72,0,0,0,
+  74,0,71,0, 67,0,71,0, 74,0,76,0, 74,0,0,0,
+  76,0,0,74, 72,0,71,0, 69,0,72,0, 76,0,0,0,
+  77,0,76,0, 74,0,72,0, 74,0,76,0, 77,0,0,0,
+  77,0,81,0, 79,0,77,0, 76,0,74,0, 77,0,0,0,
+  68,0,71,0, 76,0,74,0, 71,0,68,0, 71,0,0,0
+];
+function mf(midi){ return 440 * Math.pow(2, (midi - 69) / 12); }
+function envGain(t, peak, attack, dur){
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  return g;
+}
+function noiseSrc(t, dur){
+  var src = AC.createBufferSource();
+  src.buffer = noiseBuf; src.loop = true;
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  return src;
+}
+function kick(t, vol){
+  var o = AC.createOscillator(), g = envGain(t, vol, 0.002, 0.16);
+  o.type = "sine";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+  o.connect(g); g.connect(bgmBus); o.start(t); o.stop(t + 0.2);
+}
+function snare(t, vol){
+  var n = noiseSrc(t, 0.16);
+  var bp = AC.createBiquadFilter(); bp.type = "bandpass";
+  bp.frequency.value = 1900; bp.Q.value = 0.7;
+  var g = envGain(t, vol, 0.001, 0.15);
+  n.connect(bp); bp.connect(g); g.connect(bgmBus); g.connect(revSend);
+  var o = AC.createOscillator(), g2 = envGain(t, vol * 0.5, 0.001, 0.08);
+  o.type = "triangle"; o.frequency.value = 195;
+  o.connect(g2); g2.connect(bgmBus); o.start(t); o.stop(t + 0.1);
+}
+function hat(t, open, vol){
+  var n = noiseSrc(t, open ? 0.3 : 0.06);
+  var hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7600;
+  var g = envGain(t, vol, 0.001, open ? 0.28 : 0.045);
+  n.connect(hp); hp.connect(g); g.connect(bgmBus);
+}
+function bassNote(t, midi, dur, vol){
+  var f = AC.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 4;
+  f.frequency.setValueAtTime(950, t);
+  f.frequency.exponentialRampToValueAtTime(280, t + dur);
+  var g = envGain(t, vol, 0.004, dur);
+  var o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(midi);
+  var sub = AC.createOscillator(); sub.type = "sine"; sub.frequency.value = mf(midi - 12);
+  var sg = AC.createGain(); sg.gain.value = 0.7;
+  o.connect(f); sub.connect(sg); sg.connect(f);
+  f.connect(g); g.connect(bgmBus);
+  o.start(t); o.stop(t + dur + 0.03); sub.start(t); sub.stop(t + dur + 0.03);
+}
+function padChord(t, midis, dur, vol){
+  var f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1500;
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.45);
+  g.gain.setValueAtTime(vol, t + Math.max(0.46, dur - 0.35));
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  f.connect(g); g.connect(bgmBus); g.connect(revSend);
+  midis.forEach(function(m){
+    [-7, 7].forEach(function(det){
+      var o = AC.createOscillator(); o.type = "sawtooth";
+      o.frequency.value = mf(m); o.detune.value = det;
+      o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    });
+    var tri = AC.createOscillator(); tri.type = "triangle"; tri.frequency.value = mf(m);
+    tri.connect(f); tri.start(t); tri.stop(t + dur + 0.05);
+  });
+}
+function stab(t, midis, vol){
+  var f = AC.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 2;
+  f.frequency.setValueAtTime(3400, t);
+  f.frequency.exponentialRampToValueAtTime(900, t + 0.16);
+  var g = envGain(t, vol, 0.003, 0.18);
+  f.connect(g); g.connect(bgmBus); g.connect(revSend);
+  midis.forEach(function(m){
+    var o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m + 12);
+    o.connect(f); o.start(t); o.stop(t + 0.22);
+  });
+}
+var pluckPan = -0.25;
+function pluck(t, midi, vol){
+  var f = AC.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(3600, t);
+  f.frequency.exponentialRampToValueAtTime(850, t + 0.3);
+  var g = envGain(t, vol, 0.003, 0.34);
+  var out = g;
+  if(AC.createStereoPanner){
+    var p = AC.createStereoPanner(); p.pan.value = pluckPan;
+    pluckPan = -pluckPan;
+    g.connect(p); out = p;
+  }
+  out.connect(bgmBus); out.connect(dlySend); out.connect(revSend);
+  f.connect(g);
+  var o = AC.createOscillator(); o.type = "triangle"; o.frequency.value = mf(midi);
+  var o2 = AC.createOscillator(); o2.type = "sawtooth";
+  o2.frequency.value = mf(midi); o2.detune.value = 5;
+  var g2 = AC.createGain(); g2.gain.value = 0.35;
+  o.connect(f); o2.connect(g2); g2.connect(f);
+  o.start(t); o.stop(t + 0.4); o2.start(t); o2.stop(t + 0.4);
+}
+var bgmTimer = null, bgmStep = 0, bgmNextT = 0, bgmNotes = 0;
+function bgmScheduleStep(step, t){
+  var bar = Math.floor(step / 16) % 8, st = step % 16;
+  var ch = CHORDS[bar];
+  var full = (typeof state !== "undefined") && (state === "run" || state === "count");
+  var soft = full ? 1 : 0.62; /* タイトル／ゴールでは控えめに */
+  if(st === 0){ padChord(t, ch.pad, BGM_STEP * 16 + 0.15, 0.030 * soft); bgmNotes++; }
+  /* ベース：8分でオクターブを往復（ユーロビート） */
+  if(st % 2 === 0){
+    bassNote(t, ch.root + ((st / 2) % 2 ? 12 : 0), BGM_STEP * 1.8, 0.135 * soft);
+    bgmNotes++;
+  }
+  if(full){
+    if(st % 4 === 0){ kick(t, 0.50); bgmNotes++; }
+    if(st === 4 || st === 12){ snare(t, 0.20); bgmNotes++; }
+    if(bar === 7 && st >= 12){ snare(t, 0.07 + (st - 12) * 0.045); bgmNotes++; } /* フィル */
+    if(st % 4 === 2){ hat(t, st === 14 && (bar === 3 || bar === 7), 0.075); bgmNotes++; }
+    else if(st % 2 === 1){ hat(t, false, 0.026); bgmNotes++; }
+    if(st % 4 === 2){ stab(t, ch.pad, 0.020); bgmNotes++; }
+  } else {
+    if(st % 4 === 2){ hat(t, false, 0.030); bgmNotes++; }
+  }
+  /* アルペジオ（コードトーンを16分で・小さめ） */
+  var arpIdx = [0, 1, 2, 1][st % 4];
+  pluck(t, ch.pad[arpIdx] + 12, 0.028 * soft); bgmNotes++;
+  /* メロディ */
+  var mel = MELODY[bar * 16 + st];
+  if(mel){ pluck(t, mel, 0.105 * soft); bgmNotes++; }
+}
 function bgmStart(){
   if(bgmTimer || !AC) return;
+  bgmNextT = AC.currentTime + 0.06;
   bgmTimer = setInterval(function(){
-    if(muted || !AC) return;
-    var f = BASS[bgmStep % BASS.length];
-    if(f) beep(f, 0.11, "sawtooth", 0.028);
-    if(bgmStep % 2 === 0) beep(55, 0.08, "sine", 0.05);
-    bgmStep++;
-  }, 105);
+    if(!AC) return;
+    if(typeof paused !== "undefined" && paused){ bgmNextT = AC.currentTime + 0.06; return; }
+    /* 状態に合わせてBGM全体の音量をなめらかに調整（効果音を邪魔しない） */
+    if(bgmBus){
+      var target = (typeof state !== "undefined" && state === "run") ? 0.82 : 0.62;
+      bgmBus.gain.setTargetAtTime(target, AC.currentTime, 0.4);
+    }
+    while(bgmNextT < AC.currentTime + 0.14){
+      if(!muted) bgmScheduleStep(bgmStep, Math.max(bgmNextT, AC.currentTime + 0.01));
+      bgmStep++;
+      bgmNextT += BGM_STEP;
+    }
+  }, 27);
+}
+function audioInfo(){
+  var rms = 0;
+  if(analyser){
+    var buf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(buf);
+    var sum = 0;
+    for(var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    rms = Math.sqrt(sum / buf.length);
+  }
+  return { ctxState: AC ? AC.state : "none", muted: muted,
+           bgmPlaying: !!bgmTimer, bgmStep: bgmStep, bgmNotes: bgmNotes,
+           rms: rms };
 }
 
 /* ===== コース（セグメント列） ===== */
@@ -158,7 +413,7 @@ var SEG_LEN = 200, RUMBLE = 3, ROAD_W = 2000, CAM_H = 1000, FOV = 100;
 var CAM_DEPTH = 1 / Math.tan((FOV / 2) * Math.PI / 180);
 var PLAYER_Z = CAM_H * CAM_DEPTH;
 var DRAW_DIST = 150, MAX_SPEED = SEG_LEN * 60;
-var COURSE_KM = 5.2;
+var COURSE_KM = 7.552;
 var segments = [];
 var trackLength = 0;
 function lastY(){ return segments.length === 0 ? 0 : segments[segments.length - 1].p2.world.y; }
@@ -171,26 +426,82 @@ function addSegment(curve, y){
     dark: Math.floor(n / RUMBLE) % 2 === 0
   });
 }
-function addRoad(enter, hold, leave, curve, dy){
-  var startY = lastY(), endY = startY + dy * SEG_LEN / 100 * 10;
-  var total = enter + hold + leave, n;
-  for(n = 0; n < enter; n++) addSegment(curve * (n / enter) * (n / enter), startY + (endY - startY) * (n / total));
-  for(n = 0; n < hold; n++) addSegment(curve, startY + (endY - startY) * ((enter + n) / total));
-  for(n = 0; n < leave; n++) addSegment(curve - curve * (n / leave) * (n / leave), startY + (endY - startY) * ((enter + hold + n) / total));
-}
-/* [長さ, カーブ, 高低] のコース表。カーブ: ±2中, ±3きつい, ±4ヘアピン級 */
-var COURSE = [
-  [60, 0, 0], [50, 1, 10], [60, -2, 20], [40, 3, 0], [60, 0, -20], [50, -3, 10],
-  [40, 4, 20], [60, -1, 0], [50, 2, -30], [40, -4, 0], [70, 0, 20], [50, 3, -10],
-  [40, -2, 0], [60, 5, 10], [50, -3, -20], [40, 2, 0], [60, 0, 10], [50, -5, 0],
-  [40, 3, 20], [60, -2, -10], [50, 4, 0], [40, -3, 10], [70, 0, 0], [50, 2, -20],
-  [40, -4, 10], [60, 3, 0], [50, -2, 20], [40, 5, -10], [60, 0, 0], [50, -3, 10],
-  [40, 2, -20], [60, -4, 0], [50, 1, 10], [40, -2, 0], [80, 0, 0]
+/* ===== コース形状（地図トレース） =====
+   下り方向（山頂側→麓側）にコース図の形をなぞった点列（正規化座標）。
+   ミニマップはこの形をそのまま描き、走行コースのカーブもこの点列の
+   進行方向の変化から生成するので、地図とコース形状が一致する。
+   全長7552m・4区間（2026m／1884m／1692m／1680m）、
+   チェックポイントは区間の境目3か所。 */
+var COURSE_M = 7552;
+var SECTION_M = [2026, 1884, 1692, 1680]; /* 下り順の区間長 */
+var CHECKPOINT_M = [2026, 3910, 5602];    /* スタートからの距離 */
+var MAP_TRACE = [
+  [0.855,0.185],[0.840,0.150],[0.815,0.135],[0.800,0.160],[0.805,0.200],
+  [0.780,0.215],[0.755,0.190],[0.730,0.200],[0.705,0.180],[0.680,0.200],
+  [0.655,0.185],[0.630,0.210],[0.610,0.200],[0.605,0.155],[0.615,0.105],
+  [0.590,0.075],[0.545,0.085],[0.505,0.065],[0.465,0.050],[0.440,0.045],
+  [0.430,0.070],[0.445,0.100],[0.475,0.105],[0.480,0.125],[0.455,0.145],
+  [0.440,0.170],[0.455,0.195],[0.430,0.210],[0.445,0.235],[0.425,0.255],
+  [0.440,0.285],[0.435,0.325],[0.460,0.360],[0.505,0.385],[0.540,0.400],
+  [0.545,0.425],[0.505,0.435],[0.440,0.425],[0.370,0.420],[0.315,0.415],
+  [0.270,0.420],[0.255,0.450],[0.270,0.475],[0.315,0.470],[0.370,0.455],
+  [0.425,0.470],[0.475,0.455],[0.510,0.480],[0.515,0.515],[0.475,0.545],
+  [0.415,0.575],[0.360,0.600],[0.325,0.625],[0.300,0.600],[0.285,0.565],
+  [0.270,0.590],[0.290,0.635],[0.265,0.670],[0.250,0.715],[0.260,0.745],
+  [0.235,0.700],[0.200,0.645],[0.175,0.625],[0.165,0.660],[0.190,0.705],
+  [0.225,0.745],[0.240,0.785],[0.215,0.830],[0.185,0.870],[0.170,0.920],
+  [0.160,0.955]
 ];
-COURSE.forEach(function(c){
-  var len = c[0];
-  addRoad(Math.floor(len / 3), Math.floor(len / 3), len - Math.floor(len / 3) * 2, c[1], c[2]);
-});
+/* トレースの累積距離（ミニマップの現在地・チェックポイント位置用） */
+var MAP_CUM = [0];
+for(var ti = 1; ti < MAP_TRACE.length; ti++){
+  var tdx = MAP_TRACE[ti][0] - MAP_TRACE[ti-1][0];
+  var tdy = MAP_TRACE[ti][1] - MAP_TRACE[ti-1][1];
+  MAP_CUM.push(MAP_CUM[ti-1] + Math.sqrt(tdx*tdx + tdy*tdy));
+}
+var MAP_LEN = MAP_CUM[MAP_CUM.length - 1];
+function mapPointAt(frac){
+  var d = Math.max(0, Math.min(1, frac)) * MAP_LEN, i = 1;
+  while(i < MAP_CUM.length - 1 && MAP_CUM[i] < d) i++;
+  var t = (d - MAP_CUM[i-1]) / Math.max(1e-9, MAP_CUM[i] - MAP_CUM[i-1]);
+  return [MAP_TRACE[i-1][0] + (MAP_TRACE[i][0] - MAP_TRACE[i-1][0]) * t,
+          MAP_TRACE[i-1][1] + (MAP_TRACE[i][1] - MAP_TRACE[i-1][1]) * t];
+}
+/* トレースから走行コースを生成：等間隔に取り直し、進行方向の変化を
+   なめらかにしてカーブ量に変換する。高さは全区間下り勾配（約1.5〜2.8%）。 */
+(function buildCourse(){
+  var N = 2400, pts = [], i, j, d, t;
+  for(i = 0; i <= N; i++){
+    d = MAP_LEN * i / N; j = 1;
+    while(j < MAP_CUM.length - 1 && MAP_CUM[j] < d) j++;
+    t = (d - MAP_CUM[j-1]) / Math.max(1e-9, MAP_CUM[j] - MAP_CUM[j-1]);
+    pts.push([MAP_TRACE[j-1][0] + (MAP_TRACE[j][0] - MAP_TRACE[j-1][0]) * t,
+              MAP_TRACE[j-1][1] + (MAP_TRACE[j][1] - MAP_TRACE[j-1][1]) * t]);
+  }
+  var head = [];
+  for(i = 0; i < N; i++)
+    head.push(Math.atan2(pts[i+1][0] - pts[i][0], -(pts[i+1][1] - pts[i][1])));
+  for(i = 1; i < N; i++){
+    while(head[i] - head[i-1] > Math.PI) head[i] -= Math.PI * 2;
+    while(head[i] - head[i-1] < -Math.PI) head[i] += Math.PI * 2;
+  }
+  var W = 45, sm = [], y = 0;
+  for(i = 0; i < N; i++){
+    var lo = Math.max(0, i - (W >> 1)), hi = Math.min(N, i + (W >> 1) + 1), sum = 0;
+    for(j = lo; j < hi; j++) sum += head[j];
+    sm.push(sum / (hi - lo));
+  }
+  for(i = 0; i < N; i++){
+    var dh = (sm[Math.min(N-1, i+1)] - sm[Math.max(0, i-1)]) / 2;
+    var curve = Math.sign(dh) * Math.pow(Math.abs(dh) / 0.009, 1 / 1.4) * 1.3;
+    curve = Math.max(-5.4, Math.min(5.4, curve));
+    if(i < 60) curve *= i / 60;                    /* スタート直後は緩やかに */
+    if(i > N - 90) curve *= (N - i) / 90;          /* ゴール直前は直線に */
+    var grade = 0.0215 + 0.006 * Math.sin(i / N * Math.PI * 5 + 0.6);
+    y -= grade * SEG_LEN;
+    addSegment(curve, y);
+  }
+})();
 trackLength = segments.length * SEG_LEN;
 
 /* ===== 一般車 ===== */
@@ -215,9 +526,34 @@ var position = 0, playerX = 0, speed = 0;
 var steerVis = 0, shake = 0;
 var raceTime = 0, driftScore = 0, driftTime = 0, drifting = false;
 var overtake = 0, crashes = 0;
-var gearNow = 1, rpmVis = 1.1;
-var driftStress = 0, spinT = 0, spins = 0;
+var gearNow = 1, rpmVis = 1.4;
+var brakeVis = 0, accelVis = 0; /* ペダルメーターの針（なめらか追従） */
+var driftStress = 0, spinT = 0, spins = 0, spinDir = 1, spinAngle = 0;
+var SPIN_DUR = 0.95; /* 流し過ぎても車両や視界は大きく傾かない */
 var chimeT = 0, chimeHi = false, chimeOn = false;
+var viewMode = "cockpit"; /* cockpit | chase */
+var gutterOn = false, gutterT = 0;
+var gradeNow = 0; /* 現在の勾配（マイナス＝下り） */
+var cpPassed = 0; /* 通過したチェックポイント数（全3か所） */
+var cpTimes = []; /* チェックポイント通過時刻（区間タイム計算用） */
+var goalRankName = "", goalWaterBonus = 0, goalSectors = [], goalSectorBest = [];
+var goalRecordRank = 0, goalIsNewRecord = false, goalRecordId = 0;
+/* ===== 歴代タイムレコード（端末に記憶） ===== */
+var RECORDS_KEY = "kinkonTougeRecordsV1";
+var records = [];
+try {
+  var savedRec = localStorage.getItem(RECORDS_KEY);
+  if(savedRec){ var parsedRec = JSON.parse(savedRec); if(Array.isArray(parsedRec)) records = parsedRec; }
+} catch(e){ records = []; }
+function saveRecords(){
+  try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records.slice(-100))); } catch(e){}
+}
+function sortedRecords(){
+  return records.slice().sort(function(a, b){ return a.time - b.time; });
+}
+var inertiaT = 0, lastSteerDir = 0, steerFlipT = 0, prevBrake = false;
+var waterPct = 100, sloshX = 0, sloshVX = 0, sloshY = 0, sloshVY = 0, spillFlash = 0;
+var cupDrops = [];
 var countBeeps = 0;
 var stars = [];
 for(var si = 0; si < 90; si++) stars.push({ x: Math.random() * VW, y: Math.random() * 110, r: Math.random() < 0.2 ? 2 : 1 });
@@ -236,7 +572,11 @@ function resetRace(){
   position = 0; playerX = 0; speed = 0;
   raceTime = 0; driftScore = 0; driftTime = 0; drifting = false;
   overtake = 0; crashes = 0; shake = 0; steerVis = 0;
-  gearNow = 1; rpmVis = 1.1; driftStress = 0; spinT = 0; spins = 0;
+  gearNow = 1; rpmVis = 1.4; driftStress = 0; spinT = 0; spins = 0;
+  gutterOn = false; inertiaT = 0; lastSteerDir = 0; cpPassed = 0; cpTimes = [];
+  goalRankName = ""; goalWaterBonus = 0; goalSectors = []; goalSectorBest = [];
+  goalRecordRank = 0; goalIsNewRecord = false; goalRecordId = 0;
+  waterPct = 100; sloshX = sloshVX = sloshY = sloshVY = 0; cupDrops = [];
   CARS.forEach(function(c){ c.passed = false; });
   state = "count"; stateT = 0; countBeeps = 0;
 }
@@ -245,8 +585,10 @@ var caption = document.getElementById("caption");
 function setCaption(s){ caption.textContent = s; }
 function refreshInfo(){
   var remain = Math.max(0, (trackLength - position) / trackLength * COURSE_KM);
-  info.textContent = "タイム " + fmtTime(raceTime) + " ／ 残り " + remain.toFixed(1) + "km" +
-    " ／ ドリフト " + Math.round(driftScore) + "点 ／ 追い越し " + overtake + "台";
+  info.textContent = "タイム " + fmtTime(raceTime) + " ／ 第" + Math.min(4, cpPassed + 1) + "区間" +
+    " ／ 残り " + remain.toFixed(1) + "km" +
+    " ／ ドリフト " + Math.round(driftScore) + "点 ／ 追い越し " + overtake + "台" +
+    " ／ 🥤水 " + Math.round(waterPct) + "%";
 }
 
 /* ===== 更新 ===== */
@@ -271,17 +613,20 @@ function update(dt){
     if(stateT >= 3){
       state = "run"; stateT = 0;
       beep(880, 0.35, "square", 0.06);
-      setCaption("GO！ 峠を下り切れ！");
     }
     return;
   }
   /* run */
   raceTime += dt;
   if(spinT > 0){
-    spinT -= dt;
-    speed = Math.max(0, speed - MAX_SPEED * dt * 0.85);
+    /* 大きく傾く演出はなし：減速しながら、カウンターで早く立て直せる */
+    var cSteer = ((PAD.left || keys["ArrowLeft"]) ? -1 : 0) + ((PAD.right || keys["ArrowRight"]) ? 1 : 0);
+    spinT -= dt * (cSteer === -spinDir ? 2.4 : 1);
+    speed = Math.max(0, speed - MAX_SPEED * dt * 0.60);
     position += speed * dt;
-    steerVis += (0 - steerVis) * Math.min(1, dt * 6);
+    playerX += spinDir * dt * 0.35 * (speed / MAX_SPEED);
+    if(Math.abs(playerX) > 1.9) playerX = Math.sign(playerX) * 1.9;
+    steerVis += (cSteer - steerVis) * Math.min(1, dt * 8);
     if(shake > 0) shake = Math.max(0, shake - dt * 22);
     refreshInfo();
     return;
@@ -293,20 +638,47 @@ function update(dt){
   var brakeIn = !!(PAD.b || PAD.down || keys["KeyX"] || keys["ArrowDown"]);
   lastAccel = accelIn;
   steerVis += (steer - steerVis) * Math.min(1, dt * 10);
-  var dx = dt * 2.1 * speedPct;
+  /* 慣性ドリフト判定：逆切りからの切り返し、またはブレーキを踏みながらの切り込み */
+  if(steer !== 0){
+    if(lastSteerDir !== 0 && steer !== lastSteerDir) steerFlipT = 0.45;
+    lastSteerDir = steer;
+  }
+  if(steerFlipT > 0) steerFlipT -= dt;
+  var brakeTap = brakeIn && !prevBrake;
+  prevBrake = brakeIn;
+  if(inertiaT <= 0 && kmh() > 78 && Math.abs(playerSeg.curve) >= 2 && steer !== 0 &&
+     Math.sign(steer) === Math.sign(playerSeg.curve) && (steerFlipT > 0 || brakeTap)){
+    inertiaT = 1.25;
+    beep(500, 0.35, "sawtooth", 0.04, 0, 1100);
+  }
+  if(inertiaT > 0) inertiaT -= dt;
+  /* 溝落とし：カーブ内側の側溝（|playerX| 1.0〜1.32）にタイヤを落とす */
+  var innerSide = Math.sign(playerSeg.curve);
+  gutterOn = (Math.abs(playerSeg.curve) >= 2 && kmh() > 45 &&
+    Math.sign(playerX) === innerSide && Math.abs(playerX) > 0.92 && Math.abs(playerX) < 1.45);
+  if(gutterOn){
+    gutterT += dt;
+    driftScore += dt * 26;
+    playerX += (innerSide * 1.16 - playerX) * Math.min(1, dt * 3.2); /* タイヤが溝に引っ掛かる */
+    if(steer !== -innerSide && Math.abs(playerX) > 1.30) playerX = innerSide * 1.30;
+    if(gutterT > 0.9 && Math.random() < dt * 0.7)
+    if(Math.random() < dt * 10) beep(1500 + Math.random() * 700, 0.04, "square", 0.014);
+  } else gutterT = 0;
+  var dx = dt * 2.1 * speedPct * (gutterOn ? 1.45 : 1) * (inertiaT > 0 ? 1.3 : 1);
   if(steer) playerX += dx * steer;
-  playerX -= dx * speedPct * playerSeg.curve * 0.32;
-  var offRoad = Math.abs(playerX) > 1;
-  drifting = (!offRoad && kmh() > 72 && steer !== 0 && Math.abs(playerSeg.curve) >= 2);
+  playerX -= dx * speedPct * playerSeg.curve * 0.32 * (gutterOn ? 0.35 : 1) * (inertiaT > 0 ? 0.75 : 1);
+  if(gutterOn && steer !== -innerSide && Math.abs(playerX) > 1.30) playerX = innerSide * 1.30;
+  var offRoad = Math.abs(playerX) > 1 && !gutterOn;
+  drifting = ((!offRoad && kmh() > 72 && steer !== 0 && Math.abs(playerSeg.curve) >= 2) || inertiaT > 0);
   if(drifting){
     playerX -= Math.sign(playerSeg.curve) * dt * 0.85 * speedPct; /* 後ろが外側へ流れる */
     driftTime += dt;
-    driftScore += dt * kmh() * 0.9;
+    driftScore += dt * kmh() * 0.9 * (inertiaT > 0 ? 1.5 : 1);
     driftStress += dt * (kmh() / 65);
     if(Math.random() < dt * 6) beep(900 + Math.random() * 500, 0.05, "sawtooth", 0.012);
     if(driftStress > 1.3){
-      spinT = 1.15; spins++; driftStress = 0; shake = 8;
-      setCaption("🌀 スピン！ 流し過ぎた…");
+      spinT = SPIN_DUR; spins++; driftStress = 0; shake = 8;
+      spinDir = Math.sign(playerSeg.curve) || Math.sign(steer) || 1;
       beep(700, 0.5, "sawtooth", 0.05, 0, 120);
     }
   } else {
@@ -317,14 +689,17 @@ function update(dt){
     if(speed > MAX_SPEED * 0.25){
       crashes++; shake = 9;
       beep(140, 0.25, "sawtooth", 0.07, 0, 60);
-      setCaption("ガードレールに接触！ 大きく減速…");
     }
     speed = Math.min(speed, MAX_SPEED * 0.25);
   }
   if(accelIn) speed += MAX_SPEED * dt * 0.30 * (1 - speedPct * 0.82);
   if(brakeIn) speed -= MAX_SPEED * dt * 0.95;
+  /* 下り勾配で速度が乗る（勾配が急なほど加速し、アクセルを抜いても落ちにくい） */
+  gradeNow = (playerSeg.p2.world.y - playerSeg.p1.world.y) / SEG_LEN;
+  speed -= MAX_SPEED * dt * gradeNow * 1.45;
   speed -= MAX_SPEED * dt * 0.045 + speed * dt * 0.03;
-  if(offRoad) speed -= MAX_SPEED * dt * 0.55;
+  /* 路肩は減速するが、低速では弱めて再発進できるようにする */
+  if(offRoad) speed -= MAX_SPEED * dt * 0.55 * Math.min(1, speedPct * 3);
   speed = Math.max(0, Math.min(MAX_SPEED, speed));
   position += speed * dt;
   /* ギアとタコメーター（境界で暴れないよう段にヒステリシス＋針は速度制限つきで追従） */
@@ -332,8 +707,8 @@ function update(dt){
   if(frac > 1.05 && gearNow < 5) gearNow++;
   else if(frac < -0.12 && gearNow > 1) gearNow--;
   var inGear = Math.max(0, Math.min(1.15, (kmh() - (gearNow - 1) * 38) / 38));
-  var rpmTarget = Math.min(7.9, 1.15 + inGear * 5.7 + (lastAccel ? 0.2 : 0));
-  var dR = rpmTarget - rpmVis, maxStep = dt * 3.2;
+  var rpmTarget = Math.min(11.9, 1.4 + inGear * 9.8 + (lastAccel ? 0.3 : 0)); /* 上限は約12000rpm、シフト直前にレッドゾーンへ */
+  var dR = rpmTarget - rpmVis, maxStep = dt * 5.0;
   rpmVis += Math.max(-maxStep, Math.min(maxStep, dR));
   CARS.forEach(function(car){
     car.z += car.speed * dt;
@@ -341,16 +716,35 @@ function update(dt){
     if(!car.passed && dz > 0){
       car.passed = true; overtake++;
       driftScore += 150;
-      setCaption("追い越し！ ボーナス+150（" + overtake + "台目）");
       beep(1047, 0.1, "square", 0.045); beep(1319, 0.14, "square", 0.045, 0.09);
     }
     if(Math.abs(dz) < SEG_LEN * 0.9 && Math.abs(playerX - car.offset) < 0.55 && speed > car.speed){
       speed = car.speed * 0.55; shake = 11; crashes++;
       beep(120, 0.3, "sawtooth", 0.08, 0, 50);
-      setCaption("一般車に追突！ 安全運転でお願いします…");
       position -= speed * dt * 2;
     }
   });
+  /* 紙コップの水：横G・加減速で揺れる（ばね物理） */
+  var latG = (steerVis * 1.15 + playerSeg.curve * speedPct * speedPct * 0.55) * Math.min(1, kmh() / 90);
+  if(inertiaT > 0) latG *= 1.5;
+  if(gutterOn) latG *= 0.55; /* 溝落としは安定して水が揺れにくい */
+  var longG = (accelIn ? -0.55 : 0) + (brakeIn ? 0.95 : 0);
+  if(shake > 3){ latG += (Math.random() - 0.5) * 2.4; longG += (Math.random() - 0.5) * 1.6; }
+  sloshVX += (-52 * sloshX - 3.2 * sloshVX + latG * 30) * dt;
+  sloshX += sloshVX * dt;
+  sloshVY += (-58 * sloshY - 3.4 * sloshVY + longG * 26) * dt;
+  sloshY += sloshVY * dt;
+  var sloshMag = Math.sqrt(sloshX * sloshX + sloshY * sloshY);
+  if(sloshMag > 0.62 && waterPct > 0){
+    var spill = (sloshMag - 0.62) * dt * 26;
+    waterPct = Math.max(0, waterPct - spill);
+    spillFlash = 0.5;
+    for(var cd = 0; cd < 3; cd++)
+      cupDrops.push({ x: (Math.random() - 0.5) * 26 + sloshX * 22, y: -Math.random() * 8,
+        vx: sloshX * 60 + (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 40, a: 1 });
+  }
+  if(spillFlash > 0) spillFlash -= dt;
+  cupDrops = cupDrops.filter(function(d){ d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; d.a -= dt * 1.6; return d.a > 0; });
   /* 100km超え：キンコン警報 */
   chimeOn = kmh() > 100;
   if(chimeOn){
@@ -358,14 +752,60 @@ function update(dt){
     if(chimeT >= 0.42){ chimeT = 0; chimeHi = !chimeHi; chime(chimeHi); }
   } else chimeT = 0.3;
   if(shake > 0) shake = Math.max(0, shake - dt * 22);
+  /* チェックポイント通過（区間の境目・全3か所） */
+  if(cpPassed < CHECKPOINT_M.length &&
+     position / trackLength * COURSE_M >= CHECKPOINT_M[cpPassed]){
+    cpPassed++;
+    cpTimes.push(raceTime);
+    beep(988, 0.12, "square", 0.05); beep(1319, 0.18, "square", 0.05, 0.11);
+  }
   if(position >= trackLength - PLAYER_Z - SEG_LEN * 8){
     state = "goal"; stateT = 0;
-    var rank = raceTime < 65 ? "🏆 峠の伝説" : raceTime < 90 ? "🔥 走り屋" :
-               raceTime < 130 ? "🌙 峠デビュー" : "🐢 安全運転";
-    setCaption("ゴール！ タイム " + fmtTime(raceTime) + " ／ ドリフト " + Math.round(driftScore) +
-      "点 ／ 追い越し " + overtake + "台 ／ 接触 " + crashes + "回 ／ スピン " + spins + "回\n称号：" + rank +
-      " ― STARTでもう一度走れます。");
-    beep(784, 0.12, "square", 0.05); beep(988, 0.12, "square", 0.05, 0.12); beep(1175, 0.3, "square", 0.05, 0.24);
+    var rank = raceTime < 82 ? "🏆 峠の伝説" : raceTime < 105 ? "🔥 走り屋" :
+               raceTime < 150 ? "🌙 峠デビュー" : "🐢 安全運転";
+    var waterBonus = waterPct >= 90 ? 1000 : waterPct >= 70 ? 400 : 0;
+    driftScore += waterBonus;
+    goalRankName = rank; goalWaterBonus = waterBonus;
+    /* 区間タイム（チェックポイント通過時刻との差） */
+    goalSectors = [];
+    var prevT = 0;
+    for(var gi = 0; gi < 3; gi++){
+      var gt = (gi < cpTimes.length) ? cpTimes[gi] : raceTime;
+      goalSectors.push(Math.max(0, gt - prevT)); prevT = gt;
+    }
+    goalSectors.push(Math.max(0, raceTime - prevT));
+    /* 区間ベスト更新チェック（今回を加える前の歴代と比較） */
+    goalSectorBest = goalSectors.map(function(sec, si3){
+      var best = Infinity;
+      records.forEach(function(r){ if(r.sectors && r.sectors[si3] != null) best = Math.min(best, r.sectors[si3]); });
+      return isFinite(best) && sec < best;
+    });
+    /* 歴代レコードへ今回を記録して端末に保存 */
+    var prevBest = records.length ? sortedRecords()[0].time : Infinity;
+    goalIsNewRecord = raceTime < prevBest;
+    goalRecordId = Date.now();
+    records.push({ id: goalRecordId, date: goalRecordId, time: raceTime,
+      sectors: goalSectors.slice(), drift: Math.round(driftScore),
+      overtake: overtake, crashes: crashes, spins: spins,
+      water: Math.round(waterPct), rank: rank });
+    if(records.length > 100) records = records.slice(-100);
+    saveRecords();
+    var sorted = sortedRecords();
+    goalRecordRank = 0;
+    for(var ri = 0; ri < sorted.length; ri++){
+      if(sorted[ri].id === goalRecordId){ goalRecordRank = ri + 1; break; }
+    }
+    setCaption("🏁 ゴール！ タイム " + fmtTime(raceTime) +
+      " ／ 歴代" + goalRecordRank + "位" + (goalIsNewRecord ? "（★自己ベスト更新！）" : "") +
+      " ／ ドリフト " + Math.round(driftScore) +
+      "点 ／ 追い越し " + overtake + "台 ／ 接触 " + crashes + "回 ／ スピン " + spins + "回" +
+      " ／ 紙コップの水 " + Math.round(waterPct) + "%" +
+      (waterBonus ? "（こぼさずボーナス+" + waterBonus + "）" : "") +
+      "\n称号：" + rank + " ― STARTでもう一度走れます。");
+    /* ゴールファンファーレ */
+    beep(784, 0.12, "square", 0.05); beep(988, 0.12, "square", 0.05, 0.12);
+    beep(1175, 0.14, "square", 0.05, 0.24); beep(1568, 0.42, "square", 0.055, 0.38);
+    beep(1319, 0.12, "square", 0.04, 0.52); beep(1568, 0.5, "square", 0.05, 0.66);
   }
   refreshInfo();
 }
@@ -392,26 +832,158 @@ function shade(hex, f){
   r = Math.round(r + (10 - r) * f); g = Math.round(g + (20 - g) * f); b = Math.round(b + (36 - b) * f);
   return "rgb(" + r + "," + g + "," + b + ")";
 }
+
+/* ===== 超高画質描画ヘルパー ===== */
+function hash1(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+function mixc(hex,hex2,f){
+  var r1=parseInt(hex.slice(1,3),16),g1=parseInt(hex.slice(3,5),16),b1=parseInt(hex.slice(5,7),16);
+  var r2=parseInt(hex2.slice(1,3),16),g2=parseInt(hex2.slice(3,5),16),b2=parseInt(hex2.slice(5,7),16);
+  return "rgb("+Math.round(r1+(r2-r1)*f)+","+Math.round(g1+(g2-g1)*f)+","+Math.round(b1+(b2-b1)*f)+")";
+}
+var smokeP=[], sparkP=[];
+function spawnFx(dt){
+  if(drifting && speed>0){
+    for(var i=0;i<3;i++) smokeP.push({x:VW/2+(Math.random()-0.5)*(viewMode==='chase'?170:190),y:(viewMode==='chase'?VH*0.94:VH*0.74)+Math.random()*10,
+      vx:(Math.random()-0.5)*36-Math.sign(steerVis||1)*22,vy:-14-Math.random()*22,r:5+Math.random()*9,a:0.34});
+  }
+  if(shake>4){ for(var j=0;j<4;j++) sparkP.push({x:VW/2+(Math.random()-0.5)*260,y:VH*0.72,
+    vx:(Math.random()-0.5)*220,vy:-40-Math.random()*90,a:1}); }
+  smokeP=smokeP.filter(function(p){ p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*26;p.a-=dt*0.55; return p.a>0; });
+  sparkP=sparkP.filter(function(p){ p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;p.a-=dt*2.2; return p.a>0; });
+}
+function drawFx(){
+  smokeP.forEach(function(p){
+    var g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0,"rgba(215,220,228,"+p.a+")"); g.addColorStop(1,"rgba(215,220,228,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  });
+  sparkP.forEach(function(p){
+    ctx.strokeStyle="rgba(255,190,60,"+Math.max(0,p.a)+")"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*0.03,p.y-p.vy*0.03); ctx.stroke();
+  });
+}
 function drawSegment(seg, n){
   var p1 = seg.p1.screen, p2 = seg.p2.screen;
-  var fogF = Math.min(0.78, n / DRAW_DIST * 0.95);
-  var road = shade(seg.dark ? "#33373d" : "#3a3f46", fogF);
-  var grass = shade(seg.dark ? "#0e1319" : "#121820", fogF);
-  var edge = shade("#c9cfd6", fogF);
-  polygon(0, p2.y, VW, p2.y, VW, p1.y, 0, p1.y, grass);
+  var fogF = Math.min(0.82, Math.pow(n / DRAW_DIST, 0.8) * 0.98);
+  var idx = seg.index;
+  /* 路面外：山肌・路肩（左右で色味を変えて立体感） */
+  polygon(0, p2.y, VW, p2.y, VW, p1.y, 0, p1.y, shade(seg.dark ? "#0c1118" : "#10161f", fogF));
+  /* 路肩（舗装の縁） */
+  polygon(p1.x-p1.w*1.10,p1.y,p1.x+p1.w*1.10,p1.y,p2.x+p2.w*1.10,p2.y,p2.x-p2.w*1.10,p2.y,
+    shade(seg.dark?"#23272d":"#272c33",fogF));
+  /* 側溝（溝落とし用チャンネル＋コンクリート縁） */
+  [-1,1].forEach(function(side){
+    polygon(p1.x+side*p1.w*1.005,p1.y,p1.x+side*p1.w*1.13,p1.y,
+            p2.x+side*p2.w*1.13,p2.y,p2.x+side*p2.w*1.005,p2.y,shade("#15181d",fogF));
+    polygon(p1.x+side*p1.w*1.13,p1.y,p1.x+side*p1.w*1.17,p1.y,
+            p2.x+side*p2.w*1.17,p2.y,p2.x+side*p2.w*1.13,p2.y,shade("#7e8894",fogF));
+  });
+  /* アスファルト：ヘッドライトで手前ほど明るく、轍の濃淡 */
+  var road = shade(seg.dark ? "#3a4048" : "#424a53", fogF);
   polygon(p1.x - p1.w, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x - p2.w, p2.y, road);
-  var e1 = Math.max(1, p1.w * 0.045), e2 = Math.max(1, p2.w * 0.045);
-  polygon(p1.x - p1.w, p1.y, p1.x - p1.w + e1, p1.y, p2.x - p2.w + e2, p2.y, p2.x - p2.w, p2.y, edge);
-  polygon(p1.x + p1.w - e1, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x + p2.w - e2, p2.y, edge);
-  if(!seg.dark){
-    var w1 = Math.max(1, p1.w * 0.028), w2 = Math.max(1, p2.w * 0.028);
-    polygon(p1.x - w1, p1.y, p1.x + w1, p1.y, p2.x + w2, p2.y, p2.x - w2, p2.y, shade("#d8c95a", fogF));
+  if(n<70){
+    [-0.52,0.52].forEach(function(off){
+      var w1=p1.w*0.34,w2=p2.w*0.34;
+      polygon(p1.x+off*p1.w-w1/2,p1.y,p1.x+off*p1.w+w1/2,p1.y,
+              p2.x+off*p2.w+w2/2,p2.y,p2.x+off*p2.w-w2/2,p2.y,
+              "rgba(0,0,0,"+(0.16*(1-fogF))+")");
+    });
+    /* アスファルトの粒感 */
+    if(n<34){
+      ctx.fillStyle="rgba(255,255,255,"+(0.10*(1-fogF))+")";
+      for(var s=0;s<7;s++){
+        var fx=hash1(idx*13+s*7)*2-1, fy=hash1(idx*29+s*3);
+        var sx=p1.x+fx*p1.w*0.92, sy=p1.y+(p2.y-p1.y)*fy;
+        var ss=Math.max(0.5,p1.w*0.006);
+        ctx.fillRect(sx,sy,ss,ss*0.6);
+      }
+    }
   }
-  if(n < 55 && seg.index % 6 === 0){
-    drawReflector(p1.x - p1.w * 1.14, p1.y, p1.w);
-    drawReflector(p1.x + p1.w * 1.14, p1.y, p1.w);
+  /* 白線（外側線）＋キャッツアイ */
+  var e1 = Math.max(1, p1.w * 0.04), e2 = Math.max(1, p2.w * 0.04);
+  var edge = shade("#d7dde5", fogF);
+  polygon(p1.x - p1.w + e1*0.6, p1.y, p1.x - p1.w + e1*1.7, p1.y, p2.x - p2.w + e2*1.7, p2.y, p2.x - p2.w + e2*0.6, p2.y, edge);
+  polygon(p1.x + p1.w - e1*1.7, p1.y, p1.x + p1.w - e1*0.6, p1.y, p2.x + p2.w - e2*0.6, p2.y, p2.x + p2.w - e2*1.7, p2.y, edge);
+  /* 中央線：黄色の破線 */
+  if(seg.dark){
+    var w1 = Math.max(1, p1.w * 0.026), w2 = Math.max(1, p2.w * 0.026);
+    polygon(p1.x - w1, p1.y, p1.x + w1, p1.y, p2.x + w2, p2.y, p2.x - w2, p2.y, shade("#e3c84f", fogF));
+  }
+  /* ガードレール（両側：支柱＋2段レール＋反射板） */
+  if(n < 85){
+    [-1,1].forEach(function(side){
+      var gx1=p1.x+side*p1.w*1.16, gx2=p2.x+side*p2.w*1.16;
+      var gh1=Math.max(1.6,p1.w*0.11), gh2=Math.max(1,p2.w*0.11);
+      var rail=shade("#c3cedb",fogF), railD=shade("#7d8896",fogF);
+      polygon(gx1,p1.y-gh1,gx1+side*Math.max(1,p1.w*0.02),p1.y-gh1,
+              gx2+side*Math.max(1,p2.w*0.02),p2.y-gh2,gx2,p2.y-gh2,rail);
+      polygon(gx1,p1.y-gh1*0.62,gx1+side*Math.max(1,p1.w*0.018),p1.y-gh1*0.62,
+              gx2+side*Math.max(1,p2.w*0.018),p2.y-gh2*0.62,gx2,p2.y-gh2*0.62,railD);
+      if(idx%3===0){
+        ctx.fillStyle=shade("#6b7684",fogF);
+        var pw=Math.max(1,p1.w*0.022);
+        ctx.fillRect(gx1-pw/2,p1.y-gh1*1.02,pw,gh1*1.02);
+      }
+      if(idx%6===0){
+        var rs=Math.max(1.2,p1.w*0.02);
+        var rg=ctx.createRadialGradient(gx1,p1.y-gh1*0.82,0,gx1,p1.y-gh1*0.82,rs*3.2);
+        rg.addColorStop(0,"rgba(255,90,60,"+(0.85*(1-fogF))+")"); rg.addColorStop(1,"rgba(255,90,60,0)");
+        ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(gx1,p1.y-gh1*0.82,rs*3.2,0,7); ctx.fill();
+        ctx.fillStyle="#ff6a4d"; ctx.beginPath(); ctx.arc(gx1,p1.y-gh1*0.82,rs,0,7); ctx.fill();
+      }
+    });
+  }
+  /* 街灯（時々・光のプール付き） */
+  if(idx%24===0 && n<70){
+    var side=(Math.floor(idx/24)%2===0)?-1:1;
+    var lx=p1.x+side*p1.w*1.24, lh=Math.max(4,p1.w*0.42);
+    ctx.strokeStyle=shade("#7c8794",fogF); ctx.lineWidth=Math.max(1,p1.w*0.016);
+    ctx.beginPath(); ctx.moveTo(lx,p1.y); ctx.lineTo(lx,p1.y-lh);
+    ctx.lineTo(lx-side*p1.w*0.16,p1.y-lh); ctx.stroke();
+    var hx=lx-side*p1.w*0.16, hy=p1.y-lh;
+    var lg=ctx.createRadialGradient(hx,hy,0,hx,hy,p1.w*0.55);
+    lg.addColorStop(0,"rgba(255,214,140,"+(0.5*(1-fogF))+")"); lg.addColorStop(1,"rgba(255,214,140,0)");
+    ctx.fillStyle=lg; ctx.beginPath(); ctx.arc(hx,hy,p1.w*0.55,0,7); ctx.fill();
+    ctx.fillStyle="#ffe2a8"; ctx.beginPath(); ctx.arc(hx,hy,Math.max(1.4,p1.w*0.022),0,7); ctx.fill();
+    ctx.fillStyle="rgba(255,205,120,"+(0.13*(1-fogF))+")";
+    ctx.beginPath(); ctx.ellipse(p1.x+side*p1.w*0.55,p1.y,p1.w*0.5,Math.max(1,p1.w*0.05),0,0,7); ctx.fill();
+  }
+  /* 樹木のシルエット（山側） */
+  if(idx%5===0 && n<60){
+    [-1,1].forEach(function(side){
+      if(hash1(idx*3+side)<0.35) return;
+      var tx=p1.x+side*p1.w*(1.45+hash1(idx+side)*0.7);
+      var th=Math.max(3,p1.w*(0.34+hash1(idx*7+side)*0.3));
+      ctx.fillStyle=shade("#08100c",fogF);
+      ctx.beginPath();
+      ctx.moveTo(tx,p1.y-th); ctx.lineTo(tx-th*0.30,p1.y); ctx.lineTo(tx+th*0.30,p1.y);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tx,p1.y-th*1.25); ctx.lineTo(tx-th*0.22,p1.y-th*0.35); ctx.lineTo(tx+th*0.22,p1.y-th*0.35);
+      ctx.closePath(); ctx.fill();
+    });
+  }
+  /* カーブ警告標識 */
+  if(Math.abs(seg.curve)>=3 && idx%18===0 && n<60){
+    var sside=seg.curve>0?-1:1;
+    var sx2=p1.x+sside*p1.w*1.34, sh=Math.max(4,p1.w*0.30);
+    ctx.fillStyle=shade("#8a949f",fogF);
+    ctx.fillRect(sx2-1,p1.y-sh,2,sh);
+    var bw=Math.max(5,p1.w*0.16), bh=bw*0.52;
+    ctx.fillStyle=shade("#f2c230",fogF);
+    ctx.fillRect(sx2-bw/2,p1.y-sh-bh,bw,bh);
+    ctx.strokeStyle="#14181e"; ctx.lineWidth=1;
+    ctx.strokeRect(sx2-bw/2,p1.y-sh-bh,bw,bh);
+    ctx.fillStyle="#14181e";
+    ctx.beginPath();
+    var dir=seg.curve>0?1:-1;
+    ctx.moveTo(sx2+dir*bw*0.34,p1.y-sh-bh/2);
+    ctx.lineTo(sx2-dir*bw*0.1,p1.y-sh-bh*0.82);
+    ctx.lineTo(sx2-dir*bw*0.1,p1.y-sh-bh*0.18);
+    ctx.closePath(); ctx.fill();
   }
 }
+
 function drawReflector(x, y, w){
   var s = Math.max(1.5, w * 0.03);
   ctx.fillStyle = "#788089";
@@ -419,6 +991,7 @@ function drawReflector(x, y, w){
   ctx.fillStyle = "#ff5040";
   ctx.beginPath(); ctx.arc(x, y - s * 3.7, s * 0.8, 0, 7); ctx.fill();
 }
+
 function drawCar(seg, car){
   var p = seg.p1.screen;
   var wMul = car.type === 3 ? 0.8 : car.type === 2 ? 1.05 : 1;
@@ -427,178 +1000,1142 @@ function drawCar(seg, car){
   var cxp = p.x + car.offset * p.w;
   var hMul = car.type === 2 ? 1.6 : car.type === 1 ? 1.15 : car.type === 3 ? 0.9 : 1;
   var hCar = wCar * 0.42 * hMul, baseY = p.y;
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.fillRect(cxp - wCar / 2, baseY - hCar * 0.1, wCar, hCar * 0.14);
-  ctx.fillStyle = car.color;
-  if(car.type === 2){
-    /* バン：箱型そのまま */
-    ctx.fillRect(cxp - wCar / 2, baseY - hCar, wCar, hCar * 0.92);
-    ctx.fillStyle = "#1a2027";
-    ctx.fillRect(cxp - wCar * 0.42, baseY - hCar * 0.92, wCar * 0.84, hCar * 0.2);
+  var topY = baseY - hCar * (car.type===2?1.0:1.32);
+  /* 影＋テールライトの路面反射 */
+  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.beginPath(); ctx.ellipse(cxp, baseY+1, wCar*0.56, Math.max(1.5,hCar*0.13), 0, 0, 7); ctx.fill();
+  var refl=ctx.createLinearGradient(0,baseY,0,baseY+hCar*0.9);
+  refl.addColorStop(0,"rgba(255,45,35,0.20)"); refl.addColorStop(1,"rgba(255,45,35,0)");
+  ctx.fillStyle=refl;
+  ctx.fillRect(cxp-wCar*0.48,baseY,wCar*0.24,hCar*0.9);
+  ctx.fillRect(cxp+wCar*0.24,baseY,wCar*0.24,hCar*0.9);
+  /* タイヤ */
+  ctx.fillStyle="#0a0c0f";
+  [-0.44,0.34].forEach(function(off){
+    ctx.beginPath();
+    ctx.ellipse(cxp+off*wCar+wCar*0.05, baseY-hCar*0.10, wCar*0.075, hCar*0.20, 0, 0, 7);
+    ctx.fill();
+  });
+  /* 車体（グラデーション＋丸み） */
+  var bodyG=ctx.createLinearGradient(0,topY,0,baseY);
+  bodyG.addColorStop(0,mixc(car.color,"#ffffff",0.38));
+  bodyG.addColorStop(0.45,car.color);
+  bodyG.addColorStop(1,mixc(car.color,"#000000",0.45));
+  ctx.fillStyle=bodyG;
+  var bw=wCar/2, r=Math.min(6,wCar*0.06);
+  ctx.beginPath();
+  if(car.type===2){
+    ctx.moveTo(cxp-bw,baseY-hCar*0.08);
+    ctx.lineTo(cxp-bw,baseY-hCar+r); ctx.quadraticCurveTo(cxp-bw,baseY-hCar,cxp-bw+r,baseY-hCar);
+    ctx.lineTo(cxp+bw-r,baseY-hCar); ctx.quadraticCurveTo(cxp+bw,baseY-hCar,cxp+bw,baseY-hCar+r);
+    ctx.lineTo(cxp+bw,baseY-hCar*0.08);
   } else {
-    ctx.fillRect(cxp - wCar / 2, baseY - hCar, wCar, hCar * 0.82);
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    if(car.type === 1){
-      /* ハッチバック：屋根が広く高い */
-      ctx.fillRect(cxp - wCar * 0.42, baseY - hCar * 1.3, wCar * 0.84, hCar * 0.42);
-    } else if(car.type === 3){
-      /* 軽：屋根がほぼ車幅いっぱい */
-      ctx.fillRect(cxp - wCar * 0.46, baseY - hCar * 1.18, wCar * 0.92, hCar * 0.3);
-    } else {
-      /* セダン */
-      ctx.fillRect(cxp - wCar * 0.33, baseY - hCar * 1.22, wCar * 0.66, hCar * 0.34);
-    }
-    ctx.fillStyle = "#1a2027";
-    ctx.fillRect(cxp - wCar * 0.3, baseY - hCar * 0.98, wCar * 0.6, hCar * 0.22);
+    ctx.moveTo(cxp-bw,baseY-hCar*0.08);
+    ctx.lineTo(cxp-bw,baseY-hCar*0.78);
+    ctx.quadraticCurveTo(cxp-bw,baseY-hCar*0.92,cxp-bw*0.72,baseY-hCar*0.94);
+    ctx.lineTo(cxp+bw*0.72,baseY-hCar*0.94);
+    ctx.quadraticCurveTo(cxp+bw,baseY-hCar*0.92,cxp+bw,baseY-hCar*0.78);
+    ctx.lineTo(cxp+bw,baseY-hCar*0.08);
   }
-  ctx.fillStyle = "#ff2a20";
-  ctx.fillRect(cxp - wCar * 0.46, baseY - hCar * 0.52, wCar * 0.2, hCar * 0.16);
-  ctx.fillRect(cxp + wCar * 0.26, baseY - hCar * 0.52, wCar * 0.2, hCar * 0.16);
-  ctx.fillStyle = "rgba(255,60,40,0.25)";
-  ctx.fillRect(cxp - wCar * 0.5, baseY - hCar * 0.58, wCar * 0.28, hCar * 0.28);
-  ctx.fillRect(cxp + wCar * 0.22, baseY - hCar * 0.58, wCar * 0.28, hCar * 0.28);
+  ctx.closePath(); ctx.fill();
+  /* キャビン／リアガラス */
+  if(car.type!==2){
+    var cw = car.type===1?0.80:car.type===3?0.88:0.64;
+    var ch = car.type===1?0.40:car.type===3?0.30:0.36;
+    var cabG=ctx.createLinearGradient(0,baseY-hCar*(0.94+ch),0,baseY-hCar*0.9);
+    cabG.addColorStop(0,mixc(car.color,"#ffffff",0.30));
+    cabG.addColorStop(0.25,car.color);
+    cabG.addColorStop(1,mixc(car.color,"#000000",0.35));
+    ctx.fillStyle=cabG;
+    ctx.beginPath();
+    ctx.moveTo(cxp-bw*cw,baseY-hCar*0.90);
+    ctx.lineTo(cxp-bw*cw*0.82,baseY-hCar*(0.94+ch));
+    ctx.quadraticCurveTo(cxp,baseY-hCar*(1.0+ch),cxp+bw*cw*0.82,baseY-hCar*(0.94+ch));
+    ctx.lineTo(cxp+bw*cw,baseY-hCar*0.90);
+    ctx.closePath(); ctx.fill();
+    var glassG=ctx.createLinearGradient(cxp-bw*cw,baseY-hCar*1.3,cxp+bw*cw,baseY-hCar*0.9);
+    glassG.addColorStop(0,"#3d5a78"); glassG.addColorStop(0.4,"#101b28"); glassG.addColorStop(1,"#24384e");
+    ctx.fillStyle=glassG;
+    ctx.beginPath();
+    ctx.moveTo(cxp-bw*cw*0.86,baseY-hCar*0.94);
+    ctx.lineTo(cxp-bw*cw*0.70,baseY-hCar*(0.94+ch*0.82));
+    ctx.lineTo(cxp+bw*cw*0.70,baseY-hCar*(0.94+ch*0.82));
+    ctx.lineTo(cxp+bw*cw*0.86,baseY-hCar*0.94);
+    ctx.closePath(); ctx.fill();
+    /* ガラスの映り込み */
+    ctx.fillStyle="rgba(190,220,255,0.20)";
+    ctx.beginPath();
+    ctx.moveTo(cxp-bw*cw*0.5,baseY-hCar*0.94);
+    ctx.lineTo(cxp-bw*cw*0.2,baseY-hCar*(0.94+ch*0.82));
+    ctx.lineTo(cxp+bw*cw*0.05,baseY-hCar*(0.94+ch*0.82));
+    ctx.lineTo(cxp-bw*cw*0.15,baseY-hCar*0.94);
+    ctx.closePath(); ctx.fill();
+    if(car.type===0 && wCar>26){ /* セダンのスポイラー */
+      ctx.fillStyle=mixc(car.color,"#000000",0.25);
+      ctx.fillRect(cxp-bw*0.78,baseY-hCar*1.02,bw*1.56,Math.max(1.5,hCar*0.05));
+    }
+  } else {
+    var vg=ctx.createLinearGradient(0,baseY-hCar,0,baseY-hCar*0.6);
+    vg.addColorStop(0,"#2c4258"); vg.addColorStop(1,"#101b28");
+    ctx.fillStyle=vg;
+    ctx.fillRect(cxp-bw*0.82,baseY-hCar*0.94,bw*1.64,hCar*0.30);
+    ctx.fillStyle="rgba(190,220,255,0.16)";
+    ctx.fillRect(cxp-bw*0.82,baseY-hCar*0.94,bw*0.5,hCar*0.30);
+  }
+  /* バンパー下部・排気管 */
+  ctx.fillStyle="rgba(0,0,0,0.35)";
+  ctx.fillRect(cxp-bw,baseY-hCar*0.20,wCar,hCar*0.12);
+  if(wCar>22){
+    ctx.fillStyle="#9aa6b4";
+    ctx.beginPath(); ctx.ellipse(cxp+bw*0.62,baseY-hCar*0.10,wCar*0.035,hCar*0.05,0,0,7); ctx.fill();
+    ctx.fillStyle="#22262d";
+    ctx.beginPath(); ctx.ellipse(cxp+bw*0.62,baseY-hCar*0.10,wCar*0.022,hCar*0.032,0,0,7); ctx.fill();
+  }
+  /* テールランプ（発光） */
+  [-1,1].forEach(function(side){
+    var lx=cxp+side*bw*0.72, lw=wCar*0.22, lh=Math.max(1.6,hCar*0.15);
+    var ly=baseY-hCar*0.60;
+    var tg=ctx.createRadialGradient(lx,ly+lh/2,0,lx,ly+lh/2,lw*0.95);
+    tg.addColorStop(0,"rgba(255,60,45,0.55)"); tg.addColorStop(1,"rgba(255,60,45,0)");
+    ctx.fillStyle=tg;
+    ctx.beginPath(); ctx.arc(lx,ly+lh/2,lw*0.95,0,7); ctx.fill();
+    var lampG=ctx.createLinearGradient(0,ly,0,ly+lh);
+    lampG.addColorStop(0,"#ff8a70"); lampG.addColorStop(0.5,"#f02a1c"); lampG.addColorStop(1,"#8f0f08");
+    ctx.fillStyle=lampG;
+    ctx.beginPath();
+    ctx.moveTo(lx-lw/2,ly+lh*0.25); ctx.lineTo(lx+lw/2,ly);
+    ctx.lineTo(lx+lw/2,ly+lh); ctx.lineTo(lx-lw/2,ly+lh*0.8);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.55)";
+    ctx.fillRect(lx-lw*0.32,ly+lh*0.18,lw*0.3,Math.max(0.8,lh*0.16));
+  });
+  /* ナンバープレート */
+  if(wCar>24){
+    var pw=wCar*0.20, ph=hCar*0.20;
+    ctx.fillStyle="#eef1f4";
+    ctx.fillRect(cxp-pw/2,baseY-hCar*0.52,pw,ph);
+    ctx.strokeStyle="#5a6a7a"; ctx.lineWidth=0.8;
+    ctx.strokeRect(cxp-pw/2,baseY-hCar*0.52,pw,ph);
+    ctx.fillStyle="#1d4d2e";
+    ctx.font="bold "+Math.max(4,ph*0.62)+"px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("峠 88",cxp,baseY-hCar*0.52+ph*0.74);
+    ctx.textAlign="left";
+  }
 }
+
 function drawMountains(off, color, base, amp, seed){
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.moveTo(0, VH * 0.62);
-  for(var mx = 0; mx <= VW; mx += 16){
-    var my = base - (Math.sin((mx + off) * 0.011 + seed) * amp + Math.sin((mx + off) * 0.033 + seed * 2) * amp * 0.4);
+  ctx.moveTo(-100, VH * 0.62);
+  for(var mx = -100; mx <= VW+100; mx += 8){
+    var my = base - (Math.sin((mx + off) * 0.011 + seed) * amp + Math.sin((mx + off) * 0.033 + seed * 2) * amp * 0.4
+      + Math.sin((mx + off) * 0.09 + seed * 5) * amp * 0.12);
     ctx.lineTo(mx, my);
   }
-  ctx.lineTo(VW, VH * 0.62);
+  ctx.lineTo(VW+100, VH * 0.62);
   ctx.closePath(); ctx.fill();
+  /* 稜線の月明かり */
+  ctx.strokeStyle="rgba(180,205,240,0.20)"; ctx.lineWidth=1;
+  ctx.beginPath();
+  for(var mx2 = -100; mx2 <= VW+100; mx2 += 8){
+    var my2 = base - (Math.sin((mx2 + off) * 0.011 + seed) * amp + Math.sin((mx2 + off) * 0.033 + seed * 2) * amp * 0.4
+      + Math.sin((mx2 + off) * 0.09 + seed * 5) * amp * 0.12);
+    if(mx2===-100) ctx.moveTo(mx2,my2); else ctx.lineTo(mx2,my2);
+  }
+  ctx.stroke();
 }
-function drawMeter(cx, cy, r, val, max, label, redFrom){
-  function ang(v){ return Math.PI * 0.75 + Math.PI * 1.5 * Math.max(0, Math.min(1, v / max)); }
-  ctx.fillStyle = "#0d1015";
+
+/* ===== メータークラスター（参考デザインを描画で再現） =====
+   中央：大きな白文字盤タコメーター（赤目盛り・赤針・DRIFT・デジタル速度）
+   左：黒文字盤スピードメーター／右：BRAKE・ACCEL の2連小メーター */
+function pedalInput(){
+  var pad = (typeof PAD !== "undefined") ? PAD : {};
+  return {
+    accel: !!(pad.a || keys["KeyZ"]),
+    brake: !!(pad.b || pad.down || keys["KeyX"] || keys["ArrowDown"])
+  };
+}
+function meterBezel(cx, cy, r){
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = r * 0.16; ctx.shadowOffsetY = r * 0.07;
+  var bez = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  bez.addColorStop(0, "#f2f4f6"); bez.addColorStop(0.28, "#8b939e");
+  bez.addColorStop(0.5, "#e3e8ed"); bez.addColorStop(0.74, "#454c56");
+  bez.addColorStop(1, "#b9c1ca");
+  ctx.fillStyle = bez;
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#3a4150"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 7); ctx.stroke();
-  ctx.strokeStyle = "#e5484d"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(cx, cy, r - 3, ang(redFrom), ang(max)); ctx.stroke();
-  ctx.strokeStyle = "#aeb9c6"; ctx.lineWidth = 1;
-  for(var i = 0; i <= 8; i++){
-    var a = ang(max * i / 8);
+  ctx.restore();
+  ctx.fillStyle = "#101216";
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.fill();
+}
+function meterGlass(cx, cy, r){
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.clip();
+  var gl = ctx.createLinearGradient(cx - r, cy - r, cx + r * 0.5, cy + r * 0.55);
+  gl.addColorStop(0, "rgba(255,255,255,0.22)"); gl.addColorStop(0.35, "rgba(255,255,255,0.06)");
+  gl.addColorStop(0.62, "rgba(255,255,255,0)");
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy - r * 0.25); ctx.lineTo(cx - r * 0.05, cy - r);
+  ctx.lineTo(cx + r * 0.8, cy - r * 0.1); ctx.lineTo(cx - r * 0.2, cy + r * 0.6);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function meterNeedle(cx, cy, r, ang, color){
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(ang);
+  ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 2.5; ctx.shadowOffsetY = 1.2;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.20, r * 0.050); ctx.lineTo(r * 0.88, 0); ctx.lineTo(-r * 0.20, -r * 0.050);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = Math.max(0.7, r * 0.016);
+  ctx.beginPath(); ctx.moveTo(-r * 0.16, 0); ctx.lineTo(r * 0.80, 0); ctx.stroke();
+  ctx.restore();
+}
+function drawSpeedo(cx, cy, r){
+  function ang(v){ return (45 + 255 * Math.max(0, Math.min(260, v)) / 260) * Math.PI / 180; }
+  meterBezel(cx, cy, r);
+  var face = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r * 0.945);
+  face.addColorStop(0, "#4b4e54"); face.addColorStop(0.6, "#26282d"); face.addColorStop(1, "#101114");
+  ctx.fillStyle = face;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.fill();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for(var v = 0; v <= 260; v += 10){
+    var a = ang(v), major = (v % 30 === 0);
+    ctx.strokeStyle = major ? "#ffe9e9" : "rgba(244,190,190,0.85)";
+    ctx.lineWidth = r * (major ? 0.045 : 0.022);
+    var r1 = r * (major ? 0.74 : 0.81), r2 = r * 0.905;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * r * 0.74, cy + Math.sin(a) * r * 0.74);
-    ctx.lineTo(cx + Math.cos(a) * r * 0.88, cy + Math.sin(a) * r * 0.88);
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.stroke();
+    if(major){
+      ctx.fillStyle = "#f7ecec";
+      ctx.font = "bold " + (r * 0.17) + "px 'Arial Narrow',sans-serif";
+      ctx.fillText(v + "", cx + Math.cos(a) * r * 0.64, cy + Math.sin(a) * r * 0.64);
+    }
+  }
+  ctx.fillStyle = "#a7adb5";
+  ctx.font = "bold " + (r * 0.24) + "px sans-serif";
+  ctx.fillText("km/h", cx, cy - r * 0.20);
+  meterNeedle(cx, cy, r, ang(kmh()), "#e8261a");
+  var cap = ctx.createRadialGradient(cx - r * 0.05, cy - r * 0.06, 0, cx, cy, r * 0.18);
+  cap.addColorStop(0, "#4a4e55"); cap.addColorStop(1, "#0b0c0e");
+  ctx.fillStyle = cap;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.165, 0, 7); ctx.fill();
+  meterGlass(cx, cy, r);
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+}
+function drawTach(cx, cy, r){
+  function ang(v){ return (135 + 240 * Math.max(0, Math.min(12, v)) / 12) * Math.PI / 180; } /* 目盛りは12000rpmまで */
+  meterBezel(cx, cy, r);
+  var face = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.35, r * 0.1, cx, cy, r * 0.945);
+  face.addColorStop(0, "#ffffff"); face.addColorStop(0.62, "#f1f2f4"); face.addColorStop(1, "#c9ced6");
+  ctx.fillStyle = face;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.fill();
+  /* 下部の黒い表示部（デジタル速度・ギア・タイム） */
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.clip();
+  var blk = ctx.createLinearGradient(0, cy + r * 0.1, 0, cy + r);
+  blk.addColorStop(0, "#33262b"); blk.addColorStop(0.5, "#1c1418"); blk.addColorStop(1, "#0b090c");
+  ctx.fillStyle = blk;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy + r * 0.16);
+  ctx.quadraticCurveTo(cx, cy + r * 0.52, cx + r, cy + r * 0.16);
+  ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx - r, cy + r);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(232,38,26,0.55)"; ctx.lineWidth = Math.max(1, r * 0.022);
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy + r * 0.16);
+  ctx.quadraticCurveTo(cx, cy + r * 0.52, cx + r, cy + r * 0.16);
+  ctx.stroke();
+  ctx.restore();
+  /* レッドゾーン＋赤目盛り＋数字 */
+  ctx.strokeStyle = "rgba(224,32,32,0.85)"; ctx.lineWidth = r * 0.09;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.875, ang(11), ang(12)); ctx.stroke(); /* レッドゾーンは11000rpmから */
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for(var v = 0; v <= 12.001; v += 0.25){
+    var a = ang(v), major = Math.abs(v - Math.round(v)) < 0.01;
+    var half = Math.abs(v * 2 - Math.round(v * 2)) < 0.01;
+    ctx.strokeStyle = "#d81f16";
+    ctx.lineWidth = r * (major ? 0.052 : half ? 0.034 : 0.020);
+    var r1 = r * (major ? 0.76 : half ? 0.81 : 0.85), r2 = r * 0.925;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.stroke();
+    if(major && v >= 1){
+      ctx.fillStyle = "#8c2b23";
+      ctx.font = "bold " + (r * 0.24) + "px 'Arial Narrow',sans-serif";
+      ctx.fillText(Math.round(v) + "", cx + Math.cos(a) * r * 0.625, cy + Math.sin(a) * r * 0.625);
+    }
+  }
+  ctx.fillStyle = "#33565e";
+  ctx.font = "bold " + (r * 0.125) + "px sans-serif";
+  ctx.fillText("x1000r/min", cx - r * 0.08, cy - r * 0.33);
+  /* DRIFT表示（ドリフト中は発光、流し過ぎで赤警告） */
+  ctx.save();
+  if(drifting){
+    ctx.shadowColor = driftStress > 1.0 ? "rgba(255,40,30,0.95)" : "rgba(255,150,40,0.9)";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = driftStress > 1.0 ? "#e8261a" : "#f07818";
+  } else {
+    ctx.fillStyle = "rgba(125,135,145,0.60)";
+  }
+  ctx.font = "bold " + (r * 0.165) + "px sans-serif";
+  ctx.fillText("DRIFT", cx - r * 0.52, cy - r * 0.02);
+  ctx.restore();
+  /* デジタル速度（赤LED風）＋ギア＋タイム */
+  ctx.textAlign = "right";
+  ctx.save();
+  ctx.shadowColor = "rgba(255,45,30,0.85)"; ctx.shadowBlur = 7;
+  ctx.fillStyle = "#ff2a1e";
+  ctx.font = "bold " + (r * 0.42) + "px 'Courier New',monospace";
+  ctx.fillText(Math.round(kmh()) + "", cx + r * 0.40, cy + r * 0.60);
+  ctx.restore();
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ff5040";
+  ctx.font = "bold " + (r * 0.155) + "px sans-serif";
+  ctx.fillText("km/h", cx + r * 0.44, cy + r * 0.64);
+  ctx.textAlign = "center";
+  ctx.save();
+  ctx.shadowColor = "rgba(255,255,255,0.75)"; ctx.shadowBlur = 5;
+  ctx.fillStyle = "#f4f6f8";
+  ctx.font = "bold " + (r * 0.30) + "px 'Courier New',monospace";
+  ctx.fillText(gearNow + "", cx + r * 0.74, cy + r * 0.40);
+  ctx.restore();
+  ctx.fillStyle = "#c8d0d8";
+  ctx.font = (r * 0.145) + "px 'Courier New',monospace";
+  ctx.fillText(fmtTime(raceTime), cx - r * 0.66, cy + r * 0.62);
+  /* 赤針＋白いセンターキャップ（赤い発光リング） */
+  meterNeedle(cx, cy, r, ang(rpmVis), "#e8261a");
+  ctx.save();
+  ctx.shadowColor = "rgba(255,60,50,0.8)"; ctx.shadowBlur = 8;
+  ctx.strokeStyle = "rgba(255,90,80,0.85)"; ctx.lineWidth = r * 0.045;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.185, 0, 7); ctx.stroke();
+  ctx.restore();
+  var cap = ctx.createRadialGradient(cx - r * 0.06, cy - r * 0.07, 0, cx, cy, r * 0.18);
+  cap.addColorStop(0, "#ffffff"); cap.addColorStop(0.65, "#e8eaed"); cap.addColorStop(1, "#aeb4bc");
+  ctx.fillStyle = cap;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.17, 0, 7); ctx.fill();
+  meterGlass(cx, cy, r);
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+}
+function drawPedalMeter(cx, cy, r, label, val, color){
+  function ang(v){ return (240 + 110 * Math.max(0, Math.min(1, v))) * Math.PI / 180; }
+  meterBezel(cx, cy, r);
+  var face = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r * 0.945);
+  face.addColorStop(0, "#55585f"); face.addColorStop(0.6, "#2b2d33"); face.addColorStop(1, "#131418");
+  ctx.fillStyle = face;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.945, 0, 7); ctx.fill();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for(var v = 0; v <= 1.001; v += 0.1){
+    var a = ang(v), major = Math.abs(v * 4 - Math.round(v * 4)) < 0.01;
+    ctx.strokeStyle = major ? "#ffe9e9" : "rgba(240,200,200,0.8)";
+    ctx.lineWidth = r * (major ? 0.055 : 0.030);
+    var r1 = r * (major ? 0.70 : 0.79), r2 = r * 0.90;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
     ctx.stroke();
   }
-  var na = ang(val);
-  ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + Math.cos(na) * r * 0.8, cy + Math.sin(na) * r * 0.8);
-  ctx.stroke();
-  ctx.fillStyle = "#ffd34d";
-  ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, 7); ctx.fill();
-  ctx.fillStyle = "#8fa0b3"; ctx.font = "7px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText(label, cx, cy + r * 0.62);
-  ctx.textAlign = "left";
+  ctx.fillStyle = "#dfe4ea";
+  ctx.font = "bold " + (r * 0.30) + "px 'Arial Narrow',sans-serif";
+  ctx.fillText(label, cx, cy - r * 0.34);
+  meterNeedle(cx, cy, r, ang(val), color);
+  ctx.fillStyle = "#0b0c0e";
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.18, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#6a7078"; ctx.lineWidth = Math.max(0.8, r * 0.035);
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.18, 0, 7); ctx.stroke();
+  meterGlass(cx, cy, r);
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 }
+function drawMeterCluster(cx, cy, s){
+  var ped = pedalInput();
+  brakeVis += ((ped.brake ? 1 : 0) - brakeVis) * 0.35;
+  accelVis += ((ped.accel ? 1 : 0) - accelVis) * 0.35;
+  if(Math.abs(brakeVis - (ped.brake ? 1 : 0)) < 0.01) brakeVis = ped.brake ? 1 : 0;
+  if(Math.abs(accelVis - (ped.accel ? 1 : 0)) < 0.01) accelVis = ped.accel ? 1 : 0;
+  drawSpeedo(cx - 92 * s, cy + 8 * s, 42 * s);
+  drawPedalMeter(cx + 80 * s, cy - 27 * s, 25 * s, "BRAKE", brakeVis, "#ff3b30");
+  drawPedalMeter(cx + 80 * s, cy + 27 * s, 25 * s, "ACCEL", accelVis, "#35a7ff");
+  drawTach(cx, cy, 58 * s);
+}
+
 function drawCockpit(){
-  /* Aピラー */
-  ctx.fillStyle = "#0b0e13";
-  polygon(0, 0, 30, 0, 12, VH * 0.68, 0, VH * 0.68, "#0b0e13");
-  polygon(VW, 0, VW - 30, 0, VW - 12, VH * 0.68, VW, VH * 0.68, "#0b0e13");
-  /* ダッシュボード */
+  /* Aピラー（陰影付き） */
+  [-1,1].forEach(function(side){
+    var x0=side<0?0:VW, x1=side<0?34:VW-34, x2=side<0?14:VW-14;
+    var pg=ctx.createLinearGradient(x0,0,x1,0);
+    pg.addColorStop(0,"#05070a"); pg.addColorStop(0.7,"#161b23"); pg.addColorStop(1,"#232b36");
+    ctx.fillStyle=pg;
+    ctx.beginPath();
+    ctx.moveTo(x0,0); ctx.lineTo(x1,0); ctx.lineTo(x2,VH*0.70); ctx.lineTo(x0,VH*0.70);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(160,190,225,0.16)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x1,0); ctx.lineTo(x2,VH*0.70); ctx.stroke();
+  });
+  /* ルームミラー（後方の光が映る） */
+  var mw=104,mh=26,mx=VW/2-mw/2,my=6;
+  ctx.fillStyle="#0b0e13";
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(mx-3,my-3,mw+6,mh+6,7); else ctx.rect(mx-3,my-3,mw+6,mh+6);
+  ctx.fill();
+  var mg=ctx.createLinearGradient(0,my,0,my+mh);
+  mg.addColorStop(0,"#16263e"); mg.addColorStop(0.55,"#0a1424"); mg.addColorStop(1,"#1a2432");
+  ctx.fillStyle=mg;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(mx,my,mw,mh,5); else ctx.rect(mx,my,mw,mh);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(mx,my,mw,mh,5); else ctx.rect(mx,my,mw,mh);
+  ctx.clip();
+  for(var i=0;i<7;i++){
+    var lx=mx+8+hash1(i*17+Math.floor(position/900))* (mw-16);
+    var ly=my+mh*0.62+hash1(i*31)*5;
+    var lg2=ctx.createRadialGradient(lx,ly,0,lx,ly,7);
+    lg2.addColorStop(0,"rgba(255,220,150,0.85)"); lg2.addColorStop(1,"rgba(255,220,150,0)");
+    ctx.fillStyle=lg2; ctx.beginPath(); ctx.arc(lx,ly,7,0,7); ctx.fill();
+  }
+  ctx.fillStyle="rgba(255,255,255,0.10)";
+  ctx.beginPath();
+  ctx.moveTo(mx+8,my+mh); ctx.lineTo(mx+34,my); ctx.lineTo(mx+52,my); ctx.lineTo(mx+26,my+mh);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle="#0b0e13"; ctx.fillRect(VW/2-3,0,6,my);
+  /* リトラクタブルヘッドライト（夜なので開いて光っている） */
+  [-1, 1].forEach(function(side){
+    var px = side < 0 ? 36 : VW - 36, py = VH * 0.70 - 4;
+    var glow = ctx.createRadialGradient(px, py - 14, 0, px, py - 14, 34);
+    glow.addColorStop(0, "rgba(255,240,190,0.55)"); glow.addColorStop(1, "rgba(255,240,190,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(px, py - 14, 34, 0, 7); ctx.fill();
+    /* 白いポッド本体＋黒い上面 */
+    ctx.fillStyle = "#eef0f2";
+    ctx.beginPath();
+    ctx.moveTo(px - 17, py + 6); ctx.lineTo(px - 13, py - 16);
+    ctx.lineTo(px + 13, py - 16); ctx.lineTo(px + 17, py + 6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#14161a";
+    ctx.beginPath();
+    ctx.moveTo(px - 13, py - 16); ctx.lineTo(px + 13, py - 16);
+    ctx.lineTo(px + 15, py - 9); ctx.lineTo(px - 15, py - 9);
+    ctx.closePath(); ctx.fill();
+    /* ランプ面（発光） */
+    var lampG = ctx.createLinearGradient(0, py - 9, 0, py + 5);
+    lampG.addColorStop(0, "#fff6d8"); lampG.addColorStop(1, "#ffd98a");
+    ctx.fillStyle = lampG;
+    ctx.fillRect(px - 12, py - 8, 24, 12);
+    ctx.strokeStyle = "rgba(120,100,60,0.7)"; ctx.lineWidth = 1;
+    ctx.strokeRect(px - 12, py - 8, 24, 12);
+    ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px, py + 4); ctx.stroke();
+  });
+  /* ダッシュボード（革の質感＋ステッチ） */
   var dashY = VH * 0.70;
-  ctx.fillStyle = "#14171c";
+  var dg=ctx.createLinearGradient(0,dashY-16,0,VH);
+  dg.addColorStop(0,"#2a3038"); dg.addColorStop(0.18,"#1b2027"); dg.addColorStop(0.55,"#12161c"); dg.addColorStop(1,"#090c10");
+  ctx.fillStyle=dg;
   ctx.beginPath();
   ctx.moveTo(0, VH);
   ctx.lineTo(0, dashY + 18);
   ctx.quadraticCurveTo(VW / 2, dashY - 14, VW, dashY + 18);
   ctx.lineTo(VW, VH);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#2c313a"; ctx.lineWidth = 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, VH); ctx.lineTo(0, dashY + 18);
+  ctx.quadraticCurveTo(VW / 2, dashY - 14, VW, dashY + 18);
+  ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip();
+  for(var s2=0;s2<260;s2++){
+    ctx.fillStyle="rgba(255,255,255,"+(0.02+hash1(s2)*0.03)+")";
+    ctx.fillRect(hash1(s2*3)*VW, dashY+hash1(s2*7)*(VH-dashY), 1.4, 1);
+  }
+  ctx.strokeStyle="rgba(200,60,50,0.75)"; ctx.lineWidth=1.2; ctx.setLineDash([5,4]);
+  ctx.beginPath();
+  ctx.moveTo(0,dashY+24); ctx.quadraticCurveTo(VW/2,dashY-8,VW,dashY+24);
+  ctx.stroke(); ctx.setLineDash([]);
+  /* エアコン吹き出し口 */
+  [46,VW-46].forEach(function(vx){
+    ctx.fillStyle="#0a0d11";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(vx-20,dashY+16,40,13,4); else ctx.rect(vx-20,dashY+16,40,13);
+    ctx.fill();
+    ctx.strokeStyle="#39424e"; ctx.lineWidth=1;
+    for(var v=0;v<3;v++){ ctx.beginPath(); ctx.moveTo(vx-17,dashY+19+v*4); ctx.lineTo(vx+17,dashY+19+v*4); ctx.stroke(); }
+  });
+  ctx.restore();
+  ctx.strokeStyle="rgba(170,200,235,0.22)"; ctx.lineWidth=1.4;
   ctx.beginPath();
   ctx.moveTo(0, dashY + 18);
   ctx.quadraticCurveTo(VW / 2, dashY - 14, VW, dashY + 18);
   ctx.stroke();
-  /* タコメーター（左） */
-  drawMeter(58, VH - 38, 26, rpmVis, 8, "x1000rpm", 6.6);
-  /* スピードメーター（右） */
-  drawMeter(VW - 58, VH - 38, 26, kmh(), 200, "km/h", 160);
-  /* デジタル速度＋ギア */
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#e8ecf1";
-  ctx.font = "bold 21px monospace";
-  ctx.fillText(Math.round(kmh()), VW / 2 - 14, dashY + 34);
-  ctx.font = "9px sans-serif"; ctx.fillStyle = "#8fa0b3";
-  ctx.fillText("km/h", VW / 2 + 22, dashY + 34);
-  ctx.font = "bold 13px monospace"; ctx.fillStyle = "#ffd34d";
-  ctx.fillText(gearNow + "", VW / 2 + 44, dashY + 34);
+  /* 助手席側（左）のグローブボックス：右ハンドルであることが分かるように */
+  ctx.strokeStyle = "rgba(150,170,200,0.28)"; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(34, dashY + 40, 118, 34, 6); else ctx.rect(34, dashY + 40, 118, 34);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(150,170,200,0.35)";
+  ctx.fillRect(82, dashY + 46, 22, 3);
+  /* センターコンソール（紙コップ置き場の土台） */
+  var conG = ctx.createLinearGradient(0, dashY + 30, 0, VH);
+  conG.addColorStop(0, "#232a33"); conG.addColorStop(1, "#0c0f14");
+  ctx.fillStyle = conG;
+  ctx.beginPath();
+  ctx.moveTo(168, VH); ctx.lineTo(176, dashY + 34);
+  ctx.lineTo(228, dashY + 34); ctx.lineTo(238, VH);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(170,200,235,0.20)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(176, dashY + 34); ctx.lineTo(228, dashY + 34); ctx.stroke();
+  /* メータークラスターのフード＋参考デザインのクラスター（右ハンドル：運転席は右） */
+  var hood = ctx.createLinearGradient(0, VH - 112, 0, VH - 8);
+  hood.addColorStop(0, "#262d37"); hood.addColorStop(1, "#0b0e13");
+  ctx.fillStyle = hood;
+  ctx.beginPath();
+  ctx.ellipse(310, VH - 6, 106, 100, 0, Math.PI, 0);
+  ctx.lineTo(416, VH); ctx.lineTo(204, VH);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(170,200,235,0.20)"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.ellipse(310, VH - 6, 106, 100, 0, Math.PI, 0); ctx.stroke();
+  drawMeterCluster(310, VH - 64, 0.69);
   /* キンコン警報ランプ */
+  ctx.textAlign = "center";
   if(chimeOn && Math.floor(stateT * 3) % 2 === 0){
     ctx.font = "15px sans-serif";
-    ctx.fillText("🔔", VW / 2 - 52, dashY + 36);
+    ctx.fillText("🔔", 150, dashY + 16);
     ctx.fillStyle = "#ff5040"; ctx.font = "bold 9px sans-serif";
-    ctx.fillText("速度オーバー", VW / 2 - 52, dashY + 48);
+    ctx.fillText("速度オーバー", 150, dashY + 29);
   }
   ctx.textAlign = "left";
-  /* ハンドル */
+  /* ハンドル（右ハンドル：革巻き＋スポーク＋赤センターマーク） */
   ctx.save();
-  ctx.translate(VW / 2, VH + 8);
+  ctx.translate(314, VH + 24);
   ctx.rotate(steerVis * 1.9);
-  ctx.strokeStyle = "#22262d"; ctx.lineWidth = 9;
-  ctx.beginPath(); ctx.arc(0, 0, 41, 0, 7); ctx.stroke();
-  ctx.strokeStyle = "#31363f"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 45, 0, 7); ctx.stroke();
-  ctx.strokeStyle = "#22262d"; ctx.lineWidth = 7;
-  [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6].forEach(function(a){
+  ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=10; ctx.shadowOffsetY=4;
+  ctx.strokeStyle="#14171c"; ctx.lineWidth=13;
+  ctx.beginPath(); ctx.arc(0,0,52,0,7); ctx.stroke();
+  ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  var wg=ctx.createLinearGradient(-52,-52,52,52);
+  wg.addColorStop(0,"#3a424e"); wg.addColorStop(0.5,"#1c2129"); wg.addColorStop(1,"#2c333e");
+  ctx.strokeStyle=wg; ctx.lineWidth=11;
+  ctx.beginPath(); ctx.arc(0,0,52,0,7); ctx.stroke();
+  ctx.strokeStyle="rgba(200,60,50,0.8)"; ctx.lineWidth=1.1; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.arc(0,0,46.5,0,7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#d23c2a";
+  ctx.fillRect(-2.5,-59,5,13);
+  [Math.PI/2,Math.PI*7/6,Math.PI*11/6].forEach(function(a){
+    ctx.save(); ctx.rotate(a);
+    var sg=ctx.createLinearGradient(0,-6,48,6);
+    sg.addColorStop(0,"#2c333e"); sg.addColorStop(1,"#14181f");
+    ctx.fillStyle=sg;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * 38, Math.sin(a) * 38);
-    ctx.stroke();
+    ctx.moveTo(6,-6); ctx.lineTo(47,-4.5); ctx.lineTo(47,4.5); ctx.lineTo(6,6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   });
-  ctx.fillStyle = "#2c313a";
-  ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill();
-  ctx.fillStyle = "#ffd34d"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("SM", 0, 3);
+  var hub=ctx.createRadialGradient(-4,-5,0,0,0,17);
+  hub.addColorStop(0,"#39424e"); hub.addColorStop(1,"#12161c");
+  ctx.fillStyle=hub;
+  ctx.beginPath(); ctx.arc(0,0,16,0,7); ctx.fill();
+  ctx.strokeStyle="#4a5563"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(0,0,16,0,7); ctx.stroke();
+  ctx.fillStyle="#ffd34d"; ctx.font="bold 10px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("SM",0,3.5);
   ctx.restore();
   ctx.textAlign = "left";
   /* 進捗バー */
   if(state === "run" || state === "goal"){
-    ctx.fillStyle = "rgba(10,14,20,0.6)";
-    ctx.fillRect(10, 8, VW - 20, 7);
-    ctx.fillStyle = "#ffd34d";
-    ctx.fillRect(10, 8, (VW - 20) * Math.min(1, position / trackLength), 7);
+    ctx.fillStyle = "rgba(8,12,18,0.65)";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(10,8,VW-20,8,4); else ctx.rect(10,8,VW-20,8);
+    ctx.fill();
+    var pg2=ctx.createLinearGradient(10,0,VW-10,0);
+    pg2.addColorStop(0,"#ffb03a"); pg2.addColorStop(1,"#ffd34d");
+    ctx.fillStyle=pg2;
+    var pw2=(VW-20)*Math.min(1,position/trackLength);
+    if(pw2>3){ ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(10,8,pw2,8,4); else ctx.rect(10,8,pw2,8);
+      ctx.fill(); }
     ctx.font = "10px sans-serif";
-    ctx.fillText("🏁", VW - 22, 26);
-  }
-  /* ドリフト表示（流し過ぎると赤く警告→スピン） */
-  if(drifting && Math.floor(stateT * 4) % 2 === 0){
-    ctx.fillStyle = driftStress > 1.0 ? "#ff5040" : "#ffd34d";
-    ctx.font = "bold 17px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(driftStress > 1.0 ? "⚠ DRIFT!" : "💨 DRIFT!", VW / 2, 58);
-    ctx.textAlign = "left";
+    ctx.fillText("🏁", VW - 22, 27);
   }
 }
+
+
+/* ===== 紙コップの水 ===== */
+function drawCup(cx, cy, s){
+  /* ホルダー */
+  ctx.fillStyle="#0a0d11";
+  ctx.beginPath(); ctx.ellipse(cx,cy+30*s,24*s,7*s,0,0,7); ctx.fill();
+  ctx.strokeStyle="#39424e"; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.ellipse(cx,cy+30*s,24*s,7*s,0,0,7); ctx.stroke();
+  /* こぼれた水滴 */
+  cupDrops.forEach(function(d){
+    ctx.fillStyle="rgba(150,210,255,"+Math.max(0,d.a)+")";
+    ctx.beginPath(); ctx.arc(cx+d.x*s,cy-24*s+d.y*s,2.1*s,0,7); ctx.fill();
+  });
+  var topW=21*s, botW=14.5*s, topY=cy-26*s, botY=cy+29*s;
+  /* カップ本体（紙の質感） */
+  var cg=ctx.createLinearGradient(cx-topW,0,cx+topW,0);
+  cg.addColorStop(0,"#c9cdd2"); cg.addColorStop(0.3,"#f4f1e8"); cg.addColorStop(0.62,"#e8e2d2"); cg.addColorStop(1,"#a9adb4");
+  ctx.fillStyle=cg;
+  ctx.beginPath();
+  ctx.moveTo(cx-topW,topY); ctx.lineTo(cx-botW,botY-3*s);
+  ctx.quadraticCurveTo(cx,botY+2*s,cx+botW,botY-3*s);
+  ctx.lineTo(cx+topW,topY); ctx.closePath(); ctx.fill();
+  /* スリーブ */
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx-topW,topY); ctx.lineTo(cx-botW,botY-3*s);
+  ctx.quadraticCurveTo(cx,botY+2*s,cx+botW,botY-3*s);
+  ctx.lineTo(cx+topW,topY); ctx.closePath(); ctx.clip();
+  var sg2=ctx.createLinearGradient(cx-topW,0,cx+topW,0);
+  sg2.addColorStop(0,"#7a4a28"); sg2.addColorStop(0.35,"#b07a45"); sg2.addColorStop(1,"#5f3a1e");
+  ctx.fillStyle=sg2;
+  ctx.fillRect(cx-topW,cy-2*s,topW*2,24*s);
+  ctx.strokeStyle="rgba(60,35,15,0.5)"; ctx.lineWidth=1;
+  for(var i=-4;i<=4;i++){ ctx.beginPath(); ctx.moveTo(cx+i*5*s,cy-2*s); ctx.lineTo(cx+i*4*s,cy+22*s); ctx.stroke(); }
+  ctx.fillStyle="#fff3d8"; ctx.font="bold "+(9*s)+"px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("SM",cx,cy+13*s);
+  ctx.restore();
+  /* 水面（揺れで傾く） */
+  var levelY=topY+(100-waterPct)*0.16*s;
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(cx,topY,topW,6.5*s,0,0,7); ctx.clip();
+  ctx.fillStyle="#20262e"; ctx.fillRect(cx-topW,topY-8*s,topW*2,16*s);
+  ctx.translate(cx,levelY+2*s);
+  ctx.rotate(Math.max(-0.6,Math.min(0.6,sloshX*0.55)));
+  var wg2=ctx.createLinearGradient(0,-7*s,0,8*s);
+  wg2.addColorStop(0,spillFlash>0?"#bfe6ff":"#7fc4ee");
+  wg2.addColorStop(1,"#2e6ea8");
+  ctx.fillStyle=wg2;
+  ctx.beginPath();
+  ctx.moveTo(-topW,sloshY*4*s);
+  for(var wx=-topW;wx<=topW;wx+=3*s)
+    ctx.lineTo(wx,Math.sin(wx*0.35+performance.now()/90)*1.6*s*Math.min(1,Math.abs(sloshVX)*0.25+0.25)+sloshY*3*s);
+  ctx.lineTo(topW,10*s); ctx.lineTo(-topW,10*s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.5)";
+  ctx.beginPath(); ctx.ellipse(-6*s,-1*s,7*s,1.8*s,-0.2,0,7); ctx.fill();
+  ctx.restore();
+  /* 飲み口の縁 */
+  ctx.strokeStyle="#f7f4ec"; ctx.lineWidth=2.6*s;
+  ctx.beginPath(); ctx.ellipse(cx,topY,topW,6.5*s,0,0,7); ctx.stroke();
+  ctx.strokeStyle="rgba(120,125,132,0.7)"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.ellipse(cx,topY+1.6*s,topW,6.5*s,0,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  /* 残量表示 */
+  ctx.textAlign="center";
+  ctx.font="bold "+(10*s)+"px sans-serif";
+  ctx.fillStyle=waterPct>=70?"#bdeaff":waterPct>=40?"#ffd34d":"#ff6a5e";
+  ctx.shadowColor="rgba(0,0,0,0.85)"; ctx.shadowBlur=4;
+  ctx.fillText("🥤 "+Math.round(waterPct)+"%",cx,botY+15*s);
+  ctx.shadowBlur=0; ctx.textAlign="left";
+}
+/* ===== 自車（車両視点） ===== */
+function drawPlayerCar(){
+  /* 自車：白黒ツートン（パンダカラー）のリトラクタブルライト・ハッチバッククーペ風。
+     後ろ姿は大きなハッチガラス、黒いリアガーニッシュとバンパー、
+     角型テールランプ、小さなダックテールスポイラーで描く。 */
+  var braking = !!(PAD.b || PAD.down || keys["KeyX"] || keys["ArrowDown"]);
+  var accel = !!(PAD.a || keys["KeyZ"]);
+  var yaw = steerVis * 0.04 + (drifting ? -steerVis * 0.05 : 0) + (inertiaT > 0 ? -steerVis * 0.04 : 0) + (spinT > 0 ? spinAngle * 0.5 : 0);
+  yaw = Math.max(-0.12, Math.min(0.12, yaw)); /* 車両が大きく傾かないよう上限を付ける */
+  var cx = VW / 2 + 24 - steerVis * 16, baseY = VH - 4, w = 196, h = 74;
+  var bob = Math.sin(performance.now() / 60) * Math.min(1.6, kmh() / 90);
+  ctx.save();
+  ctx.translate(cx, baseY + bob);
+  ctx.rotate(yaw);
+  /* 影＋テールランプの路面反射 */
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.beginPath(); ctx.ellipse(0, 2, w * 0.56, 11, 0, 0, 7); ctx.fill();
+  var refl = ctx.createLinearGradient(0, 0, 0, 34);
+  refl.addColorStop(0, braking ? "rgba(255,45,35,0.34)" : "rgba(255,45,35,0.16)");
+  refl.addColorStop(1, "rgba(255,45,35,0)");
+  ctx.fillStyle = refl;
+  ctx.fillRect(-w * 0.47, 0, w * 0.26, 34); ctx.fillRect(w * 0.21, 0, w * 0.26, 34);
+  /* タイヤ＋8本スポーク風ホイール（溝落とし時は内側が沈む） */
+  [-1, 1].forEach(function(side, i){
+    var sink = (gutterOn && Math.sign(playerX) === side) ? 5 : 0;
+    var wx = side * w * 0.46, wy = -h * 0.14 + sink;
+    ctx.fillStyle = "#07090c";
+    ctx.beginPath(); ctx.ellipse(wx, wy, w * 0.066, h * 0.34, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c8ccd2";
+    ctx.beginPath(); ctx.ellipse(wx, wy, w * 0.034, h * 0.165, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#3a3f47"; ctx.lineWidth = 1.6;
+    for(var sp = 0; sp < 4; sp++){
+      var sa = sp * Math.PI / 4 + performance.now() / 900 * Math.min(3, kmh() / 40);
+      ctx.beginPath();
+      ctx.moveTo(wx - Math.cos(sa) * w * 0.030, wy - Math.sin(sa) * h * 0.145);
+      ctx.lineTo(wx + Math.cos(sa) * w * 0.030, wy + Math.sin(sa) * h * 0.145);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#22262d";
+    ctx.beginPath(); ctx.ellipse(wx, wy, w * 0.012, h * 0.055, 0, 0, 7); ctx.fill();
+    /* 大きな黒いマッドフラップ（文字なし） */
+    ctx.fillStyle = "#101216";
+    ctx.fillRect(wx - w * 0.045, -h * 0.30 + sink, w * 0.09, h * 0.30);
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fillRect(wx - w * 0.045, -h * 0.30 + sink, w * 0.09, 2);
+  });
+  /* 車体下部：黒いバンパー＋黒いサイド帯（パンダカラー） */
+  var lower = ctx.createLinearGradient(0, -h * 0.54, 0, 0);
+  lower.addColorStop(0, "#2c2f36"); lower.addColorStop(0.55, "#14161a"); lower.addColorStop(1, "#08090c");
+  ctx.fillStyle = lower;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, -h * 0.06);
+  ctx.lineTo(-w / 2, -h * 0.52);
+  ctx.lineTo(w / 2, -h * 0.52);
+  ctx.lineTo(w / 2, -h * 0.06);
+  ctx.quadraticCurveTo(0, h * 0.03, -w / 2, -h * 0.06);
+  ctx.closePath(); ctx.fill();
+  /* 車体上部：白（角張った80年代クーペのライン） */
+  var body = ctx.createLinearGradient(0, -h * 0.92, 0, -h * 0.40);
+  body.addColorStop(0, "#ffffff"); body.addColorStop(0.55, "#eef0f2"); body.addColorStop(1, "#c9ccd2");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, -h * 0.52);
+  ctx.lineTo(-w * 0.495, -h * 0.78);
+  ctx.quadraticCurveTo(-w * 0.49, -h * 0.88, -w * 0.40, -h * 0.90);
+  ctx.lineTo(w * 0.40, -h * 0.90);
+  ctx.quadraticCurveTo(w * 0.49, -h * 0.88, w * 0.495, -h * 0.78);
+  ctx.lineTo(w / 2, -h * 0.52);
+  ctx.closePath(); ctx.fill();
+  /* 白黒の境界ライン＋フェンダーの張り出し */
+  /* ガーニッシュ下の白い帯 */
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fillRect(-w / 2, -h * 0.595, w, h * 0.075);
+  ctx.fillStyle = "rgba(20,22,26,0.35)";
+  ctx.fillRect(-w / 2, -h * 0.53, w, 1.6);
+  [-1, 1].forEach(function(side){
+    ctx.strokeStyle = "rgba(20,22,26,0.55)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(side * w * 0.455, -h * 0.17, w * 0.075, h * 0.34, 0, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    /* 黒いドアミラー */
+    ctx.fillStyle = "#14161a";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(side * w * 0.475 - 9, -h * 1.10, 18, 11, 3);
+    else ctx.rect(side * w * 0.475 - 9, -h * 1.10, 18, 11);
+    ctx.fill();
+    ctx.fillStyle = "#9fb6c8";
+    ctx.fillRect(side * w * 0.475 - 7, -h * 1.10 + 2, 14, 7);
+  });
+  /* ハッチバック：白いピラー＋大きなリアガラス（黒い細枠）＋白いルーフ */
+  var hatch = ctx.createLinearGradient(0, -h * 1.38, 0, -h * 0.88);
+  hatch.addColorStop(0, "#ffffff"); hatch.addColorStop(1, "#dfe2e7");
+  ctx.fillStyle = hatch;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.40, -h * 0.88);
+  ctx.lineTo(-w * 0.315, -h * 1.30);
+  ctx.quadraticCurveTo(-w * 0.30, -h * 1.37, -w * 0.22, -h * 1.38);
+  ctx.lineTo(w * 0.22, -h * 1.38);
+  ctx.quadraticCurveTo(w * 0.30, -h * 1.37, w * 0.315, -h * 1.30);
+  ctx.lineTo(w * 0.40, -h * 0.88);
+  ctx.closePath(); ctx.fill();
+  var glass = ctx.createLinearGradient(-w * 0.3, -h * 1.35, w * 0.3, -h * 0.9);
+  glass.addColorStop(0, "#4a6d94"); glass.addColorStop(0.45, "#0e1a29"); glass.addColorStop(1, "#2b435f");
+  ctx.fillStyle = "#101216";
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.365, -h * 0.915);
+  ctx.lineTo(-w * 0.285, -h * 1.285);
+  ctx.lineTo(w * 0.285, -h * 1.285);
+  ctx.lineTo(w * 0.365, -h * 0.915);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.345, -h * 0.935);
+  ctx.lineTo(-w * 0.268, -h * 1.265);
+  ctx.lineTo(w * 0.268, -h * 1.265);
+  ctx.lineTo(w * 0.345, -h * 0.935);
+  ctx.closePath(); ctx.fill();
+  /* 車内のシートの影 */
+  ctx.fillStyle = "rgba(8,10,14,0.75)";
+  [-1, 1].forEach(function(side){
+    ctx.beginPath();
+    ctx.ellipse(side * w * 0.17, -h * 1.06, w * 0.085, h * 0.17, 0, 0, 7);
+    ctx.fill();
+  });
+  ctx.fillStyle = "rgba(200,228,255,0.20)";
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.22, -h * 0.92); ctx.lineTo(-w * 0.08, -h * 1.27);
+  ctx.lineTo(w * 0.04, -h * 1.27); ctx.lineTo(-w * 0.06, -h * 0.92);
+  ctx.closePath(); ctx.fill();
+  /* リアワイパー＋熱線 */
+  ctx.strokeStyle = "rgba(160,190,220,0.35)"; ctx.lineWidth = 1;
+  for(var hl = 0; hl < 3; hl++){
+    ctx.beginPath();
+    ctx.moveTo(-w * (0.30 - hl * 0.02), -h * (1.02 + hl * 0.09));
+    ctx.lineTo(w * (0.30 - hl * 0.02), -h * (1.02 + hl * 0.09));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#0b0d10"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(w * 0.05, -h * 0.93); ctx.lineTo(-w * 0.16, -h * 1.16); ctx.stroke();
+  /* 白いルーフ前端 */
+  ctx.fillStyle = "#f4f6f8";
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.24, -h * 1.38); ctx.lineTo(w * 0.24, -h * 1.38);
+  ctx.lineTo(w * 0.27, -h * 1.30); ctx.lineTo(-w * 0.27, -h * 1.30);
+  ctx.closePath(); ctx.fill();
+  /* ハッチ下端の細い黒リップ */
+  ctx.fillStyle = "#14161a";
+  ctx.fillRect(-w * 0.42, -h * 0.905, w * 0.84, h * 0.035);
+  /* 黒いリアガーニッシュ＋横長テールランプ（外側アンバー・赤が主・白いバックランプ） */
+  ctx.fillStyle = "#101216";
+  ctx.fillRect(-w * 0.485, -h * 0.815, w * 0.97, h * 0.225);
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillRect(-w * 0.485, -h * 0.815, w * 0.97, 1.6);
+  [-1, 1].forEach(function(side){
+    var lw = w * 0.30, lh = h * 0.17, ly = -h * 0.79;
+    var lx0 = side < 0 ? -w * 0.475 : w * 0.175; /* ランプ左端 */
+    var cxL = lx0 + lw / 2;
+    var tg = ctx.createRadialGradient(cxL, ly + lh / 2, 0, cxL, ly + lh / 2, lw * 0.8);
+    tg.addColorStop(0, braking ? "rgba(255,70,50,0.85)" : "rgba(255,60,45,0.42)");
+    tg.addColorStop(1, "rgba(255,60,45,0)");
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(cxL, ly + lh / 2, lw * 0.8, 0, 7); ctx.fill();
+    /* アンバー（外側）→赤（主）の順に、中心側から描く */
+    var amberW = lw * 0.26, redW = lw - amberW;
+    var redX = side < 0 ? lx0 + amberW : lx0;
+    var amberX = side < 0 ? lx0 : lx0 + redW;
+    var lampR = ctx.createLinearGradient(0, ly, 0, ly + lh);
+    lampR.addColorStop(0, braking ? "#ffc0a8" : "#f02a1c");
+    lampR.addColorStop(0.55, "#d81f16"); lampR.addColorStop(1, "#6e0d06");
+    ctx.fillStyle = lampR;
+    ctx.fillRect(redX + 1, ly + 1, redW - 2, lh - 2);
+    var lampA = ctx.createLinearGradient(0, ly, 0, ly + lh);
+    lampA.addColorStop(0, "#ffb03a"); lampA.addColorStop(1, "#b35c08");
+    ctx.fillStyle = lampA;
+    ctx.fillRect(amberX + 1, ly + 1, amberW - 2, lh - 2);
+    /* 白いバックランプ（赤の中・下側） */
+    var revX = side < 0 ? redX + redW * 0.18 : redX + redW * 0.55;
+    ctx.fillStyle = "#eef1f4";
+    ctx.fillRect(revX, ly + lh * 0.48, redW * 0.27, lh * 0.44);
+    ctx.strokeStyle = "rgba(90,100,110,0.8)"; ctx.lineWidth = 0.8;
+    ctx.strokeRect(revX, ly + lh * 0.48, redW * 0.27, lh * 0.44);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1;
+    ctx.strokeRect(lx0, ly, lw, lh);
+  });
+  /* ナンバープレート（黒いガーニッシュの中央） */
+  ctx.fillStyle = "#f7f8f9"; ctx.fillRect(-w * 0.105, -h * 0.80, w * 0.21, h * 0.20);
+  ctx.strokeStyle = "#5a6a7a"; ctx.lineWidth = 1;
+  ctx.strokeRect(-w * 0.105, -h * 0.80, w * 0.21, h * 0.20);
+  ctx.fillStyle = "#1d4d2e"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("峠 88-88", 0, -h * 0.80 + h * 0.145);
+  ctx.textAlign = "left";
+  /* 黒バンパーのライン＋マフラー（アクセルで炎） */
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillRect(-w * 0.47, -h * 0.33, w * 0.94, 2);
+  /* 左出しマフラー（銀のタイコ＋丸い出口） */
+  ctx.fillStyle = "#c8ccd2";
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.27, -h * 0.10, w * 0.085, h * 0.085, 0, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = "rgba(20,22,26,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.27, -h * 0.065, w * 0.085, h * 0.04, 0, 0, Math.PI);
+  ctx.fill();
+  var ex = -w * 0.30;
+  if(accel && kmh() > 40){
+    var fl = ctx.createRadialGradient(ex, -h * 0.13, 0, ex, -h * 0.13, 20);
+    fl.addColorStop(0, "rgba(160,210,255,0.85)"); fl.addColorStop(0.5, "rgba(255,160,60,0.5)");
+    fl.addColorStop(1, "rgba(255,120,40,0)");
+    ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(ex, -h * 0.13, 20, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#c7d0da";
+  ctx.beginPath(); ctx.ellipse(ex, -h * 0.13, w * 0.035, h * 0.075, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#14181f";
+  ctx.beginPath(); ctx.ellipse(ex, -h * 0.13, w * 0.024, h * 0.052, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+/* 車両視点のメーター（小型ポッド） */
+function drawChaseHud(){
+  drawMeterCluster(112, VH - 42, 0.68);
+  if(state === "run" || state === "goal"){
+    ctx.fillStyle = "rgba(8,12,18,0.65)";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(10, 8, VW - 20, 8, 4); else ctx.rect(10, 8, VW - 20, 8);
+    ctx.fill();
+    ctx.fillStyle = "#ffd34d";
+    var pw = (VW - 20) * Math.min(1, position / trackLength);
+    if(pw > 3){ ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(10, 8, pw, 8, 4); else ctx.rect(10, 8, pw, 8);
+      ctx.fill(); }
+    ctx.font = "10px sans-serif"; ctx.fillText("🏁", VW - 22, 27);
+  }
+}
+/* ===== ミニマップ（画面右下）：コース図の形そのまま＋赤点の現在地 ===== */
+function drawMinimap(){
+  var bw = 90, bh = 98, bx = VW - bw - 8, by = VH - bh - 8;
+  ctx.save();
+  ctx.fillStyle = "rgba(6,10,18,0.74)";
+  ctx.strokeStyle = "rgba(150,180,220,0.55)"; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 8); else ctx.rect(bx, by, bw, bh);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#bcd2ea"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("コース 7552m", bx + 7, by + 11);
+  /* トレース座標（x:0.16〜0.855, y:0.045〜0.955）を縦横比そのまま枠へ */
+  var px = bx + 8, py = by + 15, pw = bw - 16, ph = bh - 23;
+  var sc = Math.min(pw / 0.695, ph / 0.91);
+  var ox = px + (pw - 0.695 * sc) / 2, oy = py + (ph - 0.91 * sc) / 2;
+  function mp(p){ return [ox + (p[0] - 0.16) * sc, oy + (p[1] - 0.045) * sc]; }
+  /* コース全体（白い道＋緑の縁取りでコース図らしく） */
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(90,180,70,0.55)"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  MAP_TRACE.forEach(function(p, i){
+    var q = mp(p);
+    if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+  });
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(240,246,252,0.95)"; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  MAP_TRACE.forEach(function(p, i){
+    var q = mp(p);
+    if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+  });
+  ctx.stroke();
+  /* 走破した区間（オレンジ） */
+  var frac = Math.max(0, Math.min(1, position / trackLength));
+  if(frac > 0.002){
+    ctx.strokeStyle = "#ffb03a"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    var steps = Math.max(2, Math.floor(frac * 160));
+    for(var i = 0; i <= steps; i++){
+      var q2 = mp(mapPointAt(frac * i / steps));
+      if(i === 0) ctx.moveTo(q2[0], q2[1]); else ctx.lineTo(q2[0], q2[1]);
+    }
+    ctx.stroke();
+  }
+  /* 区間番号（各区間の中ほど） */
+  ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(190,215,245,0.9)";
+  var secMid = [1013, 2970, 4756, 6712];
+  for(var si2 = 0; si2 < 4; si2++){
+    var sp = mp(mapPointAt(secMid[si2] / COURSE_M));
+    ctx.fillText((si2 + 1) + "", sp[0] + 7, sp[1] + 3);
+  }
+  /* チェックポイント3か所（通過済みは緑、未通過は黄） */
+  CHECKPOINT_M.forEach(function(cm, ci){
+    var cp = mp(mapPointAt(cm / COURSE_M));
+    ctx.fillStyle = ci < cpPassed ? "#57e389" : "#ffd34d";
+    ctx.strokeStyle = "#7a1a12"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cp[0], cp[1], 3, 0, 7); ctx.fill(); ctx.stroke();
+  });
+  /* スタート／ゴール */
+  var st = mp(MAP_TRACE[0]), gl = mp(MAP_TRACE[MAP_TRACE.length - 1]);
+  ctx.fillStyle = "#57e389";
+  ctx.beginPath(); ctx.arc(st[0], st[1], 3.2, 0, 7); ctx.fill();
+  ctx.font = "9px sans-serif";
+  ctx.fillText("🏁", gl[0], gl[1] + 3);
+  /* 現在地：赤い点（点滅）＋進行方向の白い線 */
+  var cur = mp(mapPointAt(frac));
+  var nxt = mp(mapPointAt(Math.min(1, frac + 0.008)));
+  var dx = nxt[0] - cur[0], dy = nxt[1] - cur[1];
+  var dl = Math.max(0.001, Math.sqrt(dx * dx + dy * dy));
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cur[0], cur[1]);
+  ctx.lineTo(cur[0] + dx / dl * 8, cur[1] + dy / dl * 8); ctx.stroke();
+  var pulse = 4 + Math.sin(performance.now() / 180) * 1;
+  ctx.fillStyle = "#ff3b30";
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cur[0], cur[1], pulse, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.textAlign = "left";
+}
+
+/* ===== ゴール表示：結果パネル＋歴代ランキング10位（ゴール時だけ） ===== */
+function drawGoal(){
+  var p = Math.min(1, stateT / 0.45);
+  var ease = 1 - Math.pow(1 - p, 3);
+  /* 画面を暗くして、終わったことが一目で分かるように */
+  ctx.fillStyle = "rgba(3,6,12," + (0.58 * ease) + ")";
+  ctx.fillRect(0, 0, VW, VH);
+  /* 紙吹雪（ゴール時だけ） */
+  var confColors = ["#ffd34d", "#ff5a4d", "#4dc3ff", "#7dff8a", "#ff9de2", "#ffffff"];
+  for(var ci2 = 0; ci2 < 70; ci2++){
+    var seed = hash1(ci2 * 3.7);
+    var fx = seed * VW + Math.sin(stateT * 2 + ci2) * 8;
+    var fy = ((hash1(ci2 * 9.1) * VH + stateT * (34 + seed * 46)) % (VH + 16)) - 8;
+    ctx.save(); ctx.translate(fx, fy); ctx.rotate(stateT * (2 + seed * 3) + ci2);
+    ctx.globalAlpha = 0.9 * ease;
+    ctx.fillStyle = confColors[ci2 % confColors.length];
+    ctx.fillRect(-3, -1.6, 6, 3.2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  /* チェッカーフラッグ帯（上下） */
+  [0, VH - 12].forEach(function(by2){
+    for(var bx2 = 0; bx2 < VW / 12; bx2++){
+      for(var by3 = 0; by3 < 2; by3++){
+        ctx.fillStyle = ((bx2 + by3) % 2 === 0) ? "#f2f2f2" : "#15181d";
+        ctx.fillRect(bx2 * 12, by2 + by3 * 6, 12, 6);
+      }
+    }
+  });
+  /* 結果パネル（ポップイン） */
+  ctx.save();
+  ctx.translate(VW / 2, VH / 2);
+  var sc = 0.86 + 0.14 * ease;
+  ctx.scale(sc, sc);
+  ctx.translate(-VW / 2, -VH / 2);
+  ctx.globalAlpha = ease;
+  var px = 28, py = 14, pw = VW - 56, ph = VH - 28;
+  var pg = ctx.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, "rgba(16,24,40,0.97)"); pg.addColorStop(1, "rgba(8,12,22,0.97)");
+  ctx.fillStyle = pg;
+  ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(px, py, pw, ph, 14); else ctx.rect(px, py, pw, ph);
+  ctx.fill(); ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd34d";
+  ctx.font = "bold 30px sans-serif";
+  ctx.shadowColor = "rgba(255,180,40,0.8)"; ctx.shadowBlur = 14;
+  ctx.fillText("🏁 GOAL！ ゴール！", VW / 2, py + 31);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 19px sans-serif";
+  ctx.fillText("タイム " + fmtTime(raceTime) + "　／　歴代 " + goalRecordRank + " 位", VW / 2, py + 53);
+  if(goalIsNewRecord && records.length > 1){
+    if(Math.floor(stateT * 2.4) % 2 === 0){
+      ctx.fillStyle = "#ff5a4d"; ctx.font = "bold 14px sans-serif";
+      ctx.fillText("★ NEW RECORD！ 自己ベスト更新！ ★", VW / 2, py + 69);
+    }
+  } else if(records.length <= 1){
+    ctx.fillStyle = "#7dff8a"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText("初完走！ 歴代レコードに記録しました", VW / 2, py + 69);
+  }
+  /* 左：称号・区間タイム・結果 */
+  var lx = px + 18;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffd34d"; ctx.font = "bold 15px sans-serif";
+  ctx.fillText("称号：" + goalRankName, lx, py + 88);
+  ctx.fillStyle = "#9fb4cc"; ctx.font = "bold 11px sans-serif";
+  ctx.fillText("区間タイム（★＝区間ベスト更新）", lx, py + 104);
+  ctx.font = "13px sans-serif";
+  for(var si4 = 0; si4 < 4; si4++){
+    var sy = py + 120 + si4 * 15;
+    ctx.fillStyle = "#cfe0f2";
+    ctx.fillText("第" + (si4 + 1) + "区間", lx + 4, sy);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(fmtTime(goalSectors[si4] || 0), lx + 62, sy);
+    if(goalSectorBest[si4]){
+      ctx.fillStyle = "#ffd34d"; ctx.fillText("★", lx + 118, sy);
+    }
+    ctx.font = "13px sans-serif";
+  }
+  ctx.fillStyle = "#cfe0f2"; ctx.font = "12.5px sans-serif";
+  ctx.fillText("ドリフト " + Math.round(driftScore) + "点／追い越し " + overtake + "台", lx, py + 188);
+  ctx.fillText("接触 " + crashes + "・スピン " + spins + "・🥤水 " + Math.round(waterPct) + "%" +
+    (goalWaterBonus ? "（+" + goalWaterBonus + "）" : ""), lx, py + 205);
+  /* 区切り線 */
+  ctx.strokeStyle = "rgba(150,180,220,0.35)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(VW / 2 + 16, py + 78); ctx.lineTo(VW / 2 + 16, py + 222); ctx.stroke();
+  /* 右：歴代ランキング10位まで */
+  var rx = VW / 2 + 30, rw = px + pw - rx - 14;
+  ctx.fillStyle = "#ffd34d"; ctx.font = "bold 13.5px sans-serif";
+  ctx.fillText("🏆 歴代ランキング TOP10", rx, py + 88);
+  var sorted = sortedRecords();
+  var medals = ["🥇", "🥈", "🥉"];
+  ctx.font = "12.5px sans-serif";
+  for(var ri2 = 0; ri2 < Math.min(10, sorted.length); ri2++){
+    var rec = sorted[ri2];
+    var ry = py + 104 + ri2 * 12.8;
+    var isNow = rec.id === goalRecordId;
+    if(isNow){
+      /* ランキング入りした今回の行は点滅して目立たせる */
+      var blink = 0.5 + 0.5 * Math.sin(stateT * 7);
+      ctx.fillStyle = "rgba(255,211,77," + (0.16 + 0.42 * blink) + ")";
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(rx - 5, ry - 10.5, rw + 10, 13.5, 4);
+      else ctx.rect(rx - 5, ry - 10.5, rw + 10, 13.5);
+      ctx.fill();
+      ctx.strokeStyle = blink > 0.5 ? "#fff3b0" : "#ffb03a";
+      ctx.lineWidth = 1.2 + 1.4 * blink; ctx.stroke();
+    }
+    ctx.fillStyle = isNow ? (Math.sin(stateT * 7) > 0 ? "#3a2a00" : "#ffd34d") : "#e8ecf1";
+    ctx.font = (isNow ? "bold " : "") + "12.5px sans-serif";
+    var d = new Date(rec.date);
+    var dateStr = (d.getMonth() + 1) + "/" + d.getDate();
+    ctx.fillText((isNow ? "▶" : "　") + (ri2 + 1) + "位 " + (medals[ri2] || "　") + " " +
+      fmtTime(rec.time) + "　" + dateStr + (isNow ? " 今回" : ""), rx, ry);
+  }
+  if(goalRecordRank > 10){
+    ctx.fillStyle = "#ffd34d"; ctx.font = "bold 12.5px sans-serif";
+    ctx.fillText("▶ 今回 " + goalRecordRank + "位　" + fmtTime(raceTime), rx, py + 104 + 10 * 12.8);
+  }
+  /* 下部：もう一度の案内（点滅） */
+  if(Math.floor(stateT * 1.6) % 2 === 0){
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd34d"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText("― STARTでもう一度走れます ―", lx + 102, py + 228);
+  }
+  ctx.restore();
+  ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+}
+
 function render(){
+  ctx.setTransform(RSCALE,0,0,RSCALE,0,0);
   ctx.save();
-  if(shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-  /* スピン中は世界が回る */
+  /* 流し過ぎても視界は大きく振れない（最大約6度の小さな動きだけ） */
   ctx.save();
+  spinAngle = 0;
   if(spinT > 0){
-    var pr = 1 - spinT / 1.15;
-    var ang = pr * pr * (3 - 2 * pr) * Math.PI * 2;
+    var pr = Math.max(0, Math.min(1, 1 - spinT / SPIN_DUR));
+    spinAngle = spinDir * Math.sin(pr * Math.PI) * 0.10;
     ctx.translate(VW / 2, VH * 0.55);
-    ctx.rotate(ang);
+    ctx.rotate(spinAngle);
     ctx.translate(-VW / 2, -VH * 0.55);
   }
   var grad = ctx.createLinearGradient(0, 0, 0, VH * 0.62);
-  grad.addColorStop(0, "#04060f"); grad.addColorStop(1, "#10203c");
+  grad.addColorStop(0, "#02040c"); grad.addColorStop(0.55, "#0a1730"); grad.addColorStop(1, "#1b3358");
   ctx.fillStyle = grad;
-  ctx.fillRect(-90, -90, VW + 180, VH * 0.62 + 90);
-  ctx.fillStyle = "#dfe8f5";
-  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.r, s.r); });
-  ctx.fillStyle = "#e9edc8";
-  ctx.beginPath(); ctx.arc(VW - 66, 32, 12, 0, 7); ctx.fill();
-  ctx.fillStyle = "rgba(233,237,200,0.15)";
-  ctx.beginPath(); ctx.arc(VW - 66, 32, 20, 0, 7); ctx.fill();
-  drawMountains(bgOff * 0.4, "#0a1322", VH * 0.52, 22, 1.7);
-  drawMountains(bgOff, "#060b14", VH * 0.58, 15, 4.2);
+  ctx.fillRect(-160, -160, VW + 320, VH * 0.62 + 160);
+  /* 天の川 */
+  ctx.save(); ctx.translate(VW*0.36,40); ctx.rotate(-0.5);
+  var mwg=ctx.createLinearGradient(0,-26,0,26);
+  mwg.addColorStop(0,"rgba(190,215,255,0)"); mwg.addColorStop(0.5,"rgba(190,215,255,0.13)"); mwg.addColorStop(1,"rgba(190,215,255,0)");
+  ctx.fillStyle=mwg; ctx.fillRect(-260,-26,520,52);
+  ctx.restore();
+  var tw=performance.now()/700;
+  stars.forEach(function(s,i){
+    var a=0.45+0.55*Math.abs(Math.sin(tw+i*1.7));
+    ctx.fillStyle="rgba(225,238,255,"+a+")";
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r*0.75,0,7); ctx.fill();
+    if(s.r>1){ ctx.strokeStyle="rgba(225,238,255,"+(a*0.5)+")"; ctx.lineWidth=0.7;
+      ctx.beginPath();
+      ctx.moveTo(s.x-4,s.y); ctx.lineTo(s.x+4,s.y);
+      ctx.moveTo(s.x,s.y-4); ctx.lineTo(s.x,s.y+4); ctx.stroke(); }
+  });
+  /* 月（クレーター＋光暈） */
+  var mgx=VW-66,mgy=34;
+  var halo=ctx.createRadialGradient(mgx,mgy,8,mgx,mgy,52);
+  halo.addColorStop(0,"rgba(240,244,210,0.35)"); halo.addColorStop(1,"rgba(240,244,210,0)");
+  ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(mgx,mgy,52,0,7); ctx.fill();
+  var moonG=ctx.createRadialGradient(mgx-4,mgy-5,2,mgx,mgy,14);
+  moonG.addColorStop(0,"#fdfbe9"); moonG.addColorStop(0.75,"#e9edc8"); moonG.addColorStop(1,"#c9cfa8");
+  ctx.fillStyle=moonG; ctx.beginPath(); ctx.arc(mgx,mgy,13,0,7); ctx.fill();
+  ctx.fillStyle="rgba(170,178,150,0.55)";
+  [[-4,-2,3],[4,3,2.4],[1,-6,1.8],[-6,5,1.6],[6,-4,1.4]].forEach(function(c){
+    ctx.beginPath(); ctx.arc(mgx+c[0],mgy+c[1],c[2],0,7); ctx.fill();
+  });
+  drawMountains(bgOff * 0.25, "#0d1a30", VH * 0.50, 24, 0.9);
+  drawMountains(bgOff * 0.5, "#081426", VH * 0.55, 18, 1.7);
+  drawMountains(bgOff, "#040a14", VH * 0.60, 13, 4.2);
+  /* 谷あいの町の灯り */
+  for(var tl=0;tl<26;tl++){
+    var tx2=((tl*67-bgOff*0.35)%(VW+40)+VW+40)%(VW+40)-20;
+    var ty2=VH*0.585+hash1(tl*13)*9;
+    ctx.fillStyle="rgba(255,205,130,"+(0.35+hash1(tl*7)*0.5)+")";
+    ctx.fillRect(tx2,ty2,1.6,1.3);
+  }
+  /* 霧 */
+  var mist=ctx.createLinearGradient(0,VH*0.5,0,VH*0.66);
+  mist.addColorStop(0,"rgba(170,200,235,0)"); mist.addColorStop(1,"rgba(170,200,235,0.13)");
+  ctx.fillStyle=mist; ctx.fillRect(-160,VH*0.5,VW+320,VH*0.16);
   var baseSeg = findSegment(position);
   var basePct = (position % SEG_LEN) / SEG_LEN;
   var playerSeg = findSegment(position + PLAYER_Z);
@@ -629,30 +2166,65 @@ function render(){
       if(Math.floor(CARS[ci].z / SEG_LEN) === s2.index) drawCar(s2, CARS[ci]);
     }
   }
-  var hg = ctx.createRadialGradient(VW / 2, VH * 0.88, 10, VW / 2, VH * 0.88, VW * 0.45);
-  hg.addColorStop(0, "rgba(255,240,180,0.13)"); hg.addColorStop(1, "rgba(255,240,180,0)");
+  /* ヘッドライトの光束と路面の照射 */
+  var beam=ctx.createLinearGradient(0,VH*0.98,0,VH*0.42);
+  beam.addColorStop(0,"rgba(255,242,195,0.20)"); beam.addColorStop(1,"rgba(255,242,195,0)");
+  ctx.fillStyle=beam;
+  ctx.beginPath();
+  ctx.moveTo(VW*0.16,VH); ctx.lineTo(VW*0.40,VH*0.44);
+  ctx.lineTo(VW*0.60,VH*0.44); ctx.lineTo(VW*0.84,VH);
+  ctx.closePath(); ctx.fill();
+  var hg = ctx.createRadialGradient(VW / 2, VH * 0.86, 10, VW / 2, VH * 0.86, VW * 0.48);
+  hg.addColorStop(0, "rgba(255,240,180,0.16)"); hg.addColorStop(1, "rgba(255,240,180,0)");
   ctx.fillStyle = hg;
-  ctx.fillRect(-90, VH * 0.35, VW + 180, VH * 0.65);
+  ctx.fillRect(-160, VH * 0.32, VW + 320, VH * 0.68);
+  drawFx();
+  /* 速度感：周辺の流れ＋ビネット */
+  var spF=Math.max(0,(kmh()-95)/95);
+  if(spF>0){
+    ctx.strokeStyle="rgba(220,235,255,"+(0.20*spF)+")"; ctx.lineWidth=1.3;
+    for(var sl=0;sl<14;sl++){
+      var ang2=hash1(sl*19+Math.floor(performance.now()/90))*Math.PI*2;
+      var rr=120+hash1(sl*23)*110;
+      var sx3=VW/2+Math.cos(ang2)*rr, sy3=VH*0.52+Math.sin(ang2)*rr*0.62;
+      ctx.beginPath(); ctx.moveTo(sx3,sy3);
+      ctx.lineTo(sx3+Math.cos(ang2)*(16+34*spF),sy3+Math.sin(ang2)*(10+22*spF));
+      ctx.stroke();
+    }
+  }
+  var vg=ctx.createRadialGradient(VW/2,VH*0.52,VH*0.42,VW/2,VH*0.52,VW*0.72);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,10,"+(0.38+0.2*spF)+")");
+  ctx.fillStyle=vg; ctx.fillRect(-160,-160,VW+320,VH+320);
   ctx.restore();
-  drawCockpit();
-  if(spinT > 0){
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 19px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("🌀 スピン！", VW / 2, 100);
-    ctx.textAlign = "left";
+  if(viewMode==="chase"){
+    drawPlayerCar();
+    drawChaseHud();
+    drawCup(VW-140,VH-58,0.62); /* 右下ミニマップと重ならない位置 */
+  } else {
+    drawCockpit();
+    drawCup(202,VH-48,0.85); /* 紙コップは中央のセンターコンソールに */
   }
   if(state === "title"){
-    ctx.fillStyle = "rgba(4,6,15,0.45)";
-    ctx.fillRect(0, 52, VW, 96);
+    var tg2=ctx.createLinearGradient(0,44,0,156);
+    tg2.addColorStop(0,"rgba(4,6,15,0)"); tg2.addColorStop(0.25,"rgba(4,6,15,0.62)");
+    tg2.addColorStop(0.8,"rgba(4,6,15,0.62)"); tg2.addColorStop(1,"rgba(4,6,15,0)");
+    ctx.fillStyle=tg2; ctx.fillRect(0,44,VW,112);
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffd34d";
-    ctx.font = "bold 25px sans-serif";
+    ctx.font = "bold 27px sans-serif";
+    ctx.shadowColor="rgba(255,180,40,0.75)"; ctx.shadowBlur=12;
     ctx.fillText("キンコン峠ドリフト", VW / 2, 92);
+    ctx.shadowBlur=0;
     ctx.fillStyle = "#e8ecf1";
     ctx.font = "13px sans-serif";
-    ctx.fillText("夜の峠 5.2km を下り切れ！", VW / 2, 116);
+    ctx.fillText("全長7552m・4区間の峠を下り切れ！", VW / 2, 116);
     ctx.fillStyle = "#ffd34d";
     ctx.fillText("― STARTで発車 ―", VW / 2, 138);
+    if(records.length){
+      ctx.fillStyle = "#cfe0f2"; ctx.font = "12px sans-serif";
+      ctx.fillText("🏆 自己ベスト " + fmtTime(sortedRecords()[0].time) +
+        "（完走 " + records.length + " 回）", VW / 2, 156);
+    }
     ctx.textAlign = "left";
   }
   if(state === "count"){
@@ -671,6 +2243,8 @@ function render(){
     ctx.fillText("⏸ ポーズ中（STARTで再開）", VW / 2, 100);
     ctx.textAlign = "left";
   }
+  drawMinimap();
+  if(state === "goal") drawGoal();
   ctx.restore();
 }
 
@@ -681,6 +2255,7 @@ function frame(ts){
   if(paused) dt = 0;
   lastT = t;
   update(dt);
+  spawnFx(dt);
   var pSeg = findSegment(position + PLAYER_Z);
   bgOff += pSeg.curve * (speed / MAX_SPEED) * dt * 90 + speed * dt * 0.002;
   render();
@@ -719,12 +2294,20 @@ window.addEventListener("keydown", function(e){
   keys[e.code] = true;
   if(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].indexOf(e.code) >= 0) e.preventDefault();
   if(e.code === "Enter" && !e.repeat) padHandlers.start();
+  if((e.code === "KeyC" || e.code === "KeyV") && !e.repeat) toggleView();
   audioInit(); bgmStart();
 });
 window.addEventListener("keyup", function(e){ keys[e.code] = false; });
+var viewBtn = document.getElementById("viewBtn");
+function toggleView(){
+  viewMode = viewMode === "cockpit" ? "chase" : "cockpit";
+  viewBtn.textContent = viewMode === "cockpit" ? "🚗 車両視点" : "🕹 車内視点";
+}
+viewBtn.addEventListener("click", toggleView);
+cv.addEventListener("dblclick", toggleView);
 var muteBtn = document.getElementById("muteBtn");
 muteBtn.addEventListener("click", function(){
-  muted = !muted;
+  setMuted(!muted);
   muteBtn.textContent = muted ? "🔇 音OFF" : "🔊 音ON";
 });
 
@@ -746,8 +2329,27 @@ window.__game = {
   get overtake(){ return overtake; },
   get spins(){ return spins; },
   get spinT(){ return spinT; },
+  get spinAngle(){ return spinAngle; },
+  get spinDir(){ return spinDir; },
   get rpmVis(){ return rpmVis; },
+  get brakeVis(){ return brakeVis; },
+  get accelVis(){ return accelVis; },
   get gearNow(){ return gearNow; },
+  get viewMode(){ return viewMode; },
+  get gutterOn(){ return gutterOn; },
+  get inertiaT(){ return inertiaT; },
+  get waterPct(){ return waterPct; },
+  get gradeNow(){ return gradeNow; },
+  mapTrace: MAP_TRACE,
+  get cpPassed(){ return cpPassed; },
+  get records(){ return records; },
+  get goalRecordRank(){ return goalRecordRank; },
+  get goalIsNewRecord(){ return goalIsNewRecord; },
+  get goalSectors(){ return goalSectors; },
+  get sloshX(){ return sloshX; },
+  toggleView: toggleView,
+  audioInfo: audioInfo,
+  debugSetX: function(x){ playerX = x; },
   trackLength: trackLength,
   segments: segments,
   start: function(){ padHandlers.start(); },
