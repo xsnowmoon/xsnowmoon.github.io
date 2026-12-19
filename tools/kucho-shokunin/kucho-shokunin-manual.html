@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>空調職人 操作マニュアル</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "空調職人 操作マニュアル"; font-size: 7.5pt; color: #8a94a6; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #8a94a6; }
+    @bottom-center { content: "作成：2026年12月19日"; font-size: 7.5pt; color: #8a94a6; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @bottom-center { content: none; } }
+  html { font-size: 10pt; }
+  body { font-family: "Noto Sans CJK JP", sans-serif; color: #1d2733; line-height: 1.65; margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; background: #0a1220; color: #e8edf4; position: relative; }
+  .cover .band { background: #1565c0; height: 10mm; }
+  .cover .inner { padding: 30mm 20mm 0 20mm; }
+  .cover .logo { font-size: 15pt; font-weight: bold; letter-spacing: 2px; color: #ffffff; }
+  .cover .logo span { color: #4da3ff; }
+  .cover .brandrow { display: flex; align-items: center; gap: 7mm; margin-bottom: 2mm; }
+  .cover .cover-logo { width: 30mm; height: 30mm; flex: none; }
+  .cover .badge { display: inline-block; background: #1f6fd0; color: #fff; font-size: 9pt; font-weight: bold; padding: 1.5mm 3mm; border-radius: 1.5mm; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.35; margin: 16mm 0 4mm 0; color: #ffffff; }
+  .cover .sub { font-size: 13pt; color: #aebdd1; }
+  .cover .meta { position: absolute; bottom: 22mm; left: 20mm; right: 20mm; font-size: 10pt; color: #aebdd1; border-top: 0.3mm solid #39445a; padding-top: 5mm; line-height: 1.9; }
+  .cover .meta b { color: #e8edf4; }
+  .cover .cover-note { font-size: 8.8pt; line-height: 1.7; margin-top: 4mm; }
+  h1.chap, h2 { font-size: 17pt; color: #0f2c52; border-bottom: 1mm solid #1565c0; padding-bottom: 1.6mm; margin: 0 0 5mm 0; page-break-after: avoid; }
+  h1.chap .no, h2 .no { color: #1565c0; margin-right: 3mm; }
+  h2 { page-break-before: always; }
+  h3 { font-size: 12.5pt; color: #14365f; border-left: 1.6mm solid #1565c0; padding-left: 2.5mm; margin: 6.5mm 0 2.5mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.6mm 0; }
+  ul, ol { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4.5mm 0; font-size: 9.2pt; page-break-inside: auto; }
+  th { background: #e8eef7; color: #14365f; border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; text-align: left; font-weight: bold; }
+  td { border: 0.2mm solid #b9c6da; padding: 1.4mm 2mm; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .small-table { font-size: 8.2pt; }
+  .small-table th, .small-table td { padding: 1.1mm 1.6mm; }
+  .note { background: #f2f6fb; border-left: 1.2mm solid #1565c0; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .warn { background: #fdf3f2; border-left: 1.2mm solid #c0453e; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  .tip { background: #f3f8f1; border-left: 1.2mm solid #4c8a50; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm 0; font-size: 9.3pt; }
+  code, .mono { font-family: "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace; font-size: 8.8pt; background: #eef1f6; padding: 0 1mm; border-radius: 0.8mm; }
+  .btn { font-weight: bold; color: #14365f; }
+  .formula { background: #f7f9fc; border: 0.25mm solid #b9c6da; border-radius: 1.5mm; padding: 2.8mm 4mm; margin: 2.5mm 0 3.5mm 0; font-size: 9.6pt; page-break-inside: avoid; }
+  .toc { margin-top: 4mm; }
+  .toc a { color: #1d2733; text-decoration: none; }
+  .toc .lv1 { font-size: 11pt; font-weight: bold; margin: 2.8mm 0 0.8mm 0; }
+  .toc .lv1 a::after { content: leader('.') target-counter(attr(href), page); font-weight: normal; color: #55617a; }
+  .toc .lv2 { font-size: 9.5pt; margin: 0.6mm 0 0.6mm 7mm; color: #3c4a61; }
+  .toc .lv2 a::after { content: leader('.') target-counter(attr(href), page); color: #55617a; }
+  .small { font-size: 8.8pt; color: #55617a; }
+  .figcap { font-size: 8.6pt; color: #55617a; text-align: center; margin-top: -2mm; margin-bottom: 4mm; }
+  .ref { font-size: 8.8pt; overflow-wrap: anywhere; }
+  td, p, li { overflow-wrap: anywhere; }
+  a { color: #1565c0; }
+</style>
+</head>
+<body>
+
+<!-- ================= 表紙 ================= -->
+<div class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="brandrow">
+      <img class="cover-logo" src="data:image/webp;base64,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8277edf5vPt+3QV83Q1+3RV83R183SV+3S183TV83T1+3UV83U183VV+3V183WV83W183XV+3X183YV83Y183ZV83Z183aV+3a183bV83b183cV83c183dV83d183eV83e183fV83f183wV63w183xV83x183yV83y163zV83z1830V6301831V8311632V8321633V8331634V6341635V6351636V6361637V6371638V4381639V439143+V23+2967ue77sfAFZQOCCkPgAAcLYAnQEqAAEAAT4pEIZCoaEQ1UoGZBgChLKAZt95n1OpdmH6R/F8729f6j8ifG/iJ4784Dnnzkf87/g+1D9VewJ+p3UG/bv1F/tB+13vF/7D9sveF/X/9F7AH9R/1X//9c72Lf8L/yfYA/bn00P3K+Dr+uf8L91PgW/aL///vZ8AH/39QDgM/xA/VX+Y/U/yF+4/jX+6vr3+MfSP3D+7fsR/e/+f/qPbG6fT+//wXqh/HftD9w/tH7G/3b9ufn//ZfaX63/Mr+19Qj8T/kf9k/tX7Gf279ovcz/svDS2X/N/6z1FPW75n/f/7R+139p/dD2vv8P03+zn+Z9wD+U/zH+3f2v9qP7r///93+B/5f/a+QT+C/zn+y/y/wBfyD+g/43+9f4X/t/4L///at/Mf7H/I/5f/yf6D2v/mH9y/2H+D/yn/d/wX///6n6Cfxf+Xf4P+0/5H/i/33///+H7hPYB+0f3//R1+p/32pR9zr4zPUvb/d/mFTpyqPh/MQGUjvL7QViJbTHLCik4slhJv1mI595+/mTFA5XoW9RuFJzR+V/wOUDf1Pt+X49aXZ/H3gAv57+/K+jdKnh10YNhWNY6XlvwV4z9BhdtSAmja/R7wFmoNjW66F4IHj0JRzVVuCHXf9BSPpgIrnRLRcbQ7zKXAiSGTJZLfueaZCIXQE1kS+MEIn5pkYORqkWnstPkLYEjzGgrmXLTnHnOjfeP4U9dqbqTxZJmVwkOaLSZXxpf/7DGuDyaJgf9QnvetLWZX9NzxyP5D3QW4Wb4pY1rfb4HnQM0R89jBc+PoQINdAlxPul1zQNTUdWSxBA66JLxahscMw5tE/+3/kjnKpN5HZs7I5BGwa89W1bUzMCl8I0Hwg8IG6KmiSk2Mzp9klaQDdwUygi6MW3lt3qsUjGxoZIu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" alt="Snow Moon">
+      <div class="logo">Snow <span>Moon</span></div>
+    </div>
+    <div><span class="badge">Ver.20261219.1.4</span></div>
+    <h1>空調職人<br>操作マニュアル</h1>
+    <div class="sub">部屋の温度変化と電気代のシミュレーション<br>計算根拠・出典・仮定と限界</div>
+    <div class="meta">
+      <div><b>対象ソフト：</b>空調職人 Ver.20261219.1.4</div>
+      <div><b>対象ファイル：</b>kucho-shokunin.html（単一HTMLファイル。ダブルクリックするだけで完全オフラインで動きます）</div>
+      <div><b>作成日：</b>2026年12月19日</div>
+      <div class="cover-note">本書は、ハウスメーカー、大学・研究機関、空調・住宅設備の専門業者の方が、計算方式、試験方法の考え方、入力値の出典、仮定、検証結果と未検証事項を追跡できるよう構成しています。材料・機器の物性には代表値を含みます。本ソフトは部屋の空調条件の事前検討と設計支援のための予測ツールであり、規格への適合証明、性能保証、設計判断そのものの代替ではありません。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 目次 ================= -->
+<h1 class="chap"><span class="no">目次</span></h1>
+<div class="toc">
+  <div class="lv1"><a href="#ch1">第1章　このソフトでできること</a></div>
+  <div class="lv2"><a href="#ch1-1">1.1　位置づけと根拠の読み方</a></div>
+  <div class="lv2"><a href="#ch1-2">1.2　用語と判定の定義</a></div>
+  <div class="lv2"><a href="#ch1-3">1.3　対象とする部屋と機器</a></div>
+  <div class="lv1"><a href="#ch2">第2章　クイックスタート（初めて使う簡単な手順）</a></div>
+  <div class="lv1"><a href="#ch3">第3章　操作の説明</a></div>
+  <div class="lv2"><a href="#ch3-0">3.0　設定の保存・読込</a></div>
+  <div class="lv2"><a href="#ch3-1">3.1　部屋を作る</a></div>
+  <div class="lv2"><a href="#ch3-2">3.2　外の条件</a></div>
+  <div class="lv2"><a href="#ch3-3">3.3　空調機器を選ぶ</a></div>
+  <div class="lv2"><a href="#ch3-4">3.4　電気の契約</a></div>
+  <div class="lv2"><a href="#ch3-5">3.5　シミュレーション実行</a></div>
+  <div class="lv2"><a href="#ch3-6">3.6　結果を見る</a></div>
+  <div class="lv2"><a href="#ch3-7">3.7　電気代・デマンドを見る</a></div>
+  <div class="lv2"><a href="#ch3-8">3.8　測定ノードと許容温度帯</a></div>
+  <div class="lv2"><a href="#ch3-9">3.9　CFD解析（詳細解析・立体解析）</a></div>
+  <div class="lv2"><a href="#ch3-10">3.10　部屋の模式図</a></div>
+  <div class="lv2"><a href="#ch3-11">3.11　ヘルプ・基準と計算方法</a></div>
+  <div class="lv1"><a href="#ch4">第4章　計算方式</a></div>
+  <div class="lv2"><a href="#ch4-1">4.1　全体の考え方</a></div>
+  <div class="lv2"><a href="#ch4-2">4.2　壁の多層熱伝導（有限体積・陰解法）</a></div>
+  <div class="lv2"><a href="#ch4-3">4.3　内気16ノードモデル</a></div>
+  <div class="lv2"><a href="#ch4-4">4.4　エアコンモデル（入切制御と能力補正）</a></div>
+  <div class="lv2"><a href="#ch4-5">4.5　日射・換気・窓からの熱</a></div>
+  <div class="lv2"><a href="#ch4-6">4.6　電気代・デマンドの計算</a></div>
+  <div class="lv2"><a href="#ch4-7">4.7　設計冷房負荷と基準に沿った分析項目</a></div>
+  <div class="lv2"><a href="#ch4-8">4.8　CFD解析の計算方式（簡易CFDとCHT連成）</a></div>
+  <div class="lv2"><a href="#ch4-9">4.9　数値検証と妥当性確認の状態</a></div>
+  <div class="lv2"><a href="#ch4-10">4.10　感度確認と校正の進め方</a></div>
+  <div class="lv1"><a href="#ch5">第5章　情報の出典</a></div>
+  <div class="lv2"><a href="#ch5-1">5.1　試験方法・規格</a></div>
+  <div class="lv2"><a href="#ch5-2">5.2　材料・機器の物性</a></div>
+  <div class="lv2"><a href="#ch5-3">5.3　主要出典一覧</a></div>
+  <div class="lv1"><a href="#ch6">第6章　適用範囲・限界・実測確認</a></div>
+  <div class="lv2"><a href="#ch6-1">6.1　適用できること・できないこと</a></div>
+  <div class="lv2"><a href="#ch6-2">6.2　仮定と未モデル化事項</a></div>
+  <div class="lv2"><a href="#ch6-3">6.3　実測で確認すべき項目</a></div>
+  <div class="lv1"><a href="#ch7">第7章　用語一覧</a></div>
+</div>
+
+<h2 id="ch1"><span class="no">第1章</span>　このソフトでできること</h2>
+<p>「空調職人」は、部屋にエアコンや暖房機器を置いたとき、部屋の温度がどう変わるかと、電気代がどれくらいになるかを計算で予測するソフトです。単一のHTMLファイルで、ダブルクリックするだけで完全オフラインで動きます。対象は一般住宅の一室から、オフィス・教室のような大きな部屋までで、家電量販店での機種選びの相談、ハウスメーカーでの断熱・窓の検討、学校の冷暖房設計の事前検討を想定しています。</p>
+<ul>
+<li>部屋の寸法（幅・奥行き・高さ）と、壁・天井・床の材質と厚み、窓の数・大きさ・種類・向き・カーテンの有無を入れて、部屋を作ります。</li>
+<li>外気温は、固定値1つか、1日の変化を時刻ごとの表で入れます。夏・冬・春秋の代表的な1日の形と、JIS冷房（35℃で一定）・JIS暖房（7℃で一定）のプリセットがあります。</li>
+<li>エアコン・暖房機器はプリセットから選びます。6畳用から14畳用の壁掛けエアコン、窓エアコン、天井カセット、業務用パッケージ、電気ヒーター、オイルヒーター、床暖房があります。台数と設置場所も指定できます。</li>
+<li>電気の契約プランを選ぶと、基本料金と昼夜の単価から、1日・1か月・1年の電気代と、30分ごとのデマンド（最大需要電力の目安）が出ます。</li>
+<li>部屋の中の温度は、16ノード（上部・中央・下部の3層×5位置＋窓際ノード1点）で表します。中央のノード（中層・中央）が中央センサーで、部屋の中心の温度を測ります。</li>
+<li>計算モードは3種類です。高速計算モード（16ノード）は内気16ノードと壁の層を解く計算、詳細解析モード（2D CFD）は部屋の縦断面を格子に切って空気の流れと温度分布を計算、立体解析モード（3D CFD・簡易）は部屋全体を粗い3D格子で計算します。どちらのCFDモードでも、壁の熱伝導とエアコン・人・機器・日射・換気・窓からの熱は高速モードと同じ計算モデルと連成して解きます（CHT連成）。</li>
+<li>結果は温度―時間グラフ、部屋の中の温度分布を色で再生するアニメーション（2D断面＋3D立体表示）、測定ノードごとの最高・最低・平均、許容温度帯を維持できた時間（保持時間）、面ごとの入熱量の割合、基準に沿った分析項目（冷房・暖房能力、APF、設計冷房負荷、負荷率、壁の熱伝導率、窓U値、UA値、外皮平均熱貫流率）で表示します。CSV、HTMLレポート（部屋の模式図・全グラフ・温度分布アニメーション入り）に出力できます。</li>
+<li>設定一式を保存・読込できます。名前を付けてこのブラウザに複数保存する方法と、JSONファイルに書き出して別PCへ持ち運ぶ方法があり、設定は自動でも保存されて次回開いたときに前回の設定が復元されます。</li>
+<li>サンプルとして、JIS C 9612 冷房・暖房、標準木造住宅（夏）、オフィス・教室（夏）、ペアガラスと単板ガラスの比較、エアコン1台と2台の比較が1回押すだけで入ります。</li>
+</ul>
+
+<h3 id="ch1-1">1.1　位置づけと根拠の読み方</h3>
+<p>本ソフトの目的は、実物の部屋にエアコンを付ける前に、寸法・壁構成・窓・機器・外気温・初期条件を変えたときの室温の方向と概略の大きさ、電気代の目安を比較することです。したがって、主な用途は空調条件の事前検討、候補構成の絞り込み、実測で重点的に確認すべき測定点と時間帯の把握です。計算結果だけで、機器の能力や断熱性能を保証したり、規格への適合を証明したりすることはできません。</p>
+<p>本書では、数値の性質を次のように区別します。同じ「公表値」でも、保証値、規格の上限・下限、代表値、換算値では意味が異なります。結果を引用・報告する場合は、どの区分の入力値を使ったかも併せて記録してください。</p>
+<table>
+<tr><th>区分</th><th>意味</th><th>本ソフトでの例</th><th>扱い</th></tr>
+<tr><td>規格の条件値</td><td>試験方法の規格が定める試験条件</td><td>JIS C 9612の冷房外気温35℃、暖房外気温7℃</td><td>条件としてそのまま使う。規格本文の転載ではない</td></tr>
+<tr><td>代表値</td><td>一般的な水準を示す値。製品や条件で変わる</td><td>壁・窓・機器の物性と能力、表面熱伝達率、日射の形</td><td>目安として使う。実物の値が分かれば置き換える</td></tr>
+<tr><td>校正パラメータ</td><td>実測に合わせて調整する前提の値</td><td>内気の混合の強さ、実効熱容量、壁内面の熱伝達率</td><td>実測と比較して調整する。物理的に無理のない範囲で</td></tr>
+<tr><td>計算値</td><td>上の入力から計算で出た値</td><td>到達時間、保持時間、電気代、温度のムラ</td><td>入力の不確かさを引き継ぐ。幅と条件を併せて示す</td></tr>
+</table>
+<div class="warn">検証の到達点：開発時には、計算プログラム内部の整合性（3モードの計算が破綻なく終わること、数値がNaNにならないこと、モード間で結果が明確に違うこと、エネルギー収支の記録）を確認しています。一方、校正済み温度ロガーを用いた実部屋での測定値と計算結果を対にして比較する妥当性確認（validation）は未実施です。この区別は第4.9節と第6章に明記します。</div>
+
+<h3 id="ch1-2">1.2　用語と判定の定義</h3>
+<table>
+<tr><th>用語</th><th>本書・本ソフトでの定義</th><th>注意</th></tr>
+<tr><td>到達時間</td><td>16ノードの平均温度が設定温度±0.5℃に入った最初の時刻</td><td>1つのノードではなく16ノードの平均で判定する。CFDモードでは記録された16ノードの値から判定する</td></tr>
+<tr><td>保持時間</td><td>16ノード全てが許容温度帯の中に収まっていた時間。最初に1点でも帯を外れた記録時刻の、直前の記録時刻が保持時間。最後まで外れなければ計算時間そのものが保持時間</td><td>記録間隔が粗いほど、逸脱の検出と保持時間の分解能は粗くなる。中央センサーだけの保持時間も別に表示する</td></tr>
+<tr><td>温度のムラ</td><td>16ノードの最高温度と最低温度の差（最大−最小）</td><td>終了時の値と、計算期間中の最大値を別に表示する</td></tr>
+<tr><td>中央センサー</td><td>16ノードのうち中層・中央のノード（9番目）。部屋の中心の温度を表す</td><td>実物のセンサーではなく、計算上の測定点。温度グラフでは太い青線、模式図では赤い星印</td></tr>
+<tr><td>デマンド</td><td>30分ごとの平均使用電力（kW）。実行期間中の最大値を最大デマンドとして表示する</td><td>表示される最大デマンドは、エアコンが動いている間の定格電力（瞬時値の最大）である。グラフの棒は30分ごとの平均値</td></tr>
+<tr><td>電力量料金</td><td>消費電力量（kWh）×単価（円/kWh）</td><td>昼間（7時〜23時）と夜間（23時〜7時）で単価を分けて計算する（時間帯別プランのときだけ昼夜で単価が変わる）</td></tr>
+<tr><td>UA値（熱損失係数）</td><td>壁・天井・床・窓を通して逃げる熱の合計（W/K）。外気温と室温の差1℃あたりに逃げる熱量</td><td>小さいほど断熱が良い。外皮平均熱貫流率はUA値を外皮面積（壁＋窓）で割った値</td></tr>
+<tr><td>設計冷房負荷</td><td>外気温35℃・室温26℃のときに部屋に入る熱の合計（kW）。壁・窓・日射・人・機器・換気の合計</td><td>冷房の設計条件で計算する値で、暖房運転のときも同じ条件で表示する</td></tr>
+<tr><td>負荷率</td><td>設計冷房負荷÷冷房能力（暖房時は暖房能力）×100（%）</td><td>100%を上回ると能力不足の目安。参考表示</td></tr>
+</table>
+<p>保持時間の判定手順は次のとおりです。開始時刻の次に記録された時点から順に16ノードを調べ、1点でも下限未満または上限超過になった最初の記録時刻を見つけ、その直前の記録時刻を保持時間とします。最後まで逸脱しなければ計算時間そのものが保持時間です。開始時点で既に帯の外にあっても、判定は最初の記録点から行うため、通常は保持時間は0になります。開始直後に帯の外にある場合、解析欄には「開始時点で許容帯の外です」と出て、全ノードが帯に入る時刻があればそれも表示します。</p>
+<p>この定義には二つの帰結があります。第一に、記録間隔が粗いほど、逸脱の検出と保持時間の分解能は粗くなります。第二に、16ノードが帯内でも、部屋の隅や天井付近などノードの間の温度が帯外である場合は、保持時間だけでは検出できません。結果を読むときは、測定ノードごとの最高・最低、最初に逸脱した点と時刻、温度のムラを併せて確認してください。</p>
+
+<h3 id="ch1-3">1.3　対象とする部屋と機器</h3>
+<p>本ソフトが対象とするのは、1つの部屋と、その部屋に置く空調・暖房機器です。部屋の寸法は幅・奥行きが1〜100m、高さが2〜10mの範囲で入力できます。隣の部屋や廊下との熱のやり取り、部屋同士のつながりは計算しません。外壁・屋根・床下の先は、すべて外気温として扱います。</p>
+<table>
+<tr><th>対象</th><th>内容</th></tr>
+<tr><td>部屋</td><td>直方体の1室。壁・天井・床は面ごとに1種類の材質と厚み、窓は1種類・1つの向き（最大20枚）</td></tr>
+<tr><td>空調・暖房機器</td><td>壁掛け・天井カセット・床置き・ビルトインエアコン、窓エアコン、電気ヒーター、オイルヒーター、床暖房。最大10台</td></tr>
+<tr><td>運転</td><td>冷房または暖房のどちらか1つ。設定温度10〜35℃、計算時間1〜24時間</td></tr>
+<tr><td>外気温</td><td>−20〜45℃の固定値、または0〜23時の時間別テーブル</td></tr>
+<tr><td>室内の発熱</td><td>人（1人あたり100W）、照明・機器の発熱、換気（0〜10回/時）</td></tr>
+</table>
+<p>部屋の形が直方体でない場合（L字型、吹き抜け、勾配天井など）は、床面積と容積が近い直方体で近似して検討してください。近似の誤差は、実測で確認すべき項目の一つです（第6.3節）。</p>
+
+<h2 id="ch2"><span class="no">第2章</span>　クイックスタート（初めて使う簡単な手順）</h2>
+<ol>
+<li>HTMLファイルをダブルクリックして開きます。画面は上から「0. 設定の保存・読込 → 1. 部屋を作る → 2. 外の条件 → 3. 空調機器を選ぶ → 4. 電気の契約 → 5. シミュレーション実行 → 6. 結果を見る → 7. 電気代・デマンドを見る → 8. 測定ノードと許容温度帯 → 9. CFD解析 → 10. 部屋の模式図 → ヘルプ・基準と計算方法」の順に並んでいます。各項目は最初は全部折りたたまれていますが、「1. 部屋を作る」と「5. シミュレーション実行」は開いています。見出し行をクリック／タップすると、その項目だけが開閉します（開いている項目は見出し右端が▼、閉じている項目は▶）。</li>
+<li>保存された設定がない初回起動時（および「初期デモに戻す」を押したとき）は、夏場のデモ構成が読み込まれます。まずそのまま、画面上部に常時表示されている実行バーの「デモ実行」を押してみてください。実行すると「6. 結果を見る」と「7. 電気代・デマンドを見る」が自動で開きます。デモは、夏場・外気温35℃、8畳（3.6×3.6×2.4m）の木造の部屋、6畳用エアコン1台で冷房、設定温度26℃、開始時の室温35℃、8時間の条件です。</li>
+<li>結果の温度グラフでは、中央センサーが太い青線、外気温が灰色、設定温度が緑の破線です。許容温度帯（既定24〜28℃）は緑の帯で表示されます。高速計算モードでは、16ノードの平均温度が約45分で設定温度26℃に到達し、終了時（8時間後）の平均温度は約26.1℃、中央センサーは約25.3℃、温度のムラは約1.6℃です。消費電力量は約3.11kWhで、1日の電気代は約133円（電力量料金 3.11kWh×31円/kWh＝約96円＋基本料金 1100円÷30日＝約37円）です。実行時間帯が8時〜16時で、すべて昼間（7時〜23時）の単価で計算しています。</li>
+<li>結果の「部屋の中の温度分布アニメーション」を再生すると、開始時は部屋全体が35℃で赤く表示され、エアコンの近くから青くなっていく様子が分かります。2D表示（正面断面と上面断面）と3D立体表示を切り替えられます。</li>
+<li>条件を変えたら、もう一度「シミュレーション実行」を押します。解析欄に、許容帯を維持できた時間、最初に外れた点と時刻、面ごとの入熱量の割合が出ます。</li>
+<li>よく使う条件は「0. 設定の保存・読込」で名前を付けて保存しておくと、次回から選ぶだけで復元できます。設定は自動で保存され、次回開いたときに前回の設定が復元されます。</li>
+<li>結果を残すときは「CSV書き出し」「HTMLレポート出力」「PDF出力（印刷→PDFに保存）」を使います。</li>
+<li>計算モードを変えるときは、画面上部の実行バーで「計算モード」を選びます。同じデモ条件で詳細解析モード（2D CFD）は8時間では設定温度に到達せず、立体解析モード（3D CFD・簡易）は約70分で到達します（第4.9節の表を参照）。CFDは計算に時間がかかるため、実行中は進捗（%）が実行バーに表示されます。</li>
+</ol>
+<div class="tip">デモで最初に確認してほしいのは、到達時間と温度のムラです。高速計算モードとCFDモードで到達時間が大きく違うのは、壁の熱の蓄え方と空気の混ざり方の表し方が違うためで、どちらか一方が「正しい」のではありません。第4.9節の比較表と第6章の限界を併せて読んでください。</div>
+
+<h2 id="ch3"><span class="no">第3章</span>　操作の説明</h2>
+<p>画面の各項目（0. 設定の保存・読込〜10. 部屋の模式図、ヘルプ・基準と計算方法）は、見出し行をクリック／タップすると開閉します。画面上部の「全部開く」「全部閉じる」で一括操作もできます。実行バーは画面上部に常時表示されるので、どのセクションを開いていても実行できます。実行すると「6. 結果を見る」と「7. 電気代・デマンドを見る」が自動で開きます。実行バーの「分析を見る」を押すと、「9. CFD解析」へすぐ飛べます。</p>
+
+<h3 id="ch3-0">3.0　設定の保存・読込</h3>
+<p>「0. 設定の保存・読込」では、画面で設定できるものすべてを一式として保存・読込できます。保存されるのは、部屋・窓・外気温・機器・契約・実行条件など、画面で設定できるものすべてです。</p>
+<ul>
+<li><span class="btn">名前を付けて保存（このブラウザ）</span>：設定名を入れて保存すると、このブラウザの中に複数保存できます。一覧から選んで「読み込む」「削除」ができます。同じ名前で保存すると上書きの確認が出ます。ブラウザの履歴・サイトデータを消すと保存した設定も消えるため、大切な設定はファイルにも書き出してください。</li>
+<li><span class="btn">設定ファイルに書き出し／読み込む</span>：JSONファイルに書き出します。別PCや別のブラウザでも、「設定ファイルを読み込む」で選べば同じ設定を復元できます。古い版で書き出した設定ファイルでも、欠けた項目は既定値で補って読み込めます。</li>
+<li><span class="btn">自動保存と前回設定の復元</span>：計算を実行すると、その時の設定が自動でこのブラウザに保存され、次回ファイルを開いたときに前回の設定が復元されます（復元したことは画面上部に表示されます）。自動保存がない初回起動時だけ、初期デモ構成が読み込まれます。</li>
+<li><span class="btn">初期デモに戻す</span>：保存された設定を無視して、初期デモ構成（夏場・外気温35℃、8畳木造、6畳用エアコン、冷房26℃）に戻します。</li>
+</ul>
+<p>保存先はこのブラウザのローカルストレージです。ファイルを開く場所（フォルダやURL）が変わると、ブラウザによっては別の保存領域として扱われ、保存した設定が見えなくなることがあります。その場合は設定ファイル経由で移してください。</p>
+
+<h3 id="ch3-1">3.1　部屋を作る</h3>
+<p>部屋の寸法と、壁・天井・床の材質と厚み、窓、内気の対流を決めます。床面積・容積・広さ（畳数・坪数）は寸法から自動で表示されます。畳数は床面積を1.62m²で割った値、坪数は床面積を3.30578m²で割った値です。</p>
+<p><b>広さの指定方法</b>：幅×奥行きで指定、畳数で指定、床面積で指定（m²）、坪数で指定の4通りから選びます。畳数・床面積・坪数で指定すると、部屋は正方形（幅＝奥行き＝√床面積）として扱います。指定方法を切り替えると、いまの床面積を引き継いで値が変わります。広さの表示は、切り替えたあとも床面積・畳数・坪数の3通りで出ます。1.3で追加したのは入力方法だけで、計算とデモの数値は1.2と同じです。</p>
+<p><b>寸法</b>：幅×奥行きで指定するとき、幅・奥行きは1〜100m、高さは2〜10mの範囲で入力します。畳数で指定するときは0.5〜500畳、床面積で指定するときは0.8〜800m²、坪数で指定するときは0.3〜300坪の範囲で入力します。既定は幅3.6m・奥行き3.6m・高さ2.4m（床面積12.96m²・8.0畳・3.9坪・容積31.1m³）です。</p>
+<p><b>壁・天井・床の材質</b>：面ごとに1種類の材質と厚みを選びます。材質を選ぶと、その材質の既定の厚みが入ります。厚みを変えると、熱貫流率 U と UA値が即時に変わります。壁の熱貫流率 U は、材質の熱伝導率と厚みから自動で計算します（U = 1 / (1/25 + 厚み/熱伝導率 + 1/8)。外側の表面熱伝達率25、内側8 W/(m²・K) の代表値を使います）。</p>
+<table>
+<tr><th>材質</th><th>熱伝導率 k [W/(m・K)]</th><th>密度 [kg/m³]</th><th>比熱 [J/(kg・K)]</th><th>既定の厚み [mm]</th></tr>
+<tr><td>コンクリート</td><td>1.6</td><td>2300</td><td>880</td><td>150</td></tr>
+<tr><td>木材</td><td>0.15</td><td>500</td><td>1300</td><td>100</td></tr>
+<tr><td>石膏ボード</td><td>0.22</td><td>700</td><td>1100</td><td>13</td></tr>
+<tr><td>断熱材入り壁</td><td>0.05</td><td>100</td><td>1000</td><td>100</td></tr>
+<tr><td>畳</td><td>0.09</td><td>400</td><td>1500</td><td>55</td></tr>
+<tr><td>フローリング</td><td>0.15</td><td>600</td><td>1400</td><td>15</td></tr>
+<tr><td>カーペット</td><td>0.08</td><td>300</td><td>1300</td><td>10</td></tr>
+</table>
+<p class="small">物性はすべて代表値です。実際の製品の値が分かれば、計算上は材質を変えるか厚みを変えることで近似してください（第5.2節）。</p>
+<p><b>部屋全体の熱損失係数（UA値）</b>：壁・天井・床・窓を通して逃げる熱の合計（W/K）で、画面に即時表示されます。小さいほど断熱が良いことを示します。UA値 = 壁のU×壁面積 ＋ 天井のU×床面積 ＋ 床のU×床面積 ＋ 窓のU×窓面積 です。窓のある面の壁面積は、窓の面積ぶんだけ差し引いて計算します。</p>
+<p><b>窓</b>：窓の数（0〜20枚）、1枚あたりの幅・高さ、窓の種類、窓の向き、カーテン・ブラインドの有無を入れます。窓の合計面積と窓の熱貫流率 U が表示されます。カーテン・ブラインドありは、日射を約6割カットし、U を約1割下げます。向きは日射の計算に使います（南は昼に、東は午前中に、西は午後に日差しが強くなります）。</p>
+<table>
+<tr><th>窓の種類</th><th>熱貫流率 U [W/(m²・K)]</th><th>日射取得率（SHGC）</th></tr>
+<tr><td>単板ガラス</td><td>6.0</td><td>0.85</td></tr>
+<tr><td>ペアガラス</td><td>3.0</td><td>0.65</td></tr>
+<tr><td>トリプルガラス</td><td>1.5</td><td>0.55</td></tr>
+<tr><td>Low-Eガラス</td><td>1.6</td><td>0.45</td></tr>
+</table>
+<p class="small">U値と日射取得率は代表値です。実際の製品のカタログ値が分かれば、手入力の考え方として近い種類を選んでください。</p>
+<p><b>内気の対流（部屋の空気の混ざり方）</b>：室内の空気がどれだけ混ざるかを決めます。エアコンの風で空気がかき混ぜられるため、部屋では強めの混合が既定です。混合が弱いと温度のムラが大きくなります。プリセットは「標準（代表値）」「弱い（静置・温度のムラが大きい）」「強い（よく混ざる）」の3種類で、数値を手で変えると「カスタム（手動調整）」になります。調整できるのは、混合の倍率（既定1.0）、上下方向の混合の倍率（既定1.0）、壁内面の熱伝達率 h<sub>in</sub>（既定8 W/(m²・K)）です。CFDモードでは混合の倍率は使いません（空気の混ざり方は流れ場から決まります。壁内面の熱伝達率 h<sub>in</sub> は使います）。</p>
+
+<h3 id="ch3-2">3.2　外の条件</h3>
+<p><b>外気温の決め方</b>：「固定値（1つの温度で計算）」か「時間別テーブル（1日の変化で計算）」を選びます。固定値は−20〜45℃の範囲で入力します。時間別テーブルでは、0時〜23時の外気温を1時間ごとに24個入れます。テーブルモードでは、時刻の前後の値を直線でつないで（線形補間）外気温を求めます。</p>
+<p><b>テーブルのプリセット</b>：夏の日（最高35℃・最低27℃）、冬の日（最高8℃・最低−2℃）、春秋の日（最高22℃・最低12℃）、JIS冷房（35℃で一定）、JIS暖房（7℃で一定）があります。夏・冬・春秋の日は、最高気温が14時、最低気温が2時になる、なめらかな1日の変化（余弦曲線）で作られます。開始時刻は0〜23時から選びます（既定8時）。</p>
+<p><b>部屋の中の発熱</b>：部屋にいる人数（0〜500人）、照明・機器の発熱（0〜100,000W）、換気回数（0〜10回/時）を入れます。人の発熱は1人あたり100Wで計算します。換気回数は、1時間に部屋の空気が何回入れ替わるかです（0.5回/時は、2時間で1回入れ替わる計算です）。外気の出入りによる熱も計算に入ります。</p>
+
+<h3 id="ch3-3">3.3　空調機器を選ぶ</h3>
+<p>機種プリセットを選ぶだけで、冷房・暖房能力と消費電力とAPFが入ります。数値はあとから直接書き換えもできます（書き換えるとプリセットは「手入力」になります）。機器の種類、台数（0〜10台）、設置する場所（南・北・東・西の壁、天井）も指定します。</p>
+<table class="small-table">
+<tr><th>機種プリセット</th><th>種類</th><th>冷房能力 [kW]</th><th>暖房能力 [kW]</th><th>冷房時消費電力 [kW]</th><th>暖房時消費電力 [kW]</th><th>APF</th></tr>
+<tr><td>6畳用 壁掛けエアコン</td><td>壁掛け</td><td>2.2</td><td>2.2</td><td>0.45</td><td>0.47</td><td>5.8</td></tr>
+<tr><td>8畳用 壁掛けエアコン</td><td>壁掛け</td><td>2.5</td><td>2.5</td><td>0.55</td><td>0.56</td><td>5.8</td></tr>
+<tr><td>10畳用 壁掛けエアコン</td><td>壁掛け</td><td>2.8</td><td>3.0</td><td>0.65</td><td>0.70</td><td>5.6</td></tr>
+<tr><td>12畳用 壁掛けエアコン</td><td>壁掛け</td><td>3.6</td><td>4.2</td><td>0.85</td><td>0.90</td><td>5.7</td></tr>
+<tr><td>14畳用 壁掛けエアコン</td><td>壁掛け</td><td>4.0</td><td>4.2</td><td>0.95</td><td>1.00</td><td>5.5</td></tr>
+<tr><td>16畳用 壁掛けエアコン</td><td>壁掛け</td><td>5.0</td><td>5.6</td><td>1.30</td><td>1.40</td><td>5.4</td></tr>
+<tr><td>18畳用 壁掛けエアコン</td><td>壁掛け</td><td>5.6</td><td>6.7</td><td>1.50</td><td>1.65</td><td>5.3</td></tr>
+<tr><td>20畳用 壁掛けエアコン</td><td>壁掛け</td><td>6.3</td><td>7.1</td><td>1.75</td><td>1.90</td><td>5.2</td></tr>
+<tr><td>23畳用 壁掛けエアコン</td><td>壁掛け</td><td>7.1</td><td>8.0</td><td>2.00</td><td>2.15</td><td>5.1</td></tr>
+<tr><td>26畳用 壁掛けエアコン</td><td>壁掛け</td><td>8.0</td><td>9.0</td><td>2.30</td><td>2.50</td><td>5.0</td></tr>
+<tr><td>29畳用 壁掛けエアコン</td><td>壁掛け</td><td>9.0</td><td>10.0</td><td>2.70</td><td>2.90</td><td>4.9</td></tr>
+<tr><td>窓エアコン（6畳用）</td><td>窓</td><td>1.8</td><td>1.9</td><td>0.62</td><td>0.63</td><td>3.2</td></tr>
+<tr><td>天井カセット（14畳用）</td><td>天井カセット</td><td>4.0</td><td>4.5</td><td>0.95</td><td>1.05</td><td>5.4</td></tr>
+<tr><td>業務用パッケージ（20畳用）</td><td>パッケージ</td><td>5.0</td><td>5.6</td><td>1.45</td><td>1.50</td><td>4.8</td></tr>
+<tr><td>業務用パッケージ 1.5馬力</td><td>パッケージ</td><td>4.0</td><td>4.5</td><td>1.20</td><td>1.25</td><td>5.0</td></tr>
+<tr><td>業務用パッケージ 2馬力</td><td>パッケージ</td><td>5.6</td><td>6.3</td><td>1.65</td><td>1.75</td><td>4.9</td></tr>
+<tr><td>業務用パッケージ 2.5馬力</td><td>パッケージ</td><td>7.1</td><td>8.0</td><td>2.10</td><td>2.20</td><td>4.8</td></tr>
+<tr><td>業務用パッケージ 3馬力</td><td>パッケージ</td><td>8.0</td><td>9.0</td><td>2.40</td><td>2.55</td><td>4.8</td></tr>
+<tr><td>業務用パッケージ 4馬力</td><td>パッケージ</td><td>11.2</td><td>12.5</td><td>3.30</td><td>3.50</td><td>4.7</td></tr>
+<tr><td>業務用パッケージ 5馬力</td><td>パッケージ</td><td>14.0</td><td>16.0</td><td>4.20</td><td>4.50</td><td>4.6</td></tr>
+<tr><td>業務用パッケージ 6馬力</td><td>パッケージ</td><td>16.0</td><td>18.0</td><td>4.80</td><td>5.10</td><td>4.6</td></tr>
+<tr><td>業務用パッケージ 8馬力</td><td>パッケージ</td><td>22.4</td><td>25.0</td><td>6.70</td><td>7.10</td><td>4.5</td></tr>
+<tr><td>業務用パッケージ 10馬力</td><td>パッケージ</td><td>28.0</td><td>31.5</td><td>8.40</td><td>8.90</td><td>4.5</td></tr>
+<tr><td>電気ヒーター</td><td>ヒーター</td><td>0</td><td>1.0</td><td>0</td><td>1.0</td><td>—</td></tr>
+<tr><td>オイルヒーター</td><td>ヒーター</td><td>0</td><td>1.2</td><td>0</td><td>1.2</td><td>—</td></tr>
+<tr><td>床暖房（1部屋分）</td><td>床暖房</td><td>0</td><td>2.0</td><td>0</td><td>2.0</td><td>—</td></tr>
+</table>
+<p class="small">能力・消費電力・APFはすべて代表値で、特定のメーカー・型番のカタログ値ではありません。暖房専用の機器（電気ヒーター・オイルヒーター・床暖房）は冷房能力が0で、冷房はできません。APFは通年エネルギー消費効率で、大きいほど年間の電気の使い方が上手であることを示す参考表示で、計算には使いません。</p>
+<p>冷房能力は外気温が高いと少し下がり、暖房能力は外気温が低いと少し下がるよう計算します（代表値の補正です。冷房は外気温35℃より高いと1℃あたり0.8%、暖房は外気温7℃より低いと1℃あたり1.5%下がり、どちらも能力の下限は定格の30%です）。</p>
+<p><b>馬力換算の表示</b>：冷房能力・暖房能力の横には、馬力換算（約○馬力）が表示されます。1馬力 ≒ 冷房2.8kWで換算した目安で、能力が0のときは「—」です。壁掛けは6畳用から29畳用まで全11サイズ、業務用パッケージは1.5馬力から10馬力までそろっています。家庭用の壁掛けは29畳用までで、それ以上の大きな部屋には業務用パッケージを使います（40畳相当は4馬力の壁掛形パッケージです）。</p>
+<p><b>風の強さ・風向</b>：エアコン（ファンのある機器）には、風の強さ（弱・中・強）と風向（下向き・水平・上向き）を指定します。風の強さは吹き出し口の風速の目安で、弱は約3m/s、中は約5m/s、強は約7m/sです。風向は、吹き出しの角度です（下向きは水平から約40°下向き、水平は水平、上向きは水平から約40°上向き）。風は、冷気・暖気をジェット状に運んで部屋の奥まで届けます。風が強いほど遠くまで届き、風向が下向きだと下の層が、上向きだと上の層が冷えやすく（暖まりやすく）なります。ファンのない機器（電気ヒーター・オイルヒーター・床暖房）には風はつかず、風の指定を変えても結果は変わりません。風の計算のしかたは第4.4節にあります。</p>
+
+<h3 id="ch3-4">3.4　電気の契約</h3>
+<p>契約プランを選ぶだけで、基本料金と昼夜の単価が入ります。数値はあとから直接書き換えもできます。昼間は7時〜23時、夜間は23時〜7時として計算します（時間帯別プランのときだけ昼夜で単価が変わります）。契約電力は「低圧電力（例）」のときだけ使い、基本料金は「基本料金×契約電力」で決まります。</p>
+<p>初期値の単価31円/kWhは、家電のカタログや統一省エネラベルの「年間目安電気料金」で使われている業界共通の目安（全国家庭電気製品公正取引協議会の目安単価）です。2022年7月に27円から31円に改定されました。実際の請求額は契約内容で変わるので、目安として使ってください。</p>
+<table>
+<tr><th>契約プラン</th><th>基本料金 [円/月]</th><th>昼間単価 [円/kWh]</th><th>夜間単価 [円/kWh]</th><th>備考</th></tr>
+<tr><td>従量電灯B（例）</td><td>1100</td><td>31</td><td>31</td><td>既定</td></tr>
+<tr><td>従量電灯C（例）</td><td>1650</td><td>29</td><td>29</td><td></td></tr>
+<tr><td>時間帯別プラン（例）</td><td>2200</td><td>38</td><td>17</td><td>昼夜で単価が変わる</td></tr>
+<tr><td>低圧電力（例）</td><td>1100</td><td>25</td><td>25</td><td>基本料金×契約電力が月額になる</td></tr>
+<tr><td>カスタム（手入力）</td><td>1100</td><td>31</td><td>31</td><td>自由に入力</td></tr>
+</table>
+<p class="small">プランの名前の「（例）」は、実際の電力会社の料金ではなく、計算のための代表値だという目印です。実際の請求額は契約内容で変わるので、目安として使ってください。実際の料金で検討する場合は、契約中の電力会社の料金表の値を手入力してください。</p>
+
+<h3 id="ch3-5">3.5　シミュレーション実行</h3>
+<p>運転モード（冷房・暖房）、設定温度（10〜35℃）、開始時の室温（−10〜45℃）、計算する時間（1〜24時間）を入れて、「デモ実行」または「シミュレーション実行」を押します。「デモ実行」はデモ構成（夏場・外気温35℃、8畳木造、6畳用エアコン、冷房26℃）で実行します。計算モードは画面上部の実行バーで選びます。高速計算モード（16ノード）が既定です。詳細解析モード（2D CFD）と立体解析モード（3D CFD・簡易）は計算に時間がかかるため、実行中は進捗（%）が実行バーに表示されます。実行すると「6. 結果を見る」と「7. 電気代・デマンドを見る」が自動で開きます。</p>
+<p>設定温度に近づくとエアコンは止まり、離れるとまた動く（温度差0.5℃の幅で入切する）計算です。入切の判定は16ノードの平均温度で行います。</p>
+<p><b>サンプル（1回押すだけで設定が入ります。あとから手直しもできます）</b></p>
+<table>
+<tr><th>サンプル</th><th>入る条件</th></tr>
+<tr><td>JIS C 9612 冷房</td><td>デモ構成のまま。外気温35℃で一定、冷房・設定26℃、開始時の室温35℃、8時間</td></tr>
+<tr><td>JIS C 9612 暖房</td><td>外気温7℃で一定、暖房・設定22℃、開始時の室温7℃、8時間</td></tr>
+<tr><td>標準木造住宅（夏）</td><td>外気温は夏の日のテーブル、窓2枚、人数2人、機器の発熱200W、8畳用エアコン1台、冷房・設定26℃、開始時の室温30℃、10時間</td></tr>
+<tr><td>オフィス・教室（夏）</td><td>部屋10×6×3m（断熱材入り壁100mm）、窓4枚（2.0×1.5m・ペアガラス・南）、外気温は夏の日のテーブル、開始8時、人数30人、機器の発熱2000W、換気0.5回/時、天井カセット3台、冷房・設定26℃、開始時の室温30℃、10時間、契約は従量電灯C（例）</td></tr>
+<tr><td>ペア⇔単板ガラス 比較実行</td><td>今の条件のまま、窓だけをペアガラスと単板ガラスに変えて2回続けて計算し、両方の結果を比較リストに入れる</td></tr>
+<tr><td>エアコン1台⇔2台 比較実行</td><td>今の条件のまま、台数だけを1台と2台に変えて2回続けて計算し、両方の結果を比較リストに入れる</td></tr>
+</table>
+<p class="small">「比較実行」は2つの条件を続けて計算し、両方の結果を「6. 結果を見る」の比較リストに入れます。比較は高速計算モードで行います。画面にはあとで実行した方（B）の結果が表示されます。</p>
+
+<h3 id="ch3-6">3.6　結果を見る</h3>
+<p>実行すると、KPI、温度グラフ、温度分布アニメーション、測定ノードごとの集計、解析（判定・原因の内訳）、比較リストが出ます。</p>
+<p><b>KPI</b>：計算時間、保持時間（16ノード全て）、保持時間（中央センサー）、許容温度帯、計算刻み、温度の記録間隔（記録点数）が表示されます。</p>
+<p><b>温度グラフ（16ノード・外気温・設定温度）</b>：中央センサーは太い青線、選んだノードは色分け、外気温は灰色、設定温度は緑の破線です。グラフはホイールで拡大縮小、ドラッグで区間を選んで拡大、ダブルクリックで全体に戻ります。「8. 測定ノードと許容温度帯」で表示するノードを選べます。「拡大表示」を押すと大きな画面で見られます。</p>
+<p><b>部屋の中の温度分布アニメーション</b>：内気16ノードの温度を、正面断面と上面断面の2D表示に加え、3D立体表示（内気16ノードの球・エアコン・中央センサー★・半透明の壁内面）でも確認できます。2D＋3D並列／2Dのみ／3Dのみを切り替えられ、3Dはドラッグ／タッチで回転、マウスホイール／ピンチで拡大縮小、自動回転のON/OFF、視点リセットができます。再生／一時停止、時間スライダー、再生速度（0.25〜8倍）、ループ再生、カラースケールの自動／固定切替は2Dと3Dで共通です。内気の色は16ノード間を補間した表示で、実際の温度分布そのものではありません。</p>
+<p><b>測定ノードごとの集計</b>：16ノードと、外側の15点（中央層の中央は箱の内側になるため除外して15点）について、最高・最低・平均、許容帯外の時間が表で出ます。外側の点の温度は、壁の外表面温度と外気温から作った表示値です（第4.3節）。</p>
+<p><b>解析：判定・原因の内訳</b>：許容帯を維持できた時間（16ノード全て／中央センサー）、最初に外れた時刻と点、最大の上回り（何℃・いつ・どの点）、面ごとの入熱量の割合（一番熱が入った面）、中央センサー温度の開始・終了・最高・最低が出ます。</p>
+<p><b>比較リスト（条件を変えた結果を並べます）</b>：「結果を比較リストに追加」を押すと、今の結果が表に残ります。条件を変えて実行し、また追加すると、並べて比べられます（最大5件）。表には名前、設定温度、到達時間、終了時温度（平均）、中央センサー、電力量、1日電気代、最大デマンドが出ます。比較リストはこのブラウザに残ります。</p>
+<p><b>出力</b>：「CSV書き出し」は、経過時間、外気温、16ノードの温度、中央センサー、6面の壁内面温度、エアコンの動き、消費電力量の累計をCSVで出します（記録間隔ごとの記録をそのまま出します）。「HTMLレポート出力」は、条件・部屋の模式図・グラフ・温度分布アニメーションとCFDのキーフレームを入れた単体ファイルのレポートを新しいタブで開きます。グラフとアニメーションは、データと描画コードを埋め込んだもので、オフラインで開いても操作できます。「PDF出力（印刷→PDFに保存）」は、ブラウザの印刷機能でPDFに保存します。レポートに入る図・グラフの内容は、計算モード（高速／2D CFD／3D CFD）で変わります。</p>
+
+<h3 id="ch3-7">3.7　電気代・デマンドを見る</h3>
+<p><b>電気代（基本料金と電力量料金に分けます）</b>：1日・1か月（30日分）・1年（365日分）の表が出ます。1日は実行した日の分、1か月は1日分を30日分、1年は1か月分を12か月分として計算します（同じ条件で毎日使う場合の目安です）。計算式は第4.6節にあります。</p>
+<p><b>デマンド（30分ごとの平均使用電力）</b>：最大デマンドと発生時刻（開始から何時間何分）が表示され、30分ごとの平均使用電力の棒グラフが出ます。赤い棒が最大デマンドの区間です。デマンド値は30分ごとの平均使用電力（kW）です。月の最大値が最大需要電力になります。500kW未満の実量制では、過去1年の最大値が契約電力になり、基本料金を決めます。エアコンの同時稼働をずらすと、デマンドの山が低くなります（このソフトでは、台数を変えたり運転モードを変えたりして比べられます）。</p>
+
+<h3 id="ch3-8">3.8　測定ノードと許容温度帯</h3>
+<p>部屋の中の温度を測る点を16ノード（内気16ノード）で表します。中央のノード（中層・中央）が中央センサーで、部屋の中心の温度を測ります。中央センサーは温度グラフに出て、許容温度帯の判定対象になり、結果のKPIにも出ます。ほかのノード（上部・中央・下部の各層、手前左・手前右・奥右・奥左・中央、窓際ノード）も、グラフに表示するかどうかを選べます。</p>
+<p>許容温度帯は、部屋の温度が収まっていてほしい範囲です。既定は24〜28℃です。「保持時間」は、16ノード全てと中央センサーが許容帯の中に収まっていた時間です。温度の記録間隔は、温度を記録するタイミングの間隔です（既定10分。分でも秒でも入力でき、0.5分＝30秒のような小数も可。換算して1〜86,400秒の範囲で記録します）。記録点数は最大20,000点までとし、長時間の計算でこれを上回る場合は、実効間隔を自動で広げて間引きます。記録間隔は計算の内部タイムステップ（計算刻み）とは別です。</p>
+
+<h3 id="ch3-9">3.9　CFD解析（詳細解析・立体解析）</h3>
+<p>計算モードは画面上部の実行バーの「計算モード」で選びます。高速計算モードは16ノード計算（結果は従来と同一）です。詳細解析モード（2D CFD）は部屋の縦断面を格子に切り、空気の流れ（自然対流）と温度分布を計算します。立体解析モード（3D CFD・簡易）は部屋全体を粗い3D格子で計算し、3つの断面（水平・縦×2）と立体表示で確認できます。どちらのCFDモードでも、壁の熱伝導・エアコンの熱・人や機器の発熱・日射・換気・窓からの熱は高速モードと同じ計算モデルと連成して解きます（CHT連成）。温度グラフ・保持時間・CSV・レポートは、CFD格子から採取した16ノードの温度で従来どおり表示されます。CFDモードでは「1. 部屋を作る」の内気の混合倍率・上下混合倍率は使いません（空気の混ざり方は流れ場から決まります。壁内面の熱伝達率 h<sub>in</sub> は使います）。CFDは計算に時間がかかるため、実行中は進捗（%）が実行バーに表示されます。</p>
+<p>2Dの格子数は64×48（速い）／96×64（標準）／128×96（細かい）、3Dの格子数は16×12×12（速い）／24×18×18（標準）／32×24×24（細かい）から選びます。ほかに「温度拡散の強さ」（既定25、0〜200）、「流れ場の緩和の回数」（既定6、1〜40）、「圧力反復の回数」（既定40、5〜200）を数値で指定します。入力した値がそのまま計算に使われます。</p>
+<div class="note">Ver.20261218.1.2 で修正：格子数の選択欄の値が、計算に反映されるようになりました。Ver.20261218.1.1 では選択欄の値が計算に反映されず、2Dは常に96×64、3Dは常に96×24×64で計算されていました。1.2では、選んだ格子数で計算します。</div>
+<p>CFD結果の表示：再生／一時停止、「最初へ」、時間スライダー、再生速度（0.25〜8倍）、ループ再生で、温度分布と流れの時間変化を再生できます。カラースケールは自動（全期間の最小〜最大）／固定指定を切り替えられ、速度ベクトルの表示／非表示も切り替えられます。立体解析モードでは、スライス位置（水平断面の高さ・縦断面の左右・縦断面の前後）を動かせます。3D表示は簡易ソルバーの結果です。格子が粗いため、細かい流れは表せません。温度の大まかな分布と流れの向きを確認するための表示です。</p>
+
+<h3 id="ch3-10">3.10　部屋の模式図</h3>
+<p>部屋の寸法・壁と天井と床の材質と厚み・窓の位置・エアコンの位置・16ノードの位置を、立体図で確認できます。黒点が内気16ノード、赤い★が中央センサー（部屋の中心）、白い箱がエアコン、水色が窓です。窓は床から0.9mの高さに置いて描きます。設定を変えると、開いたまま即時に反映されます。</p>
+
+<h3 id="ch3-11">3.11　ヘルプ・基準と計算方法</h3>
+<p>画面の一番下の「ヘルプ・基準と計算方法」には、使い方の流れ、基準・規格（JIS C 9612・JIS B 8616・JRA 4002・JIS A 1412・JIS A 4710）の名前と内容、計算方法の要約、前提と限界が書かれています。本書の第4章〜第6章は、このヘルプの内容を専門家向けに詳しくしたものです。</p>
+
+<h2 id="ch4"><span class="no">第4章</span>　計算方式</h2>
+<p>本章は、専門家が計算方法を再現・評価できる水準で記します。数値はすべて、対象ソフト Ver.20261219.1.4 の実際の計算から取りました。代表値と校正パラメータは、その旨を明記します。</p>
+
+<h3 id="ch4-1">4.1　全体の考え方</h3>
+<p>部屋を「6面の壁（天井・床・南壁・北壁・西壁・東壁）」「内気16ノード」「エアコン・人・機器・日射・換気・窓からの熱」の熱ネットワークとして表します。各ノード i について、熱容量を C<sub>i</sub> [J/K]、温度を T<sub>i</sub> [℃]、隣接ノードとの熱コンダクタンスを G<sub>ij</sub> [W/K]、外部空気との境界コンダクタンスを G<sub>i,ext</sub>、外部温度を T<sub>ext</sub> とすると、基本式は次のとおりです。</p>
+<div class="formula">C<sub>i</sub> · dT<sub>i</sub>/dt = Σ<sub>j</sub> G<sub>ij</sub>(T<sub>j</sub> − T<sub>i</sub>) + G<sub>i,ext</sub>(T<sub>ext</sub> − T<sub>i</sub>) ＋ 熱源（エアコン・人・機器・日射）</div>
+<p>時間積分には後退オイラー法（陰解法）を用い、各計算刻みで連立一次方程式を解きます。連立一次方程式の解法は、部分ピボット付きのガウス・ジョルダン法です。内気の上下混合の成層係数が温度に依存するため、1刻みにつき2回の反復で係数を更新します。外部温度は、その刻みの中点時刻の値を用います。</p>
+<div class="formula">計算刻み Δt：高速モードは試験時間を約1,200刻みに分け、5秒以上600秒以下に制限してから、試験時間を割り切る値へ調整。CFDモードは約700刻みに分け、10秒以上900秒以下に制限。<br>例えば8時間試験では、高速モードは Δt = 24秒、CFDモードは Δt = 約41秒です。</div>
+<p>後退オイラー法は大きな刻みでも数値発散しにくい一方、刻みが粗いほど時間変化は平滑化され、精度が保証されるわけではありません。温度の記録間隔（既定10分＝600秒）は計算刻みとは独立で、記録時刻の状態は前後の計算ステップ間を直線補間して記録します。試験時間が記録間隔で割り切れない場合は、最後に終了時刻の記録を加えます。記録点数は最大20,000点までとし、これを上回る場合は実効間隔を自動で広げて間引きます。</p>
+<table>
+<tr><th>要素</th><th>計算していること</th><th>計算していないこと</th></tr>
+<tr><td>壁・天井・床</td><td>面ごとに1層の厚さ方向の1次元熱伝導。層を約6mmのセルに分けて解く（4.2節）</td><td>角部での熱の回り込み、面ごとの複数層、熱橋</td></tr>
+<tr><td>内気</td><td>16ノードの集中定数モデル。ノード間の混合を熱コンダクタンスで表す（4.3節）</td><td>速度場そのもの（CFDモードを除く）、湿度・潜熱</td></tr>
+<tr><td>エアコン</td><td>入切制御と能力の外気温補正。風の強さ・風向によるジェット状の熱の配分（4.4節）。熱は16ノードへ重み付けして配る</td><td>除湿、インバーターの連続制御、風の乱流の細かい渦</td></tr>
+<tr><td>日射・換気・窓</td><td>向き・時刻ごとの日射の代表パターン、換気回数、窓のU値（4.5節）</td><td>直射日光の影、すき間風のばらつき、窓枠の影響</td></tr>
+<tr><td>電気代・デマンド</td><td>昼夜別単価での電力量料金と基本料金、30分ごとの平均電力（4.6節）</td><td>実際の電力会社の料金改定、力率、基本料金の詳細な決まり</td></tr>
+</table>
+
+<h3 id="ch4-2">4.2　壁の多層熱伝導（有限体積・陰解法）</h3>
+<p>各面の壁は厚さ方向の1次元熱伝導として扱います。</p>
+<div class="formula">ρc · ∂T/∂t = ∂/∂x ( k · ∂T/∂x )</div>
+<p>ρは密度 [kg/m³]、cは比熱 [J/(kg・K)]、kは熱伝導率 [W/(m・K)]、Tは温度 [℃]、xは厚さ方向の位置 [m] です。各層は、厚さ6mmを目安として最大8個の有限体積（セル）に分割します。したがって48mmを超える厚い層では、1セルの厚さは6mmより大きくなります。各セルの熱容量は ρ·c·（セルの厚さ）·（面の面積）です。隣り合うセル間の熱コンダクタンスは次式で与えます（Aは面の面積 [m²]、dはセルの厚さ [m]）。</p>
+<div class="formula">G = A / ( (d<sub>1</sub>/2)/k<sub>1</sub> + (d<sub>2</sub>/2)/k<sub>2</sub> )</div>
+<p>面の面積は内寸から求めます（天井・床は幅×奥行き、南壁・北壁は幅×高さ、西壁・東壁は奥行き×高さ）。窓のある面は、窓の面積ぶんだけ壁の面積を減らします（窓は別に熱を通します）。このため、角部で壁同士が重なる体積や、面ごとに異なる壁厚による外形の段差は幾何学的に厳密には表されません。外側境界では、表面熱伝達と最外セルの半厚分の伝導を直列につないだコンダクタンスを使います。内側境界も同じ考え方です。</p>
+<p>面全体の熱貫流率 U は、次式で求めます。外側の表面熱伝達率 h<sub>out</sub> = 25、内側 h<sub>in</sub> = 8 W/(m²・K) は代表値です。</p>
+<div class="formula">U = 1 / ( 1/h<sub>out</sub> + Σ(d<sub>i</sub>/k<sub>i</sub>) + 1/h<sub>in</sub> )　　[W/(m²・K)]</div>
+<p>計算例：デモ構成の木造の壁（木材 k = 0.15、厚み100mm）では、熱抵抗は 1/25 ＋ 0.100/0.15 ＋ 1/8 ＝ 0.04 ＋ 0.667 ＋ 0.125 ＝ 0.832 [m²・K/W] で、U = 1.20 W/(m²・K) です。床のフローリング（k = 0.15、厚み15mm）では、熱抵抗は 0.04 ＋ 0.100 ＋ 0.125 ＝ 0.265 で、U = 3.77 W/(m²・K) です。</p>
+<p>放射（アルミ蒸着シートなど）の扱い：壁表面の熱伝達率 h<sub>out</sub>・h<sub>in</sub> は、対流と放射を合わせた代表値です。材料に放射率 ε が設定されている場合に限り、表面熱伝達のうち放射分を外面で25%、内面で50%と仮定し、次の係数で割り引きます。</p>
+<div class="formula">放射係数 = 1 − 放射分割合 × max(0, (0.9 − ε) / 0.9)　（εは0〜0.9に制限）<br>実効熱伝達率 = h × 放射係数</div>
+<p>ただし、Ver.20261219.1.4 の材料カタログでは、すべての材質の放射率が ε = 0.9 になっています。そのため放射係数は常に1で、放射による割り引きは実際には働きません。放射の効果を表したい場合は、材料の放射率を変える仕組みがソフトにはないため、表面熱伝達率 h<sub>in</sub>・h<sub>out</sub> の調整で近似してください（第6.2節）。</p>
+<p>壁・天井・床の熱容量は、面ごとに「面積 × 厚み × 密度 × 比熱」で求めます。デモ構成では、壁（木材100mm、壁面積32.52m²）の熱容量は 32.52 × 0.100 × 500 × 1300 ＝ 約2,114 kJ/K、天井（木材100mm、12.96m²）は約842 kJ/K、床（フローリング15mm、12.96m²）は約163 kJ/K です。壁の熱容量が大きいため、室温の変化は空気だけの場合より大幅に遅くなります。これが、Ver.20261218.1.0（壁を1つの集中定数で表していた簡易モデル）ではデモの到達時間が307分だったのに対し、1.1（壁を層ごとに解く）では高速モードで45.2分になった理由の一つです。1.0の307分は壁の蓄熱を過小に表していたための値で、1.1の45.2分が壁の層を解いた結果です（第4.9節）。</p>
+<div class="note">Ver.20261219.1.4 では、各面の壁は1層（1種類の材質と厚み）だけです。計算エンジン自体は面ごとに複数層を重ねる構造を持っていますが（保冷職人からの移植）、画面では1層しか指定できません。複数層の壁（例えば「石膏ボード＋断熱材＋合板」）を表したい場合は、厚みと熱伝導率を調整して1層にまとめた等価な壁で近似してください。等価にする方法は、熱抵抗の合計（Σd/k）が同じになるよう厚みを決めることです。</div>
+
+<h3 id="ch4-3">4.3　内気16ノードモデル</h3>
+<p>内気は上部・中央・下部の3層×（手前左・手前右・奥右・奥左・中央の5位置）＝15個に、窓際ノード1点を加えた16個の集中定数ノードで表します。各ノードの平面位置は、模式図と任意点補間では内寸の12%と88%（中央は50%）の位置に置きます。高さは上層が天井高さの88%、中層が50%、下層が12%です。窓際ノードは、窓のある壁の近く、中層の高さに置きます（南の窓なら手前側6%、北なら奥側94%、東なら右側94%、西なら左側6%。窓がない場合は南壁際のノードになります）。</p>
+<p>各ノードの熱容量は、室内空気の実効熱容量を16で割った値です。室内空気の実効熱容量は、部屋の空気そのものに家具や床表面などの実効熱容量（床面積1m²あたり8,000 J/K の代表値）を足したものです。</p>
+<div class="formula">C<sub>air,node</sub> = ( V × 1,206 + A<sub>floor</sub> × 8,000 ) / 16　　[J/K]<br>V は容積 [m³]、A<sub>floor</sub> は床面積 [m²]。1,206 J/(m³・K) は空気の体積熱容量（密度1.2 kg/m³ × 比熱1,005 J/(kg・K)）です。</div>
+<p>デモ構成では、V = 31.104m³、A<sub>floor</sub> = 12.96m² なので、室内空気の実効熱容量は 31.104 × 1,206 ＋ 12.96 × 8,000 ＝ 37,511 ＋ 103,680 ＝ 141,191 J/K、1ノードあたり約8,824 J/K です。家具などの実効熱容量が空気そのものの約2.8倍あるため、空気だけの場合より温度変化は遅くなります。8,000 J/(K・m²) は代表値で、家具の量が多い部屋や少ない部屋では実測に合わせて考える必要があります（第4.10節）。</p>
+<p>各ノードは隣のノードとの混合、近くの壁内面、窓際ノード、換気による外気、熱源と熱交換します。これは空気の流れそのもの（速度場）を解くCFDではなく、対流による熱の混ざり方をノード間の熱コンダクタンスで表す簡易モデルです。基準の混合コンダクタンスは150 W/Kです。エアコンの風で空気がかき混ぜられるため、保冷職人の箱の中の空気（0.8 W/K）より大幅に強くしてあります。</p>
+<div class="formula">同じ層：四隅同士 G = 150 × 混合倍率 × 0.7　／　四隅―中央 G = 150 × 混合倍率　[W/K]<br>上下方向：G = 150 × 0.9 × 混合倍率 × 上下混合倍率 × 成層係数　[W/K]<br>成層係数：下層が上層より暖かいとき 2.2、そうでないとき 0.45</div>
+<p>上下混合の成層係数は、温度差の大きさではなく符号だけで切り替わります。下層が上層よりわずかでも暖かければ2.2、そうでなければ0.45です。実物の浮力や安定成層を連続的に表す式ではありません。混合倍率と上下混合倍率の既定はどちらも1.0で、画面の「内気の対流」で変えられます。混合倍率は0.05を下限として固定されます（0にすると空気の混合が完全に止まって物理的に破綻するためです）。</p>
+<p>壁内面と内気の熱交換は、各面の全面積に対するコンダクタンスを、関係する内気ノードへ重み付けして配分します。天井・床では中央ノードの重みを四隅より大きくし（中央1.6、四隅1.0）、側面では上下3層の該当する2列へ等分します。窓のある面の壁内面は、窓際ノードとも熱をやり取りします（総コンダクタンスの30%）。窓からの熱の出入りは、窓際ノードと外気をつなぐコンダクタンス G = 窓のU値 × 窓面積 で表します。換気は、16ノード全てから外気へ、換気による熱の出入りを16で割ったコンダクタンスでつなぎます。換気による熱の出入りは、換気回数 × 容積 × 1,206 / 3,600 [W/K] です。</p>
+<p>外側の点の表示温度は、壁の外表面温度と外気温から作ります。中央層の中央は箱の内側になるため除外して15点です。</p>
+<div class="formula">外部点表示温度 = T<sub>ext</sub> + 0.15 × (T<sub>surf</sub> − T<sub>ext</sub>)</div>
+<p>係数0.15も校正パラメータです。外部点は外気の実測センサー値の再現ではなく、壁外表面が外部温度へ追随する程度を示す目安として読んでください。</p>
+
+<h3 id="ch4-4">4.4　エアコンモデル（入切制御と能力補正）</h3>
+<p>エアコンは、設定温度との差が0.5℃より大きくなると動き、0.5℃以内に入ると止まる入切制御です。判定は16ノードの平均温度で行います。冷房では平均温度が設定温度＋0.5℃を超えると動き、設定温度−0.5℃を下回ると止まります。暖房では逆です。インバーターによる連続的な能力調整は表しません。消費電力は、動いている時間だけ定格の電力を使う計算です。</p>
+<p>冷房能力は外気温が35℃より高くなると少し下がり（1℃あたり0.8%）、暖房能力は外気温7℃を下回ると少し下がります（1℃あたり1.5%）。どちらも能力の下限は定格の30%です。APFは参考表示で、計算には使いません。</p>
+<div class="formula">冷房能力 = 定格冷房能力 × max(0.3, 1 − max(0, T<sub>ext</sub> − 35) × 0.008)　　[kW]<br>暖房能力 = 定格暖房能力 × max(0.3, 1 − max(0, 7 − T<sub>ext</sub>) × 0.015)　　[kW]</div>
+<p>エアコンの熱は、16ノードへ重み付けして配ります。ファンのない機器（電気ヒーター・オイルヒーター・床暖房）は、エアコンの設置位置を中心としたガウス重みで配ります。広がりの目安 σ は部屋の寸法のうち最小のものの0.45倍（下限0.8m）です。設置位置は、壁掛けの場合は設置した壁の中央・高さは部屋の高さの85%（上限2.2m）、天井設置の場合は部屋の中央・天井の高さです。床暖房の場合は、床から高さの20%より下のノードに重み1、それ以外に0.05を配ります。人の発熱と照明・機器の発熱は、16ノードに均等に配ります。</p>
+<p><b>風（エアコンのジェット）</b>：ファンのある機器（エアコン）では、熱の配分に風を使います。吹き出し口から風向へ向かう円すい状のジェットを考え、ジェットの軸に近いノードほど強く、遠いノードほど弱い重み（ガウス型）で熱を配ります。風が強いほどジェットが遠くまで届きます（弱は部屋の奥行きの0.6倍、中は1.0倍、強は1.5倍）。風向は、下向きが水平から約40°下向き、水平が水平、上向きが水平から約40°上向きです。壁掛けは設置した壁から部屋の内側へ、天井設置は真下（下向き）・南向き（水平・上向き）へ吹きます。風の通り道の空気は、風でよく混ざるようになります（ジェット混合。風の強さに応じて、部屋の混合の0.2倍・0.5倍・1.0倍の混合を上乗せします）。</p>
+<div class="formula">風速の目安：弱 約3m/s、中 約5m/s、強 約7m/s（吹き出し口の風速）<br>ジェットの届き：弱 0.6倍、中 1.0倍、強 1.5倍（部屋の奥行き・幅・高さのうち、風向の成分が大きい方向の長さに対する倍率）<br>風向の角度：下向き −40°、水平 0°、上向き ＋40°（水平からの角度）</div>
+<p>CFDモードでは、エアコンの熱の与え方が変わります。ファンのある機器では、8割のうち4割を部屋全体に均等に、4割をジェットのセルに配り、残りの2割を吹き出し口のコイルとの熱交換として与えます（第4.8節）。均等に配る4割は、風の乱流によるかき混ぜを表します。ファンのない機器では、従来どおり8割を部屋全体に均等に、2割をコイルとの熱交換として与えます。2Dでは、風の効果は熱の配分として表れます（風速は与えません。第4.8節）。3Dでは、ジェットのセルに風速も与え、風の流れを表示します。</p>
+
+<h3 id="ch4-5">4.5　日射・換気・窓からの熱</h3>
+<p><b>日射</b>：窓の向きごとに、時刻で変わる日射量（W/m²）の代表パターンを使います。南は昼に、東は午前中に、西は午後に強くなり、北は弱い拡散光だけです。</p>
+<div class="formula">南：6〜18時、500 × sin(π(h−6)/12)　／　東：6〜15時、450 × sin(π(h−6)/9)<br>西：9〜18時、450 × sin(π(h−9)/9)　／　北：6〜18時、120 × sin(π(h−6)/12)　　[W/m²]（h は時刻）</div>
+<p>部屋に入る熱は、日射量 × 窓面積 × 日射取得率（SHGC）×（カーテン・ブラインドありなら0.4）で求めます。高速モードでは、窓に近いノードほど強く、下の層ほど強い重み（0.2 ＋ 窓への近さ × 下への近さ）で16ノードに配ります。CFDモードでは、窓に近いセルほど強く受ける重みで空気セルに配ります。南向きの窓の場合、昼の最大で500 W/m² × 窓面積2.04m² × SHGC 0.65 ＝ 約663W が部屋に入ります。設計冷房負荷の計算では、この最大値（500 W/m²）を使います（第4.7節）。</p>
+<p><b>換気</b>：換気による熱の出入りは、換気回数 × 容積 × 空気の体積熱容量（1,206 J/(m³・K)）/ 3,600 [W/K] です。デモ構成（換気0.5回/時、容積31.104m³）では、0.5 × 31.104 × 1,206 / 3,600 ＝ 5.21 W/K です。外気温と室温の差が9℃のとき、換気による熱の出入りは約47Wです。換気は、16ノード全てから外気へ均等につなぎます。すき間風のばらつきや、換気口の位置による偏りは表しません。</p>
+<p><b>窓からの熱の出入り</b>：窓の熱貫流率 U × 窓面積 ×（外気温−室温）で求めます。高速モードでは窓際ノードと外気をつなぐコンダクタンスとして、CFDモードでは窓に近いセルへの重み付けとして与えます。カーテン・ブラインドありは、窓のU値を約1割下げます。</p>
+<p><b>外気温の時間変化</b>：時間別テーブルでは、0時〜23時の外気温を直線でつないで求めます。夏・冬・春秋の日のプリセットは、最高気温が14時、最低気温が2時になる余弦曲線で作られます。</p>
+<div class="formula">T<sub>ext</sub>(h) = (T<sub>max</sub> + T<sub>min</sub>)/2 + (T<sub>max</sub> − T<sub>min</sub>)/2 × cos(2π(h − 14)/24)</div>
+
+<h3 id="ch4-6">4.6　電気代・デマンドの計算</h3>
+<p>消費電力量は、エアコンが動いている時間だけ、定格の消費電力 × 台数を積算します。昼間（7時〜23時）と夜間（23時〜7時）に分けて積算します。電力量料金は、昼間の消費電力量 × 昼間単価 ＋ 夜間の消費電力量 × 夜間単価 です。基本料金は契約プランの月額で、低圧電力のときだけ「基本料金 × 契約電力」が月額になります。</p>
+<div class="formula">電力量料金（1日）= 昼間消費電力量 × 昼間単価 ＋ 夜間消費電力量 × 夜間単価　　[円]<br>1日の合計 = 基本料金 ÷ 30 ＋ 電力量料金（1日）<br>1か月の合計 = 基本料金（月額）＋ 電力量料金（1日）× 30<br>1年の合計 = 基本料金（月額）× 12 ＋ 電力量料金（1日）× 365</div>
+<p>1か月は1日分を30日分、1年は1か月分を12か月分（電力量料金は1日分を365日分）として計算します。同じ条件で毎日使う場合の目安です。実際の請求額は、月の日数、検針期間、燃料費調整額、再生可能エネルギー発電促進賦課金などで変わるため、本ソフトの表示は目安として使ってください。</p>
+<p><b>デマンド</b>：30分ごとの平均使用電力（kW）です。計算では、30分ごとの区切り（ブロック）ごとに、その区間の消費電力の平均を積算します。棒グラフはこのブロック平均を表示します。表示される「最大デマンド」は、エアコンが動いている間の消費電力の最大値（瞬時値の最大）で、エアコンが動いている間は定格電力 × 台数に等しくなります。グラフで赤く表示されるのは、ブロック平均がこの最大デマンドに等しい区間、すなわち30分間エアコンが動き続けた区間です。月間の最大デマンド（最大需要電力）は、実行期間中の最大値として表示します。500kW未満の実量制では、過去1年の最大値が契約電力になり、基本料金を決めます。</p>
+
+<h3 id="ch4-7">4.7　設計冷房負荷と基準に沿った分析項目</h3>
+<p>「6. 結果を見る」の「分析（基準に沿った項目）」では、JIS C 9612・JIS B 8616・JRA 4002・JIS A 1412・JIS A 4710 に沿った項目を表示します。ここでいう「沿った」とは、規格の試験条件（外気温35℃・7℃など）と項目の名前・定義を使っていることで、規格の試験そのものを行っているわけではありません。</p>
+<p><b>設計冷房負荷</b>は、外気温35℃・室温26℃のときに部屋に入る熱の合計です。壁・窓からの熱、日射、人、機器、換気の合計で、次の式で求めます。</p>
+<div class="formula">設計冷房負荷 [kW] = ( UA × 9 ＋ 500 × 窓面積 × SHGC ×（カーテンありなら0.4）＋ 人数 × 100 ＋ 機器の発熱 ＋ 換気の熱の出入り × 9 ) / 1,000<br>ただし 9 は外気温35℃と室温26℃の差 [K]、500 は日射の最大値 [W/m²] です。</div>
+<p>デモ構成では、UA = 約109.7 W/K なので、壁・窓からの熱は 109.7 × 9 ＝ 約987W、日射は 500 × 2.04 × 0.65 ＝ 約663W、人は100W、機器は100W、換気は 5.21 × 9 ＝ 約47W で、合計は約1,897W ＝ 約1.90kW です。</p>
+<p><b>負荷率</b>は、設計冷房負荷 ÷ 冷房能力（暖房時は暖房能力）× 100（%）です。デモ構成では 1.90 ÷ 2.2 × 100 ＝ 約86% です。100%を上回ると能力不足の目安です。参考表示です。</p>
+<table>
+<tr><th>項目</th><th>数値の求め方</th><th>基準・備考</th></tr>
+<tr><td>冷房能力／暖房能力</td><td>入力した定格能力（外気温補正前の値）</td><td>JIS C 9612</td></tr>
+<tr><td>消費電力（冷房／暖房）</td><td>入力した定格消費電力</td><td>JIS C 9612</td></tr>
+<tr><td>APF（通年エネルギー消費効率）</td><td>入力したAPFの値（表示だけ。計算には使わない）</td><td>JRA 4002。APFの表示がない機器は「―」</td></tr>
+<tr><td>設計冷房負荷</td><td>上式（外気温35℃・室温26℃）</td><td>壁・窓・日射・人・機器・換気の内訳も表示する</td></tr>
+<tr><td>負荷率</td><td>設計冷房負荷 ÷ 能力 × 100（%）</td><td>100%を上回ると能力不足の目安</td></tr>
+<tr><td>壁・天井・床の熱伝導率</td><td>入力した材質の熱伝導率 k</td><td>JIS A 1412</td></tr>
+<tr><td>窓の熱貫流率（U値）</td><td>入力した窓の種類のU値</td><td>JIS A 4710。ガラスの種類と日射取得率も表示する</td></tr>
+<tr><td>UA値（熱損失係数）</td><td>壁・天井・床・窓のU×面積の合計</td><td>壁・天井・床・窓を通して逃げる熱の合計</td></tr>
+<tr><td>外皮平均熱貫流率</td><td>UA値 ÷ 外皮面積（壁＋窓）</td><td>小さいほど断熱が良い。デモ構成では約3.17 W/(m²・K)</td></tr>
+<tr><td>業務用パッケージエアコンの試験方法</td><td>—（数値なし）</td><td>JIS B 8616。業務用機器を選んだときの参考</td></tr>
+</table>
+<p class="small">外皮平均熱貫流率は、UA値を外皮面積（壁＋窓）で割った値です。デモ構成では、UA = 約109.7 W/K、外皮面積 = 壁32.52m² ＋ 窓2.04m² ＝ 34.56m² なので、約3.17 W/(m²・K) です。天井と床は外皮面積に含めません。</p>
+
+<h3 id="ch4-8">4.8　CFD解析の計算方式（簡易CFDとCHT連成）</h3>
+<p>詳細解析モード（2D CFD）と立体解析モード（3D CFD・簡易）は、部屋の内側の空気を直交格子に切り、速度場と温度場を解く簡易CFDです。固体側（壁・天井・床）は高速モードと同一のモデルを使い、空気格子と熱を交換します（共役熱伝達：CHT連成）。以下に、専門家が再現・評価できる水準で計算方法を記します。</p>
+<p><b>格子と固体セル</b>：2Dは部屋中心の縦断面（長さ×高さの断面、奥行きは部屋の奥行きの中央で代表）です。3Dは部屋全体です。格子数は、画面の選択欄で選びます。標準の値は次のとおりです。</p>
+<table>
+<tr><th>モード</th><th>格子数（標準）</th><th>セル数</th><th>備考</th></tr>
+<tr><td>詳細解析（2D CFD）</td><td>96 × 64</td><td>6,144</td><td>縦断面（長さ×高さ）。奥行き方向は1セル。選択欄は64×48／96×64／128×96</td></tr>
+<tr><td>立体解析（3D CFD・簡易）</td><td>24 × 18 × 18</td><td>7,776</td><td>部屋全体。選択欄は16×12×12／24×18×18／32×24×24</td></tr>
+</table>
+<p><b>固体側と界面の連成</b>：固体側のネットワーク（壁の有限体積ノード）は高速モードと同一の構成・式で、後退オイラー法で解きます（1主ステップにつき2回反復）。壁内面と内気の熱交換は、固体セルに隣接する空気セルへ、接触面数に比例して配分します。2Dでは、前面・背面の面については、壁内面の熱をすべての空気セルへ均等に配ります（縦断面では前面・背面が断面に現れないためです）。</p>
+<p><b>流れ場（安定化流体法）</b>：速度場は各時間ステップで「流れ場の緩和の回数」（既定6回、1〜40回）ぶん反復して準定常なパターンに近づけます。各反復は、(1) 浮力の付加、(2) 半ラグランジュ法による速度の移流、(3) 減衰（×0.94）と速度上限（0.6m/s）、からなります。反復の後に圧力投影を1回行います。半ラグランジュ移流は、流跡線を上流へたどって三線形補間で値を取る方法で、大きな時間刻みでも安定です。浮力はブシネスク近似で、鉛直方向の速度に重力加速度 × 体膨張係数 ×（セルの温度−空気の平均温度）× 時間刻みを加えます。体膨張係数は 1/(空気の平均温度＋273.15) [1/K] です。1回の反復の時間刻みは、格子幅と最大速度から 0.35 ×（最小の格子幅）/（最大速度）で決め、0.02〜0.5秒の範囲に制限します。</p>
+<p><b>圧力投影</b>：圧力ポアソン方程式（格子の異方性を重みに入れた離散化、固体・境界はノイマン条件）を、赤黒ガウス・ザイデル反復（過剰緩和1.3、「圧力反復の回数」が上限、既定40回、5〜200回）で解き、速度から圧力勾配を差し引いて発散を抜きます。反復だけでは残る「各平面を貫く正味の流量」は、最後に平面平均を差し引いて補正し、閉じた部屋での質量保存を平面ごとに満たします。壁面では、壁にめり込む方向の速度を0にします。</p>
+<p><b>温度場</b>：温度は半ラグランジュ移流で運びます。1副ステップの移動量が格子幅の8倍程度以下になるよう副ステップ数を自動で決めます（上限16回。風速が大きいときも副刻みを増やしすぎず、計算時間を抑えるためです。自然対流だけのときは16回以下になるので、風のない計算の結果は変わりません）。拡散は、隣接セル対の間で交換率0.15で熱を移す保存形フラックス交換の反復で近似します（総熱量を保存する形で、反復回数が「温度拡散の強さ」です。既定25回、0〜200回）。乱流モデル（k-ε等）は使っておらず、乱流による拡散はこのフラックス交換で近似しています。</p>
+<p><b>界面の熱交換</b>：温度移流の各副ステップの後に、固体ノードと空気セルの熱交換を行います。各交換は、ノードとセルのペアに対する厳密な陰解法で、熱量を保存し、両者は互いに近づくが追い越さない形です。</p>
+<div class="formula">Q = G·Δt<sub>s</sub>·(T<sub>cell</sub> − T<sub>node</sub>) / ( 1 + G·Δt<sub>s</sub>/C<sub>cell</sub> + G·Δt<sub>s</sub>/C<sub>node</sub> )　　[J]<br>Δt<sub>s</sub> は副ステップの時間刻み、C<sub>cell</sub> は空気セルの熱容量、C<sub>node</sub> は固体ノードの熱容量です。</div>
+<p><b>熱源</b>：人と照明・機器の発熱は部屋全体に均等に、日射は窓に近いセルほど強く、換気は部屋全体に均等に、窓からの熱は窓に近いセルほど強く与えます。エアコンは、ファンのある機器では、能力のうち4割を部屋全体に均等に、4割を吹き出し口からのジェットのセルに配り、残りの2割を吹き出し口のコイルとの熱交換として与えます。均等に配る4割は、風の乱流によるかき混ぜを表します。ファンのない機器では、従来どおり8割を部屋全体に均等に、2割をコイルとの熱交換として与えます。吹き出し口の範囲は、エアコンの設置位置から半径0.8m以内のセルです。コイルの温度は、冷房7℃、暖房50℃、床暖房は設定温度＋6℃、電気ヒーター・オイルヒーターは80℃です。コイル全体のコンダクタンスは、能力 [W] ÷ コイルと室内空気の温度差の目安（冷房20℃、暖房23℃、床暖房6℃、ヒーター・オイルヒーター53℃）で決め、その2割を吹き出し口のセルに均等に配ります。</p>
+<p><b>風のジェット（CFD）</b>：ファンのある機器では、吹き出し口から風向へ向かう円すい状のジェットを考えます。ジェットのセルは、吹き出し口を頂点とし、風向を軸とし、広がりを約20°（tan 0.35）とした円すいの中にあるセルです。ジェットのセルには、コイルとの熱交換の向きで熱を配ります（コイルの温度に近づくほど渡す熱が少なくなるので、コイルより冷たく・暖かくなることはありません）。1ステップでジェットに渡す熱量は、能力の4割までに抑えます。風の強さは、ジェットの届く長さ（弱0.6倍・中1.0倍・強1.5倍）と風速（弱約3m/s・中約5m/s・強約7m/s）を決めます。3Dでは、ジェットのセルに風速も与え、風の流れを表示します。2Dでは、風速は与えません。断面が風の広がりを表せないため、風速を与えると冷たい空気が壁へ吹き寄せられて部屋が冷えにくくなるからです。2Dの風の効果は、熱の配分（ジェットの冷気の届き方）として表れます。2Dのジェットの向きは、断面の中にある成分（幅と高さ）だけを使います。南・北の壁のエアコンでは風が奥行きへ向かうため、断面では下向きの流れになります。</p>
+<p><b>時間刻みと記録</b>：主ステップの時間刻みは高速モードと同じ考え方で、試験時間に応じて自動設定します（目標約700ステップ、10〜900秒）。8時間試験では約41秒です。固体側の後退オイラーは無条件安定で、流れ場・温度場は上記の副ステップ分割で安定性を確保します。16ノードの温度は、ノード位置の周りの3×3×3セルの平均を取って採取します。表示用のフレームは、最大110件（大きな格子では56件）に間引き、速度は大きな格子では1セルおきに間引いて保存します。</p>
+<p><b>到達時間の判定</b>：CFDモードでは、表示する16ノードの平均が設定温度の許容範囲（±0.5℃）に入った最初の記録時刻を到達時間とします。格子全体の平均は温度のムラで暖かめに出るため、格子平均で判定すると到達が表示されないことがあるためです。</p>
+
+<h3 id="ch4-9">4.9　数値検証と妥当性確認の状態</h3>
+<p>ここでいう数値検証は、方程式とプログラムが意図どおりに解けているかを確認する作業です。解析解、保存則、極限条件、既知の挙動、版間の回帰を用います。これに対して妥当性確認は、実部屋・実機器・校正済み温度ロガーによる測定値と、同じ条件の計算値を比較し、予測誤差が用途に対して許容できるかを確認する作業です。</p>
+<div class="warn">現在の状態：数値検証は実施していますが、実測との対比較による妥当性確認は未実施です。したがって、下の表の一致は「計算が内部的に整合している」ことを示すもので、「実物の温度を何℃以内で予測できる」という精度保証ではありません。</div>
+<p>Ver.20261219.1.4 の開発時の検証では、次のことを確認しています。3モードともNaN（非数）なし、3モードで結果が明確に違う（平均・ムラ・到達時間がすべて異なる）、DOMスタブ試験（初期化、高速デモ、グラフ描画、アニメーション描画、模式図、集計表示、アニメーション再生／停止、保存／読込、CSV、デモへ戻す、分析ジャンプの15項目）で例外なし、CFD描画試験（再生／一時停止／停止、2D・3D描画、キーフレーム）で例外なし、構文チェックとタグの対応も確認済みです。風の検証（test_14_wind.js）では、高速モードで風の強弱・風向で結果が変わること（強い風ほど遠くが冷え、北南の差が小さくなる。下向きは下層が、上向きは上層が冷える）、ファンのない機器では風の指定を変えても結果が変わらないこと、設定の保存・読込で風の設定が往復すること、古い設定は中・下向きになること、CFDで風を入れても壊れないこと（2D・3DともNaNなし、3Dではジェットの風速が出る）を確認しています。エネルギー収支は、壁を通して入った熱量と、部屋の蓄えた熱の変化を記録して追跡できるようにしています。</p>
+<p><b>デモ条件での3モード比較</b>：夏場・外気温35℃、8畳木造、6畳用エアコン1台、冷房・設定26℃、開始35℃、8時間のデモ条件での結果です。</p>
+<table>
+<tr><th>モード</th><th>到達時間</th><th>終了時室温（平均）</th><th>中央センサー</th><th>温度のムラ</th><th>消費電力量</th><th>計算時間</th></tr>
+<tr><td>高速（16ノード）</td><td>44.8分</td><td>26.13℃</td><td>25.33℃</td><td>1.60℃</td><td>3.11kWh</td><td>約3秒</td></tr>
+<tr><td>詳細解析（2D CFD）</td><td>8時間で到達せず</td><td>27.29℃</td><td>27.53℃</td><td>3.52℃</td><td>3.60kWh</td><td>約12分</td></tr>
+<tr><td>立体解析（3D CFD・簡易）</td><td>70分</td><td>26.51℃</td><td>24.86℃</td><td>8.34℃</td><td>2.68kWh</td><td>約16分</td></tr>
+</table>
+<p class="small">計算時間は開発用のPC（本書の作成環境）で、画面のUIから実行して実測した目安です。高速は約3秒、2Dは約12分、3Dは約16分かかります。タブレットやスマートフォンでは、とくにCFDモードでさらに時間がかかることがあります。実行中は進捗（%）が実行バーに表示されます。Ver.20261218.1.2 では、画面の格子数選択が計算に反映されるため（第3.9節の注記）、この表の値はUIから実行した場合の値です。1.1では3Dが96×24×64で計算されていたため、計算時間はこの表よりさらに長くなっていました。</p>
+<p><b>1.4での変化</b>：風を入れたことで、3モードの結果が1.3から変わりました。高速モードは、風（中・下向き）で冷気が部屋の奥まで届くようになり、到達が45.2分から44.8分に少し早くなり、中央センサーは26.23℃から25.33℃に冷えました。ただし、温度のムラは1.07℃から1.60℃に広がりました（風で冷気の分布に方向がつくためです）。3D CFDは、ジェットの風速で冷気が部屋全体へ運ばれるようになり、到達が380分から70分に大幅に早くなり、消費電力量も3.60kWhから2.68kWhに減りました（早く到達してエアコンが止まる時間が増えたためです）。温度のムラは7.77℃から8.34℃に少し広がりました。2D CFDは、風の効果を熱の配分だけに表すため、冷気がジェットに集中して断面では広がりにくく、8時間では設定温度に到達しませんでした（終了時27.29℃。1.3では470分で到達していました）。2Dで風の効果を見る場合は、到達時間ではなく、風の強弱・風向で温度分布がどう変わるかを見てください。なお、2Dの「8時間で到達せず」は、風を入れた1.4でのデモ条件の結果です。風を弱くする、風向を変える、格子数を変えると結果は変わります。</p>
+<p><b>JIS暖房での比較</b>：外気温7℃・暖房・設定22℃・開始7℃・8時間のJIS暖房条件での結果です。</p>
+<table>
+<tr><th>モード</th><th>到達時間</th><th>終了時室温（平均）</th><th>中央センサー</th><th>温度のムラ</th><th>消費電力量</th></tr>
+<tr><td>高速（16ノード）</td><td>39.6分</td><td>22.73℃</td><td>23.37℃</td><td>2.79℃</td><td>1.95kWh</td></tr>
+<tr><td>詳細解析（2D CFD）</td><td>到達なし</td><td>16.16℃</td><td>16.77℃</td><td>9.91℃</td><td>3.76kWh</td></tr>
+</table>
+<p>CFDの暖房は高速モードよりかなり弱く出ます。JIS暖房で高速モードは22.73℃に到達しますが、2D CFDは8時間で平均16.16℃までしか上がらず、到達がありません。エアコンは8時間フル運転（電気3.76kWh、熱量19.12kWhを供給）しています。壁の熱容量と温度成層を格子で解くCFDでは、木造の壁が熱を吸って室温の上がりが遅くなる、というモデルの違いによるもので、計算の破綻（NaNなし）ではありません。ただ、高速モードとCFDモードで暖房の見え方が大きく違うため、実機・実部屋で見て判断するのがよい、というのが開発時の結論です。冷房では3モードとも設定温度付近まで届いています。</p>
+<p><b>1.0から1.1へのデモの変化</b>：高速モードのデモ到達時間が、1.0の307分から1.1の45.2分に変わりました。これは壁を層ごとにモデル化したためで、空気と壁内面が先に反応する（深部の壁はまだ暖かい）という仕様の変更であり、数値の誤りではありません。1.0では壁を1つの集中定数で表していたため、壁全体の熱容量が一度に効いて到達が遅く出ていました。</p>
+
+<h3 id="ch4-10">4.10　感度確認と校正の進め方</h3>
+<p>代表値と校正パラメータが多いため、1回の計算結果だけを根拠に構成を決めるのではなく、入力の不確かさが結論を変えるかを確認してください。少なくとも、外気温、部屋・機器の初期温度、機器の能力と消費電力、壁の熱伝導率、表面熱伝達率、内気混合の強さについて、実務上あり得る範囲で条件を振り、到達時間と最初に逸脱する測定点、温度のムラ、電気代がどう変わるかを確認してください。</p>
+<p>実測データで校正する場合は、次の順序を勧めます。</p>
+<ol>
+<li>寸法、質量、初期温度、外気温など、直接測れる入力を先に実測値へ置き換える。</li>
+<li>材料物性と機器性能は、メーカー公表値または仕様書の値を使い、根拠なく大きく動かさない。</li>
+<li>表面熱伝達率、内気混合、実効熱容量など、直接測りにくい校正パラメータだけを、物理的に無理のない範囲で調整する。</li>
+<li>校正に使った条件とは別の外気温・部屋の条件で予測し、実測と再度比較する。同じデータで調整と評価を完結させない。</li>
+<li>平均温度だけでなく、最高・最低、上下差、逸脱開始時刻、保持時間、到達時間の誤差を記録する。</li>
+</ol>
+<p>複数のパラメータを同時に変えると、異なる組み合わせでも同じ温度曲線に近づく場合があります。そのため、1条件の曲線が合ったことだけをもって、物性値や対流係数が正しく同定できたとは言えません。安全側に判断する必要がある場合は、単一の「最適値」ではなく、条件を振った結果の幅と、実測で確認した範囲を併せて提示してください。</p>
+<p>校正の考え方（混合の強さ）：まず標準で計算し、実測の上下温度差と比べます。計算の上下温度差が実測より大きい場合は混合（特に上下方向）を強め、計算が実測より均一な場合は混合を弱めます。壁や窓に近い測定点だけ実測とずれる場合は、壁内面の熱伝達率 h<sub>in</sub> の調整も試してください。ただし、混合だけを極端に変えて全体の温度を合わせると、別の条件で外れることがあります。</p>
+
+<h2 id="ch5"><span class="no">第5章</span>　情報の出典</h2>
+<p>本章では、本ソフトが使っている規格・物性値の出典を対応させています。「公表値」と書かれていても、メーカーの代表値、規格の上限・下限、特定条件での測定値である場合があります。熱伝導率は温度・密度・含水率・経年変化で変わり、機器の能力と消費電力は機種と試験条件で変わります。規格に基づく試験を行う場合は、最新版の規格本文、試験機関の手順、対象製品の要求条件を確認してください。本ソフトは、いずれの規格への適合を証明するものではありません。</p>
+
+<h3 id="ch5-1">5.1　試験方法・規格</h3>
+<p>本ソフトが名前と条件を使う規格は、次の5つです。規格本文は日本産業規格（JIS）として日本規格協会から発行されており、日本産業標準調査会（JISC）のデータベースなどで確認できます。日本冷凍空調工業会（JRA）の規格は、同会から発行されています。本ソフトは規格本文を転載しておらず、試験条件の数値（外気温35℃・7℃など）と項目の名前・定義だけを使っています。</p>
+<table>
+<tr><th>規格</th><th>本来の対象と要点</th><th>本ソフトとの関係</th></tr>
+<tr><td>JIS C 9612<br>ルームエアコンディショナ</td><td>ルームエアコンの試験方法。冷房能力・暖房能力・消費電力・APFを測る決まり。冷房は外気温35℃、暖房は外気温7℃で測る</td><td>サンプルのJIS冷房・JIS暖房の条件（外気温35℃・設定26℃、外気温7℃・設定22℃）と、分析項目の冷房・暖房能力、消費電力の表示に使う。ソフトの計算は規格の試験そのものではない</td></tr>
+<tr><td>JIS B 8616<br>パッケージエアコンディショナ</td><td>パッケージエアコン（業務用）の試験方法。能力や消費電力の測り方の決まり</td><td>業務用パッケージ機器を選んだときの参考として、分析項目に表示する。数値は出さない</td></tr>
+<tr><td>JRA 4002<br>パッケージエアコンディショナの期間エネルギー消費効率算出方法</td><td>パッケージエアコンの期間エネルギー消費効率（APF）の算出方法の決まり</td><td>分析項目のAPFの表示に使う。APFの値は入力したもので、ソフトはAPFを計算しない。ルームエアコンのAPFも同じ欄に表示する</td></tr>
+<tr><td>JIS A 1412<br>熱絶縁材の熱伝導率測定方法</td><td>壁や断熱材の熱伝導率の試験方法。断熱の良し悪しを測る決まり</td><td>分析項目の壁・天井・床の熱伝導率の表示に使う。熱伝導率の値自体は材料カタログの代表値</td></tr>
+<tr><td>JIS A 4710<br>建具の断熱性試験方法</td><td>窓の断熱性能の試験方法。窓から逃げる熱の測り方の決まり</td><td>分析項目の窓の熱貫流率（U値）の表示に使う。U値自体は窓の種類ごとの代表値</td></tr>
+</table>
+<p>規格の試験条件と本ソフトの計算条件の違いに注意してください。JIS C 9612 の試験は、決められた試験室・試験条件で機器単体の能力を測るものです。本ソフトは、その試験条件の外気温と設定温度を借りて、部屋全体の温度変化を計算するもので、試験室の再現ではありません。したがって、JISサンプルの計算結果を、その機器の規格上の能力値と読み替えることはできません。</p>
+
+<h3 id="ch5-2">5.2　材料・機器の物性</h3>
+<p>材料・窓・機器・契約プランの数値は、すべて本ソフトに内蔵した表の代表値です。特定のメーカー・型番のカタログ値を転載したものではありません。実際の製品の値が分かる場合は、近い種類を選ぶか、数値を直接書き換えてください（機器の能力・消費電力・APF、契約の単価・基本料金は直接書き換えられます。壁・窓の物性は、材質と厚みの選択で近似します）。</p>
+<table>
+<tr><th>対象</th><th>取り込んだ値</th><th>出典</th></tr>
+<tr><td>壁・天井・床の材料（7種）</td><td>熱伝導率、密度、比熱、既定の厚み（第3.1節の表）</td><td>本ソフト内蔵の材料カタログ（代表値）。一般的な建材の水準</td></tr>
+<tr><td>窓ガラス（4種）</td><td>熱貫流率 U、日射取得率（第3.1節の表）</td><td>本ソフト内蔵の窓カタログ（代表値）。一般的なガラスの水準</td></tr>
+<tr><td>空調・暖房機器（11種）</td><td>冷房・暖房能力、消費電力、APF（第3.3節の表）</td><td>本ソフト内蔵の機器プリセット（代表値）。畳数目安の水準</td></tr>
+<tr><td>電気の契約プラン（5種）</td><td>基本料金、昼夜の単価（第3.4節の表）</td><td>本ソフト内蔵の料金プラン（代表値。「（例）」付き）</td></tr>
+<tr><td>表面熱伝達率</td><td>外側25、内側8 W/(m²・K)</td><td>建築の熱計算で広く使われる代表値</td></tr>
+<tr><td>空気の体積熱容量</td><td>1,206 J/(m³・K)（密度1.2 kg/m³ × 比熱1,005 J/(kg・K)）</td><td>乾燥空気の物性値</td></tr>
+<tr><td>家具などの実効熱容量</td><td>床面積1m²あたり8,000 J/K</td><td>代表値（校正パラメータ）。家具の量で変わる</td></tr>
+<tr><td>人の発熱</td><td>1人あたり100W（顕熱の目安）</td><td>代表値。活動量で変わる</td></tr>
+<tr><td>日射の代表パターン</td><td>向き・時刻ごとの日射量（第4.5節の式）</td><td>代表パターン。地域・季節・天気で変わる</td></tr>
+</table>
+
+<h3 id="ch5-3">5.3　主要出典一覧</h3>
+<p>本ソフトの計算と本書の記述は、主に次の文書・資料に基づきます。規格は改訂されるため、実務では最新版を確認してください。材料・機器ごとの出典は5.2節の表に記載しています。規格本文のURLは掲載しません。規格は有料で発行される文書のため、入手は日本規格協会などの発行元から行ってください。</p>
+<ul>
+<li>JIS C 9612「ルームエアコンディショナ」（日本産業規格）</li>
+<li>JIS B 8616「パッケージエアコンディショナ」（日本産業規格）</li>
+<li>JRA 4002「パッケージエアコンディショナの期間エネルギー消費効率算出方法」（日本冷凍空調工業会）</li>
+<li>JIS A 1412「熱絶縁材の熱伝導率測定方法」（日本産業規格）</li>
+<li>JIS A 4710「建具の断熱性試験方法」（日本産業規格）</li>
+<li>本ソフトの内蔵カタログ（材料・窓・機器・契約プランの代表値。第5.2節）</li>
+<li>空調職人 作成準備の仕様書（2026年12月14日。JIS基準・シミュレーションの種類・7段階の流れ・サンプルの考え方）</li>
+</ul>
+
+<h2 id="ch6"><span class="no">第6章</span>　適用範囲・限界・実測確認</h2>
+
+<h3 id="ch6-1">6.1　適用できること・できないこと</h3>
+<table>
+<tr><th>適用できること（設計支援）</th><th>適用できないこと</th></tr>
+<tr><td>部屋の寸法・壁・窓・機器・外気温を変えたときの室温の方向と概略の大きさの比較</td><td>規格への適合証明、機器の能力や断熱性能の保証</td></tr>
+<tr><td>機器の台数・種類・設置場所を変えたときの到達時間・電気代・デマンドの比較</td><td>実際の請求額の確定（料金改定、検針期間、燃料費調整額などを含まない）</td></tr>
+<tr><td>窓の種類・向き・カーテンの有無を変えたときの日射と熱損失の比較</td><td>湿度・結露・カビの予測（湿度・潜熱は計算しない）</td></tr>
+<tr><td>断熱材の種類・厚みを変えたときのUA値・外皮平均熱貫流率・設計冷房負荷の比較</td><td>複数部屋・隣室との熱のやり取り、吹き抜け・L字型の部屋の厳密な計算</td></tr>
+<tr><td>試験条件の事前検討と、実測で重点的に確認すべき測定点と時間帯の把握</td><td>実測による確認なしでの設計判断の確定</td></tr>
+</table>
+<p>本ソフトは試験条件の事前検討と設計支援のための予測ツールです。実際の設計では、対象製品の最新の仕様書、施設の手順、実測による確認に従ってください。</p>
+
+<h3 id="ch6-2">6.2　仮定と未モデル化事項</h3>
+<table>
+<tr><th>項目</th><th>仮定・簡略化</th><th>結果への影響の例</th></tr>
+<tr><td>壁の層構成</td><td>各面は1層（1種類の材質と厚み）だけ。複数層は1層にまとめた等価な壁で近似する</td><td>断熱材と構造材を重ねた壁では、熱容量の配分が実際と違う</td></tr>
+<tr><td>壁の角部</td><td>角部での熱の回り込み、熱橋は計算しない。面の面積は内寸から求める</td><td>角部の多い部屋や、柱・梁の熱橋がある部屋では、熱損失を過小に見ることがある</td></tr>
+<tr><td>放射</td><td>材料の放射率はすべて0.9で、放射による表面熱伝達率の割り引きは働かない</td><td>アルミ蒸着シートなど低放射率の面がある部屋では、放射の効果を表せない</td></tr>
+<tr><td>湿度・潜熱</td><td>湿度は計算しない。人の発熱は顕熱100Wだけ。除湿による冷房負荷の増加は含まない</td><td>湿度の高い条件では、冷房負荷と電気代を過小に見ることがある</td></tr>
+<tr><td>エアコンの風</td><td>風の強さ（弱・中・強）と風向（下向き・水平・上向き）を、ジェット状の熱の配分で表す（第4.4節・第4.8節）。3Dではジェットの風速も与える。2Dでは風速は与えず、熱の配分だけに表す</td><td>風の乱流の細かい渦、ジェットの正確な形（円すい近似）は表さない。2Dでは強い風にすると平均が少し暖かめに出ることがある（冷気がジェットに集中し、断面では広がりにくいため）</td></tr>
+<tr><td>インバーター制御</td><td>入切制御（0.5℃の幅）だけで、連続的な能力調整は表さない</td><td>実際のインバーター機は、設定温度付近で能力を絞って運転するため、消費電力の時間変化が違う</td></tr>
+<tr><td>すき間風・換気の偏り</td><td>換気は16ノードへ均等。すき間風のばらつきや換気口の位置による偏りは表さない</td><td>窓際や換気口の近くの温度が、実際より均一に出ることがある</td></tr>
+<tr><td>家具の配置</td><td>家具は床面積あたりの実効熱容量（8,000 J/(K・m²)）としてだけ表す。配置や材質は表さない</td><td>家具の多い部屋や少ない部屋では、温度変化の速さが違う</td></tr>
+<tr><td>隣室・床下・屋根裏</td><td>壁の外側はすべて外気温として扱う。隣の部屋や床下の温度は表さない</td><td>隣室が暖かい・冷たい場合、実際の熱の出入りと違う</td></tr>
+<tr><td>CFDの暖房</td><td>CFDモードの暖房は高速モードよりかなり弱く出る（第4.9節）。壁の熱容量と温度成層を格子で解くため</td><td>JIS暖房では、高速モードは到達するが2D CFDは8時間で到達しない。暖房の検討では両モードを併せて見ること</td></tr>
+<tr><td>CSVのエアコン欄</td><td>CSVの「エアコン」欄は、Ver.20261219.1.4 では常に「停止中」と出る（運転状態が記録に保存されていないため）</td><td>CSVからエアコンの運転・停止の時刻は読めない。消費電力量の累計欄も空欄になる</td></tr>
+<tr><td>デマンドの表示</td><td>表示される最大デマンドは、エアコンが動いている間の消費電力の最大値（瞬時値）。棒グラフは30分ごとの平均値</td><td>30分平均の最大値と読み替えると、値が大きく見える。グラフの赤い棒が30分平均で最大の区間</td></tr>
+<tr><td>外気温の表</td><td>時間別テーブルは1時間ごとの値を直線でつなぐ。実際の外気温の細かい変化は表さない</td><td>急な温度変化（夕立など）の影響は表せない</td></tr>
+</table>
+
+<h3 id="ch6-3">6.3　実測で確認すべき項目</h3>
+<p>計算結果を実務の判断材料にする場合は、少なくとも次の項目を実測で確認してください。これは一般的な確認手順の例であり、対象製品・施設の手順や規格で求められる適格性評価・バリデーションの内容を置き換えるものではありません。</p>
+<ul>
+<li>目的と判定基準を先に決める：対象の部屋、許容温度帯の根拠、計算時間、外気温条件、人数・機器の発熱の範囲（最小・最大）、判定に使う測定点を、測定前に文書化する。</li>
+<li>温度ロガーの校正と配置：校正済みロガーを使い、部屋の中心（中央センサーに相当する位置）、温度が外れやすいと予測された四隅・上下、窓際、エアコンの吹き出し口の近く、壁の内側へ配置する。センサーの取付方法と記録間隔を記録する。</li>
+<li>初期条件の再現：部屋、壁、機器の開始時の温度を実測し、計算へ入力した値とそろえる。壁が十分に冷えていない・暖まっていない場合は、その条件も記録する。</li>
+<li>外部条件の記録：外気温の設定値だけでなく、部屋の外側の実測温度を記録する。日射の有無、窓の開閉、カーテンの状態も記録する。</li>
+<li>最悪条件と繰り返し：人数の最小・最大、機器の台数、窓の開閉、遅延、向きなど、運用上あり得る条件を検討し、必要に応じて繰り返し測定する。1回の測定だけで結論を固定しない。</li>
+<li>計算との比較指標：平均温度だけでなく、最高・最低、上下差、逸脱開始時刻、保持時間、到達時間、温度のムラについて、計算値と実測値の差（偏り、最大差、保持時間の差）を記録する。</li>
+<li>校正と確認の分離：校正に使った条件とは別の外気温・部屋の条件で予測し、実測と再度比較する。同じデータで調整と評価を完結させない。</li>
+<li>記録の保存：ソフトの版数、設定ファイル、入力値の出典、ロガーの校正情報、生データ、逸脱や異常の記録を併せて保存する。HTML／PDFレポートは計算記録であり、実測記録の代替ではない。</li>
+</ul>
+<div class="warn">安全側の判断：代表値と校正パラメータを含む予測では、計算上の保持時間や到達時間をそのまま運用限界にしないでください。条件を振った感度確認の幅と実測結果を踏まえ、責任部署が運用上の余裕を定める必要があります。本書では、対象の部屋や運用条件によらない一律の安全率や余裕時間は示しません。</div>
+
+<h2 id="ch7"><span class="no">第7章</span>　用語一覧</h2>
+<p>本書と本ソフトで使う用語の意味を、平易に説明します。数式や詳しい定義は、本文の該当する節を参照してください。</p>
+<table>
+<tr><th>用語</th><th>意味</th></tr>
+<tr><td>ノード</td><td>温度を1つの値で表す計算上の点。部屋の空気は16ノード、壁は厚さ方向に分けたセル（ノード）で表す</td></tr>
+<tr><td>中央センサー</td><td>16ノードのうち中層・中央のノード（9番目）。部屋の中心の温度を表す計算上の測定点。実物のセンサーではない</td></tr>
+<tr><td>窓際ノード</td><td>16ノードのうち16番目のノード。窓のある壁の近く、中層の高さに置く。窓からの熱を直接受ける</td></tr>
+<tr><td>CFD（数値流体力学）</td><td>空気の流れと温度分布を、部屋を細かい格子に切って数値計算で解く方法。本ソフトでは簡易CFDを使う</td></tr>
+<tr><td>簡易CFD</td><td>実務用の高精度な流体解析ではなく、温度の大まかな分布と流れの向きを確認するための簡略化したCFD。本ソフトの2D・3Dモードがこれにあたる</td></tr>
+<tr><td>CHT連成（共役熱伝達）</td><td>空気の流れの計算と、壁など固体の熱伝導の計算を、互いに熱を交換しながら同時に解くこと</td></tr>
+<tr><td>UA値（熱損失係数）</td><td>壁・天井・床・窓を通して逃げる熱の合計（W/K）。外気温と室温の差1℃あたりに逃げる熱量。小さいほど断熱が良い</td></tr>
+<tr><td>U値（熱貫流率）</td><td>壁や窓など、面を通して熱がどれだけ逃げやすいかを表す値（W/(m²・K)）。小さいほど断熱が良い。熱伝導率と厚み、表面熱伝達率から求める</td></tr>
+<tr><td>熱伝導率</td><td>材料の中で熱がどれだけ伝わりやすいかを表す値（W/(m・K)）。小さいほど断熱が良い。JIS A 1412で測る</td></tr>
+<tr><td>熱容量</td><td>物の温度を1℃変えるのに必要な熱量（J/K）。大きいほど温度が変わりにくい。質量×比熱で求める</td></tr>
+<tr><td>実効熱容量</td><td>計算上、空気そのものの熱容量に加えて、家具や床表面などが蓄える熱をまとめて表した熱容量。本ソフトでは床面積1m²あたり8,000 J/Kの代表値を使う</td></tr>
+<tr><td>表面熱伝達率</td><td>壁の表面と空気の間で熱がどれだけ伝わりやすいかを表す値（W/(m²・K)）。外側は25、内側は8の代表値を使う</td></tr>
+<tr><td>APF（通年エネルギー消費効率）</td><td>エアコンの1年間の冷暖房効率。冷暖房能力の合計を消費電力量の合計で割った値。大きいほど年間の電気の使い方が上手。JRA 4002で算出方法が決められている。本ソフトでは参考表示で、計算には使わない</td></tr>
+<tr><td>デマンド</td><td>30分ごとの平均使用電力（kW）。月間の最大値が最大需要電力になる。電気の基本料金は最大需要電力で決まることがある</td></tr>
+<tr><td>最大デマンド</td><td>実行期間中のデマンドの最大値。本ソフトでは、エアコンが動いている間の消費電力の最大値（瞬時値の最大）を表示する。棒グラフは30分ごとの平均値</td></tr>
+<tr><td>顕熱</td><td>温度の変化として現れる熱。人の発熱100Wや日射など、本ソフトで扱う熱はすべて顕熱</td></tr>
+<tr><td>潜熱</td><td>温度を変えずに状態を変える（水が蒸発する、氷が融けるなど）のに使われる熱。本ソフトは湿度・潜熱を計算しない</td></tr>
+<tr><td>対流</td><td>空気の流れによって熱が運ばれること。エアコンの風による混合や、暖かい空気が上にたまる現象がこれにあたる</td></tr>
+<tr><td>ジェット（エアコンの風）</td><td>吹き出し口から風向へ向かって円すい状に広がる、風の流れ。冷気・暖気を部屋の奥まで運ぶ。本ソフトでは、風の強さ（弱・中・強）で届く長さと風速が決まる。高速モードとCFDモードで、熱の配分に使う。3Dでは風速も与える</td></tr>
+<tr><td>自然対流</td><td>温度差による空気の密度差で起きる流れ。暖かい空気は軽くなって上がり、冷たい空気は下がる。CFDモードで解く流れがこれにあたる</td></tr>
+<tr><td>成層</td><td>暖かい空気が上、冷たい空気が下に分かれて層になること。下が上のより暖かいと対流が起きやすく、逆だと層が安定する</td></tr>
+<tr><td>日射取得率（SHGC）</td><td>窓に入った日射のうち、部屋の中に入る割合。単板ガラス0.85、ペアガラス0.65、トリプルガラス0.55、Low-Eガラス0.45（代表値）</td></tr>
+<tr><td>許容温度帯</td><td>部屋の温度が収まっていてほしい範囲。既定は24〜28℃。保持時間の判定に使う</td></tr>
+<tr><td>保持時間</td><td>16ノード全てが許容温度帯の中に収まっていた時間。最初に1点でも帯を外れた記録時刻の、直前の記録時刻</td></tr>
+<tr><td>到達時間</td><td>16ノードの平均温度が設定温度±0.5℃に入った最初の時刻</td></tr>
+<tr><td>温度のムラ</td><td>16ノードの最高温度と最低温度の差。部屋の中の温度のばらつきの大きさ</td></tr>
+<tr><td>キーフレーム</td><td>温度分布アニメーションの中で、開始時・許容帯を外れた時点・温度のムラが最大の時点・終了時のように、代表的な時刻の画面。レポートにも入る</td></tr>
+<tr><td>陰解法（後退オイラー法）</td><td>時間の進め方の一つ。次の時刻の温度を使って式を立て、連立一次方程式を解く。大きな時間刻みでも数値発散しにくい</td></tr>
+<tr><td>半ラグランジュ法</td><td>空気や温度の移動を計算する方法の一つ。流跡線を上流へたどって、元の場所の値を取ってくる。大きな時間刻みでも安定</td></tr>
+<tr><td>圧力投影</td><td>速度場の発散（空気の出入りの偏り）を、圧力を解いて取り除く計算。空気が閉じた部屋で質量を保存するために行う</td></tr>
+<tr><td>緩和</td><td>流れ場の計算で、反復を繰り返して速度のパターンを少しずつ定常な形に近づけること。回数が多いほど流れが落ち着く</td></tr>
+<tr><td>デッドバンド（入切の幅）</td><td>エアコンが動き出す温度差と止まる温度差の幅。本ソフトでは設定温度との差0.5℃。この幅があることで、エアコンが細かく入切を繰り返さない</td></tr>
+<tr><td>入切制御</td><td>エアコンを「動く／止まる」の2つだけで制御する方法。インバーターによる連続的な能力調整はしない</td></tr>
+<tr><td>換気回数（ACH）</td><td>1時間に部屋の空気が何回入れ替わるか。0.5回/時は、2時間で1回入れ替わること</td></tr>
+<tr><td>外皮平均熱貫流率</td><td>UA値を外皮面積（壁＋窓）で割った値（W/(m²・K)）。小さいほど断熱が良い</td></tr>
+<tr><td>設計冷房負荷</td><td>外気温35℃・室温26℃のときに部屋に入る熱の合計（kW）。壁・窓・日射・人・機器・換気の合計</td></tr>
+<tr><td>負荷率</td><td>設計冷房負荷を冷房能力（暖房時は暖房能力）で割った割合（%）。100%を上回ると能力不足の目安</td></tr>
+<tr><td>電力量料金</td><td>消費電力量（kWh）×単価（円/kWh）。昼間と夜間で単価を分けて計算する</td></tr>
+<tr><td>基本料金</td><td>電気の契約で毎月かかる固定の料金。低圧電力では「基本料金×契約電力」が月額になる</td></tr>
+<tr><td>時間帯別（プラン）</td><td>昼間と夜間で電気の単価が違う契約プラン。昼間は7時〜23時、夜間は23時〜7時</td></tr>
+<tr><td>低圧電力</td><td>業務用の電気の契約区分の一つ。基本料金が「基本料金×契約電力」で決まる</td></tr>
+<tr><td>記録間隔</td><td>温度を記録するタイミングの間隔。既定10分。計算の内部タイムステップ（計算刻み）とは別</td></tr>
+<tr><td>計算刻み</td><td>計算を進めるときの時間の幅。高速モードは8時間試験で24秒、CFDモードは約41秒</td></tr>
+<tr><td>ガウス重み</td><td>エアコンの熱を16ノードへ配るときの重み。エアコンの設置位置に近いノードほど大きく、離れるほど小さくなる（正規分布の形）</td></tr>
+<tr><td>コイル</td><td>エアコンの中で冷媒と空気が熱を交換する部分。CFDモードでは、吹き出し口の近くのセルとコイルの温度差で熱交換を計算する</td></tr>
+<tr><td>吹き出し口</td><td>エアコンから冷たい・暖かい空気が出る場所。CFDモードでは、設置位置から半径0.8m以内のセルを吹き出し口の範囲とする</td></tr>
+<tr><td>格子・セル</td><td>CFDで部屋を切った小さな区画。画面の選択欄で格子数を選ぶ。2Dは標準96×64、3Dは標準24×18×18の格子で計算する</td></tr>
+<tr><td>速度ベクトル</td><td>CFDの表示で、空気の流れの向きと速さを矢印で表したもの</td></tr>
+<tr><td>カラースケール</td><td>温度分布の表示で、温度を色に変える目盛り。青が低温、赤が高温。自動（全期間の最小〜最大）か固定指定か選べる</td></tr>
+<tr><td>スライス</td><td>3D表示で、部屋を水平・縦に切った断面。位置を動かして、部屋の中の温度分布を見る</td></tr>
+<tr><td>畳</td><td>部屋の広さの単位。1畳は1.62m²として計算する（床面積÷1.62）</td></tr>
+<tr><td>JIS（日本産業規格）</td><td>日本の国家規格。試験方法や製品の決まりを定めた文書。日本規格協会から発行される</td></tr>
+<tr><td>JRA（日本冷凍空調工業会）</td><td>冷凍・空調機器の業界団体。パッケージエアコンのAPF算出方法（JRA 4002）などを定めている</td></tr>
+<tr><td>妥当性確認（validation）</td><td>計算結果を実測値と比べて、予測誤差が用途に対して許容できるかを確認する作業。本ソフトでは未実施</td></tr>
+<tr><td>数値検証（verification）</td><td>方程式とプログラムが意図どおりに解けているかを、解析解や保存則などで確認する作業。本ソフトでは実施済み</td></tr>
+</table>
+
+<p style="margin-top:8mm">空調職人 Ver.20261219.1.4 ／ <a href="https://xsnowmoon.github.io/">Snow Moon</a> ／ 作成日：2026年12月19日</p>
+</body>
+</html>
