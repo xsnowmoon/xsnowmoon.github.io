@@ -11,8 +11,7 @@
 - `chirashi-data.json` … 収集済みデータ（2026-12-10収集分を同梱）
 - `collector/chirashi-collect.py` … 収集プログラム（Python。実行するとデータを最新化）
 - `collector/update.bat` / `collector/update.command` … ワンクリック更新（Windows / Mac）
-- `python/` … Windows用同梱Python（embeddable版。WindowsではPythonのインストール不要）
-- `tools/` … Windows用同梱OCRツール（tesseract＋日本語データ jpn／jpn_vert、pdftoppm／poppler。Windowsでは別途インストール不要）
+- 同梱PythonとOCRツールはこのフォルダ内には入れておらず、ルートの `python/`・`tools/` に置いたものを使います（単体配布時はこのフォルダ内の `python/`・`tools/` でも動作します）
 - `manual/` … マニュアル（HTML / PDF）
 
 収集対象は、各チェーンの**公式サイトに自社掲載されているチラシ**だけです。

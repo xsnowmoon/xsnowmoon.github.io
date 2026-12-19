@@ -10,7 +10,8 @@ echo ※途中で止めたい場合は Ctrl+C。完了したチェーン分は保存され、そのまま使えま
 rem Pythonを探す：同梱Python → py → python → python3 の順
 set PY=
 set PY_LABEL=
-if exist "%~dp0..\python\python.exe" "%~dp0..\python\python.exe" -c "import sys, ssl, urllib.request" >nul 2>nul && set "PY=%~dp0..\python\python.exe" && set "PY_LABEL=同梱Python（インストール不要）"
+if exist "%~dp0..\..\python\python.exe" "%~dp0..\..\python\python.exe" -c "import sys, ssl, urllib.request" >nul 2>nul && set "PY=%~dp0..\..\python\python.exe" && set "PY_LABEL=同梱Python（インストール不要）"
+if not defined PY if exist "%~dp0..\python\python.exe" "%~dp0..\python\python.exe" -c "import sys, ssl, urllib.request" >nul 2>nul && set "PY=%~dp0..\python\python.exe" && set "PY_LABEL=同梱Python（インストール不要）"
 if not defined PY py -c "import sys, ssl, urllib.request" >nul 2>nul && set PY=py && set PY_LABEL=py
 if not defined PY python -c "import sys, ssl, urllib.request" >nul 2>nul && set PY=python && set PY_LABEL=python
 if not defined PY python3 -c "import sys, ssl, urllib.request" >nul 2>nul && set PY=python3 && set PY_LABEL=python3
@@ -29,7 +30,7 @@ echo.
 echo Pythonが見つかりませんでした。
 echo 通常はZIPに同梱された python フォルダのPythonで動くため、インストールは不要です。
 echo 次の点を確認してください。
-echo   1. ZIPの中身をすべて展開し、collector フォルダと python フォルダが同じ場所にあるか
+echo   1. ZIPの中身をすべて展開し、ルートの python フォルダ（chirashi-ranking の2つ上）があるか
 echo   2. python フォルダの中に python.exe があるか
 echo 見つからない場合は、https://www.python.org/ からPythonをインストールし、
 echo インストール画面の「Add python.exe to PATH」にチェックを入れてください。

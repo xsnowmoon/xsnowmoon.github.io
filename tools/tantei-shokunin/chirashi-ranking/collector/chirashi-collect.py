@@ -67,12 +67,21 @@ CACHE_DIR = os.path.join(BASE_DIR, "cache")
 # 同梱OCRツール（Windows用バイナリ）。アプリフォルダ相対で解決し、
 # Windowsで実在する場合のみ優先する。Mac・Linuxではシステムの
 # tesseract / pdftoppm を使う（同梱バイナリはWindows用）。
+def _bundled_path(*parts):
+    # 単体配布時は chirashi-ranking/tools、統合配布時はルートの tools を使う
+    for base in (APP_DIR, os.path.dirname(APP_DIR)):
+        cand = os.path.join(base, *parts)
+        if os.path.exists(cand):
+            return cand
+    return os.path.join(os.path.dirname(APP_DIR), *parts)
+
+
 _BUNDLED = {
-    "tesseract": os.path.join(APP_DIR, "tools", "tesseract", "tesseract.exe"),
-    "pdftoppm": os.path.join(APP_DIR, "tools", "poppler", "Library", "bin",
-                             "pdftoppm.exe"),
+    "tesseract": _bundled_path("tools", "tesseract", "tesseract.exe"),
+    "pdftoppm": _bundled_path("tools", "poppler", "Library", "bin",
+                              "pdftoppm.exe"),
 }
-TESSDATA_DIR = os.path.join(APP_DIR, "tools", "tesseract", "tessdata")
+TESSDATA_DIR = _bundled_path("tools", "tesseract", "tessdata")
 _tool_cache = {}
 
 
