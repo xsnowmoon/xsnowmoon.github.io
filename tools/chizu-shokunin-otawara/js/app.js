@@ -246,6 +246,8 @@ canvas.addEventListener('pointermove',function(e){
   if(!pointers.has(e.pointerId))return;
   var p=pointers.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
   moved+=Math.abs(dx)+Math.abs(dy);
+  // 追従中に地図をドラッグしたら、カメラの操作をユーザーに返す（追従OFF）
+  if(moved>6)toyaFreeCamera();
   if(pointers.size===2){
     p.x=e.clientX;p.y=e.clientY;
     var arr=[...pointers.values()];
@@ -303,25 +305,28 @@ function zoomAt(clientX,clientY,factor){
 }
 canvas.addEventListener('wheel',function(e){
   e.preventDefault();
+  toyaFreeCamera(); // ズームしたら追従をやめてカメラをユーザーに返す
   var unit=e.deltaMode===1?33:(e.deltaMode===2?canvas.clientHeight:1);
   var factor=Math.exp(Math.max(-240,Math.min(240,e.deltaY*unit))*0.0022);
   zoomAt(e.clientX,e.clientY,factor);
 },{passive:false});
 canvas.addEventListener('dblclick',function(e){
+  toyaFreeCamera();
   zoomAt(e.clientX,e.clientY,e.shiftKey?2.2:0.45);
 });
 function zoomCenter(factor){
   var r=canvas.getBoundingClientRect();
   zoomAt(r.left+r.width/2,r.top+r.height/2,factor);
 }
-document.getElementById('zoomIn').addEventListener('click',function(){zoomCenter(0.55);});
-document.getElementById('zoomOut').addEventListener('click',function(){zoomCenter(1.8);});
-document.getElementById('rotL').addEventListener('click',function(){if(flatMode)setMode(false);azimuth+=Math.PI/12;applyCamera();});
-document.getElementById('rotR').addEventListener('click',function(){if(flatMode)setMode(false);azimuth-=Math.PI/12;applyCamera();});
-document.getElementById('tiltUp').addEventListener('click',function(){if(flatMode)setMode(false);polar-=0.12;applyCamera();});
-document.getElementById('tiltDown').addEventListener('click',function(){if(flatMode)setMode(false);polar+=0.12;applyCamera();});
+document.getElementById('zoomIn').addEventListener('click',function(){toyaFreeCamera();zoomCenter(0.55);});
+document.getElementById('zoomOut').addEventListener('click',function(){toyaFreeCamera();zoomCenter(1.8);});
+document.getElementById('rotL').addEventListener('click',function(){toyaFreeCamera();if(flatMode)setMode(false);azimuth+=Math.PI/12;applyCamera();});
+document.getElementById('rotR').addEventListener('click',function(){toyaFreeCamera();if(flatMode)setMode(false);azimuth-=Math.PI/12;applyCamera();});
+document.getElementById('tiltUp').addEventListener('click',function(){toyaFreeCamera();if(flatMode)setMode(false);polar-=0.12;applyCamera();});
+document.getElementById('tiltDown').addEventListener('click',function(){toyaFreeCamera();if(flatMode)setMode(false);polar+=0.12;applyCamera();});
 document.addEventListener('keydown',function(e){
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'))return;
+  if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'||e.key.indexOf('Arrow')===0)toyaFreeCamera();
   if(e.key==='+'||e.key==='=')zoomCenter(0.6);
   else if(e.key==='-'||e.key==='_')zoomCenter(1.65);
   else if(!flatMode&&e.key==='ArrowLeft'){azimuth+=Math.PI/12;applyCamera();}
@@ -488,6 +493,12 @@ function renderLabels(){
         'PM2.5 '+p.name+(today?' 日平均'+today.avg:''),'air',dist*1.4);
     });
   }
+  // 🚂 東野鉄道の駅名ラベル（モードONのときだけ）
+  if(typeof toyaOn!=='undefined'&&toyaOn&&typeof TOYA_STATIONS!=='undefined'){
+    TOYA_STATIONS.forEach(function(st){
+      tryAdd(st.x,groundY(st.x,st.z)+lh*1.2,st.z,'🚂 '+st.name,'toya',dist*1.4,260);
+    });
+  }
   labelDiv.innerHTML=html;
 }
 
@@ -582,6 +593,7 @@ var frame=0;
 (function loop(){
   requestAnimationFrame(loop);
   if(typeof animateWeatherFx==='function')animateWeatherFx(Date.now());
+  if(typeof animateToya==='function')animateToya(Date.now());
   renderer.render(scene,camera);
   if(window.__updatePinLabel)window.__updatePinLabel();
   if(window.__labelsDirty&&(frame++%2)===0){window.__labelsDirty=false;renderLabels();}
@@ -2481,6 +2493,7 @@ function resetAllLayers(){
   var info=document.getElementById('info');
   if(info)info.innerHTML='<div><strong>リセットしました</strong></div><div>雨雲・台風・地震・雷・シミュレーション表示を消し、初期位置に戻しました。</div>';
   if(window.__portedReset)window.__portedReset();
+  if(typeof setToyaMode==='function')setToyaMode(false);
   if(flatMode&&typeof setMode==='function')setMode(false);
   applyDefaultDisplay();
   collapseAllMenu();
@@ -3237,6 +3250,841 @@ window.__updatePinLabel=function(){
   lab.style.left=((v.x*0.5+0.5)*window.innerWidth)+'px';
   lab.style.top=((-v.y*0.5+0.5)*window.innerHeight)+'px';
 };
+
+// ---- 🚂 東野鉄道モード（Ver.20261210-14で追加、Ver.20261210-15で速度・追従を追加、Ver.20261210-16で走行音・汽笛・連結間隔を追加） ----
+// 1918年開業・1968年廃止の東野鉄道（西那須野〜黒羽）のうち、
+// 大田原市内の区間（大田原〜黒羽、8.5km）を3D地図の上に再現する。
+// 線路（道床・レール・枕木）・駅舎・ホーム・駅名看板を表示し、
+// ミントグリーンの機関車＋オレンジの客車＋青い車輪のトイ風の汽車が、
+// 各駅に停まりながら大田原〜黒羽を往復運転する。煙突からは煙も出る。
+// 音はすべて Web Audio API の合成（音声ファイルなし）：走行音は
+// シュッポシュッポの排気音＋ガタンゴトンのレール継ぎ目音で、
+// テンポと音量が速度に連動する。汽笛は出発時と黒羽到着時に鳴り、
+// ボタンでもいつでも鳴らせる。音のON／OFFもできる。
+// 駅の位置：大田原駅・黒羽駅は文献の座標どおり。中田原・金丸原・
+// 白旗城址前の3駅は、文献に正確な位置が残っていないため、
+// 大田原→黒羽間の線路距離（8.5km）に対するキロ程の割合で、
+// 緩やかに南へふくらむ曲線の上に補間した概略位置（READMEにも明記）。
+// 汽車の走行速度（m/秒）。-14は160で速すぎて見失うという指摘があったため、
+// -15で既定を「ふつう」80に下げ、「ゆっくり」40・「はやい」160の3段階にした。
+// 駅での停車時間は速度に関係なくそのまま。
+var TOYA_SPEEDS={slow:40,normal:80,fast:160};
+var TOYA_SPEED=80;
+var toyaSpeedKey='normal';
+var TOYA_STATIONS=[
+ {name:'大田原駅',km:4.6,lat:36.870972,lon:140.026722,exact:true,
+  note:'現在のクスリのアオキ山の手店付近。1918年開業。'},
+ {name:'中田原駅',km:6.3,approx:true,
+  note:'位置は概略。文献に正確な位置が残っていません。1933年開業。'},
+ {name:'金丸原駅',km:9.8,approx:true,
+  note:'陸軍飛行場への物資輸送の拠点でした。1918年開業。'},
+ {name:'白旗城址前駅',km:11.7,approx:true,
+  note:'白旗城址の最寄り駅でした。1936年開業。'},
+ {name:'黒羽駅',km:13.1,lat:36.862333,lon:140.112917,exact:true,
+  note:'現在の東野交通ターミナル（コメリ近く）付近。1918年開業。'}
+];
+var toyaOn=false, toyaGroup=null, toyaTrackGroup=null, toyaTrainGroup=null;
+var toyaPath=[], toyaTotal=0;
+var toyaDist=0, toyaDir=1, toyaAt=0, toyaTarget=-1, toyaState='dwell';
+var toyaDwellUntil=0, toyaPaused=false, toyaBurstUntil=0, toyaArrivedTerminus=false;
+var toyaLastTs=0, toyaScale=1, toyaBuiltExag=null, toyaBuiltFlat=null, toyaLastRebuild=0;
+var toyaVehicles=[], toyaWheelAngle=0;
+var toyaSmokePool=[], toyaSmokeAcc=0, toyaSmokeTex=null;
+var toyaLocoPos={x:0,y:0,z:0}, toyaLocoYaw=0;
+// カメラ追従（Ver.20261210-15）：再生中はカメラが汽車を追いかける。既定ON。
+var toyaFollow=true;
+var toyaFollowDist=80; // 追従時のカメラ距離（m）
+var toyaFollowPolar=1.0; // 追従時の見下ろし角（約57度＝水平から約33度見下ろす）
+var toyaFollowAzOff=0.9; // 汽車の進行方向からカメラをずらす角度（横から少し前寄りの3/4ビュー）
+var toyaFollowSnap=false; // trueのとき次のフレームでカメラを汽車へぴたりと合わせる
+// ---- 走行音・汽笛（Ver.20261210-16）：Web Audio API の合成。音声ファイルは使わない ----
+// AudioContext はブラウザの仕様でユーザーのタップのあとでないと音が出ないため、
+// 「東野鉄道モードON」のタップ（ユーザー操作の中）で作る／再開する。
+var toyaAudioCtx=null, toyaAudioMaster=null, toyaAudioReverb=null, toyaAudioNoiseBuf=null;
+var toyaSoundOn=true; // 音のON／OFF。既定はON
+var toyaChuffAcc=0, toyaChuffCount=0; // 排気音（シュッポシュッポ）のタイミング管理
+var toyaHissSrc=null, toyaHissGain=null; // 停車中の蒸気の漏れ音（シュー）のループ
+var toyaWhistleNodes=null, toyaWhistleCount=0, toyaLastWhistleLong=false; // 汽笛の管理
+// 概略位置の3駅を補間する。大田原（4.6km）→黒羽（13.1km）の
+// 8.5km区間を、キロ程の割合で結び、途中で緩やかに南へふくらませる。
+// （大田原〜黒羽は東へ進んでから南へ向きを変えるルートだった）
+(function toyaInitStations(){
+  var a=TOYA_STATIONS[0], b=TOYA_STATIONS[TOYA_STATIONS.length-1];
+  TOYA_STATIONS.forEach(function(st){
+    if(st.lat===undefined){
+      var f=(st.km-a.km)/(b.km-a.km);
+      st.lat=a.lat+(b.lat-a.lat)*f-Math.sin(Math.PI*f)*0.0025;
+      st.lon=a.lon+(b.lon-a.lon)*f;
+    }
+    var xz=lonLatToXZ(st.lon,st.lat);
+    st.x=xz[0]; st.z=xz[1];
+  });
+})();
+// ---- 線路の経路（各駅を通る滑らかな曲線） ----
+function toyaBuildPath(){
+  var v3=TOYA_STATIONS.map(function(st){return new THREE.Vector3(st.x,0,st.z);});
+  // 黒羽の先へ約350m延ばす（旧線はここから南へ湯津上方面へ続いていた）。
+  // 車止めを置く余地になり、汽車が黒羽駅で止まってもはみ出さない。
+  var last=TOYA_STATIONS[TOYA_STATIONS.length-1], prev=TOYA_STATIONS[TOYA_STATIONS.length-2];
+  var dx=last.x-prev.x, dz=last.z-prev.z, len=Math.hypot(dx,dz)||1;
+  v3.push(new THREE.Vector3(last.x+dx/len*350,0,last.z+dz/len*350+60));
+  var curve=new THREE.CatmullRomCurve3(v3,false,'centripetal');
+  var N=400, pts=[], cum=0;
+  for(var i=0;i<=N;i++){
+    var p=curve.getPoint(i/N);
+    if(i>0)cum+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
+    pts.push({x:p.x,z:p.z,cum:cum});
+  }
+  toyaPath=pts; toyaTotal=cum;
+  // 各駅の線路上の距離（いちばん近い標本点の累積距離）
+  TOYA_STATIONS.forEach(function(st){
+    var best=0,bd=1e18;
+    for(var k=0;k<pts.length;k++){
+      var d=(pts[k].x-st.x)*(pts[k].x-st.x)+(pts[k].z-st.z)*(pts[k].z-st.z);
+      if(d<bd){bd=d;best=k;}
+    }
+    st.dist=pts[best].cum; st.sample=best;
+  });
+}
+function toyaPosAt(d){
+  d=Math.max(0,Math.min(toyaTotal,d));
+  var lo=0,hi=toyaPath.length-1;
+  while(lo<hi){var mid=(lo+hi)>>1;if(toyaPath[mid].cum<d)lo=mid+1;else hi=mid;}
+  var b=toyaPath[lo],a=toyaPath[Math.max(0,lo-1)];
+  var seg=b.cum-a.cum,t=seg>0?(d-a.cum)/seg:0;
+  var x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+  return {x:x,z:z,y:groundY(x,z)+8};
+}
+function toyaTangentAt(d){
+  var a=toyaPosAt(Math.max(0,d-30)),b=toyaPosAt(Math.min(toyaTotal,d+30));
+  var dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+  return {x:dx/len,z:dz/len};
+}
+function toyaOffsetFlat(pts,off){
+  // 点列を、接線の垂直方向に off だけずらした平坦配列にする（レール用）
+  var flat=[];
+  for(var i=0;i<pts.length;i++){
+    var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
+    var dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+    flat.push(pts[i].x+(-dz/len)*off,pts[i].z+(dx/len)*off);
+  }
+  return flat;
+}
+// ---- 小さな部品づくりの手伝い ----
+function toyaMat(color){return new THREE.MeshLambertMaterial({color:color});}
+function toyaBox(w,h,d,color,x,y,z,parent){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toyaMat(color));
+  m.position.set(x,y,z); parent.add(m); return m;
+}
+function toyaCyl(rt,rb,h,color,x,y,z,parent){
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),toyaMat(color));
+  m.position.set(x,y,z); parent.add(m); return m;
+}
+// ---- 駅舎・ホーム・駅名看板 ----
+function toyaSignTexture(text){
+  var cv=document.createElement('canvas');cv.width=256;cv.height=64;
+  var c=cv.getContext('2d');
+  c.fillStyle='#14532d';c.fillRect(0,0,256,64);
+  c.strokeStyle='#ffffff';c.lineWidth=4;c.strokeRect(3,3,250,58);
+  c.fillStyle='#ffffff';c.font='bold 34px sans-serif';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillText(text,128,34);
+  return new THREE.CanvasTexture(cv);
+}
+function toyaBuildStation(st){
+  var g=new THREE.Group();
+  var t=toyaTangentAt(st.dist);
+  g.position.set(st.x,groundY(st.x,st.z),st.z);
+  g.rotation.y=Math.atan2(t.x,t.z);
+  // ホーム（線路の横・右側、灰色）
+  toyaBox(46,3,13,0xd8d8d8, 11,1.5,0,g);
+  // 駅舎（クリーム色の壁）
+  toyaBox(22,9,11,0xf5e6c8, 11,7.5,0,g);
+  // 駅舎の屋根（切妻・2枚の斜め板、ミントグリーン）
+  var r1=toyaBox(23,1.2,7,0x6fb894, 11,13.8,-2.8,g); r1.rotation.x=-0.55;
+  var r2=toyaBox(23,1.2,7,0x6fb894, 11,13.8,2.8,g); r2.rotation.x=0.55;
+  // 駅名の看板（両面・線路側とホーム側の両方から読める）
+  var sign=new THREE.Mesh(new THREE.PlaneGeometry(20,5),
+    new THREE.MeshBasicMaterial({map:toyaSignTexture(st.name),side:THREE.DoubleSide}));
+  sign.position.set(6,9,0); sign.rotation.y=-Math.PI/2; g.add(sign);
+  toyaBox(0.8,7,0.8,0x5a5a5a, 6,3.5,-8,g);
+  toyaBox(0.8,7,0.8,0x5a5a5a, 6,3.5,8,g);
+  return g;
+}
+// ---- 線路（道床・レール・枕木・駅・車止め） ----
+function toyaBuildTrack(){
+  if(toyaTrackGroup){toyaGroup.remove(toyaTrackGroup);toyaTrackGroup=null;}
+  var g=new THREE.Group(); g.name='toyaTrack';
+  var pts=[];
+  for(var i=0;i<toyaPath.length;i+=2)pts.push(toyaPath[i]);
+  var flat=[];
+  pts.forEach(function(p){flat.push(p.x,p.z);});
+  // 道床（バラスト）：灰茶色の帯。道路より少し上に描く
+  var bed=new THREE.Mesh(
+    ribbonGeometry([Object.assign([flat,12],{_c:[0.45,0.40,0.35]})],6,1),
+    new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  bed.renderOrder=2; g.add(bed);
+  // レール2本：線路の向きに±2.2mずらした鋼色の帯
+  [-2.2,2.2].forEach(function(off){
+    var rf=toyaOffsetFlat(pts,off);
+    var rail=new THREE.Mesh(
+      ribbonGeometry([Object.assign([rf,1.1],{_c:[0.62,0.64,0.68]})],9,1),
+      new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+    rail.renderOrder=3; g.add(rail);
+  });
+  // 枕木：オレンジがかった小さな箱を約18mおきに並べる
+  var slGeo=new THREE.BoxGeometry(5.5,0.5,1.1);
+  var slMat=new THREE.MeshLambertMaterial({color:0xe8a06a});
+  var count=Math.floor(toyaTotal/18);
+  var sleepers=new THREE.InstancedMesh(slGeo,slMat,count);
+  var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s1=new THREE.Vector3(1,1,1);
+  for(var s=0;s<count;s++){
+    var d=s*18+9,p=toyaPosAt(d),t=toyaTangentAt(d);
+    e.set(0,Math.atan2(t.x,t.z),0); q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(p.x,groundY(p.x,p.z)+7,p.z),q,s1);
+    sleepers.setMatrixAt(s,m4);
+  }
+  sleepers.instanceMatrix.needsUpdate=true;
+  g.add(sleepers);
+  // 駅舎・ホーム・駅名看板
+  TOYA_STATIONS.forEach(function(st){g.add(toyaBuildStation(st));});
+  // 黒羽駅の先の車止め（赤い止め具）
+  var end=toyaPath[toyaPath.length-1],et=toyaTangentAt(toyaTotal);
+  var stop=new THREE.Mesh(new THREE.BoxGeometry(6,3,1.5),toyaMat(0xc0392b));
+  stop.position.set(end.x,groundY(end.x,end.z)+9.5,end.z);
+  stop.rotation.y=Math.atan2(et.x,et.z);
+  g.add(stop);
+  toyaTrackGroup=g;
+  toyaGroup.add(g);
+}
+function toyaRebuildTrack(){
+  toyaBuildTrack();
+  toyaBuiltExag=exaggeration; toyaBuiltFlat=flatMode;
+}
+// ---- 汽車（機関車＋客車2両・トイ風） ----
+function toyaBuildLoco(){
+  var g=new THREE.Group();
+  var wheels=[];
+  // 車輪3対（青）＋車軸のハブ（オレンジの丸）
+  // 回転は rotation.x で回し、rotation.z=90度で車軸を横向きにする
+  [-11,0,11].forEach(function(z){
+    [-6.2,6.2].forEach(function(x){
+      var w=toyaCyl(4.2,4.2,1.8,0x7aa8d8, x,4.2,z,g);
+      w.rotation.set(0,0,Math.PI/2);
+      var hub=new THREE.Mesh(new THREE.SphereGeometry(1.9,12,10),toyaMat(0xf2a35e));
+      w.add(hub);
+      wheels.push(w);
+    });
+  });
+  // 側面の連結棒（オレンジ）
+  toyaBox(0.8,1,23,0xf2a35e, -7.6,4.2,0,g);
+  toyaBox(0.8,1,23,0xf2a35e, 7.6,4.2,0,g);
+  // 台枠（濃い緑）
+  toyaBox(13,2.5,32,0x2e5d46, 0,6,0,g);
+  // ボイラー（ミントグリーン・前向きの円筒）
+  var boiler=toyaCyl(5.8,5.8,20,0x8fd0b0, 0,11,5,g);
+  boiler.rotation.x=Math.PI/2;
+  // 煙室（オレンジの前面）
+  var sb=toyaCyl(6.0,6.0,2.5,0xf2a35e, 0,11,15.5,g);
+  sb.rotation.x=Math.PI/2;
+  // 丸い鼻（ミント）
+  var nose=new THREE.Mesh(new THREE.SphereGeometry(2.2,16,12),toyaMat(0x8fd0b0));
+  nose.position.set(0,11,17); g.add(nose);
+  // 運転室（ミント）
+  toyaBox(13,13,11,0x8fd0b0, 0,12.5,-10.5,g);
+  // 運転室の屋根（濃いめのミント）
+  toyaBox(15,1.8,13,0x6fb894, 0,19.8,-10.5,g);
+  // 運転室の窓（クリーム色）
+  toyaBox(0.6,5,4,0xfff3e0, -6.6,14,-10.5,g);
+  toyaBox(0.6,5,4,0xfff3e0, 6.6,14,-10.5,g);
+  // 煙突（オレンジ）＋帽子（ミント）
+  toyaCyl(2.0,2.6,7,0xf2a35e, 0,19,12,g);
+  toyaCyl(3.2,3.2,1.4,0x8fd0b0, 0,22.8,12,g);
+  // ドーム（丸いふくらみ）
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(2.8,16,12),toyaMat(0x6fb894));
+  dome.position.set(0,17,3); g.add(dome);
+  // 前照灯（黄色い丸）
+  var lamp=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,10),toyaMat(0xffd97a));
+  lamp.position.set(0,15.5,15.5); g.add(lamp);
+  // 牛よけ（オレンジの斜め板）
+  var cow=toyaBox(11,5,1.2,0xf2a35e, 0,3.5,17.5,g);
+  cow.rotation.x=-0.6;
+  return {group:g,wheels:wheels};
+}
+function toyaBuildCar(){
+  var g=new THREE.Group();
+  var wheels=[];
+  // 車輪2対（青）＋ハブ（オレンジ）
+  [-7,7].forEach(function(z){
+    [-6.2,6.2].forEach(function(x){
+      var w=toyaCyl(4.2,4.2,1.8,0x7aa8d8, x,4.2,z,g);
+      w.rotation.set(0,0,Math.PI/2);
+      var hub=new THREE.Mesh(new THREE.SphereGeometry(1.9,12,10),toyaMat(0xf2a35e));
+      w.add(hub);
+      wheels.push(w);
+    });
+  });
+  // 台枠
+  toyaBox(12,2,22,0x2e5d46, 0,6,0,g);
+  // 車体（オレンジ）
+  toyaBox(12.5,8.5,22,0xf5a65b, 0,11.5,0,g);
+  // 屋根（ミントグリーン）
+  toyaBox(13.5,1.8,24,0x8fd0b0, 0,16.8,0,g);
+  // 窓（クリーム色・両側に3つずつ）
+  [-6,0,6].forEach(function(z){
+    toyaBox(0.5,3.5,3.5,0xfff3e0, -6.4,12,z,g);
+    toyaBox(0.5,3.5,3.5,0xfff3e0, 6.4,12,z,g);
+  });
+  // 連結器（前と後ろの両方。後ろの連結器がないと車両同士が離れて見える）
+  toyaBox(3,2,4,0x2e5d46, 0,5,12,g);
+  toyaBox(3,2,4,0x2e5d46, 0,5,-12,g);
+  return {group:g,wheels:wheels};
+}
+// ---- 煙（煙突から出る白い煙・パーティクル） ----
+function toyaSmokeTexture(){
+  if(toyaSmokeTex)return toyaSmokeTex;
+  var cv=document.createElement('canvas');cv.width=cv.height=64;
+  var c=cv.getContext('2d');
+  var g=c.createRadialGradient(32,32,2,32,32,30);
+  g.addColorStop(0,'rgba(255,255,255,0.95)');
+  g.addColorStop(0.55,'rgba(255,255,255,0.55)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=g;c.fillRect(0,0,64,64);
+  toyaSmokeTex=new THREE.CanvasTexture(cv);
+  return toyaSmokeTex;
+}
+function toyaBuildTrain(){
+  var loco=toyaBuildLoco();
+  var car1=toyaBuildCar(), car2=toyaBuildCar();
+  toyaTrainGroup.add(loco.group,car1.group,car2.group);
+  // off = 機関車の後ろに何m離れているか（客車は線路に沿って追従する）。
+  // 単位は縮尺前のm。配置するときに toyaScale を掛けること。
+  // 掛け忘れると、汽車が小さく表示されるとき（追従時の0.5倍）にだけ
+  // 間隔が広がって見え、車両同士が離れて見える（-15までの不具合）。
+  // off=30・58 は、車体の端と連結器（前後とも端から2mはみ出す）が
+  // ちょうど触れ合う間隔（機関車の後端16m＋連結器2m＝18m、客車の
+  // 前端12m＋連結器2m＝14mで、30-14＝16が機関車の後端と一致する）。
+  toyaVehicles=[
+    {group:loco.group,wheels:loco.wheels,off:0},
+    {group:car1.group,wheels:car1.wheels,off:30},
+    {group:car2.group,wheels:car2.wheels,off:58}
+  ];
+  // 煙のプール（スプライト48個を使い回す）
+  var tex=toyaSmokeTexture();
+  for(var i=0;i<48;i++){
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false}));
+    sp.visible=false;
+    toyaTrainGroup.add(sp);
+    toyaSmokePool.push({sp:sp,age:0,life:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,active:false});
+  }
+}
+function toyaBuildAll(){
+  toyaBuildPath();
+  toyaGroup=new THREE.Group(); toyaGroup.name='toya';
+  scene.add(toyaGroup);
+  toyaTrainGroup=new THREE.Group(); toyaTrainGroup.name='toyaTrain';
+  toyaGroup.add(toyaTrainGroup);
+  toyaBuildTrack();
+  toyaBuildTrain();
+  toyaBuiltExag=exaggeration; toyaBuiltFlat=flatMode;
+}
+// ---- 汽車の配置・走行・停車 ----
+function toyaPlaceTrain(dt){
+  var sc=toyaScale;
+  toyaVehicles.forEach(function(v){
+    // 客車は機関車の後ろ（進行方向と反対側）に線路沿いに置く。
+    // off に toyaScale を掛けること（車体と同じ縮尺で間隔も縮める。
+    // 掛けないと汽車が小さく見えるときに間隔だけ広がって離れて見える）
+    var d=Math.max(0,Math.min(toyaTotal,toyaDist-toyaDir*v.off*sc));
+    var p=toyaPosAt(d),t=toyaTangentAt(d);
+    // 折り返し（逆向き）のときは機関車が先頭になるよう180度回す
+    var yaw=Math.atan2(t.x,t.z)+(toyaDir<0?Math.PI:0);
+    v.group.position.set(p.x,p.y,p.z);
+    v.group.rotation.set(0,yaw,0);
+    v.group.scale.setScalar(sc);
+    if(v.off===0){toyaLocoPos=p;toyaLocoYaw=yaw;}
+  });
+  // 車輪を回す（見た目の速さに合わせて少しゆっくりに）
+  toyaWheelAngle+=(TOYA_SPEED*dt)/(4.2*sc)*0.25*toyaDir;
+  toyaVehicles.forEach(function(v){
+    v.wheels.forEach(function(w){w.rotation.set(toyaWheelAngle,0,Math.PI/2);});
+  });
+}
+function toyaSpawnSmoke(){
+  for(var i=0;i<toyaSmokePool.length;i++){
+    var p=toyaSmokePool[i];
+    if(p.active)continue;
+    var sc=toyaScale;
+    // 煙突の先（機関車の位置＋向きから計算。煙突は機関車の前寄り・上）
+    p.x=toyaLocoPos.x+Math.sin(toyaLocoYaw)*12*sc;
+    p.y=toyaLocoPos.y+23.5*sc;
+    p.z=toyaLocoPos.z+Math.cos(toyaLocoYaw)*12*sc;
+    // 上昇＋進行方向の逆へ少し流れる＋ばらつき
+    var t=toyaTangentAt(toyaDist);
+    p.vx=-t.x*toyaDir*9+(Math.random()-0.5)*6;
+    p.vy=(16+Math.random()*8)*sc;
+    p.vz=-t.z*toyaDir*9+(Math.random()-0.5)*6;
+    p.age=0; p.life=2.2+Math.random()*1.0;
+    p.active=true; p.sp.visible=true;
+    p.sp.material.opacity=0.65;
+    return;
+  }
+}
+function toyaUpdateSmoke(now,dt){
+  // 排出量：走行中は常時、駅を出た直後は多め、停車中は少なめ
+  var rate=toyaPaused?1.5:(toyaState==='dwell'?4:12);
+  if(now<toyaBurstUntil)rate=30;
+  toyaSmokeAcc+=rate*dt;
+  while(toyaSmokeAcc>=1){toyaSmokeAcc-=1;toyaSpawnSmoke();}
+  var sc=toyaScale;
+  toyaSmokePool.forEach(function(p){
+    if(!p.active)return;
+    p.age+=dt;
+    if(p.age>=p.life){p.active=false;p.sp.visible=false;return;}
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt;
+    p.vy*=(1-0.25*dt); // 上昇がゆるやかになる
+    var s=(10+p.age*22)*sc; // 広がりながら大きくなる
+    p.sp.position.set(p.x,p.y,p.z);
+    p.sp.scale.set(s,s,1);
+    p.sp.material.opacity=0.65*(1-p.age/p.life); // だんだん薄くなって消える
+  });
+}
+// ---- 走行音・汽笛の合成（Ver.20261210-16） ----
+// 音はすべて Web Audio API で作る（音声ファイルなし）。
+// 走行音：シュッポシュッポの排気音（ノイズのバースト＋低いドン）＋
+//   ガタンゴトンのレール継ぎ目音（2拍）。テンポと音量は速度に連動。
+// 汽笛：デチューンした和音＋ビブラート＋リバーブのポーッという音。
+// 停車中はかすかな蒸気の漏れ音（シュー）だけが残る。
+function toyaEnsureAudio(){
+  if(toyaAudioCtx){
+    if(toyaAudioCtx.state==='suspended')toyaAudioCtx.resume();
+    return;
+  }
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return; // 音声に未対応のブラウザでは音なしで動く
+  var ctx=new AC();
+  toyaAudioCtx=ctx;
+  // マスター音量（音ON／OFFはここを0にする）
+  toyaAudioMaster=ctx.createGain();
+  toyaAudioMaster.gain.value=toyaSoundOn?0.9:0;
+  toyaAudioMaster.connect(ctx.destination);
+  // リバーブ（汽笛用。インパルス応答はコード内で作る減衰ノイズ）
+  var conv=ctx.createConvolver();
+  conv.buffer=toyaMakeReverbIR(ctx,1.8,2.5);
+  toyaAudioReverb=conv;
+  var wet=ctx.createGain(); wet.gain.value=0.5;
+  conv.connect(wet); wet.connect(toyaAudioMaster);
+  // ノイズの元（1秒のホワイトノイズ。排気音・継ぎ目音・漏れ音で使い回す）
+  var len=ctx.sampleRate, buf=ctx.createBuffer(1,len,ctx.sampleRate), ch=buf.getChannelData(0);
+  for(var i=0;i<len;i++)ch[i]=Math.random()*2-1;
+  toyaAudioNoiseBuf=buf;
+  // 停車中の蒸気の漏れ音（シュー）：ノイズのループを常駐させ、音量だけ変える
+  var src=ctx.createBufferSource();
+  src.buffer=buf; src.loop=true;
+  var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=5200; bp.Q.value=0.8;
+  var g=ctx.createGain(); g.gain.value=0;
+  src.connect(bp); bp.connect(g); g.connect(toyaAudioMaster);
+  src.start();
+  toyaHissSrc=src; toyaHissGain=g;
+  if(ctx.state==='suspended')ctx.resume();
+}
+// リバーブのインパルス応答を作る（ステレオの減衰ノイズ）
+function toyaMakeReverbIR(ctx,seconds,decay){
+  var rate=ctx.sampleRate, len=Math.floor(rate*seconds);
+  var buf=ctx.createBuffer(2,len,rate);
+  for(var c=0;c<2;c++){
+    var d=buf.getChannelData(c);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);
+  }
+  return buf;
+}
+// 排気音1発：シュッというノイズのバースト（バンドパス）＋低いドン（サイン波の落ち）
+function toyaPlayChuff(t,vol){
+  var ctx=toyaAudioCtx; if(!ctx||!toyaAudioNoiseBuf)return;
+  var src=ctx.createBufferSource(); src.buffer=toyaAudioNoiseBuf;
+  src.playbackRate.value=0.7+Math.random()*0.3;
+  var bp=ctx.createBiquadFilter(); bp.type='bandpass';
+  bp.frequency.value=750+Math.random()*350; bp.Q.value=1.0;
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.13);
+  src.connect(bp); bp.connect(g); g.connect(toyaAudioMaster);
+  src.start(t); src.stop(t+0.15);
+  // 低いドン（ボイラーの響き）
+  var o=ctx.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(95,t);
+  o.frequency.exponentialRampToValueAtTime(55,t+0.12);
+  var og=ctx.createGain();
+  og.gain.setValueAtTime(vol*0.55,t);
+  og.gain.exponentialRampToValueAtTime(0.001,t+0.14);
+  o.connect(og); og.connect(toyaAudioMaster);
+  o.start(t); o.stop(t+0.16);
+}
+// レールの継ぎ目音1発：ガタン／ゴトン（低いサイン波＋短いノイズのカチッ）
+function toyaPlayClack(t,vol,freq){
+  var ctx=toyaAudioCtx; if(!ctx||!toyaAudioNoiseBuf)return;
+  var o=ctx.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(freq,t);
+  o.frequency.exponentialRampToValueAtTime(freq*0.7,t+0.09);
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.1);
+  o.connect(g); g.connect(toyaAudioMaster);
+  o.start(t); o.stop(t+0.12);
+  var src=ctx.createBufferSource(); src.buffer=toyaAudioNoiseBuf;
+  var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1800;
+  var ng=ctx.createGain();
+  ng.gain.setValueAtTime(vol*0.5,t);
+  ng.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+  src.connect(hp); hp.connect(ng); ng.connect(toyaAudioMaster);
+  src.start(t); src.stop(t+0.05);
+}
+// 汽笛：ポーッという蒸気機関車の汽笛。デチューンした和音＋ビブラート＋リバーブ。
+// long=true のときは少し長め（終点の黒羽に近づいたとき用）。
+function toyaWhistle(long){
+  var ctx=toyaAudioCtx; if(!ctx||!toyaSoundOn)return;
+  if(ctx.state==='suspended')ctx.resume();
+  toyaStopWhistle(); // 鳴っている汽笛があれば止めて重ならないようにする
+  var t=ctx.currentTime+0.02, dur=long?2.8:1.4;
+  toyaLastWhistleLong=!!long; toyaWhistleCount++;
+  var out=ctx.createGain();
+  out.gain.setValueAtTime(0,t);
+  out.gain.linearRampToValueAtTime(0.5,t+0.09); // すっと立ち上がる
+  out.gain.setValueAtTime(0.5,t+dur-0.35);
+  out.gain.linearRampToValueAtTime(0,t+dur);
+  out.connect(toyaAudioMaster);
+  out.connect(toyaAudioReverb); // リバーブにも送る（響きが残る）
+  // 汽笛の和音（622・740・932Hzあたり。少しずらしてうねらせる）
+  var freqs=[622,740,932];
+  var nodes=[out];
+  var lfo=ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=5.2;
+  var lfoG=ctx.createGain(); lfoG.gain.value=4;
+  lfo.connect(lfoG); lfo.start(t); lfo.stop(t+dur+0.1);
+  nodes.push(lfo);
+  freqs.forEach(function(f,i){
+    [0,-6,5].forEach(function(det){ // 3本ずつデチューンして厚みを出す
+      var o=ctx.createOscillator();
+      o.type=(i===1)?'triangle':'sine';
+      o.frequency.value=f; o.detune.value=det;
+      lfoG.connect(o.frequency); // ビブラート
+      var g=ctx.createGain(); g.gain.value=i===0?0.5:0.32;
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t+dur+0.1);
+      nodes.push(o);
+    });
+  });
+  // 息のノイズ（シューっとした蒸気の感じ）
+  var src=ctx.createBufferSource(); src.buffer=toyaAudioNoiseBuf; src.loop=true;
+  var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2400; bp.Q.value=0.6;
+  var ng=ctx.createGain(); ng.gain.value=0.05;
+  src.connect(bp); bp.connect(ng); ng.connect(out);
+  src.start(t); src.stop(t+dur+0.1);
+  nodes.push(src);
+  toyaWhistleNodes=nodes;
+}
+// 鳴っている汽笛を止める（重ね鳴き防止とモードOFF時の消音用）
+function toyaStopWhistle(){
+  if(!toyaWhistleNodes)return;
+  var ctx=toyaAudioCtx, now=ctx?ctx.currentTime:0;
+  toyaWhistleNodes.forEach(function(n){
+    try{ if(n.stop)n.stop(now); }catch(e){}
+    try{ n.disconnect(); }catch(e){}
+  });
+  toyaWhistleNodes=null;
+}
+// 毎フレームの音の更新（animateToya から呼ぶ）。
+// 走っているときだけ排気音を刻み、テンポと音量は速度に連動させる。
+// 停車中は排気音を止め、かすかな蒸気の漏れ音だけにする。
+function toyaUpdateAudio(dt){
+  if(!toyaAudioCtx||!toyaHissGain)return;
+  var t0=toyaAudioCtx.currentTime;
+  if(!toyaOn||!toyaSoundOn){
+    // モードOFF・音OFF：漏れ音も消す（排気音は鳴らさない）
+    toyaHissGain.gain.setTargetAtTime(0,t0,0.2);
+    toyaChuffAcc=0;
+    return;
+  }
+  var running=toyaState==='run'&&!toyaPaused;
+  if(running){
+    // 漏れ音は消す
+    toyaHissGain.gain.setTargetAtTime(0,t0,0.15);
+    // 排気音の間隔：速度が速いほど短く（40m/s→0.5秒、80→0.25秒、160→0.125秒）
+    var interval=20/TOYA_SPEED;
+    // 音量：速いほど少し大きく
+    var vol=0.22+(TOYA_SPEED/160)*0.25;
+    toyaChuffAcc+=dt;
+    while(toyaChuffAcc>=interval){
+      toyaChuffAcc-=interval;
+      var t=toyaAudioCtx.currentTime+0.02;
+      // 強弱をつけてシュッポシュッポらしくする
+      toyaPlayChuff(t,vol*(toyaChuffCount%2===0?1:0.75));
+      // 4発ごとにレールの継ぎ目音（ガタンゴトンの2拍）
+      if(toyaChuffCount%4===0){
+        toyaPlayClack(t,vol*0.8,135);
+        toyaPlayClack(t+0.13,vol*0.7,110);
+      }
+      toyaChuffCount++;
+    }
+  }else{
+    // 停車中：かすかな蒸気の漏れ音（シュー）だけ
+    toyaHissGain.gain.setTargetAtTime(0.018,t0,0.3);
+    toyaChuffAcc=0;
+  }
+}
+// 音ON／OFFボタンの表示を今の状態に合わせる
+function toyaSyncSoundBtn(){
+  var b=document.getElementById('toyaSound');
+  if(b){
+    b.textContent=toyaSoundOn?'🔊 音：ON':'🔇 音：OFF';
+    b.classList.toggle('active',toyaSoundOn);
+  }
+}
+function toyaToggleSound(){
+  toyaSoundOn=!toyaSoundOn;
+  toyaEnsureAudio(); // OFF→ONのとき音が出るようAudioContextを作る／再開する
+  if(toyaAudioMaster)toyaAudioMaster.gain.setTargetAtTime(toyaSoundOn?0.9:0,toyaAudioCtx.currentTime,0.05);
+  if(!toyaSoundOn)toyaStopWhistle();
+  toyaSyncSoundBtn();
+}
+// テスト用：音の状態を外から読めるようにする
+window.__toyaAudio={
+  get ctxState(){return toyaAudioCtx?toyaAudioCtx.state:'none';},
+  get soundOn(){return toyaSoundOn;},
+  get chuffCount(){return toyaChuffCount;},
+  get whistleCount(){return toyaWhistleCount;},
+  get lastWhistleLong(){return toyaLastWhistleLong;},
+  get chuffInterval(){return 20/TOYA_SPEED;},
+  get running(){return toyaOn&&toyaState==='run'&&!toyaPaused;},
+  whistle:function(long){toyaEnsureAudio();toyaWhistle(!!long);},
+  setSound:function(on){if(on!==toyaSoundOn)toyaToggleSound();}
+};
+function toyaUpdateStatus(){
+  var el=document.getElementById('toyaStatus'); if(!el)return;
+  if(toyaPaused){el.textContent='⏸ 停車中です。「発車」を押すと再開します。';return;}
+  if(toyaState==='dwell'){
+    el.textContent='🚂 '+TOYA_STATIONS[toyaAt].name+'に停車中です。まもなく出発します。';
+  }else{
+    var t=toyaTarget>=0?TOYA_STATIONS[toyaTarget]:null;
+    var from=TOYA_STATIONS[toyaAt];
+    el.textContent=t?('🚂 '+from.name+'を出て、'+t.name+'へ向かっています。'):'🚂 走行中です。';
+  }
+}
+function toyaArrive(idx){
+  toyaAt=idx; toyaState='dwell'; toyaTarget=-1;
+  toyaArrivedTerminus=(idx===0||idx===TOYA_STATIONS.length-1);
+  var st=TOYA_STATIONS[idx];
+  // 停車時間：ふつう3秒、始発の大田原は4秒、終点の黒羽は少し長めに6秒
+  var dwellMs=idx===TOYA_STATIONS.length-1?6000:(idx===0?4000:3000);
+  toyaDwellUntil=Date.now()+dwellMs;
+  // 終点の黒羽に着いたときは、少し長めの汽笛を鳴らす
+  if(idx===TOYA_STATIONS.length-1)toyaWhistle(true);
+  var info=document.getElementById('toyaStationInfo');
+  if(info)info.innerHTML='<strong>'+escapeHtml(st.name)+'</strong>（西那須野から'+st.km+'km）'+(st.approx?'（位置は概略）':'')+'<br>'+escapeHtml(st.note);
+  toyaUpdateStatus();
+}
+function toyaDepart(){
+  // 目標が未設定のときだけ決める。終点に着いていたら方向を反転して折り返す
+  if(toyaTarget<0){
+    if(toyaArrivedTerminus)toyaDir=-toyaDir;
+    toyaTarget=toyaAt+toyaDir;
+  }
+  if(toyaTarget<0||toyaTarget>=TOYA_STATIONS.length){
+    toyaTarget=-1; toyaState='dwell'; toyaDwellUntil=Date.now()+3000; return;
+  }
+  toyaState='run';
+  toyaBurstUntil=Date.now()+1200; // 出発時は煙を多めに
+  toyaWhistle(false); // 出発の汽笛
+  toyaUpdateStatus();
+}
+// 進行方向で次に来る駅（無ければ -1）
+function toyaNextAhead(){
+  if(toyaDir>0){
+    for(var i=0;i<TOYA_STATIONS.length;i++)
+      if(TOYA_STATIONS[i].dist>toyaDist+1)return i;
+  }else{
+    for(var j=TOYA_STATIONS.length-1;j>=0;j--)
+      if(TOYA_STATIONS[j].dist<toyaDist-1)return j;
+  }
+  return -1;
+}
+function toyaGoNext(){
+  if(!toyaOn)return;
+  if(toyaPaused){toyaPaused=false;toyaSyncStopBtn();}
+  var cur=toyaNextAhead();
+  if(cur<0){
+    // 終点にいるときは折り返して次の駅へ向かう
+    toyaDir=-toyaDir;
+    cur=toyaNextAhead();
+  }
+  if(cur<0){
+    var el=document.getElementById('toyaStatus');
+    if(el)el.textContent='これ以上先へは行けません。';
+    return;
+  }
+  toyaTarget=cur;
+  if(toyaState==='dwell')toyaDepart();
+  toyaUpdateStatus();
+}
+function toyaGoPrev(){
+  if(!toyaOn)return;
+  if(toyaPaused){toyaPaused=false;toyaSyncStopBtn();}
+  // 進行方向を反転し、後ろの駅（来た駅）を目標にする
+  toyaDir=-toyaDir;
+  var cur=toyaNextAhead();
+  if(cur<0){
+    toyaDir=-toyaDir;
+    var el=document.getElementById('toyaStatus');
+    if(el)el.textContent='これ以上戻れません。';
+    return;
+  }
+  toyaTarget=cur;
+  if(toyaState==='dwell')toyaDepart();
+  toyaUpdateStatus();
+}
+function toyaSyncStopBtn(){
+  var b=document.getElementById('toyaStop');
+  if(b)b.textContent=toyaPaused?'▶ 発車':'■ 停車';
+}
+function toyaToggleStop(){
+  if(!toyaOn)return;
+  toyaPaused=!toyaPaused;
+  toyaSyncStopBtn();
+  toyaUpdateStatus();
+}
+// ---- 速度切替とカメラ追従（Ver.20261210-15） ----
+// 速度ボタン（ゆっくり40／ふつう80／はやい160 m/秒）を押して切り替える
+function toyaSetSpeed(key){
+  if(!TOYA_SPEEDS.hasOwnProperty(key))return;
+  toyaSpeedKey=key; TOYA_SPEED=TOYA_SPEEDS[key];
+  ['slow','normal','fast'].forEach(function(k){
+    var b=document.getElementById('toyaSpeed'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(b)b.classList.toggle('active',k===key);
+  });
+}
+// 追従ボタンの表示を今の状態に合わせる
+function toyaSyncFollowBtn(){
+  var b=document.getElementById('toyaFollow');
+  if(b){b.textContent=toyaFollow?'📷 汽車を追う：ON':'📷 汽車を追う：OFF';b.classList.toggle('active',toyaFollow);}
+}
+// 追従のON／OFF。ONに戻したらすぐ汽車にくっつく
+function toyaSetFollow(on){
+  toyaFollow=!!on;
+  if(toyaFollow)toyaFollowSnap=true;
+  toyaSyncFollowBtn();
+}
+// ユーザーがカメラを直接操作したら追従をやめる（カメラをユーザーに返す）
+function toyaFreeCamera(){if(toyaOn&&toyaFollow)toyaSetFollow(false);}
+// カメラを汽車に追従させる（毎フレーム呼ぶ）。汽車の中心を画面の真ん中に置き、
+// 進行方向から少し横へずらした3/4ビュー（参考画像と同じ見え方）にする。
+function toyaUpdateFollowCamera(dt){
+  if(!toyaOn||!toyaFollow||flatMode)return;
+  var t=toyaTangentAt(toyaDist), sc=toyaScale;
+  // 汽車の中心（機関車の少し後ろ。機関車＋客車2両の真ん中あたり）
+  var cx=toyaLocoPos.x-t.x*toyaDir*26*sc;
+  var cz=toyaLocoPos.z-t.z*toyaDir*26*sc;
+  var cy=toyaLocoPos.y+10*sc;
+  var az=toyaLocoYaw-toyaFollowAzOff;
+  if(toyaFollowSnap){
+    target.set(cx,cy,cz); dist=toyaFollowDist; polar=toyaFollowPolar; azimuth=az;
+    toyaFollowSnap=false;
+  }else{
+    // なめらかに追う（方位はゆっくりめにし、曲がるときの急な振れを防ぐ）
+    var k=1-Math.exp(-dt*8), ka=1-Math.exp(-dt*2.5);
+    target.x+=(cx-target.x)*k; target.y+=(cy-target.y)*k; target.z+=(cz-target.z)*k;
+    dist+=(toyaFollowDist-dist)*k;
+    polar+=(toyaFollowPolar-polar)*k;
+    var dAz=az-azimuth; dAz=Math.atan2(Math.sin(dAz),Math.cos(dAz));
+    azimuth+=dAz*ka;
+  }
+  applyCamera();
+}
+// ---- モードのON／OFF ----
+function setToyaMode(on){
+  if(on===toyaOn)return;
+  toyaOn=on;
+  var btn=document.getElementById('toyaToggle');
+  if(btn){
+    btn.textContent=on?'🚂 東野鉄道モード OFF（線路と汽車を隠す）':'🚂 東野鉄道モード ON';
+    btn.classList.toggle('active',on);
+  }
+  var ctl=document.getElementById('toyaControls'); if(ctl)ctl.hidden=!on;
+  if(on){
+    if(flatMode)setMode(false); // 東野鉄道モードは3Dで見る
+    if(!toyaGroup)toyaBuildAll();
+    toyaGroup.visible=true;
+    toyaEnsureAudio(); // 音はユーザーのタップの中で作る／再開する
+    // 大田原駅から出発（黒羽方面へ）
+    toyaDist=0; toyaDir=1; toyaAt=0; toyaTarget=-1; toyaState='dwell';
+    toyaArrivedTerminus=false;
+    toyaDwellUntil=Date.now()+2500; toyaPaused=false; toyaSyncStopBtn();
+    var st0=TOYA_STATIONS[0];
+    var info=document.getElementById('toyaStationInfo');
+    if(info)info.innerHTML='<strong>'+escapeHtml(st0.name)+'</strong>（西那須野から'+st0.km+'km）<br>'+escapeHtml(st0.note);
+    toyaUpdateStatus();
+    window.__labelsDirty=true;
+    if(toyaFollow){
+      // 追従ON（既定）は、すぐ汽車のそばへカメラを合わせる
+      toyaPlaceTrain(0);
+      toyaFollowSnap=true;
+      toyaUpdateFollowCamera(0.016);
+    }else{
+      // 追従OFFのときは路線全体が見える視点へ飛ぶ（大田原〜黒羽の中間）
+      var ax=TOYA_STATIONS[0].x,bx=TOYA_STATIONS[TOYA_STATIONS.length-1].x;
+      var az=TOYA_STATIONS[0].z,bz=TOYA_STATIONS[TOYA_STATIONS.length-1].z;
+      flyTo((ax+bx)/2,(az+bz)/2,15000,0.85);
+    }
+  }else{
+    if(toyaGroup)toyaGroup.visible=false;
+    toyaStopWhistle(); // モードOFF：汽笛を止める
+    if(toyaHissGain&&toyaAudioCtx)toyaHissGain.gain.setTargetAtTime(0,toyaAudioCtx.currentTime,0.1);
+    window.__labelsDirty=true;
+  }
+  renderLabels();
+}
+document.getElementById('toyaToggle').addEventListener('click',function(){setToyaMode(!toyaOn);});
+document.getElementById('toyaNext').addEventListener('click',toyaGoNext);
+document.getElementById('toyaPrev').addEventListener('click',toyaGoPrev);
+document.getElementById('toyaStop').addEventListener('click',toyaToggleStop);
+document.getElementById('toyaSpeedSlow').addEventListener('click',function(){toyaSetSpeed('slow');});
+document.getElementById('toyaSpeedNormal').addEventListener('click',function(){toyaSetSpeed('normal');});
+document.getElementById('toyaSpeedFast').addEventListener('click',function(){toyaSetSpeed('fast');});
+document.getElementById('toyaFollow').addEventListener('click',function(){toyaSetFollow(!toyaFollow);});
+document.getElementById('toyaWhistle').addEventListener('click',function(){toyaEnsureAudio();toyaWhistle(false);});
+document.getElementById('toyaSound').addEventListener('click',toyaToggleSound);
+// ---- 毎フレームの更新（メインループから呼ぶ） ----
+function animateToya(now){
+  if(!toyaOn||!toyaGroup)return;
+  var dt=Math.min(0.1,(now-(toyaLastTs||now))/1000); toyaLastTs=now;
+  // カメラ距離に合わせて汽車の大きさを変える（遠くからでも見えるよう）
+  toyaScale=Math.max(0.5,Math.min(2.5,dist/5000));
+  // 地形の強調・2D/3Dが変わったら線路を作り直す（高さがずれるため）
+  if((toyaBuiltExag!==exaggeration||toyaBuiltFlat!==flatMode)&&now-(toyaLastRebuild||0)>300){
+    toyaRebuildTrack(); toyaLastRebuild=now;
+  }
+  if(!toyaPaused){
+    if(toyaState==='dwell'){
+      if(now>=toyaDwellUntil)toyaDepart();
+    }else{
+      var nd=toyaDist+toyaDir*TOYA_SPEED*dt;
+      if(toyaTarget>=0){
+        var sd=TOYA_STATIONS[toyaTarget].dist;
+        if((toyaDir>0&&nd>=sd)||(toyaDir<0&&nd<=sd)){
+          toyaDist=sd; toyaArrive(toyaTarget);
+        }else toyaDist=nd;
+      }else{
+        toyaDist=Math.max(0,Math.min(toyaTotal,nd));
+      }
+    }
+  }else if(toyaState==='dwell'){
+    // 停車ボタンで止めているあいだは、出発時刻も遅らせる
+    toyaDwellUntil+=dt*1000;
+  }
+  toyaPlaceTrain(dt);
+  toyaUpdateSmoke(now,dt);
+  toyaUpdateAudio(dt); // 走行音・汽笛の更新（速度に連動した排気音など）
+  toyaUpdateFollowCamera(dt); // 追従ONのときカメラが汽車を追いかける
+}
 
 window.__resetAllLayers=resetAllLayers;
 window.__cloudDebug={

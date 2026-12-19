@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>地図職人 〜大田原3D〜 Ver.20261210-13</title>
+<title>地図職人 〜大田原3D〜 Ver.20261210-16</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <header id="titlebar">
     <div>
       <h1>地図職人 <span>〜大田原3D〜</span></h1>
-      <p>栃木県大田原市 オフライン3D地図・防災対応 Ver.20261210-13</p>
+      <p>栃木県大田原市 オフライン3D地図・防災対応 Ver.20261210-16</p>
     </div>
     <div id="modeBtns">
       <button id="mode3d" type="button" class="active">3D</button>
@@ -24,6 +24,38 @@
 
   <aside id="panel">
     <button type="button" id="panelHide" title="メニューを隠して地図を広く見る">✕ 隠す</button>
+    <details id="toyaDetails">
+      <summary>🚂 東野鉄道</summary>
+      <div class="body">
+        <p class="small">1918年開業・1968年廃止の東野鉄道（西那須野〜黒羽）を、3D地図の上に再現します。かわいい汽車が昔の駅に停まりながら、大田原〜黒羽のあいだを往復します。速度は3段階に変えられ、カメラが汽車を追いかけます。走行音と汽笛も鳴ります（音声ファイルなしの合成音です）。</p>
+        <div class="btnrow">
+          <button type="button" id="toyaToggle">🚂 東野鉄道モード ON</button>
+        </div>
+        <div id="toyaControls" hidden>
+          <div class="btnrow">
+            <button type="button" id="toyaPrev">◀ 戻る</button>
+            <button type="button" id="toyaStop">■ 停車</button>
+            <button type="button" id="toyaNext">次の駅へ ▶</button>
+          </div>
+          <div class="btnrow" id="toyaSpeedRow">
+            <span class="small">速度：</span>
+            <button type="button" id="toyaSpeedSlow">ゆっくり</button>
+            <button type="button" id="toyaSpeedNormal" class="active">ふつう</button>
+            <button type="button" id="toyaSpeedFast">はやい</button>
+          </div>
+          <div class="btnrow">
+            <button type="button" id="toyaFollow" class="active">📷 汽車を追う：ON</button>
+          </div>
+          <div class="btnrow">
+            <button type="button" id="toyaWhistle">📯 汽笛</button>
+            <button type="button" id="toyaSound" class="active">🔊 音：ON</button>
+          </div>
+          <div id="toyaStatus" class="small">大田原駅を出発します。</div>
+          <div id="toyaStationInfo" class="small"></div>
+        </div>
+        <p class="small">駅の位置：大田原駅・黒羽駅は文献の座標どおりです。中田原・金丸原・白旗城址前の3駅は、文献に正確な位置が残っていないため、大田原〜黒羽間の線路距離の割合で補間した概略位置です。</p>
+      </div>
+    </details>
     <details>
       <summary>災害情報レイヤー</summary>
       <div class="body">
@@ -513,7 +545,7 @@
   <div id="status"></div>
   <footer id="credit">
     <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
-    <span>2026年12月10日</span>
+    <span>2026年12月19日</span>
     <span>出典：国土地理院・OpenStreetMap・国土交通省（加工して作成）</span>
     <span class="warn">避難判断は自治体の公式情報に従ってください</span>
   </footer>
