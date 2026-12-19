@@ -44,13 +44,22 @@
   合成で全面作り直し（和音パッド・オクターブベース・ドラム・
   メロディ＋リバーブ／ディレイ。ビープ音ではなく楽曲として鳴る）。
   効果音も角を丸めて聞きやすくした。
+  Ver.20261219.2.07（2026-12-19）… Web Audio合成のエンジン音・
+  ブレーキ音・ドリフト時のタイヤ音を追加。エンジン音は回転数
+  （最大12000rpm）とアクセル開度に連動し、シフト時の回転落ちも
+  音に反映される。ブレーキ音は速度とブレーキの強さに連動する。
+  Ver.20261219.2.08（2026-12-19）… ドリフト時のタイヤのスキール音
+  （滑る音）を強化。滑り量（通常ドリフト／慣性ドリフト／スピン）と
+  速度に連動して音程と音量が変わり、溝落とし中はグリップが
+  増す分だけ控えめになる。エンジン音・ブレーキ音・BGMとの
+  バランスも調整した。
 ====================================================================
 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>キンコン峠ドリフト Ver.20261219.2.06</title>
+<title>キンコン峠ドリフト Ver.20261219.2.08</title>
 <style>
   html, body { margin:0; padding:0; }
   body { background:radial-gradient(1200px 600px at 50% -10%,#24344d 0%,#14181e 55%,#0a0d12 100%); color:#e8ecf1; font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
@@ -91,7 +100,7 @@
 <div id="wrap">
   <header>
     <h1>🏔️ キンコン峠ドリフト 🌙</h1>
-    <span class="ver">Ver.20261219.2.06 / Snow Moon</span>
+    <span class="ver">Ver.20261219.2.08 / Snow Moon</span>
     <span class="sp">
       <button class="small" id="viewBtn">🚗 車両視点</button>
       <button class="small" id="muteBtn">🔊 音ON</button>
@@ -125,7 +134,7 @@
   車内は右ハンドルで、紙コップは中央のセンターコンソールに置いてあります。急なハンドル・加減速で水が揺れてこぼれます。こぼさずゴールでボーナス！<br>
   コーナーで速度を出してハンドルを切るとドリフト！ 長く流すほどドリフト点が増えますが、流し過ぎると速度が落ちます（DRIFT表示が赤くなったら警告。カウンターで立て直せます）。路肩は減速、ガードレールに当たると大きく減速。一般車も走っているので追い越しボーナスを狙おう。<br>
   ゴールすると結果パネルが大きく表示されます（タイム・称号・区間タイム・歴代ランキング10位まで。今回の順位が光ります）。歴代タイムレコードはこの端末に記憶されます。<br>
-  ※100km/hを超えると懐かしの速度警報「キンコン♪」が鳴ります。BGMは音楽ファイルなしで、その場で合成して演奏しています（右上の音ON／OFFで切替）。</div>
+  ※100km/hを超えると懐かしの速度警報「キンコン♪」が鳴ります。BGM・エンジン音・ブレーキ音・ドリフト時のタイヤのスキール音は音楽ファイルなしで、その場で合成しています。エンジン音はアクセルと回転数に連動します（右上の音ON／OFFで切替）。</div>
 </div>
 
 <script>
@@ -190,6 +199,7 @@ function audioInit(){
       noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
       var nd = noiseBuf.getChannelData(0);
       for(var n2 = 0; n2 < nd.length; n2++) nd[n2] = Math.random() * 2 - 1;
+      vehicleAudioInit();
     }
   }
   if(AC && AC.state === "suspended") AC.resume();
@@ -222,6 +232,217 @@ function chime(hi){
   beep(f0, 0.22, "sine", 0.055);
   beep(f0 * 2, 0.12, "sine", 0.016);
   beep(f0 * 3, 0.06, "sine", 0.006);
+}
+
+/* ===== 車両音：エンジン／ブレーキ／タイヤ（Web Audio合成） =====
+   エンジンは4気筒4ストロークの点火周波数（回転数÷30 Hz）を基音に、
+   サブ・倍音・吸排気ノイズを重ねる。回転数で音程と音色（フィルター
+   開度・高次倍音）、アクセル開度で音量と迫力が変わる。タコメーター
+   と同じ rpmVis を使うので、シフト時の回転落ちもそのまま音に出る。
+   ブレーキは摩擦ノイズ＋速度で変わるスキール、ドリフト時はタイヤの
+   擦過ノイズを重ねる。常駐ノードのパラメーターだけを30msごとに
+   なめらかに動かすので、クリックノイズやノードの増殖はない。 */
+var engNodes = null, engTimer = null;
+var engState = { rpm: 1.4, freq: 0, throttle: 0, engineGain: 0,
+                 brakeGain: 0, tireGain: 0, brakeFreq: 0, tireFreq: 0,
+                 squealGain: 0, squealFreq: 0, slip: 0 };
+function vehicleAudioInit(){
+  if(engNodes || !AC || !noiseBuf) return;
+  /* --- エンジン --- */
+  var engBus = AC.createGain(); engBus.gain.value = 0; engBus.connect(sfxBus);
+  var shaper = AC.createWaveShaper();
+  var curve = new Float32Array(257);
+  for(var i = 0; i < 257; i++){
+    var x = i / 128 - 1;
+    curve[i] = Math.tanh(1.7 * x) / Math.tanh(1.7);
+  }
+  shaper.curve = curve; shaper.oversample = "2x";
+  shaper.connect(engBus);
+  var engFilter = AC.createBiquadFilter();
+  engFilter.type = "lowpass"; engFilter.frequency.value = 700; engFilter.Q.value = 1.1;
+  engFilter.connect(shaper);
+  var partials = [
+    { type: "sawtooth", mult: 0.5, gain: 0.50, detune: 0 },   /* サブ */
+    { type: "sawtooth", mult: 1.0, gain: 0.46, detune: 0 },   /* 点火基音 */
+    { type: "sawtooth", mult: 1.0, gain: 0.22, detune: 7 },   /* 厚み */
+    { type: "square",   mult: 2.0, gain: 0.16, detune: 0 },   /* 2倍音 */
+    { type: "triangle", mult: 3.0, gain: 0.07, detune: 0 },   /* 3倍音 */
+    { type: "sawtooth", mult: 4.0, gain: 0.030, detune: 0 }   /* 4倍音 */
+  ];
+  var oscs = partials.map(function(pt){
+    var o = AC.createOscillator(); o.type = pt.type; o.detune.value = pt.detune;
+    o.frequency.value = 47 * pt.mult;
+    var g = AC.createGain(); g.gain.value = pt.gain;
+    o.connect(g); g.connect(engFilter); o.start();
+    return { osc: o, gain: g, mult: pt.mult, base: pt.gain };
+  });
+  /* 吸排気ノイズ */
+  var engNoise = AC.createBufferSource(); engNoise.buffer = noiseBuf; engNoise.loop = true;
+  var engNoiseBp = AC.createBiquadFilter();
+  engNoiseBp.type = "bandpass"; engNoiseBp.frequency.value = 650; engNoiseBp.Q.value = 0.65;
+  var engNoiseGain = AC.createGain(); engNoiseGain.gain.value = 0.012;
+  engNoise.connect(engNoiseBp); engNoiseBp.connect(engNoiseGain);
+  engNoiseGain.connect(engFilter); engNoise.start();
+  /* --- ブレーキ（摩擦ノイズ＋スキール） --- */
+  var brakeBus = AC.createGain(); brakeBus.gain.value = 0; brakeBus.connect(sfxBus);
+  var brakeNoise = AC.createBufferSource(); brakeNoise.buffer = noiseBuf; brakeNoise.loop = true;
+  brakeNoise.playbackRate.value = 0.83;
+  var brakeBp = AC.createBiquadFilter();
+  brakeBp.type = "bandpass"; brakeBp.frequency.value = 3200; brakeBp.Q.value = 6.5;
+  var brakeNoiseGain = AC.createGain(); brakeNoiseGain.gain.value = 0.55;
+  brakeNoise.connect(brakeBp); brakeBp.connect(brakeNoiseGain);
+  brakeNoiseGain.connect(brakeBus); brakeNoise.start();
+  var fricNoise = AC.createBufferSource(); fricNoise.buffer = noiseBuf; fricNoise.loop = true;
+  fricNoise.playbackRate.value = 0.61;
+  var fricBp = AC.createBiquadFilter();
+  fricBp.type = "bandpass"; fricBp.frequency.value = 780; fricBp.Q.value = 0.8;
+  var fricGain = AC.createGain(); fricGain.gain.value = 0.42;
+  fricNoise.connect(fricBp); fricBp.connect(fricGain);
+  fricGain.connect(brakeBus); fricNoise.start();
+  var squeal = AC.createOscillator(); squeal.type = "sine"; squeal.frequency.value = 2350;
+  var squealGain = AC.createGain(); squealGain.gain.value = 0.10;
+  squeal.connect(squealGain); squealGain.connect(brakeBus); squeal.start();
+  /* --- タイヤ（ドリフト時のスキール音＝滑る音） ---
+     実物のスキール音は、狭い帯域の擦過ノイズに、はっきりした
+     基音と倍音が重なった音。ノイズだけでは「サー」という音に
+     なってしまうので、滑り量・速度で音程が変わる基音（三角波）
+     と2倍音・わずかにずらした副基音を重ねて「キーッ」という
+     滑る音にする。音量は tireBus（ノイズ）と squealBus（基音系）
+     を別々に滑り量へ連動させる。 */
+  var tireBus = AC.createGain(); tireBus.gain.value = 0; tireBus.connect(sfxBus);
+  var tireNoise = AC.createBufferSource(); tireNoise.buffer = noiseBuf; tireNoise.loop = true;
+  tireNoise.playbackRate.value = 1.17;
+  var tireBp = AC.createBiquadFilter();
+  tireBp.type = "bandpass"; tireBp.frequency.value = 1150; tireBp.Q.value = 2.3;
+  var tireNoiseGain = AC.createGain(); tireNoiseGain.gain.value = 0.95;
+  tireNoise.connect(tireBp); tireBp.connect(tireNoiseGain);
+  tireNoiseGain.connect(tireBus); tireNoise.start();
+  var tireHi = AC.createBufferSource(); tireHi.buffer = noiseBuf; tireHi.loop = true;
+  tireHi.playbackRate.value = 1.43;
+  var tireHp = AC.createBiquadFilter(); tireHp.type = "highpass"; tireHp.frequency.value = 3000;
+  var tireHiGain = AC.createGain(); tireHiGain.gain.value = 0.20;
+  tireHi.connect(tireHp); tireHp.connect(tireHiGain);
+  tireHiGain.connect(tireBus); tireHi.start();
+  var squealBus = AC.createGain(); squealBus.gain.value = 0; squealBus.connect(sfxBus);
+  var squealParts = [
+    { type: "triangle", mult: 1.0,  gain: 0.62, detune: 0 },   /* 基音 */
+    { type: "sine",     mult: 1.0,  gain: 0.30, detune: 14 },  /* 副基音（うなり） */
+    { type: "sine",     mult: 2.0,  gain: 0.26, detune: -6 },  /* 2倍音 */
+    { type: "sine",     mult: 3.01, gain: 0.08, detune: 0 }    /* 3倍音（弱く） */
+  ];
+  var squealOscs = squealParts.map(function(pt){
+    var o = AC.createOscillator(); o.type = pt.type; o.detune.value = pt.detune;
+    o.frequency.value = 1050 * pt.mult;
+    var g = AC.createGain(); g.gain.value = pt.gain;
+    o.connect(g); g.connect(squealBus); o.start();
+    return { osc: o, mult: pt.mult };
+  });
+
+  engNodes = { engBus: engBus, engFilter: engFilter, oscs: oscs,
+               engNoiseBp: engNoiseBp, engNoiseGain: engNoiseGain,
+               brakeBus: brakeBus, brakeBp: brakeBp, squeal: squeal,
+               tireBus: tireBus, tireBp: tireBp,
+               squealBus: squealBus, squealOscs: squealOscs };
+  if(!engTimer) engTimer = setInterval(vehicleAudioUpdate, 30);
+  vehicleAudioUpdate();
+}
+function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+function vehicleAudioUpdate(){
+  if(!AC || !engNodes) return;
+  var t = AC.currentTime;
+  var st = (typeof state !== "undefined") ? state : "title";
+  var isPaused = (typeof paused !== "undefined") && paused;
+  var throttleIn = (typeof lastAccel !== "undefined" && lastAccel) ? 1 : 0;
+  var brakeIn = (typeof lastBrake !== "undefined" && lastBrake) ? 1 : 0;
+  /* アクセル開度はなめらかに追従（踏み込み・戻しの自然さ） */
+  engState.throttle += (throttleIn - engState.throttle) * (throttleIn ? 0.45 : 0.30);
+  if(Math.abs(engState.throttle - throttleIn) < 0.01) engState.throttle = throttleIn;
+  var throttle = engState.throttle;
+  var kmhNow = (typeof speed !== "undefined" && typeof MAX_SPEED !== "undefined")
+    ? speed / MAX_SPEED * 186 : 0;
+  var rpm = (typeof rpmVis !== "undefined") ? rpmVis : 1.4;
+  if(st === "goal") /* ゴール後は速度に合わせて回転が落ちていく */
+    rpm = Math.max(1.4, Math.min(rpm, 1.4 + clamp01(kmhNow / 186) * 7.5));
+  if(typeof spinT !== "undefined" && spinT > 0 && !throttleIn)
+    rpm = Math.min(rpm, 2.6); /* スピン中はアクセルを抜くと回転が落ちる */
+  rpm = Math.max(1.1, Math.min(12, rpm));
+  var rpmNorm = clamp01((rpm - 1.4) / 10.5);
+  var freq = rpm * 1000 / 30; /* 4気筒4ストロークの点火周波数 */
+  var audible = !muted && !isPaused && st !== "title";
+  var engineGain = 0;
+  if(audible){
+    engineGain = 0.020 + throttle * 0.062 + rpmNorm * (0.018 + throttle * 0.030);
+    if(st === "count") engineGain = 0.024 + throttle * 0.070;
+    if(st === "goal") engineGain *= 0.55;
+    engineGain = Math.min(0.125, engineGain);
+  }
+  /* ブレーキ：ペダルの踏み込み（brakeVis）と速度で強さ・音程が変わる */
+  var brakeAmt = 0, brakeFreq = 2400 + kmhNow * 11;
+  if(audible && st === "run" && brakeIn){
+    var pedal = (typeof brakeVis !== "undefined") ? Math.max(0.35, brakeVis) : 1;
+    brakeAmt = pedal * clamp01((kmhNow - 6) / 65) * (0.35 + 0.65 * clamp01(kmhNow / 145));
+  }
+  var brakeGain = Math.min(0.105, brakeAmt * 0.105);
+  /* タイヤのスキール音：滑り量×速度で音程・音量が変わる。
+     滑り量は 通常ドリフト＜スピン＜慣性ドリフト の順に大きく、
+     流し続けて限界に近づく（driftStress）とさらに強くなる。
+     溝落とし中はグリップが増す分だけ控えめになる。 */
+  var isDrift = (typeof drifting !== "undefined" && drifting);
+  var isInertia = (typeof inertiaT !== "undefined" && inertiaT > 0);
+  var isSpin = (typeof spinT !== "undefined" && spinT > 0);
+  var slip = 0;
+  if(isDrift)
+    slip = 0.55 + clamp01((typeof driftStress !== "undefined" ? driftStress : 0) / 1.3) * 0.35;
+  if(isSpin) slip = Math.max(slip, 0.85);
+  if(isInertia) slip = Math.max(slip, 1.0);
+  if(slip > 0 && typeof gutterOn !== "undefined" && gutterOn && !isInertia)
+    slip *= 0.45;
+  var speedAmt = clamp01((kmhNow - 32) / 78);
+  var tireAmt = 0, squealFreq = 0, squealGain = 0;
+  if(audible && st === "run" && slip > 0){
+    tireAmt = slip * (0.35 + 0.65 * speedAmt);
+    /* 基音は約820〜1500Hz。滑り量と速度で上がり、わずかに揺れる */
+    squealFreq = 820 + slip * 430 + kmhNow * 1.35 +
+                 Math.sin(t * 13.7) * 26 * slip + Math.sin(t * 31.3) * 9 * slip;
+    squealGain = Math.min(0.060, tireAmt * 0.060);
+  }
+  var tireFreq = squealFreq > 0 ? squealFreq * 0.96 : 850 + kmhNow * 4.5;
+  var tireGain = Math.min(0.130, tireAmt * 0.130);
+
+  engNodes.oscs.forEach(function(o, idx){
+    o.osc.frequency.setTargetAtTime(Math.max(24, freq * o.mult), t, 0.040);
+    var bright = (idx >= 4) ? (0.45 + throttle * 0.9 + rpmNorm * 0.7) : 1;
+    o.gain.gain.setTargetAtTime(o.base * bright, t, 0.07);
+  });
+  engNodes.engFilter.frequency.setTargetAtTime(
+    480 + rpmNorm * 2500 + throttle * 2100, t, 0.06);
+  engNodes.engNoiseBp.frequency.setTargetAtTime(
+    520 + rpm * 95 + throttle * 650, t, 0.06);
+  engNodes.engNoiseGain.gain.setTargetAtTime(
+    0.010 + throttle * 0.045 + rpmNorm * 0.022, t, 0.06);
+  engNodes.engBus.gain.setTargetAtTime(engineGain, t, 0.055);
+  engNodes.brakeBp.frequency.setTargetAtTime(brakeFreq, t, 0.05);
+  engNodes.squeal.frequency.setTargetAtTime(
+    brakeFreq * 0.72 + Math.sin(t * 23) * 55, t, 0.05);
+  engNodes.brakeBus.gain.setTargetAtTime(brakeGain, t, 0.045);
+  engNodes.tireBp.frequency.setTargetAtTime(tireFreq, t, 0.045);
+  /* 立ち上がりは速く、収まりは少しゆっくりにして滑り始めを際立たせる */
+  engNodes.tireBus.gain.setTargetAtTime(
+    tireGain, t, tireGain > engState.tireGain ? 0.030 : 0.085);
+  if(squealFreq > 0){
+    engNodes.squealOscs.forEach(function(o){
+      o.osc.frequency.setTargetAtTime(squealFreq * o.mult, t, 0.040);
+    });
+  }
+  engNodes.squealBus.gain.setTargetAtTime(
+    squealGain, t, squealGain > engState.squealGain ? 0.028 : 0.080);
+
+  engState.rpm = rpm; engState.freq = freq;
+  engState.engineGain = engineGain; engState.brakeGain = brakeGain;
+  engState.tireGain = tireGain; engState.brakeFreq = brakeFreq;
+  engState.tireFreq = tireFreq;
+  engState.squealGain = squealGain; engState.squealFreq = squealFreq;
+  engState.slip = slip;
 }
 /* ===== BGM：ユーロビート風の楽曲を合成演奏（8小節ループ） =====
    コード進行 Am→F→C→G→Am→F→Dm→E（Aマイナー）。 */
@@ -384,7 +605,7 @@ function bgmStart(){
     if(typeof paused !== "undefined" && paused){ bgmNextT = AC.currentTime + 0.06; return; }
     /* 状態に合わせてBGM全体の音量をなめらかに調整（効果音を邪魔しない） */
     if(bgmBus){
-      var target = (typeof state !== "undefined" && state === "run") ? 0.82 : 0.62;
+      var target = (typeof state !== "undefined" && state === "run") ? 0.68 : 0.62;
       bgmBus.gain.setTargetAtTime(target, AC.currentTime, 0.4);
     }
     while(bgmNextT < AC.currentTime + 0.14){
@@ -405,7 +626,12 @@ function audioInfo(){
   }
   return { ctxState: AC ? AC.state : "none", muted: muted,
            bgmPlaying: !!bgmTimer, bgmStep: bgmStep, bgmNotes: bgmNotes,
-           rms: rms };
+           rms: rms, engineRpm: engState.rpm, engineFreq: engState.freq,
+           throttle: engState.throttle, engineGain: engState.engineGain,
+           brakeGain: engState.brakeGain, tireGain: engState.tireGain,
+           brakeFreq: engState.brakeFreq, tireFreq: engState.tireFreq,
+           squealGain: engState.squealGain, squealFreq: engState.squealFreq,
+           slip: engState.slip };
 }
 
 /* ===== コース（セグメント列） ===== */
@@ -593,22 +819,29 @@ function refreshInfo(){
 
 /* ===== 更新 ===== */
 var keys = {};
-var lastAccel = false;
+var lastAccel = false, lastBrake = false;
 /* ===== 走行の更新：速度・ハンドル・コースとの位置関係と判定 ===== */
 function update(dt){
   stateT += dt;
   if(state === "title"){
+    lastAccel = false; lastBrake = false;
     position += dt * 2600;
     if(position > trackLength - PLAYER_Z - SEG_LEN * 20) position = 0;
     return;
   }
   if(state === "goal"){
+    lastAccel = false; lastBrake = false;
     speed = Math.max(0, speed - MAX_SPEED * dt * 0.35);
     position += speed * dt;
     if(shake > 0) shake = Math.max(0, shake - dt * 22);
     return;
   }
   if(state === "count"){
+    lastAccel = !!(PAD.a || keys["KeyZ"]);
+    lastBrake = !!(PAD.b || PAD.down || keys["KeyX"] || keys["ArrowDown"]);
+    var revTarget = lastAccel ? 8.6 : 1.4; /* 発車前にアクセルで空ぶかしできる */
+    var revStep = dt * (lastAccel ? 9.0 : 6.0);
+    rpmVis += Math.max(-revStep, Math.min(revStep, revTarget - rpmVis));
     if(countBeeps < 3 && stateT >= countBeeps){ beep(440, 0.12, "square", 0.05); countBeeps++; }
     if(stateT >= 3){
       state = "run"; stateT = 0;
@@ -621,6 +854,8 @@ function update(dt){
   if(spinT > 0){
     /* 大きく傾く演出はなし：減速しながら、カウンターで早く立て直せる */
     var cSteer = ((PAD.left || keys["ArrowLeft"]) ? -1 : 0) + ((PAD.right || keys["ArrowRight"]) ? 1 : 0);
+    lastAccel = !!(PAD.a || keys["KeyZ"]);
+    lastBrake = !!(PAD.b || PAD.down || keys["KeyX"] || keys["ArrowDown"]);
     spinT -= dt * (cSteer === -spinDir ? 2.4 : 1);
     speed = Math.max(0, speed - MAX_SPEED * dt * 0.60);
     position += speed * dt;
@@ -636,7 +871,7 @@ function update(dt){
   var steer = ((PAD.left || keys["ArrowLeft"]) ? -1 : 0) + ((PAD.right || keys["ArrowRight"]) ? 1 : 0);
   var accelIn = !!(PAD.a || keys["KeyZ"]);
   var brakeIn = !!(PAD.b || PAD.down || keys["KeyX"] || keys["ArrowDown"]);
-  lastAccel = accelIn;
+  lastAccel = accelIn; lastBrake = brakeIn;
   steerVis += (steer - steerVis) * Math.min(1, dt * 10);
   /* 慣性ドリフト判定：逆切りからの切り返し、またはブレーキを踏みながらの切り込み */
   if(steer !== 0){
@@ -648,8 +883,7 @@ function update(dt){
   prevBrake = brakeIn;
   if(inertiaT <= 0 && kmh() > 78 && Math.abs(playerSeg.curve) >= 2 && steer !== 0 &&
      Math.sign(steer) === Math.sign(playerSeg.curve) && (steerFlipT > 0 || brakeTap)){
-    inertiaT = 1.25;
-    beep(500, 0.35, "sawtooth", 0.04, 0, 1100);
+    inertiaT = 1.25; /* 発動はタイヤのスキール音で分かる */
   }
   if(inertiaT > 0) inertiaT -= dt;
   /* 溝落とし：カーブ内側の側溝（|playerX| 1.0〜1.32）にタイヤを落とす */
@@ -661,8 +895,6 @@ function update(dt){
     driftScore += dt * 26;
     playerX += (innerSide * 1.16 - playerX) * Math.min(1, dt * 3.2); /* タイヤが溝に引っ掛かる */
     if(steer !== -innerSide && Math.abs(playerX) > 1.30) playerX = innerSide * 1.30;
-    if(gutterT > 0.9 && Math.random() < dt * 0.7)
-    if(Math.random() < dt * 10) beep(1500 + Math.random() * 700, 0.04, "square", 0.014);
   } else gutterT = 0;
   var dx = dt * 2.1 * speedPct * (gutterOn ? 1.45 : 1) * (inertiaT > 0 ? 1.3 : 1);
   if(steer) playerX += dx * steer;
@@ -675,7 +907,6 @@ function update(dt){
     driftTime += dt;
     driftScore += dt * kmh() * 0.9 * (inertiaT > 0 ? 1.5 : 1);
     driftStress += dt * (kmh() / 65);
-    if(Math.random() < dt * 6) beep(900 + Math.random() * 500, 0.05, "sawtooth", 0.012);
     if(driftStress > 1.3){
       spinT = SPIN_DUR; spins++; driftStress = 0; shake = 8;
       spinDir = Math.sign(playerSeg.curve) || Math.sign(steer) || 1;
