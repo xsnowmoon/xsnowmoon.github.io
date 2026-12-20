@@ -29,6 +29,7 @@
     background: var(--bg);
     min-height: 100vh;
   }
+  html, body { overflow-x: clip; } /* 横にはみ出す内容があっても、画面の幅を広げない（画面より広くなると、画面の真ん中に出す枠が右にズレるため） */
   /* スマホ縦画面が基準。広い画面では幅を絞って中央寄せ */
   .wrap { max-width: 560px; margin: 0 auto; padding: 8px 10px 24px; }
   /* ヘッダーは小さい文字の1行バー（タイトル・％方式切替・☰を同じ行に収める） */
@@ -87,7 +88,8 @@
   .expr { font-size: 27px; text-align: right; word-break: break-all; line-height: 1.3; min-height: 36px; }
   .expr .ph { color: var(--ph); }
   .preview { text-align: right; color: var(--res); font-size: 19px; min-height: 24px; word-break: break-all; }
-  .msg { color: var(--err); font-size: 13px; min-height: 18px; margin: 6px 2px 0; }
+  .msg { color: var(--err); font-size: 15px; min-height: 20px; margin: 6px 2px 0; }
+  #noteMsg:empty { display: none; } /* 表計算の連絡欄：空の時は高さゼロにする（合計バーとボタンの行の間の無駄な空間を無くすため） */
   .msg.ok { color: var(--ok); }
 
   /* 履歴 */
@@ -101,13 +103,14 @@
 
   /* ===== キーパッド（親指基準・大きめ） ===== */
   .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-  .key { min-height: 50px; font-size: 20px; border-radius: 10px; border: 1px solid var(--keybd);
+  .key { min-height: 44px; font-size: 20px; border-radius: 10px; border: 1px solid var(--keybd);
     background: var(--panel); color: var(--ink); cursor: pointer; font-family: inherit;
     box-shadow: 0 1px 2px var(--shadow);
     touch-action: manipulation; padding: 4px 1px; line-height: 1.1; }
   .key:active { background: var(--press); }
   .key.op { background: var(--op); }
-  .key.fn { background: var(--fn); font-size: 15px; }
+  .key.fn { background: var(--fn); font-size: 20px; } /* 機能キー（⌫・√・←・→など）も数字キーや％キーと同じ大きさにする */
+  .key.big { font-size: 28px; } /* −・↵・＋は文字そのものが小さい形なので、見た目をほかのキーにそろえるために大きめにする */
   .key.eq { background: var(--eq); color: var(--eqink); font-weight: 700; }
   .key.danger { color: var(--err); }
   .key.off { opacity: .35; }
@@ -123,33 +126,73 @@
   .brow .bl { font-size: 12px; color: var(--sub); letter-spacing: .1em; flex: 0 0 38px; }
   .brow .bv { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px;
     word-break: break-all; text-align: right; }
-  .bitsCap { font-size: 12px; color: var(--faint); margin: 10px 2px 4px; }
   .bits { display: grid; gap: 3px; }
   .bit { padding: 7px 0; text-align: center; font-size: 13px; border-radius: 6px; cursor: pointer;
     border: 1px solid var(--keybd); background: var(--panel); color: var(--sub);
     font-family: ui-monospace, monospace; touch-action: manipulation; }
   .bit.on { background: var(--sel); color: var(--selink); border-color: var(--sel); }
 
-  /* ===== ノート式 ===== */
-  .nline { display: flex; gap: 6px; align-items: flex-start; padding: 7px 0;
-    border-bottom: 1px solid var(--line); }
-  .nno { width: 22px; text-align: right; color: var(--err); font-size: 14px; padding-top: 12px; flex: 0 0 22px; }
-  .nline input { flex: 1; min-width: 0; padding: 10px; font-size: 17px; border-radius: 9px;
-    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink); outline: none; }
-  .nline input:focus { border-color: var(--accent); }
-  .nres { min-width: 84px; max-width: 40%; text-align: right; color: var(--res); font-size: 16px;
-    padding-top: 11px; word-break: break-all; }
+  /* ===== 表計算式 ===== */
+  /* 行は枠のない表にする。行番号は赤字の薄い灰の帯、式は枠なし、結果は縦線で区切った右の列 */
+  .nline { display: flex; gap: 0; align-items: stretch; padding: 0;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .nno { width: 30px; text-align: center; color: var(--err); font-size: 17px; padding: 6px 0; flex: 0 0 30px; background: var(--onbg); }
+  .nline textarea { flex: 1; min-width: 0; padding: 6px 10px; font-size: 17px; border: none; border-radius: 0;
+    background: transparent; color: var(--ink); outline: none; resize: none; overflow: hidden;
+    line-height: 1.35; font-family: inherit; }
+  .nline textarea:focus { background: var(--onbg); } /* 入力中の行だけ薄く色を付ける */
+  .nres { min-width: 92px; max-width: 42%; text-align: right; color: var(--res); font-size: 16px;
+    padding: 6px 8px 6px 6px; word-break: break-all; }
   .nres.err { color: var(--err); font-size: 13px; }
-  .ndel { flex: 0 0 40px; min-height: 44px; border-radius: 9px; border: 1px solid var(--keybd);
-    background: var(--panel); color: var(--err); font-size: 16px; cursor: pointer; touch-action: manipulation; }
-  .noteTotal { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 4px 4px; font-size: 17px; }
-  .noteTotal b { color: var(--res); font-size: 21px; }
-  /* ノートはフィットレイアウト（行リストだけが枠の中でスクロールし、合計とキーパッドは下に固定） */
-  body.fit #noteScroll { flex: 1; min-height: 0; overflow-y: auto; }
-  /* ノート用キーパッド（CalcNote風 6列×4段。右3列が演算・編集系） */
+  .ndel { flex: 0 0 36px; min-height: 32px; border: none; border-radius: 0;
+    background: transparent; color: var(--err); font-size: 16px; cursor: pointer; touch-action: manipulation; }
+  .noteTotal { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 16px; cursor: pointer; background: var(--onbg); border-top: 2px solid var(--line); } /* 合計バー：予算・合計・あと/オーバーを1行に並べる。タップすると合計をメモリーに記憶する */
+  .noteTotal:active { opacity: 0.6; }
+  .ntBudget { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
+  .ntBudget input { width: 96px; flex: 0 1 96px; min-width: 80px; font-size: 1em; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; } /* 予算の欄の文字も合計バーと同じ大きさで変わるようにする（合計バーが入らない時に文字を小さくする時に一緒に小さくなる） */
+  .ntSum { white-space: nowrap; margin-left: auto; }
+  .ntSum b { color: var(--res); font-size: 1.125em; } /* 合計の値も合計バーと同じ大きさで変わるようにする（合計バーが入らない時に文字を小さくする時に一緒に小さくなる） */
+  .ntDiff { white-space: nowrap; font-size: 16px; }
+  .ntDiff.ok { color: var(--ok); }
+  .ntDiff.over { color: var(--err); }
+  /* 合計バーの下の税関係の表示（左端の「⇄ 切替」をタップすると合計と個別が切り替わる。値は省略表示にしない。文字は合計バーと同じ大きさ） */
+  .noteTax { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 16px; background: var(--onbg); border-top: 1px solid var(--line); }
+  .txLeft { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; cursor: pointer; } /* 左端の切り替え部分（「⇄ 切替」と名前）。ここだけタップで切り替わる */
+  .txLeft:active { opacity: 0.6; }
+  .txTogMark { color: var(--faint); font-size: 14px; white-space: nowrap; } /* 「⇄ 切替」の短い目印 */
+  .txGrp { color: var(--faint); font-weight: bold; white-space: nowrap; }
+  .txCell { flex: 1 1 0; display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; min-width: 0; }
+  .txLab { color: var(--faint); flex: 0 0 auto; }
+  .txVal { color: var(--res); font-weight: bold; text-align: right; white-space: nowrap; min-width: 0; } /* 省略表示（…）はしない。入らない時は文字を小さくする */
+  /* 税関係の表示が入らない時（値が非常に大きい時）は、税込と税抜を別々の行に出す（折り返しても右端で切れないようにする。値の文字はその行の中で折り返す） */
+  .noteTax.twrap { flex-wrap: wrap; }
+  .noteTax.twrap .txCell { flex: 1 1 100%; }
+  .noteTax.twrap .txVal { white-space: normal; word-break: break-all; }
+  /* メモリースロット M1〜M4（表計算の式と合計を4つまで記憶する） */
+  .slotList { margin: 8px 0; }
+  .slotLine { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .slotLine.cur { background: var(--onbg); } /* 最後に使ったスロット */
+  .slotName { flex: 0 0 30px; font-size: 14px; font-weight: bold; text-align: center; }
+  .slotBtn { flex: 0 0 44px; min-height: 40px; font-size: 18px; border-radius: 9px; border: 1px solid var(--keybd); background: var(--panel); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  .slotBtn:disabled { opacity: 0.35; cursor: default; }
+  .slotVal { flex: 1; min-width: 0; text-align: right; font-size: 17px; font-weight: bold; color: var(--res); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slotVal.empty { color: var(--faint); font-weight: normal; }
+  /* 基本・関数でメモリーの合計を呼び出すボタン（M1〜M4） */
+  .slotRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .slot { padding: 9px 2px; font-size: 13px; font-weight: bold; border-radius: 9px; border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink); cursor: pointer; min-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot.cur { border-color: var(--accent); background: var(--onbg); } /* 最後に使ったスロット */
+  .slot:disabled { opacity: 0.45; cursor: default; }
+  /* 表計算はフィットレイアウト（行が少ない時は行リストの高さを行の内容に合わせ、合計とキーパッドは行のすぐ下にくっつける。行が増えて入りきらなくなったら行リストだけが枠の中でスクロールし、合計とキーパッドは下に見えたままにする） */
+  body.fit #noteScroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  #pane-note .noteTotal, #pane-note .noteTax, #pane-note .btnRow, #pane-note .npad { flex-shrink: 0; } /* 合計バー・税関係の表示・ボタンの行・キーパッドは縮まない（行リストだけが縮んでスクロールする） */
+  /* 表計算用キーパッド（6列×4段。右端1列が四則演算） */
   .npad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
-  .npad .key { min-height: 54px; min-width: 0; position: relative; }
+  .npad .key { min-height: 44px; min-width: 0; position: relative; }
   .npad .key .nsub { position: absolute; top: 2px; left: 0; right: 0; text-align: center;
+    font-size: 10px; font-weight: 400; color: var(--sub); pointer-events: none; }
+  /* 基本キーパッドの C キーも、長押しの CA を小さく表示する */
+  .bgrid .key { position: relative; }
+  .bgrid .key .nsub { position: absolute; top: 2px; left: 0; right: 0; text-align: center;
     font-size: 10px; font-weight: 400; color: var(--sub); pointer-events: none; }
   /* 換算: 項目のまとまりに薄い背景色を付けて区切りを見せる（テーマ色から導く薄さに留める） */
   .grp { background: var(--onbg); border: 1px solid var(--line); border-radius: 12px;
@@ -159,6 +202,11 @@
   #fxRates { background: var(--onbg); border: 1px solid var(--line); border-radius: 12px;
     padding: 10px 10px 2px; }
   .btnRow { display: flex; gap: 8px; margin-top: 10px; }
+  /* 表計算のボタンの行は5つあるので、文字が2行にならないよう詰める */
+  #pane-note .btnRow { margin-top: 0; gap: 6px; } /* 表計算のボタンの行：合計バーとの間の余白を無くす */
+  #pane-note .btnRow .btn { font-size: 15px; padding: 8px 2px; white-space: nowrap; min-height: 40px; }
+  /* 「入力切替」が文字入力の時は色付きにして、どちらの入力方法か分かるようにする */
+  #noteInputTog.on { background: var(--sel); color: var(--selink); font-weight: 700; }
   .btn { flex: 1; padding: 12px; font-size: 15px; border-radius: 10px; border: 1px solid var(--keybd);
     background: var(--panel); color: var(--ink); cursor: pointer; min-height: 48px;
     font-family: inherit; touch-action: manipulation; }
@@ -188,7 +236,6 @@
   .fld input:focus, .fld select:focus { border-color: var(--accent); }
   .swapBtn { flex: 0 0 48px; min-height: 48px; border-radius: 10px; border: 1px solid var(--keybd);
     background: var(--track); color: var(--ink); font-size: 18px; cursor: pointer; touch-action: manipulation; }
-  .note { font-size: 12px; color: var(--faint); margin-top: 6px; line-height: 1.5; }
 
   /* 結果カード（試作の意匠） */
   .card { border: 1.6px dashed var(--keybd); border-radius: 12px; padding: 16px 12px 12px;
@@ -249,6 +296,57 @@
     border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
     font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
   #themeList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* ===== ヘルプ（右上の☰メニューから開く。機能別の説明） ===== */
+  #helpOverlay { position: fixed; inset: 0; z-index: 200; background: rgba(10,14,24,.5); display: none; }
+  #helpOverlay.open { display: block; }
+  #helpPanel { width: calc(100% - 24px); max-width: 560px; margin: 4vh auto 0; max-height: 90vh; max-height: 90dvh;
+    overflow-y: auto; background: var(--panel); color: var(--ink); border-radius: 14px;
+    padding: 14px 14px 18px; box-shadow: 0 14px 40px var(--mshadow); }
+  #helpClose { flex: 0 0 auto; min-width: 44px; min-height: 40px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .helpLead { font-size: 13px; color: var(--sub); margin: 4px 2px 12px; line-height: 1.6; }
+  #helpPanel details { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel); }
+  #helpPanel summary { padding: 12px; font-size: 15px; font-weight: bold; cursor: pointer; list-style: none; touch-action: manipulation; }
+  #helpPanel summary::-webkit-details-marker { display: none; }
+  #helpPanel details > div { padding: 0 12px 12px; }
+  #helpPanel p { font-size: 14px; line-height: 1.7; margin: 6px 0; }
+  #helpPanel ul { margin: 6px 0; padding-left: 20px; }
+  #helpPanel li { font-size: 14px; line-height: 1.7; margin-bottom: 4px; }
+
+  /* ===== 機能メニュー（表計算のキーパッド。画面下から出る） ===== */
+  #fnMenuOverlay { position: fixed; inset: 0; z-index: 210; background: rgba(10,14,24,.5); display: none; }
+  #fnMenuOverlay.open { display: block; }
+  #fnMenuPanel { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px;
+    background: var(--panel); color: var(--ink); border-radius: 16px 16px 0 0;
+    padding: 12px 14px 20px; box-shadow: 0 -8px 30px var(--mshadow);
+    max-height: 80vh; max-height: 80dvh; overflow-y: auto; }
+  .fnMenuHead { display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .fnMenuHead button { flex: 0 0 auto; min-width: 44px; min-height: 40px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .fnMenuSec { font-size: 14px; font-weight: 700; color: var(--link); margin: 12px 0 6px; }
+  .fnMenuGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .fnMenuGrid .key { min-height: 46px; min-width: 0; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .fnMenuGrid .key b { font-weight: 700; font-size: 16px; }
+  .fnMenuGrid .key span { font-size: 12.5px; color: var(--sub); }
+  .fnMenuList { display: flex; flex-direction: column; gap: 6px; }
+  .fnMenuList .btn { text-align: left; padding: 11px 12px; font-size: 15px; min-height: 46px; }
+  .fnMenuList .btn:disabled, .fnMenuList .btn.off { opacity: .35; } /* 使えない項目（結果の無い行での税込・税抜）は薄くして押せないことが分かるようにする */
+  .fnMenuList .btn b { font-weight: 700; }
+
+  /* ===== 全消去の確認（画面の真ん中に小さな枠で出す。間違えて押した時に行が全部消えないようにする） ===== */
+  #clearConfirmOverlay { position: fixed; inset: 0; z-index: 220; background: rgba(10,14,24,.5); display: none; align-items: center; justify-content: center; }
+  #clearConfirmOverlay.open { display: flex; }
+  #clearConfirmPanel { background: var(--panel); color: var(--ink); border-radius: 16px; padding: 18px 16px 16px; margin: auto; max-width: 340px; width: min(340px, calc(100vw - 40px)); box-shadow: 0 8px 30px var(--mshadow); text-align: center; } /* 幅を画面の幅で決めて左右の真ん中に置く（画面より広い内容があっても右にズレないようにする） */
+  #clearConfirmPanel p { font-size: 15px; line-height: 1.6; margin: 0 0 14px; }
+  #clearConfirmPanel .confirmBtns { display: flex; gap: 8px; }
+  #clearConfirmPanel .confirmBtns .btn { min-height: 46px; font-size: 16px; }
+  #clearConfirmYes { background: var(--err); color: #fff; border-color: var(--err); } /* 「消す」は赤くして目立たせる */
+  .fnMenuList .btn span { color: var(--sub); font-size: 13px; margin-left: 6px; }
   .thBtn { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px;
     border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink);
     font-size: 13.5px; cursor: pointer; min-height: 46px; font-family: inherit;
@@ -339,6 +437,7 @@
     box-shadow: 0 1px 2px var(--shadow);
     touch-action: manipulation; font-size: 15px; line-height: 1.1; padding: 3px 1px; white-space: nowrap; margin-top: 2px; }
   .sdgrid .skey2 { min-height: 50px; font-size: 21px; }
+  .skey2.big { font-size: 28px; } /* 関数電卓の＋・−も見た目をそろえるために大きめにする */
   .skey2:active { background: var(--press); }
   .skey2.op { background: var(--op); }
   .skey2.eq { background: var(--eq); color: var(--eqink); font-weight: 700; }
@@ -352,11 +451,104 @@
     background: var(--onbg); font-size: 14.5px; line-height: 1.55; word-break: break-all; }
   .statline b { color: var(--link); font-weight: 600; }
 
+  /* タブレットで増える関数キー段（スマホでは隠す。タブレット用の表示は下のメディアクエリで付ける） */
+  .tabletRow { display: none; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+  .tabletRow .key { min-height: 43px; min-width: 0; font-size: 14px; }
   @media (min-width: 700px) {
     .wrap { max-width: 600px; }
-    .key { min-height: 54px; font-size: 21px; }
+    .key { min-height: 48px; font-size: 21px; }
     .expr { font-size: 30px; }
+    .tabletRow { display: grid; }
   }
+
+  /* ===== 1.24 追加：文字・表示の設定 ===== */
+  body.ff-mincho { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Hiragino Kaku Gothic ProN", serif; }
+  body.ff-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  body.fs-s .key { font-size: 17px; }
+  body.fs-s .expr { font-size: 23px; }
+  body.fs-s .bval { font-size: 38px; }
+  body.fs-s .nline textarea { font-size: 15px; }
+  body.fs-l .key { font-size: 23px; }
+  body.fs-l .expr { font-size: 31px; }
+  body.fs-l .bval { font-size: 50px; }
+  body.fs-l .nline textarea { font-size: 19px; }
+  body.res-left .expr, body.res-left .bval, body.res-left .preview, body.res-left .subline { text-align: left; }
+  body.res-left .nres { text-align: left; }
+  body.res-left .nres .ncm { text-align: left; }
+  /* 表計算の表示切替（行番号・罫線・入力中の行の強調） */
+  #pane-note.no-num .nno { display: none; }
+  #pane-note.no-lines .nline { border-bottom: none; }
+  #pane-note.no-cur .nline textarea:focus, #pane-note.no-cur .nline input:focus { background: transparent; }
+  /* 表計算：行の入力欄は複数行に自動で折り返す（長い式も全部見える） */
+  .nline { align-items: flex-start; }
+  .nline.st { background: var(--onbg); } /* 小計の行は薄く色を付ける */
+  .nline.def .nres { color: var(--sub); } /* 変数を決める行の結果は少し薄く出す */
+  .nres .ncm { display: block; font-size: 11px; color: var(--sub); text-align: right; word-break: break-all; line-height: 1.4; }
+  /* 自分だけのボタン（基本・関数・表計算の上に並ぶ） */
+  .actRow { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .actRow:empty { display: none; }
+  .actRow .abtn { flex: 1 1 auto; padding: 9px 6px; font-size: 14px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--fn); color: var(--ink);
+    cursor: pointer; min-height: 40px; font-family: inherit; touch-action: manipulation; }
+  /* ===== 重ね表示（ファイル・関数・結果） ===== */
+  #fileOverlay, #fnOverlay, #resOverlay { position: fixed; inset: 0; z-index: 200; background: rgba(10,14,24,.5); display: none; }
+  #fileOverlay.open, #fnOverlay.open, #resOverlay.open { display: block; }
+  #filePanel, #fnPanel, #resPanel { width: calc(100% - 24px); max-width: 560px; margin: 4vh auto 0;
+    max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--panel); color: var(--ink);
+    border-radius: 14px; padding: 14px 14px 18px; box-shadow: 0 14px 40px var(--mshadow); }
+  #fileClose, #fnClose, #resClose { flex: 0 0 auto; min-width: 44px; min-height: 40px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .fline { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .fline .fname { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fline .fmeta { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .fline .fbtn { flex: 0 0 auto; min-height: 40px; padding: 6px 12px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--ink);
+    font-size: 14px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+  .fnCat { font-size: 14px; font-weight: 700; color: var(--link); margin: 12px 0 6px; }
+  .fnGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .fnGrid .btn { min-height: 44px; font-size: 14px; }
+  .fnArg label { display: block; font-size: 13px; color: var(--lab); margin: 10px 0 4px; }
+  .fnArg input, .fnArg select { width: 100%; padding: 11px 10px; font-size: 17px; border-radius: 10px;
+    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink);
+    outline: none; font-family: inherit; }
+  #resPanel .rrow { display: flex; justify-content: space-between; gap: 10px; padding: 11px 4px;
+    border-bottom: 1px solid var(--line); font-size: 16px; cursor: pointer; touch-action: manipulation; }
+  #resPanel .rrow:active { background: var(--hover); }
+  #resPanel .rrow .rk { color: var(--lab); }
+  #resPanel .rrow .rv { color: var(--res); word-break: break-all; text-align: right; }
+  /* ===== 設定パネルの追加項目 ===== */
+  #setPanel details { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel); }
+  #setPanel summary { padding: 12px; font-size: 15px; font-weight: bold; cursor: pointer; list-style: none; touch-action: manipulation; }
+  #setPanel summary::-webkit-details-marker { display: none; }
+  #setPanel details > div { padding: 0 12px 12px; }
+  /* キーの並び替え（設定の▼キーパッド）：タップして選び、もう1つタップで入れ替える */
+  #noteKeyOrderGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+  #noteKeyOrderGrid .key { min-height: 40px; font-size: 15px; }
+  #noteKeyOrderGrid .key.sel { background: var(--sel); color: var(--selink); font-weight: 700; }
+  .setSec { font-size: 15px; font-weight: 700; color: var(--link); margin: 18px 0 6px; }
+  .setRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .setRow .cap { flex: 0 0 auto; font-size: 14px; color: var(--lab); }
+  .setRow .segmini { flex: 1; }
+  /* ＋／－ボタンで1ずつ増減する設定（小数点桁数） */
+  .stepper { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+  .stepper .btn { flex: 0 0 54px; min-height: 44px; font-size: 19px; padding: 6px 0; }
+  .stepper .stepVal { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 700; }
+  .setCheck { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 8px 2px;
+    min-height: 40px; cursor: pointer; touch-action: manipulation; }
+  .setCheck input { width: 20px; height: 20px; accent-color: var(--accent); flex: 0 0 auto; }
+  .setInput { flex: 1; min-width: 0; padding: 10px; font-size: 15px; border-radius: 9px;
+    border: 1.5px solid var(--keybd); background: var(--panel); color: var(--ink); font-family: inherit; }
+  .setColor { display: flex; align-items: center; gap: 8px; padding: 6px 2px; font-size: 14px; }
+  .setColor input[type="color"] { width: 44px; height: 32px; border: 1px solid var(--keybd);
+    border-radius: 8px; background: var(--panel); padding: 2px; flex: 0 0 auto; }
+  .setColor span { flex: 1; }
+  .setNote { font-size: 12.5px; color: var(--sub); line-height: 1.6; margin: 4px 2px 8px; }
+  .kvRow { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .kvRow .setInput { padding: 9px 8px; font-size: 14px; }
+  .kvRow .kvDel { flex: 0 0 auto; min-height: 40px; min-width: 40px; border-radius: 9px;
+    border: 1px solid var(--keybd); background: var(--panel); color: var(--err);
+    font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
 
 </style>
 </head>
@@ -364,7 +556,7 @@
 <div class="wrap">
   <header class="site">
     <h1>計算職人</h1>
-    <a class="smlink" href="https://xsnowmoon.github.io/">Snow Moon Ver.20261211.1.18</a>
+    <a class="smlink" href="https://xsnowmoon.github.io/">Snow Moon</a>
     <span class="pctHead" id="pctHead">
       <button data-pct="a" class="on">方式A</button>
       <button data-pct="b">方式B</button>
@@ -374,12 +566,13 @@
       <button data-mode="basic"><span class="ic">🔢</span>基本</button>
       <button data-mode="sci"><span class="ic">🧮</span>関数</button>
       <button data-mode="prog"><span class="ic">💻</span>16進</button>
-      <button data-mode="note"><span class="ic">📝</span>ノート</button>
+      <button data-mode="note"><span class="ic">📊</span>表計算</button>
       <button data-mode="conv"><span class="ic">🔄</span>換算</button>
       <button data-mode="price"><span class="ic">🏷️</span>値段比較</button>
       <button data-mode="date"><span class="ic">📅</span>日付</button>
       <div class="mdiv"></div>
       <button id="menuSettings"><span class="ic">⚙️</span>設定</button>
+      <button id="menuHelp"><span class="ic">❓</span>ヘルプ</button>
     </div>
   </header>
 
@@ -391,6 +584,8 @@
       <div class="bstat" id="basicStat"></div>
     </div>
     <div class="msg" id="basicMsg"></div>
+    <div class="slotRow" id="basicSlots"></div>
+    <div class="actRow" id="basicActions"></div>
     <div id="basicPad"></div>
     <div class="histT">履歴（タップで結果を再利用）</div>
     <div class="hist" id="basicHist"></div>
@@ -405,7 +600,10 @@
     </div>
     <div class="statline" id="sciStatLine" style="display:none"></div>
     <div class="msg" id="sciMsg"></div>
+    <div class="slotRow" id="sciSlots"></div>
+    <div class="actRow" id="sciActions"></div>
     <div id="sciPad"></div>
+    <div class="tabletRow" id="sciTabletRow"></div>
     <div class="histT">履歴（タップで再利用）</div>
     <div class="hist" id="sciHist"></div>
   </section>
@@ -426,24 +624,28 @@
     </div>
     <div class="subline" id="progSub" style="text-align:left"></div>
     <div class="msg" id="progMsg"></div>
-    <div class="bitsCap">ビット表示（タップで反転）</div>
     <div class="bits" id="bitGrid"></div>
     <div class="pad" id="progPad"></div>
   </section>
 
-  <!-- ===== ノート式（一覧表示） ===== -->
+  <!-- ===== 表計算式（一覧表示） ===== -->
   <section class="pane" id="pane-note">
     <div id="noteScroll">
       <div id="noteLines"></div>
-      <p class="note">行ごとに式を書くと右に結果が出ます。ans は直前の行の結果です。内容は自動で保存されます。下のキーパッドでも入力できます（÷キーの長押しで mod、．キーの長押しでカンマ）。</p>
     </div>
-    <div class="noteTotal"><span>合計</span><b id="noteSum">0</b></div>
+    <div class="noteTotal" id="noteTotal" title="タップすると合計をメモリーに記憶します"><span class="ntBudget"><span>予算</span><input type="text" id="noteBudget" inputmode="none" autocomplete="off" placeholder="予算"></span><span class="ntSum">合計:<b id="noteSum">0</b></span><b class="ntDiff" id="noteBudgetDiff"></b></div>
+    <div class="noteTax" id="noteTax"><span class="txLeft" id="noteTaxTog" title="タップすると税金総額と税金個別が切り替わります"><span class="txTogMark">⇄ 切替</span><span class="txGrp" id="noteTaxGrp">税金総額</span></span><span class="txCell"><span class="txLab">税込</span><b class="txVal" id="noteTaxIn">―</b></span><span class="txCell"><span class="txLab">税抜</span><b class="txVal" id="noteTaxEx">―</b></span></div>
     <div class="msg" id="noteMsg"></div>
+    <div class="slotList" id="noteSlots" hidden></div>
     <div class="btnRow">
+      <button class="btn" id="noteFnBtn">機能 ▼</button>
+      <button class="btn" id="noteInputTog" title="タップするとキーパッド入力と文字入力が切り替わります">入力切替</button>
+      <button class="btn" id="noteMemBtn">メモリ ▼</button>
       <button class="btn pri" id="noteAdd">＋ 行を追加</button>
       <button class="btn" id="noteClear">全消去</button>
     </div>
     <div class="npad" id="notePad"></div>
+    <div class="actRow" id="noteActions"></div>
   </section>
 
   <!-- ===== 換算 ===== -->
@@ -489,7 +691,6 @@
       <div class="card"><span class="tag">結果</span><div class="value" id="fxRes">―</div></div>
       <div class="secT">レート設定（1単位＝何円か・手入力）</div>
       <div id="fxRates"></div>
-      <p class="note">オフラインで使うため、為替レートは手入力です。入力したレートは保存されます。</p>
     </div>
 
     <!-- 消費税 -->
@@ -576,7 +777,6 @@
       <div id="upResults"></div>
       <div class="row upBestRow"><span class="k">お得な方</span><span class="v" id="upBest">―</span></div>
     </div>
-    <p class="note">商品名・値段（円）・容量・単位・入数を1行ずつ入れると、総量（入数×容量）と「100あたり」の値段が各商品の下に出ます。下の「比べた結果」には、単位のグループ（重さ・かさ・個数）ごとに、安い順のランキング（1位・2位・…）と最安との差が出ます。比べるのはグループが同じ商品どうしだけです。商品は「＋ 商品を追加」で増やせます（各商品の「✕ 削除」で減らせます。最後の1つは消せません）。</p>
   </section>
 
   <!-- ===== 日付 ===== -->
@@ -639,7 +839,6 @@
       <div class="row"><span class="k bioI">知性（33日周期）</span><span class="v" id="bioIntellectual">―</span></div>
       <div class="bioGraph" id="bioGraph"></div>
     </div>
-    <p class="note">干支は1月1日で切り替わる暦年の基準です。バイオリズムは生まれた日からの日数で計算した目安で、グラフは今日を中心に前後14日分です。</p>
 
     <div class="secT">時間計算（時・分・秒の加減）</div>
     <div class="frow">
@@ -657,21 +856,227 @@
       <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sB" value="18"></div>
     </div>
     <div class="card"><span class="tag">計算した時間</span><div class="value" id="hmsRes">―</div></div>
-    <p class="note">分・秒に60以上を入れると自動で繰り上がります。結果が24時間を超える場合は時間の合計で表示します。</p>
     <div class="msg" id="dateMsg"></div>
   </section>
 
-  <!-- ===== 設定（テーマ） ===== -->
+  <!-- ===== 設定（項目別の折りたたみ） ===== -->
   <div id="setOverlay">
     <div id="setPanel">
       <div class="setHead"><span>設定</span><button id="setClose" title="閉じる">✕</button></div>
-      <div class="secT">デザイン（テーマ）</div>
-      <div id="themeList"></div>
-      <p class="note">テーマは画面の色だけを変えます。計算の内容は変わりません。選んだテーマは保存され、次回もそのまま使えます。</p>
+      <details>
+        <summary>▼ テーマ</summary>
+        <div>
+          <div id="themeList"></div>
+          <div class="setSec">色の個別設定</div>
+          <p class="setNote">今のテーマの色を、ここで1色ずつ変えられます。変えた色は保存されます。</p>
+          <div id="themeColorList"></div>
+          <div class="btnRow"><button class="btn" id="themeColorReset">色を元に戻す</button></div>
+        </div>
+      </details>
+      <details>
+        <summary>▼ 表示</summary>
+        <div id="setDisplay"></div>
+      </details>
+      <details>
+        <summary>▼ 税金</summary>
+        <div id="setTax"></div>
+      </details>
+      <details>
+        <summary>▼ キーパッド</summary>
+        <div id="setKeypad"></div>
+      </details>
+      <details>
+        <summary>▼ 音・振動</summary>
+        <div id="setSound"></div>
+      </details>
+      <details>
+        <summary>▼ ファイル</summary>
+        <div id="setFile"></div>
+      </details>
+      <details>
+        <summary>▼ その他</summary>
+        <div id="setOther"></div>
+      </details>
     </div>
   </div>
 
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261211.1.18<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
+  <!-- ===== ヘルプ（右上の☰メニューから開く。機能別の説明） ===== -->
+  <div id="helpOverlay">
+    <div id="helpPanel">
+      <div class="setHead"><span>ヘルプ</span><button id="helpClose" title="閉じる">✕</button></div>
+      <p class="helpLead">計算職人の使い方です。知りたい機能をタップすると説明が出ます。</p>
+      <details open>
+        <summary>🔢 基本電卓</summary>
+        <div>
+          <p>実務電卓で一般的な5列キー配列です。演算子を押すたびに順次計算します（2+3×4 は 20 になります）。</p>
+          <ul>
+            <li>税込・税抜キー：押すたびに税込額・税抜額と税額を交互に表示します。</li>
+            <li>GT：総計。メモリーは M+・M−・RM・CM。CA・C・CEキーがあります。</li>
+            <li>履歴：計算の流れが残ります。</li>
+            <li>税率は10%・8%のプリセットのほか、「設定」から任意の税率（4桁まで・小数可）を設定できます。</li>
+            <li>定数計算：計算の後に新しい数を打って＝を押すと、前回と同じ演算が効きます。</li>
+            <li>小数点セレクター「F 4 3 2 1 0 A」（F=浮動、数字=小数桁固定、A=アドモード）と、端数処理（切捨て／四捨五入／切上げ）が効きます。</li>
+            <li>アンサーチェック：同じ計算を2回行うと結果が一致したかどうかを表示します。</li>
+            <li>％計算方式は方式A／方式Bを切替できます。切替は画面上部の小さいボタンで行います。方式A：100+10%＝110、方式B：100+10%＝100.1。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🧮 関数電卓</summary>
+        <div>
+          <p>関数電卓の標準的なキー配列です。</p>
+          <ul>
+            <li>各キーの真上にある橙色の細字が 2ndF機能です。2ndFキーを押すと次に押すキーがそちらに切り替わります。</li>
+            <li>DRG（DEG/RAD/GRAD切替）、F↔E（指数表示）、TAB（小数桁数指定）、三角関数と逆関数、双曲線関数、ln/log、累乗とˣ√y、n!・nCr・nPr、分数入力、度分秒変換、極座標変換、基数変換、乱数、メモリー（STO・RCL・M+）に対応します。</li>
+            <li>関数キー（√・sin・1/xなど）は式全体ではなく入力中の数に効きます。</li>
+            <li>STATは簡易統計モードで、M+キーで登録します。「データ × 度数」の形で度数入力もできます。</li>
+            <li>CPLXは複素数の四則ができる簡易実装です。</li>
+            <li>％計算方式は基本電卓と共通です。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>💻 16進数電卓</summary>
+        <div>
+          <ul>
+            <li>2/8/10/16進数を同時表示し、行をタップすると入力の基数を切り替えます。</li>
+            <li>AND/OR/XOR/NOT、シフト演算に対応します。</li>
+            <li>ワード長は8/16/32/64bit切替式で、DECは2の補数の符号付きで表示します。</li>
+            <li>ビット表示はタップで反転できます。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>📊 表計算</summary>
+        <div>
+          <p>行ごとに式を書くと右に結果が出て、下に合計が出ます。</p>
+          <ul>
+            <li>ans は直前の行の結果を指します。</li>
+            <li>Enterで次の行に進みます。内容は自動で保存されます。</li>
+            <li>「機能▼」ボタンを押すとメニューが出ます。文字（mod・,・=・()・$・: コメント・Ans）を入れたり、行の操作（全削除・行削除・行の先頭や末尾に移動・選択）や、税金（税込・税抜）ができます。編集・ファイル（戻す・進む・ファイル・コピー）や、集計・関数（小計・合計・平均・関数）もここに入っています。税込・税抜は、今の行の結果を消費税込み・抜きの金額に変えます（税率は設定の「▼税金」。メニューには今の税率が「税込（10%）」のように出ます）。合計バーの下の税関係の表示は、左端の「⇄ 切替」をタップすると税金総額と税金個別が切り替わります（既定は税金総額）。値は省略表示にせず、全部見えるように出します。税込・税抜の値は小数点以下2桁までにして出します。個別は今の行の結果です。今の行に結果が無い時は「―」が出ます。税込・税抜は今の行に結果がある時だけ使えます。「全消去」を押すと確認が出ます。「消す」を押すと全部の行が消え、「やめる」を押すと消えません。結果の無い行（空の行や式を入れていない行）では、メニューで薄くなって押せません。√ キーは今の行の式に平方根を入れます。「入力切替」を押すとキーパッド入力と文字入力が切り替わります。キーパッド入力（既定）では行をタップしても端末キーボードは出ず、計算職人のキーパッドで数字や式を入れます。文字入力では行をタップすると端末キーボードが出て、コメント（: や ;) などの文字が打てます。文字入力の時は「入力切替」のボタンが色付きになります。非常に大きな数字は指数表示で短く出ます（6.66e+31 のように）。合計バーと税関係の表示は、値が長くても右端で切れないように、文字を小さくするか2行にします。全消去の確認メッセージは画面の真ん中に出ます。</li>
+            <li>「:」や「;」から後ろはコメントです。行に「何の計算か」を書いておけます（計算には使いません）。</li>
+            <li>行番号をタップすると $1 のように、その行の結果を使えます。名前＝式 と書くと、後の行でその名前が使えます。ST と書いた行は、そこまでの小計を出します（総合計には入りません）。sum($1,$2) のように、行の範囲をまとめて集計できます。</li>
+            <li>式は演算子の前後にスペースが入る形に自動で整えて表示します。</li>
+            <li>行が少ない時は、行の下に空きが無く、合計・ボタン・キーパッドが行のすぐ下にくっつきます。行が増えて画面に入りきらなくなったら、行の部分だけがスクロールし、合計とキーパッドはいつも見えたままです。</li>
+            <li>合計バーの「予算」に入れると、合計と比べて「あと」・「オーバー」が出ます（「あと」は緑、「オーバー」は赤）。予算が入っていない時は、合計だけが出ます。予算は、表計算と一緒に保存されます。予算の欄は数字だけが入り、タップしても端末キーボードは出ません。予算の欄をタップして選んだ状態でキーパッドの数字を押すと、その数字が予算の欄に入ります。ほかの行をタップすると、キーパッドはまた行に入るようになります。</li>
+            <li>行の右の🚮で行を消せます。</li>
+          </ul>
+          <p><b>メモリー M1〜M4</b></p>
+          <ul>
+            <li>「メモリ」ボタンを押すと、M1〜M4の一覧が出ます。</li>
+            <li>💾をタップすると今の表計算（式と合計）がそのメモリーに保存されます。</li>
+            <li>📂をタップすると保存した式が表計算に表示されます。開くと今の表計算の内容は置き換わるので、残しておきたい時は先に💾で保存してください。</li>
+            <li>合計の灰色のバーをタップすると、合計が最後に使ったメモリーに保存されます。</li>
+            <li>基本・関数では M1〜M4をタップすると、記憶した合計を呼び出して続きの計算ができます。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🔄 換算</summary>
+        <div>
+          <ul>
+            <li>単位変換は19分類です。長さ・重さ・力・面積（坪・畳）・体積・温度・速度・時間・圧力・エネルギー・電力・トルク・燃費・データ量・角度・周波数・流量・密度・繊維があります。</li>
+            <li>通貨はレート手入力式です（オフラインで使うため）。入力したレートは保存されます。</li>
+            <li>消費税（税込/税抜、8%/10%）、割引、パーセント計算もできます。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>🏷️ 値段比較</summary>
+        <div>
+          <ul>
+            <li>商品名・値段（円）・容量・単位・入数を入れると、総量（入数×容量）と「100あたり」の値段が各商品の下に出ます。</li>
+            <li>下の「比べた結果」には、単位のグループ（重さ・かさ・個数）ごとに、安い順のランキングと最安との差が出ます。比べるのはグループが同じ商品どうしだけです。</li>
+            <li>「＋ 商品を追加」で商品を増やせます。各商品の「✕ 削除」で減らせます（最後の1つは消せません）。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>📅 日付</summary>
+        <div>
+          <ul>
+            <li>日数の差（片落／両入の切替つき）、日付の加減、和暦変換（明治〜令和、和暦→西暦も対応）、時間計算（時・分・秒の加減）ができます。</li>
+            <li>分・秒に60以上を入れると自動で繰り上がります。結果が24時間を超える場合は時間の合計で表示します。</li>
+            <li>干支は1月1日で切り替わる暦年の基準です。</li>
+            <li>バイオリズムは生まれた日からの日数で計算した目安で、グラフは今日を中心に前後14日分です。</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>⚙️ 設定・共通の操作</summary>
+        <div>
+          <ul>
+            <li>モード切替は右上の☰メニューから行います。</li>
+            <li>設定では画面の配色テーマを約100種類の中から選べます。テーマは画面の色だけを変えます。計算の内容は変わりません。選んだテーマは保存され、次回もそのまま使えます。</li>
+            <li>税率も「設定」から変えられます。</li>
+            <li>入力した内容や設定は自動で保存されます。単一HTMLで動き、インストール不要、完全オフラインで使えます。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ===== ファイル（名前を付けて保存・一覧） ===== -->
+  <div id="fileOverlay">
+    <div id="filePanel">
+      <div class="setHead"><span>ファイル</span><button id="fileClose" title="閉じる">✕</button></div>
+      <p class="helpLead">今の表計算に名前を付けて保存できます。保存したものはここから開けます。</p>
+      <div class="frow">
+        <div class="fld"><label>名前</label><input type="text" id="fileName" placeholder="例：1月の見積もり" maxlength="40"></div>
+        <button class="btn pri" id="fileSaveBtn" style="flex:0 0 96px">保存</button>
+      </div>
+      <div id="fileList"></div>
+    </div>
+  </div>
+
+  <!-- ===== 関数（引数を入れて式に挿入） ===== -->
+  <div id="fnOverlay">
+    <div id="fnPanel">
+      <div class="setHead"><span>関数</span><button id="fnClose" title="閉じる">✕</button></div>
+      <p class="helpLead">使いたい関数を選ぶと、引数を入れる欄が出ます。「入れる」を押すと式に入ります。</p>
+      <div id="fnList"></div>
+      <div id="fnForm" class="fnArg" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- ===== 結果（タップした結果のいろいろな見方） ===== -->
+  <div id="resOverlay">
+    <div id="resPanel">
+      <div class="setHead"><span>結果</span><button id="resClose" title="閉じる">✕</button></div>
+      <p class="helpLead">タップするとコピーできます。</p>
+      <div id="resList"></div>
+    </div>
+  </div>
+
+  <!-- ===== 機能メニュー（表計算のキーパッド） ===== -->
+  <div id="fnMenuOverlay">
+    <div id="fnMenuPanel">
+      <div class="fnMenuHead"><span>機能</span><button id="fnMenuClose" title="閉じる">✕</button></div>
+      <div class="fnMenuSec">文字を入れる</div>
+      <div class="fnMenuGrid" id="fnMenuChars"></div>
+      <div class="fnMenuSec">行の操作</div>
+      <div class="fnMenuList" id="fnMenuOps"></div>
+      <div class="fnMenuSec">税金</div>
+      <div class="fnMenuList" id="fnMenuTax"></div>
+      <div class="fnMenuSec">編集・ファイル</div>
+      <div class="fnMenuList" id="fnMenuEdit"></div>
+      <div class="fnMenuSec">集計・関数</div>
+      <div class="fnMenuList" id="fnMenuAgg"></div>
+    </div>
+  </div>
+
+  <!-- ===== 全消去の確認（画面の真ん中に小さな枠で出す） ===== -->
+  <div id="clearConfirmOverlay">
+    <div id="clearConfirmPanel">
+      <p>表計算の行を全部消しますか？</p>
+      <div class="confirmBtns">
+        <button class="btn" id="clearConfirmNo">やめる</button>
+        <button class="btn" id="clearConfirmYes">消す</button>
+      </div>
+    </div>
+  </div>
+
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261220.1.38<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
 </div>
 
 <script>
@@ -682,20 +1087,112 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無効 */ } }
 
+/* ---------- 設定（好み）の保存と適用 ---------- */
+/* 1.24 で増えた設定をひとまとめにする。古い保存値が無くても既定値で動く */
+const PREF_DEF = {
+  font: "gothic",      /* 文字の形: gothic | mincho | mono */
+  fontSize: "m",       /* 文字の大きさ: s | m | l */
+  resAlign: "right",   /* 結果の表示位置: right | left */
+  noteNum: true,       /* 表計算：行番号を出す */
+  noteLines: true,     /* 表計算：行の罫線を出す */
+  noteCur: true,       /* 表計算：入力中の行を薄く色付けする */
+  drafts: 10,          /* ファイルの保存数（超えた分は古いものから消える） */
+  padLayout: "calc",   /* キーの並び: calc（電卓配列） | phone（ケータイ配列） */
+  noteKeyOrder: null,  /* 表計算キーの並び（NOTE_KEYS の添え字の列。空なら元の並び） */
+  padBasicTax: true,   /* 基本：税込・税抜キーを出す */
+  padBasicMem: true,   /* 基本：GT・メモリーの行を出す */
+  padSciFn: true,      /* 関数：関数キー段を出す */
+  vib: false,          /* キーを押した時に振動させる */
+  snd: false,          /* キーを押した時に音を出す */
+  wake: false,         /* 画面をスリープさせない */
+  decPlaces: "auto",   /* 結果の小数点桁数: auto | 0〜10 */
+  roundMode: "round",  /* 結果の端数処理: round（四捨五入） | cut（切捨て） | up（切上げ） */
+  taxRate: 0.10,       /* 消費税率（全体の基準。既定10%） */
+  zeroPad: false,      /* 結果の末尾に0を付けて桁をそろえる */
+  sep: "comma",        /* 結果の桁区切り: comma（1,234） | none（1234） */
+  decPoint: ".",       /* 結果の小数点: . | , */
+  themeColors: {},     /* テーマの色の個別設定（空ならテーマの色そのまま） */
+  actions: [],         /* 自分だけのボタン [{label, text}]（4つまで） */
+  consts: []           /* 自分だけの定数 [{name, value}]（8つまで） */
+};
+let PREF = Object.assign({}, PREF_DEF, lsGet("keisan_pref_v1", {}));
+if (typeof PREF !== "object" || PREF === null) PREF = Object.assign({}, PREF_DEF);
+function savePref() { lsSet("keisan_pref_v1", PREF); }
+/* 文字・表示の設定を画面に反映する（設定パネルを開かなくても、保存した設定で開く） */
+function applyPrefs() {
+  const b = document.body;
+  b.classList.toggle("ff-mincho", PREF.font === "mincho");
+  b.classList.toggle("ff-mono", PREF.font === "mono");
+  b.classList.toggle("fs-s", PREF.fontSize === "s");
+  b.classList.toggle("fs-l", PREF.fontSize === "l");
+  b.classList.toggle("res-left", PREF.resAlign === "left");
+  const np = $("pane-note");
+  if (np) {
+    np.classList.toggle("no-num", !PREF.noteNum);
+    np.classList.toggle("no-lines", !PREF.noteLines);
+    np.classList.toggle("no-cur", !PREF.noteCur);
+  }
+}
+/* キーを押した時の振動と音（設定で入・切） */
+let _audioCtx = null;
+function tapFeedback() {
+  if (PREF.vib && navigator.vibrate) { try { navigator.vibrate(100); } catch (e) { /* 振動できない環境では無効 */ } }
+  if (PREF.snd) {
+    try {
+      _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (_audioCtx.state === "suspended") _audioCtx.resume();
+      const o = _audioCtx.createOscillator(), g = _audioCtx.createGain();
+      o.frequency.value = 2000; o.type = "sine";
+      g.gain.setValueAtTime(0.04, _audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, _audioCtx.currentTime + 0.05);
+      o.connect(g); g.connect(_audioCtx.destination);
+      o.start(); o.stop(_audioCtx.currentTime + 0.06);
+    } catch (e) { /* 音が出せない環境では無効 */ }
+  }
+}
+/* クリップボードへコピーする（古い環境では入力欄経由の方法に切り替える） */
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  return new Promise((res, rej) => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok ? res() : rej(new Error("コピーできませんでした"));
+    } catch (e) { rej(e); }
+  });
+}
+
 /* === CORE START === */
 /* ---------- 数値の表示 ---------- */
 function fmtVal(v) {
   if (typeof v !== "number" || !isFinite(v)) return "エラー";
-  if (v === 0) return "0";
+  if (v === 0) return (PREF.zeroPad && PREF.decPlaces !== "auto") ? "0" + (PREF.decPoint === "," ? "," : ".") + "0".repeat(+PREF.decPlaces) : "0";
   const r = Number(v.toPrecision(12)); /* 0.30000000000000004 のような表示を防ぐ */
   if (!isFinite(r)) return "エラー";
   const a = Math.abs(r);
-  if (a >= 1e16 || a < 1e-9) return r.toExponential(7);
-  const s = String(r);
+  if (a >= 1e16 || a < 1e-9) return r.toExponential(2); /* 非常に大きな数字は指数表示にする。桁を少なくして短く出す（6.655556e+31 → 6.66e+31） */
+  let s;
+  if (PREF.decPlaces !== "auto") {
+    /* 桁数を指定した時は、設定の端数処理で丸めて表示する（中の値は変わらない） */
+    const n = +PREF.decPlaces;
+    const f = Math.pow(10, n);
+    let x = r;
+    if (PREF.roundMode === "cut") x = (x >= 0 ? Math.floor(x * f) : Math.ceil(x * f)) / f;
+    else if (PREF.roundMode === "up") x = (x >= 0 ? Math.ceil(x * f) : Math.floor(x * f)) / f;
+    else x = Math.round(x * f) / f;
+    s = x.toFixed(n);
+    if (!PREF.zeroPad) s = s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+  } else {
+    s = String(r);
+  }
   if (s.includes("e") || s.includes("E")) return s;
   const parts = s.split(".");
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return parts.join(".");
+  /* 桁区切り：小数点がカンマの時は、区切りにピリオドを使う（1.234,56 の形） */
+  if (PREF.sep === "comma") parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, PREF.decPoint === "," ? "." : ",");
+  return parts.join(PREF.decPoint === "," ? "," : ".");
 }
 function fmtPlain(v) { /* 計算継続用（カンマなし） */
   if (typeof v !== "number" || !isFinite(v)) return "0";
@@ -707,47 +1204,82 @@ function fmtPlain(v) { /* 計算継続用（カンマなし） */
 class CalcError extends Error {
   constructor(msg, pos) { super(msg); this.name = "CalcError"; this.pos = (typeof pos === "number") ? pos : -1; }
 }
-const FUNC_NAMES = ["asin","acos","atan","asinh","acosh","atanh","sinh","cosh","tanh","sin","cos","tan","sqrt","cbrt","ln","log2","log10","log","exp","abs"];
-function tokenize(src) {
-  const s = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, "");
+const FUNC_NAMES = ["asin","acos","atan","asinh","acosh","atanh","sinh","cosh","tanh","sin","cos","tan","sqrt","cbrt","ln","log2","log10","log","exp","abs",
+  "rhup","rup","rdown","pmt","ipmt","ppmt","fv","pv","nper","rate","sum","avg","max","min","var","stdev","median","xor","taxin","taxex","disc","conv","fx"];
+/* 自分だけの定数（名前 → 値）。小文字にして比べる */
+function userConstsMap() {
+  const m = {};
+  (PREF.consts || []).forEach(c => {
+    if (c && c.name && typeof c.value === "number" && isFinite(c.value)) m[String(c.name).toLowerCase()] = c.value;
+  });
+  return m;
+}
+function tokenize(src, opts) {
+  opts = opts || {};
+  const s = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
   const toks = []; let i = 0;
+  const isDigit = ch => ch >= "0" && ch <= "9";
   while (i < s.length) {
     const c = s[i];
     if (c === " " || c === "　" || c === "\t" || c === "\n") { i++; continue; }
-    if ((c >= "0" && c <= "9") || c === ".") {
+    if (isDigit(c) || c === ".") {
+      /* 16進・8進・2進の書き方（0x1A・0o17・0b1010） */
+      if (c === "0" && i + 1 < s.length && (s[i + 1] === "x" || s[i + 1] === "X" || s[i + 1] === "o" || s[i + 1] === "O" || s[i + 1] === "b" || s[i + 1] === "B")) {
+        const kind = s[i + 1].toLowerCase();
+        const ok = kind === "x" ? /[0-9a-fA-F]/ : kind === "o" ? /[0-7]/ : /[01]/;
+        let j = i + 2;
+        const start = j;
+        while (j < s.length && ok.test(s[j])) j++;
+        if (j === start) throw new CalcError("数値の読み取りに失敗しました", i);
+        const v = parseInt(s.slice(i + 2, j), kind === "x" ? 16 : kind === "o" ? 8 : 2);
+        toks.push({ t: "num", v, pos: i });
+        i = j; continue;
+      }
       let j = i, dot = false;
-      while (j < s.length && ((s[j] >= "0" && s[j] <= "9") || s[j] === ".")) {
-        if (s[j] === ".") { if (dot) break; dot = true; }
-        j++;
+      while (j < s.length) {
+        const ch = s[j];
+        if (isDigit(ch)) { j++; continue; }
+        if (ch === ".") { if (dot) break; dot = true; j++; continue; }
+        /* 3桁区切りのカンマだけ数字の一部にする（1,234 は 1234。関数の引数の区切りとは、後ろに3桁続くかどうかで見分ける） */
+        if (ch === ",") {
+          const d1 = s[j + 1], d2 = s[j + 2], d3 = s[j + 3];
+          if (isDigit(d1) && isDigit(d2) && isDigit(d3) && (j + 4 >= s.length || !isDigit(s[j + 4]))) { j++; continue; }
+        }
+        break;
       }
       if (j < s.length && (s[j] === "e" || s[j] === "E")) { /* 指数表記（2e3 など） */
         let k = j + 1;
         if (s[k] === "+" || s[k] === "-") k++;
-        if (k < s.length && s[k] >= "0" && s[k] <= "9") {
-          while (k < s.length && s[k] >= "0" && s[k] <= "9") k++;
+        if (k < s.length && isDigit(s[k])) {
+          while (k < s.length && isDigit(s[k])) k++;
           j = k;
         }
       }
-      const v = parseFloat(s.slice(i, j));
+      const v = parseFloat(s.slice(i, j).replace(/,/g, ""));
       if (isNaN(v)) throw new CalcError("数値の読み取りに失敗しました", i);
       toks.push({ t: "num", v, pos: i });
       i = j; continue;
     }
     if (c === "π") { toks.push({ t: "const", v: Math.PI, pos: i }); i++; continue; }
     if (c === "τ") { toks.push({ t: "const", v: Math.PI * 2, pos: i }); i++; continue; }
-    if (/[a-zA-Z]/.test(c)) {
+    if (c === "<" && s[i + 1] === "<") { toks.push({ t: "op", v: "<<", pos: i }); i += 2; continue; }
+    if (c === ">" && s[i + 1] === ">") { toks.push({ t: "op", v: ">>", pos: i }); i += 2; continue; }
+    if (/[\p{L}]/u.test(c) || c === "°") {
       let j = i;
-      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
-      const name = s.slice(i, j).toLowerCase();
+      while (j < s.length && (/[\p{L}\p{N}]/u.test(s[j]) || s[j] === "²" || s[j] === "³" || s[j] === "°")) j++;
+      const raw = s.slice(i, j);
+      const name = raw.toLowerCase();
       if (name === "pi") toks.push({ t: "const", v: Math.PI, pos: i });
       else if (name === "e") toks.push({ t: "const", v: Math.E, pos: i });
       else if (name === "ans") toks.push({ t: "ans", pos: i });
-      else if (name === "mod") toks.push({ t: "op", v: "mod", pos: i }); /* 剰余（CalcNote風キーパッド用に追加。従来は名前エラーだったので既存の計算は変わらない） */
+      else if (name === "mod") toks.push({ t: "op", v: "mod", pos: i });
       else if (FUNC_NAMES.includes(name)) toks.push({ t: "func", name, pos: i });
-      else throw new CalcError("「" + name + "」は分からない名前です", i);
+      else if (opts.vars && Object.prototype.hasOwnProperty.call(opts.vars, name)) toks.push({ t: "num", v: opts.vars[name], pos: i });
+      else if (opts.consts && Object.prototype.hasOwnProperty.call(opts.consts, name)) toks.push({ t: "num", v: opts.consts[name], pos: i });
+      else toks.push({ t: "ident", name: raw, pos: i }); /* 分からない名前はここでは残し、式の組み立てで分かりやすい文言にする */
       i = j; continue;
     }
-    if ("+-*/^!%()".includes(c)) { toks.push({ t: "op", v: c, pos: i }); i++; continue; }
+    if ("+-*/^!%(),&|~".includes(c)) { toks.push({ t: "op", v: c, pos: i }); i++; continue; }
     throw new CalcError("「" + c + "」は使えない文字です", i);
   }
   return toks;
@@ -778,47 +1310,93 @@ function evaluateExpression(src, opts) {
   opts = opts || {};
   const angle = opts.angle || "deg";
   const ans = (typeof opts.ans === "number") ? opts.ans : 0;
-  const toks = tokenize(src);
+  const toks = tokenize(src, opts);
   if (!toks.length) throw new CalcError("式が空です");
   let idx = 0;
   const peek = () => toks[idx];
   const next = () => toks[idx++];
   const isOp = (tk, v) => !!tk && tk.t === "op" && tk.v === v;
 
-  function applyFunc(name, x) {
+  function applyFunc(name, args) {
+    const need = n => {
+      if (args.length !== n) throw new CalcError("「" + name + "」の引数は" + n + "つです");
+      return args[0];
+    };
     const toA = v => angleToRad(v, angle);
     const frA = v => angleFromRad(v, angle);
     switch (name) {
-      case "sin": return Math.sin(toA(x));
-      case "cos": return Math.cos(toA(x));
-      case "tan": { const r = Math.tan(toA(x)); if (!isFinite(r) || Math.abs(r) > 1e15) throw new CalcError("tanの値が定まりません"); return r; }
-      case "asin": if (x < -1 || x > 1) throw new CalcError("asinは−1〜1の範囲で計算します"); return frA(Math.asin(x));
-      case "acos": if (x < -1 || x > 1) throw new CalcError("acosは−1〜1の範囲で計算します"); return frA(Math.acos(x));
-      case "atan": return frA(Math.atan(x));
-      case "sinh": return Math.sinh(x);
-      case "cosh": return Math.cosh(x);
-      case "tanh": return Math.tanh(x);
-      case "asinh": return Math.asinh(x);
-      case "acosh": if (x < 1) throw new CalcError("acoshは1以上で計算します"); return Math.acosh(x);
-      case "atanh": if (x <= -1 || x >= 1) throw new CalcError("atanhは−1〜1の間で計算します"); return Math.atanh(x);
-      case "ln": if (x <= 0) throw new CalcError("lnは正の数で計算します"); return Math.log(x);
-      case "log": case "log10": if (x <= 0) throw new CalcError("logは正の数で計算します"); return Math.log10(x);
-      case "log2": if (x <= 0) throw new CalcError("log2は正の数で計算します"); return Math.log2(x);
-      case "sqrt": if (x < 0) throw new CalcError("√の中は0以上にしてください"); return Math.sqrt(x);
-      case "cbrt": return Math.cbrt(x);
-      case "exp": return Math.exp(x);
-      case "abs": return Math.abs(x);
+      case "sin": return Math.sin(toA(need(1)));
+      case "cos": return Math.cos(toA(need(1)));
+      case "tan": { const r = Math.tan(toA(need(1))); if (!isFinite(r) || Math.abs(r) > 1e15) throw new CalcError("tanの値が定まりません"); return r; }
+      case "asin": { const x = need(1); if (x < -1 || x > 1) throw new CalcError("asinは−1〜1の範囲で計算します"); return frA(Math.asin(x)); }
+      case "acos": { const x = need(1); if (x < -1 || x > 1) throw new CalcError("acosは−1〜1の範囲で計算します"); return frA(Math.acos(x)); }
+      case "atan": return frA(Math.atan(need(1)));
+      case "sinh": return Math.sinh(need(1));
+      case "cosh": return Math.cosh(need(1));
+      case "tanh": return Math.tanh(need(1));
+      case "asinh": return Math.asinh(need(1));
+      case "acosh": { const x = need(1); if (x < 1) throw new CalcError("acoshは1以上で計算します"); return Math.acosh(x); }
+      case "atanh": { const x = need(1); if (x <= -1 || x >= 1) throw new CalcError("atanhは−1〜1の間で計算します"); return Math.atanh(x); }
+      case "ln": { const x = need(1); if (x <= 0) throw new CalcError("lnは正の数で計算します"); return Math.log(x); }
+      case "log": case "log10": { const x = need(1); if (x <= 0) throw new CalcError("logは正の数で計算します"); return Math.log10(x); }
+      case "log2": { const x = need(1); if (x <= 0) throw new CalcError("log2は正の数で計算します"); return Math.log2(x); }
+      case "sqrt": { const x = need(1); if (x < 0) throw new CalcError("√の中は0以上にしてください"); return Math.sqrt(x); }
+      case "cbrt": return Math.cbrt(need(1));
+      case "exp": return Math.exp(need(1));
+      case "abs": return Math.abs(need(1));
+      /* 桁を指定して丸める（rhup=四捨五入、rup=切上げ、rdown=切捨て。第2引数の桁数は省略可） */
+      case "rhup": case "rup": case "rdown": {
+        if (args.length < 1 || args.length > 2) throw new CalcError("「" + name + "」の引数は1〜2つです");
+        /* 桁を省いた時は、設定の小数点桁数を使う（自動の時は0桁） */
+        const d = args.length === 2 ? args[1] : (PREF.decPlaces === "auto" ? 0 : +PREF.decPlaces);
+        if (!Number.isInteger(d) || d < 0 || d > 10) throw new CalcError("桁数は0〜10で入れてください");
+        const f = Math.pow(10, d);
+        const y = x * f, eps = Math.max(1e-9, Math.abs(y) * 1e-12);
+        if (name === "rhup") return Math.sign(y) * Math.floor(Math.abs(y) + 0.5 + eps) / f;
+        if (name === "rup") return Math.sign(y) * Math.ceil(Math.abs(y) - eps) / f;
+        return Math.sign(y) * Math.floor(Math.abs(y) + eps) / f;
+      }
+      /* 複数の数をまとめて集計する（sum($1,$6) は表計算で範囲に広げてからここに来る） */
+      case "sum": case "avg": case "max": case "min": case "var": case "stdev": case "median": {
+        if (!args.length) throw new CalcError("「" + name + "」の引数がありません");
+        if (name === "sum") return args.reduce((a, b) => a + b, 0);
+        if (name === "avg") return args.reduce((a, b) => a + b, 0) / args.length;
+        if (name === "max") return Math.max.apply(null, args);
+        if (name === "min") return Math.min.apply(null, args);
+        if (name === "median") {
+          const srt = args.slice().sort((a, b) => a - b), m = srt.length >> 1;
+          return srt.length % 2 ? srt[m] : (srt[m - 1] + srt[m]) / 2;
+        }
+        const mean = args.reduce((a, b) => a + b, 0) / args.length;
+        const va = args.reduce((a, b) => a + (b - mean) * (b - mean), 0) / args.length; /* 母分散（母集団のばらつき） */
+        return name === "var" ? va : Math.sqrt(va);
+      }
+      case "xor": {
+        if (args.length !== 2) throw new CalcError("「xor」の引数は2つです");
+        return (args[0] | 0) ^ (args[1] | 0);
+      }
+      /* 消費税・割引（税率は基本電卓で設定したものを使う） */
+      case "taxin": return need(1) * (1 + taxRateForFuncs());
+      case "taxex": return need(1) / (1 + taxRateForFuncs());
+      case "disc": {
+        if (args.length !== 2) throw new CalcError("「disc」の引数は2つです");
+        return args[0] * (1 - args[1] / 100);
+      }
+      case "pmt": case "ipmt": case "ppmt": case "fv": case "pv": case "nper": case "rate":
+        return finFunc(name, args);
+      case "conv": case "fx":
+        return convFunc(name, args);
     }
     throw new CalcError("「" + name + "」は分からない関数です");
   }
   function parseExpr() {
-    const left = parseTerm();
+    const left = parseBitOr();
     let val = left.pct ? left.v / 100 : left.v;
     for (;;) {
       const tk = peek();
       if (isOp(tk, "+") || isOp(tk, "-")) {
         next();
-        const right = parseTerm();
+        const right = parseBitOr();
         if (right.pct) { /* 方式A: 100+10% = 110 ／ 方式B: 100+10% = 100.1（opts.pctMode で切替） */
           const contrib = opts.pctMode === "b" ? right.v / 100 : val * right.v / 100;
           val = tk.v === "+" ? val + contrib : val - contrib;
@@ -828,6 +1406,38 @@ function evaluateExpression(src, opts) {
       } else break;
     }
     return val;
+  }
+  /* ビット演算（|・&・<<・>>）。加減算より強く、乗除算より弱く結び付く */
+  function bitVal(o) { return o.pct ? o.v / 100 : o.v; }
+  function parseBitOr() {
+    let l = parseBitAnd();
+    for (;;) {
+      const tk = peek();
+      if (isOp(tk, "|")) { next(); const r = parseBitAnd(); l = { v: (bitVal(l) | 0) | (bitVal(r) | 0), pct: false }; }
+      else break;
+    }
+    return l;
+  }
+  function parseBitAnd() {
+    let l = parseShift();
+    for (;;) {
+      const tk = peek();
+      if (isOp(tk, "&")) { next(); const r = parseShift(); l = { v: (bitVal(l) | 0) & (bitVal(r) | 0), pct: false }; }
+      else break;
+    }
+    return l;
+  }
+  function parseShift() {
+    let l = parseTerm();
+    for (;;) {
+      const tk = peek();
+      if (isOp(tk, "<<") || isOp(tk, ">>")) {
+        next();
+        const r = parseTerm();
+        l = { v: tk.v === "<<" ? (bitVal(l) | 0) << (bitVal(r) | 0) : (bitVal(l) | 0) >> (bitVal(r) | 0), pct: false };
+      } else break;
+    }
+    return l;
   }
   function parseTerm() {
     const f = parseUnary();
@@ -850,6 +1460,7 @@ function evaluateExpression(src, opts) {
     const tk = peek();
     if (isOp(tk, "-")) { next(); const r = parseUnary(); return { v: -r.v, pct: r.pct }; }
     if (isOp(tk, "+")) { next(); return parseUnary(); }
+    if (isOp(tk, "~")) { next(); const r = parseUnary(); return { v: ~(bitVal(r) | 0), pct: false }; } /* ビット反転 */
     return parsePower();
   }
   function parsePower() {
@@ -881,12 +1492,25 @@ function evaluateExpression(src, opts) {
     if (!tk) throw new CalcError("式の途中で終わっています");
     if (tk.t === "num" || tk.t === "const") return tk.v;
     if (tk.t === "ans") return ans;
+    if (tk.t === "ident") throw new CalcError("「" + tk.name + "」は分からない名前です", tk.pos);
     if (tk.t === "func") {
       const open = next();
       if (!isOp(open, "(")) throw new CalcError("関数の後には（ が必要です", tk.pos);
-      const arg = parseExpr();
-      if (!isOp(next(), ")")) throw new CalcError("括弧が閉じていません", tk.pos);
-      return applyFunc(tk.name, arg);
+      const args = [];
+      if (isOp(peek(), ")")) { next(); }
+      else {
+        for (;;) {
+          /* conv・fx は単位名・通貨コードをそのまま文字で受ける（conv(5, km, m) のような書き方） */
+          const at = peek();
+          if ((tk.name === "conv" || tk.name === "fx") && at && at.t === "ident") { next(); args.push(at.name); }
+          else args.push(parseExpr());
+          const sep = next();
+          if (isOp(sep, ",")) continue;
+          if (isOp(sep, ")")) break;
+          throw new CalcError("括弧が閉じていません", tk.pos);
+        }
+      }
+      return applyFunc(tk.name, args);
     }
     if (isOp(tk, "(")) {
       const v = parseExpr();
@@ -898,11 +1522,178 @@ function evaluateExpression(src, opts) {
   const result = parseExpr();
   if (idx < toks.length) {
     const tk = toks[idx];
+    if (tk.t === "ident") throw new CalcError("「" + tk.name + "」は分からない名前です", tk.pos);
     if (isOp(tk, ")")) throw new CalcError("括弧の対応が合いません", tk.pos);
     throw new CalcError("式の書き方を確認してください", tk.pos);
   }
   if (typeof result !== "number" || isNaN(result)) throw new CalcError("計算できませんでした");
   return result;
+}
+
+/* ---------- 金融計算（ローンなどの毎月の返済額・将来価値・現在価値・回数・利率） ----------
+   考え方は表計算ソフトの財務関数と同じ。rate は1回あたりの利率、nper は回数、
+   pv は今の価値（借りる額）、pmt は毎回の支払い、fv は最後に残る額、type は
+   支払いのタイミング（0=期末、1=期首）。借りる側から見ると支払いはマイナスで出る */
+function finFunc(name, args) {
+  const need = (lo, hi) => { if (args.length < lo || args.length > hi) throw new CalcError("「" + name + "」の引数の数が合いません"); };
+  const pow1 = (r, n) => Math.pow(1 + r, n);
+  function pmtCalc(rate, nper, pv, fv, type) {
+    if (nper === 0) throw new CalcError("回数は0にできません");
+    if (rate === 0) return -(pv + fv) / nper;
+    const q = pow1(rate, nper);
+    return -(rate * (pv * q + fv)) / ((1 + rate * type) * (q - 1));
+  }
+  function fvCalc(rate, nper, pmt, pv, type) {
+    if (rate === 0) return -(pv + pmt * nper);
+    const q = pow1(rate, nper);
+    return -(pv * q + pmt * (1 + rate * type) * (q - 1) / rate);
+  }
+  switch (name) {
+    case "pmt": {
+      need(3, 5);
+      const [rate, nper, pv, fv = 0, type = 0] = args;
+      return pmtCalc(rate, nper, pv, fv, type);
+    }
+    case "fv": {
+      need(3, 5);
+      const [rate, nper, pmt, pv = 0, type = 0] = args;
+      return fvCalc(rate, nper, pmt, pv, type);
+    }
+    case "pv": {
+      need(3, 5);
+      const [rate, nper, pmt, fv = 0, type = 0] = args;
+      if (rate === 0) return -(fv + pmt * nper);
+      const q = pow1(rate, nper);
+      return -(fv + pmt * (1 + rate * type) * (q - 1) / rate) / q;
+    }
+    case "nper": {
+      need(3, 5);
+      const [rate, pmt, pv, fv = 0, type = 0] = args;
+      if (rate === 0) { if (pmt === 0) throw new CalcError("毎月の金額が0では計算できません"); return -(pv + fv) / pmt; }
+      const num = pmt * (1 + rate * type) - fv * rate;
+      const den = pmt * (1 + rate * type) + pv * rate;
+      if (num / den <= 0) throw new CalcError("この条件では返済が終わりません");
+      return Math.log(num / den) / Math.log(1 + rate);
+    }
+    case "ipmt": case "ppmt": {
+      need(4, 6);
+      const [rate, per, nper, pv, fv = 0, type = 0] = args;
+      if (!Number.isInteger(per) || per < 1 || per > nper) throw new CalcError("何回目かは1〜回数の整数で入れてください");
+      const p = pmtCalc(rate, nper, pv, fv, type);
+      let ip;
+      if (rate === 0) ip = 0;
+      else if (type === 1 && per === 1) ip = 0; /* 期首払いの1回目に利息は付かない */
+      else {
+        const bal = -fvCalc(rate, per - 1, p, pv, type); /* per-1回後の残高（正の数で出す） */
+        ip = -bal * rate;
+      }
+      return name === "ipmt" ? ip : p - ip;
+    }
+    case "rate": {
+      need(3, 6);
+      const [nper, pmt, pv, fv = 0, type = 0, guess = 0.1] = args;
+      if (nper === 0) throw new CalcError("回数は0にできません");
+      const f = r => {
+        if (r === 0) return pv + pmt * nper + fv;
+        const q = pow1(r, nper);
+        return pv * q + pmt * (1 + r * type) * (q - 1) / r + fv;
+      };
+      let r = guess;
+      for (let i = 0; i < 100; i++) { /* ニュートン法で利率を探す */
+        const v = f(r);
+        if (Math.abs(v) < 1e-9) return r;
+        const h = Math.max(1e-7, Math.abs(r) * 1e-7);
+        const d = (f(r + h) - f(r - h)) / (2 * h);
+        if (!isFinite(d) || d === 0) break;
+        const nr = r - v / d;
+        if (!isFinite(nr)) break;
+        if (Math.abs(nr - r) < 1e-12) return nr;
+        r = nr;
+      }
+      /* ニュートン法で決まらない時は二分法で探す */
+      let lo = -0.99, hi = 10, flo = f(lo), fhi = f(hi);
+      if (flo * fhi > 0) throw new CalcError("利率が求まりませんでした");
+      for (let i = 0; i < 200; i++) {
+        const mid = (lo + hi) / 2, fm = f(mid);
+        if (Math.abs(fm) < 1e-9) return mid;
+        if (flo * fm <= 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; }
+      }
+      return (lo + hi) / 2;
+    }
+  }
+  throw new CalcError("「" + name + "」は分からない関数です");
+}
+/* 税込・税抜の関数が使う税率（設定パネルの「▼税金」が全体の基準） */
+function taxRateForFuncs() {
+  if (typeof PREF !== "undefined" && typeof PREF.taxRate === "number" && isFinite(PREF.taxRate) && PREF.taxRate > 0) return PREF.taxRate;
+  return 0.1;
+}
+/* 税率を全体の基準にする（設定・基本・換算・関数・ポップアップ） */
+function setTaxRate(r) {
+  if (typeof r !== "number" || !isFinite(r) || r <= 0) return;
+  PREF.taxRate = r; savePref();
+  if (typeof basicCalc !== "undefined" && basicCalc.st) basicCalc.st.taxRate = r;
+  syncTaxSeg();
+  refreshDisplays();
+  updateNoteTax(); /* 税率が変わったら税関係の表示も出し直す */
+}
+function syncTaxSeg() { /* 換算モードの税率ボタンの表示を、今の税率に合わせる */
+  $$("#taxRate button").forEach(b => {
+    b.classList.toggle("on", Math.abs(PREF.taxRate - parseFloat(b.dataset.tr)) < 1e-9);
+  });
+}
+/* ---------- 単位・通貨変換を式の中で使う ---------- */
+/* 単位名の短い書き方（m² は m2、℃ は C、坪は tsubo のようにも書ける） */
+const CONV_ALIAS = {
+  "m2": "m²", "cm2": "cm²", "km2": "km²", "mm2": "mm²",
+  "m3": "m³", "cm3": "cm³",
+  "c": "℃", "f": "°F", "k": "K",
+  "tsubo": "坪", "jou": "畳", "tatami": "畳",
+  "ms": "m/s", "kmh": "km/h",
+  "kml": "km/L", "l100km": "L/100km", "mpg": "mpg（米）", "mpguk": "mpg（英）",
+  "lb": "ポンド", "oz": "オンス", "in": "インチ", "ft": "フィート", "yd": "ヤード", "mi": "マイル"
+};
+function convUnitLookup(name) {
+  const n = String(name);
+  for (const cat in UNITS) {
+    const u = UNITS[cat].units;
+    if (Object.prototype.hasOwnProperty.call(u, name)) return { cat, unit: name };
+    for (const key in u) { /* 「km」のような先頭の短い名前でも探す（かっこの中の説明は除く） */
+      if (key.split("（")[0].toLowerCase() === n.toLowerCase()) return { cat, unit: key };
+    }
+  }
+  const al = CONV_ALIAS[n.toLowerCase()];
+  if (al) {
+    for (const cat in UNITS) {
+      if (Object.prototype.hasOwnProperty.call(UNITS[cat].units, al)) return { cat, unit: al };
+    }
+  }
+  return null;
+}
+function convFunc(name, args) {
+  if (name === "conv") {
+    if (args.length !== 3) throw new CalcError("「conv」の引数は3つです（値・変換元・変換先）");
+    const [v, from, to] = args;
+    if (typeof from !== "string" || typeof to !== "string") throw new CalcError("変換元・変換先は単位名で入れてください");
+    const f = convUnitLookup(from), t = convUnitLookup(to);
+    if (!f) throw new CalcError("「" + from + "」という単位が分かりません");
+    if (!t) throw new CalcError("「" + to + "」という単位が分かりません");
+    if (f.cat !== t.cat) throw new CalcError("種類の違う単位には変換できません");
+    return convertUnit(f.cat, f.unit, t.unit, v);
+  }
+  if (args.length !== 3) throw new CalcError("「fx」の引数は3つです（金額・変換元・変換先）");
+  const [v, from, to] = args;
+  if (typeof from !== "string" || typeof to !== "string") throw new CalcError("変換元・変換先は通貨コードで入れてください");
+  const codeOf = s => {
+    const up = String(s).toUpperCase();
+    for (const k in fxRates) { if (k.includes("(" + up + ")")) return k; }
+    if (up === "円" || up === "JPY") return "円（JPY）";
+    return null;
+  };
+  const fk = codeOf(from), tk = codeOf(to);
+  if (!fk) throw new CalcError("「" + from + "」という通貨が分かりません");
+  if (!tk) throw new CalcError("「" + to + "」という通貨が分かりません");
+  return v * fxRates[fk] / fxRates[tk];
 }
 
 /* ---------- 単位変換 ----------
@@ -1177,7 +1968,7 @@ function createBasicCalc() {
   const st = {
     entry: "", entering: false, acc: null, op: null,
     konst: null,      /* 定数計算: {op, v}。+−÷では v=第2オペランド、×では v=被乗数（第1オペランド） */
-    gt: 0, mem: 0, taxRate: 0.10, pctMode: "a",
+    gt: 0, mem: 0, taxRate: (typeof PREF !== "undefined" && typeof PREF.taxRate === "number") ? PREF.taxRate : 0.10, pctMode: "a",
     result: 0, ceStage: 0, hist: [],
     decSel: "F",      /* 小数点セレクター: "F"=浮動 | 0〜4=固定桁数 | "A"=アドモード */
     roundMode: "round", /* 端数処理: "cut"=切捨て | "round"=四捨五入 | "up"=切上げ | "ans"=アンサーチェック */
@@ -1252,6 +2043,7 @@ function createBasicCalc() {
         const v = parseFloat(st.rateEntry);
         if (!(v > 0)) return "税率は0より大きい数を入力してください";
         st.taxRate = v / 100;
+        PREF.taxRate = st.taxRate; savePref(); syncTaxSeg(); /* 設定パネルの税率も同じ値にする */
         st.rateEdit = false; st.rateEntry = "";
         return "税率を " + (Math.round(v * 100) / 100) + "% に設定しました";
       }
@@ -1636,10 +2428,13 @@ function showMode(mode) {
   $$("#modeMenu button[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + mode));
   /* 基本・関数はスマホ画面にスクロールなしで収めるフィットレイアウトにする。
-     ノートもフィットにし、行リストだけを枠内スクロールにして合計とキーパッドを下に固定する */
+     表計算もフィットにし、行リストだけを枠内スクロールにして合計とキーパッドを下に固定する */
   document.body.classList.toggle("fit", mode === "basic" || mode === "sci" || mode === "note");
+  /* 表計算の合計をタップして記憶してある時は、基本・関数を開くとその合計を表示して続きの計算ができる */
+  carryInjectIfArmed(mode);
   lsSet("keisan_mode_v1", mode);
   window.scrollTo(0, 0);
+  if (mode === "note") noteGrowAll(); /* 表計算を開いた時に、長い式の行の高さを整える */
 }
 /* ---------- モード切替メニュー（ヘッダー右上の☰ → プルダウン） ---------- */
 const modeMenuEl = $("modeMenu");
@@ -1726,9 +2521,11 @@ function basicRender() {
     basicRender();
   }));
 }
-(function buildBasicPad() {
+function buildBasicPad() {
   const pad = $("basicPad");
+  pad.innerHTML = ""; /* 並び替え・配列切替で作り直すため */
   function pressKey(t) {
+    tapFeedback();
     basicCalc.st.pctMode = pctMode;
     try { basicMsg(basicCalc.press(t) || ""); }
     catch (e) { basicMsg(e.message); }
@@ -1736,9 +2533,36 @@ function basicRender() {
   }
   function mkKey(k) {
     const b = document.createElement("button");
-    b.className = "key" + (k.c ? " " + k.c : "");
-    b.textContent = k.l;
-    b.addEventListener("click", () => pressKey(k.t));
+    b.className = "key" + (k.c ? " " + k.c : "") + (["−", "+"].includes(k.l) ? " big" : ""); /* −・＋は文字が小さい形なので見た目をそろえる */
+    if (k.t === "C") {
+      /* C を長押しすると CA（全消去）になる。長押し先を小さく表示する */
+      const sm = document.createElement("span");
+      sm.className = "nsub"; sm.textContent = "CA";
+      b.appendChild(sm);
+    }
+    b.appendChild(document.createTextNode(k.l));
+    if (k.t === "C") {
+      let timer = null, longFired = false, lastPtrAct = 0;
+      const press = t => { lastPtrAct = Date.now(); pressKey(t); };
+      b.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        longFired = false;
+        timer = setTimeout(() => { longFired = true; press("CA"); }, 450);
+      });
+      b.addEventListener("pointerup", () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!longFired) press(k.t);
+        longFired = false;
+      });
+      b.addEventListener("pointercancel", () => { if (timer) { clearTimeout(timer); timer = null; } longFired = false; });
+      b.addEventListener("pointerleave", () => { if (timer) { clearTimeout(timer); timer = null; } });
+      b.addEventListener("click", () => { /* キーボード操作で押された場合のみ */
+        if (Date.now() - lastPtrAct < 700) return;
+        pressKey(k.t);
+      });
+    } else {
+      b.addEventListener("click", () => pressKey(k.t));
+    }
     return b;
   }
   function mkSeg(id, items, onPick) {
@@ -1758,8 +2582,7 @@ function basicRender() {
   const lab = document.createElement("div");
   lab.className = "bgrid blab";
   lab.innerHTML = "<span>税率設定</span><span>税率確認</span><span class=\"span3\">小数点セレクター</span>";
-  pad.appendChild(lab);
-  /* 税行: 税込 | 税抜 | 小数点セレクター（スライダーの位置） */
+  /* 税行: 税込 | 税抜 | 小数点セレクター（スライダーの位置）。設定で税行を出さない時は、ラベルも一緒に出さない */
   const trow = document.createElement("div");
   trow.className = "bgrid";
   trow.appendChild(mkKey({ l: "税込", t: "taxIn", c: "tax" }));
@@ -1774,7 +2597,7 @@ function basicRender() {
     });
   decSeg.classList.add("span3");
   trow.appendChild(decSeg);
-  pad.appendChild(trow);
+  if (PREF.padBasicTax) { pad.appendChild(lab); pad.appendChild(trow); }
   /* 設定行: 端数処理スイッチ（切捨て/四捨五入/切上げ）と税率の切替 */
   const srow = document.createElement("div");
   srow.className = "bsetrow";
@@ -1808,12 +2631,16 @@ function basicRender() {
   srow.appendChild(setRound);
   srow.appendChild(setTax);
   pad.appendChild(srow);
-  /* キー本体: 5列グリッド（＋は2段分の縦長） */
+  /* キー本体: 5列グリッド（＋は2段分の縦長）。ケータイ配列では 7・8・9 と 1・2・3 の段を入れ替える */
   const grid = document.createElement("div");
   grid.className = "bgrid keys";
-  BASIC_KEYS.forEach(k => grid.appendChild(mkKey(k)));
+  /* 設定で GT・メモリーの行を出さない時は、GT・CM・RM・M-・M+ だけ外す（C・→・±・√は残す） */
+  const bkeys0 = PREF.padBasicMem ? BASIC_KEYS : BASIC_KEYS.filter(k => !["GT", "CM", "RM", "mminus", "mplus"].includes(k.t));
+  const bkeys = PREF.padLayout === "phone" ? swapDigitKeyOrder(bkeys0, k => k.t) : bkeys0;
+  bkeys.forEach(k => grid.appendChild(mkKey(k)));
   pad.appendChild(grid);
-})();
+}
+buildBasicPad();
 basicRender();
 
 /* ---------- 関数電卓（標準的な関数電卓風） ---------- */
@@ -1854,7 +2681,7 @@ function sciFmt(v) { /* TAB・F←→E設定を反映した表示 */
   }
   return fmtVal(v);
 }
-function sciEvalOpts() { return { angle: S.angle, ans: S.ans, pctMode }; }
+function sciEvalOpts() { return { angle: S.angle, ans: S.ans, pctMode, consts: userConstsMap() }; }
 function fracValue() {
   const segs = S.frac.segs;
   const pv = s => (s === "" || s === "-" ? null : parseFloat(s));
@@ -2098,9 +2925,33 @@ function sciKeyRow(row, gridCls) {
   r.className = gridCls;
   row.keys.forEach(k => {
     const b = document.createElement("button");
-    b.className = "skey2" + (k.cls ? " " + k.cls : "") + (k.act2 ? " has2" : "") + (k.span ? " span" + k.span : "");
+    b.className = "skey2" + (k.cls ? " " + k.cls : "") + (k.act2 ? " has2" : "") + (k.span ? " span" + k.span : "") + (["−", "+"].includes(k.l) ? " big" : ""); /* ＋・−は文字が小さい形なので見た目をそろえる */
     b.textContent = (S.mode === "hex" && HEX_LABELS[k.act]) ? HEX_LABELS[k.act] : k.l;
-    b.addEventListener("click", () => sciPressKey(k));
+    /* 長押しで第2機能（sin→sin⁻¹、x²→x³ など）を直接出す。2ndF を押さなくてよい */
+    let timer = null, longFired = false, lastPtrAct = 0, sawDown = false;
+    const press = kk => { lastPtrAct = Date.now(); sciPressKey(kk); };
+    b.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      sawDown = true;
+      longFired = false;
+      if (k.act2) {
+        timer = setTimeout(() => { longFired = true; press({ act: k.act2 }); }, 450);
+      }
+    });
+    b.addEventListener("pointerup", () => {
+      /* 押した後にキーパッドが作り直された時は、作り直し後のキーに指を離したことになるので、タップとして扱わない */
+      if (!sawDown) return;
+      sawDown = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (!longFired) press(k);
+      longFired = false;
+    });
+    b.addEventListener("pointercancel", () => { sawDown = false; if (timer) { clearTimeout(timer); timer = null; } longFired = false; });
+    b.addEventListener("pointerleave", () => { if (timer) { clearTimeout(timer); timer = null; } });
+    b.addEventListener("click", () => { /* キーボード操作で押された場合のみ */
+      if (Date.now() - lastPtrAct < 700) return;
+      sciPressKey(k);
+    });
     r.appendChild(b);
   });
   return r;
@@ -2109,11 +2960,17 @@ function buildSciPad() {
   const pad = $("sciPad");
   pad.className = S.f2 ? "f2mode" : "";
   pad.innerHTML = "";
-  SCI_FUNC_ROWS.forEach((row, ri) => {
-    pad.appendChild(sciLabRow(row, "sfgrid", ri === 0));
-    pad.appendChild(sciKeyRow(row, "sfgrid"));
-  });
-  SCI_DIG_ROWS.forEach(row => {
+  if (PREF.padSciFn) {
+    SCI_FUNC_ROWS.forEach((row, ri) => {
+      pad.appendChild(sciLabRow(row, "sfgrid", ri === 0));
+      pad.appendChild(sciKeyRow(row, "sfgrid"));
+    });
+  }
+  /* ケータイ配列では 7・8・9 の段と 1・2・3 の段を入れ替える */
+  const digRows = PREF.padLayout === "phone"
+    ? [SCI_DIG_ROWS[2], SCI_DIG_ROWS[1], SCI_DIG_ROWS[0], SCI_DIG_ROWS[3]]
+    : SCI_DIG_ROWS;
+  digRows.forEach(row => {
     pad.appendChild(sciLabRow(row, "sdgrid", false));
     pad.appendChild(sciKeyRow(row, "sdgrid"));
   });
@@ -2181,6 +3038,7 @@ function sciRender() {
 
 /* --- 関数電卓のキー処理 --- */
 function sciPressKey(k) {
+  tapFeedback();
   sciMsg("");
   const hadBase = !!S.baseShow;
   try {
@@ -2741,6 +3599,27 @@ buildSciPad();
 renderSciHist();
 sciRender();
 
+/* ---------- タブレットで増える関数キー段（スマホでは隠す） ---------- */
+function buildSciTabletRow() {
+  const el = $("sciTabletRow");
+  el.innerHTML = "";
+  [
+    ["rhup", () => sciInsertFn("rhup("), ""],
+    ["rup", () => sciInsertFn("rup("), ""],
+    ["rdown", () => sciInsertFn("rdown("), ""],
+    ["税込", () => sciInsertFn("taxin("), ""],
+    ["税抜", () => sciInsertFn("taxex("), ""],
+    ["関数", () => openFnOverlay("sci"), "fn"]
+  ].forEach(([label, fn, cls]) => {
+    const b = document.createElement("button");
+    b.className = "key" + (cls ? " " + cls : "");
+    b.textContent = label;
+    b.addEventListener("click", () => { tapFeedback(); fn(); });
+    el.appendChild(b);
+  });
+}
+buildSciTabletRow();
+
 /* ---------- 16進数電卓 ---------- */
 const P = { W: 32, base: 10, val: 0n, acc: null, op: null, entering: false, entry: "" };
 function pmsg(t) { $("progMsg").textContent = t || ""; }
@@ -2896,7 +3775,7 @@ const PROG_KEYS = [
   const el = $("progPad");
   PROG_KEYS.forEach(([label, tok, cls]) => {
     const b = document.createElement("button");
-    b.className = "key" + (cls ? " " + cls : "");
+    b.className = "key" + (cls ? " " + cls : "") + (["−", "+"].includes(label) ? " big" : ""); /* −・＋は文字が小さい形なので見た目をそろえる */
     b.textContent = label;
     b.addEventListener("click", () => progPress(tok));
     el.appendChild(b);
@@ -2927,27 +3806,164 @@ $$("#progWord button").forEach(b => b.addEventListener("click", () => {
 }));
 renderProg();
 
-/* ---------- ノート式（一覧表示） ---------- */
+/* ---------- 表計算式（一覧表示） ---------- */
 let noteData = lsGet("keisan_note_v1", ["1080×2", "5400×4"]);
 if (!Array.isArray(noteData) || !noteData.length) noteData = [""];
 function noteSave() { lsSet("keisan_note_v1", noteData); }
-/* 式の見た目を CalcNote 風に整える: 二項演算子の前後にスペースを入れ、
-   （ の後と ） の前には入れない。数字の中のカンマ・小数点と単項マイナスはそのまま残す */
+/* 合計の値（noteCompute が毎回更新する）。合計をタップした時の記憶元になる */
+let noteSumVal = 0;
+let noteBudget = lsGet("keisan_budget_v1", null); /* 予算の金額。入れていない時は null */
+function budgetSave() { lsSet("keisan_budget_v1", noteBudget); }
+/* 表示されている合計（設定の端数処理で丸めた値）を返す。予算との比較に使う */
+function displayTotalVal() {
+  const r = Number(noteSumVal.toPrecision(12));
+  if (PREF.decPlaces === "auto") return r;
+  const n = +PREF.decPlaces, f = Math.pow(10, n);
+  let x = r;
+  if (PREF.roundMode === "cut") x = (x >= 0 ? Math.floor(x * f) : Math.ceil(x * f)) / f;
+  else if (PREF.roundMode === "up") x = (x >= 0 ? Math.ceil(x * f) : Math.floor(x * f)) / f;
+  else x = Math.round(x * f) / f;
+  return x;
+}
+/* 合計バーが右端ではみ出して切れないようにする。入らない時は文字を少しだけ小さくし、それでも入らない時は2行にする */
+function fitNoteTotal() {
+  const el = $("noteTotal");
+  if (!el) return;
+  el.style.fontSize = "";
+  el.style.flexWrap = "";
+  let fs = 16;
+  while (el.scrollWidth > el.clientWidth && fs > 12) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth > el.clientWidth) { el.style.flexWrap = "wrap"; } /* それでも入らない時は2行にする */
+}
+/* 予算と合計の差を、合計バーの右に出す。予算がなければ何も出さない */
+function updateBudgetDiff() {
+  const el = $("noteBudgetDiff");
+  if (!el) return;
+  if (typeof noteBudget !== "number" || !isFinite(noteBudget)) { el.textContent = ""; el.className = "ntDiff"; el.style.display = "none"; fitNoteTotal(); return; }
+  el.style.display = "";
+  const d = noteBudget - displayTotalVal();
+  if (d >= 0) { el.textContent = "あと" + fmtVal(d); el.className = "ntDiff ok"; }
+  else { el.textContent = "オーバー" + fmtVal(-d); el.className = "ntDiff over"; }
+  fitNoteTotal();
+}
+/* 税関係の表示だけ小数点以下2桁までにする（末尾の 0 は落とす。ほかの計算や設定の桁数は変えない） */
+function fmtTaxVal(v) {
+  if (typeof v !== "number" || !isFinite(v)) return "―";
+  if (v === 0) return "0";
+  const r = Number(v.toPrecision(12)); /* 0.30000000000000004 のような表示を防ぐ */
+  if (!isFinite(r)) return "エラー";
+  const a = Math.abs(r);
+  if (a >= 1e16 || a < 1e-9) return r.toExponential(2); /* 非常に大きな数字は指数表示にする。桁を少なくして短く出す（6.655556e+31 → 6.66e+31） */
+  let s = (Math.round(r * 100) / 100).toFixed(2); /* 小数点以下2桁まで（四捨五入） */
+  s = s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""); /* 末尾の 0 は落とす（22,047.30 → 22,047.3） */
+  if (s.includes("e") || s.includes("E")) return s;
+  const parts = s.split(".");
+  /* 桁区切り：小数点がカンマの時は、区切りにピリオドを使う（1.234,56 の形）。ほかの表示と同じ付け方にする */
+  if (PREF.sep === "comma") parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, PREF.decPoint === "," ? "." : ",");
+  return parts.join(PREF.decPoint === "," ? "," : ".");
+}
+/* 合計バーの下の税関係の表示を出し直す。左端の「⇄ 切替」をタップすると合計と個別が切り替わる（税率は設定の▼税金）。今の行に結果が無い時は、個別は「―」。値は省略表示にせず、税込・税抜の値は小数点以下2桁までにする。入らない時は文字を少しだけ小さくする */
+let noteTaxMode = "total"; /* 税関係の表示の状態："total"（合計）か "row"（個別）。既定は合計 */
+const NOTE_TAX_LABELS = { total: "税金総額", row: "税金個別" }; /* 税関係の表示の切り替えの名前。名前を変える時はここだけ直す */
+function updateNoteTax() {
+  const r = taxRateForFuncs();
+  const total = displayTotalVal();
+  const t = noteTarget();
+  const v = t ? rowVals[t.idx] : null;
+  const hasRow = typeof v === "number" && isFinite(v);
+  if (noteTaxMode === "total") {
+    $("noteTaxGrp").textContent = NOTE_TAX_LABELS.total;
+    $("noteTaxIn").textContent = fmtTaxVal(total * (1 + r));
+    $("noteTaxEx").textContent = fmtTaxVal(total / (1 + r));
+  } else {
+    $("noteTaxGrp").textContent = NOTE_TAX_LABELS.row;
+    $("noteTaxIn").textContent = hasRow ? fmtTaxVal(v * (1 + r)) : "―";
+    $("noteTaxEx").textContent = hasRow ? fmtTaxVal(v / (1 + r)) : "―";
+  }
+  /* 値が1行に入りきらない時は文字を少しだけ小さくする（合計の文字より小さくなりすぎない。省略表示はしない）。税込・税抜の値自体のはみ出しも見る（値の欄は縮むので、枠の幅だけでは分からないため） */
+  const el = $("noteTax");
+  el.style.fontSize = "";
+  el.classList.remove("twrap");
+  const taxOver = () => el.scrollWidth > el.clientWidth || $("noteTaxIn").scrollWidth > $("noteTaxIn").clientWidth || $("noteTaxEx").scrollWidth > $("noteTaxEx").clientWidth;
+  let fs = 16;
+  while (taxOver() && fs > 14) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (taxOver()) { el.classList.add("twrap"); } /* それでも入らない時は税込と税抜を別々の行にする（右端で切れないようにする） */
+}
+$("noteTaxTog").addEventListener("click", () => { /* 左端の「⇄ 切替」をタップすると合計と個別が切り替わる（値の部分をタップしても切り替わらない） */
+  tapFeedback();
+  noteTaxMode = noteTaxMode === "total" ? "row" : "total";
+  updateNoteTax();
+});
+/* 予算の欄の入力を反映する。空なら予算なし */
+function noteBudgetApply(v) {
+  const n = (v === "" || v === null || v === undefined) ? NaN : parseFloat(v);
+  noteBudget = isFinite(n) ? n : null;
+  budgetSave();
+  updateBudgetDiff();
+}
+/* 予算の欄は数字だけ（0〜9）。キーボードは出さない（inputmode="none"）。キーパッドの数字は予算の欄に入る */
+let noteBudgetActive = false; /* 予算の欄が選ばれている時は true。キーパッドの数字は予算の欄に入り、行には入らない */
+function noteBudgetSanitize(v) { /* 数字以外が入ったら取り除く（貼り付けなどの時も数字だけ残す） */
+  return String(v == null ? "" : v).replace(/[^0-9]/g, "");
+}
+function noteBudgetShow() { /* 保存してある予算を予算の欄に表示する（数字だけ。端数があれば四捨五入して整数にする） */
+  const inp = $("noteBudget");
+  if (noteBudget === null || !isFinite(noteBudget)) { inp.value = ""; return; }
+  const n = Math.round(noteBudget);
+  inp.value = String(n);
+  noteBudget = n; budgetSave(); updateBudgetDiff();
+}
+function noteBudgetInsert(text) { /* キーパッドの数字を予算の欄に入れる（カーソル位置に入れ、数字だけを残す） */
+  const inp = $("noteBudget");
+  const st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const en = typeof inp.selectionEnd === "number" ? inp.selectionEnd : st;
+  inp.value = noteBudgetSanitize(inp.value.slice(0, st) + text + inp.value.slice(en));
+  const pos = st + text.length;
+  try { inp.setSelectionRange(pos, pos); } catch (e) { /* 無視 */ }
+  noteBudgetApply(inp.value);
+}
+function noteBudgetBackspace() { /* 予算の欄のカーソルの前の1文字を消す */
+  const inp = $("noteBudget");
+  let st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const en = typeof inp.selectionEnd === "number" ? inp.selectionEnd : st;
+  if (st === en) { if (st <= 0) return; st--; }
+  inp.value = inp.value.slice(0, st) + inp.value.slice(en);
+  try { inp.setSelectionRange(st, st); } catch (e) { /* 無視 */ }
+  noteBudgetApply(inp.value);
+}
+function noteBudgetCursor(dir) { /* 予算の欄のカーソルを1つ動かす */
+  const inp = $("noteBudget");
+  if (typeof inp.selectionStart !== "number") return;
+  const pos = (inp.selectionStart === inp.selectionEnd)
+    ? Math.max(0, Math.min(inp.value.length, inp.selectionStart + dir))
+    : (dir < 0 ? inp.selectionStart : inp.selectionEnd);
+  try { inp.setSelectionRange(pos, pos); } catch (e) { /* 無視 */ }
+}
+/* 式の見た目を整える: 二項演算子の前後にスペースを入れ、
+   （ の後と ） の前には入れない。数字の中のカンマ・小数点と単項マイナスはそのまま残す。
+   : や ; の後ろはメモなので、式の部分だけ整えて、メモはそのまま付ける */
 function noteFmtExpr(src) {
-  const s = String(src == null ? "" : src).replace(/−/g, "-");
-  const toks = []; /* k: num | word | op | minus | post | lp | rp */
+  const s0 = String(src == null ? "" : src).replace(/−/g, "-");
+  const cm = s0.match(/^([^:;]*)([:;].*)$/);
+  const s = cm ? cm[1] : s0;
+  const toks = []; /* k: num | word | op | minus | post | lp | rp | ref */
   let i = 0;
   while (i < s.length) {
     const c = s[i];
     if (c === " " || c === "　" || c === "\t") { i++; continue; }
+    if (c === "$") { /* 行参照（$1 のような書き方）。数字までを1つのまとまりにする */
+      let j = i + 1;
+      while (j < s.length && /[0-9]/.test(s[j])) j++;
+      toks.push({ k: "ref", t: s.slice(i, j) }); i = j; continue;
+    }
     if ((c >= "0" && c <= "9") || c === "." || c === ",") {
       let j = i;
       while (j < s.length && /[0-9.,]/.test(s[j])) j++;
       toks.push({ k: "num", t: s.slice(i, j) }); i = j; continue;
     }
-    if (/[a-zA-Z]/.test(c)) {
+    if (/[\p{L}]/u.test(c)) { /* 英字・日本語などの文字は、続く文字・数字と1つのまとまりにする */
       let j = i;
-      while (j < s.length && /[a-zA-Z0-9]/.test(s[j])) j++;
+      while (j < s.length && /[\p{L}\p{N}_]/u.test(s[j])) j++;
       let w = s.slice(i, j);
       /* キーパッドで mod の直後に数字を打つと "mod3" とつながるので、先頭の mod を切り分ける */
       while (w.length > 3 && w.toLowerCase().startsWith("mod")) { toks.push({ k: "op", t: "mod" }); w = w.slice(3); }
@@ -2963,7 +3979,7 @@ function noteFmtExpr(src) {
     if (c === "%" || c === "!") { toks.push({ k: "post", t: c }); i++; continue; }
     if (c === "(") { toks.push({ k: "lp", t: "(" }); i++; continue; }
     if (c === ")") { toks.push({ k: "rp", t: ")" }); i++; continue; }
-    toks.push({ k: "word", t: c }); i++; /* π・τ などはそのまま残す */
+    toks.push({ k: "word", t: c }); i++; /* π・τ・＝ などはそのまま残す */
   }
   let out = "", prev = null; /* prev: 直前に出したトークンの種別（単項マイナスは minusU） */
   for (const raw of toks) {
@@ -2974,12 +3990,13 @@ function noteFmtExpr(src) {
       if (tk.k === "op") space = true;
       else if (tk.k === "minus") space = (prev !== "lp");
       else if (tk.k === "minusU") space = (prev === "op"); /* 演算子の後の単項マイナスは離す（3 × -5） */
-      else if (tk.k === "num" || tk.k === "word" || tk.k === "lp") space = (prev !== "lp" && prev !== "minusU");
+      else if (tk.k === "num" || tk.k === "word" || tk.k === "lp" || tk.k === "ref") space = (prev !== "lp" && prev !== "minusU");
       /* rp / post の前にはスペースを入れない */
     }
     out += (space ? " " : "") + tk.t;
     prev = tk.k;
   }
+  if (cm) out += (out ? " " : "") + cm[2].replace(/^([:;])\s*/, "$1 "); /* メモはそのまま付ける */
   return out;
 }
 /* カーソル位置の対応付け（空白以外の文字数で数える） */
@@ -2998,8 +4015,9 @@ function notePosForSig(str, sig) {
   return str.length;
 }
 let noteActiveIdx = -1; /* キーパッドの入力先（最後に触った行）。未指定なら最終行に入る */
+let noteTextInput = false; /* 入力切替：false=キーパッド入力（既定。行の入力欄は inputmode="none" で端末キーボードを出さない）、true=文字入力（行をタップすると端末キーボードが出て、コメントなどの文字が打てる） */
 let noteComposing = false; /* IME変換中は整形しない */
-function noteInputs() { return $$("#noteLines .nline input"); }
+function noteInputs() { return $$("#noteLines .nline textarea"); }
 function noteTarget() {
   const inps = noteInputs();
   if (!inps.length) return null;
@@ -3019,59 +4037,158 @@ function noteSyncLine(inp, idx) {
       try { inp.setSelectionRange(pos, pos); } catch (e) { /* 選択を持てない環境では無視 */ }
     }
   }
+  noteGrow(inp);
   noteData[idx] = inp.value;
   noteSave();
   noteCompute();
 }
-function noteCompute() {
-  let prev = 0, sum = 0;
-  $$("#noteLines .nline").forEach(row => {
-    const inp = row.querySelector("input");
-    const res = row.querySelector(".nres");
-    const expr = inp.value;
-    let val = null;
-    if (expr.trim()) {
-      try {
-        val = evaluateExpression(expr, { angle: "deg", ans: prev });
-        res.textContent = fmtVal(val);
-        res.classList.remove("err");
-        res.title = "";
-      } catch (e) {
-        res.textContent = "エラー";
-        res.classList.add("err");
-        res.title = e.message;
+/* 行で決めた変数（小文字の名前 → 値）と、各行の表示する値（$n や範囲関数の参照元）。
+   noteCompute が上から順に作り直す */
+let noteVars = {};
+let rowVals = [];
+/* 関数名・定数名など、変数名に使えない名前 */
+const RESERVED_NAMES = new Set([...FUNC_NAMES, "ans", "pi", "e", "mod", "st", "subtotal"]);
+/* : や ; の後ろはメモ（式には使わない）。式の中に : や ; は無いので、最初の1つで分ける */
+function splitComment(raw) {
+  const m = String(raw).match(/^(.*?)([:;]\s*.*)$/);
+  if (!m) return { expr: raw, comment: "" };
+  return { expr: m[1], comment: m[2].replace(/^[:;]\s*/, "") };
+}
+/* sum($1,$6) のような行範囲を、その範囲の行の値に広げる（この行より前の行だけ使える） */
+function expandRanges(expr, upto) {
+  return expr.replace(/(sum|avg|max|min|var|stdev|median)\s*\(\s*\$(\d+)\s*,\s*\$(\d+)\s*\)/gi,
+    (m, fn, a, b) => {
+      const lo = Math.min(+a, +b), hi = Math.max(+a, +b);
+      if (lo < 1) throw new CalcError("行番号は1から入れてください");
+      if (hi > upto) throw new CalcError("範囲の行は、この行より前の行にしてください");
+      const vals = [];
+      for (let i = lo; i <= hi; i++) {
+        const v = rowVals[i - 1];
+        if (v === null || v === undefined || !isFinite(v)) throw new CalcError(i + "行目に使える値がありません");
+        vals.push(fmtPlain(v));
       }
-    } else { res.textContent = ""; res.classList.remove("err"); }
-    if (val !== null && isFinite(val)) { prev = val; sum += val; }
+      return fn.toLowerCase() + "(" + vals.join(", ") + ")";
+    });
+}
+/* $n をその行の値に置き換える（行の値は noteCompute が上から順に決める） */
+function substRowRefs(expr) {
+  return expr.replace(/\$(\d+)/g, (m, n) => {
+    const v = rowVals[+n - 1];
+    if (v === null || v === undefined || !isFinite(v)) throw new CalcError(n + "行目に使える値がありません");
+    return "(" + fmtPlain(v) + ")";
   });
+}
+/* 入力欄の高さを中身に合わせて伸ばす（長い式は複数行に折り返して全部見せる）。
+   画面が隠れている時は高さが測れないので、その時は指定を外して既定の高さに戻す */
+function noteGrow(inp) {
+  inp.style.height = "auto";
+  const h = inp.scrollHeight;
+  inp.style.height = h > 0 ? h + "px" : "";
+}
+function noteGrowAll() { noteInputs().forEach(noteGrow); }
+/* 元に戻す・やり直しの記録（noteBuild より前に置く。読み込み時の noteBuild() から使うため） */
+let noteUndoStack = [], noteRedoStack = [];
+let noteEditSnap = null; /* 行を触り始める前の状態（離れた時に1回だけ記録する） */
+function noteCompute() {
+  noteVars = {};
+  rowVals = [];
+  let prev = 0, sum = 0;
+  $$("#noteLines .nline").forEach((row, i) => {
+    const inp = row.querySelector("textarea");
+    const res = row.querySelector(".nres");
+    const { expr, comment } = splitComment(inp.value);
+    const e = expr.trim();
+    let val = null, kind = "";
+    const showErr = msg => {
+      res.innerHTML = ""; res.textContent = "エラー";
+      res.classList.add("err"); res.title = msg;
+    };
+    const showVal = v => {
+      res.classList.remove("err"); res.title = "";
+      res.innerHTML = "";
+      const nv = document.createElement("span"); nv.textContent = fmtVal(v); res.appendChild(nv);
+      if (comment) { const nc = document.createElement("span"); nc.className = "ncm"; nc.textContent = comment; res.appendChild(nc); }
+    };
+    if (!e) {
+      res.textContent = ""; res.classList.remove("err"); res.title = "";
+      rowVals[i] = null; row.classList.remove("st", "def");
+      return;
+    }
+    try {
+      const defM = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*(.+)$/.exec(e);
+      if (defM) { /* 変数を決める行（MB = 1024 * 1024）。値は出すが、合計には入れない */
+        const name = defM[1].toLowerCase();
+        if (RESERVED_NAMES.has(name)) throw new CalcError("「" + defM[1] + "」は変数名に使えません");
+        val = evaluateExpression(substRowRefs(expandRanges(defM[2], i)), { angle: "deg", ans: prev, vars: noteVars, consts: userConstsMap() });
+        noteVars[name] = val;
+        kind = "def";
+      } else if (/^(ST|subtotal|小計)$/i.test(e)) { /* 小計の行：ここまでの合計を出す（総合計には入れない） */
+        val = sum; kind = "st";
+      } else {
+        val = evaluateExpression(substRowRefs(expandRanges(e, i)), { angle: "deg", ans: prev, vars: noteVars, consts: userConstsMap() });
+        kind = "val";
+      }
+    } catch (err) {
+      showErr(err.message || "計算できませんでした");
+      rowVals[i] = null; row.classList.remove("st", "def");
+      return;
+    }
+    if (val !== null && isFinite(val)) {
+      prev = val; rowVals[i] = val;
+      if (kind === "val") sum += val; /* 変数を決める行と小計の行は合計に入れない */
+      showVal(val);
+    } else { rowVals[i] = null; }
+    row.classList.toggle("st", kind === "st");
+    row.classList.toggle("def", kind === "def");
+  });
+  noteSumVal = sum; /* 合計の値。合計をタップした時の記憶元になる */
   $("noteSum").textContent = fmtVal(sum);
+  updateBudgetDiff(); /* 予算との差も出し直す（税込に変えた後は税込みの合計と比べる） */
+  updateNoteTax(); /* 税関係の表示（タップで合計と個別が切り替わる）も出し直す */
 }
 function noteBuild(focusIdx) {
   const box = $("noteLines");
   box.innerHTML = "";
   let dirty = false;
   noteData.forEach((expr, i) => {
-    const fmt = noteFmtExpr(expr); /* 保存済みの式も CalcNote 風の見た目にそろえる */
+    const fmt = noteFmtExpr(expr); /* 保存済みの式も見た目にそろえる */
     if (fmt !== expr) { noteData[i] = fmt; dirty = true; }
     const row = document.createElement("div");
     row.className = "nline";
     const no = document.createElement("div");
     no.className = "nno"; no.textContent = i + 1;
-    const inp = document.createElement("input");
-    inp.type = "text"; inp.value = fmt; inp.placeholder = "例: 1200 × 3";
+    no.addEventListener("click", () => { /* 行番号をタップすると、その行の参照（$n）を今の行に入れる */
+      notePadInsert("$" + (i + 1));
+    });
+    const inp = document.createElement("textarea");
+    inp.rows = 1; inp.value = fmt; inp.placeholder = "例: 1200 × 3";
     inp.setAttribute("autocomplete", "off");
+    if (!noteTextInput) inp.setAttribute("inputmode", "none"); /* キーパッド入力の時は端末キーボードを出さない（キーパッドからの入力はそのまま動く） */
     inp.addEventListener("input", () => { noteActiveIdx = i; noteSyncLine(inp, i); });
-    inp.addEventListener("focus", () => { noteActiveIdx = i; });
+    inp.addEventListener("focus", () => { noteActiveIdx = i; noteBudgetActive = false; /* 行が選ばれたら、キーパッドはまた行に入る */ noteBeginEdit(); updateNoteTax(); /* 今の行が変わったら税関係の表示も出し直す */ });
+    inp.addEventListener("blur", () => { noteCommitEdit(); });
     inp.addEventListener("compositionstart", () => { noteComposing = true; });
     inp.addEventListener("compositionend", () => { noteComposing = false; noteSyncLine(inp, i); });
     inp.addEventListener("keydown", e => {
-      if (e.key === "Enter") { e.preventDefault(); noteData.splice(i + 1, 0, ""); noteSave(); noteBuild(i + 1); }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        noteCommitEdit();
+        notePushUndo();
+        noteData.splice(i + 1, 0, ""); noteSave(); noteBuild(i + 1);
+      }
     });
     const res = document.createElement("div");
     res.className = "nres";
+    res.addEventListener("click", () => { /* 結果をタップすると、いろいろな見方を出す */
+      const v = rowVals[i];
+      if (v === null || v === undefined || !isFinite(v)) return;
+      openResPopup(v);
+    });
     const del = document.createElement("button");
-    del.className = "ndel"; del.textContent = "×"; del.title = "行を削除";
+    del.className = "ndel"; del.textContent = "🚮"; del.title = "行を削除";
     del.addEventListener("click", () => {
+      noteCommitEdit();
+      notePushUndo();
       noteData.splice(i, 1);
       if (!noteData.length) noteData = [""];
       if (noteActiveIdx > i) noteActiveIdx--;
@@ -3079,25 +4196,639 @@ function noteBuild(focusIdx) {
     });
     row.appendChild(no); row.appendChild(inp); row.appendChild(res); row.appendChild(del);
     box.appendChild(row);
+    noteGrow(inp);
     if (focusIdx === i) setTimeout(() => { inp.focus(); inp.scrollIntoView({ block: "nearest" }); }, 30);
   });
   if (dirty) noteSave();
   if (typeof focusIdx === "number" && focusIdx >= 0) noteActiveIdx = focusIdx;
   noteCompute();
+  noteUndoBtns();
 }
-$("noteAdd").addEventListener("click", () => { noteData.push(""); noteSave(); noteBuild(noteData.length - 1); });
-$("noteClear").addEventListener("click", () => { noteData = [""]; noteActiveIdx = 0; noteSave(); noteBuild(); $("noteMsg").textContent = "全消去しました"; });
+$("noteAdd").addEventListener("click", () => {
+  noteCommitEdit();
+  notePushUndo();
+  noteData.push(""); noteSave(); noteBuild(noteData.length - 1);
+});
+$("noteClear").addEventListener("click", () => { noteClearAll(); });
+/* 「入力切替」：キーパッド入力と文字入力を切り替える（機能▼とメモリ ▼の間にあるボタン） */
+function applyNoteInputMode() { /* 入力切替の状態を、今ある行の入力欄に反映する */
+  noteInputs().forEach(inp => {
+    if (noteTextInput) inp.removeAttribute("inputmode"); /* 文字入力：行をタップすると端末キーボードが出る */
+    else inp.setAttribute("inputmode", "none"); /* キーパッド入力：行をタップしても端末キーボードは出ない */
+  });
+}
+$("noteInputTog").addEventListener("click", () => {
+  noteTextInput = !noteTextInput;
+  applyNoteInputMode();
+  $("noteInputTog").classList.toggle("on", noteTextInput); /* 文字入力の時はボタンを色付きにして分かるようにする */
+  if (noteTextInput) {
+    const inps = noteInputs();
+    const t = inps[(noteActiveIdx >= 0 && noteActiveIdx < inps.length) ? noteActiveIdx : inps.length - 1];
+    if (t) t.focus(); /* 文字入力に切り替えたら今の行にカーソルを出し、端末キーボードを出す */
+    $("noteMsg").textContent = "文字入力です。行をタップすると端末キーボードが出ます";
+  } else {
+    const a = document.activeElement;
+    if (a && a.matches && a.matches("#noteLines .nline textarea")) a.blur(); /* キーパッド入力に戻したら端末キーボードをしまう */
+    $("noteMsg").textContent = "キーパッド入力です。端末キーボードは出ません";
+  }
+});
+$("clearConfirmYes").addEventListener("click", () => { /* 確認で「消す」：枠を閉じて全部消す */
+  $("clearConfirmOverlay").classList.remove("open");
+  doClearAll();
+});
+$("clearConfirmNo").addEventListener("click", () => { /* 確認で「やめる」：枠を閉じるだけで何も消さない */
+  $("clearConfirmOverlay").classList.remove("open");
+});
+$("clearConfirmOverlay").addEventListener("click", e => { /* 枠の外側をタップした時も「やめる」と同じ（何も消さない） */
+  if (e.target === $("clearConfirmOverlay")) $("clearConfirmOverlay").classList.remove("open");
+});
 noteBuild();
 
-/* ---------- ノート用キーパッド（CalcNote風 6列×4段、右3列が演算・編集系） ---------- */
-/* [表示, 動作, クラス, 長押しで入れる文字（キーの上の細字）] */
-const NOTE_KEYS = [
-  ["7", "7"], ["8", "8"], ["9", "9"], ["(", "(", "op"], ["⌫", "bk", "fn"], ["↵", "enter", "eq"],
-  ["4", "4"], ["5", "5"], ["6", "6"], [")", ")", "op"], ["×", "×", "op"], ["÷", "÷", "op", "mod"],
-  ["1", "1"], ["2", "2"], ["3", "3"], ["Ans", "ans", "fn"], ["+", "+", "op"], ["-", "-", "op"],
-  ["0", "0"], ["00", "00"], [".", ".", "", ","], ["%", "%", "op"], ["←", "left", "fn"], ["→", "right", "fn"]
+/* ---------- 元に戻す・やり直し（表計算の変更を取り消す） ---------- */
+function noteUndoBtns() { /* 戻す・進むのボタンは機能メニューに移したので、ここでは何もしない */ }
+function notePushUndo() {
+  const snap = noteData.slice();
+  const top = noteUndoStack[noteUndoStack.length - 1];
+  if (top && JSON.stringify(top) === JSON.stringify(snap)) return; /* 同じ状態は重ねない */
+  noteUndoStack.push(snap);
+  if (noteUndoStack.length > 50) noteUndoStack.shift();
+  noteRedoStack = [];
+  noteUndoBtns();
+}
+function noteBeginEdit() {
+  if (noteEditSnap === null) noteEditSnap = noteData.slice();
+}
+function noteCommitEdit() {
+  if (noteEditSnap === null) return;
+  const snap = noteEditSnap;
+  noteEditSnap = null;
+  if (JSON.stringify(snap) !== JSON.stringify(noteData)) {
+    noteUndoStack.push(snap);
+    if (noteUndoStack.length > 50) noteUndoStack.shift();
+    noteRedoStack = [];
+    noteUndoBtns();
+  }
+}
+function noteUndo() {
+  if (!noteUndoStack.length) return;
+  noteCommitEdit();
+  noteRedoStack.push(noteData.slice());
+  noteData = noteUndoStack.pop();
+  if (!noteData.length) noteData = [""];
+  noteSave(); noteBuild(); noteUndoBtns();
+  $("noteMsg").textContent = "元に戻しました";
+}
+function noteRedo() {
+  if (!noteRedoStack.length) return;
+  noteUndoStack.push(noteData.slice());
+  noteData = noteRedoStack.pop();
+  if (!noteData.length) noteData = [""];
+  noteSave(); noteBuild(); noteUndoBtns();
+  $("noteMsg").textContent = "やり直しました";
+}
+/* 戻す・進むは機能メニューの「編集・ファイル」から呼ぶ（画面の道具バーは無くした） */
+
+/* ---------- 結果をタップした時の、いろいろな見方 ---------- */
+function openResPopup(v) {
+  const list = $("resList");
+  list.innerHTML = "";
+  const taxR = taxRateForFuncs();
+  const iv = Math.trunc(v);
+  const sgn = iv < 0 ? "-" : "";
+  const rows = [
+    ["10進数", fmtVal(v)],
+    ["2進数", sgn + Math.abs(iv).toString(2)],
+    ["8進数", sgn + Math.abs(iv).toString(8)],
+    ["16進数", sgn + Math.abs(iv).toString(16).toUpperCase()],
+    ["消費税込（" + Math.round(taxR * 100) + "%）", fmtVal(v * (1 + taxR))],
+    ["消費税別（" + Math.round(taxR * 100) + "%）", fmtVal(v / (1 + taxR))]
+  ];
+  rows.forEach(([k, val]) => {
+    const r = document.createElement("div"); r.className = "rrow";
+    const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = k;
+    const rv = document.createElement("span"); rv.className = "rv"; rv.textContent = val;
+    r.appendChild(rk); r.appendChild(rv);
+    r.addEventListener("click", () => {
+      copyText(val).then(
+        () => { $("noteMsg").textContent = k + "「" + val + "」をコピーしました"; $("resOverlay").classList.remove("open"); },
+        () => { $("noteMsg").textContent = "コピーできませんでした"; });
+    });
+    list.appendChild(r);
+  });
+  $("resOverlay").classList.add("open");
+}
+$("resClose").addEventListener("click", () => $("resOverlay").classList.remove("open"));
+$("resOverlay").addEventListener("click", e => {
+  if (e.target === $("resOverlay")) $("resOverlay").classList.remove("open");
+});
+
+/* ---------- ファイル（名前を付けて保存・一覧） ---------- */
+let noteFiles = lsGet("keisan_notefiles_v1", []);
+if (!Array.isArray(noteFiles)) noteFiles = [];
+function filesSave() { lsSet("keisan_notefiles_v1", noteFiles); }
+function renderFileList() {
+  const box = $("fileList");
+  box.innerHTML = "";
+  if (!noteFiles.length) { box.innerHTML = "<p class=\"setNote\">まだ保存したファイルはありません。</p>"; return; }
+  noteFiles.forEach((f, i) => {
+    const line = document.createElement("div"); line.className = "fline";
+    const nm = document.createElement("div"); nm.className = "fname"; nm.textContent = f.name;
+    const d = new Date(f.updated);
+    const meta = document.createElement("div"); meta.className = "fmeta";
+    meta.textContent = (d.getMonth() + 1) + "/" + d.getDate() + "　合計 " + fmtVal(f.sum);
+    const open = document.createElement("button"); open.className = "fbtn"; open.textContent = "開く";
+    open.addEventListener("click", () => fileOpen(i));
+    const del = document.createElement("button"); del.className = "fbtn"; del.textContent = "🚮"; del.title = "削除";
+    del.addEventListener("click", () => {
+      noteFiles.splice(i, 1); filesSave(); renderFileList();
+      $("noteMsg").textContent = "ファイルを削除しました";
+    });
+    line.appendChild(nm); line.appendChild(meta); line.appendChild(open); line.appendChild(del);
+    box.appendChild(line);
+  });
+}
+function fileSaveNamed() {
+  const name = $("fileName").value.trim();
+  if (!name) { $("noteMsg").textContent = "名前を入れてください"; return; }
+  noteCommitEdit();
+  notePushUndo();
+  const ex = noteFiles.findIndex(f => f.name === name);
+  const rec = { name, lines: noteData.slice(), sum: noteSumVal, budget: noteBudget, updated: Date.now() };
+  if (ex >= 0) noteFiles[ex] = rec;
+  else {
+    noteFiles.unshift(rec);
+    const max = (typeof PREF.drafts === "number" && PREF.drafts > 0) ? PREF.drafts : 10;
+    while (noteFiles.length > max) noteFiles.pop(); /* 保存数を超えた分は古いものから消える */
+  }
+  filesSave(); renderFileList();
+  $("noteMsg").textContent = "「" + name + "」を保存しました";
+}
+function fileOpen(i) {
+  const f = noteFiles[i];
+  if (!f) return;
+  noteCommitEdit();
+  notePushUndo();
+  noteData = f.lines.slice();
+  if (!noteData.length) noteData = [""];
+  noteActiveIdx = noteData.length - 1;
+  noteBudget = (typeof f.budget === "number" && isFinite(f.budget)) ? f.budget : null;
+  noteBudgetShow(); /* 予算の欄に表示する（数字だけ） */
+  noteSave(); noteBuild(); renderSlots();
+  $("fileName").value = f.name;
+  $("noteMsg").textContent = "「" + f.name + "」を開きました（合計 " + fmtVal(noteSumVal) + "）";
+  $("fileOverlay").classList.remove("open");
+}
+function noteOpenFile() { /* 名前付きファイルの一覧を開く（機能メニューの「編集・ファイル」から呼ぶ） */
+  renderFileList();
+  $("fileOverlay").classList.add("open");
+}
+$("fileClose").addEventListener("click", () => $("fileOverlay").classList.remove("open"));
+$("fileOverlay").addEventListener("click", e => {
+  if (e.target === $("fileOverlay")) $("fileOverlay").classList.remove("open");
+});
+$("fileSaveBtn").addEventListener("click", fileSaveNamed);
+
+/* ---------- 表計算の内容をコピーする（式と結果と合計をテキストで出す） ---------- */
+function noteExportText() {
+  const lines = [];
+  $$("#noteLines .nline").forEach((row, i) => {
+    const inp = row.querySelector("textarea");
+    const raw = (inp.value || "").trim();
+    if (!raw) return;
+    const { expr, comment } = splitComment(raw);
+    const v = rowVals[i];
+    let line = row.classList.contains("st") ? "小計" : expr.trim();
+    if (v !== null && v !== undefined && isFinite(v)) line += " = " + fmtVal(v);
+    if (comment) line += " ： " + comment;
+    lines.push(line);
+  });
+  lines.push("合計: " + fmtVal(noteSumVal));
+  return lines.join("\n");
+}
+function noteCopyNote() { /* 表計算の内容をクリップボードへコピーする（機能メニューの「編集・ファイル」から呼ぶ） */
+  copyText(noteExportText()).then(
+    () => { $("noteMsg").textContent = "表計算の内容をコピーしました"; },
+    () => { $("noteMsg").textContent = "コピーできませんでした"; });
+}
+
+/* ---------- 表計算の関数キー行（小計・合計・平均・税込・税抜。関数は後で足す） ---------- */
+function noteSetRow(text) { /* 今の行をまるごと指定の文字にする（小計の行にする時に使う） */
+  const t = noteTarget();
+  if (!t) return;
+  noteCommitEdit();
+  notePushUndo();
+  noteData[t.idx] = text;
+  noteSave();
+  noteBuild(t.idx);
+}
+function noteClearRow() { /* 今の行をまるごと空にする */
+  const t = noteTarget();
+  if (!t) return;
+  noteCommitEdit();
+  notePushUndo();
+  noteData[t.idx] = "";
+  noteSave();
+  noteBuild(t.idx);
+}
+/* ---------- 関数（引数を入れて式に挿入するポップアップ） ---------- */
+/* [関数名, 説明, [引数の表示名, …]]。引数は空欄のまま省けるものもある */
+const FN_CATALOG = [
+  ["丸め", [
+    ["rhup", "五捨六入（指定の桁で丸める）", ["値", "桁"]],
+    ["rup", "切上げ（指定の桁で丸める）", ["値", "桁"]],
+    ["rdown", "切捨て（指定の桁で丸める）", ["値", "桁"]]
+  ]],
+  ["税・割引", [
+    ["taxin", "税込の値段（税率は基本電卓の設定）", ["値"]],
+    ["taxex", "税抜の値段（税率は基本電卓の設定）", ["値"]],
+    ["disc", "割引後の値段（割引率は％で入れる）", ["値", "割引率"]]
+  ]],
+  ["集計", [
+    ["sum", "合計（いくつでも入れられる）", ["値1", "値2", "値3"]],
+    ["avg", "平均（いくつでも入れられる）", ["値1", "値2", "値3"]],
+    ["max", "一番大きい値", ["値1", "値2", "値3"]],
+    ["min", "一番小さい値", ["値1", "値2", "値3"]],
+    ["median", "中央値", ["値1", "値2", "値3"]],
+    ["var", "分散", ["値1", "値2", "値3"]],
+    ["stdev", "標準偏差", ["値1", "値2", "値3"]]
+  ]],
+  ["お金", [
+    ["pmt", "毎回の返済額（利率は1回あたり）", ["利率", "回数", "借りた金額"]],
+    ["fv", "将来の金額", ["利率", "回数", "毎回の金額", "今の金額"]],
+    ["pv", "今の金額", ["利率", "回数", "毎回の金額"]],
+    ["nper", "返し終わるまでの回数", ["利率", "毎回の金額", "借りた金額"]],
+    ["ipmt", "何回目の利息分", ["利率", "何回目", "回数", "借りた金額"]],
+    ["ppmt", "何回目の元金分", ["利率", "何回目", "回数", "借りた金額"]],
+    ["rate", "利率（1回あたり）", ["回数", "毎回の金額", "借りた金額"]]
+  ]],
+  ["換算", [
+    ["conv", "単位を変換する（m・km・kg など）", ["値", "変換元", "変換先"]],
+    ["fx", "通貨を変換する（USD・EUR・円 など）", ["金額", "変換元", "変換先"]]
+  ]],
+  ["ビット", [
+    ["xor", "ビットごとの排他的論理和", ["値1", "値2"]]
+  ]]
 ];
+let fnTarget = "note"; /* ポップアップの入れる先：note（表計算）| sci（関数） */
+function sciInsertFn(text) {
+  /* 関数モードの式に、関数の呼び出しを入れる */
+  if (S.justEq) { S.expr = ""; S.justEq = false; }
+  if (S.frac) { S.frac = null; S.showFrac = false; }
+  S.expr = (S.expr || "") + text;
+  sciRender();
+}
+function openFnOverlay(target) {
+  fnTarget = target || "note";
+  buildFnList();
+  $("fnForm").style.display = "none";
+  $("fnForm").innerHTML = "";
+  $("fnOverlay").classList.add("open");
+}
+function buildFnList() {
+  const el = $("fnList");
+  el.innerHTML = "";
+  FN_CATALOG.forEach(([cat, fns]) => {
+    const h = document.createElement("div");
+    h.className = "fnCat";
+    h.textContent = cat;
+    el.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "fnGrid";
+    fns.forEach(([name, desc, args]) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = name;
+      b.title = desc;
+      b.addEventListener("click", () => showFnForm(name, desc, args));
+      grid.appendChild(b);
+    });
+    el.appendChild(grid);
+  });
+}
+function showFnForm(name, desc, args) {
+  const form = $("fnForm");
+  form.style.display = "";
+  form.innerHTML = "";
+  const cap = document.createElement("div");
+  cap.className = "fnCat";
+  cap.textContent = name + " — " + desc;
+  form.appendChild(cap);
+  const inputs = [];
+  args.forEach(lab => {
+    const fld = document.createElement("div");
+    fld.className = "fld";
+    const l = document.createElement("label");
+    l.textContent = lab;
+    const inp = document.createElement("input");
+    inp.type = "text";
+    /* 単位・通貨の名前は文字で入れるので、数字キーボードにしない */
+    inp.inputMode = (lab === "変換元" || lab === "変換先") ? "text" : "decimal";
+    inp.placeholder = lab;
+    fld.appendChild(l); fld.appendChild(inp);
+    form.appendChild(fld);
+    inputs.push(inp);
+  });
+  const row = document.createElement("div");
+  row.className = "btnRow";
+  const insertBtn = document.createElement("button");
+  insertBtn.className = "btn pri";
+  insertBtn.textContent = "入れる";
+  insertBtn.addEventListener("click", () => {
+    /* 空の引数は省く（sum などは1つだけでもよい）。全部空なら関数の形だけ入れる */
+    const vals = inputs.map(x => x.value.trim()).filter(v => v !== "");
+    const call = name + "(" + vals.join(",") + ")";
+    $("fnOverlay").classList.remove("open");
+    if (fnTarget === "sci") sciInsertFn(call);
+    else notePadInsert(call);
+  });
+  inputs.forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); insertBtn.click(); } }));
+  row.appendChild(insertBtn);
+  form.appendChild(row);
+  if (inputs[0]) inputs[0].focus();
+}
+$("fnClose").addEventListener("click", () => $("fnOverlay").classList.remove("open"));
+$("fnOverlay").addEventListener("click", e => { if (e.target === $("fnOverlay")) $("fnOverlay").classList.remove("open"); });
+
+/* ---------- 自分だけのボタン（カスタムアクション） ---------- */
+function basicInsertAction(text) {
+  /* 基本：文字が数式なら計算して、その答えを今の入力にする */
+  let v;
+  try { v = evaluateExpression(text, { angle: "deg", ans: basicCalc.curVal(), consts: userConstsMap() }); }
+  catch (e) { basicMsg("基本では使えません（" + (e.message || "計算できませんでした") + "）"); return; }
+  if (typeof v !== "number" || !isFinite(v)) { basicMsg("基本では使えません"); return; }
+  const s = fmtPlain(v);
+  basicCalc.press("CA"); /* 今の入力をいったん消す */
+  const neg = s.startsWith("-");
+  for (const ch of neg ? s.slice(1) : s) {
+    if (ch === ".") basicCalc.press(".");
+    else basicCalc.press(ch);
+  }
+  if (neg) basicCalc.press("neg");
+  basicRender();
+}
+function renderActionRows() {
+  /* 基本・関数・表計算の上に、自分だけのボタンを並べる */
+  const acts = (PREF.actions || []).filter(a => a && a.label && a.text);
+  [["basicActions", "basic"], ["sciActions", "sci"], ["noteActions", "note"]].forEach(([id, mode]) => {
+    const el = $(id);
+    if (!el) return;
+    el.innerHTML = "";
+    acts.forEach(a => {
+      const b = document.createElement("button");
+      b.className = "abtn";
+      b.textContent = a.label;
+      b.addEventListener("click", () => {
+        tapFeedback();
+        if (mode === "note") notePadInsert(a.text);
+        else if (mode === "sci") sciInsertFn(a.text);
+        else basicInsertAction(a.text);
+      });
+      el.appendChild(b);
+    });
+  });
+}
+
+/* ---------- 表計算の式と合計をメモリー M1〜M4 に記憶し、基本・関数で続きの計算をする ---------- */
+/* スロット4つ。{v: 合計, lines: [式の文字列, ...]}。null=空。保存するので再読み込みしても残る */
+let slots = lsGet("keisan_slots_v1", null);
+if (!Array.isArray(slots)) slots = [null, null, null, null];
+while (slots.length < 4) slots.push(null);
+slots = slots.slice(0, 4);
+for (let i = 0; i < 4; i++) {
+  const s = slots[i];
+  if (s === null || s === undefined) continue;
+  if (typeof s === "number" && isFinite(s)) { slots[i] = { v: s, lines: [String(s)] }; continue; } /* 1.20 の合計だけのメモリーは、合計を1行の式にして移す */
+  if (typeof s !== "object" || typeof s.v !== "number" || !isFinite(s.v) || !Array.isArray(s.lines)) slots[i] = null;
+}
+/* スロットの合計（空なら null） */
+function slotVal(i) {
+  const s = slots[i];
+  return (s && typeof s.v === "number" && isFinite(s.v)) ? s.v : null;
+}
+/* 次に基本・関数を開いた時に表示するスロット（-1=なし）。合計を記憶・開いた直後に付く */
+let armedSlot = lsGet("keisan_slot_armed_v1", -1);
+if (typeof armedSlot !== "number" || armedSlot < -1 || armedSlot > 3) armedSlot = -1;
+/* 合計をタップした時に保存するスロット（最後に使ったもの。既定は M1） */
+let curSlot = lsGet("keisan_cur_slot_v1", 0);
+if (typeof curSlot !== "number" || curSlot < 0 || curSlot > 3) curSlot = 0;
+/* 1.19 の1つだけのメモリー（keisan_carry_v1）が残っていたら、M1 に移す */
+const oldCarry = lsGet("keisan_carry_v1", null);
+if (oldCarry && typeof oldCarry.v === "number" && isFinite(oldCarry.v) && slots.every(v => v === null)) {
+  slots[0] = { v: oldCarry.v, lines: [String(oldCarry.v)] };
+  if (oldCarry.armed) armedSlot = 0;
+  lsSet("keisan_carry_v1", null);
+}
+function slotsSave() { lsSet("keisan_slots_v1", slots); lsSet("keisan_slot_armed_v1", armedSlot); lsSet("keisan_cur_slot_v1", curSlot); }
+/* 基本・関数の呼び出しボタンの表示。「M1 23,760」／空なら「M1 空」 */
+function slotLabel(i) {
+  const v = slotVal(i);
+  return "M" + (i + 1) + (v === null ? " 空" : " " + fmtVal(v));
+}
+/* 表計算のスロット欄（M1〜M4）を作り直す。1行が「M1 💾 📂 合計の数字だけ」。
+   💾＝今の表計算を保存、📂＝保存した式を表示する。空のスロットの📂は押せない */
+function renderNoteSlots() {
+  const box = $("noteSlots");
+  if (!box) return;
+  box.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const v = slotVal(i);
+    const line = document.createElement("div");
+    line.className = "slotLine" + (i === curSlot ? " cur" : "");
+    const name = document.createElement("div");
+    name.className = "slotName"; name.textContent = "M" + (i + 1);
+    const save = document.createElement("button");
+    save.type = "button"; save.className = "slotBtn"; save.textContent = "💾"; save.title = "今の表計算をメモリー M" + (i + 1) + " に保存";
+    save.addEventListener("click", () => slotSave(i));
+    const open = document.createElement("button");
+    open.type = "button"; open.className = "slotBtn"; open.textContent = "📂"; open.title = "メモリー M" + (i + 1) + " の式を表示";
+    open.disabled = (v === null);
+    open.addEventListener("click", () => slotOpen(i));
+    const val = document.createElement("div");
+    val.className = "slotVal" + (v === null ? " empty" : ""); val.textContent = (v === null ? "空" : fmtVal(v));
+    line.appendChild(name); line.appendChild(save); line.appendChild(open); line.appendChild(val);
+    box.appendChild(line);
+  }
+}
+/* 基本・関数の呼び出しボタン（M1〜M4）を作り直す。タップすると記憶した合計を呼び出す */
+function renderRecallSlots(pane, id) {
+  const box = $(id);
+  if (!box) return;
+  box.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "slot" + (i === curSlot ? " cur" : "");
+    b.textContent = slotLabel(i);
+    b.disabled = (slotVal(i) === null);
+    b.addEventListener("click", () => slotRecall(pane, i));
+    box.appendChild(b);
+  }
+}
+/* 3か所（表計算・基本・関数）のスロット表示を作り直す */
+function renderSlots() {
+  renderNoteSlots();
+  renderRecallSlots("basic", "basicSlots");
+  renderRecallSlots("sci", "sciSlots");
+}
+/* 表計算：今の表計算（式と合計）を指定したスロットに保存する（次に基本・関数を開いた時にその合計を表示する） */
+function slotSave(i) {
+  slots[i] = { v: noteSumVal, lines: noteData.slice() };
+  curSlot = i;
+  armedSlot = i;
+  slotsSave();
+  renderSlots();
+  $("noteMsg").textContent = "合計 " + fmtVal(noteSumVal) + " をメモリー M" + (i + 1) + " に保存しました。基本・関数で続きの計算ができます";
+}
+/* 表計算：保存した式を指定したスロットから開く（今の表計算の内容は置き換わります）。
+   合計も保存した時のものに戻ります。開いた合計は、次に基本・関数を開いた時に表示されます */
+function slotOpen(i) {
+  const s = slots[i];
+  if (!s || !Array.isArray(s.lines)) return;
+  noteData = s.lines.slice();
+  if (!noteData.length) noteData = [""];
+  noteActiveIdx = noteData.length - 1; /* 開いたあとは一番下の行から続けられるようにする */
+  curSlot = i;
+  armedSlot = i;
+  slotsSave();
+  noteSave();
+  noteBuild();
+  renderSlots();
+  $("noteMsg").textContent = "メモリー M" + (i + 1) + " の式を表示しています（合計 " + fmtVal(noteSumVal) + "）";
+}
+/* 合計（「合計:」の灰色のバー）をタップすると、合計を最後に使ったメモリーに保存する */
+$("noteTotal").addEventListener("click", () => { slotSave(curSlot); });
+/* 予算の入力欄。タップしても合計の記憶はしない（入力欄だけの操作にする）。タップすると予算の欄が選ばれ、キーパッドの数字が予算の欄に入る。キーボードは出ない（inputmode="none"） */
+$("noteBudget").addEventListener("click", e => { e.stopPropagation(); noteBudgetActive = true; });
+$("noteBudget").addEventListener("focus", () => { noteBudgetActive = true; });
+$("noteBudget").addEventListener("blur", () => { noteBudgetActive = false; }); /* 予算の欄から離れたら、キーパッドはまた行に入る */
+$("noteBudget").addEventListener("input", () => {
+  const inp = $("noteBudget");
+  const clean = noteBudgetSanitize(inp.value); /* 数字以外が入ったら取り除く */
+  if (clean !== inp.value) inp.value = clean;
+  noteBudgetApply(inp.value);
+});
+/* 「メモリ」ボタンでメモリーの一覧（M1〜M4）をプルダウン表示する（普段は隠して画面を広く使う） */
+$("noteMemBtn").addEventListener("click", () => {
+  const box = $("noteSlots");
+  box.hidden = !box.hidden;
+  $("noteMemBtn").textContent = box.hidden ? "メモリ ▼" : "メモリ ▲";
+});
+/* 「機能▼」ボタンで文字・行の操作・税金のメニューを出す */
+$("noteFnBtn").addEventListener("click", () => { tapFeedback(); openFnMenu(); });
+/* 基本・関数：メモリーのスロットを呼び出して表示し、続きの計算ができるようにする（履歴の再利用と同じ仕組み） */
+function slotRecall(pane, i) {
+  const v = slotVal(i);
+  if (typeof v !== "number" || !isFinite(v)) return;
+  armedSlot = -1; /* 呼び出したので、開いた時の自動表示はもうしない */
+  curSlot = i; /* 呼び出したスロットが「最後に使ったメモリー」になる（合計のタップ先） */
+  slotsSave();
+  if (pane === "basic") {
+    const st = basicCalc.st;
+    st.entry = fmtPlain(v); st.entering = true; st.rmFresh = true;
+    basicMsg("メモリー M" + (i + 1) + "（" + fmtVal(v) + "）を表示しています");
+    basicRender();
+  } else {
+    S.mode = "norm"; S.frac = null; S.pend = null; S.showFrac = false;
+    S.expr = fmtPlain(v);
+    S.justEq = false;
+    sciMsg("メモリー M" + (i + 1) + "（" + fmtVal(v) + "）を表示しています");
+    sciRender();
+  }
+  renderSlots();
+}
+/* 記憶した合計を基本・関数に表示して、続きの計算ができるようにする。
+   1回表示したら armed を落とすので、行き来するたびに合計が入り直して今の計算を壊すことはない */
+function carryInjectIfArmed(mode) {
+  if (mode !== "basic" && mode !== "sci") return; /* 基本・関数以外では何もしない（表計算のままでは消費しない） */
+  if (armedSlot < 0 || armedSlot > 3) return;
+  const v = slotVal(armedSlot);
+  if (typeof v !== "number" || !isFinite(v)) { armedSlot = -1; slotsSave(); return; }
+  const i = armedSlot;
+  armedSlot = -1;
+  slotsSave();
+  if (mode === "basic") {
+    const st = basicCalc.st;
+    st.entry = fmtPlain(v); st.entering = true; st.rmFresh = true;
+    basicMsg("メモリー M" + (i + 1) + "（" + fmtVal(v) + "）を表示しています");
+    basicRender();
+  } else if (mode === "sci") {
+    S.mode = "norm"; S.frac = null; S.pend = null; S.showFrac = false;
+    S.expr = fmtPlain(v);
+    S.justEq = false;
+    sciMsg("メモリー M" + (i + 1) + "（" + fmtVal(v) + "）を表示しています");
+    sciRender();
+  }
+  renderSlots();
+}
+slotsSave();
+renderSlots();
+
+/* ---------- 表計算用キーパッド（6列×4段、右端1列が四則演算） ---------- */
+/* [表示, 動作, クラス, 4番目の要素は使わない] */
+/* キーの上に小さな文字は付けない。キーは1つの機能だけにする。 */
+/* 機能▼ボタンで、ほかのキーにあった文字・機能を集めたメニューが出る */
+const NOTE_KEYS = [
+  ["7", "7"], ["8", "8"], ["9", "9"], ["(", "(", "op"], ["⌫", "bk", "fn"], ["÷", "÷", "op", "mod"],
+  ["4", "4"], ["5", "5"], ["6", "6"], [")", ")", "op"], ["×", "×", "op"], ["−", "-", "op"],
+  ["1", "1"], ["2", "2"], ["3", "3"], ["√", "sqrt", "fn"], ["%", "%", "op"], ["+", "+", "op"],
+  ["0", "0"], ["00", "00"], [".", ".", "", ","], ["←", "left", "fn"], ["→", "right", "fn"], ["↵", "enter", "eq"]
+];
+/* ---------- キーの並び（設定の▼キーパッドで並び替える） ---------- */
+/* 保存する並びは NOTE_KEYS の添え字の列。画面の並びは、ケータイ配列の時は
+   7・8・9 と 1・2・3 の位置を入れ替えたもの */
+function noteKeyOrder() {
+  const o = PREF.noteKeyOrder;
+  if (Array.isArray(o) && o.length === NOTE_KEYS.length) {
+    const s = new Set(o);
+    if (s.size === NOTE_KEYS.length && o.every(i => Number.isInteger(i) && i >= 0 && i < NOTE_KEYS.length)) return o.slice();
+  }
+  return NOTE_KEYS.map((_, i) => i);
+}
+function noteSwapDigitPos(order) {
+  /* 7・8・9 と 1・2・3 の位置を入れ替える（2回かけると元に戻る） */
+  const a = order.slice();
+  const pos = {};
+  a.forEach((ki, p) => { const t = NOTE_KEYS[ki][1]; if (/^[123789]$/.test(t)) pos[t] = p; });
+  [["7", "1"], ["8", "2"], ["9", "3"]].forEach(([x, y]) => {
+    if (pos[x] !== undefined && pos[y] !== undefined) {
+      const tmp = a[pos[x]]; a[pos[x]] = a[pos[y]]; a[pos[y]] = tmp;
+    }
+  });
+  return a;
+}
+function noteEffectiveOrder() {
+  return PREF.padLayout === "phone" ? noteSwapDigitPos(noteKeyOrder()) : noteKeyOrder();
+}
+function noteOrderFromEffective(eff) {
+  /* 画面の並びから、保存する元の並びに戻す */
+  return PREF.padLayout === "phone" ? noteSwapDigitPos(eff) : eff.slice();
+}
+function swapDigitKeyOrder(keys, getTok) {
+  /* 7・8・9 と 1・2・3 のキーの位置を入れ替える（基本キーパッド用） */
+  const a = keys.slice();
+  const idx = {};
+  a.forEach((k, i) => { const t = getTok(k); if (/^[123789]$/.test(t)) idx[t] = i; });
+  [["7", "1"], ["8", "2"], ["9", "3"]].forEach(([x, y]) => {
+    if (idx[x] !== undefined && idx[y] !== undefined) {
+      const tmp = a[idx[x]]; a[idx[x]] = a[idx[y]]; a[idx[y]] = tmp;
+    }
+  });
+  return a;
+}
+function rebuildPads() {
+  /* 並び替えや配列の切替を、3つのキーパッドに反映する */
+  buildBasicPad();
+  buildSciPad();
+  buildNotePad();
+  basicRender();
+  sciRender();
+}
 function notePadInsert(text) {
+  if (noteBudgetActive) { /* 予算の欄が選ばれている時は、数字だけを予算の欄に入れる */
+    if (!/^[0-9]+$/.test(text)) return; /* 数字以外（演算子・文字など）は入れない */
+    noteBudgetInsert(text);
+    return;
+  }
   const t = noteTarget(); if (!t) return;
   const inp = t.inp;
   const st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
@@ -3107,7 +4838,19 @@ function notePadInsert(text) {
   noteActiveIdx = t.idx;
   noteSyncLine(inp, t.idx);
 }
+function notePadInsertSqrt() { /* √キー：今の行の式に sqrt() を入れ、カーソルをかっこの中にする */
+  if (noteBudgetActive) return; /* 予算の欄には平方根は入れない */
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  const st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const en = typeof inp.selectionEnd === "number" ? inp.selectionEnd : st;
+  inp.value = inp.value.slice(0, st) + "sqrt()" + inp.value.slice(en);
+  try { inp.setSelectionRange(st + 5, st + 5); } catch (e) { /* 無視 */ }
+  noteActiveIdx = t.idx;
+  noteSyncLine(inp, t.idx);
+}
 function notePadBackspace() {
+  if (noteBudgetActive) { noteBudgetBackspace(); return; } /* 予算の欄が選ばれている時は予算の文字を消す */
   const t = noteTarget(); if (!t) return;
   const inp = t.inp;
   let st = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
@@ -3119,6 +4862,7 @@ function notePadBackspace() {
   noteSyncLine(inp, t.idx);
 }
 function notePadCursor(dir) {
+  if (noteBudgetActive) { noteBudgetCursor(dir); return; } /* 予算の欄が選ばれている時は予算のカーソルを動かす */
   const t = noteTarget(); if (!t) return;
   const inp = t.inp;
   noteActiveIdx = t.idx;
@@ -3129,6 +4873,11 @@ function notePadCursor(dir) {
   try { inp.setSelectionRange(pos, pos); } catch (e) { /* 無視 */ }
 }
 function notePadEnter() {
+  if (noteBudgetActive) { /* 予算の欄が選ばれている時は、確定して行の入力に戻る */
+    noteBudgetActive = false;
+    $("noteBudget").blur();
+    return;
+  }
   const t = noteTarget(); if (!t) return;
   const wasFocused = document.activeElement === t.inp;
   noteData.splice(t.idx + 1, 0, "");
@@ -3138,52 +4887,150 @@ function notePadEnter() {
   const inps = noteInputs();
   if (inps[t.idx + 1]) inps[t.idx + 1].scrollIntoView({ block: "nearest" });
 }
-(function buildNotePad() {
+function buildNotePad() {
   const el = $("notePad");
+  el.innerHTML = ""; /* 並び替え・配列切替で作り直すため */
   let lastPtrAct = 0; /* ポインターで処理済みの click を二重に処理しないため */
-  NOTE_KEYS.forEach(([label, tok, cls, sub]) => {
+  noteEffectiveOrder().forEach(ki => {
+    const [label, tok, cls] = NOTE_KEYS[ki]; /* 4番目の要素は使わない */
     const b = document.createElement("button");
-    b.className = "key" + (cls ? " " + cls : "");
-    if (sub) {
-      const sm = document.createElement("span");
-      sm.className = "nsub"; sm.textContent = sub;
-      b.appendChild(sm);
-    }
+    b.className = "key" + (cls ? " " + cls : "") + (["−", "-", "＋", "+", "↵"].includes(label) ? " big" : ""); /* −・＋・↵は文字が小さい形なので見た目をそろえる */
     b.appendChild(document.createTextNode(label));
     const act = tk => {
+      tapFeedback();
       lastPtrAct = Date.now();
       if (tk === "bk") notePadBackspace();
       else if (tk === "enter") notePadEnter();
       else if (tk === "left") notePadCursor(-1);
       else if (tk === "right") notePadCursor(1);
+      else if (tk === "sqrt") notePadInsertSqrt();
       else notePadInsert(tk);
     };
-    let timer = null, longFired = false;
+    /* 長押しは無い。キーはどれも1つの機能だけ */
     b.addEventListener("pointerdown", e => {
       e.preventDefault(); /* 入力欄のフォーカスとカーソル位置を保つ */
-      longFired = false;
-      if (sub) { /* 細字つきキーは長押しで細字の文字を入れる（÷→mod、．→カンマ） */
-        timer = setTimeout(() => { longFired = true; act(sub); }, 450);
-      } else {
-        act(tok);
-      }
+      act(tok);
     });
-    if (sub) {
-      b.addEventListener("pointerup", () => {
-        if (timer) { clearTimeout(timer); timer = null; }
-        if (!longFired) act(tok);
-        longFired = false;
-      });
-      b.addEventListener("pointercancel", () => { if (timer) { clearTimeout(timer); timer = null; } longFired = false; });
-      b.addEventListener("pointerleave", () => { if (timer) { clearTimeout(timer); timer = null; } });
-    }
     b.addEventListener("click", () => { /* キーボード操作で押された場合のみ */
       if (Date.now() - lastPtrAct < 700) return;
       act(tok);
     });
     el.appendChild(b);
   });
-})();
+}
+buildNotePad();
+
+/* ---------- 機能メニュー（表計算のキーパッド） ---------- */
+/* キーの上に小さな文字は付けない。その代わり、「機能▼」ボタンを押すと、ほかのキーにあった
+   文字・機能を集めたメニューが出る。タップすると文字が入るか、その操作が実行される */
+const FN_MENU_CHARS = [
+  ["mod", "余り", () => notePadInsert("mod")],
+  [",", "カンマ", () => notePadInsert(",")],
+  ["=", "イコール", () => notePadInsert("=")],
+  ["()", "括弧", () => notePadInsert("()")],
+  ["$", "行参照", () => notePadInsert("$")],
+  [": コメント", "", () => notePadInsert(":")],
+  ["Ans", "前の答え", () => notePadInsert("ans")]
+];
+const FN_MENU_OPS = [
+  ["全削除", () => noteClearAll()],
+  ["行削除", () => noteClearRow()],
+  ["行の先頭に移動", () => noteCursorToEdge("start")],
+  ["行の先頭まで選択", () => noteSelectToEdge("start")],
+  ["行の末尾に移動", () => noteCursorToEdge("end")],
+  ["行の末尾まで選択", () => noteSelectToEdge("end")]
+];
+const FN_MENU_TAX = [
+  ["税込", "消費税込みの金額", () => noteTaxConvert("in")],
+  ["税抜", "消費税抜きの金額", () => noteTaxConvert("ex")]
+];
+/* 戻す・進む・ファイル・コピーは、画面の道具バーにあったものを機能メニューに移した */
+const FN_MENU_EDIT = [
+  ["戻す", "元に戻す", () => noteUndo()],
+  ["進む", "やり直し", () => noteRedo()],
+  ["ファイル", "名前付きファイルの保存・一覧", () => noteOpenFile()],
+  ["コピー", "表計算の内容をコピー", () => noteCopyNote()]
+];
+/* 小計・合計・平均・関数は、一番下の関数キー行にあったものを機能メニューに移した */
+const FN_MENU_AGG = [
+  ["小計", "今の行を小計にする", () => noteSetRow("ST")],
+  ["合計", "合計の式を入れる", () => notePadInsert("sum($1,$2)")],
+  ["平均", "平均の式を入れる", () => notePadInsert("avg($1,$2)")],
+  ["関数", "関数を選んで入れる", () => openFnOverlay("note")]
+];
+function noteTaxConvert(kind) { /* 今の行の結果を税込・税抜の金額に変える（税率は設定の▼税金） */
+  const t = noteTarget(); if (!t) return;
+  const v = rowVals[t.idx];
+  if (typeof v !== "number" || !isFinite(v)) { $("noteMsg").textContent = "この行に結果がありません（式を入れてください）"; return; }
+  const r = taxRateForFuncs();
+  const nv = kind === "in" ? v * (1 + r) : v / (1 + r);
+  noteSetRow(String(Number(nv.toPrecision(12))));
+}
+function noteClearAll() { /* 全消去：まず確認を出す。「消す」を押した時だけ全部消す（機能▼の「全削除」も同じ） */
+  $("clearConfirmOverlay").classList.add("open");
+}
+function doClearAll() { /* 確認で「消す」を押した時に全部の行を消す */
+  noteCommitEdit();
+  notePushUndo();
+  noteData = [""]; noteActiveIdx = 0; noteSave(); noteBuild(); $("noteMsg").textContent = "全消去しました";
+}
+function noteCursorToEdge(which) { /* 今の行のカーソルを先頭・末尾に移す */
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  const pos = which === "start" ? 0 : inp.value.length;
+  try { inp.setSelectionRange(pos, pos); } catch (e) { /* 無視 */ }
+  inp.focus();
+  noteActiveIdx = t.idx;
+}
+function noteSelectToEdge(which) { /* 今の行のカーソルから先頭・末尾まで選ぶ */
+  const t = noteTarget(); if (!t) return;
+  const inp = t.inp;
+  const cur = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+  const a = which === "start" ? 0 : cur, b = which === "start" ? cur : inp.value.length;
+  try { inp.setSelectionRange(a, b); } catch (e) { /* 無視 */ }
+  inp.focus();
+  noteActiveIdx = t.idx;
+}
+function openFnMenu() {
+  const chars = $("fnMenuChars"), ops = $("fnMenuOps"), tax = $("fnMenuTax"),
+        edit = $("fnMenuEdit"), agg = $("fnMenuAgg");
+  chars.innerHTML = ""; ops.innerHTML = ""; tax.innerHTML = ""; edit.innerHTML = ""; agg.innerHTML = "";
+  FN_MENU_CHARS.forEach(([label, meaning, fn]) => {
+    const b = document.createElement("button");
+    b.className = "key";
+    const sym = document.createElement("b"); sym.textContent = label; b.appendChild(sym);
+    if (meaning) { const m = document.createElement("span"); m.textContent = meaning; b.appendChild(m); }
+    b.addEventListener("click", () => { tapFeedback(); closeFnMenu(); fn(); });
+    chars.appendChild(b);
+  });
+  FN_MENU_OPS.forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = label;
+    b.addEventListener("click", () => { tapFeedback(); closeFnMenu(); fn(); });
+    ops.appendChild(b);
+  });
+  const buildList = (el, items) => items.forEach(([label, meaning, fn]) => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    const nm = document.createElement("b"); nm.textContent = label; b.appendChild(nm);
+    const m = document.createElement("span"); m.textContent = meaning; b.appendChild(m);
+    b.addEventListener("click", () => { tapFeedback(); closeFnMenu(); fn(); });
+    el.appendChild(b);
+  });
+  const ratePct = Math.round(taxRateForFuncs() * 10000) / 100; /* 今の税率（10 → "10"、8.5 → "8.5"）。機能メニューの税金に表示する */
+  buildList(tax, FN_MENU_TAX.map(([label, meaning, fn]) => [label + "（" + ratePct + "%）", meaning, fn]));
+  { /* 税込・税抜は今の行に結果がある時だけ使える。結果の無い行（空の行や「例：」の表示だけの行）では、押せないことが分かるよう薄くして無効にする */
+    const t = noteTarget();
+    const hasRes = t && typeof rowVals[t.idx] === "number" && isFinite(rowVals[t.idx]);
+    tax.querySelectorAll("button").forEach(b => { b.disabled = !hasRes; b.classList.toggle("off", !hasRes); });
+  }
+  buildList(edit, FN_MENU_EDIT);
+  buildList(agg, FN_MENU_AGG);
+  $("fnMenuOverlay").classList.add("open");
+}
+function closeFnMenu() { $("fnMenuOverlay").classList.remove("open"); }
+$("fnMenuClose").addEventListener("click", closeFnMenu);
+$("fnMenuOverlay").addEventListener("click", e => { if (e.target === $("fnMenuOverlay")) closeFnMenu(); });
 
 /* ---------- 換算モード共通 ---------- */
 /* 換算の種類はプルダウンで切り替える（チップを並べるとごちゃごちゃして見づらいため） */
@@ -3283,13 +5130,13 @@ function fxCalc() {
 })();
 
 /* 消費税 */
-let taxModeV = "ex", taxRateV = 0.1;
+let taxModeV = "ex";
 segWire("taxMode", "tm", v => { taxModeV = v; taxCalcUI(); });
-segWire("taxRate", "tr", v => { taxRateV = parseFloat(v); taxCalcUI(); });
+segWire("taxRate", "tr", v => { setTaxRate(parseFloat(v)); taxCalcUI(); });
 function taxCalcUI() {
   const v = num("taxVal");
   if (v === null) { $("taxBase").textContent = $("taxAmt").textContent = $("taxTotal").textContent = "金額を入力してください"; return; }
-  const r = taxCalc(v, taxRateV, taxModeV);
+  const r = taxCalc(v, PREF.taxRate, taxModeV);
   $("taxBase").textContent = fmtVal(r.base) + " 円";
   $("taxAmt").textContent = fmtVal(r.tax) + " 円";
   $("taxTotal").textContent = fmtVal(r.total) + " 円";
@@ -3895,26 +5742,632 @@ function applyTheme(id, save) {
   THEME_KEYS.forEach(k => rootStyle.setProperty("--" + k, t.vars[k]));
   if (save) lsSet("keisan_theme_v1", t.id);
   $$("#themeList .thBtn").forEach(b => b.classList.toggle("on", b.dataset.tid === t.id));
+  applyCustomColors();
+  buildThemeColorList();
 }
 function buildThemeList() {
   $("themeList").innerHTML = THEMES.map(t =>
     `<button class="thBtn" data-tid="${t.id}"><span class="thChips"><i style="background:${t.vars.bg}"></i><i style="background:${t.vars.panel}"></i><i style="background:${t.vars.sel}"></i></span><span class="thName">${t.name}</span></button>`).join("");
   $$("#themeList .thBtn").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.tid, true)));
 }
+/* テーマの色の個別設定（▼テーマの「色の個別設定」） */
+const THEME_COLOR_LABELS = [
+  ["bg", "背景"], ["panel", "パネル"], ["ink", "文字"], ["keybd", "数字キー"],
+  ["op", "演算キー"], ["fn", "関数キー"], ["eq", "＝キー"], ["sel", "選択中"]
+];
+function applyCustomColors() {
+  /* 今のテーマの色を、個別設定の色で上書きする */
+  const rootStyle = document.documentElement.style;
+  const c = PREF.themeColors || {};
+  Object.keys(c).forEach(k => {
+    if (THEME_KEYS.includes(k) && typeof c[k] === "string" && /^#[0-9a-fA-F]{6}$/.test(c[k])) {
+      rootStyle.setProperty("--" + k, c[k]);
+    }
+  });
+}
+function buildThemeColorList() {
+  const box = $("themeColorList");
+  if (!box) return;
+  box.innerHTML = "";
+  const t = themeById(themeId);
+  THEME_COLOR_LABELS.forEach(([key, lab]) => {
+    const row = document.createElement("div");
+    row.className = "setColor";
+    const l = document.createElement("span");
+    l.textContent = lab;
+    const inp = document.createElement("input");
+    inp.type = "color";
+    const cur = (PREF.themeColors && PREF.themeColors[key]) || t.vars[key];
+    inp.value = /^#[0-9a-fA-F]{6}$/.test(cur || "") ? cur : "#ffffff";
+    inp.addEventListener("input", () => {
+      PREF.themeColors = PREF.themeColors || {};
+      PREF.themeColors[key] = inp.value;
+      savePref();
+      applyCustomColors();
+    });
+    const reset = document.createElement("button");
+    reset.className = "btn";
+    reset.textContent = "元に戻す";
+    reset.addEventListener("click", () => {
+      if (PREF.themeColors) delete PREF.themeColors[key];
+      savePref();
+      applyTheme(themeId, false);
+    });
+    row.appendChild(l); row.appendChild(inp); row.appendChild(reset);
+    box.appendChild(row);
+  });
+}
+$("themeColorReset").addEventListener("click", () => {
+  PREF.themeColors = {};
+  savePref();
+  applyTheme(themeId, false);
+});
 buildThemeList();
 applyTheme(themeId, false);
 /* 設定パネルは☰メニューの「設定」から開く */
 const setOverlay = $("setOverlay");
 $("menuSettings").addEventListener("click", () => {
   closeModeMenu();
+  /* 設定を開く時は、全部の項目を畳んだ状態にする（前回開いた項目が開いたままにならない） */
+  setOverlay.querySelectorAll("details").forEach(d => { d.open = false; });
   setOverlay.classList.add("open");
 });
 $("setClose").addEventListener("click", () => setOverlay.classList.remove("open"));
 setOverlay.addEventListener("click", e => {
   if (e.target === setOverlay) setOverlay.classList.remove("open");
 });
+/* ヘルプは☰メニューの「ヘルプ」から開く（設定と同じ重ね表示。モードは変わらない）。
+   開く時は今いるモードに合った箇所を開く（表計算にいる時は表計算、関数電卓にいる時は関数電卓、のように）。開いた箇所までスクロールして見えるようにする */
+const HELP_MODE_MAP = { basic: "基本電卓", sci: "関数電卓", prog: "16進数電卓", note: "表計算", conv: "換算", price: "値段比較", date: "日付" };
+function openHelpForMode() {
+  const pane = document.querySelector(".pane.on");
+  const mode = pane ? pane.id.replace("pane-", "") : "basic";
+  /* 設定パネルが開いている時は「設定・共通の操作」の箇所を開く（設定はモードではないので、開いているパネルで判断する） */
+  const want = ($("setOverlay") && $("setOverlay").classList.contains("open")) ? "設定・共通の操作" : (HELP_MODE_MAP[mode] || "基本電卓");
+  const details = $$("#helpPanel details");
+  details.forEach(d => { d.open = d.querySelector("summary").textContent.includes(want); });
+  const target = details.find(d => d.open);
+  if (target) setTimeout(() => target.scrollIntoView({ block: "start" }), 30);
+}
+const helpOverlay = $("helpOverlay");
+$("menuHelp").addEventListener("click", () => {
+  closeModeMenu();
+  openHelpForMode();
+  helpOverlay.classList.add("open");
+});
+$("helpClose").addEventListener("click", () => helpOverlay.classList.remove("open"));
+helpOverlay.addEventListener("click", e => {
+  if (e.target === helpOverlay) helpOverlay.classList.remove("open");
+});
+/* ---------- 設定パネル（項目別の折りたたみ）の中身 ---------- */
+/* 設定用の小さな選択ボタン群 */
+function setSeg(items, cur, onPick) {
+  const seg = document.createElement("div");
+  seg.className = "segmini";
+  items.forEach(([val, lab]) => {
+    const b = document.createElement("button");
+    b.textContent = lab;
+    b.dataset.v = String(val);
+    if (String(val) === String(cur)) b.classList.add("on");
+    b.addEventListener("click", () => {
+      onPick(val);
+      $$("button", seg).forEach(x => x.classList.toggle("on", x.dataset.v === String(val)));
+    });
+    seg.appendChild(b);
+  });
+  return seg;
+}
+function setRow(cap, el) {
+  const row = document.createElement("div");
+  row.className = "setRow";
+  const s = document.createElement("span");
+  s.className = "cap";
+  s.textContent = cap;
+  row.appendChild(s);
+  row.appendChild(el);
+  return row;
+}
+
+/* ----- キーパッドの並び替え（設定の▼キーパッド） ----- */
+let keyOrderSel = -1; /* 並び替えで選んでいるキーの位置（-1=選んでいない） */
+function buildNoteKeyOrderGrid() {
+  const box = $("noteKeyOrderGrid");
+  if (!box) return;
+  box.innerHTML = "";
+  const eff = noteEffectiveOrder();
+  eff.forEach((ki, pos) => {
+    const b = document.createElement("button");
+    b.className = "key" + (pos === keyOrderSel ? " sel" : "");
+    b.textContent = NOTE_KEYS[ki][0];
+    b.addEventListener("click", () => {
+      if (keyOrderSel < 0) { keyOrderSel = pos; }
+      else if (keyOrderSel === pos) { keyOrderSel = -1; }
+      else {
+        const next = eff.slice();
+        const tmp = next[keyOrderSel]; next[keyOrderSel] = next[pos]; next[pos] = tmp;
+        PREF.noteKeyOrder = noteOrderFromEffective(next);
+        savePref();
+        keyOrderSel = -1;
+        buildNotePad();
+      }
+      buildNoteKeyOrderGrid();
+    });
+    box.appendChild(b);
+  });
+}
+function buildKeypadSection() {
+  const box = $("setKeypad");
+  box.innerHTML = "";
+  box.appendChild(setRow("キーの並び", setSeg(
+    [["calc", "電卓配列"], ["phone", "ケータイ配列"]], PREF.padLayout, v => {
+      PREF.padLayout = v;
+      savePref();
+      rebuildPads();
+      buildNoteKeyOrderGrid();
+    })));
+  const cap = document.createElement("div");
+  cap.className = "setSec";
+  cap.textContent = "表計算キーの並び替え";
+  box.appendChild(cap);
+  const note = document.createElement("p");
+  note.className = "setNote";
+  note.textContent = "キーをタップして選び、もう1つのキーをタップすると位置が入れ替わります。並びは自動で保存されます。";
+  box.appendChild(note);
+  const grid = document.createElement("div");
+  grid.id = "noteKeyOrderGrid";
+  box.appendChild(grid);
+  const row = document.createElement("div");
+  row.className = "btnRow";
+  const reset = document.createElement("button");
+  reset.className = "btn";
+  reset.textContent = "元の並びに戻す";
+  reset.addEventListener("click", () => {
+    PREF.noteKeyOrder = null;
+    savePref();
+    keyOrderSel = -1;
+    buildNotePad();
+    buildNoteKeyOrderGrid();
+    const m = $("keypadMsg"); if (m) m.textContent = "キーの並びを元に戻しました";
+  });
+  row.appendChild(reset);
+  box.appendChild(row);
+  const msg = document.createElement("div");
+  msg.className = "msg";
+  msg.id = "keypadMsg";
+  box.appendChild(msg);
+  buildNoteKeyOrderGrid();
+}
+
+/* ----- 設定・データの保存と読み出し（設定の▼ファイル） ----- */
+function downloadJson(filename, obj) {
+  /* 設定やデータを JSON ファイルとして書き出す */
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportSettings() {
+  /* 設定（好み・キーの並び・テーマの色など）をファイルに書き出す */
+  downloadJson("keisan-shokunin-settings.json", {
+    kind: "keisan-settings", version: "1.24",
+    saved: new Date().toISOString(),
+    prefs: PREF, theme: themeId, pct: pctMode, fx: fxRates, budget: noteBudget
+  });
+  const m = $("setMsg"); if (m) m.textContent = "設定を書き出しました";
+}
+function exportData() {
+  /* 表計算の行・メモリー・保存したファイルをファイルに書き出す */
+  downloadJson("keisan-shokunin-data.json", {
+    kind: "keisan-data", version: "1.24",
+    saved: new Date().toISOString(),
+    note: noteData, slots: slots, files: noteFiles, budget: noteBudget
+  });
+  const m = $("setMsg"); if (m) m.textContent = "データを書き出しました";
+}
+function fxRefreshRates() {
+  /* 読み込んだレートを、為替の入力欄に反映する */
+  const names = Object.keys(FX_DEFAULT).filter(n => n !== "円（JPY）");
+  $$("#fxRates input").forEach((inp, i) => { if (names[i]) inp.value = fxRates[names[i]]; });
+  fxCalc();
+}
+function importFile(file) {
+  /* 書き出した設定・データのファイルを読み込んで復元する */
+  const rd = new FileReader();
+  rd.onload = () => {
+    const m = $("setMsg");
+    try {
+      const data = JSON.parse(rd.result);
+      if (data.kind === "keisan-settings") {
+        if (data.prefs && typeof data.prefs === "object") {
+          PREF = Object.assign({}, PREF_DEF, data.prefs);
+          if (typeof PREF.taxRate !== "number" || !isFinite(PREF.taxRate) || PREF.taxRate <= 0) PREF.taxRate = 0.10;
+          savePref();
+          if (typeof basicCalc !== "undefined" && basicCalc.st) basicCalc.st.taxRate = PREF.taxRate;
+          syncTaxSeg();
+        }
+        if (typeof data.budget === "number" && isFinite(data.budget)) noteBudget = data.budget;
+        else if (data.budget === null) noteBudget = null;
+        noteBudgetShow(); /* 予算の欄に表示する（数字だけ） */
+        if (typeof data.theme === "string") applyTheme(data.theme, true);
+        if (data.pct === "a" || data.pct === "b") { pctMode = data.pct; lsSet("keisan_pct_v1", pctMode); renderPctSegs(); }
+        if (data.fx && typeof data.fx === "object") { fxRates = Object.assign({}, FX_DEFAULT, data.fx); lsSet("keisan_fx_v1", fxRates); fxRefreshRates(); }
+        applyPrefs();
+        rebuildPads();
+        noteBuild();
+        renderSlots();
+        renderFileList();
+        if (typeof renderActionRows === "function") renderActionRows();
+        if (typeof applyCustomColors === "function") applyCustomColors();
+        buildSettingsSections(); /* #setMsg も作り直されるので、表示は作り直した後にする */
+        const m2 = $("setMsg"); if (m2) m2.textContent = "設定を読み込みました";
+      } else if (data.kind === "keisan-data") {
+        if (typeof data.budget === "number" && isFinite(data.budget)) noteBudget = data.budget;
+        else if (data.budget === null) noteBudget = null;
+        noteBudgetShow(); /* 予算の欄に表示する（数字だけ） */
+        if (Array.isArray(data.note)) { noteData = data.note.slice(); noteSave(); noteBuild(); }
+        if (Array.isArray(data.slots)) { slots = data.slots.slice(); slotsSave(); renderSlots(); }
+        if (Array.isArray(data.files)) { noteFiles = data.files.slice(); filesSave(); renderFileList(); }
+        if (m) m.textContent = "データを読み込みました";
+      } else {
+        if (m) m.textContent = "このファイルは読み込めません（設定・データのファイルではありません）";
+      }
+    } catch (e) {
+      if (m) m.textContent = "ファイルが読み込めませんでした";
+    }
+  };
+  rd.readAsText(file);
+}
+function buildFileSection() {
+  const box = $("setFile");
+  box.innerHTML = "";
+  const sel = document.createElement("select");
+  sel.className = "setInput";
+  [5, 10, 20, 50].forEach(n => {
+    const o = document.createElement("option");
+    o.value = n; o.textContent = n + "件";
+    if (PREF.drafts === n) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", () => { PREF.drafts = +sel.value; savePref(); });
+  box.appendChild(setRow("ファイルの保存数", sel));
+  const row = document.createElement("div");
+  row.className = "btnRow";
+  const expS = document.createElement("button");
+  expS.className = "btn"; expS.textContent = "設定を書き出す";
+  expS.addEventListener("click", exportSettings);
+  const expD = document.createElement("button");
+  expD.className = "btn"; expD.textContent = "データを書き出す";
+  expD.addEventListener("click", exportData);
+  const imp = document.createElement("button");
+  imp.className = "btn"; imp.textContent = "読み込む";
+  const fileInp = document.createElement("input");
+  fileInp.type = "file"; fileInp.accept = ".json,application/json"; fileInp.style.display = "none";
+  fileInp.addEventListener("change", () => {
+    if (fileInp.files && fileInp.files[0]) importFile(fileInp.files[0]);
+    fileInp.value = "";
+  });
+  imp.addEventListener("click", () => fileInp.click());
+  row.appendChild(expS); row.appendChild(expD); row.appendChild(imp);
+  box.appendChild(row);
+  box.appendChild(fileInp);
+  const msg = document.createElement("div");
+  msg.className = "msg"; msg.id = "setMsg";
+  box.appendChild(msg);
+  const note = document.createElement("p");
+  note.className = "setNote";
+  note.textContent = "設定とキーの並びは、この端末に自動で保存されます。書き出したファイルは、バックアップや別の端末への移行に使えます。";
+  box.appendChild(note);
+}
+/* ----- 表示（設定の▼表示） ----- */
+function refreshDisplays() {
+  /* 表示形式の変更を、3つの表示に反映する */
+  basicRender();
+  sciRender();
+  noteBuild();
+}
+let wakeLock = null;
+async function applyWakeLock() {
+  /* 画面スリープ防止（対応していない環境では何もしない） */
+  if (PREF.wake) {
+    try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; }
+  } else if (wakeLock) {
+    try { wakeLock.release(); } catch (e) { /* 無視 */ }
+    wakeLock = null;
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && PREF.wake) applyWakeLock(); });
+/* ----- 税率の設定（設定の▼税金） ----- */
+function buildTaxSection() {
+  const box = $("setTax");
+  box.innerHTML = "";
+  const note = document.createElement("p");
+  note.className = "setNote";
+  note.textContent = "消費税率です。換算の税計算、表計算の結果の税込・税別、関数の税込・税抜、基本の税キー、すべてこの税率を使います。";
+  box.appendChild(note);
+  /* プリセット：10% / 8%（軽減） */
+  const cur = PREF.taxRate;
+  box.appendChild(setRow("税率", setSeg(
+    [["0.1", "10%"], ["0.08", "8%（軽減）"]],
+    Math.abs(cur - 0.1) < 1e-9 ? "0.1" : Math.abs(cur - 0.08) < 1e-9 ? "0.08" : "",
+    v => { setTaxRate(parseFloat(v)); buildTaxSection(); })));
+  /* 任意の税率（小数可） */
+  const row = document.createElement("div");
+  row.className = "setRow";
+  const cap = document.createElement("span");
+  cap.className = "cap"; cap.textContent = "任意の税率";
+  const inp = document.createElement("input");
+  inp.type = "number"; inp.step = "any"; inp.inputMode = "decimal";
+  inp.className = "setInput";
+  inp.value = String(Math.round(PREF.taxRate * 10000) / 100);
+  inp.placeholder = "例：8.5";
+  const unit = document.createElement("span");
+  unit.className = "cap"; unit.textContent = "%";
+  const apply = document.createElement("button");
+  apply.className = "btn"; apply.textContent = "設定";
+  const msg = document.createElement("div");
+  msg.className = "msg"; msg.id = "taxMsg";
+  const doApply = () => {
+    const v = parseFloat(inp.value);
+    if (!(v > 0) || !isFinite(v)) { msg.textContent = "0より大きい数を入れてください"; return; }
+    setTaxRate(v / 100);
+    buildTaxSection();
+    const m2 = $("taxMsg");
+    if (m2) m2.textContent = "税率を " + (Math.round(v * 100) / 100) + "% に設定しました";
+  };
+  apply.addEventListener("click", () => { tapFeedback(); doApply(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doApply(); } });
+  row.append(cap, inp, unit, apply);
+  box.appendChild(row);
+  box.appendChild(msg);
+  const cur2 = document.createElement("p");
+  cur2.className = "setNote";
+  cur2.textContent = "今の税率：" + (Math.round(PREF.taxRate * 10000) / 100) + "%";
+  box.appendChild(cur2);
+}
+
+function buildDisplaySection() {
+  const box = $("setDisplay");
+  box.innerHTML = "";
+  box.appendChild(setRow("文字の形", setSeg(
+    [["gothic", "ゴシック"], ["mincho", "明朝"], ["mono", "等幅"]], PREF.font, v => {
+      PREF.font = v; savePref(); applyPrefs();
+    })));
+  box.appendChild(setRow("文字の大きさ", setSeg(
+    [["s", "小"], ["m", "中"], ["l", "大"]], PREF.fontSize, v => {
+      PREF.fontSize = v; savePref(); applyPrefs();
+    })));
+  box.appendChild(setRow("結果の表示位置", setSeg(
+    [["right", "右寄せ"], ["left", "左寄せ"]], PREF.resAlign, v => {
+      PREF.resAlign = v; savePref(); applyPrefs();
+    })));
+  const cap1 = document.createElement("div");
+  cap1.className = "setSec";
+  cap1.textContent = "表計算の表示";
+  box.appendChild(cap1);
+  box.appendChild(setRow("行番号", setSeg([["on", "出す"], ["off", "出さない"]], PREF.noteNum ? "on" : "off", v => {
+    PREF.noteNum = v === "on"; savePref(); applyPrefs();
+  })));
+  box.appendChild(setRow("行の罫線", setSeg([["on", "出す"], ["off", "出さない"]], PREF.noteLines ? "on" : "off", v => {
+    PREF.noteLines = v === "on"; savePref(); applyPrefs();
+  })));
+  box.appendChild(setRow("入力中の行", setSeg([["on", "色を付ける"], ["off", "付けない"]], PREF.noteCur ? "on" : "off", v => {
+    PREF.noteCur = v === "on"; savePref(); applyPrefs();
+  })));
+  const cap2 = document.createElement("div");
+  cap2.className = "setSec";
+  cap2.textContent = "結果の表示形式";
+  box.appendChild(cap2);
+  const decStep = document.createElement("div");
+  decStep.className = "stepper";
+  const decMinus = document.createElement("button"); decMinus.className = "btn"; decMinus.textContent = "－";
+  const decVal = document.createElement("span"); decVal.className = "stepVal";
+  const decPlus = document.createElement("button"); decPlus.className = "btn"; decPlus.textContent = "＋";
+  const decShow = () => { decVal.textContent = PREF.decPlaces === "auto" ? "自動" : PREF.decPlaces + "桁"; };
+  decShow();
+  const decStepFn = d => {
+    const cur = PREF.decPlaces === "auto" ? -1 : +PREF.decPlaces;
+    let next = cur + d;
+    if (next < -1) next = -1; if (next > 10) next = 10;
+    PREF.decPlaces = next < 0 ? "auto" : String(next);
+    savePref(); decShow(); refreshDisplays();
+  };
+  decMinus.addEventListener("click", () => { tapFeedback(); decStepFn(-1); });
+  decPlus.addEventListener("click", () => { tapFeedback(); decStepFn(1); });
+  decStep.append(decMinus, decVal, decPlus);
+  box.appendChild(setRow("小数点桁数", decStep));
+  box.appendChild(setRow("端数処理", setSeg(
+    [["round", "四捨五入"], ["up", "切上げ"], ["cut", "切捨て"]], PREF.roundMode, v => {
+      PREF.roundMode = v; savePref(); refreshDisplays();
+    })));
+  box.appendChild(setRow("末尾の0", setSeg([["on", "付ける"], ["off", "付けない"]], PREF.zeroPad ? "on" : "off", v => {
+    PREF.zeroPad = v === "on"; savePref(); refreshDisplays();
+  })));
+  box.appendChild(setRow("桁区切り", setSeg(
+    [["comma", "1,234"], ["none", "1234"]], PREF.sep, v => {
+      PREF.sep = v; savePref(); refreshDisplays();
+    })));
+  box.appendChild(setRow("小数点", setSeg(
+    [[".", "1.23"], [",", "1,23"]], PREF.decPoint, v => {
+      PREF.decPoint = v; savePref(); refreshDisplays();
+    })));
+  const cap3 = document.createElement("div");
+  cap3.className = "setSec";
+  cap3.textContent = "画面";
+  box.appendChild(cap3);
+  box.appendChild(setRow("画面スリープ防止", setSeg([["on", "入"], ["off", "切"]], PREF.wake ? "on" : "off", v => {
+    PREF.wake = v === "on"; savePref(); applyWakeLock();
+  })));
+  const fsRow = document.createElement("div");
+  fsRow.className = "btnRow";
+  const fsBtn = document.createElement("button");
+  fsBtn.className = "btn";
+  fsBtn.textContent = "全画面にする";
+  const updateFsLabel = () => { fsBtn.textContent = document.fullscreenElement ? "全画面をやめる" : "全画面にする"; };
+  document.addEventListener("fullscreenchange", updateFsLabel);
+  updateFsLabel();
+  fsBtn.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+  fsRow.appendChild(fsBtn);
+  box.appendChild(fsRow);
+}
+/* ----- キーパッドの表示切替と自分だけの定数（設定の▼その他） ----- */
+function buildOtherSection() {
+  const box = $("setOther");
+  box.innerHTML = "";
+  const cap1 = document.createElement("div");
+  cap1.className = "setSec";
+  cap1.textContent = "キーパッドの表示";
+  box.appendChild(cap1);
+  box.appendChild(setRow("基本：税込・税抜", setSeg([["on", "出す"], ["off", "出さない"]], PREF.padBasicTax ? "on" : "off", v => {
+    PREF.padBasicTax = v === "on"; savePref(); rebuildPads();
+  })));
+  box.appendChild(setRow("基本：GT・メモリー", setSeg([["on", "出す"], ["off", "出さない"]], PREF.padBasicMem ? "on" : "off", v => {
+    PREF.padBasicMem = v === "on"; savePref(); rebuildPads();
+  })));
+  box.appendChild(setRow("関数：関数キー段", setSeg([["on", "出す"], ["off", "出さない"]], PREF.padSciFn ? "on" : "off", v => {
+    PREF.padSciFn = v === "on"; savePref(); rebuildPads();
+  })));
+  /* 自分だけの定数：名前と値を決めると、式の中でその名前が値として使える */
+  const cap2 = document.createElement("div");
+  cap2.className = "setSec";
+  cap2.textContent = "自分だけの定数";
+  box.appendChild(cap2);
+  const note = document.createElement("p");
+  note.className = "setNote";
+  note.textContent = "名前と値を決めると、式の中でその名前が値として使えます（例：税率 0.1）。関数名や ans・pi・e は使えません。";
+  box.appendChild(note);
+  const list = document.createElement("div");
+  list.id = "constList";
+  box.appendChild(list);
+  const msg = document.createElement("div");
+  msg.className = "msg";
+  msg.id = "constMsg";
+  box.appendChild(msg);
+  const render = () => {
+    list.innerHTML = "";
+    (PREF.consts || []).forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "kvRow";
+      const nInp = document.createElement("input");
+      nInp.className = "setInput"; nInp.placeholder = "名前"; nInp.value = c.name || "";
+      nInp.addEventListener("change", () => {
+        const nm = nInp.value.trim();
+        if (nm && !/^[\p{L}_][\p{L}\p{N}_]*$/u.test(nm)) { msg.textContent = "名前は文字・数字・_で、文字か_で始めてください"; nInp.value = c.name || ""; return; }
+        if (nm && RESERVED_NAMES.has(nm.toLowerCase())) { msg.textContent = "「" + nm + "」は使えません（関数名などと重なります）"; nInp.value = c.name || ""; return; }
+        PREF.consts[i].name = nm; savePref(); msg.textContent = "";
+      });
+      const vInp = document.createElement("input");
+      vInp.className = "setInput"; vInp.type = "number"; vInp.step = "any"; vInp.inputMode = "decimal";
+      vInp.placeholder = "値"; vInp.value = (c.value === undefined || c.value === null) ? "" : c.value;
+      vInp.addEventListener("change", () => {
+        const v = parseFloat(vInp.value);
+        if (isFinite(v)) { PREF.consts[i].value = v; savePref(); }
+      });
+      const del = document.createElement("button");
+      del.className = "btn"; del.textContent = "削除";
+      del.addEventListener("click", () => { PREF.consts.splice(i, 1); savePref(); render(); });
+      row.appendChild(nInp); row.appendChild(vInp); row.appendChild(del);
+      list.appendChild(row);
+    });
+    addBtn.style.display = (PREF.consts || []).length >= 8 ? "none" : "";
+  };
+  const addBtn = document.createElement("button");
+  addBtn.className = "btn";
+  addBtn.textContent = "定数を追加";
+  addBtn.addEventListener("click", () => {
+    if ((PREF.consts || []).length >= 8) return;
+    PREF.consts.push({ name: "", value: 0 });
+    savePref();
+    render();
+  });
+  const addRow = document.createElement("div");
+  addRow.className = "btnRow";
+  addRow.appendChild(addBtn);
+  box.appendChild(addRow);
+  render();
+  /* 自分だけのボタン：表示名と入れる文字を決めると、基本・関数・表計算の上にボタンが出る */
+  const cap3 = document.createElement("div");
+  cap3.className = "setSec";
+  cap3.textContent = "自分だけのボタン";
+  box.appendChild(cap3);
+  const note2 = document.createElement("p");
+  note2.className = "setNote";
+  note2.textContent = "よく使う文字や式をボタンにできます（例：表示「消費税」・文字「taxin(」）。基本では式を計算して答えを入れます。";
+  box.appendChild(note2);
+  const actList = document.createElement("div");
+  actList.id = "actionList";
+  box.appendChild(actList);
+  const renderAct = () => {
+    actList.innerHTML = "";
+    (PREF.actions || []).forEach((a, i) => {
+      const row = document.createElement("div");
+      row.className = "kvRow";
+      const lInp = document.createElement("input");
+      lInp.className = "setInput"; lInp.placeholder = "表示名"; lInp.value = a.label || "";
+      lInp.addEventListener("change", () => { PREF.actions[i].label = lInp.value.trim(); savePref(); renderActionRows(); });
+      const tInp = document.createElement("input");
+      tInp.className = "setInput"; tInp.placeholder = "入れる文字"; tInp.value = a.text || "";
+      tInp.addEventListener("change", () => { PREF.actions[i].text = tInp.value; savePref(); renderActionRows(); });
+      const del = document.createElement("button");
+      del.className = "btn"; del.textContent = "削除";
+      del.addEventListener("click", () => { PREF.actions.splice(i, 1); savePref(); renderActionRows(); renderAct(); });
+      row.appendChild(lInp); row.appendChild(tInp); row.appendChild(del);
+      actList.appendChild(row);
+    });
+    addActBtn.style.display = (PREF.actions || []).length >= 4 ? "none" : "";
+  };
+  const addActBtn = document.createElement("button");
+  addActBtn.className = "btn";
+  addActBtn.textContent = "ボタンを追加";
+  addActBtn.addEventListener("click", () => {
+    if ((PREF.actions || []).length >= 4) return;
+    PREF.actions.push({ label: "", text: "" });
+    savePref();
+    renderActionRows();
+    renderAct();
+  });
+  const addActRow = document.createElement("div");
+  addActRow.className = "btnRow";
+  addActRow.appendChild(addActBtn);
+  box.appendChild(addActRow);
+  renderAct();
+}
+/* ----- 音・振動（設定の▼音・振動） ----- */
+function buildSoundSection() {
+  const box = $("setSound");
+  box.innerHTML = "";
+  box.appendChild(setRow("タップ時の振動", setSeg([["on", "入"], ["off", "切"]], PREF.vib ? "on" : "off", v => {
+    PREF.vib = v === "on"; savePref();
+    if (PREF.vib) tapFeedback();
+  })));
+  box.appendChild(setRow("タップ時の効果音", setSeg([["on", "入"], ["off", "切"]], PREF.snd ? "on" : "off", v => {
+    PREF.snd = v === "on"; savePref();
+    if (PREF.snd) tapFeedback();
+  })));
+}
+function buildSettingsSections() {
+  /* 設定パネルの各項目を作る（▼テーマは HTML のまま） */
+  buildDisplaySection();
+  buildTaxSection();
+  buildKeypadSection();
+  buildSoundSection();
+  buildFileSection();
+  buildOtherSection();
+}
+buildSettingsSections();
+if (PREF.wake) applyWakeLock();
+applyPrefs(); /* 保存した文字・表示の設定を、読み込み時に反映する */
+renderActionRows(); /* 自分だけのボタンを表示する */
+
 /* ---------- 初期表示 ---------- */
 showMode(lsGet("keisan_mode_v1", "basic"));
+noteBudgetShow(); /* 保存してあった予算があれば予算の欄に表示する（数字だけ） */
+updateBudgetDiff(); /* 保存してあった予算があれば、合計との差を出す */
 </script>
 </body>
 </html>
