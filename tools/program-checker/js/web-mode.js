@@ -702,6 +702,13 @@ function gengoWebCheckCss(css, startLine) {
     }
   }
   parseBlock(null);
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    gengoFuncConstraintIssues(css, 'css').forEach(function (fi) {
+      var ln3 = startLine + fi.line - 1;
+      if (!issues.some(function (x) { return x.line === ln3 && x.kind === fi.kind && x.title === fi.title; }))
+        issues.push({ line: ln3, level: fi.level, kind: fi.kind, title: fi.title, hint: fi.hint });
+    });
+  }
   return issues;
 }
 
@@ -1221,6 +1228,13 @@ function gengoWebCheckJs(js, startLine, extraGlobals) {
       issues = issues.concat(gengoWebUndefinedIssues(ast, startLine, extraGlobals || []));
     } catch (e) {}
   }
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    gengoFuncConstraintIssues(js, 'javascript').forEach(function (fi) {
+      var ln2 = startLine + fi.line - 1;
+      if (!issues.some(function (x) { return x.line === ln2 && x.kind === fi.kind && x.title === fi.title; }))
+        issues.push({ line: ln2, level: fi.level, kind: fi.kind, title: fi.title, hint: fi.hint });
+    });
+  }
   var dwm = /\bdocument\s*\.\s*write\s*\(/.exec(masked);
   if (dwm) {
     issues.push({
@@ -1322,6 +1336,9 @@ function gengoWebCheck(code) {
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(code, 'web').forEach(function (pi) { issues.push(pi); });
   }
+  if (typeof gengoBuiltinShadowIssues === 'function') {
+    gengoBuiltinShadowIssues(code, 'web').forEach(function (bi) { issues.push(bi); });
+  }
   issues = gengoWebDedupeIssues(issues);
   var seenInfo = {};
   infos = infos.filter(function (inf) {
@@ -1402,10 +1419,16 @@ function gengoWebFixInner(code) {
   }
   if (split.kind === 'js') {
     var rj = gengoWebFixJsText(code);
-    return { code: rj.code, log: rj.count ? ['全角の記号を半角に直しました（' + rj.count + '件）'] : [] };
+    var logj = rj.count ? ['全角の記号を半角に直しました（' + rj.count + '件）'] : [];
+    if (typeof gengoFuncConstraintFix === 'function') {
+      var fj = gengoFuncConstraintFix(rj.code, 'javascript');
+      if (fj.code !== rj.code) { rj = { code: fj.code, count: rj.count }; logj = logj.concat(fj.log); }
+    }
+    return { code: rj.code, log: logj };
   }
   
   var count = 0;
+  var extraLog = [];
   var out = '';
   var n = code.length, i = 0;
   var lower = code.toLowerCase();
@@ -1461,19 +1484,28 @@ function gengoWebFixInner(code) {
         var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(tagAll);
         var tv = tp ? (tp[1] || tp[2] || '') : '';
         if (!tv || /^(module|text\/javascript|application\/javascript|text\/ecmascript|application\/ecmascript|text\/jscript)$/i.test(tv)) {
-          var rj2 = gengoWebFixJsText(content); out += rj2.code; count += rj2.count;
+          var rj2 = gengoWebFixJsText(content); count += rj2.count;
+          if (typeof gengoFuncConstraintFix === 'function') {
+            var fj2 = gengoFuncConstraintFix(rj2.code, 'javascript');
+            if (fj2.code !== rj2.code) { rj2 = { code: fj2.code, count: rj2.count }; extraLog = extraLog.concat(fj2.log); }
+          }
+          out += rj2.code;
         } else { out += content; }
       }
       i = contentEnd;
     }
   }
-  return { code: out, log: count ? ['全角の記号を半角に直しました（' + count + '件）'] : [] };
+  return { code: out, log: (count ? ['全角の記号を半角に直しました（' + count + '件）'] : []).concat(extraLog) };
 }
 function gengoWebFix(code) {
   var r = gengoWebFixInner(code);
   if (typeof gengoPunctFix === 'function') {
     var pr = gengoPunctFix(r.code, 'web');
     if (pr.code !== r.code) r = { code: pr.code, log: r.log.concat(pr.log) };
+  }
+  if (typeof gengoBuiltinShadowFix === 'function') {
+    var br = gengoBuiltinShadowFix(r.code, 'web');
+    if (br.code !== r.code) r = { code: br.code, log: r.log.concat(br.log) };
   }
   // 安全装置：元が正しいJavaScriptなのに訂正で文法エラーになるなら、訂正を取り消す
   if (r.code !== code && gengoWebJsParses(code) === true && gengoWebJsParses(r.code) === false) {

@@ -851,8 +851,21 @@ function gengoCSemanticIssues(src, skel, isPre, rawLines, tabName, knownNames, p
     }
   })();
 
-  /* 平均らしい関数の割る数 */
+  /* 平均らしい関数の割る数・関数名と演算の食い違い */
   funcDefs.forEach(function (f) {
+    if (/^(add|plus|sum)/i.test(f.name) || /^(subtract|minus|diff)/i.test(f.name)) {
+      var wantMinus = /^(subtract|minus|diff)/i.test(f.name);
+      for (var k2 = f.bodyOpen; k2 < f.bodyClose; k2++) {
+        if (toks[k2].v === 'return' && isId(tok(k2 + 1)) && isId(tok(k2 + 3)) &&
+            tok(k2 + 2).v === (wantMinus ? '+' : '-')) {
+          push(toks[k2].line, 'warn', 'c-nameop',
+            '関数名と計算が合っていないかもしれません',
+            '関数 ' + f.name + ' は名前から「' + (wantMinus ? '引き算' : '足し算') + '」のようですが、' +
+            (wantMinus ? '足し算' : '引き算') + 'の結果を返しています。意図した計算か確認してください。',
+            rawLines[toks[k2].line - 1]);
+        }
+      }
+    }
     if (!/average|mean/i.test(f.name) || f.params.length < 2) return;
     for (var k = f.bodyOpen; k < f.bodyClose; k++) {
       if (toks[k].v === '/' && /^\d+(\.\d+)?$/.test(tok(k + 1).v)) {
@@ -864,16 +877,6 @@ function gengoCSemanticIssues(src, skel, isPre, rawLines, tabName, knownNames, p
             '平均の割る数が合っていないかもしれません',
             '関数 ' + f.name + ' は ' + f.params.length + ' 個の値を受け取っていますが、合計を ' + tok(k + 1).v + ' で割っています。平均は「合計 ÷ 個数」なので、割る数は ' + f.params.length + ' のはずです。',
             rawLines[toks[k].line - 1]);
-        }
-      }
-    }
-    if (/^(add|plus|sum)/i.test(f.name)) {
-      for (var k2 = f.bodyOpen; k2 < f.bodyClose; k2++) {
-        if (toks[k2].v === 'return' && tok(k2 + 2).v === '-' && isId(tok(k2 + 1)) && isId(tok(k2 + 3))) {
-          push(toks[k2].line, 'warn', 'c-nameop',
-            '関数名と計算が合っていないかもしれません',
-            '関数 ' + f.name + ' は名前から「足し算」のようですが、引き算の結果を返しています。意図した計算か確認してください。',
-            rawLines[toks[k2].line - 1]);
         }
       }
     }
@@ -1265,6 +1268,16 @@ function gengoCCheck(code, tabName, knownNames) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
       if (pi.kind === 'punct-quote-unclosed' && lexErrLines[pi.line]) return;
       if (!issues.some(function (x) { return x.line === pi.line && x.kind === pi.kind; })) issues.push(pi);
+    });
+  }
+  if (typeof gengoBuiltinShadowIssues === 'function') {
+    gengoBuiltinShadowIssues(src, 'c').forEach(function (bi) {
+      if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);
+    });
+  }
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    gengoFuncConstraintIssues(src, 'c').forEach(function (fi) {
+      if (!issues.some(function (x) { return x.line === fi.line && x.kind === fi.kind && x.title === fi.title; })) issues.push(fi);
     });
   }
   issues.sort(function (a, b) { return a.line - b.line; });

@@ -6,6 +6,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>言語職人</title>
+<!-- 起動時のちらつき防止（Ver.20261218-26）
+     メニューバーは js/topbar.js が画面の部品を組み替えて作るため、
+     大きなスクリプトを読み込む間、組み立て前の旧メニューが一瞬
+     見えていた。組み立てが終わるまで読み込み中画面で覆い、
+     完成した画面だけを表示する。JavaScriptが無効な場合は覆わない。
+     万一途中で止まっても、8秒で自動的に表示に戻す。 -->
+<style id="bootStyle">
+#bootScreen{display:none}
+html.booting body>*:not(#bootScreen){visibility:hidden!important}
+html.booting #bootScreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#e8e8e8;color:#333;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+#bootScreen .bootTitle{font-size:22px;font-weight:700;letter-spacing:.04em}
+#bootScreen .bootSpin{width:34px;height:34px;border-radius:50%;border:4px solid #c9c9c9;border-top-color:#1565c0;animation:bootSpin .8s linear infinite}
+#bootScreen .bootNote{font-size:13px;color:#666}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+</style>
+<script>
+document.documentElement.classList.add("booting");
+window.__bootDone=function(){document.documentElement.classList.remove("booting");var b=document.getElementById("bootScreen");if(b)b.remove();};
+setTimeout(function(){if(window.__bootDone)window.__bootDone();},8000);
+</script>
 <link rel="stylesheet" href="css/style.css">
 
 <link rel="stylesheet" href="css/diagnostic.css" id="diagnostic-learning-style">
@@ -15,12 +35,15 @@
 <link rel="stylesheet" href="css/flowchart.css">
 <link rel="stylesheet" href="css/block-view.css">
 <link rel="stylesheet" href="css/pro-quality.css">
+<link rel="stylesheet" href="css/hover-hint.css">
+<link rel="stylesheet" href="css/shortcuts.css">
 </head>
 <body>
+<div id="bootScreen" role="status" aria-label="読み込み中"><div class="bootTitle">言語職人</div><div class="bootSpin"></div><div class="bootNote">読み込み中です。少しお待ちください…</div></div>
 
 <header>
   <div class="titlebar">
-    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-20</span></p>
+    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-26</span></p>
     <h1>言語職人</h1>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
@@ -1017,6 +1040,11 @@ while True:
       <span class="note">ON にすると、予約語・文字列・コメント・数値などが色分けされて見やすくなります（Python／C／Web／Kotlin の編集枠だけに効きます）。</span>
     </div>
     <div class="settings-row">
+      <label for="hoverHintChk">💡 ホバーヒント（カーソルを合わせると説明）：</label>
+      <input id="hoverHintChk" type="checkbox" checked aria-label="ホバーヒントの ON／OFF">
+      <span class="note">ON にすると、関数名・変数名・標準の命令などにマウスカーソルを合わせたとき、引数・戻り値の型・定義した行などのヒントが表示されます（Python／C言語／Web／Kotlin／Java／JavaScript／SQL／CSS 共通）。</span>
+    </div>
+    <div class="settings-row">
       <label for="guideToggle">📏 インデントの縦線：</label>
       <input id="guideToggle" type="checkbox" checked aria-label="インデントの縦線の ON／OFF">
       <span class="note">ON にすると、字下げの段ごとに薄い縦線が入り、ブロックの深さが分かりやすくなります（Python／C／Web／Kotlin の編集枠だけに効きます）。</span>
@@ -1203,6 +1231,7 @@ while True:
   
   <h2 class="sec">💡 チェック結果・ヒント</h2>
   <div id="fixLog"></div>
+  <div id="sampleAnswer" style="display:none"></div>
   <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
 
   <details id="proQualityPanel">
@@ -1468,6 +1497,8 @@ while True:
 
 <script src="js/logic.js" id="logic"></script>
 <script src="js/punct-check.js"></script>
+<script src="js/builtin-shadow.js"></script>
+<script src="js/func-constraints.js"></script>
 
 <script src="data/pyhelpers.js"></script>
 
@@ -1862,6 +1893,7 @@ while True:
 <link rel="stylesheet" href="css/tools.css">
 <script src="js/python-samples.js"></script>
 <script src="js/samples-mass.js"></script>
+<script src="js/sample-answers.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/lang-detect.js"></script>
 <script src="js/vscode-ext.js"></script>
@@ -1872,8 +1904,16 @@ while True:
 <script src="js/flowchart.js"></script>
 <script src="js/block-view.js"></script>
 <script src="js/pro-quality.js"></script>
+<script src="js/hover-hint.js"></script>
+<script src="js/shortcuts.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
+<script>
+/* 起動時のちらつき防止：組み立て（DOMContentLoaded直後の同期処理まで）
+   が終わってから読み込み中画面を外し、完成した画面を表示する */
+(function(){function reveal(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(window.__bootDone)window.__bootDone();});});},150);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",reveal);else reveal();})();
+</script>
 </body>
 
 </html>

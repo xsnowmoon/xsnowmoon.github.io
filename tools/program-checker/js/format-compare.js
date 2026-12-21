@@ -15,6 +15,8 @@ var q3 = st.tri + st.tri + st.tri;
 var e3 = line.indexOf(q3);
 if (e3 < 0) { push('str', line); return { segs: segs, masked: masked, inert: true};}
 push('str', line.slice(0, e3 + 3)); i = e3 + 3; st.tri = null;
+var restScan = gengoScanLine(line.slice(i), st, lang);
+return { segs: segs.concat(restScan.segs), masked: masked + restScan.masked, inert: true, startsInStr: true};
 }
 if (st.tpl) {
 var et = 0, foundT = false;
@@ -25,6 +27,8 @@ et++;
 }
 if (!foundT) { push('str', line); return { segs: segs, masked: masked, inert: true};}
 push('str', line.slice(0, et + 1)); i = et + 1; st.tpl = false;
+var restTpl = gengoScanLine(line.slice(i), st, lang);
+return { segs: segs.concat(restTpl.segs), masked: masked + restTpl.masked, inert: true, startsInStr: true};
 }
 if (st.block) {
 var eb = line.indexOf('*/');
@@ -115,9 +119,11 @@ if (/[A-Za-z_$]/.test(ch) || cc > 127) {
 var j = i + 1;
 while (j < n && (/[A-Za-z0-9_$]/.test(text[j]) || text.charCodeAt(j) > 127)) j++;
 toks.push({ k: 'w', s: text.slice(i, j), sp: sp}); i = j;
-} else if (/[0-9]/.test(ch)) {
-var j2 = i + 1;
-while (j2 < n && /[0-9A-Za-z._]/.test(text[j2])) j2++;
+} else if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(text[i + 1] || ''))) {
+var j2 = i;
+var numM = text.slice(i).match(/^(0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*)?\.\d[\d_]*(?:[eE][+-]?\d+)?|\d[\d_]*(?:\.(?:\d[\d_]*)?)?(?:[eE][+-]?\d+)?)[jJfFlLuU]*/);
+if (numM) j2 = i + numM[0].length;
+else { j2 = i + 1; while (j2 < n && /[0-9A-Za-z._]/.test(text[j2])) j2++; }
 toks.push({ k: 'n', s: text.slice(i, j2), sp: sp}); i = j2;
 } else {
 var op = null;
@@ -284,7 +290,7 @@ scanned.push(sc);
 }
 var out = [];
 if (lang === 'python') {
-var stack = [], prevOpener = false, prevW = 0, prevBackslash = false, bracket = 0;
+var stack = [], prevOpener = false, prevW = 0, prevBackslash = false, bracket = 0, stmtW = 0, openerW = 0;
 for (i = 0; i < lines.length; i++) {
 sc = scanned[i];
 var raw = lines[i];
@@ -295,10 +301,11 @@ var maskedTrim = sc.masked.replace(/\s+$/, '');
 var stripped = maskedTrim.trim();
 var depthBefore = bracket;
 bracket += gengoBracketNet(sc.masked, '(', ')') + gengoBracketNet(sc.masked, '[', ']') + gengoBracketNet(sc.masked, '{', '}');
+if (depthBefore === 0 && !prevBackslash) stmtW = w;
 var level;
-if (prevOpener) {
+if (prevOpener && w > openerW) {
 if (stack.length === 0 || w > stack[stack.length - 1]) { stack.push(w); level = stack.length;}
-else if (w > prevW) { stack.push(w); level = stack.length;}
+else if (w > openerW) { stack.push(w); level = stack.length;}
 else level = stack.length + 1;
 } else {
 while (stack.length && w < stack[stack.length - 1]) stack.pop();
@@ -306,8 +313,10 @@ level = stack.length;
 }
 if (prevBackslash) level += 1;
 if (depthBefore > 0 &&!/^[\)\]\}]/.test(stripped)) level += 1;
-var opener = /:$/.test(maskedTrim) && bracket === 0;
-prevOpener = opener && depthBefore === 0;
+var opener = /:$/.test(maskedTrim) && bracket === 0 &&
+(/^\s*(async\s+def|async\s+for|async\s+with|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(sc.masked) || depthBefore > 0 || prevBackslash);
+prevOpener = opener;
+if (opener) openerW = stmtW;
 prevBackslash = /\\$/.test(maskedTrim);
 prevW = w;
 out.push(' '.repeat(level * 4) + (indentOnly ? raw.trim() : gengoSpaceLine(sc, lang)));

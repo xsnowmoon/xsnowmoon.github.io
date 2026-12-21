@@ -113,6 +113,17 @@ function caseNameFixes(code) {
         !/^\s*(if|elif|while|return)\b/.test(cl)) {
       m[1].split(',').forEach(n => addDef(n.trim(), ln));
     }
+    // assignments after ';' or a one-line suite ':' also define names
+    // (e.g. "a = 1; B = pow(...)" / "if ok: Total = 3")
+    {
+      const segRe = /(?:;|:)\s*([A-Za-z_]\w*)\s*(?::[^=;]+)?=(?!=)/g;
+      let sm;
+      while ((sm = segRe.exec(cl))) {
+        const before = cl.slice(0, sm.index);
+        if (/\b(lambda|def)\b[^;]*$/.test(before)) continue;
+        addDef(sm[1], ln);
+      }
+    }
     const forM = cl.match(/\bfor\s+([A-Za-z_][\w\s,]*?)\s+in\b/);
     if (forM) forM[1].split(',').forEach(n => addDef(n.trim(), ln));
     let am;
@@ -148,6 +159,7 @@ function caseNameFixes(code) {
   const fixes = [];
   const seen = new Set();
   clines.forEach((cl, idx) => {
+    if (/^\s*(import|from)\b/.test(cl)) return;
     const re = /[A-Za-z_]\w*/g;
     let m;
     while ((m = re.exec(cl))) {
@@ -165,6 +177,1097 @@ function caseNameFixes(code) {
   });
   return fixes;
 }
+
+// ---- Python type-mismatch check + safe auto-correct ----
+// input() always returns str, even when the user types digits. The old
+// checker only warned about that (deep check) and auto-correct had no rule
+// for type errors at all, so e.g.
+//   share = total_text / people_text          (str / str)
+//   print('1人あたり' + share + '円です')      (str + float)
+// could never be fixed by 「自動訂正」. This analyser tracks simple types
+// (input-derived str, string literal, int/float, list/dict/tuple, ...)
+// line by line and, only when the types are certain, reports the mismatch
+// and produces insertion edits: float(...) around a string used in
+// arithmetic, str(...) around a number joined to text. Unknown types are
+// never touched, and string/comment interiors are never rewritten (the
+// edits only wrap whole operand spans found by the tokeniser).
+function pyTypeTokenize(line, cut) {
+  const end = cut >= 0 ? cut : line.length;
+  const toks = [];
+  let i = 0;
+  while (i < end) {
+    const c = line[i];
+    if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+    const rest = line.slice(i, end);
+    let m = rest.match(/^([rRbBfFuU]{0,2})('''|"""|'|")/);
+    if (m && (m[1] || c === "'" || c === '"')) {
+      const prefix = m[1], q = m[2], raw = /[rR]/.test(prefix);
+      let j = i + prefix.length + q.length, closed = false;
+      while (j < end) {
+        if (!raw && line[j] === '\\') { j += 2; continue; }
+        if (line.startsWith(q, j)) { j += q.length; closed = true; break; }
+        if (q.length === 1 && line[j] === '\n') break;
+        j++;
+      }
+      if (!closed) return null;
+      toks.push({ k: 'str', s: line.slice(i, j), start: i, end: j, prefix: prefix.toLowerCase(), quote: q });
+      i = j; continue;
+    }
+    m = rest.match(/^(0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*)?\.\d[\d_]*(?:[eE][+-]?\d+)?|\d[\d_]*(?:\.(?:\d[\d_]*)?)?(?:[eE][+-]?\d+)?)([jJ])?/);
+    if (m && /\d/.test(c) || (m && c === '.' && /\d/.test(line[i + 1] || ''))) {
+      toks.push({ k: 'num', s: m[0], start: i, end: i + m[0].length, isFloat: !!m[2] || /[.eE]/.test(m[0]) });
+      i += m[0].length; continue;
+    }
+    m = rest.match(/^[^\W\d]\w*/u);
+    if (m) { toks.push({ k: 'name', s: m[0], start: i, end: i + m[0].length }); i += m[0].length; continue; }
+    m = rest.match(/^(\*\*=|\/\/=|<<=|>>=|:=|==|!=|<=|>=|\*\*|\/\/|<<|>>|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|->|\.\.\.)/);
+    if (m) { toks.push({ k: 'op', s: m[0], start: i, end: i + m[0].length }); i += m[0].length; continue; }
+    if ('+-*/%@<>=&|^~()[]{},:.;'.includes(c)) {
+      toks.push({ k: 'op', s: c, start: i, end: i + 1 }); i++; continue;
+    }
+    return null;
+  }
+  return toks;
+}
+
+function pyTypeAnalyze(code) {
+  const lines = code.split('\n');
+  const allCodeLines = codeOnlyLines(code);
+  const info = pythonLineInfo(code);
+  const issues = [], edits = [], logs = [];
+  const env = new Map();          // name -> type code
+  const dictKeys = new Map();     // name -> Set of string keys (dict literal)
+  const listLen = new Map();      // name -> element count (list/tuple literal)
+  const tupleVars = new Set();
+  const scopes = [];              // {indent, env, dictKeys, listLen, tupleVars}
+  const isStr = t => t === 'str-input' || t === 'str-lit' || t === 'str-numlit' || t === 'str';
+  const isNum = t => t === 'int' || t === 'float' || t === 'num' || t === 'bool';
+  const numResult = (a, b, op) => {
+    if (op === '/') return 'float';
+    if (a === 'float' || b === 'float') return 'float';
+    if (a === 'int' && b === 'int') return 'int';
+    return 'num';
+  };
+  function addIssue(line, kind, title, hint) {
+    if (!issues.some(x => x.line === line && x.kind === kind && x.title === title))
+      issues.push({ line, level: 'err', kind, title, hint });
+  }
+  function wrapEdit(line, node, fn) {
+    edits.push({ line, start: node.start, end: node.start, text: fn + '(' });
+    edits.push({ line, start: node.end, end: node.end, text: ')' });
+  }
+
+  // Recursive-descent parser for one line segment. Throws on anything it
+  // does not understand; the caller then skips the line (safe: no fix).
+  function makeParser(toks) {
+    let p = 0;
+    const peek = () => toks[p] || null;
+    const next = () => toks[p++];
+    const isOp = (t, s) => t && t.k === 'op' && t.s === s;
+    const isName = (t, s) => t && t.k === 'name' && t.s === s;
+    function expectOp(s) { const t = next(); if (!isOp(t, s)) throw new Error('parse'); return t; }
+    function parseExpr() { return parseConditional(); }
+    function parseConditional() {
+      // walrus: name := expr
+      if (peek() && peek().k === 'name' && isOp(toks[p + 1], ':=')) {
+        const nameTok = next(); next();
+        const val = parseConditional();
+        return { kind: 'walrus', name: nameTok.s, val, start: nameTok.start, end: val.end };
+      }
+      let node = parseOr();
+      if (isName(peek(), 'if')) {
+        next();
+        const cond = parseOr();
+        if (!isName(next(), 'else')) throw new Error('parse');
+        const els = parseConditional();
+        node = { kind: 'cond', then: node, cond, els, start: node.start, end: els.end };
+      }
+      return node;
+    }
+    function binChain(parseOperand, ops, nameOps) {
+      let left = parseOperand();
+      for (;;) {
+        const t = peek();
+        let op = null;
+        if (t && t.k === 'op' && ops.includes(t.s)) op = t.s;
+        else if (t && t.k === 'name' && nameOps && nameOps.includes(t.s)) op = t.s;
+        else if (nameOps && nameOps.includes('not in') && isName(t, 'not') && isName(toks[p + 1], 'in')) op = 'not in';
+        else if (nameOps && nameOps.includes('is not') && isName(t, 'is') && isName(toks[p + 1], 'not')) op = 'is not';
+        if (!op) return left;
+        const opTok = next();
+        if (op === 'not in' || op === 'is not') next();
+        const right = parseOperand();
+        left = { kind: 'bin', op, left, right, opTok, start: left.start, end: right.end };
+      }
+    }
+    const parseOr = () => binChain(parseAnd, [], ['or']);
+    const parseAnd = () => binChain(parseNot, [], ['and']);
+    function parseNot() {
+      if (isName(peek(), 'not')) {
+        const t = next();
+        const operand = parseNot();
+        return { kind: 'unary', op: 'not', operand, start: t.start, end: operand.end };
+      }
+      return parseComparison();
+    }
+    const parseComparison = () => binChain(parseBitOr, ['==', '!=', '<', '>', '<=', '>='], ['in', 'not in', 'is', 'is not']);
+    const parseBitOr = () => binChain(parseBitXor, ['|']);
+    const parseBitXor = () => binChain(parseBitAnd, ['^']);
+    const parseBitAnd = () => binChain(parseShift, ['&']);
+    const parseShift = () => binChain(parseAdd, ['<<', '>>']);
+    const parseAdd = () => binChain(parseMul, ['+', '-']);
+    const parseMul = () => binChain(parseUnary, ['*', '/', '//', '%', '@']);
+    function parseUnary() {
+      const t = peek();
+      if (t && t.k === 'op' && ['-', '+', '~'].includes(t.s)) {
+        next();
+        const operand = parseUnary();
+        return { kind: 'unary', op: t.s, operand, start: t.start, end: operand.end };
+      }
+      return parsePower();
+    }
+    function parsePower() {
+      const base = parsePostfix();
+      if (isOp(peek(), '**')) {
+        const opTok = next();
+        const exp = parseUnary();
+        return { kind: 'bin', op: '**', left: base, right: exp, opTok, start: base.start, end: exp.end };
+      }
+      return base;
+    }
+    function parsePostfix() {
+      let node = parseAtom();
+      for (;;) {
+        const t = peek();
+        if (isOp(t, '.')) {
+          next();
+          const attr = next();
+          if (!attr || attr.k !== 'name') throw new Error('parse');
+          node = { kind: 'attr', obj: node, attr: attr.s, attrTok: attr, start: node.start, end: attr.end };
+        } else if (isOp(t, '[')) {
+          next();
+          let index = null, isSlice = false;
+          if (!isOp(peek(), ':')) index = parseExpr();
+          while (isOp(peek(), ':')) {
+            isSlice = true; next();
+            if (peek() && !isOp(peek(), ':') && !isOp(peek(), ']')) parseExpr();
+          }
+          const close = expectOp(']');
+          node = { kind: 'index', obj: node, index, isSlice, start: node.start, end: close.end };
+        } else if (isOp(t, '(')) {
+          next();
+          const args = [];
+          if (!isOp(peek(), ')')) {
+            for (;;) {
+              if (isOp(peek(), '*') || isOp(peek(), '**')) next();
+              else if (peek() && peek().k === 'name' && isOp(toks[p + 1], '=')) { next(); next(); }
+              args.push(parseExpr());
+              if (isName(peek(), 'for')) throw new Error('comprehension');
+              if (isOp(peek(), ',')) { next(); if (isOp(peek(), ')')) break; continue; }
+              break;
+            }
+          }
+          const close = expectOp(')');
+          node = { kind: 'call', func: node, args, start: node.start, end: close.end };
+        } else return node;
+      }
+    }
+    function parseAtom() {
+      const t = next();
+      if (!t) throw new Error('parse');
+      if (t.k === 'num') return { kind: 'num', isFloat: t.isFloat, start: t.start, end: t.end };
+      if (t.k === 'str') {
+        let end = t.end, content = t.s;
+        while (peek() && peek().k === 'str') { content += peek().s; end = next().end; }
+        return { kind: 'str', content, prefix: t.prefix, start: t.start, end };
+      }
+      if (t.k === 'name') {
+        if (t.s === 'lambda') throw new Error('lambda');
+        return { kind: 'name', name: t.s, start: t.start, end: t.end };
+      }
+      if (isOp(t, '(')) {
+        if (isOp(peek(), ')')) { const c = next(); return { kind: 'tuple', elems: [], start: t.start, end: c.end }; }
+        const first = parseExpr();
+        if (isName(peek(), 'for')) throw new Error('comprehension');
+        if (isOp(peek(), ',')) {
+          const elems = [first];
+          while (isOp(peek(), ',')) {
+            next();
+            if (isOp(peek(), ')')) break;
+            elems.push(parseExpr());
+          }
+          const c = expectOp(')');
+          return { kind: 'tuple', elems, start: t.start, end: c.end };
+        }
+        const c = expectOp(')');
+        return { kind: 'paren', inner: first, start: t.start, end: c.end };
+      }
+      if (isOp(t, '[')) {
+        const elems = [];
+        if (!isOp(peek(), ']')) {
+          for (;;) {
+            if (isOp(peek(), '*')) next();
+            elems.push(parseExpr());
+            if (isName(peek(), 'for')) throw new Error('comprehension');
+            if (isOp(peek(), ',')) { next(); if (isOp(peek(), ']')) break; continue; }
+            break;
+          }
+        }
+        const c = expectOp(']');
+        return { kind: 'list', elems, start: t.start, end: c.end };
+      }
+      if (isOp(t, '{')) {
+        const elems = [], keys = [];
+        let isDict = false;
+        if (!isOp(peek(), '}')) {
+          for (;;) {
+            if (isOp(peek(), '**')) { next(); elems.push(parseExpr()); isDict = true; }
+            else {
+              const first = parseExpr();
+              if (isOp(peek(), ':')) {
+                isDict = true; next();
+                const val = parseExpr();
+                elems.push(val);
+                if (first.kind === 'str') keys.push(first.content.slice(1, -1));
+              } else elems.push(first);
+            }
+            if (isName(peek(), 'for')) throw new Error('comprehension');
+            if (isOp(peek(), ',')) { next(); if (isOp(peek(), '}')) break; continue; }
+            break;
+          }
+        }
+        const c = expectOp('}');
+        return { kind: isDict ? 'dict' : 'set', elems, keys, start: t.start, end: c.end };
+      }
+      throw new Error('parse');
+    }
+    return { parseExpr, peek, next, isOp, isName, pos: () => p, toks };
+  }
+
+  function strContent(node) {
+    // content of a plain string literal node, or null for f-strings etc.
+    if (node.kind !== 'str' || /[fb]/.test(node.prefix || '')) return null;
+    const m = node.content.match(/^[rRuU]{0,2}('''|"""|'|")([\s\S]*)\1$/);
+    return m ? m[2] : null;
+  }
+  function isNumericStr(node, type) {
+    if (type === 'str-input') return true;
+    const c = strContent(node);
+    return c !== null && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(c.trim());
+  }
+
+  // Infer the type of an expression node, recording type errors + fix edits.
+  // aug: {targetNode, opTok} when the node is the implicit binop of an
+  // augmented assignment (x /= y), so wrapping the target can be rewritten.
+  function infer(node, lineNo, aug) {
+    switch (node.kind) {
+      case 'num': return node.isFloat ? 'float' : 'int';
+      case 'str': return 'str-lit';
+      case 'name': {
+        if (node.name === 'True' || node.name === 'False') return 'bool';
+        if (node.name === 'None') return 'none';
+        return env.get(node.name) || 'unknown';
+      }
+      case 'paren': return infer(node.inner, lineNo);
+      case 'tuple': node.elems.forEach(e => infer(e, lineNo)); return 'tuple';
+      case 'list': node.elems.forEach(e => infer(e, lineNo)); return 'list';
+      case 'set': node.elems.forEach(e => infer(e, lineNo)); return 'set';
+      case 'dict': node.elems.forEach(e => infer(e, lineNo)); return 'dict';
+      case 'walrus': {
+        const t = infer(node.val, lineNo);
+        env.set(node.name, t);
+        return t;
+      }
+      case 'cond': {
+        const a = infer(node.then, lineNo);
+        infer(node.cond, lineNo);
+        const b = infer(node.els, lineNo);
+        return a === b ? a : 'unknown';
+      }
+      case 'attr': {
+        const ot = infer(node.obj, lineNo);
+        // dict literal variable accessed as dict.key -> dict["key"]
+        if (node.obj.kind === 'name' && dictKeys.has(node.obj.name) &&
+            dictKeys.get(node.obj.name).has(node.attr)) {
+          addIssue(lineNo, 'type-dict-attr', '辞書の値を「.」で取り出そうとしています',
+            '辞書の値は <code>' + node.obj.name + '["' + node.attr + '"]</code> のようにキーで取り出します。「自動訂正」で直せます。');
+          edits.push({ line: lineNo, start: node.attrTok.start - 1, end: node.attrTok.end, text: '["' + node.attr + '"]' });
+          logs.push(lineNo + '行目：辞書の取り出し方を「' + node.obj.name + '["' + node.attr + '"]」に直しました');
+          return 'unknown';
+        }
+        if (node.attr === 'real' || node.attr === 'imag') return 'num';
+        return 'unknown';
+      }
+      case 'index': {
+        const ot = infer(node.obj, lineNo);
+        if (node.index) {
+          const it = infer(node.index, lineNo);
+          // constant index out of range for a known-length list/tuple/str
+          if (node.obj.kind === 'name' && listLen.has(node.obj.name) &&
+              node.index.kind === 'num' && !node.index.isFloat) {
+            const len = listLen.get(node.obj.name);
+            const idx = parseInt(lines[lineNo - 1].slice(node.index.start, node.index.end), 10);
+            if (!isNaN(idx) && idx >= len) {
+              addIssue(lineNo, 'type-index', '添字が範囲の外です（要素は' + len + '個）',
+                '使える添字は 0〜' + (len - 1) + ' です。末尾は -1 でも取り出せます。どれが意図かは自動では決められないので、「自動訂正」では書き換えません。答え合わせで確認できます。');
+            }
+          }
+          if (node.index.kind === 'unary' && node.index.op === '-' &&
+              node.index.operand.kind === 'num' && node.obj.kind === 'name' && listLen.has(node.obj.name)) {
+            const len = listLen.get(node.obj.name);
+            const idx = parseInt(lines[lineNo - 1].slice(node.index.operand.start, node.index.operand.end), 10);
+            if (!isNaN(idx) && idx > len) {
+              addIssue(lineNo, 'type-index', '添字が範囲の外です（要素は' + len + '個）',
+                '使える添字は 0〜' + (len - 1) + '、負の添字は -1〜-' + len + ' です。自動では書き換えません。');
+            }
+          }
+        }
+        if (isStr(ot)) return 'str';
+        return 'unknown';
+      }
+      case 'unary': {
+        const t = infer(node.operand, lineNo);
+        if (node.op === 'not') return 'bool';
+        if (isStr(t)) {
+          addIssue(lineNo, 'type-arith', '文字列に「' + node.op + '」を付けています',
+            'input() の結果は数字を入れても文字列です。計算する前に <code>float(...)</code> で数値に変えましょう。「自動訂正」で直せます。');
+          wrapEdit(lineNo, node.operand, 'float');
+          logs.push(lineNo + '行目：文字列を float(...) で数値に変えてから計算するようにしました');
+          return 'float';
+        }
+        return isNum(t) ? t : 'unknown';
+      }
+      case 'call': {
+        const argTypes = node.args.map(a => infer(a, lineNo));
+        const f = node.func;
+        if (f.kind === 'name') {
+          switch (f.name) {
+            case 'input': return 'str-input';
+            case 'int': return 'int';
+            case 'float': return 'float';
+            case 'str': case 'repr': case 'chr': case 'format': return 'str';
+            case 'bool': return 'bool';
+            case 'len': case 'ord': case 'hash': case 'id': return 'int';
+            case 'abs': case 'round': return argTypes[0] === 'float' ? 'float' : (isNum(argTypes[0]) ? 'num' : 'unknown');
+            case 'sum': return 'num';
+            case 'min': case 'max': return argTypes.length && argTypes.every(x => x === argTypes[0]) ? argTypes[0] : 'unknown';
+            case 'list': return 'list';
+            case 'tuple': return 'tuple';
+            case 'set': case 'frozenset': return 'set';
+            case 'dict': return 'dict';
+            case 'sorted': return 'list';
+            case 'print': return 'none';
+            default: return 'unknown';
+          }
+        }
+        if (f.kind === 'attr') {
+          const ot = infer(f.obj, lineNo);
+          const m = f.attr;
+          if (['upper', 'lower', 'title', 'capitalize', 'strip', 'lstrip', 'rstrip',
+               'replace', 'join', 'format', 'format_map', 'zfill', 'center',
+               'ljust', 'rjust', 'expandtabs', 'removeprefix', 'removesuffix',
+               'casefold', 'swapcase'].includes(m)) return isStr(ot) || ot === 'unknown' ? 'str' : 'unknown';
+          if (['split', 'rsplit', 'splitlines'].includes(m)) return 'list';
+          if (['count', 'find', 'rfind'].includes(m)) return 'int';
+          if (/^is[a-z]+$/.test(m) || m === 'startswith' || m === 'endswith') return 'bool';
+          if (m === 'copy') return ot;
+          return 'unknown';
+        }
+        infer(f, lineNo);
+        return 'unknown';
+      }
+      case 'bin': {
+        const lt = infer(node.left, lineNo);
+        const rt = infer(node.right, lineNo);
+        const op = node.op;
+        if (op === 'and' || op === 'or') return lt === rt ? lt : 'unknown';
+        if (['==', '!=', 'is', 'is not', 'in', 'not in'].includes(op)) return 'bool';
+        if (['<', '>', '<=', '>='].includes(op)) {
+          if ((isStr(lt) && isNum(rt)) || (isNum(lt) && isStr(rt))) {
+            const strNode = isStr(lt) ? node.left : node.right;
+            const strType = isStr(lt) ? lt : rt;
+            addIssue(lineNo, 'type-compare', '文字列と数値を比べています',
+              'input() の結果は文字列なので、そのままでは数値と比べられません。<code>float(...)</code> で数値に変えてから比べましょう。「自動訂正」で直せます。');
+            if (isNumericStr(strNode, strType)) {
+              wrapEdit(lineNo, strNode, 'float');
+              logs.push(lineNo + '行目：比べる前に float(...) で数値に変えるようにしました');
+            }
+          }
+          return 'bool';
+        }
+        if (op === '+') {
+          if (isStr(lt) && isStr(rt)) return lt === 'str-input' && rt === 'str-input' ? 'str-input' : 'str';
+          if (isNum(lt) && isNum(rt)) return numResult(lt, rt, op);
+          if (lt === 'list' && rt === 'list') return 'list';
+          if (lt === 'tuple' && rt === 'tuple') return 'tuple';
+          if ((isStr(lt) && isNum(rt)) || (isNum(lt) && isStr(rt))) {
+            const strNode = isStr(lt) ? node.left : node.right;
+            const numNode = isStr(lt) ? node.right : node.left;
+            const strType = isStr(lt) ? lt : rt;
+            // A word-like string means "join text" -> str(number).
+            // An input-derived / numeric string means "add numbers" -> float(str).
+            const content = strContent(strNode);
+            const wordLike = content !== null && !isNumericStr(strNode, strType);
+            const augTargetIsStr = aug && aug.targetNode === node.left && isStr(lt);
+            const augTargetIsNum = aug && aug.targetNode === node.left && isNum(lt);
+            if (wordLike || (strType === 'str-lit' && !isNumericStr(strNode, strType)) ||
+                (strType === 'str' && !augTargetIsNum)) {
+              addIssue(lineNo, 'type-concat', '文字列と数値を「+」でつなごうとしています',
+                '文字列と数値はそのまま「+」できません。数値を <code>str(...)</code> で文字列に変えるか、f文字列を使いましょう。「自動訂正」で直せます。');
+              if (augTargetIsStr) {
+                wrapEdit(lineNo, node.right, 'str');
+              } else if (aug && aug.targetNode === numNode) {
+                edits.push({ line: lineNo, start: numNode.start, end: node.opTok.end,
+                  text: lines[lineNo - 1].slice(numNode.start, numNode.end) + ' = str(' +
+                        lines[lineNo - 1].slice(numNode.start, numNode.end) + ') +' });
+              } else {
+                wrapEdit(lineNo, numNode, 'str');
+              }
+              logs.push(lineNo + '行目：数値を str(...) で文字列に変えてつなぐようにしました');
+              return 'str';
+            }
+            addIssue(lineNo, 'type-arith', 'input()で受け取った文字列をそのまま足しています',
+              'input() の結果は、数字を入れても文字列です。計算する前に <code>float(...)</code> で数値に変えましょう。「自動訂正」で直せます。');
+            if (aug && aug.targetNode === strNode) {
+              edits.push({ line: lineNo, start: strNode.start, end: node.opTok.end,
+                text: lines[lineNo - 1].slice(strNode.start, strNode.end) + ' = float(' +
+                      lines[lineNo - 1].slice(strNode.start, strNode.end) + ') +' });
+            } else {
+              wrapEdit(lineNo, strNode, 'float');
+            }
+            logs.push(lineNo + '行目：文字列を float(...) で数値に変えてから足すようにしました');
+            return 'float';
+          }
+          return 'unknown';
+        }
+        // - * / // % ** and bitwise/shift
+        if (op === '%' && isStr(lt)) return 'str'; // printf-style formatting
+        if (op === '*' && ((isStr(lt) && rt === 'int') || (lt === 'int' && isStr(rt)) ||
+                            (lt === 'list' && rt === 'int') || (lt === 'int' && rt === 'list') ||
+                            (lt === 'tuple' && rt === 'int') || (lt === 'int' && rt === 'tuple'))) {
+          return isStr(lt) || isStr(rt) ? 'str' : (lt === 'list' || rt === 'list' ? 'list' : 'tuple');
+        }
+        if (isNum(lt) && isNum(rt)) return numResult(lt, rt, op);
+        if (lt === 'set' && rt === 'set' && ['-', '&', '|', '^'].includes(op)) return 'set';
+        if ((isStr(lt) || isStr(rt)) && ['-', '*', '/', '//', '%', '**'].includes(op) &&
+            (isNum(lt) || isStr(lt)) && (isNum(rt) || isStr(rt))) {
+          const fromInput = lt === 'str-input' || rt === 'str-input';
+          addIssue(lineNo, 'type-arith',
+            fromInput ? 'input()で受け取った文字列をそのまま計算しています' : '文字列をそのまま計算しています',
+            'input() の結果は、数字を入れても文字列です。計算する前に <code>float(...)</code> で数値に変えましょう。「自動訂正」で直せます。');
+          for (const [side, sideType] of [[node.left, lt], [node.right, rt]]) {
+            if (!isStr(sideType)) continue;
+            if (aug && aug.targetNode === side) {
+              edits.push({ line: lineNo, start: side.start, end: node.opTok.end,
+                text: lines[lineNo - 1].slice(side.start, side.end) + ' = float(' +
+                      lines[lineNo - 1].slice(side.start, side.end) + ') ' + op });
+            } else {
+              wrapEdit(lineNo, side, 'float');
+            }
+          }
+          logs.push(lineNo + '行目：文字列を float(...) で数値に変えてから計算するようにしました');
+          return op === '//' && lt !== 'float' && rt !== 'float' ? 'num' : 'float';
+        }
+        return 'unknown';
+      }
+      default: return 'unknown';
+    }
+  }
+
+  function recordAssignment(names, rhsNode, rhsType) {
+    for (const name of names) {
+      if (rhsNode && rhsNode.kind === 'str' && isNumericStr(rhsNode, rhsType)) rhsType = 'str-numlit';
+      env.set(name, rhsType);
+      dictKeys.delete(name); listLen.delete(name); tupleVars.delete(name);
+      if (rhsNode) {
+        if (rhsNode.kind === 'dict') dictKeys.set(name, new Set(rhsNode.keys || []));
+        if (rhsNode.kind === 'list' || rhsNode.kind === 'tuple') listLen.set(name, rhsNode.elems.length);
+        if (rhsNode.kind === 'tuple') tupleVars.add(name);
+        if (rhsNode.kind === 'str') listLen.set(name, (strContent(rhsNode) || '').length);
+      }
+    }
+  }
+
+  function processSegment(toks, lineNo, indent) {
+    if (!toks.length) return;
+    const first = toks[0];
+    const kw = first.k === 'name' ? first.s : '';
+    const parser = makeParser(toks);
+    // compound statements with a same-line suite: if cond: stmt
+    if (['if', 'elif', 'while'].includes(kw)) {
+      parser.next();
+      const cond = parser.parseExpr();
+      infer(cond, lineNo);
+      if (parser.isOp(parser.peek(), ':')) {
+        parser.next();
+        const rest = toks.slice(parser.pos());
+        if (rest.length) processSegment(rest, lineNo, indent);
+      }
+      return;
+    }
+    if (kw === 'for') {
+      // find top-level 'in' and ':'
+      let depth = 0, inIdx = -1, colonIdx = -1;
+      for (let i = 1; i < toks.length; i++) {
+        const t = toks[i];
+        if (t.k === 'op' && '([{'.includes(t.s)) depth++;
+        else if (t.k === 'op' && ')]}'.includes(t.s)) depth--;
+        else if (depth === 0 && t.k === 'name' && t.s === 'in' && inIdx < 0) inIdx = i;
+        else if (depth === 0 && t.k === 'op' && t.s === ':' && inIdx >= 0) { colonIdx = i; break; }
+      }
+      if (inIdx < 0) throw new Error('parse');
+      const targets = toks.slice(1, inIdx).filter(t => t.k === 'name').map(t => t.s);
+      const iterToks = toks.slice(inIdx + 1, colonIdx >= 0 ? colonIdx : toks.length);
+      const ip = makeParser(iterToks);
+      const iterNode = ip.parseExpr();
+      const iterType = infer(iterNode, lineNo);
+      let elemType = 'unknown';
+      if (iterNode.kind === 'call' && iterNode.func.kind === 'name' && iterNode.func.name === 'range') elemType = 'int';
+      else if (isStr(iterType)) elemType = 'str';
+      else if (iterNode.kind === 'list' && iterNode.elems.length === 1) elemType = infer(iterNode.elems[0], lineNo);
+      for (const name of targets) recordAssignment([name], null, targets.length === 1 ? elemType : 'unknown');
+      if (colonIdx >= 0 && colonIdx + 1 < toks.length) processSegment(toks.slice(colonIdx + 1), lineNo, indent);
+      return;
+    }
+    if (['def', 'class'].includes(kw)) {
+      const nameTok = toks[1];
+      if (nameTok && nameTok.k === 'name') recordAssignment([nameTok.s], null, 'unknown');
+      // parameters become unknown inside the body (scope snapshot is taken
+      // by the caller); defaults are not analysed
+      let depth = 0;
+      for (let i = 2; i < toks.length; i++) {
+        const t = toks[i];
+        if (t.k === 'op' && t.s === '(') depth++;
+        else if (t.k === 'op' && t.s === ')') depth--;
+        else if (depth === 1 && t.k === 'name' &&
+                 (toks[i - 1].s === '(' || toks[i - 1].s === ',' || toks[i - 1].s === '*' || toks[i - 1].s === '**')) {
+          recordAssignment([t.s], null, 'unknown');
+        }
+      }
+      return;
+    }
+    if (kw === 'import' || kw === 'from') {
+      for (let i = 1; i < toks.length; i++) {
+        if (toks[i].k === 'name' && toks[i].s === 'as' && toks[i + 1]) recordAssignment([toks[i + 1].s], null, 'unknown');
+        else if (kw === 'import' && toks[i].k === 'name' && (toks[i - 1].s === 'import' || toks[i - 1].s === ','))
+          recordAssignment([toks[i].s], null, 'unknown');
+        else if (kw === 'from' && toks[i].k === 'name' && toks[i].s !== 'import' &&
+                 toks.slice(1, i).some(t => t.k === 'name' && t.s === 'import') &&
+                 (toks[i - 1].s === 'import' || toks[i - 1].s === ',' || toks[i - 1].s === '('))
+          recordAssignment([toks[i].s], null, 'unknown');
+      }
+      return;
+    }
+    if (['pass', 'break', 'continue', 'global', 'nonlocal', 'try', 'finally', 'else'].includes(kw)) return;
+    if (kw === 'with' || kw === 'except') {
+      for (let i = 1; i < toks.length; i++) {
+        if (toks[i].k === 'name' && toks[i].s === 'as' && toks[i + 1] && toks[i + 1].k === 'name')
+          recordAssignment([toks[i + 1].s], null, 'unknown');
+      }
+      return;
+    }
+    if (kw === 'return' || kw === 'yield' || kw === 'assert' || kw === 'raise') {
+      parser.next();
+      if (parser.peek()) infer(parser.parseExpr(), lineNo);
+      return;
+    }
+    if (kw === 'del') {
+      for (const t of toks.slice(1)) if (t.k === 'name') recordAssignment([t.s], null, 'unknown');
+      return;
+    }
+    // assignment / augmented assignment / expression statement
+    const node = parser.parseExpr();
+    const t = parser.peek();
+    if (t && t.k === 'op' && t.s === '=') {
+      const targets = [];
+      let cur = node;
+      for (;;) {
+        if (cur.kind === 'name') targets.push([cur.name]);
+        else if (cur.kind === 'tuple' || cur.kind === 'list')
+          targets.push(cur.elems.map(e => e.kind === 'name' ? e.name : null));
+        else if (cur.kind === 'index') {
+          infer(cur.obj, lineNo);
+          if (cur.index) infer(cur.index, lineNo);
+          if (cur.obj.kind === 'name' && tupleVars.has(cur.obj.name)) {
+            addIssue(lineNo, 'type-tuple', 'タプルの中身は書き換えられません',
+              'タプルは作った後に中身を変えられません。書き換えたいならリスト <code>[...]</code> にするか、新しいタプルを作り直しましょう。どちらが意図かは自動では決められないので、「自動訂正」では書き換えません。答え合わせで確認できます。');
+          }
+          targets.push([]);
+        } else targets.push([]);
+        parser.next(); // '='
+        const rhs = parser.parseExpr();
+        if (parser.isOp(parser.peek(), '=')) { cur = rhs; continue; }
+        const rhsType = infer(rhs, lineNo);
+        for (const group of targets) {
+          if (group.length === 1 && group[0]) recordAssignment(group, rhs, rhsType);
+          else if (group.length > 1 && rhs.kind === 'tuple' && rhs.elems.length === group.length) {
+            group.forEach((name, i) => { if (name) recordAssignment([name], rhs.elems[i], infer(rhs.elems[i], lineNo)); });
+          } else {
+            for (const name of group) if (name) recordAssignment([name], null, 'unknown');
+          }
+        }
+        // ('受付') is just a string, not a 1-element tuple: warn only
+        if (rhs.kind === 'paren' && rhs.inner.kind === 'str' && targets.length === 1 && targets[0].length === 1) {
+          addIssue(lineNo, 'type-paren-str', 'カッコだけではタプルになりません',
+            '<code>(\'受付\')</code> はただの文字列です。要素1つのタプルは <code>(\'受付\',)</code> とカンマを付けます。文字列のつもりなら今のままで正しいので、「自動訂正」では書き換えません。');
+          issues[issues.length - 1].level = 'warn';
+        }
+        return;
+      }
+    }
+    if (t && t.k === 'op' && ['+=', '-=', '*=', '/=', '//=', '%=', '**='].includes(t.s)) {
+      const opTok = parser.next();
+      const rhs = parser.parseExpr();
+      if (node.kind === 'name') {
+        const lt = env.get(node.name) || 'unknown';
+        const rt = infer(rhs, lineNo);
+        const fake = { kind: 'bin', op: t.s.slice(0, -1), left: node, right: rhs, opTok, start: node.start, end: rhs.end };
+        // infer() would re-infer both sides; emulate with precomputed types
+        const result = inferAugmented(fake, lt, rt, lineNo);
+        recordAssignment([node.name], null, result);
+      } else {
+        infer(node, lineNo);
+        infer(rhs, lineNo);
+      }
+      return;
+    }
+    if (t && t.k === 'op' && t.s === ':' && node.kind === 'name') {
+      // annotated assignment: name: type [= value]
+      let depth = 0, eqIdx = -1;
+      for (let i = parser.pos(); i < toks.length; i++) {
+        const tk = toks[i];
+        if (tk.k === 'op' && '([{'.includes(tk.s)) depth++;
+        else if (tk.k === 'op' && ')]}'.includes(tk.s)) depth--;
+        else if (depth === 0 && tk.k === 'op' && tk.s === '=') { eqIdx = i; break; }
+      }
+      if (eqIdx >= 0) {
+        const rp = makeParser(toks.slice(eqIdx + 1));
+        const rhs = rp.parseExpr();
+        recordAssignment([node.name], rhs, infer(rhs, lineNo));
+      } else {
+        recordAssignment([node.name], null, 'unknown');
+      }
+      return;
+    }
+    // plain expression statement
+    const stmtType = infer(node, lineNo);
+    if (node.kind === 'bin' && ['+', '-', '*', '/', '//', '%', '**'].includes(node.op) &&
+        node.left.kind === 'name' && env.has(node.left.name) &&
+        (isNum(env.get(node.left.name)) || isStr(env.get(node.left.name)))) {
+      addIssue(lineNo, 'bare-expr', '計算しただけで、変数に入れていません',
+        '<code>' + node.left.name + ' ' + node.op + ' ...</code> と書くだけでは ' + node.left.name +
+        ' の値は変わりません。<code>' + node.left.name + ' ' + node.op + '= ...</code> と書くと結果が入ります。「自動訂正」で直せます。');
+      issues[issues.length - 1].level = 'warn';
+      edits.push({ line: lineNo, start: node.opTok.end, end: node.opTok.end, text: '=' });
+      logs.push(lineNo + '行目：「' + node.left.name + ' ' + node.op + '= ...」にして、計算結果が変数に入るようにしました');
+      recordAssignment([node.left.name], null, stmtType);
+    }
+  }
+  // Augmented assignment with precomputed side types (avoids double infer).
+  function inferAugmented(fake, lt, rt, lineNo) {
+    const saved = new Map(env);
+    env.set(fake.left.name, lt);
+    // temporarily pretend the right side already has type rt by wrapping:
+    // simplest is to run infer on a synthetic bin whose right is a literal
+    // of the same category when rt is known; otherwise fall back to infer.
+    let result;
+    if (rt === 'unknown' || lt === 'unknown') {
+      result = 'unknown';
+    } else {
+      const rightNode = fake.right;
+      const origKind = rightNode.kind;
+      // Use a shim: infer() on the real node would re-report inner errors,
+      // but inner errors were already reported when rt was computed, and
+      // re-inferring a plain name/literal is harmless. For compound right
+      // sides, only the top-level type matters here.
+      if (origKind === 'name' || origKind === 'num' || origKind === 'str' || origKind === 'paren') {
+        result = infer(fake, lineNo, { targetNode: fake.left, opTok: fake.opTok });
+      } else {
+        // compound RHS: decide from types alone
+        const op = fake.op;
+        if (op === '+' && isStr(lt) && isStr(rt)) result = 'str';
+        else if (op === '+' && lt === 'list' && rt === 'list') result = 'list';
+        else if (op === '*' && isStr(lt) && rt === 'int') result = 'str';
+        else if (isNum(lt) && isNum(rt)) result = numResult(lt, rt, op);
+        else if (op === '+' && isStr(lt) && isNum(rt)) {
+          addIssue(lineNo, 'type-concat', '文字列と数値を「+」でつなごうとしています',
+            '数値を <code>str(...)</code> で文字列に変えてからつなぎましょう。「自動訂正」で直せます。');
+          wrapEdit(lineNo, fake.right, 'str');
+          logs.push(lineNo + '行目：数値を str(...) で文字列に変えてつなぐようにしました');
+          result = 'str';
+        } else if (isStr(lt) || isStr(rt)) {
+          if (op === '%' && isStr(lt)) result = 'str';
+          else if (op === '*' && isStr(lt) && rt === 'int') result = 'str';
+          else {
+            addIssue(lineNo, 'type-arith', '文字列をそのまま計算しています',
+              '計算する前に <code>float(...)</code> で数値に変えましょう。「自動訂正」で直せます。');
+            if (isStr(lt)) {
+              edits.push({ line: lineNo, start: fake.left.start, end: fake.opTok.end,
+                text: fake.left.name + ' = float(' + fake.left.name + ') ' + op });
+            }
+            if (isStr(rt)) wrapEdit(lineNo, fake.right, 'float');
+            logs.push(lineNo + '行目：文字列を float(...) で数値に変えてから計算するようにしました');
+            result = 'float';
+          }
+        } else {
+          result = isNum(lt) && isNum(rt) ? numResult(lt, rt, op) : 'unknown';
+        }
+      }
+    }
+    env.clear();
+    saved.forEach((v, k) => env.set(k, v));
+    return result;
+  }
+
+  let bracketDepth = 0;
+  for (let idx = 0; idx < lines.length; idx++) {
+    const lineNo = idx + 1;
+    const raw = lines[idx];
+    const cl = allCodeLines[idx] || '';
+    const depthBefore = bracketDepth;
+    for (const ch of cl) {
+      if ('([{'.includes(ch)) bracketDepth++;
+      else if (')]}'.includes(ch)) bracketDepth--;
+    }
+    if (bracketDepth < 0) bracketDepth = 0;
+    if (!raw.trim() || info[idx].startsInString) continue;
+    const indent = (raw.match(/^[ \t]*/)[0]).replace(/\t/g, '    ').length;
+    // restore scope when dedenting out of a def/class body
+    while (scopes.length && indent <= scopes[scopes.length - 1].indent) {
+      const sc = scopes.pop();
+      env.clear(); sc.env.forEach((v, k) => env.set(k, v));
+      dictKeys.clear(); sc.dictKeys.forEach((v, k) => dictKeys.set(k, v));
+      listLen.clear(); sc.listLen.forEach((v, k) => listLen.set(k, v));
+      tupleVars.clear(); sc.tupleVars.forEach(v => tupleVars.add(v));
+    }
+    if (depthBefore > 0) continue; // continuation line: types already handled at statement start
+    const cut = info[idx].commentCol;
+    const toks = pyTypeTokenize(raw, cut);
+    if (!toks || !toks.length) continue;
+    const isDefClass = toks[0].k === 'name' && (toks[0].s === 'def' || toks[0].s === 'class' ||
+      (toks[0].s === 'async' && toks[1] && toks[1].s === 'def'));
+    if (isDefClass) {
+      scopes.push({ indent, env: new Map(env), dictKeys: new Map(dictKeys),
+                    listLen: new Map(listLen), tupleVars: new Set(tupleVars) });
+    }
+    // split at top-level semicolons
+    const segments = [[]];
+    let depth = 0;
+    for (const t of toks) {
+      if (t.k === 'op' && '([{'.includes(t.s)) depth++;
+      else if (t.k === 'op' && ')]}'.includes(t.s)) depth--;
+      if (depth === 0 && t.k === 'op' && t.s === ';') segments.push([]);
+      else segments[segments.length - 1].push(t);
+    }
+    for (const seg of segments) {
+      try { processSegment(seg, lineNo, indent); } catch (e) { /* unparseable: skip safely */ }
+    }
+  }
+
+  // ---- structural practice-problem patterns ----
+  const indentOf = i => (lines[i].match(/^[ \t]*/)[0]).replace(/\t/g, '    ').length;
+  const codeLine = i => (allCodeLines[i] || '').trim();
+  // empty block: opener line ending with ':' and no indented body
+  {
+    let depth = 0;
+    const depths = lines.map((raw, i) => {
+      const before = depth;
+      for (const ch of (allCodeLines[i] || '')) {
+        if ('([{'.includes(ch)) depth++;
+        else if (')]}'.includes(ch)) depth--;
+      }
+      if (depth < 0) depth = 0;
+      return before;
+    });
+    for (let i = 0; i < lines.length; i++) {
+      if (info[i].startsInString || depths[i] > 0) continue;
+      const cl = codeLine(i);
+      if (!/^(async\s+def|def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b/.test(cl)) continue;
+      if (!cl.endsWith(':')) continue;
+      let j = i + 1;
+      while (j < lines.length && (!lines[j].trim() || codeLine(j) === '')) j++;
+      if (j >= lines.length || indentOf(j) <= indentOf(i)) {
+        addIssue(i + 1, 'empty-block', 'ブロックの中身が空になっています',
+          '「:」の次の行は字下げして処理を書きます。まだ何もしない場合は <code>pass</code> と書きます。「自動訂正」で pass を入れます（中身は自分で書いてください）。');
+        edits.push({ line: i + 1, start: lines[i].length, end: lines[i].length,
+                     text: '\n' + ' '.repeat(indentOf(i) + 4) + 'pass' });
+        logs.push((i + 1) + '行目：空のブロックに pass を入れました（中身は未記入です）');
+      }
+    }
+  }
+  // while counter never updated (strict pattern only)
+  for (let i = 0; i < lines.length; i++) {
+    const m = codeLine(i).match(/^while\s+([A-Za-z_]\w*)\s*(<=|<|>=|>)\s*(-?\d+(?:\.\d+)?)\s*:$/);
+    if (!m) continue;
+    const varName = m[1], op = m[2], bound = parseFloat(m[3]);
+    // initial value: last simple numeric assignment before the loop
+    let init = null;
+    for (let k = i - 1; k >= 0; k--) {
+      const am = codeLine(k).match(new RegExp('^' + varName + '\\s*=\\s*(-?\\d+(?:\\.\\d+)?)$'));
+      if (am) { init = parseFloat(am[1]); break; }
+      if (new RegExp('^' + varName + '\\b').test(codeLine(k))) break;
+    }
+    if (init === null) continue;
+    const enters = op === '<' ? init < bound : op === '<=' ? init <= bound :
+                   op === '>' ? init > bound : init >= bound;
+    if (!enters) continue;
+    const body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      if (!lines[j].trim() || codeLine(j) === '') continue;
+      if (indentOf(j) <= indentOf(i)) break;
+      body.push(j);
+    }
+    if (!body.length) continue;
+    const bodyText = body.map(j => codeLine(j)).join('\n');
+    if (new RegExp('\\b' + varName + '\\s*(\\+\\+|--|[-+*/%]=|=(?!=)|:=)').test(bodyText)) continue;
+    if (/\b(break|continue|return|raise)\b/.test(bodyText)) continue;
+    if (/\binput\s*\(/.test(bodyText)) continue;
+    const step = (op === '<' || op === '<=') ? '+= 1' : '-= 1';
+    const lastBody = body[body.length - 1];
+    addIssue(i + 1, 'loop-counter', 'カウンタ「' + varName + '」が増えていません（無限ループ）',
+      'while の中では条件の変数を変えないと、繰り返しが終わりません。<code>' + varName + ' ' + step + '</code> を入れるのが決まりです。「自動訂正」で入れます。');
+    edits.push({ line: lastBody + 1, start: lines[lastBody].length, end: lines[lastBody].length,
+                 text: '\n' + ' '.repeat(indentOf(body[0])) + varName + ' ' + step });
+    logs.push((i + 1) + '行目：無限ループにならないよう「' + varName + ' ' + step + '」を入れました');
+  }
+  // close() of the iterated object inside its own for loop
+  for (let i = 0; i < lines.length; i++) {
+    const m = codeLine(i).match(/^for\s+[A-Za-z_][\w\s,]*\s+in\s+([A-Za-z_]\w*)\s*:$/);
+    if (!m) continue;
+    const iterName = m[1];
+    const body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      if (!lines[j].trim() || codeLine(j) === '') continue;
+      if (indentOf(j) <= indentOf(i)) break;
+      body.push(j);
+    }
+    if (!body.length) continue;
+    const bodyIndent = indentOf(body[0]);
+    for (const j of body) {
+      if (indentOf(j) !== bodyIndent) continue;
+      if (codeLine(j) === iterName + '.close()') {
+        addIssue(j + 1, 'close-in-loop', '読み込みの途中で閉じてしまいます',
+          '<code>' + iterName + '.close()</code> は繰り返しが終わってから実行します。ループの中にあると、2回目で閉じたファイルを読もうとしてエラーになります。「自動訂正」でループの後へ移します。');
+        const lastBody = body[body.length - 1];
+        if (j === lastBody) {
+          edits.push({ line: j + 1, start: 0, end: indentOf(j), text: ' '.repeat(indentOf(i)) });
+        } else {
+          edits.push({ line: j + 1, start: 0, end: lines[j].length, text: '', removeLine: true });
+          edits.push({ line: lastBody + 1, start: lines[lastBody].length, end: lines[lastBody].length,
+                       text: '\n' + ' '.repeat(indentOf(i)) + iterName + '.close()' });
+        }
+        logs.push((j + 1) + '行目：「' + iterName + '.close()」を繰り返しの後へ移しました');
+      }
+    }
+  }
+  // division by a variable known to be 0: explain only, never rewrite
+  {
+    const zeroVars = new Set();
+    lines.forEach((raw, i) => {
+      const cl = codeLine(i);
+      const am = cl.match(/^([A-Za-z_]\w*)\s*=\s*0(?:\.0+)?$/);
+      if (am) zeroVars.add(am[1]);
+      else {
+        const rm = cl.match(/^([A-Za-z_]\w*)\s*[-+*/%]?=(?!=)/);
+        if (rm) zeroVars.delete(rm[1]);
+      }
+      for (const zv of zeroVars) {
+        if (new RegExp('[/%]\\s*' + zv + '\\b').test(cl) && !new RegExp('^' + zv + '\\s*=').test(cl)) {
+          addIssue(i + 1, 'div-zero-var', '0の変数「' + zv + '」で割っています',
+            '0で割ると ZeroDivisionError になります。割る前に <code>if ' + zv + ' == 0:</code> で確かめるか、try/except で受け止めましょう。直し方が1つに決まらないので、「自動訂正」では書き換えません。答え合わせで確認できます。');
+        }
+      }
+    });
+  }
+
+  // ---- scope / dict-attribute / lookup-table patterns ----
+  {
+    const funcs = [];
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^(\s*)(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*:/);
+      if (!m) continue;
+      const defIndent = m[1].replace(/\t/g, '    ').length;
+      const body = [];
+      for (let j = i + 1; j < lines.length; j++) {
+        if (!lines[j].trim() || codeLine(j) === '') { body.push(j); continue; }
+        if (indentOf(j) <= defIndent) break;
+        body.push(j);
+      }
+      while (body.length && !lines[body[body.length - 1]].trim()) body.pop();
+      const params = m[3].split(',').map(s => s.trim().replace(/^\*{1,2}/, '').split(/[=:]/)[0].trim()).filter(Boolean);
+      const locals = new Set(params);
+      for (const j of body) {
+        const am = codeLine(j).match(/^([A-Za-z_][\w\s,]*?)\s*(?::[^=]+)?=(?!=)/);
+        if (am) am[1].split(',').forEach(n => locals.add(n.trim()));
+        const fm = codeLine(j).match(/\bfor\s+([A-Za-z_][\w\s,]*?)\s+in\b/);
+        if (fm) fm[1].split(',').forEach(n => locals.add(n.trim()));
+      }
+      funcs.push({ name: m[2], defLine: i, defIndent, body, params, locals });
+    }
+    const topDefined = new Set();
+    const dictVarKeys = new Map();
+    lines.forEach((raw, i) => {
+      if (indentOf(i) !== 0) return;
+      const cl = codeLine(i);
+      let m = cl.match(/^([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)/);
+      if (m) {
+        topDefined.add(m[1]);
+        const dm = raw.match(/=\s*\{([^}]*)\}/);
+        if (dm) {
+          const keys = new Set();
+          for (const km of dm[1].matchAll(/['"]([^'"]+)['"]\s*:/g)) keys.add(km[1]);
+          if (keys.size) dictVarKeys.set(m[1], keys);
+        }
+      }
+      m = cl.match(/^(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)/);
+      if (m) topDefined.add(m[1]);
+      m = cl.match(/^import\s+([A-Za-z_]\w*)/);
+      if (m) topDefined.add(m[1]);
+      m = cl.match(/^from\s+[\w.]+\s+import\s+(.+)$/);
+      if (m) m[1].replace(/[()]/g, '').split(',').forEach(part => {
+        const mm = part.trim().match(/^([A-Za-z_]\w*)(?:\s+as\s+([A-Za-z_]\w*))?/);
+        if (mm) topDefined.add(mm[2] || mm[1]);
+      });
+      m = cl.match(/^for\s+([A-Za-z_][\w\s,]*?)\s+in\b/);
+      if (m) m[1].split(',').forEach(n => topDefined.add(n.trim()));
+    });
+    const BUILTINS = new Set(['print', 'input', 'len', 'range', 'int', 'float', 'str', 'bool',
+      'list', 'dict', 'set', 'tuple', 'type', 'sum', 'min', 'max', 'abs', 'round', 'sorted',
+      'enumerate', 'zip', 'open', 'True', 'False', 'None', 'isinstance', 'repr', 'id']);
+    const callSites = fname => {
+      const sites = [];
+      lines.forEach((raw, i) => {
+        const re = new RegExp('\\b' + fname + '\\s*\\(([^()]*)\\)');
+        const m = codeLine(i).match(re);
+        if (m && !/^\s*(async\s+)?def\b/.test(codeLine(i))) sites.push({ line: i, arg: m[1].trim(), raw });
+      });
+      return sites;
+    };
+    const argDictKeys = arg => {
+      if (dictVarKeys.has(arg)) return dictVarKeys.get(arg);
+      const dm = arg.match(/^\{([^}]*)\}$/);
+      if (dm) {
+        const keys = new Set();
+        for (const km of dm[1].matchAll(/['"]([^'"]+)['"]\s*:/g)) keys.add(km[1]);
+        return keys;
+      }
+      return null;
+    };
+
+    // (a) function-local variable used outside: return it and receive it
+    for (const f of funcs) {
+      if (!f.body.length) continue;
+      const bodyIndent = indentOf(f.body.find(j => lines[j].trim()) ?? f.body[0]);
+      for (const local of f.locals) {
+        if (f.params.includes(local) || topDefined.has(local)) continue;
+        if (funcs.filter(g => g.locals.has(local) && !g.params.includes(local)).length !== 1) continue;
+        if (f.body.some(j => new RegExp('^return\\b.*\\b' + local + '\\b').test(codeLine(j)))) continue;
+        // bare call before a top-level use
+        let callLine = -1, useLine = -1;
+        lines.forEach((raw, i) => {
+          if (indentOf(i) !== 0) return;
+          const cl = codeLine(i);
+          if (new RegExp('^' + f.name + '\\s*\\(.*\\)$').test(cl) && callLine < 0) callLine = i;
+          else if (callLine >= 0 && useLine < 0 &&
+                   (new RegExp('^print\\s*\\(\\s*' + local + '\\s*\\)$').test(cl) || cl === local)) useLine = i;
+        });
+        if (callLine < 0 || useLine < 0) continue;
+        addIssue(useLine + 1, 'scope-local', '関数の中の変数「' + local + '」を外で使っています',
+          '関数の中で作った変数は、その関数の外では見えません。<code>return ' + local + '</code> で返して、呼び出し側で <code>' + local + ' = ' + f.name + '()</code> と受け取りましょう。「自動訂正」で直せます。');
+        const lastBody = f.body[f.body.length - 1];
+        edits.push({ line: lastBody + 1, start: lines[lastBody].length, end: lines[lastBody].length,
+                     text: '\n' + ' '.repeat(bodyIndent) + 'return ' + local });
+        const callIndent = lines[callLine].match(/^[ \t]*/)[0].length;
+        edits.push({ line: callLine + 1, start: callIndent, end: callIndent, text: local + ' = ' });
+        logs.push((useLine + 1) + '行目：関数内の「' + local + '」を return で返して受け取るようにしました');
+      }
+    }
+
+    // (b) dict passed to a function, accessed as param.key inside
+    const DICT_METHODS = new Set(['keys', 'values', 'items', 'get', 'update', 'pop', 'copy', 'clear', 'setdefault']);
+    for (const f of funcs) {
+      for (const param of f.params) {
+        const sites = callSites(f.name);
+        if (!sites.length) continue;
+        const keySets = sites.map(s => argDictKeys(s.arg.split(',')[0].trim()));
+        if (keySets.some(k => !k)) continue;
+        for (const j of f.body) {
+          const re = new RegExp('\\b' + param + '\\.([A-Za-z_]\\w*)', 'g');
+          let m;
+          const raw = lines[j];
+          while ((m = re.exec(raw))) {
+            const attr = m[1];
+            if (DICT_METHODS.has(attr)) continue;
+            if (!keySets.every(k => k.has(attr))) continue;
+            addIssue(j + 1, 'type-dict-attr', '辞書の値を「.」で取り出そうとしています',
+              '辞書の値は <code>' + param + '["' + attr + '"]</code> のようにキーで取り出します。「自動訂正」で直せます。');
+            edits.push({ line: j + 1, start: m.index + param.length, end: m.index + param.length + 1 + attr.length,
+                         text: '["' + attr + '"]' });
+            logs.push((j + 1) + '行目：辞書の取り出し方を「' + param + '["' + attr + '"]」に直しました');
+          }
+        }
+      }
+    }
+
+    // (c) undefined name in a function with a matching lookup table,
+    //     e.g. mark / ELEMENT_MARKS + character["element"]
+    for (const f of funcs) {
+      if (!f.body.length || !f.params.length) continue;
+      const param = f.params[0];
+      const sites = callSites(f.name);
+      if (!sites.length) continue;
+      const keySets = sites.map(s => argDictKeys(s.arg.split(',')[0].trim()));
+      if (keySets.some(k => !k || !k.has('element'))) continue;
+      const used = new Set();
+      for (const j of f.body) {
+        for (const m of codeLine(j).matchAll(/[A-Za-z_]\w*/g)) used.add(m[0]);
+        for (const m of lines[j].matchAll(/\{([A-Za-z_]\w*)/g)) used.add(m[1]);
+      }
+      const bodyFirst = f.body.find(j => lines[j].trim());
+      if (bodyFirst === undefined) continue;
+      const bodyIndent = indentOf(bodyFirst);
+      let insertAt = bodyFirst;
+      for (const name of used) {
+        if (f.locals.has(name) || topDefined.has(name) || BUILTINS.has(name)) continue;
+        const table = [...dictVarKeys.keys()].find(g =>
+          g.toUpperCase().endsWith('_' + name.toUpperCase() + 'S') ||
+          g.toUpperCase() === name.toUpperCase() + 'S');
+        if (!table) continue;
+        addIssue(f.defLine + 1, 'lookup-undefined', '「' + name + '」が作られていません',
+          '対応表 <code>' + table + '</code> から <code>' + name + ' = ' + table + '[' + param + '["element"]]</code> と取り出してから使いましょう。「自動訂正」で入れます。');
+        edits.push({ line: insertAt + 1, start: 0, end: 0,
+                     text: ' '.repeat(bodyIndent) + name + ' = ' + table + '[' + param + '["element"]]\n' });
+        logs.push((f.defLine + 1) + '行目：対応表 ' + table + ' から「' + name + '」を取り出す行を入れました');
+      }
+    }
+  }
+
+  return { issues, edits, logs };
+}
+
+function pyTypeFix(code) {
+  const r = pyTypeAnalyze(code);
+  if (!r.edits.length) return { code, log: [] };
+  const lines = code.split('\n');
+  const byLine = new Map();
+  for (const e of r.edits) {
+    if (!byLine.has(e.line)) byLine.set(e.line, []);
+    byLine.get(e.line).push(e);
+  }
+  const remove = new Set();
+  byLine.forEach((list, lineNo) => {
+    list.sort((a, b) => b.start - a.start || b.end - a.end);
+    let line = lines[lineNo - 1];
+    for (const e of list) {
+      if (e.removeLine) { remove.add(lineNo - 1); continue; }
+      line = line.slice(0, e.start) + e.text + line.slice(e.end);
+    }
+    lines[lineNo - 1] = line;
+  });
+  const out = lines.filter((_, i) => !remove.has(i)).join('\n');
+  return { code: out, log: r.logs };
+}
+
 
 function staticChecks(code) {
   const issues = [];
@@ -189,7 +1292,22 @@ function staticChecks(code) {
     }
     
     const kw = cl.match(/^\s*(if|elif|else|for|while|def|class|try|except|finally|with)\b/);
-    if (kw && !cl.includes(':') && !/;\s*$/.test(cl) && !cl.trimEnd().endsWith('\\')) {
+    // bracket depth before/after this line: a multi-line condition or
+    // call must not get a colon appended to its first line
+    let depthBeforeLine = 0, depthAfterLine = 0;
+    for (let li = 0; li < idx; li++) {
+      for (const ch of (clines[li] || '')) {
+        if ('([{'.includes(ch)) depthBeforeLine++;
+        else if (')]}'.includes(ch)) depthBeforeLine--;
+      }
+    }
+    depthAfterLine = depthBeforeLine;
+    for (const ch of cl) {
+      if ('([{'.includes(ch)) depthAfterLine++;
+      else if (')]}'.includes(ch)) depthAfterLine--;
+    }
+    const prevContinuation = idx > 0 && /\\\s*$/.test((clines[idx - 1] || '').trimEnd());
+    if (kw && !prevContinuation && depthBeforeLine <= 0 && depthAfterLine <= 0 && !cl.includes(':') && !/;\s*$/.test(cl) && !cl.trimEnd().endsWith('\\')) {
       push(no, 'warn', 'colon', '行末のコロン「:」が足りないかもしれません',
         kw[1] + ' の行は、最後にコロン「:」を付けます。例：<code>' + kw[1] + ' ○○:</code>。「自動訂正」で付けられます。');
     }
@@ -203,6 +1321,7 @@ function staticChecks(code) {
         var ch = cl[ci];
         if ('([{'.includes(ch)) depth++;
         else if (')]}'.includes(ch)) depth--;
+        else if (depth === 0 && (ch === ':' || ch === ';')) return false;
         else if (ch === '=' && depth === 0 && cl[ci + 1] !== '=' &&
                  !'<>!+-*/%&|:='.includes(cl[ci - 1] || '')) return true;
       }
@@ -252,9 +1371,24 @@ function staticChecks(code) {
       'もしかして「' + f.suggestion + '」ですか？ Pythonでは大文字と小文字は別の名前として扱われます。「' +
       f.suggestion + '」と「' + f.name + '」は違う名前です。「自動訂正」で「' + f.suggestion + '」に直せます。');
   }
+  try {
+    for (const ti of pyTypeAnalyze(code).issues) {
+      if (!issues.some(i => i.line === ti.line && i.kind === ti.kind && i.title === ti.title)) issues.push(ti);
+    }
+  } catch (e) {}
+  if (typeof gengoBuiltinShadowIssues === 'function') {
+    for (const bi of gengoBuiltinShadowIssues(code, 'python')) {
+      if (!issues.some(i => i.line === bi.line && i.kind === bi.kind && i.title === bi.title)) issues.push(bi);
+    }
+  }
   if (typeof gengoPunctIssues === 'function') {
     for (const pi of gengoPunctIssues(code, 'python')) {
       if (!issues.some(i => i.line === pi.line && i.kind === pi.kind)) issues.push(pi);
+    }
+  }
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    for (const fi of gengoFuncConstraintIssues(code, 'python')) {
+      if (!issues.some(i => i.line === fi.line && i.kind === fi.kind && i.title === fi.title)) issues.push(fi);
     }
   }
   return issues;
@@ -278,6 +1412,8 @@ function syntaxHint(msg) {
     [/invalid character/, '使えない文字が入っています。全角文字でないか確認しましょう。'],
     [/Missing parentheses in call to 'print'/, 'print は print( ... ) のようにカッコが必要です。'],
     [/leading zeros in decimal/, '数字の先頭に 0 は付けません（例：007 → 7 と書きます）。'],
+    [/parameter without a default follows parameter with a default/, '初期値（デフォルト値）のある引数の後に、初期値のない引数は置けません。省略できる引数は後ろに置く決まりです。「🪄 自動訂正」で初期値のある引数を後ろへ移せます。'],
+    [/keyword argument repeated/, '名前付き引数が2回書かれています。同じ名前は1回だけ渡します。「🪄 自動訂正」では後ろの値を残します。'],
     [/duplicate argument/, '関数の引数の名前が重なっています。同じ名前は1回だけにしましょう。'],
     [/positional argument follows keyword/, '引数の順番が間違っています。キーワード引数（名前=値）の後に、普通の引数は置けません。'],
     [/f-string/, 'f文字列の書き方に問題があります。{ } の中身と、囲みの " を確認しましょう。'],
@@ -293,6 +1429,12 @@ function runtimeHint(lastLine) {
     [/NameError/, '名前のエラーです。変数や関数の名前のつづり間違いか、まだ作っていない名前を使っています。'],
     [/ZeroDivisionError/, '0で割り算をしています。割る数が0になっていないか確認しましょう。'],
     [/IndexError/, 'リストなどの範囲の外を見ています。番号（インデックス）が大きすぎないか確認しましょう。'],
+    [/missing \d+ required positional argument/, '引数が足りません。初期値のない引数は省略できません。渡し忘れた値を足しましょう。'],
+    [/takes \d+ positional arguments? but \d+ (was|were) given/, '引数が多すぎます。関数が受け取る個数より多く渡しています。余分な値を消しましょう。'],
+    [/got an unexpected keyword argument/, '関数にない名前の引数を渡しています。名前付き引数の名前は、関数の引数の名前とそろえます。'],
+    [/got multiple values for argument/, '同じ引数に値が2回渡されています（位置と名前の両方など）。どちらか1つにしましょう。'],
+    [/positional-only argument/, '「/」より前の引数は名前では渡せません。順番（位置）だけで渡しましょう。'],
+    [/keyword-only argument/, '「*」より後ろの引数は名前付き（名前=値）で渡す決まりです。'],
     [/TypeError/, '型（種類）の違うものを混ぜて使っています。数字と文字列を足す、などがないか確認しましょう。'],
     [/ValueError/, '値が合っていません。int() で変換できない文字列、などが原因になります。'],
     [/IndentationError/, 'インデント（字下げ）のエラーです。'],
@@ -332,6 +1474,16 @@ function autoFix(code) {
   const log = [];
   let cur = code;
 
+  if (typeof gengoFuncConstraintFix === 'function') {
+    const fr = gengoFuncConstraintFix(cur, 'python');
+    if (fr.code !== cur) { cur = fr.code; for (const l of fr.log) log.push(l); }
+  }
+
+  if (typeof gengoBuiltinShadowFix === 'function') {
+    const br = gengoBuiltinShadowFix(cur, 'python');
+    if (br.code !== cur) { cur = br.code; for (const l of br.log) log.push(l); }
+  }
+
   if (typeof gengoPunctFix === 'function') {
     const pr = gengoPunctFix(cur, 'python');
     if (pr.code !== cur) { cur = pr.code; for (const l of pr.log) log.push(l); }
@@ -351,6 +1503,12 @@ function autoFix(code) {
       if (applied.code !== cur) { cur = applied.code; for (const l of applied.log) log.push(l); }
     }
   }
+
+  // Type mismatches (input() string arithmetic, str + number, ...).
+  try {
+    const tf = pyTypeFix(cur);
+    if (tf.code !== cur) { cur = tf.code; for (const l of tf.log) log.push(l); }
+  } catch (e) {}
 
   // Leading tabs -> spaces. Lines starting inside a multi-line string are
   // string content and must not be touched.
@@ -401,6 +1559,7 @@ function autoFix(code) {
           const ch = cl[ci];
           if ('([{'.includes(ch)) depth++;
           else if (')]}'.includes(ch)) depth--;
+          else if (depth === 0 && (ch === ':' || ch === ';')) break;
           else if (ch === '=' && depth === 0 && cl[ci + 1] !== '=' &&
                    !'<>!+-*/%&|:='.includes(cl[ci - 1] || '')) { pos = ci; break; }
         }
@@ -433,8 +1592,24 @@ function autoFix(code) {
     const clines = codeOnlyLines(cur);
     const info = pythonLineInfo(cur);
     let changed = false;
+    const depthTrail = [];
+    {
+      let d = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const before = d;
+        for (const ch of (clines[i] || '')) {
+          if ('([{'.includes(ch)) d++;
+          else if (')]}'.includes(ch)) d--;
+        }
+        if (d < 0) d = 0;
+        depthTrail.push({ before, after: d });
+      }
+    }
     for (let i = 0; i < lines.length; i++) {
       if (info[i].endsInString || info[i].startsInString) continue;
+      if (depthTrail[i].before > 0) continue; // continuation of a multi-line expression
+      if (depthTrail[i].after > 0 &&
+          depthTrail.slice(i + 1).some(x => x.after <= 0)) continue; // closes on a later line
       const cl = clines[i] || '';
       if (/[,+\-*/=([{:]\s*$/.test(cl.trimEnd())) continue;
       const count = ch => cl.split(ch).length - 1;
@@ -1986,17 +3161,43 @@ function generateProgram(text) {
   return genUnsupported(text);
 }
 
+const PY_BUILTIN_NAMES = new Set(['print', 'input', 'len', 'range', 'int', 'float', 'str',
+  'bool', 'list', 'dict', 'set', 'tuple', 'type', 'sum', 'min', 'max', 'abs', 'round',
+  'sorted', 'enumerate', 'zip', 'open', 'True', 'False', 'None', 'frozenset', 'repr',
+  'id', 'hash', 'ord', 'chr', 'bin', 'hex', 'oct', 'divmod', 'pow', 'reversed', 'any',
+  'all', 'map', 'filter', 'isinstance', 'super', 'object', 'Exception', 'ValueError',
+  'TypeError', 'NameError', 'IndexError', 'KeyError', 'AttributeError', 'RuntimeError',
+  'ZeroDivisionError', 'FileNotFoundError', 'ImportError', 'StopIteration',
+  'IndentationError', 'SyntaxError']);
+// Names that are real in newer Python / via wildcard imports: never rename.
+const PY_KEEP_NAMES = new Set(['frozendict', 'sentinel', 'sqrt', 'floor', 'ceil', 'pi',
+  'sin', 'cos', 'tan', 'log', 'exp', 'fabs', 'gcd', 'factorial', 'hypot', 'degrees',
+  'radians', 'inf', 'nan', 'tau', 'e']);
 function applyNameFixes(code, fixes) {
   const log = [];
   let cur = code;
+  const wildcardImport = /^\s*from\s+[\w.]+\s+import\s+\*/m.test(code);
   for (const f of fixes || []) {
     if (!f.suggestion || f.name === f.suggestion) continue;
+    if (PY_KEEP_NAMES.has(f.name)) continue;
+    if (wildcardImport && PY_KEEP_NAMES.has(f.name)) continue;
     const mask = codeMask(cur);
     const re = new RegExp('\\b' + f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
     let count = 0, out = '', last = 0, m;
     while ((m = re.exec(cur)) !== null) {
       if (!mask[m.index]) continue;
       if (cur[m.index - 1] === '.') continue; // attribute name
+      // never rewrite inside an import statement (module names are not uses)
+      {
+        const lineStart = cur.lastIndexOf('\n', m.index - 1) + 1;
+        if (/^\s*(import|from)\b/.test(cur.slice(lineStart, m.index + f.name.length))) continue;
+      }
+      // Renaming an undefined name to a builtin is only safe in call
+      // position (prnt(...) -> print(...)). In arithmetic etc. it turns
+      // one error into another (rate -> range), so leave it alone.
+      if (PY_BUILTIN_NAMES.has(f.suggestion) &&
+          !['True', 'False', 'None'].includes(f.suggestion) &&
+          !/^\s*\(/.test(cur.slice(m.index + f.name.length))) continue;
       const afterName = cur.slice(m.index + f.name.length);
       const beforeName = cur.slice(0, m.index);
       if (/^\s*=(?!=)/.test(afterName) && /[(,]/.test(beforeName) &&

@@ -772,7 +772,7 @@ function gengoLangCheck(code, key) {
 
   /* 記号の取り違え（既存の記号チェックを言語に合わせて使う） */
   if (typeof gengoPunctIssues === 'function') {
-    var punctLang = key === 'javascript' ? 'web' : key === 'css' ? 'css' : key === 'java' ? 'c' : null;
+    var punctLang = key === 'javascript' ? 'web' : key === 'css' ? 'css' : key === 'java' ? 'java' : key === 'sql' ? 'sql' : null;
     if (punctLang) {
       try {
         gengoPunctIssues(code, punctLang).forEach(function (pi) {
@@ -944,6 +944,16 @@ function gengoLangCheck(code, key) {
     });
   }
 
+  if (typeof gengoBuiltinShadowIssues === 'function') {
+    gengoBuiltinShadowIssues(code, key).forEach(function (bi) {
+      if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);
+    });
+  }
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    gengoFuncConstraintIssues(code, key).forEach(function (fi) {
+      if (!issues.some(function (x) { return x.line === fi.line && x.kind === fi.kind && x.title === fi.title; })) issues.push(fi);
+    });
+  }
   issues.sort(function (a, b) { return a.line - b.line; });
   return { issues: issues, infos: infos };
 }
@@ -993,7 +1003,7 @@ function gengoLangFix(code, key) {
   if (fwCount) log.push('全角の記号・空白を半角に直しました（' + fwCount + 'か所）');
 
   if (typeof gengoPunctFix === 'function') {
-    var punctLang = key === 'javascript' ? 'web' : key === 'css' ? 'css' : key === 'java' ? 'c' : null;
+    var punctLang = key === 'javascript' ? 'web' : key === 'css' ? 'css' : key === 'java' ? 'java' : key === 'sql' ? 'sql' : null;
     if (punctLang) {
       try {
         var pr = gengoPunctFix(out, punctLang);
@@ -1002,6 +1012,14 @@ function gengoLangFix(code, key) {
     }
   }
 
+  if (typeof gengoBuiltinShadowFix === 'function') {
+    var br = gengoBuiltinShadowFix(out, key);
+    if (br.code !== out) { out = br.code; log = log.concat(br.log); }
+  }
+  if (typeof gengoFuncConstraintFix === 'function') {
+    var fr = gengoFuncConstraintFix(out, key);
+    if (fr.code !== out) { out = fr.code; log = log.concat(fr.log); }
+  }
   if (key === 'sql' && out.trim() && !/;\s*$/.test(out.trim())) {
     out = out.replace(/\s*$/, '') + ';\n';
     log.push('文末にセミコロン「;」を付けました');

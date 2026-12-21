@@ -660,6 +660,16 @@ function gengoKtCheck(code, otherCode) {
     });
   } catch (e) {}
 
+  if (typeof gengoBuiltinShadowIssues === 'function') {
+    gengoBuiltinShadowIssues(code, 'kotlin').forEach(function (bi) {
+      if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);
+    });
+  }
+  if (typeof gengoFuncConstraintIssues === 'function') {
+    gengoFuncConstraintIssues(code, 'kotlin').forEach(function (fi) {
+      if (!issues.some(function (x) { return x.line === fi.line && x.kind === fi.kind && x.title === fi.title; })) issues.push(fi);
+    });
+  }
   if (typeof gengoPunctIssues === 'function') {
     gengoPunctIssues(code, 'kotlin').forEach(function (pi) {
       if (pi.kind === 'punct-fullwidth' && issues.some(function (x) { return x.line === pi.line && /全角/.test(x.title); })) return;
@@ -848,6 +858,14 @@ function gengoKtFix(code) {
     var pr = gengoPunctFix(prot.code, 'kotlin');
     var restored = prot.restore(pr.code);
     if (restored !== out) { out = restored; log = log.concat(pr.log); }
+  }
+  if (typeof gengoBuiltinShadowFix === 'function') {
+    var br = gengoBuiltinShadowFix(out, 'kotlin');
+    if (br.code !== out) { out = br.code; log = log.concat(br.log); }
+  }
+  if (typeof gengoFuncConstraintFix === 'function') {
+    var fr = gengoFuncConstraintFix(out, 'kotlin');
+    if (fr.code !== out) { out = fr.code; log = log.concat(fr.log); }
   }
   return { code: out, log: log };
 }

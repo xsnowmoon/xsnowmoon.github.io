@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261218-20';
+const APP_VERSION = 'Ver.20261218-26';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
@@ -240,6 +240,76 @@ function explainIssue(iss) {
   const hint = String(iss.hint || '');
   const t = title + ' ' + hint;
   const out = { why: '', fix: '', prevent: '', example: '', confidence: 'この説明は検出ルールに基づく解説です。実際の原因は前後のコードや実行環境でも変わることがあります。' };
+  const PY_TYPE_KINDS = {
+    'type-arith': ['input() で受け取った値は、数字に見えても文字列です。文字列は割り算・引き算・掛け算などの計算ができないため、TypeError になります。',
+      '計算する前に float()（小数も扱う）や int()（整数だけ）で数値に変換します。「🪄 自動訂正」でも直せます。',
+      "total = float(input('合計：'))\nshare = total / 3",
+      'input() の結果は文字列、と覚えます。計算する前に変換しましょう。'],
+    'type-concat': ['文字列と数値は + でくっつけられません。数値を文字列に変換するか、f文字列で埋め込む必要があります。',
+      '数値を str() で文字列に変換してからつなぐか、f"..." の f文字列を使います。「🪄 自動訂正」でも直せます。',
+      "print('1人あたり' + str(share) + '円です')\nprint(f'1人あたり{share}円です')",
+      '文字列 + 数値 はエラー。str() か f文字列を使いましょう。'],
+    'type-compare': ['文字列と数値は大小を比べられません。比べる前に数値へ変換する必要があります。',
+      'float() / int() で数値に変換してから比べます。「🪄 自動訂正」でも直せます。',
+      "score = int(input('得点：'))\nif score >= 70:",
+      'input() の結果は文字列。比べる前に変換しましょう。'],
+    'type-dict-attr': ['辞書の値はドット（.）では取り出せません。ドットはオブジェクトの属性用で、辞書はキーで取り出します。',
+      'character["name"] のように、角括弧とキーで取り出します。「🪄 自動訂正」でも直せます。',
+      'print(character["name"])',
+      '辞書は 辞書["キー"]、オブジェクトは オブジェクト.属性 と使い分けます。'],
+    'type-index': ['リストやタプルの添字は0から始まります。要素の数以上の添字を指定すると、存在しない場所を読もうとして IndexError になります。',
+      '最後の要素は添字 -1、または「要素数-1」で取り出します。直し方が1つに決まらないため、自動訂正では書き換えません。練習問題なら「📖 答え合わせ」で確認できます。',
+      'items = [10, 20, 30]\nprint(items[2])  # 30\nprint(items[-1])  # 30',
+      '添字は0から。要素数3なら使える添字は0〜2です。'],
+    'type-tuple': ['タプルは作った後に中身を書き換えられない決まりです。書き換えようとすると TypeError になります。',
+      '書き換えたい場合はリスト [ ] に変えます。直し方が1つに決まらないため、自動訂正では書き換えません。練習問題なら「📖 答え合わせ」で確認できます。',
+      'seat_numbers = [4, 7, 9]\nseat_numbers[0] = 5',
+      '書き換えるものはリスト、変えないものはタプルを使いましょう。'],
+    'type-paren-str': ["('受付') は文字列を括弧で囲んだだけで、タプルにはなりません。要素1つのタプルにはカンマが必要です。",
+      "('受付',) とカンマを付けます。ただの括弧の可能性もあるため、自動訂正では書き換えません。練習問題なら「📖 答え合わせ」で確認できます。",
+      "desk_label = ('受付',)",
+      '要素1つのタプルは (値,) とカンマを付けます。'],
+    'bare-expr': ['計算しただけで結果を変数に入れ直していないため、値は変わりません。エラーにはなりませんが、意図した動作になりません。',
+      'plant_height += 2 のように、足して入れ直す形にします。「🪄 自動訂正」でも直せます。',
+      'plant_height += 2',
+      '計算結果を使いたいときは = や += で入れ直しましょう。'],
+    'empty-block': ['def や if などの次に処理が無いと、Pythonはブロックの中身が分からず文法エラーになります。',
+      '中身を後で書くときは pass と書きます。「🪄 自動訂正」では pass を入れるので、後から本当の処理に書き換えてください。',
+      'def explore_cave():\n    pass',
+      '空のブロックには pass を書きます。'],
+    'loop-counter': ['while の条件に使う変数が繰り返しの中で更新されていないため、条件がずっと成り立って無限ループになります。',
+      '繰り返しの最後にカウンタを増やす（+= 1）行を加えます。「🪄 自動訂正」でも直せます。',
+      'while count < 4:\n    print(count)\n    count += 1',
+      'while を書いたら、条件がいつか終わるか確認しましょう。'],
+    'close-in-loop': ['for で読み込んでいる途中でファイルを閉じると、閉じたファイルを読もうとしてエラーになります。',
+      'close() は繰り返しが終わった後に置きます。「🪄 自動訂正」でも直せます。with 文を使うと自動で閉じてくれます。',
+      'with open("data.txt") as f:\n    for line in f:\n        print(line.strip())',
+      'ファイルは使い終わってから閉じます。'],
+    'div-zero-var': ['0で割ることはできないため、ZeroDivisionError になります。割る数が変数の場合も、値が0なら同じです。',
+      '割る前に「0でないか」を確認し、0のときは割らずに案内を出します。人数などの値を勝手に変えられないため、自動訂正では書き換えません。練習問題なら「📖 答え合わせ」で確認できます。',
+      'if member_count == 0:\n    print("計算できません")\nelse:\n    print(total_fee / member_count)',
+      '割り算の前に、割る数が0でないか確認しましょう。'],
+    'scope-local': ['関数の中で作った変数は、その関数の中だけで使えます。外から使おうとすると NameError になります。',
+      'return で値を返し、呼び出し側で受け取ります。「🪄 自動訂正」でも直せます。',
+      'def prepare_box():\n    items = ["鉛筆"]\n    return items\n\nitems = prepare_box()',
+      '関数の中の変数は外に見えません。値は return で返しましょう。'],
+    'lookup-undefined': ['使っている変数がまだ作られていません。対応表（辞書）から取り出して入れる行が欠けています。',
+      '表から値を取り出して変数に入れてから使います。「🪄 自動訂正」でも直せます。',
+      'mark = ELEMENT_MARKS[character["element"]]',
+      '使う変数は先に作っておきましょう。']
+  };
+  if (/^func-|^css-var/.test(kind || '')) {
+    out.why = iss.hint || iss.title || '';
+    out.fix = '「🪄 自動訂正」で直せるものは、直した内容をログに表示します。直せないもの（足りない引数・多すぎる引数・知らない名前など）は、どれを渡すつもりだったか決められないため書き換えません。説明を見て、呼び出しと定義のどちらを直すか決めてください。';
+    out.example = "修正前：def eat(breakfast='カレー', lunch, dinner):\n修正後：def eat(lunch, dinner, breakfast='カレー'):";
+    out.prevent = '省略できる引数（初期値のある引数）は後ろに置く、名前付きで渡すときは定義の名前とそろえる、呼ぶときは必須の引数を全部渡す、という3点を確認しましょう。言語ごとに決まりが違うので、マニュアルの「関数の制約」の表も見てください。';
+    return out;
+  }
+  if (PY_TYPE_KINDS[kind]) {
+    const d = PY_TYPE_KINDS[kind];
+    out.why = d[0]; out.fix = d[1]; out.example = d[2]; out.prevent = d[3];
+    return out;
+  }
   if (kind.indexOf('punct-') === 0) {
     out.why = '「;」と「:」、「\'」と「\"」、「,」と「.」、「1」と「l」と「|」、「0」と「O」、「\\」と「/」などは、見た目が似ていて打ち間違えやすい記号・文字です。プログラムでは1文字違うだけで意味が変わったり、エラーになったりします。';
     out.fix = hint ? hint.replace(/<[^>]*>/g, '') : '指摘された記号を正しいものに直します。';
@@ -590,6 +660,7 @@ async function runFullCheck() {
   const deepIssues = await pythonDeepIssues(code);
   for (const di of deepIssues) {
     if (di.kind === 'syntax') { if (!issues.some(i => i.line === di.line && i.level === 'err')) issues.push(di); }
+    else if (/デフォルト引数にリストや辞書/.test(di.title||'') && issues.some(i => i.line === di.line && i.kind === 'func-mutable-default')) { /* 制約チェック側で説明済み */ }
     else if (!issues.some(i => i.line === di.line && i.title === di.title)) issues.push(di);
   }
   const pfIssues = await pythonPyflakesIssues(code);

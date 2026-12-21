@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>連結職人（言語職人ブロック画面）Ver.20261218-20</title>
+<title>連結職人（言語職人ブロック画面）Ver.20261218-26</title>
+<!-- 起動時のちらつき防止（Ver.20261218-26）
+     ブロック画面の組み立てが終わるまで、
+     組み立て前のメニューが一瞬見えることがあった。組み立てが終わるまで読み込み中画面で覆い、
+     完成した画面だけを表示する。JavaScriptが無効な場合は覆わない。
+     万一途中で止まっても、8秒で自動的に表示に戻す。 -->
+<style id="bootStyle">
+#bootScreen{display:none}
+html.booting body>*:not(#bootScreen){visibility:hidden!important}
+html.booting #bootScreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#e8e8e8;color:#333;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+#bootScreen .bootTitle{font-size:22px;font-weight:700;letter-spacing:.04em}
+#bootScreen .bootSpin{width:34px;height:34px;border-radius:50%;border:4px solid #c9c9c9;border-top-color:#1565c0;animation:bootSpin .8s linear infinite}
+#bootScreen .bootNote{font-size:13px;color:#666}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+</style>
+<script>
+document.documentElement.classList.add("booting");
+window.__bootDone=function(){document.documentElement.classList.remove("booting");var b=document.getElementById("bootScreen");if(b)b.remove();};
+setTimeout(function(){if(window.__bootDone)window.__bootDone();},8000);
+</script>
 <style>
 :root{--ink:#243044;--sub:#68758a;--line:#dbe3ef;--panel:#fff;--bg:#eef3fb;--accent:#6c5ce7;--accent2:#00a8a8;--shadow:0 10px 30px rgba(36,48,68,.12)}
 *{box-sizing:border-box}
@@ -438,6 +457,7 @@ body>#guideBar b{font-weight:700}
 <script>if(window.parent!==window)document.documentElement.classList.add("embedded");</script>
 </head>
 <body>
+<div id="bootScreen" role="status" aria-label="読み込み中"><div class="bootTitle">連結職人</div><div class="bootSpin"></div><div class="bootNote">読み込み中です。少しお待ちください…</div></div>
 <header>
   <div class="logo">🧩</div>
   <div class="title" title="言語職人ブロック画面・ビジネス・プロ対応・ブロックでプログラム設計とレビュー"><h1>連結職人</h1></div>
@@ -479,7 +499,7 @@ body>#guideBar b{font-weight:700}
   <button class="btn run" id="runBtn">▶ 実行</button>
   <button class="btn primary" id="sourceBtn">ソースを見る</button>
   <a class="btn" href="manual.html" target="_blank" style="text-decoration:none">📖 マニュアル</a>
-  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-20</p>
+  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-26</p>
 </header>
 <main id="blockView">
   <aside>
@@ -1757,6 +1777,9 @@ function fstringInner(inner,target){
 }
 function pyExprToJs(e,target){
  target=target||"javascript";
+ if(target==="c"||target==="java"||target==="kotlin"){
+  e=e.replace(/'((?:\\.|[^'\\])*)'/g,(m,body)=>'"'+body.replace(/\\'/g,"'").replace(/(?<!\\)"/g,'\\"')+'"');
+ }
  e=e.replace(/\bf(['"])((?:(?!\1).)*)\1/g,(m,q,body)=>{
   if(target==="kotlin")return '"'+body.replace(/\{([^{}]+)\}/g,(mm,inner)=>"${"+fstringInner(inner,target)+"}")+'"';
   if(target==="java"||target==="c"){
@@ -1923,7 +1946,7 @@ function collectVars(){
    const f=n.fields;
    if(n.type==="for")loopVars.add(validName(f.name,"i"));
    if(n.type==="forEach"){loopVars.add(validName(f.name,"item"));if(f.indexName)loopVars.add(validName(f.indexName,"index"));splitTop(f.vars).forEach(v=>loopVars.add(validName(v,"item")));}
-   if(n.type==="func")splitTop(f.params).forEach(p=>params.add(validName(p,"arg")));
+   if(n.type==="func")parseParams(f.params).forEach(p=>{if(p.name)params.add(p.name);});
    if(n.type==="setVar"&&!vars.has(validName(f.name)))vars.set(validName(f.name),inferType(f.value));
    if(n.type==="addVar"&&!vars.has(validName(f.name)))vars.set(validName(f.name),"double");
    if(n.type==="input"){
@@ -2019,9 +2042,57 @@ function javaType(t,def){
  if(def&&/^-?\d+$/.test(def))return "int";
  return "double";
 }
-function formatParams(target,raw){
+function inferParamTypes(funcName,ps){
+ const types=ps.map(()=> "");
+ if(!funcName)return types;
+ const consider=(argsRaw)=>{
+  const args=splitTop(String(argsRaw||""));
+  args.forEach((a,i)=>{
+   if(i>=ps.length||types[i])return;
+   const t=a.trim().replace(/^[A-Za-z_]\w*\s*=(?!=)\s*/,"");
+   if(/^[\"']/.test(t)||/^f[\"']/.test(t))types[i]="string";
+   else if(/^-?\d+$/.test(t))types[i]="int";
+   else if(/^-?\d+\.\d+$/.test(t))types[i]="double";
+   else if(/^(true|false|True|False)$/.test(t))types[i]="bool";
+  });
+ };
+ (function walk(list){list.forEach(n=>{
+  if(n.type==="call"&&validName(n.fields.name)===funcName)consider(n.fields.args);
+  Object.values(n.fields||{}).forEach(v=>{
+   if(typeof v!=="string")return;
+   const re=new RegExp("\\b"+funcName+"\\s*\\(([^()]*)\\)","g");let mm;
+   while((mm=re.exec(v)))consider(mm[1]);
+  });
+  walk(n.children||[]);walk(n.elseChildren||[]);
+ });})(program);
+ return types;
+}
+function funcHasReturn(node){
+ let found=false;
+ (function walk(list){list.forEach(n=>{if(n.type==="return")found=true;walk(n.children||[]);walk(n.elseChildren||[]);});})(node.children||[]);
+ return found;
+}
+function funcUsedAsValue(funcName){
+ let used=false;
+ (function walk(list){list.forEach(n=>{
+  Object.entries(n.fields||{}).forEach(([k,v])=>{
+   if(typeof v!=="string")return;
+   if(n.type==="call"&&k==="name")return;
+   if(n.type==="func"&&k==="name")return;
+   if(new RegExp("\\b"+funcName+"\\s*\\(").test(v))used=true;
+  });
+  walk(n.children||[]);walk(n.elseChildren||[]);
+ });})(program);
+ return used;
+}
+function formatParams(target,raw,funcName){
  const ps=parseParams(raw);
  if(target==="python"){
+  const req=ps.filter(p=>p.name&&!p.star&&!p.def);
+  const defd=ps.filter(p=>p.name&&!p.star&&p.def);
+  const starPs=ps.filter(p=>p.star);
+  const ordered=(req.length&&defd.length&&ps.indexOf(defd[0])<ps.indexOf(req[req.length-1]))?req.concat(defd,starPs):ps;
+  if(ordered!==ps){ps.length=0;ps.push(...ordered);}
   const pyType=t=>t.replace(/\bInt\b/g,"int").replace(/\bLong\b/g,"int").replace(/\bDouble\b/g,"float").replace(/\bFloat\b/g,"float").replace(/\bString\b/g,"str").replace(/\bBoolean\b/g,"bool").replace(/\bUnit\b/g,"None");
   return ps.map(p=>{
    if(!p.name)return p.star;
@@ -2029,7 +2100,8 @@ function formatParams(target,raw){
   }).join(", ");
  }
  if(target==="javascript"){
-  return ps.map(p=>{
+  const orderedJs=ps.filter(p=>p.star!=="*").concat(ps.filter(p=>p.star==="*"));
+  return orderedJs.map(p=>{
    if(!p.name)return "";
    if(p.star==="**")return "..."+p.name;
    if(p.star==="*")return "..."+p.name;
@@ -2037,24 +2109,31 @@ function formatParams(target,raw){
   }).filter(Boolean).join(", ");
  }
  if(target==="kotlin"){
+  const inferred=inferParamTypes(funcName,ps);
   const typed=ps.filter(p=>p.type||p.def);const fallback=typed.some(p=>kotlinType(p.type,p.def)==="Int")&&!typed.some(p=>/Double|Float|String|Boolean/.test(kotlinType(p.type,p.def)))?"Int":"Double";
-  return ps.map(p=>{
+  return ps.map((p,i)=>{
    if(!p.name)return "";
-   const t=(!p.type&&!p.def)?fallback:kotlinType(p.type,p.def);
+   const inf=inferred[i]==="string"?"String":inferred[i]==="int"?"Int":inferred[i]==="bool"?"Boolean":inferred[i]==="double"?"Double":"";
+   const t=p.type?kotlinType(p.type,p.def):(inf||(p.def?kotlinType(p.type,p.def):fallback));
    if(p.star)return "vararg "+p.name+": "+t;
    return p.name+": "+t+(p.def?" = "+exprFor("kotlin",p.def):"");
   }).filter(Boolean).join(", ");
  }
  if(target==="java"){
-  return ps.map(p=>{
+  const inferred=inferParamTypes(funcName,ps);
+  return ps.map((p,i)=>{
    if(!p.name)return "";
-   if(p.star)return javaType(p.type,p.def)+"... "+p.name;
-   return javaType(p.type,p.def)+" "+p.name;
+   const inf=inferred[i]==="string"?"String":inferred[i]==="int"?"int":inferred[i]==="bool"?"boolean":inferred[i]==="double"?"double":"";
+   const t=p.type?javaType(p.type,p.def):(inf||javaType(p.type,p.def));
+   if(p.star)return t+"... "+p.name;
+   return t+" "+p.name;
   }).filter(Boolean).join(", ");
  }
- return ps.map(p=>{
+ const inferredC=inferParamTypes(funcName,ps);
+ return ps.map((p,i)=>{
   if(!p.name)return "";
-  const t=p.type?javaType(p.type,p.def):"double";
+  const inf=inferredC[i]==="string"?"String":inferredC[i]==="int"?"int":inferredC[i]==="bool"?"boolean":inferredC[i]==="double"?"double":"";
+  const t=p.type?javaType(p.type,p.def):(inf||javaType(p.type,p.def));
   return (t==="String"?"const char *":t+" ")+p.name;
  }).filter(Boolean).join(", ")||"void";
 }
@@ -2633,21 +2712,21 @@ function genList(list,target,indent,vars){
     String(f.code||"").split("\n").forEach(line=>push((target==="python"?"# ":"// ")+line));
    }
   }else if(n.type==="func"){
-   const paramsText=formatParams(target,f.params);
+   const paramsText=formatParams(target,f.params,name);
    if(target==="python"){
     const pyRet=f.ret?f.ret.replace(/\bInt\b/g,"int").replace(/\bLong\b/g,"int").replace(/\bDouble\b/g,"float").replace(/\bFloat\b/g,"float").replace(/\bString\b/g,"str").replace(/\bBoolean\b/g,"bool").replace(/\bUnit\b/g,"None"):"";
     push(`${f.isAsync?"async ":""}def ${name}(${paramsText})${pyRet?" -> "+pyRet:""}:`);
     const body=genList(n.children,target,indent+1,vars);
     lines.push(...(body.length?body:[pad+"    pass"]));
    }else if(target==="java"){
-    const jRet=f.ret?javaType(f.ret,""):"double";
+    const jRet=f.ret?javaType(f.ret,""):(!funcHasReturn(n)&&!funcUsedAsValue(name)?"void":"double");
     push(`static ${jRet} ${name}(${paramsText}) {`);
     lines.push(...genList(n.children,target,indent+1,vars));
     if(jRet!=="void")push("    return "+(jRet==="String"?'""':jRet==="boolean"?"false":"0")+";");
     push("}");
    }else if(target==="kotlin"){
     const kPs=parseParams(f.params);
-    const kTyped=kPs.filter(p=>p.type||p.def);const kRet=f.ret?kotlinType(f.ret,""):(kTyped.some(p=>kotlinType(p.type,p.def)==="Int")&&!kTyped.some(p=>/Double|Float|String|Boolean/.test(kotlinType(p.type,p.def)))?"Int":"Double");
+    const kTyped=kPs.filter(p=>p.type||p.def);const kRet=f.ret?kotlinType(f.ret,""):(!funcHasReturn(n)&&!funcUsedAsValue(name)?"Unit":(kTyped.some(p=>kotlinType(p.type,p.def)==="Int")&&!kTyped.some(p=>/Double|Float|String|Boolean/.test(kotlinType(p.type,p.def)))?"Int":"Double"));
     push(`fun ${name}(${paramsText}): ${kRet} {`);
     lines.push(...genList(n.children,target,indent+1,vars));
     if(kRet!=="Unit")push("    return "+(kRet==="String"?'""':kRet==="Boolean"?"false":kRet==="Int"||kRet==="Long"?"0":"0.0"));
@@ -2657,7 +2736,7 @@ function genList(list,target,indent,vars){
     lines.push(...genList(n.children,target,indent+1,vars));
     push("}");
    }else{
-    const cRet=f.ret?javaType(f.ret,""):"double";
+    const cRet=f.ret?javaType(f.ret,""):(!funcHasReturn(n)&&!funcUsedAsValue(name)?"void":"double");
     push(`${cRet==="String"?"const char *":cRet} ${name}(${paramsText}) {`);
     lines.push(...genList(n.children,target,indent+1,vars));
     if(cRet!=="void")push("    return "+(cRet==="String"?'""':"0")+";");
@@ -4801,7 +4880,7 @@ function collectDiagnostics(){
  nodes.forEach(n=>{
   if(["setVar","addVar","input","random","array","for","forEach","mathFunc","convert","textOp","mapCreate","mapGet"].includes(n.type)&&n.fields.name)defined.add(validName(n.fields.name));
   if(n.type==="forEach"){if(n.fields.indexName)defined.add(validName(n.fields.indexName));String(n.fields.vars||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>defined.add(validName(x)));}
-  if(n.type==="func")String(n.fields.params||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>defined.add(validName(x)));
+  if(n.type==="func")parseParams(n.fields.params).forEach(x=>{if(x.name)defined.add(x.name);});
  });
  const arrayNames=new Set(nodes.filter(n=>n.type==="array").map(n=>validName(n.fields.name)));
  function checkExpr(node,expr,label){
@@ -4861,16 +4940,40 @@ function collectDiagnostics(){
      if(["true","True","1"].includes(String(f.cond).trim()))add("error",n,"終わらない繰り返しになります","条件がいつも本当だと、繰り返しが止まりません。","中で条件が変わるようにするか、終わる条件を書きましょう。例：count < 5");
      if(!(n.children||[]).length)add("error",n,"繰り返しの中が空っぽです","条件が変わらないので、終わらなくなるかもしれません。","繰り返したいブロックを中に入れ、条件に使う変数を変えましょう。");
      break;
-    case "func":
+    case "func": {
      if(!(n.children||[]).length)add("error",n,"関数の中が空っぽです","呼んでも何もしない関数になっています。","関数にさせたい動きを中に入れましょう。");
-     break;
+     const ps=parseParams(f.params);
+     const seenP=new Set();let seenDef=false,afterStar=false;
+     ps.forEach((pp,pi)=>{
+      if(pp.name&&seenP.has(pp.name))add("error",n,"受け取るものの名前「"+pp.name+"」が重なっています","同じ名前は1回だけにします。","2つ目を別の名前に変えましょう。");
+      if(pp.name)seenP.add(pp.name);
+      if(pp.star==="**"&&pi!==ps.length-1)add("error",n,"**"+pp.name+" は最後に置きます","「**名前」は余った名前付きの引数をまとめて受け取るので、最後に書く決まりです。","**"+pp.name+" を一番後ろへ移しましょう。");
+      if(pp.star==="*"||pp.star==="**")afterStar=true;
+      else if(pp.name&&!afterStar){
+       if(pp.def)seenDef=true;
+       else if(seenDef)add(lang==="python"?"error":"warn",n,"初期値のある受け取るものの後に、初期値のない「"+pp.name+"」があります","Pythonでは、省略できるもの（初期値のあるもの）は、省略できないものより後ろに置く決まりです。KotlinやJavaScriptでは前でも置けますが、Pythonに変換するとエラーになります。","初期値のあるものを後ろへ移すか、後ろのものにも初期値を付けましょう。Pythonへ変換するときは、自動で後ろへ移します（渡す順番も確認してください）。");
+      }
+      if(pp.def&&/^\[\s*\]$|^\{\s*\}$/.test(pp.def.trim()))add("warn",n,"受け取るもの「"+pp.name+"」の初期値がリスト／辞書です","初期値は1回だけ作られるので、呼ぶたびに中身が共有されて前回の値が残ります。","初期値を None にして、関数の中で作り直しましょう。");
+     });
+     break;}
+
     case "call": {
      const name=validName(f.name);
      if(!funcNames.has(name))add("error",n,"「"+f.name+"」という関数がありません","作っていない関数は呼べません。名前の書き間違いもよくあります。","「関数を定義」で先に作るか、名前を合わせましょう。");
      else{
-      const params=String(funcNames.get(name).fields.params||"").split(",").map(x=>x.trim()).filter(Boolean);
-      const args=String(f.args||"").trim()?String(f.args).split(",").map(x=>x.trim()).filter(Boolean):[];
-      if(params.length!==args.length)add("error",n,"渡すものの数が合っていません","関数は"+params.length+"個受け取るのに、"+args.length+"個渡しています。","渡すものを"+params.length+"個にしましょう。");
+      const params=parseParams(funcNames.get(name).fields.params).filter(pp=>pp.name);
+      const args=String(f.args||"").trim()?splitTop(f.args):[];
+      const posArgs=args.filter(a=>!/^[A-Za-z_]\w*\s*=(?!=)/.test(a.trim())&&!/^\*/.test(a.trim()));
+      const kwArgs=args.filter(a=>/^[A-Za-z_]\w*\s*=(?!=)/.test(a.trim())).map(a=>a.trim().match(/^([A-Za-z_]\w*)/)[1]);
+      const hasStarParam=params.some(pp=>pp.star);
+      const bound=new Set();
+      posArgs.forEach((a,i)=>{const pp=params.filter(q=>!q.star)[i];if(pp)bound.add(pp.name);});
+      kwArgs.forEach(k=>bound.add(k));
+      const missing=params.filter(pp=>!pp.star&&!pp.def&&!bound.has(pp.name));
+      if(missing.length)add("error",n,"渡すものが足りません（「"+missing.map(pp=>pp.name).join("」「")+"」）","初期値のない受け取るものは省略できません。初期値のあるものは省略できます。","足りないものを渡すか、関数側に初期値を付けましょう。");
+      const maxPos=params.filter(pp=>!pp.star).length;
+      if(!hasStarParam&&posArgs.length>maxPos)add("error",n,"渡すものが多すぎます","関数は"+maxPos+"個受け取るのに、"+posArgs.length+"個渡しています。","余分なものを消すか、関数側に受け取るものを増やしましょう。");
+      kwArgs.forEach(k=>{if(!params.some(pp=>pp.name===k)&&!params.some(pp=>pp.star==="**"))add("error",n,"「"+k+"」という受け取るものはありません","名前付きで渡すときは、関数の受け取るものの名前とそろえます。","名前のつづりを確認しましょう。");});
      }
      if(String(f.args||"").trim())checkExpr(n,f.args,"渡すもの");
      break;}
@@ -5140,7 +5243,7 @@ $("#sampleLibClose").addEventListener("click",()=>$("#sampleLibModal").classList
 if(!loadSaved()){program=sampleGreeting();layoutProgram();}
 
 function flowData(name){
- return {app:"block-coder",version:"Ver.20261218-20",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
+ return {app:"block-coder",version:"Ver.20261218-26",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
 }
 function applyFlow(data){
  if(!data||!Array.isArray(data.program))throw new Error("bad flow");
@@ -7578,6 +7681,12 @@ window.__beginner=window.__renketsu;
     else if(e.key==="Home"){handle.dispatchEvent(new MouseEvent("dblclick"));e.preventDefault();}
   });
 })();
+</script>
+<script>
+/* 起動時のちらつき防止：組み立て（DOMContentLoaded直後の同期処理まで）
+   が終わってから読み込み中画面を外し、完成した画面を表示する */
+(function(){function reveal(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(window.__bootDone)window.__bootDone();});});},150);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",reveal);else reveal();})();
 </script>
 </body>
 </html>
