@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>人形職人 角度シート Snow Moon Ver.20261220.1.6</title>
+<title>人形職人 角度シート Snow Moon Ver.20261221.1.7</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; background:#f4f6fa; color:#222; }
@@ -37,7 +37,7 @@
   #stage.bg-photo-nightcity { background:url("backgrounds/bg-nightcity.webp") center/cover no-repeat; }
   #stage.bg-photo-stage { background:url("backgrounds/bg-stage.webp") center/cover no-repeat; }
   #stage.bg-custom { background-position:center; background-size:cover; background-repeat:no-repeat; }
-  #bgImportRow.dragOver { outline:2px dashed #1a6fd4; outline-offset:4px; border-radius:8px; }
+  #bgImportRow.dragOver, #personImportBox.dragOver { outline:2px dashed #1a6fd4; outline-offset:4px; border-radius:8px; }
   #zoomWrap { position:absolute; inset:0; transform-origin:50% 11.7%; will-change:transform; }
   .sheetLayer { position:absolute; inset:0; background-image:url("sheet.png"); background-size:1900% 100%; background-repeat:no-repeat; pointer-events:none; user-select:none; }
   .menus { flex:1 1 420px; min-width:min(92vw,340px); max-width:720px; display:flex; flex-direction:column; gap:14px; }
@@ -72,7 +72,7 @@
 <header>
   <h1>人形職人 角度シート</h1>
   <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
-  <span class="ver">Ver.20261220.1.6</span>
+  <span class="ver">Ver.20261221.1.7</span>
 </header>
 <main>
   <div id="stage" class="bg-white" title="ドラッグで左右に回せます／ホイールでズーム"><div id="zoomWrap"></div></div>
@@ -141,24 +141,26 @@
       <button id="bgAddBtn" type="button">背景画像を追加</button>
       <input type="file" id="bgFileInput" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.dib,.svg,.avif,.ico,.tif,.tiff" multiple style="display:none">
       <span id="customBgList" style="display:contents"></span>
-      <span class="hint" style="margin:0">PNG／JPEG／WEBP／GIF／BMP／SVG／AVIFなど。複数選択・この行へのドラッグ＆ドロップ可</span>
+      <span class="hint" style="margin:0">背景用：PNG／JPEG／WEBP／GIF／BMP／SVG／AVIFなど。複数選択可。ドラッグ＆ドロップはこの背景取り込みの行へ</span>
     </div>
     <div id="bgLoadError" style="display:none;color:#c0392b;font-size:13px;margin-top:8px"></div>
     <div class="hint">バーを左右に動かすか、画像をドラッグすると角度が切り替わります。ホイールやズームバーで全身・上半身・顔アップに拡大できます。滑らか切り替えONでは隣の角度と重ねて表示し、OFFでは最寄りの角度へ切り替えます。</div>
   </div>
 
-  <div class="controls">
-    <div class="hint" style="margin:0 0 8px">パターン一覧（選ぶとそのシートを再生します）</div>
+  <div class="controls" id="personImportBox">
+    <div class="hint" style="margin:0 0 8px">人物パターン一覧（選ぶとその人物を表示・再生します）</div>
     <div id="patternList"></div>
     <div class="btnRow">
-      <label>シート画像を追加 <input type="file" id="fileInput" accept="image/*" multiple></label>
+      <span class="grpLbl">人物取り込み</span>
+      <button id="personAddBtn" type="button">人物画像を追加</button>
+      <input type="file" id="fileInput" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.dib,.svg,.avif,.ico,.tif,.tiff" multiple style="display:none">
       <label>パターン名 <input type="text" id="patName"></label>
       <label>横のコマ数 <input type="number" id="cols" min="1" max="50" value="19"></label>
       <label>縦のコマ数 <input type="number" id="rows" min="1" max="50" value="1"></label>
       <button id="removeBtn">このパターンを外す</button>
     </div>
     <div id="loadError" style="display:none;color:#c0392b;font-size:13px;margin-top:8px"></div>
-    <div class="hint">画像ファイルを選ぶか、この画面へドラッグ＆ドロップするとパターンとして登録され、一覧から選んで再生できます。横のコマ数は画像から自動で数えます（合わない場合は数値を直してください）。パターン名・横・縦のコマ数はパターンごとに保持されます。表示枠は1コマの縦横比に合わせて調整され、キャラは潰れません。</div>
+    <div class="hint">人物用：シート画像も1枚の人物画像（静止画）も取り込めます。PNG／JPEG／WEBP／GIF／BMP／SVG／AVIFなど、複数選択可。ドラッグ＆ドロップはこの人物取り込みの枠へ（背景は上の背景取り込みの行へ）。シートは横のコマ数を画像から自動で数え、1枚絵は1コマとして表示します（合わない場合は横・縦のコマ数を直してください）。パターン名・横・縦のコマ数はパターンごとに保持されます。表示枠は1コマの縦横比に合わせて調整され、キャラは潰れません。</div>
   </div>
   </div>
 </main>
@@ -449,10 +451,20 @@ function loadFiles(files){
   showLoadError("");
   var firstNew=patterns.length,pending=files.length,failed=[];
   files.forEach(function(f){
-    if(f.type&&f.type.indexOf("image/")!==0){failed.push(f.name);if(--pending===0)finishLoad();return}
-    var p={name:f.name.replace(/\.[^.]+$/,""),src:URL.createObjectURL(f),cols:19,rows:1,img:null};
+    var ext=(f.name.split(".").pop()||"").toLowerCase();
+    var known=["png","jpg","jpeg","jfif","webp","gif","bmp","dib","svg","avif","ico","tif","tiff"].indexOf(ext)>=0;
+    if(!known&&!(f.type&&f.type.indexOf("image/")===0)){failed.push(f.name);if(--pending===0)finishLoad();return}
+    var p={name:f.name.replace(/\.[^.]+$/,"")||f.name,src:URL.createObjectURL(f),cols:1,rows:1,img:null};
     patterns.push(p);
-    ensureImg(p,function(){var n=detectCols(p.img);if(n)p.cols=n;if(--pending===0)finishLoad();else renderList()},
+    ensureImg(p,function(){
+      var n=detectCols(p.img);
+      if(n>=2){p.cols=n;p.rows=1}
+      else{
+        var aspect=(p.img.naturalWidth||1)/(p.img.naturalHeight||1);
+        if(aspect>2){p.cols=Math.max(2,Math.min(50,Math.round(aspect/(1024/1536))));p.rows=1}
+        else{p.cols=1;p.rows=1}
+      }
+      if(--pending===0)finishLoad();else renderList()},
       function(){failed.push(f.name);var i=patterns.indexOf(p);if(i>=0)patterns.splice(i,1);if(--pending===0)finishLoad();else renderList()});
   });
   function finishLoad(){
@@ -460,9 +472,13 @@ function loadFiles(files){
     if(patterns.length>firstNew)selectPattern(firstNew);else renderList();
   }
 }
+$("personAddBtn").onclick=function(){$("fileInput").click()};
 $("fileInput").onchange=function(e){loadFiles(e.target.files);e.target.value=""};
-["dragenter","dragover"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
-document.addEventListener("drop",function(e){e.preventDefault();if(e.dataTransfer)loadFiles(e.dataTransfer.files)});
+["dragenter","dragover","drop"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
+var personBox=$("personImportBox");
+["dragenter","dragover"].forEach(function(t){personBox.addEventListener(t,function(e){e.preventDefault();e.stopPropagation();personBox.classList.add("dragOver")})});
+["dragleave","drop"].forEach(function(t){personBox.addEventListener(t,function(e){e.preventDefault();e.stopPropagation();personBox.classList.remove("dragOver")})});
+personBox.addEventListener("drop",function(e){if(e.dataTransfer)loadFiles(e.dataTransfer.files)});
 function tick(now){
   if(playing&&now-lastPlay>=1000/(parseInt($("speed").value)||6)){
     lastPlay=now;
@@ -608,7 +624,7 @@ function saveStill(type){
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
   }).catch(function(e){
-    err.textContent="静止画を保存できませんでした。シート画像を追加から読み込むと保存できます。";
+    err.textContent="静止画を保存できませんでした。人物画像を追加から読み込むと保存できます。";
     err.style.display="inline";
   });
 }
