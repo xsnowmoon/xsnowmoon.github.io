@@ -207,10 +207,13 @@
   #apiTestResult { background:var(--console-bg); color:var(--text); padding:10px; border-radius:7px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; font:12px/1.5 Consolas,monospace; margin-top:10px; }
   #apiTestResult .ok { color:var(--ok-text); } #apiTestResult .err { color:var(--err-text); }
   
-  #completionList { margin-top: 6px; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 8px; overflow: hidden; max-width: 760px; }
-  #completionList.cmp-popup { position: fixed; z-index: 3000; margin-top: 0; max-width: none; overflow-y: auto; box-shadow: 0 10px 32px rgba(0,0,0,.28); }
-  .cmp-item { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; cursor: pointer; font-size: 13.5px; }
-  .cmp-item.sel { background: var(--ok-bg); }
+  #completionList { margin-top: 6px; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 8px; max-width: 760px; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  #completionList.cmp-popup { position: fixed; z-index: 3000; margin-top: 0; max-width: none; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.30); }
+  .cmp-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 10px; cursor: pointer; font-size: 13.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; }
+  .cmp-item.sel { background: #2f6fd0; }
+  .cmp-item.sel .cmp-word, .cmp-item.sel .cmp-desc { color: #fff; }
+  .cmp-item.sel .cmp-cat { background: rgba(255,255,255,.25); color: #fff; }
+  .cmp-desc { overflow: hidden; text-overflow: ellipsis; }
   .cmp-word { font-family: Consolas, "Courier New", monospace; font-weight: 700; color: var(--text); white-space: nowrap; }
   .cmp-cat { flex: 0 0 auto; font-size: 11px; background: var(--surface2); color: var(--text-sub); border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
   .cmp-desc { color: var(--text-sub); font-size: 12.5px; }

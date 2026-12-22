@@ -347,7 +347,7 @@
     ['行コメント切替', 'Ctrl+/', function () { var ed = editorEl(); if (ed) toggleComment(ed); }],
     ['行末の空白を削除', 'Ctrl+K Ctrl+X', function () { trimTrailing(); }],
     ['言語モードを変更', 'Ctrl+K M', function () { changeLanguage(); }],
-    ['フローチャート', '', function () { clickId('btnFlowchart') || toast('フローチャートは上部メニューから開けます'); }],
+    ['フローチャート', '', function () { clickId('btnFlowchart') || toast('フローチャートは表示メニューから開けます'); }],
     ['マニュアル', '', function () { clickId('btnManual'); }],
     ['便利機能パネル', 'Ctrl+Shift+T（便利機能側）', function () { if (window.__toolExt) window.__toolExt.togglePanel(); }]
   ];
@@ -436,7 +436,7 @@
     ['移動', 'F8 / Shift+F8', '次／前のエラー・警告へ', '対応'],
     ['移動', 'Alt+← / →', '戻る／進む（カーソル位置）', '対応'],
     ['エディタ管理', 'Ctrl+F4 / Ctrl+W', 'タブを閉じる', '一部対応（Ctrl+Wはブラウザが先に受け取る場合あり）'],
-    ['エディタ管理', 'Ctrl+K F', 'フォルダを閉じる', '対象なし（フォルダを開く仕組みがない）'],
+    ['エディタ管理', 'Ctrl+K F', 'フローチャートを開く／閉じる', '対応'],
     ['エディタ管理', 'Ctrl+\\', 'エディタを分割', '一部対応（テキストは分割表示、他はフローチャート）'],
     ['エディタ管理', 'Ctrl+1 / 2 / 3', '1／2／3番目の枠へ', '対応（エディタ／ブロック／出力）'],
     ['エディタ管理', 'Ctrl+K Ctrl+← / →', '前／次の枠へ', '一部対応'],
@@ -449,7 +449,7 @@
     ['ファイル管理', 'Ctrl+K S', 'すべて保存', '対応（自動保存の確認）'],
     ['ファイル管理', 'Ctrl+K Ctrl+W', 'すべて閉じる', '一部対応'],
     ['ファイル管理', 'Ctrl+Shift+T', '閉じたタブを開き直す', '一部対応（便利機能パネルと重なる場合はそちら）'],
-    ['ファイル管理', 'Ctrl+K Enter', 'プレビューを固定', '対象なし'],
+    ['ファイル管理', 'Ctrl+K Enter', 'プレビューを開く', '一部対応（Webプレビュー／マニュアル）'],
     ['ファイル管理', 'Ctrl+Tab / Ctrl+Shift+Tab', '次／前のタブ', 'ブラウザが先に受け取るため不可（Alt+PgDn等で代用可）'],
     ['ファイル管理', 'Ctrl+K P', 'ファイルのパスをコピー', '一部対応（タブ名をコピー）'],
     ['ファイル管理', 'Ctrl+K R', 'エクスプローラーで表示', 'ブラウザでは不可'],
@@ -460,9 +460,9 @@
     ['表示', 'Ctrl+B', 'サイドバー表示切替', '一部対応（メニュー表示切替）'],
     ['表示', 'Ctrl+Shift+E', 'エクスプローラー（サンプル）', '一部対応'],
     ['表示', 'Ctrl+Shift+F', '検索', '対応（検索バー）'],
-    ['表示', 'Ctrl+Shift+G', 'ソース管理', '対象なし（フローチャートを開く）'],
+    ['表示', 'Ctrl+Shift+G', 'フローチャート', '対応'],
     ['表示', 'Ctrl+Shift+D', 'デバッグ', '対応'],
-    ['表示', 'Ctrl+Shift+X', '拡張機能', '対象なし（便利機能パネルを開く）'],
+    ['表示', 'Ctrl+Shift+X', '便利機能', '対応'],
     ['表示', 'Ctrl+Shift+H', 'ファイル内検索・置換', '対応（置換バー）'],
     ['表示', 'Ctrl+Shift+J', '検索の詳細切替', '一部対応（検索バー）'],
     ['表示', 'Ctrl+Shift+U', '出力', '対応'],
@@ -473,10 +473,10 @@
     ['デバッグ', 'Shift+F5', '停止', '一部対応（強制停止ボタン）'],
     ['デバッグ', 'F11 / Shift+F11', 'ステップイン／アウト', '一部対応（次へ／前へ）'],
     ['デバッグ', 'F10', 'ステップオーバー', '一部対応（次へ）'],
-    ['ターミナル', 'Ctrl+`', '出力（コンソール）表示', '対応'],
-    ['ターミナル', 'Ctrl+Shift+`', '新しいターミナル', 'ブラウザでは不可（出力へ移動）'],
-    ['ターミナル', 'Ctrl+C / Ctrl+V', 'コピー／貼り付け', '対応（ブラウザ標準）'],
-    ['ターミナル', 'Ctrl+↑ / ↓、Shift+PgUp / PgDn、Ctrl+Home / End', 'スクロール', '対応（エディタ内）']
+    ['実行結果', 'Ctrl+`', '実行結果（出力）表示', '対応'],
+    ['実行結果', 'Ctrl+Shift+`', '実行結果へ移動', '対応'],
+    ['実行結果', 'Ctrl+C / Ctrl+V', 'コピー／貼り付け', '対応（ブラウザ標準）'],
+    ['実行結果', 'Ctrl+↑ / ↓、Shift+PgUp / PgDn、Ctrl+Home / End', 'スクロール', '対応（エディタ内）']
   ];
   function showShortcutList() {
     var body = modal('scList', 'キーボードショートカット一覧');
@@ -612,7 +612,10 @@
   }
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    else if (document.documentElement.requestFullscreen) {
+      var pr = document.documentElement.requestFullscreen();
+      if (pr && pr.catch) pr.catch(function () { toast('全画面にできませんでした（ブラウザが許可しませんでした）'); });
+    }
   }
   var zen = false;
   function toggleZen() {
@@ -796,7 +799,7 @@
       else if (ctrl && key === '0') toast('折りたたみはテキスト枠の仕組み上、未対応です');
       else if (ctrl && lower === 'j') toast('折りたたみはテキスト枠の仕組み上、未対応です');
       else if (lower === 's' && !ctrl) { toast('自動保存されています（すべて保存）'); }
-      else if (lower === 'f' && !ctrl) toast('フォルダを開く仕組みがないため対象がありません');
+      else if (lower === 'f' && !ctrl) { if (!clickId('btnFlowchart')) toast('フローチャートはこのモードでは開けません'); }
       else if (lower === 'v' && !ctrl) { if (!clickId('btnWebPreviewOpen')) clickId('btnManual'); }
       else if (lower === 'z' && !ctrl) toggleZen();
       else if (lower === 'm' && !ctrl) changeLanguage();
@@ -807,7 +810,7 @@
       }
       else if (lower === 'r' && !ctrl) toast('ブラウザではファイルの場所を表示できません');
       else if (lower === 'o' && !ctrl) window.open(location.href, '_blank');
-      else if (key === 'Enter') toast('プレビュー固定は対象がありません');
+      else if (key === 'Enter') { if (!clickId('btnWebPreviewOpen')) clickId('btnManual'); }
       else if (key === 'ArrowLeft' || key === 'ArrowRight') toast('枠の移動は一部対応です（タブはドラッグで並べ替えできます）');
       else handled = false;
       if (handled) { e.preventDefault(); e.stopPropagation(); return; }
@@ -833,11 +836,11 @@
     if (ctrl && e.shiftKey && lower === 'o') { done(); showSymbols(); return; }
     if (ctrl && e.shiftKey && lower === 'm') { done(); var iss = $('issues'); if (iss) iss.scrollIntoView({ behavior: 'smooth' }); return; }
     if (ctrl && e.shiftKey && lower === 'u') { done(); var con = $('console'); if (con) con.scrollIntoView({ behavior: 'smooth' }); return; }
-    if (ctrl && key === '`') { done(); var con2 = $('console'); if (con2) con2.scrollIntoView({ behavior: 'smooth' }); if (e.shiftKey) toast('新しいターミナルはブラウザでは作れません。出力欄を表示しました'); return; }
+    if (ctrl && key === '`') { done(); var con2 = $('console'); if (con2) con2.scrollIntoView({ behavior: 'smooth' }); if (e.shiftKey) toast('実行結果を表示しました'); return; }
     if (ctrl && e.shiftKey && lower === 'e') { done(); if (!clickId('btnSample')) toast('サンプルは機能メニューから開けます'); return; }
-    if (ctrl && e.shiftKey && lower === 'g') { done(); toast('ソース管理は対象がありません。フローチャートを開きます'); clickId('btnFlowchart'); return; }
+    if (ctrl && e.shiftKey && lower === 'g') { done(); clickId('btnFlowchart'); return; }
     if (ctrl && e.shiftKey && lower === 'd') { done(); clickId('btnDebug') || clickId('btnCDebug'); return; }
-    if (ctrl && e.shiftKey && lower === 'x') { done(); toast('拡張機能は対象がありません。便利機能パネルを開きます'); if (window.__toolExt) window.__toolExt.togglePanel(); return; }
+    if (ctrl && e.shiftKey && lower === 'x') { done(); if (window.__toolExt) window.__toolExt.togglePanel(); return; }
     if (ctrl && e.shiftKey && lower === 'h') { done(); findBar(true); return; }
     if (ctrl && e.shiftKey && lower === 'j') { done(); findBar(false); return; }
     if (ctrl && e.shiftKey && lower === 'v') { done(); if (!clickId('btnWebPreviewOpen')) clickId('btnManual'); return; }

@@ -660,6 +660,17 @@ function gengoKtCheck(code, otherCode) {
     });
   } catch (e) {}
 
+  if (typeof gengoNameMixupIssues === 'function') {
+    try {
+      gengoNameMixupIssues(code, 'kotlin').forEach(function (mi) {
+        var mName = (mi.title.match(/「([^」]+)」/) || [])[1];
+        issues = issues.filter(function (x) {
+          return !(x.kind === 'kt-undefined' && mName && x.title.indexOf('「' + mName + '」') >= 0);
+        });
+        if (!issues.some(function (x) { return x.line === mi.line && x.kind === mi.kind && x.title === mi.title; })) issues.push(mi);
+      });
+    } catch (e) {}
+  }
   if (typeof gengoBuiltinShadowIssues === 'function') {
     gengoBuiltinShadowIssues(code, 'kotlin').forEach(function (bi) {
       if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);
@@ -721,7 +732,7 @@ async function gengoKtRunCheck() {
 // 入れ子ブロックコメントと生文字列を、整形・自動訂正で壊れないよう
 // プレースホルダに退避する。restore() で元に戻す。
 var gengoKtProtectSeq = 0;
-function gengoKtProtect(code) {
+function gengoKtProtect(code, protectPlainStrings) {
   code = String(code == null ? '' : code);
   // 呼び出しごとに一意な接頭辞にする（文字列テンプレート内の再帰保護と衝突させない）
   var prefix = '__GENGO_KT_PROTECTED_' + (++gengoKtProtectSeq) + '_';
@@ -763,7 +774,25 @@ function gengoKtProtect(code) {
       i = rawEnd; continue;
     }
     if (c === '"') {
-      // 通常の文字列はそのまま。ただし ${...} の中は再帰的に保護する
+      // 通常の文字列はそのまま。ただし ${...} の中は再帰的に保護する。
+      // 整形で文字列の中身が変わらないよう、指定時はテンプレートの無い
+      // 文字列をプレースホルダに退避する（restore で元に戻る）。
+      if (protectPlainStrings) {
+        var scanK = i + 1, hasTemplate = false, closedStr = false;
+        while (scanK < code.length) {
+          if (code[scanK] === '\\') { scanK += 2; continue; }
+          if (code[scanK] === '$' && code[scanK + 1] === '{') { hasTemplate = true; break; }
+          if (code[scanK] === '"') { closedStr = true; scanK++; break; }
+          if (code[scanK] === '\n') break;
+          scanK++;
+        }
+        if (closedStr && !hasTemplate) {
+          var ph3 = '"' + prefix + saved.length + '"';
+          saved.push({ ph: ph3, orig: code.slice(i, scanK) });
+          out += ph3;
+          i = scanK; continue;
+        }
+      }
       var k = i + 1, seg = '"';
       while (k < code.length) {
         if (code[k] === '\\') { seg += code.substr(k, 2); k += 2; continue; }
@@ -771,7 +800,7 @@ function gengoKtProtect(code) {
         if (code[k] === '$' && code[k + 1] === '{') {
           var tplEnd = gengoKtSkipTemplate(code, k + 2);
           var inner = code.slice(k + 2, Math.max(k + 2, tplEnd - 1));
-          var innerProt = gengoKtProtect(inner);
+          var innerProt = gengoKtProtect(inner, true);
           seg += '${' + innerProt.code + '}';
           saved.push({ ph: null, restoreFn: innerProt.restore });
           k = tplEnd; continue;
@@ -866,6 +895,12 @@ function gengoKtFix(code) {
   if (typeof gengoFuncConstraintFix === 'function') {
     var fr = gengoFuncConstraintFix(out, 'kotlin');
     if (fr.code !== out) { out = fr.code; log = log.concat(fr.log); }
+  }
+  if (typeof gengoNameMixupFix === 'function') {
+    try {
+      var mf = gengoNameMixupFix(out, 'kotlin');
+      if (mf.code !== out) { out = mf.code; log = log.concat(mf.log); }
+    } catch (e) {}
   }
   return { code: out, log: log };
 }
@@ -1189,13 +1224,13 @@ var GENGO_KT_COMPLETION_DATA = [
       var w = GENGO_KT_COMPLETION_DATA[i][0];
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p) out.push(GENGO_KT_COMPLETION_DATA[i]);
     }
-    out.sort(function (a, b) { var x = a[0].toLowerCase(), y = b[0].toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+    out.sort(window.gengoCompletionSort);
     // 最近使った単語を先頭に（1文字目から出る）
     var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
     var seenW = {};
     recent.forEach(function (it) { seenW[it[0]] = 1; });
     out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
-    return out.slice(0, 12);
+    return out.slice(0, 30);
   }
   function markSel() {
     var rows = listEl.children;
@@ -2630,7 +2665,7 @@ document.getElementById('btnKtCheck').addEventListener('click', function () { ge
 document.getElementById('btnKtFix').addEventListener('click', function () {
   var before = editor.value;
   var fixed = gengoKtFix(before);
-  var protFix = gengoKtProtect(fixed.code);
+  var protFix = gengoKtProtect(fixed.code, true);
   var r = gengoWithFormat({ code: protFix.code, log: fixed.log }, 'kotlin');
   r = { code: protFix.restore(r.code), log: r.log };
   if (r.code !== before) {

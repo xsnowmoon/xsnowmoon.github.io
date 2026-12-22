@@ -866,6 +866,419 @@ function gengoWebPatternNames(pattern, out) {
   return out;
 }
 
+
+/* ---- 未定義名の取り違え判定（JavaScript） ----
+   例: function welcome(u){ console.log(`ようこそ${n.name}さん`); u.age++; }
+   未定義の n は、つづりが似ていなくても、引数 u の取り違えと分かる。
+   使い方（プロパティ・キー・メソッド・呼び出し）と、候補側の
+   プロパティ／オブジェクトのキー／呼び出しで渡された値／型を突き合わせ、
+   候補が1つに絞れる場合だけ自動訂正の対象にする。曖昧な場合は直さない。 */
+function gengoJsMixupAnalyze(ast, extraGlobals) {
+  var scopeSeq = 0;
+  function newScope(parent, fnId) {
+    return { id: ++scopeSeq, parent: parent || null, fnId: fnId || 0, names: Object.create(null) };
+  }
+  var globalScope = newScope(null, 0);
+  var decls = [], uses = [], calls = [];
+  var fnParams = {}; // 関数名 -> 引数declの配列（呼び出し側の証拠に使う）
+  function declare(scope, name, kind, init) {
+    if (!name) return null;
+    var d = scope.names[name];
+    if (!d) {
+      d = { name: name, kind: kind, scope: scope, props: {}, keys: {}, type: null, used: 0, callKeys: {} };
+      scope.names[name] = d;
+      decls.push(d);
+    }
+    if (kind === 'param' && d.kind !== 'param') d.kind = 'param';
+    if (init) applyInit(d, init);
+    return d;
+  }
+  function objKeys(node) {
+    var ks = [];
+    if (node && node.type === 'ObjectExpression') {
+      node.properties.forEach(function (pr) {
+        if (pr.type === 'Property' && pr.key) {
+          if (pr.key.type === 'Identifier' && !pr.computed) ks.push(pr.key.name);
+          else if (pr.key.type === 'Literal') ks.push(String(pr.key.value));
+        }
+      });
+    }
+    return ks;
+  }
+  function typeOf(node) {
+    if (!node) return null;
+    if (node.type === 'ObjectExpression') return 'object';
+    if (node.type === 'ArrayExpression') return 'array';
+    if (node.type === 'Literal') {
+      if (typeof node.value === 'string') return 'string';
+      if (typeof node.value === 'number') return 'number';
+      if (typeof node.value === 'boolean') return 'boolean';
+      return null;
+    }
+    if (node.type === 'TemplateLiteral') return 'string';
+    if (/Function/.test(node.type)) return 'function';
+    if (node.type === 'NewExpression' && node.callee.type === 'Identifier') {
+      if (node.callee.name === 'Array') return 'array';
+      if (node.callee.name === 'String') return 'string';
+      if (node.callee.name === 'Number') return 'number';
+      return 'object';
+    }
+    return null;
+  }
+  function applyInit(d, init) {
+    var t = typeOf(init);
+    if (t && !d.type) d.type = t;
+    objKeys(init).forEach(function (k) { d.keys[k] = 1; });
+  }
+  function declarePattern(scope, pattern, kind, init) {
+    if (!pattern) return;
+    if (pattern.type === 'Identifier') { declare(scope, pattern.name, kind, init); return; }
+    if (pattern.type === 'ObjectPattern') {
+      pattern.properties.forEach(function (pr) {
+        declarePattern(scope, pr.type === 'RestElement' ? pr.argument : pr.value, kind, null);
+      });
+    } else if (pattern.type === 'ArrayPattern') {
+      pattern.elements.forEach(function (el) { declarePattern(scope, el, kind, null); });
+    } else if (pattern.type === 'RestElement') declarePattern(scope, pattern.argument, kind, null);
+    else if (pattern.type === 'AssignmentPattern') declarePattern(scope, pattern.left, kind, pattern.right);
+  }
+  function resolve(scope, name) {
+    for (var sc = scope; sc; sc = sc.parent) if (sc.names[name]) return sc.names[name];
+    return null;
+  }
+  function recordUse(node, scope, ctx) {
+    uses.push({
+      name: node.name, start: node.start, end: node.end,
+      line: node.loc ? node.loc.start.line : 1, scope: scope,
+      prop: ctx.prop || null, key: ctx.key != null ? String(ctx.key) : null,
+      method: ctx.method || null, call: !!ctx.call, assign: !!ctx.assign
+    });
+  }
+  function walkPatternAssign(pattern, scope) {
+    if (!pattern) return;
+    if (pattern.type === 'Identifier') recordUse(pattern, scope, { assign: true });
+    else if (pattern.type === 'MemberExpression') walk(pattern, scope, {});
+    else if (pattern.type === 'AssignmentPattern') { walkPatternAssign(pattern.left, scope); walk(pattern.right, scope, {}); }
+    else if (pattern.type === 'ObjectPattern') {
+      pattern.properties.forEach(function (pr) {
+        if (pr.type === 'RestElement') walkPatternAssign(pr.argument, scope);
+        else { if (pr.computed) walk(pr.key, scope, {}); walkPatternAssign(pr.value, scope); }
+      });
+    } else if (pattern.type === 'ArrayPattern') {
+      pattern.elements.forEach(function (el) { walkPatternAssign(el, scope); });
+    } else if (pattern.type === 'RestElement') walkPatternAssign(pattern.argument, scope);
+  }
+  function walkFunction(node, scope) {
+    var fnScope = newScope(scope, scopeSeq + 1);
+    fnScope.fnId = fnScope.id;
+    if (node.type === 'FunctionExpression' && node.id) declare(fnScope, node.id.name, 'func', null);
+    var paramDecls = [];
+    node.params.forEach(function (pr) {
+      var before = decls.length;
+      declarePattern(fnScope, pr, 'param', null);
+      for (var i = before; i < decls.length; i++) paramDecls.push(decls[i]);
+      if (pr.type === 'Identifier' && fnScope.names[pr.name] && paramDecls.indexOf(fnScope.names[pr.name]) < 0)
+        paramDecls.push(fnScope.names[pr.name]);
+    });
+    if (node.id && node.id.name) fnParams[node.id.name] = paramDecls;
+    node.params.forEach(function (pr) {
+      if (pr.type === 'AssignmentPattern') walk(pr.right, fnScope, {});
+    });
+    if (node.body) walk(node.body, fnScope, {});
+    return paramDecls;
+  }
+  function walk(node, scope, ctx) {
+    if (!node || typeof node.type !== 'string') return;
+    switch (node.type) {
+      case 'Program':
+        node.body.forEach(function (st) { walk(st, scope, {}); });
+        return;
+      case 'FunctionDeclaration':
+        if (node.id) {
+          var fd = declare(scope, node.id.name, 'func', null);
+          if (fd) fd.type = 'function';
+        }
+        walkFunction(node, scope);
+        return;
+      case 'FunctionExpression':
+      case 'ArrowFunctionExpression':
+        walkFunction(node, scope);
+        return;
+      case 'BlockStatement': {
+        var bs = newScope(scope, scope.fnId);
+        node.body.forEach(function (st) { walk(st, bs, {}); });
+        return;
+      }
+      case 'StaticBlock': {
+        var ss = newScope(scope, scope.fnId);
+        node.body.forEach(function (st) { walk(st, ss, {}); });
+        return;
+      }
+      case 'CatchClause': {
+        var cs = newScope(scope, scope.fnId);
+        if (node.param) declarePattern(cs, node.param, 'local', null);
+        walk(node.body, cs, {});
+        return;
+      }
+      case 'VariableDeclaration':
+        node.declarations.forEach(function (d) {
+          var kind = scope === globalScope ? 'global' : 'local';
+          declarePattern(scope, d.id, kind, d.init);
+          if (d.init) {
+            if (/Function/.test(d.init.type) && d.id.type === 'Identifier') {
+              var pd = walkFunction(d.init, scope);
+              fnParams[d.id.name] = pd;
+            } else walk(d.init, scope, {});
+          }
+        });
+        return;
+      case 'ClassDeclaration':
+      case 'ClassExpression': {
+        if (node.id) declare(scope, node.id.name, 'class', null);
+        var cls = newScope(scope, scope.fnId);
+        if (node.id) declare(cls, node.id.name, 'class', null);
+        if (node.superClass) walk(node.superClass, scope, {});
+        (node.body.body || []).forEach(function (el) {
+          if (el.computed) walk(el.key, cls, {});
+          if (el.value) walk(el.value, cls, {});
+          if (el.type === 'StaticBlock') walk(el, cls, {});
+        });
+        return;
+      }
+      case 'ImportDeclaration':
+        node.specifiers.forEach(function (sp) { declare(globalScope, sp.local.name, 'global', null); });
+        return;
+      case 'MemberExpression': {
+        var prop = null, key = null;
+        if (!node.computed && node.property.type === 'Identifier') prop = node.property.name;
+        else if (node.computed && node.property.type === 'Literal') key = node.property.value;
+        if (node.object.type === 'Identifier') {
+          recordUse(node.object, scope, {
+            prop: prop, key: key,
+            method: ctx.call ? prop : null
+          });
+        } else walk(node.object, scope, {});
+        if (node.computed && node.property.type !== 'Literal') walk(node.property, scope, {});
+        return;
+      }
+      case 'CallExpression':
+      case 'NewExpression': {
+        if (node.callee.type === 'Identifier') {
+          recordUse(node.callee, scope, { call: true });
+          calls.push({ name: node.callee.name, args: node.arguments, scope: scope });
+        } else walk(node.callee, scope, { call: true });
+        node.arguments.forEach(function (a) { walk(a, scope, {}); });
+        return;
+      }
+      case 'AssignmentExpression': {
+        if (node.left.type === 'Identifier') {
+          recordUse(node.left, scope, { assign: true });
+          var d0 = resolve(scope, node.left.name);
+          if (d0) applyInit(d0, node.right);
+        } else if (node.left.type === 'MemberExpression') {
+          walk(node.left, scope, {});
+          if (node.left.object.type === 'Identifier' && !node.left.computed &&
+              node.left.property.type === 'Identifier') {
+            var d1 = resolve(scope, node.left.object.name);
+            if (d1) { d1.props[node.left.property.name] = 1; if (!d1.type) d1.type = 'object'; }
+          }
+        } else walkPatternAssign(node.left, scope);
+        walk(node.right, scope, {});
+        return;
+      }
+      case 'Identifier':
+        recordUse(node, scope, ctx || {});
+        return;
+      case 'Property':
+        if (node.computed) walk(node.key, scope, {});
+        walk(node.value, scope, {});
+        return;
+      case 'MethodDefinition':
+      case 'PropertyDefinition':
+        if (node.computed) walk(node.key, scope, {});
+        if (node.value) walk(node.value, scope, {});
+        return;
+      case 'LabeledStatement':
+        walk(node.body, scope, {});
+        return;
+      case 'BreakStatement': case 'ContinueStatement': case 'ThisExpression':
+      case 'Super': case 'Literal': case 'PrivateIdentifier': case 'TemplateElement':
+      case 'MetaProperty':
+        return;
+      case 'UnaryExpression':
+        if ((node.operator === 'typeof' || node.operator === 'delete') &&
+            node.argument.type === 'Identifier') return;
+        walk(node.argument, scope, {});
+        return;
+      default:
+        for (var k in node) {
+          if (k === 'loc' || k === 'range' || k === 'start' || k === 'end' || k === 'label') continue;
+          var v = node[k];
+          if (Array.isArray(v)) v.forEach(function (c) { if (c && typeof c.type === 'string') walk(c, scope, {}); });
+          else if (v && typeof v.type === 'string') walk(v, scope, {});
+        }
+        return;
+    }
+  }
+  walk(ast, globalScope, {});
+
+  // 呼び出し側の証拠: welcome(user) の user がオブジェクトなら、そのキーを引数側へ
+  calls.forEach(function (c) {
+    var params = fnParams[c.name];
+    if (!params) return;
+    c.args.forEach(function (arg, i) {
+      var pd = params[i];
+      if (!pd) return;
+      objKeys(arg).forEach(function (k) { pd.callKeys[k] = 1; });
+      var t = typeOf(arg);
+      if (t && !pd.type) pd.type = t;
+      if (arg.type === 'Identifier') {
+        var ad = resolve(c.scope, arg.name);
+        if (ad) {
+          Object.keys(ad.keys).forEach(function (k) { pd.callKeys[k] = 1; });
+          Object.keys(ad.props).forEach(function (k) { pd.callKeys[k] = 1; });
+          if (ad.type && !pd.type) pd.type = ad.type;
+        }
+      }
+    });
+  });
+
+  var extra = {};
+  (extraGlobals || []).forEach(function (g) { if (g) extra[g] = 1; });
+  var undef = {}; // name|fnId -> {name, uses, scope}
+  uses.forEach(function (u) {
+    var d = resolve(u.scope, u.name);
+    if (d) {
+      d.used++;
+      if (u.prop) d.props[u.prop] = 1;
+      if (u.key != null) d.keys[u.key] = 1;
+      return;
+    }
+    if (typeof GENGO_WEB_JS_GLOBALS !== 'undefined' && GENGO_WEB_JS_GLOBALS[u.name]) return;
+    if (extra[u.name]) return;
+    var gk = u.name + '|' + u.scope.fnId;
+    if (!undef[gk]) undef[gk] = { name: u.name, uses: [], scope: u.scope };
+    undef[gk].uses.push(u);
+  });
+
+  function spellingScore(name, cand) {
+    if (name.toLowerCase() === cand.toLowerCase()) return 70;
+    var dist = gengoWebLevenshtein(name, cand);
+    if (dist === 1 && Math.max(name.length, cand.length) >= 2) return 60;
+    // 隣り合う文字の入れ替え (totla -> total)
+    if (name.length === cand.length) {
+      for (var i = 0; i + 1 < name.length; i++) {
+        if (name.slice(0, i) + name[i + 1] + name[i] + name.slice(i + 2) === cand) return 60;
+      }
+    }
+    if (dist === 2 && Math.max(name.length, cand.length) >= 6) return 35;
+    if (name.length === 1 && cand.length > 1 && cand.charAt(0).toLowerCase() === name.toLowerCase()) return 25;
+    if (cand.indexOf(name) === 0 || name.indexOf(cand) === 0) return 25;
+    return 0;
+  }
+
+  var fixes = [], byName = {};
+  Object.keys(undef).forEach(function (gk) {
+    var g = undef[gk];
+    var visible = [], seenDecl = [];
+    for (var sc = g.scope; sc; sc = sc.parent) {
+      Object.keys(sc.names).forEach(function (nm) {
+        var d = sc.names[nm];
+        if (seenDecl.indexOf(d) < 0) { seenDecl.push(d); visible.push(d); }
+      });
+    }
+    var propsWanted = {}, keysWanted = {}, methodsWanted = {};
+    var wantsMember = false, wantsCall = false;
+    g.uses.forEach(function (u) {
+      if (u.prop) { propsWanted[u.prop] = 1; wantsMember = true; }
+      if (u.key != null) { keysWanted[u.key] = 1; wantsMember = true; }
+      if (u.method) methodsWanted[u.method] = 1;
+      if (u.call) wantsCall = true;
+    });
+    var scored = visible.map(function (d) {
+      var sameFn = d.scope.fnId === g.scope.fnId && g.scope.fnId !== 0;
+      var base = d.kind === 'param' ? (sameFn ? 65 : 40)
+        : d.kind === 'local' ? (sameFn ? 55 : 40)
+        : d.kind === 'global' ? 30 : 10;
+      var score = base, reasons = [];
+      var hit = 0;
+      Object.keys(propsWanted).forEach(function (p) {
+        if (d.props[p] || d.keys[p] || d.callKeys[p]) hit++;
+      });
+      Object.keys(keysWanted).forEach(function (k) {
+        if (d.keys[k] || d.callKeys[k] || d.props[k]) hit++;
+      });
+      if (hit) { score += Math.min(90, hit * 45); reasons.push('同じプロパティ／キーを使っています'); }
+      var mHit = 0;
+      Object.keys(methodsWanted).forEach(function (m) { if (d.props[m]) mHit++; });
+      if (mHit) { score += 45; reasons.push('同じメソッドを使っています'); }
+      if (wantsMember) {
+        if (d.type === 'object' || d.type === 'array' || d.type === 'string') score += 20;
+        else if (d.type === 'number' || d.type === 'boolean') score -= 60;
+      }
+      if (wantsCall) {
+        if (d.kind === 'func' || d.type === 'function') score += 40;
+        else if (d.type && d.type !== 'function') score -= 40;
+      }
+      var sp = spellingScore(g.name, d.name);
+      if (sp) { score += sp; reasons.push('名前のつづりが似ています'); }
+      if ((d.kind === 'param' || d.kind === 'local') && d.used === 0) {
+        score += 15; reasons.push('まだ使われていない' + (d.kind === 'param' ? '引数' : '変数') + 'です');
+      }
+      return { decl: d, score: score, reasons: reasons };
+    }).sort(function (a, b) { return b.score - a.score; });
+    if (!scored.length) return;
+    var best = scored[0], second = scored[1] ? scored[1].score : 0;
+    if (best.score >= 90 && best.score - second >= 25) {
+      var kindLabel = best.decl.kind === 'param' ? '引数'
+        : best.decl.kind === 'func' ? '関数'
+        : best.decl.kind === 'class' ? 'クラス' : '変数';
+      var fix = {
+        name: g.name, candidate: best.decl.name, kindLabel: kindLabel,
+        uses: g.uses, reasons: best.reasons, score: best.score
+      };
+      fixes.push(fix);
+      if (!byName[g.name]) byName[g.name] = fix;
+    }
+  });
+  return { fixes: fixes, byName: byName };
+}
+
+function gengoJsMixupFix(code, extraGlobals, lineOffset) {
+  var ac = (typeof window !== 'undefined' && window.acorn) ||
+           (typeof acorn !== 'undefined' ? acorn : null);
+  if (!ac || /\b(with|eval)\s*\(/.test(code)) return { code: code, log: [] };
+  var ast = null;
+  try { ast = ac.parse(code, { ecmaVersion: 'latest', sourceType: 'script', locations: true }); } catch (e) {}
+  if (!ast) {
+    try { ast = ac.parse(code, { ecmaVersion: 'latest', sourceType: 'module', locations: true }); } catch (e2) {}
+  }
+  if (!ast) return { code: code, log: [] };
+  var res;
+  try { res = gengoJsMixupAnalyze(ast, extraGlobals || []); } catch (e3) { return { code: code, log: [] }; }
+  if (!res.fixes.length) return { code: code, log: [] };
+  var edits = [];
+  res.fixes.forEach(function (f) {
+    f.uses.forEach(function (u) { edits.push({ start: u.start, end: u.end, name: f.name, cand: f.candidate, line: u.line }); });
+  });
+  edits.sort(function (a, b) { return b.start - a.start; });
+  var out = code, applied = {};
+  edits.forEach(function (ed) {
+    if (out.slice(ed.start, ed.end) !== ed.name) return;
+    out = out.slice(0, ed.start) + ed.cand + out.slice(ed.end);
+    if (!applied[ed.name]) applied[ed.name] = { cand: ed.cand, count: 0, line: ed.line };
+    applied[ed.name].count++;
+    applied[ed.name].line = Math.min(applied[ed.name].line, ed.line);
+  });
+  var log = [];
+  res.fixes.forEach(function (f) {
+    var a = applied[f.name];
+    if (a) log.push((a.line + (lineOffset || 0)) + '行目：「' + f.name + '」を' + f.kindLabel + '「' + f.candidate +
+      '」の取り違えとして直しました（' + a.count + 'か所）');
+  });
+  return { code: out, log: log };
+}
+
 function gengoWebUndefinedIssues(ast, startLine, extraGlobals) {
   var declared = [];
   function newScope(parent) { return { parent: parent || null, names: Object.create(null) }; }
@@ -1113,8 +1526,21 @@ function gengoWebUndefinedIssues(ast, startLine, extraGlobals) {
     }
   }
   walk(ast, globalScope);
+  var mixup = null;
+  try { mixup = gengoJsMixupAnalyze(ast, extraGlobals || []); } catch (e) { mixup = null; }
   return refOrder.slice(0, 20).map(function (name) {
     var r = refs[name];
+    var fix = mixup && mixup.byName[name];
+    if (fix && !r.assign) {
+      return {
+        line: r.line, level: 'warn', kind: 'js',
+        title: '「' + name + '」という名前は定義されていません（「' + fix.candidate + '」の取り違え？）',
+        hint: 'この場所では' + fix.kindLabel + '「' + fix.candidate + '」を使うつもりだったのではないでしょうか（' +
+          (fix.reasons.length ? fix.reasons.join('、') : '使い方から判断しました') +
+          '）。「🪄 自動訂正」で「' + name + '」を「' + fix.candidate + '」に直せます。' +
+          '別の名前のつもりだった場合は、宣言（let・const・var・function）があるか確認してください。'
+      };
+    }
     var sug = null;
     declared.forEach(function (d) {
       if (sug || d === name) return;
@@ -1391,7 +1817,7 @@ function gengoWebJsParses(code) {
   return true;
 }
 
-function gengoWebFixJsText(text) {
+function gengoWebFixJsText(text, extraGlobals, lineOffset) {
   var masked = gengoWebMaskJs(text).masked;
   var out = '', count = 0;
   for (var i = 0; i < text.length; i++) {
@@ -1399,7 +1825,12 @@ function gengoWebFixJsText(text) {
     if (masked.charAt(i) === c && gengoWebIsBadFw(c, false)) { out += gengoWebFwToHalf(c); count++; }
     else out += c;
   }
-  return { code: out, count: count };
+  var log = [];
+  try {
+    var mf = gengoJsMixupFix(out, extraGlobals, lineOffset);
+    if (mf.code !== out) { out = mf.code; log = mf.log; }
+  } catch (e) {}
+  return { code: out, count: count, log: log };
 }
 function gengoWebFixCssText(text) {
   var masked = gengoWebMaskCss(text, [], 1);
@@ -1419,7 +1850,7 @@ function gengoWebFixInner(code) {
   }
   if (split.kind === 'js') {
     var rj = gengoWebFixJsText(code);
-    var logj = rj.count ? ['全角の記号を半角に直しました（' + rj.count + '件）'] : [];
+    var logj = (rj.count ? ['全角の記号を半角に直しました（' + rj.count + '件）'] : []).concat(rj.log || []);
     if (typeof gengoFuncConstraintFix === 'function') {
       var fj = gengoFuncConstraintFix(rj.code, 'javascript');
       if (fj.code !== rj.code) { rj = { code: fj.code, count: rj.count }; logj = logj.concat(fj.log); }
@@ -1430,6 +1861,23 @@ function gengoWebFixInner(code) {
   var count = 0;
   var extraLog = [];
   var out = '';
+  // 他の<script>のトップレベル宣言と id 名は共有されるので、
+  // 未定義の取り違え判定で誤って直さないよう先に集める（チェック側と同じ扱い）
+  var sharedNames = [];
+  try {
+    var noScript2 = gengoWebMaskHtmlComments(code)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, function (all) {
+        return all.replace(/[^\n]/g, ' ');
+      });
+    var idRe2 = /\b(?:id|name)\s*=\s*"([^"]*)"|\b(?:id|name)\s*=\s*'([^']*)'/gi, idm2;
+    while ((idm2 = idRe2.exec(noScript2))) {
+      var idv2 = idm2[1] || idm2[2] || '';
+      if (/^[A-Za-z_$][\w$]*$/.test(idv2)) sharedNames.push(idv2);
+    }
+    (split.jsBlocks || []).forEach(function (b) {
+      sharedNames = sharedNames.concat(gengoWebTopNames(b.code));
+    });
+  } catch (e) {}
   var n = code.length, i = 0;
   var lower = code.toLowerCase();
   var CMT_OPEN = '<' + '!--', CMT_CLOSE = '--' + '>';
@@ -1484,7 +1932,8 @@ function gengoWebFixInner(code) {
         var tp = /type\s*=\s*"([^"]*)"|type\s*=\s*'([^']*)'/i.exec(tagAll);
         var tv = tp ? (tp[1] || tp[2] || '') : '';
         if (!tv || /^(module|text\/javascript|application\/javascript|text\/ecmascript|application\/ecmascript|text\/jscript)$/i.test(tv)) {
-          var rj2 = gengoWebFixJsText(content); count += rj2.count;
+          var rj2 = gengoWebFixJsText(content, sharedNames, code.slice(0, i).split('\n').length - 1); count += rj2.count;
+          if (rj2.log && rj2.log.length) extraLog = extraLog.concat(rj2.log);
           if (typeof gengoFuncConstraintFix === 'function') {
             var fj2 = gengoFuncConstraintFix(rj2.code, 'javascript');
             if (fj2.code !== rj2.code) { rj2 = { code: fj2.code, count: rj2.count }; extraLog = extraLog.concat(fj2.log); }
@@ -8467,13 +8916,13 @@ function gengoWebRunJs() {
       var w = GENGO_WEB_COMPLETION_DATA[i][0];
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p && !seen[w]) { seen[w] = 1; out.push(GENGO_WEB_COMPLETION_DATA[i]); }
     }
-    out.sort(function (a, b) { var x = a[0].toLowerCase(), y = b[0].toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+    out.sort(window.gengoCompletionSort);
     // 最近使った単語を先頭に（1文字目から出る）
     var recent = (typeof window.gengoRecentWordItems === 'function') ? window.gengoRecentWordItems(prefix) : [];
     var seenW = {};
     recent.forEach(function (it) { seenW[it[0]] = 1; });
     out = recent.concat(out.filter(function (it) { return !seenW[it[0]]; }));
-    return out.slice(0, 12);
+    return out.slice(0, 30);
   }
   function markSel() {
     var rows = listEl.children;
@@ -8551,8 +9000,8 @@ function gengoWebRunJs() {
         }
       }
     });
-    out.sort(function (a, b) { return a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1; });
-    return out.slice(0, 12);
+    out.sort(window.gengoCompletionSort);
+    return out.slice(0, 30);
   }
   function refresh() {
     if (window.__gengoMode !== 'web') return;
@@ -8565,6 +9014,10 @@ function gengoWebRunJs() {
     if (editor.value[cw.start - 1] === '.') {
       var recv = (editor.value.slice(0, cw.start - 1).match(/[A-Za-z_$][A-Za-z0-9_$.]*$/) || [''])[0];
       current = memberMatches(cw.word, recv);
+    } else if (editor.value[cw.start - 1] === '<' ||
+               (editor.value[cw.start - 1] === '/' && editor.value[cw.start - 2] === '<')) {
+      // 「<」の後ろはタグ名だけを出す
+      current = matches(cw.word).filter(function (it) { return it[1] === 'タグ' || it[1] === '最近'; });
     } else {
       current = matches(cw.word);
     }

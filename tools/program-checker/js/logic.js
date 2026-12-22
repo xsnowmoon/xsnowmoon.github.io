@@ -178,6 +178,853 @@ function caseNameFixes(code) {
   return fixes;
 }
 
+
+// ---- Undefined-name mix-up check + safe auto-correct ----
+// A name that is defined nowhere (n in f'...{n["name"]}...' inside
+// def welcome(u):) used to get no suggestion at all: spelling similarity
+// between "n" and "u" is zero, and the f-string interior was masked as
+// plain string text, so even a suggested rename could not be applied
+// there. This analyser (1) scans f-string replacement fields as code,
+// (2) collects defined names per scope, and (3) for a name defined
+// nowhere, looks at how it is used (subscript key, attribute, method,
+// call, plain) and how each in-scope candidate is used elsewhere
+// (subscripted with string keys, dict literal / call-site dict keys,
+// same attribute/method, assigned type, spelling, unused parameter).
+// It only auto-corrects when one candidate wins clearly; ambiguous
+// cases are explained without rewriting. Strings, comments and
+// f-string literal text are never rewritten.
+const PY_UNDEF_BUILTINS = new Set(('print input len range str int float bool list dict set tuple type sum min max abs round sorted enumerate zip open reversed any all map filter isinstance issubclass super object property staticmethod classmethod getattr setattr hasattr delattr vars dir format chr ord hex oct bin pow divmod iter next bytes bytearray memoryview complex frozenset repr id hash callable compile eval exec globals locals help slice ascii breakpoint aiter anext __import__ True False None NotImplemented Ellipsis __debug__ quit exit copyright credits license BaseException BaseExceptionGroup GeneratorExit KeyboardInterrupt SystemExit ArithmeticError FloatingPointError OverflowError AssertionError BufferError EOFError ExceptionGroup LookupError MemoryError UnboundLocalError BlockingIOError ChildProcessError ConnectionError BrokenPipeError ConnectionAbortedError ConnectionRefusedError ConnectionResetError FileExistsError InterruptedError IsADirectoryError NotADirectoryError ProcessLookupError ReferenceError NotImplementedError PythonFinalizationError StopAsyncIteration TabError SystemError UnicodeDecodeError UnicodeEncodeError UnicodeTranslateError Warning BytesWarning DeprecationWarning EncodingWarning FutureWarning ImportWarning PendingDeprecationWarning ResourceWarning RuntimeWarning SyntaxWarning UnicodeWarning UserWarning EnvironmentError IOError WindowsError Exception ZeroDivisionError AttributeError ImportError ModuleNotFoundError IndexError KeyError NameError OSError FileNotFoundError PermissionError TimeoutError RuntimeError RecursionError StopIteration SyntaxError IndentationError TypeError ValueError UnicodeError frozendict sentinel api_get save_file save_pdf save_pdf_html save_text save_csv save_excel save_word __name__ __file__ __doc__ __package__ __loader__ __spec__ __builtins__ __class__ __classcell__').split(' '));
+const PY_UNDEF_KEYWORDS = new Set(['if', 'elif', 'else', 'for', 'while', 'def', 'class', 'return', 'import', 'from', 'as', 'with', 'try', 'except', 'finally', 'pass', 'break', 'continue', 'raise', 'lambda', 'and', 'or', 'not', 'in', 'is', 'global', 'nonlocal', 'assert', 'del', 'yield', 'await', 'async']);
+
+// Mask where true = real code. Unlike codeMask, f-string replacement
+// fields ({ ... }) count as code; the literal text, quotes, comments
+// and format specs stay masked. Also returns string literals found.
+function pyScanCode(code) {
+  const mask = new Array(code.length).fill(true);
+  const strings = [];
+  const stack = []; // {t:'comment'} | {t:'str',...} | {t:'field',depth,format,triple}
+  let i = 0;
+  const stringStartAt = (pos) => {
+    const prev = pos > 0 ? code[pos - 1] : '';
+    if (/[A-Za-z0-9_]/.test(prev)) return null;
+    const m = /^([A-Za-z]{0,2})('''|"""|'|")/.exec(code.slice(pos, pos + 5));
+    if (!m) return null;
+    const prefix = m[1].toLowerCase();
+    if (prefix && !/^(r|b|f|u|rb|br|rf|fr)$/.test(prefix)) return null;
+    return { prefix, quote: m[2], prefixLen: m[1].length };
+  };
+  while (i < code.length) {
+    const top = stack[stack.length - 1];
+    const c = code[i];
+    if (top && top.t === 'comment') {
+      if (c === '\n') { stack.pop(); i++; }
+      else { mask[i] = false; i++; }
+      continue;
+    }
+    if (top && top.t === 'str') {
+      mask[i] = false;
+      if (!top.raw && c === '\\') {
+        if (i + 1 < code.length) mask[i + 1] = false;
+        i += 2; continue;
+      }
+      if (top.f && c === '{') {
+        if (code[i + 1] === '{') { mask[i + 1] = false; i += 2; continue; }
+        stack.push({ t: 'field', depth: 0, format: false, triple: top.quote.length === 3 });
+        i++; continue;
+      }
+      if (top.f && c === '}' && code[i + 1] === '}') { mask[i + 1] = false; i += 2; continue; }
+      if (code.startsWith(top.quote, i)) {
+        for (let k = 0; k < top.quote.length; k++) mask[i + k] = false;
+        strings.push({ start: top.start, end: i + top.quote.length, prefix: top.prefix, quote: top.quote, contentStart: top.contentStart, contentEnd: i, content: code.slice(top.contentStart, i) });
+        stack.pop();
+        i += top.quote.length; continue;
+      }
+      if (c === '\n' && top.quote.length === 1) {
+        strings.push({ start: top.start, end: i, prefix: top.prefix, quote: top.quote, contentStart: top.contentStart, contentEnd: i, content: code.slice(top.contentStart, i) });
+        stack.pop();
+        continue; // reprocess newline as code
+      }
+      i++; continue;
+    }
+    if (top && top.t === 'field' && top.format) {
+      mask[i] = false;
+      if (c === '{') {
+        stack.push({ t: 'field', depth: 0, format: false, triple: top.triple });
+        i++; continue;
+      }
+      if (c === '}') { stack.pop(); i++; continue; }
+      i++; continue;
+    }
+    // code, or f-string field expression
+    if (c === '#') {
+      if (top && top.t === 'field' && !top.triple) { i++; continue; }
+      mask[i] = false;
+      stack.push({ t: 'comment' });
+      i++; continue;
+    }
+    const ss = stringStartAt(i);
+    if (ss) {
+      const qStart = i + ss.prefixLen;
+      for (let k = i; k < qStart + ss.quote.length; k++) mask[k] = false;
+      stack.push({ t: 'str', quote: ss.quote, raw: ss.prefix.includes('r'), f: ss.prefix.includes('f'), prefix: ss.prefix, start: i, contentStart: qStart + ss.quote.length });
+      i = qStart + ss.quote.length;
+      continue;
+    }
+    if (top && top.t === 'field') {
+      if (c === '{' || c === '(' || c === '[') { top.depth++; i++; continue; }
+      if (c === '}' && top.depth === 0) { mask[i] = false; stack.pop(); i++; continue; }
+      if (c === '}' || c === ')' || c === ']') { if (top.depth > 0) top.depth--; i++; continue; }
+      if (top.depth === 0 && c === ':' && code[i + 1] !== '=') {
+        mask[i] = false; top.format = true; i++; continue;
+      }
+      if (top.depth === 0 && c === '!' && /[rsa]/.test(code[i + 1] || '') &&
+          (code[i + 2] === ':' || code[i + 2] === '}')) {
+        mask[i] = false; mask[i + 1] = false; i += 2; continue;
+      }
+      if (top.depth === 0 && c === '=' && (code[i + 1] === '}' || code[i + 1] === ':')) {
+        mask[i] = false; i++; continue; // f'{x=}' debug marker
+      }
+      i++; continue;
+    }
+    i++;
+  }
+  // unterminated string at EOF
+  for (const fr of stack) {
+    if (fr.t === 'str') strings.push({ start: fr.start, end: code.length, prefix: fr.prefix, quote: fr.quote, contentStart: fr.contentStart, contentEnd: code.length, content: code.slice(fr.contentStart) });
+  }
+  const masked = code.split('').map((ch, idx) => (mask[idx] || ch === '\n') ? ch : ' ').join('');
+  return { mask, masked, strings };
+}
+
+function pyEditDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp = [];
+  for (let i = 0; i <= a.length; i++) dp.push([i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function pyUndefinedAnalyze(code) {
+  const issues = [], fixes = [];
+  if (!code || !code.trim()) return { issues, fixes };
+  const scan = pyScanCode(code);
+  const masked = scan.masked;
+  const lines = code.split('\n');
+  const mlines = masked.split('\n');
+  const offsets = lineStartOffsets(code);
+  const lineOf = (pos) => {
+    let lo = 0, hi = offsets.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (offsets[mid] <= pos) lo = mid; else hi = mid - 1; }
+    return lo; // 0-based
+  };
+  const indentOf = (idx) => {
+    const m = /^[ \t]*/.exec(mlines[idx] || '');
+    return m ? m[0].replace(/\t/g, '    ').length : 0;
+  };
+  const isBlank = (idx) => !(mlines[idx] || '').trim();
+
+  // Dynamic name creation makes "defined nowhere" unreliable: stay silent.
+  if (/^\s*from\s+[\w.]+\s+import\s+\*/m.test(masked)) return { issues, fixes };
+  if (/\b(exec|eval)\s*\(/.test(masked) || /\b(globals|locals|vars)\s*\(\s*\)\s*\[/.test(masked)) return { issues, fixes };
+  if (/^\s*def\s+__getattr__\s*\(/m.test(masked)) return { issues, fixes };
+  const futureAnnotations = /^\s*from\s+__future__\s+import\s+.*\bannotations\b/m.test(masked);
+
+  // ---- scopes (def / class) ----
+  const scopes = []; // {id,kind,name,indent,defLine,endLine,params:[{name,pos}],parent}
+  const defTokenPos = new Set();
+  const annotationSpans = [];
+  const splitTopLevel = (text, basePos) => {
+    const parts = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) depth--;
+      else if (ch === ',' && depth === 0) { parts.push({ text: text.slice(start, i), pos: basePos + start }); start = i + 1; }
+    }
+    parts.push({ text: text.slice(start), pos: basePos + start });
+    return parts;
+  };
+  const matchingClose = (openPos) => {
+    const open = masked[openPos];
+    const close = { '(': ')', '[': ']', '{': '}' }[open];
+    let depth = 0;
+    for (let i = openPos; i < masked.length; i++) {
+      if (masked[i] === open) depth++;
+      else if (masked[i] === close) { depth--; if (depth === 0) return i; }
+    }
+    return masked.length - 1;
+  };
+  mlines.forEach((ml, idx) => {
+    const m = /^(\s*)(?:async\s+)?(def|class)\s+([A-Za-z_]\w*)/.exec(ml);
+    if (!m) return;
+    const namePos = offsets[idx] + m[0].length - m[3].length;
+    defTokenPos.add(namePos);
+    const sc = { id: scopes.length + 1, kind: m[2] === 'def' ? 'function' : 'class', name: m[3], indent: indentOf(idx), defLine: idx, endLine: lines.length - 1, params: [], parent: null };
+    const parenIdx = ml.indexOf('(', m[0].length);
+    if (parenIdx >= 0) {
+      const openPos = offsets[idx] + parenIdx;
+      const closePos = matchingClose(openPos);
+      const inner = masked.slice(openPos + 1, closePos);
+      if (sc.kind === 'function') {
+        for (const part of splitTopLevel(inner, openPos + 1)) {
+          const pm = /^(\s*)(\*{0,2})([A-Za-z_]\w*)/.exec(part.text);
+          if (!pm) continue;
+          const pPos = part.pos + pm[1].length + pm[2].length;
+          defTokenPos.add(pPos);
+          sc.params.push({ name: pm[3], pos: pPos, star: pm[2] });
+          const colonAt = part.text.indexOf(':', pm[0].length);
+          if (colonAt >= 0) {
+            const eqAt = part.text.indexOf('=', colonAt);
+            annotationSpans.push([part.pos + colonAt + 1, part.pos + (eqAt >= 0 ? eqAt : part.text.length)]);
+          }
+        }
+        const after = masked.slice(closePos + 1, closePos + 200);
+        const arrow = /^\s*->/.exec(after);
+        if (arrow) {
+          let end = closePos + 1 + arrow[0].length, depth = 0;
+          while (end < masked.length) {
+            const ch = masked[end];
+            if ('([{'.includes(ch)) depth++;
+            else if (')]}'.includes(ch)) depth--;
+            else if (ch === ':' && depth === 0) break;
+            else if (ch === '\n' && depth === 0) break;
+            end++;
+          }
+          annotationSpans.push([closePos + 1 + arrow[0].length, end]);
+        }
+      }
+    }
+    for (let j = idx + 1; j < lines.length; j++) {
+      if (isBlank(j)) continue;
+      if (indentOf(j) <= sc.indent) { sc.endLine = j - 1; break; }
+    }
+    scopes.push(sc);
+  });
+  for (const sc of scopes) {
+    let best = null;
+    for (const other of scopes) {
+      if (other === sc) continue;
+      if (other.defLine < sc.defLine && sc.defLine <= other.endLine && other.indent < sc.indent) {
+        if (!best || other.indent > best.indent) best = other;
+      }
+    }
+    sc.parent = best;
+  }
+  const enclosingScopes = (lineIdx) => scopes
+    .filter(sc => sc.defLine <= lineIdx && lineIdx <= sc.endLine && (lineIdx > sc.defLine || indentOf(lineIdx) >= sc.indent))
+    .sort((a, b) => b.indent - a.indent || b.defLine - a.defLine);
+  const innermostFunction = (lineIdx) => enclosingScopes(lineIdx).find(sc => sc.kind === 'function') || null;
+
+  // global / nonlocal declarations per function
+  const globalDecls = new Map(); // scopeId -> Set
+  mlines.forEach((ml, idx) => {
+    const m = /^\s*(global|nonlocal)\s+(.+)$/.exec(ml);
+    if (!m) return;
+    const fn = innermostFunction(idx);
+    if (!fn) return;
+    if (!globalDecls.has(fn.id)) globalDecls.set(fn.id, new Set());
+    m[2].split(',').forEach(n => { const t = n.trim(); if (/^[A-Za-z_]\w*$/.test(t)) globalDecls.get(fn.id).add(t); });
+  });
+
+  // ---- defined names ----
+  const definedAnywhere = new Set();
+  const scopeDefined = new Map(); // scopeId(0=global) -> Map name->{kind,line,scope}
+  const assignedInfo = new Map(); // scopeId|name -> {types:Set, dictKeys:Set}
+  const lineLocalDefs = new Map(); // lineIdx -> Set (lambda params)
+  const importLines = new Set();
+  const caseLines = new Set();
+  const matchLines = new Set();
+  mlines.forEach((ml, idx) => { if (/^\s*match\b.*:\s*$/.test(ml)) matchLines.add(idx); });
+  const addDefined = (scopeId, name, kind, lineIdx) => {
+    if (!name || PY_UNDEF_KEYWORDS.has(name)) return;
+    definedAnywhere.add(name);
+    if (!scopeDefined.has(scopeId)) scopeDefined.set(scopeId, new Map());
+    const map = scopeDefined.get(scopeId);
+    if (!map.has(name)) map.set(name, { name, kind, line: lineIdx, scopeId });
+    else if (kind === 'param') map.get(name).kind = 'param';
+  };
+  const scopeIdForDef = (lineIdx, name) => {
+    const enc = enclosingScopes(lineIdx);
+    const fn = enc.find(sc => sc.kind === 'function');
+    if (fn) {
+      if (name && globalDecls.has(fn.id) && globalDecls.get(fn.id).has(name)) return 0;
+      return fn.id;
+    }
+    const cls = enc.find(sc => sc.kind === 'class');
+    if (cls && lineIdx > cls.defLine) return cls.id;
+    return 0;
+  };
+  const dictKeysInLiteral = (openPos) => {
+    const keys = new Set();
+    const closePos = matchingClose(openPos);
+    for (const st of scan.strings) {
+      if (st.start <= openPos || st.start >= closePos) continue;
+      if (st.prefix.includes('f') || st.prefix.includes('b')) continue;
+      // only top level of the literal
+      let depth = 0;
+      for (let i = openPos; i < st.start; i++) {
+        if ('([{'.includes(masked[i])) depth++;
+        else if (')]}'.includes(masked[i])) depth--;
+      }
+      if (depth !== 1) continue;
+      let j = st.end;
+      while (j < masked.length && /\s/.test(masked[j])) j++;
+      if (masked[j] === ':') keys.add(st.content);
+    }
+    return keys;
+  };
+  const rhsInfo = (rhsPos) => {
+    // type + dict keys from an assignment RHS starting at rhsPos (masked coords)
+    let p = rhsPos;
+    while (p < code.length && /[ \t]/.test(code[p])) p++;
+    const info = { types: new Set(), dictKeys: new Set() };
+    const restMasked = masked.slice(p, p + 60);
+    const restRaw = code.slice(p, p + 60);
+    if (masked[p] === '{') {
+      const closePos = matchingClose(p);
+      const inner = masked.slice(p + 1, closePos);
+      const keys = dictKeysInLiteral(p);
+      keys.forEach(k => info.dictKeys.add(k));
+      if (keys.size || !inner.trim() || /^\s*\*\*/.test(inner)) info.types.add('dict');
+      else info.types.add('set');
+    } else if (masked[p] === '[') info.types.add('list');
+    else if (masked[p] === '(') info.types.add('tuple');
+    else if (/^([A-Za-z]{0,2})('''|"""|'|")/.test(restRaw) && !/^[A-Za-z_]\w*\s*\(/.test(restMasked)) info.types.add('str');
+    else {
+      const callM = /^([A-Za-z_]\w*)\s*\(/.exec(restMasked);
+      if (callM) {
+        const fn = callM[1];
+        if (fn === 'input' || fn === 'str') info.types.add('str');
+        else if (fn === 'int' || fn === 'float' || fn === 'len' || fn === 'sum' || fn === 'abs' || fn === 'round') info.types.add('num');
+        else if (fn === 'dict') {
+          info.types.add('dict');
+          const openPos = p + restMasked.indexOf('(');
+          const closePos = matchingClose(openPos);
+          const inner = masked.slice(openPos + 1, closePos);
+          for (const part of splitTopLevel(inner, openPos + 1)) {
+            const km = /^\s*([A-Za-z_]\w*)\s*=(?!=)/.exec(part.text);
+            if (km) info.dictKeys.add(km[1]);
+          }
+        }
+        else if (fn === 'list') info.types.add('list');
+        else if (fn === 'set' || fn === 'frozenset') info.types.add('set');
+        else if (fn === 'tuple') info.types.add('tuple');
+        else if (fn === 'bool') info.types.add('bool');
+      } else if (/^-?\d/.test(restMasked)) info.types.add('num');
+      else if (/^lambda\b/.test(restMasked)) info.types.add('callable');
+      else if (/^(True|False)\b/.test(restMasked)) info.types.add('bool');
+    }
+    return info;
+  };
+  const recordAssigned = (scopeId, name, rhsPos) => {
+    const key = scopeId + '|' + name;
+    if (!assignedInfo.has(key)) assignedInfo.set(key, { types: new Set(), dictKeys: new Set() });
+    const dst = assignedInfo.get(key);
+    const src = rhsInfo(rhsPos);
+    src.types.forEach(t => dst.types.add(t));
+    src.dictKeys.forEach(k => dst.dictKeys.add(k));
+  };
+  const addTargetNames = (segment, segPos, lineIdx, kind) => {
+    const re = /[A-Za-z_]\w*/g;
+    let m;
+    const added = [];
+    while ((m = re.exec(segment))) {
+      const name = m[0];
+      if (PY_UNDEF_KEYWORDS.has(name)) continue;
+      const after = segment.slice(m.index + name.length);
+      if (/^\s*[[.]/.test(after)) continue; // subscript/attribute base is a use
+      const pos = segPos + m.index;
+      defTokenPos.add(pos);
+      addDefined(scopeIdForDef(lineIdx, name), name, kind || 'local', lineIdx);
+      added.push({ name, pos });
+    }
+    return added;
+  };
+
+  // scopes themselves + params
+  for (const sc of scopes) {
+    const parentId = sc.parent ? sc.parent.id : 0;
+    // a def/class inside a class body belongs to the class; inside a
+    // function to that function; the name token was already marked.
+    addDefined(sc.defLine === 0 || !sc.parent ? 0 : parentId, sc.name, sc.kind, sc.defLine);
+    if (sc.kind === 'function') {
+      for (const p of sc.params) addDefined(sc.id, p.name, 'param', sc.defLine);
+    }
+  }
+
+  mlines.forEach((ml, idx) => {
+    const base = offsets[idx];
+    let m;
+    // import (incl. parenthesised continuation)
+    if (/^\s*(import|from)\b/.test(ml)) {
+      let end = idx;
+      let depth = 0;
+      for (let j = idx; j < lines.length; j++) {
+        for (const ch of mlines[j]) { if (ch === '(') depth++; else if (ch === ')') depth--; }
+        end = j;
+        if (depth <= 0) break;
+      }
+      for (let j = idx; j <= end; j++) importLines.add(j);
+      const text = mlines.slice(idx, end + 1).join('\n');
+      if ((m = /^\s*import\s+(.+)$/s.exec(text))) {
+        m[1].split(',').forEach(part => {
+          const mm = part.trim().match(/^([\w.]+)(?:\s+as\s+([A-Za-z_]\w*))?/);
+          if (mm) addDefined(scopeIdForDef(idx, mm[2] || mm[1].split('.')[0]), mm[2] || mm[1].split('.')[0], 'import', idx);
+        });
+      } else if ((m = /^\s*from\s+[\w.]+\s+import\s+(.+)$/s.exec(text))) {
+        m[1].replace(/[()]/g, '').split(',').forEach(part => {
+          const mm = part.trim().match(/^([A-Za-z_]\w*)(?:\s+as\s+([A-Za-z_]\w*))?/);
+          if (mm && mm[1] !== '*') addDefined(scopeIdForDef(idx, mm[2] || mm[1]), mm[2] || mm[1], 'import', idx);
+        });
+      }
+      return;
+    }
+    if (/^\s*case\b/.test(ml) && enclosingScopes(idx).length === 0 || /^\s*case\b.*:\s*$/.test(ml)) {
+      // match/case capture patterns bind names; stay conservative and
+      // treat every name on the line as defined somewhere.
+      if (/^\s*case\b/.test(ml)) {
+        caseLines.add(idx);
+        const re = /[A-Za-z_]\w*/g;
+        let nm;
+        while ((nm = re.exec(ml))) if (!PY_UNDEF_KEYWORDS.has(nm[0]) && nm[0] !== 'case') definedAnywhere.add(nm[0]);
+      }
+    }
+    // walrus
+    {
+      const re = /([A-Za-z_]\w*)\s*:=/g;
+      while ((m = re.exec(ml))) {
+        defTokenPos.add(base + m.index);
+        addDefined(scopeIdForDef(idx, m[1]), m[1], 'local', idx);
+      }
+    }
+    // for targets (statement + comprehension)
+    {
+      const re = /\b(?:async\s+)?for\s+(\(?\s*[A-Za-z_][\w\s,()\[\]*]*?)\s+in\b/g;
+      while ((m = re.exec(ml))) {
+        const segPos = base + m.index + m[0].indexOf(m[1]);
+        addTargetNames(m[1], segPos, idx, 'local');
+      }
+    }
+    // with / except ... as name
+    {
+      const re = /\bas\s+([A-Za-z_]\w*)/g;
+      while ((m = re.exec(ml))) {
+        defTokenPos.add(base + m.index + m[0].length - m[1].length);
+        addDefined(scopeIdForDef(idx, m[1]), m[1], 'local', idx);
+      }
+    }
+    // lambda params (line-local)
+    {
+      const re = /\blambda\b/g;
+      while ((m = re.exec(ml))) {
+        let p = m.index + m[0].length, depth = 0, colon = -1;
+        while (p < ml.length) {
+          const ch = ml[p];
+          if ('([{'.includes(ch)) depth++;
+          else if (')]}'.includes(ch)) { if (depth === 0) break; depth--; }
+          else if (ch === ':' && depth === 0) { colon = p; break; }
+          p++;
+        }
+        if (colon < 0) continue;
+        const seg = ml.slice(m.index + m[0].length, colon);
+        for (const part of splitTopLevel(seg, base + m.index + m[0].length)) {
+          const pm = /^(\s*)(\*{0,2})([A-Za-z_]\w*)/.exec(part.text);
+          if (!pm) continue;
+          defTokenPos.add(part.pos + pm[1].length + pm[2].length);
+          definedAnywhere.add(pm[3]);
+          if (!lineLocalDefs.has(idx)) lineLocalDefs.set(idx, new Set());
+          lineLocalDefs.get(idx).add(pm[3]);
+        }
+      }
+    }
+    // type alias
+    if ((m = /^(\s*)type\s+([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*=(?!=)/.exec(ml))) {
+      defTokenPos.add(base + m[0].indexOf(m[2]));
+      addDefined(scopeIdForDef(idx, m[2]), m[2], 'local', idx);
+    }
+    // assignments: line start, after ';', or one-line suite after ':'
+    const assignSegments = [];
+    {
+      const startM = /^(\s*)(\(?\s*[A-Za-z_][\w\s,()\[\]*]*?)\s*(?::[^=;]+?)?=(?!=)/.exec(ml);
+      if (startM && !/^\s*(if|elif|while|return|for|with|assert|yield|raise|del|global|nonlocal)\b/.test(ml) &&
+          !/^\s*(?:async\s+)?(?:def|class)\b/.test(ml)) {
+        assignSegments.push({ seg: startM[2], segPos: base + startM[1].length, eqPos: base + startM[0].length - 1 });
+      }
+      const semiRe = /;\s*(\(?\s*[A-Za-z_][\w\s,()\[\]*]*?)\s*(?::[^=;]+?)?=(?!=)/g;
+      while ((m = semiRe.exec(ml))) {
+        assignSegments.push({ seg: m[1], segPos: base + m.index + m[0].indexOf(m[1]), eqPos: base + m.index + m[0].length - 1 });
+      }
+      if (/^\s*(if|elif|else|for|while|with|try|except|finally|match)\b/.test(ml)) {
+        const suiteRe = /:\s+(\(?\s*[A-Za-z_][\w\s,()\[\]*]*?)\s*=(?!=)/g;
+        while ((m = suiteRe.exec(ml))) {
+          assignSegments.push({ seg: m[1], segPos: base + m.index + m[0].indexOf(m[1]), eqPos: base + m.index + m[0].length - 1 });
+        }
+      }
+      // chained assignment a = b = 1
+      const chainRe = /=(?!=)\s*([A-Za-z_]\w*)\s*(?==(?!=))/g;
+      while ((m = chainRe.exec(ml))) {
+        const pos = base + m.index + m[0].indexOf(m[1]);
+        if (!defTokenPos.has(pos)) {
+          defTokenPos.add(pos);
+          addDefined(scopeIdForDef(idx, m[1]), m[1], 'local', idx);
+          recordAssigned(scopeIdForDef(idx, m[1]), m[1], base + m.index + m[0].length + 1);
+        }
+      }
+    }
+    for (const asg of assignSegments) {
+      const added = addTargetNames(asg.seg, asg.segPos, idx, 'local');
+      if (added.length === 1) recordAssigned(scopeIdForDef(idx, added[0].name), added[0].name, asg.eqPos + 1);
+    }
+    // annotated assignment without value: x: int
+    if ((m = /^(\s*)([A-Za-z_]\w*)\s*:(?!=)\s*\S/.exec(ml)) &&
+        !PY_UNDEF_KEYWORDS.has(m[2]) && !/^\s*(?:async\s+)?(?:def|class)\b/.test(ml)) {
+      const pos = base + m[1].length;
+      if (!defTokenPos.has(pos)) {
+        defTokenPos.add(pos);
+        addDefined(scopeIdForDef(idx, m[2]), m[2], 'local', idx);
+      }
+      const eqAt = ml.indexOf('=', m[0].length);
+      annotationSpans.push([base + m[1].length + m[2].length + 1, base + (eqAt >= 0 ? eqAt : ml.length)]);
+    }
+  });
+
+  // ---- name uses ----
+  const tokens = [];
+  {
+    const re = /[A-Za-z_]\w*/g;
+    let m;
+    while ((m = re.exec(masked))) {
+      tokens.push({ name: m[0], start: m.index, end: m.index + m[0].length, line: lineOf(m.index) });
+    }
+  }
+  const prevNonSpace = (pos) => { let p = pos - 1; while (p >= 0 && /[ \t]/.test(masked[p])) p--; return p >= 0 ? masked[p] : ''; };
+  const nextNonSpacePos = (pos) => { let p = pos; while (p < masked.length && /[ \t]/.test(masked[p])) p++; return p; };
+  const isUseToken = (tk) => {
+    if (PY_UNDEF_KEYWORDS.has(tk.name)) return false;
+    if (defTokenPos.has(tk.start)) return false;
+    if (importLines.has(tk.line) || caseLines.has(tk.line)) return false;
+    if (tk.name === 'match' && matchLines.has(tk.line) && /^\s*$/.test(mlines[tk.line].slice(0, tk.start - offsets[tk.line]))) return false;
+    if (tk.name === 'type' && /^\s*type\s+[A-Za-z_]\w*\s*(?:\[[^\]]*\])?\s*=(?!=)/.test(mlines[tk.line]) && /^\s*$/.test(mlines[tk.line].slice(0, tk.start - offsets[tk.line]))) return false;
+    if (/^\s*(global|nonlocal)\b/.test(mlines[tk.line])) return false;
+    if (prevNonSpace(tk.start) === '.') return false; // attribute name
+    if (/[0-9]/.test(masked[tk.start - 1] || '')) return false; // part of a number literal (0b101, 1e6, 3j)
+    const np = nextNonSpacePos(tk.end);
+    if (masked[np] === '=' && masked[np + 1] !== '=' && masked[np + 1] !== '>') {
+      const prev = prevNonSpace(tk.start);
+      if (prev === '(' || prev === ',') return false; // keyword argument name
+    }
+    if (futureAnnotations && annotationSpans.some(([a, b]) => tk.start >= a && tk.start < b)) return false;
+    return true;
+  };
+  const useContext = (tk) => {
+    const np = nextNonSpacePos(tk.end);
+    const ch = masked[np] || '';
+    if (ch === '[') {
+      let p = np + 1;
+      while (p < code.length && /[ \t]/.test(code[p])) p++;
+      const st = scan.strings.find(s => s.start === p);
+      if (st && !st.prefix.includes('f') && !st.prefix.includes('b')) return { type: 'subscript', key: st.content, keyKind: 'str' };
+      const numM = /^-?\d+/.exec(masked.slice(p, p + 12));
+      if (numM) return { type: 'subscript', key: numM[0], keyKind: 'int' };
+      return { type: 'subscript', key: null, keyKind: 'other' };
+    }
+    if (ch === '.') {
+      const am = /^\.\s*([A-Za-z_]\w*)/.exec(masked.slice(np, np + 40));
+      if (am) {
+        const afterAttr = nextNonSpacePos(np + am[0].length);
+        return { type: masked[afterAttr] === '(' ? 'method' : 'attribute', attr: am[1] };
+      }
+      return { type: 'plain' };
+    }
+    if (ch === '(') return { type: 'call' };
+    return { type: 'plain' };
+  };
+
+  // candidate evidence from its own uses
+  const candidateEvidence = (cand) => {
+    const ev = { subStrKeys: new Set(), subIntKeys: new Set(), subOther: 0, attrs: new Set(), methods: new Set(), useCount: 0, types: new Set(), dictKeys: new Set() };
+    const info = assignedInfo.get(cand.scopeId + '|' + cand.name);
+    if (info) { info.types.forEach(t => ev.types.add(t)); info.dictKeys.forEach(k => ev.dictKeys.add(k)); }
+    for (const tk of tokens) {
+      if (tk.name !== cand.name || !isUseToken(tk)) continue;
+      // scope containment: param/local uses live inside their function;
+      // global uses anywhere not shadowed by a same-name local.
+      if (cand.scopeId !== 0) {
+        const sc = scopes.find(s => s.id === cand.scopeId);
+        if (!sc || tk.line < sc.defLine || tk.line > sc.endLine) continue;
+      } else {
+        const fn = innermostFunction(tk.line);
+        if (fn) {
+          const localMap = scopeDefined.get(fn.id);
+          if (localMap && localMap.has(cand.name)) continue;
+        }
+      }
+      ev.useCount++;
+      const ctx = useContext(tk);
+      if (ctx.type === 'subscript') {
+        if (ctx.keyKind === 'str') ev.subStrKeys.add(ctx.key);
+        else if (ctx.keyKind === 'int') ev.subIntKeys.add(ctx.key);
+        else ev.subOther++;
+      } else if (ctx.type === 'attribute') ev.attrs.add(ctx.attr);
+      else if (ctx.type === 'method') { ev.methods.add(ctx.attr); ev.attrs.add(ctx.attr); }
+    }
+    // call-site argument types/keys for parameters
+    if (cand.kind === 'param') {
+      const fnScope = scopes.find(s => s.id === cand.scopeId);
+      if (fnScope) {
+        const paramIndex = fnScope.params.filter(p => !p.star).findIndex(p => p.name === cand.name);
+        const callRe = new RegExp('\\b' + fnScope.name + '\\s*\\(', 'g');
+        let cm;
+        while ((cm = callRe.exec(masked))) {
+          const callLine = lineOf(cm.index);
+          if (callLine === fnScope.defLine) continue;
+          if (prevNonSpace(cm.index) === '.') {
+            // method call: self/cls is the object, other params shift by one
+            if (paramIndex === 0) continue;
+          }
+          const openPos = cm.index + cm[0].length - 1;
+          const closePos = matchingClose(openPos);
+          const inner = masked.slice(openPos + 1, closePos);
+          const parts = splitTopLevel(inner, openPos + 1).filter(p => p.text.trim());
+          let argPart = null;
+          const shift = prevNonSpace(cm.index) === '.' ? 1 : 0;
+          const positional = parts.filter(p => !/^\s*[A-Za-z_]\w*\s*=(?!=)/.test(p.text));
+          if (paramIndex >= shift && positional[paramIndex - shift]) argPart = positional[paramIndex - shift];
+          if (!argPart) {
+            argPart = parts.find(p => new RegExp('^\\s*' + cand.name + '\\s*=(?!=)').test(p.text)) || null;
+            if (argPart) {
+              const eqAt = argPart.text.indexOf('=');
+              argPart = { text: argPart.text.slice(eqAt + 1), pos: argPart.pos + eqAt + 1 };
+            }
+          }
+          if (!argPart) continue;
+          const argInfo = rhsInfo(argPart.pos);
+          argInfo.types.forEach(t => ev.types.add(t));
+          argInfo.dictKeys.forEach(k => ev.dictKeys.add(k));
+          const argNameM = /^\s*([A-Za-z_]\w*)\s*$/.exec(argPart.text);
+          if (argNameM) {
+            const argScopeId = scopeIdForDef(callLine, argNameM[1]);
+            const ai = assignedInfo.get(argScopeId + '|' + argNameM[1]) || assignedInfo.get('0|' + argNameM[1]);
+            if (ai) { ai.types.forEach(t => ev.types.add(t)); ai.dictKeys.forEach(k => ev.dictKeys.add(k)); }
+            // keys the argument itself is subscripted with
+            for (const tk of tokens) {
+              if (tk.name !== argNameM[1] || !isUseToken(tk)) continue;
+              const ctx = useContext(tk);
+              if (ctx.type === 'subscript' && ctx.keyKind === 'str') ev.dictKeys.add(ctx.key);
+            }
+          }
+        }
+      }
+    }
+    return ev;
+  };
+
+  const STR_METHODS = new Set('upper lower strip lstrip rstrip split rsplit join replace startswith endswith title capitalize casefold swapcase center ljust rjust zfill format format_map encode isdigit isalpha isalnum isspace isupper islower partition rpartition removeprefix removesuffix expandtabs'.split(' '));
+  const LIST_METHODS = new Set('append extend insert remove pop sort reverse index count copy clear'.split(' '));
+  const DICT_METHODS = new Set('get keys values items update pop popitem setdefault copy clear fromkeys'.split(' '));
+  const SET_METHODS = new Set('add discard remove pop clear copy union intersection difference issubset issuperset update'.split(' '));
+
+  const spellingScore = (undef, candName) => {
+    if (undef.toLowerCase() === candName.toLowerCase()) return 80;
+    const d = pyEditDistance(undef, candName);
+    if (d === 1 && undef.length >= 3 && candName.length >= 3) return 60;
+    if (undef.length === candName.length && undef.length >= 4) {
+      for (let i = 0; i + 1 < undef.length; i++) {
+        if (undef.slice(0, i) + undef[i + 1] + undef[i] + undef.slice(i + 2) === candName) return 60;
+      }
+    }
+    if (d === 2 && undef.length >= 6 && candName.length >= 6) return 40;
+    if (undef.length >= 2 && candName.startsWith(undef)) return 35;
+    if (candName.length >= 2 && undef.startsWith(candName)) return 30;
+    const initials = candName.split('_').map(s => s[0] || '').join('');
+    if (undef.length >= 2 && initials === undef) return 35;
+    if (undef.length === 1 && candName[0] === undef && candName.length > 1) return 15;
+    return 0;
+  };
+
+  // group undefined uses by name + innermost function
+  const groups = new Map();
+  for (const tk of tokens) {
+    if (!isUseToken(tk)) continue;
+    if (PY_UNDEF_BUILTINS.has(tk.name) || definedAnywhere.has(tk.name)) continue;
+    const fn = innermostFunction(tk.line);
+    const key = tk.name + '|' + (fn ? fn.id : 0);
+    if (!groups.has(key)) groups.set(key, { name: tk.name, fn, uses: [] });
+    groups.get(key).uses.push({ tk, ctx: useContext(tk) });
+  }
+
+  for (const group of groups.values()) {
+    const firstLine = group.uses[0].tk.line;
+    // visible candidates
+    const candMap = new Map();
+    const addCands = (scopeId, distance) => {
+      const map = scopeDefined.get(scopeId);
+      if (!map) return;
+      map.forEach((cand) => {
+        if (cand.name === group.name) return;
+        const prev = candMap.get(cand.name);
+        if (!prev || distance < prev.distance) candMap.set(cand.name, { ...cand, distance });
+      });
+    };
+    const enc = enclosingScopes(firstLine);
+    enc.forEach((sc, i) => {
+      if (sc.kind === 'function') addCands(sc.id, i);
+      else if (i === 0) addCands(sc.id, i); // class body direct
+    });
+    addCands(0, enc.length + 1);
+    if (lineLocalDefs.has(firstLine)) {
+      lineLocalDefs.get(firstLine).forEach(nm => {
+        if (nm !== group.name && !candMap.has(nm)) candMap.set(nm, { name: nm, kind: 'param', line: firstLine, scopeId: group.fn ? group.fn.id : 0, distance: 0 });
+      });
+    }
+    const inFunction = !!group.fn;
+    const scored = [];
+    for (const cand of candMap.values()) {
+      const ev = candidateEvidence(cand);
+      let base = 0;
+      if (cand.distance === 0 && (cand.kind === 'param' || cand.kind === 'local')) base = cand.kind === 'param' ? 60 : 50;
+      else if (cand.scopeId !== 0) base = 35;
+      else base = inFunction ? 0 : 30;
+      if (cand.kind === 'function' || cand.kind === 'class') base = Math.min(base, 10);
+      if (cand.kind === 'import') base = Math.min(base, 10);
+      let evidence = 0;
+      const reasons = [];
+      const seenCtx = new Set();
+      for (const use of group.uses) {
+        const ctx = use.ctx;
+        const ctxKey = ctx.type + '|' + (ctx.key || ctx.attr || '');
+        if (seenCtx.has(ctxKey)) continue;
+        seenCtx.add(ctxKey);
+        if (ctx.type === 'subscript' && ctx.keyKind === 'str') {
+          if (ev.dictKeys.has(ctx.key)) { evidence += 50; reasons.push('辞書のキー「' + ctx.key + '」を持っています'); }
+          if (ev.subStrKeys.has(ctx.key)) { evidence += 35; reasons.push(cand.name + '[\'' + ctx.key + '\'] の形で使われています'); }
+          else if (ev.subStrKeys.size) { evidence += 25; reasons.push(cand.name + '[\'...\'] のように辞書として使われています'); }
+          if (ev.types.has('dict')) { evidence += 20; reasons.push('辞書が入っています'); }
+          if (ev.methods.size && [...ev.methods].some(mth => DICT_METHODS.has(mth))) evidence += 15;
+          if (ev.types.has('str') || ev.types.has('num') || ev.types.has('list') || ev.types.has('tuple') || ev.types.has('bool')) evidence -= 45;
+          if (cand.kind === 'function' || cand.kind === 'class' || cand.kind === 'import') evidence -= 45;
+        } else if (ctx.type === 'subscript' && ctx.keyKind === 'int') {
+          if (ev.subIntKeys.has(ctx.key)) evidence += 35;
+          else if (ev.subIntKeys.size) evidence += 25;
+          if (ev.types.has('list') || ev.types.has('tuple') || ev.types.has('str')) { evidence += 20; reasons.push('リストや文字列が入っています'); }
+          if (ev.types.has('dict') && ev.dictKeys.size) evidence -= 30;
+          if (ev.types.has('num') || ev.types.has('bool')) evidence -= 45;
+          if (cand.kind === 'function' || cand.kind === 'class' || cand.kind === 'import') evidence -= 45;
+        } else if (ctx.type === 'subscript') {
+          if (ev.subStrKeys.size || ev.subIntKeys.size || ev.subOther) evidence += 25;
+          if (ev.types.has('dict') || ev.types.has('list') || ev.types.has('tuple') || ev.types.has('str')) evidence += 15;
+          if (ev.types.has('num') || ev.types.has('bool')) evidence -= 45;
+        } else if (ctx.type === 'attribute') {
+          if (ev.attrs.has(ctx.attr)) { evidence += 50; reasons.push(cand.name + '.' + ctx.attr + ' の形で使われています'); }
+          else if (ev.attrs.size) { evidence += 25; reasons.push(cand.name + '.... のように属性で使われています'); }
+          if (ev.types.has('dict') || ev.types.has('list') || ev.types.has('str') || ev.types.has('num') || ev.types.has('set') || ev.types.has('tuple')) evidence -= 45;
+          if ((cand.kind === 'class' || cand.kind === 'function') && !/^__.*__$/.test(ctx.attr)) {
+            const classScope = scopes.find(sc => sc.kind === 'class' && sc.name === cand.name);
+            const classNames = classScope ? scopeDefined.get(classScope.id) : null;
+            if (!classNames || !classNames.has(ctx.attr)) evidence -= 35;
+          }
+        } else if (ctx.type === 'method') {
+          if (ev.methods.has(ctx.attr)) { evidence += 50; reasons.push(cand.name + '.' + ctx.attr + '() の形で使われています'); }
+          else {
+            if (STR_METHODS.has(ctx.attr) && ev.types.has('str')) evidence += 30;
+            if (LIST_METHODS.has(ctx.attr) && ev.types.has('list')) evidence += 30;
+            if (DICT_METHODS.has(ctx.attr) && ev.types.has('dict')) evidence += 30;
+            if (SET_METHODS.has(ctx.attr) && ev.types.has('set')) evidence += 30;
+            if (ev.methods.size) evidence += 15;
+          }
+          if (STR_METHODS.has(ctx.attr) && (ev.types.has('dict') || ev.types.has('list') || ev.types.has('num'))) evidence -= 45;
+          if (LIST_METHODS.has(ctx.attr) && (ev.types.has('dict') || ev.types.has('str') || ev.types.has('num'))) evidence -= 45;
+          if (DICT_METHODS.has(ctx.attr) && (ev.types.has('list') || ev.types.has('str') || ev.types.has('num'))) evidence -= 45;
+        } else if (ctx.type === 'call') {
+          if (cand.kind === 'function' || cand.kind === 'class') { evidence += 40; reasons.push('関数として作られています'); }
+          if (ev.types.has('callable')) evidence += 30;
+          if (ev.types.has('dict') || ev.types.has('list') || ev.types.has('str') || ev.types.has('num')) evidence -= 45;
+        } else { // plain
+          if (ev.useCount === 0 && cand.distance === 0 && (cand.kind === 'param' || cand.kind === 'local')) {
+            evidence += 25; reasons.push('作ったのに使われていません');
+          }
+        }
+      }
+      const spell = spellingScore(group.name, cand.name);
+      if (spell) { evidence += spell; reasons.push('名前のつづりが似ています'); }
+      scored.push({ cand, ev, base, evidence, score: base + evidence, reasons });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored[0];
+    const second = scored[1];
+    const ctxTypes = new Set(group.uses.map(u => u.ctx.type));
+    const soleLocal = scored.filter(s => s.cand.distance === 0 && s.score > 0 && s.evidence > -20).length === 1;
+    let canFix = false;
+    if (top) {
+      const margin = top.score - (second ? second.score : 0);
+      if (spellingScore(group.name, top.cand.name) >= 60 && margin >= 15) canFix = true;
+      else if ((ctxTypes.has('subscript') || ctxTypes.has('attribute') || ctxTypes.has('method')) &&
+               top.score >= 70 && top.evidence >= 25 && margin >= 15) canFix = true;
+      else if ((ctxTypes.has('subscript') || ctxTypes.has('attribute') || ctxTypes.has('method')) &&
+               soleLocal && top.cand.distance === 0 && top.score >= 75 && margin >= 25) canFix = true;
+      else if (ctxTypes.has('call') && top.score >= 70 && top.evidence >= 25 && margin >= 15) canFix = true;
+      else if (ctxTypes.size === 1 && ctxTypes.has('plain') &&
+               top.score >= 75 && top.evidence >= 35 && margin >= 20) canFix = true;
+    }
+    const lineNo = firstLine + 1;
+    if (canFix) {
+      const cand = top.cand;
+      const kindLabel = cand.kind === 'param' ? '引数' : cand.kind === 'function' ? '関数' : '変数';
+      const reasonText = top.reasons.length ? '（' + [...new Set(top.reasons)].join('、') + '）' : '';
+      issues.push({
+        line: lineNo, level: 'err', kind: 'name',
+        title: '「' + group.name + '」という名前は定義されていません（「' + cand.name + '」の取り違え？）',
+        hint: '「' + group.name + '」という名前は作られていません。' +
+          (group.fn ? 'この関数（' + group.fn.name + '）で使える' + kindLabel + 'は「' + cand.name + '」です' : '使える' + kindLabel + 'は「' + cand.name + '」です') +
+          reasonText + '。「' + cand.name + '」の取り違えとして「自動訂正」で直せます。別の名前のつもりなら、先に作ってから使いましょう。'
+      });
+      fixes.push({
+        name: group.name, suggestion: cand.name, line: lineNo, kindLabel,
+        positions: group.uses.map(u => ({ start: u.tk.start, end: u.tk.end }))
+      });
+    } else {
+      const plausible = scored.filter(s => s.score >= 55 && s.evidence >= 15).slice(0, 3);
+      issues.push({
+        line: lineNo, level: 'err', kind: 'name',
+        title: '「' + group.name + '」という名前は定義されていません',
+        hint: plausible.length >= 2
+          ? '候補は' + plausible.map(s => '「' + s.cand.name + '」').join('と') + 'ですが、どちらか決められないため「自動訂正」では書き換えません。つづりを確認するか、先に作る・引数で渡すなどしてから使いましょう。'
+          : 'その名前の変数や関数は、プログラムの中に作られていません。つづりを確認するか、先に作ってから使いましょう。関数の中で作った変数は、その関数の中だけで使えます。'
+      });
+    }
+  }
+  issues.sort((a, b) => a.line - b.line);
+  return { issues, fixes };
+}
+
+function pyUndefinedFix(code) {
+  const r = pyUndefinedAnalyze(code);
+  if (!r.fixes.length) return { code, log: [] };
+  const edits = [];
+  const log = [];
+  for (const f of r.fixes) {
+    let count = 0;
+    for (const p of f.positions) {
+      if (code.slice(p.start, p.end) !== f.name) continue;
+      edits.push({ start: p.start, end: p.end, text: f.suggestion });
+      count++;
+    }
+    if (count) log.push(f.line + '行目：「' + f.name + '」を' + f.kindLabel + '「' + f.suggestion + '」の取り違えとして直しました（' + count + 'か所）');
+  }
+  if (!edits.length) return { code, log: [] };
+  edits.sort((a, b) => b.start - a.start);
+  let cur = code;
+  for (const e of edits) cur = cur.slice(0, e.start) + e.text + cur.slice(e.end);
+  return { code: cur, log };
+}
+
 // ---- Python type-mismatch check + safe auto-correct ----
 // input() always returns str, even when the user types digits. The old
 // checker only warned about that (deep check) and auto-correct had no rule
@@ -1365,11 +2212,24 @@ function staticChecks(code) {
       '開いたカッコは必ず閉じましょう。行の終わりに足りない分の閉じカッコを付けます。');
   }
   
-  for (const f of caseNameFixes(code)) {
+  const caseFixList = caseNameFixes(code);
+  let undefResult = { issues: [], fixes: [] };
+  try { undefResult = pyUndefinedAnalyze(code); } catch (e) {}
+  const undefFixNames = new Set(undefResult.fixes.map(f => f.name));
+  for (const f of caseFixList) {
+    if (undefFixNames.has(f.name)) continue; // context-based suggestion wins
     push(f.line, 'err', 'name',
       '「' + f.name + '」という名前は定義されていません（大文字・小文字違い？）',
       'もしかして「' + f.suggestion + '」ですか？ Pythonでは大文字と小文字は別の名前として扱われます。「' +
       f.suggestion + '」と「' + f.name + '」は違う名前です。「自動訂正」で「' + f.suggestion + '」に直せます。');
+  }
+  {
+    const caseNames = new Set(caseFixList.map(f => f.name));
+    for (const ui of undefResult.issues) {
+      const nm = /「([^」]+)」/.exec(ui.title);
+      if (nm && caseNames.has(nm[1]) && !undefFixNames.has(nm[1])) continue;
+      if (!issues.some(i => i.line === ui.line && i.kind === ui.kind && i.title === ui.title)) issues.push(ui);
+    }
   }
   try {
     for (const ti of pyTypeAnalyze(code).issues) {
@@ -1494,6 +2354,15 @@ function autoFix(code) {
 
   r = fixSmartQuotes(cur);
   if (r.count) { log.push('曲がった引用符を半角に直しました（' + r.count + '文字）'); cur = r.code; }
+
+  // Undefined-name mix-ups (n["name"] where the parameter is u, ...),
+  // including inside f-string replacement fields. This runs before the
+  // case-only rename so context (dict key, attribute, ...) can win over
+  // a same-spelling-different-case class/function name.
+  try {
+    const uf = pyUndefinedFix(cur);
+    if (uf.code !== cur) { cur = uf.code; for (const l of uf.log) log.push(l); }
+  } catch (e) {}
 
   // Case-only name mistakes (X defined, x used): rename the uses.
   {
@@ -3181,7 +4050,7 @@ function applyNameFixes(code, fixes) {
     if (!f.suggestion || f.name === f.suggestion) continue;
     if (PY_KEEP_NAMES.has(f.name)) continue;
     if (wildcardImport && PY_KEEP_NAMES.has(f.name)) continue;
-    const mask = codeMask(cur);
+    const mask = pyScanCode(cur).mask;
     const re = new RegExp('\\b' + f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
     let count = 0, out = '', last = 0, m;
     while ((m = re.exec(cur)) !== null) {

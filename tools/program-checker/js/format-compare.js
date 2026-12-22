@@ -68,6 +68,20 @@ flushCode();
 var j = i + 1;
 while (j < n) {
 if (!raw && line[j] === '\\') { j += 2; continue;}
+if (lang === 'kotlin' && ch === '"' && line[j] === '$' && line[j + 1] === '{') {
+/* 文字列テンプレート ${...} の中の引用符で文字列が終わったと誤認しない */
+var tplDepth = 1; j += 2;
+while (j < n && tplDepth > 0) {
+if (line[j] === '{') tplDepth++;
+else if (line[j] === '}') tplDepth--;
+else if (line[j] === '"' || line[j] === "'") {
+var innerQ = line[j]; j++;
+while (j < n && line[j] !== innerQ) { if (line[j] === '\\') j++; j++; }
+}
+j++;
+}
+continue;
+}
 if (line[j] === ch) break;
 j++;
 }

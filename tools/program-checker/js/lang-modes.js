@@ -839,6 +839,21 @@ function gengoLangCheck(code, key) {
         issues.push({ line: lineNo, level: 'err', kind: 'js-syntax',
           title: '文法エラーがあります',
           hint: 'この行の近くで、カッコ・引用符・カンマの付け忘れや付け過ぎがないか確認しましょう。' });
+      } else if (typeof gengoWebUndefinedIssues === 'function' &&
+                 !/\b(with|eval)\s*\(/.test(masked)) {
+        try {
+          var jsAst = null;
+          try { jsAst = ac.parse(code, { ecmaVersion: 'latest', sourceType: 'script', locations: true }); } catch (e3) {}
+          if (!jsAst) {
+            try { jsAst = ac.parse(code, { ecmaVersion: 'latest', sourceType: 'module', locations: true }); } catch (e4) {}
+          }
+          if (jsAst) {
+            gengoWebUndefinedIssues(jsAst, 1, []).forEach(function (ui) {
+              if (!issues.some(function (x) { return x.line === ui.line && x.title === ui.title; }))
+                issues.push(ui);
+            });
+          }
+        } catch (e5) {}
       }
     }
     maskedLines.forEach(function (ml, idx) {
@@ -944,6 +959,13 @@ function gengoLangCheck(code, key) {
     });
   }
 
+  if ((key === 'java' || key === 'sql' || key === 'css') && typeof gengoNameMixupIssues === 'function') {
+    try {
+      gengoNameMixupIssues(code, key).forEach(function (mi) {
+        if (!issues.some(function (x) { return x.line === mi.line && x.kind === mi.kind && x.title === mi.title; })) issues.push(mi);
+      });
+    } catch (e) {}
+  }
   if (typeof gengoBuiltinShadowIssues === 'function') {
     gengoBuiltinShadowIssues(code, key).forEach(function (bi) {
       if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);
@@ -1019,6 +1041,18 @@ function gengoLangFix(code, key) {
   if (typeof gengoFuncConstraintFix === 'function') {
     var fr = gengoFuncConstraintFix(out, key);
     if (fr.code !== out) { out = fr.code; log = log.concat(fr.log); }
+  }
+  if ((key === 'java' || key === 'sql' || key === 'css') && typeof gengoNameMixupFix === 'function') {
+    try {
+      var mf3 = gengoNameMixupFix(out, key);
+      if (mf3.code !== out) { out = mf3.code; log = log.concat(mf3.log); }
+    } catch (e) {}
+  }
+  if (key === 'javascript' && typeof gengoJsMixupFix === 'function') {
+    try {
+      var mf2 = gengoJsMixupFix(out);
+      if (mf2.code !== out) { out = mf2.code; log = log.concat(mf2.log); }
+    } catch (e) {}
   }
   if (key === 'sql' && out.trim() && !/;\s*$/.test(out.trim())) {
     out = out.replace(/\s*$/, '') + ';\n';
@@ -1307,16 +1341,13 @@ function gengoLangSyncCompletionBtns() {
       var w = data[i][0];
       if (w.toLowerCase().indexOf(p) === 0 && w.toLowerCase() !== p) out.push(data[i]);
     }
-    out.sort(function (a, b) {
-      var x = a[0].toLowerCase(), y = b[0].toLowerCase();
-      return x < y ? -1 : (x > y ? 1 : 0);
-    });
+    out.sort(window.gengoCompletionSort);
     var recent = (typeof window.gengoRecentWordItems === 'function')
       ? window.gengoRecentWordItems(prefix) : [];
     var seen = {};
     recent.forEach(function (it) { seen[it[0]] = 1; });
     out = recent.concat(out.filter(function (it) { return !seen[it[0]]; }));
-    return out.slice(0, 12);
+    return out.slice(0, 30);
   }
   function markSel() {
     var rows = listEl.children;
@@ -1383,8 +1414,8 @@ function gengoLangSyncCompletionBtns() {
         }
       }
     });
-    out.sort(function (a, b) { return a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1; });
-    return out.slice(0, 12);
+    out.sort(window.gengoCompletionSort);
+    return out.slice(0, 30);
   }
   function refresh() {
     var key = window.__gengoMode;

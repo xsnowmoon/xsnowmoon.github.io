@@ -7,6 +7,16 @@
   "use strict";
   var LS_KEY = 'gengo_recent_words';
   var settings = { enabled: true, count: 8 };
+  // Ver.20261218-28: 入力補助が「無くなった」状態（保存済みOFF・
+  // エディタ下表示）から復帰させるため、一度だけ既定に戻す。
+  try {
+    if (localStorage.getItem('gengo_completion_v28') !== '1') {
+      localStorage.setItem('gengo_completion_v28', '1');
+      localStorage.setItem('pychecker_completion', 'on');
+      localStorage.setItem('gengo_completion_pos', 'cursor');
+      localStorage.removeItem(LS_KEY);
+    }
+  } catch (e) {}
   try {
     var raw = localStorage.getItem(LS_KEY);
     if (raw) {
@@ -119,12 +129,87 @@
       if (ea !== eb) return ea - eb;
       return lastSeen[b] - lastSeen[a];
     });
-    return words.slice(0, settings.count).map(function (w) {
+    var inCode = words.slice(0, settings.count).map(function (w) {
       return [w, '最近', 'このコードで使われている単語（直近で使われた順）'];
     });
+    var seen2 = {};
+    inCode.forEach(function (it) { seen2[it[0]] = 1; });
+    var remembered = (typeof window.gengoTypedWordItems === 'function')
+      ? window.gengoTypedWordItems(prefix).filter(function (it) { return !seen2[it[0]]; })
+      : [];
+    return inCode.concat(remembered).slice(0, settings.count);
   };
 
   window.gengoRecentWordsSettings = settings;
+
+  // 候補の並び順（全言語共通）：最近の単語→キーワード→関数→型→
+  // メソッド等を先に、用語・例外・モジュールは後ろに。
+  // よく使う名前を優先し、その中では短い順・名前順。
+  var CAT_RANK = { '最近': 0, 'キーワード': 1, '関数': 2, '型': 3, 'クラス': 3,
+    'メソッド': 4, 'プロパティ': 4, '属性': 4, 'タグ': 2, '要素': 2,
+    'オプション': 5, '定数': 6, '専用': 7, 'モジュール': 8, '例外': 9, '用語': 10 };
+  var COMMON = {};
+  ('print println printf len input range str int float list dict set tuple type open sum max min abs ' +
+   'sorted enumerate zip isinstance append split join strip upper lower replace format keys values items get ' +
+   'console document window SELECT FROM WHERE INSERT UPDATE DELETE CREATE TABLE JOIN GROUP ORDER ' +
+   'color width height margin padding display background font-size text-align position border ' +
+   'public private static void class return if else for while function var let const val fun').split(' ')
+   .forEach(function (w) { COMMON[w.toLowerCase()] = 1; });
+  window.gengoCompletionSort = function (a, b) {
+    var ra = CAT_RANK[a[1]] != null ? CAT_RANK[a[1]] : 5;
+    var rb = CAT_RANK[b[1]] != null ? CAT_RANK[b[1]] : 5;
+    if (ra !== rb) return ra - rb;
+    var ca = COMMON[a[0].toLowerCase()] ? 0 : 1;
+    var cb = COMMON[b[0].toLowerCase()] ? 0 : 1;
+    if (ca !== cb) return ca - cb;
+    if (a[0].length !== b[0].length) return a[0].length - b[0].length;
+    var x = a[0].toLowerCase(), y = b[0].toLowerCase();
+    return x < y ? -1 : (x > y ? 1 : 0);
+  };
+
+  // 前に入力した単語をブラウザに記憶し、消した後・次回起動時も候補に出す
+  var MEM_KEY = 'gengo_typed_words';
+  var memWords = [];
+  try { memWords = JSON.parse(localStorage.getItem(MEM_KEY) || '[]') || []; } catch (e) { memWords = []; }
+  if (!Array.isArray(memWords)) memWords = [];
+  window.gengoTypedWordItems = function (prefix) {
+    if (!settings.enabled || !prefix) return [];
+    var p = prefix.toLowerCase(), out = [];
+    for (var i = 0; i < memWords.length && out.length < settings.count; i++) {
+      var w = memWords[i];
+      if (typeof w === 'string' && w.length > prefix.length &&
+          w.toLowerCase().indexOf(p) === 0) {
+        out.push([w, '最近', '前に入力した単語（記憶しています）']);
+      }
+    }
+    return out;
+  };
+  var memTimer = null;
+  function rememberTyped() {
+    var editor = document.getElementById('editor');
+    if (!editor) return;
+    var mode = window.__gengoMode || 'python';
+    if (mode === 'text' || mode === 'binary') return;
+    var cleaned = blankStringsAndComments(editor.value, mode);
+    var seen = {}, words = [], m;
+    var re2 = /[A-Za-z_][A-Za-z0-9_-]{1,}/g;
+    while ((m = re2.exec(cleaned)) !== null) {
+      if (!seen[m[0]]) { seen[m[0]] = 1; words.push(m[0]); }
+    }
+    // 直近に現れた単語を前に
+    words.reverse();
+    var merged = words.concat(memWords.filter(function (w) { return !seen[w]; }));
+    memWords = merged.slice(0, 300);
+    try { localStorage.setItem(MEM_KEY, JSON.stringify(memWords)); } catch (e) {}
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var editor = document.getElementById('editor');
+    if (!editor) return;
+    editor.addEventListener('input', function () {
+      if (memTimer) clearTimeout(memTimer);
+      memTimer = setTimeout(rememberTyped, 800);
+    });
+  });
 
   // ⚙設定モーダルに ON/OFF と表示件数を追加
   function bindSettings() {

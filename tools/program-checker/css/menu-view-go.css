@@ -1,0 +1,29 @@
+/* 言語職人 Ver.20261218-30 表示・移動ほかメニュー項目 */
+.mvg-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 18px;
+  width: 100%; box-sizing: border-box; text-align: left;
+  min-height: 34px; padding: 5px 10px; font-size: 13.5px; font-weight: 700;
+  background: var(--btn-bg); border: 1.5px solid var(--border-strong);
+  border-radius: 8px; color: var(--text); cursor: pointer; margin-bottom: 4px;
+}
+.mvg-item:hover { background: var(--surface2); }
+.mvg-item:disabled { opacity: .45; cursor: default; }
+.mvg-item .mvg-key { color: var(--text-sub); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.mvg-item .mvg-note { color: var(--text-sub); font-size: 11.5px; font-weight: 400; }
+.mvg-sub-wrap { position: relative; }
+.mvg-sub {
+  display: none; position: fixed; left: 0; top: 0; z-index: 95;
+  min-width: 270px; max-width: min(92vw, 420px);
+  max-height: calc(100vh - 100px); overflow: auto;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 8px;
+}
+.mvg-sub-wrap.open > .mvg-sub { display: block; }
+.mb-drop:has(.mvg-item) { min-width: 360px; }
+.mvg-head {
+  font-size: 12px; font-weight: 700; color: var(--text-sub);
+  margin: 2px 2px 6px;
+}
+@media (max-width: 899px) {
+  .mvg-sub { position: static; box-shadow: none; margin: 0 0 6px 14px; min-width: 0; }
+}

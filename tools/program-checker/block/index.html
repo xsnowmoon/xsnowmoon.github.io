@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>連結職人（言語職人ブロック画面）Ver.20261218-26</title>
-<!-- 起動時のちらつき防止（Ver.20261218-26）
+<title>連結職人（言語職人ブロック画面）Ver.20261218-34</title>
+<!-- 起動時のちらつき防止（Ver.20261218-34）
      ブロック画面の組み立てが終わるまで、
      組み立て前のメニューが一瞬見えることがあった。組み立てが終わるまで読み込み中画面で覆い、
      完成した画面だけを表示する。JavaScriptが無効な場合は覆わない。
@@ -499,7 +499,7 @@ body>#guideBar b{font-weight:700}
   <button class="btn run" id="runBtn">▶ 実行</button>
   <button class="btn primary" id="sourceBtn">ソースを見る</button>
   <a class="btn" href="manual.html" target="_blank" style="text-decoration:none">📖 マニュアル</a>
-  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-26</p>
+  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-34</p>
 </header>
 <main id="blockView">
   <aside>
@@ -5243,7 +5243,7 @@ $("#sampleLibClose").addEventListener("click",()=>$("#sampleLibModal").classList
 if(!loadSaved()){program=sampleGreeting();layoutProgram();}
 
 function flowData(name){
- return {app:"block-coder",version:"Ver.20261218-26",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
+ return {app:"block-coder",version:"Ver.20261218-34",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
 }
 function applyFlow(data){
  if(!data||!Array.isArray(data.program))throw new Error("bad flow");
@@ -7238,6 +7238,388 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
 [["#flowMenuBtn","💾 保存","保存・読込"],["#checkBtn","🔍 チェック","プログラムチェック"],["#pasteBtn","📋 貼付","ソース貼付"],["#sourceBtn","ソース","ソースを見る"]].forEach(([sel,label,title])=>{
  const el=document.querySelector(sel);if(el){el.textContent=label;el.title=title;}
 });
+/* ===== ブロック画面のメニュー（Ver.20261218-34） =====
+   エディタ画面と同じ並び（ファイル／編集／選択／表示／移動／機能／
+   実行／実行結果／ヘルプ）に、ブロック画面の機能をまとめる。
+   従来の上部ボタンは消さずに隠し、メニュー項目からそのまま押す
+   （動作を二重に作らない。無反応の項目を作らない）。 */
+(function(){
+ const headerEl=document.querySelector("header");
+ if(!headerEl||document.getElementById("bmMenus"))return;
+ const style=document.createElement("style");
+ style.textContent=
+  "#bmMenus{display:flex;align-items:center;gap:2px;flex:0 0 auto}"+
+  ".bm-btn{min-height:30px;padding:4px 7px;font-size:13px;font-weight:700;background:transparent;border:none;border-radius:6px;color:#1f1f1f;cursor:pointer;white-space:nowrap;font-family:inherit}"+
+  ".bm-btn:hover,.bm-btn.open{background:#ececec}"+
+  ".bm-drop{position:fixed;z-index:95;min-width:320px;max-width:min(94vw,480px);max-height:calc(100vh - 60px);overflow:auto;background:#fff;border:1.5px solid #c4c4c4;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px;display:none;font-family:inherit}"+
+  ".bm-drop.open{display:block}"+
+  ".bm-item{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;box-sizing:border-box;text-align:left;min-height:34px;padding:5px 10px;font-size:13.5px;font-weight:700;background:#e9e9e9;border:1.5px solid #9a9a9a;border-radius:8px;color:#1f1f1f;cursor:pointer;margin-bottom:4px;font-family:inherit;text-decoration:none}"+
+  ".bm-item:hover{background:#f5f5f5}"+
+  ".bm-item:disabled{opacity:.45;cursor:default}"+
+  ".bm-item .bm-key{color:#5f5f5f;font-size:12px;font-weight:400;white-space:nowrap}"+
+  ".bm-sep{border-top:1px solid #c4c4c4;margin:8px 2px}"+
+  ".bm-head{font-size:12px;font-weight:700;color:#5f5f5f;margin:2px 2px 6px}"+
+  ".bm-hidden{display:none!important}"+
+  "#flowPanel{position:fixed;top:50px;left:12px;z-index:96;font-size:13px}"+
+  "#flowPanel strong{font-size:14px}#flowPanel .btn{font-size:14px;font-weight:700}#flowPanel .hint{font-size:12px}";
+ document.head.appendChild(style);
+
+ const refreshers=[];
+ function clickId(id){
+  const el=document.getElementById(id);
+  if(el){el.click();return true;}
+  toast("その機能のボタンが見つかりませんでした");
+  return false;
+ }
+ function item(label,key,fn,opts){
+  opts=opts||{};
+  const b=document.createElement("button");
+  b.type="button";b.className="bm-item";
+  if(opts.id)b.id=opts.id;
+  const left=document.createElement("span");left.textContent=label;b.appendChild(left);
+  if(key){const k=document.createElement("span");k.className="bm-key";k.textContent=key;b.appendChild(k);}
+  b.addEventListener("click",e=>{
+   e.stopPropagation();
+   closeMenus();
+   setTimeout(fn,30);
+  });
+  if(opts.refresh)refreshers.push(()=>opts.refresh(b,left));
+  return b;
+ }
+ function proxy(label,key,id,opts){
+  opts=opts||{};
+  return item(label,key,()=>clickId(id),{
+   id:opts.id,
+   refresh:(b,left)=>{
+    const src=document.getElementById(id);
+    b.disabled=!!(src&&src.disabled);
+    if(opts.labelFromSrc&&src)left.textContent=src.textContent.trim();
+    if(opts.refresh)opts.refresh(b,left);
+   }
+  });
+ }
+ function sep(){const s=document.createElement("div");s.className="bm-sep";return s;}
+ function head(text){const h=document.createElement("div");h.className="bm-head";h.textContent=text;return h;}
+
+ const menusWrap=document.createElement("nav");
+ menusWrap.id="bmMenus";
+ menusWrap.setAttribute("aria-label","ブロック画面のメニュー");
+ const drops=[];
+ function closeMenus(){
+  drops.forEach(d=>d.classList.remove("open"));
+  menusWrap.querySelectorAll(".bm-btn.open").forEach(b=>{
+   b.classList.remove("open");b.setAttribute("aria-expanded","false");
+  });
+ }
+ function placeDrop(btn,drop){
+  const r=btn.getBoundingClientRect();
+  drop.style.visibility="hidden";
+  drop.classList.add("open");
+  const w=drop.offsetWidth||320;
+  let left=r.left;
+  if(left+w>window.innerWidth-6)left=Math.max(6,window.innerWidth-w-6);
+  drop.style.left=left+"px";
+  drop.style.top=(r.bottom+4)+"px";
+  drop.style.visibility="";
+ }
+ function addMenu(label,build){
+  const btn=document.createElement("button");
+  btn.type="button";btn.className="bm-btn";btn.textContent=label;
+  btn.setAttribute("aria-haspopup","menu");
+  btn.setAttribute("aria-expanded","false");
+  const drop=document.createElement("div");
+  drop.className="bm-drop";
+  drop.setAttribute("role","menu");
+  drop.setAttribute("aria-label",label);
+  build(drop);
+  document.body.appendChild(drop);
+  drops.push(drop);
+  btn.addEventListener("click",e=>{
+   e.stopPropagation();
+   const was=drop.classList.contains("open");
+   closeMenus();
+   if(!was){
+    refreshers.forEach(f=>{try{f();}catch(err){}});
+    btn.classList.add("open");
+    btn.setAttribute("aria-expanded","true");
+    placeDrop(btn,drop);
+   }
+  });
+  btn.addEventListener("mouseenter",()=>{
+   if(menusWrap.querySelector(".bm-btn.open")&&!drop.classList.contains("open")){
+    closeMenus();
+    refreshers.forEach(f=>{try{f();}catch(err){}});
+    btn.classList.add("open");
+    btn.setAttribute("aria-expanded","true");
+    placeDrop(btn,drop);
+   }
+  });
+  menusWrap.appendChild(btn);
+  return btn;
+ }
+ document.addEventListener("click",e=>{
+  if(!e.target.closest("#bmMenus")&&!e.target.closest(".bm-drop"))closeMenus();
+ });
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus();});
+ window.addEventListener("resize",closeMenus);
+
+ /* ブロックの選択・移動（実物のブロックを押して選ぶ） */
+ function blockEls(){return [...document.querySelectorAll("#stack .block[data-block]")];}
+ function scrollBlockIntoView(el){
+  const box=document.getElementById("canvasScroll");
+  if(!box||!el)return;
+  const er=el.getBoundingClientRect(),cr=box.getBoundingClientRect();
+  box.scrollLeft+=er.left-cr.left-cr.width/2+er.width/2;
+  box.scrollTop+=er.top-cr.top-cr.height/2+er.height/2;
+ }
+ function selectBlock(el,scroll){
+  if(!el){toast("ブロックがまだありません。左のブロック一覧から追加してください");return;}
+  el.click();
+  const id=el.dataset.block;
+  setTimeout(()=>{
+   const now=document.querySelector('#stack .block[data-block="'+id+'"]');
+   if(now&&scroll!==false)scrollBlockIntoView(now);
+  },40);
+ }
+ function selectStep(dir){
+  const els=blockEls();
+  if(!els.length){toast("ブロックがまだありません。左のブロック一覧から追加してください");return;}
+  const cur=els.findIndex(el=>el.classList.contains("selected"));
+  const next=cur<0?(dir>0?0:els.length-1):(cur+dir+els.length)%els.length;
+  selectBlock(els[next]);
+ }
+ function selectedBlockEl(){return document.querySelector("#stack .block.selected");}
+ function actOnSelected(act,label){
+  const sel=selectedBlockEl();
+  if(!sel){toast("先にブロックをクリックして選んでください");return;}
+  const btn=sel.querySelector('[data-act="'+act+'"]');
+  if(btn)btn.click();else toast(label+"ができませんでした");
+ }
+ function sheetTabs(){return [...document.querySelectorAll("#sheetBar [data-sheet-open]")];}
+ function sheetStep(dir){
+  const tabs=sheetTabs();
+  if(tabs.length<2){toast("シートは1枚だけです。「＋ 新規シート」で増やせます");return;}
+  const cur=tabs.findIndex(t=>t.closest(".sheetTab")&&t.closest(".sheetTab").classList.contains("active"));
+  const next=tabs[(Math.max(cur,0)+dir+tabs.length)%tabs.length];
+  next.click();
+ }
+ function wireSide(side,label){
+  const tools=document.getElementById("wireTools");
+  if(!tools||tools.style.display==="none"){
+   toast("先に線をクリックして選んでください");return;
+  }
+  const btn=document.querySelector('[data-wire-side="'+side+'"]');
+  if(btn){btn.click();toast("線の"+label+"を変えました");}
+ }
+ function openOutput(){
+  const big=document.getElementById("outputBig");
+  const screen=document.getElementById("outputScreen");
+  if(big&&screen&&big.textContent.trim()){
+   screen.classList.add("open");
+   window.dispatchEvent(new Event("resize"));
+  }else toast("まだ実行結果がありません。「実行」メニューから実行してください");
+ }
+
+ /* ---------- ファイル ---------- */
+ addMenu("ファイル",drop=>{
+  drop.append(
+   proxy("＋ 新規シート","","sheetNewBtn"),
+   proxy("＋ ライブラリシート","","sheetLibBtn"),
+   proxy("シートの種類を切り替える","","sheetKindBtn",{labelFromSrc:true}),
+   sep(),
+   item("💾 保存・読込…","",()=>clickId("flowMenuBtn")),
+   proxy("ソースをファイルに保存","","downloadBtn"),
+   proxy("ソースをコピー","","copyBtn"),
+   sep(),
+   proxy("📋 ソース貼付…","","pasteBtn"),
+   sep(),
+   proxy("🗑 コードを全部消す（新規）","","newBtn")
+  );
+ });
+ /* ---------- 編集 ---------- */
+ addMenu("編集",drop=>{
+  drop.append(
+   proxy("↩ 元に戻す","Ctrl+Z","undoBtn"),
+   proxy("↪ やり直す","Ctrl+Y","redoBtn"),
+   sep(),
+   item("選択中のブロックを複製","",()=>actOnSelected("copy","複製")),
+   item("選択中のブロックを削除","",()=>actOnSelected("del","削除")),
+   item("選択中のブロックを上へ","",()=>actOnSelected("up","上への移動")),
+   item("選択中のブロックを下へ","",()=>actOnSelected("down","下への移動")),
+   sep(),
+   proxy("✂ 線を外す","","wireDetach"),
+   proxy("＋ 線にブロックを足す","","wireInsert"),
+   item("線を自動に戻す","",()=>{
+    const tools=document.getElementById("wireTools");
+    if(!tools||tools.style.display==="none"){toast("先に線をクリックして選んでください");return;}
+    clickId("wireReset");
+   })
+  );
+ });
+ /* ---------- 選択 ---------- */
+ addMenu("選択",drop=>{
+  drop.append(
+   item("次のブロックを選択","",()=>selectStep(1)),
+   item("前のブロックを選択","",()=>selectStep(-1)),
+   item("最初のブロックを選択","",()=>selectBlock(blockEls()[0])),
+   item("最後のブロックを選択","",()=>{
+    const els=blockEls();selectBlock(els[els.length-1]);
+   }),
+   sep(),
+   item("選択を解除","",()=>{
+    selectedId=null;selectedWire=null;pendingConnect=null;pendingWireEnd=null;insertTarget=null;
+    render();toast("選択を解除しました");
+   })
+  );
+ });
+ /* ---------- 表示 ---------- */
+ addMenu("表示",drop=>{
+  drop.append(
+   proxy("グリッド ON／OFF","","gridBtn",{labelFromSrc:true}),
+   sep(),
+   proxy("拡大（＋）","","zoomIn"),
+   proxy("縮小（－）","","zoomOut"),
+   item("拡大率を100%に戻す","",()=>{
+    const zr=document.getElementById("zoomRange");
+    if(zr){zr.value=100;zr.dispatchEvent(new Event("input",{bubbles:true}));toast("拡大率を100%に戻しました");}
+   }),
+   item("キャンバスを中央に戻す","",()=>{centerCanvas();toast("キャンバスを中央に戻しました");}),
+   sep(),
+   proxy("ソースを見る","","sourceBtn"),
+   item("💡 解説","",()=>clickId("explainBtn")),
+   proxy("🔍 プログラムチェック","","checkBtn")
+  );
+ });
+ /* ---------- 移動 ---------- */
+ const sheetListBox=document.createElement("div");
+ refreshers.push(()=>{
+  sheetListBox.innerHTML="";
+  const tabs=sheetTabs();
+  tabs.forEach(t=>{
+   const name=t.textContent.trim();
+   const active=t.closest(".sheetTab")&&t.closest(".sheetTab").classList.contains("active");
+   sheetListBox.appendChild(item((active?"● ":"○ ")+name,"",()=>{
+    const now=[...document.querySelectorAll("#sheetBar [data-sheet-open]")]
+     .find(x=>x.dataset.sheetOpen===t.dataset.sheetOpen);
+    if(now)now.click();
+   }));
+  });
+  if(!tabs.length)sheetListBox.appendChild(head("シートがありません"));
+ });
+ addMenu("移動",drop=>{
+  drop.append(
+   proxy("⌨ エディタ画面へ","","viewBtnEditorB"),
+   item("🧩 ブロック画面（いまここ）","",()=>toast("いまブロック画面です")),
+   sep(),
+   head("シートを選んで開く"),
+   sheetListBox,
+   item("次のシートへ","",()=>sheetStep(1)),
+   item("前のシートへ","",()=>sheetStep(-1)),
+   sep(),
+   item("選択中のブロックへ移動","",()=>{
+    const sel=selectedBlockEl();
+    if(sel)scrollBlockIntoView(sel);
+    else toast("先にブロックをクリックして選んでください");
+   }),
+   item("先頭のブロックへ移動","",()=>selectBlock(blockEls()[0])),
+   item("最後のブロックへ移動","",()=>{
+    const els=blockEls();selectBlock(els[els.length-1]);
+   })
+  );
+ });
+ /* ---------- 機能 ---------- */
+ addMenu("機能",drop=>{
+  drop.append(
+   proxy("🧩 作り方の見本（8件）","","sampleBtn"),
+   proxy("🎬 連結実演","","demoBtn"),
+   item("🧩 ブロック一覧へ移動","",()=>{
+    const pal=document.getElementById("palette");
+    if(pal){
+     const aside=pal.closest("aside");
+     if(aside)aside.scrollTop+=pal.getBoundingClientRect().top-aside.getBoundingClientRect().top-8;
+     toast("左のブロック一覧です。クリックで追加できます");
+    }
+   }),
+   sep(),
+   proxy("自動整列","","layoutBtn"),
+   sep(),
+   head("選んだ線の向き"),
+   item("出る向き：上","",()=>wireSide("exit:top","出る向き")),
+   item("出る向き：下","",()=>wireSide("exit:bottom","出る向き")),
+   item("出る向き：左","",()=>wireSide("exit:left","出る向き")),
+   item("出る向き：右","",()=>wireSide("exit:right","出る向き")),
+   item("入る向き：上","",()=>wireSide("entry:top","入る向き")),
+   item("入る向き：下","",()=>wireSide("entry:bottom","入る向き")),
+   item("入る向き：左","",()=>wireSide("entry:left","入る向き")),
+   item("入る向き：右","",()=>wireSide("entry:right","入る向き"))
+  );
+ });
+ /* ---------- 実行 ---------- */
+ addMenu("実行",drop=>{
+  drop.append(
+   proxy("▶ 実行","","runBtn"),
+   proxy("🔍 プログラムチェック","","checkBtn"),
+   sep(),
+   proxy("ソースを見る","","sourceBtn"),
+   item("💡 解説","",()=>clickId("explainBtn"))
+  );
+ });
+ /* ---------- 実行結果 ---------- */
+ addMenu("実行結果",drop=>{
+  drop.append(
+   item("実行結果を見る","",openOutput),
+   sep(),
+   head("グラフ"),
+   item("棒グラフ","",()=>{
+    const b=document.querySelector('[data-graph="bar"]');if(b)b.click();openOutput();
+   }),
+   item("折れ線グラフ","",()=>{
+    const b=document.querySelector('[data-graph="line"]');if(b)b.click();openOutput();
+   }),
+   item("グラフなし","",()=>{
+    const b=document.querySelector('[data-graph="none"]');if(b)b.click();openOutput();
+   }),
+   sep(),
+   proxy("ソースと実行結果を見る","","sourceBtn")
+  );
+ });
+ /* ---------- ヘルプ ---------- */
+ addMenu("ヘルプ",drop=>{
+  const manual=document.createElement("a");
+  manual.className="bm-item";manual.href="manual.html";manual.target="_blank";
+  manual.innerHTML="<span>📖 マニュアル</span>";
+  manual.addEventListener("click",()=>closeMenus());
+  drop.append(
+   manual,
+   item("💡 ガイドの説明を見る","",()=>{
+    window.scrollTo(0,0);
+    toast("画面上部のガイドに説明が出ます");
+   }),
+   item("ブロックの置き方","",()=>{
+    toast("左のブロック一覧をクリックするか、キャンバスへドラッグすると置けます");
+   }),
+   item("線の繋ぎ方","",()=>{
+    toast("ブロックをクリックすると〇が出ます。〇をクリックして繋げたいブロックの〇をクリックしてください");
+   })
+  );
+ });
+
+ /* メニューを言語切替の後ろへ置き、従来の上部ボタンを隠す
+    （ボタン自体は残すので、シート行や各画面からの操作は今までどおり） */
+ const langs=document.getElementById("langs");
+ if(langs&&langs.parentNode===headerEl)headerEl.insertBefore(menusWrap,langs.nextSibling);
+ else headerEl.appendChild(menusWrap);
+ ["newBtn","undoBtn","redoBtn","flowMenuBtn","layoutBtn","checkBtn",
+  "pasteBtn","runBtn","sourceBtn","explainBtn"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.classList.add("bm-hidden");
+ });
+ headerEl.querySelectorAll('a[href="manual.html"]').forEach(a=>a.classList.add("bm-hidden"));
+ /* 保存・読込パネルはヘッダーの切り取りを受けないよう body 直下へ */
+ const flowPanel=document.getElementById("flowPanel");
+ if(flowPanel)document.body.appendChild(flowPanel);
+})();
+
 /* ---------- 初期化 ---------- */
 (function initSheets(){
  let loaded=false;

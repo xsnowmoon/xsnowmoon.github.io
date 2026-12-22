@@ -1270,6 +1270,17 @@ function gengoCCheck(code, tabName, knownNames) {
       if (!issues.some(function (x) { return x.line === pi.line && x.kind === pi.kind; })) issues.push(pi);
     });
   }
+  if (typeof gengoNameMixupIssues === 'function') {
+    try {
+      gengoNameMixupIssues(src, 'c').forEach(function (mi) {
+        var mName = (mi.title.match(/「([^」]+)」/) || [])[1];
+        issues = issues.filter(function (x) {
+          return !(x.kind === 'c-undefined' && x.line === mi.line && mName && x.title.indexOf('「' + mName + '」') >= 0);
+        });
+        if (!issues.some(function (x) { return x.line === mi.line && x.kind === mi.kind && x.title === mi.title; })) issues.push(mi);
+      });
+    } catch (e) {}
+  }
   if (typeof gengoBuiltinShadowIssues === 'function') {
     gengoBuiltinShadowIssues(src, 'c').forEach(function (bi) {
       if (!issues.some(function (x) { return x.line === bi.line && x.kind === bi.kind && x.title === bi.title; })) issues.push(bi);

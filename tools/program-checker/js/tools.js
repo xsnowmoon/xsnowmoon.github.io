@@ -89,7 +89,7 @@
     var after;
     // Kotlinの入れ子ブロックコメントと生文字列は、整形で壊れないよう退避してから整形する
     var prot = (m === 'kotlin' && typeof window.__gengoKtProtect === 'function')
-      ? window.__gengoKtProtect(before) : null;
+      ? window.__gengoKtProtect(before, true) : null;
     var srcForFormat = prot ? prot.code : before;
     if (m === 'web' && typeof gengoWebCorrect === 'function') after = gengoWebCorrect(srcForFormat);
     else if (typeof gengoFormatCode === 'function') after = gengoFormatCode(srcForFormat, m);
@@ -160,7 +160,7 @@
       if (!ed || m === 'text' || m === 'binary' || !ed.value.trim()) return;
       var before = ed.value;
       var prot2 = (m === 'kotlin' && typeof window.__gengoKtProtect === 'function')
-        ? window.__gengoKtProtect(before) : null;
+        ? window.__gengoKtProtect(before, true) : null;
       var after = extraFormat(prot2 ? prot2.code : before, m, 4);
       if (prot2) after = prot2.restore(after);
       if (after !== before) {

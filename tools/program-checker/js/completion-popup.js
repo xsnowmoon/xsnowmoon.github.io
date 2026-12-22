@@ -31,6 +31,11 @@
   ];
   function caretCoords() {
     var pos = editor.selectionStart;
+    // ポップアップの左端を、入力中の単語の先頭に合わせる
+    if (pos != null) {
+      var v = editor.value;
+      while (pos > 0 && /[A-Za-z0-9_-]/.test(v.charAt(pos - 1))) pos--;
+    }
     if (pos == null) return null;
     var cs = window.getComputedStyle(editor);
     if (!mirror) {
@@ -56,30 +61,50 @@
     return { x: x, y: y, lineHeight: lineHeight };
   }
 
+  var observer = null;
+  function observeList() {
+    if (observer) {
+      observer.observe(listEl, { attributes: true, attributeFilter: ['style'], childList: true });
+    }
+  }
+
   function clearPopup() {
+    // 自分で書き換えた style を監視側が拾って位置合わせを繰り返さないようにする。
+    if (observer) observer.disconnect();
     listEl.classList.remove('cmp-popup');
     listEl.style.position = '';
     listEl.style.left = '';
     listEl.style.top = '';
     listEl.style.width = '';
     listEl.style.maxHeight = '';
+    observeList();
   }
 
-  function position() {
+  function position(revealSelected) {
     if (mode !== 'cursor' || !isShown()) { clearPopup(); return; }
     var c = caretCoords();
     if (!c) { clearPopup(); return; }
+
+    // ホイールやスクロールバーのドラッグで進めた位置を、位置合わせの
+    // たびに先頭（選択行）へ戻さない。選択行を見せるのは、候補が
+    // 作り直されたときと ↑↓ キーで選択を動かしたときだけにする。
+    var keepScrollTop = listEl.scrollTop;
+    if (observer) observer.disconnect();
     listEl.classList.add('cmp-popup');
     var vw = window.innerWidth, vh = window.innerHeight;
-    var width = Math.min(560, vw - 16);
+    var width = Math.min(430, vw - 16);
     listEl.style.width = width + 'px';
-    // まず仮置きして高さを測る
-    listEl.style.left = '0px';
-    listEl.style.top = '0px';
-    listEl.style.maxHeight = '';
-    var h = listEl.offsetHeight;
-    var maxH = Math.max(120, vh - 16);
-    if (h > maxH) { h = maxH; listEl.style.maxHeight = maxH + 'px'; }
+
+    // max-height をいったん外して測るとブラウザが scrollTop を 0 に
+    // 戻してしまうため、scrollHeight から中身の高さを求める。
+    var listStyle = window.getComputedStyle(listEl);
+    var borderH = (parseFloat(listStyle.borderTopWidth) || 0) +
+      (parseFloat(listStyle.borderBottomWidth) || 0);
+    var contentH = listEl.scrollHeight + borderH;
+    var maxH = Math.min(330, Math.max(120, vh - 16));
+    var h = Math.min(contentH, maxH);
+    listEl.style.maxHeight = contentH > maxH ? maxH + 'px' : '';
+
     var left = Math.min(Math.max(8, c.x), Math.max(8, vw - width - 8));
     var top = c.y + c.lineHeight + 2; // カーソルのすぐ下
     if (top + h > vh - 8) {
@@ -89,28 +114,65 @@
     }
     listEl.style.left = left + 'px';
     listEl.style.top = top + 'px';
-    var sel = listEl.querySelector('.cmp-item.sel');
-    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
+
+    if (revealSelected) {
+      var sel = listEl.querySelector('.cmp-item.sel');
+      if (sel) {
+        // scrollIntoView はページ側まで動かすことがあるので、
+        // 候補リストの中だけを必要最小限スクロールする。
+        var selTop = sel.offsetTop;
+        var selBottom = selTop + sel.offsetHeight;
+        if (selTop < listEl.scrollTop) {
+          listEl.scrollTop = selTop;
+        } else if (selBottom > listEl.scrollTop + listEl.clientHeight) {
+          listEl.scrollTop = selBottom - listEl.clientHeight;
+        }
+      }
+    } else if (listEl.scrollTop !== keepScrollTop) {
+      listEl.scrollTop = keepScrollTop;
+    }
+    observeList();
   }
 
   var scheduled = false;
-  function schedule() {
+  var pendingReveal = false;
+  function schedule(revealSelected) {
+    if (revealSelected) pendingReveal = true;
     if (scheduled) return;
     scheduled = true;
-    requestAnimationFrame(function () { scheduled = false; position(); });
+    requestAnimationFrame(function () {
+      scheduled = false;
+      var reveal = pendingReveal;
+      pendingReveal = false;
+      position(reveal);
+    });
   }
 
-  // 候補リストの表示・中身の変化を監視して位置を合わせる
-  var observer = new MutationObserver(schedule);
-  observer.observe(listEl, { attributes: true, attributeFilter: ['style'], childList: true });
+  // 候補リストの中身が作り直されたときだけ、選択行が見える位置へ合わせる。
+  // style の変化（表示／非表示）ではスクロール位置を保ったまま位置だけ合わせる。
+  observer = new MutationObserver(function (records) {
+    var rebuilt = records.some(function (r) { return r.type === 'childList'; });
+    schedule(rebuilt);
+  });
+  observeList();
 
-  editor.addEventListener('input', schedule);
-  editor.addEventListener('keyup', schedule);
-  editor.addEventListener('click', schedule);
-  editor.addEventListener('scroll', schedule);
-  window.addEventListener('scroll', schedule, true);
-  window.addEventListener('resize', schedule);
-  document.addEventListener('keydown', function () { setTimeout(schedule, 0); }, true);
+  editor.addEventListener('input', function () { schedule(false); });
+  editor.addEventListener('keyup', function () { schedule(false); });
+  editor.addEventListener('click', function () { schedule(false); });
+  editor.addEventListener('scroll', function () { schedule(false); });
+  window.addEventListener('scroll', function (e) {
+    // 候補リスト自身のスクロールで位置合わせを起こさない。
+    // これが有ると、回すたびに選択行へ引き戻されて最後まで行けない。
+    if (e.target === listEl || (e.target && listEl.contains(e.target))) return;
+    schedule(false);
+  }, true);
+  window.addEventListener('resize', function () { schedule(false); });
+  document.addEventListener('keydown', function (e) {
+    var reveal = e.key === 'ArrowDown' || e.key === 'ArrowUp' ||
+      e.key === 'PageDown' || e.key === 'PageUp' ||
+      e.key === 'Home' || e.key === 'End';
+    setTimeout(function () { schedule(reveal); }, 0);
+  }, true);
 
   window.gengoCompletionPosMode = function () { return mode; };
 
@@ -121,7 +183,7 @@
     sel.addEventListener('change', function () {
       mode = sel.value === 'below' ? 'below' : 'cursor';
       try { localStorage.setItem(LS_KEY, mode); } catch (e) {}
-      schedule();
+      schedule(false);
     });
   }
   if (document.readyState === 'loading') {
@@ -129,5 +191,5 @@
   } else {
     bindSettings();
   }
-  schedule();
+  schedule(true);
 })();

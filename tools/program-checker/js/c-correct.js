@@ -46,6 +46,12 @@ function gengoCFix(code, tabName) {
     var fr = gengoFuncConstraintFix(out, 'c');
     if (fr.code !== out) { out = fr.code; log = log.concat(fr.log); }
   }
+  if (typeof gengoNameMixupFix === 'function') {
+    try {
+      var mf = gengoNameMixupFix(out, 'c');
+      if (mf.code !== out) { out = mf.code; log = log.concat(mf.log); }
+    } catch (e) {}
+  }
   var sem = gengoCSemanticFix(out);
   if (sem.code !== out) { out = sem.code; log = log.concat(sem.log); }
   var scan = gengoCScan(out);

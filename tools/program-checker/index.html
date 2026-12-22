@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>言語職人</title>
-<!-- 起動時のちらつき防止（Ver.20261218-26）
+<!-- 起動時のちらつき防止（Ver.20261218-34）
      メニューバーは js/topbar.js が画面の部品を組み替えて作るため、
      大きなスクリプトを読み込む間、組み立て前の旧メニューが一瞬
      見えていた。組み立てが終わるまで読み込み中画面で覆い、
@@ -37,13 +37,14 @@ setTimeout(function(){if(window.__bootDone)window.__bootDone();},8000);
 <link rel="stylesheet" href="css/pro-quality.css">
 <link rel="stylesheet" href="css/hover-hint.css">
 <link rel="stylesheet" href="css/shortcuts.css">
+<link rel="stylesheet" href="css/menu-view-go.css">
 </head>
 <body>
 <div id="bootScreen" role="status" aria-label="読み込み中"><div class="bootTitle">言語職人</div><div class="bootSpin"></div><div class="bootNote">読み込み中です。少しお待ちください…</div></div>
 
 <header>
   <div class="titlebar">
-    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-26</span></p>
+    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-34</span></p>
     <h1>言語職人</h1>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
@@ -1078,7 +1079,7 @@ while True:
         <option value="4">4件</option><option value="6">6件</option><option value="8" selected>8件</option>
         <option value="10">10件</option><option value="12">12件</option>
       </select>
-      <span class="note">候補リスト（最大12件）のうち、最近使った単語を何件まで先頭に出すかです。</span>
+      <span class="note">候補リスト（最大30件）のうち、最近使った単語を何件まで先頭に出すかです。</span>
     </div>
     <div class="settings-row">
       <label for="completionPosMode">🪟 入力候補の表示位置：</label>
@@ -1656,7 +1657,7 @@ while True:
         <h4>プログラム自動作成とサンプル</h4>
         <ul>
           <li>「🤖 プログラム自動作成」パネルに概要（例：宇都宮の3日間の天気予報を集計して）を書いてボタンを押すと、プログラムを作ります。プルダウンから例文を選ぶこともできます。学習用のひな形として使うのがおすすめです。</li>
-          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。Pythonは1,539件で、計算・変換・電卓、図鑑、無料API、スクレイピング整理、予想・占いなどの実用系が約6割、残りはゲーム、ドット絵ゲーム、フラクタル（マンデルブロ集合など）などの面白い実例です。「エラーを探す」と付いた例題は、間違いを直す練習用です。予想・占い・図鑑は作例データの参考例で、的中保証はありません。</li>
+          <li>「📚 サンプル」パネルでは、テーマ別にオリジナル例題を選んで新しいタブで開けます。Pythonは1,551件で、計算・変換・電卓、図鑑、無料API、スクレイピング整理、予想・占いなどの実用系が約6割、残りはゲーム、ドット絵ゲーム、フラクタル（マンデルブロ集合など）などの面白い実例です。「エラーを探す」と付いた例題は、間違いを直す練習用です。予想・占い・図鑑は作例データの参考例で、的中保証はありません。</li>
           <li>サンプルの検索欄では、名前だけでなくコードの中の文字でも探せます。例えば print と入れると print を使っているサンプルが関連度順に出て、p のような1文字でも探せます。全角（ｐｒｉｎｔ）で入れても大丈夫です。スペースで区切ると、すべての言葉を含むものだけに絞ります。C／Web／Kotlin のサンプルでも同じように探せます。</li>
           <li>「サンプルを入れる」「APIサンプル」「📚 統合版サンプル」では、練習用のプログラムを読み込めます。</li>
         </ul>
@@ -1854,6 +1855,7 @@ while True:
     </div>
   </div>
 </div>
+<script src="js/name-mixup.js"></script>
 <script src="js/c-mode.js"></script>
 
 <script src="js/c-correct.js"></script>
@@ -1906,6 +1908,7 @@ while True:
 <script src="js/pro-quality.js"></script>
 <script src="js/hover-hint.js"></script>
 <script src="js/shortcuts.js"></script>
+<script src="js/menu-view-go.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 <script>
