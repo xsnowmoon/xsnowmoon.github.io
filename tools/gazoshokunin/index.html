@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>画像職人 VecRas Ver.20261221-12</title>
+<title>画像職人 VecRas Ver.20261221-13</title>
 <script>try{var __t=localStorage.getItem('gazoshokunin-pro-x-theme');if(__t==='light'||__t==='dark')document.documentElement.dataset.theme=__t}catch(e){}</script>
 <style>
 :root{color-scheme:dark;--toolsW:92px;--leftW:245px;--rightW:288px;--bg:#0b1018;--p:#141d29;--p2:#1b2838;--line:#2c3c50;--txt:#e7eef8;--muted:#9aacc1;--blue:#54b5ff;--cyan:#7ce0d0;--gold:#ffca78;--header:#080d14;--nav:#111925;--navTxt:#c4d1e0;--btn:#25364a;--btnLine:#3a5069;--btnHover:#314a65;--primary:#075b8e;--primaryLine:#258bc5;--primaryTxt:#eaf6ff;--active:#164d72;--tagLine:#3d6682;--tagTxt:#9ddaff;--toolSmall:#a8b8ca;--head:#1a2635;--secH:#afc3d8;--input:#0d1520;--layer:#101925;--layerSel:#17334a;--center:#0a1018;--canvasbar:#151f2c;--stageBg:#0c121b;--checker:var(--checker);--status:#0e1722;--toastBg:#23415b;--toastLine:#5b8bb1;--toastTxt:#e7eef8;--popup:#1b2838;--popupHover:#2a415c;--ruler:#141d29;--splitterTxt:#5f748c;--splitterHoverTxt:#cfe9ff;--stageShadow:#0009;--dialogShadow:#000a}
@@ -35,7 +35,7 @@ main{grid-template-columns:var(--toolsW) var(--leftW) minmax(280px,1fr) var(--ri
 #selBox .handle{width:15px;height:15px;margin:-8px}
 #nodeOverlay{position:absolute;inset:0;pointer-events:none;z-index:25}
 #nodeOverlay .anchor,#nodeOverlay .ctrl{position:absolute;width:11px;height:11px;margin:-6px;background:#fff;border:2px solid #e39a22;border-radius:2px;pointer-events:auto;cursor:move}
-#nodeOverlay .ctrl{width:9px;height:9px;margin:-5px;border-radius:50%;background:#7ce0d0;border-color:#147d70}
+#nodeOverlay .ctrl{width:9px;height:9px;margin:-5px;border-radius:50%;background:#7ce0d0;border-color:#147d70}#nodeOverlay .anchor.base{background:#e39a22;border-color:#fff;box-shadow:0 0 0 2px #e39a22}
 .guide{position:absolute;z-index:15;background:rgba(84,181,255,.75);cursor:move}
 .guide.gv{top:0;bottom:0;width:1px;margin-left:-1px;padding:0 2px;background-clip:content-box}
 .guide.gh{left:0;right:0;height:1px;margin-top:-1px;padding:2px 0;background-clip:content-box}
@@ -86,7 +86,7 @@ nav button.panel-toggle[aria-pressed="true"]{background:var(--active);color:var(
 @media print{.panel-reopen{display:none!important}}
 </style></head>
 <body>
-<header><div class="logo">画像職人 <span>VecRas</span></div><span class="muted">Raster / Vector / Tracing / Studio</span><span class="tiny"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20261221-12</span><div class="grow"></div><button id="new">新規</button><button id="open" class="primary">画像を開く</button><button id="openProj">プロジェクトを開く</button><button id="saveProj">プロジェクト保存</button><button id="export">書き出し</button></header>
+<header><div class="logo">画像職人 <span>VecRas</span></div><span class="muted">Raster / Vector / Tracing / Studio</span><span class="tiny"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20261221-13</span><div class="grow"></div><button id="new">新規</button><button id="open" class="primary">画像を開く</button><button id="openProj">プロジェクトを開く</button><button id="saveProj">プロジェクト保存</button><button id="export">書き出し</button></header>
 <nav><button id="menuFile">ファイル ▾</button><button id="menuEdit">編集 ▾</button><button id="menuImg">画像処理 ▾</button><button id="menuVec">ベクター ▾</button><button id="menuSettings">設定 ▾</button><button id="menuHelp">ヘルプ</button><span class="grow"></span><button id="navToggleLeft" class="panel-toggle" aria-pressed="false" title="左メニューを折りたたんで隠す／表示する（Alt+[）">◀ 左メニュー</button><button id="navToggleRight" class="panel-toggle" aria-pressed="false" title="右メニューを折りたたんで隠す／表示する（Alt+]）">右メニュー ▶</button><span class="tiny">処理・保存はすべて端末内。外部通信なし。</span></nav>
 <main>
 <aside class="tools">
@@ -104,7 +104,7 @@ nav button.panel-toggle[aria-pressed="true"]{background:var(--active);color:var(
 <div class="row"><label>角丸半径</label><input id="cornerR" type="number" min="0" max="200" value="18"></div></div>
 <div class="sec"><h3>履歴</h3><div class="buttons"><button id="undo">↶ 元に戻す</button><button id="redo">↷ やり直し</button></div><div class="tiny" id="hist">Undo 0 / Redo 0</div></div>
 </aside>
-<section class="center"><div class="canvasbar"><b id="docTitle">Untitled — 1200 × 800</b><span class="grow"></span><button id="zoomM">−</button><span id="zoom">100%</span><button id="zoomP">＋</button><button id="panCenter" title="ずらしたキャンバスを中央に戻す">中央に戻す</button><button id="grid">グリッド</button><button id="checker">透明表示</button></div><div class="workarea"><canvas id="rulerH"></canvas><div class="rulerrow"><canvas id="rulerV"></canvas><div class="stagewrap" id="stagewrap"><div id="stage" style="width:1200px;height:800px"></div></div></div></div><div class="status"><span id="toolName">ツール：選択</span><span id="xy">X: — Y: —</span><span id="selInfo">選択なし</span><span class="grow"></span><span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20261221-12</span></div></section>
+<section class="center"><div class="canvasbar"><b id="docTitle">Untitled — 1200 × 800</b><span class="grow"></span><button id="zoomM">−</button><span id="zoom">100%</span><button id="zoomP">＋</button><button id="panCenter" title="ずらしたキャンバスを中央に戻す">中央に戻す</button><button id="grid">グリッド</button><button id="checker">透明表示</button></div><div class="workarea"><canvas id="rulerH"></canvas><div class="rulerrow"><canvas id="rulerV"></canvas><div class="stagewrap" id="stagewrap"><div id="stage" style="width:1200px;height:800px"></div></div></div></div><div class="status"><span id="toolName">ツール：選択</span><span id="xy">X: — Y: —</span><span id="selInfo">選択なし</span><span class="grow"></span><span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20261221-13</span></div></section>
 <aside class="panel right" id="panelRight"><div class="head"><span>プロパティ / 画像処理</span><button class="panel-hide" id="hideRight" title="右メニューを折りたたんで隠す（Alt+]）">隠す ▶</button></div>
 <div class="sec"><h3>選択オブジェクト</h3>
 <div class="buttons"><button id="selToolBtn">↖ 選択ツール</button><button id="selImageBtn">🖼 画像を選択</button></div>
@@ -262,7 +262,7 @@ nav button.panel-toggle[aria-pressed="true"]{background:var(--active);color:var(
 <div class="row"><label>背景色</label><input id="docBg" type="color" value="#ffffff"></div>
 <p class="hint">単位換算は96dpi基準です。画像の読み込みは埋め込み形式です（外部ファイルへのリンクは、単体HTMLで持ち運べないため使っていません）。</p>
 <div class="buttons"><button id="docApply" class="primary">適用</button><button id="docClose">閉じる</button></div></div></div>
-<div id="help" class="dialogbg"><div class="dialog" style="width:min(680px,94vw);max-height:88vh;overflow:auto"><h2>画像職人 — 操作ガイド</h2>
+<div id="help" class="dialogbg"><div class="dialog" style="width:min(680px,94vw);max-height:88vh;overflow:auto"><h2>画像職人 VecRas — 操作ガイド</h2>
 <p>単体HTML型ラスター・ベクター編集環境です。画像読込・追加、独立レイヤー、描画、図形、ベジェパス、ノード編集、文字、グループ・整列、パス演算、グラデーション・パターン・影・マスク、画像補正、自動トレース、SVG読込、PNG/SVG/PDF出力、プロジェクト保存に対応します。</p>
 <p><b>選択・回転・編集追加：</b>左端または右パネルの「選択ツール」で画像・図形・文字をクリック（描いた線の近く・範囲内でも可）。何もない所からドラッグすると範囲指定で複数選択できます（Shift＋ドラッグで追加）。ドラッグで移動、四隅・辺の□で拡大縮小、上の○をドラッグで回転（画像も回ります）。右パネルの「回転（°）」に数字を入れて「回転を適用」でも回せます。サイズは幅・高さの数字、または幅％・高さ％（今の大きさに対して。縦横比を保つ／25〜200%ボタンあり）で変更できます。選択したまま右パネル「編集・追加」から文字・図形・画像・ブラシ描き足しができます。</p>
 <p><b>図形の結合：</b>範囲指定かShift＋クリックで図形を2つ以上選び、右パネル「図形の結合」で種類を選んで「結合する」を押します。種類は、接合（複数の図形を結合する）／型抜き・合成（重なった部分を型抜き、合成する）／切り出し（重なった部分で切ってばらばらにする）／重なり抽出（重なった部分だけ抽出）／単純型抜き（重なった図形で単純に型抜きする。引く向きは2種類）の5種類に加え、パス結合／線でつなぐ（直線・直角・曲線）／端点をつなぐ、があります。5種類とも3つ以上の図形で実行できます。曲線は多角形近似で結合します。</p>
@@ -507,7 +507,7 @@ window.addEventListener('keydown',e=>{let tag=(e.target.tagName||'').toLowerCase
  if(e.key==='Enter'&&tool==='pen'&&penState){finishPen(false);return}
  if(e.key==='Enter'&&(tool==='curve'||tool==='freeform')&&ffState){finishFreeform(false);return}
  if(e.key==='Escape'){if(penState){penState=null;svgLayer().el.querySelectorAll('#temp').forEach(x=>x.remove())}else if(ffState){ffState=null;svgLayer().el.querySelectorAll('#temp').forEach(x=>x.remove())}else clearSelection();return}
- if(e.key==='%'){snapOn=!snapOn;$('snapOn').checked=snapOn;toast('スナップ：'+(snapOn?'ON':'OFF'));return}
+ if(e.key==='%'){snapOn=!snapOn;$('snapOn').checked=snapOn;$('gridSnapChk').checked=snapOn;toast('スナップ：'+(snapOn?'ON':'OFF'));return}
  if(e.key==='<'){scaleSelBy(.9);return}
  if(e.key==='>'){scaleSelBy(1.1);return}
  if(e.key==='PageUp'){e.preventDefault();e.shiftKey?moveSelToLayer(1):arrangeSel('forward');return}
@@ -557,17 +557,18 @@ $('outPng').onclick=async()=>{let c=await composite();c.toBlob(b=>download(b,fil
 $('outSvg').onclick=()=>{let parts=[];if(bgColor)parts.push(`<rect width="${W}" height="${H}" fill="${bgColor}"/>`);objects.filter(o=>o.visible).forEach(o=>{if(o.type==='raster')parts.push(`<image href="${o.el.toDataURL('image/png')}" width="${o.el.width}" height="${o.el.height}" opacity="${o.opacity}" transform="translate(${o.x||0} ${o.y||0}) rotate(${o.rot||0}) skewX(${o.skx||0}) skewY(${o.sky||0}) scale(${o.sx||1} ${o.sy||1})"/>`);else parts.push(`<g opacity="${o.opacity}">${o.el.innerHTML}</g>`)});let s=`<svg xmlns="${svgNS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;download(new Blob([s],{type:'image/svg+xml'}),fileBase()+'.svg')};
 $('flatten').onclick=async()=>{snap();clearSelection();let c=await composite();objects.forEach(o=>o.el.remove());objects=[];let o=makeLayer('raster','統合画像');o.el.getContext('2d').drawImage(c,0,0);makeLayer('vector','ベクター');selectRaster(o);toast('表示中レイヤーをラスターに統合しました')};
 $('clearV').onclick=()=>{snap();clearSelection();objects.filter(o=>o.type==='vector').forEach(o=>o.el.innerHTML='');toast('ベクターレイヤーを消去しました')};
-function rasterTarget(){let o=objects[active];if(o?.type!=='raster'||o.locked)o=objects.find(x=>x.type==='raster'&&!x.locked);if(!o)o=makeLayer('raster','画像処理レイヤー');return o}
-function pixels(fn){let o=rasterTarget(),c=o.el.getContext('2d',{willReadFrequently:true});snap();let im=c.getImageData(0,0,o.el.width,o.el.height),d=im.data;for(let i=0;i<d.length;i+=4)fn(d,i);c.putImageData(im,0,0);invalidateRaster(o);if(sel&&sel.kind==='raster'&&sel.layer===o){sel.content=rasterContentBBox(o);updateSelBox()}}
+function rasterHasContent(o){try{let c=o.el.getContext('2d',{willReadFrequently:true}),d=c.getImageData(0,0,o.el.width,o.el.height).data;for(let i=3;i<d.length;i+=16)if(d[i]>8)return true}catch(e){}return false}
+function rasterTarget(){let o=objects[active];if(o?.type==='raster'&&!o.locked)return o;o=[...objects].reverse().find(x=>x.type==='raster'&&!x.locked&&rasterHasContent(x))||objects.find(x=>x.type==='raster'&&!x.locked);if(!o)o=makeLayer('raster','画像処理レイヤー');return o}
+function pixels(fn){let o=rasterTarget();if(!rasterHasContent(o)){toast('画像処理する画像がありません。画像を開くか、ブラシで描いてください');return}let c=o.el.getContext('2d',{willReadFrequently:true});snap();let im=c.getImageData(0,0,o.el.width,o.el.height),d=im.data;for(let i=0;i<d.length;i+=4)fn(d,i);c.putImageData(im,0,0);invalidateRaster(o);if(sel&&sel.kind==='raster'&&sel.layer===o){sel.content=rasterContentBBox(o);updateSelBox()}}
 $('gray').onclick=()=>pixels((d,i)=>{let v=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=v});
 $('invert').onclick=()=>pixels((d,i)=>{d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2]});
 $('bw').onclick=()=>pixels((d,i)=>{let v=(.299*d[i]+.587*d[i+1]+.114*d[i+2])>128?255:0;d[i]=d[i+1]=d[i+2]=v});
 $('sepia').onclick=()=>pixels((d,i)=>{let r=d[i],g=d[i+1],b=d[i+2];d[i]=Math.min(255,.393*r+.769*g+.189*b);d[i+1]=Math.min(255,.349*r+.686*g+.168*b);d[i+2]=Math.min(255,.272*r+.534*g+.131*b)});
 $('poster').onclick=()=>pixels((d,i)=>{for(let k=0;k<3;k++)d[i+k]=Math.round(d[i+k]/64)*64});
 $('tone').onclick=()=>{let br=+$('bright').value,co=+$('contrast').value,sa=+$('sat').value,cf=(259*(co+255))/(255*(259-co));pixels((d,i)=>{let r=d[i]+br,g=d[i+1]+br,b=d[i+2]+br,y=.299*r+.587*g+.114*b;d[i]=clamp(cf*(y+(r-y)*(1+sa/100)-128)+128);d[i+1]=clamp(cf*(y+(g-y)*(1+sa/100)-128)+128);d[i+2]=clamp(cf*(y+(b-y)*(1+sa/100)-128)+128)})};function clamp(v){return Math.max(0,Math.min(255,v))}$('toneReset').onclick=()=>{$('bright').value=0;$('contrast').value=0;$('sat').value=0};
-function conv(k){let o=rasterTarget(),c=o.el.getContext('2d',{willReadFrequently:true});if(W*H>12000000){toast('画像が大きいため処理を中止しました');return}snap();let src=c.getImageData(0,0,o.el.width,o.el.height),out=c.createImageData(o.el.width,o.el.height),d=src.data,z=out.data;for(let y=1;y<o.el.height-1;y++)for(let x=1;x<o.el.width-1;x++)for(let ch=0;ch<3;ch++){let sum=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)sum+=d[((y+j)*o.el.width+x+i)*4+ch]*k[n++];z[(y*o.el.width+x)*4+ch]=clamp(sum)}for(let i=3;i<z.length;i+=4)z[i]=d[i];c.putImageData(out,0,0);invalidateRaster(o)}
+function conv(k){let o=rasterTarget();if(!rasterHasContent(o)){toast('画像処理する画像がありません。画像を開くか、ブラシで描いてください');return}let c=o.el.getContext('2d',{willReadFrequently:true});if(W*H>12000000){toast('画像が大きいため処理を中止しました');return}snap();let src=c.getImageData(0,0,o.el.width,o.el.height),out=c.createImageData(o.el.width,o.el.height),d=src.data,z=out.data;for(let y=1;y<o.el.height-1;y++)for(let x=1;x<o.el.width-1;x++)for(let ch=0;ch<3;ch++){let sum=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)sum+=d[((y+j)*o.el.width+x+i)*4+ch]*k[n++];z[(y*o.el.width+x)*4+ch]=clamp(sum)}for(let i=3;i<z.length;i+=4)z[i]=d[i];c.putImageData(out,0,0);invalidateRaster(o)}
 $('edge').onclick=()=>conv([-1,-1,-1,-1,8,-1,-1,-1,-1]);$('sharp').onclick=()=>conv([0,-1,0,-1,5,-1,0,-1,0]);
-$('blur').onclick=()=>{let o=rasterTarget(),c=o.el.getContext('2d');snap();let t=document.createElement('canvas');t.width=o.el.width;t.height=o.el.height;let q=t.getContext('2d');q.filter='blur(2px)';q.drawImage(o.el,0,0);c.clearRect(0,0,o.el.width,o.el.height);c.drawImage(t,0,0);invalidateRaster(o)};
+$('blur').onclick=()=>{let o=rasterTarget();if(!rasterHasContent(o)){toast('画像処理する画像がありません。画像を開くか、ブラシで描いてください');return}let c=o.el.getContext('2d');snap();let t=document.createElement('canvas');t.width=o.el.width;t.height=o.el.height;let q=t.getContext('2d');q.filter='blur(2px)';q.drawImage(o.el,0,0);c.clearRect(0,0,o.el.width,o.el.height);c.drawImage(t,0,0);invalidateRaster(o)};
 $('applyObj').onclick=()=>{if(!sel){toast('先に画像・図形・文字を選択してください');return}let uf=unitFactor();let nx=+$('objX').value*uf,ny=+$('objY').value*uf,nw=Math.max(1,+$('objW').value*uf),nh=Math.max(1,+$('objH').value*uf),r=+$('objRot').value;if([nx,ny,nw,nh,r].some(v=>!isFinite(v))){toast('位置・サイズ・回転には数字を入れてください');return}let cur=selRect(),sameBox=cur&&Math.abs(cur.x-nx)<1&&Math.abs(cur.y-ny)<1&&Math.abs(cur.width-nw)<1&&Math.abs(cur.height-nh)<1;
  snap();
  if(sameBox)setRotationAbsolute(r);
@@ -588,11 +589,11 @@ $('recolor').onclick=()=>{if(!sel){toast('先に選択してください');retur
 $('objText').onchange=e=>{if(sel&&sel.kind==='vector'&&sel.node.tagName==='text'){snap();let tp=sel.node.querySelector('textPath');if(tp)tp.textContent=e.target.value;else sel.node.textContent=e.target.value;updateSelBox()}};
 $('objAlpha').oninput=e=>{if(!sel)return;let v=+e.target.value/100;if(sel.kind==='raster'){sel.layer.opacity=v;renderLayers()}else{selNodes().forEach(n=>n.setAttribute('opacity',v));let rs=selRasters();if(rs.length){rs.forEach(o=>o.opacity=v);renderLayers()}}};
 function trace(){let srcLayer=rasterTarget();let src=document.createElement('canvas');src.width=W;src.height=H;{let sc=src.getContext('2d');sc.translate(srcLayer.x||0,srcLayer.y||0);sc.rotate((srcLayer.rot||0)*Math.PI/180);sc.scale(srcLayer.sx||1,srcLayer.sy||1);sc.drawImage(srcLayer.el,0,0)}if(W*H>12000000){toast('画像が大きすぎます。縮小して再実行してください');return}let scale=+$('scale').value,tw=Math.ceil(W/scale),th=Math.ceil(H/scale),c=document.createElement('canvas');c.width=tw;c.height=th;c.getContext('2d').drawImage(src,0,0,tw,th);let d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,tw,th).data,mode=$('traceMode').value,n=+$('ncol').value,simpl=+$('simp').value+1,quant=v=>Math.min(255,Math.round(v/(256/n))*Math.floor(256/n));let labels=new Int16Array(tw*th);labels.fill(-1);let keys=[],keyMap=new Map();for(let i=0;i<tw*th;i++){let p=i*4;if(d[p+3]<30)continue;let r=quant(d[p]),g=quant(d[p+1]),b=quant(d[p+2]);if(mode==='mono'){let z=(r+g+b)/3>128?255:0;r=g=b=z}if(mode==='edge'){let x=i%tw,y=(i/tw)|0,dx=x?Math.abs(d[p]-d[p-4]):0,dy=y?Math.abs(d[p]-d[p-tw*4]):0;if(dx+dy<35)continue;r=g=b=25}let key=`${r},${g},${b}`;if(!keyMap.has(key)){keyMap.set(key,keys.length);keys.push(key)}labels[i]=keyMap.get(key)}
-let s=svgLayer().el;snap();s.innerHTML='';let maxRegions=250,drawn=0;
+let s=svgLayer().el;let tracedNodes=[];let maxRegions=250,drawn=0;
 for(let colorId=0;colorId<keys.length&&drawn<maxRegions;colorId++){let seen=new Uint8Array(tw*th);for(let idx=0;idx<labels.length&&drawn<maxRegions;idx++){if(labels[idx]!==colorId||seen[idx])continue;let stack=[idx],pixels=[];seen[idx]=1;while(stack.length){let a=stack.pop();pixels.push(a);let x=a%tw,y=(a/tw)|0,nb=[x? a-1:-1,x<tw-1?a+1:-1,y? a-tw:-1,y<th-1?a+tw:-1];for(let v of nb)if(v>=0&&!seen[v]&&labels[v]===colorId){seen[v]=1;stack.push(v)}}if(pixels.length<Math.max(2,scale*scale))continue;
 let set=new Set(pixels),edges=[];for(let a of pixels){let x=a%tw,y=(a/tw)|0;if(!set.has(y*tw+x-1)||x===0||!set.has(y*tw+x+1)||x===tw-1||!set.has((y-1)*tw+x)||y===0||!set.has((y+1)*tw+x)||y===th-1)edges.push([x,y])}
-if(edges.length<3)continue;let stride=Math.max(1,Math.floor(edges.length/Math.max(12,180/(simpl+1)))),pts=edges.filter((_,i)=>i%stride===0);if(pts.length<3)continue;let [r,g,b]=keys[colorId].split(',').map(Number),path=pts.map((p,i)=>(i?'L':'M')+p[0]*scale+' '+p[1]*scale).join(' ')+' Z',node=document.createElementNS(svgNS,'path');node.setAttribute('d',path);node.setAttribute('fill',`rgb(${r},${g},${b})`);node.setAttribute('stroke','none');node.dataset.obj='1';s.append(node);drawn++}}
-renderLayers();toast(`トレース完了：${drawn}領域をベクター化（近似）`)}
+if(edges.length<3)continue;let stride=Math.max(1,Math.floor(edges.length/Math.max(12,180/(simpl+1)))),pts=edges.filter((_,i)=>i%stride===0);if(pts.length<3)continue;let [r,g,b]=keys[colorId].split(',').map(Number),path=pts.map((p,i)=>(i?'L':'M')+p[0]*scale+' '+p[1]*scale).join(' ')+' Z',node=document.createElementNS(svgNS,'path');node.setAttribute('d',path);node.setAttribute('fill',`rgb(${r},${g},${b})`);node.setAttribute('stroke','none');node.dataset.obj='1';tracedNodes.push(node);drawn++}}
+if(!drawn){toast('ベクター化できる領域がありませんでした。画像を開くか、ブラシで描いてから実行してください');return}snap();s.innerHTML='';tracedNodes.forEach(n=>s.append(n));renderLayers();toast(`トレース完了：${drawn}領域をベクター化（近似）`)}
 $('trace').onclick=trace;
 $('menuFile').onclick=e=>menuFromBtn(e.currentTarget,[['新規',()=>$('new').click()],['画像を開く（置き換え）',()=>$('open').click()],['画像を追加',()=>$('addImgFile').click()],['SVG読込',()=>$('svgFile').click()],['EPS読込',()=>$('epsFile').click()],'-',['プロジェクトを開く',()=>$('openProj').click()],['プロジェクト保存',()=>$('saveProj').click()],['ドキュメント設定',openDocDialog],'-',['PNG出力',()=>$('outPng').click()],['SVG出力',()=>$('outSvg').click()],['PDF出力',exportPdf],['EPS出力',exportEps],['印刷',()=>window.print()]]);
 $('menuEdit').onclick=e=>menuFromBtn(e.currentTarget,[['元に戻す',undo],['やり直し',redo],'-',['コピー',()=>copySel(false)],['切り取り',()=>copySel(true)],['貼り付け',pasteObj],['複製',duplicateSel],['クローン',cloneSel],['削除',deleteSel],'-',['全選択（ベクター）',selectAllVector],['グループ化',groupSel],['グループ解除',ungroupSel]]);
@@ -940,12 +941,12 @@ function applyTextStyle(){let ns=selNodes().filter(n=>n.tagName.toLowerCase()===
  ns.forEach(n=>{n.setAttribute('font-family',$('fontFamily').value);n.setAttribute('font-size',$('fontSize').value);n.setAttribute('font-weight',$('fontBold').checked?'700':'400');n.setAttribute('font-style',$('fontItalic').checked?'italic':'normal');n.setAttribute('text-anchor',$('fontAlign').value);n.setAttribute('letter-spacing',$('letterSpace').value)});updateSelBox()}
 /* --- ノード編集 --- */
 let nodeOverlay=null;
-function clearNodeOverlay(){if(nodeOverlay){nodeOverlay.remove();nodeOverlay=null}nodeSel=null}
-function showNodeOverlay(n){let prevActive=nodeSel&&nodeSel.node===n?nodeSel.activeSeg:undefined;clearNodeOverlay();if(!n||n.tagName.toLowerCase()!=='path'){if(n)toast('ノード編集はパスが対象です。「図形→パス」で変換できます');return}
+function clearNodeOverlay(keepBase){if(nodeOverlay){nodeOverlay.remove();nodeOverlay=null}nodeSel=null;if(!keepBase&&typeof vertexBaseSeg!=='undefined'){vertexBaseSeg=null;vertexBaseNode=null}}
+function showNodeOverlay(n){let prevActive=nodeSel&&nodeSel.node===n?nodeSel.activeSeg:undefined;clearNodeOverlay(true);if(typeof vertexBaseNode!=='undefined'&&vertexBaseNode&&vertexBaseNode!==n){vertexBaseSeg=null;vertexBaseNode=null}if(!n||n.tagName.toLowerCase()!=='path'){if(n)toast('ノード編集はパスが対象です。「図形→パス」で変換できます');return}
  let segs=parsePath(n.getAttribute('d'));if(!segs){toast('このパス形式（円弧など）はノード編集できません');return}
  nodeSel={node:n,segs,activeSeg:prevActive};nodeOverlay=document.createElement('div');nodeOverlay.id='nodeOverlay';
  let m=nodeMatrix(n);const put=(p,cls,si,pi)=>{let q=new DOMPoint(p.x,p.y).matrixTransform(m);let d=document.createElement('div');d.className=cls;d.dataset.seg=si;d.dataset.pt=pi;d.style.left=q.x*zoom+'px';d.style.top=q.y*zoom+'px';nodeOverlay.append(d)};
- segs.forEach((s,si)=>{s.pts.forEach((p,pi)=>{let isAnchor=(s.t==='M'||s.t==='L'||pi===s.pts.length-1);put(p,isAnchor?'anchor':'ctrl',si,pi)})});
+ segs.forEach((s,si)=>{s.pts.forEach((p,pi)=>{let isAnchor=(s.t==='M'||s.t==='L'||pi===s.pts.length-1);put(p,(isAnchor?'anchor':'ctrl')+(isAnchor&&typeof vertexBaseSeg!=='undefined'&&vertexBaseSeg===si&&typeof vertexBaseNode!=='undefined'&&vertexBaseNode===n?' base':''),si,pi)})});
  stage.append(nodeOverlay)}
 function refreshNodeOverlay(){if(nodeSel)showNodeOverlay(nodeSel.node)}
 function nodeDragTo(p){if(!nodeSel||!dragSel||dragSel.mode!=='node')return;let{node,segs}=nodeSel;let m=nodeMatrix(node).inverse();let q=new DOMPoint(p.x,p.y).matrixTransform(m);
@@ -954,25 +955,34 @@ function nodeDragTo(p){if(!nodeSel||!dragSel||dragSel.mode!=='node')return;let{n
 function nodeDeleteAnchor(si){if(!nodeSel)return;let{node,segs}=nodeSel;if(segs.length<=2){toast('これ以上削除できません');return}snap();
  if(si===0){let next=segs[1];if(next&&next.pts.length)segs[1]={t:'M',pts:[next.pts.at(-1)]};segs.splice(0,1)}
  else segs.splice(si,1);
+ if(typeof vertexBaseSeg!=='undefined'&&vertexBaseNode===node&&vertexBaseSeg!==null){if(vertexBaseSeg===si){vertexBaseSeg=null;vertexBaseNode=null}else if(vertexBaseSeg>si)vertexBaseSeg--}
  node.setAttribute('d',segsToD(segs));refreshNodeOverlay();updateSelBox();toast('アンカーを削除しました')}
 function nodeAddAnchor(p){if(!nodeSel)return;let{node,segs}=nodeSel;let m=nodeMatrix(node).inverse();let q=new DOMPoint(p.x,p.y).matrixTransform(m);
  let best=null;let cur=null;
  segs.forEach((s,si)=>{if(s.t==='M')cur=s.pts[0];else if(s.t==='L'){let a=cur,b=s.pts[0];let t=Math.max(0,Math.min(1,((q.x-a.x)*(b.x-a.x)+(q.y-a.y)*(b.y-a.y))/((b.x-a.x)**2+(b.y-a.y)**2||1)));let d=Math.hypot(q.x-(a.x+t*(b.x-a.x)),q.y-(a.y+t*(b.y-a.y)));if(!best||d<best.d)best={si,t,d,kind:'L',a:{...a},b:{...b}};cur=b}
-  else if(s.t==='C'||s.t==='Q'){let end=s.pts.at(-1);let d=Math.hypot(q.x-end.x,q.y-end.y);if(!best||d<best.d)best={si,t:.5,d,kind:s.t};cur=end}});
+  else if(s.t==='C'||s.t==='Q'){let p0=cur,end=s.pts.at(-1);
+   for(let k=0;k<=24;k++){let t=k/24,u=1-t,pt;
+    if(s.t==='C'){let[p1,p2,p3]=s.pts;pt={x:u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,y:u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y}}
+    else{let[p1,p2]=s.pts;pt={x:u*u*p0.x+2*u*t*p1.x+t*t*p2.x,y:u*u*p0.y+2*u*t*p1.y+t*t*p2.y}}
+    let d=Math.hypot(q.x-pt.x,q.y-pt.y);if(!best||d<best.d)best={si,t:Math.max(.02,Math.min(.98,t)),d,kind:s.t}}
+   cur=end}});
  if(!best||best.d>30/zoom){toast('線の近くをダブルクリックしてください');return}snap();
  if(best.kind==='L'){let mid={x:best.a.x+(best.b.x-best.a.x)*best.t,y:best.a.y+(best.b.y-best.a.y)*best.t};segs.splice(best.si,0,{t:'L',pts:[mid]})}
- else if(best.kind==='C'){let s=segs[best.si];let prev=segs[best.si-1];let p0=prev.pts.at(-1),[p1,p2,p3]=s.pts,t=.5;
+ else if(best.kind==='C'||best.kind==='Q'){let s=segs[best.si];let prev=segs[best.si-1];let p0=prev.pts.at(-1),t=best.t;
+  let p1,p2,p3;
+  if(best.kind==='C'){[p1,p2,p3]=s.pts}else{let[q1,q2]=s.pts;p1={x:p0.x+(q1.x-p0.x)*2/3,y:p0.y+(q1.y-p0.y)*2/3};p2={x:q2.x+(q1.x-q2.x)*2/3,y:q2.y+(q1.y-q2.y)*2/3};p3=q2}
   const lerp=(a,b)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
   let a=lerp(p0,p1),b=lerp(p1,p2),c=lerp(p2,p3),d1=lerp(a,b),e=lerp(b,c),f=lerp(d1,e);
   segs.splice(best.si,1,{t:'C',pts:[a,d1,f]},{t:'C',pts:[e,c,p3]})}
  else{toast('この区間には追加できません');return}
+ if(typeof vertexBaseSeg!=='undefined'&&vertexBaseNode===node&&vertexBaseSeg!==null&&vertexBaseSeg>=best.si)vertexBaseSeg++;
  node.setAttribute('d',segsToD(segs));refreshNodeOverlay();updateSelBox();toast('アンカーを追加しました')}
 function ensureNodeTarget(){if(nodeSel)return true;
  let ns=selNodes();if(ns.length===1&&ns[0].tagName.toLowerCase()==='path'){setTool('node');showNodeOverlay(ns[0]);return!!nodeSel}
  toast('先にパスを選択して、ノード編集ツールで頂点をクリックしてください');return false}
 function anchorPoint(segs,si){let s=segs[si];return s&&s.pts.length?s.pts.at(-1):null}
 function smoothOrCornerAnchor(smooth){if(!ensureNodeTarget())return;let{node,segs}=nodeSel;
- let si=nodeSel.activeSeg;
+ let si=(typeof vertexBaseSeg!=='undefined'&&vertexBaseNode===node&&vertexBaseSeg!==null&&anchorPoint(segs,vertexBaseSeg))?vertexBaseSeg:nodeSel.activeSeg;
  if(si===undefined||!anchorPoint(segs,si)){toast('滑らかに／角にする頂点をクリックしてから押してください');return}
  let closed=segs.some(s=>s.t==='Z');
  let anchorIdx=[];segs.forEach((s,i)=>{if(s.t!=='Z'&&s.pts.length)anchorIdx.push(i)});
@@ -1101,8 +1111,11 @@ function drawRulers(){let rh=$('rulerH'),rv=$('rulerV');if(!rh)return;let sr=sta
  c=setup(rv,18,rv.clientHeight);
  for(let y=0;y<=H;y+=step){let py=sr.top-wr.top+y*zoom;if(py<0||py>rv.clientHeight)continue;c.beginPath();c.moveTo(10,py);c.lineTo(18,py);c.stroke();c.save();c.translate(9,py+2);c.rotate(-Math.PI/2);c.fillText(y,0,0);c.restore()}}
 function fitZoom(){panX=0;panY=0;wrap.scrollLeft=0;wrap.scrollTop=0;zoom=Math.max(.05,Math.min((wrap.clientWidth-50)/W,(wrap.clientHeight-50)/H,1));updateView()}
-function applyGridBg(){stage.style.background=checker?'conic-gradient(#aaa 25%,#fff 0 50%,#aaa 0 75%,#fff 0) 0/18px 18px':(bgColor||'transparent');
- if(gridOn){let g=gridSize*zoom;stage.style.backgroundImage=`linear-gradient(to right,rgba(84,181,255,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(84,181,255,.18) 1px,transparent 1px)`;stage.style.backgroundSize=g+'px '+g+'px'}else stage.style.backgroundImage=''}
+function applyGridBg(){let imgs=[],sizes=[];
+ if(gridOn){let g=gridSize*zoom;imgs.push('linear-gradient(to right,rgba(84,181,255,.18) 1px,transparent 1px)','linear-gradient(to bottom,rgba(84,181,255,.18) 1px,transparent 1px)');sizes.push(g+'px '+g+'px',g+'px '+g+'px')}
+ if(checker){imgs.push('conic-gradient(#aaa 25%,#fff 0 50%,#aaa 0 75%,#fff 0)');sizes.push('18px 18px')}
+ stage.style.backgroundColor=checker?'#fff':(bgColor||'transparent');
+ stage.style.backgroundImage=imgs.join(',');stage.style.backgroundSize=sizes.join(',')}
 
 /* --- 読込・書き出し --- */
 function addImageFile(f,replace=false){let im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{snap();
@@ -1180,7 +1193,7 @@ function wire02(){
  on('guideV',()=>{guides.push({axis:'v',pos:W/2});renderGuides();toast('縦ガイドを追加しました（ドラッグで移動、ダブルクリックで削除）')});
  on('guideH',()=>{guides.push({axis:'h',pos:H/2});renderGuides();toast('横ガイドを追加しました（ドラッグで移動、ダブルクリックで削除）')});
  on('guideClear',()=>{guides=[];renderGuides();toast('ガイドを消しました')});
- $('snapOn').onchange=e=>snapOn=e.target.checked;$('gridSize').onchange=e=>{gridSize=Math.max(2,+$('gridSize').value||20);applyGridBg();drawRulers()};
+ $('snapOn').onchange=e=>{snapOn=e.target.checked;$('gridSnapChk').checked=snapOn};$('gridSize').onchange=e=>{gridSize=Math.max(2,+$('gridSize').value||20);$('gridSize2').value=gridSize;applyGridBg();drawRulers()};
  $('layerAlpha').oninput=e=>{let o=objects[active];if(o){o.opacity=+e.target.value/100;renderLayers()}};
  on('dupLayer',duplicateLayer);on('mergeDown',mergeDown);
  on('bgApply',()=>{bgColor=$('bgColor').value;applyGridBg();toast('背景色を適用しました')});
@@ -1936,24 +1949,41 @@ function dcDemoPainting(){
 
 
 /* ===== 頂点編集・グリッド・自動保存・専用形式 ===== */
-let vertexBaseSeg=null;
+let vertexBaseSeg=null,vertexBaseNode=null;
 function vertexTarget(){let ns=selNodes();if(ns.length===1){let n=ns[0];if(n.tagName.toLowerCase()!=='path'&&['rect','ellipse','polygon','polyline','line'].includes(n.tagName.toLowerCase())){snap();let pn=shapeToPathNode(n);if(pn){selectVector(pn);n=pn}}setTool('node');showNodeOverlay(n);return nodeSel}toast('先に図形・パスを1つ選択してください');return null}
 function vertexActive(){if(!nodeSel&&!vertexTarget())return null;let si=nodeSel.activeSeg;if(si===undefined||!nodeSel.segs[si]||!nodeSel.segs[si].pts.length){toast('頂点をクリックして選んでから押してください');return null}return si}
 $('vertexEditBtn').onclick=()=>{if(vertexTarget())toast('頂点編集：頂点をドラッグで移動、ハンドルで角度変更、Escで終了')};
 $('vertexEndBtn').onclick=()=>{clearNodeOverlay();setTool('select');toast('頂点編集を終了しました')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tool==='node'&&nodeSel){clearNodeOverlay();setTool('select');toast('頂点編集を終了しました')}});
-$('vertexAddBtn').onclick=()=>{if(!nodeSel&&!vertexTarget())return;let segs=nodeSel.segs;let si=nodeSel.activeSeg!==undefined?nodeSel.activeSeg:1;let prev=segs[Math.max(0,si-1)],cur=segs[si]||segs.at(-1);let a=prev&&prev.pts.length?prev.pts.at(-1):cur.pts[0],b=cur.pts.at(-1);let m=nodeMatrix(nodeSel.node);let mid=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(m);nodeAddAnchor({x:mid.x,y:mid.y})};
+$('vertexAddBtn').onclick=()=>{if(!nodeSel&&!vertexTarget())return;let segs=nodeSel.segs;
+let si=nodeSel.activeSeg!==undefined?nodeSel.activeSeg:1;
+if(si<=0||!segs[si]||segs[si].t==='M'||segs[si].t==='Z')si=segs.findIndex(x=>x.t==='L'||x.t==='C'||x.t==='Q');
+if(si<0){toast('頂点を追加できる線分がありません');return}
+let prev=segs[si-1],cur=segs[si];let a=prev&&prev.pts.length?prev.pts.at(-1):cur.pts[0];let mid;
+if(cur.t==='C'){let[p1,p2,p3]=cur.pts;mid={x:(a.x+3*p1.x+3*p2.x+p3.x)/8,y:(a.y+3*p1.y+3*p2.y+p3.y)/8}}
+else if(cur.t==='Q'){let[p1,p2]=cur.pts;mid={x:(a.x+2*p1.x+p2.x)/4,y:(a.y+2*p1.y+p2.y)/4}}
+else{let b=cur.pts.at(-1);mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+let m=nodeMatrix(nodeSel.node);let q=new DOMPoint(mid.x,mid.y).matrixTransform(m);
+nodeAddAnchor({x:q.x,y:q.y})};
 $('vertexDelBtn').onclick=()=>{let si=vertexActive();if(si!==null)nodeDeleteAnchor(si)};
 $('vertexSmoothBtn').onclick=()=>smoothOrCornerAnchor(true);
-$('vertexBaseBtn').onclick=()=>{let si=vertexActive();if(si===null)return;vertexBaseSeg=si;toast('頂点 '+(si+1)+' を基準にしました。移動・スムージングの中心になります')};
+$('vertexBaseBtn').onclick=()=>{let si=vertexActive();if(si===null)return;vertexBaseSeg=si;vertexBaseNode=nodeSel.node;refreshNodeOverlay();toast('頂点 '+(si+1)+' を基準にしました（橙色）。スムージングはこの頂点を中心に行います')};
 $('vertexOpenBtn').onclick=()=>openClosePath(false);
 $('vertexCloseBtn').onclick=()=>openClosePath(true);
-function vertexSegConvert(bend){let si=vertexActive();if(si===null)return;let{node,segs}=nodeSel;let s=segs[si];let prev=segs[si-1];if(!prev||!prev.pts.length){toast('この線分は変更できません');return}let a=prev.pts.at(-1),b=s.pts.at(-1);snap();
- if(bend){if(s.t==='C'){toast('すでに曲線です');return}segs[si]={t:'C',pts:[{x:a.x+(b.x-a.x)/3,y:a.y+(b.y-a.y)/3-30},{x:a.x+(b.x-a.x)*2/3,y:a.y+(b.y-a.y)*2/3-30},{...b}]};toast('線分を曲げました。ハンドルで角度を変えられます')}
+function vertexSegConvert(bend){let si=vertexActive();if(si===null)return;let{node,segs}=nodeSel;let s=segs[si];let prev=segs[si-1];if(!prev||!prev.pts.length){toast('この線分は変更できません');return}let a=prev.pts.at(-1),b=s.pts.at(-1);
+ if(bend&&s.t==='C'){toast('すでに曲線です');return}
+ if(!bend&&s.t==='L'){toast('すでに直線です');return}
+ snap();
+ if(bend){segs[si]={t:'C',pts:[{x:a.x+(b.x-a.x)/3,y:a.y+(b.y-a.y)/3-30},{x:a.x+(b.x-a.x)*2/3,y:a.y+(b.y-a.y)*2/3-30},{...b}]};toast('線分を曲げました。ハンドルで角度を変えられます')}
  else{segs[si]={t:'L',pts:[{...b}]};toast('線分をまっすぐに伸ばしました')}
  node.setAttribute('d',segsToD(segs));refreshNodeOverlay();updateSelBox()}
 $('vertexBendBtn').onclick=()=>vertexSegConvert(true);
 $('vertexStraightBtn').onclick=()=>vertexSegConvert(false);
+document.addEventListener('keydown',e=>{if(tool!=='node'||!nodeSel||e.ctrlKey||e.metaKey||e.altKey)return;
+ let tag=(e.target&&e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;
+ let k=e.key.toLowerCase();
+ let act={a:()=>$('vertexAddBtn').click(),l:()=>$('vertexDelBtn').click(),r:()=>vertexSegConvert(false),s:()=>smoothOrCornerAnchor(true),c:()=>$('vertexBaseBtn').click(),n:()=>openClosePath(false)}[k];
+ if(act){e.preventDefault();act()}});
 document.addEventListener('contextmenu',e=>{if(tool!=='node'||!nodeSel)return;e.preventDefault();
  let old=document.getElementById('vertexMenu');if(old)old.remove();
  let m=document.createElement('div');m.id='vertexMenu';m.style.cssText='position:fixed;z-index:9999;background:var(--panel,#fff);border:1px solid #999;border-radius:6px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.3)';
@@ -1961,17 +1991,25 @@ document.addEventListener('contextmenu',e=>{if(tool!=='node'||!nodeSel)return;e.
  [['頂点の追加（A）',()=>$('vertexAddBtn').click()],['頂点の削除（L）',()=>$('vertexDelBtn').click()],['パスを開く（N）',()=>openClosePath(false)],['パスを閉じる',()=>openClosePath(true)],['頂点を中心にスムージング（S）',()=>smoothOrCornerAnchor(true)],['線分を伸ばす（R）',()=>vertexSegConvert(false)],['頂点を基準にする（C）',()=>$('vertexBaseBtn').click()],['頂点編集の終了（Esc）',()=>$('vertexEndBtn').click()]].forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.style.cssText='display:block;width:100%;text-align:left;padding:6px 10px;background:none;border:none;cursor:pointer;color:inherit';b.onclick=()=>{m.remove();fn()};m.append(b)});
  document.body.append(m);setTimeout(()=>document.addEventListener('click',()=>m.remove(),{once:true}),0)});
 /* グリッド */
-function syncGridUI(){$('gridOnChk').checked=gridOn;$('gridSize2').value=gridSize;$('gridSize').value=gridSize;$('grid').classList.toggle('active',gridOn)}
+function syncGridUI(){$('gridOnChk').checked=gridOn;$('gridSize2').value=gridSize;$('gridSize').value=gridSize;$('gridSnapChk').checked=snapOn;$('snapOn').checked=snapOn;$('grid').classList.toggle('active',gridOn)}
 $('gridOnChk').onchange=e=>{gridOn=e.target.checked;applyGridBg();syncGridUI();toast('グリッド：'+(gridOn?'ON':'OFF'))};
 $('gridSize2').onchange=e=>{gridSize=Math.max(2,Math.min(500,+$('gridSize2').value||20));applyGridBg();drawRulers();syncGridUI();toast('グリッドサイズ：'+gridSize+'px')};
 $('gridSnapChk').onchange=e=>{snapOn=e.target.checked;$('snapOn').checked=snapOn;toast('スナップ：'+(snapOn?'ON':'OFF'))};
 const _gridBtn=$('grid').onclick;$('grid').onclick=()=>{_gridBtn();syncGridUI()};
 /* 自動保存（4か所変更ごと） */
-let changeCount=0,autosaveTimer=null;
+let changeCount=0,autosaveTimer=null,autosavePending=false;
+function writeAutosave(){try{let d=stateData();d.grid={gridOn,gridSize,snapOn};localStorage.setItem('gazoshokunin-autosave',JSON.stringify(d));autosavePending=false;$('autosaveInfo').textContent='自動保存しました（変更 '+changeCount+' 回・'+new Date().toLocaleTimeString()+'）'}catch(err){$('autosaveInfo').textContent='自動保存できませんでした（容量不足の可能性）'}}
+function noteChange(){changeCount++;let rem=changeCount%4===0?0:4-(changeCount%4);$('autosaveInfo').textContent='自動保存：あと '+rem+' か所の変更で保存（変更 '+changeCount+' 回）';
+ if(changeCount%4===0){autosavePending=true;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(writeAutosave,600)}}
 const _origSnap=snap;
-snap=function(){_origSnap();changeCount++;$('autosaveInfo').textContent='自動保存：あと '+(4-(changeCount%4||4)+ (changeCount%4===0?0:0))+' か所の変更で保存（変更 '+changeCount+' 回）';
- if(changeCount%4===0){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>{try{let d=stateData();d.grid={gridOn,gridSize,snapOn};localStorage.setItem('gazoshokunin-autosave',JSON.stringify(d));$('autosaveInfo').textContent='自動保存しました（変更 '+changeCount+' 回・'+new Date().toLocaleTimeString()+'）'}catch(err){$('autosaveInfo').textContent='自動保存できませんでした（容量不足の可能性）'}},600)}};
-function restoreAutosave(){try{let raw=localStorage.getItem('gazoshokunin-autosave');if(!raw)return false;let d=JSON.parse(raw);loadProjectData(d);toast('自動保存から復元しました');return true}catch(e){return false}}
+snap=function(){_origSnap();noteChange()};
+const _origUndo=undo,_origRedo=redo;
+undo=function(){let n=history.length;_origUndo();if(history.length!==n)noteChange()};
+redo=function(){let n=future.length;_origRedo();if(future.length!==n)noteChange()};
+$('undo').onclick=undo;$('redo').onclick=redo;
+window.addEventListener('pointerup',()=>{if(autosavePending){clearTimeout(autosaveTimer);writeAutosave()}});
+window.addEventListener('beforeunload',()=>{if(autosavePending)writeAutosave()});
+function restoreAutosave(){try{let raw=localStorage.getItem('gazoshokunin-autosave');if(!raw)return false;let d=JSON.parse(raw);loadProjectData(d);$('autosaveInfo').textContent='自動保存から復元しました（4か所変更するたびに保存します）';toast('自動保存から復元しました');return true}catch(e){return false}}
 /* 専用形式 .gzs */
 function loadProjectData(d){clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=d.width;H=d.height;docName=d.name||'Untitled';bgColor=d.bgColor||'';guides=d.guides||[];
  if(d.grid){gridOn=!!d.grid.gridOn;gridSize=d.grid.gridSize||20;snapOn=d.grid.snapOn!==false;$('snapOn').checked=snapOn}
@@ -1980,10 +2018,10 @@ function loadProjectData(d){clearSelection();objects.forEach(o=>o.el.remove());o
  updateView();renderLayers();fitZoom();applyGridBg();syncGridUI()}
 $('saveGzs').onclick=()=>{let d=stateData();d.format='gazoshokunin';d.ext='gzs';d.grid={gridOn,gridSize,snapOn};download(new Blob([JSON.stringify(d)],{type:'application/json'}),fileBase()+'.gzs');toast('専用形式（.gzs）で保存しました')};
 $('openGzs').onclick=()=>$('projFile').click();
-$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadProjectData(d);snap();toast('専用形式を開きました')}catch(err){toast('ファイルを読み込めません')}e.target.value=''};
+$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadProjectData(d);snap();toast(d.ext==='gzs'||/\.gzs$/i.test(f.name)?'専用形式を開きました':'プロジェクトを開きました')}catch(err){toast('ファイルを読み込めません')}e.target.value=''};
 window.__gazo={get changeCount(){return changeCount},restoreAutosave};
 setTimeout(()=>{syncGridUI();restoreAutosave()},300);
 
-wire02();wire04();makeLayer('raster','背景 / ラスター');makeLayer('vector','ベクター 1');fitZoom();snap();histInfo();renderLayers();drawRulers();
+wire02();wire04();makeLayer('raster','背景 / ラスター');makeLayer('vector','ベクター 1');fitZoom();snap();changeCount=0;autosavePending=false;$('autosaveInfo').textContent='自動保存：4か所変更するたびに保存します';histInfo();renderLayers();drawRulers();
 })();
 </script></body></html>

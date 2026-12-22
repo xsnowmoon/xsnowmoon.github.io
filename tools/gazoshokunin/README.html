@@ -1,7 +1,12 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>画像職人 VecRas Ver.20261221-12 README</title><style>body{font-family:"Noto Sans CJK JP",Meiryo,sans-serif;max-width:820px;margin:30px auto;padding:0 18px;line-height:1.7;color:#222}h1{color:#0f2c52;border-bottom:3px solid #1565c0;padding-bottom:6px}h2{color:#0f2c52;border-left:5px solid #1565c0;padding-left:8px}code{background:#e8eef7;padding:1px 5px;border-radius:3px}</style></head><body>
-<h1>画像職人 VecRas Ver.20261221-12</h1>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>画像職人 VecRas Ver.20261221-13 README</title><style>body{font-family:"Noto Sans CJK JP",Meiryo,sans-serif;max-width:820px;margin:30px auto;padding:0 18px;line-height:1.7;color:#222}h1{color:#0f2c52;border-bottom:3px solid #1565c0;padding-bottom:6px}h2{color:#0f2c52;border-left:5px solid #1565c0;padding-left:8px}code{background:#e8eef7;padding:1px 5px;border-radius:3px}</style></head><body>
+<h1>画像職人 VecRas Ver.20261221-13</h1>
 <p>ラスター・ベクター編集ツールです。ZIPを解凍し、<code>index.html</code> をダブルクリックしてください。</p>
 <h2>今回の修正・追加</h2>
+<li>自動保存の数え方を修正：起動直後は変更0回で、ちょうど4か所変更したときに保存します（元に戻す／やり直しも変更として数えます）</li>
+<li>頂点編集のショートカットキー（A＝頂点の追加、L＝頂点の削除、R＝線分を伸ばす、S＝スムージング、C＝頂点を基準にする、N＝パスを開く）が効くようになりました。曲線の線分にも頂点を追加できます。「頂点を基準にする」とその頂点が橙色になり、スムージングはその頂点を中心に行われます</li>
+<li>グリッド・スナップ設定の表示の食い違い（右パネル2か所のチェック・グリッドサイズ、.gzs読み込み後のスナップ表示）を修正しました</li>
+<li>透明表示（市松模様）が表示されない問題を修正しました（グリッドと同時表示もできます）</li>
+<li>画像処理・自動ベクター化が、ブラシで描いたレイヤーではなく空の背景レイヤーを対象にして何も起きない問題を修正しました。自動ベクター化できる領域が無いときは、既存の図形を消さずに知らせます</li>
 
 <li>文書の食い違いを修正しました（README・マニュアルの記載を実際の同梱物と機能に合わせました。機能・画面の変更はありません）</li>
 <li>名前を「画像職人 VecRas」に変更しました（ベクターでラスターみたいな画像が描けるため）</li>
@@ -64,4 +69,5 @@
 <li>Ver.20261221-10：サンプルの絵を高精細化（2400×1600、細部約10万点を複合パスで描画）し、本体から出して別ファイル <code>sample-festival-parade.svg</code> として同梱。本体のボタンはSVG読込を開く案内に変更。</li>
 <li>Ver.20261221-11：名前を「画像職人 VecRas」に変更、ベクターメニューのサンプルの絵を削除、頂点編集（追加・削除・移動・角度ハンドル・曲げる／伸ばす・開く／閉じる・スムージング・基準・Esc終了）、グリッド表示・サイズ変更・スナップ、4か所変更ごとの自動保存と復元、履歴50回、専用形式 .gzs の保存・読み込みを追加、「100% OFFLINE」の表示を削除。</li>
 <li>Ver.20261221-12：文書の食い違いを修正（README.htmlにVer.20261221-11の変更を反映し開発履歴の版数の誤記を修正、マニュアルから削除済みのサンプルの絵の案内を削除、同梱物一覧を実際の同梱物に一致）。機能・画面の変更なし。</li>
+<li>Ver.20261221-13：全機能点検で見つかった不具合を修正。自動保存が起動直後の1回を数えて3か所変更で保存されていたのを、ちょうど4か所変更で保存するよう修正（元に戻す／やり直しも変更として数え、閉じる直前・ドラッグ終了時にも保存）。頂点編集のショートカットキー（A追加／L削除／R伸ばす／Sスムージング／C基準／N開く）が効くよう修正し、曲線の線分にも「頂点の追加」ができるよう修正。「頂点を基準にする」は橙色表示になり、スムージングがその頂点を中心に行われるよう修正。グリッド・スナップ設定の2か所の表示（チェック・サイズ）が食い違う問題を修正。透明表示（市松模様）が表示されない問題を修正。画像処理・自動ベクター化が空の背景レイヤーを対象にして何も起きない／図形が消える問題を修正（描いたレイヤーを対象にし、ベクター化できる領域が無いときは既存の図形を消さない）。</li>
 </body></html>
