@@ -3,9 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* 画面の色（設定メニュー）の保存値を、描画前に反映して
+   開いた瞬間に色が切り替わるちらつきを防ぎます */
+try {
+if (localStorage.getItem('henshu-shokunin-theme-v1') === 'light') {
+document.documentElement.setAttribute('data-theme', 'light');
+}
+/* コードの折り返し・文字サイズ（設定メニュー）も描画前に反映します */
+if (localStorage.getItem('henshu-shokunin-code-wrap-v1') === 'on') {
+document.documentElement.setAttribute('data-code-wrap', 'on');
+}
+var codeFontSaved = parseInt(localStorage.getItem(
+'henshu-shokunin-code-font-size-v1'), 10);
+if (codeFontSaved >= 10 && codeFontSaved <= 24) {
+document.documentElement.style.setProperty(
+'--code-font-size', codeFontSaved + 'px');
+}
+} catch (e) { /* 保存を読めない環境ではダークのまま */ }
+</script>
 <title>編集職人</title>
 <!--
-編集職人 Ver.20261212.1.26
+編集職人 Ver.20261223.1.36
 HTMLをWordのように見たまま編集する、単一ファイル・
 完全オフラインのエディタです。
 
@@ -23,7 +42,7 @@ CSSが編集ツールの画面へ漏れず、逆もありません。
 編集内容が書き換わる事故を防ぐためです。
 ・CSSタブの編集はiframeへすぐ反映します。
 JavaScriptタブの編集は保存結果へ反映します。
-・「▶ 再生」ボタンで、編集内容を組み立てたHTMLを
+・「🌐 ブラウザで確認」ボタンで、編集内容を組み立てたHTMLを
 別のiframe（srcdoc）で実際に実行表示します。
 星の動きなどのアニメーションやscriptが動く状態を
 表示専用で確認でき、「編集に戻る」で戻れます。
@@ -58,6 +77,73 @@ JavaScriptタブの編集は保存結果へ反映します。
 ・本文タブのカーソル位置は、HTMLソースタブを
 開くとその場所が選択表示されます。逆にソースの
 カーソル位置へ、本文へ戻った時にカーソルが置かれます。
+・「🌐 ブラウザで確認」で、編集内容をソフト内の
+ブラウザ画面で実際に動かして確認できます。
+画面幅シミュレータ参考の画面サイズ選択
+（スマホ／タブレット／PCの機種プリセット、
+幅・高さスライダー、縦横入替、表示倍率、
+文字拡大の近似表示）が使えます。
+・画像を選ぶと端に□が出て、引っ張って
+サイズ変更できます。左右の□は幅だけ、
+上下の□は高さだけ、四隅は両方が変わります
+（Shiftで縦横比保持）。上の○を引っ張ると
+回転でき、角度の数値指定もできます。
+クリップボードの画像は本文でCtrl+Vで貼れます。
+・メニューレイアウト（Ver.20261223.1.32）：
+編集タブ（本文／HTMLソース／CSS／
+JavaScript／ブラウザ）は編集画面の上に
+常時表示し、
+よく使う操作は「編集／文字／リスト／
+配置／入れる」のグループに分けた
+ツールバーにまとめました。左メニューは
+区分ごとのカード表示で、起動時は全部
+たたんだ状態です（開閉状態は覚えません）。
+メニューの幅の調整は「⚙ 設定」の中です。
+「🌐 ブラウザで確認」ボタンは左メニューの
+「📄 ページ・表示」の中、見出しのすぐ下に
+あります。
+・全メニュー項目の動作確認とダブリ整理
+（Ver.20261223.1.33）：同じ動きだった
+「▶ 再生」は「🌐 ブラウザで確認」に
+一本化しました。部品の「折りたたみ」は
+ツールバーの「折りたたみ」と同じため
+部品一覧から外し、画像編集の
+「💧 画像から色を取る」は上の
+「💧 色を取る」と同じため外しました。
+・見たまま編集の画面分割（Ver.20261223.1.34）：
+左メニューの「📄 ページ・表示」で、
+分割なし／左右分割／上下分割を選べます。
+左（上）が見たまま編集、右（下）が
+編集内容の表示専用プレビューです。
+境目を引いて分割の割合を変えられ、
+割合の数値指定と、固定（境目・数値とも
+動かせない）／変更可能の指定ができます。
+分割の向き・割合・固定かどうかは
+次回も覚えています。プレビューは保存結果に
+入りません。
+・画面レイアウト作成（Ver.20261223.1.35）：
+左メニューの「🧩 入れる・作る」の
+「🧩 画面レイアウトを作る」で、左メニュー付き、
+真ん中で区切る左右分割・上下分割、上部メニュー、
+3カラム、チャット風などの画面構成を選んで
+HTMLを作れます。左メニューの幅、分割の割合、
+分割幅の固定／変更可能（境目を引ける）を指定でき、
+新しいページとして作るか、今のページへ入れられます。
+作ったHTMLはそのまま見たまま編集・保存できます。
+・左メニューの「⚙ 設定」で、画面の色を
+ライト（Windowsの白ベース）とダーク
+（紺ベース）で切り替えられます。選んだ色は
+次回も覚えています。編集するページ自体の
+色は変わりません。
+・コードの表示設定（Ver.20261223.1.36）：
+左メニューの「⚙ 設定」で、HTMLソース／CSS／
+JavaScriptの長い行を画面内で折り返すかどうかと、
+コードの文字サイズ（10〜24px）を選べます
+（コード欄でCtrl＋マウスホイールでも変更可）。
+折り返さない時は、横に長い行の下に横スクロール
+バーが出て、左右へ動かして見られます。設定は
+次回も覚えています。表示だけの設定で、保存結果
+には入りません。
 -->
 <style>
 /* ===== 編集ツール自体の画面（ホームと同じ紺ベース） ===== */
@@ -443,6 +529,37 @@ font-variant-numeric: tabular-nums;
 white-space: nowrap;
 }
 #playSpeedBar .note { color: #93a3c8; font-size: 13px;}
+/* ===== ブラウザで確認（画面サイズ選択） ===== */
+#browserCheckBtn { background:#2b7bbb; color:#ffffff; border:1px solid #7cc4ff; border-radius:8px; padding:7px 14px; font-size:14px; font-weight:bold; cursor:pointer; white-space:nowrap; }
+#browserCheckBtn:hover { background:#3590d4; }
+#sideMenu #browserCheckBtn { text-align:center; }
+#deviceBar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px 12px; background:#0d1650; border-bottom:1px solid #2a3570; font-size:14px; }
+#deviceBar button, #deviceBar select { background:#0a1147; color:#eaf0ff; border:1px solid #46579f; border-radius:7px; padding:7px 11px; font-size:14px; cursor:pointer; white-space:nowrap; }
+#deviceBar input[type="number"] { width:78px; background:#04072c; color:#eaf0ff; border:1px solid #46579f; border-radius:7px; padding:7px 8px; font-size:14px; }
+#deviceBar label { display:inline-flex; align-items:center; gap:4px; color:#b9c4de; white-space:nowrap; }
+#deviceInfo { color:#ffd98a; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#deviceBar .note { color:#93a3c8; font-size:13px; }
+#deviceBar input[type="range"] { width:150px; accent-color:#7cc4ff; }
+#deviceFontInfo { color:#ffd98a; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#playStage { flex:1; min-height:0; overflow:auto; background:#111736; display:flex; }
+#playDeviceWrap { margin:auto; position:relative; flex:0 0 auto; }
+#playStage.device-on #playDeviceWrap { box-shadow:0 0 0 2px #46579f, 0 8px 28px rgba(0,0,0,.55); background:#ffffff; }
+#playDeviceWrap #playFrame { display:block; }
+.code-hl .jump-mark { background:#ffcf3f; color:#1a1000; border-radius:2px; }
+.code-hl .jump-mark * { color:#1a1000 !important; }
+.code-gutter div.jump-line { background:#ffcf3f; color:#1a1000; font-weight:bold; border-radius:3px; }
+/* ===== 画像の端を引っ張るサイズ変更 ===== */
+#workspace { overflow:hidden; }
+#imgResizeBox { position:absolute; display:none; pointer-events:none; z-index:30; border:2px solid #ffd98a; box-sizing:border-box; }
+#imgResizeBox.show { display:block; }
+#imgResizeBox .img-handle { position:absolute; width:14px; height:14px; margin:-8px 0 0 -8px; background:#ffffff; border:2px solid #b8860b; border-radius:3px; pointer-events:auto; touch-action:none; box-sizing:border-box; }
+#imgResizeBox .img-handle:hover { background:#ffd98a; }
+#imgResizeSize { position:absolute; left:0; top:-28px; background:#0a1147; color:#ffd98a; border:1px solid #46579f; border-radius:6px; padding:2px 8px; font-size:12px; white-space:nowrap; pointer-events:none; }
+#imgResizeBox .img-rotate-stem { position:absolute; left:50%; top:-34px; width:2px; height:34px; margin-left:-1px; background:#ffd98a; pointer-events:none; }
+#imgResizeBox .img-rotate-handle { position:absolute; left:50%; top:-34px; width:20px; height:20px; margin:-10px 0 0 -10px; background:#ffffff; border:2px solid #b8860b; border-radius:50%; color:#8a6408; font-size:13px; line-height:17px; text-align:center; pointer-events:auto; touch-action:none; box-sizing:border-box; cursor:grab; user-select:none; }
+#imgResizeBox .img-rotate-handle:hover { background:#ffd98a; }
+#imgResizeBox .img-rotate-handle:active { cursor:grabbing; }
+
 /* ===== コード欄の色分け・行番号（Ver.20261212.1.20） =====
 仕組みは言語職人と同じです。入力欄（textarea）の文字を
 透明にし、背後に重ねた表示（pre.code-hl）の同じ文字を
@@ -458,6 +575,7 @@ white-space: nowrap;
 文字数が多すぎる時（20万文字超）は、入力が重く
 ならないよう色分けを止めて単色表示に落とします。
 行番号だけはその時も表示されます。 */
+html { --code-font-size: 14px; }
 .code-wrap {
 flex: 1;
 min-height: 0;
@@ -473,7 +591,7 @@ color: #7c8ab5;
 text-align: right;
 padding: 12px 8px 12px 4px;
 font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
-font-size: 14px;
+font-size: var(--code-font-size);
 line-height: 1.55;
 white-space: pre;
 user-select: none;
@@ -498,7 +616,7 @@ pointer-events: none;
 background: #04072c;
 color: #dfe6f5;
 font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
-font-size: 14px;
+font-size: var(--code-font-size);
 line-height: 1.55;
 white-space: pre;
 tab-size: 4;
@@ -522,13 +640,34 @@ color: #dfe6f5;
 /* カーソルは赤。白い細い線だと見えにくいため */
 caret-color: #ff2b2b;
 font-family: Consolas, "Courier New", "Noto Sans Mono CJK JP", monospace;
-font-size: 14px;
+font-size: var(--code-font-size);
 line-height: 1.55;
 padding: 12px;
 white-space: pre;
-overflow: auto;
+overflow-x: auto;
+overflow-y: auto;
+scrollbar-width: auto;
 tab-size: 4;
 }
+/* 横に長いコードでは下の横スクロールバーで左右へ動かせます。
+細くて見失わないよう、太さと色をはっきりさせます */
+textarea.code::-webkit-scrollbar { width: 14px; height: 14px; }
+textarea.code::-webkit-scrollbar-track { background: #060b41; }
+textarea.code::-webkit-scrollbar-thumb { background: #46579f; border-radius: 7px; border: 2px solid #060b41; }
+textarea.code::-webkit-scrollbar-thumb:hover { background: #7cc4ff; }
+html[data-theme="light"] textarea.code::-webkit-scrollbar-track { background: #f3f3f3; }
+html[data-theme="light"] textarea.code::-webkit-scrollbar-thumb { background: #a6a6a6; border-color: #f3f3f3; }
+html[data-theme="light"] textarea.code::-webkit-scrollbar-thumb:hover { background: #0067c0; }
+/* 設定で「画面内で折り返す」を選んだ時（Ver.20261223.1.36）。
+入力欄と背後の色分け表示を同じ折り方にして、ずれを防ぎます。
+行番号の高さはJavaScript側で実測してそろえます */
+html[data-code-wrap="on"] textarea.code,
+html[data-code-wrap="on"] pre.code-hl {
+white-space: pre-wrap;
+overflow-wrap: anywhere;
+word-break: break-all;
+}
+html[data-code-wrap="on"] textarea.code { overflow-x: hidden; }
 /* 色分けが付いている時は、入力欄の文字を透明にして
 背後の色付き表示を見せます。入力欄の背景も透明にし、
 背後の背景色を使います */
@@ -536,6 +675,12 @@ tab-size: 4;
 color: transparent;
 background: transparent;
 }
+/* 色分けを止めている時（20万文字超や描き直し失敗時）は、
+空の色分け表示を隠します。隠さないと、不透明な
+背景の表示が入力欄の文字を覆って、コードが
+何も表示されていないように見えます（画像を埋め込むと
+コードが長くなり、この状態になりやすい） */
+.code-wrap:not(.hl-on) pre.code-hl { display: none; }
 /* 選択範囲は黄色地に黒文字で、はっきり分かるように */
 textarea.code::selection {
 background: #ffcf3f;
@@ -1015,6 +1160,380 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 #ieTools { flex: none; width: 100%; max-height: none; }
 }
 
+/* ===== 設定：画面の色（ライト／ダーク） =====
+左メニューの「⚙ 設定」で切り替えます。
+ライトはWindowsの白ベース（白・薄い灰色の面に
+濃い文字、青のアクセント）です。
+変わるのは編集ツール自体の画面だけで、
+編集するページや保存結果の色は変わりません。 */
+#sideMenu button[aria-pressed="true"] {
+background: #2a3570; color: #ffd98a; font-weight: bold;
+}
+#sideMenu button[aria-pressed="true"]::after {
+content: "✓"; float: right;
+}
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="light"] body { background: #f3f3f3; color: #1b1b1b; }
+html[data-theme="light"] header { background: #ffffff; border-bottom: 1px solid #e5e5e5; }
+html[data-theme="light"] header h1 { color: #1b1b1b; }
+html[data-theme="light"] .credit { color: #605e5c; }
+html[data-theme="light"] .credit a { color: #0067c0; }
+html[data-theme="light"] #fileName { color: #7a4d00; }
+html[data-theme="light"] #status { color: #605e5c; }
+html[data-theme="light"] #menuBtn {
+background: #ffffff; color: #1b1b1b; border-color: #d0d0d0;
+}
+html[data-theme="light"] #sideMenu {
+background: #f9f9f9; border-right-color: #e5e5e5;
+}
+html[data-theme="light"] #sideResize {
+background: #e5e5e5; border-right-color: #d0d0d0;
+}
+html[data-theme="light"] #sideResize:hover,
+html[data-theme="light"] #sideResize.dragging { background: #0067c0; }
+html[data-theme="light"] #sideMenu .menu-title {
+color: #1b1b1b; border-bottom-color: #e5e5e5;
+}
+html[data-theme="light"] #sideMenu .menu-title::after { color: #605e5c; }
+html[data-theme="light"] #sideMenu .menu-title:hover { color: #0067c0; }
+html[data-theme="light"] #sideMenu .menu-title:focus-visible { outline-color: #0067c0; }
+html[data-theme="light"] #sideMenu button,
+html[data-theme="light"] #sideMenu select,
+html[data-theme="light"] .toolbar button,
+html[data-theme="light"] .toolbar select,
+html[data-theme="light"] .panel-head button,
+html[data-theme="light"] .panel-head select,
+html[data-theme="light"] #linkBar button,
+html[data-theme="light"] #imageBar button,
+html[data-theme="light"] #imageBar select,
+html[data-theme="light"] #tableBar button,
+html[data-theme="light"] #searchBar button,
+html[data-theme="light"] #codeSearchBar button,
+html[data-theme="light"] #playSpeedBar button,
+html[data-theme="light"] #deviceBar button,
+html[data-theme="light"] #deviceBar select,
+html[data-theme="light"] .modal button,
+html[data-theme="light"] .sitemap-row button,
+html[data-theme="light"] #ieTools button,
+html[data-theme="light"] #ieTopBar button {
+background: #ffffff; color: #1b1b1b; border-color: #d0d0d0;
+}
+html[data-theme="light"] #sideMenu button:hover,
+html[data-theme="light"] .toolbar button:hover,
+html[data-theme="light"] .panel-head button:hover,
+html[data-theme="light"] #imageBar button:hover,
+html[data-theme="light"] #tableBar button:hover,
+html[data-theme="light"] #playSpeedBar button:hover,
+html[data-theme="light"] .sitemap-row button:hover,
+html[data-theme="light"] #ieTools button:hover,
+html[data-theme="light"] #ieTopBar button:hover { background: #f0f0f0; }
+html[data-theme="light"] #sideMenu button[aria-pressed="true"],
+html[data-theme="light"] #sideMenu .tabs button[aria-selected="true"],
+html[data-theme="light"] .tabs button[aria-selected="true"],
+html[data-theme="light"] #emojiCats button[aria-selected="true"],
+html[data-theme="light"] #ieTools button.on,
+html[data-theme="light"] #ieTopBar button.on {
+background: #cce4f7; color: #1b1b1b; border-color: #0067c0; font-weight: bold;
+}
+html[data-theme="light"] .toolbar .wide,
+html[data-theme="light"] #sideMenu .wide,
+html[data-theme="light"] .modal button.primary { color: #0067c0; }
+html[data-theme="light"] .modal button.danger,
+html[data-theme="light"] .sitemap-row button.del,
+html[data-theme="light"] #sitemapWarn { color: #c50f1f; }
+html[data-theme="light"] #sideMenu .menu-label,
+html[data-theme="light"] .toolbar label,
+html[data-theme="light"] #imageBar label,
+html[data-theme="light"] #tableBar label,
+html[data-theme="light"] #codeSearchBar label,
+html[data-theme="light"] #deviceBar label,
+html[data-theme="light"] .modal label,
+html[data-theme="light"] #ieTools label { color: #444444; }
+html[data-theme="light"] #sideMenu input[type="text"],
+html[data-theme="light"] #treeFilter,
+html[data-theme="light"] .fine-row input[type="number"],
+html[data-theme="light"] #toolbar .fine-num,
+html[data-theme="light"] #imageBar input[type="text"],
+html[data-theme="light"] #imageBar input[type="number"],
+html[data-theme="light"] #searchBar input[type="text"],
+html[data-theme="light"] #codeSearchBar input[type="text"],
+html[data-theme="light"] #playSpeedBar input[type="number"],
+html[data-theme="light"] #playSpeedBar input[type="datetime-local"],
+html[data-theme="light"] #deviceBar input[type="number"],
+html[data-theme="light"] .modal input,
+html[data-theme="light"] #sitemapAddInput,
+html[data-theme="light"] .sitemap-row input,
+html[data-theme="light"] .sitemap-row select,
+html[data-theme="light"] #ieTools input[type="number"],
+html[data-theme="light"] #ieTools input[type="text"],
+html[data-theme="light"] #ieTools select {
+background: #ffffff; color: #1b1b1b; border-color: #d0d0d0;
+}
+html[data-theme="light"] #sideMenu input[type="color"],
+html[data-theme="light"] .toolbar input[type="color"],
+html[data-theme="light"] #imageBar input[type="color"],
+html[data-theme="light"] #tableBar input[type="color"],
+html[data-theme="light"] #ieTools input[type="color"] {
+background: #ffffff; border-color: #d0d0d0;
+}
+html[data-theme="light"] input[type="range"] { accent-color: #0067c0; }
+html[data-theme="light"] select {
+background: #ffffff; color: #1b1b1b; border-color: #d0d0d0;
+}
+html[data-theme="light"] .note,
+html[data-theme="light"] .panel-head .note,
+html[data-theme="light"] #playSpeedBar .note,
+html[data-theme="light"] #deviceBar .note,
+html[data-theme="light"] .modal .note,
+html[data-theme="light"] #emojiInfo,
+html[data-theme="light"] #sampleInfo,
+html[data-theme="light"] #relatedInfo,
+html[data-theme="light"] #responsiveNote,
+html[data-theme="light"] #treeInfo,
+html[data-theme="light"] #charCount,
+html[data-theme="light"] .fine-row .unit,
+html[data-theme="light"] .sample-row .sample-cat,
+html[data-theme="light"] .related-row .related-detail,
+html[data-theme="light"] .sitemap-labels,
+html[data-theme="light"] .sitemap-row .no,
+html[data-theme="light"] .sitemap-row .others,
+html[data-theme="light"] #ieInfo,
+html[data-theme="light"] .tree-note,
+html[data-theme="light"] .tree-more { color: #605e5c; }
+html[data-theme="light"] #blockTargetLabel,
+html[data-theme="light"] #treeAttrTarget,
+html[data-theme="light"] #searchInfo,
+html[data-theme="light"] #codeSearchInfo,
+html[data-theme="light"] #deviceInfo,
+html[data-theme="light"] #deviceFontInfo,
+html[data-theme="light"] #playSpeedStatus,
+html[data-theme="light"] #sitemapCount,
+html[data-theme="light"] .related-head { color: #7a4d00; }
+html[data-theme="light"] #codeSearchTarget { color: #1b1b1b; }
+html[data-theme="light"] .toolbar {
+background: #f3f3f3; border-top-color: #e5e5e5; border-bottom-color: #e5e5e5;
+}
+html[data-theme="light"] .toolbar .sep { background: #d0d0d0; }
+html[data-theme="light"] #toolbar.iconbar .lb { color: #444444; }
+html[data-theme="light"] .tabs button {
+background: #ffffff; color: #0067c0; border-color: #d0d0d0;
+}
+html[data-theme="light"] #linkBar,
+html[data-theme="light"] #imageBar,
+html[data-theme="light"] #tableBar,
+html[data-theme="light"] #searchBar,
+html[data-theme="light"] #codeSearchBar,
+html[data-theme="light"] .panel-head,
+html[data-theme="light"] #playSpeedBar {
+background: #f9f9f9; border-bottom-color: #e5e5e5;
+}
+html[data-theme="light"] #deviceBar {
+background: #f3f3f3; border-bottom-color: #e5e5e5;
+}
+html[data-theme="light"] #linkBar .url { color: #0067c0; }
+html[data-theme="light"] #playStage { background: #e6e6e6; }
+html[data-theme="light"] #playStage.device-on #playDeviceWrap {
+box-shadow: 0 0 0 2px #d0d0d0, 0 8px 28px rgba(0,0,0,.25);
+}
+html[data-theme="light"] #playSpeedBar button.on {
+background: #0067c0; border-color: #0067c0; color: #ffffff;
+}
+html[data-theme="light"] #palette button { border-color: #d0d0d0; }
+/* コード欄（ライトでは白地に濃い文字、色分けも明るい地用） */
+html[data-theme="light"] .code-wrap { background: #ffffff; }
+html[data-theme="light"] .code-gutter {
+background: #f3f3f3; color: #605e5c;
+}
+html[data-theme="light"] pre.code-hl {
+background: #ffffff; color: #1b1b1b;
+}
+html[data-theme="light"] textarea.code {
+background: #ffffff; color: #1b1b1b; caret-color: #c50f1f;
+}
+html[data-theme="light"] .code-wrap.hl-on textarea.code {
+color: transparent; background: transparent;
+}
+html[data-theme="light"] .code-hl .tk-kw { color: #0000cd; }
+html[data-theme="light"] .code-hl .tk-str { color: #a31515; }
+html[data-theme="light"] .code-hl .tk-com { color: #008000; }
+html[data-theme="light"] .code-hl .tk-num { color: #098658; }
+html[data-theme="light"] .code-hl .tk-fn { color: #795e26; }
+html[data-theme="light"] .code-hl .tk-type { color: #267f99; }
+html[data-theme="light"] .code-hl .tk-pre { color: #af00db; }
+html[data-theme="light"] .code-hl .tk-tag { color: #800000; }
+html[data-theme="light"] .code-hl .tk-attr { color: #c50f1f; }
+html[data-theme="light"] #dropOverlay {
+background: rgba(255,255,255,0.88); color: #7a4d00;
+}
+/* モーダル・一覧 */
+html[data-theme="light"] .modal {
+background: #ffffff; color: #1b1b1b; border-color: #d0d0d0;
+box-shadow: 0 10px 44px rgba(0,0,0,0.25);
+}
+html[data-theme="light"] .modal h2 { color: #1b1b1b; }
+html[data-theme="light"] #emojiGrid,
+html[data-theme="light"] #sampleList,
+html[data-theme="light"] #relatedList {
+background: #f9f9f9; border-color: #e5e5e5;
+}
+html[data-theme="light"] #emojiGrid button:hover,
+html[data-theme="light"] .related-row:hover { background: #f0f0f0; }
+html[data-theme="light"] .sample-row,
+html[data-theme="light"] .related-row { border-bottom-color: #e5e5e5; }
+html[data-theme="light"] .related-row .related-title { color: #1b1b1b; }
+html[data-theme="light"] .sample-swatches { border-color: #d0d0d0; }
+/* 構造ツリー */
+html[data-theme="light"] #treeView {
+background: #ffffff; border-color: #e5e5e5;
+}
+html[data-theme="light"] .tree-row:hover { background: #f0f0f0; }
+html[data-theme="light"] .tree-row.sel {
+background: #cce4f7; outline-color: #0067c0;
+}
+html[data-theme="light"] .tree-toggle { color: #605e5c; }
+html[data-theme="light"] .tree-tag { color: #0067c0; }
+html[data-theme="light"] .tree-id { color: #7a4d00; }
+html[data-theme="light"] .tree-text { color: #1b1b1b; }
+html[data-theme="light"] .tree-attr { color: #107c10; }
+html[data-theme="light"] .tree-kids { border-left-color: #e5e5e5; }
+html[data-theme="light"] #treeAttrBox {
+border-color: #e5e5e5; background: #ffffff; color: #444444;
+}
+/* sitemap一覧 */
+html[data-theme="light"] .sitemap-row {
+background: #ffffff; border-color: #e5e5e5;
+}
+html[data-theme="light"] .sitemap-row.dup {
+border-color: #c50f1f; background: #fde7e9;
+}
+html[data-theme="light"] .sitemap-row.empty { border-color: #c8a35a; }
+/* 画像編集パネル */
+html[data-theme="light"] #ieCanvas {
+border-color: #d0d0d0;
+background: repeating-conic-gradient(#e0e0e0 0 25%, #ffffff 0 50%) 0 0/24px 24px;
+}
+html[data-theme="light"] #ieTools details {
+border-color: #e5e5e5; background: #f9f9f9;
+}
+html[data-theme="light"] #ieTools summary { color: #1b1b1b; }
+html[data-theme="light"] .ie-layer {
+border-color: #e5e5e5; background: #ffffff;
+}
+html[data-theme="light"] .ie-layer.sel {
+border-color: #0067c0; color: #0067c0;
+}
+html[data-theme="light"] #imgResizeSize {
+background: #ffffff; color: #7a4d00; border-color: #d0d0d0;
+}
+
+
+/* ===== メニューレイアウト（Ver.20261223.1.32） =====
+上部：題名・ファイル名・状態・
+Snow Moon（右端）を1行に。
+「ブラウザで確認」は左メニューの
+「ページ・表示」の中、見出しのすぐ下です。
+編集タブは編集画面の上に常時表示。
+ツールバーは「編集／文字／リスト／配置／
+入れる」のグループ分けで、狭い時は横へ
+スクロールします（1個だけ次の行へ落ちません）。
+左メニューは区分ごとのカード表示です。 */
+header { flex-wrap: nowrap; align-items: center; padding: 6px 12px; gap: 6px 12px; }
+header h1 { font-size: 21px; white-space: nowrap; }
+#fileName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
+#status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credit { white-space: nowrap; font-size: 12px; }
+#tabBar { display: flex; align-items: flex-end; padding: 6px 10px 0; background: #0a1147; border-bottom: 1px solid #2a3570; overflow-x: auto; }
+#tabBar .tabs { padding: 0; flex-wrap: nowrap; }
+#tabBar .tabs button { padding: 7px 16px; font-size: 14px; }
+#toolbar.iconbar { flex-wrap: wrap; align-items: stretch; gap: 2px 0; padding: 6px 8px 4px; }
+.tool-group { display: flex; flex-direction: column; padding: 0 7px; border-right: 1px solid #2a3570; flex: none; }
+.tool-group:first-child { padding-left: 2px; }
+.tool-group:last-child { border-right: 0; }
+.tool-row { display: flex; align-items: center; gap: 4px; flex: 1; }
+.tool-cap { text-align: center; font-size: 10px; color: #93a3c8; padding-top: 2px; letter-spacing: 2px; }
+#toolbar.iconbar button { min-width: 46px; padding-left: 4px; padding-right: 4px; }
+#headingSelect { width: 94px; }
+#fontSizeSelect { width: 98px; }
+#toolbar .fine-num { width: 46px; }
+#toolbar.iconbar .lb { font-size: 11px; }
+#sideMenu { padding: 10px 8px 18px; }
+#sideMenu .menu-group { margin-bottom: 6px; border: 1px solid #2a3570; border-radius: 9px; background: #0d1650; overflow: hidden; }
+#sideMenu .menu-group[open] { margin-bottom: 6px; border-color: #46579f; }
+#sideMenu .menu-title { font-size: 14px; padding: 10px 10px; border-bottom: 0; letter-spacing: 0; }
+#sideMenu .menu-group[open] > .menu-title { border-bottom: 1px solid #2a3570; background: #16205e; }
+#sideMenu .menu-body { padding: 8px; }
+#sideWidthNote { font-size: 12px; color: #93a3c8; margin: 0 2px 7px; line-height: 1.5; }
+html[data-theme="light"] #tabBar { background: #f9f9f9; border-bottom-color: #e5e5e5; }
+html[data-theme="light"] .tool-group { border-right-color: #e5e5e5; }
+html[data-theme="light"] .tool-cap { color: #605e5c; }
+html[data-theme="light"] #sideMenu .menu-group { background: #ffffff; border-color: #e5e5e5; }
+html[data-theme="light"] #sideMenu .menu-group[open] { border-color: #d0d0d0; }
+html[data-theme="light"] #sideMenu .menu-group[open] > .menu-title { background: #f3f3f3; border-bottom-color: #e5e5e5; }
+html[data-theme="light"] #sideWidthNote { color: #605e5c; }
+@media (max-width: 820px) {
+header { flex-wrap: wrap; }
+#status { flex-basis: 100%; order: 5; }
+#tabBar .tabs button { padding: 7px 10px; font-size: 13px; }
+}
+
+/* ===== 見たまま編集の画面分割（Ver.20261223.1.34） ===== */
+#splitWrap { flex:1; min-height:0; display:flex; }
+#splitWrap.split-row { flex-direction:row; }
+#splitWrap.split-col { flex-direction:column; }
+#splitMain, #splitSub { min-width:0; min-height:0; display:flex; flex-direction:column; }
+#splitMain { flex:1 1 auto; }
+#splitSub { display:none; }
+#splitWrap.split-on #splitSub { display:flex; }
+.split-head { display:none; align-items:center; gap:8px; padding:4px 10px; background:#0d1650; border-bottom:1px solid #2a3570; color:#b9c4de; font-size:13px; white-space:nowrap; }
+#splitWrap.split-on .split-head { display:flex; }
+.split-head .split-head-title { font-weight:700; color:#eaf0ff; }
+.split-head button { margin-left:auto; background:#0a1147; color:#eaf0ff; border:1px solid #46579f; border-radius:6px; padding:2px 10px; font-size:13px; cursor:pointer; }
+.split-head button:hover { background:#1b2870; }
+#splitFrame { flex:1; width:100%; min-height:0; border:0; background:#ffffff; }
+#splitDivider { display:none; flex:0 0 8px; background:#2a3570; touch-action:none; position:relative; z-index:5; }
+#splitWrap.split-on #splitDivider { display:block; }
+#splitWrap.split-row #splitDivider { cursor:col-resize; }
+#splitWrap.split-col #splitDivider { cursor:row-resize; }
+#splitDivider:hover, #splitDivider.dragging, #splitDivider:focus-visible { background:#2b7bbb; outline:none; }
+#splitDivider.locked { cursor:default; background:#46579f; }
+#splitDivider.locked:hover { background:#46579f; }
+#splitDivider::after { content:""; position:absolute; inset:0; margin:auto; background:#93a3c8; border-radius:3px; }
+#splitWrap.split-row #splitDivider::after { width:3px; height:44px; }
+#splitWrap.split-col #splitDivider::after { height:3px; width:44px; }
+#splitDivider.locked::after { background:#ffd98a; }
+#sideMenu .split-mode-row { display:flex; gap:6px; }
+#sideMenu .split-mode-row button { flex:1 1 0; min-width:0; padding:7px 2px; font-size:13px; white-space:nowrap; }
+#sideMenu .split-mode-row button.on { background:#2b7bbb; border-color:#7cc4ff; color:#ffffff; font-weight:700; }
+html[data-theme="light"] .split-head { background:#f3f3f3; border-bottom-color:#e5e5e5; color:#605e5c; }
+html[data-theme="light"] .split-head .split-head-title { color:#1b1b1b; }
+html[data-theme="light"] .split-head button { background:#ffffff; color:#1b1b1b; border-color:#d0d0d0; }
+html[data-theme="light"] #splitDivider { background:#e5e5e5; }
+html[data-theme="light"] #splitDivider:hover, html[data-theme="light"] #splitDivider.dragging, html[data-theme="light"] #splitDivider:focus-visible { background:#0067c0; }
+html[data-theme="light"] #splitDivider.locked { background:#c8c8c8; }
+html[data-theme="light"] #splitDivider.locked:hover { background:#c8c8c8; }
+html[data-theme="light"] #sideMenu .split-mode-row button.on { background:#0067c0; border-color:#0067c0; color:#ffffff; }
+
+/* ===== 画面レイアウト作成（Ver.20261223.1.35） ===== */
+#layoutModalBack { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,6,24,.62); z-index:55; padding:14px; }
+#layoutModalBack.show { display:flex; }
+#layoutModalBack .modal { max-width:1180px; max-height:94vh; overflow:auto; }
+.layout-builder { display:grid; grid-template-columns:340px minmax(0,1fr); gap:16px; align-items:start; }
+.layout-controls label { margin-bottom:10px; }
+.layout-controls select, .layout-controls textarea { display:block; width:100%; margin-top:5px; background:#060b41; color:#ffffff; border:1px solid #46579f; border-radius:7px; padding:9px 10px; font-size:15px; font-family:inherit; }
+.layout-controls textarea { min-height:104px; resize:vertical; line-height:1.5; }
+.layout-presets { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:5px 0 12px; }
+.layout-presets button { padding:8px 6px; font-size:13px; line-height:1.35; white-space:normal; }
+.layout-presets button.on { background:#2b7bbb; border-color:#7cc4ff; color:#ffffff; font-weight:700; }
+.layout-checks { display:flex; gap:16px; flex-wrap:wrap; margin:4px 0 10px; }
+.layout-checks label { display:flex; align-items:center; gap:6px; margin:0; }
+.layout-checks input { width:auto; margin:0; }
+#layoutPreviewFrame { width:100%; height:560px; border:1px solid #46579f; border-radius:9px; background:#ffffff; }
+.layout-preview-note { font-size:13px; color:#93a3c8; margin:6px 0 0; line-height:1.5; }
+html[data-theme="light"] .layout-controls select, html[data-theme="light"] .layout-controls textarea { background:#ffffff; color:#1b1b1b; border-color:#d0d0d0; }
+html[data-theme="light"] .layout-presets button.on { background:#0067c0; border-color:#0067c0; }
+html[data-theme="light"] #layoutPreviewFrame { border-color:#d0d0d0; }
+html[data-theme="light"] .layout-preview-note { color:#605e5c; }
+@media (max-width:820px) { .layout-builder { grid-template-columns:1fr; } #layoutPreviewFrame { height:420px; } }
 </style>
 </head>
 <body>
@@ -1022,15 +1541,15 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <header>
 <button type="button" id="menuBtn" title="メニューを開く／閉じる">☰ メニュー</button>
 <h1>編集職人</h1>
-<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261212.1.26</span>
 <span id="fileName">新しいページ</span>
 <span id="status" role="status"></span>
+<span class="credit"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261223.1.36</span>
 </header>
 
 <div id="layout">
 <aside id="sideMenu" aria-label="メニュー">
 
-<details class="menu-group" data-menu-group="file" open>
+<details class="menu-group" data-menu-group="file">
 <summary class="menu-title">📁 ファイル</summary>
 <div class="menu-body">
 <button type="button" id="openBtn" class="wide">📂 開く</button>
@@ -1044,33 +1563,9 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 </div>
 </details>
 
-<details class="menu-group" data-menu-group="tabs" open>
-<summary class="menu-title">🧭 編集タブ</summary>
-<div class="menu-body">
-<nav class="tabs" aria-label="編集タブ">
-<button type="button" data-tab="body" aria-selected="true">📝 本文（見たまま編集）</button>
-<button type="button" data-tab="source" aria-selected="false">‹/› HTMLソース</button>
-<button type="button" data-tab="css" aria-selected="false">🎨 CSS</button>
-<button type="button" data-tab="js" aria-selected="false">⚙ JavaScript</button>
-</nav>
-</div>
-</details>
 
-<details class="menu-group" data-menu-group="sidewidth" open>
-<summary class="menu-title">📐 メニューの幅</summary>
-<div class="menu-body">
-<label class="menu-label" for="sideWidthRange">メニュー全体の幅</label>
-<div class="fine-row">
-<input type="range" id="sideWidthRange" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
-<input type="number" id="sideWidthNum" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
-<span class="unit">px</span>
-</div>
-<div class="fine-row"><button type="button" id="sideWidthResetBtn" title="メニューの幅を初期値（224px）に戻します">↩ 224pxに戻す</button></div>
-<p id="responsiveNote">境目の縦線を横へ引いても変えられます。幅は次回も覚えています。</p>
-</div>
-</details>
 
-<details class="menu-group" data-menu-group="tree" open>
+<details class="menu-group" data-menu-group="tree">
 <summary class="menu-title">🌳 構造ツリー</summary>
 <div class="menu-body">
 <div id="treeInfo">まだページを開いていません</div>
@@ -1104,6 +1599,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <details class="menu-group" data-menu-group="insert">
 <summary class="menu-title">🧩 入れる・作る</summary>
 <div class="menu-body">
+<button type="button" id="layoutBuilderBtn" class="wide" title="左メニュー付き、真ん中で区切る左右分割・上下分割などの画面レイアウトを選んでHTMLを作ります">🧩 画面レイアウトを作る</button>
 <label class="menu-label" for="partsSelect">部品を挿入</label>
 <select id="partsSelect" title="部品を挿入">
 <option value="">部品を選ぶ</option>
@@ -1117,7 +1613,6 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <option value="quote">引用ブロック</option>
 <option value="code">コードブロック</option>
 <option value="checklist">チェックリスト</option>
-<option value="fold">折りたたみ</option>
 </select>
 <label class="menu-label" for="templateSelect">テンプレートを挿入</label>
 <select id="templateSelect" title="テンプレートを挿入">
@@ -1237,7 +1732,25 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <details class="menu-group" data-menu-group="page">
 <summary class="menu-title">📄 ページ・表示</summary>
 <div class="menu-body">
-<button type="button" id="playBtn" class="wide" title="編集内容を実際に動かして表示します（星の動きなど）">▶ 再生</button>
+<button type="button" id="browserCheckBtn" class="wide" title="編集内容をソフト内のブラウザ画面で実際に動かして確認します。スマホ・タブレット・PCの画面サイズも選べます">🌐 ブラウザで確認</button>
+<label class="menu-label">見たまま編集の画面分割</label>
+<div class="split-mode-row" role="group" aria-label="画面分割の向き">
+<button type="button" id="splitNoneBtn" aria-pressed="true" title="分割せず、見たまま編集だけを表示します">分割なし</button>
+<button type="button" id="splitRowBtn" aria-pressed="false" title="左が見たまま編集、右が表示専用プレビューになります">左右分割</button>
+<button type="button" id="splitColBtn" aria-pressed="false" title="上が見たまま編集、下が表示専用プレビューになります">上下分割</button>
+</div>
+<label class="menu-label" for="splitRatioRange">編集側の割合</label>
+<div class="fine-row">
+<input type="range" id="splitRatioRange" min="15" max="85" step="1" value="50" title="編集側の割合（％）" disabled>
+<input type="number" id="splitRatioNum" min="15" max="85" step="1" value="50" title="編集側の割合（％）" disabled>
+<span class="unit">％</span>
+</div>
+<label class="menu-label" for="splitLockSelect">分割幅の指定</label>
+<select id="splitLockSelect" title="分割幅を固定するか、境目を引いて変えられるようにするか" disabled>
+<option value="free">変更可能（境目を引ける）</option>
+<option value="fixed">固定（境目・数値とも動かせない）</option>
+</select>
+<span class="note" id="splitNote">分割すると、右（下）に編集内容の表示専用プレビューが出ます。境目を引く・数値で割合を変えられます。「固定」にすると境目も数値も動かせなくなります。向き・割合・固定かどうかは次回も覚えています。</span>
 <button type="button" id="pageBtn">⚙ ページ設定</button>
 <label class="menu-label" for="previewSelect">プレビュー幅</label>
 <select id="previewSelect" title="プレビュー幅">
@@ -1262,16 +1775,54 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 </div>
 </details>
 
+<details class="menu-group" data-menu-group="settings">
+<summary class="menu-title">⚙ 設定</summary>
+<div class="menu-body">
+<label class="menu-label">画面の色</label>
+<button type="button" id="themeLightBtn" aria-pressed="false" title="Windowsの白ベースの明るい画面にします">☀ ライト（白ベース）</button>
+<button type="button" id="themeDarkBtn" aria-pressed="true" title="紺ベースの暗い画面にします">🌙 ダーク（紺ベース）</button>
+<span class="note">選んだ色は次回も覚えています。編集するページ自体の色は変わりません。</span>
+<label class="menu-label">コードの表示（HTMLソース／CSS／JavaScript）</label>
+<button type="button" id="codeWrapOnBtn" aria-pressed="false" title="長い行を画面の幅で折り返して、全体が見えるようにします">↩ 画面内で折り返す</button>
+<button type="button" id="codeWrapOffBtn" aria-pressed="true" title="折り返さず、下の横スクロールバーで左右へ動かして見ます">↔ 折り返さない</button>
+<span class="note">折り返さない時は、横に長い行の下に横スクロールバーが出ます。設定は次回も覚えています。</span>
+<label class="menu-label" for="codeFontRange">コードの文字サイズ</label>
+<div class="fine-row">
+<input type="range" id="codeFontRange" min="10" max="24" step="1" value="14" title="コードの文字サイズ（px）">
+<input type="number" id="codeFontNum" min="10" max="24" step="1" value="14" title="コードの文字サイズ（px）">
+<span class="unit">px</span>
+</div>
+<div class="fine-row"><button type="button" id="codeFontResetBtn" title="コードの文字サイズを初期値（14px）に戻します">↩ 14pxに戻す</button></div>
+<p id="codeFontNote">行番号と色分け表示も同じ大きさになります。コード欄でCtrlキーを押しながらマウスホイールを回しても変えられます。表示だけの設定で、保存結果には入りません。</p>
+<label class="menu-label">メニューの幅</label>
+<label class="menu-label" for="sideWidthRange">メニュー全体の幅</label>
+<div class="fine-row">
+<input type="range" id="sideWidthRange" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
+<input type="number" id="sideWidthNum" min="200" max="600" step="1" value="224" title="メニュー全体の幅（px）">
+<span class="unit">px</span>
+</div>
+<div class="fine-row"><button type="button" id="sideWidthResetBtn" title="メニューの幅を初期値（224px）に戻します">↩ 224pxに戻す</button></div>
+<p id="sideWidthNote">境目の縦線を横へ引いても変えられます。幅は次回も覚えています。</p>
+
+</div>
+</details>
+
 </aside>
 
 <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="メニューの幅を変える" tabindex="0" title="ドラッグでメニューの幅を変えます。←→キーでも変えられます"></div>
 
 <div id="stage">
+<div id="tabBar"><nav class="tabs" aria-label="編集タブ">
+<button type="button" data-tab="body" aria-selected="true">📝 本文（見たまま編集）</button>
+<button type="button" data-tab="source" aria-selected="false">‹/› HTMLソース</button>
+<button type="button" data-tab="css" aria-selected="false">🎨 CSS</button>
+<button type="button" data-tab="js" aria-selected="false">⚙ JavaScript</button>
+<button type="button" data-tab="play" aria-selected="false" title="編集内容をソフト内のブラウザ画面で実際に動かして確認します">🌐 ブラウザ</button>
+</nav></div>
 <div class="toolbar iconbar" id="toolbar">
-<button type="button" data-cmd="undo" title="元に戻す"><span class="ic">↩</span><span class="lb">戻す</span></button>
-<button type="button" data-cmd="redo" title="やり直す"><span class="ic">↪</span><span class="lb">やり直す</span></button>
-<span class="sep"></span>
-<button type="button" data-cmd="bold" title="太字"><span class="ic"><b>B</b></span><span class="lb">太字</span></button>
+<div class="tool-group"><div class="tool-row"><button type="button" data-cmd="undo" title="元に戻す"><span class="ic">↩</span><span class="lb">戻す</span></button>
+<button type="button" data-cmd="redo" title="やり直す"><span class="ic">↪</span><span class="lb">やり直す</span></button></div><div class="tool-cap">編集</div></div>
+<div class="tool-group"><div class="tool-row"><button type="button" data-cmd="bold" title="太字"><span class="ic"><b>B</b></span><span class="lb">太字</span></button>
 <button type="button" data-cmd="italic" title="斜体"><span class="ic"><i>I</i></span><span class="lb">斜体</span></button>
 <button type="button" data-cmd="underline" title="下線"><span class="ic"><u>U</u></span><span class="lb">下線</span></button>
 <select id="headingSelect" title="見出し">
@@ -1319,23 +1870,20 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 </select>
 <input type="number" id="fontSizeNum" class="fine-num" min="1" max="500" step="1" placeholder="px" title="文字サイズ（px、1px刻み）">
 <label>文字色 <input type="color" id="foreColor" value="#ffffff"></label>
-<label>背景色 <input type="color" id="backColor" value="#16205e"></label>
-<span class="sep"></span>
-<button type="button" data-cmd="insertUnorderedList" title="箇条書き"><span class="ic">•≡</span><span class="lb">箇条書き</span></button>
-<button type="button" data-cmd="insertOrderedList" title="番号付きリスト"><span class="ic">1≡</span><span class="lb">番号付き</span></button>
-<span class="sep"></span>
-<button type="button" data-align="left" title="左揃え"><span class="ic">⬅</span><span class="lb">左揃え</span></button>
+<label>背景色 <input type="color" id="backColor" value="#16205e"></label></div><div class="tool-cap">文字</div></div>
+<div class="tool-group"><div class="tool-row"><button type="button" data-cmd="insertUnorderedList" title="箇条書き"><span class="ic">•≡</span><span class="lb">箇条書き</span></button>
+<button type="button" data-cmd="insertOrderedList" title="番号付きリスト"><span class="ic">1≡</span><span class="lb">番号付き</span></button></div><div class="tool-cap">リスト</div></div>
+<div class="tool-group"><div class="tool-row"><button type="button" data-align="left" title="左揃え"><span class="ic">⬅</span><span class="lb">左揃え</span></button>
 <button type="button" data-align="center" title="中央揃え"><span class="ic">↔</span><span class="lb">中央</span></button>
 <button type="button" data-align="right" title="右揃え"><span class="ic">➡</span><span class="lb">右揃え</span></button>
 <button type="button" data-align="justify" title="両端揃え"><span class="ic">☰</span><span class="lb">両端</span></button>
 <button type="button" data-indent="-1" title="字下げを減らす"><span class="ic">⇤</span><span class="lb">字下げ−</span></button>
-<button type="button" data-indent="1" title="字下げを増やす"><span class="ic">⇥</span><span class="lb">字下げ＋</span></button>
-<span class="sep"></span>
-<button type="button" id="tableBtn" title="表を挿入"><span class="ic">▦</span><span class="lb">表</span></button>
+<button type="button" data-indent="1" title="字下げを増やす"><span class="ic">⇥</span><span class="lb">字下げ＋</span></button></div><div class="tool-cap">配置</div></div>
+<div class="tool-group"><div class="tool-row"><button type="button" id="tableBtn" title="表を挿入"><span class="ic">▦</span><span class="lb">表</span></button>
 <button type="button" id="imageBtn" title="画像を挿入"><span class="ic">🖼</span><span class="lb">画像</span></button>
 <button type="button" id="linkBtn" title="リンクを挿入・編集"><span class="ic">🔗</span><span class="lb">リンク</span></button>
 <button type="button" id="hrBtn" title="水平線を挿入"><span class="ic">―</span><span class="lb">水平線</span></button>
-<button type="button" id="foldBtn" title="折りたたみを挿入"><span class="ic">▸</span><span class="lb">折りたたみ</span></button>
+<button type="button" id="foldBtn" title="折りたたみを挿入"><span class="ic">▸</span><span class="lb">折りたたみ</span></button></div><div class="tool-cap">入れる</div></div>
 </div>
 
 <div id="searchBar">
@@ -1370,6 +1918,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 
 <div id="imageBar">
 <span>画像:</span>
+<span class="note">端の□：左右＝幅、上下＝高さ、四隅＝両方（Shiftで縦横比保持）。上の○で回転できます</span>
 <button type="button" id="imgEditOpenBtn" title="レイヤー・マスク・背景透明化・飾り文字などの画像編集を開きます">🎨 画像編集</button>
 <span class="group">配置
 <button type="button" data-place="left">左</button>
@@ -1382,6 +1931,12 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <input type="range" id="imageSize" min="1" max="200" step="1" value="100">
 <input type="number" id="imageSizeNum" min="1" max="500" step="1" value="100" title="画像サイズ（%）">%
 </label>
+<span class="group">回転
+<button type="button" id="imageRotateLeftBtn" title="左へ15度回します">⟲ 15°</button>
+<input type="number" id="imageRotateNum" min="-180" max="180" step="1" value="0" title="回転角度（度）">°
+<button type="button" id="imageRotateRightBtn" title="右へ15度回します">⟳ 15°</button>
+<button type="button" id="imageRotateResetBtn" title="回転を0度に戻します">0°に戻す</button>
+</span>
 <span class="group">重ね文字
 <input type="text" id="overlayText" placeholder="画像の上の文字">
 <select id="overlayPos" title="重ね文字の位置">
@@ -1416,7 +1971,17 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 
 <main id="workspace">
 <section class="panel active" id="panel-body">
+<div id="splitWrap">
+<div id="splitMain">
+<div class="split-head"><span class="split-head-title">📝 見たまま編集</span></div>
 <iframe id="editorFrame" title="本文編集"></iframe>
+</div>
+<div id="splitDivider" role="separator" tabindex="0" aria-label="分割の境目。引いて割合を変えます" aria-orientation="vertical" aria-valuemin="15" aria-valuemax="85" aria-valuenow="50" title="引いて分割の割合を変えます"></div>
+<div id="splitSub">
+<div class="split-head"><span class="split-head-title">👁 プレビュー（表示専用）</span><button type="button" id="splitRefreshBtn" title="プレビューを今の編集内容で表示し直します">↻ 表示し直す</button></div>
+<iframe id="splitFrame" title="分割プレビュー（表示専用）" sandbox="allow-same-origin"></iframe>
+</div>
+</div>
 </section>
 
 <section class="panel" id="panel-source">
@@ -1458,7 +2023,7 @@ background: repeating-conic-gradient(#3a4266 0 25%, #232a4d 0 50%) 0 0/24px 24px
 <select id="jsSelect" aria-label="編集するscript要素"></select>
 </label>
 <button type="button" id="addJsBtn">scriptを追加</button>
-<span class="note">編集は保存結果へ反映されます。編集中は実行しません。動きの確認は「▶ 再生」でできます。行番号と色分け付きです。</span>
+<span class="note">編集は保存結果へ反映されます。編集中は実行しません。動きの確認は「🌐 ブラウザで確認」でできます。行番号と色分け付きです。</span>
 <button type="button" class="code-search-open">🔍 コード内検索・置換</button>
 </div>
 <div class="code-wrap" data-hl="js">
@@ -1484,7 +2049,7 @@ placeholder="追加するURLを入力（空のまま追加で空行）" aria-lab
 
 <section class="panel" id="panel-play">
 <div class="panel-head">
-<span>▶ 再生中（表示専用）。星の動きなどの仕掛けが動きます。</span>
+<span>🌐 ブラウザで確認中（表示専用）。星の動きなどの仕掛けが動きます。</span>
 <button type="button" id="playBackBtn">⏹ 編集に戻る</button>
 <button type="button" id="playReloadBtn" title="アニメーションを最初から見直します">↻ 最初から再生</button>
 </div>
@@ -1512,9 +2077,49 @@ placeholder="追加するURLを入力（空のまま追加で空行）" aria-lab
 <span id="playSpeedStatus" role="status"></span>
 <span class="note">再生画面だけの仮想時刻です。保存されるファイルには影響しません。</span>
 </div>
+<div id="deviceBar" aria-label="ブラウザ確認の画面サイズ">
+<span>🌐 画面サイズ</span>
+<select id="deviceSelect" title="確認する画面サイズ">
+<option value="">全幅（今の画面いっぱい）</option>
+<option value="1920x1080">PC 大（1920×1080）</option>
+<option value="1366x768">ノートPC（1366×768）</option>
+<option value="1280x800">PC（1280×800）</option>
+<option value="1024x768">タブレット 横（1024×768）</option>
+<option value="768x1024">タブレット 縦（768×1024）</option>
+<option value="820x1180">タブレット 大 縦（820×1180）</option>
+<option value="800x1280">低解像度タブレット 縦（800×1280）</option>
+<option value="430x932">スマホ 大（430×932）</option>
+<option value="412x915">スマホ 大（412×915）</option>
+<option value="390x844">スマホ（390×844）</option>
+<option value="375x667">スマホ 小（375×667）</option>
+<option value="360x740">スマホ（360×740）</option>
+<option value="360x640">スマホ小（360×640）</option>
+<option value="custom">任意サイズ</option>
+</select>
+<label>幅 <input type="number" id="deviceW" min="200" max="4000" step="1" placeholder="幅" title="画面の幅（px）">px</label>
+<label>高さ <input type="number" id="deviceH" min="200" max="4000" step="1" placeholder="高さ" title="画面の高さ（px）">px</label>
+<button type="button" id="deviceRotateBtn" title="縦と横を入れ替えます">⇄ 縦横入替</button>
+<label>幅 ↔ <input type="range" id="deviceWRange" min="240" max="2000" step="1" value="390" title="画面の幅（スライダー）"></label>
+<label>高さ ↕ <input type="range" id="deviceHRange" min="240" max="2000" step="1" value="844" title="画面の高さ（スライダー）"></label>
+<label>表示倍率
+<select id="deviceZoom" title="確認画面の表示倍率（中の画面幅は選んだサイズのまま）">
+<option value="fit" selected>画面に合わせる</option>
+<option value="1">100%</option>
+<option value="0.75">75%</option>
+<option value="0.5">50%</option>
+</select>
+</label>
+<label>文字拡大 <input type="range" id="deviceFontRange" min="100" max="200" step="5" value="100" title="文字拡大の近似表示"></label>
+<span id="deviceFontInfo">100%</span>
+<span id="deviceInfo" role="status"></span>
+<span class="note">中のページは選んだ幅で表示されます（レスポンシブ確認用）。文字拡大は近似表示です（スマホ本体の文字サイズ設定そのものは再現できません）</span>
+</div>
+<div id="playStage"><div id="playDeviceWrap">
 <iframe id="playFrame" title="再生プレビュー"></iframe>
+</div></div>
 </section>
 
+<div id="imgResizeBox" aria-hidden="true"><span id="imgResizeSize"></span></div>
 <div id="dropOverlay">HTML／sitemap.xmlファイルをここへ落としてください</div>
 </main>
 </div><!-- /stage -->
@@ -1567,6 +2172,64 @@ placeholder="追加するURLを入力（空のまま追加で空行）" aria-lab
 </div>
 </div>
 
+
+
+<div id="layoutModalBack" role="dialog" aria-modal="true" aria-labelledby="layoutModalTitle">
+<div class="modal">
+<h2 id="layoutModalTitle">🧩 画面レイアウトを作る</h2>
+<div class="layout-builder">
+<div class="layout-controls">
+<label>画面の形</label>
+<div class="layout-presets" id="layoutPresets" role="group" aria-label="画面の形">
+<button type="button" data-layout-preset="sidebar-main">左メニュー＋本文</button>
+<button type="button" data-layout-preset="sidebar-split-row">左メニュー＋左右分割</button>
+<button type="button" data-layout-preset="sidebar-split-col">左メニュー＋上下分割</button>
+<button type="button" data-layout-preset="topbar-main">上部メニュー＋本文</button>
+<button type="button" data-layout-preset="split-row">左右分割（真ん中で区切る）</button>
+<button type="button" data-layout-preset="split-col">上下分割（真ん中で区切る）</button>
+<button type="button" data-layout-preset="three-col">左メニュー＋本文＋右パネル</button>
+<button type="button" data-layout-preset="chat">チャット風（左アイコン＋会話＋右パネル）</button>
+</div>
+<label>ページの題名<input type="text" id="layoutTitleInput" autocomplete="off" value="新しい画面"></label>
+<label>メニューの項目（1行に1つ）<textarea id="layoutMenuInput">ホーム
+お知らせ
+一覧
+設定</textarea></label>
+<label>左メニューの幅 <span id="layoutSideWidthInfo">240px</span>
+<input type="range" id="layoutSideWidthRange" min="160" max="420" step="4" value="240">
+<input type="number" id="layoutSideWidthNum" min="160" max="420" step="4" value="240" aria-label="左メニューの幅（px）"></label>
+<label>分割の割合（左・上側） <span id="layoutSplitInfo">50％</span>
+<input type="range" id="layoutSplitRange" min="20" max="80" step="1" value="50">
+<input type="number" id="layoutSplitNum" min="20" max="80" step="1" value="50" aria-label="分割の割合（％）"></label>
+<label>分割幅の指定
+<select id="layoutLockSelect" title="作ったHTMLで境目を引いて幅を変えられるかどうか">
+<option value="free">変更可能（境目を引ける）</option>
+<option value="fixed">固定（境目を引けない）</option>
+</select></label>
+<label>色合い
+<select id="layoutThemeSelect">
+<option value="light">白ベース</option>
+<option value="navy">紺ベース</option>
+<option value="sakura">桜色</option>
+</select></label>
+<div class="layout-checks">
+<label><input type="checkbox" id="layoutHeaderCheck" checked> 上の見出しバー</label>
+<label><input type="checkbox" id="layoutFooterCheck"> 下のフッター</label>
+</div>
+<p class="note" id="layoutBuilderNote"></p>
+</div>
+<div>
+<iframe id="layoutPreviewFrame" title="画面レイアウトの見本" sandbox="allow-scripts"></iframe>
+<p class="layout-preview-note">見本です。「変更可能」の時は、見本の中でも境目を引いて幅を変えられます。作った後は見たまま編集で文字や部品を直せます。</p>
+</div>
+</div>
+<div class="row">
+<button type="button" id="layoutCancelBtn">閉じる</button>
+<button type="button" id="layoutInsertBtn" title="今のページのカーソル位置へ、この画面レイアウトを入れます">今のページへ入れる</button>
+<button type="button" class="primary" id="layoutCreateBtn" title="この画面レイアウトで新しいページを作ります">新しいページとして作る</button>
+</div>
+</div>
+</div>
 
 <div id="emojiModalBack" role="dialog" aria-modal="true" aria-labelledby="emojiModalTitle">
 <div class="modal">
@@ -1718,8 +2381,8 @@ placeholder="検索（名前や言葉で探せます）" aria-label="サンプ�
 </details>
 
 <details open><summary>🧹 背景透明化・マスク</summary>
-<label>抜く色 <input type="color" id="ieKeyColor" value="#ffffff">
-<button type="button" id="iePickModeBtn">💧 画像から色を取る</button></label>
+<label>抜く色 <input type="color" id="ieKeyColor" value="#ffffff"></label>
+<p class="note">画像から色を取る時は、上の「💧 色を取る」を押して画像を押します。</p>
 <label>許容範囲 <input type="range" id="ieKeyTol" min="0" max="200" step="1" value="40"><span id="ieKeyTolVal">40</span></label>
 <label><input type="checkbox" id="ieKeyEdgeOnly" checked> 周りだけ抜く（外側からつながった背景だけ）</label>
 <button type="button" id="ieKeyApplyBtn">背景を透明化</button>
@@ -1827,7 +2490,7 @@ var LS_KEY = 'henshu-shokunin-draft-v1';
 var LS_HISTORY_KEY = 'henshu-shokunin-draft-history-v1';
 var LS_MENU_KEY = 'henshu-shokunin-menu-open-v1';
 var DRAFT_GENERATIONS = 10;
-var VERSION = 'Ver.20261212.1.26';
+var VERSION = 'Ver.20261223.1.36';
 
 var state = {
 mode: 'html',
@@ -1926,6 +2589,7 @@ function markDirty() {
 state.dirty = true;
 setStatus('編集中（下書きは自動保存されます）');
 scheduleAutosave();
+if (typeof window.henshuSplitSchedule === 'function') window.henshuSplitSchedule();
 }
 
 function escapeHtml(text) {
@@ -2236,11 +2900,36 @@ if (mode === 'css') return hlScanCSS(code);
 if (mode === 'js') return hlScanCStyle(code, HL_JS_OPT);
 return hlScanWeb(code);
 }
-function hlTokensHtml(toks) {
+/* 本文から飛んだ先の範囲（黄色く色付けします） */
+var hlJump = null;
+function hlTokensHtml(toks, jump) {
 var html = '';
+var pos = 0;
 for (var a = 0; a < toks.length; a++) {
-var esc = escapeHtml(toks[a].s);
-html += toks[a].t ? '<span class="tk-' + toks[a].t + '">' + esc + '</span>' : esc;
+var text = toks[a].s;
+var pieces = [{ s: text, jump: false }];
+if (jump && jump.end > jump.start) {
+var tStart = pos;
+var tEnd = pos + text.length;
+if (tEnd > jump.start && tStart < jump.end) {
+var cut1 = Math.max(0, jump.start - tStart);
+var cut2 = Math.min(text.length, jump.end - tStart);
+pieces = [
+{ s: text.substring(0, cut1), jump: false },
+{ s: text.substring(cut1, cut2), jump: true },
+{ s: text.substring(cut2), jump: false }
+];
+}
+}
+pos += text.length;
+for (var b = 0; b < pieces.length; b++) {
+if (!pieces[b].s) continue;
+var esc = escapeHtml(pieces[b].s);
+var inner = toks[a].t ?
+'<span class="tk-' + toks[a].t + '">' + esc + '</span>' : esc;
+html += pieces[b].jump ?
+'<span class="jump-mark">' + inner + '</span>' : inner;
+}
 }
 if (html === '') html = ' ';
 return html;
@@ -2263,6 +2952,43 @@ var HL_EDITORS = [
 { areaId: 'jsText', hlId: 'jsHl', lnId: 'jsLn', mode: 'js' }
 ];
 var hlLastValue = {};
+var codeWrapOn = false;
+var hlMirror = null;
+/* 折り返し表示の時、行番号の高さを実際の折り返しにそろえます。
+同じ文字・同じ幅の見えない写しで1行ずつ高さを測るので、
+長い行が何段に折れても、次の行番号がずれません */
+function hlAdjustGutterHeights(ed, text) {
+var area = $(ed.areaId), gutter = $(ed.lnId);
+if (!area || !gutter || !codeWrapOn) return;
+var contentWidth = area.clientWidth - 24;
+if (contentWidth <= 0) return;
+if (!hlMirror) {
+hlMirror = document.createElement('div');
+hlMirror.setAttribute('aria-hidden', 'true');
+hlMirror.style.cssText = 'position:absolute;left:-10000px;top:0;' +
+'visibility:hidden;pointer-events:none;padding:0;margin:0;border:0;' +
+'white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;' +
+'letter-spacing:0;word-spacing:0;font-kerning:none;' +
+'font-variant-ligatures:none;tab-size:4;';
+document.body.appendChild(hlMirror);
+}
+var cs = window.getComputedStyle(area);
+hlMirror.style.width = contentWidth + 'px';
+hlMirror.style.fontFamily = cs.fontFamily;
+hlMirror.style.fontSize = cs.fontSize;
+hlMirror.style.lineHeight = cs.lineHeight;
+var lines = text.split('\n');
+var html = '';
+for (var i = 0; i < lines.length; i++) {
+html += '<div>' + (lines[i] ? escapeHtml(lines[i]) : ' ') + '</div>';
+}
+hlMirror.innerHTML = html;
+var rows = hlMirror.children, nums = gutter.children;
+for (var j = 0; j < nums.length && j < rows.length; j++) {
+nums[j].style.height = rows[j].offsetHeight + 'px';
+}
+hlMirror.innerHTML = '';
+}
 function hlPaintOne(ed) {
 var area = $(ed.areaId);
 if (!area) return;
@@ -2281,6 +3007,7 @@ var ghtml = '';
 for (var i = 1; i <= count; i++) ghtml += '<div>' + i + '</div>';
 gutter.innerHTML = ghtml;
 gutter.style.width = count >= 10000 ? '68px' : count >= 1000 ? '52px' : '40px';
+hlAdjustGutterHeights(ed, text);
 }
 if (!code) { hlLastValue[ed.areaId] = text; return; }
 if (text.length > HL_MAX_CHARS) {
@@ -2290,7 +3017,8 @@ hlLastValue[ed.areaId] = text;
 return;
 }
 try {
-code.innerHTML = hlTokensHtml(hlTokenize(text, ed.mode));
+code.innerHTML = hlTokensHtml(hlTokenize(text, ed.mode),
+hlJump && hlJump.areaId === ed.areaId ? hlJump : null);
 if (wrap) wrap.classList.add('hl-on');
 } catch (e) {
 if (wrap) wrap.classList.remove('hl-on');
@@ -2315,8 +3043,31 @@ HL_EDITORS.forEach(function (ed) {
 var area = $(ed.areaId);
 if (!area) return;
 hlLastValue[ed.areaId] = '\u0000';
-area.addEventListener('input', function () { hlPaintOne(ed); });
+area.addEventListener('input', function () {
+if (hlJump && hlJump.areaId === ed.areaId) hlJump = null;
+hlPaintOne(ed);
+});
+area.addEventListener('mousedown', function () {
+if (hlJump && hlJump.areaId === ed.areaId) {
+hlJump = null;
+hlPaintOne(ed);
+var g = $(ed.lnId);
+if (g) Array.prototype.forEach.call(
+g.querySelectorAll('.jump-line'),
+function (el) { el.classList.remove('jump-line'); });
+}
+});
 area.addEventListener('scroll', function () { hlSyncScroll(area); });
+/* 画面幅が変わると折り返しの段数が変わるので、行番号を測り直します */
+if (window.ResizeObserver) {
+var lastW = area.clientWidth;
+new ResizeObserver(function () {
+if (area.clientWidth !== lastW) {
+lastW = area.clientWidth;
+if (codeWrapOn) { hlAdjustGutterHeights(ed, area.value); hlSyncScroll(area); }
+}
+}).observe(area);
+}
 hlPaintOne(ed);
 });
 setInterval(function () {
@@ -2543,6 +3294,27 @@ markDirty();
 scheduleTreeRefresh();
 });
 editorDoc.addEventListener('click', onEditorClick, true);
+/* クリップボードの画像をCtrl+Vで貼り付けます。
+貼った画像はそのまま選ばれるので、端の□を
+引っ張ってサイズ変更できます */
+editorDoc.addEventListener('paste', function (event) {
+var items = event.clipboardData && event.clipboardData.items;
+if (!items) return;
+for (var i = 0; i < items.length; i++) {
+if (items[i].type && items[i].type.indexOf('image/') === 0) {
+var file = items[i].getAsFile();
+if (file) {
+event.preventDefault();
+insertImageFile(file);
+return;
+}
+}
+}
+});
+if (editorWin) {
+editorWin.addEventListener('scroll', positionImageResizeBox, true);
+editorWin.addEventListener('resize', positionImageResizeBox);
+}
 editorDoc.addEventListener('mousedown', function (event) {
 /* selectは開かずに、レイアウト部品として選ぶだけにする
 （選択肢の文字は見たまま編集では変えられません） */
@@ -3333,15 +4105,61 @@ return blockRange;
 return null;
 }
 
-/* ソース表示で指定範囲を選択し、見える位置まで送る */
+/* カーソルが点（選択なし）の時、その場所が色で
+分かるよう、周りの文字・タグまで範囲を広げます。
+・タグの中なら、そのタグ全体
+・文字の中なら、その文字のかたまり
+  （長すぎる時はカーソル周辺だけ） */
+function expandCursorHighlight(html, pos) {
+pos = Math.max(0, Math.min(pos, html.length));
+var lt = html.lastIndexOf('<', pos);
+var gt = html.lastIndexOf('>', pos);
+if (lt > gt) {
+var tagEnd = html.indexOf('>', pos);
+return { start: lt, end: tagEnd >= 0 ? tagEnd + 1 : html.length };
+}
+var segStart = gt + 1;
+var nextLt = html.indexOf('<', pos);
+var segEnd = nextLt >= 0 ? nextLt : html.length;
+var raw = html.substring(segStart, segEnd);
+var lead = raw.length - raw.replace(/^\s+/, '').length;
+var trail = raw.length - raw.replace(/\s+$/, '').length;
+var start = segStart + lead;
+var end = segEnd - trail;
+if (end <= start) {
+/* 空白だけの場所は、前後のタグを含めて示します */
+return { start: Math.max(0, segStart - 1),
+end: Math.min(html.length, segEnd + 1) };
+}
+if (end - start > 160) {
+start = Math.max(start, pos - 60);
+end = Math.min(end, pos + 60);
+}
+return { start: start, end: end };
+}
+
+/* ソース表示で指定範囲を選択し、見える位置まで送る。
+カーソルが点の時は周りまで色を付けて示します */
 function revealSourceSelection(start, end) {
-revealCodeSelection($('sourceText'), start, end);
+var area = $('sourceText');
+if (start === end) {
+var expanded = expandCursorHighlight(area.value, start);
+start = expanded.start;
+end = expanded.end;
+}
+revealCodeSelection(area, start, end);
+var line = area.value.substring(0, start).split('\n').length;
+return line;
 }
 
 /* コード欄（HTMLソース／CSS／JavaScript）で
 指定範囲を選択し、見える位置まで送る。
 選択は黄色地、カーソルは赤い線で表示されます */
 function revealCodeSelection(area, start, end) {
+hlJump = { areaId: area.id, start: start, end: end };
+HL_EDITORS.forEach(function (ed) {
+if (ed.areaId === area.id) hlPaintOne(ed);
+});
 area.focus();
 /* ジャンプ先が分かるよう、枠を少しの間赤く光らせる */
 area.classList.add('jump-flash');
@@ -3355,8 +4173,36 @@ try {
 var lh = parseFloat(window.getComputedStyle(area).lineHeight);
 if (lh > 0) lineHeight = lh;
 } catch (e) {}
-area.scrollTop = Math.max(0,
-line * lineHeight - area.clientHeight / 3);
+/* 行番号の該当行も黄色くして、場所が分かるようにします */
+var wrap = area.closest ? area.closest('.code-wrap') : null;
+var gutter = wrap ? wrap.querySelector('.code-gutter') : null;
+/* 折り返し時は行番号の実測位置、それ以外は行数×行高で送ります */
+var targetTop = line * lineHeight;
+if (codeWrapOn && gutter && gutter.children[line]) {
+targetTop = gutter.children[line].offsetTop - gutter.offsetTop;
+}
+area.scrollTop = Math.max(0, targetTop - area.clientHeight / 3);
+/* 横に長い行でも該当箇所が見えるよう横送りします
+（折り返し時は横送りしません） */
+if (codeWrapOn) {
+area.scrollLeft = 0;
+} else {
+var lineStart = area.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+var col = start - lineStart;
+var charW = 8.4;
+try {
+var fs = parseFloat(window.getComputedStyle(area).fontSize);
+if (fs > 0) charW = fs * 0.6;
+} catch (e) {}
+area.scrollLeft = Math.max(0, col * charW - area.clientWidth / 3);
+}
+if (gutter) {
+Array.prototype.forEach.call(
+gutter.querySelectorAll('.jump-line'),
+function (el) { el.classList.remove('jump-line'); });
+var lineEl = gutter.children[line];
+if (lineEl) lineEl.classList.add('jump-line');
+}
 hlSyncScroll(area);
 }
 
@@ -3915,6 +4761,7 @@ setStatus('開きました。画像が' + assetLastUnresolved +
 }
 scheduleAutosave();
 }
+if (typeof window.henshuSplitRefresh === 'function') window.henshuSplitRefresh();
 }
 
 function newDocument() {
@@ -3936,10 +4783,10 @@ var tabButtons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(tabButtons, function (btn) {
 btn.disabled = isSitemap;
 });
-['playBtn', 'templateSelect', 'previewSelect', 'searchBtn', 'printBtn',
+['templateSelect', 'previewSelect', 'searchBtn', 'printBtn',
 'responsiveModeSelect', 'responsiveLabelInput', 'responsiveMinNum',
 'responsiveMaxNum', 'responsiveAddBtn', 'responsiveDeleteBtn',
-'blockDisplayBtn'].forEach(function (id) {
+'blockDisplayBtn', 'layoutBuilderBtn'].forEach(function (id) {
 var el = $(id);
 if (el) el.disabled = isSitemap;
 });
@@ -4460,7 +5307,14 @@ entries: draft.sitemap.entries
 }, draft.sitemap.fileName || 'sitemap.xml');
 }
 state.dirty = false;
+if (draft.tab === 'play' && state.mode !== 'sitemap') {
+/* ブラウザ確認中に閉じた下書きは、確認画面を
+組み立て直して開きます */
+switchTab('body');
+startPlay();
+} else {
 switchTab(draft.tab || 'body');
+}
 setStatus(message);
 return true;
 }
@@ -5433,6 +6287,9 @@ loadHTMLText($('sourceText').value, state.fileName);
 }
 }
 state.tab = tab;
+if (tab === 'body' && typeof window.henshuSplitRefresh === 'function') {
+setTimeout(window.henshuSplitRefresh, 0);
+}
 var buttons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(buttons, function (btn) {
 btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab? 'true': 'false');
@@ -5442,12 +6299,12 @@ $('panel-' + name).className = 'panel' + (name === tab? ' active': '');
 });
 if (tab !== 'play') {
 /* 再生を止める（アニメーションやscriptを止めて、
-ボタンの表示を「▶ 再生」に戻す）。
+ボタンの表示を戻す）。
 速度も1倍・停止なしに戻します */
 resetPlayState();
 var playFrame = $('playFrame');
 if (playFrame.getAttribute('srcdoc') !== null) playFrame.removeAttribute('srcdoc');
-$('playBtn').textContent = '▶ 再生';
+syncBrowserCheckLabel();
 }
 /* 書式ボタンは本文タブでだけ使う */
 var formatControls = document.querySelectorAll(
@@ -5471,6 +6328,7 @@ var formatControls = document.querySelectorAll(
 if (tab !== 'body') {
 $('imageBar').className = '';
 $('tableBar').className = '';
+hideImageResizeBox();
 }
 Array.prototype.forEach.call(formatControls, function (el) {
 el.disabled = tab!== 'body';
@@ -5497,11 +6355,13 @@ updateCodeSearchTarget();
 scheduleAutosave();
 hlPaintAll();
 if (tab === 'source' && pendingSource) {
-revealSourceSelection(pendingSource.start, pendingSource.end);
-setStatus(pendingSource.label ?
+var jumpLine = revealSourceSelection(
+pendingSource.start, pendingSource.end);
+setStatus((pendingSource.label ?
 '選んだ部品 ' + pendingSource.label +
-' のコードを選択しています' :
-'本文のカーソル位置を選択しています');
+' のコード' :
+'本文のカーソル位置のコード') +
+'を黄色く色付けしています（' + jumpLine + '行目）');
 }
 }
 
@@ -5918,6 +6778,175 @@ return;
 reloadPlay(ms);
 }
 
+
+/* ------------------------------------------------------------
+ブラウザで確認（画面サイズ選択）
+「🌐 ブラウザで確認」は再生画面をブラウザ確認として
+開きます。中身は編集内容を組み立てたHTMLを実際に
+実行表示するので、scriptやアニメーションも動きます。
+画面サイズの操作は画面幅シミュレータを参考に
+しています。機種プリセット、幅・高さの数値入力と
+スライダー、縦横入替、表示倍率（画面に合わせる／
+100%／75%／50%）、文字拡大の近似表示が使えます。
+画面サイズを選ぶと、iframe自体を選んだ幅・高さに
+するので、中のページはその画面幅として表示され、
+レスポンシブ（@media）の効き方を確認できます。
+表示倍率は見た目だけを縮小・拡大します
+（中の画面幅は選んだサイズのままです）。
+文字拡大はCSSピクセル幅の再現に文字の倍率を
+近似で重ねるもので、スマホ本体の「文字を大きく
+する」設定そのものは再現できません。
+------------------------------------------------------------ */
+function syncBrowserCheckLabel() {
+var btn = $('browserCheckBtn');
+if (btn) btn.textContent = state.tab === 'play' ?
+'⏹ 編集に戻る' : '🌐 ブラウザで確認';
+}
+
+function deviceSize() {
+var sel = $('deviceSelect');
+if (!sel || sel.value === '') return null;
+if (sel.value === 'custom') {
+var w = Number($('deviceW').value);
+var h = Number($('deviceH').value);
+if (!(w >= 200) || !(h >= 200)) return null;
+return { w: Math.min(4000, Math.round(w)),
+h: Math.min(4000, Math.round(h)) };
+}
+var parts = sel.value.split('x');
+return { w: Number(parts[0]), h: Number(parts[1]) };
+}
+
+function applyDevicePreview() {
+var stage = $('playStage');
+var wrap = $('playDeviceWrap');
+var frameEl = $('playFrame');
+if (!stage || !wrap || !frameEl) return;
+var size = deviceSize();
+var info = $('deviceInfo');
+if (!size) {
+stage.classList.remove('device-on');
+wrap.style.width = '100%';
+wrap.style.height = '100%';
+frameEl.style.width = '100%';
+frameEl.style.height = '100%';
+frameEl.style.maxWidth = '';
+frameEl.style.margin = '';
+frameEl.style.transform = '';
+frameEl.style.transformOrigin = '';
+if (info) info.textContent = '全幅で表示中';
+return;
+}
+stage.classList.add('device-on');
+var availW = Math.max(200, stage.clientWidth - 24);
+var availH = Math.max(200, stage.clientHeight - 24);
+var scale = 1;
+var zoom = $('deviceZoom') ? $('deviceZoom').value : 'fit';
+if (zoom === 'fit') {
+scale = Math.min(1, availW / size.w, availH / size.h);
+} else {
+scale = parseFloat(zoom) || 1;
+}
+wrap.style.width = Math.round(size.w * scale) + 'px';
+wrap.style.height = Math.round(size.h * scale) + 'px';
+frameEl.style.width = size.w + 'px';
+frameEl.style.height = size.h + 'px';
+frameEl.style.maxWidth = 'none';
+frameEl.style.margin = '0';
+frameEl.style.transformOrigin = 'top left';
+frameEl.style.transform = scale !== 1 ?
+'scale(' + scale + ')' : '';
+if (info) {
+info.textContent = '現在の表示：' + size.w + ' × ' + size.h + ' px' +
+(scale !== 1 ? '（表示 ' + Math.round(scale * 100) + '%）' : '');
+}
+syncDeviceSliders();
+}
+
+/* 幅・高さスライダーを数値欄に合わせる */
+function syncDeviceSliders() {
+var pairs = [['deviceW', 'deviceWRange'],
+['deviceH', 'deviceHRange']];
+pairs.forEach(function (pair) {
+var num = $(pair[0]);
+var range = $(pair[1]);
+if (!num || !range) return;
+var v = Number(num.value);
+if (v >= Number(range.min) && v <= Number(range.max)) {
+range.value = String(Math.round(v));
+}
+});
+}
+
+function onDeviceRangeInput() {
+$('deviceW').value = $('deviceWRange').value;
+$('deviceH').value = $('deviceHRange').value;
+$('deviceSelect').value = 'custom';
+applyDevicePreview();
+}
+
+/* 文字拡大の近似表示。確認画面の中のページへ
+zoomを掛けます（表示だけの近似です） */
+function applyDeviceFontScale() {
+var range = $('deviceFontRange');
+var info = $('deviceFontInfo');
+if (!range) return;
+var v = Number(range.value) || 100;
+var ok = false;
+try {
+var doc = $('playFrame').contentDocument;
+if (doc && doc.documentElement) {
+doc.documentElement.style.zoom = String(v / 100);
+ok = true;
+}
+} catch (e) { ok = false; }
+if (info) {
+info.textContent = v + '%' +
+(v > 100 && !ok ? '（適用できませんでした）' : '');
+}
+}
+
+function onDeviceSelectChange() {
+var sel = $('deviceSelect');
+if (sel.value && sel.value !== 'custom') {
+var parts = sel.value.split('x');
+$('deviceW').value = parts[0];
+$('deviceH').value = parts[1];
+}
+applyDevicePreview();
+var size = deviceSize();
+if (size) {
+setStatus('ブラウザ確認：画面サイズ ' +
+size.w + '×' + size.h + 'px');
+} else if (sel.value === 'custom') {
+setStatus('任意サイズ：幅と高さを入れてください');
+} else {
+setStatus('ブラウザ確認：全幅で表示します');
+}
+}
+
+function onDeviceCustomInput() {
+if ($('deviceW').value !== '' || $('deviceH').value !== '') {
+$('deviceSelect').value = 'custom';
+}
+applyDevicePreview();
+}
+
+function rotateDevicePreview() {
+var size = deviceSize();
+var w = size ? size.w : Number($('deviceW').value);
+var h = size ? size.h : Number($('deviceH').value);
+if (!(w >= 200) || !(h >= 200)) {
+setStatus('先に画面サイズを選んでください');
+return;
+}
+$('deviceW').value = String(h);
+$('deviceH').value = String(w);
+$('deviceSelect').value = 'custom';
+applyDevicePreview();
+setStatus('ブラウザ確認：画面サイズ ' + h + '×' + w + 'px（縦横入替）');
+}
+
 function startPlay() {
 if (state.mode === 'sitemap') return;
 if (state.tab === 'play') {
@@ -5932,10 +6961,11 @@ playVirtualStart = Date.now();
 switchTab('play');
 $('playFrame').srcdoc = assemblePlayHTML();
 applyPreviewWidth();
-$('playBtn').textContent = '⏹ 編集に戻る';
+applyDevicePreview();
+syncBrowserCheckLabel();
 startPlayStatusTimer();
 updatePlaySpeedUI();
-setStatus('再生中です（表示専用）');
+setStatus('ブラウザで確認中です（表示専用）。画面サイズを選べます');
 }
 
 function stopPlay() {
@@ -5948,7 +6978,7 @@ setStatus('編集に戻りました');
 function applyPreviewWidth() {
 var custom = $('previewNum') ? $('previewNum').value : '';
 var width = custom !== '' ? custom : $('previewSelect').value;
-[frame, $('playFrame')].forEach(function (f) {
+[frame].forEach(function (f) {
 if (width) {
 f.style.width = width + 'px';
 f.style.maxWidth = '100%';
@@ -6269,12 +7299,24 @@ function insertImageFile(file) {
 if (!file) return;
 var reader = new FileReader();
 reader.onload = function () {
-var alt = file.name.replace(/\.[^.]+$/, '');
+var alt = (file.name || '貼り付けた画像').replace(/\.[^.]+$/, '');
+var marker = 'henshu-img-' + Date.now();
 insertHTMLAtSelection(
-'<img src="' + reader.result + '" alt="' + escapeHtml(alt) +
+'<img data-henshu-marker="' + marker + '" src="' + reader.result +
+'" alt="' + escapeHtml(alt) +
 '" style="max-width:100%;height:auto;">'
 );
 syncDetailModalToSource();
+/* 入れた画像をそのまま選んで、端の□で
+サイズ変更できるようにします */
+var inserted = editorDoc.querySelector(
+'[data-henshu-marker="' + marker + '"]');
+if (inserted) {
+inserted.removeAttribute('data-henshu-marker');
+selectImage(inserted);
+setBlockTarget(inserted);
+setStatus('画像を入れました。端の□を引っ張ってサイズ変更できます');
+}
 };
 reader.readAsDataURL(file);
 }
@@ -7043,12 +8085,14 @@ walk(child, path.concat([treeChildIndex(el, child)]));
 });
 })(editorDoc.body, []);
 buildTree();
+setStatus('ツリーをすべて開きました');
 });
 var collapseBtn = $('treeCollapseAllBtn');
 if (collapseBtn) collapseBtn.addEventListener('click', function () {
 treeExpanded = {};
 treeShown = {};
 buildTree();
+setStatus('ツリーをすべて閉じました');
 });
 var filterInput = $('treeFilter');
 if (filterInput) filterInput.addEventListener('input', function () {
@@ -7946,9 +8990,20 @@ function syncImageBar() {
 if (!currentImage) return;
 var target = imageTarget(currentImage);
 var width = parseFloat(target.style.width);
-if (!width || target.style.width.indexOf('%') < 0) width = 100;
+if (!width || target.style.width.indexOf('%') < 0) {
+/* px指定（端を引っ張って変えた時）は親幅に対する%に直します */
+var parentW = target.parentNode ?
+target.parentNode.clientWidth : 0;
+var rectW = target.offsetWidth || 0;
+width = parentW > 0 && rectW > 0 ?
+Math.round(rectW / parentW * 100) : 100;
+}
 $('imageSize').value = String(Math.round(width));
 $('imageSizeNum').value = String(Math.round(width));
+var rotNum = $('imageRotateNum');
+if (rotNum && document.activeElement !== rotNum) {
+rotNum.value = String(Math.round(imageRotation(currentImage)));
+}
 var textEl = overlayTextEl(currentImage);
 if (textEl) {
 $('overlayText').value = textEl.textContent;
@@ -7981,8 +9036,306 @@ if (currentImage && state.tab === 'body') {
 currentImage.classList.add('henshu-selected');
 $('imageBar').className = 'show';
 syncImageBar();
+positionImageResizeBox();
 } else {
 $('imageBar').className = '';
+hideImageResizeBox();
+}
+}
+
+
+/* ------------------------------------------------------------
+画像の端を引っ張ってサイズ変更・回転
+画像を選ぶと四隅と辺の真ん中に□、上に○が出ます。
+・左右の□を引っ張ると幅だけが変わります
+・上下の□を引っ張ると高さだけが変わります
+・四隅の□を引っ張ると幅と高さの両方が変わります
+・Shiftを押しながら引っ張ると縦横比を保ちます
+・上の○を引っ張ると回転します（Shiftで15度刻み、
+  0度・90度などの近くでは吸い付きます）
+回転は画像（重ね文字がある時はその入れ物）の
+transform: rotate(角度) として保存されます。
+□と○は編集画面の上に重ねて表示するだけなので、
+保存結果には入りません。
+------------------------------------------------------------ */
+var imgResizeDrag = null;
+var imgRotateDrag = null;
+
+function hideImageResizeBox() {
+var box = $('imgResizeBox');
+if (box) box.className = '';
+}
+
+/* 画像の今の回転角度（度）。transformの中の
+rotate(...) を読み取ります */
+function imageRotation(img) {
+if (!img) return 0;
+var t = imageTarget(img).style.transform || '';
+var m = t.match(/rotate\(\s*(-?[\d.]+)deg\s*\)/);
+return m ? Number(m[1]) || 0 : 0;
+}
+
+function normalizeDeg(deg) {
+deg = ((deg % 360) + 360) % 360;
+if (deg > 180) deg -= 360;
+return Math.round(deg * 10) / 10;
+}
+
+/* 回転角度を書き込む。transformに他の指定が
+ある時はそれを残してrotateだけ差し替えます */
+function setImageRotation(deg, silent) {
+if (!currentImage) return false;
+deg = normalizeDeg(Number(deg) || 0);
+var target = imageTarget(currentImage);
+var t = target.style.transform || '';
+t = t.replace(/rotate\(\s*-?[\d.]+deg\s*\)/, '').trim();
+if (deg !== 0) {
+t = (t ? t + ' ' : '') + 'rotate(' + deg + 'deg)';
+}
+target.style.transform = t;
+var num = $('imageRotateNum');
+if (num && document.activeElement !== num) {
+num.value = String(Math.round(deg));
+}
+positionImageResizeBox();
+if (!silent) {
+markDirty();
+setStatus('画像を' + Math.round(deg) + '度回転しました');
+}
+return true;
+}
+
+function ensureImageHandles() {
+var box = $('imgResizeBox');
+if (!box || box.querySelector('.img-handle')) return box;
+var dirs = [
+['nw', '0%', '0%', 'nwse-resize', '引っ張って幅と高さを変更（Shiftで縦横比保持）'],
+['n', '50%', '0%', 'ns-resize', '引っ張って高さだけを変更'],
+['ne', '100%', '0%', 'nesw-resize', '引っ張って幅と高さを変更（Shiftで縦横比保持）'],
+['e', '100%', '50%', 'ew-resize', '引っ張って幅だけを変更'],
+['se', '100%', '100%', 'nwse-resize', '引っ張って幅と高さを変更（Shiftで縦横比保持）'],
+['s', '50%', '100%', 'ns-resize', '引っ張って高さだけを変更'],
+['sw', '0%', '100%', 'nesw-resize', '引っ張って幅と高さを変更（Shiftで縦横比保持）'],
+['w', '0%', '50%', 'ew-resize', '引っ張って幅だけを変更']
+];
+dirs.forEach(function (d) {
+var h = document.createElement('span');
+h.className = 'img-handle';
+h.setAttribute('data-dir', d[0]);
+h.style.left = d[1];
+h.style.top = d[2];
+h.style.cursor = d[3];
+h.title = d[4];
+h.addEventListener('pointerdown', startImageResize);
+box.appendChild(h);
+});
+var stem = document.createElement('span');
+stem.className = 'img-rotate-stem';
+box.appendChild(stem);
+var rot = document.createElement('span');
+rot.className = 'img-rotate-handle';
+rot.textContent = '⟳';
+rot.title = '引っ張って回転（Shiftで15度刻み）';
+rot.addEventListener('pointerdown', startImageRotate);
+box.appendChild(rot);
+return box;
+}
+
+function positionImageResizeBox() {
+var box = ensureImageHandles();
+if (!box) return;
+if (!currentImage || state.tab !== 'body' ||
+!editorDoc || !editorDoc.body.contains(currentImage)) {
+box.className = '';
+return;
+}
+var target = imageTarget(currentImage);
+var rect = target.getBoundingClientRect();
+var frameRect = frame.getBoundingClientRect();
+var mainRect = $('workspace').getBoundingClientRect();
+if (!(rect.width > 0) || !(rect.height > 0) ||
+rect.bottom < 0 || rect.right < 0 ||
+rect.top > frameRect.height || rect.left > frameRect.width) {
+box.className = '';
+return;
+}
+/* 回転していても枠が画像に重なるよう、
+回転前の大きさ（offsetWidth/Height）で枠を作り、
+中心を合わせて枠自体を同じ角度だけ回します */
+var w = target.offsetWidth || rect.width;
+var h = target.offsetHeight || rect.height;
+var cx = frameRect.left - mainRect.left + rect.left + rect.width / 2;
+var cy = frameRect.top - mainRect.top + rect.top + rect.height / 2;
+var deg = imageRotation(currentImage);
+box.className = 'show';
+box.style.left = (cx - w / 2) + 'px';
+box.style.top = (cy - h / 2) + 'px';
+box.style.width = w + 'px';
+box.style.height = h + 'px';
+box.style.transform = deg ? 'rotate(' + deg + 'deg)' : '';
+var label = $('imgResizeSize');
+if (label) {
+label.textContent = Math.round(w) + '×' +
+Math.round(h) + 'px' +
+(deg ? '／' + Math.round(deg) + '°' : '');
+}
+}
+
+function startImageResize(event) {
+if (!currentImage) return;
+event.preventDefault();
+event.stopPropagation();
+var target = imageTarget(currentImage);
+var w = target.offsetWidth;
+var h = target.offsetHeight;
+imgResizeDrag = {
+dir: event.currentTarget.getAttribute('data-dir'),
+startX: event.clientX,
+startY: event.clientY,
+startW: w,
+startH: h,
+aspect: h > 0 ? w / h : 1,
+deg: imageRotation(currentImage)
+};
+var handle = event.currentTarget;
+try { handle.setPointerCapture(event.pointerId); } catch (e) {}
+handle.addEventListener('pointermove', moveImageResize);
+handle.addEventListener('pointerup', endImageResize, { once: true });
+handle.addEventListener('pointercancel', endImageResize, { once: true });
+}
+
+function moveImageResize(event) {
+if (!imgResizeDrag || !currentImage) return;
+var d = imgResizeDrag;
+var dx = event.clientX - d.startX;
+var dy = event.clientY - d.startY;
+/* 回転している時は、画面の動きを画像の向きに直します */
+if (d.deg) {
+var rad = d.deg * Math.PI / 180;
+var cos = Math.cos(rad);
+var sin = Math.sin(rad);
+var lx = dx * cos + dy * sin;
+var ly = -dx * sin + dy * cos;
+dx = lx;
+dy = ly;
+}
+var dir = d.dir;
+var dw = 0;
+var dh = 0;
+if (dir.indexOf('e') >= 0) dw = dx;
+if (dir.indexOf('w') >= 0) dw = -dx;
+if (dir.indexOf('s') >= 0) dh = dy;
+if (dir.indexOf('n') >= 0) dh = -dy;
+var newW = d.startW;
+var newH = d.startH;
+if (event.shiftKey) {
+/* Shift：縦横比を保ちます */
+if (dir === 'n' || dir === 's') {
+newH = d.startH + dh;
+newW = newH * d.aspect;
+} else if (dir.length === 2) {
+var wFromH = (d.startH + dh) * d.aspect;
+newW = Math.abs(dw) >= Math.abs(wFromH - d.startW) ?
+d.startW + dw : wFromH;
+newH = newW / d.aspect;
+} else {
+newW = d.startW + dw;
+newH = newW / d.aspect;
+}
+} else if (dir === 'e' || dir === 'w') {
+/* 左右：幅だけ変更 */
+newW = d.startW + dw;
+} else if (dir === 'n' || dir === 's') {
+/* 上下：高さだけ変更 */
+newH = d.startH + dh;
+} else {
+/* 四隅：幅と高さの両方を変更 */
+newW = d.startW + dw;
+newH = d.startH + dh;
+}
+newW = Math.max(16, Math.min(4000, Math.round(newW)));
+newH = Math.max(16, Math.min(4000, Math.round(newH)));
+var target = imageTarget(currentImage);
+target.style.width = newW + 'px';
+target.style.maxWidth = 'none';
+if (overlayWrapOf(currentImage)) {
+target.style.height = newH + 'px';
+currentImage.style.width = '100%';
+currentImage.style.height = '100%';
+currentImage.style.display = 'block';
+} else {
+currentImage.style.height = newH + 'px';
+}
+positionImageResizeBox();
+setStatus('画像サイズ ' + newW + '×' + newH + 'px');
+}
+
+function endImageResize(event) {
+var handle = event.currentTarget;
+handle.removeEventListener('pointermove', moveImageResize);
+if (imgResizeDrag) {
+imgResizeDrag = null;
+syncImageBar();
+positionImageResizeBox();
+markDirty();
+setStatus('画像のサイズを変更しました');
+}
+}
+
+/* 上の○を引っ張って回転 */
+function startImageRotate(event) {
+if (!currentImage) return;
+event.preventDefault();
+event.stopPropagation();
+var target = imageTarget(currentImage);
+var rect = target.getBoundingClientRect();
+var frameRect = frame.getBoundingClientRect();
+imgRotateDrag = {
+cx: frameRect.left + rect.left + rect.width / 2,
+cy: frameRect.top + rect.top + rect.height / 2,
+startAngle: Math.atan2(event.clientY -
+(frameRect.top + rect.top + rect.height / 2),
+event.clientX -
+(frameRect.left + rect.left + rect.width / 2)),
+startDeg: imageRotation(currentImage)
+};
+var handle = event.currentTarget;
+try { handle.setPointerCapture(event.pointerId); } catch (e) {}
+handle.addEventListener('pointermove', moveImageRotate);
+handle.addEventListener('pointerup', endImageRotate, { once: true });
+handle.addEventListener('pointercancel', endImageRotate, { once: true });
+}
+
+function moveImageRotate(event) {
+if (!imgRotateDrag || !currentImage) return;
+var d = imgRotateDrag;
+var angle = Math.atan2(event.clientY - d.cy,
+event.clientX - d.cx);
+var deg = d.startDeg +
+(angle - d.startAngle) * 180 / Math.PI;
+if (event.shiftKey) {
+deg = Math.round(deg / 15) * 15;
+} else {
+/* 0度・90度などの近くでは吸い付きます */
+var snapped = Math.round(deg / 45) * 45;
+if (Math.abs(normalizeDeg(deg - snapped)) <= 3) deg = snapped;
+}
+setImageRotation(deg, true);
+setStatus('画像の回転 ' +
+Math.round(imageRotation(currentImage)) + '度');
+}
+
+function endImageRotate(event) {
+var handle = event.currentTarget;
+handle.removeEventListener('pointermove', moveImageRotate);
+if (imgRotateDrag) {
+imgRotateDrag = null;
+syncImageBar();
+positionImageResizeBox();
+markDirty();
+setStatus('画像を' +
+Math.round(imageRotation(currentImage)) +
+'度回転しました');
 }
 }
 
@@ -8015,6 +9368,7 @@ var target = imageTarget(currentImage);
 target.style.width = pct + '%';
 currentImage.style.height = 'auto';
 if (overlayWrapOf(currentImage)) {
+target.style.height = '';
 currentImage.style.width = '100%';
 currentImage.style.display = 'block';
 }
@@ -8038,10 +9392,17 @@ wrap = editorDoc.createElement('span');
 wrap.className = 'henshu-overlay-wrap';
 wrap.setAttribute('style',
 'position:relative;display:inline-block;max-width:100%;vertical-align:top;');
-/* 画像に付いていた幅・配置はコンテナへ移す */
+/* 画像に付いていた幅・配置・回転はコンテナへ移す */
 var imgStyle = currentImage.style;
-if (imgStyle.width && imgStyle.width.indexOf('%') >= 0) {
+if (imgStyle.width) {
 wrap.style.width = imgStyle.width;
+}
+if (imgStyle.height && imgStyle.height !== 'auto') {
+wrap.style.height = imgStyle.height;
+}
+if (imgStyle.transform) {
+wrap.style.transform = imgStyle.transform;
+imgStyle.transform = '';
 }
 if (imgStyle.cssFloat && imgStyle.cssFloat !== 'none') {
 wrap.style.cssFloat = imgStyle.cssFloat;
@@ -8093,9 +9454,9 @@ return true;
 }
 
 function removeOverlay() {
-if (!currentImage) return false;
+if (!currentImage) { setStatus('先に画像を選んでください'); return false; }
 var wrap = overlayWrapOf(currentImage);
-if (!wrap) return false;
+if (!wrap) { setStatus('この画像には重ね文字がありません'); return false; }
 /* コンテナの幅・配置を画像へ戻してから包みを外す */
 var img = currentImage;
 img.style.width = wrap.style.width || '';
@@ -10475,9 +11836,9 @@ $('sampleInfo').textContent = matched + '件' +
 (sampleKind === 'color'
 ? '　「ページへ」で全体、「ブロックへ」で選んだブロックに配色が付きます。'
 : (sampleKind === 'page'
-? '　「開く」で新規ページとして読み込み、見たまま編集で書き換えられます。動きは「▶ 再生」で確認できます。'
+? '　「開く」で新規ページとして読み込み、見たまま編集で書き換えられます。動きは「🌐 ブラウザで確認」で確認できます。'
 : '　「入れる」でカーソルの位置に入ります。')) +
-(sampleKind === 'js' ? '動きは「▶ 再生」で確認できます。' : '');
+(sampleKind === 'js' ? '動きは「🌐 ブラウザで確認」で確認できます。' : '');
 }
 
 function sampleUniqueClass() {
@@ -10509,7 +11870,7 @@ loadHTMLText(isAstro ? buildAstroClockPage(itemIndex - 50)
 : buildPageSample(catIndex, itemIndex), 'sample-homepage.html');
 switchTab('body');
 setStatus('サンプル「' + d.name + '」を開きました。' +
-'見たまま編集で書き換えられます。動きは「▶ 再生」で確認できます');
+'見たまま編集で書き換えられます。動きは「🌐 ブラウザで確認」で確認できます');
 return true;
 }
 
@@ -10608,9 +11969,328 @@ decorateDetails();
 decorateEditor();
 updateCharCount();
 setStatus('「' + item[0] + '」を入れました' +
-(kind === 'js' ? '。動きは「▶ 再生」で確認できます' : ''));
+(kind === 'js' ? '。動きは「🌐 ブラウザで確認」で確認できます' : ''));
 }
 return ok;
+}
+
+
+/* ------------------------------------------------------------
+画面レイアウト作成（Ver.20261223.1.35）
+左メニュー付き、真ん中で区切る左右分割・上下分割、
+上部メニュー、3カラム、チャット風などの画面構成を
+選んでHTMLを作ります。左メニューの幅、分割の割合、
+分割幅の固定／変更可能を指定できます。
+「変更可能」で作ったHTMLには境目を引く小さな
+JavaScriptが入り、「固定」では境目はただの区切り線に
+なります。新しいページとして作るか、今のページの
+カーソル位置へ入れるかを選べます。
+------------------------------------------------------------ */
+var LS_LAYOUT_KEY = 'henshu-shokunin-layout-builder-v1';
+var layoutPreset = 'sidebar-split-row';
+var LAYOUT_PRESET_INFO = {
+'sidebar-main': { side: true, split: false, note: '左にメニュー、右に本文の基本形です。' },
+'sidebar-split-row': { side: true, split: true, note: '左メニューの右側を、真ん中で左右に区切ります。' },
+'sidebar-split-col': { side: true, split: true, note: '左メニューの右側を、真ん中で上下に区切ります。' },
+'topbar-main': { side: false, split: false, note: '上にメニューが横並びになる形です。' },
+'split-row': { side: false, split: true, note: '画面を真ん中で左右に区切ります。' },
+'split-col': { side: false, split: true, note: '画面を真ん中で上下に区切ります。' },
+'three-col': { side: true, split: false, note: '左メニュー、本文、右パネルの3カラムです。' },
+'chat': { side: false, split: false, note: '左に細いアイコン列、真ん中に会話、右に詳細パネルの形です。' }
+};
+function layoutClamp(v, lo, hi, def) {
+var n = parseFloat(v);
+if (isNaN(n)) return def;
+return Math.max(lo, Math.min(hi, n));
+}
+function layoutOptions() {
+var items = $('layoutMenuInput').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+if (!items.length) items = ['ホーム'];
+return {
+preset: layoutPreset,
+title: $('layoutTitleInput').value.trim() || '新しい画面',
+items: items,
+sideWidth: Math.round(layoutClamp($('layoutSideWidthNum').value, 160, 420, 240)),
+split: Math.round(layoutClamp($('layoutSplitNum').value, 20, 80, 50)),
+lock: $('layoutLockSelect').value === 'fixed' ? 'fixed' : 'free',
+theme: $('layoutThemeSelect').value,
+header: $('layoutHeaderCheck').checked,
+footer: $('layoutFooterCheck').checked
+};
+}
+function layoutDivider(axis, varName, unit, min, max, reset, lock, label) {
+var free = lock !== 'fixed';
+return '<div class="layout-divider ' + axis + (free ? ' layout-divider-free' : ' layout-divider-fixed') + '"' +
+' data-layout-divider="1" data-axis="' + axis + '" data-var="' + varName + '"' +
+' data-unit="' + unit + '" data-min="' + min + '" data-max="' + max + '" data-reset="' + reset + '"' +
+(free ? ' role="separator" tabindex="0" aria-label="' + label + '（引いて幅を変えられます）" title="引いて幅を変えられます。ダブルクリックで元に戻ります"' :
+' aria-hidden="true" title="分割幅は固定されています"') + '></div>';
+}
+function layoutNavHtml(opt, cls) {
+return '<nav class="' + cls + '" aria-label="メニュー">' +
+opt.items.map(function (item, i) {
+return '<a href="#"' + (i === 0 ? ' class="layout-nav-current"' : '') + '>' + escapeHtml(item) + '</a>';
+}).join('') + '</nav>';
+}
+function layoutPaneHtml(title, text, cls) {
+return '<section class="layout-pane ' + (cls || '') + '"><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(text) + '</p><p>ここに文章や部品を入れます。見たまま編集でそのまま打ち替えられます。</p></section>';
+}
+function buildLayoutParts(opt, scopeId) {
+var root = scopeId ? '#' + scopeId : '.layout-app';
+var pre = scopeId ? '#' + scopeId + ' ' : '';
+var colors = {
+light: ['#ffffff', '#f3f3f3', '#1b1b1b', '#605e5c', '#e5e5e5', '#0067c0', '#eaf3fb'],
+navy: ['#0a1147', '#060b41', '#eaf0ff', '#93a3c8', '#2a3570', '#7cc4ff', '#16205e'],
+sakura: ['#fff7fa', '#ffeef5', '#3d2430', '#8a6474', '#f3c6d8', '#c2185b', '#ffe3ee']
+}[opt.theme] || null;
+if (!colors) colors = ['#ffffff', '#f3f3f3', '#1b1b1b', '#605e5c', '#e5e5e5', '#0067c0', '#eaf3fb'];
+var css = [
+root + ' { --layout-side-w:' + opt.sideWidth + 'px; --layout-split:' + opt.split + '%; --layout-right-w:320px;' +
+' --layout-bg:' + colors[0] + '; --layout-side-bg:' + colors[1] + '; --layout-text:' + colors[2] + ';' +
+' --layout-muted:' + colors[3] + '; --layout-line:' + colors[4] + '; --layout-accent:' + colors[5] + '; --layout-soft:' + colors[6] + ';' +
+' box-sizing:border-box; display:flex; flex-direction:column; height:' + (scopeId ? '640px' : '100dvh') + ';' +
+' margin:0; background:var(--layout-bg); color:var(--layout-text); font-family:sans-serif; line-height:1.7; }',
+root + ' *, ' + root + ' *::before, ' + root + ' *::after { box-sizing:border-box; }',
+pre + '.layout-header { flex:0 0 auto; display:flex; align-items:center; gap:16px; padding:12px 18px; border-bottom:1px solid var(--layout-line); background:var(--layout-bg); }',
+pre + '.layout-header h1 { margin:0; font-size:22px; }',
+pre + '.layout-footer { flex:0 0 auto; padding:10px 18px; border-top:1px solid var(--layout-line); color:var(--layout-muted); font-size:13px; }',
+pre + '.layout-work { flex:1; min-height:0; display:flex; }',
+pre + '.layout-sidebar { flex:0 0 auto; width:var(--layout-side-w); overflow:auto; padding:16px 12px; background:var(--layout-side-bg); }',
+pre + '.layout-sidebar h2 { margin:0 8px 12px; font-size:17px; }',
+pre + '.layout-nav { display:flex; flex-direction:column; gap:4px; }',
+pre + '.layout-nav a { display:block; padding:9px 12px; border-radius:8px; color:var(--layout-text); text-decoration:none; }',
+pre + '.layout-nav a:hover { background:var(--layout-soft); }',
+pre + '.layout-nav a.layout-nav-current { background:var(--layout-soft); color:var(--layout-accent); font-weight:700; }',
+pre + '.layout-topnav { display:flex; gap:4px; flex-wrap:wrap; margin-left:auto; }',
+pre + '.layout-topnav a { padding:7px 12px; border-radius:8px; color:var(--layout-text); text-decoration:none; }',
+pre + '.layout-topnav a.layout-nav-current { background:var(--layout-soft); color:var(--layout-accent); font-weight:700; }',
+pre + '.layout-main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }',
+pre + '.layout-pane { flex:1; min-width:0; min-height:0; overflow:auto; padding:22px; }',
+pre + '.layout-pane h2 { margin-top:0; }',
+pre + '.layout-split { flex:1; min-width:0; min-height:0; display:flex; }',
+pre + '.layout-split-row { flex-direction:row; }',
+pre + '.layout-split-col { flex-direction:column; }',
+pre + '.layout-split-row > .layout-pane-first { flex:0 0 auto; width:calc(var(--layout-split) - 4px); }',
+pre + '.layout-split-col > .layout-pane-first { flex:0 0 auto; height:calc(var(--layout-split) - 4px); }',
+pre + '.layout-right { flex:0 0 auto; width:var(--layout-right-w); overflow:auto; padding:18px; background:var(--layout-side-bg); }',
+pre + '.layout-divider { flex:0 0 8px; background:var(--layout-line); position:relative; touch-action:none; z-index:2; }',
+pre + '.layout-divider.vertical { cursor:default; }',
+pre + '.layout-divider.horizontal { cursor:default; }',
+pre + '.layout-divider-free.vertical { cursor:col-resize; }',
+pre + '.layout-divider-free.horizontal { cursor:row-resize; }',
+pre + '.layout-divider-free:hover, ' + pre + '.layout-divider-free:focus-visible { background:var(--layout-accent); outline:none; }',
+pre + '.layout-divider::after { content:""; position:absolute; inset:0; margin:auto; background:var(--layout-muted); border-radius:3px; opacity:.55; }',
+pre + '.layout-divider.vertical::after { width:3px; height:44px; }',
+pre + '.layout-divider.horizontal::after { height:3px; width:44px; }',
+pre + '.layout-rail { flex:0 0 60px; display:flex; flex-direction:column; align-items:center; gap:18px; padding:16px 0; border-right:1px solid var(--layout-line); font-size:21px; }',
+pre + '.layout-chat-main { flex:1; min-width:0; display:flex; flex-direction:column; }',
+pre + '.layout-chat-head { flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--layout-line); }',
+pre + '.layout-chat-head h1 { margin:0; font-size:19px; }',
+pre + '.layout-chat-log { flex:1; overflow:auto; padding:20px; }',
+pre + '.layout-bubble { max-width:72%; width:fit-content; padding:10px 14px; margin:0 0 12px; border-radius:16px; background:var(--layout-soft); }',
+pre + '.layout-bubble-mine { margin-left:auto; background:#cfe8ff; color:#12324f; }',
+pre + '.layout-chat-input { flex:0 0 auto; display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--layout-line); }',
+pre + '.layout-chat-input input { flex:1; min-width:0; padding:11px 14px; border:1px solid var(--layout-line); border-radius:12px; font-size:15px; }',
+pre + '.layout-chat-input button { padding:10px 16px; border:0; border-radius:12px; background:var(--layout-accent); color:#ffffff; cursor:pointer; }',
+pre + '.layout-card { padding:16px; border:1px solid var(--layout-line); border-radius:12px; background:var(--layout-bg); }',
+'@media (max-width:760px) { ' +
+pre + '.layout-work { flex-direction:column; } ' +
+pre + '.layout-sidebar { width:auto; max-height:190px; } ' +
+pre + '.layout-right { width:auto; } ' +
+pre + '.layout-split-row { flex-direction:column; } ' +
+pre + '.layout-split-row > .layout-pane-first { width:auto; height:50%; } ' +
+pre + '.layout-divider { display:none; } ' +
+pre + '.layout-rail { flex-direction:row; flex:0 0 auto; justify-content:center; padding:8px; } }'
+].join('\n');
+var header = opt.header && opt.preset !== 'chat' ?
+'<header class="layout-header"><h1>' + escapeHtml(opt.title) + '</h1>' +
+(opt.preset === 'topbar-main' ? layoutNavHtml(opt, 'layout-topnav') : '') + '</header>' : '';
+var footer = opt.footer ? '<footer class="layout-footer">' + escapeHtml(opt.title) + '</footer>' : '';
+var sidebar = '<aside class="layout-sidebar"><h2>' + escapeHtml(opt.title) + '</h2>' + layoutNavHtml(opt, 'layout-nav') + '</aside>';
+var sideDivider = layoutDivider('vertical', '--layout-side-w', 'px', 140, 520, opt.sideWidth, opt.lock, '左メニューの幅');
+var splitDividerRow = layoutDivider('vertical', '--layout-split', '%', 15, 85, opt.split, opt.lock, '分割の割合');
+var splitDividerCol = layoutDivider('horizontal', '--layout-split', '%', 15, 85, opt.split, opt.lock, '分割の割合');
+var rightDivider = layoutDivider('vertical', '--layout-right-w', 'px', 180, 560, 320, opt.lock, '右パネルの幅');
+var mainPane = layoutPaneHtml(opt.title, '本文の場所です。');
+var splitRow = '<div class="layout-split layout-split-row">' +
+layoutPaneHtml('左側', '左側の場所です。', 'layout-pane-first') + splitDividerRow +
+layoutPaneHtml('右側', '右側の場所です。') + '</div>';
+var splitCol = '<div class="layout-split layout-split-col">' +
+layoutPaneHtml('上側', '上側の場所です。', 'layout-pane-first') + splitDividerCol +
+layoutPaneHtml('下側', '下側の場所です。') + '</div>';
+var work = '';
+if (opt.preset === 'sidebar-main') work = sidebar + sideDivider + '<main class="layout-main">' + mainPane + '</main>';
+else if (opt.preset === 'sidebar-split-row') work = sidebar + sideDivider + '<main class="layout-main">' + splitRow + '</main>';
+else if (opt.preset === 'sidebar-split-col') work = sidebar + sideDivider + '<main class="layout-main">' + splitCol + '</main>';
+else if (opt.preset === 'topbar-main') work = '<main class="layout-main">' + mainPane + '</main>';
+else if (opt.preset === 'split-row') work = '<main class="layout-main">' + splitRow + '</main>';
+else if (opt.preset === 'split-col') work = '<main class="layout-main">' + splitCol + '</main>';
+else if (opt.preset === 'three-col') work = sidebar + sideDivider + '<main class="layout-main">' + mainPane + '</main>' + rightDivider +
+'<aside class="layout-right"><h2>右パネル</h2><div class="layout-card"><p>詳細や補足を入れる場所です。</p></div></aside>';
+else if (opt.preset === 'chat') work =
+'<nav class="layout-rail" aria-label="アイコンメニュー"><span>💬</span><span>🔍</span><span>📄</span><span>💡</span><span>☑</span><span>＋</span></nav>' +
+'<main class="layout-chat-main"><div class="layout-chat-head"><h1>' + escapeHtml(opt.title) + '</h1></div>' +
+'<div class="layout-chat-log"><p class="layout-bubble">こんにちは。ここに会話が並びます。</p>' +
+'<p class="layout-bubble layout-bubble-mine">右側には詳細パネルがあります。</p>' +
+'<p class="layout-bubble">文字は見たまま編集で打ち替えられます。</p></div>' +
+'<div class="layout-chat-input"><input type="text" placeholder="メッセージを入力" aria-label="メッセージ"><button type="button">送信</button></div></main>' +
+rightDivider + '<aside class="layout-right"><h2>詳細</h2><div class="layout-card"><p>選んだものの詳細をここに出します。</p></div></aside>';
+var body = '<div class="layout-app"' + (scopeId ? ' id="' + scopeId + '"' : '') + '>' + header +
+'<div class="layout-work">' + work + '</div>' + footer + '</div>';
+var js = '';
+if (opt.lock !== 'fixed') {
+js = [
+'(function () {',
+'var root = ' + (scopeId ? 'document.getElementById("' + scopeId + '")' : 'document.querySelector(".layout-app")') + ';',
+'if (!root) return;',
+'root.querySelectorAll("[data-layout-divider]").forEach(function (divider) {',
+'function apply(value) {',
+'var min = parseFloat(divider.dataset.min), max = parseFloat(divider.dataset.max);',
+'value = Math.max(min, Math.min(max, value));',
+'root.style.setProperty(divider.dataset.var, value + divider.dataset.unit);',
+'}',
+'divider.addEventListener("pointerdown", function (event) {',
+'event.preventDefault(); divider.setPointerCapture(event.pointerId);',
+'var parent = divider.parentElement;',
+'function move(e) {',
+'var rect = parent.getBoundingClientRect();',
+'var value;',
+'if (divider.dataset.var === "--layout-right-w") value = rect.right - e.clientX;',
+'else if (divider.dataset.axis === "horizontal") value = divider.dataset.unit === "%" ? (e.clientY - rect.top) / rect.height * 100 : e.clientY - rect.top;',
+'else value = divider.dataset.unit === "%" ? (e.clientX - rect.left) / rect.width * 100 : e.clientX - rect.left;',
+'apply(value);',
+'}',
+'function up() { divider.removeEventListener("pointermove", move); divider.removeEventListener("pointerup", up); }',
+'divider.addEventListener("pointermove", move);',
+'divider.addEventListener("pointerup", up);',
+'});',
+'divider.addEventListener("dblclick", function () { apply(parseFloat(divider.dataset.reset)); });',
+'divider.addEventListener("keydown", function (event) {',
+'var step = divider.dataset.unit === "%" ? 2 : 10;',
+'var current = parseFloat(getComputedStyle(root).getPropertyValue(divider.dataset.var)) || parseFloat(divider.dataset.reset);',
+'if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); apply(current + (divider.dataset.var === "--layout-right-w" ? step : -step)); }',
+'if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); apply(current + (divider.dataset.var === "--layout-right-w" ? -step : step)); }',
+'});',
+'});',
+'})();'
+].join('\n');
+}
+return { css: css, body: body, js: js };
+}
+function buildLayoutDocument(opt) {
+var parts = buildLayoutParts(opt, '');
+return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(opt.title) + '</title>\n' +
+'<style>\nhtml, body { height:100%; }\nbody { margin:0; }\n' + parts.css + '\n</style>\n</head>\n<body>\n' + parts.body + '\n' +
+(parts.js ? '<scr' + 'ipt>\n' + parts.js + '\n</scr' + 'ipt>\n' : '') +
+'</body>\n</html>\n';
+}
+function refreshLayoutBuilder() {
+var info = LAYOUT_PRESET_INFO[layoutPreset] || LAYOUT_PRESET_INFO['sidebar-main'];
+Array.prototype.forEach.call(document.querySelectorAll('#layoutPresets button'), function (btn) {
+var on = btn.getAttribute('data-layout-preset') === layoutPreset;
+btn.className = on ? 'on' : '';
+btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+});
+$('layoutSideWidthRange').disabled = !info.side;
+$('layoutSideWidthNum').disabled = !info.side;
+$('layoutSplitRange').disabled = !info.split;
+$('layoutSplitNum').disabled = !info.split;
+$('layoutSideWidthInfo').textContent = $('layoutSideWidthNum').value + 'px';
+$('layoutSplitInfo').textContent = $('layoutSplitNum').value + '％';
+var opt = layoutOptions();
+$('layoutBuilderNote').textContent = info.note +
+(opt.lock === 'fixed' ? ' 分割幅は固定で、作ったHTMLでも境目は引けません。' :
+' 分割幅は変更可能で、作ったHTMLでも境目を引いて変えられます。');
+$('layoutPreviewFrame').srcdoc = buildLayoutDocument(opt);
+try { localStorage.setItem(LS_LAYOUT_KEY, JSON.stringify(opt)); } catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+function openLayoutBuilder() {
+if (state.mode === 'sitemap') { setStatus('sitemap編集中は画面レイアウトを作れません。HTMLを開いてください'); return; }
+saveRange();
+var saved = null;
+try { saved = JSON.parse(localStorage.getItem(LS_LAYOUT_KEY) || 'null'); } catch (e) { saved = null; }
+if (saved && LAYOUT_PRESET_INFO[saved.preset]) {
+layoutPreset = saved.preset;
+$('layoutTitleInput').value = saved.title || '新しい画面';
+$('layoutMenuInput').value = (saved.items || ['ホーム']).join('\n');
+$('layoutSideWidthRange').value = $('layoutSideWidthNum').value = layoutClamp(saved.sideWidth, 160, 420, 240);
+$('layoutSplitRange').value = $('layoutSplitNum').value = layoutClamp(saved.split, 20, 80, 50);
+$('layoutLockSelect').value = saved.lock === 'fixed' ? 'fixed' : 'free';
+$('layoutThemeSelect').value = saved.theme || 'light';
+$('layoutHeaderCheck').checked = saved.header !== false;
+$('layoutFooterCheck').checked = !!saved.footer;
+}
+$('layoutModalBack').className = 'show';
+refreshLayoutBuilder();
+}
+function closeLayoutBuilder() { $('layoutModalBack').className = ''; }
+function setupLayoutBuilder() {
+var btn = $('layoutBuilderBtn');
+if (!btn) return;
+btn.addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+btn.addEventListener('click', openLayoutBuilder);
+Array.prototype.forEach.call(document.querySelectorAll('#layoutPresets button'), function (presetBtn) {
+presetBtn.addEventListener('click', function () {
+layoutPreset = presetBtn.getAttribute('data-layout-preset');
+refreshLayoutBuilder();
+});
+});
+[['layoutSideWidthRange', 'layoutSideWidthNum'], ['layoutSplitRange', 'layoutSplitNum']].forEach(function (pair) {
+$(pair[0]).addEventListener('input', function () { $(pair[1]).value = $(pair[0]).value; refreshLayoutBuilder(); });
+$(pair[1]).addEventListener('input', function () { $(pair[0]).value = $(pair[1]).value; refreshLayoutBuilder(); });
+});
+['layoutTitleInput', 'layoutMenuInput', 'layoutLockSelect', 'layoutThemeSelect', 'layoutHeaderCheck', 'layoutFooterCheck'].forEach(function (id) {
+$(id).addEventListener('input', refreshLayoutBuilder);
+$(id).addEventListener('change', refreshLayoutBuilder);
+});
+$('layoutCancelBtn').addEventListener('click', closeLayoutBuilder);
+$('layoutModalBack').addEventListener('click', function (event) {
+if (event.target === $('layoutModalBack')) closeLayoutBuilder();
+});
+document.addEventListener('keydown', function (event) {
+if (event.key === 'Escape' && $('layoutModalBack').className === 'show') closeLayoutBuilder();
+});
+$('layoutCreateBtn').addEventListener('click', function () {
+if (state.dirty && !window.confirm('編集中の内容があります。画面レイアウトで新しいページを作ってよいですか？')) return;
+var opt = layoutOptions();
+closeLayoutBuilder();
+loadHTMLText(buildLayoutDocument(opt), 'layout.html');
+switchTab('body');
+state.dirty = true;
+setStatus('画面レイアウトで新しいページを作りました。保存するとHTMLファイルになります');
+scheduleAutosave();
+});
+$('layoutInsertBtn').addEventListener('click', function () {
+var opt = layoutOptions();
+var scopeId = 'layout-' + Date.now().toString(36);
+var parts = buildLayoutParts(opt, scopeId);
+closeLayoutBuilder();
+switchTab('body');
+var ok = insertHTMLAtSelection('<style>\n' + parts.css + '\n</style>\n' + parts.body + '<p>　</p>');
+if (!ok || !editorDoc.getElementById(scopeId)) {
+/* カーソル位置が無い時は本文の末尾へ入れます */
+var holder = editorDoc.createElement('div');
+holder.innerHTML = '<style>\n' + parts.css + '\n</style>\n' + parts.body + '<p>　</p>';
+while (holder.firstChild) editorDoc.body.appendChild(holder.firstChild);
+ok = !!editorDoc.getElementById(scopeId);
+if (ok) markDirty();
+}
+if (ok && parts.js) {
+var root = editorDoc.getElementById(scopeId);
+if (root) {
+var script = editorDoc.createElement('script');
+script.textContent = '\n' + parts.js + '\n';
+root.appendChild(script);
+}
+}
+if (ok) {
+decorateDetails(); decorateEditor(); buildTree(); updateCharCount();
+setStatus('画面レイアウトを今のページへ入れました');
+} else {
+setStatus('画面レイアウトを入れられませんでした。本文タブで入れたい場所を押してから、もう一度お試しください');
+}
+});
 }
 
 function bindUI() {
@@ -10618,7 +12298,15 @@ hlInitCodeEditors();
 var tabButtons = document.querySelectorAll('.tabs button');
 Array.prototype.forEach.call(tabButtons, function (btn) {
 btn.addEventListener('click', function () {
-switchTab(btn.getAttribute('data-tab'));
+var tab = btn.getAttribute('data-tab');
+if (tab === 'play') {
+/* 「🌐 ブラウザ」タブはブラウザ確認画面を開きます。
+確認中に押すと最初から表示し直します */
+if (state.tab === 'play') { reloadPlay(); setStatus('ブラウザ確認を最初から表示し直しました'); }
+else startPlay();
+return;
+}
+switchTab(tab);
 });
 });
 
@@ -10777,34 +12465,170 @@ decorateDetails();
 updateCharCount();
 }
 });
+/* ------------------------------------------------------------
+設定：画面の色（ライト／ダーク）
+左メニューの「⚙ 設定」で切り替えます。ライトは
+Windowsの白ベースです。選んだ色はlocalStorageに
+覚え、次回も同じ色で開きます（開いた瞬間の
+ちらつき防止のため、headの小さなscriptでも
+先に反映しています）。変わるのは編集ツール自体の
+画面だけで、編集するページや保存結果には
+影響しません。
+------------------------------------------------------------ */
+var LS_THEME_KEY = 'henshu-shokunin-theme-v1';
+function applyTheme(theme, save) {
+var light = theme === 'light';
+if (light) {
+document.documentElement.setAttribute('data-theme', 'light');
+} else {
+document.documentElement.removeAttribute('data-theme');
+}
+var lb = $('themeLightBtn'), db = $('themeDarkBtn');
+if (lb) lb.setAttribute('aria-pressed', light ? 'true' : 'false');
+if (db) db.setAttribute('aria-pressed', light ? 'false' : 'true');
+if (save) {
+try {
+localStorage.setItem(LS_THEME_KEY, light ? 'light' : 'dark');
+} catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+return light ? 'light' : 'dark';
+}
+function setupTheme() {
+var saved = '';
+try { saved = localStorage.getItem(LS_THEME_KEY) || ''; }
+catch (e) { saved = ''; }
+applyTheme(saved === 'light' ? 'light' : 'dark', false);
+var lb = $('themeLightBtn'), db = $('themeDarkBtn');
+if (lb) lb.addEventListener('click', function () {
+applyTheme('light', true);
+setStatus('画面の色をライト（白ベース）にしました');
+});
+if (db) db.addEventListener('click', function () {
+applyTheme('dark', true);
+setStatus('画面の色をダーク（紺ベース）にしました');
+});
+}
+setupTheme();
+
+/* ------------------------------------------------------------
+設定：コードの表示（折り返し・横スクロール・文字サイズ）
+左メニューの「⚙ 設定」で切り替えます（Ver.20261223.1.36）。
+・折り返す：長い行を画面の幅で折って全体を見せます。
+・折り返さない：横に長い行の下に横スクロールバーが出て、
+  左右へ動かして見られます。
+・文字サイズ：10〜24px。行番号と色分け表示も同じ大きさに
+  なります。選んだ設定はlocalStorageに覚え、次回も同じで
+  開きます。表示だけの設定で、保存結果には入りません。
+------------------------------------------------------------ */
+var LS_CODE_WRAP_KEY = 'henshu-shokunin-code-wrap-v1';
+var LS_CODE_FONT_KEY = 'henshu-shokunin-code-font-size-v1';
+var CODE_FONT_MIN = 10, CODE_FONT_MAX = 24, CODE_FONT_DEF = 14;
+var codeFontSize = CODE_FONT_DEF;
+function applyCodeDisplay(wrapOn, fontSize, save) {
+codeWrapOn = !!wrapOn;
+codeFontSize = Math.max(CODE_FONT_MIN,
+Math.min(CODE_FONT_MAX, Math.round(fontSize) || CODE_FONT_DEF));
+if (codeWrapOn) {
+document.documentElement.setAttribute('data-code-wrap', 'on');
+} else {
+document.documentElement.removeAttribute('data-code-wrap');
+}
+document.documentElement.style.setProperty(
+'--code-font-size', codeFontSize + 'px');
+var onBtn = $('codeWrapOnBtn'), offBtn = $('codeWrapOffBtn');
+if (onBtn) onBtn.setAttribute('aria-pressed', codeWrapOn ? 'true' : 'false');
+if (offBtn) offBtn.setAttribute('aria-pressed', codeWrapOn ? 'false' : 'true');
+var range = $('codeFontRange'), num = $('codeFontNum');
+if (range) range.value = codeFontSize;
+if (num) num.value = codeFontSize;
+HL_EDITORS.forEach(function (ed) {
+var area = $(ed.areaId);
+if (area) area.setAttribute('wrap', codeWrapOn ? 'soft' : 'off');
+});
+if (save) {
+try {
+localStorage.setItem(LS_CODE_WRAP_KEY, codeWrapOn ? 'on' : 'off');
+localStorage.setItem(LS_CODE_FONT_KEY, String(codeFontSize));
+} catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+hlPaintAll();
+HL_EDITORS.forEach(function (ed) {
+var area = $(ed.areaId);
+if (area) hlSyncScroll(area);
+});
+}
+function setupCodeDisplay() {
+var savedWrap = '', savedFont = NaN;
+try {
+savedWrap = localStorage.getItem(LS_CODE_WRAP_KEY) || '';
+savedFont = parseInt(localStorage.getItem(LS_CODE_FONT_KEY), 10);
+} catch (e) { savedWrap = ''; savedFont = NaN; }
+applyCodeDisplay(savedWrap === 'on',
+isNaN(savedFont) ? CODE_FONT_DEF : savedFont, false);
+var onBtn = $('codeWrapOnBtn'), offBtn = $('codeWrapOffBtn');
+if (onBtn) onBtn.addEventListener('click', function () {
+applyCodeDisplay(true, codeFontSize, true);
+setStatus('コードの長い行を画面内で折り返すようにしました');
+});
+if (offBtn) offBtn.addEventListener('click', function () {
+applyCodeDisplay(false, codeFontSize, true);
+setStatus('コードを折り返さず、下の横スクロールバーで横移動できるようにしました');
+});
+var range = $('codeFontRange'), num = $('codeFontNum');
+if (range) range.addEventListener('input', function () {
+applyCodeDisplay(codeWrapOn, Number(range.value), true);
+});
+if (num) num.addEventListener('keydown', function (e) {
+if (e.key === 'Enter') { e.preventDefault(); num.blur(); }
+});
+if (num) num.addEventListener('change', function () {
+applyCodeDisplay(codeWrapOn, Number(num.value), true);
+setStatus('コードの文字サイズを' + codeFontSize + 'pxにしました');
+});
+/* コード欄でCtrl（MacはCommand）＋マウスホイールを回すと
+文字サイズが変わります。通常のホイールは今までどおり
+スクロールです。ブラウザ自体の画面拡大とは取り合いになる
+ため、この操作の時だけ拡大を止めて文字サイズに使います */
+HL_EDITORS.forEach(function (ed) {
+var area = $(ed.areaId);
+if (!area) return;
+var wheelAcc = 0;
+area.addEventListener('wheel', function (e) {
+if (!e.ctrlKey && !e.metaKey) return;
+e.preventDefault();
+wheelAcc += e.deltaY;
+if (Math.abs(wheelAcc) < 40) return;
+var step = wheelAcc < 0 ? 1 : -1;
+wheelAcc = 0;
+var next = Math.max(CODE_FONT_MIN,
+Math.min(CODE_FONT_MAX, codeFontSize + step));
+if (next !== codeFontSize) {
+applyCodeDisplay(codeWrapOn, next, true);
+setStatus('コードの文字サイズを' + codeFontSize + 'pxにしました');
+}
+}, { passive: false });
+});
+var reset = $('codeFontResetBtn');
+if (reset) reset.addEventListener('click', function () {
+applyCodeDisplay(codeWrapOn, CODE_FONT_DEF, true);
+setStatus('コードの文字サイズを14pxに戻しました');
+});
+}
+setupCodeDisplay();
+
 /* 左メニューの区分開閉。
-デフォルトは、よく使う「ファイル」と
-「編集タブ」だけ開き、他は折り畳みます。
-開閉状態はlocalStorageに覚え、次回も
-同じ状態で開きます。 */
+起動時は全部たたんだ状態にします
+（Ver.20261223.1.31）。開閉状態は覚えず、
+次回起動時も全部たたんだ状態で開きます。
+以前の版で覚えた開閉状態が残っていれば消します。 */
 function setupMenuGroups() {
 var groups = document.querySelectorAll(
 '#sideMenu .menu-group[data-menu-group]');
-var saved = {};
-try {
-saved = JSON.parse(
-localStorage.getItem(LS_MENU_KEY) || '{}') || {};
-if (typeof saved !== 'object' || Array.isArray(saved)) {
-saved = {};
-}
-} catch (e) { saved = {}; }
 Array.prototype.forEach.call(groups, function (group) {
-var key = group.getAttribute('data-menu-group');
-if (Object.prototype.hasOwnProperty.call(saved, key)) {
-group.open = !!saved[key];
-}
-group.addEventListener('toggle', function () {
-saved[key] = group.open;
-try {
-localStorage.setItem(LS_MENU_KEY, JSON.stringify(saved));
-} catch (e) { /* 保存できない環境ではそのまま使う */ }
+group.open = false;
 });
-});
+try { localStorage.removeItem(LS_MENU_KEY); }
+catch (e) { /* 消せない環境ではそのまま使う */ }
 }
 setupMenuGroups();
 
@@ -10877,13 +12701,13 @@ if (r) r.addEventListener('input', function () { applySideWidth(r.value, false);
 if (r) r.addEventListener('change', function () { applySideWidth(r.value, true); });
 if (n) n.addEventListener('change', function () { applySideWidth(n.value, true); });
 var rb = $('sideWidthResetBtn');
-if (rb) rb.addEventListener('click', function () { applySideWidth(SIDE_WIDTH_DEF, true); });
+if (rb) rb.addEventListener('click', function () { applySideWidth(SIDE_WIDTH_DEF, true); setStatus('メニューの幅を224pxに戻しました'); });
 var tr = $('treeWidthRange'), tn = $('treeWidthNum');
 if (tr) tr.addEventListener('input', function () { applyTreeWidth(tr.value, false); });
 if (tr) tr.addEventListener('change', function () { applyTreeWidth(tr.value, true); });
 if (tn) tn.addEventListener('change', function () { applyTreeWidth(tn.value, true); });
 var tb = $('treeWidthAutoBtn');
-if (tb) tb.addEventListener('click', function () { applyTreeWidth(null, true); });
+if (tb) tb.addEventListener('click', function () { applyTreeWidth(null, true); setStatus('ツリーの幅をメニュー幅に合わせました'); });
 var tv = $('treeView');
 if (tv) {
 /* ツリー右下の角ドラッグ（CSSのresize）で幅を
@@ -10923,6 +12747,184 @@ window.addEventListener('resize', function () {
 applySideWidth($('sideMenu').getBoundingClientRect().width, false);
 });
 }
+
+/* ------------------------------------------------------------
+見たまま編集の画面分割（Ver.20261223.1.34）
+左（上）が今までどおりの見たまま編集、
+右（下）が編集内容の表示専用プレビューです。
+プレビューは組み立てたHTMLを sandbox 付き
+iframe に入れるだけなので、ページの script は
+動きません（動きの確認は「🌐 ブラウザで確認」）。
+分割の向き・編集側の割合・固定かどうかは
+localStorage に覚えます。「固定」では境目の
+ドラッグも割合の数値・スライダーも動きません。
+------------------------------------------------------------ */
+var LS_SPLIT_KEY = 'henshu-shokunin-split-v1';
+var splitState = { mode: 'none', ratio: 50, locked: false };
+var splitPreviewTimer = null;
+function clampSplitRatio(v) {
+var n = parseFloat(v);
+if (isNaN(n)) n = 50;
+return Math.max(15, Math.min(85, Math.round(n)));
+}
+function saveSplitState() {
+try { localStorage.setItem(LS_SPLIT_KEY, JSON.stringify(splitState)); }
+catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+function refreshSplitPreview() {
+if (splitState.mode === 'none' || state.mode === 'sitemap') return;
+var sf = $('splitFrame');
+if (!sf || !editorDoc) return;
+var scrollY = 0, scrollX = 0;
+try {
+var w = sf.contentWindow;
+if (w) { scrollY = w.scrollY || 0; scrollX = w.scrollX || 0; }
+} catch (e) { /* 読めない時は先頭から */ }
+sf.onload = function () {
+try { sf.contentWindow.scrollTo(scrollX, scrollY); } catch (e) {}
+};
+sf.srcdoc = assembleHTML();
+}
+function scheduleSplitPreview() {
+if (splitState.mode === 'none') return;
+if (splitPreviewTimer) clearTimeout(splitPreviewTimer);
+splitPreviewTimer = setTimeout(function () {
+splitPreviewTimer = null;
+refreshSplitPreview();
+}, 600);
+}
+function applySplitState(save) {
+var wrap = $('splitWrap'), main = $('splitMain'), sub = $('splitSub');
+var divider = $('splitDivider');
+if (!wrap || !main || !sub || !divider) return;
+var on = splitState.mode !== 'none';
+wrap.className = on ? ('split-on ' + (splitState.mode === 'row' ? 'split-row' : 'split-col')) : '';
+if (on) {
+main.style.flex = '0 0 ' + splitState.ratio + '%';
+sub.style.flex = '1 1 auto';
+} else {
+main.style.flex = '';
+sub.style.flex = '';
+}
+divider.className = splitState.locked ? 'locked' : '';
+divider.setAttribute('aria-orientation', splitState.mode === 'col' ? 'horizontal' : 'vertical');
+divider.setAttribute('aria-valuenow', String(splitState.ratio));
+divider.setAttribute('aria-valuetext', '編集側 ' + splitState.ratio + '％' + (splitState.locked ? '（固定）' : ''));
+divider.title = splitState.locked ?
+'分割幅は固定されています。左メニューの「📄 ページ・表示」で「変更可能」にすると引けます' :
+'引いて分割の割合を変えます（←→／↑↓キーでも変えられます）';
+[['splitNoneBtn', 'none'], ['splitRowBtn', 'row'], ['splitColBtn', 'col']].forEach(function (pair) {
+var b = $(pair[0]);
+if (!b) return;
+var active = splitState.mode === pair[1];
+b.className = active ? 'on' : '';
+b.setAttribute('aria-pressed', active ? 'true' : 'false');
+});
+var range = $('splitRatioRange'), num = $('splitRatioNum'), lock = $('splitLockSelect');
+if (range) { range.value = String(splitState.ratio); range.disabled = !on || splitState.locked; }
+if (num) { num.value = String(splitState.ratio); num.disabled = !on || splitState.locked; }
+if (lock) { lock.value = splitState.locked ? 'fixed' : 'free'; lock.disabled = !on; }
+if (save) saveSplitState();
+if (typeof positionImageResizeBox === 'function') positionImageResizeBox();
+}
+function setSplitMode(mode) {
+splitState.mode = mode;
+applySplitState(true);
+if (mode !== 'none') refreshSplitPreview();
+setStatus(mode === 'none' ? '画面分割を解除しました' :
+(mode === 'row' ? '左右分割にしました（左が編集、右がプレビュー）' :
+'上下分割にしました（上が編集、下がプレビュー）'));
+}
+function setSplitRatio(v, save) {
+if (splitState.locked) return;
+splitState.ratio = clampSplitRatio(v);
+applySplitState(save);
+}
+function setupSplit() {
+try {
+var raw = localStorage.getItem(LS_SPLIT_KEY);
+if (raw) {
+var saved = JSON.parse(raw);
+if (saved && (saved.mode === 'none' || saved.mode === 'row' || saved.mode === 'col')) {
+splitState.mode = saved.mode;
+splitState.ratio = clampSplitRatio(saved.ratio);
+splitState.locked = !!saved.locked;
+}
+}
+} catch (e) { /* 保存を読めない時は分割なし */ }
+$('splitNoneBtn').addEventListener('click', function () { setSplitMode('none'); });
+$('splitRowBtn').addEventListener('click', function () { setSplitMode('row'); });
+$('splitColBtn').addEventListener('click', function () { setSplitMode('col'); });
+$('splitRatioRange').addEventListener('input', function (e) { setSplitRatio(e.target.value, true); });
+$('splitRatioNum').addEventListener('change', function (e) { setSplitRatio(e.target.value, true); });
+$('splitLockSelect').addEventListener('change', function (e) {
+splitState.locked = e.target.value === 'fixed';
+applySplitState(true);
+setStatus(splitState.locked ?
+'分割幅を固定しました（境目も数値も動かせません）' :
+'分割幅を変更可能にしました（境目を引けます）');
+});
+$('splitRefreshBtn').addEventListener('click', function () {
+refreshSplitPreview();
+setStatus('プレビューを表示し直しました');
+});
+var divider = $('splitDivider');
+divider.addEventListener('pointerdown', function (event) {
+if (splitState.mode === 'none') return;
+if (splitState.locked) {
+setStatus('分割幅は固定されています。左メニューの「📄 ページ・表示」で「変更可能」にしてください');
+return;
+}
+event.preventDefault();
+divider.classList.add('dragging');
+try { divider.setPointerCapture(event.pointerId); } catch (e) {}
+function onMove(ev) {
+var rect = $('splitWrap').getBoundingClientRect();
+var pct = splitState.mode === 'row' ?
+(ev.clientX - rect.left) / rect.width * 100 :
+(ev.clientY - rect.top) / rect.height * 100;
+setSplitRatio(pct, false);
+}
+function onUp() {
+divider.classList.remove('dragging');
+divider.removeEventListener('pointermove', onMove);
+divider.removeEventListener('pointerup', onUp);
+divider.removeEventListener('pointercancel', onUp);
+saveSplitState();
+setStatus('編集側の割合を ' + splitState.ratio + '％にしました');
+}
+divider.addEventListener('pointermove', onMove);
+divider.addEventListener('pointerup', onUp);
+divider.addEventListener('pointercancel', onUp);
+});
+divider.addEventListener('keydown', function (event) {
+if (splitState.mode === 'none') return;
+var delta = 0;
+if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') delta = event.shiftKey ? -5 : -1;
+else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') delta = event.shiftKey ? 5 : 1;
+else return;
+event.preventDefault();
+if (splitState.locked) {
+setStatus('分割幅は固定されています。左メニューの「📄 ページ・表示」で「変更可能」にしてください');
+return;
+}
+setSplitRatio(splitState.ratio + delta, true);
+});
+divider.addEventListener('dblclick', function () {
+if (splitState.locked) return;
+setSplitRatio(50, true);
+setStatus('編集側の割合を 50％に戻しました');
+});
+applySplitState(false);
+if (splitState.mode !== 'none') refreshSplitPreview();
+}
+setupSplit();
+/* 分割のコードは初期化処理の中にあるため、
+本文入力（markDirty）など外側から呼べるよう
+入口を公開します */
+window.henshuSplitSchedule = scheduleSplitPreview;
+window.henshuSplitRefresh = refreshSplitPreview;
+
 setupSideWidth();
 
 /* 左メニューの開閉（狭い画面用） */
@@ -11017,13 +13019,34 @@ applyBlockText();
 }
 });
 
-/* 折りたたみ挿入（アイコンツールバー） */
-$('foldBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
-$('foldBtn').addEventListener('click', function () {
-insertHTMLAtSelection(PARTS.fold);
+/* 折りたたみ挿入（アイコンツールバー）。
+detailsは段落の中に入れるとブラウザに
+取り除かれてしまうため、カーソルのある
+ブロックの後ろへブロックとして入れます */
+function insertFoldBlock() {
+restoreRange();
+var sel = editorWin && editorWin.getSelection();
+var range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+var node = range ? range.commonAncestorContainer : null;
+var el = node && node.nodeType === 1 ? node : (node ? node.parentNode : null);
+while (el && el !== editorDoc.body && el.parentNode !== editorDoc.body) {
+el = el.parentNode;
+}
+var tpl = editorDoc.createElement('template');
+tpl.innerHTML = PARTS.fold;
+var frag = tpl.content;
+if (el && el !== editorDoc.body && el.parentNode === editorDoc.body) {
+el.parentNode.insertBefore(frag, el.nextSibling);
+} else {
+editorDoc.body.appendChild(frag);
+}
 decorateDetails();
 updateCharCount();
-});
+markDirty();
+setStatus('折りたたみを入れました');
+}
+$('foldBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
+$('foldBtn').addEventListener('click', insertFoldBlock);
 
 /* 画面サイズ別編集モード */
 $('responsiveModeSelect').addEventListener('change', function (event) {
@@ -11122,10 +13145,28 @@ bindFinePair('previewRange', 'previewNum', function () {
 applyPreviewWidth();
 });
 
-/* 再生ボタン */
-$('playBtn').addEventListener('click', startPlay);
+/* 再生画面（ブラウザで確認）ボタン */
 $('playBackBtn').addEventListener('click', stopPlay);
 $('playReloadBtn').addEventListener('click', function () { reloadPlay(); });
+
+/* ブラウザで確認ボタンと画面サイズ選択 */
+$('browserCheckBtn').addEventListener('click', startPlay);
+$('deviceSelect').addEventListener('change', onDeviceSelectChange);
+$('deviceW').addEventListener('input', onDeviceCustomInput);
+$('deviceH').addEventListener('input', onDeviceCustomInput);
+$('deviceRotateBtn').addEventListener('click', rotateDevicePreview);
+$('deviceZoom').addEventListener('change', applyDevicePreview);
+$('deviceWRange').addEventListener('input', onDeviceRangeInput);
+$('deviceHRange').addEventListener('input', onDeviceRangeInput);
+$('deviceFontRange').addEventListener('input', applyDeviceFontScale);
+$('playFrame').addEventListener('load', function () {
+setTimeout(applyDeviceFontScale, 50);
+});
+window.addEventListener('resize', function () {
+applyDevicePreview();
+positionImageResizeBox();
+});
+setInterval(positionImageResizeBox, 300);
 
 /* 再生の時間の速さ（Ver.20261212.1.21） */
 Array.prototype.forEach.call(
@@ -11196,6 +13237,23 @@ if (event.target.value !== '') {
 setImageSize(Number(event.target.value));
 }
 });
+$('imageRotateNum').addEventListener('input', function (event) {
+if (event.target.value !== '') {
+setImageRotation(Number(event.target.value));
+}
+});
+$('imageRotateLeftBtn').addEventListener('click', function () {
+setImageRotation(imageRotation(currentImage) - 15);
+syncImageBar();
+});
+$('imageRotateRightBtn').addEventListener('click', function () {
+setImageRotation(imageRotation(currentImage) + 15);
+syncImageBar();
+});
+$('imageRotateResetBtn').addEventListener('click', function () {
+setImageRotation(0);
+syncImageBar();
+});
 $('overlayText').addEventListener('input', applyOverlayFromControls);
 $('overlayPos').addEventListener('change', applyOverlayFromControls);
 $('overlayColor').addEventListener('input', applyOverlayFromControls);
@@ -11241,6 +13299,9 @@ $('cellColorClearBtn').addEventListener('click', function () {
 if (currentCell) {
 currentCell.style.backgroundColor = '';
 markDirty();
+setStatus('セルの背景色を消しました');
+} else {
+setStatus('先に表のセルを選んでください');
 }
 });
 $('tableBorderBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
@@ -11274,6 +13335,7 @@ $('colorSampleBtn').addEventListener('mousedown', function (e) { e.preventDefaul
 $('colorSampleBtn').addEventListener('click', function () { openSampleLibrary('color'); });
 $('pageSampleBtn').addEventListener('mousedown', function (e) { e.preventDefault(); saveRange(); });
 $('pageSampleBtn').addEventListener('click', function () { openSampleLibrary('page'); });
+setupLayoutBuilder();
 $('sampleCloseBtn').addEventListener('click', closeSampleLibrary);
 $('relatedCloseBtn').addEventListener('click', closeRelatedCode);
 $('relatedModalBack').addEventListener('click', function (event) {
@@ -12462,7 +14524,7 @@ ie.sel = Math.min(ie.sel, ie.layers.length - 1);
 ieSyncAll(); ieRender();
 });
 ieOn('ieLayerUpBtn', 'click', function () {
-if (ie.sel < 0 || ie.sel >= ie.layers.length - 1) return;
+if (ie.sel < 0 || ie.sel >= ie.layers.length - 1) { ieInfo('これ以上前へは動かせません'); return; }
 iePushHistory();
 var t = ie.layers[ie.sel];
 ie.layers[ie.sel] = ie.layers[ie.sel + 1];
@@ -12470,7 +14532,7 @@ ie.layers[ie.sel + 1] = t; ie.sel++;
 ieSyncAll(); ieRender();
 });
 ieOn('ieLayerDownBtn', 'click', function () {
-if (ie.sel <= 0) return;
+if (ie.sel <= 0) { ieInfo('これ以上後ろへは動かせません'); return; }
 iePushHistory();
 var t = ie.layers[ie.sel];
 ie.layers[ie.sel] = ie.layers[ie.sel - 1];
@@ -12674,7 +14736,6 @@ ieOn('ieReflectionBtn', 'click', ieAddReflection);
 ieOn('ieKeyTol', 'input', function (e) {
 $('ieKeyTolVal').textContent = e.target.value;
 });
-ieOn('iePickModeBtn', 'click', function () { ieSetTool('pick'); });
 function ieKeyApply(hex) {
 var rgb = ieHexToRgb(hex);
 var tol = Number($('ieKeyTol').value) || 0;
