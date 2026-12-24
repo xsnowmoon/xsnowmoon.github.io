@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>調律職人 Ver.20261224-08</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a1220;--bg2:#0d1730;--panel:#121e33;--panel2:#0e1830;--line:#2a3d63;--txt:#eef3ff;--mut:#9db1d6;--acc:#69d66f;--warn:#ffb84d;--bad:#ff6b6b;--blue:#4da3ff;--canvas:#060b16;--sel:#17351f;--head:#0a1220}
+body.light{--bg:#f3f3f3;--bg2:#ececec;--panel:#ffffff;--panel2:#f9f9f9;--line:#d1d1d1;--txt:#1b1b1b;--mut:#595959;--acc:#0f7b0f;--warn:#9d5d00;--bad:#c42b1c;--blue:#0067c0;--canvas:#ffffff;--sel:#e5f1fb;--head:#ffffff}
+body.light .card,body.light details{box-shadow:0 1px 4px rgba(0,0,0,.10);border-radius:8px}
+body.light .tabs button,body.light .btn,body.light .strings button{border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+body.light .tabs button.on{background:#0067c0;border-color:#0067c0;color:#fff}
+body.light .btn.primary{background:#0f7b0f;border-color:#0f7b0f;color:#fff}
+body.light .btn.stop{background:#c42b1c;border-color:#c42b1c;color:#fff}
+body.large{font-size:18px}body.large .btn,body.large .tabs button{font-size:17px}body.large .btn.primary{font-size:19px}body.large #note{font-size:140px}body.large .row label,body.large .kv{font-size:17px}
+body{font-family:"Noto Sans CJK JP","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--txt);min-height:100vh}
+header{background:var(--head);display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
+h1{font-size:22px;letter-spacing:.05em}
+h1 small{display:block;font-size:11px;color:var(--mut);font-weight:normal;letter-spacing:.2em}
+.ver{font-size:12px;color:var(--mut)}
+.ver a{color:var(--txt);text-decoration:none;font-weight:bold}
+main{max-width:1080px;margin:0 auto;padding:14px;display:grid;gap:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button,.btn{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+.tabs button.on{background:#1565c0;border-color:#4da3ff;font-weight:bold;color:#fff}
+.btn:hover,.tabs button:hover{border-color:var(--blue)}
+.btn.primary{background:#1d7a35;border-color:#69d66f;font-weight:bold;font-size:17px;padding:12px 22px;color:#fff}
+.btn.stop{background:#7a1d1d;border-color:#ff6b6b;color:#fff}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+#noteWrap{text-align:center;padding:6px 0 0}
+#note{font-size:118px;font-weight:800;line-height:1;letter-spacing:.02em}
+#note.ok{color:var(--acc)} #note.near{color:var(--warn)}
+#solfege{font-size:24px;color:var(--mut)}
+#freq{font-size:30px;font-variant-numeric:tabular-nums;margin-top:2px}
+#cents{font-size:22px;font-variant-numeric:tabular-nums}
+#status{font-size:16px;color:var(--mut);min-height:24px;text-align:center}
+canvas{width:100%;display:block;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+#gauge{height:255px}#spec{height:210px}#hist{height:90px}#strobe{height:54px}
+.lbl{font-size:12px;color:var(--mut);letter-spacing:.15em;margin:4px 2px 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row label{font-size:14px;color:var(--mut)}
+input[type=range]{accent-color:var(--acc)}
+input[type=number],select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px}
+.strings{display:flex;gap:6px;flex-wrap:wrap}
+.strings button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:16px;cursor:pointer;min-width:64px}
+.strings button small{display:block;font-size:11px;color:var(--mut)}
+.strings button.on{border-color:var(--acc);background:var(--sel)}
+.strings button.hit{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+summary{cursor:pointer;font-size:16px;font-weight:bold}
+details .row{margin-top:10px}
+#levelWrap{height:14px;background:var(--canvas);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+#level{height:100%;width:0;background:linear-gradient(90deg,#69d66f,#ffd84d,#ff6b6b)}
+.big{font-size:20px;font-variant-numeric:tabular-nums}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:14px}
+.strings.compact{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+.strings.compact button{min-width:0;padding:8px 4px;font-size:15px}
+.picker{display:grid;grid-template-columns:1fr 1.2fr 1.4fr;gap:8px}
+.picker label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.picker select{width:100%;font-size:16px;padding:11px 8px}
+#instInfo{color:var(--mut);font-size:13px}
+.strings.scroll{max-height:330px;overflow-y:auto;padding-right:2px}
+@media(max-width:600px){.picker{grid-template-columns:1fr 1fr}.picker label:last-of-type{grid-column:1/-1}}
+@media(max-width:600px){
+  header{padding:10px 12px}
+  h1{font-size:18px}
+  main{padding:10px;gap:10px}
+  .card,details{padding:11px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr)}
+  .tabs button{padding:10px 1px;font-size:13px;letter-spacing:-.02em}
+  #note{font-size:82px}
+  body.large #note{font-size:96px}
+  #solfege{font-size:19px}
+  #freq{font-size:25px}
+  #cents{font-size:19px}
+  #gauge{height:205px}#spec{height:175px}#hist{height:76px}#strobe{height:44px}
+  .btn.primary{flex:1 1 100%;padding:14px}
+  #demoBtn{flex:1 1 auto}
+  #status{flex:1 1 100%;text-align:left}
+  .strings{display:grid;grid-template-columns:repeat(3,1fr)}
+  .strings button{min-width:0;padding:10px 4px}
+  .strings.compact{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+  .row label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  input[type=range]{width:130px;max-width:45vw}
+  select{max-width:78vw}
+  .kv{font-size:14px}
+}
+footer a{color:var(--mut)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.noteTxt{color:var(--mut);font-size:13px;line-height:1.7}
+#calSummary{color:var(--acc);font-variant-numeric:tabular-nums}
+.calStep{padding:8px 12px}
+#calMsg{color:var(--acc);font-size:14px;font-weight:bold}
+
+/* ===== 円形メーター中心デザイン (Ver.20261224-07) ===== */
+:root{--dialNote:#ffd75e;--dialSub:#dbe7ff;--dialPill:rgba(2,8,20,.72);--dialPillTxt:#ffffff}
+body.light{--dialNote:#123a6d;--dialSub:#33475e;--dialPill:#123a6d;--dialPillTxt:#ffffff}
+body{background:
+ radial-gradient(900px 520px at 50% -120px,rgba(77,163,255,.20),transparent 65%),
+ linear-gradient(180deg,var(--bg),var(--bg2))}
+body.light{background:
+ radial-gradient(900px 520px at 50% -120px,rgba(0,103,192,.13),transparent 65%),
+ linear-gradient(180deg,#f7f9fc,#eceff4)}
+header{padding:14px 20px}
+main{max-width:1180px}
+.card,details{border-radius:20px;box-shadow:0 6px 22px rgba(0,0,0,.14)}
+body.light .card,body.light details{border-radius:20px;box-shadow:0 4px 18px rgba(18,58,109,.10)}
+main>.row{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px 14px;box-shadow:0 6px 22px rgba(0,0,0,.12)}
+body.light main>.row{box-shadow:0 4px 18px rgba(18,58,109,.10)}
+.btn,.tabs button,.strings button,input[type=number],select{border-radius:999px}
+.strings button{border-radius:14px}
+.btn.primary{background:linear-gradient(180deg,#27a844,#177233);border-color:#27a844;padding:13px 28px}
+body.light .btn.primary{background:linear-gradient(180deg,#1c8a3a,#0f7b0f);border-color:#0f7b0f}
+.picker select{border-radius:14px}
+.grid{grid-template-columns:1.08fr .92fr;align-items:start}
+.dialCard{padding:16px 14px 18px}
+.dialLbl{text-align:center;font-size:13px}
+#dialWrap{position:relative;width:min(100%,600px);aspect-ratio:1/1;margin:2px auto 6px;
+ filter:drop-shadow(0 16px 30px rgba(0,0,0,.30))}
+body.light #dialWrap{filter:drop-shadow(0 14px 26px rgba(18,58,109,.22))}
+#gauge{width:100%;height:100%;background:transparent;border:none;border-radius:50%}
+#noteWrap{position:absolute;inset:20.5% 19%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;text-align:center;padding:0;pointer-events:none}
+#cents{order:1;font-size:clamp(16px,3.6vw,24px);font-weight:700;color:var(--dialSub);
+ letter-spacing:.04em;border-bottom:1px solid var(--dialSub);padding:0 8px 3px;max-width:94%;white-space:nowrap}
+#note{order:2;font-family:Georgia,"Times New Roman","Hiragino Mincho ProN",serif;
+ font-size:clamp(78px,16.5vw,146px);font-weight:700;line-height:1.02;color:var(--dialNote);
+ text-shadow:0 2px 10px rgba(0,0,0,.18)}
+body.light #note{text-shadow:none}
+#note.ok{color:var(--acc)} #note.near{color:var(--warn)}
+#solfege{order:3;font-size:clamp(15px,3.4vw,22px);font-weight:700;color:var(--dialSub)}
+#freq{order:4;margin-top:9px;background:var(--dialPill);color:var(--dialPillTxt);
+ padding:4px 20px;border-radius:999px;font-size:clamp(18px,4.4vw,30px);font-weight:700}
+body.large #note{font-size:clamp(88px,18vw,160px)}
+body.large #cents{font-size:clamp(18px,4vw,27px)}
+body.large #solfege{font-size:clamp(17px,3.8vw,25px)}
+#strobe,#levelWrap{width:min(100%,600px);margin-left:auto;margin-right:auto}
+#strobe{border-radius:999px}
+.dialCard .lbl{max-width:600px;margin-left:auto;margin-right:auto}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  #dialWrap{width:min(100%,94vw)}
+  #note{font-size:clamp(66px,21vw,104px)}
+  body.large #note{font-size:clamp(74px,23vw,116px)}
+  #cents{font-size:clamp(15px,4.4vw,20px)}
+  #solfege{font-size:clamp(13px,3.7vw,17px);white-space:nowrap}
+  #freq{font-size:clamp(17px,5.2vw,24px);padding:3px 15px}
+  .dialCard{padding:12px 8px 14px}
+}
+
+/* ===== 元のデザイン（切り替え用） ===== */
+body.design-original{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+body.design-original .card,body.design-original details{border-radius:14px;box-shadow:none}
+body.design-original main>.row{background:transparent;border:none;border-radius:0;padding:0;box-shadow:none}
+body.design-original .btn,body.design-original .tabs button{border-radius:10px}
+body.design-original .btn.primary{background:#1d7a35;border-color:#69d66f;padding:12px 22px}
+body.design-original.light .btn.primary{background:#0f7b0f;border-color:#0f7b0f}
+body.design-original .picker select{border-radius:8px}
+body.design-original .grid{grid-template-columns:1.15fr .85fr}
+body.design-original .dialCard{padding:14px}
+body.design-original .dialLbl{text-align:left;font-size:12px}
+body.design-original #dialWrap{width:100%;aspect-ratio:auto;margin:0;filter:none;
+ display:flex;flex-direction:column}
+body.design-original #noteWrap{position:static;order:1;display:block;padding:6px 0 0;pointer-events:auto}
+body.design-original #gauge{order:2;width:100%;height:255px;background:var(--canvas);
+ border:1px solid var(--line);border-radius:10px}
+body.design-original #note{font-family:inherit;font-size:118px;font-weight:800;color:var(--txt);text-shadow:none}
+body.design-original #note.ok{color:var(--acc)} body.design-original #note.near{color:var(--warn)}
+body.design-original #solfege{font-size:24px;color:var(--mut);font-weight:normal}
+body.design-original #freq{margin-top:2px;background:transparent;color:var(--txt);
+ padding:0;border-radius:0;font-size:30px;font-weight:normal}
+body.design-original #cents{font-size:22px;color:var(--txt);font-weight:normal;
+ border-bottom:none;padding:0;max-width:none}
+body.design-original.large #note{font-size:140px}
+body.design-original #strobe,body.design-original #levelWrap{width:100%}
+body.design-original .dialCard .lbl{max-width:none;margin-left:2px;margin-right:2px}
+@media(max-width:760px){body.design-original .grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  body.design-original #gauge{height:205px}
+  body.design-original #note{font-size:82px}
+  body.design-original.large #note{font-size:96px}
+  body.design-original #solfege{font-size:19px}
+  body.design-original #freq{font-size:25px}
+  body.design-original #cents{font-size:19px}
+  body.design-original .dialCard{padding:11px}
+}
+
+/* ===== 追加デザイン10種 (Ver.20261224-07) 形・配置が違うもの ===== */
+/* 共通リセット（円形以外） */
+body.design-alt{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+body.design-alt .card,body.design-alt details{border-radius:14px;box-shadow:none}
+body.design-alt main>.row{background:transparent;border:none;border-radius:0;padding:0;box-shadow:none}
+body.design-alt .btn,body.design-alt .tabs button{border-radius:10px}
+body.design-alt .btn.primary{padding:12px 22px}
+body.design-alt .picker select{border-radius:8px}
+body.design-alt .dialCard{padding:14px}
+body.design-alt .dialLbl{text-align:left;font-size:12px}
+body.design-alt #dialWrap{width:100%;aspect-ratio:auto;margin:0;filter:none;display:flex;flex-direction:column}
+body.design-alt #noteWrap{position:static;order:1;display:block;padding:6px 0 0;pointer-events:auto;text-align:center}
+body.design-alt #gauge{order:2;width:100%;height:220px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+body.design-alt #note{font-family:inherit;font-size:104px;font-weight:800;color:var(--txt);text-shadow:none;line-height:1}
+body.design-alt #note.ok{color:var(--acc)} body.design-alt #note.near{color:var(--warn)}
+body.design-alt #solfege{font-size:22px;color:var(--mut);font-weight:normal}
+body.design-alt #freq{margin:2px 0 0;background:transparent;color:var(--txt);padding:0;border-radius:0;font-size:28px;font-weight:normal}
+body.design-alt #cents{font-size:21px;color:var(--txt);font-weight:normal;border-bottom:none;padding:0;max-width:none}
+body.design-alt.large #note{font-size:124px}
+body.design-alt #strobe,body.design-alt #levelWrap{width:100%}
+body.design-alt .dialCard .lbl{max-width:none;margin-left:2px;margin-right:2px}
+/* 1 横バー・LEDラダー：音名左・横長バー下、1カラム */
+body.design-bar .grid{grid-template-columns:1fr}
+body.design-bar #noteWrap{display:flex;align-items:baseline;justify-content:center;gap:22px;flex-wrap:wrap}
+body.design-bar #note{font-size:88px}
+body.design-bar #gauge{height:170px}
+/* 2 縦バー：音名左・縦メーター右 */
+body.design-vertical #dialWrap{flex-direction:row;align-items:stretch;gap:14px}
+body.design-vertical #noteWrap{flex:1;display:flex;flex-direction:column;justify-content:center}
+body.design-vertical #gauge{order:2;width:170px;flex:0 0 170px;height:440px}
+body.design-vertical #note{font-size:96px}
+/* 3 デジタル大表示：等幅の大数字＋細いセグメントバー */
+body.design-digital .grid{grid-template-columns:1fr}
+body.design-digital #note{font-family:"Courier New",monospace;font-size:150px;letter-spacing:.04em}
+body.design-digital #freq,body.design-digital #cents{font-family:"Courier New",monospace;font-weight:700}
+body.design-digital #gauge{height:96px}
+body.design-digital .dialCard{background:var(--panel2)}
+/* 4 鍵盤：ピアノ鍵盤で音の位置 */
+body.design-keys #note{font-size:76px}
+body.design-keys #gauge{height:250px}
+/* 5 ストロボ中心：大きな縞が主役 */
+body.design-strobemain .grid{grid-template-columns:1fr}
+body.design-strobemain #note{font-size:84px}
+body.design-strobemain #gauge{height:330px}
+body.design-strobemain #strobe{display:none!important}
+/* 6 的（同心円）：中央に寄せる */
+body.design-target #dialWrap{align-items:center}
+body.design-target #note{font-size:80px}
+body.design-target #gauge{width:min(100%,460px);aspect-ratio:1/1;height:auto;border-radius:50%}
+/* 7 軌跡：ずれの動きを大きく */
+body.design-trace .grid{grid-template-columns:1fr}
+body.design-trace #note{font-size:80px}
+body.design-trace #gauge{height:320px}
+/* 8 最小・コンパクト：全部小さく1画面 */
+body.design-minimal main{max-width:780px;padding:8px;gap:8px}
+body.design-minimal .grid{grid-template-columns:1fr;gap:8px}
+body.design-minimal .card,body.design-minimal details{padding:9px 11px}
+body.design-minimal #note{font-size:58px}
+body.design-minimal #solfege{font-size:16px}
+body.design-minimal #freq{font-size:20px;display:inline-block;margin-right:16px}
+body.design-minimal #cents{font-size:17px;display:inline-block}
+body.design-minimal #gauge{height:72px}
+body.design-minimal #spec{height:120px}
+body.design-minimal #hist{height:56px}
+body.design-minimal header{padding:8px 12px}
+body.design-minimal h1{font-size:17px}
+/* 9 ステージ大画面：遠くから見える */
+body.design-stage main{max-width:1420px}
+body.design-stage .grid{grid-template-columns:1fr}
+body.design-stage #note{font-size:210px}
+body.design-stage #solfege{font-size:34px}
+body.design-stage #freq{font-size:44px}
+body.design-stage #cents{font-size:36px;font-weight:700}
+body.design-stage #gauge{height:300px}
+/* 10 四角いアナログメーター */
+body.design-vu #note{font-size:84px}
+body.design-vu #gauge{height:350px;border-radius:18px}
+body.design-vu .dialCard{padding:18px}
+@media(max-width:760px){body.design-alt .grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  body.design-alt #note{font-size:76px}
+  body.design-alt.large #note{font-size:90px}
+  body.design-alt #solfege{font-size:18px}
+  body.design-alt #freq{font-size:24px}
+  body.design-alt #cents{font-size:18px}
+  body.design-alt #gauge{height:190px}
+  body.design-bar #note{font-size:70px} body.design-bar #gauge{height:150px}
+  body.design-vertical #gauge{width:104px;flex-basis:104px;height:360px}
+  body.design-vertical #note{font-size:72px}
+  body.design-digital #note{font-size:104px} body.design-digital #gauge{height:84px}
+  body.design-keys #note{font-size:62px} body.design-keys #gauge{height:210px}
+  body.design-strobemain #gauge{height:260px}
+  body.design-target #gauge{width:min(100%,92vw)}
+  body.design-trace #gauge{height:250px}
+  body.design-minimal #note{font-size:52px} body.design-minimal #gauge{height:64px}
+  body.design-stage #note{font-size:128px} body.design-stage #gauge{height:230px}
+  body.design-stage #freq{font-size:32px} body.design-stage #cents{font-size:27px}
+  body.design-vu #gauge{height:270px}
+}
+
+/* 追加デザイン微調整 */
+body.design-alt #noteWrap>*{order:initial}
+body.design-original #gauge{height:255px}
+body.design-target #gauge{height:auto}
+@media(max-width:600px){
+  body.design-original #gauge{height:205px}
+  body.design-target #gauge{height:auto;width:min(100%,92vw)}
+}
+</style>
+</head>
+<body>
+<script>try{var _s=JSON.parse((localStorage.getItem('chouritsu-shokunin')||localStorage.getItem('oto-tuner'))||'{}');if(_s.theme!=='dark')document.body.classList.add('light');if(_s.fontSize==='large')document.body.classList.add('large');var _d=['circular','original','bar','vertical','digital','keys','strobemain','target','trace','minimal','stage','vu'];if(_d.indexOf(_s.design)>0){document.body.classList.add('design-'+_s.design);document.body.classList.add('design-alt')}}catch(e){}</script>
+<header>
+  <h1>調律職人<small>PRO TUNER / 完全オフライン</small></h1>
+  <div class="row"><button class="btn" id="designBtn" title="押すたびに次のデザインへ切り替わります">🎨 デザイン：◎ 円形メーター</button><button class="btn" id="themeBtn" aria-pressed="true">🌙 ダーク</button><div class="ver"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261224-08</div></div>
+</header>
+<main>
+  <div class="card">
+    <div class="picker">
+      <label>区分 <select id="catSel"></select></label>
+      <label>楽器 <select id="instSel"></select></label>
+      <label>種類・調律 <select id="varSel"></select></label>
+    </div>
+    <div id="instInfo" style="margin-top:8px"></div>
+  </div>
+
+  <div class="row">
+    <button class="btn primary" id="micBtn">🎤 マイク開始</button>
+    <button class="btn" id="demoBtn">▶ デモ音で試す</button>
+    <label>デモ周波数 <input type="number" id="demoFreq" value="442" min="30" max="5000" step="0.1" style="width:96px"> Hz</label>
+    <span id="status">マイク開始を押してください（音声は端末の外へ送りません）</span>
+  </div>
+
+  <div class="grid">
+    <section class="card dialCard">
+      <div class="lbl dialLbl" id="gaugeLbl">円形メーター（-50 〜 +50 cent）</div>
+      <div id="dialWrap">
+        <canvas id="gauge" width="720" height="720" role="img" aria-label="ずれを示す円形メーター"></canvas>
+        <div id="noteWrap">
+          <div id="note">--</div>
+          <div id="solfege">音を出してください</div>
+          <div id="freq">----.- Hz</div>
+          <div id="cents">ずれ ---- cent</div>
+        </div>
+      </div>
+      <div class="lbl" id="strobeLbl">ストロボ（合うと止まって見えます）</div>
+      <canvas id="strobe" width="640" height="80"></canvas>
+      <div class="lbl" id="levelLbl">入力レベル</div>
+      <div id="levelWrap"><div id="level"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="lbl" id="stringsLbl">音・弦・キー（押すと基準音が鳴り、目標になります）</div>
+      <div class="strings" id="strings"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="refStop">基準音を止める</button>
+        <label>音量 <input type="range" id="refVol" min="0" max="100" value="40"></label>
+        <label>音色 <select id="refWave"><option value="sine">純音</option><option value="triangle">三角波</option><option value="sawtooth">のこぎり波</option></select></label>
+      </div>
+      <hr style="border-color:var(--line);margin:14px 0">
+      <div class="kv">
+        <span>最も近い音</span><b id="kvNote">--</b>
+        <span>目標周波数</span><b id="kvTarget">-- Hz</b>
+        <span>検出周波数</span><b id="kvFreq">-- Hz</b>
+        <span>ずれ</span><b id="kvCents">-- cent</b>
+        <span>判定</span><b id="kvJudge">--</b>
+        <span>検出の確かさ</span><b id="kvConf">-- %</b>
+        <span>補正値（キャリブレーション）</span><b id="kvCal">+0.0 cent</b>
+        <span>補正前の周波数</span><b id="kvRawFreq">-- Hz</b>
+      </div>
+      <div class="lbl" id="histLbl" style="margin-top:12px">ずれの履歴（直近約8秒）</div>
+      <canvas id="hist" width="520" height="130"></canvas>
+    </section>
+  </div>
+
+  <section class="card" id="specCard">
+    <div class="lbl">スペクトル（周波数ごとの強さ・対数表示）</div>
+    <canvas id="spec" width="1000" height="300"></canvas>
+  </section>
+
+  <details>
+    <summary>⚙ 設定（画面・基準ピッチ・感度・表示）</summary>
+    <div class="row">
+      <label>画面テーマ <select id="themeSel"><option value="light">☀ ライト</option><option value="dark">🌙 ダーク</option></select></label>
+      <label>デザイン（全12種） <select id="designSel">
+<option value="circular">◎ 円形メーター</option>
+<option value="original">◐ 元のデザイン（半円針）</option>
+<option value="bar">▬ 横バー・LEDラダー</option>
+<option value="vertical">▮ 縦バー</option>
+<option value="digital">🔢 デジタル大表示</option>
+<option value="keys">🎹 鍵盤</option>
+<option value="strobemain">▦ ストロボ中心</option>
+<option value="target">🎯 的（同心円）</option>
+<option value="trace">〰 軌跡グラフ</option>
+<option value="minimal">▫ 最小・コンパクト</option>
+<option value="stage">🔊 ステージ大画面</option>
+<option value="vu">🧭 四角いアナログメーター</option>
+</select></label>
+      <label>文字の大きさ <select id="fontSize"><option value="standard">標準</option><option value="large">大きめ</option></select></label>
+      <button class="btn" id="resetSettings">設定を初期値に戻す</button>
+    </div>
+    <div class="row">
+      <label>基準ピッチ A4 <input type="number" id="a4" value="440" min="415" max="466" step="0.5" style="width:90px"> Hz</label>
+      <button class="btn" data-a4="415.3">415.3 バロック</button>
+      <button class="btn" data-a4="440">440</button>
+      <button class="btn" data-a4="442">442</button>
+      <button class="btn" data-a4="443">443</button>
+    </div>
+    <div class="row">
+      <label>マイク感度 <input type="range" id="sens" min="1" max="100" value="50"></label>
+      <label>判定の厳しさ <select id="strict"><option value="3">±3 cent（プロ）</option><option value="5" selected>±5 cent（標準）</option><option value="10">±10 cent（やさしい）</option></select></label>
+      <label><input type="checkbox" id="showSpec" checked> スペクトル表示</label>
+      <label><input type="checkbox" id="showStrobe" checked> ストロボ表示</label>
+      <label><input type="checkbox" id="showHist" checked> ずれ履歴表示</label>
+      <label><input type="checkbox" id="showLevel" checked> 入力レベル表示</label>
+      <label><input type="checkbox" id="showSolfege" checked> ドレミ表示</label>
+    </div>
+    <div class="row"><span style="color:var(--mut);font-size:13px">設定はこの端末に保存されます。マイク音声は記録・送信されません。</span></div>
+  </details>
+
+  <details>
+    <summary>🎯 キャリブレーション（ずれ補正・手動調整）　<span id="calSummary">現在 +0.0 cent</span></summary>
+    <div class="row"><span class="noteTxt">表示がいつも少しずれる時に、検出結果へ補正値（cent）を足して合わせます。プラスの補正で表示は高く、マイナスの補正で表示は低くなります。楽器自体の基準を442Hzなどに変えたい場合は、「⚙ 設定」の基準ピッチA4を使ってください（こちらは表示のずれ直し専用です）。</span></div>
+    <div class="row">
+      <label><input type="checkbox" id="calOn" checked> 補正を使う</label>
+      <label>補正値 <input type="range" id="calRange" min="-100" max="100" step="0.1" value="0" style="width:200px;max-width:55vw"></label>
+      <label><input type="number" id="calNum" min="-100" max="100" step="0.1" value="0" style="width:92px"> cent</label>
+    </div>
+    <div class="row">
+      <span class="noteTxt">手動調整：</span>
+      <button class="btn calStep" data-cal-step="-10">-10</button>
+      <button class="btn calStep" data-cal-step="-1">-1</button>
+      <button class="btn calStep" data-cal-step="-0.1">-0.1</button>
+      <button class="btn calStep" data-cal-step="0.1">+0.1</button>
+      <button class="btn calStep" data-cal-step="1">+1</button>
+      <button class="btn calStep" data-cal-step="10">+10</button>
+      <button class="btn" id="calReset">補正を0に戻す</button>
+    </div>
+    <div class="row">
+      <label>分かっている周波数 <input type="number" id="calKnown" value="440" min="20" max="10000" step="0.1" style="width:100px"> Hz</label>
+      <button class="btn" id="calAutoFreq">この周波数に合わせて自動補正</button>
+      <button class="btn" id="calAutoZero">今のずれを0にする</button>
+      <span id="calMsg"></span>
+    </div>
+    <div class="row"><span class="noteTxt">自動補正の手順：正しいと分かっている音（音叉・基準音など）を鳴らして検出させ、その周波数を入力して「この周波数に合わせて自動補正」を押してください。例：442Hzの音が「+7.9 cent」と出る場合、補正は約-7.9 centになり、440.0Hzと表示されます。「今のずれを0にする」は、今鳴っている音を正しい音として針を中央に合わせます。補正値はこの端末に保存されます。</span></div>
+  </details>
+
+  <details>
+    <summary>🥁 メトロノーム</summary>
+    <div class="row">
+      <button class="btn primary" id="metroBtn">▶ 開始</button>
+      <label>テンポ <input type="number" id="bpm" value="120" min="30" max="300" style="width:80px"> BPM</label>
+      <input type="range" id="bpmRange" min="30" max="300" value="120">
+      <label>拍子 <select id="beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label>
+      <button class="btn" id="tapBtn">タップでテンポ</button>
+      <span class="big" id="beatDots">○ ○ ○ ○</span>
+    </div>
+  </details>
+</main>
+<footer><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> ／ 完全オフラインで動作します</footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const SOLFEGE=["ド","ド#","レ","レ#","ミ","ファ","ファ#","ソ","ソ#","ラ","ラ#","シ"];
+/* ---- 楽器カタログ：区分 → 楽器 → 種類・調律 ---- */
+function diatonic(rootMidi,count){const steps=[0,2,4,5,7,9,11];const out=[];for(let i=0;i<count;i++)out.push(rootMidi+steps[i%7]+12*Math.floor(i/7));return out}
+function diatonicC(fromMidi,count){const pcs=[0,2,4,5,7,9,11];const out=[];for(let m=fromMidi;out.length<count;m++)if(pcs.includes(m%12))out.push(m);return out}
+function chromatic(fromMidi,toMidi){const out=[];for(let m=fromMidi;m<=toMidi;m++)out.push(m);return out}
+const KALIMBA_TYPES=[
+ ["17キー（C調）",diatonic(60,17),"C4〜E6"],
+ ["21キー（C調・低音拡張）",diatonicC(53,21),"F3〜E6"],
+ ["34キー（クロマチック・2段）",chromatic(60,89),"C4〜F6の半音"],
+ ["41キー（クロマチック・3段）",chromatic(53,89),"F3〜F6の半音"],
+ ["42キー（クロマチック）",chromatic(53,90),"F3〜F#6の半音"],
+ ["17キー（B調）",diatonic(59,17),"B3〜D#6"],
+ ["17キー（G調）",diatonic(55,17),"G3〜B5"],
+ ["15キー（C調）",diatonic(60,15),"C4〜C6"],
+ ["10キー（C調）",diatonic(60,10),"C4〜E5"],
+ ["8キー（C調）",diatonic(72,8),"C5〜C6"]
+];
+function P(str){return str.split(" ").map(t=>{const i=t.indexOf(":");return[t.slice(0,i),t.slice(i+1)]})}
+function RG(a,b){return chromatic(noteToMidi(a),noteToMidi(b)).map(m=>[SOLFEGE[m%12],midiName(m)])}
+function V(n,notes,info){return{n:n,notes:notes,info:info||""}}
+function I(n,variants,info){return{n:n,v:variants,info:info||""}}
+function pianoVariants(){return[
+ V("88鍵（A0〜C8）",RG("A0","C8")),V("76鍵（E1〜G7）",RG("E1","G7")),
+ V("61鍵（C2〜C7）",RG("C2","C7")),V("49鍵（C2〜C6）",RG("C2","C6")),
+ V("37鍵（C3〜C6）",RG("C3","C6")),V("32鍵（F3〜C6）",RG("F3","C6"))]}
+const CATALOG=[
+{n:"弦楽器（はじく・弾く）",items:[
+ I("ギター",[V("レギュラー",P("6弦:E2 5弦:A2 4弦:D3 3弦:G3 2弦:B3 1弦:E4")),
+  V("半音下げ",P("6弦:D#2 5弦:G#2 4弦:C#3 3弦:F#3 2弦:A#3 1弦:D#4")),
+  V("1音下げ",P("6弦:D2 5弦:G2 4弦:C3 3弦:F3 2弦:A3 1弦:D4")),
+  V("ドロップD",P("6弦:D2 5弦:A2 4弦:D3 3弦:G3 2弦:B3 1弦:E4")),
+  V("ドロップC#",P("6弦:C#2 5弦:G#2 4弦:C#3 3弦:F#3 2弦:A#3 1弦:D#4")),
+  V("オープンG",P("6弦:D2 5弦:G2 4弦:D3 3弦:G3 2弦:B3 1弦:D4")),
+  V("オープンD",P("6弦:D2 5弦:A2 4弦:D3 3弦:F#3 2弦:A3 1弦:D4")),
+  V("DADGAD",P("6弦:D2 5弦:A2 4弦:D3 3弦:G3 2弦:A3 1弦:D4")),
+  V("7弦",P("7弦:B1 6弦:E2 5弦:A2 4弦:D3 3弦:G3 2弦:B3 1弦:E4")),
+  V("12弦",P("6弦:E2 6弦複:E3 5弦:A2 5弦複:A3 4弦:D3 4弦複:D4 3弦:G3 3弦複:G4 2弦:B3 2弦複:B3 1弦:E4 1弦複:E4"))]),
+ I("エレキベース",[V("4弦",P("4弦:E1 3弦:A1 2弦:D2 1弦:G2")),
+  V("5弦",P("5弦:B0 4弦:E1 3弦:A1 2弦:D2 1弦:G2")),
+  V("6弦",P("6弦:B0 5弦:E1 4弦:A1 3弦:D2 2弦:G2 1弦:C3")),
+  V("ドロップD",P("4弦:D1 3弦:A1 2弦:D2 1弦:G2"))]),
+ I("ウクレレ",[V("ソプラノ／コンサート／テナー",P("4弦:G4 3弦:C4 2弦:E4 1弦:A4")),
+  V("ローG",P("4弦:G3 3弦:C4 2弦:E4 1弦:A4")),
+  V("バリトン",P("4弦:D3 3弦:G3 2弦:B3 1弦:E4"))]),
+ I("マンドリン",[V("レギュラー",P("4弦:G3 3弦:D4 2弦:A4 1弦:E5"))]),
+ I("マンドラ",[V("レギュラー",P("4弦:C3 3弦:G3 2弦:D4 1弦:A4"))]),
+ I("バンジョー",[V("オープンG",P("5弦:G4 4弦:D3 3弦:G3 2弦:B3 1弦:D4")),
+  V("ダブルC",P("5弦:G4 4弦:C3 3弦:G3 2弦:C4 1弦:D4"))]),
+ I("ドブロ／レゾネーター",[V("オープンG",P("6弦:G2 5弦:B2 4弦:D3 3弦:G3 2弦:B3 1弦:D4"))]),
+ I("ラップスチール",[V("C6",P("6弦:C3 5弦:E3 4弦:G3 3弦:A3 2弦:C4 1弦:E4"))]),
+ I("ハープ",[V("グランドハープ（音域）",RG("C1","G7"),"弦は全音階。ボタンは音域の半音すべて"),
+  V("レバーハープ（音域）",RG("C3","C7"))]),
+ I("三味線",[V("本調子（例）",P("3の糸:C4 2の糸:F4 1の糸:C5"),"相対調律のため一例"),
+  V("二上り（例）",P("3の糸:C4 2の糸:G4 1の糸:C5")),
+  V("三下り（例）",P("3の糸:C4 2の糸:F4 1の糸:A#4"))]),
+ I("三線",[V("本調子（例）",P("男弦:C4 中弦:F4 女弦:C5"),"相対調律のため一例"),
+  V("二揚げ（例）",P("男弦:C4 中弦:G4 女弦:C5")),
+  V("三下げ（例）",P("男弦:C4 中弦:F4 女弦:A#4"))]),
+ I("箏",[V("平調子（例）",P("一:D3 二:G3 三:A3 四:A#3 五:D4 六:D#4 七:G4 八:A4 九:A#4 十:D5 斗:D#5 為:G5 巾:A5"),"代表的な調弦の一例")]),
+ I("琵琶",[V("四弦（例）",P("4弦:A2 3弦:E3 2弦:A3 1弦:B3"),"代表例。流派で異なります")]),
+ I("大正琴",[V("音域",RG("C4","C6"))]),
+ I("オートハープ",[V("音域",RG("F3","C6"))])
+]},
+{n:"弦楽器（弓で弾く）",items:[
+ I("バイオリン",[V("レギュラー",P("4弦:G3 3弦:D4 2弦:A4 1弦:E5"))]),
+ I("ビオラ",[V("レギュラー",P("4弦:C3 3弦:G3 2弦:D4 1弦:A4"))]),
+ I("チェロ",[V("レギュラー",P("4弦:C2 3弦:G2 2弦:D3 1弦:A3"))]),
+ I("コントラバス",[V("オーケストラ調弦",P("4弦:E1 3弦:A1 2弦:D2 1弦:G2")),
+  V("ソロ調弦",P("4弦:F#1 3弦:B1 2弦:E2 1弦:A2")),
+  V("5弦",P("5弦:B0 4弦:E1 3弦:A1 2弦:D2 1弦:G2"))]),
+ I("ヴィオラ・ダ・ガンバ",[V("6弦",P("6弦:D2 5弦:G2 4弦:C3 3弦:E3 2弦:A3 1弦:D4"))]),
+ I("二胡",[V("レギュラー",P("内弦:D4 外弦:A4"))])
+]},
+{n:"鍵盤楽器",items:[
+ I("ピアノ",pianoVariants(),"鍵盤の音をそのまま目標にできます"),
+ I("電子ピアノ／キーボード",pianoVariants()),
+ I("オルガン",[V("61鍵（C2〜C7）",RG("C2","C7")),V("49鍵（C2〜C6）",RG("C2","C6"))]),
+ I("チェンバロ",[V("音域（F1〜F6）",RG("F1","F6")),V("61鍵（C2〜C7）",RG("C2","C7"))]),
+ I("アコーディオン",[V("41鍵（F3〜A6）",RG("F3","A6")),V("34鍵（G3〜E6）",RG("G3","E6")),V("25鍵（C4〜C6）",RG("C4","C6"))]),
+ I("鍵盤ハーモニカ",[V("32鍵（F3〜C6）",RG("F3","C6")),V("37鍵（F3〜F6）",RG("F3","F6"))]),
+ I("シンセサイザー",[V("61鍵（C2〜C7）",RG("C2","C7")),V("49鍵（C2〜C6）",RG("C2","C6")),V("37鍵（C3〜C6）",RG("C3","C6")),V("25鍵（C3〜C5）",RG("C3","C5"))])
+]},
+{n:"管楽器（木管）",items:[
+ I("フルート",[V("音域（C4〜C7）",RG("C4","C7")),V("H足部管（B3〜C7）",RG("B3","C7"))]),
+ I("ピッコロ",[V("音域・実音（D5〜C8）",RG("D5","C8"),"実音で表示")]),
+ I("オーボエ",[V("音域（A#3〜A6）",RG("A#3","A6"))]),
+ I("イングリッシュホルン",[V("音域・実音（E3〜C6）",RG("E3","C6"),"F管・実音で表示")]),
+ I("クラリネット",[V("B♭管・実音（D3〜C6）",RG("D3","C6"),"実音で表示。楽譜のドは実音A#"),
+  V("A管・実音（C#3〜B5）",RG("C#3","B5"),"実音で表示")]),
+ I("バスクラリネット",[V("B♭管・実音（C#2〜C5）",RG("C#2","C5"),"実音で表示")]),
+ I("サクソフォーン",[V("ソプラノ B♭・実音",RG("A#2","E5"),"実音で表示"),
+  V("アルト E♭・実音",RG("C#3","A5"),"実音で表示。楽譜のドは実音D#"),
+  V("テナー B♭・実音",RG("A#2","E5"),"実音で表示"),
+  V("バリトン E♭・実音",RG("C#2","A4"),"実音で表示")]),
+ I("ファゴット",[V("音域（A#1〜E5）",RG("A#1","E5"))]),
+ I("リコーダー",[V("ソプラノ（C5〜）",RG("C5","C7")),V("アルト（F4〜）",RG("F4","F6")),
+  V("テナー（C4〜）",RG("C4","C6")),V("バス（F3〜）",RG("F3","F5"))]),
+ I("篠笛",[V("8本調子（例）",RG("D5","D7"),"調子で音高が変わります")]),
+ I("尺八",[V("1尺8寸（D管）",RG("D4","D6")),V("1尺6寸（E管）",RG("E4","E6"))]),
+ I("オカリナ",[V("C管（A4〜F6）",RG("A4","F6")),V("F管（D5〜A#6）",RG("D5","A#6"))]),
+ I("ハーモニカ",[V("10ホール C調",P("1:C4 2:E4 3:G4 4:C5 5:E5 6:G5 7:C6 8:E6 9:G6 10:C7")),
+  V("クロマチック12穴（C4〜D7）",RG("C4","D7"))])
+]},
+{n:"管楽器（金管）",items:[
+ I("トランペット",[V("B♭管・実音（E3〜A#5）",RG("E3","A#5"),"実音で表示。楽譜のドは実音A#"),
+  V("C管・実音（F#3〜C6）",RG("F#3","C6"),"実音で表示")]),
+ I("コルネット",[V("B♭管・実音",RG("E3","A#5"),"実音で表示")]),
+ I("フリューゲルホルン",[V("B♭管・実音",RG("E3","A#5"),"実音で表示")]),
+ I("ホルン",[V("F管・実音（F2〜C6）",RG("F2","C6"),"実音で表示。楽譜のドは実音F")]),
+ I("トロンボーン",[V("音域（A#1〜F5）",RG("A#1","F5")),V("バストロンボーン",RG("F1","D5"))]),
+ I("ユーフォニアム",[V("音域・実音（A#1〜A#4）",RG("A#1","A#4"),"実音で表示")]),
+ I("チューバ",[V("音域・実音（D1〜F4）",RG("D1","F4"),"実音で表示")]),
+ I("テナーホーン／バリトン",[V("E♭管・実音",RG("A2","D#5"),"実音で表示")])
+]},
+{n:"打楽器・体鳴楽器",items:[
+ I("カリンバ",KALIMBA_TYPES.map(t=>V(t[0],t[1].map(m=>[SOLFEGE[m%12],midiName(m)]),t[2]+"（"+t[1].length+"音）")),"機種によりキーの配列は異なります"),
+ I("マリンバ",[V("5オクターブ（C2〜C7）",RG("C2","C7")),V("4.3オクターブ（A2〜C7）",RG("A2","C7")),V("4オクターブ（C3〜C7）",RG("C3","C7"))]),
+ I("シロフォン／木琴",[V("音域（F4〜C8）",RG("F4","C8"))]),
+ I("グロッケンシュピール／鉄琴",[V("音域・実音（G5〜C8）",RG("G5","C8"),"実音で表示")]),
+ I("ビブラフォン",[V("音域（F3〜F6）",RG("F3","F6"))]),
+ I("チューブラーベル",[V("音域（C4〜G5）",RG("C4","G5"))]),
+ I("ティンパニ",[V("32インチ（D2〜A2）",RG("D2","A2")),V("29インチ（F2〜C3）",RG("F2","C3")),
+  V("26インチ（A#2〜F3）",RG("A#2","F3")),V("23インチ（D3〜A3）",RG("D3","A3"))]),
+ I("スチールパン",[V("テナー（C4〜E6）",RG("C4","E6"))]),
+ I("ハンドベル",[V("音域（C4〜C7）",RG("C4","C7"))]),
+ I("トーンチャイム",[V("音域（C4〜C7）",RG("C4","C7"))]),
+ I("ドラムセット（タム）",[V("目安の音",P("10:A3 12:G3 14:F3 16:D3"),"好みで変える目安です")]),
+ I("スネアドラム",[V("目安の音",P("打面:G3 裏面:A3"),"好みで変える目安です")]),
+ I("和太鼓",[V("クロマチックで確認",RG("C3","C5"),"音程は不定です。目安として")])
+]},
+{n:"声楽",items:[
+ I("ソプラノ",[V("音域（C4〜C6）",RG("C4","C6"))]),
+ I("メゾソプラノ",[V("音域（A3〜A5）",RG("A3","A5"))]),
+ I("アルト",[V("音域（F3〜F5）",RG("F3","F5"))]),
+ I("テノール",[V("音域（C3〜C5）",RG("C3","C5"))]),
+ I("バリトン",[V("音域（A2〜A4）",RG("A2","A4"))]),
+ I("バス",[V("音域（F2〜F4）",RG("F2","F4"))]),
+ I("合唱（全音域）",[V("音域（F2〜C6）",RG("F2","C6"))])
+]},
+{n:"その他・クロマチック",items:[
+ I("クロマチック",[V("オクターブ4（C4〜B4）",RG("C4","B4")),V("オクターブ2（C2〜B2）",RG("C2","B2")),
+  V("オクターブ3（C3〜B3）",RG("C3","B3")),V("オクターブ5（C5〜B5）",RG("C5","B5")),V("オクターブ6（C6〜B6）",RG("C6","B6"))],"全ての半音を判定します"),
+ I("音叉",[V("A4",P("基準:A4")),V("C4",P("基準:C4"))]),
+ I("ピッチパイプ",[V("C4〜C5",RG("C4","C5"))])
+]}
+];
+let catIdx=0, instIdx=0, varIdx=0, kalimbaType=0;
+function curInst(){return CATALOG[catIdx].items[instIdx]}
+function curVar(){return curInst().v[varIdx]}
+let targetMidi=null;
+let actx=null, analyser=null, micStream=null, micSrc=null, demoOsc=null, demoGain=null, refOsc=null, refGain=null;
+let running=false, rafId=0, smoothFreq=0, rawSmoothFreq=0, lastConf=0, hist=[], strobePhase=0, lastT=0;
+const settings=JSON.parse((localStorage.getItem("chouritsu-shokunin")||localStorage.getItem("oto-tuner"))||"{}");
+if(settings.a4)$("a4").value=settings.a4;
+if(settings.sens)$("sens").value=settings.sens;
+if(settings.strict)$("strict").value=settings.strict;
+$("themeSel").value=settings.theme==="dark"?"dark":"light";
+if(settings.fontSize)$("fontSize").value=settings.fontSize;
+const DESIGNS=["circular","original","bar","vertical","digital","keys","strobemain","target","trace","minimal","stage","vu"];
+const DESIGN_NAMES={circular:"◎ 円形メーター",original:"◐ 元のデザイン",bar:"▬ 横バー",vertical:"▮ 縦バー",digital:"🔢 デジタル",keys:"🎹 鍵盤",strobemain:"▦ ストロボ中心",target:"🎯 的",trace:"〰 軌跡",minimal:"▫ 最小",stage:"🔊 ステージ",vu:"🧭 四角メーター"};
+const DESIGN_LBL={circular:"円形メーター",original:"針メーター",bar:"横バー・LEDラダー",vertical:"縦バー",digital:"デジタル大表示",keys:"鍵盤（音の位置）",strobemain:"ストロボ（合うと止まります）",target:"的（中央に寄せてください）",trace:"軌跡（ずれの動き）",minimal:"横バー（最小表示）",stage:"横バー（大画面）",vu:"四角いアナログメーター"};
+$("designSel").value=DESIGNS.includes(settings.design)?settings.design:"circular";
+if(settings.cal!==undefined){const _cv=Math.max(-100,Math.min(100,parseFloat(settings.cal)||0));$("calNum").value=_cv;$("calRange").value=_cv}
+if(settings.calOn!==undefined)$("calOn").checked=!!settings.calOn;
+if(settings.kalimbaType!==undefined)kalimbaType=Math.min(KALIMBA_TYPES.length-1,Math.max(0,parseInt(settings.kalimbaType)||0));
+if(settings.cat){const ci=CATALOG.findIndex(c=>c.n===settings.cat);if(ci>=0)catIdx=ci}
+if(settings.inst){const ii=CATALOG[catIdx].items.findIndex(i=>i.n===settings.inst);if(ii>=0)instIdx=ii}
+if(settings.variant){const vi=curInst().v.findIndex(v=>v.n===settings.variant);if(vi>=0)varIdx=vi}
+if(curInst().n==="カリンバ")varIdx=kalimbaType;
+["showSpec","showStrobe","showHist","showLevel","showSolfege"].forEach(id=>{if(settings[id]!==undefined)$(id).checked=!!settings[id]});
+let lastCents=null, lastLevel=0, lastMidi=null;
+function saveSettings(){localStorage.setItem("chouritsu-shokunin",JSON.stringify({a4:$("a4").value,sens:$("sens").value,strict:$("strict").value,theme:$("themeSel").value,fontSize:$("fontSize").value,design:$("designSel").value,showSpec:$("showSpec").checked,showStrobe:$("showStrobe").checked,showHist:$("showHist").checked,showLevel:$("showLevel").checked,showSolfege:$("showSolfege").checked,cal:parseFloat($("calNum").value)||0,calOn:$("calOn").checked,kalimbaType:kalimbaType,cat:CATALOG[catIdx].n,inst:curInst().n,variant:curVar().n}))}
+/* ---- キャリブレーション（ずれ補正・手動調整） ---- */
+function calValue(){const v=parseFloat($("calNum").value);return isNaN(v)?0:Math.max(-100,Math.min(100,v))}
+function calCents(){return $("calOn").checked?calValue():0}
+function applyCal(freq){return freq*Math.pow(2,calCents()/1200)}
+function fmtCal(v){return (v>=0?"+":"")+v.toFixed(1)+" cent"}
+function syncCalUI(){
+  const v=calValue();
+  $("calSummary").textContent="現在 "+fmtCal(v)+($("calOn").checked?"":"（OFF）");
+  $("kvCal").textContent=fmtCal(v)+($("calOn").checked?"":"（OFF）");
+  if(rawSmoothFreq){smoothFreq=applyCal(rawSmoothFreq);updateDisplay(smoothFreq,lastConf,0,false);
+    if($("showSpec").checked)drawSpec(smoothFreq)}
+}
+function setCal(v,msg){
+  v=Math.max(-100,Math.min(100,Math.round(v*10)/10));
+  $("calNum").value=v;$("calRange").value=v;
+  if(msg!==undefined)$("calMsg").textContent=msg;
+  saveSettings();syncCalUI();
+}
+$("calRange").addEventListener("input",()=>{$("calNum").value=$("calRange").value;$("calMsg").textContent="";saveSettings();syncCalUI()});
+$("calNum").addEventListener("input",()=>{const v=parseFloat($("calNum").value);
+  if(!isNaN(v)){$("calRange").value=Math.max(-100,Math.min(100,v));$("calMsg").textContent="";saveSettings();syncCalUI()}});
+$("calNum").addEventListener("change",()=>setCal(calValue()));
+$("calOn").addEventListener("change",()=>{saveSettings();syncCalUI()});
+document.querySelectorAll("[data-cal-step]").forEach(b=>b.onclick=()=>{
+  $("calOn").checked=true;setCal(calValue()+parseFloat(b.dataset.calStep));
+  $("calMsg").textContent="補正値 "+fmtCal(calValue())+" にしました"});
+$("calReset").onclick=()=>setCal(0,"補正を0に戻しました");
+$("calAutoFreq").onclick=()=>{
+  if(!rawSmoothFreq){$("calMsg").textContent="先にマイク開始かデモ音で音を検出してください";return}
+  const known=parseFloat($("calKnown").value);
+  if(!known||known<=0){$("calMsg").textContent="分かっている周波数を入力してください";return}
+  $("calOn").checked=true;
+  setCal(1200*Math.log2(known/rawSmoothFreq));
+  $("calMsg").textContent="検出 "+rawSmoothFreq.toFixed(1)+" Hz を "+known+" Hz に合わせ、補正値 "+fmtCal(calValue())+" にしました";
+};
+$("calAutoZero").onclick=()=>{
+  if(!rawSmoothFreq){$("calMsg").textContent="先にマイク開始かデモ音で音を検出してください";return}
+  const midi=targetMidi!==null?targetMidi:Math.round(69+12*Math.log2(applyCal(rawSmoothFreq)/a4()));
+  $("calOn").checked=true;
+  setCal(1200*Math.log2(midiToFreq(midi)/rawSmoothFreq));
+  $("calMsg").textContent="今の音（"+midiName(midi)+"）を正しい音として、補正値 "+fmtCal(calValue())+" にしました";
+};
+function applySettings(){
+  const light=$("themeSel").value==="light";
+  document.body.classList.toggle("light",light);
+  document.body.classList.toggle("large",$("fontSize").value==="large");
+  const dv=$("designSel").value;
+  DESIGNS.forEach(d=>document.body.classList.toggle("design-"+d,d===dv));
+  document.body.classList.toggle("design-alt",dv!=="circular");
+  $("designBtn").textContent="🎨 デザイン："+DESIGN_NAMES[dv];
+  $("gaugeLbl").textContent=DESIGN_LBL[dv]+"（-50 〜 +50 cent）";
+  $("themeBtn").textContent=light?"🌙 ダーク":"☀ ライト";
+  $("themeBtn").setAttribute("aria-pressed",light?"true":"false");
+  $("specCard").style.display=$("showSpec").checked?"":"none";
+  $("strobeLbl").style.display=$("strobe").style.display=$("showStrobe").checked?"":"none";
+  $("histLbl").style.display=$("hist").style.display=$("showHist").checked?"":"none";
+  $("levelLbl").style.display=$("levelWrap").style.display=$("showLevel").checked?"":"none";
+  $("solfege").style.display=$("showSolfege").checked?"":"none";
+  drawGauge(lastCents);drawHist();drawSpec(smoothFreq||null);drawStrobe(strobePhase,!!smoothFreq);
+}
+["a4","sens","strict"].forEach(id=>$(id).addEventListener("change",()=>{saveSettings();buildStrings()}));
+["themeSel","fontSize","designSel","showSpec","showStrobe","showHist","showLevel","showSolfege"].forEach(id=>$(id).addEventListener("change",()=>{saveSettings();applySettings()}));
+$("designSel").addEventListener("change",()=>requestAnimationFrame(fitCanvases));
+$("designBtn").onclick=()=>{const i=DESIGNS.indexOf($("designSel").value);$("designSel").value=DESIGNS[(i+1)%DESIGNS.length];saveSettings();applySettings();requestAnimationFrame(fitCanvases)};
+$("themeBtn").onclick=()=>{$("themeSel").value=$("themeSel").value==="light"?"dark":"light";saveSettings();applySettings()};
+$("resetSettings").onclick=()=>{
+  $("a4").value=440;$("sens").value=50;$("strict").value=5;$("themeSel").value="light";$("fontSize").value="standard";$("designSel").value="circular";
+  ["showSpec","showStrobe","showHist","showLevel","showSolfege"].forEach(id=>$(id).checked=true);
+  $("calNum").value=0;$("calRange").value=0;$("calOn").checked=true;$("calMsg").textContent="";
+  saveSettings();buildStrings();applySettings();syncCalUI();requestAnimationFrame(fitCanvases);
+  $("status").textContent="設定を初期値に戻しました";
+};
+document.querySelectorAll("[data-a4]").forEach(b=>b.onclick=()=>{$("a4").value=b.dataset.a4;saveSettings();buildStrings()});
+
+function a4(){return parseFloat($("a4").value)||440}
+function noteToMidi(n){const m=n.match(/^([A-G]#?)(\d)$/);return NOTE_NAMES.indexOf(m[1])+(parseInt(m[2])+1)*12}
+function midiToFreq(m){return a4()*Math.pow(2,(m-69)/12)}
+function midiName(m){return NOTE_NAMES[m%12]+(Math.floor(m/12)-1)}
+
+function fillSelect(sel,items,idx){
+  sel.innerHTML="";
+  items.forEach((name,i)=>{const o=document.createElement("option");o.value=i;o.textContent=name;sel.appendChild(o)});
+  sel.value=idx;
+}
+function buildPicker(){
+  fillSelect($("catSel"),CATALOG.map(c=>c.n),catIdx);
+  fillSelect($("instSel"),CATALOG[catIdx].items.map(i=>i.n),instIdx);
+  fillSelect($("varSel"),curInst().v.map(v=>v.n),varIdx);
+}
+$("catSel").onchange=()=>{catIdx=parseInt($("catSel").value);instIdx=0;varIdx=0;targetMidi=null;saveSettings();buildPicker();buildStrings()};
+$("instSel").onchange=()=>{instIdx=parseInt($("instSel").value);varIdx=curInst().n==="カリンバ"?kalimbaType:0;targetMidi=null;saveSettings();buildPicker();buildStrings()};
+$("varSel").onchange=()=>{varIdx=parseInt($("varSel").value);if(curInst().n==="カリンバ")kalimbaType=varIdx;targetMidi=null;saveSettings();buildStrings()};
+function buildStrings(){
+  const box=$("strings");box.innerHTML="";
+  const list=curVar().notes;
+  box.classList.toggle("compact",list.length>12);
+  box.classList.toggle("scroll",list.length>36);
+  const info=[curInst().info,curVar().info].filter(Boolean).join("／");
+  $("instInfo").textContent=CATALOG[catIdx].n+" ＞ "+curInst().n+" ＞ "+curVar().n+"（"+list.length+"音）"+(info?"　"+info:"");
+  list.forEach(([label,note])=>{
+    const midi=noteToMidi(note);
+    const b=document.createElement("button");b.dataset.midi=midi;
+    b.innerHTML=note+"<small>"+(label?label+" ":"")+midiToFreq(midi).toFixed(1)+" Hz</small>";
+    if(midi===targetMidi)b.classList.add("on");
+    b.onclick=()=>{targetMidi=(targetMidi===midi?null:midi);buildStrings();if(targetMidi!==null)playRef(midiToFreq(midi));else stopRef()};
+    box.appendChild(b);
+  });
+}
+buildPicker();buildStrings();
+
+function ensureCtx(){
+  if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+    analyser=actx.createAnalyser();analyser.fftSize=8192;analyser.smoothingTimeConstant=0.55;}
+  if(actx.state==="suspended")actx.resume();
+}
+async function startMic(){
+  ensureCtx();
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){$("status").textContent="マイクを使えませんでした。ブラウザのマイク許可を確認してください。";return}
+  stopDemo();
+  micSrc=actx.createMediaStreamSource(micStream);micSrc.connect(analyser);
+  running=true;$("micBtn").textContent="⏹ マイク停止";$("micBtn").classList.add("stop");
+  $("status").textContent="聞き取り中… 楽器の音を出してください";
+  loop();
+}
+function stopMic(){
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  micStream=null;if(micSrc)micSrc.disconnect();micSrc=null;
+  if(!demoOsc){running=false;cancelAnimationFrame(rafId);resetDisplay()}
+  $("micBtn").textContent="🎤 マイク開始";$("micBtn").classList.remove("stop");
+  $("status").textContent="マイクを止めました";
+}
+$("micBtn").onclick=()=>micStream?stopMic():startMic();
+
+function startDemo(){
+  ensureCtx();if(micStream)stopMic();
+  stopDemo();
+  demoOsc=actx.createOscillator();demoGain=actx.createGain();
+  demoOsc.type="sawtooth";demoOsc.frequency.value=parseFloat($("demoFreq").value)||442;
+  const lp=actx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3000;
+  demoGain.gain.value=0.12;
+  demoOsc.connect(lp);lp.connect(demoGain);demoGain.connect(analyser);demoGain.connect(actx.destination);
+  demoOsc.start();running=true;
+  $("demoBtn").textContent="⏹ デモ音を止める";
+  $("status").textContent="デモ音を検出中（"+demoOsc.frequency.value+" Hz）";
+  loop();
+}
+function stopDemo(){
+  if(demoOsc){try{demoOsc.stop()}catch(e){}demoOsc.disconnect();demoOsc=null}
+  $("demoBtn").textContent="▶ デモ音で試す";
+  if(!micStream&&running){running=false;cancelAnimationFrame(rafId);resetDisplay()}
+}
+$("demoBtn").onclick=()=>demoOsc?stopDemo():startDemo();
+$("demoFreq").addEventListener("change",()=>{if(demoOsc){demoOsc.frequency.value=parseFloat($("demoFreq").value)||442;$("status").textContent="デモ音を検出中（"+demoOsc.frequency.value+" Hz）"}});
+
+function playRef(freq){
+  ensureCtx();stopRef();
+  refOsc=actx.createOscillator();refGain=actx.createGain();
+  refOsc.type=$("refWave").value;refOsc.frequency.value=freq;
+  refGain.gain.setValueAtTime(0,actx.currentTime);
+  refGain.gain.linearRampToValueAtTime(($("refVol").value/100)*0.25,actx.currentTime+0.05);
+  refOsc.connect(refGain);refGain.connect(actx.destination);refOsc.start();
+}
+function stopRef(){if(refOsc){try{refOsc.stop()}catch(e){}refOsc.disconnect();refOsc=null}}
+$("refStop").onclick=()=>{stopRef();targetMidi=null;buildStrings()};
+
+/* ---- YIN pitch detection ---- */
+function yin(buf,sampleRate){
+  const N=buf.length, half=N>>1;
+  let rms=0;for(let i=0;i<N;i++)rms+=buf[i]*buf[i];
+  rms=Math.sqrt(rms/N);
+  const threshold=0.0015*(100/parseFloat($("sens").value));
+  if(rms<threshold)return null;
+  const d=new Float32Array(half);
+  for(let tau=1;tau<half;tau++){let s=0;for(let i=0;i<half;i++){const diff=buf[i]-buf[i+tau];s+=diff*diff}d[tau]=s}
+  const cmnd=new Float32Array(half);cmnd[0]=1;let run=0;
+  for(let tau=1;tau<half;tau++){run+=d[tau];cmnd[tau]=run>0?d[tau]*tau/run:1}
+  const minTau=Math.floor(sampleRate/5000), maxTau=Math.min(half-2,Math.ceil(sampleRate/25));
+  let tau=-1;
+  for(let t=minTau;t<maxTau;t++){
+    if(cmnd[t]<0.12){while(t+1<maxTau&&cmnd[t+1]<cmnd[t])t++;tau=t;break}
+  }
+  if(tau<0){
+    let best=1e9;for(let t=minTau;t<maxTau;t++)if(cmnd[t]<best){best=cmnd[t];tau=t}
+    if(best>0.35)return null;
+  }
+  let shift=0;
+  if(tau>0&&tau<half-1){const a=cmnd[tau-1],b=cmnd[tau],c=cmnd[tau+1],den=a-2*b+c;if(den!==0)shift=0.5*(a-c)/den}
+  const freq=sampleRate/(tau+shift);
+  return {freq,conf:Math.max(0,Math.min(1,1-cmnd[tau])),rms};
+}
+const recent=[];
+function median(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
+
+function resetDisplay(){
+  lastCents=null;lastLevel=0;lastMidi=null;
+  $("note").textContent="--";$("note").className="";$("solfege").textContent="音を出してください";
+  $("freq").textContent="----.- Hz";$("cents").textContent="ずれ ---- cent";
+  $("level").style.width="0%";smoothFreq=0;rawSmoothFreq=0;recent.length=0;
+  ["kvNote","kvTarget","kvFreq","kvCents","kvJudge","kvConf","kvRawFreq"].forEach(id=>$(id).textContent="--");
+  syncCalUI();
+  drawGauge(null);drawHist();drawSpec(null);drawStrobe(0,false);
+}
+function loop(ts){
+  if(!running)return;
+  rafId=requestAnimationFrame(loop);
+  const buf=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  const r=yin(buf,actx.sampleRate);
+  const dt=lastT?Math.min(0.1,(ts-lastT)/1000):0.016;lastT=ts;
+  if(r){
+    lastLevel=Math.min(1,r.rms*4);
+    $("level").style.width=(lastLevel*100)+"%";
+    recent.push(r.freq);if(recent.length>5)recent.shift();
+    const f=median(recent);
+    rawSmoothFreq=rawSmoothFreq?rawSmoothFreq*0.55+f*0.45:f;
+    smoothFreq=applyCal(rawSmoothFreq);
+    lastConf=r.conf;
+    updateDisplay(smoothFreq,r.conf,dt);
+  }else{
+    lastLevel=0;$("level").style.width="0%";
+    if(smoothFreq){smoothFreq=0;rawSmoothFreq=0;recent.length=0;$("status").textContent=micStream?"聞き取り中… 楽器の音を出してください":"デモ音を検出中"}
+    drawGauge(null);drawStrobe(0,false);
+  }
+  if($("showSpec").checked)drawSpec(r?smoothFreq:null);
+}
+function updateDisplay(freq,conf,dt,record=true){
+  const midiFloat=69+12*Math.log2(freq/a4());
+  let midi=Math.round(midiFloat);
+  if(targetMidi!==null)midi=targetMidi;
+  const target=midiToFreq(midi);
+  const cents=1200*Math.log2(freq/target);
+  lastCents=cents;lastMidi=midi;
+  const strict=parseFloat($("strict").value);
+  const name=midiName(midi);
+  $("note").textContent=name;
+  $("note").className=Math.abs(cents)<=strict?"ok":(Math.abs(cents)<=15?"near":"");
+  $("solfege").textContent=SOLFEGE[midi%12]+(Math.abs(cents)<=strict?"　✓ 合っています":cents<0?"　低めです（締める）":"　高めです（緩める）");
+  $("freq").textContent=freq.toFixed(1)+" Hz";
+  const centsDisp=Math.abs(cents)<0.05?0:cents;
+  $("cents").textContent="ずれ "+(centsDisp>=0?"+":"")+centsDisp.toFixed(1)+" cent";
+  $("kvNote").textContent=name+"（"+SOLFEGE[midi%12]+"）";
+  $("kvTarget").textContent=target.toFixed(2)+" Hz";
+  $("kvFreq").textContent=freq.toFixed(2)+" Hz";
+  $("kvCents").textContent=(centsDisp>=0?"+":"")+centsDisp.toFixed(1)+" cent";
+  $("kvJudge").textContent=Math.abs(cents)<=strict?"✓ 合っています":cents<0?"低め":"高め";
+  $("kvConf").textContent=Math.round(conf*100)+" %";
+  $("kvCal").textContent=fmtCal(calValue())+($("calOn").checked?"":"（OFF）");
+  $("kvRawFreq").textContent=rawSmoothFreq?rawSmoothFreq.toFixed(2)+" Hz":"-- Hz";
+  document.querySelectorAll("#strings button").forEach(b=>b.classList.toggle("hit",parseInt(b.dataset.midi)===midi));
+  if(record){hist.push(cents);if(hist.length>240)hist.shift()}
+  drawGauge(cents);drawHist();
+  if($("showStrobe").checked){strobePhase+=cents*dt*0.9;drawStrobe(strobePhase,true)}
+}
+function pal(){return document.body.classList.contains("light")
+  ?{tick:"#2f5f8f",label:"#24425f",ok:"#0f7b0f",near:"#9d5d00",bad:"#c42b1c",hub:"#1b1b1b",grid:"#c9d8ea",line:"#0f7b0f",hist:"#0067c0",strobeOff:"#d9e8d9",strobeBg:"#eef4fb",mark:"#b7791f",
+    face1:"#ffffff",face2:"#cfe1f4",inner1:"#ffffff",inner2:"#e6eff9",ring1:"#c9a227",ring2:"#5b8cc0",needle:"#c42b1c"}
+  :{tick:"#57c8ff",label:"#bfe3ff",ok:"#69d66f",near:"#ffb84d",bad:"#ff6b6b",hub:"#eef3ff",grid:"#22345c",line:"#69d66f",hist:"#4da3ff",strobeOff:"#33503a",strobeBg:"#0d1a2e",mark:"#ffb84d",
+    face1:"#14315e",face2:"#040a18",inner1:"#1a3d70",inner2:"#071224",ring1:"#e8c766",ring2:"#8a6d1f",needle:"#ff5a5a"}}
+function drawGaugeCircular(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  const p=pal(),cx=W/2,cy=H/2,R=Math.min(W,H)/2-Math.max(6,W*0.014);
+  const ang=v=>(-90+v*2.4)*Math.PI/180; /* -50cent=-210度 〜 +50cent=+30度 */
+  const pt=(v,r)=>[cx+Math.cos(ang(v))*r,cy+Math.sin(ang(v))*r];
+  const strict=parseFloat($("strict").value);
+  const inTune=cents!==null&&cents!==undefined&&Math.abs(cents)<=strict;
+  /* 文字盤 */
+  let g=x.createRadialGradient(cx,cy-R*0.25,R*0.1,cx,cy,R);
+  g.addColorStop(0,p.face1);g.addColorStop(1,p.face2);
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+  /* 外周リング */
+  const rg=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
+  rg.addColorStop(0,p.ring1);rg.addColorStop(.5,p.ring2);rg.addColorStop(1,p.ring1);
+  x.save();
+  if(inTune){x.shadowColor=p.ok;x.shadowBlur=R*0.07}
+  x.strokeStyle=rg;x.lineWidth=R*0.032;
+  x.beginPath();x.arc(cx,cy,R*0.982,0,7);x.stroke();
+  x.restore();
+  x.globalAlpha=.55;x.strokeStyle=p.tick;x.lineWidth=Math.max(1.5,R*0.005);
+  x.beginPath();x.arc(cx,cy,R*0.918,0,7);x.stroke();x.globalAlpha=1;
+  /* ずれの色帯 */
+  const zones=[[-50,-15,p.bad],[-15,-5,p.near],[-5,5,p.ok],[5,15,p.near],[15,50,p.bad]];
+  x.lineCap="butt";
+  zones.forEach(([a,b,col])=>{x.strokeStyle=col;x.globalAlpha=.8;x.lineWidth=R*0.042;
+    x.beginPath();x.arc(cx,cy,R*0.878,ang(a),ang(b));x.stroke()});
+  x.globalAlpha=1;
+  /* 目盛り */
+  for(let v=-50;v<=50;v+=2){
+    const major=v%10===0,zero=v===0;
+    const [x1,y1]=pt(v,R*(major?0.782:0.812)),[x2,y2]=pt(v,R*0.848);
+    x.strokeStyle=zero?p.ok:p.tick;x.lineWidth=zero?R*0.014:(major?R*0.009:R*0.005);
+    x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();
+  }
+  /* 数字 */
+  x.fillStyle=p.label;x.font="bold "+Math.round(R*0.082)+"px sans-serif";
+  x.textAlign="center";x.textBaseline="middle";
+  [-50,-25,0,25,50].forEach(v=>{const [lx,ly]=pt(v,R*0.705);
+    x.fillText((v>0?"+":"")+v,lx,ly)});
+  /* ♭ ♯ と中央へ向く三角 */
+  x.fillStyle=p.mark;x.font="bold "+Math.round(R*0.085)+"px sans-serif";
+  let [fx,fy]=pt(-17,R*0.685);x.fillText("♭",fx,fy);
+  let [sx,sy]=pt(17,R*0.685);x.fillText("♯",sx,sy);
+  [-10,10].forEach(v=>{
+    const [tx,ty]=pt(v,R*0.655),a=ang(v),dir=v<0?1:-1;
+    const tip=[tx+Math.cos(a+dir*Math.PI/2)*R*0.045,ty+Math.sin(a+dir*Math.PI/2)*R*0.045];
+    const b1=[tx+Math.cos(a)*R*0.032,ty+Math.sin(a)*R*0.032];
+    const b2=[tx-Math.cos(a)*R*0.032,ty-Math.sin(a)*R*0.032];
+    x.beginPath();x.moveTo(tip[0],tip[1]);x.lineTo(b1[0],b1[1]);x.lineTo(b2[0],b2[1]);x.closePath();x.fill();
+  });
+  /* 入力レベル弧（下側） */
+  const la0=55*Math.PI/180,la1=125*Math.PI/180;
+  x.lineCap="round";x.strokeStyle=p.grid;x.lineWidth=R*0.04;
+  x.beginPath();x.arc(cx,cy,R*0.795,la0,la1);x.stroke();
+  if(lastLevel>0.01){
+    x.strokeStyle=lastLevel>0.85?p.bad:lastLevel>0.6?p.near:p.ok;
+    x.beginPath();x.arc(cx,cy,R*0.795,la0,la0+(la1-la0)*Math.min(1,lastLevel));x.stroke();
+  }
+  x.fillStyle=p.label;x.font=Math.round(R*0.05)+"px sans-serif";
+  x.fillText("入力レベル",cx,cy+R*0.905);
+  /* 針 */
+  const has=cents!==null&&cents!==undefined;
+  const v=has?Math.max(-50,Math.min(50,cents)):0;
+  const [nx,ny]=pt(v,R*0.86),[tx2,ty2]=pt(v,-R*0.14);
+  x.save();
+  x.globalAlpha=has?1:0.35;
+  x.strokeStyle=has?(inTune?p.ok:Math.abs(cents)<=15?p.near:p.needle):p.label;
+  if(inTune){x.shadowColor=p.ok;x.shadowBlur=R*0.05}
+  x.lineWidth=R*0.02;x.lineCap="round";
+  x.beginPath();x.moveTo(tx2,ty2);x.lineTo(nx,ny);x.stroke();
+  x.restore();
+  /* 中央の円（音名表示の地） */
+  g=x.createRadialGradient(cx,cy-R*0.18,R*0.05,cx,cy,R*0.585);
+  g.addColorStop(0,p.inner1);g.addColorStop(1,p.inner2);
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*0.585,0,7);x.fill();
+  x.strokeStyle=rg;x.lineWidth=R*0.012;
+  x.beginPath();x.arc(cx,cy,R*0.585,0,7);x.stroke();
+  x.globalAlpha=.5;x.strokeStyle=p.tick;x.lineWidth=Math.max(1,R*0.004);
+  x.beginPath();x.arc(cx,cy,R*0.555,0,7);x.stroke();x.globalAlpha=1;
+}
+
+
+function centsColor(cents){const st=parseFloat($("strict").value);
+  return cents===null||cents===undefined?pal().label:Math.abs(cents)<=st?pal().ok:Math.abs(cents)<=15?pal().near:pal().bad}
+function clampC(c){return Math.max(-50,Math.min(50,c||0))}
+/* 横バー（bar / digital / minimal / stage 共通、見た目は配置と大きさで差） */
+function drawGaugeBar(cents,segmented){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const mx=Math.max(34,W*0.05),tw=W-mx*2,cy=H*0.46,th=Math.min(64,H*0.34);
+  const px=v=>mx+(v+50)/100*tw;
+  if(segmented){ /* LEDセグメント */
+    const n=51,gap=3,sw=(tw-gap*(n-1))/n;
+    for(let i=0;i<n;i++){const v=i*2-50;
+      const lit=cents!==null&&cents!==undefined&&((v<=0&&v>=clampC(cents))||(v>=0&&v<=clampC(cents)));
+      x.fillStyle=lit?centsColor(cents):p.grid;x.globalAlpha=lit?1:.45;
+      x.beginPath();x.roundRect(mx+i*(sw+gap),cy-th/2,sw,th,3);x.fill();}
+    x.globalAlpha=1;
+  }else{
+    const zones=[[-50,-15,p.bad],[-15,-5,p.near],[-5,5,p.ok],[5,15,p.near],[15,50,p.bad]];
+    zones.forEach(([a,b,col])=>{x.fillStyle=col;x.globalAlpha=.55;
+      x.fillRect(px(a),cy-th/2,px(b)-px(a),th)});
+    x.globalAlpha=1;
+    if(cents!==null&&cents!==undefined){x.fillStyle=centsColor(cents);
+      const a=px(0),b=px(clampC(cents));
+      x.fillRect(Math.min(a,b),cy-th/2,Math.abs(b-a),th);}
+    for(let v=-50;v<=50;v+=5){x.strokeStyle=v===0?p.ok:p.tick;x.lineWidth=v===0?4:2;
+      x.beginPath();x.moveTo(px(v),cy-th/2-8);x.lineTo(px(v),cy+th/2+8);x.stroke();}
+  }
+  x.strokeStyle=p.ok;x.lineWidth=4;
+  x.beginPath();x.moveTo(px(0),cy-th/2-14);x.lineTo(px(0),cy+th/2+14);x.stroke();
+  if(cents!==null&&cents!==undefined){const bx=px(clampC(cents));
+    x.fillStyle=centsColor(cents);
+    x.beginPath();x.moveTo(bx,cy-th/2-26);x.lineTo(bx-13,cy-th/2-46);x.lineTo(bx+13,cy-th/2-46);x.closePath();x.fill();
+    x.fillRect(bx-3,cy-th/2-26,6,th+52);}
+  x.fillStyle=p.label;x.font="bold "+Math.max(12,Math.min(24,W/34))+"px sans-serif";x.textBaseline="middle";
+  x.textAlign="center";[-50,-25,0,25,50].forEach(v=>x.fillText((v>0?"+":"")+v,px(v),H-(H<110?11:20)));
+  if(H>=110){x.textAlign="left";x.fillText("♭ 低い",mx,24);
+  x.textAlign="right";x.fillText("高い ♯",W-mx,24);}
+}
+/* 縦バー */
+function drawGaugeVertical(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const my=44,th=H-my*2,cx=W/2,tw=Math.min(58,W*0.34);
+  const py=v=>my+(50-v)/100*th; /* 上=+50 下=-50 */
+  const zones=[[-50,-15,p.bad],[-15,-5,p.near],[-5,5,p.ok],[5,15,p.near],[15,50,p.bad]];
+  zones.forEach(([a,b,col])=>{x.fillStyle=col;x.globalAlpha=.55;
+    x.fillRect(cx-tw/2,py(b),tw,py(a)-py(b))});
+  x.globalAlpha=1;
+  if(cents!==null&&cents!==undefined){x.fillStyle=centsColor(cents);
+    const a=py(0),b=py(clampC(cents));
+    x.fillRect(cx-tw/2,Math.min(a,b),tw,Math.abs(b-a));
+    x.fillRect(cx-tw/2-22,b-3,tw+44,6);
+    x.beginPath();x.moveTo(cx-tw/2-26,b);x.lineTo(cx-tw/2-46,b-13);x.lineTo(cx-tw/2-46,b+13);x.closePath();x.fill();}
+  x.strokeStyle=p.ok;x.lineWidth=4;
+  x.beginPath();x.moveTo(cx-tw/2-16,py(0));x.lineTo(cx+tw/2+16,py(0));x.stroke();
+  x.fillStyle=p.label;x.font="bold "+Math.max(12,Math.min(19,W/8))+"px sans-serif";x.textBaseline="middle";
+  [-50,-25,0,25,50].forEach(v=>{x.textAlign="left";x.fillText((v>0?"+":"")+v,Math.min(W-34,cx+tw/2+10),py(v))});
+  x.textAlign="center";x.fillText("高い ♯",cx,20);x.fillText("♭ 低い",cx,H-20);
+}
+/* 鍵盤 */
+function drawGaugeKeys(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const white=[0,2,4,5,7,9,11],black={1:0,3:1,6:3,8:4,10:5};
+  const mx=26,kw=(W-mx*2)/7,ky=H*0.34,kh=H*0.58;
+  const cur=lastMidi===null?null:((lastMidi%12)+12)%12;
+  /* ずれマーカー上部 */
+  const px=v=>mx+(v+50)/100*(W-mx*2);
+  x.fillStyle=p.grid;x.fillRect(mx,H*0.16,W-mx*2,8);
+  x.fillStyle=p.ok;x.fillRect(px(0)-2,H*0.10,4,H*0.16);
+  if(cents!==null&&cents!==undefined){x.fillStyle=centsColor(cents);
+    x.beginPath();x.arc(px(clampC(cents)),H*0.16+4,13,0,7);x.fill();}
+  x.fillStyle=p.label;x.font="bold "+Math.max(13,Math.min(20,W/38))+"px sans-serif";x.textAlign="center";
+  x.fillText("♭ -50",mx+24,H*0.07);x.fillText("0",px(0),H*0.07);x.fillText("+50 ♯",W-mx-24,H*0.07);
+  white.forEach((semi,i)=>{
+    x.fillStyle=semi===cur?centsColor(cents):(document.body.classList.contains("light")?"#ffffff":"#e8edf5");
+    x.strokeStyle=p.label;x.lineWidth=2;
+    x.beginPath();x.roundRect(mx+i*kw+2,ky,kw-4,kh,6);x.fill();x.stroke();
+    x.fillStyle=semi===cur?"#ffffff":"#24425f";
+    x.font="bold "+Math.max(15,Math.min(26,kw*0.34))+"px sans-serif";
+    x.fillText(names[semi],mx+i*kw+kw/2,ky+kh-18);});
+  Object.keys(black).forEach(k=>{const semi=parseInt(k),i=black[k];
+    const bx=mx+(i+1)*kw-kw*0.31;
+    x.fillStyle=semi===cur?centsColor(cents):"#14181f";x.strokeStyle=p.label;
+    x.beginPath();x.roundRect(bx,ky,kw*0.62,kh*0.62,5);x.fill();x.stroke();
+    x.fillStyle="#ffffff";x.font="bold "+Math.max(11,Math.min(17,kw*0.22))+"px sans-serif";
+    x.fillText(names[semi],bx+kw*0.31,ky+kh*0.62-12);});
+}
+/* ストロボ中心 */
+function drawGaugeStrobeMain(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const active=cents!==null&&cents!==undefined;
+  const phase=active?performance.now()/1000*cents*2.2:0;
+  const rows=4;
+  for(let r=0;r<rows;r++){
+    const bw=64/(r+1),off=((phase*(r+1))%bw+bw)%bw,y0=r*H/rows;
+    for(let i=-1;i<W/bw+1;i++){
+      x.fillStyle=i%2===0?(active?centsColor(cents):p.strobeOff):p.strobeBg;
+      x.globalAlpha=active?0.92:0.6;
+      x.fillRect(i*bw+off,y0+3,bw/2,H/rows-6);}}
+  x.globalAlpha=1;
+  x.fillStyle=p.hub;x.fillRect(W/2-3,0,6,H);
+  x.font="bold "+Math.max(15,Math.min(24,W/32))+"px sans-serif";x.textAlign="center";
+  const _st=active?(Math.abs(cents)<=parseFloat($("strict").value)?"✓ 合っています（縞が止まります）":cents<0?"♭ 低い（縞が流れます）":"高い ♯（縞が流れます）"):"音を出してください";
+  const _sw=x.measureText(_st).width;
+  x.fillStyle=p.strobeBg;x.globalAlpha=.92;x.beginPath();x.roundRect(W/2-_sw/2-14,H-42,_sw+28,34,17);x.fill();x.globalAlpha=1;
+  x.fillStyle=p.label;x.fillText(active?(Math.abs(cents)<=parseFloat($("strict").value)?"✓ 合っています（縞が止まります）":cents<0?"♭ 低い（縞が流れます）":"高い ♯（縞が流れます）"):"音を出してください",W/2,H-16);
+}
+/* 的（同心円） */
+function drawGaugeTarget(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,R=Math.min(W,H)/2-18;
+  const rings=[[1,p.bad],[0.7,p.near],[0.42,p.ok]];
+  rings.forEach(([f,col])=>{x.fillStyle=col;x.globalAlpha=.28;
+    x.beginPath();x.arc(cx,cy,R*f,0,7);x.fill();
+    x.globalAlpha=.9;x.strokeStyle=col;x.lineWidth=3;x.stroke();x.globalAlpha=1;});
+  x.strokeStyle=p.grid;x.lineWidth=2;
+  x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.stroke();
+  x.fillStyle=p.ok;x.beginPath();x.arc(cx,cy,7,0,7);x.fill();
+  x.fillStyle=p.label;x.font="bold "+Math.max(14,R*0.09)+"px sans-serif";x.textAlign="center";
+  x.fillText("♭ -50",cx-R*0.82,cy-R*0.12);x.fillText("+50 ♯",cx+R*0.82,cy-R*0.12);x.fillText("0",cx,cy-R*0.5);
+  if(cents!==null&&cents!==undefined){
+    const dx=clampC(cents)/50*R*0.92;
+    x.save();x.shadowColor=centsColor(cents);x.shadowBlur=18;
+    x.fillStyle=centsColor(cents);x.beginPath();x.arc(cx+dx,cy,R*0.11,0,7);x.fill();x.restore();
+    x.fillStyle="#ffffff";x.beginPath();x.arc(cx+dx,cy,R*0.045,0,7);x.fill();}
+}
+/* 軌跡 */
+function drawGaugeTrace(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const mx=54,my=34,tw=W-mx-24,th=H-my*2;
+  const py=v=>my+(50-v)/100*th;
+  [[15,50,p.bad], [5,15,p.near],[-5,5,p.ok],[-15,-5,p.near],[-50,-15,p.bad]].forEach(([a,b,col])=>{
+    x.fillStyle=col;x.globalAlpha=.16;x.fillRect(mx,py(b),tw,py(a)-py(b))});
+  x.globalAlpha=1;
+  x.strokeStyle=p.ok;x.lineWidth=3;
+  x.beginPath();x.moveTo(mx,py(0));x.lineTo(mx+tw,py(0));x.stroke();
+  x.fillStyle=p.label;x.font="bold "+Math.max(13,Math.min(20,W/40))+"px sans-serif";x.textAlign="right";x.textBaseline="middle";
+  [50,25,0,-25,-50].forEach(v=>x.fillText((v>0?"+":"")+v,mx-8,py(v)));
+  x.textAlign="left";x.fillText("♭ 低い",mx,H-14);
+  x.textAlign="right";x.fillText("高い ♯ → 時間",mx+tw,H-14);
+  if(hist.length>1){
+    x.strokeStyle=p.hist;x.lineWidth=4;x.lineJoin="round";x.beginPath();
+    hist.forEach((v,i)=>{const px2=mx+i/239*tw,py2=py(clampC(v));
+      i?x.lineTo(px2,py2):x.moveTo(px2,py2)});x.stroke();
+    const lv=hist[hist.length-1],lx=mx+(hist.length-1)/239*tw;
+    x.fillStyle=centsColor(lv);x.beginPath();x.arc(lx,py(clampC(lv)),10,0,7);x.fill();}
+  else{x.fillStyle=p.label;x.textAlign="center";x.fillText("音を出すと軌跡が出ます",mx+tw/2,H/2)}
+}
+/* 四角いアナログメーター */
+function drawGaugeVU(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height,p=pal();
+  x.clearRect(0,0,W,H);
+  const light=document.body.classList.contains("light");
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,light?"#fff8e6":"#1c2b4a");g.addColorStop(1,light?"#f3e3bd":"#0a1428");
+  x.fillStyle=g;x.beginPath();x.roundRect(8,8,W-16,H-16,18);x.fill();
+  x.strokeStyle=p.mark;x.lineWidth=4;x.stroke();
+  const cx=W/2,cy=H*0.94,R=Math.min(H*0.78,W*0.44);
+  const ang=v=>Math.PI+(v+50)/100*Math.PI;
+  const zones=[[-50,-15,p.bad],[-15,-5,p.near],[-5,5,p.ok],[5,15,p.near],[15,50,p.bad]];
+  x.lineCap="butt";
+  zones.forEach(([a,b,col])=>{x.strokeStyle=col;x.globalAlpha=.85;x.lineWidth=Math.max(16,H*0.06);
+    x.beginPath();x.arc(cx,cy,R,ang(a),ang(b));x.stroke()});
+  x.globalAlpha=1;
+  for(let v=-50;v<=50;v+=5){const a=ang(v),maj=v%25===0;
+    x.strokeStyle=v===0?p.ok:p.tick;x.lineWidth=v===0?5:2.5;
+    x.beginPath();
+    x.moveTo(cx+Math.cos(a)*(R-(maj?44:26)),cy+Math.sin(a)*(R-(maj?44:26)));
+    x.lineTo(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14));x.stroke();
+    if(maj){x.fillStyle=p.label;x.font="bold "+Math.max(15,Math.min(26,W/28))+"px sans-serif";
+      x.textAlign="center";x.textBaseline="middle";
+      x.fillText((v>0?"+":"")+v,cx+Math.cos(a)*(R-74),cy+Math.sin(a)*(R-74));}}
+  x.fillStyle=p.label;x.font="bold "+Math.max(14,Math.min(22,W/34))+"px sans-serif";x.textAlign="center";
+  x.fillText("♭ 低い",W*0.14,H*0.88);x.fillText("高い ♯",W*0.86,H*0.88);
+  if(cents!==null&&cents!==undefined){const a=ang(clampC(cents));
+    x.strokeStyle=centsColor(cents);x.lineWidth=8;x.lineCap="round";
+    x.beginPath();x.moveTo(cx-Math.cos(a)*34,cy-Math.sin(a)*34);
+    x.lineTo(cx+Math.cos(a)*(R-20),cy+Math.sin(a)*(R-20));x.stroke();}
+  x.fillStyle=p.hub;x.beginPath();x.arc(cx,cy,17,0,7);x.fill();
+  x.fillStyle=p.mark;x.beginPath();x.arc(cx,cy,7,0,7);x.fill();
+}
+
+function drawGauge(cents){
+  const d=$("designSel").value;
+  if(d==="original")drawGaugeClassic(cents);
+  else if(d==="bar"||d==="stage")drawGaugeBar(cents,true);
+  else if(d==="digital")drawGaugeBar(cents,true);
+  else if(d==="minimal")drawGaugeBar(cents,false);
+  else if(d==="vertical")drawGaugeVertical(cents);
+  else if(d==="keys")drawGaugeKeys(cents);
+  else if(d==="strobemain")drawGaugeStrobeMain(cents);
+  else if(d==="target")drawGaugeTarget(cents);
+  else if(d==="trace")drawGaugeTrace(cents);
+  else if(d==="vu")drawGaugeVU(cents);
+  else drawGaugeCircular(cents);
+}
+function drawGaugeClassic(cents){
+  const c=$("gauge"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  const cx=W/2,cy=H-26,R=Math.min(H-78,W/2-36);
+  const zones=[[-50,-15,pal().bad],[-15,-5,pal().near],[-5,5,pal().ok],[5,15,pal().near],[15,50,pal().bad]];
+  x.lineCap="butt";
+  zones.forEach(([a,b,col])=>{x.strokeStyle=col;x.globalAlpha=.75;x.lineWidth=Math.max(14,H*0.075);
+    x.beginPath();x.arc(cx,cy,R+16,Math.PI+(a+50)/100*Math.PI,Math.PI+(b+50)/100*Math.PI);x.stroke()});
+  x.globalAlpha=1;
+  for(let v=-50;v<=50;v+=5){
+    const a=Math.PI+(v+50)/100*Math.PI;
+    const inner=v%25===0?R-34:R-18;
+    x.strokeStyle=v===0?pal().ok:pal().tick;x.lineWidth=v===0?5:2.5;
+    x.beginPath();x.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner);
+    x.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);x.stroke();
+    if(v%25===0){x.fillStyle=pal().label;x.font="bold "+Math.max(15,Math.min(26,W/24))+"px sans-serif";x.textAlign="center";x.textBaseline="alphabetic";
+      x.fillText((v>0?"+":"")+v,cx+Math.cos(a)*(R-58),cy+Math.sin(a)*(R-58)+7)}
+  }
+  x.fillStyle=pal().label;x.font=Math.max(12,Math.min(18,W/36))+"px sans-serif";
+  x.textAlign="left";x.fillText("♭ 低い",12,H-8);
+  x.textAlign="right";x.fillText("高い ♯",W-12,H-8);
+  if(cents===null||cents===undefined)return;
+  const v=Math.max(-50,Math.min(50,cents));
+  const a=Math.PI+(v+50)/100*Math.PI;
+  const strict=parseFloat($("strict").value);
+  x.strokeStyle=Math.abs(cents)<=strict?pal().ok:Math.abs(cents)<=15?pal().near:pal().bad;
+  x.lineWidth=9;x.lineCap="round";
+  x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*(R-8),cy+Math.sin(a)*(R-8));x.stroke();
+  x.fillStyle=pal().hub;x.beginPath();x.arc(cx,cy,15,0,7);x.fill();
+  x.font="bold "+Math.max(20,Math.min(34,W/18))+"px sans-serif";x.textAlign="center";
+  const ct=(cents>=0?"+":"")+cents.toFixed(1)+" cent",cw=x.measureText(ct).width,cty=cy-Math.max(34,R*0.34);
+  x.fillStyle=pal().strobeBg;x.beginPath();x.roundRect(cx-cw/2-12,cty-Math.max(20,Math.min(34,W/18)),cw+24,Math.max(28,Math.min(44,W/14)),10);x.fill();
+  x.fillStyle=pal().hub;x.fillText(ct,cx,cty);
+}
+function drawStrobe(phase,active){
+  const c=$("strobe"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  const bw=32,off=((phase%bw)+bw)%bw;
+  for(let i=-1;i<W/bw+1;i++){
+    x.fillStyle=i%2===0?(active?pal().ok:pal().strobeOff):pal().strobeBg;
+    x.fillRect(i*bw+off,0,bw/2,H);
+  }
+  x.fillStyle=pal().hub;x.fillRect(W/2-2,0,4,H);
+}
+function drawHist(){
+  const c=$("hist"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle=pal().strobeOff;x.lineWidth=2;
+  x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+  x.fillStyle=pal().label;x.font=Math.max(11,Math.min(16,W/34))+"px sans-serif";x.textAlign="left";x.fillText("+50",6,16);x.fillText("-50",6,H-6);
+  if(hist.length<2)return;
+  x.strokeStyle=pal().hist;x.lineWidth=3;x.beginPath();
+  hist.forEach((v,i)=>{
+    const px=i/(239)*W,py=H/2-Math.max(-50,Math.min(50,v))/50*(H/2-8);
+    i?x.lineTo(px,py):x.moveTo(px,py);
+  });x.stroke();
+}
+function drawSpec(freq){
+  const c=$("spec"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  const fs=Math.max(11,Math.min(17,W/58));
+  x.strokeStyle=pal().grid;x.fillStyle=pal().label;x.font=fs+"px sans-serif";x.lineWidth=1;
+  [50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{
+    const px=Math.log2(f/40)/Math.log2(20000/40)*W;
+    x.beginPath();x.moveTo(px,0);x.lineTo(px,H-26);x.stroke();
+    const label=f>=1000?(f/1000)+"k":String(f);
+    const half=x.measureText(label).width/2;
+    x.textAlign="center";x.fillText(label,Math.max(half+2,Math.min(W-half-2,px)),H-6);
+  });
+  x.textAlign="left";
+  for(let db=0;db>=-60;db-=20){const py=(-db)/70*(H-30);
+    x.fillText(db+"dB",4,Math.min(H-30,py+fs));
+    x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke()}
+  if(!analyser)return;
+  const data=new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(data);
+  const sr=actx.sampleRate;
+  x.strokeStyle=pal().line;x.lineWidth=2.5;x.beginPath();
+  let started=false;
+  for(let px=0;px<W;px++){
+    const f=40*Math.pow(20000/40,px/W);
+    const bin=Math.round(f/(sr/2)*data.length);
+    if(bin>=data.length)break;
+    const db=Math.max(-70,Math.min(0,data[bin]));
+    const py=(-db)/70*(H-30);
+    started?x.lineTo(px,py):x.moveTo(px,py);started=true;
+  }
+  x.stroke();
+  if(freq){
+    const px=Math.log2(freq/40)/Math.log2(20000/40)*W;
+    x.strokeStyle=pal().mark;x.lineWidth=2;x.setLineDash([6,5]);
+    x.beginPath();x.moveTo(px,0);x.lineTo(px,H-26);x.stroke();x.setLineDash([]);
+    x.fillStyle=pal().mark;x.textAlign="center";
+    const fl=freq.toFixed(1)+" Hz",fh=x.measureText(fl).width/2;
+    x.fillText(fl,Math.max(fh+2,Math.min(W-fh-2,px)),22);
+  }
+}
+/* ---- metronome ---- */
+let metroTimer=null,beat=0,nextBeat=0;
+function metroClick(accent){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.frequency.value=accent?1568:1047;
+  g.gain.setValueAtTime(0.22,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+0.07);
+  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.08);
+}
+function metroTick(){
+  const bpm=parseFloat($("bpm").value)||120,beats=parseInt($("beats").value);
+  while(nextBeat<actx.currentTime+0.15){
+    const delay=Math.max(0,(nextBeat-actx.currentTime)*1000),b=beat;
+    setTimeout(()=>{metroClick(b===0);
+      $("beatDots").textContent=Array.from({length:beats},(_,i)=>i===b?"●":"○").join(" ");
+    },delay);
+    beat=(beat+1)%beats;nextBeat+=60/bpm;
+  }
+}
+$("metroBtn").onclick=()=>{
+  ensureCtx();
+  if(metroTimer){clearInterval(metroTimer);metroTimer=null;$("metroBtn").textContent="▶ 開始";$("beatDots").textContent="○ ○ ○ ○";return}
+  beat=0;nextBeat=actx.currentTime+0.05;metroTick();
+  metroTimer=setInterval(metroTick,40);$("metroBtn").textContent="⏹ 停止";
+};
+$("bpm").addEventListener("input",()=>$("bpmRange").value=$("bpm").value);
+$("bpmRange").addEventListener("input",()=>$("bpm").value=$("bpmRange").value);
+let taps=[];
+$("tapBtn").onclick=()=>{
+  const now=performance.now();taps=taps.filter(t=>now-t<2500);taps.push(now);
+  if(taps.length>1){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);
+    const bpm=Math.round(60000/iv);$("bpm").value=bpm;$("bpmRange").value=bpm}
+};
+function fitCanvases(){
+  [["gauge",600],["strobe",54],["hist",90],["spec",210]].forEach(([id,h])=>{
+    const c=$(id);if(!c.clientWidth)return;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=Math.round(c.clientWidth*dpr),hh=Math.round((c.clientHeight||h)*dpr);
+    if(c.width!==w||c.height!==hh){c.width=w;c.height=hh}
+  });
+  drawGauge(lastCents);drawHist();drawSpec(smoothFreq||null);drawStrobe(strobePhase,!!smoothFreq);
+}
+let fitTimer=0;
+window.addEventListener("resize",()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fitCanvases,120)});
+resetDisplay();applySettings();fitCanvases();
+const demoParam=new URLSearchParams(location.search).get("demo");
+if(demoParam){$("demoFreq").value=demoParam;startDemo()}
+</script>
+</body>
+</html>
