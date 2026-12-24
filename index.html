@@ -50,6 +50,20 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "zkh17rff6d");
 </script>
+<script>
+/* 時間帯テーマ：18-6時=夜(現行) / 6-10時=朝グリーン・三毛猫 /
+   10-14時=昼ブルー・アメリカンショートヘア /
+   14-16時=午後イエロー・トラ猫 / 16-18時=夕方ピンク・ペルシャ。
+   保存はしないので、更新・再読み込みで時間帯のデフォルトに戻る。 */
+(function () {
+  var h = new Date().getHours();
+  var t = (h >= 6 && h < 10) ? 'morning'
+        : (h >= 10 && h < 14) ? 'day'
+        : (h >= 14 && h < 16) ? 'afternoon'
+        : (h >= 16 && h < 18) ? 'evening' : 'night';
+  document.documentElement.setAttribute('data-home-theme', t);
+})();
+</script>
 <style>
 
 body { background: #060b41; color: #dfe6f5; font-family: sans-serif;
@@ -144,9 +158,12 @@ border: 1px solid #46579f; border-radius: 8px;
 font-size: 14px; padding: 7px 22px; cursor: pointer; }
 #trickclose:hover { background: #111c5c; }
 
-#logoimg { cursor: pointer; transition: filter 0.45s ease;
+#logoimg { cursor: pointer; transition: filter 0.45s ease, transform 0.18s ease;
 filter: drop-shadow(0 0 10px rgba(205,220,255,0.38))
-        drop-shadow(0 0 30px rgba(165,190,255,0.20)); }
+        drop-shadow(0 0 30px rgba(165,190,255,0.20));
+-webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+touch-action: manipulation; }
+#logoimg.logoholding { transform: scale(0.96); }
 
 @keyframes moonhalo {
   from { filter: drop-shadow(0 0 9px rgba(205,220,255,0.34))
@@ -242,6 +259,214 @@ padding: 10px 14px; margin: 10px 0 4px; }
 border: 1px solid #46579f; border-radius: 8px;
 font-size: 14px; padding: 7px 22px; cursor: pointer; }
 #itemClose:hover { background: #111c5c; }
+
+/* ===== 時間帯テーマ（朝グリーン／昼ブルー／午後イエロー／夕方ピンク） =====
+   パステル地に濃い文字で、どの色合いでもはっきり読めるコントラストにする */
+html[data-home-theme="morning"] {
+  --home-bg: #e9f4e4; --home-bg2: #f6fbf0; --home-text: #24382a;
+  --home-head: #1d4630; --home-muted: #3f5c47; --home-link: #1e6b3c;
+  --home-accent: #4d9a66; --home-accent-dark: #1e6b3c;
+  --home-card: rgba(255,255,252,0.82); --home-card-solid: #fbfef7;
+  --home-border: #a9cfae; --home-soft: #dff0da;
+  --home-overlay: rgba(52,84,60,0.38);
+}
+html[data-home-theme="day"] {
+  --home-bg: #e3eef9; --home-bg2: #f2f8fd; --home-text: #22374d;
+  --home-head: #1d4066; --home-muted: #3d5875; --home-link: #1d5c99;
+  --home-accent: #5b97cc; --home-accent-dark: #1d5c99;
+  --home-card: rgba(255,255,255,0.85); --home-card-solid: #f8fbfe;
+  --home-border: #a8c8e4; --home-soft: #d9eaf8;
+  --home-overlay: rgba(44,74,106,0.38);
+}
+html[data-home-theme="afternoon"] {
+  --home-bg: #fbf0d2; --home-bg2: #fff9e8; --home-text: #43351c;
+  --home-head: #5c4312; --home-muted: #66522c; --home-link: #7d5200;
+  --home-accent: #c9962e; --home-accent-dark: #7d5200;
+  --home-card: rgba(255,255,250,0.85); --home-card-solid: #fffdf4;
+  --home-border: #e0c384; --home-soft: #f7e7bd;
+  --home-overlay: rgba(105,80,32,0.38);
+}
+html[data-home-theme="evening"] {
+  --home-bg: #fbe9ef; --home-bg2: #fff5f7; --home-text: #472633;
+  --home-head: #6e2745; --home-muted: #6e4455; --home-link: #9c2f57;
+  --home-accent: #d97b9c; --home-accent-dark: #9c2f57;
+  --home-card: rgba(255,255,255,0.85); --home-card-solid: #fff9fa;
+  --home-border: #eab4c6; --home-soft: #f9dce6;
+  --home-overlay: rgba(106,52,74,0.38);
+}
+body { transition: background-color 0.45s ease, color 0.45s ease; }
+html[data-home-theme="morning"] body,
+html[data-home-theme="day"] body,
+html[data-home-theme="afternoon"] body,
+html[data-home-theme="evening"] body {
+  background: linear-gradient(180deg, var(--home-bg2), var(--home-bg));
+  background-attachment: fixed;
+  color: var(--home-text);
+}
+html[data-home-theme="morning"] h1, html[data-home-theme="day"] h1,
+html[data-home-theme="afternoon"] h1,
+html[data-home-theme="evening"] h1,
+html[data-home-theme="morning"] h2, html[data-home-theme="day"] h2,
+html[data-home-theme="afternoon"] h2, html[data-home-theme="evening"] h2 { color: var(--home-head); }
+html[data-home-theme="morning"] h2, html[data-home-theme="day"] h2,
+html[data-home-theme="afternoon"] h2, html[data-home-theme="evening"] h2 { border-left-color: var(--home-accent); }
+html[data-home-theme="morning"] .catch, html[data-home-theme="day"] .catch,
+html[data-home-theme="afternoon"] .catch, html[data-home-theme="evening"] .catch { color: var(--home-accent-dark); font-weight: bold; }
+html[data-home-theme="morning"] .intro, html[data-home-theme="day"] .intro,
+html[data-home-theme="afternoon"] .intro,
+html[data-home-theme="evening"] .intro,
+html[data-home-theme="morning"] .room-note, html[data-home-theme="day"] .room-note,
+html[data-home-theme="afternoon"] .room-note,
+html[data-home-theme="evening"] .room-note,
+html[data-home-theme="morning"] .item .d, html[data-home-theme="day"] .item .d,
+html[data-home-theme="afternoon"] .item .d,
+html[data-home-theme="evening"] .item .d,
+html[data-home-theme="morning"] .soon .d, html[data-home-theme="day"] .soon .d,
+html[data-home-theme="afternoon"] .soon .d,
+html[data-home-theme="evening"] .soon .d,
+html[data-home-theme="morning"] .foot, html[data-home-theme="day"] .foot,
+html[data-home-theme="afternoon"] .foot,
+html[data-home-theme="evening"] .foot,
+html[data-home-theme="morning"] summary.n, html[data-home-theme="day"] summary.n,
+html[data-home-theme="afternoon"] summary.n, html[data-home-theme="evening"] summary.n { color: var(--home-muted); }
+html[data-home-theme="morning"] hr, html[data-home-theme="day"] hr,
+html[data-home-theme="afternoon"] hr, html[data-home-theme="evening"] hr { border-top-color: var(--home-border); }
+html[data-home-theme="morning"] a.item, html[data-home-theme="day"] a.item,
+html[data-home-theme="afternoon"] a.item,
+html[data-home-theme="evening"] a.item,
+html[data-home-theme="morning"] div.item, html[data-home-theme="day"] div.item,
+html[data-home-theme="afternoon"] div.item,
+html[data-home-theme="evening"] div.item,
+html[data-home-theme="morning"] details, html[data-home-theme="day"] details,
+html[data-home-theme="afternoon"] details,
+html[data-home-theme="evening"] details {
+  background: var(--home-card); border-color: var(--home-border);
+  transition: background-color 0.45s ease, border-color 0.45s ease;
+}
+html[data-home-theme="morning"] a.item, html[data-home-theme="day"] a.item,
+html[data-home-theme="afternoon"] a.item, html[data-home-theme="evening"] a.item { color: var(--home-link); }
+html[data-home-theme="morning"] a.item b, html[data-home-theme="day"] a.item b,
+html[data-home-theme="afternoon"] a.item b,
+html[data-home-theme="evening"] a.item b,
+html[data-home-theme="morning"] div.item b, html[data-home-theme="day"] div.item b,
+html[data-home-theme="afternoon"] div.item b,
+html[data-home-theme="evening"] div.item b,
+html[data-home-theme="morning"] summary, html[data-home-theme="day"] summary,
+html[data-home-theme="afternoon"] summary, html[data-home-theme="evening"] summary { color: var(--home-head); }
+html[data-home-theme="morning"] div.item .ttl, html[data-home-theme="day"] div.item .ttl,
+html[data-home-theme="afternoon"] div.item .ttl, html[data-home-theme="evening"] div.item .ttl { color: var(--home-link); }
+html[data-home-theme="morning"] .ghead, html[data-home-theme="day"] .ghead,
+html[data-home-theme="afternoon"] .ghead, html[data-home-theme="evening"] .ghead { color: var(--home-accent-dark); }
+html[data-home-theme="morning"] details.genre > summary.ghead::before,
+html[data-home-theme="day"] details.genre > summary.ghead::before,
+html[data-home-theme="afternoon"] details.genre > summary.ghead::before, html[data-home-theme="evening"] details.genre > summary.ghead::before { color: var(--home-muted); }
+html[data-home-theme="morning"] .soon, html[data-home-theme="day"] .soon,
+html[data-home-theme="afternoon"] .soon,
+html[data-home-theme="evening"] .soon {
+  border-color: var(--home-border); color: var(--home-muted);
+  background: var(--home-card);
+}
+html[data-home-theme="morning"] .mlinks a, html[data-home-theme="day"] .mlinks a,
+html[data-home-theme="afternoon"] .mlinks a,
+html[data-home-theme="evening"] .mlinks a {
+  border-color: var(--home-accent); background: var(--home-soft);
+  color: var(--home-accent-dark); font-weight: bold;
+}
+html[data-home-theme="morning"] .mlinks a:hover, html[data-home-theme="day"] .mlinks a:hover,
+html[data-home-theme="afternoon"] .mlinks a:hover, html[data-home-theme="evening"] .mlinks a:hover { background: var(--home-card-solid); }
+html[data-home-theme="morning"] .mlinks:has(a[href*="textbook"]) a,
+html[data-home-theme="day"] .mlinks:has(a[href*="textbook"]) a,
+html[data-home-theme="afternoon"] .mlinks:has(a[href*="textbook"]) a,
+html[data-home-theme="evening"] .mlinks:has(a[href*="textbook"]) a {
+  border-color: #d98d4e; background: #fdf0e0; color: #8a4d16;
+}
+html[data-home-theme="morning"] .foot a, html[data-home-theme="day"] .foot a,
+html[data-home-theme="afternoon"] .foot a, html[data-home-theme="evening"] .foot a { color: var(--home-link); font-weight: bold; }
+html[data-home-theme="morning"] #starsky, html[data-home-theme="day"] #starsky,
+html[data-home-theme="afternoon"] #starsky,
+html[data-home-theme="evening"] #starsky {
+  opacity: 0.32; filter: saturate(0.65) brightness(1.75);
+}
+html[data-home-theme="morning"] #logoimg, html[data-home-theme="day"] #logoimg,
+html[data-home-theme="afternoon"] #logoimg,
+html[data-home-theme="evening"] #logoimg {
+  filter: drop-shadow(0 0 10px var(--home-soft))
+          drop-shadow(0 0 26px var(--home-border));
+}
+html[data-home-theme="morning"] body.skyonly #logoimg,
+html[data-home-theme="day"] body.skyonly #logoimg,
+html[data-home-theme="afternoon"] body.skyonly #logoimg,
+html[data-home-theme="evening"] body.skyonly #logoimg {
+  filter: drop-shadow(0 0 16px var(--home-soft))
+          drop-shadow(0 0 40px var(--home-border));
+}
+html[data-home-theme="morning"] #owlmsg, html[data-home-theme="day"] #owlmsg,
+html[data-home-theme="afternoon"] #owlmsg,
+html[data-home-theme="evening"] #owlmsg {
+  background: var(--home-card-solid); border-color: var(--home-accent);
+  color: var(--home-text); box-shadow: 0 4px 18px rgba(60,60,60,0.22);
+}
+html[data-home-theme="morning"] #owlmsg .dt, html[data-home-theme="day"] #owlmsg .dt,
+html[data-home-theme="afternoon"] #owlmsg .dt, html[data-home-theme="evening"] #owlmsg .dt { color: var(--home-muted); }
+html[data-home-theme="morning"] #owlmsg .t, html[data-home-theme="day"] #owlmsg .t,
+html[data-home-theme="afternoon"] #owlmsg .t, html[data-home-theme="evening"] #owlmsg .t { color: var(--home-accent-dark); font-weight: bold; }
+html[data-home-theme="morning"] #trickpanel, html[data-home-theme="day"] #trickpanel,
+html[data-home-theme="afternoon"] #trickpanel,
+html[data-home-theme="evening"] #trickpanel,
+html[data-home-theme="morning"] #itemModal, html[data-home-theme="day"] #itemModal,
+html[data-home-theme="afternoon"] #itemModal, html[data-home-theme="evening"] #itemModal { background: var(--home-overlay); }
+html[data-home-theme="morning"] #trickbox, html[data-home-theme="day"] #trickbox,
+html[data-home-theme="afternoon"] #trickbox,
+html[data-home-theme="evening"] #trickbox,
+html[data-home-theme="morning"] #itemBox, html[data-home-theme="day"] #itemBox,
+html[data-home-theme="afternoon"] #itemBox,
+html[data-home-theme="evening"] #itemBox {
+  background: var(--home-card-solid); border-color: var(--home-accent);
+  color: var(--home-text); box-shadow: 0 10px 44px rgba(60,60,60,0.30);
+}
+html[data-home-theme="morning"] #tricktitle, html[data-home-theme="day"] #tricktitle,
+html[data-home-theme="afternoon"] #tricktitle,
+html[data-home-theme="evening"] #tricktitle,
+html[data-home-theme="morning"] #itemTitle, html[data-home-theme="day"] #itemTitle,
+html[data-home-theme="afternoon"] #itemTitle, html[data-home-theme="evening"] #itemTitle { color: var(--home-head); }
+html[data-home-theme="morning"] .trickintro, html[data-home-theme="day"] .trickintro,
+html[data-home-theme="afternoon"] .trickintro,
+html[data-home-theme="evening"] .trickintro,
+html[data-home-theme="morning"] #itemDesc, html[data-home-theme="day"] #itemDesc,
+html[data-home-theme="afternoon"] #itemDesc, html[data-home-theme="evening"] #itemDesc { color: var(--home-muted); }
+html[data-home-theme="morning"] #trickbox .trickintro b,
+html[data-home-theme="day"] #trickbox .trickintro b,
+html[data-home-theme="afternoon"] #trickbox .trickintro b, html[data-home-theme="evening"] #trickbox .trickintro b { color: var(--home-text) !important; }
+html[data-home-theme="morning"] #trickclose, html[data-home-theme="day"] #trickclose,
+html[data-home-theme="afternoon"] #trickclose,
+html[data-home-theme="evening"] #trickclose,
+html[data-home-theme="morning"] #itemClose, html[data-home-theme="day"] #itemClose,
+html[data-home-theme="afternoon"] #itemClose,
+html[data-home-theme="evening"] #itemClose {
+  background: var(--home-soft); color: var(--home-head);
+  border-color: var(--home-accent); font-weight: bold;
+}
+html[data-home-theme="morning"] #trickclose:hover, html[data-home-theme="day"] #trickclose:hover,
+html[data-home-theme="afternoon"] #trickclose:hover,
+html[data-home-theme="evening"] #trickclose:hover,
+html[data-home-theme="morning"] #itemClose:hover, html[data-home-theme="day"] #itemClose:hover,
+html[data-home-theme="afternoon"] #itemClose:hover, html[data-home-theme="evening"] #itemClose:hover { background: var(--home-card-solid); }
+html[data-home-theme="morning"] #itemBox .im-ph, html[data-home-theme="day"] #itemBox .im-ph,
+html[data-home-theme="afternoon"] #itemBox .im-ph,
+html[data-home-theme="evening"] #itemBox .im-ph {
+  background: var(--home-soft); border-color: var(--home-border);
+}
+html[data-home-theme="morning"] #itemGo, html[data-home-theme="day"] #itemGo,
+html[data-home-theme="afternoon"] #itemGo,
+html[data-home-theme="evening"] #itemGo {
+  background: var(--home-accent-dark); color: #ffffff;
+  border-color: var(--home-accent-dark);
+}
+html[data-home-theme="morning"] #itemGo:hover, html[data-home-theme="day"] #itemGo:hover,
+html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"] #itemGo:hover { background: var(--home-head); }
+@media (prefers-reduced-motion: reduce) {
+  body, a.item, div.item, details { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -260,7 +485,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
 <div class="wrap">
 
 <div class="head">
-<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp" alt="Snow Moon工房のロゴ（月と山の円盤）" title="星空だけ表示" tabindex="0" role="button" aria-pressed="false"><span id="logodate" aria-hidden="true"></span><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg></span>
+<span id="logoclock"><img id="logoimg" src="snow-moon-logo-s.webp" alt="Snow Moon工房のロゴ（月と山の円盤）" title="1回目：夜空と早い回転／2回目：ゆっくり回転／3回目・長押し：元のテーマに戻る" tabindex="0" role="button" aria-pressed="false"><span id="logodate" aria-hidden="true"></span><svg viewBox="0 0 140 140" aria-hidden="true" class=""><g id="clockhands"><g id="handh"><polygon points="70,32 72.9,57 71.1,78 68.9,78 67.1,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="34" x2="70" y2="76" stroke="#d6ecff" stroke-width="0.7"></line></g><g id="handm"><polygon points="70,18 72.3,57 70.9,80 69.1,80 67.7,57" fill="#5eb1ff" stroke="rgba(220,238,255,0.75)" stroke-width="0.6" stroke-linejoin="round"></polygon><line x1="70" y1="20" x2="70" y2="78" stroke="#d6ecff" stroke-width="0.6"></line></g><g id="hands"><line x1="70" y1="86" x2="70" y2="16.5" stroke="#3d8bff" stroke-width="1.2" stroke-linecap="round"></line><path fill="#3d8bff" d="M65.8,12.5 A4.2,4.2 0 0 0 74.2,12.5 A4.32,4.32 0 0 1 65.8,12.5 Z"></path><circle cx="70" cy="82" r="2.3" fill="#3d8bff"></circle></g><circle cx="70" cy="70" r="4" fill="#5eb1ff"></circle><circle cx="70" cy="70" r="1.8" fill="#d6ecff"></circle></g></svg></span>
 <h1>Snow Moon工房</h1>
 <p class="catch">職人とは、マニアの言い換えである。</p>
 <p class="intro">思いついたものをブラウザで形にする個人工房<br>
@@ -475,7 +700,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261223.3.16</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261224.3.21</p>
 </div>
 
 </div>
@@ -1003,7 +1228,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
       if (p <= 0) return ff.from;
       if (p >= 1) return ff.to;
 
-      var e = ff.kind === 'run' ? p : 1 - Math.pow(1 - p, 3);
+      var e = ff.kind === 'back' ? 1 - Math.pow(1 - p, 3) : p;
       return ff.from + (ff.to - ff.from) * e;
     }
 
@@ -1215,25 +1440,34 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
     window.__skyFastState = function () {
       return ff ? ff.kind : 'idle';
     };
-    window.__skyFastToggle = function () {
+    /* 星空の回転：fast=1周60秒 / slow=1周600秒 / stop=元の角度へ戻す */
+    window.__skyRotate = function (mode) {
       if (reduce || !window.requestAnimationFrame) {
         return window.__skyFastState();
       }
       var ms = new Date().getTime();
-      if (ff && ff.kind === 'run') {
-
-        var e = ffVal(ms) % (Math.PI * 2);
-        if (e < 0) e += Math.PI * 2;
+      var e = ff ? ffVal(ms) % (Math.PI * 2) : 0;
+      if (e < 0) e += Math.PI * 2;
+      if (mode === 'fast') {
+        ff = { kind: 'run', t0: ms, dur: 60000,
+               from: e, to: e + Math.PI * 2 };
+        ffShootAt = ms + 1200 + Math.random() * 2000;
+      } else if (mode === 'slow') {
+        ff = { kind: 'slow', t0: ms, dur: 600000,
+               from: e, to: e + Math.PI * 2 };
+      } else if (mode === 'stop') {
+        if (!ff) return window.__skyFastState();
         ff = { kind: 'back', t0: ms, dur: 800,
                from: e, to: e <= Math.PI ? 0 : Math.PI * 2 };
       } else {
-
-        ff = { kind: 'run', t0: ms, dur: 60000,
-               from: 0, to: Math.PI * 2 };
-        ffShootAt = ms + 1200 + Math.random() * 2000;
+        return window.__skyFastState();
       }
       ffKick();
       return window.__skyFastState();
+    };
+    window.__skyFastToggle = function () {
+      return window.__skyRotate(
+        (ff && ff.kind === 'run') ? 'stop' : 'fast');
     };
 
     window.__owlPerchY = function (fx) {
@@ -1319,24 +1553,38 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
 
   var blinkNow = false;
   var tailTip = 0;
-  function drawCat() {
-    var i, ex;
-    ctx.clearRect(0, 0, OWL_W, OWL_H);
 
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(50, 56);
-    ctx.quadraticCurveTo(60.5, 60, 57.5, 66.5);
-    ctx.quadraticCurveTo(40, 71.5, 24, 67.5);
-    ctx.quadraticCurveTo(15.5, 65, 16 + tailTip, 57.5);
-    ctx.strokeStyle = 'rgba(170,195,255,0.20)';
-    ctx.lineWidth = 7.5;
-    ctx.stroke();
-    ctx.strokeStyle = '#050a24';
-    ctx.lineWidth = 5.5;
-    ctx.stroke();
+  /* 時間帯テーマと猫：夜=黒猫 / 朝=三毛猫 / 昼=アメリカンショートヘア /
+     午後=トラ猫 / 夕方=ペルシャ。
+     メッセージ表示中に猫をもう一度タップすると、この順番で強制切り替え。
+     保存しないので更新・再読み込みで時間帯のデフォルトに戻る。 */
+  var THEMES = ['night', 'morning', 'day', 'afternoon', 'evening'];
+  var CAT_NAMES = ['黒猫', '三毛猫', 'アメリカンショートヘア', 'トラ猫', 'ペルシャ'];
+  var themeIdx = THEMES.indexOf(
+    document.documentElement.getAttribute('data-home-theme'));
+  if (themeIdx < 0) themeIdx = 0;
+  var savedThemeIdx = null; /* ロゴで夜にする前のテーマ（長押しで戻る先） */
+  function applyTheme(idx, keepSaved) {
+    themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+    document.documentElement.setAttribute('data-home-theme', THEMES[themeIdx]);
+    drawCat();
+    /* 猫で切り替えたら、それが新しい「もとのテーマ」になる */
+    if (!keepSaved) savedThemeIdx = null;
+  }
+  /* ロゴを押したら、どの時間帯・強制切り替え状態でも夜の星空にする。
+     猫の順番も夜を基準に戻る（次に猫で切り替えると朝になる）。 */
+  window.__homeThemeNight = function () {
+    if (themeIdx !== 0 || savedThemeIdx === null) savedThemeIdx = themeIdx;
+    applyTheme(0, true);
+  };
+  /* ロゴを押し続けたら、夜にする前のテーマに戻る */
+  window.__homeThemeRestore = function () {
+    var idx = (savedThemeIdx === null) ? themeIdx : savedThemeIdx;
+    savedThemeIdx = null;
+    applyTheme(idx, true);
+  };
 
-    ctx.fillStyle = '#050a24';
+  function catPath() {
     ctx.beginPath();
     ctx.moveTo(28.5, 2.5);
     ctx.lineTo(35.8, 9.8);
@@ -1357,13 +1605,167 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
     ctx.quadraticCurveTo(26.8, 28.5, 25.8, 24.5);
     ctx.quadraticCurveTo(24.2, 19, 25.8, 12.5);
     ctx.closePath();
+  }
+  function patch(x, y, rx, ry, rot, col) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function stripe(x1, y1, x2, y2, col, w) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + 1.2, x2, y2);
+    ctx.stroke();
+  }
+
+  function drawCat() {
+    var i, ex;
+    var breed = themeIdx; /* 0黒猫 1三毛 2アメショ 3トラ猫 4ペルシャ */
+    var base = ['#050a24', '#fffaf2', '#c3cad4', '#eaa654', '#f4e7d6'][breed];
+    var outline = breed === 0 ? 'rgba(170,195,255,0.28)'
+                              : 'rgba(96,74,62,0.45)';
+    ctx.clearRect(0, 0, OWL_W, OWL_H);
+    ctx.lineCap = 'round';
+
+    /* しっぽ */
+    function tailPath() {
+      ctx.beginPath();
+      ctx.moveTo(50, 56);
+      ctx.quadraticCurveTo(60.5, 60, 57.5, 66.5);
+      ctx.quadraticCurveTo(40, 71.5, 24, 67.5);
+      ctx.quadraticCurveTo(15.5, 65, 16 + tailTip, 57.5);
+    }
+    if (breed === 0) {
+      tailPath();
+      ctx.strokeStyle = 'rgba(170,195,255,0.20)';
+      ctx.lineWidth = 7.5;
+      ctx.stroke();
+    }
+    tailPath();
+    ctx.strokeStyle = base;
+    ctx.lineWidth = breed === 4 ? 9.5 : 5.5;
+    ctx.stroke();
+    if (breed === 1) { /* 三毛：しっぽに茶・黒の斑 */
+      ctx.strokeStyle = '#d98a3d'; ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(57.5, 66.5);
+      ctx.quadraticCurveTo(48, 70.5, 38, 69.5);
+      ctx.stroke();
+      ctx.strokeStyle = '#33302e';
+      ctx.beginPath();
+      ctx.moveTo(30, 68.5);
+      ctx.quadraticCurveTo(20, 66.5, 16 + tailTip, 57.5);
+      ctx.stroke();
+    } else if (breed === 2) { /* アメショ：しっぽの縞 */
+      ctx.strokeStyle = '#6d7684'; ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(52, 69.8);
+      ctx.quadraticCurveTo(44, 71, 37, 70);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(27, 68.3);
+      ctx.quadraticCurveTo(19, 65.5, 16 + tailTip, 57.5);
+      ctx.stroke();
+    } else if (breed === 3) { /* トラ猫：しっぽの濃い茶の縞 */
+      ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(55, 68.3);
+      ctx.quadraticCurveTo(47, 70.5, 39, 70);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(28, 68.8);
+      ctx.quadraticCurveTo(20, 66.5, 16 + tailTip, 57.5);
+      ctx.stroke();
+    } else if (breed === 4) { /* ペルシャ：ふさふさのしっぽ */
+      ctx.strokeStyle = '#e9d6bd'; ctx.lineWidth = 6;
+      tailPath();
+      ctx.stroke();
+    }
+
+    /* ペルシャ：体のまわりの長い毛（輪郭の外側に丸い毛束） */
+    if (breed === 4) {
+      var fluff = [
+        [27, 14, 5.5], [47, 14, 5.5], [25, 22, 6], [49, 22, 6],
+        [26, 31, 6.5], [48, 31, 6.5], [23, 42, 7], [51, 42, 7],
+        [22, 53, 7], [52, 53, 7], [25, 62, 6.5], [49, 62, 6.5],
+        [37, 63, 7]
+      ];
+      for (i = 0; i < fluff.length; i++) {
+        patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92,
+              0, '#f4e7d6');
+      }
+    }
+
+    /* 体 */
+    catPath();
+    ctx.fillStyle = base;
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(170,195,255,0.28)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    /* 模様（体の輪郭の中だけに描く） */
+    if (breed !== 0) {
+      ctx.save();
+      catPath();
+      ctx.clip();
+      if (breed === 1) { /* 三毛猫：白地に茶・黒の斑 */
+        patch(29, 10, 8, 7, -0.5, '#d98a3d');
+        patch(46, 9, 7.5, 6.5, 0.5, '#33302e');
+        patch(25, 44, 9, 13, 0.35, '#33302e');
+        patch(50, 52, 9.5, 12, -0.3, '#d98a3d');
+        patch(40, 36, 6, 5, 0.2, '#d98a3d');
+        patch(37, 27.5, 7.5, 5, 0, '#fffaf2'); /* 口まわりは白 */
+        patch(37, 56, 8, 9, 0, '#fffaf2');     /* 胸・おなかは白 */
+      } else if (breed === 2) { /* アメリカンショートヘア：銀色に濃い縞 */
+        patch(37, 27.5, 7.5, 5, 0, '#eef1f5');
+        patch(37, 57, 8.5, 9, 0, '#e3e8ef');
+        var sc = 'rgba(84,94,110,0.85)';
+        stripe(32, 9, 31.5, 14, sc, 1.8);
+        stripe(37, 8.5, 37, 13.5, sc, 1.8);
+        stripe(42, 9, 42.5, 14, sc, 1.8);
+        stripe(26.5, 19, 30, 20.5, sc, 1.6);
+        stripe(47.5, 19, 44, 20.5, sc, 1.6);
+        stripe(23.5, 40, 31, 42, sc, 2.4);
+        stripe(50.5, 40, 43, 42, sc, 2.4);
+        stripe(22.8, 49, 30.5, 51, sc, 2.4);
+        stripe(51.2, 49, 43.5, 51, sc, 2.4);
+        stripe(24, 58, 30, 59.5, sc, 2.2);
+        stripe(50, 58, 44, 59.5, sc, 2.2);
+      } else if (breed === 3) { /* トラ猫（茶トラ）：茶色地に濃い縞 */
+        patch(37, 27.5, 7.5, 5, 0, '#fdf3e2');
+        patch(37, 57, 8.5, 9, 0, '#fbe8cd');
+        var tc = 'rgba(146,84,26,0.9)';
+        stripe(31, 9, 30.5, 14.5, tc, 2.0);
+        stripe(37, 8.5, 37, 14, tc, 2.0);
+        stripe(43, 9, 43.5, 14.5, tc, 2.0);
+        stripe(26.5, 18.5, 30.5, 20, tc, 1.8);
+        stripe(47.5, 18.5, 43.5, 20, tc, 1.8);
+        stripe(23.5, 39, 31.5, 41.5, tc, 2.8);
+        stripe(50.5, 39, 42.5, 41.5, tc, 2.8);
+        stripe(22.8, 48.5, 31, 50.5, tc, 2.8);
+        stripe(51.2, 48.5, 43, 50.5, tc, 2.8);
+        stripe(24, 58, 30.5, 59.5, tc, 2.5);
+        stripe(50, 58, 43.5, 59.5, tc, 2.5);
+      } else if (breed === 4) { /* ペルシャ：胸のたてがみと頬の毛 */
+        patch(37, 27, 8.5, 5.5, 0, '#fbf3e6');
+        patch(37, 44, 10, 14, 0, '#fbf3e6');
+        patch(28.5, 24, 5, 6, 0.4, '#ecdcc4');
+        patch(45.5, 24, 5, 6, -0.4, '#ecdcc4');
+      }
+      ctx.restore();
+      catPath();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = '#f4a3c0';
+    /* 耳の内側 */
+    ctx.fillStyle = breed === 4 ? '#e8b7a8' : '#f4a3c0';
     ctx.beginPath();
     ctx.moveTo(29.2, 5.1);
     ctx.lineTo(33.2, 9.1);
@@ -1374,10 +1776,17 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
     ctx.lineTo(40.8, 9.1);
     ctx.closePath();
     ctx.fill();
+    if (breed === 4) { /* ペルシャ：耳は毛に埋もれて小さく見える */
+      patch(29.5, 10.5, 4.5, 3.5, -0.4, '#f4e7d6');
+      patch(44.5, 10.5, 4.5, 3.5, 0.4, '#f4e7d6');
+    }
 
+    /* 目 */
     var ey = 19.5, exs = [31.5, 42.5];
+    var iris = ['#b8e62e', '#d99a2b', '#6fae5a', '#8a6d1f', '#c47b2d'][breed];
     if (blinkNow) {
-      ctx.strokeStyle = 'rgba(235,240,255,0.9)';
+      ctx.strokeStyle = breed === 0 ? 'rgba(235,240,255,0.9)'
+                                    : 'rgba(70,54,44,0.9)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (i = 0; i < 2; i++) {
@@ -1385,36 +1794,66 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
         ctx.quadraticCurveTo(exs[i], ey + 2, exs[i] + 3.4, ey - 0.4);
       }
       ctx.stroke();
+    } else if (breed === 4) { /* ペルシャ：丸くて大きな目 */
+      for (i = 0; i < 2; i++) {
+        ex = exs[i];
+        ctx.fillStyle = iris;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241a14';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex - 1.1, ey - 1.3, 1.0, 0, Math.PI * 2); ctx.fill();
+      }
     } else {
       for (i = 0; i < 2; i++) {
         ex = exs[i];
         var o = (i === 0 ? -1 : 1);
-
-        ctx.fillStyle = '#b8e62e';
+        ctx.fillStyle = iris;
         ctx.beginPath();
         ctx.moveTo(ex + o * 3.5, 19.0);
         ctx.quadraticCurveTo(ex, 13.8, ex - o * 3.7, 20.0);
         ctx.quadraticCurveTo(ex, 25.6, ex + o * 3.5, 19.0);
         ctx.closePath();
         ctx.fill();
-
         ctx.fillStyle = '#101018';
         ctx.beginPath();
         ctx.ellipse(ex, 19.6, 1.5, 2.7, 0, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = '#ffffff';
         ctx.beginPath(); ctx.arc(ex - 0.9, 17.8, 0.9, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    ctx.fillStyle = '#f4a3c0';
+    /* 鼻 */
+    ctx.fillStyle = breed === 4 ? '#d98a8a' : '#f4a3c0';
     ctx.beginPath();
-    ctx.moveTo(35.5, 24.1);
-    ctx.lineTo(38.5, 24.1);
-    ctx.quadraticCurveTo(37, 26.3, 35.5, 24.1);
+    if (breed === 4) { /* ペルシャ：鼻は小さく高め */
+      ctx.moveTo(35.8, 23.6);
+      ctx.lineTo(38.2, 23.6);
+      ctx.quadraticCurveTo(37, 25.4, 35.8, 23.6);
+    } else {
+      ctx.moveTo(35.5, 24.1);
+      ctx.lineTo(38.5, 24.1);
+      ctx.quadraticCurveTo(37, 26.3, 35.5, 24.1);
+    }
     ctx.closePath();
     ctx.fill();
+
+    /* ひげ（明るい毛色の猫だけ） */
+    if (breed !== 0) {
+      ctx.strokeStyle = 'rgba(110,92,80,0.65)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(33, 25.5); ctx.lineTo(25.5, 24);
+      ctx.moveTo(33, 27); ctx.lineTo(26, 27.5);
+      ctx.moveTo(41, 25.5); ctx.lineTo(48.5, 24);
+      ctx.moveTo(41, 27); ctx.lineTo(48, 27.5);
+      ctx.stroke();
+    }
   }
 
   function place() {
@@ -1440,11 +1879,19 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
   var msgTimer = null;
   function onTap() {
     var d = new Date();
+    /* メッセージが表示されている間にもう一度タップしたら、
+       色合いと猫を順番に強制切り替えする */
+    var switched = false;
+    if (msgTimer && msg.className === 'show') {
+      applyTheme(themeIdx + 1);
+      switched = true;
+    }
 
     dateEl.textContent = d.getFullYear() + '/' +
       pad2(d.getMonth() + 1) + '/' + pad2(d.getDate());
     timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    helloEl.textContent = greeting(d);
+    helloEl.textContent = greeting(d) +
+      (switched ? '（' + CAT_NAMES[themeIdx] + '）' : '');
 
     var r = cv.getBoundingClientRect();
     var W = window.innerWidth || document.documentElement.clientWidth;
@@ -1510,7 +1957,7 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
   if (!img || !document.body || !document.body.classList) return;
   var on = false;
   var seq = 0;
-  var ffPhase = 'fresh';
+  var tapPhase = 0; /* 0=通常 / 1=夜空・早い回転 / 2=夜空・ゆっくり回転 */
 
   function apply() {
     if (on) document.body.classList.add('skyonly');
@@ -1520,7 +1967,6 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
 
   function toggle() {
     on = !on;
-    if (on) ffPhase = 'fresh';
     var my = ++seq;
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1544,33 +1990,88 @@ font-size: 14px; padding: 7px 22px; cursor: pointer; }
     }
   }
 
+  /* ロゴタップ：1回目=夜空＋早い回転 / 2回目=ゆっくり回転 / 3回目=元に戻る */
   function press() {
-    if (on && window.__skyFastToggle && window.__skyFastState) {
-      if (window.__skyFastState() === 'run') {
-        window.__skyFastToggle();
-        ffPhase = 'shown';
-        return;
-      }
-      if (ffPhase === 'shown') {
-        toggle();
-        return;
-      }
-
+    if (tapPhase === 2) {
+      restoreOriginal();
+      return;
     }
-    var entering = !on;
-    toggle();
-    if (entering && window.__skyFastToggle && window.__skyFastState) {
-
-      if (window.__skyFastState() !== 'run') window.__skyFastToggle();
-      ffPhase = 'shown';
+    /* 1・2回目は、どの場合でも現行の夜の星空（夜テーマ・黒猫）にする */
+    if (window.__homeThemeNight) window.__homeThemeNight();
+    tapPhase++;
+    if (!on) toggle();
+    if (window.__skyRotate) {
+      window.__skyRotate(tapPhase === 1 ? 'fast' : 'slow');
     }
   }
 
-  img.addEventListener('click', press);
+  /* 3回目タップ、または押し続けると（0.6秒）、
+     夜にする前のテーマと通常表示に戻る */
+  function restoreOriginal() {
+    tapPhase = 0;
+    if (window.__homeThemeRestore) window.__homeThemeRestore();
+    if (window.__skyRotate) window.__skyRotate('stop');
+    if (on) toggle();
+  }
+
+  var holdTimer = null;
+  var holdId = null;
+  var suppressClick = false;
+  function cancelHold() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    holdId = null;
+    img.classList.remove('logoholding');
+  }
+  img.draggable = false;
+  img.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    cancelHold();
+    suppressClick = false;
+    holdId = e.pointerId;
+    img.classList.add('logoholding');
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      suppressClick = true;
+      img.classList.remove('logoholding');
+      restoreOriginal();
+    }, 600);
+  });
+  function endHold(e) {
+    if (holdId !== null && e.pointerId !== undefined &&
+        e.pointerId !== holdId) return;
+    cancelHold();
+  }
+  img.addEventListener('pointerup', endHold);
+  img.addEventListener('pointercancel', endHold);
+  img.addEventListener('pointerleave', endHold);
+  img.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  img.addEventListener('click', function (e) {
+    if (suppressClick) { /* 長押し後のクリックでは夜にしない */
+      suppressClick = false;
+      e.preventDefault();
+      return;
+    }
+    press();
+  });
+
+  var keyTimer = null;
   img.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      if (e.repeat) return;
       press();
+      if (keyTimer) clearTimeout(keyTimer);
+      keyTimer = setTimeout(function () {
+        keyTimer = null;
+        restoreOriginal();
+      }, 600);
+    }
+  });
+  img.addEventListener('keyup', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && keyTimer) {
+      clearTimeout(keyTimer);
+      keyTimer = null;
     }
   });
 })();
