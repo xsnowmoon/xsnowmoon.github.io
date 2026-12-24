@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>連結職人（言語職人ブロック画面）Ver.20261218-34</title>
-<!-- 起動時のちらつき防止（Ver.20261218-34）
+<title>連結職人（言語職人ブロック画面）Ver.20261218-38</title>
+<!-- 起動時のちらつき防止（Ver.20261218-38）
      ブロック画面の組み立てが終わるまで、
      組み立て前のメニューが一瞬見えることがあった。組み立てが終わるまで読み込み中画面で覆い、
      完成した画面だけを表示する。JavaScriptが無効な場合は覆わない。
@@ -46,11 +46,20 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;max-width:1
 aside{position:sticky;top:82px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
 aside h2,.workspace h2{margin:0 0 6px;font-size:18px}
 .hint{color:var(--sub);font-size:13px;line-height:1.6}
-.cat{margin-top:18px}
+.paletteSearchLabel{display:block;margin-top:10px;font-size:12px;font-weight:900;color:var(--sub)}
+#paletteSearch{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+#paletteCount{margin-top:5px}
+.cat{margin-top:12px;border:1px solid var(--genre,#dbe3ef);border-left:7px solid var(--genre,#dbe3ef);border-radius:14px;padding:8px;background:var(--genre-soft,rgba(255,255,255,.55))}
+.cat summary{cursor:pointer;font-size:13px;font-weight:900;color:#1d2a3d;line-height:1.5;padding:3px 2px}
+.cat .palette{margin-top:8px}
 .cat h3{margin:0 0 8px;font-size:13px;color:var(--sub);letter-spacing:.08em}
 .palette{display:grid;gap:8px}
 .pal{border:0;border-radius:14px;padding:11px 13px;text-align:left;color:#fff;font-weight:800;box-shadow:inset 0 -3px 0 rgba(0,0,0,.16),0 4px 10px rgba(36,48,68,.12);position:relative}
-.pal small{display:block;font-weight:600;opacity:.88;margin-top:2px}
+.pal small{display:block;font-weight:700;color:#fff;opacity:1;margin-top:2px}
+.pal{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.block{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.30)}
+.block .hint{color:#fff;font-weight:700}
+.block .fields label{color:#fff}
 .pal:active{transform:scale(.98)}
 .workspace{min-width:0}
 .completed{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:24px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#6c5ce7,#00a8a8 58%,#00b894);box-shadow:var(--shadow);position:relative;overflow:hidden}
@@ -499,7 +508,7 @@ body>#guideBar b{font-weight:700}
   <button class="btn run" id="runBtn">▶ 実行</button>
   <button class="btn primary" id="sourceBtn">ソースを見る</button>
   <a class="btn" href="manual.html" target="_blank" style="text-decoration:none">📖 マニュアル</a>
-  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-34</p>
+  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-38</p>
 </header>
 <main id="blockView">
   <aside>
@@ -521,7 +530,10 @@ body>#guideBar b{font-weight:700}
     </div>
     <div class="menuSection">
       <h2>🧩 ブロック一覧</h2>
-      <div class="hint">クリックで追加、キャンバスへドラッグでも置けます。</div>
+      <div class="hint">言語を切り替えると、その言語の日本語意味辞典に自動で切り替わります。検索・分類フィルターの区分（種類｜分類）でジャンル分けし、最初は全ジャンルが畳んだ状態です。項目名は日本語の意味＋英語名で、種類・分類・コード・読み方・意味・簡単な説明も出ます。区分ごとに色が少しずつ違い、置いたブロックも同じ色になります。クリックで追加、キャンバスへドラッグでも置けます。</div>
+      <label class="paletteSearchLabel" for="paletteSearch">ブロック検索</label>
+      <input id="paletteSearch" type="search" placeholder="例：表示、print、プリント、文字列" autocomplete="off">
+      <div class="hint" id="paletteCount" aria-live="polite"></div>
       <div id="palette"></div>
     </div>
     <div class="menuSection">
@@ -648,6 +660,7 @@ body>#guideBar b{font-weight:700}
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="../js/language-dicts.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -715,7 +728,40 @@ const LANG_TITLES={
  java:{printText:"💬 System.out.println() テキストを出力",printExpr:"🔢 System.out.println() 値を出力",setVar:"📦 型 変数 = 変数に代入",addVar:"➕ += 変数を更新",input:"🎤 Scanner.nextLine() 入力を受け取る",random:"🎲 Math.random() 乱数",comment:"📝 // メモ",if:"🔀 if もし〜だったら",for:"🔁 for 数えて繰り返す",while:"🌀 while 〜の間繰り返す",func:"✨ static 型 関数名() 関数を定義",call:"🪄 関数名() 関数を呼び出す",return:"↩ return 値を返す",array:"🧺 new ArrayList<>() リストを作る",append:"🍎 add() リストに入れる",printArray:"👀 for-each println() 全要素を出力",mathFunc:"🧮 Math.sqrt() 数学関数",convert:"🔄 (int) String.valueOf() 型変換",textOp:"🔤 length() toUpperCase() 文字列操作",listOp:"🗂 Collections.sort() リスト操作",forEach:"🔂 for-each 全要素を順に処理",switchCase:"🔀 switch case 値で分岐",mapCreate:"🗄 new HashMap<>() 辞書を作る",mapSet:"🗄 HashMap.put() 辞書に入れる",mapGet:"🗄 HashMap.get() 辞書から出す",break:"⏹ break 繰り返しを終わる",continue:"⏭ continue 次へ進む",code:"🧩 コードブロック",html:"🌐 HTMLブロック",css:"🎨 CSSブロック"},
  web:{printText:"💬 console.log() テキストを出力",printExpr:"🔢 console.log() 値を出力",setVar:"📦 let 変数 = 変数に代入",addVar:"➕ += 変数を更新",input:"🎤 prompt() 入力を受け取る",random:"🎲 Math.random() 乱数",comment:"📝 // メモ",if:"🔀 if もし〜だったら",for:"🔁 for 数えて繰り返す",while:"🌀 while 〜の間繰り返す",func:"✨ function 関数を定義",call:"🪄 関数名() 関数を呼び出す",return:"↩ return 値を返す",array:"🧺 Array[] リストを作る",append:"🍎 push() リストに入れる",printArray:"👀 for〜of 全要素を出力",mathFunc:"🧮 Math.sqrt() 数学関数",convert:"🔄 Number() String() 型変換",textOp:"🔤 length toUpperCase() 文字列操作",listOp:"🗂 sort() reverse() リスト操作",forEach:"🔂 for〜of 全要素を順に処理",switchCase:"🔀 switch case 値で分岐",mapCreate:"🗄 new Map() 辞書を作る",mapSet:"🗄 Map.set() 辞書に入れる",mapGet:"🗄 Map.get() 辞書から出す",break:"⏹ break 繰り返しを終わる",continue:"⏭ continue 次へ進む",code:"🧩 コードブロック",html:"🌐 <div> HTMLブロック",css:"🎨 CSSブロック"}
 };
-function paletteTitle(type,d){return (LANG_TITLES[lang]&&LANG_TITLES[lang][type])||d.title;}
+function paletteTitle(type,d,node){if(node&&node.fields&&node.fields.dictTitle)return node.fields.dictTitle;return (LANG_TITLES[lang]&&LANG_TITLES[lang][type])||d.title;}
+/* 各言語の日本語意味辞典。言語を切り替えると、ブロック一覧も自動で切り替わる。
+   区分は辞典の「種類｜分類」のまま。Pythonの専用ブロックは従来どおり使い、
+   それ以外は初期コード入りの辞典ブロックとして置ける。 */
+const DICT_EXTRA_TYPES=["printExpr","setVar","addVar","random","comment","call","printArray","mathFunc","forEach","mapSet","judge","decimal","compare","code","html","css"];
+function dictRows(){return (window.GENGO_DICTS&&window.GENGO_DICTS[lang])||[];}
+function dictMeta(){return (window.GENGO_DICT_META&&window.GENGO_DICT_META[lang])||{label:lang,codeLabel:"コード"};}
+function dictGenreColors(kind,cat,dictLang){return window.gengoDictGenreColors(dictLang||lang,kind,cat);}
+function dictBlockColor(n,d){
+ const f=n&&n.fields;
+ if(f&&f.dictKind&&f.dictCat)return dictGenreColors(f.dictKind,f.dictCat,f.dictLang||lang)[0];
+ return d.color;
+}
+let paletteOpenGenres=new Set();
+function dictBlockType(r){return window.gengoDictBlockType(lang,r);}
+function dictPresetFields(index){
+ const r=dictRows()[index];if(!r)return {};
+ let fields={};
+ if(lang==="python")fields=JSON.parse(JSON.stringify(r[7]||{}));
+ else{
+  const snippet=window.gengoDictBlockSnippet(lang,r);
+  const type=dictBlockType(r);
+  fields=(type==="html"||type==="css")?{code:snippet}:{lang:lang,code:snippet};
+ }
+ fields.dictLang=lang;
+ fields.dictTitle="📖 "+r[4]+" "+r[2];
+ fields.dictKind=r[0];fields.dictCat=r[1];fields.dictCode=r[2];fields.dictReading=r[3];fields.dictMeaning=r[4];fields.dictDesc=r[5];
+ return fields;
+}
+function makePaletteNode(type,presetIndex){
+ if(presetIndex===undefined||presetIndex===null||presetIndex==="")return makeNode(type);
+ const r=dictRows()[Number(presetIndex)];
+ return makeNode(r?dictBlockType(r):type,dictPresetFields(Number(presetIndex)));
+}
 const LANG_INFO={python:{label:"Python",file:"main.py"},c:{label:"C言語",file:"main.c"},javascript:{label:"JavaScript",file:"main.js"},kotlin:{label:"Kotlin",file:"Main.kt"},java:{label:"Java",file:"Main.java"},web:{label:"Web",file:"index.html"},sql:{label:"SQL",file:"main.sql"},css:{label:"CSS",file:"style.css"}};
 
 function makeNode(type,fields,children,elseChildren){
@@ -901,13 +947,13 @@ function insertNode(node,parentId,index,zone){
  list.splice(index,0,node);
  return true;
 }
-function addFromPalette(type){
- const node=makeNode(type);
+function addFromPalette(type,presetIndex){
+ const node=makePaletteNode(type,presetIndex);
  if(insertTarget){
   const near=insertTarget.nearId?findNode(insertTarget.nearId):null;
   node.x=snap(near?(near.x||702):702);node.y=snap(near?(near.y||104)-156:104);
   if(insertNode(node,insertTarget.parentId,insertTarget.index,insertTarget.zone)){
-   selectedId=node.id;insertTarget=null;render();toast(DEFS[type].title+" を線の場所に追加しました");return;
+   selectedId=node.id;insertTarget=null;render();toast(paletteTitle(node.type,DEFS[node.type],node)+" を線の場所に追加しました");return;
   }
   insertTarget=null;
  }
@@ -922,7 +968,7 @@ function addFromPalette(type){
  }else{node.x=702;node.y=104+program.length*156;program.push(node);}
  selectedId=node.id;
  render();
- playPop(720);toast(DEFS[type].title+" を追加しました");
+ playPop(720);toast(paletteTitle(node.type,DEFS[node.type],node)+" を追加しました");
 }
 
 function fieldInput(n,key,label,wide){
@@ -971,7 +1017,8 @@ function fieldsHtml(n){
   case "decimal":return fieldInput(n,"name","代入先の変数")+fieldInput(n,"value","整える数字",true)+fieldSelect(n,"mode","小数点以下",[["trunc","切り捨てて整数に"],["floor","切り下げて整数に"],["ceil","切り上げて整数に"],["round0","四捨五入して整数に"],["round1","小数第1位まで"],["round2","小数第2位まで"],["round3","小数第3位まで"]]);
   case "compare":return fieldInput(n,"name","代入先の変数")+fieldInput(n,"left","左",true)+fieldSelect(n,"op","比べ方",[["==","同じ（==）"],["!=","同じでない（!=）"],[">","より大きい（>）"],["<","より小さい（<）"],[">=","以上（>=）"],["<=","以下（<=）"]])+fieldInput(n,"right","右",true);
   case "break":case "continue":return "";
-  case "code":return fieldInput(n,"lang","言語")+fieldInput(n,"code","コード",true);
+  case "code":if(f.dictTitle)return `<div class="hint" style="flex-basis:100%">${esc(f.dictKind||"")}｜${esc(f.dictCat||"")}　読み方：${esc(f.dictReading||"")}　意味：${esc(f.dictMeaning||"")}<br>${esc(f.dictDesc||"")}</div>`+fieldInput(n,"code",((window.GENGO_DICT_META&&window.GENGO_DICT_META[f.dictLang||lang]||{}).codeLabel||"コード")+"（書き換えられます）",true);
+   return fieldInput(n,"lang","言語")+fieldInput(n,"code","コード",true);
   case "html":return fieldInput(n,"code","HTML",true);
   case "css":return fieldInput(n,"code","CSS",true);
  }
@@ -990,9 +1037,9 @@ function listHtml(list,parentId,zone){
 function blockHtml(n){
  const d=DEFS[n.type];
  const badge=n.type==="if"?"":(n.type==="for"||n.type==="while")?'<span class="kindBadge">↻ 繰り返し</span>':n.type==="func"?'<span class="kindBadge">ƒ 関数</span>':"";
- return `<div class="block ${pendingWireEnd?"connectTarget":""} ${selectedId===n.id?"selected":""} ${detached.some(d=>containsId(d,n.id))?"detached":""}" data-block="${n.id}" style="background:${d.color};left:${n.x||0}px;top:${n.y||0}px;${n.w?`width:${n.w}px;`:""}${n.h?`min-height:${n.h}px;`:""}">
+ return `<div class="block ${pendingWireEnd?"connectTarget":""} ${selectedId===n.id?"selected":""} ${detached.some(d=>containsId(d,n.id))?"detached":""}" data-block="${n.id}" style="background:${dictBlockColor(n,d)};left:${n.x||0}px;top:${n.y||0}px;${n.w?`width:${n.w}px;`:""}${n.h?`min-height:${n.h}px;`:""}">
   <span class="portIn" data-connect-port data-side="top" data-block-id="${n.id}" title="上"></span><span class="portOut" data-connect-port data-side="bottom" data-block-id="${n.id}" title="下"></span><span class="portLeft" data-connect-port data-side="left" data-block-id="${n.id}" title="左"></span><span class="portRight" data-connect-port data-side="right" data-block-id="${n.id}" title="右"></span>
-  <div class="blockHead" data-drag-head="${n.id}"><span class="handle" title="掴んで移動">⠿</span>${n.type==="if"?'<span class="condBadge"><span>?</span></span>':""}<span class="blockTitle">${esc(paletteTitle(n.type,d))}</span>${badge}
+  <div class="blockHead" data-drag-head="${n.id}"><span class="handle" title="掴んで移動">⠿</span>${n.type==="if"?'<span class="condBadge"><span>?</span></span>':""}<span class="blockTitle">${esc(paletteTitle(n.type,d,n))}</span>${badge}
   <span class="actions"><button data-act="up" data-id="${n.id}" title="順番を上へ">↑</button><button data-act="down" data-id="${n.id}" title="順番を下へ">↓</button><button data-act="copy" data-id="${n.id}" title="複製">⧉</button><button data-act="del" data-id="${n.id}" title="削除">✕</button></span></div>
   <div class="fields">${fieldsHtml(n)}</div><span class="resizeHandle" data-resize="${n.id}" title="引っ張って大きさを変える"></span>
  </div>`;
@@ -1626,10 +1673,48 @@ function connectNodes(sourceId,targetId){
  return true;
 }
 function renderPalette(){
- const cats={};
- Object.entries(DEFS).forEach(([type,d])=>{(cats[d.cat]=cats[d.cat]||[]).push([type,d]);});
- $("#palette").innerHTML=Object.entries(cats).map(([cat,items])=>`<div class="cat"><h3>${esc(cat)}</h3><div class="palette">${items.map(([type,d])=>`<button class="pal" draggable="true" data-pal="${type}" style="background:${d.color}">${esc(paletteTitle(type,d))}<small>${esc(d.desc)}</small></button>`).join("")}</div></div>`).join("");
+ const searchEl=$("#paletteSearch");
+ const q=searchEl?searchEl.value.trim().toLowerCase():"";
+ const genres=[];const genreMap=new Map();
+ dictRows().forEach((r,index)=>{
+  const key=lang+"｜"+r[0]+"｜"+r[1];
+  if(!genreMap.has(key)){const g={key,kind:r[0],cat:r[1],items:[]};genreMap.set(key,g);genres.push(g);}
+  genreMap.get(key).items.push({index,r});
+ });
+ const extra={key:lang+"｜従来のブロック｜変数・Webなど",kind:"従来のブロック",cat:"変数・Webなど",items:DICT_EXTRA_TYPES.map(type=>({type}))};
+ genres.push(extra);
+ let shown=0;const total=dictRows().length+DICT_EXTRA_TYPES.length;
+ const html=genres.map((g,gi)=>{
+  const buttons=g.items.map(item=>{
+   if(item.r){
+    const r=item.r;const label=r[4]+" "+r[2];
+    const hay=(r[0]+" "+r[1]+" "+r[2]+" "+r[3]+" "+r[4]+" "+r[5]).toLowerCase();
+    if(q&&!hay.includes(q))return "";
+    shown++;
+    return `<button class="pal" draggable="true" data-pal="${dictBlockType(r)}" data-preset="${item.index}" style="background:${dictGenreColors(r[0],r[1])[0]}" title="${esc(r[0]+"｜"+r[1])}">${esc(label)}<small>種類：${esc(r[0])}／分類：${esc(r[1])}<br>読み方：${esc(r[3])}／意味：${esc(r[4])}<br>${esc(r[5])}</small></button>`;
+   }
+   const d=DEFS[item.type];const label=paletteTitle(item.type,d);
+   const hay=(g.key+" "+label+" "+d.desc+" "+item.type).toLowerCase();
+   if(q&&!hay.includes(q))return "";
+   shown++;
+   return `<button class="pal" draggable="true" data-pal="${item.type}" style="background:${d.color}">${esc(label)}<small>${esc(d.desc)}</small></button>`;
+  }).filter(Boolean);
+  if(!buttons.length)return "";
+  const open=q||paletteOpenGenres.has(g.key);
+  const gc=dictGenreColors(g.kind,g.cat);
+  return `<details class="cat" data-genre="${esc(g.key)}" style="--genre:${gc[0]};--genre-soft:${gc[1]}" ${open?"open":""}><summary>${esc(g.kind+"｜"+g.cat)}（${buttons.length}件）</summary><div class="palette">${buttons.join("")}</div></details>`;
+ }).filter(Boolean).join("");
+ $("#palette").innerHTML=html||'<div class="hint">該当するブロックがありません。検索語を変えてください。</div>';
+ const count=$("#paletteCount");
+ if(count)count.textContent=(q?shown+"件表示／":"")+dictMeta().label+"日本語意味辞典 "+dictRows().length+"件＋従来のブロック "+DICT_EXTRA_TYPES.length+"件＝全"+total+"件";
 }
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="paletteSearch")renderPalette();});
+document.addEventListener("toggle",e=>{
+ const d=e.target;
+ if(d&&d.matches&&d.matches("details.cat[data-genre]")){
+  if(d.open)paletteOpenGenres.add(d.dataset.genre);else paletteOpenGenres.delete(d.dataset.genre);
+ }
+},true);
 function playPop(freq){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -4279,7 +4364,7 @@ document.addEventListener("click",e=>{
   render();toast("線の場所を選びました。左のブロックをクリックしてください");return;
  }
  const pal=e.target.closest("[data-pal]");
- if(pal){addFromPalette(pal.dataset.pal);return;}
+ if(pal){addFromPalette(pal.dataset.pal,pal.dataset.preset);return;}
  const act=e.target.closest("[data-act]");
  if(act){
   const id=act.dataset.id;
@@ -4319,7 +4404,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("dragstart",e=>{
  const pal=e.target.closest("[data-pal]");
  const handle=e.target.closest("[data-drag]");
- if(pal)dragPayload={kind:"new",type:pal.dataset.pal};
+ if(pal)dragPayload={kind:"new",type:pal.dataset.pal,preset:pal.dataset.preset};
  else if(handle)dragPayload={kind:"move",id:handle.dataset.drag};
  else return;
  e.dataTransfer.effectAllowed="move";
@@ -4341,7 +4426,7 @@ document.addEventListener("drop",e=>{
   const dropX=snap((e.clientX-r.left)/zoom-182),dropY=snap((e.clientY-r.top)/zoom-40);
   const overBlock=e.target.closest("[data-block]");
   if(dragPayload.kind==="new"){
-   const node=makeNode(dragPayload.type);
+   const node=makePaletteNode(dragPayload.type,dragPayload.preset);
    node.x=snap(Math.max(26,dropX));node.y=snap(Math.max(26,dropY));
    const parent=overBlock?findNode(overBlock.dataset.block):null;
    if(parent&&DEFS[parent.type].children)parent.children.push(node);else program.push(node);
@@ -4359,7 +4444,7 @@ document.addEventListener("drop",e=>{
  const index=parseInt(zone.dataset.index)||0;
  const zoneName=zone.dataset.zone||"children";
  if(dragPayload.kind==="new"){
-  const node=makeNode(dragPayload.type);
+  const node=makePaletteNode(dragPayload.type,dragPayload.preset);
   if(insertNode(node,parentId,index,zoneName))selectedId=node.id;
  }else{
   const node=findNode(dragPayload.id);
@@ -4820,7 +4905,7 @@ function ancestorChain(id){
  }
  return chain;
 }
-function blockName(n){return n?DEFS[n.type].title.replace(/^[^\s]+\s/,""):"ブロック";}
+function blockName(n){return n?paletteTitle(n.type,DEFS[n.type],n).replace(/^[^\s]+\s/,""):"ブロック";}
 function validateConnect(fromId,toId){
  const from=findNode(fromId),to=findNode(toId);
  if(!from||!to)return {ok:false,title:"繋げられないよ",reason:"ブロックが見つからなかったよ。",hint:"もう一度ブロックを選んでみてね。"};
@@ -5243,7 +5328,7 @@ $("#sampleLibClose").addEventListener("click",()=>$("#sampleLibModal").classList
 if(!loadSaved()){program=sampleGreeting();layoutProgram();}
 
 function flowData(name){
- return {app:"block-coder",version:"Ver.20261218-34",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
+ return {app:"block-coder",version:"Ver.20261218-38",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
 }
 function applyFlow(data){
  if(!data||!Array.isArray(data.program))throw new Error("bad flow");
@@ -6630,7 +6715,7 @@ function updateExprPreview(box){
 const origFieldsHtml=fieldsHtml;
 fieldsHtml=function(n){
  let h=origFieldsHtml(n);
- const guide=TYPE_GUIDE[n.type]||"";
+ const guide=n.fields.dictDesc?("日本語意味辞典："+n.fields.dictKind+"｜"+n.fields.dictCat+"。読み方「"+n.fields.dictReading+"」、意味「"+n.fields.dictMeaning+"」。"+n.fields.dictDesc+"。初期コードは書き換えられます。"):(TYPE_GUIDE[n.type]||"");
  if(n.type==="if"||n.type==="while")h+=condBuilderHtml(n);
  else if(n.type==="compare")h+=exprBuilderHtml(n,"left","左の式")+exprBuilderHtml(n,"right","右の式");
  else if(n.type==="switchCase")h+=exprBuilderHtml(n,"expr","調べる値")+exprBuilderHtml(n,"caseValue","この値なら");
@@ -7131,7 +7216,8 @@ function explainNode(n){
   case "judge":return verbalizeExpr(f.value)+" が"+(f.kind==="even"?"偶数（2,4,6…）":"奇数（1,3,5…）")+"なら本当（true）、そうでなければ嘘（false）を、変数「"+name+"」に入れます。";
   case "decimal":{const w={trunc:"切り捨てて整数に",floor:"切り下げて整数に",ceil:"切り上げて整数に",round0:"四捨五入して整数に",round1:"四捨五入して小数第1位までに",round2:"四捨五入して小数第2位までに",round3:"四捨五入して小数第3位までに"}[f.mode]||"整えて";return verbalizeExpr(f.value)+" の小数点以下を"+w+"して、変数「"+name+"」に入れます。";}
   case "compare":return verbalizeExpr(f.left)+" が "+verbalizeExpr(f.right)+" "+({"==":"と 同じ","!=":"と 同じでない",">":"より 大きい","<":"より 小さい",">=":"以上","<=":"以下"}[f.op]||"")+" なら本当（true）、そうでなければ嘘（false）を、変数「"+name+"」に入れます。";
-  case "code":return explainRawCode(f.code,"そのまま書かれたコード");
+  case "code":if(f.dictTitle)return "日本語意味辞典の「"+f.dictMeaning+" "+f.dictCode+"」（読み方："+f.dictReading+"）です。"+f.dictDesc+"。"+explainRawCode(f.code,"初期コード");
+  return explainRawCode(f.code,"そのまま書かれたコード");
   case "html":return explainRawCode(f.code,"Webページの部品（HTML）で、見出しやボタンなどの形を作るもの");
   case "css":return explainRawCode(f.code,"Webページの見た目の決まり（CSS）で、色や大きさなどを決めるもの");
   default:return ((typeof TYPE_GUIDE!=="undefined"&&TYPE_GUIDE[n.type])||(DEFS[n.type]?DEFS[n.type].desc:"処理"))+" 内容は "+Object.entries(f).filter(([,v])=>String(v??"").trim()).map(([k,v])=>k+"＝"+verbalizeExpr(v)).join("、")+" です。";
@@ -7150,7 +7236,7 @@ function buildExplainHtml(){
  let steps="";
  function walk(list,depth){
   (list||[]).forEach(n=>{
-   const title=paletteTitle(n.type,DEFS[n.type]||{title:n.type});
+   const title=paletteTitle(n.type,DEFS[n.type]||{title:n.type},n);
    const code=(codeByNode[n.id]||[]).join("\n");
    steps+=`<div class="explainStep" style="margin-left:${depth*22}px"><b>${esc(title)}</b><br>${esc(explainNode(n))}${code?`<code>${esc(code)}</code>`:""}</div>`;
    if(n.type==="if"||n.type==="switchCase"){
@@ -7238,7 +7324,7 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
 [["#flowMenuBtn","💾 保存","保存・読込"],["#checkBtn","🔍 チェック","プログラムチェック"],["#pasteBtn","📋 貼付","ソース貼付"],["#sourceBtn","ソース","ソースを見る"]].forEach(([sel,label,title])=>{
  const el=document.querySelector(sel);if(el){el.textContent=label;el.title=title;}
 });
-/* ===== ブロック画面のメニュー（Ver.20261218-34） =====
+/* ===== ブロック画面のメニュー（Ver.20261218-38） =====
    エディタ画面と同じ並び（ファイル／編集／選択／表示／移動／機能／
    実行／実行結果／ヘルプ）に、ブロック画面の機能をまとめる。
    従来の上部ボタンは消さずに隠し、メニュー項目からそのまま押す
@@ -7276,6 +7362,7 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
   const b=document.createElement("button");
   b.type="button";b.className="bm-item";
   if(opts.id)b.id=opts.id;
+  if(opts.style)b.style.cssText+=opts.style;
   const left=document.createElement("span");left.textContent=label;b.appendChild(left);
   if(key){const k=document.createElement("span");k.className="bm-key";k.textContent=key;b.appendChild(k);}
   b.addEventListener("click",e=>{
@@ -7583,6 +7670,91 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
    proxy("ソースと実行結果を見る","","sourceBtn")
   );
  });
+
+ /* ---------- 辞典（言語切替で自動切替、ヘルプの前） ---------- */
+ const dictModal=document.createElement("div");
+ dictModal.className="modalBack";dictModal.id="langDictModal";
+ dictModal.setAttribute("role","dialog");dictModal.setAttribute("aria-modal","true");
+ dictModal.innerHTML='<div class="modalCard" style="width:min(1180px,100%)"><h2 id="langDictTitle"></h2><p class="hint" id="langDictLead"></p>'+
+ '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:14px 0 8px"><div><label for="langDictSearch">キーワード検索</label><input id="langDictSearch" type="search" style="width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px"></div>'+
+ '<div><label for="langDictCategory">分類</label><select id="langDictCategory" style="width:100%;min-height:38px"><option value="">すべての分類</option></select></div>'+
+ '<div><label for="langDictKind">種類</label><select id="langDictKind" style="width:100%;min-height:38px"><option value="">すべて</option></select></div></div>'+
+ '<div id="langDictCount" style="font-weight:900;margin:8px 0"></div><div id="langDictTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px"></div>'+
+ '<div style="overflow:auto;border:1px solid #dce4ee;border-radius:12px"><table style="border-collapse:collapse;width:100%;min-width:820px"><thead><tr><th>項目名</th><th>種類</th><th>分類</th><th id="langDictCodeHead">コード</th><th>読み方</th><th>日本語の意味</th><th>簡単な説明</th><th></th></tr></thead><tbody id="langDictRows"></tbody></table><div id="langDictEmpty" style="display:none;padding:28px;text-align:center">該当する項目がありません。検索語や分類を変更してください。</div></div>'+
+ '<p class="hint">※ 言語を切り替えると、この辞典も自動でその言語の内容に切り替わります。「ブロックを置く」で、その項目のブロックを置けます。初期コードはブロックの中で書き換えられます。</p>'+
+ '<button class="btn primary" id="langDictClose" style="width:100%;margin-top:10px">閉じる</button></div>';
+ document.body.appendChild(dictModal);
+ const dictSearch=dictModal.querySelector("#langDictSearch"),dictCategory=dictModal.querySelector("#langDictCategory"),dictKind=dictModal.querySelector("#langDictKind"),dictRowsEl=dictModal.querySelector("#langDictRows"),dictCount=dictModal.querySelector("#langDictCount"),dictEmpty=dictModal.querySelector("#langDictEmpty"),dictTabs=dictModal.querySelector("#langDictTabs");
+ function rebuildDictFilters(){
+  const data=dictRows();
+  const dictCats=[...new Set(data.map(r=>r[1]))],dictKinds=[...new Set(data.map(r=>r[0]))];
+  dictCategory.innerHTML='<option value="">すべての分類</option>'+dictCats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
+  dictKind.innerHTML='<option value="">すべて</option>'+dictKinds.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
+  dictTabs.innerHTML="";
+  ["すべて",...dictCats].forEach(c=>{
+   const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=c;b.dataset.cat=c==="すべて"?"":c;
+   b.addEventListener("click",()=>{dictCategory.value=b.dataset.cat;renderDict();});dictTabs.appendChild(b);
+  });
+  dictModal.querySelector("#langDictTitle").textContent=dictMeta().label+"英語コード・日本語意味辞典";
+  dictModal.querySelector("#langDictLead").textContent="英語コード・読み方・短い日本語の意味を調べる学習用リファレンス（全"+data.length+"件）。「ブロックを置く」で、その項目のブロックを置けます。";
+  dictModal.querySelector("#langDictCodeHead").textContent=dictMeta().codeLabel;
+  dictSearch.placeholder=data[0]?"例："+data[0][2]+"、"+data[0][4]+"、"+data[0][3]:"";
+  dictModal.setAttribute("aria-label",dictMeta().label+"英語コード・日本語意味辞典");
+ }
+ function renderDict(){
+  const data=dictRows();
+  const q=dictSearch.value.trim().toLowerCase(),c=dictCategory.value,k=dictKind.value;
+  const filtered=data.map((r,index)=>({r,index})).filter(({r})=>(!q||r.slice(0,6).join(" ").toLowerCase().includes(q))&&(!c||r[1]===c)&&(!k||r[0]===k));
+  dictRowsEl.innerHTML=filtered.map(({r,index})=>{const gc=dictGenreColors(r[0],r[1]);return '<tr style="background:'+gc[1]+';box-shadow:inset 7px 0 0 '+gc[0]+';color:#1d2a3d"><td><strong>'+esc(r[4]+" "+r[2])+'</strong></td><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td><code>'+esc(r[2])+'</code></td><td>'+esc(r[3])+'</td><td style="font-weight:900;color:#176244;white-space:nowrap">'+esc(r[4])+'</td><td>'+esc(r[5])+'</td><td><button type="button" class="btn" data-dict-place="'+index+'" style="background:'+gc[0]+';border-color:'+gc[0]+';color:#fff;font-weight:900">ブロックを置く</button></td></tr>';}).join("");
+  dictRowsEl.querySelectorAll("code").forEach(cd=>{cd.style.background="#fff";cd.style.color="#173d65";cd.style.padding="2px 6px";cd.style.borderRadius="5px";cd.style.fontWeight="800";});dictModal.querySelectorAll("th,td").forEach(td=>{td.style.padding="9px 11px";td.style.borderBottom="1px solid #dce4ee";td.style.verticalAlign="top";td.style.textAlign="left";});
+  dictCount.textContent=filtered.length+"件表示 / 全"+data.length+"件";
+  dictEmpty.style.display=filtered.length?"none":"block";
+  [...dictTabs.children].forEach(b=>{const rep=data.find(r=>r[1]===b.dataset.cat);const gc=rep?dictGenreColors(rep[0],rep[1]):["#245b91","#eaf1f8"];b.style.background=b.dataset.cat===c?gc[0]:gc[1];b.style.borderColor=gc[0];b.style.color=b.dataset.cat===c?"#fff":"#1d2a3d";b.style.fontWeight="900";});
+ }
+ dictSearch.addEventListener("input",renderDict);dictCategory.addEventListener("change",renderDict);dictKind.addEventListener("change",renderDict);
+ function openDict(cat,kindValue){
+  rebuildDictFilters();
+  if(cat!==undefined)dictCategory.value=cat||"";
+  if(kindValue!==undefined)dictKind.value=kindValue||"";
+  renderDict();dictModal.classList.add("show");setTimeout(()=>dictSearch.focus(),30);
+ }
+ function closeDict(){dictModal.classList.remove("show");}
+ dictModal.querySelector("#langDictClose").addEventListener("click",closeDict);
+ dictModal.addEventListener("click",e=>{if(e.target===dictModal)closeDict();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDict();});
+ dictRowsEl.addEventListener("click",e=>{
+  const b=e.target.closest("[data-dict-place]");if(!b)return;
+  const index=Number(b.dataset.dictPlace),r=dictRows()[index];
+  closeDict();addFromPalette(dictBlockType(r),index);
+ });
+ window.gengoOpenLanguageDict=openDict;
+ window.gengoOpenPythonDict=openDict;
+ let dictDrop=null;
+ function rebuildDictMenu(){
+  if(!dictDrop)return;
+  dictDrop.innerHTML="";
+  const data=dictRows();
+  const genres=[...new Set(data.map(r=>r[0]+"｜"+r[1]))];
+  dictDrop.append(
+   item("📖 "+dictMeta().label+"辞典を開く（全"+data.length+"件）","",()=>openDict("","")),
+   sep(),
+   ...genres.map(g=>{const parts=g.split("｜");const gc=dictGenreColors(parts[0],parts[1]);return item(g,"",()=>openDict(parts[1],parts[0]),{style:"background:"+gc[1]+";border-left:8px solid "+gc[0]+";color:#1d2a3d"});})
+  );
+ }
+ const dictBtn=addMenu("辞典",drop=>{dictDrop=drop;rebuildDictMenu();});
+ dictBtn.id="langDictMenuBtn";
+ refreshers.push(rebuildDictMenu);
+ let dictLastLang=null;
+ function syncDictMenu(){
+  if(lang!==dictLastLang){
+   dictLastLang=lang;dictSearch.value="";rebuildDictFilters();rebuildDictMenu();renderDict();
+   if(dictModal.classList.contains("show"))openDict("","");
+  }
+ }
+ document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("#langs [data-lang]"))setTimeout(syncDictMenu,30);
+ });
+ syncDictMenu();renderDict();
  /* ---------- ヘルプ ---------- */
  addMenu("ヘルプ",drop=>{
   const manual=document.createElement("a");
@@ -7703,7 +7875,7 @@ function demoLaterUse(node,steps,idx){
  for(let i=idx+1;i<steps.length;i++){
   const vals=Object.values(steps[i].node.fields||{}).join(" ");
   if(new RegExp("\\b"+name+"\\b").test(vals)){
-   return paletteTitle(steps[i].node.type,DEFS[steps[i].node.type]||{title:steps[i].node.type});
+   return paletteTitle(steps[i].node.type,DEFS[steps[i].node.type]||{title:steps[i].node.type},steps[i].node);
   }
  }
  return "";
@@ -7773,7 +7945,7 @@ function demoExplanation(){
  }
  const step=demo.steps[demo.index-1];
  const node=step.node;
- const title=paletteTitle(node.type,DEFS[node.type]||{title:node.type});
+ const title=paletteTitle(node.type,DEFS[node.type]||{title:node.type},node);
  let h="<b>"+esc(title)+"</b>";
  if(step.context)h+=" <span>（"+esc(step.context)+"）</span>";
  h+="<div class=\"demoWhy\">🔗 "+esc(demoIncomingText(node))+"</div>";
@@ -7865,7 +8037,7 @@ function selectedCodeLines(){
  const node=findNode(selectedId,program);
  if(!node)return null; /* つながっていないブロックはコードに出ない */
  const ids=new Set(flattenNodes([node]).map(n=>n.id));
- const label=(DEFS[node.type]&&DEFS[node.type].title)||node.type;
+ const label=paletteTitle(node.type,DEFS[node.type]||{title:node.type},node);
  const marked=generateCode(lang,true);
  genMark=false;
  const hits=[];
