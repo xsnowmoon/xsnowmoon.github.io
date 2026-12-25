@@ -3,6 +3,16 @@
 ====================================================================
 【言霊職人】 voice-to-text.html ── 全面作り直し版
 ====================================================================
+Ver.20261224.2.6（2026-12-24）
+・メニューバー（タブバー）を画面の下から
+  ヘッダーの下へ移した。下にあってダサい
+  との指摘のため。タブの順番・名前・機能
+  は変えていない。ヘッダーとタブバーは
+  一緒に上に固定される。
+・💬 会話（対話翻訳）は2.4で復活したまま
+  2.6にも入っている。削っていない。
+・幅390pxで「ファイル再生」が2行に折れる
+  のを直した（タブの文字を折り返さない）。
 Ver.20261205.2.5（2026-12-05）
 ・「ℹ️ 仕組みと注意」の表示位置を、画面の一番下
   （全機能の下）へ移動した。最初に一度見ればよい
@@ -66,10 +76,15 @@ Ver.20261130.2.0（2026-11-30）
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
     font-size:16px; line-height:1.6;
-    padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+    padding-bottom:10px;
+  }
+  /* ヘッダー＋メニューバーを一緒に上に固定する枠（2.6〜） */
+  .topbar{
+    position:sticky; top:0; z-index:10; background:var(--bg);
+    padding-top:env(safe-area-inset-top);
   }
   header{
-    position:sticky; top:0; z-index:5; background:var(--bg);
+    background:var(--bg);
     padding:12px 16px 8px; border-bottom:1px solid var(--line);
     display:flex; align-items:baseline; gap:10px;
   }
@@ -125,12 +140,10 @@ Ver.20261130.2.0（2026-11-30）
   .dot{display:none; width:9px; height:9px; border-radius:50%; background:var(--rec); margin-left:5px; vertical-align:middle;}
   .dot.on{display:inline-block; animation:blink 1.2s infinite;}
   @keyframes blink{50%{opacity:.25;}}
-  /* 下部タブバー */
+  /* 上部タブバー（ヘッダーの下に固定、2.6〜） */
   nav#tabbar{
-    position:fixed; left:0; right:0; bottom:0; z-index:10;
-    height:calc(var(--nav-h) + env(safe-area-inset-bottom));
-    padding-bottom:env(safe-area-inset-bottom);
-    background:var(--surface); border-top:1px solid var(--line);
+    height:var(--nav-h);
+    background:var(--surface); border-bottom:1px solid var(--line);
     display:flex;
   }
   nav#tabbar button{
@@ -139,6 +152,11 @@ Ver.20261130.2.0（2026-11-30）
     display:flex; flex-direction:column; align-items:center; gap:2px; min-height:var(--nav-h);
   }
   nav#tabbar button .ic{font-size:22px; line-height:1;}
+  nav#tabbar button span{white-space:nowrap;}
+  /* 幅390pxでも「ファイル再生」が2行に折れないようにする（2.6で確認） */
+  @media (max-width:480px){
+    nav#tabbar button{font-size:10px; padding-left:1px; padding-right:1px;}
+  }
   nav#tabbar button.on{color:var(--accent);}
   .swap{align-self:flex-end; flex:0 0 52px !important;}
   /* 会話ログ（吹き出し） */
@@ -179,17 +197,28 @@ Ver.20261130.2.0（2026-11-30）
   html[data-theme="retro"] select{border:2px solid #5B4A32; background:#FFFDF4;}
   html[data-theme="retro"] textarea{background:#2E2A24; color:#9BE15D; border:2px solid #5B4A32; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
   html[data-theme="retro"] textarea::placeholder{color:#5E7A45;}
-  html[data-theme="retro"] nav#tabbar{background:#DED0AC; border-top:3px solid #5B4A32;}
+  html[data-theme="retro"] nav#tabbar{background:#DED0AC; border-bottom:3px solid #5B4A32;}
   html[data-theme="retro"] nav#tabbar button.on{color:#B34A12;}
 
 </style>
 </head>
 <body>
+<div class="topbar">
 <header>
   <h1>🎙️ 言霊職人</h1>
-  <span class="ver">Ver.20261205.2.5</span>
+  <span class="ver">Ver.20261224.2.6</span>
   <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></span>
 </header>
+
+<nav id="tabbar">
+  <button data-tab="stt" class="on"><span class="ic">🎙️</span><span>文字起こし<span class="dot" id="dot-stt"></span></span></button>
+  <button data-tab="play"><span class="ic">🎧</span><span>ファイル再生</span></button>
+  <button data-tab="rec"><span class="ic">🔴</span><span>録音<span class="dot" id="dot-rec"></span></span></button>
+  <button data-tab="trans"><span class="ic">🌐</span><span>翻訳</span></button>
+  <button data-tab="talk"><span class="ic">💬</span><span>会話<span class="dot" id="dot-talk"></span></span></button>
+  <button data-tab="tts"><span class="ic">🔊</span><span>読み上げ</span></button>
+</nav>
+</div>
 
 <main>
   <!-- ============ 1. 文字起こし ============ -->
@@ -392,15 +421,6 @@ Ver.20261130.2.0（2026-11-30）
   </div>
 
 </main>
-
-<nav id="tabbar">
-  <button data-tab="stt" class="on"><span class="ic">🎙️</span><span>文字起こし<span class="dot" id="dot-stt"></span></span></button>
-  <button data-tab="play"><span class="ic">🎧</span><span>ファイル再生</span></button>
-  <button data-tab="rec"><span class="ic">🔴</span><span>録音<span class="dot" id="dot-rec"></span></span></button>
-  <button data-tab="trans"><span class="ic">🌐</span><span>翻訳</span></button>
-  <button data-tab="talk"><span class="ic">💬</span><span>会話<span class="dot" id="dot-talk"></span></span></button>
-  <button data-tab="tts"><span class="ic">🔊</span><span>読み上げ</span></button>
-</nav>
 
 <audio id="play-audio" preload="metadata"></audio>
 
