@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>言語職人</title>
-<!-- 起動時のちらつき防止（Ver.20261218-38）
+<!-- 起動時のちらつき防止（Ver.20261218-41）
      メニューバーは js/topbar.js が画面の部品を組み替えて作るため、
      大きなスクリプトを読み込む間、組み立て前の旧メニューが一瞬
      見えていた。組み立てが終わるまで読み込み中画面で覆い、
@@ -38,13 +38,14 @@ setTimeout(function(){if(window.__bootDone)window.__bootDone();},8000);
 <link rel="stylesheet" href="css/hover-hint.css">
 <link rel="stylesheet" href="css/shortcuts.css">
 <link rel="stylesheet" href="css/menu-view-go.css">
+<link rel="stylesheet" href="css/menu-fix44.css">
 </head>
 <body>
 <div id="bootScreen" role="status" aria-label="読み込み中"><div class="bootTitle">言語職人</div><div class="bootSpin"></div><div class="bootNote">読み込み中です。少しお待ちください…</div></div>
 
 <header>
   <div class="titlebar">
-    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-38</span></p>
+    <p class="note" id="appVersion"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　<span id="appVerNum">Ver.20261218-46</span></p>
     <h1>言語職人</h1>
     <div class="mode-switch" role="group" aria-label="言語モードの切り替え">
       <button type="button" id="modeBtnPy" class="mode-btn active">🐍 Python</button>
@@ -165,6 +166,7 @@ setTimeout(function(){if(window.__bootDone)window.__bootDone();},8000);
     <button id="btnLibAdd" style="background:var(--btn-bg);">追加</button>
     <button class="libQuick" data-pkg="numpy" style="background:var(--btn-bg);">numpy を入れる</button>
     <button class="libQuick" data-pkg="pandas" style="background:var(--btn-bg);">pandas を入れる</button>
+    <span style="font-size:12.5px;color:var(--text-sub);">PC側でuvを使う方法はマニュアル23.17節</span>
     <span id="libStatus" style="font-size:12.5px;color:var(--text);"></span>
   </div>
   <div id="libList" style="font-size:12.5px;color:var(--text-sub);margin:0 0 8px;"></div>
@@ -1174,7 +1176,7 @@ while True:
     <button id="btnPep8Check" title="PEP 8とPythonの暗黙の作法に沿っているか検査します（Pythonモード）">🐍 PEP 8チェック</button>
     <button id="btnPep8Fix" title="行末の空白やコメントまわりなど、安全に直せる所だけ自動で整えます">🧹 PEP 8整形</button>
     <span id="pep8Summary" style="font-size:12.5px;"></span>
-    <button id="btnSshToggle" title="Raspberry PiなどへSSHでつなぐための接続先登録とコマンド生成を開きます">🔌 Remote-SSH</button>
+    <button id="btnSshToggle" title="Raspberry PiなどへSSHでつなぐための接続先登録とコマンド生成を開きます">🔌 接続先（Remote-SSH）</button>
     <span id="vscStatus" style="font-size:12.5px;margin-left:auto;"></span>
   </div>
 
@@ -1194,7 +1196,7 @@ while True:
   </div>
 
   <section id="sshPanel" style="display:none">
-    <h2 class="sec">🔌 Remote-SSH（Raspberry Piなどへの接続支援）</h2>
+    <h2 class="sec">🔌 接続先（Remote-SSH：Raspberry Piなどへの接続支援）</h2>
     <p class="note">ブラウザ単体ではSSH接続そのものはできないため、接続先の登録と、ターミナルやVS Codeで使うコマンド・設定の生成を行います。パスワードは保存しません。</p>
     <div class="row">
       <label>接続先：<select id="sshProfileSel" class="bin-input"></select></label>
@@ -1235,8 +1237,8 @@ while True:
   <div id="sampleAnswer" style="display:none"></div>
   <div id="issues"><div class="issue ok">まだチェックしていません。「チェックする」を押すか、プログラムを入力してください。</div></div>
 
-  <details id="proQualityPanel">
-    <summary id="proQualityTitle">🛡 Professional 品質・セキュリティ診断</summary>
+  <details id="proQualityPanel" open>
+    <summary id="proQualityTitle">🛡 品質・セキュリティ診断</summary>
     <p class="note">既存の文法チェックとは別に、保守性・危険な記述・入力処理・秘密情報らしき記述などを追加検査します。ルールベースの補助診断であり、専門的な監査や実行テストの代替ではありません。</p>
     <div class="pq-controls">
       <button type="button" id="btnProQualityScan">🔎 品質診断を実行</button>
@@ -1561,13 +1563,13 @@ while True:
       </ul>
       <h4>😊 絵文字・顔文字パレット</h4>
       <ul>
-        <li>タイトルバーの「😊 絵文字」ボタンを押すと、絵文字と顔文字のパレットが開きます（どのモードからでも開けます）。</li>
-        <li>カテゴリ（顔／手と体／自然と動物／食べ物／物と道具／仕事と学校／記号とマーク／顔文字・定番／顔文字・喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）で選ぶか、上の検索窓で名前から探せます。顔文字は定番約95種に加え、部品の組み合わせで自動生成した約1万種（約100倍）があります。パレットは「❓ 使い方」と同じく画面左側のパネルに開きます。タイトルバーをドラッグするとパネルから切り離して好きな場所へ動かせ、「↩ パネルに戻す」で元の場所に戻ります。</li>
+        <li>「編集」メニューの上部にある「😊 絵文字」を押すと、絵文字と顔文字のパレットが開きます（どのモードからでも開けます）。</li>
+        <li>カテゴリ（顔／手と体／自然と動物／食べ物／物と道具／仕事と学校／記号とマーク／顔文字・定番／顔文字・喜び／悲しみ／怒り／驚き／愛情／挨拶／動物／眠い／その他）で選ぶか、上の検索窓で名前から探せます。顔文字は定番約95種に加え、部品の組み合わせで自動生成した約1万種（約100倍）があります。パレットは画面左側のパネルに開きます。タイトルバーをドラッグするとパネルから切り離して好きな場所へ動かせ、「↩ パネルに戻す」で元の場所に戻ります。</li>
         <li>クリックすると、今開いているエディタのカーソル位置に入ります。バイナリモードでは挿入先が無いので、クリップボードへコピーします。</li>
       </ul>
       <h4>⚙ 設定（表示行数・文字サイズ・色分け）</h4>
       <ul>
-        <li>タイトルバーの「⚙ 設定」ボタンを押すと、表示行数と文字サイズの設定がまとめて変更できます（プログラム作成枠／テキスト／バイナリの3つ）。</li>
+        <li>メニューバーの右端にある「⚙ 設定」を押すと、表示行数と文字サイズの設定がまとめて変更できます（プログラム作成枠／テキスト／バイナリの3つ）。</li>
         <li>「🎨 コードの色分け」は、プログラムの単語を意味ごとに色分けする表示の ON／OFF です（詳しくは次の「コードの色分け」の節を見てください）。</li>
         <li>表示行数の入力欄は、候補（10／15／20／25／30／40／50 など）から選ぶことも、候補に無い数値を直接打つこともできます。プログラム作成枠は「ALL」（行数に合わせて自動調整）も選べます。</li>
         <li>「🔤 作業枠の文字サイズ」は、プログラム作成枠・テキストの編集欄・バイナリのダンプ表示すべての文字の大きさを、まとめて変える設定です。スライダーを動かすとその場で大きさが変わり、右の数値が現在の大きさです。範囲は10〜28px を1px刻み（19段階）で、キーボードの ← → でも調整できます。行番号欄やバイナリの見出しも文字に合わせて伸縮するので、桁がずれることはありません。</li>
@@ -1586,7 +1588,7 @@ while True:
         <li><b>indent-rainbow（インデントの虹色表示）</b>：字下げの段ごとに色の帯が付きます。4の倍数でない字下げは警告色になるので、段のずれにすぐ気づけます。Python／C／Web／Kotlin のすべてで使えます。「⚙ 設定」で ON／OFF できます。</li>
         <li><b>Python Indent（自動インデント）</b>：Enterを押すと字下げを引き継ぎ、Pythonのコロン（:）やC／Web／Kotlinの波括弧（{）の後は自動で1段深くなります。elif／else／except／finally を打つと自動で1段戻ります。Tabで字下げ、Shift+Tabで戻し、括弧やクォートは自動で閉じます。Webでは開始タグの後も1段深くなります。</li>
         <li><b>PEP 8チェック</b>：編集枠の上の「🐍 PEP 8チェック」で、PEP 8（行の長さ、空白の使い方、空行の数、importの書き方など）とPythonの暗黙の作法を検査します。命名規則は、変数・関数・引数・属性は snake_case、クラスは PascalCase、定数は UPPER_SNAKE（_MAX のような非公開定数も可）で、タプル代入・多重代入・for／with／except の変数・内包表記・lambda引数・セイウチ演算子・import別名・self の属性・複数行の関数定義まで見ます。定数らしい名前や Final 注釈の付いた名前には UPPER_SNAKE を勧め、大文字の定数の再代入、例外クラス名の Error 終わり、型変数名、日本語などの非ASCII名、予約語、組み込み名の上書き、紛らわしい1文字（l／I／O）も指摘します。一覧の項目を押すとその行へ移動します。「🧹 PEP 8整形」は行末の空白などに加え、安全に直せる命名（参照箇所も含めて書き換えられるもの）だけ自動で整えます。文字列・コメントの中身は書き換えません。</li>
-        <li><b>Remote-SSH</b>：「🔌 Remote-SSH」ボタンで、Raspberry Piなどへの接続先を登録できます。ブラウザ単体ではSSH接続そのものはできないため、ターミナルで使う接続・送信・実行コマンドと、VS CodeのRemote-SSH拡張で使う設定（~/.ssh/config）の生成を行います。ラズパイ側でSSHを有効にする手順も表示されます。</li>
+        <li><b>接続先（Remote-SSH）</b>：「機能」メニューの「接続」にある「🔌 接続先（Remote-SSH）」で、Raspberry Piなどへの接続先を登録できます。ブラウザ単体ではSSH接続そのものはできないため、ターミナルで使う接続・送信・実行コマンドと、VS CodeのRemote-SSH拡張で使う設定（~/.ssh/config）の生成を行います。ラズパイ側でSSHを有効にする手順も表示されます。</li>
       </ul>
       <h4>🧭 指定位置へ移動</h4>
       <ul>
@@ -1597,9 +1599,9 @@ while True:
       <ul>
         <li>画面上部のバーに、言語モードの切り替え（Python／C言語／Web／Kotlin／テキスト／バイナリ）と、メニュー（ファイル／編集／表示／移動／機能／フローチャート／ヘルプ）がまとまっています。</li>
         <li>上部バーの2段目はシートタブです。プログラム系（Python／C／Web／Kotlin）ではタブと「＋ 新規」「🗑 コードを全部消す」が出ます。テキスト／バイナリでも、複数のファイルのシートタブと「＋ 新規」「🗑 全部消す」が出ます（未保存の変更があるタブには「●」が付きます）。タブごとに内容・文字コード・改行コード・BOM（テキスト）や、データ・選択位置・ページ（バイナリ）が保持され、自動でブラウザに保存されます。ファイルを開くとき、現在のタブに未保存の編集があれば、そのタブを残して新しいタブで開きます。大きなバイナリ（保存データの合計が約3.5MBを超える分）は、再読込時に保持されません（タブ名は残ります）。</li>
-        <li>「機能」メニューから、サンプル／プログラム自動作成／チェックと編集／実行／APIカタログ／ボード対応／問題集／プレビューと実行／使い方などのパネルを開けます（モードによって項目が変わります）。学習ノートと便利機能も「機能」の中です。開いているパネル名は「機能：サンプル」のようにバーに表示されます。</li>
+        <li>「機能」メニューから、サンプル／プログラム自動作成／チェックと編集／実行／APIカタログ／ボード対応／問題集／プレビューと実行などのパネルを開けます。テキスト／バイナリの「使い方」は「ヘルプ」メニューにあります（現在のモードの分だけ出ます）（モードによって項目が変わります）。学習ノートと便利機能も「機能」の中です。開いているパネル名は「機能：サンプル」のようにバーに表示されます。</li>
         <li>メニューバーの「フローチャート」を押すと、今のコードをフローチャートにして右側に表示します。図形は基本ルール（端子＝角丸、処理＝長方形、判断＝ひし形で「はい／いいえ」に分岐、入出力＝平行四辺形、定義済み処理＝両側に縦線、ループ端＝六角形、結合子＝小さい円、流れ線＝矢印）に準じています。図形をクリックすると、その図形が色付き、対応するコードの行へ飛んで行が色付きます。コード側をクリックすると対応する図形へ飛んで色付きます。図形を選ぶと編集欄が出て、内容変更・ステップ追加・条件分岐追加・削除ができ、差分を確認してからコードへ反映できます（図とコードの双方向）。Python／C言語／Web（&lt;script&gt;内のJavaScript）／Kotlinに対応します（簡易解析のため、複雑な式・例外の流れなどは処理として表示する場合があります。関数・分岐などの入れ物の図形は削除できず、switch／match／when の中への追加もできません）。パネル上部の「⬇ HTML出力」で、図形・流れ線・分岐ラベル・記号説明・元のコードを付けた単体HTMLを保存でき、出力したHTMLでは図形をクリックすると対応するコードが色付きで表示されます（コードの行をクリックすると図形へ戻ります）。「⬇ PDF出力」では、図と元のコードをA4のPDFに保存できます（長い図は図形の途中で切れないよう空白の所でページ分けします）。</li>
-        <li>「編集」メニューには整形・プログラム比較・全指定・複写・貼付・コメント削除・PEP 8チェック／整形・Remote-SSH、「移動」には行へ移動、「表示」には絵文字と設定、「ヘルプ」にはマニュアル、「ファイル」には新規タブとコードを全部消すが入っています。テキストモードでは、画面にあった操作が全部メニューの中に入っています。「ファイル」にファイルを開く・新規・文字コード・読み直す・改行コード・BOM・保存・保存名、「編集」に戻る／進む・検索置換・編集変換・ブックマーク・読み取り専用、「表示」に折り返し・上下分割、「移動」に行へ移動が入ります。バイナリモードでも同じで、「ファイル」にファイルを開く・保存・元の内容に戻す、「編集」にバイトの書き換え・挿入・削除と16進／テキスト検索、「表示」に「テキストとして読む」の文字コード、「移動」にアドレスへ移動とページ送りが入ります。入力欄・プルダウン・チェックボックスもメニューの中でそのまま使えます。画面にはエディタ本体だけが残り、作業スペースの位置・大きさは他の言語モードと同じです（バイナリは16進ダンプの表示のままです）。</li>
+        <li>「編集」メニューには絵文字・整形・プログラム比較・全指定・複写・貼付・コメント削除・PEP 8チェック／整形、「機能」メニューには接続先（Remote-SSH）と品質・セキュリティ診断、「移動」には行へ移動、設定はメニューバーの右端の「⚙ 設定」、「ヘルプ」にはマニュアルとテキスト／バイナリの使い方、「ファイル」には新規タブとコードを全部消すが入っています。テキストモードでは、画面にあった操作が全部メニューの中に入っています。「ファイル」にファイルを開く・新規・文字コード・読み直す・改行コード・BOM・保存・保存名、「編集」に戻る／進む・検索置換・編集変換・ブックマーク・読み取り専用、「表示」に折り返し・上下分割、「移動」に行へ移動が入ります。バイナリモードでも同じで、「ファイル」にファイルを開く・保存・元の内容に戻す、「編集」にバイトの書き換え・挿入・削除と16進／テキスト検索、「表示」に「テキストとして読む」の文字コード、「移動」にアドレスへ移動とページ送りが入ります。入力欄・プルダウン・チェックボックスもメニューの中でそのまま使えます。画面にはエディタ本体だけが残り、作業スペースの位置・大きさは他の言語モードと同じです（バイナリは16進ダンプの表示のままです）。</li>
         <li>パネルは画面左側に開きます。同時に開くのは1つだけです。パネル上部の「✖ 閉じる」か、同じ項目をもう一度選ぶと閉じます。全部閉じると、プログラム作成枠が一番広く使えます。開閉状態はブラウザに保存されます。</li>
         <li>パネル（サンプルなど左側の表示）の幅は、パネル右端の境界をマウスでドラッグして自由に変えられます。幅は保存され、次回も同じ幅で開きます。境界をダブルクリックすると既定の幅に戻ります。パネル上部の「↔ 広げる／狭く」ボタンでも切り替えられ、境界はパネルの右端に一緒に移動します。パネルが広いときは、サンプル一覧が2列に並んで表示されます。</li>
       </ul>
@@ -1664,7 +1666,7 @@ while True:
         <h4>ステップ実行とAPIカタログ</h4>
         <ul>
           <li>「🐞 ステップ実行」では、プログラムを1行ずつ再生して変数の変化を確認できます。行番号をクリックするとブレークポイント（🔴）を付けられます。</li>
-          <li>「🌐 APIカタログ」では、外部APIの一覧・検索・接続テストができます。</li>
+          <li>「機能」→「🌐 APIカタログ」を押すと、外部APIの一覧・検索・接続テストがその場で開きます（もう一度同じ名前のボタンを押す必要はありません）。</li>
         </ul>
       </section>
       <section id="manualC">
@@ -1909,8 +1911,11 @@ while True:
 <script src="js/hover-hint.js"></script>
 <script src="js/shortcuts.js"></script>
 <script src="js/menu-view-go.js"></script>
+<script src="js/shortcuts-ext41.js"></script>
 <script src="js/language-dicts.js"></script>
 <script src="js/language-dict.js"></script>
+<script src="js/lib-menu43.js"></script>
+<script src="js/menu-fix44.js"></script>
 <script>document.getElementById("btnSshToggle").addEventListener("click",function(){var p=document.getElementById("sshPanel");p.style.display=p.style.display==="none"?"":"none";});</script>
 
 <script>

@@ -1,4 +1,4 @@
-/* 言語職人 Professional 品質・セキュリティ診断
+/* 言語職人 品質・セキュリティ診断
  * 既存の文法チェック・書式チェックとは別に、危険な記述と保守上の問題に
  * 絞って追加検査する、ルールベースの補助診断です。外部通信はしません。
  * 文字列・コメントの中身は言語別に伏せて（マスクして）から検査するので、
@@ -1323,7 +1323,7 @@
     if (!latest) return;
     var verEl = $('appVerNum');
     var payload = {
-      product: '言語職人 Professional 品質・セキュリティ診断',
+      product: '言語職人 品質・セキュリティ診断',
       generatedAt: new Date().toISOString(),
       version: verEl ? verEl.textContent : '',
       note: 'ルールベースの補助診断です。文字列・コメント内は原則として除外しています。指摘は全件を含みます。',

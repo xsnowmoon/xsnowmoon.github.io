@@ -86,6 +86,11 @@
       const bytes=await window.__offlineFile(base);
       return new Response(bytes,{status:200,headers:{"Content-Type":FILES[base].type}});
     }
+    /* 同梱されていないパッケージ（numpy等）は、ユーザーがライブラリ追加したときだけ
+       公式配布元から取得する。offline.local は実在しないため、そのままでは取得できない。 */
+    if(url.indexOf("offline.local")>=0 && base){
+      return origFetch("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"+base,init);
+    }
     return origFetch(input,init);
   };
 })();

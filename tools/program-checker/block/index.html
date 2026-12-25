@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>連結職人（言語職人ブロック画面）Ver.20261218-38</title>
-<!-- 起動時のちらつき防止（Ver.20261218-38）
+<title>連結職人（言語職人ブロック画面）Ver.20261218-46</title>
+<!-- 起動時のちらつき防止（Ver.20261218-41）
      ブロック画面の組み立てが終わるまで、
      組み立て前のメニューが一瞬見えることがあった。組み立てが終わるまで読み込み中画面で覆い、
      完成した画面だけを表示する。JavaScriptが無効な場合は覆わない。
@@ -74,7 +74,7 @@ aside h2,.workspace h2{margin:0 0 6px;font-size:18px}
 .insert.over{height:24px;background:repeating-linear-gradient(45deg,#ffd166,#ffd166 10px,#fff3cd 10px,#fff3cd 20px);border:2px dashed #e6a817}
 .block{border-radius:17px;color:#fff;padding:12px 14px 13px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16),0 6px 16px rgba(36,48,68,.14);position:relative;margin-left:0}
 .block:before{content:"";position:absolute;left:34px;top:-9px;width:42px;height:12px;border-radius:8px 8px 0 0;background:inherit;filter:brightness(1.03)}
-.block.selected{outline:4px solid #ffd166;outline-offset:2px}
+.block.selected{outline:4px solid #ff6d00;outline-offset:2px;box-shadow:0 0 0 8px rgba(255,109,0,.35),0 12px 26px rgba(0,0,0,.35)}
 .blockHead{display:flex;align-items:center;gap:9px}
 .handle{cursor:grab;font-size:19px;opacity:.9;padding:2px 4px;user-select:none}
 .blockTitle{font-weight:900;font-size:16px}
@@ -462,6 +462,22 @@ body>#sheetBar .hint{font-size:12px;font-weight:400}
 body>#guideBar{font-size:13px;font-weight:400}
 body>#guideBar b{font-weight:700}
 @media(max-width:899px){body>header .title h1{font-size:14px}body>header .langs button{font-size:12px}}
+
+/* ===== 上部バーを2行にする（Ver.20261218-44） =====
+   1行目：題名・切替・言語・右端にSnow Moon。2行目：メニュー全部。
+   1280px幅でも辞典・ヘルプ・Snow Moonが画面内に収まり、
+   横スクロールしなくてよい。 */
+body>header{flex-wrap:wrap;height:auto;overflow-x:visible;overflow-y:visible;row-gap:2px}
+body>header .title{order:0}
+body>header .viewSwitch{order:1}
+body>header .langs{order:2}
+body>header .brandVer{order:3;margin-left:auto}
+body>header .spacer{display:none}
+body>header #bmMenus{order:4;flex:1 1 100%;flex-wrap:wrap}
+aside{top:164px;max-height:calc(100dvh - 174px)}
+#leftMenuResizer{top:164px;height:calc(100dvh - 174px)}
+.stackWrap{height:calc(100dvh - 184px)}
+@media(max-width:900px){aside{top:auto;max-height:none}.stackWrap{height:64dvh}}
 </style>
 <script>if(window.parent!==window)document.documentElement.classList.add("embedded");</script>
 </head>
@@ -508,7 +524,7 @@ body>#guideBar b{font-weight:700}
   <button class="btn run" id="runBtn">▶ 実行</button>
   <button class="btn primary" id="sourceBtn">ソースを見る</button>
   <a class="btn" href="manual.html" target="_blank" style="text-decoration:none">📖 マニュアル</a>
-  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-38</p>
+  <p class="brandVer"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon工房（ホームページ）を別タブで開きます">Snow Moon</a>　Ver.20261218-46</p>
 </header>
 <main id="blockView">
   <aside>
@@ -529,7 +545,7 @@ body>#guideBar b{font-weight:700}
       </div>
     </div>
     <div class="menuSection">
-      <h2>🧩 ブロック一覧</h2>
+      <div style="display:flex;align-items:center;gap:4px"><h2 style="flex:1;min-width:0;margin:0;font-size:14px;white-space:nowrap">🧩 ブロック一覧</h2><button class="btn" id="paletteCloseAll" type="button" style="flex:none;white-space:nowrap;padding:4px 5px;font-size:11.5px" title="開いているジャンルを全部閉じます（検索も消えます）">すべて閉じる</button></div>
       <div class="hint">言語を切り替えると、その言語の日本語意味辞典に自動で切り替わります。検索・分類フィルターの区分（種類｜分類）でジャンル分けし、最初は全ジャンルが畳んだ状態です。項目名は日本語の意味＋英語名で、種類・分類・コード・読み方・意味・簡単な説明も出ます。区分ごとに色が少しずつ違い、置いたブロックも同じ色になります。クリックで追加、キャンバスへドラッグでも置けます。</div>
       <label class="paletteSearchLabel" for="paletteSearch">ブロック検索</label>
       <input id="paletteSearch" type="search" placeholder="例：表示、print、プリント、文字列" autocomplete="off">
@@ -690,7 +706,7 @@ const DEFS={
  printExpr:{cat:"基本",title:"🔢 値を出力",desc:"変数の値や計算の答え",color:"#0984e3",fields:{expr:"score",channel:""}},
  setVar:{cat:"基本",title:"📦 変数に代入",desc:"名前の付いた変数に保存",color:"#6c5ce7",fields:{name:"score",value:"80"}},
  addVar:{cat:"基本",title:"➕ 変数を更新",desc:"点数を足したり引いたり",color:"#7d5ba6",fields:{name:"score",amount:"10",op:"+="}},
- input:{cat:"基本",title:"🎤 入力を受け取る",desc:"名前や数字を聞く",color:"#e17055",fields:{name:"name",prompt:"名前を入力してください",kind:"text",more:""}},
+ input:{cat:"基本",title:"🎤 入力を受け取る",desc:"名前や数字を聞く",color:"#e17055",fields:{name:"name",prompt:"名前を入力してください",promptExact:"",kind:"text",more:""}},
  random:{cat:"基本",title:"🎲 乱数",desc:"ランダムな数字",color:"#d63031",fields:{name:"dice",min:"1",max:"6"}},
  comment:{cat:"基本",title:"📝 メモ",desc:"忘れないためのメモ",color:"#636e72",fields:{text:"ここから計算"}},
  if:{cat:"条件分岐・繰り返し",title:"🔀 もし〜だったら",desc:"はい／いいえで分かれる",color:"#e84393",fields:{cond:"score >= 80"},children:true,elseChildren:true},
@@ -728,7 +744,30 @@ const LANG_TITLES={
  java:{printText:"💬 System.out.println() テキストを出力",printExpr:"🔢 System.out.println() 値を出力",setVar:"📦 型 変数 = 変数に代入",addVar:"➕ += 変数を更新",input:"🎤 Scanner.nextLine() 入力を受け取る",random:"🎲 Math.random() 乱数",comment:"📝 // メモ",if:"🔀 if もし〜だったら",for:"🔁 for 数えて繰り返す",while:"🌀 while 〜の間繰り返す",func:"✨ static 型 関数名() 関数を定義",call:"🪄 関数名() 関数を呼び出す",return:"↩ return 値を返す",array:"🧺 new ArrayList<>() リストを作る",append:"🍎 add() リストに入れる",printArray:"👀 for-each println() 全要素を出力",mathFunc:"🧮 Math.sqrt() 数学関数",convert:"🔄 (int) String.valueOf() 型変換",textOp:"🔤 length() toUpperCase() 文字列操作",listOp:"🗂 Collections.sort() リスト操作",forEach:"🔂 for-each 全要素を順に処理",switchCase:"🔀 switch case 値で分岐",mapCreate:"🗄 new HashMap<>() 辞書を作る",mapSet:"🗄 HashMap.put() 辞書に入れる",mapGet:"🗄 HashMap.get() 辞書から出す",break:"⏹ break 繰り返しを終わる",continue:"⏭ continue 次へ進む",code:"🧩 コードブロック",html:"🌐 HTMLブロック",css:"🎨 CSSブロック"},
  web:{printText:"💬 console.log() テキストを出力",printExpr:"🔢 console.log() 値を出力",setVar:"📦 let 変数 = 変数に代入",addVar:"➕ += 変数を更新",input:"🎤 prompt() 入力を受け取る",random:"🎲 Math.random() 乱数",comment:"📝 // メモ",if:"🔀 if もし〜だったら",for:"🔁 for 数えて繰り返す",while:"🌀 while 〜の間繰り返す",func:"✨ function 関数を定義",call:"🪄 関数名() 関数を呼び出す",return:"↩ return 値を返す",array:"🧺 Array[] リストを作る",append:"🍎 push() リストに入れる",printArray:"👀 for〜of 全要素を出力",mathFunc:"🧮 Math.sqrt() 数学関数",convert:"🔄 Number() String() 型変換",textOp:"🔤 length toUpperCase() 文字列操作",listOp:"🗂 sort() reverse() リスト操作",forEach:"🔂 for〜of 全要素を順に処理",switchCase:"🔀 switch case 値で分岐",mapCreate:"🗄 new Map() 辞書を作る",mapSet:"🗄 Map.set() 辞書に入れる",mapGet:"🗄 Map.get() 辞書から出す",break:"⏹ break 繰り返しを終わる",continue:"⏭ continue 次へ進む",code:"🧩 コードブロック",html:"🌐 <div> HTMLブロック",css:"🎨 CSSブロック"}
 };
-function paletteTitle(type,d,node){if(node&&node.fields&&node.fields.dictTitle)return node.fields.dictTitle;return (LANG_TITLES[lang]&&LANG_TITLES[lang][type])||d.title;}
+function clauseTitle(code){
+ const x=String(code||"").trim();let m;
+ if(/^try\b/.test(x))return "🛡 try エラーに備える";
+ if(m=x.match(/^except\s+(.+?)\s*:$/))return "⚠ except "+m[1]+" エラーのとき";
+ if(/^except\b/.test(x))return "⚠ except エラーのとき";
+ if(m=x.match(/^catch\s*\(([^)]*)\)/))return "⚠ catch ("+m[1]+") エラーのとき";
+ if(/^catch\b/.test(x))return "⚠ catch エラーのとき";
+ if(/^finally\b/.test(x))return "🏁 finally 最後に必ず";
+ if(m=x.match(/^elif\s+(.+?)\s*:$/))return "↩ elif "+m[1]+" それ以外もし";
+ if(/^else\b/.test(x))return "↩ else それ以外・成功したとき";
+ if(m=x.match(/^with\s+(.+?)\s*:$/))return "📂 with "+m[1];
+ if(m=x.match(/^(?:async\s+)?with\b/))return "📂 with まとめて開く";
+ if(m=x.match(/^class\s+([A-Za-z_]\w*)/))return "🏛 class "+m[1]+" クラス";
+ if(m=x.match(/^match\s+(.+?)\s*:$/))return "🔀 match "+m[1]+" 値で分岐";
+ if(m=x.match(/^case\s+(.+?)\s*:$/))return "🔀 case "+m[1]+" の場合";
+ if(/^switch\b/.test(x))return "🔀 switch 値で分岐";
+ if(/^do\b/.test(x))return "🌀 do まず1回行う";
+ if(/^async\s+for\b/.test(x))return "🔂 async for 全要素を順に処理";
+ return null;
+}
+function isContainerNode(n){
+ return !!(n&&((DEFS[n.type]&&DEFS[n.type].children)||(n.children&&n.children.length)||(n.type==="code"&&clauseTitle(n.fields&&n.fields.code))));
+}
+function paletteTitle(type,d,node){if(node&&node.fields&&node.fields.dictTitle)return node.fields.dictTitle;if(node&&type==="code"){const t=clauseTitle(node.fields&&node.fields.code);if(t)return t;}return (LANG_TITLES[lang]&&LANG_TITLES[lang][type])||d.title;}
 /* 各言語の日本語意味辞典。言語を切り替えると、ブロック一覧も自動で切り替わる。
    区分は辞典の「種類｜分類」のまま。Pythonの専用ブロックは従来どおり使い、
    それ以外は初期コード入りの辞典ブロックとして置ける。 */
@@ -746,11 +785,27 @@ function dictBlockType(r){return window.gengoDictBlockType(lang,r);}
 function dictPresetFields(index){
  const r=dictRows()[index];if(!r)return {};
  let fields={};
- if(lang==="python")fields=JSON.parse(JSON.stringify(r[7]||{}));
+ if(lang==="python"){
+  fields=JSON.parse(JSON.stringify(r[7]||{}));
+  /* try/except/finally など「中身を持つ見出し」は、例コード全体ではなく
+     見出しだけの入れ物ブロックとして置く。中にブロックを入れられ、
+     ブロック→コードでも意味が変わらない（例コードは辞典画面の説明用）。 */
+  const clauseHeaders={"try":"try:","except":"except ValueError:","finally":"finally:","elif":"elif score >= 60:","else":"else:","case":"case 100:","with":'with open("sample.txt", "w", encoding="utf-8") as file:',"class":"class Person:"};
+  if(r[0]==="予約語・命令"&&clauseHeaders[r[2]])fields={lang:"python",code:clauseHeaders[r[2]]};
+ }
  else{
   const snippet=window.gengoDictBlockSnippet(lang,r);
   const type=dictBlockType(r);
   fields=(type==="html"||type==="css")?{code:snippet}:{lang:lang,code:snippet};
+  /* 波括弧の言語でも try/catch/finally などは見出しだけの入れ物にする */
+  const braceHeaders={
+   javascript:{"try":"try","catch":"catch (e)","finally":"finally","else if":"else if (x === 0)","switch":"switch (n)"},
+   java:{"try":"try","catch":"catch (Exception e)","finally":"finally","else":"else","else if":"else if (x == 0)","switch":"switch (x)"},
+   kotlin:{"try":"try","catch":"catch (e: Exception)","finally":"finally","else":"else","else if":"else if (x == 0)"},
+   c:{"else":"else","switch":"switch (n)","case":"case 1:"}
+  };
+  const bh=(braceHeaders[lang]||{})[r[2]];
+  if(bh&&type==="code")fields={lang:lang,code:bh};
  }
  fields.dictLang=lang;
  fields.dictTitle="📖 "+r[4]+" "+r[2];
@@ -947,18 +1002,36 @@ function insertNode(node,parentId,index,zone){
  list.splice(index,0,node);
  return true;
 }
+function avoidOverlap(node){
+ const others=flattenNodes(program).concat(flattenNodes(detached)).filter(n=>n.id!==node.id);
+ for(let guard=0;guard<60;guard++){
+  const hit=others.some(n=>Math.abs((n.x||0)-node.x)<260&&Math.abs((n.y||0)-node.y)<120);
+  if(!hit)break;
+  node.y=snap(node.y+156);
+ }
+}
+function revealNode(node){
+ requestAnimationFrame(()=>{
+  const box=$("#canvasScroll");if(!box||!node)return;
+  const el=document.querySelector(`[data-block="${node.id}"]`);
+  if(!el)return;
+  const br=box.getBoundingClientRect(),r=el.getBoundingClientRect();
+  if(r.left<br.left+8||r.right>br.right-8)box.scrollLeft+=r.left-br.left-40;
+  if(r.top<br.top+8||r.bottom>br.bottom-8)box.scrollTop+=r.top-br.top-40;
+ });
+}
 function addFromPalette(type,presetIndex){
  const node=makePaletteNode(type,presetIndex);
  if(insertTarget){
   const near=insertTarget.nearId?findNode(insertTarget.nearId):null;
   node.x=snap(near?(near.x||702):702);node.y=snap(near?(near.y||104)-156:104);
   if(insertNode(node,insertTarget.parentId,insertTarget.index,insertTarget.zone)){
-   selectedId=node.id;insertTarget=null;render();toast(paletteTitle(node.type,DEFS[node.type],node)+" を線の場所に追加しました");return;
+   selectedId=node.id;insertTarget=null;avoidOverlap(node);render();revealNode(node);playPop(720);toast(paletteTitle(node.type,DEFS[node.type],node)+" を線の場所に追加しました");return node;
   }
   insertTarget=null;
  }
  const sel=selectedId?findNode(selectedId):null;
- if(sel&&DEFS[sel.type].children){
+ if(sel&&isContainerNode(sel)){
   node.x=snap((sel.x||702)+(sel.type==="if"?-208:78));node.y=snap((sel.y||104)+156+sel.children.length*156);
   sel.children.push(node);
  }else if(sel){
@@ -967,8 +1040,11 @@ function addFromPalette(type,presetIndex){
   if(p)p.list.splice(p.index+1,0,node);else program.push(node);
  }else{node.x=702;node.y=104+program.length*156;program.push(node);}
  selectedId=node.id;
+ avoidOverlap(node);
  render();
+ revealNode(node);
  playPop(720);toast(paletteTitle(node.type,DEFS[node.type],node)+" を追加しました");
+ return node;
 }
 
 function fieldInput(n,key,label,wide){
@@ -1017,8 +1093,8 @@ function fieldsHtml(n){
   case "decimal":return fieldInput(n,"name","代入先の変数")+fieldInput(n,"value","整える数字",true)+fieldSelect(n,"mode","小数点以下",[["trunc","切り捨てて整数に"],["floor","切り下げて整数に"],["ceil","切り上げて整数に"],["round0","四捨五入して整数に"],["round1","小数第1位まで"],["round2","小数第2位まで"],["round3","小数第3位まで"]]);
   case "compare":return fieldInput(n,"name","代入先の変数")+fieldInput(n,"left","左",true)+fieldSelect(n,"op","比べ方",[["==","同じ（==）"],["!=","同じでない（!=）"],[">","より大きい（>）"],["<","より小さい（<）"],[">=","以上（>=）"],["<=","以下（<=）"]])+fieldInput(n,"right","右",true);
   case "break":case "continue":return "";
-  case "code":if(f.dictTitle)return `<div class="hint" style="flex-basis:100%">${esc(f.dictKind||"")}｜${esc(f.dictCat||"")}　読み方：${esc(f.dictReading||"")}　意味：${esc(f.dictMeaning||"")}<br>${esc(f.dictDesc||"")}</div>`+fieldInput(n,"code",((window.GENGO_DICT_META&&window.GENGO_DICT_META[f.dictLang||lang]||{}).codeLabel||"コード")+"（書き換えられます）",true);
-   return fieldInput(n,"lang","言語")+fieldInput(n,"code","コード",true);
+  case "code":if(f.dictTitle)return `<div class="hint" style="flex-basis:100%">${esc(f.dictKind||"")}｜${esc(f.dictCat||"")}　読み方：${esc(f.dictReading||"")}　意味：${esc(f.dictMeaning||"")}<br>${esc(f.dictDesc||"")}</div>`+fieldInput(n,"code",(clauseTitle(f.code)&&!String(f.code).includes("\n")?"見出し（中身は下のブロック）":((window.GENGO_DICT_META&&window.GENGO_DICT_META[f.dictLang||lang]||{}).codeLabel||"コード"))+"（書き換えられます）",true);
+   return fieldInput(n,"lang","言語")+fieldInput(n,"code",clauseTitle(f.code)?"見出し（中身は下のブロック）":"コード",true);
   case "html":return fieldInput(n,"code","HTML",true);
   case "css":return fieldInput(n,"code","CSS",true);
  }
@@ -1087,7 +1163,7 @@ function subtreeLayoutSize(n){
   const branchH=Math.max(yes.h,no.h);
   return {w:gridCeil(Math.max(own.w,branchW),52),h:own.h+LAYOUT_GAP+branchH,own,yes,no};
  }
- if(DEFS[n.type]&&DEFS[n.type].children){
+ if(isContainerNode(n)){
   const child=(n.children||[]).length?sequenceLayoutSize(n.children):{w:BLOCK_W,h:0};
   return {w:gridCeil(Math.max(own.w,child.w),52),h:own.h+((n.children||[]).length?LAYOUT_GAP+child.h:0),own,child};
  }
@@ -1113,7 +1189,7 @@ function placeSubtree(n,x,y,sz){
   const bx=x+Math.round((sz.w-branchW)/2/26)*26;
   if((n.children||[]).length)placeSequence(n.children,bx,childY,sz.yes.w);
   if((n.elseChildren||[]).length)placeSequence(n.elseChildren,bx+sz.yes.w+LAYOUT_GAP,childY,sz.no.w);
- }else if(DEFS[n.type]&&DEFS[n.type].children&&(n.children||[]).length){
+ }else if(isContainerNode(n)&&(n.children||[]).length){
   placeSequence(n.children,x+Math.round((sz.w-sz.child.w)/2/26)*26,childY,sz.child.w);
  }
  return y+sz.h;
@@ -1183,6 +1259,14 @@ function collectEdges(){
     if(first)add(n.id,first.id,"中身","#6a86a8",true);
     if(next)add(n.id,next.id,"","#9aa7bd",true);
     walk(n.children||[]);
+   }else if((n.children||[]).length){
+    /* try/except/with/class/match など、中身を持つコードブロック。
+       中身へ線をつなぎ、中身の最後から次のブロックへ合流させる。 */
+    const first=n.children[0],last=lastOf(n.children);
+    add(n.id,first.id,"中身","#0f766e");
+    walk(n.children||[]);
+    if(next&&last)add(last.id,next.id,"合流","#6a9a8b");
+    else if(next)add(n.id,next.id);
    }else if(next)add(n.id,next.id);
   });
  }
@@ -1712,9 +1796,20 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="paletteSearch"
 document.addEventListener("toggle",e=>{
  const d=e.target;
  if(d&&d.matches&&d.matches("details.cat[data-genre]")){
+  /* 検索中は合ったジャンルが自動で開く。その開きを「自分で開いた」として
+     覚えると、検索を消したあと全部開いたままになるので、検索中は覚えない。 */
+  const q=($("#paletteSearch")||{}).value;
+  if(q&&q.trim())return;
   if(d.open)paletteOpenGenres.add(d.dataset.genre);else paletteOpenGenres.delete(d.dataset.genre);
  }
 },true);
+document.addEventListener("click",e=>{
+ if(!e.target.closest||!e.target.closest("#paletteCloseAll"))return;
+ paletteOpenGenres.clear();
+ const searchEl=$("#paletteSearch");if(searchEl)searchEl.value="";
+ renderPalette();
+ toast("ブロック一覧のジャンルをすべて閉じました");
+});
 function playPop(freq){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -2410,21 +2505,22 @@ function genList(list,target,indent,vars){
    const inputVars=[{nm:name,kind:f.kind||"text"},...splitTop(f.more||"").map(part=>{const mm=part.match(/^([A-Za-z_][A-Za-z0-9_]*)(?::(\w+))?$/);return mm?{nm:mm[1],kind:mm[2]||"text"}:null;}).filter(Boolean)];
    for(const iv of inputVars){
     const nm=iv.nm,kind=iv.kind;
-    if(target==="python")push(kind==="decimal"?`${nm} = float(input(${quote(f.prompt+": ")}))`:kind==="number"?`${nm} = int(input(${quote(f.prompt+": ")}))`:`${nm} = input(${quote(f.prompt+": ")})`);
+    const promptOut=f.promptExact?String(f.prompt||""):String(f.prompt||"")+": ";
+    if(target==="python")push(kind==="decimal"?`${nm} = float(input(${quote(promptOut)}))`:kind==="number"?`${nm} = int(input(${quote(promptOut)}))`:`${nm} = input(${quote(promptOut)})`);
     else if(target==="javascript")push(kind==="number"||kind==="decimal"?`${nm} = Number(prompt(${quote(f.prompt)}));`:`${nm} = prompt(${quote(f.prompt)});`);
     else if(target==="java"){
-     push(`System.out.print(${quote(f.prompt+": ")});`);
+     push(`System.out.print(${quote(promptOut)});`);
      push(kind==="decimal"?`${nm} = scanner.nextDouble();`:kind==="number"?`${nm} = scanner.nextInt();`:`${nm} = scanner.nextLine();`);
     }
     else if(target==="kotlin"){
-     push(`print(${quote(f.prompt+": ")})`);
+     push(`print(${quote(promptOut)})`);
      push(kind==="decimal"?`${nm} = readLine()?.toDoubleOrNull() ?: 0.0`:kind==="number"?`${nm} = readLine()?.toIntOrNull() ?: 0`:`${nm} = readLine() ?: ""`);
     }
     else if(kind==="number"||kind==="decimal"){
-     push(`printf("%s: ", ${quote(f.prompt)});`);
+     push(f.promptExact?`printf("%s", ${quote(f.prompt)});`:`printf("%s: ", ${quote(f.prompt)});`);
      push(`{ char buf[256]; if (fgets(buf, sizeof(buf), stdin)) ${nm} = ${kind==="decimal"?"strtod(buf, NULL)":"(int)strtod(buf, NULL)"}; }`);
     }else{
-     push(`printf("%s: ", ${quote(f.prompt)});`);
+     push(f.promptExact?`printf("%s", ${quote(f.prompt)});`:`printf("%s: ", ${quote(f.prompt)});`);
      push(`if (fgets(${nm}, sizeof(${nm}), stdin)) ${nm}[strcspn(${nm}, "\\n")] = '\\0';`);
     }
    }
@@ -3287,10 +3383,26 @@ function rewriteModFloor(part){
  let str=String(part);
  for(let guard=0;guard<100;guard++){
   let idx=-1,op="";
+  let inTpl=false,tplDepth=0,q="";
   for(let i=0;i<str.length;i++){
-   if(str.startsWith("__mod(",i)||str.startsWith("__floorDiv(",i)){i=str.indexOf("(",i);continue;}
+   const ch=str[i];
+   if(q){if(ch==="\\")i++;else if(ch===q)q="";continue;}
+   if(inTpl){
+    if(ch==="\\"){i++;continue;}
+    if(ch==="`"){inTpl=false;continue;}
+    if(ch==="$"&&str[i+1]==="{"){inTpl=false;tplDepth=1;i++;continue;}
+    continue;
+   }
+   if(ch==='"'||ch==="'"){q=ch;continue;}
+   if(ch==="`"){inTpl=true;continue;}
+   if(tplDepth>0){
+    if(ch==="{")tplDepth++;
+    else if(ch==="}"){tplDepth--;if(tplDepth===0){inTpl=true;continue;}}
+   }
+   if(str.startsWith("__mod(",i)||str.startsWith("__floorDiv(",i)||str.startsWith("__div(",i)){i=str.indexOf("(",i);continue;}
    if(str.startsWith("//",i)&&str[i+2]!=="="){idx=i;op="//";break;}
    if(str[i]==="%"&&str[i+1]!=="="){idx=i;op="%";break;}
+   if(ch==="/"&&str[i+1]!=="="&&str[i+1]!=="/"&&typeof __isPy==="function"&&__isPy()){idx=i;op="/";break;}
   }
   if(idx<0)break;
   let leftStart=operandStartBackward(str,idx);
@@ -3321,7 +3433,7 @@ function rewriteModFloor(part){
   const left=str.slice(leftStart,idx).trim();
   const right=str.slice(idx+op.length,rightEnd).trim();
   if(!left||!right)break;
-  const fn=op==="%"?"__mod":"__floorDiv";
+  const fn=op==="%"?"__mod":op==="/"?"__div":"__floorDiv";
   str=str.slice(0,leftStart)+fn+"("+left+", "+right+")"+str.slice(rightEnd);
  }
  return str;
@@ -3384,8 +3496,8 @@ function evalExpr(expr,env,funcs){
   round:(...a)=>{const kw=__kwOf(a);const pos=__posOf(a);const x=pos[0]!==undefined?pos[0]:kw.number;const n=pos[1]!==undefined?pos[1]:kw.ndigits;const r=__bankersRound(x,n||0);return n===undefined?Math.trunc(r):r;},
   abs:Math.abs,
   pow:(a,b,c)=>c!==undefined?((Math.pow(a,b)%c)+c)%c:Math.pow(a,b),
-  int:(...a)=>{const kw=__kwOf(a);const pos=__posOf(a);const x=pos[0]!==undefined?pos[0]:kw.x;const base=pos[1]!==undefined?pos[1]:kw.base;if(base){const v=parseInt(String(x).trim(),base);if(isNaN(v))throw{__pyError:true,message:"int変換できません"};return v;}if(typeof x==="string"){const v=Number(x.trim());if(x.trim()===""||isNaN(v))throw{__pyError:true,message:"int変換できません"};return Math.trunc(v);}return Math.trunc(Number(x)||0);},
-  float:x=>Number(x)||0,
+  int:(...a)=>{const kw=__kwOf(a);const pos=__posOf(a);const x=pos[0]!==undefined?pos[0]:kw.x;const base=pos[1]!==undefined?pos[1]:kw.base;if(base){const v=parseInt(String(x).trim(),base);if(isNaN(v))throw{__pyError:true,name:"ValueError",message:"整数に変換できません"};return v;}if(typeof x==="string"){const v=Number(x.trim());if(x.trim()===""||isNaN(v))throw{__pyError:true,name:"ValueError",message:"整数に変換できません"};return Math.trunc(v);}return Math.trunc(Number(x)||0);},
+  float:x=>{if(typeof x==="string"&&(x.trim()===""||isNaN(Number(x.trim()))))throw{__pyError:true,name:"ValueError",message:"小数に変換できません"};return Number(x)||0;},
   str:x=>x===null||x===undefined?"None":typeof x==="boolean"?(x?"True":"False"):Array.isArray(x)||typeof x==="object"?formatValue(x):String(x),
   bool:x=>Array.isArray(x)?x.length>0:!!x,
   list:x=>Array.isArray(x)?[...x]:typeof x==="string"?[...x]:x&&typeof x==="object"?Object.keys(x):[],
@@ -3435,22 +3547,23 @@ function evalExpr(expr,env,funcs){
    stdev:a=>Math.sqrt(builtins.statistics.variance(a)),
    pstdev:a=>{const m=builtins.statistics.mean(a);return Math.sqrt((a||[]).reduce((x,y)=>x+(y-m)*(y-m),0)/((a||[]).length||1));}
   },
-  json:{dumps:(o,kw)=>JSON.stringify(o,null,kw&&kw.__kw?kw.__kw.indent:undefined),loads:s=>JSON.parse(s)},
+  json:{dumps:(o,kw)=>JSON.stringify(o,null,kw&&kw.__kw?kw.__kw.indent:undefined),loads:s=>{try{return JSON.parse(s);}catch(e){throw{__pyError:true,name:"JSONDecodeError",message:e.message};}}},
   sys:{stderr:"stderr",stdout:"stdout",argv:[],exit:()=>{}},
   document:{getElementById:()=>({textContent:"",innerHTML:"",value:"3",style:{},addEventListener:()=>{}}),querySelector:()=>({textContent:"",innerHTML:"",value:"3",style:{},addEventListener:()=>{}})},
   console:{log:(...a)=>a.join(" "),error:(...a)=>a.join(" "),warn:(...a)=>a.join(" ")},
   window:{},alert:x=>String(x),prompt:(msg,def)=>def===undefined?"3":String(def),
   parseInt:parseInt,parseFloat:parseFloat,Number:Number,String:String,Boolean:Boolean,
-  Array:Array,Object:Object,JSON:JSON,Date:Date
+  Array:Array,Object:Object,JSON:{parse:t=>{try{return JSON.parse(t);}catch(e){throw{__pyError:true,name:"SyntaxError",message:e.message};}},stringify:JSON.stringify},Date:Date
  };
  const names=Object.keys(env).filter(k=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(k));
  const extra=Object.keys(builtins).filter(k=>!names.includes(k));
  const allNames=[...names,...extra];
- const fn=new Function(...allNames,"__len","__floorDiv","__mod","__slice","__idx","__contains","__dict_get","__dict_setdefault","__dict_update","__dict_pop","__pyFormat","__mul","Math",`"use strict"; return (${e});`);
+ const fn=new Function(...allNames,"__len","__floorDiv","__mod","__div","__slice","__idx","__contains","__dict_get","__dict_setdefault","__dict_update","__dict_pop","__pyFormat","__mul","Math",`"use strict"; return (${e});`);
  const v=fn(...names.map(k=>env[k]),...extra.map(k=>builtins[k]),
   v=>Array.isArray(v)||typeof v==="string"?v.length:Object.keys(v||{}).length,
-  (a,b)=>Math.floor(a/b),
-  (a,b)=>((a%b)+b)%b,
+  (a,b)=>{if(Number(b)===0)throw{__pyError:true,name:"ZeroDivisionError",message:"0で割ることはできません"};return Math.floor(a/b);},
+  (a,b)=>{if(Number(b)===0&&__isPy())throw{__pyError:true,name:"ZeroDivisionError",message:"0で割ることはできません"};return ((a%b)+b)%b;},
+  (a,b)=>{if(Number(b)===0)throw{__pyError:true,name:"ZeroDivisionError",message:"0で割ることはできません"};return a/b;},
   (arr,a,b,c)=>{const s=typeof arr==="string"?[...arr]:(arr||[]);const step=c||1;const out=[];const start=a===null||a===undefined?(step>0?0:s.length-1):(a<0?s.length+a:a);const end=b===null||b===undefined?(step>0?s.length:-1):(b<0?s.length+b:b);for(let i=start;step>0?i<end:i>end;i+=step)if(i>=0&&i<s.length)out.push(s[i]);return typeof arr==="string"?out.join(""):out;},
   (arr,i)=>arr[arr.length+i],
   (cont,v)=>Array.isArray(cont)?cont.includes(v):typeof cont==="string"?cont.includes(v):cont&&typeof cont==="object"?v in cont:false,
@@ -3629,7 +3742,15 @@ async function runProgram(){
   return a;
  }
  async function execList(list){
-  for(let __idx=0;__idx<list.length;__idx++){
+  let __idx=0;
+  async function consumeLoopElse(broke){
+   const nx=list[__idx+1];
+   if(nx&&nx.type==="code"&&/^else\b/.test(String(nx.fields.code||"").trim())){
+    __idx++;
+    if(!broke)await execList(nx.children||[]);
+   }
+  }
+  for(;__idx<list.length;__idx++){
    const n=list[__idx];
    if(++guard>20000)return;
    const f=n.fields;
@@ -3666,7 +3787,13 @@ async function runProgram(){
     const inputVars=[{nm:name,kind:f.kind||"text"},...splitTop(f.more||"").map(part=>{const mm=part.match(/^([A-Za-z_][A-Za-z0-9_]*)(?::(\w+))?$/);return mm?{nm:mm[1],kind:mm[2]||"text"}:null;}).filter(Boolean)];
     for(const iv of inputVars){
      const v=await askInput(out.join("\n"),f.prompt)||"";
-     env[iv.nm]=iv.kind==="number"||iv.kind==="decimal"?Number(v):v;
+     if(iv.kind==="number"){
+      if(!/^[+-]?\d+$/.test(String(v).trim()))throw{__pyError:true,name:"ValueError",message:"整数に変換できません: "+v};
+      env[iv.nm]=parseInt(String(v).trim(),10);
+     }else if(iv.kind==="decimal"){
+      if(String(v).trim()===""||isNaN(Number(v)))throw{__pyError:true,name:"ValueError",message:"小数に変換できません: "+v};
+      env[iv.nm]=Number(v);
+     }else env[iv.nm]=v;
     }
    }
    else if(n.type==="random"){
@@ -3682,16 +3809,20 @@ async function runProgram(){
    }
    else if(n.type==="for"){
     const start=Number(await evalAsync(f.start)),end=Number(await evalAsync(f.end)),step=Number(await evalAsync(f.step))||1;
+    let broke=false;
     for(let i=start;step>0?i<=end:i>=end;i+=step){
      if(++guard>20000)break;
-     env[name]=i;try{await execList(n.children||[]);}catch(e){if(e&&e.__break)break;if(!(e&&e.__continue))throw e;}
+     env[name]=i;try{await execList(n.children||[]);}catch(e){if(e&&e.__break){broke=true;break;}if(!(e&&e.__continue))throw e;}
     }
+    await consumeLoopElse(broke);
    }
    else if(n.type==="while"){
+    let broke=false;
     while(await evalAsync(f.cond)){
      if(++guard>20000)break;
-     try{await execList(n.children||[]);}catch(e){if(e&&e.__break)break;if(!(e&&e.__continue))throw e;}
+     try{await execList(n.children||[]);}catch(e){if(e&&e.__break){broke=true;break;}if(!(e&&e.__continue))throw e;}
     }
+    await consumeLoopElse(broke);
    }
 
    else if(n.type==="mathFunc")env[name]=Math[f.func](Number(evalExpr(f.value,env,funcs)));
@@ -3718,14 +3849,16 @@ async function runProgram(){
     const startNum=parseInt(f.enumStart,10),startAt=isNaN(startNum)?0:startNum;
     const targetVars=splitTop(f.vars).map(v=>validName(v,"item"));
     let pos=0;
+    let broke=false;
     for(const item of iterable){
      if(++guard>20000)break;
      if(targetVars.length){const vals=Array.isArray(item)?item:[item];targetVars.forEach((v,vi)=>{env[v]=vals[vi];});}
      else env[name]=item;
      if(idxName)env[idxName]=pos+startAt;
      pos++;
-     try{await execList(n.children||[]);}catch(e){if(e&&e.__break)break;if(!(e&&e.__continue))throw e;}
+     try{await execList(n.children||[]);}catch(e){if(e&&e.__break){broke=true;break;}if(!(e&&e.__continue))throw e;}
     }
+    await consumeLoopElse(broke);
    }
    else if(n.type==="switchCase"){if(evalExpr(f.expr,env,funcs)==evalExpr(f.caseValue,env,funcs))await execList(n.children||[]);else await execList(n.elseChildren||[]);}
    else if(n.type==="mapCreate")env[name]={};
@@ -3738,18 +3871,74 @@ async function runProgram(){
    else if(n.type==="continue")throw {__continue:true};
    else if(n.type==="code"){
     const codeHead=String(f.code||"").trim();
-    if(/^try\s*:/.test(codeHead)){
-     let failed=null;
-     try{await execList(n.children||[]);}catch(e){if(e&&(e.__break||e.__continue||e.__return))throw e;failed=e;}
-     // consume following except/finally nodes
-     while(__idx+1<list.length&&list[__idx+1].type==="code"&&/^(except|finally)\b/.test(String(list[__idx+1].fields.code||"").trim())){
-      __idx++;
-      const h=String(list[__idx].fields.code||"").trim();
-      if(/^except\b/.test(h)){if(failed)await execList(list[__idx].children||[]);}
-      else await execList(list[__idx].children||[]);
+    if(/^try\b/.test(codeHead)){
+     /* try の後ろに続く except/catch・else・finally を1組として実行する。
+        except はエラーの種類が合うものだけ、else は成功したときだけ、
+        finally はいつでも実行する。合わないエラーは外へ投げ直す。 */
+     let failed=null,handled=false;
+     try{await execList(n.children||[]);}catch(e){failed=e;}
+     const clauses=[];
+     while(__idx+1<list.length&&list[__idx+1].type==="code"&&/^(except|catch|else|finally)\b/.test(String(list[__idx+1].fields.code||"").trim())){
+      __idx++;clauses.push(list[__idx]);
      }
-    }else if(/^(except|finally)\b/.test(codeHead)){
+     const errName=failed?(failed.name||(failed.__pyError?"Exception":(failed.constructor&&failed.constructor.name)||"Exception")):"";
+     const parents={ValueError:["Exception"],ZeroDivisionError:["ArithmeticError","Exception"],ArithmeticError:["Exception"],KeyError:["LookupError","Exception"],IndexError:["LookupError","Exception"],LookupError:["Exception"],TypeError:["Exception"],NameError:["Exception"],AttributeError:["Exception"],RuntimeError:["Exception"],OSError:["Exception"],IOError:["OSError","Exception"],FileNotFoundError:["OSError","Exception"],NumberFormatException:["IllegalArgumentException","RuntimeException","Exception"],JSONDecodeError:["ValueError","Exception"],SyntaxError:["Exception"],IllegalArgumentException:["RuntimeException","Exception"],ArithmeticException:["RuntimeException","Exception"],RuntimeException:["Exception"]};
+     const matches=head=>{
+      if(/^catch\b/.test(head)){
+       const inner=(head.match(/^catch\s*\(([^)]*)\)/)||[])[1]||"";
+       const parts=inner.trim().split(/\s+/).filter(Boolean);
+       if(parts.length<2)return true; /* catch (e) は全部受ける */
+       const typeName=inner.includes(":")?inner.split(":")[1].trim():parts[0];
+       return typeName===errName||(parents[errName]||[]).includes(typeName)||typeName==="Exception"||typeName==="Throwable";
+      }
+      const body=head.replace(/^except\b/,"").replace(/:\s*$/,"").trim();
+      if(!body)return true; /* except: は全部受ける */
+      const types=body.replace(/\s+as\s+[A-Za-z_]\w*$/,"").replace(/^\(|\)$/g,"").split(",").map(t=>t.trim().split(".").pop()).filter(Boolean);
+      return types.some(t=>t===errName||(parents[errName]||[]).includes(t)||t==="Exception"||t==="BaseException");
+     };
+     const bindVar=head=>{
+      let vm=head.match(/\bas\s+([A-Za-z_]\w*)/);
+      if(!vm&&/^catch\b/.test(head)){
+       const inner=(head.match(/^catch\s*\(([^)]*)\)/)||[])[1]||"";
+       if(inner.includes(":"))vm=[null,inner.split(":")[0].trim()];
+       else{const parts=inner.trim().split(/\s+/).filter(Boolean);if(parts.length)vm=[null,parts[parts.length-1]];}
+      }
+      if(vm&&/^[A-Za-z_]\w*$/.test(vm[1]))env[vm[1]]=failed?(failed.message||String(failed)):"";
+     };
+     try{
+      for(const cl of clauses){
+       const h=String(cl.fields.code||"").trim();
+       if(/^(except|catch)\b/.test(h)){
+        if(failed&&!handled&&!(failed.__break||failed.__continue||failed.__return)&&matches(h)){
+         handled=true;bindVar(h);await execList(cl.children||[]);
+        }
+       }else if(/^else\b/.test(h)){
+        if(!failed)await execList(cl.children||[]);
+       }
+      }
+     }catch(e){failed=e;handled=false;}
+     for(const cl of clauses){
+      if(/^finally\b/.test(String(cl.fields.code||"").trim()))await execList(cl.children||[]);
+     }
+     if(failed&&!handled)throw failed;
+    }else if(/^(except|catch|else|finally)\b/.test(codeHead)){
      if(/^finally\b/.test(codeHead))await execList(n.children||[]);
+     /* try の後ろにない except/catch/else は実行しない（元の意味どおり） */
+    }else if(/^match\b/.test(codeHead)){
+     const subj=await evalAsync(codeHead.replace(/^match\s+/,"").replace(/:\s*$/,""));
+     for(const cl of n.children||[]){
+      const h=String(cl.fields.code||"").trim();
+      const cm=h.match(/^case\s+([\s\S]+?)(?:\s+if\s+([\s\S]+))?:$/);
+      if(!cm){await execList([cl]);continue;}
+      let ok=false;
+      for(const alt of cm[1].split("|").map(t=>t.trim())){
+       if(alt==="_"){ok=true;break;}
+       if(/^[A-Za-z_]\w*$/.test(alt)&&!/^(True|False|None)$/.test(alt)){env[alt]=subj;ok=true;break;}
+       try{if(await evalAsync(alt)===subj){ok=true;break;}}catch(e){}
+      }
+      if(ok&&cm[2])ok=!!await evalAsync(cm[2]);
+      if(ok){await execList(cl.children||[]);break;}
+     }
     }else{
      await execCodeNode(n);
      if((n.children||[]).length)await execList(n.children);
@@ -3814,7 +4003,11 @@ async function runProgram(){
   await execList(program);
   if(!out.length)out.push("（表示するものがありませんでした）");
  }catch(e){
-  if(!(e&&(e.__break||e.__continue||e.__return))&&!out.length)out.push("（表示するものがありませんでした）");
+  if(!(e&&(e.__break||e.__continue||e.__return))){
+   const en=e&&(e.name||(e.__pyError?"エラー":""));
+   const em=e&&(e.message||"");
+   out.push("⚠ エラーで止まりました"+(en?"（"+en+(em?"："+em:"")+"）":em?"（"+em+"）":""));
+  }
  }
  const text=out.join("\n");
  {playPop(880);setTimeout(()=>playPop(1180),130);const b=document.createElement("div");b.className="burst";b.textContent="🎉 ⭐ 🎊";document.body.appendChild(b);setTimeout(()=>b.remove(),1200);}
@@ -3974,8 +4167,8 @@ function classify(stmt,srcLang){
  if(m=s.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/s)||s.match(/^(?:let|var|val|const|int|double|float|char|long|short|bool|boolean|String)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*[A-Za-z<>]+)?(?:\s*\[[^\]]*\])?\s*=\s*(.+)$/s)){
   const name=m[1];let value=m[2].trim();
   let im;
-  if(im=value.match(/^(?:float|int|double)?\(?\s*input\s*\(\s*(?:"([^"]*)"|'([^']*)')?\s*\)\)?$/))return makeNode("input",{name,prompt:(im[1]||im[2]||"入力してください").replace(/[:：]\s*$/,""),kind:/float|double/.test(value)?"decimal":/int/.test(value)?"number":"text"});
-  if(im=value.match(/^(?:Number\s*\()?\s*prompt\s*\(\s*(?:"([^"]*)"|'([^']*)')?\s*\)\)?$/))return makeNode("input",{name,prompt:im[1]||im[2]||"入力してください",kind:/Number/.test(value)?"number":"text"});
+  if(im=value.match(/^(?:float|int|double)?\(?\s*input\s*\(\s*(?:"([^"]*)"|'([^']*)')?\s*\)\)?$/))return makeNode("input",{name,prompt:(im[1]!==undefined?im[1]:(im[2]!==undefined?im[2]:"入力してください")),promptExact:(im[1]!==undefined||im[2]!==undefined)?"1":"",kind:/float|double/.test(value)?"decimal":/int/.test(value)?"number":"text"});
+  if(im=value.match(/^(?:Number\s*\()?\s*prompt\s*\(\s*(?:"([^"]*)"|'([^']*)')?\s*\)\)?$/))return makeNode("input",{name,prompt:(im[1]!==undefined?im[1]:(im[2]!==undefined?im[2]:"入力してください")),promptExact:(im[1]!==undefined||im[2]!==undefined)?"1":"",kind:/Number/.test(value)?"number":"text"});
   if(/scanner\.next/.test(value))return makeNode("input",{name,prompt:"入力してください",kind:/nextDouble/.test(value)?"decimal":/nextInt/.test(value)?"number":"text"});
   if(/readLine|readln/.test(value))return makeNode("input",{name,prompt:"入力してください",kind:/toDouble|toFloat/.test(value)?"decimal":/toInt/.test(value)?"number":"text"});
   if(/strtod|atof|atoi/.test(value))return makeNode("input",{name,prompt:"入力してください",kind:"number"});
@@ -4038,20 +4231,101 @@ function classify(stmt,srcLang){
  if(m=s.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)$/s))return makeNode("call",{name:m[1],args:splitTop(m[2]).map(a=>normExpr(a,srcLang)).join(", ")});
  return unknownNode(s,srcLang);
 }
+function pyScanLine(text){
+ /* 文字列の外にある # コメントと、括弧の増減、三重クォートの開始を見る */
+ let q="",depth=0;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(q){
+   if(ch==="\\"){i++;continue;}
+   if(q.length===3){if(text.startsWith(q,i)){q="";i+=2;}continue;}
+   if(ch===q)q="";
+   continue;
+  }
+  if(text.startsWith("'''",i)||text.startsWith('"""',i)){q=text.slice(i,i+3);i+=2;continue;}
+  if(ch==='"'||ch==="'"){q=ch;continue;}
+  if(ch==="#")return {code:text.slice(0,i).trimEnd(),comment:text.slice(i+1).trim(),depth,triple:""};
+  if("([{".includes(ch))depth++;
+  else if(")]}".includes(ch))depth--;
+ }
+ return {code:text,comment:"",depth,triple:q.length===3?q:""};
+}
+function splitPySemicolons(text){
+ const out=[];let cur="",depth=0,q="";
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(q){
+   cur+=ch;
+   if(ch==="\\"){if(i+1<text.length)cur+=text[++i];continue;}
+   if(q.length===3){if(text.startsWith(q,i)){cur+=text.slice(i+1,i+3);i+=2;q="";}continue;}
+   if(ch===q)q="";
+   continue;
+  }
+  if(text.startsWith("'''",i)||text.startsWith('"""',i)){q=text.slice(i,i+3);cur+=q;i+=2;continue;}
+  if(ch==='"'||ch==="'"){q=ch;cur+=ch;continue;}
+  if("([{".includes(ch))depth++;
+  else if(")]}".includes(ch))depth--;
+  if(ch===";"&&depth===0){if(cur.trim())out.push(cur.trim());cur="";continue;}
+  cur+=ch;
+ }
+ if(cur.trim())out.push(cur.trim());
+ return out;
+}
 function parsePython(src){
  const raw=src.replace(/\t/g,"    ").split(/\r?\n/);
  const lines=[];
+ /* 複数行にまたがる文（括弧の中・行末の \・三重クォート）を1つの論理行にまとめる。
+    横コメントは、文の後ろのメモとして残す（文字列の中の # は触らない）。 */
+ let buf=null,triple="";
+ function flushBuf(){
+  if(!buf)return;
+  const text=buf.parts.join("\n").trim();
+  if(text)lines.push({indent:buf.indent,text});
+  buf.comments.forEach(c=>lines.push({indent:buf.indent+1,text:"# "+c}));
+  buf=null;
+ }
  raw.forEach(line=>{
-  if(!line.trim())return;
+  if(triple){
+   if(!buf)buf={indent:line.match(/^ */)[0].length,parts:[],comments:[]};
+   buf.parts.push(line);
+   const end=line.indexOf(triple);
+   if(end>=0){
+    const rest=line.slice(end+3);
+    const scan=pyScanLine(rest);
+    triple=scan.triple;
+    if(scan.comment)buf.comments.push(scan.comment);
+    if(!triple&&scan.depth<=0)flushBuf();
+   }
+   return;
+  }
+  if(!line.trim()&&!buf)return;
   const indent=line.match(/^ */)[0].length;
-  lines.push({indent,text:line.trim()});
+  const scan=pyScanLine(line);
+  if(!buf)buf={indent,parts:[],comments:[]};
+  let code=scan.code;
+  const cont=/\\\s*$/.test(code);
+  if(cont)code=code.replace(/\\\s*$/,"");
+  buf.parts.push(buf.parts.length?code.trim():code.trim());
+  buf.depth=(buf.depth||0)+scan.depth;
+  if(scan.comment)buf.comments.push(scan.comment);
+  triple=scan.triple;
+  if(!triple&&buf.depth<=0&&!cont)flushBuf();
  });
+ flushBuf();
  let i=0;
+ function classifyList(text){
+  const out=[];
+  splitPySemicolons(text).forEach(part=>{
+   const node=classify(part,"python");
+   if(node)out.push(node);
+  });
+  return out;
+ }
  function parseIfNode(curIndent,condText){
   const children=parseBlock(curIndent+1);let elseChildren=[];
   if(i<lines.length&&lines[i].indent===curIndent&&/^else\s*:$/.test(lines[i].text)){i++;elseChildren=parseBlock(curIndent+1);}
   else if(i<lines.length&&lines[i].indent===curIndent&&/^elif(?=[\s(])/.test(lines[i].text)){
-   const em=lines[i].text.match(/^elif(?=[\s(])\s*(.+):$/);
+   const em=lines[i].text.match(/^elif(?=[\s(])\s*([\s\S]+):$/);
    i++;elseChildren=[parseIfNode(curIndent,em?em[1]:"True")];
   }
   return makeNode("if",{cond:normExpr(condText,"python")},children,elseChildren);
@@ -4061,16 +4335,16 @@ function parsePython(src){
   while(i<lines.length&&lines[i].indent>=minIndent){
    const cur=lines[i];
    let m;
-   if(m=cur.text.match(/^if(?=[\s(])\s*(.+):$/)){
+   if(m=cur.text.match(/^if(?=[\s(])\s*([\s\S]+):$/)){
     i++;out.push(parseIfNode(cur.indent,m[1]));
-   }else if(m=cur.text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+range\s*\((.*)\)\s*:$/)){
+   }else if(m=cur.text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+range\s*\(([\s\S]*)\)\s*:$/)){
     i++;const children=parseBlock(cur.indent+1);
     const args=splitTop(m[2]);
     let start="0",end="0",step="1";
     if(args.length===1){const e0=parseInt(args[0]);end=(/^-?\d+$/.test(String(args[0]).trim())?String(e0-1):"("+args[0]+") - 1");}
     else{start=args[0];step=args[2]||"1";const e=parseInt(args[1]);end=isNaN(e)?args[1]+" - 1":String(e-(parseFloat(step)<0?-1:1));}
     out.push(makeNode("for",{name:m[1],start,end,step},children));
-   }else if(m=cur.text.match(/^for\s+\(?\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)?\s+in\s+enumerate\s*\((.*)\)\s*:$/)){
+   }else if(m=cur.text.match(/^for\s+\(?\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)?\s+in\s+enumerate\s*\(([\s\S]*)\)\s*:$/)){
     i++;const children=parseBlock(cur.indent+1);
     const args=splitTop(m[3]);
     const arr=(args[0]||"").trim();
@@ -4081,13 +4355,13 @@ function parsePython(src){
     i++;const children=parseBlock(cur.indent+1);
     if(children.length===1&&children[0].type==="printExpr"&&children[0].fields.expr===m[1])out.push(makeNode("printArray",{name:m[2]}));
     else out.push(makeNode("forEach",{name:m[1],array:m[2]},children));
-   }else if(m=cur.text.match(/^for\s+(.+?)\s+in\s+(.+):$/)){
+   }else if(m=cur.text.match(/^for\s+([\s\S]+?)\s+in\s+([\s\S]+):$/)){
     i++;const children=parseBlock(cur.indent+1);
     const targets=m[1].trim().replace(/^\(|\)$/g,"").trim();
     const iterExpr=m[2].trim();
     if(/^[A-Za-z_][A-Za-z0-9_]*(\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*$/.test(targets))out.push(makeNode("forEach",{name:splitTop(targets)[0],vars:targets,iterExpr},children));
     else out.push(makeNode("code",{lang:"python",code:cur.text},children));
-   }else if(m=cur.text.match(/^while(?=[\s(])\s*(.+):$/)){
+   }else if(m=cur.text.match(/^while(?=[\s(])\s*([\s\S]+):$/)){
     i++;out.push(makeNode("while",{cond:normExpr(m[1],"python")},parseBlock(cur.indent+1)));
    }else if(m=cur.text.match(/^(async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/)){
     const openIdx=cur.text.indexOf("(",m[0].length-1);
@@ -4098,31 +4372,35 @@ function parsePython(src){
      if(ch==="(")depth++;
      if(ch===")"){depth--;if(depth===0){closeIdx=k;break;}}
     }
-    if(closeIdx<0){const node=classify(cur.text,"python");if(node)out.push(node);i++;}
+    if(closeIdx<0){out.push(...classifyList(cur.text));i++;}
     else{
      const params=cur.text.slice(openIdx+1,closeIdx);
      const rest=cur.text.slice(closeIdx+1).trim();
-     const rm=rest.match(/^(?:->\s*(.+?))?\s*:\s*(.*)$/);
+     const rm=rest.match(/^(?:->\s*(.+?))?\s*:\s*([\s\S]*)$/);
      i++;
      let children;
-     if(rm&&rm[2]){const one=classify(rm[2],"python");children=one?[one]:[];}
+     if(rm&&rm[2])children=classifyList(rm[2]);
      else children=parseBlock(cur.indent+1);
      out.push(makeNode("func",{name:m[2],params,ret:rm&&rm[1]?rm[1].trim():"",isAsync:m[1]?"1":""},children));
     }
-   }else if(/^(class|with|try|except|finally|else|match|case|async\s+with|async\s+for)\b.*:$/.test(cur.text)){
+   }else if(/^(class|with|try|except|finally|else|match|case|async\s+with|async\s+for)\b[\s\S]*:$/.test(cur.text)){
     const node=unknownNode(cur.text,"python");i++;node.children=parseBlock(cur.indent+1);out.push(node);
-   }else if((m=cur.text.match(/^(if|while)(?=[\s(])\s*(.+?):\s+(\S.*)$/))&&!/^if(?=[\s(]).*\belse\b/.test(cur.text)){
-    i++;const one=classify(m[3],"python");
-    out.push(makeNode(m[1],{cond:normExpr(m[2],"python")},one?[one]:[]));
-   }else if(m=cur.text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+range\s*\((.*)\)\s*:\s+(\S.*)$/)){
-    i++;const one=classify(m[3],"python");
+   }else if(m=cur.text.match(/^(try|finally|else)\s*:\s+(\S[\s\S]*)$/)||cur.text.match(/^(except(?:\s+[^:]+)?)\s*:\s+(\S[\s\S]*)$/)||cur.text.match(/^(class\s+[A-Za-z_]\w*(?:\s*\([^)]*\))?)\s*:\s+(\S[\s\S]*)$/)||cur.text.match(/^((?:async\s+)?with\s+.+?)\s*:\s+(\S[\s\S]*)$/)||cur.text.match(/^(match\s+.+?)\s*:\s+(\S[\s\S]*)$/)||cur.text.match(/^(case\s+.+?)\s*:\s+(\S[\s\S]*)$/)){
+    i++;
+    const node=unknownNode(m[1].trim()+":","python");
+    node.children=classifyList(m[2]);
+    out.push(node);
+   }else if((m=cur.text.match(/^(if|while)(?=[\s(])\s*([\s\S]+?):\s+(\S[\s\S]*)$/))&&!/^if(?=[\s(])[\s\S]*\belse\b/.test(cur.text)){
+    i++;
+    out.push(makeNode(m[1],{cond:normExpr(m[2],"python")},classifyList(m[3])));
+   }else if(m=cur.text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+range\s*\(([\s\S]*)\)\s*:\s+(\S[\s\S]*)$/)){
+    i++;
     const args=splitTop(m[2]);let start="0",end="0",step="1";
     if(args.length===1){const e0=parseInt(args[0]);end=(/^-?\d+$/.test(String(args[0]).trim())?String(e0-1):"("+args[0]+") - 1");}
     else{start=args[0];step=args[2]||"1";const e=parseInt(args[1]);end=isNaN(e)?args[1]+" - 1":String(e-(parseFloat(step)<0?-1:1));}
-    out.push(makeNode("for",{name:m[1],start,end,step},one?[one]:[]));
+    out.push(makeNode("for",{name:m[1],start,end,step},classifyList(m[3])));
    }else{
-    const node=classify(cur.text,"python");
-    if(node)out.push(node);
+    out.push(...classifyList(cur.text));
     i++;
    }
   }
@@ -4364,7 +4642,11 @@ document.addEventListener("click",e=>{
   render();toast("線の場所を選びました。左のブロックをクリックしてください");return;
  }
  const pal=e.target.closest("[data-pal]");
- if(pal){addFromPalette(pal.dataset.pal,pal.dataset.preset);return;}
+ if(pal){
+  try{addFromPalette(pal.dataset.pal,pal.dataset.preset);}
+  catch(err){toast("ブロックを追加できませんでした："+String((err&&err.message)||err));}
+  return;
+ }
  const act=e.target.closest("[data-act]");
  if(act){
   const id=act.dataset.id;
@@ -4429,7 +4711,7 @@ document.addEventListener("drop",e=>{
    const node=makePaletteNode(dragPayload.type,dragPayload.preset);
    node.x=snap(Math.max(26,dropX));node.y=snap(Math.max(26,dropY));
    const parent=overBlock?findNode(overBlock.dataset.block):null;
-   if(parent&&DEFS[parent.type].children)parent.children.push(node);else program.push(node);
+   if(parent&&isContainerNode(parent))parent.children.push(node);else program.push(node);
    selectedId=node.id;
   }else{
    const node=findNode(dragPayload.id);
@@ -4463,7 +4745,10 @@ document.addEventListener("drop",e=>{
  dragPayload=null;
  render();
 });
-document.addEventListener("dragend",()=>{dragPayload=null;document.querySelectorAll(".insert.over").forEach(z=>z.classList.remove("over"));});
+document.addEventListener("dragend",()=>{
+ if(dragPayload&&dragPayload.kind==="new")toast("置けませんでした。キャンバスの上へドラッグするか、ブロック一覧をクリックすると追加できます");
+ dragPayload=null;document.querySelectorAll(".insert.over").forEach(z=>z.classList.remove("over"));
+});
 
 
 let nodeDrag=null;
@@ -5328,7 +5613,7 @@ $("#sampleLibClose").addEventListener("click",()=>$("#sampleLibModal").classList
 if(!loadSaved()){program=sampleGreeting();layoutProgram();}
 
 function flowData(name){
- return {app:"block-coder",version:"Ver.20261218-38",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
+ return {app:"block-coder",version:"Ver.20261218-41",name:name||"",savedAt:new Date().toISOString(),program,detached,capPos,lang,uid};
 }
 function applyFlow(data){
  if(!data||!Array.isArray(data.program))throw new Error("bad flow");
@@ -5425,7 +5710,7 @@ header{background:rgba(255,255,255,.96)}
 .completed{background:linear-gradient(135deg,#5b7a99,#6a9a8b)}
 .completed .go{color:#46617c}
 .block{border-radius:12px;border-color:rgba(255,255,255,.65);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 4px 12px rgba(51,64,79,.12)}
-.block.selected{outline-color:#d9b36a}
+.block.selected{outline-color:#ff6d00;box-shadow:0 0 0 8px rgba(255,109,0,.35),0 12px 26px rgba(0,0,0,.35)}
 .flowCap{background:#3c4a5a}.flowCap.end{background:#6b7684}
 .insert .plusBtn{background:#d9b36a;color:#5c4a1f}
 .insert.target .plusBtn{background:#b06a6a}
@@ -5437,7 +5722,7 @@ header{background:rgba(255,255,255,.96)}
 .block .portIn,.block .portOut,.block .portLeft,.block .portRight{border-color:#b06a6a}
 .block .portChosen{background:#b06a6a!important}
 .block.nearTarget,.block.connectTarget{outline-color:#b06a6a}
-.canvas svg.wires path.wire.selected{stroke:#b06a6a!important}
+.canvas svg.wires path.wire.selected{stroke:#e53935!important}
 .canvas svg.wires circle.wirePlus{fill:#d9b36a}
 .canvas svg.wires circle.waypoint{fill:#b06a6a}
 .canvas svg.wires circle.wireEnd{stroke:#b06a6a}
@@ -7324,9 +7609,9 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
 [["#flowMenuBtn","💾 保存","保存・読込"],["#checkBtn","🔍 チェック","プログラムチェック"],["#pasteBtn","📋 貼付","ソース貼付"],["#sourceBtn","ソース","ソースを見る"]].forEach(([sel,label,title])=>{
  const el=document.querySelector(sel);if(el){el.textContent=label;el.title=title;}
 });
-/* ===== ブロック画面のメニュー（Ver.20261218-38） =====
+/* ===== ブロック画面のメニュー（Ver.20261218-41） =====
    エディタ画面と同じ並び（ファイル／編集／選択／表示／移動／機能／
-   実行／実行結果／ヘルプ）に、ブロック画面の機能をまとめる。
+   ライブラリ／実行／実行結果／辞典／ヘルプ）に、ブロック画面の機能をまとめる。
    従来の上部ボタンは消さずに隠し、メニュー項目からそのまま押す
    （動作を二重に作らない。無反応の項目を作らない）。 */
 (function(){
@@ -7338,6 +7623,13 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
   ".bm-btn{min-height:30px;padding:4px 7px;font-size:13px;font-weight:700;background:transparent;border:none;border-radius:6px;color:#1f1f1f;cursor:pointer;white-space:nowrap;font-family:inherit}"+
   ".bm-btn:hover,.bm-btn.open{background:#ececec}"+
   ".bm-drop{position:fixed;z-index:95;min-width:320px;max-width:min(94vw,480px);max-height:calc(100vh - 60px);overflow:auto;background:#fff;border:1.5px solid #c4c4c4;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px;display:none;font-family:inherit}"+
+  ".bm-drop.bm-dict-drop{width:min(94vw,780px);max-width:min(94vw,780px)}"+
+  ".bm-drop.bm-dict-drop.open{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px}"+
+  ".bm-drop.bm-dict-drop .bm-item{min-height:30px;padding:4px 8px;font-size:12.5px;margin-bottom:0;white-space:nowrap;overflow:hidden}"+
+  ".bm-drop.bm-dict-drop .bm-item:first-child{grid-column:1/-1;min-height:34px;font-size:13.5px}"+
+  ".bm-drop.bm-dict-drop .bm-sep{grid-column:1/-1;margin:2px}"+
+  "@media(max-width:899px){.bm-drop.bm-dict-drop.open{grid-template-columns:repeat(2,1fr)}}"+
+  "@media(max-width:560px){.bm-drop.bm-dict-drop.open{grid-template-columns:1fr}}"+
   ".bm-drop.open{display:block}"+
   ".bm-item{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;box-sizing:border-box;text-align:left;min-height:34px;padding:5px 10px;font-size:13.5px;font-weight:700;background:#e9e9e9;border:1.5px solid #9a9a9a;border-radius:8px;color:#1f1f1f;cursor:pointer;margin-bottom:4px;font-family:inherit;text-decoration:none}"+
   ".bm-item:hover{background:#f5f5f5}"+
@@ -7346,7 +7638,7 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
   ".bm-sep{border-top:1px solid #c4c4c4;margin:8px 2px}"+
   ".bm-head{font-size:12px;font-weight:700;color:#5f5f5f;margin:2px 2px 6px}"+
   ".bm-hidden{display:none!important}"+
-  "#flowPanel{position:fixed;top:50px;left:12px;z-index:96;font-size:13px}"+
+  "#flowPanel{position:fixed;top:92px;left:12px;z-index:96;font-size:13px}"+
   "#flowPanel strong{font-size:14px}#flowPanel .btn{font-size:14px;font-weight:700}#flowPanel .hint{font-size:12px}";
  document.head.appendChild(style);
 
@@ -7641,6 +7933,21 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
    item("入る向き：右","",()=>wireSide("entry:right","入る向き"))
   );
  });
+ /* ---------- ライブラリ（エディタ画面と同じ場所・同じ名前） ----------
+    ライブラリ追加の実物はエディタ画面側にあるため、押すと
+    エディタ画面へ戻って上部メニューの「ライブラリ」が開く。 */
+ addMenu("ライブラリ",drop=>{
+  drop.append(
+   head("📦 ライブラリ追加（Python用）"),
+   item("ライブラリ追加を開く（numpy／pandas／PyPI名）","",()=>{
+    if(window.parent&&window.parent!==window){
+     window.parent.postMessage({type:"gengo-open-library"},"*");
+    }else{
+     toast("ライブラリ追加は言語職人のエディタ画面、上部メニューの「ライブラリ」にあります");
+    }
+   })
+  );
+ });
  /* ---------- 実行 ---------- */
  addMenu("実行",drop=>{
   drop.append(
@@ -7741,7 +8048,7 @@ if(sourceBar)sourceBar.appendChild(explainBtn2);
    ...genres.map(g=>{const parts=g.split("｜");const gc=dictGenreColors(parts[0],parts[1]);return item(g,"",()=>openDict(parts[1],parts[0]),{style:"background:"+gc[1]+";border-left:8px solid "+gc[0]+";color:#1d2a3d"});})
   );
  }
- const dictBtn=addMenu("辞典",drop=>{dictDrop=drop;rebuildDictMenu();});
+ const dictBtn=addMenu("辞典",drop=>{dictDrop=drop;drop.classList.add("bm-dict-drop");rebuildDictMenu();});
  dictBtn.id="langDictMenuBtn";
  refreshers.push(rebuildDictMenu);
  let dictLastLang=null;
@@ -8241,6 +8548,41 @@ window.__beginner=window.__renketsu;
    が終わってから読み込み中画面を外し、完成した画面を表示する */
 (function(){function reveal(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(window.__bootDone)window.__bootDone();});});},150);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",reveal);else reveal();})();
+</script>
+<script>
+/* Ver.20261218-41 ブロック画面の共通ショートカット
+   エディタ画面と同じキー・同じ名前で使えるようにする。
+   コマンドパレット・ショートカット一覧・設定は親画面側で開く。 */
+(function(){
+  var chordK=false,chordTimer=null;
+  function toParent(action){
+    if(window.parent&&window.parent!==window)window.parent.postMessage({type:"gengo41-key",action:action},"*");
+  }
+  function selectedBtn(act){
+    var sel=document.querySelector("#stack .block.selected");
+    return sel?sel.querySelector('[data-act="'+act+'"]'):null;
+  }
+  document.addEventListener("keydown",function(e){
+    var ctrl=e.ctrlKey||e.metaKey;
+    var lower=e.key&&e.key.length===1?e.key.toLowerCase():e.key;
+    function done(){e.preventDefault();e.stopPropagation();}
+    if(chordK){
+      chordK=false;clearTimeout(chordTimer);
+      if(ctrl&&lower==="s"){done();toParent("list");return;}
+      return;
+    }
+    if(ctrl&&lower==="k"&&!e.shiftKey&&!e.altKey){chordK=true;chordTimer=setTimeout(function(){chordK=false;},2500);return;}
+    if(e.target.closest&&e.target.closest("input,textarea,select"))return;
+    if((ctrl&&e.shiftKey&&lower==="p")||e.key==="F1"){done();toParent("palette");return;}
+    if(ctrl&&e.key===","){done();toParent("settings");return;}
+    if(ctrl&&e.key==="1"){done();if(window.parent&&window.parent!==window)window.parent.postMessage({type:"gengo-show-editor"},"*");return;}
+    if(e.key==="F5"&&!e.shiftKey){done();var r=document.getElementById("runBtn");if(r)r.click();return;}
+    if(ctrl&&lower==="s"&&!e.shiftKey){done();var sv=document.getElementById("flowSave");if(sv)sv.click();return;}
+    if(ctrl&&lower==="d"&&!e.shiftKey){var cp=selectedBtn("copy");if(cp){done();cp.click();}return;}
+    if((e.key==="Delete"||e.key==="Backspace")&&!ctrl&&!e.altKey){var del=selectedBtn("del");if(del){done();del.click();}return;}
+    if(e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){var mv=selectedBtn(e.key==="ArrowUp"?"up":"down");if(mv){done();mv.click();}return;}
+  },true);
+})();
 </script>
 </body>
 </html>

@@ -418,6 +418,7 @@
       bdb: ['import bdb', '標準ライブラリ：デバッガー土台。デバッガーのフレームワーク'],
       faulthandler: ['import faulthandler', '標準ライブラリ：異常時記録。異常終了時にトレースを出す'],
       pdb: ['import pdb', '標準ライブラリ：デバッガー。対話型デバッガーで止めて調べる'],
+      profiling: ['import profiling', '標準ライブラリ：プロファイラ。どこが遅いか測る性能測定の入り口'],
       cProfile: ['import cProfile', '標準ライブラリ：性能測定。どこが遅いか測るプロファイラ'],
       profile: ['import profile', '標準ライブラリ：性能測定（旧式）。Python製のプロファイラ'],
       pstats: ['import pstats', '標準ライブラリ：性能統計表示。プロファイル結果の集計表示'],

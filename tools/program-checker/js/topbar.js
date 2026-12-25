@@ -394,7 +394,12 @@
   function syncFuncLabel() {
     var act = Array.prototype.filter.call(
       document.querySelectorAll('.panel-head.active'),
-      function (h) { return getComputedStyle(h).display !== 'none'; }
+      function (h) {
+        /* テキスト／バイナリの「使い方」はヘルプの項目（Ver.20261218-44） */
+        return getComputedStyle(h).display !== 'none' &&
+          !h.hasAttribute('data-txtpanel-head') &&
+          !h.hasAttribute('data-binpanel-head');
+      }
     )[0];
     var ep = $('panelBody-emoji');
     var emojiOpen = !!(ep && getComputedStyle(ep).display !== 'none');

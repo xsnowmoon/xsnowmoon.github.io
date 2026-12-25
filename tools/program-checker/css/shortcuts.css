@@ -27,7 +27,9 @@
   display: flex; justify-content: space-between; gap: 14px;
   padding: 7px 9px; border-radius: 7px; cursor: pointer; font-size: 13.5px;
 }
-.sc-item:hover, .sc-item.sel { background: var(--surface2, #eef2f8); }
+.sc-item:hover { background: var(--surface2, #eef2f8); }
+.sc-item.sel { background: #1565c0; color: #fff; }
+.sc-item.sel .sc-key { color: #d6e6f7; }
 .sc-key { color: var(--text-sub, #5b6675); font-size: 12.5px; white-space: nowrap; }
 .sc-note { font-size: 13px; color: var(--text-sub, #5b6675); line-height: 1.6; }
 .sc-table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -58,8 +60,48 @@
 }
 #scFindBar button.on { background: var(--accent, #1565c0); color: #fff; }
 #scFindCount { color: var(--text-sub, #5b6675); min-width: 64px; }
-#scCarets { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
+#scCarets { position: fixed; inset: 0; z-index: 41; pointer-events: none; }
+/* 選択の色分け：オレンジ＝Ctrl+Dなどの追加選択、黄＝検索の他の一致、薄青＝同じ単語の他の場所。
+   いまの選択そのものは青（::selection）。 */
+#scSelLayer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+#scSelLayer > div { position: fixed; border-radius: 2px; box-sizing: border-box; }
+.sc-multi-sel { background: rgba(255, 140, 0, .45); outline: 1.5px solid rgba(214, 102, 0, .95); }
+.sc-find-hl { background: rgba(255, 213, 79, .55); outline: 1px solid rgba(176, 132, 0, .8); }
+.sc-word-hl { background: rgba(110, 170, 255, .30); outline: 1px solid rgba(70, 130, 220, .6); }
 .sc-caret { position: fixed; width: 2px; background: var(--accent, #1565c0); animation: scBlink 1.1s steps(1) infinite; }
 @keyframes scBlink { 50% { opacity: 0; } }
 body.sc-zen header, body.sc-zen #topbar, body.sc-zen .topbar { display: none !important; }
 body.sc-hide-menu header, body.sc-hide-menu #topbar, body.sc-hide-menu .topbar { display: none !important; }
+/* 右クリックメニュー */
+#scCtxMenu {
+  position: fixed; z-index: 12550; min-width: 280px; max-width: 92vw;
+  max-height: 92vh; overflow-y: auto; padding: 5px 0;
+  background: var(--surface, #fff); color: var(--text, #1c2430);
+  border: 1px solid var(--border-strong, #9aa4b2); border-radius: 9px;
+  box-shadow: 0 10px 32px rgba(0,0,0,.30); font-size: 13.5px;
+}
+.sc-ctx-item {
+  position: relative; display: flex; justify-content: space-between; align-items: center;
+  gap: 28px; padding: 6px 16px 6px 22px; cursor: pointer; white-space: nowrap;
+}
+.sc-ctx-item:hover { background: #1565c0; color: #fff; }
+.sc-ctx-item:hover .sc-ctx-key { color: #d6e6f7; }
+.sc-ctx-key { color: var(--text-sub, #5b6675); font-size: 12.5px; }
+.sc-ctx-arrow { font-size: 15px; }
+.sc-ctx-sep { height: 1px; margin: 5px 10px; background: var(--border, #d5dbe4); }
+.sc-ctx-sub {
+  display: none; position: fixed; min-width: 230px; z-index: 12551;
+  padding: 5px 0; background: var(--surface, #fff); color: var(--text, #1c2430);
+  border: 1px solid var(--border-strong, #9aa4b2); border-radius: 9px;
+  box-shadow: 0 10px 32px rgba(0,0,0,.30);
+}
+.sc-ctx-sub.open { display: block; }
+.sc-peek {
+  background: var(--surface2, #eef2f8); border-radius: 8px; padding: 10px 12px;
+  font: 13px/1.6 Consolas, "Courier New", monospace; overflow-x: auto; white-space: pre;
+}
+.sc-peek-line { background: rgba(255, 140, 0, .35); display: inline-block; min-width: 100%; }
+
+/* Ver.20261218-41 ブックマーク印 */
+#sc41BmLayer { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+.sc41-bm { position: fixed; font-size: 12px; line-height: 1; pointer-events: none; }

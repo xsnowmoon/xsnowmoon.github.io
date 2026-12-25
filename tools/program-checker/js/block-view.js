@@ -251,6 +251,13 @@
       pendingLoad = null;
     } else if (d.type === 'gengo-show-editor') {
       if (inBlock) closeBlock(true);
+    } else if (d.type === 'gengo-open-library') {
+      /* ブロック画面の「ライブラリ」メニューから：エディタ画面へ
+         戻り、上部メニューの「ライブラリ」を開いて入力欄へ */
+      if (inBlock) closeBlock(true);
+      setTimeout(function () {
+        if (window.gengoOpenLibraryMenu) window.gengoOpenLibraryMenu();
+      }, 350);
     } else if (d.type === 'gengo-code') {
       var w = getWaiters[d.id];
       if (w) { delete getWaiters[d.id]; w(d); }

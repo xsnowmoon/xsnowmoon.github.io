@@ -1,0 +1,69 @@
+/* 階層の深い項目の整理（Ver.20261218-44）
+   使い方→ヘルプ／APIカタログ二度押し解消／目次／辞典の複数列／
+   絵文字・設定の浅い場所／接続先・品質診断／表示と実行結果の重複整理 */
+
+/* 設定はメニューバーの右端に常時表示（1クリック） */
+.mb-menus > #btnSettings {
+  min-height: 30px; padding: 4px 7px; font-size: 13px; font-weight: 700;
+  background: transparent; border: none; border-radius: 6px; color: var(--text);
+  cursor: pointer; white-space: nowrap; margin-left: 2px;
+}
+.mb-menus > #btnSettings:hover { background: var(--surface2); }
+
+/* 辞典メニュー：複数列にしてスクロールを減らす */
+#langDictMenu > .mb-drop { width: min(94vw, 780px); max-width: min(94vw, 780px); }
+#langDictMenu.open > .mb-drop {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+}
+#langDictMenu .mb-item {
+  min-height: 30px; padding: 4px 8px; font-size: 12.5px; margin-bottom: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#langDictMenu .mb-item:first-child { grid-column: 1 / -1; min-height: 34px; font-size: 13.5px; }
+@media (max-width: 899px) {
+  #langDictMenu.open > .mb-drop { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  #langDictMenu.open > .mb-drop { grid-template-columns: 1fr; }
+}
+
+/* 目次（便利機能／学習ノート／マニュアル／設定） */
+.g44-toc {
+  position: sticky; top: -18px; z-index: 5;
+  background: var(--surface, #fff); border: 1.5px solid var(--border, #dce4ee);
+  border-radius: 10px; padding: 8px 10px; margin: 10px 0 14px;
+}
+#settingsModal .g44-toc { top: -8px; }
+.g44-toc-title { font-size: 12px; font-weight: 800; color: var(--text-sub, #5f5f5f); margin-bottom: 6px; }
+.g44-toc-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.g44-toc-list button {
+  min-height: 28px; padding: 3px 9px; font-size: 12.5px; font-weight: 700;
+  background: var(--btn-bg, #e9e9e9); border: 1.5px solid var(--border-strong, #9a9a9a);
+  border-radius: 999px; color: var(--text, #1f1f1f); cursor: pointer;
+}
+.g44-toc-list button:hover { background: var(--surface2, #ececec); }
+.g44-toc-search { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.g44-toc-search input {
+  flex: 1 1 200px; min-height: 32px; padding: 5px 9px; font-size: 13.5px;
+  border: 1.5px solid var(--border-strong, #9a9a9a); border-radius: 8px;
+  background: var(--surface, #fff); color: var(--text, #1f1f1f);
+}
+.g44-toc-search button {
+  min-height: 32px; padding: 5px 12px; font-size: 13px; font-weight: 700;
+  background: var(--btn-bg, #e9e9e9); border: 1.5px solid var(--border-strong, #9a9a9a);
+  border-radius: 8px; color: var(--text, #1f1f1f); cursor: pointer;
+}
+.g44-toc-msg { font-size: 12.5px; color: var(--text-sub, #5f5f5f); }
+mark.g44-hit { background: #ffe082; color: inherit; padding: 0 1px; border-radius: 2px; }
+mark.g44-hit.g44-hit-cur { background: #ffb300; outline: 2px solid #e65100; }
+
+/* 品質・セキュリティ診断：折りたたみではなく普通の項目として出す */
+#proQualityPanel > summary { cursor: default; list-style: none; }
+#proQualityPanel > summary::-webkit-details-marker { display: none; }
+#proQualityPanel > summary:hover { text-decoration: none; }
+
+/* 機能メニュー内の見出し（接続など） */
+.g44-menu-head {
+  font-size: 12px; font-weight: 800; color: var(--text-sub, #5f5f5f);
+  margin: 8px 2px 4px;
+}

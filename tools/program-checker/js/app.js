@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261218-38';
+const APP_VERSION = 'Ver.20261218-46';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
@@ -569,10 +569,19 @@ async function installLib(name, builtin) {
     while (pyflakesState === 'loading') await new Promise(r => setTimeout(r, 300));
     if (builtin) {
       await pyodide.loadPackage(name);
+      if (!pyodide.loadedPackages || !pyodide.loadedPackages[name.toLowerCase()]) {
+        throw new Error('ネットから取得できませんでした。インターネット接続を確認してください');
+      }
     } else {
       await pyodide.loadPackage('micropip');
       const micropip = pyodide.pyimport('micropip');
       await micropip.install(name);
+      const installed = JSON.parse(await pyodide.runPythonAsync(
+        "import micropip, json; json.dumps(list(micropip.list().keys()))"));
+      const norm = (s) => String(s).toLowerCase().replace(/[-_.]+/g, '-');
+      if (!installed.some((x) => norm(x) === norm(name))) {
+        throw new Error('ネットから取得できませんでした。インターネット接続とライブラリ名を確認してください');
+      }
     }
     const list = loadSavedLibs();
     if (!list.some(x => x.name === name)) { list.push({ name: name, builtin: !!builtin }); saveLibs(list); }
@@ -1073,6 +1082,10 @@ function gengoPyRunWorkerMain() {
           headers: { 'Content-Type': types[base] || 'application/octet-stream' }
         });
       }
+      /* 同梱外パッケージは追加ライブラリ取得のときだけ公式配布元から取る */
+      if (url.indexOf('offline.local') >= 0 && base) {
+        return origFetch('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' + base, initOpt);
+      }
       return origFetch(input, initOpt);
     };
 
@@ -1109,10 +1122,19 @@ function gengoPyRunWorkerMain() {
       try {
         if (lib.builtin) {
           await pyodide.loadPackage(lib.name);
+          if (!pyodide.loadedPackages || !pyodide.loadedPackages[String(lib.name).toLowerCase()]) {
+            throw new Error('ネットから取得できませんでした');
+          }
         } else {
           await pyodide.loadPackage('micropip');
           var mp = pyodide.pyimport('micropip');
           await mp.install(lib.name);
+          var installedNames = JSON.parse(await pyodide.runPythonAsync(
+            "import micropip, json; json.dumps(list(micropip.list().keys()))"));
+          var normName = function (s) { return String(s).toLowerCase().replace(/[-_.]+/g, '-'); };
+          if (!installedNames.some(function (x) { return normName(x) === normName(lib.name); })) {
+            throw new Error('ネットから取得できませんでした');
+          }
         }
         installedLibs[lib.name] = true;
       } catch (e) {
