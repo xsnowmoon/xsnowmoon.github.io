@@ -20,28 +20,42 @@ h1{font-size:21px;text-align:center;margin-bottom:4px}h2{font-size:13px;color:#e
 #go{display:flex;gap:8px;margin-top:14px}#go button{flex:1;font-size:17px;padding:12px}
 small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
-#stick{position:absolute;left:14px;width:130px;height:130px;border-radius:50%;background:rgba(0,0,0,.28);border:2px solid rgba(255,230,180,.6);pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:rgba(255,225,170,.8)}
-#rbtn{position:absolute;right:10px;display:grid;grid-template-columns:62px 62px;gap:8px}
-#rbtn button{height:52px;pointer-events:auto;padding:0}
+#lpad,#rpad{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px}
+#lpad{left:12px}#rpad{right:10px}
+#touch button{pointer-events:auto;padding:0;font-family:sans-serif;font-weight:bold;box-shadow:0 4px 0 rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.25)}
+#touch button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.sh{width:104px;height:38px;border-radius:19px 19px 9px 9px}
+#stick{position:relative;width:148px;height:148px;border-radius:50%;background:radial-gradient(circle,#26262b 55%,#111 100%);opacity:.82;border:3px solid #777;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#999,#333 70%);border:2px solid #bbb}
+#abxy{position:relative;width:162px;height:154px}
+#abxy button{position:absolute;width:56px;height:56px;border-radius:50%;font-size:12px;color:#fff}
+#abxy [data-k=thu]{left:53px;top:0;background:#c79a12}
+#abxy [data-k=thd]{left:53px;top:98px;background:#27803c}
+#abxy [data-k=smoke]{left:0;top:49px;background:#2458a8}
+#abxy [data-k=fire]{left:106px;top:49px;background:#b3261c}
+.sel{width:66px;height:26px;border-radius:13px;font-size:11px}
 #ret{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,235,170,.85);border-radius:50%;pointer-events:none;display:none}
 #ret::after{content:"";position:absolute;left:13px;top:13px;width:4px;height:4px;border-radius:50%;background:#ffdf80}
 @media(max-width:600px){#msg{top:105px;font-size:15px}}
 .hide{display:none!important}
-#snowmoon{position:fixed;right:8px;bottom:6px;font-size:10px;letter-spacing:.08em;color:#fff;text-decoration:none;z-index:50;text-shadow:0 0 4px #000;opacity:.85}
+@media(max-height:460px){#stick{width:124px;height:124px}#knob{left:31px;top:31px;width:56px;height:56px}#top button{padding:5px 8px;font-size:12px}}
+#snowmoon{display:block;text-align:center;margin-top:10px;font-size:12px;letter-spacing:.08em;color:#fff;text-decoration:none;opacity:.85}
 </style></head><body>
-<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 <canvas id="gl"></canvas><canvas id="panel"></canvas>
 <div id="ret"></div><div id="score"></div><div id="msg"></div>
-<div id="top" class="hide"><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button></div>
-<div id="touch"><div id="stick"><div id="knob"></div></div><div id="rbtn"><button data-k="thu">出力＋</button><button data-k="fire">射撃</button><button data-k="thd">出力−</button><button data-k="reset">復帰</button><button data-k="yl">左舵</button><button data-k="yr">右舵</button></div></div>
+<div id="top" class="hide"><button id="bEng">エンジン始動</button><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button></div>
+<div id="touch"><div id="lpad"><button class="sel on" data-k="assist">アシスト</button><button class="sh" data-k="yl">L 左舵</button><div id="stick"><div id="knob"></div></div></div>
+<div id="rpad"><button class="sh" data-k="yr">R 右舵</button><div id="abxy"><button data-k="thu">出力＋</button><button data-k="smoke">煙幕</button><button data-k="fire">射撃</button><button data-k="thd">出力−</button></div><div class="row" style="flex-wrap:nowrap"><button class="sel" data-k="eng">始動</button><button class="sel" data-k="reset">復帰</button></div></div></div>
 <div id="menu"><div id="box">
 <h1>紅翼の飛行艇</h1><div style="text-align:center;font-size:12px">Macchi M.33 型 アクロバット・フライトシミュレーター</div>
 <h2>画質</h2><div class="row" id="mQ"></div>
 <h2>飛行場所</h2><div class="row" id="mL"></div>
+<h2>空気の湿り気（ヴェイパーの出やすさ）</h2><div class="row" id="mH"></div>
+<h2>開始位置</h2><div class="row" id="mS"></div>
 <h2>機体の色</h2><div class="row" id="mC"></div>
 <div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button></div>
-<small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。</small>
+<small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。</small>
+<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 </div></div>
 <script>
 /* three.js r149 - MIT License - Copyright 2010-2023 three.js authors. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. */
@@ -246,22 +260,37 @@ function updParts(dt){for(const o of parts){if(o.life<=0)continue;o.life-=dt;if(
 const bullets=[];const bGeo=new T.BoxGeometry(.07,.07,3.2),bMat=new T.MeshBasicMaterial({color:0xffe070});
 
 /* ===== flight model ===== */
+function engineKey(){if(S.crash>0)return;
+ if(S.eng===0){S.eng=1;S.crank=S.water?2.6:1.6;crankSnd(S.crank);say('セル始動… キュルルル',S.crank)}
+ else if(S.eng===2){if(S.water&&S.spd<8){S.eng=0;S.thr=0;say('エンジン停止')}else say('停止は水上で低速のときだけです',1.5)}}
 const S={p:V(),q:new T.Quaternion(),spd:60,thr:.75,rpm:1600,g:1,vs:0,temp:60,p_:0,r:0,y:0,score:0,shots:0,crash:0,water:false,ammo:1000};
-function reset(){S.p.set(0,110,700);S.q.identity();S.spd=62;S.thr=.75;S.p_=S.r=S.y=0;S.crash=0;S.water=false;S.ammo=1000;demo.step=null;demo.i=0}
+if(!['water','air'].includes(cfg.s))cfg.s='water';
+let assist=true;
+/* eng: 0=停止 1=セル回転中 2=運転 */
+function reset(){const w=cfg.s==='water';S.p.set(0,w?.75:110,700);S.q.identity();S.spd=w?0:62;S.thr=w?0:.75;S.eng=w?0:2;S.crank=0;S.rpm=w?0:1900;S.g=1;S.vs=0;S.p_=S.r=S.y=0;S.crash=0;S.water=w;S.ammo=1000;demo.step=null;demo.i=0;typeof trails!=='undefined'&&clearVapor()}
 const fwd=()=>V(0,0,-1).applyQuaternion(S.q),up=()=>V(0,1,0).applyQuaternion(S.q),right=()=>V(1,0,0).applyQuaternion(S.q);
 let msgT=0;const say=(s,t=2.5)=>{$('msg').textContent=s;msgT=t};
 function crash(water){S.crash=2.8;say(water?'着水失敗！':'墜落！',2.8);boom(.9);for(let i=0;i<70;i++)emit(S.p,V(rnd(-14,14),rnd(0,18),rnd(-14,14)),rnd(1,2.6),2,rnd(6,14),water?0xffffff:i%3?0x333333:0xff8020,.9)}
 let lv={x:0,y:0,z:0},fireCd=0;
 function physics(dt,inp){
  if(S.crash>0){S.crash-=dt;if(S.crash<=0){const d=demo.on;reset();demo.on=d}return}
+ if(S.eng===1){S.crank-=dt;if(S.crank<=0){S.eng=2;S.thr=S.water?0:.7;boom(.55);say(S.water?'エンジン始動！「出力＋」で滑走、約140km/hで操縦桿を引く':'空中再始動！',5);
+   const v=fwd().multiplyScalar(-4);for(let i=0;i<50;i++){const k=i%2?1:-1;emit(V(k*.45,1.65,rnd(-1.7,-.6)).applyQuaternion(S.q).add(S.p),v.clone().add(V(k*rnd(.5,3),rnd(0,2.5),rnd(-1,1))),rnd(1,2.5),.2,rnd(1.2,2.8),0x55504c,.55)}}}
  if(inp.thu)S.thr=Math.min(1,S.thr+dt*.55);if(inp.thd)S.thr=Math.max(0,S.thr-dt*.55);
  if(inp.thr!==undefined)S.thr=inp.thr;
+ if(S.eng!==2)S.thr=0;
  S.p_=lerp(S.p_,inp.p,Math.min(1,dt*6));S.r=lerp(S.r,inp.r,Math.min(1,dt*7));S.y=lerp(S.y,inp.y,Math.min(1,dt*5));
  const auth=clamp((S.spd-8)/40,0,1);
  const q=new T.Quaternion().setFromEuler(new T.Euler(S.p_*1.25*auth*dt,-S.y*.6*auth*dt,-S.r*2.6*auth*dt,'XYZ'));S.q.multiply(q);
  let f=fwd(),u=up();
  /* coordinated turn from bank + slight stability */
  const bank=Math.atan2(right().y,u.y);if(!S.water&&u.y>0)S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),clamp(Math.sin(bank),-.95,.95)*9.8/Math.max(S.spd,30)*.9*dt));
+ /* 水平アシスト：手を離すと翼と機首が水平に戻る */
+ if(assist&&!demo.on&&!S.water&&Math.abs(inp.p)<.08&&Math.abs(inp.r)<.08&&S.spd>31){const e=new T.Euler().setFromQuaternion(S.q,'YXZ');e.z-=e.z*Math.min(1,dt*1.8);e.x-=e.x*Math.min(1,dt*.8);S.q.setFromEuler(e)}
+ /* 水上の舵：低速でも向きを変えられる */
+ if(S.water){const si=clamp(S.y+S.r,-1,1);S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),-si*.75*clamp(S.spd/6,0,1)*dt))}
+ /* 着水補助：水面の近くでは降下角を自動で浅くする */
+ if(assist&&!demo.on&&!S.water&&S.p.y<14&&inp.p>-.3&&up().y>.85&&hFn(S.p.x,S.p.z)<0){const e=new T.Euler().setFromQuaternion(S.q,'YXZ'),lim=-.025-.006*S.p.y;if(e.x<lim){e.x=lerp(e.x,lim,Math.min(1,dt*4));e.z*=1-Math.min(1,dt*3);S.q.setFromEuler(e)}}
  /* stall: nose drops */
  if(S.spd<31&&!S.water){const k=(31-S.spd)/31;f=fwd();const ax=V().crossVectors(f,V(0,-1,0));if(ax.lengthSq()>1e-4)S.q.premultiply(new T.Quaternion().setFromAxisAngle(ax.normalize(),k*1.4*dt));if(!demo.on&&msgT<=0)say('失速！出力を上げて機首を下げる',.3)}
  S.q.normalize();f=fwd();
@@ -271,14 +300,14 @@ function physics(dt,inp){
  const vel=f.clone().multiplyScalar(S.spd);if(!S.water)vel.y-=clamp((34-S.spd)*.7,0,20);
  const oy=S.p.y;S.p.addScaledVector(vel,dt);S.vs=(S.p.y-oy)/Math.max(dt,1e-4);
  S.g=lerp(S.g,up().y+(-S.p_)*0+S.p_*auth*1.25*S.spd/9.8*.8,Math.min(1,dt*4));
- S.rpm=lerp(S.rpm,700+S.thr*1400+S.spd*3,dt*2);S.temp=lerp(S.temp,55+S.thr*40-S.spd*.1,dt*.08);
+ S.rpm=lerp(S.rpm,S.eng===2?700+S.thr*1400+S.spd*3:S.eng===1?150+Math.sin(S.crank*22)*60:0,Math.min(1,dt*(S.eng===2?2:6)));S.temp=lerp(S.temp,55+S.thr*40-S.spd*.1,dt*.08);
  /* boundaries */
  if(Math.hypot(S.p.x,S.p.z)>4600){const a=V(-S.p.x,0,-S.p.z).normalize(),ff=fwd();const sgn=Math.sign(ff.z*a.x-ff.x*a.z)||1;S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),sgn*.5*dt));say('飛行区域の端です。引き返します',.3)}
  if(S.p.y>1800){S.p.y=1800}
  const gh=hFn(S.p.x,S.p.z);
  if(gh>-.5&&S.p.y<gh+1)return crash(false);
  if(S.p.y<=.75){
-  if(!S.water){if(S.vs<-9||up().y<.93||fwd().y<-.16)return crash(true);S.water=true;say('着水成功。出力を上げると離水します')}
+  if(!S.water){if(S.vs<-9||up().y<.93||fwd().y<-.16)return crash(true);S.water=true;say(S.vs>-3?'着水成功！見事な接水です':'着水成功（少し強め）',3);for(let i=0;i<40;i++)emit(S.p.clone().setY(.3),V(rnd(-9,9),rnd(1,9),rnd(-9,9)),rnd(.6,1.3),.8,4,0xffffff,.8)}
   S.p.y=.75;f=fwd();if(!(S.spd>36&&f.y>.03)){const e=new T.Euler().setFromQuaternion(S.q,'YXZ');e.z*=1-Math.min(1,dt*5);e.x=clamp(e.x,0,.25)*(1-Math.min(1,dt*.5));S.q.setFromEuler(e)}
   if(S.spd>3)for(let i=0;i<2;i++)emit(V(rnd(-.7,.7),0,rnd(1,3)).applyQuaternion(S.q).add(S.p).setY(.2),V(rnd(-3,3),rnd(1,S.spd*.15),rnd(-3,3)),.8,.6,3,0xffffff,.7)
  }else if(S.water&&S.p.y>1){S.water=false;say('離水！')}
@@ -295,11 +324,44 @@ function updBullets(dt){for(let i=bullets.length-1;i>=0;i--){const o=bullets[i],
   const p=o.b.position;if(!dead&&p.y<0){dead=true;emit(p.clone().setY(.3),V(0,9,0),.7,.5,3,0xffffff,.8)}else if(!dead&&p.y<hFn(p.x,p.z)){dead=true;emit(p,V(0,4,0),.6,.5,3,0xa08860,.7)}
   if(dead){scene.remove(o.b);bullets.splice(i,1)}}}
 let smokeOn=false,smT=0,wt=0;
-function smoke(dt){if(S.crash>0)return;smT+=dt;const vel=fwd().multiplyScalar(S.spd*.15);
+function smoke(dt){if(S.crash>0||S.eng!==2)return;smT+=dt;const vel=fwd().multiplyScalar(S.spd*.15);
  const every=cfg.q==='light'?.09:.035;
  while(smT>every){smT-=every;for(const s of[-1,1]){const p=V(s*.4,1.68,rnd(-1.6,-.5)).applyQuaternion(S.q).add(S.p);
      emit(p,vel.clone().add(V(rnd(-.6,.6),rnd(-.3,.8),rnd(-.6,.6))),.25+S.thr*.55,.14,.6+S.thr*1.5,0x55504c,.2+S.thr*.3)}
    if(smokeOn){emit(V(0,.3,4.3).applyQuaternion(S.q).add(S.p),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),7,1.2,12,0xfaf6ee,.75)}}}
+
+/* ===== wingtip vapor =====
+   翼端渦の中心は気圧と温度が下がり、湿った空気中の水蒸気が凝結する。
+   強さは荷重(G＝揚力)と湿度で決まる。ラダーだけの操作では出ない。 */
+const HUMID={adria:1,sunset:1.05,alps:.85,moon:.7};
+const AIR={dry:['乾燥',.76],normal:['ふつう',1],wet:['多湿（雨上がり）',1.4]};
+if(!AIR[cfg.h])cfg.h='normal';
+const VN=110,VLIFE=.9,trails=[-1,1].map(s=>{const g=new T.BufferGeometry(),pos=new Float32Array(VN*6),al=new Float32Array(VN*2),idx=[];for(let i=0;i<VN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+ g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('al',new T.BufferAttribute(al,1).setUsage(T.DynamicDrawUsage));g.setIndex(idx);
+ const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{c:{value:new T.Color(1,1,1)}},
+  vertexShader:LOGV+`\nattribute float al;varying float a;void main(){a=al;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`,fragmentShader:LOGF+`\nuniform vec3 c;varying float a;void main(){
+#include <logdepthbuf_fragment>
+gl_FragColor=vec4(c,a);}`}));m.frustumCulled=false;scene.add(m);return{s,m,g,pos,al,pts:[]}});
+let vap=0,vClock=0;
+function clearVapor(){vap=0;for(const t of trails){t.pts.length=0;t.g.setDrawRange(0,0)}}
+function updVapor(dt){vClock+=dt;
+ const humid=HUMID[cfg.l]*AIR[cfg.h][1]*clamp(1.15-S.p.y/2500,.5,1.1);
+ /* 凝結が始まるG: ふつうの湿度で約3G、多湿で約2G、乾燥で約5G */
+ const need=3.1/(humid*humid);
+ const target=(S.crash>0||S.water)?0:clamp((Math.abs(S.g)-need)/1.8,0,1)*clamp((S.spd-33)/22,0,1);
+ vap=lerp(vap,target,Math.min(1,dt*(target>vap?9:5)));
+ for(const t of trails){const tip=V(t.s*4.86,.61,-.35).applyQuaternion(S.q).add(S.p);
+  t.pts.unshift({p:tip,t:vClock,a:S.crash>0?0:vap});
+  while(t.pts.length>VN||(t.pts.length&&vClock-t.pts[t.pts.length-1].t>VLIFE))t.pts.pop();
+  const n=t.pts.length;
+  for(let i=0;i<n;i++){const o=t.pts[i],nx=t.pts[Math.min(i+1,n-1)],pv=t.pts[Math.max(i-1,0)],age=(vClock-o.t)/VLIFE;
+   const side=V().subVectors(pv.p,nx.p).cross(V().subVectors(cam.position,o.p)).normalize().multiplyScalar(.04+age*.24);
+   t.pos.set([o.p.x+side.x,o.p.y+side.y,o.p.z+side.z,o.p.x-side.x,o.p.y-side.y,o.p.z-side.z],i*6);
+   t.al[i*2]=t.al[i*2+1]=o.a*.8*Math.pow(Math.max(0,1-age),1.4)*(.85+.15*Math.sin(o.t*47))}
+  t.g.attributes.position.needsUpdate=t.g.attributes.al.needsUpdate=true;t.g.setDrawRange(0,Math.max(0,n-1)*6);
+  const l=LOC[cfg.l].night?.55:1;t.m.material.uniforms.c.value.setRGB(l,l*(cfg.l==='sunset'?.86:1),l*(cfg.l==='sunset'?.76:1))}}
 
 /* ===== auto demo ===== */
 const demo={on:false,i:0,step:null,a:0,t:0};
@@ -311,6 +373,8 @@ function steer(dir,alt){const f=fwd(),u=up(),r=right();const hd=Math.atan2(f.x,-
  return{p:clamp((wp-pitch)*2.2*Math.max(u.y,0)+Math.abs(Math.sin(bank))*.3*(u.y>0),-1,1),r:clamp(be*1.6,-1,1),y:0,thr:.85}}
 function ahead(){const f=fwd();let m=0;for(let t=1;t<=4;t++){const p=S.p.clone().addScaledVector(f,t*S.spd*1.1);m=Math.max(m,hFn(p.x,p.z))}return m}
 function autopilot(dt){
+ if(S.eng!==2){if(S.eng===0)engineKey();return{p:0,r:0,y:0}}
+ if(S.water){demo.step=null;demo.t=0;return{p:S.spd>39?.45:0,r:0,y:0,thr:1}}
  const u=up(),f=fwd();demo.t+=dt;
  const danger=ahead()>S.p.y-30||S.p.y<12;
  if(!demo.step){
@@ -399,7 +463,7 @@ function drawPanel(){
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
  const touch=isTouch&&running,tall=w<h;
  pw=Math.min(w,tall?w:touch?Math.max(260,w-330):620);ph=Math.min(pw*.4,h*.3);const d=Math.min(devicePixelRatio||1,2);pc.width=pw*d;pc.height=ph*d;pc.style.width=pw+'px';pc.style.height=ph+'px';px.setTransform(d,0,0,d,0,0);
- const b=(tall&&showPanel?ph+10:12)+'px';$('stick').style.bottom=b;$('rbtn').style.bottom=b}
+ const b=(tall&&showPanel?ph+10:12)+'px';$('lpad').style.bottom=b;$('rpad').style.bottom=b}
 
 /* ===== sound ===== */
 let ac,eng,eng2,eg,wind,wg,master,nbuf,sndOn=true;
@@ -409,8 +473,11 @@ function initAudio(){if(ac){ac.resume();return}const A=window.AudioContext||wind
  eng=ac.createOscillator();eng.type='sawtooth';eng2=ac.createOscillator();eng2.type='square';eng.connect(lp);eng2.connect(lp);eng.start();eng2.start();
  wind=ac.createBufferSource();wind.buffer=nbuf;wind.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;wg=ac.createGain();wg.gain.value=0;wind.connect(bp);bp.connect(wg);wg.connect(master);wind.start()}
 function burst(f,dur,vol){if(!ac||!sndOn||!running)return;const s=ac.createBufferSource();s.buffer=nbuf;const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=ac.createGain();g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);s.connect(l);l.connect(g);g.connect(master);s.start(0,Math.random()*.5,dur)}
+function crankSnd(d){if(!ac||!sndOn)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type='sawtooth';l.type='lowpass';l.frequency.value=1500;
+ g.gain.setValueAtTime(0,t);for(let x=0;x<d;x+=.19){g.gain.linearRampToValueAtTime(.16,t+x+.04);g.gain.linearRampToValueAtTime(.04,t+x+.18);o.frequency.setValueAtTime(150+x*30,t+x);o.frequency.linearRampToValueAtTime(230+x*40,t+x+.09);o.frequency.linearRampToValueAtTime(140+x*30,t+x+.18);setTimeout(()=>burst(260,.14,.45),x*1000)}
+ g.gain.linearRampToValueAtTime(0,t+d);o.connect(l);l.connect(g);g.connect(master);o.start(t);o.stop(t+d+.1)}
 const shotSnd=()=>burst(2600,.09,.5),boom=v=>burst(500,.9,v);
-function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;const t=ac.currentTime;eng.frequency.setTargetAtTime(S.rpm/60*2.2,t,.05);eng2.frequency.setTargetAtTime(S.rpm/60*3.05,t,.05);eg.gain.setTargetAtTime(on?.07+S.thr*.13:0,t,.1);wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1)}
+function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;const t=ac.currentTime;eng.frequency.setTargetAtTime(S.rpm/60*2.2,t,.05);eng2.frequency.setTargetAtTime(S.rpm/60*3.05,t,.05);eg.gain.setTargetAtTime(on&&S.eng===2?.07+S.thr*.13:0,t,.1);wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1)}
 
 /* ===== input & UI ===== */
 const keys={},tk={},stick={x:0,y:0};let isTouch=matchMedia('(pointer:coarse)').matches,running=false,paused=false,padPrev={};
@@ -420,32 +487,34 @@ const toggleSmoke=()=>{smokeOn=!smokeOn;$('bSmoke').classList.toggle('on',smokeO
 const togglePause=()=>{paused=!paused;$('bPause').classList.toggle('on',paused)};
 const manualReset=()=>{reset();say('復帰しました',1.5)};
 addEventListener('keydown',e=>{if(!running)return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();keys[e.code]=1;if(e.repeat)return;
- if(e.code==='KeyC')nextCam();if(e.code==='KeyM')setDemo(!demo.on);if(e.code==='KeyV')toggleSmoke();if(e.code==='KeyP')togglePause();if(e.code==='KeyR')manualReset();if(e.code==='Escape')openMenu()});
+ if(e.code==='KeyC')nextCam();if(e.code==='KeyM')setDemo(!demo.on);if(e.code==='KeyV')toggleSmoke();if(e.code==='KeyP')togglePause();if(e.code==='KeyR')manualReset();if(e.code==='KeyI')engineKey();if(e.code==='Escape')openMenu()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const gl=$('gl');gl.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};gl.setPointerCapture(e.pointerId)});
 gl.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;look.x-=(e.clientX-drag.x)*.006;look.y=clamp(look.y-(e.clientY-drag.y)*.005,-1.4,1.4);drag.x=e.clientX;drag.y=e.clientY});
 gl.addEventListener('pointerup',()=>drag=null);gl.addEventListener('pointercancel',()=>drag=null);gl.addEventListener('dblclick',()=>look.x=look.y=0);
 const st=$('stick');let sid=null;
-function stm(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-65)/52,y=(e.clientY-r.top-65)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*45}px,${y*45}px)`}
+function stm(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x*(.4+.6*Math.abs(x));stick.y=y*(.4+.6*Math.abs(y));$('knob').style.transform=`translate(${x*r.width*.33}px,${y*r.width*.33}px)`}
 st.addEventListener('pointerdown',e=>{sid=e.pointerId;st.setPointerCapture(sid);stm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===sid)stm(e)});
 const stEnd=()=>{sid=null;stick.x=stick.y=0;$('knob').style.transform=''};st.addEventListener('pointerup',stEnd);st.addEventListener('pointercancel',stEnd);
-document.querySelectorAll('#rbtn button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);if(k==='reset')manualReset();else tk[k]=1});
+document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);if(k==='reset')manualReset();else if(k==='smoke')toggleSmoke();else if(k==='eng')engineKey();else if(k==='assist'){assist=!assist;b.classList.toggle('on',assist);say('水平アシスト：'+(assist?'入':'切'),1.5)}else tk[k]=1});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>tk[k]=0));b.addEventListener('contextmenu',e=>e.preventDefault())});
 function input(){const k=c=>keys[c]?1:0;
  const i={p:k('ArrowDown')+k('KeyS')-k('ArrowUp')-k('KeyW')+stick.y,r:k('ArrowRight')+k('KeyD')-k('ArrowLeft')-k('KeyA')+stick.x,y:k('KeyE')-k('KeyQ')+(tk.yr?1:0)-(tk.yl?1:0),
   thu:k('ShiftLeft')||k('ShiftRight')||tk.thu,thd:k('KeyZ')||tk.thd,fire:k('Space')||tk.fire};
  const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(g=>g);
  if(gp){const dz=v=>Math.abs(v||0)<.12?0:v,b=n=>gp.buttons[n]&&gp.buttons[n].pressed;i.r+=dz(gp.axes[0]);i.p+=dz(gp.axes[1]);i.y+=(b(5)?1:0)-(b(4)?1:0);i.fire=i.fire||b(0);i.thu=i.thu||b(7);i.thd=i.thd||b(6);look.x-=dz(gp.axes[2])*.03;look.y=clamp(look.y-dz(gp.axes[3])*.02,-1.4,1.4);
-  const edge=(n,f)=>{if(b(n)&&!padPrev[n])f();padPrev[n]=b(n)};edge(3,nextCam);edge(9,togglePause);edge(2,()=>setDemo(!demo.on));edge(1,toggleSmoke)}
+  const edge=(n,f)=>{if(b(n)&&!padPrev[n])f();padPrev[n]=b(n)};edge(3,nextCam);edge(9,togglePause);edge(2,()=>setDemo(!demo.on));edge(1,toggleSmoke);edge(8,engineKey)}
  i.p=clamp(i.p,-1,1);i.r=clamp(i.r,-1,1);return i}
 function chips(id,list,cur,fn,color){const el=$(id);el.innerHTML='';list.forEach(([k,n,c])=>{const b=document.createElement('button');if(color){b.className='sw';b.style.background='#'+c.toString(16).padStart(6,'0');b.title=n;b.setAttribute('aria-label',n)}else b.textContent=n;if(k===cur)b.classList.add('on');b.onclick=()=>{fn(k);save();menuUI()};el.appendChild(b)})}
 function menuUI(){chips('mQ',Object.entries(QUAL).map(([k,v])=>[k,v.n]),cfg.q,k=>{cfg.q=k;buildWorld()});
  chips('mL',Object.entries(LOC).map(([k,v])=>[k,v.n]),cfg.l,k=>{cfg.l=k;buildWorld();reset()});
+ chips('mS',[['water','水上（エンジン始動から）'],['air','空中から']],cfg.s,k=>{cfg.s=k;reset()});
+ chips('mH',Object.entries(AIR).map(([k,v])=>[k,v[0]]),cfg.h,k=>{cfg.h=k});
  chips('mC',COLORS.map((c,i)=>[i,c[0],c[1]]),cfg.c,k=>{cfg.c=k;setColor(k)},true)}
 function openMenu(){running=false;for(const k in keys)keys[k]=0;$('menu').classList.remove('hide');$('top').classList.add('hide');$('touch').style.display='none';$('score').textContent=$('msg').textContent='';$('start').textContent='操縦を再開';resize()}
 function start(d){initAudio();running=true;paused=false;$('bPause').classList.remove('on');$('menu').classList.add('hide');$('top').classList.remove('hide');$('touch').style.display=isTouch?'block':'none';if(d){camI=6;cineT=5;cineI=0}else if(camI===6)camI=0;setDemo(d);resize()}
 $('start').onclick=()=>start(false);$('demo').onclick=()=>start(true);
-$('bCam').onclick=nextCam;$('bDemo').onclick=()=>setDemo(!demo.on);$('bSmoke').onclick=toggleSmoke;$('bPause').onclick=togglePause;$('bMenu').onclick=openMenu;
+$('bCam').onclick=nextCam;$('bEng').onclick=engineKey;$('bDemo').onclick=()=>setDemo(!demo.on);$('bSmoke').onclick=toggleSmoke;$('bPause').onclick=togglePause;$('bMenu').onclick=openMenu;
 $('bPanel').onclick=()=>{showPanel=!showPanel;resize()};$('bSnd').onclick=()=>{sndOn=!sndOn;$('bSnd').textContent=sndOn?'音':'消音'};
 document.querySelectorAll('#top button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){isTouch=true;if(running){$('touch').style.display='block';resize()}}},true);
@@ -458,19 +527,20 @@ function step(dt){
  if(running&&!paused){
   let inp=input();
   if(demo.on){if(Math.abs(inp.p)>.5||Math.abs(inp.r)>.5){setDemo(false)}else{inp=autopilot(dt)}}
-  physics(dt,inp);if(S.crash<=0)smoke(dt);updBullets(dt);updParts(dt);wt+=dt;msgT-=dt;if(msgT<=0)$('msg').textContent='';
-  blades.rotation.z+=dt*(8+S.rpm*.04);disc.material.opacity=.04+S.thr*.12;
+  physics(dt,inp);if(S.crash<=0)smoke(dt);updVapor(dt);updBullets(dt);updParts(dt);wt+=dt;msgT-=dt;if(msgT<=0)$('msg').textContent='';
+  blades.rotation.z+=dt*(S.eng===2?8+S.rpm*.04:S.rpm*.03);disc.material.opacity=S.eng===2?.04+S.thr*.12:0;
   ail[0].rotation.x=S.r*.38;ail[1].rotation.x=-S.r*.38;elev.forEach(e=>e.rotation.x=-S.p_*.42);rudder.rotation.y=S.y*.42;
   for(const t of targets)t.position.y+=Math.sin(wt*1.3+t.position.x)*dt*.7;
  }
- plane.position.copy(S.p);plane.quaternion.copy(S.q);plane.visible=!(S.crash>0);
+ plane.position.copy(S.p);plane.quaternion.copy(S.q);plane.visible=!(S.crash>0);if(S.water&&S.spd<15){plane.position.y+=Math.sin(wt*1.8)*.035;plane.rotateZ(Math.sin(wt*1.3)*.012)}
+ if(S.eng===1)plane.rotateZ(Math.sin(S.crank*40)*.006);
  if(running)camera(dt);else{orbit+=dt*.22;pilot.visible=true;const d=cam.aspect<1?19:12;cam.fov=55;cam.up.set(0,1,0);cam.position.set(Math.sin(orbit+2.4)*d,3.2,Math.cos(orbit+2.4)*d).add(S.p);cam.lookAt(S.p.x,S.p.y+.6,S.p.z);cam.updateProjectionMatrix()}
  reticle();sky.position.copy(cam.position);waterU.eye.value.copy(cam.position);waterU.time.value=wt;
  sun.position.copy(S.p).addScaledVector(sun.userData.d,40);sun.target.position.copy(S.p);
- if(running)$('score').innerHTML=`得点 ${S.score}<br>弾数 ${S.ammo}<br>${CAMS[camI]}${demo.on?'／デモ':''}${paused?'／停止中':''}`;
+ if(running)$('score').innerHTML=`得点 ${S.score}<br>弾数 ${S.ammo}<br>${S.g.toFixed(1)} G${vap>.15?'　ヴェイパー':''}<br>${['エンジン停止','セル回転中','エンジン運転'][S.eng]}${S.water?'／水上':''}<br>${!S.water&&S.p.y<60&&S.vs<-.5&&hFn(S.p.x,S.p.z)<0?`着水：${S.spd*3.6>190?'速すぎ':S.spd*3.6<120?'遅すぎ':'適速'} ${(S.spd*3.6).toFixed(0)}km/h 降下${(-S.vs).toFixed(1)}m/s<br>`:''}${CAMS[camI]}${demo.on?'／デモ':''}${paused?'／停止中':''}`;
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;step(dt);updAudio();drawPanel();renderer.render(scene,cam);requestAnimationFrame(frame)}
 setColor(cfg.c);buildWorld();reset();menuUI();resize();requestAnimationFrame(frame);
-window.__sim={S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z)};
+window.__sim={get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z)};
 </script>
 </body></html>
