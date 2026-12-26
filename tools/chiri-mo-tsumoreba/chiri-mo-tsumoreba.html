@@ -21,6 +21,7 @@ body.playing #radar{display:block}
 .panel .grid button{font-size:13px;padding:9px 7px;border-radius:16px;line-height:1.35}
 .panel .grid button.locked{opacity:.42;filter:grayscale(.7)}
 .panel .grid button.cleared{background:linear-gradient(180deg,#ffe98a,#ffc93a);color:#6a4a00}
+.panel .grid .mapGenre{grid-column:1/-1;font-weight:900;color:#c2187a;text-align:left;margin-top:8px;font-size:15px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 4px;font-weight:800;text-align:left}
 .setrow input[type=range]{width:46%}
 .slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:9px 0;padding:9px;border:2px solid #ffc9dd;border-radius:18px;background:#fff}
@@ -141,11 +142,11 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261226.3.1</div>
+<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261227.3.2</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261226.3.1</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.2</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -1180,7 +1181,7 @@ function initStage(){const st=currentStage();stageQuota=st.quota;stageTime=0;sta
   phaseSpawned=0;phaseAbsorbed=0}
 
 const SAVE_KEY='chiri-mo-tsumoreba-save-v3';
-let currentSlot=1;const slotKey=n=>'chiri-mo-tsumoreba-slot-'+n;
+let currentSlot=1,saveSuppressed=false;const slotKey=n=>'chiri-mo-tsumoreba-slot-'+n;
 let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false};try{Object.assign(settings,JSON.parse(localStorage.getItem('chiri-settings')||'{}'))}catch(e){}
 let mode='title',paused=false,quality=localStorage.getItem('chiri-quality')||((matchMedia('(pointer:coarse)').matches||innerWidth<700)?'light':'high'),soundOn=localStorage.getItem('chiri-sound')!=='off';
 /* 画質ごとの負荷設定。軽量は解像度・影・物数・表示距離を大きく落とす */
@@ -1230,6 +1231,8 @@ function saveData(){return{v:2,level:ballLevel(),totalCollected,playTime,score,
   collected:[...collectedNames],slot:currentSlot,at:Date.now()}}
 let saveDirty=true,lastSaveAt=0;
 function saveGame(note,slot,force){if(mode!=='play')return;
+  /* 今のスロットを消した後は、明示的に保存するまで自動セーブで復活させない */
+  if(saveSuppressed&&!slot)return;if(slot)saveSuppressed=false;
   const now=performance.now();
   if(!force&&!note&&now-lastSaveAt<12000)return;
   try{const d=JSON.stringify(saveData());
@@ -1269,7 +1272,9 @@ function refreshSlots(){
       const db=document.createElement('button');db.textContent='削除';
       db.onclick=()=>{if(!loadSave(n))return;
         askConfirm('スロット'+n+'のデータを消しますか？\n元に戻せません。',()=>{
-          try{localStorage.removeItem(slotKey(n))}catch(e){}
+          try{localStorage.removeItem(slotKey(n));
+            const latest=loadSave();if(latest&&latest.slot===n)localStorage.removeItem(SAVE_KEY)}catch(e){}
+          if(n===currentSlot)saveSuppressed=true;
           refreshSlots();refreshContinue();sfx('button')})};
       div.append(lab,sb,lb,db);list.appendChild(div)}}}
 function refreshContinue(){refreshSlots();const s=loadSave();$('continueBtn').style.display=s?'':'none';
@@ -1497,7 +1502,7 @@ function inputVec(){let x=0,y=0;
     zoomFactor=clamp(zoomFactor*Math.exp(-e.deltaY*.0012),.55,2.0)},{passive:false});
 })();
 /* 進行 */
-function startGame(fromSave,slot){initAudio();sfx('button');if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;score=0;uiPaused=false;paused=false;freePlay=false;
+function startGame(fromSave,slot){initAudio();sfx('button');saveSuppressed=false;if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;score=0;uiPaused=false;paused=false;freePlay=false;
   ['title','ending','clearPanel','pausePanel','mapPanel','storyPanel','settingsPanel','slotPanel','zukan'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
   if(fromSave){const s=loadSave(slot);
     if(s){resetWorld(clamp(s.level||.05,.05,MAX_LEVEL));totalCollected=s.totalCollected||0;playTime=s.playTime||0;
@@ -1571,7 +1576,10 @@ function setQuality(q){const changed=q!==quality;quality=q;renderScale=1;localSt
   resize()}
 function burst(x,y,n,color){n=Math.max(2,Math.round(n*qprof().particles));for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(40+Math.random()*220)*ball.r/40;
   particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-ball.r,life:.7+Math.random()*.8,t:0,color,r:ball.r*(.03+Math.random()*.05)})}}
-function startEnding(){clearedStages.add(STAGES.length);freePlay=true;saveGame(false,undefined,true);
+function allStagesCleared(){return STAGES.every(st=>clearedStages.has(st.no))}
+function remainingStageCount(){return STAGES.filter(st=>!clearedStages.has(st.no)).length}
+function startEnding(){if(!allStagesCleared())return false;
+  freePlay=true;saveGame(false,undefined,true);
   mode='ending';endStep=0;paused=false;uiPaused=false;
   document.body.classList.remove('playing');
   showEndStep();sfx('ending')}
@@ -1619,7 +1627,9 @@ function absorb(o){o.taken=true;totalCollected++;idleTime=0;saveDirty=true;
   updateHUD();
 }
 function advanceStage(){
-  if(curPhase>=PHASES.length-1&&curSub>=5){if(mode==='play')startEnding();return false}
+  if(curPhase>=PHASES.length-1&&curSub>=5){
+    if(mode==='play'){if(allStagesCleared())startEnding();else openMap()}
+    return false}
   if(curSub<5)curSub++;else{curPhase++;curSub=0}
   ball.r=Math.max(ball.r,levelRadius(curPhase*3+curSub*.5+.05));
   /* 厳守: 前のステージでくっ付いた物はゼロクリアしない。雪だるま方式で残り続ける */
@@ -1647,13 +1657,15 @@ function stageClear(){
   if(rank==='S')ach('rankS','🏆 Sランク');
   pendingClear={no,rank,bonus,secs};
   uiPaused=true;sfx('clear');sfx('sparkle');setFairy('celebrate',3);
-  const last=no>=STAGES.length;
+  const last=no>=STAGES.length,allClear=allStagesCleared();
   $('clearText').textContent=
     st.name+'\nランク '+rank+'　⏱ '+fmtTime(secs)+'\n⭐ スコア '+score.toLocaleString()+
     '（クリアボーナス +'+bonus+'）\n📖 ずかん '+collectedNames.size+'種類　クリア '+clearedStages.size+'/'+STAGES.length+
     (newAch.length?'\n🏅 実績：'+newAch.join('、'):'')+
-    (last?'\n\nぜんぶ集めたよ！神様に見つかっちゃう…？':'\n\n妖精さん「やったね！つぎも ころころ行こう！」');
-  $('clearNextBtn').textContent=last?'エンディングへ ▶':'つぎのステージ ▶';
+    (allClear?'\n\n全102ステージクリア！ぜんぶ集めたよ！神様に見つかっちゃう…？':
+     last?'\n\n最後のステージはクリア！でも、まだクリアしていないステージがあと'+remainingStageCount()+'こあるよ。\n全部クリアするとエンディングが見られるよ。':
+     '\n\n妖精さん「やったね！つぎも ころころ行こう！」');
+  $('clearNextBtn').textContent=allClear?'エンディングへ ▶':last?'のこりのステージを選ぶ ▶':'つぎのステージ ▶';
   $('clearPanel').style.display='flex';
   saveGame(false,undefined,true);updateHUD()}
 function update(dt,now){
@@ -6192,14 +6204,15 @@ const STORY=[
  ['🎯','ステージの目標','各ステージの種類を全部集めて、\nのこりを0こにするとクリア！\n左下のレーダーと矢印が、残りの物を教えてくれるよ。'],
  ['🔬','小さな世界から','原子、分子、血液、昆虫、玩具、家具、\n学校、街、ビル、森、海、山、世界遺産、\n地球、太陽系、星座、銀河まで大きくなれるよ。'],
  ['😱','ほどほどにね','全部集めすぎると、神様に見つかっちゃうかも…？\n妖精さんと一緒に、楽しくおそうじしよう！']];
-let storyIdx=0;
+let storyIdx=0,storyStartsGame=false;
+function openStory(startsGame){storyStartsGame=!!startsGame;showStory(0)}
 function showStory(i){storyIdx=clamp(i,0,STORY.length-1);
   const [e,t,x]=STORY[storyIdx];
   $('storyEmoji').textContent=e;$('storyTitle').textContent=t;$('storyText').textContent=x;
   $('storyPrev').style.visibility=storyIdx?'visible':'hidden';
-  $('storyNext').textContent=storyIdx>=STORY.length-1?'はじめる ▶':'つぎへ ▶';
+  $('storyNext').textContent=storyIdx>=STORY.length-1?(storyStartsGame?'はじめる ▶':'とじる'):'つぎへ ▶';
   $('storyPanel').style.display='flex';if(mode==='play')uiPaused=true}
-function closeStory(){$('storyPanel').style.display='none';
+function closeStory(){$('storyPanel').style.display='none';storyStartsGame=false;
   if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
 function applySettings(){
   document.documentElement.style.setProperty('--uiScale',settings.text);
@@ -6219,36 +6232,45 @@ function openSettings(){if(mode==='play')uiPaused=true;applySettings();
   $('settingsPanel').style.display='flex'}
 function closeSettings(){$('settingsPanel').style.display='none';applySettings();
   if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
-function maxUnlocked(){let m=1;for(const n of clearedStages)m=Math.max(m,Math.min(STAGES.length,n+1));return m}
 function openMap(){
   if(mode==='play')uiPaused=true;
   const save=loadSave();
-  if(mode!=='play'&&save){clearedStages=new Set(save.cleared||[]);
-    bestRanks=save.bestRanks||{};achievements=new Set(save.achievements||[])}
-  const unlock=maxUnlocked();
+  if(mode!=='play'){clearedStages=new Set(save?save.cleared||[]:[]);
+    bestRanks=save?save.bestRanks||{}:{};achievements=new Set(save?save.achievements||[]:[]);
+    score=save?save.score||0:0}
   $('mapInfo').textContent='クリア '+clearedStages.size+'/'+STAGES.length+
     'ステージ　⭐スコア '+score.toLocaleString()+'　🏅実績 '+achievements.size+'個'+
-    '\nクリアしたステージは、もう一度遊べるよ。';
+    '\nどのステージからでも始められるよ。クリアしたステージは⭐が付くよ。'+
+    '\nエンディングは全'+STAGES.length+'ステージをクリアすると見られるよ'+
+    (allStagesCleared()?'（全部クリア済み！）':'（あと'+remainingStageCount()+'ステージ）')+'。';
   const grid=$('mapGrid');grid.innerHTML='';
   let lastGenre='';
   for(const st of STAGES){
+    if(st.genre!==lastGenre){lastGenre=st.genre;
+      const h=document.createElement('div');h.className='mapGenre';
+      const inGenre=STAGES.filter(x=>x.genre===st.genre);
+      const done=inGenre.filter(x=>clearedStages.has(x.no)).length;
+      h.textContent=st.genre+'（'+done+'/'+inGenre.length+'）';
+      grid.appendChild(h)}
     const b=document.createElement('button');
-    const cleared=clearedStages.has(st.no),locked=st.no>unlock;
-    b.className=(cleared?'cleared ':'')+(locked?'locked':'');
-    b.textContent=(locked?'🔒 ':cleared?'⭐ ':'')+st.no+'\n'+st.genre+(bestRanks[st.no]?' '+bestRanks[st.no]:'');
+    const cleared=clearedStages.has(st.no);
+    b.className=cleared?'cleared':'';
+    b.textContent=(cleared?'⭐ ':'')+st.no+'\n'+st.genre+(bestRanks[st.no]?' '+bestRanks[st.no]:'');
     b.title=st.name;
-    b.disabled=locked;
     b.onclick=()=>{sfx('button');goStage(st.no)};
     grid.appendChild(b)}
   $('mapPanel').style.display='flex'}
 function closeMap(){$('mapPanel').style.display='none';
   if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
 function goStage(no){
+  saveSuppressed=false;
   const st=STAGES[clamp(no-1,0,STAGES.length-1)];
   if(mode!=='play'){
     const save=loadSave();
     if(save){score=save.score||0;totalCollected=save.totalCollected||0;
       playTime=save.playTime||0;collectedNames=new Set(save.collected||[])}
+    clearedStages=new Set(save?save.cleared||[]:[]);
+    bestRanks=save?save.bestRanks||{}:{};achievements=new Set(save?save.achievements||[]:[]);
     attached=[];clearAttachedMeshes();
   }
   curPhase=st.pi;curSub=st.sub;freePlay=false;
@@ -6327,8 +6349,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(fa
 cv.addEventListener('pointerdown',()=>{initAudio();if(mode==='demo')toTitle()});
 addEventListener('keydown',e=>{if(mode==='demo'&&e.code!=='KeyM')toTitle()});
 $('startBtn').onclick=()=>{initAudio();
-  const begin=()=>{let seen=false;try{seen=!!localStorage.getItem('chiri-story-seen')}catch(e){}
-    if(!seen)showStory(0);else startGame(false)};
+  const begin=()=>openStory(true);
   if(loadSave(currentSlot))askConfirm('スロット'+currentSlot+'には前のデータがあります。\nはじめからにすると上書きされます。よいですか？',begin);
   else begin()};
 $('continueBtn').onclick=()=>startGame(true);
@@ -6339,19 +6360,19 @@ $('pauseBtn').onclick=()=>{initAudio();togglePause()};
 $('titleBtn').onclick=()=>{initAudio();sfx('button');toTitle()};
 $('endNextBtn').onclick=()=>{initAudio();sfx('button');endStep++;showEndStep()};
 $('endTitleBtn').onclick=()=>{initAudio();sfx('button');toTitle()};
-$('endAgainBtn').onclick=()=>{askConfirm('はじめから転がしますか？\n今のスロットは上書きされます。',()=>startGame(false))};
+$('endAgainBtn').onclick=()=>{askConfirm('はじめから転がしますか？\n今のスロットは上書きされます。',()=>openStory(true))};
 $('soundBtn').textContent=soundOn?'♪ ON':'♪ OFF';
 setQuality(quality);resize();resetWorld(22.6);refreshContinue();
 requestAnimationFrame(frame);
 /* ===== 追加UIの配線 ===== */
 $('confirmYes').onclick=()=>{$('confirmPanel').style.display='none';const cb=confirmCb;confirmCb=null;if(cb)cb()};
 $('confirmNo').onclick=()=>{$('confirmPanel').style.display='none';confirmCb=null;sfx('button')};
-$('storyBtn').onclick=()=>{initAudio();sfx('button');showStory(0)};
+$('storyBtn').onclick=()=>{initAudio();sfx('button');openStory(false)};
 $('storyPrev').onclick=()=>{sfx('button');showStory(storyIdx-1)};
 $('storyNext').onclick=()=>{sfx('button');
-  if(storyIdx>=STORY.length-1){closeStory();
+  if(storyIdx>=STORY.length-1){const startsGame=storyStartsGame;closeStory();
     try{localStorage.setItem('chiri-story-seen','1')}catch(e){}
-    if(mode!=='play')startGame(false)}
+    if(startsGame)startGame(false)}
   else showStory(storyIdx+1)};
 $('storyClose').onclick=()=>{sfx('button');closeStory()};
 $('mapBtn').onclick=()=>{initAudio();sfx('button');openMap()};
@@ -6364,7 +6385,9 @@ $('resumeBtn').onclick=()=>{sfx('button');closePause()};
 $('pauseMapBtn').onclick=()=>{sfx('button');$('pausePanel').style.display='none';paused=false;openMap()};
 $('pauseTitleBtn').onclick=()=>{sfx('button');closePause();toTitle()};
 $('clearNextBtn').onclick=()=>{sfx('button');$('clearPanel').style.display='none';uiPaused=false;
-  if(pendingClear&&pendingClear.no>=STAGES.length)startEnding();else advanceStage()};
+  if(allStagesCleared())startEnding();
+  else if(pendingClear&&pendingClear.no>=STAGES.length)openMap();
+  else advanceStage()};
 $('clearMapBtn').onclick=()=>{sfx('button');$('clearPanel').style.display='none';openMap()};
 $('endFreeBtn').onclick=()=>{sfx('button');freePlay=true;mode='play';uiPaused=false;paused=false;
   $('ending').style.display='none';document.body.classList.add('playing');
