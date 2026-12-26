@@ -8,16 +8,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Hi
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #panel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none}
 #top{position:fixed;top:max(6px,env(safe-area-inset-top));left:6px;right:6px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-button{font:inherit;color:#f6ecd6;background:rgba(40,22,10,.72);border:1px solid #c9a86a;border-radius:8px;padding:7px 11px;font-size:13px;touch-action:none;cursor:pointer}
+button{font:inherit;color:#f6ecd6;background:rgba(40,22,10,.72);border:1px solid #c9a86a;border-radius:8px;padding:5px 9px;font-size:13px;touch-action:none;cursor:pointer}
 button.on{background:#a52a1c;border-color:#ffd98a}
 #msg{position:fixed;top:54px;left:0;right:0;text-align:center;font-size:18px;text-shadow:0 2px 6px #000;pointer-events:none}
 #score{position:fixed;left:10px;top:54px;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none;line-height:1.6}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,3,.35);overflow:auto;padding:10px}
-#box{background:rgba(32,18,8,.88);border:2px solid #c9a86a;border-radius:14px;padding:16px;max-width:560px;width:100%;margin:auto;max-height:100%;overflow:auto}
-h1{font-size:21px;text-align:center;margin-bottom:4px}h2{font-size:13px;color:#e4c583;margin:11px 0 5px}
+#box{background:rgba(32,18,8,.88);max-width:660px;padding:11px 14px;border:2px solid #c9a86a;border-radius:14px;padding:16px;width:100%;margin:auto;max-height:100%;overflow:auto}
+h1{font-size:21px;text-align:center;margin-bottom:4px}h2{font-size:13px;color:#e4c583;margin:7px 0 4px}
 .row{display:flex;gap:6px;flex-wrap:wrap}.sw{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid #776}
 .sw.on{border:4px solid #fff}
-#go{display:flex;gap:8px;margin-top:14px}#go button{flex:1;font-size:17px;padding:12px}
+#go{display:flex;gap:8px;margin-top:9px}#go button{flex:1;font-size:16px;padding:9px}
 small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 #lpad,#rpad{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -43,18 +43,20 @@ small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="panel"></canvas>
 <div id="ret"></div><div id="score"></div><div id="msg"></div>
-<div id="top" class="hide"><button id="bEng">エンジン始動</button><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button></div>
+<div id="top" class="hide"><button id="bEng">エンジン始動</button><button id="bGear">脚</button><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button></div>
 <div id="touch"><div id="lpad"><button class="sel on" data-k="assist">アシスト</button><button class="sh" data-k="yl">L 左舵</button><div id="stick"><div id="knob"></div></div></div>
-<div id="rpad"><button class="sh" data-k="yr">R 右舵</button><div id="abxy"><button data-k="thu">出力＋</button><button data-k="smoke">煙幕</button><button data-k="fire">射撃</button><button data-k="thd">出力−</button></div><div class="row" style="flex-wrap:nowrap"><button class="sel" data-k="eng">始動</button><button class="sel" data-k="reset">復帰</button></div></div></div>
+<div id="rpad"><button class="sh" data-k="yr">R 右舵</button><div id="abxy"><button data-k="thu">出力＋</button><button data-k="smoke">煙幕</button><button data-k="fire">射撃</button><button data-k="thd">出力−</button></div><div class="row" style="flex-wrap:nowrap"><button class="sel" data-k="eng">始動</button><button class="sel" data-k="gear">脚</button><button class="sel" data-k="brake">ブレーキ</button><button class="sel" data-k="reset">復帰</button></div></div></div>
 <div id="menu"><div id="box">
-<h1>紅翼の飛行艇</h1><div style="text-align:center;font-size:12px">Macchi M.33 型 アクロバット・フライトシミュレーター</div>
+<h1>紅翼の飛行艇</h1><div id="subTitle" style="text-align:center;font-size:12px">Macchi M.33 型 アクロバット・フライトシミュレーター</div>
+<h2>機体</h2><div class="row" id="mA"></div><small id="acInfo" style="margin-top:5px"></small>
+<h2>飛行モード</h2><div class="row" id="mMode"></div>
 <h2>画質</h2><div class="row" id="mQ"></div>
 <h2>飛行場所</h2><div class="row" id="mL"></div>
 <h2>空気の湿り気（ヴェイパーの出やすさ）</h2><div class="row" id="mH"></div>
 <h2>開始位置</h2><div class="row" id="mS"></div>
-<h2>機体の色</h2><div class="row" id="mC"></div>
+<h2>機体の色（現行機・エアレース機）</h2><div class="row" id="mC"></div>
 <div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button></div>
-<small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。</small>
+<small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／B ブレーキ／G 脚の上げ下げ／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>滑走路離陸（車輪のある機体）：始動→Shiftで全開→回転速度で↓→離陸後にGで脚を上げる。着陸：Gで脚を出し、目標速度で滑走路へゆっくり降下。アシスト入では脚は自動で上げ下げします。<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。<br>エアレース：オレンジのパイロン・ゲートを順番にくぐって3ラップのタイムを競います。パイロン接触は+3秒。<br>戦闘モード：敵機を撃墜すると次のウェーブ。敵の弾に当たると自機HPが減ります。</small>
 <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 </div></div>
 <script>
@@ -79,7 +81,7 @@ sunset:{n:'夕焼けの港町',top:0x2a2e6e,hor:0xff9a55,sun:[-.75,.14,-.5],sc:0
 alps:{n:'アルプスの湖',top:0x2f6fc4,hor:0xd6e8f6,sun:[.55,.55,-.4],sc:0xffffff,si:1.2,amb:.55,water:0x176a72,grass:0x4f7d3c,rock:0x8b8880,sand:0xbfb89c,tree:0x23452a,fog:9500,h:520,kind:'alps'},
 moon:{n:'月夜の銀世界',top:0x030718,hor:0x233a66,sun:[-.3,.5,-.7],sc:0xbdd2ff,si:.85,amb:.5,water:0x0a1a36,grass:0xc9d6ea,rock:0x8e9ab4,sand:0xdfe8f6,tree:0x1b2f3c,fog:7000,h:330,kind:'alps',night:1}};
 const COLORS=[['深紅',0xb3121a],['朱赤',0xe0401c],['ワイン',0x6e0f24],['紺青',0x173a7a],['空色',0x3f93c9],['深緑',0x1f4d33],['黄',0xe3ad12],['生成り',0xe9dfc4],['銀',0xaeb6bd],['黒',0x1b1b1e]];
-let cfg={q:'high',l:'adria',c:0};
+let cfg={q:'high',l:'adria',c:0,a:0,mode:'free',s:'water',h:'normal'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('m33')||'{}'))}catch(e){}
 if(!QUAL[cfg.q])cfg.q='high';if(!LOC[cfg.l])cfg.l='adria';if(!COLORS[cfg.c])cfg.c=0;
 const save=()=>{try{localStorage.setItem('m33',JSON.stringify(cfg))}catch(e){}};
@@ -122,7 +124,7 @@ const whole=[...half.slice(1).reverse().map(([x,...r])=>[-x,...r]),...half];
 /* fixed wing: cut trailing edge at aileron span */
 const fixed=whole.map(([x,y,z,c,t])=>[x,y,z,Math.abs(x)>2&&Math.abs(x)<4.6?c*.74:c,t]);
 foil(fixed,paint,plane);
-const ail=[];for(const s of[-1,1]){const g=new T.Group();g.position.set(s*3.3,.575,-.11);plane.add(g);
+let ail=[];for(const s of[-1,1]){const g=new T.Group();g.position.set(s*3.3,.575,-.11);plane.add(g);
  loft([[2.1,-.02,.40],[2.6,0,.43],[3.8,.02,.37],[4.45,.025,.27]].map(([x,y,c])=>{const X=s*x-s*3.3;const off=x<2.6?.06:x<3.8?0:-.08;return[[X,y+.035,off-.02],[X,y,off+c],[X,y-.03,off-.02]]}),paint,g);ail.push(g)}
 /* wing walk ribs */
 for(const x of[-4,-3,-2,-1,1,2,3,4])tube([[x,.57+.26*(1-Math.abs(x)/6),-1.0],[x,.58+.2*(1-Math.abs(x)/6),-.6],[x,.57,-.1]],.008,brass);
@@ -131,9 +133,9 @@ for(const s of[-1,1]){const fx=s*3.05;loft([[-1.45,.015],[-1.2,.13],[-.7,.2],[-.
  strut([fx-.1,-.3,-1.0],[fx-.25,.5,-.95]);strut([fx+.1,-.3,-1.0],[fx+.25,.52,-.95]);strut([fx,-.3,-.25],[fx,.52,-.3]);strut([fx-.1,-.3,-1.0],[fx,.52,-.3],.015,metal)}
 /* cruciform tail */
 foil([[.30,0,3.05,1.2,.06],[1.05,0,2.95,1.22,.075],[1.7,0,3.3,.85,.05],[2.0,0,3.7,.4,.02]],paint,plane,true);
-const rudder=new T.Group();rudder.position.set(0,0,4.0);plane.add(rudder);
+let rudder=new T.Group();rudder.position.set(0,0,4.0);plane.add(rudder);
 foil([[.28,0,0,.38,.035],[.9,0,.14,.45,.035],[1.7,0,.1,.42,.025],[2.0,0,-.22,.3,.01]],cream,rudder,true);
-const elev=[];for(const s of[-1,1]){foil([[0,1.05,3.0,.72,.06],[s*1.0,1.05,3.1,.65,.05],[s*1.55,1.05,3.3,.45,.02]],paint,plane);
+let elev=[];for(const s of[-1,1]){foil([[0,1.05,3.0,.72,.06],[s*1.0,1.05,3.1,.65,.05],[s*1.55,1.05,3.3,.45,.02]],paint,plane);
  const g=new T.Group();g.position.set(0,1.05,3.74);plane.add(g);foil([[s*.12,0,0,.42,.03],[s*1.0,0,0,.4,.025],[s*1.55,0,0,.2,.01]],paint,g);elev.push(g);
  strut([s*.05,.4,3.45],[s*1.0,1.03,3.4],.018)}
 /* engine nacelle: Curtiss D-12 V12 on N struts */
@@ -148,15 +150,15 @@ for(const s of[-1,1]){ /* flat plate radiators */
 for(let i=0;i<9;i++)add(plane,new T.BoxGeometry(.3,.012,.03),dark,0,1.845,-1.6+i*.09);
 const prop=new T.Group();prop.position.set(0,1.5,-2.2);plane.add(prop);
 const spin=add(prop,new T.ConeGeometry(.18,.38,24),metal,0,0,-.12);spin.rotation.x=-Math.PI/2;
-const blades=new T.Group();prop.add(blades);
+let blades=new T.Group();prop.add(blades);
 for(const s of[1,-1]){const b=new T.Shape();b.moveTo(-.04,.1);b.quadraticCurveTo(-.15,.6,-.07,1.15);b.quadraticCurveTo(0,1.25,.07,1.15);b.quadraticCurveTo(.13,.6,.04,.1);
  const o=add(blades,new T.ExtrudeGeometry(b,{depth:.025,bevelEnabled:false}),wood);o.rotation.z=s>0?0:Math.PI;o.rotation.y=.18}
-const disc=add(prop,new T.CircleGeometry(1.22,48),new T.MeshBasicMaterial({color:0xd8c8a8,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));disc.castShadow=false;
+let disc=add(prop,new T.CircleGeometry(1.22,48),new T.MeshBasicMaterial({color:0xd8c8a8,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));disc.castShadow=false;
 /* cockpit, windscreen, pilot */
 const rimG=new T.TorusGeometry(.3,.045,10,32);const rim=add(plane,rimG,leather,0,.46,.62);rim.rotation.x=Math.PI/2;rim.scale.y=1.35;
 const hole=add(plane,new T.CircleGeometry(.29,28),dark,0,.445,.62);hole.rotation.x=-Math.PI/2;hole.scale.y=1.35;
 const ws=add(plane,new T.CylinderGeometry(.3,.33,.26,24,1,true,Math.PI*.62,Math.PI*.76),glass,0,.6,.52);ws.castShadow=false;
-const pilot=new T.Group();plane.add(pilot);
+let pilot=new T.Group();plane.add(pilot);
 add(pilot,new T.CylinderGeometry(.17,.23,.34,14),leather,0,.56,.75);add(pilot,new T.SphereGeometry(.15,20,16),skin,0,.86,.73);
 add(pilot,new T.SphereGeometry(.163,20,12,0,Math.PI*2,0,Math.PI*.55),leather,0,.875,.74).rotation.x=.25;
 for(const s of[-1,1]){const g=add(pilot,new T.TorusGeometry(.038,.012,8,16),brass,s*.055,.88,.585);g.castShadow=false}
@@ -166,7 +168,460 @@ const MUZ=[],flashes=[];for(const s of[-1,1]){const g=add(plane,new T.CylinderGe
  add(plane,new T.BoxGeometry(.09,.09,.45),dark,s*.17,.45,-1.75);MUZ.push(V(s*.17,.47,-2.9));
  const f=add(plane,new T.SphereGeometry(.09,8,8),new T.MeshBasicMaterial({color:0xffd060}),s*.17,.47,-2.92);f.scale.z=3;f.visible=false;f.castShadow=false;flashes.push(f)}
 scene.add(plane);
-const setColor=i=>paint.color.copy(C(COLORS[i][1]));
+let setColor=i=>paint.color.copy(C(COLORS[i][1]));
+
+/* ===== selectable aircraft =====
+   寸法は実機の全長・翼幅（m）に合わせ、特徴的な形状を再現する。
+   零戦52型 9.06×11.00 / 震電 9.76×11.11 / 紫電改 9.35×12.00 /
+   雷電 9.70×10.80 / Edge 540 6.30×7.43 / MXS-R 6.60×7.30 */
+const m33=new T.Group();[...plane.children].forEach(c=>m33.add(c));plane.add(m33);
+const AC=[];let curAC=null;
+const MAT=(c,o={})=>M(c,Object.assign({roughness:.42,metalness:.22},o));
+function bodyLoft(p,st,m){loft(st.map(([z,rx,ry,cy=0])=>Array.from({length:30},(_,i)=>{const a=i/30*Math.PI*2;return[Math.cos(a)*rx,cy+Math.sin(a)*ry,z]})),m,p)}
+function wingPlan(p,o){ /* o:{span,rc,tc,zr,zt,y,t,dih,m,tipM} */
+ const fr=[0,.28,.55,.8,.93,1],st=[];
+ for(const f of fr){const x=o.span/2*f;st.push([x,o.y+(o.dih||0)*x,lerp(o.zr,o.zt,f),lerp(o.rc,o.tc,Math.pow(f,.8)),o.t*(1-f*.55)])}
+ const whole=[...st.slice(1).reverse().map(([x,...r])=>[-x,...r]),...st];
+ foil(whole,o.m,p);
+ if(o.tipM)for(const s of[-1,1]){const a=st[4],b=st[5];foil([[s*a[0],a[1]+.004,a[2],a[3],a[4]*1.02],[s*b[0],b[1]+.004,b[2],b[3],b[4]*1.02]],o.tipM,p)}
+ /* spar / panel lines */
+ for(const s of[-1,1])for(const u of[.28,.62]){const pts=st.map(([x,y,z,c])=>[s*x,y+o.t*.52,z+c*u]);tube(pts,.008,MAT(0x1c1e20,{roughness:.7}),p)}
+ return st}
+function controlSurf(p,x0,x1,y,z,ch,m){const g=new T.Group();g.position.set(0,y,z);p.add(g);
+ for(const s of[-1,1])foil([[s*x0,0,0,ch,.035],[s*((x0+x1)/2),0,.02,ch*.92,.03],[s*x1,0,.05,ch*.72,.02]],m,g);return g}
+function tailUnit(p,o){ /* o:{z,y,span,rc,tc,m,finH,finZ,rudM} */
+ foil([[0,o.y,o.z,o.rc,.07],[o.span/2,o.y+.04,o.z+(o.rc-o.tc)*.55,o.tc,.035],[-o.span/2,o.y+.04,o.z+(o.rc-o.tc)*.55,o.tc,.035]].sort((a,b)=>a[0]-b[0]),o.m,p);
+ const elev=controlSurf(p,.12,o.span/2,o.y,o.z+o.rc*.82,o.rc*.34,o.m);
+ const fin=new T.Group();fin.position.set(0,o.y,o.finZ);p.add(fin);
+ foil([[0,0,0,o.rc*.95,.05],[o.finH*.55,0,o.rc*.28,o.rc*.72,.045],[o.finH,0,o.rc*.52,o.rc*.42,.03]],o.m,fin,true);
+ const rud=new T.Group();rud.position.set(0,o.y,o.finZ+o.rc*.8);p.add(rud);
+ foil([[0,0,0,o.rc*.42,.035],[o.finH*.55,0,-o.rc*.1,o.rc*.4,.03],[o.finH*.96,0,-o.rc*.28,o.rc*.26,.02]],o.rudM||o.m,rud,true);
+ return{elev:[elev],rudder:rud}}
+function canopy(p,o){ /* o:{y,z,len,wid,h,frame} framed bubble canopy */
+ const g=new T.Group();g.position.set(0,o.y,o.z);p.add(g);
+ const gl=add(g,new T.SphereGeometry(1,28,18),glass);gl.scale.set(o.wid,o.h,o.len);gl.castShadow=false;
+ const fm=MAT(o.frame||0x2c3436,{roughness:.35,metalness:.4});
+ for(const f of[-.92,-.55,-.15,.3,.68,.95]){const r=add(g,new T.TorusGeometry(1,.02,6,28),fm,0,0,f*o.len);
+   r.scale.set(o.wid*Math.sqrt(Math.max(.08,1-f*f))+.01,o.h*Math.sqrt(Math.max(.08,1-f*f))+.01,1)}
+ for(const s of[-1,1]){const pts=[];for(let i=0;i<=10;i++){const f=-1+i/5;pts.push([s*o.wid*.72*Math.sqrt(Math.max(.05,1-f*f)),o.h*Math.sqrt(Math.max(.05,1-f*f))*(s? .72:1),f*o.len])}tube(pts,.022,fm,g)}
+ /* headrest / seat / gunsight */
+ add(g,new T.BoxGeometry(o.wid*1.1,o.h*.9,.09),leather,0,-o.h*.25,o.len*.62);
+ add(g,new T.BoxGeometry(.05,.16,.05),dark,0,o.h*.35,-o.len*.82);
+ const sight=add(g,new T.CircleGeometry(.07,20),glass,0,o.h*.55,-o.len*.86);sight.castShadow=false;
+ return g}
+function pilotIn(p,y,z,suit=0x4a3a28,helmet=0x5a4630){const g=new T.Group();p.add(g);
+ add(g,new T.CylinderGeometry(.16,.22,.4,14),MAT(suit,{roughness:.85}),0,y,z);
+ add(g,new T.SphereGeometry(.145,20,16),skin,0,y+.34,z-.02);
+ add(g,new T.SphereGeometry(.16,20,12,0,Math.PI*2,0,Math.PI*.58),MAT(helmet,{roughness:.8}),0,y+.36,z-.01).rotation.x=.18;
+ for(const s of[-1,1])add(g,new T.TorusGeometry(.04,.013,8,16),dark,s*.055,y+.36,z-.145);
+ add(g,new T.TorusGeometry(.11,.035,8,20),cream,0,y+.2,z).rotation.x=Math.PI/2;
+ for(const s of[-1,1]){const a=add(g,new T.CylinderGeometry(.05,.045,.42,10),MAT(suit,{roughness:.85}),s*.24,y-.02,z-.14);a.rotation.x=1.05;a.rotation.z=s*.35}
+ return g}
+function propUnit(p,o){ /* o:{y,z,r,blades,spinner,bladeM,tipM,pusher} */
+ const g=new T.Group();g.position.set(0,o.y,o.z);p.add(g);
+ const dir=o.pusher?1:-1;
+ const sp=add(g,new T.SphereGeometry(o.r*.17,24,16),MAT(o.spinner,{roughness:.28,metalness:.35}),0,0,dir*o.r*.13);
+ sp.scale.set(1,1,1.9);
+ const bl=new T.Group();g.add(bl);
+ for(let i=0;i<o.blades;i++){const sh=new T.Shape();
+  sh.moveTo(-.045,o.r*.14);sh.quadraticCurveTo(-o.r*.13,o.r*.55,-o.r*.075,o.r*.94);
+  sh.quadraticCurveTo(0,o.r*1.02,o.r*.075,o.r*.94);sh.quadraticCurveTo(o.r*.12,o.r*.5,.045,o.r*.14);sh.closePath();
+  const b=add(bl,new T.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:false}),MAT(o.bladeM||0x24211e,{roughness:.4}));
+  b.rotation.z=i/o.blades*Math.PI*2;b.rotation.y=.32;
+  if(o.tipM){const t=add(bl,new T.BoxGeometry(o.r*.13,o.r*.14,.045),MAT(o.tipM,{roughness:.4}),0,o.r*.9,0);
+   const holder=new T.Group();holder.rotation.z=i/o.blades*Math.PI*2;bl.add(holder);holder.add(t);t.position.set(0,o.r*.9,.01);t.rotation.y=.32}}
+ const disc=add(g,new T.CircleGeometry(o.r,48),new T.MeshBasicMaterial({color:0xd8c8a8,transparent:true,opacity:.08,side:T.DoubleSide,depthWrite:false}));
+ disc.castShadow=false;
+ return{group:g,blades:bl,disc}}
+function radialCowl(p,o){ /* o:{y,z,r,len,m,front} */
+ const g=new T.Group();g.position.set(0,o.y,o.z);p.add(g);
+ const cowl=add(g,new T.CylinderGeometry(o.r,o.r*.94,o.len,36,1,true),o.m);cowl.rotation.x=Math.PI/2;
+ const lip=add(g,new T.TorusGeometry(o.r*.86,o.r*.15,12,36),o.m,0,0,-o.len/2);
+ const face=add(g,new T.CircleGeometry(o.r*.86,36),MAT(0x17181a,{roughness:.8}),0,0,-o.len/2+.06);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=Math.cos(a)*o.r*.62,y=Math.sin(a)*o.r*.62;
+  const cyl=add(g,new T.CylinderGeometry(o.r*.13,o.r*.15,o.len*.55,10),MAT(0x2e3236,{metalness:.6,roughness:.45}),x,y,-o.len*.28);
+  cyl.rotation.x=Math.PI/2;
+  for(let j=0;j<3;j++){const fin=add(g,new T.TorusGeometry(o.r*.145,.012,6,14),dark,x,y,-o.len*.42+j*o.len*.14)}}
+ add(g,new T.CylinderGeometry(o.r*.3,o.r*.34,o.len*.5,20),MAT(0x3a3f44,{metalness:.65,roughness:.4}),0,0,-o.len*.3).rotation.x=Math.PI/2;
+ /* cowl flaps */
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(Math.sin(a)<-.75)continue;
+  const f=add(g,new T.BoxGeometry(o.r*.34,o.r*.2,.02),o.m,Math.cos(a)*o.r*.99,Math.sin(a)*o.r*.99,o.len/2+.05);
+  f.rotation.z=a+Math.PI/2;f.rotation.y=.35}
+ return g}
+function exhausts(p,y,z,r,n=5,side=1){for(const s of(side?[side]:[-1,1]))for(let i=0;i<n;i++){
+ const e=add(p,new T.CylinderGeometry(.035,.045,.3,10),MAT(0x4a3526,{metalness:.55,roughness:.55}),s*r,y-.08-i*.015,z+i*.13);
+ e.rotation.z=s*1.25;e.rotation.x=.5}}
+function afTop(u){const A=AF.slice(0,7);u=clamp(u,0,1);
+ for(let i=0;i<A.length-1;i++){if(u<=A[i+1][0]){const k=(u-A[i][0])/Math.max(1e-6,A[i+1][0]-A[i][0]);return lerp(A[i][1],A[i+1][1],k)}}return .02}
+function wingTopY(o,x,z){const f=clamp(Math.abs(x)/(o.span/2),0,1),zLE=lerp(o.zr,o.zt,f),
+ chord=lerp(o.rc,o.tc,Math.pow(f,.8)),t=o.t*(1-f*.55);
+ return o.y+(o.dih||0)*Math.abs(x)+afTop((z-zLE)/chord)*t}
+function decalMat(c){return MAT(c,{roughness:.5,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})}
+/* 曲面に沿う同心円グリッド。中心から外周まで表面の高さを拾うので浮かない・埋まらない */
+function polarGeo(posFn,N=44){const fr=[.22,.45,.68,.86,1],pos=[...posFn(0,0)],idx=[];
+ fr.forEach(f=>{for(let i=0;i<N;i++)pos.push(...posFn(f,i/N*Math.PI*2))});
+ for(let i=0;i<N;i++)idx.push(0,1+i,1+(i+1)%N);
+ for(let r=0;r<fr.length-1;r++){const a0=1+r*N,b0=1+(r+1)*N;
+  for(let i=0;i<N;i++){const j=(i+1)%N;idx.push(a0+i,b0+i,b0+j,a0+i,b0+j,a0+j)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setIndex(idx);g.computeVertexNormals();return g}
+/* 翼上面：翼型の曲面に沿わせて浮かせない */
+function hinomaruWing(p,o,x,z,r){
+ for(const[rr,c,off]of[[r*1.18,0xf2ead8,.006],[r,0xb51f24,.012]]){
+  const m=add(p,polarGeo((f,a)=>{const xx=x+Math.cos(a)*rr*f,zz=z+Math.sin(a)*rr*f;
+   return[xx,wingTopY(o,xx,zz)+off,zz]}),decalMat(c));m.castShadow=false}}
+/* 胴体側面：楕円断面と胴体の細りに沿わせて浮かせない。b=[rx,ry,cy,taper] */
+function sideSurf(s,y,z,r,b,off){return(yy,zz)=>s*((b[0]+(b[3]||0)*(zz-z))*
+ Math.sqrt(Math.max(.04,1-Math.pow((yy-b[2])/b[1],2)-Math.pow((zz-z)/(r*3.6),2)))+off)}
+function hinomaruSide(p,s,y,z,r,b){
+ for(const[rr,c,off]of[[r*1.18,0xf2ead8,.006],[r,0xb51f24,.012]]){
+  const surf=sideSurf(s,y,z,rr,b,off);
+  const m=add(p,polarGeo((f,a)=>{const yy=y+Math.cos(a)*rr*f,zz=z+Math.sin(a)*rr*f;
+   return[surf(yy,zz),yy,zz]}),decalMat(c));m.castShadow=false}}
+/* 垂直尾翼など平面の側面：表面に密着 */
+function hinomaruFlat(p,x,y,z,r){for(const[rr,c,off]of[[r*1.18,0xf2ead8,.004],[r,0xb51f24,.009]]){
+ const m=add(p,new T.CircleGeometry(rr,36),decalMat(c),x+off*Math.sign(x||1),y,z);
+ m.rotation.y=x>=0?Math.PI/2:-Math.PI/2;m.castShadow=false}}
+function starWing(p,o,x,z,r){
+ const m=add(p,polarGeo((f,a)=>{const seg=Math.floor(a/(Math.PI/5))%2,rr=(seg?r*.45:r)*f;
+  const xx=x+Math.cos(a-Math.PI/2)*rr,zz=z+Math.sin(a-Math.PI/2)*rr;
+  return[xx,wingTopY(o,xx,zz)+.009,zz]},50),decalMat(0xf2ead8));m.castShadow=false}
+function starSide(p,s,y,z,r,b){const surf=sideSurf(s,y,z,r,b,.009);
+ const m=add(p,polarGeo((f,a)=>{const seg=Math.floor(a/(Math.PI/5))%2,rr=(seg?r*.45:r)*f;
+  const yy=y+Math.cos(a-Math.PI/2)*rr,zz=z+Math.sin(a-Math.PI/2)*rr;
+  return[surf(yy,zz),yy,zz]},50),decalMat(0xf2ead8));m.castShadow=false}
+function gunBarrels(p,list){const muz=[],fl=[];
+ for(const[x,y,z,len]of list){const b=add(p,new T.CylinderGeometry(.028,.034,len,10),dark,x,y,z-len/2);b.rotation.x=Math.PI/2;
+  muz.push(V(x,y,z-len));
+  const f=add(p,new T.SphereGeometry(.09,8,8),new T.MeshBasicMaterial({color:0xffd060}),x,y,z-len-.05);
+  f.scale.z=3;f.visible=false;f.castShadow=false;fl.push(f)}
+ return{muz,fl}}
+function antenna(p,y0,z0,y1,z1){strut([0,y0,z0],[0,y0+.42,z0+.06],.018,dark,p);
+ tube([[0,y0+.42,z0+.06],[0,(y0+y1)/2+.12,(z0+z1)/2],[0,y1,z1]],.006,dark,p)}
+function gearDoors(p,y,z,w){for(const s of[-1,1])add(p,new T.BoxGeometry(w,.025,1.15),MAT(0x22262a,{roughness:.6}),s*(w/2+.08),y,z)}
+/* 引き込み脚：pivotを回して格納する。legs=[{o:Group,ax:'z'|'x',dir}] */
+function makeGear(p,legs,doors){const g=new T.Group();p.add(g);const parts=[];
+ for(const L of legs){const piv=new T.Group();piv.position.set(...L.at);g.add(piv);
+  strut([0,0,0],[L.to[0]-L.at[0],L.to[1]-L.at[1],L.to[2]-L.at[2]],L.r||.05,metal,piv);
+  if(L.brace)strut([0,0,0],[L.brace[0]-L.at[0],L.brace[1]-L.at[1],L.brace[2]-L.at[2]],.028,metal,piv);
+  const w=add(piv,new T.CylinderGeometry(L.wr,L.wr,L.ww||.15,20),dark,L.to[0]-L.at[0],L.to[1]-L.at[1],L.to[2]-L.at[2]);
+  w.rotation.z=Math.PI/2;
+  const hub=add(piv,new T.CylinderGeometry(L.wr*.5,L.wr*.5,(L.ww||.15)+.02,16),metal,L.to[0]-L.at[0],L.to[1]-L.at[1],L.to[2]-L.at[2]);
+  hub.rotation.z=Math.PI/2;
+  if(L.door){const d=add(piv,new T.BoxGeometry(.03,Math.abs(L.to[1]-L.at[1])*.92,.62),L.door,
+    (L.to[0]-L.at[0])*.55+(L.at[0]>0?.1:-.1),(L.to[1]-L.at[1])*.5,(L.to[2]-L.at[2])*.55)}
+  parts.push({o:piv,ax:L.ax||'z',dir:L.dir||1,amt:L.amt||1.35})}
+ if(doors)gearDoors(p,...doors);
+ return{group:g,parts,fixed:false}}
+function applyGearTo(ac,v){if(!ac||!ac.gear)return;const g=ac.gear;
+ if(g.fixed){g.group.visible=true;return}
+ g.group.visible=v>.02;
+ for(const pt of g.parts)pt.o.rotation[pt.ax]=pt.dir*(1-v)*pt.amt}
+function regAC(o){AC.push(o);o.group.visible=false;plane.add(o.group);return o}
+
+/* --- 零戦52型 --- */
+function buildZero(){const g=new T.Group();
+ const green=MAT(0x2e4a38),under=MAT(0x9aa48e),black=MAT(0x1e2422);
+ bodyLoft(g,[[-4.45,.30,.34,.02],[-4.1,.46,.5,.03],[-3.4,.52,.56,.05],[-2.4,.5,.58,.06],[-1.2,.47,.58,.08],[0,.43,.55,.1],[1.2,.37,.48,.12],[2.4,.29,.4,.16],[3.4,.2,.32,.2],[4.2,.1,.24,.26],[4.55,.02,.1,.3]],green);
+ radialCowl(g,{y:.03,z:-4.05,r:.56,len:.95,m:green});
+ exhausts(g,-.32,-3.75,.5,4);
+ const pr=propUnit(g,{y:.03,z:-4.72,r:1.52,blades:3,spinner:0x2e4a38,tipM:0xe8c832});
+ const WZ={span:11,rc:2.35,tc:.95,zr:-2.55,zt:-1.72,y:-.28,t:.17,dih:.055,m:green};wingPlan(g,WZ);
+ const ailG=controlSurf(g,2.5,5.25,-.02,-.62,.5,green);
+ const tail=tailUnit(g,{z:3.15,y:.32,span:3.9,rc:1.15,tc:.55,m:green,finH:1.25,finZ:3.3,rudM:green});
+ canopy(g,{y:.62,z:-.15,len:1.05,wid:.31,h:.36,frame:0x2e4a38});
+ const pilot=pilotIn(g,.42,.15);
+ antenna(g,.78,.95,1.55,4.15);
+ for(const s of[-1,1]){hinomaruWing(g,WZ,s*3.9,-1.6,.52);hinomaruSide(g,s,.18,1.9,.34,[.34,.46,.15,-.07]);
+  add(g,new T.BoxGeometry(.5,.03,.9),black,s*1.15,-.06,-1.15)} /* wing walk */
+ const guns=gunBarrels(g,[[-.16,.34,-4.35,.55],[.16,.34,-4.35,.55],[-2.15,-.18,-2.2,1.0],[2.15,-.18,-2.2,1.0]]);
+ /* drop tank */
+ bodyLoft(g,[[-2.5,.02,.02,-.78],[-2.15,.2,.22,-.8],[-1.4,.26,.28,-.82],[-.6,.22,.24,-.8],[.05,.03,.03,-.76]],MAT(0x8a9478));
+ strut([0,-.55,-1.9],[0,-.72,-1.9],.03,dark,g);strut([0,-.55,-.9],[0,-.72,-.9],.03,dark,g);
+ const gear=makeGear(g,[-1,1].map(s=>({at:[s*1.35,-.34,-1.8],to:[s*1.5,-1.24,-1.72],brace:[s*1.05,-.3,-1.35],wr:.32,ax:'z',dir:s,door:green}))
+ .concat([{at:[0,.18,3.95],to:[0,-.42,4.12],wr:.15,ww:.09,ax:'x',dir:-1,amt:1.5}]),[-.4,-1.75,.55]);
+ strut([-2.6,-.32,-2.0],[-2.6,-.62,-2.0],.018,metal,g); /* pitot */
+ add(g,new T.BoxGeometry(.06,.1,.5),black,0,.68,-1.15); /* gunsight housing */
+ return regAC({name:'零戦52型',sub:'三菱 A6M5 零式艦上戦闘機五二型',group:g,blades:pr.blades,disc:pr.disc,
+  ail:[ailG],elev:tail.elev,rudder:tail.rudder,pilot,muz:guns.muz,fl:guns.fl,tip:[5.5,.05,-1.4],eye:[0,.92,-.35],
+  exhaust:[.5,-.3,-3.7],tail:[0,.2,4.6],gear,spec:{gearH:1.56,taildragger:true,vmax:157,stall:30,thrust:27,roll:2.9,pitch:1.35,rpm:2700,spdMax:700,spdRed:620,
+  temp:'油温',tempMax:120,boost:'吸気圧',info:'全長9.06m／翼幅11.00m／栄21型 1,130hp／最高速度565km/h。丸い翼端・集合排気管・増槽が52型の特徴。滑走路から離着陸でき、脚は引き込み式。'}})}
+/* --- 震電 J7W1 --- */
+function buildShinden(){const g=new T.Group();
+ const green=MAT(0x33503c),under=MAT(0xa8b098);
+ bodyLoft(g,[[-4.8,.04,.08,.05],[-4.45,.24,.3,.04],[-3.8,.4,.46,.03],[-2.8,.5,.56,.03],[-1.6,.54,.6,.04],[-.4,.55,.62,.05],[.8,.53,.6,.06],[2.0,.5,.56,.08],[3.2,.46,.52,.1],[4.2,.4,.46,.12],[4.75,.3,.36,.14]],green);
+ /* canard */
+ wingPlan(g,{span:3.4,rc:.85,tc:.5,zr:-3.95,zt:-3.72,y:.18,t:.09,dih:.02,m:green});
+ const canard=controlSurf(g,.25,1.62,.22,-3.28,.3,green);
+ /* main swept wing */
+ const WS={span:11.11,rc:2.5,tc:1.0,zr:.55,zt:2.35,y:-.22,t:.19,dih:.03,m:green};wingPlan(g,WS);
+ const ailG=controlSurf(g,2.6,5.3,.02,2.95,.55,green);
+ /* twin fins at wing tips with rudders */
+ const rudders=[];
+ for(const s of[-1,1]){const fin=new T.Group();fin.position.set(s*4.55,.05,2.15);g.add(fin);
+  foil([[0,0,0,1.35,.06],[.85,0,.42,.95,.05],[1.35,0,.72,.6,.035]],green,fin,true);
+  const r=new T.Group();r.position.set(s*4.55,.05,3.25);g.add(r);
+  foil([[0,0,0,.5,.035],[.85,0,-.18,.45,.03],[1.3,0,-.32,.3,.02]],green,r,true);rudders.push(r);
+  hinomaruFlat(g,s>0?4.625:-4.585,.66,3.02,.24)}
+ canopy(g,{y:.66,z:-1.15,len:.95,wid:.32,h:.38,frame:0x33503c});
+ const pilot=pilotIn(g,.46,-.85);
+ /* rear pusher prop, 6 blades */
+ const pr=propUnit(g,{y:.14,z:4.95,r:1.72,blades:6,spinner:0x33503c,tipM:0xe8c832,pusher:true});
+ exhausts(g,-.3,3.6,.44,3);
+ for(const s of[-1,1])hinomaruWing(g,WS,s*3.8,2.05,.5);
+ const guns=gunBarrels(g,[[-.2,.22,-4.55,.7],[.2,.22,-4.55,.7],[-.2,-.12,-4.5,.65],[.2,-.12,-4.5,.65]]);
+ /* long nose gear + main gear: 飛行中は格納する */
+ const gear=makeGear(g,[{at:[0,-.35,-3.55],to:[0,-1.72,-3.72],brace:[0,-.3,-3.15],wr:.3,ww:.14,ax:'x',dir:1,amt:1.45,door:green}]
+  .concat([-1,1].map(s=>({at:[s*2.2,-.3,1.7],to:[s*2.38,-1.68,1.88],brace:[s*1.9,-.28,1.25],wr:.34,ww:.16,ax:'z',dir:s,door:green}))),[-.34,1.8,.6]);
+ antenna(g,.82,-.15,1.35,3.4);
+ return regAC({name:'震電 J7W1',sub:'九州 J7W1 震電（前翼・後部推進式）',group:g,blades:pr.blades,disc:pr.disc,
+  ail:[ailG],elev:[canard],rudder:rudders[0],rudders,pilot,muz:guns.muz,fl:guns.fl,tip:[5.55,.1,2.6],eye:[0,.98,-1.55],
+  exhaust:[.44,-.3,3.6],tail:[0,.15,5.0],gear,spec:{gearH:2.02,vmax:185,stall:38,thrust:34,roll:2.6,pitch:1.3,rpm:2900,spdMax:800,spdRed:720,
+  temp:'油温',tempMax:120,boost:'吸気圧',info:'全長9.76m／翼幅11.11m／ハ43 2,130hp／計画最高速度750km/h。前翼・6枚後部プロペラ・双垂直尾翼・前輪式が特徴。滑走路から離着陸し、飛行中は車輪を格納。'}})}
+/* --- 紫電改 --- */
+function buildShiden(){const g=new T.Group();
+ const green=MAT(0x2c4634);
+ bodyLoft(g,[[-4.5,.34,.38,.02],[-4.15,.52,.56,.02],[-3.4,.58,.64,.03],[-2.3,.57,.66,.04],[-1.1,.54,.66,.06],[.1,.5,.62,.08],[1.3,.43,.55,.11],[2.5,.34,.46,.15],[3.5,.24,.37,.19],[4.35,.12,.27,.24],[4.7,.03,.12,.28]],green);
+ radialCowl(g,{y:.02,z:-4.02,r:.64,len:1.0,m:green});
+ exhausts(g,-.38,-3.7,.56,5);
+ const pr=propUnit(g,{y:.02,z:-4.78,r:1.72,blades:4,spinner:0x2c4634,tipM:0xe8c832});
+ const WN={span:12,rc:2.45,tc:1.02,zr:-2.5,zt:-1.78,y:-.3,t:.19,dih:.05,m:green};wingPlan(g,WN);
+ const ailG=controlSurf(g,2.7,5.75,-.02,-.72,.52,green);
+ const tail=tailUnit(g,{z:3.3,y:.3,span:4.1,rc:1.2,tc:.58,m:green,finH:1.35,finZ:3.45,rudM:green});
+ canopy(g,{y:.68,z:-.2,len:1.0,wid:.32,h:.37,frame:0x2c4634});
+ const pilot=pilotIn(g,.48,.1);
+ antenna(g,.84,.9,1.62,4.3);
+ for(const s of[-1,1]){hinomaruWing(g,WN,s*4.25,-1.66,.55);hinomaruSide(g,s,.16,2.0,.36,[.38,.5,.14,-.075])}
+ const guns=gunBarrels(g,[[-1.55,-.2,-2.25,1.1],[1.55,-.2,-2.25,1.1],[-2.35,-.16,-2.12,1.05],[2.35,-.16,-2.12,1.05]]);
+ const gear=makeGear(g,[-1,1].map(s=>({at:[s*1.45,-.36,-1.85],to:[s*1.62,-1.34,-1.76],brace:[s*1.12,-.32,-1.4],wr:.34,ax:'z',dir:s,door:green}))
+ .concat([{at:[0,.2,4.1],to:[0,-.4,4.28],wr:.15,ww:.09,ax:'x',dir:-1,amt:1.5}]),[-.44,-1.8,.6]);
+ strut([-3.0,-.34,-2.0],[-3.0,-.66,-2.0],.018,metal,g);
+ return regAC({name:'紫電改',sub:'川西 N1K2-J 紫電改（局地戦闘機）',group:g,blades:pr.blades,disc:pr.disc,
+  ail:[ailG],elev:tail.elev,rudder:tail.rudder,pilot,muz:guns.muz,fl:guns.fl,tip:[6,.08,-1.45],eye:[0,.98,-.4],
+  exhaust:[.56,-.38,-3.7],tail:[0,.2,4.75],gear,spec:{gearH:1.68,taildragger:true,vmax:165,stall:33,thrust:30,roll:2.7,pitch:1.35,rpm:3000,spdMax:720,spdRed:650,
+  temp:'油温',tempMax:120,boost:'吸気圧',info:'全長9.35m／翼幅12.00m／誉21型 1,990hp／最高速度594km/h。中翼配置・層流翼・4枚プロペラが特徴。滑走路から離着陸でき、脚は引き込み式。'}})}
+/* --- 雷電 --- */
+function buildRaiden(enem){const g=new T.Group();
+ const main=MAT(enem?0x3a4a5c:0x2f4a36),accent=MAT(enem?0xb03030:0x2f4a36);
+ bodyLoft(g,[[-4.7,.3,.34,.02],[-4.35,.55,.6,.02],[-3.6,.72,.78,.02],[-2.5,.78,.84,.03],[-1.3,.76,.84,.05],[0,.7,.8,.07],[1.3,.6,.7,.1],[2.5,.46,.57,.14],[3.6,.32,.44,.18],[4.45,.16,.3,.23],[4.85,.03,.13,.27]],main);
+ /* annular intake ring (extension shaft) */
+ const ring=add(g,new T.TorusGeometry(.42,.17,14,36),main,0,.02,-4.55);
+ const face=add(g,new T.CircleGeometry(.44,32),MAT(0x14161a,{roughness:.85}),0,.02,-4.5);
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+  add(g,new T.BoxGeometry(.09,.22,.3),MAT(0x2e3236,{metalness:.6,roughness:.45}),Math.cos(a)*.34,.02+Math.sin(a)*.34,-4.42)}
+ exhausts(g,-.5,-3.55,.72,4);
+ const pr=propUnit(g,{y:.02,z:-4.95,r:1.68,blades:4,spinner:enem?0xb03030:0x2f4a36,tipM:0xe8c832});
+ const WR={span:10.8,rc:2.3,tc:.95,zr:-2.35,zt:-1.68,y:-.42,t:.18,dih:.045,m:main};wingPlan(g,WR);
+ const ailG=controlSurf(g,2.4,5.15,-.14,-.6,.5,main);
+ const tail=tailUnit(g,{z:3.45,y:.32,span:3.9,rc:1.15,tc:.55,m:main,finH:1.3,finZ:3.6,rudM:accent});
+ canopy(g,{y:.82,z:-.35,len:.92,wid:.3,h:.34,frame:enem?0x3a4a5c:0x2f4a36});
+ const pilot=pilotIn(g,.6,-.05);
+ antenna(g,.98,.75,1.68,4.45);
+ for(const s of[-1,1]){if(enem){starWing(g,WR,s*3.8,-1.56,.55);starSide(g,s,.2,2.0,.36,[.52,.62,.13,-.11])}
+  else{hinomaruWing(g,WR,s*3.8,-1.56,.52);hinomaruSide(g,s,.2,2.0,.36,[.52,.62,.13,-.11])}}
+ const guns=gunBarrels(g,[[-1.7,-.32,-2.1,1.1],[1.7,-.32,-2.1,1.1],[-2.5,-.28,-1.98,1.0],[2.5,-.28,-1.98,1.0]]);
+ const gear=makeGear(g,[-1,1].map(s=>({at:[s*1.4,-.48,-1.72],to:[s*1.58,-1.42,-1.64],brace:[s*1.08,-.44,-1.3],wr:.34,ax:'z',dir:s,door:main}))
+ .concat([{at:[0,.22,4.25],to:[0,-.38,4.42],wr:.15,ww:.09,ax:'x',dir:-1,amt:1.5}]),[-.56,-1.68,.6]);
+ if(enem)applyGearTo({gear},0);
+ const o={name:enem?'敵機':'雷電',sub:'三菱 J2M 雷電（局地戦闘機）',group:g,blades:pr.blades,disc:pr.disc,
+  ail:[ailG],elev:tail.elev,rudder:tail.rudder,pilot,muz:guns.muz,fl:guns.fl,tip:[5.4,-.05,-1.35],eye:[0,1.12,-.55],
+  exhaust:[.72,-.5,-3.55],tail:[0,.2,4.9],gear,spec:{gearH:1.76,taildragger:true,vmax:166,stall:34,thrust:31,roll:2.55,pitch:1.3,rpm:3000,spdMax:720,spdRed:650,
+  temp:'油温',tempMax:120,boost:'吸気圧',info:'全長9.70m／翼幅10.80m／火星23型 1,820hp／最高速度596km/h。太く短い紡錘形胴体と環状吸気口が特徴。滑走路から離着陸でき、脚は引き込み式。'}};
+ return enem?o:regAC(o)}
+/* --- エアレース機 共通 --- */
+function buildRacer(kind){const g=new T.Group();
+ const edge=kind==='edge';
+ const main=MAT(edge?0xc22030:0x183a8c,{roughness:.3,metalness:.3}),white=MAT(0xf4f2ec,{roughness:.35}),
+  accent=MAT(edge?0x183a8c:0xf0b400,{roughness:.3});
+ const L=edge?3.15:3.3;
+ bodyLoft(g,[[-L,.16,.2,.02],[-L+.35,.34,.4,.02],[-L+1.0,.4,.48,.03],[-1.2,.42,.52,.05],[0,.4,.55,.07],[1.1,.34,.48,.09],[2.1,.25,.38,.12],[L-.25,.14,.26,.16],[L,.03,.1,.2]],main);
+ /* cowling cheeks + intakes */
+ for(const s of[-1,1]){const ch=add(g,new T.SphereGeometry(.24,18,12),main,s*.3,-.08,-L+.55);ch.scale.set(.8,.9,1.7);
+  add(g,new T.CircleGeometry(.11,18),MAT(0x101214,{roughness:.85}),s*.3,-.08,-L+.16)}
+ add(g,new T.BoxGeometry(.34,.16,.5),MAT(0x101214,{roughness:.8}),0,-.42,-L+.75); /* chin intake */
+ exhausts(g,-.3,-L+1.15,.38,3);
+ const pr=propUnit(g,{y:.02,z:-L-.28,r:edge?1.02:1.05,blades:3,spinner:edge?0xf4f2ec:0xf0b400,bladeM:0x1c1c20,tipM:edge?0xc22030:0x183a8c});
+ wingPlan(g,{span:edge?7.43:7.3,rc:1.45,tc:.82,zr:-1.55,zt:-1.28,y:-.18,t:.13,dih:.012,m:white,tipM:main});
+ const ailG=controlSurf(g,1.15,3.55,-.1,-.42,.42,accent);
+ /* checkered / stripe band on fuselage */
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+  add(g,new T.BoxGeometry(.16,.16,.3),i%2?white:accent,Math.cos(a)*.4,.07+Math.sin(a)*.52,.55)}
+ const tail=tailUnit(g,{z:L-1.05,y:.22,span:2.5,rc:.85,tc:.45,m:main,finH:.95,finZ:L-.95,rudM:accent});
+ canopy(g,{y:.55,z:-.1,len:.92,wid:.34,h:.42,frame:edge?0xc22030:0x183a8c});
+ const pilot=pilotIn(g,.34,.18,edge?0xc22030:0x183a8c,0xf4f2ec);
+ /* fixed gear with wheel pants */
+ for(const s of[-1,1]){strut([s*.32,-.42,-1.15],[s*.78,-1.02,-1.05],.045,white,g);
+  const pant=add(g,new T.SphereGeometry(.3,20,14),main,s*.82,-1.12,-1.02);pant.scale.set(.42,.95,1.9);
+  add(g,new T.CylinderGeometry(.2,.2,.1,18),dark,s*.82,-1.34,-1.02).rotation.z=Math.PI/2}
+ strut([0,-.02,L-.35],[0,-.34,L-.22],.028,metal,g);
+ add(g,new T.CylinderGeometry(.13,.13,.08,16),dark,0,-.42,L-.2).rotation.z=Math.PI/2;
+ /* wingtip fences */
+ for(const s of[-1,1])add(g,new T.BoxGeometry(.03,.3,.7),accent,s*(edge?3.68:3.62),-.02,-1.05);
+ const guns=gunBarrels(g,[[-.14,.1,-L+.1,.3],[.14,.1,-L+.1,.3]]);
+ return regAC({name:edge?'Zivko Edge 540':'MXS-R',sub:edge?'Zivko Edge 540（エアレース機）':'MX Aircraft MXS-R（エアレース機）',
+  group:g,blades:pr.blades,disc:pr.disc,ail:[ailG],elev:tail.elev,rudder:tail.rudder,pilot,muz:guns.muz,fl:guns.fl,
+  tip:[edge?3.72:3.65,-.05,-.95],eye:[0,.9,-.35],exhaust:[.38,-.3,-L+1.15],tail:[0,.15,L+.05],recolor:[main],gear:{group:g,parts:[],fixed:true},
+  spec:{gearH:1.54,taildragger:true,fixedGear:true,vmax:118,stall:26,thrust:22,roll:4.6,pitch:1.7,rpm:2700,spdMax:480,spdRed:426,
+  temp:'油温',tempMax:120,boost:'吸気圧',info:edge?'全長6.30m／翼幅7.43m／Lycoming AEIO-540 340hp／最高速度426km/h。細い胴体・大きなキャノピー・固定脚＋ホイールパンツが特徴。滑走路から離着陸。'
+  :'全長6.60m／翼幅7.30m／Lycoming AEIO-540 350hp／最高速度426km/h。カーボン製・角ばった主翼・大きなキャノピーが特徴。滑走路から離着陸。'}})}
+regAC({name:'現行（紅翼）',sub:'Macchi M.33 型 飛行艇',group:m33,blades,disc,ail,elev,rudder,pilot,muz:MUZ,fl:flashes,
+ tip:[4.86,.61,-.35],eye:[.27,1.04,.85],exhaust:[.45,1.65,-1.05],tail:[0,.3,4.3],recolor:[paint],
+ spec:{vmax:104,stall:31,thrust:15.5,roll:2.6,pitch:1.25,rpm:2400,spdMax:400,spdRed:340,
+ temp:'水温',tempMax:120,boost:'出力',info:'全長約8.5m／翼幅9.74m／Curtiss D-12 435hp。水上離着水できる飛行艇。'}});
+buildZero();buildShinden();buildShiden();buildRaiden(false);buildRacer('edge');buildRacer('mxs');
+function selectAircraft(i){cfg.a=clamp(i|0,0,AC.length-1);curAC=AC[cfg.a];
+ AC.forEach((a,j)=>a.group.visible=j===cfg.a);
+ ail=curAC.ail;elev=curAC.elev;rudder=curAC.rudder;pilot=curAC.pilot;blades=curAC.blades;disc=curAC.disc;
+ MUZ.length=0;MUZ.push(...curAC.muz);flashes.length=0;flashes.push(...curAC.fl);
+ const st=$('subTitle');if(st)st.textContent=curAC.sub+' アクロバット・フライトシミュレーター';
+ if(typeof S!=='undefined')applyGearTo(curAC,S.gear);
+ const inf=$('acInfo');if(inf)inf.textContent=curAC.spec.info+(cfg.a?' ※開始位置で滑走路／空中を選べます。':'');
+ _setColor(cfg.c)}
+const _setColor=setColor;
+setColor=function(i){_setColor(i);if(curAC&&curAC.recolor&&cfg.a>0)curAC.recolor.forEach(m=>m.color.copy(C(COLORS[i][1])))};
+
+/* ===== air race ===== */
+const raceGroup=new T.Group();scene.add(raceGroup);raceGroup.visible=false;
+const GATES=[];const race={gate:0,lap:1,time:0,best:+(localStorage.getItem('m33race')||0),pen:0,hitCd:0,done:false};
+(function buildRace(){const N=8;
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2,cx=Math.cos(a)*1050,cz=Math.sin(a)*780-200,cy=78+Math.sin(i*2.1)*26;
+  const tx=-Math.sin(a),tz=Math.cos(a)*.74,tl=Math.hypot(tx,tz),px=-tz/tl,pz=tx/tl;
+  const gate={c:V(cx,cy,cz),pylons:[],meshes:[]};
+  for(const s of[-1,1]){const x=cx+px*s*34,z=cz+pz*s*34;gate.pylons.push(V(x,cy,z));
+   for(let j=0;j<5;j++){const seg=add(raceGroup,new T.CylinderGeometry(1.5-j*.16,1.7-j*.16,11,14),
+     MAT(j%2?0xf4f2ec:0xe86a10,{roughness:.6}),x,cy-22+j*11,z);seg.castShadow=false;gate.meshes.push({m:seg,dy:seg.position.y-cy})}
+   const cap=add(raceGroup,new T.SphereGeometry(1.15,14,10),MAT(0xe86a10,{roughness:.6}),x,cy+34,z);cap.castShadow=false;gate.meshes.push({m:cap,dy:cap.position.y-cy})}
+  GATES.push(gate)}
+ /* start banner poles */
+ const g0=GATES[0];for(const p of g0.pylons)add(raceGroup,new T.SphereGeometry(2,14,10),MAT(0x183a8c),p.x,p.y+38,p.z).castShadow=false;
+})();
+function raceStartPos(){const g=GATES[0],n=GATES[1],d=n.c.clone().sub(g.c).setY(0).normalize();
+ S.p.copy(g.c).addScaledVector(d,-260);S.p.y=g.c.y;
+ S.q.setFromUnitVectors(V(0,0,-1),d);S.spd=78;S.thr=.9;S.eng=2;S.rpm=2200;S.water=false;S.ground=false;S.gear=S.gearTarget=curAC.spec.fixedGear?1:0;applyGearTo(curAC,S.gear);
+ race.gate=0;race.lap=1;race.time=0;race.pen=0;race.done=false}
+function updRace(dt){if(cfg.mode!=='race'||!running||paused||S.crash>0)return;
+ race.hitCd-=dt;
+ if(!race.done)race.time+=dt;
+ const g=GATES[race.gate];
+ if(S.p.distanceTo(g.c)<72){race.gate++;
+  if(race.gate>=GATES.length){race.gate=0;race.lap++;
+   if(race.lap>3){race.done=true;const t=race.time+race.pen;
+    if(!race.best||t<race.best){race.best=t;try{localStorage.setItem('m33race',String(t))}catch(e){}}
+    say(`エアレース完走！ ${t.toFixed(2)}秒（ペナルティ${race.pen}秒）ベスト ${race.best.toFixed(2)}秒`,8);S.score+=1000}
+   else say(`ラップ ${race.lap}／3`,3)}
+  else say(`ゲート ${race.gate}／${GATES.length} 通過`,1.6)}
+ if(race.hitCd<=0)for(const gt of GATES)for(const p of gt.pylons){
+  if(Math.hypot(S.p.x-p.x,S.p.z-p.z)<5&&Math.abs(S.p.y-p.y)<36){race.pen+=3;race.hitCd=2;
+   say('パイロンに接触！ +3秒ペナルティ',2.5);boom(.4);
+   for(let k=0;k<24;k++)emit(S.p,V(rnd(-12,12),rnd(-6,12),rnd(-12,12)),rnd(.5,1.1),1.5,5,0xe86a10,.9);break}}
+}
+/* ===== combat ===== */
+const enemyAC=buildRaiden(true);const enemy=enemyAC.group;scene.add(enemy);enemy.visible=false;
+const combat={hp:100,wave:1,fireCd:2,t:0,php:100};
+const enemyState={p:V(500,220,-500),q:new T.Quaternion(),spd:82};
+function combatReset(){combat.hp=100;combat.wave=1;combat.php=100;combat.fireCd=2.5;combat.t=0;
+ enemyState.p.set(S.p.x+520,Math.max(S.p.y+60,180),S.p.z-620);enemy.visible=cfg.mode==='combat';S.ground=false;S.gear=S.gearTarget=curAC.spec.fixedGear?1:0;applyGearTo(curAC,S.gear)}
+function updCombat(dt){if(cfg.mode!=='combat'||!running||paused)return;
+ combat.t+=dt;const e=enemyState;
+ const center=V(Math.sin(combat.t*.05)*500,215+Math.sin(combat.t*.23)*55,-300+Math.cos(combat.t*.04)*500);
+ const toC=center.clone().sub(e.p);const want=Math.atan2(toC.x,-toC.z);
+ const f=V(0,0,-1).applyQuaternion(e.q);let hd=Math.atan2(f.x,-f.z);
+ let diff=Math.atan2(Math.sin(want-hd),Math.cos(want-hd));
+ const evade=Math.sin(combat.t*1.7)*.55;
+ e.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),clamp(diff,-1,1)*.55*dt));
+ e.q.multiply(new T.Quaternion().setFromEuler(new T.Euler(Math.sin(combat.t*.9)*.35*dt,0,(clamp(diff,-1,1)*1.1+evade)*dt)));
+ e.q.normalize();
+ e.p.addScaledVector(V(0,0,-1).applyQuaternion(e.q),e.spd*dt);
+ e.p.y=clamp(e.p.y,45,520);
+ enemy.position.copy(e.p);enemy.quaternion.copy(e.q);
+ enemyAC.blades.rotation.z+=dt*55;enemyAC.disc.material.opacity=.14;
+ combat.fireCd-=dt;
+ const dist=e.p.distanceTo(S.p);
+ if(combat.fireCd<=0&&dist<950&&S.crash<=0){combat.fireCd=rnd(1.6,2.8);
+  const lead=S.p.clone().addScaledVector(fwd(),S.spd*dist/430);
+  for(let i=0;i<5;i++){const b=new T.Mesh(bGeo,new T.MeshBasicMaterial({color:0xff5040}));
+   b.position.copy(e.p);b.quaternion.copy(e.q);scene.add(b);
+   const v=lead.clone().sub(e.p).normalize().multiplyScalar(430)
+    .add(V(rnd(-14,14),rnd(-14,14),rnd(-14,14)));
+   bullets.push({b,v,t:2.4,enemy:true})}
+  shotSnd()}
+}
+function gearHud(){if(cfg.a===0)return '';
+ const st=curAC.spec.fixedGear?'固定脚':S.gear>.92?'脚：出':S.gear<.08?'脚：格納':'脚：作動中';
+ let guide='';
+ if(S.ground)guide=S.eng!==2?'Iキーでエンジン始動':S.spd<rotateSpd()?
+  `滑走中 ${Math.round(S.spd*3.6)}／回転速度 ${Math.round(rotateSpd()*3.6)}km/h`:'↓で機首を上げて離陸！';
+ else if(cfg.mode==='free'&&Math.hypot(S.p.x-RW.x,S.p.z-RW.z)<1100&&S.p.y<RW.y+130){
+  const gearOk=curAC.spec.fixedGear||S.gear>.92;
+  guide=`着陸：${gearOk?'脚OK':'⚠ Gキーで脚を出す'} 目標 ${Math.round(landSpd()*3.6)}km/h 現在 ${Math.round(S.spd*3.6)}km/h 降下 ${Math.max(0,-S.vs).toFixed(1)}m/s`}
+ return st+(guide?'<br>'+guide:'')+'<br>'}
+function modeHud(){if(cfg.mode==='race'){const g=GATES[race.gate];
+  return `エアレース ラップ${Math.min(race.lap,3)}/3 ゲート${race.gate+1}/${GATES.length}<br>タイム ${(race.time+race.pen).toFixed(2)}秒 次ゲートまで ${S.p.distanceTo(g.c).toFixed(0)}m${race.best?`<br>ベスト ${race.best.toFixed(2)}秒`:''}<br>`}
+ if(cfg.mode==='combat')return `戦闘モード ウェーブ${combat.wave}<br>敵機HP ${Math.max(0,combat.hp)} 自機HP ${Math.max(0,combat.php)}<br>敵機まで ${enemyState.p.distanceTo(S.p).toFixed(0)}m<br>`;
+ return ''}
+function setupMode(){raceGroup.visible=cfg.mode==='race';enemy.visible=cfg.mode==='combat';
+ if(cfg.mode==='race')for(const g of GATES){g.c.y=Math.max(95,hFn(g.c.x,g.c.z)+78);
+  g.pylons.forEach(p=>p.y=g.c.y);g.meshes.forEach(o=>o.m.position.y=g.c.y+o.dy)}
+ if(cfg.mode==='race')raceStartPos();
+ if(cfg.mode==='combat')combatReset()}
+
+
+/* ===== runway =====
+   滑走路は南北方向（北=-z）。車輪のある機体はここから離着陸する。 */
+const RW={x:240,z:-100,len:1000,wid:46,y:2.2};
+const onRunway=(x,z,pad=0)=>Math.abs(x-RW.x)<=RW.wid/2+pad&&Math.abs(z-RW.z)<=RW.len/2+pad;
+const gearH=()=>curAC&&curAC.spec.gearH||1.6;
+const rotateSpd=()=>curAC.spec.stall*1.14;
+const landSpd=()=>curAC.spec.stall*1.28;
+function headingOf(){const f=fwd();return Math.atan2(f.x,-f.z)}
+function setHeadingPitch(h,pitch){S.q.setFromEuler(new T.Euler(pitch,-h,0,'YXZ'))}
+function gearKey(){if(cfg.a===0){say('飛行艇に車輪はありません',1.5);return}
+ if(curAC.spec.fixedGear){say(curAC.name+'は固定脚です',1.5);return}
+ if(S.ground){say('地上では脚を上げられません',1.5);return}
+ S.gearTarget=S.gearTarget>.5?0:1;boom(.22);
+ say(S.gearTarget?'脚を出しています…':'脚を上げています…',1.6)}
+function buildRunway(){
+ const g=new T.Group();world.add(g);
+ const asph=new T.MeshLambertMaterial({color:C(0x3c4147)}),white=new T.MeshBasicMaterial({color:C(0xf4f2ec)}),
+  yellow=new T.MeshBasicMaterial({color:C(0xf0c832)}),grassM=new T.MeshLambertMaterial({color:C(0x5f8a3a)});
+ const base=new T.Mesh(new T.BoxGeometry(RW.wid+90,4.4,RW.len+170),grassM);
+ base.position.set(RW.x,RW.y-2.2,RW.z);g.add(base);
+ const strip=new T.Mesh(new T.BoxGeometry(RW.wid,.24,RW.len),asph);
+ strip.position.set(RW.x,RW.y-.1,RW.z);strip.receiveShadow=true;g.add(strip);
+ const flat=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);g.add(o);return o};
+ /* centerline + edge lines */
+ for(let z=RW.z-RW.len/2+28;z<RW.z+RW.len/2-20;z+=42)flat(new T.PlaneGeometry(1.1,24),white,RW.x,RW.y+.04,z);
+ for(const sd of[-1,1])flat(new T.PlaneGeometry(.7,RW.len-8),white,RW.x+sd*(RW.wid/2-1.6),RW.y+.04,RW.z);
+ /* thresholds + touchdown marks */
+ for(const e of[-1,1]){const z0=RW.z+e*(RW.len/2-16);
+  for(let i=-3;i<=3;i++)flat(new T.PlaneGeometry(2.2,26),white,RW.x+i*5.4,RW.y+.045,z0-e*13);
+  for(const sd of[-1,1])flat(new T.PlaneGeometry(3,44),white,RW.x+sd*9,RW.y+.045,z0-e*86)}
+ /* edge + approach lights */
+ const lm=new T.MeshBasicMaterial({color:C(0xffe9a8)}),gm=new T.MeshBasicMaterial({color:C(0x39d353)}),rm=new T.MeshBasicMaterial({color:C(0xe23b2e)});
+ for(let z=RW.z-RW.len/2;z<=RW.z+RW.len/2;z+=62)for(const sd of[-1,1]){
+  const o=new T.Mesh(new T.SphereGeometry(.42,10,8),lm);o.position.set(RW.x+sd*(RW.wid/2+2.4),RW.y+.7,z);g.add(o);
+  const post=new T.Mesh(new T.CylinderGeometry(.09,.09,.7,6),asph);post.position.set(RW.x+sd*(RW.wid/2+2.4),RW.y+.35,z);g.add(post)}
+ for(let i=1;i<=6;i++)for(const e of[-1,1]){
+  const o=new T.Mesh(new T.SphereGeometry(.5,10,8),e<0?gm:rm);
+  o.position.set(RW.x,RW.y+.8,RW.z+e*(RW.len/2+i*34));g.add(o)}
+ /* PAPI */
+ for(let i=0;i<4;i++){const o=new T.Mesh(new T.BoxGeometry(1.6,.8,.8),i<2?rm:white);
+  o.position.set(RW.x-RW.wid/2-7,RW.y+.6,RW.z+RW.len/2-150+i*7);g.add(o)}
+ /* windsock, tower, hangar */
+ const pole=new T.Mesh(new T.CylinderGeometry(.14,.14,11,8),white);pole.position.set(RW.x+RW.wid/2+16,RW.y+5.5,RW.z+330);g.add(pole);
+ const sock=new T.Mesh(new T.ConeGeometry(1.1,5.4,12),new T.MeshLambertMaterial({color:C(0xe86a10)}));
+ sock.rotation.z=Math.PI/2.25;sock.position.set(RW.x+RW.wid/2+18.6,RW.y+10.4,RW.z+330);g.add(sock);
+ const tower=new T.Mesh(new T.BoxGeometry(9,26,9),new T.MeshLambertMaterial({color:C(0xe8e0cc)}));
+ tower.position.set(RW.x+RW.wid/2+42,RW.y+13,RW.z+180);g.add(tower);
+ const cab=new T.Mesh(new T.BoxGeometry(12,5,12),new T.MeshLambertMaterial({color:C(0x2c4a66)}));
+ cab.position.set(RW.x+RW.wid/2+42,RW.y+28.5,RW.z+180);g.add(cab);
+ const hangar=new T.Mesh(new T.CylinderGeometry(17,17,44,18,1,false,0,Math.PI),
+  new T.MeshLambertMaterial({color:C(0x7d8a94),side:T.DoubleSide}));
+ hangar.rotation.z=Math.PI/2;hangar.rotation.y=Math.PI/2;
+ hangar.position.set(RW.x-RW.wid/2-46,RW.y,RW.z+240);g.add(hangar);
+ const apron=new T.Mesh(new T.BoxGeometry(70,.2,150),asph);
+ apron.position.set(RW.x-RW.wid/2-38,RW.y-.08,RW.z+240);g.add(apron);
+}
 
 /* ===== world ===== */
 let world=null,sun,hemi,waterU,hFn=()=>-20,targets=[],L;
@@ -230,6 +685,8 @@ col=mix(col,h,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);}`}));world.
  const hs=new Float32Array(P.count);for(let i=0;i<P.count;i++)hs[i]=P.getY(i);
  hFn=(x,z)=>{const u=(x/S+.5)*n,v=(z/S+.5)*n;if(u<0||v<0||u>=n||v>=n)return-25;const i=u|0,j=v|0,a=u-i,b=v-j,at=(i,j)=>hs[j*(n+1)+i];
   return a+b<1?at(i,j)+(at(i+1,j)-at(i,j))*a+(at(i,j+1)-at(i,j))*b:at(i+1,j+1)+(at(i,j+1)-at(i+1,j+1))*(1-a)+(at(i+1,j)-at(i+1,j+1))*(1-b)};
+ const baseH=hFn;hFn=(x,z)=>onRunway(x,z,26)?RW.y:baseH(x,z);
+ buildRunway();
  /* trees & houses */
  const d=new T.Object3D();
  function scatter(geo,color,count,lo,hi,sc,extra){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:C(color)}),count);let k=0;
@@ -262,52 +719,132 @@ const bullets=[];const bGeo=new T.BoxGeometry(.07,.07,3.2),bMat=new T.MeshBasicM
 /* ===== flight model ===== */
 function engineKey(){if(S.crash>0)return;
  if(S.eng===0){S.eng=1;S.crank=S.water?2.6:1.6;crankSnd(S.crank);say('セル始動… キュルルル',S.crank)}
- else if(S.eng===2){if(S.water&&S.spd<8){S.eng=0;S.thr=0;say('エンジン停止')}else say('停止は水上で低速のときだけです',1.5)}}
-const S={p:V(),q:new T.Quaternion(),spd:60,thr:.75,rpm:1600,g:1,vs:0,temp:60,p_:0,r:0,y:0,score:0,shots:0,crash:0,water:false,ammo:1000};
-if(!['water','air'].includes(cfg.s))cfg.s='water';
+ else if(S.eng===2){if((S.water||S.ground)&&S.spd<8){S.eng=0;S.thr=0;say('エンジン停止')}else say('停止は水上・地上で低速のときだけです',1.5)}}
+const S={p:V(),q:new T.Quaternion(),spd:60,thr:.75,rpm:1600,g:1,vs:0,temp:60,p_:0,r:0,y:0,score:0,shots:0,crash:0,water:false,ground:false,gear:1,gearTarget:1,ammo:1000};
+if(!['water','runway','air'].includes(cfg.s))cfg.s='water';
 let assist=true;
 /* eng: 0=停止 1=セル回転中 2=運転 */
-function reset(){const w=cfg.s==='water';S.p.set(0,w?.75:110,700);S.q.identity();S.spd=w?0:62;S.thr=w?0:.75;S.eng=w?0:2;S.crank=0;S.rpm=w?0:1900;S.g=1;S.vs=0;S.p_=S.r=S.y=0;S.crash=0;S.water=w;S.ammo=1000;demo.step=null;demo.i=0;typeof trails!=='undefined'&&clearVapor()}
+function reset(){const free=cfg.mode==='free';
+ const w=free&&cfg.a===0&&cfg.s!=='air';
+ const rw=free&&cfg.a>0&&cfg.s!=='air';
+ S.q.identity();S.crank=0;S.g=1;S.vs=0;S.p_=S.r=S.y=0;S.crash=0;S.ammo=1000;
+ S.water=w;S.ground=rw;
+ if(w){S.p.set(0,.75,700);S.spd=0;S.thr=0;S.eng=0;S.rpm=0;S.gear=S.gearTarget=0}
+ else if(rw){S.p.set(RW.x,RW.y+gearH(),RW.z+RW.len/2-70);S.spd=0;S.thr=0;S.eng=0;S.rpm=0;
+  S.gear=S.gearTarget=1;if(curAC.spec.taildragger)setHeadingPitch(0,.1)}
+ else{S.p.set(0,110,700);S.spd=Math.max(62,curAC?curAC.spec.stall*2:62);S.thr=.75;S.eng=2;
+  S.rpm=curAC?curAC.spec.rpm*.72:1900;S.gear=S.gearTarget=curAC&&curAC.spec.fixedGear?1:0}
+ applyGearTo(curAC,S.gear);
+ demo.step=null;demo.i=0;typeof trails!=='undefined'&&clearVapor();
+ if(typeof setupMode==='function')setupMode()}
 const fwd=()=>V(0,0,-1).applyQuaternion(S.q),up=()=>V(0,1,0).applyQuaternion(S.q),right=()=>V(1,0,0).applyQuaternion(S.q);
 let msgT=0;const say=(s,t=2.5)=>{$('msg').textContent=s;msgT=t};
 function crash(water){S.crash=2.8;say(water?'着水失敗！':'墜落！',2.8);boom(.9);for(let i=0;i<70;i++)emit(S.p,V(rnd(-14,14),rnd(0,18),rnd(-14,14)),rnd(1,2.6),2,rnd(6,14),water?0xffffff:i%3?0x333333:0xff8020,.9)}
 let lv={x:0,y:0,z:0},fireCd=0;
+function updGear(dt){
+ if(cfg.a===0)return;
+ if(curAC.spec.fixedGear){S.gear=S.gearTarget=1;applyGearTo(curAC,1);return}
+ if(assist&&cfg.mode==='free'&&!S.ground){
+  if(S.gearTarget>.5&&S.vs>1&&S.p.y>RW.y+30&&S.spd>rotateSpd()*1.05){
+   S.gearTarget=0;say('離陸しました。脚を上げます（アシスト）',2.5)}
+  else if(S.gearTarget<.5&&Math.hypot(S.p.x-RW.x,S.p.z-RW.z)<950&&S.p.y<RW.y+100&&S.vs<1.5){
+   S.gearTarget=1;say('着陸に備えて脚を出します（アシスト）',2.5)}}
+ const d=S.gearTarget-S.gear;
+ if(d){S.gear+=clamp(d,-dt/2.8,dt/2.8);
+  if(Math.abs(S.gearTarget-S.gear)<.02){S.gear=S.gearTarget;
+   if(!S.ground)say(S.gear?'脚が出ました':'脚を格納しました',1.8)}}
+ applyGearTo(curAC,S.gear)}
+function groundPhysics(dt,inp){
+ const SP=curAC.spec;let h=headingOf();
+ const si=clamp(inp.y+inp.r*.65,-1,1);
+ h+=si*.42*clamp(S.spd/14,0,1)*dt*(S.spd>rotateSpd()?.35:1);
+ let acc=(S.eng===2?S.thr*Math.min(SP.thrust,11):0)-.004*S.spd*S.spd-.55;
+ if(inp.brake)acc-=6.5;
+ const rw=onRunway(S.p.x,S.p.z,0),gh=hFn(S.p.x,S.p.z);
+ if(!rw){acc-=2.2;if(S.spd>4&&msgT<=0)say('滑走路を外れています。ゆっくり戻ってください',1.2)}
+ if(gh<-.5){acc-=14;if(S.spd<2&&msgT<=0)say('水に入りました。「R 復帰」で滑走路へ戻れます',2)}
+ S.spd=clamp(S.spd+acc*dt,0,SP.vmax);
+ if(S.spd<.05&&S.thr<.08)S.spd=0;
+ const att=SP.taildragger?.1*(1-clamp(S.spd/rotateSpd(),0,1)):0;
+ if(inp.p>.25){
+  if(S.spd>=rotateSpd()){
+   S.ground=false;setHeadingPitch(h,.17);S.vs=S.spd*.14;S.p.y+=.4;
+   say('離陸！ '+(curAC.spec.fixedGear?'固定脚のまま飛行します':assist?'このあと脚を上げます':'Gキーで脚を上げてください'),3);
+   return}
+  if(S.spd>rotateSpd()*.5&&msgT<=0)
+   say(`まだ速度不足です。あと約${Math.max(0,Math.round((rotateSpd()-S.spd)*3.6))}km/h`,.6)}
+ if(rw&&Math.abs(S.p.z-RW.z)>RW.len/2-90&&S.spd>rotateSpd()*.8&&msgT<=0)
+  say('滑走路の終わりが近づいています。↓で機首を上げてください',.8);
+ setHeadingPitch(h,att);
+ S.p.x+=Math.sin(h)*S.spd*dt;S.p.z+=-Math.cos(h)*S.spd*dt;
+ S.p.y=(onRunway(S.p.x,S.p.z,26)?RW.y:Math.max(hFn(S.p.x,S.p.z),-.4))+gearH();
+ S.vs=0;S.g=1;
+ S.rpm=lerp(S.rpm,S.eng===2?SP.rpm*.3+S.thr*SP.rpm*.62:0,Math.min(1,dt*2));
+ S.temp=lerp(S.temp,55+S.thr*40,dt*.08);
+ if(S.spd>3&&Math.random()<.5)
+  emit(S.p.clone().setY(S.p.y-gearH()+.3),V(rnd(-2,2),rnd(.5,2),rnd(-2,2)),.7,.5,2.4,0xcbb98a,.35)}
 function physics(dt,inp){
  if(S.crash>0){S.crash-=dt;if(S.crash<=0){const d=demo.on;reset();demo.on=d}return}
- if(S.eng===1){S.crank-=dt;if(S.crank<=0){S.eng=2;S.thr=S.water?0:.7;boom(.55);say(S.water?'エンジン始動！「出力＋」で滑走、約140km/hで操縦桿を引く':'空中再始動！',5);
+ if(S.eng===1){S.crank-=dt;if(S.crank<=0){S.eng=2;S.thr=S.water?0:.7;boom(.55);say(S.water?'エンジン始動！「出力＋」で滑走、約140km/hで操縦桿を引く':S.ground?`エンジン始動！「出力＋」で滑走、約${Math.round(rotateSpd()*3.6)}km/hで↓（機首上げ）`:'エンジン始動！',5);
    const v=fwd().multiplyScalar(-4);for(let i=0;i<50;i++){const k=i%2?1:-1;emit(V(k*.45,1.65,rnd(-1.7,-.6)).applyQuaternion(S.q).add(S.p),v.clone().add(V(k*rnd(.5,3),rnd(0,2.5),rnd(-1,1))),rnd(1,2.5),.2,rnd(1.2,2.8),0x55504c,.55)}}}
  if(inp.thu)S.thr=Math.min(1,S.thr+dt*.55);if(inp.thd)S.thr=Math.max(0,S.thr-dt*.55);
  if(inp.thr!==undefined)S.thr=inp.thr;
  if(S.eng!==2)S.thr=0;
+ updGear(dt);
+ if(S.ground){S.p_=lerp(S.p_,inp.p,Math.min(1,dt*6));S.r=lerp(S.r,inp.r,Math.min(1,dt*7));S.y=lerp(S.y,inp.y,Math.min(1,dt*5));groundPhysics(dt,inp);return}
  S.p_=lerp(S.p_,inp.p,Math.min(1,dt*6));S.r=lerp(S.r,inp.r,Math.min(1,dt*7));S.y=lerp(S.y,inp.y,Math.min(1,dt*5));
  const auth=clamp((S.spd-8)/40,0,1);
- const q=new T.Quaternion().setFromEuler(new T.Euler(S.p_*1.25*auth*dt,-S.y*.6*auth*dt,-S.r*2.6*auth*dt,'XYZ'));S.q.multiply(q);
+ const SP=curAC.spec;const q=new T.Quaternion().setFromEuler(new T.Euler(S.p_*SP.pitch*auth*dt,-S.y*.6*auth*dt,-S.r*SP.roll*auth*dt,'XYZ'));S.q.multiply(q);
  let f=fwd(),u=up();
  /* coordinated turn from bank + slight stability */
  const bank=Math.atan2(right().y,u.y);if(!S.water&&u.y>0)S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),clamp(Math.sin(bank),-.95,.95)*9.8/Math.max(S.spd,30)*.9*dt));
  /* 水平アシスト：手を離すと翼と機首が水平に戻る */
- if(assist&&!demo.on&&!S.water&&Math.abs(inp.p)<.08&&Math.abs(inp.r)<.08&&S.spd>31){const e=new T.Euler().setFromQuaternion(S.q,'YXZ');e.z-=e.z*Math.min(1,dt*1.8);e.x-=e.x*Math.min(1,dt*.8);S.q.setFromEuler(e)}
+ if(assist&&!demo.on&&!S.water&&Math.abs(inp.p)<.08&&Math.abs(inp.r)<.08&&S.spd>SP.stall){const e=new T.Euler().setFromQuaternion(S.q,'YXZ');const nearRw=cfg.a>0&&Math.hypot(S.p.x-RW.x,S.p.z-RW.z)<1100&&S.p.y<RW.y+130;e.z-=e.z*Math.min(1,dt*1.8);e.x-=e.x*Math.min(1,dt*(nearRw?.22:.8));S.q.setFromEuler(e)}
  /* 水上の舵：低速でも向きを変えられる */
  if(S.water){const si=clamp(S.y+S.r,-1,1);S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),-si*.75*clamp(S.spd/6,0,1)*dt))}
  /* 着水補助：水面の近くでは降下角を自動で浅くする */
- if(assist&&!demo.on&&!S.water&&S.p.y<14&&inp.p>-.3&&up().y>.85&&hFn(S.p.x,S.p.z)<0){const e=new T.Euler().setFromQuaternion(S.q,'YXZ'),lim=-.025-.006*S.p.y;if(e.x<lim){e.x=lerp(e.x,lim,Math.min(1,dt*4));e.z*=1-Math.min(1,dt*3);S.q.setFromEuler(e)}}
+ if(assist&&!demo.on&&cfg.a===0&&!S.water&&S.p.y<14&&inp.p>-.3&&up().y>.85&&hFn(S.p.x,S.p.z)<0){const e=new T.Euler().setFromQuaternion(S.q,'YXZ'),lim=-.025-.006*S.p.y;if(e.x<lim){e.x=lerp(e.x,lim,Math.min(1,dt*4));e.z*=1-Math.min(1,dt*3);S.q.setFromEuler(e)}}
  /* stall: nose drops */
- if(S.spd<31&&!S.water){const k=(31-S.spd)/31;f=fwd();const ax=V().crossVectors(f,V(0,-1,0));if(ax.lengthSq()>1e-4)S.q.premultiply(new T.Quaternion().setFromAxisAngle(ax.normalize(),k*1.4*dt));if(!demo.on&&msgT<=0)say('失速！出力を上げて機首を下げる',.3)}
+ if(S.spd<SP.stall&&!S.water){const k=(SP.stall-S.spd)/SP.stall;f=fwd();const ax=V().crossVectors(f,V(0,-1,0));if(ax.lengthSq()>1e-4)S.q.premultiply(new T.Quaternion().setFromAxisAngle(ax.normalize(),k*1.4*dt));if(!demo.on&&msgT<=0)say('失速！出力を上げて機首を下げる',.3)}
  S.q.normalize();f=fwd();
- S.spd+=(S.thr*15.5-S.spd*S.spd*.00185-9.8*f.y*.9-Math.abs(S.p_)*auth*1.5)*dt;
+ S.spd+=(S.thr*SP.thrust-S.spd*S.spd*(SP.thrust/(SP.vmax*SP.vmax))-9.8*f.y*.9-Math.abs(S.p_)*auth*1.5)*dt;
  if(S.water)S.spd-=(1.5+S.spd*.04)*dt;
- S.spd=clamp(S.spd,0,120);
- const vel=f.clone().multiplyScalar(S.spd);if(!S.water)vel.y-=clamp((34-S.spd)*.7,0,20);
+ S.spd=clamp(S.spd,0,SP.vmax*1.18);
+ const vel=f.clone().multiplyScalar(S.spd);if(!S.water)vel.y-=clamp((SP.stall+3-S.spd)*.7,0,20);
  const oy=S.p.y;S.p.addScaledVector(vel,dt);S.vs=(S.p.y-oy)/Math.max(dt,1e-4);
  S.g=lerp(S.g,up().y+(-S.p_)*0+S.p_*auth*1.25*S.spd/9.8*.8,Math.min(1,dt*4));
- S.rpm=lerp(S.rpm,S.eng===2?700+S.thr*1400+S.spd*3:S.eng===1?150+Math.sin(S.crank*22)*60:0,Math.min(1,dt*(S.eng===2?2:6)));S.temp=lerp(S.temp,55+S.thr*40-S.spd*.1,dt*.08);
+ S.rpm=lerp(S.rpm,S.eng===2?SP.rpm*.3+S.thr*SP.rpm*.62+S.spd*2:S.eng===1?150+Math.sin(S.crank*22)*60:0,Math.min(1,dt*(S.eng===2?2:6)));S.temp=lerp(S.temp,55+S.thr*40-S.spd*.1,dt*.08);
  /* boundaries */
  if(Math.hypot(S.p.x,S.p.z)>4600){const a=V(-S.p.x,0,-S.p.z).normalize(),ff=fwd();const sgn=Math.sign(ff.z*a.x-ff.x*a.z)||1;S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),sgn*.5*dt));say('飛行区域の端です。引き返します',.3)}
  if(S.p.y>1800){S.p.y=1800}
- const gh=hFn(S.p.x,S.p.z);
- if(gh>-.5&&S.p.y<gh+1)return crash(false);
+ const gh=hFn(S.p.x,S.p.z),rw=onRunway(S.p.x,S.p.z,0),surfY=rw?RW.y:gh;
+ if(cfg.a>0&&surfY>-.5&&S.p.y<=surfY+gearH()&&S.vs<2){
+  const h=headingOf(),align=Math.min(Math.abs(Math.atan2(Math.sin(h),Math.cos(h))),
+   Math.abs(Math.atan2(Math.sin(h-Math.PI),Math.cos(h-Math.PI))));
+  const gearDown=curAC.spec.fixedGear||S.gear>.92;
+  if(S.vs<-7.5&&S.spd>curAC.spec.stall*1.05){
+   S.p.y=surfY+gearH()+1.4;setHeadingPitch(h,.09);S.spd*=.93;
+   say('強く接地して跳ねました。速度を落として、もう一度ゆっくり降下してください',3);boom(.5)}
+  else{
+   S.ground=true;S.water=false;
+   S.p.y=surfY+(gearDown?gearH():gearH()*.45);
+   setHeadingPitch(h,curAC.spec.taildragger?.08:0);
+   S.thr=Math.min(S.thr,.22);
+   if(!gearDown){say('胴体着陸しました。次は着陸前にGキーで脚を出してください。「R 復帰」でやり直せます',5);S.score=Math.max(0,S.score-100)}
+   else if(!rw)say('滑走路の外に着陸しました。ゆっくり滑走路へ戻るか「R 復帰」してください',4)
+   else if(align>.35)say('滑走路に対して斜めに着陸しました。Q・Eと←→で向きを直してください',4)
+   else if(S.spd>landSpd()*1.3)say('着陸成功（速め）。Bキーでブレーキをかけてください',4)
+   else if(S.vs<-5)say('着陸成功（少し強めの接地でした）',3.5)
+   else{say('着陸成功！見事な接地です',3.5);S.score+=300}
+   for(let i=0;i<36;i++)emit(S.p.clone().setY(surfY+.3),V(rnd(-7,7),rnd(.5,5),rnd(-7,7)),rnd(.5,1.1),.6,3,gearDown?0xd8c8a8:0xffa040,.75);
+   boom(.35)}
+  return}
+ if(cfg.a===0&&gh>-.5&&S.p.y<gh+1)return crash(false);
  if(S.p.y<=.75){
-  if(!S.water){if(S.vs<-9||up().y<.93||fwd().y<-.16)return crash(true);S.water=true;say(S.vs>-3?'着水成功！見事な接水です':'着水成功（少し強め）',3);for(let i=0;i<40;i++)emit(S.p.clone().setY(.3),V(rnd(-9,9),rnd(1,9),rnd(-9,9)),rnd(.6,1.3),.8,4,0xffffff,.8)}
+  if(cfg.a>0&&!S.water){S.water=true;S.thr=Math.min(S.thr,.2);
+   say('水上に降りました。車輪のある機体は滑走路へ着陸してください。「R 復帰」で滑走路へ戻れます',5);
+   for(let i=0;i<44;i++)emit(S.p.clone().setY(.3),V(rnd(-9,9),rnd(1,9),rnd(-9,9)),rnd(.6,1.3),.8,4,0xffffff,.8)}
+  else if(!S.water){if(S.vs<-9||up().y<.93||fwd().y<-.16)return crash(true);S.water=true;say(S.vs>-3?'着水成功！見事な接水です':'着水成功（少し強め）',3);for(let i=0;i<40;i++)emit(S.p.clone().setY(.3),V(rnd(-9,9),rnd(1,9),rnd(-9,9)),rnd(.6,1.3),.8,4,0xffffff,.8)}
   S.p.y=.75;f=fwd();if(!(S.spd>36&&f.y>.03)){const e=new T.Euler().setFromQuaternion(S.q,'YXZ');e.z*=1-Math.min(1,dt*5);e.x=clamp(e.x,0,.25)*(1-Math.min(1,dt*.5));S.q.setFromEuler(e)}
   if(S.spd>3)for(let i=0;i<2;i++)emit(V(rnd(-.7,.7),0,rnd(1,3)).applyQuaternion(S.q).add(S.p).setY(.2),V(rnd(-3,3),rnd(1,S.spd*.15),rnd(-3,3)),.8,.6,3,0xffffff,.7)
  }else if(S.water&&S.p.y>1){S.water=false;say('離水！')}
@@ -319,6 +856,17 @@ function physics(dt,inp){
 }
 function updBullets(dt){for(let i=bullets.length-1;i>=0;i--){const o=bullets[i],a=o.b.position.clone();o.v.y-=9.8*dt;o.b.position.addScaledVector(o.v,dt);o.t-=dt;
   const seg=new T.Line3(a,o.b.position),c=V();let dead=o.t<=0;
+  if(o.enemy){if(S.crash<=0){seg.closestPointToPoint(S.p,true,c);if(c.distanceTo(S.p)<5){combat.php-=7;dead=true;boom(.35);
+     say('被弾！ 自機HP '+Math.max(0,combat.php),1.2);
+     for(let k=0;k<16;k++)emit(S.p,V(rnd(-10,10),rnd(-6,10),rnd(-10,10)),rnd(.4,1),1,4,0xff8020,.9);
+     if(combat.php<=0){combat.php=100;crash(false);say('撃墜されました… 復帰します',3)}}}}
+  else if(cfg.mode==='combat'&&enemy.visible){seg.closestPointToPoint(enemyState.p,true,c);
+   if(c.distanceTo(enemyState.p)<7){combat.hp-=13;dead=true;boom(.45);S.score+=50;
+    for(let k=0;k<26;k++)emit(enemyState.p,V(rnd(-16,16),rnd(-12,16),rnd(-16,16)),rnd(.5,1.2),2,7,k%2?0xff4020:0xffd040,.9);
+    if(combat.hp<=0){S.score+=1000;say(`敵機撃墜！ ウェーブ${combat.wave}クリア`,4);
+     for(let k=0;k<80;k++)emit(enemyState.p,V(rnd(-24,24),rnd(-18,24),rnd(-24,24)),rnd(.8,2),2,12,k%3?0x333333:0xff8020,.95);
+     combat.wave++;combat.hp=100+combat.wave*25;enemyState.spd=Math.min(112,82+combat.wave*5);
+     enemyState.p.set(S.p.x+rnd(-700,700),clamp(S.p.y+rnd(40,160),90,460),S.p.z-750)}}}
   for(const t of targets){if(!t.visible)continue;seg.closestPointToPoint(t.position,true,c);if(c.distanceTo(t.position)<6.5){t.visible=false;S.score+=100;dead=true;boom(.4);for(let k=0;k<30;k++)emit(t.position,V(rnd(-20,20),rnd(-20,20),rnd(-20,20)),rnd(.5,1.2),2,6,k%2?0xff4020:0xffd040,.9);
      setTimeout(()=>t.visible=true,20000);break}}
   const p=o.b.position;if(!dead&&p.y<0){dead=true;emit(p.clone().setY(.3),V(0,9,0),.7,.5,3,0xffffff,.8)}else if(!dead&&p.y<hFn(p.x,p.z)){dead=true;emit(p,V(0,4,0),.6,.5,3,0xa08860,.7)}
@@ -326,9 +874,9 @@ function updBullets(dt){for(let i=bullets.length-1;i>=0;i--){const o=bullets[i],
 let smokeOn=false,smT=0,wt=0;
 function smoke(dt){if(S.crash>0||S.eng!==2)return;smT+=dt;const vel=fwd().multiplyScalar(S.spd*.15);
  const every=cfg.q==='light'?.09:.035;
- while(smT>every){smT-=every;for(const s of[-1,1]){const p=V(s*.4,1.68,rnd(-1.6,-.5)).applyQuaternion(S.q).add(S.p);
+ while(smT>every){smT-=every;for(const s of[-1,1]){const ex=curAC.exhaust;const p=V(s*Math.abs(ex[0]),ex[1],ex[2]+rnd(-.4,.4)).applyQuaternion(S.q).add(S.p);
      emit(p,vel.clone().add(V(rnd(-.6,.6),rnd(-.3,.8),rnd(-.6,.6))),.25+S.thr*.55,.14,.6+S.thr*1.5,0x55504c,.2+S.thr*.3)}
-   if(smokeOn){emit(V(0,.3,4.3).applyQuaternion(S.q).add(S.p),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),7,1.2,12,0xfaf6ee,.75)}}}
+   if(smokeOn){emit(V(...curAC.tail).applyQuaternion(S.q).add(S.p),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),7,1.2,12,0xfaf6ee,.75)}}}
 
 /* ===== wingtip vapor =====
    翼端渦の中心は気圧と温度が下がり、湿った空気中の水蒸気が凝結する。
@@ -350,9 +898,9 @@ function updVapor(dt){vClock+=dt;
  const humid=HUMID[cfg.l]*AIR[cfg.h][1]*clamp(1.15-S.p.y/2500,.5,1.1);
  /* 凝結が始まるG: ふつうの湿度で約3G、多湿で約2G、乾燥で約5G */
  const need=3.1/(humid*humid);
- const target=(S.crash>0||S.water)?0:clamp((Math.abs(S.g)-need)/1.8,0,1)*clamp((S.spd-33)/22,0,1);
+ const target=(S.crash>0||S.water)?0:clamp((Math.abs(S.g)-need)/1.8,0,1)*clamp((S.spd-curAC.spec.stall)/22,0,1);
  vap=lerp(vap,target,Math.min(1,dt*(target>vap?9:5)));
- for(const t of trails){const tip=V(t.s*4.86,.61,-.35).applyQuaternion(S.q).add(S.p);
+ for(const t of trails){const tip=V(t.s*Math.abs(curAC.tip[0]),curAC.tip[1],curAC.tip[2]).applyQuaternion(S.q).add(S.p);
   t.pts.unshift({p:tip,t:vClock,a:S.crash>0?0:vap});
   while(t.pts.length>VN||(t.pts.length&&vClock-t.pts[t.pts.length-1].t>VLIFE))t.pts.pop();
   const n=t.pts.length;
@@ -374,6 +922,9 @@ function steer(dir,alt){const f=fwd(),u=up(),r=right();const hd=Math.atan2(f.x,-
 function ahead(){const f=fwd();let m=0;for(let t=1;t<=4;t++){const p=S.p.clone().addScaledVector(f,t*S.spd*1.1);m=Math.max(m,hFn(p.x,p.z))}return m}
 function autopilot(dt){
  if(S.eng!==2){if(S.eng===0)engineKey();return{p:0,r:0,y:0}}
+ if(S.ground){demo.step=null;demo.t=0;
+  const dx=RW.x-S.p.x,h=headingOf();
+  return{p:S.spd>rotateSpd()*.98?.7:0,r:clamp(dx*.02,-.5,.5),y:clamp(dx*.03,-.6,.6),thr:1}}
  if(S.water){demo.step=null;demo.t=0;return{p:S.spd>39?.45:0,r:0,y:0,thr:1}}
  const u=up(),f=fwd();demo.t+=dt;
  const danger=ahead()>S.p.y-30||S.p.y<12;
@@ -414,9 +965,9 @@ function camera(dt){
  const narrow=cam.aspect<1?1.5:1;
  const put=(off,tgt,q)=>{cam.position.copy(off).applyQuaternion(q).add(S.p);cam.up.set(0,1,0).applyQuaternion(q);cam.lookAt(tgt.clone().applyQuaternion(q).add(S.p))};
  if(m===0){const q=smoothQ;put(V(0,3,13*narrow).applyQuaternion(rot),V(0,.8,-2),q)}
- else if(m===1){cam.position.set(.27,1.04,.85).applyQuaternion(S.q).add(S.p);cam.quaternion.copy(S.q).multiply(rot)}
- else if(m===7){cam.position.set(0,.75,-3.1).applyQuaternion(S.q).add(S.p);cam.quaternion.copy(S.q).multiply(rot)}
- else if(m===2){put(V(4.6,1.7,1.6),V(-.5,.7,-1),S.q)}
+ else if(m===1){cam.position.set(...curAC.eye).applyQuaternion(S.q).add(S.p);cam.quaternion.copy(S.q).multiply(rot)}
+ else if(m===7){cam.position.set(0,curAC.eye[1]-.25,curAC.muz[0].z+1.2).applyQuaternion(S.q).add(S.p);cam.quaternion.copy(S.q).multiply(rot)}
+ else if(m===2){put(V(Math.abs(curAC.tip[0])*.92,1.7,1.6),V(-.5,.7,-1),S.q)}
  else if(m===3){put(V(2*narrow,1.4,-10*narrow).applyQuaternion(rot),V(0,.7,0),smoothQ)}
  else if(m===4){put(V(13*narrow,.8,0).applyQuaternion(rot),V(0,.6,0),smoothQ)}
  else{fixT-=dt;if(fixT<=0||fixedCam.distanceTo(S.p)>420){fixT=8;fixedCam.copy(S.p).addScaledVector(fwd(),140).add(V(rnd(-60,60),rnd(-10,20),rnd(-60,60)));fixedCam.y=Math.max(fixedCam.y,hFn(fixedCam.x,fixedCam.z)+6,4)}
@@ -436,6 +987,11 @@ function gauge(x,y,r,label,val,min,max,unit,red){
  px.strokeStyle='#efe6cc';px.fillStyle='#efe6cc';px.textAlign='center';px.textBaseline='middle';px.font=`${r*.18}px serif`;
  for(let i=0;i<=20;i++){const a=A(min+(max-min)*i/20),c=Math.cos(a),s=Math.sin(a),big=i%4===0;px.lineWidth=big?1.6:.7;px.beginPath();px.moveTo(c*r*(big?.7:.77),s*r*(big?.7:.77));px.lineTo(c*r*.85,s*r*.85);px.stroke();if(big)px.fillText(Math.round(min+(max-min)*i/20),c*r*.54,s*r*.54)}
  px.fillText(label,0,r*.4);px.font=`${r*.15}px serif`;px.fillText(unit,0,r*.62);
+ /* bezel screws + glass highlight */
+ px.fillStyle='#e8cf8f';for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;px.beginPath();px.arc(Math.cos(a)*r*.945,Math.sin(a)*r*.945,r*.032,0,7);px.fill()}
+ px.save();px.beginPath();px.arc(0,0,r*.89,0,7);px.clip();
+ const hg=px.createLinearGradient(-r,-r,r*.4,r*.4);hg.addColorStop(0,'rgba(255,255,255,.20)');hg.addColorStop(.45,'rgba(255,255,255,.03)');hg.addColorStop(1,'rgba(255,255,255,0)');
+ px.fillStyle=hg;px.fillRect(-r,-r,r*2,r*2);px.restore();
  needle(A(val),r*.76,'#ffb347');px.restore();
 }
 function needle(a,l,c){px.save();px.rotate(a);px.fillStyle=c;px.beginPath();px.moveTo(l,0);px.lineTo(0,3);px.lineTo(-l*.18,0);px.lineTo(0,-3);px.fill();px.restore();px.fillStyle='#c9a86a';px.beginPath();px.arc(0,0,4,0,7);px.fill()}
@@ -454,9 +1010,22 @@ function drawPanel(){
  const tall=innerWidth<innerHeight;
  const g=px.createLinearGradient(0,0,0,ph);g.addColorStop(0,'#7b4a25');g.addColorStop(1,'#35190a');
  px.globalAlpha=cock?1:.86;px.fillStyle=g;px.beginPath();px.moveTo(0,ph);px.lineTo(0,ph*.3);px.quadraticCurveTo(pw/2,-ph*.16,pw,ph*.3);px.lineTo(pw,ph);px.fill();px.strokeStyle='#c9a86a';px.lineWidth=3;px.stroke();px.globalAlpha=1;
- const G=[r=>x=>y=>gauge(x,y,r,'速度',S.spd*3.6,0,400,'km/h',340),r=>x=>y=>horizon(x,y,r),r=>x=>y=>gauge(x,y,r,'高度',S.p.y,0,1500,'m'),
-  r=>x=>y=>gauge(x,y,r,'回転数',S.rpm/100,0,25,'×100rpm',22),r=>x=>y=>compass(x,y,r),r=>x=>y=>gauge(x,y,r,'昇降',S.vs,-40,40,'m/s'),
-  r=>x=>y=>gauge(x,y,r,'水温',S.temp,0,120,'℃',100),r=>x=>y=>gauge(x,y,r,'荷重',S.g,-3,7,'G',5),r=>x=>y=>gauge(x,y,r,'出力',S.thr*100,0,100,'%'),r=>x=>y=>gauge(x,y,r,'油圧',S.rpm/400*(.95+.05*Math.min(1,S.g+1)),0,8,'kg/cm²')];
+ const SP=curAC.spec;
+ const G=[r=>x=>y=>gauge(x,y,r,'速度',S.spd*3.6,0,SP.spdMax,'km/h',SP.spdRed),r=>x=>y=>horizon(x,y,r),r=>x=>y=>gauge(x,y,r,'高度',S.p.y,0,1500,'m'),
+  r=>x=>y=>gauge(x,y,r,'回転数',S.rpm/100,0,Math.ceil(SP.rpm/100),'×100rpm',SP.rpm/100*.94),r=>x=>y=>compass(x,y,r),r=>x=>y=>gauge(x,y,r,'昇降',S.vs,-40,40,'m/s'),
+  r=>x=>y=>gauge(x,y,r,SP.temp,S.temp,0,SP.tempMax,'℃',SP.tempMax*.86),r=>x=>y=>gauge(x,y,r,'荷重',S.g,-3,7,'G',5),
+  r=>x=>y=>gauge(x,y,r,SP.boost,SP.boost==='出力'?S.thr*100:20+S.thr*105,0,SP.boost==='出力'?100:140,SP.boost==='出力'?'%':'mmHg',SP.boost==='出力'?undefined:125),
+  r=>x=>y=>gauge(x,y,r,'油圧',S.rpm/(SP.rpm/6)*(.95+.05*Math.min(1,S.g+1)),0,8,'kg/cm²')];
+ /* name plate */
+ px.fillStyle='rgba(20,14,8,.85)';px.fillRect(pw/2-86,ph*.085,172,20);
+ px.strokeStyle='#c9a86a';px.lineWidth=1;px.strokeRect(pw/2-86,ph*.085,172,20);
+ px.fillStyle='#f0dcb0';px.textAlign='center';px.textBaseline='middle';px.font='12px serif';
+ px.fillText(curAC.name+'　'+(cfg.mode==='race'?'エアレース':cfg.mode==='combat'?'戦闘モード':'自由飛行'),pw/2,ph*.085+10);
+ if(cfg.a>0){const gy=ph*.085+10,gx=pw/2+122;
+  px.fillStyle='#f0dcb0';px.font='11px serif';px.textAlign='left';px.fillText('脚',gx-16,gy);
+  for(let i=0;i<3;i++){px.beginPath();px.arc(gx+i*17,gy,6,0,7);
+   px.fillStyle=curAC.spec.fixedGear||S.gear>.92?'#39d353':S.gear<.08?'#5a2018':'#f0b400';px.fill();
+   px.strokeStyle='#c9a86a';px.lineWidth=1;px.stroke()}}
  const cols=5,cw=pw/cols,rh=ph*.76/2,r=Math.min(cw*.47,rh*.49);
  G.forEach((f,i)=>f(r)(cw*(i%cols+.5))(ph*.23+rh*(Math.floor(i/cols)+.5)));
 }
@@ -487,7 +1056,7 @@ const toggleSmoke=()=>{smokeOn=!smokeOn;$('bSmoke').classList.toggle('on',smokeO
 const togglePause=()=>{paused=!paused;$('bPause').classList.toggle('on',paused)};
 const manualReset=()=>{reset();say('復帰しました',1.5)};
 addEventListener('keydown',e=>{if(!running)return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();keys[e.code]=1;if(e.repeat)return;
- if(e.code==='KeyC')nextCam();if(e.code==='KeyM')setDemo(!demo.on);if(e.code==='KeyV')toggleSmoke();if(e.code==='KeyP')togglePause();if(e.code==='KeyR')manualReset();if(e.code==='KeyI')engineKey();if(e.code==='Escape')openMenu()});
+ if(e.code==='KeyC')nextCam();if(e.code==='KeyM')setDemo(!demo.on);if(e.code==='KeyV')toggleSmoke();if(e.code==='KeyP')togglePause();if(e.code==='KeyR')manualReset();if(e.code==='KeyI')engineKey();if(e.code==='KeyG')gearKey();if(e.code==='Escape')openMenu()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const gl=$('gl');gl.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};gl.setPointerCapture(e.pointerId)});
 gl.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;look.x-=(e.clientX-drag.x)*.006;look.y=clamp(look.y-(e.clientY-drag.y)*.005,-1.4,1.4);drag.x=e.clientX;drag.y=e.clientY});
@@ -496,25 +1065,29 @@ const st=$('stick');let sid=null;
 function stm(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x*(.4+.6*Math.abs(x));stick.y=y*(.4+.6*Math.abs(y));$('knob').style.transform=`translate(${x*r.width*.33}px,${y*r.width*.33}px)`}
 st.addEventListener('pointerdown',e=>{sid=e.pointerId;st.setPointerCapture(sid);stm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===sid)stm(e)});
 const stEnd=()=>{sid=null;stick.x=stick.y=0;$('knob').style.transform=''};st.addEventListener('pointerup',stEnd);st.addEventListener('pointercancel',stEnd);
-document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);if(k==='reset')manualReset();else if(k==='smoke')toggleSmoke();else if(k==='eng')engineKey();else if(k==='assist'){assist=!assist;b.classList.toggle('on',assist);say('水平アシスト：'+(assist?'入':'切'),1.5)}else tk[k]=1});
+document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);if(k==='reset')manualReset();else if(k==='smoke')toggleSmoke();else if(k==='eng')engineKey();else if(k==='gear')gearKey();else if(k==='assist'){assist=!assist;b.classList.toggle('on',assist);say('水平アシスト：'+(assist?'入':'切'),1.5)}else tk[k]=1});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>tk[k]=0));b.addEventListener('contextmenu',e=>e.preventDefault())});
 function input(){const k=c=>keys[c]?1:0;
  const i={p:k('ArrowDown')+k('KeyS')-k('ArrowUp')-k('KeyW')+stick.y,r:k('ArrowRight')+k('KeyD')-k('ArrowLeft')-k('KeyA')+stick.x,y:k('KeyE')-k('KeyQ')+(tk.yr?1:0)-(tk.yl?1:0),
-  thu:k('ShiftLeft')||k('ShiftRight')||tk.thu,thd:k('KeyZ')||tk.thd,fire:k('Space')||tk.fire};
+  thu:k('ShiftLeft')||k('ShiftRight')||tk.thu,thd:k('KeyZ')||tk.thd,brake:k('KeyB')||tk.brake,fire:k('Space')||tk.fire};
  const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(g=>g);
  if(gp){const dz=v=>Math.abs(v||0)<.12?0:v,b=n=>gp.buttons[n]&&gp.buttons[n].pressed;i.r+=dz(gp.axes[0]);i.p+=dz(gp.axes[1]);i.y+=(b(5)?1:0)-(b(4)?1:0);i.fire=i.fire||b(0);i.thu=i.thu||b(7);i.thd=i.thd||b(6);look.x-=dz(gp.axes[2])*.03;look.y=clamp(look.y-dz(gp.axes[3])*.02,-1.4,1.4);
-  const edge=(n,f)=>{if(b(n)&&!padPrev[n])f();padPrev[n]=b(n)};edge(3,nextCam);edge(9,togglePause);edge(2,()=>setDemo(!demo.on));edge(1,toggleSmoke);edge(8,engineKey)}
+  const edge=(n,f)=>{if(b(n)&&!padPrev[n])f();padPrev[n]=b(n)};edge(3,nextCam);edge(9,togglePause);edge(2,()=>setDemo(!demo.on));edge(1,toggleSmoke);edge(8,engineKey);edge(12,gearKey)}
  i.p=clamp(i.p,-1,1);i.r=clamp(i.r,-1,1);return i}
 function chips(id,list,cur,fn,color){const el=$(id);el.innerHTML='';list.forEach(([k,n,c])=>{const b=document.createElement('button');if(color){b.className='sw';b.style.background='#'+c.toString(16).padStart(6,'0');b.title=n;b.setAttribute('aria-label',n)}else b.textContent=n;if(k===cur)b.classList.add('on');b.onclick=()=>{fn(k);save();menuUI()};el.appendChild(b)})}
-function menuUI(){chips('mQ',Object.entries(QUAL).map(([k,v])=>[k,v.n]),cfg.q,k=>{cfg.q=k;buildWorld()});
+function menuUI(){chips('mA',AC.map((a,i)=>[i,a.name]),cfg.a,k=>{selectAircraft(k);if(k>0&&cfg.s==='water')cfg.s='runway';if(k===0&&cfg.s==='runway')cfg.s='water';reset()});
+ chips('mMode',[['free','自由飛行'],['race','エアレース'],['combat','敵機との戦闘']],cfg.mode,k=>{cfg.mode=k;reset()});
+ chips('mQ',Object.entries(QUAL).map(([k,v])=>[k,v.n]),cfg.q,k=>{cfg.q=k;buildWorld()});
  chips('mL',Object.entries(LOC).map(([k,v])=>[k,v.n]),cfg.l,k=>{cfg.l=k;buildWorld();reset()});
- chips('mS',[['water','水上（エンジン始動から）'],['air','空中から']],cfg.s,k=>{cfg.s=k;reset()});
+ chips('mS',cfg.a?[['runway','滑走路（エンジン始動から）'],['air','空中から']]:[['water','水上（エンジン始動から）'],['air','空中から']],cfg.s,k=>{cfg.s=k;reset()});
  chips('mH',Object.entries(AIR).map(([k,v])=>[k,v[0]]),cfg.h,k=>{cfg.h=k});
  chips('mC',COLORS.map((c,i)=>[i,c[0],c[1]]),cfg.c,k=>{cfg.c=k;setColor(k)},true)}
 function openMenu(){running=false;for(const k in keys)keys[k]=0;$('menu').classList.remove('hide');$('top').classList.add('hide');$('touch').style.display='none';$('score').textContent=$('msg').textContent='';$('start').textContent='操縦を再開';resize()}
-function start(d){initAudio();running=true;paused=false;$('bPause').classList.remove('on');$('menu').classList.add('hide');$('top').classList.remove('hide');$('touch').style.display=isTouch?'block':'none';if(d){camI=6;cineT=5;cineI=0}else if(camI===6)camI=0;setDemo(d);resize()}
+function start(d){initAudio();
+ if(S.ground)say(`滑走路から離陸：Iキー／「エンジン始動」→Shiftで全開→約${Math.round(rotateSpd()*3.6)}km/hで↓`,6);
+ else if(S.water)say('水上から離陸：Iキー／「エンジン始動」→Shiftで全開→約140km/hで↓',6);if(cfg.mode==='race')say('エアレース：ゲートを順番にくぐって3ラップ！',4);if(cfg.mode==='combat')say('戦闘モード：敵機を撃墜せよ！',4);running=true;paused=false;$('bPause').classList.remove('on');$('menu').classList.add('hide');$('top').classList.remove('hide');$('touch').style.display=isTouch?'block':'none';if(d){camI=6;cineT=5;cineI=0}else if(camI===6)camI=0;setDemo(d);resize()}
 $('start').onclick=()=>start(false);$('demo').onclick=()=>start(true);
-$('bCam').onclick=nextCam;$('bEng').onclick=engineKey;$('bDemo').onclick=()=>setDemo(!demo.on);$('bSmoke').onclick=toggleSmoke;$('bPause').onclick=togglePause;$('bMenu').onclick=openMenu;
+$('bCam').onclick=nextCam;$('bEng').onclick=engineKey;$('bGear').onclick=gearKey;$('bDemo').onclick=()=>setDemo(!demo.on);$('bSmoke').onclick=toggleSmoke;$('bPause').onclick=togglePause;$('bMenu').onclick=openMenu;
 $('bPanel').onclick=()=>{showPanel=!showPanel;resize()};$('bSnd').onclick=()=>{sndOn=!sndOn;$('bSnd').textContent=sndOn?'音':'消音'};
 document.querySelectorAll('#top button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){isTouch=true;if(running){$('touch').style.display='block';resize()}}},true);
@@ -526,10 +1099,16 @@ function reticle(){const e=$('ret'),m=camI===6?cineI:camI;if(!running||S.crash>0
 function step(dt){
  if(running&&!paused){
   let inp=input();
-  if(demo.on){if(Math.abs(inp.p)>.5||Math.abs(inp.r)>.5){setDemo(false)}else{inp=autopilot(dt)}}
-  physics(dt,inp);if(S.crash<=0)smoke(dt);updVapor(dt);updBullets(dt);updParts(dt);wt+=dt;msgT-=dt;if(msgT<=0)$('msg').textContent='';
+  if(demo.on){if(Math.abs(inp.p)>.5||Math.abs(inp.r)>.5){setDemo(false)}
+   else if(cfg.mode==='race'&&S.eng===2&&!S.water){const g=GATES[race.gate];inp=steer(g.c.clone().sub(S.p),g.c.y);inp.thr=1;demo.t+=dt}
+   else if(cfg.mode==='combat'&&S.eng===2&&!S.water){const d=enemyState.p.clone().sub(S.p),l=d.length();
+     inp=steer(d,enemyState.p.y);inp.thr=.92;const loc=d.clone().normalize().applyQuaternion(S.q.clone().invert());
+     if(loc.z<-.96){inp.p=clamp(loc.y*6,-1,1);inp.y=clamp(loc.x*7,-1,1);inp.r*=.3}
+     inp.fire=loc.z<-.995&&l<750;demo.t+=dt}
+   else{inp=autopilot(dt)}}
+  physics(dt,inp);if(S.crash<=0)smoke(dt);updVapor(dt);updBullets(dt);updParts(dt);updRace(dt);updCombat(dt);wt+=dt;msgT-=dt;if(msgT<=0)$('msg').textContent='';
   blades.rotation.z+=dt*(S.eng===2?8+S.rpm*.04:S.rpm*.03);disc.material.opacity=S.eng===2?.04+S.thr*.12:0;
-  ail[0].rotation.x=S.r*.38;ail[1].rotation.x=-S.r*.38;elev.forEach(e=>e.rotation.x=-S.p_*.42);rudder.rotation.y=S.y*.42;
+  ail.forEach((a,i)=>a.rotation.x=(i?-1:1)*S.r*.38);elev.forEach(e=>e.rotation.x=-S.p_*.42);rudder.rotation.y=S.y*.42;if(curAC.rudders)curAC.rudders.forEach(r=>r.rotation.y=S.y*.42);
   for(const t of targets)t.position.y+=Math.sin(wt*1.3+t.position.x)*dt*.7;
  }
  plane.position.copy(S.p);plane.quaternion.copy(S.q);plane.visible=!(S.crash>0);if(S.water&&S.spd<15){plane.position.y+=Math.sin(wt*1.8)*.035;plane.rotateZ(Math.sin(wt*1.3)*.012)}
@@ -537,10 +1116,10 @@ function step(dt){
  if(running)camera(dt);else{orbit+=dt*.22;pilot.visible=true;const d=cam.aspect<1?19:12;cam.fov=55;cam.up.set(0,1,0);cam.position.set(Math.sin(orbit+2.4)*d,3.2,Math.cos(orbit+2.4)*d).add(S.p);cam.lookAt(S.p.x,S.p.y+.6,S.p.z);cam.updateProjectionMatrix()}
  reticle();sky.position.copy(cam.position);waterU.eye.value.copy(cam.position);waterU.time.value=wt;
  sun.position.copy(S.p).addScaledVector(sun.userData.d,40);sun.target.position.copy(S.p);
- if(running)$('score').innerHTML=`得点 ${S.score}<br>弾数 ${S.ammo}<br>${S.g.toFixed(1)} G${vap>.15?'　ヴェイパー':''}<br>${['エンジン停止','セル回転中','エンジン運転'][S.eng]}${S.water?'／水上':''}<br>${!S.water&&S.p.y<60&&S.vs<-.5&&hFn(S.p.x,S.p.z)<0?`着水：${S.spd*3.6>190?'速すぎ':S.spd*3.6<120?'遅すぎ':'適速'} ${(S.spd*3.6).toFixed(0)}km/h 降下${(-S.vs).toFixed(1)}m/s<br>`:''}${CAMS[camI]}${demo.on?'／デモ':''}${paused?'／停止中':''}`;
+ if(running){$('bGear').textContent=cfg.a===0?'脚なし':curAC.spec.fixedGear?'固定脚':S.gearTarget?'脚を上げる':'脚を出す';$('score').innerHTML=`${curAC.name}<br>${modeHud()}得点 ${S.score}<br>弾数 ${S.ammo}<br>${S.g.toFixed(1)} G${vap>.15?'　ヴェイパー':''}<br>${['エンジン停止','セル回転中','エンジン運転'][S.eng]}${S.water?'／水上':S.ground?'／地上':''}<br>${gearHud()}${cfg.a===0&&!S.water&&S.p.y<60&&S.vs<-.5&&hFn(S.p.x,S.p.z)<0?`着水：${S.spd*3.6>190?'速すぎ':S.spd*3.6<120?'遅すぎ':'適速'} ${(S.spd*3.6).toFixed(0)}km/h 降下${(-S.vs).toFixed(1)}m/s<br>`:''}${CAMS[camI]}${demo.on?'／デモ':''}${paused?'／停止中':''}`}
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;step(dt);updAudio();drawPanel();renderer.render(scene,cam);requestAnimationFrame(frame)}
-setColor(cfg.c);buildWorld();reset();menuUI();resize();requestAnimationFrame(frame);
-window.__sim={get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z)};
+selectAircraft(cfg.a||0);buildWorld();reset();menuUI();resize();requestAnimationFrame(frame);
+window.__sim={get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,selectAircraft,race,combat,enemyState,GATES,get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway};
 </script>
 </body></html>
