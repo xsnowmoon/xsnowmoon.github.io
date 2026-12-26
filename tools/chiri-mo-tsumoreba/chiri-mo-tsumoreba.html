@@ -8,14 +8,32 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#07122e;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+:root{--uiScale:1}
 #snowmoon{position:fixed;right:8px;top:6px;font-size:10px;letter-spacing:.08em;color:#fff;text-decoration:none;z-index:60;text-shadow:0 0 4px #000;opacity:.85}
-#hud{position:fixed;left:10px;top:8px;z-index:20;pointer-events:none;text-shadow:0 2px 6px #000a}
+#hud{position:fixed;left:10px;top:8px;z-index:20;pointer-events:none;text-shadow:0 2px 6px #000a;font-size:calc(16px*var(--uiScale));max-width:68vw}
+#goalText{font-size:calc(14px*var(--uiScale));font-weight:800;background:rgba(90,40,90,.45);border-radius:12px;padding:3px 9px;margin-top:4px;max-width:62vw}
+#scoreText{font-size:calc(15px*var(--uiScale));font-weight:900;color:#ffe98a}
+#radar{position:fixed;left:10px;bottom:34px;z-index:24;width:118px;height:118px;border:3px solid #ffb3d9;border-radius:50%;background:rgba(255,248,252,.72);box-shadow:0 6px 20px rgba(90,40,90,.35);pointer-events:none;display:none}
+body.playing #radar{display:block}
+#navArrow{position:fixed;z-index:25;pointer-events:none;display:none;font-size:34px;color:#ff5aa8;text-shadow:0 0 8px #fff,0 2px 6px #0008;transform:translate(-50%,-50%)}
+#navLabel{position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(255,248,252,.92);color:#8a2a62;border:2px solid #ffb3d9;border-radius:99px;padding:2px 10px;font-weight:900;font-size:13px;transform:translate(-50%,-50%);white-space:nowrap}
+.panel .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px;margin:10px 0;text-align:left}
+.panel .grid button{font-size:13px;padding:9px 7px;border-radius:16px;line-height:1.35}
+.panel .grid button.locked{opacity:.42;filter:grayscale(.7)}
+.panel .grid button.cleared{background:linear-gradient(180deg,#ffe98a,#ffc93a);color:#6a4a00}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 4px;font-weight:800;text-align:left}
+.setrow input[type=range]{width:46%}
+.slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:9px 0;padding:9px;border:2px solid #ffc9dd;border-radius:18px;background:#fff}
+.slotrow .slotinfo{flex:1 1 220px;text-align:left;line-height:1.45}
+#version{font-size:12px;opacity:.75;margin-top:8px}
+body.lefthand #touch{flex-direction:row-reverse}
+@media(max-width:640px){#radar{width:86px;height:86px;bottom:126px}#goalText{max-width:58vw}#hud{max-width:62vw}}
 #stageName{font-size:clamp(19px,3.4vw,32px);font-weight:800}
 #sizeText{font-size:clamp(26px,5vw,48px);font-weight:900;color:#ffe98a;line-height:1.15}
 #subText{font-size:clamp(14px,2.4vw,20px);font-weight:700}
 #barWrap{width:min(340px,52vw);height:14px;border:2px solid #fff9;border-radius:99px;background:#0007;overflow:hidden;margin-top:5px}
 #bar{height:100%;width:0;background:linear-gradient(90deg,#7bd8ff,#ffb3d9,#ffe98a);transition:width .25s}
-#msg{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);z-index:25;font-size:clamp(26px,5vw,48px);font-weight:900;text-align:center;text-shadow:0 3px 0 #0006,0 6px 24px #000;pointer-events:none;opacity:0;transition:opacity .3s;white-space:pre-line;line-height:1.35}
+#msg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:25;font-size:clamp(20px,3.4vw,34px);max-width:92vw;background:rgba(90,40,90,.45);border-radius:24px;padding:10px 22px;font-weight:900;text-align:center;text-shadow:0 3px 0 #0006,0 6px 24px #000;pointer-events:none;opacity:0;transition:opacity .3s;white-space:pre-line;line-height:1.35}
 #topBtns{position:fixed;right:8px;top:24px;z-index:30;display:flex;gap:6px}
 #topBtns button,.panel button{font:inherit;cursor:pointer;border:3px solid #fff;background:linear-gradient(180deg,#ffb3d9,#ff8ac2);color:#fff;border-radius:99px;padding:8px 16px;font-weight:900;box-shadow:0 4px 0 #e86aa8,0 8px 18px rgba(255,138,194,.45);text-shadow:0 1px 3px rgba(160,40,100,.45)}
 #topBtns button{padding:6px 10px;font-size:13px}
@@ -42,7 +60,7 @@ body.playing #touch{display:flex}
 #dragLine{position:fixed;z-index:27;height:11px;border-radius:99px;pointer-events:none;display:none;transform-origin:0 50%;background:linear-gradient(90deg,#ff9ed2,#ffd94d 45%,#35c8d8);box-shadow:0 0 14px rgba(255,190,230,.9),0 0 30px rgba(120,220,255,.65)}.wandSpark{position:fixed;z-index:28;pointer-events:none;display:none;color:#ffe98a;font-size:22px;text-shadow:0 0 8px #fff,0 0 16px #ff9ed2;transform:translate(-50%,-50%);animation:wandTwinkle .9s ease-in-out infinite alternate}@keyframes wandTwinkle{from{opacity:.45;scale:.75}to{opacity:1;scale:1.25}}
 #knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#ffffffcc;box-shadow:0 4px 14px #0009}
 #dashBtn{width:92px;height:92px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ffd0e8,#ff8ac2 70%);color:#fff;font:inherit;font-weight:900;font-size:17px;pointer-events:auto;box-shadow:0 5px 0 #e86aa8,0 10px 24px rgba(255,138,194,.5);text-shadow:0 1px 3px rgba(160,40,100,.5)}
-@media(pointer:fine){#touch{opacity:.55}}
+@media(pointer:fine){#touch{display:none!important}}
 #demoNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:26;display:none;background:rgba(0,0,0,.55);border-radius:99px;padding:7px 18px;font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap}
 #saveNote{position:fixed;left:10px;bottom:8px;z-index:20;font-size:11px;opacity:.85;text-shadow:0 1px 4px #000;pointer-events:none}
 #study{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;max-width:min(620px,92vw);background:rgba(255,248,252,.94);color:#5a3a5e;border:3px solid #ffc9dd;border-radius:18px;padding:8px 18px;text-align:center;pointer-events:none;opacity:0;transition:opacity .45s;box-shadow:0 8px 30px #0006}
@@ -78,14 +96,28 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
  .small button{font-size:13px;padding:6px 12px}
  .howto{font-size:11.5px;line-height:1.55}
 }
+
+@media(max-width:640px){
+ #hud{max-width:94vw;font-size:13px}
+ #hud .big{font-size:24px}
+ #topBtns{top:auto;bottom:150px;right:6px;flex-direction:column;gap:4px}
+ #topBtns button{padding:5px 9px;font-size:12px;border-radius:99px}
+ #radar{width:92px;height:92px;bottom:24px}
+ .panel{padding:12px}
+ .panel h1{font-size:34px}
+ .panel p{font-size:15px;line-height:1.55}
+ button{padding:9px 16px}
+ #fairyFrame{width:104px;height:104px;top:150px}
+}
+#confirmText{white-space:pre-line}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
-<div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="subText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div><div id="barWrap"><div id="bar"></div></div></div>
+<div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="subText"></div><div id="scoreText"></div><div id="goalText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div><div id="barWrap"><div id="bar"></div></div></div><canvas id="radar" width="236" height="236" aria-label="のこりの物のレーダー"></canvas><div id="navArrow">➤</div><div id="navLabel"></div>
 <div id="msg"></div>
-<div id="topBtns"><button id="saveBtn">💾</button><button id="zukanBtn">📖 ずかん</button><button id="soundBtn">♪ ON</button><button id="pauseBtn">⏸</button><button id="titleBtn">⌂</button></div>
+<div id="topBtns"><button id="saveBtn" aria-label="セーブ">💾 セーブ</button><button id="zukanBtn" aria-label="ずかん">📖 ずかん</button><button id="mapBtn2" aria-label="ステージ選択">🗺 ステージ</button><button id="soundBtn" aria-label="音のオンオフ">♪ ON</button><button id="pauseBtn" aria-label="一時停止">⏸ ポーズ</button><button id="titleBtn" aria-label="タイトルへ">⌂ タイトル</button></div>
 <div id="study"><b id="studyName"></b><span id="studyDesc"></span></div>
 <div id="fairyFrame"><span>🧚 ようせいさん</span></div>
 <div id="zukan" class="overlay"><div class="panel"><h1 style="font-size:clamp(26px,6vw,44px)">📖 ずかん</h1>
@@ -96,6 +128,7 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
 <h1 style="font-size:clamp(26px,6vw,44px)">💾 メモリー</h1>
 <p>4つのスロットに保存・読み出しできます。<br>自動セーブは今のスロットに入ります。</p>
 <div id="slotList"></div>
+<div class="row small"><button id="exportBtn">⬇ データ書き出し</button><button id="importBtn">⬆ データ読み込み</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
 <div class="row"><button id="slotClose">とじる</button></div></div></div><div id="demoNote">🎬 デモ中　タップ／キーでタイトルへ</div>
 <div id="title" class="overlay"><div class="panel">
 <div style="font-size:clamp(34px,7vw,58px)">✨ 🧚‍♀️ 🪄 🌍 ✨</div>
@@ -103,16 +136,44 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
 <h2>ころころ ころがして、地球を きれいにしよう！</h2>
 <p>妖精さんが、小さな小さなところから ころがりはじめます。<br>ものが くっついて、どんどん おおきくなります。<br>おうちの中から 街、山、地球、太陽系、星座、銀河まで 大きくなれるかな？</p>
 <div class="row"><button id="startBtn">▶ はじめから</button><button id="continueBtn">↩ つづきから</button><button id="demoBtn">🎬 デモを見る</button></div>
+<div class="row small"><button id="storyBtn">📖 おはなし・あそびかた</button><button id="mapBtn">🗺 ステージ</button><button id="settingsBtn">⚙ せってい</button></div>
 <div class="label">💾 メモリー（4スロット）　タップで読み出し</div>
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">操作：魔法の杖を引っ張った方向へ、ころころ転がります（マウスドラッグも同じ）<br>2本指ピンチ／マウスホイールでズーム　矢印キー／WASD／ゲームパッドでも操作できます<br>引っ張ったまま長押しでダッシュ（Shift・ゲームパッドA・「ダッシュ」ボタンでも加速）　P：一時停止　M：音 ON/OFF<br>自分より 小さいものは くっつきます。大きいものは、もっと 大きくなってから！<br>その景色の物を ぜんぶ くっつけたら、次の景色へ進むよ。<br>原子や分子、血液、動物、世界遺産の名前と説明が出るよ。📖ずかんで見返せるよ。<br>とちゅうでも 自動で セーブされます。</p>
+<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261226.2.0</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261226.2.0</div>
 </div></div>
+
+<div id="storyPanel" class="overlay" style="display:none"><div class="panel">
+<div style="font-size:52px" id="storyEmoji">✨</div><h1 style="font-size:clamp(26px,6vw,44px)" id="storyTitle">おはなし</h1>
+<p id="storyText" style="white-space:pre-line;min-height:8em"></p>
+<div class="row"><button id="storyPrev">◀ もどる</button><button id="storyNext">つぎへ ▶</button><button id="storyClose">とじる</button></div></div></div>
+<div id="pausePanel" class="overlay" style="display:none"><div class="panel">
+<h1 style="font-size:clamp(26px,6vw,44px)">⏸ ポーズ</h1><p id="pauseInfo"></p>
+<div class="row"><button id="resumeBtn">▶ つづける</button><button id="pauseSettingsBtn">⚙ せってい</button><button id="pauseMapBtn">🗺 ステージ</button><button id="pauseTitleBtn">⌂ タイトルへ</button></div></div></div>
+<div id="settingsPanel" class="overlay" style="display:none"><div class="panel">
+<h1 style="font-size:clamp(26px,6vw,44px)">⚙ せってい</h1>
+<div class="label">画質</div><div class="row small" id="qualityRow2"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
+<div class="setrow"><span>🎵 BGMの音量</span><input id="bgmVol" type="range" min="0" max="100" value="80"></div>
+<div class="setrow"><span>🔔 効果音の音量</span><input id="sfxVol" type="range" min="0" max="100" value="90"></div>
+<div class="setrow"><span>🔤 文字の大きさ</span><input id="textSize" type="range" min="85" max="130" value="100"></div>
+<div class="setrow"><span>🪄 引っ張る感度</span><input id="sens" type="range" min="60" max="150" value="100"></div>
+<div class="row small"><button id="vibBtn">📳 振動 ON</button><button id="handBtn">✋ 左利き用 OFF</button></div>
+<div class="row"><button id="settingsClose">とじる</button></div></div></div>
+<div id="mapPanel" class="overlay" style="display:none"><div class="panel">
+<h1 style="font-size:clamp(26px,6vw,44px)">🗺 ステージ</h1><p id="mapInfo"></p><div id="mapGrid" class="grid"></div>
+<div class="row"><button id="mapClose">とじる</button></div></div></div>
+<div id="clearPanel" class="overlay" style="display:none"><div class="panel">
+<div style="font-size:58px">🎉⭐🎉</div><h1 style="font-size:clamp(28px,6vw,48px)">ステージクリア！</h1>
+<p id="clearText" style="white-space:pre-line"></p>
+<div class="row"><button id="clearNextBtn">つぎのステージ ▶</button><button id="clearMapBtn">🗺 ステージ選択</button></div></div></div>
+<div id="confirmPanel" class="overlay" style="display:none;z-index:70"><div class="panel">
+<h1 style="font-size:clamp(24px,5vw,38px)">かくにん</h1><p id="confirmText" style="white-space:pre-line"></p>
+<div class="row"><button id="confirmYes">はい</button><button id="confirmNo">やめる</button></div></div></div>
 <div id="dragLine"></div><div id="dragBase"></div><div id="dragTip"></div><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span><span class="wandSpark">✦</span>
 <div id="touch"><span></span><button id="dashBtn">ダッシュ</button></div>
 <script>
@@ -629,13 +690,185 @@ for(const [pi,cat,emoji,name,animal,size,height,desc,color] of EXTRA_SCHOOL){
   PHASES[pi].items.push([emoji,name,animal,0,desc]);
   REAL[name]=[size,height];ITEM_CAT[name]=cat;ITEM_CAT[name+'|color']=color}
 
+
+/* ===== データ整理: 同一物・別名の統合、分類・大きさ・説明の修正 =====
+   種類数はこの整理後の実数で数える。水増しはしない */
+const REMOVE_ITEMS=new Set(['りんごの実','チューリップの花','ひまわりの花','旅客機','宇宙ロケット','宇宙船',
+ '大きな橋','吊り橋','煙突のある工場','三角屋根の家','平屋の家','大きな家','お城の塔','天守閣','アクロポリス',
+ '青い海の地球','緑の大陸の地球','地球の大地','地球の海','月のかけら','三日月','明けの明星','太陽のコロナ',
+ '流星群','北斗七星','キンギョの仲間','クジラ','学校','小学校','島々','海流','活火山','雪山','小惑星帯',
+ '銀河の腕','渦巻銀河','棒渦巻銀河','楕円銀河','不規則銀河','チョウ','てんとう虫','アリ','ハチ','クモ',
+ '子猫','子犬','タコ','イカ','サメ','エビの群れ','熱帯魚の群れ','小魚の群れ','丸椅子','大きなぬいぐるみ',
+ '電動自転車','原付バイク','ワゴン車','ピックアップトラック','大型船','桜並木','星屑','ブラックホール']);
+const RENAME_ITEMS={'HCl 塩酸のもと':'HCl 塩化水素','準惑星':'冥王星（準惑星）',
+ '中間ブラックホール':'ブラックホール','地球そのもの':'地球'};
+PHASES.forEach(ph=>{ph.items=ph.items.filter(it=>!REMOVE_ITEMS.has(it[1]));
+  ph.items.forEach(it=>{if(RENAME_ITEMS[it[1]])it[1]=RENAME_ITEMS[it[1]]})});
+/* 地球は太陽系の惑星として1件だけ置く。ウイルスは分子ではなく微生物として血液・細胞の前へ */
+{
+  const ei=PHASES[13].items.findIndex(it=>it[1]==='地球');
+  if(ei>=0){const earth=PHASES[13].items.splice(ei,1)[0];
+    earth[3]=1;earth[4]='私たちが住む惑星。直径約12,742km。太陽から3番目';
+    PHASES[14].items.push(earth)}
+  const vi=PHASES[1].items.findIndex(it=>it[1]==='ウイルス');
+  if(vi>=0){const v=PHASES[1].items.splice(vi,1)[0];
+    v[4]='分子ではなく、細胞より小さい微生物の仲間。細胞の外では自分だけでは増えられない';
+    PHASES[2].items.unshift(v)}
+}
+Object.assign(REAL,{
+ 'スカイツリー':[634,634],'万里の長城':[21196000,8],'電車':[60,3.8],'冷蔵庫':[.7,1.8],
+ '信号機':[.4,5.5],'さくら':[.03,.03],'ブラキオサウルス':[22,13],'富士山':[40000,3776],
+ 'エベレスト':[20000,8849],'アルプス山脈':[1200000,4808],'小惑星':[1000,1000],'彗星':[10000,10000],
+ '地球':[12742000,12742000],'冥王星（準惑星）':[2377000,2377000],'カブトムシの幼虫':[.09,.04],
+ '先生':[1.65,1.65],'教頭先生':[1.65,1.65],'校長先生':[1.65,1.65],
+ '活火山':[1500,800],'モアイ像':[4,4],'モスク':[50,40],'大聖堂':[100,50],
+ 'グランドキャニオン':[446000,1800],'ナイアガラの滝':[1200,51],'ガラパゴス諸島':[220000,1700],
+ 'ハワイ諸島':[2400000,4200],'北海道':[500000,2290],'黒潮':[3000000,1000],'親潮':[2000000,1000],
+ 'サハラ砂漠':[4800000,300],'アマゾンの森':[3000000,40],'南極大陸':[4500000,2835],
+ 'ヒマラヤ山脈':[2400000,8849],'ヨーロッパ大陸':[5000000,4808],'オーストラリア大陸':[4000000,2228],
+ '日本列島':[3000000,3776],'アフリカ大陸':[8000000,5895],'アメリカ大陸':[15000000,6961],
+ 'アジア大陸':[10000000,8849],'太平洋':[19800000,10935],'雲':[1000,1000],'入道雲':[10000,10000],
+ '人工衛星':[10,10],'宇宙ステーション':[109,109],'ロケット':[70,70],'宇宙望遠鏡':[13.2,4.2],
+ 'エウロパ':[3122000,3122000],'タイタン':[5150000,5150000]});
+Object.assign(REAL,{'こぐま座':[256,256],'こと座':[287,287],'うさぎ座':[290,290],'おひつじ座':[441,441],
+ 'さそり座':[497,497],'かに座':[506,506],'ふたご座':[514,514],'てんびん座':[538,538],'オリオン座':[594,594],
+ 'カシオペヤ座':[598,598],'わし座':[652,652],'おうし座':[797,797],'はくちょう座':[804,804],'いて座':[867,867],
+ 'うお座':[889,889],'しし座':[947,947],'みずがめ座':[980,980],'おおぐま座':[1280,1280],'おとめ座':[1294,1294],
+ 'やぎ座':[414,414],'流れ星':[1,1],'パルサー':[20000,20000],'ブラックホール':[100000000,100000000],
+ '星雲':[9.46e16,9.46e16],'星団':[2.8e17,2.8e17],'小マゼラン雲':[6.6e19,6.6e19],'大マゼラン雲':[1.3e20,1.3e20],
+ 'さんかく座銀河':[5.8e20,5.8e20],'天の川銀河':[9.46e20,9.46e20],'アンドロメダ銀河':[1.4e21,1.4e21],
+ 'クエーサー':[9.46e20,9.46e20],'銀河団':[4.7e22,4.7e22],'超銀河団':[4.7e23,4.7e23],
+ '超巨大ブラックホール':[2.6e10,2.6e10]});
+const DESC_FIX={
+ 'H 水素':'原子番号1番。いちばん軽い原子','NaCl 塩':'ナトリウムイオンと塩素イオンが集まった結晶。食塩',
+ 'DNA':'生き物の設計図。細長い二重らせんの分子','タンパク質':'体を作る大きな分子の仲間',
+ '脂質':'油の仲間。細胞の膜の材料になる','葉緑素':'葉緑体の中の緑の色素。光を集める',
+ '熱帯魚':'温かい地方の魚。淡水の種類も海水の種類もいる',
+ '首長竜':'恐竜ではない、昔の海の爬虫類。長い首が特徴',
+ 'ジョロウグモ':'脚が8本あるクモの仲間。昆虫ではない',
+ 'サソリ':'脚が8本あるクモの仲間。毒の針があるので近づかないで',
+ '植物細胞':'植物の体を作る小さな部屋。葉緑体で光合成をする',
+ '卵細胞':'新しい命のもと。人の卵細胞は約0.1mm',
+ '神経細胞':'信号を伝える細胞。長い部分は1m近くになることもある',
+ '筋肉細胞':'体を動かす細胞。細長く伸びている',
+ '万里の長城':'中国のとても長い壁。支線を合わせると約21,196km',
+ '自由の女神':'アメリカ・ニューヨークの大きな像。台座も合わせた高さ約93m',
+ 'エベレスト':'中国とネパールの国境。世界でいちばん高い山。標高8,849m',
+ '富士山':'日本でいちばん高い山。高さ3,776m',
+ 'スカイツリー':'東京の高い塔。高さ634mで、東京タワーより高い',
+ '校長先生':'学校全体の責任者の先生','教頭先生':'校長先生を助けて学校を支える先生',
+ '彗星':'氷とちりの天体。太陽に近づくと長い尾が出る',
+ '小惑星':'岩のような小さな天体。多くは1kmより小さい',
+ '冥王星（準惑星）':'惑星ではなく準惑星。直径約2,377km',
+ 'ブラックホール':'光も出てこられないほど重力が強い天体',
+ '超巨大ブラックホール':'銀河の真ん中にある、とても重いブラックホール',
+ 'パルサー':'規則正しく電波などを出す中性子星。直径約20km',
+ 'クエーサー':'遠くの銀河の真ん中で、とても明るく光る部分'};
+const DANGER=['Cl 塩素','Cl2 塩素分子','HCl 塩化水素','SO2 二酸化硫黄','NO2 二酸化窒素',
+ 'Hg 水銀','Pb 鉛','NH3 アンモニア','CH4 メタン','C2H6 エタン','C2H6O エタノール',
+ 'ウイルス','細菌','カ','ミツバチ','クラゲ','ワニ','クマ','イノシシ','ライオン','トラ',
+ '画鋲','はさみ','のこぎり'];
+PHASES.forEach(ph=>ph.items.forEach(it=>{
+  if(DESC_FIX[it[1]])it[4]=DESC_FIX[it[1]];
+  if(DANGER.includes(it[1])&&!/注意|近づかない|触らない/.test(it[4]||''))
+    it[4]=(it[4]||'')+'。危ないので、大人の人と一緒に勉強しようね'}));
+/* 分類の修正 */
+Object.assign(ITEM_CAT,{
+ 'コイン':'玩具','飴の包み紙':'玩具','ジョロウグモ':'昆虫・小さい生き物','サソリ':'昆虫・小さい生き物',
+ 'カタツムリ':'昆虫・小さい生き物','ダンゴムシ':'昆虫・小さい生き物','ミミズ':'昆虫・小さい生き物',
+ 'エビ':'魚・海の生き物','カニ':'魚・海の生き物','カエル':'動物','ヤモリ':'動物','メダカ':'魚・海の生き物',
+ '金魚':'魚・海の生き物','しいたけ':'花・植物・きのこ','ベニテングタケ':'花・植物・きのこ',
+ 'こども':'人','おとな':'人','先生':'学校','教頭先生':'学校','校長先生':'学校',
+ 'トラクター':'乗り物','タクシー':'乗り物','パトカー':'乗り物','信号機':'建物・施設',
+ 'アリ':'昆虫・小さい生き物','バッタ':'昆虫・小さい生き物','トンボ':'昆虫・小さい生き物',
+ 'カブトムシ':'昆虫・小さい生き物','クワガタ':'昆虫・小さい生き物','セミ':'昆虫・小さい生き物',
+ 'ホタル':'昆虫・小さい生き物','シロアリ':'昆虫・小さい生き物','モンシロチョウ':'昆虫・小さい生き物',
+ 'アゲハチョウ':'昆虫・小さい生き物','ナナホシテントウ':'昆虫・小さい生き物',
+ 'チューリップ':'花・植物・きのこ','ひまわり':'花・植物・きのこ','テレビ':'家電','冷蔵庫':'家電',
+ 'ピアノ':'家具','靴':'家具','帽子':'家具','かばん':'家具','傘':'道具','本':'文房具','時計':'家具',
+ '窓':'建物・施設','ドア':'建物・施設','観葉植物':'花・植物・きのこ','絵画':'家具',
+ 'みかん':'食べ物','りんご':'食べ物','ドーナツ':'食べ物','ケーキ':'食べ物','クレヨン':'文房具',
+ 'ギター':'玩具','風船':'玩具','バス停':'建物・施設','観覧車':'建物・施設','ジェットコースター':'建物・施設',
+ '街路樹':'花・植物・きのこ','桜の木':'花・植物・きのこ','松の木':'花・植物・きのこ','竹やぶ':'花・植物・きのこ',
+ '噴水':'建物・施設','公園のすべり台':'建物・施設','電柱':'建物・施設','踏切':'建物・施設','橋':'建物・施設',
+ '空港':'建物・施設','水族館':'建物・施設','動物園':'建物・施設','遊園地':'建物・施設',
+ '人工衛星':'太陽系','宇宙ステーション':'太陽系','ロケット':'太陽系',
+ '日本列島':'自然','地球':'太陽系','モスク':'建物・施設','大聖堂':'建物・施設',
+ '富士山':'自然','エベレスト':'自然','ウイルス':'血液・細胞','ペンギン':'動物','ラッコ':'動物',
+ 'アザラシ':'動物','トド':'動物','ウミガメ':'動物','首長竜':'動物'});
+/* 学習順: 原子は原子番号順、分子は原子の数の少ない順、血液は小さい順、
+   星座は星座領域の小さい順、銀河は大きさの順 */
+const ATOM_NO={'H 水素':1,'He ヘリウム':2,'Li リチウム':3,'Be ベリリウム':4,'B ホウ素':5,'C 炭素':6,
+ 'N 窒素':7,'O 酸素':8,'Ne ネオン':10,'Na ナトリウム':11,'Mg マグネシウム':12,'Al アルミニウム':13,
+ 'Si ケイ素':14,'P リン':15,'S 硫黄':16,'Cl 塩素':17,'Ar アルゴン':18,'K カリウム':19,'Ca カルシウム':20,
+ 'Fe 鉄':26,'Cu 銅':29,'Br 臭素':35,'Ag 銀':47,'I ヨウ素':53,'Pt 白金':78,'Au 金':79,'Hg 水銀':80,'Pb 鉛':82};
+PHASES[0].items.sort((a,b)=>(ATOM_NO[a[1]]||99)-(ATOM_NO[b[1]]||99));
+const MOL_ORDER=['H2 水素分子','O2 酸素分子','N2 窒素分子','Cl2 塩素分子','HCl 塩化水素',
+ 'NH3 アンモニア','H2O 水','CO2 二酸化炭素','SO2 二酸化硫黄','NO2 二酸化窒素','CH4 メタン',
+ 'NaCl 塩','C2H6 エタン','C2H6O エタノール','C6H12O6 ブドウ糖','脂質','葉緑素','タンパク質','DNA'];
+PHASES[1].items.sort((a,b)=>MOL_ORDER.indexOf(a[1])-MOL_ORDER.indexOf(b[1]));
+const BLOOD_ORDER=['ウイルス','細菌','酵母','ミドリムシ','カビ','花粉','アメーバ','血小板','赤血球',
+ '白血球','血漿','ミトコンドリア','細胞の核','染色体','植物細胞','動物細胞','神経細胞','筋肉細胞','卵細胞'];
+PHASES[2].items.sort((a,b)=>BLOOD_ORDER.indexOf(a[1])-BLOOD_ORDER.indexOf(b[1]));
+const CONST_AREA={'こぐま座':256,'こと座':287,'うさぎ座':290,'おひつじ座':441,'さそり座':497,
+ 'かに座':506,'ふたご座':514,'てんびん座':538,'オリオン座':594,'カシオペヤ座':598,'わし座':652,
+ 'おうし座':797,'はくちょう座':804,'いて座':867,'うお座':889,'しし座':947,'みずがめ座':980,
+ 'おおぐま座':1280,'おとめ座':1294,'流れ星':1};
+PHASES[15].items.sort((a,b)=>(CONST_AREA[a[1]]||999)-(CONST_AREA[b[1]]||999));
+const GAL_ORDER=['流れ星','パルサー','ブラックホール','星雲','星団','小マゼラン雲','大マゼラン雲',
+ 'さんかく座銀河','天の川銀河','アンドロメダ銀河','クエーサー','銀河団','超銀河団','超巨大ブラックホール'];
+PHASES[16].items.sort((a,b)=>GAL_ORDER.indexOf(a[1])-GAL_ORDER.indexOf(b[1]));
+/* 太陽系は直径の小さい順（地球も入る） */
+PHASES[14].items.sort((a,b)=>((REAL[a[1]]||[0])[0])-((REAL[b[1]]||[0])[0]));
+/* 表示直径が逆行しないようにする（海・山・大陸・地球・太陽系） */
+Object.assign(PHASES[10],{unit:'km',from:3,to:12});
+Object.assign(PHASES[11],{unit:'km',from:12,to:90});
+Object.assign(PHASES[12],{unit:'km',from:90,to:900});
+Object.assign(PHASES[13],{unit:'km',from:900,to:12742});
+Object.assign(PHASES[14],{unit:'km',from:12742,to:1392700});
+PHASES[16].items=PHASES[16].items.filter(it=>it[1]!=='流れ星');
+/* 図鑑の大きさ表示（メートルで表せないもの） */
+const SIZE_TEXT={};
+PHASES[0].items.forEach(it=>{SIZE_TEXT[it[1]]='原子番号 '+(ATOM_NO[it[1]]||'')+'番'});
+Object.assign(SIZE_TEXT,{
+ 'H2O 水':'大きさ 約0.3nm','O2 酸素分子':'大きさ 約0.35nm','N2 窒素分子':'大きさ 約0.36nm',
+ 'CO2 二酸化炭素':'大きさ 約0.33nm','CH4 メタン':'大きさ 約0.38nm','NH3 アンモニア':'大きさ 約0.26nm',
+ 'NaCl 塩':'結晶の単位 約0.56nm','C6H12O6 ブドウ糖':'大きさ 約0.9nm','DNA':'太さ 約2nm、長さは種類で変わる',
+ 'H2 水素分子':'大きさ 約0.29nm','Cl2 塩素分子':'大きさ 約0.32nm','HCl 塩化水素':'大きさ 約0.3nm',
+ 'SO2 二酸化硫黄':'大きさ 約0.36nm','NO2 二酸化窒素':'大きさ 約0.33nm','C2H6 エタン':'大きさ 約0.44nm',
+ 'C2H6O エタノール':'大きさ 約0.45nm','タンパク質':'大きさ 数nm〜','脂質':'大きさ 約1〜2nm',
+ '葉緑素':'大きさ 約1.5nm','ウイルス':'大きさ 約20〜300nm','細菌':'大きさ 約1〜5μm',
+ '酵母':'大きさ 約3〜10μm','ミドリムシ':'大きさ 約15〜30μm','カビ':'胞子 約2〜10μm',
+ '花粉':'大きさ 約10〜100μm','アメーバ':'大きさ 約200〜500μm','血小板':'大きさ 約2〜3μm',
+ '赤血球':'大きさ 約7〜8μm','白血球':'大きさ 約10〜20μm','血漿':'血液の液体の部分',
+ 'ミトコンドリア':'長さ 約0.5〜10μm','細胞の核':'大きさ 約5〜10μm','染色体':'大きさ 約1〜10μm',
+ '植物細胞':'大きさ 約10〜100μm','動物細胞':'大きさ 約10〜30μm','神経細胞':'細胞体 約10〜25μm',
+ '筋肉細胞':'太さ 約10〜100μm','卵細胞':'大きさ 約100μm',
+ 'こと座':'星座の広さ 約287平方度','カシオペヤ座':'星座の広さ 約598平方度',
+ 'こぐま座':'星座の広さ 約256平方度','ふたご座':'星座の広さ 約514平方度',
+ 'しし座':'星座の広さ 約947平方度','はくちょう座':'星座の広さ 約804平方度',
+ 'オリオン座':'星座の広さ 約594平方度','さそり座':'星座の広さ 約497平方度',
+ 'おとめ座':'星座の広さ 約1,294平方度','おおぐま座':'星座の広さ 約1,280平方度',
+ 'うさぎ座':'星座の広さ 約290平方度','おうし座':'星座の広さ 約797平方度',
+ 'かに座':'星座の広さ 約506平方度','てんびん座':'星座の広さ 約538平方度',
+ 'いて座':'星座の広さ 約867平方度','やぎ座':'星座の広さ 約414平方度',
+ 'みずがめ座':'星座の広さ 約980平方度','うお座':'星座の広さ 約889平方度',
+ 'わし座':'星座の広さ 約652平方度','おひつじ座':'星座の広さ 約441平方度',
+ '流れ星':'夜空を流れる光の現象','星雲':'大きさ 数光年〜','星団':'大きさ 数十光年',
+ '小マゼラン雲':'大きさ 約7,000光年','大マゼラン雲':'大きさ 約14,000光年',
+ 'さんかく座銀河':'大きさ 約61,000光年','天の川銀河':'大きさ 約10万〜20万光年',
+ 'アンドロメダ銀河':'大きさ 約15万〜22万光年','クエーサー':'銀河の中心の明るい部分',
+ '銀河団':'大きさ 数百万光年','超銀河団':'大きさ 数千万光年〜',
+ 'パルサー':'直径 約20km','ブラックホール':'重さで大きさが変わる天体',
+ '超巨大ブラックホール':'銀河の中心にある、とても重いブラックホール',
+ '虹':'雨上がりに見える光の現象'});
 /* 各景色の真ん中あたりで塊の直径が何mくらいか。物の見た目はこの基準で決める */
 const PHASE_REF=[0,0,0,.06,.35,1.2,4,12,90,600,30,800,60000,1000000,20000000,10,12];
 const realOf=n=>REAL[n]||null;
 /* 物は実物の大きさ順に並べ替える（原子・分子・血液は学習の順番のまま） */
 PHASES.forEach((p,i)=>{if(i>=3)p.items.sort((a,b)=>((REAL[a[1]]||[0])[0])-((REAL[b[1]]||[0])[0]))});
 /* 物の大きさ: level が1上がると半径1.5倍。塊も同じ尺度で連続的に大きくなる */
-const RATIO=1.5,MAX_LEVEL=50,levelRadius=l=>5*Math.pow(RATIO,l);
+const RATIO=1.5,MAX_LEVEL=51,levelRadius=l=>5*Math.pow(RATIO,l);
 const ballLevel=()=>Math.log(ball.r/5)/Math.log(RATIO);
 let curPhase=7;
 const phaseIdx=()=>clamp(curPhase,0,PHASES.length-1);
@@ -658,58 +891,76 @@ const PHASE_GENRE=['原子','分子','血液・細胞','昆虫・小さい生き
  '家具・家電・道具','動物・乗り物','住宅街・建物','ビル・名所','森・畑・植物',
  '魚・海の生き物','山・世界遺産','大陸・海','地球','惑星','星座','銀河'];
 function categoryOf(it,pi){
-  if(ITEM_CAT[it[1]])return ITEM_CAT[it[1]];
+  const norm={'花・植物':'花・植物・きのこ','昆虫':'昆虫・小さい生き物',
+   '建物':'建物・施設','惑星':'太陽系','銀河':'銀河・宇宙'};
+  if(ITEM_CAT[it[1]])return norm[ITEM_CAT[it[1]]]||ITEM_CAT[it[1]];
   const n=it[1];
   if(pi===0)return'原子';if(pi===1)return'分子';if(pi===2)return'血液・細胞';
-  if(pi===14)return'惑星';if(pi===15)return'星座';if(pi===16)return'銀河';
+  if(pi===14)return'太陽系';if(pi===15)return'星座';if(pi===16)return'銀河・宇宙';
   if(it[3])return'世界遺産・名所';
   if(it[2])return pi===10?'魚・海の生き物':'動物';
-  if(/家|ビル|学校|病院|神社|お店|駅|塔|城|橋|工場|ホテル|銀行|デパート/.test(n))return'建物';
+  if(/家|ビル|学校|病院|神社|お店|駅|塔|城|橋|工場|ホテル|銀行|デパート/.test(n))return'建物・施設';
   if(/車|バス|トラック|バイク|自転車|電車|飛行機|船/.test(n))return'乗り物';
   if(/森|畑|田んぼ|湖|島|山|火山|氷河|大陸|海|地球|雲|月/.test(n))return'自然';
-  return ['原子','分子','血液・細胞','昆虫','玩具','家具','動物','建物','建物','自然',
-   '魚・海の生き物','世界遺産・名所','自然','自然','惑星','星座','銀河'][pi]}
+  return ['原子','分子','血液・細胞','昆虫・小さい生き物','玩具','家具','動物','建物・施設','建物・施設','自然',
+   '魚・海の生き物','世界遺産・名所','自然','自然','太陽系','星座','銀河・宇宙'][pi]}
 const STAGES=[];
 PHASES.forEach((p,pi)=>{
   p.items.forEach((it,i)=>it._idx=i);
   const items=p.items.map((it,i)=>({it,cat:categoryOf(it,pi),
     level:itemLevel(pi,it,i,p.items.length)}));
-  const cats=[...new Set(items.map(x=>x.cat))].sort((a,b)=>{
-    const av=c=>items.filter(x=>x.cat===c).reduce((t,x)=>t+x.level,0)/items.filter(x=>x.cat===c).length;
-    return av(a)-av(b)});
-  items.sort((a,b)=>cats.indexOf(a.cat)-cats.indexOf(b.cat)||a.level-b.level);
+  /* 大きさ順（原子・分子・血液は学習順を保つ）。ジャンルで並べ替えて
+     大きさが逆行しないようにする */
+  if(pi>=3)items.sort((a,b)=>a.level-b.level);
+  const win=Math.max(8,Math.ceil(items.length/6));
   for(let sub=0;sub<6;sub++){
-    const from=Math.floor(items.length*sub/6),to=Math.floor(items.length*(sub+1)/6);
-    const pool=items.slice(from,Math.max(from+1,to));
+    const center=Math.floor(items.length*(sub+.5)/6);
+    let from=clamp(center-Math.floor(win/2),0,Math.max(0,items.length-win));
+    const pool=items.slice(from,from+win);
     const catCount={};pool.forEach(x=>catCount[x.cat]=(catCount[x.cat]||0)+1);
     const genre=(catCount['学校']>=2)?'学校':Object.entries(catCount).sort((a,b)=>b[1]-a[1])[0][0];
     const no=pi*6+sub+1;
-    STAGES.push({no,pi,sub,genre,items:pool.map(x=>x.it),
-      kinds:[...new Set(pool.map(x=>x.it[1]))],
+    const kinds=[...new Set(pool.map(x=>x.it[1]))];
+    /* 物の吸着レベルはステージ内で正規化する。実物の大きさ順は保ちつつ、
+       どの必須種類もそのステージの成長で必ず吸着できる大きさに収める */
+    const stageItems=pool.map((x,i)=>{const c=x.it.slice();c._idx=x.it._idx;
+      c._level=pi*3+sub*.5+(pool.length>1?i/(pool.length-1):0)*.38;c._stage=no;return c});
+    STAGES.push({no,pi,sub,genre,items:stageItems,kinds,
       name:genre+'ステージ '+no+'：'+p.name+' '+(sub+1),
-      quota:Math.min(72,Math.max(36,pool.length*6))})}});
+      quota:clamp(kinds.length*4,36,60)})}});
 let curSub=0,stageQuota=36,stageKindQueue=[],stageAbsorbedKinds=new Set();
 const stageIdx=()=>clamp(curPhase,0,PHASES.length-1)*6+curSub;
 const currentStage=()=>STAGES[stageIdx()];
 const remainingKinds=()=>currentStage().kinds.filter(k=>!stageAbsorbedKinds.has(k));
 let stageDataItems=[];
-function initStage(){const st=currentStage();stageQuota=st.quota;
-  stageDataItems=st.items; /* このステージで使う分だけ読み込む */
+let spawnPlan=[];
+function initStage(){const st=currentStage();stageQuota=st.quota;stageTime=0;stageStartScore=score;
+  stageDataItems=st.items;
   if(typeof MODEL_CACHE!=='undefined'){
     const keep=new Set([...stageDataItems.map(it=>it[1]),...attached.map(a=>a.name)]);
     for(const k of Object.keys(MODEL_CACHE))
       if(![...keep].some(n=>k.startsWith(n+'|')))delete MODEL_CACHE[k]}
   stageAbsorbedKinds=new Set();
-  stageKindQueue=[...st.items].sort(()=>Math.random()-.5);
+  /* 出現計画: 必須種類を必ず全部含み、合計がちょうどquota個になる。
+     小さい物から順に少し混ぜて出すので、詰まることがない */
+  spawnPlan=[...st.items];
+  const extra=[];let guard=0;
+  while(spawnPlan.length+extra.length<stageQuota&&guard++<500){
+    const it=st.items[Math.floor(Math.pow(Math.random(),.7)*st.items.length)];
+    if(extra.filter(x=>x===it).length<5)extra.push(it)}
+  spawnPlan=spawnPlan.concat(extra).slice(0,stageQuota);
+  spawnPlan.sort((a,b)=>((a._level||0)+(Math.random()-.5)*.22)-((b._level||0)+(Math.random()-.5)*.22));
+  stageKindQueue=[...spawnPlan];
   phaseSpawned=0;phaseAbsorbed=0}
 
 const SAVE_KEY='chiri-mo-tsumoreba-save-v3';
 let currentSlot=1;const slotKey=n=>'chiri-mo-tsumoreba-slot-'+n;
+let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false};try{Object.assign(settings,JSON.parse(localStorage.getItem('chiri-settings')||'{}'))}catch(e){}
 let mode='title',paused=false,quality=localStorage.getItem('chiri-quality')||((matchMedia('(pointer:coarse)').matches||innerWidth<700)?'light':'high'),soundOn=localStorage.getItem('chiri-sound')!=='off';
 /* 画質ごとの負荷設定。軽量は解像度・影・物数・表示距離を大きく落とす */
-const QPROF={ultra:{dpr:1.5,objects:44,decor:14,attached:96,cull:47,anim:30,shadow:512,particles:.9},
- high:{dpr:1.05,objects:32,decor:10,attached:72,cull:36,anim:22,shadow:0,particles:.45},
- light:{dpr:.72,objects:20,decor:5,attached:48,cull:25,anim:13,shadow:0,particles:.18}};
+const QPROF={ultra:{dpr:1.5,objects:36,decor:12,attached:80,cull:42,anim:26,shadow:512,particles:.8},
+ high:{dpr:1.05,objects:26,decor:8,attached:60,cull:34,anim:20,shadow:0,particles:.4},
+ light:{dpr:.72,objects:18,decor:4,attached:40,cull:25,anim:13,shadow:0,particles:.16}};
 const qprof=()=>QPROF[quality]||QPROF.high;
 let renderScale=1,fpsAvg=60,fpsFrames=0,fpsTime=0;
 let ball={x:0,y:0,vx:0,vy:0,r:levelRadius(1.2),rot:0};
@@ -735,96 +986,96 @@ function updateHUD(){const p=PHASES[phaseIdx()],st=currentStage();
   $('stageName').textContent=st.name+'（全'+STAGES.length+'ステージ）';
   $('sizeText').textContent='直径 '+displaySize();
   $('subText').textContent='くっついたもの '+totalCollected+' こ　このステージの のこり '+
-    Math.max(0,stageQuota-phaseAbsorbed)+' こ';
+    Math.max(0,stageQuota-phaseAbsorbed)+' こ　⏱ '+Math.floor(stageTime/60)+':'+String(Math.floor(stageTime%60)).padStart(2,'0');
+  $('scoreText').textContent='⭐ スコア '+score.toLocaleString()+'　クリア '+clearedStages.size+'/'+STAGES.length+'ステージ';
+  $('goalText').textContent='🎯 もくひょう：このステージの種類を全部くっつけて、のこり0こにしよう！';
   const rk=remainingKinds();
   $('remainKinds').textContent=rk.length?
     'のこりの種類 '+rk.length+'/'+st.kinds.length+'：'+rk.slice(0,6).join('、')+(rk.length>6?'…':''):
     'このステージの種類は ぜんぶ くっついた！';
   $('bar').style.width=(progress()*100).toFixed(1)+'%'}
-function saveData(){return{level:ballLevel(),totalCollected,playTime,
+function saveData(){return{v:2,level:ballLevel(),totalCollected,playTime,score,
+  cleared:[...clearedStages],bestRanks,achievements:[...achievements],freePlay,
   attached:attached.map(a=>[a.emoji,Math.round(a.level*10)/10,a.name||'',a.animal?1:0,a.landmark?1:0,a.variant?[a.variant.morph,a.variant.acc,a.variant.place,a.variant.app,a.variant.color,Math.round(a.variant.size*100)/100]:null]),
-  phaseSpawned,phaseAbsorbed,curPhase,curSub,stageKinds:[...stageAbsorbedKinds],
+  phaseSpawned,phaseAbsorbed,curPhase,curSub,stageKinds:[...stageAbsorbedKinds],stageTime,
+  queue:stageKindQueue.map(it=>it[1]),objects:objects.filter(o=>!o.ambient).map(o=>[o.name,o.x-ball.x,o.y-ball.y]),
   collected:[...collectedNames],slot:currentSlot,at:Date.now()}}
-function saveGame(note,slot){if(mode!=='play')return;
+let saveDirty=true,lastSaveAt=0;
+function saveGame(note,slot,force){if(mode!=='play')return;
+  const now=performance.now();
+  if(!force&&!note&&now-lastSaveAt<12000)return;
   try{const d=JSON.stringify(saveData());
     localStorage.setItem(SAVE_KEY,d);
     localStorage.setItem(slotKey(slot||currentSlot),d);
-    if(note)$('saveNote').textContent='自動セーブしました ✓（スロット'+(slot||currentSlot)+'）'}catch(e){}}
-function loadSave(slot){try{return JSON.parse(localStorage.getItem(slot?slotKey(slot):SAVE_KEY))}catch(e){return null}}
+    lastSaveAt=now;saveDirty=false;
+    if(note)$('saveNote').textContent='自動セーブしました ✓（スロット'+(slot||currentSlot)+'）'}
+  catch(e){$('saveNote').textContent='⚠ セーブできませんでした（容量不足かもしれません）'}}
+function loadSave(slot){try{const raw=localStorage.getItem(slot?slotKey(slot):SAVE_KEY);
+    if(!raw)return null;const s=JSON.parse(raw);
+    if(!s||typeof s!=='object'||typeof s.level!=='number')throw new Error('bad');
+    return s}catch(e){
+    try{localStorage.setItem('chiri-broken-save',localStorage.getItem(slot?slotKey(slot):SAVE_KEY)||'')}catch(_){}
+    return null}}
+const fmtTime=sec=>{sec=Math.floor(sec||0);return Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒'};
+const fmtDate=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 function slotLabel(n){const s=loadSave(n);
   if(!s)return'スロット'+n+'：空き';
   const st=STAGES[clamp((s.curPhase||0)*6+(s.curSub||0),0,STAGES.length-1)];
-  return'スロット'+n+'：'+st.name+'／'+(s.totalCollected||0)+'こ'}
+  return'スロット'+n+'：'+st.name+'／'+(s.totalCollected||0)+'こ／⭐'+(s.score||0)+
+    '／'+fmtDate(s.at)+'／プレイ '+fmtTime(s.playTime)+(s.freePlay?'／自由プレイ中':'')}
 function refreshSlots(){
   const row=$('slotRow');if(row){row.innerHTML='';
     for(let n=1;n<=4;n++){const b=document.createElement('button');
       b.textContent=slotLabel(n);b.onclick=()=>{if(loadSave(n))startGame(true,n)};
       row.appendChild(b)}}
   const list=$('slotList');if(list){list.innerHTML='';
-    for(let n=1;n<=4;n++){const div=document.createElement('div');div.className='row small';
-      const lab=document.createElement('span');lab.textContent=slotLabel(n)+(n===currentSlot?'（今のスロット）':'');
+    for(let n=1;n<=4;n++){const div=document.createElement('div');div.className='slotrow';
+      const lab=document.createElement('span');lab.className='slotinfo';
+      lab.textContent=slotLabel(n)+(n===currentSlot?'（今のスロット）':'');
       const sb=document.createElement('button');sb.textContent='保存';
-      sb.onclick=()=>{currentSlot=n;saveGame(true,n);refreshSlots();sfx('button')};
+      sb.onclick=()=>{const doSave=()=>{currentSlot=n;saveGame(true,n,true);refreshSlots();sfx('button')};
+        if(loadSave(n)&&mode==='play')askConfirm('スロット'+n+'には前のデータがあります。\n上書きして保存しますか？',doSave);
+        else doSave()};
       const lb=document.createElement('button');lb.textContent='読み出し';
-      lb.onclick=()=>{if(loadSave(n)){$('slotPanel').style.display='none';startGame(true,n)}};
-      div.append(lab,sb,lb);list.appendChild(div)}}}
+      lb.onclick=()=>{if(loadSave(n)){$('slotPanel').style.display='none';uiPaused=false;startGame(true,n)}};
+      const db=document.createElement('button');db.textContent='削除';
+      db.onclick=()=>{if(!loadSave(n))return;
+        askConfirm('スロット'+n+'のデータを消しますか？\n元に戻せません。',()=>{
+          try{localStorage.removeItem(slotKey(n))}catch(e){}
+          refreshSlots();refreshContinue();sfx('button')})};
+      div.append(lab,sb,lb,db);list.appendChild(div)}}}
 function refreshContinue(){refreshSlots();const s=loadSave();$('continueBtn').style.display=s?'':'none';
   if(s)$('continueBtn').textContent='↩ つづきから（'+PHASES[clamp(Math.floor((s.level||0)/3),0,PHASES.length-1)].name+'）'}
 /* 物を塊の周りに湧かせる。景色と一緒に、少し先の大きさの物も混ざる */
-function spawnObject(near){
-  const bl=ballLevel(),pi=phaseIdx();
-  /* 今の景色に合う物だけを出す。段階の終わり近くでは次の景色の物も少し混ざって、
-     景色が急に切り替わらないようにする */
-  if(phaseSpawned>=stageQuota&&stageKindQueue.length===0)return false;
-  const pools=[{p:pi,items:currentStage().items}];
-  const cand=pools.flatMap(({p,items})=>items
-    .filter(it=>!['駅','踏切','信号機','電車'].includes(it[1]))
-    .map(it=>({it,level:itemLevel(p,it,it._idx||0,PHASES[p].items.length)})));
-  /* 段階の終わりまでに必ず吸着できる大きさだけを出す。
-     残りの個数で育つ分を見込んで、それより大きな物は湧かせない */
-  const capLevel=Math.min(pi*3+2.88,bl+.32+Math.max(0,stageQuota-phaseSpawned-12)*.02);
-  /* クリア条件の種類は、必ず全部出てくるように先に出す */
-  if(stageKindQueue.length){
-    const qi=stageKindQueue.findIndex(it=>{
-      const c=cand.find(x=>x.it[1]===it[1]);return c&&c.level<=capLevel});
-    if(qi>=0){const it=stageKindQueue.splice(qi,1)[0];
-      const c=cand.find(x=>x.it[1]===it[1]);
-      const variant=makeVariant(it[1]);
-      const ang=Math.random()*TAU,dist=ball.r*(near?1.9+Math.random()*3.6:4.5+Math.random()*7);
-      const o={x:ball.x+Math.cos(ang)*dist,y:ball.y+Math.sin(ang)*dist,
-        r:levelRadius(c.level)*variant.size,level:c.level,phase:pi,emoji:it[0],name:it[1],variant,
-        animal:!!it[2],landmark:!!it[3],desc:it[4]||'',taken:false,ph:Math.random()*TAU,rot:(Math.random()-.5)*.3,
-        head:Math.random()*TAU,walkPh:Math.random()*TAU,gait:.85};
-      const trafficOf={'自動車':'car','タクシー':'car','バス':'car','トラック':'car','バイク':'car','自転車':'car',
-        '電車':'train','こども':'human','おとな':'human','駅':'station','信号機':'signal','踏切':'crossing'}[it[1]];
-      if(trafficOf&&['street','town','city'].includes(PHASES[pi].ground))setupTraffic(o,trafficOf);
-      phaseSpawned++;objects.push(o);return true}
-    if(phaseSpawned>=stageQuota)return false}
-  const usable=cand.filter(c=>c.level<=capLevel);
-  const pool=usable.length?usable:[cand.reduce((a,c)=>c.level<a.level?c:a,cand[0])];
-  let pick;
-  if(Math.random()<.78){const ok=pool.filter(c=>c.level<=bl+.32);
-    pick=ok.length?ok[Math.floor(Math.pow(Math.random(),.65)*ok.length)]:pool[0]}
-  else{const ok=pool.filter(c=>c.level>bl+.32);
-    pick=ok.length?ok[Math.floor(Math.random()*ok.length)]:pool[pool.length-1]}
-  /* 同じ物ばかり湧かないようにする */
-  for(let retry=0;retry<5&&objects.filter(o=>o.name===pick.it[1]&&!o.taken).length>=2;retry++){
-    const alt=cand[Math.floor(Math.random()*cand.length)];
-    if(alt.level<=capLevel)pick=alt}
-  const it=pick.it,level=pick.level;
-  const ang=Math.random()*TAU,dist=ball.r*(near?1.9+Math.random()*3.6:4.5+Math.random()*7);
+const TRAFFIC_OF={'自動車':'car','タクシー':'car','バス':'car','トラック':'car','バイク':'car','自転車':'car',
+  '消防車':'car','救急車':'car','パトカー':'car','トラクター':'car','原付バイク':'car',
+  '電車':'train','こども':'human','おとな':'human','先生':'human','教頭先生':'human','校長先生':'human',
+  '駅':'station','信号機':'signal','踏切':'crossing'};
+function makeObject(it,pi,near,ambient){
+  const level=it._level!==undefined?it._level:itemLevel(pi,it,it._idx||0,PHASES[pi].items.length);
   const variant=makeVariant(it[1]);
+  const ang=Math.random()*TAU,dist=ball.r*(near?1.9+Math.random()*3.2:4.2+Math.random()*6);
   const o={x:ball.x+Math.cos(ang)*dist,y:ball.y+Math.sin(ang)*dist,
     r:levelRadius(level)*variant.size,level,phase:pi,emoji:it[0],name:it[1],variant,
-    animal:!!it[2],landmark:!!it[3],desc:it[4]||'',taken:false,ph:Math.random()*TAU,rot:(Math.random()-.5)*.3,
+    animal:!!it[2],landmark:!!it[3],desc:it[4]||'',taken:false,ambient:!!ambient,
+    required:currentStage().kinds.includes(it[1]),
+    ph:Math.random()*TAU,rot:(Math.random()-.5)*.3,
     head:Math.random()*TAU,walkPh:Math.random()*TAU,
     gait:/ウマ|馬|ライオン|イヌ|犬|シマウマ|カンガルー|イルカ|サメ/.test(it[1])?1.5:/カメ|ゾウ|カバ|サイ|ブラキオ/.test(it[1])?.45:.85};
-  /* 車は道路、電車は線路、人は歩道、駅・信号・踏切は決まった場所に置く */
-  const trafficOf={'自動車':'car','タクシー':'car','バス':'car','トラック':'car','バイク':'car','自転車':'car',
-    '電車':'train','こども':'human','おとな':'human','駅':'station','信号機':'signal','踏切':'crossing'}[it[1]];
-  if(trafficOf&&['street','town','city'].includes(PHASES[pi].ground))setupTraffic(o,trafficOf);
-  phaseSpawned++;
-  objects.push(o);return true}
+  const tr=TRAFFIC_OF[it[1]];
+  if(tr&&['street','town','city'].includes(PHASES[pi].ground))setupTraffic(o,tr);
+  return o}
+function spawnObject(near){
+  if(!stageKindQueue.length){if(!freePlay)return false;
+    stageKindQueue=currentStage().items.slice()}
+  const pi=phaseIdx(),bl=ballLevel();
+  /* 吸着できる大きさの物を優先して出す。全部大きい場合はいちばん小さい物を出す
+     （塊が育てば吸着できる）。必須種類は計画に全部入っているので必ず出る */
+  let qi=stageKindQueue.findIndex(it=>(it._level||0)<=bl+.34);
+  if(qi<0)qi=0;
+  const it=stageKindQueue.splice(qi,1)[0];
+  objects.push(makeObject(it,pi,near,false));
+  phaseSpawned++;return true}
 
 /* 道路・線路の位置。地面の模様と同じ尺度（塊の半径単位）で計算するので、ずれない */
 const wrapTile=x=>((x+GROUND_TILE/2)%GROUND_TILE+GROUND_TILE)%GROUND_TILE-GROUND_TILE/2;
@@ -861,22 +1112,22 @@ function ensureTraffic(){
   const kind=PHASES[phaseIdx()].ground;
   if(!['street','town','city'].includes(kind))return;
   const pi=phaseIdx();
+  /* 街の交通は景色として走る。ステージの必須種類なら出現計画の分だけが出て、
+     吸着後に再出現してクリアを遅らせることはない。必須でない交通は
+     ボーナスとして吸着できるが、クリア条件には数えない */
   const want=[['自動車','car',3],['タクシー','car',1],['バス','car',1],['こども','human',2],['おとな','human',3],
     ['電車','train',1],['駅','station',1],['踏切','crossing',1],['信号機','signal',2]];
   for(const [name,tr,n] of want){
-    const existing=objects.filter(o=>o.traffic===tr&&o.name===name&&!o.taken);
+    if(currentStage().kinds.includes(name))continue;
+    if(phaseAbsorbed>=stageQuota)continue;
+    const existing=objects.filter(o=>o.ambient&&o.traffic===tr&&o.name===name&&!o.taken);
     let have=Math.min(existing.length,n);
-    while(have<n&&phaseSpawned<stageQuota){
-      if(['駅','踏切','信号機','電車'].includes(name)&&
-        signalClock-(ensureTraffic.absorbedAt[name]??-99)<18)break;const it=PHASES[pi].items.find(i=>i[1]===name)||
-      PHASES.flatMap(p=>p.items).find(i=>i[1]===name);
+    while(have<n){
+      const it=PHASES.flatMap(p=>p.items).find(i=>i[1]===name);
       if(!it)break;
-      const level=Math.min(itemLevel(pi,it,0,1),pi*3+2.88);
-      const variant=makeVariant(it[1]);
-      const o={x:ball.x,y:ball.y,r:levelRadius(level)*variant.size,level,phase:pi,emoji:it[0],name:it[1],variant,
-        animal:false,landmark:false,desc:it[4]||'',taken:false,ph:Math.random()*TAU,rot:0,
-        head:0,walkPh:Math.random()*TAU,gait:.85};
-      setupTraffic(o,tr);objects.push(o);phaseSpawned++;have++}}}
+      const o=makeObject(it,pi,false,true);
+      o.level=Math.min(o.level,pi*3+2.6);o.r=levelRadius(o.level)*(o.variant?o.variant.size:1);
+      objects.push(o);have++}}}
 function resetWorld(level){
   clearObjectMeshes();clearAttachedMeshes();
   ball={x:0,y:0,vx:0,vy:0,r:levelRadius(level),rot:0};
@@ -889,9 +1140,11 @@ function resetWorld(level){
   ensureTraffic();
   cam.x=0;cam.y=0;cam.zoom=64/ball.r;groundU=0;groundV=0;updateHUD()}
 /* 音 */
-let AC=null,master=null,beat=0,nextBeatTime=0;
+let AC=null,master=null,bgmGain=null,sfxGain=null,beat=0,nextBeatTime=0;
 function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}
   try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.85:0;master.connect(AC.destination);
+  bgmGain=AC.createGain();bgmGain.gain.value=settings.bgm;bgmGain.connect(master);
+  sfxGain=AC.createGain();sfxGain.gain.value=settings.sfx;sfxGain.connect(master);
   nextBeatTime=AC.currentTime+.1;setInterval(scheduleBGM,90)}catch(e){}}
 const MOODS=[
 {tempo:132,root:523.25,chords:[[0,4,7],[5,9,12],[7,11,14],[4,7,11]],wave:'triangle'},
@@ -901,23 +1154,23 @@ const MOODS=[
 {tempo:104,root:440,chords:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]],wave:'sine'}];
 const SCALE=[0,2,4,7,9,12,14,16],MEL=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,-1,0,2,4,2,5,7,5,4,2,1,2,4,2,-1,-1,-1];
 const mood=()=>mode==='ending'?MOODS[4]:(mode==='title'||mode==='demo')?MOODS[2]:MOODS[PHASES[phaseIdx()].mood];
-function tone(freq,t,dur,type='triangle',vol=.16,slideTo=null){if(!AC||!soundOn)return;
+function tone(freq,t,dur,type='triangle',vol=.16,slideTo=null,dest=null){if(!AC||!soundOn)return;
   const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);
   if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
-function noise(t,dur,vol=.08,freq=3000){if(!AC||!soundOn)return;
+  o.connect(g);g.connect(dest||sfxGain||master);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol=.08,freq=3000,dest=null){if(!AC||!soundOn)return;
   const len=Math.max(1,AC.sampleRate*dur|0),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
   const src=AC.createBufferSource();src.buffer=buf;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=freq;
-  const g=AC.createGain();g.gain.value=vol;src.connect(f);f.connect(g);g.connect(master);src.start(t)}
-function scheduleBGM(){if(!AC||!soundOn)return;const m=mood(),spb=60/m.tempo/2,semi=n=>m.root*Math.pow(2,n/12);
+  const g=AC.createGain();g.gain.value=vol;src.connect(f);f.connect(g);g.connect(dest||sfxGain||master);src.start(t)}
+function scheduleBGM(){if(!AC||!soundOn||paused||uiPaused){if(AC)nextBeatTime=Math.max(nextBeatTime,AC.currentTime+.05);return}const m=mood(),spb=60/m.tempo/2,semi=n=>m.root*Math.pow(2,n/12);
   while(nextBeatTime<AC.currentTime+.28){const t=nextBeatTime,b=beat%32,ch=m.chords[Math.floor(beat/8)%4];
-    if(b%2===0)noise(t,.045,b%8===4?.11:.05,b%8===4?1800:6000);
-    if(b%4===0)tone(semi(ch[0]-24),t,spb*3.4,'triangle',.20);
-    if(b%8===4)tone(semi(ch[1]-12),t,spb*1.7,'triangle',.10);
-    const mi=MEL[b];if(mi>=0)tone(semi(SCALE[mi%8]+(mi>6?12:0)),t,spb*1.55,m.wave,.085);
-    if(b%2===1&&quality!=='light')tone(semi(ch[b%3]+12),t,spb*.9,'sine',.035);
+    if(b%2===0)noise(t,.045,b%8===4?.11:.05,b%8===4?1800:6000,bgmGain);
+    if(b%4===0)tone(semi(ch[0]-24),t,spb*3.4,'triangle',.20,null,bgmGain);
+    if(b%8===4)tone(semi(ch[1]-12),t,spb*1.7,'triangle',.10,null,bgmGain);
+    const mi=MEL[b];if(mi>=0)tone(semi(SCALE[mi%8]+(mi>6?12:0)),t,spb*1.55,m.wave,.085,null,bgmGain);
+    if(b%2===1&&quality!=='light')tone(semi(ch[b%3]+12),t,spb*.9,'sine',.035,null,bgmGain);
     beat++;nextBeatTime+=spb}}
 function sfx(name,size=1){if(!AC||!soundOn)return;const t=AC.currentTime;
   if(name==='pop'){tone(420+Math.random()*180+size*8,t,.16,'sine',.22,900+size*20);noise(t,.06,.05,2500)}
@@ -977,7 +1230,7 @@ function inputVec(){let x=0,y=0;
     let dx=pt.x-dragAnchor.x,dy=pt.y-dragAnchor.y;const len=Math.hypot(dx,dy);
     if(len>120){const k=(len-120)/len;dragAnchor.x+=dx*k;dragAnchor.y+=dy*k;
       dx=pt.x-dragAnchor.x;dy=pt.y-dragAnchor.y}
-    const l2=Math.hypot(dx,dy),mag=clamp(l2/85,0,1);
+    const l2=Math.hypot(dx,dy),mag=clamp(l2/(85/Math.max(.4,settings.sens)),0,1);
     dragVec=l2>8?{x:dx/l2*mag,y:dy/l2*mag}:{x:0,y:0};
     showDrag(dragAnchor.x,dragAnchor.y,pt.x,pt.y)}
   cv.addEventListener('pointerdown',e=>{initAudio();
@@ -1011,60 +1264,96 @@ function inputVec(){let x=0,y=0;
     zoomFactor=clamp(zoomFactor*Math.exp(-e.deltaY*.0012),.55,2.0)},{passive:false});
 })();
 /* 進行 */
-function startGame(fromSave,slot){initAudio();sfx('button');if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;
+function startGame(fromSave,slot){initAudio();sfx('button');if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;score=0;uiPaused=false;paused=false;freePlay=false;
+  ['title','ending','clearPanel','pausePanel','mapPanel','storyPanel','settingsPanel','slotPanel','zukan'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
   if(fromSave){const s=loadSave(slot);
     if(s){resetWorld(clamp(s.level||.05,.05,MAX_LEVEL));totalCollected=s.totalCollected||0;playTime=s.playTime||0;
       attached=(s.attached||[]).map(a=>({emoji:a[0],level:a[1],name:a[2]||'',animal:!!a[3],landmark:!!a[4],
         variant:a[5]?{morph:a[5][0],acc:a[5][1],place:a[5][2],app:a[5][3],color:a[5][4],size:a[5][5]||1,sig:a[5].slice(0,4).join('-')}:null,
         a:Math.random()*TAU,ph:Math.random()*TAU}));
       if(s.curPhase!==undefined){curPhase=clamp(s.curPhase,0,PHASES.length-1);
-        curSub=clamp(s.curSub||0,0,5);initStage();
+        curSub=clamp(s.curSub||0,0,5);initStage();ball.r=Math.max(ball.r,levelRadius(curPhase*3+curSub*.5+.05));
         clearObjectMeshes();objects=[];
         for(let i=0;i<qprof().objects;i++)spawnObject(i<12);ensureTraffic()}
-      phaseSpawned=s.phaseSpawned||0;phaseAbsorbed=s.phaseAbsorbed||0;
+      score=s.score||0;clearedStages=new Set(s.cleared||[]);
+      bestRanks=s.bestRanks||{};achievements=new Set(s.achievements||[]);
+      freePlay=!!s.freePlay;stageTime=s.stageTime||0;
+      phaseAbsorbed=clamp(s.phaseAbsorbed||0,0,stageQuota);
       stageAbsorbedKinds=new Set(s.stageKinds||[]);
+      /* 保存した出現計画と残りの物をそのまま戻す（余分に吸着しなくてよい） */
+      if(Array.isArray(s.queue)){
+        const byName={};currentStage().items.forEach(it=>byName[it[1]]=it);
+        stageKindQueue=s.queue.map(n=>byName[n]).filter(Boolean);
+        clearObjectMeshes();objects=[];
+        for(const [name,dx,dy] of (s.objects||[])){
+          const it=byName[name]||PHASES.flatMap(p=>p.items).find(i=>i[1]===name);
+          if(!it)continue;const o=makeObject(it,phaseIdx(),false,false);
+          o.x=ball.x+(dx||0);o.y=ball.y+(dy||0);objects.push(o)}
+        phaseSpawned=phaseAbsorbed+objects.length+stageKindQueue.length;
+        ensureTraffic();
+      }else phaseSpawned=s.phaseSpawned||0;
       if(s.collected){collectedNames=new Set(s.collected);
         try{localStorage.setItem('chiri-zukan',JSON.stringify(s.collected))}catch(e){}}}
     else resetWorld(.05);
-  }else{resetWorld(.05);try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+  }else{resetWorld(.05);clearedStages=new Set();bestRanks={};achievements=new Set();collectedNames=new Set();
+    try{localStorage.removeItem(SAVE_KEY);localStorage.setItem('chiri-zukan','[]')}catch(e){}}
   mode='play';paused=false;$('title').style.display='none';$('ending').style.display='none';
   document.body.classList.add('playing');
-  showMsg(PHASES[phaseIdx()].name+'\nゆびで ひっぱって ころがそう！',3);updateHUD();saveGame(false)}
+  showMsg(currentStage().name+'\nゆびで ひっぱって ころがそう！',2.6);updateHUD();saveGame(false,undefined,true)}
 function startDemo(){initAudio();sfx('button');$('study').style.opacity=0;studyTimer=0;totalCollected=0;
   /* デモは街の大きさから。家やビルを吸い付けるシーンを見せる */
-  resetWorld(22.6);mode='demo';paused=false;
-  $('title').style.display='none';$('ending').style.display='none';document.body.classList.add('playing');
+  resetWorld(22.6);mode='demo';paused=false;uiPaused=false;
+  $('title').style.display='none';$('ending').style.display='none';document.body.classList.remove('playing');
   showMsg('🎬 デモ\nおうちも ビルも\nくっつけていくよ！',3.4)}
 function toTitle(){if(mode==='play')saveGame(true);$('study').style.opacity=0;studyTimer=0;mode='title';paused=false;totalCollected=0;
   resetWorld(22.6); /* タイトル背景でも街で吸い付けるデモが流れる */
   $('title').style.display='flex';$('ending').style.display='none';
   document.body.classList.remove('playing');refreshContinue()}
-function togglePause(){if(mode!=='play'&&mode!=='demo')return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'⏸';if(paused)showMsg('一時停止中',1.2)}
+function togglePause(){if(mode!=='play')return;
+  if($('pausePanel').style.display==='flex'){closePause();return}
+  paused=true;$('pauseBtn').textContent='▶ つづける';
+  $('pauseInfo').textContent=currentStage().name+'\n⭐ スコア '+score.toLocaleString()+
+    '　⏱ '+fmtTime(stageTime)+'　クリア '+clearedStages.size+'/'+STAGES.length;
+  $('pausePanel').style.display='flex';sfx('button')}
+function closePause(){paused=false;$('pausePanel').style.display='none';
+  $('pauseBtn').textContent='⏸ ポーズ';if(AC)nextBeatTime=AC.currentTime+.05}
 function toggleSound(){soundOn=!soundOn;localStorage.setItem('chiri-sound',soundOn?'on':'off');
-  $('soundBtn').textContent=soundOn?'♪ ON':'♪ OFF';if(master)master.gain.value=soundOn?.85:0;
+  
+$('soundBtn').textContent=soundOn?'♪ ON':'♪ OFF';if(master)master.gain.value=soundOn?.85:0;
   if(soundOn){initAudio();if(AC)nextBeatTime=AC.currentTime+.05}}
 function setQuality(q){quality=q;renderScale=1;localStorage.setItem('chiri-quality',q);
-  document.querySelectorAll('#qualityRow button').forEach(b=>b.classList.toggle('sel',b.dataset.q===q));
+  document.querySelectorAll('#qualityRow button,#qualityRow2 button').forEach(b=>b.classList.toggle('sel',b.dataset.q===q));
   decorPhase=-1;groundPhase=-1;
   if(objects.length>qprof().objects){objects.sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y));
     for(const o of objects.splice(qprof().objects))if(o.mesh&&worldGroup)worldGroup.remove(o.mesh)}
   resize()}
 function burst(x,y,n,color){n=Math.max(2,Math.round(n*qprof().particles));for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(40+Math.random()*220)*ball.r/40;
   particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-ball.r,life:.7+Math.random()*.8,t:0,color,r:ball.r*(.03+Math.random()*.05)})}}
-function startEnding(){mode='ending';endStep=0;paused=false;document.body.classList.remove('playing');
-  try{localStorage.removeItem(SAVE_KEY)}catch(e){}showEndStep();sfx('ending')}
+function startEnding(){clearedStages.add(STAGES.length);freePlay=true;saveGame(false,undefined,true);
+  mode='ending';endStep=0;paused=false;uiPaused=false;
+  document.body.classList.remove('playing');
+  showEndStep();sfx('ending')}
 function showEndStep(){const e=ENDING[endStep];$('ending').style.display='flex';
   $('endEmoji').textContent=e.emoji;$('endText').textContent=e.text;
   const last=endStep>=ENDING.length-1;
-  $('endNextBtn').style.display=last?'none':'';$('endTitleBtn').style.display=last?'':'none';$('endAgainBtn').style.display=last?'':'none';
+  $('endNextBtn').style.display=last?'none':'';$('endTitleBtn').style.display=last?'':'none';
+  $('endAgainBtn').style.display=last?'':'none';$('endFreeBtn').style.display=last?'':'none';
+  $('endVersion').style.display=last?'':'none';
+  if(last)$('endText').textContent=e.text+'\n\n⭐ スコア '+score.toLocaleString()+
+    '\n⏱ プレイ時間 '+fmtTime(playTime)+'　くっつけたもの '+totalCollected+'こ'+
+    '\n📖 ずかん '+collectedNames.size+'種類　クリア '+clearedStages.size+'/'+STAGES.length+'ステージ'+
+    '\n🏅 実績 '+achievements.size+'個\n\nスタッフロール\n企画・プログラム・絵・音：Snow Moon\n遊んでくれてありがとう！';
   if(endStep===2)sfx('sparkle')}
-function absorb(o){o.taken=true;totalCollected++;idleTime=0;absorbPulse=Math.min(.09,absorbPulse+.055);
+function absorb(o){o.taken=true;totalCollected++;idleTime=0;saveDirty=true;
+  score+=o.ambient?30:(o.landmark?500:100)+Math.round(clamp(o.r/ball.r,0,1.14)*60);
+  if(mode==='play'&&settings.vib&&navigator.vibrate)try{navigator.vibrate(o.landmark?[40,40,80]:18)}catch(e){}absorbPulse=Math.min(.09,absorbPulse+.055);
   if(['駅','踏切','信号機','電車'].includes(o.name))ensureTraffic.absorbedAt[o.name]=signalClock;
   const ratio=o.r/ball.r;
   /* 1段階でたくさんくっつけてから次の景色へ進むよう、成長はゆっくりにする */
   ball.r=Math.cbrt(ball.r**3+o.r**3*.0325)*(1+clamp(.0025*(1-ratio),0,.00175));
-  ball.r*=Math.pow(RATIO,.42/Math.max(24,stageQuota));absorbPulse=Math.min(.09,absorbPulse+.035);
-  phaseAbsorbed++;stageAbsorbedKinds.add(o.name);
+  ball.r*=Math.pow(RATIO,.5/Math.max(24,stageQuota));absorbPulse=Math.min(.09,absorbPulse+.035);
+  if(!o.ambient){phaseAbsorbed++;stageAbsorbedKinds.add(o.name)}
+  else if(o.required)stageAbsorbedKinds.add(o.name);
   /* 吸い付けた物は消えずに塊へ残り、その上に次が張り付いていく */
   const dx=o.x-ball.x,dy=o.y-ball.y,dl=Math.hypot(dx,dy)||1;
   const item={emoji:o.emoji,name:o.name,level:o.level,a:Math.random()*TAU,ph:Math.random()*TAU,animal:o.animal,landmark:o.landmark,variant:o.variant};
@@ -1072,7 +1361,7 @@ function absorb(o){o.taken=true;totalCollected++;idleTime=0;absorbPulse=Math.min
   if(window.THREE&&ballGroup)attachMesh(item,new THREE.Vector3(dx/dl,.38,dy/dl).normalize());
   /* くっ付いた物は消さない。全部attachedに残り続ける */
   burst(o.x,o.y,quality==='light'?4:9,o.landmark?'#ffe98a':'#fff');
-  floaters.push({x:o.x,y:o.y-o.r,text:variantLabel(o)+' くっついた！',t:0});
+  if(floaters.length<5)floaters.push({x:o.x,y:o.y-o.r,text:variantLabel(o)+' くっついた！',t:0});
   if(mode==='play'){collectedNames.add(o.name);
     try{localStorage.setItem('chiri-zukan',JSON.stringify([...collectedNames]))}catch(e){}
     if(o.desc&&(o.landmark||performance.now()-lastStudyShow>2500)){
@@ -1087,10 +1376,49 @@ function absorb(o){o.taken=true;totalCollected++;idleTime=0;absorbPulse=Math.min
     if(absorbStreak>=7){setFairy('laugh',1.8);sfx('laugh');absorbStreak=0}}
   updateHUD();
 }
+function advanceStage(){
+  if(curPhase>=PHASES.length-1&&curSub>=5){if(mode==='play')startEnding();return false}
+  if(curSub<5)curSub++;else{curPhase++;curSub=0}
+  ball.r=Math.max(ball.r,levelRadius(curPhase*3+curSub*.5+.05));
+  /* 厳守: 前のステージでくっ付いた物はゼロクリアしない。雪だるま方式で残り続ける */
+  clearObjectMeshes();objects=[];initStage();demoTarget=null;
+  for(let i=0;i<qprof().objects;i++)spawnObject(i<12);
+  ensureTraffic();updateHUD();
+  if(mode==='play')showMsg('🌈 '+currentStage().name+'\n🎯 '+currentStage().kinds.slice(0,4).join('、')+' などを集めよう！',3.2);
+  return true}
+function stageClear(){
+  const st=currentStage(),no=st.no;
+  const secs=Math.max(1,stageTime);
+  const rank=secs<stageQuota*2.2?'S':secs<stageQuota*3.4?'A':secs<stageQuota*5?'B':'C';
+  const bonus={S:2000,A:1200,B:700,C:400}[rank];
+  score+=bonus;
+  clearedStages.add(no);
+  const order={S:4,A:3,B:2,C:1};
+  if(!bestRanks[no]||order[rank]>order[bestRanks[no]])bestRanks[no]=rank;
+  const newAch=[];
+  const ach=(id,label)=>{if(!achievements.has(id)){achievements.add(id);newAch.push(label)}};
+  if(clearedStages.size>=1)ach('first','🌱 はじめの一歩');
+  if(clearedStages.size>=10)ach('ten','⭐ 10ステージクリア');
+  if(clearedStages.size>=50)ach('fifty','🌈 50ステージクリア');
+  if(clearedStages.size>=102)ach('all','👑 全102ステージクリア');
+  if(collectedNames.size>=100)ach('zukan100','📖 ずかん100種類');
+  if(rank==='S')ach('rankS','🏆 Sランク');
+  pendingClear={no,rank,bonus,secs};
+  uiPaused=true;sfx('clear');sfx('sparkle');setFairy('celebrate',3);
+  const last=no>=STAGES.length;
+  $('clearText').textContent=
+    st.name+'\nランク '+rank+'　⏱ '+fmtTime(secs)+'\n⭐ スコア '+score.toLocaleString()+
+    '（クリアボーナス +'+bonus+'）\n📖 ずかん '+collectedNames.size+'種類　クリア '+clearedStages.size+'/'+STAGES.length+
+    (newAch.length?'\n🏅 実績：'+newAch.join('、'):'')+
+    (last?'\n\nぜんぶ集めたよ！神様に見つかっちゃう…？':'\n\n妖精さん「やったね！つぎも ころころ行こう！」');
+  $('clearNextBtn').textContent=last?'エンディングへ ▶':'つぎのステージ ▶';
+  $('clearPanel').style.display='flex';
+  saveGame(false,undefined,true);updateHUD()}
 function update(dt,now){
   if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)$('msg').style.opacity=0}
   if(studyTimer>0){studyTimer-=dt;if(studyTimer<=0)$('study').style.opacity=0}
-  if(paused||mode==='ending')return;
+  if(paused||uiPaused||mode==='ending')return;
+  if(mode==='play')stageTime+=dt;
   /* 妖精のポーズ遷移 */
   if(fairy.t>0){fairy.t-=dt;if(fairy.t<=0)fairy.pose='normal'}
   else{fairy.next-=dt;
@@ -1248,19 +1576,12 @@ function update(dt,now){
       const a=Math.random()*TAU,d=ball.r*(7+Math.random()*4);
       o.x=ball.x+Math.cos(a)*d;o.y=ball.y+Math.sin(a)*d}}
   objects=objects.filter(o=>!o.taken);
-  while(objects.length<qprof().objects&&spawnObject(false)){}
-  /* 表示した物を全部吸着し終えたら、次の景色へ */
-  if(phaseSpawned>=stageQuota&&objects.length===0&&remainingKinds().length===0){
-    if(curPhase>=PHASES.length-1&&curSub>=5){if(mode==='play')startEnding()}
-    else{
-      if(curSub<5)curSub++;else{curPhase++;curSub=0}
-      ball.r=Math.max(ball.r,levelRadius(curPhase*3+curSub*.5+.05));
-      /* 厳守: 前のステージでくっ付いた物（attached）はゼロクリアしない。
-         雪だるま方式で塊に残り続け、新しい物はその上にさらにくっ付いていく */
-      objects=[];initStage();demoTarget=null;
-      for(let i=0;i<qprof().objects;i++)spawnObject(i<12);
-      ensureTraffic();updateHUD();
-      if(mode==='play')showMsg('🌈 '+currentStage().name,2.8)}}
+  while(objects.filter(o=>!o.ambient).length<qprof().objects&&spawnObject(false)){}
+  /* クリア条件: 出現計画を全部吸着し、必須種類も全部そろったとき */
+  if(!freePlay&&phaseAbsorbed>=stageQuota&&remainingKinds().length===0&&
+     objects.filter(o=>!o.ambient).length===0){
+    if(mode==='play')stageClear();
+    else advanceStage()}
   for(const p of particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=ball.r*6*dt}
   particles=particles.filter(p=>p.t<p.life);
   for(const f of floaters)f.t+=dt;floaters=floaters.filter(f=>f.t<2.4);
@@ -1272,7 +1593,7 @@ function update(dt,now){
   const apparent=clamp(46+progress()*38,46,84)*(Math.min(innerWidth,innerHeight)<560?.8:1);
   cam.zoom=lerp(cam.zoom,apparent/ball.r,1-Math.exp(-2.2*dt));
   cam.x=lerp(cam.x,ball.x,1-Math.exp(-4.5*dt));cam.y=lerp(cam.y,ball.y,1-Math.exp(-4.5*dt));
-  if(mode==='play'){playTime+=dt;saveTimer+=dt;if(saveTimer>5){saveTimer=0;saveGame(true)}}
+  if(mode==='play'){playTime+=dt;saveTimer+=dt;if(saveTimer>12){saveTimer=0;saveGame(true)}}
 }
 /* 描画 */
 let W=0,H=0,DPR=1;
@@ -2317,11 +2638,30 @@ function mergeStatic(group){group.updateMatrixWorld(true);
   for(const m of removable)if(mergedAway.has(m)&&m.parent)m.parent.remove(m);
   return group}
 function modelBaseY(g,cap=.35){let minY=1e9;const box=new THREE.Box3();
-  g.traverse(m=>{if(m.isMesh&&m.name!=='tooBigRing'){box.setFromObject(m);if(box.min.y<minY)minY=box.min.y}});
+  g.traverse(m=>{if(m.isMesh&&m.name!=='tooBigRing'&&m.name!=='okRing'){box.setFromObject(m);if(box.min.y<minY)minY=box.min.y}});
   return minY>1e8?0:clamp(-minY,-cap,cap)}
 
 function addNameFeature(g,n){
   const add=(kind,color,x,y,z,sx,sy,sz,rz=0)=>part(g,kind,color,x,y,z,sx,sy,sz,0,0,rz,{flat:true});
+  if(n==='しいたけ'){add('sphere',0x8a5a3a,0,1.35,.3,1.25,.55,.8);add('cyl',0xf2e2c8,0,.75,.3,.32,.8,.32);return}
+  if(n==='ドア'){add('box',0xc98a5a,0,1.0,.35,1.0,1.9,.18);add('sphere',0xffd94d,.34,1.0,.52,.16,.16,.12);return}
+  if(n==='金魚'){add('cone',0xff8a5a,-.95,.9,.3,.65,.95,.18,Math.PI/2);add('sphere',0xffffff,.42,1.12,.5,.18,.18,.1);return}
+  if(n==='カニ'){for(const sd of[-1,1]){add('sphere',0xe85a3a,sd*.95,1.25,.35,.5,.42,.3);
+    for(let i=0;i<3;i++)add('cyl',0xe85a3a,sd*.85,.45+i*.22,.3,.08,.75,.08,sd*.9)}return}
+  if(n==='ベニテングタケ'){add('sphere',0xe83a3a,0,1.4,.3,1.3,.6,.85);add('cyl',0xffffff,0,.75,.3,.34,.85,.34);
+    for(const x of[-.45,0,.45])add('sphere',0xffffff,x,1.62,.55,.2,.14,.1);return}
+  if(n==='観葉植物'){add('cyl',0xc96a4a,0,.45,.3,.75,.65,.75);
+    for(let i=0;i<5;i++)add('cone',0x3aa86a,-.5+i*.25,1.25,.3,.34,.95,.2,(i-2)*.35);return}
+  if(n==='窓'){add('box',0xbfeaff,0,1.05,.35,1.25,1.45,.14);add('box',0xffffff,0,1.05,.46,.12,1.45,.08);
+    add('box',0xffffff,0,1.05,.46,1.25,.12,.08);return}
+  if(n==='靴'){add('box',0xe85a7a,.1,.45,.35,1.45,.42,.65);add('box',0xffffff,.1,.2,.35,1.55,.18,.72);return}
+  if(n==='かばん'){add('box',0x6ab8ff,0,.8,.35,1.2,1.05,.55);add('torus',0x4a7ac9,0,1.55,.35,.55,.5,.14);return}
+  if(n==='時計'){add('cyl',0xffffff,0,1.05,.4,1.15,1.15,.18);add('box',0x333333,0,1.28,.55,.09,.55,.06);
+    add('box',0x333333,.22,1.05,.55,.5,.09,.06);return}
+  if(n==='帽子'){add('cyl',0xffd94d,0,.75,.3,1.65,.16,1.65);add('sphere',0xffc93a,0,1.05,.3,.95,.65,.95);return}
+  if(n==='はしご'){for(const sd of[-1,1])add('cyl',0xc98a5a,sd*.42,1.0,.3,.13,1.95,.13);
+    for(let i=0;i<4;i++)add('cyl',0xe8b84a,0,.35+i*.45,.3,.85,.1,.1,Math.PI/2);return}
+  if(n==='傘'){add('cone',0x7ab8ff,0,1.55,.3,1.7,.75,1.7);add('cyl',0x8a5a3a,0,.85,.3,.09,1.25,.09);return}
   if(/タンパク質/.test(n)){for(let i=0;i<6;i++)add('sphere',PALETTE[i],Math.cos(i*2.2)*.5,.85+Math.sin(i*2.2)*.42,.45,.34,.34,.2)}
   else if(/脂質/.test(n)){add('sphere',0xffd98a,-.3,1.25,.4,.45,.45,.2);
     for(const sd of[-1,1])add('cyl',0xffb84d,sd*.22,.55,.4,.12,.95,.12,sd*.25)}
@@ -2628,16 +2968,43 @@ function addNameFeature2(g,n){
     add('box',0x8a7a6a,-.35,.8,.62,.55,.14,.2,.6)}
 }
 
+
+/* 同じ基本形になる物に、名前ごとに違う細部を付ける（形の使い回し防止） */
+const DISTINCT_NAMES=new Set(['K カリウム','Cu 銅','Ca カルシウム','Fe 鉄','Pt 白金','Au 金','H2 水素分子','O2 酸素分子','N2 窒素分子','Cl2 塩素分子','NH3 アンモニア','SO2 二酸化硫黄','C2H6 エタン','血小板','ホッチキス','ぶどう','バナナ','ソファ','はさみ','上履き','跳び箱','サッカーゴール','竹やぶ','酵母','植物細胞','ナナホシテントウ','ジョロウグモ','サソリ','ハムスター','ウサギ','ハリネズミ','リス','ナマケモノ','ワラビー','カワウソ','ビーバー','ヒツジ','ポニー','パンダ','ヒョウ','ロバ','オカピ','トラ','ウマ','シマウマ','ラクダ','カバ','ワニ','大きな貝','トド','カ','ガ','ハエ','ミツバチ','コオロギ','アオムシ','ゴキブリ','さくら','ラベンダー','ひなぎく','芽','マーガレット','コスモス','たんぽぽ','バラ','ハイビスカス','はすの花','あじさい','シダ','もみじ','ヒノキ','ケヤキ','モンシロチョウ','小鳥','インコ','エビ','ミズダコ','タカアシガニ','マッコウクジラ','みかん','りんご','ドーナツ','ケーキ','クレヨン','計算機','本','熱帯魚','イルカ','首長竜','ボールペン','鉛筆','色鉛筆','にんじん','とうもろこし','ドライヤー','冷蔵庫','テレビ','ネコ','イヌ','コアラ','ヤギ','キリン','タンス','二段ベッド','フクロウ','ワシ','自転車','バイク','トラクター','自動車','バス','バス停','桜の木','松の木','神社','パルテノン神殿','稲','竹','栗の木','ひまわり畑','アジ','サバ','フグ','ジンベエザメ','万里の長城','こぐま座','うさぎ座','やぎ座','おひつじ座','さそり座','かに座','ふたご座','てんびん座','オリオン座','わし座','おうし座','はくちょう座','いて座','うお座','しし座','みずがめ座','おおぐま座','おとめ座','金星','太陽']);
+function addDistinctFeature(g,n){
+  if(!DISTINCT_NAMES.has(n))return;
+  const add=(kind,color,x,y,z,sx,sy,sz,rz=0)=>part(g,kind,color,x,y,z,sx,sy,sz,0,0,rz,{flat:true});
+  let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
+  const rnd=i=>{const x=Math.sin(h*.001+i*127.1)*43758.5453;return x-Math.floor(x)};
+  if(/座$/.test(n)){ /* 星座ごとの星の並び */
+    const count=5+(h%5);
+    for(let i=0;i<count;i++)add('sphere',0xffffff,-.85+i*(1.7/Math.max(1,count-1)),
+      .55+rnd(i)*1.05,.62,.16+rnd(i+9)*.12,.16+rnd(i+9)*.12,.1);
+    return}
+  if(n==='太陽'){for(let i=0;i<10;i++){const a=i/10*TAU;
+    add('cone',0xffb84d,Math.cos(a)*1.02,.92+Math.sin(a)*1.02,.3,.3,.75,.3,a-Math.PI/2)}return}
+  if(n==='金星'){for(let i=0;i<3;i++)add('torus',0xf2dcb8,0,.62+i*.3,.48,1.35-i*.18,.5,.12);return}
+  if(/分子|アンモニア|二酸化硫黄|エタン/.test(n)||/^[A-Z][a-z]? /.test(n)){
+    const count=2+(h%6);
+    for(let i=0;i<count;i++){const a=i/count*TAU;
+      add('sphere',PALETTE[(h+i)%PALETTE.length],Math.cos(a)*(.72+(h%13)*.017),.92+Math.sin(a)*(.72+(h%13)*.017),.62,.2,.2,.14)}
+    return}
+  /* 生き物・花・物ごとの模様と細部（位置と数が名前で決まる） */
+  const count=3+(h%5),kind=['sphere','cone','box','cyl'][h%4];
+  for(let i=0;i<count;i++)
+    add(kind,PALETTE[(h+i*3)%PALETTE.length],-.72+rnd(i)*1.44,.45+rnd(i+20)*1.15,.58,
+      .2+rnd(i+40)*.22,.2+rnd(i+60)*.3,.14,(rnd(i+80)-.5)*1.2);
+}
 function makeModel(o){const key=(o.name||'')+'|'+(o.emoji||'')+'|'+(o.animal?1:0)+'|'+(o.landmark?1:0);
   if(!MODEL_CACHE[key]){MODEL_CACHE[key]=mergeStatic(buildModel(o));
     MODEL_CACHE[key].userData.baseY=/コロッセオ|飛行機|人工衛星/.test(o.name||'')?0:modelBaseY(MODEL_CACHE[key]);
     const bb=new THREE.Box3();let minY=1e9,maxY=-1e9,maxXZ=0;
-    MODEL_CACHE[key].traverse(m=>{if(m.isMesh&&m.name!=='tooBigRing'){bb.setFromObject(m);
+    MODEL_CACHE[key].traverse(m=>{if(m.isMesh&&m.name!=='tooBigRing'&&m.name!=='okRing'){bb.setFromObject(m);
       minY=Math.min(minY,bb.min.y);maxY=Math.max(maxY,bb.max.y);
       maxXZ=Math.max(maxXZ,bb.max.x-bb.min.x,bb.max.z-bb.min.z)}});
     MODEL_CACHE[key].userData.modelH=Math.max(.2,maxY-Math.max(0,minY));
     MODEL_CACHE[key].userData.modelW=Math.max(.2,maxXZ)}
-  const g=MODEL_CACHE[key].clone(true);addNameFeature(g,o.name||'');addNameFeature2(g,o.name||'');
+  const g=MODEL_CACHE[key].clone(true);addNameFeature(g,o.name||'');addNameFeature2(g,o.name||'');addDistinctFeature(g,o.name||'');
   g.userData={legs:[],wings:[],tail:null,wheel:null,castParts:[],sprites:[],lamps:[],barriers:[],
     baseY:MODEL_CACHE[key].userData.baseY||0,
     modelH:MODEL_CACHE[key].userData.modelH||1.6,modelW:MODEL_CACHE[key].userData.modelW||1.6};
@@ -2647,16 +3014,22 @@ function makeModel(o){const key=(o.name||'')+'|'+(o.emoji||'')+'|'+(o.animal?1:0
     else if(m.userData&&m.userData.anim==='wheel')g.userData.wheel=m;
     else if(m.userData&&m.userData.anim==='barrier')g.userData.barriers.push(m);
     if(m.userData&&m.userData.lamp){m.material=m.material.clone();g.userData.lamps.push(m)}
-    if(m.isMesh&&m.name!=='tooBigRing'){g.userData.castParts.push(m);
+    if(m.isMesh&&m.name!=='tooBigRing'&&m.name!=='okRing'){g.userData.castParts.push(m);
       if(Math.max(Math.abs(m.scale.x),Math.abs(m.scale.y),Math.abs(m.scale.z))<.2)(g.userData.tinyParts=g.userData.tinyParts||[]).push(m)}
     if(m.isSprite)g.userData.sprites.push(m);
     if(m.name==='tooBigRing')g.userData.ring=m});
+  if(o.name&&!g.userData.sprites.some(sp=>sp.userData.label)){
+    const lb=textSprite(o.name,42,'#fff','rgba(90,40,90,.62)');
+    lb.position.y=(g.userData.modelH||1.6)+.5;lb.scale.set(1.9,.48,1);
+    lb.userData.label=true;g.add(lb);g.userData.sprites.push(lb)}
+  const ok=new THREE.Mesh(new THREE.RingGeometry(.98,1.1,36),
+    new THREE.MeshBasicMaterial({color:0x35d86a,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+  ok.rotation.x=-Math.PI/2;ok.position.y=.05;ok.visible=false;ok.name='okRing';
+  g.add(ok);g.userData.okRing=ok;
   return g}
 
-/* 物のバリエーション。形・中身の違いで種類を増やす。
-   基本の物 × 体型8通り × 飾り20通り × 飾りの位置4通り × 付属パーツ8通り。
-   色違い・模様違いは種類数に数えない（色は見た目の楽しさのためだけに変える）。
-   大きさのばらつきは現実的な範囲（±8%）に収める */
+/* 物のバリエーションは種類数に数えない。飾りは玩具・家具・食べ物・文房具・家電・道具だけに付け、
+   原子・分子・先生・名所・惑星・銀河などには付けない。色も変えない */
 const V_MORPHS=[['ふつうの',1,1,1],['背の高い',.88,1.18,.88],['横に広い',1.2,.86,1.05],
  ['まるい',1.08,1.02,1.08],['ほっそりした',.8,1.1,.8],['どっしりした',1.14,.94,1.14],
  ['頭の大きな',1.02,1.08,1.02],['平たい',1.16,.74,1.16]];
@@ -2667,18 +3040,26 @@ const V_PLACEMENTS=['top','left','right','front'];
 const V_COLORS=[['ピンク',.92],['水色',.55],['黄色',.13],['緑',.36],['紫',.78],
  ['橙',.07],['赤',0],['青',.62],['桃色',.95],['若草色',.28]];
 const V_MAT_CACHE={};
+const VARIANT_OK_CATS=['玩具','家具','食べ物','文房具','家電','道具'];
+function variantEligible(name){
+  const cat=ITEM_CAT[name];
+  if(cat)return VARIANT_OK_CATS.includes(cat);
+  return /ぬいぐるみ|ボール|サイコロ|クレヨン|ミニカー|パズル|スケートボード|ギター|本$|椅子|ソファ|ベッド|テレビ|冷蔵庫/.test(name)}
 function makeVariant(name){
+  const eligible=variantEligible(name);
+  const plain=/^[A-Z][a-z]? |分子|先生|校長|教頭|こども|おとな|タワー|塔|城|神殿|ピラミッド|富士山|エベレスト|惑星|月|太陽|座|銀河|ブラックホール|地球|ウイルス|細胞|血/.test(name);
   for(let t=0;t<8;t++){
-    const v={morph:Math.floor(Math.random()*8),acc:Math.floor(Math.random()*20),
-      place:Math.floor(Math.random()*4),app:Math.floor(Math.random()*8),
-      color:Math.floor(Math.random()*10),size:.92+Math.random()*.16};
+    const v={morph:plain?0:Math.floor(Math.random()*8),
+      acc:eligible?Math.floor(Math.random()*20):-1,
+      place:Math.floor(Math.random()*4),app:-1,
+      color:0,size:plain?1:.94+Math.random()*.12};
     v.sig=[v.morph,v.acc,v.place,v.app].join('-');
     const dup=objects.some(o=>o.name===name&&o.variant&&o.variant.sig===v.sig)||
       attached.slice(-40).some(a=>a.name===name&&a.variant&&a.variant.sig===v.sig);
     if(!dup)return v}
-  return{morph:0,acc:0,place:0,app:0,color:0,size:1,sig:'0-0-0-0'}}
-function variantLabel(o){if(!o.variant)return o.name;
-  return V_COLORS[o.variant.color][0]+'で '+V_ACCESSORIES[o.variant.acc]+'の '+o.name}
+  return{morph:0,acc:-1,place:0,app:-1,color:0,size:1,sig:'0--1-0--1'}}
+function variantLabel(o){if(!o.variant||o.variant.acc<0)return o.name;
+  return V_ACCESSORIES[o.variant.acc]+'の '+o.name}
 function variantMat(orig,v){
   const key=orig.uuid+'|'+v.color;
   if(!V_MAT_CACHE[key]){const m=orig.clone();
@@ -2749,19 +3130,19 @@ function addAppendage(g,v){
     default:for(let i=0;i<8;i++){const t=i/8*TAU;
       part(a,'sphere',i%2?0xffffff:c,Math.cos(t)*Wd*.46,.16,Math.sin(t)*Wd*.46,.42,.3,.42)}break}}
 function applyVariant(mesh,v){if(!mesh||!v)return mesh;
-  mesh.traverse(m=>{if(m.isMesh&&m.name!=='tooBigRing'&&m.material&&m.material.color&&!m.userData.lamp&&!m.material.map)
-    m.material=variantMat(m.material,v)});
-  addAccessory(mesh,v);addAppendage(mesh,v);return mesh}
+  /* 色は変えない（名前と色が合わなくなるため）。飾りは玩具・家具・食べ物などだけ。
+     触角・羽などの付属パーツは付けない（原子や動物の形を壊すため） */
+  if(v.acc>=0)addAccessory(mesh,v);
+  return mesh}
 
 function ballTexture(){if(TEX.ball)return TEX.ball;const c=document.createElement('canvas');c.width=512;c.height=256;
   const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#f2d492');gr.addColorStop(.55,'#e8c98a');gr.addColorStop(1,'#dcb878');
+  gr.addColorStop(0,'#ffe9a8');gr.addColorStop(.55,'#ffd94d');gr.addColorStop(1,'#f2c14e');
   g.fillStyle=gr;g.fillRect(0,0,512,256);
-  const cols=['#ff6b6b','#4dc9e6','#7bd88a','#ffffff','#ff8ac2','#6a8cff','#ffd34d','#b388ff'];
-  /* 芯がむき出しに見えないよう、細かい物がびっしり詰まった模様にする */
-  for(let i=0;i<2600;i++){g.globalAlpha=.85;g.fillStyle=cols[i%cols.length];
-    const x=(i*83.7)%512,y=(i*47.3)%256,r=5+(i%6)*4.2;
-    g.beginPath();g.ellipse(x,y,r,r*.72,i,g.globalAlpha?0:0,TAU);g.fill()}
+  /* 芯そのものは黄色い球。吸着した物が増えるほど表面が物で覆われていく */
+  g.globalAlpha=.16;g.fillStyle='#ffffff';
+  for(let i=0;i<70;i++){g.beginPath();
+    g.ellipse((i*83.7)%512,(i*47.3)%256,7+(i%5)*4,5+(i%4)*3,i,0,TAU);g.fill()}
   g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;TEX.ball=t;return t}
 function groundTexture(kind){const key='g'+kind;if(TEX[key])return TEX[key];
   const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
@@ -3120,7 +3501,9 @@ function updateDressColor(){if(!fairyParts||!fairyParts.dressMats)return;
   fairyParts.dressMats[0].emissive.copy(col).multiplyScalar(.28);
   fairyParts.dressMats[1].color.copy(col).lerp(new THREE.Color(0xffffff),.38);
   fairyParts.dressMats[1].emissive.copy(col).multiplyScalar(.22)}
-function initThree(){if(renderer)return;_tmpV=new THREE.Vector3();_frustum=new THREE.Frustum();_sphere=new THREE.Sphere();_camPos=new THREE.Vector3();_m4=new THREE.Matrix4();
+let webglFailed=false;
+function initThree(){if(renderer||webglFailed)return;
+  try{_tmpV=new THREE.Vector3();_frustum=new THREE.Frustum();_sphere=new THREE.Sphere();_camPos=new THREE.Vector3();_m4=new THREE.Matrix4();
   renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false});
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.shadowMap.enabled=quality==='ultra';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -3184,13 +3567,15 @@ function initThree(){if(renderer)return;_tmpV=new THREE.Vector3();_frustum=new T
     d.style.cssText='position:absolute;transform:translate(-50%,-50%);font-weight:900;color:#ffe98a;'+
       'text-shadow:0 2px 0 rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.7);white-space:nowrap;display:none';
     holder.appendChild(d);floaterPool.push(d)}
-}
+  }catch(e){webglFailed=true;renderer=null;
+    const t=$('title');if(t){t.style.display='flex';
+      const h=t.querySelector('h2');if(h)h.textContent='⚠ このブラウザでは3D表示（WebGL）が使えません。別のブラウザで開いてみてね。'}}}
 const ballVisualR=()=>1.3+ballLevel()*.042;
 function clearObjectMeshes(){if(!worldGroup)return;
   for(const o of objects)if(o.mesh)worldGroup.remove(o.mesh)}
 function clearAttachedMeshes(){if(!ballGroup)return;
   for(const a of attached)if(a.mesh)ballGroup.remove(a.mesh)}
-function attachMesh(a,worldNormal){initThree();
+function attachMesh(a,worldNormal){initThree();if(webglFailed||!ballGroup)return null;
   const mesh=applyVariant(makeModel({name:a.name||a.emoji,emoji:a.emoji,animal:a.animal,landmark:a.landmark}),a.variant);
   let normal;
   if(worldNormal){normal=worldNormal.clone();
@@ -3203,10 +3588,13 @@ function attachMesh(a,worldNormal){initThree();
 function syncAttached(now){const R=ballVisualR(),bl=ballLevel(),cap=qprof().attached;
   ballMesh.scale.setScalar(R*(1+absorbPulse));
   if(fillerMesh){fillerMesh.scale.setScalar(R*(1+absorbPulse));
-    fillerMesh.count=clamp(90+attached.length*9,90,620)}
-  const start=Math.max(0,attached.length-cap);
+    fillerMesh.count=clamp(attached.length*2,0,620)}
+  /* 直近だけ描くのではなく、最初に付いた物から全部の中からまんべんなく選んで描く。
+     前に付いた物も表示上残り続け、新しい物はその上に重なる */
+  const stride=Math.max(1,Math.ceil(attached.length/cap));
   for(let i=0;i<attached.length;i++){const a=attached[i];
-    if(i<start){if(a.mesh)a.mesh.visible=false;continue}
+    const selected=(i%stride===0)||i>=attached.length-Math.ceil(cap/3);
+    if(!selected){if(a.mesh){ballGroup.remove(a.mesh);a.mesh=null}continue}
     if(!a.mesh)attachMesh(a);
     /* 塊の裏側にある物は描画もアニメーションも止める */
     _tmpV.copy(a.normal).applyQuaternion(ballGroup.quaternion);
@@ -3216,7 +3604,7 @@ function syncAttached(now){const R=ballVisualR(),bl=ballLevel(),cap=qprof().atta
     const rel=clamp(Math.pow(RATIO,a.level-bl),.16,1.02);
     const realA=realOf(a.name),vhA=realA?visualHeight(realA[1],R):null;
     /* 古い物は内側、新しい物はその上へ重なる。芯が見えなくなるまで覆う */
-    const ageFrac=cap>1?(i-start)/(cap-1):1;
+    const ageFrac=attached.length>1?i/(attached.length-1):1;
     const s=(vhA?clamp(vhA*1.2/(a.mesh.userData.modelH||1.6),.09,R*.95)
                :Math.max(.16,rel*R*.72))*(.78+.5*ageFrac);
     a.mesh.position.copy(a.normal).multiplyScalar(R*(.76+.26*ageFrac));
@@ -3273,9 +3661,11 @@ function syncObjects(now){const R=ballVisualR(),prof=qprof();
     if(o.mesh.userData.barriers)for(const bar of o.mesh.userData.barriers){
       const target=trainNearCrossing?0:1.25;
       bar.rotation.z+=((bar.position.x>0?-target:target)-bar.rotation.z)*.08}
-    if(o.mesh.userData.ring){o.mesh.userData.ring.visible=o.r>ball.r*1.14&&dist<R*7&&quality!=='light';
+    if(o.mesh.userData.ring){o.mesh.userData.ring.visible=o.r>ball.r*1.14&&dist<R*8;
       o.mesh.userData.ring.position.y=.04-(o.mesh.userData.baseY||0)}
-    if(o.mesh.userData.sprites)for(const sp of o.mesh.userData.sprites)sp.visible=sp.userData.label?(quality!=='light'&&dist<17):quality==='ultra';
+    if(o.mesh.userData.okRing){o.mesh.userData.okRing.visible=o.r<=ball.r*1.14&&dist<R*8;
+      o.mesh.userData.okRing.position.y=.05-(o.mesh.userData.baseY||0)}
+    if(o.mesh.userData.sprites)for(const sp of o.mesh.userData.sprites)sp.visible=sp.userData.label?dist<19:quality==='ultra';
     const cast=quality==='ultra'&&dist<13;
     if(o.mesh.userData.castOn!==cast){o.mesh.userData.castOn=cast;
       for(const m of o.mesh.userData.castParts)m.castShadow=cast;
@@ -3317,9 +3707,9 @@ function syncFloaters(){const v=new THREE.Vector3();
     v.set((f.x-ball.x)/ball.r*R,R*2+.55+f.t*1.15,(f.y-ball.y)/ball.r*R).project(camera);
     if(v.z>1){d.style.display='none';return}
     d.style.display='block';d.textContent=f.text;
-    d.style.left=((v.x*.5+.5)*W)+'px';d.style.top=((-v.y*.5+.5)*H)+'px';
+    d.style.left=((v.x*.5+.5)*W)+'px';d.style.top=((-v.y*.5+.5)*H-i*30)+'px';
     d.style.fontSize=clamp(15+R*3,15,25)+'px';d.style.opacity=1-f.t/2.4})}
-function draw(now){initThree();
+function draw(now){initThree();if(webglFailed||!renderer)return;
   const pf=phaseFloat(),i0=clamp(Math.floor(pf),0,PHASES.length-1),i1=clamp(i0+1,0,PHASES.length-1),f=clamp(pf-i0,0,1);
   const sky=new THREE.Color(PHASES[i0].bg[1]).lerp(new THREE.Color(PHASES[i1].bg[1]),f);
   const deep=new THREE.Color(PHASES[i0].bg[0]).lerp(new THREE.Color(PHASES[i1].bg[0]),f);
@@ -3404,10 +3794,10 @@ function draw(now){initThree();
 
 /* 子供図鑑: 区分ごとに折りたたみ、名前と形（モデルの絵）と大きさ・説明を表示する。
    形は実際にゲームで出てくるモデルそのものを描いて出すので、名前と形が合っているか見て分かる */
-const ZUKAN_CATS=['原子','分子','血液・細胞','花・植物','昆虫','動物','魚・海の生き物','学校','玩具',
- '家具','文房具','家電','道具','食べ物','乗り物','建物','世界遺産・名所','自然','惑星','星座','銀河'];
+const ZUKAN_CATS=['原子','分子','血液・細胞','花・植物・きのこ','昆虫・小さい生き物','動物','魚・海の生き物','学校','玩具',
+ '家具','文房具','家電','道具','食べ物','乗り物','建物・施設','世界遺産・名所','自然','太陽系','星座','銀河・宇宙','人'];
 let thumbRenderer=null,thumbScene=null,thumbCam=null;const THUMB_CACHE={};
-function sizeText(name){const r=REAL[name];if(!r)return'';
+function sizeText(name){if(SIZE_TEXT[name])return SIZE_TEXT[name];const r=REAL[name];if(!r)return'大きさは種類で変わるよ';
   const fmt=v=>v>=1000?(v/1000).toLocaleString()+'km':v>=1?v+'m':v>=.01?Math.round(v*100)+'cm':Math.round(v*1000)+'mm';
   return'大きさ 約'+fmt(r[0])+(r[1]&&r[1]!==r[0]?'／高さ 約'+fmt(r[1]):'')}
 function modelThumb(it){
@@ -3420,7 +3810,7 @@ function modelThumb(it){
       const sun=new THREE.DirectionalLight(0xffffff,1.35);sun.position.set(3,5,4);thumbScene.add(sun);
       thumbCam=new THREE.PerspectiveCamera(38,1,.1,60)}
     const model=makeModel({name:it[1],emoji:it[0],animal:!!it[2],landmark:!!it[3]});
-    model.traverse(m=>{if(m.name==='tooBigRing')m.visible=false});
+    model.traverse(m=>{if(m.name==='tooBigRing'||m.name==='okRing')m.visible=false});
     const H=model.userData.modelH||1.6,Wd=model.userData.modelW||1.6;
     const sc=2.35/Math.max(H,Wd,1.2);model.scale.setScalar(sc);
     model.position.y=-H*sc/2+.15;model.rotation.y=-.45;
@@ -3434,7 +3824,7 @@ function zukanItems(){
   const seen=new Map();
   PHASES.forEach((p,pi)=>p.items.forEach(it=>{if(!seen.has(it[1]))seen.set(it[1],{it,pi,cat:categoryOf(it,pi)})}));
   return[...seen.values()]}
-function openZukan(){const el=$('zukanList');el.innerHTML='';
+function openZukan(){if(mode==='play')uiPaused=true;const el=$('zukanList');el.innerHTML='';
   const all=zukanItems();
   const head=document.createElement('p');
   head.textContent='ぜんぶで '+all.length+' 種類。集めたものは ⭐ が付くよ。区分をタップすると開くよ。';
@@ -3449,12 +3839,14 @@ function openZukan(){const el=$('zukanList');el.innerHTML='';
     let built=false;
     const build=()=>{if(built)return;built=true;
       for(const {it} of items){
+        const got=collectedNames.has(it[1]);
         const div=document.createElement('div');div.className='zentry';
-        const img=document.createElement('img');img.alt=it[1];img.src=modelThumb(it);
+        const img=document.createElement('img');img.alt=got?it[1]:'？？？';
+        if(got)img.src=modelThumb(it);else img.style.background='linear-gradient(180deg,#e8dff2,#ffd0e6)';
         const b=document.createElement('b');
-        b.textContent=(collectedNames.has(it[1])?'⭐ ':'')+it[0]+' '+it[1];
+        b.textContent=got?'⭐ '+it[0]+' '+it[1]:'？？？';
         const sp=document.createElement('span');
-        sp.textContent=[sizeText(it[1]),it[4]||''].filter(Boolean).join('。');
+        sp.textContent=got?[sizeText(it[1]),it[4]||''].filter(Boolean).join('。'):'まだ集めていないよ。ころがして見つけよう！';
         div.append(img,b,sp);grid.appendChild(div)}};
     det.addEventListener('toggle',()=>{if(det.open)build()});
     el.appendChild(det)}
@@ -3474,7 +3866,7 @@ function modelSignature(name){
       const a=m.geometry.attributes.position.array,pts=[];
       for(let i=0;i<a.length;i+=3)pts.push([Math.round(a[i]*10),Math.round(a[i+1]*10),Math.round(a[i+2]*10)].join(','));
       parts.push(m.type+':'+pts.sort().join(';'))}
-    if(m.isMesh&&m.name!=='tooBigRing'){
+    if(m.isMesh&&m.name!=='tooBigRing'&&m.name!=='okRing'){
     const p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
     m.matrixWorld.decompose(p,q,sc);
     parts.push([m.geometry.type,
@@ -3483,23 +3875,153 @@ function modelSignature(name){
       m.material&&m.material.color?m.material.color.getHexString():'',meshHash(m)].join(','))}});
   return parts.sort().join('|')}
 
+
+/* ===== 物語・チュートリアル・ステージ選択・設定・案内 ===== */
+let confirmCb=null;
+function askConfirm(text,cb){$('confirmText').textContent=text;confirmCb=cb;
+  $('confirmPanel').style.display='flex'}
+const STORY=[
+ ['🌍','ゴミだらけの地球','地球はゴミだらけになってしまいました。\n神様は、小さな妖精さんに言いました。\n「地球をおそうじしておくれ」'],
+ ['🧚‍♀️','雪だるま方式','妖精さんは、雪だるまを作るみたいに\nゴミをころころ転がして集めます。\nくっついた物は消えず、その上にどんどん重なって\n塊は大きくなっていきます。'],
+ ['🪄','あそびかた','画面を指で引っ張ると、魔法の杖が出て\nその方向へ転がります。\n引っ張ったまま長押しでダッシュ！\n2本指ピンチでズームできます。'],
+ ['🟢','くっつく物・くっつかない物','緑の輪の物は、今くっつけられます。\n赤い輪の物は、まだ大きいよ。\nもっと大きくなってから集めよう。\n名前の札も出るので、勉強にもなるよ。'],
+ ['🎯','ステージの目標','各ステージの種類を全部集めて、\nのこりを0こにするとクリア！\n左下のレーダーと矢印が、残りの物を教えてくれるよ。'],
+ ['🔬','小さな世界から','原子、分子、血液、昆虫、玩具、家具、\n学校、街、ビル、森、海、山、世界遺産、\n地球、太陽系、星座、銀河まで大きくなれるよ。'],
+ ['😱','ほどほどにね','全部集めすぎると、神様に見つかっちゃうかも…？\n妖精さんと一緒に、楽しくおそうじしよう！']];
+let storyIdx=0;
+function showStory(i){storyIdx=clamp(i,0,STORY.length-1);
+  const [e,t,x]=STORY[storyIdx];
+  $('storyEmoji').textContent=e;$('storyTitle').textContent=t;$('storyText').textContent=x;
+  $('storyPrev').style.visibility=storyIdx?'visible':'hidden';
+  $('storyNext').textContent=storyIdx>=STORY.length-1?'はじめる ▶':'つぎへ ▶';
+  $('storyPanel').style.display='flex';if(mode==='play')uiPaused=true}
+function closeStory(){$('storyPanel').style.display='none';
+  if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
+function applySettings(){
+  document.documentElement.style.setProperty('--uiScale',settings.text);
+  document.body.classList.toggle('lefthand',!!settings.left);
+  if(bgmGain)bgmGain.gain.value=settings.bgm;
+  if(sfxGain)sfxGain.gain.value=settings.sfx;
+  $('bgmVol').value=Math.round(settings.bgm*100);
+  $('sfxVol').value=Math.round(settings.sfx*100);
+  $('textSize').value=Math.round(settings.text*100);
+  $('sens').value=Math.round(settings.sens*100);
+  $('vibBtn').textContent='📳 振動 '+(settings.vib?'ON':'OFF');
+  $('handBtn').textContent='✋ 左利き用 '+(settings.left?'ON':'OFF');
+  document.querySelectorAll('#qualityRow button,#qualityRow2 button')
+    .forEach(b=>b.classList.toggle('sel',b.dataset.q===quality));
+  try{localStorage.setItem('chiri-settings',JSON.stringify(settings))}catch(e){}}
+function openSettings(){if(mode==='play')uiPaused=true;applySettings();
+  $('settingsPanel').style.display='flex'}
+function closeSettings(){$('settingsPanel').style.display='none';applySettings();
+  if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
+function maxUnlocked(){let m=1;for(const n of clearedStages)m=Math.max(m,Math.min(STAGES.length,n+1));return m}
+function openMap(){
+  if(mode==='play')uiPaused=true;
+  const save=loadSave();
+  if(mode!=='play'&&save){clearedStages=new Set(save.cleared||[]);
+    bestRanks=save.bestRanks||{};achievements=new Set(save.achievements||[])}
+  const unlock=maxUnlocked();
+  $('mapInfo').textContent='クリア '+clearedStages.size+'/'+STAGES.length+
+    'ステージ　⭐スコア '+score.toLocaleString()+'　🏅実績 '+achievements.size+'個'+
+    '\nクリアしたステージは、もう一度遊べるよ。';
+  const grid=$('mapGrid');grid.innerHTML='';
+  let lastGenre='';
+  for(const st of STAGES){
+    const b=document.createElement('button');
+    const cleared=clearedStages.has(st.no),locked=st.no>unlock;
+    b.className=(cleared?'cleared ':'')+(locked?'locked':'');
+    b.textContent=(locked?'🔒 ':cleared?'⭐ ':'')+st.no+'\n'+st.genre+(bestRanks[st.no]?' '+bestRanks[st.no]:'');
+    b.title=st.name;
+    b.disabled=locked;
+    b.onclick=()=>{sfx('button');goStage(st.no)};
+    grid.appendChild(b)}
+  $('mapPanel').style.display='flex'}
+function closeMap(){$('mapPanel').style.display='none';
+  if(mode==='play'&&$('pausePanel').style.display!=='flex')uiPaused=false}
+function goStage(no){
+  const st=STAGES[clamp(no-1,0,STAGES.length-1)];
+  if(mode!=='play'){
+    const save=loadSave();
+    if(save){score=save.score||0;totalCollected=save.totalCollected||0;
+      playTime=save.playTime||0;collectedNames=new Set(save.collected||[])}
+    attached=[];clearAttachedMeshes();
+  }
+  curPhase=st.pi;curSub=st.sub;freePlay=false;
+  ball.x=0;ball.y=0;ball.vx=0;ball.vy=0;
+  ball.r=levelRadius(st.pi*3+st.sub*.5+.05);
+  clearObjectMeshes();objects=[];initStage();demoTarget=null;
+  for(let i=0;i<qprof().objects;i++)spawnObject(i<12);
+  ensureTraffic();
+  mode='play';paused=false;uiPaused=false;
+  ['title','ending','mapPanel','pausePanel','clearPanel'].forEach(id=>$(id).style.display='none');
+  document.body.classList.add('playing');
+  showMsg('🗺 '+st.name+'\n🎯 種類を全部集めよう！',3);
+  updateHUD();saveGame(false,undefined,true)}
+function drawRadar(){
+  const cv2=$('radar'),arrow=$('navArrow'),label=$('navLabel');
+  if(mode!=='play'){arrow.style.display='none';label.style.display='none';return}
+  const g=cv2.getContext('2d'),W2=cv2.width,H2=cv2.height,cx=W2/2,cy=H2/2;
+  g.clearRect(0,0,W2,H2);
+  g.fillStyle='rgba(255,214,236,.55)';g.beginPath();g.arc(cx,cy,cx-4,0,TAU);g.fill();
+  g.strokeStyle='rgba(200,90,160,.5)';g.lineWidth=2;
+  for(const r of [.33,.66,.98]){g.beginPath();g.arc(cx,cy,(cx-6)*r,0,TAU);g.stroke()}
+  /* 妖精（真ん中） */
+  g.fillStyle='#ff5aa8';g.beginPath();g.arc(cx,cy,9,0,TAU);g.fill();
+  g.fillStyle='#fff';g.font='bold 15px sans-serif';g.textAlign='center';
+  g.fillText('🧚',cx,cy+5);
+  let nearest=null,nd=1e18;
+  for(const o of objects){if(o.taken||o.ambient)continue;
+    const dx=(o.x-ball.x)/ball.r,dy=(o.y-ball.y)/ball.r;
+    const d=Math.hypot(dx,dy);if(d<nd){nd=d;nearest=o}
+    const cl=clamp(d/14,0,1),a=Math.atan2(dy,dx);
+    const x=cx+Math.cos(a)*cl*(cx-14),y=cy+Math.sin(a)*cl*(cy-14);
+    g.fillStyle=o.r<=ball.r*1.14?'#35b85a':'#e83a3a';
+    g.beginPath();g.arc(x,y,o.required&&!stageAbsorbedKinds.has(o.name)?7:5,0,TAU);g.fill();
+    if(o.required&&!stageAbsorbedKinds.has(o.name)){
+      g.strokeStyle='#ffd94d';g.lineWidth=3;g.beginPath();g.arc(x,y,10,0,TAU);g.stroke()}}
+  /* まだ出ていない必須種類も示す */
+  const rk=remainingKinds();
+  g.fillStyle='#8a2a62';g.font='bold 19px sans-serif';
+  g.fillText('のこり '+(stageQuota-phaseAbsorbed)+'こ',cx,H2-12);
+  if(nearest&&nd>3.2){
+    const dx=nearest.x-ball.x,dy=nearest.y-ball.y,a=Math.atan2(dy,dx);
+    const ex=clamp(innerWidth/2+Math.cos(a)*innerWidth*.38,54,innerWidth-54);
+    const ey=clamp(innerHeight/2+Math.sin(a)*innerHeight*.36,90,innerHeight-120);
+    arrow.style.display='block';arrow.style.left=ex+'px';arrow.style.top=ey+'px';
+    arrow.style.transform='translate(-50%,-50%) rotate('+a+'rad)';
+    label.style.display='block';label.style.left=ex+'px';label.style.top=(ey+34)+'px';
+    label.textContent=nearest.name+' まで あと少し';
+  }else{arrow.style.display='none';label.style.display='none'}}
+
 $('zukanBtn').onclick=()=>{initAudio();sfx('button');openZukan()};
-$('saveBtn').onclick=()=>{initAudio();sfx('button');refreshSlots();$('slotPanel').style.display='flex'};
-$('slotClose').onclick=()=>{sfx('button');$('slotPanel').style.display='none'};
-$('zukanClose').onclick=()=>{sfx('button');$('zukan').style.display='none'};
+$('saveBtn').onclick=()=>{initAudio();sfx('button');if(mode==='play')uiPaused=true;refreshSlots();$('slotPanel').style.display='flex'};
+$('slotClose').onclick=()=>{sfx('button');$('slotPanel').style.display='none';if(mode==='play')uiPaused=false};
+$('zukanClose').onclick=()=>{sfx('button');$('zukan').style.display='none';if(mode==='play')uiPaused=false};
 let last=performance.now();
-function frame(now){const rawDt=(now-last)/1000,dt=Math.max(0,Math.min(.05,rawDt));last=now;
-  lastDt=dt;
+let radarAt=0;
+function frame(now){const rawDt=(now-last)/1000;last=now;
+  lastDt=Math.min(.05,rawDt);
   if(rawDt>0&&rawDt<.5){fpsFrames++;fpsTime+=rawDt;
     if(fpsTime>=1.6){fpsAvg=fpsFrames/fpsTime;fpsFrames=0;fpsTime=0;
       /* 重いときは解像度を自動で落として滑らかさを優先する */
       if(fpsAvg<30&&renderScale>.45){renderScale=Math.max(.45,renderScale-.12);resize()}}}
-  update(dt,now);draw(now);requestAnimationFrame(frame)}
+  /* 重い端末でもゲーム速度が変わらないよう、時間を分けて進める */
+  let remain=Math.min(rawDt,.12);
+  if(remain<=0)update(0,now);
+  while(remain>0){const step=Math.min(remain,1/60);update(step,now);remain-=step}
+  draw(now);
+  if(now-radarAt>120){radarAt=now;drawRadar()}
+  requestAnimationFrame(frame)}
 addEventListener('beforeunload',()=>saveGame(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false)});
-addEventListener('pointerdown',()=>{initAudio();if(mode==='demo')toTitle()});
+cv.addEventListener('pointerdown',()=>{initAudio();if(mode==='demo')toTitle()});
 addEventListener('keydown',e=>{if(mode==='demo'&&e.code!=='KeyM')toTitle()});
-$('startBtn').onclick=()=>startGame(false);
+$('startBtn').onclick=()=>{initAudio();
+  const begin=()=>{let seen=false;try{seen=!!localStorage.getItem('chiri-story-seen')}catch(e){}
+    if(!seen)showStory(0);else startGame(false)};
+  if(loadSave(currentSlot))askConfirm('スロット'+currentSlot+'には前のデータがあります。\nはじめからにすると上書きされます。よいですか？',begin);
+  else begin()};
 $('continueBtn').onclick=()=>startGame(true);
 $('demoBtn').onclick=startDemo;
 document.querySelectorAll('#qualityRow button').forEach(b=>b.onclick=()=>{initAudio();setQuality(b.dataset.q);sfx('button')});
@@ -3508,33 +4030,62 @@ $('pauseBtn').onclick=()=>{initAudio();togglePause()};
 $('titleBtn').onclick=()=>{initAudio();sfx('button');toTitle()};
 $('endNextBtn').onclick=()=>{initAudio();sfx('button');endStep++;showEndStep()};
 $('endTitleBtn').onclick=()=>{initAudio();sfx('button');toTitle()};
-$('endAgainBtn').onclick=()=>startGame(false);
+$('endAgainBtn').onclick=()=>{askConfirm('はじめから転がしますか？\n今のスロットは上書きされます。',()=>startGame(false))};
 $('soundBtn').textContent=soundOn?'♪ ON':'♪ OFF';
 setQuality(quality);resize();resetWorld(22.6);refreshContinue();
 requestAnimationFrame(frame);
-window.__chiri={get mode(){return mode},get ball(){return ball},get level(){return ballLevel()},
- get phase(){return PHASES[phaseIdx()].name},get phaseSpawned(){return phaseSpawned},get phaseAbsorbed(){return phaseAbsorbed},get phaseQuota(){return stageQuota},get stageCount(){return STAGES.length},get stageName(){return currentStage().name},get remainingKinds(){return remainingKinds()},get stageKinds(){return currentStage().kinds},get currentSlot(){return currentSlot},get stageNames(){return STAGES.map(x=>x.name)},get quotaTotal(){return STAGES.reduce((t,x)=>t+x.quota,0)},get quotaRange(){return[Math.min(...STAGES.map(x=>x.quota)),Math.max(...STAGES.map(x=>x.quota))]},get attachedNames(){return attached.map(a=>a.name)},get fillerCount(){return fillerMesh?fillerMesh.count:0},get ballVisualR(){return ballVisualR()},get bumpLift(){return bumpLift},get bumpPhase(){return bumpPhase},get ballY(){return ballGroup?ballGroup.position.y:null},
- get baseKinds(){return new Set(PHASES.flatMap(p=>p.items.map(i=>i[1]))).size},
- get shapeCombos(){return new Set(PHASES.flatMap(p=>p.items.map(i=>i[1]))).size*8*20*4*8},
- get fairyFrameVisible(){const f=document.getElementById('fairyFrame');return !!f&&f.style.display==='block'},
- get variantSample(){return objects.slice(0,5).map(o=>variantLabel(o))},
- get zukanCount(){return zukanItems().length},
- get zukanCats(){const m={};for(const x of zukanItems())m[x.cat]=(m[x.cat]||0)+1;return m},
- allNames:()=>zukanItems().map(x=>x.it[1]),modelSignature,openZukan,refreshSlots,slotLabel,get totalCollected(){return totalCollected},
- get attached(){return attached.length},get attachedMeshes(){return attached.filter(a=>a.mesh).length},get fairyPose(){return fairy.pose},get ballQuat(){return ballGroup?ballGroup.quaternion.toArray():null},get objectMeshes(){return objects.filter(o=>o.mesh&&o.mesh.visible).length},get fps(){return Math.round(fpsAvg)},get renderScale(){return renderScale},get zoom(){return zoomFactor},get drag(){return dragVec},get dragDash(){return dragDash},get fairyWings(){return fairyParts?fairyParts.wings.length*2:0},get dressColor(){return fairyParts?fairyParts.dressColor:''},get drawCalls(){return renderer?renderer.info.render.calls:0},get triangles(){return renderer?renderer.info.render.triangles:0},
- get objects(){return objects.map(o=>({name:o.name,level:o.level,r:o.r,phase:o.phase,desc:o.desc}))},get groundOffset(){return groundMesh&&groundMesh.material.map?{x:groundMesh.material.map.offset.x,y:groundMesh.material.map.offset.y,rep:groundMesh.material.map.repeat.x,u:groundU,v:groundV}:null},
- get decor(){return decorGroup?decorGroup.children.filter(h=>!h.userData.cloud).map(h=>({du:h.userData.du,dv:h.userData.dv,x:h.position.x,y:h.position.y,z:h.position.z,baseY:h.userData.baseY})):[]},
- get objectPos(){return objects.filter(o=>o.mesh).map(o=>({name:o.name,animal:o.animal,x:o.mesh.position.x,y:o.mesh.position.y,z:o.mesh.position.z,baseY:o.mesh.userData.baseY,visible:o.mesh.visible,head:o.head,walkPh:o.walkPh,scale:o.mesh.scale.x,modelH:o.mesh.userData.modelH,real:realOf(o.name)}))},
- get traffic(){return objects.filter(o=>o.traffic).map(o=>({name:o.name,kind:o.traffic,axis:o.axis,dir:o.dir,tu:o.tu,tv:o.tv,speed:o.speed,stopT:o.stopT||0}))},
- get signal(){return signalState()},get trainNearCrossing(){return trainNearCrossing},
- get roadCenters(){return{u:roadCenterU(),v:roadCenterV(),track:trackCenterU()}},
- get ballReal(){return ballRealSize()},get camPos(){return camera?camera.position.toArray():null},get collected(){return [...collectedNames]},
- startGame,startDemo,toTitle,setQuality,saveGame,loadSave,
- setLevel:l=>{const keep=attached;resetWorld(l);attached=keep;mode='play';
-   $('title').style.display='none';document.body.classList.add('playing');updateHUD()},
- setFairy:(p,s)=>setFairy(p,s||3),
- absorbNearest:()=>{let best=null,bd=1e18;for(const o of objects){if(o.r>ball.r*1.14)continue;
-   const d=Math.hypot(o.x-ball.x,o.y-ball.y);if(d<bd){bd=d;best=o}}if(best)absorb(best);return best&&best.name}};
+/* ===== 追加UIの配線 ===== */
+$('confirmYes').onclick=()=>{$('confirmPanel').style.display='none';const cb=confirmCb;confirmCb=null;if(cb)cb()};
+$('confirmNo').onclick=()=>{$('confirmPanel').style.display='none';confirmCb=null;sfx('button')};
+$('storyBtn').onclick=()=>{initAudio();sfx('button');showStory(0)};
+$('storyPrev').onclick=()=>{sfx('button');showStory(storyIdx-1)};
+$('storyNext').onclick=()=>{sfx('button');
+  if(storyIdx>=STORY.length-1){closeStory();
+    try{localStorage.setItem('chiri-story-seen','1')}catch(e){}
+    if(mode!=='play')startGame(false)}
+  else showStory(storyIdx+1)};
+$('storyClose').onclick=()=>{sfx('button');closeStory()};
+$('mapBtn').onclick=()=>{initAudio();sfx('button');openMap()};
+$('mapBtn2').onclick=()=>{initAudio();sfx('button');openMap()};
+$('mapClose').onclick=()=>{sfx('button');closeMap()};
+$('settingsBtn').onclick=()=>{initAudio();sfx('button');openSettings()};
+$('pauseSettingsBtn').onclick=()=>{sfx('button');openSettings()};
+$('settingsClose').onclick=()=>{sfx('button');closeSettings()};
+$('resumeBtn').onclick=()=>{sfx('button');closePause()};
+$('pauseMapBtn').onclick=()=>{sfx('button');$('pausePanel').style.display='none';paused=false;openMap()};
+$('pauseTitleBtn').onclick=()=>{sfx('button');closePause();toTitle()};
+$('clearNextBtn').onclick=()=>{sfx('button');$('clearPanel').style.display='none';uiPaused=false;
+  if(pendingClear&&pendingClear.no>=STAGES.length)startEnding();else advanceStage()};
+$('clearMapBtn').onclick=()=>{sfx('button');$('clearPanel').style.display='none';openMap()};
+$('endFreeBtn').onclick=()=>{sfx('button');freePlay=true;mode='play';uiPaused=false;paused=false;
+  $('ending').style.display='none';document.body.classList.add('playing');
+  showMsg('🌍 自由プレイ\n好きなだけ ころころ転がろう！',3);updateHUD();saveGame(false,undefined,true)};
+document.querySelectorAll('#qualityRow2 button').forEach(b=>b.onclick=()=>{initAudio();setQuality(b.dataset.q);applySettings();sfx('button')});
+$('bgmVol').oninput=e=>{settings.bgm=e.target.value/100;applySettings()};
+$('sfxVol').oninput=e=>{settings.sfx=e.target.value/100;applySettings();sfx('button')};
+$('textSize').oninput=e=>{settings.text=e.target.value/100;applySettings()};
+$('sens').oninput=e=>{settings.sens=e.target.value/100;applySettings()};
+$('vibBtn').onclick=()=>{settings.vib=!settings.vib;applySettings();sfx('button')};
+$('handBtn').onclick=()=>{settings.left=!settings.left;applySettings();sfx('button')};
+$('exportBtn').onclick=()=>{sfx('button');
+  const data=loadSave(currentSlot)||(mode==='play'?saveData():null);
+  if(!data){showMsg('書き出すデータがありません',2);return}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='chiri-mo-tsumoreba-slot'+currentSlot+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('importBtn').onclick=()=>{sfx('button');$('importFile').click()};
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+  f.text().then(txt=>{try{const d=JSON.parse(txt);
+      if(!d||typeof d.level!=='number')throw new Error('bad');
+      askConfirm('スロット'+currentSlot+'に読み込んだデータを入れますか？',()=>{
+        try{localStorage.setItem(slotKey(currentSlot),JSON.stringify(d));
+          localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(_){}
+        refreshSlots();refreshContinue();showMsg('データを読み込みました',2.4)});
+    }catch(_){showMsg('⚠ このファイルは読み込めませんでした',2.6)}});
+  e.target.value=''};
+applySettings();
+
 </script>
 </body>
 </html>
