@@ -143,16 +143,16 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261227.3.4</div>
+<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261227.3.6</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.4</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.6</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
 <div style="font-size:52px" id="storyEmoji">✨</div><h1 style="font-size:clamp(26px,6vw,44px)" id="storyTitle">おはなし</h1>
-<p id="storyText" style="white-space:pre-line;min-height:8em"></p>
+<p id="storyText" style="white-space:pre-line;min-height:8em"></p><div id="storyTotal" style="font-weight:900;font-size:clamp(15px,3vw,20px);color:#8a2a62;margin:6px 0"></div>
 <div class="row"><button id="storyPrev">◀ もどる</button><button id="storyNext">つぎへ ▶</button><button id="storyClose">とじる</button></div></div></div>
 <div id="pausePanel" class="overlay" style="display:none"><div class="panel">
 <h1 style="font-size:clamp(26px,6vw,44px)">⏸ ポーズ</h1><p id="pauseInfo"></p>
@@ -892,8 +892,8 @@ Object.assign(SIZE_TEXT,{
  '超巨大ブラックホール':'銀河の中心にある、とても重いブラックホール',
  '虹':'雨上がりに見える光の現象'});
 
-/* 日本の世界遺産21件。既にある富士山は二重に数えず、説明と登録年をそろえる */
-const JP_HERITAGE=[["法隆寺地域の仏教建造物", "文化遺産", 1993, "🛕", "奈良県。世界最古の木造建築群で、五重塔と金堂がある", [300, 32]], ["姫路城", "文化遺産", 1993, "🏯", "兵庫県。白い壁が美しい、江戸時代のお城", [950, 46]], ["屋久島", "自然遺産", 1993, "🌲", "鹿児島県。樹齢数千年の屋久杉が育つ島", [30000, 1936]], ["白神山地", "自然遺産", 1993, "🌳", "青森県と秋田県。人の手が入っていないブナの森", [30000, 1232]], ["古都京都の文化財", "文化遺産", 1994, "⛩️", "京都府。清水寺や金閣寺など17の寺社・城", [10000, 50]], ["白川郷・五箇山の合掌造り集落", "文化遺産", 1995, "🏠", "岐阜県と富山県。急な三角屋根の家が並ぶ集落", [2000, 15]], ["原爆ドーム", "文化遺産", 1996, "🕊️", "広島県。平和の大切さを伝える建物", [40, 25]], ["厳島神社", "文化遺産", 1996, "⛩️", "広島県。海の中に立つ大きな鳥居が有名", [300, 16]], ["古都奈良の文化財", "文化遺産", 1998, "🦌", "奈良県。東大寺の大仏や春日大社がある", [5000, 49]], ["日光の社寺", "文化遺産", 1999, "⛩️", "栃木県。東照宮の陽明門など色鮮やかな社寺", [2000, 35]], ["琉球王国のグスク及び関連遺産群", "文化遺産", 2000, "🏯", "沖縄県。石垣の城「グスク」と首里城など", [3000, 30]], ["紀伊山地の霊場と参詣道", "文化遺産", 2004, "🥾", "和歌山県・奈良県・三重県。山の霊場へ続く古い道", [50000, 1915]], ["知床", "自然遺産", 2005, "🐻", "北海道。流氷とヒグマ、豊かな海と森の半島", [70000, 1661]], ["石見銀山遺跡とその文化的景観", "文化遺産", 2007, "⛏️", "島根県。昔、銀を掘っていた鉱山と町並み", [5000, 300]], ["平泉", "文化遺産", 2011, "✨", "岩手県。中尊寺金色堂など、浄土の世界を表した寺院", [3000, 20]], ["小笠原諸島", "自然遺産", 2011, "🏝️", "東京都。固有の生き物が多い南の島々", [50000, 326]], ["富士山", "文化遺産", 2013, "🗻", "静岡県と山梨県。日本でいちばん高い山。高さ3,776m", [40000, 3776]], ["富岡製糸場と絹産業遺産群", "文化遺産", 2014, "🧵", "群馬県。明治時代のレンガ造りの製糸工場", [300, 20]], ["明治日本の産業革命遺産", "文化遺産", 2015, "🏭", "福岡県など8県。製鉄所や造船所など日本の産業の始まり", [10000, 60]], ["ル・コルビュジエの建築作品", "文化遺産", 2016, "🏛️", "東京都の国立西洋美術館など、近代建築の作品群", [100, 20]], ["「神宿る島」宗像・沖ノ島と関連遺産群", "文化遺産", 2017, "🏝️", "福岡県。海の神様をまつる沖ノ島と宗像大社", [10000, 243]]];
+/* 日本の世界遺産26件。既にある富士山は二重に数えず、説明と登録年をそろえる */
+const JP_HERITAGE=[["法隆寺地域の仏教建造物", "文化遺産", 1993, "🛕", "奈良県。世界最古の木造建築群で、五重塔と金堂がある", [300, 32]], ["姫路城", "文化遺産", 1993, "🏯", "兵庫県。白い壁が美しい、江戸時代のお城", [950, 46]], ["屋久島", "自然遺産", 1993, "🌲", "鹿児島県。樹齢数千年の屋久杉が育つ島", [30000, 1936]], ["白神山地", "自然遺産", 1993, "🌳", "青森県と秋田県。人の手が入っていないブナの森", [30000, 1232]], ["古都京都の文化財", "文化遺産", 1994, "⛩️", "京都府。清水寺や金閣寺など17の寺社・城", [10000, 50]], ["白川郷・五箇山の合掌造り集落", "文化遺産", 1995, "🏠", "岐阜県と富山県。急な三角屋根の家が並ぶ集落", [2000, 15]], ["原爆ドーム", "文化遺産", 1996, "🕊️", "広島県。平和の大切さを伝える建物", [40, 25]], ["厳島神社", "文化遺産", 1996, "⛩️", "広島県。海の中に立つ大きな鳥居が有名", [300, 16]], ["古都奈良の文化財", "文化遺産", 1998, "🦌", "奈良県。東大寺の大仏や春日大社がある", [5000, 49]], ["日光の社寺", "文化遺産", 1999, "⛩️", "栃木県。東照宮の陽明門など色鮮やかな社寺", [2000, 35]], ["琉球王国のグスク及び関連遺産群", "文化遺産", 2000, "🏯", "沖縄県。石垣の城「グスク」と首里城など", [3000, 30]], ["紀伊山地の霊場と参詣道", "文化遺産", 2004, "🥾", "和歌山県・奈良県・三重県。山の霊場へ続く古い道", [50000, 1915]], ["知床", "自然遺産", 2005, "🐻", "北海道。流氷とヒグマ、豊かな海と森の半島", [70000, 1661]], ["石見銀山遺跡とその文化的景観", "文化遺産", 2007, "⛏️", "島根県。昔、銀を掘っていた鉱山と町並み", [5000, 300]], ["平泉", "文化遺産", 2011, "✨", "岩手県。中尊寺金色堂など、浄土の世界を表した寺院", [3000, 20]], ["小笠原諸島", "自然遺産", 2011, "🏝️", "東京都。固有の生き物が多い南の島々", [50000, 326]], ["富士山", "文化遺産", 2013, "🗻", "静岡県と山梨県。日本でいちばん高い山。高さ3,776m", [40000, 3776]], ["富岡製糸場と絹産業遺産群", "文化遺産", 2014, "🧵", "群馬県。明治時代のレンガ造りの製糸工場", [300, 20]], ["明治日本の産業革命遺産", "文化遺産", 2015, "🏭", "福岡県など8県。製鉄所や造船所など日本の産業の始まり", [10000, 60]], ["ル・コルビュジエの建築作品", "文化遺産", 2016, "🏛️", "東京都の国立西洋美術館など、近代建築の作品群", [100, 20]], ["「神宿る島」宗像・沖ノ島と関連遺産群", "文化遺産", 2017, "🏝️", "福岡県。海の神様をまつる沖ノ島と宗像大社", [10000, 243]], ["長崎と天草地方の潜伏キリシタン関連遺産", "文化遺産", 2018, "⛪", "長崎県と熊本県。禁教の時代に信仰を守った人々の教会や集落", [50000, 300]], ["百舌鳥・古市古墳群", "文化遺産", 2019, "🗝️", "大阪府。鍵穴の形をした大きな古墳が集まる場所", [5000, 35]], ["奄美大島、徳之島、沖縄島北部及び西表島", "自然遺産", 2021, "🐰", "鹿児島県と沖縄県。亜熱帯の森にアマミノクロウサギなどが暮らす島々", [100000, 694]], ["北海道・北東北の縄文遺跡群", "文化遺産", 2021, "🏺", "北海道・青森県・岩手県・秋田県。縄文時代の集落や土偶の遺跡", [100000, 1000]], ["佐渡島の金山", "文化遺産", 2024, "⛏️", "新潟県。山が割れたような道遊の割戸で知られる金山", [30000, 1172]]];
 {
   const have=new Set();
   PHASES.forEach(ph=>ph.items.forEach(it=>have.add(it[1])));
@@ -928,7 +928,7 @@ const PEOPLE_KIN=[["👨", "父（ちち）", 1.72, "自分を育ててくれる
 }
 
 /* 親族呼び名一覧表の呼び名を網羅する */
-const PEOPLE_KIN2=[["高祖父の祖父（こうそふのそふ）", 1.6, "高祖父のおじいさん。とても昔のご先祖"], ["高祖父の祖母（こうそふのそぼ）", 1.5, "高祖父のおばあさん。とても昔のご先祖"], ["高祖父の父（こうそふのちち）", 1.62, "高祖父のお父さん"], ["高祖父の母（こうそふのはは）", 1.52, "高祖父のお母さん"], ["高祖父（こうそふ）", 1.64, "曾祖父のお父さん"], ["高祖母（こうそぼ）", 1.53, "曾祖母のお母さん"], ["高祖伯父（こうそはくふ）", 1.63, "高祖父の兄"], ["高祖伯母（こうそはくぼ）", 1.53, "高祖父の姉"], ["高祖叔父（こうそしゅくふ）", 1.62, "高祖父の弟"], ["高祖叔母（こうそしゅくぼ）", 1.52, "高祖父の妹"], ["曾祖伯父（そうそはくふ）", 1.65, "曾祖父の兄"], ["曾祖伯母（そうそはくぼ）", 1.54, "曾祖父の姉"], ["曾祖叔父（そうそしゅくふ）", 1.64, "曾祖父の弟"], ["曾祖叔母（そうそしゅくぼ）", 1.53, "曾祖父の妹"], ["大伯父（おおおじ）", 1.68, "祖父や祖母の兄"], ["大伯母（おおおば）", 1.56, "祖父や祖母の姉"], ["大叔父（おおおじ）", 1.66, "祖父や祖母の弟"], ["大叔母（おおおば）", 1.55, "祖父や祖母の妹"], ["族伯祖父（いとこおおおじ）", 1.64, "大伯父の息子で、祖父のいとこ"], ["族伯祖母（いとこおおおば）", 1.54, "大伯父の娘で、祖父のいとこ"], ["伯従父（いとこおじ）", 1.66, "父や母のいとこの兄"], ["伯従母（いとこおば）", 1.56, "父や母のいとこの姉"], ["従兄弟違い（いとこちがい）", 1.5, "いとこの子どもで、世代が1つ違う男の人"], ["従姉妹違い（いとこちがい）", 1.46, "いとこの子どもで、世代が1つ違う女の人"], ["本人（ほんにん）", 1.68, "家系図の真ん中にいる自分"], ["義弟（ぎてい）", 1.6, "弟の配偶者、または配偶者の弟"], ["義妹（ぎまい）", 1.52, "妹の配偶者、または配偶者の妹"], ["姉婿（あねむこ）", 1.7, "姉の夫"], ["兄嫁（あによめ）", 1.58, "兄の妻。嫂（あによめ）ともいう"], ["再従兄弟（はとこ）", 1.5, "いとこの子ども同士の男の人"], ["再従姉妹（はとこ）", 1.46, "いとこの子ども同士の女の人"], ["嫁（よめ）", 1.58, "息子の妻"], ["婿（むこ）", 1.7, "娘の夫"], ["従甥（いとこおい）", 1.35, "いとこの息子"], ["従姪（いとこめい）", 1.32, "いとこの娘"], ["又甥（またおい）", 1.15, "甥や姪の息子"], ["又姪（まためい）", 1.12, "甥や姪の娘"], ["曾甥孫（そうてっそん）", 0.9, "甥や姪の孫の息子"], ["玄甥孫（げんてっそん）", 0.8, "甥や姪のひ孫の息子"], ["従甥孫（じゅうせっそん）", 0.95, "いとこの孫の息子"], ["従姪孫（じゅうてっそん）", 0.92, "いとこの孫の娘"], ["来孫（らいそん）", 0.85, "玄孫の子ども"], ["昆孫（こんそん）", 0.78, "来孫の子ども"], ["仍孫（じょうそん）", 0.72, "昆孫の子ども"]];
+const PEOPLE_KIN2=[["高祖父の祖父（こうそふのそふ）", 1.6, "高祖父のおじいさん。とても昔のご先祖"], ["高祖父の祖母（こうそふのそぼ）", 1.5, "高祖父のおばあさん。とても昔のご先祖"], ["高祖父の父（こうそふのちち）", 1.62, "高祖父のお父さん"], ["高祖父の母（こうそふのはは）", 1.52, "高祖父のお母さん"], ["高祖父（こうそふ）", 1.64, "曾祖父のお父さん"], ["高祖母（こうそぼ）", 1.53, "曾祖母のお母さん"], ["高祖伯父（こうそはくふ）", 1.63, "高祖父の兄"], ["高祖伯母（こうそはくぼ）", 1.53, "高祖父の姉"], ["高祖叔父（こうそしゅくふ）", 1.62, "高祖父の弟"], ["高祖叔母（こうそしゅくぼ）", 1.52, "高祖父の妹"], ["曾祖伯父（そうそはくふ）", 1.65, "曾祖父の兄"], ["曾祖伯母（そうそはくぼ）", 1.54, "曾祖父の姉"], ["曾祖叔父（そうそしゅくふ）", 1.64, "曾祖父の弟"], ["曾祖叔母（そうそしゅくぼ）", 1.53, "曾祖父の妹"], ["大伯父（おおおじ）", 1.68, "祖父や祖母の兄"], ["大伯母（おおおば）", 1.56, "祖父や祖母の姉"], ["大叔父（おおおじ）", 1.66, "祖父や祖母の弟"], ["大叔母（おおおば）", 1.55, "祖父や祖母の妹"], ["族伯祖父（いとこおおおじ）", 1.64, "大伯父の息子で、祖父のいとこ"], ["族伯祖母（いとこおおおば）", 1.54, "大伯父の娘で、祖父のいとこ"], ["伯従父（いとこおじ）", 1.66, "父や母のいとこの兄"], ["伯従母（いとこおば）", 1.56, "父や母のいとこの姉"], ["従兄弟違い（いとこちがい）", 1.5, "いとこの子どもで、世代が1つ違う男の人"], ["従姉妹違い（いとこちがい）", 1.46, "いとこの子どもで、世代が1つ違う女の人"], ["本人（ほんにん）", 1.68, "家系図の真ん中にいる自分"], ["義弟（ぎてい）", 1.6, "妹の夫、または配偶者の弟"], ["義妹（ぎまい）", 1.52, "弟の妻、または配偶者の妹"], ["姉婿（あねむこ）", 1.7, "姉の夫"], ["兄嫁（あによめ）", 1.58, "兄の妻。嫂（あによめ）ともいう"], ["再従兄弟（はとこ）", 1.5, "いとこの子ども同士の男の人"], ["再従姉妹（はとこ）", 1.46, "いとこの子ども同士の女の人"], ["嫁（よめ）", 1.58, "息子の妻"], ["婿（むこ）", 1.7, "娘の夫"], ["従甥（いとこおい）", 1.35, "いとこの息子"], ["従姪（いとこめい）", 1.32, "いとこの娘"], ["又甥（またおい）", 1.15, "甥や姪の息子"], ["又姪（まためい）", 1.12, "甥や姪の娘"], ["曾甥孫（そうてっそん）", 0.9, "甥や姪の孫の息子"], ["玄甥孫（げんてっそん）", 0.8, "甥や姪のひ孫の息子"], ["従甥孫（じゅうせっそん）", 0.95, "いとこの孫の息子"], ["従姪孫（じゅうてっそん）", 0.92, "いとこの孫の娘"], ["来孫（らいそん）", 0.85, "玄孫の子ども"], ["昆孫（こんそん）", 0.78, "来孫の子ども"], ["仍孫（じょうそん）", 0.72, "昆孫の子ども"]];
 {
   const have=new Set();PHASES.forEach(ph=>ph.items.forEach(it=>have.add(it[1])));
   for(const [name,height,desc] of PEOPLE_KIN2){
@@ -1025,6 +1025,61 @@ const ENCYCLOPEDIA2=[["色",4,"🔴","赤色",0,0.3,0.3,16711680,"colorSplash","
     ITEM_CAT[name+'|color']=color;ITEM_CAT[name+'|plan']=plan;ITEM_CAT[name+'|feat']=feat;
     have.add(name)}
 }
+
+/* 公的建物と空飛ぶものの追加。既存の交番・幼稚園・保育園・市役所・博物館・美術館・
+   プラネタリウム・消防署・病院・学校・駅・郵便局・図書館、飛行機・ヘリコプター・気球・
+   ジェット機・プロペラ機・グライダー・飛行船・凧とは重ならない名前だけを足す */
+const PUBLIC_FLYING=[
+["建物・施設",7,"🚔","警察署",0,30,18,0x3a6ae8,"public","police,sign,flag","まちを守る警察官が集まる建物。パトカーも止まっているよ。"],
+["建物・施設",7,"🏠","公民館",0,25,12,0xffc48a,"public","community,roofTri,sign","みんなが集まって習い事や行事をする場所だよ。"],
+["建物・施設",7,"🏢","区役所",0,35,28,0x9ad6ff,"public","ward,clock,sign","区の手続きをするところ。住所の届け出などをするよ。"],
+["建物・施設",7,"🏥","保健センター",0,25,16,0xa8e6a1,"public","health,sign","赤ちゃんの健診や予防接種の相談ができる場所だよ。"],
+["建物・施設",7,"🧸","児童館",0,20,12,0xffb3c8,"public","children,sign","子供が遊んだり本を読んだりできる建物だよ。"],
+["建物・施設",7,"🚒","消防団詰所",0,12,9,0xe85a5a,"public","fireStation,sign","まちの消防団が消防車や道具を置く小さな建物だよ。"],
+["建物・施設",7,"👵","老人福祉センター",0,25,15,0xffe0b8,"public","senior,sign,tree","お年寄りが集まって体操や趣味を楽しむ場所だよ。"],
+["建物・施設",7,"🧾","税務署",0,30,20,0xb8c8e8,"public","tax,sign","税金の相談や手続きをするところだよ。"],
+["建物・施設",7,"👴","年金事務所",0,28,18,0xc8e6c9,"public","pension,sign","年金の相談や手続きをするところだよ。"],
+["建物・施設",7,"💼","ハローワーク",0,28,18,0xffe9a8,"public","job,sign","仕事を探す人を助けてくれる場所だよ。"],
+["建物・施設",7,"🩺","保健所",0,30,20,0xa8d8ea,"public","publicHealth,sign","食べ物や病気からまちの健康を守る仕事をするところだよ。"],
+["建物・施設",7,"🚰","水道局",0,35,22,0x6ab8e8,"public","waterworks,sign,water","蛇口から出る水を届ける仕事をするところだよ。"],
+["建物・施設",8,"⚖️","裁判所",0,45,32,0xe8e2d4,"public","court,pillars,flag","もめごとを法律で決める場所。柱が並ぶ大きな建物だよ。"],
+["建物・施設",8,"🎭","市民会館",0,60,35,0xffc48a,"public","hall,sign","コンサートや発表会ができる大きなホールがあるよ。"],
+["建物・施設",8,"🔭","科学館",0,50,30,0x9ad6ff,"public","science,dome,sign","実験や展示で科学を楽しく学べる場所だよ。"],
+["建物・施設",8,"🚒","消防本部",0,45,28,0xe85a5a,"public","fireHQ,sign,antenna","消防署をまとめる本部。高い訓練塔があるよ。"],
+["建物・施設",8,"🚔","警察本部",0,60,45,0x3a6ae8,"public","policeHQ,sign,antenna,flag","県の警察をまとめる大きな本部だよ。"],
+["建物・施設",8,"🏭","清掃工場",0,80,40,0xb8c8d8,"public","incinerator,chimney,smoke","集めたごみを燃やして処理する工場。高い煙突があるよ。"],
+["建物・施設",8,"💧","浄水場",0,70,22,0x6ab8e8,"public","purification,water","川の水をきれいにして飲める水にする場所だよ。"],
+["建物・施設",8,"⚡","変電所",0,50,18,0xffd34d,"public","substation,antenna","電気の電圧を変えてまちへ送る場所だよ。"],
+["乗り物",6,"🪁","スポーツカイト",0,2.2,1.2,0xe85a7a,"kite","kite","二本の糸で操る、くるくる回る凧だよ。"],
+["乗り物",6,"🚁","ドローン",0,0.8,0.3,0x4a5566,"drone","drone","プロペラが四つある、空を飛ぶ小さな機械だよ。"],
+["乗り物",6,"🛩️","ラジコン飛行機",0,1.6,0.5,0xff8a5a,"rcPlane","propeller","リモコンで操る小さな飛行機だよ。"],
+["乗り物",6,"🪂","パラグライダー",0,12,3,0xff6b9d,"paraglider","paraglider","大きな布の翼で風に乗って飛ぶよ。"],
+["乗り物",6,"🪽","ハンググライダー",0,10,2.5,0x35b8d8,"hangGlider","hangGlider","三角の翼にぶら下がって飛ぶよ。"],
+["乗り物",6,"🪂","パラモーター",0,12,3.5,0xffb84d,"paramotor","paramotor","背中にプロペラを背負ってパラグライダーで飛ぶよ。"],
+["乗り物",6,"🚁","オートジャイロ",0,9,3,0x58c96a,"autogyro","autogyro","頭の上の回転翼と後ろのプロペラで飛ぶよ。"],
+["乗り物",6,"🛩️","小型飛行機",0,11,3,0xffffff,"plane","small,propeller,stripe","数人が乗れる小さな飛行機だよ。"],
+["乗り物",6,"🛩️","複葉機",0,9,3.2,0xe85a3a,"plane","biplane,propeller","翼が上下に二枚ある昔の飛行機だよ。"],
+["乗り物",7,"🛩️","プロペラ飛行機",0,18,5,0x9ad6ff,"plane","propeller,stripe","プロペラを回して飛ぶ飛行機だよ。"],
+["乗り物",7,"🛩️","水上飛行機",0,16,5,0x4dc9e6,"plane","floats,propeller","浮きが付いていて水の上に降りられる飛行機だよ。"],
+["乗り物",7,"✈️","飛行艇",0,32,9,0x6ab8ff,"plane","hull,propeller","船みたいな胴体で海に降りられる大きな飛行機だよ。"],
+["乗り物",7,"🛩️","モーターグライダー",0,18,3,0xa8e6a1,"plane","motorGlider,propeller","エンジンと長い翼で長く飛べるグライダーだよ。"],
+["乗り物",7,"🚁","消防ヘリコプター",0,16,5,0xe83a3a,"heli","fireHeli","水を入れるバケツを吊って山火事を消すヘリコプターだよ。"],
+["乗り物",7,"🚁","ドクターヘリ",0,13,4,0xffffff,"heli","doctorHeli","お医者さんを乗せて急いで飛ぶ救急のヘリコプターだよ。"],
+["乗り物",7,"🚁","観光ヘリコプター",0,13,4,0xffd34d,"heli","tourHeli","空から景色を見せてくれるヘリコプターだよ。"],
+["乗り物",7,"🚁","ティルトローター機",0,17,6,0x8fa8c8,"tiltRotor","tiltRotor","翼の先のプロペラを傾けて、ヘリみたいに離陸して飛行機みたいに飛ぶよ。"],
+["乗り物",7,"🛩️","偵察機",0,15,4,0xb8c8a8,"plane","recon,propeller","空から写真を撮って調べる飛行機だよ。"],
+["乗り物",8,"✈️","ジャンボジェット機",0,70,19,0xffffff,"plane","jumbo,jetEngine,stripe","二階席もある、とても大きな旅客機だよ。"],
+["乗り物",8,"✈️","輸送機",0,55,15,0x9aa88a,"plane","transport,propeller","荷物や車を運ぶ大きな飛行機。後ろが大きく開くよ。"]];
+{
+  const have=new Set();PHASES.forEach(ph=>ph.items.forEach(it=>have.add(it[1])));
+  for(const [cat,phase,emoji,name,animal,size,height,color,plan,feat,desc] of PUBLIC_FLYING){
+    if(have.has(name))continue;
+    PHASES[phase].items.push([emoji,name,animal,0,desc]);
+    REAL[name]=[size,height];ITEM_CAT[name]=cat;
+    ITEM_CAT[name+'|color']=color;ITEM_CAT[name+'|plan']=plan;ITEM_CAT[name+'|feat']=feat;
+    have.add(name)}
+}
+
 /* 既存の山・海・川・島・天気・楽器・職業を新しい区分へ移す */
 Object.assign(ITEM_CAT,{
  '富士山':'日本の山','北岳':'日本の山','桜島':'日本の山',
@@ -1202,6 +1257,9 @@ let collectedCounts={};try{collectedCounts=JSON.parse(localStorage.getItem('chir
 /* おかわり: 一度くっつけた物も、少ししてまた画面に出てくる。再度くっつけると
    種類は増えなくても総数が1こ増えるので、種類を全部集めても総数は人によって変わる */
 let repeatQueue=[];
+/* 吸い付けた場所の記録。同じ場所には同じ物も別の物も復活させず、空いたままにする。
+   一度くっつけた物のおかわりは、別の場所に出てくる */
+let absorbedSpots=[],clearedDecorCells=[],decorRebuildPending=false;
 let cam={x:0,y:0,zoom:1};
 /* 地面は「塊の半径何個分で1タイルか」で固定し、塊の移動量を積み上げてスクロールする。
    ball.x/ball.r のような絶対座標で計算すると、塊が大きくなるたびに地面だけ跳んでしまう */
@@ -1242,6 +1300,7 @@ function saveData(){return{v:2,level:ballLevel(),totalCollected,playTime,score,
   attached:attached.map(a=>[a.emoji,Math.round(a.level*10)/10,a.name||'',a.animal?1:0,a.landmark?1:0,a.variant?[a.variant.morph,a.variant.acc,a.variant.place,a.variant.app,a.variant.color,Math.round(a.variant.size*100)/100]:null]),
   phaseSpawned,phaseAbsorbed,curPhase,curSub,stageKinds:[...stageAbsorbedKinds],stageTime,
   queue:stageKindQueue.map(it=>it[1]),objects:objects.filter(o=>!o.ambient).map(o=>[o.name,o.x-ball.x,o.y-ball.y]),
+  spots:absorbedSpots.slice(-600).map(sp=>[sp.x-ball.x,sp.y-ball.y,sp.r,sp.name,sp.phase,sp.pu,sp.pv,sp.building?1:0]),
   collected:[...collectedNames],counts:{...collectedCounts},slot:currentSlot,at:Date.now()}}
 let saveDirty=true,lastSaveAt=0;
 function saveGame(note,slot,force){if(mode!=='play')return;
@@ -1307,10 +1366,38 @@ for(const [cat,phase,emoji,name,animal,size,height,color,plan] of ENCYCLOPEDIA.c
   if(cat==='人'||cat==='職業')TRAFFIC_OF[name]='human';
   else if(cat==='乗り物'&&phase===6&&['car','truck','bus','van','emergency','construction','farm','motorcycle','bike'].includes(plan))TRAFFIC_OF[name]='car';
   else if(cat==='乗り物'&&plan==='train')TRAFFIC_OF[name]='train'}
+function spotBlocked(x,y,r){
+  for(const sp of absorbedSpots){
+    const need=(sp.r+r)*1.15+ball.r*.35,dx=x-sp.x,dy=y-sp.y;
+    if(dx*dx+dy*dy<need*need)return true}
+  return false}
+function placeAwayFromSpots(o){
+  if(!spotBlocked(o.x,o.y,o.r))return o;
+  /* 交通の物は車線・線路・歩道から外れないよう、進む向きへずらす */
+  if(o.traffic){
+    for(let i=0;i<24&&spotBlocked(o.x,o.y,o.r);i++){
+      if(o.traffic==='station'||o.traffic==='crossing'||o.traffic==='signal')o.tv+=GROUND_TILE;
+      else if(o.axis==='x')o.tu+=o.dir*2.3;
+      else o.tv+=o.dir*2.3;
+      o.x=ball.x+o.tu*ball.r;o.y=ball.y+o.tv*ball.r}
+    return o}
+  let best=null,bestScore=-1;
+  for(let i=0;i<28;i++){
+    const a=Math.random()*TAU,d=ball.r*(4.2+Math.random()*6);
+    const x=ball.x+Math.cos(a)*d,y=ball.y+Math.sin(a)*d;
+    if(!spotBlocked(x,y,o.r)){o.x=x;o.y=y;return o}
+    let score=1e18;
+    for(const sp of absorbedSpots)score=Math.min(score,Math.hypot(x-sp.x,y-sp.y));
+    if(score>bestScore){bestScore=score;best=[x,y]}}
+  if(best){o.x=best[0];o.y=best[1]}
+  return o}
 function makeObject(it,pi,near,ambient){
   const level=it._level!==undefined?it._level:itemLevel(pi,it,it._idx||0,PHASES[pi].items.length);
   const variant=makeVariant(it[1]);
-  const ang=Math.random()*TAU,dist=ball.r*(near?1.9+Math.random()*3.2:4.2+Math.random()*6);
+  let ang=Math.random()*TAU,dist=ball.r*(near?1.9+Math.random()*3.2:4.2+Math.random()*6);
+  const roughR=levelRadius(level)*variant.size;
+  for(let i=0;i<28&&spotBlocked(ball.x+Math.cos(ang)*dist,ball.y+Math.sin(ang)*dist,roughR);i++){
+    ang=Math.random()*TAU;dist=ball.r*(4.2+Math.random()*6)}
   const o={x:ball.x+Math.cos(ang)*dist,y:ball.y+Math.sin(ang)*dist,
     r:levelRadius(level)*variant.size,level,phase:pi,emoji:it[0],name:it[1],variant,
     animal:!!it[2],landmark:!!it[3],desc:it[4]||'',taken:false,ambient:!!ambient,item:it,
@@ -1320,7 +1407,11 @@ function makeObject(it,pi,near,ambient){
     gait:/ウマ|馬|ライオン|イヌ|犬|シマウマ|カンガルー|イルカ|サメ/.test(it[1])?1.5:/カメ|ゾウ|カバ|サイ|ブラキオ/.test(it[1])?.45:.85};
   const tr=TRAFFIC_OF[it[1]];
   if(tr&&['street','town','city'].includes(PHASES[pi].ground))setupTraffic(o,tr);
-  return o}
+  /* 空飛ぶものは空を移動する。吸い付けた場所の上空には戻らない */
+  o.fly=/飛行機|ジェット機|プロペラ機|グライダー|飛行船|ヘリコプター|気球|ドローン|パラグライダー|ハンググライダー|パラモーター|オートジャイロ|ティルトローター機|複葉機|輸送機|偵察機|スポーツカイト|凧|風船/.test(it[1]);
+  if(o.fly)o.flySpeed=/気球|風船|凧|カイト/.test(it[1])?.38:/パラグライダー|ハンググライダー|パラモーター/.test(it[1])?.75:
+    /ヘリコプター|オートジャイロ|ドローン/.test(it[1])?1.15:/ジャンボ|ジェット|輸送機/.test(it[1])?1.7:1.35;
+  return placeAwayFromSpots(o)}
 function spawnObject(near){
   if(!stageKindQueue.length){if(!freePlay)return false;
     stageKindQueue=currentStage().items.slice()}
@@ -1342,7 +1433,7 @@ function spawnRepeat(entry){
 function queueRepeat(o){
   if(!o.item)return;
   if(repeatQueue.length>=12)return;
-  repeatQueue.push({it:o.item,level:o.level,delay:1.4})}
+  repeatQueue.push({it:o.item,level:o.level,delay:1.4,fromX:o.x,fromY:o.y})}
 
 /* 道路・線路の位置。地面の模様と同じ尺度（塊の半径単位）で計算するので、ずれない */
 const wrapTile=x=>((x+GROUND_TILE/2)%GROUND_TILE+GROUND_TILE)%GROUND_TILE-GROUND_TILE/2;
@@ -1400,7 +1491,7 @@ function resetWorld(level){
   ball={x:0,y:0,vx:0,vy:0,r:levelRadius(level),rot:0};
   curPhase=clamp(Math.floor(level/3),0,PHASES.length-1);
   curSub=clamp(Math.floor(((level%3)+3)%3/.5),0,5);
-  objects=[];particles=[];floaters=[];attached=[];demoTarget=null;lastPhase=-1;idleTime=0;
+  objects=[];particles=[];floaters=[];attached=[];demoTarget=null;lastPhase=-1;idleTime=0;absorbedSpots=[];clearedDecorCells=[];decorRebuildPending=false;
   initStage();ensureTraffic.absorbedAt={};decorHills=[];
   fairy={pose:'normal',t:0,next:6};
   for(let i=0;i<qprof().objects;i++)spawnObject(i<12);
@@ -1534,7 +1625,13 @@ function inputVec(){let x=0,y=0;
 function startGame(fromSave,slot){initAudio();sfx('button');saveSuppressed=false;if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;score=0;uiPaused=false;paused=false;freePlay=false;
   ['title','ending','clearPanel','pausePanel','mapPanel','storyPanel','settingsPanel','slotPanel','zukan'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
   if(fromSave){const s=loadSave(slot);
-    if(s){resetWorld(clamp(s.level||.05,.05,MAX_LEVEL));totalCollected=s.totalCollected||0;playTime=s.playTime||0;
+    if(s){resetWorld(clamp(s.level||.05,.05,MAX_LEVEL));
+      absorbedSpots=(s.spots||[]).map(sp=>({x:ball.x+(sp[0]||0),y:ball.y+(sp[1]||0),r:sp[2]||ball.r,
+        name:sp[3]||'',phase:sp[4]||0,pu:sp[5]||0,pv:sp[6]||0,building:!!sp[7]}));
+      clearedDecorCells=absorbedSpots.filter(sp=>sp.building)
+        .map(sp=>({phase:sp.phase,pu:sp.pu,pv:sp.pv}));
+      decorPhase=-1;
+      totalCollected=s.totalCollected||0;playTime=s.playTime||0;
       attached=(s.attached||[]).map(a=>({emoji:a[0],level:a[1],name:a[2]||'',animal:!!a[3],landmark:!!a[4],
         variant:a[5]?{morph:a[5][0],acc:a[5][1],place:a[5][2],app:a[5][3],color:a[5][4],size:a[5][5]||1,sig:a[5].slice(0,4).join('-')}:null,
         a:Math.random()*TAU,ph:Math.random()*TAU}));
@@ -1629,6 +1726,22 @@ function showEndStep(){const e=ENDING[endStep];$('ending').style.display='flex';
     '\n🏅 実績 '+achievements.size+'個\n\nスタッフロール\n企画・プログラム・絵・音：Snow Moon\n遊んでくれてありがとう！';
   if(endStep===2)sfx('sparkle')}
 function absorb(o){o.taken=true;if(mode==='play')totalCollected++;idleTime=0;saveDirty=true;
+  /* 吸い付けた場所は空いたままにする。おかわりは別の場所に出る */
+  {const ground=PHASES[phaseIdx()].ground;
+   const building=['street','town','city'].includes(ground)&&
+     /家|おうち|ビル|建物|学校|校舎|病院|神社|お店|店|駅|塔|城|橋|工場|ホテル|銀行|デパート|郵便局|図書館|体育館|プール|門|倉庫|マンション|アパート|コンビニ|スーパー|レストラン|カフェ|パン屋|本屋|花屋/.test(o.name);
+   const P=GROUND_TILE*2,wrapP=v=>((v+P/2)%P+P)%P-P/2;
+   const ou=wrapP(-groundU*GROUND_TILE),ov=wrapP(groundV*GROUND_TILE);
+   const pu=wrapP((o.x-ball.x)/Math.max(ball.r,.001)-ou);
+   const pv=wrapP((o.y-ball.y)/Math.max(ball.r,.001)-ov);
+   absorbedSpots.push({x:o.x,y:o.y,r:o.r,name:o.name,phase:phaseIdx(),pu,pv,building});
+   if(absorbedSpots.length>900)absorbedSpots.splice(0,absorbedSpots.length-900);
+   if(building){
+     const exists=clearedDecorCells.some(c=>c.phase===phaseIdx()&&
+       Math.hypot(wrapP(c.pu-pu),wrapP(c.pv-pv))<.8);
+     if(!exists){clearedDecorCells.push({phase:phaseIdx(),pu,pv});
+       if(clearedDecorCells.length>400)clearedDecorCells.splice(0,clearedDecorCells.length-400);
+       decorRebuildPending=true}}}
   score+=(o.ambient&&!o.repeat)?30:(o.landmark?500:100)+Math.round(clamp(o.r/ball.r,0,1.14)*60);
   if(mode==='play'&&settings.vib&&navigator.vibrate)try{navigator.vibrate(o.landmark?[40,40,80]:18)}catch(e){}absorbPulse=Math.min(.09,absorbPulse+.055);
   if(['駅','踏切','信号機','電車'].includes(o.name))ensureTraffic.absorbedAt[o.name]=signalClock;
@@ -1791,9 +1904,19 @@ function update(dt,now){
     if(db>ball.r*15){const toward=Math.atan2(-dyb,-dxb);let dh=toward-o.head;
       while(dh>Math.PI)dh-=TAU;while(dh<-Math.PI)dh+=TAU;o.head+=dh*Math.min(1,dt*1.6)}
     const flee=db<ball.r*3.2&&o.r<=ball.r*1.14;
-    const spd=o.r*o.gait*(flee?2.1:1);
+    const spd=o.r*o.gait*(flee?2.1:1)*((typeof navState!=='undefined'&&navState.target===o)?.55:1);
     const mx=Math.cos(o.head)*spd*dt,my=Math.sin(o.head)*spd*dt;
     o.x+=mx;o.y+=my;o.walkPh+=Math.hypot(mx,my)/Math.max(1,o.r*.42)}
+  /* 空飛ぶものは空を飛び回る。目印のターゲットになったらゆっくりになる */
+  for(const o of objects){if(o.taken||!o.fly)continue;
+    const dxb=o.x-ball.x,dyb=o.y-ball.y,db=Math.hypot(dxb,dyb);
+    o.head+=Math.sin(now/2600+o.ph)*.32*dt;
+    if(db>ball.r*14){const toward=Math.atan2(-dyb,-dxb);let dh=toward-o.head;
+      while(dh>Math.PI)dh-=TAU;while(dh<-Math.PI)dh+=TAU;o.head+=dh*Math.min(1,dt*1.1)}
+    const spd=ball.r*(o.flySpeed||1.2)*((typeof navState!=='undefined'&&navState.target===o)?.5:1);
+    o.x+=Math.cos(o.head)*spd*dt;o.y+=Math.sin(o.head)*spd*dt;
+    if(spotBlocked(o.x,o.y,o.r)){o.head+=2.4*dt;
+      o.x+=Math.cos(o.head)*spd*dt;o.y+=Math.sin(o.head)*spd*dt}}
   const movedX0=ball.x-prevX,movedY0=ball.y-prevY;
 
   /* 車は車線、電車は線路、人は歩道の上を動く。信号と踏切で止まる */
@@ -1808,7 +1931,7 @@ function update(dt,now){
     if(dv<6.5)trainNearCrossing=true}
   for(const o of objects){if(!o.traffic||o.taken)continue;
     o.tu-=movedX0/ball.r;o.tv-=movedY0/ball.r;
-    let v=o.speed;
+    let v=o.speed*((typeof navState!=='undefined'&&navState.target===o)?.6:1);
     if(o.traffic==='car'||o.traffic==='human'){
       /* 交差点の信号で止まる */
       const green=o.axis==='x'?sig.xGreen:sig.yGreen;
@@ -1848,8 +1971,10 @@ function update(dt,now){
     if(o.tu>LIM)o.tu-=LIM*2;if(o.tu<-LIM)o.tu+=LIM*2;
     if(o.tv>LIM)o.tv-=LIM*2;if(o.tv<-LIM)o.tv+=LIM*2;
     o.x=ball.x+o.tu*ball.r;o.y=ball.y+o.tv*ball.r;
+    if(['station','signal','crossing'].includes(o.traffic))placeAwayFromSpots(o);
     o.head=o.axis==='x'?(o.dir>0?0:Math.PI):(o.dir>0?Math.PI/2:-Math.PI/2)}
   ensureTraffic();
+  if(decorRebuildPending){decorRebuildPending=false;decorPhase=-1;buildDecor(phaseIdx())}
   /* 地面と背景の飾りは、塊が実際に動いた量だけを積み上げて流す（物と完全に一致） */
   const movedX=ball.x-prevX,movedY=ball.y-prevY;
   groundU+=movedX/(GROUND_TILE*ball.r);groundV-=movedY/(GROUND_TILE*ball.r);
@@ -1867,7 +1992,9 @@ function update(dt,now){
   /* 遠くへ行った物も消えずに、近くへ戻ってくる。全部吸着するまで景色は変わらない */
   for(const o of objects){if(o.taken||o.traffic)continue;
     if(Math.hypot(o.x-ball.x,o.y-ball.y)>=ball.r*20){
-      const a=Math.random()*TAU,d=ball.r*(7+Math.random()*4);
+      let a=Math.random()*TAU,d=ball.r*(7+Math.random()*4);
+      for(let i=0;i<28&&spotBlocked(ball.x+Math.cos(a)*d,ball.y+Math.sin(a)*d,o.r);i++){
+        a=Math.random()*TAU;d=ball.r*(7+Math.random()*4)}
       o.x=ball.x+Math.cos(a)*d;o.y=ball.y+Math.sin(a)*d}}
   objects=objects.filter(o=>!o.taken);
   while(objects.filter(o=>!o.ambient).length<qprof().objects&&spawnObject(false)){}
@@ -1916,7 +2043,7 @@ function resize(){W=innerWidth;H=innerHeight;
 addEventListener('resize',resize);
 /* 立体描画: 球の表面に物が突き出して張り付き、転がると一緒に回る */
 let renderer=null,scene=null,camera=null,fairyCam=null,fairyRenderer=null,ballGroup=null,ballMesh=null,fairyGroup=null,fairyParts=null;
-let groundMesh=null,decorGroup=null,worldGroup=null,particlePool=[],floaterPool=[],starGroup=null,zzzSprite=null,noteSprite=null,fillerMesh=null,bubbleMesh=null,rayGroup=null,fairyBubble=null,hemiLight=null,sunLight=null;
+let groundMesh=null,decorGroup=null,worldGroup=null,particlePool=[],floaterPool=[],starGroup=null,zzzSprite=null,noteSprite=null,fillerMesh=null,bubbleMesh=null,rayGroup=null,fairyBubble=null,hemiLight=null,sunLight=null,fairyMonitorOnly=false;
 let decorPhase=-1,groundPhase=-1,lastDt=.016,ballBump=0,absorbPulse=0,bumpPhase=0,bumpLift=0,bumpRockPrev=0,_tmpV=null,_frustum=null,_sphere=null,_camPos=null,_m4=null;
 const GEO={},MAT={},TEX={};
 const PALETTE=[0xff8a8a,0xffb066,0xffd94d,0x7bd88a,0x4dc9e6,0x7a9aff,0xb388ff,0xff7ab8,0xff9a5a,0x5ad8b8];
@@ -2033,15 +2160,48 @@ function planetMat(n){const key='planet:'+quality+':'+n;
 function buildingMats(color){const key=quality+color;
   if(!BMAT[key])BMAT[key]=surfaceMat(buildingTexture(color));
   return BMAT[key]}
-function addBuilding(g,h,color){const w=clamp(h*.55,.9,2.4);
+function addBuilding(g,h,color,seed){
+  const sd=seed===undefined?hashStr('b'+color+'_'+h):seed;
+  const r1=hashStr('bw'+sd),r2=hashStr('bd'+sd),r3=hashStr('br'+sd),r4=hashStr('ba'+sd);
+  const w=clamp(h*(.34+r1*.4),.7,2.7),d=clamp(h*(.34+r2*.4),.7,2.7);
   const m=new THREE.Mesh(geo('box'),buildingMats(color));
-  m.position.y=h/2;m.scale.set(w,h,w);m.castShadow=false;m.receiveShadow=quality==='ultra';g.add(m);
-  part(g,'box',0x5a6a8a,0,h+.06,0,w*1.08,.12,w*1.08);return m}
-function addHouse(g,color,roof){part(g,'box',color,0,.48,0,1.35,.96,1.2);
-  part(g,'cone4',roof,0,1.28,0,1.45,.72,1.3,0,Math.PI/4,0,{flat:true});
-  part(g,'box',0x6b3f22,0,.34,.62,.34,.68,.05);
-  part(g,'box',0xffe9a8,-.38,.62,.62,.3,.3,.05,0,0,0,{e:.55});
-  part(g,'box',0xffe9a8,.38,.62,.62,.3,.3,.05,0,0,0,{e:.55})}
+  m.position.y=h/2;m.scale.set(w,h,d);m.castShadow=false;m.receiveShadow=quality==='ultra';g.add(m);
+  /* 隣に高さの違う別棟を付け、同じ箱の使い回しに見せない */
+  if(r4>.28){const ah=h*(.35+r4*.45),aw=w*(.45+r1*.4);
+    const am=new THREE.Mesh(geo('box'),buildingMats(color));
+    am.position.set((r2>.5?1:-1)*(w/2+aw/2-.06),ah/2,(r3-.5)*d*.5);
+    am.scale.set(aw,ah,d*(.6+r2*.35));am.receiveShadow=quality==='ultra';g.add(am);
+    part(g,'box',0x5a6a8a,am.position.x,ah+.05,am.position.z,aw*1.08,.1,am.scale.z*1.08)}
+  const roof=Math.floor(r3*4)%4;
+  if(roof===0)part(g,'box',0x5a6a8a,0,h+.06,0,w*1.08,.12,d*1.08);
+  else if(roof===1)part(g,'cone4',PALETTE[Math.floor(r1*PALETTE.length)%PALETTE.length],
+    0,h+h*.14,0,w*1.12,h*.3,d*1.12,0,Math.PI/4,0,{flat:true});
+  else if(roof===2){part(g,'box',0x5a6a8a,0,h+.06,0,w*1.06,.12,d*1.06);
+    part(g,'box',color,(r1-.5)*w*.4,h+h*.11,(r2-.5)*d*.4,w*.55,h*.22,d*.55);
+    part(g,'box',0x5a6a8a,(r1-.5)*w*.4,h+h*.24,(r2-.5)*d*.4,w*.6,.1,d*.6)}
+  else part(g,'box',0x7a8aa8,0,h+h*.07,0,w*1.1,.14,d*1.1,(r1-.5)*.35,0,(r2-.5)*.2);
+  if(r4>.72)part(g,'cyl',0x8fa8c8,(r1-.5)*w*.6,h+h*.22,(r2-.5)*d*.6,.06,h*.42,.06);
+  if(r3>.78)part(g,'cyl',0xc9d4e2,(r2-.5)*w*.55,h+h*.14,(r1-.5)*d*.55,w*.34,h*.26,w*.34);
+  if(r1>.62)part(g,'box',PALETTE[Math.floor(r4*PALETTE.length)%PALETTE.length],
+    0,h*.82,d/2+.05,w*.7,h*.12,.08,0,0,0,{e:.35});
+  return m}
+function addHouse(g,color,roof,seed){
+  const sd=seed===undefined?hashStr('h'+color+'_'+roof):seed;
+  const r1=hashStr('hw'+sd),r2=hashStr('hh'+sd),r3=hashStr('hr'+sd),r4=hashStr('ha'+sd);
+  const w=1.05+r1*.75,wall=.72+r2*.62,d=.95+r3*.55,roofH=.42+r4*.55,top=wall+roofH;
+  part(g,'box',color,0,wall/2,0,w,wall,d);
+  if(r4>.45){const aw=w*.48,ah=wall*(.55+r1*.4);
+    part(g,'box',color,(r2>.5?1:-1)*(w/2+aw/2-.05),ah/2,(r3-.5)*d*.4,aw,ah,d*.72);
+    part(g,'cone4',roof,(r2>.5?1:-1)*(w/2+aw/2-.05),ah+roofH*.28,(r3-.5)*d*.4,
+      aw*1.12,roofH*.62,d*.82,0,Math.PI/4,0,{flat:true})}
+  part(g,'cone4',roof,0,wall+roofH/2-.04,0,w*1.1,roofH,d*1.1,0,Math.PI/4,0,{flat:true});
+  if(r3>.6)part(g,'box',0xb85a3a,(r1-.5)*w*.55,top+.08,(r2-.5)*d*.4,.2,.42,.2);
+  if(r2>.68)part(g,'box',0xfff2d8,(r4-.5)*w*.5,wall+roofH*.34,d*.34,w*.3,roofH*.42,.34);
+  part(g,'box',0x6b3f22,(r1-.5)*w*.45,.34,d/2+.03,.34,.68,.05);
+  part(g,'box',0xffe9a8,-w*.3,wall*.62,d/2+.03,.3,.3,.05,0,0,0,{e:.55});
+  part(g,'box',0xffe9a8,w*.3,wall*.62,d/2+.03,.3,.3,.05,0,0,0,{e:.55});
+  if(wall>1.05)part(g,'box',0xffe9a8,0,wall*.86,d/2+.03,.3,.26,.05,0,0,0,{e:.55});
+  return top}
 function addTree(g,s=1,pine=false){part(g,'cyl',0x7a4a21,0,.42*s,0,.18*s,.84*s,.18*s);
   if(pine){part(g,'cone',0x1e7a46,0,1.25*s,0,1.05*s,1.7*s,1.05*s,0,0,0,{flat:true});
     part(g,'cone',0x2a9a58,0,1.85*s,0,.75*s,1.25*s,.75*s,0,0,0,{flat:true})}
@@ -2679,6 +2839,254 @@ function buildCategoryModel(g,n){
 
 /* 図鑑の種類ごとの形。体型（plan）と実物の特徴（features）で描き分ける。
    ただの丸・四角だけにはせず、色と特徴部品を必ず付ける */
+
+/* ===== 都道府県の輪郭と国旗 =====
+   都道府県は実際の輪郭を簡略化した多角形、国旗は実際の色と模様を
+   小さな絵にして貼る。どちらも作った形はキャッシュするので描画は重くならない */
+const PREF_SHAPES={
+'北海道':'-0.95,0.10 -0.72,0.48 -0.35,0.72 0.05,0.95 0.48,0.82 0.72,0.48 0.95,0.55 0.78,0.18 0.95,-0.25 0.62,-0.48 0.28,-0.32 0.05,-0.72 -0.25,-0.45 -0.58,-0.62 -0.72,-0.25 -0.95,-0.05',
+'青森県':'-0.90,0.55 -0.55,0.45 -0.45,0.85 -0.15,0.90 -0.05,0.45 0.25,0.50 0.42,0.95 0.72,0.90 0.62,0.35 0.90,0.05 0.55,-0.45 0.10,-0.65 -0.55,-0.55 -0.90,-0.10',
+'岩手県':'-0.58,0.88 0.12,0.95 0.52,0.68 0.38,0.34 0.72,0.08 0.44,-0.18 0.68,-0.48 0.40,-0.70 0.58,-0.92 0.08,-0.95 -0.48,-0.78 -0.68,-0.18',
+'宮城県':'-0.68,0.72 -0.18,0.90 0.28,0.64 0.68,0.78 0.95,0.42 0.62,0.08 0.78,-0.34 0.40,-0.66 0.48,-0.95 -0.22,-0.78 -0.68,-0.32',
+'秋田県':'-0.52,0.95 0.28,0.86 0.58,0.44 0.36,0.02 0.62,-0.48 0.26,-0.92 -0.44,-0.74 -0.74,-0.28 -0.98,0.08 -0.78,0.22 -0.72,0.62',
+'山形県':'-0.72,0.72 -0.28,0.95 0.38,0.84 0.68,0.34 0.42,-0.16 0.62,-0.76 0.02,-0.95 -0.58,-0.62 -0.88,-0.08 -0.58,0.18 -0.92,0.42',
+'福島県':'-0.90,0.55 -0.35,0.85 0.35,0.75 0.80,0.90 0.90,0.35 0.65,-0.10 0.85,-0.65 0.30,-0.90 -0.35,-0.75 -0.90,-0.25',
+'茨城県':'-0.52,0.86 0.18,0.95 0.62,0.64 0.48,0.18 0.82,-0.28 0.56,-0.82 0.02,-0.95 -0.58,-0.54 -0.76,0.10',
+'栃木県':'-0.72,0.62 -0.28,0.95 0.42,0.86 0.74,0.34 0.44,-0.24 0.66,-0.82 0.00,-0.95 -0.66,-0.54',
+'群馬県':'-0.88,0.30 -0.52,0.86 0.22,0.95 0.78,0.54 0.52,-0.02 0.86,-0.56 0.24,-0.90 -0.58,-0.68 -0.92,-0.12',
+'埼玉県':'-0.92,0.18 -0.52,0.68 0.28,0.84 0.88,0.46 0.62,-0.10 0.92,-0.56 0.28,-0.86 -0.58,-0.62',
+'千葉県':'-0.52,0.90 0.22,0.95 0.72,0.66 0.52,0.26 0.92,-0.14 0.66,-0.54 0.76,-0.92 0.28,-0.74 -0.02,-0.96 -0.24,-0.46 -0.68,-0.12 -0.44,0.34 -0.82,0.62',
+'東京都':'-0.95,0.02 -0.68,0.34 -0.25,0.46 0.30,0.55 0.78,0.40 0.95,0.12 0.60,-0.02 0.72,-0.30 0.36,-0.18 0.08,-0.40 -0.38,-0.28 -0.78,-0.20;0.62,-0.58 0.78,-0.68 0.62,-0.80 0.46,-0.68;0.12,-0.72 0.28,-0.84 0.12,-0.96 -0.04,-0.84;-0.42,-0.62 -0.26,-0.74 -0.42,-0.86 -0.58,-0.74',
+'神奈川県':'-0.92,0.28 -0.55,0.72 -0.05,0.82 0.48,0.68 0.92,0.42 0.72,0.02 0.95,-0.38 0.58,-0.52 0.66,-0.95 0.30,-0.78 0.02,-0.55 -0.28,-0.88 -0.52,-0.48 -0.88,-0.28',
+'新潟県':'-0.90,-0.75 -0.55,-0.35 -0.75,0.05 -0.35,0.25 -0.45,0.65 0.00,0.55 0.35,0.90 0.90,0.95 0.75,0.45 0.95,0.05 0.45,-0.15 0.10,-0.55 -0.35,-0.90;-0.88,0.62 -0.58,0.92 -0.34,0.66 -0.58,0.40',
+'富山県':'-0.88,0.42 -0.55,0.86 -0.18,0.52 0.22,0.46 0.52,0.78 0.90,0.90 0.88,0.24 0.48,-0.14 0.66,-0.78 0.00,-0.95 -0.68,-0.54 -0.92,-0.08',
+'石川県':'-0.75,-0.90 -0.35,-0.55 -0.65,-0.10 -0.25,0.15 -0.35,0.55 0.05,0.85 0.55,0.95 0.90,0.70 0.65,0.35 0.85,0.05 0.35,-0.05 0.15,-0.45 0.35,-0.90',
+'福井県':'-0.92,0.02 -0.62,0.52 -0.18,0.38 0.28,0.72 0.90,0.58 0.68,0.02 0.92,-0.48 0.34,-0.86 -0.28,-0.62 -0.58,-0.95 -0.80,-0.42',
+'山梨県':'-0.88,0.20 -0.46,0.82 0.36,0.90 0.88,0.36 0.52,-0.24 0.74,-0.82 0.00,-0.95 -0.72,-0.54',
+'長野県':'-0.52,0.95 0.34,0.86 0.74,0.46 0.44,0.04 0.76,-0.52 0.30,-0.95 -0.36,-0.78 -0.76,-0.24 -0.46,0.30 -0.82,0.62',
+'岐阜県':'-0.78,0.60 -0.34,0.95 0.42,0.82 0.84,0.34 0.44,-0.14 0.72,-0.72 0.08,-0.95 -0.58,-0.62 -0.92,-0.08',
+'静岡県':'-0.95,0.18 -0.58,0.58 -0.08,0.48 0.30,0.78 0.62,0.58 0.95,0.72 0.88,0.08 0.62,-0.28 0.72,-0.82 0.38,-0.88 0.28,-0.42 -0.08,-0.62 -0.48,-0.42 -0.95,-0.28',
+'愛知県':'-0.92,0.36 -0.48,0.82 0.28,0.86 0.82,0.48 0.62,-0.02 0.92,-0.48 0.48,-0.42 0.30,-0.92 -0.02,-0.52 -0.42,-0.88 -0.66,-0.34 -0.95,-0.08',
+'三重県':'-0.42,0.95 0.32,0.86 0.72,0.52 0.92,0.28 0.58,0.02 0.70,-0.48 0.34,-0.95 -0.18,-0.74 -0.48,-0.95 -0.68,-0.34 -0.36,0.16 -0.72,0.56',
+'滋賀県':'-0.62,0.82 -0.10,0.95 0.48,0.72 0.72,0.28 0.42,-0.22 0.58,-0.82 0.02,-0.95 -0.52,-0.62 -0.82,-0.05 -0.48,0.34',
+'京都府':'-0.82,0.72 -0.38,0.95 0.28,0.82 0.58,0.42 0.34,0.08 0.68,-0.28 0.42,-0.72 0.62,-0.95 -0.02,-0.84 -0.48,-0.95 -0.68,-0.34 -0.38,0.12 -0.88,0.38',
+'大阪府':'-0.42,0.92 0.28,0.84 0.58,0.42 0.34,0.02 0.60,-0.46 0.18,-0.95 -0.38,-0.72 -0.58,-0.24 -0.28,-0.02 -0.64,0.36',
+'兵庫県':'-0.88,0.66 -0.42,0.92 0.28,0.82 0.82,0.42 0.58,-0.02 0.84,-0.52 0.28,-0.68 -0.22,-0.48 -0.62,-0.72 -0.92,-0.24 -0.58,0.08;-0.16,-0.80 0.12,-0.88 0.04,-0.99 -0.28,-0.94',
+'奈良県':'-0.58,0.88 0.38,0.90 0.72,0.42 0.48,-0.10 0.62,-0.62 0.28,-0.95 -0.28,-0.82 -0.62,-0.38 -0.82,0.18',
+'和歌山県':'-0.88,0.58 -0.35,0.88 0.32,0.72 0.82,0.28 0.58,-0.18 0.66,-0.72 0.28,-0.95 -0.08,-0.62 -0.52,-0.78 -0.90,-0.22',
+'鳥取県':'-0.95,0.18 -0.58,0.58 -0.08,0.48 0.42,0.66 0.95,0.78 0.90,0.08 0.48,-0.28 0.66,-0.82 0.02,-0.64 -0.52,-0.90 -0.95,-0.36',
+'島根県':'-0.95,0.08 -0.58,0.48 -0.05,0.38 0.48,0.52 0.95,0.68 0.90,-0.02 0.42,-0.36 0.62,-0.86 -0.18,-0.66 -0.72,-0.90 -0.95,-0.38;-0.80,0.78 -0.58,0.94 -0.42,0.76 -0.62,0.62;-0.30,0.80 -0.12,0.94 0.02,0.76 -0.18,0.64',
+'岡山県':'-0.88,0.48 -0.42,0.86 0.28,0.78 0.84,0.34 0.58,-0.12 0.84,-0.66 0.34,-0.52 0.08,-0.92 -0.42,-0.56 -0.92,-0.08',
+'広島県':'-0.92,0.36 -0.48,0.84 0.28,0.78 0.86,0.36 0.58,-0.10 0.84,-0.58 0.38,-0.46 0.12,-0.88 -0.34,-0.54 -0.78,-0.82 -0.95,-0.16;-0.62,-0.78 -0.44,-0.68 -0.38,-0.88 -0.58,-0.94;0.48,-0.76 0.66,-0.66 0.70,-0.86 0.50,-0.94',
+'山口県':'-0.92,0.18 -0.55,0.72 -0.02,0.88 0.55,0.66 0.92,0.34 0.66,-0.10 0.90,-0.58 0.34,-0.80 -0.12,-0.52 -0.55,-0.90 -0.92,-0.34',
+'徳島県':'-0.88,0.46 -0.42,0.84 0.28,0.72 0.82,0.30 0.58,-0.18 0.78,-0.78 0.18,-0.95 -0.52,-0.62 -0.92,-0.08',
+'香川県':'-0.95,0.24 -0.58,0.56 -0.22,0.36 0.12,0.62 0.52,0.40 0.95,0.64 0.90,0.02 0.44,-0.20 0.62,-0.74 0.02,-0.54 -0.38,-0.90 -0.74,-0.44 -0.95,-0.12;-0.55,0.82 -0.38,0.94 -0.24,0.80 -0.42,0.70;0.35,0.82 0.52,0.92 0.64,0.78 0.46,0.68',
+'愛媛県':'-0.95,0.28 -0.62,0.62 -0.08,0.72 0.52,0.58 0.92,0.42 0.72,-0.08 0.92,-0.52 0.34,-0.84 -0.28,-0.58 -0.72,-0.86 -0.95,-0.28',
+'高知県':'-0.95,0.26 -0.58,0.66 -0.02,0.56 0.48,0.70 0.95,0.82 0.88,0.08 0.52,-0.28 0.72,-0.84 0.18,-0.62 -0.28,-0.95 -0.72,-0.54 -0.95,-0.14',
+'福岡県':'-0.88,0.28 -0.52,0.78 -0.02,0.68 0.48,0.82 0.92,0.88 0.76,0.30 0.95,-0.28 0.48,-0.52 0.62,-0.95 0.02,-0.72 -0.58,-0.90 -0.92,-0.34',
+'佐賀県':'-0.92,0.18 -0.55,0.72 -0.05,0.86 0.48,0.72 0.90,0.30 0.58,-0.08 0.86,-0.52 0.42,-0.42 0.28,-0.88 -0.18,-0.62 -0.62,-0.82 -0.92,-0.30',
+'長崎県':'-0.65,0.55 -0.25,0.95 0.35,0.80 0.55,0.40 0.20,0.15 -0.25,0.30 -0.65,0.10;-0.05,-0.05 0.55,0.05 0.75,-0.35 0.30,-0.55 -0.15,-0.35;-0.65,-0.15 -0.25,-0.25 -0.35,-0.75 -0.65,-0.95 -0.85,-0.55;-0.92,0.72 -0.72,0.88 -0.58,0.68 -0.78,0.52;-0.88,0.28 -0.68,0.40 -0.60,0.16 -0.82,0.04',
+'熊本県':'-0.88,0.48 -0.42,0.86 0.32,0.74 0.86,0.30 0.58,-0.12 0.82,-0.62 0.38,-0.48 0.18,-0.95 -0.24,-0.58 -0.68,-0.86 -0.95,-0.24;-0.94,-0.52 -0.74,-0.38 -0.66,-0.64 -0.88,-0.76;-0.72,-0.78 -0.54,-0.68 -0.50,-0.90 -0.70,-0.96',
+'大分県':'-0.88,0.36 -0.48,0.82 0.18,0.72 0.58,0.88 0.95,0.62 0.72,0.12 0.95,-0.34 0.52,-0.62 0.66,-0.95 0.02,-0.78 -0.68,-0.90 -0.92,-0.28',
+'宮崎県':'-0.52,0.95 0.32,0.84 0.72,0.42 0.48,-0.04 0.78,-0.52 0.42,-0.95 -0.24,-0.78 -0.64,-0.32 -0.36,0.20 -0.76,0.58',
+'鹿児島県':'-0.78,0.82 -0.28,0.95 0.38,0.78 0.86,0.42 0.58,0.02 0.78,-0.48 0.46,-0.34 0.38,-0.84 0.08,-0.46 -0.14,-0.88 -0.42,-0.42 -0.76,-0.68 -0.92,-0.02;-0.74,-0.84 -0.56,-0.74 -0.48,-0.94 -0.68,-1.00;-0.30,-0.90 -0.14,-0.82 -0.08,-0.98 -0.26,-1.02',
+'沖縄県':'0.62,0.92 0.92,0.72 0.58,0.38 0.72,0.08 0.34,-0.18 0.02,0.08 0.18,0.42 -0.02,0.72;-0.42,-0.28 -0.12,-0.18 -0.22,-0.52 -0.52,-0.52;-0.95,-0.62 -0.62,-0.52 -0.68,-0.88 -0.95,-0.90;-0.20,-0.02 0.02,0.06 -0.04,-0.16 -0.26,-0.14'
+};
+const PREF_GEO={};
+function prefGeometries(name){
+  if(PREF_GEO[name])return PREF_GEO[name];
+  const src=PREF_SHAPES[name]||PREF_SHAPES['北海道'];
+  const geos=src.split(';').map(poly=>{
+    const pts=poly.trim().split(/\s+/).map(v=>v.split(',').map(Number));
+    const shape=new THREE.Shape();
+    pts.forEach(([x,y],i)=>i?shape.lineTo(x*1.02,y*.84):shape.moveTo(x*1.02,y*.84));
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape,{depth:.16,bevelEnabled:false})});
+  PREF_GEO[name]=geos;return geos}
+function addPrefectureShape(g,name,color){
+  part(g,'cyl',0x3aa8d8,-.42,.12,-.2,2.65,.24,2.0);
+  for(const geo of prefGeometries(name)){
+    const edge=new THREE.Mesh(geo,mat(0x31506e,{flat:true}));
+    edge.position.set(-.42,1.08,-.36);edge.scale.set(1.27,1.27,1);g.add(edge);
+    const land=new THREE.Mesh(geo,mat(color,{flat:true}));
+    land.position.set(-.42,1.08,-.29);land.scale.set(1.22,1.22,1);g.add(land)}
+  if(name==='滋賀県'){ /* 琵琶湖 */
+    const pts=[[-.16,.62],[.24,.52],[.16,-.02],[-.04,-.56],[-.30,-.24],[-.36,.30]];
+    const shape=new THREE.Shape();
+    pts.forEach(([x,y],i)=>i?shape.lineTo(x*1.02,y*.84):shape.moveTo(x*1.02,y*.84));
+    shape.closePath();
+    const lake=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(0x3aa8d8,{flat:true}));
+    lake.position.set(-.42,1.08,-.10);lake.scale.set(1.22,1.22,1);g.add(lake)}}
+const FLAG_MAT={};
+function flagMaterial(name){
+  const country=name.split('（')[0],key=quality+':'+country;
+  if(FLAG_MAT[key])return FLAG_MAT[key];
+  const scale=quality==='ultra'?1.5:1,c=document.createElement('canvas');
+  c.width=300*scale;c.height=200*scale;
+  const g=c.getContext('2d');g.scale(scale,scale);
+  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  const H=(cols,ws)=>{const tot=(ws||cols.map(()=>1)).reduce((a,b)=>a+b,0);let y=0;
+    cols.forEach((col,i)=>{const h=200*(ws?ws[i]:1)/tot;R(0,y,300,h+1,col);y+=h})};
+  const V=(cols,ws)=>{const tot=(ws||cols.map(()=>1)).reduce((a,b)=>a+b,0);let x=0;
+    cols.forEach((col,i)=>{const w=300*(ws?ws[i]:1)/tot;R(x,0,w+1,200,col);x+=w})};
+  const C=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+  const star=(x,y,r,col,points=5)=>{g.fillStyle=col;g.beginPath();
+    for(let i=0;i<points*2;i++){const a=-Math.PI/2+i*Math.PI/points,rr=i%2?r*.45:r;
+      const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?g.lineTo(px,py):g.moveTo(px,py)}
+    g.closePath();g.fill()};
+  const crescent=(x,y,r,col,bg)=>{C(x,y,r,col);C(x+r*.38,y-r*.12,r*.82,bg)};
+  const nordic=(bg,outer,inner)=>{R(0,0,300,200,bg);
+    if(outer){R(0,76,300,48,outer);R(76,0,48,200,outer)}
+    R(0,86,300,28,inner);R(86,0,28,200,inner)};
+  const unionJack=(x,y,w,h)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+    R(x,y,w,h,'#012169');g.strokeStyle='#ffffff';g.lineWidth=h*.20;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h);g.stroke();
+    g.strokeStyle='#C8102E';g.lineWidth=h*.07;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h);g.stroke();
+    R(x,y+h*.34,w,h*.32,'#ffffff');R(x+w*.38,y,w*.24,h,'#ffffff');
+    R(x,y+h*.40,w,h*.20,'#C8102E');R(x+w*.43,y,w*.14,h,'#C8102E');g.restore()};
+  const sun=(x,y,r,col='#FFD100')=>{g.strokeStyle=col;g.lineWidth=4;
+    for(let i=0;i<12;i++){const a=i/12*TAU;g.beginPath();
+      g.moveTo(x+Math.cos(a)*r*.75,y+Math.sin(a)*r*.75);
+      g.lineTo(x+Math.cos(a)*r*1.25,y+Math.sin(a)*r*1.25);g.stroke()}
+    C(x,y,r*.72,col)};
+  switch(country){
+    case '日本':R(0,0,300,200,'#ffffff');C(150,100,60,'#BC002D');break;
+    case 'アメリカ':H(Array.from({length:13},(_,i)=>i%2?'#ffffff':'#B22234'));
+      R(0,0,120,108,'#3C3B6E');
+      for(let r=0;r<9;r++)for(let i=0;i<(r%2?5:6);i++)
+        star(12+i*20+(r%2?10:0),10+r*12,4.2,'#ffffff');break;
+    case 'カナダ':V(['#FF0000','#ffffff','#FF0000'],[1,2,1]);
+      g.fillStyle='#FF0000';g.beginPath();
+      [[150,38],[162,72],[188,58],[180,88],[208,88],[184,112],[196,132],[164,124],[164,162],[136,162],[136,124],[104,132],[116,112],[92,88],[120,88],[112,58],[138,72]]
+        .forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();break;
+    case 'メキシコ':V(['#006847','#ffffff','#CE1126']);
+      C(150,104,34,'#7ac74f');g.fillStyle='#8a5a2b';g.beginPath();
+      g.ellipse(150,88,34,20,-.25,0,TAU);g.fill();C(176,72,13,'#8a5a2b');
+      g.fillStyle='#d8b25a';g.beginPath();g.moveTo(188,70);g.lineTo(206,78);g.lineTo(187,84);g.fill();
+      R(140,116,20,34,'#2e7d32');break;
+    case 'ブラジル':R(0,0,300,200,'#009739');g.fillStyle='#FEDD00';g.beginPath();
+      g.moveTo(150,18);g.lineTo(282,100);g.lineTo(150,182);g.lineTo(18,100);g.closePath();g.fill();
+      C(150,100,48,'#012169');g.strokeStyle='#ffffff';g.lineWidth=10;g.beginPath();
+      g.arc(150,132,58,Math.PI*1.15,Math.PI*1.82);g.stroke();
+      [[128,82],[164,76],[150,112],[182,104],[118,116]].forEach(([x,y])=>star(x,y,5,'#ffffff'));break;
+    case 'アルゼンチン':H(['#74ACDF','#ffffff','#74ACDF']);sun(150,100,25,'#F6B40E');break;
+    case 'イギリス':unionJack(0,0,300,200);break;
+    case 'フランス':V(['#0055A4','#ffffff','#EF4135']);break;
+    case 'ドイツ':H(['#000000','#DD0000','#FFCE00']);break;
+    case 'イタリア':V(['#009246','#ffffff','#CE2B37']);break;
+    case 'スペイン':H(['#AA151B','#F1BF00','#AA151B'],[1,2,1]);
+      R(88,72,34,56,'#AA151B');R(94,80,22,22,'#F1BF00');C(105,116,8,'#ffffff');break;
+    case 'ポルトガル':V(['#046A38','#DA291C'],[2,3]);
+      C(120,100,38,'#FFE900');C(120,100,25,'#DA291C');R(108,82,24,36,'#ffffff');
+      g.strokeStyle='#046A38';g.lineWidth=4;g.strokeRect(108,82,24,36);break;
+    case 'オランダ':H(['#AE1C28','#ffffff','#21468B']);break;
+    case 'スイス':R(0,0,300,200,'#FF0000');R(132,35,36,130,'#ffffff');R(85,82,130,36,'#ffffff');break;
+    case 'スウェーデン':nordic('#006AA7',null,'#FECC00');break;
+    case 'ノルウェー':nordic('#BA0C2F','#ffffff','#00205B');break;
+    case 'フィンランド':nordic('#ffffff',null,'#002F6C');break;
+    case 'ギリシャ':H(Array.from({length:9},(_,i)=>i%2?'#ffffff':'#0D5EAF'));
+      R(0,0,111,111,'#0D5EAF');R(44,0,23,111,'#ffffff');R(0,44,111,23,'#ffffff');break;
+    case 'トルコ':R(0,0,300,200,'#E30A17');crescent(128,100,55,'#ffffff','#E30A17');
+      star(190,100,27,'#ffffff');break;
+    case 'ロシア':H(['#ffffff','#0039A6','#D52B1E']);break;
+    case 'ウクライナ':H(['#005BBB','#FFD500']);break;
+    case 'ポーランド':H(['#ffffff','#DC143C']);break;
+    case '中国':R(0,0,300,200,'#DE2910');star(62,52,30,'#FFDE00');
+      [[112,28],[128,58],[128,92],[112,120]].forEach(([x,y])=>star(x,y,11,'#FFDE00'));break;
+    case '韓国':R(0,0,300,200,'#ffffff');
+      g.fillStyle='#CD2E3A';g.beginPath();g.arc(150,100,48,Math.PI,0);g.fill();
+      g.fillStyle='#0047A0';g.beginPath();g.arc(150,100,48,0,Math.PI);g.fill();
+      C(126,100,24,'#CD2E3A');C(174,100,24,'#0047A0');
+      g.fillStyle='#000000';
+      [[38,28,-.6],[262,28,.6],[38,172,.6],[262,172,-.6]].forEach(([x,y,a],k)=>{
+        g.save();g.translate(x,y);g.rotate(a);
+        for(let i=0;i<3;i++){if((k+i)%2)R(-24,-18+i*14,20,7,'#000000'),R(4,-18+i*14,20,7,'#000000');
+          else R(-24,-18+i*14,48,7,'#000000')}g.restore()});break;
+    case 'モンゴル':V(['#C4272F','#0066B3','#C4272F']);
+      g.fillStyle='#FFD900';R(42,28,16,16,'#FFD900');R(42,156,16,16,'#FFD900');
+      g.beginPath();g.moveTo(50,52);g.lineTo(66,78);g.lineTo(34,78);g.closePath();g.fill();
+      g.beginPath();g.moveTo(50,148);g.lineTo(66,122);g.lineTo(34,122);g.closePath();g.fill();
+      R(30,84,40,10,'#FFD900');R(30,106,40,10,'#FFD900');C(50,100,9,'#FFD900');break;
+    case 'ベトナム':R(0,0,300,200,'#DA251D');star(150,100,52,'#FFFF00');break;
+    case 'タイ':H(['#A51931','#ffffff','#2D2A4A','#ffffff','#A51931'],[1,1,2,1,1]);break;
+    case 'マレーシア':H(Array.from({length:14},(_,i)=>i%2?'#ffffff':'#CC0001'));
+      R(0,0,150,100,'#010066');crescent(58,50,32,'#FFCC00','#010066');
+      star(108,50,25,'#FFCC00',14);break;
+    case 'シンガポール':H(['#EF3340','#ffffff']);crescent(58,50,30,'#ffffff','#EF3340');
+      [[105,28],[128,44],[120,72],[92,72],[84,44]].forEach(([x,y])=>star(x,y,9,'#ffffff'));break;
+    case 'インドネシア':H(['#E70011','#ffffff']);break;
+    case 'フィリピン':H(['#0038A8','#CE1126']);
+      g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,0);g.lineTo(130,100);g.lineTo(0,200);g.closePath();g.fill();
+      sun(48,100,20,'#FCD116');[[18,22],[18,178],[112,100]].forEach(([x,y])=>star(x,y,10,'#FCD116'));break;
+    case 'インド':H(['#FF9933','#ffffff','#138808']);
+      g.strokeStyle='#000080';g.lineWidth=5;g.beginPath();g.arc(150,100,27,0,TAU);g.stroke();
+      for(let i=0;i<24;i++){const a=i/24*TAU;g.lineWidth=2;g.beginPath();
+        g.moveTo(150,100);g.lineTo(150+Math.cos(a)*25,100+Math.sin(a)*25);g.stroke()}break;
+    case 'パキスタン':R(0,0,300,200,'#01411C');R(0,0,75,200,'#ffffff');
+      crescent(182,100,52,'#ffffff','#01411C');star(226,62,20,'#ffffff');break;
+    case 'ネパール':g.clearRect(0,0,300,200);g.beginPath();
+      [[38,12],[212,66],[112,66],[242,188],[38,188]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+      g.closePath();g.fillStyle='#DC143C';g.fill();g.lineWidth=13;g.strokeStyle='#003893';g.stroke();
+      crescent(82,48,20,'#ffffff','#DC143C');sun(82,140,24,'#ffffff');break;
+    case 'イラン':H(['#239F40','#ffffff','#DA0000']);
+      g.strokeStyle='#DA0000';g.lineWidth=6;g.beginPath();
+      g.moveTo(150,62);g.quadraticCurveTo(128,96,150,132);g.quadraticCurveTo(172,96,150,62);g.stroke();
+      g.beginPath();g.moveTo(118,76);g.quadraticCurveTo(132,104,150,122);
+      g.moveTo(182,76);g.quadraticCurveTo(168,104,150,122);g.stroke();C(150,100,8,'#DA0000');break;
+    case 'サウジアラビア':R(0,0,300,200,'#165D31');g.strokeStyle='#ffffff';g.lineWidth=7;
+      g.lineCap='round';
+      [[62,72,238,72],[82,94,218,94],[104,116,196,116]].forEach(([x1,y1,x2,y2])=>{
+        g.beginPath();g.moveTo(x1,y1);
+        for(let x=x1;x<=x2;x+=18)g.lineTo(x,y1+((x/18)%2?8:-8));g.stroke()});
+      R(62,148,176,7,'#ffffff');g.fillStyle='#ffffff';g.beginPath();
+      g.moveTo(238,144);g.lineTo(262,152);g.lineTo(238,160);g.closePath();g.fill();break;
+    case 'エジプト':H(['#CE1126','#ffffff','#000000']);
+      g.fillStyle='#C09300';g.beginPath();g.moveTo(150,66);g.lineTo(178,88);g.lineTo(168,132);
+      g.lineTo(132,132);g.lineTo(122,88);g.closePath();g.fill();
+      R(112,88,76,12,'#000000');C(150,82,13,'#C09300');break;
+    case 'ケニア':H(['#000000','#ffffff','#BB0000','#ffffff','#006600'],[6,1,6,1,6]);
+      g.fillStyle='#BB0000';g.beginPath();g.ellipse(150,100,34,62,0,0,TAU);g.fill();
+      g.fillStyle='#000000';g.beginPath();g.ellipse(150,100,20,58,0,0,TAU);g.fill();
+      C(150,100,13,'#ffffff');g.strokeStyle='#ffffff';g.lineWidth=5;
+      g.beginPath();g.moveTo(104,28);g.lineTo(196,172);g.moveTo(196,28);g.lineTo(104,172);g.stroke();break;
+    case '南アフリカ':R(0,0,300,100,'#E03C31');R(0,100,300,100,'#001489');
+      g.fillStyle='#000000';g.beginPath();g.moveTo(0,0);g.lineTo(112,100);g.lineTo(0,200);g.closePath();g.fill();
+      g.strokeStyle='#FFB81C';g.lineWidth=10;g.beginPath();g.moveTo(0,8);g.lineTo(112,100);g.lineTo(0,192);g.stroke();
+      g.strokeStyle='#ffffff';g.lineWidth=34;g.beginPath();g.moveTo(0,34);g.lineTo(112,100);g.lineTo(300,100);
+      g.moveTo(0,166);g.lineTo(112,100);g.stroke();
+      g.strokeStyle='#007749';g.lineWidth=22;g.beginPath();g.moveTo(0,34);g.lineTo(112,100);g.lineTo(300,100);
+      g.moveTo(0,166);g.lineTo(112,100);g.stroke();break;
+    case 'モロッコ':R(0,0,300,200,'#C1272D');
+      g.strokeStyle='#006233';g.lineWidth=7;g.beginPath();
+      for(let i=0;i<=5;i++){const a=-Math.PI/2+i*4*Math.PI/5;
+        const x=150+Math.cos(a)*48,y=100+Math.sin(a)*48;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();break;
+    case 'ナイジェリア':V(['#008751','#ffffff','#008751']);break;
+    case 'エチオピア':H(['#078930','#FCDD09','#DA121A']);C(150,100,48,'#0F47AF');
+      star(150,100,30,'#FCDD09');break;
+    case 'オーストラリア':R(0,0,300,200,'#00247D');unionJack(0,0,150,100);
+      star(75,150,24,'#ffffff',7);
+      [[228,42],[258,82],[238,128],[202,104],[246,164]].forEach(([x,y])=>star(x,y,11,'#ffffff',7));break;
+    case 'ニュージーランド':R(0,0,300,200,'#00247D');unionJack(0,0,150,100);
+      [[228,42],[252,82],[238,128],[214,158]].forEach(([x,y])=>star(x,y,14,'#CC142B'));break;
+    case 'キューバ':H(['#002A8F','#ffffff','#002A8F','#ffffff','#002A8F']);
+      g.fillStyle='#CF142B';g.beginPath();g.moveTo(0,0);g.lineTo(125,100);g.lineTo(0,200);g.closePath();g.fill();
+      star(46,100,24,'#ffffff');break;
+    case 'ペルー':V(['#D91023','#ffffff','#D91023']);break;
+    case 'チリ':R(0,0,300,100,'#ffffff');R(0,100,300,100,'#D52B1E');R(0,0,100,100,'#0039A6');
+      star(50,50,27,'#ffffff');break;
+    case 'アイスランド':nordic('#02529C','#ffffff','#DC1E35');break;
+    case 'アイルランド':V(['#169B62','#ffffff','#FF883E']);break;
+    case 'デンマーク':nordic('#C8102E',null,'#ffffff');break;
+    default:R(0,0,300,200,'#ffffff');break}
+  const tex=finishTex(new THREE.CanvasTexture(c));
+  const face=quality==='ultra'
+    ?new THREE.MeshPhongMaterial({map:tex,shininess:24,transparent:true})
+    :new THREE.MeshLambertMaterial({map:tex,transparent:true});
+  const edge=mat(0xffffff);
+  FLAG_MAT[key]=[edge,edge,edge,edge,face,face];
+  return FLAG_MAT[key]}
+
 function buildEncyclopediaModel(g,n){
   const plan=ITEM_CAT[n+'|plan'];if(!plan)return false;
   const cat=ITEM_CAT[n]||'';
@@ -3075,17 +3483,89 @@ function buildEncyclopediaModel(g,n){
       P('cone',color,1.72,.78,0,.34,.75,.5,0,0,-.7,{flat:true})}
     return true}
   if(plan==='plane'){
-    P('cyl',white,0,.78,0,.55,2.45,.55,0,0,Math.PI/2);
-    P('cone',white,1.42,.78,0,.55,.75,.55,0,0,-Math.PI/2,{flat:true});
-    P('box',color,0,.72,0,.85,.1,2.35);
-    P('box',color,-1.18,1.12,0,.55,.72,.12,0,0,.35);
-    P('box',color,-1.18,.82,0,.55,.09,1.15);
-    for(let i=0;i<6;i++)P('sphere',0x274b73,-.75+i*.3,.92,.28,.13,.13,.07);
-    if(has('jetEngine'))for(const sd of[-1,1])
-      P('cyl',0x8fa8c8,.08,.48,sd*.72,.34,.72,.34,0,0,Math.PI/2);
-    if(has('propeller')){P('box',dark,1.88,.78,0,.07,1.25,.16);
-      P('box',dark,1.88,.78,0,.07,.16,1.25)}
-    if(has('stripe'))P('box',color,0,.62,.29,2.2,.16,.05);
+    const jumbo=has('jumbo'),small=has('small'),glider=has('motorGlider');
+    const bodyL=jumbo?3.1:small?1.9:2.45,bodyR=jumbo?.62:small?.42:.55;
+    P('cyl',white,0,.78,0,bodyR,bodyL,bodyR,0,0,Math.PI/2);
+    P('cone',white,bodyL/2+.28,.78,0,bodyR,.7,bodyR,0,0,-Math.PI/2,{flat:true});
+    if(jumbo)P('sphere',white,.95,1.18,0,1.15,.55,.58);
+    if(has('hull'))P('box',0x2a6ab8,-.1,.42,0,2.5,.42,.72);
+    const wingSpan=glider?3.6:jumbo?3.2:small?2.0:2.35;
+    P('box',color,has('transport')?.25:0,has('transport')?1.05:.72,0,glider?.42:.85,.1,wingSpan);
+    if(has('biplane')){P('box',color,0,1.28,0,.8,.09,2.15);
+      for(const sd of[-1,1])for(const xx of[-.3,.3])
+        P('cyl',dark,xx,1.0,sd*.85,.05,.62,.05)}
+    P('box',color,-bodyL/2-.1,1.12,0,.55,.72,.12,0,0,.35);
+    P('box',color,-bodyL/2-.1,.82,0,.55,.09,1.15);
+    const wins=jumbo?9:small?3:6;
+    for(let i=0;i<wins;i++)P('sphere',0x274b73,-bodyL/2+.45+i*(bodyL-.8)/Math.max(1,wins-1),.92,bodyR*.52,.13,.13,.07);
+    if(has('jetEngine'))for(const sd of[-1,1])for(const zz of(jumbo?[.55,1.15]:[.72]))
+      P('cyl',0x8fa8c8,.08,.46,sd*zz,.34,.72,.34,0,0,Math.PI/2);
+    if(has('propeller')){const px=bodyL/2+.68;
+      P('box',dark,px,.78,0,.07,small?.95:1.25,.16);
+      P('box',dark,px,.78,0,.07,.16,small?.95:1.25)}
+    if(has('floats'))for(const sd of[-1,1]){
+      P('cyl',0xffb84d,0,.18,sd*.55,.3,1.9,.3,0,0,Math.PI/2);
+      P('cyl',dark,.35,.45,sd*.45,.06,.55,.06,sd*.5,0,0);
+      P('cyl',dark,-.35,.45,sd*.45,.06,.55,.06,sd*.5,0,0)}
+    if(has('transport'))P('box',0x6a7a5a,-bodyL/2-.32,.72,0,.5,.85,.8,0,0,.45);
+    if(has('recon')){P('sphere',0x274b73,.25,.38,0,.5,.42,.5);
+      P('box',color,.55,1.22,0,.75,.09,.55)}
+    if(has('stripe'))P('box',color,0,.6,bodyR*.55,bodyL*.9,.16,.05);
+    return true}
+  if(plan==='drone'||plan==='rcPlane'||plan==='kite'||plan==='paraglider'||
+     plan==='hangGlider'||plan==='paramotor'||plan==='autogyro'||plan==='tiltRotor'){
+    if(plan==='drone'){P('box',color,0,.85,0,.72,.3,.72);
+      P('sphere',0x274b73,.3,.68,0,.3,.3,.3);
+      for(const xx of[-.62,.62])for(const zz of[-.62,.62]){
+        P('cyl',dark,xx*.55,.88,zz*.55,.06,.75,.06,zz>0?.78:-.78,0,xx>0?-.78:.78);
+        P('box',0xc9d4e2,xx,1.08,zz,.72,.05,.16);
+        P('box',0xc9d4e2,xx,1.08,zz,.16,.05,.72)}}
+    else if(plan==='rcPlane'){P('cyl',color,0,.8,0,.34,1.7,.34,0,0,Math.PI/2);
+      P('box',0xffd34d,0,.86,0,.55,.08,2.1);
+      P('box',0x35b8d8,-.88,1.02,0,.4,.5,.09,0,0,.3);
+      P('box',dark,1.02,.8,0,.06,.95,.13);P('box',dark,1.02,.8,0,.06,.13,.95);
+      P('cyl',dark,-.2,.32,.75,.04,1.1,.04,.7,0,.4)}
+    else if(plan==='kite'){P('box',color,0,1.05,0,1.35,1.35,.07,0,0,Math.PI/4);
+      P('box',0xffd34d,0,1.05,.05,.72,.72,.07,0,0,Math.PI/4);
+      for(let i=0;i<4;i++)P('box',PALETTE[i%PALETTE.length],-.25-i*.22,.42-i*.16,0,.3,.12,.05,0,0,.6);
+      P('cyl',dark,.75,.35,0,.03,1.5,.03,0,0,.8)}
+    else if(plan==='paraglider'||plan==='paramotor'){
+      P('sphere',color,0,1.55,0,2.5,.42,1.0);
+      P('sphere',0xffd34d,0,1.62,0,1.5,.3,.72);
+      for(const sd of[-1,1])for(const xx of[-.75,0,.75])
+        P('cyl',dark,xx*.45,1.05,sd*.28,.025,1.05,.025,sd*.45,0,xx*.35);
+      P('sphere',0x3a6ae8,0,.62,0,.5,.62,.5);
+      P('sphere',0xffd9b8,0,1.08,0,.38,.38,.38);
+      if(plan==='paramotor'){P('torus',dark,-.42,.72,0,.72,.72,.14,0,Math.PI/2,0);
+        P('box',dark,-.42,.72,0,.06,1.25,.14);P('box',dark,-.42,.72,0,.06,.14,1.25)}}
+    else if(plan==='hangGlider'){
+      P('cone4',color,0,1.5,0,2.7,.28,1.7,0,Math.PI/4,0,{flat:true});
+      P('cyl',dark,0,1.05,0,.05,.95,.05);
+      P('box',dark,0,.68,0,.75,.07,.55);
+      P('sphere',0xe85a7a,0,.55,0,1.05,.34,.42);
+      P('sphere',0xffd9b8,.58,.62,0,.34,.34,.34)}
+    else if(plan==='autogyro'){
+      P('sphere',color,.15,.72,0,1.35,.72,.78);
+      P('sphere',0xbfeaff,.48,.88,0,.66,.58,.68);
+      P('box',color,-.95,.82,0,.95,.2,.28);
+      P('box',color,-1.45,1.02,0,.13,.55,.4);
+      const rotor=new THREE.Group();rotor.position.set(0,1.62,0);rotor.userData.anim='wheel';g.add(rotor);
+      part(rotor,'box',0x8fa8c8,0,0,0,2.7,.06,.26);
+      part(rotor,'box',0x8fa8c8,0,0,0,.26,.06,2.7);
+      g.userData.wheel=rotor;
+      P('cyl',dark,0,1.3,0,.07,.65,.07);
+      P('box',dark,-.72,.78,0,.06,1.05,.14);P('box',dark,-.72,.78,0,.06,.14,1.05);
+      for(const xx of[-.35,.45])for(const sd of[-1,1])
+        P('cyl',dark,xx,.22,sd*.42,.34,.14,.34,Math.PI/2,0,0)}
+    else{ /* tiltRotor */
+      P('cyl',color,0,.82,0,.58,2.3,.58,0,0,Math.PI/2);
+      P('sphere',0xbfeaff,.92,.95,0,.62,.55,.6);
+      P('box',color,.15,1.12,0,.62,.1,2.9);
+      P('box',color,-1.18,1.15,0,.5,.65,.11,0,0,.3);
+      for(const sd of[-1,1]){
+        P('cyl',dark,.15,1.28,sd*1.45,.3,.62,.3,0,0,Math.PI/2);
+        P('box',dark,.48,1.28,sd*1.45,.06,1.55,.18);
+        P('box',dark,.48,1.28,sd*1.45,.06,.18,1.55)}}
     return true}
   if(plan==='heli'){
     P('sphere',color,0,.82,0,1.45,.9,.9);
@@ -3097,6 +3577,14 @@ function buildEncyclopediaModel(g,n){
     part(rotor,'box',0x8fa8c8,0,0,0,.3,.07,2.5);
     g.userData.wheel=rotor;
     for(const sd of[-1,1])P('cyl',dark,0,.22,sd*.42,.07,1.55,.07,0,0,Math.PI/2);
+    if(has('fireHeli')){P('cyl',dark,0,.18,0,.04,.75,.04);
+      P('cone',0xffb84d,0,-.28,0,.72,.62,.72,Math.PI,0,0,{flat:true});
+      P('box',0xffffff,0,.82,.47,1.0,.22,.06)}
+    if(has('doctorHeli')){P('box',0xe83a3a,.05,.85,.47,.62,.2,.06);
+      P('box',0xe83a3a,.05,.85,.47,.2,.62,.06)}
+    if(has('tourHeli')){for(let i=0;i<4;i++)
+      P('sphere',0x274b73,-.45+i*.32,.95,.46,.2,.24,.07);
+      P('box',0xe85a7a,0,.58,.47,1.25,.18,.06)}
     return true}
   if(plan==='bike'||plan==='motorcycle'){
     for(const x of[-.62,.62])P('torus',dark,x,.46,0,.88,.88,.16);
@@ -3109,6 +3597,15 @@ function buildEncyclopediaModel(g,n){
     if(has('sidecar')){P('box',color,-.1,.5,.72,1.05,.5,.62);
       P('cyl',dark,-.1,.3,1.05,.55,.15,.55,Math.PI/2,0,0)}
     if(has('basket'))P('box',0xc98a5a,.82,.88,0,.5,.42,.55);
+    return true}
+  if(n==='飛行船'){
+    P('sphere',0xd8f2ff,0,1.25,0,3.1,1.15,1.15);
+    P('sphere',0xff8ac2,0,1.25,0,2.2,1.18,1.18);
+    for(const sd of[-1,1]){P('box',0x35b8d8,-1.45,1.55,sd*.42,.55,.75,.09,sd*.5,0,.3);
+      P('box',0x35b8d8,-1.45,.95,sd*.42,.55,.75,.09,-sd*.5,0,.3)}
+    P('box',0x8a5a33,-.1,.42,0,1.25,.42,.62);
+    for(let i=0;i<4;i++)P('sphere',0x274b73,-.45+i*.3,.45,.33,.13,.15,.06);
+    P('box',dark,-.85,.42,0,.06,.8,.13);P('box',dark,-.85,.42,0,.06,.13,.8);
     return true}
   if(plan==='special'){
     if(has('sail')){P('box',0xc98a5a,0,.5,0,1.9,.5,.8);
@@ -3572,23 +4069,62 @@ function buildEncyclopediaModel(g,n){
       P('box',color,-.25,.72,.55,.28,1.25,.65,0,0,.55);
       if(has('water'))P('cyl',0x4dc9e6,.72,.42,-.45,.95,.18,.95);
       return true}
-    const tall=plan==='tower'||has('officeTower'),h=tall?2.7:plan==='castle'?1.9:1.55;
-    P('box',color,0,h/2,0,plan==='tower'?.95:2.25,h,1.55);
-    if(has('roofTri')||plan==='house'||plan==='castle'||plan==='shrineTemple')
-      P('cone4',0xc94a3a,0,h+.38,0,2.65,.8,1.95,0,Math.PI/4,0,{flat:true});
-    else P('box',0x8fa8c8,0,h+.1,0,2.4,.2,1.7);
+    const realH=(REAL[n]||[0,15])[1]||15,bsd=hashStr('encb'+n);
+    const tall=plan==='tower'||has('officeTower');
+    const h=tall?2.7+bsd*.5:clamp(.72+Math.pow(realH/18,.42)*.95+bsd*.35,.8,3.1);
+    const bw=plan==='tower'?.85+bsd*.35:clamp(2.9-Math.pow(realH/30,.3)*.55+hashStr('encw'+n)*.7,1.35,3.0);
+    const bd=clamp(bw*(.55+hashStr('encd'+n)*.35),.9,2.2);
+    P('box',color,0,h/2,0,bw,h,bd);
+    if(hashStr('enca'+n)>.35){const ah=h*(.38+hashStr('encah'+n)*.42),aw=bw*.48;
+      P('box',color,(hashStr('encas'+n)>.5?1:-1)*(bw/2+aw/2-.05),ah/2,(bsd-.5)*bd*.45,aw,ah,bd*.72);
+      P('box',0x8fa8c8,(hashStr('encas'+n)>.5?1:-1)*(bw/2+aw/2-.05),ah+.06,(bsd-.5)*bd*.45,aw*1.08,.12,bd*.78)}
+    if(has('roofTri')||plan==='house'||plan==='castle'||plan==='shrineTemple'||has('community'))
+      P('cone4',has('community')?0x58a86a:0xc94a3a,0,h+.34+bsd*.18,0,bw*1.12,.62+bsd*.35,bd*1.18,0,Math.PI/4,0,{flat:true});
+    else if(hashStr('encr'+n)>.62){P('box',0x8fa8c8,0,h+.08,0,bw*1.05,.16,bd*1.08);
+      P('box',color,(bsd-.5)*bw*.35,h+h*.1,(hashStr('encrz'+n)-.5)*bd*.4,bw*.52,h*.2,bd*.55)}
+    else P('box',0x8fa8c8,0,h+.09,0,bw*1.07,.18,bd*1.1);
+    /* 公的建物の目印。形を見て何か分かるようにする */
+    if(has('police')||has('policeHQ')){P('sphere',0xe83a3a,-bw*.32,h+.32,bd*.3,.34,.34,.34,0,0,0,{e:.8});
+      P('box',0xffffff,bw*.18,.42,bd/2+.42,.95,.5,.55);P('box',0x3a6ae8,bw*.18,.72,bd/2+.42,.6,.22,.5)}
+    if(has('fireStation')||has('fireHQ')){P('box',0xe83a3a,0,.62,bd/2+.05,bw*.55,1.15,.08);
+      if(has('fireHQ')){P('box',0xc9d4e2,bw*.42,h*.75,-bd*.2,.34,h*1.5,.34);
+        P('box',0xe85a5a,bw*.42,h*1.52,-bd*.2,.62,.18,.62)}}
+    if(has('health')||has('publicHealth')){P('box',0x2a9a58,0,h-.35,bd/2+.07,.62,.2,.07);
+      P('box',0x2a9a58,0,h-.35,bd/2+.07,.2,.62,.07)}
+    if(has('children')){P('box',0xe85a7a,-bw*.42,.55,bd/2+.45,.22,1.0,.9,0,0,.5);
+      P('sphere',0xffd34d,bw*.4,.45,bd/2+.45,.55,.55,.55);P('sphere',0x35b8d8,bw*.62,.38,bd/2+.3,.42,.42,.42)}
+    if(has('senior')){P('box',0xc98a5a,0,.28,bd/2+.5,1.5,.14,.45);
+      P('box',0x58a86a,-bw*.45,.75,bd/2+.3,.16,1.1,.16);P('sphere',0x7bd88a,-bw*.45,1.55,bd/2+.3,.8,.75,.8)}
+    if(has('court')){P('cone4',0xd8c9a8,0,h+.55,0,bw*1.05,.55,bd*1.05,0,Math.PI/4,0,{flat:true});
+      P('sphere',0xffd34d,0,h+1.0,bd*.25,.3,.3,.12);
+      P('box',0xffd34d,0,h+.82,bd*.25,.85,.07,.07)}
+    if(has('hall'))P('cyl',0xff8ac2,0,h+.28,0,bw*.62,.55,bd*.9,0,0,Math.PI/2);
+    if(has('science')){P('cyl',0x8fa8c8,bw*.3,h+.55,-bd*.15,.16,1.15,.16,0,0,-.7);
+      P('sphere',0xffd34d,-bw*.35,h+.5,bd*.25,.28,.28,.28,0,0,0,{e:.6});
+      P('torus',0x35b8d8,-bw*.35,h+.5,bd*.25,.72,.72,.1,.7,.4,0)}
+    if(has('incinerator')){P('cyl',0xe85a5a,bw*.38,h+.85,-bd*.2,.42,1.9,.42);
+      P('sphere',white,bw*.38,h+2.05,-bd*.2,.75,.55,.75,0,0,0,{o:.7})}
+    if(has('purification')||has('waterworks'))for(let i=0;i<3;i++)
+      P('cyl',0x4dc9e6,-bw*.55+i*bw*.55,.32,bd/2+.55,bw*.42,.5,bw*.42,0,0,0,{e:.25});
+    if(has('substation'))for(let i=0;i<3;i++){const px=-bw*.5+i*bw*.5;
+      P('cyl',0x8fa8c8,px,1.05,bd/2+.45,.09,2.1,.09);
+      P('box',0x8fa8c8,px,1.95,bd/2+.45,.85,.09,.09);
+      P('sphere',0xffd34d,px,2.22,bd/2+.45,.2,.2,.2,0,0,0,{e:.7})}
+    if(has('tax')||has('pension')||has('job')||has('ward'))
+      P('box',0xffffff,0,.16,bd/2+.42,bw*.8,.3,.8);
     if(has('dome'))P('sphere',color,0,h+.42,0,1.25,.85,1.25);
     if(has('chimney')||has('smoke')){P('cyl',0xb85a3a,-.65,h+.55,-.3,.34,1.15,.34);
       P('sphere',white,-.65,h+1.35,-.3,.62,.5,.62,0,0,0,{o:.75})}
     if(has('antenna'))P('cyl',0x8fa8c8,.65,h+.72,0,.05,1.45,.05);
     if(has('clock')||has('clockFace')){P('cyl',white,0,h-.42,.82,.62,.1,.62,Math.PI/2,0,0);
       P('box',dark,.09,h-.3,.9,.06,.38,.04,0,0,-.5)}
-    if(has('windows')||plan!=='tower')for(let r=0;r<3;r++)for(let i=0;i<4;i++)
-      P('box',0xbfeaff,-.82+i*.55,.55+r*.48,.8,.36,.34,.06);
-    P('box',0x8a5a33,0,.45,.8,.62,.9,.08);
-    if(has('sign'))P('box',0xff8ac2,0,h-.18,.84,1.35,.42,.08,0,0,0,{e:.55});
-    if(has('pillars')||plan==='religious'||plan==='shrineTemple')
-      for(let i=0;i<4;i++)P('cyl',white,-.9+i*.6,.85,.92,.18,1.7,.18);
+    if(has('windows')||plan!=='tower'){const rows=clamp(Math.round(h/.55),2,6),cols=clamp(Math.round(bw/.55),2,5);
+      for(let r=0;r<rows;r++)for(let i=0;i<cols;i++)
+        P('box',0xbfeaff,(i-(cols-1)/2)*bw*.78/Math.max(1,cols-1||1)*.82,.5+r*(h-.75)/Math.max(1,rows-1),bd/2+.04,.34,.3,.06)}
+    P('box',0x8a5a33,0,.45,bd/2+.04,.62,.9,.08);
+    if(has('sign'))P('box',0xff8ac2,0,h-.2,bd/2+.07,Math.min(1.7,bw*.75),.42,.08,0,0,0,{e:.55});
+    if(has('pillars')||plan==='religious'||plan==='shrineTemple'||has('court'))
+      for(let i=0;i<4;i++)P('cyl',white,(i-1.5)*bw*.26,Math.min(h,1.9)/2,bd/2+.22,.17,Math.min(h,1.9),.17);
     if(has('arch')||has('gate'))P('torus',color,0,.95,.86,.95,1.15,.18);
     if(has('bell'))P('sphere',0xffd94d,.72,h+.25,.45,.42,.52,.42);
     if(has('flag')){P('cyl',0x8fa8c8,.95,h+.65,.5,.05,1.3,.05);
@@ -3972,38 +4508,16 @@ function buildEncyclopediaModel(g,n){
     return true}
   /* ===== 国と首都・都道府県 ===== */
   if(plan==='country'||plan==='prefecture'){
-    const c2=has('colorRed')?0xe83a3a:has('colorBlue')?0x2a6ae8:has('colorGreen')?0x2e9a58:
-      has('colorYellow')?0xffd94d:has('colorBlack')?0x222222:has('colorOrange')?0xff8a3a:white;
-    const c3=has('colorWhite')?white:has('colorYellow')?0xffd94d:has('colorGreen')?0x2e9a58:
-      has('colorBlue')?0x2a6ae8:has('colorRed')?0xe83a3a:cream;
     if(plan==='prefecture'){
-      /* 県の形を模した陸地（輪郭は県ごとに違う） */
-      const hh=hashStr(n);
-      P('cyl',0x3aa8d8,0,.14,0,3.0,.26,2.3);
-      for(let i=0;i<7;i++){const a=i/7*TAU,rr=.55+hashStr(n+i)*.5;
-        P('sphere',color,Math.cos(a)*rr*.95,.42,Math.sin(a)*rr*.7,1.05,.55,.95)}
-      P('sphere',color,0,.5,0,1.5,.65,1.25);
+      /* 実際の輪郭を簡略化した形。名物は右側に置き、輪郭が見えるようにする */
+      addPrefectureShape(g,n,color);
     }else{
-      P('cyl',0x8a6a42,-1.05,.95,0,.09,1.9,.09);
-      P('sphere',0xffd94d,-1.05,1.98,0,.2,.2,.2);
-      P('box',color,-.18,1.42,.1,1.72,1.02,.07);
-      if(has('flagStripesH3')){P('box',c2,-.18,1.76,.15,1.72,.34,.04);
-        P('box',c3,-.18,1.08,.15,1.72,.34,.04)}
-      else if(has('flagStripesH2'))P('box',c2,-.18,1.16,.15,1.72,.5,.04);
-      else if(has('flagStripesV')){P('box',c2,-.75,1.42,.15,.58,1.02,.04);
-        P('box',c3,.39,1.42,.15,.58,1.02,.04)}
-      else if(has('flagCross')){P('box',c2,-.18,1.42,.15,1.72,.26,.04);
-        P('box',c2,-.45,1.42,.15,.26,1.02,.04)}
-      else if(has('flagTriangle'))P('cone',c2,-.72,1.42,.15,.85,1.02,.06,0,0,-Math.PI/2,{flat:true});
-      else if(has('flagDiamond'))P('box',c2,-.18,1.42,.15,.95,.95,.04,0,0,Math.PI/4);
-      else if(has('flagBand'))P('box',c2,-.18,1.42,.15,1.85,.34,.04,0,0,-.5);
-      if(has('flagCircle')||has('flagSun'))P('cyl',c2,-.18,1.42,.17,.55,.07,.55,Math.PI/2,0,0);
-      if(has('flagCrescent')){P('cyl',c3,-.3,1.42,.17,.55,.07,.55,Math.PI/2,0,0);
-        P('cyl',color,-.16,1.46,.19,.48,.07,.48,Math.PI/2,0,0)}
-      if(has('flagStar'))P('cone',c3,-.18,1.42,.18,.55,.55,.08,0,0,0,{flat:true});
+      P('cyl',0x8a6a42,-1.18,.95,.3,.09,1.9,.09);
+      P('sphere',0xffd94d,-1.18,1.98,.3,.2,.2,.2);
+      P('box',0xffffff,-.3,1.42,.3,1.72,1.02,.07,0,0,0,{material:flagMaterial(n)});
       P('box',0x7bd88a,.15,.22,0,2.5,.4,1.7);
     }
-    const lx=plan==='prefecture'?.15:.75,ly=plan==='prefecture'?.62:.4;
+    const lx=plan==='prefecture'?.98:.82,ly=plan==='prefecture'?.02:.28;
     if(has('landmarkMountain')||has('landmarkVolcano')){
       P('cone',has('landmarkVolcano')?0x8a6a5a:0x6a9a7a,lx,ly+.55,0,1.25,1.15,1.1,0,0,0,{flat:true});
       P('cone',white,lx,ly+1.02,0,.52,.42,.46,0,0,0,{flat:true});
@@ -4569,6 +5083,297 @@ function buildEncyclopediaModel(g,n){
     return true}
   return false}
 
+
+/* ===== 分子・化合物の実際の結合 =====
+   原子の数だけでなく、中心の原子・結合の相手・二重結合や三重結合、
+   塩のイオンの集まりまで、実物に合わせて作る。
+   結合の線が実線は共有結合、点線はイオン同士の引き合い */
+function moleculeStructure(formula){
+  const A=[],B=[],stubs=[];
+  const add=(sym,x=0,y=0,z=0)=>{A.push({s:sym,p:[x,y,z]});return A.length-1};
+  const bond=(a,b,o=1)=>{B.push([a,b,o]);return b};
+  const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+  const at=(c,dir,dist=.72)=>[c[0]+dir[0]*dist,c[1]+dir[1]*dist,c[2]+dir[2]*dist];
+  const TETRA=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm);
+  const TRI=[[0,1,0],[-.87,-.5,0],[.87,-.5,0]];
+  const PYR=[[-.82,-.58,.28],[.82,-.58,.28],[0,-.58,-.88]].map(norm);
+  function ligand(center,sym,dir,dist=.72,order=1){
+    const c=A[center].p,pos=at(c,dir,dist),idx=add(sym,...pos);bond(center,idx,order);return idx}
+  function hydrogens(center,dirs,dist=.58){
+    return dirs.map(d=>ligand(center,'H',norm(d),dist,1))}
+  function pair(a,b,order=1){const i=add(a,-.38,0,0),j=add(b,.38,0,0);bond(i,j,order);return[i,j]}
+  function bent(center,left,right,angle=104,orders=[1,1]){
+    const c=add(center,0,.18,0),half=angle*Math.PI/360;
+    const l=ligand(c,left,[-Math.sin(half),-Math.cos(half),0],.74,orders[0]);
+    const r=ligand(c,right,[Math.sin(half),-Math.cos(half),0],.74,orders[1]);
+    return[c,l,r]}
+  function linear(center,left,right,orders=[1,1]){
+    const c=add(center,0,0,0),l=ligand(c,left,[-1,0,0],.76,orders[0]),
+      r=ligand(c,right,[1,0,0],.76,orders[1]);return[c,l,r]}
+  /* 中心原子に酸素が付いた形。OHの水素は酸素に付ける */
+  function oxo(center,nO,nOH,ox=0,oy=0,geom='tetra',doubleCount=1){
+    const c=add(center,ox,oy,0);
+    const dirs=geom==='planar'?TRI:geom==='pyr'?PYR:geom==='bent'?
+      [[-.82,-.58,0],[.82,-.58,0],[0,1,0]].map(norm):TETRA;
+    const oxygens=[];
+    for(let i=0;i<nO;i++){
+      const isOH=i>=nO-nOH;
+      const order=isOH?1:(i<doubleCount?2:1);
+      const oi=ligand(c,'O',dirs[i%dirs.length],.74,order);oxygens.push(oi);
+      if(isOH){const d=dirs[i%dirs.length];
+        const side=norm([d[1],-d[0],.55]);
+        const hp=at(A[oi].p,norm([d[0]+side[0]*.75,d[1]+side[1]*.75,d[2]+side[2]*.75]),.52);
+        bond(oi,add('H',...hp),1)}}
+    return{center:c,oxygens}}
+  function ionicBond(a,b){B.push([a,b,0])}
+  function cationNear(sym,x,y,targets){
+    const c=add(sym,x,y,0);
+    let best=targets[0],bd=1e9;
+    for(const t of targets){const q=A[t].p,d=(q[0]-x)**2+(q[1]-y)**2+q[2]**2;
+      if(d<bd){bd=d;best=t}}
+    if(best!==undefined)ionicBond(c,best);return c}
+  function salt(cations,anion){
+    const targets=anion.oxygens&&anion.oxygens.length?anion.oxygens:[anion.center];
+    const spots=cations.length===1?[[-1.25,.55]]:cations.length===2?[[-1.35,.72],[1.3,-.72]]:
+      [[-1.35,.78],[1.3,.72],[0,-1.25]];
+    cations.forEach((sym,i)=>cationNear(sym,spots[i][0],spots[i][1],targets));
+    return anion}
+  function ammonium(ox,oy){
+    const n=add('N',ox,oy,0);
+    TETRA.forEach(d=>ligand(n,'H',d,.58,1));return{center:n,oxygens:[n]}}
+  function hydroxide(metal,nOH){
+    const m=add(metal,0,0,0),dirs=nOH===1?[[1,.25,0]]:nOH===2?[[-1,.3,0],[1,.3,0]]:
+      TRI.map(d=>[d[0],d[1]+.25,d[2]]);
+    dirs.slice(0,nOH).forEach(d0=>{const d=norm(d0),o=ligand(m,'O',d,.78,0);
+      const hp=at(A[o].p,norm([d[0]+.45,d[1]+.75,d[2]+.3]),.52);bond(o,add('H',...hp),1)});
+    return m}
+  function ionicCluster(symbols){
+    const pos=symbols.length<=2?[[-.42,0],[.42,0]]:
+      symbols.length===3?[[-.78,.3],[0,-.35],[.78,.3]]:
+      symbols.length===4?[[-.55,.48],[.55,.48],[-.55,-.48],[.55,-.48]]:
+      [[-.78,.52],[0,.62],[.78,.52],[-.4,-.55],[.4,-.55]];
+    const idx=symbols.map((sym,i)=>add(sym,pos[i][0],pos[i][1],(i%2)*.12));
+    for(let i=0;i<idx.length;i++)for(let j=i+1;j<idx.length;j++){
+      if(symbols[i]===symbols[j])continue;
+      const a=A[idx[i]].p,b=A[idx[j]].p;
+      if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1.25)ionicBond(idx[i],idx[j])}
+    return idx}
+  function carbonChain(n,doubleAt=-1,tripleAt=-1){
+    const cs=[];
+    for(let i=0;i<n;i++)cs.push(add('C',(i-(n-1)/2)*.74,(i%2?.24:-.24),0));
+    for(let i=1;i<n;i++)bond(cs[i-1],cs[i],i-1===tripleAt?3:i-1===doubleAt?2:1);
+    cs.forEach((c,i)=>{
+      const bondSum=(i>0?(i-1===tripleAt?3:i-1===doubleAt?2:1):0)+
+        (i<n-1?(i===tripleAt?3:i===doubleAt?2:1):0);
+      const hCount=Math.max(0,4-bondSum);
+      const out=i===0?-1:1;
+      const dirs=n===1?TETRA:(i===0||i===n-1)?
+        [[out,.75,.25],[out,-.75,.25],[out,0,-.9]]:
+        [[0,.95,.45],[0,-.95,.45],[0,0,-1]];
+      hydrogens(c,dirs.slice(0,hCount))});return cs}
+  function ringCarbons(n,radius=.72,phase=-Math.PI/2){
+    const cs=[];
+    for(let i=0;i<n;i++){const a=phase+i/n*TAU;
+      cs.push(add('C',Math.cos(a)*radius,Math.sin(a)*radius,0))}
+    return cs}
+
+  /* 単体分子と小さな分子 */
+  const pairOrder={H2:1,N2:3,O2:2,F2:1,Cl2:1,Br2:1,I2:1,CO:3,NO:2,
+    HF:1,HCl:1,HBr:1,HI:1};
+  if(pairOrder[formula]){const atoms=parseFormula(formula);pair(atoms[0],atoms[1],pairOrder[formula]);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='O3'){bent('O','O','O',117,[1.5,1.5]);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2O'){bent('O','H','H',104.5);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2S'){bent('S','H','H',92);return{atoms:A,bonds:B,stubs}}
+  if(formula==='NH3'){const n=add('N',0,.28,0);PYR.forEach(d=>ligand(n,'H',d,.62,1));
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='CO2'){linear('C','O','O',[2,2]);return{atoms:A,bonds:B,stubs}}
+  if(formula==='NO2'){bent('N','O','O',134,[1.5,1.5]);return{atoms:A,bonds:B,stubs}}
+  if(formula==='SO2'){bent('S','O','O',119,[2,2]);return{atoms:A,bonds:B,stubs}}
+  if(formula==='SO3'){oxo('S',3,0,0,0,'planar',2);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2O2'){const o1=add('O',-.38,.08,0),o2=add('O',.38,-.08,0);bond(o1,o2,1);
+    bond(o1,add('H',-.82,.48,.3),1);bond(o2,add('H',.82,-.48,-.3),1);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='SiO2'){ /* 石英の網目の一部。Siは4つのOと結び、Oは次のSiへ続く */
+    const si=add('Si',0,0,0);
+    TETRA.forEach((d,i)=>{if(i<2)ligand(si,'O',d,.78,1);
+      else stubs.push([si,at([0,0,0],d,.78)])});
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='P4O10'){ /* 4つのPを6つの橋かけ酸素でつないだかご形 */
+    const ps=TETRA.map(d=>add('P',d[0]*.62,d[1]*.62,d[2]*.62));
+    for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+      const a=A[ps[i]].p,b=A[ps[j]].p;
+      const mid=[(a[0]+b[0])*.72,(a[1]+b[1])*.72,(a[2]+b[2])*.72];
+      const o=add('O',...mid);bond(ps[i],o,1);bond(ps[j],o,1)}
+    ps.forEach((p,i)=>ligand(p,'O',TETRA[i],.68,2));
+    return{atoms:A,bonds:B,stubs}}
+
+  /* 酸とオキソ酸 */
+  if(formula==='H2SO4'){oxo('S',4,2,0,0,'tetra',2);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2SO3'){oxo('S',3,2,0,0,'pyr',1);return{atoms:A,bonds:B,stubs}}
+  if(formula==='HNO3'){oxo('N',3,1,0,0,'planar',1);return{atoms:A,bonds:B,stubs}}
+  if(formula==='HNO2'){const n=add('N',0,.12,0);
+    ligand(n,'O',norm([-.85,-.5,0]),.74,1);ligand(n,'O',norm([.85,-.5,0]),.74,2);
+    const oh=A.length-2;bond(oh,add('H',-1.18,-.72,.25),1);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2CO3'){oxo('C',3,2,0,0,'planar',1);return{atoms:A,bonds:B,stubs}}
+  if(formula==='H3PO4'){oxo('P',4,3,0,0,'tetra',1);return{atoms:A,bonds:B,stubs}}
+  if(/^HClO[1-4]?$/.test(formula)){
+    const nO=formula==='HClO'?1:+formula.slice(4);
+    if(nO===1){const cl=add('Cl',.35,.1,0),o=ligand(cl,'O',norm([-1,-.35,0]),.74,1);
+      bond(o,add('H',-1.02,-.62,.28),1)}
+    else oxo('Cl',nO,1,0,0,nO===2?'bent':nO===3?'pyr':'tetra',nO-1);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='H2C2O4'){ /* HOOC-COOH */
+    const c1=add('C',-.42,0,0),c2=add('C',.42,0,0);bond(c1,c2,1);
+    [[c1,-1],[c2,1]].forEach(([c,sd])=>{
+      ligand(c,'O',norm([sd*.45,.9,0]),.72,2);
+      const oh=ligand(c,'O',norm([sd*.9,-.55,0]),.72,1);
+      bond(oh,add('H',A[oh].p[0]+sd*.42,A[oh].p[1]-.34,.22),1)});
+    return{atoms:A,bonds:B,stubs}}
+
+  /* 塩: 陽イオンと、結合した陰イオンの集まり */
+  const anionOf=f=>{
+    if(f.includes('HSO4'))return oxo('S',4,1,.25,0,'tetra',2);
+    if(f.includes('SO4'))return oxo('S',4,0,.25,0,'tetra',2);
+    if(f.includes('NO3'))return oxo('N',3,0,.25,0,'planar',1);
+    if(f.includes('HCO3'))return oxo('C',3,1,.25,0,'planar',1);
+    if(f.includes('CO3'))return oxo('C',3,0,.25,0,'planar',1);
+    if(f.includes('PO4'))return oxo('P',4,0,.25,0,'tetra',1);
+    if(f.includes('MnO4'))return oxo('Mn',4,0,.25,0,'tetra',2);
+    if(f.includes('CrO4')&&!f.includes('Cr2O7'))return oxo('Cr',4,0,.25,0,'tetra',2);
+    return null};
+  if(formula==='K2Cr2O7'){
+    const cr1=add('Cr',-.72,0,0),cr2=add('Cr',.72,0,0);
+    const bridge=add('O',0,.18,0);bond(cr1,bridge,1);bond(cr2,bridge,1);
+    const oxygens=[bridge];
+    [[cr1,-1],[cr2,1]].forEach(([cr,sd])=>{
+      [[sd*.85,.62,.2],[sd*.85,-.62,.2],[sd*.25,0,-.95]].forEach((d,i)=>
+        oxygens.push(ligand(cr,'O',norm(d),.72,i<2?2:1)))});
+    salt(['K','K'],{center:cr1,oxygens});return{atoms:A,bonds:B,stubs}}
+  if(formula==='Cu(NO3)2'||formula==='Ca(NO3)2'){
+    const a1=oxo('N',3,0,-.72,.25,'planar',1),a2=oxo('N',3,0,.78,-.3,'planar',1);
+    cationNear(formula.startsWith('Cu')?'Cu':'Ca',0,1.05,[...a1.oxygens,...a2.oxygens]);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='(NH4)2CO3'){
+    const anion=oxo('C',3,0,.35,-.35,'planar',1);
+    const n1=ammonium(-1.05,.72),n2=ammonium(.95,.78);
+    ionicBond(n1.center,anion.oxygens[0]);ionicBond(n2.center,anion.oxygens[1]);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='NH4Cl'){
+    const n=ammonium(-.55,0),cl=add('Cl',1.05,0,0);ionicBond(n.center,cl);
+    return{atoms:A,bonds:B,stubs}}
+  const saltCations={
+    CuSO4:['Cu'],FeSO4:['Fe'],Na2SO4:['Na','Na'],NaHSO4:['Na'],K2SO4:['K','K'],
+    CaSO4:['Ca'],AgNO3:['Ag'],NaNO3:['Na'],KNO3:['K'],Na2CO3:['Na','Na'],
+    NaHCO3:['Na'],MgCO3:['Mg'],CaCO3:['Ca'],BaCO3:['Ba'],Na3PO4:['Na','Na','Na'],
+    AlPO4:['Al'],KMnO4:['K'],K2CrO4:['K','K']};
+  if(saltCations[formula]){salt(saltCations[formula],anionOf(formula));
+    return{atoms:A,bonds:B,stubs}}
+
+  /* 水酸化物 */
+  const hydroxides={NaOH:['Na',1],KOH:['K',1],'Ca(OH)2':['Ca',2],
+    'Ba(OH)2':['Ba',2],'Fe(OH)3':['Fe',3],'Al(OH)3':['Al',3]};
+  if(hydroxides[formula]){hydroxide(...hydroxides[formula]);return{atoms:A,bonds:B,stubs}}
+
+  /* 有機分子 */
+  const alkane=formula.match(/^C(\d+)H(\d+)$/);
+  if(alkane&&+alkane[2]===2*(+alkane[1])+2){carbonChain(+alkane[1]);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='C2H4'){carbonChain(2,0);return{atoms:A,bonds:B,stubs}}
+  if(formula==='C3H6'){carbonChain(3,0);return{atoms:A,bonds:B,stubs}}
+  if(formula==='C2H2'){carbonChain(2,-1,0);return{atoms:A,bonds:B,stubs}}
+  if(formula==='CH3OH'||formula==='C2H5OH'){
+    const cs=carbonChain(formula==='CH3OH'?1:2);
+    /* 炭素鎖の水素を1つ酸素に替える代わりに、末端炭素へOHを付けて
+       余分な水素を1つ取り除く */
+    const last=cs[cs.length-1];
+    const hIdx=A.findIndex((a,i)=>a.s==='H'&&B.some(b=>(b[0]===last&&b[1]===i)||(b[1]===last&&b[0]===i)));
+    if(hIdx>=0){A.splice(hIdx,1);
+      for(let i=B.length-1;i>=0;i--)if(B[i][0]===hIdx||B[i][1]===hIdx)B.splice(i,1);
+      B.forEach(b=>{if(b[0]>hIdx)b[0]--;if(b[1]>hIdx)b[1]--});
+      cs.forEach((c,i)=>{if(c>hIdx)cs[i]--})}
+    const o=ligand(cs[cs.length-1],'O',norm([.85,.65,.25]),.72,1);
+    bond(o,add('H',A[o].p[0]+.42,A[o].p[1]+.36,.28),1);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='C6H6'||formula==='C6H5OH'){
+    const cs=ringCarbons(6,.72);
+    cs.forEach((c,i)=>bond(c,cs[(i+1)%6],i%2?1:2));
+    cs.forEach((c,i)=>{const a=-Math.PI/2+i/6*TAU;
+      if(formula==='C6H5OH'&&i===0){
+        const o=ligand(c,'O',[Math.cos(a),Math.sin(a),0],.7,1);
+        bond(o,add('H',A[o].p[0]+.42,A[o].p[1]+.3,.22),1)}
+      else ligand(c,'H',[Math.cos(a),Math.sin(a),0],.52,1)});
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='C10H8'){ /* ベンゼン環を2つつないだナフタレン */
+    const pts=[[0,.31],[0,-.31],[-.54,-.62],[-1.08,-.31],[-1.08,.31],[-.54,.62],
+      [.54,.62],[1.08,.31],[1.08,-.31],[.54,-.62]];
+    const cs=pts.map(([x,y])=>add('C',x,y,0));
+    [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6],[6,7],[7,8],[8,9],[9,1]]
+      .forEach(([a,b],i)=>bond(cs[a],cs[b],i%2?1:2));
+    cs.forEach((c,i)=>{if(i<2)return;
+      const p=A[c].p,d=norm([p[0],p[1]*1.35,0]);ligand(c,'H',d,.5,1)});
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='C6H12O6'){ /* 環の形のグルコース */
+    const ring=[];
+    for(let i=0;i<6;i++){const a=-Math.PI/2+i/6*TAU;
+      ring.push(add(i===5?'O':'C',Math.cos(a)*.72,Math.sin(a)*.72,(i%2?.1:-.1)))}
+    ring.forEach((c,i)=>bond(c,ring[(i+1)%6],1));
+    for(let i=0;i<4;i++){const a=-Math.PI/2+i/6*TAU;
+      const o=ligand(ring[i],'O',[Math.cos(a),Math.sin(a),i%2?.45:-.45],.68,1);
+      bond(o,add('H',A[o].p[0]+Math.cos(a)*.42,A[o].p[1]+Math.sin(a)*.42,.3),1);
+      ligand(ring[i],'H',[Math.cos(a)*.35,Math.sin(a)*.35,i%2?-1:1],.52,1)}
+    const c6=ligand(ring[4],'C',norm([-.55,-.85,.35]),.72,1);
+    ligand(ring[4],'H',[0,0,-1],.52,1);
+    const o6=ligand(c6,'O',norm([-.75,-.45,.45]),.68,1);
+    bond(o6,add('H',A[o6].p[0]-.36,A[o6].p[1]-.3,.3),1);
+    hydrogens(c6,[[.65,-.55,.55],[-.15,-.35,-.95]]);
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='HCHO'){const c=add('C',0,-.1,0);
+    ligand(c,'O',[0,1,0],.72,2);
+    hydrogens(c,[[-.9,-.65,0],[.9,-.65,0]]);return{atoms:A,bonds:B,stubs}}
+  if(formula==='CH3CHO'||formula==='CH3COCH3'||formula==='CH3COOH'||formula==='CH3COONa'){
+    const carbonyl=add('C',.25,0,0);
+    ligand(carbonyl,'O',norm([.35,1,0]),.72,2);
+    const methyl=add('C',-.62,-.28,0);bond(methyl,carbonyl,1);
+    hydrogens(methyl,[[-.85,.55,.3],[-.85,-.75,.3],[-.35,-.15,-.95]]);
+    if(formula==='CH3CHO')hydrogens(carbonyl,[[1,-.55,0]]);
+    else if(formula==='CH3COCH3'){
+      const m2=add('C',1.0,-.38,0);bond(carbonyl,m2,1);
+      hydrogens(m2,[[.85,.55,.3],[.85,-.75,.3],[.35,-.15,-.95]])}
+    else{const oh=ligand(carbonyl,'O',norm([.95,-.62,0]),.72,1);
+      if(formula==='CH3COOH')bond(oh,add('H',A[oh].p[0]+.42,A[oh].p[1]-.3,.24),1);
+      else cationNear('Na',1.45,.72,[oh])}
+    return{atoms:A,bonds:B,stubs}}
+
+  /* 酸化物・塩化物・硫化物などのイオンの集まり */
+  if(formula==='Cu2O'){const o=add('O',0,0,0);
+    ionicBond(o,add('Cu',-.82,.18,0));ionicBond(o,add('Cu',.82,-.18,0));
+    return{atoms:A,bonds:B,stubs}}
+  if(formula==='AlCl3'){const al=add('Al',0,0,0);
+    TRI.forEach(d=>ligand(al,'Cl',d,.78,1));return{atoms:A,bonds:B,stubs}}
+  ionicCluster(parseFormula(formula));
+  return{atoms:A,bonds:B,stubs}}
+function addBondMesh(g,a,b,order){
+  const pa=new THREE.Vector3(...a),pb=new THREE.Vector3(...b);
+  const dir=pb.clone().sub(pa),len=dir.length();if(len<.01)return;
+  dir.normalize();
+  const make=(from,to,r,col,op=1)=>{
+    const d=to.clone().sub(from),l=d.length();if(l<.01)return;
+    const m=part(g,'cyl',col,(from.x+to.x)/2,(from.y+to.y)/2,(from.z+to.z)/2,
+      r*2,l,r*2,0,0,0,op<1?{o:op}:{});
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())};
+  if(order===0){ /* イオン同士は点線 */
+    for(let i=0;i<3;i++){
+      const f=.18+i*.27;
+      make(pa.clone().lerp(pb,f),pa.clone().lerp(pb,f+.16),.032,0x9aa8ba,.9)}
+    return}
+  const offsets=order>=3?[-.075,0,.075]:order>1?[-.058,.058]:[0];
+  let perp=new THREE.Vector3(-dir.y,dir.x,0);
+  if(perp.lengthSq()<.01)perp=new THREE.Vector3(1,0,0);perp.normalize();
+  offsets.forEach(off=>{
+    const shift=perp.clone().multiplyScalar(off);
+    make(pa.clone().add(shift),pb.clone().add(shift),order>1?.034:.045,0xe8ecf2)})}
+
 function buildModel(o){const g=new THREE.Group(),n=o.name||'',h=hashStr(n+(o.emoji||''));
   if(buildConstellationModel(g,n)||buildCategoryModel(g,n)){const ring=new THREE.Mesh(new THREE.RingGeometry(.82,.95,36),new THREE.MeshBasicMaterial({color:0xff4444,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;ring.visible=false;ring.name='tooBigRing';g.add(ring);return g}
   const col=PALETTE[Math.floor(h*PALETTE.length)];
@@ -4579,26 +5384,26 @@ function buildModel(o){const g=new THREE.Group(),n=o.name||'',h=hashStr(n+(o.emo
     const ring=part(g,'torus',0x9ad6ff,0,.85,0,1.95,1.95,.16,.75,.35,0,{o:.45,e:.3});g.userData.wheel=ring;
     const lb=textSprite(n,46,'#fff','rgba(20,30,70,.65)');lb.position.y=2.05;lb.scale.set(1.9,.48,1);lb.userData.label=true;g.add(lb)}
   else if(/ /.test(n)&&/^[A-Za-z0-9()]+$/.test(formula)&&parseFormula(formula).length>=2){
-    /* 分子・化合物モデル: 化学式を読み取り、原子の数が式と合うように全部の原子を置く。
+    /* 分子・化合物モデル: 実際の結合の相手と形で原子を置く。
        記号ラベルは元素ごとに1つ付ける（同じ記号を何十個も重ねないため） */
-    const atoms=parseFormula(formula),count=atoms.length;
-    const baseR=count<=3?.62:count<=6?.52:count<=10?.44:count<=16?.36:.3;
-    const radOf=sym=>(sym==='H'?baseR*.68:sym==='O'||sym==='N'||sym==='C'?baseR:baseR*1.12);
-    const spread=count<=2?.55:Math.min(1.05,.34*Math.sqrt(count-1));
-    const pts=atoms.map((sym,i)=>{
-      if(count===2)return[sym,i?spread:-spread,.9,0];
-      const a=i*2.39996,rr=spread*Math.sqrt(i/Math.max(1,count-1));
-      return[sym,Math.cos(a)*rr,.92+Math.sin(a)*rr*.8,Math.sin(i*1.7)*.2]});
+    const structure=moleculeStructure(formula),atoms=structure.atoms,count=atoms.length;
+    const xs=atoms.map(a=>a.p[0]),ys=atoms.map(a=>a.p[1]),zs=atoms.map(a=>a.p[2]);
+    const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
+    const scale=clamp(Math.min(2.35/Math.max(w,.5),1.85/Math.max(h,.5)),.34,1.45);
+    const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,
+      cz=(Math.max(...zs)+Math.min(...zs))/2;
+    const pos=atoms.map(a=>[(a.p[0]-cx)*scale,.98+(a.p[1]-cy)*scale,(a.p[2]-cz)*scale]);
+    structure.bonds.forEach(([a,b,order])=>addBondMesh(g,pos[a],pos[b],order));
+    (structure.stubs||[]).forEach(([a,end])=>addBondMesh(g,pos[a],
+      [(end[0]-cx)*scale,.98+(end[1]-cy)*scale,(end[2]-cz)*scale],1));
+    const baseR=clamp(.25*scale,.105,.22);
+    const radOf=sym=>baseR*(sym==='H'?.68:['O','N','C'].includes(sym)?1:1.14);
+    part(g,'cyl',0xbfe3f2,0,.07,-.08,2.45,.14,1.75);
     const labeled=new Set();
-    pts.forEach(([sym,x,y,z],i)=>{
-      if(i>0){const [px,py,pz]=[pts[i-1][1],pts[i-1][2],pts[i-1][3]];
-        const dx=x-px,dy=y-py,dz=z-pz,len=Math.hypot(dx,dy,dz);
-        if(len>.01){const bond=part(g,'cyl',0xe8ecf2,(x+px)/2,(y+py)/2,(z+pz)/2,.09,len,.09);
-          bond.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
-            new THREE.Vector3(dx/len,dy/len,dz/len))}}
-      const show=!labeled.has(sym);labeled.add(sym);
-      atomBall(g,sym,x,y,z,radOf(sym),show)});
-    const lb=textSprite(n,42,'#fff','rgba(20,30,70,.65)');lb.position.y=2.25;lb.scale.set(2.3,.55,1);lb.userData.label=true;g.add(lb)}
+    atoms.forEach((a,i)=>{
+      const show=!labeled.has(a.s);labeled.add(a.s);
+      atomBall(g,a.s,pos[i][0],pos[i][1],pos[i][2],radOf(a.s),show)});
+    const lb=textSprite(n,42,'#fff','rgba(20,30,70,.65)');lb.position.y=2.12;lb.scale.set(2.3,.55,1);lb.userData.label=true;g.add(lb)}
   else if(/赤血球/.test(n)){part(g,'sphere',0xd83a3a,0,.8,0,1.7,.62,1.7);
     part(g,'sphere',0xb82a2a,0,.86,0,.85,.4,.85);
     const lb=textSprite(n,50,'#fff','rgba(120,20,35,.7)');lb.position.y=1.85;lb.scale.set(1.7,.45,1);lb.userData.label=true;g.add(lb)}
@@ -4641,7 +5446,7 @@ function buildModel(o){const g=new THREE.Group(),n=o.name||'',h=hashStr(n+(o.emo
       part(g,'box',0x4a3a2a,x,y+.55,z+.33,.2,.34,.05)}}
   else if(/ピラミッド/.test(n)){part(g,'cone4',0xe8c878,0,.85,0,2.5,1.7,2.5,0,Math.PI/4,0,{flat:true});
     part(g,'cone4',0xf5dc9a,0,1.45,0,.75,.55,.75,0,Math.PI/4,0,{flat:true})}
-  else if(/法隆寺|姫路城|屋久島|白神山地|古都京都|白川郷|原爆ドーム|厳島神社|古都奈良|日光の社寺|琉球王国|紀伊山地|知床|石見銀山|平泉|小笠原諸島|富岡製糸場|産業革命遺産|ル・コルビュジエ|宗像・沖ノ島/.test(n)){
+  else if(/法隆寺|姫路城|屋久島|白神山地|古都京都|白川郷|原爆ドーム|厳島神社|古都奈良|日光の社寺|琉球王国|紀伊山地|知床|石見銀山|平泉|小笠原諸島|富岡製糸場|産業革命遺産|ル・コルビュジエ|宗像・沖ノ島|潜伏キリシタン|古墳群|奄美大島|縄文遺跡群|佐渡島の金山/.test(n)){
     /* 日本の世界遺産は、形を見て何か分かるように作り分ける */
     const roof=(x,y,z,w,h,c=0x3a4a6e)=>part(g,'cone4',c,x,y,z,w,h,w*.8,0,Math.PI/4,0,{flat:true});
     const pagoda=(x,z,c=0x8a4a2a)=>{for(let i=0;i<5;i++){part(g,'box',0xf5e8d8,x,.35+i*.42,z,1.05-i*.15,.34,.9-i*.12);
@@ -4697,6 +5502,42 @@ function buildModel(o){const g=new THREE.Group(),n=o.name||'',h=hashStr(n+(o.emo
         part(g,'cyl',0xe8e8ee,x,.45,0,.14,.9,.14);
       part(g,'box',0xf2f2f5,0,1.25,0,2.25,.72,1.45);
       for(let i=0;i<5;i++)part(g,'box',0x3a5a72,-.85+i*.42,1.3,.74,.3,.42,.05)}
+    else if(/潜伏キリシタン/.test(n)){part(g,'cyl',0x3aa8d8,0,.1,0,2.8,.2,2.2);
+      part(g,'box',0xffffff,0,.72,-.1,1.35,1.05,1.0);roof(0,1.42,-.1,1.65,.55,0x7a4a3a);
+      part(g,'box',0xffffff,0,1.55,.28,.42,1.05,.42);roof(0,2.28,.28,.62,.42,0x7a4a3a);
+      part(g,'box',0xffd94d,0,2.72,.3,.09,.5,.09);part(g,'box',0xffd94d,0,2.78,.3,.34,.09,.09);
+      part(g,'box',0x7ac9e8,0,.78,.42,.34,.58,.06)}
+    else if(/古墳群/.test(n)){part(g,'cyl',0x3aa8d8,0,.14,-.05,3.1,.28,2.35);
+      part(g,'cyl',0x4a9a58,-.66,.45,.02,1.5,.62,1.5);
+      part(g,'box',0x4a9a58,.58,.45,.02,1.45,.62,1.02);
+      /* 鍵穴の形が正面から分かるよう、円と台形の輪郭を前に出す */
+      part(g,'cyl',0x2a7ab8,-.66,1.28,.62,1.34,.14,1.34,Math.PI/2,0,0);
+      part(g,'box',0x2a7ab8,.42,1.28,.62,1.35,1.05,.14,0,0,.18);
+      part(g,'cyl',0x58b86a,-.66,1.28,.72,1.12,.14,1.12,Math.PI/2,0,0);
+      part(g,'box',0x58b86a,.42,1.28,.72,1.18,.86,.14,0,0,.18);
+      for(const x of[-1.05,-.25,.35,.95])part(g,'cone',0x2f9e4f,x,.95,-.5,.32,.48,.32,0,0,0,{flat:true})}
+    else if(/奄美大島/.test(n)){part(g,'cyl',0x2ab8c9,0,.1,0,2.9,.2,2.25);
+      for(const [x,z,sc] of [[-.85,-.25,1],[.05,.3,.8],[.9,-.3,.9]]){
+        part(g,'cone',0x2e8a5a,x,.62*sc,z,1.25*sc,1.05*sc,1.05*sc,0,0,0,{flat:true});
+        part(g,'sphere',0x43b95f,x,1.12*sc,z,.85*sc,.62*sc,.75*sc)}
+      part(g,'sphere',0x5a4a3a,.28,.42,.82,.58,.42,.44);
+      part(g,'sphere',0x5a4a3a,.62,.58,.82,.36,.34,.34);
+      for(const sd of[-1,1])part(g,'cone',0x5a4a3a,.58,.92,.82+sd*.13,.15,.48,.15,0,0,-.22,{flat:true})}
+    else if(/縄文遺跡群/.test(n)){part(g,'cyl',0x7bd88a,0,.14,0,2.8,.28,2.15);
+      part(g,'cone',0xc9a86a,-.55,.78,-.15,1.55,1.25,1.35,0,0,0,{flat:true});
+      part(g,'box',0x4a3a2a,-.55,.42,.48,.42,.62,.1);
+      part(g,'box',0xb88a62,.78,.66,.35,.62,.82,.42);
+      part(g,'box',0xb88a62,.78,1.24,.35,.66,.44,.42);
+      for(const sd of[-1,1]){part(g,'sphere',0x3a2a1a,.78+sd*.17,1.28,.58,.15,.15,.08);
+        part(g,'cyl',0xb88a62,.78+sd*.46,.72,.35,.15,.66,.15,0,0,sd*.65)}
+      for(let i=0;i<6;i++){const a=i/6*TAU;
+        part(g,'ico',0x9aa4ae,Math.cos(a)*1.05,.34,.72+Math.sin(a)*.28,.3,.42,.3,i,i*2,0,{flat:true})}}
+    else if(/佐渡島の金山/.test(n)){part(g,'cyl',0x3aa8d8,0,.1,0,2.9,.2,2.25);
+      part(g,'cone',0x6a7a5e,-.58,1.0,-.1,1.55,1.9,1.45,0,0,.16,{flat:true});
+      part(g,'cone',0x7a8a68,.62,1.0,-.1,1.55,1.9,1.45,0,0,-.16,{flat:true});
+      part(g,'box',0x3a332a,0,.48,.62,.5,.78,.3);
+      for(const [x,y] of [[-.45,.42],[0,.3],[.48,.44]])
+        part(g,'ico',0xffd94d,x,y,.82,.34,.3,.3,0,0,0,{e:.45})}
     else{part(g,'cyl',0x3aa8d8,0,.1,0,2.8,.2,2.2);
       part(g,'cone',0x4a8a5e,0,.78,-.2,1.9,1.35,1.55,0,0,0,{flat:true});torii(0,.72,0xd83a2a,.66)}
     const lb=textSprite(n,38,'#ffe98a','rgba(20,30,70,.72)');
@@ -5449,11 +6290,8 @@ function addDistinctFeature(g,n){
   if(n==='太陽'){for(let i=0;i<10;i++){const a=i/10*TAU;
     add('cone',0xffb84d,Math.cos(a)*1.02,.92+Math.sin(a)*1.02,.3,.3,.75,.3,a-Math.PI/2)}return}
   if(n==='金星'){for(let i=0;i<3;i++)add('torus',0xf2dcb8,0,.62+i*.3,.48,1.35-i*.18,.5,.12);return}
-  if(/分子|アンモニア|二酸化硫黄|エタン/.test(n)||/^[A-Z][a-z]? /.test(n)){
-    const count=2+(h%6);
-    for(let i=0;i<count;i++){const a=i/count*TAU;
-      add('sphere',PALETTE[(h+i)%PALETTE.length],Math.cos(a)*(.72+(h%13)*.017),.92+Math.sin(a)*(.72+(h%13)*.017),.62,.2,.2,.14)}
-    return}
+  /* 分子・化合物には、原子に見える余分な飾りを付けない */
+  if(/^[A-Za-z0-9()]+ /.test(n))return;
   /* 生き物・花・物ごとの模様と細部（位置と数が名前で決まる） */
   const count=3+(h%5),kind=['sphere','cone','box','cyl'][h%4];
   for(let i=0;i<count;i++)
@@ -5719,7 +6557,7 @@ function terrainBump(du,dv){
 function buildCityPattern(phase,kind){
   const group=new THREE.Group();group.userData.pattern=GROUND_TILE*2;
   const ref=PHASE_REF[phase]||12;
-  const targetH=realH=>clamp(1.05*Math.pow(realH/ref,.58),.18,1.95);
+  const targetH=realH=>clamp(1.12*Math.pow(realH/ref,.72),.15,2.85);
   const density=quality==='light'?.68:quality==='high'?.94:1;
   const step=1.18,EXT=23.25;
   /* 丘と段差（テラス）。地面に固定されて流れ、塊が上を通ると少し持ち上がる */
@@ -5751,38 +6589,63 @@ function buildCityPattern(phase,kind){
     if(modDist(du,GROUND_TILE*.32)<.85)continue;
     if(decorHills.some(hill=>Math.hypot(du-hill.du,dv-hill.dv)<1.05))continue;
     const holder=new THREE.Group();holder.position.set(du,0,dv);
+    /* 家やビルを吸い付けた場所は、飾りの建物も復活させず空き地のままにする */
+    const cleared=clearedDecorCells.some(c=>c.phase===phase&&
+      Math.hypot(((du-c.pu+GROUND_TILE*3)%(GROUND_TILE*2))-GROUND_TILE,
+                 ((dv-c.pv+GROUND_TILE*3)%(GROUND_TILE*2))-GROUND_TILE)<1.05);
+    if(cleared){
+      part(holder,'box',0xd8c8a0,0,.04,0,1.08,.08,1.08);
+      part(holder,'box',0xb8a878,0,.1,0,.82,.05,.82);
+      for(const [gx,gz] of [[-.32,-.28],[.28,-.34],[-.2,.3],[.36,.26],[0,0]])
+        part(holder,'cone',0x58b85a,gx,.22,gz,.22,.34,.22,0,0,0,{flat:true});
+      group.add(holder);continue}
     holder.rotation.y=Math.floor(h1*4)*Math.PI/2;
     const pick=hashStr('p'+phase+gu.toFixed(1)+'_'+gv.toFixed(1));
     if(kind==='city'){
-      if(pick<.72){const realH=35+hashStr('h'+gu+gv)*85; /* 35〜120m。東京タワーより低い */
-        const bh=3.1,sc=targetH(realH)/bh;holder.scale.set(sc*1.85,sc,sc*1.85);
-        addBuilding(holder,bh,[0x7ab8e8,0xffc48a,0x9ad86a,0xff9ec4,0xb388ff][Math.floor(h1*5)%5])}
-      else if(pick<.88){holder.scale.setScalar(targetH(8)/1.95);addTree(holder,1.15)}
-      else{const hsc=targetH(7)/1.64;holder.scale.set(hsc*1.55,hsc,hsc*1.55);
-        addHouse(holder,0xffd9a8,PALETTE[Math.floor(h1*7)%PALETTE.length])}}
+      if(pick<.74){const hh=hashStr('h'+gu+gv);
+        /* 低いビルから高層ビルまで。多くは低く、たまに130〜260mの高層ビルが立つ */
+        const realH=hh<.62?16+hh*110:130+(hh-.62)/.38*130;
+        const bh=3.1,sc=targetH(realH)/bh;
+        const narrow=realH>120?.95:1.55;
+        holder.scale.set(sc*narrow,sc,sc*narrow);
+        addBuilding(holder,bh,[0x7ab8e8,0xffc48a,0x9ad86a,0xff9ec4,0xb388ff,0xa8d8ea,0xffe0b8][Math.floor(h1*7)%7],
+          hashStr('city'+gu+'_'+gv))}
+      else if(pick<.88){holder.scale.setScalar(targetH(6+hashStr('t'+gu+gv)*7)/1.95);addTree(holder,1.15)}
+      else{const realH=4.5+hashStr('hh'+gu+gv)*7,hsc=targetH(realH)/1.64;
+        holder.scale.set(hsc*1.45,hsc,hsc*1.45);
+        addHouse(holder,[0xffd9a8,0xffb3c8,0x9ad6ff,0xa8e6a1,0xfff2d8][Math.floor(h1*5)%5],
+          PALETTE[Math.floor(h1*7)%PALETTE.length],hashStr('house'+gu+'_'+gv))}}
     else if(kind==='town'){
-      if(pick<.45){const hsc=targetH(7)/1.64;holder.scale.set(hsc*1.55,hsc,hsc*1.55);
-        addHouse(holder,[0xffd9a8,0xffb3c8,0x9ad6ff,0xa8e6a1][Math.floor(h1*4)%4],
-          PALETTE[Math.floor(h1*7)%PALETTE.length])}
-      else if(pick<.65){holder.scale.setScalar(targetH(8)/1.95);addTree(holder,1.15,pick<.55)}
-      else if(pick<.85){const realH=14+hashStr('h'+gu+gv)*16;
-        const bsc=targetH(realH)/3.1;holder.scale.set(bsc*1.85,bsc,bsc*1.85);
-        addBuilding(holder,3.1,[0x7ab8e8,0xffc48a,0xff9ec4][Math.floor(h1*3)%3])}
-      else{const ssc=targetH(6)/2.2;holder.scale.set(ssc*1.5,ssc,ssc*1.5);
+      if(pick<.42){const realH=4.5+hashStr('hh'+gu+gv)*7,hsc=targetH(realH)/1.64;
+        holder.scale.set(hsc*1.45,hsc,hsc*1.45);
+        addHouse(holder,[0xffd9a8,0xffb3c8,0x9ad6ff,0xa8e6a1,0xfff2d8,0xffe0b8][Math.floor(h1*6)%6],
+          PALETTE[Math.floor(h1*7)%PALETTE.length],hashStr('house'+gu+'_'+gv))}
+      else if(pick<.60){holder.scale.setScalar(targetH(5+hashStr('t'+gu+gv)*8)/1.95);addTree(holder,1.15,pick<.5)}
+      else if(pick<.86){const hh=hashStr('h'+gu+gv);
+        /* 公的建物くらいの高さから、たまに高層ビルまで */
+        const realH=hh<.78?9+hh*55:90+(hh-.78)/.22*110;
+        const bsc=targetH(realH)/3.1,narrow=realH>85?.95:1.5;
+        holder.scale.set(bsc*narrow,bsc,bsc*narrow);
+        addBuilding(holder,3.1,[0x7ab8e8,0xffc48a,0xff9ec4,0xa8e6a1,0xb388ff,0xffe9a8][Math.floor(h1*6)%6],
+          hashStr('town'+gu+'_'+gv))}
+      else{const ssc=targetH(4.5+hashStr('s'+gu+gv)*5)/2.2;holder.scale.set(ssc*1.5,ssc,ssc*1.5);
         part(holder,'box',0xffe0b8,0,.8,0,2.2,1.6,1.8);
         part(holder,'box',0xe85a7a,0,1.75,.6,2.5,.18,1.1,.5,0,0);
         part(holder,'box',0xbfe8ff,-.55,.75,.93,.85,1.0,.06);
         part(holder,'box',0x6b3f22,.62,.68,.93,.65,1.35,.08)}}
     else{ /* street */
-      if(pick<.5){const realH=16+hashStr('h'+gu+gv)*22;
-        const bsc=targetH(realH)/3.1;holder.scale.set(bsc*1.85,bsc,bsc*1.85);
-        addBuilding(holder,3.1,[0x7ab8e8,0xffc48a,0x9ad86a,0xff9ec4][Math.floor(h1*4)%4])}
-      else if(pick<.7){const ssc=targetH(6)/2.2;holder.scale.set(ssc*1.5,ssc,ssc*1.5);
+      if(pick<.52){const hh=hashStr('h'+gu+gv);
+        const realH=hh<.8?10+hh*70:110+(hh-.8)/.2*120;
+        const bsc=targetH(realH)/3.1,narrow=realH>100?.95:1.5;
+        holder.scale.set(bsc*narrow,bsc,bsc*narrow);
+        addBuilding(holder,3.1,[0x7ab8e8,0xffc48a,0x9ad86a,0xff9ec4,0xb388ff,0xa8d8ea][Math.floor(h1*6)%6],
+          hashStr('street'+gu+'_'+gv))}
+      else if(pick<.7){const ssc=targetH(4.5+hashStr('s'+gu+gv)*5)/2.2;holder.scale.set(ssc*1.5,ssc,ssc*1.5);
         part(holder,'box',0xffe0b8,0,.8,0,2.2,1.6,1.8);
         part(holder,'box',0xe85a7a,0,1.75,.6,2.5,.18,1.1,.5,0,0);
         part(holder,'box',0xbfe8ff,-.55,.75,.93,.85,1.0,.06);
         part(holder,'box',0x6b3f22,.62,.68,.93,.65,1.35,.08)}
-      else if(pick<.9){holder.scale.setScalar(targetH(8)/1.95);addTree(holder,1.15)}
+      else if(pick<.9){holder.scale.setScalar(targetH(5+hashStr('t'+gu+gv)*8)/1.95);addTree(holder,1.15)}
       else{holder.scale.setScalar(targetH(6)/5.2);
         part(holder,'cyl',0x4a5566,0,2.6,0,.2,5.2,.2);
         part(holder,'sphere',0xffe9a8,0,5.45,0,.85,.85,.85,0,0,0,{e:.65})}}
@@ -5975,9 +6838,9 @@ function initThree(){if(renderer||webglFailed)return;
   renderer.shadowMap.enabled=quality==='ultra';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x7ab8e8);
   scene.fog=new THREE.Fog(0x7ab8e8,28,82);
-  camera=new THREE.PerspectiveCamera(52,1,.1,220);fairyCam=new THREE.PerspectiveCamera(38,1,.1,60);
-  hemiLight=new THREE.HemisphereLight(0xdff2ff,0x5a7a4a,.95);scene.add(hemiLight);
-  const sun=new THREE.DirectionalLight(0xfff2d8,1.55);sunLight=sun;sun.position.set(14,24,10);
+  camera=new THREE.PerspectiveCamera(52,1,.1,220);fairyCam=new THREE.PerspectiveCamera(38,1,.1,60);fairyCam.layers.set(1);
+  hemiLight=new THREE.HemisphereLight(0xdff2ff,0x5a7a4a,.95);hemiLight.layers.enable(1);scene.add(hemiLight);
+  const sun=new THREE.DirectionalLight(0xfff2d8,1.55);sunLight=sun;sun.layers.enable(1);sun.position.set(14,24,10);
   sun.castShadow=quality==='ultra';sun.shadow.mapSize.set(qprof().shadow||512,qprof().shadow||512);
   sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;
   sun.shadow.camera.far=70;sun.shadow.bias=-0.0004;sun.shadow.normalBias=.025;scene.add(sun);scene.userData.sun=sun;
@@ -5998,8 +6861,10 @@ function initThree(){if(renderer||webglFailed)return;
      q.setFromUnitVectors(up,n);
      const sc=1.0+((i*37)%10)/10*.9;
      m4.compose(n.clone().multiplyScalar(.96),q,new THREE.Vector3(sc,sc*.7,sc));
-     fillerMesh.setMatrixAt(i,m4);
-     fillerMesh.setColorAt(i,col.setHex(cols[i%cols.length]))}
+     /* 先頭から何個使っても球全体に散らばる順番にする（上だけ埋まって平らに見えるのを防ぐ） */
+     const slot=(i*197)%620;
+     fillerMesh.setMatrixAt(slot,m4);
+     fillerMesh.setColorAt(slot,col.setHex(cols[i%cols.length]))}
    fillerMesh.instanceMatrix.needsUpdate=true;
    if(fillerMesh.instanceColor)fillerMesh.instanceColor.needsUpdate=true}
   ballGroup.add(fillerMesh);
@@ -6053,7 +6918,7 @@ function attachMesh(a,worldNormal){initThree();if(webglFailed||!ballGroup)return
 function syncAttached(now){const R=ballVisualR(),bl=ballLevel(),cap=qprof().attached;
   ballMesh.scale.setScalar(R*(1+absorbPulse));
   if(fillerMesh){fillerMesh.scale.setScalar(R*(1+absorbPulse));
-    fillerMesh.count=clamp(attached.length*2,0,620)}
+    fillerMesh.count=attached.length?clamp(110+attached.length*9,0,620):0}
   /* 直近だけ描くのではなく、最初に付いた物から全部の中からまんべんなく選んで描く。
      前に付いた物も表示上残り続け、新しい物はその上に重なる */
   const stride=Math.max(1,Math.ceil(attached.length/cap));
@@ -6071,8 +6936,8 @@ function syncAttached(now){const R=ballVisualR(),bl=ballLevel(),cap=qprof().atta
     /* 古い物は内側、新しい物はその上へ重なる。芯が見えなくなるまで覆う */
     const ageFrac=attached.length>1?i/(attached.length-1):1;
     const s=(vhA?clamp(vhA*1.2/(a.mesh.userData.modelH||1.6),.09,R*.95)
-               :Math.max(.16,rel*R*.72))*(.78+.5*ageFrac);
-    a.mesh.position.copy(a.normal).multiplyScalar(R*(.76+.26*ageFrac));
+               :Math.max(.16,rel*R*.72))*(.98+.5*ageFrac);
+    a.mesh.position.copy(a.normal).multiplyScalar(R*(.88+.2*ageFrac));
     const wig=(a.animal&&quality!=='light')?Math.sin(now/190+a.ph):0;
     const mo=a.variant?V_MORPHS[a.variant.morph]:V_MORPHS[0],vs=a.variant?a.variant.size:1;
     a.mesh.scale.set(s*vs*mo[1]*(1+wig*.06),s*vs*mo[2],s*vs*mo[3]*(1-wig*.04));
@@ -6104,17 +6969,18 @@ function syncObjects(now){const R=ballVisualR(),prof=qprof();
     o.mesh.visible=visible;if(!visible)continue;
     /* 建物・家・木などは地面に固定して揺らさない。動物も足を地面に付けたまま歩く。
        魚・鳥・チョウだけは泳ぐ・飛ぶので少し上下する */
-    const floaty=/魚|クジラ|イルカ|サメ|首長竜|小鳥|インコ|チョウ|飛行機|人工衛星|雲|月/.test(o.name);
+    const floaty=o.fly||/魚|クジラ|イルカ|サメ|首長竜|小鳥|インコ|チョウ|人工衛星|雲|月/.test(o.name);
     const inSea=PHASES[phaseIdx()].ground==='ocean';
     const inSpace=PHASES[phaseIdx()].ground==='space';
     const bob=inSpace?R*.5+Math.sin(now/700+o.ph)*R*.14
       :inSea&&o.animal?R*.52+Math.sin(now/540+o.ph)*R*.16
       :inSea&&/大型船/.test(o.name)?R*2.05
+      :o.fly?R*(1.02+Math.sin(now/620+o.ph)*.13)
       :floaty?(.14+Math.sin(now/620+o.ph)*.07)*s:0;
     o.mesh.position.set(dx,(o.mesh.userData.baseY||0)*s+bob+terrainBump(dx/R,dz/R)*R,dz);
     const mo=o.variant?V_MORPHS[o.variant.morph]:V_MORPHS[0],vs=o.variant?o.variant.size:1;
     o.mesh.scale.set(s*vs*mo[1],s*vs*mo[2],s*vs*mo[3]);
-    o.mesh.rotation.y=(o.animal||o.traffic)?-(o.head||0):o.rot;
+    o.mesh.rotation.y=(o.animal||o.traffic||o.fly)?-(o.head||0):o.rot;
     if(o.mesh.userData.lamps&&o.mesh.userData.lamps.length){
       const sig=signalState(),blink=Math.floor(performance.now()/420)%2===0;
       for(const lamp of o.mesh.userData.lamps){
@@ -6136,6 +7002,13 @@ function syncObjects(now){const R=ballVisualR(),prof=qprof();
       for(const m of o.mesh.userData.castParts)m.castShadow=cast;
       if(o.mesh.userData.tinyParts)for(const m of o.mesh.userData.tinyParts)m.visible=quality==='ultra'}
     if(dist<prof.anim*R/1.65)animateModel(o.mesh,now,o.animal?1:.45,o.ph,(o.animal||o.traffic==='human')?o.walkPh:null)}}
+/* 妖精枠が出ている間は、妖精を中央の塊から消し、モニターの中だけに表示する。
+   レイヤーを切り替えるだけなので、中央の塊の見た目は変わらない */
+function setFairyMonitorOnly(on){
+  if(fairyMonitorOnly===on)return;fairyMonitorOnly=on;
+  const layer=on?1:0;
+  for(const o of [fairyGroup,fairyBubble,zzzSprite,noteSprite])
+    if(o)o.traverse(m=>m.layers.set(layer))}
 function syncFairy(now){updateDressColor();const R=ballVisualR(),pose=fairy.pose;
   let x=0,y=R*2+bumpLift*R+ballBump*R+1.05+Math.sin(now/320)*.16,z=.8,rz=Math.sin(now/500)*.08,rx=0,sc=1.22;
   if(pose==='spin'){const a=now/260;x=Math.cos(a)*(R+1.25);z=Math.sin(a)*(R+1.25);
@@ -6232,11 +7105,12 @@ function draw(now){initThree();if(webglFailed||!renderer)return;
     _sphere.center.copy(holder.position);_sphere.center.y+=3;_sphere.radius=15;
     holder.visible=_frustum.intersectsSphere(_sphere)}
   syncObjects(now);
+  const showFairyFrame=(mode==='play'||mode==='demo')&&curPhase>=6;
+  setFairyMonitorOnly(showFairyFrame);
   if(quality==='ultra'&&((now/100)|0)%2===0)renderer.shadowMap.needsUpdate=true;
   renderer.render(scene,camera);
-  /* 塊が人くらい（街の段階）になったら、右上に妖精だけ別枠で拡大表示する。
-     表情やポーズ（居眠り・笑う・くるくる飛ぶ・特別な動き）が枠の中で見える */
-  const showFairyFrame=(mode==='play'||mode==='demo')&&curPhase>=6;
+  /* 塊が人くらい（街の段階）になったら、右上に妖精の枠を表示する。
+     枠が出ている間、中央の塊からは妖精を消し、モニターの中では妖精だけが見える */
   const ff=$('fairyFrame');if(ff)ff.style.display=showFairyFrame?'block':'none';
   if(showFairyFrame&&fairyGroup&&fairyCam){
     /* 枠の実際の位置・大きさに合わせて、丸い縁の内側だけに描く。
@@ -6255,24 +7129,12 @@ function draw(now){initThree();if(webglFailed||!renderer)return;
       if(fairyRenderer.domElement.width!==Math.round(rect.width*pr))
         fairyRenderer.setPixelRatio(pr),fairyRenderer.setSize(rect.width,rect.height,false);
     }
-    const keep=scene.children.map(ch=>ch.visible);
-    const bgKeep=scene.background;scene.background=null;
-    for(const ch of scene.children)
-      ch.visible=(ch===fairyGroup||ch===starGroup||ch===zzzSprite||ch===noteSprite||ch===fairyBubble||
-        ch.isLight);
-    /* 塊に物が大量に付いて中央では見えなくても、モニターでは妖精だけを
-       正面から、頭の花冠から足まで見切れずにはっきり見せる */
     const fsc=fairyGroup.scale.x||1,cy=fairyGroup.position.y-.19*fsc;
-    const rotKeep=fairyGroup.rotation.clone();fairyGroup.rotation.y=0;
     fairyCam.position.set(fairyGroup.position.x,cy+.1*fsc,fairyGroup.position.z+6.0*fsc);
     fairyCam.lookAt(fairyGroup.position.x,cy,fairyGroup.position.z);
     if(fairyRenderer){
       fairyCam.aspect=1;fairyCam.updateProjectionMatrix();
-      fairyRenderer.setClearColor(0xffeef7,1);
-      fairyRenderer.render(scene,fairyCam)}
-    fairyGroup.rotation.copy(rotKeep);
-    scene.background=bgKeep;
-    scene.children.forEach((ch,i)=>ch.visible=keep[i])}
+      fairyRenderer.render(scene,fairyCam)}}
   syncParticles();syncFloaters();
   if(mode==='demo'){const d=$('demoNote');if(d)d.style.display='block'}
   else{const d=$('demoNote');if(d)d.style.display='none'}}
@@ -6303,7 +7165,7 @@ function modelThumb(it){
     model.traverse(m=>{if(m.name==='tooBigRing'||m.name==='okRing')m.visible=false});
     const H=model.userData.modelH||1.6,Wd=model.userData.modelW||1.6;
     const sc=2.35/Math.max(H,Wd,1.2);model.scale.setScalar(sc);
-    model.position.y=-H*sc/2+.15;model.rotation.y=CONST_LINES[it[1]]?0:-.45;
+    model.position.y=-H*sc/2+.15;model.rotation.y=(CONST_LINES[it[1]]||PREF_SHAPES[it[1]]||/（.+）$/.test(it[1]))?0:-.45;
     thumbScene.add(model);
     thumbCam.position.set(0,.35,5.2);thumbCam.lookAt(0,0,0);
     thumbRenderer.render(thumbScene,thumbCam);
@@ -6393,6 +7255,8 @@ function openStory(startsGame){storyStartsGame=!!startsGame;showStory(0)}
 function showStory(i){storyIdx=clamp(i,0,STORY.length-1);
   const [e,t,x]=STORY[storyIdx];
   $('storyEmoji').textContent=e;$('storyTitle').textContent=t;$('storyText').textContent=x;
+  const sv=loadSave(),stEl=$('storyTotal');
+  if(stEl)stEl.textContent=sv?'🏆 総合成績：くっつけた種類 '+(sv.collected?sv.collected.length:0).toLocaleString()+'種類　くっつけた数 ぜんぶで '+(sv.totalCollected||0).toLocaleString()+'こ':grandTotalText();
   $('storyPrev').style.visibility=storyIdx?'visible':'hidden';
   $('storyNext').textContent=storyIdx>=STORY.length-1?(storyStartsGame?'はじめる ▶':'とじる'):'つぎへ ▶';
   $('storyPanel').style.display='flex';if(mode==='play')uiPaused=true}
@@ -6461,6 +7325,7 @@ function goStage(no){
     attached=[];clearAttachedMeshes();
   }
   curPhase=st.pi;curSub=st.sub;freePlay=false;
+  absorbedSpots=[];clearedDecorCells=[];decorRebuildPending=false;decorPhase=-1;
   ball.x=0;ball.y=0;ball.vx=0;ball.vy=0;
   ball.r=levelRadius(st.pi*3+st.sub*.5+.05);
   clearObjectMeshes();objects=[];initStage();demoTarget=null;
@@ -6471,9 +7336,11 @@ function goStage(no){
   document.body.classList.add('playing');
   showMsg('🗺 '+st.name+'\n🎯 種類を全部集めよう！',3);
   updateHUD();saveGame(false,undefined,true)}
+let navState={x:null,y:null,a:0,target:null,at:0};
 function drawRadar(){
   const cv2=$('radar'),arrow=$('navArrow'),label=$('navLabel');
-  if(mode!=='play'){arrow.style.display='none';label.style.display='none';return}
+  if(mode!=='play'){arrow.style.display='none';label.style.display='none';
+    navState={x:null,y:null,a:0,target:null,at:0};return}
   const g=cv2.getContext('2d'),W2=236,H2=236,cx=W2/2,cy=H2/2;
   g.setTransform(cv2.width/W2,0,0,cv2.height/H2,0,0);
   g.clearRect(0,0,W2,H2);
@@ -6498,15 +7365,35 @@ function drawRadar(){
   const rk=remainingKinds();
   g.fillStyle='#8a2a62';g.font='bold 19px sans-serif';
   g.fillText('のこり '+(stageQuota-phaseAbsorbed)+'こ',cx,H2-12);
+  /* 目印は急に跳ばない。今の目標を少しの間追い続け、位置も向きも
+     ゆっくり動かして、子供が見失わない速さにする */
+  if(navState.target&&!navState.target.taken&&objects.includes(navState.target)){
+    const td=Math.hypot(navState.target.x-ball.x,navState.target.y-ball.y)/ball.r;
+    if(td>3.2&&!(nearest&&nd<td*.55)){nearest=navState.target;nd=td}}
   if(nearest&&nd>3.2){
-    const dx=nearest.x-ball.x,dy=nearest.y-ball.y,a=Math.atan2(dy,dx);
-    const ex=clamp(innerWidth/2+Math.cos(a)*innerWidth*.38,54,innerWidth-54);
-    const ey=clamp(innerHeight/2+Math.sin(a)*innerHeight*.36,90,innerHeight-120);
-    arrow.style.display='block';arrow.style.left=ex+'px';arrow.style.top=ey+'px';
-    arrow.style.transform='translate(-50%,-50%) rotate('+a+'rad)';
-    label.style.display='block';label.style.left=ex+'px';label.style.top=(ey+34)+'px';
+    const dx=nearest.x-ball.x,dy=nearest.y-ball.y,targetA=Math.atan2(dy,dx);
+    const tx=clamp(innerWidth/2+Math.cos(targetA)*innerWidth*.38,54,innerWidth-54);
+    const ty=clamp(innerHeight/2+Math.sin(targetA)*innerHeight*.36,90,innerHeight-120);
+    const now=performance.now();
+    if(navState.x===null||!navState.at){
+      navState.x=tx;navState.y=ty;navState.a=targetA}
+    else{
+      const dt=clamp((now-navState.at)/1000,.01,.3);
+      const ease=1-Math.exp(-dt*1.7);
+      let mx=(tx-navState.x)*ease,my=(ty-navState.y)*ease;
+      const move=Math.hypot(mx,my),maxMove=165*dt; /* 1秒に最大165px */
+      if(move>maxMove){mx*=maxMove/move;my*=maxMove/move}
+      navState.x+=mx;navState.y+=my;
+      let da=targetA-navState.a;
+      while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
+      navState.a+=clamp(da*ease,-.95*dt,.95*dt)}
+    navState.target=nearest;navState.at=now;
+    arrow.style.display='block';arrow.style.left=navState.x+'px';arrow.style.top=navState.y+'px';
+    arrow.style.transform='translate(-50%,-50%) rotate('+navState.a+'rad)';
+    label.style.display='block';label.style.left=navState.x+'px';label.style.top=(navState.y+34)+'px';
     label.textContent=nearest.name+' まで あと少し';
-  }else{arrow.style.display='none';label.style.display='none'}}
+  }else{arrow.style.display='none';label.style.display='none';
+    navState={x:null,y:null,a:0,target:null,at:0}}}
 
 $('zukanBtn').onclick=()=>{initAudio();sfx('button');openZukan()};
 $('saveBtn').onclick=()=>{initAudio();sfx('button');if(mode==='play')uiPaused=true;refreshSlots();$('slotPanel').style.display='flex'};
