@@ -143,11 +143,11 @@ body:not(.playing) #hud,body:not(.playing) #topBtns{display:none}
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261227.3.6</div>
+<p class="howto">引っ張ると魔法の杖が出て、その方向へ転がるよ。長押しでダッシュ、2本指ピンチでズーム。<br>緑の輪はくっつく物、赤い輪はまだ大きい物。詳しくは「おはなし・あそびかた」を見てね。</p><div id="version">Snow Moon Ver.20261227.3.7</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.6</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.7</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -6851,20 +6851,31 @@ function initThree(){if(renderer||webglFailed)return;
   ballGroup=new THREE.Group();scene.add(ballGroup);
   ballMesh=new THREE.Mesh(new THREE.SphereGeometry(1,48,34),surfaceMat(ballTexture()));
   ballMesh.castShadow=true;ballMesh.receiveShadow=true;ballGroup.add(ballMesh);
-  /* 芯を覆う細かい物の層。くっつけた数が増えるほど表面が埋まっていく */
-  fillerMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.27,1),
-    new THREE.MeshLambertMaterial({}),620);
-  {const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),
-     col=new THREE.Color(),cols=[0xff6b6b,0xff9a3a,0xffd34d,0x58c96a,0x35b8d8,0x6a8cff,0xb388ff,0xff6b9d,0x4dc9a8,0xe85a7a];
-   for(let i=0;i<620;i++){const y=1-(i/619)*2,rad=Math.sqrt(Math.max(0,1-y*y)),th=i*2.39996;
+  /* 芯を覆う層。今までくっ付いた物が何層にも重なった見た目にするため、
+     大きな滑らかな粒ではなく、小さな角ばった粒を内側・中間・外側の
+     3層に散らす。粒同士が重なり合うので、芯の平らな面は見えない */
+  fillerMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13,0),
+    new THREE.MeshLambertMaterial({flatShading:true}),2400);
+  {const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),qt=new THREE.Quaternion(),
+     up=new THREE.Vector3(0,1,0),col=new THREE.Color(),
+     cols=[0xe83a3a,0xf07a24,0xffc21f,0x58b84a,0x1fa8a0,0x2a9fd8,0x3a6ad8,0x7a4fd0,
+       0xd84f9e,0xff7a9e,0x8a5a33,0xb07a4a,0xe8dcc0,0xffffff,0x9aa8b8,0x5a6a7a,
+       0x2e8a5a,0xc94f4f];
+   const rnd=(i,k)=>{let x=Math.imul(i+1,(k+7)*2654435761)>>>0;
+     x^=x>>13;x=Math.imul(x,1274126177)>>>0;return((x^(x>>16))>>>0)/4294967295};
+   for(let i=0;i<2400;i++){const y=1-(i/2399)*2,rad=Math.sqrt(Math.max(0,1-y*y)),th=i*2.39996;
      const n=new THREE.Vector3(Math.cos(th)*rad,y,Math.sin(th)*rad);
      q.setFromUnitVectors(up,n);
-     const sc=1.0+((i*37)%10)/10*.9;
-     m4.compose(n.clone().multiplyScalar(.96),q,new THREE.Vector3(sc,sc*.7,sc));
-     /* 先頭から何個使っても球全体に散らばる順番にする（上だけ埋まって平らに見えるのを防ぐ） */
-     const slot=(i*197)%620;
+     qt.setFromAxisAngle(up,rnd(i,1)*TAU);q.multiply(qt);
+     /* 内側4割・中間4割・外側2割。層ごとに半径と大きさを変えて重ねる */
+     const layer=i%10,baseR=layer<4?.90:layer<8?.97:1.04;
+     const rr=baseR+(rnd(i,2)-.5)*.03;
+     const sx=.75+rnd(i,3)*.85,sy=.6+rnd(i,4)*.65,sz=.75+rnd(i,5)*.85;
+     m4.compose(n.clone().multiplyScalar(rr),q,new THREE.Vector3(sx,sy,sz));
+     /* 先頭から何個使っても球全体・全層に散らばる順番にする */
+     const slot=(i*104729)%2400;
      fillerMesh.setMatrixAt(slot,m4);
-     fillerMesh.setColorAt(slot,col.setHex(cols[i%cols.length]))}
+     fillerMesh.setColorAt(slot,col.setHex(cols[Math.floor(rnd(i,6)*cols.length)]))}
    fillerMesh.instanceMatrix.needsUpdate=true;
    if(fillerMesh.instanceColor)fillerMesh.instanceColor.needsUpdate=true}
   ballGroup.add(fillerMesh);
@@ -6916,9 +6927,13 @@ function attachMesh(a,worldNormal){initThree();if(webglFailed||!ballGroup)return
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),normal.clone().normalize());
   ballGroup.add(mesh);return mesh}
 function syncAttached(now){const R=ballVisualR(),bl=ballLevel(),cap=qprof().attached;
-  ballMesh.scale.setScalar(R*(1+absorbPulse));
+  /* 平らな芯が見えてよいのは最初のステージだけ。2ステージ目からは芯を
+     少し奥へ引っ込め、くっ付いた物の層で表面を全部覆ってぼこぼこさせる */
+  const firstStage=stageIdx()===0;
+  ballMesh.scale.setScalar(R*(firstStage?1:.90)*(1+absorbPulse));
   if(fillerMesh){fillerMesh.scale.setScalar(R*(1+absorbPulse));
-    fillerMesh.count=attached.length?clamp(110+attached.length*9,0,620):0}
+    fillerMesh.count=firstStage
+      ?(attached.length?clamp(120+attached.length*42,0,2400):0):2400}
   /* 直近だけ描くのではなく、最初に付いた物から全部の中からまんべんなく選んで描く。
      前に付いた物も表示上残り続け、新しい物はその上に重なる */
   const stride=Math.max(1,Math.ceil(attached.length/cap));
