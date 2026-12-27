@@ -37,7 +37,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
     <title>かるた読上ゲーム</title>
     <style>
@@ -306,6 +306,52 @@
         .poem-row { flex-wrap: wrap; row-gap: 2px; }
         .poem-row .pr-kami { flex-basis: 100%; order: 3; }
       }
+    
+      /* ---------- 見た目の上書き：畳と取り札 ---------- */
+      body {
+        background-color: #b9b27e;
+        background-image:
+          repeating-linear-gradient(0deg, rgba(70,62,20,.13) 0 1px, rgba(255,250,210,.12) 1px 3px, transparent 3px 4px),
+          repeating-linear-gradient(90deg, transparent 0 46px, rgba(70,62,20,.08) 46px 48px);
+      }
+      .panel { background: #fbf8ef; border: 1px solid #c9bd96; border-radius: 4px; box-shadow: 0 2px 4px rgba(40,34,10,.2), 0 14px 32px rgba(40,34,10,.22); }
+      /* タイトルと結果は上下に畳の縁 */
+      #titleScreen, #resultScreen { position: relative; padding-top: 52px; padding-bottom: 46px; overflow: hidden; }
+      #titleScreen::before, #titleScreen::after, #resultScreen::before, #resultScreen::after {
+        content: ""; position: absolute; left: 0; right: 0; height: 18px;
+        background: repeating-linear-gradient(45deg, transparent 0 7px, rgba(218,188,110,.7) 7px 8px, transparent 8px 15px),
+                    repeating-linear-gradient(-45deg, transparent 0 7px, rgba(218,188,110,.7) 7px 8px, transparent 8px 15px), #1f2d4d;
+      }
+      #titleScreen::before, #resultScreen::before { top: 0; }
+      #titleScreen::after, #resultScreen::after { bottom: 0; }
+      #titleScreen h1, #resultScreen h2, #listScreen h2, #readerModeScreen h2 { color: #1f2d4d; letter-spacing: .2em; text-shadow: 0 1px 0 #fff; }
+
+      button { border-width: 1px; border-color: #a8966a; border-radius: 4px; box-shadow: 0 2px 0 rgba(90,70,30,.28); }
+      button:active { box-shadow: none; }
+      button:focus-visible { outline: 3px solid #1f2d4d; outline-offset: 2px; }
+      .btn-main { background: #9e2b25; border-color: #6d1b17; box-shadow: inset 0 0 0 1px #e0b9a0, 0 3px 0 #5a1512; }
+      .btn-beginner { background: #3f6b3a; border-color: #284824; box-shadow: inset 0 0 0 1px #b9cfa8, 0 3px 0 #213c1e; }
+      .btn-sub { background: #f1ead6; }
+      .howto-box, .kimari-note, .feature-box, .rm-settings, #seqDisplay, #rmDisplay { background: #fffdf7; border: 1px solid #d5c9a3; border-radius: 3px; }
+
+      /* 取り札：和紙の白に緑の縁 */
+      .card {
+        border: 6px solid #48703f; border-radius: 4px; font-weight: bold; color: #1d1a15;
+        background: repeating-linear-gradient(93deg, rgba(150,125,70,.05) 0 1px, transparent 1px 5px), #fffcf2;
+        box-shadow: inset 0 0 0 1px #c8b98d, 0 1px 0 #2c4727, 0 6px 10px rgba(35,30,8,.35);
+        transition: transform .12s ease, box-shadow .12s ease;
+      }
+      @media (hover: hover) {
+        .card:not(:disabled):hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px #c8b98d, 0 1px 0 #2c4727, 0 12px 18px rgba(35,30,8,.35); }
+      }
+      .card:not(:disabled):active { background: #f7ecc9; transform: translateY(1px); }
+      .card:disabled { opacity: .5; }
+      .card.hint { background: #fbe3a1; border-color: #b9822b; }
+      .card.taken-player { background: #f1c9bd; border-color: #9e2b25; color: #741f1a; opacity: .9; }
+      .card.taken-cpu { background: #c5d4ea; border-color: #2c4f86; color: #223f6b; opacity: .9; }
+
+      @media (max-width: 680px) { .card { border-width: 4px; padding: 8px 3px; } }
+      @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card.shake { animation: none; } }
     </style>
   </head>
   <body>
