@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>調律職人 Ver.20261224-08</title>
+<title>調律職人 Ver.20261227-01</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0a1220;--bg2:#0d1730;--panel:#121e33;--panel2:#0e1830;--line:#2a3d63;--txt:#eef3ff;--mut:#9db1d6;--acc:#69d66f;--warn:#ffb84d;--bad:#ff6b6b;--blue:#4da3ff;--canvas:#060b16;--sel:#17351f;--head:#0a1220}
@@ -297,13 +297,23 @@ body.design-target #gauge{height:auto}
   body.design-original #gauge{height:205px}
   body.design-target #gauge{height:auto;width:min(100%,92vw)}
 }
+
+/* Ver.20261227 advanced analysis additions */
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.adv-panel{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.adv-panel h3{font-size:15px;margin:0 0 9px;color:var(--fg)}
+.adv-value{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.adv-muted{font-size:12px;color:var(--mut)}
+.adv-table{width:100%;border-collapse:collapse;font-size:13px}.adv-table td,.adv-table th{padding:5px;border-bottom:1px solid var(--line);text-align:left}
+.adv-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#stabilityBar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}#stabilityFill{height:100%;width:0;background:#15945b;transition:width .15s}
 </style>
 </head>
 <body>
 <script>try{var _s=JSON.parse((localStorage.getItem('chouritsu-shokunin')||localStorage.getItem('oto-tuner'))||'{}');if(_s.theme!=='dark')document.body.classList.add('light');if(_s.fontSize==='large')document.body.classList.add('large');var _d=['circular','original','bar','vertical','digital','keys','strobemain','target','trace','minimal','stage','vu'];if(_d.indexOf(_s.design)>0){document.body.classList.add('design-'+_s.design);document.body.classList.add('design-alt')}}catch(e){}</script>
 <header>
   <h1>調律職人<small>PRO TUNER / 完全オフライン</small></h1>
-  <div class="row"><button class="btn" id="designBtn" title="押すたびに次のデザインへ切り替わります">🎨 デザイン：◎ 円形メーター</button><button class="btn" id="themeBtn" aria-pressed="true">🌙 ダーク</button><div class="ver"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261224-08</div></div>
+  <div class="row"><button class="btn" id="designBtn" title="押すたびに次のデザインへ切り替わります">🎨 デザイン：◎ 円形メーター</button><button class="btn" id="themeBtn" aria-pressed="true">🌙 ダーク</button><div class="ver"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261227-01</div></div>
 </header>
 <main>
   <div class="card">
@@ -448,6 +458,23 @@ body.design-target #gauge{height:auto}
     </div>
   </details>
 </main>
+
+  <section class="card" id="advancedCard">
+    <div class="lbl">📊 高度な調律・音響分析（追加機能）</div>
+    <div class="adv-grid">
+      <div class="adv-panel"><h3>音程安定度</h3><div class="adv-value" id="stabilityValue">--%</div><div id="stabilityBar"><div id="stabilityFill"></div></div><div class="adv-muted" id="stabilityDetail">測定開始後に表示</div></div>
+      <div class="adv-panel"><h3>測定統計</h3><div>平均ずれ <b id="statMean">--</b></div><div>最大ずれ <b id="statMax">--</b></div><div>最小ずれ <b id="statMin">--</b></div><div>変動幅 <b id="statRange">--</b></div><div class="adv-muted" id="statCount">測定点 0</div></div>
+      <div class="adv-panel"><h3>音域・音程ロック</h3><label>解析音域 <select id="rangePreset"><option value="25,5000">全音域 25–5000 Hz</option><option value="40,1500">一般楽器 40–1500 Hz</option><option value="80,1200">高め 80–1200 Hz</option><option value="20,500">低音 20–500 Hz</option></select></label><div class="adv-actions"><label><input type="checkbox" id="pitchLock"> 検出音をロック</label><button class="btn" id="lockCurrent">現在の音でロック</button><button class="btn" id="unlockPitch">解除</button></div><div class="adv-muted" id="lockStatus">ロックなし</div></div>
+      <div class="adv-panel"><h3>調律方式</h3><label>音律 <select id="temperament"><option value="equal">12平均律</option><option value="just">純正律（C基準・長調）</option><option value="pythagorean">ピタゴラス音律（C基準）</option></select></label><div class="adv-muted" id="temperamentInfo">平均律を使用</div><label>基準音（音律） <select id="temperamentRoot"><option value="0">C</option><option value="2">D</option><option value="4">E</option><option value="5">F</option><option value="7">G</option><option value="9">A</option><option value="11">B</option></select></label></div>
+      <div class="adv-panel"><h3>倍音解析</h3><table class="adv-table"><thead><tr><th>倍音</th><th>周波数</th><th>相対レベル</th></tr></thead><tbody id="harmonicRows"><tr><td colspan="3">音を検出してください</td></tr></tbody></table><div class="adv-muted">FFTピークから基音候補の整数倍を確認します（参考値）。</div></div>
+      <div class="adv-panel"><h3>和音・音域判定</h3><div class="adv-value" id="chordName">--</div><div id="chordNotes" class="adv-muted">複数音を鳴らしてください</div><div>推定音域 <b id="rangeName">--</b></div><div class="adv-muted">和音検出はスペクトル上のピークによる参考判定です。</div></div>
+    </div>
+    <div class="adv-grid" style="margin-top:10px">
+      <div class="adv-panel"><h3>調律履歴・診断</h3><div id="diagnosis">測定データがありません</div><div class="adv-actions"><button class="btn" id="saveSession">今回の測定を保存</button><button class="btn" id="exportCsv">CSV出力</button><button class="btn" id="exportReport">調律レポート</button><button class="btn" id="clearSession">測定データ消去</button></div><div class="adv-muted" id="savedSessions">保存履歴：0件</div></div>
+      <div class="adv-panel"><h3>周波数比較・任意基準音</h3><label>比較周波数 <input type="number" id="compareFreq" value="440" min="1" max="20000" step="0.1" style="width:100px"> Hz</label><div>現在との差 <b id="compareDiff">--</b></div><label>任意の基準周波数 <input type="number" id="customFreq" value="440" min="1" max="20000" step="0.1" style="width:100px"> Hz</label><button class="btn" id="playCustom">基準音を再生</button></div>
+      <div class="adv-panel"><h3>耳トレーニング</h3><div id="earQuestion">基準音と同じ音を聞き分ける練習</div><div class="adv-actions"><button class="btn" id="earPlay">問題を再生</button><button class="btn" data-ear="-1">低い</button><button class="btn" data-ear="0">同じ</button><button class="btn" data-ear="1">高い</button></div><div id="earResult" class="adv-muted">再生後に回答してください</div></div>
+    </div>
+  </section>
 <footer><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> ／ 完全オフラインで動作します</footer>
 
 <script>
@@ -801,10 +828,11 @@ function yin(buf,sampleRate){
   const threshold=0.0015*(100/parseFloat($("sens").value));
   if(rms<threshold)return null;
   const d=new Float32Array(half);
-  for(let tau=1;tau<half;tau++){let s=0;for(let i=0;i<half;i++){const diff=buf[i]-buf[i+tau];s+=diff*diff}d[tau]=s}
+  for(let tau=1;tau<half;tau++){let s=0;for(let i=0,end=half-tau;i<end;i+=2){const diff=buf[i]-buf[i+tau];s+=diff*diff}s*=2;d[tau]=s}
   const cmnd=new Float32Array(half);cmnd[0]=1;let run=0;
   for(let tau=1;tau<half;tau++){run+=d[tau];cmnd[tau]=run>0?d[tau]*tau/run:1}
-  const minTau=Math.floor(sampleRate/5000), maxTau=Math.min(half-2,Math.ceil(sampleRate/25));
+  const range=($("rangePreset")?.value||"25,5000").split(",").map(Number);
+  const minTau=Math.max(2,Math.floor(sampleRate/(range[1]||5000))), maxTau=Math.min(half-2,Math.ceil(sampleRate/(range[0]||25)));
   let tau=-1;
   for(let t=minTau;t<maxTau;t++){
     if(cmnd[t]<0.12){while(t+1<maxTau&&cmnd[t+1]<cmnd[t])t++;tau=t;break}
@@ -822,7 +850,7 @@ const recent=[];
 function median(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
 
 function resetDisplay(){
-  lastCents=null;lastLevel=0;lastMidi=null;
+  lastCents=null;lastLevel=0;lastMidi=null;stabilitySamples=[];
   $("note").textContent="--";$("note").className="";$("solfege").textContent="音を出してください";
   $("freq").textContent="----.- Hz";$("cents").textContent="ずれ ---- cent";
   $("level").style.width="0%";smoothFreq=0;rawSmoothFreq=0;recent.length=0;
@@ -856,8 +884,8 @@ function loop(ts){
 function updateDisplay(freq,conf,dt,record=true){
   const midiFloat=69+12*Math.log2(freq/a4());
   let midi=Math.round(midiFloat);
-  if(targetMidi!==null)midi=targetMidi;
-  const target=midiToFreq(midi);
+  if(lockedMidi!==null)midi=lockedMidi;else if(targetMidi!==null)midi=targetMidi;
+  const target=targetFreqForMidi(midi);
   const cents=1200*Math.log2(freq/target);
   lastCents=cents;lastMidi=midi;
   const strict=parseFloat($("strict").value);
@@ -878,6 +906,8 @@ function updateDisplay(freq,conf,dt,record=true){
   $("kvRawFreq").textContent=rawSmoothFreq?rawSmoothFreq.toFixed(2)+" Hz":"-- Hz";
   document.querySelectorAll("#strings button").forEach(b=>b.classList.toggle("hit",parseInt(b.dataset.midi)===midi));
   if(record){hist.push(cents);if(hist.length>240)hist.shift()}
+  updateAdvanced(freq,cents,conf);
+  if(performance.now()-lastHarmonicAt>350){updateHarmonics();lastHarmonicAt=performance.now()}
   drawGauge(cents);drawHist();
   if($("showStrobe").checked){strobePhase+=cents*dt*0.9;drawStrobe(strobePhase,true)}
 }
@@ -1311,9 +1341,77 @@ function fitCanvases(){
 }
 let fitTimer=0;
 window.addEventListener("resize",()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fitCanvases,120)});
+
+/* ---- Advanced analysis engine (offline) ---- */
+let stabilitySamples=[], sessionSamples=[], savedSessions=[];
+let lockedMidi=null, lastHarmonicAt=0, earAnswer=0, earBase=440;
+try{savedSessions=JSON.parse(localStorage.getItem('chouritsu-sessions')||'[]')}catch(e){savedSessions=[]}
+function centsForTemperament(midi){
+ const mode=$('temperament')?.value||'equal',root=parseInt($('temperamentRoot')?.value||0),pc=((midi-root)%12+12)%12;
+ if(mode==='equal')return 0;
+ const just=[0,111.73,203.91,315.64,386.31,498.04,590.22,701.96,813.69,884.36,1017.60,1088.27];
+ const pyth=[0,90.225,203.91,294.135,407.82,498.045,588.27,701.955,792.18,905.865,996.09,1109.775];
+ let desired=(mode==='just'?just:pyth)[pc];
+ return desired-pc*100;
+}
+function targetFreqForMidi(m){return midiToFreq(m)*Math.pow(2,centsForTemperament(m)/1200)}
+function updateAdvanced(freq,cents,conf){
+ const now=performance.now();
+ stabilitySamples.push({t:now,c:cents,f:freq}); if(stabilitySamples.length>80)stabilitySamples.shift();
+ sessionSamples.push({time:new Date().toISOString(),freq,cents,conf,note:midiName(lastMidi||69)}); if(sessionSamples.length>20000)sessionSamples.shift();
+ const vals=stabilitySamples.map(v=>v.c), mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+ const variance=vals.reduce((a,b)=>a+(b-mean)**2,0)/vals.length, sd=Math.sqrt(variance);
+ const stable=Math.max(0,Math.min(100,100-sd*12));
+ $('stabilityValue').textContent=stable.toFixed(0)+'%';$('stabilityFill').style.width=stable+'%';
+ $('stabilityDetail').textContent='標準偏差 '+sd.toFixed(2)+' cent ／ 直近 '+vals.length+' 点';
+ const all=sessionSamples.map(v=>v.cents), avg=all.reduce((a,b)=>a+b,0)/all.length;
+ $('statMean').textContent=(avg>=0?'+':'')+avg.toFixed(2)+' cent';$('statMax').textContent=Math.max(...all).toFixed(2)+' cent';$('statMin').textContent=Math.min(...all).toFixed(2)+' cent';$('statRange').textContent=(Math.max(...all)-Math.min(...all)).toFixed(2)+' cent';$('statCount').textContent='測定点 '+all.length;
+ const ref=parseFloat($('compareFreq').value)||440;$('compareDiff').textContent=(1200*Math.log2(freq/ref)>=0?'+':'')+(1200*Math.log2(freq/ref)).toFixed(2)+' cent';
+ const lo=+(($('rangePreset').value||'25,5000').split(',')[0]), hi=+(($('rangePreset').value||'25,5000').split(',')[1]);
+ $('rangeName').textContent=freq<lo?'設定範囲より低い':freq>hi?'設定範囲より高い':freq<80?'低音域':freq<1000?'中音域':'高音域';
+ updateDiagnosis();
+}
+function updateDiagnosis(){
+ if(!sessionSamples.length){$('diagnosis').textContent='測定データがありません';return}
+ const a=sessionSamples.map(x=>x.cents),mean=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-mean)**2,0)/a.length);
+ let msg=Math.abs(mean)<=3?'平均的に良好な調律です。':mean<0?'全体的に低めの傾向です。':'全体的に高めの傾向です。';
+ msg+=' ばらつき '+sd.toFixed(2)+' cent。'+(sd>8?'音の立ち上がりや環境ノイズの影響が大きい可能性があります。':sd>3?'発音ごとの揺れを確認してください。':'比較的安定しています。');
+ $('diagnosis').textContent=msg;
+}
+function updateHarmonics(){
+ if(!analyser||!smoothFreq)return;const data=new Float32Array(analyser.frequencyBinCount);analyser.getFloatFloatFrequencyData?analyser.getFloatFloatFrequencyData(data):analyser.getFloatFrequencyData(data);
+ const sr=actx.sampleRate,binHz=sr/analyser.fftSize,base=smoothFreq,rows=[];
+ for(let h=1;h<=8;h++){const f=base*h;if(f>=sr/2)break;const center=Math.round(f/binHz);let best=center,level=-120;for(let b=Math.max(1,center-3);b<=Math.min(data.length-1,center+3);b++)if(data[b]>level){level=data[b];best=b}rows.push('<tr><td>'+h+'</td><td>'+(best*binHz).toFixed(1)+' Hz</td><td>'+level.toFixed(1)+' dB</td></tr>')}
+ $('harmonicRows').innerHTML=rows.join('')||'<tr><td colspan="3">解析できません</td></tr>';
+ // Candidate pitch classes from strong spectral peaks for a rough chord estimate
+ const peaks=[];for(let b=2;b<data.length-2;b++){if(data[b]>data[b-1]&&data[b]>=data[b+1]&&data[b]>-48){const f=b*binHz;if(f>45&&f<2200)peaks.push({f,db:data[b]})}}
+ peaks.sort((a,b)=>b.db-a.db);const pcs=[];for(const q of peaks.slice(0,12)){const m=Math.round(69+12*Math.log2(q.f/440));if(!pcs.includes(m%12))pcs.push(m%12)}
+ const names=pcs.slice(0,5).map(x=>NOTE_NAMES[x]);$('chordNotes').textContent=names.length?names.join('・'):'複数のピークを検出できません';
+ const triads=[['メジャー',[0,4,7]],['マイナー',[0,3,7]],['sus4',[0,5,7]],['dim',[0,3,6]],['aug',[0,4,8]]];let found='複数音を確認中';
+ outer:for(const root of pcs)for(const [label,ints] of triads){if(ints.every(i=>pcs.includes((root+i)%12))){found=NOTE_NAMES[root]+' '+label;break outer}}
+ $('chordName').textContent=pcs.length>=3?found:(pcs.length?'単音／音程候補':'--');
+}
+function persistSessions(){localStorage.setItem('chouritsu-sessions',JSON.stringify(savedSessions.slice(-50)));$('savedSessions').textContent='保存履歴：'+savedSessions.length+'件（最大50件）'}
+function downloadText(name,text,mime){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:mime}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('saveSession').onclick=()=>{if(!sessionSamples.length){alert('先に測定してください');return}savedSessions.push({date:new Date().toLocaleString(),count:sessionSamples.length,mean:sessionSamples.reduce((a,b)=>a+b.cents,0)/sessionSamples.length,samples:sessionSamples.slice()});persistSessions();alert('測定結果を保存しました')};
+$('exportCsv').onclick=()=>{if(!sessionSamples.length){alert('測定データがありません');return}const rows=[['日時','周波数Hz','ずれcent','信頼度','音名'],...sessionSamples.map(x=>[x.time,x.freq,x.cents,x.conf,x.note])];downloadText('chouritsu-measurement.csv','\ufeff'+rows.map(r=>r.join(',')).join('\n'),'text/csv;charset=utf-8')};
+$('exportReport').onclick=()=>{if(!sessionSamples.length){alert('測定データがありません');return}const a=sessionSamples.map(x=>x.cents),mean=a.reduce((x,y)=>x+y,0)/a.length;const report='調律職人 測定レポート\n作成日時：'+new Date().toLocaleString()+'\n測定点：'+a.length+'\n平均ずれ：'+mean.toFixed(2)+' cent\n最大：'+Math.max(...a).toFixed(2)+' cent\n最小：'+Math.min(...a).toFixed(2)+' cent\n\n診断：'+$('diagnosis').textContent+'\n';downloadText('chouritsu-report.txt',report,'text/plain;charset=utf-8')};
+$('clearSession').onclick=()=>{if(confirm('今回の測定データを消去しますか？')){sessionSamples=[];stabilitySamples=[];updateDiagnosis();$('statCount').textContent='測定点 0';['statMean','statMax','statMin','statRange'].forEach(id=>$(id).textContent='--')}};
+$('pitchLock').onchange=()=>{lockedMidi=$('pitchLock').checked?(lastMidi??Math.round(69+12*Math.log2((smoothFreq||440)/a4()))):null;$('lockStatus').textContent=lockedMidi===null?'ロックなし':'ロック中：'+midiName(lockedMidi)};
+$('lockCurrent').onclick=()=>{if(!smoothFreq){$('lockStatus').textContent='音を検出してから押してください';return}lockedMidi=lastMidi;$('pitchLock').checked=true;$('lockStatus').textContent='ロック中：'+midiName(lockedMidi)};
+$('unlockPitch').onclick=()=>{$('pitchLock').checked=false;lockedMidi=null;$('lockStatus').textContent='ロック解除'};
+$('temperament').onchange=$('temperamentRoot').onchange=()=>{$('temperamentInfo').textContent=$('temperament').selectedOptions[0].text+' ／ '+$('temperamentRoot').selectedOptions[0].text+'基準';if(smoothFreq)updateDisplay(smoothFreq,lastConf,0,false)};
+$('rangePreset').onchange=()=>{recent.length=0};
+$('playCustom').onclick=()=>playRef(parseFloat($('customFreq').value)||440);
+$('earPlay').onclick=()=>{ensureCtx();earBase=440;earAnswer=[-1,0,1][Math.floor(Math.random()*3)];const f=earBase*Math.pow(2,earAnswer*2/12);playRef(earBase);setTimeout(()=>playRef(f),650);$('earResult').textContent='聞こえた音は基準音より？';};
+document.querySelectorAll('[data-ear]').forEach(b=>b.onclick=()=>{$('earResult').textContent=(+b.dataset.ear===earAnswer?'正解！':'不正解。')+' 正解：'+(earAnswer<0?'低い':earAnswer>0?'高い':'同じ');stopRef()});
+$('compareFreq').oninput=()=>{if(smoothFreq){const c=1200*Math.log2(smoothFreq/(parseFloat($('compareFreq').value)||440));$('compareDiff').textContent=(c>=0?'+':'')+c.toFixed(2)+' cent'}};
+persistSessions();
+
 resetDisplay();applySettings();fitCanvases();
 const demoParam=new URLSearchParams(location.search).get("demo");
 if(demoParam){$("demoFreq").value=demoParam;startDemo()}
 </script>
+<script>/* Advanced build marker */document.title=document.title.replace("20261224-08","20261227-01");</script>
 </body>
 </html>
