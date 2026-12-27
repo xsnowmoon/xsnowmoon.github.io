@@ -386,7 +386,7 @@ html[data-home-theme="afternoon"] .foot a, html[data-home-theme="evening"] .foot
 html[data-home-theme="morning"] #starsky, html[data-home-theme="day"] #starsky,
 html[data-home-theme="afternoon"] #starsky,
 html[data-home-theme="evening"] #starsky {
-  opacity: 0.32; filter: saturate(0.65) brightness(1.75);
+  display: none;
 }
 html[data-home-theme="morning"] #logoimg, html[data-home-theme="day"] #logoimg,
 html[data-home-theme="afternoon"] #logoimg,
@@ -696,7 +696,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261227.3.30</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261227.3.31</p>
 </div>
 
 </div>
@@ -1254,6 +1254,15 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
     function draw(now) {
 
+      /* 昼の時間帯は星を描かない（動作を軽くするため）。
+         data-home-theme の現在値で毎回判断する。 */
+      var theme = document.documentElement.getAttribute('data-home-theme');
+      if (theme !== 'night') {
+        if (cv.style.display !== 'none') cv.style.display = 'none';
+        return;
+      }
+      if (cv.style.display !== '') cv.style.display = '';
+
       var extra = 0;
       if (ff) {
         if ((now.getTime() - ff.t0) / ff.dur >= 1) ff = null;
@@ -1409,6 +1418,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
     window.__shootStar = function () {
       if (reduce) return;
+      if (document.documentElement.getAttribute('data-home-theme') !== 'night') return;
       shoot = { t0: new Date().getTime(),
                 x: rnd(W * 0.30, W * 0.95), y: rnd(H * 0.04, H * 0.28),
                 dir: Math.random() < 0.5 ? -1 : 1 };
@@ -1672,6 +1682,15 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
   var forcedBreed = null; /* タップやロゴで強制した品種。null なら時計どおり */
   var nightForced = false; /* ロゴで夜（黒猫）にしている間は true */
+  var forcedTheme = false; /* タップでテーマを強制切り替えした間は true */
+  function clockThemeIdx() { /* 時計どおりの時間帯テーマ（0=夜 / 1=朝 / 2=昼 / 3=午後 / 4=夕方） */
+    var h = new Date().getHours();
+    if (h >= 6 && h < 10) return 1;
+    if (h >= 10 && h < 14) return 2;
+    if (h >= 14 && h < 16) return 3;
+    if (h >= 16 && h < 18) return 4;
+    return 0;
+  }
   function currentBreed() {
     if (forcedBreed !== null) return forcedBreed;
     return breedForTime(new Date());
@@ -1769,15 +1788,20 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
   var blinkNow = false;
   var tailTip = 0;
-  var pose = 'normal'; /* normal / sleep / stretch / groom / yarn */
-  var POSES = ['sleep', 'stretch', 'groom', 'yarn'];
+  var pose = 'normal'; /* normal / sleep / stretch / groom / yarn / scratch / yawn / sunbathe / pawup */
+  var POSES = ['sleep', 'stretch', 'groom', 'yarn', 'scratch', 'yawn', 'sunbathe', 'pawup'];
+  var lookDx = 0, lookDy = 0; /* 目の向き（蝶・本・星・毛糸の玉を追う） */
+  var eventKind = ''; /* 一時的なイベント：box / butterfly / fish / read / snow / paw / stars / yarnroll */
+  var eventTimer = null;
+  var yarnX = 36; /* 転がる毛糸の玉の位置 */
+  var yarnTimer = null;
   var crossing = false; /* 横切りの最中は place() しない */
 
   /* 時間帯テーマと背景：夜=黒猫 / 朝・昼・午後・夕方で背景が変わる。
      背景は今までどおり5段階のまま。猫だけが時刻で24種類に変わる。
      メッセージ表示中に猫をもう一度タップすると、テーマと猫を順番に
-     強制切り替えする。保存しないので更新・再読み込みで時間帯の
-     デフォルトに戻る。 */
+     強制切り替えする。吹き出しが消えたら、時計どおりの猫とテーマに
+     戻る。保存しないので更新・再読み込みで時間帯のデフォルトに戻る。 */
   var THEMES = ['night', 'morning', 'day', 'afternoon', 'evening'];
   var themeIdx = THEMES.indexOf(
     document.documentElement.getAttribute('data-home-theme'));
@@ -1795,6 +1819,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   window.__homeThemeNight = function () {
     if (themeIdx !== 0 || savedThemeIdx === null) savedThemeIdx = themeIdx;
     forcedBreed = 0;
+    forcedTheme = false;
     nightForced = true;
     applyTheme(0, true);
   };
@@ -1803,6 +1828,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     var idx = (savedThemeIdx === null) ? themeIdx : savedThemeIdx;
     savedThemeIdx = null;
     forcedBreed = null;
+    forcedTheme = false;
     nightForced = false;
     applyTheme(idx, true);
   };
@@ -1908,11 +1934,14 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     ctx.save();
     if (B.shortLeg) ctx.translate(0, 3);
 
-    /* 白っぽい猫の後ろの丸い台（輪郭を見やすくする） */
-    if (B.light) {
-      ctx.fillStyle = 'rgba(255,250,240,0.55)';
+    /* 白っぽい猫の後ろの丸い台（輪郭を見やすくする）。
+       夜は背景が暗くて白い猫はもともと見えるので描かない。
+       描くと灰色の大きな月に見えて、雲のようになるため。
+       昼は体に沿う楕円にして小さく・薄くする。 */
+    if (B.light && THEMES[themeIdx] !== 'night') {
+      ctx.fillStyle = 'rgba(255,250,240,0.32)';
       ctx.beginPath();
-      ctx.arc(37, 38, 34, 0, Math.PI * 2);
+      ctx.ellipse(37, 38, 24, 31, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1963,18 +1992,18 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.quadraticCurveTo(18, 66, 16 + tailTip, 57.5);
       ctx.stroke();
     } else if (B.fluffy) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 6;
       tailPath();
       ctx.stroke();
     }
 
-    /* 長毛：体のまわりの丸い毛束 */
+    /* 長毛：体の輪郭の上に小さな毛束（大きくすると雲に見えるため小さく） */
     if (B.fluffy) {
       var fluff = [
-        [27, 14, 5.5], [47, 14, 5.5], [25, 22, 6], [49, 22, 6],
-        [26, 31, 6.5], [48, 31, 6.5], [23, 42, 7], [51, 42, 7],
-        [22, 53, 7], [52, 53, 7], [25, 62, 6.5], [49, 62, 6.5],
-        [37, 63, 7]
+        [27, 14, 3.0], [47, 14, 3.0], [25, 22, 3.3], [49, 22, 3.3],
+        [26, 31, 3.6], [48, 31, 3.6], [23, 42, 3.8], [51, 42, 3.8],
+        [22, 53, 3.8], [52, 53, 3.8], [25, 62, 3.6], [49, 62, 3.6],
+        [37, 63, 3.8]
       ];
       for (i = 0; i < fluff.length; i++) {
         patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92, 0, base);
@@ -2072,7 +2101,8 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     /* 目 */
     var ey = 19.5, exs = [31.5, 42.5];
     var iris = B.eye;
-    var eyesClosed = blinkNow || pose === 'sleep' || pose === 'stretch';
+    var eyesClosed = blinkNow || pose === 'sleep' || pose === 'stretch' ||
+      pose === 'yawn' || pose === 'sunbathe';
     if (eyesClosed) {
       ctx.strokeStyle = dark ? 'rgba(235,240,255,0.9)'
                             : 'rgba(70,54,44,0.9)';
@@ -2092,10 +2122,10 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
         ctx.fill();
         ctx.fillStyle = '#241a14';
         ctx.beginPath();
-        ctx.arc(ex, ey, 2.0, 0, Math.PI * 2);
+        ctx.arc(ex + lookDx, ey + lookDy, 2.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ex - 1.1, ey - 1.3, 1.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + lookDx - 1.1, ey + lookDy - 1.3, 1.0, 0, Math.PI * 2); ctx.fill();
       }
     } else {
       for (i = 0; i < 2; i++) {
@@ -2110,10 +2140,10 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
         ctx.fill();
         ctx.fillStyle = '#101018';
         ctx.beginPath();
-        ctx.ellipse(ex, 19.6, 1.5, 2.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex + lookDx, 19.6 + lookDy, 1.5, 2.7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ex - 0.9, 17.8, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + lookDx - 0.9, 17.8 + lookDy, 0.9, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -2191,6 +2221,53 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.moveTo(57, 62);
       ctx.quadraticCurveTo(52, 60, 50, 57);
       ctx.stroke();
+    } else if (pose === 'scratch') {
+      /* 爪とぎ：前足を上げて、足の先にカリカリの線 */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(55, 62, 3.4, 2.6, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(110,92,80,0.7)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(58, 58); ctx.lineTo(61, 54);
+      ctx.moveTo(59, 60); ctx.lineTo(62, 57);
+      ctx.moveTo(57, 62); ctx.lineTo(60, 60);
+      ctx.stroke();
+    } else if (pose === 'yawn') {
+      /* あくび：口を大きく開ける（目は半分閉じる。目の描画で処理） */
+      ctx.fillStyle = '#7a3a4a';
+      ctx.beginPath();
+      ctx.ellipse(37, 28, 3.2, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d98a8a';
+      ctx.beginPath();
+      ctx.ellipse(37, 29, 1.8, 1.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'sunbathe') {
+      /* 日なたぼっこ：横になって目を細める＋太陽の光の線 */
+      ctx.strokeStyle = 'rgba(255,210,90,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(14, 8); ctx.lineTo(22, 14);
+      ctx.moveTo(20, 4); ctx.lineTo(26, 10);
+      ctx.stroke();
+    } else if (pose === 'pawup') {
+      /* お手：前足を1本上げる */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(55, 57, 3.6, 2.8, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.ellipse(55, 57, 1.6, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     /* 季節の小物 */
@@ -2208,10 +2285,105 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.beginPath(); ctx.ellipse(58, 58, 4, 2.4, 0.7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(58, 58); ctx.lineTo(62, 54); ctx.stroke();
-    } else { /* マフラー */
+    } else { /* マフラー：首に沿う曲がった帯＋結び目＋垂れ */
+      ctx.save();
+      catPath();
+      ctx.clip();
+      ctx.strokeStyle = '#d96a6a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(25, 30);
+      ctx.quadraticCurveTo(37, 35, 49, 30);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(27, 29);
+      ctx.quadraticCurveTo(37, 33.5, 47, 29);
+      ctx.stroke();
+      ctx.restore();
+      patch(47.5, 33.5, 3, 2.6, 0.3, '#c95a5a');
+      ctx.strokeStyle = '#c95a5a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(47.5, 36);
+      ctx.quadraticCurveTo(49.5, 40, 47, 44);
+      ctx.stroke();
+    }
+
+    /* 一時的なイベントの描画（10秒放置で出るもの） */
+    if (eventKind === 'box') {
+      /* 段ボール箱：下半身をおおい、顔だけ出す */
+      ctx.fillStyle = '#c9a06a';
+      ctx.fillRect(18, 52, 38, 19);
+      ctx.strokeStyle = '#8a6a3e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(18, 52, 38, 19);
+      ctx.beginPath();
+      ctx.moveTo(18, 52); ctx.lineTo(37, 46); ctx.lineTo(56, 52);
+      ctx.stroke();
+    } else if (eventKind === 'butterfly') {
+      /* 蝶：羽2枚＋体（目は蝶の方を向く） */
+      ctx.fillStyle = '#f4b8e8';
+      ctx.beginPath(); ctx.ellipse(58, 12, 3.4, 2.2, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(63, 15, 3.4, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a4a5a';
+      ctx.beginPath(); ctx.ellipse(60, 14, 1, 2.4, 0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'fish') {
+      /* 魚をくわえる */
+      ctx.fillStyle = '#7fa8c9';
+      ctx.beginPath();
+      ctx.ellipse(37, 29, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(41, 29); ctx.lineTo(45, 27); ctx.lineTo(45, 31);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#241a14';
+      ctx.beginPath(); ctx.arc(34.5, 28.5, 0.7, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'read') {
+      /* 開いた本：白いページ2枚（目は下向き） */
+      ctx.fillStyle = '#fdfaf2';
+      ctx.beginPath();
+      ctx.moveTo(28, 66); ctx.lineTo(37, 63); ctx.lineTo(46, 66);
+      ctx.lineTo(46, 70); ctx.lineTo(37, 67.5); ctx.lineTo(28, 70);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,92,80,0.6)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(37, 63); ctx.lineTo(37, 67.5); ctx.stroke();
+    } else if (eventKind === 'snow') {
+      /* 雪の帽子：頭の上に白い雪 */
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(37, 5, 11, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(30, 7, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(44, 7, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'paw') {
+      /* 肉球スタンプ */
+      ctx.fillStyle = 'rgba(240,140,160,0.9)';
+      ctx.beginPath(); ctx.ellipse(60, 58, 4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      var toes = [[56, 53], [60, 52], [64, 53], [66, 56]], ti;
+      for (ti = 0; ti < toes.length; ti++) {
+        ctx.beginPath(); ctx.arc(toes[ti][0], toes[ti][1], 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (eventKind === 'yarnroll') {
+      /* 転がる毛糸の玉 */
       ctx.fillStyle = '#d96a6a';
-      ctx.fillRect(24, 30, 26, 5);
-      patch(48, 33, 3.5, 3, 0.3, '#c95a5a');
+      ctx.beginPath(); ctx.arc(yarnX, 66, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,90,120,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(yarnX, 66, 3, 0.5, 2.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(yarnX, 66, 3, 3.4, 5.5); ctx.stroke();
+      if (yarnX > 52) { /* 玉が右端に来たら前足でつつく */
+        ctx.fillStyle = base;
+        ctx.beginPath();
+        ctx.ellipse(55, 62, 3.2, 2.4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -2255,10 +2427,15 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     msgTimer = setTimeout(function () {
       msg.className = '';
       msgTimer = null;
-      /* ロゴの夜でなければ、時計どおりの猫に戻る */
+      /* ロゴの夜でなければ、時計どおりの猫とテーマに戻る */
       if (!nightForced && forcedBreed !== null) {
         forcedBreed = null;
-        drawCat();
+        if (forcedTheme) {
+          forcedTheme = false;
+          applyTheme(clockThemeIdx(), true);
+        } else {
+          drawCat();
+        }
       }
     }, 4000);
 
@@ -2278,6 +2455,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     var switched = false;
     if (msgTimer && msg.className === 'show') {
       nightForced = false;
+      forcedTheme = true;
       applyTheme(themeIdx + 1);
       forcedBreed = (currentBreed() + 1) % BREEDS.length;
       drawCat();
@@ -2286,6 +2464,8 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     var text = pickLine(new Date());
     if (switched) text += '（' + BREEDS[currentBreed()].name + '）';
     showBubble(text);
+    /* 肉球スタンプ：タップした時に2秒だけ出す */
+    setEvent('paw', 2000);
   }
   if (cv.addEventListener) cv.addEventListener('click', onTap, false);
 
@@ -2337,13 +2517,16 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }, 3500 + Math.random() * 4000);
   }
 
-  /* ポーズ：たまに寝る・伸びる・毛づくろい・毛糸遊びに変わる */
+  /* ポーズ：たまに寝る・伸びる・毛づくろい・毛糸遊び・爪とぎ・あくび・
+     日なたぼっこ・お手に変わる */
   function poseLoop() {
     if (reduce) return;
     setTimeout(function () {
+      clearEvent();
       pose = (Math.random() < 0.6) ? 'normal'
         : POSES[(Math.random() * POSES.length) | 0];
       drawCat();
+      if (pose === 'yawn' && !msgTimer && Math.random() < 0.3) showBubble('ふぁ〜');
       poseLoop();
     }, 35000 + Math.random() * 30000);
   }
@@ -2368,24 +2551,150 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }, 240000 + Math.random() * 240000);
   }
 
-  /* 5分ごとの自動更新（5分の区切りに合わせる）。0分の時は時報を優先。 */
+  /* 一時的なイベント（10秒放置で出るもの） */
+  function setEvent(kind, ms) {
+    if (yarnTimer) { clearInterval(yarnTimer); yarnTimer = null; }
+    eventKind = kind;
+    lookDx = 0; lookDy = 0;
+    if (kind === 'butterfly') { lookDx = 1.2; lookDy = -0.5; }
+    else if (kind === 'read') { lookDy = 1; }
+    else if (kind === 'stars') { lookDy = -1; }
+    if (eventTimer) clearTimeout(eventTimer);
+    eventTimer = setTimeout(function () {
+      eventTimer = null;
+      clearEvent();
+    }, ms || 5000);
+    drawCat();
+  }
+  function clearEvent() {
+    eventKind = '';
+    lookDx = 0; lookDy = 0;
+    if (yarnTimer) { clearInterval(yarnTimer); yarnTimer = null; }
+    if (eventTimer) { clearTimeout(eventTimer); eventTimer = null; }
+    drawCat();
+  }
+  function purrShake() {
+    /* ゴロゴロ：吹き出しのあと、キャンバスを数回だけ小さく揺らす */
+    setTimeout(function () {
+      var n = 0;
+      var iv = setInterval(function () {
+        cv.style.transform = 'translateY(' + (n % 2 === 0 ? '-1px' : '1px') + ')';
+        n++;
+        if (n >= 6) { clearInterval(iv); cv.style.transform = ''; }
+      }, 120);
+    }, 250);
+  }
+  function idleEvent() {
+    var d = new Date();
+    var h = d.getHours();
+    var mo = d.getMonth() + 1;
+    var kinds = ['box', 'butterfly', 'fish', 'read', 'purr'];
+    if (h < 6 || h >= 18) kinds.push('stars'); /* 星を数える：夜限定 */
+    if (mo === 12 || mo === 1 || mo === 2) kinds.push('snow'); /* 雪：冬限定 */
+    var kind = kinds[(Math.random() * kinds.length) | 0];
+    if (kind === 'purr') {
+      showBubble('ゴロゴロ…');
+      purrShake();
+    } else if (kind === 'fish') {
+      setEvent('fish', 5000);
+      if (Math.random() < 0.5) showBubble('はい、あげる');
+    } else if (kind === 'stars') {
+      setEvent('stars', 5000);
+      showBubble('ひとつ、ふたつ…');
+    } else {
+      setEvent(kind, 5000);
+    }
+  }
+  function idlePose() {
+    clearEvent();
+    var p = POSES[(Math.random() * POSES.length) | 0];
+    if (p === pose) p = 'normal';
+    pose = p;
+    drawCat();
+    if (p === 'yawn' && Math.random() < 0.5) showBubble('ふぁ〜');
+  }
+  function startYarnRoll() {
+    /* 毛糸の玉をころがす：玉が左右に転がり、猫が目で追う */
+    if (eventKind === 'yarnroll') return;
+    setEvent('yarnroll', 6000);
+    var x = 20, dir = 1, steps = 0;
+    yarnX = x;
+    lookDx = -1; lookDy = 0;
+    if (yarnTimer) clearInterval(yarnTimer);
+    yarnTimer = setInterval(function () {
+      x += dir * 4;
+      if (x > 58) { x = 58; dir = -1; }
+      if (x < 14) { x = 14; dir = 1; }
+      yarnX = x;
+      lookDx = dir * 1.2;
+      steps++;
+      drawCat();
+      if (steps >= 14) {
+        clearInterval(yarnTimer); yarnTimer = null;
+      }
+    }, 250);
+  }
+  /* 10秒ほっとくとランダムで何かが出る */
+  var lastAct = new Date().getTime();
+  var lastIdleKind = '';
+  function noteAct() { lastAct = new Date().getTime(); }
+  if (document.addEventListener) {
+    document.addEventListener('pointerdown', noteAct, false);
+    document.addEventListener('touchstart', noteAct, false);
+    document.addEventListener('keydown', noteAct, false);
+    document.addEventListener('click', noteAct, false);
+  }
+  function idleCheck() {
+    var now = new Date().getTime();
+    if (now - lastAct < 10000) return;
+    if (msgTimer || crossing || document.hidden || reduce) return;
+    var avail = ['walk', 'pose', 'event', 'yarnroll'];
+    var kind = avail[(Math.random() * avail.length) | 0];
+    var guard = 0;
+    while (kind === lastIdleKind && guard < 5) {
+      kind = avail[(Math.random() * avail.length) | 0];
+      guard++;
+    }
+    lastIdleKind = kind;
+    lastAct = now; /* 起こしたら放置タイマーをリセット */
+    if (kind === 'walk') {
+      crossCat();
+    } else if (kind === 'pose') {
+      idlePose();
+    } else if (kind === 'yarnroll') {
+      startYarnRoll();
+    } else {
+      idleEvent();
+    }
+  }
+  setInterval(idleCheck, 1000);
+
+  /* 1分ごとの時刻のお知らせ（分の区切りに合わせ、間隔は60秒で1つだけ）。
+     0分は「ちょうど○時。」の時報、5の倍数の分はランダムな文言、
+     それ以外の分は「○時○分だよ」。タップ表示中は自動表示を出さない。 */
+  function minuteLine(d) {
+    return d.getHours() + '時' + d.getMinutes() + '分だよ';
+  }
   function autoTick() {
     var d = new Date();
     drawCat(); /* 品種が変わる時刻（0分・30分）に猫を描き直す */
-    if (d.getMinutes() === 0) {
+    if (msgTimer) return; /* タップ表示中は自動表示を出さない */
+    var m = d.getMinutes();
+    if (m === 0) {
       showBubble(chimeLine(d));
-    } else {
+    } else if (m % 5 === 0) {
       showBubble(pickLine(d));
+    } else {
+      showBubble(minuteLine(d));
     }
   }
   function scheduleAuto() {
     var now = new Date();
-    var wait = (5 - (now.getMinutes() % 5)) * 60000 -
-      now.getSeconds() * 1000 - now.getMilliseconds();
-    if (wait <= 0) wait += 300000;
+    var wait = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    if (wait <= 0) wait += 60000;
     setTimeout(function () {
       autoTick();
-      setInterval(autoTick, 300000);
+      setInterval(autoTick, 60000);
     }, wait);
   }
 
@@ -2409,10 +2718,19 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   window.__owlBreedFor = breedForTime;
   window.__owlAutoTick = autoTick;
   window.__owlPickLine = pickLine;
+  window.__owlIdleCheck = idleCheck;
+  window.__owlSetEvent = setEvent;
+  window.__owlIdlePose = idlePose;
+  window.__owlIdleEvent = idleEvent;
+  window.__owlStartYarn = startYarnRoll;
+  window.__owlSetPose = function (p) { pose = p; drawCat(); };
+  window.__owlSetBreed = function (b) { forcedBreed = b; drawCat(); };
+  window.__owlApplyTheme = applyTheme;
+  window.__owlSetLastAct = function (t) { lastAct = t; };
   window.__owlState = function () {
     return { breed: currentBreed(), forced: forcedBreed,
              night: nightForced, theme: THEMES[themeIdx], name: catName,
-             pose: pose, crossing: crossing };
+             pose: pose, crossing: crossing, event: eventKind };
   };
 })();
 </script>
