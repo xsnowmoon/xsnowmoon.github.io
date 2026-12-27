@@ -176,7 +176,7 @@ body.control-drag #radar{bottom:126px}
 </head>
 <body>
 <canvas id="cv"></canvas>
-<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261227.3.8</a>
+<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261227.3.9</a>
 <div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="barWrap"><div id="bar"></div></div><div id="goalText"></div><div id="subText"></div><div id="scoreText"></div><div id="totalText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div></div><canvas id="radar" width="472" height="472" aria-label="のこりの物のレーダー"></canvas><div id="navArrow">➤</div><div id="navLabel"></div>
 <div id="msg"></div>
 <div id="topBtns"><button id="saveBtn" aria-label="セーブ">💾 セーブ</button><button id="zukanBtn" aria-label="ずかん">📖 ずかん</button><button id="mapBtn2" aria-label="ステージ選択">🗺 ステージ</button><button id="soundBtn" aria-label="音のオンオフ">♪ ON</button><button id="pauseBtn" aria-label="一時停止">⏸ ポーズ</button><button id="titleBtn" aria-label="タイトルへ">⌂ タイトル</button></div>
@@ -209,11 +209,11 @@ body.control-drag #radar{bottom:126px}
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>設定で従来の引っ張る操作にも切り替えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261227.3.8</div>
+<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>設定で引っ張る操作にも切り替えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261227.3.9</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.8</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.9</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -226,11 +226,11 @@ body.control-drag #radar{bottom:126px}
 <div id="settingsPanel" class="overlay" style="display:none"><div class="panel">
 <h1 style="font-size:clamp(26px,6vw,44px)">⚙ せってい</h1>
 <div class="label">画質</div><div class="row small" id="qualityRow2"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<div class="label">操作</div><div class="row small" id="controlRow"><button data-control="pad">🎮 コントローラー式</button><button data-control="drag">🪄 従来式（引っ張る）</button></div>
+<div class="label">操作</div><div class="row small" id="controlRow"><button data-control="pad">🎮 コントローラー式</button><button data-control="drag">🪄 画面タップ式</button></div>
 <div class="setrow"><span>🎵 BGMの音量</span><input id="bgmVol" type="range" min="0" max="100" value="80"></div>
 <div class="setrow"><span>🔔 効果音の音量</span><input id="sfxVol" type="range" min="0" max="100" value="90"></div>
 <div class="setrow"><span>🔤 文字の大きさ</span><input id="textSize" type="range" min="85" max="130" value="100"></div>
-<div class="setrow"><span>🪄 従来式の引っ張る感度</span><input id="sens" type="range" min="60" max="150" value="100"></div>
+<div class="setrow"><span>🪄 引っ張る感度</span><input id="sens" type="range" min="60" max="150" value="100"></div>
 <div class="row small"><button id="vibBtn">📳 振動 ON</button><button id="handBtn">✋ 左利き用 OFF</button></div>
 <div class="row"><button id="settingsClose">とじる</button></div></div></div>
 <div id="mapPanel" class="overlay" style="display:none"><div class="panel">
@@ -7291,7 +7291,7 @@ const STORY=[
  ['👑','神様','おそうじのおねがい','地球の ごみ掃除を たのむぞ。\n雪だるまを作るように、くっつけて まるめるのじゃ。'],
  ['🧚','妖精のポン','おまかせあれ！','おまかせあれ！\nまずは 小さな小さな原子核から……ころころ～！'],
  ['🎮','あそびかた','コントローラー式','左下のスティックで転がすよ。\nAはダッシュ、Bはジャンプ。\nX・YとL・Rで視点、SELECTでカメラ、STARTでポーズだよ。'],
- ['🪄','あそびかた','従来式にも切り替え','設定で「従来式（引っ張る）」にも切り替えられるよ。\n引っ張ると魔法の杖が出て、その方向へ転がるよ。'],
+ ['🪄','あそびかた','画面タップ式にも切り替え','設定で「画面タップ式」にも切り替えられるよ。\n引っ張ると魔法の杖が出て、その方向へ転がるよ。'],
  ['🟢','あそびかた','くっつく物・くっつかない物','緑の輪の物は、今くっつけられます。\n赤い輪の物は、まだ大きいよ。\n名前の札も出るので、勉強にもなるよ。'],
  ['🎯','あそびかた','ステージの目標','各ステージの種類を全部集めて、\nのこりを0こにするとクリア！\n左下のマップと矢印が、残りの物を教えてくれるよ。'],
  ['🏆','あそびかた','総合成績','画面の上に、くっつけた種類と、くっつけた数ぜんぶが出るよ。\n一度くっつけた物もまた出てきて、再度くっつけられるよ。\n種類を全部集めても、同じ物を何回くっつけたかで総数は人によって変わるよ。'],
@@ -7516,7 +7516,7 @@ $('storyPanel').addEventListener('click',e=>{if(e.target.closest('button'))retur
 document.querySelectorAll('#controlRow button').forEach(b=>b.onclick=()=>{initAudio();sfx('button');
   settings.control=b.dataset.control;stickVec={x:0,y:0};dragVec={x:0,y:0};dashTouch=false;
   const knob=$('padKnob');if(knob)knob.style.transform='';
-  applySettings();showMsg(settings.control==='pad'?'🎮 コントローラー式にしました':'🪄 従来式（引っ張る）にしました',2)});
+  applySettings();showMsg(settings.control==='pad'?'🎮 コントローラー式にしました':'🪄 画面タップ式にしました',2)});
 /* コントローラー式: スティックとABXY・L/R・SELECT/START */
 (()=>{const stick=$('padStick'),knob=$('padKnob');let stickId=null;
   const moveStick=e=>{const r=stick.getBoundingClientRect();
