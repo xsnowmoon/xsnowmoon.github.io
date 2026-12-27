@@ -51,9 +51,10 @@
     })(window, document, "clarity", "script", "zkh17rff6d");
 </script>
 <script>
-/* 時間帯テーマ：18-6時=夜(現行) / 6-10時=朝グリーン・三毛猫 /
-   10-14時=昼ブルー・アメリカンショートヘア /
-   14-16時=午後イエロー・トラ猫 / 16-18時=夕方ピンク・ペルシャ。
+/* 時間帯テーマ：18-6時=夜(現行) / 6-10時=朝グリーン /
+   10-14時=昼ブルー / 14-16時=午後イエロー / 16-18時=夕方ピンク。
+   背景はこの5段階のまま。猫は夜が黒猫、昼6:00〜17:30は
+   30分ごとに24種類に変わる（猫の即時関数を参照）。
    保存はしないので、更新・再読み込みで時間帯のデフォルトに戻る。 */
 (function () {
   var h = new Date().getHours();
@@ -695,7 +696,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261226.3.29</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261227.3.30</p>
 </div>
 
 </div>
@@ -1495,6 +1496,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
   var OWL_W = 76, OWL_H = 76;
 
+  /* ---------- 時間帯ごとのセリフ（今までどおり） ---------- */
   var POOLS = [
     { h: [0, 1, 2, 3, 4], lines: [
       'ふわぁ…ねむい…', '夜更かしさんだね', '月がまぶしい…',
@@ -1526,35 +1528,257 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     '時報がわりに、にゃん。', '新しい1時間のはじまりだね。',
     'カッコーじゃなくて、黒猫だよ。'];
 
+  /* ---------- ちょっとした占い（誰にでも当てはまりそうな、やさしい言い方） ---------- */
+  var FORTUNE = [
+    '今日は、いいことがありそうな予感がするよ',
+    'ふと思いついたことは、メモしておくといいよ',
+    '誰かに「ありがとう」って言うと、いいことが返ってくるよ',
+    '今日は、ゆっくり深呼吸すると落ち着くよ',
+    '小さな親切が、めぐりめぐって返ってくるよ',
+    '今日は、好きなものを食べると元気が出るよ',
+    'ちょっとだけ早めに動くと、気持ちに余裕ができるよ',
+    '今日は、水分をしっかりとるといいよ',
+    '笑顔でいると、いいことが寄ってくるよ',
+    '今日は、やりかけのことをひとつ片づけるといいよ',
+    '新しいことをひとつ試してみると、気分が変わるよ',
+    '今日は、空を見上げると気持ちが軽くなるよ',
+    '誰かと話すと、思わぬヒントがもらえるよ',
+    '今日は、好きな音楽を聴くと心がほぐれるよ',
+    '小さな「できた」が、今日の自信になるよ',
+    '今日は、歩くときに景色を楽しむといいよ',
+    'やさしい言葉をかけると、自分もやさしくなれるよ',
+    '今日は、のんびりする時間も大切だよ',
+    '気になっていたことを調べると、すっきりするよ',
+    '今日は、温かいものを飲むとほっとするよ',
+    '小さな幸せに気づくと、一日が明るくなるよ',
+    '今日は、片づけをすると頭もすっきりするよ',
+    '好きなことをする時間を作ると、元気がわいてくるよ',
+    '今日は、誰かのいいところを見つけると楽しいよ'];
+
+  /* 今日のラッキーカラー（パステル系） */
+  var LUCKY_COLORS = [
+    '桜色', '空色', '若草色', 'レモン色', '藤色', '桃色',
+    '水色', 'ミント色', 'クリーム色', '薄紫色', '珊瑚色', 'ひまわり色'];
+
+  /* 今日は何の日（月-日 → 記念日） */
+  var ANNIVERSARY = {
+    '1-1': '元日', '2-3': '節分', '2-14': 'バレンタインデー',
+    '3-3': 'ひなまつり', '3-14': 'ホワイトデー',
+    '4-1': 'エイプリルフール', '5-5': 'こどもの日', '7-7': '七夕',
+    '8-15': 'お盆', '9-9': '重陽の節句', '10-31': 'ハロウィン',
+    '11-3': '文化の日', '11-15': '七五三',
+    '12-24': 'クリスマス・イヴ', '12-25': 'クリスマス',
+    '12-31': '大みそか' };
+
+  /* 星座占い（日替わりで1つ） */
+  var ZODIAC = [
+    { name: 'おひつじ座', line: '勢いのまま進むと、いい流れになるよ。' },
+    { name: 'おうし座', line: 'ゆっくり進むのが、今日はちょうどいいよ。' },
+    { name: 'ふたご座', line: '誰かと話すと、楽しい発見があるよ。' },
+    { name: 'かに座', line: 'やさしい気持ちが、周りにも伝わるよ。' },
+    { name: 'しし座', line: '自信をもって動くと、うまくいくよ。' },
+    { name: 'おとめ座', line: '細かいところに気づくと、いいことがあるよ。' },
+    { name: 'てんびん座', line: 'バランスを大切にすると、穏やかな一日になるよ。' },
+    { name: 'さそり座', line: '集中すると、思ったより進むよ。' },
+    { name: 'いて座', line: '少し遠くを見ると、ヒントが見つかるよ。' },
+    { name: 'やぎ座', line: 'こつこつ進むと、ちゃんと形になるよ。' },
+    { name: 'みずがめ座', line: '新しい考えが、いいきっかけになるよ。' },
+    { name: 'うお座', line: '感覚を信じると、やさしい一日になるよ。' }];
+
+  /* 猫の日記（日付で1行選ぶ） */
+  var DIARY = [
+    '今日は日なたで3時間寝た',
+    '今日は毛糸玉を追いかけて、部屋を3周した',
+    '今日はごはんを残さず食べた',
+    '今日は窓の外の鳥をずっと見ていた',
+    '今日はお気に入りの箱で丸くなった',
+    '今日は日なたと日かげを行ったり来たりした',
+    '今日は毛づくろいをがんばった',
+    '今日は高いところから工房を見下ろした',
+    '今日は誰かの足にすりすりした',
+    '今日は雨の音を聞きながら昼寝した',
+    '今日は新しいおもちゃで遊んだ',
+    '今日はごはんの前で待っていた',
+    '今日は日なたでおなかを出して寝た',
+    '今日は小さな虫を追いかけた',
+    '今日はみんなの様子を見回りした',
+    '今日はお気に入りの場所で丸くなった',
+    '今日は朝から元気に走り回った',
+    '今日は窓辺でひなたぼっこした',
+    '今日はごはんを食べたあと、すぐに寝た',
+    '今日は誰かの膝の上で丸くなった',
+    '今日は毛玉ケアをがんばった',
+    '今日は夕方の月を眺めた',
+    '今日は新しい匂いをかぎつけた',
+    '今日は段ボールの箱に入ってみた',
+    '今日は日なたで伸びをした',
+    '今日は静かな工房をパトロールした',
+    '今日はごはんのあと、満足して寝た',
+    '今日は小さな音に耳をすませた',
+    '今日は誰かの帰りを待っていた',
+    '今日は月明かりの下で散歩した',
+    '今日は一日、のんびり過ごした'];
+
+  /* ---------- 猫の名前（長押しで付けて、ブラウザに保存） ---------- */
+  var CAT_NAME_KEY = 'snowmoon-cat-name';
+  var catName = '';
+  try { catName = window.localStorage.getItem(CAT_NAME_KEY) || ''; } catch (e) { catName = ''; }
+  function saveCatName(n) {
+    try { window.localStorage.setItem(CAT_NAME_KEY, n); } catch (e) {}
+  }
+
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
-  function greeting(d) {
-    var h = d.getHours(), m = d.getMinutes(), i, lines;
-    if (Math.random() < 1 / 12) {
-      return RARE[(Math.random() * RARE.length) | 0];
-    }
-    if (m === 0) {
-      return 'ちょうど' + h + '時。' + ONHOUR[h % ONHOUR.length];
-    }
-    for (i = 0; i < POOLS.length; i++) {
-      if (POOLS[i].h.indexOf(h) >= 0) {
-        lines = POOLS[i].lines;
+  /* ---------- 品種テーブル ---------- */
+  /* pattern: none=一色 / patches=斑 / stripes=縞 / points=ポイント /
+     cap=頭の帽子 / spots=ブチ / rosettes=ヒョウ柄 / mottled=まだら /
+     ticking=ティッキング / curly=巻き毛。
+     mark: 柄の色（patches・mottled は2色）。
+     ear: fold=折れ耳 / tuft=耳の房。fluffy=長毛。bigEye=丸くて大きな目。
+     light: 白っぽい毛色（後ろに丸い台を描く）。dark: 黒猫。 */
+  var BREEDS = [
+    { name: '黒猫', base: '#050a24', pattern: 'none', eye: '#b8e62e', dark: true },
+    { name: '三毛猫', base: '#fffaf2', pattern: 'patches', mark: ['#e8a06a', '#5a5550'], eye: '#d99a2b', light: true },
+    { name: '茶トラ', base: '#f2b879', pattern: 'stripes', mark: '#c98a4b', eye: '#8a6d1f' },
+    { name: '白猫', base: '#ffffff', pattern: 'none', eye: '#7fa8c9', light: true },
+    { name: 'ハチワレ', base: '#fdfdf8', pattern: 'cap', mark: '#3a3632', eye: '#8a6d1f', light: true },
+    { name: 'アメリカンショートヘア', base: '#c9cfd8', pattern: 'stripes', mark: '#7d8794', eye: '#6fae5a' },
+    { name: 'ロシアンブルー', base: '#aebfd0', pattern: 'none', eye: '#5a8a5a' },
+    { name: 'スコティッシュフォールド', base: '#b9bec8', pattern: 'none', eye: '#c9a24a', ear: 'fold' },
+    { name: 'シャム', base: '#f6ead6', pattern: 'points', mark: '#b99a7a', eye: '#7fa8c9', light: true },
+    { name: 'ペルシャ', base: '#f6ead2', pattern: 'none', eye: '#c47b2d', fluffy: true, bigEye: true, light: true },
+    { name: 'ラグドール', base: '#f3e9dc', pattern: 'points', mark: '#a8a0a8', eye: '#7fa8c9', fluffy: true, light: true },
+    { name: 'キジトラ', base: '#c99a68', pattern: 'stripes', mark: '#8a5a2e', eye: '#8a6d1f' },
+    { name: 'サバトラ', base: '#b9c0c8', pattern: 'stripes', mark: '#6d7684', eye: '#6fae5a', thin: true },
+    { name: 'サビ猫', base: '#e8b48a', pattern: 'mottled', mark: ['#c98a5a', '#6b5a50'], eye: '#8a6d1f' },
+    { name: 'ブチ猫', base: '#fdfaf2', pattern: 'spots', mark: '#4a4642', eye: '#d99a2b', light: true },
+    { name: 'ブリティッシュショートヘア', base: '#a9b6c6', pattern: 'none', eye: '#c9a24a', cheek: true },
+    { name: 'ベンガル', base: '#e8c98a', pattern: 'rosettes', mark: '#b98a3d', eye: '#6fae5a' },
+    { name: 'メインクーン', base: '#c9a37e', pattern: 'stripes', mark: '#9a6a3e', eye: '#6fae5a', fluffy: true, ear: 'tuft' },
+    { name: 'アビシニアン', base: '#d8a06a', pattern: 'ticking', mark: '#b97a45', eye: '#6fae5a' },
+    { name: 'ヒマラヤン', base: '#f6f2ea', pattern: 'points', mark: '#9ab0d0', eye: '#7fa8c9', fluffy: true, light: true },
+    { name: 'トンキニーズ', base: '#d8c8b8', pattern: 'points', mark: '#a89888', eye: '#7fa8c9' },
+    { name: 'マンチカン', base: '#f2c893', pattern: 'patches', mark: ['#fdf6ea', '#f2c893'], eye: '#8a6d1f', shortLeg: true },
+    { name: 'ノルウェージャンフォレストキャット', base: '#e8e8ea', pattern: 'none', eye: '#6fae5a', fluffy: true, light: true },
+    { name: 'コーニッシュレックス', base: '#b8b0a8', pattern: 'curly', mark: '#8a8078', eye: '#c9a24a' },
+    { name: 'スフィンクス', base: '#f2c9b8', pattern: 'none', eye: '#7fa8c9', hairless: true }];
 
-        return lines[(Math.floor(m / 10) + h) % lines.length];
-      }
+  /* 時刻から品種を決める。夜18:00〜6:00は黒猫、昼6:00〜17:30は30分ごと。 */
+  function breedForTime(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    if (h >= 18 || h < 6) return 0;
+    return 1 + (h - 6) * 2 + (m >= 30 ? 1 : 0);
+  }
+
+  var forcedBreed = null; /* タップやロゴで強制した品種。null なら時計どおり */
+  var nightForced = false; /* ロゴで夜（黒猫）にしている間は true */
+  function currentBreed() {
+    if (forcedBreed !== null) return forcedBreed;
+    return breedForTime(new Date());
+  }
+
+  /* ---------- 文言の山札（シャッフルして順に引く） ---------- */
+  function shuffle(a) {
+    var i, j, t;
+    for (i = a.length - 1; i > 0; i--) {
+      j = (Math.random() * (i + 1)) | 0;
+      t = a[i]; a[i] = a[j]; a[j] = t;
     }
-    return 'にゃん';
+    return a;
+  }
+  var deck = [];
+  var lastLine = '';
+  function deckLines(d) {
+    var h = d.getHours(), i, lines = [];
+    for (i = 0; i < POOLS.length; i++) {
+      if (POOLS[i].h.indexOf(h) >= 0) lines = lines.concat(POOLS[i].lines);
+    }
+    return lines.concat(RARE, FORTUNE);
+  }
+  function drawDeckLine(d) {
+    if (deck.length === 0) {
+      deck = shuffle(deckLines(d).slice());
+      /* シャッフル直後の1枚目が、前の山札の最後と同じにならないようにする */
+      if (deck[0] === lastLine && deck.length > 1) deck.push(deck.shift());
+    }
+    lastLine = deck.shift();
+    return lastLine;
+  }
+
+  /* ---------- 特別な文言 ---------- */
+  function anniversaryToday(d) {
+    var k = (d.getMonth() + 1) + '-' + d.getDate();
+    return ANNIVERSARY[k] || null;
+  }
+  function zodiacToday(d) {
+    var start = new Date(d.getFullYear(), 0, 0);
+    var doy = Math.floor((d - start) / 86400000);
+    return ZODIAC[doy % ZODIAC.length];
+  }
+  function presentLine() {
+    var items = document.querySelectorAll('a.item, div.item'), b, name;
+    if (!items || items.length === 0) return null;
+    var el = items[(Math.random() * items.length) | 0];
+    b = el.querySelector ? el.querySelector('b') : null;
+    name = b ? b.textContent : '';
+    name = name.replace(/^\s+|\s+$/g, '');
+    if (!name) return null;
+    return '今日のおすすめは「' + name + '」だよ。';
+  }
+  function songLine(d) {
+    var h = d.getHours();
+    if (h >= 6 && h < 12) return '朝は、さわやかな曲が合うよ。音響職人で聴いてみて。';
+    if (h >= 12 && h < 18) return '昼は、元気が出る曲が合うよ。音響職人で聴いてみて。';
+    return '夜は、ゆったりした曲が合うよ。音響職人で聴いてみて。';
+  }
+  function pickLineOnce(d) {
+    var r = Math.random(), ann, p, z, line;
+    ann = anniversaryToday(d);
+    if (ann && r < 0.45) return '今日は' + ann + 'だよ。';
+    if (r < 0.55) {
+      p = presentLine();
+      if (p) return p;
+    }
+    if (r < 0.63) return '今日のラッキーカラーは' +
+      LUCKY_COLORS[(Math.random() * LUCKY_COLORS.length) | 0] + 'だよ。';
+    if (r < 0.70) return songLine(d);
+    if (r < 0.77) return '今日の日記：' + DIARY[(d.getDate() - 1) % DIARY.length];
+    if (r < 0.84) {
+      z = zodiacToday(d);
+      return '今日の' + z.name + 'は、いい日だよ。' + z.line;
+    }
+    line = drawDeckLine(d);
+    if (catName && Math.random() < 0.2) line += '（' + catName + '）';
+    return line;
+  }
+  /* 同じ文言が連続しないようにする（特別な文言も含めて） */
+  var lastShown = '';
+  function pickLine(d) {
+    var line, tries = 0;
+    do {
+      line = pickLineOnce(d);
+      tries++;
+    } while (line === lastShown && tries < 5);
+    lastShown = line;
+    return line;
+  }
+  function chimeLine(d) {
+    var h = d.getHours();
+    return 'ちょうど' + h + '時。' + ONHOUR[h % ONHOUR.length];
   }
 
   var blinkNow = false;
   var tailTip = 0;
+  var pose = 'normal'; /* normal / sleep / stretch / groom / yarn */
+  var POSES = ['sleep', 'stretch', 'groom', 'yarn'];
+  var crossing = false; /* 横切りの最中は place() しない */
 
-  /* 時間帯テーマと猫：夜=黒猫 / 朝=三毛猫 / 昼=アメリカンショートヘア /
-     午後=トラ猫 / 夕方=ペルシャ。
-     メッセージ表示中に猫をもう一度タップすると、この順番で強制切り替え。
-     保存しないので更新・再読み込みで時間帯のデフォルトに戻る。 */
+  /* 時間帯テーマと背景：夜=黒猫 / 朝・昼・午後・夕方で背景が変わる。
+     背景は今までどおり5段階のまま。猫だけが時刻で24種類に変わる。
+     メッセージ表示中に猫をもう一度タップすると、テーマと猫を順番に
+     強制切り替えする。保存しないので更新・再読み込みで時間帯の
+     デフォルトに戻る。 */
   var THEMES = ['night', 'morning', 'day', 'afternoon', 'evening'];
-  var CAT_NAMES = ['黒猫', '三毛猫', 'アメリカンショートヘア', 'トラ猫', 'ペルシャ'];
   var themeIdx = THEMES.indexOf(
     document.documentElement.getAttribute('data-home-theme'));
   if (themeIdx < 0) themeIdx = 0;
@@ -1567,15 +1791,19 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     if (!keepSaved) savedThemeIdx = null;
   }
   /* ロゴを押したら、どの時間帯・強制切り替え状態でも夜の星空にする。
-     猫の順番も夜を基準に戻る（次に猫で切り替えると朝になる）。 */
+     猫も黒猫になる。 */
   window.__homeThemeNight = function () {
     if (themeIdx !== 0 || savedThemeIdx === null) savedThemeIdx = themeIdx;
+    forcedBreed = 0;
+    nightForced = true;
     applyTheme(0, true);
   };
-  /* ロゴを押し続けたら、夜にする前のテーマに戻る */
+  /* ロゴを押し続けたら、夜にする前のテーマと時計どおりの猫に戻る */
   window.__homeThemeRestore = function () {
     var idx = (savedThemeIdx === null) ? themeIdx : savedThemeIdx;
     savedThemeIdx = null;
+    forcedBreed = null;
+    nightForced = false;
     applyTheme(idx, true);
   };
 
@@ -1615,15 +1843,78 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + 1.2, x2, y2);
     ctx.stroke();
   }
+  /* 汎用の柄（体の輪郭の中に描く） */
+  function drawStripes(col, w) {
+    stripe(32, 9, 31.5, 14, col, w * 0.8);
+    stripe(37, 8.5, 37, 13.5, col, w * 0.8);
+    stripe(42, 9, 42.5, 14, col, w * 0.8);
+    stripe(26.5, 19, 30, 20.5, col, w * 0.7);
+    stripe(47.5, 19, 44, 20.5, col, w * 0.7);
+    stripe(23.5, 40, 31, 42, col, w);
+    stripe(50.5, 40, 43, 42, col, w);
+    stripe(22.8, 49, 30.5, 51, col, w);
+    stripe(51.2, 49, 43.5, 51, col, w);
+    stripe(24, 58, 30, 59.5, col, w * 0.9);
+    stripe(50, 58, 44, 59.5, col, w * 0.9);
+  }
+  function drawPatches(c1, c2) {
+    patch(29, 10, 8, 7, -0.5, c1);
+    patch(46, 9, 7.5, 6.5, 0.5, c2);
+    patch(25, 44, 9, 13, 0.35, c2);
+    patch(50, 52, 9.5, 12, -0.3, c1);
+    patch(40, 36, 6, 5, 0.2, c1);
+  }
+  function drawSpots(col) {
+    patch(28, 12, 5, 4.5, -0.3, col);
+    patch(46, 14, 4.5, 4, 0.3, col);
+    patch(24, 42, 6, 8, 0.3, col);
+    patch(51, 46, 5.5, 7, -0.3, col);
+    patch(38, 58, 6, 5, 0, col);
+  }
+  function drawRosettes(col) {
+    var spots = [[28, 12], [46, 14], [24, 42], [51, 46], [38, 58], [37, 32]], k;
+    for (k = 0; k < spots.length; k++) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(spots[k][0], spots[k][1], 3.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  function drawDots(col) {
+    var dots = [[28, 12], [40, 10], [48, 18], [25, 26], [47, 28], [23, 42],
+                [51, 44], [30, 52], [45, 54], [37, 60], [33, 34], [44, 36]], k;
+    for (k = 0; k < dots.length; k++) {
+      patch(dots[k][0], dots[k][1], 1.3, 1.3, 0, col);
+    }
+  }
+  function drawWaves(col) {
+    stripe(26, 40, 34, 42, col, 1.4);
+    stripe(40, 40, 48, 42, col, 1.4);
+    stripe(25, 50, 33, 52, col, 1.4);
+    stripe(41, 50, 49, 52, col, 1.4);
+    stripe(30, 60, 38, 61, col, 1.4);
+  }
 
   function drawCat() {
     var i, ex;
-    var breed = themeIdx; /* 0黒猫 1三毛 2アメショ 3トラ猫 4ペルシャ */
-    var base = ['#050a24', '#fffaf2', '#c3cad4', '#eaa654', '#f4e7d6'][breed];
-    var outline = breed === 0 ? 'rgba(170,195,255,0.28)'
-                              : 'rgba(96,74,62,0.45)';
+    var B = BREEDS[currentBreed()];
+    var base = B.base;
+    var dark = !!B.dark;
+    var outline = dark ? 'rgba(170,195,255,0.28)'
+                       : 'rgba(96,74,62,0.45)';
     ctx.clearRect(0, 0, OWL_W, OWL_H);
     ctx.lineCap = 'round';
+    ctx.save();
+    if (B.shortLeg) ctx.translate(0, 3);
+
+    /* 白っぽい猫の後ろの丸い台（輪郭を見やすくする） */
+    if (B.light) {
+      ctx.fillStyle = 'rgba(255,250,240,0.55)';
+      ctx.beginPath();
+      ctx.arc(37, 38, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     /* しっぽ */
     function tailPath() {
@@ -1633,7 +1924,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.quadraticCurveTo(40, 71.5, 24, 67.5);
       ctx.quadraticCurveTo(15.5, 65, 16 + tailTip, 57.5);
     }
-    if (breed === 0) {
+    if (dark) {
       tailPath();
       ctx.strokeStyle = 'rgba(170,195,255,0.20)';
       ctx.lineWidth = 7.5;
@@ -1641,21 +1932,11 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }
     tailPath();
     ctx.strokeStyle = base;
-    ctx.lineWidth = breed === 4 ? 9.5 : 5.5;
+    ctx.lineWidth = B.fluffy ? 9.5 : 5.5;
     ctx.stroke();
-    if (breed === 1) { /* 三毛：しっぽに茶・黒の斑 */
-      ctx.strokeStyle = '#d98a3d'; ctx.lineWidth = 5.5;
-      ctx.beginPath();
-      ctx.moveTo(57.5, 66.5);
-      ctx.quadraticCurveTo(48, 70.5, 38, 69.5);
-      ctx.stroke();
-      ctx.strokeStyle = '#33302e';
-      ctx.beginPath();
-      ctx.moveTo(30, 68.5);
-      ctx.quadraticCurveTo(20, 66.5, 16 + tailTip, 57.5);
-      ctx.stroke();
-    } else if (breed === 2) { /* アメショ：しっぽの縞 */
-      ctx.strokeStyle = '#6d7684'; ctx.lineWidth = 5.5;
+    /* しっぽの柄 */
+    if (B.pattern === 'stripes') {
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5.5;
       ctx.beginPath();
       ctx.moveTo(52, 69.8);
       ctx.quadraticCurveTo(44, 71, 37, 70);
@@ -1664,24 +1945,31 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.moveTo(27, 68.3);
       ctx.quadraticCurveTo(19, 65.5, 16 + tailTip, 57.5);
       ctx.stroke();
-    } else if (breed === 3) { /* トラ猫：しっぽの濃い茶の縞 */
-      ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 5.5;
+    } else if (B.pattern === 'patches' || B.pattern === 'mottled') {
+      ctx.strokeStyle = B.mark[0]; ctx.lineWidth = 5.5;
       ctx.beginPath();
-      ctx.moveTo(55, 68.3);
-      ctx.quadraticCurveTo(47, 70.5, 39, 70);
+      ctx.moveTo(57.5, 66.5);
+      ctx.quadraticCurveTo(48, 70.5, 38, 69.5);
       ctx.stroke();
+      ctx.strokeStyle = B.mark[1] || B.mark[0];
       ctx.beginPath();
-      ctx.moveTo(28, 68.8);
+      ctx.moveTo(30, 68.5);
       ctx.quadraticCurveTo(20, 66.5, 16 + tailTip, 57.5);
       ctx.stroke();
-    } else if (breed === 4) { /* ペルシャ：ふさふさのしっぽ */
-      ctx.strokeStyle = '#e9d6bd'; ctx.lineWidth = 6;
+    } else if (B.pattern === 'points' || B.pattern === 'cap') {
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(24, 67.5);
+      ctx.quadraticCurveTo(18, 66, 16 + tailTip, 57.5);
+      ctx.stroke();
+    } else if (B.fluffy) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 6;
       tailPath();
       ctx.stroke();
     }
 
-    /* ペルシャ：体のまわりの長い毛（輪郭の外側に丸い毛束） */
-    if (breed === 4) {
+    /* 長毛：体のまわりの丸い毛束 */
+    if (B.fluffy) {
       var fluff = [
         [27, 14, 5.5], [47, 14, 5.5], [25, 22, 6], [49, 22, 6],
         [26, 31, 6.5], [48, 31, 6.5], [23, 42, 7], [51, 42, 7],
@@ -1689,8 +1977,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
         [37, 63, 7]
       ];
       for (i = 0; i < fluff.length; i++) {
-        patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92,
-              0, '#f4e7d6');
+        patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92, 0, base);
       }
     }
 
@@ -1700,53 +1987,33 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     ctx.fill();
 
     /* 模様（体の輪郭の中だけに描く） */
-    if (breed !== 0) {
+    if (!dark) {
       ctx.save();
       catPath();
       ctx.clip();
-      if (breed === 1) { /* 三毛猫：白地に茶・黒の斑 */
-        patch(29, 10, 8, 7, -0.5, '#d98a3d');
-        patch(46, 9, 7.5, 6.5, 0.5, '#33302e');
-        patch(25, 44, 9, 13, 0.35, '#33302e');
-        patch(50, 52, 9.5, 12, -0.3, '#d98a3d');
-        patch(40, 36, 6, 5, 0.2, '#d98a3d');
-        patch(37, 27.5, 7.5, 5, 0, '#fffaf2'); /* 口まわりは白 */
-        patch(37, 56, 8, 9, 0, '#fffaf2');     /* 胸・おなかは白 */
-      } else if (breed === 2) { /* アメリカンショートヘア：銀色に濃い縞 */
-        patch(37, 27.5, 7.5, 5, 0, '#eef1f5');
-        patch(37, 57, 8.5, 9, 0, '#e3e8ef');
-        var sc = 'rgba(84,94,110,0.85)';
-        stripe(32, 9, 31.5, 14, sc, 1.8);
-        stripe(37, 8.5, 37, 13.5, sc, 1.8);
-        stripe(42, 9, 42.5, 14, sc, 1.8);
-        stripe(26.5, 19, 30, 20.5, sc, 1.6);
-        stripe(47.5, 19, 44, 20.5, sc, 1.6);
-        stripe(23.5, 40, 31, 42, sc, 2.4);
-        stripe(50.5, 40, 43, 42, sc, 2.4);
-        stripe(22.8, 49, 30.5, 51, sc, 2.4);
-        stripe(51.2, 49, 43.5, 51, sc, 2.4);
-        stripe(24, 58, 30, 59.5, sc, 2.2);
-        stripe(50, 58, 44, 59.5, sc, 2.2);
-      } else if (breed === 3) { /* トラ猫（茶トラ）：茶色地に濃い縞 */
-        patch(37, 27.5, 7.5, 5, 0, '#fdf3e2');
-        patch(37, 57, 8.5, 9, 0, '#fbe8cd');
-        var tc = 'rgba(146,84,26,0.9)';
-        stripe(31, 9, 30.5, 14.5, tc, 2.0);
-        stripe(37, 8.5, 37, 14, tc, 2.0);
-        stripe(43, 9, 43.5, 14.5, tc, 2.0);
-        stripe(26.5, 18.5, 30.5, 20, tc, 1.8);
-        stripe(47.5, 18.5, 43.5, 20, tc, 1.8);
-        stripe(23.5, 39, 31.5, 41.5, tc, 2.8);
-        stripe(50.5, 39, 42.5, 41.5, tc, 2.8);
-        stripe(22.8, 48.5, 31, 50.5, tc, 2.8);
-        stripe(51.2, 48.5, 43, 50.5, tc, 2.8);
-        stripe(24, 58, 30.5, 59.5, tc, 2.5);
-        stripe(50, 58, 43.5, 59.5, tc, 2.5);
-      } else if (breed === 4) { /* ペルシャ：胸のたてがみと頬の毛 */
-        patch(37, 27, 8.5, 5.5, 0, '#fbf3e6');
-        patch(37, 44, 10, 14, 0, '#fbf3e6');
-        patch(28.5, 24, 5, 6, 0.4, '#ecdcc4');
-        patch(45.5, 24, 5, 6, -0.4, '#ecdcc4');
+      if (B.pattern === 'patches' || B.pattern === 'mottled') {
+        drawPatches(B.mark[0], B.mark[1] || B.mark[0]);
+      } else if (B.pattern === 'stripes') {
+        drawStripes(B.mark, B.thin ? 1.6 : 2.2);
+      } else if (B.pattern === 'points') {
+        patch(37, 8, 11, 6, 0, B.mark);
+        patch(37, 28, 7, 5, 0, B.mark);
+      } else if (B.pattern === 'cap') {
+        patch(37, 7, 12, 6.5, 0, B.mark);
+      } else if (B.pattern === 'spots') {
+        drawSpots(B.mark);
+      } else if (B.pattern === 'rosettes') {
+        drawRosettes(B.mark);
+      } else if (B.pattern === 'ticking') {
+        drawDots(B.mark);
+      } else if (B.pattern === 'curly') {
+        drawWaves(B.mark);
+      }
+      /* 口まわりと胸は白っぽく */
+      if (B.pattern === 'patches' || B.pattern === 'stripes' ||
+          B.pattern === 'mottled') {
+        patch(37, 27.5, 7.5, 5, 0, '#fdfaf2');
+        patch(37, 56, 8, 9, 0, '#fdfaf2');
       }
       ctx.restore();
       catPath();
@@ -1760,7 +2027,8 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }
 
     /* 耳の内側 */
-    ctx.fillStyle = breed === 4 ? '#e8b7a8' : '#f4a3c0';
+    var earCol = B.hairless ? '#e8a0a0' : (B.fluffy ? '#e8b7a8' : '#f4a3c0');
+    ctx.fillStyle = earCol;
     ctx.beginPath();
     ctx.moveTo(29.2, 5.1);
     ctx.lineTo(33.2, 9.1);
@@ -1771,17 +2039,43 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     ctx.lineTo(40.8, 9.1);
     ctx.closePath();
     ctx.fill();
-    if (breed === 4) { /* ペルシャ：耳は毛に埋もれて小さく見える */
-      patch(29.5, 10.5, 4.5, 3.5, -0.4, '#f4e7d6');
-      patch(44.5, 10.5, 4.5, 3.5, 0.4, '#f4e7d6');
+    if (B.hairless) { /* スフィンクス：耳は大きく見える */
+      ctx.fillStyle = earCol;
+      ctx.beginPath();
+      ctx.moveTo(28.5, 3.5);
+      ctx.lineTo(34, 9.5);
+      ctx.lineTo(27, 11.5);
+      ctx.closePath();
+      ctx.moveTo(45.5, 3.5);
+      ctx.lineTo(47, 11.5);
+      ctx.lineTo(40, 9.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (B.ear === 'fold') { /* 折れ耳：耳先を体色でおおって小さく見せる */
+      patch(30.5, 4.5, 4.5, 3, -0.3, base);
+      patch(43.5, 4.5, 4.5, 3, 0.3, base);
+    } else if (B.ear === 'tuft') { /* 耳の房 */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.moveTo(29.5, 3.5); ctx.lineTo(31.5, 0); ctx.lineTo(33.5, 3.5);
+      ctx.closePath();
+      ctx.moveTo(44.5, 3.5); ctx.lineTo(42.5, 0); ctx.lineTo(40.5, 3.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (B.fluffy) { /* 長毛：耳は毛に埋もれて小さく見える */
+      patch(29.5, 10.5, 4.5, 3.5, -0.4, base);
+      patch(44.5, 10.5, 4.5, 3.5, 0.4, base);
     }
 
     /* 目 */
     var ey = 19.5, exs = [31.5, 42.5];
-    var iris = ['#b8e62e', '#d99a2b', '#6fae5a', '#8a6d1f', '#c47b2d'][breed];
-    if (blinkNow) {
-      ctx.strokeStyle = breed === 0 ? 'rgba(235,240,255,0.9)'
-                                    : 'rgba(70,54,44,0.9)';
+    var iris = B.eye;
+    var eyesClosed = blinkNow || pose === 'sleep' || pose === 'stretch';
+    if (eyesClosed) {
+      ctx.strokeStyle = dark ? 'rgba(235,240,255,0.9)'
+                            : 'rgba(70,54,44,0.9)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (i = 0; i < 2; i++) {
@@ -1789,7 +2083,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
         ctx.quadraticCurveTo(exs[i], ey + 2, exs[i] + 3.4, ey - 0.4);
       }
       ctx.stroke();
-    } else if (breed === 4) { /* ペルシャ：丸くて大きな目 */
+    } else if (B.bigEye) { /* 丸くて大きな目 */
       for (i = 0; i < 2; i++) {
         ex = exs[i];
         ctx.fillStyle = iris;
@@ -1824,9 +2118,9 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }
 
     /* 鼻 */
-    ctx.fillStyle = breed === 4 ? '#d98a8a' : '#f4a3c0';
+    ctx.fillStyle = B.fluffy ? '#d98a8a' : '#f4a3c0';
     ctx.beginPath();
-    if (breed === 4) { /* ペルシャ：鼻は小さく高め */
+    if (B.bigEye) { /* 鼻は小さく高め */
       ctx.moveTo(35.8, 23.6);
       ctx.lineTo(38.2, 23.6);
       ctx.quadraticCurveTo(37, 25.4, 35.8, 23.6);
@@ -1838,8 +2132,14 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     ctx.closePath();
     ctx.fill();
 
-    /* ひげ（明るい毛色の猫だけ） */
-    if (breed !== 0) {
+    /* 丸顔のほお */
+    if (B.cheek) {
+      patch(28.5, 24, 5, 6, 0.4, 'rgba(255,255,255,0.30)');
+      patch(45.5, 24, 5, 6, -0.4, 'rgba(255,255,255,0.30)');
+    }
+
+    /* ひげ（明るい毛色の猫だけ。毛なし猫はなし） */
+    if (!dark && !B.hairless) {
       ctx.strokeStyle = 'rgba(110,92,80,0.65)';
       ctx.lineWidth = 0.7;
       ctx.beginPath();
@@ -1849,9 +2149,75 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.moveTo(41, 27); ctx.lineTo(48, 27.5);
       ctx.stroke();
     }
+
+    /* ポーズの小物 */
+    if (pose === 'sleep') {
+      ctx.fillStyle = dark ? 'rgba(235,240,255,0.85)' : 'rgba(70,54,44,0.85)';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('Z', 54, 12);
+      ctx.font = 'bold 7px sans-serif';
+      ctx.fillText('z', 59, 6);
+    } else if (pose === 'stretch') {
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(27, 66, 4, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(47, 66, 4, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'groom') {
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.ellipse(37, 28.5, 2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(29, 31, 3.4, 2.6, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'yarn') {
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.arc(61, 64, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190,90,120,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(61, 64, 3, 0.5, 2.6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(61, 64, 3, 3.4, 5.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(57, 62);
+      ctx.quadraticCurveTo(52, 60, 50, 57);
+      ctx.stroke();
+    }
+
+    /* 季節の小物 */
+    var mo = new Date().getMonth() + 1;
+    if (mo >= 3 && mo <= 5) { /* 桜の花びら */
+      ctx.fillStyle = '#f4b8c8';
+      ctx.beginPath(); ctx.ellipse(14, 12, 3, 2, 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(60, 20, 3, 2, -0.6, 0, Math.PI * 2); ctx.fill();
+    } else if (mo >= 6 && mo <= 8) { /* 麦わら帽子 */
+      ctx.fillStyle = '#e8d28a';
+      ctx.beginPath(); ctx.ellipse(37, 5, 13, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(37, 4, 7, 4, 0, Math.PI, 0); ctx.fill();
+    } else if (mo >= 9 && mo <= 11) { /* 落ち葉 */
+      ctx.fillStyle = '#d98a3d';
+      ctx.beginPath(); ctx.ellipse(58, 58, 4, 2.4, 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(58, 58); ctx.lineTo(62, 54); ctx.stroke();
+    } else { /* マフラー */
+      ctx.fillStyle = '#d96a6a';
+      ctx.fillRect(24, 30, 26, 5);
+      patch(48, 33, 3.5, 3, 0.3, '#c95a5a');
+    }
+    ctx.restore();
   }
 
   function place() {
+    if (crossing) return;
     var W = window.innerWidth || document.documentElement.clientWidth;
     var H = window.innerHeight || document.documentElement.clientHeight;
     var cx = W - 44;
@@ -1867,26 +2233,17 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   }
 
   window.__owlFollow = function () {
-    if (msgTimer) return;
+    if (msgTimer || crossing) return;
     place();
   };
 
   var msgTimer = null;
-  function onTap() {
+  function showBubble(text) {
     var d = new Date();
-    /* メッセージが表示されている間にもう一度タップしたら、
-       色合いと猫を順番に強制切り替えする */
-    var switched = false;
-    if (msgTimer && msg.className === 'show') {
-      applyTheme(themeIdx + 1);
-      switched = true;
-    }
-
     dateEl.textContent = d.getFullYear() + '/' +
       pad2(d.getMonth() + 1) + '/' + pad2(d.getDate());
     timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    helloEl.textContent = greeting(d) +
-      (switched ? '（' + CAT_NAMES[themeIdx] + '）' : '');
+    helloEl.textContent = text;
 
     var r = cv.getBoundingClientRect();
     var W = window.innerWidth || document.documentElement.clientWidth;
@@ -1898,6 +2255,11 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     msgTimer = setTimeout(function () {
       msg.className = '';
       msgTimer = null;
+      /* ロゴの夜でなければ、時計どおりの猫に戻る */
+      if (!nightForced && forcedBreed !== null) {
+        forcedBreed = null;
+        drawCat();
+      }
     }, 4000);
 
     cv.style.transform = 'translateY(-3px)';
@@ -1907,7 +2269,51 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       try { window.__shootStar(); } catch (e) {}
     }
   }
+
+  var suppressCatClick = false;
+  function onTap() {
+    if (suppressCatClick) { suppressCatClick = false; return; }
+    /* メッセージが表示されている間にもう一度タップしたら、
+       テーマと猫を順番に強制切り替えする */
+    var switched = false;
+    if (msgTimer && msg.className === 'show') {
+      nightForced = false;
+      applyTheme(themeIdx + 1);
+      forcedBreed = (currentBreed() + 1) % BREEDS.length;
+      drawCat();
+      switched = true;
+    }
+    var text = pickLine(new Date());
+    if (switched) text += '（' + BREEDS[currentBreed()].name + '）';
+    showBubble(text);
+  }
   if (cv.addEventListener) cv.addEventListener('click', onTap, false);
+
+  /* 猫の長押し（600ms）で名前を付ける */
+  var nameHoldTimer = null;
+  function cancelNameHold() {
+    if (nameHoldTimer) { clearTimeout(nameHoldTimer); nameHoldTimer = null; }
+  }
+  if (cv.addEventListener) {
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      cancelNameHold();
+      nameHoldTimer = setTimeout(function () {
+        var n = null;
+        nameHoldTimer = null;
+        suppressCatClick = true;
+        try { n = window.prompt('猫の名前を教えてね', catName || ''); } catch (err) { n = null; }
+        if (n !== null) {
+          n = n.replace(/^\s+|\s+$/g, '');
+          if (n) { catName = n; saveCatName(n); }
+        }
+      }, 600);
+    }, false);
+    cv.addEventListener('pointerup', cancelNameHold, false);
+    cv.addEventListener('pointercancel', cancelNameHold, false);
+    cv.addEventListener('pointerleave', cancelNameHold, false);
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); }, false);
+  }
 
   var reduce = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1931,10 +2337,65 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }, 3500 + Math.random() * 4000);
   }
 
+  /* ポーズ：たまに寝る・伸びる・毛づくろい・毛糸遊びに変わる */
+  function poseLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      pose = (Math.random() < 0.6) ? 'normal'
+        : POSES[(Math.random() * POSES.length) | 0];
+      drawCat();
+      poseLoop();
+    }, 35000 + Math.random() * 30000);
+  }
+
+  /* 横切る猫：たまに画面の下を左へ歩いて通り過ぎる */
+  function crossCat() {
+    if (reduce || crossing || document.hidden) return;
+    crossing = true;
+    cv.style.transition = 'left 14s linear';
+    cv.style.left = '-100px';
+    setTimeout(function () {
+      cv.style.transition = '';
+      crossing = false;
+      place();
+    }, 14500);
+  }
+  function crossLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      if (Math.random() < 0.7) crossCat();
+      crossLoop();
+    }, 240000 + Math.random() * 240000);
+  }
+
+  /* 5分ごとの自動更新（5分の区切りに合わせる）。0分の時は時報を優先。 */
+  function autoTick() {
+    var d = new Date();
+    drawCat(); /* 品種が変わる時刻（0分・30分）に猫を描き直す */
+    if (d.getMinutes() === 0) {
+      showBubble(chimeLine(d));
+    } else {
+      showBubble(pickLine(d));
+    }
+  }
+  function scheduleAuto() {
+    var now = new Date();
+    var wait = (5 - (now.getMinutes() % 5)) * 60000 -
+      now.getSeconds() * 1000 - now.getMilliseconds();
+    if (wait <= 0) wait += 300000;
+    setTimeout(function () {
+      autoTick();
+      setInterval(autoTick, 300000);
+    }, wait);
+  }
+
   drawCat();
   place();
   blinkLoop();
   tailLoop();
+  poseLoop();
+  crossLoop();
+  scheduleAuto();
 
   if (window.addEventListener) {
     var orsz = null;
@@ -1943,6 +2404,16 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       orsz = setTimeout(place, 300);
     }, false);
   }
+
+  /* 動作確認用の小さな窓口（表示には使わない） */
+  window.__owlBreedFor = breedForTime;
+  window.__owlAutoTick = autoTick;
+  window.__owlPickLine = pickLine;
+  window.__owlState = function () {
+    return { breed: currentBreed(), forced: forcedBreed,
+             night: nightForced, theme: THEMES[themeIdx], name: catName,
+             pose: pose, crossing: crossing };
+  };
 })();
 </script>
 <script>
