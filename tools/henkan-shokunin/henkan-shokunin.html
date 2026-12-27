@@ -56,6 +56,11 @@
   .note h2{font-size:16px;color:var(--text);margin:0 0 8px;border-left:4px solid var(--warn);padding-left:8px;}
   .note ul{margin:6px 0 6px 18px;padding:0;}
   .note li{margin:3px 0;}
+  .tablewrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px;}
+  table.previewtable{border-collapse:collapse;width:100%;background:#141a23;font-size:14px;}
+  table.previewtable td{border:1px solid var(--line);padding:6px 9px;min-width:72px;vertical-align:top;}
+  table.previewtable tr:first-child td{background:#263449;font-weight:bold;}
+  .tablename{font-size:14px;color:var(--muted);margin:14px 0 2px;}
   footer{text-align:center;color:var(--dim);font-size:13px;margin-top:22px;}
   footer a{color:var(--muted);}
   .hidden{display:none;}
@@ -67,7 +72,7 @@
   <header class="top">
     <h1>変換職人</h1>
     <span class="sub">PDF・画像をテキストやExcelに変換します</span>
-    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0</span>
+    <span class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261227.1.1</span>
   </header>
 
   <!-- 1. ファイルを選ぶ -->
@@ -126,14 +131,27 @@
     </div>
   </section>
 
+  <!-- 5. 表をExcelに変換 -->
+  <section class="card hidden" id="secTable">
+    <h2>5. 表をExcelに変換</h2>
+    <p class="desc">PDFや画像の中の表を読み取り、行と列に分けてExcelにします。読み取った表は、保存前にその場で直せます。</p>
+    <div class="btnrow" style="margin-top:0;">
+      <button id="btnReadTable">表を読み取る</button>
+      <button class="sub" id="btnSaveTable" disabled>Excelで保存</button>
+    </div>
+    <div class="status" id="tableStatus"></div>
+    <div id="tablePreview"></div>
+  </section>
+
   <!-- 仕組みと注意 -->
   <section class="note">
     <h2>ℹ️ 仕組みと注意</h2>
     <ul>
       <li>処理はすべてこのブラウザの中で行います。選んだファイルが外部に送信されることはありません。</li>
       <li>PDFの文字をその場で書き換える編集は、ブラウザではできません。このツールは「取り出して、テキストやExcelとして作り直す」方式です。</li>
-      <li>Excel保存は、取り出した文字を1行ずつ並べたものです。元のPDFの表の罫線やレイアウトは再現できません。</li>
-      <li>文字が画像として入っているPDF（スキャンしただけのPDFなど）は、「2. PDFの文字」では取り出せません。ページを画像にして「4. 画像の文字」で読み取ってください。</li>
+      <li>「2. PDFの文字」のExcel保存は、取り出した文字を1行ずつ並べたものです。表を行と列に分けたいときは「5. 表をExcelに変換」を使ってください。罫線や色は再現できません。</li>
+      <li>文字が画像として入っているPDF（スキャンしただけのPDFなど）は、「2. PDFの文字」では取り出せません。「5. 表をExcelに変換」では、そのようなPDFもページを画像にして読み取ります。</li>
+      <li>表の読み取りは、文字の位置から行と列を分けます。列の境目が分かりにくい表では、列がずれることがあります。保存前に表示された表を確かめてください。</li>
       <li>PDFの画像取り出しは、形式によっては抜き出せない画像があります。その場合は取り出せた分だけ表示します。</li>
       <li>OCR（文字の読み取り）は、初回だけ読み取り用のデータをダウンロードします。読み取りの正確さは画像の鮮明さによって変わります。</li>
       <li>パスワードがかかっているPDFは開けません。</li>
@@ -141,7 +159,7 @@
   </section>
 
   <footer>
-    <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.1.0
+    <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261227.1.1
   </footer>
 
 </div>
@@ -165,7 +183,8 @@ var state = {
   base: '',          // 拡張子を除いたファイル名
   pdfDoc: null,      // 読み込み済み PDFDocumentProxy
   pages: [],         // [{page:番号, text:文字列}]
-  images: []         // [{name, blob, url}]
+  images: [],        // [{name, blob, url}]
+  tables: []         // [{name, rows:[[文字列]]}]
 };
 
 function setStatus(el, msg, cls){
@@ -200,9 +219,13 @@ function resetAll(){
   $('imgGrid').innerHTML = '';
   $('btnZipImg').disabled = true;
   $('ocrText').value = '';
+  state.tables = [];
+  $('tablePreview').innerHTML = '';
+  $('btnSaveTable').disabled = true;
   setStatus($('textStatus'), '');
   setStatus($('imgStatus'), '');
   setStatus($('ocrStatus'), '');
+  setStatus($('tableStatus'), '');
 }
 function handleFile(file){
   if (!file) return;
@@ -220,6 +243,7 @@ function handleFile(file){
   $('secPdfText').classList.toggle('hidden', !isPdf);
   $('secPdfImg').classList.toggle('hidden', !isPdf);
   $('secOcr').classList.toggle('hidden', isPdf);
+  $('secTable').classList.remove('hidden');
   if (!isPdf){
     var img = $('ocrPreview');
     img.src = URL.createObjectURL(file);
@@ -538,6 +562,308 @@ $('btnCopyOcr').addEventListener('click', function(){
 $('btnSaveOcr').addEventListener('click', function(){
   if (!$('ocrText').value){ setStatus($('ocrStatus'), '先に文字を読み取ってください。', 'err'); return; }
   saveText($('ocrText').value, state.base + '_ocr.txt');
+});
+
+/* ---------- 5. 表をExcelに変換 ---------- */
+function median(nums){
+  if (!nums.length) return 0;
+  var a = nums.slice().sort(function(x, y){ return x - y; });
+  return a[Math.floor(a.length / 2)];
+}
+function joinText(a, b){
+  if (!a) return b;
+  if (/[A-Za-z0-9]$/.test(a) && /^[A-Za-z0-9]/.test(b)) return a + ' ' + b;
+  return a + b;
+}
+function normalizeCellText(t){
+  return t.replace(/[①-⑳⓪]/g, function(c){
+    var code = c.charCodeAt(0);
+    if (code === 0x24EA) return '0';
+    return String(code - 0x2460 + 1);
+  });
+}
+function boxesToRows(boxes){
+  boxes = boxes.filter(function(b){ return b.text && b.text.trim(); })
+    .map(function(b){
+      return { text: normalizeCellText(b.text), x: b.x, y: b.y, w: b.w, h: b.h };
+    });
+  if (!boxes.length) return [];
+  var medH = median(boxes.map(function(b){ return b.h || 10; })) || 10;
+  var sorted = boxes.slice().sort(function(a, b){
+    return (a.y + a.h / 2) - (b.y + b.h / 2) || a.x - b.x;
+  });
+  var rowGroups = [];
+  sorted.forEach(function(b){
+    var cy = b.y + b.h / 2, row = null;
+    for (var i = rowGroups.length - 1; i >= 0; i--){
+      if (Math.abs(cy - rowGroups[i].cy) <= Math.max(5, medH * 0.6)){ row = rowGroups[i]; break; }
+    }
+    if (!row){ row = { cy: cy, items: [] }; rowGroups.push(row); }
+    row.items.push(b);
+    row.cy = row.items.reduce(function(s, it){ return s + it.y + it.h / 2; }, 0) / row.items.length;
+  });
+  rowGroups.sort(function(a, b){ return a.cy - b.cy; });
+  var mergeGap = Math.max(9, medH * 0.85);
+  var segRows = rowGroups.map(function(row){
+    var items = row.items.slice().sort(function(a, b){ return a.x - b.x; });
+    var segs = [];
+    items.forEach(function(it){
+      var last = segs[segs.length - 1];
+      if (last && it.x - (last.x + last.w) <= mergeGap){
+        last.text = joinText(last.text, it.text.trim());
+        last.w = Math.max(last.x + last.w, it.x + it.w) - last.x;
+      } else {
+        segs.push({ x: it.x, w: it.w, text: it.text.trim() });
+      }
+    });
+    return segs;
+  });
+  var allSegs = [];
+  segRows.forEach(function(r){ allSegs = allSegs.concat(r); });
+  var colTol = Math.max(16, medH * 1.6);
+  var cols = [];
+  allSegs.slice().sort(function(a, b){ return a.x - b.x; }).forEach(function(s){
+    var last = cols[cols.length - 1];
+    if (!last || s.x - last > colTol) cols.push(s.x);
+  });
+  if (cols.length > 30) cols = cols.slice(0, 30);
+  var rows = segRows.map(function(segs){
+    var row = [];
+    for (var i = 0; i < cols.length; i++) row.push('');
+    segs.forEach(function(s){
+      var best = 0, bestD = Infinity;
+      cols.forEach(function(cx, i){
+        var d = Math.abs(s.x - cx);
+        if (d < bestD){ bestD = d; best = i; }
+      });
+      row[best] = row[best] ? row[best] + ' ' + s.text : s.text;
+    });
+    return row;
+  }).filter(function(r){ return r.some(function(c){ return c !== ''; }); });
+  while (rows.length && rows[0].every(function(c){ return c === ''; })) rows.shift();
+  var lastCol = 0;
+  rows.forEach(function(r){
+    r.forEach(function(c, i){ if (c !== '' && i > lastCol) lastCol = i; });
+  });
+  return rows.map(function(r){ return r.slice(0, lastCol + 1); });
+}
+function collectWords(data){
+  var words = [];
+  function push(w){
+    if (!w || !w.text || !w.bbox) return;
+    if (typeof w.confidence === 'number' && w.confidence < 20) return;
+    words.push({
+      text: w.text, x: w.bbox.x0, y: w.bbox.y0,
+      w: Math.max(1, w.bbox.x1 - w.bbox.x0),
+      h: Math.max(1, w.bbox.y1 - w.bbox.y0)
+    });
+  }
+  if (data && data.words && data.words.length) data.words.forEach(push);
+  else if (data && data.blocks){
+    data.blocks.forEach(function(bl){
+      (bl.paragraphs || []).forEach(function(pa){
+        (pa.lines || []).forEach(function(li){ (li.words || []).forEach(push); });
+      });
+    });
+  }
+  return words;
+}
+function prepareTableImage(image){
+  var load;
+  if (image && image.tagName === 'CANVAS') load = Promise.resolve(image);
+  else if (window.createImageBitmap) load = createImageBitmap(image);
+  else load = Promise.reject(new Error('no bitmap'));
+  return load.then(function(src){
+    var scale = src.width < 1600 ? Math.min(2.5, 1600 / src.width) : 1;
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(src.width * scale);
+    canvas.height = Math.round(src.height * scale);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+    var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var d = img.data, w = canvas.width, h = canvas.height;
+    var rowDark = new Array(h).fill(0), colDark = new Array(w).fill(0);
+    var x, y, i, dark;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++){
+      i = (y * w + x) * 4;
+      dark = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < 180;
+      if (dark){ rowDark[y]++; colDark[x]++; }
+    }
+    var lineRow = rowDark.map(function(c){ return c > w * 0.45; });
+    var lineCol = colDark.map(function(c){ return c > h * 0.45; });
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++){
+      i = (y * w + x) * 4;
+      var onLine = lineRow[y] || lineCol[x] ||
+        lineRow[y - 1] || lineRow[y + 1] || lineCol[x - 1] || lineCol[x + 1];
+      dark = !onLine && (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < 180;
+      var v = dark ? 0 : 255;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }).catch(function(){ return image; });
+}
+function ocrBoxes(image){
+  return prepareTableImage(image).then(function(prepared){
+    return getOcrWorker().then(function(worker){
+      return worker.setParameters({
+        tessedit_pageseg_mode: '6', preserve_interword_spaces: '1'
+      }).then(function(){ return worker.recognize(prepared); })
+        .then(function(result){
+          return worker.setParameters({ tessedit_pageseg_mode: '3' })
+            .then(function(){ return result; });
+        });
+    });
+  }).then(function(result){
+    $('ocrBarWrap').classList.add('hidden');
+    if (!$('ocrText').value) setStatus($('ocrStatus'), '');
+    return collectWords(result && result.data);
+  });
+}
+function pdfPageBoxes(page){
+  return page.getTextContent().then(function(tc){
+    var boxes = [];
+    tc.items.forEach(function(it){
+      if (!it.str || !it.str.trim()) return;
+      var size = Math.abs(it.transform[3]) || it.height || 10;
+      boxes.push({
+        text: it.str.trim(), x: it.transform[4],
+        y: -it.transform[5] - size,
+        w: it.width || size * it.str.length, h: size
+      });
+    });
+    if (boxes.length >= 3) return boxes;
+    var viewport = page.getViewport({ scale: 2.5 });
+    var canvas = document.createElement('canvas');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise
+      .then(function(){ return ocrBoxes(canvas); });
+  });
+}
+function renderTables(){
+  var wrap = $('tablePreview');
+  wrap.innerHTML = '';
+  state.tables.forEach(function(t){
+    var name = document.createElement('div');
+    name.className = 'tablename'; name.textContent = t.name;
+    wrap.appendChild(name);
+    var tw = document.createElement('div'); tw.className = 'tablewrap';
+    var table = document.createElement('table'); table.className = 'previewtable';
+    t.rows.forEach(function(r){
+      var tr = document.createElement('tr');
+      r.forEach(function(c){
+        var td = document.createElement('td');
+        td.contentEditable = 'true';
+        td.textContent = c;
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    tw.appendChild(table);
+    wrap.appendChild(tw);
+  });
+  $('btnSaveTable').disabled = !state.tables.length;
+}
+$('btnReadTable').addEventListener('click', function(){
+  var st = $('tableStatus');
+  if (!state.file){ setStatus(st, '先にファイルを選んでください。', 'err'); return; }
+  var btn = $('btnReadTable'); btn.disabled = true;
+  state.tables = []; renderTables();
+  var job;
+  if (state.kind === 'image'){
+    setStatus(st, '表を読み取っています…（初回は少し時間がかかります）');
+    job = ocrBoxes(state.file).then(function(boxes){
+      var rows = boxesToRows(boxes);
+      if (rows.length) state.tables = [{ name: '表', rows: rows }];
+    });
+  } else {
+    setStatus(st, 'PDFを開いています…');
+    job = openPdf().then(function(doc){
+      var chain = Promise.resolve();
+      for (var p = 1; p <= doc.numPages; p++){
+        (function(p){
+          chain = chain.then(function(){
+            setStatus(st, '表を読み取っています… ' + p + '／' + doc.numPages + ' ページ');
+            return doc.getPage(p).then(pdfPageBoxes).then(function(boxes){
+              var rows = boxesToRows(boxes);
+              if (rows.length){
+                state.tables.push({
+                  name: doc.numPages > 1 ? p + 'ページ' : '表', rows: rows
+                });
+              }
+            });
+          });
+        })(p);
+      }
+      return chain;
+    });
+  }
+  job.then(function(){
+    renderTables();
+    if (!state.tables.length){
+      setStatus(st, '表は読み取れませんでした。文字がはっきり見えるファイルで試してください。', 'err');
+    } else {
+      var cells = state.tables.reduce(function(s, t){
+        return s + t.rows.reduce(function(a, r){ return a + r.length; }, 0);
+      }, 0);
+      setStatus(st, '読み取り終わりました。表' + state.tables.length + '件、' + cells +
+        'セルです。保存前に内容を確かめてください。', 'ok');
+    }
+  }).catch(function(e){
+    var msg = (e && e.name === 'PasswordException')
+      ? 'パスワードがかかっているPDFは開けません。'
+      : '表を読み取れませんでした。通信環境を確認して、もう一度試してください。';
+    setStatus(st, msg, 'err');
+  }).then(function(){ btn.disabled = false; });
+});
+function cellValue(text){
+  var t = text.trim().replace(/[０-９]/g, function(c){
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).replace(/,/g, '');
+  if (/^-?\d+(\.\d+)?$/.test(t)) return { v: parseFloat(t) };
+  var m = t.match(/^(-?\d+(\.\d+)?)%$/);
+  if (m) return { v: parseFloat(m[1]) / 100, fmt: '0.0%' };
+  return { v: text.trim() };
+}
+$('btnSaveTable').addEventListener('click', function(){
+  var st = $('tableStatus');
+  var tables = $('tablePreview').querySelectorAll('table.previewtable');
+  if (!tables.length){ setStatus(st, '先に表を読み取ってください。', 'err'); return; }
+  try {
+    var wb = XLSX.utils.book_new();
+    tables.forEach(function(table, ti){
+      var rows = [], formats = [];
+      table.querySelectorAll('tr').forEach(function(tr, ri){
+        var row = [];
+        tr.querySelectorAll('td').forEach(function(td, ci){
+          var cv = cellValue(td.textContent || '');
+          row.push(cv.v);
+          if (cv.fmt) formats.push({ r: ri, c: ci, fmt: cv.fmt });
+        });
+        rows.push(row);
+      });
+      var ws = XLSX.utils.aoa_to_sheet(rows);
+      formats.forEach(function(f){
+        var cell = ws[XLSX.utils.encode_cell({ r: f.r, c: f.c })];
+        if (cell) cell.z = f.fmt;
+      });
+      var widths = [];
+      rows.forEach(function(r){
+        r.forEach(function(c, i){
+          var len = String(c).length;
+          widths[i] = Math.min(42, Math.max(widths[i] || 10, len + 2));
+        });
+      });
+      ws['!cols'] = widths.map(function(w){ return { wch: w }; });
+      var sheetName = state.tables[ti] ? state.tables[ti].name : '表' + (ti + 1);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+    });
+    XLSX.writeFile(wb, state.base + '_table.xlsx');
+    setStatus(st, 'Excelファイルを保存しました。', 'ok');
+  } catch (e) {
+    setStatus(st, 'Excelファイルを作れませんでした。', 'err');
+  }
 });
 })();
 </script>
