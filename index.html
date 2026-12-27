@@ -696,7 +696,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261227.3.31</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261227.3.32</p>
 </div>
 
 </div>
@@ -1945,70 +1945,62 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.fill();
     }
 
-    /* しっぽ */
+    /* しっぽ：体の足元に沿わせる。底を下げすぎると体から離れた
+       太い輪に見えるため、底は足のすぐ下（y≈67）までにし、
+       先端も体の横に寄せる。 */
     function tailPath() {
       ctx.beginPath();
       ctx.moveTo(50, 56);
-      ctx.quadraticCurveTo(60.5, 60, 57.5, 66.5);
-      ctx.quadraticCurveTo(40, 71.5, 24, 67.5);
-      ctx.quadraticCurveTo(15.5, 65, 16 + tailTip, 57.5);
+      ctx.quadraticCurveTo(59, 59, 56.5, 64);
+      ctx.quadraticCurveTo(40, 67.5, 26, 65.5);
+      ctx.quadraticCurveTo(19, 64, 20 + tailTip, 58.5);
     }
     if (dark) {
       tailPath();
       ctx.strokeStyle = 'rgba(170,195,255,0.20)';
-      ctx.lineWidth = 7.5;
+      ctx.lineWidth = 6.5;
       ctx.stroke();
     }
     tailPath();
     ctx.strokeStyle = base;
-    ctx.lineWidth = B.fluffy ? 9.5 : 5.5;
+    ctx.lineWidth = B.fluffy ? 7.5 : 5;
     ctx.stroke();
     /* しっぽの柄 */
     if (B.pattern === 'stripes') {
-      ctx.strokeStyle = B.mark; ctx.lineWidth = 5.5;
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(52, 69.8);
-      ctx.quadraticCurveTo(44, 71, 37, 70);
+      ctx.moveTo(52, 66.5);
+      ctx.quadraticCurveTo(44, 67.5, 37, 67);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(27, 68.3);
-      ctx.quadraticCurveTo(19, 65.5, 16 + tailTip, 57.5);
+      ctx.moveTo(28, 66);
+      ctx.quadraticCurveTo(22, 63.5, 20 + tailTip, 58.5);
       ctx.stroke();
     } else if (B.pattern === 'patches' || B.pattern === 'mottled') {
-      ctx.strokeStyle = B.mark[0]; ctx.lineWidth = 5.5;
+      ctx.strokeStyle = B.mark[0]; ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(57.5, 66.5);
-      ctx.quadraticCurveTo(48, 70.5, 38, 69.5);
+      ctx.moveTo(56, 64);
+      ctx.quadraticCurveTo(48, 67, 38, 66.5);
       ctx.stroke();
       ctx.strokeStyle = B.mark[1] || B.mark[0];
       ctx.beginPath();
-      ctx.moveTo(30, 68.5);
-      ctx.quadraticCurveTo(20, 66.5, 16 + tailTip, 57.5);
+      ctx.moveTo(30, 66);
+      ctx.quadraticCurveTo(22, 64, 20 + tailTip, 58.5);
       ctx.stroke();
     } else if (B.pattern === 'points' || B.pattern === 'cap') {
-      ctx.strokeStyle = B.mark; ctx.lineWidth = 5.5;
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(24, 67.5);
-      ctx.quadraticCurveTo(18, 66, 16 + tailTip, 57.5);
+      ctx.moveTo(26, 65.5);
+      ctx.quadraticCurveTo(21, 63.5, 20 + tailTip, 58.5);
       ctx.stroke();
     } else if (B.fluffy) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 5;
       tailPath();
       ctx.stroke();
     }
 
-    /* 長毛：体の輪郭の上に小さな毛束（大きくすると雲に見えるため小さく） */
-    if (B.fluffy) {
-      var fluff = [
-        [27, 14, 3.0], [47, 14, 3.0], [25, 22, 3.3], [49, 22, 3.3],
-        [26, 31, 3.6], [48, 31, 3.6], [23, 42, 3.8], [51, 42, 3.8],
-        [22, 53, 3.8], [52, 53, 3.8], [25, 62, 3.6], [49, 62, 3.6],
-        [37, 63, 3.8]
-      ];
-      for (i = 0; i < fluff.length; i++) {
-        patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92, 0, base);
-      }
-    }
+    /* 長毛の毛束は、体の輪郭の内側だけに描く（下の模様の部分を参照）。
+       輪郭の外に出すと体の横からボコボコに見えるため、ここでは描かない。 */
 
     /* 体 */
     catPath();
@@ -2038,11 +2030,25 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       } else if (B.pattern === 'curly') {
         drawWaves(B.mark);
       }
+      /* 長毛：体の輪郭の内側だけに毛の質感を描く。
+         輪郭の外に出すと体の横からボコボコに見えるため、
+         ここ（体の輪郭で切り取った中）だけに描く。 */
+      if (B.fluffy) {
+        var fluff = [
+          [29, 16, 4.5], [45, 16, 4.5], [28, 24, 5], [46, 24, 5],
+          [29, 33, 5.5], [45, 33, 5.5], [27, 43, 6], [47, 43, 6],
+          [26, 52, 6], [48, 52, 6], [28, 60, 5.5], [46, 60, 5.5],
+          [37, 61, 6]
+        ];
+        for (i = 0; i < fluff.length; i++) {
+          patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92, 0, 'rgba(255,255,255,0.16)');
+        }
+      }
       /* 口まわりと胸は白っぽく */
       if (B.pattern === 'patches' || B.pattern === 'stripes' ||
           B.pattern === 'mottled') {
         patch(37, 27.5, 7.5, 5, 0, '#fdfaf2');
-        patch(37, 56, 8, 9, 0, '#fdfaf2');
+        patch(37, 55, 6.5, 7, 0, '#fdfaf2');
       }
       ctx.restore();
       catPath();
@@ -2270,7 +2276,27 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.fill();
     }
 
-    /* 季節の小物 */
+    /* 首輪と鈴（いつも付ける。マフラーは夏に使えないのでやめた） */
+    ctx.save();
+    catPath();
+    ctx.clip();
+    ctx.strokeStyle = '#6a8ad9';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(25, 31);
+    ctx.quadraticCurveTo(37, 35, 49, 31);
+    ctx.stroke();
+    ctx.restore();
+    /* 鈴（金色の丸＋切れ目の線＋光） */
+    ctx.fillStyle = '#e8c25a';
+    ctx.beginPath(); ctx.arc(37, 38.5, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b8923a'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(34.5, 38.5); ctx.lineTo(39.5, 38.5); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(36, 37.5, 0.9, 0, Math.PI * 2); ctx.fill();
+
+    /* 季節の小物（冬はなし。首輪と鈴だけ） */
     var mo = new Date().getMonth() + 1;
     if (mo >= 3 && mo <= 5) { /* 桜の花びら */
       ctx.fillStyle = '#f4b8c8';
@@ -2285,30 +2311,6 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
       ctx.beginPath(); ctx.ellipse(58, 58, 4, 2.4, 0.7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(58, 58); ctx.lineTo(62, 54); ctx.stroke();
-    } else { /* マフラー：首に沿う曲がった帯＋結び目＋垂れ */
-      ctx.save();
-      catPath();
-      ctx.clip();
-      ctx.strokeStyle = '#d96a6a';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(25, 30);
-      ctx.quadraticCurveTo(37, 35, 49, 30);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(27, 29);
-      ctx.quadraticCurveTo(37, 33.5, 47, 29);
-      ctx.stroke();
-      ctx.restore();
-      patch(47.5, 33.5, 3, 2.6, 0.3, '#c95a5a');
-      ctx.strokeStyle = '#c95a5a';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(47.5, 36);
-      ctx.quadraticCurveTo(49.5, 40, 47, 44);
-      ctx.stroke();
     }
 
     /* 一時的なイベントの描画（10秒放置で出るもの） */
