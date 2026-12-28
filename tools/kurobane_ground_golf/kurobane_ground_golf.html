@@ -150,7 +150,7 @@ function holed(){const n=S.n,last=S.hole==7;S.sc[S.hole]=n;S.ball=null;S.n=0;mod
 const sexBtn=()=>`<div>プレーヤー ${[["m","男性"],["f","女性"]].map(([k,n])=>`<button class="${S.sex==k?"on":""}" onclick="sex('${k}')">${n}</button>`).join(" ")}</div>`;
 function title(){mode="title";demoT=0;panel(`<h1>黒羽グラウンド・ゴルフ</h1>${sexBtn()}<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="quality('${k}')">${Q[k].n}</button>`).join(" ")}</div>
 ${S.play?`<button onclick="start()">つづきから(${S.hole+1}番ホール)</button>`:""}<button onclick="newGame()">はじめから</button><button onclick="demo()">デモを見る</button>
-<div style="font-size:12px;line-height:1.8">左スティック・←→:方向 L1/R1(Q/E):微調整<br>✕(Space)3回:開始・強さ・芯 / 右スティック下→上(S→W):振って打つ<br>△(V):顔を上げて確認 □(C):ポストを見る ○(Esc):中止<br>SELECT(Tab):記録 START(Enter):メニュー</div>`)}
+<div style="font-size:12px;line-height:1.8">左スティック・←→:方向 L1/R1(Q/E):微調整<br>✕(Space)3回:開始・強さ・芯 / 右スティック下→上(S→W):振って打つ<br>△(V):俯瞰 □(C):ポストを見る ○(Esc):中止<br>SELECT(Tab):記録 START(Enter):メニュー</div>`)}
 window.quality=k=>{S.q=k;save();build();B.set(0,0,0);title()};
 window.sex=k=>{const t=mode=="title";S.sex=k;save();build();if(t){B.set(0,0,0);title()}else{$("ov").style.display="none";setup()}};
 window.newGame=()=>{Object.assign(S,{hole:0,n:0,sc:[],ball:null});start()};
@@ -179,20 +179,19 @@ function input(dt){const p=[...(navigator.getGamepads?.()||[])].find(x=>x),dz=v=
  else if(mode=="back"){backT+=dt;if(ry>.3&&Math.min(1,ry)>=pow){pow=Math.min(1,ry);backX=rx}if(ry<-.5)swing(pow,(rx+backX)*.6);else if(backT>4){mode="aim";pow=0}}}
 const see=(p,t)=>{cam.position.copy(p);cam.lookAt(t)};
 function view(dt){const f=V(Math.sin(aim),0,-Math.cos(aim)),r=V(-f.z,0,f.x),g=hgt(B.x,B.z),P=V(0,hgt(0,-L()),-L()),at=(a,u,s=0)=>B.clone().addScaledVector(f,a).addScaledVector(r,s).setY(g+u);
- const top=["aim","power","acc","back","swing","menu"].includes(mode)&&!look;
- addr.visible=top;golfer.visible=!top;ball.position.copy(B);addr.position.set(B.x,g,B.z);addr.rotation.y=-aim;guide.visible=mode!="swing";
- addr.club.position.z=.115+(mode=="back"?pow*.6:mode=="power"||mode=="acc"?.05:mode=="swing"?(anim<.45?swingP*.6*Math.sin(anim/.45*1.57):swingP*.6-(anim-.45)/.18*(swingP*.6+.0)):0)-.0;
+ const set=["aim","power","acc","back","swing","menu"].includes(mode);
+ addr.visible=set&&mode!="swing";addr.children.forEach(o=>o.visible=o==guide);golfer.visible=true;ball.position.copy(B);addr.position.set(B.x,g,B.z);addr.rotation.y=-aim;
  if(mode!="roll"&&mode!="wait"&&mode!="end"){golfer.position.copy(B).addScaledVector(r,-1.15);golfer.position.y=hgt(golfer.position.x,golfer.position.z);golfer.rotation.y=Math.atan2(r.x,r.z)}
  if(mode=="demo"||mode=="title"){demoT+=dt;const t=demoT%22,u=t%5.5/5.5,n=Math.floor(t/5.5);golfer.visible=true;
   const s=n==2?(u<.4?-u/.4:u<.5?-1+(u-.4)*10:Math.min(.6,(u-.5)*3)):0;pose(s*.6);
   if(n==3){ball.position.set(0,P.y+BR,-L()+Math.max(.06,2.4*(1-u*1.8)**2));if(u>.55&&!demoHit){demoHit=1;ding(1)}}else demoHit=0;
   const c=[[V(14-u*8,9-u*4,8-u*L()*.5),V(0,0,-L()*.6)],[P.clone().add(V(Math.cos(u*2)*.9,.5,Math.sin(u*2)*.9)),P.clone().add(V(0,.25,0))],[V(3.2-u,1.3,-2.2),V(-.6,.9,0)],[P.clone().add(V(.7,.35,1.1-u*.4)),P.clone().add(V(0,.12,0))]][n];see(...c);
   if(mode=="demo"){$("msg").textContent=["黒羽の朝","ホールポストと鈴","静かに構えて","響く、トマリの音"][n];if(demoT>22)title()}}
- else if(look==1)see(at(-2.6,1.55),P.clone().add(V(0,.3,0)));
- else if(look==2)see(P.clone().add(V(.5,1,1.1)),P);
- else if(top)see(at(-.42,1.5,-.12),at(.55,0));
- else{const d=dist()<3?P.clone():B;see(dist()<3?P.clone().add(V(.6,.8,1.4)):at(-2.8,1.4),d)}
- const bs=top||dist()<3?1:cl(cam.position.distanceTo(ball.position)/4,1,4);ball.scale.setScalar(bs);ball.position.y+=BR*(bs-1);
+ else{const k=1-Math.exp(-dt*5),go=(p,t)=>{cam.position.lerp(p,k);cam.lookAt(t)};
+  if(look==1)go(at(-4,12),at(5,0));else if(look==2)go(P.clone().add(V(.5,1,1.1)),P);
+  else if(!set){const d=V(vel.x,0,vel.z).normalize();if(!d.lengthSq())d.copy(f);go(B.clone().addScaledVector(d,-3.2).add(V(0,1.7,0)),B)}
+  else go(at(-5,2,.6),at(11,.4))}
+ const bs=dist()<3&&!set?1:cl(cam.position.distanceTo(ball.position)/3,1,4);ball.scale.setScalar(bs);ball.position.y+=BR*(bs-1);
  swayT+=dt;bell.rotation.z=.25*Math.exp(-swayT*2.5)*Math.sin(swayT*22);
  sun.position.copy(B).add(V(5,10,4));sun.target.position.copy(B)}
 function hud(){const play=!["demo","title"].includes(mode);for(const e of document.querySelectorAll(".bar"))e.style.display=mode=="demo"?"":"none";
@@ -205,9 +204,9 @@ function hud(){const play=!["demo","title"].includes(mode);for(const e of docume
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000)||.016;last=t;input(dt);
  if(mode=="power"){mt+=dt;pow=1.08*(1-Math.abs(1-(mt*.7)%2))}
  if(mode=="acc"){pow-=dt*.7;if(pow<=0)swing(acc,.6)}
- if(mode=="swing"){anim+=dt;pose(anim<.45?-.5*anim/.45:0);if(anim>=.63)hit()}
+ if(mode=="swing"){anim+=dt;{const top=-Math.max(.3,Math.min(1,swingP))*.6;pose(anim<.45?top*Math.sin(anim/.45*1.57):top*(1-((anim-.45)/.18)**2))};if(anim>=.63)hit()}
  else if(["roll","wait","end"].includes(mode)){anim+=dt;pose(Math.min(.5,anim))}
- else if(!["demo","title"].includes(mode))pose(0);
+ else if(!["demo","title"].includes(mode))pose(mode=="back"?-pow*.6:mode=="power"||mode=="acc"?-.04:0);
  for(let i=0;i<40&&mode=="roll";i++)step(dt/40);
  if(mode=="wait"&&(wait-=dt)<0)setup();
  view(dt);hud();R.render(scene,cam)}
