@@ -172,14 +172,28 @@ body.control-drag #radar{bottom:126px}
 
 #controlRow button.sel,#qualityRow button.sel,#qualityRow2 button.sel{background:linear-gradient(180deg,#ffe98a,#ffc93a);color:#6a4a00;border-color:#fff}
 @media(orientation:portrait){body.control-pad #topBtns{top:86px;right:6px;flex-wrap:wrap;justify-content:flex-end;max-width:320px}}
+
+
+/* STARTの中のメニュー。ボタンは全体的に小さめ。右上にメニューは出さない */
+#pausePanel .panel{width:min(520px,94vw)}
+#pausePanel h1{font-size:clamp(22px,5vw,34px)!important}
+#pausePanel p{font-size:14px;line-height:1.55}
+#pausePanel .row{gap:6px;margin:8px 0}
+#pausePanel .row button{font-size:13px;padding:7px 12px;border-width:2px}
+#pauseMenu{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+#pauseMenu button{display:block;font-size:12px;padding:6px 3px;border-width:2px;white-space:nowrap}
+@media(max-width:640px){#pauseMenu{grid-template-columns:repeat(4,1fr)}#pauseMenu button{font-size:11px;padding:6px 2px}#pausePanel .row button{font-size:12px;padding:6px 10px}}
+/* 画面タップ式でもSELECT/STARTだけ出して、STARTの中のメニューを使えるようにする */
+body.playing.control-drag #pad{display:block}
+body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing.control-drag .lr{display:none}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
-<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261227.3.11</a>
+<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261228.3.12</a>
 <div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="barWrap"><div id="bar"></div></div><div id="goalText"></div><div id="subText"></div><div id="scoreText"></div><div id="totalText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div></div><canvas id="radar" width="472" height="472" aria-label="のこりの物のレーダー"></canvas><div id="navArrow">➤</div><div id="navLabel"></div>
 <div id="msg"></div>
-<div id="topBtns"><button id="saveBtn" aria-label="セーブ">💾 セーブ</button><button id="zukanBtn" aria-label="図鑑">📖 図鑑</button><button id="mapBtn2" aria-label="ステージをえらぶ">🗺 ステージ</button><button id="soundBtn" aria-label="音のオンオフ">♪ ON</button><button id="pauseBtn" aria-label="一時停止">⏸ ポーズ</button><button id="titleBtn" aria-label="タイトルへ">⌂ タイトル</button></div>
+
 <div id="pad" aria-label="コントローラー">
   <button class="lr" id="bL" aria-label="視点を左へ">L<small>◀向き</small></button><button class="lr" id="bR" aria-label="視点を右へ">R<small>向き▶</small></button>
   <div id="padStick" aria-label="スティック"><div id="padKnob"></div></div>
@@ -209,11 +223,11 @@ body.control-drag #radar{bottom:126px}
 <div class="row small" id="slotRow"></div>
 <div class="label">画質</div>
 <div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>設定で「画面タップ式」にも変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261227.3.11</div>
+<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>設定で「画面タップ式」にも変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261228.3.12</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261227.3.11</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261228.3.12</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -222,7 +236,7 @@ body.control-drag #radar{bottom:126px}
 <div class="row"><button id="storyPrev">◀ もどる</button><button id="storyNext">タップ / A で次へ ▶</button><button id="storySkip">スキップ ⏭</button><button id="storyClose">とじる</button></div></div></div>
 <div id="pausePanel" class="overlay" style="display:none"><div class="panel">
 <h1 style="font-size:clamp(26px,6vw,44px)">⏸ ポーズ</h1><p id="pauseInfo"></p>
-<div class="row"><button id="resumeBtn">▶ つづける</button><button id="pauseSettingsBtn">⚙ 設定</button><button id="pauseMapBtn">🗺 ステージ</button><button id="pauseTitleBtn">⌂ タイトルへ</button></div></div></div>
+<div class="row"><button id="resumeBtn">▶ つづける</button><button id="pauseSettingsBtn">⚙ 設定</button><button id="pauseMapBtn">🗺 ステージ</button><button id="pauseTitleBtn">⌂ タイトルへ</button></div><div id="pauseMenu"><button id="bFull" aria-label="全画面">⛶ 全画面</button><button id="saveBtn" aria-label="セーブ">💾 セーブ</button><button id="zukanBtn" aria-label="図鑑">📖 図鑑</button><button id="mapBtn2" aria-label="ステージをえらぶ">🗺 ステージ</button><button id="soundBtn" aria-label="音のオンオフ">♪ ON</button><button id="pauseBtn" aria-label="一時停止">⏸ ポーズ</button><button id="titleBtn" aria-label="タイトルへ">⌂ タイトル</button></div></div></div>
 <div id="settingsPanel" class="overlay" style="display:none"><div class="panel">
 <h1 style="font-size:clamp(26px,6vw,44px)">⚙ 設定</h1>
 <div class="label">画質</div><div class="row small" id="qualityRow2"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
@@ -1698,7 +1712,7 @@ function inputVec(){let x=0,y=0;
     activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(activePointers.size===2){const pts=[...activePointers.values()];
       const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-      if(pinchDist>0)zoomFactor=clamp(zoomFactor*d/pinchDist,.55,2.0);
+      if(pinchDist>0)zoomFactor=clamp(zoomFactor*d/pinchDist,.25,2.0);
       pinchDist=d}
     else if(settings.control!=='pad')updateDrag();
     e.preventDefault()});
@@ -1713,7 +1727,7 @@ function inputVec(){let x=0,y=0;
   cv.addEventListener('pointercancel',endPointer);
   document.addEventListener('wheel',e=>{if(mode!=='play'&&mode!=='demo')return;
     e.preventDefault();
-    zoomFactor=clamp(zoomFactor*Math.exp(-e.deltaY*.0012),.55,2.0)},{passive:false});
+    zoomFactor=clamp(zoomFactor*Math.exp(-e.deltaY*.0012),.25,2.0)},{passive:false});
 })();
 /* 進行 */
 function startGame(fromSave,slot){initAudio();sfx('button');saveSuppressed=false;if(slot)currentSlot=slot;$('study').style.opacity=0;studyTimer=0;totalCollected=0;playTime=0;score=0;uiPaused=false;paused=false;freePlay=false;
@@ -7473,8 +7487,16 @@ function drawRadar(){
   }else{arrow.style.display='none';label.style.display='none';
     navState={x:null,y:null,a:0,target:null,at:0}}}
 
-$('zukanBtn').onclick=()=>{initAudio();sfx('button');openZukan()};
-$('saveBtn').onclick=()=>{initAudio();sfx('button');if(mode==='play')uiPaused=true;refreshSlots();$('slotPanel').style.display='flex'};
+$('zukanBtn').onclick=()=>{initAudio();sfx('button');closePause();openZukan()};
+$('bFull').onclick=()=>{initAudio();sfx('button');
+  const d=document.documentElement;
+  const on=document.fullscreenElement||document.webkitFullscreenElement;
+  if(on){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+  else{const f=d.requestFullscreen||d.webkitRequestFullscreen;
+    if(f)f.call(d);else showMsg('このブラウザは全画面に対応していません',2.6)}};
+document.addEventListener('fullscreenchange',()=>resize());
+document.addEventListener('webkitfullscreenchange',()=>resize());
+$('saveBtn').onclick=()=>{initAudio();sfx('button');closePause();if(mode==='play')uiPaused=true;refreshSlots();$('slotPanel').style.display='flex'};
 $('slotClose').onclick=()=>{sfx('button');$('slotPanel').style.display='none';if(mode==='play')uiPaused=false};
 $('zukanClose').onclick=()=>{sfx('button');$('zukan').style.display='none';if(mode==='play')uiPaused=false};
 let last=performance.now();
@@ -7553,15 +7575,15 @@ document.querySelectorAll('#controlRow button').forEach(b=>b.onclick=()=>{initAu
   bindHold('bX',v=>padCamL=v);bindHold('bL',v=>padCamL=v);
   bindHold('bY',v=>padCamR=v);bindHold('bR',v=>padCamR=v);
   $('bSel').onclick=()=>{initAudio();sfx('button');camMode=(camMode+1)%3;
-    zoomFactor=[1,1.35,.78][camMode];
+    zoomFactor=[1,1.35,.38][camMode];
     showMsg('📷 カメラ '+(camMode===0?'ふつう':camMode===1?'ちかい':'とおい'),1.6)};
   $('bStart').onclick=()=>{initAudio();togglePause()};
   document.addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()})})();
 $('mapBtn').onclick=()=>{initAudio();sfx('button');openMap()};
-$('mapBtn2').onclick=()=>{initAudio();sfx('button');openMap()};
+$('mapBtn2').onclick=()=>{initAudio();sfx('button');closePause();openMap()};
 $('mapClose').onclick=()=>{sfx('button');closeMap()};
 $('settingsBtn').onclick=()=>{initAudio();sfx('button');openSettings()};
-$('pauseSettingsBtn').onclick=()=>{sfx('button');openSettings()};
+$('pauseSettingsBtn').onclick=()=>{sfx('button');closePause();openSettings()};
 $('settingsClose').onclick=()=>{sfx('button');closeSettings()};
 $('resumeBtn').onclick=()=>{sfx('button');closePause()};
 $('pauseMapBtn').onclick=()=>{sfx('button');$('pausePanel').style.display='none';paused=false;openMap()};
