@@ -14,8 +14,8 @@ button.on{background:#e8d9a0;color:#08213b}
 h1{font:300 clamp(30px,7vw,72px) "Yu Mincho",serif;letter-spacing:.12em;margin:0;text-shadow:0 2px 20px #000}
 table{border-collapse:collapse;background:#08213b}td,th{border:1px solid #fff4;padding:3px 7px}
 #msg{position:fixed;width:100%;top:26%;text-align:center;font:32px "Yu Mincho",serif;text-shadow:0 2px 8px #000;pointer-events:none}
-.bar{position:fixed;left:0;width:100%;height:11vh;background:#000;pointer-events:none}
-#pad{position:fixed;inset:auto 0 6px 0;display:flex;justify-content:space-between;align-items:end;padding:0 8px;pointer-events:none}
+.bar{position:fixed;left:0;width:100%;height:11vh;background:#000;pointer-events:none;z-index:2}
+#pad{position:fixed;inset:auto 0 6px 0;z-index:3;display:flex;justify-content:space-between;align-items:end;padding:0 8px;pointer-events:none}
 #pad *{pointer-events:auto}.st{width:112px;height:112px;flex:none;border-radius:50%;background:radial-gradient(circle,#10131859,#1013182e);border:2px solid #ffffff59;box-shadow:inset 0 0 0 11px #ffffff12,inset 0 2px 8px #0009;position:relative;touch-action:none}
 .st i{position:absolute;left:30px;top:30px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7b0ba,#454e59 55%,#1d232b);border:2px solid #d7dee6a6;box-shadow:inset 0 0 0 5px #00000059,inset 0 -6px 10px #000a,0 3px 6px #0009;pointer-events:none}
 #btns{position:relative;width:226px;height:146px;flex:none}
@@ -156,32 +156,32 @@ function next(){const o=order(),k=o.indexOf(S.cur);
  panel(`<h1>第${S.round+1}周 終了</h1>${card()}${last?"":'<button onclick="nextRound()">次の周を始める</button>'}<button onclick="endGame()">競技を終える</button>`)}
 function newHole(){S.pl=[...Array(S.np)].map(()=>({b:null,n:0,done:false}));S.cur=order()[0];save()}
 window.nextRound=()=>{S.round++;S.hole=0;newHole();start()};
-window.endGame=()=>{S.play=false;save();title()};
+window.endGame=()=>{S.play=false;save();titleScr()};
 function stat(i){const a=S.sc.flatMap(r=>(r[i]||[]).filter(v=>v)),raw=a.reduce((x,y)=>x+y,0),hio=a.filter(v=>v==1).length;return{i,raw,hio,two:a.filter(v=>v==2).length,t:raw-3*hio}}
 function card(){const id=[...Array(S.np).keys()];return S.sc.map((r,n)=>`<table><tr><th>第${n+1}周${HOLES.map((h,i)=>`<td>${i+1}<br><small>${h.len}m</small>`).join("")}<td>計${id.map(p=>{const a=r[p]||[],v=a.filter(x=>x);return`<tr><th>${nm(p)}${HOLES.map((h,i)=>"<td>"+(a[i]==1?"①":a[i]||"・")).join("")}<td>${v.reduce((x,y)=>x+y,0)-3*v.filter(x=>x==1).length}`}).join("")}</table>`).join("")+
  `<table><tr><th>順位<th>名前<td>実打数<td>調整<td>合計${id.map(stat).sort((a,b)=>a.t-b.t||b.hio-a.hio||b.two-a.two).map((s,k)=>`<tr><td>${k+1}<td>${nm(s.i)}<td>${s.raw}<td>${-3*s.hio}<td>${s.t}`).join("")}</table>`}
 function conf(){mode="conf";const sel=(id,a,v)=>`<select id="${id}">${a.map(([k,n])=>`<option value="${k}" ${k==v?"selected":""}>${n}</option>`).join("")}</select>`,num=(a,b,u)=>[...Array(b-a+1)].map((_,i)=>[a+i,a+i+u]);
  panel(`<h2>競技の設定</h2><div>人数 ${sel("np",num(1,6,"人"),S.np)} スタート ${sel("sh",num(1,8,"番"),S.start+1)}</div>
  <div>${[0,1,2,3,4,5].map(i=>`<input id="nm${i}" maxlength="8" size="9" style="user-select:text" placeholder="プレーヤー${i+1}" value="${S.names[i]?nm(i):""}">`).join(" ")}</div>
- <div>打ち止め ${sel("cap",[[0,"なし"],...num(4,12,"打")],S.cap)} 記録打数 ${sel("rec",num(4,13,"打"),S.rec)}</div><button onclick="begin()">この内容で始める</button><button onclick="title()">戻る</button>`)}
+ <div>打ち止め ${sel("cap",[[0,"なし"],...num(4,12,"打")],S.cap)} 記録打数 ${sel("rec",num(4,13,"打"),S.rec)}</div><button onclick="begin()">この内容で始める</button><button onclick="titleScr()">戻る</button>`)}
 window.begin=()=>{Object.assign(S,{np:+$("np").value,start:$("sh").value-1,cap:+$("cap").value,rec:+$("rec").value,names:[0,1,2,3,4,5].map(i=>$("nm"+i).value.trim()),hole:0,round:0,sc:[],play:true});newHole();start()};
 window.relief=k=>{const p=me(),x=B.x,z=B.z+L(),d=Math.hypot(x,z);let nx=B.x,nz=B.z;
  if(k){const a=k*1.6/d,c=Math.cos(a),n=Math.sin(a);nx=x*c-z*n;nz=x*n+z*c-L()}else{nx+=x/d*1.6;nz+=z/d*1.6}
  p.n++;p.b=[cl(nx,-W+.3,W-.3),cl(nz,-L()-7.7,2.7)];save();start();say("アンプレヤブル 1打付加");if(S.cap&&p.n>=S.cap)finish(false)};
 window.mark=()=>{marked=true;others.forEach(o=>o.m.visible=false);press(1)};
 const sexBtn=()=>`<div>プレーヤー ${[["m","男性"],["f","女性"]].map(([k,n])=>`<button class="${S.sex==k?"on":""}" onclick="sex('${k}')">${n}</button>`).join(" ")}</div>`;
-function title(){mode="title";demoT=0;panel(`<h1>黒羽グラウンド・ゴルフ</h1>${sexBtn()}<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="quality('${k}')">${Q[k].n}</button>`).join(" ")}</div>
+function titleScr(){mode="title";demoT=0;panel(`<h1>黒羽グラウンド・ゴルフ</h1>${sexBtn()}<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="quality('${k}')">${Q[k].n}</button>`).join(" ")}</div>
 ${S.play?`<button onclick="start()">つづきから(第${S.round+1}周 ${hn()+1}番)</button>`:""}<button onclick="newGame()">はじめから</button><button onclick="demo()">デモを見る</button>
 <div style="font-size:12px;line-height:1.8">左スティック・←→:方向 L1/R1(Q/E):微調整<br>✕(Space)3回:開始・強さ・芯 / 右スティック下→上(S→W):振って打つ<br>△(V):俯瞰 □(C):ポストを見る ○(Esc):中止<br>SELECT(Tab):記録 START(Enter):メニュー</div>`)}
-window.quality=k=>{S.q=k;save();build();B.set(0,0,0);title()};
-window.sex=k=>{const t=mode=="title";S.sex=k;save();if(t){build();B.set(0,0,0);title()}else start()};
+window.quality=k=>{S.q=k;save();build();B.set(0,0,0);titleScr()};
+window.sex=k=>{const t=mode=="title";S.sex=k;save();if(t){build();B.set(0,0,0);titleScr()}else start()};
 window.newGame=conf;
 window.demo=()=>{mode="demo";demoT=0;demoHit=0;$("ov").style.display="none"};
-window.press=b=>{unlock();if(mode=="demo")return title();
- if(mode=="card")return;if(mode=="conf"){if(b==0)begin();if(b==1)title();return}
+window.press=b=>{unlock();if(mode=="demo")return titleScr();
+ if(mode=="card")return;if(mode=="conf"){if(b==0)begin();if(b==1)titleScr();return}
  if(mode=="title"){if(b==0||b==9)S.play?start():newGame();return}
  if(mode=="menu"){if(b==1||b==9){mode="aim";$("ov").style.display="none"}return}
- if(mode=="aim"&&(b==8||b==9)){mode="menu";panel((b==8?card():sexBtn()+'<button onclick="mark()">他のボールをマークして取り除く</button><div>打てない時(+1打・2クラブ以内) <button onclick="relief(-1)">横へ①</button> <button onclick="relief(1)">横へ②</button> <button onclick="relief(0)">後ろへ</button></div><button onclick="title()">タイトルへ(自動保存済み)</button>')+'<button onclick="press(1)">プレーに戻る</button>');return}
+ if(mode=="aim"&&(b==8||b==9)){mode="menu";panel((b==8?card():sexBtn()+'<button onclick="mark()">他のボールをマークして取り除く</button><div>打てない時(+1打・2クラブ以内) <button onclick="relief(-1)">横へ①</button> <button onclick="relief(1)">横へ②</button> <button onclick="relief(0)">後ろへ</button></div><button onclick="titleScr()">タイトルへ(自動保存済み)</button>')+'<button onclick="press(1)">プレーに戻る</button>');return}
  if(b==3)look=look==1?0:1;if(b==2)look=look==2?0:2;
  if(mode=="aim"&&(b==4||b==14))aim-=.005;if(mode=="aim"&&(b==5||b==15))aim+=.005;
  if(b==1&&["power","acc","back"].includes(mode)){mode="aim";pow=0}
@@ -208,7 +208,7 @@ function view(dt){const f=V(Math.sin(aim),0,-Math.cos(aim)),r=V(-f.z,0,f.x),g=hg
   const s=n==2?(u<.4?-u/.4:u<.5?-1+(u-.4)*10:Math.min(.6,(u-.5)*3)):0;pose(s*.6);
   if(n==3){ball.position.set(0,P.y+BR,-L()+Math.max(.06,2.4*(1-u*1.8)**2));if(u>.55&&!demoHit){demoHit=1;ding(1)}}else demoHit=0;
   const c=[[V(14-u*8,9-u*4,8-u*L()*.5),V(0,0,-L()*.6)],[P.clone().add(V(Math.cos(u*2)*.9,.5,Math.sin(u*2)*.9)),P.clone().add(V(0,.25,0))],[V(3.2-u,1.3,-2.2),V(-.6,.9,0)],[P.clone().add(V(.7,.35,1.1-u*.4)),P.clone().add(V(0,.12,0))]][n];see(...c);
-  if(mode=="demo"){$("msg").textContent=["黒羽の朝","ホールポストと鈴","静かに構えて","響く、トマリの音"][n];if(demoT>22)title()}}
+  if(mode=="demo"){$("msg").textContent=["黒羽の朝","ホールポストと鈴","静かに構えて","響く、トマリの音"][n];if(demoT>22)titleScr()}}
  else{const k=1-Math.exp(-dt*5),go=(p,t)=>{cam.position.lerp(p,k);cam.lookAt(t)};
   if(look==1)go(at(-4,12),at(5,0));else if(look==2)go(P.clone().add(V(.5,1,1.1)),P);
   else if(!set){const d=V(vel.x,0,vel.z).normalize();if(!d.lengthSq())d.copy(f);go(B.clone().addScaledVector(d,-3.2).add(V(0,1.7,0)),B)}
