@@ -334,13 +334,37 @@ const drawer = makeDrawer($('drawCv'), (strokes) => {
     b.addEventListener('click', () => openDetail(ch));
     row.appendChild(b);
   });
-  $('searchHint').textContent = cands.length ? '候補をタップすると、詳しい画面が出ます。' : '候補が見つかりませんでした。もう一度書いてみてください。';
+  /* エチオピアの時は候補が出ないので、注記を出す（1.9）。それ以外は今まで通り */
+  if (!ethNote()) $('searchHint').textContent = cands.length ? '候補をタップすると、詳しい画面が出ます。' : '候補が見つかりませんでした。もう一度書いてみてください。';
   }
   /* 候補の出し入れで高さが変わるので、キャンバスの大きさを直し直す */
   requestAnimationFrame(sizeDrawCanvas);
 }, true);
 $('btnClearDraw').addEventListener('click', () => { drawer.clear(); $('candRow').innerHTML = ''; $('searchHint').textContent = ''; const dh = $('drawHint'); if (dh) dh.style.display = ''; requestAnimationFrame(sizeDrawCanvas); });
 $('btnUndoDraw').addEventListener('click', () => drawer.undo());
+
+/* ===== エチオピア文字の注記（1.9） =====
+   エチオピア文字358字は筆順データが無いので、手書きでは探せない。
+   言語のプルダウンでエチオピアをえらんだ時に、そのむねの注記を出す。
+   言語はプルダウンから外さない（全部入りで、という決まりのため）。
+   注記を出す時は、前に出ていた古い候補も消す（注記と古い候補が並ぶとまぎらわしいため）。
+   エチオピア以外をえらんだら、注記が出ていた時だけ消す */
+function ethNote(){
+  const langSel = $('drawLangSel');
+  if (langSel && langSel.value === 'eth'){
+    $('searchHint').textContent = 'エチオピア文字は筆順データが無いので、手書きでは探せません。索引から見てください。';
+    return true;
+  }
+  return false;
+}
+$('drawLangSel').addEventListener('change', () => {
+  if (ethNote()){
+    $('candRow').innerHTML = '';
+  } else {
+    const sh = $('searchHint');
+    if (sh && sh.textContent.indexOf('エチオピア文字は筆順データが無い') === 0) sh.textContent = '';
+  }
+});
 
 /* ===== 手書きキャンバスの大きさ（1.7：スマホでスクロールなしで使えるように） =====
    画面の高さ（100dvh）からヘッダー・見出し・言語プルダウン・ボタン・
