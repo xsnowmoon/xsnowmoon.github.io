@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>無限肉球〇× Ver.20261229.1.09</title>
+<title>無限肉球〇× Ver.20261229.1.11</title>
 <script>
 /* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
 (function(){var h=new Date().getHours();
@@ -11,7 +11,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
-body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);color:#5a3a3a;display:flex;flex-direction:column;align-items:center;height:100dvh;padding:6px 8px calc(82px + env(safe-area-inset-bottom))}
+body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);color:#5a3a3a;display:flex;flex-direction:column;align-items:center;height:100dvh;padding:40px 18px calc(90px + env(safe-area-inset-bottom))}
 header{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex:0 0 auto;flex-wrap:nowrap}header button{padding:7px 9px;white-space:nowrap}
 h1{font-size:clamp(19px,5.4vw,30px);margin:2px 0;letter-spacing:0;white-space:nowrap;line-height:1.05;text-align:center}h1 .ver{display:block;margin-top:3px;font-size:10px;font-weight:700;opacity:.65;letter-spacing:.05em}
 a.snow{color:inherit;text-decoration:none;font-size:12px;opacity:.75;white-space:nowrap}
@@ -19,7 +19,7 @@ button{font:inherit;border:0;border-radius:999px;background:#fff;color:#5a3a3a;b
 button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
 #msg{flex:0 0 auto;min-height:54px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.4vw,21px);line-height:1.3;font-weight:800;text-align:center;padding:2px 4px}
 #score{flex:0 0 auto;font-size:14px;font-weight:700;background:rgba(255,255,255,.65);border-radius:999px;padding:4px 14px}
-#board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(94vw,480px,50dvh);aspect-ratio:1;margin:auto 0}
+#board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(86vw,460px,44dvh);aspect-ratio:1;margin:auto 0}
 .cell{position:relative;border-radius:22px;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 3px rgba(255,170,190,.55),0 4px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;padding:4%;min-height:0;transition:transform .08s}
 .cell:active{transform:scale(.96)}
 .cell svg{width:92%;height:92%;pointer-events:none}
@@ -137,8 +137,16 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 #helpBody h3{margin:2px 0 4px;font-size:17px}
 #helpBody p{margin:4px 0}
 #helpBody ul{margin:4px 0;padding-left:22px}
+
+/* 猫の形の枠（外側の飾り。操作は一切邪魔しない） */
+#catFrame{position:fixed;inset:5px;z-index:6;pointer-events:none;border:6px solid #3a3348;border-radius:38px;box-shadow:inset 0 0 0 3px rgba(255,183,213,.85),0 0 0 2px rgba(255,255,255,.35)}
+#catFrame .framePaw{position:absolute;bottom:-16px;font-size:42px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+#catFrame .pawL{left:64px;transform:rotate(-16deg)}#catFrame .pawR{right:64px;transform:rotate(16deg)}
+#catFrame .frameCat{position:absolute;left:-4px;bottom:-8px;transform:scaleX(-1);font-size:54px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+@media (max-height:640px){#catFrame .frameCat{font-size:40px}#catFrame .framePaw{font-size:32px}}
 </style></head><body>
-<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.09</span></h1>
+<div id="catFrame" aria-hidden="true"><span class="frameCat">🐈‍⬛</span><span class="framePaw pawL">🐾</span><span class="framePaw pawR">🐾</span></div>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.11</span></h1>
 <span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
 <div id="msg">あなたの番にゃ！ 肉球を押してね</div>
 <div id="score"></div>
@@ -178,7 +186,7 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <div class="opTitle">🐾 無限肉球〇×</div>
 <div class="opSub">ぷにっと押して、3つ並べにゃ！</div>
 <div class="opPaws"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
-<div class="opVer">Ver.20261229.1.09　Snow Moon Games</div>
+<div class="opVer">Ver.20261229.1.11　Snow Moon Games</div>
 <div class="opSkip">タップでスキップ</div>
 </div>
 <div id="helpPanel" aria-label="ヘルプ">
