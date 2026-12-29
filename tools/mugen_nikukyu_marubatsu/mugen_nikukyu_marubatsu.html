@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>無限肉球〇× Ver.20261229.1.09</title>
+<script>
+/* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
+(function(){var h=new Date().getHours();
+ var t=(h>=6&&h<10)?'morning':(h>=10&&h<14)?'day':(h>=14&&h<16)?'afternoon':(h>=16&&h<18)?'evening':'night';
+ document.documentElement.setAttribute('data-home-theme',t);})();
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);color:#5a3a3a;display:flex;flex-direction:column;align-items:center;height:100dvh;padding:6px 8px calc(82px + env(safe-area-inset-bottom))}
+header{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex:0 0 auto;flex-wrap:nowrap}header button{padding:7px 9px;white-space:nowrap}
+h1{font-size:clamp(19px,5.4vw,30px);margin:2px 0;letter-spacing:0;white-space:nowrap;line-height:1.05;text-align:center}h1 .ver{display:block;margin-top:3px;font-size:10px;font-weight:700;opacity:.65;letter-spacing:.05em}
+a.snow{color:inherit;text-decoration:none;font-size:12px;opacity:.75;white-space:nowrap}
+button{font:inherit;border:0;border-radius:999px;background:#fff;color:#5a3a3a;box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;padding:8px 12px;font-weight:700;min-height:44px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+#msg{flex:0 0 auto;min-height:54px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.4vw,21px);line-height:1.3;font-weight:800;text-align:center;padding:2px 4px}
+#score{flex:0 0 auto;font-size:14px;font-weight:700;background:rgba(255,255,255,.65);border-radius:999px;padding:4px 14px}
+#board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(94vw,480px,50dvh);aspect-ratio:1;margin:auto 0}
+.cell{position:relative;border-radius:22px;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 3px rgba(255,170,190,.55),0 4px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;padding:4%;min-height:0;transition:transform .08s}
+.cell:active{transform:scale(.96)}
+.cell svg{width:92%;height:92%;pointer-events:none}
+.cell.empty svg{opacity:.16}
+.cell.vanish{animation:blink .7s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:1}to{opacity:.35}}
+.cell.win{background:#fff3a6;box-shadow:inset 0 0 0 4px #ffb300,0 0 22px #ffd54f}
+.cell.clawtarget{box-shadow:inset 0 0 0 4px #ff5252,0 0 18px #ff8a80;animation:blink .45s ease-in-out infinite alternate}
+.cell.pop svg{animation:pop .28s ease}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.claws{transform-origin:50% 55%;transform:scaleY(0);transition:transform .18s cubic-bezier(.2,1.8,.4,1)}
+.showclaw .claws{transform:scaleY(1)}
+#controls{flex:0 0 auto;width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+#controls button{font-size:15px}
+button.sel{background:#ff8fab;color:#fff}
+#rule{flex:0 0 auto;font-size:12.5px;text-align:center;opacity:.85;padding:4px 2px 0;line-height:1.45;max-width:520px}
+#idleTime{position:fixed;left:50%;top:122px;transform:translateX(-50%);z-index:14;background:rgba(90,58,58,.85);color:#fff;border-radius:999px;padding:5px 16px;font-size:15px;font-weight:800;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#idleTime.on{opacity:1}
+#bubble{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%) scale(.6);background:#fff;border-radius:999px;padding:10px 22px;font-size:26px;font-weight:900;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:9}
+#bubble.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+#eventPop{position:fixed;inset:0;z-index:18;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .22s}
+#eventPop.on{opacity:1}
+#eventPopInner{position:relative;text-align:center;max-width:94vw;padding:18px 14px;transform:scale(.4) rotate(-5deg)}
+#eventPop.on #eventPopInner{animation:eventBounce .62s cubic-bezier(.18,1.65,.35,1) both}
+@keyframes eventBounce{0%{transform:scale(.35) rotate(-6deg)}55%{transform:scale(1.14) rotate(2deg)}75%{transform:scale(.96) rotate(-1deg)}100%{transform:scale(1) rotate(-1.5deg)}}
+#eventPopText{font-size:clamp(34px,10.2vw,64px);line-height:1.12;font-weight:900;letter-spacing:.02em;color:#ff4f87;-webkit-text-stroke:2px #fff;text-shadow:0 3px 0 #fff,0 6px 0 rgba(255,143,171,.55),0 12px 28px rgba(0,0,0,.28);white-space:nowrap}
+#eventPopSub{margin-top:8px;display:inline-block;background:rgba(255,255,255,.92);color:#5a3a3a;border-radius:999px;padding:6px 18px;font-size:clamp(16px,4.8vw,23px);font-weight:900;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+#eventPop.lose #eventPopText{color:#596078;text-shadow:0 3px 0 #fff,0 6px 0 rgba(120,130,165,.45),0 12px 28px rgba(0,0,0,.28)}
+#eventPop.timeout #eventPopText{color:#f08a00;text-shadow:0 3px 0 #fff,0 6px 0 rgba(255,183,77,.55),0 12px 28px rgba(0,0,0,.28)}
+#eventPop .eventPaw{position:absolute;font-size:clamp(30px,9vw,52px);filter:drop-shadow(0 4px 5px rgba(0,0,0,.18));animation:eventPawWiggle .7s ease-in-out infinite alternate}
+#eventPop .eventPaw.p1{left:-8px;top:-18px;transform:rotate(-18deg)}
+#eventPop .eventPaw.p2{right:-8px;top:-14px;transform:rotate(18deg);animation-delay:.18s}
+#eventPop .eventPaw.p3{left:12px;bottom:-20px;transform:rotate(14deg);animation-delay:.32s}
+#eventPop .eventPaw.p4{right:12px;bottom:-20px;transform:rotate(-14deg);animation-delay:.1s}
+@keyframes eventPawWiggle{from{margin-top:0}to{margin-top:-8px}}
+#eventConfetti{position:absolute;inset:0;overflow:hidden}
+#eventConfetti i{position:absolute;top:-24px;width:10px;height:16px;border-radius:3px;opacity:0;animation:eventConfettiFall 2.3s ease-in forwards}
+@keyframes eventConfettiFall{0%{transform:translateY(0) rotate(0deg);opacity:0}8%{opacity:1}100%{transform:translateY(105dvh) rotate(680deg);opacity:.15}}
+#voicePanel{color:#5a3a3a;position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);display:none;flex-direction:column;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#voicePanel.on{display:flex}
+#voiceHead{flex:0 0 auto;max-width:560px;width:100%;margin:0 auto}
+#voiceHead h2{margin:2px 0 6px;font-size:21px;text-align:center}
+#voiceTarget{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#voiceTarget button,#voiceTarget2 button{flex:1 1 140px;font-size:15px}
+#voiceNow{text-align:center;font-size:13.5px;font-weight:700;padding:6px 2px 2px}
+#voiceList{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:560px;width:100%;margin:4px auto;padding:2px}
+#voiceList h3{margin:12px 2px 6px;font-size:16px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.vbtn{position:relative;border-radius:16px;padding:8px 6px;font-size:13px;line-height:1.35;min-height:52px;text-align:center}
+.vbtn .no{display:block;font-size:16px;font-weight:900}
+.vbtn.cand{outline:3px solid #ff6f9c;background:#ffe3ee}
+.vbtn .badge{position:absolute;top:-6px;right:-2px;background:#ff6f9c;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:900}
+.vbtn .badge.black{background:#4a4a55}
+#voiceFoot{flex:0 0 auto;max-width:560px;width:100%;margin:6px auto 0;display:flex;gap:6px;align-items:stretch}
+#voiceCand{flex:1 1 auto;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);border-radius:999px;font-weight:800;font-size:14px;padding:6px 8px;text-align:center}
+#voiceApply{flex:0 0 auto;background:#ff8fab;color:#fff;font-size:16px;padding:10px 18px}
+#voiceClose{flex:0 0 auto;font-size:15px}
+#owlcv{position:fixed;z-index:15;transition:transform .16s}
+#owlcv:hover{cursor:pointer}
+#owlmsg{position:fixed;z-index:16;max-width:230px;background:rgba(6,12,48,.92);border:1px solid #46579f;border-radius:10px;padding:6px 11px 7px;color:#eaf0ff;font-size:13px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .25s}
+#owlmsg .dt{font-size:12px;color:#b9c4de;letter-spacing:1px}
+#owlmsg .t{font-size:15px;color:#ffe9a8;letter-spacing:1px}
+#owlmsg.show{opacity:1}
+html[data-home-theme="night"] body{background:linear-gradient(180deg,#060b41,#101a5e 60%,#1b2a7a);color:#eaf0ff}
+html[data-home-theme="morning"] body{background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff)}
+html[data-home-theme="day"] body{background:linear-gradient(180deg,#e3f2ff,#d6ecff 55%,#fff3e4)}
+html[data-home-theme="afternoon"] body{background:linear-gradient(180deg,#fff8dc,#ffe9c9 55%,#ffe0ec)}
+html[data-home-theme="evening"] body{background:linear-gradient(180deg,#ffd9e8,#ffb7c9 55%,#c9b8f0)}
+
+/* 「もう一回」で変わる全体デザイン（8テーマ） */
+html[data-design] body{background:var(--dbg);color:var(--dink)}
+html[data-design] button{background:var(--dbtn);color:var(--dink)}
+html[data-design] button.sel{background:var(--dsel);color:#fff}
+html[data-design] #score{background:var(--dscore)}
+html[data-design] .cell{background:var(--dcell);box-shadow:inset 0 0 0 3px var(--dring),0 4px 10px rgba(0,0,0,.08)}
+html[data-design] .cell.win{background:#fff3a6;box-shadow:inset 0 0 0 4px #ffb300,0 0 22px #ffd54f}
+html[data-design] #voicePanel{background:var(--dbg);color:var(--dink)}
+html[data-design] #voiceCand{background:var(--dscore)}
+html[data-design] .vbtn.cand{outline-color:var(--dsel);background:var(--dcell)}
+html[data-design="sakura"]{--dbg:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);--dink:#5a3a3a;--dbtn:#fff;--dsel:#ff8fab;--dscore:rgba(255,255,255,.65);--dcell:rgba(255,255,255,.78);--dring:rgba(255,170,190,.55)}
+html[data-design="sora"]{--dbg:linear-gradient(180deg,#dff3ff,#bfe6ff 55%,#e8fbff);--dink:#274b63;--dbtn:#f4fbff;--dsel:#38a3d1;--dscore:rgba(255,255,255,.7);--dcell:rgba(255,255,255,.82);--dring:rgba(90,180,230,.55)}
+html[data-design="wakaba"]{--dbg:linear-gradient(180deg,#f2ffe0,#d9f5c2 55%,#e6fff2);--dink:#33512a;--dbtn:#fbfff4;--dsel:#6db84f;--dscore:rgba(255,255,255,.7);--dcell:rgba(255,255,255,.82);--dring:rgba(130,200,100,.55)}
+html[data-design="yuuyake"]{--dbg:linear-gradient(180deg,#ffe9c9,#ffc9a3 55%,#ff9e9e);--dink:#6b3a24;--dbtn:#fff8ee;--dsel:#f07f3c;--dscore:rgba(255,255,255,.65);--dcell:rgba(255,252,246,.85);--dring:rgba(240,150,90,.6)}
+html[data-design="murasaki"]{--dbg:linear-gradient(180deg,#f0e6ff,#dcc8ff 55%,#ffe0f2);--dink:#4a3566;--dbtn:#fbf7ff;--dsel:#9b6dd6;--dscore:rgba(255,255,255,.7);--dcell:rgba(255,255,255,.82);--dring:rgba(170,130,230,.55)}
+html[data-design="mint"]{--dbg:linear-gradient(180deg,#e2fff4,#b8f0dd 55%,#fff6e8);--dink:#4a3527;--dbtn:#ffffff;--dsel:#3fae8a;--dscore:rgba(255,255,255,.7);--dcell:rgba(255,255,255,.85);--dring:rgba(110,205,175,.6)}
+html[data-design="yozora"]{--dbg:linear-gradient(180deg,#060b41,#101a5e 60%,#1b2a7a);--dink:#eaf0ff;--dbtn:#232f6e;--dsel:#ff8fab;--dscore:rgba(20,30,80,.75);--dcell:rgba(30,42,100,.88);--dring:rgba(140,160,255,.55)}
+html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#ffe3b3);--dink:#66501f;--dbtn:#fffef4;--dsel:#e8a812;--dscore:rgba(255,255,255,.7);--dcell:rgba(255,255,255,.85);--dring:rgba(235,190,70,.6)}
+
+/* オープニング（起動時の短い演出、タップでスキップ） */
+#opening{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--dbg,linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff));color:var(--dink,#5a3a3a);text-align:center;padding:20px;transition:opacity .35s;cursor:pointer}
+#opening.hide{opacity:0;pointer-events:none}
+#opening .opCat{font-size:84px;line-height:1.15;animation:opBounce .9s ease-in-out infinite alternate}
+@keyframes opBounce{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-14px) rotate(3deg)}}
+#opening .opTitle{font-size:clamp(34px,10vw,54px);font-weight:900;line-height:1.15;animation:opPop .6s cubic-bezier(.18,1.65,.35,1) both}
+@keyframes opPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+#opening .opSub{font-size:clamp(15px,4.5vw,20px);font-weight:800;opacity:.85}
+#opening .opVer{font-size:12px;opacity:.65;font-weight:700}
+#opening .opPaws{font-size:30px;letter-spacing:12px;margin-top:4px}
+#opening .opPaws span{display:inline-block;opacity:0;animation:opPaw .45s ease both}
+#opening .opPaws span:nth-child(1){animation-delay:.15s}
+#opening .opPaws span:nth-child(2){animation-delay:.35s}
+#opening .opPaws span:nth-child(3){animation-delay:.55s}
+#opening .opPaws span:nth-child(4){animation-delay:.75s}
+@keyframes opPaw{from{opacity:0;transform:translateY(14px) scale(.5) rotate(-20deg)}to{opacity:1;transform:none}}
+#opening .opSkip{margin-top:20px;font-size:13px;font-weight:700;opacity:.6;animation:blink 1s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){#opening *{animation:none!important;opacity:1!important}}
+/* ヘルプ画面 */
+#helpPanel{position:fixed;inset:0;z-index:21;background:var(--dbg,linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff));color:var(--dink,#5a3a3a);display:none;flex-direction:column;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#helpPanel.on{display:flex}
+#helpHead{flex:0 0 auto;max-width:560px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#helpHead h2{margin:2px 0;font-size:21px}
+#helpBody{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:560px;width:100%;margin:6px auto 0;padding:2px 2px 16px;line-height:1.65;font-size:15px}
+#helpBody section{background:var(--dscore,rgba(255,255,255,.65));border-radius:16px;padding:10px 14px;margin:0 0 10px}
+#helpBody h3{margin:2px 0 4px;font-size:17px}
+#helpBody p{margin:4px 0}
+#helpBody ul{margin:4px 0;padding-left:22px}
+</style></head><body>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.09</span></h1>
+<span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
+<div id="msg">あなたの番にゃ！ 肉球を押してね</div>
+<div id="score"></div>
+<div id="board"></div>
+<div id="controls">
+<button data-diff="weak">よわい</button><button data-diff="normal" class="sel">ふつう</button><button data-diff="strong">つよい</button>
+<button id="retry">🔄 もう一回</button><button id="bgm" aria-label="BGM">🎵 BGM ON</button><button id="voiceOpen">🐱 鳴き声リスト</button><button id="helpOpen">❓ ヘルプ</button>
+</div>
+<div id="rule">印は3つまで。4つ目を置くと一番古い印が消えます（点滅中が次に消える印）。<br>たまに爪がにょきっ！出たら、相手の印を1つ引っ掻いて消せます。</div>
+<canvas id="owlcv" width="76" height="76" aria-label="ポータルの猫"></canvas>
+<div id="owlmsg"><span class="dt" id="owldate"></span><br><span class="t" id="owltime"></span><br><span class="g" id="owlhello"></span></div>
+<div id="voicePanel" aria-label="鳴き声リスト">
+<div id="voiceHead"><h2 id="voiceTitle">🐱 鳴き声リスト（全100種）</h2>
+<div id="voiceTarget">
+<button id="tabVoice" class="sel">🐱 鳴き声100種</button>
+<button id="tabPuni">🐾 押す音100種</button>
+</div>
+<div id="voiceTarget2" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">
+<button id="targetP" class="sel">🐱 自分の声を選ぶ</button>
+<button id="targetC">🐈‍⬛ 黒猫の声を選ぶ</button>
+</div>
+<div id="voiceNow"></div>
+<div style="text-align:center;font-size:12.5px;opacity:.85">ボタンを押すと試聴できます。気に入ったら下の「これを使う」を押してね。</div>
+</div>
+<div id="voiceList"></div>
+<div id="voiceFoot">
+<div id="voiceCand">試聴したい№を押してね</div>
+<button id="voiceApply">これを使う</button>
+<button id="voiceClose">閉じる</button>
+</div>
+</div>
+<div id="eventPop" aria-live="polite"><div id="eventConfetti"></div><div id="eventPopInner"><span class="eventPaw p1">🐾</span><span class="eventPaw p2">🐾</span><div id="eventPopText"></div><div id="eventPopSub"></div><span class="eventPaw p3">🐾</span><span class="eventPaw p4">🐾</span></div></div>
+<div id="idleTime"></div>
+<div id="bubble"></div>
+<div id="opening" role="button" aria-label="オープニング。タップでスキップ">
+<div class="opCat">🐱</div>
+<div class="opTitle">🐾 無限肉球〇×</div>
+<div class="opSub">ぷにっと押して、3つ並べにゃ！</div>
+<div class="opPaws"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
+<div class="opVer">Ver.20261229.1.09　Snow Moon Games</div>
+<div class="opSkip">タップでスキップ</div>
+</div>
+<div id="helpPanel" aria-label="ヘルプ">
+<div id="helpHead"><h2>❓ ヘルプ</h2><button id="helpClose">閉じる</button></div>
+<div id="helpBody">
+<section><h3>🐾 遊び方</h3>
+<p>あなたはピンク肉球の猫、相手は黒猫です。3×3のマスを押すと、肉球がぷにっと凹んで、かわいい声と一緒に自分の肉球スタンプが付きます。</p>
+<p>縦・横・斜めのどれかで、自分の肉球を3つ並べたら勝ちです。CPUの強さは「よわい／ふつう／つよい」から選べます。</p></section>
+<section><h3>♾️ 消えていくルール</h3>
+<ul><li>置ける印は各3つまでです</li>
+<li>4つ目を置くと、一番古い自分の印が消えます（点滅している印が、次に消える印です）</li>
+<li>引き分けがないので、対局がずっと続きます</li></ul></section>
+<section><h3>🐱 爪ボーナス</h3>
+<p>たまに（約18%）爪がにょきっと出ます。出たら、相手の印を1つ押して引っ掻いて消せます。相手が3つ並びそうな時に出ると大逆転です。</p></section>
+<section><h3>⏰ 時間切れ</h3>
+<p>自分の手番で手が止まると、10秒・20秒・30秒…と10秒単位で「〇秒経過…」と表示されます。60秒で時間切れ、負けになります。</p>
+<p>ヘルプや鳴き声リストを開いている間は、時間切れにはなりません。</p></section>
+<section><h3>🎵 音リスト</h3>
+<p>「🐱 鳴き声リスト」から、鳴き声100種と押す音100種を№付きボタンで試聴して選べます。鳴き声は自分用と黒猫用を別々に選べます。気に入った音を選んで「これを使う」を押すと、本編の音に設定され、自動で保存されます。</p>
+<p>デフォルトは、自分の声№85 ロングにゃ〜ん／黒猫№81 ピヨにゃ／押す音№89 鈴ぷにゅです。BGMは「🎵 BGM ON/OFF」、全体の音は🔊ボタンで切り替えられます。</p></section>
+<section><h3>🐈‍⬛ 右下の猫のこと</h3>
+<p>Snow Moonポータルの猫です（歩き回らず、右下の端に座っています）。夜は黒猫、昼は30分ごとに品種が変わります。</p>
+<ul><li>タップ：日付・時刻と一緒に、セリフや占い、猫の日記などを話します</li>
+<li>吹き出しが出ている間にもう一度タップ：話すテーマと品種が切り替わります</li>
+<li>長押し：猫に名前を付けられます</li></ul>
+<p>BGMは猫の品種と時間帯に合わせて変わります。「🔄 もう一回」を押すと、猫の品種と全体のデザイン（8テーマ）も変わります。</p></section>
+<section><h3>💾 記録について</h3>
+<p>勝敗数・連勝・最高連勝、選んだ音、猫の名前は、このブラウザの中に自動で保存されます。ブラウザのデータを消去すると記録も消えます。</p></section>
+</div>
+</div>
+<script>
+(function(){
+ var o=document.getElementById('opening'),done=false;
+ function closeOpening(){if(done||!o)return;done=true;o.classList.add('hide');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o);},380);}
+ if(o){o.addEventListener('pointerdown',closeOpening);setTimeout(closeOpening,2400);}
+ var hp=document.getElementById('helpPanel');
+ document.getElementById('helpOpen').addEventListener('click',function(){hp.classList.add('on');hp.scrollTop=0;});
+ document.getElementById('helpClose').addEventListener('click',function(){hp.classList.remove('on');});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')hp.classList.remove('on');});
+})();
+</script>
+<script>
+"use strict";
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board=Array(9).fill(0), pq=[], cq=[], turn="p", over=false, clawMode=false, diff="normal", muted=false, forceClaw=false;
+let stats=JSON.parse(localStorage.getItem("nikukyu-marubatsu")||'{"w":0,"l":0,"streak":0,"best":0}');
+const $=s=>document.querySelector(s), boardEl=$("#board"), msg=$("#msg");
+
+/* 「もう一回」で猫と全体デザインが変わる（8テーマを順に、連続しない） */
+const DESIGNS=[
+ {id:"sakura",name:"さくらピンク",fur:"#ffb7c9",pad:"#ff6f9c",toe:"#ff8fab"},
+ {id:"sora",name:"そらいろ",fur:"#a8d8f0",pad:"#2f8fc4",toe:"#5cb3e0"},
+ {id:"wakaba",name:"わかばグリーン",fur:"#bfe3a8",pad:"#5da244",toe:"#84c46a"},
+ {id:"yuuyake",name:"ゆうやけオレンジ",fur:"#ffc49e",pad:"#e06a28",toe:"#f28c4d"},
+ {id:"murasaki",name:"むらさき",fur:"#d3bdf2",pad:"#8a5cc9",toe:"#a982dd"},
+ {id:"mint",name:"チョコミント",fur:"#a8e6cf",pad:"#2f9e78",toe:"#5cc49e"},
+ {id:"yozora",name:"よるのほしぞら",fur:"#8fa3e8",pad:"#ff8fab",toe:"#ffb7c9"},
+ {id:"himawari",name:"ひまわりイエロー",fur:"#ffe28a",pad:"#d9940d",toe:"#f2b53a"}];
+let designIdx=0;
+function applyDesign(i){designIdx=((i%DESIGNS.length)+DESIGNS.length)%DESIGNS.length;
+ document.documentElement.setAttribute("data-design",DESIGNS[designIdx].id);return DESIGNS[designIdx];}
+applyDesign(0);
+function changeDesign(){const d=applyDesign(designIdx+1);
+ const breedName=window.__owlCycleBreed?window.__owlCycleBreed():"";
+ return {design:d,breedName};}
+function pawSVG(who){
+ const dp=DESIGNS[designIdx];
+ const fur=who==="p"?dp.fur:"#4a4a55", pad=who==="p"?dp.pad:"#2b2b33", toe=who==="p"?dp.toe:"#3a3a44";
+ let toes="",claws="";
+ [[28,30],[43,20],[58,20],[73,30]].forEach(([x,y])=>{
+  toes+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="12" fill="${toe}"/>`;
+  claws+=`<path d="M${x-4} ${y-9} Q${x} ${y-38} ${x+4} ${y-9} Q${x} ${y-14} ${x-4} ${y-9}" fill="#fff8e1" stroke="#c9b48a"/>`;});
+ return `<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="46" fill="${fur}" opacity=".35"/>
+ <g class="claws">${claws}</g>${toes}
+ <path d="M50 42 C66 42 78 56 78 70 C78 84 66 90 50 90 C34 90 22 84 22 70 C22 56 34 42 50 42Z" fill="${pad}"/>
+ <ellipse cx="42" cy="62" rx="9" ry="6" fill="#fff" opacity=".35"/></svg>`;
+}
+const cells=[];
+for(let i=0;i<9;i++){const b=document.createElement("button");b.className="cell empty";b.setAttribute("aria-label","マス"+(i+1));
+ b.addEventListener("click",()=>tap(i));boardEl.appendChild(b);cells.push(b);}
+function save(){localStorage.setItem("nikukyu-marubatsu",JSON.stringify(stats));}
+function score(){ $("#score").textContent=`🐱 あなた ${stats.w}勝 ／ 🐈‍⬛ 黒猫 ${stats.l}勝 ／ 連勝 ${stats.streak}（最高 ${stats.best}）`; }
+function render(winLine){
+ cells.forEach((c,i)=>{
+  c.className="cell"+(board[i]?"":" empty")+(winLine&&winLine.includes(i)?" win":"")
+   +(((pq.length===3&&pq[0]===i)||(cq.length===3&&cq[0]===i))&&!over?" vanish":"")
+   +(clawMode&&board[i]===2?" clawtarget":"");
+  c.innerHTML=pawSVG(board[i]===2?"c":"p");
+ }); score();
+}
+function bubble(t){const b=$("#bubble");b.textContent=t;b.classList.add("on");setTimeout(()=>b.classList.remove("on"),900);}
+// --- audio: ぷにっ音 / フォルマント鳴き声 / オルゴール風BGM（全てWeb Audio合成） ---
+let AC=null,master=null,sfxBus=null,bgmBus=null,verb=null,noiseBuf=null;
+let bgmOn=true,bgmTimer=null,bgmStep=0,bgmNext=0,audioReady=false;
+function ensureAudio(){
+ try{
+  if(!AC){
+   AC=new (window.AudioContext||window.webkitAudioContext)();
+   const comp=AC.createDynamicsCompressor();
+   comp.threshold.value=-18;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;
+   master=AC.createGain();master.gain.value=muted?0:.9;
+   master.connect(comp);comp.connect(AC.destination);
+   sfxBus=AC.createGain();sfxBus.gain.value=1;sfxBus.connect(master);
+   bgmBus=AC.createGain();bgmBus.gain.value=.5;bgmBus.connect(master);
+   // 小さな部屋の残響（生成インパルス）
+   verb=AC.createConvolver();
+   const len=Math.floor(AC.sampleRate*1.1),imp=AC.createBuffer(2,len,AC.sampleRate);
+   for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+   verb.buffer=imp;
+   const vg=AC.createGain();vg.gain.value=.35;verb.connect(vg);vg.connect(master);
+   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+   const nd=noiseBuf.getChannelData(0);
+   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+   audioReady=true;
+  }
+  if(AC.state==="suspended")AC.resume();
+  if(bgmOn&&!muted)startBGM();
+ }catch(e){}
+ return AC;
+}
+function envGain(t,peak,a,dur,dest){
+ const g=AC.createGain();
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(peak,t+a);
+ g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ g.connect(dest||sfxBus);return g;
+}
+// 押す音：ぷにゅっとした柔らかい音。パラメータ違いで100種（PUNIS）から選べる
+function puniPlay(pp,mul=1,delay=0){
+ if(!ensureAudio())return;
+ const t=AC.currentTime+delay,base=pp.base*mul,dur=pp.dur;
+ const o=AC.createOscillator();o.type=pp.wave||"sine";
+ o.frequency.setValueAtTime(base*1.5,t);
+ o.frequency.exponentialRampToValueAtTime(Math.max(40,base*pp.drop),t+dur*.45);
+ o.frequency.exponentialRampToValueAtTime(base*pp.end,t+dur);
+ if(pp.wobble){const lfo=AC.createOscillator();lfo.frequency.value=pp.wobbleRate||26;
+  const lg=AC.createGain();lg.gain.setValueAtTime(0,t);
+  lg.gain.linearRampToValueAtTime(base*pp.wobble,t+dur*.3);
+  lg.gain.linearRampToValueAtTime(0,t+dur);
+  lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+dur+.05);}
+ const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=pp.lp;lp.Q.value=.8;
+ const g=envGain(t,pp.vol??.5,.008,dur+.04);
+ o.connect(lp);lp.connect(g);
+ if(pp.verbSend){const send=AC.createGain();send.gain.value=pp.verbSend;g.connect(send);send.connect(verb);}
+ o.start(t);o.stop(t+dur+.08);
+ if(pp.core){const o2=AC.createOscillator();o2.type="triangle"; // 弾力の芯
+  o2.frequency.setValueAtTime(base*(pp.coreRatio||2.6),t);
+  o2.frequency.exponentialRampToValueAtTime(base*1.4,t+dur*.4);
+  const lp2=AC.createBiquadFilter();lp2.type="lowpass";lp2.frequency.value=1600;
+  o2.connect(lp2);lp2.connect(envGain(t,pp.core,.005,dur*.55));
+  o2.start(t);o2.stop(t+dur*.6);}
+ if(pp.breath){const n=AC.createBufferSource();n.buffer=noiseBuf; // ぷにゅっとした息
+  const nf=AC.createBiquadFilter();nf.type="lowpass";nf.frequency.value=650;
+  n.connect(nf);nf.connect(envGain(t,pp.breath,.004,.07));
+  n.start(t);n.stop(t+.09);}
+ if(pp.click){const n=AC.createBufferSource();n.buffer=noiseBuf; // ぽちっとした当たる音
+  const hf=AC.createBiquadFilter();hf.type="bandpass";hf.frequency.value=2400;hf.Q.value=1.4;
+  n.connect(hf);hf.connect(envGain(t,pp.click,.002,.035));
+  n.start(t);n.stop(t+.05);}
+}
+function puni(who,delay=0){ // 本編の押す音（黒猫は少し低め）
+ puniPlay(PUNIS[soundSel.puni-1],who==="c"?.82:1,delay);
+}
+// 鳴き声：のこぎり波の声帯音源→フォルマント（F1/F2/F3）で「にゃ」の母音遷移 i→a
+function meowVoice(o){
+ if(!ensureAudio())return;
+ const t=AC.currentTime+(o.delay||0),dur=o.dur||.55,fs=o.fs||1,peak=o.peak??.38;
+ const src=AC.createOscillator();src.type=o.wave||"sawtooth";
+ const f=src.frequency,r=o.rand||1;
+ f.setValueAtTime(o.f0*r,t);
+ f.exponentialRampToValueAtTime(o.f1*r,t+dur*peak);       // 上がって（peakで山の位置が変わる）
+ f.exponentialRampToValueAtTime(o.f2*r,t+dur);           // 下がる
+ const vib=AC.createOscillator();vib.frequency.value=o.vibRate||24; // 震え
+ const vg=AC.createGain();vg.gain.setValueAtTime(0,t);
+ vg.gain.linearRampToValueAtTime((o.f1)*(o.vibAmt??.012),t+dur*.5);
+ vg.gain.linearRampToValueAtTime(0,t+dur);
+ vib.connect(vg);vg.connect(f);vib.start(t);vib.stop(t+dur+.05);
+ const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3800*fs;
+ const out=AC.createGain();
+ out.gain.setValueAtTime(0,t);
+ out.gain.linearRampToValueAtTime(o.vol||.5,t+dur*.16);
+ out.gain.setValueAtTime(o.vol||.5,t+dur*.62);
+ out.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ out.connect(sfxBus);
+ const send=AC.createGain();send.gain.value=.5;out.connect(send);send.connect(verb);
+ // フォルマント帯域を並列に。にゃ＝F1:300→820→520 / F2:2250→1150→950 / F3:3100→2600
+ // o.vowel で母音の遷移を、o.open で口の開き（F1）を変える
+ const formants=o.vowel||[[300,820,520,10,1],[2250,1150,950,14,.55],[3100,2700,2500,18,.22]];
+ formants.forEach(([a,b,c,q,g0],fi)=>{
+  const bp=AC.createBiquadFilter();bp.type="bandpass";bp.Q.value=q;
+  const om=fi===0?(o.open||1):1;
+  bp.frequency.setValueAtTime(a*fs*om,t);
+  bp.frequency.exponentialRampToValueAtTime(b*fs*om,t+dur*Math.min(.95,peak+.04));
+  bp.frequency.exponentialRampToValueAtTime(c*fs*om,t+dur);
+  const g=AC.createGain();g.gain.value=g0;
+  src.connect(bp);bp.connect(g);g.connect(lp);
+ });
+ if(o.rough){ // 不機嫌なゴロゴロ感（振幅変調）
+  const am=AC.createGain();am.gain.value=1-o.rough/2;
+  const lfo=AC.createOscillator();lfo.frequency.value=o.roughRate||27;
+  const lg=AC.createGain();lg.gain.value=o.rough/2;
+  lfo.connect(lg);lg.connect(am.gain);lfo.start(t);lfo.stop(t+dur+.05);
+  lp.connect(am);am.connect(out);
+ }else lp.connect(out);
+ const breath=AC.createBufferSource();breath.buffer=noiseBuf; // 息の成分
+ const bf=AC.createBiquadFilter();bf.type="bandpass";bf.frequency.value=1800*fs;bf.Q.value=1.2;
+ breath.connect(bf);bf.connect(envGain(t,o.breathAmt??.035,.03,dur,out));
+ breath.start(t);breath.stop(t+dur+.05);
+ src.start(t);src.stop(t+dur+.05);
+}
+// --- 鳴き声100種＋押す音100種（№付きリストから試聴して選べる） ---
+const VOWELS={
+ nya:[[300,820,520,10,1],[2250,1150,950,14,.55],[3100,2700,2500,18,.22]],
+ ma: [[350,900,600,9,1],[1200,1100,900,12,.5],[2600,2400,2200,16,.2]],
+ mi: [[280,420,340,11,.9],[2400,2600,2300,15,.6],[3300,3200,3000,18,.25]],
+ me: [[400,680,500,10,1],[2050,1850,1600,14,.55],[3000,2800,2600,17,.22]],
+ mu: [[320,460,380,11,.95],[850,720,640,12,.45],[2400,2200,2000,16,.18]],
+ mo: [[360,620,470,10,1],[950,850,760,12,.5],[2500,2300,2100,16,.2]],
+};
+const VOICE_CATS=["子猫（№1〜20）","大人猫（№21〜40）","甘え（№41〜60）","不機嫌（№61〜80）","変わり種（№81〜100）"];
+const PUNI_CATS=["ぷにゅ基本（№1〜20）","もちもち（№21〜40）","ぷるぷる（№41〜60）","ぽよん・跳ねる（№61〜80）","変わり種（№81〜100）"];
+const LERP=(a,b,t)=>a+(b-a)*t;
+const VOICES=(()=>{const V=[];
+ const hi=["低め","やや低め","ふつう","やや高め","高め"],ln=["短め","やや短め","ふつう","やや長め","長め"];
+ const pick=(arr,i)=>arr[Math.min(arr.length-1,Math.floor(i/4))];
+ for(let i=0;i<20;i++){const t=i/19,f1=LERP(950,1450,t); // 子猫
+  V.push({cat:0,name:`子猫・${pick(hi,i)}${pick(ln,(i*7)%20)}`,f0:f1*.7,f1,f2:f1*LERP(.62,.52,t),
+   dur:LERP(.3,.55,(i*7)%20/19),vol:.5,fs:LERP(1.18,1.42,t),peak:LERP(.3,.5,(i*3)%20/19),
+   vibAmt:LERP(.006,.016,t),vibRate:26,breathAmt:.03,open:LERP(.9,1.15,t),
+   vowel:VOWELS[["nya","mi","nya","me"][i%4]]});}
+ for(let i=0;i<20;i++){const t=i/19,f1=LERP(560,840,t); // 大人猫
+  V.push({cat:1,name:`大人・${pick(hi,i)}${pick(ln,(i*9)%20)}`,f0:f1*.72,f1,f2:f1*LERP(.6,.55,t),
+   dur:LERP(.42,.75,(i*9)%20/19),vol:.55,fs:LERP(.88,1.05,t),peak:LERP(.32,.46,(i*5)%20/19),
+   vibAmt:LERP(.008,.014,t),vibRate:23,breathAmt:.035,open:LERP(.95,1.1,t),
+   vowel:VOWELS[["nya","ma","nya","me"][i%4]]});}
+ for(let i=0;i<20;i++){const t=i/19,f1=LERP(700,1060,t); // 甘え（ゆっくり上がる・長め・震え）
+  V.push({cat:2,name:`甘え・${pick(hi,i)}${pick(ln,(i*6)%20)}`,f0:f1*.62,f1,f2:f1*LERP(.72,.62,t),
+   dur:LERP(.68,1.15,(i*6)%20/19),vol:.44,fs:LERP(.98,1.16,t),peak:LERP(.55,.75,t),
+   vibAmt:LERP(.02,.036,t),vibRate:LERP(17,26,t),breathAmt:LERP(.05,.09,t),open:LERP(1,1.2,t),
+   wave:i%3===2?"triangle":"sawtooth",vowel:VOWELS[["nya","ma","me","nya"][i%4]]});}
+ for(let i=0;i<20;i++){const t=i/19,f1=LERP(430,660,t); // 不機嫌（下がる・ゴロゴロ）
+  V.push({cat:3,name:`不機嫌・${pick(hi,i)}${pick(ln,(i*8)%20)}`,f0:f1*.92,f1,f2:f1*LERP(.5,.4,t),
+   dur:LERP(.48,.9,(i*8)%20/19),vol:.52,fs:LERP(.8,.95,t),peak:LERP(.12,.26,t),
+   vibAmt:.006,vibRate:20,breathAmt:LERP(.04,.08,t),open:LERP(.8,.95,t),
+   rough:LERP(.35,.72,t),roughRate:LERP(22,34,t),
+   vowel:VOWELS[["mo","mu","ma","mo"][i%4]]});}
+ const oddNames=["ピヨにゃ","どすこいにゃ","トリルにゃ","ささやきにゃ","ロングにゃ〜ん","ショートにゃっ",
+  "鼻歌にゃ","おじいちゃん猫","オペラにゃ","寝起きにゃ","二度鳴き風","裏声にゃ","腹ペコにゃ",
+  "ご機嫌にゃ","警戒にゃ","あくびにゃ","子猫の母呼び","ドスの利いたにゃ","鈴みたいなにゃ","宇宙猫にゃ"];
+ for(let i=0;i<20;i++){const t=i/19; // 変わり種（極端な組み合わせ）
+  const base=[{f1:1650,dur:.28,fs:1.5},{f1:380,dur:.85,fs:.72},{f1:980,dur:.8,fs:1.1,vibAmt:.045,vibRate:52},
+   {f1:820,dur:.6,fs:1.05,breathAmt:.16,vol:.3},{f1:760,dur:1.5,fs:1},{f1:1150,dur:.18,fs:1.25},
+   {f1:660,dur:.95,fs:.95,peak:.7,vibAmt:.03,vibRate:15},{f1:470,dur:.8,fs:.8,rough:.3,roughRate:18},
+   {f1:1020,dur:1.1,fs:1.12,vibAmt:.028,vibRate:30,peak:.5},{f1:540,dur:.9,fs:.88,peak:.2},
+   {f1:900,dur:.65,fs:1.08,peak:.45},{f1:1380,dur:.5,fs:1.38,wave:"triangle"},
+   {f1:720,dur:.95,fs:1,peak:.65,breathAmt:.1},{f1:880,dur:.55,fs:1.1,peak:.4,vibAmt:.02},
+   {f1:620,dur:.4,fs:.92,peak:.15,rough:.45,roughRate:30},{f1:500,dur:1.2,fs:.85,peak:.3,breathAmt:.12},
+   {f1:1250,dur:.7,fs:1.3,peak:.6},{f1:400,dur:.7,fs:.75,rough:.55,roughRate:24},
+   {f1:1520,dur:.42,fs:1.45,wave:"triangle",vibAmt:.02,vibRate:36},{f1:700,dur:1.3,fs:1.2,peak:.5,vibAmt:.04,vibRate:12}][i];
+  V.push(Object.assign({cat:4,name:oddNames[i],f0:base.f1*.7,f2:base.f1*.55,vol:.5,peak:.38,
+   vibAmt:.012,vibRate:24,breathAmt:.04,open:1,vowel:VOWELS[["nya","ma","mi","me","mu","mo"][i%6]]},base));}
+ return V;})();
+const PUNIS=(()=>{const P=[];
+ const hi=["低め","やや低め","ふつう","やや高め","高め"],ln=["短め","やや短め","ふつう","やや長め","長め"];
+ const pick=(arr,i)=>arr[Math.min(arr.length-1,Math.floor(i/4))];
+ for(let i=0;i<20;i++){const t=i/19; // ぷにゅ基本
+  P.push({cat:0,name:`ぷにゅ・${pick(hi,i)}${pick(ln,(i*7)%20)}`,base:LERP(235,365,t),
+   drop:LERP(.55,.75,(i*3)%20/19),end:LERP(.95,1.15,t),dur:LERP(.14,.25,(i*7)%20/19),
+   lp:LERP(750,1050,t),breath:.05,core:.09,coreRatio:2.6,vol:.5});}
+ for(let i=0;i<20;i++){const t=i/19; // もちもち（低く長く、戻ってくる）
+  P.push({cat:1,name:`もちもち・${pick(hi,i)}${pick(ln,(i*9)%20)}`,base:LERP(155,245,t),
+   drop:LERP(.58,.72,t),end:LERP(1.1,1.35,(i*5)%20/19),dur:LERP(.26,.44,(i*9)%20/19),
+   lp:LERP(550,800,t),breath:.04,core:.07,coreRatio:2.2,vol:.52});}
+ for(let i=0;i<20;i++){const t=i/19; // ぷるぷる（震える）
+  P.push({cat:2,name:`ぷるぷる・${pick(hi,i)}${pick(ln,(i*6)%20)}`,base:LERP(210,330,t),
+   drop:.66,end:1.05,dur:LERP(.32,.58,(i*6)%20/19),lp:850,breath:.045,core:.08,coreRatio:2.6,vol:.5,
+   wobble:LERP(.06,.16,t),wobbleRate:LERP(17,38,t)});}
+ for(let i=0;i<20;i++){const t=i/19; // ぽよん（跳ね上がる）
+  P.push({cat:3,name:`ぽよん・${pick(hi,i)}${pick(ln,(i*8)%20)}`,base:LERP(195,325,t),
+   drop:LERP(.8,.68,t),end:LERP(1.55,2.25,t),dur:LERP(.22,.42,(i*8)%20/19),
+   lp:LERP(900,1250,t),breath:.035,core:.12,coreRatio:3,vol:.48});}
+ const oddNames=["水滴ぷにゅ","泡ぷにゅ","おもちゃ笛","ゼリーぷにゅ","スライムぷにゅ","肉球そのもの",
+  "ぷにゅ二段","深海ぷにゅ","鈴ぷにゅ","餅つきぷにゅ","ぷにゅエコー","小さなぷにゅ","大きなぷにゅ",
+  "ぷにゅピヨ","ぷにゅドスン","湯たんぽぷにゅ","ぷにゅトリル","ぷにゅささやき","ぷにゅオペラ","宇宙ぷにゅ"];
+ for(let i=0;i<20;i++){ // 変わり種
+  const base=[{base:520,drop:.45,end:.8,dur:.2,lp:1500,click:.05},{base:430,drop:.6,end:1.3,dur:.26,lp:1300,breath:.09},
+   {base:610,drop:.85,end:1.5,dur:.3,lp:1800,wave:"triangle",core:.14},{base:260,drop:.62,end:1.1,dur:.5,lp:700,wobble:.1,wobbleRate:14},
+   {base:190,drop:.55,end:.95,dur:.55,lp:600,breath:.08},{base:285,drop:.7,end:1.08,dur:.2,lp:900,breath:.07,core:.1},
+   {base:320,drop:.6,end:1.45,dur:.34,lp:1000,wobble:.07,wobbleRate:30},{base:125,drop:.6,end:.9,dur:.5,lp:450,verbSend:.7},
+   {base:560,drop:.75,end:1.2,dur:.24,lp:1900,core:.16,coreRatio:3.4},{base:175,drop:.5,end:1.25,dur:.38,lp:620,click:.06},
+   {base:300,drop:.66,end:1.05,dur:.3,lp:950,verbSend:.9},{base:480,drop:.68,end:1.1,dur:.13,lp:1400,vol:.4},
+   {base:150,drop:.62,end:1.05,dur:.48,lp:520,vol:.58},{base:700,drop:.8,end:1.6,dur:.22,lp:2000,wave:"triangle"},
+   {base:110,drop:.55,end:.85,dur:.42,lp:420,click:.08,vol:.6},{base:230,drop:.64,end:1.02,dur:.4,lp:680,breath:.1},
+   {base:360,drop:.7,end:1.15,dur:.45,lp:1050,wobble:.14,wobbleRate:44},{base:340,drop:.72,end:1,dur:.28,lp:800,breath:.16,vol:.34},
+   {base:420,drop:.6,end:1.7,dur:.5,lp:1600,wave:"triangle",verbSend:.5},{base:275,drop:.58,end:1.3,dur:.65,lp:1100,wobble:.09,wobbleRate:10,verbSend:.8}][i];
+  P.push(Object.assign({cat:4,name:oddNames[i],drop:.66,end:1.05,dur:.25,lp:900,breath:.05,core:.09,coreRatio:2.6,vol:.5},base));}
+ return P;})();
+// 選択の保存（自分／黒猫の鳴き声№、押す音№）
+let soundSel={p:85,c:81,puni:89}; // デフォルト：自分№85ロングにゃ〜ん／黒猫№81ピヨにゃ／押す音№89鈴ぷにゅ
+try{const s=JSON.parse(localStorage.getItem("nikukyu-voices")||"null");
+ if(s){const ok=n=>Number.isInteger(n)&&n>=1&&n<=100;
+  if(ok(s.p))soundSel.p=s.p;if(ok(s.c))soundSel.c=s.c;if(ok(s.puni))soundSel.puni=s.puni;}}catch(e){}
+function saveSoundSel(){try{localStorage.setItem("nikukyu-voices",JSON.stringify(soundSel));}catch(e){}}
+function voicePlay(v,mul=1,durMul=1,delay=0,volMul=1){
+ meowVoice(Object.assign({},v,{f0:v.f0*mul,f1:v.f1*mul,f2:v.f2*mul,
+  dur:v.dur*durMul,vol:(v.vol||.5)*volMul,delay,rand:1}));
+}
+function meow(who){
+ const v=VOICES[soundSel[who]-1],r=.985+Math.random()*.03; // 選んだ声を少しだけ揺らす
+ meowVoice(Object.assign({},v,{rand:r}));
+ bubble(who==="p"?"にゃ〜ん♪":"みゃお！");
+}
+function winVoice(){ // 嬉しい二声（選んだ自分の声を高めに）
+ const v=VOICES[soundSel.p-1];
+ voicePlay(v,1.18,.65,0);voicePlay(v,1.34,1.1,.3);
+}
+function loseVoice(){ // しょんぼり（黒猫の声を低め長めに）
+ voicePlay(VOICES[soundSel.c-1],.85,1.45,0);
+}
+function clawPop(){ // 爪がにょきっ：押す音＋短い鳴き声
+ puni("p");
+ voicePlay(VOICES[soundSel.p-1],1.42,.42,.05,.65);
+}
+// --- リスト画面（鳴き声／押す音、試聴→「これを使う」で本編に設定） ---
+let listMode="voice",listTarget="p",candVoice=null,candPuni=null;
+const voicePanel=$("#voicePanel"),voiceList=$("#voiceList");
+function soundNowText(){
+ $("#voiceNow").textContent=
+  `🐱 自分の声：№${soundSel.p} ${VOICES[soundSel.p-1].name}　／　🐈‍⬛ 黒猫：№${soundSel.c} ${VOICES[soundSel.c-1].name}　／　🐾 押す音：№${soundSel.puni} ${PUNIS[soundSel.puni-1].name}`;
+}
+function candText(){
+ const el=$("#voiceCand");
+ if(listMode==="voice"){
+  el.textContent=candVoice?`試聴中：№${candVoice} ${VOICES[candVoice-1].name}（${listTarget==="p"?"自分":"黒猫"}に設定）`
+   :"試聴したい№を押してね";
+ }else{
+  el.textContent=candPuni?`試聴中：№${candPuni} ${PUNIS[candPuni-1].name}（押す音に設定）`
+   :"試聴したい№を押してね";
+ }
+}
+function renderList(){
+ $("#voiceTitle").textContent=listMode==="voice"?"🐱 鳴き声リスト（全100種）":"🐾 押す音リスト（全100種）";
+ $("#tabVoice").classList.toggle("sel",listMode==="voice");
+ $("#tabPuni").classList.toggle("sel",listMode==="puni");
+ $("#voiceTarget2").style.display=listMode==="voice"?"flex":"none";
+ $("#targetP").classList.toggle("sel",listTarget==="p");
+ $("#targetC").classList.toggle("sel",listTarget==="c");
+ const items=listMode==="voice"?VOICES:PUNIS,cats=listMode==="voice"?VOICE_CATS:PUNI_CATS;
+ const cand=listMode==="voice"?candVoice:candPuni;
+ let html="";
+ cats.forEach((cat,ci)=>{
+  html+=`<h3>${cat}</h3><div class="vgrid">`;
+  items.forEach((it,i)=>{
+   if(it.cat!==ci)return;
+   const n=i+1;let badge="";
+   if(listMode==="voice"){
+    if(soundSel.p===n)badge+=`<span class="badge">自分</span>`;
+    if(soundSel.c===n)badge+=`<span class="badge black" style="top:16px">黒猫</span>`;
+   }else if(soundSel.puni===n)badge=`<span class="badge">使用中</span>`;
+   html+=`<button class="vbtn${cand===n?" cand":""}" data-no="${n}">${badge}<span class="no">№${n}</span>${it.name}</button>`;
+  });
+  html+="</div>";
+ });
+ voiceList.innerHTML=html;
+ voiceList.querySelectorAll(".vbtn").forEach(b=>b.addEventListener("click",()=>{
+  const n=+b.dataset.no;
+  if(listMode==="voice"){candVoice=n;voicePlay(VOICES[n-1]);}
+  else{candPuni=n;puniPlay(PUNIS[n-1],1);}
+  voiceList.querySelectorAll(".vbtn").forEach(x=>x.classList.toggle("cand",+x.dataset.no===n));
+  candText();
+ }));
+ soundNowText();candText();
+}
+$("#voiceOpen").addEventListener("click",()=>{ensureAudio();renderList();voicePanel.classList.add("on");});
+$("#voiceClose").addEventListener("click",()=>voicePanel.classList.remove("on"));
+$("#tabVoice").addEventListener("click",()=>{listMode="voice";renderList();});
+$("#tabPuni").addEventListener("click",()=>{listMode="puni";renderList();});
+$("#targetP").addEventListener("click",()=>{listTarget="p";renderList();});
+$("#targetC").addEventListener("click",()=>{listTarget="c";renderList();});
+$("#voiceApply").addEventListener("click",()=>{
+ if(listMode==="voice"){
+  if(!candVoice){$("#voiceCand").textContent="まず№を押して試聴してね";return;}
+  soundSel[listTarget]=candVoice;saveSoundSel();renderList();
+  voicePlay(VOICES[candVoice-1]);
+  bubble(`№${candVoice} に設定にゃ！`);
+ }else{
+  if(!candPuni){$("#voiceCand").textContent="まず№を押して試聴してね";return;}
+  soundSel.puni=candPuni;saveSoundSel();renderList();
+  puniPlay(PUNIS[candPuni-1],1);
+  bubble(`押す音 №${candPuni} に設定！`);
+ }
+});
+
+function clawSound(){ // 引っ掻く音：ノイズを帯域掃引
+ if(!ensureAudio())return;
+ const t=AC.currentTime;
+ for(let k=0;k<3;k++){
+  const n=AC.createBufferSource();n.buffer=noiseBuf;
+  const bp=AC.createBiquadFilter();bp.type="bandpass";bp.Q.value=2.2;
+  bp.frequency.setValueAtTime(3400-k*500,t+k*.055);
+  bp.frequency.exponentialRampToValueAtTime(900,t+k*.055+.13);
+  n.connect(bp);bp.connect(envGain(t+k*.055,.16,.006,.15));
+  n.start(t+k*.055);n.stop(t+k*.055+.18);
+ }
+}
+// --- BGM：猫の時間帯テーマ＋品種に合わせて曲調・音色が変わる ---
+// 時間帯でテンポ・調・コード進行、品種で楽器・テンポ微調整・移調が変わる。
+// 猫が変わったら次の小節から切り替わる。
+const MF=m=>440*Math.pow(2,(m-69)/12);
+const BGM_BARS_MAJOR=[ // C–Am–F–G（朝・昼・午後）
+ {bass:48,chord:[60,64,67],mel:[72,0,76,79,76,0,72,0]},
+ {bass:45,chord:[57,60,64],mel:[69,0,72,76,72,0,69,0]},
+ {bass:41,chord:[53,57,60],mel:[65,0,69,72,69,0,65,69]},
+ {bass:43,chord:[55,59,62],mel:[71,0,74,71,67,0,62,0]},
+ {bass:48,chord:[60,64,67],mel:[72,0,76,79,81,79,76,0]},
+ {bass:45,chord:[57,60,64],mel:[76,0,72,69,72,0,69,0]},
+ {bass:41,chord:[53,57,60],mel:[65,69,72,0,74,72,69,0]},
+ {bass:43,chord:[55,59,62],mel:[71,0,67,62,64,0,0,0]},
+];
+const BGM_BARS_MINOR=[ // Am–F–Dm–E（夜・黒猫）
+ {bass:45,chord:[57,60,64],mel:[69,0,72,76,72,0,69,0]},
+ {bass:41,chord:[53,57,60],mel:[65,0,69,72,69,0,65,0]},
+ {bass:38,chord:[50,53,57],mel:[62,0,65,69,65,0,62,65]},
+ {bass:40,chord:[52,56,59],mel:[64,0,68,71,68,0,64,0]},
+ {bass:45,chord:[57,60,64],mel:[69,0,72,76,77,76,72,0]},
+ {bass:41,chord:[53,57,60],mel:[72,0,69,65,69,0,65,0]},
+ {bass:38,chord:[50,53,57],mel:[62,65,69,0,71,69,65,0]},
+ {bass:40,chord:[52,56,59],mel:[68,0,64,59,60,0,0,0]},
+];
+const BGM_BARS_EVENING=[ // F–C–Dm–B♭（夕方）
+ {bass:41,chord:[53,57,60],mel:[65,0,69,72,69,0,65,0]},
+ {bass:48,chord:[60,64,67],mel:[72,0,76,72,69,0,67,0]},
+ {bass:38,chord:[50,53,57],mel:[62,0,65,69,65,0,62,0]},
+ {bass:46,chord:[58,62,65],mel:[70,0,74,70,65,0,62,0]},
+ {bass:41,chord:[53,57,60],mel:[65,0,69,72,74,72,69,0]},
+ {bass:48,chord:[60,64,67],mel:[76,0,72,69,72,0,69,0]},
+ {bass:38,chord:[50,53,57],mel:[62,65,69,0,70,69,65,0]},
+ {bass:43,chord:[55,59,62],mel:[71,0,67,62,64,0,0,0]},
+];
+const BGM_THEMES={
+ night:    {label:"夜",  tempo:74, transpose:-4,bars:BGM_BARS_MINOR,  vel:.85,decay:1.25},
+ morning:  {label:"朝",  tempo:98, transpose:2, bars:BGM_BARS_MAJOR,  vel:1,  decay:1},
+ day:      {label:"昼",  tempo:106,transpose:4, bars:BGM_BARS_MAJOR,  vel:1.05,decay:.9},
+ afternoon:{label:"午後",tempo:92, transpose:0, bars:BGM_BARS_MAJOR,  vel:1,  decay:1},
+ evening:  {label:"夕方",tempo:80, transpose:-2,bars:BGM_BARS_EVENING,vel:.92,decay:1.15},
+};
+const BGM_INSTRUMENTS=[ // 品種で変わる楽器（breed % 4）
+ {label:"オルゴール",wave:"sine",    harm:[[1,1],[3,.28],[4.16,.12]],decay:1,  vel:1},
+ {label:"ピアノ風",  wave:"triangle",harm:[[1,1],[2,.35],[3,.12]],    decay:.7, vel:1.1},
+ {label:"マリンバ風",wave:"sine",    harm:[[1,1],[4,.18]],             decay:.45,vel:1.25},
+ {label:"ハープ風",  wave:"triangle",harm:[[1,1],[2,.2],[3.01,.08]],   decay:1.35,vel:.95},
+];
+let curBgmStyle=null,curBgmKey="";
+function resolveBgmStyle(){
+ let theme="afternoon",breed=0,breedName="黒猫";
+ try{if(window.__owlState){const st=window.__owlState();
+   theme=st.theme||theme;breed=st.breed||0;breedName=st.breedName||breedName;}}catch(e){}
+ const th=BGM_THEMES[theme]||BGM_THEMES.afternoon;
+ const inst=BGM_INSTRUMENTS[breed%BGM_INSTRUMENTS.length];
+ return{key:theme+"/"+breed,theme,breed,breedName,
+  label:`${th.label}・${breedName}（${inst.label}）`,
+  tempo:th.tempo+((breed*7)%9-4), // 品種ごとにテンポが少し違う
+  transpose:th.transpose+(breed%3)-1,
+  bars:th.bars,vel:th.vel*inst.vel,decay:th.decay*inst.decay,
+  wave:inst.wave,harm:inst.harm,instrument:inst.label};
+}
+function applyBgmStyle(){ // 小節の頭でだけ切り替える
+ const st=resolveBgmStyle();
+ if(st.key!==curBgmKey){curBgmKey=st.key;curBgmStyle=st;}
+ return curBgmStyle;
+}
+function musicBox(midi,t,vel,dur){
+ const st=curBgmStyle||applyBgmStyle();
+ const f=MF(midi+st.transpose);
+ st.harm.forEach(([mul,g0])=>{
+  const o=AC.createOscillator();o.type=st.wave;o.frequency.value=f*mul;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vel*st.vel*g0,t+.004);
+  g.gain.exponentialRampToValueAtTime(.0005,t+dur*st.decay);
+  o.connect(g);g.connect(bgmBus);
+  const send=AC.createGain();send.gain.value=.6;g.connect(send);send.connect(verb);
+  o.start(t);o.stop(t+dur*st.decay+.05);
+ });
+}
+function bgmSchedule(){
+ if(!AC||!bgmOn||muted)return;
+ while(bgmNext<AC.currentTime+.35){
+  if(bgmStep%8===0)applyBgmStyle(); // 猫が変わったら次の小節から
+  const st=curBgmStyle,eighth=60/st.tempo/2,t=bgmNext;
+  const bar=st.bars[Math.floor(bgmStep/8)%8],s=bgmStep%8;
+  if(s===0){musicBox(bar.bass,t,.16,1.6);
+   bar.chord.forEach(m=>musicBox(m,t,.045,2.2));}
+  if(s===4)musicBox(bar.bass+7,t,.09,1.2);
+  const m=bar.mel[s];
+  if(m)musicBox(m,t,.11,1.4);
+  bgmStep++;bgmNext+=eighth;
+ }
+}
+function startBGM(){
+ if(!AC||bgmTimer||!bgmOn||muted)return;
+ applyBgmStyle();
+ bgmNext=Math.max(bgmNext,AC.currentTime+.06);
+ bgmTimer=setInterval(bgmSchedule,90);bgmSchedule();
+}
+function stopBGM(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
+// 最初のタップ／キーで音声開始（自動再生制限対応）
+window.addEventListener("pointerdown",()=>ensureAudio(),{capture:true});
+window.addEventListener("keydown",()=>ensureAudio(),{capture:true});
+
+// 勝敗イベント文字（ポップ）：大きく弾んで出て、少し留まって消える。タップでも閉じられる
+let eventPopTimer=null;
+function hideEventPop(){
+ const el=$("#eventPop");el.classList.remove("on");
+ if(eventPopTimer){clearTimeout(eventPopTimer);eventPopTimer=null;}
+}
+function showEventPop(kind){
+ const el=$("#eventPop"),conf=$("#eventConfetti");
+ const data={
+  win:{text:"にゃっほ〜！勝ち！",sub:"🎉 あなたの勝ちにゃ！"},
+  lose:{text:"みゃお…負け…",sub:"🐈‍⬛ 黒猫の勝ち… もう一回！"},
+  timeout:{text:"時間切れ！",sub:"⏰ 60秒経過… 黒猫の勝ち"}
+ }[kind]||{text:"",sub:""};
+ $("#eventPopText").textContent=data.text;
+ $("#eventPopSub").textContent=data.sub;
+ el.className="on "+kind;
+ conf.innerHTML="";
+ if(kind==="win"){
+  const colors=["#ff6f9c","#ffd54f","#7ed6a5","#6ec6ff","#c39bff","#ffab73"];
+  for(let i=0;i<34;i++){
+   const c=document.createElement("i");
+   c.style.left=(Math.random()*100)+"%";
+   c.style.background=colors[i%colors.length];
+   c.style.animationDelay=(Math.random()*.45)+"s";
+   c.style.width=(7+Math.random()*7)+"px";
+   c.style.height=(11+Math.random()*10)+"px";
+   conf.appendChild(c);
+  }
+ }
+ if(eventPopTimer)clearTimeout(eventPopTimer);
+ eventPopTimer=setTimeout(hideEventPop,2600);
+}
+window.addEventListener("pointerdown",()=>{if($("#eventPop").classList.contains("on"))hideEventPop();});
+// --- game logic ---
+function winner(b){for(const L of LINES){const v=b[L[0]];if(v&&v===b[L[1]]&&v===b[L[2]])return{w:v,line:L};}return null;}
+function place(who,i){
+ const q=who==="p"?pq:cq;
+ if(q.length===3){board[q.shift()]=0;}
+ board[i]=who==="p"?1:2;q.push(i);
+ cells[i].classList.add("pop");
+}
+function finish(w,line,kind){
+ over=true;render(line);
+ if(w===1){stats.w++;stats.streak++;stats.best=Math.max(stats.best,stats.streak);msg.textContent="🎉 あなたの勝ちにゃ！";winVoice();showEventPop("win");}
+ else{stats.l++;stats.streak=0;msg.textContent="🐈‍⬛ 黒猫の勝ち… もう一回！";loseVoice();showEventPop(kind==="timeout"?"timeout":"lose");}
+ save();score();
+}
+function tap(i){
+ if(over)return;
+ if(clawMode){
+   if(board[i]!==2)return;
+   board[i]=0;cq=cq.filter(x=>x!==i);clawMode=false;clawSound();bubble("ガリッ！");
+   msg.textContent="相手の印を引っ掻いて消したにゃ！";render();
+   setTimeout(cpuTurn,650);return;
+ }
+ if(turn!=="p"||board[i])return;
+ place("p",i);puni("p");render();
+ const r=winner(board);if(r)return finish(r.w,r.line);
+ setTimeout(()=>meow("p"),80);
+ // claw bonus
+ if(cq.length&&(forceClaw||Math.random()<0.18)){
+   forceClaw=false;clawMode=true;turn="claw";
+   cells[i].classList.add("showclaw");clawPop();bubble("にょきっ！");
+   msg.textContent="爪が出た！ 相手の印をタップして引っ掻いて消してね";
+   setTimeout(()=>{render();cells[i].classList.add("showclaw");},60);
+   return;
+ }
+ forceClaw=false;turn="c";msg.textContent="黒猫の番…";
+ setTimeout(cpuTurn,600);
+}
+function empties(b){const e=[];b.forEach((v,i)=>{if(!v)e.push(i)});return e;}
+function simPlace(b,p,c,who,i){const nb=b.slice(),np=p.slice(),nc=c.slice(),q=who===1?np:nc;
+ if(q.length===3)nb[q.shift()]=0;nb[i]=who;q.push(i);return[nb,np,nc];}
+function evalB(b){let s=0;for(const L of LINES){const vs=L.map(i=>b[i]);
+ const mine=vs.filter(v=>v===2).length,opp=vs.filter(v=>v===1).length;
+ if(mine&&opp)continue;s+=mine*mine*10-opp*opp*10;} if(b[4]===2)s+=6;if(b[4]===1)s-=6;return s;}
+function minimax(b,p,c,depth,alpha,beta,turnW){
+ const r=winner(b);if(r)return r.w===2?1000+depth:-1000-depth;
+ if(depth===0)return evalB(b);
+ const es=empties(b);
+ if(turnW===2){let best=-1e9;for(const i of es){const[nb,np,nc]=simPlace(b,p,c,2,i);
+   best=Math.max(best,minimax(nb,np,nc,depth-1,alpha,beta,1));alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
+ let best=1e9;for(const i of es){const[nb,np,nc]=simPlace(b,p,c,1,i);
+   best=Math.min(best,minimax(nb,np,nc,depth-1,alpha,beta,2));beta=Math.min(beta,best);if(beta<=alpha)break;}return best;
+}
+function cpuPick(){
+ const es=empties(board);if(!es.length)return -1;
+ if(diff==="weak")return es[Math.floor(Math.random()*es.length)];
+ // win / block (considering vanishing)
+ for(const who of[2,1])for(const i of es){const[nb]=simPlace(board,pq,cq,who,i);
+   const r=winner(nb);if(r&&r.w===who){if(who===2||diff!=="weak")return i;}}
+ if(diff==="normal"&&Math.random()<0.35)return es[Math.floor(Math.random()*es.length)];
+ let best=-1e9,picks=[];
+ for(const i of es){const[nb,np,nc]=simPlace(board,pq,cq,2,i);
+  const s=diff==="strong"?minimax(nb,np,nc,6,-1e9,1e9,1):evalB(nb)+Math.random()*8;
+  if(s>best){best=s;picks=[i];}else if(s===best)picks.push(i);}
+ return picks[Math.floor(Math.random()*picks.length)];
+}
+function cpuTurn(){
+ if(over)return;
+ const i=cpuPick();if(i<0)return;
+ place("c",i);puni("c");render();
+ const r=winner(board);if(r)return finish(r.w,r.line);
+ setTimeout(()=>meow("c"),80);
+ turn="p";msg.textContent="あなたの番にゃ！";
+}
+function reset(){hideEventPop();board=Array(9).fill(0);pq=[];cq=[];turn="p";over=false;clawMode=false;timedOut=false;lastActionAt=Date.now();$("#idleTime").classList.remove("on");
+ msg.textContent="あなたの番にゃ！ 肉球を押してね";render();}
+$("#retry").addEventListener("click",()=>{const r=changeDesign();reset();
+ msg.textContent=`🐱 ${r.breedName}／${r.design.name}　あなたの番にゃ！`;});
+document.querySelectorAll("[data-diff]").forEach(b=>b.addEventListener("click",()=>{
+ diff=b.dataset.diff;document.querySelectorAll("[data-diff]").forEach(x=>x.classList.toggle("sel",x===b));reset();}));
+$("#mute").addEventListener("click",e=>{
+ muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";
+ if(muted){stopBGM();if(master)master.gain.value=0;}
+ else{ensureAudio();if(master)master.gain.value=.9;startBGM();}
+});
+$("#bgm").addEventListener("click",e=>{
+ bgmOn=!bgmOn;e.currentTarget.textContent=bgmOn?"🎵 BGM ON":"🎵 BGM OFF";
+ e.currentTarget.classList.toggle("sel",bgmOn);
+ if(bgmOn){ensureAudio();startBGM();}else stopBGM();
+});
+$("#bgm").classList.add("sel");
+$("#full").addEventListener("click",()=>{
+ const el=document.documentElement;
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+   (document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ const req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(req)req.call(el);else alert("このブラウザは全画面表示に対応していません。");
+});
+window.addEventListener("resize",()=>render());
+render();
+// 手が止まったら経過秒数を表示（自分の手番で10秒以上操作なし）
+let lastActionAt=Date.now(),timedOut=false;
+function noteAction(){lastActionAt=Date.now();timedOut=false;$("#idleTime").classList.remove("on");}
+window.addEventListener("pointerdown",noteAction,{capture:true});
+window.addEventListener("keydown",noteAction,{capture:true});
+setInterval(()=>{
+ const el=$("#idleTime");
+ const myTurn=!over&&(turn==="p"||clawMode)&&!document.getElementById("opening")&&!$("#helpPanel").classList.contains("on")&&!$("#voicePanel").classList.contains("on"); /* オープニング・ヘルプ・音リスト表示中は時間切れにしない */
+ if(!myTurn){lastActionAt=Date.now();if(!timedOut)el.classList.remove("on");return;}
+ const sec=Math.floor((Date.now()-lastActionAt)/1000);
+ if(sec>=60){ // 60秒で時間切れ（負け扱い・対局終了）
+  timedOut=true;clawMode=false;
+  finish(2,null,"timeout");
+  msg.textContent="⏰ 時間切れ！ 黒猫の勝ち… もう一回！";
+  el.textContent="⏳ 60秒経過… 時間切れ！";el.classList.add("on");
+  return;
+ }
+ if(sec>=10){el.textContent=`⏳ ${Math.floor(sec/10)*10}秒経過…`;el.classList.add("on");} /* 10秒単位で表示 */
+ else el.classList.remove("on");
+},250);
+// test hook
+window.__game={get board(){return board},get pq(){return pq},get cq(){return cq},
+ get over(){return over},get clawMode(){return clawMode},get stats(){return stats},
+ forceClaw(){forceClaw=true},tap,reset,setDiff(d){diff=d},
+ get idleText(){return $("#idleTime").textContent},get idleOn(){return $("#idleTime").classList.contains("on")},
+ get eventPopOn(){return $("#eventPop").classList.contains("on")},
+ get eventPopText(){return $("#eventPopText").textContent},
+ get eventPopClass(){return $("#eventPop").className},showEventPop,hideEventPop,
+ get designIdx(){return designIdx},get design(){return DESIGNS[designIdx]},changeDesign,
+ setLastAction(t){lastActionAt=t}};
+window.__audio={get ctx(){return AC},get master(){return master},
+ get ctxState(){return AC?AC.state:"none"},
+ get bgmPlaying(){return !!bgmTimer},get bgmOn(){return bgmOn},
+ get muted(){return muted},get bgmStep(){return bgmStep},
+ get masterGain(){return master?master.gain.value:-1},
+ get bgmStyle(){return curBgmStyle?{label:curBgmStyle.label,tempo:curBgmStyle.tempo,transpose:curBgmStyle.transpose,instrument:curBgmStyle.instrument,theme:curBgmStyle.theme,breed:curBgmStyle.breed,breedName:curBgmStyle.breedName}:null},
+ ensureAudio,puni,meow,winVoice,loseVoice,clawPop,clawSound,startBGM,stopBGM,
+ get voices(){return VOICES},get punis(){return PUNIS},get soundSel(){return soundSel},
+ voicePlay,puniPlay};
+</script>
+<script>
+/* ポータル Ver.20261228.3.36 の猫を移植（品種・セリフ・占い・日記・ポーズ・イベント・時報・名前付け） */
+(function () {
+  var cv = document.getElementById('owlcv');
+  var msg = document.getElementById('owlmsg');
+  var dateEl = document.getElementById('owldate');
+  var timeEl = document.getElementById('owltime');
+  var helloEl = document.getElementById('owlhello');
+  if (!cv || !msg || !dateEl || !timeEl || !helloEl) return;
+  var ctx = null;
+  try { ctx = cv.getContext ? cv.getContext('2d') : null; } catch (e) {}
+  if (!ctx) {
+    cv.style.display = 'none';
+    msg.style.display = 'none';
+    return;
+  }
+
+  var OWL_W = 76, OWL_H = 76;
+
+  /* ---------- 時間帯ごとのセリフ（今までどおり） ---------- */
+  var POOLS = [
+    { h: [0, 1, 2, 3, 4], lines: [
+      'ふわぁ…ねむい…', '夜更かしさんだね', '月がまぶしい…',
+      '静かな工房だ…', 'にゃ…にゃ…（ねむい）', '夜中の月守り中…'] },
+    { h: [5, 6, 7], lines: [
+      'おはよう、早起きだね', '朝の月はお見送り', '工房、そろそろ開店',
+      'いい朝だね', 'にゃん、おはよう', '朝ごはん、食べた？'] },
+    { h: [8, 9, 10, 11], lines: [
+      'いらっしゃい', '今日も作ろう', 'お仕事、がんばって',
+      '日なたは眠い…', 'にゃん、よく来たね', 'いい天気だといいね'] },
+    { h: [12, 13], lines: [
+      'お昼だよ', 'ひとやすみ、ひとやすみ', 'お昼寝の時間…',
+      'ごはん、食べた？', 'にゃん、こんにちは', '午後も、ぼちぼち'] },
+    { h: [14, 15, 16, 17], lines: [
+      'おつかれさま', '日が傾いてきたね', 'もうひとふんばり',
+      'おやつの時間？', 'にゃん、おつかれ', '西日はまぶしい…'] },
+    { h: [18, 19, 20], lines: [
+      'おかえり', '月が出てきたよ', '夕ごはんの時間だね',
+      '今日もおつかれさま', 'にゃん、こんばんは', '空が茜色だったね'] },
+    { h: [21, 22, 23], lines: [
+      'こんばんは', '星がきれいだね', '工房の夜だよ',
+      '月明かりがいいね', 'にゃん、こんばんは', '夜はこれから'] }
+  ];
+  var RARE = [
+    'にゃーん！（鳴いてみた）', '君のこと、見てたよ',
+    '月明かり、独り占め', '実は眠くない（うそ）',
+    '工房の守り神だよ', 'にゃんにゃんにゃん♪'];
+  var ONHOUR = [
+    '時報がわりに、にゃん。', '新しい1時間のはじまりだね。',
+    'カッコーじゃなくて、黒猫だよ。'];
+
+  /* ---------- ちょっとした占い（誰にでも当てはまりそうな、やさしい言い方） ---------- */
+  var FORTUNE = [
+    '今日は、いいことがありそうな予感がするよ',
+    'ふと思いついたことは、メモしておくといいよ',
+    '誰かに「ありがとう」って言うと、いいことが返ってくるよ',
+    '今日は、ゆっくり深呼吸すると落ち着くよ',
+    '小さな親切が、めぐりめぐって返ってくるよ',
+    '今日は、好きなものを食べると元気が出るよ',
+    'ちょっとだけ早めに動くと、気持ちに余裕ができるよ',
+    '今日は、水分をしっかりとるといいよ',
+    '笑顔でいると、いいことが寄ってくるよ',
+    '今日は、やりかけのことをひとつ片づけるといいよ',
+    '新しいことをひとつ試してみると、気分が変わるよ',
+    '今日は、空を見上げると気持ちが軽くなるよ',
+    '誰かと話すと、思わぬヒントがもらえるよ',
+    '今日は、好きな音楽を聴くと心がほぐれるよ',
+    '小さな「できた」が、今日の自信になるよ',
+    '今日は、歩くときに景色を楽しむといいよ',
+    'やさしい言葉をかけると、自分もやさしくなれるよ',
+    '今日は、のんびりする時間も大切だよ',
+    '気になっていたことを調べると、すっきりするよ',
+    '今日は、温かいものを飲むとほっとするよ',
+    '小さな幸せに気づくと、一日が明るくなるよ',
+    '今日は、片づけをすると頭もすっきりするよ',
+    '好きなことをする時間を作ると、元気がわいてくるよ',
+    '今日は、誰かのいいところを見つけると楽しいよ'];
+
+  /* 今日のラッキーカラー（パステル系） */
+  var LUCKY_COLORS = [
+    '桜色', '空色', '若草色', 'レモン色', '藤色', '桃色',
+    '水色', 'ミント色', 'クリーム色', '薄紫色', '珊瑚色', 'ひまわり色'];
+
+  /* 今日は何の日（月-日 → 記念日） */
+  var ANNIVERSARY = {
+    '1-1': '元日', '2-3': '節分', '2-14': 'バレンタインデー',
+    '3-3': 'ひなまつり', '3-14': 'ホワイトデー',
+    '4-1': 'エイプリルフール', '5-5': 'こどもの日', '7-7': '七夕',
+    '8-15': 'お盆', '9-9': '重陽の節句', '10-31': 'ハロウィン',
+    '11-3': '文化の日', '11-15': '七五三',
+    '12-24': 'クリスマス・イヴ', '12-25': 'クリスマス',
+    '12-31': '大みそか' };
+
+  /* 星座占い（日替わりで1つ） */
+  var ZODIAC = [
+    { name: 'おひつじ座', line: '勢いのまま進むと、いい流れになるよ。' },
+    { name: 'おうし座', line: 'ゆっくり進むのが、今日はちょうどいいよ。' },
+    { name: 'ふたご座', line: '誰かと話すと、楽しい発見があるよ。' },
+    { name: 'かに座', line: 'やさしい気持ちが、周りにも伝わるよ。' },
+    { name: 'しし座', line: '自信をもって動くと、うまくいくよ。' },
+    { name: 'おとめ座', line: '細かいところに気づくと、いいことがあるよ。' },
+    { name: 'てんびん座', line: 'バランスを大切にすると、穏やかな一日になるよ。' },
+    { name: 'さそり座', line: '集中すると、思ったより進むよ。' },
+    { name: 'いて座', line: '少し遠くを見ると、ヒントが見つかるよ。' },
+    { name: 'やぎ座', line: 'こつこつ進むと、ちゃんと形になるよ。' },
+    { name: 'みずがめ座', line: '新しい考えが、いいきっかけになるよ。' },
+    { name: 'うお座', line: '感覚を信じると、やさしい一日になるよ。' }];
+
+  /* 猫の日記（日付で1行選ぶ） */
+  var DIARY = [
+    '今日は日なたで3時間寝た',
+    '今日は毛糸玉を追いかけて、部屋を3周した',
+    '今日はごはんを残さず食べた',
+    '今日は窓の外の鳥をずっと見ていた',
+    '今日はお気に入りの箱で丸くなった',
+    '今日は日なたと日かげを行ったり来たりした',
+    '今日は毛づくろいをがんばった',
+    '今日は高いところから工房を見下ろした',
+    '今日は誰かの足にすりすりした',
+    '今日は雨の音を聞きながら昼寝した',
+    '今日は新しいおもちゃで遊んだ',
+    '今日はごはんの前で待っていた',
+    '今日は日なたでおなかを出して寝た',
+    '今日は小さな虫を追いかけた',
+    '今日はみんなの様子を見回りした',
+    '今日はお気に入りの場所で丸くなった',
+    '今日は朝から元気に走り回った',
+    '今日は窓辺でひなたぼっこした',
+    '今日はごはんを食べたあと、すぐに寝た',
+    '今日は誰かの膝の上で丸くなった',
+    '今日は毛玉ケアをがんばった',
+    '今日は夕方の月を眺めた',
+    '今日は新しい匂いをかぎつけた',
+    '今日は段ボールの箱に入ってみた',
+    '今日は日なたで伸びをした',
+    '今日は静かな工房をパトロールした',
+    '今日はごはんのあと、満足して寝た',
+    '今日は小さな音に耳をすませた',
+    '今日は誰かの帰りを待っていた',
+    '今日は月明かりの下で散歩した',
+    '今日は一日、のんびり過ごした'];
+
+  /* ---------- 猫の名前（長押しで付けて、ブラウザに保存） ---------- */
+  var CAT_NAME_KEY = 'snowmoon-cat-name';
+  var catName = '';
+  try { catName = window.localStorage.getItem(CAT_NAME_KEY) || ''; } catch (e) { catName = ''; }
+  function saveCatName(n) {
+    try { window.localStorage.setItem(CAT_NAME_KEY, n); } catch (e) {}
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- 品種テーブル ---------- */
+  /* pattern: none=一色 / patches=斑 / stripes=縞 / points=ポイント /
+     cap=頭の帽子 / spots=ブチ / rosettes=ヒョウ柄 / mottled=まだら /
+     ticking=ティッキング / curly=巻き毛。
+     mark: 柄の色（patches・mottled は2色）。
+     ear: fold=折れ耳 / tuft=耳の房。fluffy=長毛。bigEye=丸くて大きな目。
+     light: 白っぽい毛色（後ろに丸い台を描く）。dark: 黒猫。 */
+  var BREEDS = [
+    { name: '黒猫', base: '#050a24', pattern: 'none', eye: '#b8e62e', dark: true },
+    { name: '三毛猫', base: '#fffaf2', pattern: 'patches', mark: ['#e8a06a', '#5a5550'], eye: '#d99a2b', light: true },
+    { name: '茶トラ', base: '#f2b879', pattern: 'stripes', mark: '#c98a4b', eye: '#8a6d1f' },
+    { name: '白猫', base: '#ffffff', pattern: 'none', eye: '#7fa8c9', light: true },
+    { name: 'ハチワレ', base: '#fdfdf8', pattern: 'cap', mark: '#3a3632', eye: '#8a6d1f', light: true },
+    { name: 'アメリカンショートヘア', base: '#c9cfd8', pattern: 'stripes', mark: '#7d8794', eye: '#6fae5a' },
+    { name: 'ロシアンブルー', base: '#aebfd0', pattern: 'none', eye: '#5a8a5a' },
+    { name: 'スコティッシュフォールド', base: '#b9bec8', pattern: 'none', eye: '#c9a24a', ear: 'fold' },
+    { name: 'シャム', base: '#f6ead6', pattern: 'points', mark: '#b99a7a', eye: '#7fa8c9', light: true },
+    { name: 'ペルシャ', base: '#f6ead2', pattern: 'none', eye: '#c47b2d', fluffy: true, bigEye: true, light: true },
+    { name: 'ラグドール', base: '#f3e9dc', pattern: 'points', mark: '#a8a0a8', eye: '#7fa8c9', fluffy: true, light: true },
+    { name: 'キジトラ', base: '#c99a68', pattern: 'stripes', mark: '#8a5a2e', eye: '#8a6d1f' },
+    { name: 'サバトラ', base: '#b9c0c8', pattern: 'stripes', mark: '#6d7684', eye: '#6fae5a', thin: true },
+    { name: 'サビ猫', base: '#e8b48a', pattern: 'mottled', mark: ['#c98a5a', '#6b5a50'], eye: '#8a6d1f' },
+    { name: 'ブチ猫', base: '#fdfaf2', pattern: 'spots', mark: '#4a4642', eye: '#d99a2b', light: true },
+    { name: 'ブリティッシュショートヘア', base: '#a9b6c6', pattern: 'none', eye: '#c9a24a', cheek: true },
+    { name: 'ベンガル', base: '#e8c98a', pattern: 'rosettes', mark: '#b98a3d', eye: '#6fae5a' },
+    { name: 'メインクーン', base: '#c9a37e', pattern: 'stripes', mark: '#9a6a3e', eye: '#6fae5a', fluffy: true, ear: 'tuft' },
+    { name: 'アビシニアン', base: '#d8a06a', pattern: 'ticking', mark: '#b97a45', eye: '#6fae5a' },
+    { name: 'ヒマラヤン', base: '#f6f2ea', pattern: 'points', mark: '#9ab0d0', eye: '#7fa8c9', fluffy: true, light: true },
+    { name: 'トンキニーズ', base: '#d8c8b8', pattern: 'points', mark: '#a89888', eye: '#7fa8c9' },
+    { name: 'マンチカン', base: '#f2c893', pattern: 'patches', mark: ['#fdf6ea', '#f2c893'], eye: '#8a6d1f', shortLeg: true },
+    { name: 'ノルウェージャンフォレストキャット', base: '#e8e8ea', pattern: 'none', eye: '#6fae5a', fluffy: true, light: true },
+    { name: 'コーニッシュレックス', base: '#b8b0a8', pattern: 'curly', mark: '#8a8078', eye: '#c9a24a' },
+    { name: 'スフィンクス', base: '#f2c9b8', pattern: 'none', eye: '#7fa8c9', hairless: true }];
+
+  /* 時刻から品種を決める。夜18:00〜6:00は黒猫、昼6:00〜17:30は30分ごと。 */
+  function breedForTime(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    if (h >= 18 || h < 6) return 0;
+    return 1 + (h - 6) * 2 + (m >= 30 ? 1 : 0);
+  }
+
+  var forcedBreed = null; /* タップやロゴで強制した品種。null なら時計どおり */
+  var designBreed = null; /* 「もう一回」で変わった品種。次に押すまでそのまま */
+  var nightForced = false; /* ロゴで夜（黒猫）にしている間は true */
+  var forcedTheme = false; /* タップでテーマを強制切り替えした間は true */
+  function clockThemeIdx() { /* 時計どおりの時間帯テーマ（0=夜 / 1=朝 / 2=昼 / 3=午後 / 4=夕方） */
+    var h = new Date().getHours();
+    if (h >= 6 && h < 10) return 1;
+    if (h >= 10 && h < 14) return 2;
+    if (h >= 14 && h < 16) return 3;
+    if (h >= 16 && h < 18) return 4;
+    return 0;
+  }
+  function currentBreed() {
+    if (forcedBreed !== null) return forcedBreed;
+    if (designBreed !== null) return designBreed;
+    return breedForTime(new Date());
+  }
+  /* 「もう一回」で猫を次の品種に変える（同じ猫が連続しない） */
+  window.__owlCycleBreed = function () {
+    designBreed = (currentBreed() + 1) % BREEDS.length;
+    forcedBreed = null;
+    nightForced = false;
+    drawCat();
+    return BREEDS[designBreed].name;
+  };
+
+  /* ---------- 文言の山札（シャッフルして順に引く） ---------- */
+  function shuffle(a) {
+    var i, j, t;
+    for (i = a.length - 1; i > 0; i--) {
+      j = (Math.random() * (i + 1)) | 0;
+      t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var deck = [];
+  var lastLine = '';
+  function deckLines(d) {
+    var h = d.getHours(), i, lines = [];
+    for (i = 0; i < POOLS.length; i++) {
+      if (POOLS[i].h.indexOf(h) >= 0) lines = lines.concat(POOLS[i].lines);
+    }
+    return lines.concat(RARE, FORTUNE);
+  }
+  function drawDeckLine(d) {
+    if (deck.length === 0) {
+      deck = shuffle(deckLines(d).slice());
+      /* シャッフル直後の1枚目が、前の山札の最後と同じにならないようにする */
+      if (deck[0] === lastLine && deck.length > 1) deck.push(deck.shift());
+    }
+    lastLine = deck.shift();
+    return lastLine;
+  }
+
+  /* ---------- 特別な文言 ---------- */
+  function anniversaryToday(d) {
+    var k = (d.getMonth() + 1) + '-' + d.getDate();
+    return ANNIVERSARY[k] || null;
+  }
+  function zodiacToday(d) {
+    var start = new Date(d.getFullYear(), 0, 0);
+    var doy = Math.floor((d - start) / 86400000);
+    return ZODIAC[doy % ZODIAC.length];
+  }
+  function presentLine() {
+    var feats = ['鳴き声リスト（100種）', '押す音リスト（100種）',
+      'つよいCPU', '爪ボーナス', '全画面表示'];
+    return '今日のおすすめは「' +
+      feats[(Math.random() * feats.length) | 0] + '」だよ。';
+  }
+  function songLine(d) {
+    var h = d.getHours();
+    if (h >= 6 && h < 12) return '朝は、さわやかな曲が合うよ。BGMを聴きながらどうぞ。';
+    if (h >= 12 && h < 18) return '昼は、元気が出る曲が合うよ。BGMを聴きながらどうぞ。';
+    return '夜は、ゆったりした曲が合うよ。BGMを聴きながらどうぞ。';
+  }
+  function pickLineOnce(d) {
+    var r = Math.random(), ann, p, z, line;
+    ann = anniversaryToday(d);
+    if (ann && r < 0.45) return '今日は' + ann + 'だよ。';
+    if (r < 0.55) {
+      p = presentLine();
+      if (p) return p;
+    }
+    if (r < 0.63) return '今日のラッキーカラーは' +
+      LUCKY_COLORS[(Math.random() * LUCKY_COLORS.length) | 0] + 'だよ。';
+    if (r < 0.70) return songLine(d);
+    if (r < 0.77) return '今日の日記：' + DIARY[(d.getDate() - 1) % DIARY.length];
+    if (r < 0.84) {
+      z = zodiacToday(d);
+      return '今日の' + z.name + 'は、いい日だよ。' + z.line;
+    }
+    line = drawDeckLine(d);
+    if (catName && Math.random() < 0.2) line += '（' + catName + '）';
+    return line;
+  }
+  /* 同じ文言が連続しないようにする（特別な文言も含めて） */
+  var lastShown = '';
+  function pickLine(d) {
+    var line, tries = 0;
+    do {
+      line = pickLineOnce(d);
+      tries++;
+    } while (line === lastShown && tries < 5);
+    lastShown = line;
+    return line;
+  }
+  function chimeLine(d) {
+    var h = d.getHours();
+    return 'ちょうど' + h + '時。' + ONHOUR[h % ONHOUR.length];
+  }
+
+  var blinkNow = false;
+  var tailTip = 0;
+  var pose = 'normal'; /* normal / sleep / stretch / groom / yarn / scratch / yawn / sunbathe / pawup */
+  var POSES = ['sleep', 'stretch', 'groom', 'yarn', 'scratch', 'yawn', 'sunbathe', 'pawup'];
+  var lookDx = 0, lookDy = 0; /* 目の向き（蝶・本・星・毛糸の玉を追う） */
+  var eventKind = ''; /* 一時的なイベント：box / butterfly / fish / read / snow / paw / stars / yarnroll */
+  var eventTimer = null;
+  var yarnX = 36; /* 転がる毛糸の玉の位置 */
+  var yarnTimer = null;
+  var crossing = false; /* 横切りの最中は place() しない */
+
+  /* 時間帯テーマと背景：夜=黒猫 / 朝・昼・午後・夕方で背景が変わる。
+     背景は今までどおり5段階のまま。猫だけが時刻で24種類に変わる。
+     メッセージ表示中に猫をもう一度タップすると、テーマと猫を順番に
+     強制切り替えする。吹き出しが消えたら、時計どおりの猫とテーマに
+     戻る。保存しないので更新・再読み込みで時間帯のデフォルトに戻る。 */
+  var THEMES = ['night', 'morning', 'day', 'afternoon', 'evening'];
+  var themeIdx = THEMES.indexOf(
+    document.documentElement.getAttribute('data-home-theme'));
+  if (themeIdx < 0) themeIdx = 0;
+  var savedThemeIdx = null; /* ロゴで夜にする前のテーマ（長押しで戻る先） */
+  function applyTheme(idx, keepSaved) {
+    themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+    document.documentElement.setAttribute('data-home-theme', THEMES[themeIdx]);
+    drawCat();
+    /* 猫で切り替えたら、それが新しい「もとのテーマ」になる */
+    if (!keepSaved) savedThemeIdx = null;
+  }
+  /* ロゴを押したら、どの時間帯・強制切り替え状態でも夜の星空にする。
+     猫も黒猫になる。 */
+  window.__homeThemeNight = function () {
+    if (themeIdx !== 0 || savedThemeIdx === null) savedThemeIdx = themeIdx;
+    forcedBreed = 0;
+    forcedTheme = false;
+    nightForced = true;
+    applyTheme(0, true);
+  };
+  /* ロゴを押し続けたら、夜にする前のテーマと時計どおりの猫に戻る */
+  window.__homeThemeRestore = function () {
+    var idx = (savedThemeIdx === null) ? themeIdx : savedThemeIdx;
+    savedThemeIdx = null;
+    forcedBreed = null;
+    forcedTheme = false;
+    nightForced = false;
+    applyTheme(idx, true);
+  };
+
+  function catPath() {
+    ctx.beginPath();
+    ctx.moveTo(28.5, 2.5);
+    ctx.lineTo(35.8, 9.8);
+    ctx.quadraticCurveTo(37, 8.8, 38.2, 9.8);
+    ctx.lineTo(45.5, 2.5);
+    ctx.lineTo(48.2, 12.5);
+    ctx.quadraticCurveTo(49.8, 19, 48.2, 24.5);
+    ctx.quadraticCurveTo(47.2, 28.5, 45.2, 31);
+    ctx.quadraticCurveTo(51.5, 38, 54, 48);
+    ctx.quadraticCurveTo(55.8, 56, 56, 64);
+    ctx.lineTo(44.5, 64);
+    ctx.quadraticCurveTo(42.8, 61.3, 41, 64);
+    ctx.lineTo(33.5, 64);
+    ctx.quadraticCurveTo(31.8, 61.3, 30, 64);
+    ctx.lineTo(21, 64);
+    ctx.quadraticCurveTo(21.6, 55, 23.5, 46.5);
+    ctx.quadraticCurveTo(25.5, 37, 28.8, 31);
+    ctx.quadraticCurveTo(26.8, 28.5, 25.8, 24.5);
+    ctx.quadraticCurveTo(24.2, 19, 25.8, 12.5);
+    ctx.closePath();
+  }
+  function patch(x, y, rx, ry, rot, col) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function stripe(x1, y1, x2, y2, col, w) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + 1.2, x2, y2);
+    ctx.stroke();
+  }
+  /* 汎用の柄（体の輪郭の中に描く） */
+  function drawStripes(col, w) {
+    stripe(32, 9, 31.5, 14, col, w * 0.8);
+    stripe(37, 8.5, 37, 13.5, col, w * 0.8);
+    stripe(42, 9, 42.5, 14, col, w * 0.8);
+    stripe(26.5, 19, 30, 20.5, col, w * 0.7);
+    stripe(47.5, 19, 44, 20.5, col, w * 0.7);
+    stripe(23.5, 40, 31, 42, col, w);
+    stripe(50.5, 40, 43, 42, col, w);
+    stripe(22.8, 49, 30.5, 51, col, w);
+    stripe(51.2, 49, 43.5, 51, col, w);
+    stripe(24, 58, 30, 59.5, col, w * 0.9);
+    stripe(50, 58, 44, 59.5, col, w * 0.9);
+  }
+  function drawPatches(c1, c2) {
+    patch(29, 10, 8, 7, -0.5, c1);
+    patch(46, 9, 7.5, 6.5, 0.5, c2);
+    patch(25, 44, 9, 13, 0.35, c2);
+    patch(50, 52, 9.5, 12, -0.3, c1);
+    patch(40, 36, 6, 5, 0.2, c1);
+  }
+  function drawSpots(col) {
+    patch(28, 12, 5, 4.5, -0.3, col);
+    patch(46, 14, 4.5, 4, 0.3, col);
+    patch(24, 42, 6, 8, 0.3, col);
+    patch(51, 46, 5.5, 7, -0.3, col);
+    patch(38, 58, 6, 5, 0, col);
+  }
+  function drawRosettes(col) {
+    var spots = [[28, 12], [46, 14], [24, 42], [51, 46], [38, 58], [37, 32]], k;
+    for (k = 0; k < spots.length; k++) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(spots[k][0], spots[k][1], 3.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  function drawDots(col) {
+    var dots = [[28, 12], [40, 10], [48, 18], [25, 26], [47, 28], [23, 42],
+                [51, 44], [30, 52], [45, 54], [37, 60], [33, 34], [44, 36]], k;
+    for (k = 0; k < dots.length; k++) {
+      patch(dots[k][0], dots[k][1], 1.3, 1.3, 0, col);
+    }
+  }
+  function drawWaves(col) {
+    stripe(26, 40, 34, 42, col, 1.4);
+    stripe(40, 40, 48, 42, col, 1.4);
+    stripe(25, 50, 33, 52, col, 1.4);
+    stripe(41, 50, 49, 52, col, 1.4);
+    stripe(30, 60, 38, 61, col, 1.4);
+  }
+
+  function drawCat() {
+    var i, ex;
+    var B = BREEDS[currentBreed()];
+    var base = B.base;
+    var dark = !!B.dark;
+    var outline = dark ? 'rgba(170,195,255,0.28)'
+                       : 'rgba(96,74,62,0.45)';
+    ctx.clearRect(0, 0, OWL_W, OWL_H);
+    ctx.lineCap = 'round';
+    ctx.save();
+    if (B.shortLeg) ctx.translate(0, 3);
+
+    /* 白っぽい猫の後ろの丸い台（輪郭を見やすくする）。
+       夜は背景が暗くて白い猫はもともと見えるので描かない。
+       描くと灰色の大きな月に見えて、雲のようになるため。
+       昼は体に沿う楕円にして小さく・薄くする。 */
+    if (B.light && THEMES[themeIdx] !== 'night') {
+      ctx.fillStyle = 'rgba(255,250,240,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(37, 38, 24, 31, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* しっぽ：体の足元に沿わせる。底を下げすぎると体から離れた
+       太い輪に見えるため、底は足のすぐ下（y≈67）までにし、
+       先端も体の横に寄せる。 */
+    function tailPath() {
+      ctx.beginPath();
+      ctx.moveTo(50, 56);
+      ctx.quadraticCurveTo(59, 59, 56.5, 64);
+      ctx.quadraticCurveTo(40, 67.5, 26, 65.5);
+      ctx.quadraticCurveTo(19, 64, 20 + tailTip, 58.5);
+    }
+    if (dark) {
+      tailPath();
+      ctx.strokeStyle = 'rgba(170,195,255,0.20)';
+      ctx.lineWidth = 6.5;
+      ctx.stroke();
+    }
+    tailPath();
+    ctx.strokeStyle = base;
+    ctx.lineWidth = B.fluffy ? 7.5 : 5;
+    ctx.stroke();
+    /* しっぽの柄 */
+    if (B.pattern === 'stripes') {
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(52, 66.5);
+      ctx.quadraticCurveTo(44, 67.5, 37, 67);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(28, 66);
+      ctx.quadraticCurveTo(22, 63.5, 20 + tailTip, 58.5);
+      ctx.stroke();
+    } else if (B.pattern === 'patches' || B.pattern === 'mottled') {
+      ctx.strokeStyle = B.mark[0]; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(56, 64);
+      ctx.quadraticCurveTo(48, 67, 38, 66.5);
+      ctx.stroke();
+      ctx.strokeStyle = B.mark[1] || B.mark[0];
+      ctx.beginPath();
+      ctx.moveTo(30, 66);
+      ctx.quadraticCurveTo(22, 64, 20 + tailTip, 58.5);
+      ctx.stroke();
+    } else if (B.pattern === 'points' || B.pattern === 'cap') {
+      ctx.strokeStyle = B.mark; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(26, 65.5);
+      ctx.quadraticCurveTo(21, 63.5, 20 + tailTip, 58.5);
+      ctx.stroke();
+    } else if (B.fluffy) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 5;
+      tailPath();
+      ctx.stroke();
+    }
+
+    /* 長毛の毛束は、体の輪郭の内側だけに描く（下の模様の部分を参照）。
+       輪郭の外に出すと体の横からボコボコに見えるため、ここでは描かない。 */
+
+    /* 体 */
+    catPath();
+    ctx.fillStyle = base;
+    ctx.fill();
+
+    /* 模様（体の輪郭の中だけに描く） */
+    if (!dark) {
+      ctx.save();
+      catPath();
+      ctx.clip();
+      if (B.pattern === 'patches' || B.pattern === 'mottled') {
+        drawPatches(B.mark[0], B.mark[1] || B.mark[0]);
+      } else if (B.pattern === 'stripes') {
+        drawStripes(B.mark, B.thin ? 1.6 : 2.2);
+      } else if (B.pattern === 'points') {
+        patch(37, 8, 11, 6, 0, B.mark);
+        patch(37, 28, 7, 5, 0, B.mark);
+      } else if (B.pattern === 'cap') {
+        patch(37, 7, 12, 6.5, 0, B.mark);
+      } else if (B.pattern === 'spots') {
+        drawSpots(B.mark);
+      } else if (B.pattern === 'rosettes') {
+        drawRosettes(B.mark);
+      } else if (B.pattern === 'ticking') {
+        drawDots(B.mark);
+      } else if (B.pattern === 'curly') {
+        drawWaves(B.mark);
+      }
+      /* 長毛：体の輪郭の内側だけに毛の質感を描く。
+         輪郭の外に出すと体の横からボコボコに見えるため、
+         ここ（体の輪郭で切り取った中）だけに描く。 */
+      if (B.fluffy) {
+        var fluff = [
+          [29, 16, 4.5], [45, 16, 4.5], [28, 24, 5], [46, 24, 5],
+          [29, 33, 5.5], [45, 33, 5.5], [27, 43, 6], [47, 43, 6],
+          [26, 52, 6], [48, 52, 6], [28, 60, 5.5], [46, 60, 5.5],
+          [37, 61, 6]
+        ];
+        for (i = 0; i < fluff.length; i++) {
+          patch(fluff[i][0], fluff[i][1], fluff[i][2], fluff[i][2] * 0.92, 0, 'rgba(255,255,255,0.16)');
+        }
+      }
+      /* 口まわりと胸は白っぽく */
+      if (B.pattern === 'patches' || B.pattern === 'stripes' ||
+          B.pattern === 'mottled') {
+        patch(37, 27.5, 7.5, 5, 0, '#fdfaf2');
+        patch(37, 55, 6.5, 7, 0, '#fdfaf2');
+      }
+      ctx.restore();
+      catPath();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    /* 耳の内側 */
+    var earCol = B.hairless ? '#e8a0a0' : (B.fluffy ? '#e8b7a8' : '#f4a3c0');
+    ctx.fillStyle = earCol;
+    ctx.beginPath();
+    ctx.moveTo(29.2, 5.1);
+    ctx.lineTo(33.2, 9.1);
+    ctx.lineTo(27.7, 10.6);
+    ctx.closePath();
+    ctx.moveTo(44.8, 5.1);
+    ctx.lineTo(46.3, 10.6);
+    ctx.lineTo(40.8, 9.1);
+    ctx.closePath();
+    ctx.fill();
+    if (B.hairless) { /* スフィンクス：耳は大きく見える */
+      ctx.fillStyle = earCol;
+      ctx.beginPath();
+      ctx.moveTo(28.5, 3.5);
+      ctx.lineTo(34, 9.5);
+      ctx.lineTo(27, 11.5);
+      ctx.closePath();
+      ctx.moveTo(45.5, 3.5);
+      ctx.lineTo(47, 11.5);
+      ctx.lineTo(40, 9.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (B.ear === 'fold') { /* 折れ耳：耳先を体色でおおって小さく見せる */
+      patch(30.5, 4.5, 4.5, 3, -0.3, base);
+      patch(43.5, 4.5, 4.5, 3, 0.3, base);
+    } else if (B.ear === 'tuft') { /* 耳の房 */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.moveTo(29.5, 3.5); ctx.lineTo(31.5, 0); ctx.lineTo(33.5, 3.5);
+      ctx.closePath();
+      ctx.moveTo(44.5, 3.5); ctx.lineTo(42.5, 0); ctx.lineTo(40.5, 3.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (B.fluffy) { /* 長毛：耳は毛に埋もれて小さく見える */
+      patch(29.5, 10.5, 4.5, 3.5, -0.4, base);
+      patch(44.5, 10.5, 4.5, 3.5, 0.4, base);
+    }
+
+    /* 目 */
+    var ey = 19.5, exs = [31.5, 42.5];
+    var iris = B.eye;
+    var eyesClosed = blinkNow || pose === 'sleep' || pose === 'stretch' ||
+      pose === 'yawn' || pose === 'sunbathe';
+    if (eyesClosed) {
+      ctx.strokeStyle = dark ? 'rgba(235,240,255,0.9)'
+                            : 'rgba(70,54,44,0.9)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (i = 0; i < 2; i++) {
+        ctx.moveTo(exs[i] - 3.4, ey - 0.4);
+        ctx.quadraticCurveTo(exs[i], ey + 2, exs[i] + 3.4, ey - 0.4);
+      }
+      ctx.stroke();
+    } else if (B.bigEye) { /* 丸くて大きな目 */
+      for (i = 0; i < 2; i++) {
+        ex = exs[i];
+        ctx.fillStyle = iris;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241a14';
+        ctx.beginPath();
+        ctx.arc(ex + lookDx, ey + lookDy, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex + lookDx - 1.1, ey + lookDy - 1.3, 1.0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      for (i = 0; i < 2; i++) {
+        ex = exs[i];
+        var o = (i === 0 ? -1 : 1);
+        ctx.fillStyle = iris;
+        ctx.beginPath();
+        ctx.moveTo(ex + o * 3.5, 19.0);
+        ctx.quadraticCurveTo(ex, 13.8, ex - o * 3.7, 20.0);
+        ctx.quadraticCurveTo(ex, 25.6, ex + o * 3.5, 19.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#101018';
+        ctx.beginPath();
+        ctx.ellipse(ex + lookDx, 19.6 + lookDy, 1.5, 2.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex + lookDx - 0.9, 17.8 + lookDy, 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    /* 鼻 */
+    ctx.fillStyle = B.fluffy ? '#d98a8a' : '#f4a3c0';
+    ctx.beginPath();
+    if (B.bigEye) { /* 鼻は小さく高め */
+      ctx.moveTo(35.8, 23.6);
+      ctx.lineTo(38.2, 23.6);
+      ctx.quadraticCurveTo(37, 25.4, 35.8, 23.6);
+    } else {
+      ctx.moveTo(35.5, 24.1);
+      ctx.lineTo(38.5, 24.1);
+      ctx.quadraticCurveTo(37, 26.3, 35.5, 24.1);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    /* 丸顔のほお */
+    if (B.cheek) {
+      patch(28.5, 24, 5, 6, 0.4, 'rgba(255,255,255,0.30)');
+      patch(45.5, 24, 5, 6, -0.4, 'rgba(255,255,255,0.30)');
+    }
+
+    /* ひげ（明るい毛色の猫だけ。毛なし猫はなし） */
+    if (!dark && !B.hairless) {
+      ctx.strokeStyle = 'rgba(110,92,80,0.65)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(33, 25.5); ctx.lineTo(25.5, 24);
+      ctx.moveTo(33, 27); ctx.lineTo(26, 27.5);
+      ctx.moveTo(41, 25.5); ctx.lineTo(48.5, 24);
+      ctx.moveTo(41, 27); ctx.lineTo(48, 27.5);
+      ctx.stroke();
+    }
+
+    /* ポーズの小物 */
+    if (pose === 'sleep') {
+      ctx.fillStyle = dark ? 'rgba(235,240,255,0.85)' : 'rgba(70,54,44,0.85)';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('Z', 54, 12);
+      ctx.font = 'bold 7px sans-serif';
+      ctx.fillText('z', 59, 6);
+    } else if (pose === 'stretch') {
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(27, 66, 4, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(47, 66, 4, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'groom') {
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.ellipse(37, 28.5, 2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(29, 31, 3.4, 2.6, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'yarn') {
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.arc(61, 64, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190,90,120,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(61, 64, 3, 0.5, 2.6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(61, 64, 3, 3.4, 5.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(57, 62);
+      ctx.quadraticCurveTo(52, 60, 50, 57);
+      ctx.stroke();
+    } else if (pose === 'scratch') {
+      /* 爪とぎ：前足を上げて、足の先にカリカリの線 */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(55, 62, 3.4, 2.6, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(110,92,80,0.7)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(58, 58); ctx.lineTo(61, 54);
+      ctx.moveTo(59, 60); ctx.lineTo(62, 57);
+      ctx.moveTo(57, 62); ctx.lineTo(60, 60);
+      ctx.stroke();
+    } else if (pose === 'yawn') {
+      /* あくび：口を大きく開ける（目は半分閉じる。目の描画で処理） */
+      ctx.fillStyle = '#7a3a4a';
+      ctx.beginPath();
+      ctx.ellipse(37, 28, 3.2, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d98a8a';
+      ctx.beginPath();
+      ctx.ellipse(37, 29, 1.8, 1.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pose === 'sunbathe') {
+      /* 日なたぼっこ：横になって目を細める＋太陽の光の線 */
+      ctx.strokeStyle = 'rgba(255,210,90,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(14, 8); ctx.lineTo(22, 14);
+      ctx.moveTo(20, 4); ctx.lineTo(26, 10);
+      ctx.stroke();
+    } else if (pose === 'pawup') {
+      /* お手：前足を1本上げる */
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.ellipse(55, 57, 3.6, 2.8, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#f4a3c0';
+      ctx.beginPath();
+      ctx.ellipse(55, 57, 1.6, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 首輪と鈴（いつも付ける。マフラーは夏に使えないのでやめた） */
+    ctx.save();
+    catPath();
+    ctx.clip();
+    ctx.strokeStyle = '#6a8ad9';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(25, 31);
+    ctx.quadraticCurveTo(37, 35, 49, 31);
+    ctx.stroke();
+    ctx.restore();
+    /* 鈴（金色の丸＋切れ目の線＋光） */
+    ctx.fillStyle = '#e8c25a';
+    ctx.beginPath(); ctx.arc(37, 38.5, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b8923a'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(34.5, 38.5); ctx.lineTo(39.5, 38.5); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(36, 37.5, 0.9, 0, Math.PI * 2); ctx.fill();
+
+    /* 季節の小物（冬はなし。首輪と鈴だけ） */
+    var mo = new Date().getMonth() + 1;
+    if (mo >= 3 && mo <= 5) { /* 桜の花びら */
+      ctx.fillStyle = '#f4b8c8';
+      ctx.beginPath(); ctx.ellipse(14, 12, 3, 2, 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(60, 20, 3, 2, -0.6, 0, Math.PI * 2); ctx.fill();
+    } else if (mo >= 6 && mo <= 8) { /* 麦わら帽子 */
+      ctx.fillStyle = '#e8d28a';
+      ctx.beginPath(); ctx.ellipse(37, 5, 13, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(37, 4, 7, 4, 0, Math.PI, 0); ctx.fill();
+    } else if (mo >= 9 && mo <= 11) { /* 落ち葉 */
+      ctx.fillStyle = '#d98a3d';
+      ctx.beginPath(); ctx.ellipse(58, 58, 4, 2.4, 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9a5a1e'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(58, 58); ctx.lineTo(62, 54); ctx.stroke();
+    }
+
+    /* 一時的なイベントの描画（10秒放置で出るもの） */
+    if (eventKind === 'box') {
+      /* 段ボール箱：下半身をおおい、顔だけ出す */
+      ctx.fillStyle = '#c9a06a';
+      ctx.fillRect(18, 52, 38, 19);
+      ctx.strokeStyle = '#8a6a3e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(18, 52, 38, 19);
+      ctx.beginPath();
+      ctx.moveTo(18, 52); ctx.lineTo(37, 46); ctx.lineTo(56, 52);
+      ctx.stroke();
+    } else if (eventKind === 'butterfly') {
+      /* 蝶：羽2枚＋体（目は蝶の方を向く） */
+      ctx.fillStyle = '#f4b8e8';
+      ctx.beginPath(); ctx.ellipse(58, 12, 3.4, 2.2, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(63, 15, 3.4, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a4a5a';
+      ctx.beginPath(); ctx.ellipse(60, 14, 1, 2.4, 0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'fish') {
+      /* 魚をくわえる */
+      ctx.fillStyle = '#7fa8c9';
+      ctx.beginPath();
+      ctx.ellipse(37, 29, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(41, 29); ctx.lineTo(45, 27); ctx.lineTo(45, 31);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#241a14';
+      ctx.beginPath(); ctx.arc(34.5, 28.5, 0.7, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'read') {
+      /* 開いた本：白いページ2枚（目は下向き） */
+      ctx.fillStyle = '#fdfaf2';
+      ctx.beginPath();
+      ctx.moveTo(28, 66); ctx.lineTo(37, 63); ctx.lineTo(46, 66);
+      ctx.lineTo(46, 70); ctx.lineTo(37, 67.5); ctx.lineTo(28, 70);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,92,80,0.6)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(37, 63); ctx.lineTo(37, 67.5); ctx.stroke();
+    } else if (eventKind === 'snow') {
+      /* 雪の帽子：頭の上に白い雪 */
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(37, 5, 11, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(30, 7, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(44, 7, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (eventKind === 'paw') {
+      /* 肉球スタンプ */
+      ctx.fillStyle = 'rgba(240,140,160,0.9)';
+      ctx.beginPath(); ctx.ellipse(60, 58, 4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      var toes = [[56, 53], [60, 52], [64, 53], [66, 56]], ti;
+      for (ti = 0; ti < toes.length; ti++) {
+        ctx.beginPath(); ctx.arc(toes[ti][0], toes[ti][1], 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (eventKind === 'yarnroll') {
+      /* 転がる毛糸の玉 */
+      ctx.fillStyle = '#d96a6a';
+      ctx.beginPath(); ctx.arc(yarnX, 66, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,90,120,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(yarnX, 66, 3, 0.5, 2.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(yarnX, 66, 3, 3.4, 5.5); ctx.stroke();
+      if (yarnX > 52) { /* 玉が右端に来たら前足でつつく */
+        ctx.fillStyle = base;
+        ctx.beginPath();
+        ctx.ellipse(55, 62, 3.2, 2.4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function place() {
+    if (crossing) return;
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    var H = window.innerHeight || document.documentElement.clientHeight;
+    var cx = W - 40;
+    if (cx < OWL_W / 2 + 4) cx = OWL_W / 2 + 4;
+    var py = H - 16; /* ゲームでは右下の端に座る（下端ぴったり） */
+
+    cv.style.left = (cx - OWL_W / 2) + 'px';
+    cv.style.top = (py - (OWL_H - 13) + 3) + 'px';
+  }
+
+  window.__owlFollow = function () {
+    if (msgTimer || crossing) return;
+    place();
+  };
+
+  var msgTimer = null;
+  function showBubble(text) {
+    var d = new Date();
+    dateEl.textContent = d.getFullYear() + '/' +
+      pad2(d.getMonth() + 1) + '/' + pad2(d.getDate());
+    timeEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    helloEl.textContent = text;
+
+    var r = cv.getBoundingClientRect();
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    msg.style.left = 'auto';
+    msg.style.right = Math.max(4, W - r.right + 4) + 'px';
+    msg.style.top = Math.max(6, r.top - msg.offsetHeight - 10) + 'px';
+    msg.className = 'show';
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () {
+      msg.className = '';
+      msgTimer = null;
+      /* ロゴの夜でなければ、時計どおりの猫とテーマに戻る */
+      if (!nightForced && forcedBreed !== null) {
+        forcedBreed = null;
+        if (forcedTheme) {
+          forcedTheme = false;
+          applyTheme(clockThemeIdx(), true);
+        } else {
+          drawCat();
+        }
+      }
+    }, 4000);
+
+    cv.style.transform = 'translateY(-3px)';
+    setTimeout(function () { cv.style.transform = ''; }, 170);
+
+    if (window.__shootStar) {
+      try { window.__shootStar(); } catch (e) {}
+    }
+  }
+
+  var suppressCatClick = false;
+  function onTap() {
+    if (suppressCatClick) { suppressCatClick = false; return; }
+    /* メッセージが表示されている間にもう一度タップしたら、
+       テーマと猫を順番に強制切り替えする */
+    var switched = false;
+    if (msgTimer && msg.className === 'show') {
+      nightForced = false;
+      forcedTheme = true;
+      applyTheme(themeIdx + 1);
+      forcedBreed = (currentBreed() + 1) % BREEDS.length;
+      drawCat();
+      switched = true;
+    }
+    var text = pickLine(new Date());
+    if (switched) text += '（' + BREEDS[currentBreed()].name + '）';
+    showBubble(text);
+    /* 肉球スタンプ：タップした時に2秒だけ出す */
+    setEvent('paw', 2000);
+  }
+  if (cv.addEventListener) cv.addEventListener('click', onTap, false);
+
+  /* 猫の長押し（600ms）で名前を付ける */
+  var nameHoldTimer = null;
+  function cancelNameHold() {
+    if (nameHoldTimer) { clearTimeout(nameHoldTimer); nameHoldTimer = null; }
+  }
+  if (cv.addEventListener) {
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      cancelNameHold();
+      nameHoldTimer = setTimeout(function () {
+        var n = null;
+        nameHoldTimer = null;
+        suppressCatClick = true;
+        try { n = window.prompt('猫の名前を教えてね', catName || ''); } catch (err) { n = null; }
+        if (n !== null) {
+          n = n.replace(/^\s+|\s+$/g, '');
+          if (n) { catName = n; saveCatName(n); }
+        }
+      }, 600);
+    }, false);
+    cv.addEventListener('pointerup', cancelNameHold, false);
+    cv.addEventListener('pointercancel', cancelNameHold, false);
+    cv.addEventListener('pointerleave', cancelNameHold, false);
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); }, false);
+  }
+
+  var reduce = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function blinkLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      blinkNow = true; drawCat();
+      setTimeout(function () { blinkNow = false; drawCat(); blinkLoop(); }, 130);
+    }, 2500 + Math.random() * 3500);
+  }
+
+  function tailLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      var steps = [1.4, 2.4, 1.4, 0, -1.2, 0], i = 0;
+      var iv = setInterval(function () {
+        tailTip = steps[i]; drawCat();
+        i++;
+        if (i >= steps.length) { clearInterval(iv); tailTip = 0; tailLoop(); }
+      }, 110);
+    }, 3500 + Math.random() * 4000);
+  }
+
+  /* ポーズ：たまに寝る・伸びる・毛づくろい・毛糸遊び・爪とぎ・あくび・
+     日なたぼっこ・お手に変わる */
+  function poseLoop() {
+    if (reduce) return;
+    setTimeout(function () {
+      clearEvent();
+      pose = (Math.random() < 0.6) ? 'normal'
+        : POSES[(Math.random() * POSES.length) | 0];
+      drawCat();
+      if (pose === 'yawn' && !msgTimer && Math.random() < 0.3) showBubble('ふぁ〜');
+      poseLoop();
+    }, 35000 + Math.random() * 30000);
+  }
+
+  /* 猫は端に座って留まる（ポータルの横切り歩行は入れない） */
+
+  /* 一時的なイベント（10秒放置で出るもの） */
+  function setEvent(kind, ms) {
+    if (yarnTimer) { clearInterval(yarnTimer); yarnTimer = null; }
+    eventKind = kind;
+    lookDx = 0; lookDy = 0;
+    if (kind === 'butterfly') { lookDx = 1.2; lookDy = -0.5; }
+    else if (kind === 'read') { lookDy = 1; }
+    else if (kind === 'stars') { lookDy = -1; }
+    if (eventTimer) clearTimeout(eventTimer);
+    eventTimer = setTimeout(function () {
+      eventTimer = null;
+      clearEvent();
+    }, ms || 5000);
+    drawCat();
+  }
+  function clearEvent() {
+    eventKind = '';
+    lookDx = 0; lookDy = 0;
+    if (yarnTimer) { clearInterval(yarnTimer); yarnTimer = null; }
+    if (eventTimer) { clearTimeout(eventTimer); eventTimer = null; }
+    drawCat();
+  }
+  function purrShake() {
+    /* ゴロゴロ：吹き出しのあと、キャンバスを数回だけ小さく揺らす */
+    setTimeout(function () {
+      var n = 0;
+      var iv = setInterval(function () {
+        cv.style.transform = 'translateY(' + (n % 2 === 0 ? '-1px' : '1px') + ')';
+        n++;
+        if (n >= 6) { clearInterval(iv); cv.style.transform = ''; }
+      }, 120);
+    }, 250);
+  }
+  function idleEvent() {
+    var d = new Date();
+    var h = d.getHours();
+    var mo = d.getMonth() + 1;
+    var kinds = ['box', 'butterfly', 'fish', 'read', 'purr'];
+    if (h < 6 || h >= 18) kinds.push('stars'); /* 星を数える：夜限定 */
+    if (mo === 12 || mo === 1 || mo === 2) kinds.push('snow'); /* 雪：冬限定 */
+    var kind = kinds[(Math.random() * kinds.length) | 0];
+    if (kind === 'purr') {
+      showBubble('ゴロゴロ…');
+      purrShake();
+    } else if (kind === 'fish') {
+      setEvent('fish', 5000);
+      if (Math.random() < 0.5) showBubble('はい、あげる');
+    } else if (kind === 'stars') {
+      setEvent('stars', 5000);
+      showBubble('ひとつ、ふたつ…');
+    } else {
+      setEvent(kind, 5000);
+    }
+  }
+  function idlePose() {
+    clearEvent();
+    var p = POSES[(Math.random() * POSES.length) | 0];
+    if (p === pose) p = 'normal';
+    pose = p;
+    drawCat();
+    if (p === 'yawn' && Math.random() < 0.5) showBubble('ふぁ〜');
+  }
+  function startYarnRoll() {
+    /* 毛糸の玉をころがす：玉が左右に転がり、猫が目で追う */
+    if (eventKind === 'yarnroll') return;
+    setEvent('yarnroll', 6000);
+    var x = 20, dir = 1, steps = 0;
+    yarnX = x;
+    lookDx = -1; lookDy = 0;
+    if (yarnTimer) clearInterval(yarnTimer);
+    yarnTimer = setInterval(function () {
+      x += dir * 4;
+      if (x > 58) { x = 58; dir = -1; }
+      if (x < 14) { x = 14; dir = 1; }
+      yarnX = x;
+      lookDx = dir * 1.2;
+      steps++;
+      drawCat();
+      if (steps >= 14) {
+        clearInterval(yarnTimer); yarnTimer = null;
+      }
+    }, 250);
+  }
+  /* 10秒ほっとくとランダムで何かが出る */
+  var lastAct = new Date().getTime();
+  var lastIdleKind = '';
+  function noteAct() { lastAct = new Date().getTime(); }
+  if (document.addEventListener) {
+    document.addEventListener('pointerdown', noteAct, false);
+    document.addEventListener('touchstart', noteAct, false);
+    document.addEventListener('keydown', noteAct, false);
+    document.addEventListener('click', noteAct, false);
+  }
+  function idleCheck() {
+    var now = new Date().getTime();
+    if (now - lastAct < 10000) return;
+    if (msgTimer || crossing || document.hidden || reduce) return;
+    var avail = ['pose', 'event', 'yarnroll'];
+    var kind = avail[(Math.random() * avail.length) | 0];
+    var guard = 0;
+    while (kind === lastIdleKind && guard < 5) {
+      kind = avail[(Math.random() * avail.length) | 0];
+      guard++;
+    }
+    lastIdleKind = kind;
+    lastAct = now; /* 起こしたら放置タイマーをリセット */
+    if (kind === 'pose') {
+      idlePose();
+    } else if (kind === 'yarnroll') {
+      startYarnRoll();
+    } else {
+      idleEvent();
+    }
+  }
+  setInterval(idleCheck, 1000);
+
+  /* 1分ごとの時刻のお知らせ（分の区切りに合わせ、間隔は60秒で1つだけ）。
+     0分は「ちょうど○時。」の時報、5の倍数の分はランダムな文言、
+     それ以外の分は「○時○分だよ」。タップ表示中は自動表示を出さない。 */
+  function minuteLine(d) {
+    return d.getHours() + '時' + d.getMinutes() + '分だよ';
+  }
+  function autoTick() {
+    var d = new Date();
+    drawCat(); /* 品種が変わる時刻（0分・30分）に猫を描き直す */
+    if (msgTimer) return; /* タップ表示中は自動表示を出さない */
+    var m = d.getMinutes();
+    if (m === 0) {
+      showBubble(chimeLine(d));
+    } else if (m % 5 === 0) {
+      showBubble(pickLine(d));
+    } else {
+      showBubble(minuteLine(d));
+    }
+  }
+  function scheduleAuto() {
+    var now = new Date();
+    var wait = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    if (wait <= 0) wait += 60000;
+    setTimeout(function () {
+      autoTick();
+      setInterval(autoTick, 60000);
+    }, wait);
+  }
+
+  drawCat();
+  place();
+  blinkLoop();
+  tailLoop();
+  poseLoop();
+  scheduleAuto();
+
+  if (window.addEventListener) {
+    var orsz = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(orsz);
+      orsz = setTimeout(place, 300);
+    }, false);
+  }
+
+  /* 動作確認用の小さな窓口（表示には使わない） */
+  window.__owlBreedFor = breedForTime;
+  window.__owlAutoTick = autoTick;
+  window.__owlPickLine = pickLine;
+  window.__owlIdleCheck = idleCheck;
+  window.__owlSetEvent = setEvent;
+  window.__owlIdlePose = idlePose;
+  window.__owlIdleEvent = idleEvent;
+  window.__owlStartYarn = startYarnRoll;
+  window.__owlSetPose = function (p) { pose = p; drawCat(); };
+  window.__owlSetBreed = function (b) { forcedBreed = b; drawCat(); };
+  window.__owlApplyTheme = applyTheme;
+  window.__owlSetLastAct = function (t) { lastAct = t; };
+  window.__owlState = function () {
+    return { breed: currentBreed(), breedName: BREEDS[currentBreed()].name, forced: forcedBreed,
+             night: nightForced, theme: THEMES[themeIdx], name: catName,
+             pose: pose, crossing: crossing, event: eventKind };
+  };
+})();
+</script></body></html>
