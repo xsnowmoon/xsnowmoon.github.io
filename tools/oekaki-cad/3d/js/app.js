@@ -36878,7 +36878,7 @@ function updateSelectionVisuals() {
   if (selectedIds.length === 1) {
     nxMultiBBox.visible = false;
     const node = findNodeById(selectedIds[0]);
-    if (node && !node.locked) {
+    if (node && !node.locked && node.mesh.parent) {
       transformControls.attach(node.mesh);
       bboxHelper.setFromObject(node.mesh);
       bboxHelper.visible = true;
@@ -40531,6 +40531,9 @@ function serializeScene() {
 }
 function restoreSceneFromData(dataList) {
   femResetForSceneChange();
+  transformControls.detach();
+  bboxHelper.visible = false;
+  nxMultiBBox.visible = false;
   [...nodes].forEach((n) => {
     scene.remove(n.mesh);
     n.mesh.geometry.dispose();
@@ -40572,6 +40575,8 @@ function scheduleAutosave() {
     try {
       const titleEl = document.getElementById("project-title");
       const json = JSON.stringify({ version: "2.0", app: "SELENE 3D CAD", title: titleEl ? titleEl.textContent : "", nodes: serializeScene() });
+      /* Ver.1.27: 自動保存2世代持ち。現行を前世代へ回してから上書きする */
+      try { const prev = localStorage.getItem(AUTOSAVE_KEY); if (prev) localStorage.setItem(AUTOSAVE_KEY + "_prev", prev); } catch (e2) {}
       localStorage.setItem(AUTOSAVE_KEY, json);
       const el = document.getElementById("status-autosave");
       if (el) {
@@ -40621,6 +40626,9 @@ function redo() {
   showToast("\u3084\u308A\u76F4\u3057\u307E\u3057\u305F");
 }
 function loadDemoAssembly() {
+  transformControls.detach();
+  bboxHelper.visible = false;
+  nxMultiBBox.visible = false;
   [...nodes].forEach((n) => {
     scene.remove(n.mesh);
     n.mesh.geometry.dispose();
@@ -40923,7 +40931,7 @@ function setTransformMode(mode) {
     if (typeof syncSnapSettings === "function") syncSnapSettings();
     if (selectedIds.length === 1) {
       const b = findNodeById(selectedIds[0]);
-      if (b && !b.locked) transformControls.attach(b.mesh);
+      if (b && !b.locked && b.mesh.parent) transformControls.attach(b.mesh);
     } else if (selectedIds.length > 1) {
       nxAttachMultiGizmo();
     }
@@ -47640,7 +47648,7 @@ function animate() {
 }
 window.onload = function() {
   // ?reset=1 で開いたら、自動保存を消してから初期デモを出す（壊れた保存データの掃除用）
-  if (/[?&]reset=1/.test(location.search)) { try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {} }
+  if (/[?&]reset=1/.test(location.search)) { try { localStorage.removeItem(AUTOSAVE_KEY); localStorage.removeItem(AUTOSAVE_KEY + "_prev"); } catch (e) {} }
   let restored = false;
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
@@ -47661,6 +47669,23 @@ window.onload = function() {
     }
   } catch (err) {
     restored = false;
+    /* Ver.1.27: 現行の自動保存が壊れていたら、前世代からの復元を確認する */
+    try {
+      const rawPrev = localStorage.getItem(AUTOSAVE_KEY + "_prev");
+      if (rawPrev && window.confirm("自動保存データが壊れているようです。\n1つ前の自動保存から復元しますか？")) {
+        const parsedPrev = JSON.parse(rawPrev);
+        if (parsedPrev && Array.isArray(parsedPrev.nodes) && parsedPrev.nodes.length > 0) {
+          const savedIds2 = new Set(parsedPrev.nodes.map((d2) => d2 && d2.id));
+          parsedPrev.nodes.forEach((d2) => { if (d2 && d2.parentId && !savedIds2.has(d2.parentId)) d2.parentId = null; });
+          restoreSceneFromData(parsedPrev.nodes);
+          if (!nodes.some((n) => !n.parentId && n.mesh && n.mesh.visible)) throw new Error("prev autosave has no visible body");
+          const titleEl2 = document.getElementById("project-title");
+          if (titleEl2) titleEl2.textContent = parsedPrev.title || "Untitled_Assembly.selene";
+          saveHistorySnapshot();
+          restored = true;
+        }
+      }
+    } catch (err2) { restored = false; }
   }
   if (!restored) loadDemoAssembly();
   drawSketchCanvas();

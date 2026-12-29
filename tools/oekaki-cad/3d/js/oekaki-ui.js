@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.25";
+  var VERSION = "Ver.20261229.1.27";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -102,7 +102,7 @@
       { name: "取り込む", items: [PB("btn-import", "インポート", "📥"), B("btn-bg-image")] }
     ] },
     { key: "view", label: "表示", groups: [
-      { name: "見る", items: [B("btn-fit"), B("btn-home-view")] },
+      { name: "見る", items: [B("btn-fit"), B("btn-home-view"), PB("btnFullscreen", "全画面", "⛶")] },
       { name: "見る方向", items: [
         FN(function () { var b = document.querySelector('.std-view-btn[data-view="front"]'); if (b) b.click(); }, "正面", "⬜"),
         FN(function () { var b = document.querySelector('.std-view-btn[data-view="right"]'); if (b) b.click(); }, "右側面", "▶"),
@@ -166,7 +166,7 @@
       { name: "印刷", items: [PB("btn-print-drawing", "図面印刷", "🖨")] },
       { name: "ファイルで出す", items: [B("btn-export-stl"), B("btn-export-obj"), B("btn-export-3mf"), B("btn-export-ply")] },
       { name: "図面にする", items: [B("btn-export-svg"), B("btn-drawing-dxf")] },
-      { name: "2Dとやり取り", items: [B("btn-export-2d"), B("btn-export-xjson")] }
+      { name: "2Dとやり取り", items: [B("btnSendTo2d"), B("btn-export-2d"), B("btn-export-xjson")] }
     ] },
     { key: "learn", label: "学習", groups: [
       { name: "自動デモ", items: [B("btn-demo-reset"), FN(demoPanelBtn("ここから自分で作る"), "ここから自分で作る", "✋")] },
@@ -180,7 +180,7 @@
     { key: "help", label: "ヘルプ", groups: [
       { name: "助け", items: [
         B("btn-help"),
-        LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
+        PB("btnSelfCheck", "自己診断", "🩺"), LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
         LK("../oekaki-cad-manual-ouyou.html", "マニュアル応用編", "📚"),
         FN(function () { window.alert("造形職人 お絵かきCAD 3D\nSnow Moon " + VERSION + "\n2Dも3Dも、これひとつ。"); }, "バージョン情報", "ℹ️"),
         LK("https://xsnowmoon.github.io/", "ホームページ", "🏠")

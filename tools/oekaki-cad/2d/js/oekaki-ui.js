@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261206.1.25";
+  var VERSION = "Ver.20261229.1.27";
 
   function $(id) { return document.getElementById(id); }
   function toolBtn(name) { return document.querySelector('.tool-btn[data-tool="' + name + '"]'); }
@@ -81,7 +81,7 @@
       { name: "開いた図面", items: [B("btnRecentFiles", "最近のファイル", "🕘"), B("btnCompare", "図面比較", "🔍")] }
     ] },
     { key: "view", label: "表示", groups: [
-      { name: "見る", items: [B("btnZoomExtents", "全体表示", "🔍"), B("btnResetOrigin", "原点へ", "🏠")] },
+      { name: "見る", items: [B("btnZoomExtents", "全体表示", "🔍"), B("btnResetOrigin", "原点へ", "🏠"), PB("btnFullscreen", "全画面", "⛶")] },
       { name: "画面の動き", items: [T("pan", "パン", "✋")] },
       { name: "マス目と吸着", items: [B("togGrid", "グリッド", "▦"), B("togSnapGrid", "グリッドスナップ", "🧲"), B("snapEndpoint", "端点", "□"), B("snapMidpoint", "中点", "△"), B("snapCenter", "中心", "○"), B("snapIntersection", "交点", "✕"), B("togOrthoBtn", "直角モード", "⊥"), B("togJwMode", "Jw操作", "⏱")] },
       { name: "レイヤー", items: [PB("btnAddLayer", "レイヤー追加", "➕")] },
@@ -150,7 +150,7 @@
     { key: "export", label: "書き出し", groups: [
       { name: "印刷", items: [PB("btnPrintDialog", "印刷 / PDF", "🖨"), B("btnExportPng", "PNG", "🖼")] },
       { name: "ファイルで出す", items: [FN(function () { var b = $("btnExportDxf"); if (b) b.click(); }, "DXF", "DXF"), FN(function () { var b = $("btnExportSvg"); if (b) b.click(); }, "SVG", "SVG")] },
-      { name: "3Dとやり取り", items: [B("btnSaveSeleneExchange", "3Dへ書出", "🔁"), B("btnSaveExchangeJson", "共通JSON保存", "💾")] }
+      { name: "3Dとやり取り", items: [B("btnSendTo3d", "3Dへ送る", "🚀"), B("btnSaveSeleneExchange", "3Dへ書出", "🔁"), B("btnSaveExchangeJson", "共通JSON保存", "💾")] }
     ] },
     { key: "learn", label: "学習", groups: [
       { name: "自動デモ", items: [B("btnNx2Demo", "学習デモ", "🎬"), FN(panelClick("btnNx2Demo", "nx2-demo-panel", "nx2-demo-takeover"), "ここから自分で作る", "✋")] },
@@ -172,7 +172,7 @@
     { key: "help", label: "ヘルプ", groups: [
       { name: "助け", items: [
         FN(function () { var b = $("btnHelpDialog"); if (b) b.click(); }, "操作ガイド", "📖"),
-        LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
+        PB("btnSelfCheck", "自己診断", "🩺"), LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
         LK("../oekaki-cad-manual-ouyou.html", "マニュアル応用編", "📚"),
         FN(function () { window.alert("造形職人 お絵かきCAD 2D\nSnow Moon " + VERSION + "\n2Dも3Dも、これひとつ。"); }, "バージョン情報", "ℹ️"),
         LK("https://xsnowmoon.github.io/", "ホームページ", "🏠")

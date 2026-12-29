@@ -4,8 +4,9 @@ window.CADIO = (() => {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
   }
 
   function exportJson() {

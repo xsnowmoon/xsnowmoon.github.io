@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>造形職人 お絵かきCAD</title>
+<link rel="icon" type="image/webp" href="snow-moon-logo.webp">
 <style>
 body { background:#060b41; color:#dfe6f5; font-family:sans-serif; margin:0; padding:26px 14px 40px; text-align:center; }
 #starsky { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
@@ -31,7 +32,7 @@ a.big .sub { display:block; font-size:13px; color:#93a3c8; margin-top:7px; line-
 </head>
 <body>
 <canvas id="starsky"></canvas>
-<img class="logo" src="snow-moon-logo.png" alt="Snow Moon工房のロゴ">
+<img class="logo" src="snow-moon-logo.webp" alt="Snow Moon工房のロゴ">
 <h1>🎨造形職人 お絵かきCAD</h1>
 <p class="catch">2Dも3Dも、これひとつ</p>
 <p class="intro">色鉛筆で白い紙に描くみたいに、感覚で使えるCADです。<br>見た目はお絵かき、中身は本格シミュレーション。</p>
@@ -41,7 +42,7 @@ a.big .sub { display:block; font-size:13px; color:#93a3c8; margin-top:7px; line-
 </div>
 <div class="manbox"><span class="mt">マニュアル</span><div class="mrow srow"><a href="oekaki-cad-manual-shokyu.html">初級（HTML）</a><a href="oekaki-cad-manual-shokyu.pdf">初級（PDF）</a></div><div class="mrow orow"><a href="oekaki-cad-manual-ouyou.html">応用（HTML）</a><a href="oekaki-cad-manual-ouyou.pdf">応用（PDF）</a></div></div>
 <p class="note">インストール不要、ブラウザだけで動きます。<br>DXF・STLなど、いろいろな形式の入出力に対応しています。</p>
-<p class="foot"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261206.1.25</p>
+<p class="foot"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261229.1.27</p>
 <script>
 /* ================================================================
    背景の星空（Ver.20261128.2.9 で追加）
@@ -1151,6 +1152,30 @@ a.big .sub { display:block; font-size:13px; color:#93a3c8; margin-top:7px; line-
   } catch (e) {
     // 失敗しても紺色背景のまま読めるので、何もしない
   }
+})();
+</script>
+<button type="button" id="btnFullscreen" title="全画面表示の切り替え" style="position:fixed;right:12px;bottom:12px;z-index:99999;padding:8px 14px;border-radius:999px;border:1px solid #46579f;background:rgba(10,17,71,.92);color:#eaf0ff;font-size:14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45)">⛶ 全画面</button>
+<script>
+(function(){
+  var btn=document.getElementById('btnFullscreen'); if(!btn) return;
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+  function sync(){btn.textContent=fsEl()?'⛶ 全画面解除':'⛶ 全画面';}
+  btn.addEventListener('click',function(){
+    try{
+      if(fsEl()){
+        var ex=document.exitFullscreen||document.webkitExitFullscreen;
+        if(ex){var p=ex.call(document); if(p&&p.catch)p.catch(function(){});}
+      }else{
+        var el=document.documentElement;
+        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(!rq){alert('このブラウザは全画面表示に対応していません。');return;}
+        var p2=rq.call(el); if(p2&&p2.catch)p2.catch(function(){alert('全画面表示にできませんでした。');});
+      }
+    }catch(e){alert('全画面表示にできませんでした。');}
+  });
+  document.addEventListener('fullscreenchange',function(){sync();window.dispatchEvent(new Event('resize'));});
+  document.addEventListener('webkitfullscreenchange',function(){sync();window.dispatchEvent(new Event('resize'));});
+  sync();
 })();
 </script>
 </body>

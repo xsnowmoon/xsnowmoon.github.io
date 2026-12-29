@@ -78,3 +78,13 @@
 .ok-tabpanel { display: none; }
 .ok-tabpanel.on { display: flex; }
 .ok-flipy { display:inline-block; transform:scaleY(-1); }
+
+/* Ver.1.27: スマホ簡易ツールバー＋全画面ボタンはPCではリボン「表示」内 */
+.mobile-tools { display: none; }
+@media (max-width: 768px) {
+  .mobile-tools { display: flex; gap: 6px; }
+  .mobile-tool-btn { flex: 1; height: 44px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-panel); color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .mobile-tool-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+}
+@media (min-width: 769px) { #btnFullscreen { display: none !important; } }

@@ -15,9 +15,10 @@ SELENE 3D CAD（日本語版）ソースファイル
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>お絵かきCAD 3D</title>
+<link rel="icon" type="image/webp" href="../snow-moon-logo.webp">
   <!-- 見た目を整える道具「Tailwind CSS」を読み込む（オフライン版ではCSSに変換して埋め込みます） -->
-<link rel="stylesheet" href="css/style.css?b=2026120625" />
-<link rel="stylesheet" href="css/oekaki.css?b=2026120625" />
+<link rel="stylesheet" href="css/style.css?b=2026122927" />
+<link rel="stylesheet" href="css/oekaki.css?b=2026122927" />
   <!-- 画面の細かい見た目（スクロールバーやボタンの形など）を書いた CSS です -->
   <!-- 印刷用ページ設定（用紙サイズなど）を、印刷のたびに書き込む場所です -->
   <style id="print-page-style"></style>
@@ -36,7 +37,7 @@ SELENE 3D CAD（日本語版）ソースファイル
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
           <span>SELENE <span class="text-cad-accent">3D CAD</span></span>
-              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261206.1.25</span></a>
+              <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon ホームページ"><span style="font-size: 12px;">Snow Moon Ver.20261229.1.27</span></a>
           <span class="text-[10px] font-mono bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-1.5 py-0.5 rounded font-bold">ULTIMATE 3D</span>
         </div>
         <span class="text-cad-muted">|</span>
@@ -703,6 +704,8 @@ SELENE 3D CAD（日本語版）ソースファイル
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v11"/><polyline points="7 10 12 14 17 10"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           <span>2Dへ書出</span>
         </button>
+        <button class="tool-btn" id="btnSendTo2d" title="選択中の平らな形状の輪郭をブラウザ内に保存して2D画面へ移動し、ワンクリックで取り込みます（ファイル不要）"><span>2Dへ送る</span></button>
+        <button class="tool-btn" id="btnSelfCheck" title="保存・読み戻しの自己診断"><span>🩺 自己診断</span></button>
         <button class="tool-btn" id="btn-sheetmetal" title="板金板取展開パターン集（ひな型＋寸法入力で3Dと展開図）">
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M2 12h20" stroke-dasharray="2 2"/></svg>
           <span>板金板取展開</span>
@@ -811,7 +814,7 @@ SELENE 3D CAD（日本語版）ソースファイル
     </div>
   </div>
   <input type="file" id="mobile-file-input" accept=".stl,.obj,.dxf,.json,.3mf,.ply,.jww,.step,.stp,.svg,.gml,.dae,.kmz,.glb,.3ds" multiple hidden>
-  <script src="js/mobile.js?b=2026120625"></script>
+  <script src="js/mobile.js?b=2026122927"></script>
 
   <!-- MAIN WORKSPACE -->
   <!-- 画面の本体：左パネル／中央の3D表示／右パネルの3つの区画に分かれています -->
@@ -1580,8 +1583,33 @@ SELENE 3D CAD（日本語版）ソースファイル
   <!-- 図面印刷専用エリア（印刷時のみ表示） -->
   <div id="print-area"></div>
 
-  <script src="js/imagetracer.js?b=2026120625"></script>
-  <script src="js/app.js?b=2026120625"></script>
-<script src="js/oekaki-ui.js?b=2026120625"></script>
+  <script src="js/imagetracer.js?b=2026122927"></script>
+  <script src="js/app.js?b=2026122927"></script>
+<script src="js/oekaki-ui.js?b=2026122927"></script>
+<script src="js/improve127.js?b=2026122927"></script>
+<button type="button" id="btnFullscreen" title="全画面表示の切り替え" style="position:fixed;right:12px;bottom:12px;z-index:99999;padding:8px 14px;border-radius:999px;border:1px solid #46579f;background:rgba(10,17,71,.92);color:#eaf0ff;font-size:14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45)">⛶ 全画面</button>
+<script>
+(function(){
+  var btn=document.getElementById('btnFullscreen'); if(!btn) return;
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+  function sync(){btn.textContent=fsEl()?'⛶ 全画面解除':'⛶ 全画面';}
+  btn.addEventListener('click',function(){
+    try{
+      if(fsEl()){
+        var ex=document.exitFullscreen||document.webkitExitFullscreen;
+        if(ex){var p=ex.call(document); if(p&&p.catch)p.catch(function(){});}
+      }else{
+        var el=document.documentElement;
+        var rq=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(!rq){alert('このブラウザは全画面表示に対応していません。');return;}
+        var p2=rq.call(el); if(p2&&p2.catch)p2.catch(function(){alert('全画面表示にできませんでした。');});
+      }
+    }catch(e){alert('全画面表示にできませんでした。');}
+  });
+  document.addEventListener('fullscreenchange',function(){sync();window.dispatchEvent(new Event('resize'));});
+  document.addEventListener('webkitfullscreenchange',function(){sync();window.dispatchEvent(new Event('resize'));});
+  sync();
+})();
+</script>
 </body>
 </html>
