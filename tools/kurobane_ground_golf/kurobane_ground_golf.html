@@ -1,38 +1,54 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>黒羽グラウンド・ゴルフ</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#06131f;color:#f4f8fb;font:14px "Hiragino Sans","Yu Gothic UI",sans-serif;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#06131f;color:#f4f8fb;font:17px "Hiragino Sans","Yu Gothic UI",sans-serif;touch-action:none;user-select:none}
 canvas{display:block}.p{position:fixed;background:#08213bd9;border-left:3px solid #e8d9a0;padding:6px 10px;line-height:1.6}
-#hud{top:8px;left:8px}#map{position:fixed;right:8px;top:48px;width:80px;height:200px;border:1px solid #fff6}
+#hud{top:8px;left:8px}#map{position:fixed;right:8px;top:64px;width:80px;height:200px;border:1px solid #fff6}
 #top{position:fixed;right:8px;top:8px;z-index:9;display:flex;gap:6px}
-button{background:#08213b;color:#fff;border:1px solid #e8d9a0;padding:6px 10px;font:inherit;cursor:pointer}
+button{background:#08213b;color:#fff;border:1px solid #e8d9a0;padding:10px 16px;font:inherit;cursor:pointer}
 #top{align-items:center}#top a{color:inherit;text-decoration:none;text-shadow:0 1px 6px #000}
 button.on{background:#e8d9a0;color:#08213b}
-#meter{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(420px,80vw);height:16px;background:#000a;border:1px solid #fff}
+#meter{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(420px,80vw);height:20px;background:#000a;border:1px solid #fff}
 #meter i,#meter b{position:absolute;top:0;bottom:0}#meter i{left:0;background:#e8d9a0;opacity:.6}#meter b{width:3px;background:#f55}
 #meter s{position:absolute;left:12%;top:-4px;bottom:-4px;width:2px;background:#6f6}
-#ov{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:10px;background:#04101caa;z-index:5;text-align:center;overflow:auto}
+#ov{position:fixed;inset:0;display:none;place-content:safe center;justify-items:center;gap:10px;background:#04101caa;z-index:5;text-align:center;overflow:auto}
 h1{font:300 clamp(30px,7vw,72px) "Yu Mincho",serif;letter-spacing:.12em;margin:0;text-shadow:0 2px 20px #000}
 table{border-collapse:collapse;background:#08213b}td,th{border:1px solid #fff4;padding:3px 7px}
-#msg{position:fixed;width:100%;top:26%;text-align:center;font:32px "Yu Mincho",serif;text-shadow:0 2px 8px #000;pointer-events:none}
+#msg{position:fixed;width:100%;top:26%;text-align:center;font:36px "Yu Mincho",serif;text-shadow:0 2px 8px #000;pointer-events:none}
 .bar{position:fixed;left:0;width:100%;height:11vh;background:#000;pointer-events:none;z-index:2}
 #pad{position:fixed;inset:auto 0 6px 0;z-index:3;display:flex;justify-content:space-between;align-items:end;padding:0 8px;pointer-events:none}
-#pad *{pointer-events:auto}.st{width:112px;height:112px;flex:none;border-radius:50%;background:radial-gradient(circle,#10131859,#1013182e);border:2px solid #ffffff59;box-shadow:inset 0 0 0 11px #ffffff12,inset 0 2px 8px #0009;position:relative;touch-action:none}
-.st i{position:absolute;left:30px;top:30px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7b0ba,#454e59 55%,#1d232b);border:2px solid #d7dee6a6;box-shadow:inset 0 0 0 5px #00000059,inset 0 -6px 10px #000a,0 3px 6px #0009;pointer-events:none}
-#btns{position:relative;width:226px;height:146px;flex:none}
+#pad *{pointer-events:auto}.st{width:124px;height:124px;flex:none;border-radius:50%;background:radial-gradient(circle,#10131859,#1013182e);border:2px solid #ffffff59;box-shadow:inset 0 0 0 11px #ffffff12,inset 0 2px 8px #0009;position:relative;touch-action:none}
+.st i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7b0ba,#454e59 55%,#1d232b);border:2px solid #d7dee6a6;box-shadow:inset 0 0 0 5px #00000059,inset 0 -6px 10px #000a,0 3px 6px #0009;pointer-events:none}
+#btns{position:relative;width:240px;height:160px;flex:none}
 #btns button{position:absolute;padding:0;background:radial-gradient(circle at 35% 30%,#3d4856e6,#10151cd9);border:2px solid #ffffff77;box-shadow:0 3px 6px #0009,inset 0 1px 2px #ffffff59;font-weight:700}
 #btns button:active{filter:brightness(1.7);transform:scale(.92)}
-#btns .b3,#btns .b2,#btns .b1,#btns .b0{width:40px;height:40px;border-radius:50%;font-size:17px}
-#btns .b3{left:152px;top:34px;color:#4ade80}#btns .b2{left:118px;top:68px;color:#f472b6}
-#btns .b1{left:186px;top:68px;color:#f87171}#btns .b0{left:152px;top:102px;color:#93c5fd}
-#btns .b8,#btns .b9{width:54px;height:23px;top:74px;border-radius:12px;font-size:10px;letter-spacing:.06em}
+#btns .b3,#btns .b2,#btns .b1,#btns .b0{width:46px;height:46px;border-radius:50%;font-size:20px}
+#btns .b3{left:147px;top:30px;color:#4ade80}#btns .b2{left:110px;top:64px;color:#f472b6}
+#btns .b1{left:184px;top:64px;color:#f87171}#btns .b0{left:147px;top:100px;color:#93c5fd}
+#btns .b8,#btns .b9{width:64px;height:28px;top:74px;border-radius:12px;font-size:12px;letter-spacing:.06em}
 #btns .b8{left:6px}#btns .b9{left:64px}
-#btns .b4,#btns .b5{width:60px;height:27px;top:2px;border-radius:15px 15px 7px 7px;background:linear-gradient(#e8edf2e6,#9aa6b2d9);color:#1c2733;border-color:#ffffff99;font-size:13px}
+#btns .b4,#btns .b5{width:68px;height:30px;top:2px;border-radius:15px 15px 7px 7px;background:linear-gradient(#e8edf2e6,#9aa6b2d9);color:#1c2733;border-color:#ffffff99;font-size:14px}
 #btns .b4{left:4px}#btns .b5{left:150px}
-@media(max-width:640px){.st{width:82px;height:82px}.st i{left:19px;top:19px;width:44px;height:44px}#btns{transform:scale(.76);transform-origin:bottom center;margin:0 -26px}}
+@media(max-width:640px){.st{width:92px;height:92px}.st i{left:24px;top:24px;width:44px;height:44px}#btns{transform:scale(.8);transform-origin:bottom center;margin:0 -26px}}
+
+body.easy{font-size:20px}
+body.easy button{font-size:20px;padding:14px 22px}
+body.easy #hud{font-size:20px}
+body.easy #msg{font-size:44px}
+body.easy #btns{transform:scale(1.18);transform-origin:bottom center}
+@media(max-width:640px){body.easy #btns{transform:scale(.92);transform-origin:bottom center}}
+#hitBtn{position:fixed;left:50%;bottom:205px;transform:translateX(-50%);z-index:6;min-width:150px;padding:16px 30px;font-size:24px;font-weight:700;background:#e8d9a0;color:#08213b;border:3px solid #fff;border-radius:14px}
+#pullInfo{position:fixed;left:50%;bottom:268px;transform:translateX(-50%);z-index:6;background:#08213bd9;padding:8px 16px;font-size:20px;border-left:3px solid #e8d9a0;display:none;white-space:nowrap}
+#hio{position:fixed;inset:0;display:none;place-content:center;z-index:8;text-align:center;font:700 52px "Yu Mincho",serif;color:#ffd21f;text-shadow:0 3px 24px #000,0 0 40px #f80;pointer-events:none;animation:hioPop .5s ease-out}
+@keyframes hioPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#pad,#meter,#hitBtn,#pullInfo{display:none!important}
+#menuBtn{position:fixed;right:12px;bottom:12px;z-index:9;min-width:120px;padding:16px 22px;font-size:24px;font-weight:700;border-radius:14px}
+#ov button{font-size:22px;padding:14px 22px;margin:4px}
+@media(max-width:640px){#top a{font-size:14px}#top button{padding:6px 10px;font-size:14px}#hud{font-size:14px;max-width:190px}#map{width:64px;height:160px;top:56px}#menuBtn{min-width:100px;padding:12px 16px;font-size:20px}#ov{padding-top:52px}}
 </style>
 <canvas id="map" width="160" height="400"></canvas><div id="hud" class="p"></div><div id="data" class="p" style="left:8px;top:130px;display:none"></div>
 <div id="top"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;">Snow Moon</a><button id="fs">全画面</button></div>
-<div id="msg"></div><div id="meter"><i></i><s></s><b></b></div>
+<button id="menuBtn">メニュー</button>
+<div id="msg"></div><div id="meter"><i></i><s></s><b></b></div><button id="hitBtn" style="display:none">打つ</button><div id="pullInfo"></div><div id="hio"></div>
 <div id="pad"><div class="st" id="ls"><i></i></div><div id="btns"></div><div class="st" id="rs"><i></i></div></div>
 <div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div id="ov"></div>
 <script>/**
@@ -49,7 +65,7 @@ const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8}
 function mesh(g,m,p,x=0,y=0,z=0){const o=new T.Mesh(g,typeof m=="number"?mat(m):m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,12),sph=r=>new T.SphereGeometry(r,20,14);
 function limb(p,len,r1,r2,c,x,y,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);mesh(cyl(r1,r2,len),c,g,0,-len/2);mesh(sph(r2),c,g,0,-len);return g}
-function makeGolfer(){const g=new T.Group(),f=S.sex=="f",skin=0xd9a67e,navy=0x14294a,white=0xf2f2f2,shirt=f?0xe85d8a:white,leg=f?skin:navy,shoe=f?0xe85d8a:white,cap=f?0xe85d8a:navy,hair=0x5a3a22;
+function makeGolfer(shirtC,armC){const g=new T.Group(),f=S.sex=="f",skin=0xd9a67e,navy=0x14294a,white=0xf2f2f2,shirt=shirtC||(f?0xe85d8a:white),leg=f?skin:navy,shoe=f?0xe85d8a:white,cap=f?0xe85d8a:navy,hair=0x5a3a22,band=armC||0x1e88e5;
  for(const s of[-1,1]){const l=limb(g,.55,f?.11:.13,f?.085:.1,leg,s*.2,1.1);const k=limb(l,.52,f?.085:.1,f?.065:.08,leg,0,-.55);mesh(new T.BoxGeometry(.18,.1,.34),shoe,k,0,-.55,.08);l.rotation.z=s*.1}
  const hip=new T.Group();hip.position.y=1.1;g.add(hip);if(f)mesh(cyl(.26,.44,.46),white,hip,0,-.1);else mesh(cyl(.22,.2,.2),0x111111,hip,0,.05);
  const torso=new T.Group();hip.add(torso);torso.rotation.x=.42;mesh(cyl(.3,.21,.7),shirt,torso,0,.48);mesh(sph(.3),shirt,torso,0,.8).scale.y=.6;
@@ -57,9 +73,9 @@ function makeGolfer(){const g=new T.Group(),f=S.sex=="f",skin=0xd9a67e,navy=0x14
  if(f){mesh(sph(.185),hair,head,0,.045,-.035).scale.set(1,.92,1);const pt=mesh(cyl(.075,.04,.52),hair,head,0,-.24,-.21);pt.rotation.x=.32;mesh(sph(.055),hair,head,0,-.5,-.29);mesh(sph(.09),0xe85d8a,head,0,-.02,-.17)}
  mesh(sph(.18),cap,head,0,.07).scale.y=.6;mesh(new T.BoxGeometry(.2,.03,.18),cap,head,0,.09,.18);
  const arms=new T.Group();arms.position.y=.8;torso.add(arms);
- for(const s of[-1,1]){const a=limb(arms,.72,.085,.055,skin,s*.3,0);mesh(cyl(.1,.085,.25),shirt,a,0,-.12);a.rotation.z=-s*.42;a.rotation.x=-.2}
+ for(const s of[-1,1]){const a=limb(arms,.72,.085,.055,skin,s*.3,0);mesh(cyl(.1,.085,.25),shirt,a,0,-.12);const bd=mesh(cyl(.088,.082,.09),band,a,0,-.3);bd.userData.armband=1;a.rotation.z=-s*.42;a.rotation.x=-.2}
  const club=new T.Group();club.position.set(0,-.66,.14);club.rotation.x=-.15;arms.add(club);mesh(cyl(.018,.014,1.3),mat(0xcccccc,{metalness:.9,roughness:.2}),club,0,-.65);mesh(new T.BoxGeometry(.25,.1,.14),0x222222,club,.08,-1.3);
- parts={hip,torso,arms,club,head};return g}
+ parts={hip,torso,arms,club,head};g.userData.parts=parts;return g}
 // k: -1=トップ 0=インパクト 1=フィニッシュ
 function pose(k){const P=parts,b=Math.max(0,-k),f=Math.max(0,k);P.hip.rotation.y=-.6*b+1.35*f;P.torso.rotation.set(.42-.36*f,-.7*b+.3*f,0);P.arms.rotation.z=-2.2*b+2.5*f;P.arms.rotation.x=-.75-.3*(b+f);P.club.rotation.z=-1.4*b+1.6*f;P.head.rotation.y=f*.3}
 function ballTex(){const c=document.createElement("canvas");c.width=512;c.height=256;const x=c.getContext("2d");x.fillStyle="#fbfcfd";x.fillRect(0,0,512,256);
@@ -69,20 +85,29 @@ function ballTex(){const c=document.createElement("canvas");c.width=512;c.height
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
 const HOLES=[30,50,30,50,25,15,25,15].map((len,i)=>({len,i}));
 const KEY="kurobane_gg_v2",Q={ultra:{n:"超高画質",pr:2,sh:4096,seg:160,deco:90},high:{n:"高画質",pr:1.25,sh:2048,seg:100,deco:60},lite:{n:"軽量",pr:.7,sh:0,seg:50,deco:25}};
-let S={q:"high",sex:"m",hole:0,start:0,round:0,np:1,names:[],cap:6,rec:7,pl:[],cur:0,sc:[],play:false};
-const COL=[0xffd21f,0xe53935,0x1e88e5,0xf5f5f5,0x43a047,0xfb8c00];let others=[],marked=false;
+let S={q:"high",sex:"m",hole:0,start:0,round:0,np:1,names:[],cap:6,rec:7,pl:[],cur:0,sc:[],play:false,easy:1,tod:"morning",wx:"sunny",best:null,hist:[],bgm:1,prac:false,pracHole:0};
+const COL=[0xffd21f,0xe53935,0x1e88e5,0xf5f5f5,0x43a047,0xfb8c00];let others=[],cpuGolfers=[],marked=false;
 const hn=()=>(S.start+S.hole)%8,me=()=>S.pl[S.cur]||{n:0},nm=i=>(S.names[i]||"プレーヤー"+(i+1)).replace(/[<>&"]/g,""),order=()=>[...Array(S.np)].map((_,i)=>(i+S.round*8+S.hole)%S.np);
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}S.wx="sunny";
+document.body.classList.toggle("easy",!!S.easy);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const BR=.03,RR=.18,AP=.48,W=9;
-let R,scene,cam,sun,H,ball,golfer,addr,guide,bell,stones,trunk,sand,legs,texC;
-let mode="demo",aim=0,B=V(0,0,0),vel=V(0,0,0),hop=0,hv=0,pow=0,acc=0,mt=0,anim=0,look=0,wait=0,demoT=0,swingP=0,err=0,swayT=9,au,demoHit=0;
+let R,scene,cam,sun,hemi,H,ball,golfer,addr,guide,pullArrow,bell,stones,obs=[],trunk,sand,legs,texC,rain,fans=[];
+let mode="demo",aim=0,B=V(0,0,0),vel=V(0,0,0),hop=0,hv=0,pow=0,acc=0,mt=0,anim=0,look=0,wait=0,demoT=0,swingP=0,err=0,swayT=9,au,demoHit=0,cheerT=0,windX=0,windZ=0,windSpd=0,grainA=0,hard=1,bgmT=0,birdT=6,sunOff=V(5,10,4),clapBuf=null;let cpuT=0,ghostOn=false;
 const L=()=>H.len,dist=()=>Math.hypot(B.x,B.z+L());
 const hgt=(x,z)=>(.12*Math.sin(x*.33+H.i)*Math.cos(z*.21+H.i*2)+.07*Math.sin(z*.47+x*.12))*cl((Math.hypot(x,z+L())-1.5)/5,0,1);
 const out=(x,z)=>Math.abs(x)>W||z>3||z<-L()-8;
 const fric=(x,z)=>sand&&Math.hypot(x-sand[0],z-sand[1])<sand[2]?4:Math.abs(x)>5.5?2.2:1.35;
 function tone(fs,d,v){if(!au)return;const t=au.currentTime;fs.forEach((f,i)=>{const o=au.createOscillator(),g=au.createGain();o.frequency.value=f;g.gain.setValueAtTime(v/(i+1),t);g.gain.exponentialRampToValueAtTime(.001,t+d/(1+i*.4));o.connect(g).connect(au.destination);o.start(t);o.stop(t+d)})}
 const ding=v=>{swayT=0;tone([2093,2105,3322,5274],2.2,cl(v*.25,.08,.35))};
+function softTone(f,d,v){if(!au)return;const t=au.currentTime,o=au.createOscillator(),g=au.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.15);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(au.destination);o.start(t);o.stop(t+d)}
+const BGMS=[523.25,587.33,659.25,783.99,880,1046.5];let bgmI=0;
+function bgmNote(){if(!au)return;const f=BGMS[bgmI%BGMS.length];bgmI+=Math.random()<.7?1:2;softTone(f,2.2,.05);if(Math.random()<.3)softTone(f/2,2.5,.03)}
+function bird(){if(!au)return;[2600,3400,2900].forEach((f,i)=>setTimeout(()=>tone([f],.15,.07),i*90))}
+function clap(){if(!au)return;if(!clapBuf){const b=au.createBuffer(1,au.sampleRate*.4,au.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);clapBuf=b}
+ for(let k=0;k<3;k++){const s=au.createBufferSource(),g=au.createGain(),f=au.createBiquadFilter();s.buffer=clapBuf;f.type="bandpass";f.frequency.value=1200;g.gain.value=.25;s.connect(f).connect(g).connect(au.destination);s.start(au.currentTime+k*.12)}}
+function fanfare(){if(!au)return;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone([f],.5,.25),i*180))}
+function cheer(){clap();cheerT=1.6}
 const unlock=()=>{try{au=au||new(window.AudioContext||window.webkitAudioContext)();au.resume()}catch(e){}};
 addEventListener("pointerdown",unlock);addEventListener("keydown",unlock);
 function rod(p,a,b,r,m){const d=b.clone().sub(a),o=mesh(cyl(r,r,d.length()),m,p);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
@@ -98,38 +123,63 @@ function ground(len){const c=document.createElement("canvas");c.width=512;c.heig
  x.fillStyle="#b59a6c";x.fillRect(0,0,512,1024);
  for(let i=0;i<26000;i++){const u=Math.random()*40-20,v=Math.random()*D-len-18,g=Math.abs(u)>5.5||Math.random()<.22;x.fillStyle=g?`hsl(${85+Math.random()*30},40%,${27+Math.random()*18}%)`:`hsl(36,30%,${38+Math.random()*34}%)`;x.fillRect(px(u),pz(v),g&&Math.abs(u)>5.5?7:2,g?4:2)}
  if(sand){x.fillStyle="#e3d2a0";x.beginPath();x.ellipse(px(sand[0]),pz(sand[1]),sand[2]*12.8,sand[2]*1024/D,0,0,7);x.fill()}return c}
+function sign(t,x,z){const c=document.createElement("canvas");c.width=256;c.height=80;const g=c.getContext("2d");g.fillStyle="#f5f0dc";g.fillRect(0,0,256,80);g.fillStyle="#333";g.font="bold 44px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t,128,42);const m=new T.Mesh(new T.PlaneGeometry(1.5,.47),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:2}));m.position.set(x,1.1,z);scene.add(m);mesh(cyl(.03,.03,1.1),0x5b3d26,scene,x-.6,.55,z);mesh(cyl(.03,.03,1.1),0x5b3d26,scene,x+.6,.55,z)}
+function applySky(){const tod=S.tod||"morning",wx=S.wx||"sunny";let bg=0x9cc8ee,fg=0x9cc8ee,sunC=0xfff0d0,sunI=.9,hemiI=.8,fogF=[60,220],sp=[5,10,4];
+ if(tod=="noon"){bg=0x7ec0ee;fg=0x7ec0ee;sunC=0xffffff;sunI=1.15;sp=[2,14,2]}
+ if(tod=="evening"){bg=0xf2a35e;fg=0xe88a4a;sunC=0xff8830;sunI=.7;hemiI=.55;sp=[-7,4,2]}
+ if(wx=="cloudy"){bg=0xa8b8c8;fg=0xa8b8c8;sunI*=.55;hemiI*=.8}
+ if(wx=="rain"){bg=0x8a97a3;fg=0x8a97a3;sunI*=.4;hemiI*=.7;fogF=[40,140]}
+ scene.background=new T.Color(bg);scene.fog=new T.Fog(fg,fogF[0],fogF[1]);sun.color.setHex(sunC);sun.intensity=sunI;hemi.intensity=hemiI;sunOff.set(sp[0],sp[1],sp[2])}
 function build(){H=HOLES[hn()];const q=Q[S.q],len=H.len;sand=H.i==2||H.i==6?[1,-len*.55,2.2]:null;trunk=H.i==5?[.7,-len*.55,.22]:H.i==1?[-1.6,-len*.6,.3]:null;
  if(R){R.dispose();R.forceContextLoss();R.domElement.remove()}
- R=new T.WebGLRenderer({antialias:S.q!="lite"});R.setPixelRatio(Math.min((devicePixelRatio||1)*q.pr,3));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=!!q.sh;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;document.body.prepend(R.domElement);
+ R=new T.WebGLRenderer({antialias:S.q!="lite"});R.setPixelRatio(Math.min((devicePixelRatio||1)*q.pr,3));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=!!q.sh;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;document.body.prepend(R.domElement);R.domElement.addEventListener("pointerdown",pullStart);addEventListener("pointermove",pullMove);addEventListener("pointerup",pullEnd);addEventListener("pointercancel",pullEnd);
  scene=new T.Scene();scene.background=new T.Color(0x9cc8ee);scene.fog=new T.Fog(0x9cc8ee,60,220);cam=new T.PerspectiveCamera(55,innerWidth/innerHeight,.02,500);
- scene.add(new T.HemisphereLight(0xdcecff,0x6a6040,.8));sun=new T.DirectionalLight(0xfff0d0,.9);sun.castShadow=!!q.sh;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);const c=sun.shadow.camera;c.left=c.bottom=-8;c.right=c.top=8;sun.shadow.bias=-.0003}scene.add(sun,sun.target);
+ hemi=new T.HemisphereLight(0xdcecff,0x6a6040,.8);scene.add(hemi);sun=new T.DirectionalLight(0xfff0d0,.9);sun.castShadow=!!q.sh;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);const c=sun.shadow.camera;c.left=c.bottom=-8;c.right=c.top=8;sun.shadow.bias=-.0003}scene.add(sun,sun.target);applySky();
  texC=ground(len);const tx=new T.CanvasTexture(texC);tx.encoding=T.sRGBEncoding;tx.anisotropy=R.capabilities.getMaxAnisotropy();
  const g=new T.PlaneGeometry(40,len+30,q.seg,q.seg*2);g.rotateX(-Math.PI/2);g.translate(0,0,(12-len-18)/2);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,hgt(a.getX(i),a.getZ(i)));g.computeVertexNormals();
  mesh(g,mat(0xffffff,{map:tx,roughness:1}),scene).receiveShadow=true;mesh(new T.PlaneGeometry(600,600),0x5d8a3c,scene,0,-.35,0).rotation.x=-Math.PI/2;
- let r=hn()*77+5;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+ let r=hn()*77+5;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;windSpd=1+rnd()*3;const wa=rnd()*Math.PI*2;windX=Math.sin(wa)*windSpd;windZ=Math.cos(wa)*windSpd;grainA=(H.i*.7)%Math.PI;hard=.85+.3*rnd();
  for(let i=0;i<q.deco;i++){const x=(rnd()<.5?-1:1)*(11+rnd()*22),z=10-rnd()*(len+40),h=2+rnd()*3;mesh(cyl(.12,.2,h),0x5b3d26,scene,x,h/2,z);mesh(sph(1+rnd()*1.3),rnd()<.5?0x2f6b33:0x3f7f3a,scene,x,h+.6,z)}
  for(let i=0;i<q.deco;i++){const s=i%2?1:-1;mesh(sph(.2+rnd()*.2),[0x5b73d6,0x8a62c9,0x4f9ad1,0x3f7f3a][i%4],scene,s*(9.8+rnd()),.15,3-rnd()*(len+10))}
+ for(let i=0;i<6;i++){const x=(i%2?1:-1)*(7.5+rnd()*1),z=2-rnd()*(len+6),hh=2+rnd()*1.5;mesh(cyl(.1,.16,hh),0x5b3d26,scene,x,hh/2,z);mesh(sph(1.1+rnd()*.5),0xf3a7bb,scene,x,hh+.5,z);mesh(sph(.7),0xe98aa8,scene,x+.5,hh+.9,z)}
+ {const rv=mesh(new T.PlaneGeometry(5,len+40),0x4a90d9,scene,22,-.2,(12-len-18)/2);rv.rotation.x=-Math.PI/2;sign("那珂川",11.5,-len*.5)}
+ for(let i=0;i<4;i++)mesh(new T.BoxGeometry(1.4,.9,.7),0x9a9a92,scene,-3+i*2,.5,-len-11);mesh(new T.BoxGeometry(1,1.6,1),0x8a8a82,scene,0,1.3,-len-11);mesh(new T.ConeGeometry(1,1,4),0x5a4a3a,scene,0,2.6,-len-11).rotation.y=Math.PI/4;mesh(new T.BoxGeometry(8,.7,.5),0x8a8a82,scene,0,.35,-len-13);sign("黒羽城跡",4.5,-len-10);
+ for(let i=0;i<7;i++){const mh=26+rnd()*22;mesh(new T.ConeGeometry(24+rnd()*10,mh,7),0x7e9cc0,scene,-140+i*45,mh/2-4,-len-170)}
+ for(let i=0;i<6;i++){const mh=16+rnd()*14;mesh(new T.ConeGeometry(18+rnd()*8,mh,7),0x5d8a5d,scene,-120+i*48,mh/2-3,-len-120)}
+ for(let i=0;i<7;i++){const cg=new T.Group(),cs=3+rnd()*3,cm=new T.MeshBasicMaterial({color:0xffffff});cg.position.set((rnd()-.5)*220,26+rnd()*16,-len-40-rnd()*120);mesh(sph(cs),cm,cg,0,0,0);mesh(sph(cs*.7),cm,cg,cs*.9,.4,0);mesh(sph(cs*.6),cm,cg,-cs*.9,.3,0);scene.add(cg)}
+ for(let i=0;i<18;i++){const tx2=-60+rnd()*120,tz2=-len-45-rnd()*45,th=2.5+rnd()*2;mesh(cyl(.12,.18,th),0x5b3d26,scene,tx2,th/2,tz2);mesh(new T.ConeGeometry(1.2+rnd()*.8,3+rnd()*2,7),0x2f6b33,scene,tx2,th+1.2,tz2)}
  for(let i=0;i<9;i++)mesh(sph(30),0x4f7560,scene,-160+i*40,-18,-len-160).scale.y=1+rnd()*.5;
  for(const s of[-W,W]){for(let z=3;z>-len-8;z-=2){rod(scene,V(s,hgt(s,z)+.06,z),V(s,hgt(s,z-2)+.06,z-2),.02,mat(0xffffff));mesh(cyl(.025,.025,.3),0xffffff,scene,s,.15,z)}}
  for(const z of[3,-len-8])rod(scene,V(-W,.06,z),V(W,.06,z),.02,mat(0xffffff));
  mesh(new T.BoxGeometry(.6,.01,.45),0x1d6b3a,scene,0,hgt(0,0)-.002,0).receiveShadow=true;
  stones=[];if(H.i==3)for(let i=0;i<130;i++){const x=(rnd()-.5)*5,z=-len*.3-rnd()*len*.4,s=.008+rnd()*rnd()*.045;stones.push([x,z,s]);const m=mesh(new T.DodecahedronGeometry(s),rnd()<.5?0x8d8b86:0xb4aea2,scene,x,hgt(x,z)+s*.5,z);m.rotation.set(rnd()*3,rnd()*3,0)}
+ obs=[];if(S.prac){for(let i=0;i<3;i++){const ox=(rnd()-.5)*8,oz=-len*(.25+rnd()*.5),or=.8+rnd()*.4;obs.push({t:"pud",x:ox,z:oz,r:or});const pm=mesh(new T.CircleGeometry(or,20),new T.MeshBasicMaterial({color:0x4a90d9,transparent:true,opacity:.65}),scene,ox,hgt(ox,oz)+.02,oz);pm.rotation.x=-Math.PI/2}
+ for(let i=0;i<5;i++){const ox=(rnd()-.5)*8,oz=-len*(.25+rnd()*.5),or=.05+rnd()*.04;obs.push({t:"stone",x:ox,z:oz,r:or});mesh(new T.DodecahedronGeometry(or),0x8d8b86,scene,ox,hgt(ox,oz)+or*.5,oz)}
+ for(let i=0;i<4;i++){const ox=(rnd()-.5)*8,oz=-len*(.25+rnd()*.5),or=.3+rnd()*.2;obs.push({t:"grass",x:ox,z:oz,r:or});for(let k=0;k<3;k++)mesh(new T.ConeGeometry(.07,.3,5),0x3f7f3a,scene,ox+(k-1)*.12,hgt(ox,oz)+.15,oz)}}
  if(trunk){mesh(cyl(trunk[2]*.8,trunk[2],3),0x5b3d26,scene,trunk[0],1.5,trunk[1]);mesh(sph(1.3),0x2f6b33,scene,trunk[0],3.6,trunk[1])}
  post(-len);const bt=ballTex();ball=mesh(new T.SphereGeometry(BR,32,20),mat(COL[S.cur],{map:bt,roughness:.35}),scene);
- others=S.pl.map((p,i)=>{if(i==S.cur||p.done||!p.b)return null;const m=mesh(new T.SphereGeometry(BR,20,14),COL[i],scene,p.b[0],hgt(...p.b)+BR,p.b[1]);return{m,x:p.b[0],z:p.b[1]}}).filter(Boolean);
- golfer=makeGolfer();golfer.scale.setScalar(.9);scene.add(golfer);
+ others=S.pl.map((p,i)=>{if(i==S.cur||p.done||!p.b)return null;const sc=i==0?(S.sex=="f"?0xe85d8a:0xf2f2f2):[0x1e88e5,0x43a047,0xfb8c00][(i-1)%3];const m=mesh(cyl(.02,.02,.004),sc,scene,p.b[0],hgt(...p.b)+.002,p.b[1]);return{m,x:p.b[0],z:p.b[1]}}).filter(Boolean);
+ cpuGolfers=[];const CGC=[0x1e88e5,0x43a047,0xfb8c00];S.pl.forEach((p,i)=>{if(i==S.cur||p.done)return;const g=makeGolfer(CGC[i%3],0xd8262f);g.scale.setScalar(.9);scene.add(g);const k=cpuGolfers.length,side=k%2?1:-1,gx=side*(6.2+(k%3)*.8),gz=-2-k*3;g.rotation.y=side>0?-Math.PI/2:Math.PI/2;const P=g.userData.parts;P.torso.rotation.x=0;P.torso.rotation.y=0;P.arms.rotation.set(0,0,0);P.hip.rotation.y=0;P.head.rotation.y=0;P.club.visible=false;g.position.set(gx,hgt(gx,gz),gz);cpuGolfers.push(g)});
+ golfer=makeGolfer(undefined,me().cpu?0xd8262f:0x1e88e5);golfer.scale.setScalar(.9);scene.add(golfer);
+ fans=[];const fc=[0xe53935,0x1e88e5,0x43a047,0xfb8c00,0x8a62c9];
+ for(let i=0;i<14;i++){const f=new T.Group(),fx=(i%2?1:-1)*(6.5+rnd()*1.5),fz=-len*(.12+.05*i);f.position.set(fx,hgt(fx,fz),fz);mesh(cyl(.16,.22,.55),fc[i%5],f,0,.55,0);mesh(sph(.14),0xd9a67e,f,0,1.0,0);mesh(sph(.15),0x333333,f,0,1.08,0).scale.y=.5;f.userData.y=f.position.y;scene.add(f);fans.push(f)}
+ rain=null;if(S.wx=="rain"){const n=300,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*30;pos[i*3+1]=Math.random()*12;pos[i*3+2]=(Math.random()-.5)*30}const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));rain=new T.Points(g,new T.PointsMaterial({color:0xcfe0ff,size:.08}));scene.add(rain)}
  addr=new T.Group();scene.add(addr);const club=new T.Group();addr.add(club);addr.club=club;const wood=mat(0x9a5a28,{roughness:.4});
  mesh(cyl(.05,.05,.16),wood,club,0,.045,0).rotation.x=Math.PI/2;mesh(cyl(.051,.051,.015),0xeeeeee,club,0,.045,.08).rotation.x=Math.PI/2;rod(club,V(0,.08,0),V(-.55,.8,0),.011,mat(0x333333));
  for(const z of[-.2,.2])mesh(new T.BoxGeometry(.27,.07,.11),0xf2f2f2,addr,-.55,.035,z);
- guide=new T.Group();addr.add(guide);for(let i=1;i<=9;i++)mesh(new T.ConeGeometry(.018,.07,3),new T.MeshBasicMaterial({color:0xffffff}),guide,0,.012,-.14-i*.16).rotation.x=-Math.PI/2}
-let st;function say(t,s=2.5){$("msg").textContent=t;clearTimeout(st);st=setTimeout(()=>$("msg").textContent="",s*1000)}
+ guide=new T.Group();addr.add(guide);for(let i=1;i<=9;i++)mesh(new T.ConeGeometry(.018,.07,3),new T.MeshBasicMaterial({color:0xffffff}),guide,0,.012,-.14-i*.16).rotation.x=-Math.PI/2;
+ pullArrow=new T.Group();addr.add(pullArrow);pullArrow.userData.chev=[];pullArrow.userData.hue=[.62,.52,.33,.16,.08,0];pullArrow.userData.baseL=[.75,.7,.65,.6,.55,.5];
+ const chs=new T.Shape();chs.moveTo(0,.4);chs.lineTo(.26,-.04);chs.lineTo(.26,-.18);chs.lineTo(0,-.02);chs.lineTo(-.26,-.18);chs.lineTo(-.26,-.04);chs.closePath();
+ for(let i=0;i<6;i++){const cm=new T.MeshBasicMaterial({color:0x2266ff,side:T.DoubleSide});cm.color.setHSL(pullArrow.userData.hue[i],.85,pullArrow.userData.baseL[i]);const cv=mesh(new T.ShapeGeometry(chs),cm,pullArrow,0,.04,-.35);cv.rotation.x=-Math.PI/2;cv.scale.x=2;pullArrow.userData.chev.push(cv)}
+ pullArrow.visible=false;}
+let st,note="";function say(t,s=2.5){note=t;clearTimeout(st);st=setTimeout(()=>note="",s*1000)}
 function panel(h){$("ov").innerHTML=h;$("ov").style.display="grid"}
-function setup(){B.y=hgt(B.x,B.z)+BR;aim=Math.atan2(-B.x,B.z+L());mode="aim";pow=0;anim=0;look=0;marked=false;vel.set(0,0,0);hop=hv=0}
-function start(){const p=me();build();B.set(0,0,0);if(p.b)B.set(p.b[0],0,p.b[1]);$("ov").style.display="none";setup();say(`${hn()+1}番ホール ${L()}m ${nm(S.cur)}さん 第${p.n+1}打`)}
+function setup(){B.y=hgt(B.x,B.z)+BR;aim=Math.atan2(-B.x,B.z+L());mode="aim";pow=0;anim=0;look=0;marked=false;vel.set(0,0,0);hop=hv=0;pulling=false;pullPow=0;cpuT=0}
+function start(){const p=me();build();B.set(0,0,0);if(p.b)B.set(p.b[0],0,p.b[1]);$("ov").style.display="none";$("hio").style.display="none";$("msg").textContent="";setup();say(`${hn()+1}番ホール ${L()}m ${me().cpu?nm(S.cur)+"の番です（赤い腕章）":"あなたの番です"} 第${p.n+1}打`)}
 function swing(p,e){swingP=cl(p*p,.001,1.17);err=cl(e,-1,1);mode="swing";anim=0;me().n++}
 function hit(){const a=aim+err*.05,v=Math.sqrt(2*1.35*60*swingP);vel.set(Math.sin(a)*v,0,-Math.cos(a)*v);mode="roll";tone([620,1150],.09,.3)}
 function step(dt){let sp=Math.hypot(vel.x,vel.z);const ox=B.x,oz=B.z,d0=dist();
- const k=Math.max(0,1-fric(B.x,B.z)*dt/(sp||1));vel.x*=k;vel.z*=k;
+ const ga=Math.atan2(vel.z,vel.x)-grainA,gf=1-.3*Math.cos(ga),fe=fric(B.x,B.z)*hard*gf;const k=Math.max(0,1-fe*dt/(sp||1));vel.x*=k;vel.z*=k;if(sp>.05){vel.x+=windX*dt*.18;vel.z+=windZ*dt*.18}
  vel.x-=7*(hgt(B.x+.1,B.z)-hgt(B.x-.1,B.z))/.2*dt;vel.z-=7*(hgt(B.x,B.z+.1)-hgt(B.x,B.z-.1))/.2*dt;B.x+=vel.x*dt;B.z+=vel.z*dt;
  const bounce=(x,z,r,e)=>{let nx=B.x-x,nz=B.z-z;const d=Math.hypot(nx,nz);if(d>=r||!d)return 0;nx/=d;nz/=d;B.x=x+nx*r;B.z=z+nz*r;const vn=vel.x*nx+vel.z*nz;if(vn>=0)return 0;vel.x-=(1+e)*vn*nx;vel.z-=(1+e)*vn*nz;return-vn};
  // 輪の段差
@@ -139,53 +189,106 @@ function step(dt){let sp=Math.hypot(vel.x,vel.z);const ox=B.x,oz=B.z,d0=dist();
  for(const p of legs){const v=bounce(p[0],p[1],BR+.006,.45);if(v>.05)tone([1400,2600],.25,cl(v*.15,.03,.2))}
  const bv=bounce(0,-L(),BR+.032,.2);if(bv>.03){ding(bv);vel.multiplyScalar(.7)}
  for(const s of stones){const v=bounce(s[0],s[1],BR*.7+s[2],.25);if(v>.1){const t=(Math.random()-.5)*s[2]*14,c=Math.cos(t),n=Math.sin(t),x=vel.x;vel.x=x*c-vel.z*n;vel.z=x*n+vel.z*c;vel.multiplyScalar(.93);hv=s[2]*9;tone([900],.04,.08)}}
- if(!marked)for(const o of others)if(bounce(o.x,o.z,BR*2,.6)>.05){tone([900,1900],.08,.2);say("同伴者のボールに当たりました。相手の球は元の位置に戻します")}
+ for(const o of obs){if(o.t=="pud"){if(Math.hypot(B.x-o.x,B.z-o.z)<o.r)vel.multiplyScalar(Math.max(0,1-2.5*dt))}else if(o.t=="stone"){const v=bounce(o.x,o.z,BR+o.r,.25);if(v>.1){const t=(Math.random()-.5)*.3,c=Math.cos(t),n=Math.sin(t),x=vel.x;vel.x=x*c-vel.z*n;vel.z=x*n+vel.z*c;vel.multiplyScalar(.93);tone([900],.04,.08)}}else if(Math.hypot(B.x-o.x,B.z-o.z)<o.r)vel.multiplyScalar(Math.max(0,1-1.2*dt))}
+ // 第12条：他の人のボールは目印に変わる。目印は小石と同じ扱いで、ボールは止まった所から続ける。目印は動かさない（当たり判定なし）
  if(trunk)bounce(trunk[0],trunk[1],BR+trunk[2],.4);
  hv-=9.8*dt;hop+=hv*dt;if(hop<0){hop=0;hv=0}B.y=hgt(B.x,B.z)+BR+hop;
  sp=Math.hypot(vel.x,vel.z);ball.rotateOnWorldAxis(V(vel.z,0,-vel.x).normalize(),sp*dt/BR);
  if(sp<.04&&!hop){vel.set(0,0,0);rest()}}
 function rest(){if(dist()<RR)return finish(true);const p=me();let t=`残り ${dist().toFixed(1)}m`;
- if(out(B.x,B.z)){p.n++;B.x=cl(B.x,-W+.3,W-.3);B.z=cl(B.z,-L()-7.7,2.7);t="OB 1打付加。ポストに近づかない位置に置きます"}
- p.b=[B.x,B.z];if(S.cap&&p.n>=S.cap)return finish(false);say(t);mode="wait";wait=1.5}
-function finish(ok){const p=me(),v=ok&&(!S.cap||p.n<=S.cap)?p.n:S.rec;p.done=true;p.b=null;((S.sc[S.round]??=[])[S.cur]??=[])[hn()]=v;
+ if(out(B.x,B.z)){p.n++;B.x=cl(B.x,-W+.3,W-.3);B.z=cl(B.z,-L()-7.7,2.7);t="アウトボール 1打付加。ポストに近づかない位置に置きます"}
+ p.b=[B.x,B.z];if(S.cap&&p.n>=S.cap)return finish(false);if(dist()<1.5)cheer();say(t);mode="wait";wait=1.5}
+function finish(ok){const p=me(),v=ok&&(!S.cap||p.n<=S.cap)?p.n:S.rec;p.done=true;p.b=null;if(!S.prac)((S.sc[S.round]??=[])[S.cur]??=[])[hn()]=v;
+ if(ok&&p.n==1){fanfare();clap();cheerT=1.6}else if(ok&&p.n<=2)cheer();
  say(!ok?`打ち止め(記録${v}打)`:p.n==1?"ホールインワン ①":`トマリ ${v}打`,3);mode="wait";wait=3}
-function next(){const o=order(),k=o.indexOf(S.cur);
+function next(){if(S.prac){const o=order(),k=o.indexOf(S.cur);for(let i=1;i<=S.np;i++){const c=o[(k+i)%S.np];if(!S.pl[c].done){S.cur=c;save();return start()}}S.hole=S.pracHole;newHole();save();start();say("もう一度 同じホール");return}
+ const o=order(),k=o.indexOf(S.cur);
  for(let i=1;i<=S.np;i++){const c=o[(k+i)%S.np];if(!S.pl[c].done){S.cur=c;save();return start()}}
  if(S.hole<7){S.hole++;newHole();return start()}
- mode="card";const last=S.round>=4;if(last)S.play=false;save();
+ mode="card";const last=S.round>=4;if(last)S.play=false;const tots=[...Array(S.np)].map((_,i)=>stat(i).t),bt=Math.min(...tots);if(S.best==null||bt<S.best)S.best=bt;S.hist.unshift({d:(new Date().getMonth()+1)+"/"+new Date().getDate(),t:bt});S.hist=S.hist.slice(0,10);save();
  panel(`<h1>第${S.round+1}周 終了</h1>${card()}${last?"":'<button onclick="nextRound()">次の周を始める</button>'}<button onclick="endGame()">競技を終える</button>`)}
-function newHole(){S.pl=[...Array(S.np)].map(()=>({b:null,n:0,done:false}));S.cur=order()[0];save()}
+function newHole(){S.pl=[...Array(S.np)].map((_,i)=>({b:null,n:0,done:false,cpu:!!(S.cpu&&S.cpu[i])}));S.cur=order()[0];save()}
 window.nextRound=()=>{S.round++;S.hole=0;newHole();start()};
 window.endGame=()=>{S.play=false;save();titleScr()};
 function stat(i){const a=S.sc.flatMap(r=>(r[i]||[]).filter(v=>v)),raw=a.reduce((x,y)=>x+y,0),hio=a.filter(v=>v==1).length;return{i,raw,hio,two:a.filter(v=>v==2).length,t:raw-3*hio}}
-function card(){const id=[...Array(S.np).keys()];return S.sc.map((r,n)=>`<table><tr><th>第${n+1}周${HOLES.map((h,i)=>`<td>${i+1}<br><small>${h.len}m</small>`).join("")}<td>計${id.map(p=>{const a=r[p]||[],v=a.filter(x=>x);return`<tr><th>${nm(p)}${HOLES.map((h,i)=>"<td>"+(a[i]==1?"①":a[i]||"・")).join("")}<td>${v.reduce((x,y)=>x+y,0)-3*v.filter(x=>x==1).length}`}).join("")}</table>`).join("")+
+function card(){const id=[...Array(S.np).keys()];return `<div>ベスト ${S.best==null?"―":S.best+"打"}${S.hist.length?`　最近：${S.hist.slice(0,3).map(h=>h.d+" "+h.t+"打").join("・")}`:""}</div>`+S.sc.map((r,n)=>`<table><tr><th>第${n+1}周${HOLES.map((h,i)=>`<td>${i+1}<br><small>${h.len}m</small>`).join("")}<td>計${id.map(p=>{const a=r[p]||[],v=a.filter(x=>x);return`<tr><th>${nm(p)}${HOLES.map((h,i)=>"<td>"+(a[i]==1?"①":a[i]||"・")).join("")}<td>${v.reduce((x,y)=>x+y,0)-3*v.filter(x=>x==1).length}`}).join("")}</table>`).join("")+
  `<table><tr><th>順位<th>名前<td>実打数<td>調整<td>合計${id.map(stat).sort((a,b)=>a.t-b.t||b.hio-a.hio||b.two-a.two).map((s,k)=>`<tr><td>${k+1}<td>${nm(s.i)}<td>${s.raw}<td>${-3*s.hio}<td>${s.t}`).join("")}</table>`}
 function conf(){mode="conf";const sel=(id,a,v)=>`<select id="${id}">${a.map(([k,n])=>`<option value="${k}" ${k==v?"selected":""}>${n}</option>`).join("")}</select>`,num=(a,b,u)=>[...Array(b-a+1)].map((_,i)=>[a+i,a+i+u]);
  panel(`<h2>競技の設定</h2><div>人数 ${sel("np",num(1,6,"人"),S.np)} スタート ${sel("sh",num(1,8,"番"),S.start+1)}</div>
  <div>${[0,1,2,3,4,5].map(i=>`<input id="nm${i}" maxlength="8" size="9" style="user-select:text" placeholder="プレーヤー${i+1}" value="${S.names[i]?nm(i):""}">`).join(" ")}</div>
  <div>打ち止め ${sel("cap",[[0,"なし"],...num(4,12,"打")],S.cap)} 記録打数 ${sel("rec",num(4,13,"打"),S.rec)}</div><button onclick="begin()">この内容で始める</button><button onclick="titleScr()">戻る</button>`)}
-window.begin=()=>{Object.assign(S,{np:+$("np").value,start:$("sh").value-1,cap:+$("cap").value,rec:+$("rec").value,names:[0,1,2,3,4,5].map(i=>$("nm"+i).value.trim()),hole:0,round:0,sc:[],play:true});newHole();start()};
+window.begin=()=>{Object.assign(S,{np:+$("np").value,start:$("sh").value-1,cap:+$("cap").value,rec:+$("rec").value,names:[0,1,2,3,4,5].map(i=>$("nm"+i).value.trim()),hole:S.prac?S.pracHole:0,round:0,sc:[],play:true});newHole();start()};
 window.relief=k=>{const p=me(),x=B.x,z=B.z+L(),d=Math.hypot(x,z);let nx=B.x,nz=B.z;
  if(k){const a=k*1.6/d,c=Math.cos(a),n=Math.sin(a);nx=x*c-z*n;nz=x*n+z*c-L()}else{nx+=x/d*1.6;nz+=z/d*1.6}
  p.n++;p.b=[cl(nx,-W+.3,W-.3),cl(nz,-L()-7.7,2.7)];save();start();say("アンプレヤブル 1打付加");if(S.cap&&p.n>=S.cap)finish(false)};
 window.mark=()=>{marked=true;others.forEach(o=>o.m.visible=false);press(1)};
 const sexBtn=()=>`<div>プレーヤー ${[["m","男性"],["f","女性"]].map(([k,n])=>`<button class="${S.sex==k?"on":""}" onclick="sex('${k}')">${n}</button>`).join(" ")}</div>`;
-function titleScr(){mode="title";demoT=0;panel(`<h1>黒羽グラウンド・ゴルフ</h1>${sexBtn()}<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="quality('${k}')">${Q[k].n}</button>`).join(" ")}</div>
-${S.play?`<button onclick="start()">つづきから(第${S.round+1}周 ${hn()+1}番)</button>`:""}<button onclick="newGame()">はじめから</button><button onclick="demo()">デモを見る</button>
-<div style="font-size:12px;line-height:1.8">左スティック・←→:方向 L1/R1(Q/E):微調整<br>✕(Space)3回:開始・強さ・芯 / 右スティック下→上(S→W):振って打つ<br>△(V):俯瞰 □(C):ポストを見る ○(Esc):中止<br>SELECT(Tab):記録 START(Enter):メニュー</div>`)}
+// ルール説明：プレーを始める前に、モード・人数・CPU・登場人物を出す
+let pendingKind="solo";
+const BAND_RED="#d8262f",BAND_BLUE="#1e88e5";
+// 登場人物の絵（シャツの色と腕章の色を小さな人形で出す）
+function fig(shirt,band,label,sub){return `<span style="display:inline-block;width:124px;text-align:center;margin:6px;vertical-align:top"><span style="display:block;width:22px;height:22px;border-radius:50%;background:#d9a67e;margin:0 auto"></span><span style="display:block;width:52px;height:32px;margin:2px auto 0;background:${shirt};border:2px solid #888;border-radius:6px;position:relative"><span style="position:absolute;left:0;right:0;top:9px;height:9px;background:${band}"></span></span><span style="font-size:20px;white-space:nowrap">${label}</span><br><span style="font-size:15px">${sub}</span></span>`}
+function rulesPanel(kind){mode="rules";pendingKind=kind;
+ const t=kind=="tourney"||(kind=="resume"&&!S.prac&&S.np>1),p=kind=="resume"&&S.prac;
+ const title=kind=="solo"?"はじめから（一人用）":kind=="tourney"?"大会モード":p?"つづきから（練習モード）":t?"つづきから（大会モード）":"つづきから（一人用）";
+ const pShirt=S.sex=="f"?"#e85d8a":"#f2f2f2",pSub=S.sex=="f"?"ピンクのシャツ<br>青い腕章":"白いシャツ<br>青い腕章",cpuL=i=>kind=="tourney"?"CPU "+i:nm(i);
+ const chars=fig(pShirt,BAND_BLUE,nm(0),pSub)+(t?fig("#1e88e5",BAND_RED,cpuL(1),"青いシャツ<br>赤い腕章")+fig("#43a047",BAND_RED,cpuL(2),"緑のシャツ<br>赤い腕章")+fig("#fb8c00",BAND_RED,cpuL(3),"オレンジのシャツ<br>赤い腕章"):"");
+ panel(`<h2>${title}</h2><div style="font-size:21px;line-height:1.6"><div>${t?"4人で回ります（あなた＋CPU 3名）":"1人で回ります"}</div><div>${t?"CPU 3名が出ます。CPUは赤い腕章をしています":"CPUは出ません"}</div><div>あなたは青い腕章をしています</div><div>8ホールで回ります。ホールインワンは3打引きます</div><div>画面をタップして引っ張って、方向を決めて離すだけ</div><div>【ルール】</div><div>1人ずつ1打ずつ、打順通り打ちます。連打はできません</div><div>ボールがポストに入って止まったら「トマリ」です</div><div>第1打でトマリはホールインワン。合計から3打引きます</div><div>ボールがコース外に出たら「アウトボール」。1打付加して、ポストに近寄らない所に置きます</div><div>他の人のボールは目印に変わります。フィールドにあるのは今打つ人のボールだけです</div><div>目印に当たっても、目印は小石と同じ。ボールは止まった所から続けます。目印は動かしません</div><div>8ホールは50m・30m・25m・15mが各2ホール。同じ距離は続けません</div><div>引っ張りすぎてポールを超える時は、矢印が全部赤くなります</div><div>ゲーム中の打球練習はできません。ボールはあるがままに打ちます。ボールが動いている間は打てません</div></div><div style="font-size:22px;margin-top:6px">登場人物</div><div>${chars}</div><div><button style="font-size:28px;padding:16px 40px" onclick="rulesStart()">はじめる</button></div><div><button onclick="titleScr()">タイトルに戻る</button></div>`)}
+window.rulesPanel=rulesPanel;
+window.rulesStart=()=>{const k=pendingKind;
+ if(k=="solo"){S.prac=false;Object.assign(S,{np:1,start:0,hole:0,round:0,sc:[],play:true,cpu:[false]});S.names[1]="";S.names[2]="";S.names[3]="";newHole();start()}
+ else if(k=="tourney"){S.prac=false;Object.assign(S,{np:4,start:0,hole:0,round:0,sc:[],play:true,cpu:[false,true,true,true]});S.names[1]="CPU 1";S.names[2]="CPU 2";S.names[3]="CPU 3";newHole();start()}
+ else start()};
+function titleScr(){mode="title";demoT=0;$("msg").textContent="";panel(`<h1>黒羽グラウンド・ゴルフ</h1>${sexBtn()}<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="quality('${k}')">${Q[k].n}</button>`).join(" ")}</div>
+<div>操作 <button class="${S.easy?"on":""}" onclick="easyMode(1)">かんたん</button> <button class="${S.easy?"":"on"}" onclick="easyMode(0)">ふつう</button></div>
+<div>時間帯 <button class="${S.tod=="morning"?"on":""}" onclick="tod('morning')">朝</button> <button class="${S.tod=="noon"?"on":""}" onclick="tod('noon')">昼</button> <button class="${S.tod=="evening"?"on":""}" onclick="tod('evening')">夕方</button></div>
+<div>ベスト ${S.best==null?"―":S.best+"打"}${S.hist.length?`　最近：${S.hist.slice(0,3).map(h=>h.d+" "+h.t+"打").join("・")}`:""}</div>
+${S.play?`<button onclick="rulesPanel('resume')">つづきから(第${S.round+1}周 ${hn()+1}番)</button>`:""}<button onclick="newGame()">はじめから</button><button onclick="demo()">デモを見る</button><button onclick="tourney()">大会モード</button><button onclick="practice()">練習モード</button>
+<div style="font-size:22px;line-height:1.6">画面をタップして引っ張って、方向を決めて離すだけ</div>
+<div>引っ張る長さが強さ、引っ張る方向が玉の方向です</div>
+<div>矢印は根元が青、先が赤です。引っ張るほど長く、本数が増えます</div><div>引っ張りすぎてポールを超える時は、矢印が全部赤くなります</div>
+<div>右下のメニューボタンから画質・時間帯などを変えられます</div><div><a href="https://xsnowmoon.github.io/" style="color:#fff">Snow Moon Ver.20261229.1.6</a></div>`)}
 window.quality=k=>{S.q=k;save();build();B.set(0,0,0);titleScr()};
 window.sex=k=>{const t=mode=="title";S.sex=k;save();if(t){build();B.set(0,0,0);titleScr()}else start()};
-window.newGame=conf;
+window.newGame=()=>rulesPanel("solo");
+window.easyMode=v=>{S.easy=!!v;document.body.classList.toggle("easy",!!S.easy);save();titleScr()};
+window.tod=k=>{S.tod=k;save();applySky();titleScr()};
+window.wx=k=>{S.wx=k;save();build();titleScr()};
+window.tourney=()=>rulesPanel("tourney");
+window.practice=()=>{S.prac=true;S.pracHole=0;Object.assign(S,{np:1,start:0,hole:0,round:0,sc:[],play:true,cpu:null});newHole();start()};
+let prevMode="aim";
+function menuPanel(){panel(`<h2>メニュー</h2>
+<div>画質 ${Object.keys(Q).map(k=>`<button class="${S.q==k?"on":""}" onclick="qualityMenu('${k}')">${Q[k].n}</button>`).join(" ")}</div>
+<div>操作 <button class="${S.easy?"on":""}" onclick="easyMenu(1)">かんたん</button> <button class="${S.easy?"":"on"}" onclick="easyMenu(0)">ふつう</button></div>
+<div>時間帯 <button class="${S.tod=="morning"?"on":""}" onclick="todMenu('morning')">朝</button> <button class="${S.tod=="noon"?"on":""}" onclick="todMenu('noon')">昼</button> <button class="${S.tod=="evening"?"on":""}" onclick="todMenu('evening')">夕方</button></div>
+<button onclick="showCard()">記録を見る</button> <button onclick="tourney()">大会モード</button> <button onclick="practice()">練習モード</button>
+<button onclick="titleScr()">タイトルへ戻る</button> <button onclick="resumeMenu()">プレーに戻る</button>`)}
+function openMenu(){if(mode=="menu")return;prevMode=mode;mode="menu";menuPanel()}
+function resumeMenu(){mode=prevMode;$("ov").style.display="none"}
+window.qualityMenu=k=>{S.q=k;save();build();menuPanel()};
+window.easyMenu=v=>{S.easy=!!v;document.body.classList.toggle("easy",!!S.easy);save();menuPanel()};
+window.todMenu=k=>{S.tod=k;save();applySky();menuPanel()};
+window.wxMenu=k=>{S.wx=k;save();build();menuPanel()};
+window.showCard=()=>{panel(`<h2>記録</h2>${card()}<button onclick="menuPanel()">メニューに戻る</button>`)};
+window.pracStart=()=>{S.prac=true;S.pracHole=S.hole;S.play=false;newGame()};
 window.demo=()=>{mode="demo";demoT=0;demoHit=0;$("ov").style.display="none"};
 window.press=b=>{unlock();if(mode=="demo")return titleScr();
  if(mode=="card")return;if(mode=="conf"){if(b==0)begin();if(b==1)titleScr();return}
- if(mode=="title"){if(b==0||b==9)S.play?start():newGame();return}
- if(mode=="menu"){if(b==1||b==9){mode="aim";$("ov").style.display="none"}return}
- if(mode=="aim"&&(b==8||b==9)){mode="menu";panel((b==8?card():sexBtn()+'<button onclick="mark()">他のボールをマークして取り除く</button><div>打てない時(+1打・2クラブ以内) <button onclick="relief(-1)">横へ①</button> <button onclick="relief(1)">横へ②</button> <button onclick="relief(0)">後ろへ</button></div><button onclick="titleScr()">タイトルへ(自動保存済み)</button>')+'<button onclick="press(1)">プレーに戻る</button>');return}
+ if(mode=="title"){if(b==0||b==9)S.play?rulesPanel("resume"):rulesPanel("solo");return}
+ if(mode=="menu"){if(b==1||b==9)resumeMenu();return}
+ if(mode=="aim"&&(b==8||b==9)){openMenu();return}
  if(b==3)look=look==1?0:1;if(b==2)look=look==2?0:2;
  if(mode=="aim"&&(b==4||b==14))aim-=.005;if(mode=="aim"&&(b==5||b==15))aim+=.005;
- if(b==1&&["power","acc","back"].includes(mode)){mode="aim";pow=0}
- if(b==0){if(mode=="aim"){mode="power";mt=0;look=0}else if(mode=="power"){mode="acc";acc=pow}else if(mode=="acc")swing(acc,(.12-pow)*5)}};
+ if(b==1&&mode=="back"){mode="aim";pow=0;pullPow=0}
+ if(b==0&&mode=="aim"&&pullPow>0&&!me().cpu)swing(pullPow,0)};
+let pulling=false,pullPow=0,pullBase=0,pullSX=0,pullSY=0,pullAimD=0;
+const NEARD=8;function autoPow(){const d=dist(),ga=Math.atan2(-Math.cos(aim),Math.sin(aim))-grainA,fe=fric(B.x,B.z)*hard*(1-.3*Math.cos(ga));return cl(Math.sqrt(2*fe*(d+.05))/12.728,.02,1)}
+// 今の強さで玉が止まる距離（m）。止まる距離＝81×強さの2乗÷摩擦。パワーオーバーの判定に使う
+function stopDist(p){const ga=Math.atan2(-Math.cos(aim),Math.sin(aim))-grainA,fe=fric(B.x,B.z)*hard*(1-.3*Math.cos(ga));return 81*cl(p*p,.001,1.17)/fe}
+function pullStart(e){if(mode=="demo")return titleScr();if(mode!="aim"||me().cpu)return;pulling=true;pullBase=aim;pullPow=0;pullAimD=0;pullSX=e.clientX;pullSY=e.clientY}
+function pullMove(e){if(!pulling)return;const dx=e.clientX-pullSX,dy=e.clientY-pullSY,mx=S.easy?380:300;
+ pullPow=cl(dy/mx,0,1);let d=cl(-dx/150,-.8,.8);if(S.easy)d*=.7;aim=pullBase+d;pullAimD=d;if(dist()<NEARD)pullPow=autoPow()}
+function pullEnd(){if(!pulling)return;pulling=false;if(mode=="aim"){const p=pullPow;pullPow=0;pullAimD=0;if(p>.06||(dist()<NEARD&&p>0))swing(p,0)}}
 const stick={ls:[0,0],rs:[0,0]},keys={};let old=[],backX=0,backT=0;
 "SELECT:8 START:9 △:3 □:2 L1:4 R1:5 ○:1 ✕:0".split(" ").forEach(s=>{const[n,i]=s.split(":"),e=document.createElement("button");e.textContent=n;e.className="b"+i;e.onpointerdown=()=>press(+i);$("btns").append(e)});
 for(const id in stick){const e=$(id),k=e.firstChild;const mv=v=>{if(!e.hasPointerCapture(v.pointerId))return;const r=e.getBoundingClientRect(),x=cl((v.clientX-r.left-r.width/2)/(r.width*.4),-1,1),y=cl((v.clientY-r.top-r.height/2)/(r.height*.4),-1,1);stick[id]=[x,y];k.style.transform=`translate(${x*30}px,${y*30}px)`};
@@ -193,6 +296,8 @@ for(const id in stick){const e=$(id),k=e.firstChild;const mv=v=>{if(!e.hasPointe
 const KM={Space:0,Escape:1,KeyC:2,KeyV:3,KeyQ:4,KeyE:5,Enter:9,Tab:8};
 onkeydown=e=>{if(/INPUT|SELECT/.test(e.target?.tagName))return;keys[e.code]=1;if(e.code in KM){e.preventDefault();if(!e.repeat)press(KM[e.code])}};onkeyup=e=>keys[e.code]=0;
 $("fs").onclick=e=>{const d=document,el=d.documentElement;e.target.blur();(d.fullscreenElement||d.webkitFullscreenElement)?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)};
+$("hitBtn").onclick=()=>{if(["aim","power"].includes(mode))press(0)};
+$("menuBtn").onclick=()=>{if(!["demo","title","conf","card","menu"].includes(mode))openMenu()};
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
 function input(dt){const p=[...(navigator.getGamepads?.()||[])].find(x=>x),dz=v=>Math.abs(v)>.15?v:0;let[lx]=stick.ls,[rx,ry]=stick.rs;
  if(p){p.buttons.forEach((b,i)=>{if(b.pressed&&!old[i]&&i<16)press(i);old[i]=b.pressed});lx+=dz(p.axes[0]);rx+=dz(p.axes[2]||0);ry+=dz(p.axes[3]||0)}
@@ -201,8 +306,8 @@ function input(dt){const p=[...(navigator.getGamepads?.()||[])].find(x=>x),dz=v=
  else if(mode=="back"){backT+=dt;if(ry>.3&&Math.min(1,ry)>=pow){pow=Math.min(1,ry);backX=rx}if(ry<-.5)swing(pow,(rx+backX)*.6);else if(backT>4){mode="aim";pow=0}}}
 const see=(p,t)=>{cam.position.copy(p);cam.lookAt(t)};
 function view(dt){const f=V(Math.sin(aim),0,-Math.cos(aim)),r=V(-f.z,0,f.x),g=hgt(B.x,B.z),P=V(0,hgt(0,-L()),-L()),at=(a,u,s=0)=>B.clone().addScaledVector(f,a).addScaledVector(r,s).setY(g+u);
- const set=["aim","power","acc","back","swing","menu"].includes(mode);
- addr.visible=set&&mode!="swing";addr.children.forEach(o=>o.visible=o==guide);golfer.visible=true;ball.position.copy(B);addr.position.set(B.x,g,B.z);addr.rotation.y=-aim;
+ const set=["aim","power","back","swing","menu"].includes(mode);
+ addr.visible=set&&mode!="swing";addr.children.forEach(o=>{o.visible=o==guide||o==pullArrow});const pa=pullArrow,near=mode=="aim"&&dist()<NEARD,show=mode=="aim"&&(pulling||pullPow>0||near);pa.visible=show;if(show){const pw=near?autoPow():pullPow,over=!near&&stopDist(pw)>dist(),L=near?dist():.6+pullPow*4.5,n=cl(Math.round(1+pw*5),1,6),s=Math.min(1,L/.75),sp=n>1?Math.max(0,(L-.75*s)/(n-1)):0;pa.userData.chev.forEach((c,i)=>{c.visible=i<n;if(over)c.material.color.setHSL(0,.9,.55);else c.material.color.setHSL(pa.userData.hue[i],.85,pa.userData.baseL[i]);const d=.35*s+i*sp;c.position.z=-d;c.position.y=hgt(B.x+f.x*d,B.z+f.z*d)-g+.08;c.scale.set(2*s,s,1)})}golfer.visible=true;ball.position.copy(B);addr.position.set(B.x,g,B.z);addr.rotation.y=-aim;
  if(mode!="roll"&&mode!="wait"&&mode!="end"){golfer.position.copy(B).addScaledVector(r,-1.15);golfer.position.y=hgt(golfer.position.x,golfer.position.z);golfer.rotation.y=Math.atan2(r.x,r.z)}
  if(mode=="demo"||mode=="title"){demoT+=dt;const t=demoT%22,u=t%5.5/5.5,n=Math.floor(t/5.5);golfer.visible=true;
   const s=n==2?(u<.4?-u/.4:u<.5?-1+(u-.4)*10:Math.min(.6,(u-.5)*3)):0;pose(s*.6);
@@ -212,25 +317,26 @@ function view(dt){const f=V(Math.sin(aim),0,-Math.cos(aim)),r=V(-f.z,0,f.x),g=hg
  else{const k=1-Math.exp(-dt*5),go=(p,t)=>{cam.position.lerp(p,k);cam.lookAt(t)};
   if(look==1)go(at(-4,12),at(5,0));else if(look==2)go(P.clone().add(V(.5,1,1.1)),P);
   else if(!set){const d=V(vel.x,0,vel.z).normalize();if(!d.lengthSq())d.copy(f);go(B.clone().addScaledVector(d,-3.2).add(V(0,1.7,0)),B)}
-  else go(at(-5,2,.6),at(11,.4))}
+  else{const pd=dist(),zm=pd<3?1-pd/3:0;go(at(-(5-3*zm),2-.8*zm,.6),at(11-(11-Math.max(pd*.5,.2))*zm,.4))}}
  const bs=dist()<3&&!set?1:cl(cam.position.distanceTo(ball.position)/3,1,4);ball.scale.setScalar(bs);ball.position.y+=BR*(bs-1);
  swayT+=dt;bell.rotation.z=.25*Math.exp(-swayT*2.5)*Math.sin(swayT*22);
- sun.position.copy(B).add(V(5,10,4));sun.target.position.copy(B)}
-function hud(){const play=!["demo","title","conf"].includes(mode);for(const e of document.querySelectorAll(".bar"))e.style.display=mode=="demo"?"":"none";
- $("hud").style.display=$("map").style.display=play?"":"none";$("pad").style.display=mode=="title"||mode=="conf"?"none":"flex";$("meter").style.display=["power","acc","back"].includes(mode)?"":"none";$("data").style.display="none";
- if(!play)return;const y=hgt(0,-L())-hgt(B.x,B.z),p=mode=="acc"?acc:pow;
- $("hud").innerHTML=`第${S.round+1}周 ${hn()+1}番 ${L()}m<br>${nm(S.cur)} 第${me().n+(["aim","power","acc","back"].includes(mode)?1:0)}打<br>ポストまで ${dist().toFixed(1)}m<br>高低 ${(y*100).toFixed(0)}cm<br>合計 ${stat(S.cur).t}打`+(["power","acc","back"].includes(mode)?`<br>強さの目安 ${(60*p*p).toFixed(1)}m`:"");
- $("meter").children[0].style.width=pow*100+"%";$("meter").children[2].style.left=pow*100+"%";
+ sun.position.copy(B).add(sunOff);sun.target.position.copy(B)}
+function hud(){const play=!["demo","title","conf","rules"].includes(mode);for(const e of document.querySelectorAll(".bar"))e.style.display=mode=="demo"?"":"none";
+ $("hud").style.display=$("map").style.display=play?"":"none";$("menuBtn").style.display=play&&mode!="card"&&mode!="menu"?"":"none";$("data").style.display="none";
+ if(!play)return;const y=hgt(0,-L())-hgt(B.x,B.z);
+ $("hud").innerHTML=`第${S.round+1}周 ${hn()+1}番 ${L()}m<br>${nm(S.cur)}${me().cpu?"（赤い腕章）":"（青い腕章）"} 第${me().n+(["aim","power","back"].includes(mode)?1:0)}打<br>ポストまで ${dist().toFixed(1)}m<br>高低 ${(y*100).toFixed(0)}cm<br>風 ${windSpd.toFixed(1)}m/s ${windZ<-.5?"追い風":windZ>.5?"向かい風":Math.abs(windX)>.5?"横風":"弱い風"}<br>合計 ${stat(S.cur).t}打${note?`<br>${note}`:""}`;
  const m=$("map").getContext("2d"),D=L()+30,q=(x,z)=>[(x+20)*4,(z+L()+18)/D*400];m.drawImage(texC,0,0,160,400);
  m.fillStyle="#d00";m.beginPath();m.arc(...q(0,-L()),6,0,7);m.fill();m.fillStyle="#fff";m.beginPath();m.arc(...q(B.x,B.z),4,0,7);m.fill();m.strokeStyle="#ff0";m.beginPath();m.moveTo(...q(B.x,B.z));m.lineTo(...q(B.x+Math.sin(aim)*10,B.z-Math.cos(aim)*10));m.stroke()}
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000)||.016;last=t;input(dt);
- if(mode=="power"){mt+=dt;pow=1.08*(1-Math.abs(1-(mt*.7)%2))}
- if(mode=="acc"){pow-=dt*.7;if(pow<=0)swing(acc,.6)}
+ if(S.bgm){bgmT-=dt;if(bgmT<=0){bgmT=2.4;bgmNote()}}birdT-=dt;if(birdT<=0){birdT=6+Math.random()*8;bird()}if(rain){rain.position.set(B.x,0,B.z);const rp=rain.geometry.attributes.position;for(let i=0;i<rp.count;i++){let y=rp.getY(i)-dt*9;if(y<0)y=12;rp.setY(i,y)}rp.needsUpdate=true}if(cheerT>0){cheerT-=dt;fans.forEach((f,i)=>{f.position.y=f.userData.y+Math.abs(Math.sin(cheerT*8+i))*.3})}else fans.forEach(f=>{f.position.y=f.userData.y});
+ if(mode=="power"){mt+=dt;pow=1.08*(1-Math.abs(1-(mt*(S.easy?.35:.7))%2))}
  if(mode=="swing"){anim+=dt;{const top=-Math.max(.3,Math.min(1,swingP))*.6;pose(anim<.45?top*Math.sin(anim/.45*1.57):top*(1-((anim-.45)/.18)**2))};if(anim>=.63)hit()}
  else if(["roll","wait","end"].includes(mode)){anim+=dt;pose(Math.min(.5,anim))}
- else if(!["demo","title"].includes(mode))pose(mode=="back"?-pow*.6:mode=="power"||mode=="acc"?-.04:0);
+ else if(!["demo","title"].includes(mode))pose(mode=="back"?-pow*.6:mode=="power"?-.04:0);
  for(let i=0;i<40&&mode=="roll";i++)step(dt/40);
  if(mode=="wait"&&(wait-=dt)<0)next();
+ if(mode=="aim"&&me().cpu){cpuT+=dt;if(cpuT>1.5){cpuT=0;aim=Math.atan2(-B.x,B.z+L())+(Math.random()-.5)*.08;swing(cl(autoPow()*(0.92+Math.random()*.16),.09,1),(Math.random()-.5)*.6)}}
+ const gh=pulling||mode=="swing"||mode=="roll";if(gh!==ghostOn){ghostOn=gh;cpuGolfers.forEach(g=>g.traverse(o=>{if(o.isMesh){if(o.userData.armband){o.material.transparent=false;o.material.opacity=1}else{o.material.transparent=true;o.material.opacity=gh?.35:1}}}))}
  view(dt);hud();R.render(scene,cam)}
 build();demo();requestAnimationFrame(loop);
 </script></html>
