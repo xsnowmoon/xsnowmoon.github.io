@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>無限肉球〇× Ver.20261229.1.11</title>
+<title>無限肉球〇× Ver.20261229.1.13</title>
 <script>
 /* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
 (function(){var h=new Date().getHours();
@@ -19,17 +19,21 @@ button{font:inherit;border:0;border-radius:999px;background:#fff;color:#5a3a3a;b
 button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
 #msg{flex:0 0 auto;min-height:54px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.4vw,21px);line-height:1.3;font-weight:800;text-align:center;padding:2px 4px}
 #score{flex:0 0 auto;font-size:14px;font-weight:700;background:rgba(255,255,255,.65);border-radius:999px;padding:4px 14px}
-#board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(86vw,460px,44dvh);aspect-ratio:1;margin:auto 0}
+#board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(86vw,460px,44dvh);aspect-ratio:1;margin:auto 0;perspective:720px}
 .cell{position:relative;border-radius:22px;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 3px rgba(255,170,190,.55),0 4px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;padding:4%;min-height:0;transition:transform .08s}
 .cell:active{transform:scale(.96)}
-.cell svg{width:92%;height:92%;pointer-events:none}
-.cell.empty svg{opacity:.16}
+.cell svg{width:92%;height:92%;pointer-events:none;transform-origin:50% 88%;transform-style:preserve-3d;transition:transform .13s ease-out;filter:drop-shadow(0 7px 6px rgba(90,40,60,.28))}
+.cell.empty svg{opacity:.16;filter:drop-shadow(0 3px 3px rgba(90,40,60,.18))}
+/* 肉球3Dぷにぷに：押すとへこみ、離すとぷるんと弾んで戻る */
+.cell.squish svg{animation:none;transform:scale(1.13,.74) translateY(9%) rotateX(20deg);transition:transform .09s ease-out;filter:drop-shadow(0 2px 3px rgba(90,40,60,.32))}
+.cell.rebound svg{animation:puniRebound var(--rebound,.58s) cubic-bezier(.2,1.4,.35,1)}
+@keyframes puniRebound{0%{transform:scale(1.13,.74) translateY(9%) rotateX(20deg)}32%{transform:scale(.90,1.16) translateY(-4%) rotateX(-7deg)}52%{transform:scale(1.06,.92) translateY(2%)}70%{transform:scale(.97,1.05) translateY(-1%)}86%{transform:scale(1.02,.98)}100%{transform:scale(1,1)}}
 .cell.vanish{animation:blink .7s ease-in-out infinite alternate}
 @keyframes blink{from{opacity:1}to{opacity:.35}}
 .cell.win{background:#fff3a6;box-shadow:inset 0 0 0 4px #ffb300,0 0 22px #ffd54f}
 .cell.clawtarget{box-shadow:inset 0 0 0 4px #ff5252,0 0 18px #ff8a80;animation:blink .45s ease-in-out infinite alternate}
-.cell.pop svg{animation:pop .28s ease}
-@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cell.pop svg{animation:pop .5s cubic-bezier(.2,1.4,.35,1)}
+@keyframes pop{0%{transform:scale(.35,.3) translateY(16%)}45%{transform:scale(1.16,.8) translateY(6%)}65%{transform:scale(.92,1.14) translateY(-3%)}82%{transform:scale(1.04,.95)}100%{transform:scale(1,1)}}
 .claws{transform-origin:50% 55%;transform:scaleY(0);transition:transform .18s cubic-bezier(.2,1.8,.4,1)}
 .showclaw .claws{transform:scaleY(1)}
 #controls{flex:0 0 auto;width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
@@ -63,17 +67,30 @@ button.sel{background:#ff8fab;color:#fff}
 #voicePanel.on{display:flex}
 #voiceHead{flex:0 0 auto;max-width:560px;width:100%;margin:0 auto}
 #voiceHead h2{margin:2px 0 6px;font-size:21px;text-align:center}
-#voiceTarget{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#voiceTarget{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#voiceTarget button{font-size:13.5px;padding:8px 2px;white-space:nowrap}
 #voiceTarget button,#voiceTarget2 button{flex:1 1 140px;font-size:15px}
 #voiceNow{text-align:center;font-size:13.5px;font-weight:700;padding:6px 2px 2px}
-#voiceList{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:560px;width:100%;margin:4px auto;padding:2px}
+#voiceList{flex:1 1 auto;min-height:0;overflow:hidden;max-width:560px;width:100%;margin:4px auto;padding:2px;display:flex;flex-direction:column}
+#catTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;flex:0 0 auto;margin-bottom:6px}
+.catbtn{min-height:36px;padding:4px 2px;font-size:12px;line-height:1.2;border-radius:12px}
+.catbtn small{display:block;font-size:9.5px;opacity:.75;font-weight:700}
+#voiceList .vgrid{flex:1 1 auto;min-height:0}
+.vbtn{height:100%}
 #voiceList h3{margin:12px 2px 6px;font-size:16px}
-.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.vgrid{display:grid;gap:6px}
 .vbtn{position:relative;border-radius:16px;padding:8px 6px;font-size:13px;line-height:1.35;min-height:52px;text-align:center}
 .vbtn .no{display:block;font-size:16px;font-weight:900}
 .vbtn.cand{outline:3px solid #ff6f9c;background:#ffe3ee}
 .vbtn .badge{position:absolute;top:-6px;right:-2px;background:#ff6f9c;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:900}
 .vbtn .badge.black{background:#4a4a55}
+.vbtn.pawbtn{padding:4px 8px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;text-align:left}
+.vbtn .pawprev{display:block;width:70px;max-height:100%;aspect-ratio:1;flex:0 0 auto;min-height:0}
+.vbtn .pawprev svg{width:100%;height:100%;overflow:visible;pointer-events:none;transform-origin:50% 86%;transition:transform .1s}
+.vbtn.pawbtn:active .pawprev svg{transform:scale(1.14,.72)}
+.vbtn .pawname{font-size:13px;font-weight:800;line-height:1.25;flex:1 1 auto}
+.vbtn.pawbtn .no{font-size:13px}
+.vbtn.pawpop .pawprev svg{animation:puniRebound .58s cubic-bezier(.2,1.4,.35,1)}
 #voiceFoot{flex:0 0 auto;max-width:560px;width:100%;margin:6px auto 0;display:flex;gap:6px;align-items:stretch}
 #voiceCand{flex:1 1 auto;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);border-radius:999px;font-weight:800;font-size:14px;padding:6px 8px;text-align:center}
 #voiceApply{flex:0 0 auto;background:#ff8fab;color:#fff;font-size:16px;padding:10px 18px}
@@ -146,14 +163,14 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 @media (max-height:640px){#catFrame .frameCat{font-size:40px}#catFrame .framePaw{font-size:32px}}
 </style></head><body>
 <div id="catFrame" aria-hidden="true"><span class="frameCat">🐈‍⬛</span><span class="framePaw pawL">🐾</span><span class="framePaw pawR">🐾</span></div>
-<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.11</span></h1>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.13</span></h1>
 <span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
 <div id="msg">あなたの番にゃ！ 肉球を押してね</div>
 <div id="score"></div>
 <div id="board"></div>
 <div id="controls">
 <button data-diff="weak">よわい</button><button data-diff="normal" class="sel">ふつう</button><button data-diff="strong">つよい</button>
-<button id="retry">🔄 もう一回</button><button id="bgm" aria-label="BGM">🎵 BGM ON</button><button id="voiceOpen">🐱 鳴き声リスト</button><button id="helpOpen">❓ ヘルプ</button>
+<button id="retry">🔄 もう一回</button><button id="bgm" aria-label="BGM">🎵 BGM ON</button><button id="voiceOpen">🐱 声・肉球</button><button id="helpOpen">❓ ヘルプ</button>
 </div>
 <div id="rule">印は3つまで。4つ目を置くと一番古い印が消えます（点滅中が次に消える印）。<br>たまに爪がにょきっ！出たら、相手の印を1つ引っ掻いて消せます。</div>
 <canvas id="owlcv" width="76" height="76" aria-label="ポータルの猫"></canvas>
@@ -163,13 +180,14 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <div id="voiceTarget">
 <button id="tabVoice" class="sel">🐱 鳴き声100種</button>
 <button id="tabPuni">🐾 押す音100種</button>
+<button id="tabPaw">🐾 肉球100種</button>
 </div>
 <div id="voiceTarget2" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">
 <button id="targetP" class="sel">🐱 自分の声を選ぶ</button>
 <button id="targetC">🐈‍⬛ 黒猫の声を選ぶ</button>
 </div>
 <div id="voiceNow"></div>
-<div style="text-align:center;font-size:12.5px;opacity:.85">ボタンを押すと試聴できます。気に入ったら下の「これを使う」を押してね。</div>
+<div id="voiceHint" style="text-align:center;font-size:12.5px;opacity:.85">ボタンを押すと試聴できます。気に入ったら下の「これを使う」を押してね。</div>
 </div>
 <div id="voiceList"></div>
 <div id="voiceFoot">
@@ -186,7 +204,7 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <div class="opTitle">🐾 無限肉球〇×</div>
 <div class="opSub">ぷにっと押して、3つ並べにゃ！</div>
 <div class="opPaws"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
-<div class="opVer">Ver.20261229.1.11　Snow Moon Games</div>
+<div class="opVer">Ver.20261229.1.13　Snow Moon Games</div>
 <div class="opSkip">タップでスキップ</div>
 </div>
 <div id="helpPanel" aria-label="ヘルプ">
@@ -203,10 +221,11 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <p>たまに（約18%）爪がにょきっと出ます。出たら、相手の印を1つ押して引っ掻いて消せます。相手が3つ並びそうな時に出ると大逆転です。</p></section>
 <section><h3>⏰ 時間切れ</h3>
 <p>自分の手番で手が止まると、10秒・20秒・30秒…と10秒単位で「〇秒経過…」と表示されます。60秒で時間切れ、負けになります。</p>
-<p>ヘルプや鳴き声リストを開いている間は、時間切れにはなりません。</p></section>
-<section><h3>🎵 音リスト</h3>
-<p>「🐱 鳴き声リスト」から、鳴き声100種と押す音100種を№付きボタンで試聴して選べます。鳴き声は自分用と黒猫用を別々に選べます。気に入った音を選んで「これを使う」を押すと、本編の音に設定され、自動で保存されます。</p>
-<p>デフォルトは、自分の声№85 ロングにゃ〜ん／黒猫№81 ピヨにゃ／押す音№89 鈴ぷにゅです。BGMは「🎵 BGM ON/OFF」、全体の音は🔊ボタンで切り替えられます。</p></section>
+<p>ヘルプや声・肉球リストを開いている間は、時間切れにはなりません。</p></section>
+<section><h3>🎵 音・肉球リスト</h3>
+<p>「🐱 声・肉球」から、鳴き声100種・押す音100種・肉球100種を、№付きボタンで選べます。上のタブで切り替えて、グループのボタンで種類を絞り込めます（全部一画面に収まります）。</p>
+<p>鳴き声と肉球は、自分用と黒猫用を別々に選べます。気に入ったものを選んで「これを使う」を押すと、本編に設定され、自動で保存されます。肉球は押すとぷにぷに感も確かめられます。</p>
+<p>デフォルトは、自分の声№85 ロングにゃ〜ん／黒猫№81 ピヨにゃ／押す音№89 鈴ぷにゅ、肉球は自分№6 つやつや／黒猫№85 くろです。BGMは「🎵 BGM ON/OFF」、全体の音は🔊ボタンで切り替えられます。</p></section>
 <section><h3>🐈‍⬛ 右下の猫のこと</h3>
 <p>Snow Moonポータルの猫です（歩き回らず、右下の端に座っています）。夜は黒猫、昼は30分ごとに品種が変わります。</p>
 <ul><li>タップ：日付・時刻と一緒に、セリフや占い、猫の日記などを話します</li>
@@ -214,7 +233,7 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <li>長押し：猫に名前を付けられます</li></ul>
 <p>BGMは猫の品種と時間帯に合わせて変わります。「🔄 もう一回」を押すと、猫の品種と全体のデザイン（8テーマ）も変わります。</p></section>
 <section><h3>💾 記録について</h3>
-<p>勝敗数・連勝・最高連勝、選んだ音、猫の名前は、このブラウザの中に自動で保存されます。ブラウザのデータを消去すると記録も消えます。</p></section>
+<p>勝敗数・連勝・最高連勝、選んだ音と肉球、猫の名前は、このブラウザの中に自動で保存されます。ブラウザのデータを消去すると記録も消えます。</p></section>
 </div>
 </div>
 <script>
@@ -252,26 +271,107 @@ applyDesign(0);
 function changeDesign(){const d=applyDesign(designIdx+1);
  const breedName=window.__owlCycleBreed?window.__owlCycleBreed():"";
  return {design:d,breedName};}
-function pawSVG(who){
- const dp=DESIGNS[designIdx];
- const fur=who==="p"?dp.fur:"#4a4a55", pad=who==="p"?dp.pad:"#2b2b33", toe=who==="p"?dp.toe:"#3a3a44";
- let toes="",claws="";
- [[28,30],[43,20],[58,20],[73,30]].forEach(([x,y])=>{
-  toes+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="12" fill="${toe}"/>`;
-  claws+=`<path d="M${x-4} ${y-9} Q${x} ${y-38} ${x+4} ${y-9} Q${x} ${y-14} ${x-4} ${y-9}" fill="#fff8e1" stroke="#c9b48a"/>`;});
- return `<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="46" fill="${fur}" opacity=".35"/>
- <g class="claws">${claws}</g>${toes}
- <path d="M50 42 C66 42 78 56 78 70 C78 84 66 90 50 90 C34 90 22 84 22 70 C22 56 34 42 50 42Z" fill="${pad}"/>
- <ellipse cx="42" cy="62" rx="9" ry="6" fill="#fff" opacity=".35"/></svg>`;
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;
+ const c=v=>Math.max(0,Math.min(255,v));return "#"+((c(r)<<16)|(c(g)<<8)|c(b)).toString(16).padStart(6,"0");}
+/* --- 肉球100種（モックアップ100種類を組み込み：10グループ×10） --- */
+const PAW_GROUPS=[
+ {name:"定番ピンク",short:"定番",hues:[338,345,350,332,355,340,348,336,352,343],sat:78,lit:74,style:"gloss"},
+ {name:"ぷるぷるゼリー",short:"ゼリー",hues:[350,20,45,95,160,195,225,265,300,330],sat:85,lit:72,style:"jelly"},
+ {name:"マット陶器",short:"陶器",hues:[20,35,90,150,200,250,300,340,0,60],sat:32,lit:72,style:"matte"},
+ {name:"パステル",short:"パステル",hues:[350,25,50,80,130,175,205,240,280,320],sat:62,lit:86,style:"gloss"},
+ {name:"ビビッド",short:"ビビッド",hues:[0,28,52,95,145,185,215,258,295,330],sat:92,lit:58,style:"gloss"},
+ {name:"メタリック",short:"メタル",hues:[45,20,0,150,200,240,285,325,350,90],sat:55,lit:62,style:"metal"},
+ {name:"グラデーション",short:"グラデ",hues:[330,10,40,80,140,180,215,255,290,315],sat:80,lit:68,style:"grad"},
+ {name:"模様入り",short:"模様",hues:[340,25,55,110,165,205,245,285,320,355],sat:70,lit:72,style:"pattern"},
+ {name:"モノトーン",short:"モノ",hues:[0,0,0,0,0,0,0,0,0,0],sat:0,lit:0,style:"mono"},
+ {name:"変わり種",short:"変わり種",hues:[130,185,45,275,350,15,200,310,70,240],sat:75,lit:66,style:"special"}];
+const PAW_SUB=[
+ ["さくら","いちごミルク","もも","ローズ","あかちゃん","つやつや","ふんわり","こいピンク","あわピンク","本物そっくり"],
+ ["いちごゼリー","みかんゼリー","レモンゼリー","メロンゼリー","ミントゼリー","ソーダゼリー","ブルーハワイ","ぶどうゼリー","ももゼリー","さくらゼリー"],
+ ["テラコッタ","ベージュ","まっちゃ","セージ","そら","ラベンダー","すみれ","さくら陶器","しろ陶器","きなり"],
+ ["パステルピンク","パステルオレンジ","パステルイエロー","パステルグリーン","ミント","パステルブルー","そらいろ","パステルパープル","ライラック","パステルローズ"],
+ ["レッド","オレンジ","イエロー","ライム","グリーン","シアン","ブルー","バイオレット","マゼンタ","ホットピンク"],
+ ["ゴールド","ブロンズ","カッパー","エメラルド金属","サファイア金属","アメジスト金属","ローズゴールド","ピンクゴールド","ルビー金属","ペリドット金属"],
+ ["夕焼け","朝焼け","ひまわり","わかば","エメラルド","海","夜空","あじさい","ゆめかわ","さくら吹雪"],
+ ["水玉","しましま","ハート","星空","チェック","花柄","にじ","肉球in肉球","きらきらラメ","グラデ水玉"],
+ ["まっしろ","うすグレー","グレー","こいグレー","くろ","しろくろ","ぎん","すみ","ミルク","チャコール"],
+ ["よる光る","透明ぷるぷる","はちみつ","うちゅう","ねこ本物","たいやき","うみ","ゆき","さぼてん","でんき"]];
+const PAW_BOUNCE=[
+ {k:170,d:11,label:"標準ぷに"},{k:110,d:6,label:"ぷるぷる長く揺れる"},
+ {k:260,d:17,label:"しっかり硬め"},{k:140,d:9,label:"ふんわり柔らか"},
+ {k:210,d:12,label:"元気に弾む"},{k:300,d:20,label:"かため・すぐ戻る"},
+ {k:155,d:8,label:"しっとり弾む"},{k:180,d:10,label:"ぷにっと弾む"},
+ {k:190,d:13,label:"落ち着いた弾み"},{k:95,d:5,label:"一番ぷるぷる"}];
+function pawHsl(h,sat,l,a){return `hsla(${h},${sat}%,${l}%,${a==null?1:a})`;}
+function pawDef(no){ // no: 1〜100
+ const i=no-1,g=Math.floor(i/10),j=i%10,G=PAW_GROUPS[g];
+ let h=G.hues[j],sat=G.sat,l=G.lit;
+ if(G.style==="mono"){sat=0;l=[96,84,68,50,24,60,78,38,90,44][j];}
+ return {no,i,g,j,h,s:sat,l,style:G.style,toeN:(g===9&&j===4)?5:4,
+  round:.85+((i*37)%10)*.035,wide:.9+((i*53)%10)*.025,
+  name:PAW_SUB[g][j],group:G.name,bounce:PAW_BOUNCE[g]};
 }
+const PAWS=Array.from({length:100},(_,i)=>pawDef(i+1));
+/* 肉球の選択（自分／黒猫、№1〜100）。デフォルトは今までの見た目に近い №6 つやつや／№85 くろ */
+let pawSel={p:6,c:85};
+try{const s2=JSON.parse(localStorage.getItem("nikukyu-paws")||"null");
+ if(s2){const ok=n=>Number.isInteger(n)&&n>=1&&n<=100;
+  if(ok(s2.p))pawSel.p=s2.p;if(ok(s2.c))pawSel.c=s2.c;}}catch(e){}
+function savePawSel(){try{localStorage.setItem("nikukyu-paws",JSON.stringify(pawSel));}catch(e){}}
+function pawArt(d,uid,withClaws,halo){
+ const {h,s:sa,l,style}=d;
+ const c1=pawHsl(h,sa,Math.min(97,l+16)),c2=pawHsl(h,sa,l),
+       c3=pawHsl(h,Math.min(100,sa+8),Math.max(8,l-17)),cAlt=pawHsl((h+55)%360,sa,Math.min(90,l+8));
+ let glossOp=.75,extra="";
+ const stroke=pawHsl(h,sa,Math.max(10,l-26),.35);
+ if(style==="jelly"||style==="metal")glossOp=style==="jelly"?.95:.9;
+ if(style==="matte")glossOp=.16;
+ if(style==="mono")glossOp=.55;
+ if(style==="special"&&(d.j===0||d.j===1))glossOp=d.j===0?1:.95;
+ const alpha=(style==="special"&&d.j===1)?.45:1;
+ const stops=style==="grad"
+  ?`<stop offset="0" stop-color="${pawHsl(h,sa,Math.min(95,l+18))}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${cAlt}"/>`
+  :style==="metal"
+  ?`<stop offset="0" stop-color="${pawHsl(h,sa,Math.min(96,l+30))}"/><stop offset=".35" stop-color="${c3}"/><stop offset=".62" stop-color="${pawHsl(h,sa,Math.min(94,l+22))}"/><stop offset="1" stop-color="${c3}"/>`
+  :`<stop offset="0" stop-color="${c1}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/>`;
+ if(style==="pattern"){
+  const pc=pawHsl((h+40)%360,85,92,.85);
+  if(d.j%3===0)extra=`<g fill="${pc}"><circle cx="38" cy="60" r="4"/><circle cx="55" cy="70" r="5"/><circle cx="66" cy="56" r="3.4"/><circle cx="47" cy="50" r="3"/></g>`;
+  else if(d.j%3===1)extra=`<g stroke="${pc}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 52 Q50 44 68 52"/><path d="M30 64 Q50 56 70 64"/><path d="M34 76 Q50 69 66 76"/></g>`;
+  else extra=`<g fill="${pc}"><path d="M50 74c-7-6-11-9.4-11-14a6 6 0 0 1 11-3.4A6 6 0 0 1 61 60c0 4.6-4 8-11 14z"/><circle cx="36" cy="44" r="2.4"/><circle cx="64" cy="44" r="2.4"/></g>`;}
+ if(style==="special"&&d.j===8)extra=`<g fill="${pawHsl(80,70,88,.9)}"><circle cx="40" cy="58" r="3"/><circle cx="58" cy="68" r="3.6"/><circle cx="64" cy="52" r="2.6"/></g>`;
+ if(style==="special"&&d.j===3)extra=`<g fill="#fff"><circle cx="38" cy="56" r="1.8"/><circle cx="56" cy="66" r="2.2"/><circle cx="65" cy="52" r="1.5"/><circle cx="47" cy="76" r="1.6"/></g>`;
+ const R=d.round,W=d.wide;
+ const toes=d.toeN===5?[[18,38,-24],[33,24,-12],[50,19,0],[67,24,12],[82,38,24]]
+                      :[[20,40,-22],[37,25,-8],[63,25,8],[80,40,22]];
+ const toeSVG=toes.map(([x,y,r])=>
+  `<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${9.5*W}" ry="${12.5*R}" fill="url(#${uid})" fill-opacity="${alpha}" stroke="${stroke}" stroke-width="1.4"/>`
+  +`<ellipse cx="${x-3}" cy="${y-5}" rx="3.4" ry="5" fill="#fff" opacity="${glossOp*.8}"/></g>`).join("");
+ const claws=withClaws?`<g class="claws">${toes.map(([x,y])=>
+  `<path d="M${x-4} ${y-9} Q${x} ${y-38} ${x+4} ${y-9} Q${x} ${y-14} ${x-4} ${y-9}" fill="#fff8e1" stroke="#c9b48a"/>`).join("")}</g>`:"";
+ const haloSVG=halo?`<circle cx="50" cy="52" r="46" fill="${pawHsl(h,Math.round(sa*.55),style==="mono"?Math.min(88,l+34):90)}" opacity=".5"/>`:"";
+ const dur=(75/Math.sqrt(d.bounce.k)).toFixed(2);
+ return `<svg viewBox="0 0 100 100" style="--rebound:${dur}s"><defs><radialGradient id="${uid}" cx="38%" cy="30%" r="85%">${stops}</radialGradient></defs>`
+  +`<ellipse cx="50" cy="90" rx="30" ry="6" fill="rgba(120,60,85,.20)"/>${haloSVG}${claws}${toeSVG}`
+  +`<path d="M50 ${44-4*R} C ${50+24*W} ${44-2*R}, ${50+27*W} 62, ${50+20*W} 76 C ${50+14*W} 87, ${50-14*W} 87, ${50-20*W} 76 C ${50-27*W} 62, ${50-24*W} ${44-2*R}, 50 ${44-4*R} Z" fill="url(#${uid})" fill-opacity="${alpha}" stroke="${stroke}" stroke-width="1.6"/>`
+  +`${extra}<ellipse cx="39" cy="55" rx="11" ry="7" fill="#fff" opacity="${glossOp}" transform="rotate(-18 39 55)"/>`
+  +`<ellipse cx="63" cy="76" rx="6" ry="3.4" fill="#fff" opacity="${glossOp*.35}" transform="rotate(-14 63 76)"/></svg>`;
+}
+function pawSVG(who){return pawArt(PAWS[pawSel[who]-1],"gp"+who+pawSel[who],true,true);}
 const cells=[];
 for(let i=0;i<9;i++){const b=document.createElement("button");b.className="cell empty";b.setAttribute("aria-label","マス"+(i+1));
- b.addEventListener("click",()=>tap(i));boardEl.appendChild(b);cells.push(b);}
+ b.addEventListener("click",()=>tap(i));
+ b.addEventListener("pointerdown",()=>{b.classList.remove("rebound","pop");b.classList.add("squish");});
+ const release=()=>{if(b.classList.contains("squish")){b.classList.remove("squish");b.classList.add("rebound");
+  setTimeout(()=>b.classList.remove("rebound"),600);}};
+ b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("pointerleave",release);
+ boardEl.appendChild(b);cells.push(b);}
 function save(){localStorage.setItem("nikukyu-marubatsu",JSON.stringify(stats));}
 function score(){ $("#score").textContent=`🐱 あなた ${stats.w}勝 ／ 🐈‍⬛ 黒猫 ${stats.l}勝 ／ 連勝 ${stats.streak}（最高 ${stats.best}）`; }
 function render(winLine){
  cells.forEach((c,i)=>{
-  c.className="cell"+(board[i]?"":" empty")+(winLine&&winLine.includes(i)?" win":"")
+  const keep=["squish","rebound","pop","showclaw"].filter(k=>c.classList.contains(k)).join(" ");
+  c.className="cell"+(board[i]?"":" empty")+(winLine&&winLine.includes(i)?" win":"")+(keep?" "+keep:"")
    +(((pq.length===3&&pq[0]===i)||(cq.length===3&&cq[0]===i))&&!over?" vanish":"")
    +(clawMode&&board[i]===2?" clawtarget":"");
   c.innerHTML=pawSVG(board[i]===2?"c":"p");
@@ -511,73 +611,125 @@ function clawPop(){ // 爪がにょきっ：押す音＋短い鳴き声
  puni("p");
  voicePlay(VOICES[soundSel.p-1],1.42,.42,.05,.65);
 }
-// --- リスト画面（鳴き声／押す音、試聴→「これを使う」で本編に設定） ---
-let listMode="voice",listTarget="p",candVoice=null,candPuni=null;
+// --- リスト画面（鳴き声／押す音／肉球、グループ切替で一画面・スクロールなし） ---
+let listMode="voice",listTarget="p",candVoice=null,candPuni=null,candPaw=null;
+const listCat={voice:0,puni:0,paw:0};
 const voicePanel=$("#voicePanel"),voiceList=$("#voiceList");
+const VOICE_SHORT=["子猫","大人猫","甘え","不機嫌","変わり種"];
+const PUNI_SHORT=["基本","もちもち","ぷるぷる","ぽよん","変わり種"];
+function listCats(){
+ if(listMode==="voice")return VOICE_CATS.map((c,i)=>({full:c,short:VOICE_SHORT[i],from:i*20+1,to:i*20+20}));
+ if(listMode==="puni")return PUNI_CATS.map((c,i)=>({full:c,short:PUNI_SHORT[i],from:i*20+1,to:i*20+20}));
+ return PAW_GROUPS.map((g,i)=>({full:`${g.name}（№${i*10+1}〜${i*10+10}）`,short:g.short,from:i*10+1,to:i*10+10}));
+}
+function syncListCat(){ // 開いた時・対象を替えた時は、使用中の№があるグループを表示
+ if(listMode==="voice")listCat.voice=Math.floor((soundSel[listTarget]-1)/20);
+ else if(listMode==="puni")listCat.puni=Math.floor((soundSel.puni-1)/20);
+ else listCat.paw=Math.floor((pawSel[listTarget]-1)/10);
+}
 function soundNowText(){
- $("#voiceNow").textContent=
-  `🐱 自分の声：№${soundSel.p} ${VOICES[soundSel.p-1].name}　／　🐈‍⬛ 黒猫：№${soundSel.c} ${VOICES[soundSel.c-1].name}　／　🐾 押す音：№${soundSel.puni} ${PUNIS[soundSel.puni-1].name}`;
+ if(listMode==="paw"){
+  $("#voiceNow").textContent=
+   `🐾 自分の肉球：№${pawSel.p} ${PAWS[pawSel.p-1].name}　／　🐈‍⬛ 黒猫：№${pawSel.c} ${PAWS[pawSel.c-1].name}`;
+ }else{
+  $("#voiceNow").textContent=
+   `🐱 自分の声：№${soundSel.p} ${VOICES[soundSel.p-1].name}　／　🐈‍⬛ 黒猫：№${soundSel.c} ${VOICES[soundSel.c-1].name}　／　🐾 押す音：№${soundSel.puni} ${PUNIS[soundSel.puni-1].name}`;
+ }
 }
 function candText(){
  const el=$("#voiceCand");
  if(listMode==="voice"){
   el.textContent=candVoice?`試聴中：№${candVoice} ${VOICES[candVoice-1].name}（${listTarget==="p"?"自分":"黒猫"}に設定）`
    :"試聴したい№を押してね";
- }else{
+ }else if(listMode==="puni"){
   el.textContent=candPuni?`試聴中：№${candPuni} ${PUNIS[candPuni-1].name}（押す音に設定）`
    :"試聴したい№を押してね";
+ }else{
+  el.textContent=candPaw?`候補：№${candPaw} ${PAWS[candPaw-1].name}（${listTarget==="p"?"自分":"黒猫"}の肉球に設定）`
+   :"肉球を押してぷにぷに確かめてね";
  }
 }
 function renderList(){
- $("#voiceTitle").textContent=listMode==="voice"?"🐱 鳴き声リスト（全100種）":"🐾 押す音リスト（全100種）";
+ $("#voiceTitle").textContent=listMode==="voice"?"🐱 鳴き声リスト（全100種）"
+  :listMode==="puni"?"🐾 押す音リスト（全100種）":"🐾 肉球リスト（全100種）";
  $("#tabVoice").classList.toggle("sel",listMode==="voice");
  $("#tabPuni").classList.toggle("sel",listMode==="puni");
- $("#voiceTarget2").style.display=listMode==="voice"?"flex":"none";
+ $("#tabPaw").classList.toggle("sel",listMode==="paw");
+ $("#voiceTarget2").style.display=listMode==="puni"?"none":"flex";
+ $("#targetP").textContent=listMode==="paw"?"🐱 自分の肉球を選ぶ":"🐱 自分の声を選ぶ";
+ $("#targetC").textContent=listMode==="paw"?"🐈‍⬛ 黒猫の肉球を選ぶ":"🐈‍⬛ 黒猫の声を選ぶ";
  $("#targetP").classList.toggle("sel",listTarget==="p");
  $("#targetC").classList.toggle("sel",listTarget==="c");
- const items=listMode==="voice"?VOICES:PUNIS,cats=listMode==="voice"?VOICE_CATS:PUNI_CATS;
- const cand=listMode==="voice"?candVoice:candPuni;
- let html="";
- cats.forEach((cat,ci)=>{
-  html+=`<h3>${cat}</h3><div class="vgrid">`;
-  items.forEach((it,i)=>{
-   if(it.cat!==ci)return;
-   const n=i+1;let badge="";
+ $("#voiceHint").textContent=listMode==="paw"
+  ?"肉球を押すとぷにぷに感を確かめられます。気に入ったら「これを使う」を押してね。"
+  :"ボタンを押すと試聴できます。気に入ったら下の「これを使う」を押してね。";
+ const cats=listCats(),ci=Math.min(listCat[listMode],cats.length-1),cat=cats[ci];
+ let html=`<div id="catTabs">`;
+ cats.forEach((c,i)=>{
+  html+=`<button class="catbtn${i===ci?" sel":""}" data-cat="${i}" title="${c.full}">${c.short}<small>№${c.from}〜${c.to}</small></button>`;
+ });
+ html+=`</div>`;
+ if(listMode==="paw"){
+  html+=`<div class="vgrid" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(5,1fr)">`;
+  for(let n=cat.from;n<=cat.to;n++){
+   const d=PAWS[n-1];let badge="";
+   if(pawSel.p===n)badge+=`<span class="badge">自分</span>`;
+   if(pawSel.c===n)badge+=`<span class="badge black" style="top:16px">黒猫</span>`;
+   html+=`<button class="vbtn pawbtn${candPaw===n?" cand":""}" data-no="${n}" aria-label="肉球№${n} ${d.name}">${badge}<span class="no">№${n}</span><span class="pawprev">${pawArt(d,"gl"+n,false,false)}</span><span class="pawname">${d.name}</span></button>`;
+  }
+ }else{
+  const items=listMode==="voice"?VOICES:PUNIS;
+  const cand=listMode==="voice"?candVoice:candPuni;
+  html+=`<div class="vgrid" style="grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr)">`;
+  for(let n=cat.from;n<=cat.to;n++){
+   const it=items[n-1];let badge="";
    if(listMode==="voice"){
     if(soundSel.p===n)badge+=`<span class="badge">自分</span>`;
     if(soundSel.c===n)badge+=`<span class="badge black" style="top:16px">黒猫</span>`;
    }else if(soundSel.puni===n)badge=`<span class="badge">使用中</span>`;
    html+=`<button class="vbtn${cand===n?" cand":""}" data-no="${n}">${badge}<span class="no">№${n}</span>${it.name}</button>`;
-  });
-  html+="</div>";
- });
+  }
+ }
+ html+="</div>";
  voiceList.innerHTML=html;
+ voiceList.querySelectorAll(".catbtn").forEach(b=>b.addEventListener("click",()=>{
+  listCat[listMode]=+b.dataset.cat;renderList();
+ }));
  voiceList.querySelectorAll(".vbtn").forEach(b=>b.addEventListener("click",()=>{
   const n=+b.dataset.no;
   if(listMode==="voice"){candVoice=n;voicePlay(VOICES[n-1]);}
-  else{candPuni=n;puniPlay(PUNIS[n-1],1);}
+  else if(listMode==="puni"){candPuni=n;puniPlay(PUNIS[n-1],1);}
+  else{candPaw=n;puni(listTarget);
+   b.classList.remove("pawpop");void b.offsetWidth;b.classList.add("pawpop");
+   setTimeout(()=>b.classList.remove("pawpop"),800);}
   voiceList.querySelectorAll(".vbtn").forEach(x=>x.classList.toggle("cand",+x.dataset.no===n));
   candText();
  }));
  soundNowText();candText();
 }
-$("#voiceOpen").addEventListener("click",()=>{ensureAudio();renderList();voicePanel.classList.add("on");});
+$("#voiceOpen").addEventListener("click",()=>{ensureAudio();syncListCat();renderList();voicePanel.classList.add("on");});
 $("#voiceClose").addEventListener("click",()=>voicePanel.classList.remove("on"));
-$("#tabVoice").addEventListener("click",()=>{listMode="voice";renderList();});
-$("#tabPuni").addEventListener("click",()=>{listMode="puni";renderList();});
-$("#targetP").addEventListener("click",()=>{listTarget="p";renderList();});
-$("#targetC").addEventListener("click",()=>{listTarget="c";renderList();});
+$("#tabVoice").addEventListener("click",()=>{listMode="voice";syncListCat();renderList();});
+$("#tabPuni").addEventListener("click",()=>{listMode="puni";syncListCat();renderList();});
+$("#tabPaw").addEventListener("click",()=>{listMode="paw";syncListCat();renderList();});
+$("#targetP").addEventListener("click",()=>{listTarget="p";syncListCat();renderList();});
+$("#targetC").addEventListener("click",()=>{listTarget="c";syncListCat();renderList();});
 $("#voiceApply").addEventListener("click",()=>{
  if(listMode==="voice"){
   if(!candVoice){$("#voiceCand").textContent="まず№を押して試聴してね";return;}
   soundSel[listTarget]=candVoice;saveSoundSel();renderList();
   voicePlay(VOICES[candVoice-1]);
   bubble(`№${candVoice} に設定にゃ！`);
- }else{
+ }else if(listMode==="puni"){
   if(!candPuni){$("#voiceCand").textContent="まず№を押して試聴してね";return;}
   soundSel.puni=candPuni;saveSoundSel();renderList();
   puniPlay(PUNIS[candPuni-1],1);
   bubble(`押す音 №${candPuni} に設定！`);
+ }else{
+  if(!candPaw){$("#voiceCand").textContent="まず肉球を押して選んでね";return;}
+  pawSel[listTarget]=candPaw;savePawSel();render();renderList();
+  puni(listTarget);
+  bubble(`肉球 №${candPaw} に設定にゃ！`);
  }
 });
 
@@ -737,7 +889,8 @@ function place(who,i){
  const q=who==="p"?pq:cq;
  if(q.length===3){board[q.shift()]=0;}
  board[i]=who==="p"?1:2;q.push(i);
- cells[i].classList.add("pop");
+ cells[i].classList.remove("pop");void cells[i].offsetWidth;cells[i].classList.add("pop");
+ setTimeout(()=>cells[i].classList.remove("pop"),560);
 }
 function finish(w,line,kind){
  over=true;render(line);
@@ -859,6 +1012,7 @@ window.__game={get board(){return board},get pq(){return pq},get cq(){return cq}
  get eventPopText(){return $("#eventPopText").textContent},
  get eventPopClass(){return $("#eventPop").className},showEventPop,hideEventPop,
  get designIdx(){return designIdx},get design(){return DESIGNS[designIdx]},changeDesign,
+ get pawSel(){return pawSel},get paws(){return PAWS},pawDef,
  setLastAction(t){lastActionAt=t}};
 window.__audio={get ctx(){return AC},get master(){return master},
  get ctxState(){return AC?AC.state:"none"},
@@ -1128,7 +1282,7 @@ window.__audio={get ctx(){return AC},get master(){return master},
     return ZODIAC[doy % ZODIAC.length];
   }
   function presentLine() {
-    var feats = ['鳴き声リスト（100種）', '押す音リスト（100種）',
+    var feats = ['鳴き声リスト（100種）', '押す音リスト（100種）', '肉球リスト（100種）',
       'つよいCPU', '爪ボーナス', '全画面表示'];
     return '今日のおすすめは「' +
       feats[(Math.random() * feats.length) | 0] + '」だよ。';
