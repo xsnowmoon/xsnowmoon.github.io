@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = 'Ver.20261218-46';
+const APP_VERSION = 'Ver.20261218-48';
 
 var appVerNumEl = document.getElementById('appVerNum');
 if (appVerNumEl) appVerNumEl.textContent = APP_VERSION;
@@ -458,8 +458,56 @@ issuesBox.addEventListener('click', function (e) {
   syncScroll();
 });
 
+/* 起動の高速化（Ver.20261218-48）：Python実行用データ
+   （lib/offline-data.js 約9MB）は起動時に読まず、Pythonの初期化を
+   始める時点で読み込む。初期化自体も画面表示後の空き時間へ回す。 */
+let __offlineDataPromise = null;
+function ensureOfflineData() {
+  if (typeof window.__offlineFile === 'function' && window.__offlineAsmB64) {
+    return Promise.resolve(true);
+  }
+  if (!__offlineDataPromise) {
+    __offlineDataPromise = new Promise((resolve) => {
+      const sc = document.createElement('script');
+      sc.src = 'lib/offline-data.js';
+      sc.onload = () => resolve(true);
+      sc.onerror = () => { __offlineDataPromise = null; resolve(false); };
+      document.body.appendChild(sc);
+    });
+  }
+  return __offlineDataPromise;
+}
+window.__gengoEnsureOfflineData = ensureOfflineData;
+
+let __pyInitPromise = null;
+function ensurePyodideInit() {
+  if (!__pyInitPromise) __pyInitPromise = /* 画面が出てから空き時間に初期化する（起動を軽くするため）。
+   実行ボタンが先に押されたら、その場で初期化を始めて待つ。 */
+(function schedulePyodideInit() {
+  const start = () => { ensurePyodideInit(); };
+  const idle = () => {
+    /* 読み込み中画面が消えてから、少し置いて初期化する
+       （初期化の重い処理で画面表示を止めないため） */
+    let tries = 0;
+    const waitBoot = () => {
+      if (!document.getElementById('bootScreen') || ++tries > 40) {
+        setTimeout(start, 6000);
+      } else {
+        setTimeout(waitBoot, 250);
+      }
+    };
+    waitBoot();
+  };
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle);
+})();
+  return __pyInitPromise;
+}
+window.__gengoEnsurePyodide = ensurePyodideInit;
+
 async function initPyodide() {
   try {
+    await ensureOfflineData();
     if (typeof _createPyodideModule !== 'function') {
       const bin = atob(window.__offlineAsmB64);
       let bytes = new Uint8Array(bin.length);
@@ -1276,6 +1324,7 @@ function destroyPyRunWorker(cur) {
 
 async function createPyRunWorker(cur) {
   if (typeof Worker === 'undefined') throw new Error('このブラウザはWeb Workerに対応していません');
+  await ensureOfflineData();
   if (typeof window.__offlineFile !== 'function' || !window.__offlineAsmB64) {
     throw new Error('同梱データ（lib/offline-data.js）を読み込めていません');
   }
@@ -1521,7 +1570,11 @@ async function runPythonInWorker(code, tabInfo) {
 
 btnRunEl.addEventListener('click', async () => {
   if (pyRunBusy) return;
-  if (!pyReady) { alert('Pythonの読み込みがまだ終わっていません。少し待ってから押してください。'); return; }
+  if (!pyReady) {
+    pyRunBusy = true;
+    try { await ensurePyodideInit(); } finally { pyRunBusy = false; }
+    if (!pyReady) { alert('Pythonの読み込みに失敗しました。基本チェックだけ使えます。'); return; }
+  }
   pyRunBusy = true;
   setPyRunUi(true, true);
   consoleBox.innerHTML = '';
@@ -1689,7 +1742,10 @@ function showDbgStep(i) {
 }
 
 document.getElementById('btnDebug').addEventListener('click', async () => {
-  if (!pyReady) { alert('Pythonの読み込みがまだ終わっていません。少し待ってから押してください。'); return; }
+  if (!pyReady) {
+    await ensurePyodideInit();
+    if (!pyReady) { alert('Pythonの読み込みに失敗しました。基本チェックだけ使えます。'); return; }
+  }
   const panel = document.getElementById('debugPanel');
   panel.style.display = 'block';
   document.getElementById('dbgInfo').textContent = '実行中…（ステップを記録しています）';

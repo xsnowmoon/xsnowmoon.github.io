@@ -875,10 +875,15 @@
     if (!clickId(id)) clickId('btnRun');
   }
   function toggleFullscreen() {
+    /* 全画面ボタン（js/fullscreen.js）と同じ動作にそろえる
+       （webkit予備・非対応のお知らせ付き） */
+    if (typeof window.gengoToggleFullscreen === 'function') { window.gengoToggleFullscreen(); return; }
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) {
       var pr = document.documentElement.requestFullscreen();
       if (pr && pr.catch) pr.catch(function () { toast('全画面にできませんでした（ブラウザが許可しませんでした）'); });
+    } else {
+      toast('このブラウザは全画面表示に対応していません');
     }
   }
   var zen = false;
