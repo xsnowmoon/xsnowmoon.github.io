@@ -72,6 +72,7 @@ document.querySelectorAll('#tabBar button').forEach(b => {
     b.classList.add('on');
     document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
     $(b.dataset.view).classList.add('on');
+    if (b.dataset.view === 'view-search') requestAnimationFrame(sizeDrawCanvas);
     if (b.dataset.view === 'view-memo') renderMemo();
     if (b.dataset.view === 'view-index') renderIndex();
     if (b.dataset.view === 'view-quiz') renderQuizMenu();
@@ -311,13 +312,18 @@ function makeDrawer(cv, onDone, useGrid){
   redraw();  /* はじめから区画割りを出す */
   return {
     get strokes(){ return strokes; },
+    redraw(){ redraw(); },
     clear(){ strokes = []; cur = null; redraw(); },
     undo(){ strokes.pop(); redraw(); if (onDone) onDone(strokes); }
   };
 }
 
 const drawer = makeDrawer($('drawCv'), (strokes) => {
-  if (!strokes.length){ $('candRow').innerHTML = ''; $('searchHint').textContent = ''; return; }
+  if (!strokes.length){ $('candRow').innerHTML = ''; $('searchHint').textContent = ''; }
+  /* 書いたら説明文を隠す（1.7。消したらまた出す）。候補が出る場所を空ける */
+  const dh = $('drawHint');
+  if (dh) dh.style.display = strokes.length ? 'none' : '';
+  if (strokes.length){
   const cands = recognize(strokes);
   const row = $('candRow');
   row.innerHTML = '';
@@ -329,9 +335,39 @@ const drawer = makeDrawer($('drawCv'), (strokes) => {
     row.appendChild(b);
   });
   $('searchHint').textContent = cands.length ? '候補をタップすると、詳しい画面が出ます。' : '候補が見つかりませんでした。もう一度書いてみてください。';
+  }
+  /* 候補の出し入れで高さが変わるので、キャンバスの大きさを直し直す */
+  requestAnimationFrame(sizeDrawCanvas);
 }, true);
-$('btnClearDraw').addEventListener('click', () => { drawer.clear(); $('candRow').innerHTML = ''; $('searchHint').textContent = ''; });
+$('btnClearDraw').addEventListener('click', () => { drawer.clear(); $('candRow').innerHTML = ''; $('searchHint').textContent = ''; const dh = $('drawHint'); if (dh) dh.style.display = ''; requestAnimationFrame(sizeDrawCanvas); });
 $('btnUndoDraw').addEventListener('click', () => drawer.undo());
+
+/* ===== 手書きキャンバスの大きさ（1.7：スマホでスクロールなしで使えるように） =====
+   画面の高さ（100dvh）からヘッダー・見出し・言語プルダウン・ボタン・
+   説明文・候補・タブバーを引いた残りが、キャンバスの入る枠になる。
+   その枠に入る一番大きな正方形をキャンバスにする（横幅がせまい時は
+   横幅が上限になる）。枠の大きさは画面を回したり候補が出たりすると
+   変わるので、そのたびに直し直す。 */
+function sizeDrawCanvas(){
+  const view = $('view-search');
+  if (!view || !view.classList.contains('on')) return;
+  const wrap = $('drawWrap'), cv = $('drawCv');
+  if (!wrap || !cv) return;
+  const size = Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight));
+  if (size < 120) return;
+  if (cv.style.width !== size + 'px' || cv.style.height !== size + 'px'){
+    cv.style.width = size + 'px';
+    cv.style.height = size + 'px';
+    drawer.redraw();  /* 大きさを変えたら区画割りも描き直す */
+  }
+}
+window.addEventListener('resize', () => requestAnimationFrame(sizeDrawCanvas));
+window.addEventListener('orientationchange', () => setTimeout(sizeDrawCanvas, 100));
+if (window.ResizeObserver){
+  /* 枠の大きさが変わった時（候補が出た時など）に自動で直し直す */
+  new ResizeObserver(() => sizeDrawCanvas()).observe($('drawWrap'));
+}
+sizeDrawCanvas();
 
 /* ===== 詳細画面 ===== */
 let curChar = null, curStrokeIdx = 0, strokeTimer = null;
