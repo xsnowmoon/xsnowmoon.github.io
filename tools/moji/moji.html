@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>もじ</title>
+<link rel="stylesheet" href="moji.css">
+<body>
+<header>
+  <h1>もじ<small>指で書いて調べる辞典</small></h1>
+  <button id="bFull">全画面</button>
+</header>
+<main>
+  <!-- 簡単検索 -->
+  <section class="view on" id="view-search">
+    <h2>簡単検索（手書き）</h2>
+    <div id="drawWrap">
+      <canvas id="drawCv" width="740" height="480"></canvas>
+      <div id="drawGuide"></div>
+    </div>
+    <div class="drawBtns">
+      <button id="btnClearDraw">消す</button>
+      <button id="btnUndoDraw">1画もどる</button>
+    </div>
+    <div class="hint">指で1文字書いてください。書いたら下に候補が出ます。</div>
+    <div id="candRow"></div>
+    <div class="hint" id="searchHint"></div>
+  </section>
+  <!-- 索引 -->
+  <section class="view" id="view-index">
+    <h2>索引</h2>
+    <input type="text" id="idxSearch" placeholder="漢字・かな・読み方・ピンインでさがす（例：山、やま、hàn、A）">
+    <div id="idxResult" style="margin-top:10px"></div>
+    <h3>漢字の画数索引</h3>
+    <div id="strokeChips"></div>
+    <div id="strokeList" style="margin-top:10px"></div>
+    <h3>部首の一覧</h3>
+    <div id="radChips"></div>
+    <div id="radList" style="margin-top:10px"></div>
+    <h3>ひらがな・カタカナ</h3>
+    <div class="grid" id="kanaIdx"></div>
+    <h3>ラテン文字（A〜Z）</h3>
+    <div class="grid" id="latIdx"></div>
+    <h3>ギリシャ文字</h3>
+    <div class="grid" id="greIdx"></div>
+    <h3>キリル文字</h3>
+    <div class="grid" id="cyrIdx"></div>
+    <h3>ハングル字母</h3>
+    <div class="grid" id="korjIdx"></div>
+    <h3>世界の文字</h3>
+    <div id="worldChips"></div>
+    <div id="worldList" style="margin-top:10px"></div>
+  </section>
+  <!-- 画像から -->
+  <section class="view" id="view-image">
+    <h2>画像から文字を拾う</h2>
+    <div class="drawBtns">
+      <label for="imgFile" style="display:inline-block">
+        <span style="display:inline-block;font-size:19px;padding:12px 20px;border-radius:12px;border:2px solid #2e5fa3;background:#2e5fa3;color:#fff;min-height:52px;cursor:pointer">画像をえらぶ</span>
+      </label>
+      <input type="file" id="imgFile" accept="image/*" style="display:none">
+      <button id="btnPasteHint">貼り付け</button>
+    </div>
+    <div class="hint">画像をえらぶか、ここに画像を貼り付けてください（Ctrl+V）。<br>
+    写真が斜めの時は、画像の4つの角をタップしてください。</div>
+    <canvas id="imgCv" width="560" height="400"></canvas>
+    <div class="hint" id="cornerHint"></div>
+    <div class="drawBtns">
+      <button id="btnCorrect" class="primary" disabled>正面に直す</button>
+      <button id="btnOcr" class="primary" disabled>文字を読み取る</button>
+      <button id="btnImgClear">画像を消す</button>
+    </div>
+    <div id="ocrStatus"></div>
+    <canvas id="corrCv" width="560" height="400" style="display:none"></canvas>
+    <div id="ocrResult"></div>
+    <div id="traceWrap" style="display:none">
+      <div class="notice">OCRはオンラインの時だけ使えます。画像の上の文字を指でなぞって調べることもできます。</div>
+      <div id="drawWrap2" style="position:relative;width:100%;max-width:560px;margin:0 auto">
+        <canvas id="traceCv" width="560" height="340" style="width:100%;height:340px;border:3px solid #2e5fa3;border-radius:14px;touch-action:none;display:block"></canvas>
+      </div>
+      <div class="drawBtns"><button id="btnTraceClear">消す</button></div>
+      <div id="traceCand" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;min-height:64px"></div>
+    </div>
+  </section>
+  <!-- 付箋・履歴 -->
+  <section class="view" id="view-memo">
+    <h2>付箋（メモリー）</h2>
+    <div id="bookmarkList"></div>
+    <h2 style="margin-top:22px">履歴（100件まで）</h2>
+    <div class="drawBtns" style="justify-content:flex-start">
+      <button id="btnClearHist" class="warn">履歴をクリア</button>
+    </div>
+    <div id="historyList"></div>
+  </section>
+  <!-- 確認 -->
+  <section class="view" id="view-quiz">
+    <h2>確認（クイズ）</h2>
+    <div id="quizMenu">
+      <h3>区分をえらぶ</h3>
+      <div id="quizCats"></div>
+      <div class="drawBtns"><button id="btnStartQuiz" class="primary">クイズをはじめる（10問）</button></div>
+      <h3>出題のしかた</h3>
+      <div id="quizTypes"></div>
+    </div>
+    <div id="quizPlay" style="display:none">
+      <div id="quizScore"></div>
+      <div id="quizQ">？</div>
+      <div class="quizBtns" id="quizBtns"></div>
+      <div id="quizMsg"></div>
+      <div class="drawBtns"><button id="btnNextQuiz" class="primary">次の問題</button>
+      <button id="btnQuitQuiz">メニューにもどる</button></div>
+      <div id="quizWrong"></div>
+    </div>
+  </section>
+  <!-- 情報・設定 -->
+  <section class="view" id="view-info">
+    <h2>情報・設定</h2>
+    <h3>設定</h3>
+    <div class="setRow"><span class="lab">詳細画面の文字サイズ</span>
+      <select id="setFontSize"><option value="sml">小</option><option value="mid" selected>中</option><option value="big">大</option></select></div>
+    <div class="setRow"><span class="lab">筆順の速さ</span>
+      <select id="setSpeed"><option value="slow">遅い</option><option value="normal" selected>普通</option><option value="fast">速い</option></select></div>
+    <div class="setRow"><span class="lab">下書き（うすい字）を出す</span>
+      <select id="setGuide"><option value="on" selected>出す</option><option value="off">出さない</option></select></div>
+    <div class="setRow"><span class="lab">筆順を1画ずつ出す</span>
+      <select id="setStep"><option value="on" selected>1画ずつ</option><option value="off">全部いちどに</option></select></div>
+    <div class="setRow"><span class="lab">付箋を全部はずす</span>
+      <button id="btnClearBm" class="warn">はずす</button></div>
+    <h3>このソフトについて</h3>
+    <div class="about">
+      「もじ」は、指で書いた文字を調べる辞典です。漢字（Unicodeの漢字102,998字全部）、ひらがな、カタカナ、ラテン文字、ギリシャ文字、キリル文字、ハングル（音節11,172字・字母51字）、バイバイン、タイ文字、ラオ文字、クメール文字、ビルマ文字、チベット文字、モンゴル文字、アルメニア文字、グルジア文字、エチオピア文字、チェロキー文字に対応しています。筆順は取れるだけ全部の文字に入っています（筆順が無い字もあります）。確認（クイズ）では、学年別・漢字検別・四文字熟語・魚・動物・花などの区分を選んで、10問ずつ出題します。オフラインでも使えます（画像の文字読み取りだけオンラインが必要です）。<br><br>
+      出典：筆順の画データは KanjiVG（CC BY-SA 3.0、kanjivg.tagaini.net）、読み方・学年・画数・部首は KANJIDIC2（CC BY-SA）、例の熟語は JMdict（CC BY-SA）、中国の漢字の読み方・意味は Unihan（Unicode Character Database）を使っています。ハングル・バイバイン・世界の文字の筆順は、印刷された字の形に沿って決めたものです。
+    </div>
+    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261229.1.5</div>
+  </section>
+</main>
+<nav id="tabBar">
+  <button data-view="view-search" class="on"><span class="ic">✍</span>簡単検索</button>
+  <button data-view="view-index"><span class="ic">🔍</span>索引</button>
+  <button data-view="view-image"><span class="ic">🖼</span>画像から</button>
+  <button data-view="view-memo"><span class="ic">📌</span>付箋・履歴</button>
+  <button data-view="view-quiz"><span class="ic">✅</span>確認</button>
+  <button data-view="view-info"><span class="ic">⚙</span>情報・設定</button>
+</nav>
+<!-- 詳細 -->
+<div id="detail"><div id="detailCard">
+  <div class="big" id="dChar">山</div>
+  <div class="name" id="dName"></div>
+  <table class="info" id="dInfo"></table>
+  <div id="dEx"></div>
+  <h3 style="text-align:center">筆順</h3>
+  <canvas id="strokeCv" width="340" height="260"></canvas>
+  <div class="strokeBtns">
+    <button id="btnPlayStroke" class="primary">▶ 再生</button>
+    <button id="btnPrevStroke">◀ 1画もどる</button>
+    <button id="btnNextStroke">1画すすむ ▶</button>
+  </div>
+  <div class="detailBtns">
+    <button id="btnBookmark">📌 付箋にする</button>
+    <button id="btnCopyChar">漢字をコピー</button>
+    <button id="btnCopyDetail">詳細をコピー</button>
+  </div>
+  <button id="detailClose">とじる</button>
+</div></div>
+<script src="moji-data.js"></script>
+<script src="moji.js"></script>
+</body>
+</html>
