@@ -441,62 +441,135 @@ function closeDetail(){ $('detail').classList.remove('on'); stopStroke(); }
 $('detailClose').addEventListener('click', closeDetail);
 $('detail').addEventListener('click', (e) => { if (e.target === $('detail')) closeDetail(); });
 
-/* 筆順アニメーション */
+/* 筆順アニメーション
+   下書き（うすい字）も筆順の線も、同じ画データ・同じ座標変換で描く。
+   以前は下書きだけフォントの字を描いていたため、字形の中心や大きさが
+   画データと合わず、全部ずれていた。今は下書き自体を画データの太い
+   うすい線で描くので、線は必ず下書きの真ん中を通る。 */
 function strokeDelay(){
   return SET.speed === 'slow' ? 900 : SET.speed === 'fast' ? 300 : 550;
 }
-function drawStroke(upto){
+/* 画データ（およそ0〜100の正方形）をキャンバスへ移す変換。
+   縦横同じ倍率（ゆがませない）。 */
+function strokeTransform(cv){
+  const sc = Math.min((cv.width - 24) / 104, (cv.height - 28) / 108);
+  return {
+    sc: sc,
+    x: (v) => cv.width / 2 + (v - 51) * sc,
+    y: (v) => cv.height / 2 + 6 + (v - 47) * sc
+  };
+}
+/* 1画を筆で書いたように描く。frac（0〜1）まで描くので、
+   書いている途中の動きも出せる。入りは細く、途中は太く、
+   終わりは少し細く（払いの感じ）。 */
+function drawBrushStroke(ctx, pts, tr, color, baseWidth, frac){
+  if (!pts || !pts.length || frac <= 0) return;
+  const P = pts.map(p => [tr.x(p[0]), tr.y(p[1])]);
+  /* 点の間を細かく分けて、長さの割合で切れるようにする */
+  const dense = [P[0]];
+  let total = 0;
+  for (let i = 1; i < P.length; i++){
+    const seg = Math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]);
+    const steps = Math.max(1, Math.ceil(seg / 3));
+    for (let k = 1; k <= steps; k++)
+      dense.push([P[i-1][0] + (P[i][0] - P[i-1][0]) * k / steps,
+                  P[i-1][1] + (P[i][1] - P[i-1][1]) * k / steps]);
+    total += seg;
+  }
+  if (total === 0){
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(P[0][0], P[0][1], baseWidth / 2, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const target = total * Math.min(1, frac);
+  ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  let done = 0;
+  for (let i = 1; i < dense.length && done < target; i++){
+    const seg = Math.hypot(dense[i][0] - dense[i-1][0], dense[i][1] - dense[i-1][1]);
+    const t = (done + seg / 2) / total;              /* 画の中の位置 0〜1 */
+    const head = Math.min(1, t / 0.10);              /* 入り */
+    const tail = t > 0.82 ? 1 - (t - 0.82) / 0.18 * 0.55 : 1;  /* 払い */
+    ctx.lineWidth = Math.max(1.5, baseWidth * (0.45 + 0.55 * head) * tail);
+    ctx.beginPath();
+    ctx.moveTo(dense[i-1][0], dense[i-1][1]);
+    ctx.lineTo(dense[i][0], dense[i][1]);
+    ctx.stroke();
+    done += seg;
+  }
+}
+/* 下書きは字ごとに1回だけ別キャンバスへ描いて使い回す */
+let _guideCache = {ch: null, cv: null};
+function guideCanvas(e, cv, tr){
+  if (_guideCache.ch === curChar && _guideCache.cv) return _guideCache.cv;
+  const g = document.createElement('canvas');
+  g.width = cv.width; g.height = cv.height;
+  const gctx = g.getContext('2d');
+  e.p.forEach(pts => drawBrushStroke(gctx, pts, tr, '#e7e7e7', 21, 1));
+  _guideCache = {ch: curChar, cv: g};
+  return g;
+}
+function drawStroke(upto, frac){
   const e = BY_CHAR[curChar];
   if (!e) return;
   const cv = $('strokeCv'), ctx = cv.getContext('2d');
+  const tr = strokeTransform(cv);
   ctx.clearRect(0, 0, cv.width, cv.height);
-  /* 下書き（うすい字） */
-  if (SET.guide === 'on'){
-    const gch = dispChar(curChar);
-    ctx.font = gch === curChar ? '200px serif' : '30px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#eee';
-    ctx.fillText(gch, cv.width/2, cv.height/2 + 8);
-  }
   const n = e.p.length;
   if (n === 0){
-    /* 筆順データが無い字 */
+    /* 筆順データが無い字。下書きだけフォントで出す */
+    if (SET.guide === 'on'){
+      const gch = dispChar(curChar);
+      ctx.font = gch === curChar ? '200px serif' : '30px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#eee';
+      ctx.fillText(gch, cv.width/2, cv.height/2 + 8);
+    }
     ctx.font = '22px sans-serif'; ctx.fillStyle = '#666'; ctx.textAlign = 'center';
     ctx.fillText('筆順データがありません', cv.width / 2, cv.height / 2);
     curStrokeIdx = 0;
     return;
   }
-  const show = Math.min(upto, n);
-  ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  /* 下書き（うすい字）＝同じ画データの太い線。ずれようがない */
+  if (SET.guide === 'on') ctx.drawImage(guideCanvas(e, cv, tr), 0, 0);
+  const show = Math.max(0, Math.min(upto, n));
+  const f = (frac === undefined) ? 1 : frac;
   for (let i = 0; i < show; i++){
-    const pts = e.p[i];
-    ctx.strokeStyle = i === show - 1 ? '#d33' : '#2e5fa3';
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0] * 2.6 + 30, pts[0][1] * 2.2 + 12);
-    for (let j = 1; j < pts.length; j++)
-      ctx.lineTo(pts[j][0] * 2.6 + 30, pts[j][1] * 2.2 + 12);
-    ctx.stroke();
+    const last = i === show - 1;
+    drawBrushStroke(ctx, e.p[i], tr, last ? '#d33' : '#2e5fa3', 14, last ? f : 1);
   }
   /* 画数のしるし */
   ctx.font = '20px sans-serif'; ctx.fillStyle = '#666'; ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillText(show + '画目 / ' + n + '画', 10, 24);
   curStrokeIdx = show;
 }
-function stopStroke(){ if (strokeTimer){ clearTimeout(strokeTimer); strokeTimer = null; } }
+let strokeAnim = null;
+function stopStroke(){
+  if (strokeTimer){ clearTimeout(strokeTimer); strokeTimer = null; }
+  if (strokeAnim){ cancelAnimationFrame(strokeAnim); strokeAnim = null; }
+}
 function playStroke(){
   stopStroke();
   const e = BY_CHAR[curChar];
   if (!e) return;
-  if (SET.step === 'off'){ drawStroke(e.p.length); return; }
+  if (SET.step === 'off' || !e.p.length){ drawStroke(e.p.length); return; }
+  /* 1画ずつ、筆が進む動きで書く */
   let i = 0;
   drawStroke(0);
-  const step = () => {
+  const next = () => {
     i++;
-    drawStroke(i);
-    if (i < e.p.length) strokeTimer = setTimeout(step, strokeDelay());
-    else strokeTimer = null;
+    if (i > e.p.length){ strokeAnim = null; return; }
+    const dur = strokeDelay();
+    const t0 = performance.now();
+    const frame = (now) => {
+      const f = Math.min(1, (now - t0) / dur);
+      drawStroke(i, f);
+      if (f < 1){ strokeAnim = requestAnimationFrame(frame); }
+      else { strokeAnim = null; strokeTimer = setTimeout(next, 90); }
+    };
+    strokeAnim = requestAnimationFrame(frame);
   };
-  strokeTimer = setTimeout(step, strokeDelay());
+  strokeTimer = setTimeout(next, 250);
 }
 $('btnPlayStroke').addEventListener('click', playStroke);
 $('btnPrevStroke').addEventListener('click', () => { stopStroke(); drawStroke(Math.max(0, curStrokeIdx - 1)); });
