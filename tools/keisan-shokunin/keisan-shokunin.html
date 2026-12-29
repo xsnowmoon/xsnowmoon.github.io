@@ -550,6 +550,59 @@
     border: 1px solid var(--keybd); background: var(--panel); color: var(--err);
     font-size: 15px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
 
+
+  /* ===== 1.40 改善 ===== */
+  /* 履歴バッジと開閉 */
+  .histT{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+  .histBadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--sel);color:var(--selink);font-size:11px;font-weight:700}
+  .histBadge.zero{background:var(--track);color:var(--faint)}
+  .histT .histHint{margin-left:auto;font-size:11px}
+  body.fit .hist.expanded{max-height:38vh}
+  /* 全画面時のみ小さくバージョン表示 */
+  #fsVer{display:none;position:fixed;right:8px;bottom:6px;z-index:300;font-size:11px;color:var(--sub);background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:2px 8px;opacity:.92;pointer-events:none}
+  body.fs-on #fsVer{display:block}
+  /* 端数スイッチの文字重なり解消 */
+  .bsetrow{gap:8px}
+  .bset .cap{white-space:nowrap;line-height:1.15}
+  .bset .segmini button{font-size:11.5px;white-space:nowrap;padding:2px 1px;min-width:0}
+  #roundSeg button{letter-spacing:-.02em}
+  /* 表計算：税状態バッジ */
+  .ntTaxState{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--link);background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:2px 7px;white-space:nowrap}
+  /* テーマ検索・お気に入り */
+  .themeTools{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+  .themeTools input[type="search"]{flex:1;min-width:0;padding:10px;font-size:15px;border-radius:9px;border:1.5px solid var(--keybd);background:var(--panel);color:var(--ink);font-family:inherit}
+  .themeTools label{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;cursor:pointer}
+  .themeTools input[type="checkbox"]{width:19px;height:19px;accent-color:var(--accent)}
+  .thBtn .thName{flex:1}
+  .thFav{flex:0 0 auto;font-size:17px;line-height:1;color:var(--faint);padding:4px 2px}
+  .thFav.on{color:#e6a700}
+  .themeNone{grid-column:1/-1;color:var(--sub);font-size:14px;padding:10px 2px}
+  /* 日付タブ */
+  #dateTabs{flex-wrap:wrap}
+  #dateTabs button{flex:1 1 30%;min-height:42px;padding:8px 2px;font-size:13.5px}
+  .dateGroup{display:none}
+  .dateGroup.on{display:block}
+  /* 16進・日付をスマホ一画面に収める（フィット時は内部だけスクロール／圧縮） */
+  body.fit #pane-prog .bases{gap:4px;margin-bottom:4px}
+  body.fit #pane-prog .brow{min-height:36px;padding:5px 10px}
+  body.fit #pane-prog .seg{margin-bottom:4px}
+  body.fit #pane-prog .seg button{min-height:36px;padding:6px 4px}
+  body.fit #pane-prog .msg{min-height:0;margin-top:2px}
+  body.fit #pane-prog .bits{gap:2px}
+  body.fit #pane-prog .bit{padding:3px 0;font-size:11.5px}
+  body.fit #progPad{flex:1;min-height:0;grid-auto-rows:1fr;margin-top:5px;gap:5px}
+  body.fit #progPad .key{min-height:0;font-size:17px}
+  body.fit #pane-date{overflow-y:auto}
+  body.fit #pane-date .secT{margin:10px 0 6px}
+  body.fit #pane-date .card{margin:10px 0;padding:13px 10px 9px}
+  body.fit #pane-date .fld input,body.fit #pane-date .fld select{padding:8px 9px}
+  body.fit #pane-date .seg button{min-height:40px;padding:7px 4px}
+  @media (max-width:480px){
+    .bsetrow{gap:6px}
+    .bset{gap:4px}
+    .bset .cap{font-size:11px}
+    .bset .segmini button{font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -560,6 +613,7 @@
     <span class="pctHead" id="pctHead">
       <button data-pct="a" class="on">方式A</button>
       <button data-pct="b">方式B</button>
+      <button id="fsHeadBtn" title="全画面の切替">全画面</button>
     </span>
     <button id="menuBtn" title="モード切替">☰</button>
     <div id="modeMenu" style="display:none">
@@ -587,7 +641,7 @@
     <div class="slotRow" id="basicSlots"></div>
     <div class="actRow" id="basicActions"></div>
     <div id="basicPad"></div>
-    <div class="histT">履歴（タップで結果を再利用）</div>
+    <div class="histT" id="basicHistT" title="タップで履歴の表示を広げます／戻します">履歴<span class="histBadge zero" id="basicHistBadge">0件</span><span>タップで結果を再利用</span><span class="histHint">表示を広げる ▾</span></div>
     <div class="hist" id="basicHist"></div>
   </section>
 
@@ -604,7 +658,7 @@
     <div class="actRow" id="sciActions"></div>
     <div id="sciPad"></div>
     <div class="tabletRow" id="sciTabletRow"></div>
-    <div class="histT">履歴（タップで再利用）</div>
+    <div class="histT" id="sciHistT" title="タップで履歴の表示を広げます／戻します">履歴<span class="histBadge zero" id="sciHistBadge">0件</span><span>タップで再利用</span><span class="histHint">表示を広げる ▾</span></div>
     <div class="hist" id="sciHist"></div>
   </section>
 
@@ -633,7 +687,7 @@
     <div id="noteScroll">
       <div id="noteLines"></div>
     </div>
-    <div class="noteTotal" id="noteTotal" title="タップすると合計をメモリーに記憶します"><span class="ntBudget"><span>予算</span><input type="text" id="noteBudget" inputmode="none" autocomplete="off" placeholder="予算"></span><span class="ntSum">合計:<b id="noteSum">0</b></span><b class="ntDiff" id="noteBudgetDiff"></b></div>
+    <div class="noteTotal" id="noteTotal" title="タップすると合計をメモリーに記憶します"><span class="ntBudget"><span>予算</span><input type="text" id="noteBudget" inputmode="none" autocomplete="off" placeholder="予算"></span><span class="ntTaxState" id="noteTaxState">税表示：総額</span><span class="ntSum">合計:<b id="noteSum">0</b></span><b class="ntDiff" id="noteBudgetDiff"></b></div>
     <div class="noteTax" id="noteTax"><span class="txLeft" id="noteTaxTog" title="タップすると税金総額と税金個別が切り替わります"><span class="txTogMark">⇄ 切替</span><span class="txGrp" id="noteTaxGrp">税金総額</span></span><span class="txCell"><span class="txLab">税込</span><b class="txVal" id="noteTaxIn">―</b></span><span class="txCell"><span class="txLab">税抜</span><b class="txVal" id="noteTaxEx">―</b></span></div>
     <div class="msg" id="noteMsg"></div>
     <div class="slotList" id="noteSlots" hidden></div>
@@ -781,6 +835,14 @@
 
   <!-- ===== 日付 ===== -->
   <section class="pane" id="pane-date">
+    <div class="seg" id="dateTabs">
+      <button class="on" data-dg="diff">日数の差</button>
+      <button data-dg="add">加減</button>
+      <button data-dg="wareki">和暦</button>
+      <button data-dg="birth">年齢など</button>
+      <button data-dg="time">時間</button>
+    </div>
+    <div class="dateGroup on" data-dg="diff">
     <div class="secT">日数の差</div>
     <div class="frow">
       <div class="fld"><label>日付1</label><input type="date" id="ddA"></div>
@@ -792,6 +854,8 @@
     </div>
     <div class="card"><span class="tag">間の日数</span><div class="value" id="ddRes">―</div></div>
 
+    </div>
+    <div class="dateGroup" data-dg="add">
     <div class="secT">日付の加減</div>
     <div class="frow">
       <div class="fld"><label>基準日</label><input type="date" id="daBase"></div>
@@ -799,6 +863,8 @@
     </div>
     <div class="card"><span class="tag">計算した日付</span><div class="value" id="daRes">―</div></div>
 
+    </div>
+    <div class="dateGroup" data-dg="wareki">
     <div class="secT">和暦変換</div>
     <div class="frow">
       <div class="fld"><label>西暦の日付</label><input type="date" id="waDate"></div>
@@ -823,6 +889,8 @@
     </div>
     <div class="card"><span class="tag">西暦</span><div class="value" id="wgRes">―</div></div>
 
+    </div>
+    <div class="dateGroup" data-dg="birth">
     <div class="secT">年齢・干支・誕生石・星座</div>
     <div class="frow">
       <div class="fld"><label>生年月日</label><input type="date" id="birthDate"></div>
@@ -840,6 +908,8 @@
       <div class="bioGraph" id="bioGraph"></div>
     </div>
 
+    </div>
+    <div class="dateGroup" data-dg="time">
     <div class="secT">時間計算（時・分・秒の加減）</div>
     <div class="frow">
       <div class="fld"><label>時間A・時</label><input type="number" step="1" inputmode="numeric" id="hA" value="4"></div>
@@ -856,6 +926,7 @@
       <div class="fld"><label>秒</label><input type="number" step="1" inputmode="numeric" id="sB" value="18"></div>
     </div>
     <div class="card"><span class="tag">計算した時間</span><div class="value" id="hmsRes">―</div></div>
+    </div>
     <div class="msg" id="dateMsg"></div>
   </section>
 
@@ -866,7 +937,7 @@
       <details>
         <summary>▼ テーマ</summary>
         <div>
-          <div id="themeList"></div>
+          <div class="themeTools"><input type="search" id="themeSearch" placeholder="テーマ名で検索" aria-label="テーマ名で検索"><label><input type="checkbox" id="themeFavOnly">★だけ</label></div><div id="themeList"></div>
           <div class="setSec">色の個別設定</div>
           <p class="setNote">今のテーマの色を、ここで1色ずつ変えられます。変えた色は保存されます。</p>
           <div id="themeColorList"></div>
@@ -912,12 +983,12 @@
           <ul>
             <li>税込・税抜キー：押すたびに税込額・税抜額と税額を交互に表示します。</li>
             <li>GT：総計。メモリーは M+・M−・RM・CM。CA・C・CEキーがあります。</li>
-            <li>履歴：計算の流れが残ります。</li>
+            <li>履歴：計算の流れが残ります。件数がバッジで出て、履歴の見出し（または結果表示の長押し）で表示を広げられます。関数電卓ではキーを長押しすると2ndF機能が実行され、その説明も表示されます。</li>
             <li>税率は10%・8%のプリセットのほか、「設定」から任意の税率（4桁まで・小数可）を設定できます。</li>
             <li>定数計算：計算の後に新しい数を打って＝を押すと、前回と同じ演算が効きます。</li>
             <li>小数点セレクター「F 4 3 2 1 0 A」（F=浮動、数字=小数桁固定、A=アドモード）と、端数処理（切捨て／四捨五入／切上げ）が効きます。</li>
             <li>アンサーチェック：同じ計算を2回行うと結果が一致したかどうかを表示します。</li>
-            <li>％計算方式は方式A／方式Bを切替できます。切替は画面上部の小さいボタンで行います。方式A：100+10%＝110、方式B：100+10%＝100.1。</li>
+            <li>％計算方式は方式A／方式Bを切替できます。切替は画面上部の小さいボタンで行います。その右の「全画面」で全画面表示に切り替えられます（もう一度押すと戻ります）。方式A：100+10%＝110、方式B：100+10%＝100.1。</li>
           </ul>
         </div>
       </details>
@@ -995,7 +1066,7 @@
         <summary>📅 日付</summary>
         <div>
           <ul>
-            <li>日数の差（片落／両入の切替つき）、日付の加減、和暦変換（明治〜令和、和暦→西暦も対応）、時間計算（時・分・秒の加減）ができます。</li>
+            <li>日数の差（片落／両入の切替つき）、日付の加減、和暦変換（明治〜令和、和暦→西暦も対応）、時間計算（時・分・秒の加減）ができます。上部のタブで切り替えるので、スマホでも一画面に収まります。</li>
             <li>分・秒に60以上を入れると自動で繰り上がります。結果が24時間を超える場合は時間の合計で表示します。</li>
             <li>干支は1月1日で切り替わる暦年の基準です。</li>
             <li>バイオリズムは生まれた日からの日数で計算した目安で、グラフは今日を中心に前後14日分です。</li>
@@ -1007,7 +1078,7 @@
         <div>
           <ul>
             <li>モード切替は右上の☰メニューから行います。</li>
-            <li>設定では画面の配色テーマを約100種類の中から選べます。テーマは画面の色だけを変えます。計算の内容は変わりません。選んだテーマは保存され、次回もそのまま使えます。</li>
+            <li>設定では画面の配色テーマを約100種類の中から選べます。テーマ名で検索でき、☆を押すとお気に入り（★）に登録して上部に並べたり「★だけ」で絞り込んだりできます。テーマは画面の色だけを変えます。計算の内容は変わりません。選んだテーマは保存され、次回もそのまま使えます。</li>
             <li>税率も「設定」から変えられます。</li>
             <li>入力した内容や設定は自動で保存されます。単一HTMLで動き、インストール不要、完全オフラインで使えます。</li>
           </ul>
@@ -1076,7 +1147,8 @@
     </div>
   </div>
 
-  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261220.1.38<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
+  <div id="fsVer">計算職人 Ver.20261229.1.40</div>
+  <footer><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261229.1.40<br><span style="font-size:8px;color:var(--faint)">本ソフトウェアはシャープ株式会社・カシオ計算機株式会社とは関係ありません。</span></footer>
 </div>
 
 <script>
@@ -2429,7 +2501,7 @@ function showMode(mode) {
   $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + mode));
   /* 基本・関数はスマホ画面にスクロールなしで収めるフィットレイアウトにする。
      表計算もフィットにし、行リストだけを枠内スクロールにして合計とキーパッドを下に固定する */
-  document.body.classList.toggle("fit", mode === "basic" || mode === "sci" || mode === "note");
+  document.body.classList.toggle("fit", mode === "basic" || mode === "sci" || mode === "note" || mode === "prog" || mode === "date");
   /* 表計算の合計をタップして記憶してある時は、基本・関数を開くとその合計を表示して続きの計算ができる */
   carryInjectIfArmed(mode);
   lsSet("keisan_mode_v1", mode);
@@ -2457,10 +2529,10 @@ if (pctMode === "casio") pctMode = "b"; /* 旧バージョンの保存値の読�
 if (pctMode !== "b") pctMode = "a";
 function renderPctSegs() {
   /* 切替は共通ヘッダーの小さいボタン（方式A / 方式B）。基本・関数どちらでも見える */
-  $$("#pctHead button").forEach(b =>
+  $$("#pctHead button[data-pct]").forEach(b =>
     b.classList.toggle("on", b.dataset.pct === pctMode));
 }
-$$("#pctHead button").forEach(b => b.addEventListener("click", () => {
+$$("#pctHead button[data-pct]").forEach(b => b.addEventListener("click", () => {
   pctMode = b.dataset.pct;
   lsSet("keisan_pct_v1", pctMode);
   renderPctSegs();
@@ -2468,6 +2540,31 @@ $$("#pctHead button").forEach(b => b.addEventListener("click", () => {
   basicRender(); sciRender();
 }));
 renderPctSegs();
+/* ---------- 全画面（ヘッダーの方式A／方式Bの右・設定内と共通） ---------- */
+function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function toggleFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (fsElement()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) { const r = exit.call(document); if (r && r.catch) r.catch(() => {}); }
+    } else {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) { alert("このブラウザは全画面表示に対応していません。"); return; }
+      const r = req.call(el); if (r && r.catch) r.catch(() => alert("全画面表示を開始できませんでした。"));
+    }
+  } catch (e) { alert("このブラウザは全画面表示に対応していません。"); }
+}
+function updateFsLabels() {
+  const on = !!fsElement();
+  document.body.classList.toggle("fs-on", on);
+  const head = $("fsHeadBtn"); if (head) { head.textContent = on ? "全画面解除" : "全画面"; head.classList.toggle("on", on); }
+  document.querySelectorAll(".fsSetBtn").forEach(b => b.textContent = on ? "全画面をやめる" : "全画面にする");
+  window.dispatchEvent(new Event("resize"));
+}
+$("fsHeadBtn").addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", updateFsLabels);
+document.addEventListener("webkitfullscreenchange", updateFsLabels);
 
 /* ---------- 基本電卓（実務電卓式） ---------- */
 const basicCalc = createBasicCalc();
@@ -2512,6 +2609,7 @@ function basicRender() {
       b.classList.toggle("on", !st.rateEdit && String(Math.round(st.taxRate * 100)) === b.dataset.tr);
     }
   });
+  { const bd = $("basicHistBadge"); if (bd) { bd.textContent = st.hist.length + "件"; bd.classList.toggle("zero", !st.hist.length); } }
   $("basicHist").innerHTML = st.hist.map((h, i) =>
     `<div class="h" data-i="${i}"><span class="he">${h.flow}</span><span class="hr">${fmtVal(h.val)}</span></div>`).join("");
   $$("#basicHist .h").forEach(el => el.addEventListener("click", () => {
@@ -2604,7 +2702,7 @@ function buildBasicPad() {
   const setRound = document.createElement("div");
   setRound.className = "bset";
   /* 一般的な電卓ではこのスイッチに「片落／両入／片落」「5/4・アンサーチェック」と印刷されている */
-  setRound.innerHTML = "<span class=\"cap\">端数<small style=\"display:block;font-size:9px;color:var(--faint)\">5/4・アンサーチェック</small></span>";
+  setRound.innerHTML = "<span class=\"cap\" title=\"端数処理（5/4＝四捨五入、照合＝アンサーチェック）\">端数</span>";
   setRound.appendChild(mkSeg("roundSeg",
     [["cut", "切捨"], ["round", "5/4"], ["ans", "照合"], ["up", "切上"]],
     val => {
@@ -2728,6 +2826,7 @@ function sciPushHist(expr, val, reuse, raw) {
   renderSciHist();
 }
 function renderSciHist() {
+  { const bd = $("sciHistBadge"); if (bd) { bd.textContent = S.hist.length + "件"; bd.classList.toggle("zero", !S.hist.length); } }
   $("sciHist").innerHTML = S.hist.map((h, i) =>
     `<div class="h" data-i="${i}"><span class="he">${String(h.expr).replace(/</g, "&lt;")}</span><span class="hr">= ${h.raw ? h.val : fmtVal(h.val)}</span></div>`).join("");
   $$("#sciHist .h").forEach(el => el.addEventListener("click", () => {
@@ -2901,6 +3000,22 @@ const SCI_DIG_ROWS = [
 ];
 /* 16進入力モードで桁キーになるキー（A〜F のラベルが真上にあるキー） */
 const HEX_LABELS = { ee: "A", yx: "B", sqrt: "C", todeg: "D", ln: "E", log: "F" };
+
+const SCI_KEY_DESC = {
+  drgconv:"角度単位を換算しながら切り替え", tab:"小数桁数（TAB）を設定", archyp:"逆双曲線関数（arc hyp）の前置",
+  asin:"sin⁻¹：逆正弦（比から角度）", acos:"cos⁻¹：逆余弦（比から角度）", atan:"tan⁻¹：逆正接（比から角度）",
+  cplx:"複素数モード", stat:"統計モード", dms:"度・分・秒（D°M'S）表示", ex:"eˣ：自然指数", p10:"10ˣ：10の累乗",
+  rtheta:"→rθ：直交座標から極座標へ", xyconv:"→xy：極座標から直交座標へ", cube:"x³：3乗",
+  pi:"π：円周率", xroot:"ˣ√y：x乗根", cbrt:"³√：立方根", sigmax:"σx：母標準偏差", sumx2:"Σx²：2乗の合計",
+  cd:"CD：統計データの取消", inv:"1/x：逆数", fracb:"分数の切り替え", sumx:"Σx：合計", fact:"n!：階乗",
+  ncr:"nCr：組み合わせ", npr:"nPr：順列", oct:"→OCT：8進数表示", bin:"→BIN：2進数表示",
+  dec:"→DEC：10進数表示", hex:"→HEX：16進数表示", mdf:"MDF：表示桁で丸める", rand:"RANDOM：乱数", "%":"%：パーセント"
+};
+function sciKeyDesc(k) {
+  const main = k.l;
+  const second = k.act2 ? (SCI_KEY_DESC[k.act2] || k.subR || k.sub || k.act2) : "";
+  return second ? main + "（長押し／2ndF：" + second + "）" : main;
+}
 function sciLabRow(row, gridCls, first) {
   const r = document.createElement("div");
   r.className = gridCls + " slabrow" + (first ? " first" : "");
@@ -2927,6 +3042,8 @@ function sciKeyRow(row, gridCls) {
     const b = document.createElement("button");
     b.className = "skey2" + (k.cls ? " " + k.cls : "") + (k.act2 ? " has2" : "") + (k.span ? " span" + k.span : "") + (["−", "+"].includes(k.l) ? " big" : ""); /* ＋・−は文字が小さい形なので見た目をそろえる */
     b.textContent = (S.mode === "hex" && HEX_LABELS[k.act]) ? HEX_LABELS[k.act] : k.l;
+    b.title = sciKeyDesc(k);
+    b.setAttribute("aria-label", sciKeyDesc(k));
     /* 長押しで第2機能（sin→sin⁻¹、x²→x³ など）を直接出す。2ndF を押さなくてよい */
     let timer = null, longFired = false, lastPtrAct = 0, sawDown = false;
     const press = kk => { lastPtrAct = Date.now(); sciPressKey(kk); };
@@ -2935,7 +3052,7 @@ function sciKeyRow(row, gridCls) {
       sawDown = true;
       longFired = false;
       if (k.act2) {
-        timer = setTimeout(() => { longFired = true; press({ act: k.act2 }); }, 450);
+        timer = setTimeout(() => { longFired = true; press({ act: k.act2 }); sciMsg("長押し：" + (SCI_KEY_DESC[k.act2] || k.subR || k.sub || k.act2), true); }, 450);
       }
     });
     b.addEventListener("pointerup", () => {
@@ -3871,6 +3988,11 @@ function updateNoteTax() {
   const t = noteTarget();
   const v = t ? rowVals[t.idx] : null;
   const hasRow = typeof v === "number" && isFinite(v);
+  { const ratePct = Math.round(r * 10000) / 100;
+    const stEl = $("noteTaxState");
+    if (stEl) stEl.textContent = "税表示：" + (noteTaxMode === "total" ? "総額" : "個別") + "・税率" + ratePct + "%";
+    document.querySelectorAll("#noteTax .txLab").forEach((el, i) => { el.textContent = (i === 0 ? "税込" : "税抜") + "(" + ratePct + "%)"; });
+  }
   if (noteTaxMode === "total") {
     $("noteTaxGrp").textContent = NOTE_TAX_LABELS.total;
     $("noteTaxIn").textContent = fmtTaxVal(total * (1 + r));
@@ -5745,10 +5867,28 @@ function applyTheme(id, save) {
   applyCustomColors();
   buildThemeColorList();
 }
+let themeFavs = lsGet("keisan_theme_fav_v1", []);
+if (!Array.isArray(themeFavs)) themeFavs = [];
 function buildThemeList() {
-  $("themeList").innerHTML = THEMES.map(t =>
-    `<button class="thBtn" data-tid="${t.id}"><span class="thChips"><i style="background:${t.vars.bg}"></i><i style="background:${t.vars.panel}"></i><i style="background:${t.vars.sel}"></i></span><span class="thName">${t.name}</span></button>`).join("");
-  $$("#themeList .thBtn").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.tid, true)));
+  const q = (($("themeSearch") && $("themeSearch").value) || "").trim();
+  const favOnly = !!($("themeFavOnly") && $("themeFavOnly").checked);
+  const list = THEMES.filter(t => (!q || t.name.includes(q)) && (!favOnly || themeFavs.includes(t.id)))
+    .slice().sort((a, b) => (themeFavs.includes(b.id) ? 1 : 0) - (themeFavs.includes(a.id) ? 1 : 0));
+  $("themeList").innerHTML = list.length ? list.map(t =>
+    `<button class="thBtn${t.id === themeId ? " on" : ""}" data-tid="${t.id}"><span class="thChips"><i style="background:${t.vars.bg}"></i><i style="background:${t.vars.panel}"></i><i style="background:${t.vars.sel}"></i></span><span class="thName">${t.name}</span><span class="thFav${themeFavs.includes(t.id) ? " on" : ""}" data-fav="${t.id}" title="お気に入り">${themeFavs.includes(t.id) ? "★" : "☆"}</span></button>`).join("")
+    : `<div class="themeNone">見つかりませんでした。検索文字を変えてみてください。</div>`;
+  $$("#themeList .thBtn").forEach(b => b.addEventListener("click", e => {
+    const fav = e.target.closest("[data-fav]");
+    if (fav) {
+      e.stopPropagation();
+      const id = fav.dataset.fav;
+      themeFavs = themeFavs.includes(id) ? themeFavs.filter(x => x !== id) : themeFavs.concat(id);
+      lsSet("keisan_theme_fav_v1", themeFavs);
+      buildThemeList();
+      return;
+    }
+    applyTheme(b.dataset.tid, true);
+  }));
 }
 /* テーマの色の個別設定（▼テーマの「色の個別設定」） */
 const THEME_COLOR_LABELS = [
@@ -5804,6 +5944,8 @@ $("themeColorReset").addEventListener("click", () => {
 });
 buildThemeList();
 applyTheme(themeId, false);
+if ($("themeSearch")) $("themeSearch").addEventListener("input", buildThemeList);
+if ($("themeFavOnly")) $("themeFavOnly").addEventListener("change", buildThemeList);
 /* 設定パネルは☰メニューの「設定」から開く */
 const setOverlay = $("setOverlay");
 $("menuSettings").addEventListener("click", () => {
@@ -6203,15 +6345,9 @@ function buildDisplaySection() {
   const fsRow = document.createElement("div");
   fsRow.className = "btnRow";
   const fsBtn = document.createElement("button");
-  fsBtn.className = "btn";
-  fsBtn.textContent = "全画面にする";
-  const updateFsLabel = () => { fsBtn.textContent = document.fullscreenElement ? "全画面をやめる" : "全画面にする"; };
-  document.addEventListener("fullscreenchange", updateFsLabel);
-  updateFsLabel();
-  fsBtn.addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-  });
+  fsBtn.className = "btn fsSetBtn";
+  fsBtn.textContent = fsElement() ? "全画面をやめる" : "全画面にする";
+  fsBtn.addEventListener("click", toggleFullscreen);
   fsRow.appendChild(fsBtn);
   box.appendChild(fsRow);
 }
@@ -6368,6 +6504,32 @@ renderActionRows(); /* 自分だけのボタンを表示する */
 showMode(lsGet("keisan_mode_v1", "basic"));
 noteBudgetShow(); /* 保存してあった予算があれば予算の欄に表示する（数字だけ） */
 updateBudgetDiff(); /* 保存してあった予算があれば、合計との差を出す */
+
+/* ---------- 1.40: 日付タブ・履歴の開閉 ---------- */
+$$("#dateTabs button").forEach(b => b.addEventListener("click", () => {
+  $$("#dateTabs button").forEach(x => x.classList.toggle("on", x === b));
+  $$("#pane-date .dateGroup").forEach(g => g.classList.toggle("on", g.dataset.dg === b.dataset.dg));
+}));
+function wireHistToggle(titleId, histId) {
+  const t = $(titleId), h = $(histId);
+  if (!t || !h) return;
+  t.addEventListener("click", () => {
+    const open = h.classList.toggle("expanded");
+    const hint = t.querySelector(".histHint");
+    if (hint) hint.textContent = open ? "表示を戻す ▴" : "表示を広げる ▾";
+    if (open) h.scrollTop = 0;
+  });
+}
+wireHistToggle("basicHistT", "basicHist");
+wireHistToggle("sciHistT", "sciHist");
+/* 結果表示の長押しでも履歴を広げる */
+[["basicVal", "basicHistT"], ["sciExpr", "sciHistT"]].forEach(([dispId, titleId]) => {
+  const el = $(dispId);
+  if (!el) return;
+  let timer = null;
+  el.addEventListener("pointerdown", () => { timer = setTimeout(() => { const t = $(titleId); if (t) t.click(); }, 600); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, () => { if (timer) { clearTimeout(timer); timer = null; } }));
+});
 </script>
 </body>
 </html>
