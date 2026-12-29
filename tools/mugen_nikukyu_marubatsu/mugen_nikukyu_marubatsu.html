@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>無限肉球〇× Ver.20261229.1.13</title>
+<title>無限肉球〇× Ver.20261229.1.14</title>
 <script>
 /* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
 (function(){var h=new Date().getHours();
@@ -11,13 +11,13 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
-body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);color:#5a3a3a;display:flex;flex-direction:column;align-items:center;height:100dvh;padding:40px 18px calc(90px + env(safe-area-inset-bottom))}
+body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:linear-gradient(180deg,#fff3e4,#ffe0ec 55%,#e3f2ff);color:#5a3a3a;display:flex;flex-direction:column;align-items:center;height:100dvh;padding:24px 18px calc(76px + env(safe-area-inset-bottom))}
 header{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex:0 0 auto;flex-wrap:nowrap}header button{padding:7px 9px;white-space:nowrap}
 h1{font-size:clamp(19px,5.4vw,30px);margin:2px 0;letter-spacing:0;white-space:nowrap;line-height:1.05;text-align:center}h1 .ver{display:block;margin-top:3px;font-size:10px;font-weight:700;opacity:.65;letter-spacing:.05em}
 a.snow{color:inherit;text-decoration:none;font-size:12px;opacity:.75;white-space:nowrap}
 button{font:inherit;border:0;border-radius:999px;background:#fff;color:#5a3a3a;box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;padding:8px 12px;font-weight:700;min-height:44px}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
-#msg{flex:0 0 auto;min-height:54px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.4vw,21px);line-height:1.3;font-weight:800;text-align:center;padding:2px 4px}
+#msg{flex:0 0 auto;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.4vw,21px);line-height:1.3;font-weight:800;text-align:center;padding:2px 4px}
 #score{flex:0 0 auto;font-size:14px;font-weight:700;background:rgba(255,255,255,.65);border-radius:999px;padding:4px 14px}
 #board{flex:0 1 auto;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(86vw,460px,44dvh);aspect-ratio:1;margin:auto 0;perspective:720px}
 .cell{position:relative;border-radius:22px;background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 3px rgba(255,170,190,.55),0 4px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;padding:4%;min-height:0;transition:transform .08s}
@@ -161,13 +161,81 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 #catFrame .pawL{left:64px;transform:rotate(-16deg)}#catFrame .pawR{right:64px;transform:rotate(16deg)}
 #catFrame .frameCat{position:absolute;left:-4px;bottom:-8px;transform:scaleX(-1);font-size:54px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
 @media (max-height:640px){#catFrame .frameCat{font-size:40px}#catFrame .framePaw{font-size:32px}}
+
+/* モード切替（〇×／マッチ） */
+#modeSwitch{flex:0 0 auto;display:flex;gap:0;background:rgba(255,255,255,.65);border-radius:999px;padding:3px;margin-top:5px;box-shadow:inset 0 0 0 2px rgba(255,170,190,.5)}
+#modeSwitch button{min-height:36px;padding:5px 22px;font-size:15px;box-shadow:none;background:transparent}
+#modeSwitch button.sel{background:#ff8fab;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+html[data-design] #modeSwitch{background:var(--dscore)}
+html[data-design] #modeSwitch button{background:transparent}
+html[data-design] #modeSwitch button.sel{background:var(--dsel)}
+/* マッチモード */
+#matchWrap{display:none;flex-direction:column;align-items:center;flex:0 1 auto;min-height:0;margin:auto 0;width:100%}
+body.matchmode #board{display:none}
+body.matchmode #matchWrap{display:flex}
+body.matchmode [data-diff]{display:none}
+#mhud{width:min(92vw,420px);display:flex;gap:5px}
+.mhudbox{flex:1;background:rgba(255,255,255,.82);border:2px solid rgba(246,195,215,.9);border-radius:13px;text-align:center;padding:2px 1px}
+.mhudbox .lab{font-size:10px;opacity:.75;font-weight:800}
+.mhudbox .val{font-size:18px;font-weight:900;line-height:1.1}
+html[data-design] .mhudbox{background:var(--dcell);border-color:var(--dring)}
+#mtimebarwrap{width:min(92vw,420px);height:10px;background:#fff;border:2px solid rgba(246,195,215,.9);border-radius:999px;overflow:hidden;margin:5px 0}
+#mtimebar{height:100%;width:100%;background:linear-gradient(90deg,#ff8fb8,#ffb3cd);border-radius:999px;transition:width .12s linear}
+#mtimebar.low{background:linear-gradient(90deg,#ff5252,#ff9a76)}
+#mboardwrap{position:relative}
+#mboard{position:relative;background:rgba(255,255,255,.55);border:3px solid rgba(242,167,195,.95);border-radius:20px;box-shadow:0 6px 18px rgba(190,90,130,.25),inset 0 0 0 4px rgba(255,255,255,.6);overflow:hidden}
+html[data-design] #mboard{background:var(--dcell);border-color:var(--dring)}
+.mcellbg{position:absolute;border-radius:16%;background:rgba(255,255,255,.45)}
+.mpaw{position:absolute;cursor:pointer;transition:transform .38s cubic-bezier(.34,1.3,.5,1);will-change:transform;padding:2px;left:0;top:0}
+.mpaw svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(150,70,95,.28))}
+.mpaw .minner{width:100%;height:100%;transition:transform .12s ease}
+.mpaw.held .minner{transform:scale(1.14,.76) rotateX(18deg)}
+.mpaw.sel .minner{animation:mselbounce .55s ease-in-out infinite alternate}
+.mpaw.sel::after{content:"";position:absolute;inset:1px;border:3px dashed #ff4f92;border-radius:50%;animation:mspin 2.4s linear infinite;pointer-events:none}
+@keyframes mselbounce{from{transform:scale(1.05,.94)}to{transform:scale(.96,1.1) translateY(-4%)}}
+@keyframes mspin{to{transform:rotate(360deg)}}
+.mpaw.mpop .minner{animation:mpop .34s ease-in forwards}
+@keyframes mpop{0%{transform:scale(1.15,.8)}45%{transform:scale(.92,1.22)}100%{transform:scale(1.7,1.7);opacity:0}}
+.mpaw.mshake .minner{animation:mshake .3s ease}
+@keyframes mshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7%)}75%{transform:translateX(7%)}}
+.mpaw.mland .minner{animation:mland .32s ease}
+@keyframes mland{0%{transform:scale(.94,1.08)}55%{transform:scale(1.13,.8)}100%{transform:scale(1,1)}}
+.mspark{position:absolute;pointer-events:none;font-size:16px;z-index:5;animation:mspark .6s ease-out forwards}
+@keyframes mspark{0%{transform:translate(-50%,-50%) scale(.5);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25) rotate(50deg);opacity:0}}
+#mpoptext{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:32px;font-weight:900;color:#ff4f92;text-shadow:0 2px 0 #fff,0 4px 10px rgba(255,120,170,.5);opacity:0;pointer-events:none;z-index:6;white-space:nowrap}
+#mpoptext.show{animation:mpoptext .85s ease-out}
+@keyframes mpoptext{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-55%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-95%) scale(1)}}
+#matchResult{position:fixed;inset:0;background:rgba(90,30,60,.45);display:none;align-items:center;justify-content:center;z-index:19;padding:18px}
+#matchResult.on{display:flex}
+#matchResult .mpanel{background:#fff7fa;color:#6b2d4a;border:3px solid #f2a7c3;border-radius:22px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 30px rgba(120,40,80,.35)}
+#matchResult h2{margin:0 0 10px;color:#d6336c}
+#matchResult .big{font-size:30px;font-weight:900;color:#d6336c}
+#matchResult p{font-size:14px;line-height:1.7}
+#matchResult .btn{font-size:16px;padding:10px 22px;margin-top:10px;background:#ff8fab;color:#fff}
 </style></head><body>
 <div id="catFrame" aria-hidden="true"><span class="frameCat">🐈‍⬛</span><span class="framePaw pawL">🐾</span><span class="framePaw pawR">🐾</span></div>
-<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.13</span></h1>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球〇×<span class="ver">Ver.20261229.1.14</span></h1>
 <span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
 <div id="msg">あなたの番にゃ！ 肉球を押してね</div>
 <div id="score"></div>
+<div id="modeSwitch" role="tablist" aria-label="モード切替"><button id="modeOx" class="sel">⭕ 〇×</button><button id="modeMatch">🧩 マッチ</button></div>
 <div id="board"></div>
+<div id="matchWrap" aria-label="無限肉球マッチ">
+<div id="mhud">
+<div class="mhudbox"><div class="lab">スコア</div><div class="val" id="mscore">0</div></div>
+<div class="mhudbox"><div class="lab">のこり</div><div class="val" id="mtime">60</div></div>
+<div class="mhudbox"><div class="lab">コンボ</div><div class="val" id="mcombo">-</div></div>
+<div class="mhudbox"><div class="lab">ベスト</div><div class="val" id="mbest">0</div></div>
+</div>
+<div id="mtimebarwrap"><div id="mtimebar"></div></div>
+<div id="mboardwrap"><div id="mboard"></div><div id="mpoptext"></div></div>
+</div>
+<div id="matchResult"><div class="mpanel">
+<h2>⏰ 時間切れ！</h2>
+<div class="big" id="mresultscore">0</div>
+<p id="mresultdetail"></p>
+<button class="btn" id="magain">🐾 もう一回</button>
+</div></div>
 <div id="controls">
 <button data-diff="weak">よわい</button><button data-diff="normal" class="sel">ふつう</button><button data-diff="strong">つよい</button>
 <button id="retry">🔄 もう一回</button><button id="bgm" aria-label="BGM">🎵 BGM ON</button><button id="voiceOpen">🐱 声・肉球</button><button id="helpOpen">❓ ヘルプ</button>
@@ -202,9 +270,9 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <div id="opening" role="button" aria-label="オープニング。タップでスキップ">
 <div class="opCat">🐱</div>
 <div class="opTitle">🐾 無限肉球〇×</div>
-<div class="opSub">ぷにっと押して、3つ並べにゃ！</div>
+<div class="opSub">〇×とマッチ、ぷにっと遊べるにゃ！</div>
 <div class="opPaws"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
-<div class="opVer">Ver.20261229.1.13　Snow Moon Games</div>
+<div class="opVer">Ver.20261229.1.14　Snow Moon Games</div>
 <div class="opSkip">タップでスキップ</div>
 </div>
 <div id="helpPanel" aria-label="ヘルプ">
@@ -213,6 +281,14 @@ html[data-design="himawari"]{--dbg:linear-gradient(180deg,#fffbe0,#ffef9e 55%,#f
 <section><h3>🐾 遊び方</h3>
 <p>あなたはピンク肉球の猫、相手は黒猫です。3×3のマスを押すと、肉球がぷにっと凹んで、かわいい声と一緒に自分の肉球スタンプが付きます。</p>
 <p>縦・横・斜めのどれかで、自分の肉球を3つ並べたら勝ちです。CPUの強さは「よわい／ふつう／つよい」から選べます。</p></section>
+<section><h3>🧩 マッチモード</h3>
+<p>上の「🧩 マッチ」ボタンで、同じ肉球を選んで消すパズルに切り替わります（「⭕ 〇×」で戻れます）。</p>
+<ul><li>同じ色・同じ印の肉球を2つタップすると消えます</li>
+<li>消えたら上の肉球が落ちてきて、新しい肉球が補充されます</li>
+<li>落ちた後に同じ肉球が3つ以上並ぶと連鎖で消えます</li>
+<li>素早く続けて消すとコンボ、となりの肉球同士を消すと「なかよし」ボーナス</li>
+<li>60秒でどれだけ消せるか挑戦！ベスト記録は自動で保存されます</li></ul>
+<p>ヘルプや声・肉球リストを開いている間、マッチの時間は止まります。</p></section>
 <section><h3>♾️ 消えていくルール</h3>
 <ul><li>置ける印は各3つまでです</li>
 <li>4つ目を置くと、一番古い自分の印が消えます（点滅している印が、次に消える印です）</li>
@@ -959,7 +1035,7 @@ function cpuTurn(){
 }
 function reset(){hideEventPop();board=Array(9).fill(0);pq=[];cq=[];turn="p";over=false;clawMode=false;timedOut=false;lastActionAt=Date.now();$("#idleTime").classList.remove("on");
  msg.textContent="あなたの番にゃ！ 肉球を押してね";render();}
-$("#retry").addEventListener("click",()=>{const r=changeDesign();reset();
+$("#retry").addEventListener("click",()=>{if(document.body.classList.contains("matchmode")){if(window.__matchRestart)window.__matchRestart();return;}const r=changeDesign();reset();
  msg.textContent=`🐱 ${r.breedName}／${r.design.name}　あなたの番にゃ！`;});
 document.querySelectorAll("[data-diff]").forEach(b=>b.addEventListener("click",()=>{
  diff=b.dataset.diff;document.querySelectorAll("[data-diff]").forEach(x=>x.classList.toggle("sel",x===b));reset();}));
@@ -990,7 +1066,7 @@ window.addEventListener("pointerdown",noteAction,{capture:true});
 window.addEventListener("keydown",noteAction,{capture:true});
 setInterval(()=>{
  const el=$("#idleTime");
- const myTurn=!over&&(turn==="p"||clawMode)&&!document.getElementById("opening")&&!$("#helpPanel").classList.contains("on")&&!$("#voicePanel").classList.contains("on"); /* オープニング・ヘルプ・音リスト表示中は時間切れにしない */
+ const myTurn=!over&&!document.body.classList.contains("matchmode")&&(turn==="p"||clawMode)&&!document.getElementById("opening")&&!$("#helpPanel").classList.contains("on")&&!$("#voicePanel").classList.contains("on"); /* オープニング・ヘルプ・音リスト表示中は時間切れにしない */
  if(!myTurn){lastActionAt=Date.now();if(!timedOut)el.classList.remove("on");return;}
  const sec=Math.floor((Date.now()-lastActionAt)/1000);
  if(sec>=60){ // 60秒で時間切れ（負け扱い・対局終了）
@@ -2253,4 +2329,268 @@ window.__audio={get ctx(){return AC},get master(){return master},
              pose: pose, crossing: crossing, event: eventKind };
   };
 })();
-</script></body></html>
+</script>
+<script>
+/* 無限肉球マッチ（同じ肉球を選んで消すパズル）をモードとして組み込み */
+(function(){
+"use strict";
+var COLS=6,ROWS=8,GAME_TIME=60;
+var TYPES=[
+ {name:"ピンク",mark:"♥",c1:"#ffd3e4",c2:"#ff8fb8",c3:"#e7548f"},
+ {name:"オレンジ",mark:"★",c1:"#ffe3c2",c2:"#ffab5e",c3:"#e97e26"},
+ {name:"きいろ",mark:"●",c1:"#fff6bf",c2:"#ffd94d",c3:"#e0ac12"},
+ {name:"みどり",mark:"✿",c1:"#d3f6d8",c2:"#6fd68a",c3:"#34a853"},
+ {name:"あお",mark:"◆",c1:"#cdeaff",c2:"#62b6f5",c3:"#2b7fd4"},
+ {name:"むらさき",mark:"▲",c1:"#ead9ff",c2:"#b98cf0",c3:"#8350c9"}
+];
+var $=function(id){return document.getElementById(id);};
+var mboard=$("mboard"),msgEl=$("msg"),ruleEl=$("rule");
+var ruleOx=ruleEl.innerHTML;
+var ruleMatch="同じ色・同じ印の肉球を2つタップして消そうにゃ！<br>落ちて3つ以上並ぶと連鎖。60秒でどれだけ消せるかな？";
+var cell=46,paws=[],nextId=1,selected=null,playing=false,started=false;
+var timeLeft=GAME_TIME,mScore=0,combo=0,maxCombo=0,pairs=0,lastPairAt=0;
+var best=+(localStorage.getItem("nikukyu-match-best")||0);
+var tapQueue=[],tapProcessing=false;
+$("mbest").textContent=best;
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function pawSVG(t,uid){
+ var d=TYPES[t],id="mpg"+uid;
+ var toes=[[20,40,-22],[37,25,-8],[63,25,8],[80,40,22]].map(function(a){
+  return '<g transform="rotate('+a[2]+' '+a[0]+' '+a[1]+')"><ellipse cx="'+a[0]+'" cy="'+a[1]+'" rx="9.5" ry="12.5" fill="url(#'+id+')" stroke="'+d.c3+'" stroke-opacity=".45" stroke-width="1.4"/><ellipse cx="'+(a[0]-3)+'" cy="'+(a[1]-5)+'" rx="3.4" ry="5" fill="#fff" opacity=".65"/></g>';}).join("");
+ return '<svg viewBox="0 0 100 100"><defs><radialGradient id="'+id+'" cx="38%" cy="30%" r="85%">'
+  +'<stop offset="0" stop-color="'+d.c1+'"/><stop offset=".55" stop-color="'+d.c2+'"/><stop offset="1" stop-color="'+d.c3+'"/></radialGradient></defs>'
+  +'<ellipse cx="50" cy="91" rx="29" ry="5.5" fill="rgba(150,70,95,.20)"/>'+toes
+  +'<path d="M50 40 C74 42,77 62,70 76 C64 87,36 87,30 76 C23 62,26 42,50 40 Z" fill="url(#'+id+')" stroke="'+d.c3+'" stroke-opacity=".45" stroke-width="1.6"/>'
+  +'<ellipse cx="39" cy="54" rx="11" ry="7" fill="#fff" opacity=".75" transform="rotate(-18 39 54)"/>'
+  +'<text x="50" y="74" text-anchor="middle" font-size="17" fill="#ffffff" opacity=".92" font-weight="bold">'+d.mark+'</text></svg>';
+}
+function layout(){
+ var availW=Math.min(innerWidth-36,484);
+ var fixed=24+76; /* body上下padding */
+ ["msg","score","modeSwitch","controls","rule"].forEach(function(id){var e=$(id);if(e)fixed+=e.offsetHeight;});
+ var header=document.querySelector("header");if(header)fixed+=header.offsetHeight;
+ fixed+=52; /* HUD+タイムバー */
+ var availH=innerHeight-fixed-14;
+ cell=Math.max(34,Math.floor(Math.min(availW/COLS,availH/ROWS)));
+ mboard.style.width=cell*COLS+"px";mboard.style.height=cell*ROWS+"px";
+ mboard.querySelectorAll(".mcellbg").forEach(function(e,i){
+  var c=i%COLS,r=(i/COLS)|0;
+  e.style.cssText="left:"+(c*cell+2)+"px;top:"+(r*cell+2)+"px;width:"+(cell-4)+"px;height:"+(cell-4)+"px";});
+ paws.forEach(function(p){place(p,false);});
+}
+function place(p,anim){
+ p.el.style.width=cell+"px";p.el.style.height=cell+"px";
+ if(anim===false)p.el.style.transition="none";
+ p.el.style.transform="translate("+(p.col*cell)+"px,"+(p.row*cell)+"px)";
+ if(anim===false)requestAnimationFrame(function(){p.el.style.transition="";});
+}
+function makePaw(type,col,row,fromRow){
+ var p={id:nextId++,type:type,col:col,row:row,el:document.createElement("div")};
+ p.el.className="mpaw";p.el.dataset.type=type;
+ p.el.setAttribute("role","button");p.el.setAttribute("aria-label",TYPES[type].name+"の肉球");
+ p.el.innerHTML='<div class="minner">'+pawSVG(type,p.id)+'</div>';
+ var startRow=(fromRow===undefined?row:fromRow);
+ p.el.style.width=cell+"px";p.el.style.height=cell+"px";
+ p.el.style.transition="none";
+ p.el.style.transform="translate("+(col*cell)+"px,"+(startRow*cell)+"px)";
+ mboard.appendChild(p.el);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){p.el.style.transition="";place(p);});});
+ p.el.addEventListener("pointerdown",function(e){e.preventDefault();p.el.classList.add("held");try{puni("p");}catch(err){}});
+ var release=function(){p.el.classList.remove("held");};
+ p.el.addEventListener("pointerup",function(){release();onTap(p);});
+ p.el.addEventListener("pointercancel",release);
+ p.el.addEventListener("pointerleave",release);
+ return p;
+}
+function randType(){return (Math.random()*TYPES.length)|0;}
+function newBoard(){
+ paws.forEach(function(p){p.el.remove();});paws=[];selected=null;
+ for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++)paws.push(makePaw(randType(),c,r,r-ROWS-1));
+ layout();
+}
+for(var i=0;i<COLS*ROWS;i++){var b=document.createElement("div");b.className="mcellbg";mboard.appendChild(b);}
+function msg(s){msgEl.textContent=s;}
+function popText(s){var e=$("mpoptext");e.textContent=s;e.classList.remove("show");void e.offsetWidth;e.classList.add("show");}
+function updateHUD(){
+ $("mscore").textContent=mScore;
+ $("mtime").textContent=Math.max(0,Math.ceil(timeLeft));
+ $("mcombo").textContent=combo>1?combo+"連":"-";
+ $("mbest").textContent=best;
+ var bar=$("mtimebar");bar.style.width=(Math.max(0,timeLeft)/GAME_TIME*100)+"%";
+ bar.classList.toggle("low",timeLeft<=10&&playing);
+ if(document.body.classList.contains("matchmode"))
+  $("score").textContent="🧩 マッチ　スコア "+mScore+" ／ ベスト "+best;
+}
+function startGame(){
+ try{ensureAudio();}catch(e){}
+ tapQueue=[];mScore=0;combo=0;maxCombo=0;pairs=0;timeLeft=GAME_TIME;lastPairAt=0;
+ newBoard();playing=true;started=true;
+ $("matchResult").classList.remove("on");
+ msg("同じ肉球を2つタップして消そうにゃ！");
+ updateHUD();
+}
+function endGame(){
+ playing=false;
+ if(mScore>best){best=mScore;try{localStorage.setItem("nikukyu-match-best",best);}catch(e){}}
+ $("mresultscore").textContent=mScore+" 点";
+ $("mresultdetail").textContent="消したペア "+pairs+"組 ／ 最大コンボ "+maxCombo+"連 ／ ベスト "+best+"点";
+ $("matchResult").classList.add("on");
+ msg("おつかれさまにゃ！また遊ぼうね🐾");
+ try{meow("p");}catch(e){}
+ updateHUD();
+}
+setInterval(function(){
+ if(!playing||!document.body.classList.contains("matchmode"))return;
+ if($("helpPanel").classList.contains("on")||$("voicePanel").classList.contains("on")||document.getElementById("opening"))return;
+ timeLeft-=.1;
+ if(timeLeft<=10.05&&timeLeft>9.95)msg("あと10秒にゃ！がんばって！");
+ if(timeLeft<=0){timeLeft=0;endGame();}
+ updateHUD();
+},100);
+async function onTap(p){
+ if(tapQueue.length<4)tapQueue.push(p);
+ if(tapProcessing)return;
+ tapProcessing=true;
+ while(tapQueue.length){await handleTap(tapQueue.shift());}
+ tapProcessing=false;
+}
+async function handleTap(p){
+ if(!started){startGame();await sleep(60);}
+ if(!playing)return;
+ if(paws.indexOf(p)<0)return;
+ if(!selected){
+  selected=p;p.el.classList.add("sel");
+  msg(TYPES[p.type].name+"の肉球！もう1つ同じのを探してにゃ");
+  return;
+ }
+ if(selected===p){
+  p.el.classList.remove("sel");selected=null;msg("選び直しにゃ。同じ肉球を2つタップ！");
+  return;
+ }
+ if(selected.type!==p.type){
+  selected.el.classList.remove("sel");
+  p.el.classList.add("mshake");setTimeout(function(){p.el.classList.remove("mshake");},320);
+  selected=p;p.el.classList.add("sel");
+  msg("ちがうにゃ〜。"+TYPES[p.type].name+"の相方を探して！");
+  return;
+ }
+ var a=selected,b2=p;selected=null;
+ a.el.classList.remove("sel");
+ var now=performance.now();
+ combo=(now-lastPairAt<3500)?combo+1:1;lastPairAt=now;
+ maxCombo=Math.max(maxCombo,combo);pairs++;
+ var adjacent=Math.abs(a.col-b2.col)+Math.abs(a.row-b2.row)===1;
+ var gain=100*combo+(adjacent?50:0);
+ mScore+=gain;
+ popText((adjacent?"なかよし！ ":"")+"+"+gain+(combo>1?"  "+combo+"コンボ！":""));
+ msg(combo>=3?combo+"コンボ！すごいにゃ！":adjacent?"となりの肉球、なかよしボーナスにゃ！":"消えたにゃ！その調子！");
+ try{meow("p");}catch(e){}
+ updateHUD();
+ await removePaws([a,b2]);
+ await chainCheck();
+ updateHUD();
+}
+function sparks(p){
+ for(var i=0;i<6;i++){
+  var sp=document.createElement("div");sp.className="mspark";sp.textContent=["✨","💗","⭐"][i%3];
+  sp.style.left=(p.col*cell+cell/2)+"px";sp.style.top=(p.row*cell+cell/2)+"px";
+  var ang=i/6*Math.PI*2;
+  sp.style.setProperty("--dx",Math.cos(ang)*cell*.8+"px");
+  sp.style.setProperty("--dy",Math.sin(ang)*cell*.8+"px");
+  mboard.appendChild(sp);(function(el){setTimeout(function(){el.remove();},650);})(sp);
+ }
+}
+async function removePaws(list){
+ list.forEach(function(p){p.el.classList.add("mpop");sparks(p);});
+ await sleep(270);
+ var ids={};list.forEach(function(p){ids[p.id]=1;p.el.remove();});
+ paws=paws.filter(function(p){return !ids[p.id];});
+ await applyGravity();
+}
+async function applyGravity(){
+ var landed=[];
+ for(var c=0;c<COLS;c++){
+  var col=paws.filter(function(p){return p.col===c;}).sort(function(x,y){return y.row-x.row;});
+  var target=ROWS-1;
+  for(var k=0;k<col.length;k++){
+   var p=col[k];
+   if(p.row!==target){p.row=target;place(p);landed.push(p);}
+   target--;
+  }
+  var spawn=1;
+  while(target>=0){
+   var np=makePaw(randType(),c,target,target-spawn-ROWS/2);
+   paws.push(np);landed.push(np);
+   target--;spawn++;
+  }
+ }
+ await sleep(330);
+ landed.forEach(function(p){p.el.classList.add("mland");setTimeout(function(){p.el.classList.remove("mland");},340);});
+ await sleep(70);
+}
+function findLines(){
+ var grid={};paws.forEach(function(p){grid[p.col+","+p.row]=p;});
+ var hit={};
+ function scan(dc,dr){
+  for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++){
+   var start=grid[c+","+r];if(!start)continue;
+   var prev=grid[(c-dc)+","+(r-dr)];
+   if(prev&&prev.type===start.type)continue;
+   var line=[start],cc=c+dc,rr=r+dr;
+   while(grid[cc+","+rr]&&grid[cc+","+rr].type===start.type){line.push(grid[cc+","+rr]);cc+=dc;rr+=dr;}
+   if(line.length>=3)line.forEach(function(p){hit[p.id]=p;});
+  }
+ }
+ scan(1,0);scan(0,1);
+ return Object.keys(hit).map(function(k){return hit[k];});
+}
+async function chainCheck(){
+ var chain=1;
+ while(true){
+  var lines=findLines();
+  if(!lines.length)break;
+  chain++;
+  var gain=lines.length*50*chain;
+  mScore+=gain;
+  popText(chain+"連鎖！ +"+gain);
+  msg("連鎖にゃ〜！"+lines.length+"個いっきに消えた！");
+  try{meow("p");}catch(e){}
+  updateHUD();
+  await sleep(170);
+  await removePaws(lines);
+  if(chain>8)break;
+ }
+}
+/* モード切替 */
+function setMode(match){
+ document.body.classList.toggle("matchmode",match);
+ $("modeOx").classList.toggle("sel",!match);
+ $("modeMatch").classList.toggle("sel",match);
+ ruleEl.innerHTML=match?ruleMatch:ruleOx;
+ if(match){
+  layout();
+  if(!started||!playing&&timeLeft<=0)startGame();
+  else{updateHUD();msg("マッチモードにゃ！同じ肉球を2つタップ！");}
+ }else{
+  $("matchResult").classList.remove("on");
+  try{score();}catch(e){}
+  msg("あなたの番にゃ！ 肉球を押してね");
+ }
+}
+$("modeOx").addEventListener("click",function(){setMode(false);});
+$("modeMatch").addEventListener("click",function(){setMode(true);});
+$("magain").addEventListener("click",startGame);
+window.__matchRestart=function(){
+ try{var r=changeDesign();}catch(e){}
+ startGame();
+ if(r)msg("🐱 "+r.breedName+"／"+r.design.name+"　マッチ開始にゃ！");
+};
+window.addEventListener("resize",function(){if(document.body.classList.contains("matchmode"))layout();});
+layout();newBoard();updateHUD();
+window.__match={get paws(){return paws;},get score(){return mScore;},
+ get playing(){return playing;},get combo(){return combo;},
+ get timeLeft(){return timeLeft;},startGame:startGame,setMode:setMode,
+ get cell(){return cell;}};
+})();
+</script>
+</body></html>
