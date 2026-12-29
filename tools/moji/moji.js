@@ -183,12 +183,40 @@ function recogPre(e, user){
   }
   return dc * 30 + bestStart + bestEnd;
 }
+/* 手書き認識の言語しぼり。言語のプルダウンの value → 字の t の一覧。
+   漢字は kan（日本の漢字）・chn（中国の漢字）・ext（拡張B〜J）・cjk（読み方・意味が無い字）の4つ。
+   ハングルは kor（音節）・korj（字母）の2つ。all は全部（しぼらない） */
+const DRAW_LANG_TYPES = {
+  kan: ['kan', 'chn', 'ext', 'cjk'],
+  hira: ['hira'],
+  kata: ['kata'],
+  lat: ['lat'],
+  gre: ['gre'],
+  cyr: ['cyr'],
+  kor: ['kor', 'korj'],
+  bay: ['bay'],
+  tha: ['tha'],
+  lao: ['lao'],
+  khm: ['khm'],
+  mya: ['mya'],
+  tib: ['tib'],
+  mon: ['mon'],
+  arm: ['arm'],
+  geo: ['geo'],
+  eth: ['eth'],
+  che: ['che'],
+  all: null
+};
 function recognize(userStrokes){
   if (!userStrokes.length) return [];
   const user = normalize(userStrokes);
+  /* 言語のプルダウンで選んだ言語の字だけにしぼる（はじめは漢字） */
+  const langSel = $('drawLangSel');
+  const langTypes = langSel ? DRAW_LANG_TYPES[langSel.value] : DRAW_LANG_TYPES.kan;
+  const pool = langTypes ? RECOG.filter(e => langTypes.indexOf(e.t) >= 0) : RECOG;
   /* 1段階目：安い比べ方で上位200字にしぼる */
   const pre = [];
-  for (const e of RECOG){
+  for (const e of pool){
     const cand = e.pn || (e.pn = normalize(e.p));
     const sc = recogPre(e, user);
     if (sc < 1e9) pre.push({e: e, sc: sc});
