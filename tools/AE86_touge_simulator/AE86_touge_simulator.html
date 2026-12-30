@@ -478,54 +478,113 @@ function wheel8(rotor){
 }
 const rotorMat=()=>new THREE.MeshBasicMaterial({color:0x55585c,side:THREE.DoubleSide});
 
-const AE_BODY=[[-2.13,.66,.42,.8],[-2.04,.76,.33,.89],[-1.75,.8,.29,.9],[-1.2,.815,.29,.885],[-.4,.81,.29,.86],[.4,.81,.29,.855],[.82,.812,.29,.85],[1.3,.815,.29,.825],[1.75,.8,.29,.775],[2.0,.77,.3,.73],[2.11,.7,.36,.66]];
+/* AE86 ボディ: 三面図を0.1mメッシュに重ねてなぞった座標（単位m, z=前後 h=高さ） */
+const AE_TRACE={"winF":[[0.644,0.872],[0.428,1.051],[0.204,1.217],[0.086,1.259],[-0.402,1.267],[-0.447,1.22],[-0.499,0.883]],"winR":[[-0.547,1.254],[-0.789,1.249],[-0.995,1.191],[-1.258,1.093],[-1.569,0.954],[-1.516,0.904],[-0.639,0.885]],"door":[[0.705,0.914],[0.736,0.709],[0.731,0.472],[0.692,0.287],[-0.547,0.287],[-0.586,0.419],[-0.605,0.656],[-0.573,0.788],[-0.499,0.88]]};
+/* 下半身 [z,半幅,下端,上端] */
+const AE_BODY=[[-2.08,.66,.42,.69],[-2.05,.72,.38,.76],[-2.0,.75,.35,.83],[-1.92,.765,.32,.92],[-1.78,.785,.29,.955],[-1.52,.8,.26,.915],[-1.14,.8125,.23,.895],[-.5,.805,.22,.885],[.3,.805,.22,.89],[.69,.81,.23,.938],[.98,.812,.24,.906],[1.26,.8125,.25,.868],[1.51,.805,.26,.828],[1.72,.79,.26,.792],[1.91,.765,.27,.74],[1.98,.745,.28,.705],[2.04,.72,.30,.668],[2.08,.66,.36,.645]];
+/* 屋根まわり [z,下の半幅,上の半幅,屋根高]（上へ行くほど内側に傾く） */
+const AE_CAB=[[-1.78,.71,.62,.965],[-1.52,.725,.59,1.062],[-1.23,.74,.575,1.183],[-.94,.745,.565,1.273],[-.81,.745,.565,1.298],[-.6,.745,.57,1.316],[-.34,.745,.57,1.325],[-.07,.74,.565,1.318],[.15,.735,.56,1.29],[.32,.73,.575,1.21],[.48,.72,.61,1.092],[.69,.7,.66,.942]];
+const AE_YB=.86;
+function aeCab(z){let i=0;while(i<AE_CAB.length-2&&z>AE_CAB[i+1][0])i++;const a=AE_CAB[i],b=AE_CAB[i+1],t=clamp((z-a[0])/(b[0]-a[0]),0,1);return[lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(a[3],b[3],t)]}
+function aeHalf(z){const [wb,wr,yr]=aeCab(z),e=Math.max(AE_YB+.015,yr-.04);return[[wb,AE_YB],[wr,e],[wr*.93,Math.max(e+.006,yr-.012)],[wr*.75,yr+.002],[wr*.4,yr+.008],[0,yr+.01]]}
+function aeSideX(z,h){const p=aeHalf(z);return lerp(p[0][0],p[1][0],clamp((h-p[0][1])/(p[1][1]-p[0][1]),0,1))}
+function aeTopY(x,z){const p=aeHalf(z),a=Math.abs(x);for(let i=p.length-1;i>0;i--)if(a<=p[i-1][0])return lerp(p[i][1],p[i-1][1],clamp((a-p[i][0])/(p[i-1][0]-p[i][0]),0,1));return p[0][1]}
+function aeMesh(pos,idx,m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,m)}
+function aeRoof(m){
+  const pos=[],idx=[],n=60,z0=AE_CAB[0][0],z1=AE_CAB[AE_CAB.length-1][0],R=11;
+  for(let i=0;i<=n;i++){const z=lerp(z0,z1,i/n),h=aeHalf(z),ring=h.concat(h.slice(0,-1).reverse().map(([x,y])=>[-x,y]));ring.forEach(([x,y])=>pos.push(x,y,z))}
+  for(let i=0;i<n;i++)for(let j=0;j<R-1;j++){const a=i*R+j,c=a+R;idx.push(a,a+1,c,a+1,c+1,c)}
+  return aeMesh(pos,idx,m);
+}
+/* なぞった窓の輪郭を側面に貼る */
+function aePanel(pts,s,off,m){
+  const v=pts.map(([z,h])=>new THREE.Vector2(z,h)),pos=[],idx=[],N=8;
+  for(const t of THREE.ShapeUtils.triangulateShape(v,[])){
+    const [a,b,c]=t.map(i=>v[i]),base=pos.length/3,id=(i,j)=>base+i*(N+1)-i*(i-1)/2+j;
+    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const z=a.x+(b.x-a.x)*i/N+(c.x-a.x)*j/N,h=a.y+(b.y-a.y)*i/N+(c.y-a.y)*j/N;pos.push(s*(aeSideX(z,h)+off),h,z)}
+    for(let i=0;i<N;i++)for(let j=0;j<N-i;j++){idx.push(id(i,j),id(i+1,j),id(i,j+1));if(j<N-i-1)idx.push(id(i+1,j),id(i+1,j+1),id(i,j+1))}
+  }
+  return aeMesh(pos,idx,m);
+}
+/* 前後ガラス [z,半幅] の台形を屋根面に貼る */
+function aeGlass(z0,w0,z1,w1,m){
+  const pos=[],idx=[],n=20,k=16;
+  for(let i=0;i<=n;i++){const z=lerp(z0,z1,i/n),w=lerp(w0,w1,i/n);for(let j=0;j<=k;j++){const x=(j/k*2-1)*w;pos.push(x,aeTopY(x,z)+.007,z)}}
+  for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=i*(k+1)+j,c=a+k+1;idx.push(a,a+1,c,a+1,c+1,c)}
+  return aeMesh(pos,idx,m);
+}
+const aeRing=(k,z)=>{
+  const [,w,yb,yt]=k,c=(y,g)=>Math.max(yb+.02,Math.min(y,yt-g));
+  return[[0,yb],[w*.84,yb],[w*.95,yb+.02],[w*.985,c(yb+.07,.2)],[w*.996,c(.4,.17)],[w,c(.475,.15)],[w,c(.512,.13)],[w,c(.56,.11)],[w*.996,c(.66,.09)],[w*.985,yt-.07],[w*.965,yt-.035],[w*.92,yt-.012],[w*.8,yt],[w*.5,yt+.008],[w*.25,yt+.012],[0,yt+.014]].map(([x,y],i)=>{
+    if(i>1&&x>w*.8)for(const za of[1.26,-1.14]){const d=Math.abs(z-za);if(d<.345)y=Math.max(y,Math.min(yt-.03,.295+Math.sqrt(.345*.345-d*d)))}
+    return[x,y]});
+};
+function aeText(text,w,h,col,bg){return basic(0xffffff,{map:canvasTex(256,Math.round(256*h/w),(c,cw,ch)=>{c.fillStyle=bg;c.fillRect(0,0,cw,ch);c.fillStyle=col;c.font=`bold ${ch*.75|0}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,cw/2,ch/2,cw*.94)})})}
 function makeHachiroku(){
   const car=new THREE.Group(),body=new THREE.Group(),cabin=new THREE.Group(),front=new THREE.Group(),cockpit=new THREE.Group();
   car.add(body);body.add(cabin,front,cockpit);
-  const white=new THREE.MeshPhongMaterial({color:0xf1f1ec,shininess:85}),black=new THREE.MeshPhongMaterial({color:0x101012,shininess:70});
+  const white=new THREE.MeshPhongMaterial({color:0xf2f2ed,shininess:85,specular:0x777777,side:THREE.DoubleSide}),black=new THREE.MeshPhongMaterial({color:0x101012,shininess:70,side:THREE.DoubleSide});
+  const glass=new THREE.MeshPhongMaterial({color:0x16222e,shininess:160,specular:0xbbccdd,side:THREE.DoubleSide});
+  const chrome=new THREE.MeshPhongMaterial({color:0xd8dade,shininess:120,specular:0xffffff});
   const carbon=canvasTex(64,64,c=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){const a=((x+y)>>1)%2;const g=a?c.createLinearGradient(x*8,0,x*8+8,0):c.createLinearGradient(0,y*8,0,y*8+8);g.addColorStop(0,'#101013');g.addColorStop(.5,a?'#6a6e7a':'#484b54');g.addColorStop(1,'#101013');c.fillStyle=g;c.fillRect(x*8,y*8,8,8)}});
   carbon.wrapS=carbon.wrapT=THREE.RepeatWrapping;carbon.repeat.set(5,5);
-  const panda=(x,y)=>y<.56?0x0e0e10:0xf2f2ed,paint=paintMat(),arches=[1.28,-1.2];
-  /* 室内が見えるよう、中央部の上面は開けたシェル */
-  cabin.add(loft(-2.13,.82,AE_BODY,bodyRing(.56,arches),panda,paint));
-  front.add(loft(.82,2.11,AE_BODY,bodyRing(.56,arches),panda,paint));
-  cabin.add(loft(-1.78,.84,[[-1.78,.73,.69,.9],[-1.45,.74,.62,1.08],[-1.05,.745,.585,1.27],[-.55,.745,.6,1.325],[0,.74,.6,1.3],[.22,.74,.595,1.255],[.55,.735,.65,1.07],[.84,.72,.69,.865]],cabinRing(.85),(x,y,z)=>{
-    const k=smoothKeys([[-1.78,.9],[-1.45,1.08],[-1.05,1.27],[-.55,1.325],[0,1.3],[.22,1.255],[.55,1.07],[.84,.865]].map(a=>a),z)[1];
-    if(y<.9)return 0x101012;
-    if(y>k-.012)return z>-1.0&&z<.19?0xf2f2ed:0x16222e;
-    if(y>k-.075)return 0xf2f2ed;
-    if(z>-.46&&z<-.36)return 0x101012;
-    if(z<-1.28)return 0xf2f2ed;
-    return 0x16222e;
-  },paint));
+  /* 白黒: サイドの白いピンストライプ入り。室内側の切断面は黒 */
+  const panda=(x,y,z)=>Math.abs(z-.69)<1e-3?0x0e0e10:y>.557?0xf2f2ed:y>.478&&y<.509?0xf2f2ed:0x0e0e10,paint=paintMat();
+  cabin.add(loft(-2.08,.69,AE_BODY,aeRing,panda,paint));
+  front.add(loft(.69,2.08,AE_BODY,aeRing,panda,paint));
+  cabin.add(aeRoof(white));
+  cabin.add(aeGlass(.66,.635,.18,.51,glass),aeGlass(-.98,.5,-1.67,.56,glass));
   for(const s of[1,-1]){
-    const m=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),black);m.scale.set(1.2,.6,.75);m.position.set(s*.88,.93,.62);cabin.add(m);
-    box(cabin,.09,.025,.04,black,s*.81,.91,.62);
-    box(cabin,.012,.05,1.7,black,s*.822,.555,.03);
+    cabin.add(aePanel(AE_TRACE.winF,s,.006,glass),aePanel(AE_TRACE.winR,s,.006,glass));
+    /* Bピラー */
+    cabin.add(aePanel([[-.5,1.268],[-.6,1.262],[-.66,.885],[-.515,.885]],s,.005,black));
+    /* ドアの分割線・ノブ・サイドモール */
+    const x=z=>s*(smoothKeys(AE_BODY,z)[1]+.003),d=AE_TRACE.door;
+    for(let i=0;i<d.length-1;i++){const [z0,h0]=d[i],[z1,h1]=d[i+1],dz=z1-z0,dh=h1-h0;box(cabin,.004,.006,Math.hypot(dz,dh),black,x((z0+z1)/2),(h0+h1)/2,(z0+z1)/2,-Math.atan2(dh,dz))}
+    box(cabin,.022,.035,.13,black,x(-.42),.775,-.42);
+    box(cabin,.018,.045,1.62,black,x(.06),.54,.06);
+    /* フェンダーの縁 */
+    for(const za of[1.26,-1.14]){const t=new THREE.Mesh(new THREE.TorusGeometry(.358,.017,6,32,Math.PI),black);t.rotation.y=Math.PI/2;t.position.set(s*(.806),.295,za);cabin.add(t)}
+    /* ドアミラー */
+    box(cabin,.17,.1,.09,black,s*.85,.955,.53);box(cabin,.09,.03,.05,black,s*.79,.915,.54);
+    box(cabin,.012,.07,.13,basic(0xd07a10),s*.758,.64,1.96);
   }
-  box(cabin,1.34,.035,.17,black,0,.94,-1.94,.12);
-  const tail=basic(0x6a0505);for(const s of[1,-1])box(cabin,.42,.12,.05,tail,s*.43,.71,-2.135);
-  box(cabin,.36,.16,.02,basic(0xdddddd),0,.57,-2.15);
+  /* リア */
+  box(cabin,1.42,.16,.03,black,0,.72,-2.075);
+  const tail=basic(0x6a0505);
+  for(const s of[1,-1]){box(cabin,.4,.11,.03,tail,s*.48,.72,-2.092);box(cabin,.09,.05,.01,basic(0xd9d9d9),s*.37,.72,-2.11)}
+  const plateR=new THREE.Mesh(new THREE.PlaneGeometry(.34,.14),aeText('8 6',.34,.14,'#123a22','#e8e8e0'));plateR.position.set(0,.712,-2.094);plateR.rotation.y=Math.PI;cabin.add(plateR);
+  const badge=new THREE.Mesh(new THREE.PlaneGeometry(.3,.05),aeText('TOYOTA',.3,.05,'#dddddd','#101012'));badge.position.set(0,.815,-2.012);badge.rotation.set(.5,Math.PI,0,'YXZ');cabin.add(badge);
+  box(cabin,1.54,.15,.1,black,0,.47,-2.07);box(cabin,1.55,.028,.11,chrome,0,.53,-2.07);
+  box(cabin,1.24,.035,.2,black,0,.985,-1.9,.1);for(const s of[1,-1])box(cabin,.06,.06,.1,black,s*.52,.95,-1.9);
+  const wa=box(cabin,.36,.012,.012,black,-.2,aeTopY(-.2,-1.55)+.025,-1.58);wa.rotation.y=.35;
   const steel=new THREE.MeshPhongMaterial({color:0x9a9ea6,shininess:140,specular:0xffffff,side:THREE.DoubleSide});
   const p1=cyl(cabin,.025,.025,1.6,steel,.45,.26,-1.2,12);p1.rotation.x=Math.PI/2;
-  const p2=cyl(cabin,.035,.035,.34,steel,.45,.29,-2.11,16,true);p2.rotation.x=Math.PI/2;
-  const p3=cyl(cabin,.03,.03,.02,basic(0x050505),.45,.29,-2.03,16);p3.rotation.x=Math.PI/2;
-  /* カーボンボンネット（車体の丸みに沿わせる） */
-  {const g=new THREE.PlaneGeometry(1,1,12,20),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)+.5,z=lerp(.86,1.97,v),x=(u-.5)*lerp(1.12,.98,v),k=smoothKeys(AE_BODY,z);p.setXYZ(i,x,k[3]+.027-.02*Math.pow(Math.abs(x)/.62,4),z)}
+  const p2=cyl(cabin,.035,.035,.34,steel,.45,.29,-2.06,16,true);p2.rotation.x=Math.PI/2;
+  const p3=cyl(cabin,.03,.03,.02,basic(0x050505),.45,.29,-1.99,16);p3.rotation.x=Math.PI/2;
+  /* カーボンボンネット（ライトの後ろから始まる） */
+  {const g=new THREE.PlaneGeometry(1,1,12,24),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)+.5,z=lerp(.74,1.7,v),x=(u-.5)*lerp(1.3,1.2,v),k=smoothKeys(AE_BODY,z);p.setXYZ(i,x,k[3]+.022-.012*Math.pow(Math.abs(x)/.65,4),z)}
     g.computeVertexNormals();front.add(new THREE.Mesh(g,new THREE.MeshPhongMaterial({map:carbon,shininess:110,specular:0x777777,side:THREE.DoubleSide})))}
-  box(front,.82,.09,.03,black,0,.6,2.115);
-  for(const s of[1,-1])box(front,.2,.065,.03,basic(0xd07a10),s*.53,.52,2.125);
-  /* リトラ: 箱がまっすぐせり上がり、ガラスは正面を向く */
+  /* フロントマスク */
+  box(front,.66,.055,.02,black,0,.605,2.083);
+  const em=new THREE.Mesh(new THREE.PlaneGeometry(.2,.038),aeText('TRUENO',.2,.038,'#eeeeee','#101012'));em.position.set(0,.605,2.096);front.add(em);
+  box(front,1.46,.14,.09,black,0,.47,2.07);box(front,1.47,.028,.1,chrome,0,.535,2.07);
+  for(const s of[1,-1])box(front,.23,.06,.02,basic(0xd07a10),s*.54,.475,2.117);
+  box(front,.86,.075,.03,basic(0x050506),0,.345,2.076);
+  for(let i=-4;i<=4;i++)box(front,.012,.075,.035,black,i*.095,.345,2.079);
+  box(front,1.3,.05,.14,black,0,.275,2.0);
+  /* リトラ: 回転させず、まっすぐ上下する。レンズは常に垂直 */
   const pops=[];
   for(const s of[1,-1]){
-    const h=new THREE.Group(),base=smoothKeys(AE_BODY,1.86)[3]+.022;h.position.set(s*.53,base,1.84);front.add(h);
-    box(h,.3,.022,.22,white,0,0,0);
-    box(h,.28,.13,.17,black,0,-.077,.005);
-    const lens=box(h,.23,.085,.012,new THREE.MeshBasicMaterial({color:0x555a60}),0,-.066,.096);pops.push({h,lens,base});
+    const h=new THREE.Group(),z=1.85,base=smoothKeys(AE_BODY,z)[3]+.138,slope=Math.atan((smoothKeys(AE_BODY,z-.1)[3]-smoothKeys(AE_BODY,z+.1)[3])/.2);
+    h.position.set(s*.51,base,z);front.add(h);
+    box(h,.3,.018,.22,white,0,0,0,slope);
+    box(h,.27,.115,.15,black,0,-.082,0);
+    const lens=box(h,.22,.085,.012,new THREE.MeshBasicMaterial({color:0x555a60}),0,-.08,.08);pops.push({h,lens,base});
   }
   const rotor=rotorMat(),wheels=[];
-  for(const [x,z,f] of[[.73,1.28,1],[-.73,1.28,1],[.73,-1.2,0],[-.73,-1.2,0]]){const w=wheel8(rotor);w.position.set(x,.3,z);car.add(w);wheels.push({w,f})}
+  for(const [x,z,f] of[[.69,1.26,1],[-.69,1.26,1],[.685,-1.14,0],[-.685,-1.14,0]]){const w=wheel8(rotor);w.position.set(x,.3,z);car.add(w);wheels.push({w,f})}
   buildCockpit(cockpit);
   const ud=cockpit.userData;
   car.userData={cabin,front,cockpit,pops,wheels,tail,rotor,sw:ud.sw,arms:ud.arms,lever:ud.lever,wg:ud.wg,gc:ud.gc,gt:ud.gt,setArms:ud.setArms};
@@ -944,7 +1003,7 @@ function updateCar(dt){
   const spd=Math.hypot(P.vl,P.vt);
   U.wheels.forEach(w=>{w.w.userData.spin.rotation.x+=P.vl*dt/.3;if(w.f)w.w.rotation.y=clamp(P.steer+(P.drift?Math.atan2(P.vt,Math.max(5,P.vl))*.6:0),-.6,.6)});
   popAng+=clamp((lightsOn?1:0)-popAng,-dt*3,dt*3);
-  U.pops.forEach(o=>{o.h.rotation.x=-popAng*.95;o.lens.material.color.set(popAng>.9?0xfffbe0:0x555a60)});
+  U.pops.forEach(o=>{o.h.position.y=o.base-.13*(1-popAng);o.lens.material.color.set(popAng>.9?0xfffbe0:0x555a60)});
   const night=opt.time==='night';
   spots.forEach(l=>l.intensity=popAng>.9?(night?4.2:.4):0);
   cabinLight.intensity=inCockpit&&night?.45:0;
@@ -1326,7 +1385,7 @@ const precip={};
   };
 }
 /* ワイパー */
-const wipers=[-.56,.1].map(x=>{const g=new THREE.Group();g.position.set(x,.868,.8);g.rotation.x=-.72;const arm=new THREE.Group();g.add(arm);box(arm,.46,.014,.012,basic(0x08080a),.23,0,0);box(arm,.4,.028,.008,basic(0x111114),.27,.012,0);U.cockpit.add(g);return{g,arm}});
+const wipers=[-.56,.1].map(x=>{const g=new THREE.Group();g.position.set(x,.952,.675);g.rotation.x=-.99;const arm=new THREE.Group();g.add(arm);box(arm,.46,.014,.012,basic(0x08080a),.23,0,0);box(arm,.4,.028,.008,basic(0x111114),.27,.012,0);U.cockpit.add(g);return{g,arm}});
 function updateWipers(){const on=opt.weather!=='clear';wipers.forEach(w=>{w.g.visible=on;if(on)w.arm.rotation.z=.04+(1-Math.cos(time*(opt.weather==='rain'?5.5:3)))*.75})}
 
 /* ---------- 視点 ---------- */
