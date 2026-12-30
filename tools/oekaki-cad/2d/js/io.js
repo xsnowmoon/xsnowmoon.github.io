@@ -1078,12 +1078,12 @@ window.CADIO = (() => {
     const entities = [];
     if (ext === 'sfc' || ext === 'p21' || ext === 'step' || ext === 'stp') {
       const cartPts = {};
-      const ptRegex = /#(\d+)\s*=\s*CARTESIAN_POINT\s*\([^,]*,\s*\(\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+      const ptRegex = /#(\d+)\s*=\s*CARTESIAN_POINT\s*\((?:'[^']*'|[^,]*),\s*\(\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
       let m;
       while ((m = ptRegex.exec(rawText)) !== null) {
         cartPts[m[1]] = { x: parseFloat(m[2]), y: parseFloat(m[3]) };
       }
-      const lineRegex = /LINE\s*\([^,]*,\s*#(\d+)\s*,\s*#(\d+)/g;
+      const lineRegex = /LINE\s*\((?:'[^']*'|[^,]*),\s*#(\d+)\s*,\s*#(\d+)/g;
       while ((m = lineRegex.exec(rawText)) !== null) {
         const p1 = cartPts[m[1]], p2 = cartPts[m[2]];
         if (p1 && p2) {

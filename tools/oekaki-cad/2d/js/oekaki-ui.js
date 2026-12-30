@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261230.1.40";
+  var VERSION = "Ver.20261231.1.41";
 
   function $(id) { return document.getElementById(id); }
   function toolBtn(name) { return document.querySelector('.tool-btn[data-tool="' + name + '"]'); }
@@ -75,7 +75,7 @@
 
   var TABS = [
     { key: "home", label: "ホーム", groups: [
-      { name: "ファイル", items: [B("btnNew", "新規", "📄"), B("btnOpenMulti", "開く", "📂"), B("btnSaveJson", "保存", "💾"), B("btnSaveExchangeJson", "共通JSONで保存", "💾"), B("btnOpenCommonJson", "共通JSONを開く", "📂"), B("btnPrintDialog", "印刷", "🖨")] },
+      { name: "ファイル", items: [B("btnNew", "新規", "📄"), FN(function () { if (window.__okImport141) window.__okImport141.open(); }, "インポート", "📥"), FN(function () { if (window.__okVector141) window.__okVector141.open(); }, "ベクター変換", "🪄"), B("btnOpenMulti", "開く", "📂"), B("btnSaveJson", "保存", "💾"), B("btnSaveExchangeJson", "共通JSONで保存", "💾"), B("btnOpenCommonJson", "共通JSONを開く", "📂"), B("btnPrintDialog", "印刷", "🖨")] },
       { name: "はじめの道具", items: [T("line", "線", "✏️"), T("rect", "四角", "⬜"), T("circle", "円", "⭕"), T("dim", "寸法", "📏")] },
       { name: "やり直し", items: [B("btnUndo", "元に戻す", "↩"), B("btnRedo", "やり直し", "↪"), B("btnDeleteSelectedTool", "削除", "🗑")] },
       { name: "線の分割", items: [B("btn132-split-line", "線を分割", "✂")] },
@@ -321,10 +321,10 @@
     var fold = document.createElement("button");
     fold.type = "button";
     fold.id = "okFold";
-    fold.textContent = "▲ 畳む";
+    fold.textContent = "▲ribbon";
     fold.addEventListener("click", function () {
       var folded = ribbonEl.classList.toggle("ok-hidden");
-      fold.textContent = folded ? "▼ 開く" : "▲ 畳む";
+      fold.textContent = folded ? "▼ribbon" : "▲ribbon";
     });
     tabsEl.appendChild(fold);
 

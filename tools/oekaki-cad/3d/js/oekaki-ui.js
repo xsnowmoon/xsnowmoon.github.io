@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261230.1.40";
+  var VERSION = "Ver.20261231.1.41";
 
   function $(id) { return document.getElementById(id); }
   function addBtn(name) { return document.querySelector('[data-add="' + name + '"]'); }
@@ -609,7 +609,7 @@
     var st = document.createElement("style");
     st.id = "ok3d-noscroll-css";
     st.textContent =
-      ".ok-tabs{flex-wrap:wrap!important;overflow:visible!important}" +
+      ".ok-tabs{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none}" +
       ".ok-ribbon{overflow:visible!important}" +
       ".ok-tabpanel{flex-wrap:wrap!important;max-width:100%}" +
       ".ok-tabpanel.on{display:flex!important}" +
@@ -680,10 +680,10 @@
     var fold = document.createElement("button");
     fold.type = "button";
     fold.id = "okFold";
-    fold.textContent = "▲ 畳む";
+    fold.textContent = "▲ribbon";
     fold.addEventListener("click", function () {
       var folded = ribbonEl.classList.toggle("ok-hidden");
-      fold.textContent = folded ? "▼ 開く" : "▲ 畳む";
+      fold.textContent = folded ? "▼ribbon" : "▲ribbon";
     });
     tabsEl.appendChild(fold);
 
