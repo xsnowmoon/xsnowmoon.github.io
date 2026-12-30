@@ -750,16 +750,17 @@ function load(isDemo){
   setEnv();
   marks.material.color.set(opt.weather==='snow'?0x5d6878:0x020202);marks.material.opacity=opt.weather==='snow'?.6:.78;
   if(rival){scene.remove(rival.m);rival=null}
-  const rk=opt.rival;
+  const rk=isDemo?'none':opt.rival;
   if(rk&&rk!=='none'){rival={key:rk,d:RIVALS[rk],m:makeRival(rk),s:40,e:-1.8,v:0,yaw:0,done:0};scene.add(rival.m);poseRival(0)}
-  const q=trackPos(T,40,isDemo&&rk==='none'?0:1.8);
-  Object.assign(P,{x:q.x,z:q.z,y:q.y,h:q.h,vl:0,vt:0,r:0,steer:0,rpm:1500,gear:0,boost:0,idx:q.i,s:40,e:isDemo&&rk==='none'?0:1.8,throttle:0,brake:0,skid:0,drift:0,gutter:false,gLat:0,gLon:0,feint:0,lastDir:0,lastDirT:0,shiftT:0,score:0,topSpeed:0,slip:0,done:0,demoYaw:0,demoE:1.5,roll:0,pitch:0,pitchV:0,rev:false,heat:0});
+  if(isDemo)buildPlan();
+  const q=trackPos(T,40,isDemo?PLAN.e[20]:1.8);
+  Object.assign(P,{x:q.x,z:q.z,y:q.y,h:q.h,vl:0,vt:0,r:0,steer:0,rpm:1500,gear:0,boost:0,idx:q.i,s:40,e:isDemo?PLAN.e[20]:1.8,eOff:0,throttle:0,brake:0,skid:0,drift:0,gutter:false,gLat:0,gLon:0,feint:0,lastDir:0,lastDirT:0,shiftT:0,score:0,topSpeed:0,slip:0,done:0,demoYaw:0,demoE:1.5,roll:0,pitch:0,pitchV:0,rev:false,heat:0});
   rec=[];$('result').style.display='none';
   smoke.forEach(p=>{p.life=0;p.s.visible=false});
   clearMarks();setupJumps();P.jump=null;P.als=0;camN=0;camT=4.2;camFix=null;manual=false;
   raceT=0;countdown=isDemo?0:4;state='run';
   if(isDemo)starter.visible=false;else placeStarter();
-  if(isDemo){P.v=8}
+  if(isDemo){P.v=0}
   Snd.setSong(opt.course,rk==='none'?null:rk);
   prepareMap();camInit=true;
   $('demoTag').style.display=isDemo?'block':'none';
@@ -927,36 +928,54 @@ function aiSpeed(s,g,vmax){
   for(let d=0;d<90;d+=6){const k=Math.abs(cornerAt(s+d));if(k>.004){const vc=Math.sqrt(9.81*g/k);v=Math.min(v,Math.sqrt(vc*vc+2*8*wm*d))}}
   return v;
 }
+/* 理想ライン: 曲がりが最も緩くなる走行位置と、その限界速度を事前に計算する */
+let PLAN=null;
+function buildPlan(){
+  const N=T.pts.length,LIM=ROAD_HW-1.15,e=new Float64Array(N),nx=T.pts.map(p=>Math.cos(p.h)),nz=T.pts.map(p=>-Math.sin(p.h));
+  const X=i=>T.pts[i].x+nx[i]*e[i],Z=i=>T.pts[i].z+nz[i]*e[i];
+  for(const [st,it] of[[8,500],[4,400],[2,300],[1,300]]){
+    for(let n=0;n<it;n++)for(let i=2*st;i<N-2*st;i+=st){
+      const a=i-2*st,b=i-st,c=i+st,d=i+2*st;
+      const tx=(4*(X(b)+X(c))-X(a)-X(d))/6,tz=(4*(Z(b)+Z(c))-Z(a)-Z(d))/6;
+      e[i]=clamp(e[i]+((tx-X(i))*nx[i]+(tz-Z(i))*nz[i])*1.3,-LIM,LIM);
+    }
+    if(st>1)for(let i=0;i<N;i++){const a=i-i%st,b=Math.min(N-1,a+st);if(i!==a&&i!==b)e[i]=lerp(e[a],e[b],(i-a)/st)}
+  }
+  const L=[],K=[],V=[],wm=WEATHER[opt.weather].mu;
+  for(let i=0;i<N;i++){
+    const j=Math.min(N-1,i+1);L[i]=i<N-1?Math.hypot(X(j)-X(i),Z(j)-Z(i)):T.DS;
+    const a=Math.max(0,i-2),c=Math.min(N-1,i+2);
+    const ax=X(i)-X(a),az=Z(i)-Z(a),bx=X(c)-X(i),bz=Z(c)-Z(i),la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);
+    K[i]=la&&lb?wrapA(Math.atan2(bx,bz)-Math.atan2(ax,az))/((la+lb)/2):0;
+    V[i]=Math.min(90,Math.sqrt(9.81*1.18*wm/Math.max(1e-4,Math.abs(K[i]))));
+  }
+  for(let i=N-2;i>=0;i--)V[i]=Math.min(V[i],Math.sqrt(V[i+1]**2+2*Math.max(2,8.8*wm+9.81*T.pts[i].slope)*L[i]));
+  PLAN={e,L,K,V};
+}
+function planAt(a,s){const f=clamp(s/T.DS,0,a.length-1.001),i=Math.floor(f);return lerp(a[i],a[i+1],f-i)}
+/* そのエンジンで出せる最大加速度（一番有利なギヤを選ぶ） */
+function maxAccel(v,slope){
+  const E=ENGINES[opt.engine],m=E.mass+60;let F=0;
+  GEARS.forEach((g,n)=>{const ratio=g*FINAL;let rpm=v/WR*ratio*9.55;if(n===0)rpm=Math.max(rpm,5700);if(rpm<E.limit-80)F=Math.max(F,torqueAt(E,rpm)*(1+(E.boost||0))*ratio*.9/WR)});
+  F=Math.min(F,m*9.81*WEATHER[opt.weather].mu*.72);
+  return(F-.42*v*v-140)/m-9.81*slope;
+}
 function demoDrive(dt){
-  const E=ENGINES[opt.engine];
-  const k=cornerAt(P.s+6),ahead=cornerAt(P.s+30),hair=Math.abs(k)>.02;
-  if(hair&&!P.inCorner){P.inCorner=true;P.cornerN=(P.cornerN||0)+1;P.mode=P.cornerN%2?'drift':'gutter'}
-  if(Math.abs(k)<.008)P.inCorner=false;
-  const gmode=P.inCorner&&P.mode==='gutter',dmode=P.inCorner&&P.mode==='drift';
-  const target=Math.min(aiSpeed(P.s,gmode?1.75:1.35,52),52);
-  const v=P.v||8,dv=clamp(target-v,-11*dt,(5.5-v*.05)*dt);P.v=v+dv;
-  P.throttle=dv>=-dt*1.5?1:0;if(dmode&&P.v<target+1&&Math.floor(time*1.3)%3)P.throttle=1;P.brake=dv<-dt*3?1:0;
-  let eT=0,yawT=0;
-  const sk=Math.sign(k),sa=Math.sign(ahead);
-  if(gmode){eT=sk*(ROAD_HW-1.0)}
-  else if(dmode){eT=sk*1.7;yawT=sk*.62}
-  else if(Math.abs(ahead)>.02){eT=-sa*2.2;if(P.cornerN%2===0)yawT=-sa*.22}
-  P.demoE+=clamp(eT-P.demoE,-dt*5,dt*5);
-  P.demoYaw+=clamp(yawT-P.demoYaw,-dt*1.9,dt*1.9);
-  P.s+=P.v*dt;P.e=P.demoE;P.idx=clamp(Math.round(P.s/T.DS),0,T.pts.length-1);
-  const q=trackPos(T,P.s,P.e);
-  const oh=P.h;P.x=q.x;P.z=q.z;P.h=wrapA(q.h+P.demoYaw);P.r=wrapA(P.h-oh)/dt;
-  P.vl=P.v*Math.cos(P.demoYaw);P.vt=-P.v*Math.sin(P.demoYaw);
-  P.gutter=gmode&&P.demoE*sk>ROAD_HW-1.45;
-  P.y=q.y-(P.gutter?.07:0);
-  P.drift=clamp((Math.abs(P.demoYaw)-.15)*4,0,1);P.skid=P.drift;
-  P.gLat=clamp(P.v*P.v*k,-12,12);P.gLon=dv/dt;
-  P.steer=clamp(dmode?-sk*.32:k*2.6-P.demoYaw*.3,-.5,.5);
+  const i=clamp(Math.round(P.s/T.DS),0,T.pts.length-1),slope=T.pts[i].slope;
+  const old=P.v,v=Math.max(3,Math.min(planAt(PLAN.V,P.s),old+maxAccel(old,slope)*dt)),dv=v-old;P.v=v;
+  P.throttle=dv>-dt?1:0;P.brake=dv<-dt*3?1:0;
+  P.s+=v*dt*T.DS/Math.max(.5,planAt(PLAN.L,P.s));
+  P.eOff*=Math.exp(-dt*2.5);
+  const e=clamp(planAt(PLAN.e,P.s)+P.eOff,-ROAD_HW+1.1,ROAD_HW-1.1),yaw=Math.atan((planAt(PLAN.e,P.s+3)-planAt(PLAN.e,P.s-3))/6);
+  P.demoE=P.e=e;P.demoYaw=yaw;P.idx=clamp(Math.round(P.s/T.DS),0,T.pts.length-1);
+  const q=trackPos(T,P.s,e),oh=P.h,k=planAt(PLAN.K,P.s);
+  P.x=q.x;P.y=q.y;P.z=q.z;P.h=wrapA(q.h+yaw);P.r=wrapA(P.h-oh)/dt;
+  P.vl=v;P.vt=0;P.gutter=false;P.drift=0;P.skid=P.brake&&v>22?.3:0;
+  P.gLat=clamp(v*v*k,-12,12);P.gLon=dv/dt;
+  P.steer=clamp(Math.atan(2.4*k),-.5,.5);
   engineUpdate(dt,P.throttle);
-  if(P.drift>.4)$('caption').textContent=Math.abs(k)<.02?'慣性ドリフト（振り出し）':'慣性ドリフト';
-  else if(P.gutter)$('caption').textContent='溝走り';
-  else if(Math.abs(P.demoYaw)>.1)$('caption').textContent='フェイントモーション';
-  else $('caption').textContent='';
+  $('caption').textContent=P.brake?'ブレーキング':'理想ライン';
+  if(!P.done){raceT+=dt;if(P.s>=T.len-60){P.done=1;message('デモのラップ '+fmt(raceT),4)}}
   if(P.s>T.len-50)load(true);
 }
 
@@ -1090,7 +1109,7 @@ const STEP=1/120;let last=performance.now(),acc=0;
 function step(dt){
   time+=dt;if(P.shiftT>0)P.shiftT-=dt;
   if(state==='replay'){replayStep(dt);return}
-  if(demo){if(P.jump)jumpUpdate(dt);else{demoDrive(dt);const z=jumpZone();if(z&&P.s>=z.a+10&&jumps.indexOf(z)%2===0)startJump(z)}if(rival&&state==='run')updateRival(dt);return}
+  if(demo){if(P.jump){if(!P.done)raceT+=dt;jumpUpdate(dt)}else{demoDrive(dt);const z=jumpZone();if(z&&P.s>=z.a+10)startJump(z)}if(rival&&state==='run')updateRival(dt);return}
   let inp=input();
   if(countdown>0){
     const b=Math.ceil(countdown);countdown-=dt;
@@ -1136,7 +1155,7 @@ function render(dt){
   $('spd').textContent=Math.round(kmh);$('gear').textContent=P.rev?'R':P.gear+1;$('rpm').textContent=Math.round(P.rpm/100)*100;
   $('tachA').style.display=inCockpit?'none':'block';if(!inCockpit)drawTach(P.rpm);
   $('jumpHint').style.display=!demo&&state==='run'&&jumpZone()?'block':'none';
-  $('timer').textContent=demo?'':fmt(raceT);
+  $('timer').textContent=fmt(raceT);
   $('tech').textContent=demo||state!=='run'?'':P.gutter?'溝走り！':P.drift>.3?'ドリフト！':'';
   $('gap').textContent=rival&&!demo?(rival.s>P.s?`相手が ${(rival.s-P.s).toFixed(0)}m 先行`:`${(P.s-rival.s).toFixed(0)}m リード`):'';
   msgT-=dt;if(msgT<=0)$('msg').textContent='';
@@ -1211,7 +1230,7 @@ function jumpUpdate(dt){
   P.x=v*v*J.A.x+2*u*v*J.C.x+u*u*J.B.x;P.z=v*v*J.A.z+2*u*v*J.C.z+u*u*J.B.z;
   P.y=lerp(J.A.y,J.B.y,u)+4*5*u*v;P.h=wrapA(J.h0+J.dh*u);P.s=lerp(J.s0,J.s1,u);
   P.vl=J.v;P.vt=0;P.r=0;P.drift=0;P.skid=0;P.gutter=false;P.gLat=0;P.gLon=0;
-  if(u>=1){P.jump=null;P.idx=J.i;P.v=J.v;P.demoE=0;P.demoYaw=0;P.e=0;Snd.crash(7);P.score+=J.over?1000:300;message(J.over?'飛び越えた！':'着地成功！',1.2);
+  if(u>=1){P.jump=null;P.idx=J.i;P.v=J.v;P.eOff=demo?-planAt(PLAN.e,J.s1):0;P.demoE=0;P.demoYaw=0;P.e=0;Snd.crash(7);P.score+=J.over?1000:300;message(J.over?'飛び越えた！':'着地成功！',1.2);
     for(const x of[.74,-.74]){const p=new V3(x,.05,-1.2).applyMatrix4(car.matrixWorld);for(let i=0;i<4;i++)puff(p.x,p.y,p.z,opt.time==='night')}}
 }
 
