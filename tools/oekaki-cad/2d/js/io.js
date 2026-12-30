@@ -1074,23 +1074,133 @@ window.CADIO = (() => {
     return entities;
   }
 
+  // SXF（SFC/P21）の線を読む。SFCは line_feature 等のフィーチャ形式、
+  // P21は AP202形式（LINE+VECTOR を TRIMMED_CURVE で切り取る）。
+  // mobile-import142.js の parseSxfLines と同じ方式。
   function parseCadTextFallback(rawText, ext) {
     const entities = [];
-    if (ext === 'sfc' || ext === 'p21' || ext === 'step' || ext === 'stp') {
-      const cartPts = {};
-      const ptRegex = /#(\d+)\s*=\s*CARTESIAN_POINT\s*\((?:'[^']*'|[^,]*),\s*\(\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      let m;
-      while ((m = ptRegex.exec(rawText)) !== null) {
-        cartPts[m[1]] = { x: parseFloat(m[2]), y: parseFloat(m[3]) };
+    if (!(ext === 'sfc' || ext === 'p21' || ext === 'step' || ext === 'stp')) return entities;
+    const lines = [];
+    const num = x => parseFloat(String(x).replace(/'/g, ''));
+    const arcSegs = (cx, cy, r, a0deg, a1deg) => {
+      let a0 = a0deg * Math.PI / 180, a1 = a1deg * Math.PI / 180;
+      while (a1 <= a0) a1 += Math.PI * 2;
+      const n = Math.max(4, Math.min(72, Math.ceil((a1 - a0) / (Math.PI / 36))));
+      let prev = null;
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * i / n;
+        const p = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        if (prev) lines.push([prev, p]);
+        prev = p;
       }
-      const lineRegex = /LINE\s*\((?:'[^']*'|[^,]*),\s*#(\d+)\s*,\s*#(\d+)/g;
-      while ((m = lineRegex.exec(rawText)) !== null) {
-        const p1 = cartPts[m[1]], p2 = cartPts[m[2]];
-        if (p1 && p2) {
-          entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous', x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
-        }
+    };
+    let m;
+    const reFeat = /(line|polyline|circle|arc)_feature\s*\(([^)]*)\)/gi;
+    while ((m = reFeat.exec(rawText)) !== null) {
+      const kind = m[1].toLowerCase();
+      const args = m[2].split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+      if (kind === 'line' && args.length >= 8) {
+        const p1 = [num(args[4]), num(args[5])], p2 = [num(args[6]), num(args[7])];
+        if (p1.concat(p2).every(isFinite)) lines.push([p1, p2]);
+      } else if (kind === 'circle' && args.length >= 7) {
+        arcSegs(num(args[4]), num(args[5]), num(args[6]), 0, 360);
+      } else if (kind === 'arc' && args.length >= 10) {
+        arcSegs(num(args[4]), num(args[5]), num(args[6]), num(args[8]), num(args[9]));
       }
     }
+    const rePoly = /polyline_feature\s*\((?:'[^']*'\s*,\s*){5}'\(([^)]*)\)'\s*,\s*'\(([^)]*)\)'\)/gi;
+    while ((m = rePoly.exec(rawText)) !== null) {
+      const xs = m[1].split(',').map(num), ys = m[2].split(',').map(num);
+      for (let i = 0; i + 1 < Math.min(xs.length, ys.length); i++) {
+        if ([xs[i], ys[i], xs[i + 1], ys[i + 1]].every(isFinite))
+          lines.push([[xs[i], ys[i]], [xs[i + 1], ys[i + 1]]]);
+      }
+    }
+    if (!lines.length) {
+      const ents = {};
+      const reEnt = /#(\d+)\s*=\s*([A-Z_0-9]+)\s*\(/g;
+      while ((m = reEnt.exec(rawText)) !== null) {
+        const start = reEnt.lastIndex;
+        let depth = 1, i = start, inStr = false;
+        while (i < rawText.length && depth > 0) {
+          const ch = rawText[i];
+          if (ch === "'") inStr = !inStr;
+          else if (!inStr && ch === '(') depth++;
+          else if (!inStr && ch === ')') depth--;
+          i++;
+        }
+        ents[m[1]] = { type: m[2], args: rawText.slice(start, i - 1) };
+      }
+      const splitArgs = str => {
+        const out = [];
+        let cur = '', depth = 0, inStr = false;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === "'") inStr = !inStr;
+          if (!inStr && ch === '(') depth++;
+          if (!inStr && ch === ')') depth--;
+          if (ch === ',' && depth === 0 && !inStr) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        if (cur.trim() !== '') out.push(cur.trim());
+        return out;
+      };
+      const refId = x => { const mm = /#(\d+)/.exec(x || ''); return mm ? mm[1] : null; };
+      const coordsOf = id => {
+        const e = ents[id];
+        if (!e) return null;
+        const mm = /\(\s*([+-]?[\d.]+(?:[eE][+-]?\d+)?)\s*,\s*([+-]?[\d.]+(?:[eE][+-]?\d+)?)/.exec(e.args);
+        return mm ? [parseFloat(mm[1]), parseFloat(mm[2])] : null;
+      };
+      const usedLine = {};
+      Object.keys(ents).forEach(id => {
+        const e = ents[id], a = splitArgs(e.args);
+        if (e.type === 'TRIMMED_CURVE' && a.length >= 4) {
+          const basis = ents[refId(a[1])];
+          const t1 = coordsOf(refId(a[2])), t2 = coordsOf(refId(a[3]));
+          if (basis && basis.type === 'LINE' && t1 && t2) {
+            lines.push([t1, t2]);
+            usedLine[refId(a[1])] = true;
+          } else if (basis && basis.type === 'CIRCLE' && t1 && t2) {
+            const ba = splitArgs(basis.args);
+            const place = ents[refId(ba[1])];
+            const center = place ? coordsOf(refId(splitArgs(place.args)[1])) : null;
+            const r = num(ba[2]);
+            if (center && isFinite(r)) {
+              arcSegs(center[0], center[1], r,
+                Math.atan2(t1[1] - center[1], t1[0] - center[0]) * 180 / Math.PI,
+                Math.atan2(t2[1] - center[1], t2[0] - center[0]) * 180 / Math.PI);
+            }
+          }
+        } else if (e.type === 'POLYLINE' && a.length >= 2) {
+          const ids = (a[1].match(/#(\d+)/g) || []).map(x => x.slice(1));
+          for (let i = 0; i + 1 < ids.length; i++) {
+            const q1 = coordsOf(ids[i]), q2 = coordsOf(ids[i + 1]);
+            if (q1 && q2) lines.push([q1, q2]);
+          }
+        }
+      });
+      Object.keys(ents).forEach(id => {
+        const e = ents[id];
+        if (e.type !== 'LINE' || usedLine[id]) return;
+        const a = splitArgs(e.args);
+        const pnt = coordsOf(refId(a[1]));
+        const vec = ents[refId(a[2])];
+        if (!pnt || !vec || vec.type !== 'VECTOR') return;
+        const va = splitArgs(vec.args);
+        const dir = coordsOf(refId(va[1])), mag = num(va[2]);
+        if (!dir || !isFinite(mag)) return;
+        const dl = Math.hypot(dir[0], dir[1]);
+        if (!dl) return;
+        const ex = (mag === 1 && Math.abs(dl - 1) > 1e-6) ? dir[0] : dir[0] / dl * mag;
+        const ey = (mag === 1 && Math.abs(dl - 1) > 1e-6) ? dir[1] : dir[1] / dl * mag;
+        lines.push([pnt, [pnt[0] + ex, pnt[1] + ey]]);
+      });
+    }
+    lines.forEach(l => {
+      entities.push({ id: window.uid(), type: 'line', layerId: '0', lineType: 'continuous',
+        x1: l[0][0], y1: l[0][1], x2: l[1][0], y2: l[1][1] });
+    });
     return entities;
   }
 
