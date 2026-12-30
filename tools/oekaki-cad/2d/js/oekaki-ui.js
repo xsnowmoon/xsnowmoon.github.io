@@ -8,7 +8,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  var VERSION = "Ver.20261229.1.27";
+  var VERSION = "Ver.20261230.1.39";
 
   function $(id) { return document.getElementById(id); }
   function toolBtn(name) { return document.querySelector('.tool-btn[data-tool="' + name + '"]'); }
@@ -75,15 +75,16 @@
 
   var TABS = [
     { key: "home", label: "ホーム", groups: [
-      { name: "ファイル", items: [B("btnNew", "新規", "📄"), B("btnOpenMulti", "開く", "📂"), B("btnSaveJson", "保存", "💾"), B("btnPrintDialog", "印刷", "🖨")] },
+      { name: "ファイル", items: [B("btnNew", "新規", "📄"), B("btnOpenMulti", "開く", "📂"), B("btnSaveJson", "保存", "💾"), B("btnSaveExchangeJson", "共通JSONで保存", "💾"), B("btnOpenCommonJson", "共通JSONを開く", "📂"), B("btnPrintDialog", "印刷", "🖨")] },
       { name: "はじめの道具", items: [T("line", "線", "✏️"), T("rect", "四角", "⬜"), T("circle", "円", "⭕"), T("dim", "寸法", "📏")] },
       { name: "やり直し", items: [B("btnUndo", "元に戻す", "↩"), B("btnRedo", "やり直し", "↪"), B("btnDeleteSelectedTool", "削除", "🗑")] },
+      { name: "線の分割", items: [B("btn132-split-line", "線を分割", "✂")] },
       { name: "開いた図面", items: [B("btnRecentFiles", "最近のファイル", "🕘"), B("btnCompare", "図面比較", "🔍")] }
     ] },
     { key: "view", label: "表示", groups: [
       { name: "見る", items: [B("btnZoomExtents", "全体表示", "🔍"), B("btnResetOrigin", "原点へ", "🏠"), PB("btnFullscreen", "全画面", "⛶")] },
       { name: "画面の動き", items: [T("pan", "パン", "✋")] },
-      { name: "マス目と吸着", items: [B("togGrid", "グリッド", "▦"), B("togSnapGrid", "グリッドスナップ", "🧲"), B("snapEndpoint", "端点", "□"), B("snapMidpoint", "中点", "△"), B("snapCenter", "中心", "○"), B("snapIntersection", "交点", "✕"), B("togOrthoBtn", "直角モード", "⊥"), B("togJwMode", "Jw操作", "⏱")] },
+      { name: "マス目と吸着", items: [B("togGrid", "グリッド", "▦"), B("togSnapGrid", "グリッドスナップ", "🧲"), B("snapEndpoint", "端点", "□"), B("snapMidpoint", "中点", "△"), B("snapCenter", "中心", "○"), B("snapIntersection", "交点", "✕"), B("togOrthoBtn", "直角モード", "⊥"), B("togJwMode", "クロック操作", "⏱")] },
       { name: "レイヤー", items: [PB("btnAddLayer", "レイヤー追加", "➕")] },
       { name: "シート", items: [FN(flashSel("#sheetTabs"), "シート切替", "🗂"), FN(function () {
         var bar = $("sheetTabs");
@@ -149,8 +150,13 @@
     ] },
     { key: "export", label: "書き出し", groups: [
       { name: "印刷", items: [PB("btnPrintDialog", "印刷 / PDF", "🖨"), B("btnExportPng", "PNG", "🖼")] },
-      { name: "ファイルで出す", items: [FN(function () { var b = $("btnExportDxf"); if (b) b.click(); }, "DXF", "DXF"), FN(function () { var b = $("btnExportSvg"); if (b) b.click(); }, "SVG", "SVG")] },
-      { name: "3Dとやり取り", items: [B("btnSendTo3d", "3Dへ送る", "🚀"), B("btnSaveSeleneExchange", "3Dへ書出", "🔁"), B("btnSaveExchangeJson", "共通JSON保存", "💾")] }
+      { name: "ファイルで出す", items: [FN(function () { var b = $("btnExportDxf"); if (b) b.click(); }, "DXF", "DXF"), FN(function () { var b = $("btnExportSvg"); if (b) b.click(); }, "SVG", "SVG"),
+        FN(function () {
+          if (!window.__okHtmlExport || !window.CADIO) return;
+          var svg = window.CADIO.exportSvg(true);
+          window.__okHtmlExport.download2d("造形職人 2Dビューワー", svg, "zokei-2d-viewer.html");
+        }, "HTML（平面ビューワー）", "🌐")] },
+      { name: "3Dとやり取り", items: [B("btnSendTo3d", "3Dへ送る", "🚀"), B("btnSaveSeleneExchange", "3Dへ書出", "🔁"), PB("btnSaveExchangeJson", "共通JSONで保存", "💾"), PB("btnOpenCommonJson", "共通JSONを開く", "📂")] }
     ] },
     { key: "learn", label: "学習", groups: [
       { name: "自動デモ", items: [B("btnNx2Demo", "学習デモ", "🎬"), FN(panelClick("btnNx2Demo", "nx2-demo-panel", "nx2-demo-takeover"), "ここから自分で作る", "✋")] },
@@ -174,7 +180,7 @@
         FN(function () { var b = $("btnHelpDialog"); if (b) b.click(); }, "操作ガイド", "📖"),
         PB("btnSelfCheck", "自己診断", "🩺"), LK("../oekaki-cad-manual-shokyu.html", "マニュアル初級編", "📖"),
         LK("../oekaki-cad-manual-ouyou.html", "マニュアル応用編", "📚"),
-        FN(function () { window.alert("造形職人 お絵かきCAD 2D\nSnow Moon " + VERSION + "\n2Dも3Dも、これひとつ。"); }, "バージョン情報", "ℹ️"),
+        FN(function () { window.alert("🎨造形職人　2D CAD\nSnow Moon " + VERSION + "\n2Dも3Dも3D B-Repも、これひとつ。"); }, "バージョン情報", "ℹ️"),
         LK("https://xsnowmoon.github.io/", "ホームページ", "🏠")
       ] }
     ] }
@@ -287,13 +293,13 @@
     header.id = "okHeader";
     header.innerHTML =
       '<div class="ok-titlebar">' +
-        '<div class="ok-logo">🎨造形職人 お絵かきCAD　SELENE <span class="ok-dim ok-on2d">2D CAD</span> / <a class="ok-dim" href="../3d/oekaki-3d.html" title="お絵かきCAD 3Dへ">3D CAD</a></div>' +
+        '<div class="ok-logo">🎨造形職人　<span class="ok-dim ok-on2d">2D CAD</span> / <a class="ok-dim" href="../3d/oekaki-3d.html" title="3D CADへ">3D CAD</a> / <a class="ok-dim" href="../brep/oekaki-brep.html" title="3D B-Rep CADへ">3D B-Rep CAD</a></div>' +
         '<div class="ok-qat">' +
           '<button type="button" data-qat="btnNew" title="新規">📄</button>' +
           '<button type="button" data-qat="btnOpenMulti" title="開く">📂</button>' +
-          '<button type="button" data-qat="btnSaveJson" title="保存">💾</button>' +
-          '<button type="button" data-qat="btnUndo" title="元に戻す"><span class="ok-flipy">↩</span></button>' +
-          '<button type="button" data-qat="btnRedo" title="やり直し"><span class="ok-flipy">↪</span></button>' +
+          '<button type="button" data-qat="btnSaveJson" title="保存 (Ctrl+S)">💾</button>' +
+          '<button type="button" data-qat="btnUndo" title="元に戻す (Ctrl+Z)"><span class="ok-flipy">↩</span></button>' +
+          '<button type="button" data-qat="btnRedo" title="やり直し (Ctrl+Y / Ctrl+Shift+Z)"><span class="ok-flipy">↪</span></button>' +
         '</div>' +
         '<div class="ok-credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> ' + VERSION + '</div>' +
       '</div>' +
@@ -333,7 +339,12 @@
     var expTab = null;
     TABS.forEach(function (t) { if (t.key === "export") expTab = t; });
     if (expTab) {
-      expTab.groups[1].items = [B("btnExportDxf", "DXF", "DXF"), B("btnExportSvg", "SVG", "SVG")];
+      expTab.groups[1].items = [B("btnExportDxf", "DXF", "DXF"), B("btnExportSvg", "SVG", "SVG"),
+        FN(function () {
+          if (!window.__okHtmlExport || !window.CADIO) return;
+          var svg = window.CADIO.exportSvg(true);
+          window.__okHtmlExport.download2d("造形職人 2Dビューワー", svg, "zokei-2d-viewer.html");
+        }, "HTML（平面ビューワー）", "🌐")];
       expTab.groups[1].items.forEach(function (it) { it.fmt = true; });
     }
 

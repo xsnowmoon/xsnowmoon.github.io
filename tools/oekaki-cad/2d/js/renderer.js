@@ -25,6 +25,26 @@ window.CADRenderer = (() => {
     return isSelected ? basePx + 1.1 : basePx;
   }
 
+  /* ライト表示では白・薄い色の線を濃い色に置き換えて見えるようにする */
+  function themeColor(c) {
+    try {
+      if (!window.__okTheme || window.__okTheme.get().mode !== 'light') return c;
+    } catch (e) { return c; }
+    if (!c || typeof c !== 'string') return c;
+    var m = c.match(/^#([0-9a-fA-F]{6})$/);
+    if (!m) return c;
+    var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (lum > 200) return '#1f2937';
+    if (lum > 165) return '#475569';
+    return c;
+  }
+  function gridColor(major) {
+    var light = false;
+    try { light = window.__okTheme && window.__okTheme.get().mode === 'light'; } catch (e) {}
+    return light ? (major ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.07)')
+                 : (major ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)');
+  }
   function drawGrid(ctx, width, height, toScreen, toWorld) {
     let step = g().getDynamicGridStep();
     // 2.31: 都市計画スケール (scale 0.001 級) では固定間隔のままだと線が
@@ -46,7 +66,7 @@ window.CADRenderer = (() => {
     for (let x = startX; x <= endX; x += step) {
       const sx = toScreen(x, 0).x;
       const isMajor = Math.abs(Math.round(x / step) % 5) === 0;
-      ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)';
+      ctx.strokeStyle = gridColor(isMajor);
       ctx.beginPath();
       ctx.moveTo(sx, 0);
       ctx.lineTo(sx, height);
@@ -55,7 +75,7 @@ window.CADRenderer = (() => {
     for (let y = startY; y <= endY; y += step) {
       const sy = toScreen(0, y).y;
       const isMajor = Math.abs(Math.round(y / step) % 5) === 0;
-      ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)';
+      ctx.strokeStyle = gridColor(isMajor);
       ctx.beginPath();
       ctx.moveTo(0, sy);
       ctx.lineTo(width, sy);
@@ -688,7 +708,7 @@ window.CADRenderer = (() => {
         if (se.type === 'viewport') continue;
         const sl = s().layers.find(l => l.id === se.layerId) || s().layers[0];
         if (!sl || !sl.visible || sl.frozen) continue;
-        drawEntityCustom(ctx, se, se.color || sl.color, false, sl, toScreen, s().view.scale * sc);
+        drawEntityCustom(ctx, se, themeColor(se.color || sl.color), false, sl, toScreen, s().view.scale * sc);
       }
     }
     ctx.restore();
@@ -719,7 +739,7 @@ window.CADRenderer = (() => {
       if (!layer || !layer.visible || layer.frozen) continue;
       const isSelected = s().selectedIds.has(ent.id);
       if (ent.type === 'viewport') { drawViewport(ctx, ent, isSelected); continue; }
-      drawEntityCustom(ctx, ent, isSelected ? '#3b82f6' : (ent.color || layer.color), isSelected, layer, g().worldToScreen, s().view.scale);
+      drawEntityCustom(ctx, ent, isSelected ? '#3b82f6' : themeColor(ent.color || layer.color), isSelected, layer, g().worldToScreen, s().view.scale);
     }
 
     drawToolPreview(ctx);

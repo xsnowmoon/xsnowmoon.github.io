@@ -1094,7 +1094,7 @@ window.CADIO = (() => {
     return entities;
   }
 
-  // ===== JWW（Jw_cad）バイナリ取り込み =====
+  // ===== JWW（他CAD）バイナリ取り込み =====
   // 形式: "JwwData." + DWORD バージョン (600/700) + ヘッダ + クラス参照付き図形リスト。
   // 線・円弧・円・楕円・文字・点・寸法線・ソリッドを取り込む（ブロック参照はスキップ）。
   function parseJwwBuffer(buffer) {
@@ -1185,7 +1185,7 @@ window.CADIO = (() => {
       const text = readCString();
       return { x, y, height: h2 || h1 || 3.5, text, penStyle: tb.penStyle };
     };
-    // Jw_cad の補助線（線種9）は印刷されない作図用ジオメトリ。
+    // 他CAD の補助線（線種9）は印刷されない作図用ジオメトリ。
     // そのまま取り込むと画面全体が格子に見えるため、非表示レイヤーへ分ける。
     let auxLayerId = null;
     const layerFor = penStyle => {
@@ -2200,6 +2200,12 @@ window.CADIO = (() => {
         }
         if (ext === 'json') {
           const parsed = JSON.parse(text);
+          if (parsed && parsed.format === 'oekaki-cad-common') {
+            // 2D・3D・3D B-Rep共通JSON
+            if (window.__commonJson2d) window.__commonJson2d.importData(parsed);
+            onDone(file.name, window.CADState.entities.length, '共通JSONとして開きました');
+            return;
+          }
           if (parsed && parsed.format === EXCHANGE_FORMAT) {
             // 共通交換JSON：自前形式と判別し、現在の図面へ「追加」として取り込む
             const res = parseExchangeJson(parsed);
@@ -2269,7 +2275,7 @@ window.CADIO = (() => {
           const loadStacks = window.__histStacks ? window.__histStacks() : null;
           if (loadStacks) {
             loadStacks.hist.push(prevFull);
-            if (loadStacks.hist.length > 80) loadStacks.hist.shift();
+            if (loadStacks.hist.length > 120) loadStacks.hist.shift();
             loadStacks.redo.length = 0;
           }
           if (window.__persistAutosave) window.__persistAutosave();
@@ -2286,7 +2292,7 @@ window.CADIO = (() => {
         } else {
           imported = parseCadTextFallback(text, ext);
           if (imported.length === 0) {
-            note = `※.${ext.toUpperCase()} 独自バイナリ形式は直接解析できる要素が0件でした（Jw_cad / AutoCAD等でDXF保存して読み込むと100%再現できます）`;
+            note = `※.${ext.toUpperCase()} 独自バイナリ形式は直接解析できる要素が0件でした（他CADでDXF保存して読み込むと100%再現できます）`;
           }
         }
         if (imported.length > 0) {
@@ -2307,7 +2313,7 @@ window.CADIO = (() => {
     canvas.toBlob(blob => { if (blob) downloadBlob(blob, 'selene_2d_export.png'); });
   }
 
-  function exportSvg() {
+  function exportSvg(buildOnly) {
     const s = window.CADState;
     const b = window.CADGeom.getDrawingBounds(s.entities);
     const pad = 20;
@@ -2449,6 +2455,7 @@ window.CADIO = (() => {
       }
     });
     svg += '</svg>';
+    if (buildOnly) return svg;
     downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'selene_2d_export.svg');
   }
 

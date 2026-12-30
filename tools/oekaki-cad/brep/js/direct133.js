@@ -1629,7 +1629,7 @@
         });
       var f2 = cloneItem("STL", "animexport133-btn", "アニメーションHTML",
         "部品の動き（再生・繰り返し付き）を単体HTMLで書き出す", function () {
-          if (window.__okAnimator) window.__okAnimator.exportHtml();
+          if (window.__okAnimator) window.__okAnimator.toggle();
         });
       if ((a && b && c && d2 && e2 && f2) || tries > 30) clearInterval(iv);
     }, 600);

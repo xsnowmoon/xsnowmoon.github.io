@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>skpファイル変換</title>
+<title>skpファイル変換</title><link rel="icon" type="image/webp" href="snow-moon-logo.webp">
 <style>
 :root{color-scheme:light dark}
 body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;line-height:1.6}
@@ -16,7 +16,7 @@ button:disabled{opacity:.4}
 small{opacity:.75}
 [hidden]{display:none!important}
 </style></head><body>
-<h1>SKP変換ツール</h1>
+<h1>SKP変換ツール</h1><button id="fsBtn" type="button" style="width:auto;padding:6px 16px">⛶ 全画面</button>
 <label id="drop">ここに .skp ファイルをドラッグ、または選んでください<input type="file" id="file" accept=".skp"></label>
 <p id="msg" role="status"></p>
 <div id="panel" hidden>
@@ -119,7 +119,7 @@ cv.onpointerdown=e=>{last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId
 cv.onpointermove=e=>{if(!last)return;yaw+=(e.clientX-last[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-last[1])*.01));last=[e.clientX,e.clientY];draw()};
 cv.onpointerup=cv.onpointercancel=()=>last=null;
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom*=e.deltaY<0?1.1:.9;draw()},{passive:false});
-</script></body></html>
+</script><script>(function(){var b=document.getElementById('fsBtn');function upd(){b.textContent=document.fullscreenElement||document.webkitFullscreenElement?'⛶ 全画面を終了':'⛶ 全画面';}b.addEventListener('click',function(){try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}else{var el=document.documentElement;var r=el.requestFullscreen||el.webkitRequestFullscreen;if(!r){alert('このブラウザは全画面表示に対応していません');return;}var p=r.call(el);if(p&&p.catch)p.catch(function(){alert('全画面表示にできませんでした');});}}catch(e){alert('全画面表示にできませんでした');}});document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd);window.addEventListener('resize',upd);})();</script></body></html>
 
 <!--
 == openskp ==

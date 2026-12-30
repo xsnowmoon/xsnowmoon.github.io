@@ -36,8 +36,12 @@
         var base = window.__stripSheetForSave ? window.__stripSheetForSave(sh) : sh;
         return sh.id === s.activeSheetId ? Object.assign({}, base, { entities: [] }) : base;
       });
-      var snap = JSON.stringify({ layers: s.layers, entities: s.entities, blocks: s.blocks || {}, settings: s.settings, sheets: snapSheets, activeSheetId: s.activeSheetId });
-      if (snap.length <= 4000000) localStorage.setItem("selene_2d_complete_v2", snap);
+      var data = { layers: s.layers, entities: s.entities, blocks: s.blocks || {}, settings: s.settings, sheets: snapSheets, activeSheetId: s.activeSheetId };
+      if (window.__writeAutosave2d) window.__writeAutosave2d(data);
+      else {
+        var snap = JSON.stringify(data);
+        if (snap.length <= 4000000) localStorage.setItem("selene_2d_complete_v2", snap);
+      }
     } catch (_) {}
   }
   function activeSheet() {

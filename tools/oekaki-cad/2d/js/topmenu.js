@@ -3,7 +3,7 @@
    ・上部バー：同じ仲間のボタンを親ボタンに畳む（ドロップダウン）
    ・左ツールバー：作図・編集などの道具を親ボタンに畳む
      （フライウィンドウが右へ開く。今の道具は親のアイコンになる）
-   ・Jw操作の解説文：Jw操作が ON のときだけ画面の一番下に出す
+   ・クロック操作の解説文：クロック操作が ON のときだけ画面の一番下に出す
    中のボタンは元の要素をそのまま移動するだけなので、
    既存のクリック処理・状態表示は一切変わらない。
    ============================================================ */
@@ -45,7 +45,7 @@
 
   /* ---------- 上部バーのドロップダウン ---------- */
   var TOP_GROUPS = [
-    { label: "ファイル", items: ["btnNew", "btnOpenMulti", "btnSaveJson", "btnSaveExchangeJson"] },
+    { label: "ファイル", items: ["btnNew", "btnOpenMulti", "btnSaveJson", "btnSaveExchangeJson", "btnOpenCommonJson"] },
     { label: "書き出し", items: ["btnPrintDialog", "btnExportDxf", "btnExportSvg", "btnExportPng"] },
     { label: "道具", items: ["btnImageTrace", "btnSample", "btnLibrary"] },
     { label: "表示", items: ["btnZoomExtents", "btnResetOrigin"] }
@@ -149,7 +149,7 @@
     bar.querySelectorAll(".tool-sep").forEach(function (sep) { sep.style.display = "none"; });
   }
 
-  /* ---------- Jw操作の解説文：廃止（ちらつくため） ---------- */
+  /* ---------- クロック操作の解説文：廃止（ちらつくため） ---------- */
   function initJwHelp() {
     var hud = document.querySelector(".hud-help");
     if (hud) hud.style.display = "none";

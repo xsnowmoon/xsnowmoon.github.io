@@ -31642,6 +31642,7 @@ var PARAM_LABELS = { textStr: "\u6587\u5B57\u5217", textSize: "\u6587\u5B57\u306
 var container = document.getElementById("viewport-container");
 var scene = new Scene();
 scene.background = new Color("#0f1218");
+(function(){function applyBg131(){try{var t=JSON.parse(localStorage.getItem("oekaki-theme-v1")||"null");var grid=(t&&t.colors&&t.colors.grid)||(t&&t.mode==="light"?"#ffffff":null);scene.background=new Color(grid||"#0f1218");}catch(e){}}applyBg131();window.addEventListener("ok-theme-change",applyBg131);})();
 var renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(container.clientWidth, container.clientHeight);
@@ -31673,7 +31674,7 @@ orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
 orbit.screenSpacePanning = true;
 orbit.maxDistance = 50000;
-orbit.zoomToCursor = true; /* ホイール／中ドラッグはカーソルの先を中心にズーム（Ver.20261205.2.46） */
+orbit.zoomToCursor = true; /* ホイール回転はカーソルの先を中心にズーム。回転は左/Alt+左ドラッグ（ホイール押し込みでも可） */
 var transformControls = new TransformControls(activeCamera, renderer.domElement);
 transformControls.setSize(0.85);
 var transformHelper = transformControls.getHelper();
@@ -31716,6 +31717,8 @@ var rimLight = new DirectionalLight(6333946, 0.55);
 rimLight.position.set(-100, 60, -90);
 scene.add(rimLight);
 var gridMajor = new GridHelper(300, 30, 3884120, 2304052);
+gridMajor.material.transparent = true;
+gridMajor.material.opacity = 0.25;
 gridMajor.position.y = -0.01;
 scene.add(gridMajor);
 var groundPlane = new Mesh(
@@ -39137,6 +39140,8 @@ document.getElementById("section-ct-btn").addEventListener("click", () => {
   nxSectionCT.raf = requestAnimationFrame(nxSectionCTStep);
 });
 document.getElementById("btn-close-section").addEventListener("click", () => nxSectionCTStop());
+const ctHtmlBtn = document.getElementById("section-ct-html-btn");
+if (ctHtmlBtn) ctHtmlBtn.addEventListener("click", () => ctExportAnimHtml());
 
 /* ----- 補助線（ガイド線） Ver.20261203.2.17 で追加 ----- */
 var nxGuides = { group: new Group(), armed: false };
@@ -42414,17 +42419,46 @@ fileInput.addEventListener("change", (e) => {
       } else if (ext === "dxf") {
         /* 3DFACE を含む DXF は立体として読み込む（2.44）。無ければ従来のスケッチ点読み込みに進む。 */
         if (!nxImportDxfText(ev.target.result, file.name)) {
+        if (!(window.__i128 && window.__i128.importDxfText &&
+              window.__i128.importDxfText(ev.target.result))) {
+        /* ENTITIES セクションの図形だけを読む（ヘッダの範囲値等は拾わない） */
         const lines = ev.target.result.split(/\r?\n/);
+        const pairs = [];
+        for (let i = 0; i + 1 < lines.length; i += 2)
+          pairs.push([lines[i].trim(), lines[i + 1].trim()]);
+        const hasEnt = pairs.some((pr, j) => pr[0] === "0" && pr[1] === "SECTION" &&
+          pairs[j + 1] && pairs[j + 1][0] === "2" && pairs[j + 1][1] === "ENTITIES");
+        let section = hasEnt ? null : "ENTITIES", pending = false, curType = null;
         const pts = [];
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i].trim() === "10" && lines[i + 2]?.trim() === "20") {
-            pts.push({ x: parseFloat(lines[i + 1]), y: parseFloat(lines[i + 3]) });
+        for (const [code, val] of pairs) {
+          if (code === "0") {
+            if (val === "SECTION") pending = true;
+            else if (val === "ENDSEC") { section = null; curType = null; }
+            else curType = section === "ENTITIES" ? val : null;
+          } else if (pending && code === "2") { section = val; pending = false; }
+          else if (curType && (code === "10" || code === "11")) {
+            pts.push({ x: parseFloat(val), y: NaN, _code: code });
+          } else if (curType && (code === "20" || code === "21") && pts.length) {
+            const last = pts[pts.length - 1];
+            if (Number.isNaN(last.y)) last.y = parseFloat(val);
           }
         }
-        if (pts.length >= 3) {
-          sketchPoints = pts;
+        const clean = pts.filter((pt) => isFinite(pt.x) && isFinite(pt.y));
+        if (clean.length >= 2) {
+          const xs = clean.map((pt) => pt.x), ys = clean.map((pt) => pt.y);
+          const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+          const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+          sketchPoints = clean.map((pt) => ({ x: pt.x - cx, y: pt.y - cy }));
+          sketchRange = Math.max(50,
+            Math.max(Math.max(...xs) - Math.min(...xs),
+                     Math.max(...ys) - Math.min(...ys)) / 2 * 1.15);
           switchLeftTab("sketch");
-          showToast(`DXF\u306E\u9802\u70B9 ${pts.length} \u4EF6\u3092\u30B9\u30B1\u30C3\u30C1\u30B9\u30BF\u30B8\u30AA\u306B\u30A4\u30F3\u30DD\u30FC\u30C8\u3057\u307E\u3057\u305F`);
+          drawSketchCanvas();
+          showToast("DXFの頂点 " + clean.length +
+            " 件をスケッチに取り込みました（中心を原点へ寄せて全体表示）");
+        } else {
+          showToast("DXFから図形を読み取れませんでした", true);
+        }
         }
         }
       } else if (ext === "step" || ext === "stp") {
@@ -42443,7 +42477,9 @@ fileInput.addEventListener("change", (e) => {
         nxImportSvgText(ev.target.result, file.name);
       } else if (ext === "json") {
         const parsed = JSON.parse(ev.target.result);
-        if (parsed && parsed.format === "selene-exchange") {
+        if (parsed && parsed.format === "oekaki-cad-common") {
+          if (window.__commonJson3d) window.__commonJson3d.importData(parsed);
+        } else if (parsed && parsed.format === "selene-exchange") {
           nxImportSeleneExchange(parsed, file.name);
         } else if (parsed && parsed.format === "snowmoon-cad-exchange") {
           nxImportExchangeJson(parsed, file.name);
@@ -47365,6 +47401,109 @@ function femPlayAnim() {
   };
   femState.animRaf = requestAnimationFrame(tick);
 }
+
+/* ----- 計測・解析のアニメーションHTML書き出し（FEM変形／CTスイープ） ----- */
+function femExportAnimHtml() {
+  if (!femState.overlay || !femState.basePos || !femState.vertDisp) {
+    showToast("先に解析を実行してください", true);
+    return false;
+  }
+  try {
+    const geo = femState.overlay.geometry;
+    const idx = geo.index;
+    const base = femState.basePos, disp = femState.vertDisp;
+    const colAttr = geo.attributes.color;
+    const positions = [], colors = [], disps = [];
+    const mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18];
+    const pushV = (v) => {
+      for (let k = 0; k < 3; k++) {
+        const val = base[v * 3 + k];
+        positions.push(Math.round(val * 100) / 100);
+        disps.push(Math.round(disp[v * 3 + k] * 1e6) / 1e6);
+        colors.push(colAttr ? Math.round(colAttr.array[v * 3 + k] * 1000) / 1000 : 0.5);
+        if (val < mn[k]) mn[k] = val;
+        if (val > mx[k]) mx[k] = val;
+      }
+    };
+    if (idx) { for (let i = 0; i < idx.count; i++) pushV(idx.getX(i)); }
+    else { for (let v = 0; v < geo.attributes.position.count; v++) pushV(v); }
+    let bodies = [];
+    if (window.__okAnimator && window.__okAnimator.collectBodies)
+      bodies = window.__okAnimator.collectBodies()
+        .filter((b) => String(b.id) !== String(femState.nodeId));
+    bodies.push({ id: "fem-overlay", name: "解析結果",
+      color: "#5b8def", positions: positions, colors: colors, disp: disps,
+      center: [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2] });
+    const kind = femState.animKind || "grow";
+    const legend = {
+      title: (femEl("fem-legend-title") || {}).textContent || "応力",
+      min: (femEl("fem-legend-min") || {}).textContent || "",
+      max: (femEl("fem-legend-max") || {}).textContent || ""
+    };
+    window.__okHtmlExport.downloadAnim("造形職人 解析アニメーション", bodies, {
+      kind: "fem", femKind: kind, scale: femCurrentScale(),
+      duration: kind === "seismic" ? 4 : 3, loop: true, speed: 1,
+      tracks: {}, legend: legend
+    }, "zokei-analysis-animation.html");
+    showToast("解析アニメーションHTMLを書き出しました");
+    return true;
+  } catch (e) {
+    console.error(e);
+    showToast("書き出しに失敗しました：" + e.message, true);
+    return false;
+  }
+}
+function ctExportAnimHtml() {
+  try {
+    if (!window.__okAnimator || !window.__okAnimator.collectBodies) {
+      showToast("書き出し機能が読み込まれていません", true);
+      return false;
+    }
+    const bodies = window.__okAnimator.collectBodies();
+    if (!bodies.length) {
+      showToast("書き出す立体がありません", true);
+      return false;
+    }
+    const axis = document.getElementById("section-axis").value;
+    const invert = document.getElementById("section-invert").checked;
+    const tiltDeg = parseFloat(document.getElementById("section-tilt").value) || 0;
+    const sign2 = invert ? 1 : -1;
+    const normal = new Vector3(
+      axis === "x" ? sign2 : 0, axis === "y" ? sign2 : 0,
+      axis === "z" ? sign2 : 0);
+    if (tiltDeg !== 0) {
+      const upRef = Math.abs(normal.y) > 0.9
+        ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+      const tAxis = new Vector3().crossVectors(normal, upRef).normalize();
+      normal.applyAxisAngle(tAxis, tiltDeg * Math.PI / 180).normalize();
+    }
+    /* カット面の移動範囲はモデルの実範囲に合わせる（空白時間をなくす） */
+    let mn = 1e18, mx = -1e18;
+    bodies.forEach((b) => {
+      const a = b.positions;
+      for (let i = 0; i + 2 < a.length; i += 3) {
+        const d = normal.x * a[i] + normal.y * a[i + 1] + normal.z * a[i + 2];
+        const v = invert ? d : -d;
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+    });
+    if (!(mx > mn)) { mn = -80; mx = 80; }
+    window.__okHtmlExport.downloadAnim("造形職人 CTスイープ", bodies, {
+      kind: "ct", axis: axis, invert: invert,
+      normal: [normal.x, normal.y, normal.z], min: mn, max: mx,
+      duration: Math.max(2, 2 * (mx - mn) / 30), loop: true, speed: 1,
+      tracks: {}
+    }, "zokei-ct-animation.html");
+    showToast("CTスイープHTMLを書き出しました");
+    return true;
+  } catch (e) {
+    console.error(e);
+    showToast("書き出しに失敗しました：" + e.message, true);
+    return false;
+  }
+}
+window.__okAnalysisAnim = { fem: femExportAnimHtml, ct: ctExportAnimHtml };
 /* シーン切り替え時のFEM後片付けの入口（新規作成・開く・復元などは
    必ずここを通る。結果オーバーレイ除去、アニメ停止、建築シミュレーション
    のプロキシ後片付け、解析状態のリセット、実行中解析への割り込み通知） */
@@ -47602,6 +47741,8 @@ femEl("fem-btn-sample").addEventListener(
 femEl("fem-btn-stress").addEventListener("click", femShowStress);
 femEl("fem-btn-deform").addEventListener("click", femShowDeformed);
 femEl("fem-btn-anim").addEventListener("click", femPlayAnim);
+const femAnimHtmlBtn = femEl("fem-btn-anim-html");
+if (femAnimHtmlBtn) femAnimHtmlBtn.addEventListener("click", femExportAnimHtml);
 femEl("fem-btn-restore").addEventListener("click", () => {
   femCleanupOverlay();
   showToast("\u901A\u5E38\u8868\u793A\u306B\u623B\u3057\u307E\u3057\u305F");
@@ -47695,7 +47836,7 @@ window.onload = function() {
 /* ================================================================
    機能拡張パック（2026-12-01 追加）
    既存レイアウトはそのままに、右クリックメニュー／クロックメニュー
-   （Jw操作）／ヘルプ／コマンドライン／レイヤー（グループ）／
+   （クロック操作）／ヘルプ／コマンドライン／レイヤー（グループ）／
    範囲選択／名前付きビュー／分解表示／スケッチスナップ／
    印刷プレビュー・PNG・対象フィルタ／STEP簡易取り込み を追加します。
    既存の本体コードへの接続は最小限にし、処理はここに集約します。
@@ -47809,7 +47950,7 @@ if (nxEl("btn-layer-assign")) nxEl("btn-layer-assign").addEventListener("click",
   showToast(`${targets.length} 件を${target ? `レイヤー「${target}」` : "レイヤーなし"}へ移動しました`);
 });
 
-/* ---------- Jw操作トグル ---------- */
+/* ---------- クロック操作トグル ---------- */
 var nxJwOn = false;
 try { nxJwOn = localStorage.getItem("selene_3d_jw_mode") === "1"; } catch (e) {}
 const nxJwChk = nxEl("chk-jw-mode");
@@ -47818,7 +47959,7 @@ if (nxJwChk) {
   nxJwChk.addEventListener("change", () => {
     nxJwOn = nxJwChk.checked;
     try { localStorage.setItem("selene_3d_jw_mode", nxJwOn ? "1" : "0"); } catch (e) {}
-    showToast(nxJwOn ? "Jw操作 ON：右ドラッグでクロックメニュー、右クリックでメニューを開きます" : "Jw操作 OFF：右ドラッグは画面移動（パン）に戻りました");
+    showToast(nxJwOn ? "クロック操作 ON：右ドラッグでクロックメニュー、右クリックでメニューを開きます" : "クロック操作 OFF：右ドラッグは画面移動（パン）に戻りました");
   });
 }
 
@@ -47892,7 +48033,7 @@ function nxShowCtxMenu(x, y) {
   menu.innerHTML = "";
   if (sel.length > 0) {
     nxCtxAddHead(menu, sel.length === 1 ? sel[0].name : `${sel.length} 件を選択中`);
-    nxCtxAddItem(menu, "複製 (Ctrl+D)", () => nxEl("btn-duplicate").click());
+    nxCtxAddItem(menu, "複製（個数・間隔を指定）", () => nxEl("btn-duplicate").click());
     nxCtxAddItem(menu, "削除 (Del)", () => nxEl("btn-delete").click());
     if (sel.length === 1) {
       const n = sel[0];
@@ -47961,7 +48102,7 @@ function nxShowCtxMenu(x, y) {
     nxCtxAddItem(menu, "視点: 平面", () => setStandardView("top"));
     nxCtxAddItem(menu, "視点: 下面", () => nxSetBottomView());
     nxCtxAddSep(menu);
-    nxCtxAddItem(menu, "計測モード (M)", () => nxEl("btn-measure").click());
+    nxCtxAddItem(menu, "計測モード (N)", () => nxEl("btn-measure").click());
     nxCtxAddItem(menu, "断面カット", () => nxEl("btn-section").click());
     nxCtxAddItem(menu, "分解表示", () => nxToggleExplodePanel());
   }
@@ -49199,7 +49340,7 @@ document.getElementById("btn-planecut").addEventListener("click", () => {
   nxCut.panel = panel;
 });
 
-/* ---------- 範囲選択（Alt+左ドラッグ） ---------- */
+/* ---------- 範囲選択（Ctrl+左ドラッグ。Alt+左ドラッグは回転） ---------- */
 var nxBoxSel = { active: false, startX: 0, startY: 0, el: null };
 function nxBoxSelStart(e) {
   if (transformControls.dragging) return;
@@ -49265,7 +49406,8 @@ container.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       e.preventDefault();
     }
-  } else if (e.button === 0 && e.altKey && e.target === renderer.domElement) {
+  } else if (e.button === 0 && (e.ctrlKey || e.metaKey) && e.target === renderer.domElement &&
+      !(window.__basicOps && window.__basicOps.mouseCfg && window.__basicOps.mouseCfg().ctrlLeft !== "select")) {
     nxBoxSelStart(e);
   }
 }, true);
@@ -49321,9 +49463,9 @@ function nxOpenHelp() {
   const h = (t) => `<div class="font-semibold text-white" style="margin:10px 0 4px">${t}</div>`;
   modalBody.innerHTML = `<div class="max-h-96 overflow-y-auto pr-1 leading-relaxed">
     ${h("マウス操作")}
-    <table>${row("左ドラッグ", "視点回転")}${row("右ドラッグ", "画面移動（パン）。Jw操作ONのときはクロックメニュー")}${row("ホイール", "カーソルの先を中心にズーム")}${row("中ドラッグ", "カーソルの先を中心にズーム（ドリー）")}${row("ホーム", "初期の視点に戻す（表示タブの「ホーム」ボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）")}${row("右クリック", "コンテキストメニュー")}${row("Alt+左ドラッグ", "範囲選択（左→右＝窓選択／右→左＝交差選択）")}${row("複数選択の一括操作", "複数選ぶと全体の中心にギズモが出て、移動（G）・回転（R）・拡縮（S）をまとめて適用できます（ロック中は除く）")}${row("ばらす", "「アパレル」タブの「型紙にする」から部品を分けられます。面ごと（パネル1枚ずつ）／まとまりごと（鋭い折れ目で切る）／塊ごと（離れた塊を別部品に）／結合を解く（CSGを子部品に戻す）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（SketchUp風プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
+    <table>${row("左ドラッグ", "視点回転（空き・立体とも）。描画中はAlt+左ドラッグで回転、Shift+左ドラッグでパン")}${row("範囲選択", "Ctrl+左ドラッグ（左→右＝窓選択／右→左＝交差選択）。投げなわでも選択できます")}${row("左クリック", "部品を選択（Ctrl/Shiftで追加選択）。空きをクリックで選択解除")}${row("右ドラッグ", "画面移動（パン）。クロック操作ONのときはクロックメニュー")}${row("ホイール回転／+・-キー", "カーソルの先を中心に拡大・縮小")}${row("Alt+左ドラッグ（ホイール押し込みでも可）", "視点回転（描画中も可）")}${row("Shift+左ドラッグ／右ドラッグ", "画面移動（パン）。描画中もShift併用でパンできます")}${row("ホーム", "初期の視点に戻す（表示タブの「ホーム」ボタン）")}${row("選択に合わせる", "選択中の部品が画面いっぱいに収まるよう視点を合わせる（Fキー。未選択のときは全体表示）")}${row("視点中心", "ボタンを押してから部品の表面や地面をクリックすると、そこが回転の中心になる")}${row("右クリック", "コンテキストメニュー")}${row("複数選択の一括操作", "複数選ぶと全体の中心にギズモが出て、移動（M/G）・回転（R）・拡縮（S）をまとめて適用できます（ロック中は除く）")}${row("ばらす", "「アパレル」タブの「型紙にする」から部品を分けられます。面ごと（パネル1枚ずつ）／まとまりごと（鋭い折れ目で切る）／塊ごと（離れた塊を別部品に）／結合を解く（CSGを子部品に戻す）")}${row("引っ張り", "面をクリック→線を描く→マウスで引っ張って立体化（プッシュプル）")}${row("面に配置", "ボタンを押して面をクリックすると、次に追加する図形がその面の上に置かれる")}${row("平面カット", "ボディを1つ選んで押し、平面（面クリック／中心の水平・前後・左右）で2つに切る")}${row("スイープ", "中心線（点列）に沿って断面を移動させる。断面サイズを点ごとに変えたり、ねじりも指定できる")}${row("サーフェス", "面の上に線を描いて、厚みゼロの面を作る")}${row("厚み付け", "サーフェスを1つ選んで厚みを指定すると、ソリッドになる")}${row("スイープ他", "角錐・角錐台・楕円球・平面・ルール面・ロフト面・曲線・点も追加できます")}${row("変形", "選んだボディにツイスト・ベンド・テーパ・シア・法線反転（形は固定されます）")}${row("解析", "選んだボディの体積・表面積・重心・寸法を表示")}${row("点グリッド／頂点抽出", "等間隔の点群を作る／選んだボディの頂点を点として抽出")}${row("配置指定", "パネルで位置・回転を数値指定すると、次に追加する図形がその通りに置かれる（面に配置より優先。通常は1回で解除、連続チェックで継続）")}${row("細分割平滑（近似）", "選んだボディのメッシュを細分割し、頂点を平均化してなめらかにする（形は固定されます。上限約12万面）")}${row("ロフト端部条件（近似）", "ロフトのパラメータで、下端・上端のウェイト（端の輪郭が残る強さ）と角度（端の輪郭の傾き）を調整できます")}${row("回転ギズモ", "ドラッグ中は回転面に分度器（15°刻みの目盛リングと針）と角度HUDが表示されます")}</table>
     ${h("ショートカット")}
-    <table>${row("Q / G / R / S", "選択 / 移動 / 回転 / スケール")}${row("F", "選択図形に合わせる（未選択のときは全体表示）")}${row("M", "計測モード")}${row("Ctrl+Z / Ctrl+Y", "元に戻す / やり直し")}${row("Ctrl+D", "複製")}${row("Del", "削除")}</table>
+    <table>${row("Ctrl+A", "全選択")}${row("Ctrl+C / Ctrl+X / Ctrl+V", "コピー / 切り取り / 貼り付け")}${row("Ctrl+D", "その場で1つ複製（個数・間隔を指定する複製は「複製」ボタン）")}${row("Ctrl+S", "保存（プロジェクトJSON）")}${row("Ctrl+Z", "元に戻す")}${row("Ctrl+Y / Ctrl+Shift+Z", "やり直し")}${row("Q", "選択")}${row("M / G", "移動")}${row("R", "回転")}${row("S", "拡大縮小")}${row("N", "計測モード")}${row("F", "選択図形に合わせる（未選択のときは全体表示）")}${row("Delete", "削除")}${row("Esc", "途中操作の取消・選択解除")}</table>
     ${h("コマンドライン（画面下の CMD>）")}
     <p class="text-cad-muted">形状名（box / cylinder / sphere / cone / torus / pipe / helix / gear / loft）で追加、「100,50」のような数値で選択中の位置を指定（X,Z の2値、または X,Y,Z の3値）、「@10,0」で相対移動、「rot y 45」で回転、「scale 1.5」で拡縮、「color #ff8800」で色変更、「name 名前」で名前変更、「help」でこの画面。↑↓キーで入力履歴を呼び出せます。「履歴」ボタンで実行ログが見られます。</p>
     ${h("拡張パックの機能")}
@@ -49335,6 +49477,20 @@ function nxOpenHelp() {
     SVG読み込み：.svg の図形（path・rect・circle・ellipse・line・polyline・polygon）を点列に変換し、幅(mm)を指定してスケッチに取り込みます（text等の要素は対象外です）。<br>
     共通JSON：三面図を Snow Moon CAD交換形式（.json）で書き出すと、SELENE 2D CAD で図面として開けます。逆に交換形式のJSONを開くと図形をスケッチに取り込みます（text・寸法は対象外です）。<br>
     印刷：設定画面でプレビュー確認、PNG保存、出力対象フィルタ（すべて／選択中のみ／レイヤー指定）が使えます。</p>
+    ${h("追加機能（スケッチ・加工・組み立て・入出力）")}
+    <p class="text-cad-muted">スケッチの流れ：スケッチを始めると、まず描く面（上面／正面／側面／構築平面／ボディの面クリック）を選びます。スケッチ画面では図形の幅・縦寸法がその場に表示され、数字をクリックして編集できます。描き終わったら「次の操作」（引き上げ＝押し出し／穴あけ切断／面取り／フィレット／回転／ロフト）から進めます。各段階で次に何をするかが画面に出ます。表示切替（シェーディング／ワイヤーフレーム／半透明／グリッド／軸表示／寸法表示／計測）はホームタブの「表示切替」に集約しています。基本操作タブに、描く（線・長方形・円・多角形・円弧・フリーハンド・消しゴム）／形にする（プッシュ・プル、フォローミー、オフセット、移動・回転・尺度、メジャー、寸法、テキスト、軸・作図面）／見る（回して見る・画面を動かす・拡大縮小・全体表示・標準ビュー・平行／透視・推定表示）／まとめる（グループ・部品・レイヤー・表示／非表示・ロック）／色・見え方・場面（マテリアル・スタイル・シーン・断面平面）を集約しています。ビューキューブはスケッチ中・選択中でも面クリックで視点を切り替えられ、図形と選択は消えません。ホームで初期視点に戻ります。<br>スケッチ拡張：寸法駆動・拘束・作図補助つきのスケッチ作図ができます。<br>
+    穴あけ：選んだ面に、位置と径・深さを指定して穴を作れます。<br>
+    作業平面：面や角度を指定して作図用の平面を作り、その上でスケッチ・配置ができます。<br>
+    ボディ分割・稜線加工：立体を平面で分けたり、辺にフィレット（丸み）・面取りを付けられます。<br>
+    アセンブリ：部品同士の面・軸を合わせて組み立てる合致（メイト）ができます。<br>
+    干渉チェック：部品同士がぶつかっていないか（重なり・接触）を調べられます。<br>
+    寸法・図面：3D寸法の表示、三面図、部品表（BOM）、図面の表題欄の編集ができます。<br>
+    入出力：STEPの書き出し・読み込み、圧縮（gzip）形式での保存・読み込みに対応しています。<br>
+    作品一覧・ボディ一覧：保存した作品や部品の一覧から開く・選ぶことができます。<br>
+    材料・表示：追加の材料（質感）を選べます。フィーチャーの抑制で加工を一時的に無効化できます。<br>
+    共通JSON：ホームタブの「共通JSONで保存」「共通JSONを開く」で、2D・3D・3D B-Rep共通のJSONファイルをやり取りできます。3Dで保存したものは3Dで完全復元され、2Dの図形はスケッチとして読み込まれます。変換で落ちる情報は読み込み時に一覧で知らせます。<br>
+    線を分割：スケッチ画面の「次の操作」やモデリングタブの「線を分割」から、選択したスケッチの線・連続線・円弧・円や曲線ボディを、均等分割／〇mmごと／始点から〇mm／比率で分割できます。分割点にはマーカーが入ります。<br>
+    自動保存：操作のたびにブラウザ内へ2世代分を自動保存し、次回起動時に新しい方から復元します。最新が壊れていたら1つ前から復元するか確認します。</p>
     ${h("主な機能")}
     <p class="text-cad-muted">プリミティブ（直方体・円柱・球・円錐・トーラス・パイプ・らせん・ギア・ロフト）、スケッチ押し出し／回転体、CSG（結合・切り取り・交差、非破壊）、シェル、フィレット／面取り、位置合わせ、ミラー、配列、型紙展開、板金板取展開パターン集、断面カット、計測（距離・角度・体積・表面積・質量・重心）、CAE構造解析（FEM）、三面図DXF出力、図面印刷／PDF、画像ベクター化、背景画像、履歴ジャンプ、自動保存。</p>
   </div>`;
@@ -49588,7 +49744,12 @@ if (nxEl("explode-slider")) nxEl("explode-slider").addEventListener("input", (e)
 function nxSketchGridStep() {
   const el = document.getElementById("sketch-grid-step");
   const v = el ? parseFloat(el.value) : 5;
-  return [1, 2, 5, 10].includes(v) ? v : 5;
+  const base = [1, 2, 5, 10].includes(v) ? v : 5;
+  if (typeof sketchRange === "number" && sketchRange > 200) {
+    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+    return nice.find((s) => s >= sketchRange / 25) || 10000;
+  }
+  return base;
 }
 function nxSegSegIntersect(p1, p2, p3, p4) {
   const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x);
@@ -49599,7 +49760,7 @@ function nxSegSegIntersect(p1, p2, p3, p4) {
   return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
 }
 function nxSnapSketchPoint(px, py) {
-  const TH = 3;
+  const TH = Math.max(3, (typeof sketchRange === "number" ? sketchRange : 50) / 200);
   const on = (id) => { const el = document.getElementById(id); return !el || el.checked; };
   const pts = sketchPoints;
   let best = null;
@@ -49627,6 +49788,8 @@ function nxSnapSketchPoint(px, py) {
     }
   }
   if (best) return { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 100) / 100, kind: best.kind };
+  const gridChk = document.getElementById("chk-grid-snap");
+  if (gridChk && !gridChk.checked) return { x: Math.round(px * 100) / 100, y: Math.round(py * 100) / 100, kind: "なし" };
   const st = nxSketchGridStep();
   return { x: Math.round(px / st) * st, y: Math.round(py / st) * st, kind: "グリッド" };
 }
@@ -51270,10 +51433,10 @@ function nxImportCityGmlText(text, fileName) {
 }
 
 
-/* ===== SketchUp連携（COLLADA .dae／KMZ）＋ GLB 読み込み =====
-   ・SketchUp の .skp は仕様非公開のプロプライエタリ形式のため直接は
-     読めない。SketchUp 側で書き出した COLLADA (.dae) を受け口にする。
-     KMZ（Google Earth／SketchUp が使う、DAE を同梱した ZIP）も、
+/* ===== 他ソフト連携（COLLADA .dae／KMZ）＋ GLB 読み込み =====
+   ・他ソフトの .skp は仕様非公開のプロプライエタリ形式のため直接は
+     読めない。他ソフト側で書き出した COLLADA (.dae) を受け口にする。
+     KMZ（他ソフトが使う、DAE を同梱した ZIP）も、
      中の .dae を取り出して同じ経路で読み込む。
    ・GLB（バイナリ glTF）はヘッダ／JSON／BIN チャンクを直接解析する。
      .gltf（テキスト＋外部バッファ）は対象外。

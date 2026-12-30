@@ -136,31 +136,87 @@ window.__stripSheetForSave = function (sh) {
   return c;
 };
 
+// ---- 自動保存（2世代持ち） ----
+// 最新は selene_2d_complete_v2、前世代は同キー + "_prev"。
+// 起動直後はサンプル図面の読み込みで前回の自動保存を上書きしないよう、
+// 復元するかどうか決まるまで書き込みを止める（improve132.js が解除する。
+// 解除されなかった場合の保険として20秒で自動解除）。
+window.__AUTOSAVE_KEY_2D = 'selene_2d_complete_v2';
+window.__AUTOSAVE_PREV_KEY_2D = 'selene_2d_complete_v2_prev';
+window.__132AutosaveHold = true;
+setTimeout(function () { window.__132AutosaveHold = false; }, 20000);
+window.__autosaveChecksum2d = function (text) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(16);
+};
+// 自動保存データとして読める形かどうか（壊れていたら false）
+window.__isValidAutosave2d = function (data) {
+  if (!data || typeof data !== 'object') return false;
+  if (!Array.isArray(data.entities) && !Array.isArray(data.sheets)) return false;
+  if (data.layers !== undefined && !Array.isArray(data.layers)) return false;
+  if (data.checksum !== undefined) {
+    const copy = Object.assign({}, data);
+    delete copy.checksum;
+    if (window.__autosaveChecksum2d(JSON.stringify(copy)) !== data.checksum) return false;
+  }
+  return true;
+};
+// 世代を回して自動保存を書き込む。同じ内容なら何もしない。
+// 今の最新が壊れているときは、前世代を壊れたデータで上書きしない。
+window.__writeAutosave2d = function (data) {
+  if (window.__132AutosaveHold) return false;
+  try {
+    const out = Object.assign({}, data, { savedAt: Date.now() });
+    out.checksum = window.__autosaveChecksum2d(JSON.stringify(out));
+    const snap = JSON.stringify(out);
+    // 図面が大きすぎる場合は自動保存を省く（保存処理で固まるのを防ぐ。
+    // 大きな図面は「保存（JSON）」でファイルへ書き出してください）
+    if (snap.length > 4000000) return false;
+    const prevRaw = localStorage.getItem(window.__AUTOSAVE_KEY_2D);
+    if (prevRaw === snap) return true;
+    if (prevRaw) {
+      let prevOk = false;
+      try { prevOk = window.__isValidAutosave2d(JSON.parse(prevRaw)); } catch (_) { prevOk = false; }
+      // 中身（savedAt/checksum以外）が同じなら世代を回さない
+      let sameBody = false;
+      if (prevOk) {
+        try {
+          const p = JSON.parse(prevRaw);
+          delete p.savedAt; delete p.checksum;
+          const n = Object.assign({}, out);
+          delete n.savedAt; delete n.checksum;
+          sameBody = JSON.stringify(p) === JSON.stringify(n);
+        } catch (_) {}
+      }
+      if (sameBody) return true;
+      if (prevOk) {
+        try { localStorage.setItem(window.__AUTOSAVE_PREV_KEY_2D, prevRaw); } catch (_) {}
+      }
+    }
+    localStorage.setItem(window.__AUTOSAVE_KEY_2D, snap);
+    return true;
+  } catch (_) { return false; }
+};
+
 // 自動保存だけを行う（履歴には積まない）
 window.__persistAutosave = function () {
   if (window.__syncSheet) window.__syncSheet();
   if (window.CADState.settings.autoSave) {
-    try {
-      const snapSheets = (window.CADState.sheets || []).map(function (sh) {
-        const base = window.__stripSheetForSave(sh);
-        return sh.id === window.CADState.activeSheetId
-          ? Object.assign(base, { entities: [] })
-          : base;
-      });
-      const snap = JSON.stringify({
-        layers: window.CADState.layers,
-        entities: window.CADState.entities,
-        blocks: window.CADState.blocks || {},
-        settings: window.CADState.settings,
-        sheets: snapSheets,
-        activeSheetId: window.CADState.activeSheetId
-      });
-      // 図面が大きすぎる場合は自動保存を省く（保存処理で固まるのを防ぐ。
-      // 大きな図面は「保存（JSON）」でファイルへ書き出してください）
-      if (snap.length <= 4000000) {
-        localStorage.setItem('selene_2d_complete_v2', snap);
-      }
-    } catch (_) {}
+    const snapSheets = (window.CADState.sheets || []).map(function (sh) {
+      const base = window.__stripSheetForSave(sh);
+      return sh.id === window.CADState.activeSheetId
+        ? Object.assign(base, { entities: [] })
+        : base;
+    });
+    window.__writeAutosave2d({
+      layers: window.CADState.layers,
+      entities: window.CADState.entities,
+      blocks: window.CADState.blocks || {},
+      settings: window.CADState.settings,
+      sheets: snapSheets,
+      activeSheetId: window.CADState.activeSheetId
+    });
   }
 };
 
@@ -175,7 +231,7 @@ window.saveHistory = function () {
   const st = window.__histStacks();
   if (st) {
     st.hist.push(window.__takeEntry());
-    if (st.hist.length > 80) st.hist.shift();
+    if (st.hist.length > 120) st.hist.shift();
     st.redo.length = 0;
   }
   window.__persistAutosave();

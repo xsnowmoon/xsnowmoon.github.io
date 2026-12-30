@@ -781,24 +781,26 @@
       FS_JS,
       "var cv=document.getElementById('cv'),gl=cv.getContext('webgl');",
       "if(!gl){document.body.innerHTML='<p style=\"padding:20px\">このブラウザは3D表示（WebGL）に対応していません。</p>';throw new Error('no webgl');}",
-      "var vs='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 m;uniform mat4 nm;uniform mat4 mm;varying vec3 vc;varying vec3 vn;void main(){gl_Position=m*mm*vec4(p,1.0);vc=c;vn=normalize((nm*mm*vec4(n,0.0)).xyz);}';",
-      "var fs='precision mediump float;varying vec3 vc;varying vec3 vn;void main(){vec3 L=normalize(vec3(0.5,0.8,0.6));float d=max(dot(normalize(vn),L),0.0);float d2=max(dot(normalize(vn),normalize(vec3(-0.6,-0.3,-0.5))),0.0)*0.25;gl_FragColor=vec4(vc*(0.32+0.68*d+d2),1.0);}';",
+      "var vs='attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute vec3 d;uniform mat4 m;uniform mat4 nm;uniform mat4 mm;uniform float uFactor;varying vec3 vc;varying vec3 vn;varying vec3 vWorld;void main(){vec4 wp=mm*vec4(p+d*uFactor,1.0);vWorld=wp.xyz;gl_Position=m*wp;vc=c;vn=normalize((nm*mm*vec4(n,0.0)).xyz);}';",
+      "var fs='precision mediump float;varying vec3 vc;varying vec3 vn;varying vec3 vWorld;uniform vec4 uClip;uniform float uClipOn;void main(){if(uClipOn>0.5&&dot(vWorld,uClip.xyz)+uClip.w<0.0)discard;vec3 L=normalize(vec3(0.5,0.8,0.6));float d=max(dot(normalize(vn),L),0.0);float d2=max(dot(normalize(vn),normalize(vec3(-0.6,-0.3,-0.5))),0.0)*0.25;gl_FragColor=vec4(vc*(0.32+0.68*d+d2),1.0);}';",
       "function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}",
       "var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);",
-      "var pos=[],nor=[],col=[],mn=[1e18,1e18,1e18],mx=[-1e18,-1e18,-1e18];",
+      "var pos=[],nor=[],col=[],dsp=[],mn=[1e18,1e18,1e18],mx=[-1e18,-1e18,-1e18];",
       "function hexRgb(h){h=String(h||'#5b8def').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];}",
       "var segs=[];",
       "DATA.forEach(function(b){var rgb=hexRgb(b.color),a=b.positions,start=pos.length/3;",
       "for(var i=0;i+8<a.length;i+=9){var p=[[a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]];",
+      "var vc3=b.colors?[[b.colors[i],b.colors[i+1],b.colors[i+2]],[b.colors[i+3],b.colors[i+4],b.colors[i+5]],[b.colors[i+6],b.colors[i+7],b.colors[i+8]]]:[rgb,rgb,rgb];",
+      "var vd3=b.disp?[[b.disp[i],b.disp[i+1],b.disp[i+2]],[b.disp[i+3],b.disp[i+4],b.disp[i+5]],[b.disp[i+6],b.disp[i+7],b.disp[i+8]]]:[[0,0,0],[0,0,0],[0,0,0]];",
       "var u=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],v=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]];",
       "var n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(n[0],n[1],n[2])||1;n=[n[0]/l,n[1]/l,n[2]/l];",
-      "p.forEach(function(q){pos.push(q[0],q[1],q[2]);nor.push(n[0],n[1],n[2]);col.push(rgb[0],rgb[1],rgb[2]);",
+      "p.forEach(function(q,qi){pos.push(q[0],q[1],q[2]);nor.push(n[0],n[1],n[2]);col.push(vc3[qi][0],vc3[qi][1],vc3[qi][2]);dsp.push(vd3[qi][0],vd3[qi][1],vd3[qi][2]);",
       "for(var k=0;k<3;k++){if(q[k]<mn[k])mn[k]=q[k];if(q[k]>mx[k])mx[k]=q[k];}});}",
       "segs.push({id:b.id,center:b.center||[0,0,0],start:start,count:pos.length/3-start});});",
       "var center=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2];",
       "var radius=Math.max(1,Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2);",
       "function buf(data){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b;}",
-      "var bp=buf(pos),bn=buf(nor),bc=buf(col),count=pos.length/3;",
+      "var bp=buf(pos),bn=buf(nor),bc=buf(col),bd=buf(dsp),count=pos.length/3;",
       "var yaw=-0.7,pitch=0.55,dist=radius*3.2,pan=[0,0],wire=false;",
       "var animTime=0,animPlaying=false,animLoop=!!(ANIM&&ANIM.loop),animSpeed=(ANIM&&ANIM.speed)||1,animDur=(ANIM&&ANIM.duration)||0,animLast=0;",
       "function poseAt(id,t){if(!ANIM||!ANIM.tracks[id]||!ANIM.tracks[id].keys.length)return{pos:[0,0,0],rot:[0,0,0]};",
@@ -815,6 +817,10 @@
       "var rc=[0,1,2].map(function(i){return R[i][0]*c[0]+R[i][1]*c[1]+R[i][2]*c[2];});",
       "var tr=[0,1,2].map(function(i){return pose.pos[i]+c[i]-rc[i];});",
       "return new Float32Array([R[0][0],R[1][0],R[2][0],0,R[0][1],R[1][1],R[2][1],0,R[0][2],R[1][2],R[2][2],0,tr[0],tr[1],tr[2],1]);}",
+      "function easeOut(t){t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}",
+      "function seismicF(t){if(!(t>0)||t>=4)return 0;var env=Math.exp(-t/1.4)*(1-Math.exp(-t/0.15));var fade=t>3.5?(4-t)/0.5:1;return Math.sin(t*Math.PI*2/0.9)*env*fade;}",
+      "function factorAt(t){if(!ANIM||ANIM.kind!=='fem')return 0;var sc=ANIM.scale||0;return ANIM.femKind==='seismic'?sc*seismicF(t):sc*easeOut(animDur?t/animDur:1);}",
+      "function clipAt(t){if(!ANIM||ANIM.kind!=='ct')return null;var mn2=ANIM.min,mx2=ANIM.max,range=Math.max(0.001,mx2-mn2);var ph=animDur?((t%animDur)+animDur)%animDur/animDur:0;var v=ph<0.5?mn2+range*ph*2:mx2-range*(ph-0.5)*2;var n=ANIM.normal||[0,-1,0];return{normal:n,constant:ANIM.invert?-v:v,value:v};}",
       "function animTick(ts){if(!animPlaying)return;if(!animLast)animLast=ts;",
       "animTime+=(ts-animLast)/1000*animSpeed;animLast=ts;",
       "if(animTime>=animDur){if(animLoop)animTime=animTime%animDur;",
@@ -842,7 +848,11 @@
       "gl.uniformMatrix4fv(gl.getUniformLocation(pr,'m'),false,matMul(proj,viewM));",
       "gl.uniformMatrix4fv(gl.getUniformLocation(pr,'nm'),false,viewM);",
       "function attr(name,b){var loc=gl.getAttribLocation(pr,name);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);}",
-      "attr('p',bp);attr('n',bn);attr('c',bc);",
+      "attr('p',bp);attr('n',bn);attr('c',bc);attr('d',bd);",
+      "gl.uniform1f(gl.getUniformLocation(pr,'uFactor'),factorAt(animTime));",
+      "var clip=clipAt(animTime);",
+      "gl.uniform1f(gl.getUniformLocation(pr,'uClipOn'),clip?1:0);",
+      "if(clip)gl.uniform4f(gl.getUniformLocation(pr,'uClip'),clip.normal[0],clip.normal[1],clip.normal[2],clip.constant);",
       "var mmLoc=gl.getUniformLocation(pr,'mm');",
       "segs.forEach(function(sg){var pose=poseAt(sg.id,animTime);",
       "gl.uniformMatrix4fv(mmLoc,false,modelMat(sg.center,pose));",
@@ -870,16 +880,27 @@
       "document.getElementById('b-wire').onclick=function(){wire=!wire;draw();};",
       "document.getElementById('b-fs').onclick=toggleFs;",
       "if(ANIM){var ap=document.getElementById('a-play');",
-      "ap.onclick=function(){if(animTime>=animDur)animTime=0;animPlaying=true;animLast=0;requestAnimationFrame(animTick);};",
-      "document.getElementById('a-stop').onclick=function(){animPlaying=false;};",
+      "function syncPlayBtn(){ap.textContent=animPlaying?'⏸ 一時停止':'▶ 再生';}",
+      "ap.onclick=function(){if(animPlaying){animPlaying=false;syncPlayBtn();return;}if(animTime>=animDur)animTime=0;animPlaying=true;animLast=0;syncPlayBtn();requestAnimationFrame(animTick);};",
+      "document.getElementById('a-stop').onclick=function(){animPlaying=false;animTime=0;syncPlayBtn();draw();};",
       "var al=document.getElementById('a-loop');",
       "al.textContent='🔁 繰り返し：'+(animLoop?'ON':'OFF');",
       "al.onclick=function(){animLoop=!animLoop;al.textContent='🔁 繰り返し：'+(animLoop?'ON':'OFF');};",
       "document.getElementById('a-speed').onchange=function(){animSpeed=parseFloat(this.value)||1;};",
       "document.getElementById('a-time').oninput=function(){animPlaying=false;animTime=parseFloat(this.value)||0;draw();};}",
-      "window.__viewer={draw:draw,state:function(){return{yaw:yaw,pitch:pitch,dist:dist,pan:pan.slice(),count:count,animTime:animTime,animPlaying:animPlaying,animLoop:animLoop};}};",
-      "draw();"
+      "window.__viewer={draw:draw,state:function(){var cl=clipAt(animTime);return{yaw:yaw,pitch:pitch,dist:dist,pan:pan.slice(),count:count,animTime:animTime,animPlaying:animPlaying,animLoop:animLoop,factor:factorAt(animTime),clipValue:cl?cl.value:null,kind:ANIM?ANIM.kind||'parts':null};}};",
+      "draw();",
+      "if(ANIM&&animDur>0){animPlaying=true;animLast=0;if(typeof syncPlayBtn==='function')syncPlayBtn();requestAnimationFrame(animTick);}"
     ].join("\n");
+    var legendBar = (animData && animData.legend)
+      ? "<div style=\"position:absolute;right:12px;top:52px;z-index:3;width:170px;color:#e8eeff;" +
+        "font-size:11px;text-shadow:0 1px 4px #000\"><div>" + escHtml(animData.legend.title || "") +
+        "</div><div style=\"height:10px;border-radius:3px;background:linear-gradient(90deg," +
+        "rgb(38,89,255),rgb(0,217,255),rgb(26,230,89),rgb(255,230,26),rgb(255,38,26))\"></div>" +
+        "<div style=\"display:flex;justify-content:space-between\"><span>" +
+        escHtml(animData.legend.min || "") + "</span><span>" +
+        escHtml(animData.legend.max || "") + "</span></div></div>"
+      : "";
     var animBar = animData
       ? "<div id=\"abar\" style=\"position:absolute;left:10px;bottom:44px;z-index:3;" +
         "display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:94vw\">" +
@@ -899,7 +920,7 @@
       "<div id=\"bar\"><button id=\"b-fit\">全体表示</button><button id=\"b-front\">正面</button>" +
       "<button id=\"b-top\">上</button><button id=\"b-right\">右</button>" +
       "<button id=\"b-wire\">ワイヤーフレーム</button><button id=\"b-fs\">全画面</button></div>" +
-      animBar +
+      animBar + legendBar +
       viewerFoot(title, "ドラッグ：回転 ／ ホイール・ピンチ：拡大縮小 ／ 右ドラッグ・Shift+ドラッグ：移動") +
       "<script>" + js + "<\/script></body></html>";
   }
@@ -983,12 +1004,17 @@
     if (animMode() === "3d" && typeof getTopLevelBodies === "function") {
       var node = getTopLevelBodies().find(function (n) { return n.id === id; });
       if (node && node.mesh) {
-        node.mesh.updateWorldMatrix(true, false);
-        var pos = node.mesh.geometry.attributes.position, v = new Vector3();
-        for (var i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(node.mesh.matrixWorld);
-          eat(v.x, v.y, v.z);
-        }
+        node.mesh.updateWorldMatrix(true, true);
+        var v = new Vector3();
+        node.mesh.traverse(function (obj) {
+          if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes.position) return;
+          if (obj.userData && obj.userData.femOverlay) return;
+          var pos = obj.geometry.attributes.position;
+          for (var i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+            eat(v.x, v.y, v.z);
+          }
+        });
       }
     } else if (animMode() === "brep" && window.__brepTest) {
       var r = window.__brepTest.results()[id];
@@ -1150,21 +1176,43 @@
     if (animMode() === "3d" && typeof getTopLevelBodies === "function") {
       getTopLevelBodies().forEach(function (node) {
         if (node.visible === false || !node.mesh) return;
-        node.mesh.updateWorldMatrix(true, false);
-        var geo = node.mesh.geometry.index
-          ? node.mesh.geometry.toNonIndexed() : node.mesh.geometry;
-        var pos = geo.attributes.position, arr = [], v = new Vector3();
+        node.mesh.updateWorldMatrix(true, true);
         var base = anim.base[node.id] && anim.base[node.id].matrix;
-        var mat = base || node.mesh.matrixWorld;
-        for (var i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(mat);
-          arr.push(Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100,
-            Math.round(v.z * 100) / 100);
+        /* 記録前の姿勢に戻して書き出す（グループ部品は子メッシュ全部） */
+        var savedLocal = null;
+        if (base) {
+          savedLocal = { p: node.mesh.position.clone(),
+            q: node.mesh.quaternion.clone(), s: node.mesh.scale.clone() };
+          var local0 = new Matrix4().multiplyMatrices(
+            anim.base[node.id].parentInv, base);
+          local0.decompose(node.mesh.position, node.mesh.quaternion, node.mesh.scale);
+          node.mesh.updateWorldMatrix(true, true);
         }
-        var col = node.mesh.material && node.mesh.material.color
-          ? "#" + node.mesh.material.color.getHexString() : "#5b8def";
-        out.push({ id: node.id, name: node.name, color: col, positions: arr,
-          center: animCenter(node.id) });
+        var arr = [], v = new Vector3(), col = "#5b8def";
+        node.mesh.traverse(function (obj) {
+          if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes.position) return;
+          if (obj.userData && obj.userData.femOverlay) return;
+          if (obj.visible === false) return;
+          var geo = obj.geometry.index
+            ? obj.geometry.toNonIndexed() : obj.geometry;
+          var pos = geo.attributes.position;
+          for (var i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+            arr.push(Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100,
+              Math.round(v.z * 100) / 100);
+          }
+          var m0 = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+          if (m0 && m0.color) col = "#" + m0.color.getHexString();
+        });
+        if (savedLocal) {
+          node.mesh.position.copy(savedLocal.p);
+          node.mesh.quaternion.copy(savedLocal.q);
+          node.mesh.scale.copy(savedLocal.s);
+          node.mesh.updateWorldMatrix(true, true);
+        }
+        if (arr.length)
+          out.push({ id: node.id, name: node.name, color: col, positions: arr,
+            center: animCenter(node.id) });
       });
     } else if (animMode() === "brep" && window.__brepTest) {
       var pr = window.__brepTest.getProject(), res = window.__brepTest.results();
@@ -1187,17 +1235,42 @@
     return out;
   }
   function animExportHtml() {
-    var bodies = animCollectBodies();
-    if (!bodies.length) { animStatus("書き出す立体がありません"); return false; }
-    if (!Object.keys(anim.tracks).length) {
+    try {
+      if (!Object.keys(anim.tracks).length) {
+        animOpen();
+        animStatus("先に部品の動きを記録してください（開始位置・終了位置を記録）");
+        return false;
+      }
+      var bodies = animCollectBodies();
+      if (!bodies.length) {
+        animOpen();
+        animStatus("書き出す立体がありません（表示中の部品を確認してください）");
+        return false;
+      }
+      window.__okHtmlExport.downloadAnim("造形職人 アニメーション", bodies,
+        { kind: "parts", duration: anim.duration, loop: anim.loop,
+          speed: anim.speed, tracks: anim.tracks }, "zokei-animation.html");
+      animStatus("アニメーションHTMLを書き出しました（ダウンロードを確認してください）");
+      return true;
+    } catch (e) {
       animOpen();
-      animStatus("先に部品の動きを記録してください");
+      animStatus("書き出しに失敗しました：" + (e && e.message ? e.message : e));
       return false;
     }
-    window.__okHtmlExport.downloadAnim("造形職人 アニメーション", bodies,
-      { duration: anim.duration, loop: anim.loop, speed: anim.speed,
-        tracks: anim.tracks }, "zokei-animation.html");
-    animStatus("アニメーションHTMLを書き出しました");
+  }
+  function animPanelVisible() {
+    var d = document.getElementById("ok-anim-panel");
+    return !!(d && d.style.display !== "none" &&
+      getComputedStyle(d).display !== "none");
+  }
+  function animClose() {
+    animStop();
+    var d = document.getElementById("ok-anim-panel");
+    if (d) d.style.display = "none";
+  }
+  function animToggle() {
+    if (animPanelVisible()) { animClose(); return false; }
+    animOpen();
     return true;
   }
   function animRefreshPanel() {
@@ -1260,9 +1333,23 @@
       return "<input type='number' id='" + id + "' value='" + val +
         "' step='any' style='width:" + (w || 58) + "px'>";
     }
-    d.innerHTML = "<b>アニメーション（部品を動かす）</b>" +
+    d.innerHTML =
+      "<style>#ok-anim-panel button{background:#1d2b52!important;color:#ffffff!important;" +
+      "border:1.5px solid #6ea8ff!important;border-radius:8px!important;padding:7px 12px!important;" +
+      "font-size:13px!important;font-weight:700!important;cursor:pointer!important;line-height:1.3!important}" +
+      "#ok-anim-panel button:hover{background:#2a3f74!important}" +
+      "#ok-anim-panel input,#ok-anim-panel select{background:#0e1734!important;color:#ffffff!important;" +
+      "border:1.5px solid #6ea8ff!important;border-radius:6px!important;padding:5px 6px!important;font-size:13px!important}" +
+      "#ok-anim-panel #ok-anim-html{background:#16a34a!important;border-color:#4ade80!important;" +
+      "font-size:15px!important;padding:10px 18px!important}" +
+      "#ok-anim-panel #ok-anim-close,#ok-anim-panel #ok-anim-x{background:#7f1d1d!important;" +
+      "border-color:#f87171!important}</style>" +
+      "<div style='display:flex;align-items:center;gap:8px'>" +
+      "<b style='font-size:16px;flex:1'>アニメーション（部品を動かす）</b>" +
+      "<button type='button' id='ok-anim-x' title='閉じる'>✕ 閉じる</button></div>" +
       "<div>部品ごとに、開始位置・終了位置（移動mm・回転度）を記録すると、" +
-      "間をなめらかに動かして再生します。今のデモ再生はそのまま使えます。</div>" +
+      "間をなめらかに動かして再生します。記録したら下の緑の" +
+      "「HTMLで書き出す」を押してください。メニューをもう一度押すと閉じます。</div>" +
       "<div style='margin:6px 0'>部品 <select id='ok-anim-body' style='max-width:240px'></select> " +
       "<button type='button' id='ok-anim-refresh'>部品を更新</button></div>" +
       "<div>移動 X" + inp("ok-anim-px", 0) + " Y" + inp("ok-anim-py", 0) +
@@ -1289,7 +1376,8 @@
       "<button type='button' id='ok-anim-load'>動きを読込</button>" +
       "<button type='button' id='ok-anim-clear'>動きを消去</button>" +
       "<button type='button' id='ok-anim-close'>閉じる</button></div>" +
-      "<div id='ok-anim-status' style='margin:6px 0;font-weight:700'></div>" +
+      "<div id='ok-anim-status' style='margin:8px 0;font-weight:700;background:#0e1734;" +
+      "border:1px solid #6ea8ff;border-radius:8px;padding:7px 10px;min-height:20px'></div>" +
       "<pre id='ok-anim-list' style='white-space:pre-wrap;margin:0;font-size:12px'></pre>" +
       "<input type='file' id='ok-anim-file' accept='.json' style='display:none'>";
     document.body.appendChild(d);
@@ -1331,9 +1419,8 @@
       animReset(); anim.tracks = {}; animRefreshPanel();
       animStatus("動きを消去しました");
     });
-    q("ok-anim-close").addEventListener("click", function () {
-      animStop(); d.style.display = "none";
-    });
+    q("ok-anim-close").addEventListener("click", animClose);
+    q("ok-anim-x").addEventListener("click", animClose);
     q("ok-anim-save").addEventListener("click", function () {
       var blob = new Blob([JSON.stringify({ app: "zokei-animation", version: 1,
         duration: anim.duration, loop: anim.loop, speed: anim.speed,
@@ -1367,8 +1454,11 @@
     animRefreshPanel();
   }
   window.__okAnimator = {
-    open: animOpen, play: animPlay, stop: animStop, reset: animReset,
+    open: animOpen, close: animClose, toggle: animToggle,
+    panelVisible: animPanelVisible,
+    play: animPlay, stop: animStop, reset: animReset,
     apply: animApply, exportHtml: animExportHtml,
+    collectBodies: animCollectBodies,
     state: function () {
       return { duration: anim.duration, loop: anim.loop, speed: anim.speed,
         time: anim.time, playing: anim.playing,
@@ -1722,7 +1812,7 @@
           b.title = "部品ごとに移動・回転の動きを付けて再生する";
           b.addEventListener("click", function (e) {
             e.preventDefault(); e.stopPropagation();
-            if (window.__okAnimator) window.__okAnimator.open();
+            if (window.__okAnimator) window.__okAnimator.toggle();
           }, true);
           items[i].parentNode.insertBefore(b, items[i].nextSibling);
           return;

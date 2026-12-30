@@ -42,6 +42,7 @@
   function drawNow() {
     window.CADRenderer.render(canvas, ctx);
   }
+  window.addEventListener('ok-theme-change', function () { drawNow(); });
 
   function updateUndoRedoButtons() {
     const u = document.getElementById('btnUndo');
@@ -54,6 +55,15 @@
   }
   // シート切替時など、他ファイルからボタン状態を更新できるように公開する
   window.__updateUndoRedoButtons = updateUndoRedoButtons;
+  // 作法統一（improve132.js）から使う内部操作の公開
+  window.__cad2d = {
+    drawNow, logCmd, showToast, setTool, startTransformTool,
+    deleteSelectedEntities, undo, redo, selectAllEntities,
+    updatePropPanel: function () { updatePropPanel(); },
+    renderLayers: function () { renderLayers(); },
+    tryOpenContextMenu: function (wx, wy, sx, sy) { return tryOpenContextMenu(wx, wy, sx, sy); },
+    showContextMenu: function (sx, sy) { showContextMenu(sx, sy); }
+  };
 
   function zoomExtentsView() {
     const w = canvas.width || wrap.clientWidth || 800;
@@ -1504,7 +1514,7 @@
       return;
     }
 
-    // Jw_cad both-button drag (Pan / Zoom Extents / Zoom Out)
+    // 他CAD both-button drag (Pan / Zoom Extents / Zoom Out)
     if (s().settings.jwMode && (e.buttons & 1) && (e.buttons & 2)) {
       r().bothDrag = { active: true, start: { x: sx, y: sy }, last: { x: sx, y: sy }, totalDx: 0, totalDy: 0 };
       r().clockMenu.active = false;
@@ -1520,22 +1530,11 @@
       if (s().settings.jwMode) {
         r().rightDownScreen = { x: sx, y: sy };
         r().clockMenu = { active: false, origin: { x: sx, y: sy }, hoveredSector: -1 };
-      } else if (s().tool === 'select') {
-        // Jw OFF時: 選択ツールの右クリックはコンテキストメニュー（図形上/空き場所とも）
-        if (!tryOpenContextMenu(w.x, w.y, sx, sy)) showContextMenu(sx, sy);
-        return;
       } else {
-        if ((s().tool === 'polyline' || s().tool === 'spline') && r().draftPoints.length >= 2) {
-          window.saveHistory();
-          s().entities.push({ id: window.uid(), type: s().tool === 'spline' ? 'spline' : 'polyline', layerId: s().activeLayerId, points: [...r().draftPoints], closed: false, lineType: 'continuous', lineWidth: s().settings.defaultLineWidth });
-          r().draftPoints = [];
-          updateUndoRedoButtons();
-          setTool('select');
-        } else if (r().draftPoints.length > 0) {
-          setTool(s().tool);
-        } else {
-          setTool('select');
-        }
+        // Jw OFF時: 右ドラッグは画面移動（パン）。動かさずに離した
+        // 右クリック単押しの動作（メニュー／確定／取消）は pointerup で行う。
+        r().rightPan = { sx, sy, wx: w.x, wy: w.y, panX: s().view.panX, panY: s().view.panY, moved: false };
+        hideContextMenu();
       }
       return;
     }
@@ -1635,6 +1634,20 @@
         if (angle < 0) angle += Math.PI * 2;
         const sector = Math.floor(((angle + Math.PI / 12) % (Math.PI * 2)) / (Math.PI / 6));
         r().clockMenu.hoveredSector = dist > 22 ? sector : -1;
+      }
+      drawNow();
+      return;
+    }
+
+    if (r().rightPan && !(e.buttons & 2)) r().rightPan = null;
+    if (r().rightPan && (e.buttons & 2)) {
+      const dx = sx - r().rightPan.sx;
+      const dy = sy - r().rightPan.sy;
+      if (Math.hypot(dx, dy) > 4) r().rightPan.moved = true;
+      if (r().rightPan.moved) {
+        s().view.panX = r().rightPan.panX + dx;
+        s().view.panY = r().rightPan.panY + dy;
+        canvas.style.cursor = 'grabbing';
       }
       drawNow();
       return;
@@ -1751,11 +1764,11 @@
 
       if (dist > 60 && dx > 45 && dy < -45) {
         zoomExtentsView();
-        showToast('Jw操作: 全体表示');
+        showToast('クロック操作: 全体表示');
       } else if (dist > 60 && dx < -45 && dy > 45) {
         s().view.scale = Math.max(0.002, s().view.scale * 0.5);
         document.getElementById('zoomLevel').textContent = `${Math.round(s().view.scale * 50)}%`;
-        showToast('Jw操作: 縮小表示');
+        showToast('クロック操作: 縮小表示');
       }
       drawNow();
       return;
@@ -1805,6 +1818,33 @@
         drawNow();
         return;
       }
+    }
+
+    if (e.button === 2 && r().rightPan) {
+      const rp = r().rightPan;
+      r().rightPan = null;
+      canvas.style.cursor = s().tool === 'pan' ? 'grab' : (s().tool === 'select' ? 'default' : 'crosshair');
+      if (rp.moved) {
+        // 右ドラッグ＝画面移動として確定（メニューは開かない）
+        drawNow();
+        return;
+      }
+      // 右クリック単押し（Jw OFF時）の従来動作
+      if (s().tool === 'select') {
+        if (!tryOpenContextMenu(rp.wx, rp.wy, rp.sx, rp.sy)) showContextMenu(rp.sx, rp.sy);
+      } else if ((s().tool === 'polyline' || s().tool === 'spline') && r().draftPoints.length >= 2) {
+        window.saveHistory();
+        s().entities.push({ id: window.uid(), type: s().tool === 'spline' ? 'spline' : 'polyline', layerId: s().activeLayerId, points: [...r().draftPoints], closed: false, lineType: 'continuous', lineWidth: s().settings.defaultLineWidth });
+        r().draftPoints = [];
+        updateUndoRedoButtons();
+        setTool('select');
+      } else if (r().draftPoints.length > 0) {
+        setTool(s().tool);
+      } else {
+        setTool('select');
+      }
+      drawNow();
+      return;
     }
 
     if (r().isPanning) {
@@ -2548,7 +2588,7 @@
     if (key === 'gridSnap') btn.classList.toggle('snap-on', s().settings[key]);
     else if (key === 'jwMode') {
       btn.classList.toggle('jw-on', s().settings[key]);
-      showToast(`Jw_cad風マウス操作: ${s().settings.jwMode ? 'ON' : 'OFF'}`);
+      showToast(`クロック式マウス操作: ${s().settings.jwMode ? 'ON' : 'OFF'}`);
     } else {
       btn.classList.toggle('on', s().settings[key]);
     }
@@ -3013,7 +3053,7 @@
   document.getElementById('btnExportSvg').addEventListener('click', () => window.CADIO.exportSvg());
   document.getElementById('btnExportDxf').addEventListener('click', () => {
     window.CADIO.exportDxf();
-    logCmd('AutoCAD / Jw_cad互換 DXF ファイルを出力しました');
+    logCmd('汎用 DXF ファイルを出力しました');
   });
 
   // Dynamic responsive check for left toolbar columns (1 column vs 2 columns based on available height/width)
