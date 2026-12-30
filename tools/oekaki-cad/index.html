@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>造形職人 お絵かきCAD</title>
+<title>🎨造形職人　2D CAD / 3D CAD / 3D B-Rep CAD</title>
 <link rel="icon" type="image/webp" href="snow-moon-logo.webp">
 <style>
 body { background:#060b41; color:#dfe6f5; font-family:sans-serif; margin:0; padding:26px 14px 40px; text-align:center; }
@@ -12,7 +12,7 @@ img.logo { width:110px; height:110px; border-radius:50%; filter: drop-shadow(0 0
 h1 { color:#fff; font-size:27px; margin:10px 0 2px; letter-spacing:1px; }
 .catch { color:#ffd98a; font-size:17px; margin:2px 0 8px; }
 .intro { color:#b9c4de; font-size:14px; line-height:1.8; margin:0 auto 20px; max-width:520px; }
-.btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; max-width:580px; margin:0 auto; }
+.btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; max-width:900px; margin:0 auto; }
 .card { flex:1 1 230px; background:#0a1147; border:1px solid #46579f; border-radius:14px; padding:10px 10px 14px; }
 a.big { display:block; padding:12px 4px 8px; color:#eaf0ff; text-decoration:none; font-size:22px; }
 a.big .ic { display:block; font-size:40px; margin-bottom:8px; }
@@ -33,16 +33,18 @@ a.big .sub { display:block; font-size:13px; color:#93a3c8; margin-top:7px; line-
 <body>
 <canvas id="starsky"></canvas>
 <img class="logo" src="snow-moon-logo.webp" alt="Snow Moon工房のロゴ">
-<h1>🎨造形職人 お絵かきCAD</h1>
-<p class="catch">2Dも3Dも、これひとつ</p>
+<h1>🎨造形職人　2D CAD / 3D CAD / 3D B-Rep CAD</h1>
+<p class="catch">2Dも3Dも3D B-Repも、これひとつ</p>
 <p class="intro">色鉛筆で白い紙に描くみたいに、感覚で使えるCADです。<br>見た目はお絵かき、中身は本格シミュレーション。</p>
 <div class="btns">
-<div class="card"><a class="big" href="2d/oekaki-2d.html"><span class="ic">✏️</span>2Dで描く<span class="sub">図面・型紙・裁断はこちら<br>フランジや型紙のパターンも描けます</span></a></div>
-<div class="card"><a class="big" href="3d/oekaki-3d.html"><span class="ic">🧊</span>3Dで作る<span class="sub">立体づくりはこちら<br>強さのシミュレーションもできます</span></a></div>
+<div class="card"><a class="big" href="2d/oekaki-2d.html"><span class="ic">✏️</span>2D CADで描く<span class="sub">図面・型紙・裁断はこちら<br>フランジや型紙のパターンも描けます</span></a></div>
+<div class="card"><a class="big" href="3d/oekaki-3d.html"><span class="ic">🧊</span>3D CADで作る<span class="sub">立体づくりはこちら<br>強さのシミュレーションもできます</span></a></div>
+<div class="card"><a class="big" href="brep/oekaki-brep.html"><span class="ic">💎</span>3D B-Rep CADで作る<span class="sub">正確な曲面の本格CADはこちら<br>STEP入出力・履歴編集ができます</span></a></div>
 </div>
 <div class="manbox"><span class="mt">マニュアル</span><div class="mrow srow"><a href="oekaki-cad-manual-shokyu.html">初級（HTML）</a><a href="oekaki-cad-manual-shokyu.pdf">初級（PDF）</a></div><div class="mrow orow"><a href="oekaki-cad-manual-ouyou.html">応用（HTML）</a><a href="oekaki-cad-manual-ouyou.pdf">応用（PDF）</a></div></div>
+<p class="note">3D CADは三角形のタイルで形を持つ軽い立体、3D B-Rep CADは数学の面で曲面まで正確な立体です。<br>軽く何でも作るなら3D、正確な部品やSTEPの受け渡しならB-Repが目安です。</p>
 <p class="note">インストール不要、ブラウザだけで動きます。<br>DXF・STLなど、いろいろな形式の入出力に対応しています。</p>
-<p class="foot"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261229.1.27</p>
+<p class="foot"><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20261230.1.37</p>
 <script>
 /* ================================================================
    背景の星空（Ver.20261128.2.9 で追加）
@@ -1152,6 +1154,15 @@ a.big .sub { display:block; font-size:13px; color:#93a3c8; margin-top:7px; line-
   } catch (e) {
     // 失敗しても紺色背景のまま読めるので、何もしない
   }
+})();
+</script>
+<script>
+(function(){
+  document.addEventListener('contextmenu',function(e){
+    var t=e.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+    e.preventDefault();
+  },true);
 })();
 </script>
 <button type="button" id="btnFullscreen" title="全画面表示の切り替え" style="position:fixed;right:12px;bottom:12px;z-index:99999;padding:8px 14px;border-radius:999px;border:1px solid #46579f;background:rgba(10,17,71,.92);color:#eaf0ff;font-size:14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45)">⛶ 全画面</button>
