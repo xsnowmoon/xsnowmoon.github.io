@@ -192,7 +192,7 @@ body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing
 </head>
 <body>
 <canvas id="cv"></canvas>
-<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261230.3.15</a>
+<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261231.3.16</a>
 <div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="barWrap"><div id="bar"></div></div><div id="goalText"></div><div id="subText"></div><div id="scoreText"></div><div id="totalText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div></div><canvas id="radar" width="472" height="472" aria-label="のこりの物のレーダー"></canvas><div id="navArrow">➤</div><div id="navLabel"></div>
 <div id="msg"></div>
 
@@ -223,18 +223,18 @@ body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing
 <div class="row small" id="controlRowTitle"><button data-control="pad">🎮 コントローラー式</button><button data-control="drag">🪄 画面タップ式</button></div>
 <div class="row small"><button id="storyBtn">📖 おはなし・あそびかた</button><button id="mapBtn">🗺 ステージ</button><button id="settingsBtn">⚙ 設定</button></div>
 <div id="titleTotal" style="font-weight:900;font-size:clamp(15px,3vw,20px);color:#8a2a62;margin:6px 0"></div>
-<div class="row small"><button id="slotToggle">💾 保存/読込 ▼</button></div>
+<div class="row small"><button id="slotToggle">💾 保存/読込 ▼</button><button id="titleFullBtn" aria-label="全画面">⛶ 全画面</button></div>
 <div id="slotBox" style="display:none">
 <div class="label">💾 メモリー（4スロット）　タップで読み出し。スロットごとに総合成績をくらべられるよ</div>
 <div class="row small" id="slotRow"></div>
 </div>
 <div class="row small"><button id="qualityToggle">画質：超高画質 ▼</button></div>
 <div class="row small" id="qualityRow" style="display:none"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>タイトルで操作方法を変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261230.3.15</div>
+<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>タイトルで操作方法を変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261231.3.16</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261230.3.15</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261231.3.16</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -252,7 +252,7 @@ body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing
 <div class="setrow"><span>🔔 効果音の音量</span><input id="sfxVol" type="range" min="0" max="100" value="90"></div>
 <div class="setrow"><span>🔤 文字の大きさ</span><input id="textSize" type="range" min="85" max="130" value="100"></div>
 <div class="setrow"><span>🪄 引っ張る強さ</span><input id="sens" type="range" min="60" max="150" value="100"></div>
-<div class="row small"><button id="vibBtn">📳 振動 ON</button><button id="handBtn">✋ 左利き用 OFF</button></div>
+<div class="row small"><button id="vibBtn">📳 振動 ON</button><button id="handBtn">✋ 左利き用 OFF</button><button id="msgBtn">💬 メッセージ ON</button></div>
 <div class="row"><button id="settingsClose">とじる</button></div></div></div>
 <div id="mapPanel" class="overlay" style="display:none"><div class="panel">
 <h1 style="font-size:clamp(26px,6vw,44px)">🗺 ステージ</h1><p id="mapInfo"></p><div id="mapGrid" class="grid"></div>
@@ -1343,7 +1343,7 @@ function initStage(){const st=currentStage();stageQuota=st.quota;stageTime=0;sta
 
 const SAVE_KEY='chiri-mo-tsumoreba-save-v3';
 let currentSlot=1,saveSuppressed=false;const slotKey=n=>'chiri-mo-tsumoreba-slot-'+n;
-let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false,control:'drag'};try{Object.assign(settings,JSON.parse(store.getItem('chiri-settings')||'{}'))}catch(e){}
+let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false,control:'drag',msg:true};try{Object.assign(settings,JSON.parse(store.getItem('chiri-settings')||'{}'))}catch(e){}
 let mode='title',paused=false,quality=store.getItem('chiri-quality')||'ultra',soundOn=store.getItem('chiri-sound')!=='off';
 /* 画質ごとの負荷設定。軽量は解像度・影・物数・表示距離を大きく落とす */
 /* 超高画質は端末の実解像度（devicePixelRatio最大2）で描く。高画質は最大1.5倍、
@@ -1378,7 +1378,7 @@ function displaySize(){const p=PHASES[phaseIdx()],f=clamp((curSub+clamp(phaseAbs
   const v=p.from*Math.pow(p.to/p.from,f);
   return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+' '+p.unit}
 const progress=()=>clamp(ballLevel()/MAX_LEVEL,0,1);
-function showMsg(text,sec=2.6){const m=$('msg');m.textContent=easyText(text);m.style.opacity=1;msgTimer=sec}
+function showMsg(text,sec=2.6,force=false){const m=$('msg');if(!force&&settings.msg===false&&mode==='play'){m.style.opacity=0;msgTimer=0;return}m.textContent=easyText(text);m.style.opacity=1;msgTimer=sec}
 /* 総合成績: くっつけた種類数と、同じ物も1こずつ数えた総数。
    種類を全部集めても、同じ物を何回くっつけたかで総数は人によって変わる */
 const grandTotalText=()=>'🏆 総合成績：くっつけた種類 '+collectedNames.size.toLocaleString()+
@@ -7400,6 +7400,8 @@ function applySettings(){
   $('sens').value=Math.round(settings.sens*100);
   $('vibBtn').textContent='📳 振動 '+(settings.vib?'ON':'OFF');
   $('handBtn').textContent='✋ 左利き用 '+(settings.left?'ON':'OFF');
+  $('msgBtn').textContent='💬 メッセージ '+(settings.msg===false?'OFF':'ON');
+  if(settings.msg===false){$('msg').style.opacity=0;msgTimer=0}
   document.querySelectorAll('#qualityRow button,#qualityRow2 button')
     .forEach(b=>b.classList.toggle('sel',b.dataset.q===quality));
   try{store.setItem('chiri-settings',JSON.stringify(settings))}catch(e){}}
@@ -7523,12 +7525,14 @@ function drawRadar(){
     navState={x:null,y:null,a:0,target:null,at:0}}}
 
 $('zukanBtn').onclick=()=>{initAudio();sfx('button');closePause();openZukan()};
-$('bFull').onclick=()=>{initAudio();sfx('button');
+function toggleFullscreen(){initAudio();sfx('button');
   const d=document.documentElement;
   const on=document.fullscreenElement||document.webkitFullscreenElement;
   if(on){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
   else{const f=d.requestFullscreen||d.webkitRequestFullscreen;
-    if(f)f.call(d);else showMsg('このブラウザは全画面に対応していません',2.6)}};
+    if(f)f.call(d);else showMsg('このブラウザは全画面に対応していません',2.6,true)}}
+$('bFull').onclick=toggleFullscreen;
+$('titleFullBtn').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>resize());
 document.addEventListener('webkitfullscreenchange',()=>resize());
 $('saveBtn').onclick=()=>{initAudio();sfx('button');closePause();if(mode==='play')uiPaused=true;refreshSlots();$('slotPanel').style.display='flex'};
@@ -7641,6 +7645,7 @@ $('textSize').oninput=e=>{settings.text=e.target.value/100;applySettings()};
 $('sens').oninput=e=>{settings.sens=e.target.value/100;applySettings()};
 $('vibBtn').onclick=()=>{settings.vib=!settings.vib;applySettings();sfx('button')};
 $('handBtn').onclick=()=>{settings.left=!settings.left;applySettings();sfx('button')};
+$('msgBtn').onclick=()=>{settings.msg=settings.msg===false?true:false;applySettings();sfx('button')};
 $('exportBtn').onclick=()=>{sfx('button');
   const data=loadSave(currentSlot)||(mode==='play'?saveData():null);
   if(!data){showMsg('出すデータがありません',2);return}
