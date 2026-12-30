@@ -1414,6 +1414,15 @@ var Texture = class _Texture extends EventDispatcher {
 Texture.DEFAULT_IMAGE = null;
 Texture.DEFAULT_MAPPING = UVMapping;
 Texture.DEFAULT_ANISOTROPY = 1;
+/* Ver.20261231.1.42: バンドルから欠けていた CanvasTexture を補完
+   （ピッタリ移動のマーカー・面の模様で使用） */
+var CanvasTexture = class extends Texture {
+  constructor(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
+    super(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
+    this.isCanvasTexture = true;
+    this.needsUpdate = true;
+  }
+};
 var Vector4 = class _Vector4 {
   constructor(x = 0, y = 0, z = 0, w = 1) {
     _Vector4.prototype.isVector4 = true;
@@ -18520,6 +18529,79 @@ var LineSegments = class extends Line {
     } else {
       console.warn("THREE.LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
     }
+    return this;
+  }
+};
+/* Ver.20261231.1.42: バンドルから欠けていた
+   LineDashedMaterial / SpriteMaterial / Sprite を補完
+   （補助線・ピッタリ移動のマーカーで使用。描画側のシェーダーは
+   バンドル内に残っているため、three r170 と同じ形で定義する） */
+var LineDashedMaterial = class extends LineBasicMaterial {
+  static get type() {
+    return "LineDashedMaterial";
+  }
+  constructor(parameters) {
+    super();
+    this.isLineDashedMaterial = true;
+    this.scale = 1;
+    this.dashSize = 3;
+    this.gapSize = 1;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.scale = source.scale;
+    this.dashSize = source.dashSize;
+    this.gapSize = source.gapSize;
+    return this;
+  }
+};
+var SpriteMaterial = class extends Material {
+  static get type() {
+    return "SpriteMaterial";
+  }
+  constructor(parameters) {
+    super();
+    this.isSpriteMaterial = true;
+    this.color = new Color(16777215);
+    this.map = null;
+    this.alphaMap = null;
+    this.rotation = 0;
+    this.sizeAttenuation = true;
+    this.fog = true;
+    this.setValues(parameters);
+  }
+  copy(source) {
+    super.copy(source);
+    this.color.copy(source.color);
+    this.map = source.map;
+    this.alphaMap = source.alphaMap;
+    this.rotation = source.rotation;
+    this.sizeAttenuation = source.sizeAttenuation;
+    this.fog = source.fog;
+    return this;
+  }
+};
+var _spriteGeometry = null;
+var Sprite = class extends Object3D {
+  constructor(material = new SpriteMaterial()) {
+    super();
+    this.isSprite = true;
+    this.type = "Sprite";
+    this.material = material;
+    this.center = new Vector2(0.5, 0.5);
+    if (_spriteGeometry === null) {
+      _spriteGeometry = new BufferGeometry();
+      _spriteGeometry.setAttribute("position", new Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+      _spriteGeometry.setAttribute("uv", new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+      _spriteGeometry.setIndex([0, 1, 2, 0, 2, 3]);
+    }
+    this.geometry = _spriteGeometry;
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.center.copy(source.center);
+    this.material = source.material;
     return this;
   }
 };
