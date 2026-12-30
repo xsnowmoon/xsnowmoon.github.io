@@ -448,8 +448,8 @@
     /* 「畳む」と「リボンを隠す」は同じ働きなので名前を統一 */
     document.querySelectorAll("button").forEach(function (b) {
       var t = b.textContent.trim();
-      if (t === "リボンを隠す") b.textContent = "▲ 畳む";
-      else if (t === "リボンを表示") b.textContent = "▼ 開く";
+      if (t === "リボンを隠す" || t === "▲ 畳む") b.textContent = "▲ribbon";
+      else if (t === "リボンを表示" || t === "▼ 開く") b.textContent = "▼ribbon";
     });
     document.querySelectorAll(".ok-item").forEach(function (b) {
       if (b.dataset.okUnified) return;
@@ -523,7 +523,9 @@
   }
 
 
-  /* ---------- 左右メニューを畳む／スクロールなし・作業エリアを広く ---------- */
+  /* ---------- 左右メニューを畳む／右上3ボタン ----------
+     側面の三角ボタンは他レイヤーの上に表へ出るため廃止。
+     右上の「▲ribbon」「▲左menu」「▲右menu」で開閉する。 */
   function panelCollapse() {
     if (document.getElementById("ok-panel-style")) return;
     var st = document.createElement("style");
@@ -531,13 +533,20 @@
     st.textContent =
       ".ok-ribbon{overflow:visible!important;flex-wrap:wrap!important}" +
       ".ok-ribbon .ok-group{flex-wrap:wrap!important}" +
-      ".ok-collapse-btn{position:fixed;z-index:80;width:22px;height:64px;border-radius:8px;" +
-      "border:1px solid var(--ok-border,#33477a);background:var(--ok-panel,#101830);" +
-      "color:var(--ok-text,#e8eeff);cursor:pointer;font-size:13px;padding:0}" +
+      ".ok-collapse-btn{display:none!important}" +
       ".ok-collapsed{display:none!important}" +
       "#beginner-bar.ok-collapsed{display:none!important}" +
       "#nx2-nest-panel{right:288px!important;top:173px!important}" +
       ".ok-ribbon .ok-item,.ok-ribbon .tool-btn{min-width:50px!important;padding:4px 3px!important}" +
+      ".ok-top-fold{margin-left:4px!important;padding:5px 9px!important;border-radius:8px!important;" +
+      "border:1px solid var(--ok-border,#33477a)!important;background:var(--ok-panel,#101830)!important;" +
+      "color:var(--ok-text,#e8eeff)!important;cursor:pointer!important;font-size:12px!important;white-space:nowrap!important}" +
+      "#okFold{margin-left:auto!important}" +
+      ".ok-tabs,#tabs{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;overflow-x:auto!important;scrollbar-width:none}" +
+      ".ok-tabs>*,#tabs>*{flex:0 0 auto!important}" +
+      "#okFold{position:sticky!important;right:176px!important;z-index:6!important;flex:0 0 auto!important}" +
+      "#ok-left-menu-btn{position:sticky!important;right:90px!important;z-index:6!important;flex:0 0 auto!important}" +
+      "#ok-right-menu-btn{position:sticky!important;right:4px!important;z-index:6!important;flex:0 0 auto!important}" +
       ".ok-pd-panel{position:absolute;top:100%;left:0;z-index:95;display:none;flex-wrap:wrap;" +
       "width:580px;max-width:92vw;padding:8px;border-radius:10px;gap:2px;" +
       "background:var(--ok-panel,#101830);border:1px solid var(--ok-border,#33477a);" +
@@ -559,70 +568,116 @@
       try { localStorage.setItem("oekaki-panels-v1", JSON.stringify(saved)); } catch (e) {}
     }
     function findPanels() {
-      var panels = [];
+      var panels = [], seen = new Set();
+      function add(el, side, key) {
+        if (!el || seen.has(el)) return;
+        seen.add(el); panels.push({ el: el, side: side, key: key });
+      }
       var right = document.getElementById("right-panel") ||
         document.querySelector(".sidebar-right");
-      if (right) panels.push({ el: right, side: "right", key: "right" });
-      var asides = document.querySelectorAll("aside");
-      asides.forEach(function (a) {
+      if (right) add(right, "right", "right");
+      add(document.getElementById("toolbar"), "left", "left");
+      add(document.querySelector("aside.ok-moved-aside"), "left", "left");
+      add(document.getElementById("beginner-bar"), "left", "left");
+      document.querySelectorAll("aside").forEach(function (a) {
         if (a === right) return;
         var r = a.getBoundingClientRect();
-        if (r.width > 80 && r.x < 40) panels.push({ el: a, side: "left", key: "left" });
-        else if (r.width > 80 && r.x > window.innerWidth / 2 && a !== right)
-          panels.push({ el: a, side: "right", key: "right2" });
+        var cx = r.x + r.width / 2;
+        if (a.classList.contains("ok-moved-aside") || cx > window.innerWidth / 2)
+          add(a, "right", "right2");
+        else if (r.width > 40 || a.dataset.okSide === "left")
+          add(a, "left", "left");
+        if (panels.length && panels[panels.length - 1].el === a)
+          a.dataset.okSide = panels[panels.length - 1].side;
       });
       var bb = document.getElementById("beginner-bar");
-      if (bb) panels.push({ el: bb, side: "left", key: "left" });
+      if (bb) add(bb, "left", "left");
       if (!panels.some(function (p) { return p.side === "left"; })) {
         var bs = document.querySelectorAll("#viewport button");
         for (var i = 0; i < bs.length; i++) {
           if (bs[i].textContent.trim().replace(/^[^\p{L}\p{N}]+/u, "").trim() === "長方形") {
             var pal = bs[i].parentElement;
             while (pal && pal.children.length < 5) pal = pal.parentElement;
-            if (pal) panels.push({ el: pal, side: "left", key: "left" });
+            if (pal && pal.id !== "viewport") add(pal, "left", "left");
             break;
           }
         }
       }
       return panels;
     }
-    var tries = 0;
-    var iv = setInterval(function () {
-      tries++;
-      var panels = findPanels();
-      panels.forEach(function (p) {
-        if (p.el.dataset.okCollapse) return;
-        p.el.dataset.okCollapse = "1";
-        var btn = document.createElement("button");
-        btn.className = "ok-collapse-btn";
-        btn.id = "ok-collapse-" + p.key;
-        btn.title = p.side === "left" ? "左メニューを畳む／開く" : "右メニューを畳む／開く";
-        document.body.appendChild(btn);
-        function place() {
-          var r = p.el.getBoundingClientRect();
-          var collapsed = p.el.classList.contains("ok-collapsed");
-          btn.textContent = p.side === "left" ? (collapsed ? "▶" : "◀")
-                                             : (collapsed ? "◀" : "▶");
-          btn.style.top = Math.max(150, r.top + 8) + "px";
-          if (p.side === "left")
-            btn.style.left = (collapsed ? 2 : Math.max(2, r.right - 11)) + "px";
-          else
-            btn.style.left = (collapsed ? window.innerWidth - 24
-                                        : Math.min(window.innerWidth - 24, r.left - 11)) + "px";
-        }
-        function apply(collapsed) {
-          p.el.classList.toggle("ok-collapsed", collapsed);
-          saved[p.key] = collapsed; save(); place();
-          window.dispatchEvent(new Event("resize"));
-        }
-        btn.addEventListener("click", function () {
-          apply(!p.el.classList.contains("ok-collapsed"));
+    function sidePanels(side) {
+      return findPanels().filter(function (p) { return p.side === side; });
+    }
+    function syncTopButtons() {
+      var ribbon = document.querySelector(".ok-ribbon, #ribbon");
+      var fold = document.getElementById("okFold");
+      if (fold) {
+        fold.classList.add("ok-top-fold");
+        fold.textContent = ribbon && ribbon.classList.contains("ok-hidden")
+          ? "▼ribbon" : "▲ribbon";
+        fold.title = "リボンを畳む／開く";
+      }
+      [["left", "ok-left-menu-btn", "▲左menu", "左メニューを畳む／開く"],
+       ["right", "ok-right-menu-btn", "▲右menu", "右メニューを畳む／開く"]]
+      .forEach(function (d) {
+        var b = document.getElementById(d[1]);
+        if (!b) return;
+        var ps = sidePanels(d[0]);
+        var collapsed = ps.length > 0 && ps.every(function (p) {
+          return p.el.classList.contains("ok-collapsed");
         });
-        if (saved[p.key]) apply(true); else place();
-        setInterval(place, 1200);
+        b.textContent = (collapsed ? "▼" : "▲") + d[2].slice(1);
+        b.title = d[3];
       });
-      if (tries > 120) clearInterval(iv);
-    }, 600);
+    }
+    function ensureTopButtons() {
+      document.querySelectorAll(".ok-collapse-btn").forEach(function (b) { b.remove(); });
+      var fold = document.getElementById("okFold");
+      if (!fold || !fold.parentNode) return;
+      fold.classList.add("ok-top-fold");
+      var anchor = fold;
+      [["left", "ok-left-menu-btn", "▲左menu"],
+       ["right", "ok-right-menu-btn", "▲右menu"]].forEach(function (d) {
+        var b = document.getElementById(d[1]);
+        if (!b) {
+          b = document.createElement("button");
+          b.type = "button";
+          b.id = d[1];
+          b.className = "ok-top-fold";
+          b.textContent = d[2];
+          b.addEventListener("click", function () {
+            var ps = sidePanels(d[0]);
+            if (!ps.length) return;
+            var collapsed = !ps.every(function (p) {
+              return p.el.classList.contains("ok-collapsed");
+            });
+            ps.forEach(function (p) {
+              p.el.classList.toggle("ok-collapsed", collapsed);
+              saved[p.key] = collapsed;
+            });
+            save(); syncTopButtons();
+            window.dispatchEvent(new Event("resize"));
+          });
+        }
+        if (b.parentNode !== fold.parentNode || b.previousSibling !== anchor)
+          anchor.parentNode.insertBefore(b, anchor.nextSibling);
+        anchor = b;
+      });
+      /* 保存済みの開閉状態を反映（側面ボタンは作らない） */
+      findPanels().forEach(function (p) {
+        if (saved[p.key] && !p.el.dataset.okCollapseApplied) {
+          p.el.classList.add("ok-collapsed");
+        }
+        p.el.dataset.okCollapseApplied = "1";
+      });
+      syncTopButtons();
+    }
+    ensureTopButtons();
+    setInterval(ensureTopButtons, 250);
+    document.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("#okFold"))
+        setTimeout(syncTopButtons, 30);
+    }, true);
     /* リボンのグループは必要なものだけ開く（グループ名クリックで畳む） */
     document.addEventListener("click", function (e) {
       var lab = e.target.closest(".ok-group-label, .ok-ribbon .group-label");
