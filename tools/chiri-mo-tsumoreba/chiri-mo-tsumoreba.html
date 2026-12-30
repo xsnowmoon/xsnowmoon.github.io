@@ -172,7 +172,7 @@ body.control-drag #radar{bottom:126px}
  #storyPanel .row button{font-size:17px;padding:10px 18px}
 }
 
-#controlRow button.sel,#qualityRow button.sel,#qualityRow2 button.sel{background:linear-gradient(180deg,#ffe98a,#ffc93a);color:#6a4a00;border-color:#fff}
+#controlRow button.sel,#controlRowTitle button.sel,#qualityRow button.sel,#qualityRow2 button.sel{background:linear-gradient(180deg,#ffe98a,#ffc93a);color:#6a4a00;border-color:#fff}
 @media(orientation:portrait){body.control-pad #topBtns{top:86px;right:6px;flex-wrap:wrap;justify-content:flex-end;max-width:320px}}
 
 
@@ -192,7 +192,7 @@ body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing
 </head>
 <body>
 <canvas id="cv"></canvas>
-<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261230.3.14</a>
+<a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon Ver.20261230.3.15</a>
 <div id="hud"><div id="stageName"></div><div id="sizeText"></div><div id="barWrap"><div id="bar"></div></div><div id="goalText"></div><div id="subText"></div><div id="scoreText"></div><div id="totalText"></div><div id="remainKinds" style="font-size:clamp(12px,2vw,16px);font-weight:700;max-width:62vw"></div></div><canvas id="radar" width="472" height="472" aria-label="のこりの物のレーダー"></canvas><div id="navArrow">➤</div><div id="navLabel"></div>
 <div id="msg"></div>
 
@@ -219,17 +219,22 @@ body.playing.control-drag #padStick,body.playing.control-drag .abxy,body.playing
 <h2>ころころ ころがして、地球を きれいにしよう！</h2>
 <p>ころころ まるめて、いちばん小さな原子から地球まで！<br>ものが くっついて、どんどん おおきくなります。<br>おうちの中から 街、山、地球、太陽系、星座、銀河まで 大きくなれるかな？</p>
 <div class="row"><button id="startBtn">▶ はじめから</button><button id="continueBtn">↩ つづきから</button><button id="demoBtn">🎬 デモを見る</button></div>
+<div class="label">操作方法</div>
+<div class="row small" id="controlRowTitle"><button data-control="pad">🎮 コントローラー式</button><button data-control="drag">🪄 画面タップ式</button></div>
 <div class="row small"><button id="storyBtn">📖 おはなし・あそびかた</button><button id="mapBtn">🗺 ステージ</button><button id="settingsBtn">⚙ 設定</button></div>
 <div id="titleTotal" style="font-weight:900;font-size:clamp(15px,3vw,20px);color:#8a2a62;margin:6px 0"></div>
+<div class="row small"><button id="slotToggle">💾 保存/読込 ▼</button></div>
+<div id="slotBox" style="display:none">
 <div class="label">💾 メモリー（4スロット）　タップで読み出し。スロットごとに総合成績をくらべられるよ</div>
 <div class="row small" id="slotRow"></div>
-<div class="label">画質</div>
-<div class="row small" id="qualityRow"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
-<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>設定で「画面タップ式」にも変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261230.3.14</div>
+</div>
+<div class="row small"><button id="qualityToggle">画質：超高画質 ▼</button></div>
+<div class="row small" id="qualityRow" style="display:none"><button data-q="ultra">超高画質</button><button data-q="high">高画質</button><button data-q="light">軽量</button></div>
+<p class="howto">スティック：転がす　A：ダッシュ　B：ジャンプ　X・Y・L・R：視点　SELECT：カメラ　START：ポーズ<br>タイトルで操作方法を変えられます。緑の輪はくっつく物、赤い輪はまだ大きい物。</p><div id="version">Snow Moon Ver.20261230.3.15</div>
 </div></div>
 <div id="ending" class="overlay"><div class="panel">
 <div id="endEmoji">🌍</div><h1 style="font-size:clamp(26px,6vw,48px)">おしまい……？</h1><p id="endText"></p>
-<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261230.3.14</div>
+<div class="row"><button id="endNextBtn">つぎへ ▶</button><button id="endFreeBtn" style="display:none">🌍 自由に転がる</button><button id="endTitleBtn" style="display:none">タイトルへ</button><button id="endAgainBtn" style="display:none">もう一度転がる</button></div><div id="endVersion" style="display:none;font-size:12px;opacity:.75">Snow Moon Ver.20261230.3.15</div>
 </div></div>
 
 <div id="storyPanel" class="overlay" style="display:none"><div class="panel">
@@ -1338,8 +1343,8 @@ function initStage(){const st=currentStage();stageQuota=st.quota;stageTime=0;sta
 
 const SAVE_KEY='chiri-mo-tsumoreba-save-v3';
 let currentSlot=1,saveSuppressed=false;const slotKey=n=>'chiri-mo-tsumoreba-slot-'+n;
-let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false,control:'pad'};try{Object.assign(settings,JSON.parse(store.getItem('chiri-settings')||'{}'))}catch(e){}
-let mode='title',paused=false,quality=store.getItem('chiri-quality')||((matchMedia('(pointer:coarse)').matches||innerWidth<700)?'light':'high'),soundOn=store.getItem('chiri-sound')!=='off';
+let uiPaused=false,score=0,stageTime=0,stageStartScore=0,clearedStages=new Set(),bestRanks={},achievements=new Set(),freePlay=false,pendingClear=null,settings={bgm:.8,sfx:.9,text:1,sens:1,vib:true,left:false,control:'drag'};try{Object.assign(settings,JSON.parse(store.getItem('chiri-settings')||'{}'))}catch(e){}
+let mode='title',paused=false,quality=store.getItem('chiri-quality')||'ultra',soundOn=store.getItem('chiri-sound')!=='off';
 /* 画質ごとの負荷設定。軽量は解像度・影・物数・表示距離を大きく落とす */
 /* 超高画質は端末の実解像度（devicePixelRatio最大2）で描く。高画質は最大1.5倍、
    軽量は0.85倍まで落として軽さを優先する。画素数の上限も画質ごとに決める */
@@ -1803,6 +1808,7 @@ $('soundBtn').textContent=soundOn?'♪ ON':'♪ OFF';if(master)master.gain.value
   if(soundOn){initAudio();if(AC)nextBeatTime=AC.currentTime+.05}}
 function setQuality(q){const changed=q!==quality;quality=q;renderScale=1;store.setItem('chiri-quality',q);
   document.querySelectorAll('#qualityRow button,#qualityRow2 button').forEach(b=>b.classList.toggle('sel',b.dataset.q===q));
+  updateQualityToggle();
   decorPhase=-1;groundPhase=-1;
   if(objects.length>qprof().objects){objects.sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y));
     for(const o of objects.splice(qprof().objects))if(o.mesh&&worldGroup)worldGroup.remove(o.mesh)}
@@ -1816,6 +1822,11 @@ function setQuality(q){const changed=q!==quality;quality=q;renderScale=1;store.s
     if(ballMesh&&typeof ballTexture==='function')ballMesh.material=surfaceMat(ballTexture());
     if(groundMesh)groundMesh.material=surfaceMat(null)}
   resize()}
+/* タイトルの画質プルダウンのボタンの表示。今の画質の名前と、開いているか閉じているかを出す */
+function updateQualityToggle(){const t=$('qualityToggle');if(!t)return;
+  const name={ultra:'超高画質',high:'高画質',light:'軽量'}[quality]||'超高画質';
+  const open=$('qualityRow')&&$('qualityRow').style.display!=='none';
+  t.textContent='画質：'+name+(open?' ▲':' ▼')}
 function burst(x,y,n,color){n=Math.max(2,Math.round(n*qprof().particles));for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(40+Math.random()*220)*ball.r/40;
   particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-ball.r,life:.7+Math.random()*.8,t:0,color,r:ball.r*(.03+Math.random()*.05)})}}
 function allStagesCleared(){return STAGES.every(st=>clearedStages.has(st.no))}
@@ -2651,7 +2662,7 @@ function buildCategoryModel(g,n){
       part(g,'box',0x8fa8c8,-.05,.62,.1,.85,.12,.62);
       part(g,'cyl',0x222831,.48,1.62,0,.2,.42,.2,0,0,.45)}
     else if(/実験/.test(n)){part(g,'cone',0x9ad6ff,-.4,.72,0,.85,1.25,.85,0,0,0,{o:.8});
-      part(g,'cyl',0xff9ed2,-.4,.45,0,.62,.5,.62,{o:.9});
+      part(g,'cyl',0xff9ed2,-.4,.45,0,.62,.5,.62,0,0,0,{o:.9});
       part(g,'cyl',0xbfeaff,.48,.82,0,.34,1.35,.34,0,0,.25,{o:.8});
       part(g,'sphere',0x7bd88a,.62,.42,.15,.42,.42,.42)}
     else if(/黒板/.test(n)){part(g,'box',color,0,1.05,0,2.15,1.35,.14);
@@ -2663,7 +2674,7 @@ function buildCategoryModel(g,n){
       else{part(g,'box',color,0,.58,0,.92,.14,.85);part(g,'box',color,0,1.08,-.38,.92,.85,.13);
         addLegs(g,0x8a8a9a,[.36,-.36],[-.34,.34],.55,.07)}}
     else if(/プール/.test(n)){part(g,'box',0xd8ecf8,0,.32,0,2.6,.55,1.65);
-      part(g,'box',color,0,.62,0,2.35,.14,1.42,{e:.25});
+      part(g,'box',color,0,.62,0,2.35,.14,1.42,0,0,0,{e:.25});
       for(let i=-1;i<=1;i++)part(g,'box',0xffffff,0,.72,i*.42,2.3,.05,.09);
       part(g,'cyl',0xc9d4e2,-1.05,.95,-.55,.07,.85,.07);part(g,'cyl',0xc9d4e2,-1.05,.95,.55,.07,.85,.07)}
     else if(/体育館/.test(n)){part(g,'box',color,0,.72,0,2.5,1.45,1.8);
@@ -4620,7 +4631,7 @@ function buildEncyclopediaModel(g,n){
         P('cyl',0xc9d4e2,px+sd*.28*sc,py+.35*sc,.05*sc,.07*sc,1.7*sc,.07*sc,0,0,.18);
       for(let i=0;i<5;i++)P('box',0x8fa8c8,px-.12*sc+i*.06*sc,py-.35*sc+i*.36*sc,.05*sc,.62*sc,.07*sc,.07*sc)}
     if(has('steeringWheel'))P('torus',dark,px,py+.25*sc,.35*sc,.72*sc,.72*sc,.11*sc);
-    if(has('spacesuit')){P('sphere',0xbfeaff,hx,hy,0,.78*sc,.82*sc,.78*sc,{o:.45,e:.3});
+    if(has('spacesuit')){P('sphere',0xbfeaff,hx,hy,0,.78*sc,.82*sc,.78*sc,0,0,0,{o:.45,e:.3});
       P('box',0xe83a3a,lean*.35,1.12*sc,.38*sc,.42*sc,.34*sc,.1*sc);
       P('box',white,lean*.1,1.05*sc,-.38*sc,.62*sc,.85*sc,.3*sc)}
     const lb=textSprite(n,42,'#fff','rgba(90,40,90,.72)');
@@ -4906,8 +4917,8 @@ function buildEncyclopediaModel(g,n){
       P('box',white,0,.4,-.6+i*.6,2.7,.05,.12);
     if(has('goal')){for(const sd of[-1,1])P('cyl',white,1.05,.85,sd*.72,.09,1.15,.09);
       P('cyl',white,1.05,1.42,0,.09,1.5,.09,Math.PI/2,0,0);
-      P('box',white,1.28,.85,0,.06,1.05,1.4,{o:.35})}
-    if(has('net')){P('box',white,0,.95,0,.06,.95,1.85,{o:.55});
+      P('box',white,1.28,.85,0,.06,1.05,1.4,0,0,0,{o:.35})}
+    if(has('net')){P('box',white,0,.95,0,.06,.95,1.85,0,0,0,{o:.55});
       for(const sd of[-1,1])P('cyl',dark,0,.75,sd*.95,.07,1.5,.07)}
     if(has('hoop')){P('cyl',dark,1.05,.85,0,.09,1.7,.09);
       P('box',white,1.05,1.62,.28,.72,.55,.07);
@@ -5035,9 +5046,9 @@ function buildEncyclopediaModel(g,n){
       P('box',0x7bd88a,0,.3,0,2.9,.5,2.0);
       for(const dx of[-.95,.15,1.0]){P('cyl',0x7a4a2a,dx,.85,-.35,.14,.85,.14);
         P('sphere',0x3aa86a,dx,1.45,-.35,.78,.72,.72)}
-      for(let i=0;i<3;i++)P('box',color,0,.62+i*.34,.35,2.85,.28,1.5,{o:.78})}
+      for(let i=0;i<3;i++)P('box',color,0,.62+i*.34,.35,2.85,.28,1.5,0,0,0,{o:.78})}
     else if(has('stratus')){for(let i=0;i<3;i++)
-        P('box',color,0,1.05+i*.4,0,2.85,.32,1.65,{o:.85});
+        P('box',color,0,1.05+i*.4,0,2.85,.32,1.65,0,0,0,{o:.85});
       P('box',0x7bd88a,0,.28,0,2.9,.45,2.0)}
     else if(has('altocumulus')||has('cirrocumulus'))
       for(let i=0;i<8;i++)P('sphere',white,-1.15+(i%4)*.75,1.28+((i/4)|0)*.48,0,.68,.42,.55);
@@ -5059,7 +5070,7 @@ function buildEncyclopediaModel(g,n){
     if(has('wind'))for(let i=0;i<3;i++)
       P('torus',0x9ad6ff,-.55+i*.55,1.05-i*.3,.45,.85,.5,.12,0,0,i*.4,{o:.7});
     if(has('mirage')){P('box',0xf2dc9a,0,.35,0,2.9,.5,1.9);
-      P('box',0x9ad6ff,0,.72,.3,2.4,.18,1.2,{o:.55,e:.4});
+      P('box',0x9ad6ff,0,.72,.3,2.4,.18,1.2,0,0,0,{o:.55,e:.4});
       P('cone',0x3aa86a,.75,1.05,-.3,.72,.95,.72,0,0,0,{flat:true,o:.75})}
     return true}
   if(plan==='event'){
@@ -5552,7 +5563,7 @@ function buildModel(o){const g=new THREE.Group(),n=o.name||'',h=hashStr(n+(o.emo
     part(g,'cone',0x8a6a4a,0,2.75,0,.72,1.55,.72,0,Math.PI/4,0,{flat:true});
     part(g,'cyl',0x8a6a4a,0,3.75,0,.06,.55,.06)}
   else if(/タージ/.test(n)){part(g,'box',0xffe8d8,0,.55,0,1.7,1.1,1.4);
-    part(g,'sphere',0xffd9c8,0,1.55,0,1.05,1.15,1.05);part(g,'cone',0xd8c8a0,0,2.35,0,.3,.6,.3,{flat:true});
+    part(g,'sphere',0xffd9c8,0,1.55,0,1.05,1.15,1.05);part(g,'cone',0xd8c8a0,0,2.35,0,.3,.6,.3,0,0,0,{flat:true});
     for(const [x,z] of [[-.95,-.6],[.95,-.6],[-.95,.6],[.95,.6]])part(g,'cyl',0xffe0c8,x,1.0,z,.2,2.0,.2)}
   else if(/コロッセオ/.test(n)){part(g,'torus',0xd8b88a,0,.85,0,2.2,1.7,.85,Math.PI/2,0,0,{flat:true});
     part(g,'torus',0xc9a878,0,1.35,0,2.15,1.65,.7,Math.PI/2,0,0,{flat:true})}
@@ -7380,7 +7391,7 @@ function applySettings(){
   if(settings.control!=='drag')settings.control='pad';
   document.body.classList.toggle('control-pad',settings.control==='pad');
   document.body.classList.toggle('control-drag',settings.control==='drag');
-  document.querySelectorAll('#controlRow button').forEach(b=>b.classList.toggle('sel',b.dataset.control===settings.control));
+  document.querySelectorAll('#controlRow button,#controlRowTitle button').forEach(b=>b.classList.toggle('sel',b.dataset.control===settings.control));
   if(bgmGain)bgmGain.gain.value=settings.bgm;
   if(sfxGain)sfxGain.gain.value=settings.sfx;
   $('bgmVol').value=Math.round(settings.bgm*100);
@@ -7552,7 +7563,10 @@ $('startBtn').onclick=()=>{initAudio();
   else begin()};
 $('continueBtn').onclick=()=>startGame(true);
 $('demoBtn').onclick=startDemo;
-document.querySelectorAll('#qualityRow button').forEach(b=>b.onclick=()=>{initAudio();setQuality(b.dataset.q);sfx('button')});
+document.querySelectorAll('#qualityRow button').forEach(b=>b.onclick=()=>{initAudio();setQuality(b.dataset.q);sfx('button');$('qualityRow').style.display='none';updateQualityToggle()});
+/* タイトルの「保存/読込」と「画質」のプルダウン。押すと開き、もう一度押すと閉じる */
+$('slotToggle').onclick=()=>{initAudio();sfx('button');const box=$('slotBox');const open=box.style.display==='none';box.style.display=open?'':'none';$('slotToggle').textContent=open?'💾 保存/読込 ▲':'💾 保存/読込 ▼'};
+$('qualityToggle').onclick=()=>{initAudio();sfx('button');const row=$('qualityRow');const open=row.style.display==='none';row.style.display=open?'':'none';updateQualityToggle()};
 $('soundBtn').onclick=()=>{initAudio();toggleSound()};
 $('pauseBtn').onclick=()=>{initAudio();togglePause()};
 $('titleBtn').onclick=()=>{initAudio();sfx('button');toTitle()};
@@ -7573,7 +7587,7 @@ $('storySkip').onclick=()=>{sfx('button');const startsGame=storyStartsGame;close
   try{store.setItem('chiri-story-seen','1')}catch(e){}
   if(startsGame)startGame(false)};
 $('storyPanel').addEventListener('click',e=>{if(e.target.closest('button'))return;storyAdvance()});
-document.querySelectorAll('#controlRow button').forEach(b=>b.onclick=()=>{initAudio();sfx('button');
+document.querySelectorAll('#controlRow button,#controlRowTitle button').forEach(b=>b.onclick=()=>{initAudio();sfx('button');
   settings.control=b.dataset.control;stickVec={x:0,y:0};dragVec={x:0,y:0};dashTouch=false;
   const knob=$('padKnob');if(knob)knob.style.transform='';
   applySettings();showMsg(settings.control==='pad'?'🎮 コントローラー式にしました':'🪄 画面タップ式にしました',2)});
