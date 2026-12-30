@@ -703,7 +703,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
 
 <div class="foot">
 <p><a href="https://xsnowmoon.github.io/disclaimer.html">Disclaimer（免責事項）</a></p>
-<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261230.3.39</p>
+<p><a href="#" id="creditlink" title="このページの仕掛けを開く">Snow Moon</a>　Ver.20261231.3.40</p>
 </div>
 
 </div>
@@ -1802,7 +1802,6 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   var eventTimer = null;
   var yarnX = 36; /* 転がる毛糸の玉の位置 */
   var yarnTimer = null;
-  var crossing = false; /* 横切りの最中は place() しない */
 
   /* 時間帯テーマと背景：夜=黒猫 / 朝・昼・午後・夕方で背景が変わる。
      背景は今までどおり5段階のまま。猫だけが時刻で24種類に変わる。
@@ -2398,7 +2397,6 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   }
 
   function place() {
-    if (crossing) return;
     var W = window.innerWidth || document.documentElement.clientWidth;
     var H = window.innerHeight || document.documentElement.clientHeight;
     var cx = W - 44;
@@ -2414,7 +2412,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   }
 
   window.__owlFollow = function () {
-    if (msgTimer || crossing) return;
+    if (msgTimer) return;
     place();
   };
 
@@ -2540,26 +2538,6 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }, 35000 + Math.random() * 30000);
   }
 
-  /* 横切る猫：たまに画面の下を左へ歩いて通り過ぎる */
-  function crossCat() {
-    if (reduce || crossing || document.hidden) return;
-    crossing = true;
-    cv.style.transition = 'left 14s linear';
-    cv.style.left = '-100px';
-    setTimeout(function () {
-      cv.style.transition = '';
-      crossing = false;
-      place();
-    }, 14500);
-  }
-  function crossLoop() {
-    if (reduce) return;
-    setTimeout(function () {
-      if (Math.random() < 0.7) crossCat();
-      crossLoop();
-    }, 240000 + Math.random() * 240000);
-  }
-
   /* 一時的なイベント（10秒放置で出るもの） */
   function setEvent(kind, ms) {
     if (yarnTimer) { clearInterval(yarnTimer); yarnTimer = null; }
@@ -2656,8 +2634,8 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   function idleCheck() {
     var now = new Date().getTime();
     if (now - lastAct < 10000) return;
-    if (msgTimer || crossing || document.hidden || reduce) return;
-    var avail = ['walk', 'pose', 'event', 'yarnroll'];
+    if (msgTimer || document.hidden || reduce) return;
+    var avail = ['pose', 'event', 'yarnroll'];
     var kind = avail[(Math.random() * avail.length) | 0];
     var guard = 0;
     while (kind === lastIdleKind && guard < 5) {
@@ -2666,9 +2644,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
     }
     lastIdleKind = kind;
     lastAct = now; /* 起こしたら放置タイマーをリセット */
-    if (kind === 'walk') {
-      crossCat();
-    } else if (kind === 'pose') {
+    if (kind === 'pose') {
       idlePose();
     } else if (kind === 'yarnroll') {
       startYarnRoll();
@@ -2712,7 +2688,6 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   blinkLoop();
   tailLoop();
   poseLoop();
-  crossLoop();
   scheduleAuto();
 
   if (window.addEventListener) {
@@ -2739,7 +2714,7 @@ html[data-home-theme="afternoon"] #itemGo:hover, html[data-home-theme="evening"]
   window.__owlState = function () {
     return { breed: currentBreed(), forced: forcedBreed,
              night: nightForced, theme: THEMES[themeIdx], name: catName,
-             pose: pose, crossing: crossing, event: eventKind };
+             pose: pose, event: eventKind };
   };
 })();
 </script>
