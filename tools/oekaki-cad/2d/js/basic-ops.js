@@ -11,7 +11,7 @@
   function api() { return window.__cad2d || {}; }
   function toast(m) { if (api().showToast) api().showToast(m); }
   var eraser = false;
-  var measureEl = null, measureLabel = null, measureInput = null, badgeEl = null;
+  var measureEl = null, measureLabel = null, measureInput = null, measureUnit = null, badgeEl = null;
   function fmt(v) { return String(Math.round(v * 100) / 100); }
 
   function buildUI() {
@@ -27,9 +27,10 @@
       "<input id='basic-measure-2d-input' type='text' autocomplete='off' spellcheck='false' " +
       "style='width:150px;padding:6px 8px;border-radius:7px;border:1px solid #46579f;background:#0b1020;" +
       "color:#fff;font-size:15px;text-align:right' placeholder='数値 + Enter'>" +
-      "<span style='color:#94a3b8'>mm</span>";
+      "<span id='basic-measure-2d-unit' style='color:#94a3b8;min-width:28px'>mm</span>";
     wrap.appendChild(measureEl);
     measureLabel = measureEl.querySelector("#basic-measure-2d-label");
+    measureUnit = measureEl.querySelector("#basic-measure-2d-unit");
     measureInput = measureEl.querySelector("#basic-measure-2d-input");
     measureInput.addEventListener("keydown", function (e) {
       e.stopPropagation();
@@ -52,12 +53,43 @@
     var cur = { x: r.pointer.snapWx, y: r.pointer.snapWy };
     return { tool: s.tool, a: a, cur: cur, dx: cur.x - a.x, dy: cur.y - a.y };
   }
+  /* 数値入力の意味はツールで変わる。単位も状況に合わせて変える
+     （補助線・回転＝角度°／多角形＝角数／等分割＝分割／拡大縮小＝倍率／他＝mm） */
+  function measureContext() {
+    var s = S(), r = R();
+    var tool = s ? s.tool : "";
+    var drafts = (r && r.draftPoints) ? r.draftPoints.length : 0;
+    if (tool === "xline") return { label: "角度", unit: "°", placeholder: "角度 + Enter" };
+    if (tool === "polygon") return { label: "角数", unit: "角", placeholder: "角数 + Enter" };
+    if (tool === "divide") return { label: "分割数", unit: "等分", placeholder: "分割数 + Enter" };
+    if (tool === "rotate" && drafts === 1) return { label: "回転角度", unit: "°", placeholder: "角度 + Enter" };
+    if (tool === "scale" && drafts === 1) return { label: "倍率", unit: "倍", placeholder: "倍率 + Enter" };
+    if (tool === "offset") return { label: "距離", unit: "mm", placeholder: "距離 + Enter" };
+    if (tool === "fillet") return { label: "半径R", unit: "mm", placeholder: "半径 + Enter" };
+    if (tool === "chamfer") return { label: "面取り量", unit: "mm", placeholder: "面取り量 + Enter" };
+    return null;
+  }
   function updateLive() {
     if (!measureEl) return;
     var d = draftInfo();
-    var label = "測定", value = "", badge = "", badgeColor = "";
+    var label = "測定", value = "", badge = "", badgeColor = "", unit = "mm";
+    var ctx = measureContext();
+    if (ctx) {
+      label = ctx.label; unit = ctx.unit;
+      var r0 = R();
+      if (r0 && document.activeElement !== measureInput) {
+        if (label === "角度" && r0.xlineAngle != null) value = fmt(r0.xlineAngle);
+        else if (label === "角数" && r0.polygonSides != null) value = String(r0.polygonSides);
+        else if (label === "分割数" && r0.divideCount != null) value = String(r0.divideCount);
+        else if (label === "距離" && r0.offsetDist != null) value = fmt(r0.offsetDist);
+        else if (label === "半径R" && r0.filletRadius != null) value = fmt(r0.filletRadius);
+        else if (label === "面取り量" && r0.chamferDist != null) value = fmt(r0.chamferDist);
+      }
+    }
+    if (measureUnit) measureUnit.textContent = unit;
+    if (measureInput) measureInput.placeholder = ctx ? ctx.placeholder : "数値 + Enter";
     if (eraser) { label = "消しゴム"; badge = "消しゴム：消す図形をクリック（Escで終了）"; }
-    else if (d) {
+    else if (d && !ctx) {
       if (d.tool === "rect") {
         label = "長方形";
         value = fmt(Math.abs(d.dx)) + "," + fmt(Math.abs(d.dy));
@@ -74,6 +106,8 @@
         badge = "● 緑軸（Y）垂直"; badgeColor = "#22c55e";
       }
     }
+    if (measureLabel.textContent !== label && document.activeElement !== measureInput)
+      measureInput.value = value;   /* ツールが変わったら前の数値を残さない */
     measureLabel.textContent = label;
     if (value && document.activeElement !== measureInput) measureInput.value = value;
     if (badge) {

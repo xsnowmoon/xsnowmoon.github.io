@@ -1000,6 +1000,7 @@
   }
   function onDown(e) {
     if (e.button !== 0) return;
+    if (isTouch(e) && touchPtrs.size > 1) return;   /* 2本目以降はズーム／パン用 */
     if (actionFor(e) !== "draw") return;      /* 割り当てが描画以外の組み合わせは描かない */
     var vp = $("viewport");
     if (!vp.contains(e.target) || e.target.closest("button,input,select,label,#direct133-bar"))
@@ -1041,6 +1042,7 @@
     draw();
   }
   function onMove(e) {
+    if (isTouch(e) && firstTouchId != null && e.pointerId !== firstTouchId) return;
     if (phase === "pull" && pullDrag) {
       pullH = snap(pullDrag.h + (pullDrag.y - e.clientY) * 0.25);
       if (pullH === 0) pullH = snapOn ? snapStep : 0.25;
@@ -1057,6 +1059,7 @@
   }
   var faceClick = null;
   function onUp(e) {
+    if (isTouch(e) && firstTouchId != null && e.pointerId !== firstTouchId) return;
     if (!tool && faceClick && e.button === 0) {
       var moved0 = Math.hypot(e.clientX - faceClick.x, e.clientY - faceClick.y);
       faceClick = null;
@@ -1093,6 +1096,11 @@
   /* 回転・パン（ホイールボタンなしでも使える操作）
      Alt+左ドラッグ／空き左ドラッグ=回転（Ctrlは範囲選択・コピー移動と競合するため使わない）、Shift+左ドラッグ／右ドラッグ=パン */
   var orbitDrag = null, forwarding = false;
+  /* 指操作（タッチ）はマウス用転送で横取りしない。
+     1本指＝回転、2本指＝ピンチズーム／パン（OrbitControls本来の動き、3Dと同じ）。
+     以前は転送したマウスイベントと実タッチが競合し、回転もズームもほぼ効かなかった。 */
+  var touchPtrs = new Set(), firstTouchId = null;
+  function isTouch(e) { return e.pointerType === "touch"; }
   function canvasEl() { return document.querySelector("#viewport canvas:not(#direct133-canvas)"); }
   function forwardView(type, e, button, ctrl) {
     var c = canvasEl();
@@ -1109,7 +1117,7 @@
     forwarding = false;
   }
   function orbitDown(e) {
-    if (forwarding) return;
+    if (forwarding || isTouch(e)) return;
     var vp = $("viewport");
     if (!vp.contains(e.target) || e.target.closest("button,input,select,label,#direct133-bar"))
       return;
@@ -1140,7 +1148,7 @@
     }
   }
   function orbitMove(e) {
-    if (forwarding || !orbitDrag) return;
+    if (forwarding || isTouch(e) || !orbitDrag) return;
     if (!orbitDrag.active &&
         Math.hypot(e.clientX - orbitDrag.x, e.clientY - orbitDrag.y) > 6) {
       orbitDrag.active = true;
@@ -1160,7 +1168,7 @@
     e.preventDefault(); e.stopPropagation();
   }
   function orbitUp(e) {
-    if (forwarding) return;
+    if (forwarding || isTouch(e)) return;
     if (orbitDrag && orbitDrag.active && orbitDrag.action !== "zoom")
       forwardView("pointerup", e, orbitDrag.button, orbitDrag.ctrl);
     orbitDrag = null;
@@ -1308,6 +1316,7 @@
   function dist3(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
   function dimDown(e) {
     if (!dimMode || e.button !== 0) return;
+    if (isTouch(e) && touchPtrs.size > 1) return;
     if (e.altKey || e.shiftKey || e.ctrlKey) return;
     var vp = $("viewport");
     if (!vp.contains(e.target) || e.target.closest("button,input,select,label,#dim133-bar,#direct133-bar"))
@@ -2027,9 +2036,18 @@
     buildUI();
     startPanel();
     document.addEventListener("click", intercept, true);
-    document.addEventListener("pointerdown", function (e) { dimDown(e); onDown(e); orbitDown(e); }, true);
+    document.addEventListener("pointerdown", function (e) {
+      if (isTouch(e)) { if (!touchPtrs.size) firstTouchId = e.pointerId; touchPtrs.add(e.pointerId); }
+      dimDown(e); onDown(e); orbitDown(e);
+    }, true);
     document.addEventListener("pointermove", function (e) { onMove(e); orbitMove(e); }, true);
-    document.addEventListener("pointerup", function (e) { onUp(e); orbitUp(e); }, true);
+    document.addEventListener("pointerup", function (e) {
+      onUp(e); orbitUp(e);
+      if (isTouch(e)) { touchPtrs.delete(e.pointerId); if (!touchPtrs.size) firstTouchId = null; }
+    }, true);
+    document.addEventListener("pointercancel", function (e) {
+      if (isTouch(e)) { touchPtrs.delete(e.pointerId); if (!touchPtrs.size) firstTouchId = null; }
+    }, true);
     window.addEventListener("keydown", function (e) {
       var tag = (e.target.tagName || "").toLowerCase();
       if (e.key === "Escape" && dimMode) { dimMode = null; dimPts = []; dimRefreshBar(); dimDraw(); return; }
