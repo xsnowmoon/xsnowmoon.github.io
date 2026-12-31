@@ -1,0 +1,3 @@
+"use strict";
+/* タグバンワ文字（言語別データ。選んだ時・検索した時に読み込む） */
+registerDataPack('script-tagbanwa', {"label":"タグバンワ文字","entries":[["ᝠ","TAGBANWA LETTER A"],["ᝡ","TAGBANWA LETTER I"],["ᝢ","TAGBANWA LETTER U"],["ᝣ","TAGBANWA LETTER KA"],["ᝤ","TAGBANWA LETTER GA"],["ᝥ","TAGBANWA LETTER NGA"],["ᝦ","TAGBANWA LETTER TA"],["ᝧ","TAGBANWA LETTER DA"],["ᝨ","TAGBANWA LETTER NA"],["ᝩ","TAGBANWA LETTER PA"],["ᝪ","TAGBANWA LETTER BA"],["ᝫ","TAGBANWA LETTER MA"],["ᝬ","TAGBANWA LETTER YA"],["ᝮ","TAGBANWA LETTER LA"],["ᝯ","TAGBANWA LETTER WA"],["ᝰ","TAGBANWA LETTER SA"],["ᝲ","TAGBANWA VOWEL SIGN I"],["ᝳ","TAGBANWA VOWEL SIGN U"]]});
