@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>無限肉球 Ver.20261231.1.27</title>
+<title>無限肉球 Ver.20261231.1.28</title>
 <script>
 /* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
 (function(){var h=new Date().getHours();
@@ -320,7 +320,7 @@ html[data-design] .rhudbox{background:var(--dcell);border-color:var(--dring)}
 #rboard .rcell.rlast{box-shadow:inset 0 0 0 3px #fff,0 0 12px rgba(255,255,255,.9)}
 </style></head><body>
 <div id="catFrame" aria-hidden="true"><span class="frameCat">🐈‍⬛</span><span class="framePaw pawL">🐾</span><span class="framePaw pawR">🐾</span></div>
-<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球<span class="ver">Ver.20261231.1.27</span></h1>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球<span class="ver">Ver.20261231.1.28</span></h1>
 <span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
 <div id="msg">あなたの番にゃ！ 肉球を押してね</div>
 <div id="score"></div>
@@ -428,10 +428,10 @@ html[data-design] .rhudbox{background:var(--dcell);border-color:var(--dring)}
 <div class="opHead"><div class="opTitle">無限肉球</div><div class="opModes"><span>⭕ 〇×</span><span>🧩 マッチ</span><span>🧊 キューブ</span><span>⚫ リバーシ</span></div></div>
 <div class="opCap on"><div class="capMode">⭕ 〇×</div><div class="capHow">肉球を3つ並べたら勝ち！⏳点滅は次に消える印にゃ</div></div>
 <div class="opCap"><div class="capMode">🧩 マッチ</div><div class="capHow">同じ肉球を2つタップで消そうにゃ！</div></div>
-<div class="opCap"><div class="capMode">🧊 キューブ</div><div class="capHow">指で引っ張ってキューブを押そうにゃ！</div></div>
+<div class="opCap"><div class="capMode">🧊 キューブ</div><div class="capHow">猫のまわりの矢印をタップして押そうにゃ！</div></div>
 <div class="opCap"><div class="capMode">▼ 下の階へ</div><div class="capHow">猫が上から落ちて下の階へにゃ！</div></div>
 <div class="opCap"><div class="capMode">⚫ リバーシ</div><div class="capHow">光るマスに置いて、黒猫の肉球をはさんでひっくり返そうにゃ！</div></div>
-<div class="opFoot">タップでスキップ　・　Ver.20261231.1.27</div>
+<div class="opFoot">タップでスキップ　・　Ver.20261231.1.28</div>
 </div>
 <div id="helpPanel" aria-label="ヘルプ">
 <div id="helpHead"><h2>❓ ヘルプ</h2><button id="helpClose">閉じる</button></div>
@@ -459,7 +459,7 @@ html[data-design] .rhudbox{background:var(--dcell);border-color:var(--dring)}
 <li>終わると画面中央に勝敗成績と「🐾 続ける」ボタンが出ます。勝敗・連勝は自動で保存されます</li></ul></section>
 <section><h3>🧊 キューブモード</h3>
 <p>上の「🧊 キューブ」ボタンで、半透明キューブを押す倉庫番パズルに切り替わります（「⭕ 〇×」「🧩 マッチ」で戻れます）。デザインは無限肉球の風景テーマに合っています。</p>
-<ul><li><b>猫をタップ</b>すると矢印が出て、行きたい方向をタップで動けます。行きたいマスをタップすると猫が歩いて行きます。キューブをタップすると押せる場所まで歩きます。画面を<b>指で引っ張る</b>操作もできます（PCはマウス・矢印キーも可）</li>
+<ul><li>猫のまわりに<b>大きな矢印ボタン</b>がいつも出ています。行きたい方向の矢印を<b>タップ</b>するだけで猫が動きます（オレンジの矢印＝キューブを押せる方向）。行きたいマスをタップすると猫が歩いて行き、キューブをタップすると押せる場所まで歩きます（PCはマウス・矢印キーも可）</li>
 <li><b>💡ヒント</b>を押すと、正解までの道案内矢印が出ます（青＝歩く、オレンジ＝押す）。矢印のとおりに進めばクリアできます</li>
 <li>半透明のキューブを、<b>同じ色の光るマス</b>に全部置くとクリアです</li>
 <li>キューブは引けません。壁ぎわに押すと動かせなくなるので注意。困ったら「1手戻す」や「やり直し」を使ってね</li>
@@ -3893,7 +3893,7 @@ var BREEDS=[
  {name:"むらさき猫",face:"🐱",fur:"#c9a8e8",belly:"#efe3ff",ear:"#ff9db4",eye:"#4a3566",stripe:"",patch:""}];
 function $(id){return document.getElementById(id);}
 var cv=$("ccv"),ctx=cv.getContext("2d"),msgEl=$("msg"),ruleEl=$("rule");
-var ruleCube="👆 猫をタップして矢印で動かそう。マスをタップでも歩くよ。💡ヒントで道案内矢印にゃ";
+var ruleCube="👆 猫のまわりの矢印をタップ！オレンジ＝押せる方向。マスをタップでも歩くよ";
 var stage=0,walls,goals,boxes,player,W,H,moves,pushes,history,cleared,anim=null,drag=null,pending=null,crumble=null,rise=null,catDrop=null;
 var heights={},maxH=0,holes={},delivered=0,totalBoxes=0;
 var view=null,catSel=false,tapMark=null,pathQueue=[],hintOn=false,hintRoute=null,hintDirty=false,stagePage=0,KINDS=null;
@@ -3934,7 +3934,7 @@ function loadStage(n,quiet,noDrop){
  var parts=LEVELS[stage].split("|"),map=parts[0].split("/"),hrows=parts[1]?parts[1].split("/"):[];
  var orows=parts[2]?parts[2].split("/"):[];
  H=map.length;W=map[0].length;
- walls={};goals=[];boxes=[];moves=0;pushes=0;history=[];cleared=false;anim=null;drag=null;pending=null;crumble=null;rise=null;catDrop=null;catSel=false;tapMark=null;pathQueue=[];hintRoute=null;hintDirty=false;
+ walls={};goals=[];boxes=[];moves=0;pushes=0;history=[];cleared=false;anim=null;tapStart=null;crumble=null;rise=null;catDrop=null;catSel=false;tapMark=null;pathQueue=[];hintRoute=null;hintDirty=false;
  heights={};maxH=0;holes={};delivered=0;
  for(var hy=0;hy<H;hy++)for(var hx=0;hx<W;hx++){
   var hv=hrows[hy]?(+hrows[hy][hx]||0):0;
@@ -4011,8 +4011,9 @@ function tryMove(dx,dy){
   history.push(snapshot());
   anim={box:null,px:player.x,py:player.y,pfh:hAt(player.x,player.y),pth:hAt(nx,ny),t:0};
   player.x=nx;player.y=ny;moves++;
-  if(dh>0){beep(700,.07,"sine",.05,950);}else if(dh<0){beep(700,.07,"sine",.05,480);}
-  else sStep();
+  if(dh>0){beep(700,.07,"sine",.05,950);setMsg("🪜 階段を上ったにゃ！");}
+  else if(dh<0){beep(700,.07,"sine",.05,480);setMsg("🪜 階段を下りたにゃ！");}
+  else{sStep();setMsg("🐱 その調子にゃ！矢印をタップして進もう");}
  }
  if(hintOn&&hintRoute&&hintRoute.length){
   if(hintRoute[0].dx===dx&&hintRoute[0].dy===dy)hintRoute.shift();else hintDirty=true;}
@@ -4027,7 +4028,7 @@ function tick(){
    var fb=anim.box;
    boxes=boxes.filter(function(b){return b!==fb;});
    delivered++;anim=null;draw();checkClear();
-   if(!cleared){if(hintDirty){hintDirty=false;refreshHint(false);}if(pathQueue.length)processPath();else if(drag)processDrag();else processPending();}
+   if(!cleared){if(hintDirty){hintDirty=false;refreshHint(false);}if(pathQueue.length)processPath();}
    return;
   }
   draw();requestAnimationFrame(tick);return;
@@ -4040,7 +4041,7 @@ function tick(){
    draw();requestAnimationFrame(tick);return;
   }
   anim=null;draw();checkClear();
-  if(!cleared){if(hintDirty){hintDirty=false;refreshHint(false);}if(pathQueue.length)processPath();else if(drag)processDrag();else processPending();}
+  if(!cleared){if(hintDirty){hintDirty=false;refreshHint(false);}if(pathQueue.length)processPath();}
   return;
  }
  draw();requestAnimationFrame(tick);
@@ -4115,7 +4116,7 @@ function draw(){
  ctx.clearRect(0,0,w,h);
  if(catDrop&&catDrop.landed&&performance.now()-catDrop.landT>300){
   catDrop=null;
-  setTimeout(function(){if(drag)processDrag();else processPending();draw();},0);
+  setTimeout(draw,0);
  }
  var t=performance.now()/900,dark=themeDark();
  /* 無限肉球の風景：うっすら肉球模様 */
@@ -4329,24 +4330,6 @@ function draw(){
   });
  }
  drawGuide(iso,tw,th,stepH,t);
- if(drag){
-  var rect=cv.getBoundingClientRect();
-  var ax=drag.ax-rect.left,ay=drag.ay-rect.top,cx=drag.cx-rect.left,cy=drag.cy-rect.top;
-  var len=Math.hypot(cx-ax,cy-ay);
-  ctx.strokeStyle="rgba(255,143,171,.95)";ctx.lineWidth=4;ctx.lineCap="round";ctx.setLineDash([2,9]);
-  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);
-  ctx.beginPath();ctx.arc(ax,ay,11,0,6.29);
-  ctx.fillStyle="rgba(255,255,255,.3)";ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=2.5;ctx.stroke();
-  if(len>8){var ux=(cx-ax)/len,uy=(cy-ay)/len;ctx.fillStyle="#ff8fab";
-   ctx.beginPath();ctx.moveTo(cx+ux*20,cy+uy*20);ctx.lineTo(cx-uy*11,cy+ux*11);
-   ctx.lineTo(cx+uy*11,cy-ux*11);ctx.closePath();ctx.fill();}
-  ctx.beginPath();ctx.arc(cx,cy,19,0,6.29);
-  ctx.fillStyle="rgba(255,244,220,.94)";ctx.fill();
-  ctx.strokeStyle="#ff8fab";ctx.lineWidth=2.5;ctx.stroke();
-  ctx.font="24px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText("🐾",cx,cy+1);ctx.textBaseline="alphabetic";
- }
 }
 function drawCube(cx,cy,tw,th,ch,rgb,alpha,opaque,squash){
  var s=0.92*(1+(squash||0)*0.7),hw=tw*s/2,hh=th*s/2,topY=cy-ch;
@@ -4440,6 +4423,13 @@ function canStep(dx,dy){
  if(isHole(bx,by)&&!goals.some(function(g){return g.x===bx&&g.y===by&&g.c===b.c;}))return false;
  return true;
 }
+function arrowBtnPos(iso,tw,th,stepH,dx,dy){
+ var nx=player.x+dx,ny=player.y+dy;
+ if(nx<0||ny<0||nx>=W||ny>=H)return null;
+ var c=cellCenter(iso,nx,ny,stepH),cc=cellCenter(iso,player.x,player.y,stepH);
+ /* 隣マスの中心から少し外へずらし、猫・キューブに重なりにくく */
+ return{x:cc.x+(c.x-cc.x)*1.5,y:cc.y+(c.y-cc.y)*1.5-th*.28,r:Math.max(22,tw*.4)};
+}
 function drawGuide(iso,tw,th,stepH,t){
  if(crumble||rise)return;
  /* ヒントの道案内矢印 */
@@ -4467,19 +4457,28 @@ function drawGuide(iso,tw,th,stepH,t){
  if(tapMark){var mc=cellCenter(iso,tapMark.x,tapMark.y,stepH);
   ctx.save();ctx.strokeStyle="#ff5f8f";ctx.lineWidth=3;
   ctx.beginPath();ctx.ellipse(mc.x,mc.y,tw*.42,th*.42,0,0,6.29);ctx.stroke();ctx.restore();}
- /* 猫をタップした時の方向矢印 */
- if(catSel&&!cleared&&!catDrop){
+ /* 猫のまわりの方向矢印ボタン（常時表示・直接タップ） */
+ if(!cleared&&!catDrop&&!anim){
   var cc=cellCenter(iso,player.x,player.y,stepH);
-  ctx.save();ctx.strokeStyle="#ff5f8f";ctx.lineWidth=3.5;
-  ctx.beginPath();ctx.ellipse(cc.x,cc.y,tw*(.52+.05*Math.sin(t*7)),th*(.52+.05*Math.sin(t*7)),0,0,6.29);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle="rgba(255,95,143,.85)";ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(cc.x,cc.y,tw*(.5+.04*Math.sin(t*7)),th*(.5+.04*Math.sin(t*7)),0,0,6.29);ctx.stroke();ctx.restore();
   [[1,0],[0,1],[0,-1],[-1,0]].forEach(function(d){
-   var nx=player.x+d[0],ny=player.y+d[1];
-   if(nx<0||ny<0||nx>=W||ny>=H)return;
-   var c=cellCenter(iso,nx,ny,stepH),ok=canStep(d[0],d[1]);
-   ctx.save();ctx.globalAlpha=ok?.92:.35;ctx.fillStyle=ok?"rgba(255,255,255,.92)":"rgba(200,200,200,.8)";
-   ctx.beginPath();ctx.ellipse(c.x,c.y-th*.22,tw*.34,th*.34,0,0,6.29);ctx.fill();
-   ctx.strokeStyle=ok?"#ff5f8f":"#999";ctx.lineWidth=2;ctx.stroke();ctx.restore();
-   drawArrowAt(c.x,c.y-th*.22,d[0],d[1],tw,th,ok?"#e91e63":"#999",0.95,ok?1:.5);
+   var bp=arrowBtnPos(iso,tw,th,stepH,d[0],d[1]);if(!bp)return;
+   var ok=canStep(d[0],d[1]),push=ok&&!!boxAt(player.x+d[0],player.y+d[1]);
+   var R=bp.r*(1+.05*Math.sin(t*7));
+   ctx.save();
+   ctx.shadowColor="rgba(90,40,60,.35)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+   ctx.globalAlpha=ok?1:.32;
+   ctx.fillStyle=push?"#ff8a1e":(ok?"rgba(255,255,255,.96)":"rgba(205,205,205,.9)");
+   ctx.beginPath();ctx.arc(bp.x,bp.y,R,0,6.29);ctx.fill();
+   ctx.shadowColor="transparent";
+   ctx.strokeStyle=push?"#c85a00":(ok?"#ff5f8f":"#999");ctx.lineWidth=3;ctx.stroke();
+   ctx.restore();
+   drawArrowAt(bp.x,bp.y,d[0],d[1],tw,th,push?"#ffffff":(ok?"#e91e63":"#888"),1.35,ok?1:.45);
+   if(push){ctx.save();ctx.font="700 "+Math.max(11,Math.round(tw*.3))+"px sans-serif";
+    ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.9)";
+    ctx.strokeText("押す",bp.x,bp.y-R-4);ctx.fillStyle="#c85a00";
+    ctx.fillText("押す",bp.x,bp.y-R-4);ctx.restore();}
   });
  }
 }
@@ -4508,9 +4507,9 @@ function processPath(){
 function tapCell(cx,cy){
  if(cleared||anim||catDrop||crumble||rise)return;
  if(cx===player.x&&cy===player.y){
-  catSel=!catSel;pathQueue=[];tapMark=null;
+  pathQueue=[];tapMark=null;
   try{meow("p");}catch(e){}
-  setMsg(catSel?"🐱 矢印の方向をタップして動かしてにゃ！":"🐱 マスをタップしても歩けるにゃ");
+  setMsg("🐱 まわりの矢印をタップして動かしてにゃ！オレンジは押せる方向だよ");
   draw();return;
  }
  var dx=cx-player.x,dy=cy-player.y;
@@ -4668,59 +4667,44 @@ function refreshHint(announce){
                               :"💡 もうクリアできる状態にゃ！");
  draw();
 }
-/* 指で引っ張って動かす／タップで動かす */
-var DRAG_STEP=24;
-function dragDir(dx,dy){
- var axes=[[1,0,0.827,0.562],[0,1,-0.827,0.562],[0,-1,0.827,-0.562],[-1,0,-0.827,-0.562]];
- var best=axes[0],bs=-Infinity;
- axes.forEach(function(a){var s=dx*a[2]+dy*a[3];if(s>bs){bs=s;best=a;}});
- return[best[0],best[1]];
-}
-function processDrag(){
- if(!drag||cleared)return;
- var dx=drag.cx-drag.ax,dy=drag.cy-drag.ay,len=Math.hypot(dx,dy);
- if(len<DRAG_STEP){draw();return;}
- var d=dragDir(dx,dy),r=tryMove(d[0],d[1]);
- if(r===null){draw();return;}
- if(r){drag.ax+=dx/len*DRAG_STEP;drag.ay+=dy/len*DRAG_STEP;}
- else{drag.ax=drag.cx;drag.ay=drag.cy;}
+/* 直接タップで動かす（矢印ボタン／猫／マス／キューブ） */
+function tapScreen(clientX,clientY){
+ if(cleared||anim||catDrop||crumble||rise||!view)return;
+ var rect=cv.getBoundingClientRect(),px=clientX-rect.left,py=clientY-rect.top;
+ var iso=function(x,y){return{x:view.ox+(x-y)*view.tw/2,y:view.oy+(x+y)*view.th/2};};
+ /* 1) 矢印ボタン（大きな当たり判定） */
+ var best=null,bd=1e9;
+ [[1,0],[0,1],[0,-1],[-1,0]].forEach(function(d){
+  var bp=arrowBtnPos(iso,view.tw,view.th,view.stepH,d[0],d[1]);if(!bp)return;
+  var dist=Math.hypot(px-bp.x,py-bp.y);
+  if(dist<Math.max(bp.r*1.45,34)&&dist<bd){bd=dist;best=d;}
+ });
+ if(best){pathQueue=[];tapMark=null;tryMove(best[0],best[1]);draw();return;}
+ /* 2) 猫の体そのもの */
+ var cc=cellCenter(iso,player.x,player.y,view.stepH);
+ if(Math.hypot((px-cc.x)/1.15,py-(cc.y-view.tw*.42))<Math.max(30,view.tw*.55)){
+  tapCell(player.x,player.y);return;}
+ /* 3) マス／キューブ */
+ var cell=screenToCell(clientX,clientY);
+ if(cell)tapCell(cell.x,cell.y);
  draw();
 }
-function processPending(){
- if(!pending||cleared||anim||catDrop)return;
- var r=tryMove(pending.mx,pending.my);
- if(r===true){if(--pending.count<=0)pending=null;}
- else if(r===false)pending=null;
- draw();
-}
+var tapStart=null;
 cv.addEventListener("pointerdown",function(e){
- if(drag||cleared)return;
- e.preventDefault();pending=null;pathQueue=[];tapMark=null;
- drag={id:e.pointerId,ax:e.clientX,ay:e.clientY,cx:e.clientX,cy:e.clientY,
-       sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false};
+ e.preventDefault();
+ tapStart={id:e.pointerId,x:e.clientX,y:e.clientY,t0:performance.now()};
  try{cv.setPointerCapture(e.pointerId);}catch(err){}
- draw();
 });
-cv.addEventListener("pointermove",function(e){
- if(!drag||e.pointerId!==drag.id)return;
- e.preventDefault();drag.cx=e.clientX;drag.cy=e.clientY;
- if(Math.hypot(drag.cx-drag.sx,drag.cy-drag.sy)>12)drag.moved=true;
- if(drag.moved)processDrag();else draw();
-});
-function endDrag(e){
- if(!drag||e.pointerId!==drag.id)return;
- var wasTap=!drag.moved&&performance.now()-drag.t0<600;
- var tx=e.clientX,ty=e.clientY;
- var dx=drag.cx-drag.ax,dy=drag.cy-drag.ay;
- var steps=Math.floor(Math.hypot(dx,dy)/DRAG_STEP);
- drag=null;
- if(wasTap){var cell=screenToCell(tx,ty);if(cell)tapCell(cell.x,cell.y);draw();return;}
- if(steps>0&&!cleared){var d=dragDir(dx,dy);
-  pending={mx:d[0],my:d[1],count:Math.min(steps,8)};processPending();}
- draw();
+cv.addEventListener("pointermove",function(e){e.preventDefault();});
+function endTap(e){
+ if(!tapStart||e.pointerId!==tapStart.id)return;
+ var moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);
+ var dt=performance.now()-tapStart.t0;tapStart=null;
+ /* 指がずれてもタップとして拾う（引っ張り操作は廃止） */
+ if(moved<46&&dt<900)tapScreen(e.clientX,e.clientY);
 }
-cv.addEventListener("pointerup",endDrag);
-cv.addEventListener("pointercancel",endDrag);
+cv.addEventListener("pointerup",endTap);
+cv.addEventListener("pointercancel",function(){tapStart=null;});
 cv.addEventListener("contextmenu",function(e){e.preventDefault();});
 document.addEventListener("keydown",function(e){
  if(!document.body.classList.contains("cubemode"))return;
@@ -4761,7 +4745,7 @@ $("cubeNext").addEventListener("click",function(){
   setTimeout(function(){startCatDrop(0);},700);
   beep(220,.5,"sine",.07,520);
   (function riseLoop(){draw();if(rise)requestAnimationFrame(riseLoop);})();
-  setMsg("下の階に降りたにゃ！"+stageLabel()+"、猫をタップして動かそう！");
+  setMsg("下の階に降りたにゃ！"+stageLabel()+"、まわりの矢印をタップして動かそう！");
   updateUI();resize();
  },1320);
 });
@@ -4830,14 +4814,14 @@ function enterCube(){
  ruleEl.innerHTML=ruleCube;
  try{ensureAudio();}catch(e){}
  loadStage(stage,true);
- setMsg("🧊 キューブ　"+stageLabel()+"：猫をタップして動かそうにゃ！");
+ setMsg("🧊 キューブ　"+stageLabel()+"：まわりの矢印をタップして動かそうにゃ！");
  updateUI();resize();
 }
 function leaveCube(){
  if(!document.body.classList.contains("cubemode"))return;
  document.body.classList.remove("cubemode");
  $("modeCube").classList.remove("sel");
- drag=null;pending=null;
+ tapStart=null;
  /* 〇×／マッチ側の表示・レイアウトを戻す */
  setTimeout(function(){window.dispatchEvent(new Event("resize"));},30);
 }
@@ -4866,7 +4850,7 @@ window.__cube={get stage(){return stage;},get moves(){return moves;},
  get stairName(){return stageName(stage)||null;},hAt:hAt,kindOf:kindOf,stageName:stageName,
  get delivered(){return delivered;},get totalBoxes(){return totalBoxes;},get catDrop(){return !!catDrop;},
  loadStage:loadStage,tryMove:tryMove,tapCell:tapCell,refreshHint:refreshHint,get hintOn(){return hintOn;},get hintRoute(){return hintRoute;},get catSel(){return catSel;},get pathQueue(){return pathQueue;},
- enterCube:enterCube};
+ enterCube:enterCube,get view(){return view;},tapScreen:tapScreen,arrowBtnPos:arrowBtnPos};
 })();
 </script>
 
