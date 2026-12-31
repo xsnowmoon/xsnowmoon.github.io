@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>無限肉球 Ver.20261231.1.37</title>
+<title>無限肉球 Ver.20261231.1.39</title>
 <script>
 /* ポータルと同じ時間帯テーマ（夜/朝/昼/午後/夕方）。猫の品種も時刻で変わる */
 (function(){var h=new Date().getHours();
@@ -337,9 +337,9 @@ body.puyomode #controls button{font-size:13px;padding:6px 8px;min-height:40px}
 .phudbox .val{font-size:18px;font-weight:900;line-height:1.15;white-space:nowrap}
 html[data-design] .phudbox{background:var(--dcell);border-color:var(--dring)}
 #puyoMain{display:flex;gap:7px;align-items:stretch;justify-content:center}
-#pboard{position:relative;height:min(42dvh,calc(100vw - 96px),520px);aspect-ratio:1/1;background:linear-gradient(180deg,rgba(70,45,95,.88),rgba(45,32,75,.92));border:4px solid #6b4e9e;border-radius:16px;box-shadow:0 8px 22px rgba(60,35,100,.4),inset 0 0 0 3px rgba(255,255,255,.22);overflow:hidden;touch-action:none}
-#pboard .pcellbg{position:absolute;width:8.333%;height:8.333%;border-radius:22%;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-#pboard .ppaw{position:absolute;left:0;top:0;width:8.333%;height:8.333%;padding:1px;pointer-events:none}
+#pboard{position:relative;height:min(48dvh,calc((100vw - 96px)*1.2),624px);aspect-ratio:10/12;background:linear-gradient(180deg,rgba(70,45,95,.88),rgba(45,32,75,.92));border:4px solid #6b4e9e;border-radius:16px;box-shadow:0 8px 22px rgba(60,35,100,.4),inset 0 0 0 3px rgba(255,255,255,.22);overflow:hidden;touch-action:none}
+#pboard .pcellbg{position:absolute;width:10%;height:8.333%;border-radius:22%;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#pboard .ppaw{position:absolute;left:0;top:0;width:10%;height:8.333%;padding:1px;pointer-events:none}
 #pboard .ppaw svg{width:100%;height:100%;display:block;overflow:visible;transform:scale(1.22);filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
 #pboard .ppaw .pmark{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:clamp(8px,2.6vw,13px);font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);pointer-events:none}
 #pboard .ppaw.pfall{transition:transform .13s linear;z-index:4}
@@ -383,7 +383,7 @@ html[data-design] .psidebox{background:var(--dcell);border-color:var(--dring)}
 #pbtnRow button .sub{display:block;font-size:10.5px;font-weight:800;opacity:.75}
 #pbtnDrop{background:#ff8fab;color:#fff}
 /* マタタビ（たまに落ちてくる）：着地すると中心から360°・半径4個分が吹き飛ぶ */
-#pboard .pmataRangeCell{position:absolute;width:8.333%;height:8.333%;border-radius:22%;background:rgba(74,222,80,.48);box-shadow:inset 0 0 0 3px rgba(224,255,170,.95);pointer-events:none;z-index:3;animation:pmataRangePulse .55s ease-in-out infinite alternate}
+#pboard .pmataRangeCell{position:absolute;width:10%;height:8.333%;border-radius:22%;background:rgba(74,222,80,.48);box-shadow:inset 0 0 0 3px rgba(224,255,170,.95);pointer-events:none;z-index:3;animation:pmataRangePulse .55s ease-in-out infinite alternate}
 @keyframes pmataRangePulse{from{opacity:.55}to{opacity:1}}
 #pboard .ppaw .pmatatabi,#pnext .pmatatabi,#pnext2 .pmatatabi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,4.6vw,23px);line-height:1;background:radial-gradient(circle at 38% 30%,#d8f7b0,#7ed957 55%,#3d9b35);border-radius:50% 50% 50% 50%/58% 58% 42% 42%;box-shadow:0 0 10px rgba(126,217,87,.95),inset 0 -5px 8px rgba(0,0,0,.22),inset 0 5px 7px rgba(255,255,255,.55);z-index:1}
 #pboard .ppaw.pfall .pmatatabi{animation:pmatasway .5s ease-in-out infinite alternate}
@@ -404,7 +404,7 @@ html[data-design] .psidebox{background:var(--dcell);border-color:var(--dring)}
 @keyframes pmatasway{from{transform:rotate(-9deg) scale(1.04,.94)}to{transform:rotate(9deg) scale(.96,1.05)}}
 </style></head><body>
 <div id="catFrame" aria-hidden="true"><span class="frameCat">🐈‍⬛</span><span class="framePaw pawL">🐾</span><span class="framePaw pawR">🐾</span></div>
-<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球<span class="ver">Ver.20261231.1.37</span></h1>
+<header><a class="snow" href="https://xsnowmoon.github.io/">Snow Moon</a><h1>🐾 無限肉球<span class="ver">Ver.20261231.1.39</span></h1>
 <span><button id="mute" aria-label="音">🔊</button> <button id="full">全画面</button></span></header>
 <div id="msg">あなたの番にゃ！ 肉球を押してね</div>
 <div id="score"></div>
@@ -541,7 +541,7 @@ html[data-design] .psidebox{background:var(--dcell);border-color:var(--dring)}
 <div class="opCap"><div class="capMode">▼ 下の階へ</div><div class="capHow">猫が上から落ちて下の階へにゃ！</div></div>
 <div class="opCap"><div class="capMode">⚫ リバーシ</div><div class="capHow">光るマスに置いて、黒猫の肉球をはさんでひっくり返そうにゃ！</div></div>
 <div class="opCap"><div class="capMode">🫧 ぷよ肉球</div><div class="capHow">同じ色4つで消して連鎖にゃ！</div></div>
-<div class="opFoot">タップでスキップ　・　Ver.20261231.1.37</div>
+<div class="opFoot">タップでスキップ　・　Ver.20261231.1.39</div>
 </div>
 <div id="helpPanel" aria-label="ヘルプ">
 <div id="helpHead"><h2>❓ ヘルプ</h2><button id="helpClose">閉じる</button></div>
@@ -569,7 +569,7 @@ html[data-design] .psidebox{background:var(--dcell);border-color:var(--dring)}
 <li>終わると画面中央に勝敗成績と「🐾 続ける」「やめる」ボタンが出ます。勝敗・連勝は自動で保存されます</li></ul></section>
 
 <section><h3>🫧 ぷよ肉球モード</h3>
-<p>上の「🫧 ぷよ」ボタンで、肉球が2個ずつ落ちてくるパズルに切り替わります。盤面は横12列です。</p>
+<p>上の「🫧 ぷよ」ボタンで、肉球が2個ずつ落ちてくるパズルに切り替わります。盤面は横10列です。</p>
 <ul><li>肉球は2個セットで落ちてきます。<b>◀左／▶右</b>で動かして、<b>↻回す</b>で向きを変え、<b>▼下</b>で少しずつ、<b>⏬落とす</b>で一気に落とします（盤面を左右にスワイプ／タップで回す、PCは矢印キー＋スペースでも可）</li>
 <li>同じ色の肉球が<b>上下左右に4つ以上つながる</b>と消えます。消えた後に上の肉球が落ちて、また4つつながると<b>連鎖</b>で、スコアが大きく増えます</li>
 <li>たまに<b>🌿マタタビ</b>・<b>🧶毛糸玉</b>・<b>🔔鈴ボール</b>・<b>🐟魚</b>が1個だけ落ちてきます。着地すると<b>マタタビは半径4個分、毛糸玉は半径2個分、鈴ボールは横一列、魚は縦一列の肉球が吹き飛びます</b>。落下中は色のマスで吹き飛ぶ範囲が見えるので、積み上がった所を狙って落としてね</li>
@@ -645,7 +645,7 @@ const $=s=>document.querySelector(s), boardEl=$("#board"), msg=$("#msg");
 /* 改善版：にぼし・解放・爪ゲージ・先手交代 */
 const NK={get n(){try{return +localStorage.getItem("nk-niboshi")||0}catch(e){return 0}},
  add(v){if(!v)return;try{localStorage.setItem("nk-niboshi",this.n+v)}catch(e){}this.show()},
- show(){let b=$("#nkFish");if(!b){b=document.createElement("div");b.id="nkFish";b.style.cssText="position:fixed;left:6px;top:calc(52px + env(safe-area-inset-top,0px));z-index:30;background:#fff;color:#a0406a;border-radius:99px;padding:3px 10px;font:bold 13px sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.15)";document.body.appendChild(b)}b.textContent="🐟 "+this.n},
+ show(){let b=$("#nkFish");if(!b){b=document.createElement("div");b.id="nkFish";b.style.cssText="position:fixed;left:18px;top:calc(52px + env(safe-area-inset-top,0px));z-index:30;background:#fff;color:#a0406a;border-radius:99px;padding:3px 10px;font:bold 13px sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.15)";document.body.appendChild(b)}b.textContent="🐟 "+this.n},
  pawOpen(k){return k<=10||k===85||pawSel.p===k||pawSel.c===k||k<=10+Math.floor(this.n/5)}};
 window.NK=NK;
 let gP=0,gC=0,cpuFirstNext=true;
@@ -5276,7 +5276,7 @@ window.__rev={get board(){return bd.slice();},get turn(){return turn;},get over(
 var $=function(id){return document.getElementById(id);};
 var msgEl=$("msg"),ruleEl=$("rule"),boardEl=$("pboard");
 var rulePuyo='<span class="rulechip">🫧 同じ色4つ　🌿半径4・🧶半径2・🔔横一列・🐟縦一列</span>';
-var COLS=12,ROWS=12;
+var COLS=10,ROWS=12;
 var COLORS=[
  {name:"ピンク",mark:"●",h:340},
  {name:"あお",mark:"◆",h:205},
@@ -5418,7 +5418,7 @@ function dropInterval(){return Math.max(170,860-(level-1)*75);}
 function spawn(){
  while(nextQ.length<3)nextQ.push(randPair());
  var pair=nextQ.shift();nextQ.push(randPair());
- cur={a:pair.a,b:pair.b,x:5,y:0,rot:0};
+ cur={a:pair.a,b:pair.b,x:4,y:0,rot:0};
  fallAcc=0;lockAcc=0;landSet={};
  if(grid[cur.y*COLS+cur.x]>=0){cur=null;finish();return;}
  render();
