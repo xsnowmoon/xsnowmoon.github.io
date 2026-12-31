@@ -9,14 +9,17 @@ def main():
     p.add_argument("--region",default="all"); p.add_argument("--days",type=int,default=30); p.add_argument("--limit",type=int,default=20); p.add_argument("--skip-collect",action="store_true")
     a=p.parse_args()
     work=WORK/"kigyo-data"; work.mkdir(parents=True,exist_ok=True)
+    lock_category("kigyo")
+    collect_ok=True
     if not a.skip_collect:
         rc=run_original("kigyo-shokunin-collect.py",["--data-dir",work,"--days",a.days,"--limit",a.limit])
+        collect_ok = rc==0
         if rc!=0: print("企業情報の収集に失敗しました。EDINET APIキー（環境変数 EDINET_API_KEY、または collectors/original/config.txt）を確認してください",file=sys.stderr)
     csv_path=WORK/"kigyo-map.csv"
-    if (work/"xbrl").is_dir() and any((work/"xbrl").glob("*.zip")):
-        run_original("kigyo-shokunin-convert.py",["--data-dir",work,"--preset","map","--geocode","--output",csv_path])
+    if collect_ok and (work/"xbrl").is_dir() and any((work/"xbrl").glob("*.zip")):
+        collect_ok = run_original("kigyo-shokunin-convert.py",["--data-dir",work,"--preset","map","--geocode","--output",csv_path])==0
     items=[]
-    if csv_path.exists():
+    if collect_ok and csv_path.exists():
         with csv_path.open(encoding="utf-8-sig",newline="") as f:
             for r in csv.DictReader(f):
                 addr=str(r.get("本店所在地") or "")
@@ -54,5 +57,6 @@ def main():
                 items.append({"name":comp,"pref":pref,"address":title or addr,"lat":lat,"lng":lng,"summary":str(r.get("提出者業種") or "企業情報"),"industry":r.get("提出者業種") or ""})
         except Exception as exc:
             print("EDINETコード一覧の取得に失敗しました: "+str(exc),file=sys.stderr)
+            return collect_failed("企業情報")
     write_payload("kigyo","企業情報",a.region,items); return 0
 if __name__=="__main__": sys.exit(main())

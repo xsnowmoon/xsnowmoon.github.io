@@ -1,4 +1,6 @@
+import datetime
 import json
+import os
 import subprocess
 import sys
 import time
@@ -35,21 +37,44 @@ def pref_of(address, default=""):
     return default
 
 
+CACHE_NAME = "geocode-cache-v2.json"
+
+
+def _read_cache_file():
+    try:
+        return json.loads((WORK / CACHE_NAME).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def _load_cache():
     global _cache
     if _cache is None:
-        path = WORK / "geocode-cache.json"
-        try:
-            _cache = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            _cache = {}
+        _cache = _read_cache_file()
     return _cache
 
 
+def _atomic_write(path, text):
+    """書きかけのファイルが残らないように、一時ファイルから置き換える。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + "." + str(os.getpid()) + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    for _ in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            time.sleep(0.1)
+    os.replace(tmp, path)
+
+
 def _save_cache():
-    WORK.mkdir(parents=True, exist_ok=True)
-    (WORK / "geocode-cache.json").write_text(
-        json.dumps(_cache, ensure_ascii=False), encoding="utf-8")
+    merged = _read_cache_file()
+    merged.update(_cache)
+    try:
+        _atomic_write(WORK / CACHE_NAME, json.dumps(merged, ensure_ascii=False))
+    except OSError as exc:
+        print("住所キャッシュを保存できません: " + str(exc), file=sys.stderr)
 
 
 def geocode(query):
@@ -60,17 +85,19 @@ def geocode(query):
     if query in cache:
         value = cache[query]
         return tuple(value) if value else None
-    result = None
     try:
         url = GEOCODE_API + "?q=" + urllib.parse.quote(query)
         req = urllib.request.Request(url, headers={"User-Agent": "tantei-shokunin/1.0"})
         with urllib.request.urlopen(req, timeout=20) as res:
             data = json.loads(res.read().decode("utf-8"))
+        result = None
         if data:
             lng, lat = data[0]["geometry"]["coordinates"]
             result = (float(lat), float(lng))
     except Exception as exc:
+        # 通信エラーは記録しない（次回もう一度問い合わせる）
         print("住所変換に失敗: " + query + " (" + str(exc) + ")", file=sys.stderr)
+        return None
     cache[query] = list(result) if result else None
     _save_cache()
     time.sleep(0.5)
@@ -95,22 +122,69 @@ def run_original(script, args):
     return proc.returncode
 
 
+_locks = []
+
+
+def lock_category(category):
+    """同じ項目の収集が同時に走った場合は、順番待ちにする（終了すると自動で解除）。"""
+    WORK.mkdir(parents=True, exist_ok=True)
+    handle = open(WORK / (category + ".lock"), "a+")
+    waiting = False
+    while True:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            if not waiting:
+                print("同じ項目の収集が実行中です。終了を待っています…")
+                waiting = True
+            time.sleep(1)
+    _locks.append(handle)
+
+
+def collect_failed(label):
+    print(label + ": 収集に失敗したため、データは更新していません（前回のデータを残しました）", file=sys.stderr)
+    return 1
+
+
 def write_payload(category, label, region, items):
     name, prefs = region_prefs(region)
     if prefs:
         items = [it for it in items if not it.get("pref") or it["pref"] in prefs]
-    no_coord = sum(1 for it in items if it.get("lat") is None or it.get("lng") is None)
     out = ROOT / "data" / (category + ".json")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"category": category, "region": region, "items": items}
-    out.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    js_out = out.with_suffix(".js")
-    js_out.write_text(
-        "window.__tanteiCollected=window.__tanteiCollected||{};"
-        "window.__tanteiCollected[" + json.dumps(category) + "]="
-        + json.dumps(payload, ensure_ascii=False) + ";\n", encoding="utf-8")
-    print(label + ": " + str(len(items)) + "件（座標なし" + str(no_coord)
-          + "件）を " + str(out) + " に書き出しました")
+    if not items:
+        print(label + ": " + name + "の収集結果が0件のため、" + str(out.name) + " は更新していません")
+        return items
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    for it in items:
+        it.setdefault("collected_at", now)
+    merged = list(items)
+    if prefs:
+        # 地域を指定した収集では、ほかの地域の前回収集分を残す
+        try:
+            old = json.loads(out.read_text(encoding="utf-8"))
+        except Exception:
+            old = {}
+        if old.get("collected_at"):
+            seen = {(it.get("name"), it.get("address")) for it in items}
+            merged = [it for it in old.get("items", [])
+                      if it.get("pref") not in prefs
+                      and (it.get("name"), it.get("address")) not in seen] + merged
+    no_coord = sum(1 for it in items if it.get("lat") is None or it.get("lng") is None)
+    payload = {"category": category, "region": region, "collected_at": now, "items": merged}
+    _atomic_write(out, json.dumps(payload, ensure_ascii=False, indent=1))
+    _atomic_write(out.with_suffix(".js"),
+                  "window.__tanteiCollected=window.__tanteiCollected||{};"
+                  "window.__tanteiCollected[" + json.dumps(category) + "]="
+                  + json.dumps(payload, ensure_ascii=False) + ";\n")
+    print(label + ": 今回" + str(len(items)) + "件（座標なし" + str(no_coord)
+          + "件）、合計" + str(len(merged)) + "件を " + str(out) + " に書き出しました")
     return items
 
 

@@ -10,7 +10,9 @@ def main():
     if prefs and "栃木県" not in prefs:
         print("お悔やみの収集対象は栃木県のみです。対象地域外のため0件です")
         write_payload("okuyami","お悔やみ",a.region,[]); return 0
-    if not a.skip_collect: run_original("okuyami-shokunin-collect.py",["--max-pages",a.max_pages])
+    lock_category("okuyami")
+    if not a.skip_collect and run_original("okuyami-shokunin-collect.py",["--max-pages",a.max_pages]) != 0:
+        return collect_failed("お悔やみ")
     src=HERE/"original"/"data"/"okuyami-data.json"
     if not src.exists(): print("収集結果がありません: "+str(src),file=sys.stderr); return 1
     d=json.loads(src.read_text(encoding="utf-8")); items=[]

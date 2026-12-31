@@ -9,7 +9,9 @@ def main():
     a=p.parse_args()
     work=WORK/"autorace"; work.mkdir(parents=True,exist_ok=True)
     data=work/"data.json"
-    if not a.skip_collect: run_original("yosou-autorace-collect.py",["--data",data,"--upcoming","--limit-races",a.limit_races])
+    lock_category("autorace")
+    if not a.skip_collect and run_original("yosou-autorace-collect.py",["--data",data,"--upcoming","--limit-races",a.limit_races]) != 0:
+        return collect_failed("予想オートレース")
     items=[]
     if data.exists():
         d=json.loads(data.read_text(encoding="utf-8"))
@@ -25,5 +27,6 @@ def main():
             items.append(it)
     else:
         print("収集結果がありません: "+str(data),file=sys.stderr)
+        return collect_failed("予想オートレース")
     write_payload("autorace","予想オートレース",a.region,items); return 0
 if __name__=="__main__": sys.exit(main())
