@@ -43,7 +43,7 @@ small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="panel"></canvas>
 <div id="ret"></div><div id="score"></div><div id="msg"></div>
-<div id="top" class="hide"><button id="bEng">エンジン始動</button><button id="bGear">脚</button><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button></div>
+<div id="top" class="hide"><button id="bEng">エンジン始動</button><button id="bGear">脚</button><button id="bCam">視点</button><button id="bDemo">自動デモ</button><button id="bSmoke">曲技煙幕</button><button id="bPanel">計器</button><button id="bSnd">音</button><button id="bPause">一時停止</button><button id="bMenu">メニュー</button><button id="bFull">全画面</button></div>
 <div id="touch"><div id="lpad"><button class="sel on" data-k="assist">アシスト</button><button class="sh" data-k="yl">L 左舵</button><div id="stick"><div id="knob"></div></div></div>
 <div id="rpad"><button class="sh" data-k="yr">R 右舵</button><div id="abxy"><button data-k="thu">出力＋</button><button data-k="smoke">煙幕</button><button data-k="fire">射撃</button><button data-k="thd">出力−</button></div><div class="row" style="flex-wrap:nowrap"><button class="sel" data-k="eng">始動</button><button class="sel" data-k="gear">脚</button><button class="sel" data-k="brake">ブレーキ</button><button class="sel" data-k="reset">復帰</button></div></div></div>
 <div id="menu"><div id="box">
@@ -55,7 +55,7 @@ small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 <h2>空気の湿り気（ヴェイパーの出やすさ）</h2><div class="row" id="mH"></div>
 <h2>開始位置</h2><div class="row" id="mS"></div>
 <h2>機体の色（現行機・エアレース機）</h2><div class="row" id="mC"></div>
-<div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button></div>
+<div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button><button id="menuFull">全画面</button></div><div style="text-align:center;font-size:12px;opacity:.85">Ver.20261231.1.00</div>
 <small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／B ブレーキ／G 脚の上げ下げ／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>滑走路離陸（車輪のある機体）：始動→Shiftで全開→回転速度で↓→離陸後にGで脚を上げる。着陸：Gで脚を出し、目標速度で滑走路へゆっくり降下。アシスト入では脚は自動で上げ下げします。<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。<br>エアレース：オレンジのパイロン・ゲートを順番にくぐって3ラップのタイムを競います。パイロン接触は+3秒。<br>戦闘モード：敵機を撃墜すると次のウェーブ。敵の弾に当たると自機HPが減ります。</small>
 <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 </div></div>
@@ -470,41 +470,83 @@ regAC({name:'現行（紅翼）',sub:'Macchi M.33 型 飛行艇',group:m33,blade
  temp:'水温',tempMax:120,boost:'出力',info:'全長約8.5m／翼幅9.74m／Curtiss D-12 435hp。水上離着水できる飛行艇。'}});
 /* --- 個人用グライダー「白翼」（オリジナル）：白い後退翼の全翼機＋前方ダクトファン＋ライダー --- */
 function buildGlider(){const g=new T.Group();
- const wht=MAT(0xf1f4f7,{roughness:.32,metalness:.08}),acc=MAT(0x2f86c9,{roughness:.35}),suit=MAT(0xe0732a,{roughness:.8}),visor=MAT(0x1b2530,{roughness:.15,metalness:.5});
- /* 後退翼（全翼）：[x,y,前縁z,翼弦,厚み] */
- const half=[[0,0,-1.55,2.5,.26],[.55,.0,-1.45,2.3,.22],[1.5,.03,-1.05,1.7,.15],[2.5,.08,-.5,1.1,.09],[3.3,.13,.1,.55,.04]];
+ const wht=MAT(0xf4f1e9,{roughness:.38,metalness:.04}),shade=MAT(0xd9d7cf,{roughness:.5,metalness:.03}),
+  seam=MAT(0xb9bcb6,{roughness:.65,metalness:.02}),intake=new T.MeshBasicMaterial({color:0x020406,side:T.DoubleSide}),
+  suit=MAT(0x1593c7,{roughness:.78,metalness:.02}),suitD=MAT(0x0d6f9d,{roughness:.82}),
+  cream=MAT(0xe8ddc2,{roughness:.85}),brown=MAT(0x7a4a2b,{roughness:.82}),darkBrown=MAT(0x4d2d1b,{roughness:.85});
+ const limb=(a,b,r,m,parent=g)=>{const A=V(...a),B=V(...b),d=B.clone().sub(A),o=add(parent,new T.CylinderGeometry(r,r*.88,d.length(),12),m);
+  o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
+ /* 写真模写：横に長く薄い白い全翼。翼端は丸く後退し、中央だけ厚い。 */
+ const half=[[0,0,-1.38,2.75,.38],[.7,.03,-1.36,2.68,.35],[1.6,.09,-1.28,2.05,.28],
+  [2.6,.17,-1.12,1.62,.20],[3.45,.25,-.88,1.12,.13],[3.85,.30,-.58,.70,.07]];
  foil([...half.slice(1).reverse().map(([x,...r])=>[-x,...r]),...half],wht,g);
- for(const s of[-1,1]){foil([[s*2.75,.1,-.28,.9,.05],[s*3.3,.13,.1,.55,.045]].sort((a,b)=>a[0]-b[0]),acc,g)}   /* 翼端の帯 */
- /* 中央ポッド＋ダクト */
- bodyLoft(g,[[-1.6,.2,.16,.02],[-1.3,.36,.26,.03],[-.5,.46,.34,.05],[.3,.38,.29,.05],[1.05,.18,.14,.04],[1.3,.04,.04,.04]],wht);
- add(g,new T.TorusGeometry(.33,.055,12,32),acc,0,.02,-1.6);
- add(g,new T.CylinderGeometry(.31,.27,.5,28,1,true),MAT(0x20262c,{roughness:.6}),0,.02,-1.4).rotation.x=Math.PI/2;
- const pr=propUnit(g,{y:.02,z:-1.3,r:.27,blades:7,spinner:0xcfd6dc,bladeM:0x30363c});
- /* 手すり（アーチ）と足もとのベルト */
- for(const s of[-1,1])for(const z of[-.45,.15])tube([[s*.34,.3,z],[s*.33,.68,z+.02],[s*.14,.9,z+.05],[s*.06,.84,z+.08]],.028,wht,g);
- tube([[-.3,.36,-.2],[0,.28,-.12],[.3,.36,-.2]],.02,MAT(0x6b4a2e,{roughness:.8}),g);
- /* ライダー（オリジナルの意匠：オレンジの飛行服・白ヘルメット・ゴーグル）。前傾姿勢で手すりを握る */
- const pilot=new T.Group();g.add(pilot);
- const tor=add(pilot,new T.CylinderGeometry(.14,.17,.55,14),suit,0,.83,.15);tor.rotation.x=-.71;
- add(pilot,new T.SphereGeometry(.15,18,14),skin,0,1.17,-.14);
- add(pilot,new T.SphereGeometry(.17,18,12,0,Math.PI*2,0,Math.PI*.6),wht,0,1.19,-.14).rotation.x=-.3;
- add(pilot,new T.BoxGeometry(.24,.07,.05),visor,0,1.14,-.3);
+ /* 翼上面の薄いパネル線（写真の継ぎ目） */
+ for(const side of[-1,1])for(const u of[.34,.68]){
+  tube(half.map(([x,y,z,c,t])=>[side*x,y+t*.96,z+c*u]),.006,seam,g)}
+ for(const x of[-2.6,-1.6,-.7,.7,1.6,2.6]){
+  const st=half.find(h=>Math.abs(h[0]-Math.abs(x))<.01);
+  tube([[x,st[1]+st[4]*.96,st[2]+st[3]*.18],[x,st[1]+st[4]*.82,st[2]+st[3]*.82]],.005,seam,g)}
+ /* 中央ポッドと深い下面キール */
+ bodyLoft(g,[[-1.28,.34,.30,-.04],[-1.08,.48,.38,-.01],[-.7,.58,.45,.03],[0,.55,.43,.05],
+  [.65,.42,.34,.05],[1.15,.24,.22,.03],[1.42,.05,.07,.02]],wht);
+ bodyLoft(g,[[-1.15,.24,.24,-.22],[-.5,.35,.36,-.26],[.3,.31,.32,-.23],[.95,.16,.18,-.14],[1.3,.04,.05,-.03]],shade);
+ /* 前方吸入口：白い丸いリップ、奥は暗い円形ダクト */
+ const lip=add(g,new T.TorusGeometry(.34,.07,14,40),wht,0,-.18,-1.64);lip.scale.set(1.10,.96,1);
+ const duct=add(g,new T.CylinderGeometry(.34,.29,.46,32,1,true),intake,0,-.18,-1.45);
+ duct.rotation.x=Math.PI/2;duct.scale.x=1.10;
+ const back=add(g,new T.CircleGeometry(.32,36),intake,0,-.18,-1.32);back.scale.set(1.10,.96,1);
+ const pr=propUnit(g,{y:-.18,z:-1.42,r:.25,blades:9,spinner:0x20262c,bladeM:0x11161c});
+ pr.disc.material.color.set(0x10151c);
+ /* 白いチューブの前後アーチ（手すり） */
+ for(const [z,h] of [[-.48,1.16],[.28,1.05]]){
+  tube([[-.50,.26,z],[-.49,.76,z],[-.32,h-.08,z],[0,h,z],[.32,h-.08,z],[.49,.76,z],[.50,.26,z]],.034,wht,g)}
+ tube([[-.34,1.06,-.48],[0,.94,-.10],[.34,.97,.28]],.018,brown,g); /* 革ベルト */
+ tube([[.34,1.06,-.48],[0,.94,-.10],[-.34,.97,.28]],.018,brown,g);
+ /* 乗り手：青い服と帽子、伏せるような前傾、脚は後方へ伸ばす */
+ const pilot=new T.Group();pilot.scale.setScalar(1.12);pilot.position.y=-.04;g.add(pilot);
+ limb([0,.78,.48],[0,1.04,-.16],.175,suit,pilot);                 /* 胴 */
+ const skirt=add(pilot,new T.CylinderGeometry(.19,.27,.34,18,1,true),suit,0,.76,.42);
+ skirt.rotation.x=-1.05;
+ add(pilot,new T.SphereGeometry(.145,20,16),skin,0,1.17,-.40);   /* 顔 */
+ const helmet=add(pilot,new T.SphereGeometry(.165,22,14,0,Math.PI*2,0,Math.PI*.62),suit,0,1.20,-.39);
+ helmet.scale.set(1,.92,1.08);helmet.rotation.x=-.28;
  for(const s of[-1,1]){
-  const leg=add(pilot,new T.CylinderGeometry(.075,.065,.58,10),suit,s*.12,.41,.5);leg.rotation.x=-.76;
-  add(pilot,new T.BoxGeometry(.1,.07,.22),dark,s*.12,.17,.74);
-  const arm=add(pilot,new T.CylinderGeometry(.05,.045,.52,10),suit,s*.25,.81,-.23);arm.rotation.x=.85;arm.rotation.z=s*.08;
-  add(pilot,new T.SphereGeometry(.055,10,8),leather,s*.3,.64,-.45)}
- /* 補助翼（左右）・昇降舵・方向舵 */
- const ail=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(s*2.15,.07,.05);g.add(a);
-  foil([[-.85,0,0,.36,.03],[0,0,0,.36,.03],[.85,0,.04,.3,.025]],wht,a);ail.push(a)}
- const el=new T.Group();el.position.set(0,.03,.58);g.add(el);foil([[-1.3,0,0,.4,.04],[0,0,0,.42,.045],[1.3,0,0,.4,.04]],wht,el);
+  const flap=add(pilot,new T.BoxGeometry(.045,.22,.17),suitD,s*.145,1.08,-.36);flap.rotation.z=s*.08;
+  limb([s*.19,1.01,-.15],[s*.43,.80,-.47],.062,suit,pilot);      /* 腕 */
+  add(pilot,new T.SphereGeometry(.062,12,10),suitD,s*.44,.79,-.48); /* 手袋 */
+  limb([s*.13,.75,.48],[s*.16,.62,.94],.082,suit,pilot);         /* 太もも */
+  limb([s*.16,.62,.94],[s*.18,.48,1.30],.088,suit,pilot);        /* 青い脚絆 */
+  const shoe=add(pilot,new T.BoxGeometry(.11,.075,.25),brown,s*.18,.45,1.38);shoe.rotation.x=.18;
+ }
+ const goggle=add(pilot,new T.BoxGeometry(.25,.075,.045),darkBrown,0,1.19,-.535);goggle.rotation.x=-.15;
+ const mask=add(pilot,new T.CylinderGeometry(.055,.085,.17,14),brown,0,1.055,-.50);mask.rotation.x=1.15;
+ tube([[.05,1.02,-.48],[.17,.91,-.34],[.16,.82,-.12]],.018,darkBrown,pilot); /* マスクの管 */
+ /* 肩の小動物（写真の黄色い小動物を簡略化） */
+ const pet=new T.Group();pet.position.set(.20,1.10,-.08);pilot.add(pet);
+ const petM=MAT(0xd9a441,{roughness:.9});
+ const petBody=add(pet,new T.SphereGeometry(.085,14,10),petM);petBody.scale.set(.85,.9,1.35);
+ add(pet,new T.SphereGeometry(.062,14,10),petM,0,.075,-.09);
+ for(const s of[-1,1])add(pet,new T.ConeGeometry(.022,.052,8),petM,s*.042,.132,-.09);
+ tube([[0,.02,.10],[.08,.10,.22],[.03,.22,.30]],.022,petM,pet);
+ /* 後部の茶色い足踏みレバー */
+ for(const s of[-1,1]){
+  limb([s*.28,.34,1.18],[s*.28,.63,1.30],.026,brown);
+  limb([s*.17,.63,1.30],[s*.39,.63,1.30],.024,brown);
+ }
+ limb([0,.30,1.25],[0,.55,1.40],.024,brown);
+ /* 補助翼・昇降舵。垂直尾翼は写真に無いので付けない。 */
+ const ail=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(s*2.55,.10,.48);g.add(a);
+  foil([[-.95,0,-s*.27,.38,.035],[0,0,.02,.36,.032],[.95,0,s*.27,.28,.024]],wht,a);ail.push(a)}
+ const el=new T.Group();el.position.set(0,.04,1.02);g.add(el);
+ foil([[-1.25,0,-.25,.38,.035],[0,0,0,.40,.04],[1.25,0,-.25,.38,.035]],wht,el);
  const rudder=new T.Group();g.add(rudder);
- for(const s of[-1,1])foil([[0,0,0,.5,.03],[.34,0,.18,.34,.025]],acc,(()=>{const w=new T.Group();w.position.set(s*3.28,.12,.0);g.add(w);return w})(),true);
- add(g,new T.CylinderGeometry(.07,.07,.07,12),dark,0,-.4,.05).rotation.z=Math.PI/2;strut([0,-.2,.05],[0,-.4,.05],.025,metal,g);
- return regAC({name:'白翼グライダー',sub:'個人用ダクトファン・グライダー「白翼」（オリジナル機）',group:g,blades:pr.blades,disc:pr.disc,
-  ail,elev:[el],rudder,pilot,muz:[V(-.5,.0,-1.7),V(.5,.0,-1.7)],fl:[],tip:[3.3,.13,.1],eye:[0,1.35,-.3],exhaust:[.2,0,1.1],tail:[0,.05,1.3],recolor:[acc],gear:{group:g,parts:[],fixed:true},
-  spec:{gearH:.5,fixedGear:true,vmax:92,stall:15,thrust:11,roll:3.6,pitch:1.55,rpm:3000,spdMax:340,spdRed:300,
-  temp:'ファン温度',tempMax:120,boost:'出力',info:'全長約3m／翼幅約6.6m。白い後退翼の全翼機に、前方のダクトファンと手すりを備えた個人用グライダー。軽くて旋回が鋭く、低速でもよく浮く。滑走路や空中から開始できます。'}})}
+ const skid=add(g,new T.BoxGeometry(.07,.05,.62),dark,0,-.58,.18);skid.rotation.x=.08;
+ strut([0,-.40,-.05],[0,-.56,-.05],.022,metal,g);strut([0,-.36,.42],[0,-.56,.42],.022,metal,g);
+ return regAC({name:'白翼グライダー',sub:'写真模写・白い全翼グライダー',group:g,blades:pr.blades,disc:pr.disc,
+  ail,elev:[el],rudder,pilot,muz:[V(-.5,0,-1.55),V(.5,0,-1.55)],fl:[],tip:[3.85,.30,-.3],eye:[0,1.35,-.45],
+  exhaust:[.2,0,1.2],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
+  spec:{gearH:.62,fixedGear:true,vmax:92,stall:15,thrust:11,roll:3.6,pitch:1.55,rpm:3000,spdMax:340,spdRed:300,
+  temp:'ファン温度',tempMax:120,boost:'出力',info:'全長約2.9m／翼幅約7.7m。写真に合わせ、白く薄い全翼・中央の膨らんだ胴体・前方円形吸入口・白い前後アーチ・青い服の乗り手を再現。滑走路や空中から開始できます。'}})}
 buildZero();buildShinden();buildShiden();buildRaiden(false);buildRacer('edge');buildRacer('mxs');buildGlider();
 function selectAircraft(i){cfg.a=clamp(i|0,0,AC.length-1);curAC=AC[cfg.a];
  AC.forEach((a,j)=>a.group.visible=j===cfg.a);
@@ -1157,6 +1199,20 @@ function step(dt){
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;step(dt);updAudio();drawPanel();renderer.render(scene,cam);requestAnimationFrame(frame)}
 selectAircraft(cfg.a||0);buildWorld();reset();menuUI();resize();requestAnimationFrame(frame);
+
+function syncFullscreenButtons(){const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ for(const id of['bFull','menuFull']){const b=$(id);if(b)b.textContent=on?'全画面を終了':'全画面'}}
+function toggleFullscreen(){const root=document.documentElement;
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  if(exit)exit.call(document);else alert('このブラウザでは全画面を終了できません。');return}
+ const req=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(req){const p=req.call(root);if(p&&p.catch)p.catch(()=>alert('このブラウザでは全画面にできません。'))}
+ else alert('このブラウザは全画面に対応していません。')}
+$('bFull').onclick=toggleFullscreen;$('menuFull').onclick=toggleFullscreen;
+document.addEventListener('fullscreenchange',syncFullscreenButtons);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButtons);
+window.addEventListener('resize',()=>{if(typeof resize==='function')resize()});
 window.__sim={get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,selectAircraft,race,combat,enemyState,GATES,get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway};
 </script>
 </body></html>
