@@ -18,6 +18,14 @@ button{font-size:18px;padding:12px 32px;border-radius:8px;border:1px solid #6ff;
 #loopBtn{right:16px;bottom:calc(108px + env(safe-area-inset-bottom))}#fire{right:16px}#boost{right:104px}
 select{font-size:17px;padding:6px;margin:4px;border-radius:6px;background:#063a3a;color:#dff;border:1px solid #6ff}
 #msg{overflow:auto;justify-content:safe center}
+#demo{position:fixed;inset:0;pointer-events:none;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;text-align:center;z-index:20}
+#demo h1{margin:0;font-size:34px;text-shadow:0 2px 12px #000;letter-spacing:.08em}
+#demo .sub{font-size:15px;text-shadow:0 1px 6px #000;margin:6px 0 14px}
+#demoBarWrap{width:min(420px,72vw);height:5px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+#demoBar{height:100%;width:0;background:#6ff}
+#viewBtn{position:fixed;left:12px;top:calc(96px + env(safe-area-inset-top));font-size:14px;padding:8px 14px;opacity:.85;display:none;z-index:10}
+#fsBtn{position:fixed;right:8px;top:calc(28px + env(safe-area-inset-top));font-size:13px;padding:7px 12px;opacity:.85;z-index:10}
+#ver{font-size:12px;opacity:.75;margin-top:10px}
 #snowmoon{position:fixed;right:8px;top:calc(6px + env(safe-area-inset-top));font-size:10px;color:#dff;text-decoration:none;text-shadow:0 0 4px #000;opacity:.85;z-index:10}
 </style>
 </head>
@@ -25,16 +33,21 @@ select{font-size:17px;padding:6px;margin:4px;border-radius:6px;background:#063a3
 <canvas id="c"></canvas>
 <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 <div id="flash"></div><div id="aim"></div><div id="hud"></div>
+<button id="viewBtn">視点：操縦席</button><button id="fsBtn">⛶ 全画面</button>
+<div id="demo"><h1>ウッドランナー HD</h1><div class="sub">タップでスキップ</div><div id="demoBarWrap"><div id="demoBar"></div></div></div>
 <button class="tb" id="boost">加速</button><button class="tb" id="loopBtn">宙返り</button><button class="tb" id="fire">発射</button>
 <div id="msg">
 <h1>ウッドランナー HD</h1>
-<div id="info">木を避けながら、赤い偵察ドローンを撃ち落とそう<br>
+<div id="info">木を避けながら、ドローンと敵機体（3発で撃墜・撃ち返してくる）を落とそう<br>
 PC：矢印/WASD＝操縦　スペース＝レーザー　Shift＝加速　Q＝宙返り　P＝一時停止<br>
 スマホ：画面をドラッグ＝操縦　右下ボタン＝発射・加速・宙返り<br>
+視点：Cキー／「視点」ボタンで切替（操縦席・カメラ目線・真横・斜め前・真上）<br>
 コントローラ：左スティック　A＝発射　RB/RT＝加速　Y＝宙返り</div><br>
 <label>ステージ <select id="stage"><option value="0">森</option><option value="1">草原（木ゼロ・障害物なし）</option><option value="2">海の上</option><option value="3">砂漠</option></select></label><br>
-<label>難易度 <select id="level"><option value="0">ノーマル</option><option value="1">イージー</option></select></label><br><br>
-<button id="start">スタート</button> <button id="q">画質：高</button>
+<label>難易度 <select id="level"><option value="0">ノーマル</option><option value="1">イージー</option></select></label><br>
+<label>視点 <select id="view"><option value="0">操縦席（現行）</option><option value="1">カメラ目線</option><option value="2">真横</option><option value="3">斜め前</option><option value="4">真上</option></select></label><br><br>
+<button id="start">スタート</button> <button id="q">画質：高</button> <button id="fsBtn2">⛶ 全画面</button>
+<div id="ver">Ver.20261231.1.01</div>
 </div>
 <script>
 'use strict';
@@ -332,7 +345,7 @@ const bikeB=builder(),laser=[];
   tube(b,[[s*.34,-.7,-1.34],[s*.45,-.69,-1.36],[s*.5,-.685,-1.3]],.008,BR,6);
   loft(b,[[-1.34,.004,.004],[-1.32,.055,.038],[-1.24,.064,.05],[-1.16,.048,.044]],GL,T(s*.39,-.655,0),.8);
   for(let f=0;f<4;f++){const fx=s*(.348+f*.029);tube(b,[[fx,-.64,-1.26],[fx,-.63,-1.36],[fx,-.71,-1.35],[fx,-.72,-1.3]],.0135,GL,8)}
-  tube(b,[[s*.39,-.655,-1.19],[s*.5,-.73,-.98],[s*.52,-.9,-.65]],v=>.043+v*.055,CL,14);
+  tube(b,[[s*.39,-.655,-1.19],[s*.5,-.7,-.96],[s*.38,-.5,-.62]],v=>.045+v*.04,CL,14);
   tube(b,[[s*.405,-.668,-1.165],[s*.425,-.685,-1.125]],.057,DK,14);
   for(let k=0;k<9;k++)loft(b,[[-.012,.004,.004],[0,.013,.013],[.012,.004,.004]],ME,T(s*(.19-k*.009),-.8-.006*k,-2.35+k*.11),1,8);
  }
@@ -340,13 +353,63 @@ const bikeB=builder(),laser=[];
  loft(b,[[.018,.003,.003],[.024,.052,.052],[.028,.003,.003]],[.02,.16,.1,.9],T(0,-.69,-1.49,1,1,1,-.75),1,24);
  for(let k=0;k<6;k++)tube(b,[[-.11,-.765,-2.55+k*.06],[.11,-.765,-2.55+k*.06]],.009,DK,6);
 }
-const M_trunk=upload(trunkB,540),M_leaf=upload(leafB,2200),M_fern=upload(fernB,320),M_rock=upload(rockB,60),M_ground=upload(groundB),M_beam=upload(beamB,48),M_bike=upload(bikeB),M_crag=upload(rockB,60);
+/* ===== 乗り手（外部視点・デモ用。操縦席では腕だけの一人称にする） ===== */
+const riderB=builder();
+{const b=riderB,WH=[.74,.72,.65,.35],SU=[.08,.12,.1,.15],DK=[.035,.04,.048,.35],OR=[.85,.33,.035,.8],BR=[.45,.24,.07,.9];
+ const T=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>trs(x,y,z,sx,sy,sz,rx,ry,rz);
+ const ball=(x,y,z,rx,ry,rz,col)=>loft(b,[[-rz,.004,.004],[-rz*.65,rx*.82,ry*.82],[0,rx,ry],[rz*.65,rx*.82,ry*.82],[rz,.004,.004]],col,T(x,y,z),.9,24);
+ /* シート（機体後部へ接続） */
+ loft(b,[[-.8,.05,.03,-1.0],[-.6,.3,.11,-1.0],[-.2,.34,.13,-1.0],[.08,.3,.12,-1.0],[.16,.05,.03,-1.0]],DK,null,.7,24);
+ /* 胴体：前傾姿勢。胸・背中のアーマー＋腹部 */
+ loft(b,[[-.8,.04,.04,-.6],[-.74,.29,.32,-.6],[-.58,.39,.42,-.6],[-.38,.41,.44,-.62],[-.3,.37,.4,-.64]],WH,null,.82,28);
+ loft(b,[[-.34,.36,.39,-.64],[-.16,.35,.38,-.68],[.0,.3,.32,-.74],[.1,.16,.18,-.8]],SU,null,.82,28);
+ loft(b,[[-.3,.4,.43,-.63],[-.24,.42,.45,-.64],[-.18,.4,.43,-.66]],BR,null,.82,28); /* ベルト */
+ tube(b,[[0,-.2,-.78],[0,-.16,-.5],[0,-.2,-.24]],.035,OR,8); /* 背中のライン */
+ /* 首・ヘルメット・バイザー */
+ tube(b,[[0,-.34,-.62],[0,-.2,-.62]],.1,SU,12);
+ ball(0,-.1,-.62,.23,.25,.25,WH);
+ loft(b,[[-.88,.05,.05,-.12],[-.84,.17,.13,-.12],[-.76,.2,.16,-.12],[-.7,.1,.09,-.12]],DK,null,.8,24);
+ tube(b,[[0,.14,-.82],[0,.16,-.62],[0,.13,-.42]],.032,OR,8);
+ /* 肩（腕の付け根を覆う）・腰・脚・ブーツ */
+ for(const s of[-1,1]){
+  ball(s*.38,-.5,-.62,.17,.17,.18,WH);
+  tube(b,[[s*.24,-.9,-.16],[s*.46,-.98,-.5],[s*.52,-1.04,-.76]],v=>.14-v*.035,SU,14);
+  tube(b,[[s*.52,-1.04,-.76],[s*.56,-1.18,-.55],[s*.56,-1.24,-.4]],v=>.105-v*.02,SU,14);
+  loft(b,[[-.62,.04,.03,-1.26],[-.56,.09,.07,-1.26],[-.36,.09,.07,-1.26],[-.3,.04,.03,-1.26]],DK,T(s*.56,0,0),.7,16);
+ }
+ loft(b,[[-.3,.3,.26,-.86],[-.05,.36,.3,-.88],[.12,.3,.26,-.9],[.18,.08,.08,-.92]],SU,null,.82,24);
+}
+const M_trunk=upload(trunkB,540),M_leaf=upload(leafB,2200),M_fern=upload(fernB,320),M_rock=upload(rockB,60),M_ground=upload(groundB),M_beam=upload(beamB,48),M_bike=upload(bikeB),M_rider=upload(riderB),M_crag=upload(rockB,60);
 /* ドローン・レーザー・破片 */
 const droneB=builder();loft(droneB,[[-.5,.01,.01],[-.4,.3,.25],[0,.55,.42],[.35,.45,.34],[.5,.01,.01]],[.22,.24,.27,.85]);
 for(const s of[-1,1]){tube(droneB,[[s*.4,0,0],[s*.9,.15,0],[s*1.35,-.05,0]],.06,[.4,.42,.45,.8]);loft(droneB,[[-.35,.01,.01],[-.2,.14,.14],[.25,.1,.1],[.3,.01,.01]],[.12,.13,.15,.6],trs(s*1.4,-.05,0,1,1,1))}
 const eyeB=builder();loft(eyeB,[[-.08,.005,.005],[-.04,.14,.14],[.02,.14,.14],[.05,.005,.005]],[1,.08,.03,0]);
 const ballB=c=>{const b=builder();loft(b,[[-1,.001,.001],[-.6,.8,.8],[0,1,1],[.6,.8,.8],[1,.001,.001]],c,null,1,8);return b};
-const M_drone=upload(droneB,8),M_eye=upload(eyeB,8),M_bolt=upload(ballB([.25,1,1,0]),40),M_muzzle=upload(ballB([.6,1,1,0]),2),
+/* 敵機体（深紅の戦闘スピーダー＋パイロット） */
+const enemyB=builder();
+{const b=enemyB,CR=[.42,.045,.055,.75],DK=[.03,.035,.045,.4],ME=[.3,.32,.34,.9],GL=[.05,.08,.12,.95],RD=[1,.12,.04,0];
+ const T=(x,y,z)=>trs(x,y,z,1,1,1);
+ loft(b,[[-2.7,.02,.02,-.1],[-2.3,.28,.22,-.1],[-1.4,.42,.34,-.05],[-.4,.46,.38,0],[.5,.38,.34,.05],[.95,.18,.2,.08],[1.05,.02,.02,.08]],CR,null,.7,28);
+ loft(b,[[-1.25,.04,.04,.22],[-1.05,.3,.28,.26],[-.45,.34,.34,.28],[-.15,.2,.22,.26]],GL,null,.8,24); /* キャノピー */
+ for(const s of[-1,1]){
+  const x=s*.88;
+  loft(b,[[-2.25,.02,.02],[-2.1,.2,.2],[-1.2,.25,.25],[.2,.24,.24],[.62,.18,.18],[.7,.02,.02]],DK,T(x,-.08,0),1,24);
+  for(const z of[-1.9,-.6,.35])loft(b,[[z-.05,.2,.2],[z,.28,.28],[z+.05,.2,.2]],ME,T(x,-.08,0),1,24);
+  loft(b,[[.66,.14,.14],[.76,.16,.16],[.8,.02,.02]],RD,T(x,-.08,0),1,20); /* 後部エンジン光 */
+  tube(b,[[s*.26,-.12,-2.35],[s*.34,-.1,-3.3]],.045,DK,10);
+  loft(b,[[-3.42,.01,.01],[-3.34,.06,.06],[-3.26,.01,.01]],RD,T(s*.35,-.1,0),1,12);
+  tube(b,[[s*.3,-.05,-1.7],[x-s*.15,-.06,-1.55]],.07,ME,10);
+  tube(b,[[s*.32,0,.45],[x-s*.15,-.02,.5]],.07,ME,10);
+  surf(b,5,2,(u,v)=>[s*(.3+u*1.2),.02+u*.22,.05+v*.8-u*.3],CR); /* 主翼 */
+  surf(b,4,2,(u,v)=>[s*(.75+u*.35),.12+u*.55,.55+v*.45-u*.15],DK); /* 尾翼 */
+  tube(b,[[s*.3,.34,.32],[s*.46,.14,-.05],[s*.46,.1,-.3]],v=>.075-v*.02,DK,12); /* パイロットの腕 */
+ }
+ surf(b,4,2,(u,v)=>[0,.25+u*.75,.35+v*.65-u*.2],CR); /* 垂直尾翼 */
+ loft(b,[[-.05,.3,.3,.3],[.25,.36,.36,.32],[.6,.32,.34,.3],[.8,.12,.16,.26]],DK,null,.82,24); /* パイロット胴体 */
+ loft(b,[[.08,.02,.02],[.18,.22,.24],[.38,.24,.26],[.56,.16,.18],[.62,.02,.02]],CR,T(0,.66,0),.9,24); /* ヘルメット */
+ loft(b,[[-.02,.05,.05],[.05,.17,.12],[.16,.18,.13],[.24,.06,.06]],GL,T(0,.64,0),.8,20); /* バイザー */
+}
+const M_drone=upload(droneB,8),M_enemy=upload(enemyB,6),M_eye=upload(eyeB,8),M_bolt=upload(ballB([.25,1,1,0]),40),M_ebolt=upload(ballB([1,.18,.05,0]),40),M_muzzle=upload(ballB([.6,1,1,0]),2),
   M_fire=upload(ballB([1,.45,.06,0]),160),M_chip=upload(ballB([.75,.45,.18,0]),160);
 
 /* ===== 描画先 ===== */
@@ -382,7 +445,8 @@ function beep(type,f0,f1,t,v){
 /* ---------- ゲーム ---------- */
 const R=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const FAR=200,HALF=26;
-var trees,ferns,drones,shots,bits,S,state='title';
+var trees,ferns,drones,enemies,shots,ebolts,bits,S,state='title';
+const VIEWNAMES=['操縦席','カメラ目線','真横','斜め前','真上'];let camMode=0,demoT=0,demoStart=0;
 function newTree(z){return stage>1?{x:R(-HALF-8,HALF+8),z,r:R(.8,2.2),h:R(3,11),g:R(.25,.5)}:{x:R(-HALF-14,HALF+14),z,r:R(.4,1.15),h:R(20,34),g:R(.25,.5)}}
 function reset(){
   S={x:0,y:3,vx:0,vy:0,spd:35,dist:0,score:0,hp:100,cool:0,inv:0,shake:0,boost:100,loop:0};loopReq=false;
@@ -390,22 +454,25 @@ function reset(){
   for(let i=0;i<cnt;i++){const t=newTree(-R(stage?60:25,FAR+8));if(Math.abs(t.x)<4&&t.z>-90)t.x+=t.x<0?-5:5;trees.push(t)}
   ferns=[];for(let i=0;i<160;i++)ferns.push({x:R(-35,35),z:-R(0,FAR),s:R(.4,1.2)});
   drones=[];for(let i=0;i<5;i++)drones.push(newDrone(-60-i*30));
-  shots=[];bits=[];
+  enemies=[newEnemy(-38,-6),newEnemy(-78,5),newEnemy(-125,-2)];
+  shots=[];ebolts=[];bits=[];
 }
 function newDrone(z){return{x:R(-12,12),y:R(2,18),z,p:R(0,6)}}
+function newEnemy(z,off){return{x:off,y:5,z,off,p:R(0,6.28),hp:3,fire:R(1.2,2.6),roll:0,yaw:0}}
 function boom(x,y,z,col,n){for(let i=0;i<n;i++)bits.push({x,y,z,vx:R(-12,12),vy:R(-6,14),vz:R(-12,12),t:R(.4,.9),col})}
 function damage(d){
   if(S.inv>0)return;S.hp-=easy?Math.ceil(d*.3):d;S.inv=1.2;S.shake=.5;S.spd*=.6;$('flash').style.opacity=.6;beep('square',130,30,.4,.3);
   if(S.hp<=0){S.hp=0;state='over';eg&&(eg.gain.value=0);
     $('info').innerHTML=`機体大破！<br>スコア ${Math.floor(S.score)}　走行 ${Math.floor(S.dist)} m`;
-    $('start').textContent='もう一度';$('msg').style.display='flex'}
+    $('start').textContent='もう一度';$('msg').style.display='flex';for(const id of['hud','aim','boost','loopBtn','fire','fsBtn','viewBtn'])$(id).style.display='none'}
 }
 
 /* ---------- 入力 ---------- */
 const key={};let drag=null,tx=0,ty=0,fireBtn=false,boostBtn=false,loopReq=false,padStart=false;
 addEventListener('keydown',e=>{key[e.code]=1;
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
-  if(e.code==='KeyP')pause();});
+  if(e.code==='KeyP')pause();
+  if(e.code==='KeyC'&&(state==='play'||state==='title'))setView(camMode+1);});
 addEventListener('keyup',e=>key[e.code]=0);
 cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){tx=clamp((e.clientX-drag.x)/60,-1,1);ty=clamp(-(e.clientY-drag.y)/60,-1,1)}});
@@ -415,24 +482,54 @@ function hold(el,f){el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture
 hold($('fire'),v=>fireBtn=v);hold($('boost'),v=>boostBtn=v);
 $('loopBtn').onpointerdown=e=>{e.preventDefault();if(state==='play')loopReq=true};
 addEventListener('blur',()=>{for(const k in key)key[k]=0;fireBtn=boostBtn=false});
+function setView(v){camMode=((v%5)+5)%5;$('view').value=camMode;$('viewBtn').textContent='視点：'+VIEWNAMES[camMode]}
+$('view').onchange=()=>setView(+$('view').value);
+$('viewBtn').onclick=()=>setView(camMode+1);
+function toggleFS(){
+  const d=document,el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  const req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(req){const r=req.call(el);if(r&&r.catch)r.catch(()=>alert('このブラウザでは全画面にできませんでした'))}
+  else alert('このブラウザは全画面に対応していません');
+}
+$('fsBtn').onclick=toggleFS;$('fsBtn2').onclick=toggleFS;
+const fsLabel=()=>{const on=document.fullscreenElement||document.webkitFullscreenElement;
+  $('fsBtn').textContent=on?'⛶ 全画面解除':'⛶ 全画面';$('fsBtn2').textContent=on?'⛶ 全画面解除':'⛶ 全画面'};
+document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
+function startDemo(){
+  reset();state='demo';demoT=0;demoStart=performance.now();S.spd=38;
+  $('msg').style.display='none';$('demo').style.display='flex';
+  for(const id of['hud','aim','boost','loopBtn','fire','viewBtn','fsBtn'])$(id).style.display='none';
+}
+function endDemo(){
+  if(state!=='demo')return;
+  state='title';reset();
+  $('demo').style.display='none';$('msg').style.display='flex';
+  for(const id of['hud','aim','boost','loopBtn','fire','fsBtn','viewBtn'])$(id).style.display='none';
+}
+addEventListener('pointerdown',e=>{if(state==='demo'&&demoT>.25){e.preventDefault();e.stopPropagation();endDemo()}},true);
+addEventListener('keydown',e=>{if(state==='demo'&&demoT>.25){e.preventDefault();e.stopPropagation();endDemo()}},true);
 function pause(){
-  if(state==='play'){state='pause';$('info').textContent='一時停止中';$('start').textContent='再開';$('msg').style.display='flex';eg&&(eg.gain.value=0)}
+  if(state==='play'){state='pause';$('info').textContent='一時停止中';$('start').textContent='再開';$('msg').style.display='flex';for(const id of['boost','loopBtn','fire','fsBtn','viewBtn'])$(id).style.display='none';eg&&(eg.gain.value=0)}
   else if(state==='pause')go();
 }
-function go(){initSound();if(state!=='pause')reset();state='play';$('msg').style.display='none';$('start').blur()}
+function go(){initSound();if(state!=='pause')reset();state='play';$('msg').style.display='none';for(const id of['hud','aim','boost','loopBtn','fire','fsBtn','viewBtn'])$(id).style.display='';$('viewBtn').style.display='block';$('start').blur()}
 $('start').onclick=go;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 
 function update(dt){
   const pad=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p);
   const btn=i=>pad&&pad.buttons[i]&&pad.buttons[i].pressed;
-  const st=btn(9);if(st&&!padStart){state==='play'||state==='pause'?pause():go()}padStart=st;
-  if(state!=='play')return;
+  const st=btn(9);if(st&&!padStart){if(state==='demo')endDemo();else state==='play'||state==='pause'?pause():go()}padStart=st;
+  const demo=state==='demo';
+  if(demo){demoT=(performance.now()-demoStart)/1000;$('demoBar').style.width=Math.min(100,demoT/6*100)+'%';if(demoT>=6){endDemo();return}}
+  if(state!=='play'&&!demo)return;
   const dz=v=>Math.abs(v)>.15?v:0;
   let ix=((key.ArrowRight||key.KeyD)?1:0)-((key.ArrowLeft||key.KeyA)?1:0)+tx+(pad?dz(pad.axes[0]):0);
   let iy=((key.ArrowUp||key.KeyW)?1:0)-((key.ArrowDown||key.KeyS)?1:0)+ty-(pad?dz(pad.axes[1]):0);
+  if(demo){ix=Math.cos(demoT*.85)*.75;iy=Math.sin(demoT*1.25)*.45;S.inv=9;S.hp=100}
   ix=clamp(ix,-1,1);iy=clamp(iy,-1,1);
-  const boost=(key.ShiftLeft||key.ShiftRight||boostBtn||btn(5)||btn(7))&&S.boost>1;
+  const boost=((key.ShiftLeft||key.ShiftRight||boostBtn||btn(5)||btn(7))||(demo&&demoT>2&&demoT<3.4))&&S.boost>1;
   S.boost=clamp(S.boost+(boost?-25:12)*dt,0,100);
   const goal=easy?(boost?50:26):(boost?75:38)+Math.min(S.dist/200,20);
   S.spd+=(goal-S.spd)*dt*2;
@@ -444,7 +541,7 @@ function update(dt){
   S.cool-=dt;S.inv-=dt;S.shake=Math.max(0,S.shake-dt);
   $('flash').style.opacity=Math.max(0,S.shake);
 
-  if((key.Space||fireBtn||btn(0))&&S.cool<=0&&!S.loop){
+  if((key.Space||fireBtn||btn(0)||(demo&&demoT%1.6<.45))&&S.cool<=0&&!S.loop){
     S.cool=.16;
     for(const s of[-1,1]){ /* 左右の砲口から前方60mの照準点へ */
       const x=S.x+s*1.1,y=S.y-.7,z=-2,vx=S.x-x,vy=S.y-y,vz=-60-z,l=Math.hypot(vx,vy,vz),v=220;
@@ -467,6 +564,15 @@ function update(dt){
       if(Math.hypot(d.x-px-ax*k,d.y-py-ay*k,d.z-pz-az*k)<(easy?3.2:1.6)){
         boom(d.x,d.y,d.z,[1,.6,.1],22);Object.assign(d,newDrone(-R(150,FAR)));s.t=0;S.score+=100;beep('square',300,40,.35,.25);break}
     }
+    if(s.t>0)for(const e of enemies){ /* 敵機体への命中 */
+      const ax=s.x-px,ay=s.y-py,az=s.z-pz;
+      const k=clamp(((e.x-px)*ax+(e.y-py)*ay+(e.z-pz)*az)/(ax*ax+ay*ay+az*az||1),0,1);
+      if(Math.hypot(e.x-px-ax*k,e.y-py-ay*k,e.z-pz-az*k)<(easy?3.4:2.3)){
+        s.t=0;e.hp--;S.score+=50;boom(s.x,s.y,e.z,[1,.5,.1],14);
+        if(e.hp<=0){boom(e.x,e.y,e.z,[1,.45,.06],46);S.score+=300;beep('square',220,30,.6,.35);Object.assign(e,newEnemy(-R(150,190),R(-9,9)))}
+        else beep('square',420,90,.22,.22);
+        break}
+    }
     if(s.t>0)for(const t of trees){
       if(s.y<t.h*.85&&Math.abs(s.x-t.x)<t.r&&(pz-t.z)*(s.z-t.z)<=0){boom(s.x,s.y,t.z,[.9,.7,.3],6);s.t=0;break}
     }
@@ -476,10 +582,39 @@ function update(dt){
     d.p+=dt*2;d.x+=Math.sin(d.p)*4*dt;d.y+=Math.cos(d.p*1.3)*1.5*dt;d.z+=step*.45;
     if(d.z>-1){if(Math.hypot(d.x-S.x,d.y-S.y)<2)damage(15);Object.assign(d,newDrone(-R(130,FAR)))}
   }
+  /* 敵機体：前方を蛇行しながら飛び、こちらへ撃ってくる空中戦 */
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];e.p+=dt*1.15;
+    if(demo&&i<2){ /* デモでは横に並んで映る位置に置く */
+      e.x=S.x+(i?5.5:-4.3)+Math.sin(demoT*1.3+i*2)*.8;
+      e.y=clamp(S.y+(i?2.6:.8)+Math.cos(demoT*1.7+i)*.7,2,24);
+      e.z=i?-16:-6.5;e.roll=Math.cos(demoT*1.3+i*2)*.45;e.yaw=i?-.12:.12;
+    }else{
+      const tx2=clamp(S.x+e.off+Math.sin(e.p)*4.5,-HALF,HALF);
+      const ty2=clamp(S.y-.4+Math.cos(e.p*1.35)*3,1.8,25);
+      e.yaw=clamp((tx2-e.x)*.06,-.4,.4);e.roll=clamp((e.x-tx2)*.09,-.65,.65);
+      e.x+=(tx2-e.x)*Math.min(1,dt*1.6);e.y+=(ty2-e.y)*Math.min(1,dt*1.6);
+      const old=e.z;e.z+=step*.38; /* 敵も前へ飛ぶので、追いつく速度で近づく */
+      if(old<0&&e.z>=0&&Math.hypot(e.x-S.x,e.y-S.y)<2.2){damage(20);boom(e.x,e.y,0,[1,.45,.06],30);Object.assign(e,newEnemy(-R(150,190),R(-9,9)));continue}
+      if(e.z>9)Object.assign(e,newEnemy(-R(150,190),R(-9,9)));
+    }
+    e.fire-=dt;
+    if(e.fire<=0&&e.z<-14&&e.z>-105){
+      e.fire=easy?R(3.2,4.6):R(2.1,3.4);
+      const gx=S.x+R(-2.4,2.4),gy=S.y+R(-1.8,1.8),dx=gx-e.x,dy=gy-e.y,dz=-e.z,l=Math.hypot(dx,dy,dz)||1,v=10;
+      ebolts.push({x:e.x,y:e.y,z:e.z+2,dx:dx/l*v,dy:dy/l*v,dz:dz/l*v,t:4});
+      beep('sawtooth',520,140,.18,.07);
+    }
+  }
+  for(const s of ebolts){
+    const pz=s.z;s.x+=s.dx*dt;s.y+=s.dy*dt;s.z+=s.dz*dt+step;s.t-=dt;
+    if(pz<0&&s.z>=0&&Math.hypot(s.x-S.x,s.y-S.y)<1.15){damage(8);s.t=0}
+  }
+  ebolts=ebolts.filter(s=>s.t>0&&s.z<6);
   for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt+step;b.vy-=20*dt;b.t-=dt}
   bits=bits.filter(b=>b.t>0&&b.z<2);
   if(engine){engine.frequency.value=40+S.spd*1.6;eg.gain.value=state==='play'?.07:0}
-  $('hud').innerHTML=`スコア ${Math.floor(S.score)}<br>速度 ${Math.floor(S.spd*7)} km/h<br>装甲 ${S.hp}%${easy?'（イージー）':''}<br>ブースト ${Math.floor(S.boost)}%`;
+  if(!demo)$('hud').innerHTML=`スコア ${Math.floor(S.score)}<br>速度 ${Math.floor(S.spd*7)} km/h<br>装甲 ${S.hp}%${easy?'（イージー）':''}<br>ブースト ${Math.floor(S.boost)}%`;
 }
 
 /* ===== 描画 ===== */
@@ -492,10 +627,24 @@ function render(time){
   const asp=w/h,fov=asp<1?1.5:1.15,T=Math.tan(fov/2),k=S.shake*.4,dist=S.dist,t=time*.001;
   const base=height(S.x,-dist)*.35+height(S.x,-dist-8)*.35;
   const lp=S.loop,ease=lp*lp*(3-2*lp),th=ease*6.28319,pitch=th+S.vy*.006;
-  const eye=[S.x+R(-k,k),S.y+base+R(-k,k)+(lp?9*(1-Math.cos(th)):0),0];
+  const effCam=state==='demo'?[1,3,2,4,0][Math.min(4,demoT/1.2|0)]:camMode;
+  let eye=[S.x+R(-k,k),S.y+base+R(-k,k)+(lp?9*(1-Math.cos(th)):0),0];
   const P=persp(fov,asp,.1,400),roll=S.vx*.006;
-  const Rv=mul(trs(0,0,0,1,1,1,0,0,roll),trs(0,0,0,1,1,1,-pitch)),V=mul(Rv,trs(-eye[0],-eye[1],0,1,1,1)),VP=mul(P,V);
-  $('aim').style.transform=`translateY(${Math.tan(S.vy*.006)/T*innerHeight/2}px)`;$('aim').style.opacity=lp?0:1;
+  let Rv=mul(trs(0,0,0,1,1,1,0,0,roll),trs(0,0,0,1,1,1,-pitch)),V=mul(Rv,trs(-eye[0],-eye[1],0,1,1,1));
+  if(effCam){
+    const tgt=[S.x,S.y+base-1.35,-3.1];
+    const off=[[0,0,0],[0,.8,-8.6],[11,1.7,0],[6.4,2.6,-7.6],[.01,13,-1.2]][effCam];
+    eye=[tgt[0]+off[0],tgt[1]+off[1],tgt[2]+off[2]];
+    const up=effCam===4?[0,0,-1]:[0,1,0];
+    const z3=(()=>{const v=[eye[0]-tgt[0],eye[1]-tgt[1],eye[2]-tgt[2]],l=Math.hypot(...v)||1;return v.map(a=>a/l)})();
+    const x3=(()=>{const v=[up[1]*z3[2]-up[2]*z3[1],up[2]*z3[0]-up[0]*z3[2],up[0]*z3[1]-up[1]*z3[0]],l=Math.hypot(...v)||1;return v.map(a=>a/l)})();
+    const y3=[z3[1]*x3[2]-z3[2]*x3[1],z3[2]*x3[0]-z3[0]*x3[2],z3[0]*x3[1]-z3[1]*x3[0]];
+    const dp=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    V=[x3[0],y3[0],z3[0],0,x3[1],y3[1],z3[1],0,x3[2],y3[2],z3[2],0,-dp(x3,eye),-dp(y3,eye),-dp(z3,eye),1];
+    Rv=V;
+  }
+  const VP=mul(P,V);
+  $('aim').style.transform=`translateY(${Math.tan(S.vy*.006)/T*innerHeight/2}px)`;$('aim').style.opacity=(lp||effCam)?0:1;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb.ms);gl.viewport(0,0,w,h);
   gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -530,6 +679,13 @@ function render(time){
   setMain(0);
   for(const d of drones){const M=trs(d.x,d.y+base,d.z,1,1,1,Math.sin(d.p)*.2,0,Math.cos(d.p)*.3);add(M_drone,M);add(M_eye,trs(d.x,d.y+base,d.z+.5,1,1,1))}
   flush(M_drone);setMain(4);flush(M_eye);
+  setMain(0);
+  for(const e of enemies)add(M_enemy,trs(e.x,e.y+base,e.z,1.7,1.7,1.7,Math.sin(e.p*1.35)*.06,e.yaw,e.roll));
+  flush(M_enemy);
+  setMain(4);
+  for(const s of ebolts){const ry=Math.atan2(s.dx,s.dz),rx=-Math.asin(clamp(s.dy/Math.hypot(s.dx,s.dy,s.dz),-1,1));
+    add(M_ebolt,trs(s.x,s.y+base,s.z,.13,.13,1.7,rx,ry))}
+  flush(M_ebolt);
   for(const s of shots){const ry=Math.atan2(s.dx,s.dz),rx=-Math.asin(s.dy/Math.hypot(s.dx,s.dy,s.dz));
     add(M_bolt,trs(s.x,s.y+base,s.z,.065,.065,1.8,rx,ry))}
   flush(M_bolt);
@@ -543,12 +699,20 @@ function render(time){
   scatter(M_beam,stage||lp?0:hiQ?44:24,160,18,(x,y,z,a,b)=>add(M_beam,trs(x,y-1,z,.7+a*2.8,26,1,-.12,0,-tilt)));
   flush(M_beam);gl.disable(gl.BLEND);gl.depthMask(true);
 
-  /* 自機はカメラに固定して手前に描く */
-  gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(main.p);setMain(0);
+  /* 自機：操縦席はカメラ固定、外部視点は世界座標に置く */
+  gl.useProgram(main.p);setMain(0);
   const sx=Math.min(1,.22+asp*.55),bob=Math.sin(time*.011)*.006+Math.sin(time*.047)*.002;
-  const BM=mul(trs(0,bob-.04,0,sx,1,1,0,0,-S.vx*.008),trs(0,0,0,1,1,1,0,-S.vx*.004));
-  gl.uniformMatrix4fv(u.VP,false,P);gl.uniform3f(u.eye,0,0,0);
+  let BM;
+  if(effCam){
+    BM=mul(trs(S.x,S.y+base+.99+bob*8,1.1,2.1,2.1,2.1,0,0,-S.vx*.01),trs(0,0,0,1,1,1,0,-S.vx*.005));
+    gl.uniformMatrix4fv(u.VP,false,VP);gl.uniform3fv(u.eye,eye);
+  }else{
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    BM=mul(trs(0,bob-.04,0,sx,1,1,0,0,-S.vx*.008),trs(0,0,0,1,1,1,0,-S.vx*.004));
+    gl.uniformMatrix4fv(u.VP,false,P);gl.uniform3f(u.eye,0,0,0);
+  }
   add(M_bike,BM);flush(M_bike);
+  if(effCam){add(M_rider,BM);flush(M_rider)}
   setMain(4);
   if(S.cool>.09)for(const p of laser){const q=tp(BM,p);add(M_muzzle,trs(q[0],q[1],q[2],.075,.075,.11))}
   flush(M_muzzle);
@@ -567,7 +731,7 @@ function render(time){
 }
 let last=0;
 function loop(t){const dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render(state==='pause'?0:t);requestAnimationFrame(loop)}
-reset();requestAnimationFrame(loop);
+reset();startDemo();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
