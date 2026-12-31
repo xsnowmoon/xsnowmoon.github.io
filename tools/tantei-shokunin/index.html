@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>探偵職人 Ver.20261219.1.9</title>
+<title>探偵職人 Ver.20261231-01</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -65,6 +65,21 @@
   @media (max-width:640px){ #menu{width:300px} #guide{display:none} }
 
   .tanteiMark{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;color:#fff}
+  .tanteiMark.sample{border-style:dashed;opacity:.72}
+  .tanteiMark.cluster{background:#0a1220;color:#fff;font-weight:700;font-size:16px}
+  .tanteiGroup .tanteiCat{margin:6px}
+  .tanteiCat .line{display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .tanteiCat .line.btns{justify-content:flex-start}
+  .tanteiCat .btns button{font-size:12px;padding:3px 8px}
+  .tanteiCat .count{font-size:11.5px;color:#5a7186;white-space:nowrap}
+  .tanteiCat .count.real{color:#117a65;font-weight:700}
+  .badge{display:inline-block;font-size:11px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+  .badge.sample{background:#fff1c2;color:#6b4e00}
+  .badge.ready{background:#d5f0e3;color:#0e5c46}
+  .badge.wait{background:#e4e8ee;color:#4a5a6e}
+  #tanteiCard{max-height:70vh;overflow-y:auto}
+  #tanteiCard .detailBtn.sub{background:#eef4fb;color:#16324f}
+  #tanteiCard .pick{display:block;width:100%;text-align:left;margin:4px 0}
   .tanteiCat{border:1px solid #ccd6e4;border-radius:8px;padding:8px;margin:8px 0;background:rgba(255,255,255,.55)}
   body.dark .tanteiCat{background:rgba(255,255,255,.06);border-color:#3a4a63}
   .tanteiCat h4{margin:0 0 6px;font-size:14px}
@@ -111,7 +126,7 @@
   <div id="menuHead">
     <div class="brand">SNOW MOON</div>
     <h1>探偵職人</h1>
-    <div class="ver"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261219.1.9 ／ 地図職人オンラインをベースにした統合版</div>
+    <div class="ver">Ver.20261231-01 ／ 地図職人オンラインをベースにした統合版</div>
   </div>
   <div id="menuBody">
     <div id="searchBox">
@@ -123,21 +138,25 @@
     <details open id="tanteiMenu">
       <summary>🔎 探偵職人（地域情報の統合）</summary>
       <div class="sec">
-        <div class="small">項目ごとに地域を選んで情報を絞り、収集用batを作成できます。集めた情報は色違いの大きなマークで地図に出ます。起動時は全項目にデモデータ（サンプル）を表示し、「bat読込」で実データに差し替えられます。マークを押すと概要が出て、「詳しく見る」でこの画面の中で詳しい分析（一覧・検索・並び替え）が開きます。</div>
+        <label>地域（全項目共通）<select id="tanteiRegion"></select></label>
+        <label>都道府県<select id="tanteiPref"></select></label>
+        <div class="row"><button type="button" id="tanteiNearCenter" class="primary">📍 地図の中心の周辺を調べる</button><button type="button" id="tanteiRankTop">🛒 価格ランキング</button></div>
+        <div class="row"><button type="button" id="tanteiShowAll">全部表示</button><button type="button" id="tanteiHideAll">全部非表示</button><button type="button" id="tanteiCsvSample">CSV見本</button></div>
+        <div class="small">点線の薄いマークはサンプル・同梱データです。数字のマークは重なった情報で、押すと一覧が出ます。</div>
         <div id="tanteiCats"></div>
-        <div class="row"><button id="tanteiAllBat" class="primary">全部収集.batを作成</button><button id="tanteiAllLoad">bat読込（全部）</button><input type="file" id="tanteiAllFile" accept=".json,application/json" multiple style="display:none"></div>
+        <div class="row"><button id="tanteiAllBat" class="primary">全部収集.batを作成</button><button id="tanteiAllLoad">読込（全部）</button><input type="file" id="tanteiAllFile" accept=".json,application/json" multiple style="display:none"></div>
         <div class="small" id="tanteiAllLoadStatus"></div>
-        <div class="small">作成したbatをこのフォルダに置いて実行すると、collectors内のPython収集スクリプトが地域指定付きで起動し、dataフォルダへJSONとJSを書き出します。収集後にこの画面を再読み込みすると、ファイルで開いた場合も収集結果が反映されます。複数のbatは並行して起動できます。チラシ価格・お悔やみ・官報破産・企業情報・予想4種は元の収集プログラムに接続済みで、残りの項目は雛形です。フォルダ構成：本体はindex.html（外部ライブラリはCDNから別読み込み）、collectors/に収集スクリプト（original/に元の収集プログラム、work/に収集途中のデータ）、data/に収集結果JSON・JS、python/に同梱Python（任意。無い場合はpy→pythonの順で探します）、tools/にOCRツール（tesseract・pdftoppm。チラシ価格抽出と官報破産の文字認識に使用）、chirashi-ranking/に地域チラシ価格ランキング一式（chirashi-ranking.html・chirashi-data.json・collector/・manual/。同梱PythonとOCRツールは入れておらず、ルートのpython/・tools/を使います）。収集後に「bat読込」でdataフォルダのJSONを読み込むと、地図のマークが更新されます。「bat読込（全部）」では複数ファイルを選んでまとめて読み込めます。</div>
+        <div class="small">「全部収集」は収集先に接続済みの8項目が対象です。batはこのフォルダに置いて実行し、終わったら画面を再読み込みしてください。CSV読込の内容は、再読み込みすると消えます。</div>
       </div>
     </details>
 
     <details open id="chirashiMenu">
       <summary>🛒 地域チラシ価格ランキング</summary>
       <div class="sec">
-        <div class="small">大田原市・那須塩原市・那須町の店舗チラシから、商品別に「どこが安いか」を比べます。価格ランキング表示・収集bat作成・bat読込はこの本体の中で使えます（上の「チラシ価格」項目と一体です）。</div>
+        <div class="small">大田原市・那須塩原市・那須町の店舗チラシから、商品別に「どこが安いか」を比べます。価格ランキング表示・収集bat作成・読込はこの本体の中で使えます（上の「チラシ価格」項目と一体です）。</div>
         <div class="row"><button type="button" class="primary" id="chirashiRankBtn">価格ランキングを見る</button></div>
-        <div class="row"><button type="button" id="chirashiBatBtn">収集batを作成</button><button type="button" id="chirashiLoadBtn">bat読込</button><input type="file" id="chirashiFile" accept=".json,application/json" style="display:none"></div>
-        <div class="small" id="chirashiLoadStatus">bat読込では data/chirashi.json のほか、chirashi-ranking/chirashi-data.json 形式も読み込めます。</div>
+        <div class="row"><button type="button" id="chirashiBatBtn">収集batを作成</button><button type="button" id="chirashiLoadBtn">CSV・JSON読込</button><input type="file" id="chirashiFile" accept=".json,.csv" style="display:none"></div>
+        <div class="small" id="chirashiLoadStatus">読込では data/chirashi.json のほか、chirashi-ranking/chirashi-data.json 形式も読み込めます。</div>
         <div class="row"><a id="chirashiOpenBtn" href="chirashi-ranking/chirashi-ranking.html" target="_blank" rel="noopener">同梱のランキング画面を開く</a>　<a href="chirashi-ranking/manual/chirashi-ranking-manual.html" target="_blank" rel="noopener">マニュアル</a></div>
         <div class="small">収集プログラムは chirashi-ranking/collector/ にあります。同梱PythonとOCRツールは chirashi-ranking/ 内には入れておらず、ルートの python/・tools/ を使います。価格はチラシをOCRで読み取ったもので誤読の可能性があります。購入前にチラシ原文をご確認ください。</div>
       </div>
@@ -1069,7 +1088,8 @@ function resetAll(){
   if(currentPopup) currentPopup.remove();
   applyBase(); setVis("hillshade",false);
   map.setTerrain(null);
-  document.querySelectorAll("#menuBody details").forEach(function(d){ d.open=(d.id==="tanteiMenu"||!!d.closest("#tanteiMenu")); });
+  document.querySelectorAll("#menuBody details").forEach(function(d){ d.open=(d.id==="tanteiMenu"); });
+  if(window.__tanteiReset)window.__tanteiReset();
   if(window.__tantei&&window.__tantei.drawAll)window.__tantei.drawAll();
   lastRegionKey="";
   map.flyTo({center:HOME.center,zoom:HOME.zoom,pitch:0,bearing:0,duration:1200});
@@ -3264,144 +3284,267 @@ var CATS=[
   {name:"阪神競馬場",pref:"兵庫県",address:"兵庫県宝塚市",lat:34.78,lng:135.361,summary:"競馬場"}]}
 ];
 var markers={},data={};
+var CONNECTED={chirashi:1,okuyami:1,kanpo:1,kigyo:1,autorace:1,kyotei:1,keirin:1,yosou:1};
+var VENUE_CATS={autorace:1,kyotei:1,keirin:1,yosou:1};
+var DEMO_OFFERS={"サンプルストア大田原店":[{product:"卵10個",price:198},{product:"牛乳",price:178}],
+ "サンプルマート宇都宮店":[{product:"米5kg",price:1980},{product:"牛乳",price:188},{product:"卵10個",price:208}],
+ "サンプルドラッグ大阪店":[{product:"洗剤",price:298},{product:"卵10個",price:218}]};
 CATS.forEach(function(c,i){
  if(!c.items||!c.items.length)c.items=[{name:c.name+"（デモ）",pref:"栃木県",address:"栃木県大田原市付近（デモ）",lat:36.871+(i%7)*0.004,lng:140.018+(i%5)*0.004,summary:c.name+"のデモデータです。"}];
+ c.items.forEach(function(it){it.sample=true;if(c.id==="chirashi"&&DEMO_OFFERS[it.name])it.offers=DEMO_OFFERS[it.name];});
  markers[c.id]=[];data[c.id]=c.items;
 });
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];});}
-function regionPrefs(cat){
- var r=document.getElementById("tanteiRegion-"+cat.id).value;
- var p=document.getElementById("tanteiPref-"+cat.id).value;
- if(p)return[p];
- return REGIONS[r]||[];
+function $id(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];});}
+function hasMap(){return typeof map!=="undefined"&&map&&typeof maplibregl!=="undefined";}
+function isSample(it){return it.sample===true||/サンプル|（デモ）/.test((it.name||"")+(it.address||""));}
+function sampleLabel(cat,it){return !isSample(it)?"":(VENUE_CATS[cat.id]&&!/サンプル/.test(it.name)?"同梱データ（予想なし）":"サンプル（架空）");}
+function regionPrefs(){
+ var p=$id("tanteiPref").value;
+ return p?[p]:(REGIONS[$id("tanteiRegion").value]||[]);
 }
-function showCard(cat,item){
- var card=document.getElementById("tanteiCard");
- card.innerHTML='<button class="close" aria-label="閉じる">×</button><h3>'+cat.icon+" "+esc(item.name)+"</h3>"+
-  "<div>"+esc(cat.name)+"／"+esc(cat.mark)+"</div><div>"+esc(item.address||"")+"</div><p>"+esc(item.summary||"")+"</p>"+(cat.id==="sosaku"||cat.id==="mokugeki"?"<p><b>情報提供は警察へ</b>お願いします。</p>":"")+(cat.id==="jikobukken"?"<p><b>情報は各自で確認すること。</b></p>":"")+
-  '<button class="detailBtn" id="tanteiDetailBtn">詳しく見る</button>';
- card.style.display="block";
- card.querySelector(".close").onclick=function(){card.style.display="none";};
- card.querySelector("#tanteiDetailBtn").onclick=function(){openDetail(cat,item);};
-}
-var DETAIL_TITLES={chirashi:"商品別価格ランキング",okuyami:"式場・日時一覧",kanpo:"破産者・住所・手続き一覧",kigyo:"会社・支店・営業所・工場一覧",autorace:"レース場・予想一覧",kyotei:"レース場・予想一覧",keirin:"レース場・予想一覧",yosou:"競馬場・予想一覧",sosaku:"捜索願・最後に確認された場所一覧",jikobukken:"事故物件一覧"};
-var detailState=null;
 function detailItems(cat){
- var prefs=regionPrefs(cat);
+ var prefs=regionPrefs();
  return data[cat.id].filter(function(it){return !prefs.length||prefs.indexOf(it.pref)>=0;});
 }
 function extraText(it){
- var skip={name:1,pref:1,address:1,lat:1,lng:1,summary:1,product:1,price:1,stores:1,flyer_url:1},parts=[];
+ var skip={name:1,pref:1,address:1,lat:1,lng:1,summary:1,product:1,price:1,stores:1,flyer_url:1,offers:1,sample:1,collected_at:1},parts=[];
+ var labels={chain:"チェーン",category:"カテゴリ",city:"市町",tax:"税",confidence:"OCR信頼度",ocr_line:"原文",period:"期間",flyer_title:"チラシ",date:"日付"};
  Object.keys(it||{}).forEach(function(k){
   if(skip[k])return;
   var v=it[k];
   if(v==null||v==="")return;
   if(Array.isArray(v))v=v.map(function(x){return typeof x==="object"?JSON.stringify(x):String(x);}).join("、");
   else if(typeof v==="object")v=JSON.stringify(v);
-  var label={chain:"チェーン",category:"カテゴリ",city:"市町",tax:"税",confidence:"OCR信頼度",ocr_line:"原文",period:"期間",flyer_title:"チラシ"}[k]||k;
-  parts.push(label+"："+v);
+  parts.push((labels[k]||k)+"："+v);
  });
  return parts.join(" ／ ");
 }
-function priceOf(it){
- if(typeof it.price==="number")return it.price;
- var m=String(it.price||it.summary||"").replace(/,/g,"").match(/([0-9]+(?:\.[0-9]+)?)\s*円/);
+
+/* ---------- 概要カード ---------- */
+function openCard(html){
+ var card=$id("tanteiCard");
+ card.innerHTML='<button class="close" aria-label="閉じる">×</button>'+html;
+ card.style.display="block";card.scrollTop=0;
+ card.querySelector(".close").onclick=function(){card.style.display="none";};
+ return card;
+}
+function cautionHtml(cat){
+ return (cat.id==="sosaku"||cat.id==="mokugeki"?"<p><b>情報提供は警察へ</b>お願いします。</p>":"")+(cat.id==="jikobukken"?"<p><b>情報は各自で確認すること。</b></p>":"");
+}
+function showCard(cat,item){
+ var s=sampleLabel(cat,item);
+ var card=openCard('<h3>'+cat.icon+" "+esc(item.name)+"</h3>"+
+  (s?'<div><span class="badge sample">'+s+"</span></div>":"")+
+  "<div>"+esc(cat.name)+"／"+esc(cat.mark)+"</div><div>"+esc(item.address||"")+"</div><p>"+esc(item.summary||"")+"</p>"+
+  (item.collected_at?'<div class="small">収集・読込日時：'+esc(item.collected_at)+"</div>":"")+cautionHtml(cat)+
+  '<button class="detailBtn" id="tanteiDetailBtn">詳しく見る</button><button class="detailBtn sub" id="tanteiNearBtn">この場所の周辺を調べる</button>');
+ card.querySelector("#tanteiDetailBtn").onclick=function(){openDetail(cat,item);};
+ card.querySelector("#tanteiNearBtn").onclick=function(){openNearby(item.lat,item.lng,item.name);};
+}
+function flyToItem(it){
+ if(hasMap())try{map.flyTo({center:[it.lng,it.lat],zoom:Math.max(map.getZoom(),14)});}catch(e){}
+}
+
+/* ---------- 分析画面 ---------- */
+var DETAIL_TITLES={chirashi:"商品別価格ランキング",okuyami:"式場・日時一覧",kanpo:"破産者・住所・手続き一覧",kigyo:"会社・支店・営業所・工場一覧",autorace:"レース場・予想一覧",kyotei:"レース場・予想一覧",keirin:"レース場・予想一覧",yosou:"競馬場・予想一覧",sosaku:"捜索願・最後に確認された場所一覧",jikobukken:"事故物件一覧"};
+var detailState=null;
+function normProduct(s){return String(s||"").normalize("NFKC").toLowerCase().replace(/[\s・、。,.()\[\]「」]/g,"");}
+function parsePrice(v){
+ if(typeof v==="number")return isFinite(v)?v:null;
+ var m=String(v||"").replace(/[,，]/g,"").match(/([0-9]+(?:\.[0-9]+)?)/);
  return m?parseFloat(m[1]):null;
 }
+/* 店舗ごとのデータを「商品×価格」の行にする。順位は同じ商品の中の安い順 */
+function priceRows(stores){
+ var rows=[],byKey={};
+ stores.forEach(function(st){
+  var offers=Array.isArray(st.offers)&&st.offers.length?st.offers:[st];
+  offers.forEach(function(o){
+   var price=parsePrice(o.price),product=o.product||"";
+   if(price==null){var m=String(o.summary||"").replace(/,/g,"").match(/([0-9]+(?:\.[0-9]+)?)\s*円/);if(m&&offers[0]===st)price=parseFloat(m[1]);}
+   var key=price==null||!product?null:[normProduct(product),price,o.period||"",o.flyer_url||""].join("|");
+   if(key&&byKey[key]){var r=byKey[key];if(r.stores.indexOf(st.name)<0){r.stores.push(st.name);r.refs.push(st);}return;}
+   var row={product:product,price:price,tax:o.tax||"",flyer_url:o.flyer_url||"",extra:extraText(o===st?st:o),stores:[st.name],refs:[st],chain:st.chain||"",address:st.address||"",summary:st.summary||"",rank:null};
+   if(key)byKey[key]=row;
+   rows.push(row);
+  });
+ });
+ var groups={};
+ rows.forEach(function(r){if(r.price!=null&&r.product&&!/^[0-9.]*(g|kg|ml|l)?当た?り?$/.test(normProduct(r.product))){var k=normProduct(r.product);(groups[k]=groups[k]||[]).push(r);}});
+ Object.keys(groups).forEach(function(k){
+  groups[k].forEach(function(r){r.group=k;r.groupSize=groups[k].length;r.rank=1+groups[k].filter(function(x){return x.price<r.price;}).length;});
+ });
+ return rows;
+}
+function byPrice(a,b){return (a.price==null?1e18:a.price)-(b.price==null?1e18:b.price);}
 function openDetail(cat,selected){
  detailState={cat:cat,selected:selected||null,query:"",sort:"default"};
  renderDetail();
 }
 function closeDetail(){
- var d=document.getElementById("tanteiDetail");
+ var d=$id("tanteiDetail");
  d.style.display="none";d.innerHTML="";detailState=null;
 }
+/* 画面の枠は1回だけ作り、検索・並び替えでは表の中だけを書き換える（日本語入力を壊さないため） */
 function renderDetail(){
  if(!detailState)return;
- var cat=detailState.cat,selected=detailState.selected;
- var base=detailItems(cat);
- var q=detailState.query.trim().toLowerCase();
- var items=base.filter(function(it){
+ var cat=detailState.cat,d=$id("tanteiDetail");
+ var scope=$id("tanteiPref").value||$id("tanteiRegion").value;
+ var sorts=cat.id==="chirashi"
+  ?[["default","商品別（安い順）"],["price","価格の安い順"],["name","店舗名順"]]
+  :[["default","標準"],["name","名称順"],["pref","都道府県順"]].concat(cat.id==="fudosan"||cat.id==="chika"||cat.id==="tochi"?[["price","価格の安い順"]]:[]);
+ d.innerHTML='<div class="panel"><div class="head" style="background:'+cat.color+'"><h2>'+cat.icon+" "+esc(cat.name)+" ― "+esc(DETAIL_TITLES[cat.id]||(cat.name+" 一覧・分析"))+'</h2><button id="tanteiDetailBack">← 地図に戻る</button></div>'+
+  '<div class="tools"><input id="tanteiDetailSearch" type="search" placeholder="名称・住所・内容で検索" value="'+esc(detailState.query)+'">'+
+  '<label>並び替え <select id="tanteiDetailSort">'+sorts.map(function(s){return '<option value="'+s[0]+'">'+s[1]+"</option>";}).join("")+'</select></label>'+
+  '<span>表示範囲：'+esc(scope)+'</span></div><div class="body" id="tanteiDetailBody"></div></div>';
+ d.style.display="flex";
+ var sortSel=d.querySelector("#tanteiDetailSort");sortSel.value=detailState.sort;
+ var search=d.querySelector("#tanteiDetailSearch");
+ d.querySelector("#tanteiDetailBack").onclick=closeDetail;
+ search.addEventListener("input",function(){detailState.query=search.value;renderDetailBody();});
+ sortSel.addEventListener("change",function(){detailState.sort=sortSel.value;renderDetailBody();});
+ d.onclick=function(e){if(e.target===d)closeDetail();};
+ renderDetailBody();
+}
+function renderDetailBody(){
+ var cat=detailState.cat,selected=detailState.selected,sort=detailState.sort;
+ var base=detailItems(cat),q=detailState.query.trim().toLowerCase();
+ var isChirashi=cat.id==="chirashi";
+ var all=isChirashi?priceRows(base):base;
+ var items=all.filter(function(it){
   if(!q)return true;
-  return (it.name+" "+(it.pref||"")+" "+(it.address||"")+" "+(it.summary||"")+" "+extraText(it)).toLowerCase().indexOf(q)>=0;
- });
- if(detailState.sort==="name")items=items.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),"ja");});
- else if(detailState.sort==="pref")items=items.slice().sort(function(a,b){return String(a.pref||"").localeCompare(String(b.pref||""),"ja")||String(a.name).localeCompare(String(b.name),"ja");});
- else if(detailState.sort==="price")items=items.slice().sort(function(a,b){var x=priceOf(a),y=priceOf(b);return (x==null?1e18:x)-(y==null?1e18:y);});
+  var text=isChirashi?[it.product,it.stores.join(" "),it.chain,it.address].join(" "):[it.name,it.pref,it.address,it.summary,extraText(it)].join(" ");
+  return text.toLowerCase().indexOf(q)>=0;
+ }).slice();
+ function ja(a,b){return String(a||"").localeCompare(String(b||""),"ja");}
+ if(isChirashi){
+  if(sort==="price")items.sort(byPrice);
+  else if(sort==="name")items.sort(function(a,b){return ja(a.stores[0],b.stores[0])||byPrice(a,b);});
+  else items.sort(function(a,b){return (b.groupSize||0)-(a.groupSize||0)||ja(a.group,b.group)||byPrice(a,b);});
+ }else if(sort==="name")items.sort(function(a,b){return ja(a.name,b.name);});
+ else if(sort==="pref")items.sort(function(a,b){return ja(a.pref,b.pref)||ja(a.name,b.name);});
+ else if(sort==="price")items.sort(function(a,b){return byPrice({price:parsePrice(a.price!=null?a.price:(String(a.summary||"").replace(/,/g,"").match(/[0-9.]+(?=\s*円)/)||[])[0])},{price:parsePrice(b.price!=null?b.price:(String(b.summary||"").replace(/,/g,"").match(/[0-9.]+(?=\s*円)/)||[])[0])});});
+ var total=items.length;items=items.slice(0,1000);
  var prefCount={};
  base.forEach(function(it){var k=it.pref||"（都道府県なし）";prefCount[k]=(prefCount[k]||0)+1;});
- var regionSel=document.getElementById("tanteiRegion-"+cat.id);
- var prefSel=document.getElementById("tanteiPref-"+cat.id);
- var scope=(prefSel&&prefSel.value)||(regionSel?regionSel.value:"全国");
- var title=DETAIL_TITLES[cat.id]||(cat.name+" 一覧・分析");
- var isRace=["autorace","kyotei","keirin","yosou"].indexOf(cat.id)>=0;
- var headCols=cat.id==="chirashi"?["順位","商品","価格","店舗・チェーン","住所","詳細"]:
+ var isRace=VENUE_CATS[cat.id];
+ var head=isChirashi?["同じ商品内の順位","商品","価格","店舗・チェーン","住所","詳細"]:
    cat.id==="okuyami"?["式場","都道府県","住所","日時・内容","詳細"]:
    cat.id==="kanpo"?["破産者・会社","都道府県","住所","手続き・内容","詳細"]:
    cat.id==="kigyo"?["会社・支店・工場","都道府県","住所","業種・内容","詳細"]:
    isRace?["レース場","都道府県","住所","予想・開催内容","出走・詳細"]:
    ["名称","都道府県","住所","内容","詳細"];
- var rows=items.map(function(it,i){
-  var price=priceOf(it);
-  var cells=[];
-  if(cat.id==="chirashi"){
-   cells.push('<td class="rank">'+(price!=null?(i+1)+"位":"―")+"</td>");
-   cells.push("<td><b>"+esc(it.product||it.name)+"</b></td><td>"+(price!=null?price.toLocaleString()+"円"+(it.tax?"（"+esc(it.tax)+"）":""):esc(it.summary||""))+"</td><td>"+esc(it.stores||it.name)+(it.chain?"<br>"+esc(it.chain):"")+"</td><td>"+esc(it.address||"")+"</td><td>"+esc(extraText(it))+(it.flyer_url?' <a href="'+esc(it.flyer_url)+'" target="_blank" rel="noopener">チラシ原文</a>':"")+"</td>");
+ var rows=items.map(function(it){
+  var cells,ref=isChirashi?it.refs[0]:it,sel=selected&&(isChirashi?it.refs.indexOf(selected)>=0:it===selected);
+  var mark=sampleLabel(cat,ref)?' <span class="badge sample">'+(VENUE_CATS[cat.id]?"同梱":"サンプル")+"</span>":"";
+  if(isChirashi){
+   var url=/^https?:\/\//i.test(it.flyer_url)?' <a href="'+esc(it.flyer_url)+'" target="_blank" rel="noopener">チラシ原文</a>':"";
+   cells='<td class="rank">'+(it.rank!=null?it.rank+"位"+(it.groupSize>1?" / "+it.groupSize:""):"―")+"</td><td><b>"+esc(it.product||it.stores[0])+"</b>"+mark+"</td><td>"+(it.price!=null?it.price.toLocaleString()+"円"+(it.tax?"（"+esc(it.tax)+"）":""):esc(it.summary))+"</td><td>"+esc(it.stores.join("、"))+(it.chain?"<br>"+esc(it.chain):"")+"</td><td>"+esc(it.address)+"</td><td>"+esc(it.extra)+url+"</td>";
   }else{
-   cells.push("<td><b>"+esc(it.name)+"</b></td><td>"+esc(it.pref||"")+"</td><td>"+esc(it.address||"")+"</td><td>"+esc(it.summary||"")+"</td><td>"+esc(extraText(it))+"</td>");
+   cells="<td><b>"+esc(it.name)+"</b>"+mark+"</td><td>"+esc(it.pref||"")+"</td><td>"+esc(it.address||"")+"</td><td>"+esc(it.summary||"")+"</td><td>"+esc(extraText(it))+"</td>";
   }
-  return '<tr data-idx="'+base.indexOf(it)+'"'+(selected&&it===selected?' class="selected"':"")+">"+cells.join("")+"</tr>";
+  return '<tr data-idx="'+base.indexOf(ref)+'"'+(sel?' class="selected"':"")+">"+cells+"</tr>";
  }).join("");
- var d=document.getElementById("tanteiDetail");
- d.innerHTML='<div class="panel"><div class="head" style="background:'+cat.color+'"><h2>'+cat.icon+" "+esc(cat.name)+" ― "+esc(title)+'</h2><button id="tanteiDetailBack">← 地図に戻る</button></div>'+
-  '<div class="tools"><input id="tanteiDetailSearch" type="search" placeholder="名称・住所・内容で検索" value="'+esc(detailState.query)+'">'+
-  '<label>並び替え <select id="tanteiDetailSort"><option value="default">標準</option><option value="name">名称順</option><option value="pref">都道府県順</option>'+(cat.id==="chirashi"||cat.id==="fudosan"||cat.id==="chika"||cat.id==="tochi"?'<option value="price">価格の安い順</option>':"")+'</select></label>'+
-  '<span>表示範囲：'+esc(scope)+'（左メニューの地域・都道府県で絞り込み）</span></div>'+
-  '<div class="body"><div class="stats"><span class="stat">対象 '+base.length+' 件</span><span class="stat">表示 '+items.length+' 件</span>'+
+ var body=$id("tanteiDetailBody");
+ body.innerHTML='<div class="stats"><span class="stat">対象 '+base.length+' 件</span><span class="stat">表示 '+total+" "+(isChirashi?"行":"件")+"</span>"+
   Object.keys(prefCount).sort().map(function(k){return '<span class="stat">'+esc(k)+" "+prefCount[k]+" 件</span>";}).join("")+"</div>"+
-  (selected?'<div class="note"><b>選択中：'+esc(selected.name)+'</b>　'+esc(selected.address||"")+"<br>"+esc(selected.summary||"")+(extraText(selected)?"<br>"+esc(extraText(selected)):"")+"</div>":"")+
+  (selected?'<div class="note"><b>選択中：'+esc(selected.name)+"</b>　"+esc(selected.address||"")+"<br>"+esc(selected.summary||"")+(extraText(selected)?"<br>"+esc(extraText(selected)):"")+"</div>":"")+
   (cat.id==="sosaku"||cat.id==="mokugeki"?'<div class="note"><b>情報提供は警察へ</b>お願いします。</div>':"")+
   (cat.id==="jikobukken"?'<div class="note"><b>情報は各自で確認すること。</b></div>':"")+
-  (items.length?'<table><thead><tr>'+headCols.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+"</tr></thead><tbody>"+rows+"</tbody></table>":'<p>該当する情報がありません。左メニューの地域・都道府県、または検索語を変えてください。</p>')+
-  '<p class="small">行を押すと地図に戻り、その場所の概要カードを表示します。bat読込で読み込んだデータはこの分析画面にも反映されます。</p></div></div>';
- d.style.display="flex";
- var sortSel=d.querySelector("#tanteiDetailSort");sortSel.value=detailState.sort;
- d.querySelector("#tanteiDetailBack").onclick=closeDetail;
- var search=d.querySelector("#tanteiDetailSearch");
- search.addEventListener("input",function(){detailState.query=search.value;var pos=search.selectionStart;renderDetail();var s2=document.querySelector("#tanteiDetailSearch");s2.focus();try{s2.setSelectionRange(pos,pos);}catch(e){}});
- sortSel.addEventListener("change",function(){detailState.sort=sortSel.value;renderDetail();});
- d.querySelectorAll("tbody tr").forEach(function(tr){
-  tr.addEventListener("click",function(){
+  (items.length?"<table><thead><tr>"+head.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+"</tr></thead><tbody>"+rows+"</tbody></table>":"<p>該当する情報がありません。左メニューの地域・都道府県、または検索語を変えてください。</p>")+
+  (total>items.length?'<p class="small">先頭1000行を表示しています。検索で絞り込んでください。</p>':"")+
+  '<p class="small">行を押すと地図に戻り、その場所の概要カードを表示します。</p>';
+ body.querySelectorAll("tbody tr").forEach(function(tr){
+  tr.addEventListener("click",function(e){
+   if(e.target.closest("a"))return;
    var it=base[Number(tr.getAttribute("data-idx"))];
-   closeDetail();showCard(cat,it);
-   if(typeof map!=="undefined"&&map&&map.flyTo)try{map.flyTo({center:[it.lng,it.lat],zoom:Math.max(map.getZoom?map.getZoom():10,11)});}catch(e){}
+   closeDetail();showCard(cat,it);flyToItem(it);
   });
  });
- d.onclick=function(e){if(e.target===d)closeDetail();};
 }
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&detailState)closeDetail();});
 
+/* ---------- 周辺を調べる（全項目を横断） ---------- */
+function openNearby(lat,lng,label){
+ detailState=null;
+ var d=$id("tanteiDetail");
+ d.innerHTML='<div class="panel"><div class="head" style="background:#1a5276"><h2>📍 周辺の情報 ― '+esc(label)+'</h2><button id="tanteiDetailBack">← 地図に戻る</button></div>'+
+  '<div class="tools"><label>半径 <select id="nearRadius"><option value="1">1km</option><option value="5">5km</option><option value="10">10km</option><option value="30">30km</option></select></label>'+
+  '<label><input type="checkbox" id="nearSample" checked> サンプルも含める</label><span>全項目が対象（地域・表示の設定に関係なく探します）</span></div><div class="body" id="nearBody"></div></div>';
+ d.style.display="flex";
+ function render(){
+  var r=Number($id("nearRadius").value),withSample=$id("nearSample").checked,found=[];
+  CATS.forEach(function(cat){data[cat.id].forEach(function(it){
+   var km=distKm(lat,lng,it.lat,it.lng);
+   if(km<=r&&(withSample||!isSample(it)))found.push({cat:cat,it:it,km:km});
+  });});
+  found.sort(function(a,b){return a.km-b.km;});
+  $id("nearBody").innerHTML='<div class="stats"><span class="stat">'+found.length+" 件</span></div>"+
+   (found.length?"<table><thead><tr><th>距離</th><th>項目</th><th>名称</th><th>内容</th></tr></thead><tbody>"+found.slice(0,500).map(function(f,i){
+    return '<tr data-i="'+i+'"><td class="rank">'+(f.km<1?Math.round(f.km*1000)+"m":f.km.toFixed(1)+"km")+"</td><td>"+f.cat.icon+" "+esc(f.cat.name)+"</td><td><b>"+esc(f.it.name)+"</b>"+(isSample(f.it)?' <span class="badge sample">サンプル</span>':"")+"</td><td>"+esc(f.it.summary||"")+"</td></tr>";
+   }).join("")+"</tbody></table>":"<p>この範囲には情報がありません。半径を広げてください。</p>");
+  $id("nearBody").querySelectorAll("tbody tr").forEach(function(tr){
+   tr.onclick=function(){var f=found[Number(tr.getAttribute("data-i"))];closeDetail();showCard(f.cat,f.it);flyToItem(f.it);};
+  });
+ }
+ $id("nearRadius").value="5";
+ $id("nearRadius").onchange=render;$id("nearSample").onchange=render;
+ $id("tanteiDetailBack").onclick=closeDetail;
+ d.onclick=function(e){if(e.target===d)closeDetail();};
+ render();
+}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$id("tanteiDetail").style.display==="flex")closeDetail();});
+
+/* ---------- 地図マーク（重なる場合は件数にまとめる） ---------- */
+var clusters=[],declutterTimer=null,declutterBound=false;
 function drawCat(cat){
  markers[cat.id].forEach(function(m){m.remove();});markers[cat.id]=[];
- var chk=document.getElementById("tanteiShow-"+cat.id);
- if(!chk||!chk.checked){
-  var cntOff=document.getElementById("tanteiCount-"+cat.id);
-  if(cntOff)cntOff.textContent="表示中 0 件";
-  return;
+ var chk=$id("tanteiShow-"+cat.id),on=chk&&chk.checked;
+ var filtered=on?detailItems(cat):[];
+ var cnt=$id("tanteiCount-"+cat.id);
+ if(cnt){
+  var real=detailItems(cat).filter(function(it){return !isSample(it);}).length,all=detailItems(cat).length;
+  cnt.textContent=real?real+"件":(all?(VENUE_CATS[cat.id]?"同梱":"サンプル")+all+"件":"0件");
+  cnt.className="count"+(real?" real":"");
  }
- var prefs=regionPrefs(cat);
- var filtered=data[cat.id].filter(function(it){return !prefs.length||prefs.indexOf(it.pref)>=0;});
- var cnt0=document.getElementById("tanteiCount-"+cat.id);
- if(cnt0)cnt0.textContent="表示中 "+filtered.length+" 件";
- if(typeof map==="undefined"||!map||typeof maplibregl==="undefined")return;
+ scheduleDeclutter();
+ if(!hasMap())return;
  filtered.forEach(function(it){
-  var el=document.createElement("div");el.className="tanteiMark";el.textContent=cat.icon;el.style.background=cat.color;el.title=it.name;
-  el.addEventListener("click",function(){showCard(cat,it);});
+  var el=document.createElement("div");el.className="tanteiMark"+(isSample(it)?" sample":"");el.textContent=cat.icon;el.style.background=cat.color;el.title=it.name+(isSample(it)?"（"+sampleLabel(cat,it)+"）":"");
+  el.addEventListener("click",function(e){e.stopPropagation();closePopup();showCard(cat,it);});
   var mk=new maplibregl.Marker({element:el}).setLngLat([it.lng,it.lat]).addTo(map);
+  mk._tantei={cat:cat,it:it};
   markers[cat.id].push(mk);
  });
- var cnt=document.getElementById("tanteiCount-"+cat.id);
- if(cnt)cnt.textContent="表示中 "+markers[cat.id].length+" 件";
+}
+function closePopup(){if(typeof currentPopup!=="undefined"&&currentPopup){currentPopup.remove();currentPopup=null;}}
+function scheduleDeclutter(){clearTimeout(declutterTimer);declutterTimer=setTimeout(declutter,60);}
+function declutter(){
+ clusters.forEach(function(m){m.remove();});clusters=[];
+ if(!hasMap())return;
+ if(!declutterBound){map.on("moveend",scheduleDeclutter);declutterBound=true;}
+ var groups=[];
+ CATS.forEach(function(cat){markers[cat.id].forEach(function(m){
+  m.getElement().style.display="";
+  var p=map.project(m.getLngLat()),g=null;
+  for(var i=0;i<groups.length;i++){if(Math.abs(groups[i].x-p.x)<34&&Math.abs(groups[i].y-p.y)<34){g=groups[i];break;}}
+  if(!g){g={x:p.x,y:p.y,list:[]};groups.push(g);}
+  g.list.push(m);
+ });});
+ groups.forEach(function(g){
+  if(g.list.length<2)return;
+  var members=g.list.map(function(m){m.getElement().style.display="none";return m._tantei;});
+  var el=document.createElement("div");el.className="tanteiMark cluster"+(members.every(function(x){return isSample(x.it);})?" sample":"");el.textContent=g.list.length;
+  el.title="ここに"+g.list.length+"件あります";
+  el.addEventListener("click",function(e){e.stopPropagation();closePopup();showCluster(members);});
+  clusters.push(new maplibregl.Marker({element:el}).setLngLat(g.list[0].getLngLat()).addTo(map));
+ });
+}
+function showCluster(members){
+ var card=openCard("<h3>ここにある情報（"+members.length+"件）</h3>"+members.slice(0,100).map(function(x,i){
+  return '<button class="pick" data-i="'+i+'">'+x.cat.icon+" "+esc(x.it.name)+' <span class="small">'+esc(x.cat.name)+(isSample(x.it)?"・サンプル":"")+"</span></button>";
+ }).join("")+(members.length>100?'<div class="small">ほか'+(members.length-100)+"件は地図を拡大してください。</div>":""));
+ card.querySelectorAll(".pick").forEach(function(b){b.onclick=function(){var x=members[Number(b.getAttribute("data-i"))];showCard(x.cat,x.it);};});
 }
 function drawAll(){CATS.forEach(drawCat);}
 function download(name,text){
@@ -3409,54 +3552,74 @@ function download(name,text){
  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
 }
+
+/* ---------- 収集bat ---------- */
 var REGION_CODES={"全国":"all","北海道":"hokkaido","東北":"tohoku","関東":"kanto","中部":"chubu","近畿":"kinki","中国":"chugoku","四国":"shikoku","九州":"kyushu","沖縄":"okinawa"};
 var PREF_LIST=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
-function regionCode(cat){
- var region=document.getElementById("tanteiRegion-"+cat.id).value;
- var pref=document.getElementById("tanteiPref-"+cat.id).value;
- if(pref){var i=PREF_LIST.indexOf(pref);return "pref"+("0"+(i+1)).slice(-2);}
- return REGION_CODES[region]||"all";
+function regionCode(){
+ var pref=$id("tanteiPref").value;
+ if(pref)return "pref"+("0"+(PREF_LIST.indexOf(pref)+1)).slice(-2);
+ return REGION_CODES[$id("tanteiRegion").value]||"all";
 }
 function pyLines(){
- return ["@echo off","cd /d %~dp0",'set "PY="',
+ return ["@echo off",'cd /d "%~dp0"','set "PY="',
   'if exist "%~dp0python\\python.exe" set "PY=%~dp0python\\python.exe"',
   'if not defined PY (where py >nul 2>nul && set "PY=py")',
   'if not defined PY set "PY=python"'];
 }
 function batFor(cat){
- var code=regionCode(cat);
+ var code=regionCode();
  var lines=pyLines();
  lines.push('"%PY%" collectors\\collect_'+cat.id+'.py --region '+code);
  lines.push("pause");
  return {name:"collect-"+cat.id+"-"+code+".bat",text:lines.join("\r\n")+"\r\n"};
 }
+function batAll(){
+ var lines=pyLines(),code=regionCode();
+ CATS.forEach(function(cat){
+  if(CONNECTED[cat.id])lines.push('start "collect-'+cat.id+'" cmd /k call "%PY%" collectors\\collect_'+cat.id+'.py --region '+code);
+ });
+ return lines.join("\r\n")+"\r\n";
+}
 
+/* ---------- 読込（JSON / CSV） ---------- */
 function setLoadStatus(cat,msg,isErr){
- var el=document.getElementById(cat?"tanteiLoadStatus-"+cat.id:"tanteiAllLoadStatus");
+ var el=$id(cat?"tanteiLoadStatus-"+cat.id:"tanteiAllLoadStatus");
  if(el){el.textContent=msg;el.style.color=isErr?"#c0392b":"";}
+}
+function nowText(){var d=new Date(),z=function(n){return ("0"+n).slice(-2);};return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes());}
+function convertChirashi(j){
+ var storeById={},grouped={},order=[];
+ j.stores.forEach(function(st){storeById[st.id]=st;});
+ var cityCoord={"大田原市":[36.871,140.018],"那須塩原市":[36.966,140.047],"那須町":[37.02,140.12]};
+ var skipped=0;
+ j.items.forEach(function(it){
+  if(parsePrice(it.price)==null){skipped++;return;}
+  var stores=(it.store_ids||[]).map(function(id){return storeById[id];}).filter(Boolean);
+  if(!stores.length)stores=[{id:"?",name:it.chain||"店舗不明",city:""}];
+  stores.forEach(function(st){
+   var g=grouped[st.id];
+   if(!g){
+    var c=cityCoord[st.city]||cityCoord["大田原市"];
+    g=grouped[st.id]={name:st.name,pref:"栃木県",address:"栃木県"+(st.city||""),lat:c[0],lng:c[1],chain:st.chain||it.chain||"",category:st.category||it.category||"",offers:[],collected_at:j.generated_at||""};
+    order.push(g);
+   }
+   g.offers.push({product:it.product||"",price:parsePrice(it.price),tax:it.tax||"",period:it.period||"",flyer_url:it.flyer_url||"",confidence:it.confidence||"",ocr_line:it.ocr_line||""});
+  });
+ });
+ order.forEach(function(g){
+  g.offers.sort(byPrice);
+  g.summary=g.offers.slice(0,3).map(function(o){return o.product+" "+o.price+"円";}).join(" / ")+(g.offers.length>3?" ほか"+(g.offers.length-3)+"商品":"")+"（位置は市町の代表点）";
+ });
+ if(j.items.length&&!order.length)throw new Error("形式が違います。価格を持つ商品項目がありません。");
+ return {items:order,skipped:skipped,category:"chirashi"};
 }
 function parseDataJson(text,cat){
  var j;
- try{j=JSON.parse(text);}catch(e){throw new Error("JSONとして読み込めませんでした。dataフォルダのJSONファイルを選んでください。");}
+ try{j=JSON.parse(text.replace(/^\uFEFF/,""));}catch(e){throw new Error("JSONとして読み込めませんでした。dataフォルダのJSONファイルを選んでください。");}
  if(j&&Array.isArray(j.stores)&&Array.isArray(j.items)&&(j.tool||j.flyers)){
   if(cat&&cat.id!=="chirashi")throw new Error("このファイルはチラシ価格ランキングのデータです。「チラシ価格」のJSONを選んでください。");
-  var storeById={};j.stores.forEach(function(st){storeById[st.id]=st;});
-  var cityCoord={"大田原市":[36.871,140.018],"那須塩原市":[36.966,140.047],"那須町":[37.02,140.12]};
-  var converted=j.items.map(function(it){
-   var stores=(it.store_ids||[]).map(function(id){return storeById[id];}).filter(Boolean);
-   var first=stores[0]||{};
-   var city=first.city||"";
-   var coord=cityCoord[city]||[36.871,140.018];
-   var names=stores.map(function(st){return st.name;});
-   return {name:it.product||"（商品名なし）",product:it.product||"",price:(typeof it.price==="number"?it.price:null),
-    pref:"栃木県",address:"栃木県"+city,lat:coord[0],lng:coord[1],
-    summary:(it.price!=null?it.price+"円":"")+(it.tax?"（"+it.tax+"）":"")+" "+(names.length<=2?names.join("、"):(names[0]+" ほか"+(names.length-1)+"店")),
-    chain:it.chain||first.chain||"",category:it.category||first.category||"",city:city,
-    stores:names.join("、"),tax:it.tax||"",confidence:it.confidence||"",ocr_line:it.ocr_line||"",
-    period:it.period||"",flyer_title:it.flyer_title||"",flyer_url:it.flyer_url||""};
-  }).filter(function(it){return it.price!=null;});
-  if(j.items.length&&!converted.length)throw new Error("形式が違います。価格を持つ商品項目がありません。");
-  return {items:converted,skipped:j.items.length-converted.length,category:"chirashi"};
+  return convertChirashi(j);
  }
  var items=Array.isArray(j)?j:(j&&Array.isArray(j.items)?j.items:null);
  if(!items)throw new Error("形式が違います。items配列を持つJSON（data/<項目>.json形式、またはchirashi-data.json形式）を選んでください。");
@@ -3465,103 +3628,142 @@ function parseDataJson(text,cat){
  items.forEach(function(it){
   if(it&&typeof it.lat==="number"&&typeof it.lng==="number"&&isFinite(it.lat)&&isFinite(it.lng)){
    var copy={};Object.keys(it).forEach(function(k){copy[k]=it[k];});
-   copy.name=it.name||"（名称なし）";copy.pref=it.pref||"";copy.address=it.address||"";copy.lat=it.lat;copy.lng=it.lng;copy.summary=it.summary||"";
+   copy.name=it.name||"（名称なし）";copy.pref=it.pref||"";copy.address=it.address||"";copy.summary=it.summary||"";
+   if(!copy.collected_at&&j.collected_at)copy.collected_at=j.collected_at;
    ok.push(copy);
   }else skipped++;
  });
  if(items.length&&!ok.length)throw new Error("形式が違います。lat（緯度）とlng（経度）を持つ項目がありません。");
  return {items:ok,skipped:skipped,category:(j&&j.category)||null};
 }
-function applyLoaded(cat,parsed,fileName){
- data[cat.id]=parsed.items;
- var chk=document.getElementById("tanteiShow-"+cat.id);
- if(chk)chk.checked=true;
- drawCat(cat);
- if(detailState&&detailState.cat.id===cat.id){detailState.selected=null;renderDetail();}
- var msg="読込完了："+fileName+"（全"+parsed.items.length+"件"+(parsed.skipped?"、座標なし"+parsed.skipped+"件を除外":"")+"）";
- setLoadStatus(cat,msg,false);
- return msg;
+function csvRows(text){
+ var rows=[],row=[],v="",q=false;
+ for(var i=0;i<text.length;i++){
+  var c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){v+='"';i++;}else q=false;}else v+=c;}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(v);v="";}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(v);rows.push(row);row=[];v="";}
+  else v+=c;
+ }
+ if(v!==""||row.length){row.push(v);rows.push(row);}
+ return rows.filter(function(r){return r.some(function(x){return x.trim()!=="";});});
 }
-function readFileText(file){
- return new Promise(function(resolve,reject){
-  var r=new FileReader();
-  r.onload=function(){resolve(String(r.result||""));};
-  r.onerror=function(){reject(new Error("ファイルを読めませんでした。"));};
-  r.readAsText(file);
- });
-}
-function loadCatFile(cat,file){
- return readFileText(file).then(function(text){
-  return applyLoaded(cat,parseDataJson(text,cat),file.name);
- }).catch(function(e){
-  setLoadStatus(cat,"読込エラー："+file.name+" ― "+e.message,true);
-  throw e;
- });
-}
-function catFromFileName(name){
- var base=name.replace(/\.json$/i,"").toLowerCase();
- if(base==="chirashi-data"){for(var j=0;j<CATS.length;j++){if(CATS[j].id==="chirashi")return CATS[j];}}
- for(var i=0;i<CATS.length;i++){if(CATS[i].id===base)return CATS[i];}
- return null;
-}
-function loadAllFiles(files){
- var list=Array.prototype.slice.call(files||[]);
- if(!list.length)return Promise.resolve([]);
- var results=[];
- var chain=Promise.resolve();
- list.forEach(function(file){
+/* CSV：名称,都道府県,住所,緯度,経度,内容。緯度経度が空の行は住所から地理院の検索で補う（最大200行） */
+function parseCsv(text){
+ var rows=csvRows(text.replace(/^\uFEFF/,""));
+ if(rows.length<2)return Promise.reject(new Error("CSVにデータ行がありません。"));
+ var alias={"名称":"name","都道府県":"pref","住所":"address","緯度":"lat","経度":"lng","内容":"summary","商品":"product","価格":"price"};
+ var head=rows[0].map(function(h){return alias[h.trim()]||h.trim();});
+ if(head.indexOf("name")<0)return Promise.reject(new Error("1行目に「名称」の列が必要です。"));
+ var list=rows.slice(1).map(function(r){var o={};head.forEach(function(h,i){if(h)o[h]=(r[i]||"").trim();});return o;});
+ var looked=0,skipped=0,ok=[],chain=Promise.resolve();
+ list.forEach(function(o){
   chain=chain.then(function(){
-   return readFileText(file).then(function(text){
-    var cat=catFromFileName(file.name);
-    var parsed=parseDataJson(text,cat);
-    if(!cat&&parsed.category){
-     for(var i=0;i<CATS.length;i++){if(CATS[i].id===parsed.category){cat=CATS[i];break;}}
-    }
-    if(!cat)throw new Error("ファイル名から項目を判定できません。dataフォルダのJSON（例：chirashi.json）を選んでください。");
-    if(parsed.category&&parsed.category!==cat.id)throw new Error("ファイル名と中身の項目が違います。");
-    results.push(cat.name+"："+applyLoaded(cat,parsed,file.name));
-   }).catch(function(e){
-    results.push("読込エラー："+file.name+" ― "+e.message);
+   var lat=parseFloat(o.lat),lng=parseFloat(o.lng);
+   var found=isFinite(lat)&&isFinite(lng)?Promise.resolve([lng,lat]):
+    (o.address&&looked++<200?fetch("https://msearch.gsi.go.jp/address-search/AddressSearch?q="+encodeURIComponent(o.address)).then(function(r){return r.json();}).then(function(j){return j.length?j[0].geometry.coordinates:null;}).catch(function(){return null;}):Promise.resolve(null));
+   return found.then(function(c){
+    if(!c){skipped++;return;}
+    o.lng=c[0];o.lat=c[1];
+    o.pref=o.pref||PREF_LIST.filter(function(p){return (o.address||"").indexOf(p)===0;})[0]||"";
+    o.address=o.address||"";o.summary=o.summary||"";o.collected_at=nowText();
+    if(o.price)o.price=parsePrice(o.price);
+    ok.push(o);
    });
   });
  });
  return chain.then(function(){
-  var hasErr=results.some(function(r){return r.indexOf("読込エラー")===0;});
-  setLoadStatus(null,results.join(" ／ "),hasErr);
+  if(!ok.length)throw new Error("位置が分かる行がありません。緯度・経度、または住所を入れてください。");
+  return {items:ok,skipped:skipped,category:null};
+ });
+}
+function readFileText(file){
+ return new Promise(function(resolve,reject){
+  var r=new FileReader();
+  r.onload=function(){
+   /* ExcelのCSV（Shift_JIS）にも対応 */
+   try{resolve(new TextDecoder("utf-8",{fatal:true}).decode(r.result));}
+   catch(e){resolve(new TextDecoder("shift_jis").decode(r.result));}
+  };
+  r.onerror=function(){reject(new Error("ファイルを読めませんでした。"));};
+  r.readAsArrayBuffer(file);
+ });
+}
+function parseFile(file,text,cat){
+ return /\.csv$/i.test(file.name)?parseCsv(text):Promise.resolve().then(function(){return parseDataJson(text,cat);});
+}
+function applyLoaded(cat,parsed,fileName){
+ data[cat.id]=parsed.items;
+ var chk=$id("tanteiShow-"+cat.id);
+ if(chk)chk.checked=true;
+ drawCat(cat);
+ if(detailState&&detailState.cat.id===cat.id){detailState.selected=null;renderDetail();}
+ var msg="読込完了："+fileName+"（全"+parsed.items.length+"件"+(parsed.skipped?"、位置や価格がない"+parsed.skipped+"件を除外":"")+"）";
+ setLoadStatus(cat,msg,false);
+ return msg;
+}
+function loadCatFile(cat,file){
+ return readFileText(file).then(function(text){return parseFile(file,text,cat);})
+ .then(function(p){return applyLoaded(cat,p,file.name);})
+ .catch(function(e){
+  setLoadStatus(cat,"読込エラー："+file.name+" ― "+e.message,true);
+  throw e;
+ });
+}
+function catById(id){return CATS.filter(function(c){return c.id===id;})[0]||null;}
+function catFromFileName(name){
+ var base=name.replace(/\.(json|csv)$/i,"").toLowerCase().replace(/ *\(\d+\)$/,"");
+ return catById(base==="chirashi-data"?"chirashi":base);
+}
+function loadAllFiles(files){
+ var results=[],chain=Promise.resolve();
+ Array.prototype.slice.call(files||[]).forEach(function(file){
+  chain=chain.then(function(){
+   var cat=catFromFileName(file.name);
+   return readFileText(file).then(function(text){return parseFile(file,text,cat);}).then(function(parsed){
+    var c=cat||catById(parsed.category);
+    if(!c)throw new Error("ファイル名から項目を判定できません（例：chirashi.json、kuma.csv）。");
+    if(parsed.category&&parsed.category!==c.id)throw new Error("ファイル名と中身の項目が違います。");
+    results.push(c.name+"："+applyLoaded(c,parsed,file.name));
+   }).catch(function(e){results.push("読込エラー："+file.name+" ― "+e.message);});
+  });
+ });
+ return chain.then(function(){
+  setLoadStatus(null,results.join(" ／ "),results.some(function(r){return r.indexOf("読込エラー")===0;}));
   return results;
  });
 }
+
+/* ---------- メニュー ---------- */
+function refreshAllCats(){drawAll();if(detailState)renderDetail();}
+function fillPrefs(){
+ var prefs=REGIONS[$id("tanteiRegion").value]||[];
+ $id("tanteiPref").innerHTML='<option value="">（地域全体）</option>'+prefs.map(function(p){return "<option>"+p+"</option>";}).join("");
+}
 function buildMenu(){
- var box=document.getElementById("tanteiCats");if(!box)return;
+ var box=$id("tanteiCats");if(!box)return;
+ $id("tanteiRegion").innerHTML=Object.keys(REGIONS).map(function(r){return "<option>"+r+"</option>";}).join("");
+ fillPrefs();
+ $id("tanteiRegion").addEventListener("change",function(){fillPrefs();refreshAllCats();});
+ $id("tanteiPref").addEventListener("change",refreshAllCats);
  var groups={};
  CATS.forEach(function(cat){
   var g=cat.group||"その他";
   if(!groups[g]){
-   var det=document.createElement("details");det.open=true;
+   var det=document.createElement("details");det.className="tanteiGroup";
    det.innerHTML="<summary>"+g+"</summary>";
    box.appendChild(det);groups[g]=det;
   }
-  var groupBox=groups[g];
+  var ready=CONNECTED[cat.id];
   var div=document.createElement("div");div.className="tanteiCat";div.id="tanteiCat-"+cat.id;
-  var regionOpts=Object.keys(REGIONS).map(function(r){return '<option value="'+r+'">'+r+"</option>";}).join("");
-  div.innerHTML="<h4>"+cat.icon+" "+cat.name+' <span class="small">（'+cat.mark+'）</span></h4>'+
-   '<label><input type="checkbox" id="tanteiShow-'+cat.id+'" checked> 地図にマークを表示</label>'+
-   '<label>地域<select id="tanteiRegion-'+cat.id+'">'+regionOpts+"</select></label>"+
-   '<label>都道府県<select id="tanteiPref-'+cat.id+'"><option value="">（地域全体）</option></select></label>'+
-   '<div class="row"><button id="tanteiBat-'+cat.id+'">収集batを作成</button><button id="tanteiLoad-'+cat.id+'">bat読込</button><input type="file" id="tanteiFile-'+cat.id+'" accept=".json,application/json" style="display:none"></div>'+
-   '<div class="small" id="tanteiCount-'+cat.id+'">表示中 '+data[cat.id].length+' 件</div>'+
-   '<div class="small" id="tanteiLoadStatus-'+cat.id+'">デモ表示中（サンプル'+data[cat.id].length+'件）</div>';
-  groupBox.appendChild(div);
-  var regionSel=div.querySelector("#tanteiRegion-"+cat.id);
-  var prefSel=div.querySelector("#tanteiPref-"+cat.id);
-  function fillPrefs(){
-   var prefs=REGIONS[regionSel.value]||[];
-   prefSel.innerHTML='<option value="">（地域全体）</option>'+prefs.map(function(p){return '<option value="'+p+'">'+p+"</option>";}).join("");
-  }
-  regionSel.addEventListener("change",function(){fillPrefs();drawCat(cat);if(detailState&&detailState.cat.id===cat.id)renderDetail();});
-  prefSel.addEventListener("change",function(){drawCat(cat);if(detailState&&detailState.cat.id===cat.id)renderDetail();});
+  div.innerHTML='<div class="line"><label title="'+esc(cat.mark)+'"><input type="checkbox" id="tanteiShow-'+cat.id+'" checked>'+cat.icon+" "+cat.name+'</label><span class="count" id="tanteiCount-'+cat.id+'"></span></div>'+
+   '<div class="line btns">'+(ready?'<span class="badge ready">収集可</span><button id="tanteiBat-'+cat.id+'">収集batを作成</button>':'<span class="badge wait">収集は準備中</span>')+
+   '<button id="tanteiLoad-'+cat.id+'">CSV・JSON読込</button><input type="file" id="tanteiFile-'+cat.id+'" accept=".json,.csv" style="display:none"></div>'+
+   '<div class="small" id="tanteiLoadStatus-'+cat.id+'"></div>';
+  groups[g].appendChild(div);
   div.querySelector("#tanteiShow-"+cat.id).addEventListener("change",function(){drawCat(cat);});
-  div.querySelector("#tanteiBat-"+cat.id).addEventListener("click",function(){var b=batFor(cat);download(b.name,b.text);});
+  if(ready)div.querySelector("#tanteiBat-"+cat.id).addEventListener("click",function(){var b=batFor(cat);download(b.name,b.text);});
   var fileInput=div.querySelector("#tanteiFile-"+cat.id);
   div.querySelector("#tanteiLoad-"+cat.id).addEventListener("click",function(){fileInput.click();});
   fileInput.addEventListener("change",function(){
@@ -3569,46 +3771,31 @@ function buildMenu(){
    fileInput.value="";
   });
  });
- document.getElementById("tanteiAllBat").addEventListener("click",function(){
-  var lines=pyLines();
-  CATS.forEach(function(cat){
-   lines.push('start "collect-'+cat.id+'" "%PY%" collectors\\collect_'+cat.id+'.py --region '+regionCode(cat));
-  });
-  download("collect-all.bat",lines.join("\r\n")+"\r\n");
+ function setAll(on){CATS.forEach(function(c){$id("tanteiShow-"+c.id).checked=on;});drawAll();}
+ $id("tanteiShowAll").onclick=function(){setAll(true);};
+ $id("tanteiHideAll").onclick=function(){setAll(false);};
+ $id("tanteiNearCenter").onclick=function(){if(!hasMap())return;var c=map.getCenter();openNearby(c.lat,c.lng,"地図の中心");};
+ $id("tanteiCsvSample").onclick=function(){download("sample.csv","\uFEFF名称,都道府県,住所,緯度,経度,内容\r\n記入例,栃木県,栃木県大田原市本町1丁目,36.871,140.018,ここに内容を書きます\r\n");};
+ $id("tanteiAllBat").addEventListener("click",function(){download("collect-all.bat",batAll());});
+ var allFile=$id("tanteiAllFile");
+ $id("tanteiAllLoad").addEventListener("click",function(){allFile.click();});
+ allFile.addEventListener("change",function(){loadAllFiles(allFile.files);allFile.value="";});
+ var chirashiCat=catById("chirashi");
+ $id("chirashiRankBtn").addEventListener("click",function(){openDetail(chirashiCat,null);});
+ $id("tanteiRankTop").addEventListener("click",function(){openDetail(chirashiCat,null);});
+ $id("chirashiBatBtn").addEventListener("click",function(){var b=batFor(chirashiCat);download(b.name,b.text);});
+ var cFile=$id("chirashiFile"),cStatus=$id("chirashiLoadStatus");
+ $id("chirashiLoadBtn").addEventListener("click",function(){cFile.click();});
+ cFile.addEventListener("change",function(){
+  if(cFile.files&&cFile.files[0]){
+   loadCatFile(chirashiCat,cFile.files[0]).then(function(msg){
+    cStatus.textContent=msg;cStatus.style.color="";openDetail(chirashiCat,null);
+   }).catch(function(e){cStatus.textContent="読込エラー："+e.message;cStatus.style.color="#c0392b";});
+  }
+  cFile.value="";
  });
- var allFile=document.getElementById("tanteiAllFile");
- var allLoad=document.getElementById("tanteiAllLoad");
- if(allLoad&&allFile){
-  allLoad.addEventListener("click",function(){allFile.click();});
-  allFile.addEventListener("change",function(){
-   loadAllFiles(allFile.files);
-   allFile.value="";
-  });
- }
- var chirashiCat=null;
- CATS.forEach(function(c){if(c.id==="chirashi")chirashiCat=c;});
- var rankBtn=document.getElementById("chirashiRankBtn");
- if(rankBtn&&chirashiCat)rankBtn.addEventListener("click",function(){openDetail(chirashiCat,null);detailState.sort="price";renderDetail();});
- var cBat=document.getElementById("chirashiBatBtn");
- if(cBat&&chirashiCat)cBat.addEventListener("click",function(){var b=batFor(chirashiCat);download(b.name,b.text);});
- var cFile=document.getElementById("chirashiFile");
- var cLoad=document.getElementById("chirashiLoadBtn");
- var cStatus=document.getElementById("chirashiLoadStatus");
- if(cLoad&&cFile&&chirashiCat){
-  cLoad.addEventListener("click",function(){cFile.click();});
-  cFile.addEventListener("change",function(){
-   if(cFile.files&&cFile.files[0]){
-    loadCatFile(chirashiCat,cFile.files[0]).then(function(msg){
-     if(cStatus){cStatus.textContent=msg;cStatus.style.color="";}
-     openDetail(chirashiCat,null);detailState.sort="price";renderDetail();
-    }).catch(function(e){
-     if(cStatus){cStatus.textContent="読込エラー："+e.message;cStatus.style.color="#c0392b";}
-    });
-   }
-   cFile.value="";
-  });
- }
 }
+window.__tanteiReset=function(){$id("tanteiRegion").value="全国";fillPrefs();$id("tanteiCard").style.display="none";closeDetail();};
 buildMenu();drawAll();
 CATS.forEach(function(cat){
  var sc=document.createElement("script");
@@ -3618,21 +3805,21 @@ CATS.forEach(function(cat){
   if(j&&Array.isArray(j.items)){
    try{
     var parsed=parseDataJson(JSON.stringify(j),cat);
+    /* 旧版が書き出したサンプルだけのファイルは読み込まない */
+    if(!parsed.items.length||parsed.items.every(isSample))return;
     data[cat.id]=parsed.items;drawCat(cat);
-    setLoadStatus(cat,"収集データ反映：data/"+cat.id+".js（全"+parsed.items.length+"件）",false);
+    setLoadStatus(cat,"収集データ反映："+(j.collected_at||"日時不明")+"（全"+parsed.items.length+"件）",false);
     if(detailState&&detailState.cat.id===cat.id){detailState.selected=null;renderDetail();}
-   }catch(e){}
+   }catch(e){setLoadStatus(cat,"読込エラー：data/"+cat.id+".js ― "+e.message,true);}
   }
  };
- sc.onerror=function(){};
  document.head.appendChild(sc);
 });
 var tries=0;
 var timer=setInterval(function(){
  tries++;
- if(typeof map!=="undefined"&&map&&typeof maplibregl!=="undefined"){
-  drawAll();clearInterval(timer);
- }else if(tries>480){clearInterval(timer);}
+ if(hasMap()){drawAll();clearInterval(timer);}
+ else if(tries>480)clearInterval(timer);
 },250);
 window.__tantei={cats:CATS,drawAll:drawAll,markers:markers,data:data,loadCatFile:loadCatFile,loadAllFiles:loadAllFiles,showCard:showCard,openDetail:openDetail,closeDetail:closeDetail};
 })();
