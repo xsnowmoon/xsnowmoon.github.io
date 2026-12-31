@@ -40,6 +40,64 @@ small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 .hide{display:none!important}
 @media(max-height:460px){#stick{width:124px;height:124px}#knob{left:31px;top:31px;width:56px;height:56px}#top button{padding:5px 8px;font-size:12px}}
 #snowmoon{display:block;text-align:center;margin-top:10px;font-size:12px;letter-spacing:.08em;color:#fff;text-decoration:none;opacity:.85}
+
+/* ===== smartphone comfort (Ver.20261231.1.01) ===== */
+html,body{position:fixed;inset:0;overscroll-behavior:none}
+#box{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+ #top{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;left:6px;right:6px}
+ #top button{min-height:42px;padding:4px 2px;font-size:12px;line-height:1.15}
+ #score{top:100px;left:8px;font-size:12px;line-height:1.45;background:rgba(0,0,0,.18);border-radius:8px;padding:4px 7px;max-width:58%}
+ #msg{top:100px;left:60%;right:6px;font-size:14px;line-height:1.35;text-align:right}
+ #menu{padding:6px}
+ #box{padding:10px 12px;border-radius:12px}
+ h1{font-size:19px}h2{font-size:12.5px;margin:6px 0 3px}
+ .row{gap:5px}
+ #box button{min-height:38px;padding:6px 9px;font-size:13px}
+ #box .sw{width:30px;height:30px;min-height:30px;padding:0}
+ #subTitle{font-size:11px!important;white-space:nowrap}
+ #acInfo{font-size:10px;line-height:1.45}
+ #go{gap:6px;margin-top:8px}#go button{min-height:50px;font-size:16px;padding:8px 4px}
+ small{font-size:10.5px;line-height:1.5;margin-top:7px}
+ #pcHelp{display:none}
+ #touchHelp{display:block!important}
+ #lpad{left:8px;gap:7px}#rpad{right:8px;gap:7px}
+ .sh{width:112px;height:46px;font-size:13px}
+ #stick{width:136px;height:136px}
+ #knob{left:40px;top:40px;width:56px;height:56px}
+ #abxy{width:156px;height:148px}
+ #abxy button{width:58px;height:58px;font-size:12.5px}
+ #abxy [data-k=thu]{left:49px;top:0}
+ #abxy [data-k=thd]{left:49px;top:90px}
+ #abxy [data-k=smoke]{left:0;top:45px}
+ #abxy [data-k=fire]{left:98px;top:45px}
+ #rpad .row{flex-wrap:wrap!important;width:156px;justify-content:center}
+ .sel{width:74px;height:38px;font-size:12px}
+}
+@media(max-height:500px) and (pointer:coarse){
+ #top{gap:4px;left:6px;right:6px;flex-wrap:nowrap}
+ #top button{min-height:36px;padding:4px 7px;font-size:11.5px;white-space:nowrap}
+ #score{top:48px;left:8px;font-size:11px;line-height:1.4;background:rgba(0,0,0,.28);border-radius:8px;padding:3px 6px}
+ #msg{top:48px;font-size:14px}
+ #menu{padding:5px}#box{padding:8px 12px}
+ h1{font-size:17px}h2{margin:4px 0 2px}
+ #box button{min-height:34px;padding:4px 8px;font-size:12.5px}
+ #box .sw{width:30px;height:30px;min-height:30px}
+ #go button{min-height:42px}
+ small{font-size:10px;line-height:1.4}
+ #lpad{left:8px;gap:5px}#rpad{right:8px;gap:5px}
+ .sh{width:104px;height:36px}
+ #stick{width:112px;height:112px}
+ #knob{left:32px;top:32px;width:48px;height:48px}
+ #abxy{width:138px;height:132px}
+ #abxy button{width:52px;height:52px}
+ #abxy [data-k=thu]{left:43px;top:0}
+ #abxy [data-k=thd]{left:43px;top:80px}
+ #abxy [data-k=smoke]{left:0;top:40px}
+ #abxy [data-k=fire]{left:86px;top:40px}
+ #rpad .row{flex-wrap:wrap!important;width:156px;justify-content:center}
+ .sel{width:74px;height:32px}
+}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="panel"></canvas>
 <div id="ret"></div><div id="score"></div><div id="msg"></div>
@@ -55,8 +113,8 @@ small{display:block;font-size:11px;line-height:1.6;opacity:.85;margin-top:10px}
 <h2>空気の湿り気（ヴェイパーの出やすさ）</h2><div class="row" id="mH"></div>
 <h2>開始位置</h2><div class="row" id="mS"></div>
 <h2>機体の色（現行機・エアレース機）</h2><div class="row" id="mC"></div>
-<div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button><button id="menuFull">全画面</button></div><div style="text-align:center;font-size:12px;opacity:.85">Ver.20261231.1.00</div>
-<small>PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／B ブレーキ／G 脚の上げ下げ／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>滑走路離陸（車輪のある機体）：始動→Shiftで全開→回転速度で↓→離陸後にGで脚を上げる。着陸：Gで脚を出し、目標速度で滑走路へゆっくり降下。アシスト入では脚は自動で上げ下げします。<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。<br>エアレース：オレンジのパイロン・ゲートを順番にくぐって3ラップのタイムを競います。パイロン接触は+3秒。<br>戦闘モード：敵機を撃墜すると次のウェーブ。敵の弾に当たると自機HPが減ります。</small>
+<div id="go"><button id="start">操縦する</button><button id="demo">自動デモ</button><button id="menuFull">全画面</button></div><div style="text-align:center;font-size:12px;opacity:.85">Ver.20261231.1.01</div>
+<small id="touchHelp" style="display:none">スマホ：左スティックで操縦、L／Rで左右の舵、右ボタンで出力・煙幕・射撃。下のボタンで始動・脚・ブレーキ・復帰。画面ドラッグで見回せます。</small><small id="pcHelp">PC：↑↓機首（↓で上げ）／←→ロール／Q・E ラダー／Shift・Z 出力／B ブレーキ／G 脚の上げ下げ／Space 射撃／C 視点／M デモ／V 煙幕／R 復帰／P 停止／I エンジン始動<br>水上離陸：始動→Shiftで全開→約140km/hで↓。着水：出力を絞り120〜170km/hでゆっくり降下<br>滑走路離陸（車輪のある機体）：始動→Shiftで全開→回転速度で↓→離陸後にGで脚を上げる。着陸：Gで脚を出し、目標速度で滑走路へゆっくり降下。アシスト入では脚は自動で上げ下げします。<br>マウスやタッチで画面をドラッグすると見回せます。ゲームパッド対応。赤い風船を撃つと得点。<br>エアレース：オレンジのパイロン・ゲートを順番にくぐって3ラップのタイムを競います。パイロン接触は+3秒。<br>戦闘モード：敵機を撃墜すると次のウェーブ。敵の弾に当たると自機HPが減ります。</small>
 <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
 </div></div>
 <script>
@@ -82,7 +140,7 @@ alps:{n:'アルプスの湖',top:0x2f6fc4,hor:0xd6e8f6,sun:[.55,.55,-.4],sc:0xff
 moon:{n:'月夜の銀世界',top:0x030718,hor:0x233a66,sun:[-.3,.5,-.7],sc:0xbdd2ff,si:.85,amb:.5,water:0x0a1a36,grass:0xc9d6ea,rock:0x8e9ab4,sand:0xdfe8f6,tree:0x1b2f3c,fog:7000,h:330,kind:'alps',night:1}};
 const COLORS=[['深紅',0xb3121a],['朱赤',0xe0401c],['ワイン',0x6e0f24],['紺青',0x173a7a],['空色',0x3f93c9],['深緑',0x1f4d33],['黄',0xe3ad12],['生成り',0xe9dfc4],['銀',0xaeb6bd],['黒',0x1b1b1e]];
 let cfg={q:'high',l:'adria',c:0,a:0,mode:'free',s:'water',h:'normal'};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('m33')||'{}'))}catch(e){}
+try{const _raw=localStorage.getItem('m33');if(_raw)Object.assign(cfg,JSON.parse(_raw));else if(matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<600)cfg.q='light'}catch(e){}
 if(!QUAL[cfg.q])cfg.q='high';if(!LOC[cfg.l])cfg.l='adria';if(!COLORS[cfg.c])cfg.c=0;
 const save=()=>{try{localStorage.setItem('m33',JSON.stringify(cfg))}catch(e){}};
 
@@ -1110,8 +1168,8 @@ function drawPanel(){
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
  const touch=isTouch&&running,tall=w<h;
- pw=Math.min(w,tall?w:touch?Math.max(260,w-330):620);ph=Math.min(pw*.4,h*.3);const d=Math.min(devicePixelRatio||1,2);pc.width=pw*d;pc.height=ph*d;pc.style.width=pw+'px';pc.style.height=ph+'px';px.setTransform(d,0,0,d,0,0);
- const b=(tall&&showPanel?ph+10:12)+'px';$('lpad').style.bottom=b;$('rpad').style.bottom=b}
+ pw=Math.min(w,tall?w:touch?Math.max(260,w-360):620);ph=Math.min(pw*(tall?.34:.4),h*(tall?.24:.3));const d=Math.min(devicePixelRatio||1,2);pc.width=pw*d;pc.height=ph*d;pc.style.width=pw+'px';pc.style.height=ph+'px';px.setTransform(d,0,0,d,0,0);
+ const b='calc('+((tall&&showPanel?ph+8:10))+'px + env(safe-area-inset-bottom))';$('lpad').style.bottom=b;$('rpad').style.bottom=b}
 
 /* ===== sound ===== */
 let ac,eng,eng2,eg,wind,wg,master,nbuf,sndOn=true;
@@ -1128,7 +1186,7 @@ const shotSnd=()=>burst(2600,.09,.5),boom=v=>burst(500,.9,v);
 function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;const t=ac.currentTime;eng.frequency.setTargetAtTime(S.rpm/60*2.2,t,.05);eng2.frequency.setTargetAtTime(S.rpm/60*3.05,t,.05);eg.gain.setTargetAtTime(on&&S.eng===2?.07+S.thr*.13:0,t,.1);wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1)}
 
 /* ===== input & UI ===== */
-const keys={},tk={},stick={x:0,y:0};let isTouch=matchMedia('(pointer:coarse)').matches,running=false,paused=false,padPrev={};
+const keys={},tk={},stick={x:0,y:0};let isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window||navigator.maxTouchPoints>0,running=false,paused=false,padPrev={};
 function setDemo(v){demo.on=v;demo.step=null;demo.t=2.5;$('bDemo').classList.toggle('on',v);if(v)say('自動デモ開始');else say('手動操縦')}
 const nextCam=()=>{camI=(camI+1)%CAMS.length;look.x=look.y=0;cineT=0;fixT=0;say('視点：'+CAMS[camI],1.5)};
 const toggleSmoke=()=>{smokeOn=!smokeOn;$('bSmoke').classList.toggle('on',smokeOn)};
