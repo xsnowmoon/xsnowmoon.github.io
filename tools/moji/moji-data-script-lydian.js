@@ -1,0 +1,3 @@
+"use strict";
+/* リディア文字（言語別データ。選んだ時・検索した時に読み込む） */
+registerDataPack('script-lydian', {"label":"リディア文字","entries":[["𐤠","LYDIAN LETTER A"],["𐤡","LYDIAN LETTER B"],["𐤢","LYDIAN LETTER G"],["𐤣","LYDIAN LETTER D"],["𐤤","LYDIAN LETTER E"],["𐤥","LYDIAN LETTER V"],["𐤦","LYDIAN LETTER I"],["𐤧","LYDIAN LETTER Y"],["𐤨","LYDIAN LETTER K"],["𐤩","LYDIAN LETTER L"],["𐤪","LYDIAN LETTER M"],["𐤫","LYDIAN LETTER N"],["𐤬","LYDIAN LETTER O"],["𐤭","LYDIAN LETTER R"],["𐤮","LYDIAN LETTER SS"],["𐤯","LYDIAN LETTER T"],["𐤰","LYDIAN LETTER U"],["𐤱","LYDIAN LETTER F"],["𐤲","LYDIAN LETTER Q"],["𐤳","LYDIAN LETTER S"],["𐤴","LYDIAN LETTER TT"],["𐤵","LYDIAN LETTER AN"],["𐤶","LYDIAN LETTER EN"],["𐤷","LYDIAN LETTER LY"],["𐤸","LYDIAN LETTER NN"],["𐤹","LYDIAN LETTER C"],["𐤿","LYDIAN TRIANGULAR MARK"]]});

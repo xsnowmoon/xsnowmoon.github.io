@@ -1,0 +1,3 @@
+"use strict";
+/* ハヌノオ文字（言語別データ。選んだ時・検索した時に読み込む） */
+registerDataPack('script-hanunoo', {"label":"ハヌノオ文字","entries":[["ᜠ","HANUNOO LETTER A"],["ᜡ","HANUNOO LETTER I"],["ᜢ","HANUNOO LETTER U"],["ᜣ","HANUNOO LETTER KA"],["ᜤ","HANUNOO LETTER GA"],["ᜥ","HANUNOO LETTER NGA"],["ᜦ","HANUNOO LETTER TA"],["ᜧ","HANUNOO LETTER DA"],["ᜨ","HANUNOO LETTER NA"],["ᜩ","HANUNOO LETTER PA"],["ᜪ","HANUNOO LETTER BA"],["ᜫ","HANUNOO LETTER MA"],["ᜬ","HANUNOO LETTER YA"],["ᜭ","HANUNOO LETTER RA"],["ᜮ","HANUNOO LETTER LA"],["ᜯ","HANUNOO LETTER WA"],["ᜰ","HANUNOO LETTER SA"],["ᜱ","HANUNOO LETTER HA"],["ᜲ","HANUNOO VOWEL SIGN I"],["ᜳ","HANUNOO VOWEL SIGN U"],["᜴","HANUNOO SIGN PAMUDPOD"]]});

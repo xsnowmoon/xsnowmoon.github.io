@@ -1,0 +1,3 @@
+"use strict";
+/* ブヒッド文字（言語別データ。選んだ時・検索した時に読み込む） */
+registerDataPack('script-buhid', {"label":"ブヒッド文字","entries":[["ᝀ","BUHID LETTER A"],["ᝁ","BUHID LETTER I"],["ᝂ","BUHID LETTER U"],["ᝃ","BUHID LETTER KA"],["ᝄ","BUHID LETTER GA"],["ᝅ","BUHID LETTER NGA"],["ᝆ","BUHID LETTER TA"],["ᝇ","BUHID LETTER DA"],["ᝈ","BUHID LETTER NA"],["ᝉ","BUHID LETTER PA"],["ᝊ","BUHID LETTER BA"],["ᝋ","BUHID LETTER MA"],["ᝌ","BUHID LETTER YA"],["ᝍ","BUHID LETTER RA"],["ᝎ","BUHID LETTER LA"],["ᝏ","BUHID LETTER WA"],["ᝐ","BUHID LETTER SA"],["ᝑ","BUHID LETTER HA"],["ᝒ","BUHID VOWEL SIGN I"],["ᝓ","BUHID VOWEL SIGN U"]]});

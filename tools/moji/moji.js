@@ -40,6 +40,51 @@ function setCellText(el, ch){
   el.textContent = dc;
   if (dc !== ch) el.classList.add('unicode');
 }
+/* ===== 言語別データの読み込み表示（1.11） =====
+   中国語・拡張／ハングル／読み方・意味が無い漢字は、起動時には読まず、
+   選んだ時・検索した時に読み込む。読み込み中であることを画面に出す */
+let _loadToastTimer = null;
+function showLoadToast(msg){
+  let el = document.getElementById('loadToast');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'loadToast';
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:86px;' +
+      'background:#2e5fa3;color:#fff;font-size:16px;padding:10px 18px;border-radius:999px;' +
+      'z-index:60;box-shadow:0 2px 10px rgba(0,0,0,.3);display:none;white-space:nowrap';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideLoadToast(){
+  const el = document.getElementById('loadToast');
+  if (el) el.style.display = 'none';
+}
+/* 必要な分割データを読む。読めたら true、失敗したら知らせて false */
+function ensurePacks(names, msg){
+  const need = names.filter(n => !isPackLoaded(n));
+  if (!need.length) return Promise.resolve(true);
+  showLoadToast(msg || 'データを読み込んでいます…');
+  return loadDataPacks(need).then(() => { hideLoadToast(); return true; })
+    .catch(() => {
+      showLoadToast('データの読み込みに失敗しました。ファイルがそろっているか確認してください。');
+      clearTimeout(_loadToastTimer);
+      _loadToastTimer = setTimeout(hideLoadToast, 4000);
+      return false;
+    });
+}
+/* その字たちを開くのに必要な分割データの一覧 */
+function neededPacksForChars(chars){
+  const packs = [];
+  chars.forEach(ch => {
+    if (BY_CHAR[ch]) return;
+    const pack = packForChar(ch);
+    if (pack){ if (packs.indexOf(pack) < 0) packs.push(pack); }
+    else ['chn', 'kor', 'cjk'].forEach(n => { if (packs.indexOf(n) < 0) packs.push(n); });
+  });
+  return packs;
+}
 /* ピンインの検索用に、声調なしの小文字をあらかじめ作っておく */
 ALL.forEach(e => { if ((e.t === 'chn' || e.t === 'ext') && e.py) e.pyn = pyNorm(e.py).toLowerCase(); });
 /* 学年の表示（1〜6は小学N年、8は常用漢字、9は人名用漢字、10・学年なしはその他） */
@@ -318,12 +363,15 @@ function makeDrawer(cv, onDone, useGrid){
   };
 }
 
-const drawer = makeDrawer($('drawCv'), (strokes) => {
-  if (!strokes.length){ $('candRow').innerHTML = ''; $('searchHint').textContent = ''; }
-  /* 書いたら説明文を隠す（1.7。消したらまた出す）。候補が出る場所を空ける */
-  const dh = $('drawHint');
-  if (dh) dh.style.display = strokes.length ? 'none' : '';
-  if (strokes.length){
+/* 手書きの言語に必要な分割データ（漢字→中国語・拡張、ハングル→音節、全部→両方） */
+function drawLangPacks(){
+  const v = $('drawLangSel') ? $('drawLangSel').value : 'kan';
+  if (v === 'kan') return ['chn'];
+  if (v === 'kor') return ['kor'];
+  if (v === 'all') return ['chn', 'kor'];
+  return [];
+}
+function renderCandidates(strokes){
   const cands = recognize(strokes);
   const row = $('candRow');
   row.innerHTML = '';
@@ -336,6 +384,24 @@ const drawer = makeDrawer($('drawCv'), (strokes) => {
   });
   /* エチオピアの時は候補が出ないので、注記を出す（1.9）。それ以外は今まで通り */
   if (!ethNote()) $('searchHint').textContent = cands.length ? '候補をタップすると、詳しい画面が出ます。' : '候補が見つかりませんでした。もう一度書いてみてください。';
+  requestAnimationFrame(sizeDrawCanvas);
+}
+const drawer = makeDrawer($('drawCv'), (strokes) => {
+  if (!strokes.length){ $('candRow').innerHTML = ''; $('searchHint').textContent = ''; }
+  /* 書いたら説明文を隠す（1.7。消したらまた出す）。候補が出る場所を空ける */
+  const dh = $('drawHint');
+  if (dh) dh.style.display = strokes.length ? 'none' : '';
+  if (strokes.length){
+    const packs = drawLangPacks();
+    if (packs.some(n => !isPackLoaded(n))){
+      /* まだ読んでいない言語のデータを読んでから候補を出す（1.11） */
+      $('searchHint').textContent = 'データを読み込んでいます…';
+      ensurePacks(packs).then(ok => {
+        if (ok && drawer.strokes.length) renderCandidates(drawer.strokes);
+      });
+    } else {
+      renderCandidates(strokes);
+    }
   }
   /* 候補の出し入れで高さが変わるので、キャンバスの大きさを直し直す */
   requestAnimationFrame(sizeDrawCanvas);
@@ -358,6 +424,8 @@ function ethNote(){
   return false;
 }
 $('drawLangSel').addEventListener('change', () => {
+  /* 選んだ言語のデータを先に読み込む（1.11） */
+  ensurePacks(drawLangPacks());
   if (ethNote()){
     $('candRow').innerHTML = '';
   } else {
@@ -398,14 +466,22 @@ let curChar = null, curStrokeIdx = 0, strokeTimer = null;
 function unicodeOf(ch){ return 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'); }
 function openDetail(ch){
   const e = BY_CHAR[ch];
-  if (!e) { alert('この字は入っていません'); return; }
+  if (!e) {
+    const packs = neededPacksForChars([ch]).filter(n => !isPackLoaded(n));
+    if (packs.length){
+      /* まだ読んでいない言語の字かもしれないので、読んでから開く（1.11） */
+      ensurePacks(packs).then(ok => { if (ok) openDetail(ch); });
+      return;
+    }
+    alert('この字は入っていません'); return;
+  }
   curChar = ch;
   addHistory(ch);
   const big = $('dChar');
   const bigCh = dispChar(ch);
   big.textContent = bigCh;
   big.className = 'big ' + SET.fontSize + (bigCh !== ch ? ' unicode' : '');
-  $('dName').textContent = TYPE_NAME[e.t] + (e.n ? '　' + e.n : '');
+  $('dName').textContent = (e.sc || TYPE_NAME[e.t]) + (e.t !== 'script' && e.n ? '　' + e.n : '');
   let rows = '';
   if (e.t === 'kan'){
     rows += '<tr><th>音読み</th><td>' + (e.o || []).join('・') + '</td></tr>';
@@ -446,6 +522,11 @@ function openDetail(ch){
     rows += '<tr><th>種類</th><td>ハングル字母（' + (e.role || '') + '）</td></tr>';
     rows += '<tr><th>画数</th><td>' + e.p.length + '画</td></tr>';
     rows += '<tr><th>ユニコード</th><td>' + unicodeOf(ch) + '</td></tr>';
+  } else if (e.t === 'script'){
+    rows += '<tr><th>種類</th><td>' + e.sc + '</td></tr>';
+    rows += '<tr><th>名前（英語）</th><td>' + escapeHtml(e.n || '') + '</td></tr>';
+    rows += '<tr><th>ユニコード</th><td>' + unicodeOf(ch) + '</td></tr>';
+    rows += '<tr><td colspan="2">意味・筆順のデータがありません（意味が無くても、一文字として収録しています）</td></tr>';
   } else {
     if (e.n) rows += '<tr><th>読み方</th><td>' + (e.n || '') + '</td></tr>';
     if (e.r) rows += '<tr><th>ローマ字</th><td>' + escapeHtml(e.r) + '</td></tr>';
@@ -608,7 +689,7 @@ $('btnCopyChar').addEventListener('click', () => {
 });
 $('btnCopyDetail').addEventListener('click', () => {
   const e = BY_CHAR[curChar];
-  let t = curChar + '（' + TYPE_NAME[e.t] + '）\n';
+  let t = curChar + '（' + (e.sc || TYPE_NAME[e.t]) + '）\n';
   if (e.t === 'kan'){
     t += '音読み：' + (e.o || []).join('・') + '\n訓読み：' + (e.u || []).join('・') +
       '\n部首：' + e.r + '（' + e.rn + '）\n' + gradeName(e.g) + '　' + e.s + '画\n';
@@ -629,6 +710,8 @@ $('btnCopyDetail').addEventListener('click', () => {
   } else if (e.t === 'korj'){
     t += 'ローマ字：' + (e.r || '') + '\n名前：' + (e.n || '') + '\n種類：ハングル字母（' + (e.role || '') + '）\n';
     t += e.p.length + '画\n';
+  } else if (e.t === 'script'){
+    t += '名前（英語）：' + (e.n || '') + '\nユニコード：' + unicodeOf(curChar) + '\n';
   } else {
     if (e.n) t += '読み方：' + (e.n || '') + '\n';
     if (e.r) t += 'ローマ字：' + e.r + '\n';
@@ -658,8 +741,9 @@ function renderIndex(){
   const chips = $('strokeChips');
   if (!chips.dataset.done){
     chips.dataset.done = '1';
-    const counts = {};
-    KANJI.forEach(e => { counts[e.s] = (counts[e.s] || 0) + 1; });
+    /* 件数は中国語・拡張も含めた全体の数（DATA_META）。データ自体は
+       画数をタップした時に読み込む（1.11） */
+    const counts = DATA_META.strokeCounts;
     for (let s = 1; s <= 30; s++){
       if (!counts[s]) continue;
       const c = document.createElement('span');
@@ -673,7 +757,7 @@ function renderIndex(){
       chips.appendChild(c);
     }
     const c20 = document.createElement('span');
-    if (KANJI.some(e => e.s >= 31)){
+    if (Object.keys(counts).some(k => Number(k) >= 31)){
       c20.className = 'chip'; c20.textContent = '31画以上';
       c20.addEventListener('click', () => {
         document.querySelectorAll('#strokeChips .chip').forEach(x => x.classList.remove('on'));
@@ -733,6 +817,76 @@ function renderIndex(){
       wEl.appendChild(c);
     });
   }
+  /* 読み方・意味が無い漢字（意味が無くても一文字のものは全部入れる。1.11） */
+  const cjkEl = $('cjkChips');
+  if (cjkEl && !cjkEl.dataset.done){
+    cjkEl.dataset.done = '1';
+    const c = document.createElement('span');
+    c.className = 'chip';
+    c.textContent = '読み方・意味が無い漢字（' + DATA_META.cjk + '）';
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#cjkChips .chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+      showCjkList();
+    });
+    cjkEl.appendChild(c);
+  }
+  /* その他の言語・文字全部（言語別パック。タップした言語だけ読み込む。1.11） */
+  const scrEl = $('scriptChips');
+  if (scrEl && !scrEl.dataset.done){
+    scrEl.dataset.done = '1';
+    SCRIPT_PACKS.forEach(pack => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = pack[1] + '（' + pack[2] + '）';
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#scriptChips .chip').forEach(x => x.classList.remove('on'));
+        c.classList.add('on');
+        showScriptList(pack[0], pack[1]);
+      });
+      scrEl.appendChild(c);
+    });
+  }
+}
+function showScriptList(slug, label){
+  const el = $('scriptList');
+  const name = 'script-' + slug;
+  if (!isPackLoaded(name)){
+    el.innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    ensurePacks([name]).then(ok => { if (ok) showScriptList(slug, label); });
+    return;
+  }
+  const list = ALL.filter(e => e.t === 'script' && e.sc === label);
+  el.innerHTML = '<div class="hint">' + label + 'は全部で' + list.length + '字入っています。' +
+    (list.length > 300 ? 'はじめの300字を出します。ほかの字は上の検索に字そのものを入れてください。' : '') + '</div>';
+  const g = document.createElement('div');
+  g.className = 'grid';
+  list.slice(0, 300).forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'cell'; setCellText(d, e.c);
+    d.addEventListener('click', () => openDetail(e.c));
+    g.appendChild(d);
+  });
+  el.appendChild(g);
+}
+function showCjkList(){
+  const el = $('cjkList');
+  if (!isPackLoaded('cjk')){
+    el.innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    ensurePacks(['cjk']).then(ok => { if (ok) showCjkList(); });
+    return;
+  }
+  const list = ALL.filter(e => e.t === 'cjk');
+  el.innerHTML = '<div class="hint">全部で' + list.length + '字入っています。はじめの300字を出します。ほかの字は上の検索に字そのものを入れてください。</div>';
+  const g = document.createElement('div');
+  g.className = 'grid';
+  list.slice(0, 300).forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'cell'; setCellText(d, e.c);
+    d.addEventListener('click', () => openDetail(e.c));
+    g.appendChild(d);
+  });
+  el.appendChild(g);
 }
 function showWorldList(t){
   const list = OTHER.filter(e => e.t === t);
@@ -749,8 +903,13 @@ function showWorldList(t){
   el.appendChild(g);
 }
 function showStrokeList(s){
-  const list = s === 31 ? KANJI.filter(e => e.s >= 31) : KANJI.filter(e => e.s === s);
   const el = $('strokeList');
+  if (!isPackLoaded('chn')){
+    el.innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    ensurePacks(['chn']).then(ok => { if (ok && curStrokeFilter === s) showStrokeList(s); });
+    return;
+  }
+  const list = s === 31 ? KANJI.filter(e => e.s >= 31) : KANJI.filter(e => e.s === s);
   el.innerHTML = '';
   const g = document.createElement('div');
   g.className = 'grid';
@@ -762,11 +921,18 @@ function showStrokeList(s){
   });
   el.appendChild(g);
 }
+let curRadFilter = null;
 function showRadList(n){
   const r = RADICALS.find(x => x.n === n);
   if (!r) return;
-  const list = KANJI.filter(e => e.r === r.c).sort((a, b) => a.s - b.s || (a.c < b.c ? -1 : 1));
+  curRadFilter = n;
   const el = $('radList');
+  if (!isPackLoaded('chn')){
+    el.innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    ensurePacks(['chn']).then(ok => { if (ok && curRadFilter === n) showRadList(n); });
+    return;
+  }
+  const list = KANJI.filter(e => e.r === r.c).sort((a, b) => a.s - b.s || (a.c < b.c ? -1 : 1));
   el.innerHTML = '';
   const g = document.createElement('div');
   g.className = 'grid';
@@ -778,11 +944,30 @@ function showRadList(n){
   });
   el.appendChild(g);
 }
-$('idxSearch').addEventListener('input', () => {
+function doIdxSearch(){
   const q = $('idxSearch').value.trim();
   const el = $('idxResult');
   el.innerHTML = '';
   if (!q) return;
+  /* 全言語を横断検索するので、必要なデータを読んでから探す（1.11）。
+     字そのものの検索はその言語のパックだけ、英語の名前の検索は全部の言語パックを読む */
+  const qn0 = pyNorm(q).toLowerCase();
+  let packs = ['chn', 'kor', 'cjk'];
+  if (Array.from(q).length === 1){
+    const pack = packForChar(q);
+    if (pack) packs.push(pack);
+  }
+  if (qn0.length >= 2 && /^[a-z0-9][a-z0-9 \-]*$/.test(qn0))
+    packs = packs.concat(SCRIPT_PACKS.map(p => 'script-' + p[0]));
+  packs = packs.filter(n => !isPackLoaded(n));
+  if (packs.length){
+    el.innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    ensurePacks(packs).then(ok => {
+      if (ok && $('idxSearch').value.trim() === q) doIdxSearch();
+      else if (!ok) el.innerHTML = '<div class="empty">データの読み込みに失敗しました。</div>';
+    });
+    return;
+  }
   const qn = pyNorm(q).toLowerCase();
   const hits = ALL.filter(e => {
     if (e.c === q) return true;
@@ -796,7 +981,8 @@ $('idxSearch').addEventListener('input', () => {
     }
     /* ローマ字でもさがす（ハングル・バイバイン・世界の文字。2字以上で比べる） */
     if (e.r && typeof e.r === 'string' && qn.length >= 2 && e.r.toLowerCase().indexOf(qn) >= 0) return true;
-    if (e.n && e.n.indexOf(q) >= 0) return true;
+    if (e.n && (e.n.indexOf(q) >= 0 || e.n.toLowerCase().indexOf(qn) >= 0)) return true;
+    if (e.sc && e.sc.indexOf(q) >= 0) return true;
     return false;
   });
   /* 並び替え：字そのもの→日本の漢字→中国の字（日本の漢字があるもの）→中国の字（その他）→それ以外 */
@@ -818,10 +1004,24 @@ $('idxSearch').addEventListener('input', () => {
     g.appendChild(d);
   });
   el.appendChild(g);
-});
+}
+$('idxSearch').addEventListener('input', doIdxSearch);
 
 /* ===== 付箋・履歴 ===== */
+let _memoLoadFailed = false;
 function renderMemo(){
+  /* 付箋・履歴に、まだ読んでいない言語の字がある時は全部読んでから出す（1.11） */
+  const memoPacks = neededPacksForChars(bookmarks.concat(history.map(h => h.c)))
+    .filter(n => !isPackLoaded(n));
+  if (memoPacks.length && !_memoLoadFailed){
+    $('bookmarkList').innerHTML = '<div class="empty">データを読み込んでいます…</div>';
+    $('historyList').innerHTML = '';
+    ensurePacks(memoPacks).then(ok => {
+      if (!ok) _memoLoadFailed = true;
+      renderMemo();
+    });
+    return;
+  }
   const bl = $('bookmarkList');
   bl.innerHTML = '';
   if (!bookmarks.length) bl.innerHTML = '<div class="empty">付箋はまだありません。詳細画面の「付箋にする」で保存できます。</div>';
@@ -830,8 +1030,8 @@ function renderMemo(){
     if (!e) return;
     const row = document.createElement('div');
     row.className = 'listRow';
-    row.innerHTML = '<div class="ch' + (dispChar(ch) !== ch ? ' unicode' : '') + '">' + dispChar(ch) + '</div><div class="sub">' + TYPE_NAME[e.t] +
-      (e.n ? '　' + e.n : '') + '</div>';
+    row.innerHTML = '<div class="ch' + (dispChar(ch) !== ch ? ' unicode' : '') + '">' + dispChar(ch) + '</div><div class="sub">' + (e.sc || TYPE_NAME[e.t]) +
+      (e.t !== 'script' && e.n ? '　' + e.n : '') + '</div>';
     const x = document.createElement('button');
     x.className = 'x'; x.textContent = 'はずす';
     x.addEventListener('click', (ev) => { ev.stopPropagation(); toggleBookmark(ch); renderMemo(); });
@@ -847,8 +1047,8 @@ function renderMemo(){
     if (!e) return;
     const row = document.createElement('div');
     row.className = 'listRow';
-    row.innerHTML = '<div class="ch' + (dispChar(h.c) !== h.c ? ' unicode' : '') + '">' + dispChar(h.c) + '</div><div class="sub">' + TYPE_NAME[e.t] +
-      (e.n ? '　' + e.n : '') + '<br>' + h.t + '</div>';
+    row.innerHTML = '<div class="ch' + (dispChar(h.c) !== h.c ? ' unicode' : '') + '">' + dispChar(h.c) + '</div><div class="sub">' + (e.sc || TYPE_NAME[e.t]) +
+      (e.t !== 'script' && e.n ? '　' + e.n : '') + '<br>' + h.t + '</div>';
     row.addEventListener('click', () => openDetail(h.c));
     hl.appendChild(row);
   });
@@ -907,10 +1107,14 @@ function quizCategories(){
     cats.push({id: 'plants', group: 'なかま別', name: '植物の漢字', pool: plants, kind: 'kan'});
   if (G.daily.length)
     cats.push({id: 'daily', group: 'なかま別', name: '日常漢字', pool: G.daily, kind: 'kan'});
-  if (G.chn.length)
-    cats.push({id: 'chn', group: '中国語', name: '中国語の漢字', pool: G.chn, kind: 'chn'});
-  if (G.ext.length)
-    cats.push({id: 'ext', group: '中国語', name: '拡張の漢字', pool: G.ext, kind: 'chn'});
+  /* 中国語・拡張はまだ読んでいない時は、件数だけの仮の項目を出す。
+     選んだ時にデータを読み込んで作り直す（1.11） */
+  if (G.chn.length || !isPackLoaded('chn'))
+    cats.push({id: 'chn', group: '中国語', name: '中国語の漢字',
+      pool: G.chn.length ? G.chn : {length: DATA_META.quizChn}, kind: 'chn'});
+  if (G.ext.length || !isPackLoaded('chn'))
+    cats.push({id: 'ext', group: '中国語', name: '拡張の漢字',
+      pool: G.ext.length ? G.ext : {length: DATA_META.quizExt}, kind: 'chn'});
   /* 漢字検別（10級〜5級は学年と同じ、2級は常用漢字、4級・3級・準2級・準1級・1級はリスト） */
   const kk = QUIZ.kanken || {};
   const kkNames = {'10': '漢字検 10級', '9': '漢字検 9級', '8': '漢字検 8級', '7': '漢字検 7級', '6': '漢字検 6級', '5': '漢字検 5級', '4': '漢字検 4級', '3': '漢字検 3級', 'jun2': '漢字検 準2級', '2': '漢字検 2級', 'jun1': '漢字検 準1級', '1': '漢字検 1級'};
@@ -1002,7 +1206,13 @@ function renderQuizMenu(){
     }
     updateStartBtn();
   }
-  selG.addEventListener('change', () => fillItems(selG.value));
+  selG.addEventListener('change', () => {
+    fillItems(selG.value);
+    if (selG.value === '中国語' && !isPackLoaded('chn')){
+      const itemId = selI.value;
+      ensurePacks(['chn']).then(ok => { if (ok) rebuildQuizMenu('中国語', itemId); });
+    }
+  });
   selI.addEventListener('change', () => {
     quizCat = cats.find(c => c.id === selI.value) || quizCat;
     renderQuizTypes();
@@ -1161,8 +1371,34 @@ function nextQuiz(){
   quizShow(quizCur);
 }
 $('btnNextQuiz').addEventListener('click', nextQuiz);
+/* 中国語データを読んだ後に、クイズの区分を作り直す（1.11） */
+function rebuildQuizMenu(group, itemId){
+  _quizCats = null;
+  const el = $('quizCats');
+  el.innerHTML = '';
+  delete el.dataset.done;
+  renderQuizMenu();
+  const selG = $('quizGroupSel'), selI = $('quizItemSel');
+  if (group && selG){
+    selG.value = group;
+    selG.dispatchEvent(new Event('change'));
+    if (itemId && selI){
+      selI.value = itemId;
+      selI.dispatchEvent(new Event('change'));
+    }
+  }
+}
 $('btnStartQuiz').addEventListener('click', () => {
   if (!quizCat) return;
+  if (quizCat.kind === 'chn' && !isPackLoaded('chn')){
+    const itemId = quizCat.id;
+    ensurePacks(['chn']).then(ok => {
+      if (!ok) return;
+      rebuildQuizMenu('中国語', itemId);
+      $('btnStartQuiz').click();
+    });
+    return;
+  }
   quizPool = quizCat.pool;
   quizTotal = 0; quizRight = 0; quizQNum = 0; quizWrong = [];
   $('quizMenu').style.display = 'none';
@@ -1458,6 +1694,22 @@ function setupTrace(){
       const box = $('traceCand');
       box.innerHTML = '';
       if (!strokes.length) return;
+      const packs = drawLangPacks();
+      if (packs.some(n => !isPackLoaded(n))){
+        ensurePacks(packs).then(ok => {
+          if (ok && traceDrawer && traceDrawer.strokes.length){
+            box.innerHTML = '';
+            recognize(traceDrawer.strokes).forEach(ch => {
+              const b = document.createElement('div');
+              const dc = dispChar(ch);
+              b.className = 'cand' + (dc !== ch ? ' unicode' : ''); b.textContent = dc;
+              b.addEventListener('click', () => openDetail(ch));
+              box.appendChild(b);
+            });
+          }
+        });
+        return;
+      }
       recognize(strokes).forEach(ch => {
         const b = document.createElement('div');
         const dc = dispChar(ch);
@@ -1478,6 +1730,5 @@ $('btnTraceClear').addEventListener('click', () => {
 /* ===== 初期化 ===== */
 applySettings();
 drawImgCanvas();
-renderQuizMenu();
-renderIndex();
-renderMemo();
+/* 索引・付箋・クイズは、タブを開いた時に描く（起動を速くするため。1.11）。
+   タブ切り替えのところで renderIndex / renderMemo / renderQuizMenu を呼んでいる */
