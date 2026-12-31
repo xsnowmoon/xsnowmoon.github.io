@@ -59,6 +59,7 @@ b.big{font-size:20px}
 #tech{position:absolute;top:13%;width:100%;text-align:center;font-size:clamp(16px,5cqmin,24px);color:#6ff;font-weight:bold}
 #demoTag{position:absolute;left:10px;bottom:8px;font-size:12px}
 #caption{font-size:22px;color:#ffd400;font-weight:bold}
+body.startup-demo #menu{display:none!important}body.startup-demo #info,body.startup-demo #mapBox,body.startup-demo #meter{display:none!important}
 #snowmoon{display:block;text-align:center;margin-top:10px;font-size:12px;letter-spacing:.08em;color:#fff;text-decoration:none;opacity:.85}
 </style>
 </head>
@@ -97,7 +98,8 @@ b.big{font-size:20px}
   <label><span>ミッション</span><select id="trans"></select></label>
   <label><span>運転アシスト</span><select id="assist"></select></label>
   <label><span>画面ボタン</span><select id="padsel"><option value="on">表示（コントローラー）</option><option value="off">非表示（キーボード用）</option></select></label>
-  <div class="row"><button id="go">走行開始</button><button id="demo" class="sub">デモ走行を見る</button></div>
+  <label><span>デモ走行</span><select id="demoMode"><option value="fast">最速走行（理想ライン）</option><option value="show">魅せるデモ（バトル・ドリフト・溝落とし）</option></select></label>
+  <div class="row"><button id="go">走行開始</button><button id="demo" class="sub">デモ走行を見る</button><button id="fullscreen" class="sub">⛶ 全画面</button></div>
   <div id="menuRank" class="rank"></div>
   <div class="help">
   ↑/W アクセル　↓/S ブレーキ（停車後は後退）　←→/A D ハンドル　Space サイドブレーキ<br>
@@ -105,6 +107,7 @@ b.big{font-size:20px}
   <b>慣性ドリフト</b>: 速度を乗せて逆へ切り、すぐコーナー側へ切り返す　<b>溝走り</b>: コーナー内側の溝へタイヤを落とす
   </div>
   <a id="snowmoon" href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a>
+  <div style="text-align:center;font-size:11px;color:#889;margin-top:4px">Ver.20261231.1.01</div>
 </div></div>
 <script>/* three.js r149 (MIT License) */
 /**
@@ -728,8 +731,8 @@ let smokeI=0;
 function puff(x,y,z,night,view){const p=smoke[smokeI++%smoke.length];p.life=1;p.s.visible=true;p.s.position.set(x+(Math.random()-.5)*.3,y+.2,z+(Math.random()-.5)*.3);p.v.set((Math.random()-.5),.5+Math.random()*.7,(Math.random()-.5));p.s.material.color.set(night?0x8a8f98:0xeeeeee);p.max=view?.3:.55}
 function updateSmoke(dt){for(const p of smoke){if(p.life<=0)continue;p.life-=dt*.8;if(p.life<=0){p.s.visible=false;continue}p.s.position.addScaledVector(p.v,dt);p.s.scale.setScalar(.5+(1-p.life)*3);p.s.material.opacity=p.life*p.max}}
 
-const opt={weather:'clear',course:'haruna',dir:'down',time:'night',engine:'normal',rival:'fd',trans:'at',assist:'on'};
-let T=null,world=null,rival=null,state='menu',demo=true,view=0,time=0,raceT=0,countdown=0,lightsOn=true,popAng=0,msgT=0,chimeT=0,worldKey='';
+const opt={weather:'clear',course:'haruna',dir:'down',time:'night',engine:'normal',rival:'fd',trans:'at',assist:'on',demoMode:'fast'};
+let T=null,world=null,rival=null,state='menu',demo=true,demoMode='fast',demoJumpCount=0,startupT=0,view=0,time=0,raceT=0,countdown=0,lightsOn=true,popAng=0,msgT=0,chimeT=0,worldKey='';
 const P={};
 
 function message(t,d=1.6){$('msg').textContent=t;msgT=d}
@@ -741,7 +744,7 @@ function setEnv(){
   lightsOn=n||ev||w!=='clear';popAng=lightsOn?1:0;
 }
 function load(isDemo){
-  demo=isDemo;
+  demo=isDemo;demoMode=isDemo?(opt.demoMode||'fast'):demoMode;demoJumpCount=0;
   const key=[opt.course,opt.dir,opt.time,opt.weather].join();
   if(key!==worldKey){
     if(world){scene.remove(world);world.traverse(o=>{o.geometry&&o.geometry.dispose()})}
@@ -750,11 +753,11 @@ function load(isDemo){
   setEnv();
   marks.material.color.set(opt.weather==='snow'?0x5d6878:0x020202);marks.material.opacity=opt.weather==='snow'?.6:.78;
   if(rival){scene.remove(rival.m);rival=null}
-  const rk=isDemo?'none':opt.rival;
-  if(rk&&rk!=='none'){rival={key:rk,d:RIVALS[rk],m:makeRival(rk),s:40,e:-1.8,v:0,yaw:0,done:0};scene.add(rival.m);poseRival(0)}
-  if(isDemo)buildPlan();
+  const rk=isDemo?(demoMode==='show'?(opt.rival&&opt.rival!=='none'?opt.rival:'fd'):'none'):opt.rival;
+  if(rk&&rk!=='none'){const battle=isDemo&&demoMode==='show';rival={key:rk,d:RIVALS[rk],m:makeRival(rk),s:battle?54:40,e:-1.8,v:battle?9:0,yaw:0,done:0};scene.add(rival.m);poseRival(0)}
+  if(isDemo){buildPlan();buildShowSegments()}
   const q=trackPos(T,40,isDemo?PLAN.e[20]:1.8);
-  Object.assign(P,{x:q.x,z:q.z,y:q.y,h:q.h,vl:0,vt:0,r:0,steer:0,rpm:1500,gear:0,boost:0,idx:q.i,s:40,e:isDemo?PLAN.e[20]:1.8,eOff:0,throttle:0,brake:0,skid:0,drift:0,gutter:false,gLat:0,gLon:0,feint:0,lastDir:0,lastDirT:0,shiftT:0,score:0,topSpeed:0,slip:0,done:0,demoYaw:0,demoE:1.5,roll:0,pitch:0,pitchV:0,rev:false,heat:0});
+  Object.assign(P,{x:q.x,z:q.z,y:q.y,h:q.h,vl:0,vt:0,r:0,steer:0,rpm:1500,gear:0,boost:0,idx:q.i,s:40,e:isDemo?PLAN.e[20]:1.8,eOff:0,throttle:0,brake:0,skid:0,drift:0,gutter:false,gLat:0,gLon:0,feint:0,lastDir:0,lastDirT:0,shiftT:0,score:0,topSpeed:0,slip:0,done:0,demoYaw:0,demoVelAng:0,demoGY:0,demoE:1.5,demoDriftAng:0,demoTech:'',roll:0,pitch:0,pitchV:0,rev:false,heat:0});
   rec=[];$('result').style.display='none';
   smoke.forEach(p=>{p.life=0;p.s.visible=false});
   clearMarks();setupJumps();P.jump=null;P.als=0;camN=0;camT=4.2;camFix=null;manual=false;
@@ -775,6 +778,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function action(code){
+  if(state==='startup'){endStartupDemo();return}
   if(state==='menu')return;
   if(code==='Escape')return toMenu();
   if(code==='KeyJ'){const z=jumpZone();if(z&&!demo&&countdown<=0&&state==='run'&&Math.hypot(P.vl,P.vt)>8)startJump(z);return}
@@ -953,6 +957,37 @@ function buildPlan(){
   PLAN={e,L,K,V};
 }
 function planAt(a,s){const f=clamp(s/T.DS,0,a.length-1.001),i=Math.floor(f);return lerp(a[i],a[i+1],f-i)}
+/* 魅せるデモ用: コーナーごとにドリフト／溝落とし／バトルを割り当てる */
+let SHOW_SEGMENTS=[];
+function buildShowSegments(){
+  SHOW_SEGMENTS=[];let start=-1,maxK=0,sign=0;
+  const flush=end=>{
+    if(start<0)return;
+    const a=start*T.DS,b=end*T.DS;
+    if(b-a>=24&&maxK>=.014){
+      const n=SHOW_SEGMENTS.length;
+      const tech=maxK>=.04?(n%2?'gutter':'drift'):maxK>=.02?'drift':'battle';
+      SHOW_SEGMENTS.push({a,b,sign,maxK,tech});
+    }
+    start=-1;maxK=0;sign=0;
+  };
+  for(let i=0;i<T.pts.length;i++){
+    const k=T.pts[i].k;
+    if(Math.abs(k)>=.012){
+      if(start<0){start=i;sign=Math.sign(k);maxK=Math.abs(k)}
+      else if(Math.sign(k)!==sign&&Math.abs(k)>.02){flush(i-1);start=i;sign=Math.sign(k);maxK=Math.abs(k)}
+      else maxK=Math.max(maxK,Math.abs(k));
+    }else if(start>=0){
+      let j=i;while(j<T.pts.length&&Math.abs(T.pts[j].k)<.012)j++;
+      if((j-i)*T.DS>34||j>=T.pts.length)flush(i-1);
+    }
+  }
+  flush(T.pts.length-1);
+  /* 両方の見せ場が必ず出るよう、偏ったら後半を振り替える */
+  if(SHOW_SEGMENTS.length>2&&!SHOW_SEGMENTS.some(x=>x.tech==='gutter'))SHOW_SEGMENTS[SHOW_SEGMENTS.length-1].tech='gutter';
+  if(SHOW_SEGMENTS.length>2&&!SHOW_SEGMENTS.some(x=>x.tech==='drift'))SHOW_SEGMENTS[0].tech='drift';
+}
+const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 /* そのエンジンで出せる最大加速度（一番有利なギヤを選ぶ） */
 function maxAccel(v,slope){
   const E=ENGINES[opt.engine],m=E.mass+60;let F=0;
@@ -960,25 +995,142 @@ function maxAccel(v,slope){
   F=Math.min(F,m*9.81*WEATHER[opt.weather].mu*.72);
   return(F-.42*v*v-140)/m-9.81*slope;
 }
+/* 車体の横方向の張り出し（中心から端まで）。ヨーが付くほど大きくなる */
+const carExtent=(yaw,hw,hl)=>hw*Math.abs(Math.cos(yaw))+hl*Math.abs(Math.sin(yaw));
+/* AE86がガードレール（横位置±4.75、反射板は±4.64）に当たらない中心位置の上限 */
+const aeSafeE=yaw=>4.45-Math.max(carExtent(yaw,.8125,2.08),carExtent(yaw,.935,.53));
+/* 相手と当たらないために必要な中心同士の横間隔 */
+const needSep=(yawP,yawR)=>Math.max(carExtent(yawP,.8125,2.08),carExtent(yawP,.935,.53))
+  +carExtent(yawR,rival?rival.d.W/2:.88,rival?rival.d.L/2:2.15)+.45;
 function demoDrive(dt){
   const i=clamp(Math.round(P.s/T.DS),0,T.pts.length-1),slope=T.pts[i].slope;
-  const old=P.v,v=Math.max(3,Math.min(planAt(PLAN.V,P.s),old+maxAccel(old,slope)*dt)),dv=v-old;P.v=v;
+  const show=demoMode==='show';
+  const seg=show?SHOW_SEGMENTS.find(x=>P.s>=x.a-42&&P.s<=x.b+30):null;
+  let speedFactor=1;
+  if(seg&&seg.tech==='drift')speedFactor=.93;
+  if(seg&&seg.tech==='gutter')speedFactor=.99;
+  let desired=Math.max(3,planAt(PLAN.V,P.s)*speedFactor);
+  const old=P.v;
+  /* 相手の真後ろ・真横で間隔が足りない間は追い抜かず、間隔が開いてから並ぶ */
+  if(show&&rival){
+    const rel=rival.s-P.s;
+    if(rel>0&&rel<16&&(Math.abs(P.e-rival.e)<needSep(P.demoYaw,rival.yaw)
+      ||Math.abs((P.demoTargetE!==undefined?P.demoTargetE:P.e)-rival.e)<needSep(P.demoYaw,rival.yaw)))
+      desired=Math.min(desired,Math.max(3,rival.v-clamp(8-rel,0,8)*.7));
+  }
+  const v=show?clamp(desired,old-13*dt,old+Math.max(1,maxAccel(old,slope))*dt)
+              :Math.max(3,Math.min(desired,old+maxAccel(old,slope)*dt));
+  const dv=v-old;P.v=v;
   P.throttle=dv>-dt?1:0;P.brake=dv<-dt*3?1:0;
-  P.s+=v*dt*T.DS/Math.max(.5,planAt(PLAN.L,P.s));
+  const ds=v*dt*T.DS/Math.max(.5,planAt(PLAN.L,P.s));
+  P.s+=ds;
   P.eOff*=Math.exp(-dt*2.5);
-  const e=clamp(planAt(PLAN.e,P.s)+P.eOff,-ROAD_HW+1.1,ROAD_HW-1.1),yaw=Math.atan((planAt(PLAN.e,P.s+3)-planAt(PLAN.e,P.s-3))/6);
-  P.demoE=P.e=e;P.demoYaw=yaw;P.idx=clamp(Math.round(P.s/T.DS),0,T.pts.length-1);
+  let targetE=clamp(planAt(PLAN.e,P.s)+P.eOff,-ROAD_HW+1.1,ROAD_HW-1.1);
+  let driftAng=0,gutter=false,tech='';
+  if(show&&seg){
+    const sign=seg.sign,u=clamp((P.s-seg.a)/Math.max(1,seg.b-seg.a),0,1);
+    if(seg.tech==='drift'){
+      /* 外側から切り込み、内側をなめて外へ。車体は進行方向より内側を向く */
+      const entry=smooth01((P.s-(seg.a-34))/34),apex=smooth01((u-.18)/.34),exit=smooth01((P.s-(seg.b-8))/34);
+      let line=lerp(targetE,-sign*2.45,entry);
+      line=lerp(line,sign*1.85,apex);
+      line=lerp(line,-sign*1.55,exit);
+      targetE=line;
+      const env=smooth01((P.s-(seg.a-10))/24)*(1-smooth01((P.s-(seg.b-4))/30));
+      /* 実車のスリップ角の範囲（約18〜25度）に抑える */
+      driftAng=sign*clamp(.27+seg.maxK*2.1,.31,.44)*env;
+      tech=env>.25?'ドリフト！':entry>.35?'フェイント！':'バトル！';
+    }else if(seg.tech==='gutter'){
+      /* 内側の溝へタイヤを落として、そのままコーナーを回る。車体はほぼ接線方向 */
+      const inn=smooth01((P.s-(seg.a-30))/30),out=smooth01((P.s-(seg.b+2))/26);
+      targetE=lerp(lerp(targetE,sign*(ROAD_HW-1.0),inn),targetE,out);
+      gutter=P.s>=seg.a-4&&P.s<=seg.b+8&&Math.abs(targetE)>ROAD_HW-1.45;
+      driftAng=sign*.05*smooth01((P.s-seg.a)/18)*(1-out);
+      tech=gutter?'溝落とし！':'バトル！';
+    }else{
+      tech='バトル！';
+    }
+  }
+  if(show&&rival){
+    const rel=rival.s-P.s,need=needSep(driftAng,rival.yaw);
+    if(Math.abs(rel)<30&&tech!=='溝落とし！'){
+      /* 相手と当たらない間隔を保って反対側へ寄せ、並走・追い抜きを見せる */
+      let side=targetE>=rival.e?1:-1,want=rival.e+side*need;
+      if(Math.abs(want)>aeSafeE(driftAng)){side=-side;want=rival.e+side*need}
+      targetE=lerp(targetE,want,Math.abs(rel)<14?.85:seg&&seg.tech==='drift'?.4:.55);
+      if(Math.abs(rel)<17&&(targetE-rival.e)*side<need)targetE=want;
+    }
+    if(!tech||tech==='バトル！')tech=Math.abs(rel)<7?'並走バトル！':rel>0?'追走バトル！':'リード！';
+    /* 相手が溝を塞いでいる間は溝に入らず、空いてから入る */
+    if(gutter&&Math.abs(targetE)<=ROAD_HW-1.45){gutter=false;tech='バトル！'}
+  }
+  /* ガードレールに当たらない範囲へ目標ライン自体を収める */
+  const safeT=show?Math.min(3.2,aeSafeE(driftAng)):ROAD_HW-.95;
+  targetE=clamp(targetE,-safeT,safeT);
+  let e=show?P.e+clamp(targetE-P.e,-dt*3.4,dt*3.4):targetE;
+  /* 車体の向き = 実際に進んでいる方向 + ドリフトのスリップ角。
+     理想ラインの傾きで向きを決めると、進む方向と食い違って変な方向を向く */
+  const velAng=clamp(Math.atan2(e-P.e,Math.max(.4,ds)),-.35,.35);
+  P.demoVelAng=lerp(P.demoVelAng||0,velAng,1-Math.exp(-dt*7));
+  const yawT=clamp(P.demoVelAng+driftAng,-.5,.5);
+  const yaw=show?P.demoYaw+clamp(yawT-P.demoYaw,-dt*2.4,dt*2.4):yawT;
+  if(show){const safe=aeSafeE(yaw);e=clamp(e,-safe,safe)}
+  P.demoE=P.e=e;P.demoTargetE=targetE;P.demoYaw=yaw;P.demoDriftAng=driftAng;P.demoTech=tech;
+  P.idx=clamp(Math.round(P.s/T.DS),0,T.pts.length-1);
   const q=trackPos(T,P.s,e),oh=P.h,k=planAt(PLAN.K,P.s);
-  P.x=q.x;P.y=q.y;P.z=q.z;P.h=wrapA(q.h+yaw);P.r=wrapA(P.h-oh)/dt;
-  P.vl=v;P.vt=0;P.gutter=false;P.drift=0;P.skid=P.brake&&v>22?.3:0;
+  /* 溝への落ち込みは滑らかに（車体の上下動を抑える） */
+  P.demoGY=lerp(P.demoGY||0,gutter?-.05:0,1-Math.exp(-dt*5));
+  P.x=q.x;P.y=q.y+P.demoGY;P.z=q.z;P.h=wrapA(q.h+yaw);P.r=wrapA(P.h-oh)/dt;
+  P.vl=v*Math.cos(driftAng);P.vt=-v*Math.sin(driftAng);
+  P.gutter=gutter;
+  P.drift=show?clamp(Math.abs(driftAng)*2.1,0,1):0;
+  P.skid=Math.max(P.drift>.25?.82:0,P.brake&&v>22?.3:0);
+  if(P.drift>.2)P.score+=P.drift*v*dt*10;
+  if(gutter)P.score+=v*dt*6;
   P.gLat=clamp(v*v*k,-12,12);P.gLon=dv/dt;
-  P.steer=clamp(Math.atan(2.4*k),-.5,.5);
+  P.steer=clamp(Math.atan(2.4*k)-Math.sign(driftAng)*Math.abs(driftAng)*.55,-.55,.55);
   engineUpdate(dt,P.throttle);
-  $('caption').textContent=P.brake?'ブレーキング':'理想ライン';
+  $('caption').textContent=show?(tech||'バトル！'):(P.brake?'ブレーキング':'理想ライン');
   if(!P.done){raceT+=dt;if(P.s>=T.len-60){P.done=1;message('デモのラップ '+fmt(raceT),4)}}
   if(P.s>T.len-50)load(true);
 }
-
+/* 魅せるデモの最終安全策: 車体同士が近づき過ぎたら、横へ少しずつ離す */
+function obbDist(ax,az,ah,ahw,ahl,bx,bz,bh,bhw,bhl){
+  const corner=(cx,cz,h,hw,hl)=>[[hw,hl],[-hw,hl],[-hw,-hl],[hw,-hl]]
+    .map(([lx,lz])=>[cx+Math.cos(h)*lx+Math.sin(h)*lz,cz-Math.sin(h)*lx+Math.cos(h)*lz]);
+  const A=corner(ax,az,ah,ahw,ahl),B=corner(bx,bz,bh,bhw,bhl),axes=[];
+  for(const Q of[A,B])for(let j=0;j<2;j++){const ex=Q[(j+1)%4][0]-Q[j][0],ez=Q[(j+1)%4][1]-Q[j][1],l=Math.hypot(ex,ez)||1;axes.push([-ez/l,ex/l])}
+  let pen=1e9;
+  for(const[ux,uz]of axes){
+    const pa=A.map(q=>q[0]*ux+q[1]*uz),pb=B.map(q=>q[0]*ux+q[1]*uz);
+    const ov=Math.min(Math.max(...pa),Math.max(...pb))-Math.max(Math.min(...pa),Math.min(...pb));
+    if(ov<0){
+      const ptSeg=(q,a,b)=>{const vx=b[0]-a[0],vz=b[1]-a[1],wx=q[0]-a[0],wz=q[1]-a[1];
+        const t=clamp((wx*vx+wz*vz)/((vx*vx+vz*vz)||1),0,1);return Math.hypot(wx-vx*t,wz-vz*t)};
+      let d=1e9;
+      for(let m=0;m<4;m++)for(let n=0;n<4;n++)
+        d=Math.min(d,ptSeg(A[m],B[n],B[(n+1)%4]),ptSeg(B[n],A[m],A[(m+1)%4]));
+      return d;
+    }
+    pen=Math.min(pen,ov);
+  }
+  return -pen;
+}
+function resolveShowContact(dt){
+  if(!rival||P.jump)return;
+  const R=rival,q=trackPos(T,R.s,R.e);
+  const d=obbDist(P.x,P.z,P.h,.8125,2.08,q.x,q.z,q.h+R.yaw,R.d.W/2,R.d.L/2);
+  if(d>=.38)return;
+  const side=P.e>=R.e?1:-1,move=Math.min(.38-d,dt*4);
+  const safeP=aeSafeE(P.demoYaw),safeR=Math.min(2.8,4.45-carExtent(R.yaw,R.d.W/2,R.d.L/2));
+  const pe=clamp(P.e+side*move*.5,-safeP,safeP),re=clamp(R.e-side*move*.5,-safeR,safeR);
+  const rest=move-Math.abs(pe-P.e)-Math.abs(re-R.e);
+  P.e=rest>0?clamp(pe+side*rest,-safeP,safeP):pe;
+  R.e=rest>0&&Math.abs(P.e-pe)<rest?clamp(re-side*(rest-Math.abs(P.e-pe)),-safeR,safeR):re;
+  P.demoE=P.e;
+  const pq=trackPos(T,P.s,P.e);P.x=pq.x;P.z=pq.z;
+  poseRival(0);
+}
 /* ---------- 相手車両 ---------- */
 function poseRival(dt){
   const R=rival,q=trackPos(T,R.s,R.e),k=q.k;
@@ -989,17 +1141,45 @@ function poseRival(dt){
 function updateRival(dt){
   const R=rival,d=R.d,k=cornerAt(R.s+8),ahead=cornerAt(R.s+28);
   let target=aiSpeed(R.s,d.g*1.12,d.vmax/3.6);
-  if(!demo){const gap=R.s-P.s;target*=gap>60?.9:gap<-60?1.08:1}else{const gap=R.s-P.s;target=clamp((P.v||0)-(gap-11)*.6,0,70)}
+  if(!demo){const gap=R.s-P.s;target*=gap>60?.9:gap<-60?1.08:1}
+  else if(demoMode==='show'){
+    /* 先行→並走→抜かれる→追い上げる、を繰り返す */
+    const phase=Math.floor(Math.max(0,P.s-40)/520)%4,desired=[15,2,-9,6][phase],gap=R.s-P.s;
+    target=clamp((P.v||0)-(gap-desired)*.55,4,72);
+  }else{const gap=R.s-P.s;target=clamp((P.v||0)-(gap-11)*.6,0,70)}
+  if(demo&&demoMode==='show'&&!P.jump){
+    const gap=R.s-P.s;
+    /* 自車の真後ろで間隔が足りない間は追いつかず、間隔が開いてから並ぶ */
+    if(gap>-16&&gap<0&&(Math.abs(R.e-P.e)<needSep(P.demoYaw,R.yaw)
+      ||Math.abs(R.e-(P.demoTargetE!==undefined?P.demoTargetE:P.e))<needSep(P.demoYaw,R.yaw)))
+      target=Math.min(target,Math.max(3,(P.v||0)-clamp(8+gap,0,8)*.7));
+  }
   if(R.done)target=12;
   const old=R.v;
   R.v+=clamp(target-R.v,-12*dt,Math.max(1.2,d.pw*(1-R.v/(d.vmax/3.6)*.75))*(demo?1.6:1)*dt);
   let eT=Math.abs(k)>.008?Math.sign(k)*2.2:Math.abs(ahead)>.008?-Math.sign(ahead)*2:R.e>0?1.4:-1.4;
   const rel=R.s-P.s;
-  if(Math.abs(rel)<9&&Math.abs(eT-P.e)<2)eT=P.e>0?P.e-2.6:P.e+2.6;
-  R.e+=clamp(clamp(eT,-3,3)-R.e,-dt*3,dt*3);
+  if(demo&&demoMode==='show'){
+    /* 魅せるデモでは自車と当たらない間隔まで反対側へ逃げる（溝落とし中も） */
+    if(Math.abs(rel)<30){
+      /* 今いる側で間隔を保つ。自車が端に張り付いて保てない時だけ反対側へ回る */
+      const need=needSep(P.demoYaw,R.yaw),side=R.e>=P.e?1:-1;
+      let want=P.e+side*need;
+      /* 端に張り付く場合は横切らず端で待つ（十分離れている時だけ反対側へ回る） */
+      if(Math.abs(want)>2.8)want=Math.abs(rel)>10?P.e-side*need:clamp(want,-2.8,2.8);
+      eT=lerp(eT,want,Math.abs(rel)<15?.9:.55);
+      if(Math.abs(rel)<17&&Math.abs(eT-P.e)<need)eT=want;
+    }
+    const safeR=Math.min(2.8,4.45-carExtent(R.yaw,d.W/2,d.L/2));
+    R.e+=clamp(clamp(eT,-safeR,safeR)-R.e,-dt*3.6,dt*3.6);
+    R.e=clamp(R.e,-safeR,safeR);
+  }else{
+    if(Math.abs(rel)<9&&Math.abs(eT-P.e)<2.35)eT=clamp(P.e>0?P.e-2.7:P.e+2.7,-3,3);
+    R.e+=clamp(clamp(eT,-3,3)-R.e,-dt*3,dt*3);
+  }
   R.s=Math.min(T.len-20,R.s+R.v*dt);
   poseRival(dt);
-  {const u=R.m.userData,acc=(R.v-old)/dt,br=acc<-4;u.tail.color.set(br?0xff2010:0x6a0505);u.heat=clamp(u.heat+dt*(br&&R.v>8?1.5:-.3),0,1);setRotor(u.rotor,u.heat);u.body.rotation.x=lerp(u.body.rotation.x,clamp(-acc*.0065,-.035,.055),.08)}
+  {const u=R.m.userData,acc=(R.v-old)/dt,br=acc<-4;u.tail.color.set(br?0xff2010:0x6a0505);u.heat=clamp(u.heat+dt*(br&&R.v>8?1.5:-.3),0,1);setRotor(u.rotor,u.heat);u.body.rotation.x=lerp(u.body.rotation.x,clamp(-acc*.003,-.018,.025),1-Math.exp(-dt*5))}
   R.m.userData.wheels.forEach(w=>w.w.userData.spin.rotation.x+=R.v*dt/.3);
   /* 接触 */
   if(P.jump)return;
@@ -1015,8 +1195,8 @@ function updateCar(dt){
   const p=T.pts[clamp(P.idx,0,T.pts.length-1)],rel=wrapA(P.h-p.h);
   if(P.jump){const u=P.jump.t/P.jump.dur;car.rotation.set((u-.45)*.45,P.h,0,'YXZ')}else car.rotation.set(-Math.atan(p.slope)*Math.cos(rel),P.h,Math.atan(p.slope)*Math.sin(rel),'YXZ');
   const body=U.cabin.parent;
-  P.roll=lerp(P.roll,clamp(P.gLat*.0032,-.04,.04)+(P.gutter?Math.sign(cornerAt(P.s))*.025:0),.1);
-  {const tgt=clamp(-P.gLon*.0085,-.055,.07);P.pitch=P.pitch||0;P.pitchV=P.pitchV||0;const h=Math.min(dt,.033);P.pitchV+=((tgt-P.pitch)*90-P.pitchV*11)*h;P.pitch=clamp(P.pitch+P.pitchV*h,-.07,.09)}
+  P.roll=lerp(P.roll,clamp(P.gLat*.0018,-.025,.025)+(P.gutter?Math.sign(cornerAt(P.s))*.012:0),1-Math.exp(-dt*6));
+  {const tgt=clamp(-P.gLon*.0035,-.025,.03);P.pitch=P.pitch||0;P.pitchV=P.pitchV||0;const h=Math.min(dt,.033);P.pitchV+=((tgt-P.pitch)*36-P.pitchV*11)*h;P.pitch=clamp(P.pitch+P.pitchV*h,-.035,.04)}
   const braking=P.brake&&Math.abs(P.vl)>8&&state!=='menu';P.heat=clamp((P.heat||0)+dt*(braking?1.5:-.3),0,1);setRotor(U.rotor,P.heat);
   body.rotation.set(P.pitch,0,P.roll);
   const spd=Math.hypot(P.vl,P.vt);
@@ -1108,8 +1288,9 @@ function drawMap(){
 const STEP=1/120;let last=performance.now(),acc=0;
 function step(dt){
   time+=dt;if(P.shiftT>0)P.shiftT-=dt;
+  if(state==='startup'){startupT-=dt;if(startupT<=0){endStartupDemo();return}}
   if(state==='replay'){replayStep(dt);return}
-  if(demo){if(P.jump){if(!P.done)raceT+=dt;jumpUpdate(dt)}else{demoDrive(dt);const z=jumpZone();if(z&&P.s>=z.a+10)startJump(z)}if(rival&&state==='run')updateRival(dt);return}
+  if(demo){if(P.jump){if(!P.done)raceT+=dt;jumpUpdate(dt)}else{demoDrive(dt);const z=jumpZone();if(z&&P.s>=z.a+10&&demoJumpCount<3)startJump(z)}if(rival)updateRival(dt);if(demoMode==='show')resolveShowContact(dt);return}
   let inp=input();
   if(countdown>0){
     const b=Math.ceil(countdown);countdown-=dt;
@@ -1138,7 +1319,7 @@ function render(dt){
   const sk=!P.jump&&(P.skid>.3||opt.weather==='snow'&&Math.abs(P.vl)>1)&&state!=='menu';skidMark('l',car,.74,sk);skidMark('r',car,-.74,sk);
   if(rival){rival.m.updateMatrixWorld(true);const rs=Math.abs(rival.yaw)>.18;skidMark('rl',rival.m,.74,rs);skidMark('rr',rival.m,-.74,rs)}
   updateFlame(dt);updateStarter(dt);
-  const rp=state==='replay';$('demoTag').style.display=demo||rp?'block':'none';$('demoLabel').textContent=rp?'リプレイ':'デモ走行中';$('info').style.visibility=rp||state==='result'?'hidden':'visible';
+  const rp=state==='replay';$('demoTag').style.display=demo||rp?'block':'none';$('demoLabel').textContent=rp?'リプレイ':demoMode==='show'?'魅せるデモ（バトル）':'デモ走行中（最速）';$('info').style.visibility=rp||state==='result'?'hidden':'visible';
   const kmh=Math.hypot(P.vl,P.vt)*3.6;P.topSpeed=Math.max(P.topSpeed,kmh);
   smokeAcc+=dt;
   if(smokeAcc>.035){smokeAcc=0;
@@ -1156,8 +1337,8 @@ function render(dt){
   $('tachA').style.display=inCockpit?'none':'block';if(!inCockpit)drawTach(P.rpm);
   $('jumpHint').style.display=!demo&&state==='run'&&jumpZone()?'block':'none';
   $('timer').textContent=fmt(raceT);
-  $('tech').textContent=demo||state!=='run'?'':P.gutter?'溝走り！':P.drift>.3?'ドリフト！':'';
-  $('gap').textContent=rival&&!demo?(rival.s>P.s?`相手が ${(rival.s-P.s).toFixed(0)}m 先行`:`${(P.s-rival.s).toFixed(0)}m リード`):'';
+  $('tech').textContent=state!=='run'?'':demo?(demoMode==='show'?(P.gutter?'溝落とし！':P.drift>.3?'ドリフト！':''):''):P.gutter?'溝走り！':P.drift>.3?'ドリフト！':'';
+  $('gap').textContent=rival&&(!demo||demoMode==='show')?(rival.s>P.s?`相手が ${(rival.s-P.s).toFixed(0)}m 先行`:`${(P.s-rival.s).toFixed(0)}m リード`):'';
   msgT-=dt;if(msgT<=0)$('msg').textContent='';
   renderer.render(scene,camera);
 }
@@ -1223,7 +1404,8 @@ function startJump(z){
   const C=over?{x:2*rival.m.position.x-(A.x+B.x)/2,z:2*rival.m.position.z-(A.z+B.z)/2}:{x:(A.x+B.x)/2,z:(A.z+B.z)/2};
   let dh=wrapA(q.h-P.h);if(Math.sign(dh)!==z.sign&&Math.abs(dh)>2)dh+=z.sign*Math.PI*2;
   P.jump={t:0,dur:1.6,A,B,C,h0:P.h,dh,s0:P.s,s1:land,i:q.i,over,v:clamp(Math.hypot(P.vl,P.vt),14,30)};
-  message(over?'車を飛び越えろ！':'ショートカットジャンプ！',1.4);
+  if(demo)demoJumpCount++;
+  message((over?'車を飛び越えろ！':'ショートカットジャンプ！')+(demo?`（デモ ${demoJumpCount}/3）`:''),1.4);
 }
 function jumpUpdate(dt){
   const J=P.jump;J.t+=dt;const u=Math.min(1,J.t/J.dur),v=1-u;
@@ -1254,12 +1436,14 @@ function drawTach(rpm){
 
 /* ---------- デモのカメラワーク ---------- */
 const CAMS=['chase','front','side','half','wheel','drone','close','track','orbit','glass','far','cockpit'];
+const SHOW_CAMS=['chase','side','front','track','half','orbit','close','far'];
 let camN=0,camT=0,camFix=null;
 function demoCamera(dt){
+  const list=demoMode==='show'?SHOW_CAMS:CAMS;
   camT-=dt;
-  if(camT<=0){camN=(camN+1)%CAMS.length;camT=['cockpit','close','glass'].includes(CAMS[camN])?3:4;camFix=null;camInit=true}
-  if(P.jump&&CAMS[camN]!=='side'){camN=2;camT=2.6;camInit=true}
-  return CAMS[camN];
+  if(camT<=0){camN=(camN+1)%list.length;camT=['cockpit','close','glass'].includes(list[camN])?3:4;camFix=null;camInit=true}
+  if(P.jump&&list[camN]!=='side'){camN=list.indexOf('side');camT=2.6;camInit=true}
+  return list[camN%list.length];
 }
 function shot(name){
   const at=(dx,y,dz)=>camera.position.set(P.x+Math.cos(P.h)*dx+Math.sin(P.h)*dz,P.y+y,P.z-Math.sin(P.h)*dx+Math.cos(P.h)*dz);
@@ -1436,19 +1620,47 @@ function begin(isDemo){
   load(isDemo);
 }
 function toMenu(){state='menu';demo=true;starter.visible=false;showMenuRank();$('menu').style.display='flex';$('result').style.display='none';$('hud').style.display='none';for(const k in keys)keys[k]=false}
+/* 起動時: 短い魅せるデモを全面表示してからトップメニューへ（タップ／キーでスキップ） */
+function startStartupDemo(){
+  opt.demoMode='show';$('demoMode').value='show';
+  load(true);state='startup';startupT=8;view=1;P.v=16;if(rival)rival.v=17;
+  document.body.classList.add('startup-demo');
+  $('menu').style.display='none';$('result').style.display='none';$('hud').style.display='block';
+  $('app').classList.add('nopad');resize();
+}
+function endStartupDemo(){
+  if(state!=='startup')return;
+  document.body.classList.remove('startup-demo');
+  $('app').classList.toggle('nopad',$('padsel').value==='off');
+  toMenu();resize();
+}
+addEventListener('pointerdown',()=>{if(state==='startup')endStartupDemo()});
 $('go').onclick=()=>begin(false);$('demo').onclick=()=>begin(true);
 $('again').onclick=()=>begin(false);$('back').onclick=toMenu;
-['course','dir','time','weather','engine','rival'].forEach(id=>$(id).onchange=()=>{readOpt();load(true);state='menu';showMenuRank()});
+['course','dir','time','weather','engine','rival','demoMode'].forEach(id=>$(id).onchange=()=>{readOpt();load(true);state='menu';showMenuRank()});
+function toggleFullscreen(){
+  const el=document.documentElement;
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+    (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  }else if(el.requestFullscreen||el.webkitRequestFullscreen){
+    const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+    if(r&&r.catch)r.catch(()=>alert('全画面にできませんでした'));
+  }else alert('このブラウザは全画面表示に対応していません');
+}
+$('fullscreen').onclick=toggleFullscreen;
+const syncFullscreen=()=>{$('fullscreen').textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ 全画面を終了':'⛶ 全画面';resize()};
+document.addEventListener('fullscreenchange',syncFullscreen);
+document.addEventListener('webkitfullscreenchange',syncFullscreen);
 $('resToggle').onclick=()=>{$('resToggle').textContent=$('result').classList.toggle('min')?'結果':'隠す'};
 function resize(){const v=$('view'),w=v.clientWidth||1,h=v.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe($('view'));addEventListener('resize',resize);resize();
 $('padsel').onchange=()=>{$('app').classList.toggle('nopad',$('padsel').value==='off');resize()};
 showMenuRank();
-load(true);state='menu';view=1;
+startStartupDemo();
 const origBegin=begin;
 begin=d=>{view=d?1:0;origBegin(d)};
 requestAnimationFrame(frame);
-window.SIM={look(x,y,z){camera.position.set(P.x+Math.cos(P.h)*x+Math.sin(P.h)*z,P.y+y,P.z-Math.sin(P.h)*x+Math.cos(P.h)*z);camera.up.set(0,1,0);camera.lookAt(P.x,P.y+.7,P.z);camera.fov=46;camera.updateProjectionMatrix();U.cabin.visible=true;U.cockpit.visible=false;renderer.render(scene,camera)},top(){camera.position.set(P.x-Math.sin(P.h)*14,P.y+24,P.z-Math.cos(P.h)*14);camera.lookAt(P.x-Math.sin(P.h)*8,P.y,P.z-Math.cos(P.h)*8);renderer.render(scene,camera)},P,opt,keys,step,render,load,begin:d=>begin(d),get T(){return T},get rival(){return rival},get state(){return state},setView:v=>{view=v;camInit=true},get world(){return world}};
+window.SIM={look(x,y,z){camera.position.set(P.x+Math.cos(P.h)*x+Math.sin(P.h)*z,P.y+y,P.z-Math.sin(P.h)*x+Math.cos(P.h)*z);camera.up.set(0,1,0);camera.lookAt(P.x,P.y+.7,P.z);camera.fov=46;camera.updateProjectionMatrix();U.cabin.visible=true;U.cockpit.visible=false;renderer.render(scene,camera)},top(){camera.position.set(P.x-Math.sin(P.h)*14,P.y+24,P.z-Math.cos(P.h)*14);camera.lookAt(P.x-Math.sin(P.h)*8,P.y,P.z-Math.cos(P.h)*8);renderer.render(scene,camera)},P,opt,keys,step,render,load,begin:d=>begin(d),get T(){return T},get rival(){return rival},get state(){return state},setView:v=>{view=v;camInit=true},get world(){return world},get demoMode(){return demoMode},get demoJumpCount(){return demoJumpCount},get jumps(){return jumps},get showSegments(){return SHOW_SEGMENTS},get startupT(){return startupT},endStartupDemo};
 </script>
 </body>
 </html>
