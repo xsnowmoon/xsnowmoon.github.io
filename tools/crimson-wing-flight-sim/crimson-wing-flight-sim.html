@@ -468,7 +468,44 @@ regAC({name:'現行（紅翼）',sub:'Macchi M.33 型 飛行艇',group:m33,blade
  tip:[4.86,.61,-.35],eye:[.27,1.04,.85],exhaust:[.45,1.65,-1.05],tail:[0,.3,4.3],recolor:[paint],
  spec:{vmax:104,stall:31,thrust:15.5,roll:2.6,pitch:1.25,rpm:2400,spdMax:400,spdRed:340,
  temp:'水温',tempMax:120,boost:'出力',info:'全長約8.5m／翼幅9.74m／Curtiss D-12 435hp。水上離着水できる飛行艇。'}});
-buildZero();buildShinden();buildShiden();buildRaiden(false);buildRacer('edge');buildRacer('mxs');
+/* --- 個人用グライダー「白翼」（オリジナル）：白い後退翼の全翼機＋前方ダクトファン＋ライダー --- */
+function buildGlider(){const g=new T.Group();
+ const wht=MAT(0xf1f4f7,{roughness:.32,metalness:.08}),acc=MAT(0x2f86c9,{roughness:.35}),suit=MAT(0xe0732a,{roughness:.8}),visor=MAT(0x1b2530,{roughness:.15,metalness:.5});
+ /* 後退翼（全翼）：[x,y,前縁z,翼弦,厚み] */
+ const half=[[0,0,-1.55,2.5,.26],[.55,.0,-1.45,2.3,.22],[1.5,.03,-1.05,1.7,.15],[2.5,.08,-.5,1.1,.09],[3.3,.13,.1,.55,.04]];
+ foil([...half.slice(1).reverse().map(([x,...r])=>[-x,...r]),...half],wht,g);
+ for(const s of[-1,1]){foil([[s*2.75,.1,-.28,.9,.05],[s*3.3,.13,.1,.55,.045]].sort((a,b)=>a[0]-b[0]),acc,g)}   /* 翼端の帯 */
+ /* 中央ポッド＋ダクト */
+ bodyLoft(g,[[-1.6,.2,.16,.02],[-1.3,.36,.26,.03],[-.5,.46,.34,.05],[.3,.38,.29,.05],[1.05,.18,.14,.04],[1.3,.04,.04,.04]],wht);
+ add(g,new T.TorusGeometry(.33,.055,12,32),acc,0,.02,-1.6);
+ add(g,new T.CylinderGeometry(.31,.27,.5,28,1,true),MAT(0x20262c,{roughness:.6}),0,.02,-1.4).rotation.x=Math.PI/2;
+ const pr=propUnit(g,{y:.02,z:-1.3,r:.27,blades:7,spinner:0xcfd6dc,bladeM:0x30363c});
+ /* 手すり（アーチ）と足もとのベルト */
+ for(const s of[-1,1])for(const z of[-.45,.15])tube([[s*.34,.3,z],[s*.33,.68,z+.02],[s*.14,.9,z+.05],[s*.06,.84,z+.08]],.028,wht,g);
+ tube([[-.3,.36,-.2],[0,.28,-.12],[.3,.36,-.2]],.02,MAT(0x6b4a2e,{roughness:.8}),g);
+ /* ライダー（オリジナルの意匠：オレンジの飛行服・白ヘルメット・ゴーグル）。前傾姿勢で手すりを握る */
+ const pilot=new T.Group();g.add(pilot);
+ const tor=add(pilot,new T.CylinderGeometry(.14,.17,.55,14),suit,0,.83,.15);tor.rotation.x=-.71;
+ add(pilot,new T.SphereGeometry(.15,18,14),skin,0,1.17,-.14);
+ add(pilot,new T.SphereGeometry(.17,18,12,0,Math.PI*2,0,Math.PI*.6),wht,0,1.19,-.14).rotation.x=-.3;
+ add(pilot,new T.BoxGeometry(.24,.07,.05),visor,0,1.14,-.3);
+ for(const s of[-1,1]){
+  const leg=add(pilot,new T.CylinderGeometry(.075,.065,.58,10),suit,s*.12,.41,.5);leg.rotation.x=-.76;
+  add(pilot,new T.BoxGeometry(.1,.07,.22),dark,s*.12,.17,.74);
+  const arm=add(pilot,new T.CylinderGeometry(.05,.045,.52,10),suit,s*.25,.81,-.23);arm.rotation.x=.85;arm.rotation.z=s*.08;
+  add(pilot,new T.SphereGeometry(.055,10,8),leather,s*.3,.64,-.45)}
+ /* 補助翼（左右）・昇降舵・方向舵 */
+ const ail=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(s*2.15,.07,.05);g.add(a);
+  foil([[-.85,0,0,.36,.03],[0,0,0,.36,.03],[.85,0,.04,.3,.025]],wht,a);ail.push(a)}
+ const el=new T.Group();el.position.set(0,.03,.58);g.add(el);foil([[-1.3,0,0,.4,.04],[0,0,0,.42,.045],[1.3,0,0,.4,.04]],wht,el);
+ const rudder=new T.Group();g.add(rudder);
+ for(const s of[-1,1])foil([[0,0,0,.5,.03],[.34,0,.18,.34,.025]],acc,(()=>{const w=new T.Group();w.position.set(s*3.28,.12,.0);g.add(w);return w})(),true);
+ add(g,new T.CylinderGeometry(.07,.07,.07,12),dark,0,-.4,.05).rotation.z=Math.PI/2;strut([0,-.2,.05],[0,-.4,.05],.025,metal,g);
+ return regAC({name:'白翼グライダー',sub:'個人用ダクトファン・グライダー「白翼」（オリジナル機）',group:g,blades:pr.blades,disc:pr.disc,
+  ail,elev:[el],rudder,pilot,muz:[V(-.5,.0,-1.7),V(.5,.0,-1.7)],fl:[],tip:[3.3,.13,.1],eye:[0,1.35,-.3],exhaust:[.2,0,1.1],tail:[0,.05,1.3],recolor:[acc],gear:{group:g,parts:[],fixed:true},
+  spec:{gearH:.5,fixedGear:true,vmax:92,stall:15,thrust:11,roll:3.6,pitch:1.55,rpm:3000,spdMax:340,spdRed:300,
+  temp:'ファン温度',tempMax:120,boost:'出力',info:'全長約3m／翼幅約6.6m。白い後退翼の全翼機に、前方のダクトファンと手すりを備えた個人用グライダー。軽くて旋回が鋭く、低速でもよく浮く。滑走路や空中から開始できます。'}})}
+buildZero();buildShinden();buildShiden();buildRaiden(false);buildRacer('edge');buildRacer('mxs');buildGlider();
 function selectAircraft(i){cfg.a=clamp(i|0,0,AC.length-1);curAC=AC[cfg.a];
  AC.forEach((a,j)=>a.group.visible=j===cfg.a);
  ail=curAC.ail;elev=curAC.elev;rudder=curAC.rudder;pilot=curAC.pilot;blades=curAC.blades;disc=curAC.disc;
