@@ -1222,6 +1222,37 @@ setInterval(()=>{
  else el.classList.remove("on");
 },250);
 // test hook
+
+/* ===== 改善版：にぼし・解放・爪ゲージ・先手交代 ===== */
+var NK={get n(){try{return +localStorage.getItem("nk-niboshi")||0}catch(e){return 0}},
+ add(v){try{localStorage.setItem("nk-niboshi",this.n+v)}catch(e){}this.show()},
+ show(){let b=$("#nkFish");if(!b){b=document.createElement("div");b.id="nkFish";b.style.cssText="position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top,0px));z-index:30;background:#fff;color:#a0406a;border-radius:99px;padding:3px 10px;font:bold 13px sans-serif;pointer-events:none";document.body.appendChild(b)}b.textContent="🐟 "+this.n},
+ pawOpen(k){return k<=10||k===85||pawSel.p===k||pawSel.c===k||k<=10+Math.floor(this.n/5)}};
+NK.show();
+const _rl=renderList;renderList=function(){_rl();if(listMode!=="paw")return;
+ document.querySelectorAll(".pawbtn").forEach(b=>{if(!NK.pawOpen(+b.dataset.no)){b.disabled=true;b.style.filter="grayscale(1)";b.style.opacity=".4";b.insertAdjacentHTML("beforeend","<span>🔒</span>")}});
+ $("#voiceHint").textContent="あそんで🐟にぼしを5こ集めるたび、肉球が1つふえるよ！"};
+let gP=0,gC=0,cpuFirst=true;
+function reaches(w){return LINES.filter(L=>L.filter(i=>board[i]===w).length===2&&L.some(i=>!board[i])).length}
+function clawUI(){const b=$("#nkClaw");if(!b)return;b.textContent=clawMode?"黒猫の印をタップ！":gP>=2?"🐾 爪をつかう！":"爪ゲージ "+"🐾".repeat(gP)+"⚪".repeat(2-gP);b.style.background=gP>=2?"#ffd94d":"#fff"}
+document.addEventListener("click",e=>{if(e.target.id!=="nkClaw"||over||turn!=="p"||gP<2||!cq.length)return;clawMode=true;clawPop();msg.textContent="消したい黒猫の印をタップしてね";clawUI()});
+tap=function(i){if(over||turn!=="p")return;
+ if(clawMode){if(board[i]!==2)return;board[i]=0;cq=cq.filter(x=>x!==i);clawMode=false;gP=0;clawSound();bubble("ガリッ！");render();clawUI();msg.textContent="やったね！ つづけて肉球を置いてね";return}
+ if(board[i])return;place("p",i);puni("p");render();
+ const r=winner(board);if(r){NK.add(5);return finish(r.w,r.line)}
+ if(reaches(1))gP=Math.min(2,gP+1);clawUI();setTimeout(()=>meow("p"),80);turn="c";msg.textContent="黒猫の番…";setTimeout(cpuTurn,600)};
+cpuTurn=function(){if(document.body.classList.contains("matchmode")||document.body.classList.contains("cubemode")){setTimeout(cpuTurn,600);return}
+ if(over||turn!=="c")return;
+ if(gC>=2&&diff!=="weak"){const L=LINES.find(L=>L.filter(i=>board[i]===1).length===2&&L.some(i=>!board[i]));
+  if(L){const k=L.find(i=>board[i]===1);board[k]=0;pq=pq.filter(x=>x!==k);gC=0;clawSound();bubble("黒猫の爪！");render()}}
+ const i=cpuPick();if(i<0)return;place("c",i);puni("c");render();
+ const r=winner(board);if(r){NK.add(1);return finish(r.w,r.line)}
+ if(reaches(2))gC=Math.min(2,gC+1);setTimeout(()=>meow("c"),80);turn="p";msg.textContent="あなたの番にゃ！";clawUI()};
+const _rs=reset;reset=function(){_rs();gP=gC=0;clawUI();if(cpuFirst){turn="c";msg.textContent="こんどは黒猫が先だよ";setTimeout(cpuTurn,700)}cpuFirst=!cpuFirst};
+$("#rule").innerHTML='印は3つまで。リーチを作ると爪ゲージがたまるよ<br><button id="nkClaw" style="border:2px solid #ff8fb8;border-radius:99px;padding:6px 16px;font-weight:bold;color:#7a2b4e"></button>';
+clawUI();setInterval(clawUI,500);
+diff="weak";document.querySelectorAll("[data-diff]").forEach(x=>x.classList.toggle("sel",x.dataset.diff==="weak"));
+$("#helpBody").insertAdjacentHTML("afterbegin","<p><b>あたらしいあそび</b><br>〇×：リーチ2回で爪がつかえるよ。先に置く人は交代。<br>マッチ：同じ肉球を2つタップ。となりを3つ以上なぞると大とくてん、5つ以上で1列ドーン！<br>キューブ：少なく押すと★3。📅一問は毎日の問題。ヒントなしは🐾スタンプ。<br>🐟を集めると肉球と猫がふえるよ。</p>");
 window.__game={get board(){return board},get pq(){return pq},get cq(){return cq},
  get over(){return over},get clawMode(){return clawMode},get stats(){return stats},
  forceClaw(){forceClaw=true},tap,reset,setDiff(d){diff=d},
@@ -2572,7 +2603,7 @@ function newBoard(){
     filling=false;fillTimer=null;
     if(started&&playing&&document.body.classList.contains("matchmode")){
      popText("スタート！🐾");
-     msg("同じ肉球を2つタップして消そうにゃ！");
+     msg("2つタップ、または3つなぞって消そう！");
     }
    },620);
    return;
@@ -2800,6 +2831,22 @@ function setMode(match){
 $("modeOx").addEventListener("click",function(){setMode(false);});
 $("modeMatch").addEventListener("click",function(){setMode(true);});
 $("magain").addEventListener("click",startGame);
+
+/* なぞって消す */
+var trace=null;mboard.style.touchAction="none";
+function pawAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);return paws.find(function(p){return p.el.contains(el)})}
+mboard.addEventListener("pointerdown",function(e){var p=pawAt(e);trace=p&&playing&&!filling&&!tapProcessing?[p]:null},true);
+mboard.addEventListener("pointermove",function(e){if(!trace)return;var p=pawAt(e),l=trace[trace.length-1];
+ if(p&&trace.indexOf(p)<0&&p.type===l.type&&Math.abs(p.col-l.col)<=1&&Math.abs(p.row-l.row)<=1){trace.push(p);trace.forEach(function(q){q.el.classList.add("sel")});msg(trace.length+"こつながった！")}},true);
+mboard.addEventListener("pointercancel",function(){if(trace)trace.forEach(function(q){q.el.classList.remove("sel")});trace=null},true);
+mboard.addEventListener("pointerup",async function(e){var t=trace;trace=null;if(!t||t.length<2)return;e.stopPropagation();
+ if(selected){selected.el.classList.remove("sel");selected=null}
+ t.forEach(function(q){q.el.classList.remove("sel","held")});tapProcessing=true;
+ var list=t.slice(),big=t.length>=5;
+ if(big){var row=t[t.length-1].row;paws.forEach(function(q){if(q.row===row&&list.indexOf(q)<0)list.push(q)})}
+ var gain=t.length*t.length*30;mScore+=gain;pairs++;popText((big?"爪ドーン！ ":"")+"+"+gain);updateHUD();
+ await removePaws(list,t.length>=3?2:1);await chainCheck();updateHUD();tapProcessing=false},true);
+var _end=endGame;endGame=function(){_end();var f=Math.max(1,Math.floor(mScore/1000));NK.add(f);msg("🐟にぼし"+f+"こ ゲット！")};
 window.__matchRestart=function(){
  try{var r=changeDesign();}catch(e){}
  startGame();
@@ -4805,6 +4852,27 @@ document.addEventListener("click",function(e){
 window.addEventListener("resize",function(){if(document.body.classList.contains("cubemode"))resize();});
 setInterval(function(){if(document.body.classList.contains("cubemode")&&!anim)draw();},160);
 loadStage(stage,true);
+
+/* ★・スタンプ・町・今日の一問・猫の解放 */
+var par=0,usedHint=false,daily=-1;
+var TOWNS=["🌸さくら町","🌊うみ町","🌳もり町","🍬おかし町","⛄ゆき町","🌻ひまわり町","🎃かぼちゃ町","🌙よぞら町","🌈にじ町","👑おしろ町"];
+function today(){var d=new Date();return{key:d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),n:Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)}}
+$("cubeHint").addEventListener("click",function(){usedHint=true});
+var _ls=loadStage;loadStage=function(n,q,nd){_ls(n,q,nd);par=0;usedHint=hintOn;var s=stage;
+ setTimeout(function(){if(s!==stage||moves)return;var sol=null;try{sol=hintSolve()}catch(e){}par=sol?sol.length:0;
+  setMsg(TOWNS[Math.floor(s/100)]+" "+stageLabel()+(par?"　★3は"+par+"回押しまで":""))},300)};
+var _cc=checkClear;checkClear=function(){var was=cleared;_cc();if(was||!cleared)return;
+ var st=!par||pushes<=par?3:pushes<=par+3?2:1,got={};try{got=JSON.parse(localStorage.getItem("nk-stars")||"{}")}catch(e){}
+ var fish=Math.max(0,st-(got[stage]||0));got[stage]=Math.max(st,got[stage]||0);
+ var isDaily=stage===daily,dk=today().key;try{if(isDaily&&localStorage.getItem("nk-daily")!==dk){fish+=10;localStorage.setItem("nk-daily",dk)}localStorage.setItem("nk-stars",JSON.stringify(got))}catch(e){}
+ NK.add(fish);$("cubeClearText").textContent+="\n"+"★".repeat(st)+"☆".repeat(3-st)+(usedHint?"":" 🐾ヒントなしスタンプ！")+"　🐟+"+fish;
+ if(isDaily){var text="無限肉球 今日の一問 "+dk+"\n"+"🐾".repeat(st)+" "+pushes+"回押してクリア！";
+  var b=document.createElement("button");b.textContent="📤 けっかをコピー";b.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(text).then(function(){b.textContent="コピーしたよ！"},function(){b.textContent=text})};
+  $("cubeClearText").appendChild(document.createElement("br"));$("cubeClearText").appendChild(b)}};
+var dbtn=document.createElement("button");dbtn.textContent="📅一問";dbtn.className=$("cubeHint").className.replace("on","");
+dbtn.onclick=function(){daily=today().n%100;loadStage(daily)};$("cubeHint").parentNode.appendChild(dbtn);[].forEach.call(dbtn.parentNode.children,function(x){x.style.cssText+=";padding-left:4px;padding-right:4px;font-size:12px;min-width:0;white-space:nowrap"});
+var _cg=buildCatGrid;buildCatGrid=function(){_cg();[].forEach.call($("cubeCatGrid").children,function(b,i){var need=(i-3)*15;
+ if(i>3&&i!==breedIdx&&NK.n<need){b.disabled=true;b.style.opacity=".4";b.insertAdjacentHTML("beforeend","<br>🔒🐟"+need)}})};
 window.__cube={get stage(){return stage;},get moves(){return moves;},
  get cleared(){return cleared;},get player(){return player;},
  get boxes(){return boxes;},get breed(){return BREEDS[breedIdx].name;},
