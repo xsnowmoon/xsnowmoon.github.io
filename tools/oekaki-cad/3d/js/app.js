@@ -40783,6 +40783,9 @@ function loadDemoAssembly() {
     skipHistory: true
   });
   selectNodes([gear.id]);
+  /* Ver.20261231.1.44：起動時のデモは、保存された表示スタイル
+     （シェーディング＋エッジ等）が残っていても、ただのシェーディングで出す */
+  setDisplayStyle("shaded");
   saveHistorySnapshot();
   setStandardView("iso");
 }
@@ -47911,6 +47914,9 @@ window.onload = function() {
     } catch (err2) { restored = false; }
   }
   if (!restored) loadDemoAssembly();
+  /* Ver.20261231.1.44：起動時はシェーディングのみ（エッジなし）で出す。
+     自動保存を復元した場合も同じ。表示切替は起動後に自由に変えられる */
+  setDisplayStyle("shaded");
   drawSketchCanvas();
   animate();
   if (restored) showToast("\u81EA\u52D5\u4FDD\u5B58\u3055\u308C\u305F\u30D7\u30ED\u30B8\u30A7\u30AF\u30C8\u3092\u5FA9\u5143\u3057\u307E\u3057\u305F");

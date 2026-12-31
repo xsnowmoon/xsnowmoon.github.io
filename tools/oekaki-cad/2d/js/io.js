@@ -1076,7 +1076,7 @@ window.CADIO = (() => {
 
   // SXF（SFC/P21）の線を読む。SFCは line_feature 等のフィーチャ形式、
   // P21は AP202形式（LINE+VECTOR を TRIMMED_CURVE で切り取る）。
-  // mobile-import143.js の parseSxfLines と同じ方式。
+  // mobile-import144.js の parseSxfLines と同じ方式。
   function parseCadTextFallback(rawText, ext) {
     const entities = [];
     if (!(ext === 'sfc' || ext === 'p21' || ext === 'step' || ext === 'stp')) return entities;
