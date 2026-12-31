@@ -568,41 +568,72 @@
       try { localStorage.setItem("oekaki-panels-v1", JSON.stringify(saved)); } catch (e) {}
     }
     function findPanels() {
+      /* 左右は「元々どちら側のパネルか」ではなく、実際に画面のどちらに
+         表示されているかで決める。3Dはツリーパネルが右側へ移動するため、
+         固定判定だと「▲左menu」で一番右のメニューが畳まれてしまう。
+         両方とも右側にある場合は、左にある方を左menu・右にある方を右menuとする。 */
       var panels = [], seen = new Set();
-      function add(el, side, key) {
+      function add(el, key, hint) {
         if (!el || seen.has(el)) return;
-        seen.add(el); panels.push({ el: el, side: side, key: key });
+        seen.add(el); panels.push({ el: el, side: hint, key: key, hint: hint, cx: null });
       }
       var right = document.getElementById("right-panel") ||
         document.querySelector(".sidebar-right");
       if (right) add(right, "right", "right");
       add(document.getElementById("toolbar"), "left", "left");
-      add(document.querySelector("aside.ok-moved-aside"), "left", "left");
+      add(document.querySelector("aside.ok-moved-aside"), "left", "right");
       add(document.getElementById("beginner-bar"), "left", "left");
       document.querySelectorAll("aside").forEach(function (a) {
         if (a === right) return;
-        var r = a.getBoundingClientRect();
-        var cx = r.x + r.width / 2;
-        if (a.classList.contains("ok-moved-aside") || cx > window.innerWidth / 2)
-          add(a, "right", "right2");
-        else if (r.width > 40 || a.dataset.okSide === "left")
-          add(a, "left", "left");
-        if (panels.length && panels[panels.length - 1].el === a)
-          a.dataset.okSide = panels[panels.length - 1].side;
+        add(a, a.classList.contains("ok-moved-aside") ? "left" : "right2",
+          a.classList.contains("ok-moved-aside") ? "right" : "left");
       });
-      var bb = document.getElementById("beginner-bar");
-      if (bb) add(bb, "left", "left");
-      if (!panels.some(function (p) { return p.side === "left"; })) {
+      function measureCx(p) {
+        var r = p.el.getBoundingClientRect();
+        if (r.width > 20) {
+          p.cx = r.x + r.width / 2;
+          p.el.dataset.okCx = String(Math.round(p.cx));
+        } else if (p.el.dataset.okCx) {
+          p.cx = parseFloat(p.el.dataset.okCx);
+        } else {
+          /* 非表示で測れない時は、右パネルがツリーより左にある並びを既定にする */
+          p.cx = p.hint === "left" ? 0
+            : p.key === "right" ? window.innerWidth / 2 + 100
+            : window.innerWidth - 10;
+        }
+        return p.cx;
+      }
+      panels.forEach(measureCx);
+      /* 左側に何も無い画面（B-Rep）では、ビューポート内の左パレットを左menuとする */
+      if (!panels.some(function (p) { return p.cx < window.innerWidth / 2; })) {
         var bs = document.querySelectorAll("#viewport button");
         for (var i = 0; i < bs.length; i++) {
           if (bs[i].textContent.trim().replace(/^[^\p{L}\p{N}]+/u, "").trim() === "長方形") {
             var pal = bs[i].parentElement;
             while (pal && pal.children.length < 5) pal = pal.parentElement;
-            if (pal && pal.id !== "viewport") add(pal, "left", "left");
+            if (pal && pal.id !== "viewport") { add(pal, "left", "left"); measureCx(panels[panels.length - 1]); }
             break;
           }
         }
       }
+      var mid = window.innerWidth / 2;
+      var hasLeft = panels.some(function (p) { return p.cx < mid; });
+      var hasRight = panels.some(function (p) { return p.cx >= mid; });
+      if (panels.length >= 2 && hasLeft && hasRight) {
+        panels.forEach(function (p) { p.side = p.cx < mid ? "left" : "right"; });
+      } else if (panels.length >= 2) {
+        var sorted = panels.slice().sort(function (a, b) { return a.cx - b.cx; });
+        sorted.forEach(function (p, i) {
+          p.side = i === 0 ? "left" : "right";
+        });
+        /* 同じ位置に重なっているものは同じ側にそろえる */
+        sorted.forEach(function (p) {
+          if (Math.abs(p.cx - sorted[0].cx) < 4) p.side = "left";
+        });
+      } else if (panels.length === 1) {
+        panels[0].side = panels[0].cx < mid ? "left" : "right";
+      }
+      panels.forEach(function (p) { p.el.dataset.okSide = p.side; });
       return panels;
     }
     function sidePanels(side) {
