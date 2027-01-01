@@ -1,5 +1,5 @@
 プログラム名：🎨造形職人 Snow Moon Studio [2D CAD][3D CAD][3D B-Rep CAD][VecRas(Vector/Raster/Tracing)]
-バージョン：Snow Moon Ver.20270101.1.47
+バージョン：Snow Moon Ver.20270101.1.48
 
 内容：
 2D CAD・3D CAD・3D B-Rep CAD・VecRas（Vector/Raster/Tracing）をひとつに統合しました。
@@ -14,6 +14,11 @@ Snow Moon https://xsnowmoon.github.io/
 インストール不要、ブラウザだけで動きます。フォルダー構成は変えないでください。
 
 改定履歴：
+Ver.20270101.1.48（2027-01-01）
+・共有棚のJSON判定を修正：画面に合わないJSON（他画面のプロジェクトJSONなど）には「取り込む」ボタンを出さないようにした。輪郭・共通・交換・GeoJSONなど受け渡し用JSONとDXF/EPSは今まで通り取り込める
+・2Dの通常の「開く」とVecRasのプロジェクトを開くでも中身を確かめ、他画面用JSONでレイヤーやキャンバスが壊れないようにした
+・スマホ幅のVecRasを他画面と同じ方式にした：上は📁・DEMO・🗑️・🏠・📦共有だけ、全画面は一番下、左右パネルは重ねて開く方式。画面が横に広がらなくなった
+・VecRasにデモを追加（DEMOボタン。スマホでは自動保存が無ければ起動時に表示）
 Ver.20270101.1.47（2027-01-01）
 ・共有ボタンの位置を変更：左下から、一番上のメニューの設定とヘルプの間へ（全画面共通。入口は上のタブの並び、スマホでは上のバー）
 ・VecRasのファイルメニューに「📥 インポート」を追加：DXF・SVG・EPS・画像・JSON（VecRasプロジェクト／共通JSON／輪郭JSON／GeoJSON）が読める。DXF出力も追加（ベクター図形をLWPOLYLINE・TEXTで、1px=1mm）

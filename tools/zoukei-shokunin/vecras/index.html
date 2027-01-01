@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>🎨造形職人 Snow Moon Studio VecRas(Vector/Raster/Tracing) Ver.20270101.1.47</title>
+<title>🎨造形職人 Snow Moon Studio VecRas(Vector/Raster/Tracing) Ver.20270101.1.48</title>
 <script>try{var __t=localStorage.getItem('gazoshokunin-pro-x-theme');if(__t==='light'||__t==='dark')document.documentElement.dataset.theme=__t}catch(e){}</script>
 <style>
 :root{color-scheme:dark;--toolsW:92px;--leftW:245px;--rightW:288px;--bg:#060b41;--p:#0d1738;--p2:#12204a;--line:#2a3a6e;--txt:#e7eef8;--muted:#9aacc1;--blue:#54b5ff;--cyan:#7ce0d0;--gold:#ffca78;--header:#05082e;--nav:#0a1233;--navTxt:#c4d1e0;--btn:#1c2a55;--btnLine:#33477f;--btnHover:#263a73;--primary:#075b8e;--primaryLine:#258bc5;--primaryTxt:#eaf6ff;--active:#164d72;--tagLine:#3d6682;--tagTxt:#9ddaff;--toolSmall:#a8b8ca;--head:#12204a;--secH:#afc3d8;--input:#08102e;--layer:#0a1233;--layerSel:#173a6e;--center:#05082e;--canvasbar:#0d1738;--stageBg:#070d33;--checker:var(--checker);--status:#08102e;--toastBg:#23415b;--toastLine:#5b8bb1;--toastTxt:#e7eef8;--popup:#12204a;--popupHover:#1e3370;--ruler:#0d1738;--splitterTxt:#5f748c;--splitterHoverTxt:#cfe9ff;--stageShadow:#0009;--dialogShadow:#000a}
@@ -96,10 +96,56 @@ header>*{flex:none}.logo{white-space:nowrap}.logo .studioIcon{margin-right:5px}
 @media(max-width:1500px){.studioTabs a small{display:none}}
 @media(max-width:1400px){header{gap:6px;padding:0 8px}header button{padding:6px 7px}.logo{font-size:15px}.studioTabs{gap:3px}.studioTabs a{padding:6px 8px}}
 @media(max-width:700px){header{gap:6px;padding:0 8px}.logo{font-size:14px}.studioTabs a{padding:6px 8px}nav{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav>*{flex:none}}
+.mobile-bar{display:none}
+/* ===== Ver.20270101.1.48 スマホ幅VecRas（画面が905pxに広がらないように） ===== */
+@media(max-width:700px){
+ html,body{width:100%;max-width:100vw;overflow:hidden}
+ /* 他画面と同じスマホ方式：上は📁・DEMO・🗑️・🏠（＋📦共有）だけ、全画面は一番下 */
+ header,nav{display:none!important}
+ .mobile-bar{display:flex;flex-direction:column;gap:5px;width:100vw;max-width:100vw;
+   background:var(--header);border-bottom:1px solid var(--line);padding:6px 10px 8px;z-index:20}
+ .mobile-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;line-height:1.2}
+ .mobile-title span{background:var(--primary);color:#fff;font-size:9px;padding:1px 4px;border-radius:3px}
+ .mobile-actions{display:flex;gap:8px;width:100%}
+ .mobile-actions>*{flex:1 1 0;min-width:0;height:46px;display:flex;align-items:center;justify-content:center;
+   background:var(--btn);border:1px solid var(--btnLine);border-radius:6px;color:var(--txt);
+   text-decoration:none;cursor:pointer;font-size:22px;line-height:1}
+ .mobile-demo-btn{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important;
+   font-size:15px!important;font-weight:700;letter-spacing:1px}
+ #fullscreenBtn{display:flex!important;position:fixed!important;right:12px!important;bottom:12px!important;
+   z-index:99999!important;min-height:44px!important;align-items:center!important;justify-content:center!important;
+   border-radius:999px!important;padding:8px 14px!important;background:rgba(10,17,71,.92)!important;color:#eaf0ff!important}
+ header{width:100vw;max-width:100vw}
+ header .tiny{display:none}
+ header button{padding:5px 7px;white-space:nowrap}
+ #new,#openProj,#saveProj,#export{display:none}
+ nav{width:100vw;max-width:100vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 4px;gap:1px}
+ nav::-webkit-scrollbar{display:none}
+ nav>*{flex:none}
+ nav button{padding:5px 5px;font-size:12px;white-space:nowrap}
+ nav .tiny{display:none}
+ main{width:100vw;max-width:100vw;min-width:0;height:calc(100dvh - 81px);
+   grid-template-columns:52px minmax(0,1fr)!important}
+ .tools{grid-template-columns:42px!important;padding:6px 4px;overflow-y:auto;overflow-x:hidden}
+ .center{min-width:0;overflow:hidden}
+ .canvasbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+ .canvasbar::-webkit-scrollbar{display:none}
+ .canvasbar>*{flex:none}
+ .status{overflow:hidden;white-space:nowrap}
+ .status .tiny,.status span:last-child{display:none}
+ .panel.left,.panel.right{position:fixed;top:81px;bottom:0;z-index:60;
+   width:min(300px,86vw);box-shadow:0 0 24px rgba(0,0,0,.55)}
+ .panel.left{left:52px}
+ .panel.right{right:0}
+ .panel-splitter{display:none!important}
+ #showLeftTab{left:54px}
+ #showRightTab{right:2px}
+}
 </style></head>
 <body>
-<header><div class="logo"><span class="studioIcon">🎨</span>造形職人 <span>Snow Moon Studio</span></div><div class="studioTabs" role="navigation" aria-label="造形職人 Snow Moon Studio"><a href="../2d/zoukei-2d.html" title="造形職人 2D CADを開く">2D CAD</a><a href="../3d/zoukei-3d.html" title="造形職人 3D CADを開く">3D CAD</a><a href="../brep/zoukei-brep.html" title="造形職人 3D B-Rep CADを開く">3D B-Rep CAD</a><a class="active" aria-current="page" href="../vecras/index.html" title="VecRas（Vector / Raster / Tracing）― いま開いている画面です">VecRas<small>(Vector/Raster/Tracing)</small></a></div><span class="tiny"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20270101.1.47</span><div class="grow"></div><button id="new">新規</button><button id="open" class="primary">画像を開く</button><button id="openProj">プロジェクトを開く</button><button id="saveProj">プロジェクト保存</button><button id="fullscreenBtn">全画面</button><button id="export">書き出し</button></header>
-<nav><button id="menuFile">ファイル ▾</button><button id="menuEdit">編集 ▾</button><button id="menuImg">画像処理 ▾</button><button id="menuVec">ベクター ▾</button><button id="menuSettings">設定 ▾</button><button id="menuHelp">ヘルプ</button><span class="grow"></span><button id="navToggleLeft" class="panel-toggle" aria-pressed="false" title="左メニューを折りたたんで隠す／表示する（Alt+[）">◀ 左メニュー</button><button id="navToggleRight" class="panel-toggle" aria-pressed="false" title="右メニューを折りたたんで隠す／表示する（Alt+]）">右メニュー ▶</button><span class="tiny">処理・保存はすべて端末内。外部通信なし。</span></nav>
+<div class="mobile-bar" id="mobileBar"><div class="mobile-title">🎨造形職人 <span>VecRas</span></div><div class="mobile-actions"><button class="mobile-icon-btn" id="mBtnOpen" type="button" title="ファイルを開く" aria-label="ファイルを開く">📁</button><button class="mobile-demo-btn" id="mBtnDemo" type="button" title="デモを表示">DEMO</button><button class="mobile-icon-btn" id="mBtnClear" type="button" title="画面内のデータをクリア" aria-label="データをクリア">🗑️</button><a class="mobile-icon-btn" id="mBtnHome" href="https://xsnowmoon.github.io/" title="ホームへ" aria-label="ホーム">🏠</a></div></div>
+<header><div class="logo"><span class="studioIcon">🎨</span>造形職人 <span>Snow Moon Studio</span></div><div class="studioTabs" role="navigation" aria-label="造形職人 Snow Moon Studio"><a href="../2d/zoukei-2d.html" title="造形職人 2D CADを開く">2D CAD</a><a href="../3d/zoukei-3d.html" title="造形職人 3D CADを開く">3D CAD</a><a href="../brep/zoukei-brep.html" title="造形職人 3D B-Rep CADを開く">3D B-Rep CAD</a><a class="active" aria-current="page" href="../vecras/index.html" title="VecRas（Vector / Raster / Tracing）― いま開いている画面です">VecRas<small>(Vector/Raster/Tracing)</small></a></div><span class="tiny"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20270101.1.48</span><div class="grow"></div><button id="new">新規</button><button id="open" class="primary">画像を開く</button><button id="openProj">プロジェクトを開く</button><button id="saveProj">プロジェクト保存</button><button id="demoBtn" title="デモを表示">DEMO</button><button id="fullscreenBtn">全画面</button><button id="export">書き出し</button></header>
+<nav><button id="menuFile">ファイル ▾</button><button id="menuEdit">編集 ▾</button><button id="menuImg">画像処理 ▾</button><button id="menuVec">ベクター ▾</button><button id="menuSettings">設定 ▾</button><button id="menuHelp">ヘルプ</button><button id="navDemo" title="デモを表示">DEMO</button><span class="grow"></span><button id="navToggleLeft" class="panel-toggle" aria-pressed="false" title="左メニューを折りたたんで隠す／表示する（Alt+[）">◀ 左メニュー</button><button id="navToggleRight" class="panel-toggle" aria-pressed="false" title="右メニューを折りたたんで隠す／表示する（Alt+]）">右メニュー ▶</button><span class="tiny">処理・保存はすべて端末内。外部通信なし。</span></nav>
 <main>
 <aside class="tools">
 <button class="tool active" data-tool="select" title="選択">↖<small>選択</small></button><button class="tool" data-tool="node" title="ノード">◇<small>ノード</small></button><button class="tool" data-tool="brush" title="ブラシ">✎<small>ブラシ</small></button><button class="tool" data-tool="pencil" title="鉛筆">✏<small>鉛筆</small></button><button class="tool" data-tool="eraser" title="消しゴム">▱<small>消しゴム</small></button><button class="tool" data-tool="line" title="直線">／<small>直線</small></button><button class="tool" data-tool="arrow" title="矢印">➔<small>矢印</small></button><button class="tool" data-tool="blockarrow" title="ブロック矢印">➤<small>太矢印</small></button><button class="tool" data-tool="rect" title="矩形">□<small>矩形</small></button><button class="tool" data-tool="rrect" title="角丸">▢<small>角丸</small></button><button class="tool" data-tool="ellipse" title="楕円">○<small>楕円</small></button><button class="tool" data-tool="polygon" title="多角形">⬠<small>多角形</small></button><button class="tool" data-tool="star" title="星形">★<small>星形</small></button><button class="tool" data-tool="arc" title="円弧">◔<small>円弧</small></button><button class="tool" data-tool="pen" title="ペン">⌁<small>ペン</small></button><button class="tool" data-tool="curve" title="曲線（クリックした点を滑らかにつなぐ）">⌒<small>曲線</small></button><button class="tool" data-tool="freeform" title="フリーフォーム（クリックで直線、ドラッグで曲線）">✐<small>フリー</small></button><button class="tool" data-tool="freehand" title="フリーハンド（ドラッグで自由に描く）">🖊<small>手描き</small></button><button class="tool" data-tool="text" title="文字">T<small>文字</small></button><button class="tool" data-tool="eyedrop" title="スポイト">◉<small>スポイト</small></button><button class="tool" data-tool="hand" title="手のひら（ドラッグでキャンバスを移動）">✋<small>手のひら</small></button><button class="tool" data-tool="measure" title="ものさし">📏<small>ものさし</small></button><button class="tool" data-tool="tweak" title="変形">〰<small>変形</small></button><button class="tool" data-tool="zoomtool" title="ズーム">🔍<small>ズーム</small></button><button class="tool" data-tool="box3d" title="立体箱">🧊<small>立体箱</small></button><button class="tool" data-tool="spiral" title="渦巻き">🌀<small>渦巻き</small></button><button class="tool" data-tool="spray" title="スプレー">💨<small>スプレー</small></button><button class="tool" data-tool="bucket" title="塗り">🪣<small>塗り</small></button><button class="tool" data-tool="gradtool" title="グラデ">🌈<small>グラデ</small></button><button class="tool" data-tool="mesh" title="メッシュ">▦<small>メッシュ</small></button><button class="tool" data-tool="connector" title="接続線">🔗<small>接続線</small></button><button class="tool" data-tool="decor" title="装飾線（中心線＋周囲グラデーション）">✨<small>装飾線</small></button><button id="fit" class="tool" title="全体表示">⌗<small>全体表示</small></button>
@@ -116,7 +162,7 @@ header>*{flex:none}.logo{white-space:nowrap}.logo .studioIcon{margin-right:5px}
 <div class="row"><label>角丸半径</label><input id="cornerR" type="number" min="0" max="200" value="18"></div></div>
 <div class="sec"><h3>履歴</h3><div class="buttons"><button id="undo">↶ 元に戻す</button><button id="redo">↷ やり直し</button></div><div class="tiny" id="hist">Undo 0 / Redo 0</div></div>
 </aside>
-<section class="center"><div class="canvasbar"><b id="docTitle">Untitled — 1200 × 800</b><span class="grow"></span><button id="zoomM">−</button><span id="zoom">100%</span><button id="zoomP">＋</button><button id="panCenter" title="ずらしたキャンバスを中央に戻す">中央に戻す</button><button id="grid">グリッド</button><button id="checker">透明表示</button></div><div class="workarea"><canvas id="rulerH"></canvas><div class="rulerrow"><canvas id="rulerV"></canvas><div class="stagewrap" id="stagewrap"><div id="stage" style="width:1200px;height:800px"></div></div></div></div><div class="status"><span id="toolName">ツール：選択</span><span id="xy">X: — Y: —</span><span id="selInfo">選択なし</span><span class="grow"></span><span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20270101.1.47</span></div></section>
+<section class="center"><div class="canvasbar"><b id="docTitle">Untitled — 1200 × 800</b><span class="grow"></span><button id="zoomM">−</button><span id="zoom">100%</span><button id="zoomP">＋</button><button id="panCenter" title="ずらしたキャンバスを中央に戻す">中央に戻す</button><button id="grid">グリッド</button><button id="checker">透明表示</button></div><div class="workarea"><canvas id="rulerH"></canvas><div class="rulerrow"><canvas id="rulerV"></canvas><div class="stagewrap" id="stagewrap"><div id="stage" style="width:1200px;height:800px"></div></div></div></div><div class="status"><span id="toolName">ツール：選択</span><span id="xy">X: — Y: —</span><span id="selInfo">選択なし</span><span class="grow"></span><span><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" title="Snow Moon のサイトを開く">Snow Moon</a>　Ver.20270101.1.48</span></div></section>
 <aside class="panel right" id="panelRight"><div class="head"><span>プロパティ / 画像処理</span><button class="panel-hide" id="hideRight" title="右メニューを折りたたんで隠す（Alt+]）">隠す ▶</button></div>
 <div class="sec"><h3>選択オブジェクト</h3>
 <div class="buttons"><button id="selToolBtn">↖ 選択ツール</button><button id="selImageBtn">🖼 画像を選択</button></div>
@@ -1819,7 +1865,7 @@ $('open').onclick=()=>$('imgFile').click();$('openProj').onclick=()=>$('projFile
 $('imgFile').onchange=e=>{let f=e.target.files[0];if(f)addImageFile(f,true);e.target.value=''};
 function stateData(){return{app:'造形職人 VecRas VecRas',version:4,width:W,height:H,name:docName,bgColor,guides,layers:objects.map(o=>({type:o.type,name:o.name,visible:o.visible,opacity:o.opacity,data:o.type==='raster'?o.el.toDataURL('image/png'):o.el.innerHTML,x:o.x||0,y:o.y||0,sx:o.sx||1,sy:o.sy||1,rot:o.rot||0,skx:o.skx||0,sky:o.sky||0,locked:!!o.locked,blend:o.blend||'normal',shadow:o.shadow||'',ew:o.el.width,eh:o.el.height}))}}
 $('saveProj').onclick=()=>download(new Blob([JSON.stringify(stateData())],{type:'application/json'}),fileBase()+'-project.json');
-$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=d.width;H=d.height;docName=d.name||f.name;bgColor=d.bgColor||'';guides=d.guides||[];d.layers.forEach(a=>{let o=makeLayer(a.type,a.name);o.visible=a.visible;o.opacity=a.opacity;o.x=a.x||0;o.y=a.y||0;o.sx=a.sx||1;o.sy=a.sy||1;o.rot=a.rot||0;o.skx=a.skx||0;o.sky=a.sky||0;o.locked=!!a.locked;o.blend=a.blend||'normal';o.shadow=a.shadow||'';if(a.type==='raster'){if(a.ew){o.el.width=a.ew;o.el.height=a.eh}let im=new Image();im.onload=()=>o.el.getContext('2d').drawImage(im,0,0);im.src=a.data}else o.el.innerHTML=a.data;applyRasterTransform(o)});updateView();renderLayers();fitZoom();snap();toast('プロジェクトを開きました')}catch(err){toast('プロジェクト形式を読み込めません')}e.target.value=''};
+$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!isVecrasProject(d)){toast('このJSONはVecRas用ではありません（キャンバスはそのままです）');e.target.value='';return}clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=d.width;H=d.height;docName=d.name||f.name;bgColor=d.bgColor||'';guides=d.guides||[];d.layers.forEach(a=>{let o=makeLayer(a.type,a.name);o.visible=a.visible;o.opacity=a.opacity;o.x=a.x||0;o.y=a.y||0;o.sx=a.sx||1;o.sy=a.sy||1;o.rot=a.rot||0;o.skx=a.skx||0;o.sky=a.sky||0;o.locked=!!a.locked;o.blend=a.blend||'normal';o.shadow=a.shadow||'';if(a.type==='raster'){if(a.ew){o.el.width=a.ew;o.el.height=a.eh}let im=new Image();im.onload=()=>o.el.getContext('2d').drawImage(im,0,0);im.src=a.data}else o.el.innerHTML=a.data;applyRasterTransform(o)});updateView();renderLayers();fitZoom();snap();toast('プロジェクトを開きました')}catch(err){toast('プロジェクト形式を読み込めません')}e.target.value=''};
 function download(blob,name){let a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function composite(){let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d');if(bgColor){x.fillStyle=bgColor;x.fillRect(0,0,W,H)}for(let o of objects){if(!o.visible)continue;x.globalAlpha=o.opacity;x.globalCompositeOperation=['multiply','screen','overlay','darken','lighten'].includes(o.blend)?o.blend:'source-over';if(o.type==='raster'){x.save();x.translate(o.x||0,o.y||0);x.rotate((o.rot||0)*Math.PI/180);x.transform(1,Math.tan((o.sky||0)*Math.PI/180),Math.tan((o.skx||0)*Math.PI/180),1,0,0);x.scale(o.sx||1,o.sy||1);x.drawImage(o.el,0,0);x.restore()}else{let blob=new Blob([`<svg xmlns="${svgNS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o.el.innerHTML}</svg>`],{type:'image/svg+xml'}),url=URL.createObjectURL(blob);await new Promise(resolve=>{let im=new Image();im.onload=()=>{x.drawImage(im,0,0);URL.revokeObjectURL(url);resolve()};im.onerror=resolve;im.src=url})}}x.globalAlpha=1;x.globalCompositeOperation='source-over';return c}
 $('outPng').onclick=async()=>{let c=await composite();c.toBlob(b=>download(b,fileBase()+'.png'))};$('export').onclick=()=>$('outPng').click();
@@ -1865,7 +1911,7 @@ if(edges.length<3)continue;let stride=Math.max(1,Math.floor(edges.length/Math.ma
 if(!drawn){toast('ベクター化できる領域がありませんでした。画像を開くか、ブラシで描いてから実行してください');return}snap();s.innerHTML='';tracedNodes.forEach(n=>s.append(n));renderLayers();toast(`トレース完了：${drawn}領域をベクター化（近似）`)}
 $('trace').onclick=trace;
 
-/* ===== Ver.20270101.1.47 VecRas インポート（DXFなど）とDXF出力 ===== */
+/* ===== Ver.20270101.1.48 VecRas インポート（DXFなど）とDXF出力 ===== */
 function dxfToSvgText(text){
   let lines=text.split(/\r?\n/),pairs=[];
   for(let i=0;i+1<lines.length;i+=2)pairs.push([lines[i].trim(),lines[i+1].trim()]);
@@ -1984,6 +2030,7 @@ function geoJsonToSvgText(d){
   walk(d);
   return entitiesToSvgText(ents);
 }
+function isVecrasProject(d){return !!(d&&typeof d==='object'&&isFinite(d.width)&&d.width>0&&isFinite(d.height)&&d.height>0&&Array.isArray(d.layers)&&d.layers.every(a=>a&&(a.type==='raster'||a.type==='vector')&&typeof a.data==='string'))}
 async function importAnyFile(f){
   let ext=(f.name.split('.').pop()||'').toLowerCase();
   let base=f.name.replace(/\.[^.]+$/,'');
@@ -1995,10 +2042,10 @@ async function importAnyFile(f){
       importSvgText(r.svg,base,'DXFを読み込みました（図形'+r.count+'件）');return}
     if(ext==='json'||ext==='gzs'||ext==='geojson'){
       let d=JSON.parse(await f.text());
-      if(d&&Array.isArray(d.layers)&&d.width){loadProjectData(d);snap();toast('VecRasプロジェクトを開きました');return}
+      if(d&&isVecrasProject(d)){loadProjectData(d);snap();toast('VecRasプロジェクトを開きました');return}
       if(d&&d.format==='selene-exchange'){let r=outlineJsonToSvgText(d);
         importSvgText(r.svg,base,'輪郭JSONを読み込みました（輪郭'+r.count+'件）');return}
-      if(d&&(d.format==='snowmoon-cad-exchange'||Array.isArray(d.entities))){
+      if(d&&(d.format==='snowmoon-cad-exchange'||d.format==='oekaki-cad-common'||(Array.isArray(d.entities)&&d.entities.length&&d.entities.every(e=>e&&typeof e.type==='string')))){
         let r=entitiesToSvgText(d.entities);
         importSvgText(r.svg,base,'JSONの図形を読み込みました（'+r.count+'件）');return}
       if(d&&(d.type==='FeatureCollection'||d.type==='Feature'||d.geometry||d.coordinates)){
@@ -2961,7 +3008,8 @@ function shapeAdjusted(s,p,e){let a={...s},b={...p};
 (function(){
  const KEY='gazoshokunin-pro-x-panel-hidden';
  let hidden={left:false,right:false};
- try{let v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){hidden.left=!!v.left;hidden.right=!!v.right}}catch(e){}
+ try{let v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){hidden.left=!!v.left;hidden.right=!!v.right}
+ else if(window.innerWidth<=700){hidden.left=true;hidden.right=true}}catch(e){}
  function apply(save,announce){
    document.body.classList.toggle('hide-left',hidden.left);
    document.body.classList.toggle('hide-right',hidden.right);
@@ -2976,6 +3024,7 @@ function shapeAdjusted(s,p,e){let a={...s},b={...p};
  }
  function setHidden(side,val,announce=true){
    hidden[side]=!!val;
+   if(window.innerWidth<=700&&!val)hidden[side==='left'?'right':'left']=true;
    apply(true,announce?((side==='left'?'左':'右')+'メニューを'+(hidden[side]?'隠しました（端のタブで戻せます）':'表示しました')):null);
  }
  function toggle(side){setHidden(side,!hidden[side])}
@@ -3468,17 +3517,50 @@ window.addEventListener('pointerup',()=>{if(autosavePending){clearTimeout(autosa
 window.addEventListener('beforeunload',()=>{if(autosavePending)writeAutosave()});
 function restoreAutosave(){try{let raw=localStorage.getItem('gazoshokunin-autosave');if(!raw)return false;let d=JSON.parse(raw);loadProjectData(d);$('autosaveInfo').textContent='自動保存から復元しました（4か所変更するたびに保存します）';toast('自動保存から復元しました');return true}catch(e){return false}}
 /* 専用形式 .gzs */
-function loadProjectData(d){clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=d.width;H=d.height;docName=d.name||'Untitled';bgColor=d.bgColor||'';guides=d.guides||[];
+function loadProjectData(d){if(!isVecrasProject(d)){toast('このJSONはVecRas用ではありません（キャンバスはそのままです）');return}clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=d.width;H=d.height;docName=d.name||'Untitled';bgColor=d.bgColor||'';guides=d.guides||[];
  if(d.grid){gridOn=!!d.grid.gridOn;gridSize=d.grid.gridSize||20;snapOn=d.grid.snapOn!==false;$('snapOn').checked=snapOn}
  d.layers.forEach(a=>{let o=makeLayer(a.type,a.name);o.visible=a.visible;o.opacity=a.opacity;o.x=a.x||0;o.y=a.y||0;o.sx=a.sx||1;o.sy=a.sy||1;o.rot=a.rot||0;o.skx=a.skx||0;o.sky=a.sky||0;o.locked=!!a.locked;o.blend=a.blend||'normal';o.shadow=a.shadow||'';
   if(a.type==='raster'){if(a.ew){o.el.width=a.ew;o.el.height=a.eh}let im=new Image();im.onload=()=>o.el.getContext('2d').drawImage(im,0,0);im.src=a.data}else o.el.innerHTML=a.data;applyRasterTransform(o)});
  updateView();renderLayers();fitZoom();applyGridBg();syncGridUI()}
 $('saveGzs').onclick=()=>{let d=stateData();d.format='gazoshokunin';d.ext='gzs';d.grid={gridOn,gridSize,snapOn};download(new Blob([JSON.stringify(d)],{type:'application/json'}),fileBase()+'.gzs');toast('専用形式（.gzs）で保存しました')};
 $('openGzs').onclick=()=>$('projFile').click();
-$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());loadProjectData(d);snap();toast(d.ext==='gzs'||/\.gzs$/i.test(f.name)?'専用形式を開きました':'プロジェクトを開きました')}catch(err){toast('ファイルを読み込めません')}e.target.value=''};
+$('projFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!isVecrasProject(d)){toast('このJSONはVecRas用ではありません（キャンバスはそのままです）');e.target.value='';return}loadProjectData(d);snap();toast(d.ext==='gzs'||/\.gzs$/i.test(f.name)?'専用形式を開きました':'プロジェクトを開きました')}catch(err){toast('ファイルを読み込めません')}e.target.value=''};
 window.__gazo={get changeCount(){return changeCount},restoreAutosave};
 window.__vecrasShare={addImageFile,importSvgText,composite,stateData,loadProjectData,importAnyFile,exportDxfDoc};
-setTimeout(()=>{syncGridUI();restoreAutosave()},300);
+/* ===== Ver.20270101.1.48 VecRasデモ（他画面と同じくDEMOボタン＋スマホ起動時） ===== */
+function vecrasDemo(){
+ clearSelection();objects.forEach(o=>o.el.remove());objects=[];
+ W=1200;H=800;docName='VecRas DEMO';bgColor='#bfe3ff';guides=[];
+ let bg=makeLayer('raster','背景');let c=bg.el.getContext('2d');
+ let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fd0ff');g.addColorStop(.65,'#dff4ff');g.addColorStop(1,'#fff3d6');
+ c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.fillStyle='#ffd94d';c.beginPath();c.arc(980,150,78,0,Math.PI*2);c.fill();
+ c.fillStyle='rgba(255,255,255,.92)';
+ [[240,150,90],[330,140,70],[720,110,64],[800,104,48]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r*.55,0,Math.PI*2);c.arc(x+r*.7,y+8,r*.42,0,Math.PI*2);c.arc(x-r*.7,y+10,r*.4,0,Math.PI*2);c.fill()});
+ c.fillStyle='#5b8def';c.beginPath();c.moveTo(0,800);c.lineTo(300,430);c.lineTo(560,800);c.closePath();c.fill();
+ c.fillStyle='#3d6fc4';c.beginPath();c.moveTo(380,800);c.lineTo(760,380);c.lineTo(1200,800);c.closePath();c.fill();
+ c.fillStyle='#ffffff';c.beginPath();c.moveTo(700,452);c.lineTo(760,380);c.lineTo(826,456);c.lineTo(786,438);c.lineTo(758,466);c.lineTo(730,440);c.closePath();c.fill();
+ c.fillStyle='#7ec850';c.fillRect(0,720,W,80);
+ let v=makeLayer('vector','デモ図形');
+ v.el.innerHTML='<circle data-obj="1" cx="300" cy="560" r="86" fill="#ff8fb2" stroke="#c2185b" stroke-width="6"/>'
+  +'<rect data-obj="1" x="500" y="500" width="190" height="130" rx="24" fill="#ffe082" stroke="#ef6c00" stroke-width="6"/>'
+  +'<path data-obj="1" d="M820 640 L930 470 L1040 640 Z" fill="#a5d6a7" stroke="#2e7d32" stroke-width="6" stroke-linejoin="round"/>'
+  +'<text data-obj="1" x="600" y="240" font-size="92" font-weight="700" text-anchor="middle" fill="#123a7a" stroke="#ffffff" stroke-width="3">VecRas</text>'
+  +'<text data-obj="1" x="600" y="310" font-size="40" text-anchor="middle" fill="#23415b">Vector / Raster / Tracing</text>'
+  +'<text data-obj="1" x="600" y="700" font-size="34" text-anchor="middle" fill="#123a7a">図形をタップして動かせます</text>';
+ active=objects.length-1;updateView();renderLayers();fitZoom();applyGridBg();snap();
+ toast('デモを表示しました');
+}
+window.__vecrasDemo=vecrasDemo;
+/* スマホでは全画面ボタンを一番下へ（headerを隠すためbodyへ移す） */
+(function(){let fs=$('fullscreenBtn'),home=fs.parentNode,next=fs.nextSibling;
+ function placeFs(){if(window.innerWidth<=700){if(fs.parentNode!==document.body)document.body.appendChild(fs)}
+  else if(fs.parentNode!==home)home.insertBefore(fs,next)}
+ window.addEventListener('resize',placeFs);placeFs()})();
+$('mBtnOpen').onclick=()=>$('importFile').click();
+$('mBtnDemo').onclick=()=>vecrasDemo();$('demoBtn').onclick=()=>vecrasDemo();$('navDemo').onclick=()=>vecrasDemo();
+$('mBtnClear').onclick=()=>{if(!confirm('画面内のデータをクリアしますか？'))return;clearSelection();objects.forEach(o=>o.el.remove());objects=[];W=1200;H=800;docName='Untitled';bgColor='';guides=[];makeLayer('raster','背景');makeLayer('vector','ベクター 1');updateView();renderLayers();fitZoom();snap();toast('クリアしました')};
+setTimeout(()=>{syncGridUI();if(!restoreAutosave()&&window.innerWidth<=700)vecrasDemo()},300);
 
 /* ===== 高機能ラスター→ベクター変換 ===== */
 const tpState={srcCanvas:null,srcName:'現在の画像',result:null,timer:null};
@@ -3570,4 +3652,4 @@ window.__tp={open:tpOpen,update:tpUpdate,state:tpState};
 
 wire02();wire04();makeLayer('raster','背景 / ラスター');makeLayer('vector','ベクター 1');fitZoom();snap();changeCount=0;autosavePending=false;$('autosaveInfo').textContent='自動保存：4か所変更するたびに保存します';histInfo();renderLayers();drawRulers();
 })();
-</script><script src="../share147.js?b=2027010147"></script></body></html>
+</script><script src="../share148.js?b=2027010148"></script></body></html>

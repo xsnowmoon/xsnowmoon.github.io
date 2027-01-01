@@ -2351,6 +2351,20 @@ window.CADIO = (() => {
             window.CADMapImport.importGeoJsonData(parsed, file.name, onDone);
             return;
           }
+          // ここに来るのは2DプロジェクトJSONだけ。他画面（3D／B-Rep／VecRas）の
+          // プロジェクトJSONや不明なJSONでレイヤーを置き換えないよう中身を確かめる。
+          const looks2d = parsed && typeof parsed === 'object' && (
+            /SELENE 2D/.test(String(parsed.app || '')) ||
+            (Array.isArray(parsed.layers) && Array.isArray(parsed.entities)) ||
+            (Array.isArray(parsed.sheets) && parsed.sheets.some(sh => sh && Array.isArray(sh.entities))));
+          const layersOk = !parsed.layers || (Array.isArray(parsed.layers) &&
+            parsed.layers.every(l => l && typeof l === 'object' && (l.id !== undefined || typeof l.name === 'string')));
+          const entitiesOk = !parsed.entities || (Array.isArray(parsed.entities) &&
+            parsed.entities.every(e => e && typeof e === 'object' && typeof e.type === 'string'));
+          if (!looks2d || !layersOk || !entitiesOk) {
+            onDone(file.name, 0, '※このJSONは2D用ではありません（3D／B-Rep／VecRasのプロジェクトJSONは2Dでは開けません）');
+            return;
+          }
           // 読込前の全体状態（シート構成・レイヤー・ブロックごと）を控える。
           // 置き換えで履歴スタックごと消えてしまうため、控えた全体状態は
           // 読込後の新しいアクティブシートの履歴に積み、Undoで丸ごと
