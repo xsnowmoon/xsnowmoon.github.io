@@ -1,10 +1,11 @@
 プログラム名：🎨造形職人 Snow Moon Studio [2D CAD][3D CAD][3D B-Rep CAD][VecRas(Vector/Raster/Tracing)]
-バージョン：Snow Moon Ver.20270101.1.45
+バージョン：Snow Moon Ver.20270101.1.46
 
 内容：
 2D CAD・3D CAD・3D B-Rep CAD・VecRas（Vector/Raster/Tracing）をひとつに統合しました。
 入口は index.html です。一番上のタブから各画面へ移動できます。
 マニュアルは初級・応用・VecRasの3冊（HTML/PDF）を同梱しています。
+左下の「📦 共有」（共有棚）で、2D・3D・3D B-Rep・VecRas の間で図形・立体・画像を渡し合えます。
 
 権利等：
 Snow Moon https://xsnowmoon.github.io/
@@ -13,6 +14,10 @@ Snow Moon https://xsnowmoon.github.io/
 インストール不要、ブラウザだけで動きます。フォルダー構成は変えないでください。
 
 改定履歴：
+Ver.20270101.1.46（2027-01-01）
+・ファイル共有（共有棚）を追加：左下の「📦 共有」から、今の画面を棚に置いて別の画面で取り込める
+・2D輪郭JSON／SVG／PNG、3D・B-RepのOBJ立体／プロジェクトJSON／PNG、VecRasのPNG／SVG／プロジェクトJSONに対応
+・ファイル（DXF・STL・OBJ・STEP・SVG・PNGなど）を棚に追加して渡すこともできる。棚はブラウザ内保存（1件およそ2.8MBまで）
 Ver.20270101.1.45（2027-01-01）
 ・VecRas（旧・画像職人）を造形職人へ追加統合し、4タブ構成にした
 ・プログラム名を「🎨造形職人 Snow Moon Studio [2D CAD][3D CAD][3D B-Rep CAD][VecRas(Vector/Raster/Tracing)]」にした
