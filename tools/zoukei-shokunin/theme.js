@@ -1789,7 +1789,7 @@
 
     /* 設定は設定メニューの中（設定タブ）に入れる */
 
-    /* デモボタン（設定とヘルプの間）／skpボタン（ホームの開くと保存の間） */
+    /* デモボタン（設定の左。設定・共有・ヘルプの並びを崩さない）／skpボタン（ホームの開くと保存の間） */
     function runDemo() {
       var ids = ["mBtnDemo", "mobile-btn-demo", "btn-demo-reset", "btnNx2Demo"];
       for (var i = 0; i < ids.length; i++) {
@@ -1836,16 +1836,19 @@
         if (b.textContent.trim() === "ヘルプ") { helpTab = b; tabsBar = b.parentNode; }
         if (b.textContent.trim() === "設定") settingsTab = b;
       });
+      /* 並びは …デモ・設定・共有・ヘルプ（共有は設定とヘルプの間） */
+      var shareTab = document.getElementById("zoukei-share-btn");
+      var demoAnchor = settingsTab || shareTab || helpTab;
       var existingDemo = document.getElementById("ok-demo-tab");
-      if (existingDemo && helpTab && existingDemo.nextSibling !== helpTab)
-        tabsBar.insertBefore(existingDemo, helpTab);
+      if (existingDemo && demoAnchor && existingDemo.nextSibling !== demoAnchor)
+        tabsBar.insertBefore(existingDemo, demoAnchor);
       if (helpTab && tabsBar && !existingDemo) {
         var dt = el("button", "", "デモ");
         dt.id = "ok-demo-tab";
         dt.className = helpTab.className;
         dt.title = "新規作成でデモモデルを表示";
         dt.onclick = function (e) { e.preventDefault(); e.stopPropagation(); runDemo(); };
-        tabsBar.insertBefore(dt, helpTab);
+        tabsBar.insertBefore(dt, demoAnchor || helpTab);
       }
       /* skp: 3D・B-Repのホーム、開くと保存の間 */
       if (/\/(3d|brep)\//.test(location.pathname) &&
@@ -1940,13 +1943,14 @@
             (active && active.textContent.trim() === "設定")) ? "flex" : "none";
         }
       } else if (helpTab && tabsBar && !document.getElementById("ok-settings-tab")) {
-        /* 設定タブが無いモードは、ヘルプの前に「設定」タブを追加 */
+        /* 設定タブが無いモードは、共有（無ければヘルプ）の前に「設定」タブを追加 */
         var st = el("button", "", "設定");
         st.id = "ok-settings-tab";
         st.className = helpTab.className;
         st.title = "画面・マウスボタン・キーの割り当て設定";
         st.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openSettings(st); };
-        tabsBar.insertBefore(st, helpTab);
+        /* 設定・共有・ヘルプの順にする（共有があればその左へ） */
+        tabsBar.insertBefore(st, document.getElementById("zoukei-share-btn") || helpTab);
       }
     }
     var settingsMode = false;

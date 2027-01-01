@@ -1,11 +1,11 @@
 プログラム名：🎨造形職人 Snow Moon Studio [2D CAD][3D CAD][3D B-Rep CAD][VecRas(Vector/Raster/Tracing)]
-バージョン：Snow Moon Ver.20270101.1.46
+バージョン：Snow Moon Ver.20270101.1.47
 
 内容：
 2D CAD・3D CAD・3D B-Rep CAD・VecRas（Vector/Raster/Tracing）をひとつに統合しました。
 入口は index.html です。一番上のタブから各画面へ移動できます。
 マニュアルは初級・応用・VecRasの3冊（HTML/PDF）を同梱しています。
-左下の「📦 共有」（共有棚）で、2D・3D・3D B-Rep・VecRas の間で図形・立体・画像を渡し合えます。
+一番上のメニューの「📦 共有」（共有棚。設定とヘルプの間）で、2D・3D・3D B-Rep・VecRas の間で図形・立体・画像を渡し合えます。
 
 権利等：
 Snow Moon https://xsnowmoon.github.io/
@@ -14,6 +14,9 @@ Snow Moon https://xsnowmoon.github.io/
 インストール不要、ブラウザだけで動きます。フォルダー構成は変えないでください。
 
 改定履歴：
+Ver.20270101.1.47（2027-01-01）
+・共有ボタンの位置を変更：左下から、一番上のメニューの設定とヘルプの間へ（全画面共通。入口は上のタブの並び、スマホでは上のバー）
+・VecRasのファイルメニューに「📥 インポート」を追加：DXF・SVG・EPS・画像・JSON（VecRasプロジェクト／共通JSON／輪郭JSON／GeoJSON）が読める。DXF出力も追加（ベクター図形をLWPOLYLINE・TEXTで、1px=1mm）
 Ver.20270101.1.46（2027-01-01）
 ・ファイル共有（共有棚）を追加：左下の「📦 共有」から、今の画面を棚に置いて別の画面で取り込める
 ・2D輪郭JSON／SVG／PNG、3D・B-RepのOBJ立体／プロジェクトJSON／PNG、VecRasのPNG／SVG／プロジェクトJSONに対応
