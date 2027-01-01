@@ -1,10 +1,19 @@
 峠 AE86 ドライビングシミュレータ
-Ver.20270101.1.04
+Ver.20270101.1.05
 
 ■ 内容
 AE86で峠を走るドライビングシミュレータです。
 コース・登り下り・時間帯・天候・エンジン・対戦車両などを選んで走行できます。
-単体HTMLで動作し、外部通信はしません。
+外部通信はしません。
+ファイル構成（重くなるため分割しました）:
+・AE86_touge_simulator.html … 本体（これを開いてください）
+・style.css … 見た目
+・js/engine.js … ゲーム本体のプログラム
+・js/three.min.js … 3D表示ライブラリ（three.js r149、MIT License）
+・data/ae86.js … AE86車両データ
+・data/rival-fc.js / rival-fd.js / rival-r32.js / rival-evo.js … ライバル車両データ
+  （選んだ車両のファイルだけを必要な時に読み込みます）
+フォルダ構成を変えずに、そのまま置いて開いてください。
 
 ■ 車両モデル
 AE86の車両を、変換した3Dモデルデータに入れ替えました。
@@ -12,7 +21,7 @@ AE86の車両を、変換した3Dモデルデータに入れ替えました。
 ハンドル・腕・メーター・シフト・紙コップは従来どおり動きます。
 ホイールは回転し、前輪はハンドルに合わせて切れます。
 ブレーキを踏むとブレーキディスクが赤く光ります（赤熱表示）。
-モデルは軽量化してHTML内に埋め込んでいます（約64,600三角形）。
+モデルは軽量化して data/ae86.js に入れています（約64,600三角形）。
 リトラクタブルライトは回転して開閉します（Lキー／ライトボタン、夜・夕暮れは開いて点灯）。
 ハンドルは車内・車外とも同じ1つだけ表示され、操舵に合わせて回ります。
 ブレーキランプはレンズの形と区画に合わせて光り、周りがふわっと発光します。
@@ -24,6 +33,30 @@ AE86の車両を、変換した3Dモデルデータに入れ替えました。
   http://creativecommons.org/licenses/by-nc-sa/4.0/
   ※作者名（Ddiaz Design）を明記すること、商用利用不可、
     改変版は同じライセンス（CC BY-NC-SA 4.0）で配布することが条件です。
+
+■ ライバル車両モデル
+対戦車両のうち次の4台を、変換した3Dモデルデータに入れ替えました。
+ホイールは回転し、ブレーキランプの発光・ブレーキディスクの赤熱も表示されます。
+（他の対戦車両は従来どおりの簡易モデルです）
+
+・RX-7（FC3S）:「Mazda RX-7 FC」by Lexyc16（Sketchfab）
+  https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab
+  ライセンス：Creative Commons Attribution 4.0（CC BY 4.0）
+  https://creativecommons.org/licenses/by/4.0/
+・RX-7（FD3S）:「Mazda RX-7 FD」by Lexyc16（Sketchfab）
+  https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e
+  ライセンス：Creative Commons Attribution 4.0（CC BY 4.0）
+  https://creativecommons.org/licenses/by/4.0/
+・スカイライン GT-R（R32）:「1989 Nissan Skyline GT-R R32」by Ddiaz Design（Sketchfab）
+  https://sketchfab.com/3d-models/1989-nissan-skyline-gt-r-r32-ba48a6529b8e47eeb43a6e19c227abfd
+  ライセンス：Creative Commons Attribution-NonCommercial-ShareAlike 4.0（CC BY-NC-SA 4.0）
+  http://creativecommons.org/licenses/by-nc-sa/4.0/
+・ランサー エボリューション III:「1995 Mitsubishi Lancer Evolution III GSR Edition」by Ddiaz Design（Sketchfab）
+  https://sketchfab.com/3d-models/1995-mitsubishi-lancer-evolution-iii-gsr-edition-edaa8c9958604592ba95312cba01cab2
+  ライセンス：Creative Commons Attribution-NonCommercial-ShareAlike 4.0（CC BY-NC-SA 4.0）
+  http://creativecommons.org/licenses/by-nc-sa/4.0/
+  ※CC BY-NC-SAの車両は、作者名明記・商用利用不可・改変版も同じライセンスで
+    配布することが条件です。
 
 ■ 起動時デモ（オープニング）
 起動すると、夕暮れのスタート地点で車体を360度映しながら回り、
@@ -59,6 +92,13 @@ J ジャンプ（いろは坂下りのオレンジ矢印）　Esc メニュー
 画面ボタン（コントローラー）とゲームパッドにも対応しています。
 
 ■ 変更履歴
+Ver.20270101.1.05
+・ライバル車両4台（RX-7 FC／RX-7 FD／スカイラインGT-R R32／ランサーエボリューションIII）を
+  変換した3Dモデルデータに入れ替え（作者・ライセンスは上記クレジット参照）
+・ファイル分割: HTML／CSS／JavaScript／車両データを別ファイルに分け、
+  ライバル車両データは選んだ車両だけを読み込むように変更
+・AE86微調整: メーターがメーターパネル内に収まるよう縮小・位置調整
+・AE86微調整: リトラクタブルライトを開いた時にカバーの黒い板が突き出るのを修正
 Ver.20270101.1.04
 ・魅せるデモのドリフトに慣性ドリフトを追加（フェイント→切り返し、通常ドリフトと交互）
 ・魅せるデモのバトルを、もたもたせず一気に追い越し、相手は後ろから追い上げる形に変更
