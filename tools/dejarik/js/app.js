@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VERSION='Ver.20261214.1.04';
+var VERSION='Ver.20270101.1.07';
 var LS_SETTINGS='dejarik.settings.v1';
 var LS_RECORDS='dejarik.records.v1';
 var LS_SAVE='dejarik.save.v1';
@@ -25,7 +25,8 @@ function defaultQuality(){
   if(touch)return cores>=6?'high':'medium'; // larger tablet
   return cores>=8?'ultra':'high';           // desktop
 }
-var settings=Object.assign({volume:0.7,quality:defaultQuality(),animSpeed:1,difficulty:'normal',mode:'cpu'},savedSettings);
+var settings=Object.assign({volume:0.7,quality:defaultQuality(),animSpeed:1,difficulty:'normal',mode:'cpu',monsterStyle:'new'},savedSettings);
+if(['new','classic'].indexOf(settings.monsterStyle)<0)settings.monsterStyle='new';
 if(['low','medium','high','ultra'].indexOf(settings.quality)<0)settings.quality=defaultQuality();
 var records=Object.assign({games:0,playerWins:0,cpuWins:0,p0Wins:0,p1Wins:0,history:[]},loadJSON(LS_RECORDS,{}));
 var selections={0:['savrip','ghhhk','kintan','klor'],1:['monnok','houjix','ngok','grimtaash']};
@@ -49,6 +50,7 @@ try{var idleParam=parseFloat(new URLSearchParams(location.search).get('idle'));i
 var previewCtx=null;
 try{audio=window.DejarikAudio&&DejarikAudio.createAudioManager();}catch(e){audio=null;}
 function play(name){if(audio){try{audio.setVolume(settings.volume);audio.play(name);}catch(e){}}}
+function monsterModels(){return (settings.monsterStyle==='classic'&&window.DejarikModelsClassic)?window.DejarikModelsClassic:window.DejarikModels;}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast._timer);toast._timer=setTimeout(function(){t.classList.add('hidden');},2400);}
 
 /* ---------- Three.js scene ---------- */
@@ -114,16 +116,21 @@ function initThree(){
   var under=new THREE.PointLight(0x2fbfff,0.9,14);under.position.set(0,0.6,0);scene.add(under);
 
   boardGroup=new THREE.Group();scene.add(boardGroup);
-  var profile=[[0.0,-0.46],[3.9,-0.46],[4.55,-0.40],[4.82,-0.26],[4.86,-0.10],[4.68,-0.015],[4.55,0.0],[0.0,0.0]].map(function(pt){return new THREE.Vector2(pt[0],pt[1]);});
-  var base=new THREE.Mesh(new THREE.LatheGeometry(profile,128),new THREE.MeshStandardMaterial({color:0x122a4a,metalness:0.72,roughness:0.26,emissive:0x07304d,emissiveIntensity:0.32}));
-  boardGroup.add(base);
+  var importedBoard=null;
+  try{importedBoard=window.DejarikModels&&DejarikModels.createBoard&&DejarikModels.createBoard();}catch(e){importedBoard=null;}
+  if(importedBoard){boardGroup.add(importedBoard);}
+  else{
+    var profile=[[0.0,-0.46],[3.9,-0.46],[4.55,-0.40],[4.82,-0.26],[4.86,-0.10],[4.68,-0.015],[4.55,0.0],[0.0,0.0]].map(function(pt){return new THREE.Vector2(pt[0],pt[1]);});
+    var base=new THREE.Mesh(new THREE.LatheGeometry(profile,128),new THREE.MeshStandardMaterial({color:0x122a4a,metalness:0.72,roughness:0.26,emissive:0x07304d,emissiveIntensity:0.32}));
+    boardGroup.add(base);
+  }
   [4.70,4.30].forEach(function(rr,idx){
     var trim=new THREE.Mesh(new THREE.TorusGeometry(rr,idx?0.016:0.026,10,160),new THREE.MeshBasicMaterial({color:idx?0x2fbfff:0x8feaff,transparent:true,opacity:idx?0.55:0.95,depthWrite:false,blending:THREE.AdditiveBlending}));
     trim.rotation.x=Math.PI/2;trim.position.y=idx?-0.30:-0.045;boardGroup.add(trim);
   });
   // orbit boundary guide rings + ray spokes (hologram grid)
   [1.10,2.49,3.98].forEach(function(rr){
-    var guide=new THREE.Mesh(new THREE.TorusGeometry(rr,0.014,8,160),new THREE.MeshBasicMaterial({color:0x9feaff,transparent:true,opacity:0.65,depthWrite:false,blending:THREE.AdditiveBlending}));
+    var guide=new THREE.Mesh(new THREE.TorusGeometry(rr,0.022,8,160),new THREE.MeshBasicMaterial({color:0xbdf3ff,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending}));
     guide.rotation.x=Math.PI/2;guide.position.y=0.062;boardGroup.add(guide);
   });
   for(var sp=0;sp<12;sp++){
@@ -131,14 +138,19 @@ function initThree(){
     var spokeGeo=new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(Math.sin(sa)*1.10,0.062,Math.cos(sa)*1.10),
       new THREE.Vector3(Math.sin(sa)*3.98,0.062,Math.cos(sa)*3.98)]);
-    boardGroup.add(new THREE.Line(spokeGeo,new THREE.LineBasicMaterial({color:0x6fd8ff,transparent:true,opacity:0.4})));
+    boardGroup.add(new THREE.Line(spokeGeo,new THREE.LineBasicMaterial({color:0x9feaff,transparent:true,opacity:0.85})));
   }
   var rim=new THREE.Mesh(new THREE.TorusGeometry(4.55,0.055,12,96),new THREE.MeshBasicMaterial({color:0x54dcff,transparent:true,opacity:0.9}));
   rim.rotation.x=Math.PI/2;rim.position.y=0.0;boardGroup.add(rim);
   var innerRim=new THREE.Mesh(new THREE.TorusGeometry(1.08,0.035,10,72),new THREE.MeshBasicMaterial({color:0xbdf3ff,transparent:true,opacity:0.85}));
   innerRim.rotation.x=Math.PI/2;innerRim.position.y=0.055;boardGroup.add(innerRim);
 
-  var center=new THREE.Mesh(new THREE.CircleGeometry(1.05,56),new THREE.MeshStandardMaterial({color:0x8fc6e2,transparent:true,opacity:0.50,emissive:0x6fc4ea,emissiveIntensity:0.22,side:THREE.DoubleSide,depthWrite:false}));
+  // 取り込み盤面の上面はまだらでマスが読めないため、遊技面は
+  // 落ち着いた濃紺の面で覆い、マスの市松をはっきり描く。
+  // 盤面モデルの縁・側面・赤いランプはそのまま見える。
+  var playSurface=new THREE.Mesh(new THREE.CircleGeometry(4.04,96),new THREE.MeshStandardMaterial({color:0x081c33,transparent:true,opacity:0.94,emissive:0x0a2c4d,emissiveIntensity:0.35,side:THREE.DoubleSide,depthWrite:false}));
+  playSurface.rotation.x=-Math.PI/2;playSurface.position.y=0.026;boardGroup.add(playSurface);
+  var center=new THREE.Mesh(new THREE.CircleGeometry(1.05,56),new THREE.MeshStandardMaterial({color:0x14557f,transparent:true,opacity:0.96,emissive:0x1d7fb8,emissiveIntensity:0.45,side:THREE.DoubleSide,depthWrite:false}));
   center.rotation.x=-Math.PI/2;center.position.y=0.04;center.userData.cell='C';boardGroup.add(center);boardMeshes.push(center);
   [0.72,0.44].forEach(function(rr,idx){
     var emblem=new THREE.Mesh(new THREE.TorusGeometry(rr,0.018,8,96),new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:0.8-idx*0.25,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -147,7 +159,7 @@ function initThree(){
   for(var orbit=1;orbit<=2;orbit++){
     for(var ray=0;ray<12;ray++){
       var dark=((orbit+ray)%2===0);
-      var mesh=sectorMesh(orbit===1?1.13:2.53,orbit===1?2.45:3.95,ray,dark?0x0a2a4a:0x5f97bd,dark?0.88:0.38);
+      var mesh=sectorMesh(orbit===1?1.13:2.53,orbit===1?2.45:3.95,ray,dark?0x0c3054:0x256aa0,dark?0.96:0.92);
       mesh.userData.cell=orbit+'-'+ray;boardGroup.add(mesh);boardMeshes.push(mesh);
     }
   }
@@ -187,6 +199,7 @@ function resize(){
 window.addEventListener('resize',function(){resize();resizePreview();});
 function applyQuality(){
   if(window.DejarikModels&&DejarikModels.setQuality){try{DejarikModels.setQuality(settings.quality);}catch(e){}}
+  if(window.DejarikModelsClassic&&DejarikModelsClassic.setQuality){try{DejarikModelsClassic.setQuality(settings.quality);}catch(e){}}
   if(!renderer)return;
   var dpr=window.devicePixelRatio||1;
   var ratio={low:1,medium:1.5,high:2,ultra:2.5}[settings.quality]||2;
@@ -269,7 +282,7 @@ function renderLoop(now){
   highlightGroup.children.forEach(function(h,idx){var sc=1+Math.sin(t*5+idx)*0.06;h.scale.set(sc,sc,sc);});
   Object.keys(pieceMeshes).forEach(function(uid){
     var rec=pieceMeshes[uid];if(!rec.wrapper.visible)return;
-    if(window.DejarikModels&&DejarikModels.animateCreature){try{DejarikModels.animateCreature(rec.model,t+rec.phase,{moving:!!rec.moving,prone:!!rec.prone,pose:rec.poseFn||null});}catch(e){}}
+    {var mm=monsterModels();if(mm&&mm.animateCreature){try{mm.animateCreature(rec.model,t+rec.phase,{moving:!!rec.moving,prone:!!rec.prone,pose:rec.poseFn||null});}catch(e){}}}
     if(rec.selectionRing.visible){var sc=1+Math.sin(t*6)*0.08;rec.selectionRing.scale.set(sc,sc,sc);}
   });
   checkIdle(now);updateIdle(t);
@@ -281,12 +294,12 @@ function renderLoop(now){
 function creature(id){return DejarikEngine.creatureById(id);}
 function shortName(id){return creature(id).name.split(' ')[0];}
 function setOpacity(rec,opacity){
-  if(window.DejarikModels&&DejarikModels.setCreatureOpacity){try{DejarikModels.setCreatureOpacity(rec.model,opacity);return;}catch(e){}}
+  {var mm=monsterModels();if(mm&&mm.setCreatureOpacity){try{mm.setCreatureOpacity(rec.model,opacity);return;}catch(e){}}}
   rec.model.traverse(function(o){if(o.material){o.material.transparent=true;o.material.opacity=opacity;}});
 }
 function createPieceMesh(piece){
   var wrapper=new THREE.Group();
-  var model=DejarikModels.createCreature(piece.creatureId,PLAYER_COLORS[piece.owner]);
+  var model=monsterModels().createCreature(piece.creatureId,PLAYER_COLORS[piece.owner]);
   model.scale.setScalar(0.95);
   wrapper.add(model);
   var ring=new THREE.Mesh(new THREE.TorusGeometry(0.48,0.035,10,48),new THREE.MeshBasicMaterial({color:PLAYER_COLORS[piece.owner],transparent:true,opacity:0.95,depthWrite:false}));
@@ -295,7 +308,7 @@ function createPieceMesh(piece){
   glow.rotation.x=-Math.PI/2;glow.position.y=0.055;wrapper.add(glow);
   var sel=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.045,10,56),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.98,depthWrite:false}));
   sel.rotation.x=Math.PI/2;sel.position.y=0.09;sel.visible=false;wrapper.add(sel);
-  var label=makeLabel(shortName(piece.creatureId),PLAYER_CSS[piece.owner]);wrapper.add(label);
+  var label=makeLabel(shortName(piece.creatureId),PLAYER_CSS[piece.owner]);label.position.y=((model.userData&&model.userData.height)||1.2)*0.95+0.38;wrapper.add(label);
   var hit=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.58,1.55,12),new THREE.MeshBasicMaterial({visible:false}));
   hit.position.y=0.78;hit.userData.pieceId=piece.uid;wrapper.add(hit);
   wrapper.traverse(function(o){o.userData.pieceId=piece.uid;});
@@ -1160,12 +1173,31 @@ function renderRecords(){
 function syncSettingsUI(){
   $('settingVolume').value=Math.round(settings.volume*100);$('volumeValue').textContent=Math.round(settings.volume*100)+'%';
   $('settingQuality').value=settings.quality;$('settingAnimSpeed').value=String(settings.animSpeed);
+  var sms=$('settingMonsterStyle');if(sms)sms.value=settings.monsterStyle;
+  var selMs=$('selectMonsterStyle');if(selMs)selMs.value=settings.monsterStyle;
   $('settingDifficulty').value=settings.difficulty;$('difficultySelect').value=settings.difficulty;
   $('modeCpu').classList.toggle('selected',settings.mode==='cpu');
   $('mode2p').classList.toggle('selected',settings.mode==='2p');
   var md=$('modeDemo');if(md)md.classList.toggle('selected',settings.mode==='demo');
   var bs=$('btnToSelect');if(bs)bs.textContent=settings.mode==='demo'?'🎬 デモ開始':'駒を選んで開始';
   $('btnContinue').disabled=!hasSave();
+}
+function rebuildMonsterMeshes(){
+  if(pieceGroup){clearPieces();if(state){syncAllPieces(true);
+    var title=$('titleScreen');
+    if(title&&!title.classList.contains('hidden'))state.pieces.forEach(function(p){var rec=pieceMeshes[p.uid];if(rec)setOpacity(rec,0.55);});
+  }}
+  if(previewCtx&&previewCtx.open&&previewCtx.creatureId){
+    if(previewCtx.model)previewCtx.scene.remove(previewCtx.model);
+    var model=monsterModels().createCreature(previewCtx.creatureId,PLAYER_COLORS[previewCtx.owner||0]);
+    model.scale.setScalar(1.15);previewCtx.scene.add(model);previewCtx.model=model;
+  }
+}
+function setMonsterStyle(style){
+  if(['new','classic'].indexOf(style)<0)style='new';
+  if(settings.monsterStyle===style){syncSettingsUI();return;}
+  settings.monsterStyle=style;persistSettings();rebuildMonsterMeshes();
+  toast(style==='classic'?'前のモンスターに切り替えました':'新しいモンスターに切り替えました');
 }
 function persistSettings(){saveJSON(LS_SETTINGS,settings);syncSettingsUI();applyQuality();if(audio)audio.setVolume(settings.volume);}
 
@@ -1245,7 +1277,8 @@ function initPreview(c,owner){
     el.addEventListener('wheel',function(e){e.preventDefault();previewCtx.radius=clamp(previewCtx.radius+(e.deltaY>0?0.45:-0.45),2.2,8);},{passive:false});
   }
   if(previewCtx.model)previewCtx.scene.remove(previewCtx.model);
-  var model=DejarikModels.createCreature(c.id,PLAYER_COLORS[owner]);
+  var model=monsterModels().createCreature(c.id,PLAYER_COLORS[owner]);
+  previewCtx.creatureId=c.id;previewCtx.owner=owner;
   model.scale.setScalar(1.15);
   previewCtx.scene.add(model);
   previewCtx.model=model;
@@ -1269,9 +1302,9 @@ function renderPreview(t){
   var r=previewCtx.radius,phi=previewCtx.phi,theta=previewCtx.theta;
   previewCtx.camera.position.set(r*Math.sin(phi)*Math.sin(theta),r*Math.cos(phi)+0.55,r*Math.sin(phi)*Math.cos(theta));
   previewCtx.camera.lookAt(0,0.72,0);
-  if(previewCtx.model&&window.DejarikModels&&DejarikModels.animateCreature){
-    try{DejarikModels.animateCreature(previewCtx.model,t,{moving:false,prone:false,pose:null});}catch(e){}
-  }
+  if(previewCtx.model){var mm=monsterModels();if(mm&&mm.animateCreature){
+    try{mm.animateCreature(previewCtx.model,t,{moving:false,prone:false,pose:null});}catch(e){}
+  }}
   previewCtx.ring.rotation.z=t*0.6;
   previewCtx.renderer.render(previewCtx.scene,previewCtx.camera);
 }
@@ -1418,6 +1451,21 @@ function bindUI(){
   $('btnRecordsTop').addEventListener('click',open('recordsModal'));
   $('btnRecordsTitle').addEventListener('click',open('recordsModal'));
   $('btnSettingsTop').addEventListener('click',open('settingsModal'));
+  var fsBtn=$('btnFullscreen');
+  if(fsBtn)fsBtn.addEventListener('click',function(){
+    play('click');
+    var doc=document,el=doc.documentElement;
+    var isFs=doc.fullscreenElement||doc.webkitFullscreenElement;
+    try{
+      if(isFs){(doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);}
+      else if(el.requestFullscreen){el.requestFullscreen();}
+      else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+      else toast('このブラウザは全画面に対応していません');
+    }catch(e){toast('全画面にできませんでした');}
+    setTimeout(resize,120);
+  });
+  document.addEventListener('fullscreenchange',function(){setTimeout(resize,60);});
+  document.addEventListener('webkitfullscreenchange',function(){setTimeout(resize,60);});
   $('btnSettingsTitle').addEventListener('click',open('settingsModal'));
   document.querySelectorAll('.close-modal').forEach(function(btn){btn.addEventListener('click',function(){btn.closest('.overlay').classList.add('hidden');play('click');});});
   document.querySelectorAll('.overlay').forEach(function(ov){
@@ -1470,6 +1518,8 @@ function bindUI(){
   });
   $('settingVolume').addEventListener('input',function(){settings.volume=parseInt(this.value,10)/100;persistSettings();play('click');});
   $('settingQuality').addEventListener('change',function(){settings.quality=this.value;persistSettings();toast('画質を変更しました');});
+  var smsEl=$('settingMonsterStyle');if(smsEl)smsEl.addEventListener('change',function(){setMonsterStyle(this.value);});
+  var selMsEl=$('selectMonsterStyle');if(selMsEl)selMsEl.addEventListener('change',function(){setMonsterStyle(this.value);});
   $('settingAnimSpeed').addEventListener('change',function(){settings.animSpeed=parseFloat(this.value);persistSettings();});
   $('settingDifficulty').addEventListener('change',function(){settings.difficulty=this.value;difficulty=this.value;persistSettings();});
   window.addEventListener('beforeunload',function(){if(state&&state.winner==null)saveGame(true);});

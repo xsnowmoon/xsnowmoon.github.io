@@ -3,20 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>デジャリック ホロチェス Ver.20261214.1.04</title>
+<title>デジャリック ホロチェス Ver.20270101.1.07</title>
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
 <header id="topbar">
   <div class="brand">
     <div class="brand-title">デジャリック <span>ホロチェス</span></div>
-    <div class="brand-sub">DEJARIK HOLOCHESS ・ Ver.20261214.1.04 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></div>
+    <div class="brand-sub">DEJARIK HOLOCHESS ・ Ver.20270101.1.07 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></div>
   </div>
   <nav class="top-actions">
     <button id="btnRulesTop" type="button">ルール</button>
     <button id="btnHelpTop" type="button">操作説明</button>
     <button id="btnRecordsTop" type="button">戦績</button>
     <button id="btnSettingsTop" type="button">設定</button>
+    <button id="btnFullscreen" type="button">⛶ 全画面</button>
     <a class="button-link" href="manual/manual.html" target="_blank" rel="noopener">マニュアル</a>
   </nav>
 </header>
@@ -98,7 +99,7 @@
       <a class="button-link" href="manual/manual.html" target="_blank" rel="noopener">マニュアル</a>
     </div>
     <p class="fineprint">非公式ファンメイド作品です。映画の完全再現ではなく、Print &amp; Play版ルールを基準に再構築しています。</p>
-    <p class="fineprint">Ver.20261214.1.04 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></p>
+    <p class="fineprint">Ver.20270101.1.07 ・ <a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a></p>
   </div>
 </div>
 
@@ -107,6 +108,12 @@
   <div class="dialog wide-dialog">
     <h2>クリーチャー選択</h2>
     <p>各プレイヤーは Power / Offense / Defense / Mobile の4分類から1体ずつ選びます。モンスターの名前を押すと、回転するホログラムとステータスが見られます。</p>
+    <label class="field-row">モンスター造形
+      <select id="selectMonsterStyle">
+        <option value="new">新しいモンスター（取り込み3D）</option>
+        <option value="classic">前のモンスター</option>
+      </select>
+    </label>
     <div id="selectionGrid"></div>
     <div class="dialog-buttons">
       <button id="btnDefaultSelect" type="button">標準編成</button>
@@ -144,6 +151,12 @@
         <option value="medium">中</option>
         <option value="high">高</option>
         <option value="ultra">最高</option>
+      </select>
+    </label>
+    <label class="field-row">モンスター造形
+      <select id="settingMonsterStyle">
+        <option value="new">新しいモンスター（取り込み3D）</option>
+        <option value="classic">前のモンスター</option>
       </select>
     </label>
     <label class="field-row">アニメーション速度
@@ -260,7 +273,10 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/data-board.js"></script>
+<script src="js/data-pieces.js"></script>
 <script src="js/models.js"></script>
+<script src="js/models-classic.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>
