@@ -394,6 +394,85 @@ function tailGlowSprite(x,y,z){
   sp.position.set(x,y,z);sp.scale.set(.85,.42,1);return sp;
 }
 
+/* ヘッドライト周りのふわっとした発光 */
+function headGlowSprite(x,y,z){
+  const tex=canvasTex(128,128,(c,w,h)=>{
+    const g=c.createRadialGradient(64,64,2,64,64,63);
+    g.addColorStop(0,'rgba(255,250,220,.95)');g.addColorStop(.35,'rgba(255,220,150,.45)');g.addColorStop(1,'rgba(255,200,100,0)');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+  });
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,
+    depthWrite:false,blending:THREE.AdditiveBlending}));
+  sp.position.set(x,y,z);sp.scale.set(.9,.45,1);return sp;
+}
+/* 相手車両のヘッドライト一式（固定式／リトラクタブル式）。
+   夕暮れ・夜（と雨・雪）は点灯し、RX-7はリトラクタブルが開いて点灯、
+   消灯時は閉じる。cfg: {x,y,z,retra,cover,fdCap,lensW,lensOff} */
+function buildHeadlights(body,cfg){
+  const head={pops:[],lenses:[],glows:[],spots:[],ang:0};
+  for(const sd of[1,-1]){
+    const lensMat=new THREE.MeshBasicMaterial({color:0x9aa4ac,transparent:true,opacity:cfg.lensOff||0});
+    lensMat.userData.off=cfg.lensOff||0;head.lenses.push(lensMat);
+    let glowZ=cfg.z+.08,glowY=cfg.y;
+    if(cfg.retra&&cfg.fdCap){
+      /* FD: モデル側が開いた状態のため、消灯時は車体色のカバーで覆って閉じ、
+         点灯時はカバーが後ろへ倒れてランプが起き上がる */
+      const capPivot=new THREE.Group();capPivot.position.set(sd*cfg.x,cfg.y,cfg.z);body.add(capPivot);
+      /* カバーは板組み（天板＋側板＋前板）。開くと後ろへ倒れる */
+      box(capPivot,.32,.02,.38,mat(cfg.cover),0,.155,.15,.35);
+      for(const dx of[-.15,.15])box(capPivot,.02,.15,.34,mat(cfg.cover),dx,.07,.16,.35);
+      box(capPivot,.32,.18,.02,mat(cfg.cover),0,.04,.325,.35);
+      const h=new THREE.Group();h.position.set(sd*cfg.x,cfg.y,cfg.z+.02);body.add(h);
+      box(h,.30,.16,.20,mat(0x141416),0,.08,.16);
+      box(h,.24,.11,.02,lensMat,0,.085,.265);
+      for(const dx of[-.055,.055]){const b=cyl(h,.037,.037,.012,lensMat,dx,.085,.278,20);b.rotation.x=Math.PI/2}
+      h.rotation.x=.92;
+      head.pops.push({h,capPivot});
+      glowY=cfg.y+.085;glowZ=cfg.z+.36;
+    }else if(cfg.retra){
+      const h=new THREE.Group();h.position.set(sd*cfg.x,cfg.y,cfg.z);body.add(h);
+      box(h,.30,.15,.18,mat(0x141416),0,0,.10);
+      const cover=box(h,.31,.018,.22,mat(cfg.cover),0,.085,.083,-.81);
+      box(h,.24,.11,.02,lensMat,0,.005,.195);
+      for(const dx of[-.055,.055]){const b=cyl(h,.037,.037,.012,lensMat,dx,.005,.207,20);b.rotation.x=Math.PI/2}
+      h.rotation.x=.92;
+      head.pops.push({h,cover});
+      glowY=cfg.y+.01;glowZ=cfg.z+.28;
+    }else{
+      box(body,cfg.lensW||.36,.11,.03,lensMat,sd*cfg.x,cfg.y,cfg.z);
+    }
+    const glow=headGlowSprite(sd*cfg.x,glowY,glowZ);body.add(glow);head.glows.push(glow);
+    const spot=new THREE.SpotLight(0xfff0cc,0,90,.48,.65,1);
+    spot.position.set(sd*cfg.x,glowY,cfg.z+.15);
+    spot.target.position.set(sd*cfg.x*1.9,-.5,cfg.z+26);
+    body.add(spot,spot.target);head.spots.push(spot);
+  }
+  return head;
+}
+/* 相手車両のライト点灯状態を反映（夕暮れから全車両点灯） */
+function applyRivalLights(u,dt){
+  if(!u||!u.head)return;
+  const on=opt.time!=='day'||opt.weather!=='clear';
+  const night=opt.time==='night',dusk=opt.time==='dusk';
+  u.head.ang+=clamp((on?1:0)-u.head.ang,-dt*2.2,dt*2.2);
+  const a=u.head.ang;
+  for(const o of u.head.pops){
+    o.h.rotation.x=(1-a)*.92;
+    if(o.cover)o.cover.rotation.x=-.81+a*.96;
+    if(o.capPivot)o.capPivot.rotation.x=-a*.85;
+  }
+  for(const m of u.head.lenses){m.opacity=lerp(m.userData.off,1,a);m.color.set(a>.55?0xfffbe0:0x9aa4ac)}
+  for(const sp of u.head.glows){sp.material.opacity=a*(night?.9:dusk?.65:.4);
+    const sc=.55+a*.2;sp.scale.set(sc,sc*.5,1)}
+  for(const l of u.head.spots)l.intensity=a>.55?(night?3.6:dusk?1.4:.6)*a:0;
+  const br=u.braking;
+  u.tail.color.set(br?0xffffff:on?0xc08080:0x554444);
+  const glowT=br?1:on?.55:.1;
+  u.brakeGlow=lerp(u.brakeGlow||0,glowT,1-Math.exp(-dt*(glowT>(u.brakeGlow||0)?14:5)));
+  for(const sp of u.tailGlows){sp.material.opacity=u.brakeGlow*(night?.7:dusk?.5:.3);
+    const sc=.7+u.brakeGlow*.4;sp.scale.set(sc,sc*.48,1)}
+}
+
 /* AE86 ボディ: 三面図を0.1mメッシュに重ねてなぞった座標（単位m, z=前後 h=高さ） */
 const AE_TRACE={"winF":[[0.644,0.872],[0.428,1.051],[0.204,1.217],[0.086,1.259],[-0.402,1.267],[-0.447,1.22],[-0.499,0.883]],"winR":[[-0.547,1.254],[-0.789,1.249],[-0.995,1.191],[-1.258,1.093],[-1.569,0.954],[-1.516,0.904],[-0.639,0.885]],"door":[[0.705,0.914],[0.736,0.709],[0.731,0.472],[0.692,0.287],[-0.547,0.287],[-0.586,0.419],[-0.605,0.656],[-0.573,0.788],[-0.499,0.88]]};
 /* 下半身 [z,半幅,下端,上端] */
@@ -497,18 +576,17 @@ function makeHachiroku(){
   }
   /* リトラクタブルライト: 後端を軸に回転して起き上がる（閉時はカバーがボンネットと面一） */
   const pops=[1,-1].map(s=>{
-    /* 開いた時の受け皿（黒い窪み） */
-    box(body,.30,.012,.28,mat(0x0a0a0c),s*.51,.724,1.875,.14);
     const h=new THREE.Group();h.position.set(s*.51,.735,1.74);body.add(h);
     box(h,.26,.15,.17,mat(0x141416),0,0,.095);                       /* ハウジング */
-    const cover=box(h,.29,.02,.24,mat(0x111114),0,.107,.083,-.81);               /* カバー */
+    const cover=box(h,.27,.02,.22,mat(0x111114),0,.085,.083,-.81);               /* カバー */
     const lens=box(h,.22,.105,.02,new THREE.MeshBasicMaterial({color:0x555a60}),0,.005,.185);
     for(const dx of[-.055,.055]){
       const bulb=cyl(h,.037,.037,.012,new THREE.MeshBasicMaterial({color:0xd8dde2}),dx,.005,.197,20);
       bulb.rotation.x=Math.PI/2;
     }
     h.rotation.x=.95;
-    return{h,lens,cover,base:.735};
+    const glow=headGlowSprite(s*.51,.745,2.02);body.add(glow);
+    return{h,lens,cover,glow,base:.735};
   });
   const rotor=rotorMat();
   /* ブレーキディスクの赤熱表示（モデル入れ替えで消えていた分を復活）。
@@ -592,7 +670,14 @@ function makeRivalModel(key){
     const disc=new THREE.Mesh(new THREE.RingGeometry(.07,.155,36),rotor);
     disc.rotation.y=side*Math.PI/2;disc.position.x=side*.055;o.spin.add(disc);
   }
-  car.userData={wheels:wheelGroups,tail,tailGlows,rotor,body,heat:0,brakeGlow:0,isModel:true};
+  const headCfg={
+    fc:{retra:1,x:.52,y:.69,z:1.69,cover:0xf4f4f4},
+    fd:{retra:1,fdCap:1,x:.52,y:.64,z:1.66,cover:0xf4f4f4},
+    r32:{x:.48,y:.63,z:2.08,lensW:.26},
+    evo:{x:.48,y:.69,z:1.98,lensW:.26},
+  }[key];
+  const head=buildHeadlights(body,headCfg);
+  car.userData={wheels:wheelGroups,tail,tailGlows,rotor,body,heat:0,brakeGlow:0,head,isModel:true};
   return car;
 }
 function makeRival(key){
@@ -626,11 +711,13 @@ function makeRival(key){
   for(const s of[1,-1]){
     const tl=new THREE.Mesh(new THREE.PlaneGeometry(.34,.09),tail);
     tl.position.set(s*(w*.56),.7,-L-.012);tl.rotation.y=Math.PI;tl.scale.x=-s;body.add(tl);
-    const glow=tailGlowSprite(s*(w*.56),.7,-L-.09);body.add(glow);tailGlows.push(glow);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),basic(0xfff3c8));lamp.scale.set(1.7,.6,.5);lamp.position.set(s*w*.54,nose-.16,L-.03);body.add(lamp)}
+    const glow=tailGlowSprite(s*(w*.56),.7,-L-.09);body.add(glow);tailGlows.push(glow)}
   box(body,.6,.11,.03,dark,0,.45,L+.004);
   const rotor=rotorMat(),wheels=[];for(const [x,z,f] of[[1,1,1],[-1,1,1],[1,-1,0],[-1,-1,0]]){const wh=wheel8(rotor);wh.position.set(x*(r.W/2-.12),.3,z*zw);car.add(wh);wheels.push({w:wh,f})}
-  car.userData={wheels,tail,tailGlows,rotor,body,heat:0,brakeGlow:0};return car;
+  const head=(key==='fc'||key==='fd')
+    ?buildHeadlights(body,{retra:1,x:w*.56,y:.66,z:L-.53,cover:r.col})
+    :buildHeadlights(body,{x:w*.54,y:nose-.16,z:L-.02,lensW:.30,lensOff:.85});
+  car.userData={wheels,tail,tailGlows,rotor,body,heat:0,brakeGlow:0,head};return car;
 }
 /* ブレーキディスクの赤熱 */
 const COLD=new THREE.Color(0x55585c),HOT=new THREE.Color(0xff2a00),GLOW=new THREE.Color(0xff9a20);
@@ -1205,7 +1292,7 @@ function updateRival(dt){
   }
   R.s=Math.min(T.len-20,R.s+R.v*dt);
   poseRival(dt);
-  {const u=R.m.userData,acc=(R.v-old)/dt,br=acc<-4;u.tail.color.set(br?0xffffff:0x8a5a5a);u.brakeGlow=lerp(u.brakeGlow||0,br?1:.3,1-Math.exp(-dt*(br?14:5)));u.tailGlows.forEach(sp=>{sp.material.opacity=u.brakeGlow*(opt.time==='night'?.7:opt.time==='dusk'?.45:.25);const sc=.7+u.brakeGlow*.4;sp.scale.set(sc,sc*.48,1)});u.heat=clamp(u.heat+dt*(br&&R.v>8?1.5:-.3),0,1);setRotor(u.rotor,u.heat);u.body.rotation.x=lerp(u.body.rotation.x,clamp(-acc*.003,-.018,.025),1-Math.exp(-dt*5))}
+  {const u=R.m.userData,acc=(R.v-old)/dt,br=acc<-4;u.braking=br;u.heat=clamp(u.heat+dt*(br&&R.v>8?1.5:-.3),0,1);setRotor(u.rotor,u.heat);u.body.rotation.x=lerp(u.body.rotation.x,clamp(-acc*.003,-.018,.025),1-Math.exp(-dt*5))}
   R.m.userData.wheels.forEach(w=>w.w.userData.spin.rotation.x+=R.v*dt/.3);
   /* 接触 */
   if(P.jump)return;
@@ -1227,10 +1314,10 @@ function updateCar(dt){
   body.rotation.set(P.pitch,0,P.roll);
   const spd=Math.hypot(P.vl,P.vt);
   U.wheels.forEach(w=>{w.w.userData.spin.rotation.x+=P.vl*dt/.3;if(w.f)w.w.rotation.y=clamp(P.steer+(P.drift?Math.atan2(P.vt,Math.max(5,P.vl))*.6:0),-.6,.6)});
-  popAng+=clamp((lightsOn?1:0)-popAng,-dt*2.2,dt*2.2);
-  U.pops.forEach(o=>{o.h.rotation.x=(1-popAng)*.95;o.cover.rotation.x=-.81+popAng*.62;o.lens.material.color.set(popAng>.9?0xfffbe0:0x8a8f96)});
   const night=opt.time==='night';
-  spots.forEach(l=>l.intensity=popAng>.55?(night?4.2:.4)*popAng:0);
+  popAng+=clamp((lightsOn?1:0)-popAng,-dt*2.2,dt*2.2);
+  U.pops.forEach(o=>{o.h.rotation.x=(1-popAng)*.95;o.cover.rotation.x=-.81+popAng*.96;o.lens.material.color.set(popAng>.9?0xfffbe0:0x8a8f96);o.glow.material.opacity=popAng*(night?.9:opt.time==='dusk'?.65:.4)});
+  spots.forEach(l=>l.intensity=popAng>.55?(night?4.2:opt.time==='dusk'?1.2:.5)*popAng:0);
   cabinLight.intensity=inCockpit&&night?.45:0;
   U.tail.color.set(P.brake?0xffffff:lightsOn?0xa87a7a:0x554444);
   {const glowT=P.brake&&state!=='menu'?1:lightsOn?.35:0;
@@ -1381,6 +1468,7 @@ function frame(now){
 }
 function render(dt){
   updateCar(dt);updateCamera(dt);car.updateMatrixWorld(true);
+  if(rival)applyRivalLights(rival.m.userData,dt);
   const sk=!P.jump&&(P.skid>.3||opt.weather==='snow'&&Math.abs(P.vl)>1)&&state!=='menu';skidMark('l',car,.74,sk);skidMark('r',car,-.74,sk);
   if(rival){rival.m.updateMatrixWorld(true);const rs=Math.abs(rival.yaw)>.18;skidMark('rl',rival.m,.74,rs);skidMark('rr',rival.m,-.74,rs)}
   updateFlame(dt);updateStarter(dt);
@@ -1471,7 +1559,7 @@ function startJump(z){
   let dh=wrapA(q.h-P.h);if(Math.sign(dh)!==z.sign&&Math.abs(dh)>2)dh+=z.sign*Math.PI*2;
   P.jump={t:0,dur:1.6,A,B,C,h0:P.h,dh,s0:P.s,s1:land,i:q.i,over,v:clamp(Math.hypot(P.vl,P.vt),14,30)};
   if(demo)demoJumpCount++;
-  message((over?'車を飛び越えろ！':'ショートカットジャンプ！')+(demo?`（デモ ${demoJumpCount}/3）`:''),1.4);
+  message(over?'車を飛び越えろ！':'ショートカットジャンプ！',1.4);
 }
 function jumpUpdate(dt){
   const J=P.jump;J.t+=dt;const u=Math.min(1,J.t/J.dur),v=1-u;
@@ -1689,7 +1777,7 @@ function toMenu(){state='menu';demo=true;starter.visible=false;showMenuRank();$(
 /* 起動時: 短い魅せるデモを全面表示してからトップメニューへ（タップ／キーでスキップ） */
 function startStartupDemo(){
   opt.demoMode='show';$('demoMode').value='show';
-  opt.time='dusk';$('time').value='dusk';
+  opt.time='day';$('time').value='day';
   load(true);state='startup';startupT=12;startupElapsed=0;view=1;P.v=0;P.vl=0;P.vt=0;
   if(rival)rival.m.visible=false;
   {const q=trackPos(T,40,0);P.x=q.x;P.z=q.z;P.y=q.y;P.h=q.h;P.e=0;P.idx=q.i}
@@ -1701,6 +1789,8 @@ function endStartupDemo(){
   if(state!=='startup')return;
   document.body.classList.remove('startup-demo');
   $('app').classList.toggle('nopad',$('padsel').value==='off');
+  /* デモは昼間、トップメニューは夕暮れ選択に戻す */
+  opt.time='dusk';$('time').value='dusk';load(true);state='menu';
   toMenu();resize();
 }
 addEventListener('pointerdown',()=>{if(state==='startup')endStartupDemo()});
