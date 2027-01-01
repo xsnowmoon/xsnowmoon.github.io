@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>造形職人 3D B-Rep ライセンス表示</title><link rel="icon" type="image/webp" href="../snow-moon-logo.webp">
+<style>
+body{background:#101830;color:#dfe8ff;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;margin:0;padding:24px;line-height:1.8}
+h1{font-size:20px} h2{font-size:16px;color:#ffd98a;margin-top:28px}
+a{color:#a8c4ff} .box{background:#141f42;border:1px solid #2b3a63;border-radius:10px;padding:14px 18px;max-width:860px}
+button{background:#182240;color:#cfdcff;border:1px solid #33477a;border-radius:8px;padding:6px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>造形職人 3D B-Rep ライセンス表示</h1>
+<p><a href="https://xsnowmoon.github.io/">Snow Moon</a> Ver.20270101.1.45</p>
+<button id="fs">⛶ 全画面</button>
+<div class="box">
+<h2>同梱ライブラリ</h2>
+<ul>
+<li>形状カーネル: Open CASCADE Technology（OCCT）を WebAssembly 化した replicad-opencascadejs 1.2.1
+  （GNU Lesser General Public License v2.1）— 原文: <a href="licenses/LGPL-2.1.txt">licenses/LGPL-2.1.txt</a></li>
+<li>replicad 1.2.2（MIT License）— 原文: <a href="licenses/replicad-MIT.txt">licenses/replicad-MIT.txt</a></li>
+<li>Three.js 0.188（MIT License）— 原文: <a href="licenses/three-MIT.txt">licenses/three-MIT.txt</a></li>
+</ul>
+<h2>LGPL ライブラリの置き換えについて</h2>
+<p>形状カーネル（js/wasm-data-1.js〜wasm-data-3.js に収録された WebAssembly データ）は、LGPL-2.1 の条件に基づき、
+互換性のあるビルドに置き換えることができます。置き換える場合は、同じ API を持つ
+replicad-opencascadejs の単一スレッド版 WebAssembly を base64 化し、
+js/wasm-data-1.js〜wasm-data-3.js の window.__WASM_B64__ の中身を差し替えてください。
+カーネルのソースコードは、配布元パッケージ replicad-opencascadejs および
+Open CASCADE Technology の公式配布で入手できます。</p>
+<p>本ソフトのその他の部分は上記ライブラリとは独立した著作物です。</p>
+</div>
+<script>
+document.getElementById("fs").onclick=function(){
+  if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}
+  else{var el=document.documentElement;var r=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(r){r.call(el);}else{alert("このブラウザは全画面に対応していません");}}
+};
+</script>
+</body>
+</html>

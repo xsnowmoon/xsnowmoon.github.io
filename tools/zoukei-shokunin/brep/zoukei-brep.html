@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎨造形職人　3D B-Rep CAD</title>
+<link rel="icon" type="image/webp" href="../snow-moon-logo.webp">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; }
+  body { display:flex; flex-direction:column; height:100vh; width:100vw;
+    background:#0c1226; color:#dfe8ff;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
+  /* ---------- ヘッダー（現行3Dと同じ見た目） ---------- */
+  #okHeader { background:#101830; color:#e8eeff; flex:none; }
+  .ok-titlebar { display:flex; align-items:center; gap:10px; padding:6px 12px; }
+  .ok-logo { font-weight:bold; font-size:16px; letter-spacing:.04em; white-space:nowrap; }
+  .ok-logo .ok-dim { color:#8498c4; text-decoration:none; cursor:pointer; }
+  .ok-logo .ok-dim:hover { text-decoration:underline; }
+  .ok-logo .ok-on { color:#4da3ff; }
+  .ok-proj { font-size:11px; color:#8498c4; font-family:monospace; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  .ok-qat { display:flex; gap:4px; margin-left:8px; }
+  .ok-qat button { width:30px; height:30px; border-radius:8px; border:1px solid #33477a;
+    background:#182240; color:#cfdcff; cursor:pointer; font-size:14px; }
+  .ok-qat button:hover { background:#1d2c56; }
+  .ok-credit { margin-left:auto; font-size:12px; color:rgba(200,214,255,.8); white-space:nowrap; }
+  .ok-credit a { color:rgba(200,214,255,.95); text-decoration:none; font-weight:700; }
+  .ok-credit a:hover { text-decoration:underline; }
+  .ok-tabs { display:flex; gap:2px; padding:0 10px; background:#101830;
+    border-bottom:1px solid #2b3a63; overflow-x:auto; align-items:center; }
+  .ok-tabs button.ok-tab { border:none; background:transparent; color:#b9c8ee;
+    padding:9px 14px; font-size:14px; cursor:pointer; white-space:nowrap;
+    border-bottom:3px solid transparent; font:inherit; }
+  .ok-tabs button.ok-tab.on { color:#fff; border-bottom-color:#4da3ff; background:#16224a; }
+  #okFold { margin-left:auto; border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:8px; padding:4px 12px; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .ok-ribbon { display:flex; padding:6px 10px 4px; background:#141f42;
+    border-bottom:1px solid #2b3a63; overflow-x:auto; min-height:78px; flex:none; }
+  .ok-ribbon.ok-hidden { display:none; }
+  .ok-grp { display:flex; flex-direction:column; padding:0 8px;
+    border-right:1px solid #2b3a63; flex:none; }
+  .ok-grp:last-child { border-right:none; }
+  .ok-items { display:flex; gap:2px; align-items:flex-start; flex:1; }
+  .ok-gname { text-align:center; font-size:10.5px; color:#8498c4; padding-top:3px; white-space:nowrap; }
+  .ok-item { display:flex; flex-direction:column; align-items:center; gap:2px;
+    min-width:58px; padding:5px 4px; border-radius:10px; border:1px solid transparent;
+    background:transparent; color:#dfe8ff; cursor:pointer; font:inherit; text-decoration:none; }
+  .ok-item:hover { background:#1d2c56; }
+  .ok-item.on { background:#1d2c56; border-color:#4da3ff; }
+  .ok-item .ok-ic { font-size:19px; line-height:1.15; }
+  .ok-item .ok-lb { font-size:11px; white-space:nowrap; color:#dfe8ff; }
+  /* ---------- 本体 ---------- */
+  #main { flex:1; display:flex; min-height:0; }
+  #viewport { flex:1; position:relative; background:#0c0e13; overflow:hidden; min-width:0; }
+  #viewport canvas { display:block; touch-action:none; }
+  #right-panel { width:300px; flex:none; background:#101830; border-left:1px solid #2b3a63;
+    display:flex; flex-direction:column; overflow-y:auto; }
+  .ok-panel-title { padding:8px 12px; font-size:12.5px; font-weight:700; color:#bcd0ff;
+    background:#16224a; border-bottom:1px solid #2b3a63; display:flex; align-items:center; gap:6px; }
+  .ok-panel-title button { margin-left:auto; border:1px solid #33477a; background:#182240;
+    color:#cfdcff; border-radius:6px; padding:2px 8px; font-size:11px; cursor:pointer; }
+  #statusbar { flex:none; display:flex; gap:14px; align-items:center; padding:4px 12px;
+    background:#101830; border-top:1px solid #2b3a63; font-size:11.5px; color:#b9c8ee;
+    white-space:nowrap; overflow:hidden; }
+  #statusbar .err { color:#ff9a9a; }
+  /* 右パネル内 */
+  .body-card { border-bottom:1px solid #2b3a63; padding:6px 8px; }
+  .body-card.sel { background:#16224a; }
+  .body-head { display:flex; align-items:center; gap:5px; cursor:pointer; font-size:13px; }
+  .body-head .nm { font-weight:700; color:#e8eeff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .body-head .grp { font-size:10.5px; color:#8498c4; }
+  .body-tools { display:flex; gap:4px; align-items:center; margin:5px 0 2px 18px; flex-wrap:wrap;
+    font-size:11px; color:#b9c8ee; }
+  .body-tools button, .feat-row button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:6px; padding:1px 7px; font-size:11px; cursor:pointer; }
+  .body-tools button:hover, .feat-row button:hover { background:#1d2c56; }
+  .body-tools input[type=color] { width:26px; height:20px; border:none; background:none; padding:0; cursor:pointer; }
+  .body-tools input[type=range] { width:64px; }
+  .body-info { margin:2px 0 2px 18px; font-size:10.5px; color:#8498c4; line-height:1.5; }
+  .body-info .err { color:#ff9a9a; }
+  .feat-list { margin:4px 0 2px 14px; border-left:1px solid #2b3a63; padding-left:8px; }
+  .feat-row { display:flex; align-items:center; gap:4px; padding:2px 4px; border-radius:6px;
+    font-size:12px; cursor:pointer; color:#dfe8ff; }
+  .feat-row:hover { background:#1d2c56; }
+  .feat-row.sel { background:#1d2c56; outline:1px solid #4da3ff; }
+  .feat-row.suppressed { opacity:.45; text-decoration:line-through; }
+  .feat-row .fn { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .feat-row .ft { font-size:10px; color:#8498c4; }
+  .empty-note { padding:14px 12px; font-size:12px; color:#8498c4; line-height:1.7; }
+  /* 選択モード帯 */
+  #pickbar { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:50;
+    display:none; align-items:center; gap:10px; background:rgba(16,24,48,.95);
+    border:1px solid #4da3ff; border-radius:10px; padding:7px 14px; font-size:13px; color:#e8eeff;
+    box-shadow:0 4px 18px rgba(0,0,0,.5); max-width:92%; }
+  #pickbar button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:7px; padding:4px 14px; cursor:pointer; font-size:12.5px; }
+  #pickbar button.primary { background:#1d4e89; border-color:#4da3ff; color:#fff; }
+  #warnbar { display:none; background:#4a2c10; color:#ffd9a8; font-size:12px;
+    padding:5px 12px; border-bottom:1px solid #2b3a63; }
+  /* 処理中 */
+  #busy { position:fixed; inset:0; z-index:900; display:none; align-items:center; justify-content:center;
+    background:rgba(6,10,24,.45); }
+  #busy .box { background:#141f42; border:1px solid #2b3a63; border-radius:14px;
+    padding:22px 30px; text-align:center; color:#e8eeff; font-size:14px; }
+  #busy .spin { width:34px; height:34px; margin:0 auto 12px; border-radius:50%;
+    border:4px solid #2b3a63; border-top-color:#4da3ff; animation:spin 0.9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #busy button { margin-top:14px; border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:8px; padding:6px 20px; cursor:pointer; font-size:13px; }
+  /* ダイアログ */
+  #modal-root { position:fixed; inset:0; z-index:800; display:none; align-items:center;
+    justify-content:center; background:rgba(6,10,24,.55); }
+  .modal { background:#141f42; border:1px solid #2b3a63; border-radius:14px; color:#dfe8ff;
+    max-width:94vw; max-height:92vh; display:flex; flex-direction:column;
+    box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  .modal-head { padding:12px 18px; font-size:15px; font-weight:700; color:#e8eeff;
+    border-bottom:1px solid #2b3a63; display:flex; align-items:center; }
+  .modal-head .x { margin-left:auto; border:none; background:none; color:#b9c8ee;
+    font-size:17px; cursor:pointer; }
+  .modal-body { padding:14px 18px; overflow-y:auto; font-size:13px; line-height:1.6; }
+  .modal-foot { padding:12px 18px; border-top:1px solid #2b3a63; display:flex;
+    gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+  .modal-foot button, .btn { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:8px; padding:6px 18px; cursor:pointer; font-size:13px; font:inherit; }
+  .modal-foot button:hover, .btn:hover { background:#1d2c56; }
+  .modal-foot button.primary, .btn.primary { background:#1d4e89; border-color:#4da3ff; color:#fff; }
+  .fld { display:flex; align-items:center; gap:8px; margin:7px 0; }
+  .fld label { width:150px; flex:none; color:#b9c8ee; font-size:12.5px; }
+  .fld input[type=number], .fld input[type=text], .fld select, .fld textarea {
+    flex:1; min-width:0; background:#0e1734; color:#e8eeff; border:1px solid #33477a;
+    border-radius:7px; padding:6px 9px; font-size:13px; font:inherit; }
+  .fld textarea { min-height:70px; font-family:monospace; font-size:12px; }
+  .fld .unit { color:#8498c4; font-size:11.5px; }
+  table.tbl { border-collapse:collapse; font-size:12px; width:100%; }
+  table.tbl th, table.tbl td { border:1px solid #2b3a63; padding:4px 8px; text-align:left; }
+  table.tbl th { background:#16224a; color:#bcd0ff; }
+  /* スケッチ */
+  .sk-wrap { display:flex; gap:12px; }
+  .sk-tools { display:flex; flex-direction:column; gap:4px; width:132px; flex:none; max-height:76vh; overflow-y:auto; }
+  .sk-tools button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:8px; padding:6px 8px; cursor:pointer; font-size:12.5px; text-align:left; font:inherit; }
+  .sk-tools button.on { background:#1d4e89; border-color:#4da3ff; color:#fff; }
+   .sk-side { width:220px; flex:none; font-size:12px; color:#b9c8ee; overflow-y:auto; max-height:70vh; }
+  .sk-side h4 { margin:10px 0 5px; color:#bcd0ff; font-size:12.5px; }
+  .sk-side .fld label { width:74px; }
+  .sk-side button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:6px; padding:3px 9px; cursor:pointer; font-size:11.5px; margin:2px 2px 2px 0; font:inherit; }
+  .sk-side button:hover { background:#1d2c56; }
+  .cons-row { display:flex; gap:5px; align-items:center; padding:2px 0; }
+  .cons-row span { flex:1; }
+  #sketch-canvas { background:#0a1024; border:1px solid #2b3a63; border-radius:10px; cursor:crosshair; }
+  /* トースト */
+  #toast { position:fixed; bottom:38px; left:50%; transform:translateX(-50%); z-index:950;
+    background:rgba(16,24,48,.96); border:1px solid #4da3ff; color:#e8eeff; border-radius:10px;
+    padding:9px 18px; font-size:13px; display:none; max-width:90vw; text-align:center;
+    box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  .work-grid { display:flex; flex-wrap:wrap; gap:12px; }
+  .work-card { width:170px; border:1px solid #2b3a63; border-radius:10px; padding:8px; background:#101830; }
+  .work-card img { width:100%; height:100px; object-fit:cover; border-radius:6px; background:#0c0e13; }
+  .work-card .wn { font-size:12.5px; font-weight:700; margin:6px 0 2px; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+  .work-card .wd { font-size:10.5px; color:#8498c4; }
+  .work-card button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:6px; padding:3px 12px; cursor:pointer; font-size:11.5px; margin:6px 4px 0 0; }
+
+  /* コマンドライン・操作ヒント・右クリックメニュー・表示パネル */
+  #cmdbar { flex:none; display:flex; gap:8px; align-items:center; padding:5px 12px;
+    background:#0e1734; border-top:1px solid #2b3a63; font-size:12.5px; }
+  #cmdbar .cmd-label { color:#4da3ff; font-family:monospace; font-weight:700; white-space:nowrap; }
+  #cmd-input { flex:1; min-width:0; background:#0c1226; color:#e8eeff; border:1px solid #33477a;
+    border-radius:7px; padding:6px 10px; font-size:13px; font-family:monospace; }
+  #cmdbar button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:7px; padding:5px 12px; cursor:pointer; font-size:12px; white-space:nowrap; }
+  #cmdbar button:hover { background:#1d2c56; }
+  #op-hint { position:absolute; left:10px; bottom:10px; z-index:40; max-width:min(680px,92%);
+    background:rgba(16,24,48,.88); border:1px solid #2b3a63; border-radius:9px;
+    padding:6px 11px; font-size:11.5px; color:#b9c8ee; line-height:1.55; pointer-events:none; }
+  #rubber-band { position:absolute; z-index:45; display:none; pointer-events:none;
+    border:1.5px solid #4da3ff; background:rgba(77,163,255,.16); }
+  #rubber-band.crossing { border-color:#5fc98a; background:rgba(95,201,138,.16); }
+  .ctx-menu { position:fixed; z-index:960; min-width:230px; max-height:86vh; overflow-y:auto;
+    background:#141f42; border:1px solid #33477a; border-radius:11px; padding:5px;
+    box-shadow:0 10px 34px rgba(0,0,0,.6); font-size:13px; }
+  .ctx-menu .ctx-head { padding:6px 10px; color:#8498c4; font-size:11.5px;
+    border-bottom:1px solid #2b3a63; margin-bottom:4px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  .ctx-menu button { display:flex; width:100%; gap:8px; align-items:center; text-align:left;
+    border:none; background:transparent; color:#dfe8ff; border-radius:7px;
+    padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .ctx-menu button:hover:not(:disabled) { background:#1d2c56; }
+  .ctx-menu button:disabled { opacity:.38; cursor:default; }
+  .ctx-menu button .ctx-key { margin-left:auto; color:#8498c4; font-size:11px; }
+  .ctx-menu .ctx-sep { border-top:1px solid #2b3a63; margin:4px 2px; }
+  #view-panel { position:absolute; top:10px; left:10px; z-index:50; display:none;
+    background:rgba(16,24,48,.95); border:1px solid #33477a; border-radius:11px;
+    padding:10px 13px; font-size:12.5px; color:#dfe8ff; min-width:250px;
+    box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  #view-panel h4 { margin:0 0 8px; font-size:13px; color:#bcd0ff; }
+  #view-panel .vp-row { display:flex; gap:7px; align-items:center; margin:6px 0; }
+  #view-panel select { background:#0e1734; color:#e8eeff; border:1px solid #33477a;
+    border-radius:6px; padding:4px 7px; font:inherit; }
+  #view-panel input[type=range] { flex:1; }
+  #view-panel button { border:1px solid #33477a; background:#182240; color:#cfdcff;
+    border-radius:7px; padding:4px 12px; cursor:pointer; font-size:12px; }
+  .quad-label { position:absolute; z-index:35; display:none; pointer-events:none;
+    background:rgba(16,24,48,.85); border:1px solid #2b3a63; border-radius:7px;
+    padding:3px 10px; font-size:11.5px; color:#bcd0ff; }
+  @media (max-width:820px) {
+    #right-panel { width:220px; }
+    .ok-proj { display:none; }
+  }
+  @media (max-width:600px) {
+    .ok-titlebar { gap:6px; padding:6px 8px; }
+    .ok-logo { font-size:13px; }
+    .ok-qat { display:none; }
+    .ok-credit { font-size:10px; }
+    #right-panel { width:150px; font-size:11px; }
+    #op-hint { display:none; }
+    #cmdbar { padding:5px 6px; gap:5px; }
+    #cmd-history { display:none; }
+    .ok-logo .ok-dim { display:none; }
+    #vc135-wrap { transform:scale(.55); transform-origin:top right; }
+  }
+</style>
+<style>.studioTabs{display:inline-flex;gap:4px;flex-wrap:wrap;vertical-align:middle}.studioTabs a{color:#c4d1e0;text-decoration:none;border:1px solid #2c3c50;background:#111925;border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600}.studioTabs a.active{background:#164d72;color:#eaf6ff;border-color:#258bc5}.studioTabs small{font-size:10px;opacity:.8}@media(max-width:900px){.studioTabs small{display:none}}</style></head>
+<body>
+<header id="okHeader">
+  <div class="ok-titlebar">
+    <div class="ok-logo">🎨造形職人 <span>Snow Moon Studio</span> <span class="studioTabs" role="navigation" aria-label="造形職人 Snow Moon Studio"><a href="../2d/zoukei-2d.html">2D CAD</a><a href="../3d/zoukei-3d.html">3D CAD</a><a class="active" aria-current="page" href="../brep/zoukei-brep.html">3D B-Rep CAD</a><a href="../vecras/index.html">VecRas<small>(Vector/Raster/Tracing)</small></a></span></div>
+    <span class="ok-proj" id="proj-name">無題</span>
+    <div class="ok-qat">
+      <button id="qat-new" title="新規">📄</button>
+      <button id="qat-open" title="開く">📂</button>
+      <button id="qat-save" title="保存">💾</button>
+      <button id="qat-undo" title="元に戻す (Ctrl+Z)">↩</button>
+      <button id="qat-redo" title="やり直し (Ctrl+Y)">↪</button>
+    </div>
+    <div class="ok-credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener" title="Snow Moon ホームページ">Snow Moon Ver.20270101.1.45</a></div>
+  </div>
+  <div class="ok-tabs" id="tabs"></div>
+  <div class="ok-ribbon" id="ribbon"></div>
+</header>
+<div id="warnbar"></div>
+<div id="main">
+  <div id="viewport">
+    <div id="op-hint"></div>
+    <div id="rubber-band"></div>
+    <div id="view-panel"></div>
+    <div class="quad-label" id="quad-label-tl">上面</div>
+    <div class="quad-label" id="quad-label-tr">透視</div>
+    <div class="quad-label" id="quad-label-bl">正面</div>
+    <div class="quad-label" id="quad-label-br">側面</div>
+    <div id="pickbar"><span id="pickbar-text"></span>
+      <button id="pickbar-done" class="primary">完了</button>
+      <button id="pickbar-cancel">キャンセル</button>
+    </div>
+  </div>
+  <aside id="right-panel">
+    <div class="ok-panel-title">ボディと履歴
+      <button id="panel-add-body" title="空のボディを追加">＋ボディ</button>
+    </div>
+    <div id="body-list"></div>
+    <div class="ok-panel-title">構築平面</div>
+    <div id="plane-list"></div>
+    <div class="ok-panel-title">スケッチ</div>
+    <div id="sketch-list"></div>
+  </aside>
+</div>
+<div id="cmdbar"><span class="cmd-label">CMD&gt;</span>
+  <input id="cmd-input" type="text" autocomplete="off" spellcheck="false"
+    placeholder="コマンド入力（例: box 60 40 30 ／ 移動 10,0,0 ／ rot z 45 ／ help）" />
+  <button id="cmd-run" title="コマンドを実行">実行</button>
+  <button id="cmd-history" title="コマンドの履歴と一覧">履歴・一覧</button>
+</div>
+<div id="statusbar"><span id="status-main">起動中…</span><span id="status-sel"></span><span id="status-err" class="err"></span></div>
+<div id="busy"><div class="box"><div class="spin"></div><div id="busy-text">計算中…</div>
+  <button id="busy-cancel">キャンセル</button></div></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<input type="file" id="file-input" style="display:none" />
+<script src="js/wasm-data-1.js?b=2026123040"></script>
+<script src="js/wasm-data-2.js?b=2026123040"></script>
+<script src="js/wasm-data-3.js?b=2026123040"></script>
+<script src="js/kernel-bundle.js?b=2026123040"></script>
+<script src="js/app.js?b=2027010145"></script>
+<script src="js/direct133.js?b=2027010145"></script>
+<script src="../viewcube145.js?b=2026123040"></script>
+<script src="../theme.js?b=2027010145"></script>
+<script src="../mobile-import145.js?b=2027010145"></script>
+</body>
+</html>
