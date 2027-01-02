@@ -3180,10 +3180,16 @@ function buildGlider(){const g=new T.Group();
   setSeg(legLU,mixPt('hipL'),mixPt('kneeL'));setSeg(legLL,mixPt('kneeL'),mixPt('ankL'));
   gloveR.position.set(...mixPt('haR'));gloveL.position.set(...mixPt('haL'));
   const aR=mixPt('ankR'),aL=mixPt('ankL');
-  shoeR.position.set(aR[0],aR[1]-.03,aR[2]+.05);
-  shoeR.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
-  shoeL.position.set(aL[0],aL[1]-.03,aL[2]+.05);
-  shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
+  /* 靴の向き：機首は -z。立ち姿勢ではつま先が前（-z）へ長く出るよう
+     中心を足首より前へ置く（前 .175／後 .075）。伏せ姿勢では
+     脚が後方へ伸び、つま先も後方（+z）を向くので中心を後ろへ戻す。
+     姿勢の重みで滑らかにつなぐ（前後逆バグの修正） */
+  const standW=poseW[1]+poseW[2]+poseW[3];
+  const shoeDz=lerp(.05,-.05,standW);
+  shoeR.position.set(aR[0],aR[1]-.03,aR[2]+shoeDz);
+  shoeR.rotation.x=lerp(.18,0,standW);
+  shoeL.position.set(aL[0],aL[1]-.03,aL[2]+shoeDz);
+  shoeL.rotation.x=lerp(.18,0,standW);
   /* 笛の筒は左手で握る。片手を上げる姿勢の時だけ見える */
   const haL=mixPt('haL');
   whistle.position.set(haL[0]-.02,haL[1]+.06,haL[2]-.02);
@@ -3236,6 +3242,10 @@ function buildGlider(){const g=new T.Group();
   update,
   poseState:()=>({w:poseW.map(w=>+w.toFixed(3)),
    label:poseW[3]>.5?'片手を上げる':poseW[2]>.5?'離着陸・地上':poseW[1]>.5?'地表近く':'飛行'}),
+  shoeState:()=>{const aR=mixPt('ankR'),aL=mixPt('ankL');
+   return{dzR:+(shoeR.position.z-aR[2]).toFixed(3),dzL:+(shoeL.position.z-aL[2]).toFixed(3),
+    toeFwd:+(.125-(shoeR.position.z-aR[2])).toFixed(3),
+    heelBack:+(.125+(shoeR.position.z-aR[2])).toFixed(3)}},
   whistleState:()=>({visible:whistle.visible,scale:+whistle.scale.x.toFixed(3),
    pos:whistle.position.toArray().map(v=>+v.toFixed(3))}),
   glowState:()=>({i:+glowI.toFixed(3),discOpacity:+glowMat.opacity.toFixed(3),
