@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.21 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.22 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -213,7 +213,7 @@ let enemyBuilderFn=null;
 function registerAircraftBuilder(i,fn){AC_BUILDERS[i]=fn}
 function registerEnemyBuilder(fn){enemyBuilderFn=fn}
 function loadScriptFile(src){return new Promise((resolve,reject)=>{
- const s=document.createElement('script');s.src=src+'?v=20270102-121';s.onload=()=>resolve();
+ const s=document.createElement('script');s.src=src+'?v=20270102-122';s.onload=()=>resolve();
  s.onerror=()=>reject(new Error(src));document.head.appendChild(s)})}
 function loadAircraftFile(i){
  if(AC_BUILDERS[i])return Promise.resolve();
