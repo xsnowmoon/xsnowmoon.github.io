@@ -3019,6 +3019,12 @@ function buildGlider(){const g=new T.Group();
  _mg.setIndex(new T.BufferAttribute(_idx,1));_mg.computeVertexNormals();
  const mehve=add(g,_mg,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.05,side:T.DoubleSide}));
  mehve.scale.setScalar(.85);mehve.position.y=.19;
+ /* 翼上面の左右2か所（銃収納部の後ろの膨らみ）は、軽量化した
+    機体データの薄い面に穴が開いて斑に見えるため、滑らかな
+    白い覆い（平たい楕円体）を重ねて塞ぐ */
+ for(const sd of[-1,1]){
+  const cover=add(g,new T.SphereGeometry(1,24,16),wht,sd*.38,.02,.55);
+  cover.scale.set(.30,.095,.68);cover.rotation.x=.16}
  /* 前方モーターのファン（回転表示用） */
  const pr=propUnit(g,{y:-.12,z:-1.08,r:.17,blades:9,spinner:0x20262c,bladeM:0x11161c});
  pr.disc.material.color.set(0x10151c);

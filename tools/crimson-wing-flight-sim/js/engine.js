@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.20 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.21 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -213,7 +213,7 @@ let enemyBuilderFn=null;
 function registerAircraftBuilder(i,fn){AC_BUILDERS[i]=fn}
 function registerEnemyBuilder(fn){enemyBuilderFn=fn}
 function loadScriptFile(src){return new Promise((resolve,reject)=>{
- const s=document.createElement('script');s.src=src+'?v=20270102-120';s.onload=()=>resolve();
+ const s=document.createElement('script');s.src=src+'?v=20270102-121';s.onload=()=>resolve();
  s.onerror=()=>reject(new Error(src));document.head.appendChild(s)})}
 function loadAircraftFile(i){
  if(AC_BUILDERS[i])return Promise.resolve();
@@ -471,7 +471,7 @@ function buildGiantBug(eyeColor){
    '#include <begin_vertex>',`#include <begin_vertex>
    float bugSeg=clamp((transformed.z+14.0)/4.7,0.0,8.0);
    float bugExt=sin(uCyc);
-   transformed.z=-14.0+(transformed.z+14.0)*(1.0+0.17*bugExt)+sin(uCyc-bugSeg*0.65)*0.8;
+   transformed.z=-14.0+(transformed.z+14.0)*(1.0+0.10*bugExt)+sin(uCyc-bugSeg*0.65)*0.35;
    transformed.y*=1.0-0.11*bugExt;
    float bugF=bugSeg/8.0;
    transformed.x+=uBend*bugF*bugF*7.5;`);
@@ -490,21 +490,32 @@ function buildGiantBug(eyeColor){
 function bugGround(b){
  const g=b.group,sc=b.sc||1;
  const fx=Math.sin(b.hd),fz=-Math.cos(b.hd),rx=-fz,rz=fx;
- let mx=-1e9,front=0,back=0,left=0,right=0,nf=0,nb=0,nl=0,nr=0;
+ let front=0,back=0,left=0,right=0,nf=0,nb=0,nl=0,nr=0;
+ const pts=[];
  for(const dz of[-23,-17,-10,-3,3,10,17,23])for(const dx of[-8,0,8]){
   const x=g.position.x+(fx*dz+rx*dx)*sc,z=g.position.z+(fz*dz+rz*dx)*sc;
-  const h=hFn(x,z);if(h>mx)mx=h;
+  const h=hFn(x,z);pts.push([dz,dx,h]);
   if(dz>=14){front+=h;nf++}if(dz<=-14){back+=h;nb++}
   if(dx>0){right+=h;nr++}if(dx<0){left+=h;nl++}}
- return{y:mx-0.45*sc,
-  pitch:clamp(Math.atan2(front/nf-back/nb,34*sc),-.34,.34),
-  roll:clamp(Math.atan2(right/nr-left/nl,16*sc),-.30,.30)}}
-function placeBugOnGround(b,snap){
+ const pitch=clamp(Math.atan2(front/nf-back/nb,34*sc),-.34,.34);
+ const roll=clamp(Math.atan2(right/nr-left/nl,16*sc),-.30,.30);
+ /* 一番高い地面に合わせると、砂丘の頂点1点で体全体が持ち上がって
+    宙に浮いて見える。斜面に合わせた姿勢のまま、体の下の大部分が
+    接地する高さ（必要高さの72%点）を選び、脚先が砂に少し沈む
+    くらいまで下げる（浮かず、埋まりもしない） */
+ const req=pts.map(([dz,dx,h])=>h-(dz*Math.sin(pitch)+dx*Math.sin(roll))*sc)
+  .sort((a,b2)=>a-b2);
+ return{y:req[Math.floor(req.length*.72)]-0.55*sc,pitch,roll}}
+function placeBugOnGround(b,snap,dt){
  const gr=bugGround(b),g=b.group;
  if(snap||b.gy===undefined){b.gy=gr.y;b.gPitch=gr.pitch;b.gRoll=gr.roll}
- else{const k=.30;b.gy+=(gr.y-b.gy)*k;
+ else{const k=dt?1-Math.exp(-dt*7):.45;b.gy+=(gr.y-b.gy)*k;
   b.gPitch+=(gr.pitch-b.gPitch)*k;b.gRoll+=(gr.roll-b.gRoll)*k}
- g.position.y=b.gy+Math.sin(wt*1.6+b.phase)*.18*b.sc;
+ /* 上下の揺れで地面より上へ浮かないよう、下向きだけに揺らす */
+ g.position.y=b.gy+(Math.sin(wt*1.6+b.phase)-1)*.09*b.sc;
+ /* 回転順はヨー→ピッチ→ロール。既定のXYZだと斜面の傾きが
+    世界軸まわりになり、向きによって片側だけ持ち上がって浮く */
+ g.rotation.order='YXZ';
  g.rotation.set(b.gPitch,-b.hd,b.gRoll+Math.sin(wt*1.6+b.phase)*.008)}
 function buildDesertBugs(){
  desertBugs=[];bugGroup=null;
@@ -543,12 +554,16 @@ function updDesertBugs(dt){
   if(b.uniforms)b.uniforms.uEye.value.setRGB(lerp(.0,.55,et),lerp(.18,.02,et),lerp(.55,.04,et));
   /* 進み方：胴体が伸びたり縮んだりして前進する（尺取り式）。
      節ごとに位相をずらした波が頭から尾へ伝わり、伸びる時に進む */
-  b.cyc+=dt*lerp(.9,3.4,et*et)*clamp(.55+(b.speedMul||1)*.32,.85,1.7);
+  const cycRate=lerp(.9,3.4,et*et)*clamp(.55+(b.speedMul||1)*.32,.85,1.7);
+  b.cyc+=dt*cycRate;
   const ext=Math.sin(b.cyc);
   for(const p of b.parts){p.o.position.z=-14+(p.z0+14)*(1+.17*ext)+Math.sin(b.cyc-p.i*.65)*.8;
    p.o.position.y=p.y0*(1-.11*ext)}
   for(const sg of b.segs)sg.o.scale.z=3.6*(1+.16*Math.cos(b.cyc-sg.i*.65));
-  const spd=b.speed*lerp(.5,12,et*et)*(.7+.95*Math.max(0,Math.cos(b.cyc)))*(b.speedMul||1);
+  /* 後退しない：伸縮で頭が後ろへ戻る速さより、中心の前進を
+     常に速くする（縮む局面で体がバックして見えるのを防ぐ） */
+  const spd=Math.max(b.speed*lerp(.5,12,et*et)*(.7+.95*Math.max(0,Math.cos(b.cyc)))*(b.speedMul||1),
+   b.sc*cycRate*1.15+.2);
   b.spdNow=spd;
   const hd0=b.hd;
   const hdTgt=b.headingTarget!==null&&b.headingTarget!==undefined?b.headingTarget:
@@ -558,7 +573,7 @@ function updDesertBugs(dt){
    const turnRate=clamp(.45+spd*.015,.45,.9);b.hd+=clamp(dh,-dt*turnRate,dt*turnRate)}
   else b.hd+=Math.sin(wt*.05+b.phase)*.06*dt;
   const g=b.group;
-  g.scale.set(b.sc,b.sc*(1+.025*Math.cos(b.cyc)),b.sc*(1+.075*Math.sin(b.cyc)));
+  g.scale.set(b.sc,b.sc*(1+.025*Math.cos(b.cyc)),b.sc);
   g.position.x+=Math.sin(b.hd)*spd*dt;
   g.position.z+=-Math.cos(b.hd)*spd*dt;
   /* 滑走路とオアシスには入らないよう、近づいたら向きを変える */
@@ -566,7 +581,7 @@ function updDesertBugs(dt){
   if(Math.abs(g.position.x-RW.x)<190&&Math.abs(g.position.z-RW.z)<640)b.hd+=avoid;
   if(Math.hypot(g.position.x,g.position.z-750)<430)b.hd+=avoid;
   if(Math.hypot(g.position.x,g.position.z)>3300)b.hd+=avoid*1.2;
-  placeBugOnGround(b,false);
+  placeBugOnGround(b,false,dt);
   /* 体を曲げて進行方向を変える：向きが変わる量に応じて
      頭から尾へ弧を描くように胴体が曲がる */
   const turn=dt>0?(b.hd-hd0)/dt:0;
@@ -600,7 +615,7 @@ function bugHitPoint(b,wp){
  const ext=Math.sin(b.cyc||0);
  lp.y/=Math.max(.5,1-.11*ext);
  const seg0=clamp((lp.z+14)/4.7,0,8);
- lp.z=-14+(lp.z-Math.sin((b.cyc||0)-seg0*.65)*.8+14)/(1+.17*ext);
+ lp.z=-14+(lp.z-Math.sin((b.cyc||0)-seg0*.65)*.35+14)/(1+.10*ext);
  const seg=clamp((lp.z+14)/4.7,0,8),bf=seg/8;
  lp.x-=(b.bend||0)*bf*bf*7.5;
  if(lp.z<-24.6||lp.z>24.6||lp.y<-.6)return false;
