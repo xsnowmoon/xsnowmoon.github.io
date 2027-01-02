@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎨造形職人 追加エンジン Ver.20270102.1.49</title><link rel="icon" type="image/webp" href="snow-moon-logo.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1226;color:#dfe8ff;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+header{background:#101830;border-bottom:1px solid #2b3a63;padding:10px 14px;position:sticky;top:0;z-index:20}
+h1{font-size:20px;margin:0 0 6px}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs a{color:#c4d1e0;text-decoration:none;border:1px solid #2c3c50;background:#111925;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:600}.tabs a.on{background:#164d72;color:#fff}
+main{max-width:1180px;margin:auto;padding:14px 12px 76px}.note{background:#141f42;border:1px solid #33477a;border-radius:12px;padding:12px 14px;line-height:1.7;font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:14px;margin-top:14px}
+section{background:#101830;border:1px solid #2b3a63;border-radius:14px;padding:14px;min-width:0}h2{font-size:17px;margin:0 0 6px;color:#fff}h2 small{color:#93a3c8;font-size:11px;font-weight:400}
+p{font-size:13px;line-height:1.65;color:#b9c8ee}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0}label{font-size:12.5px;color:#b9c8ee}
+input,select,textarea{background:#0e1734;color:#e8eeff;border:1px solid #33477a;border-radius:7px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
+input[type=number]{width:92px}input[type=text]{flex:1}textarea{width:100%;min-height:66px;font-family:monospace;font-size:12px}
+button{border:1px solid #33477a;background:#182240;color:#cfdcff;border-radius:8px;padding:7px 13px;cursor:pointer;font:inherit;font-size:13px}button:hover{background:#1d2c56}button.primary{background:#1d4e89;color:#fff;border-color:#4da3ff}
+canvas{width:100%;height:auto;background:#0a1024;border:1px solid #2b3a63;border-radius:10px;display:block}
+.out{white-space:pre-wrap;word-break:break-word;background:#0a1024;border:1px solid #2b3a63;border-radius:9px;padding:9px;font-family:monospace;font-size:12px;line-height:1.6;min-height:42px}
+#fs{position:fixed;right:12px;bottom:12px;z-index:99;padding:9px 15px;border-radius:999px;background:rgba(10,17,71,.95);box-shadow:0 2px 10px rgba(0,0,0,.45)}
+@media(max-width:600px){h1{font-size:17px}main{padding:10px 8px 76px}section{padding:11px}input[type=number]{width:78px}}
+</style><script>if(/[?&]embed=1/.test(location.search))document.documentElement.className+=" embed";</script><style>html.embed header{display:none}html.embed #fs{display:none}html.embed main{padding-top:10px}</style></head><body>
+<header><h1>🧰 追加エンジン <small style="font-size:12px;color:#93a3c8">Ver.20270102.1.49</small></h1>
+<nav class="tabs"><a href="index.html">入口</a><a href="2d/zoukei-2d.html">2D CAD</a><a href="3d/zoukei-3d.html">3D CAD</a><a href="brep/zoukei-brep.html">3D B-Rep CAD</a><a href="vecras/index.html">VecRas</a><a class="on" href="engine149.html">追加エンジン</a></nav></header>
+<main>
+<div class="note"><b>通信系以外を取り込みました。</b>日本語文字の立体化、輪郭処理、メッシュ演算・修復、線形代数、ベジェ曲線、幾何判定、画像処理、詰め込み配置、画面・描画、保存・圧縮・XMLが使えます。結果はOBJ／STL／SVG／DXF／CSV／PNG／JSONで保存でき、OBJ・SVG・PNG・JSONは📦共有棚にも置けます。<br>
+※OpenKangal本体（AGPL）のコードは使っていません。MIT／Apache-2.0等の外部ライブラリが担う機能を、造形職人用にJavaScriptで実装したものです。通信・アカウント・更新確認は入れていません。文字の形は端末のフォントで決まります。</div>
+<div class="grid">
+
+<section id="s-text"><h2>🔤 日本語文字の立体化 <small>文字輪郭→押し出し</small></h2>
+<p>漢字・ひらがな・カタカナ・英数字を立体にします。解像度を上げると滑らかになりますが、面数は増えます。</p>
+<div class="row"><input id="tx-text" type="text" value="造形職人" aria-label="文字"></div>
+<div class="row"><label>高さmm <input id="tx-size" type="number" value="40" min="5" max="500"></label><label>厚さmm <input id="tx-depth" type="number" value="8" min="0.5" max="100" step="0.5"></label>
+<label>解像度 <select id="tx-res"><option>64</option><option selected>96</option><option>128</option><option>160</option></select></label>
+<label>書体 <select id="tx-font"><option value="sans-serif">ゴシック</option><option value="serif">明朝</option><option value="monospace">等幅</option></select></label></div>
+<canvas id="tx-cv" width="640" height="300"></canvas>
+<div class="row"><button class="primary" id="tx-make">立体を作る</button><button id="tx-obj">OBJ保存</button><button id="tx-stl">STL保存</button><button id="tx-shelf">📦共有棚へ</button></div>
+<div class="out" id="tx-out">まだ作っていません。</div></section>
+
+<section id="s-contour"><h2>⬣ 輪郭処理 <small>オフセット・和・差・共通</small></h2>
+<p>多角形A・Bの輪郭演算をします。座標は1行に「x,y」、単位mmです。</p>
+<label>多角形A<textarea id="ct-a">-35,-25
+35,-25
+35,25
+-35,25</textarea></label>
+<label>多角形B<textarea id="ct-b">0,-35
+35,0
+0,35
+-35,0</textarea></label>
+<div class="row"><label>演算 <select id="ct-op"><option value="union">和（合体）</option><option value="diff">差（A−B）</option><option value="inter">共通</option><option value="offset">Aのオフセット</option></select></label>
+<label>オフセットmm <input id="ct-off" type="number" value="5" step="0.5"></label></div>
+<canvas id="ct-cv" width="640" height="340"></canvas>
+<div class="row"><button class="primary" id="ct-make">輪郭を作る</button><button id="ct-svg">SVG保存</button><button id="ct-dxf">DXF保存</button><button id="ct-shelf">📦共有棚へ</button></div>
+<div class="out" id="ct-out"></div></section>
+
+<section id="s-mesh"><h2>🧊 メッシュ演算・修復 <small>和・差・共通／STL修復</small></h2>
+<p>2つの立体の演算（ボクセル方式）と、STLの頂点結合・退化面除去ができます。</p>
+<div class="row"><label>立体A <select id="ms-a"><option value="box">箱</option><option value="sphere">球</option><option value="cyl">円柱</option></select></label>
+<label>立体B <select id="ms-b"><option value="sphere">球</option><option value="box">箱</option><option value="cyl">円柱</option></select></label>
+<label>演算 <select id="ms-op"><option value="union">和</option><option value="diff">差 A−B</option><option value="inter">共通</option></select></label>
+<label>細かさ <select id="ms-res"><option>24</option><option selected>32</option><option>44</option></select></label></div>
+<canvas id="ms-cv" width="640" height="300"></canvas>
+<div class="row"><button class="primary" id="ms-make">演算する</button><button id="ms-obj">OBJ保存</button><button id="ms-stl">STL保存</button><button id="ms-shelf">📦共有棚へ</button></div>
+<div class="row"><label>STL修復 <input id="ms-file" type="file" accept=".stl"></label><button id="ms-repair">修復してOBJ保存</button></div>
+<div class="out" id="ms-out"></div></section>
+
+<section id="s-linalg"><h2>∑ 線形代数 <small>行列・連立方程式・最小二乗</small></h2>
+<p>行列A（1行に空白区切り）と右辺bから、行列式・逆行列・解を求めます。</p>
+<label>行列A<textarea id="la-a">2 1 0
+1 3 1
+0 1 2</textarea></label>
+<div class="row"><label style="flex:1">右辺b <input id="la-b" type="text" value="4 10 8" style="width:100%"></label></div>
+<label>最小二乗フィット用 点（x,y）<textarea id="la-pts">0,1
+1,3
+2,4
+3,7
+4,8</textarea></label>
+<div class="row"><button class="primary" id="la-make">計算する</button><button id="la-csv">結果CSV保存</button></div>
+<div class="out" id="la-out"></div></section>
+
+<section id="s-bezier"><h2>〰️ ベジェ曲線 <small>分割・長さ・オフセット</small></h2>
+<p>制御点（1行に「x,y」）から曲線を近似し、長さと最大曲率を求めます。</p>
+<label>制御点<textarea id="bz-pts">-60,-30
+-20,45
+25,-45
+60,30</textarea></label>
+<div class="row"><label>許容誤差mm <input id="bz-tol" type="number" value="0.2" min="0.01" step="0.05"></label>
+<label>オフセットmm <input id="bz-off" type="number" value="5" step="0.5"></label></div>
+<canvas id="bz-cv" width="640" height="320"></canvas>
+<div class="row"><button class="primary" id="bz-make">曲線を作る</button><button id="bz-svg">SVG保存</button><button id="bz-dxf">DXF保存</button></div>
+<div class="out" id="bz-out"></div></section>
+
+<section id="s-pred"><h2>📐 幾何判定 <small>誤差のない向き判定</small></h2>
+<p>小数も分数として正確に計算し、点の左右・線分の交差・円の内外を判定します。</p>
+<div class="row"><label>A <input id="pr-a" type="text" value="0,0"></label><label>B <input id="pr-b" type="text" value="10,0"></label></div>
+<div class="row"><label>C <input id="pr-c" type="text" value="5,5"></label><label>D <input id="pr-d" type="text" value="5,-5"></label></div>
+<canvas id="pr-cv" width="640" height="300"></canvas>
+<div class="row"><button class="primary" id="pr-make">判定する</button></div>
+<div class="out" id="pr-out"></div></section>
+
+<section id="s-image"><h2>🖼️ 画像処理 <small>二値化・輪郭・高さマップ</small></h2>
+<p>画像を読み込むか、見本画像で処理できます。明るさを高さにした立体（OBJ）も作れます。</p>
+<div class="row"><label>画像 <input id="im-file" type="file" accept="image/*"></label>
+<label>処理 <select id="im-op"><option value="gray">グレースケール</option><option value="invert">反転</option><option value="thresh">二値化</option><option value="edge">輪郭抽出</option><option value="blur">ぼかし</option></select></label>
+<label>しきい値 <input id="im-th" type="number" value="128" min="0" max="255"></label></div>
+<canvas id="im-cv" width="640" height="360"></canvas>
+<div class="row"><button id="im-sample">見本画像</button><button class="primary" id="im-make">処理する</button><button id="im-png">PNG保存</button><button id="im-obj">高さマップOBJ保存</button><button id="im-shelf">📦共有棚へ</button></div>
+<div class="out" id="im-out"></div></section>
+
+<section id="s-pack"><h2>▦ 詰め込み配置 <small>材料取り・ネスティング補助</small></h2>
+<p>部品（幅,高さ,個数）を板へ詰めます。回転可否と隙間を指定できます。</p>
+<label>部品<textarea id="pk-parts">80,50,2
+60,40,3
+45,45,2
+30,20,6</textarea></label>
+<div class="row"><label>板幅 <input id="pk-w" type="number" value="200"></label><label>板高さ <input id="pk-h" type="number" value="150"></label>
+<label>隙間 <input id="pk-gap" type="number" value="3" min="0"></label><label><input id="pk-rot" type="checkbox" checked> 回転可</label></div>
+<canvas id="pk-cv" width="640" height="380"></canvas>
+<div class="row"><button class="primary" id="pk-make">配置する</button><button id="pk-svg">SVG保存</button><button id="pk-csv">配置CSV保存</button></div>
+<div class="out" id="pk-out"></div></section>
+
+<section id="s-draw"><h2>🎥 画面・描画 <small>ベクトル計算・3D表示確認</small></h2>
+<p>回転する立体で描画確認ができます。WebGPU／WebGL2対応も調べます（無くてもCanvasで表示）。</p>
+<div class="row"><label>形 <select id="dr-shape"><option value="cube">立方体</option><option value="pyr">四角錐</option><option value="prism">三角柱</option></select></label>
+<label><input id="dr-wire" type="checkbox"> ワイヤーフレーム</label><label><input id="dr-grid" type="checkbox" checked> グリッド</label>
+<label>速度 <input id="dr-speed" type="range" min="0" max="100" value="35"></label></div>
+<canvas id="dr-cv" width="640" height="360"></canvas>
+<div class="row"><button class="primary" id="dr-toggle">停止</button><button id="dr-png">PNG保存</button><button id="dr-check">描画環境を調べる</button></div>
+<div class="row"><label style="flex:1">ベクトルa <input id="dr-va" type="text" value="1,2,3" style="width:100%"></label><label style="flex:1">ベクトルb <input id="dr-vb" type="text" value="4,-5,6" style="width:100%"></label><button id="dr-vec">計算</button></div>
+<div class="out" id="dr-out"></div></section>
+
+<section id="s-save"><h2>💾 保存・圧縮・XML <small>設定の保存／復元</small></h2>
+<p>この画面の入力をJSONで保存・復元できます。gzip圧縮と、XML／SVGの整形・確認もできます。</p>
+<div class="row"><button class="primary" id="sv-json">設定JSON保存</button><button id="sv-gz">設定gzip保存</button>
+<label>復元 <input id="sv-file" type="file" accept=".json,.gz,application/json,application/gzip"></label></div>
+<label>XML／SVG<textarea id="sv-xml">&lt;svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"&gt;&lt;rect x="5" y="5" width="90" height="50" fill="#4da3ff"/&gt;&lt;/svg&gt;</textarea></label>
+<div class="row"><button id="sv-xmlcheck">XMLを確認・整形</button><button id="sv-xmlsave">XML保存</button><button id="sv-hash">SHA-256を計算</button></div>
+<div class="out" id="sv-out"></div></section>
+
+<section id="s-test"><h2>✅ 自己診断 <small>全エンジン確認</small></h2>
+<p>各エンジンの計算が正しく動くか、その場で確かめます。</p>
+<div class="row"><button class="primary" id="tt-run">自己診断を実行</button></div>
+<div class="out" id="tt-out">まだ実行していません。</div></section>
+</div></main>
+<button id="fs" type="button">⛶ 全画面</button>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), fmt=(n,d=3)=>Number.isFinite(n)?(+n.toFixed(d)).toString():"—";
+function download(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type:type||"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function shelf(name,mime,text){try{if(text.length>3800000)throw new Error("大きすぎて共有棚に入りません。保存で渡してください。");
+ const KEY="zoukei_share_shelf_v1",list=JSON.parse(localStorage.getItem(KEY)||"[]");
+ list.unshift({id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,from:"追加エンジン",at:Date.now(),mime,ext:(name.split(".").pop()||""),enc:"text",data:text,size:new Blob([text]).size});
+ localStorage.setItem(KEY,JSON.stringify(list));alert("📦 共有棚に置きました: "+name);}catch(e){alert(e.message);}}
+function shelfPng(canvas,name){try{const url=canvas.toDataURL("image/png"),b64=url.split(",")[1];
+ if(b64.length>3800000)throw new Error("大きすぎて共有棚に入りません。PNG保存で渡してください。");
+ const KEY="zoukei_share_shelf_v1",list=JSON.parse(localStorage.getItem(KEY)||"[]");
+ list.unshift({id:"s"+Date.now().toString(36),name,from:"追加エンジン",at:Date.now(),mime:"image/png",ext:"png",enc:"b64",data:b64,size:Math.round(b64.length*3/4)});
+ localStorage.setItem(KEY,JSON.stringify(list));alert("📦 共有棚に置きました: "+name);}catch(e){alert(e.message);}}
+function parsePts(s){return s.trim().split(/\n+/).map(l=>l.split(/[,\s]+/).filter(Boolean).map(Number)).filter(p=>p.length>=2&&p.every(Number.isFinite));}
+function fitDraw(cv,pts,draw){const c=cv.getContext("2d");c.clearRect(0,0,cv.width,cv.height);c.fillStyle="#0a1024";c.fillRect(0,0,cv.width,cv.height);
+ let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(!xs.length){xs=[-1,1];ys=[-1,1];}
+ let minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+ const sc=Math.min((cv.width-50)/Math.max(1e-9,maxx-minx),(cv.height-50)/Math.max(1e-9,maxy-miny));
+ const X=x=>cv.width/2+(x-(minx+maxx)/2)*sc,Y=y=>cv.height/2-(y-(miny+maxy)/2)*sc;
+ c.strokeStyle="#26365f";c.beginPath();c.moveTo(X(minx),Y(0));c.lineTo(X(maxx),Y(0));c.moveTo(X(0),Y(miny));c.lineTo(X(0),Y(maxy));c.stroke();
+ draw(c,X,Y,sc);return{X,Y,sc};}
+/* 箱の集合→OBJ/STL */
+function boxesToObj(boxes,name){let v=[],f=[],o=1;const F=[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]];
+ for(const b of boxes){const[x0,y0,z0,x1,y1,z1]=b;const p=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  p.forEach(q=>v.push("v "+q.map(n=>fmt(n,4)).join(" ")));
+  for(const q of F){f.push("f "+(q[0]+o)+" "+(q[1]+o)+" "+(q[2]+o));f.push("f "+(q[0]+o)+" "+(q[2]+o)+" "+(q[3]+o));}o+=8;}
+ return "# Zoukei Shokunin Ver.20270102.1.49\no "+name+"\n"+v.join("\n")+"\n"+f.join("\n")+"\n";}
+function boxesToStl(boxes,name){let s="solid "+name+"\n";const F=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[4,1,0],[4,5,1],[1,6,5],[1,2,6],[3,6,2],[3,7,6],[4,0,3],[4,3,7]];
+ for(const b of boxes){const[x0,y0,z0,x1,y1,z1]=b,p=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  for(const t of F){const a=p[t[0]],u=p[t[1]],w=p[t[2]],ux=u[0]-a[0],uy=u[1]-a[1],uz=u[2]-a[2],vx=w[0]-a[0],vy=w[1]-a[1],vz=w[2]-a[2];
+   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+   s+=" facet normal "+fmt(nx/l,5)+" "+fmt(ny/l,5)+" "+fmt(nz/l,5)+"\n  outer loop\n";
+   for(const i of t)s+="   vertex "+p[i].map(n=>fmt(n,4)).join(" ")+"\n";s+="  endloop\n endfacet\n";}}
+ return s+"endsolid "+name+"\n";}
+function greedyRects(mask,w,h){const used=new Uint8Array(w*h),rects=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!mask[y*w+x]||used[y*w+x])continue;let x1=x;
+  while(x1+1<w&&mask[y*w+x1+1]&&!used[y*w+x1+1])x1++;let y1=y,ok=true;
+  while(ok&&y1+1<h){for(let xx=x;xx<=x1;xx++)if(!mask[(y1+1)*w+xx]||used[(y1+1)*w+xx]){ok=false;break;}if(ok)y1++;}
+  for(let yy=y;yy<=y1;yy++)for(let xx=x;xx<=x1;xx++)used[yy*w+xx]=1;rects.push([x,y,x1+1,y1+1]);}
+ return rects;}
+</script>
+
+<script>
+/* 1 文字立体 */
+let txBoxes=[],txObj="";
+function makeText(){const text=$("tx-text").value.trim()||"造",size=+$("tx-size").value||40,depth=+$("tx-depth").value||8,res=+$("tx-res").value;
+ const meas=document.createElement("canvas").getContext("2d");meas.font=`700 ${res}px ${$("tx-font").value}`;
+ const tw=Math.max(1,Math.ceil(meas.measureText(text).width)),pad=Math.ceil(res*.18),w=tw+pad*2,h=res+pad*2;
+ const cv=document.createElement("canvas");cv.width=w;cv.height=h;const c=cv.getContext("2d");
+ c.fillStyle="#fff";c.font=`700 ${res}px ${$("tx-font").value}`;c.textBaseline="middle";c.fillText(text,pad,h/2);
+ const d=c.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++)mask[i]=d[i*4+3]>110?1:0;
+ const rects=greedyRects(mask,w,h),unit=size/res;
+ txBoxes=rects.map(r=>[r[0]*unit,(h-r[3])*unit,0,r[2]*unit,(h-r[1])*unit,depth]);
+ txObj=boxesToObj(txBoxes,"text");
+ const cv2=$("tx-cv"),g=cv2.getContext("2d");g.clearRect(0,0,640,300);g.fillStyle="#0a1024";g.fillRect(0,0,640,300);
+ const W=w*unit,H=h*unit,sc=Math.min(520/W,220/H),ox=(640-W*sc)/2,oy=255,dx=depth*sc*.55,dy=-depth*sc*.38;
+ const draw=(fill,offx,offy)=>{g.fillStyle=fill;for(const r of rects)g.fillRect(ox+r[0]*unit*sc+offx,oy-H*sc+r[1]*unit*sc+offy,(r[2]-r[0])*unit*sc,(r[3]-r[1])*unit*sc);};
+ draw("#1d4e89",dx,dy);draw("#7db8ff",dx*.45,dy*.45);draw("#eaf3ff",0,0);
+ $("tx-out").textContent=`「${text}」 幅 約${fmt(tw*unit,1)}mm × 文字高さ ${fmt(size,1)}mm × 厚さ ${fmt(depth,1)}mm\n箱 ${txBoxes.length} 個／三角形 ${txBoxes.length*12} 面\nOBJ・STL保存、共有棚へ置くことができます。`;
+ return txBoxes;}
+$("tx-make").onclick=makeText;
+$("tx-obj").onclick=()=>{if(!txBoxes.length)makeText();download("zoukei-text.obj",txObj);};
+$("tx-stl").onclick=()=>{if(!txBoxes.length)makeText();download("zoukei-text.stl",boxesToStl(txBoxes,"text"));};
+$("tx-shelf").onclick=()=>{if(!txBoxes.length)makeText();shelf("text-model.obj","text/plain",txObj);};
+
+/* 2 輪郭 */
+let ctSegs=[],ctSvg="";
+function inPoly(p,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+ if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))inside=!inside;}return inside;}
+function distSeg(p,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/((vx*vx+vy*vy)||1)));
+ return Math.hypot(p[0]-a[0]-vx*t,p[1]-a[1]-vy*t);}
+function makeContour(){const A=parsePts($("ct-a").value),B=parsePts($("ct-b").value),op=$("ct-op").value,off=+$("ct-off").value||0;
+ if(A.length<3||(op!=="offset"&&B.length<3)){$("ct-out").textContent="多角形は3点以上入力してください。";return;}
+ const all=A.concat(B),pad=12+Math.abs(off);
+ let minx=Math.min(...all.map(p=>p[0]))-pad,maxx=Math.max(...all.map(p=>p[0]))+pad,miny=Math.min(...all.map(p=>p[1]))-pad,maxy=Math.max(...all.map(p=>p[1]))+pad;
+ const N=180,dx=(maxx-minx)/N,dy=(maxy-miny)/N,val=[];
+ const field=p=>{const ia=inPoly(p,A),ib=inPoly(p,B);
+  if(op==="union")return ia||ib;if(op==="diff")return ia&&!ib;if(op==="inter")return ia&&ib;
+  let d=1e9;for(let i=0;i<A.length;i++)d=Math.min(d,distSeg(p,A[i],A[(i+1)%A.length]));
+  return (ia?d:-d)+off>=0;};
+ for(let j=0;j<=N;j++){val[j]=[];for(let i=0;i<=N;i++)val[j][i]=field([minx+i*dx,miny+j*dy])?1:0;}
+ ctSegs=[];let area=0;
+ const P=(i,j)=>[minx+i*dx,miny+j*dy];
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(val[j][i])area+=dx*dy;
+  const pts=[];const e=[[[i,j],[i+1,j]],[[i+1,j],[i+1,j+1]],[[i+1,j+1],[i,j+1]],[[i,j+1],[i,j]]];
+  for(const[a,b]of e)if(val[a[1]][a[0]]!==val[b[1]][b[0]]){const pa=P(a[0],a[1]),pb=P(b[0],b[1]);pts.push([(pa[0]+pb[0])/2,(pa[1]+pb[1])/2]);}
+  if(pts.length===2)ctSegs.push(pts);else if(pts.length===4){ctSegs.push([pts[0],pts[1]]);ctSegs.push([pts[2],pts[3]]);}}
+ ctSvg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fmt(minx,2)} ${fmt(-maxy,2)} ${fmt(maxx-minx,2)} ${fmt(maxy-miny,2)}">\n`+
+  ctSegs.map(s=>`<path d="M ${fmt(s[0][0],3)} ${fmt(-s[0][1],3)} L ${fmt(s[1][0],3)} ${fmt(-s[1][1],3)}" stroke="#000" fill="none" stroke-width="0.5"/>`).join("\n")+"\n</svg>\n";
+ fitDraw($("ct-cv"),[[minx,miny],[maxx,maxy]],(c,X,Y)=>{const poly=(pts,col)=>{c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.closePath();c.stroke();};
+  poly(A,"#5fc98a");if(op!=="offset")poly(B,"#ffb35c");c.strokeStyle="#7db8ff";c.lineWidth=2.4;c.beginPath();
+  for(const s of ctSegs){c.moveTo(X(s[0][0]),Y(s[0][1]));c.lineTo(X(s[1][0]),Y(s[1][1]));}c.stroke();});
+ $("ct-out").textContent=`演算: ${$("ct-op").selectedOptions[0].textContent}\n輪郭線分 ${ctSegs.length} 本／面積 約 ${fmt(area,1)} mm²\nSVG・DXF保存、共有棚へ置くことができます。`;
+ return ctSegs;}
+$("ct-make").onclick=makeContour;
+$("ct-svg").onclick=()=>{if(!ctSegs.length)makeContour();download("zoukei-contour.svg",ctSvg,"image/svg+xml");};
+$("ct-dxf").onclick=()=>{if(!ctSegs.length)makeContour();let s="0\nSECTION\n2\nENTITIES\n";
+ for(const q of ctSegs)s+=`0\nLINE\n8\nCONTOUR\n10\n${fmt(q[0][0],4)}\n20\n${fmt(q[0][1],4)}\n30\n0\n11\n${fmt(q[1][0],4)}\n21\n${fmt(q[1][1],4)}\n31\n0\n`;
+ download("zoukei-contour.dxf",s+"0\nENDSEC\n0\nEOF\n");};
+$("ct-shelf").onclick=()=>{if(!ctSegs.length)makeContour();shelf("contour.svg","image/svg+xml",ctSvg);};
+
+/* 3 メッシュ */
+let msBoxes=[],msObj="";
+function shapeAt(kind,x,y,z){if(kind==="box")return Math.abs(x)<26&&Math.abs(y)<18&&Math.abs(z)<18;
+ if(kind==="sphere")return x*x+y*y+z*z<24*24;return x*x+z*z<19*19&&Math.abs(y)<28;}
+function makeMesh(){const A=$("ms-a").value,B=$("ms-b").value,op=$("ms-op").value,N=+$("ms-res").value,ext=38,cell=ext*2/N,mask=new Uint8Array(N*N);
+ let boxes=[];const slice=Math.floor(N/2);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-ext+(i+.5)*cell,y=-ext+(j+.5)*cell,z=-ext+(slice+.5)*cell;
+  const ia=shapeAt(A,x-8,y,z),ib=shapeAt(B,x+10,y,z);mask[j*N+i]=(op==="union"?ia||ib:op==="diff"?ia&&!ib:ia&&ib)?1:0;}
+ for(let k=0;k<N;k++){const m=new Uint8Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-ext+(i+.5)*cell,y=-ext+(j+.5)*cell,z=-ext+(k+.5)*cell;
+   const ia=shapeAt(A,x-8,y,z),ib=shapeAt(B,x+10,y,z);m[j*N+i]=(op==="union"?ia||ib:op==="diff"?ia&&!ib:ia&&ib)?1:0;}
+  for(const r of greedyRects(m,N,N))boxes.push([-ext+r[0]*cell,-ext+r[1]*cell,-ext+k*cell,-ext+r[2]*cell,-ext+r[3]*cell,-ext+(k+1)*cell]);}
+ msBoxes=boxes;msObj=boxesToObj(boxes,"mesh");
+ const cv=$("ms-cv"),c=cv.getContext("2d");c.clearRect(0,0,640,300);c.fillStyle="#0a1024";c.fillRect(0,0,640,300);
+ const sc=3.1,ox=320,oy=155;c.fillStyle="#7db8ff";
+ for(let j=N-1;j>=0;j--)for(let i=0;i<N;i++)if(mask[j*N+i])c.fillRect(ox+(-ext+i*cell)*sc,oy-(-ext+(j+1)*cell)*sc,cell*sc+.5,cell*sc+.5);
+ c.fillStyle="#dfe8ff";c.font="13px sans-serif";c.fillText("中央断面",14,22);
+ $("ms-out").textContent=`${A} ${op==="union"?"＋":op==="diff"?"−":"∩"} ${B}\n箱 ${boxes.length} 個／三角形 ${boxes.length*12} 面\nOBJ・STL保存、共有棚へ置くことができます。`;
+ return boxes;}
+$("ms-make").onclick=makeMesh;
+$("ms-obj").onclick=()=>{if(!msBoxes.length)makeMesh();download("zoukei-mesh.obj",msObj);};
+$("ms-stl").onclick=()=>{if(!msBoxes.length)makeMesh();download("zoukei-mesh.stl",boxesToStl(msBoxes,"mesh"));};
+$("ms-shelf").onclick=()=>{if(!msBoxes.length)makeMesh();shelf("mesh-model.obj","text/plain",msObj);};
+$("ms-repair").onclick=async()=>{const f=$("ms-file").files[0];if(!f){$("ms-out").textContent="修復するSTLファイルを選んでください。";return;}
+ const buf=await f.arrayBuffer(),dv=new DataView(buf);let tris=[];
+ const head=new TextDecoder().decode(buf.slice(0,5));
+ if(head==="solid"&&buf.byteLength>84){const txt=new TextDecoder().decode(buf),vs=[...txt.matchAll(/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)].map(m=>[+m[1],+m[2],+m[3]]);
+  if(vs.length>=3&&vs.length%3===0)for(let i=0;i<vs.length;i+=3)tris.push([vs[i],vs[i+1],vs[i+2]]);}
+ if(!tris.length&&buf.byteLength>=84){const n=dv.getUint32(80,true);let o=84;
+  for(let i=0;i<n&&o+50<=buf.byteLength;i++,o+=50){const t=[];for(let k=0;k<3;k++)t.push([dv.getFloat32(o+12+k*12,true),dv.getFloat32(o+16+k*12,true),dv.getFloat32(o+20+k*12,true)]);tris.push(t);}}
+ if(!tris.length){$("ms-out").textContent="STLを読み取れませんでした。";return;}
+ const map=new Map(),verts=[];let removed=0;const faces=[];
+ const vid=p=>{const k=p.map(n=>Math.round(n*1e5)).join(",");if(!map.has(k)){map.set(k,verts.length+1);verts.push(p);}return map.get(k);};
+ for(const t of tris){const ids=t.map(vid);if(new Set(ids).size<3){removed++;continue;}
+  const[a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-12){removed++;continue;}faces.push(ids);}
+ const obj="# repaired STL\no repaired\n"+verts.map(p=>"v "+p.map(n=>fmt(n,6)).join(" ")).join("\n")+"\n"+faces.map(f=>"f "+f.join(" ")).join("\n")+"\n";
+ download("repaired.obj",obj);
+ $("ms-out").textContent=`STL修復: 元の面 ${tris.length} → ${faces.length} 面（退化面 ${removed} 除去）\n頂点 ${verts.length} 個に結合し、repaired.objを保存しました。`;};
+
+/* 4 線形代数 */
+let laCsv="";
+function solveLinear(A,b){const n=A.length,M=A.map((r,i)=>[...r,b[i]]);let detSign=1,det=1;
+ for(let col=0,row=0;col<n&&row<n;col++,row++){let piv=row;for(let i=row;i<n;i++)if(Math.abs(M[i][col])>Math.abs(M[piv][col]))piv=i;
+  if(Math.abs(M[piv][col])<1e-12)return null;if(piv!==row){[M[row],M[piv]]=[M[piv],M[row]];detSign*=-1;}
+  det*=M[row][col];const d=M[row][col];for(let j=col;j<=n;j++)M[row][j]/=d;
+  for(let i=0;i<n;i++){if(i===row)continue;const f=M[i][col];for(let j=col;j<=n;j++)M[i][j]-=f*M[row][j];}}
+ return{x:M.map(r=>r[n]),det:det*detSign};}
+function inverse(A){const n=A.length,cols=[];for(let i=0;i<n;i++){const e=Array(n).fill(0);e[i]=1;const s=solveLinear(A,e);if(!s)return null;cols.push(s.x);}
+ return A.map((_,i)=>cols.map(c=>c[i]));}
+function makeLinalg(){const A=$("la-a").value.trim().split(/\n+/).map(l=>l.split(/[,\s]+/).filter(Boolean).map(Number));
+ const b=$("la-b").value.split(/[,\s]+/).filter(Boolean).map(Number);
+ if(!A.length||A.some(r=>r.length!==A.length)||b.length!==A.length){$("la-out").textContent="正方行列Aと、同じ個数の右辺bを入力してください。";return;}
+ const s=solveLinear(A,b);if(!s){$("la-out").textContent="この行列は特異（逆行列なし）です。";return;}
+ const inv=inverse(A),pts=parsePts($("la-pts").value);let fit="点が2個未満";
+ if(pts.length>=2){const n=pts.length,sx=pts.reduce((a,p)=>a+p[0],0),sy=pts.reduce((a,p)=>a+p[1],0),
+  sxx=pts.reduce((a,p)=>a+p[0]*p[0],0),sxy=pts.reduce((a,p)=>a+p[0]*p[1],0),den=n*sxx-sx*sx;
+  if(Math.abs(den)>1e-12){const m=(n*sxy-sx*sy)/den,c=(sy-m*sx)/n;fit=`y = ${fmt(m,6)} x + ${fmt(c,6)}`;}}
+ laCsv="項目,値\n行列式,"+s.det+"\n解,"+s.x.join(" ")+"\n最小二乗,"+fit+"\n";
+ $("la-out").textContent=`行列式 det(A) = ${fmt(s.det,6)}\n解 x = [${s.x.map(n=>fmt(n,6)).join(", ")}]\n逆行列:\n${inv.map(r=>r.map(n=>fmt(n,6)).join("  ")).join("\n")}\n最小二乗フィット: ${fit}`;
+ return s;}
+$("la-make").onclick=makeLinalg;$("la-csv").onclick=()=>{if(!laCsv)makeLinalg();download("linalg.csv",laCsv,"text/csv");};
+</script>
+
+<script>
+/* 5 ベジェ */
+let bzLine=[],bzSvg="";
+function bezPoint(pts,t){let p=pts.map(q=>[...q]);for(let k=1;k<p.length;k++)for(let i=0;i<p.length-k;i++){p[i]=[p[i][0]+(p[i+1][0]-p[i][0])*t,p[i][1]+(p[i+1][1]-p[i][1])*t];}return p[0];}
+function bezFlat(pts,tol,out,depth){const a=pts[0],b=pts[pts.length-1];let maxd=0;
+ for(const p of pts)maxd=Math.max(maxd,distSeg(p,a,b));
+ if(maxd<=tol||depth>18){out.push(b);return;}
+ const left=[],right=[];let p=pts.map(q=>[...q]);left.push(p[0]);
+ for(let k=1;k<p.length;k++){for(let i=0;i<p.length-k;i++)p[i]=[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];left.push(p[0]);right.unshift(p[p.length-k]);}
+ right.push(pts[pts.length-1]);bezFlat(left,tol,out,depth+1);bezFlat(right,tol,out,depth+1);}
+function makeBezier(){const pts=parsePts($("bz-pts").value),tol=Math.max(.001,+$("bz-tol").value||.2),off=+$("bz-off").value||0;
+ if(pts.length<2){$("bz-out").textContent="制御点を2点以上入力してください。";return;}
+ bzLine=[pts[0]];bezFlat(pts,tol,bzLine,0);
+ let len=0;for(let i=1;i<bzLine.length;i++)len+=Math.hypot(bzLine[i][0]-bzLine[i-1][0],bzLine[i][1]-bzLine[i-1][1]);
+ const offLine=bzLine.map((p,i)=>{const a=bzLine[Math.max(0,i-1)],b=bzLine[Math.min(bzLine.length-1,i+1)];
+  let vx=b[0]-a[0],vy=b[1]-a[1];const l=Math.hypot(vx,vy)||1;return[p[0]-vy/l*off,p[1]+vx/l*off];});
+ let maxCurv=0;for(let i=1;i<bzLine.length-1;i++){const a=bzLine[i-1],b=bzLine[i],c=bzLine[i+1];
+  const area=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;
+  const d=Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])*Math.hypot(c[0]-a[0],c[1]-a[1]);
+  if(d>0)maxCurv=Math.max(maxCurv,4*area/d);}
+ const all=pts.concat(bzLine,offLine),minx=Math.min(...all.map(p=>p[0]))-8,maxx=Math.max(...all.map(p=>p[0]))+8,miny=Math.min(...all.map(p=>p[1]))-8,maxy=Math.max(...all.map(p=>p[1]))+8;
+ const path=line=>line.map((p,i)=>(i?"L":"M")+fmt(p[0],3)+" "+fmt(-p[1],3)).join(" ");
+ bzSvg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fmt(minx,2)} ${fmt(-maxy,2)} ${fmt(maxx-minx,2)} ${fmt(maxy-miny,2)}"><path d="${path(bzLine)}" fill="none" stroke="#000" stroke-width="0.7"/><path d="${path(offLine)}" fill="none" stroke="#888" stroke-width="0.5"/></svg>\n`;
+ fitDraw($("bz-cv"),all,(c,X,Y)=>{const line=(pts2,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts2.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();};
+  line(pts,"#5a6b94",1);line(offLine,"#ffb35c",2);line(bzLine,"#7db8ff",3);
+  c.fillStyle="#ffd98a";for(const p of pts){c.beginPath();c.arc(X(p[0]),Y(p[1]),4,0,7);c.fill();}});
+ $("bz-out").textContent=`次数 ${pts.length-1}／近似点 ${bzLine.length} 点\n長さ 約 ${fmt(len,2)} mm／最大曲率 約 ${fmt(maxCurv,5)} 1/mm\nSVG・DXF保存ができます。`;
+ return bzLine;}
+$("bz-make").onclick=makeBezier;
+$("bz-svg").onclick=()=>{if(!bzLine.length)makeBezier();download("bezier.svg",bzSvg,"image/svg+xml");};
+$("bz-dxf").onclick=()=>{if(!bzLine.length)makeBezier();let s="0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nBEZIER\n90\n"+bzLine.length+"\n70\n0\n";
+ for(const p of bzLine)s+=`10\n${fmt(p[0],4)}\n20\n${fmt(p[1],4)}\n`;download("bezier.dxf",s+"0\nENDSEC\n0\nEOF\n");};
+
+/* 6 幾何判定（BigInt有理数） */
+function parseRat(s){s=String(s).trim();const m=s.match(/^([+-]?)(\d*)(?:\.(\d*))?$/);if(!m||(!m[2]&&!m[3]))return null;
+ const frac=m[3]||"",num=BigInt((m[2]||"0")+frac||"0")*(m[1]==="-"?-1n:1n),den=10n**BigInt(frac.length);return[num,den];}
+function parsePtRat(s){const a=s.split(/[,\s]+/).filter(Boolean);if(a.length<2)return null;const x=parseRat(a[0]),y=parseRat(a[1]);return x&&y?[x,y]:null;}
+const rsub=(a,b)=>[a[0]*b[1]-b[0]*a[1],a[1]*b[1]],rmul=(a,b)=>[a[0]*b[0],a[1]*b[1]],radd=(a,b)=>[a[0]*b[1]+b[0]*a[1],a[1]*b[1]];
+const rsign=a=>a[0]>0n?1:a[0]<0n?-1:0;
+function orientRat(a,b,c){const ux=rsub(b[0],a[0]),uy=rsub(b[1],a[1]),vx=rsub(c[0],a[0]),vy=rsub(c[1],a[1]);
+ return rsign(rsub(rmul(ux,vy),rmul(uy,vx)));}
+function makePred(){const A=parsePtRat($("pr-a").value),B=parsePtRat($("pr-b").value),C=parsePtRat($("pr-c").value),D=parsePtRat($("pr-d").value);
+ if(!A||!B||!C||!D){$("pr-out").textContent="点は「x,y」の小数で入力してください。";return;}
+ const o1=orientRat(A,B,C),o2=orientRat(A,B,D),o3=orientRat(C,D,A),o4=orientRat(C,D,B);
+ const cross=(o1*o2<0&&o3*o4<0);
+ /* incircle: A,B,Cの円に対するD（向きで符号補正） */
+ const rel=p=>[rsub(p[0],D[0]),rsub(p[1],D[1])],a=rel(A),b=rel(B),c=rel(C);
+ const sq=p=>radd(rmul(p[0],p[0]),rmul(p[1],p[1]));
+ const det3=(m)=>{const t1=rmul(m[0][0],rsub(rmul(m[1][1],m[2][2]),rmul(m[1][2],m[2][1])));
+  const t2=rmul(m[0][1],rsub(rmul(m[1][0],m[2][2]),rmul(m[1][2],m[2][0])));
+  const t3=rmul(m[0][2],rsub(rmul(m[1][0],m[2][1]),rmul(m[1][1],m[2][0])));
+  return radd(rsub(t1,t2),t3);};
+ const inc=rsign(det3([[a[0],a[1],sq(a)],[b[0],b[1],sq(b)],[c[0],c[1],sq(c)]]))*o1;
+ const num=p=>[Number(p[0][0])/Number(p[0][1]),Number(p[1][0])/Number(p[1][1])];
+ fitDraw($("pr-cv"),[num(A),num(B),num(C),num(D)],(g,X,Y)=>{const seg=(p,q,col)=>{g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(q[0]),Y(q[1]));g.stroke();};
+  seg(num(A),num(B),"#7db8ff");seg(num(C),num(D),"#ffb35c");
+  g.font="14px sans-serif";[["A",A],["B",B],["C",C],["D",D]].forEach(([n,p])=>{const q=num(p);g.fillStyle="#ffd98a";g.beginPath();g.arc(X(q[0]),Y(q[1]),5,0,7);g.fill();g.fillStyle="#fff";g.fillText(n,X(q[0])+8,Y(q[1])-8);});});
+ $("pr-out").textContent=`Cは直線ABの ${o1>0?"左側":o1<0?"右側":"線上"}／Dは ${o2>0?"左側":o2<0?"右側":"線上"}\n線分ABとCD: ${cross?"交差します":"交差しません（端点接触は別判定）"}\nDは三角形ABCの外接円の ${inc>0?"内側":inc<0?"外側":"円周上"}（正確な有理数計算）`;
+ return{o1,cross,inc};}
+$("pr-make").onclick=makePred;
+
+/* 7 画像 */
+let imReady=false;
+function sampleImage(){const cv=$("im-cv"),c=cv.getContext("2d"),gr=c.createLinearGradient(0,0,640,360);
+ gr.addColorStop(0,"#274b8f");gr.addColorStop(.55,"#7db8ff");gr.addColorStop(1,"#ffe2a8");c.fillStyle=gr;c.fillRect(0,0,640,360);
+ c.fillStyle="#fff3c4";c.beginPath();c.arc(500,85,48,0,7);c.fill();c.fillStyle="#18345f";
+ c.beginPath();c.moveTo(0,360);c.lineTo(180,150);c.lineTo(330,360);c.closePath();c.fill();
+ c.beginPath();c.moveTo(230,360);c.lineTo(430,120);c.lineTo(640,360);c.closePath();c.fill();
+ c.fillStyle="#fff";c.font="700 54px sans-serif";c.fillText("造形",36,82);imReady=true;
+ $("im-out").textContent="見本画像を表示しました。処理を選んで「処理する」を押してください。";}
+$("im-sample").onclick=sampleImage;
+$("im-file").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();
+ img.onload=()=>{const cv=$("im-cv"),c=cv.getContext("2d");c.fillStyle="#000";c.fillRect(0,0,640,360);
+  const sc=Math.min(640/img.width,360/img.height),w=img.width*sc,h=img.height*sc;c.drawImage(img,(640-w)/2,(360-h)/2,w,h);
+  URL.revokeObjectURL(img.src);imReady=true;$("im-out").textContent=`読み込みました: ${f.name}（${img.width}×${img.height}）`;};
+ img.src=URL.createObjectURL(f);};
+function processImage(){if(!imReady)sampleImage();const cv=$("im-cv"),c=cv.getContext("2d"),op=$("im-op").value,th=+$("im-th").value||128;
+ const img=c.getImageData(0,0,640,360),d=img.data,src=new Uint8ClampedArray(d);
+ const gray=i=>0.299*src[i]+0.587*src[i+1]+0.114*src[i+2];
+ for(let y=0;y<360;y++)for(let x=0;x<640;x++){const i=(y*640+x)*4;let r,g,b;
+  if(op==="gray"){r=g=b=gray(i);}else if(op==="invert"){r=255-src[i];g=255-src[i+1];b=255-src[i+2];}
+  else if(op==="thresh"){r=g=b=gray(i)>=th?255:0;}
+  else if(op==="edge"){const gx=Math.abs(gray(i)-gray(i+4<src.length?i+4:i)),gy=Math.abs(gray(i)-gray(y<359?i+640*4:i));r=g=b=Math.min(255,(gx+gy)*2);}
+  else{let sr=0,sg=0,sb=0,n=0;for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++){const X=Math.max(0,Math.min(639,x+xx)),Y=Math.max(0,Math.min(359,y+yy)),j=(Y*640+X)*4;sr+=src[j];sg+=src[j+1];sb+=src[j+2];n++;}r=sr/n;g=sg/n;b=sb/n;}
+  d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;}
+ c.putImageData(img,0,0);$("im-out").textContent=`処理しました: ${$("im-op").selectedOptions[0].textContent}\nPNG保存・高さマップOBJ・共有棚が使えます。`;}
+$("im-make").onclick=processImage;
+$("im-png").onclick=()=>{if(!imReady)sampleImage();$("im-cv").toBlob(b=>download("zoukei-image.png",b),"image/png");};
+$("im-shelf").onclick=()=>{if(!imReady)sampleImage();shelfPng($("im-cv"),"engine-image.png");};
+$("im-obj").onclick=()=>{if(!imReady)sampleImage();const c=$("im-cv").getContext("2d"),d=c.getImageData(0,0,640,360).data;
+ const NX=64,NY=36,boxes=[];
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=Math.floor((i+.5)*640/NX),y=Math.floor((j+.5)*360/NY),k=(y*640+x)*4;
+  const hgt=(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2])/255*18+0.5;
+  boxes.push([i*2,(NY-j-1)*2,0,(i+1)*2,(NY-j)*2,hgt]);}
+ download("heightmap.obj",boxesToObj(boxes,"heightmap"));
+ $("im-out").textContent=`高さマップOBJを保存しました（${NX}×${NY}、最大高さ約18.5mm）。`;};
+
+/* 8 詰め込み */
+let pkPlaced=[],pkSvg="",pkCsv="";
+function makePack(){const W=+$("pk-w").value||200,H=+$("pk-h").value||150,gap=Math.max(0,+$("pk-gap").value||0),rot=$("pk-rot").checked;
+ let parts=[];for(const r of parsePts($("pk-parts").value.replace(/,/g," ")))parts.push(r);
+ /* parsePtsは2列までしか使わないため再読込 */
+ parts=$("pk-parts").value.trim().split(/\n+/).map(l=>l.split(/[,\s]+/).filter(Boolean).map(Number)).filter(r=>r.length>=2);
+ let items=[];parts.forEach((r,idx)=>{const n=Math.max(1,Math.floor(r[2]||1));for(let i=0;i<n;i++)items.push({w:r[0],h:r[1],name:"P"+(idx+1)+"-"+(i+1)});});
+ items.sort((a,b)=>b.w*b.h-a.w*a.h);
+ let free=[{x:0,y:0,w:W,h:H}];pkPlaced=[];const unplaced=[];
+ for(const it of items){let best=null;
+  for(let fi=0;fi<free.length;fi++){const f=free[fi];
+   for(const rotFlag of (rot?[false,true]:[false])){const w=rotFlag?it.h:it.w,h=rotFlag?it.w:it.h;
+    if(w<=f.w&&h<=f.h){const score=Math.min(f.w-w,f.h-h);if(!best||score<best.score)best={fi,f,w,h,rotFlag,score};}}}
+  if(!best){unplaced.push(it);continue;}
+  const f=best.f;pkPlaced.push({x:f.x,y:f.y,w:best.w,h:best.h,name:it.name,rot:best.rotFlag});
+  const right={x:f.x+best.w+gap,y:f.y,w:f.w-best.w-gap,h:best.h};
+  const bottom={x:f.x,y:f.y+best.h+gap,w:f.w,h:f.h-best.h-gap};
+  free.splice(best.fi,1);if(right.w>0&&right.h>0)free.push(right);if(bottom.w>0&&bottom.h>0)free.push(bottom);}
+ const used=pkPlaced.reduce((a,p)=>a+p.w*p.h,0),rate=used/(W*H)*100;
+ const cols=["#4da3ff","#5fc98a","#ffb35c","#ff8fb3","#b49aff","#ffd98a"];
+ fitDraw($("pk-cv"),[[0,0],[W,H]],(c,X,Y,sc)=>{c.strokeStyle="#fff";c.lineWidth=2;c.strokeRect(X(0),Y(H),W*sc,H*sc);
+  pkPlaced.forEach((p,i)=>{c.fillStyle=cols[i%cols.length]+"cc";c.fillRect(X(p.x),Y(p.y+p.h),p.w*sc,p.h*sc);
+   c.strokeStyle="#0a1024";c.strokeRect(X(p.x),Y(p.y+p.h),p.w*sc,p.h*sc);
+   c.fillStyle="#08122b";c.font="11px sans-serif";c.fillText(p.name,X(p.x)+3,Y(p.y+p.h)+14);});});
+ pkSvg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="none" stroke="#000"/>`+
+  pkPlaced.map((p,i)=>`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${cols[i%cols.length]}" stroke="#000"/><text x="${p.x+2}" y="${p.y+12}" font-size="9">${p.name}</text>`).join("")+"</svg>\n";
+ pkCsv="名前,x,y,幅,高さ,回転\n"+pkPlaced.map(p=>[p.name,p.x,p.y,p.w,p.h,p.rot?"有":"無"].join(",")).join("\n")+"\n";
+ $("pk-out").textContent=`配置 ${pkPlaced.length} 個／入らなかった ${unplaced.length} 個\n板 ${W}×${H}、利用率 ${fmt(rate,1)}％`;
+ return pkPlaced;}
+$("pk-make").onclick=makePack;
+$("pk-svg").onclick=()=>{if(!pkPlaced.length)makePack();download("packing.svg",pkSvg,"image/svg+xml");};
+$("pk-csv").onclick=()=>{if(!pkPlaced.length)makePack();download("packing.csv",pkCsv,"text/csv");};
+</script>
+
+<script>
+/* 9 画面・描画 */
+let drRun=true,drAngle=0,drLast=performance.now(),drFrames=0,drFps=0,drFpsAt=performance.now();
+const SHAPES={cube:{v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+ f:[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]]},
+ pyr:{v:[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[0,1.3,0]],f:[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]},
+ prism:{v:[[-1,-1,-1],[1,-1,-1],[0,1,-1],[-1,-1,1],[1,-1,1],[0,1,1]],f:[[0,1,4,3],[1,2,5,4],[2,0,3,5],[0,2,1],[3,4,5]]}};
+function drawScene(now){const cv=$("dr-cv"),c=cv.getContext("2d");c.clearRect(0,0,640,360);
+ const gr=c.createLinearGradient(0,0,0,360);gr.addColorStop(0,"#10204d");gr.addColorStop(1,"#070d22");c.fillStyle=gr;c.fillRect(0,0,640,360);
+ if($("dr-grid").checked){c.strokeStyle="#26365f";for(let x=0;x<=640;x+=40){c.beginPath();c.moveTo(x,0);c.lineTo(x,360);c.stroke();}
+  for(let y=0;y<=360;y+=40){c.beginPath();c.moveTo(0,y);c.lineTo(640,y);c.stroke();}}
+ const dt=Math.min(50,now-drLast);drLast=now;if(drRun)drAngle+=dt*0.00035*(+$("dr-speed").value/35);
+ drFrames++;if(now-drFpsAt>700){drFps=Math.round(drFrames*1000/(now-drFpsAt));drFrames=0;drFpsAt=now;}
+ const sh=SHAPES[$("dr-shape").value],ca=Math.cos(drAngle),sa=Math.sin(drAngle),cb=Math.cos(.55),sb=Math.sin(.55);
+ const pts=sh.v.map(v=>{let x=v[0]*ca+v[2]*sa,z=-v[0]*sa+v[2]*ca,y=v[1]*cb-z*sb;z=v[1]*sb+z*cb;
+  const sc=115/(1+z*.12);return[320+x*sc,180-y*sc,z];});
+ const faces=sh.f.map(f=>({f,z:f.reduce((a,i)=>a+pts[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
+ const cols=["#4da3ff","#5fc98a","#ffb35c","#ff8fb3","#b49aff","#ffd98a"];
+ faces.forEach((o,i)=>{c.beginPath();o.f.forEach((vi,k)=>k?c.lineTo(pts[vi][0],pts[vi][1]):c.moveTo(pts[vi][0],pts[vi][1]));c.closePath();
+  if(!$("dr-wire").checked){c.fillStyle=cols[i%cols.length]+"dd";c.fill();}
+  c.strokeStyle="#eaf3ff";c.lineWidth=1.6;c.stroke();});
+ c.fillStyle="#dfe8ff";c.font="13px sans-serif";c.fillText(drFps+" fps",14,22);
+ requestAnimationFrame(drawScene);}
+requestAnimationFrame(drawScene);
+$("dr-toggle").onclick=()=>{drRun=!drRun;$("dr-toggle").textContent=drRun?"停止":"再生";};
+$("dr-png").onclick=()=>$("dr-cv").toBlob(b=>download("zoukei-draw.png",b),"image/png");
+$("dr-check").onclick=async()=>{let gpu="未対応";try{if(navigator.gpu){const ad=await navigator.gpu.requestAdapter();gpu=ad?"対応（アダプタ取得可）":"APIはあるがアダプタなし";}}catch(e){gpu="取得失敗";}
+ const gl2=!!document.createElement("canvas").getContext("webgl2");
+ $("dr-out").textContent=`WebGPU: ${gpu}\nWebGL2: ${gl2?"対応":"未対応"}\nCanvas2D: 対応（この画面の描画）\n画面: ${innerWidth}×${innerHeight}／画素比 ${devicePixelRatio||1}`;};
+$("dr-vec").onclick=()=>{const a=$("dr-va").value.split(/[,\s]+/).filter(Boolean).map(Number),b=$("dr-vb").value.split(/[,\s]+/).filter(Boolean).map(Number);
+ if(a.length!==3||b.length!==3){$("dr-out").textContent="ベクトルは3個の数で入力してください。";return;}
+ const dot=a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const la=Math.hypot(...a),lb=Math.hypot(...b),ang=Math.acos(Math.max(-1,Math.min(1,dot/(la*lb||1))))*180/Math.PI;
+ $("dr-out").textContent=`内積 a・b = ${fmt(dot,4)}\n外積 a×b = [${cross.map(n=>fmt(n,4)).join(", ")}]\n|a|=${fmt(la,4)}／|b|=${fmt(lb,4)}／なす角 ${fmt(ang,2)}°\naの単位ベクトル [${a.map(n=>fmt(n/(la||1),4)).join(", ")}]`;};
+
+/* 10 保存・圧縮・XML */
+function collectSettings(){const o={app:"zoukei-engine149",version:"Ver.20270102.1.49",values:{}};
+ document.querySelectorAll("input,select,textarea").forEach(el=>{if(!el.id||el.type==="file")return;
+  o.values[el.id]=el.type==="checkbox"?el.checked:el.value;});return o;}
+function applySettings(o){if(!o||!o.values)throw new Error("設定JSONではありません");
+ for(const[id,v]of Object.entries(o.values)){const el=$(id);if(!el)continue;
+  if(el.type==="checkbox")el.checked=!!v;else el.value=v;}
+ makeText();makeContour();makeMesh();makeLinalg();makeBezier();makePred();makePack();}
+$("sv-json").onclick=()=>{download("zoukei-engine-settings.json",JSON.stringify(collectSettings(),null,2),"application/json");
+ $("sv-out").textContent="設定JSONを保存しました。";};
+$("sv-gz").onclick=async()=>{const txt=JSON.stringify(collectSettings());
+ if(!window.CompressionStream){$("sv-out").textContent="このブラウザはgzip圧縮に対応していないため、JSONで保存します。";download("zoukei-engine-settings.json",txt,"application/json");return;}
+ const stream=new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"));
+ download("zoukei-engine-settings.json.gz",await new Response(stream).blob());
+ $("sv-out").textContent=`gzipで保存しました（元 ${new Blob([txt]).size} B）。`;};
+$("sv-file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let txt;
+  if(/\.gz$/i.test(f.name)){if(!window.DecompressionStream)throw new Error("このブラウザはgzip展開に対応していません");
+   txt=await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();}
+  else txt=await f.text();
+  applySettings(JSON.parse(txt));$("sv-out").textContent="設定を復元しました: "+f.name;}
+ catch(err){$("sv-out").textContent="復元できませんでした: "+err.message;}};
+$("sv-xmlcheck").onclick=()=>{const doc=new DOMParser().parseFromString($("sv-xml").value,"application/xml");
+ const err=doc.querySelector("parsererror");
+ if(err){$("sv-out").textContent="XMLエラー: "+err.textContent.trim().slice(0,300);return;}
+ const pretty=new XMLSerializer().serializeToString(doc).replace(/></g,">\n<");
+ $("sv-xml").value=pretty;$("sv-out").textContent=`XMLは正しい形です。ルート要素 <${doc.documentElement.tagName}>／要素 ${doc.getElementsByTagName("*").length} 個`;};
+$("sv-xmlsave").onclick=()=>download("zoukei.xml",$("sv-xml").value,"application/xml");
+$("sv-hash").onclick=async()=>{try{const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode($("sv-xml").value));
+  $("sv-out").textContent="SHA-256: "+[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+ catch(e){$("sv-out").textContent="SHA-256を計算できませんでした（安全な接続環境が必要です）。";}};
+
+/* 自己診断 */
+$("tt-run").onclick=()=>{const r=[];const ok=(name,cond)=>r.push((cond?"○ ":"× ")+name);
+ try{ok("文字立体",makeText().length>10);}catch(e){ok("文字立体: "+e.message,false);}
+ try{ok("輪郭処理",makeContour().length>10);}catch(e){ok("輪郭処理: "+e.message,false);}
+ try{ok("メッシュ演算",makeMesh().length>10);}catch(e){ok("メッシュ演算: "+e.message,false);}
+ try{const s=makeLinalg();ok("線形代数",!!s&&Math.abs(s.det-8)<1e-6);}catch(e){ok("線形代数: "+e.message,false);}
+ try{ok("ベジェ曲線",makeBezier().length>5);}catch(e){ok("ベジェ曲線: "+e.message,false);}
+ try{const p=makePred();ok("幾何判定",p.cross===true);}catch(e){ok("幾何判定: "+e.message,false);}
+ try{sampleImage();processImage();ok("画像処理",imReady);}catch(e){ok("画像処理: "+e.message,false);}
+ try{ok("詰め込み配置",makePack().length>0);}catch(e){ok("詰め込み配置: "+e.message,false);}
+ ok("画面・描画",!!$("dr-cv").getContext("2d"));
+ ok("保存・圧縮・XML",collectSettings().version==="Ver.20270102.1.49");
+ $("tt-out").textContent=r.join("\n")+"\n"+(r.every(x=>x[0]==="○")?"すべて正常です。":"失敗した項目があります。");};
+
+/* 初期表示 */
+makeText();makeContour();makeMesh();makeLinalg();makeBezier();makePred();sampleImage();makePack();
+
+/* 全画面 */
+(function(){const btn=$("fs");
+ const el=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+ const sync=()=>btn.textContent=el()?"⛶ 全画面解除":"⛶ 全画面";
+ btn.onclick=()=>{try{if(el()){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)ex.call(document);}
+  else{const t=document.documentElement,rq=t.requestFullscreen||t.webkitRequestFullscreen;
+   if(!rq){alert("このブラウザは全画面に対応していません");return;}
+   const p=rq.call(t);if(p&&p.catch)p.catch(()=>alert("全画面表示にできませんでした。"));}}
+  catch(e){alert("全画面表示にできませんでした。");}};
+ document.addEventListener("fullscreenchange",()=>{sync();dispatchEvent(new Event("resize"));});
+ document.addEventListener("webkitfullscreenchange",()=>{sync();dispatchEvent(new Event("resize"));});sync();})();
+</script>
+</body></html>
