@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.14 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.15 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -1578,7 +1578,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
  const b='calc('+((tall&&showPanel?ph+8:10))+'px + env(safe-area-inset-bottom))';$('lpad').style.bottom=b;$('rpad').style.bottom=b}
 
 /* ===== sound ===== */
-let ac,eng,eng2,eg,wind,wg,master,nbuf,sndOn=true,jetOsc,jetOsc2,jetGain,jetNoise,jetBp,jetNg;
+let ac,eng,eng2,eg,wind,wg,master,nbuf,sndOn=true,jetOsc,jetOsc2,jetGain,jetNoise,jetBp,jetNg,whistleOsc,whistleOsc2,whistleGain,whistleLfoGain;
 function initAudio(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);
  nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;eg=ac.createGain();eg.gain.value=0;lp.connect(eg);eg.connect(master);
@@ -1590,7 +1590,35 @@ function initAudio(){if(ac){ac.resume();return}const A=window.AudioContext||wind
  jetOsc2=ac.createOscillator();jetOsc2.type='triangle';jetOsc2.frequency.value=900;jetOsc2.connect(jetGain);jetOsc2.start();
  jetNoise=ac.createBufferSource();jetNoise.buffer=nbuf;jetNoise.loop=true;
  jetBp=ac.createBiquadFilter();jetBp.type='bandpass';jetBp.frequency.value=900;jetBp.Q.value=.7;
- jetNg=ac.createGain();jetNg.gain.value=0;jetNoise.connect(jetBp);jetBp.connect(jetNg);jetNg.connect(master);jetNoise.start()}
+ jetNg=ac.createGain();jetNg.gain.value=0;jetNoise.connect(jetBp);jetBp.connect(jetNg);jetNg.connect(master);jetNoise.start();
+ /* 小さな筒（笛）の音：風の渦による「フォンフォン」「ヒュー」という
+    優しいうなり音。片手を上げている間だけ鳴る。
+    基本の音程は一定に保ち、音量がゆっくり膨らんでは引く
+    （フォンフォン）＋息のような風の音（ヒュー）を重ねる。 */
+ whistleGain=ac.createGain();whistleGain.gain.value=0;whistleGain.connect(master);
+ whistleOsc=ac.createOscillator();whistleOsc.type='sine';whistleOsc.frequency.value=1174.66;
+ const whistleLp=ac.createBiquadFilter();whistleLp.type='lowpass';whistleLp.frequency.value=3200;
+ whistleOsc.connect(whistleLp);whistleLp.connect(whistleGain);whistleOsc.start();
+ whistleOsc2=ac.createOscillator();whistleOsc2.type='sine';whistleOsc2.frequency.value=2349.32;
+ const whistleHarm=ac.createGain();whistleHarm.gain.value=.18;
+ whistleOsc2.connect(whistleHarm);whistleHarm.connect(whistleGain);whistleOsc2.start();
+ /* フォンフォン：約2.2秒周期で音量がゆっくりうねる */
+ const whistleLfo=ac.createOscillator();whistleLfo.type='sine';whistleLfo.frequency.value=.45;
+ whistleLfoGain=ac.createGain();whistleLfoGain.gain.value=0;
+ whistleLfo.connect(whistleLfoGain);whistleLfoGain.connect(whistleGain.gain);whistleLfo.start();
+ /* ヒュー：音程がわずかに上下し、風の息の音が重なる */
+ const whistleDrift=ac.createOscillator();whistleDrift.type='sine';whistleDrift.frequency.value=.13;
+ const whistleDriftGain=ac.createGain();whistleDriftGain.gain.value=16;
+ whistleDrift.connect(whistleDriftGain);whistleDriftGain.connect(whistleOsc.frequency);
+ const whistleDriftGain2=ac.createGain();whistleDriftGain2.gain.value=32;
+ whistleDrift.connect(whistleDriftGain2);whistleDriftGain2.connect(whistleOsc2.frequency);
+ whistleDrift.start();
+ const whistleNoise=ac.createBufferSource();whistleNoise.buffer=nbuf;whistleNoise.loop=true;
+ const whistleBp=ac.createBiquadFilter();whistleBp.type='bandpass';
+ whistleBp.frequency.value=1750;whistleBp.Q.value=7;
+ const whistleNoiseGain=ac.createGain();whistleNoiseGain.gain.value=.45;
+ whistleNoise.connect(whistleBp);whistleBp.connect(whistleNoiseGain);
+ whistleNoiseGain.connect(whistleGain);whistleNoise.start()}
 function burst(f,dur,vol){if(!ac||!sndOn||!running)return;const s=ac.createBufferSource();s.buffer=nbuf;const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=ac.createGain();g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);s.connect(l);l.connect(g);g.connect(master);s.start(0,Math.random()*.5,dur)}
 function crankSnd(d){if(!ac||!sndOn)return;const t=ac.currentTime;
  if(cfg.a>=7){const o=ac.createOscillator(),g=ac.createGain(),n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
@@ -1613,7 +1641,11 @@ function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;c
   jetGain.gain.setTargetAtTime(on&&jet&&S.eng===2?.02+S.thr*.05:0,t,.12);
   jetBp.frequency.setTargetAtTime(600+S.thr*2600,t,.1);
   jetNg.gain.setTargetAtTime(on&&jet&&S.eng===2?.03+S.thr*.17:0,t,.12)}
- wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1)}
+ wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1);
+ if(whistleGain){const wave=cfg.a===7&&curAC&&curAC.poseState?curAC.poseState().w[3]:0;
+  const wgain=on?clamp((wave-.3)/.7,0,1)*.045:0;
+  whistleGain.gain.setTargetAtTime(wgain,t,.25);
+  if(whistleLfoGain)whistleLfoGain.gain.setTargetAtTime(wgain*.3,t,.25)}}
 
 /* ===== input & UI ===== */
 const keys={},tk={},stick={x:0,y:0};let isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window||navigator.maxTouchPoints>0,running=false,paused=false,padPrev={};
@@ -1764,4 +1796,4 @@ $('bFull').onclick=toggleFullscreen;$('menuFull').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButtons);
 window.addEventListener('resize',()=>{if(typeof resize==='function')resize()});
-window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,demoView,resetDemoView,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.eyeM.color.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2)}))})};
+window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0,whistleGain:whistleGain?whistleGain.gain.value:0,whistleFreq:whistleOsc?whistleOsc.frequency.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,demoView,resetDemoView,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.eyeM.color.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2)}))})};

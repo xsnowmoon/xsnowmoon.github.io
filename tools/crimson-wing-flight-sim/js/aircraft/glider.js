@@ -3039,16 +3039,18 @@ function buildGlider(){const g=new T.Group();
  const glowLight=new T.PointLight(0x2e7dff,0,3.5,2);
  glowLight.position.set(0,-.05,-1.35);g.add(glowLight);
  /* 後ろ中央の排気口も青く光る（写真参考：前後とも青）。
+    排気口は翼の後端ではなく、中央胴体の後面にある開口部
+    （モデル実測：中心 x=0／y=-.35／z=.49、幅約.18）。
     円盤は前面と同じ材質を使い、出力変化を前後で同期させる */
- const glowRear=add(g,new T.CircleGeometry(.075,24),glowMat,0,-.28,1.40);
+ const glowRear=add(g,new T.CircleGeometry(.075,24),glowMat,0,-.35,.50);
  glowRear.castShadow=false;
- const glowRearCore=add(g,new T.CircleGeometry(.04,20),glowCoreMat,0,-.28,1.415);
+ const glowRearCore=add(g,new T.CircleGeometry(.04,20),glowCoreMat,0,-.35,.515);
  glowRearCore.castShadow=false;
  const glowRearSprite=new T.Sprite(new T.SpriteMaterial({map:SOFT,color:0x2e7dff,
   transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
- glowRearSprite.position.set(0,-.28,1.46);g.add(glowRearSprite);
+ glowRearSprite.position.set(0,-.35,.56);g.add(glowRearSprite);
  const glowRearLight=new T.PointLight(0x2e7dff,0,3.5,2);
- glowRearLight.position.set(0,-.2,1.6);g.add(glowRearLight);
+ glowRearLight.position.set(0,-.27,.72);g.add(glowRearLight);
  /* 乗り手：青い服と帽子＋茶色の猫。姿勢は3つを滑らかにつなぐ。
     ①飛行（伏せ） ②地表近く（立って片手でアーチを掴み、もう片腕で
     バランス） ③離陸・着陸・地上（立って両手でアーチを掴む） */
@@ -3106,6 +3108,33 @@ function buildGlider(){const g=new T.Group();
  add(pet,new T.SphereGeometry(.062,14,10),petM,0,.075,-.09);
  for(const sd of[-1,1])add(pet,new T.ConeGeometry(.022,.052,8),petM,sd*.042,.132,-.09);
  tube([[0,.02,.10],[.08,.10,.22],[.03,.22,.30]],.022,petM,pet);
+ /* 小さな筒（笛）：片手を上げる時に左手で握る。黄色い筒で、
+    開いた口と側面の小さな穴が見える（参考画像どおり）。
+    筒は笛になっていて、上げている間は風の渦による
+    「フォンフォン」「ヒュー」という優しいうなり音が出る
+    （音は engine.js の笛の音。姿勢の重みで音量が決まる）。 */
+ const whistle=new T.Group();pilot.add(whistle);
+ const whistleM=MAT(0xe9d98a,{roughness:.45,metalness:.12});
+ const whistleBody=add(whistle,new T.CylinderGeometry(.058,.058,.17,24,1,true),whistleM);
+ whistleBody.material.side=T.DoubleSide;
+ const whistleRim=add(whistle,new T.TorusGeometry(.058,.008,10,28),whistleM,0,.085,0);
+ whistleRim.rotation.x=Math.PI/2;
+ const whistleInner=add(whistle,new T.CircleGeometry(.054,24),
+  new T.MeshBasicMaterial({color:0x4a3a08,side:T.DoubleSide}),0,.058,0);
+ whistleInner.rotation.x=-Math.PI/2;whistleInner.castShadow=false;
+ const whistleCap=add(whistle,new T.CircleGeometry(.058,24),whistleM,0,-.085,0);
+ whistleCap.rotation.x=Math.PI/2;
+ /* 参考画像：上部に四角い窓、真ん中に帯、横に紐の輪 */
+ const whistleBand=add(whistle,new T.TorusGeometry(.059,.006,8,28),whistleM,0,.005,0);
+ whistleBand.rotation.x=Math.PI/2;
+ for(const wa of[0,2.1,4.2]){
+  const win=add(whistle,new T.BoxGeometry(.038,.048,.012),
+   new T.MeshBasicMaterial({color:0x2e2408}),Math.sin(wa)*.056,.048,Math.cos(wa)*.056);
+  win.rotation.y=wa;win.castShadow=false}
+ const whistleCord=add(whistle,new T.TorusGeometry(.026,.007,8,20),brown,.062,-.055,0);
+ whistleCord.rotation.y=Math.PI/2;
+ tube([[.062,-.075,0],[.075,-.13,.01],[.06,-.17,.02]],.006,brown,whistle);
+ whistle.visible=false;
  const _pa=V(),_pb=V(),_pd=V();
  const setSeg=(o,a,b)=>{_pa.set(...a);_pb.set(...b);_pd.subVectors(_pb,_pa);
   o.position.copy(_pa).addScaledVector(_pd,.5);
@@ -3131,6 +3160,13 @@ function buildGlider(){const g=new T.Group();
   shoeR.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
   shoeL.position.set(aL[0],aL[1]-.03,aL[2]+.05);
   shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
+  /* 笛の筒は左手で握る。片手を上げる姿勢の時だけ見える */
+  const haL=mixPt('haL');
+  whistle.position.set(haL[0]-.01,haL[1]+.015,haL[2]-.01);
+  whistle.rotation.set(1.15,0,.55);
+  const whistleK=clamp(poseW[3]*1.5,0,1);
+  whistle.visible=whistleK>.03;
+  whistle.scale.setScalar(Math.max(whistleK,.001));
   headG.position.set(...mixPt('head'));
   headG.rotation.x=POSES[0].headRx*poseW[0]+POSES[1].headRx*poseW[1]+POSES[2].headRx*poseW[2]+POSES[3].headRx*poseW[3];
   pet.position.set(...mixPt('cat'))}
@@ -3172,10 +3208,12 @@ function buildGlider(){const g=new T.Group();
  const rudder=new T.Group();g.add(rudder);
  return regAC({name:'メーヴェ',sub:'ジェットエンジン搭載グライダー',group:g,blades:pr.blades,disc:pr.disc,
   ail,elev:[el],rudder,pilot,muz:[V(-.5,0,-1.55),V(.5,0,-1.55)],fl:[],tip:[4.24,.30,-.3],eye:[0,1.25,-1.0],
-  exhaust:[0,-.28,1.38],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
+  exhaust:[0,-.35,.50],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
   update,
   poseState:()=>({w:poseW.map(w=>+w.toFixed(3)),
    label:poseW[3]>.5?'片手を上げる':poseW[2]>.5?'離着陸・地上':poseW[1]>.5?'地表近く':'飛行'}),
+  whistleState:()=>({visible:whistle.visible,scale:+whistle.scale.x.toFixed(3),
+   pos:whistle.position.toArray().map(v=>+v.toFixed(3))}),
   glowState:()=>({i:+glowI.toFixed(3),discOpacity:+glowMat.opacity.toFixed(3),
    coreOpacity:+glowCoreMat.opacity.toFixed(3),light:+glowLight.intensity.toFixed(3),
    rearLight:+glowRearLight.intensity.toFixed(3)}),
