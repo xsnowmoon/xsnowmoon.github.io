@@ -5916,7 +5916,14 @@ function buildGunship(){const g=new T.Group();
  const ail=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(s*3.4,0,.9);g.add(a);ail.push(a)}
  const el=new T.Group();el.position.set(0,.1,2.6);g.add(el);
  const rudder=new T.Group();g.add(rudder);
+ /* 乗員は前後に2人：前席（操縦士）と後席（後ろ向きの射手）。
+    pilotグループに入れるので、操縦席視点では今までどおり隠れる。 */
  const pilot=new T.Group();g.add(pilot);
+ const crewF=new T.Group();crewF.position.set(0,.34,-1.98);crewF.scale.setScalar(.92);pilot.add(crewF);
+ pilotIn(crewF,0,0,0x5a4a34,0x6b5a3e);
+ const crewR=new T.Group();crewR.position.set(0,-.04,2.02);
+ crewR.rotation.y=Math.PI;crewR.scale.setScalar(.88);pilot.add(crewR);
+ pilotIn(crewR,0,0,0x4a4238,0x5d5142);
  const muz=[],fl=[];
  for(const sd of[-1,1]){muz.push(V(sd*.18,.35,-3.1));
   const f=add(g,new T.SphereGeometry(.09,8,8),
@@ -5924,9 +5931,11 @@ function buildGunship(){const g=new T.Group();
   f.scale.z=3;f.visible=false;f.castShadow=false;fl.push(f)}
  return regAC({name:'ガンシップ',sub:"Valley's Gunship",group:g,blades,disc,
   ail,elev:[el],rudder,pilot,muz,fl,tip:[6.65,0,.6],eye:[0,.85,-1.9],
+  crewState:()=>({front:crewF.position.toArray(),rear:crewR.position.toArray(),
+   rearFacing:crewR.rotation.y>3}),
   exhaust:[.5,.2,3.1],tail:[0,.2,3.3],recolor:[],gear,
   spec:{gearH:1.26,taildragger:true,vmax:118,stall:24,thrust:17,roll:2.3,pitch:1.15,
   rpm:3000,spdMax:360,spdRed:320,temp:'エンジン温度',tempMax:120,boost:'出力',
-  info:'翼幅約13.3m／全長約6.6m。Valley\'s Gunship（SuperGuppy作／CC BY）を台座なしで収録。ジェット音で、飛行中は車輪（主脚と尾輪）が格納されます。滑走路から離着陸。'}})}
+  info:'翼幅約13.3m／全長約6.6m。Valley\'s Gunship（SuperGuppy作／CC BY）を台座なしで収録。ジェット音で、飛行中は車輪（主脚と尾輪）が格納されます。乗員は前席の操縦士と後席の射手の2人が乗っています。滑走路から離着陸。'}})}
 registerAircraftBuilder(8,buildGunship);
 })();

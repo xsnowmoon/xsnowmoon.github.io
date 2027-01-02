@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270101.1.09 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.10 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -231,6 +231,7 @@ function setColor(i){paint.color.copy(C(COLORS[i][1]));
 function applyAircraft(i){cfg.a=i;curAC=AC[i];
  AC.forEach((a,j)=>{if(a)a.group.visible=j===i});
  ail=curAC.ail;elev=curAC.elev;rudder=curAC.rudder;pilot=curAC.pilot;
+ if(bugGroup)bugGroup.visible=cfg.a>=7; /* 砂漠の巨大な虫はメーヴェ／ガンシップだけ */
  blades=curAC.blades;disc=curAC.disc;
  MUZ.length=0;MUZ.push(...curAC.muz);flashes.length=0;flashes.push(...curAC.fl);
  try{if(typeof S!=='undefined')applyGearTo(curAC,S.gear)}catch(e){}
@@ -427,6 +428,130 @@ function buildRunway(){
  apron.position.set(RW.x-RW.wid/2-38,RW.y-.08,RW.z+240);g.add(apron);
 }
 
+
+/* ===== 砂漠の巨大な虫 =====
+   メーヴェ／ガンシップで砂漠を飛ぶ時だけ、ビルくらいの大きさの
+   虫が数匹、砂漠をゆっくり這っている。節のある甲殻、頭の青い目／
+   赤い目、背中の棘、口の触手、多数の脚を持つ。 */
+let desertBugs=[],bugGroup=null;
+function buildGiantBug(eyeColor){
+ const g=new T.Group(),legs=[],parts=[],segs=[];
+ const reg=(o,i)=>parts.push({o,i,z0:o.position.z,x0:o.position.x});
+ const shell=MAT(0x4c6e3e,{roughness:.95,metalness:.02}),
+  shellD=MAT(0x36512f,{roughness:.97,metalness:.02}),
+  shellL=MAT(0x6d8a4a,{roughness:.95,metalness:.02}),
+  darkM=MAT(0x23281c,{roughness:.95});
+ const segCyl=(parent,a,b,r,m)=>{const A=V(...a),B=V(...b),d=B.clone().sub(A);
+  const o=add(parent,new T.CylinderGeometry(r,r*.72,d.length(),8),m);
+  o.position.copy(A).addScaledVector(d,.5);
+  o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
+ /* 節のある胴体：頭（-z）から尾へ、重ねた楕円の節 */
+ const prof=[[.78,.82],[.95,.96],[1,1],[1,1.02],[.97,.98],[.92,.92],[.85,.84],[.74,.72],[.58,.56]];
+ prof.forEach(([fw,fh],i)=>{
+  const z=-19+i*4.7,rx=13*fw,ry=9.2*fh;
+  const seg=add(g,new T.SphereGeometry(1,22,16),i%2?shellD:shell,0,ry*.78,z);
+  seg.scale.set(rx,ry,3.6);reg(seg,i);segs.push({o:seg,i});
+  /* 節の稜線 */
+  const ridge=add(g,new T.TorusGeometry(1,.02,6,28),shellD,0,ry*.78,z+2.1);
+  ridge.scale.set(rx*.99,ry*.99,1);reg(ridge,i);
+  /* 背中と脇の棘 */
+  for(const[fx,tilt]of[[0,0],[-.55,-.5],[.55,.5]]){
+   const sx=fx*rx,sy=ry*.78+ry*Math.sqrt(Math.max(.1,1-fx*fx))*.92;
+   const spike=add(g,new T.ConeGeometry(.85,4.6,8),shellD,sx,sy+1.6,z+.6);
+   spike.rotation.set(.42,0,tilt);reg(spike,i)}
+  /* 背中一面の細かい棘（参考写真の苔むした甲殻らしく） */
+  for(let j=0;j<16;j++){const fx=-.85+1.7*((j*7+i*3)%16)/15,
+    jz=z-1.8+3.6*((j*5+i*11)%13)/12,
+    sy=ry*.78+ry*Math.sqrt(Math.max(.05,1-fx*fx))*.94,
+    br=add(g,new T.ConeGeometry(.34,2.3,6),j%3?shellL:shellD,fx*rx,sy+.7,jz);
+   br.rotation.set(.5+Math.sin(j*2.7+i)*.25,0,fx*.7);reg(br,i)}
+  /* 脚：両脇に多数、付け根を軸に前後へ振る */
+  if(i>0)for(const sd of[-1,1]){
+   const hip=new T.Group();hip.position.set(sd*rx*.86,2.9,z);g.add(hip);
+   segCyl(hip,[0,0,0],[sd*2.7,-1.0,.5],1.25,shellD);
+   segCyl(hip,[sd*2.7,-1.0,.5],[sd*3.6,-2.7,1.6],.95,darkM);
+   const claw=add(hip,new T.ConeGeometry(.6,1.9,8),darkM,sd*3.9,-3.1,2.4);
+   claw.rotation.x=1.9;
+   legs.push({o:hip,phase:i*1.15+(sd>0?Math.PI:0)});reg(hip,i)}});
+ /* 頭の目：青／赤の丸い目が左右に並ぶ */
+ const eyeM=new T.MeshStandardMaterial({color:C(eyeColor),roughness:.12,metalness:.15,
+  emissive:C(eyeColor),emissiveIntensity:.35});
+ const eyePos=[[4.2,11.3,-21.0],[7.0,9.8,-19.5],[9.0,7.4,-17.0],[9.8,4.9,-14.5],
+  [5.5,12.6,-17.5],[8.2,11.6,-15.0],[10.2,9.2,-12.0]];
+ for(const sd of[-1,1])for(const[ex,y,z]of eyePos){
+  const eye=add(g,new T.SphereGeometry(2.05,16,12),eyeM,sd*ex,y,z);
+  eye.scale.set(.82,1,.82);eye.castShadow=false;reg(eye,z<-18?0:1);
+  const hl=add(g,new T.SphereGeometry(.6,8,8),
+   new T.MeshBasicMaterial({color:0xffffff}),sd*ex-sd*.7,y+1.1,z-1.7);
+  hl.castShadow=false;reg(hl,z<-18?0:1)}
+ /* 口と触手 */
+ const mouth=add(g,new T.SphereGeometry(1,18,12),darkM,0,4.6,-23.4);
+ mouth.scale.set(4.6,3.4,2.2);reg(mouth,0);
+ for(let i=0;i<11;i++){const a=(i/10-.5)*2.2,x=Math.sin(a)*5.2;
+  tube([[x,4.8-Math.abs(a)*1.4,-24.2],[x*1.35,2.2,-27.5],[x*1.15,.4,-29.5]],
+   .62,darkM,g)}
+ for(const sd of[-1,1]){ /* 大きな牙 */
+  const fang=add(g,new T.ConeGeometry(1.05,6.4,10),shellD,sd*5.6,3.4,-25.6);
+  fang.rotation.set(2.25,0,sd*.5);reg(fang,0)}
+ return{group:g,legs,eyeM,parts,segs}}
+function buildDesertBugs(){
+ desertBugs=[];bugGroup=null;
+ if(!L||L.kind!=='desert')return;
+ bugGroup=new T.Group();world.add(bugGroup);
+ /* 大きさは参考写真の比率（クジラや恐竜と並ぶ大きさ）：
+    メーヴェ（翼幅8.5m）が目の前を小さく飛ぶくらい、
+    全長75〜95m・高さ30〜40mのビル級 */
+ const specs=[[-650,-650,.7,0x1d7fd4,1.7],[850,-1050,2.4,0xd41d1d,1.95],
+  [-950,350,1.8,0x1d7fd4,1.5],[1050,650,-.6,0xd41d1d,1.8],
+  [-250,-1650,2.9,0x1d7fd4,2.1]];
+ specs.forEach(([x,z,hd,eye,sc],i)=>{
+  const b=buildGiantBug(eye);
+  b.group.scale.setScalar(sc);
+  b.group.position.set(x,hFn(x,z)-1.2,z);
+  b.group.rotation.y=hd;
+  bugGroup.add(b.group);
+  desertBugs.push({...b,hd,sc,phase:i*2.3,cyc:i*1.9,bend:0,speed:1.1+i*.22,eye})});
+ /* メーヴェ／ガンシップの時だけ登場する */
+ bugGroup.visible=cfg.a>=7}
+function updDesertBugs(dt){
+ if(!bugGroup||!bugGroup.visible)return;
+ for(const b of desertBugs){
+  /* 目の色：青から赤へ、赤から青へ、約1分周期でゆっくり変化する。
+     虫ごとに位相をずらし、青い目と赤い目が混ざって見える。
+     目が青い時はゆっくり、赤い時は少し速く移動する */
+  const et=(Math.sin(wt*.105+b.phase*1.7)+1)/2;
+  b.eyeM.color.setRGB(lerp(.11,.83,et),lerp(.5,.11,et),lerp(.83,.11,et));
+  b.eyeM.emissive.copy(b.eyeM.color);
+  /* 進み方：胴体が伸びたり縮んだりして前進する（尺取り式）。
+     節ごとに位相をずらした波が頭から尾へ伝わり、伸びる時に進む */
+  b.cyc+=dt*lerp(.9,2.0,et);
+  for(const p of b.parts)p.o.position.z=p.z0+Math.sin(b.cyc-p.i*.65)*1.35;
+  for(const sg of b.segs)sg.o.scale.z=3.6*(1+.16*Math.cos(b.cyc-sg.i*.65));
+  const spd=b.speed*lerp(.5,1.7,et)*(.7+.95*Math.max(0,Math.sin(b.cyc)));
+  b.spdNow=spd;
+  const hd0=b.hd;
+  b.hd+=Math.sin(wt*.05+b.phase)*.06*dt;
+  const g=b.group;
+  g.position.x+=Math.sin(b.hd)*spd*dt;
+  g.position.z+=-Math.cos(b.hd)*spd*dt;
+  /* 滑走路とオアシスには入らないよう、近づいたら向きを変える */
+  if(Math.abs(g.position.x-RW.x)<190&&Math.abs(g.position.z-RW.z)<640)b.hd+=dt*.25;
+  if(Math.hypot(g.position.x,g.position.z-750)<430)b.hd+=dt*.25;
+  if(Math.hypot(g.position.x,g.position.z)>3300)b.hd+=dt*.3;
+  g.position.y=hFn(g.position.x,g.position.z)-1.2+
+   Math.sin(wt*1.6+b.phase)*.35*b.sc;
+  g.rotation.y=b.hd;
+  g.rotation.z=Math.sin(wt*1.6+b.phase)*.012;
+  /* 体を曲げて進行方向を変える：向きが変わる量に応じて
+     頭から尾へ弧を描くように胴体が曲がる */
+  const turn=dt>0?(b.hd-hd0)/dt:0;
+  b.bend=lerp(b.bend,clamp(turn*13,-1,1),Math.min(1,dt*1.6));
+  for(const p of b.parts){const f=p.i/8;
+   p.o.position.x=p.x0+b.bend*f*f*7.5}
+  for(const sg of b.segs)sg.o.rotation.y=b.bend*(sg.i/8)*.38;
+  for(const leg of b.legs)leg.o.rotation.x=
+   Math.sin(wt*lerp(1.2,3.2,et)+leg.phase)*.16}}
+
 /* ===== world ===== */
 let world=null,sun,hemi,waterU,hFn=()=>-20,targets=[],L;
 function noise(x,z){const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return lerp(lerp(h(i,j),h(i+1,j),u),lerp(h(i,j+1),h(i+1,j+1),u),v)}
@@ -561,6 +686,7 @@ col=mix(col,h,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);}`}));if(L.k
  /* balloons */
  targets=[];const bg=new T.SphereGeometry(5,20,16),bm=new T.MeshStandardMaterial({color:C(0xff3522),roughness:.35,emissive:C(0x440800)});
  for(let i=0;i<22;i++){let x,z,y;do{x=rnd(-1500,1500);z=rnd(-1900,900);y=rnd(30,L.kind==='desert'||L.kind==='forest'?360:L.kind==='cliff'?430:230)}while(y<hFn(x,z)+25);const b=new T.Mesh(bg,bm);b.position.set(x,y,z);b.scale.y=1.2;world.add(b);targets.push(b)}
+ buildDesertBugs();
  initParticles(Q.smoke);
 }
 /* ===== particles ===== */
@@ -641,7 +767,9 @@ function groundPhysics(dt,inp){
 function physics(dt,inp){
  if(S.crash>0){S.crash-=dt;if(S.crash<=0){if(demo.on&&demo.canyon)demoSpawn(-demo.dir);else reset()}return}
  if(S.eng===1){S.crank-=dt;if(S.crank<=0){S.eng=2;S.thr=S.water?0:.7;if(cfg.a>=7)burst(1800,.7,.35);else boom(.55);say(S.water?'エンジン始動！「出力＋」で滑走、約140km/hで操縦桿を引く':S.ground?`エンジン始動！「出力＋」で滑走、約${Math.round(rotateSpd()*3.6)}km/hで↓（機首上げ）`:'エンジン始動！',5);
-   const v=fwd().multiplyScalar(-4);for(let i=0;i<50;i++){const k=i%2?1:-1;emit(V(k*.45,1.65,rnd(-1.7,-.6)).applyQuaternion(S.q).add(S.p),v.clone().add(V(k*rnd(.5,3),rnd(0,2.5),rnd(-1,1))),rnd(1,2.5),.2,rnd(1.2,2.8),0x55504c,.55)}}}
+   const v=fwd().multiplyScalar(-4);for(let i=0;i<50;i++){const k=i%2?1:-1;
+     if(curAC.exhaust[0]===0)emit(V(...curAC.exhaust).applyQuaternion(S.q).add(S.p),v.clone().add(V(rnd(-.5,.5),rnd(0,1.2),rnd(0,1))),rnd(1,2.5),.25,rnd(1.2,2.8),0x55504c,.55);
+     else emit(V(k*.45,1.65,rnd(-1.7,-.6)).applyQuaternion(S.q).add(S.p),v.clone().add(V(k*rnd(.5,3),rnd(0,2.5),rnd(-1,1))),rnd(1,2.5),.2,rnd(1.2,2.8),0x55504c,.55)}}}
  if(inp.thu)S.thr=Math.min(1,S.thr+dt*.55);if(inp.thd)S.thr=Math.max(0,S.thr-dt*.55);
  if(inp.thr!==undefined)S.thr=inp.thr;
  if(S.eng!==2)S.thr=0;
@@ -745,8 +873,11 @@ function updBullets(dt){for(let i=bullets.length-1;i>=0;i--){const o=bullets[i],
 let smokeOn=false,smT=0,wt=0;
 function smoke(dt){if(S.crash>0||S.eng!==2)return;smT+=dt;const vel=fwd().multiplyScalar(S.spd*.15);
  const every=cfg.q==='light'?.09:.035;
- while(smT>every){smT-=every;for(const s of[-1,1]){const ex=curAC.exhaust;const p=V(s*Math.abs(ex[0]),ex[1],ex[2]+rnd(-.4,.4)).applyQuaternion(S.q).add(S.p);
-     emit(p,vel.clone().add(V(rnd(-.6,.6),rnd(-.3,.8),rnd(-.6,.6))),.25+S.thr*.55,.14,.6+S.thr*1.5,0x55504c,.2+S.thr*.3)}
+ while(smT>every){smT-=every;const ex=curAC.exhaust;
+   /* exhaust[0]===0 の機体（メーヴェ）は後ろ中央の1か所からだけ排気する。
+      左右2か所は銃の収納場所で、マフラーではないため。 */
+   for(const s of(ex[0]===0?[0]:[-1,1])){const p=V(s*Math.abs(ex[0]),ex[1],ex[2]+rnd(-.15,.15)).applyQuaternion(S.q).add(S.p);
+     emit(p,vel.clone().add(V(rnd(-.6,.6),rnd(-.3,.8),rnd(-.6,.6))),.25+S.thr*.55,.14*(ex[0]===0?1.35:1),.6+S.thr*1.5,0x55504c,.2+S.thr*.3)}
    if(smokeOn){emit(V(...curAC.tail).applyQuaternion(S.q).add(S.p),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),7,1.2,12,0xfaf6ee,.75)}}}
 
 /* ===== wingtip vapor =====
@@ -882,6 +1013,8 @@ function updDemoMates(dt){
   g.quaternion.copy(S.q).multiply(new T.Quaternion().setFromEuler(new T.Euler(
    clamp(m.vel.y*.035,-.3,.3)+Math.sin(wt*.9+m.phase)*.02,0,
    clamp(-m.vel.x*.05,-.55,.55)+Math.sin(wt*1.1+m.phase)*.04)));
+  if(m.ac.update)m.ac.update(dt,{eng:2,thr:.85,spd:65,ground:false,water:false,vs:0},
+   {running:true,alt:120});
   if(m.ac.blades)m.ac.blades.rotation.z+=dt*40;
   if(m.ac.disc)m.ac.disc.material.opacity=.12}}
 function setupDemo(adopt){
@@ -1176,8 +1309,10 @@ function step(dt){
   ail.forEach((a,i)=>a.rotation.x=(i?-1:1)*S.r*.38);elev.forEach(e=>e.rotation.x=-S.p_*.42);rudder.rotation.y=S.y*.42;if(curAC.rudders)curAC.rudders.forEach(r=>r.rotation.y=S.y*.42);
   for(const t of targets)t.position.y+=Math.sin(wt*1.3+t.position.x)*dt*.7;
  }
+ if(curAC&&curAC.update)curAC.update(running&&paused?0:dt,S,
+  {running,alt:S.p.y-Math.max(hFn(S.p.x,S.p.z),0)});
  plane.position.copy(S.p);plane.quaternion.copy(S.q);plane.visible=!(S.crash>0);
- updDemoMates(dt);if(S.water&&S.spd<15){plane.position.y+=Math.sin(wt*1.8)*.035;plane.rotateZ(Math.sin(wt*1.3)*.012)}
+ updDemoMates(dt);updDesertBugs(running&&paused?0:dt);if(S.water&&S.spd<15){plane.position.y+=Math.sin(wt*1.8)*.035;plane.rotateZ(Math.sin(wt*1.3)*.012)}
  if(S.eng===1)plane.rotateZ(Math.sin(S.crank*40)*.006);
  if(running)camera(dt);else{orbit+=dt*.22;pilot.visible=true;const d=cam.aspect<1?19:12;cam.fov=55;cam.up.set(0,1,0);cam.position.set(Math.sin(orbit+2.4)*d,3.2,Math.cos(orbit+2.4)*d).add(S.p);cam.lookAt(S.p.x,S.p.y+.6,S.p.z);cam.updateProjectionMatrix()}
  reticle();sky.position.copy(cam.position);waterU.eye.value.copy(cam.position);waterU.time.value=wt;
@@ -1210,4 +1345,4 @@ $('bFull').onclick=toggleFullscreen;$('menuFull').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButtons);
 window.addEventListener('resize',()=>{if(typeof resize==='function')resize()});
-window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates};
+window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,get parts(){return parts},bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.eyeM.color.getHexString(),spdNow:+(b.spdNow||0).toFixed(2)}))})};

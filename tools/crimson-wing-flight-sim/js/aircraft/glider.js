@@ -3022,40 +3022,156 @@ function buildGlider(){const g=new T.Group();
  /* 前方モーターのファン（回転表示用） */
  const pr=propUnit(g,{y:-.12,z:-1.08,r:.17,blades:9,spinner:0x20262c,bladeM:0x11161c});
  pr.disc.material.color.set(0x10151c);
- /* 乗り手：青い服と帽子、伏せるような前傾、脚は後方へ伸ばす */
+ /* 前方中央エンジンの燃焼：前から見て中央が青く光る（出力で変化）。
+    左右の筒は銃を入れる場所でマフラーではないので、排気は出さない。
+    排気は後ろ中央の1か所からだけ（exhaust:[0,...]）。 */
+ const glowMat=new T.MeshBasicMaterial({color:0x123a8c,transparent:true,opacity:.85,
+  side:T.DoubleSide,depthWrite:false});
+ const glowDisc=add(g,new T.CircleGeometry(.07,24),glowMat,0,-.12,-1.17);
+ glowDisc.castShadow=false;
+ const glowCoreMat=new T.MeshBasicMaterial({color:0xbfe0ff,transparent:true,opacity:0,
+  side:T.DoubleSide,depthWrite:false});
+ const glowCore=add(g,new T.CircleGeometry(.038,20),glowCoreMat,0,-.12,-1.185);
+ glowCore.castShadow=false;
+ const glowSprite=new T.Sprite(new T.SpriteMaterial({map:SOFT,color:0x2e7dff,
+  transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
+ glowSprite.position.set(0,-.12,-1.22);glowSprite.scale.setScalar(.55);g.add(glowSprite);
+ const glowLight=new T.PointLight(0x2e7dff,0,3.5,2);
+ glowLight.position.set(0,-.05,-1.35);g.add(glowLight);
+ /* 後ろ中央の排気口も青く光る（写真参考：前後とも青）。
+    円盤は前面と同じ材質を使い、出力変化を前後で同期させる */
+ const glowRear=add(g,new T.CircleGeometry(.075,24),glowMat,0,-.28,1.40);
+ glowRear.castShadow=false;
+ const glowRearCore=add(g,new T.CircleGeometry(.04,20),glowCoreMat,0,-.28,1.415);
+ glowRearCore.castShadow=false;
+ const glowRearSprite=new T.Sprite(new T.SpriteMaterial({map:SOFT,color:0x2e7dff,
+  transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
+ glowRearSprite.position.set(0,-.28,1.46);g.add(glowRearSprite);
+ const glowRearLight=new T.PointLight(0x2e7dff,0,3.5,2);
+ glowRearLight.position.set(0,-.2,1.6);g.add(glowRearLight);
+ /* 乗り手：青い服と帽子＋茶色の猫。姿勢は3つを滑らかにつなぐ。
+    ①飛行（伏せ） ②地表近く（立って片手でアーチを掴み、もう片腕で
+    バランス） ③離陸・着陸・地上（立って両手でアーチを掴む） */
  const pilot=new T.Group();pilot.scale.setScalar(1.12);pilot.position.set(0,-.40,-.55);g.add(pilot);
- limb([0,.78,.48],[0,1.04,-.16],.175,suit,pilot);                 /* 胴 */
- const skirt=add(pilot,new T.CylinderGeometry(.19,.27,.34,18,1,true),suit,0,.76,.42);
- skirt.rotation.x=-1.05;
- add(pilot,new T.SphereGeometry(.145,20,16),skin,0,1.17,-.40);   /* 顔 */
- const helmet=add(pilot,new T.SphereGeometry(.165,22,14,0,Math.PI*2,0,Math.PI*.62),suit,0,1.20,-.39);
+ const POSES=[
+  /* ①飛行：伏せるような前傾、脚は後方へ伸ばす */
+  {hips:[0,.78,.48],neck:[0,1.04,-.16],head:[0,1.17,-.40],headRx:-.15,cat:[.20,1.10,-.08],
+   shR:[.19,1.01,-.15],elR:[.34,.88,-.34],haR:[.43,.80,-.47],
+   shL:[-.19,1.01,-.15],elL:[-.34,.88,-.34],haL:[-.43,.80,-.47],
+   hipR:[.13,.75,.48],kneeR:[.16,.62,.94],ankR:[.18,.48,1.30],
+   hipL:[-.13,.75,.48],kneeL:[-.16,.62,.94],ankL:[-.18,.48,1.30]},
+  /* ②地表近く：膝を曲げて立ち、右手でアーチ、左腕を伸ばしてバランス */
+  {hips:[0,1.16,.22],neck:[0,1.50,.02],head:[0,1.66,-.08],headRx:.12,cat:[.22,1.58,.04],
+   shR:[.20,1.46,0],elR:[.37,1.24,-.17],haR:[.32,1.02,-.31],
+   shL:[-.20,1.46,0],elL:[-.50,1.50,.10],haL:[-.74,1.44,.26],
+   hipR:[.13,1.13,.20],kneeR:[.21,.82,-.02],ankR:[.19,.52,.04],
+   hipL:[-.13,1.13,.25],kneeL:[-.19,.80,.36],ankL:[-.17,.54,.45]},
+  /* ③離陸・着陸・地上：立って両手で前のアーチを掴む */
+  {hips:[0,1.30,.18],neck:[0,1.66,-.04],head:[0,1.82,-.12],headRx:.22,cat:[.22,1.74,-.02],
+   shR:[.20,1.62,-.02],elR:[.36,1.40,-.18],haR:[.32,1.16,-.31],
+   shL:[-.20,1.62,-.02],elL:[-.36,1.40,-.18],haL:[-.32,1.16,-.31],
+   hipR:[.13,1.27,.16],kneeR:[.18,.92,.03],ankR:[.18,.54,.10],
+   hipL:[-.13,1.27,.18],kneeL:[-.18,.92,.06],ankL:[-.18,.54,.14]}];
+ const seg=(r,m)=>{const o=add(pilot,new T.CylinderGeometry(r,r*.88,1,12),m);return o};
+ const torso=seg(.175,suit),armRU=seg(.062,suit),armRL=seg(.058,suit),
+  armLU=seg(.062,suit),armLL=seg(.058,suit),
+  legRU=seg(.082,suit),legRL=seg(.088,suit),legLU=seg(.082,suit),legLL=seg(.088,suit);
+ const skirt=add(pilot,new T.CylinderGeometry(.19,.27,.34,18,1,true),suit);
+ const gloveR=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
+ const gloveL=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
+ const shoeR=add(pilot,new T.BoxGeometry(.11,.075,.25),brown);
+ const shoeL=add(pilot,new T.BoxGeometry(.11,.075,.25),brown);
+ const headG=new T.Group();pilot.add(headG);
+ add(headG,new T.SphereGeometry(.145,20,16),skin);                       /* 顔 */
+ const helmet=add(headG,new T.SphereGeometry(.165,22,14,0,Math.PI*2,0,Math.PI*.62),suit,0,.03,.01);
  helmet.scale.set(1,.92,1.08);helmet.rotation.x=-.28;
- for(const s of[-1,1]){
-  const flap=add(pilot,new T.BoxGeometry(.045,.22,.17),suitD,s*.145,1.08,-.36);flap.rotation.z=s*.08;
-  limb([s*.19,1.01,-.15],[s*.43,.80,-.47],.062,suit,pilot);      /* 腕 */
-  add(pilot,new T.SphereGeometry(.062,12,10),suitD,s*.44,.79,-.48); /* 手袋 */
-  limb([s*.13,.75,.48],[s*.16,.62,.94],.082,suit,pilot);         /* 太もも */
-  limb([s*.16,.62,.94],[s*.18,.48,1.30],.088,suit,pilot);        /* 青い脚絆 */
-  const shoe=add(pilot,new T.BoxGeometry(.11,.075,.25),brown,s*.18,.45,1.38);shoe.rotation.x=.18;
- }
- const goggle=add(pilot,new T.BoxGeometry(.25,.075,.045),darkBrown,0,1.19,-.535);goggle.rotation.x=-.15;
- const mask=add(pilot,new T.CylinderGeometry(.055,.085,.17,14),brown,0,1.055,-.50);mask.rotation.x=1.15;
- tube([[.05,1.02,-.48],[.17,.91,-.34],[.16,.82,-.12]],.018,darkBrown,pilot); /* マスクの管 */
- /* 肩の小動物（写真の黄色い小動物を簡略化） */
- const pet=new T.Group();pet.position.set(.20,1.10,-.08);pilot.add(pet);
+ for(const sd of[-1,1]){
+  const flap=add(headG,new T.BoxGeometry(.045,.22,.17),suitD,sd*.145,-.09,.04);
+  flap.rotation.z=sd*.08}
+ const goggle=add(headG,new T.BoxGeometry(.25,.075,.045),darkBrown,0,.02,-.135);
+ goggle.rotation.x=-.15;
+ const mask=add(headG,new T.CylinderGeometry(.055,.085,.17,14),brown,0,-.115,-.10);
+ mask.rotation.x=1.15;
+ tube([[.05,-.15,-.08],[.17,-.26,.06],[.16,-.35,.28]],.018,darkBrown,headG); /* マスクの管 */
+ /* 肩の茶色の猫 */
+ const pet=new T.Group();pilot.add(pet);
  const petM=MAT(0xd9a441,{roughness:.9});
  const petBody=add(pet,new T.SphereGeometry(.085,14,10),petM);petBody.scale.set(.85,.9,1.35);
  add(pet,new T.SphereGeometry(.062,14,10),petM,0,.075,-.09);
- for(const s of[-1,1])add(pet,new T.ConeGeometry(.022,.052,8),petM,s*.042,.132,-.09);
+ for(const sd of[-1,1])add(pet,new T.ConeGeometry(.022,.052,8),petM,sd*.042,.132,-.09);
  tube([[0,.02,.10],[.08,.10,.22],[.03,.22,.30]],.022,petM,pet);
+ const _pa=V(),_pb=V(),_pd=V();
+ const setSeg=(o,a,b)=>{_pa.set(...a);_pb.set(...b);_pd.subVectors(_pb,_pa);
+  o.position.copy(_pa).addScaledVector(_pd,.5);
+  o.scale.set(1,Math.max(_pd.length(),.01),1);
+  o.quaternion.setFromUnitVectors(V(0,1,0),_pd.normalize())};
+ let poseW=[1,0,0]; /* 飛行／地表近く／離着陸 の重み */
+ const mixPt=k=>{const o=[0,0,0];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j]+=POSES[i][k][j]*poseW[i];
+  return o};
+ function applyPose(){
+  const hips=mixPt('hips'),neck=mixPt('neck');
+  setSeg(torso,hips,neck);
+  _pa.set(...hips);_pb.set(...neck);_pd.subVectors(_pb,_pa).normalize();
+  skirt.position.copy(_pa).addScaledVector(_pd,.02);
+  skirt.quaternion.setFromUnitVectors(V(0,1,0),_pd);
+  setSeg(armRU,mixPt('shR'),mixPt('elR'));setSeg(armRL,mixPt('elR'),mixPt('haR'));
+  setSeg(armLU,mixPt('shL'),mixPt('elL'));setSeg(armLL,mixPt('elL'),mixPt('haL'));
+  setSeg(legRU,mixPt('hipR'),mixPt('kneeR'));setSeg(legRL,mixPt('kneeR'),mixPt('ankR'));
+  setSeg(legLU,mixPt('hipL'),mixPt('kneeL'));setSeg(legLL,mixPt('kneeL'),mixPt('ankL'));
+  gloveR.position.set(...mixPt('haR'));gloveL.position.set(...mixPt('haL'));
+  const aR=mixPt('ankR'),aL=mixPt('ankL');
+  shoeR.position.set(aR[0],aR[1]-.03,aR[2]+.05);
+  shoeR.rotation.x=lerp(.18,0,poseW[1]+poseW[2]);
+  shoeL.position.set(aL[0],aL[1]-.03,aL[2]+.05);
+  shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]);
+  headG.position.set(...mixPt('head'));
+  headG.rotation.x=POSES[0].headRx*poseW[0]+POSES[1].headRx*poseW[1]+POSES[2].headRx*poseW[2];
+  pet.position.set(...mixPt('cat'))}
+ applyPose();
+ let glowI=0;
+ function update(dt,S,env){
+  /* 姿勢：地上・水上は③、空中は高度で①↔②、着陸間際の低速・低高度は③ */
+  let target;
+  if(S.ground||S.water)target=[0,0,1];
+  else{const alt=env&&env.alt!==undefined?env.alt:100;
+   const low=clamp((38-alt)/22,0,1);
+   const fin=clamp((9-alt)/6,0,1)*clamp((34-S.spd)/14,0,1);
+   target=[1-low,low*(1-fin),low*fin]}
+  const k=Math.min(1,dt*2.4);
+  poseW=poseW.map((w,i)=>lerp(w,target[i],k));
+  const sum=poseW[0]+poseW[1]+poseW[2]||1;
+  poseW=poseW.map(w=>w/sum);
+  applyPose();
+  /* 青い燃焼：始動中は弱く明滅、運転中は出力（スロットル）で
+     明るさ・広がり・色が変化する（低出力=深い青、高出力=明るい青） */
+  const want=S.eng===2?.18+.82*Math.pow(S.thr,1.2):S.eng===1?.3:0;
+  glowI=lerp(glowI,want,Math.min(1,dt*5));
+  const flick=.88+.12*Math.sin(performance.now()*.045)+.05*Math.sin(performance.now()*.13);
+  const gi=clamp(glowI*flick,0,1.15);
+  glowMat.opacity=.2+.6*gi;
+  glowMat.color.setRGB(.04+.16*gi,.16+.46*gi,.52+.48*gi);
+  glowCoreMat.opacity=.65*gi;
+  glowSprite.material.opacity=.08+.24*gi;
+  glowSprite.scale.setScalar(.26+.34*gi);
+  glowLight.intensity=.12+.75*gi;
+  glowRearSprite.material.opacity=.08+.24*gi;
+  glowRearSprite.scale.setScalar(.26+.34*gi);
+  glowRearLight.intensity=.12+.75*gi}
  /* 補助翼・昇降舵はメーヴェ機体に含まれるため、操作用グループのみ */
- const ail=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(s*2.55,.10,.48);g.add(a);ail.push(a)}
+ const ail=[];for(const sd of[-1,1]){const a=new T.Group();a.position.set(sd*2.55,.10,.48);g.add(a);ail.push(a)}
  const el=new T.Group();el.position.set(0,.04,1.02);g.add(el);
  const rudder=new T.Group();g.add(rudder);
  return regAC({name:'メーヴェ',sub:'ジェットエンジン搭載グライダー',group:g,blades:pr.blades,disc:pr.disc,
   ail,elev:[el],rudder,pilot,muz:[V(-.5,0,-1.55),V(.5,0,-1.55)],fl:[],tip:[4.24,.30,-.3],eye:[0,1.25,-1.0],
-  exhaust:[.2,0,1.2],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
+  exhaust:[0,-.28,1.38],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
+  update,
+  poseState:()=>({w:poseW.map(w=>+w.toFixed(3)),
+   label:poseW[2]>.5?'離着陸・地上':poseW[1]>.5?'地表近く':'飛行'}),
+  glowState:()=>({i:+glowI.toFixed(3),discOpacity:+glowMat.opacity.toFixed(3),
+   coreOpacity:+glowCoreMat.opacity.toFixed(3),light:+glowLight.intensity.toFixed(3),
+   rearLight:+glowRearLight.intensity.toFixed(3)}),
   spec:{gearH:.62,fixedGear:true,vmax:92,stall:15,thrust:11,roll:3.6,pitch:1.55,rpm:3000,spdMax:340,spdRed:300,
-  temp:'ファン温度',tempMax:120,boost:'出力',info:'全長約2.8m／翼幅約8.5m。メーヴェの機体データ（mehve6.blend）を軽量化して入れ替え、白い全翼・前後アーチ・革ベルトを再現。ジェットエンジン搭載で、音もジェット音です。青い服の乗り手と茶色の猫はそのまま載せています。滑走路や空中から開始できます。'}})}
+  temp:'ファン温度',tempMax:120,boost:'出力',info:'全長約2.8m／翼幅約8.5m。メーヴェの機体データ（mehve6.blend）を軽量化して入れ替え、白い全翼・前後アーチ・革ベルトを再現。ジェットエンジン搭載で、音もジェット音です。前後の中央エンジンが青く燃焼し（出力で明るさが変化）、排気は後ろ中央の1か所から出ます（左右は銃の収納場所）。乗り手は飛行中は伏せ、地表近くでは立って片腕でバランスを取り、離陸・着陸では両手でアーチを掴みます。青い服の乗り手と茶色の猫はそのまま載せています。滑走路や空中から開始できます。'}})}
 registerAircraftBuilder(7,buildGlider);
 })();
