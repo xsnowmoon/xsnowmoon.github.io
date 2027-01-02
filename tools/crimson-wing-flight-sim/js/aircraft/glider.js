@@ -3071,11 +3071,17 @@ function buildGlider(){const g=new T.Group();
    shR:[.20,1.62,-.02],elR:[.36,1.40,-.18],haR:[.32,1.16,-.31],
    shL:[-.20,1.62,-.02],elL:[-.36,1.40,-.18],haL:[-.32,1.16,-.31],
    hipR:[.13,1.27,.16],kneeR:[.18,.92,.03],ankR:[.18,.54,.10],
-   hipL:[-.13,1.27,.18],kneeL:[-.18,.92,.06],ankL:[-.18,.54,.14]}];
+   hipL:[-.13,1.27,.18],kneeL:[-.18,.92,.06],ankL:[-.18,.54,.14]},
+  /* ④虫をなだめる：立って右手でアーチ、左手を高く上げる */
+  {hips:[0,1.22,.20],neck:[0,1.56,.00],head:[0,1.72,-.10],headRx:.16,cat:[.22,1.64,-.02],
+   shR:[.20,1.52,-.01],elR:[.37,1.30,-.18],haR:[.32,1.08,-.31],
+   shL:[-.20,1.52,-.01],elL:[-.47,1.82,.02],haL:[-.60,2.14,-.06],
+   hipR:[.13,1.19,.18],kneeR:[.20,.86,.00],ankR:[.19,.53,.06],
+   hipL:[-.13,1.19,.22],kneeL:[-.19,.84,.32],ankL:[-.17,.54,.42]}];
  const seg=(r,m)=>{const o=add(pilot,new T.CylinderGeometry(r,r*.88,1,12),m);return o};
  const torso=seg(.175,suit),armRU=seg(.062,suit),armRL=seg(.058,suit),
   armLU=seg(.062,suit),armLL=seg(.058,suit),
-  legRU=seg(.082,suit),legRL=seg(.088,suit),legLU=seg(.082,suit),legLL=seg(.088,suit);
+  legRU=seg(.082,MAT(0xe8d7b4,{roughness:.85})),legRL=seg(.092,suitD),legLU=seg(.082,MAT(0xe8d7b4,{roughness:.85})),legLL=seg(.092,suitD); /* ベージュのズボン＋青い足当て */
  const skirt=add(pilot,new T.CylinderGeometry(.19,.27,.34,18,1,true),suit);
  const gloveR=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
  const gloveL=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
@@ -3105,9 +3111,9 @@ function buildGlider(){const g=new T.Group();
   o.position.copy(_pa).addScaledVector(_pd,.5);
   o.scale.set(1,Math.max(_pd.length(),.01),1);
   o.quaternion.setFromUnitVectors(V(0,1,0),_pd.normalize())};
- let poseW=[1,0,0]; /* 飛行／地表近く／離着陸 の重み */
+ let poseW=[1,0,0,0]; /* 飛行／地表近く／離着陸／片手を上げる の重み */
  const mixPt=k=>{const o=[0,0,0];
-  for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j]+=POSES[i][k][j]*poseW[i];
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)o[j]+=POSES[i][k][j]*poseW[i];
   return o};
  function applyPose(){
   const hips=mixPt('hips'),neck=mixPt('neck');
@@ -3122,25 +3128,27 @@ function buildGlider(){const g=new T.Group();
   gloveR.position.set(...mixPt('haR'));gloveL.position.set(...mixPt('haL'));
   const aR=mixPt('ankR'),aL=mixPt('ankL');
   shoeR.position.set(aR[0],aR[1]-.03,aR[2]+.05);
-  shoeR.rotation.x=lerp(.18,0,poseW[1]+poseW[2]);
+  shoeR.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
   shoeL.position.set(aL[0],aL[1]-.03,aL[2]+.05);
-  shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]);
+  shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
   headG.position.set(...mixPt('head'));
-  headG.rotation.x=POSES[0].headRx*poseW[0]+POSES[1].headRx*poseW[1]+POSES[2].headRx*poseW[2];
+  headG.rotation.x=POSES[0].headRx*poseW[0]+POSES[1].headRx*poseW[1]+POSES[2].headRx*poseW[2]+POSES[3].headRx*poseW[3];
   pet.position.set(...mixPt('cat'))}
  applyPose();
  let glowI=0;
  function update(dt,S,env){
   /* 姿勢：地上・水上は③、空中は高度で①↔②、着陸間際の低速・低高度は③ */
   let target;
-  if(S.ground||S.water)target=[0,0,1];
+  if(env&&env.pose==='wave')target=[0,0,0,1];
+  else if(env&&env.pose==='balance')target=[0,1,0,0];
+  else if(S.ground||S.water)target=[0,0,1,0];
   else{const alt=env&&env.alt!==undefined?env.alt:100;
    const low=clamp((38-alt)/22,0,1);
    const fin=clamp((9-alt)/6,0,1)*clamp((34-S.spd)/14,0,1);
-   target=[1-low,low*(1-fin),low*fin]}
+   target=[1-low,low*(1-fin),low*fin,0]}
   const k=Math.min(1,dt*2.4);
   poseW=poseW.map((w,i)=>lerp(w,target[i],k));
-  const sum=poseW[0]+poseW[1]+poseW[2]||1;
+  const sum=poseW[0]+poseW[1]+poseW[2]+poseW[3]||1;
   poseW=poseW.map(w=>w/sum);
   applyPose();
   /* 青い燃焼：始動中は弱く明滅、運転中は出力（スロットル）で
@@ -3167,7 +3175,7 @@ function buildGlider(){const g=new T.Group();
   exhaust:[0,-.28,1.38],tail:[0,.05,1.45],recolor:[],gear:{group:g,parts:[],fixed:true},
   update,
   poseState:()=>({w:poseW.map(w=>+w.toFixed(3)),
-   label:poseW[2]>.5?'離着陸・地上':poseW[1]>.5?'地表近く':'飛行'}),
+   label:poseW[3]>.5?'片手を上げる':poseW[2]>.5?'離着陸・地上':poseW[1]>.5?'地表近く':'飛行'}),
   glowState:()=>({i:+glowI.toFixed(3),discOpacity:+glowMat.opacity.toFixed(3),
    coreOpacity:+glowCoreMat.opacity.toFixed(3),light:+glowLight.intensity.toFixed(3),
    rearLight:+glowRearLight.intensity.toFixed(3)}),
