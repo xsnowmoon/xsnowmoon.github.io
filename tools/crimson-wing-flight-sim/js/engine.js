@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.17 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.18 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -213,7 +213,7 @@ let enemyBuilderFn=null;
 function registerAircraftBuilder(i,fn){AC_BUILDERS[i]=fn}
 function registerEnemyBuilder(fn){enemyBuilderFn=fn}
 function loadScriptFile(src){return new Promise((resolve,reject)=>{
- const s=document.createElement('script');s.src=src+'?v=20270102-117';s.onload=()=>resolve();
+ const s=document.createElement('script');s.src=src+'?v=20270102-118';s.onload=()=>resolve();
  s.onerror=()=>reject(new Error(src));document.head.appendChild(s)})}
 function loadAircraftFile(i){
  if(AC_BUILDERS[i])return Promise.resolve();
@@ -513,35 +513,37 @@ function updDesertBugs(dt){
  for(const b of desertBugs){
   /* 目の色：青から赤へ、赤から青へ、約1分周期でゆっくり変化する。
      王蟲ごとに位相をずらし、青い目と赤い目が混ざって見える。
-     目が青い時はゆっくり、赤い時は少し速く移動する */
+     目が青い時はゆっくり、赤い時はメーヴェを追いかけられるくらい
+     高速で移動する（赤い目の時は平均で秒速15〜20mほど） */
   const et=b.eyeForce!==null&&b.eyeForce!==undefined?clamp(b.eyeForce,0,1):
    (Math.sin(wt*.105+b.phase*1.7)+1)/2;
   b.eyeNow=et;
   if(b.uniforms)b.uniforms.uEye.value.setRGB(lerp(.0,.55,et),lerp(.18,.02,et),lerp(.55,.04,et));
   /* 進み方：胴体が伸びたり縮んだりして前進する（尺取り式）。
      節ごとに位相をずらした波が頭から尾へ伝わり、伸びる時に進む */
-  b.cyc+=dt*lerp(.9,2.0,et)*clamp(.55+(b.speedMul||1)*.32,.85,3.4);
+  b.cyc+=dt*lerp(.9,3.4,et*et)*clamp(.55+(b.speedMul||1)*.32,.85,1.7);
   const ext=Math.sin(b.cyc);
   for(const p of b.parts){p.o.position.z=-14+(p.z0+14)*(1+.17*ext)+Math.sin(b.cyc-p.i*.65)*.8;
    p.o.position.y=p.y0*(1-.11*ext)}
   for(const sg of b.segs)sg.o.scale.z=3.6*(1+.16*Math.cos(b.cyc-sg.i*.65));
-  const spd=b.speed*lerp(.5,1.7,et)*(.7+.95*Math.max(0,Math.cos(b.cyc)))*(b.speedMul||1);
+  const spd=b.speed*lerp(.5,12,et*et)*(.7+.95*Math.max(0,Math.cos(b.cyc)))*(b.speedMul||1);
   b.spdNow=spd;
   const hd0=b.hd;
   const hdTgt=b.headingTarget!==null&&b.headingTarget!==undefined?b.headingTarget:
    (b.holdHeading!==null&&b.holdHeading!==undefined?b.holdHeading:null);
   if(hdTgt!==null){
    let dh=hdTgt-b.hd;dh=Math.atan2(Math.sin(dh),Math.cos(dh));
-   b.hd+=clamp(dh,-dt*.45,dt*.45)}
+   const turnRate=clamp(.45+spd*.015,.45,.9);b.hd+=clamp(dh,-dt*turnRate,dt*turnRate)}
   else b.hd+=Math.sin(wt*.05+b.phase)*.06*dt;
   const g=b.group;
   g.scale.set(b.sc,b.sc*(1+.025*Math.cos(b.cyc)),b.sc*(1+.075*Math.sin(b.cyc)));
   g.position.x+=Math.sin(b.hd)*spd*dt;
   g.position.z+=-Math.cos(b.hd)*spd*dt;
   /* 滑走路とオアシスには入らないよう、近づいたら向きを変える */
-  if(Math.abs(g.position.x-RW.x)<190&&Math.abs(g.position.z-RW.z)<640)b.hd+=dt*.25;
-  if(Math.hypot(g.position.x,g.position.z-750)<430)b.hd+=dt*.25;
-  if(Math.hypot(g.position.x,g.position.z)>3300)b.hd+=dt*.3;
+  const avoid=dt*(.25+spd*.05);
+  if(Math.abs(g.position.x-RW.x)<190&&Math.abs(g.position.z-RW.z)<640)b.hd+=avoid;
+  if(Math.hypot(g.position.x,g.position.z-750)<430)b.hd+=avoid;
+  if(Math.hypot(g.position.x,g.position.z)>3300)b.hd+=avoid*1.2;
   g.position.y=hFn(g.position.x,g.position.z)-1.2+
    Math.sin(wt*1.6+b.phase)*.35*b.sc;
   g.rotation.y=b.hd;
@@ -556,6 +558,54 @@ function updDesertBugs(dt){
   for(const leg of b.legs)leg.o.rotation.x=
    Math.sin(wt*lerp(1.2,3.2,et)+leg.phase)*.16;
   if(b.uniforms){b.uniforms.uCyc.value=b.cyc;b.uniforms.uBend.value=b.bend}}}
+/* 王蟲の当たり判定：モデル形状（全長約47.5・幅約23.4・高さ約22.2）を
+   前後位置ごとの半幅と背中の高さで近似し、断面はドーム形として判定する。
+   頂点シェーダーの伸縮・曲がりも逆算して、見た目の体に合わせる。 */
+const BUG_PROFILE=[[-24,2.2,4.2],[-20,4.8,9.5],[-16,6.6,17.8],[-12,8.8,19.9],
+ [-8,10.4,21.6],[-4,11.5,21.8],[0,11.7,22.2],[4,11,21.2],[8,9.7,20.2],
+ [12,8,18.6],[16,6.5,16.8],[20,5,14.2],[24,1.8,10.5]];
+function bugProfileAt(z){
+ if(z<=BUG_PROFILE[0][0])return BUG_PROFILE[0];
+ for(let i=1;i<BUG_PROFILE.length;i++){
+  if(z<=BUG_PROFILE[i][0]){const a=BUG_PROFILE[i-1],b=BUG_PROFILE[i],
+   t=(z-a[0])/(b[0]-a[0]);return[z,lerp(a[1],b[1],t),lerp(a[2],b[2],t)]}}
+ return BUG_PROFILE[BUG_PROFILE.length-1]}
+function bugHitPoint(b,wp){
+ const g=b.group,sc=b.sc||1;
+ const cx=g.position.x,cy=g.position.y+11*sc,cz=g.position.z;
+ const rr=31*sc+8;
+ if((wp.x-cx)*(wp.x-cx)+(wp.y-cy)*(wp.y-cy)+(wp.z-cz)*(wp.z-cz)>rr*rr)
+  return false;
+ g.updateMatrixWorld();
+ const lp=g.worldToLocal(wp.clone());
+ const ext=Math.sin(b.cyc||0);
+ lp.y/=Math.max(.5,1-.11*ext);
+ const seg0=clamp((lp.z+14)/4.7,0,8);
+ lp.z=-14+(lp.z-Math.sin((b.cyc||0)-seg0*.65)*.8+14)/(1+.17*ext);
+ const seg=clamp((lp.z+14)/4.7,0,8),bf=seg/8;
+ lp.x-=(b.bend||0)*bf*bf*7.5;
+ if(lp.z<-24.6||lp.z>24.6||lp.y<-.6)return false;
+ const pr=bugProfileAt(lp.z),hw=pr[1]+.55,top=pr[2]+.55;
+ const cy2=top*.42,ry=top*.60+.7;
+ return (lp.x/hw)*(lp.x/hw)+((lp.y-cy2)/ry)*((lp.y-cy2)/ry)<=1}
+function bugCollisionAt(wp){
+ if(!bugGroup||!bugGroup.visible)return null;
+ for(const b of desertBugs)if(bugHitPoint(b,wp))return b;
+ return null}
+function aircraftBugHit(prev){
+ if(!bugGroup||!bugGroup.visible||!curAC)return null;
+ const tipX=Math.abs(curAC.tip[0])*.96;
+ const locals=[[0,0,0],[0,0,-4.2],[0,0,3.8],
+  [tipX,curAC.tip[1],curAC.tip[2]],[-tipX,curAC.tip[1],curAC.tip[2]],
+  [tipX*.55,curAC.tip[1],curAC.tip[2]],[-tipX*.55,curAC.tip[1],curAC.tip[2]]];
+ for(const lp of locals){
+  const wp=V(...lp).applyQuaternion(S.q).add(S.p);
+  const off=wp.clone().sub(S.p);
+  /* 前フレーム位置との間も調べ、高速でも体をすり抜けないようにする */
+  for(const t of[0,.5,1]){
+   const p=prev.clone().lerp(S.p,t).add(off);
+   const hit=bugCollisionAt(p);if(hit)return hit}}
+ return null}
 
 /* ===== world ===== */
 let world=null,sun,hemi,waterU,hFn=()=>-20,targets=[],L;
@@ -762,8 +812,13 @@ function groundPhysics(dt,inp){
  if(rw&&Math.abs(S.p.z-RW.z)>RW.len/2-90&&S.spd>rotateSpd()*.8&&msgT<=0)
   say('滑走路の終わりが近づいています。↓で機首を上げてください',.8);
  setHeadingPitch(h,att);
+ const prevGround=S.p.clone();
  S.p.x+=Math.sin(h)*S.spd*dt;S.p.z+=-Math.cos(h)*S.spd*dt;
  S.p.y=(onRunway(S.p.x,S.p.z,26)?RW.y:Math.max(hFn(S.p.x,S.p.z),-.4))+gearH();
+ if(aircraftBugHit(prevGround)){
+  if(S.spd>9){crash(false);say('王蟲に衝突しました！',3)}
+  else{S.p.copy(prevGround);S.spd=0;say('王蟲にぶつかりました。向きを変えてください',2.5)}
+  return}
  S.vs=0;S.g=1;
  S.rpm=lerp(S.rpm,S.eng===2?SP.rpm*.3+S.thr*SP.rpm*.62:0,Math.min(1,dt*2));
  S.temp=lerp(S.temp,55+S.thr*40,dt*.08);
@@ -802,13 +857,17 @@ function physics(dt,inp){
  if(inp.brake&&!S.water)S.spd=Math.max(SP.stall*.92,S.spd-7*dt);
  S.spd=clamp(S.spd,0,SP.vmax*1.18);
  const vel=f.clone().multiplyScalar(S.spd);if(!S.water)vel.y-=clamp(((cfg.a===7?SP.stall+9:SP.stall+3)-S.spd)*.65,0,20);
- const oy=S.p.y;S.p.addScaledVector(vel,dt);S.vs=(S.p.y-oy)/Math.max(dt,1e-4);
+ const oy=S.p.y,prevAir=S.p.clone();S.p.addScaledVector(vel,dt);S.vs=(S.p.y-oy)/Math.max(dt,1e-4);
  S.g=lerp(S.g,up().y+(-S.p_)*0+S.p_*auth*1.25*S.spd/9.8*.8,Math.min(1,dt*4));
  S.rpm=lerp(S.rpm,S.eng===2?SP.rpm*.3+S.thr*SP.rpm*.62+S.spd*2:S.eng===1?150+Math.sin(S.crank*22)*60:0,Math.min(1,dt*(S.eng===2?2:6)));S.temp=lerp(S.temp,55+S.thr*40-S.spd*.1,dt*.08);
  /* boundaries */
  if(Math.hypot(S.p.x,S.p.z)>4600){const a=V(-S.p.x,0,-S.p.z).normalize(),ff=fwd();const sgn=Math.sign(ff.z*a.x-ff.x*a.z)||1;S.q.premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),sgn*.5*dt));say('飛行区域の端です。引き返します',.3)}
  if(S.p.y>1800){S.p.y=1800}
  const gh=hFn(S.p.x,S.p.z),rw=onRunway(S.p.x,S.p.z,0),surfY=rw?RW.y:gh;
+ /* 王蟲への衝突：機体中心・機首・尾・翼端が体に入ったら墜落。
+    王蟲の上をかすめる飛行や、横を並走する飛行では当たらない。 */
+ if(!S.water&&S.crash<=0&&aircraftBugHit(prevAir)){
+  crash(false);say('王蟲に衝突しました！',3);return}
  /* 崖・急斜面への衝突：機体中心・翼端・機首が地形に入ったら墜落。
     平らな地面への着陸（下の着陸判定）とは、斜面の傾きで区別する。 */
  if(!S.water&&S.crash<=0&&S.spd>curAC.spec.stall*.55){
@@ -876,7 +935,10 @@ function updBullets(dt){for(let i=bullets.length-1;i>=0;i--){const o=bullets[i],
     updateEnemyAlias();break}}}
   for(const t of targets){if(!t.visible)continue;seg.closestPointToPoint(t.position,true,c);if(c.distanceTo(t.position)<6.5){t.visible=false;S.score+=100;dead=true;boom(.4);for(let k=0;k<30;k++)emit(t.position,V(rnd(-20,20),rnd(-20,20),rnd(-20,20)),rnd(.5,1.2),2,6,k%2?0xff4020:0xffd040,.9);
      setTimeout(()=>t.visible=true,20000);break}}
-  const p=o.b.position;if(!dead&&p.y<0){dead=true;emit(p.clone().setY(.3),V(0,9,0),.7,.5,3,0xffffff,.8)}else if(!dead&&p.y<hFn(p.x,p.z)){dead=true;emit(p,V(0,4,0),.6,.5,3,0xa08860,.7)}
+  const p=o.b.position;
+  if(!dead&&(bugCollisionAt(p)||bugCollisionAt(a.clone().lerp(p,.5)))){
+   dead=true;for(let k=0;k<10;k++)emit(p,V(rnd(-7,7),rnd(-3,8),rnd(-7,7)),rnd(.4,.9),.7,3.5,k%2?0x5a6e3a:0x8a9a5a,.8)}
+  else if(!dead&&p.y<0){dead=true;emit(p.clone().setY(.3),V(0,9,0),.7,.5,3,0xffffff,.8)}else if(!dead&&p.y<hFn(p.x,p.z)){dead=true;emit(p,V(0,4,0),.6,.5,3,0xa08860,.7)}
   if(dead){scene.remove(o.b);bullets.splice(i,1)}}}
 let smokeOn=false,smT=0,wt=0;
 let dustT=0;
@@ -1021,7 +1083,7 @@ function demoSpawn(dir,alt){
    上げながら王蟲の近くを旋回→王蟲の目が青くなり→滑走路へ着地。
    カメラワークも場面ごとに切り替える。 */
 function clearDemoScript(){
- if(demo.script&&demo.script.bug){const b=demo.script.bug;
+ for(const b of desertBugs){
   b.eyeForce=null;b.speedMul=1;b.headingTarget=null;b.holdHeading=null}
  demo.script=null}
 function setupMehveDesertDemo(){
@@ -1040,7 +1102,17 @@ function setupMehveDesertDemo(){
  const bug=desertBugs[1]||desertBugs[0];
  if(bug){bug.group.position.set(-430,hFn(-430,330)-1.2,330);
   bug.hd=-1.35;bug.group.rotation.y=bug.hd;bug.eyeForce=1;bug.holdHeading=-1.35;
-  bug.speedMul=1;bug.headingTarget=null}
+  /* 赤い目は高速なので、並走が始まるまではゆっくり進ませて
+     開始位置から離れすぎないようにする */
+  bug.speedMul=.35;bug.headingTarget=null}
+ /* 主役以外の王蟲はデモの進路から遠ざけ、青い目でゆっくりさせる。
+    進路上にいると当たり判定で衝突してデモが止まってしまうため */
+ {const far=[[1400,-1600],[-1900,-1200],[1800,1100],[-1900,1700]];let fi=0;
+  for(const b of desertBugs){if(b===bug)continue;
+   const[x,z]=far[fi++%far.length];
+   b.group.position.set(x,hFn(x,z)-1.2,z);
+   b.hd=Math.atan2(x,-z);b.group.rotation.y=b.hd;
+   b.eyeForce=0;b.speedMul=.5;b.headingTarget=null;b.holdHeading=b.hd}}
  demo.canyon=false;demo.step=null;demo.t=0;demo.i=0;
  demo.script={phase:'orbit',t:0,total:0,bug,cam:'orbit',pose:null,a:0,
   eye:1,started:false,escapeTarget:null,chaseTarget:null,circleDir:1};
@@ -1107,24 +1179,24 @@ function scriptedAutopilot(dt){
   sc.cam=sc.t<4.5?'parallelClose':sc.t<8?'riderSide':'bugSide';
   sc.pose='balance';
   if(bug){bug.eyeForce=1;bug.speedMul=1;bug.headingTarget=null}
-  const pt=bp.clone().addScaledVector(bugR,50).addScaledVector(bugF,105);
+  const pt=bp.clone().addScaledVector(bugR,58).addScaledVector(bugF,105);
   if(S.p.distanceTo(bp)<180)sc.a+=dt;
   if(sc.a>6.5||sc.t>20)setPhase('escape','王蟲の前を横切って逃げる');
-  return steerTo(pt,safeAlt(bp.y+30),34)}
+  return steerTo(pt,safeAlt(bp.y+38),34)}
  if(sc.phase==='escape'){
   /* 王蟲の顔の前を地表すれすれで横切る。低い正面カメラで、
      巨大な赤い目を背景にメーヴェが前を走る構図にする */
   sc.cam=sc.t<5.8?'riderFront':'escapeFront';sc.pose='balance';
   if(!sc.escapeTarget){
-   sc.escapeTarget=bp.clone().addScaledVector(bugF,105)
+   sc.escapeTarget=bp.clone().addScaledVector(bugF,125)
     .addScaledVector(bugR,-190);
    sc.escapeCam=bp.clone().addScaledVector(bugF,195)
     .addScaledVector(bugR,52);
    sc.escapeCam.y=hFn(sc.escapeCam.x,sc.escapeCam.z)+8}
-  if(bug){bug.eyeForce=1;bug.speedMul=3.2;
+  if(bug){bug.eyeForce=1;bug.speedMul=1.0;
    bug.headingTarget=Math.atan2(S.p.x-bp.x,-(S.p.z-bp.z))}
   const f1=fwd();
-  const alt=Math.max(bp.y+25,hFn(S.p.x,S.p.z)+15,
+  const alt=Math.max(bp.y+40,hFn(S.p.x,S.p.z)+15,
    hFn(S.p.x+f1.x*70,S.p.z+f1.z*70)+13);
   if(sc.t>8||(sc.t>3.5&&S.p.distanceTo(sc.escapeTarget)<95)){
    const away=S.p.clone().sub(bp).setY(0).normalize();
@@ -1133,11 +1205,16 @@ function scriptedAutopilot(dt){
    setPhase('chase','赤い王蟲に追いかけられる')}
   return steerTo(sc.escapeTarget,alt,47)}
  if(sc.phase==='chase'){
-  sc.cam=sc.t<3.8?'riderRear':sc.t<6.2?'rearBug':'riderSide';sc.pose='balance';
-  if(bug){bug.eyeForce=1;bug.speedMul=11;
+  /* 追いかけられる場面：横から機体と王蟲を同じ画面に入れるカットを
+     中心にして、追ってくる王蟲がはっきり見えるようにする */
+  sc.cam=sc.t<1.6?'riderRear':sc.t<7.6?'rearBug':'riderSide';sc.pose='balance';
+  if(bug){bug.eyeForce=1;
+   /* 距離に応じて王蟲の速さを変え、近すぎず遠すぎず追いかけさせる */
+   const chaseDist=Math.hypot(S.p.x-bp.x,S.p.z-bp.z);
+   bug.speedMul=chaseDist>155?3.1:chaseDist>112?2.5:1.7;
    bug.headingTarget=Math.atan2(S.p.x-bp.x,-(S.p.z-bp.z))}
   const f2=fwd();
-  const alt=Math.max(bp.y+26,hFn(S.p.x,S.p.z)+15,
+  const alt=Math.max(bp.y+40,hFn(S.p.x,S.p.z)+15,
    hFn(S.p.x+f2.x*70,S.p.z+f2.z*70)+13);
   if(sc.t>8.5){
    if(bug){bug.speedMul=1;bug.headingTarget=null}
@@ -1149,7 +1226,7 @@ function scriptedAutopilot(dt){
   sc.cam=sc.t<5?'riderWave':sc.t<7.6?'bugOrbit':sc.t<11.5?'riderWave':'riderFront';
   sc.pose='wave';
   if(bug){bug.eyeForce=1;
-   if(S.p.distanceTo(bp)>205){bug.speedMul=5;
+   if(S.p.distanceTo(bp)>205){bug.speedMul=1.5;
     bug.headingTarget=Math.atan2(S.p.x-bp.x,-(S.p.z-bp.z))}
    else{bug.speedMul=1;bug.headingTarget=null}}
   if(S.p.distanceTo(bp)<215)sc.a+=dt;
@@ -1452,15 +1529,12 @@ function scriptedCamera(){
    pos.y=Math.max(hFn(pos.x,pos.z)+7,centre.y-15);
    look=centre;break}
   case 'rearBug':{
-   /* 横から追い、機体と追ってくる赤い王蟲を同じ画面に入れる */
-   const axis=S.p.clone().sub(bp);axis.y=0;
-   const dist=Math.max(60,axis.length());axis.normalize();
-   let perp=V(-axis.z,0,axis.x);
-   if(perp.dot(r)<0)perp.multiplyScalar(-1);
-   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.42);
-   pos=centre.clone().addScaledVector(perp,clamp(dist*.76,108,260))
-    .addScaledVector(f,20).add(V(0,clamp(dist*.17,19,60),0));
-   look=centre;break}
+   /* 機体の前方横から後ろを向き、逃げる機体を大きく、
+      追ってくる赤い王蟲をその後ろに大きく入れる */
+   const bHead=bp.clone().addScaledVector(bugF,38).add(V(0,20,0));
+   pos=S.p.clone().addScaledVector(f,38).addScaledVector(r,30)
+    .add(V(0,19,0));
+   look=mid(S.p,bHead,.36);break}
   case 'landingSide':
    pos=S.p.clone().addScaledVector(r,17).addScaledVector(f,5).add(V(0,2.2,0));
    look=rider;break;
@@ -1629,17 +1703,20 @@ function crankSnd(d){if(!ac||!sndOn)return;const t=ac.currentTime;
  g.gain.setValueAtTime(0,t);for(let x=0;x<d;x+=.19){g.gain.linearRampToValueAtTime(.16,t+x+.04);g.gain.linearRampToValueAtTime(.04,t+x+.18);o.frequency.setValueAtTime(150+x*30,t+x);o.frequency.linearRampToValueAtTime(230+x*40,t+x+.09);o.frequency.linearRampToValueAtTime(140+x*30,t+x+.18);setTimeout(()=>burst(260,.14,.45),x*1000)}
  g.gain.linearRampToValueAtTime(0,t+d);o.connect(l);l.connect(g);g.connect(master);o.start(t);o.stop(t+d+.1)}
 const shotSnd=()=>burst(2600,.09,.5),boom=v=>burst(500,.9,v);
+let whistleDuck=1; /* 笛が鳴る間はエンジン音を下げる（ダッキング） */
 function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;const t=ac.currentTime;const jet=cfg.a>=7;
+ const wave=cfg.a===7&&curAC&&curAC.poseState?curAC.poseState().w[3]:0;
+ const whistleK=on?clamp((wave-.3)/.7,0,1):0;
+ whistleDuck=1-.78*whistleK; /* 笛が全開の時はエンジン音を約22%まで下げる */
  eng.frequency.setTargetAtTime(S.rpm/60*2.2,t,.05);eng2.frequency.setTargetAtTime(S.rpm/60*3.05,t,.05);
- eg.gain.setTargetAtTime(on&&S.eng===2&&!jet?.07+S.thr*.13:0,t,.1);
+ eg.gain.setTargetAtTime(on&&S.eng===2&&!jet?(.07+S.thr*.13)*whistleDuck:0,t,.1);
  if(jetOsc){const n=clamp(S.rpm/3000,0,1),whine=500+n*3200+S.spd*2;
   jetOsc.frequency.setTargetAtTime(whine,t,.08);jetOsc2.frequency.setTargetAtTime(whine*1.5,t,.08);
-  jetGain.gain.setTargetAtTime(on&&jet&&S.eng===2?.02+S.thr*.05:0,t,.12);
+  jetGain.gain.setTargetAtTime(on&&jet&&S.eng===2?(.02+S.thr*.05)*whistleDuck:0,t,.12);
   jetBp.frequency.setTargetAtTime(600+S.thr*2600,t,.1);
-  jetNg.gain.setTargetAtTime(on&&jet&&S.eng===2?.03+S.thr*.17:0,t,.12)}
+  jetNg.gain.setTargetAtTime(on&&jet&&S.eng===2?(.03+S.thr*.17)*whistleDuck:0,t,.12)}
  wg.gain.setTargetAtTime(on?Math.pow(S.spd/120,2)*.5:0,t,.1);
- if(whistleGain){const wave=cfg.a===7&&curAC&&curAC.poseState?curAC.poseState().w[3]:0;
-  const wgain=on?clamp((wave-.3)/.7,0,1)*.045:0;
+ if(whistleGain){const wgain=whistleK*.045;
   whistleGain.gain.setTargetAtTime(wgain,t,.25);
   if(whistleLfoGain)whistleLfoGain.gain.setTargetAtTime(wgain*.3,t,.25)}}
 
@@ -1792,4 +1869,4 @@ $('bFull').onclick=toggleFullscreen;$('menuFull').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButtons);
 window.addEventListener('resize',()=>{if(typeof resize==='function')resize()});
-window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0,whistleGain:whistleGain?whistleGain.gain.value:0,whistleFreq:whistleOsc?whistleOsc.frequency.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,demoView,resetDemoView,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),setBug:(i,cyc,eyeNow)=>{const b=desertBugs[i];if(b){b.cyc=cyc;if(eyeNow!==undefined){b.eyeForce=eyeNow;b.eyeNow=eyeNow;b.eye=eyeNow>.5?0xd41d1d:0x1d4ed4}}},bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,model:window.BUG_MODEL?window.BUG_MODEL.tris:0,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,hd:+b.hd.toFixed(3),cyc:+(b.uniforms?b.uniforms.uCyc.value:0).toFixed(2),eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.uniforms.uEye.value.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2),scaleZ:+b.group.scale.z.toFixed(3)}))})};
+window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0,whistleGain:whistleGain?whistleGain.gain.value:0,whistleFreq:whistleOsc?whistleOsc.frequency.value:0,whistleDuck:+whistleDuck.toFixed(3)}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,demoView,resetDemoView,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),bugHit:(x,y,z)=>!!bugCollisionAt(V(x,y,z)),setBug:(i,cyc,eyeNow)=>{const b=desertBugs[i];if(b){b.cyc=cyc;if(eyeNow!==undefined){b.eyeForce=eyeNow;b.eyeNow=eyeNow;b.eye=eyeNow>.5?0xd41d1d:0x1d4ed4}}},bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,model:window.BUG_MODEL?window.BUG_MODEL.tris:0,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,hd:+b.hd.toFixed(3),cyc:+(b.uniforms?b.uniforms.uCyc.value:0).toFixed(2),eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.uniforms.uEye.value.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2),scaleZ:+b.group.scale.z.toFixed(3)}))})};

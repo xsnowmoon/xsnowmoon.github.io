@@ -3085,6 +3085,16 @@ function buildGlider(){const g=new T.Group();
   armLU=seg(.062,suit),armLL=seg(.058,suit),
   legRU=seg(.082,MAT(0xe8d7b4,{roughness:.85})),legRL=seg(.092,suitD),legLU=seg(.082,MAT(0xe8d7b4,{roughness:.85})),legLL=seg(.092,suitD); /* ベージュのズボン＋青い足当て */
  const skirt=add(pilot,new T.CylinderGeometry(.19,.27,.34,18,1,true),suit);
+ /* 女性の乗り手：青い服の上から分かる胸のふくらみ（左右）。
+    位置と向きは applyPose で胴体の向きに合わせて追従させる */ 
+ const chestR=add(pilot,new T.SphereGeometry(.105,18,14),suit);
+ const chestL=add(pilot,new T.SphereGeometry(.105,18,14),suit);
+ chestR.scale.set(.92,1.12,.95);chestL.scale.set(.92,1.12,.95);
+ /* パンツ（腰まわり）はベージュのズボンの延長：スカートの下から
+    ベージュの太ももへつながる。位置は applyPose で腰に追従させる */
+ const pants=add(pilot,new T.SphereGeometry(.19,18,14),
+  MAT(0xe8d7b4,{roughness:.85}));
+ pants.scale.set(1.05,.85,.95);
  const gloveR=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
  const gloveL=add(pilot,new T.SphereGeometry(.062,12,10),suitD);
  const shoeR=add(pilot,new T.BoxGeometry(.11,.075,.25),brown);
@@ -3150,6 +3160,20 @@ function buildGlider(){const g=new T.Group();
   _pa.set(...hips);_pb.set(...neck);_pd.subVectors(_pb,_pa).normalize();
   skirt.position.copy(_pa).addScaledVector(_pd,.02);
   skirt.quaternion.setFromUnitVectors(V(0,1,0),_pd);
+  /* 胸：胴体の上部、体の前側（機首方向）に左右のふくらみを置く。
+     伏せ姿勢でも立ち姿勢でも胴体に追従する */
+  {const torsoLen=_pa.distanceTo(_pb);
+   const fwd=V(0,0,-1).addScaledVector(_pd,_pd.z).normalize();
+   const side=V().crossVectors(_pd,fwd).normalize();
+   const centre=_pa.clone().addScaledVector(_pd,torsoLen*.74)
+    .addScaledVector(fwd,.17);
+   const basis=new T.Matrix4().makeBasis(side,_pd.clone(),fwd);
+   const chestQ=new T.Quaternion().setFromRotationMatrix(basis);
+   chestR.position.copy(centre).addScaledVector(side,.088);
+   chestL.position.copy(centre).addScaledVector(side,-.088);
+   chestR.quaternion.copy(chestQ);chestL.quaternion.copy(chestQ);
+   pants.position.copy(_pa).addScaledVector(_pd,-.09);
+   pants.quaternion.copy(chestQ)}
   setSeg(armRU,mixPt('shR'),mixPt('elR'));setSeg(armRL,mixPt('elR'),mixPt('haR'));
   setSeg(armLU,mixPt('shL'),mixPt('elL'));setSeg(armLL,mixPt('elL'),mixPt('haL'));
   setSeg(legRU,mixPt('hipR'),mixPt('kneeR'));setSeg(legRL,mixPt('kneeR'),mixPt('ankR'));
