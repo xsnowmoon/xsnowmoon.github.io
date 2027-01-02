@@ -5924,39 +5924,19 @@ function buildGunship(){const g=new T.Group();
  const crewR=new T.Group();crewR.position.set(0,-.04,2.02);
  crewR.rotation.y=Math.PI;crewR.scale.setScalar(.88);pilot.add(crewR);
  pilotIn(crewR,0,0,0x4a4238,0x5d5142);
- /* 前の上下2つの穴から、大砲のような砲身が突き出る。
-    上の穴（y=.74）と下の穴（y=.30）から1門ずつ。射撃もここから出る。 */
- const muz=[],fl=[],cannons=[];
- const cannonMat=new T.MeshStandardMaterial({color:C(0x2c2e30),
-  roughness:.38,metalness:.72});
- const cannonMat2=new T.MeshStandardMaterial({color:C(0x4a463c),
-  roughness:.5,metalness:.55});
- for(const hy of[.74,.30]){
-  const collar=add(g,new T.CylinderGeometry(.24,.27,.34,20),cannonMat2,0,hy,-3.02);
-  collar.rotation.x=Math.PI/2;
-  const barrel=add(g,new T.CylinderGeometry(.125,.085,1.85,18),cannonMat,0,hy,-3.92);
-  barrel.rotation.x=Math.PI/2;
-  const sleeve=add(g,new T.CylinderGeometry(.17,.15,.62,18),cannonMat2,0,hy,-3.38);
-  sleeve.rotation.x=Math.PI/2;
-  for(const rz of[-4.48,-4.66]){
-   const brake=add(g,new T.CylinderGeometry(.145,.145,.13,18),cannonMat,0,hy,rz);
-   brake.rotation.x=Math.PI/2}
-  const mouth=add(g,new T.CircleGeometry(.072,18),
-   new T.MeshBasicMaterial({color:0x050505}),0,hy,-4.855);
-  mouth.rotation.y=Math.PI;mouth.castShadow=false;
-  cannons.push({y:hy,tip:[0,hy,-4.86]});
-  muz.push(V(0,hy,-4.88));
+ /* 大砲は外したが、弾の出方は上下2か所のまま維持する */
+ const muz=[],fl=[];
+ for(const hy of[.74,.30]){muz.push(V(0,hy,-3.12));
   const f=add(g,new T.SphereGeometry(.11,8,8),
-   new T.MeshBasicMaterial({color:0xffd060}),0,hy,-4.95);
+   new T.MeshBasicMaterial({color:0xffd060}),0,hy,-3.18);
   f.scale.z=3.4;f.visible=false;f.castShadow=false;fl.push(f)}
  return regAC({name:'ガンシップ',sub:"Valley's Gunship",group:g,blades,disc,
   ail,elev:[el],rudder,pilot,muz,fl,tip:[6.65,0,.6],eye:[0,.85,-1.9],
-  cannonState:()=>cannons.map(c=>({y:c.y,tip:c.tip})),
   crewState:()=>({front:crewF.position.toArray(),rear:crewR.position.toArray(),
    rearFacing:crewR.rotation.y>3}),
   exhaust:[.5,.2,3.1],tail:[0,.2,3.3],recolor:[],gear,
   spec:{gearH:1.26,taildragger:true,vmax:118,stall:24,thrust:17,roll:2.3,pitch:1.15,
   rpm:3000,spdMax:360,spdRed:320,temp:'エンジン温度',tempMax:120,boost:'出力',
-  info:'翼幅約13.3m／全長約6.6m。Valley\'s Gunship（SuperGuppy作／CC BY）を台座なしで収録。ジェット音で、飛行中は車輪（主脚と尾輪）が格納されます。乗員は前席の操縦士と後席の射手の2人が乗っています。前の上下2つの穴からは大砲のような砲身が突き出ていて、射撃はそこから出ます。全開で高速飛行すると後ろにソニックブーム（白いヴェイパーコーンと衝撃波の輪）が現れます。滑走路から離着陸。'}})}
+  info:'翼幅約13.3m／全長約6.6m。Valley\'s Gunship（SuperGuppy作／CC BY）を台座なしで収録。ジェット音で、飛行中は車輪（主脚と尾輪）が格納されます。乗員は前席の操縦士と後席の射手の2人が乗っています。弾は前の上下2か所から出ます。全開で高速飛行すると後ろにソニックブーム（白いヴェイパーコーンと衝撃波の輪）が現れます。滑走路から離着陸。'}})}
 registerAircraftBuilder(8,buildGunship);
 })();

@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.12 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.14 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
@@ -375,6 +375,8 @@ function setupMode(){raceGroup.visible=cfg.mode==='race';
    滑走路は南北方向（北=-z）。車輪のある機体はここから離着陸する。 */
 const RW={x:240,z:-100,len:1000,wid:46,y:2.2};
 const onRunway=(x,z,pad=0)=>Math.abs(x-RW.x)<=RW.wid/2+pad&&Math.abs(z-RW.z)<=RW.len/2+pad;
+/* 滑走路・誘導路・エプロン・進入路の範囲。木・岩・家などを置かない */
+const onAirport=(x,z,pad=0)=>x>=RW.x-112-pad&&x<=RW.x+82+pad&&Math.abs(z-RW.z)<=RW.len/2+225+pad;
 const gearH=()=>curAC&&curAC.spec.gearH||1.6;
 const rotateSpd=()=>curAC.spec.stall*1.14;
 const landSpd=()=>curAC.spec.stall*1.28;
@@ -656,7 +658,7 @@ col=mix(col,h,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);}`}));if(L.k
  /* trees & houses */
  const d=new T.Object3D();
  function scatter(geo,color,count,lo,hi,sc,extra,accept){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:C(color)}),count);let k=0;
-  for(let t=0;t<count*40&&k<count;t++){const x=rnd(-3800,3800),z=rnd(-3800,3800),y=hFn(x,z);if(y<lo||y>hi)continue;if(accept&&!accept(x,z,y))continue;d.position.set(x,y,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(sc*rnd(.7,1.4));d.updateMatrix();m.setMatrixAt(k,d.matrix);extra&&extra(k,d);k++}m.count=k;world.add(m);return m}
+  for(let t=0;t<count*40&&k<count;t++){const x=rnd(-3800,3800),z=rnd(-3800,3800);if(onAirport(x,z,14))continue;const y=hFn(x,z);if(y<lo||y>hi)continue;if(accept&&!accept(x,z,y))continue;d.position.set(x,y,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(sc*rnd(.7,1.4));d.updateMatrix();m.setMatrixAt(k,d.matrix);extra&&extra(k,d);k++}m.count=k;world.add(m);return m}
  if(L.kind==='desert'){
   scatter(new T.DodecahedronGeometry(3.2).translate(0,1.6,0),0x9a6a44,Math.round(Q.trees*.25),4,240,1.6);
   scatter(new T.SphereGeometry(1.8,8,6).scale(1,.55,1).translate(0,.8,0),0x7a7a3e,Math.round(Q.trees*.2),3,120,1.1);
@@ -665,7 +667,7 @@ col=mix(col,h,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);}`}));if(L.k
   const np=cfg.q==='light'?26:64,trunks=new T.InstancedMesh(trunkG,new T.MeshLambertMaterial({color:C(0x8a6a42)}),np),
    crowns=new T.InstancedMesh(crownG,new T.MeshLambertMaterial({color:C(0x2f7a34)}),np);let pk=0;
   for(let t=0;t<np*30&&pk<np;t++){const a=rnd(0,6.3),r=rnd(300,520),x=Math.cos(a)*r,z=750+Math.sin(a)*r,y=hFn(x,z);
-   if(y<-1||y>26)continue;d.position.set(x,Math.max(y,0),z);d.rotation.set(rnd(-.14,.14),rnd(0,6.3),rnd(-.14,.14));
+   if(onAirport(x,z,14)||y<-1||y>26)continue;d.position.set(x,Math.max(y,0),z);d.rotation.set(rnd(-.14,.14),rnd(0,6.3),rnd(-.14,.14));
    d.scale.setScalar(rnd(.8,1.35));d.updateMatrix();trunks.setMatrixAt(pk,d.matrix);crowns.setMatrixAt(pk,d.matrix);pk++}
   trunks.count=crowns.count=pk;world.add(trunks,crowns);
  }else if(L.kind==='forest'){
@@ -1085,28 +1087,28 @@ function scriptedAutopilot(dt){
   else if(sc.t>14)setPhase('takeoff','離陸します');
   return{p:0,r:0,y:0,thr:0}}
  if(sc.phase==='takeoff'){
-  sc.cam=sc.t<4?'runwaySide':'chaseLow';
+  sc.cam=sc.t<3.2?'riderSide':sc.t<5.5?'runwaySide':'chaseLow';
   if(!S.ground){setPhase('climb');return{p:.45,r:0,y:0,thr:1}}
   const dx=RW.x-S.p.x;
   return{p:S.spd>rotateSpd()*.98?.72:0,r:clamp(dx*.02,-.5,.5),
    y:clamp(dx*.03,-.6,.6),thr:clamp(.38+sc.t*.16,0,1)}}
  if(sc.phase==='climb'){
-  sc.cam=sc.t<4?'chase':'frontSide';
+  sc.cam=sc.t<4?'riderRear':sc.t<7.5?'riderFront':'frontSide';
   if((S.p.y>155&&sc.t>5)||sc.t>16)setPhase('loop','宙返り');
   return steerTo(V(40,0,S.p.z-620),192,68)}
  if(sc.phase==='loop'){
-  sc.cam=sc.t<3.2?'side':'chase';
+  sc.cam=sc.t<4.2?'riderSide':sc.t<7?'riderFront':'side';
   sc.a+=Math.max(0,S.p_)*curAC.spec.pitch*clamp((S.spd-8)/40,0,1)*dt;
   if(sc.a>6.2||sc.t>13)setPhase('transit','赤い虫のもとへ');
   return{p:1,r:0,y:0,thr:1}}
  if(sc.phase==='transit'){
-  sc.cam=sc.t<6?'wing':sc.t<12?'chase':'frontSide';
+  sc.cam=sc.t<5?'wing':sc.t<10?'riderFront':sc.t<15?'riderSide':'chase';
   const pt=bp.clone().addScaledVector(bugR,54).addScaledVector(bugF,-118);
   if(S.p.distanceTo(V(pt.x,bp.y+40,pt.z))<135||S.p.distanceTo(bp)<215||sc.t>42)
    setPhase('parallel','虫と並走');
   return steerTo(pt,safeAlt(bp.y+42),58)}
  if(sc.phase==='parallel'){
-  sc.cam=sc.t<7.5?'parallelClose':'bugSide';
+  sc.cam=sc.t<4.5?'parallelClose':sc.t<8?'riderSide':'bugSide';
   sc.pose='balance';
   if(bug){bug.eyeForce=1;bug.speedMul=1;bug.headingTarget=null}
   const pt=bp.clone().addScaledVector(bugR,50).addScaledVector(bugF,105);
@@ -1116,7 +1118,7 @@ function scriptedAutopilot(dt){
  if(sc.phase==='escape'){
   /* 虫の顔の前を地表すれすれで横切る。低い正面カメラで、
      巨大な赤い目を背景にメーヴェが前を走る構図にする */
-  sc.cam='escapeFront';sc.pose='balance';
+  sc.cam=sc.t<5.8?'riderFront':'escapeFront';sc.pose='balance';
   if(!sc.escapeTarget){
    sc.escapeTarget=bp.clone().addScaledVector(bugF,105)
     .addScaledVector(bugR,-190);
@@ -1135,7 +1137,7 @@ function scriptedAutopilot(dt){
    setPhase('chase','赤い虫に追いかけられる')}
   return steerTo(sc.escapeTarget,alt,47)}
  if(sc.phase==='chase'){
-  sc.cam=sc.t<5?'rearBug':'lowSide';sc.pose='balance';
+  sc.cam=sc.t<3.8?'riderRear':sc.t<6.2?'rearBug':'riderSide';sc.pose='balance';
   if(bug){bug.eyeForce=1;bug.speedMul=11;
    bug.headingTarget=Math.atan2(S.p.x-bp.x,-(S.p.z-bp.z))}
   const f2=fwd();
@@ -1148,7 +1150,7 @@ function scriptedAutopilot(dt){
    setPhase('circle','片手を上げて虫の近くを旋回')}
   return steerTo(sc.chaseTarget,alt,33)}
  if(sc.phase==='circle'){
-  sc.cam=sc.t<6?'bugOrbit':sc.t<12?'sideClose':'chase';
+  sc.cam=sc.t<5?'riderWave':sc.t<7.6?'bugOrbit':sc.t<11.5?'sideClose':'riderFront';
   sc.pose='wave';
   if(bug){bug.eyeForce=1;
    if(S.p.distanceTo(bp)>205){bug.speedMul=5;
@@ -1160,7 +1162,7 @@ function scriptedAutopilot(dt){
    steerTo(bp.clone().addScaledVector(bugR,110),safeAlt(bp.y+42),48):
    circleInput()}
  if(sc.phase==='calm'){
-  sc.cam=sc.t<4?'frontSide':'bugSide';sc.pose='wave';
+  sc.cam=sc.t<4.5?'riderWave':sc.t<6.8?'riderFront':'bugSide';sc.pose='wave';
   sc.eye=clamp(1-sc.t/7,0,1);
   if(bug){bug.eyeForce=sc.eye;bug.speedMul=1;bug.headingTarget=null}
   if(sc.t>8.5)setPhase('return','滑走路へ戻ります');
@@ -1168,7 +1170,7 @@ function scriptedAutopilot(dt){
    steerTo(bp.clone().addScaledVector(bugR,110),safeAlt(bp.y+42),46):
    circleInput()}
  if(sc.phase==='return'){
-  sc.cam=sc.t<7?'chase':sc.a?'frontSide':'wing';
+  sc.cam=sc.t<5?'riderSide':sc.t<9?'wing':sc.a?'riderFront':'chase';
   if(!sc.a){
    const pt=V(RW.x,0,RW.z+1350);
    if(Math.hypot(S.p.x-pt.x,S.p.z-pt.z)<330||sc.t>46){sc.a=1;sc.t=0}
@@ -1178,7 +1180,7 @@ function scriptedAutopilot(dt){
    setPhase('final','滑走路へ着地');
   return steerTo(pt,104,39)}
  if(sc.phase==='final'){
-  sc.cam=sc.t<3?'landingSide':'chaseLow';
+  sc.cam=sc.t<3.5?'riderSide':sc.t<6?'landingSide':'chaseLow';
   if(S.ground){setPhase('rollout','着地');return{p:0,r:0,y:0,thr:0,brake:true}}
   const dz=S.p.z-(RW.z+260);
   if(dz<-260){setPhase('return','もう一度進入します');
@@ -1190,7 +1192,7 @@ function scriptedAutopilot(dt){
   if(sc.t>42){setPhase('return','もう一度進入します')}
   const c=steerHeading(want,alt,tspd);c.brake=S.spd>tspd+5;return c}
  if(sc.phase==='rollout'){
-  sc.cam=sc.t<4?'runwaySide':'orbitSlow';
+  sc.cam=sc.t<4?'riderSide':'orbitSlow';
   const dx=RW.x-S.p.x;
   if((S.spd<.8&&sc.t>3.5)||sc.t>16){
    setupMehveDesertDemo();return{p:0,r:0,y:0,thr:0}}
@@ -1351,6 +1353,19 @@ const CAMS=['追尾','操縦席','翼の上','正面','真横','地上','映画�
 let camI=0,look={x:0,y:0},drag=null,fixedCam=V(),fixT=0,cineI=0,cineT=0;
 const smoothQ=new T.Quaternion();
 
+/* デモ中の自由カメラ：好きなところでズーム（指二本のピンチ／
+   ホイール）でき、ドラッグや指二本のひねりで360度回転できる。
+   ダブルタップ／ダブルクリックで元のカメラワークに戻る。 */
+const demoView={zoom:1,yaw:0,pitch:0};
+function resetDemoView(){demoView.zoom=1;demoView.yaw=0;demoView.pitch=0}
+function applyDemoView(pos,look){
+ if(demoView.zoom===1&&!demoView.yaw&&!demoView.pitch)return pos;
+ const off=pos.clone().sub(look).multiplyScalar(1/demoView.zoom);
+ if(off.length()<2.6)off.setLength(2.6);
+ off.applyAxisAngle(V(0,1,0),demoView.yaw);
+ const ax=V().crossVectors(V(0,1,0),off);
+ if(ax.lengthSq()>1e-6)off.applyAxisAngle(ax.normalize(),demoView.pitch);
+ return look.clone().add(off)}
 function scriptedCamera(){
  const sc=demo.script;if(!sc)return false;
  const bug=sc.bug,bp=bug?bug.group.position:V(720,20,-760);
@@ -1358,90 +1373,115 @@ function scriptedCamera(){
  const r=V(-f.z,0,f.x),upW=V(0,1,0);
  const bugF=V(Math.sin(bug?bug.hd:0),0,-Math.cos(bug?bug.hd:0));
  const bugR=V(-bugF.z,0,bugF.x);
+ /* 乗り手の中心（機体座標）。近接カットはここを画面いっぱいに狙う */
+ const rider=V(0,.98,-.52).applyQuaternion(S.q).add(S.p);
+ const head=V(0,1.28,-.60).applyQuaternion(S.q).add(S.p);
+ const fA=V(0,0,-1).applyQuaternion(S.q),rA=V(1,0,0).applyQuaternion(S.q),
+  uA=V(0,1,0).applyQuaternion(S.q);
  let pos,look;
  const mid=(a,b,k=.5)=>a.clone().lerp(b,k);
  switch(sc.cam){
   case 'orbit':{const a=.65+sc.t/7.6*Math.PI*2;
-   pos=S.p.clone().add(V(Math.sin(a)*18,6.2,Math.cos(a)*18));
-   look=S.p.clone().add(V(0,1,0));break}
+   /* まず全体を見せ、回りながら乗り手へ寄っていく */
+   const k=clamp((sc.t-2.2)/4.6,0,1),rad=lerp(11.5,6.0,k*k*(3-2*k));
+   pos=S.p.clone().add(V(Math.sin(a)*rad,lerp(3.6,2.1,k),Math.cos(a)*rad));
+   look=mid(S.p.clone().add(V(0,.7,0)),rider,k);break}
   case 'orbitSlow':{const a=.65+sc.t*.45;
-   pos=S.p.clone().add(V(Math.sin(a)*16,5.5,Math.cos(a)*16));
-   look=S.p.clone().add(V(0,1,0));break}
+   pos=S.p.clone().add(V(Math.sin(a)*7.2,2.4,Math.cos(a)*7.2));
+   look=rider;break}
+  case 'riderSide':
+   pos=rider.clone().addScaledVector(rA,7.4).addScaledVector(fA,2.0)
+    .addScaledVector(uA,1.1);look=rider;break;
+  case 'riderFront':
+   pos=rider.clone().addScaledVector(fA,7.0).addScaledVector(rA,4.2)
+    .addScaledVector(uA,.9);look=rider;break;
+  case 'riderRear':
+   pos=rider.clone().addScaledVector(fA,-7.6).addScaledVector(rA,-3.8)
+    .addScaledVector(uA,1.5);look=rider;break;
+  case 'riderWave':
+   pos=head.clone().addScaledVector(rA,-7.0).addScaledVector(fA,3.4)
+    .addScaledVector(uA,.7);look=head;break;
   case 'runwaySide':
-   pos=V(RW.x+58,RW.y+7,S.p.z+20);look=S.p.clone();break;
+   pos=V(RW.x+19,RW.y+3.2,S.p.z+7);look=rider;break;
   case 'chaseLow':
-   pos=S.p.clone().addScaledVector(f,-23).addScaledVector(r,10).add(V(0,5,0));
-   look=S.p.clone().addScaledVector(f,24);break;
+   pos=S.p.clone().addScaledVector(f,-13).addScaledVector(r,5.5).add(V(0,2.6,0));
+   look=rider.clone().addScaledVector(f,7);break;
   case 'frontSide':
-   pos=S.p.clone().addScaledVector(f,21).addScaledVector(r,18).add(V(0,6,0));
-   look=S.p.clone();break;
+   pos=S.p.clone().addScaledVector(f,11).addScaledVector(r,9).add(V(0,3,0));
+   look=rider;break;
   case 'side':
-   pos=S.p.clone().addScaledVector(r,35).add(V(0,5,0));
-   look=S.p.clone().addScaledVector(f,8);break;
+   pos=S.p.clone().addScaledVector(r,16).add(V(0,2.6,0));
+   look=rider.clone().addScaledVector(f,3);break;
   case 'sideClose':
-   pos=S.p.clone().addScaledVector(r,20).add(V(0,3.5,0));
-   look=S.p.clone().add(V(0,.8,0));break;
+   pos=rider.clone().addScaledVector(r,8.6).add(V(0,1.5,0));
+   look=rider;break;
   case 'lowSide':
-   pos=S.p.clone().addScaledVector(r,42).add(V(0,-Math.max(0,S.p.y-hFn(S.p.x,S.p.z)-7),0));
-   look=S.p.clone().addScaledVector(f,10);break;
+   pos=S.p.clone().addScaledVector(r,17).add(V(0,-Math.max(0,S.p.y-hFn(S.p.x,S.p.z)-7),0));
+   look=rider.clone().addScaledVector(f,5);break;
   case 'wing':
-   pos=V(5.4,1.9,2.6).applyQuaternion(S.q).add(S.p);
-   look=S.p.clone().addScaledVector(f,34).add(V(0,-2,0));break;
+   /* 翼の上から乗り手を大きく見る */
+   pos=V(5.2,2.3,2.9).applyQuaternion(S.q).add(S.p);
+   look=rider;break;
   case 'parallelClose':{
-   /* 虫の目のすぐ横を並走：赤い目を背景にメーヴェを横から追う。
-      カメラは虫と反対側に置き、機体と頭が必ず同じ画面に入る。 */
+   /* 虫の目のすぐ横を並走：乗り手を大きく、赤い目を背景に入れる。
+      カメラは虫と反対側の近くに置く。 */
    const side=S.p.clone().sub(bp);side.y=0;
    if(side.lengthSq()<100)side.copy(r);side.normalize();
-   const head=bp.clone().addScaledVector(bugF,40).add(V(0,21,0));
-   pos=S.p.clone().addScaledVector(side,37).addScaledVector(f,8).add(V(0,3.5,0));
-   look=mid(S.p,head,.40);break}
+   const bHead=bp.clone().addScaledVector(bugF,40).add(V(0,21,0));
+   pos=rider.clone().addScaledVector(side,13.5).addScaledVector(f,4.5).add(V(0,1.8,0));
+   look=mid(rider,bHead,.22);break}
   case 'bugSide':{
    const axis=S.p.clone().sub(bp);axis.y=0;
    const dist=Math.max(60,axis.length());axis.normalize();
    const perp=V(-axis.z,0,axis.x);
-   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.5);
-   pos=centre.clone().addScaledVector(perp,clamp(dist*.86,122,330))
-    .add(V(0,clamp(dist*.26,30,95),0));
+   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.42);
+   pos=centre.clone().addScaledVector(perp,clamp(dist*.74,104,290))
+    .add(V(0,clamp(dist*.22,26,82),0));
    look=centre;break}
   case 'bugOrbit':{
    const axis=S.p.clone().sub(bp);axis.y=0;
    const dist=Math.max(60,axis.length());axis.normalize();
    const perp=V(-axis.z,0,axis.x);
-   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.48);
-   pos=centre.clone().addScaledVector(perp,clamp(dist*.84,118,340))
-    .add(V(0,clamp(dist*.27,30,100),0));
+   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.42);
+   pos=centre.clone().addScaledVector(perp,clamp(dist*.72,100,300))
+    .add(V(0,clamp(dist*.23,26,86),0));
    look=centre;break}
   case 'escapeFront':{
-   /* 低い正面：赤い目と顔が背景いっぱい、メーヴェが前を走る。
-      機体と頭の中点を中心に、顔の正面やや横から低く狙う。 */
-   const head=bp.clone().addScaledVector(bugF,40).add(V(0,21,0));
-   const centre=mid(S.p,head,.5);
-   const dist=S.p.distanceTo(head);
-   pos=centre.clone().addScaledVector(bugF,clamp(dist*1.05,155,255))
-    .addScaledVector(bugR,46);
-   pos.y=Math.max(hFn(pos.x,pos.z)+7,centre.y-17);
+   /* 低い正面：赤い目と顔が背景いっぱい、メーヴェが前を走る */
+   const bHead=bp.clone().addScaledVector(bugF,40).add(V(0,21,0));
+   const centre=mid(S.p,bHead,.42);
+   const dist=S.p.distanceTo(bHead);
+   pos=centre.clone().addScaledVector(bugF,clamp(dist*.86,128,215))
+    .addScaledVector(bugR,38);
+   pos.y=Math.max(hFn(pos.x,pos.z)+7,centre.y-15);
    look=centre;break}
   case 'rearBug':{
-   /* 横から追い、機体と追ってくる赤い虫を同じ画面に大きく入れる */
+   /* 横から追い、機体と追ってくる赤い虫を同じ画面に入れる */
    const axis=S.p.clone().sub(bp);axis.y=0;
    const dist=Math.max(60,axis.length());axis.normalize();
    let perp=V(-axis.z,0,axis.x);
    if(perp.dot(r)<0)perp.multiplyScalar(-1);
-   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.5);
-   pos=centre.clone().addScaledVector(perp,clamp(dist*.88,125,300))
-    .addScaledVector(f,26).add(V(0,clamp(dist*.20,22,70),0));
+   const centre=mid(S.p,bp.clone().add(V(0,18,0)),.42);
+   pos=centre.clone().addScaledVector(perp,clamp(dist*.76,108,260))
+    .addScaledVector(f,20).add(V(0,clamp(dist*.17,19,60),0));
    look=centre;break}
   case 'landingSide':
-   pos=V(RW.x+78,RW.y+11,RW.z+285);look=S.p.clone();break;
+   pos=S.p.clone().addScaledVector(r,17).addScaledVector(f,5).add(V(0,2.2,0));
+   look=rider;break;
   case 'chase':default:
-   pos=S.p.clone().addScaledVector(f,-31).addScaledVector(r,6).add(V(0,11,0));
-   look=S.p.clone().addScaledVector(f,26);break}
- const narrow=cam.aspect<1?1.35:1;
- if(['chase','chaseLow','frontSide','side','sideClose'].includes(sc.cam))
-  pos=S.p.clone().add(pos.clone().sub(S.p).multiplyScalar(narrow));
- pos.y=Math.max(pos.y,hFn(pos.x,pos.z)+2.2,1.2);
+   pos=S.p.clone().addScaledVector(f,-17).addScaledVector(r,3.5).add(V(0,5.5,0));
+   look=rider.clone().addScaledVector(f,9);break}
+ const CLOSE=['riderSide','riderFront','riderRear','riderWave','sideClose','wing','parallelClose'];
+ if(cam.aspect<1&&CLOSE.includes(sc.cam))
+  pos=rider.clone().add(pos.clone().sub(rider).multiplyScalar(1.16));
+ else if(cam.aspect<1&&['chase','chaseLow','frontSide','side'].includes(sc.cam))
+  pos=S.p.clone().add(pos.clone().sub(S.p).multiplyScalar(1.22));
+ pos=applyDemoView(pos,look);
+ pos.y=Math.max(pos.y,hFn(pos.x,pos.z)+1.6,1.0);
  cam.position.copy(pos);cam.up.set(0,1,0);cam.lookAt(look);
- cam.fov=sc.cam==='escapeFront'?50:cam.aspect<1?68:58;
+ /* 近接カットは望遠気味にして人形を画面いっぱいに、遠景は広く */
+ cam.fov=CLOSE.includes(sc.cam)?(cam.aspect<1?47:42):
+  sc.cam==='escapeFront'?50:cam.aspect<1?64:55;
  pilot.visible=true;cam.updateProjectionMatrix();return true}
 function camera(dt){
  if(demo.on&&demo.script&&scriptedCamera())return;
@@ -1471,6 +1511,11 @@ function camera(dt){
     if(c.y>hFn(c.x,c.z)+2.5&&c.y>1.2){cam.position.copy(c);placed=true;break}}
    if(!placed)cam.position.copy(S.p).add(V(0,2.2,0)).addScaledVector(fwd(),-4)}
   const h=hFn(cam.position.x,cam.position.z);cam.position.y=Math.max(cam.position.y,h+1.2,1)}
+ if(demo.on&&m!==1&&m!==7&&(demoView.zoom!==1||demoView.yaw||demoView.pitch)){
+  cam.position.copy(applyDemoView(cam.position.clone(),S.p.clone()));
+  const h2=hFn(cam.position.x,cam.position.z);
+  cam.position.y=Math.max(cam.position.y,h2+1.2,1);
+  cam.up.set(0,1,0);cam.lookAt(S.p)}
  cam.updateProjectionMatrix();
 }
 
@@ -1572,7 +1617,7 @@ function updAudio(){if(!ac)return;const on=sndOn&&running&&!paused&&S.crash<=0;c
 
 /* ===== input & UI ===== */
 const keys={},tk={},stick={x:0,y:0};let isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window||navigator.maxTouchPoints>0,running=false,paused=false,padPrev={};
-function setDemo(v){demo.on=v;demo.step=null;demo.t=0;$('bDemo').classList.toggle('on',v);
+function setDemo(v){demo.on=v;demo.step=null;demo.t=0;if(v)resetDemoView();$('bDemo').classList.toggle('on',v);
  if(v){setupDemo(true);showPanel=false;$('touch').style.display='none';resize()}
  else{demo.canyon=false;clearDemoScript();raceGroup.visible=cfg.mode==='race';
   enemies.forEach(e=>{e.group.visible=cfg.mode==='combat'&&e.active&&e.alive});
@@ -1584,9 +1629,36 @@ const manualReset=()=>{if(demo.on&&demo.canyon)demoSpawn(demo.dir,demo.alt);else
 addEventListener('keydown',e=>{if(!running)return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();keys[e.code]=1;if(e.repeat)return;
  if(e.code==='KeyC')nextCam();if(e.code==='KeyM')setDemo(!demo.on);if(e.code==='KeyV')toggleSmoke();if(e.code==='KeyP')togglePause();if(e.code==='KeyR')manualReset();if(e.code==='KeyI')engineKey();if(e.code==='KeyG')gearKey();if(e.code==='Escape')openMenu()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-const gl=$('gl');gl.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};gl.setPointerCapture(e.pointerId)});
-gl.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;look.x-=(e.clientX-drag.x)*.006;look.y=clamp(look.y-(e.clientY-drag.y)*.005,-1.4,1.4);drag.x=e.clientX;drag.y=e.clientY});
-gl.addEventListener('pointerup',()=>drag=null);gl.addEventListener('pointercancel',()=>drag=null);gl.addEventListener('dblclick',()=>look.x=look.y=0);
+const gl=$('gl');const pointers=new Map();let pinch=null;
+gl.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{gl.setPointerCapture(e.pointerId)}catch(_){}
+ if(pointers.size===2){const[a,b]=[...pointers.values()];
+  pinch={d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)};drag=null}
+ else drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
+gl.addEventListener('pointermove',e=>{
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2&&pinch){
+  const[a,b]=[...pointers.values()];
+  const d=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x);
+  if(demo.on){if(pinch.d>0)demoView.zoom=clamp(demoView.zoom*d/pinch.d,.35,4);
+   let da=ang-pinch.a;da=Math.atan2(Math.sin(da),Math.cos(da));
+   demoView.yaw-=da}
+  pinch={d,a:ang};return}
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(demo.on){demoView.yaw-=dx*.009;
+  demoView.pitch=clamp(demoView.pitch+dy*.007,-1.25,1.25)}
+ else{look.x-=dx*.006;look.y=clamp(look.y-dy*.005,-1.4,1.4)}
+ drag.x=e.clientX;drag.y=e.clientY});
+const pointerEnd=e=>{pointers.delete(e.pointerId);pinch=null;
+ if(pointers.size===1){const[id,pt]=[...pointers.entries()][0];
+  drag={id,x:pt.x,y:pt.y}}else drag=null};
+gl.addEventListener('pointerup',pointerEnd);
+gl.addEventListener('pointercancel',pointerEnd);
+gl.addEventListener('wheel',e=>{if(!demo.on)return;e.preventDefault();
+ demoView.zoom=clamp(demoView.zoom*Math.exp(-e.deltaY*.0012),.35,4)},
+ {passive:false});
+gl.addEventListener('dblclick',()=>{look.x=look.y=0;resetDemoView()});
 const st=$('stick');let sid=null;
 function stm(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x*(.4+.6*Math.abs(x));stick.y=y*(.4+.6*Math.abs(y));$('knob').style.transform=`translate(${x*r.width*.33}px,${y*r.width*.33}px)`}
 st.addEventListener('pointerdown',e=>{sid=e.pointerId;st.setPointerCapture(sid);stm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===sid)stm(e)});
@@ -1623,7 +1695,7 @@ function start(d){initAudio();
  else if(S.water)say('水上から離陸：Iキー／「エンジン始動」→Shiftで全開→約140km/hで↓',6);if(cfg.mode==='race')say('エアレース：ゲートを順番にくぐって3ラップ！',4);if(cfg.mode==='combat')say(`戦闘モード：敵機${cfg.enemies}機を撃墜せよ！`,4);
  if(cfg.l==='cliff'&&cfg.mode==='free'&&!S.ground&&!S.water&&!d)say('崖の隙間：峡谷に沿って駆け抜けよう！',5);
  running=true;paused=false;$('bPause').classList.remove('on');$('menu').classList.add('hide');$('top').classList.remove('hide');$('touch').style.display=isTouch?'block':'none';
- if(d){demo.lap=0;demo.on=true;$('bDemo').classList.add('on');setupDemo(false);
+ if(d){demo.lap=0;demo.on=true;resetDemoView();$('bDemo').classList.add('on');setupDemo(false);
   showPanel=false;$('touch').style.display='none'}
  else{if(camI===6)camI=0;demo.on=false;demo.canyon=false;clearDemoScript();$('bDemo').classList.remove('on');showPanel=true;
   raceGroup.visible=cfg.mode==='race';
@@ -1692,4 +1764,4 @@ $('bFull').onclick=toggleFullscreen;$('menuFull').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButtons);
 window.addEventListener('resize',()=>{if(typeof resize==='function')resize()});
-window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.eyeM.color.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2)}))})};
+window.__sim={cam,audio:()=>({jet:!!jetOsc,jetFreq:jetOsc?jetOsc.frequency.value:0,jetGain:jetGain?jetGain.gain.value:0,jetNoiseGain:jetNg?jetNg.gain.value:0,propGain:eg?eg.gain.value:0}),get vap(){return vap},S,demo,step,start,cfg,buildWorld,setCam:i=>camI=i,SEQ,hf:(x,z)=>hFn(x,z),AC,AC_META,selectAircraft,ensureEnemies,enemies,race,combat,enemyState,GATES,aircraftReady,worldReady:()=>!!world,builtAircraft:()=>AC.map(a=>!!a),get curAC(){return curAC},reset,openMenu,RW,gearKey,T,rotateSpd,landSpd,onRunway,canyonCenterX,clearVapor,trails,demoMates,ensureDemoMates,demoView,resetDemoView,get parts(){return parts},sonic:()=>({on:sonic.on,k:+sonic.k.toFixed(3),visible:sonicGroup.visible,coneOpacity:+sonicConeMat.opacity.toFixed(3)}),bugs:()=>({visible:!!(bugGroup&&bugGroup.visible),count:desertBugs.length,list:desertBugs.map(b=>({x:+b.group.position.x.toFixed(0),z:+b.group.position.z.toFixed(0),y:+b.group.position.y.toFixed(1),sc:b.sc,eye:b.eye===0xd41d1d?'red':'blue',eyeNow:'#'+b.eyeM.color.getHexString(),eyeT:+(b.eyeNow||0).toFixed(3),spdNow:+(b.spdNow||0).toFixed(2)}))})};
