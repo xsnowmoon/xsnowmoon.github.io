@@ -3074,7 +3074,7 @@ function buildGlider(){const g=new T.Group();
    shL:[-.20,1.62,-.02],elL:[-.36,1.40,-.18],haL:[-.32,1.16,-.31],
    hipR:[.13,1.27,.16],kneeR:[.18,.92,.03],ankR:[.18,.54,.10],
    hipL:[-.13,1.27,.18],kneeL:[-.18,.92,.06],ankL:[-.18,.54,.14]},
-  /* ④虫をなだめる：立って右手でアーチ、左手を高く上げる */
+  /* ④王蟲をなだめる：立って右手でアーチ、左手を高く上げる */
   {hips:[0,1.22,.20],neck:[0,1.56,.00],head:[0,1.72,-.10],headRx:.16,cat:[.22,1.64,-.02],
    shR:[.20,1.52,-.01],elR:[.37,1.30,-.18],haR:[.32,1.08,-.31],
    shL:[-.20,1.52,-.01],elL:[-.47,1.82,.02],haL:[-.60,2.14,-.06],
@@ -3114,22 +3114,22 @@ function buildGlider(){const g=new T.Group();
     「フォンフォン」「ヒュー」という優しいうなり音が出る
     （音は engine.js の笛の音。姿勢の重みで音量が決まる）。 */
  const whistle=new T.Group();pilot.add(whistle);
- const whistleM=MAT(0xe9d98a,{roughness:.45,metalness:.12});
- const whistleBody=add(whistle,new T.CylinderGeometry(.058,.058,.17,24,1,true),whistleM);
+ const whistleM=MAT(0xf2d95c,{roughness:.4,metalness:.12});
+ const whistleBody=add(whistle,new T.CylinderGeometry(.078,.078,.27,24,1,true),whistleM);
  whistleBody.material.side=T.DoubleSide;
- const whistleRim=add(whistle,new T.TorusGeometry(.058,.008,10,28),whistleM,0,.085,0);
+ const whistleRim=add(whistle,new T.TorusGeometry(.078,.011,10,28),whistleM,0,.135,0);
  whistleRim.rotation.x=Math.PI/2;
- const whistleInner=add(whistle,new T.CircleGeometry(.054,24),
-  new T.MeshBasicMaterial({color:0x4a3a08,side:T.DoubleSide}),0,.058,0);
+ const whistleInner=add(whistle,new T.CircleGeometry(.072,24),
+  new T.MeshBasicMaterial({color:0x4a3a08,side:T.DoubleSide}),0,.095,0);
  whistleInner.rotation.x=-Math.PI/2;whistleInner.castShadow=false;
- const whistleCap=add(whistle,new T.CircleGeometry(.058,24),whistleM,0,-.085,0);
+ const whistleCap=add(whistle,new T.CircleGeometry(.078,24),whistleM,0,-.135,0);
  whistleCap.rotation.x=Math.PI/2;
  /* 参考画像：上部に四角い窓、真ん中に帯、横に紐の輪 */
- const whistleBand=add(whistle,new T.TorusGeometry(.059,.006,8,28),whistleM,0,.005,0);
+ const whistleBand=add(whistle,new T.TorusGeometry(.079,.008,8,28),whistleM,0,.005,0);
  whistleBand.rotation.x=Math.PI/2;
  for(const wa of[0,2.1,4.2]){
-  const win=add(whistle,new T.BoxGeometry(.038,.048,.012),
-   new T.MeshBasicMaterial({color:0x2e2408}),Math.sin(wa)*.056,.048,Math.cos(wa)*.056);
+  const win=add(whistle,new T.BoxGeometry(.05,.065,.014),
+   new T.MeshBasicMaterial({color:0x2e2408}),Math.sin(wa)*.076,.075,Math.cos(wa)*.076);
   win.rotation.y=wa;win.castShadow=false}
  const whistleCord=add(whistle,new T.TorusGeometry(.026,.007,8,20),brown,.062,-.055,0);
  whistleCord.rotation.y=Math.PI/2;
@@ -3162,9 +3162,9 @@ function buildGlider(){const g=new T.Group();
   shoeL.rotation.x=lerp(.18,0,poseW[1]+poseW[2]+poseW[3]);
   /* 笛の筒は左手で握る。片手を上げる姿勢の時だけ見える */
   const haL=mixPt('haL');
-  whistle.position.set(haL[0]-.01,haL[1]+.015,haL[2]-.01);
-  whistle.rotation.set(1.15,0,.55);
-  const whistleK=clamp(poseW[3]*1.5,0,1);
+  whistle.position.set(haL[0]-.02,haL[1]+.06,haL[2]-.02);
+  whistle.rotation.set(.55,0,.35);
+  const whistleK=clamp((poseW[3]+poseW[1]) *1.5,0,1);
   whistle.visible=whistleK>.03;
   whistle.scale.setScalar(Math.max(whistleK,.001));
   headG.position.set(...mixPt('head'));
