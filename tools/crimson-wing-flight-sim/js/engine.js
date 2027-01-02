@@ -1,4 +1,4 @@
-/* 紅翼の飛行艇 Ver.20270102.1.11 エンジン本体
+/* 紅翼の飛行艇 Ver.20270102.1.12 エンジン本体
    CSSは style.css、機体データは js/aircraft/*.js（機体別・遅延読込）、
    three.js は js/three.min.js に分割しています。 */
 'use strict';
