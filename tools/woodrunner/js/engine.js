@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),cv=$('c');
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
-if(!gl){$('info').textContent='このブラウザはWebGL2に対応していません';$('start').remove();$('q').remove();throw new Error('no webgl2')}
+if(!gl){$('info').textContent='このブラウザはWebGL2に対応していません';$('start').remove();$('demoBtn').remove();$('q').remove();throw new Error('no webgl2')}
 let hiQ=true,stage=0,easy=false;
 for(const id of['stage','level'])$(id).onchange=()=>{stage=+$('stage').value;easy=$('level').value==='1';state='title';$('start').textContent='スタート';reset()};
 
@@ -28,15 +28,23 @@ function normalMap(c,k){
   g.putImageData(im,0,0);return o;
 }
 function barkCanvas(){
-  const n=512,[c,g]=canvas(n);g.fillStyle='#3a271a';g.fillRect(0,0,n,n);
-  for(let i=0;i<900;i++){ /* 縦に割れた樹皮の板 */
-    const x=rnd(0,n),y=rnd(0,n),w=rnd(7,18),h=rnd(60,200),l=rnd(20,31),hue=rnd(18,32);
-    wrap(g,n,x,y,()=>{g.fillStyle='#2a1c12';g.beginPath();g.ellipse(2,3,w/2+2,h/2+2,0,0,7);g.fill();
-      g.fillStyle=`hsl(${hue},${30+i%15}%,${l}%)`;g.beginPath();
+  const n=512,[c,g]=canvas(n);g.fillStyle='#33261a';g.fillRect(0,0,n,n);
+  for(let i=0;i<900;i++){ /* 縦に割れた樹皮の板（約3割は苔で緑がかった板） */
+    const x=rnd(0,n),y=rnd(0,n),w=rnd(7,18),h=rnd(60,200),mossy=rnd()<.22;
+    const l=mossy?rnd(17,28):rnd(20,31),hue=mossy?rnd(68,98):rnd(18,32),sat=mossy?rnd(28,45):30+i%15;
+    wrap(g,n,x,y,()=>{g.fillStyle='#241a10';g.beginPath();g.ellipse(2,3,w/2+2,h/2+2,0,0,7);g.fill();
+      g.fillStyle=`hsl(${hue},${sat}%,${l}%)`;g.beginPath();
       for(let k=0;k<10;k++){const a=k/10*6.283;g.lineTo(Math.cos(a)*w/2*(.7+((k*7+i)%5)/9),Math.sin(a)*h/2)}g.fill()});
   }
   for(let i=0;i<5000;i++){const x=rnd(0,n),y=rnd(0,n),h=rnd(3,18);g.fillStyle=rnd()<.6?'rgba(10,5,2,.45)':'rgba(200,160,120,.25)';g.fillRect(x,y,rnd(1,2.5),h)}
-  for(let i=0;i<500;i++){g.fillStyle=`rgba(${rnd(70,110)|0},${rnd(110,140)|0},40,.35)`;const x=rnd(0,n*.35),y=rnd(0,n);g.beginPath();g.arc(x,y,rnd(1,5),0,7);g.fill()}
+  /* 苔のパッチ：片側（x<0.6n）を中心に厚く、反対側にも薄く広がる */
+  for(let i=0;i<55;i++){const x=rnd()<.72?rnd(0,n*.6):rnd(0,n),y=rnd(0,n),r=rnd(16,48);
+    for(let k=0;k<55;k++){const a=rnd(0,7),d=Math.sqrt(rnd())*r;
+      wrap(g,n,x+Math.cos(a)*d,y+Math.sin(a)*d*1.5,()=>{g.fillStyle=`hsla(${rnd(74,112)},${rnd(38,56)}%,${rnd(15,31)}%,${rnd(.3,.6)})`;g.beginPath();g.arc(0,0,rnd(1.5,4),0,7);g.fill()})}}
+  /* 樹皮の割れ目に沿う苔の縦筋と明るい苔の粒 */
+  for(let i=0;i<800;i++){const x=rnd()<.7?rnd(0,n*.6):rnd(0,n),y=rnd(0,n);
+    wrap(g,n,x,y,()=>{g.fillStyle=`hsla(${rnd(76,110)},${rnd(36,52)}%,${rnd(17,32)}%,${rnd(.26,.5)})`;g.beginPath();g.ellipse(0,0,rnd(1.2,3.2),rnd(5,20),0,0,7);g.fill()})}
+  for(let i=0;i<1200;i++){g.fillStyle=`rgba(${rnd(70,115)|0},${rnd(120,155)|0},${rnd(40,70)|0},${rnd(.2,.45)})`;const x=rnd()<.7?rnd(0,n*.6):rnd(0,n),y=rnd(0,n);g.beginPath();g.arc(x,y,rnd(.8,3),0,7);g.fill()}
   return c;
 }
 function groundCanvas(){
@@ -355,7 +363,7 @@ const VIEWNAMES=['操縦席','カメラ目線','真横','斜め前','真上'];le
 function newTree(z){return stage>1?{x:R(-HALF-8,HALF+8),z,r:R(.8,2.2),h:R(3,11),g:R(.25,.5)}:{x:R(-HALF-14,HALF+14),z,r:R(.4,1.15),h:R(20,34),g:R(.25,.5)}}
 function reset(){
   S={x:0,y:3,vx:0,vy:0,spd:35,dist:0,score:0,hp:100,cool:0,inv:0,shake:0,boost:100,loop:0};loopReq=false;
-  trees=[];const cnt=stage===0?(easy?110:260):stage===1?0:(easy?12:28);
+  trees=[];const cnt=stage===0?(easy?45:180):stage===1?0:(easy?12:28); /* 森の木は1.03で減（通常260→180・イージー110→45でスカスカ） */
   for(let i=0;i<cnt;i++){const t=newTree(-R(stage?60:25,FAR+8));if(Math.abs(t.x)<4&&t.z>-90)t.x+=t.x<0?-5:5;trees.push(t)}
   ferns=[];for(let i=0;i<160;i++)ferns.push({x:R(-35,35),z:-R(0,FAR),s:R(.4,1.2)});
   drones=[];for(let i=0;i<5;i++)drones.push(newDrone(-60-i*30));
@@ -392,26 +400,30 @@ $('view').onchange=()=>setView(+$('view').value);
 $('viewBtn').onclick=()=>setView(camMode+1);
 function toggleFS(){
   const d=document,el=d.documentElement;
-  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  if(d.fullscreenElement||d.webkitFullscreenElement){const r=(d.exitFullscreen||d.webkitExitFullscreen).call(d);if(r&&r.then)r.then(fsLabel);setTimeout(fsLabel,300);return}
   const req=el.requestFullscreen||el.webkitRequestFullscreen;
-  if(req){const r=req.call(el);if(r&&r.catch)r.catch(()=>alert('このブラウザでは全画面にできませんでした'))}
+  if(req){const r=req.call(el);if(r&&r.then)r.then(fsLabel).catch(()=>alert('このブラウザでは全画面にできませんでした'));setTimeout(fsLabel,300)}
   else alert('このブラウザは全画面に対応していません');
 }
 $('fsBtn').onclick=toggleFS;$('fsBtn2').onclick=toggleFS;
 const fsLabel=()=>{const on=document.fullscreenElement||document.webkitFullscreenElement;
   $('fsBtn').textContent=on?'⛶ 全画面解除':'⛶ 全画面';$('fsBtn2').textContent=on?'⛶ 全画面解除':'⛶ 全画面'};
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
+const defaultInfo=$('info').innerHTML;
 function startDemo(){
   reset();state='demo';demoT=0;demoStart=performance.now();S.spd=38;
   $('msg').style.display='none';$('demo').style.display='flex';
   for(const id of['hud','aim','boost','loopBtn','fire','viewBtn','fsBtn'])$(id).style.display='none';
+  $('demoBtn').blur();
 }
 function endDemo(){
   if(state!=='demo')return;
   state='title';reset();
+  $('info').innerHTML=defaultInfo;$('start').textContent='スタート';
   $('demo').style.display='none';$('msg').style.display='flex';
   for(const id of['hud','aim','boost','loopBtn','fire','fsBtn','viewBtn'])$(id).style.display='none';
 }
+$('demoBtn').onclick=startDemo; /* タイトル画面からいつでもデモを観られる */
 addEventListener('pointerdown',e=>{if(state==='demo'&&demoT>.25){e.preventDefault();e.stopPropagation();endDemo()}},true);
 addEventListener('keydown',e=>{if(state==='demo'&&demoT>.25){e.preventDefault();e.stopPropagation();endDemo()}},true);
 function pause(){
